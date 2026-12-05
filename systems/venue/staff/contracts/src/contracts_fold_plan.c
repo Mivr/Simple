@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
 static void empty_staging(contracts_book *book, int32_t month_day) {
@@ -61,17 +62,18 @@ static void insert_rows(contracts_book *book, uint32_t offset) {
     book->n_rows = used + count;
 }
 
-static void place_approval(contracts_book *book, const staff_approval *approval, uint32_t index) {
+static void place_approval(contracts_book *book, const staff_approval *approval, uint32_t index, int32_t day) {
     uint32_t used = contracts_approvals_used(book);
     staff_approval *record = &book->approval[index];
     if (index < used && record->month_day == approval->month_day) {
         remove_rows(book, contracts_month_offset(book, index), record->shifts);
-        *record = *approval;
-        return;
+    } else {
+        memmove(record + 1, record, (size_t)(used - index) * sizeof *record);
+        memmove(&book->approved_on[index + 1u], &book->approved_on[index], (size_t)(used - index) * sizeof day);
+        book->n_approvals = used + 1u;
     }
-    memmove(record + 1, record, (size_t)(used - index) * sizeof *record);
     *record = *approval;
-    book->n_approvals = used + 1u;
+    book->approved_on[index] = day;
 }
 
 static bool rows_fit(const contracts_book *book, uint32_t replaced) {
@@ -97,19 +99,19 @@ static bool approval_fact_ok(const staff_approval *approval) {
 void contracts_book_on_approved(contracts_book *state, const ev_head *head, const staff_approval *event) {
     const staff_approval *held;
     uint32_t index;
-    (void)head;
+    int32_t day = head->time_us > 0 ? eutime_local_day(head->time_us / CONTRACTS_MICROSECONDS, CONTRACTS_UTC_OFFSET_S) : 0;
     if (!approval_fact_ok(event)) {
         contracts_count_up(&state->n_rejected);
         return;
     }
     held = contracts_approval_of(state, event->month_day);
-    if (held != NULL && memcmp(held, event, sizeof *event) == 0) return;
+    if (held != NULL && memcmp(held, event, sizeof *event) == 0 && contracts_approved_on(state, event->month_day) == day) return;
     index = contracts_approval_at(state, event->month_day);
     if (!approval_fits(state, event, index)) {
         contracts_count_up(&state->n_rejected);
         return;
     }
-    place_approval(state, event, index);
+    place_approval(state, event, index, day);
     insert_rows(state, contracts_month_offset(state, index));
     contracts_count_up(&state->n_approvals_made);
     empty_staging(state, 0);

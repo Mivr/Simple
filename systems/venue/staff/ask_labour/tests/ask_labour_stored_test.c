@@ -1,15 +1,13 @@
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/venue/staff/ask_labour/tests/ask_labour_bench.h"
 
-enum { SHIFT_MINUTES = 480, TEXT_BYTES = 256 };
+enum { SHIFT_MINUTES = 480 };
 
 static const char k_new[] = "{\"person\":2,\"kind\":\"part_time\",\"daily_hours\":4,\"start_date\":\"2026-10-01\"}";
-static const char k_overlap[] = "Refused: Bar A (2) already has contract 1 on 2026-10-01; end it first. Nothing changed.";
 
 static staff_contract widest(uint32_t person) {
     staff_contract contract = bench_contract_of(person, STAFF_KIND_PART_TIME, "2026-10-01", BENCH_PART_DAILY);
@@ -23,10 +21,9 @@ static void t_a_contract_spanning_every_day_overlaps_and_merges(ctest_t *test) {
     staff_contract contract = widest(BENCH_BAR_A);
     CHECK(test, bench_world("2026-12-01", 10));
     CHECK(test, bench_contract(&contract));
-    CHECK(test, bench_refused(STAFF_TOOL_SET_CONTRACT, k_new, k_overlap));
-    CHECK(test, bench_refused(STAFF_TOOL_SET_CONTRACT,
-                              "{\"person\":2,\"kind\":\"owner\",\"start_date\":\"2099-12-31\"}",
-                              "Refused: Bar A (2) already has contract 1 on 2099-12-31; end it first. Nothing changed."));
+    CHECK(test, bench_overlap(k_new, BENCH_BAR_A, 1, "2026-10-01"));
+    CHECK(test, bench_overlap("{\"person\":2,\"kind\":\"owner\",\"start_date\":\"2099-12-31\"}", BENCH_BAR_A, 1,
+                              "2099-12-31"));
     contract.contract = 1;
     contract.end_day = 0;
     CHECK(test, bench_put_is("{\"contract\":1,\"end_date\":\"\"}", &contract));
@@ -37,14 +34,11 @@ static void t_names_without_an_end_and_a_huge_count_stay_bounded(ctest_t *test) 
     venue_people_people *people = bench_people_image();
     staff_answered_report wanted = {.from_day = bench_day("2026-12-01"), .to_day = bench_day("2026-12-31"),
                                     .person = PEOPLE_CAP};
-    char text[TEXT_BYTES];
     CHECK(test, bench_world("2026-12-01", 10) && bench_contract(&contract));
     memset(people->person[1].name, 'x', sizeof people->person[1].name);
     people->n_people = UINT32_MAX;
     CHECK(test, evtest_kit_preset(bench_kit(), "venue.people", people, sizeof *people) == EVTEST_OK);
-    (void)snprintf(text, sizeof text, "Refused: %.*s (2) already has contract 1 on 2026-10-01; end it first. Nothing changed.",
-                   (int)sizeof people->person[1].name, people->person[1].name);
-    CHECK(test, bench_refused(STAFF_TOOL_SET_CONTRACT, k_new, text));
+    CHECK(test, bench_overlap(k_new, BENCH_BAR_A, 1, "2026-10-01"));
     CHECK(test, bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{\"person\":128}", &wanted));
     CHECK(test, bench_refused(STAFF_TOOL_GET_LABOUR_REPORT, "{\"person\":129}",
                               "person: give a person id or email from people."));

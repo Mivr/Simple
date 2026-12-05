@@ -84,6 +84,17 @@ static void check_read_records(uint16_t tool, const staff_answered_records *answ
     fuzz_require(answered->part == STAFF_PART_SCHEDULE || answered->part == STAFF_PART_HOURS);
 }
 
+static void check_overlap(const staff_answered_records *answered) {
+    const staff_contract *other = contracts_get(fuzz_book(), answered->shifts);
+    int32_t last = 0;
+    fuzz_require(answered->reason == STAFF_CONTRACT_REASON_OVERLAP && other != NULL && day_ok(answered->month_day));
+    last = other->end_day == 0 ? STAFF_DAY_MAX : other->end_day;
+    fuzz_require(other->person == answered->person && other->kind >= STAFF_KIND_PART_TIME && other->kind <= STAFF_KIND_OWNER);
+    fuzz_require(answered->month_day >= other->start_day && answered->month_day <= last);
+    fuzz_require(answered->contract <= CONTRACTS_CAP && answered->contract != answered->shifts);
+    fuzz_require(answered->minutes == 0u && answered->position == 0u && answered->late == 0u && answered->offset == 0u);
+}
+
 static void check_records(uint16_t tool, const unsigned char *payload, uint32_t bytes) {
     staff_answered_records answered;
     const unsigned char *text = payload + sizeof answered;
@@ -95,7 +106,12 @@ static void check_records(uint16_t tool, const unsigned char *payload, uint32_t 
     check_text(answered.outcome, text, answered.text_bytes);
     if (answered.outcome == STAFF_OUTCOME_READ) check_read_records(tool, &answered);
     if (answered.outcome != STAFF_OUTCOME_REFUSED || internal(answered.outcome, text, answered.text_bytes)) return;
-    fuzz_require(tool == STAFF_TOOL_APPROVE_SCHEDULE && answered.text_bytes == 0u && month_ok(answered.month_day));
+    fuzz_require(answered.text_bytes == 0u);
+    if (tool == STAFF_TOOL_SET_CONTRACT) {
+        check_overlap(&answered);
+        return;
+    }
+    fuzz_require(tool == STAFF_TOOL_APPROVE_SCHEDULE && answered.reason == 0u && month_ok(answered.month_day));
     fuzz_require(answered.shifts > 0u && answered.minutes > 0u && answered.minutes <= answered.shifts);
 }
 

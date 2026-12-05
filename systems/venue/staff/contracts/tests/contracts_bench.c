@@ -23,6 +23,7 @@ static uint32_t logged_count;
 static uint32_t seen_count;
 static bool direct_only;
 static bool fast_fold;
+static int64_t stored_time_us = 1830000000LL * 1000000LL;
 
 static const ev_instance instances[] = {
     {.module = &shifts_module, .state = &shifts_instance_state, .state_bytes = sizeof shifts_instance_state},
@@ -81,6 +82,7 @@ bool bench_reset(void) {
     memset(&people_image, 0, sizeof people_image);
     memset(&money_state, 0, sizeof money_state);
     logged_count = 0;
+    stored_time_us = bench_seconds(BENCH_NOW);
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
@@ -134,17 +136,18 @@ int64_t bench_at(const char *day, int hour, int minute) {
     return eutime_local_to_utc(bench_day(day), hour * BENCH_HOUR + minute * 60, CONTRACTS_UTC_OFFSET_S);
 }
 
-static void log_fact(uint16_t kind, const void *payload, uint32_t bytes) {
+static void log_fact(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     if (logged_count >= LOG_MAX || kind == STAFF_ANSWERED_RECORDS) return;
     logged[logged_count].kind = kind;
     logged[logged_count].len = bytes < SEEN_BYTES ? bytes : SEEN_BYTES;
+    logged[logged_count].time_us = time_us;
     memcpy(logged[logged_count].bytes, payload, logged[logged_count].len);
     logged_count++;
 }
 
 bool bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = time_us, .stored = true};
-    log_fact(kind, payload, bytes);
+    log_fact(kind, payload, bytes, time_us);
     return evtest_kit_fold(&kit, &event) == EVTEST_OK;
 }
 
@@ -281,6 +284,16 @@ staff_put_contract bench_request_of(const staff_contract *contract) {
     return request;
 }
 
+static bool fold_head(contracts_book *state, const ev_head *head, const void *payload) {
+    const ev_selector *selector = &contracts_module.selectors[0];
+    for (uint16_t index = 0; index < selector->fold_count; index++) {
+        if (selector->folds[index].kind != head->kind || head->len < selector->folds[index].least) continue;
+        selector->folds[index].fold(state, head, payload);
+        return true;
+    }
+    return false;
+}
+
 static void keep_kit_outputs(void) {
     ev_head head;
     const unsigned char *payload = NULL;
@@ -291,7 +304,8 @@ static void keep_kit_outputs(void) {
         seen[seen_count].kind = head.kind;
         seen[seen_count].len = head.len < SEEN_BYTES ? head.len : SEEN_BYTES;
         memcpy(seen[seen_count].bytes, payload, seen[seen_count].len);
-        log_fact(seen[seen_count].kind, seen[seen_count].bytes, seen[seen_count].len);
+        seen[seen_count].time_us = head.time_us;
+        log_fact(seen[seen_count].kind, seen[seen_count].bytes, seen[seen_count].len, head.time_us);
         seen_count++;
     }
 }
@@ -328,8 +342,10 @@ static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
     if (handler == NULL) return EVTEST_NOT_HANDLED;
     handler->handle(&view, &head, sent, &out);
     for (uint32_t index = 0; index < seen_count; index++) {
+        ev_head fact = {.len = seen[index].len, .kind = seen[index].kind, .seq = 1, .time_us = event->time_us};
+        seen[index].time_us = event->time_us;
         if (fast_fold) {
-            (void)bench_fold_into(&contracts_instance_state.book, seen[index].kind, seen[index].bytes, seen[index].len);
+            (void)fold_head(&contracts_instance_state.book, &fact, seen[index].bytes);
         } else if (!bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, event->time_us)) {
             return EVTEST_INVALID;
         }
@@ -370,14 +386,12 @@ evtest_rc bench_send_approve(const bench_approval *approval) {
 }
 
 bool bench_fold_into(contracts_book *state, uint16_t kind, const void *payload, uint32_t bytes) {
-    const ev_selector *selector = &contracts_module.selectors[0];
-    ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = bench_seconds(BENCH_NOW)};
-    for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind != kind || bytes < selector->folds[index].least) continue;
-        selector->folds[index].fold(state, &head, payload);
-        return true;
-    }
-    return false;
+    ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = stored_time_us};
+    return fold_head(state, &head, payload);
+}
+
+void bench_set_stored_time(int64_t time_us) {
+    stored_time_us = time_us;
 }
 
 uint32_t bench_logged(void) {
@@ -387,10 +401,9 @@ uint32_t bench_logged(void) {
 bool bench_replay_into(contracts_book *state, bool twice) {
     memset(state, 0, sizeof *state);
     for (uint32_t index = 0; index < logged_count; index++) {
-        if (!bench_fold_into(state, logged[index].kind, logged[index].bytes, logged[index].len)) continue;
-        if (twice && logged[index].kind != STAFF_CONTRACTS_REJECTED) {
-            (void)bench_fold_into(state, logged[index].kind, logged[index].bytes, logged[index].len);
-        }
+        ev_head head = {.len = logged[index].len, .kind = logged[index].kind, .seq = 1, .time_us = logged[index].time_us};
+        if (!fold_head(state, &head, logged[index].bytes)) continue;
+        if (twice && logged[index].kind != STAFF_CONTRACTS_REJECTED) (void)fold_head(state, &head, logged[index].bytes);
     }
     return true;
 }
@@ -407,6 +420,7 @@ void bench_set_fast(bool fast) {
 
 void bench_clear_book(void) {
     memset(&contracts_instance_state, 0, sizeof contracts_instance_state);
+    stored_time_us = bench_seconds(BENCH_NOW);
     logged_count = 0;
     kit.journal_used = 0;
     seen_count = 0;

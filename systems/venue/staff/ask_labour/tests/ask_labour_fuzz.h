@@ -44,6 +44,7 @@ void fuzz_require(bool holds);
 void fuzz_prepare(const uint8_t *data);
 bool fuzz_deliver(const call_request *call, const fuzz_sending *send, fuzz_delivered *seen);
 void fuzz_keep_people(void);
+const contracts_book *fuzz_book(void);
 
 int32_t model_days(int32_t year, int32_t month, int32_t day);
 int32_t model_month_first(int32_t day);

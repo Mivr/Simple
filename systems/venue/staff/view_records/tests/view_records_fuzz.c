@@ -123,6 +123,8 @@ static void build_contract(prng *source) {
     if (draw(source, 5) == 0u) rb_book()->contract[rb_book()->n_contracts - 1u].contract = (uint16_t)draw(source, 70);
 }
 
+static const int32_t approved_days[] = {0, 1, -1, INT32_MIN, INT32_MAX, 20785, 84006};
+
 static void build_approvals(prng *source) {
     static const int64_t starts[] = {1795946400, 1796000000, 1797000000, 0, INT64_MAX, INT64_MIN};
     staff_schedule_row rows[6];
@@ -136,6 +138,7 @@ static void build_approvals(prng *source) {
     if (draw(source, 5) == 0u) rb_book()->approval[0].shifts = draw(source, 3) == 0u ? UINT32_MAX : draw(source, 9);
     if (draw(source, 6) == 0u) rb_book()->n_rows = draw(source, 2) == 0u ? UINT32_MAX : draw(source, 4);
     if (draw(source, 8) == 0u) rb_book()->n_approvals = draw(source, 2) == 0u ? UINT32_MAX : draw(source, 3);
+    if (draw(source, 2) == 0u) rb_book()->approved_on[0] = approved_days[draw(source, 7)];
 }
 
 static void build_book(prng *source) {

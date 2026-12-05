@@ -71,18 +71,18 @@ uint8_t contracts_contract_date_problem(const staff_contract *contract) {
     return CONTRACTS_VALID;
 }
 
-bool contracts_overlaps(const contracts_book *book, const staff_contract *contract) {
+const staff_contract *contracts_overlaps(const contracts_book *book, const staff_contract *contract) {
     uint32_t used = contracts_used(book);
-    if (!contracts_declared_kind(contract->kind)) return false;
+    if (!contracts_declared_kind(contract->kind)) return NULL;
     for (uint32_t index = 0; index < used; index++) {
         const staff_contract *record = &book->contract[index];
         if (index + 1u == contract->contract || record->person != contract->person) continue;
         if (!contracts_declared_kind(record->kind)) continue;
         if (record->start_day > contracts_last_day(contract)) continue;
         if (contract->start_day > contracts_last_day(record)) continue;
-        return true;
+        return record;
     }
-    return false;
+    return NULL;
 }
 
 bool contracts_row_ok(const staff_schedule_row *row) {

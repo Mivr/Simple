@@ -52,6 +52,7 @@ static void fill_near_full(uint8_t selector) {
 
 static void fold_stored(const uint8_t *seed) {
     unsigned char bytes[FUZZ_FACT_BYTES];
+    int64_t time_us = fuzz_stored_time(seed[11]);
     uint16_t kind = 0;
     uint32_t len;
     if (seed[0] % 5u == 4) {
@@ -60,7 +61,8 @@ static void fold_stored(const uint8_t *seed) {
     } else {
         len = fuzz_stored_fact(seed, &kind, bytes);
     }
-    if (bench_fold_into(bench_book_to_change(), kind, bytes, len)) fuzz_model_fold(kind, bytes, len);
+    bench_set_stored_time(time_us);
+    if (bench_fold_into(bench_book_to_change(), kind, bytes, len)) fuzz_model_fold(kind, bytes, len, time_us);
 }
 
 static void check_facts(void) {
@@ -81,11 +83,12 @@ static void check_answer(void) {
     fuzz_require(memcmp(seen->bytes, &fuzz_wanted.answer, sizeof fuzz_wanted.answer) == 0);
 }
 
-static void settle(void) {
+static void settle(int64_t time_us) {
+    const fuzz_fact *fact = fuzz_wanted.fact;
     check_facts();
     if (!fuzz_wanted.dropped) check_answer();
     for (uint32_t index = 0; index < fuzz_wanted.fact_count; index++) {
-        fuzz_model_fold(fuzz_wanted.fact[index].kind, fuzz_wanted.fact[index].bytes, fuzz_wanted.fact[index].len);
+        fuzz_model_fold(fact[index].kind, fact[index].bytes, fact[index].len, time_us);
     }
     fuzz_require(fuzz_model_matches());
 }
@@ -95,7 +98,7 @@ static void step_put(const uint8_t *seed) {
     bench_payload payload = {&request, sizeof request, NULL, 0};
     fuzz_decide_put(&request);
     fuzz_require(bench_send_full(STAFF_CONTRACTS_PUT, &payload, bench_seconds(BENCH_NOW)) == EVTEST_OK);
-    settle();
+    settle(bench_seconds(BENCH_NOW));
 }
 
 static void step_role(const uint8_t *seed) {
@@ -103,7 +106,7 @@ static void step_role(const uint8_t *seed) {
     bench_payload payload = {&request, sizeof request, NULL, 0};
     fuzz_decide_role(&request);
     fuzz_require(bench_send_full(STAFF_CONTRACTS_PUT_ROLE, &payload, bench_seconds(BENCH_NOW)) == EVTEST_OK);
-    settle();
+    settle(bench_seconds(BENCH_NOW));
 }
 
 static void step_approve(const uint8_t *seed) {
@@ -113,7 +116,7 @@ static void step_approve(const uint8_t *seed) {
     bench_payload payload = {&request, sizeof request, tail_rows, tail.count * (uint32_t)sizeof tail_rows[0]};
     fuzz_decide_approve(&request, &tail, time_us);
     fuzz_require(bench_send_full(STAFF_CONTRACTS_APPROVE, &payload, time_us) == EVTEST_OK);
-    settle();
+    settle(time_us);
 }
 
 static void step(const uint8_t *seed) {

@@ -71,14 +71,14 @@ static int32_t last_of(int32_t end_day) {
     return end_day == 0 ? 47481 : end_day;
 }
 
-static bool overlaps(const staff_put_contract *request) {
-    if (!declared(request->kind)) return false;
+static const fuzz_contract *overlapping(const staff_put_contract *request) {
+    if (!declared(request->kind)) return NULL;
     for (uint32_t index = 0; index < fuzz_state.n_contracts; index++) {
         const fuzz_contract *other = &fuzz_state.contract[index];
         if (index + 1u == request->contract || other->person != request->person || !declared(other->kind)) continue;
-        if (other->start <= last_of(request->end_day) && request->start_day <= last_of(other->end)) return true;
+        if (other->start <= last_of(request->end_day) && request->start_day <= last_of(other->end)) return other;
     }
-    return false;
+    return NULL;
 }
 
 static uint8_t shape_reason(const staff_put_contract *request) {
@@ -101,7 +101,7 @@ static uint8_t put_reason(const staff_put_contract *request) {
     if (reason == 0) reason = known_reason(request, held);
     if (reason != 0) return reason;
     if (held != NULL && held->person != request->person) return STAFF_CONTRACT_REASON_FIXED;
-    return overlaps(request) ? STAFF_CONTRACT_REASON_OVERLAP : 0;
+    return overlapping(request) != NULL ? STAFF_CONTRACT_REASON_OVERLAP : 0;
 }
 
 static bool same_dates(const staff_put_contract *request, const fuzz_contract *held) {
@@ -135,6 +135,11 @@ static void put_answer(const staff_put_contract *request, uint8_t outcome, uint1
     fuzz_wanted.answer.reason = fuzz_wanted.reason;
 }
 
+static void name_other(const staff_put_contract *request, const fuzz_contract *other) {
+    fuzz_wanted.answer.shifts = other->number;
+    fuzz_wanted.answer.month_day = other->start > request->start_day ? other->start : request->start_day;
+}
+
 static void put_accepted(const staff_put_contract *request) {
     const fuzz_contract *held = request->contract != 0 ? &fuzz_state.contract[request->contract - 1u] : NULL;
     if (held != NULL && same_as_held(request, held)) {
@@ -158,6 +163,7 @@ void fuzz_decide_put(const staff_put_contract *request) {
     if (reason != 0) {
         refuse(request->contract, STAFF_CONTRACT_COMMAND_PUT, reason, request->person);
         put_answer(request, STAFF_OUTCOME_REFUSED, request->contract, 0);
+        if (reason == STAFF_CONTRACT_REASON_OVERLAP) name_other(request, overlapping(request));
     } else {
         put_accepted(request);
     }

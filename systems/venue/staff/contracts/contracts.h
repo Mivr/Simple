@@ -17,7 +17,7 @@ enum {
     CONTRACTS_ROWS_CAP = 8192,
     CONTRACTS_STAGING_CAP = 256,
     CONTRACTS_BATCH_ROWS = 8,
-    CONTRACTS_BOOK_BYTES = 280864,
+    CONTRACTS_BOOK_BYTES = 281824,
     CONTRACTS_PART_TIME_MINUTES_MIN = 60,
     CONTRACTS_PART_TIME_MINUTES_MAX = 479,
     CONTRACTS_FULL_TIME_MINUTES = 480,
@@ -63,6 +63,7 @@ typedef struct {
     staff_contract contract[CONTRACTS_CAP];
     staff_role role[CONTRACTS_ROLES_CAP];
     staff_approval approval[CONTRACTS_APPROVALS_CAP];
+    int32_t approved_on[CONTRACTS_APPROVALS_CAP];
     staff_schedule_row row[CONTRACTS_ROWS_CAP];
     staff_schedule_row staging[CONTRACTS_STAGING_CAP];
     int32_t staging_month;
@@ -173,8 +174,8 @@ typedef struct {
     int64_t per_staff_hour_cents;
 } contracts_verdict;
 
-_Static_assert(sizeof(contracts_book) == CONTRACTS_BOOK_BYTES, "the contracts selector is 280,864 bytes");
-_Static_assert(offsetof(contracts_book, staging_month) == 280832, "contracts_book has no implicit padding");
+_Static_assert(sizeof(contracts_book) == CONTRACTS_BOOK_BYTES, "the contracts selector is 281,824 bytes");
+_Static_assert(offsetof(contracts_book, staging_month) == 281792, "contracts_book has no implicit padding");
 _Static_assert(sizeof(contracts_state) == sizeof(contracts_book), "one selector, one state");
 _Static_assert(sizeof(contracts_finding) == 24, "a finding is 24 bytes");
 _Static_assert(sizeof(contracts_cover) == 216, "contracts_cover has no implicit padding");
@@ -193,6 +194,7 @@ const staff_contract *contracts_of(const contracts_book *book, uint32_t person, 
 bool contracts_declared(const contracts_book *book, uint32_t person, int32_t day);
 uint8_t contracts_role_of(const contracts_book *book, uint8_t position);
 const staff_approval *contracts_approval_of(const contracts_book *book, int32_t month_day);
+int32_t contracts_approved_on(const contracts_book *book, int32_t month_day);
 size_t contracts_approved_rows(const contracts_book *book, int32_t month_day, const contracts_rows_page *page);
 
 bool contracts_public_holiday(int32_t day);

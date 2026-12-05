@@ -101,6 +101,11 @@ const staff_approval *contracts_approval_of(const contracts_book *book, int32_t 
     return &book->approval[index];
 }
 
+int32_t contracts_approved_on(const contracts_book *book, int32_t month_day) {
+    const staff_approval *approval = contracts_approval_of(book, month_day);
+    return approval == NULL ? 0 : book->approved_on[approval - book->approval];
+}
+
 uint32_t contracts_month_offset(const contracts_book *book, uint32_t approval) {
     uint32_t offset = 0;
     for (uint32_t index = 0; index < approval && index < CONTRACTS_APPROVALS_CAP; index++) {
