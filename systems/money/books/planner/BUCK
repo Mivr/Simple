@@ -62,3 +62,15 @@ c_test(
     srcs = ["tests/planner_module_test.c"],
     deps = [":world"],
 )
+
+c_test(
+    name = "planner_refuse_test",
+    srcs = ["tests/planner_refuse_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "planner_world_test",
+    srcs = ["tests/planner_world_test.c"],
+    deps = [":world"],
+)

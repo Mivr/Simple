@@ -35,7 +35,7 @@ static recon_candidate planner_candidate_of(const planner_run *run, const rules_
     candidate.member = planner_fact_of(run, plan, member, match);
     candidate.seconds = run->seconds;
     if (candidate.member.kind == BOOKS_MEMBER_LINE) candidate.line = rules_line_facts(&run->rules, candidate.member.ref);
-    if (member != 0u || run->why.note.len == 0u) return candidate;
+    if (candidate.member.kind != BOOKS_MEMBER_REASON || run->why.note.len == 0u) return candidate;
     candidate.member.note_len = (uint8_t)run->why.note.len;
     candidate.note = run->why.note;
     return candidate;

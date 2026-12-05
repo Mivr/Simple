@@ -97,8 +97,10 @@ bool scene_void(uint8_t what, uint32_t target, uint8_t reason) {
 }
 
 static bool scene_member_fold(uint32_t match, uint8_t kind, uint32_t ref, int64_t cents) {
+    const books_bankbook_line_set *line = kind == BOOKS_MEMBER_LINE ? bankbook_line_of(scene_book(), ref) : NULL;
     books_recon_member_added member;
     memset(&member, 0, sizeof member);
+    member.night = line != NULL ? line->booked_day : 0;
     member.match = match;
     member.kind = kind;
     member.ref = kind == BOOKS_MEMBER_REASON ? 0u : ref;
