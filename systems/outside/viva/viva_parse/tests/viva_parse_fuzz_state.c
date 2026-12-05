@@ -2,7 +2,7 @@
 
 #include "systems/outside/viva/viva_parse/tests/viva_parse_fuzz.h"
 
-enum { STORED_MAX = 12, FINALS = 4, PAYLOAD_BYTES = 192, SMALL_SEQ = 8, SMALL_ROWS = 3, MICROS = 1000000 };
+enum { CONTINUATION_TURNS = 8, SEED_ARG_BYTES = 2, STORED_MAX = 12, FINALS = 4, PAYLOAD_BYTES = 192, SMALL_SEQ = 8, SMALL_ROWS = 3, MICROS = 1000000 };
 
 typedef struct {
     const uint8_t *data;
@@ -42,8 +42,10 @@ static uint16_t take_operation(fuzz_reader *reader) {
 static uint64_t take_seq(fuzz_reader *reader) {
     uint8_t mode = take_byte(reader);
     uint64_t raw;
-    take(reader, &raw, sizeof raw);
-    if ((mode & 3u) == 3u) return raw;
+    if ((mode & 3u) == 3u) {
+        take(reader, &raw, sizeof raw);
+        return raw;
+    }
     return (mode & 3u) == 2u ? UINT64_MAX - (mode >> 2) : (uint64_t)(mode >> 2) % SMALL_SEQ;
 }
 
@@ -55,7 +57,7 @@ static void seed_calls(fuzz_reader *reader) {
         book->operation = take_operation(reader);
         book->answered = (uint8_t)(flags & 1u);
         book->call = (flags & 2u) != 0 ? BENCH_CALL : flags;
-        take(reader, book->arg, 8);
+        take(reader, book->arg, SEED_ARG_BYTES);
     }
     state.active = (take_byte(reader) & 1u) != 0 ? state.calls[0].go_seq : take_seq(reader);
     state.step_first = take_seq(reader);
@@ -82,7 +84,7 @@ static void seed_range(fuzz_reader *reader, viva_parse_range *range) {
     range->first_seq = take_seq(reader);
     range->last_seq = take_seq(reader);
     range->operation = take_operation(reader);
-    take(reader, range->arg, 8);
+    take(reader, range->arg, SEED_ARG_BYTES);
 }
 
 static void seed(fuzz_reader *reader) {
@@ -112,13 +114,15 @@ static void tie_go_seq(fuzz_reader *reader, unsigned char *bytes) {
 }
 
 static void spoil_next(viva_parse_next *next, uint8_t pick) {
-    static const uint32_t edges[] = {0, 1, 832, 833, 128, 129, OUTCALL_ANSWER_MAX, OUTCALL_ANSWER_MAX + 1u};
-    uint32_t edge = edges[(pick >> 3) % (sizeof edges / sizeof edges[0])];
+    uint32_t most = next->operation == VIVA_OP_BENEFICIARIES ? VIVA_PARSE_PAYEES_MAX : VIVA_PARSE_ROWS_MAX;
+    static const uint32_t offsets[] = {0, 1, OUTCALL_ANSWER_MAX, OUTCALL_ANSWER_MAX + 1u};
+    uint32_t edge = (pick >> 3) & 3u;
+    uint32_t rows = edge == 3u ? UINT32_MAX : most + (edge == 2u ? most : edge);
     if ((pick & 7u) == 1u) next->arg[pick % VIVA_ARG_BYTES] ^= 1u;
     if ((pick & 7u) == 2u) next->operation = (uint16_t)(next->operation % VIVA_OP_TOKEN + 1u);
     if ((pick & 7u) == 3u) next->phase ^= 1u;
-    if ((pick & 7u) == 4u) next->offset = edge;
-    if ((pick & 7u) == 5u) next->rows = edge;
+    if ((pick & 7u) == 4u) next->offset = offsets[edge];
+    if ((pick & 7u) == 5u) next->rows = rows;
     if ((pick & 7u) == 6u) next->call ^= 1u;
 }
 
@@ -145,9 +149,14 @@ static void fold_stored(fuzz_reader *reader) {
     const ev_selector *selector = &viva_parse_module.selectors[0];
     const ev_fold *row = &selector->folds[take_byte(reader) % selector->fold_count];
     ev_head head = {.len = row->least, .kind = row->kind, .seq = ++next_seq};
-    take(reader, payload, row->least);
-    widen(reader, payload, row->least);
-    if (row->kind != VIVA_OUTCALL_GO && row->kind != EV_KIND_STARTED) tie_go_seq(reader, payload);
+    if (row->kind == VIVA_PARSE_NEXT && (take_byte(reader) & 1u) != 0) {
+        memset(payload, 0, row->least);
+        memcpy(payload, &state.active, sizeof state.active);
+    } else {
+        take(reader, payload, row->least);
+        widen(reader, payload, row->least);
+        if (row->kind != VIVA_OUTCALL_GO && row->kind != EV_KIND_STARTED) tie_go_seq(reader, payload);
+    }
     if (row->kind == VIVA_PARSE_NEXT) shape_next(reader, payload);
     row->fold(&state, &head, payload);
     model_fold(&model, row->kind, payload, head.seq);
@@ -298,8 +307,54 @@ static void deliver_final(fuzz_reader *reader, uint32_t final, bool stored) {
     fold_after(&event, seq);
 }
 
+static void fold_both(uint16_t kind) {
+    const ev_selector *selector = &viva_parse_module.selectors[0];
+    for (uint32_t index = 0; index < selector->fold_count; index++) {
+        const ev_fold *row = &selector->folds[index];
+        ev_head head = {.len = row->least, .kind = kind, .seq = next_seq + 1u};
+        if (row->kind != kind) continue;
+        next_seq++;
+        row->fold(&state, &head, payload);
+        model_fold(&model, kind, payload, head.seq);
+        fuzz_require(memcmp(&state, &model, sizeof state) == 0);
+    }
+}
+
+static void continuation_turn(fuzz_reader *reader) {
+    uint8_t turn = take_byte(reader) % 3u;
+    memset(payload, 0, sizeof payload);
+    if (turn == 0) {
+        memcpy(payload, &state.active, sizeof state.active);
+        shape_next(reader, payload);
+        fold_both(VIVA_PARSE_NEXT);
+    }
+    if (turn == 1) fold_both(EV_KIND_STARTED);
+    if (turn == 2) state.slices = model.slices = take_byte(reader);
+}
+
+static void continuation_case(const uint8_t *data, size_t size) {
+    fuzz_reader reader = {.data = data, .size = size, .offset = 1};
+    viva_parse_book *book = &state.calls[0];
+    uint8_t flags = take_byte(&reader);
+    memset(&state, 0, sizeof state);
+    book->go_seq = 1u + (flags & 3u);
+    book->call = BENCH_CALL;
+    book->operation = (uint16_t)(1u + take_byte(&reader) % VIVA_OP_TOKEN);
+    book->answered = (uint8_t)((flags >> 2) & 1u);
+    take(&reader, book->arg, SEED_ARG_BYTES);
+    state.active = book->go_seq;
+    state.step_first = (flags & 8u) != 0 ? 0u : 1u;
+    model = state;
+    next_seq = SMALL_SEQ;
+    for (uint32_t turn = 0; turn < CONTINUATION_TURNS && reader.offset < size; turn++) continuation_turn(&reader);
+}
+
 void fuzz_state_case(const uint8_t *data, size_t size) {
     fuzz_reader reader = {.data = data, .size = size, .offset = 1};
+    if ((data[0] & 1u) != 0) {
+        continuation_case(data, size);
+        return;
+    }
     uint8_t choice = take_byte(&reader);
     uint32_t stored = take_byte(&reader) % (STORED_MAX + 1u);
     next_seq = take_byte(&reader);
