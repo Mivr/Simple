@@ -24,7 +24,8 @@ static const expected_kind expected[] = {
     {SYNC_CLOCK_TICK, 16386, &clock_tick_entry}, {SYNC_CALL_ASKED, 16387, &call_asked_entry},
     {SYNC_CALL_REPLY, 16388, &call_reply_entry}, {SYNC_DECLARE_ROW, 16389, &declare_row_entry},
     {SYNC_SIGNIN_FETCH_NOW, 16390, &signin_fetch_now_entry},
-    {SYNC_SIGNIN_FETCH_STATUS, 16391, &signin_fetch_status_entry}};
+    {SYNC_SIGNIN_FETCH_STATUS, 16391, &signin_fetch_status_entry},
+    {SYNC_CLOCK_WAKE, 16392, &clock_wake_entry}};
 
 enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
 
@@ -44,7 +45,7 @@ static void t_catalog_is_outside_sync_in_scope_four(ctest_t *test) {
     CHECK_EQ_U64(test, sync_catalog.entry_count, SYNC_ENTRY_COUNT);
     CHECK_EQ_U64(test, sync_catalog.entry_count, EXPECTED_COUNT);
     CHECK_EQ_U64(test, sync_catalog.library_count, SYNC_LIBRARY_COUNT);
-    CHECK_EQ_U64(test, SYNC_ENTRY_COUNT, SYNC_OWN_COUNT + 6);
+    CHECK_EQ_U64(test, SYNC_ENTRY_COUNT, SYNC_OWN_COUNT + 7);
 }
 
 static void t_lists_clock_call_declare_and_signin(ctest_t *test) {
@@ -98,7 +99,7 @@ static void t_no_two_kinds_collide_and_none_lies_past_the_last(ctest_t *test) {
             CHECK(test, expected[index].kind != expected[other].kind);
             CHECK(test, expected[index].entry != expected[other].entry);
         }
-    CHECK(test, evcat_entry(&sync_catalog, SYNC_SIGNIN_FETCH_STATUS + 1) == NULL);
+    CHECK(test, evcat_entry(&sync_catalog, SYNC_CLOCK_WAKE + 1) == NULL);
     CHECK(test, evcat_entry(&sync_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&sync_catalog, 5 * EV_SCOPE_KINDS) == NULL);
 }
@@ -112,12 +113,12 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     }
 }
 
-static void t_lock_ends_with_the_head_of_eight_hashes(ctest_t *test) {
+static void t_lock_ends_with_the_head_of_nine_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK_EQ_U64(test, count_lines("head "), 1);
-    CHECK_EQ_U64(test, count_lines("head 8 13db81e3f5fa167061898fe1b105719a29a733af7a03d7fcefa0a4f7e85bae68\n"), 1);
-    CHECK(test, evcat_head(&sync_catalog, 8, head));
-    CHECK(test, !evcat_head(&sync_catalog, 9, head));
+    CHECK_EQ_U64(test, count_lines("head 9 067acdb82455b6a276423fc2979f8eb1ade1ebe1387fa2dad392df8db1c031aa\n"), 1);
+    CHECK(test, evcat_head(&sync_catalog, 9, head));
+    CHECK(test, !evcat_head(&sync_catalog, 10, head));
 }
 
 CTEST_SUITE("sync_catalog",
@@ -129,4 +130,4 @@ CTEST_SUITE("sync_catalog",
             {"every_kind_has_the_number_the_design_gives", t_every_kind_has_the_number_the_design_gives},
             {"no_two_kinds_collide_and_none_lies_past_the_last", t_no_two_kinds_collide_and_none_lies_past_the_last},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
-            {"lock_ends_with_the_head_of_eight_hashes", t_lock_ends_with_the_head_of_eight_hashes})
+            {"lock_ends_with_the_head_of_nine_hashes", t_lock_ends_with_the_head_of_nine_hashes})

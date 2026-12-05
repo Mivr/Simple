@@ -10,7 +10,7 @@ range field call.args_bytes 0 65472
 range field text_bytes 0 256
 range field outcome 1 3
 range field systems 0 15
-2 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+2 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 3 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
 range field ticket.caller 1 3
@@ -36,4 +36,5 @@ range field outcome 0 10
 range field keys 0 4
 range field http_status 0 599
 range field retry_after_s 0 3600
-head 8 13db81e3f5fa167061898fe1b105719a29a733af7a03d7fcefa0a4f7e85bae68
+8 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 9 067acdb82455b6a276423fc2979f8eb1ade1ebe1387fa2dad392df8db1c031aa

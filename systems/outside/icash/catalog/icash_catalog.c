@@ -146,7 +146,7 @@ static const ev_entry *const icash_entries[] = {
     &icash_unsure_entry, &clock_tick_entry, &io_blob_stored_entry, &outcall_want_entry,
     &outcall_go_entry, &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
     &outcall_answered_entry, &icash_listed_entry, &icash_queued_entry, &icash_refusal_text_entry,
-    &icash_parse_slice_entry};
+    &icash_parse_slice_entry, &clock_wake_entry};
 
 static const ev_catalog *const icash_libraries[] = {&clock_library, &io_library, &outcall_library};
 

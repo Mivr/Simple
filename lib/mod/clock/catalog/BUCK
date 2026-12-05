@@ -27,3 +27,17 @@ c_test(
     srcs = ["tests/clock_payload_test.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
+
+c_library(
+    name = "listing_kit",
+    srcs = ["tests/listing_kit.c"],
+    headers = ["tests/listing_kit.h"],
+    exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "listing_kit_test",
+    srcs = ["tests/listing_kit_test.c"],
+    deps = [":catalog", ":listing_kit", "//lib/rt/evcat:evcat"],
+)

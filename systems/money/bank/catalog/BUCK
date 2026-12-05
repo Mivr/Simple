@@ -97,3 +97,11 @@ c_fuzz(
     srcs = ["tests/bank_values_fuzz.c"],
     deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
 )
+
+c_embed(name = "bank_before_wake", src = "tests/bank_before_wake.lock", symbol = "bank_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "bank_wake_test",
+    srcs = ["tests/bank_wake_test.c"],
+    deps = [":catalog", ":bank_before_wake", ":bank_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

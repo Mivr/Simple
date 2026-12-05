@@ -1,5 +1,5 @@
 lock 1 front.mcp 1
-0 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+0 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 1 io.line 005fad4e0e131a7c00065350b098cc37bdb0942718a92b8a6eb00c896d4825f1
 range field bytes 0 1024
 range field stream 1 2
@@ -239,4 +239,5 @@ range field plain_bytes_1 0 256
 range field plain_bytes_2 0 256
 range field plain_bytes_3 0 256
 range field plain_bytes_4 0 256
-head 46 ab6626b6317d9853dff8e14773db482efb962693899459bb96cb21c108851af8
+46 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 47 8535da6b374130681544fe20760e9e1dd09ae2cfa38148533c896642e9e997be

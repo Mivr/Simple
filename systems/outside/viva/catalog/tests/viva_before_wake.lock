@@ -1,0 +1,64 @@
+lock 1 outside.viva 3
+0 viva.started e16bd8aefc4b18151f7191e7006c29d4a1ecfc80cb94e9dd13cdd9151128c69b
+range field operation 1 5
+1 viva.ended af43f841fcdef61244ca3169cb3a45ac1e47172ca5dd9c16649c25afac9e434c
+range field operation 1 5
+range field note 0 3
+range field outcome 0 10
+range field http_status 0 599
+range field retry_after_s 0 3600
+2 viva.parse_next e715fd91ed5b6e2b780d023e209a7eb6eab8224a5acf1cf7a6bbfeea6014bd05
+range field operation 1 4
+range field phase 0 7
+range field offset 0 1048576
+range field rows 0 1048576
+3 viva.pull_again 998aca8585491d848847bdf37d3c86cb67961b3efcf994d0b1f46801a59f7190
+range field operation 1 4
+4 viva.unsure 8daa93a02980a66224d6f33407817113b5980321504383d3779baea1cf3cfb59
+range field operation 1 5
+5 viva.raise_refused 51728320b201e8171d9ee70003f07c11c1bd96f39938483467499e3bf23201c6
+range field kind 3329 3329
+6 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+7 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+8 outcall.want d247e071ed407c75614ebba56445f48445c18911996f5ea6375c1a5428a9a0a3
+range field budget_ms 0 15000
+range field attempts_max 1 8
+9 outcall.go cd9670e292f83d55fd8b781e37400763516d56e771ad7cae1523a9d0deadd8be
+range field budget_ms 0 15000
+range field attempt 1 8
+10 outcall.result f85f53c19627b488463907fc00b99daf627b04d0ce300751366a65102484072b
+range field http_status 0 599
+range field outcome 0 10
+range field exchanged 0 1
+11 outcall.done 0903b6e35f94de77dd5b2f7db2156ddd73f8506fcf8f08922af9791da8dae0d0
+range field retry_after_s 0 3600
+range field http_status 0 599
+range field outcome 0 10
+range field attempts 0 8
+12 outcall.request e590ce07fcc38188fc0010c8ac6e47f1da960d82da0870125e264d63bae462eb
+range field budget_ms 0 15000
+range field answer_max 0 1048576
+range field method_bytes 1 16
+range field host_bytes 1 253
+range field to_blob 0 1
+13 outcall.answered 559e070fef5a70694ddf851e1cdb41a9fa8a2fdcb7630da424257b2cf830fff6
+range field body_bytes 0 65400
+range field captured 0 4
+range field status 0 599
+range field outcome 0 9
+range field in_blob 0 1
+range field exchanged 0 1
+range field plain_count 0 4
+range field plain_state 0 3
+range field plain_bytes_1 0 256
+range field plain_bytes_2 0 256
+range field plain_bytes_3 0 256
+range field plain_bytes_4 0 256
+14 viva.parse_slice 6e2ad19e0086b22abfe93ea2f22ac3513093792881df49ca7b1272a9197c48de
+range field offset 0 1048576
+range field rows 0 1048576
+range field phase 0 7
+head 15 0c7c8bd6d20748ff3018c161bee8363c3af41a6fad4353c2871fb9110460a431

@@ -13,7 +13,7 @@ static const ev_entry *const staff_entries[] = {
     &staff_shifts_rejected_entry, &staff_contracts_contract_set_entry, &staff_contracts_role_set_entry,
     &staff_contracts_approved_entry, &staff_contracts_planned_set_entry, &staff_contracts_rejected_entry,
     &staff_raise_refused_entry, &staff_answered_shifts_entry, &staff_answered_report_entry,
-    &staff_answered_records_entry, &clock_tick_entry, &call_asked_entry, &call_reply_entry, &declare_row_entry};
+    &staff_answered_records_entry, &clock_tick_entry, &call_asked_entry, &call_reply_entry, &declare_row_entry, &clock_wake_entry};
 
 static const ev_catalog *const staff_libraries[] = {&clock_library, &call_library, &declare_library};
 

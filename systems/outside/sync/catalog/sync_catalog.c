@@ -46,7 +46,7 @@ const ev_entry sync_answered_entry = {
 
 static const ev_entry *const sync_entries[] = {
     &sync_run_wanted_entry, &sync_answered_entry, &clock_tick_entry, &call_asked_entry,
-    &call_reply_entry, &declare_row_entry, &signin_fetch_now_entry, &signin_fetch_status_entry};
+    &call_reply_entry, &declare_row_entry, &signin_fetch_now_entry, &signin_fetch_status_entry, &clock_wake_entry};
 
 static const ev_catalog *const sync_libraries[] = {&clock_library, &call_library, &declare_library, &signin_library};
 

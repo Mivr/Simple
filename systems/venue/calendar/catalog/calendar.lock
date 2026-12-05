@@ -48,7 +48,7 @@ range field limit 0 50
 range field brand 0 8
 range field series_given 0 1
 range field outcome 1 6
-20 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+20 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 21 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
 range field ticket.caller 1 3
@@ -65,4 +65,5 @@ range field address.slot 1 5
 range field row_kind 1 5
 range field row 0 191
 range field wire_bytes 0 32768
-head 24 ba265db78652caf6d1449ae27262f6331eb7fb54bbf2ee99fca53d330286d3a2
+24 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 25 52af3a2f8946ffe91316499b46555c9e2ad634d20796996f4b6f1f4e446345e3

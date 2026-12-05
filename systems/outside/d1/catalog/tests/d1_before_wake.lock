@@ -1,0 +1,60 @@
+lock 1 outside.d1 2
+0 d1.started 497fa4354f03acf518dfac0f6b13d1f88631338dbb22fb6f570f8ee029a004fa
+range field operation 1 7
+1 d1.ended 5d7be6a934c090463de66711d931c33ef5d049b52a0b3a5563c454d2704e9661
+range field operation 1 7
+range field outcome 0 10
+range field http_status 0 599
+range field retry_after_s 0 3600
+2 d1.parse_next 3e39b3a04935d3579cf7a4aa5673778e23b755de0906a1a2a11cfec183c2d757
+range field operation 1 5
+range field phase 0 7
+range field offset 0 1048576
+range field rows 0 1048576
+3 d1.pull_again 49a1070f5be73a818900db67ceadfaf4d89708052c4051dc6ad92b90429cc07f
+range field operation 1 5
+4 d1.unsure 39b3a4812b57f373f3ecea0a9ddcb3bd4b1f3c0be88c01fea04416b0e8843ab6
+5 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+6 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+7 outcall.want d247e071ed407c75614ebba56445f48445c18911996f5ea6375c1a5428a9a0a3
+range field budget_ms 0 15000
+range field attempts_max 1 8
+8 outcall.go cd9670e292f83d55fd8b781e37400763516d56e771ad7cae1523a9d0deadd8be
+range field budget_ms 0 15000
+range field attempt 1 8
+9 outcall.result f85f53c19627b488463907fc00b99daf627b04d0ce300751366a65102484072b
+range field http_status 0 599
+range field outcome 0 10
+range field exchanged 0 1
+10 outcall.done 0903b6e35f94de77dd5b2f7db2156ddd73f8506fcf8f08922af9791da8dae0d0
+range field retry_after_s 0 3600
+range field http_status 0 599
+range field outcome 0 10
+range field attempts 0 8
+11 outcall.request e590ce07fcc38188fc0010c8ac6e47f1da960d82da0870125e264d63bae462eb
+range field budget_ms 0 15000
+range field answer_max 0 1048576
+range field method_bytes 1 16
+range field host_bytes 1 253
+range field to_blob 0 1
+12 outcall.answered 559e070fef5a70694ddf851e1cdb41a9fa8a2fdcb7630da424257b2cf830fff6
+range field body_bytes 0 65400
+range field captured 0 4
+range field status 0 599
+range field outcome 0 9
+range field in_blob 0 1
+range field exchanged 0 1
+range field plain_count 0 4
+range field plain_state 0 3
+range field plain_bytes_1 0 256
+range field plain_bytes_2 0 256
+range field plain_bytes_3 0 256
+range field plain_bytes_4 0 256
+13 d1.parse_slice 19d794e7e55fa7519611de774fa6150a2acb0c6ee250dca19255cf409276f026
+range field offset 0 1048576
+range field rows 0 1048576
+range field phase 0 7
+head 14 1a7ac94f81a46af9bc98b71c5788903dbf216a674b5f4c6c48f5422034e14528

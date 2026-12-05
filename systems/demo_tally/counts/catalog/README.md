@@ -14,7 +14,7 @@ subsystem (the entries are listed once, after the three own ones, and the librar
 | 4 | `COUNTS_ASK_ADD` 4100 | `counts.ask_add` (own, internal) | 40 bytes (`counts_ask_add`) | none |
 | 5 | `COUNTS_ASK_SHOW` 4101 | `counts.ask_show` (own, internal) | 40 bytes (`counts_ask_show`) | none |
 | 6 | `COUNTS_ANSWERED` 4102 | `counts.answered` (own, internal) | 56 bytes (`counts_answered`) | text, 4,096 (`text_bytes`) |
-| 7 | `COUNTS_CLOCK_TICK` 4103 | `clock.tick` (library) | 8 bytes | none |
+| 7 | `COUNTS_CLOCK_TICK` 4103 | `clock.tick` (library) | 16 bytes | none |
 | 8 | `COUNTS_CALL_ASKED` 4104 | `call.asked` (library) | 32 bytes (`call_request`) | arguments, 65,472 |
 | 9 | `COUNTS_CALL_REPLY` 4105 | `call.reply` (library) | 16 bytes (`call_reply`) | rows, 65,488 |
 | 10 | `COUNTS_DECLARE_ROW` 4106 | `declare.row` (library) | 48 bytes | wire, 32,768 |
@@ -35,6 +35,14 @@ them (the typed records carry no arguments), never a tail part. Ranges: `call.ti
 `counter` 0..64, `amount` -1,000..1,000, `text_bytes` 0..4,096 (the tail part) and `outcome` 1..5. Outcomes:
 `COUNTS_OUTCOME_ADDED` 1, `SHOWN` 2, `FULL` 3, `BAD_ARGUMENTS` 4, `BROKEN` 5. The own entries are internal (they never
 leave the subsystem); the library entries are external, as their library catalogs declare them.
+
+## `clock.wake`
+
+`clock.wake` (`COUNTS_CLOCK_WAKE` 4110, index 14) is appended after the last entry, so no kind listed before it moves;
+`clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `counts.lock` changed and the lock was
+produced again with `tools/evlock.py write`. `tests/counts_wake_test.c` checks both against
+`tests/counts_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
+`every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
 
 ## Files
 

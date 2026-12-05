@@ -140,6 +140,14 @@ the result (the old record without its `now_utc`), `parse_next` carries the call
 so that the next slice can be built from the fold of the record alone (AD1), `unsure` carries the change and the
 operation. `phase` is bounded only to 0..7; the parse module gives the values their meaning.
 
+## `clock.wake`
+
+`clock.wake` (`ICASH_CLOCK_WAKE` 4113, index 17) is appended after the last entry, so no kind listed before it moves;
+`clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `icash.lock` changed and the lock was
+produced again with `tools/evlock.py write`. `tests/icash_wake_test.c` checks both against
+`tests/icash_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
+`every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
+
 ## Files
 
 | File | Content |

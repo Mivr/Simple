@@ -115,7 +115,7 @@ static const ev_entry *const viva_entries[] = {
     &viva_started_entry, &viva_ended_entry, &viva_parse_next_entry, &viva_pull_again_entry,
     &viva_unsure_entry, &viva_raise_refused_entry, &clock_tick_entry, &io_blob_stored_entry, &outcall_want_entry,
     &outcall_go_entry, &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
-    &outcall_answered_entry, &viva_parse_slice_entry};
+    &outcall_answered_entry, &viva_parse_slice_entry, &clock_wake_entry};
 
 static const ev_catalog *const viva_libraries[] = {&clock_library, &io_library, &outcall_library};
 

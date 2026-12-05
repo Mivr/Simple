@@ -1,0 +1,104 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "old",
+    headers = ["old/old_notify.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "front",
+    srcs = [
+        "src/front_convert.c",
+        "src/front_convert_done.c",
+        "src/front_convert_emit.c",
+        "src/front_convert_opened.c",
+        "src/front_convert_refused.c",
+    ],
+    headers = [
+        "front_convert.h",
+        "src/front_convert_internal.h",
+    ],
+    deps = [
+        ":old",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//systems/front/notify/alerts:alerts",
+        "//systems/front/notify/catalog:catalog",
+        "//tools/convert/frame:frame",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "front_fuzz_kit",
+    srcs = ["tests/front_fuzz_app.c", "tests/front_model.c"],
+    headers = ["tests/front_fuzz_app.h", "tests/front_model.h"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/catalog:catalog",
+    ],
+)
+
+c_library(
+    name = "front_kit",
+    srcs = ["tests/front_kit.c", "tests/front_build.c", "tests/front_direct_kit.c"],
+    headers = ["tests/front_kit.h", "tests/front_build.h", "tests/front_direct_kit.h"],
+    deps = [
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":front",
+        ":old",
+        "//apps/club/app:app",
+        "//lib/rt/rawfile:rawfile",
+        "//tools/convert/frame:frame",
+    ],
+)
+
+_TEST_DEPS = [
+    ":front",
+    ":front_kit",
+    ":old",
+    "//apps/club/app:app",
+    "//lib/ds/textparts:textparts",
+    "//lib/rt/evcat:evcat",
+    "//lib/rt/rawfile:rawfile",
+    "//systems/front/notify/alerts:alerts",
+    "//systems/front/notify/catalog:catalog",
+    "//systems/venue/foreign:foreign",
+    "//systems/venue/staff/labourwatch:labourwatch",
+]
+
+c_test(name = "front_kind_test", srcs = ["tests/front_kind_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "front_delivery_test", srcs = ["tests/front_delivery_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "front_fold_test", srcs = ["tests/front_fold_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "front_stops_test", srcs = ["tests/front_stops_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "front_note_test", srcs = ["tests/front_note_test.c"], deps = _TEST_DEPS)
+
+c_test(
+    name = "front_layout_test",
+    srcs = ["tests/front_layout_test.c"],
+    deps = [
+        ":old",
+        "//lib/ds/textparts:textparts",
+        "//systems/club/notify/alerts:alerts",
+    ],
+)
+
+c_fuzz(
+    name = "front_fuzz",
+    srcs = ["tests/front_fuzz.c"],
+    deps = _TEST_DEPS + [":front_fuzz_kit"],
+)

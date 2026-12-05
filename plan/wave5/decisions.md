@@ -2540,3 +2540,139 @@ The lead's reading:
   against `origin/main` and `HEAD~1`. The lead's verify script refused the push because the lead gave it the wrong
   expected counts (2,436 / 20,177, the contributor's base instead of the tip); the merge reached `origin` with the
   next plan commit (d40f83a2), whose message names these notes although they were missing from it.
+
+## Notes from P720 (tick change, catalogs)
+
+- P720 (aa568f90): `clock.tick` is `{missed, at_s, asked_s, reserved}`, a 16-byte fixed part (64-byte record);
+  `clock.wake {after_s, from_s}` (no range) is an entry of `clock_library`. Every catalog that lists `clock` (17,
+  found from the code, as the design counted) appends `&clock_wake_entry` after its last entry with a kind constant
+  `<SUB>_CLOCK_WAKE`; the club's `placeholder.idle` catalog got it too (no lock). Each catalog has a `<name>_wake_test`
+  (the two contract tests) on a shared kit, checked against a committed copy of its lock from before the change.
+- **The one changed entry:** `clock.tick`'s hash changes in all 18 locks, a change of an existing entry that the
+  tick design makes on purpose (revision 4, section 3; rulings BK, BL). `evlock.py grows HEAD~1` reports it (the
+  merge check against `origin/main` passes: `main` has no such catalogs). Nothing is deployed and every committed raw
+  file was regenerated; no other entry moved (`no_listed_kind_moves`).
+- Until the clock driver (P721, P723) the loop writes `at_s` and `asked_s` as 0 (`drvloop_ticks.c:44`).
+- Moved, measured: `CLUB_PLAN_KINDS` 255 → 264, `DEMO_PLAN_KINDS` 25 → 26, `DEMO_SERVED_PLAN_KINDS` 75 → 77,
+  `TALLY_BENCH_KINDS` 16 → 17; Front's step bound 1,915,992 → 1,916,000; Venue's tick bounds +8 each (calendar and
+  feedback 262,976; people 283,512; reservations 263,216; staff 263,280); twelve positional tick initializers in
+  tests became designated; `small.raw` 136,000 → 131,392 bytes, still 450 records (+632 bytes of ticks; the rest is
+  P714's grouping: 46 groups instead of 177).
+- `drvloop_tick_test`'s "a tick into a system that does not declare it stops the loop" held only because the old
+  tick was shorter than the target's payload; it now sends into a 24-byte kind
+  (`a_tick_into_a_kind_of_another_size_stops_the_loop`). The name-based check is P723's
+  (`a_tick_binding_to_a_kind_not_named_clock_tick_stops_the_start`, added to its row).
+- `tools/evlock.py` refuses a library named `clock` outside `lib/mod/clock/catalog` (`clock-library-elsewhere`,
+  the P726 follow-up), with tests in `tools/tests/test_evlock.py`.
+- Regenerating after a later catalog merge: `evlock.py write` on each catalog; `small.raw` with
+  `parity_new sim tools/bench/phase3/tests/data/small.case - <transcript> tools/bench/phase3/tests/data/small.raw`.
+- Whole tree at this merge: 2,458 result files and 20,254 tests per mode, all pass.
+
+## Notes from T675a
+
+- T675a (aec5b99e): `systems/outside/sync/sync_ask`, the only ask module of the sync family, for both tools
+  (`get_sync_status`, `sync_now`); 6 files, 209 code lines (estimate 120); 5 result files, 41 tests.
+- **No broken outcome:** `sync.answered` has three outcomes and its lock fixes them, so a broken call (no scratch,
+  unknown tool, wrong tail length, arguments not a JSON object) answers `BAD_ARGUMENTS`; `sync_view` prints it as the
+  old "Failed: the sync status is not available." (the same text as for a broken answer). Scratch is checked before
+  the arguments (they cannot be read without it; unreachable in a wired system).
+- **The four systems:** `pos` → iCash, `website` → d1, `viva` → Viva, each by `sync.run_wanted`; `access` → Front's
+  key fetch by `signin.fetch_now` (reason manual). **For T676b/T676d:** that outlet goes to Front; the routes of 4.8
+  must carry it.
+- **For T676b:** the module needs a scratch of 262,400 bytes (`_Static_assert` in `sync_ask.h`).
+- Mutation: 11 guards, each failing a directed test; the fuzz catches all but the scratch-size check (the fuzz always
+  supplies the full scratch).
+- Not verified: behaviour in the wired application (no Outside system yet).
+- Whole tree at this merge (2c6348d6): 2,463 result files and 20,295 tests per mode, all pass.
+
+## Gate dry run on wave5 (2980fc71), 2026-12-05
+
+The gate session's lane 3 ran the gate's static checks on a clone of wave5 (findings kept privately by the lead).
+What Simple fixes, and where:
+- **T695a (new, one Sonnet task, small):**
+  1. `apps/demo/root`: `crash` and `echo` stop exporting `gate//ctest:ctest` (refused on purpose: it carries the test
+     runtime into products). They become header-only helpers under `tests/`, with their `.c` files in each `c_test`'s
+     `srcs`, as `lib/io/posix_fs/BUCK` does on `main`.
+  2. `apps/demo/exit/BUCK`: the `c_perf` load and call go (a product cannot declare a perf target; the gate writes
+     perf rows in its own policy). `perf/demo_perf.c` stays; its README says what it measures (the demo application's
+     load path `:load` over the simulated clock and files, sizes 1,000 and 4,000, seed 1, digest of the states) so the
+     gate can write the row.
+  3. Seven test tokens that look random become placeholder tokens of dictionary words (no comments in Simple):
+     `systems/outside/d1/d1_request/tests/` (three), `systems/outside/viva/viva_request/tests/viva_request_secret_test.c`,
+     `lib/fmt/cred/tests/cred_forms_test.c`, `lib/fmt/cred/README.md`, `lib/drv/https/tests/https_turn_test.c`.
+     Every test keeps its meaning (a token's length or alphabet that a test depends on is kept).
+  4. `systems/money/invoices/invoices/tests/invoices_property_test.c`: no `LLVMFuzzerTestOneInput` in a `c_test`; the
+     test calls a plain function, the entry point lives only in the `c_fuzz` target.
+  5. `systems/money/books/planner`: `fuzz_check_sound` moves from `tests/planner_fuzz.c` into the `fuzz_model`
+     library (a library cannot depend on a fuzz target).
+  6. `lib/rt/evcat/tests/fixtures/runtime.lock` (a symlink; the gate refuses every symlink) becomes a copy, with a
+     test that it equals `lib/rt/evdecl/runtime.lock` byte for byte.
+- **`lib/drv/root` is 1,387 lines; the gate's driver cap is 1,000.** P723 adds the clock to it: **P723 splits the
+  root first** (by what it does: start, slot table, turn), each part a driver under 1,000, before adding the clock.
+- **Near the module cap by the gate's count** (which runs lower than `evlimits.py`; the gate's decides):
+  `venue/staff/contracts` 1,999, then nine modules from 1,738 to 1,968 (`lib/fmt/cred`, `money/books/catalog`,
+  `outside/icash/icash_parse_menu`, `outside/d1/d1_parse`, `outside/viva/viva_parse`, `money/books/bankbook`,
+  `money/pos/items`, `outside/icash/icash_parse_receipts`, `venue/reservations/resv`). **Any change that adds lines
+  to one of them splits it first.**
+- **Denied libc calls:** 66 in 36 targets, outside tests and tools only in `lib/drv/root` (`open`) and the old
+  `lib/io` drivers. The old drivers go in phase 6; `lib/drv/root`'s `open` is for P723's split to remove (through the
+  file port) or for the owner to sign as an exemption.
+- The gate is adding two scope-file forms for Simple: several applications each with its own cap, and a table kind
+  for a system's `system/`, `foreign/` and `shared/` packages.
+
+## Notes from T676b
+
+- T676b (28b4ef0f): `systems/outside/system` declares Outside: four subsystems (5, 4, 4 and 4 instances; `sync` is
+  slot 3's call module, AP2), three shared modules, the three `outcall.queue` instances (`initial` names system 3),
+  10 inputs and 3 outlets of 4.8, and three fold-only binds of the `sync.run_wanted` slot (`icash.sync`, `d1.sync`,
+  `viva.sync`). Scratch 262,400 bytes (`sync_ask`); `inbox_inputs` 4, `inbox_bytes` 196,608.
+- **`step_bytes` is 1,048,576, not 4.8's 2,097,152:** the largest bound is the d1 tick, 694,856 with the reservation
+  (AU2: the next power of two). 4.8's figure was an estimate; the pinned bounds in `outside_bounds_test` decide.
+- Strict build with generated stand-ins for Venue, Money and Front (club order; Outside is system 3); routes both
+  ways; `signin.fetch_now` reaches Front's `mcp` and Front's catalogs allow it. **For T676c:** the real Front handler.
+- **No `initial` for `d1.brands`, `viva.config`, `icash.tills`:** they hold the venue's configuration, which this
+  public repository cannot carry; they start unconfigured. **For T676c and the deployment (phase 6):** the club
+  application fills them from the host's configuration (never from a committed file).
+- `calendar.drop_event` and `calendar.drop_series` are in `outside_foreign` but no Outside module emits them, so no
+  route (an unfed route fails the plan). **Open:** which old behaviour they served; checked in T676c's parity.
+- `evwire` strict mode does not report a missing `declare.row` route (known since T605f); pinned by a test here.
+- Whole tree at this merge (68836cb0): 2,469 result files and 20,338 tests per mode, all pass.
+
+## The gate's BUCK kit on main (rulings BR1, BR3), 2026-12-05
+
+- `main` dd9407c6 (on 3e3d6608): the gate's kit wrote 59 BUCK files and nothing else (every value a plain list; the
+  1,138 missing direct deps of 468 targets). Checked by the lead on a scratch worktree before the push: the diff
+  equals the kit's expected diff byte for byte; a second run changed nothing; release and san build and test of
+  `//...` gave 777 result files and 7,493 tests, all passing, before and after; `buck2 targets` lists the same 4,681.
+- **For wave5:** the same kit at a quiet point, with a pairs file made at that tip (`deps-list.sh`), verified the same
+  way; then `git merge origin/main` into wave5 (main's BUCK changes conflict with nothing on wave5 that the kit has not
+  already rewritten the same way; resolve any conflict by re-running the kit). Until then new BUCK files on wave5 may
+  still use names and `+`; T695a and later tasks write plain lists.
+
+## Notes from T635a
+
+- T635a (c7ab7d53): `tools/convert/front` converts the old notification records (2,332 lines; 6 result files, 64
+  tests). Old rejected → `notify.refused` by command (0x0B00 → request 1, 0x0B01 → request 2); a note whose parts are
+  cut off stops with `CONVERT_MAPPING`, field `note_incomplete` (never written short); a pool overflow stops with the
+  pool name, `in_tail`, used plus length (BF1); the old rejection of a raise (BC1) has no new record and cannot be
+  converted.
+- **One rule in one place:** the converter's own part-order and part-total guards were deleted: `textparts_apply`
+  refuses both (`follows`; the note buffer is exactly the done's `note_len`) and the converter maps its refusal to
+  `note_part`, each with a directed test. `last_part_exact` stays. Mutation: 15 mutants, each killed by a directed
+  test and the repeatable fuzz run (`setarch -R … -seed=1 -runs=200000 -reload=0`).
+- Not verified here: T636a's "raises nothing new in a day of ticks".
+- Whole tree at this merge (e09066d7): 2,475 result files and 20,402 tests per mode, all pass.
+
+## T650d and T676d parked (2026-12-05)
+
+- `task/T650d` (843e7cb9, Front's system only): Front's table with all 15 families and 99 actions (rows from the
+  golden files, one `<family>_rows_equal_golden` each), slots 1 and 2 bound to `call.request_2` and `call.request_3`,
+  `mcpserve_slots_bind_the_present_systems`, `a_bound_slot_without_its_system_does_not_plan`; Front's measured step
+  bound 1,916,000 → 2,047,104 (`step_bytes` 2,097,152 stays). Its own package is green.
+- **Not merged alone:** Front's table is static, so declaring the Money and sync families makes the club application
+  need their tool tables and routes; 86 tests in `apps/club`, `tools/parity` and `tools/bench` fail until the club
+  wires Money and Outside. **Ruling (AJ2, as the T616b batch):** T650d/T676d merge in ONE batch with T650b (Money's
+  system), T650c and T676c (the club's routes, tool tables and pins, every raw file regenerated, BF2). The batch starts
+  when Money's last modules are merged (T645f, T646e, T649b to T649f).
+- The table test `only_families_of_present_subsystems_are_declared` becomes "every declared family is a golden one, in
+  golden order" once all 15 are present.

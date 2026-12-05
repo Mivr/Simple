@@ -97,3 +97,11 @@ c_fuzz(
     srcs = ["tests/invoices_values_fuzz.c"],
     deps = [":catalog", ":kit", "//lib/rt/evcat:evcat"],
 )
+
+c_embed(name = "invoices_before_wake", src = "tests/invoices_before_wake.lock", symbol = "invoices_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "invoices_wake_test",
+    srcs = ["tests/invoices_wake_test.c"],
+    deps = [":catalog", ":invoices_before_wake", ":invoices_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

@@ -83,6 +83,14 @@ the conversion had to cut carries `text_missing` 1 and a note length of 0 (D12).
 byte for byte (`MONEY_TOOLS_OF_MONEY` 3, `MONEY_TOOLS` 11). They are the `initial` content of the subsystem's `declare.rows`.
 `tool_rows_equal_golden` compares them with `tools/parity/golden/rows/money.txt` and `cash.txt`.
 
+## `clock.wake`
+
+`clock.wake` (`MONEY_CLOCK_WAKE` 4123, index 27) is appended after the last entry, so no kind listed before it moves;
+`clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `money.lock` changed and the lock was
+produced again with `tools/evlock.py write`. `tests/money_wake_test.c` checks both against
+`tests/money_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
+`every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
+
 ## Files
 
 | File | Content |
