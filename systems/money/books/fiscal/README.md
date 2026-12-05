@@ -14,7 +14,7 @@ are public functions over the module's book and `money.sales_shared`.
 | selector | `books.fiscal` (`fiscal_book`, 74,472 bytes): folds the three facts and `books.monthend_closed`, `books.monthend_reopened` |
 | reads | `books.fiscal` |
 | state | the book only: no scratch, no tick, no conversation, no forward (shape A) |
-| public functions | `fiscal_device`, `fiscal_devices`, `fiscal_device_by_serial`, `fiscal_active`, `fiscal_report`, `fiscal_month_closed`, `fiscal_vat_ok`, `fiscal_expected_of`, `fiscal_device_check_of`, `fiscal_compare_of`, `fiscal_register_month_of` |
+| public functions | `fiscal_device`, `fiscal_devices`, `fiscal_device_by_serial`, `fiscal_active`, `fiscal_report`, `fiscal_month_closed`, `fiscal_vat_ok`, `fiscal_expected_of`, `fiscal_device_check_of`, `fiscal_compare_of`, `fiscal_register_month_of`, `fiscal_register_groups_vat` |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion. A request whose `call` does not hold (the
 ledger's form: tool, caller, reserved byte, argument bytes, system, slot) is dropped with no answer (AF2). Every other
@@ -46,6 +46,13 @@ The old reactor read `monthend`'s slice. Here the module folds `books.monthend_c
 (D49: a fold reads its own part and the record) into a bit per month, 2000-01 to 2099-12 (`closed`, 19 words); a
 record of any other day is ignored. Nothing else of `monthend` is checked: whether the closing was allowed is
 `monthend`'s rule (T647d), the record is the decision.
+
+## Groups VAT of a register
+
+`fiscal_register_groups_vat(book, month)` is the old `mirrored_groups_vat` of `closetool`: for one register and one month, the sum of the group VAT
+(`fiscal_group_vat`, private to this module) of the printed EUR VAT report of each active POS-mirrored device of the register. It is 0 for
+no report, a register or month out of range, or a missing book. Figures past their limits are clamped before the rounding, the sum saturates.
+`fiscal_groups_test` holds the cases, among them `register_groups_vat_agrees_with_vat_ok`.
 
 ## Values read from state (ruling T1)
 

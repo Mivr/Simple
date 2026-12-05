@@ -51,3 +51,39 @@ bool fiscal_expected_of(const money_sales_shared_sales *sales, uint8_t register_
     result->nights = month.nights;
     return true;
 }
+
+static int64_t clamped_turnover(int64_t turnover) {
+    if (turnover > FISCAL_AMOUNT_MAX_CENTS) return FISCAL_AMOUNT_MAX_CENTS;
+    return turnover < -FISCAL_AMOUNT_MAX_CENTS ? -FISCAL_AMOUNT_MAX_CENTS : turnover;
+}
+
+static int64_t report_groups_vat(const books_fiscal_report_set *report) {
+    int64_t groups_vat = 0;
+    for (size_t group = 0; group < BOOKS_RATES; group++) {
+        uint16_t rate = report->rates[group] > BOOKS_RATE_MAX ? (uint16_t)BOOKS_RATE_MAX : report->rates[group];
+        groups_vat = fiscal_sum(groups_vat, fiscal_group_vat(clamped_turnover(report->amounts[group]), rate));
+    }
+    return groups_vat;
+}
+
+static bool mirrored_in_register(const fiscal_book *book, uint8_t device, const fiscal_month *month) {
+    const books_fiscal_device_set *record = fiscal_device(book, device);
+    if (record == NULL || record->register_kind != month->register_kind) return false;
+    return record->mirror == BOOKS_MIRROR_POS && fiscal_active(book, device, month->month_day);
+}
+
+int64_t fiscal_register_groups_vat(const fiscal_book *book, const fiscal_month *month) {
+    int64_t sum = 0;
+    if (book == NULL || month == NULL || !fiscal_register_ok(month->register_kind) || !fiscal_month_ok(month->month_day)) {
+        return 0;
+    }
+    for (uint32_t position = 0; position < fiscal_devices_used(book); position++) {
+        fiscal_key key = {.month_day = month->month_day, .currency = FISCAL_EURO, .device = (uint8_t)(position + 1u),
+                          .kind = BOOKS_REPORT_VAT, .source = BOOKS_REPORT_PRINTED};
+        const books_fiscal_report_set *report = NULL;
+        if (!mirrored_in_register(book, key.device, month)) continue;
+        report = fiscal_report(book, &key);
+        if (report != NULL) sum = fiscal_sum(sum, report_groups_vat(report));
+    }
+    return sum;
+}
