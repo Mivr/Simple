@@ -183,7 +183,7 @@ the edge's reading at receipt; drivers' I/O deadlines keep reading the same repl
 | `httpsx.c:74`, 96, `memo.c:87`, `bio.c:16`, `tls_stream.c:34`, `net.c:33`, 100 | I/O deadlines, certificate time | stays |
 | `root_run.c:83`, `root_transport.c:59` | low-space line rate; hands ports down | stays; gives the clock driver its port |
 
-## 7. `clock.keep` (BJ8)
+## 7. `clock.keep` (BJ8) — DROPPED by the owner (ruling BQ3; P729, P732, P733 withdrawn)
 
 `lib/mod/clock/keep/`, state `{wake_s}` in a selector `clock.keep`; posts 600 in its `rt.started` step and every tick
 step. One instance per clock subsystem. It ticks only in a binding silent for 600 s but adds a wake to every tick
