@@ -2291,3 +2291,29 @@ The lead's reading:
   binds, so the exception covers them.
 - Each of the exception's 11 conditions removed fails a directed test; the fuzz reaches the accept path.
 - Whole tree at this merge: 2,372 result files and 19,657 tests per mode, all pass.
+
+## Notes from T648d
+
+- T648d (b620f608, resumed 2026-12-05): `systems/money/books/ask_match`, the conversation module of the old
+  `booktool`'s matching requests (764 code lines; 4 result files, 31 tests). The previous contributor's sources
+  followed the old order and texts and were kept; fixed: the default month follows `ask_lines` (unknown time counts
+  as 1970, the month kept within 2000-01 to 2099-12; it answered "month: required."), `void` needs only the bank
+  book as the old void did, and the test journal's size.
+- The old tool's argument rules the planner left out are here: `each` needs a reason, a match needs money, at most
+  32 items a match including the reason (a 33rd is refused), so `each` is at most 31 money items and 62 members.
+  No request of this module can push the planner past a step.
+- **Apply in steps:** the module keeps no state and sends only the month and the account; the planner's answer
+  (`count` found, `item` processed) goes to the view; the caller goes on by calling `apply_certain_matches` again
+  with the same arguments, and the matches already made drop out of the list.
+- **OPEN, a defect of the design of apply (T648b's 64-record step), found here:** an item that FAILS during an
+  apply stays a certain suggestion and comes first again on the next call, and each failure stores one
+  `recon_rejected`, which counts against the step's 64 records. With 64 or more persistently failing certain
+  suggestions at the head of a month, repeated calls never reach the items behind them; the old tool passed them
+  within its 200 attempts of one call. Not verified end to end. Task T648f (design first): either the request says
+  where to go on, or apply becomes a walk over steps that answers when it is done, or a failed suggestion is
+  remembered so the next call skips it without a record; with the parity case `an_apply_passes_64_failing_items`.
+  Until then T652's parity cases keep a month's failing certain suggestions below 64, stated in the case.
+- Tools outside 5 to 9 are dropped (`ask_lines` answers 21 and above): **for T648e**, the three asks together must
+  answer every tool of the family exactly once.
+- Thirteen guard mutations each fail a directed test and the fuzz (225 s locally, a plain-C model of the old order).
+- Whole tree at this merge: 2,376 result files and 19,688 tests per mode, all pass.
