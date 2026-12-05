@@ -33,7 +33,7 @@ static bool planner_taken(const planner_run *run, const rules_plan *plan) {
 }
 
 static bool planner_room_for(const planner_run *run, const rules_plan *plan) {
-    uint32_t used = run->scratch->draft.count + run->scratch->rejected;
+    uint32_t used = run->scratch->draft.count;
     return used <= PLANNER_RECORDS_MAX && planner_members_used(plan) <= PLANNER_RECORDS_MAX - used;
 }
 
