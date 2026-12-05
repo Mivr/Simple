@@ -54,7 +54,7 @@ void model_apply_month(const model_world *model, int32_t month, uint8_t account,
     apply_collect(model, month, account, applied);
     while (applied->processed < applied->count && applied->processed < APPLY_KEPT && applied->processed < APPLY_ATTEMPTS) {
         model_item *item = &applied->items[applied->processed];
-        if (!apply_refused(model, item) && applied->members + APPLY_FEE_MEMBERS > APPLY_ROOM) return;
+        if (applied->members + APPLY_FEE_MEMBERS > APPLY_ROOM) return;
         apply_attempt(model, applied, item);
         applied->processed++;
     }
