@@ -2193,3 +2193,14 @@ The lead's reading:
 - `runtime.md` 3.8 and its summary line updated by the lead (64-bit state digest).
 - Nine mutations each fail a directed test. The digest fuzz compares with CRC-32C on random multi-word changes.
 - Whole tree at bb19004b: 2,353 result files and 19,467 tests per mode, all pass.
+
+## Notes from P722 (tick change, infrastructure)
+
+- P722 (4dd34ea1): `lib/drv/loop` offers the held input of its FIRST driver before every delivery's `take`
+  (`drvloop_offer_first`, after the held ticks). `drv` in `drvport.h` gains a last field `inlet` (NULL by default;
+  only slot 0's is read), so the header no longer equals `host.md` 4.1's first block in that struct. Invisible
+  today: the root's slot 0 is the console, which sets no inlet. **For P723:** the clock driver goes to slot 0 and
+  sets `inlet`. **For P724:** the loop's own tick part goes; W6's guarantee is then this rule.
+- Not pinned by a test: the order of a held tick against slot 0's held input inside one delivery (moot after P724).
+- Five mutations of the order each fail a directed test; the fuzz models a first driver that holds.
+- Whole tree at 889bc94f: 2,354 result files and 19,472 tests per mode, all pass.
