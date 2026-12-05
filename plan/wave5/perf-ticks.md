@@ -1,256 +1,372 @@
-# Ticks only while a module waits, plus a heartbeat (T2): design (P704d)
+# Time on request: wakes and one clock driver (T2), revision 2 (P704e)
 
-*2026-12-05 · task P704d · design only, nothing built · read on `wave5` 3100359 · figures from `perf.md` (P701)*
+*2026-12-05 · task P704e · design only · read on `wave5` bc1beff · under the owner's ruling BI and the lead's BJ1–BJ10,
+answering review R507 (`review-perf-ticks.md`) · figures from `perf.md` (56 bytes a bare record, 40 a COMMIT)*
 
-## 0. Recommendation
+## 0. Decision
 
-1. Take **(c)**: the host ticks a binding when a module asked with a stored outlet `clock.wake {after_s}`, plus a
-   **600 s heartbeat** per binding. `1 + missed` stays the seconds since the binding's last tick: no fold changes.
-2. Idle, computed: **0.39 MB and 3,804 syncs a day** for the whole application (76.0 MB and 172,800 today); 0.27 MB
-   of it is wake-driven ticks, nearly all starting connector polls. Phase 3: 18.0 MB → **34 KB**, 336 syncs.
-3. Every deadline keeps its exact second (section 5): a step that opens a wait asks for the next second, and a
-   tick step asks for its least count.
-4. Cost: 18 modules gain a wake rule, 17 catalogs one entry, plus the loop's clock part, `lib/drv/root` and two
-   applications. The loop merges first with heartbeat 1 s, **which is today's behaviour**; 600 s is the last step.
-5. Risk: a module that forgets a wake fires up to 600 s late, which for `mcpserve` is past the socket's 110 s hold.
-   Proof: per module, a differential fuzz (dense against sparse ticks: same records, same seconds; section 6).
-6. Not T1 (one tick per system): it saves 89 KB a day under T2 and needs D36 changed. Not (d) (a wake read from
-   state): the schedule would not be in the log.
-
-## 1. What is built today
-
-| Item | As built | File |
-|---|---|---|
-| Record | `clock.tick {missed u32, reserved u32}`, external, consumed. Time is the head's `time_us` (`INT64_MIN` when unsynced; every module ignores such a tick) | `lib/mod/clock/catalog/README.md`, `clock_catalog.c` |
-| Schedule | every whole second of the monotonic clock is one due second for every binding; the first turn pushes one tick and fixes the schedule | `lib/drv/loop/src/drvloop_ticks.c` (`seconds_due`), `lib/drv/loop/README.md` "Ticks" |
-| Missed | one tick per binding per turn; a held tick (full inbox, low space) adds the seconds due to its `missed` | `drvloop_ticks.c` (`tick_binding`, `add_to_held`), ruling W6 |
-| Bindings | one per subsystem whose catalog lists `clock` and has an instance that handles it (D42, D36): 15 in the whole application, 3 in phase 3 (`mcp`, `people`, `reservations`) | `apps/club/app/club_app.c` lines 56–58, `port.md` D42 |
-| Counting | every deadline, period, give-up and age is seconds in state, lowered (or raised) by `1 + missed` in a fold of the tick; a wait opened since the last tick is `fresh` and the next tick does not count it | `port.md` D39, rulings AE2, AF1; e.g. `lib/mod/outcall/src/outcall_rules.c` (`outcall_left_after`) |
-| Cost | 56 bytes a tick record, 40 a COMMIT, one group a second: 880 bytes a second, **76,032,000 bytes and 172,800 syncs an idle day** | `perf.md` section 4 |
-| Rulings | G10 (`rulings.md` G item 10: "appends nothing but ticks"), D23 (no extra tick after a write, N5), AH3 (the option of this design, `decisions.md` "stored clock ticks on an idle server") | `rulings.md`, `port.md` D23 |
-
-## 2. Inventory of `clock.tick` consumers
-
-"Fold" counts in state; "handler" acts. `missed` says whether the code reads it. "Needs" is the kind of time:
-**deadline** (an exact second: V1, AE2, AF1), **period** (polls, back-offs, watchers), **continuation** (a batch or
-walk done one piece a tick), **data time** (the tick's `time_us` compared with a time that is data: a local day,
-an event start; D39). Views take time from their own step's head and read no tick. Phase 3 ships the first five
-rows' Front modules and the `people` and `reservations` rows.
-
-| Binding | Module | File | Fold, handler | What a tick does | `missed` | Needs | Wake under (c) |
-|---|---|---|---|---|---|---|---|
-| Front `mcp` | `mcpserve` (calls) | `lib/mod/mcpserve/src/mcpserve_fold.c`, `mcpserve_calls.c` | fold | counts each call's `left_s` (100 s, `MCPSERVE_WAIT_S`), clears `fresh` | yes | deadline | least `left_s` |
-| | `mcpserve` (resume) | `lib/mod/mcpserve/src/mcpserve_resume.c` | handler | resumes one parked call whose caller became known | via `mcpserve_call_ends_at` | continuation (polls state) | 1 while a call is parked |
-| | `mcpserve.reply` | `lib/mod/mcpserve/reply/src/reply_on.c`, `reply_calls.c` | handler | answers "outcome unknown" at 100 s (J7) or internal failure after a routed refusal (`host.md` D26) | yes | deadline | least `left_s`; 1 after a refusal |
-| | `declare` | `lib/mod/declare/src/declare_fold.c`, `declare_send.c` | fold, handler | counts row waits (`DECLARE_WAIT_S` 60), resends | yes | deadline | least `left_s` |
-| | `outcall` | `lib/mod/outcall/src/outcall_fold.c`, `outcall_on.c` | fold, handler | counts start-by 5 s, lost 15 s, holds to 3,600 s; ends lost calls; **sends ready wants** | yes | deadline, continuation | least count; 1 while a want is ready |
-| | `signin` (keys, limiter) | `lib/mod/signin/src/signin_fold.c`, `signin_rules.c` | folds only | raises the keys' `age_s` (AF1, 86,400); counts the limiter's 60 s window (`SIGNIN_LIMITER_WINDOW_S`) | yes | deadline | needs a handler: `86,400 − age`; window end while lines are counted |
-| | `signin.fetch` | `lib/mod/signin/fetch/src/signin_fetch_fold.c`, `signin_fetch_on.c`, `signin_fetch_pace.c` | fold, handler | ages; starts a fetch every 3,600 s, back-off 60–900 s, trigger gap 60 s | yes | period | least due age |
-| Venue `people` | `people` (seed) | `systems/venue/people/people/src/people_seed.c` | handler | resends the next seed batch (`PEOPLE_BATCH` 64) until `done` | no | continuation | 1 until `done` |
-| | `declare` | as Front | fold, handler | as Front | yes | deadline | as Front |
-| Venue `reservations` | `resv` | `systems/venue/reservations/resv/src/resv_on_outcome.c` | handler | fails at most `RESV_TICK_FAILS` (2) waiting changes with incomplete texts | no | continuation | 1 while one is left |
-| | `declare` | as Front | | | | | |
-| Venue `staff` | `shifts` | `systems/venue/staff/shifts/src/shifts_freeze.c` | handler | freezes events whose start passed (31-day lookback) | no | data time, continuation | 1 while more to freeze, else next event start |
-| | `labourwatch` | `systems/venue/staff/labourwatch/src/labourwatch_watch.c` | handler | raises one finding or schedule warning (day 25) per tick | no | data time | 1 after a raise, else next local day |
-| Venue `calendar`, `feedback` | `declare` | as Front | | | | deadline | as Front |
-| Money `bank` | `payreq` | `systems/money/bank/payreq/src/payreq_watch.c` | handler | one overdue or card-gap raise per tick (14 nights back) | no | data time | 1 after a raise, else next local day |
-| Money `books` | `monthcheck` | `systems/money/books/monthcheck/src/monthcheck_watch.c` | handler | month rules due on days 2, 7, 8, 10 | no | data time | as `payreq` |
-| Money `invoices` | `watch` | `systems/money/invoices/watch/src/watch_tick.c` | handler | one unpaid-invoice raise per tick | no | data time | as `payreq` |
-| Money `money`, `pos`; Outside `sync` | `declare` | as Front | | | | deadline | as Front |
-| Outside `d1` | `d1_sync` | `systems/outside/d1/d1_sync/src/d1_sync_tick.c`, `d1_sync_fold_marks.c`, `d1_sync_count.c` | fold, handler | counts 5 stream periods (60, 600, 600, 3,600, 3,600 s), retries (60–900 s), give-up 120 s, holds; plans the next pull | yes | period, deadline | least of `left_s[]` |
-| | `d1_parse` | `systems/outside/d1/d1_parse/src/d1_parse_on.c` | handler | emits the next parse slice of an open walk | no | continuation | 1 while walking |
-| Outside `icash` | `icash_sync` | `systems/outside/icash/icash_sync/src/icash_sync_tick.c` (periods in `icash_sync.h`) | fold, handler | as `d1_sync`: 600 s catalog, 120 s / 900 s receipts, retries | yes | period, deadline | least count |
-| | `icash_parse_menu`, `icash_parse_receipts` | `.../icash_parse_menu/src/icash_parse_menu_tick.c`, `.../icash_parse_receipts/src/icash_parse_receipts_tick.c` | handler | next parse slice | no | continuation | 1 while walking |
-| Outside `viva` (not written, `port.md` 11) | vivasync, viva parse | old `systems/club/viva/vivasync/vivasync.h` | | periods 900 s (wallets), 1,800 s (sales, account), 21,600 s (beneficiaries), spacing 2 s | | period | least count |
-| Demo | `demo_front` `mcp`, `demo_tally` `counts` | `systems/demo_front/system/front_system.c`, `systems/demo_tally/system/tally_served.c` | Front's library modules; `declare` | | | | as Front |
-
-The old code's tick reactors (`port.md` 4.1: `keysync` now `signin.fetch`, `payreq`, `monthcheck`, `d1sync`,
-`icashsync`, `invoices`, `resv`, `contracts` now `labourwatch`, `shifts`, `vivasync`, `root/app`) are all covered
-above. The old extra tick after every write is already gone (D23). The runtime (`lib/rt`) reads no tick.
-
-## 3. Mechanisms compared
-
-**(a) Declared period per binding.** The application's binding row carries `period_s`, and the loop ticks each
-binding every N seconds. **(b) Stored wake.** A module emits `clock.wake {after_s}`, an outlet of its subsystem
-bound to the clock part, and the loop ticks the binding at the earliest asked second. **(c) Both:** (b) plus a
-heartbeat from (a). **(d) Wake read from state:** each tick module declares a pure function `least_s(state)`, which
-the host evaluates after each commit; nothing is stored.
-
-| Question | (a) period | (b) wake | (c) wake + heartbeat | (d) read from state |
-|---|---|---|---|---|
-| What is stored | ticks every N s | ticks at asked seconds, and each `clock.wake` (56 bytes) | as (b), plus a tick every 600 s per binding | ticks only |
-| Who decides | the application, statically | the module, in a step, as a record | as (b); the application sets the heartbeat | the host, by calling into modules outside a step |
-| Exact deadlines | only with N = 1 (Front: 100 s, 15 s, 5 s) | yes (5.2) | yes | yes |
-| Replay | sees the stored ticks; never consults a clock | the same; the wakes are re-emitted and compared like every record (BF2) | as (b) | sees ticks; why a tick came is not in the log |
-| `rt.started` (V1) | waits end there; ticks every N | the first turn ticks every binding (as today); every handler re-declares its least count, so the loop's memory is rebuilt from steps | as (b) | the host evaluates every function after open |
-| Missed stretch (W6) | `missed` adds the held seconds, as today | as today: a held due tick adds seconds | as today | as today |
-| Host down an hour | the monotonic schedule restarts; downtime is not counted (as today: `next_tick_ms` < 0 at start) | as (a); a count resumes where it stood | as (a) | as (a) |
-| A module forgets | n/a | its waits stall until some other tick of the binding | late by at most the heartbeat | late until the function is fixed |
-| New surface | a column in the binding row | one catalog entry, one outlet binding per subsystem, the loop's due table | both | a host-to-module call outside a step, a new `evdecl` field, a guard for it |
-| Fits "events everywhere" | yes | yes | yes | no: driver behaviour derived from unstored data |
-
-(a) alone cannot save Front: its 100 s reply and the outcall's 5 s and 15 s need N = 1, so Front keeps 172,800
-syncs a day (section 8). (d) stores least and needs no rule about fresh waits, but the tick schedule then depends on
-code that replay never runs, and the owner's direction is events everywhere. **(c)** is the recommendation.
-
-### 3.1 The rules of (c)
-
-The loop keeps, for each tick binding `i`: `last_s[i]`, the monotonic second of its last pushed tick; `due_s[i]`,
-the earliest asked second (none at start); and `beat_s[i]`, from the binding row (0 means no heartbeat).
-
-| # | Rule | Where |
-|---|---|---|
-| L1 | Binding `i` is due at second N when N ≥ `due_s[i]`, or N ≥ `last_s[i] + beat_s[i]` rounded up to a multiple of `beat_s[i]` (so heartbeats of all bindings share one group) | `lib/drv/loop/src/drvloop_ticks.c` |
-| L2 | A pushed tick carries `missed = N − last_s[i] − 1` (the seconds since that binding's previous tick, minus one), then sets `last_s[i] = N` and clears `due_s[i]`. A held tick adds seconds as today | same |
-| L3 | A committed `clock.wake {after_s}` of the subsystem of binding `i`, delivered at second N, sets `due_s[i] = min(due_s[i], N + max(1, after_s))` | the loop's delivery of outlets; `lib/drv/root/src/root_wiring.c` binds it |
-| L4 | The first turn ticks every binding once (as today) | same |
-| L5 | A tick step refused by the runtime sets `due_s[i] = N + 1`: its folds ran (AE4) but its wakes were dropped. The loop learns of it from the tick kind's `rt.step_refused` outlet, bound to the clock part. This rule is new | `root_wiring.c`, `drvloop_ticks.c` |
-| M1 | A tick handler whose module has a count running emits one `clock.wake` with the least count. With a continuation (a batch, a walk, a raise backlog, a ready want) it emits `after_s = 1` | every module of section 2 |
-| M2 | A handler that emits the record whose fold opens a wait (AE1) emits `clock.wake {1}` in the same step, unless a wait of the module is already `fresh`, which means a wake was already sent this second | same |
-| M3 | A module that compares the tick's time with a data time emits the seconds until that time (the next local day, the next event start), at least 1 and at most 86,400. If the time is unknown it emits nothing, and the heartbeat comes | watchers, `shifts` |
-| M4 | Folds do not change: they count `1 + missed` (D39), and `fresh` keeps today's meaning, because M2 brings the next tick within a second as today | none |
-
-## 4. The heartbeat
-
-| Question | Answer |
+| | |
 |---|---|
-| Period | 600 s per binding (application's binding row; 0 allowed). At 60 s it would cost 1.27 MB and 2,880 syncs a day (section 8) |
-| Carries | a plain `clock.tick`; `missed` counts the seconds since the binding's last tick (L2) |
-| Why kept | (1) liveness of the log: a reader sees the server was up within 10 minutes; (2) a bound on any lost wake (M1–M3 bugs, an unknown wall clock, a refused step before L5); (3) day rules see a new local day even with a wall clock set wrong. **Not** for W6: low space is read at every `evhost_run`, idle runs included (`lib/drv/loop/README.md` step 5), and needs no tick. **Not** for AF1: the key age is exact at every tick because `missed` carries the gap; `signin` wakes at `86,400 − age` (M1) |
-| T1 (one record per system) | Not worth it under T2: 4 records instead of 15 every 600 s saves 88,704 bytes a day, and it needs one tick delivered to several subsystems, which D42 and host D36 forbid (a kind belongs to one subsystem) |
+| Mechanism | **W: a wait ends on the tick that answers its own wake.** A module posts `clock.wake {after_s, from_s, ref, cancels}`. The clock driver (`lib/drv/clock`, the only module-visible reader of the clock) answers each wake once, with one `clock.tick` per binding and second whose tail names every wake it answers and that wake's due second. Waits hold the `seq` of their wake; no count-down, no `fresh`, no synchronising tick |
+| Why not K | A count-down kept exact by `at_s`/`from_s` needs one synchronising tick after every request that opens a wait: +1 group and +2 syncs per isolated call (section 3). W needs none, keeps N5, names every answer in the log (BJ4), and removes M3 (ages) by construction |
+| Per call | `people.update`: +144 bytes (one wake when `mcpserve` opens the call, one cancel when it closes it), +0 groups, +0 syncs: 2,298 bytes, 4.25 groups, 8.5 syncs a W1 call |
+| Idle day | whole application **1.78 MB, 11,144 syncs** (today 76.0 MB, 172,800); 1.28 MB and 5,664 with O1 (outcall sends a ready want in its own step); phase 3 **80 KB, 384 syncs** (today 18.0 MB, 172,800). `clock.keep` (BJ8) is 317 KB and 288 syncs of the whole-application figure |
+| Change | 19 modules (6 library modules changed, 1 new: `clock.keep`; 12 system modules), 18 catalogs (`clock` and the 17 that list it), 1 new driver, `lib/drv/loop`, `lib/drv/root`, `lib/rt/evwire` (one narrow exception), `lib/rt/evtest` (an invariant hook), 1 new log tool, 2 applications switched together; about 160 merged test files touch ticks (12.4) |
 
-## 5. Deadline precision
+## 1. What BI and BJ fix, and where this revision answers
 
-### 5.1 Tolerances
+| Ruling | Rule here |
+|---|---|
+| BI1 a wake is an event, one driver answers | C1–C9 (2.2); `lib/drv/clock` (7) |
+| BI2 only the clock driver reads the real clock | 7.3: every reader, both readings, their cost |
+| BI3 no built-in schedule | C9: the driver ticks only for a pending wake; heartbeat, first-turn and dense ticks are gone; `clock.keep` is a module (8) |
+| BI4 / BJ7 invariant over state | 6: one predicate per module, checked after every step |
+| BJ1 refused tick step | C6: the driver re-delivers the answers of a binding when its system stores a local refusal; refused start: C7 |
+| BJ2 openings from elsewhere | 5: the receiving module posts the wake; one exception to evwire finding 10 |
+| BJ3 restart | M5, C8: every module posts in its `rt.started` step from its post-start state; `again` deliveries ignored |
+| BJ4 log shows every answer | the tick's tail `{wake seq, due_s}`; `tools/clockcheck` (10) |
+| BJ5 `fresh` | W has no counts; the "already pending" exception (M3) reads the folded pending wake |
+| BJ6 data time | M4: 60 s while the wall clock is unknown, at most 3,600 s |
+| BJ8 periodic module | `clock.keep` (8) |
+| BJ9 order | 12 |
+| BJ10 driver details | C2, C4, C5; no range on the wake |
 
-"Today" is the bound on lateness with a tick every second. "Under (c)" holds if M1 to M3 and L1 to L5 hold.
-"Bound if a rule fails" is the heartbeat.
+## 2. Mechanism W
 
-| Wait | Where | Today | Under (c) | Bound if a rule fails |
-|---|---|---|---|---|
-| reply "outcome unknown" at 100 s (J7) | `mcpserve`, `mcpserve.reply` | its second | its second | 600 s; past the socket's 110 s hold (`lib/drv/socket/README.md`), the client would see `TIMEOUT`. **Must hold exactly** |
-| internal failure after a routed refusal (`host.md` D26) | `mcpserve.reply` | next second | next second (M2 on the refusal's step) | 600 s; past the 110 s hold |
-| outcall start-by 5 s, lost 15 s, wait 35 s, holds | `outcall` | its second | its second | 600 s |
-| ready want sent | `outcall` | next second | next second (M1, M2) | 600 s |
-| declare row wait 60 s | `declare` | its second | its second | 600 s |
-| limiter window 60 s | `signin` | its second | its second | 600 s, stricter only (lines stay counted) |
-| key age 86,400 s (AF1) | `signin` | its second | its second | 600 s more trust |
-| fetch period 3,600 s, back-off 60–900 s | `signin.fetch` | its second | its second | 600 s |
-| connector periods, retries, give-up 120 s (V1 waits for outcall answers) | `d1_sync`, `icash_sync`, viva | its second | its second | 600 s |
-| socket request and hold deadlines (AX2) | `lib/drv/socket` | driver time, no tick | unchanged | unchanged |
-| continuations: seed batch, 2 failures, freeze batch, parse slice, a raise backlog | `people`, `resv`, `shifts`, parse modules, watchers | one per second | one per second (M1) | one per 600 s |
-| day rules (overdue, card gap, month checks, unpaid, labour, schedule) | watchers | within a second of the local day | within a second (M3) | 600 s, "within a minute" is not met only if M3 fails |
-| freeze at event start | `shifts` | within a second | within a second (M3) | 600 s |
+### 2.1 Records (the merged `clock.tick` changes in the form of rulings Z1–Z3)
 
-### 5.2 Why no wait is missed or fires late
+| Entry | Fixed part | Tail | Notes |
+|---|---|---|---|
+| `clock.tick` (changed) | `missed u32` (as today: seconds since this binding's previous tick, minus one), `at_s u32` (was `reserved`: the driver's second, counted from the process's first second) | `answered[]`: `{seq u64, due_s u32, reserved u32}`, 16 bytes each, at most 64 | external, consumed; hash changes, so the `clock` lock and the 17 listing catalogs are produced again (Z1's reason: nothing in production) |
+| `clock.wake` (new) | `after_s u32`, `from_s u32` (0: the second of delivery; else an `at_s` the module saw), `ref u32` (module-private: which wait), `reserved u32`, `cancels u64` (0, or the `seq` of an own earlier wake to drop) | none | an outlet of every subsystem that lists `clock`, bound to the clock driver; **no range** (BJ10, review m6): the driver saturates |
 
-1. **The counts stay exact.** By L2, every tick of a binding carries the exact number of seconds since that
-   binding's previous tick. The folds subtract `1 + missed` (D39), so after any tick each count equals the count
-   under dense ticks, with that tick's second as the reference. The only exception is `fresh`, which skips one
-   tick.
-2. **`fresh` skips at most one second, as today.** A wait opens by the fold of the module's own record (AE1), in
-   a step at second s. By M2 that step carries a wake of 1, so by L3 the binding ticks at s+1 (or earlier if it
-   was already due). That tick clears `fresh` and counts nothing, exactly as a dense tick at s+1 does today.
-3. **Every running count is asked for.** After any tick step, by M1, the binding is due at most at the least
-   running count. A count ends exactly when the tick that brings it to zero arrives (the handler's test, e.g.
-   `mcpserve_call_ends_at`, is unchanged).
-4. **Nothing else lowers a count.** Between ticks, only the folds of other records change state. A new, shorter
-   wait is covered by step 2. A count that is raised again (a re-armed hold) is set by a fold of the module's own
-   record, in a step whose handler applies M2.
-5. **Restarts.** V1 ends driver waits at `rt.started`. Periods resume their counts, and L4 ticks every binding at
-   the first turn, where M1 re-declares.
-6. **Failures are bounded.** A refused tick step is retried at the next second (L5). Anything else is bounded by
-   the heartbeat (L1). An unsynced wall clock delays only data-time rules (M3), and the heartbeat bounds those too.
+A bare tick with one answer is 72 bytes, a wake or a cancel 72 bytes.
 
-## 6. Proof plan
+### 2.2 The clock driver's rules
+
+| # | Rule |
+|---|---|
+| C1 | A delivered `clock.wake` of the subsystem of binding `b` at second N with `cancels` 0 adds `{seq, due}` to `b`'s table, `due = base + max(1, after_s)`, `base = from_s` when the binding has ticked at `from_s` in this process, else N; saturating |
+| C2 | Binding `b` gets a tick at second N > `last_s[b]` when an entry is due at or before N: one tick for all of them (review m3), its tail the due entries in due order (64 at most; the rest at N+1) |
+| C3 | A wake with `cancels` ≠ 0 removes that entry of the same binding if it is still there; nothing else |
+| C4 | No tick while the clock has not passed `last_s[b]` (review m1); a clock read backwards is held at `last_s[b]` |
+| C5 | A held tick (full inbox, low space, W6) is offered again with every elapsed second in `missed` and `at_s` the second it covers; entries due meanwhile join its tail (review m2: per binding the sum of `1 + missed` is the seconds from the first to the last tick) |
+| C6 | An entry leaves the table when its tick is pushed, but the driver keeps that tick's answers as `last_answered[b]`. When a local `rt.step_refused` of the binding's system is delivered (kind 0, origin 0; outlets are bound per system) before `b`'s next tick, the driver delivers a tick with `last_answered[b]` again at the next second (BJ1). The driver cannot tell which step was refused, since a push returns no `seq` (G1, unlike the socket under AX3), so a refused request step of that system also repeats the answers. Modules ignore an answer whose `seq` no wait holds |
+| C7 | A refused `rt.started` step: its wakes were cut (`runtime.md`, "What a refused step stores"). The driver sees the local refusal; because the binding has no tick yet, C6 has nothing to repeat, and the driver gives each binding of that system one tick with an empty tail at the next second. Every tick handler re-posts orphans (M6). This is the one tick nobody asked for. It amends BI3 for the start alone and is listed for the owner; the alternative is that the root stops the server (exit code) on a refused start step |
+| C8 | Outlets delivered with `again` true (the last group of the previous process) are ignored. The table is memory only and starts empty; the `rt.started` steps' wakes arrive with the open's deliveries, before the driver's first turn (BJ3) |
+| C9 | Nothing else makes a tick: no heartbeat, no first-turn tick, no dense schedule after the switch (BI3). A table full at `wakes_per_binding` (application constant) stops the server with an operator line, as a broken host invariant would; each module's fuzz proves its pending wakes stay at or below its stated most (6) |
+
+### 2.3 Module rules
+
+| # | Rule |
+|---|---|
+| M1 | A wait (deadline, period, give-up, hold, age, continuation, data time) is a record in state: `{open, wake_seq, ref}`. It ends in the step whose tick's tail lists `wake_seq`; the handler acts and closes it by an own record (AE1), or posts a new wake for it |
+| M2 | The step that opens a wait posts its wake (`from_s` 0, or the tick's `at_s` when the step is a tick step: chains do not drift, review M1). The fold of the module's own `clock.wake` (by `ref`) sets `wake_seq = head.seq`. A continuation posts `after_s` 1 |
+| M3 | A step that closes a wait before its tick posts a cancel (`cancels = wake_seq`). A step may post nothing for a wait when the folded state already holds a pending wake of the same wait due no later than needed (BJ5: the exception rests on the folded wake, review m4) |
+| M4 | Data time (a local day, an event start, a pull window): wake at the seconds until that time, at most 3,600; while the step's time is unknown, wake 60 (BJ6) |
+| M5 | Every module whose waits survive a start posts, in its `rt.started` step, a wake for each, computed from the state its start fold leaves (the handler sees the state before that fold, `runtime.md` "a handler sees ..."; it applies the same function, host D18). The start fold sets every `wake_seq` to 0 |
+| M6 | A tick handler re-posts every open wait whose `wake_seq` is 0 (orphans after C7, or after an emit failed in an earlier accepted step) |
+| M7 | The fold of a tick marks `answered_by = tick seq` on the waits it lists; the fold of a local `rt.step_refused` whose `cause` is that tick clears the marks (AE4 folds a refused tick's input too, so the marks must be undone) |
+
+**AE1 restated (BJ2).** A wait is opened only by a fold of a record its module emitted, or by a fold of a record that
+another module emitted to it (a driver input, a record of its subsystem, a routed record, a fold-only bind), and then
+only if the module also handles that record and posts the wake in that step. Section 5 lists every such path.
+
+## 3. BJ4: the two choices
+
+| | K: count-down kept exact (`at_s` on the tick, `from_s` on the wake) | **W: the wait ends on the tick of its own wake** |
+|---|---|---|
+| A wait opened in a non-tick step | needs the binding's next second as its base: a synchronising tick at N+1 (D18's `fresh`), or the base is unknown and the wait ends early by the gap | its wake's base is its delivery second (≤1 s after the step, D18's tolerance today); no extra tick |
+| Isolated `people.update` | +72 (wake 1) +72 (sync tick) +40 (COMMIT) = **+184 bytes, +1 group, +2 syncs**: 10.5 syncs a call (+24%) | +72 (wake) +72 (cancel) = **+144 bytes, +0 groups, +0 syncs** |
+| Under load (k calls a second) | one sync tick a second per binding: 2/k syncs a call, +72 bytes a call | +144 bytes a call, no tick unless a call reaches 100 s |
+| A wait closed before its time | its wake stays; at the next tick every module re-posts its least count, so a stale due is dropped | cancel (M3); without it a stale tick per call at +100 s (+1 group, +2 syncs) and an unbounded table |
+| Ages (AF1, fetch pace) | need `fresh` marks added (review M3) | are waits; nothing is counted |
+| Log check | `at_s ≤ from_s + after_s` per chain; from-0 wakes not checkable | each wake `seq` is in exactly one tail, or cancelled; `due_s` vs `from_s + after_s` exact for anchored wakes |
+| Driver state | one due per binding, cleared at each tick | a table of pending wakes per binding (C1–C3, C9) |
+| Module change | small (keep D39 folds, add `fresh` and wakes) | larger: counts become waits in `mcpserve`, `declare`, `outcall`, `signin`, `signin.fetch`, `d1_sync`, `icash_sync` |
+| Idle day, whole application (section 11) | 1,489,216 bytes, 16,624 syncs (m9: three tick steps a poll) | 1,781,248 bytes, 11,144 syncs |
+
+W is chosen: no tick per request (N5 kept, review m7), fewer syncs idle and under load. It costs 40 more bytes per
+call than K's wake alone, and a larger one-time edit of the counting modules.
+
+## 4. Inventory: every wait, its opening paths, its duties
+
+"Opened by" lists every path, not only the tick handler. "`fresh` today" means the code has a `fresh` mark on that
+count. "Start" is the `rt.started` duty: H means a handler exists today, F a fold only, — neither. "Routed refusal"
+is the duty when a record of the module is refused in another system and routed back (T516c).
+
+| Module (binding) | Wait | Opened by (file) | `fresh` today | Start | Routed refusal |
+|---|---|---|---|---|---|
+| `mcpserve` (Front `mcp`) | call 100 s (J7) | fold of own `mcpserve.pending`/`call.request_n` after `mcpserve_on_received` (`mcpserve_fold.c` 49–105) | yes | F (clears calls): none | its envelope refused: `mcpserve_fold.c:127` folds it; **new handler** posts wake 1 so `mcpserve.reply` answers next second (review M2; the wake belongs here, since `mcpserve.reply` has no selector, `reply_glue.c`) |
+| | parked call to resume | `mcpserve_on_known` resumes one call (`mcpserve_resume.c:73`); the rest continue on ticks (`:104`) | — | none | as above, `refuse_parked_like` |
+| | held-timeout count (BJ7) | new: fold of `http.closed` reason `TIMEOUT` (`http_catalog.h:55`) on a call still held | — | kept | — |
+| `mcpserve.reply` | none of its own | reads `mcpserve.calls` (`reply_calls.c:22`) | (reads) | none | none |
+| `declare` (every binding) | row wait 60 s | fold of own `declare.row` (`declare_fold.c:7`) | yes | H (`declare_on_started` resends): continuation | rows refused: fold `declare_fold.c:43`; **new handler** posts wake 1 |
+| | rows unsent (8 a step, `declare.h:13`) | `declare_send.c` `going` | — | H: wake 1 while unsent | — |
+| `outcall` (Front, `d1`, `icash`, viva) | queued want | fold of `outcall.want` emitted by `signin.fetch`, `d1_sync`, `icash_sync` in the same subsystem (`outcall_fold.c:20`); handler `outcall_on_want` exists (`outcall_on.c:7`) and posts the wake | yes (slot) | H (`outcall_on_started` ends flying calls): wake 1 if wants queued | — |
+| | lost 15 s, start-by 5 s, wait 35 s | fold of own `outcall.go` (tick step) | yes | started ends them | — |
+| | service or call hold to 3,600 s | fold of `outcall.result` with `retry_after_s` | yes | survives: wake | — |
+| `signin` (Front) | key age 86,400 s (AF1) | fold of `signin.fetched` (`signin_fold.c:31`) | **no** (review M3) | F (clears store): none | — |
+| | limiter window 60 s | fold of `http.received` (`signin_fold.c:44`); handler `SIGNIN_RECEIVED` exists | yes | F (clears) | — |
+| `signin.fetch` (Front) | period 3,600 s, back-off 60–900 s, trigger gap 60 s | folds of own `signin.fetch_status` (`signin_fetch_fold.c:26`, 36) | **no** (review M3) | F only: **new handler** (review B3) | — |
+| | fetch asked | fold of `signin.fetch_now` routed from Outside `sync` into `mcp`'s own kind (`mcp_catalog.h:45`, `fetch_glue.c:54`); `fetch_on_keys_wanted`, `fetch_on_issuer` start fetches outside ticks (`signin_fetch_on.c:35`, 46) | — | — | — |
+| `people` (Venue) | seed continuation | fold of own `people.seed_next` | — | H: wake 1 unless `done` | — |
+| `resv` (Venue) | incomplete waiting change (2 a tick) | fold of own `reservations.requested` | — | **new** | none (its forwards are handled by Outside) |
+| `shifts` (Venue `staff`) | freeze at event start (31 days back) | data time | — | **new** | — |
+| `labourwatch`, `payreq`, `monthcheck`, `watch` | day rules; a raise backlog | data time; own `notify.raise` | — | **new** | handlers exist (`labourwatch_glue.c`, ...): post wake 1 with `raise_refused` |
+| `d1_sync`, `icash_sync` (viva alike) | 5 stream periods, retry, hold, push, call give-up 120 s | folds of own `started`/`ended`; **`sync.run_wanted`** (fold-only bind across subsystems, `d1_sync_fold_marks.c:32`); **`pull_again`** from the parse module of the same subsystem | yes | F only (zeroes periods): **new handler**, wake 1 | handlers exist: post the wake the unknown-outcome plan needs |
+| `d1_parse`, `icash_parse_menu`, `icash_parse_receipts` | open walk (one slice a step) | own `parse_slice`; walk opened on `outcall.answered` | — | **new**: wake 1 while walking | handlers exist (`d1_parse_on.c:103`, `icash_parse_menu_refused.c:72`) emit `pull_again`; the sync module posts |
+| `clock.keep` (new, every binding) | 600 s | its own wakes | — | **H**: wake 600 | — |
+
+The demo: `demo_front` uses Front's library modules; `demo_tally` binds the clock for `declare` only
+(`tally_served.c`). The runtime (`lib/rt`) reads no tick. viva's modules are written to these rules from the start.
+
+## 5. BJ2: waits opened from another module, subsystem or system
+
+| Path | Where | Mechanism | Exception |
+|---|---|---|---|
+| `outcall.want` → `outcall` | same subsystem | `outcall_on_want` posts wake 1 (60 while time unknown) | none |
+| `pull_again` (parse) → `d1_sync`, `icash_sync` | same subsystem | a new handler of `pull_again` in the sync module posts wake 1 | none |
+| `signin.fetch_now`, routed from Outside `sync` → `signin.fetch` | other system, but the kind is Front `mcp`'s own (`mcp_catalog.h:45`) | a new handler in `signin.fetch` posts wake 1 | **none**: the review's "D36 exception" is not needed here |
+| `sync.run_wanted` → `d1_sync`, `icash_sync`, viva | other subsystem of Outside (fold-only bind, port D20) | a handler bound across subsystems, whose only emit row is the instance's own `clock.wake` | **one**: evwire finding 10 (`slot-unresolved`: "a bind to a kind of another subsystem on a slot that a handler row ... uses", `runtime.md` 4.4) allows it for a kind the instance already folds, when that handler's only emit is its own subsystem's `clock.wake`. The rule is finding 10, not host D36 (fan-out routing), which the review cites |
+| routed `rt.step_refused` → `mcpserve`, `declare`, watchers, sync modules | back from another system (T516c) | a handler of the routed refusal posts the wake (new in `mcpserve` and `declare`) | none (T516c allows it) |
+| `caller.known`/`caller.refused` → `mcpserve`; `http.received` → `signin` | routed, or a driver input | existing handlers post | none |
+
+**Against a wake that names a target binding** (review B2, first fix): within Outside it would work, because the
+fold-only bind folds `run_wanted` in the same step. But the wait would then be open in `d1_sync`'s state while its
+wake sat in `sync`'s, so no single module's invariant (6) could see both. Across systems it races: the routed
+`fetch_now` reaches Front in a later group, after the tick the target wake asked for. Rejected.
+
+## 6. BJ7: the invariant, per module, as a predicate over state
+
+For every module m: **I(m) = ∀ w ∈ open(m): w.wake_seq ≠ 0 ∧ w.answered_by = 0 ∧ due(w) ≤ end(w)**, with `due(w)`
+the module's record of its wake (`from_s`, `after_s`, folded from the wake) and `pending(m) ≤ most(m)`. The bench
+kit checks I(m) after every step (`evtest_kit` hook, new). Every module's fuzz checks it with steps refused, starts,
+emits that fail, and an unknown wall clock. Below, `open(m)`:
+
+| Module | open(m) | end(w) | most(m) |
+|---|---|---|---|
+| `mcpserve` | used calls not `refused` (100 s); `refused` calls (1 s); parked calls whose person is known (1 s) | open + 100 / 1 | `MCPSERVE_CALLS_MAX` + 1 |
+| `declare` | rows `current` and not `seen` (60 s); unsent or `refused` rows (1 s, one wait) | 60 / 1 | `DECLARE_PLACES` + 1 |
+| `outcall` | queued wants with a free service (1 s); flying slots (15 s, 5 s, 35 s); held slots and services | as set | slots + services |
+| `signin` | `age_known` (86,400 − age); limiter at its limit (60 s, see 11.1) | as set | 2 |
+| `signin.fetch` | issuer known and nothing in flight: the least of period, back-off, gap; `asked` (1 s) | as set | 1 |
+| `people` | `done` = 0 (1 s) | 1 | 1 |
+| `resv` | any waiting change with incomplete texts (1 s) | 1 | 1 |
+| `shifts` | always one: 1 s with more to freeze, else the next start, ≤3,600 (M4) | as set | 1 |
+| watchers (4) | always one: 1 s after a raise or a refused raise, else the next local day, ≤3,600; 60 while time unknown | as set | 1 |
+| `d1_sync`, `icash_sync` | every count of `left_s[]` above 0, and every stream due (1 s) | as set | `D1_SYNC_COUNTS` (9), `ICASH_SYNC_COUNTS` |
+| parse modules | walking (1 s) | 1 | 1 |
+| `clock.keep` | always (600 s) | 600 | 1 |
+
+Hardest paths (review (b)): openings from elsewhere (5), refused steps (C6, C7, M7), the start step (M5),
+emit-failure early returns (`reply_on.c:39`, `outcall_on.c:57`, `declare_send.c` `going`: M6 re-posts at the next
+tick only if one comes, so each early return must leave I(m) true or the kit fails), and full tables (`mcpserve`
+`full`, the `outcall` queue: a want refused for room opens no wait).
+
+## 7. The clock driver `lib/drv/clock`
+
+### 7.1 What moves
+
+| From | To | |
+|---|---|---|
+| `lib/drv/loop/src/drvloop_ticks.c` (schedule, inlets, held ticks, `missed`), the `ticks`/`tick_count`/`tick_space`/`missed`/`next_tick_ms` fields of `drvloop.h`, `drvloop_tick_wait`, `drvloop_offer_held` | `lib/drv/clock` (`drvclock.h`, `src/`): a `drv` with `take` (wakes, cancels, local refusals), `idle_ms` (to the next due), `turn` (push due ticks), `busy` | about 90 lines move, about 150 are new (the table, C1–C9) |
+| the tick guarantee of W6 ("ticks first in every turn, held ticks offered before any `take`", `lib/drv/loop/README.md` "The tick guarantee") | a loop rule: the clock driver is slot 0; its turn runs first, its held inputs are offered before any other driver's `take` | `drvloop_flood*_test` keep their meaning for due ticks |
+| `lib/drv/root/src/root_wiring.c:101` (tick pairs) | wake outlet bindings to `ROOT_DRIVER_CLOCK` (`root.h:14`, already an id), local refusal outlets of systems with tick bindings, `wakes_per_binding` | |
+
+The port is `ports_clock_t` (monotonic) only. `at_s` is seconds since the driver's first reading. The host stamps
+`time_us` as today (7.3). `hostsim` passes its `simclock` port, as it does to the loop today. Unit tests use a fake
+`ports_clock_t` that can jump forwards and backwards.
+
+### 7.2 Rules carried from BJ10
+
+No tick while the clock has not passed `last_s` (C4). A held tick counts every elapsed second once (C5). Wakes
+due in one second give one tick per binding (C2). `clock.wake` has no range; the driver saturates (C1).
+
+### 7.3 Readers of a clock port in the product (BI2; review (c), lines checked)
+
+| Reader | Port and use | Reading A (narrow): module-visible time only from the clock driver | Reading B (strict): one port object, owned by the clock driver and lent to every reader |
+|---|---|---|---|
+| `lib/drv/loop` `drvloop.c:94`, `drvloop_run.c` (turn times, wait) | mono | stays | lent |
+| `lib/drv/loop` `drvloop_ticks.c` | mono: tick schedule | **moves** to `lib/drv/clock` | moves |
+| `lib/rt/evhost` `evhost_group.c:14` `evhost_wall_stamp` | wall: `time_us` of every step (data time, `outcall.go` time) | stays (host stamps time; owner rule) | the host calls the clock driver's stamp function |
+| `lib/drv/socket` `socket_slots.c:20`, `socket_read.c:9` | mono: read, 110 s hold, send deadlines; wall: token `exp`/`nbf` at receipt | stays | lent |
+| `lib/drv/https` `https_serve.c:9`, 18, `https_queue.c:85`, `https_exchange.c:9` | mono deadlines, start-by; wall unsynced check | stays | lent |
+| `lib/io/httpsx` `httpsx.c:74`, 96, `memo.c:87`; `lib/io/tls_stream` `bio.c:16`, `tls_stream.c:34` (mbedTLS time); `lib/io/posix_net` `net.c:33`, 100 | mono I/O deadlines; wall for certificates | stays below the drivers | lent through the drivers' configs |
+| `lib/drv/root` `root_run.c:83`, `root_transport.c:59` | mono: low-space message rate; hands ports down | stays | creates the one port and gives it to the clock driver first |
+| `lib/io/posix_clock` | the production implementation | the only real reader under both | the same |
+
+Cost: reading A changes nothing outside the tick part. Reading B is plumbing in `lib/drv/root`, `lib/sim/hostsim`
+and the configs of `evhost`, socket and HTTPS (one port object passed down), and stores nothing. Turning the
+I/O deadlines into wakes (a reading C nobody asked for) would store about two records per request for timeouts that
+almost never fire; not proposed. Recommended: A, with B's single-object plumbing if the owner wants it on the record.
+
+## 8. BJ8: `clock.keep`
+
+A generic module `clock.keep` in `lib/mod/clock/keep/`, using the `clock` library catalog (`clock.tick`,
+`clock.wake`). Its state is `{wake_seq, answered_by}` (16 bytes). It posts 600 s in its `rt.started` step and in
+every tick step that answers its wake. Applications instantiate it in every subsystem that binds the clock: 15 in
+the club, 2 in the demo. It is the log's liveness record (BI4: on an idle day a reader sees every subsystem's tick
+every 10 minutes, and nothing else unless a module waits), and a ceiling on a forgotten wake in its subsystem. The
+invariant I(m) of every other module is checked without it (kit and fuzz build applications without `clock.keep`).
+
+## 9. Precision
+
+Tolerance is from the second a wait should end. "Base": a wake from a non-tick step counts from its delivery,
+which is at most about one second after its step (`drvloop_run.c` waits up to a second before running the
+host); that is D18's tolerance today.
+
+| Wait | Tolerance | Note |
+|---|---|---|
+| `mcpserve` 100 s; refused call 1 s | ≤1 s | 10 s margin to the socket's 110 s hold; a breach is counted (10) |
+| `outcall` 5/15/35 s, holds | ≤1 s | anchored to the go's tick (exact) |
+| `declare` 60 s; continuations | ≤1 s | |
+| key age 86,400 s; fetch period, back-off, gap | ≤1 s | M3's caller-steered cut is gone: nothing counts across the gap |
+| connector periods, retries, give-up | exact in a chain (`from_s`), ≤1 s after a non-tick opening | review M1's drift (61 s for 60 s) is gone |
+| day rules, freeze | ≤1 s with a correct clock; a wall step is seen within 3,600 s; unknown time retried every 60 s | BJ6 |
+| a tick held by a full inbox or low space | as today (W6) | C5 |
+| a refused tick step | +1 s (C6) | |
+
+## 10. Proof plan
 
 | Part | Tests by behaviour |
 |---|---|
-| `lib/mod/clock/catalog` | `the_lock_grows_by_the_wake_entry`; `wake_after_is_saturated_not_refused` (a payload of 0 or above 86,400 still ticks: at +1, or capped by the heartbeat); README: `missed` is "seconds since this binding's previous tick, minus one" |
-| `lib/drv/loop` (clock part) | `no_tick_while_nothing_is_due`; `a_wake_brings_a_tick_at_its_second`; `a_wake_of_one_ticks_the_next_second`; `the_earliest_wake_of_a_binding_wins`; `a_tick_carries_the_seconds_since_its_bindings_last_tick`; `a_tick_clears_its_bindings_wakes`; `the_heartbeat_ticks_a_binding_with_no_wake`; `heartbeats_of_all_bindings_share_a_second`; `a_heartbeat_of_one_second_is_todays_schedule` (every existing tick test passes with it); `a_refused_tick_step_ticks_again_next_second`; `the_first_turn_ticks_every_binding`; the tick guarantee (`drvloop_flood_test`) restated for due ticks; fuzz `drvloop_fuzz` with a model that wakes at random seconds and jumps the monotonic clock |
-| `lib/drv/root` | `every_tick_binding_has_its_wake_outlet_bound_to_the_clock`; `a_wake_outlet_without_a_tick_binding_is_refused_at_start`; `the_heartbeat_comes_from_the_binding_row`; `a_heartbeat_of_zero_is_accepted` |
-| every countdown module (`mcpserve`, `mcpserve.reply`, `declare`, `outcall`, `signin`, `signin.fetch`, `d1_sync`, `icash_sync`, viva) | `a_tick_with_a_count_running_wakes_at_the_least_count`; `opening_a_wait_wakes_the_next_second`; `a_second_wait_in_the_same_second_sends_no_second_wake`; `nothing_running_sends_no_wake`; `a_tick_after_a_gap_of_n_seconds_ends_a_wait_of_n` |
-| every continuation (`people`, `resv`, `shifts`, `d1_parse`, `icash_parse_*`, watchers' backlog, `outcall` ready wants, `mcpserve` parked calls) | `more_left_wakes_in_one_second`; `the_last_piece_sends_no_wake` |
-| every data-time module (watchers, `shifts`) | `wakes_at_the_next_local_day`; `wakes_at_the_next_event_start`; `an_unknown_time_sends_no_wake` |
-| **differential fuzz, every module** (new kit helper in the bench kit, T521's line) | the module's fuzz inputs are fed twice. Once with a tick every second; once with ticks only at the seconds L1–L5 give from the module's own wakes, plus the heartbeat. Pass: the same records other than `clock.tick` and `clock.wake`, at the same seconds. This is the "model that jumps time" |
-| whole application | `tools/bench/perf` idle step for one simulated idle day under `hostsim`: tick records, wakes, bytes and syncs against section 8; the day's file replays `SAME` with `evreplay_run`; the phase 3 parity cases still pass, with the transcripts unchanged except for tick counts |
+| `lib/mod/clock/catalog` | `the_tick_carries_at_s_where_reserved_was`; `the_answered_tail_holds_seq_and_due`; `a_wake_has_no_range`; lock produced again |
+| `lib/drv/clock` | `no_tick_without_a_pending_wake`; `a_wake_is_answered_at_its_second`; `a_wake_from_a_tick_counts_from_that_tick`; `wakes_due_in_one_second_give_one_tick`; `a_cancel_drops_its_wake_only`; `a_cancelled_wake_of_another_binding_stays`; `no_tick_while_the_clock_has_not_passed_the_last`; `a_clock_read_backwards_ticks_nothing`; `a_held_tick_counts_every_second_once_and_gathers_later_answers`; `a_local_refusal_repeats_the_last_answers_next_second`; `a_refused_start_gives_one_empty_tick_per_binding`; `again_deliveries_are_ignored`; `a_full_table_stops_with_a_line`; fuzz with a model clock that jumps forwards and backwards, refusals and restarts, checking the review m2 sum |
+| `lib/drv/loop` | `the_clock_driver_turns_first`; `its_held_tick_is_offered_before_any_take`; the flood tests for due ticks |
+| `lib/drv/root` | `every_subsystem_listing_clock_has_its_wake_bound`; `local_refusals_of_ticking_systems_reach_the_clock`; `a_wake_outlet_without_its_binding_is_refused` |
+| `lib/rt/evwire` | `a_cross_subsystem_handler_emitting_only_its_wake_is_accepted`; `one_emitting_anything_else_is_slot_unresolved` |
+| `lib/rt/evtest` | `the_kit_runs_the_invariant_after_every_step`; `a_broken_invariant_fails_the_step` |
+| each module (section 4) | `opening_<wait>_posts_its_wake` for each opening path; `closing_before_the_tick_cancels`; `the_answering_tick_ends_the_wait`; `an_answer_for_an_unknown_seq_is_ignored`; `started_posts_the_surviving_waits` (`evtest_kit_start`); `a_refused_tick_is_answered_again`; `an_orphan_is_reposted_at_the_next_tick`; watchers and `shifts`: `unknown_time_wakes_in_60`, `a_data_wake_is_at_most_3600`; I(m) in the module's fuzz |
+| whole application | a `hostsim` fuzz, dense against wake-driven time, with delivery delay, refused steps, restarts and an unknown wall clock: the same replies and records other than `clock.*`, seconds differing at most as section 9 allows (BJ7) |
+| log | `tools/clockcheck` (new): every wake `seq` appears in exactly one tick tail, or a cancel names it before; for an anchored wake `due_s = from_s + after_s`; `at_s ≥ due_s`, and `at_s = due_s` unless the tick was held (`missed`) or repeated (C6). It fails closed in the parity runner, both benches and the demo's exit tests |
+| fail closed | `mcpserve`'s count of held calls closed by the socket's `TIMEOUT` (4) is zero in parity, bench and the exit checks |
 
-Merged tests that change expectation:
-- `lib/drv/loop/tests`: `drvloop_tick_test`, `drvloop_missed_test`, `drvloop_long_test`, `drvloop_flood*_test`,
-  `drvloop_tick_limits_test`, `drvloop_fuzz`. They pass unchanged with heartbeat 1 s and gain sparse variants.
-- `lib/drv/root` wiring tests; `apps/club/app/tests/club_wiring_test.c` and `club_host_test.c` (outlet bindings,
-  `every_outlet_has_a_binding`).
-- The guard tests of each module: their `emits` lists gain `clock.wake`.
-- `tools/bench/phase3` and `tools/bench/perf` idle figures; `hostsim_quiesce` (calm for 2 s) reaches calm sooner.
+## 11. Figures
 
-## 7. Migration
+### 11.1 Per call
 
-### 7.1 Order (one module per task, H3)
-
-| Step | Paths | Change | Size (lines, estimated) |
+| | Bytes | Groups | Syncs |
 |---|---|---|---|
-| 1 | `lib/mod/clock/catalog/` | entry `clock.wake {after_s u32, reserved u32}`; README `missed` wording | +25 |
-| 2 | `lib/drv/loop/` | L1–L5; heartbeat per binding (default 1 s: no behaviour change) | +90 |
-| 3 | `lib/drv/root/` | wake outlet binding, heartbeat column, `rt.step_refused` of tick kinds to the clock | +40 |
-| 4 | the 17 catalogs that list `clock` (Front `mcp`; Venue `people`, `reservations`, `calendar`, `staff`, `feedback`; Money `bank`, `books`, `invoices`, `money`, `pos`; Outside `d1`, `icash`, `viva`, `sync`; demo `mcp`, `counts`) | a `<sub>.clock_wake` kind; locks grow | +5 each |
-| 5 | library modules: `lib/mod/mcpserve`, `lib/mod/mcpserve/reply`, `lib/mod/declare`, `lib/mod/outcall`, `lib/mod/signin` (gains a tick handler), `lib/mod/signin/fetch` | M1, M2; a `<m>_least_s(state)` | +20 to +40 each |
-| 6 | Venue `people`, `resv`, `shifts`, `labourwatch`; Money `payreq`, `monthcheck`, `watch`; Outside `d1_sync`, `d1_parse`, `icash_sync`, `icash_parse_menu`, `icash_parse_receipts` | M1–M3 | +15 to +40 each |
-| 7 | systems `front`, `venue`, `money`, `outside`, `demo_front`, `demo_tally` | bind each wake outlet | +2 each |
-| 8 | `apps/club/app`, `apps/demo/app` | heartbeat 600 s: the switch | +5 each |
-| 9 | `tools/bench/phase3/tests/data/small.raw` | regenerated by its tool, because the plans' catalog locks change (BF2) | — |
+| `people.update` today (`perf.md`; W1 4.25 groups) | 2,154 | 4.25 | 8.5 |
+| under W | 2,298 (+144: `mcpserve`'s wake and cancel) | 4.25 | 8.5 |
+| under K, isolated call | 2,338 (+184) | 5.25 | 10.5 |
+| the access-line limiter under W, if its window opens at the first line as today | +184 and +1 group, +2 syncs per isolated call (a window tick at +60 s) | | |
+| the limiter narrowed: its wake posted when the count reaches its limit (10 lines), the window then lasting 60 s | +0 | +0 | +0 |
 
-Steps 1–3 come first and may merge alone. Steps 4–7 go per subsystem, each catalog with its system's modules
-behind it; library modules (step 5) come before the systems that use them. Step 8 comes only after every module of
-its application has passed the differential fuzz. In all, **18 modules** change (6 library, 4 Venue, 3 Money,
-5 Outside), plus 17 catalogs, 6 systems, 2 drivers and 2 applications. viva's modules are written with the rules
-from the start.
+The limiter narrowing changes when operator lines are suppressed (after 10 in a burst, for 60 s), not any reply. It
+is proposed for the lead's ruling.
 
-### 7.2 Paragraph for the briefs of porting tasks in flight
+### 11.2 An idle day, whole application
 
-> Ticks will become sparse (`plan/wave5/perf-ticks.md`, T2, pending the owner's ruling). Write every `clock.tick`
-> consumer so it is right when a tick comes after any gap: count `1 + missed` seconds (D39) and never assume one
-> tick a second. Keep in state what lets one pure function `<m>_least_s` return the least seconds left over the
-> whole module, and mark every continuation (a batch, a walk, a raise backlog, a ready request) so that the
-> function can say "1". Open waits only by folds of your own records (AE1), and keep `fresh` as today. Do not poll
-> in a tick handler for an input whose own step can act. Do not emit `clock.wake` yet: the T2 tasks add it in one
-> place per module.
+Inputs per day: polls 2,716 (`port.md` 4.9 M3b: d1 1,776, icash 720, viva 220) in 1,728 poll seconds; parse
+continuation slices about 816 (M3b's puts divided by 64 records a slice, the first slice in the answer's own step:
+d1 events 144, d1 `RESV_ALL` 96, icash items 576); key fetches 24; 5 data-time modules at the 3,600 s cap, 120;
+`clock.keep` 15 × 144 = 2,160 ticks in 144 shared seconds. Records 72 bytes under W, 56 under K.
 
-## 8. Figures (computed from `perf.md`: 56 bytes a tick or wake record, 40 a COMMIT, 2 syncs a group)
+| Mechanism | Ticks | Wakes and cancels | Groups | Bytes | Syncs |
+|---|---|---|---|---|---|
+| today (15 bindings, every second) | 1,296,000 | 0 | 86,400 | 76,032,000 | 172,800 |
+| **W**: per poll a poll tick and a go tick (review m9's third, stale tick is cancelled) | 7,588 | 14,056 | 5,572 | **1,781,248** | **11,144** |
+| W with O1 (`outcall_on_want` sends the go in the want's own step when time is known; no go tick) | 4,848 | 11,316 | 2,832 | 1,277,088 | 5,664 |
+| W without `clock.keep` | 5,428 | 11,896 | 5,428 | 1,464,448 | 10,856 |
+| K, review m9 (three tick steps a poll, one wake per tick step) | 10,328 | 10,328 | 8,312 | 1,489,216 | 16,624 |
 
-Idle-day tick steps under (b): `signin.fetch` 24 (3,600 s); Venue `staff` about 3 (two event starts, one local
-day); Money's three watchers 3 (one local day each); `d1` 1,440 (60 s); `icash` 192 (600 s and 900 s periods);
-viva 96 (900 s and its multiples); `declare`, `people`, `resv`, `sync` 0 when nothing is open. In total 1,758
-ticks, each with one wake. The 1,728 Outside tick steps are the first steps of polls whose groups M3b counts
-anyway.
+The arithmetic for W: ticks 1,728 + 2,740 (go: 2,716 polls + 24 fetches) + 816 + 24 + 120 + 2,160. Wakes: 4 per
+poll or fetch (period, want, lost, cancel) = 10,960, plus 816 + 120 + 2,160. Groups: every tick step, with
+`clock.keep`'s 2,160 ticks in 144 groups. Bytes: (7,588 + 14,056) × 72 + 5,572 × 40.
 
-| Mechanism | Tick and wake records a day | Groups a day | Bytes a day | Syncs a day |
-|---|---|---|---|---|
-| today (15 bindings, 1 s) | 1,296,000 | 86,400 | 76,032,000 | 172,800 |
-| (a) Front 1 s, the other 14 at 60 s | 106,560 | 86,400 | 9,423,360 | 172,800 |
-| (b) wakes only | 3,516 | 1,758 | 267,216 | 3,516 |
-| **(c) wakes + heartbeat 600 s** | 5,676 | 1,902 | **393,936** | **3,804** |
-| (c) with heartbeat 60 s | 25,116 | 3,198 | 1,534,416 | 6,396 |
-| (c) 600 s with T1 (4 heartbeat records) | 4,092 | 1,902 | 305,232 | 3,804 |
-| phase 3 application (3 bindings): today, measured | 259,200 | 86,400 | 18,024,384 | 172,800 |
-| phase 3 application under (c) | 480 | 168 | 33,600 | 336 |
+**Phase 3 application** (`mcp`, `people`, `reservations`): W 480 ticks, 528 wakes, 192 groups = **80,256 bytes, 384
+syncs** a day (without `clock.keep`: 12,288 bytes, 96 syncs); today 18,024,384 bytes and 172,800 syncs (measured).
 
-Under load nothing grows: a binding still gets at most one tick a second. M2 adds at most one 56-byte wake per
-module per second: 2.6% of a `people.update` (`perf.md` 2.1) when calls are slower than one a second, less under
-load.
+**Connector polls** (M3b, about 57 MB a day) are not ticks and T2 does not change them. Longer idle periods
+would: d1 `EVENTS` and `SERIES` at 3,600 s instead of 600 s go from 15.9 MB to 2.6 MB. So would a digest per
+record in the parse modules, so that an unchanged pull stores no put (T677a–c measure what remains).
 
-**Connector polls (M3b, about 57 MB a day predicted, `port.md` 4.9).** T2 does not change them: a poll's records
-are not ticks, and its periods are the module's own. What would change them:
-- Longer idle periods. d1 `EVENTS` and `SERIES` at 600 s are 144 × 110,200 bytes (15.9 MB); at 3,600 s they would
-  be 2.6 MB. icash `ITEMS` and `GROUPS` at 600 s are 144 × 212,700 bytes (30.6 MB).
-- A digest per record in the parse modules, so that an unchanged pull stores no put. This removes the puts of an
-  unchanged pull; whether the body is stored again depends on the blob store (named by hash, V2), which T677a–c
-  measure.
+## 12. Migration (BJ9)
 
-## 9. Open points for the ruling
+### 12.1 Order: modules post wakes while ticks are still dense, then one switch
 
-| Point | Proposal |
-|---|---|
-| G10 / AH3 | Replace "appends nothing but ticks" with "appends nothing but wakes, the ticks they ask for, and one heartbeat per binding every 600 s"; with heartbeat 0 the owner's first rule ("appends nothing") holds for an application without connectors |
-| `mcpserve` parked calls | today resumed by polling every tick; resuming on the routed `caller.known` would remove up to 100 ticks a parked call (separate task, not needed for T2) |
-| L5 | new: the clock part learns of a refused tick step; without it the bound is the heartbeat, which is too late for `mcpserve` (5.1) |
-| `signin` | gains a tick handler (today folds only) to emit its wake |
+| Step | Paths (one module per task) | Notes |
+|---|---|---|
+| 1 | `lib/mod/clock/catalog/` | `at_s`, the tail, `clock.wake`; the `clock` lock and the 17 listing catalogs' locks produced again in the same change; `tools/bench/phase3/tests/data/small.raw` regenerated by its tool **now** (its OPEN records hold catalog heads; `lib/rt/evreplay` `CATALOG`) |
+| 2 | `lib/drv/clock/` (new), then `lib/drv/loop/`, `lib/drv/root/`, `lib/sim/hostsim/` | until the switch the application config has `dense` true: one tick a second per binding, whose tail also carries due answers. That mode exists only until step 6 |
+| 3 | `lib/rt/evwire/` (the finding-10 exception), `lib/rt/evtest/` (the invariant hook), `tools/clockcheck/` (new) | |
+| 4 | library modules: `lib/mod/clock/keep/` (new), `lib/mod/outcall`, `lib/mod/declare`, `lib/mod/signin`, `lib/mod/signin/fetch`, `lib/mod/mcpserve` (wakes, the routed-refusal handler, the held-timeout count), then `lib/mod/mcpserve/reply` (reads waits ended by tail) | each converts its counts to waits and passes I(m) on dense ticks |
+| 5 | system modules: Venue `people`, `resv`, `shifts`, `labourwatch`; Money `payreq`, `monthcheck`, `watch`; Outside `d1_sync`, `d1_parse`, `icash_sync`, `icash_parse_menu`, `icash_parse_receipts` | each after the libraries it uses; `d1_sync` and `icash_sync` after step 3 |
+| 6 | **the switch**: `apps/club/app`, `apps/club/clubd`, `apps/demo/app`, `apps/demo/root` together (they share the library modules); `clock.keep` instances; `dense` removed from `lib/drv/clock` | the whole-application fuzz and `tools/clockcheck` pass first |
+
+### 12.2 Merged tests that change (review M7's list, checked: every file exists)
+
+- `lib/drv/loop/tests`: `drvloop_tick_test.c`, `drvloop_tick_limits_test.c`, `drvloop_missed_test.c`,
+  `drvloop_long_test.c`, `drvloop_flood_test.c`, `drvloop_flood_small_test.c`, `drvloop_flood_two_test.c`,
+  `drvloop_fuzz.c`, fixtures. They move to `lib/drv/clock/tests` or are rewritten for due ticks.
+- `lib/drv/root` wiring tests; `lib/mod/clock/catalog/tests` (3 files); the lock tests of the 17 catalogs.
+- Module tests that pin counts or `missed`: `lib/mod` `mcpserve` (3), `mcpserve/reply` (5), `declare` (7),
+  `outcall` (6), `signin` (5), `signin/fetch` (4); `systems` `people` (4), `resv` (4), `shifts` (6),
+  `labourwatch` (5), `payreq` (6), `monthcheck` (3), `watch` (6), `d1_sync` (11), `icash_sync` (12), `d1_parse`
+  (2), `icash_parse_menu` (2), `icash_parse_receipts` (2).
+- Systems: `systems/front/system` (4), `systems/venue/system` (2), `systems/demo_front/system` (3),
+  `systems/demo_tally/system` (2).
+- Applications and tools: `apps/demo/root/tests/idle_test.c` (`an_idle_server_appends_only_ticks_and_hourly_fetches`),
+  `bytes_test.c`; `apps/demo/app/tests/served_wiring_test.c`; `apps/demo/exit/tests/exit_model.c`,
+  `converted_test.c`, `import_test.c`; `apps/club/app/tests/club_kit.c`, `club_wiring_test.c`, `club_host_test.c`;
+  `lib/sim/hostsim/tests` (4 files: `hostsim_life_test.c`, `j1_front.c`, `j1_tools.c`, `fixture_app.c`); `tools/parity/new/tests/new_clock_test.c`,
+  `new_run_test.c`, `newkit.c`; `tools/parity/cases/people`, `tools/parity/cases/reservations` (one file each);
+  `tools/bench/phase3/tests/test_eventfile.py`, `test_cases.py`, `phase3_plan_test.c`;
+  `tools/bench/perf/tests/perf_drive_test.c`, `test_attribute.py`; `tools/convert/venue/tests/venue_fuzz_app.c`.
+- In all, about 160 test files reference `clock.tick` or `missed` (152 by `grep` today, plus the new ones above).
+- Committed raw files: `tools/bench/phase3/tests/data/small.raw` (step 1). `tools/dump/new/golden/*.dump` change
+  only if a dumped selector (`people.seed`, the `resv` book) gains wake fields; step 5 regenerates them with
+  `tools/dump/new`.
+
+## 13. Answers to the review
+
+| Finding | Answer | Review checked against the code |
+|---|---|---|
+| B1 refused tick step | C6 (BJ1); module side M7 | right (`runtime.md` table "What a refused step stores"; finding 13). "The tick kind's `rt.step_refused` outlet" did not exist: C6 uses the per-system kind 0 |
+| B2 openings from elsewhere | section 5; one evwire exception | right for `run_wanted` (`d1_sync_fold_marks.c:32`, fold-only, `d1_sync_glue.c:122`). **Wrong for `fetch_now`**: it is Front `mcp`'s own kind, so a handler needs no exception. **Wrong rule cited**: the bar is evwire finding 10, not host D36 |
+| B3 restart | M5, C8; started handlers listed in 4 | right: only `declare`, `outcall`, `people` handle `rt.started` among consumers (checked in every glue file) |
+| M1 base second | W: `from_s` anchors chains; a non-tick opening ≤1 s (D18) | right for chains (`drvloop_run.c` `turn_drivers` waits before `run_bounded`) |
+| M2 missing openings | section 4 | right on `declare` (8 a step), refused rows, `outcall.want`, `pull_again`, fetch starts. The refused-call wake belongs to `mcpserve`, not `mcpserve.reply`, which has no selector |
+| M3 ages without `fresh` | gone under W (no counts) | right (`signin_fetch_fold.c:26`, 36; `signin_fold.c:31`) |
+| M4 unknown/jumping wall | M4 (BJ6) | right |
+| M5 forgotten wake | I(m) in 6; kit hook; whole-application fuzz; `clockcheck`; held-timeout count; `clock.keep` | right |
+| M6 replay proves no schedule | `clockcheck` over the tick tails | right |
+| M7 migration | section 12 | right; every listed test exists. To verify: done; a library entry changes the heads of every catalog that lists it, so step 1 regenerates `small.raw` |
+| m1–m3 | C4, C5, C2 | right |
+| m4 | M3 | right (`signin_fold.c:44`) |
+| m5 | W needs no `least_s`; a tick handler works from the tail | right for K |
+| m6 | no range (C1) | right |
+| m7 | no request tick under W: N5 holds | right for K |
+| m8 | was the heartbeat alone; rev. 1's figures are replaced | right |
+| m9 | W: two tick steps a poll (the lost wake is cancelled), one with O1; one per extra parse slice | right for K; per poll, not per poll second |
+| (c) line numbers | `drvloop.c:94`, `evhost_group.c:14`, `socket_read.c:9` | off by one |
+| Q1–Q8 | C6/C7; 5; 2.1 (BJ4 form); 8; M4; 7.3; 12; N5 holds | |
+
+## 14. Paragraph for briefs of porting tasks in flight
+
+> Time will come only on request (`plan/wave5/perf-ticks.md` revision 2, pending the rulings). Keep every wait of
+> your module as a record in state (`open`, `wake_seq`, `ref`), not as a count lowered by ticks; write no new
+> `1 + missed` arithmetic. List every path that opens a wait, including records other modules emit to you, and
+> handle each such record yourself. Give every wait that survives a start a duty in your `rt.started` handler, and
+> every record of yours that another system may refuse a handler of the routed refusal. Keep data-time checks
+> (local day, event start) in one function that can also return the seconds until that time. Do not emit
+> `clock.wake` yet: the T2 tasks add it in one place per module, with the invariant test.
+
+## Changes in revision 2
+
+1. Mechanism (c) with a driver heartbeat, first-turn tick and retry tick replaced by W under BI: a wait ends on the
+   tick that names its wake; no count-down, no `fresh`, no request tick (3).
+2. `clock.tick` gains `at_s` (was `reserved`) and a tail of answers; `clock.wake` gains `from_s`, `ref`,
+   `cancels` and no range (2.1).
+3. Driver rules C1–C9 including refused ticks and starts, `again`, clock going back and held ticks (2.2).
+4. Module rules M1–M7 and AE1 restated for openings from elsewhere, with one evwire finding-10 exception (2.3, 5).
+5. Inventory redone with every opening path, `fresh`, start and routed-refusal duties (4).
+6. Invariant I(m) per module, kit hook, fuzz, whole-application fuzz, `tools/clockcheck`, held-timeout count (6, 10).
+7. `lib/drv/clock` as its own driver, what moves from `lib/drv/loop`, and every clock-port reader under two
+   readings of BI2 (7).
+8. `clock.keep` (8); the limiter narrowing (11.1); O1 (11.2).
+9. Figures recomputed per call and per idle day with m9's counts (11); rev. 1's 0.39 MB was too low.
+10. Migration under BJ9 with the full test and raw-file list (12); answers to every finding (13); the brief paragraph
+    rewritten for waits instead of counts (14).
