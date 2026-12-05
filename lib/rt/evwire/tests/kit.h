@@ -53,6 +53,7 @@ typedef struct {
 kit_app *kit_copy(const ev_application *source);
 kit_app *kit_demo(void);
 kit_app *kit_money(void);
+kit_app *kit_clockwork(void);
 kit_module *kit_module_named(kit_app *kit, const char *name);
 ev_system *kit_system(kit_app *kit, uint16_t system);
 ev_subsystem *kit_subsystem(kit_app *kit, uint16_t system, uint16_t subsystem);
