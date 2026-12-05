@@ -88,4 +88,6 @@ reported on the next go; reserved bytes must be zero; dates are bounded to 1970â
 (form fields), `_push.c` (changes and categories), `_wire.c` (methods, templates, the fixed part), `_text.c` (local
 time), `_glue.c` (the descriptor). Tests: `build`, `groups`, `refuse`, `session`, `conversation`, `module`, `stored`,
 `trap`, `text`; the fuzz `icash_request_fuzz` compares the module with a model of its own (`tests/icash_request_model*.c`), on a
-direct path for most inputs and through the kit for one in sixteen.
+direct path for most inputs and through the kit for one in sixteen. It folds up to 7 `outside.money` facts (optionally
+after a listed group with a waiting update, to which the go's argument may be tied), a raw session and up to 12 stored
+records with extreme fields, then one go, and checks every output and the session after each fold.
