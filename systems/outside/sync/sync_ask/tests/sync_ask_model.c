@@ -68,6 +68,7 @@ static void model_say(model_answer *answer, const char *before, const char *give
     used += shown;
     snprintf(answer->text + used, sizeof answer->text - used, "%s", after);
     answer->outcome = OUTCOME_BAD;
+    answer->systems = 0;
 }
 
 static bool model_duplicate(const model_call *call) {
