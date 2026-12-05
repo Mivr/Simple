@@ -2317,3 +2317,30 @@ The lead's reading:
   answer every tool of the family exactly once.
 - Thirteen guard mutations each fail a directed test and the fuzz (225 s locally, a plain-C model of the old order).
 - Whole tree at this merge: 2,376 result files and 19,688 tests per mode, all pass.
+
+## Notes from T674a
+
+- T674a (cbc9d969): `systems/outside/viva/viva_sync` (1,254 code lines; 13 result files, 149 tests), the pass plan
+  of the Viva connector, the token's life and the raise after a day of failures. No catalog entry added.
+- **The token:** held by the driver as a secret; the module holds its lifetime only (`token_never_in_an_event`). It
+  is renewed on demand before an account call when its seconds left reach the margin; a 401 on the search drops
+  it, a 403 keeps it. The first account call after a start is therefore TOKEN, then ACCOUNT_TXNS.
+- **Never more than four Viva calls in flight** (`never_more_than_four_viva_calls_in_flight`): `viva_parse`'s go
+  table holds four. `viva.started` is accepted only with the next call number.
+- **Written to the tick rules:** counts lowered by `1 + missed`, level-triggered expiry, a `fresh` mark on every
+  count or age set outside a tick step, and `viva_sync_need_s(state, reads, time_known)` with a test per gate.
+  Counts set outside a tick therefore fire one tick later than the old cases (account off at 21,601 s, CONFIG at
+  901 s, Retry-After at +121 s); a not-configured day makes at least 90 calls (the old case said 100). "None
+  without configuration" was read as: need is none only without reads or with the asked table full; a
+  not-configured module waits on its CONFIG count. While a pass runs, need is the smaller of the running and the
+  idle period. The `rt.started` duty is in the fold (the open call and its CALL count are kept); the handler that
+  posts the wake comes with the tick tasks. **For the tick task of `viva_sync`:** add that handler.
+- **Fuzz runs are not repeatable by seed alone** (found here, true of every merged fuzz target): libFuzzer's
+  comparison tracing records pointer values, which move with address randomisation, and its corpus reload runs by
+  wall time. With `-use_cmp=0`, or with `setarch -R` and `-reload=0`, two runs are identical in coverage and
+  corpus; the merged `icash_sync_fuzz` shows the same. Not a defect of a module. The repeatable command is
+  `setarch -R <binary> -seed=1 -runs=200000 -reload=0`; the contributor brief (COMMON5) should name it for
+  mutation checks, where a mutant must be caught by the SAME run.
+- Thirteen guard mutations each fail a directed test and the fuzz (some only after inputs were steered to the token
+  margin and an event's end). Not verified: the old case names in the README's "no counterpart" table.
+- Whole tree at this merge: 2,389 result files and 19,837 tests per mode, all pass.
