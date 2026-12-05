@@ -31,7 +31,7 @@ static void t_a_matched_transfer_lists_its_money_and_reason(ctest_t *test) {
     answered.match = vm_transfer(1, -12500, vm_day("2026-11-01"));
     CHECK_EQ_STR(test, says(&answered, "00000000\n00000000\n"),
                  "Matched 2 items as match 1: money 125.00 EUR, explained by reason own_transfer.\n"
-                 "Line 1 | 2026-11-05 | main | 125.00 EUR | card_settlement | Sample Supplier | ref 7 | matched (match 1)\n");
+                 "Line 1 | 2026-11-05 | main | 125.00 EUR | card_settlement | Sample Supplier | ref 7 | in transit (match 1)\n");
 }
 
 static void t_a_dissolved_match_lists_its_members(ctest_t *test) {
@@ -41,7 +41,7 @@ static void t_a_dissolved_match_lists_its_members(ctest_t *test) {
     answered.match = vm_transfer(1, -12500, vm_day("2026-11-01"));
     CHECK_EQ_STR(test, says(&answered, "00000000\n00000000\n"),
                  "Dissolved match 1.\n"
-                 "Line 1 | 2026-11-05 | main | 125.00 EUR | card_settlement | Sample Supplier | ref 7 | matched (match 1)\n"
+                 "Line 1 | 2026-11-05 | main | 125.00 EUR | card_settlement | Sample Supplier | ref 7 | in transit (match 1)\n"
                  "Reason own_transfer -125.00 EUR\n");
 }
 

@@ -58,10 +58,45 @@ c_test(
     deps = [":bench"],
 )
 
+c_library(
+    name = "model",
+    srcs = [
+        "tests/view_match_model.c",
+        "tests/view_match_model_apply.c",
+        "tests/view_match_model_docs.c",
+        "tests/view_match_model_fail.c",
+        "tests/view_match_model_lines.c",
+        "tests/view_match_model_match.c",
+        "tests/view_match_model_suggest.c",
+        "tests/view_match_model_text.c",
+    ],
+    headers = ["tests/view_match_model.h"],
+    deps = ["//lib/fmt/euro:euro", "//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/books/planner:planner",
+        "//systems/money/books/recon:recon",
+        "//systems/money/books/rules:rules",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+)
+
+c_library(
+    name = "seed",
+    srcs = ["tests/view_match_fuzz_seed.c"],
+    headers = ["tests/view_match_fuzz_seed.h"],
+    exported_deps = [":bench"],
+)
+
 c_fuzz(
     name = "view_match_fuzz",
     srcs = ["tests/view_match_fuzz.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model", ":seed", "//lib/rt/evtest:evtest"],
 )
 
 c_test(

@@ -91,7 +91,7 @@ static void view_lines_put_held_state(rows *builder, const view_lines_subject *s
     const uint32_t *matches = subject->reads.scratch->matches;
     uint32_t unbalanced = view_lines_first_unbalanced(subject->reads.matches, matches, count);
     if (view_lines_item_settled(subject, item)) {
-        rows_literal(builder, count == 1u && view_lines_in_transit(subject->reads.matches, matches[0]) ? "in transit " : "matched ");
+        rows_literal(builder, count == 1u && recon_match_in_transit(subject->reads.matches, matches[0]) ? "in transit " : "matched ");
         view_lines_put_ids(builder, matches, count);
     } else if (unbalanced != 0u) {
         rows_literal(builder, "in unbalanced match ");

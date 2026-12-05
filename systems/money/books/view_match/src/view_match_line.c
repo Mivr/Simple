@@ -39,7 +39,7 @@ static void view_match_put_held_state(rows *builder, const view_match_subject *s
     const uint32_t *matches = subject->scratch->matches;
     uint32_t unbalanced = view_match_first_unbalanced(subject->reads.matches, matches, count);
     if (rules_settled(&subject->rules, held.kind, held.ref)) {
-        bool transit = count == 1u && view_match_in_transit(subject->reads.matches, matches[0]);
+        bool transit = count == 1u && recon_match_in_transit(subject->reads.matches, matches[0]);
         rows_literal(builder, transit ? "in transit " : "matched ");
         view_match_put_ids(builder, matches, count);
     } else if (unbalanced != 0u) {
@@ -172,10 +172,4 @@ void view_match_put_signed_money(rows *builder, const view_match_subject *subjec
         return;
     }
     view_match_put_money(builder, line->amount_cents, view_match_currency_of(subject->reads.book, line->account));
-}
-
-bool view_match_in_transit(const recon_matches *matches, uint32_t match) {
-    (void)matches;
-    (void)match;
-    return false;
 }

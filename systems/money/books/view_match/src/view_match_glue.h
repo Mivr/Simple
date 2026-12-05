@@ -101,7 +101,6 @@ uint16_t view_match_currency_of(const bankbook_book *book, uint32_t account);
 void view_match_put_money_line(rows *builder, const view_match_subject *subject, uint8_t kind, uint32_t ref);
 void view_match_put_bank_line(rows *builder, const view_match_subject *subject, uint32_t line);
 void view_match_put_signed_money(rows *builder, const view_match_subject *subject, uint8_t kind, uint32_t ref);
-bool view_match_in_transit(const recon_matches *matches, uint32_t match);
 
 void view_match_put_invoice_line(rows *builder, const view_match_subject *subject, uint32_t invoice);
 void view_match_put_request_line(rows *builder, const view_match_subject *subject, uint32_t request);
