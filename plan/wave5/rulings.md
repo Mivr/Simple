@@ -1654,3 +1654,9 @@ or the source is unknown or went backwards. Bookkeeping is in host memory, reset
 mark is an additive per-system list in `evhost_config`, empty by default; the club application marks Front's
 `http.closed`. Rejected: a bound in the socket driver (saves only back-to-back calls) and a wake of 1 after the
 reply (a tick group of its own: isolated calls save nothing).
+
+**BO5 (after T547c).** The passage line is `<LABEL>_TAKEN_HOSTS=<taking host>,<to>[,<to>,<to>]` where
+`<LABEL>_TAKEN` is not a secret of the file (for Viva: one line naming the accounts host, then the API host). A file
+is refused when a host heads two passages or receives from two. host.md D24 and 4.4 amended. Open (follow-up, not
+scheduled): an operator line when a taken name is held only for another host with no passage (a new HTTPS operator
+line and a query `secrets_taken_elsewhere`); until then such a call ends `NOT_CONFIGURED` as before.

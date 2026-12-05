@@ -2508,3 +2508,19 @@ The lead's reading:
   before every item). Four mutants each fail a directed test and the same repeatable fuzz run (47 s).
 - Owner (BQ5): 32 matches a call accepted. **For T649b:** `count` above `item` prints today's continuation line.
 - Whole tree at this merge: 2,427 result files and 20,102 tests per mode, all pass.
+
+## Notes from T547c (ruling BO)
+
+- T547c (fcf27c29): `lib/fmt/credfile` reads a `<LABEL>_TAKEN_HOSTS` line whose secret is absent as a passage
+  (`CREDFILE_PASSAGE`, `credfile_passage_at`); `lib/drv/secrets` adds `secrets_taken_for_host` (the value taken at
+  the asked host first, else the one taken at its single giver); `lib/drv/https` changes one call
+  (`https_fill.c`). No memory added. A file is refused when a host heads two passages or receives from two (each
+  with its own text); "a host given twice" already covered a passage to itself. 48 tests in 6 directed files.
+- Old files: a copy of the old parser fuzzed against the new one, 4 million inputs seeded from 254 test files: no
+  difference except files holding a `_TAKEN_HOSTS` line without its secret (the new form). The harness is not
+  committed (`/data/simple-cache/T547c/diff/harness`).
+- Six guard mutants (taking host, named host, namespace separation, direction, the two load refusals) each fail
+  directed tests and the secrets fuzz (417 s, repeatable form); the credfile fuzz catches the two load refusals.
+- **For deployment (phase 6):** the club's credentials file gains one passage line for Viva. **For T677c:** the
+  Viva account search reaches its host only with that line in the test's credentials.
+- Whole tree at this merge: 2,431 result files and 20,133 tests per mode, all pass.
