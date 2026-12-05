@@ -11,7 +11,7 @@
 #include "systems/venue/system/venue_system.h"
 
 enum {
-    CLUB_GROUP_BYTES = 2097152,
+    CLUB_GROUP_BYTES = 4194304,
     CLUB_WINDOW_BYTES = 73728,
     CLUB_BLOCK_BYTES = 4096,
     CLUB_GROUP_STEPS = 8,

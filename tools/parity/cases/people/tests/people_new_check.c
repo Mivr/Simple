@@ -58,6 +58,10 @@ static core_str_t text_of(core_str_t line) {
     return rest;
 }
 
+static bool two_tools_lists_are_byte_equal(core_str_t second, core_str_t third) {
+    return core_str_eq(text_of(second), text_of(third));
+}
+
 static void check_tools_list(ctest_t *test, const people_block *golden, const people_block *fresh) {
     core_str_t entry;
     core_str_t second = people_line_of(fresh->transcript, 3);
@@ -65,7 +69,8 @@ static void check_tools_list(ctest_t *test, const people_block *golden, const pe
     CHECK(test, core_str_eq(people_line_of(golden->transcript, 2), people_line_of(fresh->transcript, 2)));
     CHECK(test, entry_of(people_line_of(golden->transcript, 3), &entry));
     CHECK(test, core_str_find(second, entry) != CORE_NPOS);
-    CHECK(test, core_str_eq(text_of(second), text_of(third)));
+    CHECK(test, core_str_find(third, entry) != CORE_NPOS);
+    CHECK(test, two_tools_lists_are_byte_equal(second, third));
 }
 
 static void check_case(ctest_t *test, const people_case_def *def, core_str_t bundle) {

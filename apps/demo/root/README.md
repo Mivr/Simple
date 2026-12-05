@@ -21,7 +21,7 @@ built by hand from 5.6's rows and texts (`tests/kit_oracle.c`).
 |---|---|---|
 | 1 | `served_test` | `tools_list_equals_todays_answer`, `initialize_equals_todays_answer`, `a_counter_call_equals_todays_answer` (the key fetched from the transport after the start), `a_call_before_the_keys_are_fetched_is_no_keys` |
 | 2, 10 | `table_test` | `every_row_of_5_6s_table_is_served`, `a_new_caller_is_added_once_for_two_parallel_calls` |
-| 3 | `crash_points_1_test` to `crash_points_8_test` | `a_counter_add_has_40_write_points`; a `DIE` at each of the 40 write points of a first counter add, five per target: one answer or none, never two; the total 0 or 5; at most one member; no key exchange more than once per start; at most one `http.received` and `http.send`; the file replays `SAME` |
+| 3 | `crash_points_1_test` to `crash_points_8_test` | `a_counter_add_has_28_write_points`; a `DIE` at each of the 28 write points of a first counter add, three per target (the last target from 22): one answer or none, never two; the total 0 or 5; at most one member; no key exchange more than once per start; at most one `http.received` and `http.send`; the file replays `SAME` |
 | 4 | `idle_test` | `an_idle_server_appends_only_ticks_and_hourly_fetches` (7,230 s: only `clock.tick` and the fetch's records, two hourly fetches, no spinning wait) |
 | 5 | `endpoint_test` | `front_holds_only_declarations`, `a_get_of_mcp_is_405_from_the_endpoint_row`, `a_post_to_another_path_is_404`, `a_query_string_is_served_as_its_path`, `a_front_declaring_other_serves_mcp_there` |
 | 6 | `space_test` | `low_space_takes_no_request_and_loses_none` |

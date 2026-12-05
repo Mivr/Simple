@@ -93,11 +93,11 @@ static void t_room_below_the_step_budget_is_no_room(ctest_t *test) {
     lab_kit *kit = ready(GO_DECLARED);
     kit->area.used = KIT_AREA_BYTES;
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_NO_ROOM);
-    kit->area.used = KIT_AREA_BYTES - LAB_STEP_BYTES + 8u;
+    kit->area.used = KIT_AREA_BYTES - LAB_GO_RESERVATION + 8u;
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_NO_ROOM);
-    CHECK_EQ_U64(test, kit->area.used, KIT_AREA_BYTES - LAB_STEP_BYTES + 8u);
+    CHECK_EQ_U64(test, kit->area.used, KIT_AREA_BYTES - LAB_GO_RESERVATION + 8u);
     CHECK(test, kit_zero_from(kit, 0));
-    kit->area.used = KIT_AREA_BYTES - LAB_STEP_BYTES;
+    kit->area.used = KIT_AREA_BYTES - LAB_GO_RESERVATION;
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
 }
 
@@ -109,9 +109,9 @@ static void t_room_is_computed_without_wrapping(ctest_t *test) {
     kit->area.cap = UINT32_MAX;
     kit->area.used = UINT32_MAX - 7u;
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_NO_ROOM);
-    kit->area.used = UINT32_MAX - (LAB_STEP_BYTES - 1u);
+    kit->area.used = UINT32_MAX - (LAB_GO_RESERVATION - 1u);
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_NO_ROOM);
-    CHECK_EQ_U64(test, kit->area.used, UINT32_MAX - (LAB_STEP_BYTES - 1u));
+    CHECK_EQ_U64(test, kit->area.used, UINT32_MAX - (LAB_GO_RESERVATION - 1u));
     kit->area.bytes -= 64;
     CHECK(test, kit_zero_from(kit, 64));
     CHECK(test, kit_guards_hold(kit));

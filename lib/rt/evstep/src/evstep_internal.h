@@ -59,7 +59,7 @@ typedef struct {
     uint32_t payload_len;
     const unsigned char *payload;
     uint32_t steps;
-    uint32_t states;
+    uint64_t states;
     uint32_t plan;
     uint32_t clean_to;
     const unsigned char *owned;
@@ -102,6 +102,7 @@ bool evstep_seq_holds(uint64_t seq);
 bool evstep_valid(const ev_entry *entry, const unsigned char *payload, uint32_t len, bool stored);
 
 void evstep_begin(evstep_work *work, const evstep_engine *engine, evstep_area *area, uint16_t system);
+void evstep_limit(evstep_work *work, uint32_t reservation);
 void evstep_result_of(const evstep_work *work, evstep_result *result);
 
 uint32_t evstep_put_input(evstep_work *work, const evstep_input *input);
@@ -123,7 +124,9 @@ void evstep_refusal_record(evstep_work *work, const evstep_input *input);
 void evstep_zero_step(evstep_work *work);
 
 uint32_t evstep_mix(uint32_t digest, uint32_t value);
-uint32_t evstep_states_digest(const evplan *plan, const unsigned char *owned, uint32_t owned_bytes);
+uint64_t evstep_word_digest(const unsigned char *bytes, uint32_t count);
+uint64_t evstep_word_chain(uint64_t digest, uint64_t value);
+uint64_t evstep_states_digest(const evplan *plan, const unsigned char *owned, uint32_t owned_bytes);
 bool evstep_zero(const unsigned char *bytes, uint64_t count);
 bool evstep_area_clear(const evstep_area *area);
 void evstep_plan_used(const evplan *plan, evplan_counts *counts);

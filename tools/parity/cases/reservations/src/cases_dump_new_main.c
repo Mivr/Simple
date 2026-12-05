@@ -5,7 +5,7 @@
 #include "lib/io/posix_fs/posix_fs.h"
 #include "tools/dump/new/dump_new.h"
 
-enum { EXIT_FAILED = 1, EXIT_USAGE = 2, DIRECTORY_MODE = 0700, REPLAY_BYTES = 6291456 };
+enum { EXIT_FAILED = 1, EXIT_USAGE = 2, DIRECTORY_MODE = 0700, REPLAY_BYTES = 9437184 };
 
 static dump_new_work work;
 static posix_fs_t directory;

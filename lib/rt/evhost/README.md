@@ -120,7 +120,7 @@ without a push or a port call.
    record that is an outlet in this build and passes `evlink_prior_outlet` is delivered with `again` true.
    `deliver` false is `EVHOST_OUTLET`.
 10. The start group: one `rt.started` step per system in index order, stamped from the wall clock. A group closes
-    when the next step would not fit, after a refusal, or at `group_steps`; each is committed, refolded, delivered
+    when the next step's reservation (the bound of `rt.started` plus 80) would not fit, after a refusal, or at `group_steps`; each is committed, refolded, delivered
     (`again` false) and its refusals counted, as in a run.
 11. `EVHOST_OK`; the round robin starts again at system 0, and every system's next source is its inbox.
 
@@ -141,8 +141,14 @@ dropped. Then one group:
 - **Order.** Systems take turns in index order, starting after the system that took the last step (system 0 after
   open). A system with nothing ready is skipped. A system with both an inbox entry and a routed record ready
   alternates through `evinbox_first`: the inbox first after open, then whichever was not taken last.
-- **Close rules.** The group closes when the next ready system's `step_bytes` does not fit in what is left of the
-  group, after a step is refused, at `group_steps` steps, or after a whole round in which no system took a step.
+- **Close rules.** The group closes when the reservation of the next ready system's step does not fit in what is
+  left of the group, after a step is refused, at `group_steps` steps, or after a whole round in which no system took
+  a step. The reservation is `evstep_reservation`, the same function `evstep_run` checks with
+  (`lib/rt/evstep/README.md`, "The reservation of a step"):
+  the plan's bound of the kind the step starts with (the inbox's first input, or the routed record, which counts as
+  RECEIVED) plus `EV_STEP_REFUSAL_BYTES`; `step_bytes` when the kind is not a start or the bound does not fit it. The
+  host first picks the source the system would take (the alternation above), then checks that source's
+  reservation; a step that does not fit closes the group and is the first of the next.
 - **Time.** A driver input and `rt.started` carry the wall clock in microseconds, or unknown (`INT64_MIN`) when the
   wall clock is not synced, the seconds are outside ±9,223,372,036,853, or the milliseconds are above 999. A routed
   input carries its origin's `time_us`.
@@ -294,11 +300,16 @@ changing nothing.
 
 `evhost_open_test`, `evhost_sequence_test`, `evhost_order_test`, `evhost_time_test`, `evhost_push_test`,
 `evhost_space_test`, `evhost_fail_test`, `evhost_refusal_test`, `evhost_damage_test`, `evhost_outlet_test`,
-`evhost_link_test`, `evhost_removed_test`, `evhost_inbox_test` (damaged inbox storage), `evhost_limit_test` (the
+`evhost_link_test`, `evhost_removed_test`, `evhost_same_test` (for every system, every kind and both forms of the `wide`, `pair` and `pair_roomy` plans, the group's fit threshold and the engine's room check are the same byte), `evhost_reserve_test` (the reservation by start kind on the fixture
+`tests/wide.c`: ticks sharing a group, a step cut at one byte past the room, a step at exactly its bound, the start
+group), `evhost_replay_test` (a committed file `tests/data/wide_before.raw` written by the host before P714 replays
+`SAME`, alone and continued after it), `evhost_crash_wide_test` (groups holding steps of both systems cut at every
+file step, by a dying disk and by a crash), `evhost_inbox_test` (damaged inbox storage), `evhost_limit_test` (the
 stated limit V1), `evhost_crash_die_test`, `evhost_crash_point_test`, `evhost_cut_test` (the saved cut:
 `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `a_disk_filled_by_others_gives_unsaved`,
 `the_floor_leaves_room_for_one_saved_cut`, `replay_never_reads_the_side_file`; it reads `<file>.cut` with its own
-reader), and the fuzz target `evhost_fuzz`, which
+reader), and the fuzz target `evhost_fuzz`, which picks the `pair` or the roomier `pair_roomy` application and 1 to 16
+steps a group per input (so steps of different bounds share groups), and
 mixes pushes of valid and random inputs, runs, reopens, wall-clock changes, a dying disk, cheating steps and a
 refusing driver, and checks every result code and, at each reopen, the states against an independent fold. It also
 checks delivery after every fourth run, whenever the host is stopped, whenever 64 deliveries are unchecked, at every reopen and at the end of an input, against a walk of the file: every delivery is an outlet of a
@@ -319,3 +330,36 @@ input: the states against the fold at every reopen and at the end, every byte ke
 file.
 The
 fixture systems (`front`, `back`, `audit`) are in `tests/pair_*.c`; the kit in `tests/kit*.c`.
+
+## Measured: the reservation by start kind (P714)
+
+Before = `6c0098d1` (groups cut at `step_bytes`), after = P714; both built in release, run on the same machine pinned
+to core 11 with `taskset`, times the best of five with the case's base subtracted. The machine was shared: the load
+average beside the drive runs was 10 to 100 before and 60 to 144 after, beside the replay runs 22 to 72 and 15 to
+34, so the times are rough; the sync and byte counts do not depend on load. Commands (`<w>` =
+`/data/simple-cache/P714/work-<side>`, `<b>` its binaries, seed `parity_old seed <w>/seed`):
+`python3 -I -B tools/bench/perf/perf.py --work <w> --core 11 --bin <b> --only entries --only bytes --only drive
+--only idle --only replay`, with `ACTIONS` cut to the seven changing actions (the `people.list`, `reservations.get`
+and `reservations.list` samples stop with "did not come to rest" in `parity_new sim` before and after alike, at
+about 26 MB of file), and `perf_bench drive <case> <dir> <1|4>` on four `people.update` or four `reservations.book`
+calls and on a case of two ticks, from the base file of the bench.
+
+| Figure | Before | After |
+|---|---|---|
+| syncs (groups) at start, the club's base file | 58 (29) | 42 (21) |
+| syncs (groups) for one second of ticks | 10 (5) | 2 (1) |
+| groups an hour of idle ticks (`idle`) | 18,003 | 3,602 |
+| stored bytes an hour of idle ticks | 1,731,488 | 1,155,504 |
+| syncs a `people.update`, alone / four together | 10.5 / 6.5 | 8 / 3.5 |
+| syncs a `reservations.book`, alone / four together | 10.5 / 7 | 8 / 3.5 |
+| bytes a call `people.update` / `reservations.book` (`bytes`) | 2,275.0 / 4,497.2 | 2,213.5 / 4,487.5 |
+| groups a call `people.update` / `reservations.book` (`bytes`) | 5.5 / 4.0 | 4.0 / 4.0 |
+| W1 on a real file, one call at a time: syncs a call, calls a second | 8.04, 49.1 | 8.00, 46.5 |
+| W1 on a real file, four together: syncs a call, calls a second | 4.06, 96.5 | 2.04, 181.5 |
+| W1 in `hostsim`, four together: calls a second | 4,150 | 4,413 |
+| verifying replay of W1 (9,004 records): records a second | 457 | 509 |
+| folding replay: records a second | 124,081 | 126,746 |
+
+The single-call drive takes the same eight syncs a call before and after (a call's steps follow each other through
+the link, so each is its own group either way); the difference in its calls a second is within the load noise.
+Only the byte counts of COMMIT records change (fewer groups); every other part of a record is the same.

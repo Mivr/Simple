@@ -51,6 +51,7 @@ typedef struct {
 typedef struct {
     uint16_t kind;
     uint32_t len;
+    int64_t time_us;
     unsigned char bytes[320];
 } bench_output;
 
@@ -96,6 +97,7 @@ int64_t bench_at(const char *day, int hour, int minute);
 bool bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
 bool bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
 bool bench_fold_into(contracts_book *state, uint16_t kind, const void *payload, uint32_t bytes);
+void bench_set_stored_time(int64_t time_us);
 uint32_t bench_logged(void);
 bool bench_replay_into(contracts_book *state, bool twice);
 bool bench_fold_planned(const staff_planned *planned, const staff_schedule_row *rows);

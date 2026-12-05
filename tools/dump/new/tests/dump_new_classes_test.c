@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "tools/dump/new/tests/dumpkit.h"
 
-enum { COMPARED_IN_CLUB = 3, STARTING_IN_CLUB = 17, SELECTORS_IN_CLUB = 20 };
+enum { COMPARED_IN_CLUB = 7, DERIVED_IN_CLUB = 3, STARTING_IN_CLUB = 26, SELECTORS_IN_CLUB = 36, VENUE_SELECTORS = 24, VENUE_PRINTABLE = 8 };
 
 typedef struct {
     size_t by_class[DUMP_NEW_STARTING_EMPTY + 1];
@@ -46,8 +46,70 @@ static void t_every_selector_is_classified(ctest_t *test) {
     CHECK_EQ_U64(test, counts.total, SELECTORS_IN_CLUB);
     CHECK_EQ_U64(test, counts.unknown, 0);
     CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_COMPARED], COMPARED_IN_CLUB);
-    CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_DERIVED], 0);
+    CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_DERIVED], DERIVED_IN_CLUB);
     CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_STARTING_EMPTY], STARTING_IN_CLUB);
+}
+
+typedef struct {
+    size_t venue;
+    size_t classed;
+    size_t printable;
+    size_t printed;
+} venue_tally;
+
+static bool count_venue(void *context, const dump_new_selector *selector) {
+    venue_tally *found = context;
+    const dump_new_row *row = dump_new_row_of(selector->declared->name);
+    if (selector->system != CLUB_VENUE) return true;
+    found->venue++;
+    if (row == NULL) return true;
+    found->classed++;
+    if (row->kind == DUMP_NEW_STARTING_EMPTY) return true;
+    found->printable++;
+    if (row->printed != NULL && dumpkit_count_prefix(row->printed) > 0) found->printed++;
+    return true;
+}
+
+static void t_every_venue_selector_is_classified_and_has_a_printer(ctest_t *test) {
+    dump_new_report report;
+    venue_tally found = {0, 0, 0, 0};
+    CHECK(test, dumpkit_prepare_empty());
+    dumpkit_set_families(DUMP_NEW_VENUE);
+    CHECK_EQ_I64(test, dumpkit_dump_new(&report), DUMP_NEW_OK);
+    CHECK(test, dump_new_walk(dumpkit_replay(), &club_application, count_venue, &found));
+    CHECK_EQ_U64(test, found.venue, VENUE_SELECTORS);
+    CHECK_EQ_U64(test, found.classed, found.venue);
+    CHECK_EQ_U64(test, found.printable, VENUE_PRINTABLE);
+    CHECK_EQ_U64(test, found.printed, found.printable);
+}
+
+static void t_only_fronts_compared_and_derived_selectors_have_no_printer(ctest_t *test) {
+    size_t without = 0;
+    for (size_t row = 0; row < dump_new_row_count; row++) {
+        if (dump_new_rows[row].kind != DUMP_NEW_STARTING_EMPTY && dump_new_rows[row].printed == NULL) without++;
+        if (dump_new_rows[row].kind == DUMP_NEW_STARTING_EMPTY) CHECK(test, dump_new_rows[row].printed == NULL);
+    }
+    CHECK_EQ_U64(test, without, 2);
+    CHECK(test, dump_new_row_of("notify.list")->printed == NULL);
+    CHECK(test, dump_new_row_of("front.people")->printed == NULL);
+}
+
+static bool key_of_a_compared_selector(const char *key) {
+    for (size_t row = 0; row < dump_new_row_count; row++) {
+        const char *printed = dump_new_rows[row].printed;
+        size_t family = printed == NULL ? 0 : strcspn(printed, ".");
+        if (dump_new_rows[row].kind != DUMP_NEW_COMPARED || printed == NULL) continue;
+        if (strcmp(key, printed) == 0 || strncmp(key, printed, family + 1u) == 0) return true;
+    }
+    return false;
+}
+
+static void t_the_list_without_old_lines_holds_no_key_of_a_compared_selector(ctest_t *test) {
+    CHECK(test, dump_new_no_old_key_count > 0);
+    for (size_t key = 0; key < dump_new_no_old_key_count; key++) {
+        CHECK(test, !key_of_a_compared_selector(dump_new_no_old_keys[key]));
+        CHECK(test, strncmp(dump_new_no_old_keys[key], "labour.", 7) == 0 || strncmp(dump_new_no_old_keys[key], "money.venue_", 12) == 0);
+    }
 }
 
 static void t_every_class_row_names_a_selector_of_the_application(ctest_t *test) {
@@ -90,6 +152,11 @@ static void t_an_unbuilt_plan_walks_nothing(ctest_t *test) {
 }
 
 CTEST_SUITE("dump_new_classes", {"every_selector_is_classified", t_every_selector_is_classified},
+            {"every_venue_selector_is_classified_and_has_a_printer", t_every_venue_selector_is_classified_and_has_a_printer},
+            {"only_fronts_compared_and_derived_selectors_have_no_printer",
+             t_only_fronts_compared_and_derived_selectors_have_no_printer},
+            {"the_list_without_old_lines_holds_no_key_of_a_compared_selector",
+             t_the_list_without_old_lines_holds_no_key_of_a_compared_selector},
             {"every_class_row_names_a_selector_of_the_application",
              t_every_class_row_names_a_selector_of_the_application},
             {"a_row_is_named_once", t_a_row_is_named_once},

@@ -19,14 +19,6 @@ typedef struct {
 } drv_turn;
 
 typedef struct {
-    void *self;
-    bool (*take)(void *self, const evhost_delivery *delivery);
-    uint32_t (*idle_ms)(const void *self);
-    void (*turn)(void *self, const drv_turn *turn);
-    bool (*busy)(const void *self);
-} drv;
-
-typedef struct {
     evhost *host;
     unsigned char *bytes;
     uint32_t capacity;
@@ -37,6 +29,15 @@ typedef struct {
     uint8_t last_rc;
     uint8_t reserved[2];
 } drv_inlet;
+
+typedef struct {
+    void *self;
+    bool (*take)(void *self, const evhost_delivery *delivery);
+    uint32_t (*idle_ms)(const void *self);
+    void (*turn)(void *self, const drv_turn *turn);
+    bool (*busy)(const void *self);
+    drv_inlet *inlet;
+} drv;
 
 typedef struct {
     uint16_t system;

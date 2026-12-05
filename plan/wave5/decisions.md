@@ -2007,3 +2007,504 @@ The lead's reading:
   missing the argument checks run first, then BROKEN (as old); a tool from 9 up answers BROKEN on `answered_list`;
   `get` by md5 resolves here (the first invoice with that checksum, or 0). **For T646d:** the list filters and cash
   candidates are passed to the view as given; the old reply, table, bind and example cases are the view's.
+
+## Notes from T648a
+
+- T648a (c4fc05e): Money's `books.rules`, 1,129 lines, 7 result files, 64 tests; fuzz 287 s locally (9–10 minutes on
+  the farm with queueing); five window and limit mutations each fail a directed test and the fuzz.
+- The module answers only `books.suggest`; planning is exported as functions. **For T648b:** call them for
+  `books.apply_suggestions`; open amounts subtract a draft of members accepted in the same step; the old `apply_*`
+  cases (matches made once, refusals, the 200 cap) are yours. `count` is the items in the range, `item` those with a
+  suggestion; request fields are echoed when in range, else 0. A bad call or a nonzero reserved byte gets no
+  answer; a missing read answers `BROKEN`. Equal bank lines tie-break by position; source 0 is bank lines; an amount
+  outside its range counts as not given. The old month arithmetic for in-transit transfers is kept (a stored day
+  outside 2000–2099 counts as in transit). **For T649b:** paging with `offset` is not checked here.
+
+## Notes from T646b
+
+- T646b (9c30a83): Money's `invoices.watch`, 563 module lines, 7 result files, 57 tests; fuzz 85 s locally; 19
+  mutations, 18 fail a directed test and the fuzz, one (`time_us < 0` for `< 1e6`) equivalent (today becomes day 0
+  and no due day comes before it).
+- The raise book keeps one bit per invoice (8,192) and 32 pending slots; a title that is not printable raises nothing
+  and ends that tick's scan (as old); nothing is raised while pending is full (a saturating count); `notify.opened`
+  marks an invoice raised even when not pending (as payreq and labourwatch); a routed refusal is answered only for a
+  nonzero seq from this system matching a valid pending entry. Two required test names over 64 characters were
+  shortened as T645c's.
+
+## Notes from T613c
+
+- T613c (99c3e73): Venue's `ask_labour`, 1,028 code lines, 6 result files, 47 tests; fuzz 183 s locally (the farm took
+  over 15 minutes); eight guard mutations each fail a directed test, seven also the fuzz (the rows' tie order only
+  `a_double_booking_keeps_the_order_of_the_fingerprint`).
+- Approval refused by rule findings answers REFUSED with no text; `shifts` carries the blocking findings, `minutes`
+  the broken rules, and the view renders the list. Coverage: one night `{date, 0}`, a range `{from, to}`, default
+  `{0, 0}`. A step time unknown or outside 2000–2099 gives no default month ("month: required."); non-object
+  arguments get the internal-failure answer; end_date against start_date is the handler's (BAD_DATE, as old);
+  approval sends at most 256 rows (a 257th answers store-full).
+- **Known limit (recorded):** approval rows are ordered by start, person, position and slot only; a person booked
+  twice at the same start, position and slot gives tied rows, and `contracts` requires strictly increasing rows, so
+  that month cannot be approved. `assign` refuses such a booking (`TWICE`), so only a converted old state can hold
+  one; ties are ordered as the fingerprint does.
+
+## Notes from T613e
+
+- T613e (2651498): Venue's `view_records`, 992 code lines, 10 result files, 79 tests; fuzz 468 s locally against a
+  plain-C model; fourteen guard mutations each fail a directed test, thirteen also the fuzz (the budget `>` to `>=`
+  only directed).
+- The overlap refusal's old text names the other contract and the first shared day; the view reads them from
+  `shifts` and `month_day` when set, else `the change is not valid (reason 4)`. Text 528: the view expects
+  `REFUSED` reason 0 with the month and recomputes the blocking findings from state (falls back to 441 or 326). Any
+  other tool gets the broken text; stored times outside 0..84,005 days are clamped. `shifts_of_person` orders ties
+  by event, position, slot; the old tool by position, slot, event, so the view sorts again.
+- **Gaps, fixed by the lead task T613f (below):** the schedule export's `approved_on` column is empty (the approval
+  fact has no time, D11); the answer fields of the overlap refusal and of text 528 were read without `ask_labour`
+  (T613c) merged.
+
+## Notes from T645e
+
+- T645e (d87d6ce): Money's `bank.view_card`, about 966 code lines (port.md estimated 680), 10 result files, 66 tests;
+  fuzz 221 s locally against a plain-C model of the old `banktool` (it reads the owners' selectors and
+  `cardpay_match_night`); ten guard mutations each fail a directed test, seven also the fuzz (the three exact-last-
+  byte budget edges only `view_card_exact_test.c`, as the other views).
+- "Tonight" from the head time (unknown counts as 1970), as `bank_ask`. A record the old tool never met prints `the
+  bank tools are not available.` (a tool above 1, another outcome, a bad text length, a day outside 2000–2099, more
+  than 62 nights, `dates_given` above 3, `include_archived` above 1, a missing selector or scratch). `INT64_MIN` in
+  the difference text saturates to `INT64_MAX`; wallet amounts of `INT64_MIN` print whole (the old code overflowed).
+  **For T650b:** wire the view's `reads` and `scratch`.
+
+## Notes from T613d
+
+- T613d (0a88177, resumed 2026-12-05): Venue's `view_report`, 1,655 code lines, 9 result files, 41 tests; fuzz
+  505 s locally against a plain-C model. No mutation check: the view keeps no state; its guards are covered by
+  directed tests and the fuzz model. The ported coverage case `without_the_fiscal_records_every_register_is_
+  incomplete` is now `without_the_money_copy_no_night_counts` (README).
+- Lead reading: every request value is range-checked before use (days 10,957..47,481 by `day_holds`, at most
+  `VIEW_REPORT_MONTHS_MAX` months and `VIEW_REPORT_NIGHTS_MAX` nights); a missing selector or scratch answers the
+  broken text.
+- Whole tree at 04313e8: 2,319 result files and 19,226 tests per mode, all pass.
+- Club request R-2 ("1 nights") needed no code: fixed by e34e863 on 2026-11-30 and deployed in 57b2879. R-1 is
+  served by `pos add_category` (T272). R-5 (receipt lines and product mix) is planned for the new code (lane B).
+
+## Notes from T672d
+
+- T672d (7648f44, resumed 2026-12-05): Outside's `icash_parse_receipts`, 1,758 code lines, 9 result files, 80 tests;
+  fuzz 308 s locally, now also over whole listing pages of 65 to 160 rows walked slice by slice. Eight guard
+  mutations each failed a directed test and the fuzz (run by the first contributor, before the page extension;
+  not re-run).
+- Choices where the design was silent (README): a slice flushes its last chunk under 16 ids; the table of
+  `outcall.go`s holds 4, a fifth overwrites the oldest; rows left after the 13th slice are MALFORMED and that
+  slice's puts stand; `commands` of a resumed slice is rebuilt from stored progress.
+- Lead reading: stored offset, rows and phase are range-checked before a slice is asked for; the slice counter
+  saturates; `rt.started` closes an open walk and clears the go table (V1).
+- **For R-5 (club request, receipt lines and product mix):** this parser emits `money.sales_receipt` only; the
+  lines of a `get-operation` answer are read and dropped. R-5 adds a stored fact for lines and is designed after
+  T676b (lane B).
+- Whole tree at 4520453: 2,328 result files and 19,306 tests per mode, all pass.
+
+## Performance lane (2026-12-05)
+
+- The owner, 2026-12-05: "we seem a bit too slow and disk heavy than we should. I think we can have the same
+  reliability for less resources". A fourth lane measures and proposes; `plan/wave5/perf.md` (P701, e9cd1de) is
+  its first report, tools in `tools/bench/perf`. No product code changed.
+- Measured: 8.5 syncs a writing call (4.25 groups, two syncs each) against about 1 today, so 45 calls a second on a
+  real file against 331 (the 22 of the phase 3 checkpoint included the runner's rest ticks); the request stored
+  five times and the reply three; verifying replay 118 records a second, 98% of it a bytewise CRC over all
+  1.47 MB of state about six times a record; idle 76 MB a day (the checkpoint's 90 MB scaled the COMMIT wrongly)
+  and two syncs every second.
+- Lead's order, product code waiting for the owner's go on the figures: P702 (word digest in the replay guard),
+  P703 (`http.closed` rides in the next group), the tick change after its design (P704d, `perf-ticks.md`, which
+  would overturn ruling G10), P705 (a reply stored once in Front), P707, P708, P709, P706 last (it touches every
+  ask glue, so after the port's modules are written). P710 to P713 (file format 2, a call in one group) come back
+  to the owner with measured figures after those.
+- Whole tree at 3100359: 2,333 result files and 19,332 tests per mode, all pass.
+
+## Notes from T613f
+
+- T613f (5a19f5b, resumed 2026-12-05): `contracts`' fold of its own approval keeps the approval's local day from
+  the head time (`contracts_approved_on`; the book grows from 280,864 to 281,824 bytes); `view_records` fills the
+  export's `approved_on`. An overlap refusal now names the other contract in `shifts` and the first shared day in
+  `month_day`; `ask_labour` answers it as REFUSED/OVERLAP with those fields (it was BAD_ARGUMENTS with ready text)
+  and the view writes the old text. Text 528 needed no change.
+- `contracts` is at 1,999 of 2,000 code lines; the lines were paid for in `contracts_valid.c`. Its fuzz took 668 s
+  locally (over the 10-minute standard, as noted for T613a under "Open for the owner").
+- Changed expectations: `a_step_older_than_the_last_is_handled` counts 2 approvals (a re-approval on another day is
+  placed again, as the old tool did); five `ask_labour` overlap checks expect fields instead of text.
+- Eight guard mutations each fail a directed test and the fuzz (the first-shared-day mutation only after a quarter
+  of the fuzz's `set_contract` calls were aimed at held contracts).
+- **Left:** `view_report` could print the old "approved <date>" line from `contracts_approved_on` (follow-up, with
+  the labour parity cases T618c).
+- Whole tree at 50b05ee: 2,335 result files and 19,343 tests per mode, all pass.
+
+## Notes from T648b
+
+- T648b (49a5a74, resumed 2026-12-05): `systems/money/books/planner`, the stateless module that answers the old
+  `booktool`'s `apply_suggestions`, `match`, `unmatch` and `void`. 1,616 code lines; 8 result files and 41 tests.
+  Fuzz against a plain-C model of the old tool (fee matches, voids, unmatches) plus wild requests after folds of
+  extreme records; six guard mutations each fail a directed test and the fuzz (the mutated fuzz runs were local:
+  machine load).
+- **Apply stops at 64 records a step** (`EV_MAX_MOST`) and the answer's `item` says where to go on; the old cap of
+  200 attempts is kept but 200 made matches no longer fit one step. **For T648d and the view:** a caller that wants
+  the old behaviour calls again from `item`. **For T652 (parity):** an apply over more than 64 records is two calls.
+- **Copies of the owners' rules:** `planner_predict.c` predicts payment links and paid marks with copies of the
+  rules of `invoices` and `bank`. A link the owner would refuse is still sent, so the owner stores its rejection,
+  and the member is marked `WARNED`. A change of an owner's rule must change the copy: **for T652**, a parity case
+  per predicted refusal; a differential test against the owners' functions is owed (follow-up).
+- The planner adds the reason member of a match itself; the note travels on that member, as `recon` requires.
+- **For T648d (`ask_match`):** the old tool's argument rules (each needs a reason, a match needs money) are yours;
+  the planner answers an `each` match without money `DONE` with count 0.
+- Possibly wrong, as the old tool is: a line of exactly `INT64_MIN` is refused as "nothing open" (`HELD`), not as
+  an invalid amount (the fuzz model reproduces it).
+- Whole tree at a5efcb80: 2,343 result files and 19,384 tests per mode, all pass.
+
+## Notes from T672b
+
+- T672b (25c89f79, resumed 2026-12-05): `systems/outside/icash/icash_request`, the old iCash request builder as one
+  pure module (736 code lines; 9 result files, 74 tests). On an `outcall.go` of service 1 it emits the signed
+  `outcall.request`, or answers the go itself with an `outcall.result`. The signed head is a `lib/fmt/cred` template
+  and the session id is the driver's (`TAKEN data.session_id`): `no_secret_in_any_event`.
+- **Who logs in (the design was silent; the lead accepts the choice):** the request module. A go without a session
+  emits its own `outcall.want` of `LOGIN` and is answered `REFUSED` with `SESSION_LOST`, which `icash_sync` counts
+  as a relogin and tries again. A failed login is stored and reported once on the next go.
+- **AE1:** the session opens and closes in the fold of `outcall.done`, an input. Accepted: the module emits nothing
+  in reaction to a done, so a refused step loses no output. `rt.started` closes the session.
+- New selector `icash.session` (72 bytes). **For T676b:** wire it. **For T678b:** classify it.
+- Changed from the old builder: `ICASH_RECEIPTS_FROM` is gone (`from_utc` 0 means 7 days back); configuration and
+  map checks are the host's; reserved bytes must be zero; dates bounded to 1970–2199; `NOT_CONFIGURED` ends the
+  session. The README maps every old `icashwire` case to its test or the reason it has none.
+- Eleven guard mutations each fail a directed test and the fuzz (two only after tests and a fuzz case were added;
+  one guard was equivalent and removed). The final fuzz target ran its standard run on the farm only: locally the
+  agents' 20 GB memory cap was full (the earlier version took 250 s locally).
+- Whole tree at 34c49e62: 2,352 result files and 19,458 tests per mode, all pass.
+
+## Notes from P702 (performance lane)
+
+- P702 (2d3e2b1e): the state guard of `lib/rt/evstep` digests every state with a 64-bit word digest
+  (`evstep_word_digest`: each word through a position-keyed bijection, summed, closed with the length) instead of
+  the bytewise CRC-32C. Every byte of every state is still read before and after every call and fold. A change
+  inside one 8-byte word is always found (proof in the README, every bit of every state tested through the real
+  guard); a change across words is missed only by a 64-bit collision. The records' and the plan's digests stay
+  CRC-32C. Nothing stored changes: no state digest reaches a file, a record or a lock.
+- **Measured** (`perf.md` section 0, P replay, one core, best of five, machine loaded): verifying replay of the W1
+  file 60.88 s → 5.61 s, **119 → 1,294 records a second** (10.8 times); `fold_only` unchanged. The word digest is
+  now 63.6% of the verify time, CRC-32C of records and plan 14.3%: P708 (one guard per step, the used area only)
+  and P709 (the stepping system's states) take the next factor. `perf.md`'s target is 25 times the P701 figure.
+- `perf_digest_words` (FNV over words), which P701 timed, was not taken: two changes confined to the top bytes of
+  two words cancel in it with probability 2^-8. `tools/bench/perf`'s digest comparison still times it; harmless.
+- `runtime.md` 3.8 and its summary line updated by the lead (64-bit state digest).
+- Nine mutations each fail a directed test. The digest fuzz compares with CRC-32C on random multi-word changes.
+- Whole tree at bb19004b: 2,353 result files and 19,467 tests per mode, all pass.
+
+## Notes from P722 (tick change, infrastructure)
+
+- P722 (4dd34ea1): `lib/drv/loop` offers the held input of its FIRST driver before every delivery's `take`
+  (`drvloop_offer_first`, after the held ticks). `drv` in `drvport.h` gains a last field `inlet` (NULL by default;
+  only slot 0's is read), so the header no longer equals `host.md` 4.1's first block in that struct. Invisible
+  today: the root's slot 0 is the console, which sets no inlet. **For P723:** the clock driver goes to slot 0 and
+  sets `inlet`. **For P724:** the loop's own tick part goes; W6's guarantee is then this rule.
+- Not pinned by a test: the order of a held tick against slot 0's held input inside one delivery (moot after P724).
+- Five mutations of the order each fail a directed test; the fuzz models a first driver that holds.
+- Whole tree at 889bc94f: 2,354 result files and 19,472 tests per mode, all pass.
+
+## Notes from the T616b batch (T619a, T616b, T634b, T616c, T634c; finished as T616x)
+
+- One branch, merged as one (AJ2): Front's table with seven families (T619a, T634b), Venue's system with five
+  subsystems, three shared modules and five tick inputs (T616b), Front's system with `notify` (`alerts`,
+  `notify_ask`, `notify_view`), `front.people` and its foreign catalog (T634b), and `apps/club/app` with 25 routes,
+  seven tool tables and the plan sizes (T616c, T634c). A first contributor built it and left ten tool tests
+  failing undiagnosed; a second diagnosed each before changing any expectation.
+- **Figures:** Venue `step_bytes` 4,194,304 (largest bound: routed `call.request_1` 2,329,936; `rt.started`
+  1,335,152; ticks 262,968 to 283,504; routed refusal 168). Front `step_bytes` 2,097,152 (bound 1,915,992).
+  Marks F 10,576,176, S 14,778,712, D 25,165,824, P 39,944,536. `CLUB_PLAN_KINDS` 208 → 251,
+  `CLUB_PLAN_INSTANCES` 22 → 44, routes 10 → 25. The replay template is 8,757,328 bytes (was 4,563,024).
+- **Diagnoses (each was a test failure):** `tools/list` right after a start is incomplete while rows are still
+  declared (ruling BN2, task T605g). The "identity transcripts differ" report was two `tools/list` answers a step
+  apart, not nondeterminism: two runs give identical files. The one selector not at its initial content after a
+  start is `front.people`: a `people.added` routed to Front, as port 2.3 and 7.1 say; the batch's class table was
+  wrong and is now port 7.3's (7 compared, 3 derived, 26 starting empty; BN4). The converter's one delivery is that
+  same copy. `perf_drive`'s sync count: ruling BN3.
+- **No raise is stored:** no parity case (34, each on an empty and on the full seed), no bench case and no idle
+  hour on the converted seed stores a `notify.raise`, `notify.opened` or `notify.rejected`.
+- The four timeouts the first contributor saw were the bytewise state digest; after P702 the slowest target,
+  `phase3_replay_test`, takes 2.4 s in release and 4.36 s under the sanitizers, close to the 5 s limit. **For
+  P708/P709:** this target is the one to watch as states grow.
+- `small.raw` regenerated by `parity_new sim` (README names the command; two runs give the same bytes): 134,120
+  bytes and 430 records, was 42,248 and 178. The parity kits' simfs data area is derived: the push mark plus
+  16 MiB of case files, 56,721,752 bytes.
+- The `money` placeholder holds two stub instances (ruling BN1). **For T650b/T650c:** delete them.
+- Not verified: where the replay test's time goes (`perf` cannot open events on this machine now); why the fourth
+  connection's close of `perf_drive` waits 2 s (it looks like the socket driver's 2,000 ms drain).
+- Whole tree at 671d360b: 2,354 result files and 19,500 tests per mode, all pass.
+
+## Notes from T648c
+
+- T648c (3f5f69ef, resumed 2026-12-05): `systems/money/books/ask_lines`, the conversation module of the old
+  `booktool`'s line requests (1,046 code lines; 4 result files, 33 tests). The previous contributor's sources
+  matched the old tool's order and texts and were kept; fixed: a 696-byte stack frame, a reader that failed with no
+  text (now `BROKEN`), the `lines` default month clamped at 2000-01.
+- House choices as the merged asks: arguments that are not a JSON object, a missing selector or scratch, and tools
+  21 and above answer `BROKEN`; the missing-selector check comes before the arguments, as in the old tool.
+- The fixed-field and label-taken refusals are `REFUSED` with no wording here. **For T649a (`view_lines`):** the
+  words are yours, and so are the old reply-text cases, which were not ported here.
+- **Own SHA-256:** `ask_lines_ref.c` is a one-block SHA-256, a port of the old `booktool_ref.c`, for the reference
+  of a bank line of no known form (`lib/fmt/hmac` offers only the keyed function, over mbedTLS). Follow-up: a plain
+  hash in the library when a second module needs one.
+- Scratch 285,040 bytes, larger than `invoices_ask`'s. **For T650b:** size Money's scratch for it.
+- Thirteen guard mutations each fail a directed test and the fuzz (two only after exact-boundary values were added
+  to the model). Fuzz run locally, 198 s. Not covered: `ask_lines_refused`'s empty-text branch has no test; the
+  fuzz's structured calls use one fixed world and one call time.
+- Whole tree at this merge: 2,358 result files and 19,533 tests per mode, all pass.
+
+## Notes from T674c
+
+- T674c (b9814b84, resumed 2026-12-05): `systems/outside/viva/viva_parse` (1,863 code lines; 12 result files, 105
+  tests) and `viva.parse_slice` appended to `outside.viva` (BH1; the lock ends with fifteen hashes). It walks Viva's
+  answers in slices and emits the mirror inputs of `bank` and the call's `outcall.result`.
+- **The token never reaches the module:** the driver captures `access_token` as a secret and `expires_in` as a
+  plain number; a token answer gives only its lifetime (`the_token_body_never_reaches_a_record`).
+- Brought to T672d's properties: a stored `parse_next` opens a walk only if it matches its call, phase, offset and
+  row limits (anything else ends the call `LOST`, read again); the slice counter saturates at 255 and the 13th
+  slice may not pause (rows left end the walk `MALFORMED`, that slice's puts stand); `rt.started` drops the walk
+  and the go table but keeps the last range of puts, so a refusal routed back after a restart still pulls again.
+- Choices where the design was silent: beneficiaries are re-read whole in each slice, because the list must be
+  sorted (at most 128 entries, 4 slices); a fifth `outcall.go` replaces the oldest entry of the go table.
+  **For T674a (`viva_sync`):** never have more than four Viva calls in flight, and say so with a test.
+- Time: no counts, so no `fresh` mark; its need is 1 while walking; no `clock.wake` yet (tick tasks add it).
+- Nine guard mutants each fail a directed test, eight also the fuzz (the slice handler's second row bound is now
+  shadowed by the fold's check). The fuzz ran locally only: 200,000 runs in 571 s, close to the 10-minute limit.
+- Whole tree at this merge: 2,370 result files and 19,642 tests per mode, all pass.
+
+## Notes from P726 (tick change, infrastructure)
+
+- P726 (e2c12096): `lib/rt/evwire` finding 10 gains its one exception (BK4, BM1): a handler BOUND (through a slot)
+  to a record kind of another subsystem of its system passes exactly when every emit it declares is `clock.wake`
+  of its own subsystem and it declares at least one. A slot both folded and handled that way passes
+  (`a_slot_folded_and_handled_only_to_wake_is_accepted`: the shape of `sync.run_wanted` in the sync modules);
+  anything else stays `slot-unresolved`. `evreach` and `evplan` accept the bind; the handler gets its own
+  subsystem's view.
+- **How the wake is recognised:** by name, since `lib/rt` may depend only on `lib/base`: the emitted kind is an entry
+  of the subsystem's own catalog named `clock.wake` and listed by one of that catalog's libraries; findings 5 and 3
+  then force the library's name to be `clock`. **For P720:** name the entry `clock.wake` in `clock_library`;
+  nothing else. Open: a second library object named `clock` outside `lib/mod/clock/catalog` would be accepted; the
+  catalog naming check of `tools/wave5-check` should refuse a second `clock` library (follow-up, with P720).
+- **BM1 applies to binds only.** A handler row that names another subsystem's EXTERNAL kind directly, without a
+  slot, is not refused today and Front's `ask` modules rely on it (host D36). The wake handlers of P741 onward use
+  binds, so the exception covers them.
+- Each of the exception's 11 conditions removed fails a directed test; the fuzz reaches the accept path.
+- Whole tree at this merge: 2,372 result files and 19,657 tests per mode, all pass.
+
+## Notes from T648d
+
+- T648d (b620f608, resumed 2026-12-05): `systems/money/books/ask_match`, the conversation module of the old
+  `booktool`'s matching requests (764 code lines; 4 result files, 31 tests). The previous contributor's sources
+  followed the old order and texts and were kept; fixed: the default month follows `ask_lines` (unknown time counts
+  as 1970, the month kept within 2000-01 to 2099-12; it answered "month: required."), `void` needs only the bank
+  book as the old void did, and the test journal's size.
+- The old tool's argument rules the planner left out are here: `each` needs a reason, a match needs money, at most
+  32 items a match including the reason (a 33rd is refused), so `each` is at most 31 money items and 62 members.
+  No request of this module can push the planner past a step.
+- **Apply in steps:** the module keeps no state and sends only the month and the account; the planner's answer
+  (`count` found, `item` processed) goes to the view; the caller goes on by calling `apply_certain_matches` again
+  with the same arguments, and the matches already made drop out of the list.
+- **OPEN, a defect of the design of apply (T648b's 64-record step), found here:** an item that FAILS during an
+  apply stays a certain suggestion and comes first again on the next call, and each failure stores one
+  `recon_rejected`, which counts against the step's 64 records. With 64 or more persistently failing certain
+  suggestions at the head of a month, repeated calls never reach the items behind them; the old tool passed them
+  within its 200 attempts of one call. Not verified end to end. Task T648f (design first): either the request says
+  where to go on, or apply becomes a walk over steps that answers when it is done, or a failed suggestion is
+  remembered so the next call skips it without a record; with the parity case `an_apply_passes_64_failing_items`.
+  Until then T652's parity cases keep a month's failing certain suggestions below 64, stated in the case.
+- Tools outside 5 to 9 are dropped (`ask_lines` answers 21 and above): **for T648e**, the three asks together must
+  answer every tool of the family exactly once.
+- Thirteen guard mutations each fail a directed test and the fuzz (225 s locally, a plain-C model of the old order).
+- Whole tree at this merge: 2,376 result files and 19,688 tests per mode, all pass.
+
+## Notes from T674a
+
+- T674a (cbc9d969): `systems/outside/viva/viva_sync` (1,254 code lines; 13 result files, 149 tests), the pass plan
+  of the Viva connector, the token's life and the raise after a day of failures. No catalog entry added.
+- **The token:** held by the driver as a secret; the module holds its lifetime only (`token_never_in_an_event`). It
+  is renewed on demand before an account call when its seconds left reach the margin; a 401 on the search drops
+  it, a 403 keeps it. The first account call after a start is therefore TOKEN, then ACCOUNT_TXNS.
+- **Never more than four Viva calls in flight** (`never_more_than_four_viva_calls_in_flight`): `viva_parse`'s go
+  table holds four. `viva.started` is accepted only with the next call number.
+- **Written to the tick rules:** counts lowered by `1 + missed`, level-triggered expiry, a `fresh` mark on every
+  count or age set outside a tick step, and `viva_sync_need_s(state, reads, time_known)` with a test per gate.
+  Counts set outside a tick therefore fire one tick later than the old cases (account off at 21,601 s, CONFIG at
+  901 s, Retry-After at +121 s); a not-configured day makes at least 90 calls (the old case said 100). "None
+  without configuration" was read as: need is none only without reads or with the asked table full; a
+  not-configured module waits on its CONFIG count. While a pass runs, need is the smaller of the running and the
+  idle period. The `rt.started` duty is in the fold (the open call and its CALL count are kept); the handler that
+  posts the wake comes with the tick tasks. **For the tick task of `viva_sync`:** add that handler.
+- **Fuzz runs are not repeatable by seed alone** (found here, true of every merged fuzz target): libFuzzer's
+  comparison tracing records pointer values, which move with address randomisation, and its corpus reload runs by
+  wall time. With `-use_cmp=0`, or with `setarch -R` and `-reload=0`, two runs are identical in coverage and
+  corpus; the merged `icash_sync_fuzz` shows the same. Not a defect of a module. The repeatable command is
+  `setarch -R <binary> -seed=1 -runs=200000 -reload=0`; the contributor brief (COMMON5) should name it for
+  mutation checks, where a mutant must be caught by the SAME run.
+- Thirteen guard mutations each fail a directed test and the fuzz (some only after inputs were steered to the token
+  margin and an event's end). Not verified: the old case names in the README's "no counterpart" table.
+- Whole tree at this merge: 2,389 result files and 19,837 tests per mode, all pass.
+
+## Notes from T605g (no partial tool list, ruling BN2)
+
+- T605g (b0be5151): until Front's `endpoints.table` holds every row of its `declare.table`, every request is
+  answered 503 with `Retry-After: 1` and `mcpserve.serve` stays silent and routes nothing. One function,
+  `endpoints_complete` (`lib/mod/endpoints/catalog`, target `:complete`), compares the two tables by content, not
+  by hash; `http.route` and `mcpserve.serve` both call it. No catalog entry and no lock changed.
+- `http.route`'s order: framing statuses, the clock's 503, the declaring 503, then 403/404/405. No caller can
+  change completeness; it is decided again after every start. `the_two_modules_never_both_answer_nor_both_stay_silent`
+  walks all 4,500 states of the pair.
+- **How long a start answers 503:** a new log is complete at Front's 6th tick (about 6 s; about 14 s once Money's
+  and Outside's families declare, 8 rows a step); a restart on a full log is complete at once; an upgrade with
+  changed rows answers 503 until they are accepted. Not applied: 16 rows a step would lift Front's step bound from
+  1,915,992 to about 2,178,520 bytes, above its `step_bytes` of 2,097,152. Decide after P714 (a step then reserves
+  its own kind's bound) and with the tick change (declaring then goes on by wakes of 1, not dense ticks).
+- **The parity runner** (`tools/parity/new`) rests turn by turn after every start and restart until the table is
+  complete, at most 30 ticks, else the run fails with `E_SETTLE`; cases never see a 503. The people case's
+  comparison of two tool lists became byte equality. The clubd `people_test` waits for completeness; the Front
+  stand-in declares 38 tools and has its own tick input.
+- Pins: `small.raw` 134,120 to 136,000 bytes, 430 to 450 records (folded 429 to 449); `new_clock` quiesced count
+  stays 7. No transcript, answer or parity result changed.
+- No `io.line` for the operator while declaring (it would change Front's step bound): a follow-up for the
+  operator's view of a start (phase 5).
+- Whole tree at this merge: 2,394 result files and 19,866 tests per mode, all pass.
+
+## Notes from T648e
+
+- T648e (c57a8281): `systems/money/books/ask_close`, the argument side of the old `closetool` (1,214 lines in the
+  header and sources; 6 result files, 44 tests). No merged expectation changed.
+- **The three asks answer every books tool exactly once** (`the_three_asks_answer_every_books_tool_once` calls the
+  three real modules for every tool number): `ask_lines` tools 0 to 4 and everything from 21 up, `ask_match` 5 to
+  9, `ask_close` 10 to 20.
+- Every tool needs all four reads, checked before the arguments. Refusals that come from stored state answer
+  `REFUSED` without words, with NEW refusal codes: 1 a label already taken, 2 a serial already taken, 3 a
+  printed-only device; a change of a fixed device field uses the existing `FIXED` reason. A refused `reopen_month`
+  keeps the reason text in the tail, as `monthend` answers. Errors that depend on state but read as argument
+  errors ("no file N", "pos_register: not with mirror none", the device-change message) stay `BAD_ARGUMENTS` with
+  their text. **For T649 (the views):** render codes 1 to 3 with the old words; not verified that a view does.
+- Nine guard mutations each fail a directed test and the fuzz; the serial-overlap mutant first survived both and
+  got a test (a serial used before the other device's first day) and a fuzz case. Fuzz 205 s, the last run local.
+- Whole tree at this merge: 2,400 result files and 19,910 tests per mode, all pass.
+
+## Notes from T674b
+
+- T674b (7a206be2): `systems/outside/viva/viva_request`, the Viva request builder (463 code lines; 6 result files,
+  42 tests). Stateless; it reads `viva.config` from `viva_parse`, so the request window and the parse window
+  always agree. No catalog entry added; `viva_sync` left no gap (the module never logs in by itself).
+- Credentials and the bearer are templates the host fills (`token_never_in_an_event`, `no_secret_in_any_event`).
+  Sales, wallets, beneficiaries and the account search go to a blob; the token call is answered inline. A `TOKEN`
+  go applies the search's checks (page above 0, a valid window), because it carries the search's argument. An
+  invalid configured start day refuses every operation, as the old builder did. Dates are limited to 1970 to 2199.
+  The old key checks and configuration text are gone: a missing secret comes back from the driver as
+  `NOT_CONFIGURED`.
+- **Found: the token cannot reach the host that needs it** (ruling BO): a captured value is bound to the host it
+  was taken from (`accounts.vivapayments.com`), the search goes to `api.vivapayments.com`. Task T547c in the host;
+  T677c depends on it. Until then the account search of the new Outside ends `NOT_CONFIGURED` against a real driver.
+- Six guard mutations are each caught by the same repeatable fuzz run (`setarch -R … -reload=0`, 39 s); a seventh
+  (the budget cap) changed no behaviour and was dropped: the cap is unreachable behind the window checks (say so in
+  T676b's README or remove it there).
+- Not verified: real Viva endpoints; the production wiring of the `viva.config` read (T676b).
+- Whole tree at this merge: 2,406 result files and 19,952 tests per mode, all pass.
+
+## Notes from P714 (performance lane, ruling BN3)
+
+- P714 (11d50150): a step reserves, checks and limits itself by the bound of its own start kind plus the refusal
+  record, not by its system's `step_bytes`. One function, `evstep_reservation(plan, system, kind, routed)`
+  (`evstep.h`), is used by the engine's room check, input check and reserve limit and by the host's group check
+  (`the_host_and_the_engine_reserve_the_same_bytes`). A plan not built strict, or a kind without a bound, keeps
+  `step_bytes`. runtime.md 3.8 and 9.1 are edited by the lead in the same push.
+- **Measured** (the bench of `tools/bench/perf`, figures at the end of `lib/rt/evhost/README.md`; machine load 10
+  to 144, so times are rough, counts are exact): syncs at start 58 to 42; one second of ticks 10 to 2; a call alone
+  (`people.update`, `reservations.book`) 10.5 to 8; four calls together about 7 to 3.5 each; four together on a
+  real file 96.5 to 181.5 calls a second.
+- A file written before the change replays after it and the reverse (a test of both); the crash points of fuller
+  groups are covered. The demo's pinned write points fall 40 to 28 (its 8 crash targets cover 3 points each; their
+  test names changed). Two `evstep_args` tests and one `evhost_order` test moved to the new limits.
+- `perf_drive`'s wider-group test now checks EQUAL syncs: "fewer" held only because Venue's `step_bytes` (4 MiB)
+  equalled the club's group, so no step could join a Venue step. Groups now close at the 8-step limit
+  (`group_steps`), never for lack of bytes; Venue's largest reservation is 2,330,016 bytes. **For P703 onward:**
+  the next limit on grouping is `group_steps` 8 (five tick steps and three calls fill a group, and the fourth
+  call's `http.received` waits for the next one), not bytes.
+- Not done: `perf.py`'s `bytes` step leaves out the list and get samples (`parity_new sim` stops on them, before
+  and after alike): a defect of the bench, for P705. The area scans are unchanged and wait for P708.
+- Eight engine and host mutants and three of the shared function each fail a directed test; both fuzz targets pass
+  on the final code (evstep 188 s, evhost 227 s, local).
+- **For the tick design:** recount the idle day and the isolated call of `perf-ticks.md` section 9 with these
+  groups (BN3 said so).
+- Whole tree at this merge: 2,411 result files and 19,974 tests per mode, all pass (five new test targets).
+
+## Notes from T617b
+
+- T617b (ed995b0f): `tools/dump/old` prints Venue's feedback, shifts and contracts (4 result files and 36 tests
+  more; 88 in the package). No merged expectation changed.
+- **The Venue families are printed only when asked:** `dump_old_families(writer, DUMP_OLD_VENUE)` before
+  `dump_old_run` or `dump_old_print`. The default run prints exactly what it printed before, because merged golden
+  texts are pinned to it (`golden_old_test` of `tools/dump/new`, five `people_old_*` cases). **For T617c:** set the
+  flag on the writer. `dump_old_config` did not get a field, since other packages initialise it by position.
+- **No labour line.** `labourwatch`'s raised set has no old state of its own: the old raiser asks `notify_raised`
+  of the notify slice. Its old side is the notify dump (T635b); T617c derives the new set and compares with that.
+- `approved_on` is a derived key: the new approval stores the local day, not `decided_utc`, so the old side prints
+  the day computed from it. Shifts staging is not printed (old side only; the converter joins staged rows into the
+  committed set); contract staging is state on both sides and is printed.
+- No fuzz target and no parser of its own: the dump reads only logs the old code wrote. Not verified: the new
+  side's lines against a real T617c dump; a log of real size.
+- Whole tree at this merge: 2,415 result files and 20,010 tests per mode, all pass.
+
+## Notes from T649a
+
+- T649a (4150838e): `systems/money/books/view_lines`, the reply texts of the listing tools of the books family
+  (the tools `ask_lines` answers `READ`); 1,612 lines in the header and sources, 9 result files, 71 tests. No
+  merged expectation changed. It answers nothing for a tool outside its set (a test).
+- Choices where the design was silent: all three selectors and the scratch are needed, else the broken text;
+  `text_bytes` must equal the tail length, else the broken text; tool 4 checks its query (source, status, account,
+  a window under 62 days, offset); an empty text tail gives "the bank books are not available."; a refusal ends
+  ". Nothing changed." when its words hold a ';', else "; nothing changed."; the text budget is 24,000 bytes; a
+  `stopped` field above 3 prints an empty name. **For T649b to T649f:** the same endings and the same budget.
+- **A copy of an owner's rule:** whether one match is in transit is decided privately (`view_lines_transit.c`, walk
+  cap 32, same month window, pairing before opposite), because `recon` exports only the month's report
+  (`recon_transit`). Owed, with the differential test of `planner_predict.c` (T652): over generated books, the
+  matches the view calls in transit give exactly `recon_transit`'s count and sum for the month.
+- Cash settled with an invalid direction counts as an amount in `recon` and as 0 in the view, as the old tool did.
+- Six guard mutations each fail a directed test and the fuzz (31 s locally, a plain-C model of the old reply;
+  repeatable with `setarch -R … -reload=0`). A first mutant survived: it removed a voided shortcut that `recon`
+  makes redundant; the shortcut stays (a dead guard, named in the README).
+- Whole tree at this merge: 2,424 result files and 20,081 tests per mode, all pass.
+
+## Notes from T617c
+
+- T617c (75281cd3): `tools/dump/new` prints Venue's feedback, shifts, contracts, labour and Venue's money facts; on
+  a converted seed the old and the new dump are byte-equal (`old_and_new_dumps_equal`). 8 result files and 43
+  tests in the package; no merged expectation and no golden file changed.
+- The Venue lines print only with `DUMP_NEW_VENUE` in `dump_new_config.families`, as on the old side (T617b); the
+  default output is unchanged. `dump_new_row` gained the field `printed` (the counts line its printer always
+  prints, or NULL for starting-empty rows and the two Front rows).
+- **Lines left out of the comparison are named by exact key, from the classification** (`dump_new_no_old_keys`,
+  `dump_new_has_no_old_line`): `labour.raised`, `labour.counts`, `money.venue_night`, `money.venue_hour`,
+  `money.venue_device`, `money.venue_counts`. Any other line is compared
+  (`only_lines_classed_without_an_old_line_are_left_out`). **For Money's old dump (T65x):** move the
+  `money.venue_*` keys to "compared" when the old side prints them.
+- BN4 corrected: Venue has five such selectors, not six (`feedback.book`, `staff.roster`, `staff.contracts`,
+  `staff.labourwatch_raises`, `venue.money`), each now with its printer; the sixth BN4 counted was probably
+  `people.seed`, a starting-empty row printed as an `initial` line. `notify.list` and `front.people` stay for T635c.
+  The classes test finds Venue's 24 selectors by walking the club application's plan.
+- Labour: `labourwatch`'s raised set is derived and compared with the notify side built from the merged
+  `systems/front/notify` selectors (no notify dump line exists until T635b and T635c).
+- Not verified: logs of real size; the owner's real log.
+- Whole tree at this merge: 2,426 result files and 20,096 tests per mode, all pass.
+
+## Notes from T648g (ruling BP2)
+
+- T648g (820d6be2): `systems/money/books/planner`, 9 source lines added and 3 removed. The room test of an item
+  counts `recon_member_added` alone; `planner_rejection_answered` stores a `recon_rejected` only while fewer than 64
+  were stored in the step, after that the outcome word is kept and nothing is stored. The step bound of apply is
+  unchanged (47,872 bytes before and after, `the_step_bound_of_apply_is_unchanged`).
+- Shown: `an_apply_passes_64_failing_items` (63 lines at the 255-match limit, then 10 good ones: one call makes the
+  10; at the parent commit five calls made 0 each: the livelock); `rejections_take_no_room_from_members` (4
+  failing, then 32 made; the parent made 30); `a_rejection_past_the_64th_of_a_step_is_answered_not_stored`;
+  `thirty_three_failures_no_longer_stop_a_32_member_item`; `an_incomplete_match_is_held_on_the_next_call`.
+- Design fact added: a line beyond `recon`'s amount limit (over 10^10 cents) is also refused per item, persists and
+  leaves good items behind; it stores a `recon_rejected` like the subject cap, so the rule holds.
+- The fuzz model first applied the room test only to items that succeed; the planner was right (the room test runs
+  before every item). Four mutants each fail a directed test and the same repeatable fuzz run (47 s).
+- Owner (BQ5): 32 matches a call accepted. **For T649b:** `count` above `item` prints today's continuation line.
+- Whole tree at this merge: 2,427 result files and 20,102 tests per mode, all pass.

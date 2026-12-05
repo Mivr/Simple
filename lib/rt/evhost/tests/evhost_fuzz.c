@@ -17,7 +17,8 @@ enum {
     CHECK_EVERY = 4,
     UNCHECKED_MOST = 64,
     STATES_CHECKED_ONE_IN = 4,
-    REOPENS_MOST = 1
+    REOPENS_MOST = 1,
+    GROUP_STEPS_MOST = 16
 };
 
 typedef struct {
@@ -338,8 +339,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     kit_reset();
     memset(&ledger, 0, sizeof ledger);
     faults = (fuzz_faults){false, false, false};
-    config = kit_config(&pair_application);
+    config = kit_config(next_byte(&bytes) % 2u == 0 ? &pair_application : &pair_roomy_application);
     config.check_states = next_byte(&bytes) % STATES_CHECKED_ONE_IN == 0;
+    config.group_steps = (uint16_t)(1u + next_byte(&bytes) % GROUP_STEPS_MOST);
     require(kit_open(&config, NULL) == EVHOST_OK);
     for (uint32_t count = 0; count < MAX_OPERATIONS && bytes.position < size; count++) operate(&bytes);
     simclock_wall_set(&kit_clock, KIT_WALL_SECONDS, KIT_WALL_MS);

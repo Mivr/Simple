@@ -69,5 +69,6 @@ evstep_rc evstep_run(const evstep_engine *engine, const evstep_input *input, evs
 evstep_rc evstep_call(const evstep_engine *engine, const evstep_call_args *call, evstep_area *area,
                       evstep_result *result);
 void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const unsigned char *payload);
+uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, bool routed);
 
 #endif

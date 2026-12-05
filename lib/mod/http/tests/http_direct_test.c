@@ -17,6 +17,7 @@ static http_direct_scene mcp_scene(void) {
     memcpy(direct_table.rows.endpoints[0].path, "/mcp", 4);
     direct_table.rows.endpoints[0].path_bytes = 4;
     direct_table.rows.endpoints[0].verbs = 1;
+    direct_table.rows.endpoints[0].serve = ENDPOINTS_SERVE_MCP;
     direct_table.rows.endpoints[0].accepted = 1;
     direct_table.rows.endpoint_count = 1;
     memcpy(edge_tail, "/mcp", 4);
@@ -50,16 +51,16 @@ static void t_an_answer_is_one_reserve_and_one_commit(ctest_t *test) {
     CHECK(test, http_direct_sent(&book, UINT64_MAX, http_answer_405_post));
 }
 
-static void t_a_table_the_view_cannot_give_is_404(ctest_t *test) {
+static void t_a_table_the_view_cannot_give_is_503_with_retry_after(ctest_t *test) {
     http_direct_scene scene = mcp_scene();
     http_received event = receipt(4, 1);
     scene.read_bytes = sizeof direct_table - 1;
     http_direct_run(&scene, HTTP_DIRECT_RECEIVED, &event, &book);
-    CHECK(test, http_direct_sent(&book, UINT64_MAX, http_answer_404));
+    CHECK(test, http_direct_sent(&book, UINT64_MAX, http_answer_503_retry));
     scene = mcp_scene();
     scene.table = NULL;
     http_direct_run(&scene, HTTP_DIRECT_RECEIVED, &event, &book);
-    CHECK(test, http_direct_sent(&book, UINT64_MAX, http_answer_404));
+    CHECK(test, http_direct_sent(&book, UINT64_MAX, http_answer_503_retry));
 }
 
 static void t_a_path_longer_than_the_tail_reads_no_byte_past_it(ctest_t *test) {
@@ -129,7 +130,7 @@ static void t_the_reserved_kind_is_the_send_slot(ctest_t *test) {
 CTEST_SUITE("http_direct",
             {"a_served_request_reserves_nothing", t_a_served_request_reserves_nothing},
             {"an_answer_is_one_reserve_and_one_commit", t_an_answer_is_one_reserve_and_one_commit},
-            {"a_table_the_view_cannot_give_is_404", t_a_table_the_view_cannot_give_is_404},
+            {"a_table_the_view_cannot_give_is_503_with_retry_after", t_a_table_the_view_cannot_give_is_503_with_retry_after},
             {"a_path_longer_than_the_tail_reads_no_byte_past_it", t_a_path_longer_than_the_tail_reads_no_byte_past_it},
             {"a_tail_without_bytes_is_an_empty_path", t_a_tail_without_bytes_is_an_empty_path},
             {"a_path_read_to_the_end_of_the_tail_still_matches", t_a_path_read_to_the_end_of_the_tail_still_matches},

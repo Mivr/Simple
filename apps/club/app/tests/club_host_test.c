@@ -12,7 +12,7 @@
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { MARK_F = 5333296, MARK_S = 7438680, MARK_D = 12582912, MARK_P = 20021592 };
+enum { MARK_F = 10576176, MARK_S = 14778712, MARK_D = 25165824, MARK_P = 39944536 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -95,8 +95,8 @@ static void t_every_tick_input_has_a_clock_binding(ctest_t *test) {
     for (uint16_t index = 0; index < CLUB_BINDINGS; index++) {
         if (club_bindings[index].driver == ROOT_DRIVER_CLOCK) clocks++;
     }
-    CHECK_EQ_U64(test, clocks, 3);
-    CHECK_EQ_U64(test, club_application.systems[CLUB_VENUE]->input_count, 2);
+    CHECK_EQ_U64(test, clocks, 6);
+    CHECK_EQ_U64(test, club_application.systems[CLUB_VENUE]->input_count, 5);
 }
 
 static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
@@ -108,12 +108,10 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 }
 
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
-    CHECK(test, MARK_F < 9502944u);
-    CHECK(test, MARK_S < 13705480u);
-    CHECK(test, MARK_D < 20971520u);
-    CHECK(test, MARK_P < 34677000u);
-    CHECK_EQ_U64(test, 9502944u - MARK_F, 4169648);
-    CHECK_EQ_U64(test, 20971520u - MARK_D, 8388608);
+    CHECK_EQ_U64(test, MARK_F - 9502944u, 1073232);
+    CHECK_EQ_U64(test, MARK_S - 13705480u, 1073232);
+    CHECK_EQ_U64(test, MARK_D - 20971520u, 4194304);
+    CHECK_EQ_U64(test, MARK_P - 34677000u, 5267536);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {
@@ -122,7 +120,7 @@ static void t_the_group_is_the_largest_step_budget(ctest_t *test) {
         if (club_application.systems[system]->step_bytes > largest) largest = club_application.systems[system]->step_bytes;
     }
     CHECK_EQ_U64(test, club_host.group_bytes, largest);
-    CHECK_EQ_U64(test, club_host.group_bytes, 2097152);
+    CHECK_EQ_U64(test, club_host.group_bytes, 4194304);
 }
 
 static void t_the_template_host_holds_the_application(ctest_t *test) {
@@ -155,7 +153,7 @@ static void t_the_template_memory_fits_a_replay(ctest_t *test) {
     config.window_bytes = club_host.window_bytes;
     CHECK(test, evreplay_memory_bytes(&config) > 0);
     CHECK(test, evreplay_memory_bytes(&config) <= club_host.memory.size);
-    CHECK_EQ_U64(test, club_host.memory.size, 4563024);
+    CHECK_EQ_U64(test, club_host.memory.size, 8757328);
 }
 
 CTEST_SUITE("club_host",

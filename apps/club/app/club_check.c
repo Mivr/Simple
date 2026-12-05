@@ -3,10 +3,14 @@
 #include "apps/club/app/club_app.h"
 #include "lib/base/core/buf.h"
 #include "systems/front/system/front_table.h"
+#include "systems/venue/calendar/catalog/calendar_catalog.h"
+#include "systems/venue/feedback/catalog/feedback_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_tools.h"
+#include "systems/venue/staff/catalog/staff_tools.h"
 
-const declare_table *const club_tables[CLUB_TABLES] = {&people_table, &reservations_tool_table, &front_table};
+const declare_table *const club_tables[CLUB_TABLES] = {&calendar_table, &people_table, &reservations_tool_table,
+                                                      &staff_tool_table, &feedback_table, &front_table};
 
 static const club_list club_everything = {.tables = club_tables, .count = CLUB_TABLES};
 

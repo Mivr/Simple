@@ -11,6 +11,8 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/endpoints/catalog:complete",
+        "//lib/view/declare:declare",
         "//lib/mod/http/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
@@ -36,6 +38,8 @@ c_test(name = "http_refused_test", srcs = ["tests/http_refused_test.c"], deps = 
 c_test(name = "http_received_test", srcs = ["tests/http_received_test.c"], deps = _DEPS)
 
 c_test(name = "http_order_test", srcs = ["tests/http_order_test.c"], deps = _DEPS)
+
+c_test(name = "http_declaring_test", srcs = ["tests/http_declaring_test.c"], deps = _DEPS)
 
 c_test(name = "http_time_test", srcs = ["tests/http_time_test.c"], deps = _DEPS)
 c_test(name = "http_table_test", srcs = ["tests/http_table_test.c"], deps = _DEPS)

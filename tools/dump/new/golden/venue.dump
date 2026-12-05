@@ -1,0 +1,55 @@
+calendar.counts events=0 series=0 rejected=0
+people.person id=1 active=1 name="First Person" email="First.Person@example.org"
+people.person id=2 active=1 name="Second Renamed" email="second@example.org"
+people.person id=3 active=0 name="Third \xc3\xa9" email="third@example.org"
+people.person id=4 active=1 name="Fourth" email=""
+people.counts people=4 rejected=1
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+feedback.request id=1 kind=1 status=2 prev_status=1 author=3 changed_by=7 duplicate_of=0 created=1796000001 changed=1796000200 edited=0 commented=1796000302 comments=1 title_complete=1 title="Dark mode" body_complete=1 body="Please add a dark mode."
+feedback.request id=2 kind=1 status=7 prev_status=1 author=4 changed_by=7 duplicate_of=1 created=1796000002 changed=1796000200 edited=0 commented=1796000301 comments=1 title_complete=1 title="Caf\xc3\xa9 \x22menu\x22 \x5c export" body_complete=1 body="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+feedback.request id=3 kind=2 status=1 prev_status=0 author=5 changed_by=5 duplicate_of=0 created=1796000003 changed=1796000003 edited=1796000100 commented=0 comments=0 title_complete=1 title="Crash on start" body_complete=1 body="It closes on start."
+feedback.request id=4 kind=2 status=1 prev_status=0 author=6 changed_by=6 duplicate_of=0 created=1796000004 changed=1796000004 edited=0 commented=0 comments=0 title_complete=1 title="Cut" body_complete=0 body=""
+feedback.comment id=1 request=2 author=5 at=1796000301 complete=1 text="Same here"
+feedback.comment id=2 request=1 author=5 at=1796000302 complete=1 text="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+feedback.change index=1 request=3 at=1796000100 by=5 from=0 status=0 duplicate_of=0 edits=1 note=""
+feedback.change index=2 request=1 at=1796000200 by=7 from=1 status=2 duplicate_of=0 edits=0 note="ok"
+feedback.change index=3 request=2 at=1796000200 by=7 from=1 status=7 duplicate_of=1 edits=0 note="ok"
+feedback.counts requests=4 comments=2 changes=3 rejected=1
+shifts.position number=1 pay_cents=7000 name="barman"
+shifts.position number=2 pay_cents=6500 name="door \xc3\xa9"
+shifts.defaults series=a5000000000000000000000000000004 since=1796000000 lines=2 heads=4
+shifts.line series=a5000000000000000000000000000004 index=0 position=1 count=2 start_offset=0 end_offset=60
+shifts.line series=a5000000000000000000000000000004 index=1 position=2 count=2 start_offset=-30 end_offset=61
+shifts.defaults series=a5000000000000000000000000000006 since=1796086400 lines=3 heads=6
+shifts.line series=a5000000000000000000000000000006 index=0 position=1 count=2 start_offset=0 end_offset=60
+shifts.line series=a5000000000000000000000000000006 index=1 position=2 count=2 start_offset=-30 end_offset=61
+shifts.line series=a5000000000000000000000000000006 index=2 position=3 count=2 start_offset=-60 end_offset=62
+shifts.event id=a5000000000000000000000000000005 start=0 end=0 state=1 rows=3
+shifts.row event=a5000000000000000000000000000005 position=1 slot=1 flags=1 person=1 start_offset=-15 end_offset=90 pay_cents=2500
+shifts.row event=a5000000000000000000000000000005 position=1 slot=2 flags=1 person=4 start_offset=-15 end_offset=90 pay_cents=2500
+shifts.row event=a5000000000000000000000000000005 position=2 slot=1 flags=1 person=2 start_offset=-15 end_offset=90 pay_cents=2500
+shifts.event id=a5000000000000000000000000000007 start=1796172800 end=1796176400 state=2 rows=4
+shifts.row event=a5000000000000000000000000000007 position=1 slot=1 flags=6 person=0 start_offset=0 end_offset=60 pay_cents=7000
+shifts.row event=a5000000000000000000000000000007 position=1 slot=2 flags=6 person=0 start_offset=0 end_offset=60 pay_cents=7000
+shifts.row event=a5000000000000000000000000000007 position=2 slot=1 flags=6 person=0 start_offset=-30 end_offset=61 pay_cents=6500
+shifts.row event=a5000000000000000000000000000007 position=2 slot=2 flags=6 person=0 start_offset=-30 end_offset=61 pay_cents=6500
+shifts.event id=a5000000000000000000000000000008 start=0 end=0 state=1 rows=1
+shifts.row event=a5000000000000000000000000000008 position=1 slot=1 flags=1 person=2 start_offset=-15 end_offset=90 pay_cents=2500
+shifts.note event=a5000000000000000000000000000005 position=1 slot=1 text="opens \x22early\x22"
+shifts.note event=a5000000000000000000000000000008 position=2 slot=1 text="closes"
+shifts.counts events=3 series=2 notes=2 rejected=1 unapplied=0
+contracts.contract id=1 kind=2 reference_months=0 person=1 start_day=20687 end_day=0 daily_minutes=480 break_minutes=30 flags=0 register_day=20667 medical_day=20677 period_start_day=0 position=1
+contracts.contract id=2 kind=2 reference_months=0 person=2 start_day=20687 end_day=0 daily_minutes=480 break_minutes=30 flags=0 register_day=20667 medical_day=20677 period_start_day=0 position=1
+contracts.role position=1 role=1
+contracts.role position=2 role=0
+contracts.approval month=20788 person=1 shifts=2 minutes=900 hash=1311768467294920483 late=0 approved_on=20787
+contracts.row month=20788 index=0 start=1796000000 end=1796028800 person=1 position=1 slot=1 event_first=1
+contracts.row month=20788 index=1 start=1796086400 end=1796115200 person=1 position=1 slot=1 event_first=2
+contracts.approval month=20819 person=1 shifts=1 minutes=450 hash=1311768467294920514 late=0 approved_on=20790
+contracts.row month=20819 index=0 start=1796000000 end=1796028800 person=2 position=1 slot=1 event_first=1
+contracts.staged index=0 start=1796000000 end=1796028800 person=2 position=1 slot=1 event_first=1
+contracts.counts contracts=2 approvals=2 rows=3 rejected=1 approvals_made=2 staged=1 staging_month=20850
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1

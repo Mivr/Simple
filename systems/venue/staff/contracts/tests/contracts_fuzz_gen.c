@@ -29,6 +29,12 @@ int64_t fuzz_pick_time(uint8_t selector) {
     return base_times[selector % (sizeof base_times / sizeof base_times[0])];
 }
 
+int64_t fuzz_stored_time(uint8_t selector) {
+    static const int64_t stored_times[] = {INT64_MIN, -86400000000LL, -1, 0, 1, 1795000000000000LL, 1830000000000000LL,
+                                           1830050000000000LL, 4102444800000000LL, INT64_MAX};
+    return stored_times[selector % (sizeof stored_times / sizeof stored_times[0])];
+}
+
 static uint16_t pick_daily(uint8_t selector) {
     static const uint16_t values[] = {0, 59, 60, 240, 479, 480, 481, UINT16_MAX};
     return values[selector % (sizeof values / sizeof values[0])];

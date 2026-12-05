@@ -110,6 +110,7 @@ typedef struct {
     uint32_t refuse_at;
     bool busy;
     bool answer_again;
+    bool offer_first;
     bool spin;
     bool flood;
     bool flood_capped;
@@ -159,6 +160,8 @@ extern uint32_t step_log_count;
 extern uint64_t step_total;
 extern void (*fake_turn_hook)(void);
 extern uint8_t take_log[TURN_LOG];
+extern uint8_t take_held_log[TURN_LOG];
+extern uint32_t first_unoffered;
 extern uint32_t take_log_count;
 
 extern fake_driver fake_drivers[FIXTURE_DRIVERS];

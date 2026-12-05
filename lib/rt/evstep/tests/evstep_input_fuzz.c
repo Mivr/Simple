@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { FUZZ_STEPS = 2, FUZZ_RAW_BYTES = 208 };
+enum { FUZZ_STEPS = 3, FUZZ_RAW_BYTES = 208, NARROW_ROOM = 64, NARROW_STEP = 128 };
 
 typedef struct {
     uint8_t mode;
@@ -62,8 +62,8 @@ static void other_input(lab_kit *kit, const fuzz_case *fuzz) {
     else kit_routed(kit, value % 2000u, fuzz->extra);
 }
 
-static void build_input(lab_kit *kit, const fuzz_case *fuzz) {
-    uint32_t form = (fuzz->mode >> 1) % 3u;
+static void build_input(lab_kit *kit, const fuzz_case *fuzz, uint32_t step) {
+    uint32_t form = ((fuzz->mode >> 1) % 3u + step) % 3u;
     if (form == 0) script_input(kit, fuzz);
     if (form == 1) raw_input(kit, fuzz);
     if (form == 2) other_input(kit, fuzz);
@@ -87,7 +87,22 @@ static void check_done_record(const lab_kit *kit, uint32_t index) {
     require(record->head.cause >= kit->input.head.seq && record->head.cause < record->head.seq);
 }
 
+static uint64_t reservation_of(const lab_kit *kit) {
+    uint64_t bound = evplan_step_bound(&kit->plan, LAB_SYSTEM, kit->input.head.kind, kit->input.origin != NULL);
+    return bound == 0 ? LAB_STEP_BYTES : bound + EV_STEP_REFUSAL_BYTES;
+}
+
+static void check_room(const lab_kit *kit, evstep_rc result, uint32_t used_before) {
+    uint64_t room = (uint64_t)kit->area.cap - used_before;
+    if (result == EVSTEP_DONE || result == EVSTEP_REFUSED) {
+        require(room >= reservation_of(kit) && kit->area.used - used_before <= reservation_of(kit));
+    }
+    if (result == EVSTEP_NOT_INPUT || result == EVSTEP_INVALID) require(room >= reservation_of(kit));
+    if (result == EVSTEP_NO_ROOM) require(room < reservation_of(kit));
+}
+
 static void check_step(const lab_kit *kit, evstep_rc result, uint32_t used_before) {
+    check_room(kit, result, used_before);
     require(kit_guards_hold(kit));
     require(kit_zero_from(kit, kit->area.used));
     if (result != EVSTEP_DONE && result != EVSTEP_REFUSED) {
@@ -116,17 +131,20 @@ static void run_case(lab_kit *kit, const fuzz_case *fuzz, fuzz_outcome *outcome)
     memset(outcome, 0, sizeof *outcome);
     kit_reset(kit);
     kit->engine.check_states = (fuzz->mode & 0x40u) != 0;
-    lab_remembered.cheats = kit->engine.check_states;
     kit->area.used = (uint32_t)(fuzz->offset % 16u) * 8u;
+    if ((fuzz->mode & 0x80u) != 0) kit->area.cap = kit->area.used + NARROW_ROOM + (fuzz->offset >> 4) * NARROW_STEP;
+    lab_remembered.cheats = kit->engine.check_states && kit->area.cap == KIT_AREA_BYTES;
     for (uint32_t step = 0; step < FUZZ_STEPS; step++) {
         uint32_t used_before = kit->area.used;
-        build_input(kit, fuzz);
+        build_input(kit, fuzz, step);
         if (step > 0) kit->input.head.seq = 1u + fuzz->seq + 64u * step;
         lab_remembered.cheated = false;
         outcome->results[step] = kit_run(kit);
         check_step(kit, outcome->results[step], used_before);
         check_cheats(kit, outcome->results[step]);
-        memcpy(&outcome->steps[step], &kit->result, sizeof kit->result);
+        if (outcome->results[step] == EVSTEP_DONE || outcome->results[step] == EVSTEP_REFUSED) {
+            memcpy(&outcome->steps[step], &kit->result, sizeof kit->result);
+        }
     }
     outcome->used = kit->area.used;
 }

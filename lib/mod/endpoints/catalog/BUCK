@@ -13,6 +13,17 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "complete",
+    srcs = ["endpoints_complete.c"],
+    headers = ["endpoints_complete.h"],
+    exported_deps = [
+        ":catalog",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
 c_embed(name = "endpoints_lock", src = "endpoints.lock", symbol = "endpoints_lock", max_bytes = 65536)
 
 c_test(
@@ -49,4 +60,10 @@ c_test(
     name = "endpoints_state_view_test",
     srcs = ["tests/endpoints_state_view_test.c"],
     deps = [":catalog", "//lib/fmt/httproute:httproute", "//lib/view/declare:declare"],
+)
+
+c_test(
+    name = "endpoints_complete_test",
+    srcs = ["tests/endpoints_complete_test.c"],
+    deps = [":complete", "//lib/mod/endpoints:endpoints", "//lib/view/declare:declare"],
 )

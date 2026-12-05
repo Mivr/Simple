@@ -1393,9 +1393,19 @@ void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const
 #endif
 ```
 
+**The reservation of a step (P714, ruling BN3).** `uint32_t evstep_reservation(const evplan *plan, uint16_t system,
+uint16_t kind, bool routed)` is the one place the rule lives; `evstep_run` checks room, input size and the reserve
+limit with it, and the host closes a group with it (`evhost_group_fits`), so both use the same number
+(`the_host_and_the_engine_reserve_the_same_bytes`). With `bound = evplan_step_bound(plan, system, kind, routed)`:
+in a strict plan with `bound > 0` and `bound + EV_STEP_REFUSAL_BYTES <= step_bytes` it is `bound +
+EV_STEP_REFUSAL_BYTES`; in a plan not built strict, or with the bound unknown, it is `step_bytes`. A step therefore
+reserves the bound of its own start kind (finding 24 of a strict build proves that bound covers every byte the
+step can write), not its system's largest; a step that would pass its bound is refused `EV_REFUSED_OVER_BUDGET` as
+before. `step_bytes` stays the limit of finding 24, of the marks of 8.7 and of `EVHOST_GROUP`.
+
 **`evstep_run`** checks, writing nothing on failure: NULL arguments, an unknown system, an area or scratch not
-8-aligned, `area->used > area->cap` (`EVSTEP_ARG`); `area->cap - area->used < evplan_step_bytes(system)`
-(`EVSTEP_NO_ROOM`); an input that is not an input of the system (`EVSTEP_NOT_INPUT`: a driver input, `origin` NULL,
+8-aligned, `area->used > area->cap` (`EVSTEP_ARG`); `area->cap - area->used` below the step's reservation
+(`EVSTEP_NO_ROOM`; the reservation is `evstep_reservation(plan, system, kind, routed)`, below); an input that is not an input of the system (`EVSTEP_NOT_INPUT`: a driver input, `origin` NULL,
 whose kind is not `EVPLAN_INPUT`; a routed input whose kind is not `EVPLAN_ROUTED_IN` and is not a routed
 `rt.step_refused`); a payload failing `evcat_layout`, or `evcat_values` unless `stored` (`EVSTEP_INVALID`). `stored`
 is set for every input read from the file: a routed record taken from a link cursor and every input that replay
@@ -1433,7 +1443,7 @@ The step's `ev_out`:
 | `reserve` | `EV_REFUSED_UNDECLARED_EMIT` | `kind`, a slot relocated for the instance first, is not in this handler row's emits |
 | `reserve` | `EV_REFUSED_TOO_MANY_EMITS` | this call already committed `most` records of `kind` |
 | `reserve` | `EV_REFUSED_BAD_LENGTH` | `len` outside `[fixed_bytes, fixed_bytes + tail_max_bytes]` of the kind's entry |
-| `reserve` | `EV_REFUSED_OVER_BUDGET` | the record would pass `start + step_bytes - EV_STEP_REFUSAL_BYTES` |
+| `reserve` | `EV_REFUSED_OVER_BUDGET` | the record would pass `start + reservation - EV_STEP_REFUSAL_BYTES` (the step's reservation, below; `step_bytes` before P714) |
 | `reserve` | success | writes frame and head (`len`, real `kind`, `reserved` 0, `seq` 0, `cause` = handled record's `seq`, `time_us` = step time), zeroes payload and padding, returns the payload |
 | `commit` | `EV_REFUSED_COMMIT_WITHOUT_RESERVE` | no open reservation |
 | `commit` | success | closes the reservation; nothing is checked yet |
@@ -1559,7 +1569,7 @@ call's own records begin, `end` the end of what it committed; the guard window i
 | the guard window past what the call committed, `[end, end + 4,096)`, cut at `area->cap` | must be zero, 8 bytes at a time through a `uint64_t` | `EV_REFUSED_INVALID_EMIT`, `emit_kind` `EV_NO_KIND`, the calling instance; no instance when the byte lies in a part of the window that no check had seen zero before the call (below) |
 | the engine scratch past the module's size | the whole engine scratch is zeroed before the call; the part past the module's `scratch_bytes` must be zero after it | `EV_REFUSED_STATE_CHANGED` |
 | the plan: the `evplan` object, kind rows, references and instances (views and `reads` included) up to the counts in use, which the engine computes once per step | a chained CRC-32C taken after the four per-call view fields are set, compared right after the call, before they are cleared | `EV_REFUSED_STATE_CHANGED` |
-| every state object of every system | a chained CRC-32C of each instance's state, before and after the call | `EV_REFUSED_STATE_CHANGED` |
+| every state object of every system | a chained 64-bit word digest of each instance's state (P702, `lib/rt/evstep/README.md`), before and after the call | `EV_REFUSED_STATE_CHANGED` |
 
 **Past the guard window.** A stray byte past the reservation is caught at once and attributed when it lies in the
 call's guard window. One farther away is caught when the step ends (step 4: `[end, cap)` must be zero) and names
@@ -1590,8 +1600,9 @@ used)` of its area (a chain of per-record CRC-32C values, 3.10), extended after 
 and before `rawfile_commit` recomputes it in one pass; a difference is `EVHOST_DAMAGED`, nothing of the group is
 written and the host closes (decision 48). Replay compares every byte with the file and needs no such check.
 
-The digests are 32 bits. A change that leaves one unchanged is missed with probability 2^-32 per changed region
-per call: enough for a check that exists to catch defects in tests, and no defence against a module written to
+The digests of the step's bytes and of the plan are 32 bits; the state digest is 64 bits since P702 and always
+finds a change inside one 8-byte word. A change that leaves one unchanged is missed with probability 2^-32 (2^-64
+for states) per changed region per call: enough for a check that exists to catch defects in tests, and no defence against a module written to
 forge a collision of a digest it cannot read, which is a matter for review and the gate.
 
 **Cost, measured** (`lib/rt/evstep/README.md`: the lab system, a step of 13 records, 7 handler calls and 13 fold
@@ -1634,8 +1645,8 @@ fault); a stray byte that the same step then covers with a later `reserve`; a 32
 a multiple of 8, an area not 8-aligned, `seq` 0 or within `EV_MAX_STEP_BYTES` of `UINT64_MAX` (the numbers of a
 step must not wrap), an origin naming system 0 or the input's own system, a payload inside the area, and an engine
 scratch below the largest `scratch_bytes` of a module of the system (a scratch smaller than a module declares is an
-argument error, not a refusal). An input record that cannot fit `step_bytes` together with the refusal record is
-`EVSTEP_NO_ROOM`, checked after `EVSTEP_INVALID`. A record of the step that no longer parses when the loop reaches
+argument error, not a refusal). An input record that cannot fit the step's reservation together with the refusal
+record is `EVSTEP_NO_ROOM`, checked after `EVSTEP_INVALID`. A record of the step that no longer parses when the loop reaches
 it is `EV_REFUSED_SEAL_BROKEN` whether or not `check_states` is set: the engine cannot process it. A handler or fold
 reference that does not resolve (an index out of range, a NULL thunk, a `len` below `least`) is skipped: a built
 plan never holds one, a write into the plan is refused with the check on, so only memory corruption outside the
@@ -4651,7 +4662,7 @@ zero (a far stray, refused naming no instance). The host checks the earlier step
 before each commit (`EVHOST_DAMAGED`). A handler can reach this memory only by a const-dropping cast
 (`-Wcast-qual` stops it), an integer round trip or a stray write; the checks catch all three in every test. A
 checked call costs about 30 µs with the lab's 5 KB plan, mostly the plan digest, and the area two passes per step
-(3.8 gives the figures and the limit this sets on large plans); the digests are 32 bits, which is enough for a
+(3.8 gives the figures and the limit this sets on large plans); the digests are 32 bits (64 for states), enough for a
 check against defects. `evtest` always sets the flag; every test of section 11 sets it except
 `demo_perf` and `demo_bench`, which measure production and leave it off, as production does. Ruling H2 asked for it
 in the sanitizer build only; the runtime cannot tell the build mode without the preprocessor, so the flag stands in
@@ -5127,8 +5138,9 @@ records and cuts nothing. A second target `rawfile_parse_fuzz` parses the fuzzer
    and free space is below `S`, `EVHOST_LOW_SPACE` and nothing runs.
 3. Turns go round the systems in index order, starting after the system that took the last step (system 0 after
    open). At its turn a system is **ready** when its link cursor has a readable routed record (`evlink_peek` is OK)
-   or its inbox holds an entry. A ready system takes exactly one step when the group still has `evplan_step_bytes`
-   free. When only one source is ready it takes that one (`evinbox_first`). When both are, it takes the source it
+   or its inbox holds an entry. A ready system takes exactly one step when the group still has the reservation
+   of that step free (`evstep_reservation` for the kind of the input it would take, 3.8; `evplan_step_bytes` before
+   P714). When only one source is ready it takes that one (`evinbox_first`). When both are, it takes the source it
    did not take at its last step (ruling M7); after every open it starts with the inbox. The step's stamp is the
    wall clock, read once, for an inbox input, and the routed record's own `time_us` for a link input (decision 10).
 4. The group closes when `group_steps` steps ran, a step was refused, a ready system did not fit, or a whole round

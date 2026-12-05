@@ -1256,3 +1256,387 @@ operations it parses (recording an input, AE1/AE4; it opens no conversation), an
 when its `go_seq` is in that table. The login is a call of its own (build table entry 0), so its operation names
 it; no field heuristic. Each `go_seq` is claimed by exactly one module: BG3's split for icash; `d1_parse` and
 `viva_parse` claim every operation of their connector that returns an answer to parse.
+
+## BI. The owner on time (2026-12-05), after `perf.md` and `perf-ticks.md`
+
+The owner's words: "the wake me after X time should be an event posted and some system module executes the wake
+event and only that module touches real clock over an interface that is mocked for simulations and tests. The 10
+minute tick is a private case of the above the modules should request the next wake on each tick as to their
+internal logic."
+
+**BI1. A wake is an event; one driver executes it.** A module that needs time posts `clock.wake {after_s}`. One
+driver, the clock driver, takes the wakes and answers each with a `clock.tick`. Nothing else produces a tick. This
+replaces ruling G10 ("a clock event is stored every second in each system that asks for it") and AH3.
+
+**BI2. Only the clock driver reads the real clock,** through a port that simulations and tests replace
+(`ports_clock_t`, `ports_wall_t`, `lib/sim/simclock` today). The design names every other reader of a clock port in
+the product (the loop's tick part, the host's time stamp on driver inputs, the socket's and the HTTPS driver's
+deadlines, the TLS stream) and says for each whether it moves behind the clock driver or why it may stay; the lead
+rules on that list before code changes.
+
+**BI3. There is no built-in schedule.** No heartbeat, no first-turn tick and no retry tick is a rule of the driver.
+Each is a wake some module posts by its own logic: a module that wants a periodic tick posts its next wake in every
+tick step; a module that needs time after a start posts a wake in its `rt.started` step; a module whose tick step
+was refused posts a wake in its `rt.step_refused` step. A module that posts no wake gets no tick.
+
+**BI4. What the design must then prove,** since nothing bounds a forgotten wake any more: for every module that
+waits on time, that a wait can never be open without a wake pending for it (stated as an invariant over its state
+and checked in its tests and fuzz, not only by the dense-against-sparse comparison); and for the application, what
+a reader of the log sees on an idle day and which module, if any, posts a periodic wake so the log shows the server
+was alive.
+
+## BJ. The lead on the review of the tick design (`review-perf-ticks.md`, R507), under BI
+
+The review rejects `perf-ticks.md` as written: its proof leaned on the heartbeat, the first-turn tick and the retry
+tick, which BI3 removes. Revision 2 of the design follows these rulings; where one refines the owner's words it
+says so and is listed for him in `decisions.md`.
+
+**BJ1 (review B1). A wake is answered only by a tick whose step was accepted.** When the step of a tick is refused,
+the wakes that asked for it are still pending and the clock driver delivers the tick again at the next second. This
+is delivery, not a schedule: the driver learns the refusal as the socket learns a refused request (AX3), and it adds
+no tick nobody asked for. The same for the start step: the design says how a refused `rt.started` step leaves no
+module without its wake (BJ3) or names what stops the server. Refines BI3's third sentence, which no module can
+meet (a module handles only refusals routed back to it, `runtime.md` section 9.4).
+
+**BJ2 (review B2). A wait opened from another subsystem or system gets its wake in the receiving module.** The
+design proposes how (`sync.run_wanted`, `signin.fetch_now`, `outcall.want`, `pull_again`, routed refusals), with
+the exception to D20/D36 stated exactly, and compares it with a wake that names a target subsystem. AE1 is restated
+with these cases, and the inventory lists every opening path of every module, not only its tick handler.
+
+**BJ3 (review B3). Every module that can hold a wait across a restart posts its wake in its `rt.started` step,**
+computed by the function its start fold applies (host D18). The clock driver ignores a wake delivered again
+(`again` true) and holds no wake over a restart.
+
+**BJ4 (review M1, M6). The log shows that every wake was answered.** The tick carries the driver's second and the
+wake the second it counts from, or the tick names the wake it answers; the design chooses and compares with a wait
+that ends on the tick of its own wake (no count-down, no synchronising tick one second after every request: the
+cost of that tick in groups and syncs per call is stated). A check over a log, failing closed in tests, proves
+every wake answered at or before its second, or superseded by a later wake of the same binding. A change to the
+merged `clock.tick` entry needs the form of rulings Z1 to Z3 (a reserved field given a meaning).
+
+**BJ5 (review M3, m4, m5). Every count or age set outside a tick step has a `fresh` mark;** the wake exception of a
+handler rests on the folded pending wake, not on `fresh`; the function that gives a module's next wake takes the
+tick's seconds.
+
+**BJ6 (review M4). While the wall clock is unknown a module that waits on a data time posts a wake of 60 s; a
+data-time wake is at most 3,600 s.**
+
+**BJ7 (review M5). The invariant is state.** Every module folds its own wakes; "every open wait has a pending wake
+at or before its end" is checked after every step by the bench kit and in every module's fuzz. In addition: a fuzz
+of the whole application under `hostsim`, dense against wake-driven time, with delivery delay, refused steps,
+restarts and an unknown wall clock; and a stored count of socket holds that timed out on a call `mcpserve` still
+held, which fails parity, bench and the exit checks when it is not zero.
+
+**BJ8 (review M5 iv, BI4). The periodic wake is a module.** A small generic module posts 600 s in each of its tick
+steps; an application instantiates it in every subsystem that binds the clock. It is the liveness record of the log
+and a ceiling on a forgotten wake that tests did not find. No test may pass because of it: the invariant of BJ7 is
+checked without it.
+
+**BJ9 (review M7). Order.** Modules post wakes while ticks are still dense and the invariant is tested on dense
+ticks; then one switch per application; the demo and the club application switch in the same change because they
+share the library modules. The design lists every merged test and committed raw file that changes, starting from
+the review's list.
+
+**BJ10 (review m1, m2, m3, m6). The driver:** no tick while its clock has not advanced past the binding's last
+tick; a held tick counts every elapsed second once; wakes due in one second give one tick per binding;
+`clock.wake` carries no range, the driver saturates.
+
+**Open for the owner (BI2):** whether the host's time stamp on driver inputs and the drivers' own I/O deadlines
+(socket hold, HTTPS start-by, TLS) may keep reading the same replaceable clock port, with module-visible time
+coming only from the clock driver; the design lists every reader either way.
+
+## BK. The lead on revision 2 of the tick design and its second review (`review-perf-ticks-2.md`)
+
+Revision 2 chose mechanism W: a wait ends on the tick that names its own wake. The second review rejects it as
+written: answers of a refused tick can be lost for good (N-B1), a client that resets connections can fill the
+driver's table and stop the server (N-B2), and seven merged, fuzzed modules and 53 test files would be rewritten
+(N-M6).
+
+**BK1. Mechanism K is taken, not W.** Deadlines stay seconds counted by ticks (AE2, D39, host D18 stand); folds
+keep their arithmetic. A module posts `clock.wake {after_s, from_s}` and, in every tick step, its next wake from
+its own state: the owner's words, "the modules should request the next wake on each tick as to their internal
+logic". The tick carries `missed` and the driver's second `at_s` (the reserved field given a meaning, in the form
+of Z1 to Z3). The clock driver keeps one due second per binding and nothing else: its state cannot grow, there is
+no table to fill, no cancel, no key that names a wait. A wake whose wait has closed costs at most one tick that
+finds nothing to do. Reasons: K changes no merged fold; W buys two syncs per isolated call at the price of a new
+class of defect (a forgotten cancel) whose failure is a stopped server, and reliability comes first.
+
+**BK2. The synchronising tick is accepted.** A step that opens a wait between ticks posts a wake of 1 (the wait is
+`fresh` and starts counting at that tick). Cost, stated in the design: one tick, one wake and one group per second
+in which some request opened a wait; under load it is shared by every call of that second. The access-line limiter
+keeps today's window (review N-M5); no narrowing.
+
+**BK3. After any step a system stores as refused, the clock driver ticks every binding of that system at the next
+second,** and again each second until a tick step of the binding is accepted or the host's refusal limit stops the
+server with its line (reviews B1, N-B1, N-M3). The driver needs no knowledge of which step was refused or what it
+would have posted; every tick handler posts its wake from state. The start step is not a special case. This
+replaces BJ1 and is the one place where a tick comes that no accepted step asked for; it is listed for the owner
+as a refinement of BI3.
+
+**BK4. Standing from BJ:** BJ2 (the receiving module posts the wake; the exception for `sync.run_wanted` is
+written into evwire finding 10, host D36 and port D42; `signin.fetch_now` needs none, as the design found), BJ3
+(`rt.started` duties; start folds clear any stored `at_s` and a wake of a start step has `from_s` 0, review N-m3),
+BJ5 (`fresh` on every count or age set outside a tick step), BJ6, BJ8 (`clock.keep`), BJ9, BJ10. `declare` posts
+one wake for its least row wait and a wake of 1 while rows are owed.
+
+**BK5. The proofs (replaces BJ4 and BJ7).** (a) Per module, over state: the module folds its own wakes into the
+seconds until its pending wake; after every step, "a running count or a continuation implies a pending wake at or
+before it", checked by the bench kit and each module's fuzz. (b) Whole application under `hostsim`, after every
+host step: for every binding, the clock driver's due second is at or before the least pending wake of its modules;
+and the dense-against-wake-driven comparison with delivery delay, refused steps, restarts, a client that resets
+and an unknown wall clock. (c) Over a log (`tools/clockcheck`): every wake is followed by a tick of its binding
+with `at_s` at or before `from_s + after_s` (the second of delivery when `from_s` is 0, bounded by the next tick),
+or by a restart. (d) The stored count of socket holds that timed out on a call `mcpserve` still held.
+
+**BK6. The driver is `lib/drv/clock`,** a driver of its own beside the socket, the blob store and the HTTPS
+driver; the loop keeps no tick schedule. Reading of BI2 proposed to the owner (review N-m1): monotonic time reaches
+modules only through the clock driver's ticks; wall time only through the host's stamp and the edge's reading at
+receipt; the drivers' I/O deadlines keep reading the same replaceable port.
+
+## BL. The lead on revision 3 of the tick design (`perf-ticks.md`, P704f)
+
+Revision 3 follows BK (count-downs stay, one due second per binding, no table) and shows five places where BK as
+written is wrong. Each was checked against its sequence.
+
+**BL1. Revision 3 is the design of T2,** subject to its third review and to the owner's answers below. Its rules D1
+to D6 (driver) and M1 to M8 (modules) are binding for tasks P720 onward.
+
+**BL2. BK2 corrected (design 12.1): a step after which any `fresh` mark is held posts a wake of 1, tick steps
+included.** `outcall`'s fold of `go` marks the slot `fresh` in a tick step; a wake of its count would let the
+answering tick clear the mark without counting, and the call would be declared lost 20 s late. No merged fold
+changes.
+
+**BL3. BK5 corrected (design 12.2 to 12.4).** (a) The per-module predicate is not checked between a stored refusal
+of the system and the binding's next accepted tick step; that gap is covered by D5 and checked in (b). (b) A tick
+that is pushed or held and not yet stepped counts as cover for its binding. (c) See BL7 for held ticks. Added by the lead:
+where `clockcheck` skips L3 (stamps unusable), a wake with `from_s` 0 must still be followed by a tick of its
+binding before the next restart; the skip is never silent and fails the parity runner, the benches and the exit
+checks, which control their clocks. A forward step of the wall clock is a stated limit of L3 on production logs
+(third review R3-m5).
+
+**BL4. The cost is accepted and stated.** An isolated call stores more than today (2,794 bytes and 12.5 syncs
+against 2,154 and 8.5: the synchronising tick and the limiter's window tick, each one group); under load the
+addition is shared by every call of the second. An idle day falls from 76.0 MB and 172,800 syncs to 2.19 MB and
+14,956. The change saves syncs up to about 39,000 isolated calls a day and bytes up to about 115,000. The
+per-call figures are lowered by P703, P705 and the later proposals, measured after P747; `perf.md`'s target of an
+idle day at or below 2 MB is met without `clock.keep` (1.54 MB) and missed by 0.19 MB with it.
+
+**BL5. Order.** The tasks that change no module's behaviour (catalog, driver in `dense` mode, loop, root,
+`hostsim`, evwire, the kit's hook, `clockcheck`, `clock.keep`) start once the design holds BL6 to BL11. The module
+tasks start when the owner has seen the design. The task that produces the 17 locks again merges at a moment when
+no porting task with a catalog that lists `clock` is open, or the lead produces that task's lock again at its
+merge. Porting tasks in flight get the design's paragraph 13.
+
+Rulings on the third review (`review-perf-ticks-3.md`: accept with changes, no blocker, figures recomputed):
+
+**BL6. D5 takes every refusal stored in the system (R3-M1):** every kind-0 outlet of S whose head has a cause, so
+the refused step of a routed input ticks its system too. A refusal delivered with `again` is ignored, as wakes are
+(R3-m8). `clockcheck` L6 follows.
+
+**BL7. Held ticks (R3-M4, R3-m1; this withdraws the lead's acceptance of D4).** While a tick of a binding is held,
+none is decided for it and its due keeps its value. A held tick absorbs the seconds of its hold when it is pushed,
+as W6 does today (`at_s` and `missed` of the second it is pushed), so no wait opened during a hold ends early: a
+wait may end late by a hold, never early. So that the log still shows the second a tick was asked for, the tick
+carries it beside `at_s` (the design gives the field and its cost); `clockcheck` L4 compares that second with the
+wake's due and reports the hold; L6 excuses a hold it can see.
+
+**BL8. Every task leaves the tree green (R3-M2).** A task that makes a module post wakes also changes, in the same
+branch, every merged file its change moves: the idle test (wakes counted apart), a raw fixture regenerated by its
+tool (BF2), pinned plan counts and state sizes, golden dumps. The wake outlets, `clock.keep` and the applications'
+bindings to the clock driver are wired in the dense phase, before the first module posts; nothing waits for the
+switch but the removal of `dense`. Tasks that move the same shared files form one chain; the design says which
+tasks may run side by side.
+
+**BL9. `need_s` mirrors its handler's gates (R3-M3):** it is the seconds until the handler would next act, a
+function of the state, the module's reads and whether the step's time is known. An operation in flight gives its
+give-up count; no configuration gives none; unknown time gives 60; a parked call gives 1 only when its person is
+known. Every record that lifts a gate is an opening path of the inventory. Every module's fuzz asserts that a tick
+answering a need of 1 emits something or changes state.
+
+**BL10. The key age keeps its overcount (R3-m2):** no `fresh` mark on `signin`'s key age, an exception to BJ5; AF1
+errs to distrust, at most one second early. `signin.fetch` gains its three marks.
+
+**BL11. Smaller points, all taken:** a non-tick step posts a wake only when its need fell below its pending wake,
+and then posts 1; the start step and data-time wakes are the exceptions, and the kit asserts it (R3-m3). The
+predicate's exception after a refusal covers only modules whose state has not changed since that refusal (R3-m4).
+5.1 names real fields (R3-m6); each task row names the state it adds (R3-m7). The client that resets in the
+whole-application fuzz is `hostsim`'s socket fixture.
+
+**Open for the owner.** (1) BK3: after any stored refusal the driver ticks the system's bindings each second until
+a tick step is accepted or the refusal limit stops the server; the one tick no accepted step asked for. (2) BK6's
+reading of BI2: I/O deadlines of the socket, HTTPS and TLS code keep reading the replaceable clock port. (3)
+`clock.keep` in every subsystem: a ceiling on silence that no test may lean on, 0.64 MB and 768 syncs of the idle
+day; without it a forgotten wake is a wait that never ends, found only by `clockcheck` and the held-timeout count.
+
+## BM. The lead on revision 4 of the tick design (`perf-ticks.md`, P704g)
+
+Revision 4 holds BL6 to BL11 and is the design the tasks P720 to P751 are written from.
+
+**BM1. A gate lifted by a record of another subsystem is an opening path too (design 12.2).** A module whose
+`need_s` depends on a read of another subsystem's selector (the calendar for `shifts`; Venue's and Money's shared
+facts for the watchers; `outside_venue` for `d1_sync`'s push) binds a handler to each record kind that changes
+that read, and the handler's only emit is its own subsystem's `clock.wake` of 1 (M9's form: nothing when its
+pending wake is already 1). This is BK4's exception to evwire finding 10, host D36 and port D42, used wherever it
+is needed; the wiring check accepts a handler bound across subsystems exactly when `clock.wake` of its own
+subsystem is its only emit, and each module's README lists the kinds. Bounds of an hour on a freeze or a day rule
+are not accepted as tolerances. The whole-application check of 5.2 evaluates every module's `need_s` with its
+current reads after every host step, so a kind left out fails there.
+
+**BM2. BL10's bound corrected (design 12.1):** the key age may be overcounted by the time an outside call was in
+flight, at most its lost count (35 s), not one second. It errs to distrust; the choice stands.
+
+**BM3. Figures with the 16-byte tick (BL7's field `asked_s`):** an isolated call 2,810 bytes and 12.5 syncs; an
+idle day 2.52 MB and 16,932 syncs (1.81 MB without `clock.keep`); an hour with one connector down about 6 KB and
+40 syncs. BL4's reasoning stands.
+
+**BM4. Start.** P720 to P731 change no module's behaviour and run in the performance lane after P702, one at a
+time, P722 and P726 first (they depend on nothing and touch no catalog); P720 merges with the lead producing again
+the lock of any catalog a porting task changed meanwhile. P732 and later wait for the owner.
+
+## BN. The lead on the batch "Venue's five subsystems and Front's notify" (T619a, T616b, T634b, T616c, T634c)
+
+**BN1. The `money` placeholder may hold stub instances until T650c.** The strict check wants a route for each of
+Money's two facts Venue folds (`EVWIRE_CROSS_WITHOUT_LINK`), and the plan wants every route fed
+(`EVPLAN_ROUTE_UNFED`). So each of the placeholder's two subsystems holds one stateless instance, declared in
+`apps/club/app/club_placeholders.c`, whose `rt.started` handler declares the routed kind as an emit and emits
+nothing. No record can travel on those routes; the placeholder still holds no state and takes no input (pinned).
+This refines BE1 ("catalog-only") and AJ2 ("no route before it exists") for this one case; T650b and T650c delete
+the stubs with the placeholder. The notifications side needed no stub: T634b and T634c joined the batch, so Front's
+real `notify` consumes Venue's raises.
+
+**BN2. Front serves no partial tool list.** `declare.rows` sends 8 rows a step, a step a tick, so for seconds after
+a start `tools/list` is incomplete (staff has 17 tools; Front's own table is longer). Until the declarations are
+complete, a request to `/mcp` is answered 503 with `Retry-After: 1`, in D21's place for an unknown clock; nothing
+is admitted or routed. Completeness is a fact read from state. Task T605g builds it and restores the byte-equality
+of two `tools/list` answers in the people identity check, which the batch had to weaken to equal tool names, and
+removes the waits the batch added before a `tools/list` comparison. The old server's list was static; this is the
+new code's equivalent of never answering a wrong list.
+
+**BN3. A step reserves its system's whole `step_bytes`, so the group cut defeats grouping** (found by the batch's
+`perf_drive`). With `group_bytes` the largest `step_bytes` (port 4.8), a group holds exactly one Venue step: syncs
+at start rose from 42 to 152 and for one second of ticks from 6 to 78 against the application before the batch.
+The application's sizes stay as port 4.8 gives them; `perf_drive`'s comparison of calls together against calls
+alone runs at 8 MiB until this is fixed. The fix is the performance lane's, as P714, before the other group
+changes: the host reserves the bound of the step's own start kind (the plan has it per kind; a Venue tick is
+283,504 bytes, not 4,194,304) instead of the system's `step_bytes`, so that the ticks of a second and the steps of
+a call share groups again. Its proof: the bound check that guards a step is unchanged; no step can write past its
+reservation; crash points; replay `SAME`; the sync counts above back at or below their old values. The tick
+design's idle figures assumed shared groups and are recounted after P714.
+
+**BN4. The dump tool does not compare seven new selectors yet.** `front.people` and six of Venue's are classed
+"compared" or "derived" as port 7.3 says, but their printers are T617c's and T635c's; until those merge, dump
+comparisons do not cover them.
+
+## BO. The lead on a captured value used at another host (found by T674b)
+
+**BO1. The gap.** Host D24 and 4.4 bind a captured value to the host it was taken from, "and to nothing else"
+(`secrets_take(store, name, call->request.host, value)` in `https_capture.c`; `secrets_taken(store, name, host)`
+in `https_fill.c`). Viva's token is taken from `accounts.vivapayments.com` and is the bearer of the calls to
+`api.vivapayments.com` (4.11: `GROUP(LITERAL "Bearer ", TAKEN access_token)`). As merged, the fill of the search
+finds no value, the call ends `NOT_CONFIGURED`, and `viva_sync` switches the account search off. The modules
+(`viva_request`, `viva_sync`, `viva_parse`) are right and stay as merged; the defect is in the host design. It would
+first show end to end in T677c. iCash's session value is taken from and sent to one host and is not affected.
+
+**BO2. Ruled: only the operator's credentials file may widen where a captured value goes.** D24's guarantee is "no
+credential can reach an event or another host"; for a configured secret the file names its hosts. The same holds
+for a captured one: a value taken from host H is filled into a request to host G ≠ H only when the credentials file
+names that passage, H and G both written out; with no such line the value goes to H alone, as today. No module, no
+event, no template and no catalog entry names it, so no compiled or stored input can send a captured value to a
+host the operator did not write. Rejected: the request's capture rule naming further hosts (a module would decide
+where a secret goes); a rule by domain suffix (a guess); taking the token again per host (Viva issues it at one
+host only).
+
+**BO3. Task T547c** (`lib/drv/secrets`, `lib/drv/https` where it looks a captured value up, `lib/fmt/credfile`
+only if the line form needs it; host.md 4.4 and D24 amended by the lead from the task's report), Opus, design
+first: the contributor establishes from the code the least line form (an existing host line read a second way is
+preferred to new grammar; a file without the new lines parses and behaves exactly as today, and for every file the
+old parser accepted the copy stays equal to it), reports it and waits for the lead before coding. Tests by
+behaviour: `a_taken_value_is_not_sent_to_an_unnamed_host`; `a_taken_value_reaches_a_host_the_file_names`;
+`the_passage_is_one_way_from_the_taking_host`; `a_configured_secret_gains_no_host_by_a_passage`;
+`a_reload_forgets_the_passages_with_the_values`; `the_echo_search_covers_a_value_filled_at_the_second_host`; the
+secrets and credfile fuzz targets extended. The club's file gains the Viva line in the deployment notes (phase 6),
+not in the repository. T677c depends on T547c.
+
+**BO4. For the owner (no answer needed to go on; nothing is deployed):** this adds one line to the club's
+credentials file at deployment and changes D24's wording from "the host it was taken from" to "that host and the
+hosts the file names for it".
+
+## BP. The lead on `apply_certain_matches` and the 64 records of a step (design T648f)
+
+The design is `/data/simple-cache/T648f/design.md` (read at 072322ec, no build); its findings are taken as the
+facts below and T648g checks each by test.
+
+**BP1. What was wrong in the notes.** (a) The planner adds its two record kinds into one budget of 64
+(`planner_apply.c:35-38`) though each kind has its own `most` of 64: a call stops when rejections plus the next
+item's members pass 64, so the livelock of "Notes from T648d" needs 65 minus the next good item's members (33 at
+the least), not 64. (b) Only a refusal of `recon` AFTER the planner's own check passed stores a record; check
+failures store nothing and are passed 200 attempts a call, as today. The one such refusal that persists with good
+items behind it is the subject cap (255 live matches on one line or entry). (c) A predicted link refusal is not a
+failure (links are sent after the match is made): that clause of the T648d note is withdrawn. (d) A made match is
+at least two member records, so a call makes at most 32 matches: 150 matches are 5 calls, not the "two calls" of
+the T648b note.
+
+**BP2. Ruled: the design's D1.** In `planner` only: the room test of an item counts `recon_member_added` alone
+(`draft.count + members(plan) <= 64`); a `recon_rejected` is emitted while fewer than 64 were emitted in the step,
+and after that a failure is answered in its outcome word and not stored. No state, no record, no catalog, `recon`,
+`ask_match` or wiring change; `most` stays 64, so the step bound (AU2) does not move. Failures can no longer stop a
+call. Reply texts equal today's in every failure case; the folded state equals today's unless one call meets more
+than 64 refusals (the book at its caps, or an unknown time), where `recon`'s rejected count differs by the excess
+(an accepted dump entry if a case reaches it). Rejected: A, a walk across ticks that answers once (the only option
+equal to today's one-call answer; a stateful call open across steps against D8, a new module and catalog entry, new
+failure modes at a restart, at Front's deadline and between slices): kept as the way back if BP4 is answered "one
+call"; B (reorders the "Not made" lines); C (differs in state on every refusal); D2 (leaves it).
+
+**BP3. Carried over, not fixed:** today's tool has the same head-of-line defect at 200 attempts (port Appendix B
+row 20).
+
+**BP4. Open with the owner: 32 matches a call.** Port 6.4 gains kind 9. A month with 150 certain matches is applied
+by 5 calls, each ending with today's words "K more certain suggestion(s); call again for the rest.", where today
+one call does it. The lead goes on with BP2 and asks; if the owner wants one call, the ways are A, or a larger
+`most` for this one handler (a runtime change: `EV_MAX_MOST` is 64 by runtime.md), decided then.
+
+**BP5. Tasks.** T648g (`systems/money/books/planner/`, after T648b, Opus): `an_apply_passes_64_failing_items` (63
+subject-capped fee lines, then 10 good ones: one call makes the 10), `rejections_take_no_room_from_members`,
+`a_rejection_past_the_64th_of_a_step_is_answered_not_stored`, `an_incomplete_match_is_held_on_the_next_call`;
+`apply_stops_at_sixty_four_records_for_the_next_call` kept; the fuzz model gains the per-kind room. T649b
+(`view_match`) follows T648g and has `apply_stopped_by_the_step_says_call_again` (`count` above `item` prints the
+old continuation line). T652's books cases: `an_apply_passes_64_failing_items` without the "below 64" condition of
+the T648d note, and an apply of 150 fee rows with its kind 9 entries.
+
+## BQ. The owner's answers on the tick design (2026-12-05 evening, asked in the session)
+
+**BQ1. BK3 accepted:** after any step a system stores as refused, the clock driver ticks every binding of that
+system each second until a tick step is accepted or the refusal limit stops the server (D5).
+
+**BQ2. BK6's reading of BI2 accepted:** the socket, HTTPS and TLS I/O deadlines keep reading the same replaceable
+clock port as the clock driver; only that port reads the real clock.
+
+**BQ3. `clock.keep` is dropped.** No subsystem gets a periodic wake; every wake comes from a module's own need
+(M1 to M9). Asked whether a cheaper guard should replace it (a driver-side warning), the owner chose none: the
+proofs are the guard (the per-module predicate P with the kit hook, the whole-application check under `hostsim`,
+`tools/clockcheck` L1 to L6, `held_timeouts`), and a forgotten wake is a defect they must find in tests. So:
+- Tasks P729 (`lib/mod/clock/keep`), P732 and P733 (its instances) are WITHDRAWN. P734 depends on P727, P730 and
+  P731 instead of P732 and P733. The demo's idle test (`an_idle_server_appends_only_ticks_wakes_and_hourly_fetches`,
+  without the keep) moves to P751, the switch.
+- The idle-day target is the design's figure without the keep: 1.81 MB and 16,164 syncs (`perf-ticks.md` 9.2),
+  within `perf.md`'s 2 MB; recounted after P714 (BN3).
+- `perf-ticks.md` sections 7 and 10.2 are read with this ruling; the lead amends them when the module tasks start.
+
+**BQ4. No module task waits for the owner any more.** P734 to P751 run in the performance lane in the design's
+order (at most two tick tasks side by side, BM4), each leaving the tree green.
+
+**BQ5. BP4 accepted:** `apply_certain_matches` makes at most 64 member records (32 two-member matches) a call; the
+rest comes with today's words "K more certain suggestion(s); call again for the rest." Port 6.4 kind 9 stands; no
+walk across steps.
+
+## BR. The owner on the C gate and Simple's main (2026-12-05 evening)
+
+**BR1. Main may be touched for the gate, and only for this:** the missing direct BUCK dependencies (the gate's
+list and script, BUCK files only) and the `gate` submodule pin, moved to the commit the gate session names once its
+change notes are in. Each is one commit on `main`, made by the lead, with the whole tree of `main` passing in both
+modes before and after with the same counts; the same change is made on `wave5` so the branches do not diverge. No
+other change reaches `main` before phase 6.
+
+**BR2. Relayed by the gate session, owner's decisions:** the gate registers Simple's `main` now (the owner signs the
+baselines); the direct dependencies are fixed in Simple, not baselined; `lib/rt` is 21 scopes, one per runtime
+package, each under the 2,000-line module cap (no single host-core cap).

@@ -119,6 +119,15 @@ uint32_t drvloop_wait_ms(const drvloop *loop) {
     return tick_wait < least ? tick_wait : least;
 }
 
+void drvloop_offer_first(drvloop *loop) {
+    drv_inlet *inlet;
+    evhost_rc result = EVHOST_OK;
+    if (loop->config.driver_count == 0) return;
+    inlet = loop->drivers[0].inlet;
+    if (inlet == NULL || !inlet->holding) return;
+    (void)drvport_resend(inlet, &result);
+}
+
 static bool take_bound(const drvloop *loop, const evhost_delivery *delivery) {
     for (uint16_t index = 0; index < loop->config.binding_count; index++) {
         const drv_binding *binding = &loop->bindings[index];
@@ -137,6 +146,7 @@ bool drvloop_deliver(void *context, const evhost_delivery *delivery) {
     if (delivery->system >= EV_MAX_SYSTEMS) return false;
     if (delivery->head.seq <= loop->last_seq[delivery->system]) return true;
     drvloop_offer_held(loop);
+    drvloop_offer_first(loop);
     if (!take_bound(loop, delivery)) return false;
     loop->last_seq[delivery->system] = delivery->head.seq;
     return true;

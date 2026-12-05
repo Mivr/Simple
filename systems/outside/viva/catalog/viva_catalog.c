@@ -68,6 +68,19 @@ static const ev_field viva_raise_refused_fields[] = {
      .count = VIVA_RAISE_REFUSED_RESERVED_BYTES},
 };
 
+static const ev_field viva_parse_slice_fields[] = {
+    {.name = "go_seq", .scalar = EV_U64, .offset = offsetof(viva_parse_slice, go_seq), .count = 1},
+    {.name = "hash", .scalar = EV_U8, .offset = offsetof(viva_parse_slice, hash), .count = VIVA_HASH_BYTES},
+    {.name = "offset", .scalar = EV_U32, .offset = offsetof(viva_parse_slice, offset), .count = 1,
+     .bounded = true, .low = 0, .high = VIVA_WALK_BYTES_MAX},
+    {.name = "rows", .scalar = EV_U32, .offset = offsetof(viva_parse_slice, rows), .count = 1,
+     .bounded = true, .low = 0, .high = VIVA_WALK_BYTES_MAX},
+    {.name = "phase", .scalar = EV_U8, .offset = offsetof(viva_parse_slice, phase), .count = 1,
+     .bounded = true, .low = 0, .high = VIVA_WALK_PHASE_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(viva_parse_slice, reserved),
+     .count = VIVA_PARSE_SLICE_RESERVED_BYTES},
+};
+
 const ev_entry viva_started_entry = {
     .name = "viva.started", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(viva_started),
     .fields = viva_started_fields, .field_count = sizeof viva_started_fields / sizeof viva_started_fields[0]};
@@ -93,11 +106,16 @@ const ev_entry viva_raise_refused_entry = {
     .fields = viva_raise_refused_fields,
     .field_count = sizeof viva_raise_refused_fields / sizeof viva_raise_refused_fields[0]};
 
+const ev_entry viva_parse_slice_entry = {
+    .name = "viva.parse_slice", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(viva_parse_slice),
+    .fields = viva_parse_slice_fields,
+    .field_count = sizeof viva_parse_slice_fields / sizeof viva_parse_slice_fields[0]};
+
 static const ev_entry *const viva_entries[] = {
     &viva_started_entry, &viva_ended_entry, &viva_parse_next_entry, &viva_pull_again_entry,
     &viva_unsure_entry, &viva_raise_refused_entry, &clock_tick_entry, &io_blob_stored_entry, &outcall_want_entry,
     &outcall_go_entry, &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
-    &outcall_answered_entry};
+    &outcall_answered_entry, &viva_parse_slice_entry};
 
 static const ev_catalog *const viva_libraries[] = {&clock_library, &io_library, &outcall_library};
 

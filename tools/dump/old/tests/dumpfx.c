@@ -31,6 +31,7 @@ static const uint8_t sync_ids[FX_SYNC_ROWS] = {CLUB_SLICE_ICASH, CLUB_SLICE_D1, 
 
 static const ev_type_t *row_of(uint16_t type) {
     const ev_type_t *rows = type >> 8 == 1 ? cal_types : resv_types;
+    if (fx_venue_type(type)) return fx_venue_row(type);
     size_t count = type >> 8 == 1 ? cal_n_types : resv_n_types;
     if (type >> 8 == 2) return people_type(type);
     for (size_t index = 0; index < count; index++) {
@@ -43,6 +44,8 @@ static void fold_into_slices(const ev_t *event) {
     switch (event->h.type >> 8) {
     case 1: cal_fold(&calendar_slice, event); break;
     case 2: people_fold(&people_slice, event); break;
+    case 3:
+    case 6: fx_venue_fold(event); break;
     default:
         resv_fold(&reservation_slice, event);
         resv_texts_fold(&texts_slice, event);
@@ -56,6 +59,7 @@ void fx_reset(void) {
     memset(&reservation_slice, 0, sizeof reservation_slice);
     memset(&texts_slice, 0, sizeof texts_slice);
     memset(sync_slices, 0, sizeof sync_slices);
+    fx_venue_reset();
     forgotten_slice = 255;
     texts_mask = 0;
     request_texts = 0;
@@ -267,6 +271,7 @@ static const void *slice_of(const void *context, uint8_t slice, size_t *bytes) {
         *bytes = sizeof sync_slices[row];
         return sync_slices[row];
     }
+    if (fx_venue_slice(slice, bytes) != NULL) return fx_venue_slice(slice, bytes);
     switch (slice) {
     case CLUB_SLICE_CALENDAR: *bytes = sizeof calendar_slice; return &calendar_slice;
     case CLUB_SLICE_PEOPLE: *bytes = sizeof people_slice; return &people_slice;

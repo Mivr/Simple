@@ -229,7 +229,8 @@ static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
     CHECK_EQ_U64(test, bench_stage_and_approve(november(), rows, 1, before_month(november())), BENCH_ACCEPTED);
     CHECK_EQ_U64(test, bench_answered(bench_count() - 1u).outcome, STAFF_OUTCOME_CHANGED);
     CHECK_EQ_U64(test, bench_book()->n_approvals, 1);
-    CHECK_EQ_U64(test, bench_book()->n_approvals_made, 1);
+    CHECK_EQ_U64(test, bench_book()->n_approvals_made, 2);
+    CHECK_EQ_I64(test, contracts_approved_on(bench_book(), november()), bench_day("2026-10-28"));
 }
 
 static void t_the_approver_is_the_person_of_the_call(ctest_t *test) {
