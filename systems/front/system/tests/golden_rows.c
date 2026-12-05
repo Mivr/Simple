@@ -79,3 +79,19 @@ golden_file golden_labour(void) { return (golden_file){golden_rows_labour, golde
 golden_file golden_shifts(void) { return (golden_file){golden_rows_shifts, golden_rows_shifts_len}; }
 
 golden_file golden_notifications(void) { return (golden_file){golden_rows_notifications, golden_rows_notifications_len}; }
+
+golden_file golden_bank(void) { return (golden_file){golden_rows_bank, golden_rows_bank_len}; }
+
+golden_file golden_books(void) { return (golden_file){golden_rows_books, golden_rows_books_len}; }
+
+golden_file golden_cash(void) { return (golden_file){golden_rows_cash, golden_rows_cash_len}; }
+
+golden_file golden_invoices(void) { return (golden_file){golden_rows_invoices, golden_rows_invoices_len}; }
+
+golden_file golden_money(void) { return (golden_file){golden_rows_money, golden_rows_money_len}; }
+
+golden_file golden_monthend(void) { return (golden_file){golden_rows_monthend, golden_rows_monthend_len}; }
+
+golden_file golden_pos(void) { return (golden_file){golden_rows_pos, golden_rows_pos_len}; }
+
+golden_file golden_sync(void) { return (golden_file){golden_rows_sync, golden_rows_sync_len}; }
