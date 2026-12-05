@@ -58,6 +58,10 @@ static void t_the_503_comes_after_framing_and_before_403_404_405(ctest_t *test) 
     CHECK(test, refusal_is(HTTP_REFUSED_FORGED, 0, http_bench_time, http_answer_503_retry));
     CHECK(test, refusal_is(HTTP_REFUSED_ORIGIN, 0, http_bench_time, http_answer_503_retry));
     CHECK(test, refusal_is(HTTP_REFUSED_ENDPOINT, 0, http_bench_time, http_answer_503_retry));
+}
+
+static void t_a_receipt_is_the_503_before_404_and_405_after_the_clock(ctest_t *test) {
+    CHECK(test, open_with(&owing));
     CHECK_EQ_I64(test, receive_at("/other", 1, http_bench_time), EVTEST_OK);
     CHECK(test, http_bench_answers(http_bench_conn, http_answer_503_retry));
     CHECK_EQ_I64(test, receive_at("/mcp", 2, http_bench_time), EVTEST_OK);
@@ -137,6 +141,8 @@ CTEST_SUITE("http_declaring",
             {"a_request_before_complete_is_answered_503_with_retry_after",
              t_a_request_before_complete_is_answered_503_with_retry_after},
             {"the_503_comes_after_framing_and_before_403_404_405", t_the_503_comes_after_framing_and_before_403_404_405},
+            {"a_receipt_is_the_503_before_404_and_405_after_the_clock",
+             t_a_receipt_is_the_503_before_404_and_405_after_the_clock},
             {"once_complete_the_answers_are_todays", t_once_complete_the_answers_are_todays},
             {"a_view_without_the_front_table_is_never_complete", t_a_view_without_the_front_table_is_never_complete},
             {"a_served_row_that_does_not_serve_mcp_is_500", t_a_served_row_that_does_not_serve_mcp_is_500},

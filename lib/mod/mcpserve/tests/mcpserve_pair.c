@@ -104,15 +104,19 @@ static bool pair_opened;
 static endpoints_state *tables_in[PAIR_KITS];
 static declare_table *fronts_in[PAIR_KITS];
 
-static bool open_both(void) {
-    uint32_t bytes = 0;
-    pair_subsystem.catalog = bench_catalog_of();
+static void build_variants(void) {
     for (uint8_t table = 0; table < PAIR_TABLES; table++) {
         menu_default(&table_first);
         table_of(table);
         memcpy(&variant_rows[table], &table_first.rows, sizeof variant_rows[table]);
     }
     menu_default(&table_first);
+}
+
+static bool open_both(void) {
+    uint32_t bytes = 0;
+    pair_subsystem.catalog = bench_catalog_of();
+    build_variants();
     menu_default(&direct_table);
     for (uint16_t slot = 0; slot < DIRECT_SLOTS; slot++) direct_slots[slot] = (uint16_t)(BENCH_TICK + 64u + slot);
     if (!open_one(&served_kit, "mcpserve.serve", served_area, served_journal)) return false;
