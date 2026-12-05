@@ -61,6 +61,17 @@ static void t_the_same_reading_twice_changes_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, vfb_lines(), 2);
 }
 
+static void t_only_a_new_reading_shows_the_nearly_full_warning(ctest_t *test) {
+    invoices_answered_files done = recorded(INVOICES_RESULT_DONE, INVOICES_READ);
+    invoices_answered_files again = recorded(INVOICES_RESULT_UNCHANGED, INVOICES_READ);
+    CHECK(test, opened() && read_bank_invoice());
+    vfb_invoices()->n_records = 7400;
+    CHECK(test, vfb_ok(&done)[0] == 'R');
+    CHECK(test, vfb_has("Warning: the invoice list is nearly full: room for 792 more files"));
+    CHECK(test, vfb_ok(&again)[0] == 'A');
+    CHECK(test, strstr(vfb_text(), "nearly full") == NULL);
+}
+
 static void t_a_full_iban_table_is_named(ctest_t *test) {
     invoices_answered_files answered = recorded(INVOICES_RESULT_DONE, INVOICES_READ);
     CHECK(test, opened() && read_bank_invoice());
@@ -146,6 +157,7 @@ CTEST_SUITE("view_files_reading",
             {"a_recorded_reading_shows_the_invoice", t_a_recorded_reading_shows_the_invoice},
             {"each_outcome_is_recorded_with_its_word", t_each_outcome_is_recorded_with_its_word},
             {"the_same_reading_twice_changes_nothing", t_the_same_reading_twice_changes_nothing},
+            {"only_a_new_reading_shows_the_nearly_full_warning", t_only_a_new_reading_shows_the_nearly_full_warning},
             {"a_full_iban_table_is_named", t_a_full_iban_table_is_named},
             {"a_text_still_missing_is_a_check_line", t_a_text_still_missing_is_a_check_line},
             {"review_flags_and_missing_fields_become_check_lines", t_review_flags_and_missing_fields_become_check_lines},

@@ -108,6 +108,16 @@ static void t_a_file_needs_its_invoice_its_texts_and_its_result(ctest_t *test) {
     CHECK(test, broken(&no_result, &path));
 }
 
+static void t_a_file_needs_both_its_path_and_its_drive_file_id(ctest_t *test) {
+    invoices_answered_files answered = vfb_done(VIEW_FILES_TOOL_SUBMIT_FILE, 1, INVOICES_RESULT_DONE);
+    const vfb_tail path_only = {.path = "p"};
+    const vfb_tail drive_only = {.drive_id = "d"};
+    const vfb_tail both = {.path = "p", .drive_id = "d"};
+    CHECK(test, opened());
+    CHECK(test, broken(&answered, &path_only) && broken(&answered, &drive_only));
+    CHECK(test, vfb_ok_with(&answered, &both)[0] == 'A');
+}
+
 static void t_a_reading_needs_its_invoice_state_and_flags(ctest_t *test) {
     invoices_answered_files unknown = vfb_done(VIEW_FILES_TOOL_SUBMIT_READING, 2, INVOICES_RESULT_DONE);
     invoices_answered_files no_state = vfb_done(VIEW_FILES_TOOL_SUBMIT_READING, 1, INVOICES_RESULT_DONE);
@@ -254,6 +264,7 @@ CTEST_SUITE("view_files_reply",
             {"outcomes_a_tool_cannot_have_are_broken", t_outcomes_a_tool_cannot_have_are_broken},
             {"a_waiting_list_has_nothing_else_set", t_a_waiting_list_has_nothing_else_set},
             {"a_file_needs_its_invoice_its_texts_and_its_result", t_a_file_needs_its_invoice_its_texts_and_its_result},
+            {"a_file_needs_both_its_path_and_its_drive_file_id", t_a_file_needs_both_its_path_and_its_drive_file_id},
             {"a_reading_needs_its_invoice_state_and_flags", t_a_reading_needs_its_invoice_state_and_flags},
             {"a_refusal_needs_a_reason_and_what_its_text_reads", t_a_refusal_needs_a_reason_and_what_its_text_reads},
             {"a_tail_that_does_not_fit_is_broken", t_a_tail_that_does_not_fit_is_broken},
