@@ -98,28 +98,23 @@ static const staff_contract *ask_labour_overlapping(const ask_labour_run *run, c
     return NULL;
 }
 
-static void ask_labour_refuse_overlap(const ask_labour_run *run, const staff_contract *contract,
-                                      const staff_contract *other) {
-    core_buf_t *text = ask_labour_failure(run);
-    if (text == NULL) return;
-    ask_labour_put(text, "Refused: ");
-    ask_labour_put_person(run, text, other->person);
-    ask_labour_put(text, " already has contract ");
-    core_buf_put_u64(text, other->contract);
-    ask_labour_put(text, " on ");
-    ask_labour_put_day(text, other->start_day > contract->start_day ? other->start_day : contract->start_day);
-    ask_labour_put(text, "; end it first. Nothing changed.");
+bool ask_labour_overlap_refused(const ask_labour_run *run, const staff_contract *merged) {
+    const staff_contract *other = ask_labour_overlapping(run, merged);
+    staff_answered_records answered = {.outcome = STAFF_OUTCOME_REFUSED, .reason = STAFF_CONTRACT_REASON_OVERLAP};
+    if (other == NULL) return false;
+    answered.person = other->person;
+    answered.contract = merged->contract;
+    answered.shifts = other->contract;
+    answered.month_day = other->start_day > merged->start_day ? other->start_day : merged->start_day;
+    ask_labour_records(run, &answered);
+    return true;
 }
 
 void ask_labour_contract_checks(const ask_labour_run *run, const ask_labour_contract_args *args,
                                 const staff_contract *merged) {
     const staff_contract *held = contracts_get(run->book, args->values.contract);
-    const staff_contract *other = NULL;
     if (args_failing(run->reader)) return;
     if (held != NULL && ask_labour_has(args, ASK_LABOUR_GIVEN_CONTRACT) && held->person != merged->person) {
         args_fail(run->reader, "Refused: the person of a contract cannot change; add a new contract. Nothing changed.");
-        return;
     }
-    other = ask_labour_overlapping(run, merged);
-    if (other != NULL) ask_labour_refuse_overlap(run, merged, other);
 }

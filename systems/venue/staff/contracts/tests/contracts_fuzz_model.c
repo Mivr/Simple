@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/tests/contracts_fuzz.h"
 
 fuzz_model fuzz_state;
@@ -192,11 +193,11 @@ static bool approval_fits(const staff_approval *approval, int slot) {
     return (uint64_t)fuzz_state.n_rows - replaced + fuzz_state.n_staged <= FUZZ_ROWS;
 }
 
-static void place_approval(const staff_approval *approval, int slot) {
+static void place_approval(const staff_approval *approval, int slot, int32_t day) {
     bool held = (uint32_t)slot < fuzz_state.n_approvals && fuzz_state.approval[slot].month == approval->month_day;
     uint32_t offset = rows_before((uint32_t)slot);
     fuzz_approval record = {approval->month_day, approval->person, approval->shifts, approval->minutes,
-                            approval->hash, approval->late};
+                            approval->hash, approval->late, day};
     if (held) {
         uint32_t count = fuzz_state.approval[slot].shifts;
         memmove(&fuzz_state.row[offset], &fuzz_state.row[offset + count],
@@ -222,26 +223,31 @@ static bool approval_fact_ok(const staff_approval *approval) {
     return memcmp(approval->reserved, zero, 7) == 0;
 }
 
-static bool same_approval(const staff_approval *approval, int slot) {
+static bool same_approval(const staff_approval *approval, int slot, int32_t day) {
     const fuzz_approval *held = &fuzz_state.approval[slot];
-    if ((uint32_t)slot >= fuzz_state.n_approvals || held->month != approval->month_day) return false;
+    if ((uint32_t)slot >= fuzz_state.n_approvals || held->month != approval->month_day || held->day != day) return false;
     return held->person == approval->person && held->shifts == approval->shifts &&
            held->minutes == approval->minutes && held->hash == approval->hash && held->late == approval->late;
 }
 
-static void fold_approved(const staff_approval *approval) {
+static int32_t day_of(int64_t time_us) {
+    if (time_us <= 0) return 0;
+    return eutime_local_day(time_us / 1000000, 7200);
+}
+
+static void fold_approved(const staff_approval *approval, int64_t time_us) {
     int slot;
     if (!approval_fact_ok(approval)) {
         fuzz_state.n_rejected++;
         return;
     }
     slot = approval_slot(approval->month_day);
-    if (same_approval(approval, slot)) return;
+    if (same_approval(approval, slot, day_of(time_us))) return;
     if (!approval_fits(approval, slot)) {
         fuzz_state.n_rejected++;
         return;
     }
-    place_approval(approval, slot);
+    place_approval(approval, slot, day_of(time_us));
     fuzz_state.n_made++;
     restart_staging(0);
 }
@@ -260,21 +266,21 @@ static void fold_role_bytes(const unsigned char *bytes, uint32_t len) {
     fold_role(&role);
 }
 
-static void fold_approved_bytes(const unsigned char *bytes, uint32_t len) {
+static void fold_approved_bytes(const unsigned char *bytes, uint32_t len, int64_t time_us) {
     staff_approval approval;
     if (len < sizeof approval) return;
     memcpy(&approval, bytes, sizeof approval);
-    fold_approved(&approval);
+    fold_approved(&approval, time_us);
 }
 
-void fuzz_model_fold(uint16_t kind, const unsigned char *bytes, uint32_t len) {
+void fuzz_model_fold(uint16_t kind, const unsigned char *bytes, uint32_t len, int64_t time_us) {
     switch (kind) {
     case STAFF_CONTRACTS_CONTRACT_SET: fold_contract_bytes(bytes, len); break;
     case STAFF_CONTRACTS_ROLE_SET: fold_role_bytes(bytes, len); break;
     case STAFF_CONTRACTS_PLANNED_SET:
         if (len >= sizeof(staff_planned)) fold_planned(bytes, len);
         break;
-    case STAFF_CONTRACTS_APPROVED: fold_approved_bytes(bytes, len); break;
+    case STAFF_CONTRACTS_APPROVED: fold_approved_bytes(bytes, len, time_us); break;
     case STAFF_CONTRACTS_REJECTED:
         if (len >= sizeof(staff_contract_refusal)) fuzz_state.n_rejected++;
         break;
@@ -313,9 +319,11 @@ static bool contracts_equal(const fuzz_contract *model, const staff_contract *bo
            model->position == book->position;
 }
 
-static bool approvals_equal(const fuzz_approval *model, const staff_approval *book) {
-    return model->month == book->month_day && model->person == book->person && model->shifts == book->shifts &&
-           model->minutes == book->minutes && model->hash == book->hash && model->late == book->late;
+static bool approvals_equal(const fuzz_approval *model, const contracts_book *book, uint32_t index) {
+    const staff_approval *held = &book->approval[index];
+    return model->month == held->month_day && model->person == held->person && model->shifts == held->shifts &&
+           model->minutes == held->minutes && model->hash == held->hash && model->late == held->late &&
+           model->day == book->approved_on[index];
 }
 
 static bool rows_equal(const fuzz_row *model, const staff_schedule_row *book) {
@@ -338,7 +346,7 @@ static bool tables_match(const contracts_book *book) {
         if (fuzz_state.role[position] != book->role[position - 1u].role) return false;
     }
     for (uint32_t index = 0; index < FUZZ_APPROVALS; index++) {
-        if (!approvals_equal(&fuzz_state.approval[index], &book->approval[index])) return false;
+        if (!approvals_equal(&fuzz_state.approval[index], book, index)) return false;
     }
     return true;
 }

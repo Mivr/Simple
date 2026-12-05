@@ -13,7 +13,7 @@ a night, public holidays and the norm of a reference period. It replaces `system
 | handles | `staff.contracts_put`, `staff.contracts_put_role`, `staff.contracts_approve` |
 | emits | `staff.contracts_contract_set`, `staff.contracts_role_set`, `staff.contracts_planned_set` (at most 32 per step), `staff.contracts_approved`, `staff.contracts_rejected`, `staff.answered_records` |
 | folds | the five facts above (not `answered_records`) into `staff.contracts` |
-| selector | `staff.contracts`, one part `contracts_book` (280,864 bytes), state `contracts_state` |
+| selector | `staff.contracts`, one part `contracts_book` (281,824 bytes), state `contracts_state` |
 | reads | `staff.contracts`, `staff.roster` (of `shifts`) and the system-scope `venue.people` |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion. It holds no conversation over ticks (an approval
@@ -22,7 +22,8 @@ and T4 have nothing to apply to. It reads the step's time only to decide whether
 
 ## The book
 
-64 contracts, 32 roles (by position), 240 approvals ascending by month, 8,192 approved rows, a staging area of 256 rows and
+64 contracts, 32 roles (by position), 240 approvals ascending by month with the local day each was approved on
+(`approved_on`, T613f), 8,192 approved rows, a staging area of 256 rows and
 seven counts (`staging_month`, `n_staged`, `n_contracts`, `n_approvals`, `n_rows`, `n_rejected`, `n_approvals_made`). A month's approved rows are kept in month order: they start at the sum of `shifts` of the approvals before.
 The old slice held a 72-byte contract and a 40-byte approval with `decided_utc`; the catalog's records are 40 and 32 bytes
 (`since`, `decided_utc` and the reserved tails left the payloads, D11).
@@ -32,7 +33,7 @@ The old slice held a 72-byte contract and a 40-byte approval with `decided_utc`;
 | `contract_set` | the contract takes place `contract - 1` (a new one at the count plus one) | the same checks as the request (kind, hours, reference period, break, flags, reserved, days, person 0), an id of 0, above the count plus one or above 64 |
 | `role_set` | the role of the position | position 0 or above 32, role above 2, reserved bytes |
 | `planned_set` | a batch of at most 8 rows joins the staging; `index` 0 restarts it for the month | rows not 1 to 8 or not the tail, a month that is not a first day, `index` plus rows above 256, a row with no position, a time before 0, a length of 0 or above a day, a reserved field; a batch that does not continue the staging and is not already in it |
-| `approved` | the staged rows replace the month's approved rows and the staging empties; the same approval again changes nothing | person 0, `late` above 1, a month that is not a first day, reserved bytes, a staging of another month or another count, no room (240 approvals, 8,192 rows) |
+| `approved` | the staged rows replace the month's approved rows and the staging empties; the approval keeps the local day of its head time (0 for an unknown or non-positive time, D49); the same approval on the same day again changes nothing, on another day it is placed again | person 0, `late` above 1, a month that is not a first day, reserved bytes, a staging of another month or another count, no room (240 approvals, 8,192 rows) |
 | `rejected` | `n_rejected` up | never |
 
 Counts saturate. A value from a fact is checked before it indexes, sizes or counts anything (T1, D41): the row offset of a
@@ -64,9 +65,10 @@ The fold of the batches and of `approved` is the old fold; the staging is only e
 | `reason` | the reason of a refusal, else 0 | the same | the same |
 | `person` | the person of the contract | 0 | the approver (`call.ticket.person`) |
 | `contract` | the number set or held, the number asked for when refused | 0 | 0 |
-| `shifts` | 1 when the contract is new, else 0 | 0 | the rows approved |
+| `shifts` | 1 when the contract is new, else 0; for `OVERLAP` the number of the other contract | 0 | the rows approved |
 | `position`, `role` | 0 | the position and its role (0 when the asked role is not 0 to 2) | 0 |
-| `month_day`, `minutes`, `late` | 0 | 0 | the request's month, minutes and `late` |
+| `month_day` | 0; for `OVERLAP` the first day the two contracts share | 0 | the request's month |
+| `minutes`, `late` | 0 | 0 | the request's minutes and `late` |
 | every other field | 0 | 0 | 0 |
 
 The view prints the contract line, the role line or the approval line from `staff.contracts` after the step, as the old tool did.
@@ -80,6 +82,7 @@ of `shifts.h`: the roster and the calendar). A NULL pointer or NULL output gives
 |---|---|---|
 | `contracts_get`, `contracts_list`, `contracts_of`, `contracts_declared` | the same names | a contract by number, the list, the contract in force for a person on a day (an employed or owner contract before a civil one), whether it is employed or owner |
 | `contracts_role_of`, `contracts_approval_of`, `contracts_approved_rows` | `contracts_role`, `contracts_approval`, `contracts_approved_rows` | the role of a position, the approval of a month, a page of its rows (`contracts_rows_page`) |
+| `contracts_approved_on` | the local day of `decided_utc` | the local day a month was approved on, 0 when none is held or the time was unknown |
 | `contracts_public_holiday`, `contracts_shift_minutes`, `contracts_norm_minutes`, `contracts_period` | the same names | holidays of КТ art. 154 with the moved days, worked, night and converted minutes of a shift, the norm of a period, the reference period of a day |
 | `contracts_fingerprint` | the same | the count, minutes and FNV-1a hash of the declared shifts of a month |
 | `contracts_findings` | the same | findings by rule in the order of the old module, the first `cap` and the total (`contracts_found`) |
@@ -103,6 +106,14 @@ values is saturating or checked first.
 - The refusal for more than 256 rows is `FULL` as the old staging overflow was; the catalog's tail bound makes such a request
   unreachable through the runtime, so only a direct call reaches the check.
 
+## T613f
+
+`approved_on` cost 960 bytes of the book and fourteen code lines with the named overlap; they were paid for in
+`src/contracts_valid.c` without a change of behaviour: the field checks of a contract and of its dates are one condition
+each, the overlap test reads the two day bounds in two lines, and the call check joins its first three conditions. The
+module is at 1,999 of 2,000 code lines. A re-approval on another day now counts in `n_approvals_made` (the old fold compared
+`decided_utc` too).
+
 ## Files
 
 | File | Content |
@@ -116,5 +127,5 @@ values is saturating or checked first.
 | `src/contracts_reader.c`, `contracts_rules.c`, `contracts_shift_rules.c`, `contracts_week.c`, `contracts_period_rules.c`, `contracts_month.c` | the shift reader, the findings and the fingerprint |
 | `src/contracts_cover.c`, `contracts_coverage.c` | the staffing and the coverage |
 | `tests/contracts_bench*.c`, `.h` | the bench on the kit (shifts, contracts, a stand-in `venue.calendar` and `venue.people`) with a direct path for requests the catalog refuses |
-| `tests/contracts_*_test.c` | put, approve, stage, capacity, replay, module, stored, time, week, findings, month, coverage |
+| `tests/contracts_*_test.c` | put, approve, approved_on, stage, capacity, replay, module, stored, time, week, findings, month, coverage |
 | `tests/contracts_fuzz*.c` | the fuzz target: stored facts with extreme fields first, then requests, each checked against a plain-C model |

@@ -82,6 +82,7 @@ evtest_rc bench_ask(uint16_t tool, const char *arguments);
 bool bench_refused(uint16_t tool, const char *arguments, const char *text);
 bool bench_broken(uint16_t tool, const char *arguments);
 bool bench_records(uint16_t tool, const char *arguments, const staff_answered_records *answered);
+bool bench_overlap(const char *arguments, uint32_t person, uint16_t other, const char *first_shared);
 bool bench_report(uint16_t tool, const char *arguments, const staff_answered_report *answered);
 bool bench_put_is(const char *arguments, const staff_contract *contract);
 bool bench_role_is(const char *arguments, uint8_t position, uint8_t role);

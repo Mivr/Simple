@@ -16,9 +16,8 @@ void contracts_count_up(uint32_t *counter) {
 }
 
 bool contracts_call_holds(const call_request *call) {
-    if (call->ticket.tool > CALL_TOOL_MAX || call->ticket.reserved != 0u) return false;
+    if (call->ticket.tool > CALL_TOOL_MAX || call->ticket.reserved != 0u || call->args_bytes > CALL_ARGS_MAX) return false;
     if (call->ticket.caller < CALL_CALLER_PERSON || call->ticket.caller > CALL_CALLER_LOGGED) return false;
-    if (call->args_bytes > CALL_ARGS_MAX) return false;
     if (call->address.system < 1u || call->address.system > CALL_SYSTEM_MAX) return false;
     return call->address.slot >= 1u && call->address.slot <= CALL_SLOT_MAX;
 }
@@ -46,14 +45,11 @@ static bool reference_ok(const staff_contract *contract) {
 }
 
 uint8_t contracts_contract_problem(const staff_contract *contract) {
-    if (contract->kind < STAFF_KIND_PART_TIME || contract->kind > STAFF_KIND_CIVIL) {
-        return STAFF_CONTRACT_REASON_BAD_FIELD;
-    }
-    if (!daily_minutes_ok(contract) || !reference_ok(contract)) return STAFF_CONTRACT_REASON_BAD_FIELD;
-    if (contract->break_minutes > STAFF_BREAK_MAX) return STAFF_CONTRACT_REASON_BAD_FIELD;
-    if ((contract->flags & ~CONTRACTS_NIGHT_WORKER) != 0) return STAFF_CONTRACT_REASON_BAD_FIELD;
-    if (!contracts_bytes_zero(contract->reserved, sizeof contract->reserved)) return STAFF_CONTRACT_REASON_BAD_FIELD;
-    return CONTRACTS_VALID;
+    bool kind_ok = contract->kind >= STAFF_KIND_PART_TIME && contract->kind <= STAFF_KIND_CIVIL;
+    bool terms_ok = kind_ok && daily_minutes_ok(contract) && reference_ok(contract);
+    bool spare_ok = contract->break_minutes <= STAFF_BREAK_MAX && (contract->flags & ~CONTRACTS_NIGHT_WORKER) == 0;
+    if (terms_ok && spare_ok && contracts_bytes_zero(contract->reserved, sizeof contract->reserved)) return CONTRACTS_VALID;
+    return STAFF_CONTRACT_REASON_BAD_FIELD;
 }
 
 static bool optional_day_ok(int32_t day) {
@@ -61,28 +57,22 @@ static bool optional_day_ok(int32_t day) {
 }
 
 uint8_t contracts_contract_date_problem(const staff_contract *contract) {
-    if (!contracts_day_ok(contract->start_day) || !optional_day_ok(contract->end_day)) {
-        return STAFF_CONTRACT_REASON_BAD_DATE;
-    }
-    if (contract->end_day != 0 && contract->end_day < contract->start_day) return STAFF_CONTRACT_REASON_BAD_DATE;
-    if (!optional_day_ok(contract->register_day) || !optional_day_ok(contract->medical_day)) {
-        return STAFF_CONTRACT_REASON_BAD_DATE;
-    }
-    return CONTRACTS_VALID;
+    bool span_ok = contracts_day_ok(contract->start_day) && optional_day_ok(contract->end_day) &&
+                   (contract->end_day == 0 || contract->end_day >= contract->start_day);
+    if (span_ok && optional_day_ok(contract->register_day) && optional_day_ok(contract->medical_day)) return CONTRACTS_VALID;
+    return STAFF_CONTRACT_REASON_BAD_DATE;
 }
 
-bool contracts_overlaps(const contracts_book *book, const staff_contract *contract) {
+const staff_contract *contracts_overlaps(const contracts_book *book, const staff_contract *contract) {
     uint32_t used = contracts_used(book);
-    if (!contracts_declared_kind(contract->kind)) return false;
+    if (!contracts_declared_kind(contract->kind)) return NULL;
     for (uint32_t index = 0; index < used; index++) {
         const staff_contract *record = &book->contract[index];
         if (index + 1u == contract->contract || record->person != contract->person) continue;
-        if (!contracts_declared_kind(record->kind)) continue;
-        if (record->start_day > contracts_last_day(contract)) continue;
-        if (contract->start_day > contracts_last_day(record)) continue;
-        return true;
+        if (!contracts_declared_kind(record->kind) || record->start_day > contracts_last_day(contract)) continue;
+        if (contract->start_day <= contracts_last_day(record)) return record;
     }
-    return false;
+    return NULL;
 }
 
 bool contracts_row_ok(const staff_schedule_row *row) {

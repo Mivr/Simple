@@ -13,16 +13,20 @@ static uint8_t unknown_problem(const contracts_scene *scene, const staff_contrac
     return CONTRACTS_VALID;
 }
 
-static uint8_t put_problem(const contracts_scene *scene, const staff_contract *contract) {
+static uint8_t put_problem(const contracts_scene *scene, const staff_contract *contract, contracts_result *result) {
     const staff_contract *held;
+    const staff_contract *other;
     uint8_t problem = contracts_contract_problem(contract);
     if (problem == CONTRACTS_VALID) problem = contracts_contract_date_problem(contract);
     if (problem == CONTRACTS_VALID) problem = unknown_problem(scene, contract);
     if (problem != CONTRACTS_VALID) return problem;
     held = contracts_get(scene->book, contract->contract);
     if (held != NULL && held->person != contract->person) return STAFF_CONTRACT_REASON_FIXED;
-    if (contracts_overlaps(scene->book, contract)) return STAFF_CONTRACT_REASON_OVERLAP;
-    return CONTRACTS_VALID;
+    other = contracts_overlaps(scene->book, contract);
+    if (other == NULL) return CONTRACTS_VALID;
+    result->shifts = other->contract;
+    result->month_day = other->start_day > contract->start_day ? other->start_day : contract->start_day;
+    return STAFF_CONTRACT_REASON_OVERLAP;
 }
 
 static void put_decide(ev_out *out, const contracts_scene *scene, const contracts_request *request,
@@ -54,7 +58,7 @@ void contracts_on_put(const ev_view *view, const ev_head *head, const staff_put_
                                .subject = contract.contract};
     (void)head;
     if (!contracts_open_scene(&scene, view) || !contracts_call_holds(&event->call)) return;
-    result.reason = put_problem(&scene, &contract);
+    result.reason = put_problem(&scene, &contract, &result);
     if (result.reason != CONTRACTS_VALID) {
         (void)contracts_refuse(out, &request, &result);
         return;

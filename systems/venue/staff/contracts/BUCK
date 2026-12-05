@@ -68,6 +68,12 @@ c_test(
 )
 
 c_test(
+    name = "contracts_approved_on_test",
+    srcs = ["tests/contracts_approved_on_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "contracts_rows_test",
     srcs = ["tests/contracts_rows_test.c"],
     deps = [":bench"],

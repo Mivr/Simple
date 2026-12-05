@@ -181,7 +181,7 @@ static contracts_minutes minutes_for(uint32_t person, int32_t night, int64_t sta
     return minutes;
 }
 
-static void approved_cell(const staff_schedule_row *row) {
+static void approved_cell(const staff_schedule_row *row, int32_t approved_on) {
     rm_buf *out = start_row();
     int32_t night = eutime_night(row->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     contracts_minutes minutes = minutes_for(row->person, night, row->start_utc, row->end_utc);
@@ -198,7 +198,9 @@ static void approved_cell(const staff_schedule_row *row) {
     csv_position(out, row->position);
     rm_text(out, ";");
     minutes_of(out, &minutes);
-    rm_text(out, ";\n");
+    rm_text(out, ";");
+    if (approved_on != 0) rm_day(out, approved_on);
+    rm_text(out, "\n");
 }
 
 static void schedule(rm_buf *buf, rm_page *page, int32_t month_day) {
@@ -212,7 +214,7 @@ static void schedule(rm_buf *buf, rm_page *page, int32_t month_day) {
         const staff_schedule_row *row = NULL;
         contracts_rows_page one = {.rows = &row, .skip = skip, .cap = 1};
         if (contracts_approved_rows(rm_in()->book, month_day, &one) != 1u) break;
-        approved_cell(row);
+        approved_cell(row, contracts_approved_on(rm_in()->book, month_day));
         finish_row(buf, page);
     }
 }

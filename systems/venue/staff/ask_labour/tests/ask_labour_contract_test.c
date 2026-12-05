@@ -56,12 +56,11 @@ static void t_overlapping_records_are_refused_with_the_first_shared_day(ctest_t 
     staff_contract civil = bench_contract_of(BENCH_BAR_A, STAFF_KIND_CIVIL, "2026-10-15", 0);
     staff_contract full = bench_contract_of(BENCH_BAR_A, STAFF_KIND_FULL_TIME, "2026-11-01", 480);
     CHECK(test, with_contract());
-    CHECK(test, bench_refused(STAFF_TOOL_SET_CONTRACT, "{\"person\":2,\"kind\":\"owner\",\"start_date\":\"2026-10-31\"}",
-                              "Refused: Bar A (2) already has contract 1 on 2026-10-31; end it first. Nothing changed."));
-    CHECK(test, bench_refused(STAFF_TOOL_SET_CONTRACT,
-                              "{\"person\":2,\"kind\":\"full_time\",\"daily_hours\":8,\"start_date\":\"2026-09-01\","
+    CHECK(test, bench_overlap("{\"person\":2,\"kind\":\"owner\",\"start_date\":\"2026-10-31\"}", BENCH_BAR_A, 1,
+                              "2026-10-31"));
+    CHECK(test, bench_overlap("{\"person\":2,\"kind\":\"full_time\",\"daily_hours\":8,\"start_date\":\"2026-09-01\","
                               "\"end_date\":\"2026-10-05\"}",
-                              "Refused: Bar A (2) already has contract 1 on 2026-10-01; end it first. Nothing changed."));
+                              BENCH_BAR_A, 1, "2026-10-01"));
     CHECK(test, bench_put_is("{\"person\":2,\"kind\":\"civil\",\"start_date\":\"2026-10-15\"}", &civil));
     CHECK(test, bench_contract(&civil));
     full.position = BENCH_BOOTH;
@@ -74,8 +73,8 @@ static void t_an_overlap_with_a_person_without_a_name_names_the_number(ctest_t *
     staff_contract held = bench_contract_of(BENCH_DEE, STAFF_KIND_OWNER, "2026-10-01", 0);
     CHECK(test, bench_world("2026-12-01", 10) && bench_person(BENCH_DEE, "", "dee@example.test"));
     CHECK(test, bench_contract(&held));
-    CHECK(test, bench_refused(STAFF_TOOL_SET_CONTRACT, "{\"person\":4,\"kind\":\"owner\",\"start_date\":\"2026-11-01\"}",
-                              "Refused: person 4 (4) already has contract 1 on 2026-11-01; end it first. Nothing changed."));
+    CHECK(test, bench_overlap("{\"person\":4,\"kind\":\"owner\",\"start_date\":\"2026-11-01\"}", BENCH_DEE, 1,
+                              "2026-11-01"));
 }
 
 static void t_a_kind_without_hours_clears_the_hours(ctest_t *test) {

@@ -213,6 +213,10 @@ static void directly(const call_request *call, const fuzz_sending *send, fuzz_de
     seen->bytes = direct_book.reserved_bytes;
 }
 
+const contracts_book *fuzz_book(void) {
+    return &book_work;
+}
+
 bool fuzz_deliver(const call_request *call, const fuzz_sending *send, fuzz_delivered *seen) {
     memset(seen, 0, sizeof *seen);
     if ((send->flags & KIT_SHARE) == 0u) return through_kit(call, send, seen);

@@ -84,6 +84,27 @@ static void check_read_records(uint16_t tool, const staff_answered_records *answ
     fuzz_require(answered->part == STAFF_PART_SCHEDULE || answered->part == STAFF_PART_HOURS);
 }
 
+static void check_other_contract(const staff_answered_records *answered, const staff_contract *other) {
+    int32_t last = other->end_day == 0 ? STAFF_DAY_MAX : other->end_day;
+    fuzz_require(other->person == answered->person && other->kind >= STAFF_KIND_PART_TIME && other->kind <= STAFF_KIND_OWNER);
+    fuzz_require(answered->month_day >= other->start_day && answered->month_day <= last);
+}
+
+static void check_overlap(const staff_answered_records *answered) {
+    const staff_contract *other = NULL;
+    fuzz_require(answered->shifts >= 1u && answered->shifts <= CONTRACTS_CAP);
+    other = contracts_get(fuzz_book(), (uint16_t)answered->shifts);
+    fuzz_require(answered->reason == STAFF_CONTRACT_REASON_OVERLAP && other != NULL && day_ok(answered->month_day));
+    check_other_contract(answered, other);
+    fuzz_require(answered->contract <= CONTRACTS_CAP && answered->contract != answered->shifts);
+    fuzz_require(answered->minutes == 0u && answered->position == 0u && answered->late == 0u && answered->offset == 0u);
+}
+
+static void check_rule_refusal(uint16_t tool, const staff_answered_records *answered) {
+    fuzz_require(tool == STAFF_TOOL_APPROVE_SCHEDULE && answered->reason == 0u && month_ok(answered->month_day));
+    fuzz_require(answered->shifts > 0u && answered->minutes > 0u && answered->minutes <= answered->shifts);
+}
+
 static void check_records(uint16_t tool, const unsigned char *payload, uint32_t bytes) {
     staff_answered_records answered;
     const unsigned char *text = payload + sizeof answered;
@@ -95,8 +116,12 @@ static void check_records(uint16_t tool, const unsigned char *payload, uint32_t 
     check_text(answered.outcome, text, answered.text_bytes);
     if (answered.outcome == STAFF_OUTCOME_READ) check_read_records(tool, &answered);
     if (answered.outcome != STAFF_OUTCOME_REFUSED || internal(answered.outcome, text, answered.text_bytes)) return;
-    fuzz_require(tool == STAFF_TOOL_APPROVE_SCHEDULE && answered.text_bytes == 0u && month_ok(answered.month_day));
-    fuzz_require(answered.shifts > 0u && answered.minutes > 0u && answered.minutes <= answered.shifts);
+    fuzz_require(answered.text_bytes == 0u);
+    if (tool == STAFF_TOOL_SET_CONTRACT) {
+        check_overlap(&answered);
+    } else {
+        check_rule_refusal(tool, &answered);
+    }
 }
 
 static bool minutes_fit(const staff_put_contract *put) {
@@ -258,12 +283,24 @@ static bool tail_mismatch(const uint8_t *data, call_request prefix, const fuzz_s
     return true;
 }
 
+static void aim_at_overlap(model_call *call, uint8_t aim) {
+    static const uint8_t terms[][2] = {{2, 2}, {3, 0}};
+    const uint8_t *chosen = terms[(aim >> 2) & 1u];
+    call->picks[0] = 0;
+    call->picks[1] = (uint8_t)(2u + ((aim >> 3) & 1u));
+    call->picks[2] = chosen[0];
+    call->picks[3] = chosen[1];
+    call->picks[6] = 0;
+    call->picks[7] = 0;
+}
+
 static void run_structured(const uint8_t *data) {
     model_call call;
     call_request prefix;
     fuzz_delivered seen;
     fuzz_sending send = {.tail = (const unsigned char *)json, .flags = data[0]};
     model_choose(&call, data + 1);
+    if (call.tool == STAFF_TOOL_SET_CONTRACT && data[12] % 4u == 0u) aim_at_overlap(&call, data[12]);
     fuzz_keep_people();
     send.tail_bytes = model_json(&call, json, sizeof json);
     send.time_us = call.time_us;

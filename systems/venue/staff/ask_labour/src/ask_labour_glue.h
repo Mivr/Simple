@@ -87,8 +87,6 @@ void ask_labour_broken(const ask_labour_run *run);
 
 core_buf_t *ask_labour_failure(const ask_labour_run *run);
 void ask_labour_put(core_buf_t *text, const char *piece);
-void ask_labour_put_person(const ask_labour_run *run, core_buf_t *text, uint32_t person);
-void ask_labour_put_day(core_buf_t *text, int32_t day);
 void ask_labour_put_month(core_buf_t *text, int32_t day);
 
 void ask_labour_offset(const ask_labour_run *run, uint32_t *offset);
@@ -104,6 +102,7 @@ void ask_labour_contract_merge(const ask_labour_run *run, const ask_labour_contr
                                staff_contract *merged);
 void ask_labour_contract_checks(const ask_labour_run *run, const ask_labour_contract_args *args,
                                 const staff_contract *merged);
+bool ask_labour_overlap_refused(const ask_labour_run *run, const staff_contract *merged);
 
 void ask_labour_collect_rows(const ask_labour_run *run, int32_t month, ask_labour_rows *rows);
 

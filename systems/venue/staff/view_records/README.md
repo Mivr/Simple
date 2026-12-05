@@ -40,7 +40,9 @@ answers of the reads, of the argument errors and of the refusals it decides itse
 ### The refusals of `approve_schedule` with reason 0
 
 `ask_labour` decides three refusals before it sends a request. It answers `REFUSED` with reason 0 and the month; the view finds
-out which one holds from the state it reads (the same state the ask read, in the same step):
+out which one holds from the state it reads (the same state the ask read, in the same step). For the rule findings the ask
+also gives the count of blocking findings in `shifts` and of broken rules in `minutes`; the list does not fit an answer, so the
+view recomputes both from state and the chain test pins that they agree:
 
 1. blocking findings in the month (`contracts_findings` kept by `contracts_blocking`): text 528,
    `Refused: the schedule of <YYYY-MM> breaks <n> rule(s); nothing approved.` and one `- <RULE> <person> <when>` line each;
@@ -80,13 +82,11 @@ differences of minutes are made in 64 bits.
 
 ## Decisions where the contract is silent
 
-- **`approved_on` is empty.** The old export wrote the local day of `decided_utc` in the last column of the schedule part. The
-  approval of `staff.contracts` no longer holds `decided_utc` (D11, `staff_approval` has no time), so the view cannot write it.
-  The header keeps the column, every row ends with `;`. To restore the date the catalog's `staff_approval` needs a day (its
-  reserved bytes would hold it) and `contracts` must fill it from the head time; reported to the lead.
-- **The overlap text** needs the other contract and the first shared day, which the answer of the handler does not carry. The
-  view writes the old text only when the answer names the other contract (`shifts`) and the day (`month_day`), as `ask_labour`
-  must when it refuses an overlap itself; a refusal from the handler with those fields 0 reads
+- **`approved_on`** (T613f). The old export wrote the local day of `decided_utc` in the last column of the schedule part.
+  `staff_approval` has no time (D11); `contracts` keeps the local day of the approval's head time and the view reads it with
+  `contracts_approved_on`. A day of 0 (an approval of unknown time) leaves the column empty, and the row ends with `;`.
+- **The overlap text** names the other contract (`shifts`) and the first shared day (`month_day`); both producers fill them
+  (`ask_labour` and the `contracts` handler, T613f). An overlap answer with `shifts` 0 reads
   `the change is not valid (reason 4)`.
 - **A stored time outside 0 to 84,005 days** is clamped for the text (the old code printed the remainder of the raw value).
 - The hours part walks the persons that have a declared contract in the month, in order, instead of every person of the roster;
@@ -104,6 +104,7 @@ differences of minutes are made in 64 bits.
 | `src/view_records_glue.h`, `src/view_records_glue.c` | the glue of `runtime.md` 5.2: thunk, handler row, read rows, descriptor, emit function |
 | `tests/view_records_bench*.c`, `.h` | the bench: the kit with `contracts` and `shifts` as owners, stand-ins for `venue.calendar` and `venue.people`, staged states, a direct harness |
 | `tests/view_records_*_test.c` | list, contract, role, approve, export, page and budget, text, every byte of an argument error, broken, reply and descriptor |
+| `tests/view_records_chain_test.c` | the chain (T613f): one kit with `contracts`, `shifts`, `ask_labour` and the view, a call stepped through the producer and the view, the old texts byte for byte (an overlap refused by the ask and by the handler, text 528, an approval and its export with `approved_on`) |
 | `tests/view_records_model*.c`, `.h`, `tests/view_records_fuzz.c` | the model in standard C and the fuzz target (below) |
 
 ## Old cases not ported here

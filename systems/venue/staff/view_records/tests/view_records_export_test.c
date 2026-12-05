@@ -56,6 +56,30 @@ static void t_the_approved_rows_are_exported_with_their_hours(ctest_t *test) {
     CHECK(test, rb_says(&answered, "", expected));
 }
 
+static void t_the_approved_rows_end_with_the_day_of_the_approval(ctest_t *test) {
+    staff_answered_records answered = rb_export_answer(STAFF_PART_SCHEDULE, "2026-12-01", 0);
+    static char expected[400];
+    CHECK(test, rb_scene() && two_contracts(0) && friday_rows() && approved_month());
+    rb_book()->approved_on[0] = rb_day("2026-11-28");
+    CHECK(test, rb_publish());
+    (void)snprintf(expected, sizeof expected,
+                   "%sAlex Example;1;2026-12-04;21:00;03:00;barman;6:00;5:00;6:43;2026-11-28\n"
+                   "Sam Sample;2;2026-12-04;21:00;03:00;barman;6:00;5:00;6:43;2026-11-28\n",
+                   kScheduleHeader);
+    CHECK(test, rb_says(&answered, "", expected));
+}
+
+static void t_a_day_of_approval_outside_the_calendar_is_clamped(ctest_t *test) {
+    staff_answered_records answered = rb_export_answer(STAFF_PART_SCHEDULE, "2026-12-01", 0);
+    CHECK(test, rb_scene() && two_contracts(0) && friday_rows() && approved_month());
+    rb_book()->approved_on[0] = INT32_MAX;
+    CHECK(test, rb_publish());
+    CHECK(test, rb_contains(&answered, ";6:43;2199-12-31\n"));
+    rb_book()->approved_on[0] = -1;
+    CHECK(test, rb_publish());
+    CHECK(test, rb_contains(&answered, ";6:43;1970-01-01\n"));
+}
+
 static void t_the_hours_are_exported_from_the_recorded_shifts(ctest_t *test) {
     staff_answered_records answered = rb_export_answer(STAFF_PART_HOURS, "2026-12-01", 0);
     static char expected[800];
@@ -188,6 +212,8 @@ static void t_two_contracts_of_a_person_are_summed_each_on_its_own_nights(ctest_
 CTEST_SUITE("view_records_export",
             {"a_month_without_approval_exports_the_header_and_not_approved", t_a_month_without_approval_exports_the_header_and_not_approved},
             {"the_approved_rows_are_exported_with_their_hours", t_the_approved_rows_are_exported_with_their_hours},
+            {"the_approved_rows_end_with_the_day_of_the_approval", t_the_approved_rows_end_with_the_day_of_the_approval},
+            {"a_day_of_approval_outside_the_calendar_is_clamped", t_a_day_of_approval_outside_the_calendar_is_clamped},
             {"the_hours_are_exported_from_the_recorded_shifts", t_the_hours_are_exported_from_the_recorded_shifts},
             {"a_person_without_a_contract_is_not_in_the_hours", t_a_person_without_a_contract_is_not_in_the_hours},
             {"no_summarised_contract_leaves_the_periods_header_alone", t_no_summarised_contract_leaves_the_periods_header_alone},

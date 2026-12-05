@@ -165,6 +165,12 @@ bool bench_broken(uint16_t tool, const char *arguments) {
     return answered(tool, arguments, STAFF_OUTCOME_REFUSED, internal_failure);
 }
 
+bool bench_overlap(const char *arguments, uint32_t person, uint16_t other, const char *first_shared) {
+    staff_answered_records answer = {.outcome = STAFF_OUTCOME_REFUSED, .reason = STAFF_CONTRACT_REASON_OVERLAP,
+                                     .person = person, .shifts = other, .month_day = bench_day(first_shared)};
+    return bench_records(STAFF_TOOL_SET_CONTRACT, arguments, &answer);
+}
+
 bool bench_records(uint16_t tool, const char *arguments, const staff_answered_records *answer) {
     staff_answered_records fixed = *answer;
     fixed.call = bench_call(tool, (uint32_t)strlen(arguments));

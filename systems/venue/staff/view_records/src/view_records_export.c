@@ -98,7 +98,13 @@ void view_records_put_minutes(rows *builder, const contracts_minutes *minutes) {
     view_records_put_hm(builder, minutes->converted);
 }
 
-static void view_records_put_approved_row(view_records_export *part, const staff_schedule_row *row) {
+static void view_records_put_approved_on(rows *builder, int32_t approved_on) {
+    rows_literal(builder, ";");
+    if (approved_on != 0) view_records_put_date(builder, approved_on);
+    rows_literal(builder, "\n");
+}
+
+static void view_records_put_approved_row(view_records_export *part, const staff_schedule_row *row, int32_t approved_on) {
     rows *builder = part->builder;
     int32_t night = eutime_night(row->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     const staff_contract *contract = contracts_of(part->subject->book, row->person, night);
@@ -116,13 +122,14 @@ static void view_records_put_approved_row(view_records_export *part, const staff
     view_records_put_csv_position(part, row->position);
     rows_literal(builder, ";");
     view_records_put_minutes(builder, &minutes);
-    rows_literal(builder, ";\n");
+    view_records_put_approved_on(builder, approved_on);
 }
 
 void view_records_export_schedule(view_records_export *part) {
     const contracts_book *book = part->subject->book;
     int32_t month_day = part->subject->answered->month_day;
     const staff_approval *approval = contracts_approval_of(book, month_day);
+    int32_t approved_on = contracts_approved_on(book, month_day);
     const staff_schedule_row *row = NULL;
     contracts_rows_page page = {.rows = &row, .skip = 0, .cap = 1};
     rows_literal(part->builder, "person;contract;date;start;end;position;worked;night;converted;approved_on\n");
@@ -133,7 +140,7 @@ void view_records_export_schedule(view_records_export *part) {
     for (page.skip = 0; page.skip < approval->shifts; page.skip++) {
         if (contracts_approved_rows(book, month_day, &page) != 1u) break;
         if (!view_records_page_begin(part)) continue;
-        view_records_put_approved_row(part, row);
+        view_records_put_approved_row(part, row, approved_on);
         view_records_page_end(part);
     }
 }

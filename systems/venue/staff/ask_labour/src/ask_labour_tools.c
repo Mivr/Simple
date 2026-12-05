@@ -64,7 +64,7 @@ void ask_labour_set_contract(const ask_labour_run *run) {
     ask_labour_contract_read(run, &args);
     ask_labour_contract_merge(run, &args, &merged);
     ask_labour_contract_checks(run, &args, &merged);
-    if (ask_labour_refused(run)) return;
+    if (ask_labour_refused(run) || ask_labour_overlap_refused(run, &merged)) return;
     put = ask_labour_request_of(run, &merged);
     (void)ask_labour_emit_staff_contracts_put(run->out, &put);
 }
