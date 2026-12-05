@@ -74,12 +74,6 @@ typedef struct {
     uint8_t reserved[4];
 } pos_answered_categories;
 
-typedef struct {
-    uint32_t person;
-    uint16_t toolset;
-    uint16_t tool;
-} pos_imported_call;
-
 _Static_assert(sizeof(pos_request_add) == 104, "pos_request_add is 104 bytes");
 _Static_assert(offsetof(pos_request_add, unit) == 44, "pos_request_add.unit is at 44");
 _Static_assert(offsetof(pos_request_add, name) == 48, "pos_request_add.name is at 48");
@@ -99,8 +93,5 @@ _Static_assert(offsetof(pos_answered_products, reserved) == 61, "pos_answered_pr
 _Static_assert(sizeof(pos_answered_categories) == 48, "pos_answered_categories is 48 bytes");
 _Static_assert(offsetof(pos_answered_categories, reason) == 43, "pos_answered_categories.reason is at 43");
 _Static_assert(offsetof(pos_answered_categories, reserved) == 44, "pos_answered_categories.reserved is at 44");
-_Static_assert(sizeof(pos_imported_call) == 8, "pos_imported_call is 8 bytes");
-_Static_assert(offsetof(pos_imported_call, toolset) == 4, "pos_imported_call.toolset is at 4");
-_Static_assert(offsetof(pos_imported_call, tool) == 6, "pos_imported_call.tool is at 6");
 
 #endif

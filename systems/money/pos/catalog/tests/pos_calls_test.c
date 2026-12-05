@@ -142,20 +142,6 @@ static void t_answered_categories_bounds_its_outcome_and_text(ctest_t *test) {
     CHECK_EQ_I64(test, pos_kit_with(entry, "call.address.system", 0), EVCAT_OUT_OF_RANGE);
 }
 
-static void t_imported_call_is_recorded_only_and_unbounded(ctest_t *test) {
-    const ev_entry *entry = &pos_imported_call_entry;
-    CHECK_EQ_STR(test, entry->name, "pos.imported_call");
-    CHECK_EQ_I64(test, entry->border, EV_INTERNAL);
-    CHECK_EQ_I64(test, entry->use, EV_RECORDED_ONLY);
-    CHECK_EQ_U64(test, entry->field_count, 3);
-    CHECK_EQ_STR(test, entry->fields[0].name, "person");
-    CHECK_EQ_STR(test, entry->fields[1].name, "toolset");
-    CHECK_EQ_STR(test, entry->fields[2].name, "tool");
-    CHECK_EQ_I64(test, pos_kit_with(entry, "tool", UINT16_MAX), EVCAT_VALID);
-    CHECK_EQ_I64(test, pos_kit_with(entry, "person", UINT32_MAX), EVCAT_VALID);
-    CHECK(test, !entry->fields[0].bounded && !entry->fields[1].bounded && !entry->fields[2].bounded);
-}
-
 static void t_the_outcomes_and_removal_reasons_are_the_ones_the_views_print(ctest_t *test) {
     CHECK_EQ_U64(test, POS_OUTCOME_READ, 1);
     CHECK_EQ_U64(test, POS_OUTCOME_CHANGED, 2);
@@ -186,6 +172,5 @@ CTEST_SUITE("pos_calls",
              t_answered_products_bounds_its_outcome_offset_and_text},
             {"answered_categories_follows_the_call_prefix", t_answered_categories_follows_the_call_prefix},
             {"answered_categories_bounds_its_outcome_and_text", t_answered_categories_bounds_its_outcome_and_text},
-            {"imported_call_is_recorded_only_and_unbounded", t_imported_call_is_recorded_only_and_unbounded},
             {"the_outcomes_and_removal_reasons_are_the_ones_the_views_print",
              t_the_outcomes_and_removal_reasons_are_the_ones_the_views_print})
