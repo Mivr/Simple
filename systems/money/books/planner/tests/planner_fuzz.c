@@ -7,7 +7,9 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { WILD_FROM = 192, STORED_FIRST_MAX = 24, OPS_MAX = 64, MODEL_OPS = 9 };
+enum { WILD_FROM = 192, STORED_FIRST_MAX = 24, OPS_MAX = 64, MODEL_OPS = 9, MODEL_BULK_MAX = 80 };
+
+static const int64_t MODEL_REFUSED_CENTS = -10000000001;
 
 static model_world model;
 
@@ -73,8 +75,8 @@ static void model_line_op(fuzz_cursor *cursor) {
 }
 
 static void model_bulk_op(fuzz_cursor *cursor) {
-    uint32_t count = fuzz_byte(cursor) % 32u + 1u;
-    int64_t cents = fuzz_cents(cursor);
+    uint32_t count = fuzz_byte(cursor) % MODEL_BULK_MAX + 1u;
+    int64_t cents = fuzz_byte(cursor) < 96u ? MODEL_REFUSED_CENTS - (int64_t)fuzz_word(cursor) : fuzz_cents(cursor);
     int32_t day = MODEL_FIRST_DAY + (int32_t)(fuzz_word(cursor) % MODEL_DAYS);
     if (model.n_lines > 0u && fuzz_byte(cursor) < 160u) day = model.lines[model.n_lines - 1u].day;
     for (uint32_t made = 0; made < count; made++) model_put_line(cents, day);
