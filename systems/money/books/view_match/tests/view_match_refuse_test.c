@@ -35,10 +35,13 @@ static books_answered suggest(uint32_t offset) {
 static void t_a_long_suggestion_list_is_cut_with_its_offset(ctest_t *test) {
     books_answered answered = suggest(0);
     const char *text;
+    const char *note;
     CHECK(test, world() && many_lines());
     text = vm_says(&answered);
+    note = strstr(text, " more not shown; call again with offset ");
     CHECK(test, strlen(text) <= 24000u);
-    CHECK(test, strstr(text, " more not shown; call again with offset ") != NULL);
+    CHECK(test, note != NULL);
+    CHECK(test, note != NULL && (size_t)(note - text) <= 24000u - 128u);
 }
 
 static void t_the_next_page_starts_at_the_offset(ctest_t *test) {

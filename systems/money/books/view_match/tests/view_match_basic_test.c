@@ -115,11 +115,15 @@ static void t_a_text_not_as_long_as_its_length_is_not_available(ctest_t *test) {
 
 static void t_a_void_without_a_known_reason_is_not_available(ctest_t *test) {
     books_answered answered = vm_answered(VIEW_MATCH_TOOL_VOID, BOOKS_OUTCOME_DONE);
-    CHECK(test, world());
+    vm_statement_seed statement = {.account = 1, .from = "2026-11-01", .until = "2026-11-30", .n_lines = 1};
+    vm_line_seed line = {.statement = 1, .booked = "2026-11-05", .amount_cents = 100, .seq = 1, .kind = 1};
+    CHECK(test, world() && vm_statement(&statement) == 1 && vm_line(&line) == 1);
     answered.what = BOOKS_VOID_LINE;
     answered.subject = 1;
     answered.reason = 0;
     CHECK(test, vm_broken_reply(&answered, "", false));
+    answered.reason = BOOKS_VOID_OTHER;
+    CHECK(test, strncmp(vm_says(&answered), "Voided line 1 (other).\n", 23) == 0);
 }
 
 static void t_a_missing_read_is_not_available(ctest_t *test) {
@@ -135,7 +139,21 @@ static void t_a_missing_read_is_not_available(ctest_t *test) {
     CHECK(test, is_error && text.len == strlen(vm_not_available) && memcmp(text.ptr, vm_not_available, text.len) == 0);
 }
 
+static void t_a_missing_scratch_is_not_available(ctest_t *test) {
+    books_answered answered = vm_answered(VIEW_MATCH_TOOL_VOID, BOOKS_OUTCOME_REFUSED);
+    vm_direct given = {.tail = (const unsigned char *)"", .without_scratch = true};
+    static vm_capture capture;
+    core_str_t text;
+    bool is_error = false;
+    CHECK(test, world());
+    answered.refusal = PLANNER_FAIL_IN_MATCH;
+    vm_direct_run(&answered, &given, &capture);
+    CHECK(test, vm_render_payload(capture.bytes, capture.reserved_bytes, &text, &is_error));
+    CHECK(test, is_error && text.len == strlen(vm_not_available) && memcmp(text.ptr, vm_not_available, text.len) == 0);
+}
+
 CTEST_SUITE("view_match_basic",
+            {"a_missing_scratch_is_not_available", t_a_missing_scratch_is_not_available},
             {"a_text_not_as_long_as_its_length_is_not_available", t_a_text_not_as_long_as_its_length_is_not_available},
             {"a_void_without_a_known_reason_is_not_available", t_a_void_without_a_known_reason_is_not_available},
             {"a_missing_read_is_not_available", t_a_missing_read_is_not_available},

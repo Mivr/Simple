@@ -135,6 +135,12 @@ static model_reply text_model(const fuzz_call *call) {
     return reply;
 }
 
+static bool void_holds(const books_answered *answered) {
+    bool line = answered->what == BOOKS_VOID_LINE && answered->subject >= 1u && answered->subject <= LINES_SEEDED;
+    bool statement = answered->what == BOOKS_VOID_STATEMENT && answered->subject == 1u;
+    return (line || statement) && answered->reason >= 1u && answered->reason <= 3u;
+}
+
 static model_reply outcome_model(const fuzz_call *call) {
     const books_answered *answered = &call->answered;
     uint16_t tool = answered->call.ticket.tool;
@@ -146,6 +152,7 @@ static model_reply outcome_model(const fuzz_call *call) {
     }
     if (answered->outcome == BOOKS_OUTCOME_READ) return broken;
     if (tool == VIEW_MATCH_TOOL_VOID && call->tail_bytes != 0u) return broken;
+    if (tool == VIEW_MATCH_TOOL_VOID && answered->outcome == BOOKS_OUTCOME_DONE && !void_holds(answered)) return broken;
     return (model_reply){.is_error = answered->outcome == BOOKS_OUTCOME_REFUSED};
 }
 
