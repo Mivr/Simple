@@ -91,6 +91,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "icash_request_text_test",
+    srcs = ["tests/icash_request_text_test.c"],
+    deps = [":icash_request"],
+)
+
 c_library(
     name = "fuzzkit",
     srcs = [

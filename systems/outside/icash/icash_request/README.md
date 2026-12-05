@@ -37,10 +37,12 @@ Every call but the login carries `&ses=<PERCENT(TAKEN data.session_id)>`. Dates 
 summer rule) as `YYYY-MM-DD HH:MM:SS`; a `from_utc` of 0 means `now_utc` minus 7 days (`COMPLETED`) or 1 day
 (`DELETED`). The budget is capped at 15 s; `starts` is copied from the go.
 
-A go is refused (the step is refused, nothing is emitted) when its service is not 1, its operation is above 10, its
-`now_utc` is not positive, a reserved byte of its argument is not zero, a date is outside `0 < utc < 7258032000`, the
-nonce cannot advance, the body does not fit, or the change or category is not one to send (not `WAITING`, another rev,
-a local group, the wrong kind or `pos_id` for the operation, not pushable).
+A go is answered with one `outcall.result` `REFUSED` (`exchanged` 0, everything else zero, nothing sent) when its
+service is not 1, its operation is above 10, its `now_utc` is not positive, a reserved byte of its argument is not
+zero, a date is outside `0 < utc < 7258032000`, the nonce cannot advance, the body does not fit, a read is absent or
+the scratch is short, or the change or category is not one to send (not `WAITING`, another rev, a local group, the
+wrong kind or `pos_id` for the operation, not pushable). Only when the engine refuses the reservation of an output
+does a go end with nothing emitted.
 
 ## The session (design choice)
 
@@ -65,12 +67,25 @@ The design does not say who logs in. Here the request module does it, so that th
 `ICASH_RECEIPTS_FROM` is gone (`from_utc` 0 means 7 days back); the configuration and map checks are gone (the secrets
 are the host's); the login is its own call, and the call that needed it is answered `SESSION_LOST`; a login failure is
 reported on the next go; reserved bytes must be zero; dates are bounded to 1970–2199; `NOT_CONFIGURED` ends the session.
-The old cases about configuration keys and the receipts-from date have no counterpart.
+
+
+| Old case (`icashwire`) | Here |
+|---|---|
+| `login_replaces_the_wanted_op_while_no_session_is_open` | `a_go_without_a_session_asks_for_a_login`, `a_login_go_sends_the_login` |
+| `an_open_state_without_a_session_value_logs_in` | none: the session value is the driver's (`TAKEN data.session_id`) |
+| `completed_from_zero_uses_local_midnight_of_the_key` | none: `ICASH_RECEIPTS_FROM` is gone |
+| `no_secret_reaches_the_session` | `no_secret_in_any_event` |
+| `without_a_catalog_slice_a_group_write_is_refused` | `without_a_waiting_category_a_group_write_is_refused` |
+| `null_arguments_are_refused`, `a_request_that_does_not_fit_the_scratch_is_refused` | `a_missing_read_or_a_short_scratch_is_refused` |
+| `each_missing_required_key_is_refused`, `invalid_credentials_are_refused`, the map and tip cases | none: the secrets are the host's and the builder holds no configuration |
+| `signature_*` | the signature is the driver's template; `fx_head` holds the old vector and every build test checks it |
+| `local_text_*` | `local_text_writes_wall_time_in_winter_and_summer`, `local_text_refuses_no_room_and_a_time_outside_the_calendar` |
+| the other build and group build cases | kept under their names |
 
 ## Files
 
 `src/icash_request_plan.c` (checks of a go, plan, nonce), `_fold.c` (the session), `_on.c` (the handler), `_form.c`
 (form fields), `_push.c` (changes and categories), `_wire.c` (methods, templates, the fixed part), `_text.c` (local
 time), `_glue.c` (the descriptor). Tests: `build`, `groups`, `refuse`, `session`, `conversation`, `module`, `stored`,
-`trap`; the fuzz `icash_request_fuzz` compares the module with a model of its own (`tests/icash_request_model*.c`), on a
+`trap`, `text`; the fuzz `icash_request_fuzz` compares the module with a model of its own (`tests/icash_request_model*.c`), on a
 direct path for most inputs and through the kit for one in sixteen.
