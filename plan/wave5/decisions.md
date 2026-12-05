@@ -2619,3 +2619,21 @@ What Simple fixes, and where:
   file port) or for the owner to sign as an exemption.
 - The gate is adding two scope-file forms for Simple: several applications each with its own cap, and a table kind
   for a system's `system/`, `foreign/` and `shared/` packages.
+
+## Notes from T676b
+
+- T676b (28b4ef0f): `systems/outside/system` declares Outside: four subsystems (5, 4, 4 and 4 instances; `sync` is
+  slot 3's call module, AP2), three shared modules, the three `outcall.queue` instances (`initial` names system 3),
+  10 inputs and 3 outlets of 4.8, and three fold-only binds of the `sync.run_wanted` slot (`icash.sync`, `d1.sync`,
+  `viva.sync`). Scratch 262,400 bytes (`sync_ask`); `inbox_inputs` 4, `inbox_bytes` 196,608.
+- **`step_bytes` is 1,048,576, not 4.8's 2,097,152:** the largest bound is the d1 tick, 694,856 with the reservation
+  (AU2: the next power of two). 4.8's figure was an estimate; the pinned bounds in `outside_bounds_test` decide.
+- Strict build with generated stand-ins for Venue, Money and Front (club order; Outside is system 3); routes both
+  ways; `signin.fetch_now` reaches Front's `mcp` and Front's catalogs allow it. **For T676c:** the real Front handler.
+- **No `initial` for `d1.brands`, `viva.config`, `icash.tills`:** they hold the venue's configuration, which this
+  public repository cannot carry; they start unconfigured. **For T676c and the deployment (phase 6):** the club
+  application fills them from the host's configuration (never from a committed file).
+- `calendar.drop_event` and `calendar.drop_series` are in `outside_foreign` but no Outside module emits them, so no
+  route (an unfed route fails the plan). **Open:** which old behaviour they served; checked in T676c's parity.
+- `evwire` strict mode does not report a missing `declare.row` route (known since T605f); pinned by a test here.
+- Whole tree at this merge (68836cb0): 2,469 result files and 20,338 tests per mode, all pass.
