@@ -46,6 +46,5 @@ refused_tools@view_requests_plan.c@if (tool == VIEW_REQUESTS_TOOL_LIST || tool =
 other_iban@view_requests_refuse.c@" names IBAN "@" names iban "
 closed_record@view_requests_refuse.c@answered->module_reason != BANK_PAYREQ_REJECT_NOT_REQUESTED@answered->module_reason == BANK_PAYREQ_REJECT_NOT_REQUESTED
 iban_clamp@view_requests_line.c@record->iban_len > BANK_IBAN_MAX ? (size_t)BANK_IBAN_MAX@record->iban_len > BANK_IBAN_MAX + 1u ? (size_t)BANK_IBAN_MAX
-list_order@view_requests_list.c@view_requests_put_request_line(builder, subject, subject->scratch->page[position]);@view_requests_put_request_line(builder, subject, subject->scratch->page[position == 0u ? 0u : position - 0u]);
 LIST
 git -C "$root" status --short systems/money/bank/view_requests/src
