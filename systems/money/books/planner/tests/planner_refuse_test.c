@@ -33,18 +33,18 @@ static bool refusal_world(void) {
 }
 
 static const refusal_case cases[] = {
-    {{{0, 1, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, BOOKS_MEMBER_REASON, 0, {0}}}, 2, BOOKS_REASON_FEE, 0, PLANNER_FAIL_CLOSED, 0, 0},
-    {{{0, 5, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, BOOKS_MEMBER_REASON, 0, {0}}}, 2, BOOKS_REASON_FEE, 0, PLANNER_FAIL_HELD, 0, 0},
-    {{{0, 6, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, BOOKS_MEMBER_REASON, 0, {0}}}, 2, BOOKS_REASON_FEE, 0, PLANNER_FAIL_VOIDED, 0, 0},
+    {{{0, 1, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, 0, 0, {0}}}, 1, BOOKS_REASON_FEE, 0, PLANNER_FAIL_CLOSED, 0, 0},
+    {{{0, 5, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, 0, 0, {0}}}, 1, BOOKS_REASON_FEE, 0, PLANNER_FAIL_HELD, 0, 0},
+    {{{0, 6, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, 0, 0, {0}}}, 1, BOOKS_REASON_FEE, 0, PLANNER_FAIL_VOIDED, 0, 0},
     {{{0, 2, BOOKS_MEMBER_LINE, 0, {0}}, {0, 1, BOOKS_MEMBER_INVOICE, 0, {0}}}, 2, 0, 0, PLANNER_FAIL_UNUSABLE, 1, 0},
     {{{0, 2, BOOKS_MEMBER_LINE, 0, {0}}, {0, 1, BOOKS_MEMBER_REQUEST, 0, {0}}}, 2, 0, 0, PLANNER_FAIL_CANCELLED, 1, 0},
-    {{{3100, 2, BOOKS_MEMBER_LINE, 1, {0}}, {0, 0, BOOKS_MEMBER_REASON, 0, {0}}}, 2, BOOKS_REASON_FEE, 0, PLANNER_FAIL_OVER, 0, 3000},
-    {{{0, 3, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, BOOKS_MEMBER_REASON, 0, {0}}}, 2, BOOKS_REASON_FEE, 0, PLANNER_FAIL_SIGN, 1, 0},
+    {{{3100, 2, BOOKS_MEMBER_LINE, 1, {0}}, {0, 0, 0, 0, {0}}}, 1, BOOKS_REASON_FEE, 0, PLANNER_FAIL_OVER, 0, 3000},
+    {{{0, 3, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, 0, 0, {0}}}, 1, BOOKS_REASON_FEE, 0, PLANNER_FAIL_SIGN, 1, 0},
     {{{0, 4, BOOKS_MEMBER_LINE, 0, {0}}, {0, 2, BOOKS_MEMBER_LINE, 0, {0}}}, 2, 0, 0, PLANNER_FAIL_SPAN, 1, 0},
-    {{{0, 3, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, BOOKS_MEMBER_REASON, 0, {0}}}, 2, BOOKS_REASON_CARD_INCOME, 0, PLANNER_FAIL_NIGHT, 0, 0},
-    {{{0, 2, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, BOOKS_MEMBER_REASON, 0, {0}}}, 2, BOOKS_REASON_UNDOCUMENTED, 1, PLANNER_FAIL_PAYEE, 0, 0},
-    {{{0, 2, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, BOOKS_MEMBER_REASON, 0, {0}}}, 2, BOOKS_REASON_OTHER, 0, PLANNER_FAIL_NOTE, 0, 0},
-    {{{0, 2, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, BOOKS_MEMBER_REASON, 0, {0}}}, 2, BOOKS_REASON_COUNT_DIFFERENCE, 0, PLANNER_FAIL_UNUSABLE, 1, 0},
+    {{{0, 3, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, 0, 0, {0}}}, 1, BOOKS_REASON_CARD_INCOME, 0, PLANNER_FAIL_NIGHT, 0, 0},
+    {{{0, 2, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, 0, 0, {0}}}, 1, BOOKS_REASON_UNDOCUMENTED, 1, PLANNER_FAIL_PAYEE, 0, 0},
+    {{{0, 2, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, 0, 0, {0}}}, 1, BOOKS_REASON_OTHER, 0, PLANNER_FAIL_NOTE, 0, 0},
+    {{{0, 2, BOOKS_MEMBER_LINE, 0, {0}}, {0, 0, 0, 0, {0}}}, 1, BOOKS_REASON_COUNT_DIFFERENCE, 0, PLANNER_FAIL_UNUSABLE, 1, 0},
 };
 
 static bool refused_as(const refusal_case *given) {
@@ -56,7 +56,7 @@ static bool refused_as(const refusal_case *given) {
     answered = direct_match(given->members, given->count, &why);
     if (!direct_sound() || direct_total() != 1 || scene_matches()->n_members != members) return false;
     if (answered->outcome != BOOKS_OUTCOME_REFUSED || answered->refusal != given->refusal) return false;
-    if (answered->item != given->item || answered->count != given->count) return false;
+    if (answered->item != given->item || answered->count != given->count + (given->reason != 0 ? 1u : 0u)) return false;
     return given->given == 0 || answered->amount_cents == given->given;
 }
 
@@ -87,16 +87,16 @@ static bool three_fee_lines(void) {
 }
 
 static void t_a_failing_sink_stops_the_match(ctest_t *test) {
-    books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, 1), scene_member(BOOKS_MEMBER_REASON, 0)};
+    books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, 1)};
     scene_why fee = scene_reason(BOOKS_REASON_FEE);
     books_recon_rejected rejected;
     CHECK(test, three_fee_lines());
     direct_drop_reads(true);
-    CHECK_EQ_U64(test, direct_match(members, 2, &fee)->outcome, BOOKS_OUTCOME_BROKEN);
+    CHECK_EQ_U64(test, direct_match(members, 1, &fee)->outcome, BOOKS_OUTCOME_BROKEN);
     CHECK(test, direct_sound() && direct_total() == 1);
     direct_drop_reads(false);
     scene_matches()->n_matches = RECON_MATCHES_CAP;
-    CHECK_EQ_U64(test, direct_match(members, 2, &fee)->refusal, PLANNER_FAIL_REJECTED);
+    CHECK_EQ_U64(test, direct_match(members, 1, &fee)->refusal, PLANNER_FAIL_REJECTED);
     CHECK_EQ_U64(test, direct_answer()->reopens, BOOKS_RECON_REJECT_FULL);
     CHECK(test, direct_find(BOOKS_RECON_REJECTED, 0, &rejected, sizeof rejected));
     CHECK(test, rejected.reason == BOOKS_RECON_REJECT_FULL && rejected.request == BOOKS_REQUEST_MATCH);
@@ -104,12 +104,12 @@ static void t_a_failing_sink_stops_the_match(ctest_t *test) {
 }
 
 static void t_a_failed_member_stops_with_the_old_words(ctest_t *test) {
-    books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, 1), scene_member(BOOKS_MEMBER_REASON, 0)};
+    books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, 1)};
     scene_why fee = scene_reason(BOOKS_REASON_FEE);
     const books_answered *answered;
     CHECK(test, three_fee_lines());
     scene_matches()->n_members = RECON_MEMBERS_CAP - 1u;
-    answered = direct_match(members, 2, &fee);
+    answered = direct_match(members, 1, &fee);
     CHECK(test, direct_sound() && answered->outcome == BOOKS_OUTCOME_REFUSED);
     CHECK(test, answered->refusal == PLANNER_FAIL_INCOMPLETE && answered->item == 1 && answered->count == 2);
     CHECK_EQ_U64(test, answered->match, 1);
@@ -119,13 +119,13 @@ static void t_a_failed_member_stops_with_the_old_words(ctest_t *test) {
 
 static void t_each_stops_at_the_member_that_fails(ctest_t *test) {
     books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, 1), scene_member(BOOKS_MEMBER_LINE, 2),
-                                    scene_member(BOOKS_MEMBER_LINE, 3), scene_member(BOOKS_MEMBER_REASON, 0)};
+                                    scene_member(BOOKS_MEMBER_LINE, 3)};
     scene_why fee = scene_reason(BOOKS_REASON_FEE);
     const books_answered *answered;
     fee.each = 1;
     CHECK(test, three_fee_lines());
     scene_matches()->n_members = RECON_MEMBERS_CAP - 3u;
-    answered = direct_match(members, 4, &fee);
+    answered = direct_match(members, 3, &fee);
     CHECK(test, direct_sound() && answered->outcome == BOOKS_OUTCOME_REFUSED);
     CHECK(test, answered->status == 1 && answered->added == 1 && answered->offset == 1 && answered->count == 3);
     CHECK(test, answered->refusal == PLANNER_FAIL_INCOMPLETE && answered->match == 2 && answered->item == 1);
@@ -133,14 +133,14 @@ static void t_each_stops_at_the_member_that_fails(ctest_t *test) {
 }
 
 static void t_a_note_not_answered_is_a_warning(ctest_t *test) {
-    books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, 1), scene_member(BOOKS_MEMBER_REASON, 0)};
+    books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, 1)};
     scene_why other = scene_reason(BOOKS_REASON_OTHER);
     books_recon_member_added added;
     core_str_t stored;
     other.note = "gift card";
     CHECK(test, scene_open() && scene_match_world());
     CHECK_EQ_U64(test, scene_line(1, "2026-11-03", -1250, SCENE_KIND_FEE), 1);
-    CHECK_EQ_U64(test, direct_match(members, 2, &other)->outcome, BOOKS_OUTCOME_DONE);
+    CHECK_EQ_U64(test, direct_match(members, 1, &other)->outcome, BOOKS_OUTCOME_DONE);
     CHECK(test, direct_find(BOOKS_RECON_MEMBER_ADDED, 0, &added, sizeof added) && added.note_len == 0);
     CHECK(test, direct_find(BOOKS_RECON_MEMBER_ADDED, 1, &added, sizeof added) && added.note_len == 9);
     stored = recon_text(scene_matches(), 1, BOOKS_RECON_TEXT_NOTE);

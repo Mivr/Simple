@@ -5,26 +5,31 @@
 enum { PLANNER_EACH_MODE = 1 };
 
 static bool planner_match_holds(const books_match *event, uint32_t tail_bytes) {
+    uint32_t members = (uint32_t)event->member_count + (event->reason != 0u ? 1u : 0u);
     if (!planner_call_holds(&event->call) || event->reserved[0] != 0u || event->reserved[1] != 0u) return false;
-    if (event->member_count == 0u || event->member_count > BOOKS_MATCH_MEMBERS_MAX) return false;
+    if (event->member_count == 0u || members > BOOKS_MATCH_MEMBERS_MAX) return false;
     if (event->note_len > BOOKS_NOTE_MAX || event->each > 1u || event->reason_cents_given > 1u) return false;
     return tail_bytes == (uint32_t)event->member_count * sizeof(books_match_member);
 }
 
 static void planner_plan_of(planner_run *run, const books_match *event, const unsigned char *tail) {
     rules_plan *plan = &run->scratch->plan;
+    books_match_member *reason;
     rules_plan_clear(plan);
     plan->reason = event->reason;
     plan->undocumented = event->undocumented;
     plan->night = event->night;
     plan->payee = event->payee;
-    for (uint32_t member = 0; member < event->member_count && member < RULES_PLAN_MAX; member++) {
-        books_match_member *held = &plan->members[plan->count++];
-        memcpy(held, tail + (size_t)member * sizeof *held, sizeof *held);
-        if (held->kind != BOOKS_MEMBER_REASON || event->reason_cents_given == 0u) continue;
-        held->amount_cents = event->reason_cents;
-        held->amount_given = 1;
+    for (uint32_t member = 0; member < event->member_count && plan->count < RULES_PLAN_MAX; member++) {
+        memcpy(&plan->members[plan->count++], tail + (size_t)member * sizeof(books_match_member),
+               sizeof(books_match_member));
     }
+    if (event->reason == 0u || plan->count >= RULES_PLAN_MAX) return;
+    reason = &plan->members[plan->count++];
+    memset(reason, 0, sizeof *reason);
+    reason->kind = BOOKS_MEMBER_REASON;
+    reason->amount_cents = event->reason_cents_given != 0u ? event->reason_cents : 0;
+    reason->amount_given = event->reason_cents_given;
 }
 
 static void planner_match_one(planner_run *run, books_answered *answered) {

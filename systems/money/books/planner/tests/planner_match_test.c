@@ -39,8 +39,7 @@ static void t_an_unbalanced_match_is_refused_with_its_difference(ctest_t *test) 
     CHECK_EQ_STR(test, note + sizeof payment, "bank bank-main line 1, match 1");
     CHECK_EQ_U64(test, invoice_record(1)->paid_by, INVOICES_PAID_ELSEWHERE);
     members[0] = scene_member(BOOKS_MEMBER_LINE, 1);
-    members[1] = scene_member(BOOKS_MEMBER_REASON, 0);
-    answered = direct_match(members, 2, &fee);
+    answered = direct_match(members, 1, &fee);
     CHECK(test, direct_sound() && answered->outcome == BOOKS_OUTCOME_DONE && answered->match == 2);
     CHECK_EQ_I64(test, recon_line_allocated(scene_matches(), 1), -2000);
 }
@@ -155,8 +154,7 @@ static void t_a_request_brings_its_invoices_with_amount_zero(ctest_t *test) {
 }
 
 static void t_each_makes_one_match_per_money_item(ctest_t *test) {
-    books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, 1), scene_member(BOOKS_MEMBER_LINE, 2),
-                                    scene_member(BOOKS_MEMBER_REASON, 0)};
+    books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, 1), scene_member(BOOKS_MEMBER_LINE, 2)};
     scene_why fee = scene_reason(BOOKS_REASON_FEE);
     const books_answered *answered;
     books_recon_member_added added;
@@ -164,7 +162,7 @@ static void t_each_makes_one_match_per_money_item(ctest_t *test) {
     CHECK(test, scene_open() && scene_match_world());
     CHECK_EQ_U64(test, scene_line(1, "2026-11-03", -30, SCENE_KIND_FEE), 1);
     CHECK_EQ_U64(test, scene_line(3, "2026-11-04", -88, SCENE_KIND_FEE), 2);
-    answered = direct_match(members, 3, &fee);
+    answered = direct_match(members, 2, &fee);
     CHECK(test, direct_sound() && answered->outcome == BOOKS_OUTCOME_DONE);
     CHECK(test, answered->status == 1 && answered->added == 1 && answered->count == 2 && answered->offset == 2);
     CHECK_EQ_U64(test, answered->match, 1);

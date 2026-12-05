@@ -17,12 +17,12 @@ static void t_the_scene_builds_what_the_planner_reads(ctest_t *test) {
 }
 
 static void t_a_note_travels_on_the_first_member(ctest_t *test) {
-    books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, 1), scene_member(BOOKS_MEMBER_REASON, 0)};
+    books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, 1)};
     scene_why other = scene_reason(BOOKS_REASON_OTHER);
     other.note = "gift card";
     CHECK(test, scene_open() && scene_match_world());
     CHECK_EQ_U64(test, scene_line(1, "2026-11-03", -1250, SCENE_KIND_FEE), 1);
-    CHECK_EQ_U64(test, direct_match(members, 2, &other)->refusal, 0);
+    CHECK_EQ_U64(test, direct_match(members, 1, &other)->refusal, 0);
     CHECK_EQ_U64(test, direct_answer()->reopens, 0);
     CHECK_EQ_U64(test, direct_answer()->item, 0);
 }

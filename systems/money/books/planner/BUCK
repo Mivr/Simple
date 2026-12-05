@@ -74,3 +74,9 @@ c_test(
     srcs = ["tests/planner_world_test.c"],
     deps = [":world"],
 )
+
+c_test(
+    name = "planner_void_test",
+    srcs = ["tests/planner_void_test.c"],
+    deps = [":world"],
+)
