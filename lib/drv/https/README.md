@@ -57,8 +57,10 @@ ends `LOST` at the queue's deadline.
    wall clock that is not synced: `TIMEOUT`, `exchanged` 0, no exchange. `start_by_us` and `deadline_us` decide nothing.
 3. **Fills.** The index first takes every value `secrets_for_host_at` gives for the request's host. Then the path,
    the authorization and the body are filled in that order with `cred_fill_forms`; the lookup gives
-   `secrets_for_host` or `secrets_taken` for the request's host and nothing else, so a template that names a secret
-   bound to another host, a local `ACCESS_*` value or a missing name fails. After each fill the spans it marked as
+   `secrets_for_host` or `secrets_taken_for_host` for the request's host and nothing else, so a template that names a
+   secret bound to another host, a local `ACCESS_*` value or a missing name fails. A captured value reaches a host other
+   than the one it was taken from only through a passage of the credentials file (`lib/drv/secrets`, "Passages"; ruling
+   BO, T547c); the walk then lists it for that host too, so the echo check searches for it there. After each fill the spans it marked as
    secret forms are added to the index. Any fill failure is `NO_SECRET`, `exchanged` 0, no exchange, `work` and the
    index zeroed, and the line `https: <host>: the <path|authorization|body> could not be filled (<code>); last
    secret asked: <NAME>` (or `; no secret was asked`): the code and a name, never a value or a length.
@@ -126,7 +128,9 @@ values, identical records for every fill failure, the fill line, `another_host_c
 `https_echo_test`, `https_hit_test` and `https_short_test` (each class at its minimum and one below, escapes, hex case,
 captured values, Basic and percent forms, MACs stored, blob-bound bodies, plain fields, the hit line,
 `short_secret_is_not_searched_its_encoded_form_is`, `an_answer_from_a_host_without_secrets_is_not_searched`,
-`the_index_is_zero_after_every_turn`), `https_capture_test` (`a_view_is_not_used_after_a_take`), `https_blob_test`,
+`the_index_is_zero_after_every_turn`), `https_capture_test` (`a_view_is_not_used_after_a_take`), `https_passage_test` (T547c: a token captured from one host
+is the bearer at the host a passage names, at no other host and not the other way; the echo check at the second host
+searches for it, filled or not), `https_blob_test`,
 `https_init_test`, `https_sink_test` (`the_operator_line_goes_through_the_sink`, `a_null_sink_writes_nothing`), `https_wipe_test` (`no_secret_byte_outside_the_store_after_a_turn` with a stack probe and its
 control), and the fuzz target `https_fuzz`. The tests run a real host over `lib/sim/simfs` with the blob driver and the
 secrets holder, and a scripted transport; nothing opens a socket.
