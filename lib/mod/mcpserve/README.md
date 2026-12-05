@@ -14,7 +14,7 @@ merged catalogs `lib/mod/mcpserve/catalog`, `http`, `call`, `caller`, `clock` an
 | handles | `http.received`, `caller.known`, `caller.refused`, `clock.tick` (all through slots) |
 | emits | `http.send` (at most 5 per request, 1 per known or tick, 4 per refusal), `mcpserve.pending` 1, `caller.ask` 1, `mcpserve.resumed` (1, or 4 per refusal), one envelope `call.request_<n>` through the open slot of system `n` (1 to 13) |
 | folds | `http.received` (damage count), `http.send` with `last`, `http.closed`, `clock.tick`, `caller.ask`, `mcpserve.pending`, `mcpserve.resumed`, its own `call.request_1` to `_13`, `rt.step_refused`, `rt.started` into `mcpserve.calls` |
-| reads | `endpoints.table`, `caller.emails`, `mcpserve.calls` |
+| reads | `endpoints.table`, `caller.emails`, `mcpserve.calls`, `declare.table` (Front's own table, ruling BN2) |
 | slots | 0 received, 1 closed, 2 send, 3 tick, 4 ask, 5 known, 6 refused, 7 pending, 8 resumed, 9 to 21 `call.request_1` to `_13` (named, folded), 22 to 34 the envelope of system 1 to 13 (open; the subsystem binds each to its `call.request_<n>`) |
 | state | `mcpserve_state`: one `mcpserve_calls` of 262,216 bytes (`mcpserve.h`) |
 | scratch | `mcpserve_scratch`, 1,697,024 bytes: arena 1 MiB, text 32,768, body 262,144, arguments 65,536, answer 262,400 and the server view |
@@ -24,8 +24,11 @@ record is folded.
 
 ## A request
 
-1. Nothing when the step's time is unknown, the tail does not cut into the parts the head names, or the path and
-   verb do not match an endpoint row that serves MCP: `http.route` answers those (D33).
+1. Nothing when the step's time is unknown, the tail does not cut into the parts the head names, Front's
+   declarations are not complete (`endpoints_complete` over `endpoints.table` and `declare.table`, the same function
+   `http.route` calls; ruling BN2), or the path and verb do not match an endpoint row that serves MCP: `http.route`
+   answers those (D33; the declaring case with 503 and `Retry-After: 1`). Nothing is parked, asked or stored as a
+   call before complete.
 2. A part with its `headers` bit clear, or bits above the three, is damage (ruling Z1): today's bare 500, counted
    in `damaged` by the fold of the input.
 3. `mcp_in_t` is built from the parts: a header whose bit is set is its value, an empty value included; a clear
@@ -93,7 +96,11 @@ asserts of `mcpserve.h` fix. Stored values out of range are counted in `ignored`
 | `tests/mcpserve_table_test.c` | closing, restarts, busy connections, systems past the slots, no people list, broken tables |
 | `tests/mcpserve_parts_test.c` | the largest body in five parts, one byte more is a bare 500 |
 | `tests/mcpserve_stored_test.c` | stored records with extreme values (T1), saturating counters |
+| `tests/mcpserve_declaring_test.c` | ruling BN2: before complete a call and a list are not routed, parked, asked or stored; the same call is routed once complete |
+| `tests/mcpserve_pair_test.c` | `http.route` and `mcpserve.serve` in one subsystem: for every state the pair fuzz draws (3 Front tables, 5 endpoint tables, 5 paths, 5 verbs, known and unknown time, stored or not, 3 bodies: 4,500 records) exactly one of them answers, or the catalog refuses the record before either sees it (a verb out of range not stored) |
+| `tests/mcpserve_pair_fuzz.c` | the same property for states drawn from the input |
 | `tests/mcpserve_fuzz.c` | stored pending, resumed and known records first, then requests, ticks, answers and refusals; the table always refolds to itself |
 
-`tests/mcpserve_bench.c` is the bench kit: the subsystem with fixtures for `endpoints.table` and `caller.directory`
-and a refuser, and `tests/mcpserve_menu.c` the invented menu with an oracle built on today's `mcp_handle`.
+`tests/mcpserve_bench.c` is the bench kit: the subsystem with fixtures for `endpoints.table`, `declare.table` (empty
+unless a test sets it: an empty table owes nothing) and `caller.directory` and a refuser; `tests/mcpserve_pair.c`
+the pair kit (both modules, one kit for each so their outputs are told apart), and `tests/mcpserve_menu.c` the invented menu with an oracle built on today's `mcp_handle`.

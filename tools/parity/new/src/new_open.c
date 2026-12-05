@@ -1,7 +1,11 @@
 #include <string.h>
 
+#include "apps/club/app/club_app.h"
 #include "apps/club/clubd/clubd_root.h"
+#include "lib/mod/endpoints/catalog/endpoints_complete.h"
 #include "tools/parity/new/src/new_internal.h"
+
+enum { NEW_DECLARING_TICKS = 30 };
 
 static const char file_name[] = "events.raw";
 
@@ -34,12 +38,41 @@ parity_new_rc new_settle(parity_new_runner *runner) {
     return settled(code);
 }
 
+static bool declared(const parity_new_runner *runner) {
+    uint32_t table_bytes = 0;
+    uint32_t front_bytes = 0;
+    const endpoints_state *table = hostsim_state(&runner->sim, CLUB_FRONT, "endpoints.table", &table_bytes);
+    const declare_table *front = hostsim_state(&runner->sim, CLUB_FRONT, "declare.table", &front_bytes);
+    if (table_bytes != sizeof(endpoints_state) || front_bytes != sizeof(declare_table)) {
+        return false;
+    }
+    return endpoints_complete(table, front);
+}
+
+static parity_new_rc rest_a_tick(parity_new_runner *runner) {
+    int code = hostsim_run_for(&runner->sim, PARITY_NEW_SECOND_MS);
+    return code == HOSTSIM_RUNNING ? new_settle(runner) : settled(code);
+}
+
+static parity_new_rc rest_until_declared(parity_new_runner *runner) {
+    parity_new_rc result = new_settle(runner);
+    uint32_t ticks = 0;
+    while (result == PARITY_NEW_OK && !declared(runner)) {
+        if (ticks == NEW_DECLARING_TICKS) {
+            return PARITY_NEW_E_SETTLE;
+        }
+        result = rest_a_tick(runner);
+        ticks++;
+    }
+    return result;
+}
+
 static parity_new_rc boot(parity_new_runner *runner) {
     runner->counts.starts++;
     if (hostsim_start(&runner->sim) != HOSTSIM_RUNNING) {
         return PARITY_NEW_E_OPEN;
     }
-    return new_settle(runner);
+    return rest_until_declared(runner);
 }
 
 parity_new_rc new_start(parity_new_runner *runner, int64_t now) {

@@ -112,7 +112,7 @@ const char *parity_new_rc_text(parity_new_rc result) {
                                         "a token name the key fixture does not hold",
                                         "a scripted answer's body could not be read",
                                         "the new host stopped during a step",
-                                        "the new host did not come to rest",
+                                        "the new host did not come to rest, or Front's declarations were not complete 30 ticks after a start",
                                         "a request, a reply or the transcript did not fit",
                                         "the seed log could not be converted"};
     size_t index = (size_t)result;

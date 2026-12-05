@@ -90,6 +90,7 @@ c_library(
         "//lib/mod/declare:declare",
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/endpoints/catalog:complete",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/mcpserve:mcpserve",
         "//lib/sim/simclock:simclock",
@@ -132,5 +133,7 @@ c_test(name = "front_initial_test", srcs = ["tests/front_initial_test.c"], deps 
 c_test(name = "front_own_test", srcs = ["tests/front_own_test.c"], deps = _DEPS + ["//lib/mod/declare:declare", "//lib/mod/endpoints:endpoints"])
 
 c_test(name = "front_plan_test", srcs = ["tests/front_plan_test.c"], deps = _DEPS)
+
+c_test(name = "front_declaring_test", srcs = ["tests/front_declaring_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
 
 c_test(name = "front_serve_test", srcs = ["tests/front_serve_test.c"], deps = _DEPS)

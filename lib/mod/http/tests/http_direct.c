@@ -33,8 +33,10 @@ static void *direct_scratch_of(ev_out *out, uint32_t *bytes) {
 }
 
 void http_direct_run(const http_direct_scene *scene, uint32_t handler, const void *event, http_direct_book *book) {
-    ev_view_read read = {.state = scene->table, .bytes = scene->read_bytes};
-    ev_view view = {.reads = &read, .read_count = scene->table == NULL ? 0 : 1, .tail = scene->tail,
+    static const declare_table owed_nothing;
+    ev_view_read reads[2] = {{.state = scene->table, .bytes = scene->read_bytes},
+                             {.state = scene->front != NULL ? scene->front : &owed_nothing, .bytes = sizeof(declare_table)}};
+    ev_view view = {.reads = reads, .read_count = scene->table == NULL ? 0 : 2, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes, .system = 3, .base = 4096};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_of, .host = book};
     uint32_t fixed = handler == HTTP_DIRECT_RECEIVED ? HTTP_RECEIVED_BYTES : HTTP_REFUSED_BYTES;

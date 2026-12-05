@@ -21,6 +21,7 @@ c_library(
         "//apps/club/clubd:root",
         "//lib/drv/https:https",
         "//lib/fmt/jdom:jdom",
+        "//lib/mod/endpoints/catalog:complete",
         "//lib/rt/rawfile:rawfile",
         "//tools/parity/keys:config",
         "//tools/parity/keys:emails",

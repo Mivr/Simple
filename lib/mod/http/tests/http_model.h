@@ -11,8 +11,10 @@ enum { HTTP_MODEL_ROOM = 512 };
 
 typedef struct {
     bool answers;
+    bool retry;
     uint16_t status;
     uint8_t allow;
+    uint8_t serve;
 } http_model_answer;
 
 typedef struct {
@@ -20,6 +22,7 @@ typedef struct {
     const unsigned char *tail;
     uint32_t tail_bytes;
     int64_t time_us;
+    bool complete;
 } http_model_scene;
 
 http_model_answer http_model_refused(const http_model_scene *scene, const http_refused *event);

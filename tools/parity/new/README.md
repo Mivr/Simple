@@ -27,7 +27,8 @@ application makes in phase 3 is the key fetch of `signin.fetch`, answered by `ho
 Results: `E_ARG` (a NULL argument, a runner without files, a case without steps), `E_OPEN` (the host did not start:
 `hostsim_init` or the root's start refused, a damaged file), `E_TOKEN` (a `token:` name the key fixture does not hold),
 `E_BODY` (a scripted answer's body that cannot be read), `E_HOST` (the host ended during a step or did not stop at the
-end), `E_SETTLE` (the host did not come to rest: `hostsim_quiesce` found it busy for 600 s, a request was not answered,
+end), `E_SETTLE` (the host did not come to rest: `hostsim_quiesce` found it busy for 600 s, Front's declarations were
+not complete 30 ticks after a start, a request was not answered,
 or no client slot was free), `E_FULL` (a request, a reply, the transcript or the scripted answers did not fit), `E_SEED`
 (the converter refused the seed log).
 
@@ -37,7 +38,14 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   runner's files as the data directory; the default credentials of `hostsim` (the key fixture's issuer, audience and
   reader, enforce mode). The wall clock is set to the time of the first step, a rule serves the fixture's JWKS for the
   issuer's host at the literal path `/cdn-cgi/access/certs` (rulings AR1, AR2), the host starts and runs to rest, so
-  the start's key fetch and the declared rows are done before the first step.
+  the start's key fetch is done before the first step. Then the runner rests tick by tick (one simulated second,
+  then to rest again) until Front's declarations are complete: `endpoints_complete` over Front's `endpoints.table`
+  and `declare.table`, read with `hostsim_state` (ruling BN2; until then Front answers every request 503 with
+  `Retry-After: 1`). The bound is 30 ticks: past it the case stops with `E_SETTLE` ("Front's declarations were not
+  complete 30 ticks after a start"), never runs its steps. Today a new log needs 3 ticks after the first rest
+  (complete at Front's sixth tick); with Money's and Outside's families about 12. A `crash` step's restart rests the
+  same way (a full log is complete at once). The rest moves the simulated clocks, not the case's own time: a step's
+  `at` sets the wall clock as before. A 503 inside a case is not waited out: it stays in the transcript as a failure.
 - **Clock.** Before each step the wall clock is set to the step's time, so every input of the step carries the case's
   time in its head. A step later than the case clock first stalls the host by the difference (`hostsim_advance`: time
   passes while the process does not run), so the next tick carries the skipped seconds in `missed` as the loop
@@ -140,8 +148,10 @@ file (the largest, `changes_full` on the full seed, 4,129,648 bytes), one cut si
   header; a model walk of the sealed records finds every listed record dropped and counted, every other one kept in
   order with its bytes, sealed under its new `seq` and, at the head of a call run, its new `corr`; from the first record
   that is not sealed the copy equals the old log byte for byte.
-- `new_golden_test`: `tools_list_of_the_present_tools_equals_golden` (the entries of `people` and `reservations`,
-  in the golden order, each equal to its golden entry as `jdom` writes it; with and without a caller),
+- `new_golden_test`: `the_first_tools_list_after_complete_equals_the_golden` (the first `tools/list` of a case, with
+  no `ticks` step: the seven present families in the golden order, each equal to its golden entry as `jdom` writes
+  it, with and without a caller, the two answers byte for byte the same; ruling BN2 removed the `ticks 2` the
+  T616b batch had added),
   `initialize_equals_golden` (byte for byte).
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file
   kept and opened again, a body read beside the case file), `converts_the_old_log_of_a_directory`,

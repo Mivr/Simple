@@ -49,8 +49,11 @@ next power of two above it plus the 80 bytes of a refusal is 2,097,152, and `fro
 ## Tests of the system
 
 `tests/front_rig.c` and `tests/front_standin.c` build a fixture application on `evhost` over `simfs`: a stand-in for Venue
-as system 1 (`call.unwrap_1`, a `declare.rows` with the ten tool rows of the table, and a module that answers every
-`call.asked`; an argument holding `refuse` makes it emit two replies, which the host refuses), a filler as system 2 that also stands for a Venue `people` subsystem and a raiser of `notify.raise` (routes for the four people facts and the raise into Front, the opened and rejected answers back), an idle filler as system 3, and Front as system 4. The rig sends six ticks after its start so every row has been declared.
+as system 1 (`call.unwrap_1`, a `declare.rows` with a tool row for every tool Front's actions name but Front does not own, 38 rows, and its own
+`clock.tick` input, and a module that answers every
+`call.asked`; an argument holding `refuse` makes it emit two replies, which the host refuses), a filler as system 2 that also stands for a Venue `people` subsystem and a raiser of `notify.raise` (routes for the four people facts and the raise into Front, the opened and rejected answers back), an idle filler as system 3, and Front as system 4. After its start the rig rests tick by tick (a tick to Front and one to the
+stand-in, then to rest) until Front's declarations are complete (`endpoints_complete` over Front's `endpoints.table` and
+`declare.table`, ruling BN2), at most 30 ticks; today that is 6 ticks, Front's 51 rows at 8 a step.
 
 | Test file | Proves |
 |---|---|
@@ -58,4 +61,5 @@ as system 1 (`call.unwrap_1`, a `declare.rows` with the ten tool rows of the tab
 | `front_initial_test` | `the_initial_table_equals_front_table`, the arrays are the ones exported, `the_server_row_reserves_the_reader_email` |
 | `front_own_test` | `endpoints_own_address_matches_the_plan`, `declare_rows_own_address_matches_the_plan` (system 4, slot 1) |
 | `front_plan_test` | the strict plan builds, the measured bound 1,915,992 is pinned, `step_bytes` is the power of two above it |
+| `front_declaring_test` | ruling BN2 end to end: on a new log a call is answered 503 with `Retry-After: 1` and opens no call until the rows are in; a restart on a full log is complete with no tick (`a_restart_on_a_full_log_is_complete_when_the_rows_are_back`); an upgrade whose 40 action rows changed is 503 again until they are accepted (5 steps; a change of at most 8 rows is accepted inside the start's own cascade, so no request sees it); a refused row (an endpoint with `serve` 2, `MALFORMED`) keeps 503 past 30 ticks (no operator line: see `lib/mod/endpoints/catalog/README.md`) |
 | `front_serve_test` | a `tools/call` is answered with the stand-in's text and the call table is empty; a refusal routed back is answered once; a `notifications` list and a mark-done go through `mcpserve` to `notify_ask` and `alerts` and are answered |

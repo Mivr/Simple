@@ -107,3 +107,30 @@ that never matches. The table has `endpoint_count` rows (none for an empty state
 ## Files
 
 `endpoints.lock` holds the hash; `tests/` has the lock, row, payload, state (every size and offset, caps and zeroed states), state view (the parts read by the merged readers) and route tests.
+
+## `endpoints_complete` (target `:complete`)
+
+`bool endpoints_complete(const endpoints_state *state, const declare_table *table)` (`endpoints_complete.h`) answers
+whether Front's declarations are complete (ruling BN2): `http.route` answers 503 with `Retry-After: 1` and
+`mcpserve.serve` stays silent while it is false; both call this one function, so exactly one of them answers each
+request. It is a separate target because `lib/view/declare` already depends on this catalog. True when, for `table`
+(Front's own, read from `declare.table`) against `state` (read from `endpoints.table`):
+
+| # | Condition |
+|---|---|
+| 1 | every endpoint row is accepted in the rows with its path, verbs and `serve` |
+| 2 | the server row is accepted in the menu with today's name, version, instructions, service email, service name and `has_directory` (none owed when the table has no server) |
+| 3 | every own tool row is accepted at its slot (`address` the state's `own`, `row` its index) with today's title, description, schema and annotations; a row with an empty name is retired there |
+| 4 | every family row is accepted at its index with today's name, title, summary and order, or retired |
+| 5 | every action row is accepted at its index with today's family, name, summary and tool, or retired |
+| 6 | every action with a name and a tool has an accepted menu tool of that name whose address and row name a system and slot a call can go to |
+
+False for a NULL argument; spans past `texts.used` or `ENDPOINTS_TEXT_MAX` and counts past the caps are never read
+and never complete. It compares content, not hashes, so an upgrade whose row changed is incomplete until the new row
+is accepted, and a restart on a full log is complete as soon as the menu is folded back. Nothing a caller sends can
+change either read: both are folded only from `declare.row` and `endpoints.verdict` records. A refused row is never
+accepted, so the server stays at 503 until a later version fixes it (no operator line yet: `endpoints.table` emits
+no `io.line`, and adding one would change Front's step bound).
+
+`tests/endpoints_complete_test.c` folds a Front table and a venue table through `endpoints_decide` and
+`endpoints_apply` and pins each condition; removing any one of the six conditions fails at least one of its tests.

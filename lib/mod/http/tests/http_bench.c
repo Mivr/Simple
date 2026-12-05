@@ -15,6 +15,19 @@ static const ev_module table_module = {
     .state_bytes = sizeof(endpoints_state),
 };
 
+static const ev_selector front_selectors[] = {
+    {.name = "declare.table", .offset = 0, .bytes = sizeof(declare_table)},
+};
+
+static const ev_module front_module = {
+    .name = "declare.rows",
+    .selectors = front_selectors,
+    .selector_count = 1,
+    .state_bytes = sizeof(declare_table),
+};
+
+static const declare_table bench_owed_nothing;
+static declare_table bench_front;
 static endpoints_state bench_table;
 static endpoints_state bench_initial;
 static endpoints_state bench_scene;
@@ -27,18 +40,19 @@ static evtest_kit bench_kit;
 
 static const ev_instance bench_instances[] = {
     {.module = &table_module, .state = &bench_table, .initial = &bench_initial, .state_bytes = sizeof bench_table},
+    {.module = &front_module, .state = &bench_front, .initial = &bench_owed_nothing, .state_bytes = sizeof bench_front},
     {.module = &http_module, .state = NULL, .state_bytes = 0},
 };
 
 static const ev_entry *const bench_entries[] = {&http_received_entry, &http_refused_entry, &http_closed_entry,
-                                                &http_send_entry, &endpoints_verdict_entry};
-static const ev_catalog *const bench_libraries[] = {&http_library, &endpoints_library};
+                                                &http_send_entry, &endpoints_verdict_entry, &declare_row_entry};
+static const ev_catalog *const bench_libraries[] = {&http_library, &endpoints_library, &declare_library};
 
-static const ev_catalog bench_catalog = {.name = "demo.mcp", .scope = 1, .entries = bench_entries, .entry_count = 5,
-                                         .libraries = bench_libraries, .library_count = 2};
+static const ev_catalog bench_catalog = {.name = "demo.mcp", .scope = 1, .entries = bench_entries, .entry_count = 6,
+                                         .libraries = bench_libraries, .library_count = 3};
 
 static const ev_subsystem bench_subsystem = {
-    .name = "mcp", .catalog = &bench_catalog, .instances = bench_instances, .instance_count = 2};
+    .name = "mcp", .catalog = &bench_catalog, .instances = bench_instances, .instance_count = 3};
 
 static const ev_kind_ref bench_inputs[] = {
     {.kind = HTTP_BENCH_RECEIVED_KIND, .entry = &http_received_entry},
@@ -68,6 +82,18 @@ endpoints_state *http_bench_scene(void) {
 
 bool http_bench_preset(void) {
     return evtest_kit_preset(&bench_kit, "endpoints.table", &bench_scene, sizeof bench_scene) == EVTEST_OK;
+}
+
+const endpoints_state *http_bench_table_now(void) {
+    return &bench_table;
+}
+
+const declare_table *http_bench_front_now(void) {
+    return &bench_front;
+}
+
+bool http_bench_front(const declare_table *table) {
+    return evtest_kit_preset(&bench_kit, "declare.table", table, sizeof *table) == EVTEST_OK;
 }
 
 void http_bench_add_row(uint8_t index, const char *path, uint8_t verbs) {

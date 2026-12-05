@@ -4,6 +4,7 @@
 
 #include "lib/mod/caller/catalog/caller_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/endpoints/catalog/endpoints_complete.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "lib/sim/simclock/simclock.h"
@@ -28,7 +29,7 @@ enum {
     REFUSAL_LIMIT = 8,
     BODY_ROOM = 4096,
     IDLE_LIMIT = 400,
-    ROW_TICKS = 6
+    DECLARING_TICKS = 30
 };
 
 const char rig_call_body[] = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"people\","
@@ -178,10 +179,10 @@ static bool deliver(void *context, const evhost_delivery *delivery) {
     return true;
 }
 
-static evhost_config make_config(void) {
+static evhost_config make_config(const ev_application *application) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = &rig_application;
+    config.application = application;
     config.files = simfs_port(&files);
     config.file_name = (core_str_t){.ptr = file_name, .len = sizeof file_name - 1u};
     config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = &lock_state};
@@ -199,7 +200,8 @@ static evhost_config make_config(void) {
     config.block_bytes = BLOCK_BYTES;
     config.group_steps = GROUP_STEPS;
     config.refusal_limit = REFUSAL_LIMIT;
-    config.reserve_bytes = (uint64_t)front_system.inbox_inputs * front_system.step_bytes;
+    config.reserve_bytes = (uint64_t)front_system.inbox_inputs * front_system.step_bytes +
+                           (uint64_t)rig_standin_system.inbox_inputs * rig_standin_system.step_bytes;
     return config;
 }
 
@@ -212,15 +214,17 @@ evhost_rc rig_run_idle(void) {
     return result == EVHOST_IDLE ? EVHOST_OK : result;
 }
 
-static bool send_rows(void) {
-    for (uint32_t count = 0; count < ROW_TICKS; count++) {
-        if (rig_push_tick() != EVHOST_OK || rig_run_idle() != EVHOST_OK) return false;
-    }
-    return true;
+bool rig_declared(void) {
+    return endpoints_complete(rig_state(RIG_FRONT, "endpoints.table"), rig_state(RIG_FRONT, "declare.table"));
 }
 
-bool rig_open(void) {
-    evhost_config config = make_config();
+static bool send_rows(void) {
+    uint32_t ticks = 0;
+    return rig_rest_until_declared(&ticks);
+}
+
+bool rig_open_as(const ev_application *application, bool declared) {
+    evhost_config config = make_config(application);
     memset(&host, 0, sizeof host);
     memset(&lock_state, 0, sizeof lock_state);
     guard.poisoned = false;
@@ -231,7 +235,31 @@ bool rig_open(void) {
     simclock_wall_set(&clock_sim, 1700000000, 0);
     simrng_seed(&random_sim, 5);
     if (evhost_open(&host, &config, NULL) != EVHOST_OK) return false;
-    return rig_run_idle() == EVHOST_OK && send_rows();
+    if (rig_run_idle() != EVHOST_OK) return false;
+    return !declared || send_rows();
+}
+
+bool rig_open(void) {
+    return rig_open_as(&rig_application, true);
+}
+
+bool rig_reopen(const ev_application *application) {
+    evhost_config config = make_config(application);
+    evhost_close(&host);
+    memset(&host, 0, sizeof host);
+    memset(&lock_state, 0, sizeof lock_state);
+    guard.poisoned = false;
+    if (evhost_open(&host, &config, NULL) != EVHOST_OK) return false;
+    return rig_run_idle() == EVHOST_OK;
+}
+
+bool rig_rest_until_declared(uint32_t *ticks) {
+    *ticks = 0;
+    while (*ticks < DECLARING_TICKS && !rig_declared()) {
+        if (rig_push_tick() != EVHOST_OK || rig_run_idle() != EVHOST_OK) return false;
+        (*ticks)++;
+    }
+    return rig_declared();
 }
 
 void rig_close(void) {
@@ -280,7 +308,9 @@ evhost_rc rig_push_call(uint64_t conn, const char *body) {
 evhost_rc rig_push_tick(void) {
     clock_tick tick = {0, 0};
     evhost_input input = {.system = RIG_FRONT, .kind = MCP_CLOCK_TICK, .len = sizeof tick, .payload = &tick};
-    return evhost_push(&host, &input);
+    evhost_input standin = {.system = RIG_STANDIN, .kind = STANDIN_CLOCK_TICK, .len = sizeof tick, .payload = &tick};
+    evhost_rc result = evhost_push(&host, &input);
+    return result == EVHOST_OK ? evhost_push(&host, &standin) : result;
 }
 
 uint32_t rig_parts_of(uint64_t conn, uint32_t *last_count) {

@@ -167,8 +167,17 @@ static const ev_module refuser_module = {.name = "mcpserve.refuser", .handlers =
 static const ev_bind serve_binds[] = {{MCPSERVE_ENVELOPE_SLOT_FIRST, BENCH_REQUEST_1},
                                       {MCPSERVE_ENVELOPE_SLOT_FIRST + 1, BENCH_REQUEST_2}};
 
+static const ev_selector front_selectors[] = {{.name = "declare.table", .offset = 0, .bytes = sizeof(declare_table)}};
+
+static const ev_module front_module = {.name = "declare.rows", .selectors = front_selectors, .selector_count = 1,
+                                       .state_bytes = sizeof(declare_table)};
+
+static const declare_table front_owes_nothing;
+static declare_table front_state;
+
 static const ev_instance bench_instances[] = {
     {.module = &table_module, .state = &table_state, .initial = &table_initial, .state_bytes = sizeof table_state},
+    {.module = &front_module, .state = &front_state, .initial = &front_owes_nothing, .state_bytes = sizeof front_state},
     {.module = &directory_module, .state = &directory_state, .state_bytes = sizeof directory_state},
     {.module = &mcpserve_module, .state = &serve_state, .state_bytes = sizeof serve_state, .binds = serve_binds,
      .bind_count = 2},
@@ -206,6 +215,14 @@ bool bench_reset(void) {
     kit.journal_used = 0;
     if (evtest_kit_refold(&kit) != EVTEST_OK) return false;
     return bench_fold(EV_KIND_STARTED, &started, sizeof started) == EVTEST_OK;
+}
+
+const ev_catalog *bench_catalog_of(void) {
+    return &bench_catalog;
+}
+
+bool bench_front(const declare_table *table) {
+    return evtest_kit_preset(&kit, "declare.table", table, sizeof *table) == EVTEST_OK;
 }
 
 bool bench_open(void) {
