@@ -128,7 +128,7 @@ static void t_the_inlet_is_the_drivers_own_tick_buffer(ctest_t *test) {
     CHECK(test, subject.inlet.host == &kit_host);
     CHECK(test, subject.inlet.bytes == subject.held);
     CHECK_EQ_U64(test, subject.inlet.capacity, CLOCK_TICK_BYTES);
-    CHECK_EQ_U64(test, sizeof(drvclock), 488);
+    CHECK_EQ_U64(test, sizeof(drvclock), 496);
     CHECK_EQ_U64(test, sizeof(drvclock_binding) + sizeof(drvclock_state), 24);
     CHECK(test, !subject.inlet.holding);
     CHECK_EQ_U64(test, subject.front, DRVCLOCK_NO_BINDING);

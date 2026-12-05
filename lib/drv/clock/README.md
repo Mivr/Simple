@@ -80,8 +80,8 @@ system without bindings, or with `cause` 0, is taken and does nothing.
 
 ## Memory
 
-`sizeof(drvclock)`: config 40, bindings 16 × 8, states 16 × 16, inlet 32, buffer 16, origin, reading, second,
-front and flags 16: 488 bytes, static, of which **24 bytes per binding** (8 binding + 16 state).
+`sizeof(drvclock)`: config 48, bindings 16 × 8, states 16 × 16, inlet 32, buffer 16, origin, reading, second,
+front and flags 16: 496 bytes, static, of which **24 bytes per binding** (8 binding + 16 state).
 
 ## Limits
 
