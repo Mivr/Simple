@@ -23,10 +23,11 @@ enum {
     VIVA_OUTCALL_RESULT = VIVA_SCOPE * EV_SCOPE_KINDS + 10,
     VIVA_OUTCALL_DONE = VIVA_SCOPE * EV_SCOPE_KINDS + 11,
     VIVA_OUTCALL_REQUEST = VIVA_SCOPE * EV_SCOPE_KINDS + 12,
-    VIVA_OUTCALL_ANSWERED = VIVA_SCOPE * EV_SCOPE_KINDS + 13
+    VIVA_OUTCALL_ANSWERED = VIVA_SCOPE * EV_SCOPE_KINDS + 13,
+    VIVA_PARSE_SLICE = VIVA_SCOPE * EV_SCOPE_KINDS + 14
 };
 
-enum { VIVA_ENTRY_COUNT = 14, VIVA_OWN_COUNT = 6, VIVA_LIBRARY_COUNT = 3 };
+enum { VIVA_ENTRY_COUNT = 15, VIVA_OWN_COUNT = 6, VIVA_LIBRARY_COUNT = 3, VIVA_APPENDED_COUNT = 1 };
 
 enum {
     VIVA_ARG_BYTES = OUTCALL_ARG_BYTES,
@@ -37,7 +38,8 @@ enum {
     VIVA_PARSE_NEXT_BYTES = 160,
     VIVA_PULL_AGAIN_BYTES = 64,
     VIVA_UNSURE_BYTES = 8,
-    VIVA_RAISE_REFUSED_BYTES = 24
+    VIVA_RAISE_REFUSED_BYTES = 24,
+    VIVA_PARSE_SLICE_BYTES = 56
 };
 
 enum {
@@ -76,7 +78,8 @@ enum {
     VIVA_RAISE_REFUSED_RESERVED_BYTES = 6,
     VIVA_TOKEN_LIFE_MIN_S = 300,
     VIVA_TOKEN_LIFE_MAX_S = 86400,
-    VIVA_DONE_TOKEN_GAP_BYTES = 32
+    VIVA_DONE_TOKEN_GAP_BYTES = 32,
+    VIVA_PARSE_SLICE_RESERVED_BYTES = 7
 };
 
 typedef struct {
@@ -161,6 +164,15 @@ typedef struct {
     uint8_t reserved[VIVA_RAISE_REFUSED_RESERVED_BYTES];
 } viva_raise_refused;
 
+typedef struct {
+    uint64_t go_seq;
+    uint8_t hash[VIVA_HASH_BYTES];
+    uint32_t offset;
+    uint32_t rows;
+    uint8_t phase;
+    uint8_t reserved[VIVA_PARSE_SLICE_RESERVED_BYTES];
+} viva_parse_slice;
+
 _Static_assert(sizeof(viva_arg) == VIVA_ARG_BYTES, "viva_arg is 56 bytes");
 _Static_assert(offsetof(viva_arg, pass_to_utc) == 32, "viva_arg.pass_to_utc is at 32");
 _Static_assert(offsetof(viva_arg, wallet) == 40, "viva_arg.wallet is at 40");
@@ -206,6 +218,12 @@ _Static_assert(offsetof(viva_unsure, reserved) == 6, "viva_unsure.reserved is at
 _Static_assert(sizeof(viva_raise_refused) == VIVA_RAISE_REFUSED_BYTES, "viva.raise_refused is 24 bytes");
 _Static_assert(offsetof(viva_raise_refused, kind) == 16, "viva_raise_refused.kind is at 16");
 _Static_assert(offsetof(viva_raise_refused, reserved) == 18, "viva_raise_refused.reserved is at 18");
+_Static_assert(sizeof(viva_parse_slice) == VIVA_PARSE_SLICE_BYTES, "viva.parse_slice is 56 bytes");
+_Static_assert(offsetof(viva_parse_slice, hash) == 8, "viva_parse_slice.hash is at 8");
+_Static_assert(offsetof(viva_parse_slice, offset) == 40, "viva_parse_slice.offset is at 40");
+_Static_assert(offsetof(viva_parse_slice, rows) == 44, "viva_parse_slice.rows is at 44");
+_Static_assert(offsetof(viva_parse_slice, phase) == 48, "viva_parse_slice.phase is at 48");
+_Static_assert(offsetof(viva_parse_slice, reserved) == 49, "viva_parse_slice.reserved is at 49");
 
 extern const ev_entry viva_started_entry;
 extern const ev_entry viva_ended_entry;
@@ -213,6 +231,7 @@ extern const ev_entry viva_parse_next_entry;
 extern const ev_entry viva_pull_again_entry;
 extern const ev_entry viva_unsure_entry;
 extern const ev_entry viva_raise_refused_entry;
+extern const ev_entry viva_parse_slice_entry;
 extern const ev_catalog viva_catalog;
 
 bool viva_done_token_valid(const viva_done_token *done);

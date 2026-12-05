@@ -9,10 +9,11 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { BUFFER_BYTES = 512, OWN_ENTRIES = 6 };
+enum { BUFFER_BYTES = 512, OWN_ENTRIES = 7 };
 
 static const ev_entry *const entries[OWN_ENTRIES] = {&viva_started_entry, &viva_ended_entry, &viva_parse_next_entry,
-                                                      &viva_pull_again_entry, &viva_unsure_entry, &viva_raise_refused_entry};
+                                                      &viva_pull_again_entry, &viva_unsure_entry, &viva_raise_refused_entry,
+                                                      &viva_parse_slice_entry};
 
 static unsigned char buffer[BUFFER_BYTES];
 
@@ -67,9 +68,18 @@ static bool model_raise_refused(uint32_t length) {
     return refused.kind == VIVA_NOTIFY_ADAPTER_FAILING && zeroes(refused.reserved, sizeof refused.reserved);
 }
 
+static bool model_parse_slice(uint32_t length) {
+    viva_parse_slice slice;
+    if (length != sizeof slice) return false;
+    memcpy(&slice, buffer, sizeof slice);
+    return slice.phase <= 7 && slice.offset <= 1048576 && slice.rows <= 1048576 &&
+           zeroes(slice.reserved, sizeof slice.reserved);
+}
+
 static bool model(size_t which, uint32_t length) {
     static bool (*const models[OWN_ENTRIES])(uint32_t) = {model_started, model_ended, model_parse_next,
-                                                           model_pull_again, model_unsure, model_raise_refused};
+                                                           model_pull_again, model_unsure, model_raise_refused,
+                                                           model_parse_slice};
     return models[which](length);
 }
 

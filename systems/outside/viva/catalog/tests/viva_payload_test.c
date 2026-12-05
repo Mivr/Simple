@@ -180,6 +180,30 @@ static void t_token_result_refuses_other_answers_and_stray_bytes(ctest_t *test) 
     CHECK(test, !viva_done_token_valid(NULL));
 }
 
+static evcat_validity judge_parse_slice(uint8_t phase, uint32_t offset, uint32_t rows) {
+    viva_parse_slice slice = {.go_seq = UINT64_MAX, .phase = phase, .offset = offset, .rows = rows};
+    memset(slice.hash, 0xff, sizeof slice.hash);
+    return judge(&viva_parse_slice_entry, &slice, sizeof slice, sizeof slice);
+}
+
+static void t_parse_slice_phase_offset_and_rows_at_their_edges(ctest_t *test) {
+    CHECK_EQ_I64(test, judge_parse_slice(0, 0, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_parse_slice(7, 1048576, 1048576), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_parse_slice(8, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_parse_slice(0, 1048577, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_parse_slice(0, 0, 1048577), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_parse_slice_reserved_bytes_are_zero(ctest_t *test) {
+    viva_parse_slice slice = {.go_seq = 1};
+    for (size_t index = 0; index < VIVA_PARSE_SLICE_RESERVED_BYTES; index++) {
+        memset(slice.reserved, 0, sizeof slice.reserved);
+        slice.reserved[index] = 1;
+        CHECK_EQ_I64(test, judge(&viva_parse_slice_entry, &slice, sizeof slice, sizeof slice), EVCAT_NOT_ZERO);
+    }
+    CHECK_EQ_I64(test, judge(&viva_parse_slice_entry, &slice, sizeof slice, sizeof slice - 1), EVCAT_SHORT);
+}
+
 static void t_a_short_or_long_fixed_part_is_refused(ctest_t *test) {
     viva_unsure unsure = {.call = 1, .operation = VIVA_OP_SALES};
     CHECK_EQ_I64(test, judge(&viva_unsure_entry, &unsure, sizeof unsure, sizeof unsure - 1), EVCAT_SHORT);
@@ -203,4 +227,6 @@ CTEST_SUITE("viva_payload",
             {"raise_refused_reserved_bytes_are_zero", t_raise_refused_reserved_bytes_are_zero},
             {"token_result_expires_in_is_300_to_86400", t_token_result_expires_in_is_300_to_86400},
             {"token_result_refuses_other_answers_and_stray_bytes", t_token_result_refuses_other_answers_and_stray_bytes},
+            {"parse_slice_phase_offset_and_rows_at_their_edges", t_parse_slice_phase_offset_and_rows_at_their_edges},
+            {"parse_slice_reserved_bytes_are_zero", t_parse_slice_reserved_bytes_are_zero},
             {"a_short_or_long_fixed_part_is_refused", t_a_short_or_long_fixed_part_is_refused})

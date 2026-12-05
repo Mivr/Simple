@@ -24,6 +24,10 @@ catalog's external entry (T670d), folded by the sync module of this subsystem; i
 | 11 | `VIVA_OUTCALL_DONE` 12299 | `outcall.done` | library | | |
 | 12 | `VIVA_OUTCALL_REQUEST` 12300 | `outcall.request` | library | | |
 | 13 | `VIVA_OUTCALL_ANSWERED` 12301 | `outcall.answered` | library | | |
+| 14 | `VIVA_PARSE_SLICE` 12302 | `viva.parse_slice` | internal | 56 (`viva_parse_slice`) | none |
+
+`viva.parse_slice` was appended after the last entry by T674c (ruling BH1, H4): the lock grows by one line and its
+head is the head of fifteen hashes; the fourteen earlier lines are unchanged (`VIVA_APPENDED_COUNT`).
 
 Of `io` only `io.blob_stored` is listed (Outside has no `io.blob_part` or `io.blob_close`, D46). No record holds a
 time or a token: the time of a call is the head time of its `viva.started` and `viva.ended` (port 4.7), and the OAuth
@@ -59,7 +63,7 @@ are at the offsets of `icash.ended` (BC2), so the shared status module reads all
 | 16 | `done` | u8[48] | the result the parse module or the request module returned (`viva_done`) |
 
 `viva.parse_next` (internal): the continuation of a bounded walk; its fold opens or advances the walk, and no module
-handles it (finding 23). Same layout as `icash.parse_next`:
+handles it (finding 23); the next slice is ordered by `viva.parse_slice`. Same layout as `icash.parse_next`:
 
 | Offset | Field | Type | Role |
 |---|---|---|---|
@@ -73,6 +77,21 @@ handles it (finding 23). Same layout as `icash.parse_next`:
 | 24 | `hash` | u8[32] | hash of the blob |
 | 56 | `arg` | u8[56] | the call's argument (the window) |
 | 112 | `done` | u8[48] | the running result |
+
+`viva.parse_slice` (internal, ruling BH1): the order to read the next slice of a walk. `viva_parse`'s `clock.tick`
+handler emits it for its open walk, from the state its `viva.parse_next` fold keeps; the same module handles it in the
+same cascade, so the engine opens the blob window (the payload names the hash, ruling A6), and the handler emits the
+slice's puts and `viva.parse_next`, or the walk's `outcall.result`. Its fold in `viva_parse` marks where the slice's
+puts start. Same layout as `d1.parse_slice`:
+
+| Offset | Field | Type | Role |
+|---|---|---|---|
+| 0 | `go_seq` | u64 | `seq` of the `outcall.go` the walk answers |
+| 8 | `hash` | u8[32] | hash of the blob |
+| 40 | `offset` | u32, 0..1,048,576 | start of the next array element in the blob |
+| 44 | `rows` | u32, 0..1,048,576 | records read so far |
+| 48 | `phase` | u8, 0..7 | the parse module's own step within the walk |
+| 49 | `reserved` | u8[7] | zero |
 
 `viva.pull_again` (internal): emitted by `viva_parse` on a routed refusal of a put in its walk's `seq` range; folded by
 the sync module to pull the window again (port 4.7). Fields: `operation` u16 1..4, `reserved` u8[6] zero, `arg` u8[56].
