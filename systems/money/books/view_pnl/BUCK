@@ -37,7 +37,7 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/view_pnl_bench.c"],
+    srcs = ["tests/view_pnl_bench.c", "tests/view_pnl_seed.c"],
     headers = ["tests/view_pnl_bench.h"],
     deps = [
         "//lib/fmt/eutime:eutime",
@@ -72,5 +72,11 @@ c_test(
 c_test(
     name = "view_pnl_notes_test",
     srcs = ["tests/view_pnl_notes_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_pnl_stored_test",
+    srcs = ["tests/view_pnl_stored_test.c"],
     deps = [":bench"],
 )

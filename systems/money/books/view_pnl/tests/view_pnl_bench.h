@@ -58,6 +58,7 @@ typedef struct {
 } vp_report_seed;
 
 bool vp_open(void);
+void vp_seed_reset(void);
 evtest_kit *vp_kit(void);
 monthend_months *vp_months(void);
 bankbook_book *vp_book(void);
