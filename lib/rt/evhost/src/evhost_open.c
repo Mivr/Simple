@@ -37,6 +37,7 @@ static evhost_rc open_plan(evhost *host, evhost_report *report) {
     if (built == EVPLAN_MEMORY) return EVHOST_MEMORY;
     if (built == EVPLAN_ARG) return EVHOST_ARG;
     if (built != EVPLAN_OK) return EVHOST_WIRING;
+    if (!evhost_waits_hold(host)) return EVHOST_ARG;
     evhost_marks(host);
     return evhost_layout(host) ? EVHOST_OK : EVHOST_MEMORY;
 }

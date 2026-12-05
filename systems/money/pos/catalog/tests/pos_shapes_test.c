@@ -29,7 +29,7 @@ static const entry_shape shapes[POS_OWN_ENTRIES] = {
     {"pos.change_failed", 72, 0}, {"pos.rejected", 24, 0}, {"pos.category_set", 68, 0},
     {"pos.category_gone", 8, 0}, {"pos.category_change_set", 72, 0}, {"pos.category_applied", 24, 0},
     {"pos.category_failed", 72, 0}, {"pos.category_dropped", 8, 0}, {"pos.answered_products", 64, 4096},
-    {"pos.answered_categories", 48, 4096}, {"pos.imported_call", 8, 0}};
+    {"pos.answered_categories", 48, 4096}};
 
 static const char *const call_rows[CALL_ROWS] = {
     "call.ticket.conn", "call.ticket.person", "call.ticket.tool", "call.ticket.caller", "call.ticket.reserved",
@@ -68,12 +68,11 @@ static void t_every_request_and_answer_starts_with_the_call_prefix(ctest_t *test
     }
 }
 
-static void t_no_input_fact_or_import_carries_the_call_prefix(ctest_t *test) {
+static void t_no_input_or_fact_carries_the_call_prefix(ctest_t *test) {
     for (uint16_t index = 0; index < FIRST_REQUEST; index++)
         CHECK(test, strncmp(pos_kit_own_entry(index)->fields[0].name, "call.", 5) != 0);
     for (uint16_t index = FIRST_FACT; index < FIRST_ANSWER; index++)
         CHECK(test, strncmp(pos_kit_own_entry(index)->fields[0].name, "call.", 5) != 0);
-    CHECK(test, strncmp(pos_imported_call_entry.fields[0].name, "call.", 5) != 0);
 }
 
 static void t_the_facts_keep_the_old_layouts(ctest_t *test) {
@@ -118,6 +117,6 @@ CTEST_SUITE("pos_shapes",
             {"every_fixed_part_fits_and_every_tail_is_aligned", t_every_fixed_part_fits_and_every_tail_is_aligned},
             {"every_request_and_answer_starts_with_the_call_prefix",
              t_every_request_and_answer_starts_with_the_call_prefix},
-            {"no_input_fact_or_import_carries_the_call_prefix", t_no_input_fact_or_import_carries_the_call_prefix},
+            {"no_input_or_fact_carries_the_call_prefix", t_no_input_or_fact_carries_the_call_prefix},
             {"the_facts_keep_the_old_layouts", t_the_facts_keep_the_old_layouts},
             {"the_inputs_keep_the_old_layouts", t_the_inputs_keep_the_old_layouts})

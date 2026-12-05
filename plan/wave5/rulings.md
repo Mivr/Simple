@@ -1683,3 +1683,34 @@ unchanged (Appendix B row 21) and keeps each rule in one place: `monthcheck` exp
 `monthcheck_invoice_month` and `monthcheck_invoice_month_issued` (the closetool rule), side by side, with a test
 `the_two_month_rules_differ_only_without_tax_and_issued_day`. `view_pnl` calls the second; no view writes either
 formula. Making them one rule is for the owner after phase 6.
+
+**BS2 (lead, 2026-12-05, from P703).** Confirmed additions to BS: at most one entry waits per inbox (a second makes
+the first ready); a waiting entry takes room in a group only after every ready input; `evhost_close` writes waiting
+entries before closing. New: a waiting entry never takes an inbox slot that a ready input needs (P703 measured four
+calls together rising from 2.04 to 3.01 syncs a call because the waiting close held one of Front's four slots).
+The space reserve comes from one function only.
+
+**BU1 (lead, 2026-12-05, from T646e).** A subsystem may hold a plain **helper library**: code that two or more
+modules of the same subsystem need, which is no rule of a subsystem module (formatting, joining lines), and which
+would otherwise be copied. Form: `systems/<system>/<subsystem>/<name>/` with `<name>.h`, `src/`, `tests/`, BUCK and
+README; no glue file, no `ev_module`, no state (no mutable static data), no handler or fold. Only modules of the
+same subsystem (and tests) depend on it; it may depend on `lib/` libraries and on its system's shared modules'
+headers, never on a module. `tools/evborders.py` gives it the place kind `helper` (a package under a subsystem
+whose `src/` has no `<name>_glue.c` and that defines no `ev_module`) and checks those dependency rules. The first is
+`systems/money/invoices/invoices_lines` (T646e: the line helpers `view_list` and `view_files` both print). A rule of
+a module (a month, a total, a state) is never a helper: it is the owning module's public function (as BT2, T649b).
+
+**BU2 (lead, 2026-12-06, from T649f).** The reply formatters (date, month, clock, EUR amount, amount with currency,
+count with its noun, number) are written privately in about twenty view packages of Venue, Money and Front
+(`<view>_put_date`, `_put_euro`, `_put_count` ...), and the copies are not all identical. One rule in one place: task
+**T701a** (Opus) inventories every copy, finds the real variants from the old tools' texts (a variant the old app
+printed differently stays a separate, named function, e.g. by its format; a difference that is only spelling of the
+same output is merged), and moves them into ONE library `lib/view/words` (generic, no system code), switching every
+merged view to it with every merged test unchanged (a test whose expected text would change STOPS the task: it shows
+two copies that disagreed). Views still in flight keep their copies and are switched by **T701b** after they merge.
+Domain-specific helpers (a person's name, an account label, a device label) are not generic: they stay in their
+subsystem, as a BU1 helper when two modules need them.
+
+**BU3 (lead, 2026-12-06): task ids.** port.md reserves T695a to T699a for phase 6's deletions (section 9). The gate
+fixes merged on 2026-12-05 as "T695a" (feaf51e9, "Notes from T695a") are hereby **T700a**; the formatter tasks of BU2
+are **T701a** and **T701b**. Phase 6's T695a to T699a keep their meaning. New lead tasks take ids from T700 up.

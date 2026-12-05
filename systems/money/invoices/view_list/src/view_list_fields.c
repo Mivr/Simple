@@ -4,37 +4,37 @@
 #include "systems/money/invoices/view_list/src/view_list_glue.h"
 
 static bool view_list_put_word(rows *builder, const view_list_subject *subject, uint32_t invoice, uint8_t field) {
-    core_str_t word = view_list_text(subject, invoice, field);
-    if (view_list_text_missing(subject, invoice, field)) {
+    core_str_t word = invoices_lines_text(&subject->world, invoice, field);
+    if (invoices_lines_text_missing(&subject->world, invoice, field)) {
         rows_literal(builder, "(incomplete)");
         return true;
     }
-    view_list_put_user(builder, word);
+    invoices_lines_put_user(builder, word);
     return word.len > 0;
 }
 
 static bool view_list_put_stored_code(rows *builder, const view_list_subject *subject, uint32_t invoice, uint8_t field) {
-    core_str_t code = money_invoices_code(subject->invoices, invoice, field);
-    if (field == INVOICES_FIELD_IBAN && view_list_text_missing(subject, invoice, field)) {
+    core_str_t code = money_invoices_code(subject->world.invoices, invoice, field);
+    if (field == INVOICES_FIELD_IBAN && invoices_lines_text_missing(&subject->world, invoice, field)) {
         rows_literal(builder, "(incomplete)");
         return true;
     }
-    view_list_put_user(builder, code);
+    invoices_lines_put_user(builder, code);
     return code.len > 0;
 }
 
 static bool view_list_put_day(rows *builder, int32_t day) {
-    if (day != 0) view_list_put_date(builder, day);
+    if (day != 0) invoices_lines_put_date(builder, day);
     return day != 0;
 }
 
 static bool view_list_put_money(rows *builder, int32_t cents, uint16_t currency, bool with_euro) {
-    if (cents != 0) view_list_put_amount(builder, cents, currency, with_euro);
+    if (cents != 0) invoices_lines_put_amount(builder, cents, currency, with_euro);
     return cents != 0;
 }
 
 static bool view_list_put_name(rows *builder, core_str_t name) {
-    rows_text(builder, VIEW_LIST_KEY_TEXT, name);
+    rows_text(builder, INVOICES_LINES_KEY_TEXT, name);
     return name.len > 0;
 }
 
@@ -60,10 +60,10 @@ static bool view_list_put_number_value(rows *builder, const money_invoices_recor
     }
     switch (field) {
     case MONEY_INVOICES_FIELD_CURRENCY:
-        if (record->currency != 0) view_list_put_currency(builder, record->currency);
+        if (record->currency != 0) invoices_lines_put_currency(builder, record->currency);
         return record->currency != 0;
-    case MONEY_INVOICES_FIELD_METHOD: return view_list_put_name(builder, view_list_method_name(record->method));
-    case MONEY_INVOICES_FIELD_KIND: return view_list_put_name(builder, view_list_kind_name(record->kind));
+    case MONEY_INVOICES_FIELD_METHOD: return view_list_put_name(builder, invoices_lines_method_name(record->method));
+    case MONEY_INVOICES_FIELD_KIND: return view_list_put_name(builder, invoices_lines_kind_name(record->kind));
     default:
         rows_literal(builder, (record->flags & INVOICES_FLAG_PRINTED_PAID) != 0 ? "yes" : "no");
         return true;
@@ -78,21 +78,21 @@ static bool view_list_put_value(rows *builder, const view_list_subject *subject,
     case INVOICES_FIELD_EIK:
     case INVOICES_FIELD_IBAN:
     case INVOICES_FIELD_BIC: return view_list_put_stored_code(builder, subject, invoice, field);
-    default: return view_list_put_number_value(builder, money_invoices_record_of(subject->invoices, invoice), field);
+    default: return view_list_put_number_value(builder, money_invoices_record_of(subject->world.invoices, invoice), field);
     }
 }
 
 static void view_list_put_field_line(rows *builder, const view_list_subject *subject, uint32_t invoice, uint8_t field) {
-    const money_invoices_record *record = money_invoices_record_of(subject->invoices, invoice);
+    const money_invoices_record *record = money_invoices_record_of(subject->world.invoices, invoice);
     uint16_t bit = (uint16_t)(1u << (field - 1u));
     uint8_t sure = record->confidence[field - 1u];
-    rows_begin(builder, VIEW_LIST_SHAPE_LINE);
-    rows_text(builder, VIEW_LIST_KEY_TEXT, view_list_field_name(field));
+    rows_begin(builder, INVOICES_LINES_SHAPE_LINE);
+    rows_text(builder, INVOICES_LINES_KEY_TEXT, invoices_lines_field_name(field));
     rows_literal(builder, ": ");
     if (!view_list_put_value(builder, subject, invoice, field)) rows_literal(builder, "not read");
     if ((record->corrected & bit) == 0 && sure > 0) {
         rows_literal(builder, " (confidence ");
-        view_list_put_number(builder, sure);
+        invoices_lines_put_number(builder, sure);
         rows_literal(builder, "%)");
     }
     if ((record->review & bit) != 0) {

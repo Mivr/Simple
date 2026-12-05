@@ -10,6 +10,7 @@ void evhost_shut(evhost *host) {
     if (!host->open && !host->starting) return;
     rawfile_close(&host->file);
     for (uint16_t system = 0; system < EV_MAX_SYSTEMS; system++) evinbox_clear(&host->inboxes[system]);
+    memset(host->waits, 0, sizeof host->waits);
     if (host->area != NULL) memset(host->area, 0, host->area_cap);
     host->open = false;
     host->starting = false;
@@ -24,6 +25,7 @@ evhost_rc evhost_fail(evhost *host, evhost_rc result) {
 
 void evhost_close(evhost *host) {
     if (host == NULL || host->delivering) return;
+    evhost_flush(host);
     evhost_shut(host);
 }
 

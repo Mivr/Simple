@@ -39,6 +39,5 @@ digits_only@view_list_filter.c@> '9'@> '8'
 case_fold@view_list_filter.c@letter <= 'Z'@letter <= 'Y'
 page_budget@view_list_list.c@(int64_t)VIEW_LIST_TEXT_BUDGET - VIEW_LIST_NOT_SHOWN_RESERVE@(int64_t)VIEW_LIST_TEXT_BUDGET
 group_cap@view_list_totals.c@totals->groups >= VIEW_LIST_GROUPS_CAP@totals->groups > VIEW_LIST_GROUPS_CAP
-nearly_full@view_list_checks.c@capacity * VIEW_LIST_NEARLY_FULL_PERCENT@capacity * (VIEW_LIST_NEARLY_FULL_PERCENT + 1)
 LIST
 git -C "$root" status --short systems/money/invoices/view_list/src

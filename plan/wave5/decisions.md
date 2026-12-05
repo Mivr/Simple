@@ -2589,7 +2589,7 @@ The lead's reading:
 
 The gate session's lane 3 ran the gate's static checks on a clone of wave5 (findings kept privately by the lead).
 What Simple fixes, and where:
-- **T695a (new, one Sonnet task, small):**
+- **T695a (new, one Sonnet task, small; renamed T700a by ruling BU3):**
   1. `apps/demo/root`: `crash` and `echo` stop exporting `gate//ctest:ctest` (refused on purpose: it carries the test
      runtime into products). They become header-only helpers under `tests/`, with their `.c` files in each `c_test`'s
      `srcs`, as `lib/io/posix_fs/BUCK` does on `main`.
@@ -2696,7 +2696,7 @@ What Simple fixes, and where:
   the broken text; night and payee of "explained by reason" come from the stored reason member.
 - Whole tree at this merge (59a3ee77): 2,480 result files and 20,443 tests per mode, all pass.
 
-## Notes from T695a
+## Notes from T695a (renamed T700a by BU3)
 
 - T695a (e4f5aba6) did the six items of "Gate dry run on wave5": `crash` and `echo` are header-only test helpers;
   `demo_perf` is no `c_perf` target (`demo_perf_is_repeatable` compiles and runs it twice at 1,000 asks, with
@@ -2712,3 +2712,98 @@ What Simple fixes, and where:
   kept in the gate's approvals (scope `<path>:<line>-<pattern>`; a moved line needs a new signature), listed by the
   gate at registration. **Do not move these lines without telling the lead.**
 - Whole tree at this merge (feaf51e9): 2,482 result files and 20,445 tests per mode, all pass.
+
+## The gate reads Simple's catalogs (owner's choice (c), 2026-12-05)
+
+- The C gate adopts `evcat`'s canonical text as its entry hash and Simple's lock text as its lock format, and reads
+  the `ev_field` / `ev_entry` / `ev_catalog` initializers under gate-owned spelling rules (literals, enumerators,
+  unary `-`, `+`, `*`, `sizeof`, `offsetof`, the count idiom). Every lock must be reproduced byte for byte by the gate.
+- **Contract from now on:** the type and member names of `ev_field`, `ev_entry` and `ev_catalog`, and the lock text
+  format, are a gate contract. A task that renames them or changes how a lock is written STOPS and asks the lead,
+  who tells the gate session first. Catalog initializers use only the spellings above (no function calls, no macros,
+  no other expressions).
+- Later the gate's `catalog` judge may replace `evlock.py check` and `grows` in `tools/wave5-check.sh`.
+
+## Notes from T651a
+
+- T651a (ca58ddda): `tools/convert/money` converts the old money, pos and bank records (14 result files, 88 tests;
+  every old kind listed in its README with its new records or why none). One text stage per family; a ledger text
+  part in a later group stops (`text_without_record`); a payment request with `reason_len` 0 stops (the old command
+  and the new fold both refuse it); a reason cut at a group's end gives `text_missing` 1 and a later
+  `bank.payreq_reason_set`; the pool check (BF1) counts every text byte before the fold; night figures only for nights
+  the log touched.
+- **BT1 done here:** `pos.imported_call` removed from `money.pos`; `POS_CLOCK_TICK` 8227, `CALL_ASKED` 8228,
+  `CALL_REPLY` 8229, `DECLARE_ROW` 8230, `CLOCK_WAKE` 8231 (one down each); `pos.lock` rewritten; the test golden
+  `pos_before_wake.lock` renumbered. `evlock grows HEAD~1` reports the six lines at this merge, as BT1 allows; the
+  gate's catalog test pins to this merge (the last deliberate change to an existing entry; appends only from here).
+- **Differential, by pinned digest:** old and new sales libraries define the same global names, so no binary links
+  both. Over 300 logs from the fuzz's generator (1,510 nights, 177 non-empty hour cells) the old code's night
+  figures (`money_old_nights_test`) and the converted figures (`money_real_test`) give the same pinned digest. The
+  fuzz checks that figures exist exactly for the nights the log touched (it cannot run the old code).
+- `money.foreign` is left out of the converter's app (the wiring check refuses it without owning modules).
+- Whole tree at this merge (8f0e5354): 2,496 result files and 20,532 tests per mode, all pass.
+
+## Notes from P721
+
+- P721 (2ec510d6): `lib/drv/clock`, the clock driver, dense mode (328 product lines; 7 result files, 54 tests; 496
+  bytes of static memory, 24 per binding, both pinned). Every test name of the row, `dense_mode_writes_at_s_and_
+  leaves_asked_s_0`, and one test per rule D1 to D6. The test kit runs the real host and loop with the driver in
+  slot 0. Fuzz: a plain-C model of D1 to D6 checks every tick field for field and the m2 sum (`1 + missed` per
+  process); wakes arrive while a tick is held and in the delivery that pushes it. 15 mutants, each killed by a
+  directed test and the repeatable fuzz run.
+- **For P723 and P724:** `drv` has one inlet, so the loop offers only one held tick before each take; other held
+  ticks are pushed at the driver's own turn. In dense mode a binding's first tick counts second 0 itself
+  (`missed = N`), so totals match the loop's. Seconds stop at `UINT32_MAX` (no ticks after; the loop kept ticking).
+  A wake of an unknown kind or wrong length makes `take` answer false, which stops the server as a wiring defect.
+  A binding is `{system, tick_kind, wake_kind}`, the wake in the tick's scope. `drvclock_holding` added (5.2's cover).
+- Whole tree at this merge (c76fb60d): 2,503 result files and 20,586 tests per mode, all pass.
+
+## Notes from T646e
+
+- T646e (83e452ce): `systems/money/invoices/view_files`, the replies of `invoices.answered_files` (tools 0 to 2:
+  `submit_file`, `list_files`, `submit_reading`); `view_list` keeps 3 to 8. Reads `money.invoices`,
+  `money.ledger_shared`, `money.bank`, `money.venue`; no state, no scratch. An answer of its kind for another tool
+  gets the family's "not available" text (every call gets a reply), as `view_list` does; a test hands every tool and
+  outcome to the view that owns its kind and gets exactly one reply.
+- **The first helper library (BU1):** `systems/money/invoices/invoices_lines` (627 code lines: line, checks, pay,
+  text, names; writes through a `rows` builder) replaces two identical copies; `view_list` 1,951 → 1,322 lines with
+  its tests unchanged. `tools/evborders.py`: kind `helper` (has `<name>.h`, no `src/<name>_glue.c`, no `ev_module` in
+  its sources, comments and strings stripped); findings `helper-used-outside`, `helper-depends-on-module`; mutable
+  state in a helper is left to review (no cheap check).
+- Texts travel whole: the old "not recorded completely" line follows the answer's `TEXT_INCOMPLETE` flag; the
+  nearly-full warning after a known file follows `TOPPED_UP`. Mutation: library 6, `view_files` 16, `view_list` 10,
+  all killed by directed tests; the fuzz misses one in each view (covered by a directed test).
+- Whole tree at this merge (44022a97): 2,512 result files and 20,668 tests per mode, all pass.
+
+## Notes from T649c
+
+- T649c (b1c5e319): `systems/money/books/view_status`, the replies of tools 10, 11, 19 and 20 (1,189 module lines;
+  7 result files, 50 tests). The books tool split, found from the old code: `view_status` 10, 11, 19, 20;
+  `view_devices` 12 to 15; `view_pnl` 16, 17; `view_export` 18 (`view_lines` 0 to 4 and 21 up, `view_match` 5 to 9).
+- Every subsystem fact comes from a public function. Fuzz with a full-text model (1 in 5 inputs renders an injected
+  checklist); 15 mutants, each killed by a directed test and the repeatable fuzz run.
+- Choices: BAD_MONTH on a close says "is before the books" when `ready_day` is set, else "has not started yet"; the
+  "can be closed from" date is the answer's `ready_day` (the old view's fallback is `ask_close`'s now); a DONE close
+  with no stored month row gives the broken text; the UNKNOWN-item-to-module-name mapping is the view's own words.
+  `aligned_lines_follow_the_column` here checks no leading or doubled spaces (no status text is padded).
+- **Follow-up (phase 5):** the venue's base offset (7200 s, with EU summer time applied by `eutime`) is a constant
+  in about ten new modules (`VIEW_STATUS_UTC_OFFSET_S`, `ALERTS_`, `ICASH_*`, `VIVA_SYNC_`, `SYNC_VIEW_`,
+  `VENUE_CALENDAR_` ...), as `CLUB_UTC_OFFSET_S` in the old code. It should be one constant every module reads.
+- Whole tree at this merge (04ddbe6a): 2,519 result files and 20,718 tests per mode, all pass.
+
+## Notes from P703
+
+- P703 (5102361d): a may-wait input (Front's `http.closed`, marked by the club) waits in one 64-byte slot per system
+  in host memory, OUTSIDE the inbox (BS2 choice (a): a push that finds the inbox full is refused before any group
+  runs, so (b) could not hold). Any later input of its system makes the system ready and comes after the slot in the
+  same group; a larger marked input goes to the inbox, ready at once. At most one waits per system; `evhost_close`
+  writes it; nothing new is recovered after a crash (`mcpserve_calls_on_started` and `sock_restart` treat every open
+  connection as closed). The wait is bounded by dense ticks today; after P751 by BS's 1,000 ms rule and the loop's cap.
+- **The space reserve's one place:** `evhost_drain_bytes(config)` (one more `step_bytes` per system with a mark);
+  `lib/drv/root` and `tools/bench/phase3` call it instead of their own formulas. Club D 25,165,824 → 27,262,976,
+  P 39,944,536 → 42,041,688 (phase3 plan line and `PARITY_NEW_PUSH_MARK` moved with them).
+- **Figures** (250 calls, real files): one call alone 8.00 → 6.00 syncs a call; four together 2.04 → 2.03.
+- **Open, for P703b (lane G next):** `perf_bench sim` with 16 MiB groups no longer starts (the push mark exceeds
+  hostsim's 48 MiB simulated disk); six of ten guard mutants survive the evhost fuzz (it checks only that nothing
+  waits too long).
+- Whole tree at this merge (b956ccff): 2,522 result files and 20,746 tests per mode, all pass.

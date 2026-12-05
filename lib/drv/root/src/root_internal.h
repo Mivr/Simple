@@ -162,7 +162,6 @@ int root_start_check(root_job *job);
 const ev_entry *root_entry_of(const ev_system *system, uint16_t kind);
 int root_wire(root_job *job);
 int root_outlets_bound(root_job *job);
-uint64_t root_drain_bound(const ev_application *application);
 uint64_t root_push_mark(const evhost_config *hosting);
 
 void root_console_init(root_console *console, const root_world *world);

@@ -78,4 +78,6 @@ c_test(name = "socket_spin_test", srcs = ["tests/socket_spin_test.c"], deps = _D
 
 c_test(name = "socket_hold_test", srcs = ["tests/socket_hold_test.c"], deps = _DEPS)
 
+c_test(name = "socket_wait_test", srcs = ["tests/socket_wait_test.c"], deps = _DEPS)
+
 c_fuzz(name = "socket_fuzz", srcs = ["tests/socket_fuzz.c"], deps = _DEPS)

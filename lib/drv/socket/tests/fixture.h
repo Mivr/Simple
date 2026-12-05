@@ -109,6 +109,7 @@ extern plis_t kit_listener;
 extern bool kit_wall_synced;
 extern bool kit_busy;
 extern bool kit_check_states;
+extern bool kit_closes_wait;
 extern uint32_t kit_outlets_again;
 extern uint32_t kit_outlets;
 extern uint32_t net_ready_cost_ms;

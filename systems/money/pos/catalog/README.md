@@ -15,8 +15,7 @@ the 16 old commands (11 inputs from Outside, 5 requests) and the 17 old facts ke
 | 11 to 15 | `request_add`, `request_change`, `request_category_add`, `request_category_change`, `request_category_discard` | internal | typed requests (D8), each starting with `call_request` |
 | 16 to 32 | `item_set`, `item_named`, `item_gone`, `item_dropped`, `group_set`, `group_dropped`, `change_set`, `change_named`, `change_applied`, `change_failed`, `rejected`, `category_set`, `category_gone`, `category_change_set`, `category_applied`, `category_failed`, `category_dropped` | external | the 17 old stored facts, in the old order |
 | 33 to 34 | `answered_products`, `answered_categories` | internal | the closing answers, one per view (D35): `view_products` and `view_categories` |
-| 35 | `imported_call` | internal, recorded only | the converter's `club.called` mapping (7.2) |
-| 36 to 39 | `clock.tick`, `call.asked`, `call.reply`, `declare.row` | library | listed once, in that library order |
+| 35 to 38 | `clock.tick`, `call.asked`, `call.reply`, `declare.row` | library | listed once, in that library order |
 
 `call.request_2`, `endpoints.verdict` and `notify.*` are in `money.foreign` (T650a), not here. `pos` raises nothing, so it has no
 `raise_refused` (D13): its only outbound conversation is shape E (a change waiting for Outside), closed by the own `change_applied`,
@@ -90,24 +89,28 @@ rows are the `initial` content of Money's pos `declare.rows` instance (T650b). `
 
 ## `clock.wake`
 
-`clock.wake` (`POS_CLOCK_WAKE` 8232, index 40) is appended after the last entry, so no kind listed before it moves;
+`clock.wake` (`POS_CLOCK_WAKE` 8231, index 39) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `pos.lock` changed and the lock was
 produced again with `tools/evlock.py write`. `tests/pos_wake_test.c` checks both against `tests/pos_before_wake.lock`,
 this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
 folds the wake yet.
+
+Ruling BT1 removed `pos.imported_call` (index 35, from T640b): Money's one imported call is `money.imported_call`. The
+library entries after it moved down one (`clock.tick` 35 to `clock.wake` 39) and `pos.lock` was written again; the
+entry lines of `tests/pos_before_wake.lock` moved with them (its head line is the historical one, which no test reads).
 
 ## Files
 
 | File | Content |
 |---|---|
 | `pos_limits.h` | limits, enumerations, old codes |
-| `pos_facts.h`, `pos_calls.h` | the payload structs with their size assertions: inputs and facts; requests, answers, imported call |
+| `pos_facts.h`, `pos_calls.h` | the payload structs with their size assertions: inputs and facts; requests, answers |
 | `pos_catalog.h` | kinds, counts and the declarations |
 | `pos_input_entries.c`, `pos_request_entries.c` | the 11 inputs; the 5 requests |
 | `pos_item_entries.c`, `pos_change_entries.c`, `pos_category_entries.c` | the facts (items, groups and rejections; changes; categories) |
-| `pos_answered_entries.c` | the two answers and `imported_call` |
+| `pos_answered_entries.c` | the two answers |
 | `pos_catalog.c`, `pos_table.c` | the entry list and catalog; the tool rows |
 | `pos.lock` | produced by `python3 -I -B tools/evlock.py write systems/money/pos/catalog` |
 | `tests/pos_kit.c` | payload builder and a standard-C model of the layout and value checks |
 | `tests/*_test.c` | lock, catalog, shapes, values, one test per entry (inputs, facts, calls), tool rows |
-| `tests/pos_values_fuzz.c` | fuzz of `evcat_layout` and `evcat_values` on the 36 own entries against the model |
+| `tests/pos_values_fuzz.c` | fuzz of `evcat_layout` and `evcat_values` on the 35 own entries against the model |

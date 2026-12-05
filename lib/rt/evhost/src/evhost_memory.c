@@ -40,12 +40,23 @@ static bool steps_fit(const ev_application *application, uint32_t group_bytes) {
     return true;
 }
 
-static uint64_t drain_bound(const ev_application *application) {
+static bool marked(const evhost_config *config, uint16_t system) {
+    for (uint16_t index = 0; index < config->wait_kind_count; index++) {
+        if (config->wait_kinds[index].system == system) return true;
+    }
+    return false;
+}
+
+uint64_t evhost_drain_bytes(const evhost_config *config) {
+    const ev_application *application;
     uint64_t bound = 0;
+    if (config == NULL || config->application == NULL || !evhost_waits_listed(config)) return 0;
+    application = config->application;
     for (uint16_t system = 0; system < application->system_count; system++) {
         const ev_system *declared = application->systems[system];
+        uint64_t inputs = (uint64_t)declared->inbox_inputs + (marked(config, system) ? 1u : 0u);
         if (declared->input_count == 0) continue;
-        bound = evhost_add(bound, (uint64_t)declared->inbox_inputs * declared->step_bytes);
+        bound = evhost_add(bound, inputs * declared->step_bytes);
     }
     return bound;
 }
@@ -64,7 +75,7 @@ size_t evhost_memory_bytes(const evhost_config *config) {
     if (config == NULL || !shape_holds(config) || !application_holds(config->application)) return 0;
     application = config->application;
     if (!steps_fit(application, config->group_bytes)) return 0;
-    if (config->reserve_bytes < drain_bound(application)) return 0;
+    if (config->reserve_bytes < evhost_drain_bytes(config)) return 0;
     total = (uint64_t)config->group_bytes + RAWFILE_COMMIT_BYTES;
     total += ((uint64_t)application->system_count + 1u) * config->window_bytes;
     total += inbox_total(application);
