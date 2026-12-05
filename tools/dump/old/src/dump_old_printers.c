@@ -4,6 +4,9 @@ const dump_old_printer dump_old_printers[] = {
     {"calendar", dump_old_calendar},
     {"people", dump_old_people},
     {"reservations", dump_old_reservations},
+    {"feedback", dump_old_feedback},
+    {"shifts", dump_old_shifts},
+    {"contracts", dump_old_contracts},
     {"sync", dump_old_sync},
 };
 

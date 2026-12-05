@@ -4,7 +4,7 @@
 #include "lib/sim/simfs/simfs.h"
 #include "tools/dump/old/tests/dumpfx.h"
 
-enum { FILES = 4, DATA = 1 << 18, STORE = DATA + (1 << 16), PARTIAL = 50, IMAGE = 1 << 16, SYNC_LINES = 4 };
+enum { FILES = 4, DATA = 1 << 18, STORE = DATA + (1 << 16), PARTIAL = 50, IMAGE = 1 << 16, SYNC_LINES = 4, VENUE_COUNT_LINES = 3 };
 
 static hub_t g_hub;
 static _Alignas(64) unsigned char g_memory[DUMP_OLD_MEMORY_BYTES];
@@ -53,11 +53,11 @@ static void t_an_empty_log_dumps_initial_states(ctest_t *test) {
     CHECK(test, fx_write_log(files()));
     CHECK_EQ_I64(test, run(), DUMP_OLD_OK);
     CHECK_EQ_U64(test, g_report.events, 0);
-    CHECK_EQ_U64(test, fx_line_count(), 3 + SYNC_LINES);
+    CHECK_EQ_U64(test, fx_line_count(), 3 + VENUE_COUNT_LINES + SYNC_LINES);
     CHECK_EQ_STR(test, fx_line(0), "calendar.counts events=0 series=0 rejected=0");
     CHECK_EQ_STR(test, fx_line(1), "people.counts people=0 rejected=0");
     CHECK_EQ_U64(test, fx_count("reservations.counts records=0 last_change=0 dropped=0 rejected=0 "), 1);
-    CHECK_EQ_STR(test, fx_line(3), "sync.icash initial=1");
+    CHECK_EQ_STR(test, fx_line(3 + VENUE_COUNT_LINES), "sync.icash initial=1");
 }
 
 static void t_one_line_per_record(ctest_t *test) {
@@ -69,7 +69,7 @@ static void t_one_line_per_record(ctest_t *test) {
     CHECK_EQ_U64(test, fx_count("calendar.event "), 2);
     CHECK_EQ_U64(test, fx_count("people.person "), 2);
     CHECK_EQ_U64(test, fx_count("reservations.record "), 2);
-    CHECK_EQ_U64(test, fx_line_count(), 2 + 1 + 2 + 1 + 2 + 1 + SYNC_LINES);
+    CHECK_EQ_U64(test, fx_line_count(), 2 + 1 + 2 + 1 + 2 + 1 + VENUE_COUNT_LINES + SYNC_LINES);
     CHECK_EQ_U64(test, g_report.lines, fx_line_count());
     CHECK(test, fx_has("calendar.counts events=2 series=0 rejected=0"));
     CHECK(test, fx_has("people.counts people=2 rejected=0"));

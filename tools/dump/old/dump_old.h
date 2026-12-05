@@ -93,6 +93,9 @@ const void *dump_old_slice(dump_old_writer *writer, uint8_t slice, size_t bytes)
 void dump_old_calendar(dump_old_writer *writer);
 void dump_old_people(dump_old_writer *writer);
 void dump_old_reservations(dump_old_writer *writer);
+void dump_old_feedback(dump_old_writer *writer);
+void dump_old_shifts(dump_old_writer *writer);
+void dump_old_contracts(dump_old_writer *writer);
 void dump_old_sync(dump_old_writer *writer);
 
 dump_old_rc dump_old_print(dump_old_writer *writer, dump_old_report *report);

@@ -6,9 +6,10 @@
 #include <stdint.h>
 
 #include "lib/base/ports/ports.h"
+#include "lib/rt/ev/ev.h"
 #include "tools/dump/old/dump_old.h"
 
-enum { FX_FIRST_NIGHT = 1796000000, FX_SYNC_ROWS = 4 };
+enum { FX_FIRST_NIGHT = 1796000000, FX_FIRST_DAY = 20787, FX_SYNC_ROWS = 4 };
 
 void fx_reset(void);
 bool fx_fact(uint16_t type, const void *payload, size_t size);
@@ -31,6 +32,29 @@ void fx_request(unsigned change, unsigned reservation, uint8_t kind, uint8_t fie
 void fx_fail_change(unsigned change, const char *reason);
 void fx_apply_change(unsigned change);
 void fx_reservations_rejected(unsigned number);
+
+const ev_type_t *fx_venue_row(uint16_t type);
+bool fx_venue_type(uint16_t type);
+void fx_venue_fold(const ev_t *event);
+void fx_venue_reset(void);
+const void *fx_venue_slice(uint8_t slice, size_t *bytes);
+void fx_position(uint8_t number, int32_t pay_cents, const char *name);
+void fx_defaults(unsigned series, int64_t since, uint8_t lines);
+void fx_shift_row(unsigned event, uint8_t position, uint8_t slot, uint32_t person);
+void fx_shift_note(unsigned event, uint8_t position, uint8_t slot, const char *text);
+void fx_shift_freeze(unsigned event, unsigned series, int64_t start);
+void fx_shifts_rejected(unsigned event);
+void fx_contract(uint16_t number, uint8_t kind, uint32_t person);
+void fx_role(uint8_t position, uint8_t role);
+void fx_planned(int32_t month, uint16_t index, uint32_t person);
+void fx_approval(int32_t month, uint32_t shifts, int64_t decided);
+void fx_contracts_rejected(uint32_t contract);
+void fx_cut_texts(bool cut);
+void fx_request_open(unsigned number, uint32_t author, const char *title, const char *body);
+void fx_request_retitle(unsigned number, uint32_t person, const char *title);
+void fx_request_status(unsigned number, uint8_t from, uint8_t status, const char *note);
+void fx_request_comment(unsigned number, unsigned request, const char *text);
+void fx_feedback_rejected(uint32_t subject);
 
 dump_old_slices fx_slices(void);
 dump_old_sink fx_sink(void);
