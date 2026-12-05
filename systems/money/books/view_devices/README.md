@@ -12,7 +12,7 @@ byte for byte. It holds no state, takes no tick and uses no scratch. It reads `b
   UNCHANGED, REFUSED (refusal 3 printed only). BAD_ARGUMENTS and BROKEN apply to all four tools (the tail plus a newline, as
   an error; an empty tail gives "the month-end tools are not available."). Any other combination, a missing read, a text length
   unlike the tail, or a `month_day` outside the calendar gives the broken text.
-- Not mine, answered with nothing (`view_devices_broken_test`): tools 10, 11, 19, 20 (`view_status`), 16, 17 (`view_pnl`),
+- Not mine, answered with the broken text, never silence (`view_devices_broken_test`): tools 10, 11, 19, 20 (`view_status`), 16, 17 (`view_pnl`),
   18 (`view_export`), 0 to 4 and 21 and up (`view_lines`), 5 to 9 (`view_match`).
 
 ## Choices

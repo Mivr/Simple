@@ -8,10 +8,6 @@ static view_devices_plan view_devices_broken(void) {
     return (view_devices_plan){.fill = view_devices_fill_broken, .is_error = 1};
 }
 
-static view_devices_plan view_devices_silence(void) {
-    return (view_devices_plan){.silent = 1};
-}
-
 static bool view_devices_owns(uint16_t tool) {
     return tool >= VIEW_DEVICES_FIRST_TOOL && tool <= VIEW_DEVICES_LAST_TOOL;
 }
@@ -64,7 +60,7 @@ static view_devices_plan view_devices_tool_plan(const books_answered *answered, 
 view_devices_plan view_devices_plan_for(const view_devices_subject *subject, uint32_t tail_bytes) {
     const books_answered *answered = subject->answered;
     bool text = answered->outcome == BOOKS_OUTCOME_BAD_ARGUMENTS || answered->outcome == BOOKS_OUTCOME_BROKEN;
-    if (!view_devices_owns(answered->call.ticket.tool)) return view_devices_silence();
+    if (!view_devices_owns(answered->call.ticket.tool)) return view_devices_broken();
     if (answered->text_bytes != tail_bytes) return view_devices_broken();
     if (text) return view_devices_text_plan(tail_bytes);
     if (!view_devices_readable(subject)) return view_devices_broken();
@@ -90,6 +86,5 @@ void view_devices_on_answered(const ev_view *view, const ev_head *head, const bo
     subject.reads = (view_devices_inputs){.fiscal = view_devices_read_fiscal(view), .months = view_devices_read_months(view),
                                           .sales = view_devices_read_sales(view)};
     plan = view_devices_plan_for(&subject, tail_bytes);
-    if (plan.silent != 0u) return;
     view_devices_reply(&subject, plan, event->call.ticket.conn, out);
 }

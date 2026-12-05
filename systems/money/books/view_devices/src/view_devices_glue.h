@@ -25,7 +25,6 @@ typedef struct {
 typedef struct {
     rows_fill_fn fill;
     uint8_t is_error;
-    uint8_t silent;
     uint8_t reserved[6];
 } view_devices_plan;
 

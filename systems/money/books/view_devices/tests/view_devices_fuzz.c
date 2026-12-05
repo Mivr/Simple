@@ -106,10 +106,6 @@ static void check_direct(const fuzz_call *call) {
     core_str_t text;
     bool is_error = false;
     devices_direct_run(&call->answered, &given, &capture);
-    if (expected.silent) {
-        require(capture.reserves == 0u && capture.commits == 0u, "a silent call replied");
-        return;
-    }
     require(capture.commits == 1u && capture.reserved_kind == BOOKS_CALL_REPLY, "one reply expected");
     require(devices_render_payload(capture.bytes, capture.reserved_bytes, &text, &is_error), "the reply does not render");
     compare(call, text, is_error, &expected);
@@ -123,10 +119,6 @@ static bool check_kit(const fuzz_call *call) {
     bool is_error = false;
     if (devices_deliver(&call->answered, call->tail, call->tail_bytes, true) != EVTEST_OK) return false;
     expected = model_answered(&state, &asked);
-    if (expected.silent) {
-        require(devices_outputs() == 0u, "a silent kit call replied");
-        return true;
-    }
     require(devices_rendered(&text, &is_error), "the kit reply does not render");
     compare(call, text, is_error, &expected);
     return true;

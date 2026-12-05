@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -81,6 +82,20 @@ static void t_both_currencies_and_sources_are_joined(ctest_t *test) {
                        "no Z reports in BGN, vat Z sum Z 191-220 (30)\n") != NULL);
 }
 
+static bool same_text_for(const char *first_day, bool first_given, const char *second_day, bool second_given) {
+    static char kept[4096];
+    books_answered first = devices_read(VIEW_DEVICES_TOOL_LIST, first_day, first_given);
+    books_answered second = devices_read(VIEW_DEVICES_TOOL_LIST, second_day, second_given);
+    snprintf(kept, sizeof kept, "%s", devices_says(&first));
+    return strcmp(kept, devices_says(&second)) == 0;
+}
+
+static void t_a_day_inside_a_month_lists_as_the_month_it_is_in(ctest_t *test) {
+    CHECK(test, devices_november());
+    CHECK(test, same_text_for("2026-11-01", false, "2026-11-15", false));
+    CHECK(test, same_text_for("2026-11-01", true, "2026-11-30", true));
+}
+
 CTEST_SUITE("view_devices_list",
     {"the_last_three_months_of_every_device_are_listed", t_the_last_three_months_of_every_device_are_listed},
     {"a_given_month_lists_that_month_only", t_a_given_month_lists_that_month_only},
@@ -89,4 +104,5 @@ CTEST_SUITE("view_devices_list",
     {"a_waiver_of_the_month_turns_missing_into_waived", t_a_waiver_of_the_month_turns_missing_into_waived},
     {"a_waiver_of_one_report_waives_that_report", t_a_waiver_of_one_report_waives_that_report},
     {"a_waiver_of_one_device_leaves_the_other", t_a_waiver_of_one_device_leaves_the_other},
+    {"a_day_inside_a_month_lists_as_the_month_it_is_in", t_a_day_inside_a_month_lists_as_the_month_it_is_in},
     {"both_currencies_and_sources_are_joined", t_both_currencies_and_sources_are_joined})

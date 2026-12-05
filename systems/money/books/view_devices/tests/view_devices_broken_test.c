@@ -12,24 +12,24 @@ static bool replied_broken(const devices_capture *capture) {
     return is_error && text.len == strlen(devices_not_available) && memcmp(text.ptr, devices_not_available, text.len) == 0;
 }
 
-static void t_a_tool_outside_the_device_tools_is_answered_with_nothing(ctest_t *test) {
+static void t_a_devices_answer_for_another_tool_gets_the_broken_text(ctest_t *test) {
     CHECK(test, devices_november());
     for (uint16_t tool = 0; tool <= 40; tool++) {
-        books_answered answered = devices_read(tool, "2026-11-01", true);
         bool owned = tool >= VIEW_DEVICES_TOOL_LIST && tool <= VIEW_DEVICES_TOOL_MONTH;
-        CHECK(test, devices_deliver(&answered, "", 0, false) == EVTEST_OK);
-        CHECK(test, devices_outputs() == (owned ? 1u : 0u));
+        for (uint8_t outcome = BOOKS_OUTCOME_READ; outcome <= BOOKS_OUTCOME_BROKEN && !owned; outcome++) {
+            books_answered answered = devices_answered(tool, outcome);
+            CHECK(test, devices_broken_reply(&answered, "", false));
+        }
     }
 }
 
-static void t_a_tool_outside_the_set_is_silent_for_every_outcome(ctest_t *test) {
+static void t_another_tool_with_a_text_tail_gets_the_broken_text(ctest_t *test) {
+    books_answered answered = devices_answered(VIEW_DEVICES_TOOL_LIST - 1u, BOOKS_OUTCOME_BAD_ARGUMENTS);
     CHECK(test, devices_november());
-    for (uint8_t outcome = BOOKS_OUTCOME_READ; outcome <= BOOKS_OUTCOME_BROKEN; outcome++) {
-        books_answered answered = devices_answered(VIEW_DEVICES_TOOL_LIST - 1u, outcome);
-        CHECK(test, devices_deliver(&answered, "text", 4, false) == EVTEST_OK && devices_outputs() == 0u);
-        answered.call.ticket.tool = VIEW_DEVICES_TOOL_MONTH + 1u;
-        CHECK(test, devices_deliver(&answered, "", 0, false) == EVTEST_OK && devices_outputs() == 0u);
-    }
+    answered.text_bytes = 4;
+    CHECK(test, devices_broken_reply(&answered, "text", false));
+    answered.call.ticket.tool = VIEW_DEVICES_TOOL_MONTH + 1u;
+    CHECK(test, devices_broken_reply(&answered, "text", false));
 }
 
 static void t_an_argument_error_is_the_tail_and_a_line_feed(ctest_t *test) {
@@ -130,8 +130,8 @@ static void t_a_read_is_not_an_error(ctest_t *test) {
 }
 
 CTEST_SUITE("view_devices_broken",
-    {"a_tool_outside_the_device_tools_is_answered_with_nothing", t_a_tool_outside_the_device_tools_is_answered_with_nothing},
-    {"a_tool_outside_the_set_is_silent_for_every_outcome", t_a_tool_outside_the_set_is_silent_for_every_outcome},
+    {"a_devices_answer_for_another_tool_gets_the_broken_text", t_a_devices_answer_for_another_tool_gets_the_broken_text},
+    {"another_tool_with_a_text_tail_gets_the_broken_text", t_another_tool_with_a_text_tail_gets_the_broken_text},
     {"an_argument_error_is_the_tail_and_a_line_feed", t_an_argument_error_is_the_tail_and_a_line_feed},
     {"a_text_outcome_without_text_is_the_broken_text", t_a_text_outcome_without_text_is_the_broken_text},
     {"a_missing_read_is_the_broken_text", t_a_missing_read_is_the_broken_text},

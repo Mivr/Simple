@@ -20,7 +20,6 @@ typedef struct {
 } model_state;
 
 typedef struct {
-    bool silent;
     bool is_error;
     uint8_t reserved[6];
     core_str_t text;

@@ -140,8 +140,7 @@ model_reply model_answered(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     uint16_t tool = answered->call.ticket.tool;
     bool text = answered->outcome == BOOKS_OUTCOME_BAD_ARGUMENTS || answered->outcome == BOOKS_OUTCOME_BROKEN;
-    model_reply silent = {.silent = true};
-    if (tool < FIRST_TOOL || tool > LAST_TOOL) return silent;
+    if (tool < FIRST_TOOL || tool > LAST_TOOL) return broken();
     if (answered->text_bytes != call->tail_bytes) return broken();
     if (text) return text_reply(call);
     if (state->fiscal == NULL || state->months == NULL || state->sales == NULL) return broken();
