@@ -189,6 +189,12 @@ from `config.wall` at the push. `evhost_open` and every close or failure clear t
 or recovered. The extra entry is counted in the space reserve: `evhost_drain_bytes(config)`, the one function for
 `D`, adds one `step_bytes` for every system that has a marked kind, and `lib/drv/root` calls it.
 
+Measured on the perf drive (`tools/bench/perf`, the real-file drive of `perf.py`, 250 calls, the club with the
+mark against the wave5 tip without it): one call at a time 8.00 to 6.00 syncs a call; four together 2.04 to 2.03 (both
+group sizes). With the close in the inbox instead (before BS2) four together cost 3.01: four requests right after a
+held close did not fit Front's 4 inputs and every batch split 3 + 1. The in-memory `perf_bench sim` with 16 MiB
+groups no longer starts: `P` grows by Front's `step_bytes` and passes `HOSTSIM_DATA_BYTES` (48 MiB).
+
 Inside a group, a held slot alone takes no step in the first pass (its system may still take its routed record,
 which counts for the alternation as before); when that pass ends because a whole round took no step, and only then,
 a second pass lets held slots take steps while room and `group_steps` last. The due test reads `config.wall` once
