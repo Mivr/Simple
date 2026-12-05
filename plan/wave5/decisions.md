@@ -2695,3 +2695,20 @@ What Simple fixes, and where:
 - All six reads plus scratch are required for any non-text outcome (else the broken text); BROKEN with no tail gives
   the broken text; night and payee of "explained by reason" come from the stored reason member.
 - Whole tree at this merge (59a3ee77): 2,480 result files and 20,443 tests per mode, all pass.
+
+## Notes from T695a
+
+- T695a (e4f5aba6) did the six items of "Gate dry run on wave5": `crash` and `echo` are header-only test helpers;
+  `demo_perf` is no `c_perf` target (`demo_perf_is_repeatable` compiles and runs it twice at 1,000 asks, with
+  `gate//ctest:perf`; the README says what it measures); the https fixture token is `alpha-token-with-some-words`;
+  the invoices property body is `invoices_check_input` and only `invoices_fuzz.c` holds the fuzzer entry;
+  `fuzz_check_sound` is in `fuzz_model` (`tests/planner_fuzz_sound.c`); evcat's `runtime.lock` fixture is a regular
+  copy and `fixture_runtime_lock_equals_evdecl` compares it with a `c_embed` of evdecl's lock (shown to fail on a
+  changed byte). No symlink is left in the tree.
+- **Known-answer vectors stay fixed** (lead): the d1 contract token (`d1_request_book_test.c:8`,
+  `d1_request_config_test.c:9`, `d1_request_text_test.c:22`), the cred forms vectors (`cred_forms_test.c` 15, 73, 75,
+  94, 178, 180, 281, 283, 295) and the viva Basic forms (`viva_request_secret_test.c` 6, 7). Recomputing them in the
+  test would lose the compatibility they pin. The gate accepts each hit by an owner-signed `suppression` approval
+  kept in the gate's approvals (scope `<path>:<line>-<pattern>`; a moved line needs a new signature), listed by the
+  gate at registration. **Do not move these lines without telling the lead.**
+- Whole tree at this merge (feaf51e9): 2,482 result files and 20,445 tests per mode, all pass.
