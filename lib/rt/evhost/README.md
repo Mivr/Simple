@@ -173,14 +173,19 @@ An input of a marked kind makes its system ready only when
    every record's `time_us` is read from (`evhost_wall_stamp`; no other clock is read), or
 3. that source was unknown at its push, is unknown now, or reads earlier than at its push.
 
-One more condition makes it ready at once, earlier, never later (it is not in ruling BS; P703 adds it so that
-waiting closes never fill an inbox): 4. another entry of a marked kind is pushed while it waits; both then make
-the group, in order (`a_second_waiting_close_makes_both_ready`). So at most one entry per inbox is ever held.
-Front's inbox takes 4 inputs: without rule 4, after four calls together their four closes filled it, the next
-request was refused `EVHOST_FULL` and held by the socket (`drv_inlet` holding; no reading meanwhile), the next
-batch split in two, and four calls together cost 3.00 syncs a call instead of 2.04. One held close (a 40-byte
-`http.closed` entry) beside the largest `http.received` (65,448 tail bytes) fits Front's 131,072 inbox bytes, so a
-single request is never refused because of it.
+One more condition makes it ready at once, earlier, never later (it is not in ruling BS; P703 adds it): 4. another
+entry of a marked kind is pushed while it waits; both then make the group, in order
+(`a_second_waiting_close_makes_both_ready`). So at most one entry per inbox is ever held, and closes that come
+together (concurrent calls) are written at once as before.
+
+Measured on the perf drive (`tools/bench/perf`, `perf.py --only drive`, the club's configuration with the mark,
+250 calls): one call at a time 8.00 to 6.00 syncs a call; four together 2.04 to 3.01, worse. The held close takes
+one of Front's 4 inbox inputs; four requests that arrive in one turn right after it do not all fit, the fourth is
+refused `EVHOST_FULL` and held by the socket (`drv_inlet`, no reading meanwhile), the batch splits 3 + 1, and the
+split repeats because the 1's close is held again when the next four arrive. Keeping a held close out of the
+inbox's capacity needs either a larger declared `inbox_inputs` for Front or a host slot outside the inbox; both
+change the drain bound `D` (one more `step_bytes` per marked system), which `lib/drv/root` computes on its own, so
+neither is in P703.
 
 How. The inboxes stay first in, first out; nothing is reordered. Per system the host keeps, in its own memory,
 `waits[system]`: entries pushed and taken since open, the push number of the last entry of an unmarked kind, and
