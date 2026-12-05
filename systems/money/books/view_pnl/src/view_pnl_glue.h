@@ -102,7 +102,6 @@ void view_pnl_put_refusal(rows *builder, uint8_t reason);
 void view_pnl_put_notes(rows *builder, const view_pnl_subject *subject);
 
 bool view_pnl_eik_is(const money_invoices_record *record, core_str_t eik);
-bool view_pnl_counted(const view_pnl_inputs *reads, uint32_t invoice, int32_t month);
 uint8_t view_pnl_class_of(const view_pnl_inputs *reads, const money_invoices_record *record);
 bool view_pnl_purchase_euro(const money_invoices_record *record, int64_t *euro);
 void view_pnl_sums(view_pnl_subject *subject, int32_t month);

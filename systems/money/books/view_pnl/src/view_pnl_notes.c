@@ -14,7 +14,7 @@ static void view_pnl_put_vat_line(rows *builder, const view_pnl_figures *figures
 static bool view_pnl_fee_invoice(const view_pnl_inputs *reads, uint32_t invoice, int32_t month) {
     const money_invoices_record *record = money_invoices_record_of(reads->invoices, invoice);
     int64_t euro = 0;
-    if (!view_pnl_counted(reads, invoice, month)) return false;
+    if (!monthcheck_invoice_counted(reads->invoices, invoice, month)) return false;
     if (!euro_from_cents(record->gross_cents, record->currency, &euro)) return false;
     return view_pnl_class_of(reads, record) == BOOKS_CLASS_FEES;
 }
@@ -81,7 +81,7 @@ static void view_pnl_put_not_counted(rows *builder, const view_pnl_inputs *reads
     rows_literal(builder, " without a euro amount");
     for (uint32_t invoice = 1; money_invoices_record_of(reads->invoices, invoice) != NULL; invoice++) {
         const money_invoices_record *record = money_invoices_record_of(reads->invoices, invoice);
-        if (!view_pnl_counted(reads, invoice, month)) continue;
+        if (!monthcheck_invoice_counted(reads->invoices, invoice, month)) continue;
         if (euro_from_cents(record->net_cents, record->currency, &euro)) continue;
         rows_literal(builder, separator);
         view_pnl_put_number(builder, invoice);

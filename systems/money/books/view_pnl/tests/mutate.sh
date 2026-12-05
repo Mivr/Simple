@@ -33,8 +33,8 @@ text_bytes@view_pnl_on.c@    if (answered->text_bytes != tail_bytes) return view
 view_range@view_pnl_on.c@answered->view <= BOOKS_VIEW_BOTH;@answered->view <= BOOKS_VIEW_BOTH + 1;
 class_range@view_pnl_on.c@answered->supplier_class > BOOKS_CLASS_MAX@answered->supplier_class > BOOKS_CLASS_MAX + 1
 eik_length@view_pnl_on.c@text.len != VIEW_PNL_EIK_SHORT && text.len != VIEW_PNL_EIK_LONG@text.len < VIEW_PNL_EIK_SHORT
-month_rule@view_pnl_sums.c@monthcheck_invoice_month_issued(reads->invoices, invoice) == month;@monthcheck_invoice_month(reads->invoices, invoice) == month;
-proforma@view_pnl_sums.c@record->kind != INVOICES_KIND_PROFORMA &&@
+month_rule@view_pnl_class.c@int32_t month = monthcheck_invoice_month_issued(reads->invoices, invoice);@int32_t month = monthcheck_invoice_month(reads->invoices, invoice);
+counted@view_pnl_sums.c@if (monthcheck_invoice_counted(reads->invoices, invoice, month)) view_pnl_add_purchase@if (monthcheck_invoice_month_issued(reads->invoices, invoice) == month) view_pnl_add_purchase
 credit_note@view_pnl_sums.c@record->kind == INVOICES_KIND_CREDIT_NOTE@record->kind == INVOICES_KIND_DEBIT_NOTE
 fee_invoice@view_pnl_sums.c@        figures->fee_invoices++;@        figures->not_counted++;
 stored_class@view_pnl_sums.c@    return class_kind > BOOKS_CLASS_MAX ? (uint8_t)BOOKS_CLASS_NONE : class_kind;@    return class_kind;

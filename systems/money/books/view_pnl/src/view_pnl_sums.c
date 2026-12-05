@@ -13,12 +13,6 @@ bool view_pnl_eik_is(const money_invoices_record *record, core_str_t eik) {
     return core_str_eq((core_str_t){record->eik, view_pnl_eik_length(record)}, eik);
 }
 
-bool view_pnl_counted(const view_pnl_inputs *reads, uint32_t invoice, int32_t month) {
-    const money_invoices_record *record = money_invoices_record_of(reads->invoices, invoice);
-    if (record == NULL || money_invoices_state_of(reads->invoices, invoice) != INVOICES_READ) return false;
-    return record->kind != INVOICES_KIND_PROFORMA && monthcheck_invoice_month_issued(reads->invoices, invoice) == month;
-}
-
 uint8_t view_pnl_class_of(const view_pnl_inputs *reads, const money_invoices_record *record) {
     size_t length = view_pnl_eik_length(record);
     uint8_t class_kind;
@@ -68,7 +62,7 @@ static void view_pnl_add_purchase(const view_pnl_inputs *reads, uint32_t invoice
 
 static void view_pnl_add_purchases(const view_pnl_inputs *reads, int32_t month, view_pnl_figures *figures) {
     for (uint32_t invoice = 1; money_invoices_record_of(reads->invoices, invoice) != NULL; invoice++) {
-        if (view_pnl_counted(reads, invoice, month)) view_pnl_add_purchase(reads, invoice, figures);
+        if (monthcheck_invoice_counted(reads->invoices, invoice, month)) view_pnl_add_purchase(reads, invoice, figures);
     }
 }
 
