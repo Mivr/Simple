@@ -2491,3 +2491,20 @@ The lead's reading:
   `systems/front/notify` selectors (no notify dump line exists until T635b and T635c).
 - Not verified: logs of real size; the owner's real log.
 - Whole tree at this merge: 2,426 result files and 20,096 tests per mode, all pass.
+
+## Notes from T648g (ruling BP2)
+
+- T648g (820d6be2): `systems/money/books/planner`, 9 source lines added and 3 removed. The room test of an item
+  counts `recon_member_added` alone; `planner_rejection_answered` stores a `recon_rejected` only while fewer than 64
+  were stored in the step, after that the outcome word is kept and nothing is stored. The step bound of apply is
+  unchanged (47,872 bytes before and after, `the_step_bound_of_apply_is_unchanged`).
+- Shown: `an_apply_passes_64_failing_items` (63 lines at the 255-match limit, then 10 good ones: one call makes the
+  10; at the parent commit five calls made 0 each: the livelock); `rejections_take_no_room_from_members` (4
+  failing, then 32 made; the parent made 30); `a_rejection_past_the_64th_of_a_step_is_answered_not_stored`;
+  `thirty_three_failures_no_longer_stop_a_32_member_item`; `an_incomplete_match_is_held_on_the_next_call`.
+- Design fact added: a line beyond `recon`'s amount limit (over 10^10 cents) is also refused per item, persists and
+  leaves good items behind; it stores a `recon_rejected` like the subject cap, so the rule holds.
+- The fuzz model first applied the room test only to items that succeed; the planner was right (the room test runs
+  before every item). Four mutants each fail a directed test and the same repeatable fuzz run (47 s).
+- Owner (BQ5): 32 matches a call accepted. **For T649b:** `count` above `item` prints today's continuation line.
+- Whole tree at this merge: 2,427 result files and 20,102 tests per mode, all pass.
