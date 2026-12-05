@@ -46,14 +46,8 @@ static void t_a_stored_go_outside_the_parsed_operations_is_not_claimed(ctest_t *
     CHECK(test, walk_failed());
 }
 
-static void t_a_stored_continuation_at_its_extremes_ends_the_walk(ctest_t *test) {
+static viva_parse_next extreme_next(uint64_t go_seq) {
     viva_parse_next next;
-    outcall_answered answered;
-    uint64_t go_seq;
-    CHECK(test, bench_open());
-    go_seq = go_with(VIVA_OP_ACCOUNT_TXNS, 0);
-    answered = bench_answered_of(200);
-    CHECK_EQ_I64(test, bench_fold(VIVA_OUTCALL_ANSWERED, &answered, sizeof answered, true), EVTEST_OK);
     memset(&next, 0, sizeof next);
     next.go_seq = go_seq;
     next.call = BENCH_CALL;
@@ -62,14 +56,72 @@ static void t_a_stored_continuation_at_its_extremes_ends_the_walk(ctest_t *test)
     next.offset = VIVA_WALK_BYTES_MAX;
     next.rows = VIVA_WALK_BYTES_MAX;
     memset(next.hash, 0xFF, sizeof next.hash);
+    return next;
+}
+
+static void t_a_stored_continuation_out_of_range_opens_no_walk(ctest_t *test) {
+    viva_parse_next next;
+    outcall_answered answered;
+    uint64_t go_seq;
+    CHECK(test, bench_open());
+    go_seq = go_with(VIVA_OP_ACCOUNT_TXNS, 0);
+    answered = bench_answered_of(200);
+    CHECK_EQ_I64(test, bench_fold(VIVA_OUTCALL_ANSWERED, &answered, sizeof answered, true), EVTEST_OK);
+    next = extreme_next(go_seq);
     CHECK_EQ_I64(test, bench_fold(VIVA_PARSE_NEXT, &next, sizeof next, true), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_walk()->walking, 1);
-    CHECK_EQ_I64(test, bench_answer(200, fx_json("[]")), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_total(), 0);
+    CHECK_EQ_U64(test, bench_walk()->walking, 0);
+    CHECK_EQ_U64(test, bench_walk()->slices, 0);
+    CHECK_EQ_U64(test, bench_walk()->step_first, 0);
     CHECK_EQ_I64(test, bench_tick(), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_step_outputs(), 0);
+}
+
+static void t_a_continuation_unlike_its_call_ends_the_walk(ctest_t *test) {
+    viva_parse_next next;
+    CHECK(test, walk_open());
+    next = image.next;
+    next.arg[0] ^= 1u;
+    CHECK_EQ_I64(test, bench_fold(VIVA_PARSE_NEXT, &next, sizeof next, true), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_walk()->walking, 0);
+    CHECK(test, walk_open());
+    next = image.next;
+    next.operation = VIVA_OP_SALES;
+    CHECK_EQ_I64(test, bench_fold(VIVA_PARSE_NEXT, &next, sizeof next, true), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_walk()->walking, 0);
+    CHECK(test, walk_open());
+    next = image.next;
+    next.offset = 0;
+    CHECK_EQ_I64(test, bench_fold(VIVA_PARSE_NEXT, &next, sizeof next, true), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_walk()->walking, 0);
+    CHECK(test, walk_open());
+    next = image.next;
+    next.rows = VIVA_PARSE_ROWS_MAX + 1u;
+    CHECK_EQ_I64(test, bench_fold(VIVA_PARSE_NEXT, &next, sizeof next, true), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_walk()->walking, 0);
+}
+
+static void t_the_slice_count_saturates(ctest_t *test) {
+    CHECK(test, walk_open());
+    CHECK_EQ_U64(test, image.slices, 1);
+    image.slices = UINT8_MAX;
+    CHECK(test, save());
+    CHECK_EQ_I64(test, bench_fold(VIVA_PARSE_NEXT, &image.next, sizeof image.next, true), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_walk()->walking, 1);
+    CHECK_EQ_U64(test, bench_walk()->slices, UINT8_MAX);
+}
+
+static void t_the_thirteenth_slice_never_pauses(ctest_t *test) {
+    CHECK(test, walk_open());
+    image.slices = VIVA_PARSE_SLICES_MAX - 2;
+    CHECK(test, save());
+    bench_forget();
+    CHECK_EQ_U64(test, bench_tick(), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_count(VIVA_PARSE_NEXT), 1);
+    CHECK_EQ_U64(test, bench_walk()->slices, VIVA_PARSE_SLICES_MAX - 1);
+    bench_forget();
+    CHECK_EQ_U64(test, bench_tick(), EVTEST_OK);
     CHECK(test, walk_failed());
-    CHECK_EQ_U64(test, bench_count(VIVA_PARSE_SLICE), 1);
-    CHECK_EQ_U64(test, bench_total(), 2);
+    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_BANK_WALLET_PUT_TXN), VIVA_PARSE_SLICE_ROWS);
     CHECK_EQ_U64(test, bench_walk()->walking, 0);
 }
 
@@ -187,8 +239,11 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
 CTEST_SUITE("viva_parse_stored",
             {"a_stored_go_outside_the_parsed_operations_is_not_claimed",
              t_a_stored_go_outside_the_parsed_operations_is_not_claimed},
-            {"a_stored_continuation_at_its_extremes_ends_the_walk",
-             t_a_stored_continuation_at_its_extremes_ends_the_walk},
+            {"a_stored_continuation_out_of_range_opens_no_walk",
+             t_a_stored_continuation_out_of_range_opens_no_walk},
+            {"a_continuation_unlike_its_call_ends_the_walk", t_a_continuation_unlike_its_call_ends_the_walk},
+            {"the_slice_count_saturates", t_the_slice_count_saturates},
+            {"the_thirteenth_slice_never_pauses", t_the_thirteenth_slice_never_pauses},
             {"a_resume_offset_that_misses_its_row_is_a_bad_answer",
              t_a_resume_offset_that_misses_its_row_is_a_bad_answer},
             {"stored_rows_or_phase_off_the_walk_end_it", t_stored_rows_or_phase_off_the_walk_end_it},

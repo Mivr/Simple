@@ -42,18 +42,17 @@ static core_str_t answer_body(const ev_view *view, const outcall_answered *event
 }
 
 static viva_parse_job answer_job(const viva_parse_book *book, const outcall_answered *event) {
-    uint8_t phase = book->operation == VIVA_OP_BENEFICIARIES ? VIVA_PARSE_PHASE_PAYEES : VIVA_PARSE_PHASE_ROWS;
     return (viva_parse_job){.go_seq = event->go_seq, .call = book->call, .retry_after_s = event->retry_after_s,
                             .operation = book->operation, .http_status = event->status, .exchanged = event->exchanged,
-                            .phase = phase, .inline_body = event->in_blob == 0, .first = true, .arg = book->arg,
-                            .hash = event->in_blob != 0 ? event->blob_hash : NULL};
+                            .phase = viva_parse_phase_of(book->operation), .inline_body = event->in_blob == 0,
+                            .first = true, .arg = book->arg, .hash = event->in_blob != 0 ? event->blob_hash : NULL};
 }
 
 static viva_parse_job resume_job(const viva_parse_walk *walk, const viva_parse_book *book) {
     viva_parse_job job = {.go_seq = walk->next.go_seq, .call = walk->next.call, .retry_after_s = book->retry_after_s,
                           .first_row = walk->next.rows, .offset = walk->next.offset, .operation = walk->next.operation,
                           .http_status = VIVA_PARSE_HTTP_OK, .exchanged = 1, .phase = walk->next.phase,
-                          .arg = walk->next.arg, .hash = walk->next.hash};
+                          .slices = walk->slices, .arg = walk->next.arg, .hash = walk->next.hash};
     memcpy(&job.done, walk->next.done, sizeof job.done);
     return job;
 }

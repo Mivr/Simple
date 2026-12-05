@@ -65,6 +65,7 @@ static void seed_next(fuzz_reader *reader) {
     viva_parse_next *next = &state.next;
     uint8_t flags = take_byte(reader);
     state.walking = (uint8_t)(flags & 1u);
+    state.slices = (flags & 0x20u) != 0 ? take_byte(reader) : (uint8_t)(flags >> 6);
     next->go_seq = (flags & 2u) != 0 ? state.active : take_seq(reader);
     next->operation = take_operation(reader);
     next->phase = (uint8_t)((flags >> 2) & 1u);
@@ -229,6 +230,9 @@ static void check_outputs(uint32_t final) {
     if (final == 1) fuzz_require(outputs == (state.walking != 0 ? 1u : 0u));
     if (final == 2) fuzz_require(outputs == 0 || state.walking != 0);
     if (final == 2 && outputs > 0) fuzz_require(slice->go_seq == state.next.go_seq && ends_the_step(outputs));
+    if (final == 2 && outputs > 0 && state.slices >= VIVA_PARSE_SLICES_MAX - 1) {
+        fuzz_require(output_kind(outputs - 1u) == VIVA_OUTCALL_RESULT);
+    }
     if (final == 3) check_refusal(outputs);
 }
 

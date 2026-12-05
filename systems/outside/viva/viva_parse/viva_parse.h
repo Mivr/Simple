@@ -69,7 +69,8 @@ typedef struct {
     uint64_t step_first;
     viva_parse_next next;
     uint8_t walking;
-    uint8_t reserved[7];
+    uint8_t slices;
+    uint8_t reserved[6];
     viva_parse_range current;
     viva_parse_range ended;
 } viva_parse_walk;

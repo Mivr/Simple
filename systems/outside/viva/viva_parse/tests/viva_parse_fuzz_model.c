@@ -51,6 +51,7 @@ static void finish(viva_parse_walk *walk, viva_parse_book *book) {
     book->answered = 1;
     if (book->go_seq != walk->active) return;
     walk->walking = 0;
+    walk->slices = 0;
     walk->step_first = 0;
     memset(&walk->next, 0, sizeof walk->next);
     retire(walk);
@@ -68,6 +69,7 @@ static void fold_go(viva_parse_walk *walk, const outcall_go *sent, uint64_t seq)
     walk->calls[oldest].operation = sent->operation;
     memcpy(walk->calls[oldest].arg, sent->arg, ARG);
     walk->walking = 0;
+    walk->slices = 0;
     memset(&walk->next, 0, sizeof walk->next);
     retire(walk);
 }
@@ -88,12 +90,38 @@ static void fold_done(viva_parse_walk *walk, const outcall_done *done) {
     }
 }
 
+static bool next_fits(const viva_parse_book *book, const viva_parse_next *next) {
+    bool payees = book->operation == VIVA_OP_BENEFICIARIES;
+    uint32_t rows_most = payees ? 128u : 832u;
+    if (next->call != book->call || next->operation != book->operation || next->phase != (payees ? 1u : 0u)) return false;
+    if (next->rows > rows_most || next->offset < 1u || next->offset > OUTCALL_ANSWER_MAX) return false;
+    return memcmp(next->arg, book->arg, ARG) == 0;
+}
+
 static void fold_next(viva_parse_walk *walk, const viva_parse_next *next, uint64_t seq) {
     viva_parse_book *book = book_of(walk, next->go_seq);
+    bool same = walk->walking != 0 && walk->next.go_seq == next->go_seq;
     if (book == NULL || book->answered != 0 || next->go_seq != walk->active) return;
     stretch(walk, seq);
+    if (!next_fits(book, next)) {
+        walk->walking = 0;
+        walk->slices = 0;
+        walk->step_first = 0;
+        memset(&walk->next, 0, sizeof walk->next);
+        return;
+    }
+    if (!same) walk->slices = 0;
+    if (walk->slices < 255u) walk->slices++;
     walk->next = *next;
     walk->walking = 1;
+}
+
+static void restart(viva_parse_walk *walk) {
+    viva_parse_range kept;
+    retire(walk);
+    kept = walk->ended;
+    memset(walk, 0, sizeof *walk);
+    walk->ended = kept;
 }
 
 static bool same_slice(const viva_parse_walk *walk, const viva_parse_slice *slice) {
@@ -127,7 +155,7 @@ void model_fold(viva_parse_walk *walk, uint16_t kind, const void *payload, uint6
     if (kind == VIVA_OUTCALL_GO) fold_go(walk, payload, seq);
     if (kind == VIVA_OUTCALL_ANSWERED) fold_answered(walk, payload, seq);
     if (kind == VIVA_OUTCALL_DONE) fold_done(walk, payload);
-    if (kind == EV_KIND_STARTED) memset(walk, 0, sizeof *walk);
+    if (kind == EV_KIND_STARTED) restart(walk);
     fold_records(walk, kind, payload, seq);
 }
 

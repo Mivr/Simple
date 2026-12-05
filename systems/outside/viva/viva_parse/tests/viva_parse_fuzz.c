@@ -15,7 +15,9 @@ enum {
     PLAIN_SPECS = 2 * VIVA_PARSE_SLICE_ROWS + 8,
     REPEAT_FEW = 70,
     REPEAT_MANY = 100,
-    TICKS_MOST = VIVA_PARSE_SLICES_MAX + 2
+    TICKS_MOST = VIVA_PARSE_SLICES_MAX + 2,
+    LIFT_MARK = 0x80,
+    LIFT_LEAST = 6
 };
 
 static model_page page;
@@ -99,6 +101,20 @@ static int move_offset(viva_parse_walk *walk, uint8_t selector, core_str_t body)
     return broken_at(walk->next.offset, body) ? 1 : -1;
 }
 
+static int lift_slices(viva_parse_walk *walk, uint8_t selector) {
+    uint32_t lifted = LIFT_LEAST + ((selector >> 4) & 7u);
+    uint32_t slices = (page.count + VIVA_PARSE_SLICE_ROWS - 1u) / VIVA_PARSE_SLICE_ROWS;
+    if (walk->walking == 0) return 0;
+    walk->slices = (uint8_t)lifted;
+    return slices >= 3u && lifted + slices - 3u >= VIVA_PARSE_SLICES_MAX - 1u ? 1 : 0;
+}
+
+static int adjust(viva_parse_walk *walk, const uint8_t *data, core_str_t body) {
+    if ((data[0] & MOVE_MARK) == 0) return 0;
+    if ((data[3] & LIFT_MARK) != 0) return lift_slices(walk, data[3]);
+    return move_offset(walk, data[3], body);
+}
+
 static uint32_t answer_of(core_str_t body, uint32_t *tail) {
     outcall_answered answered;
     memset(&answered, 0, sizeof answered);
@@ -138,7 +154,7 @@ static int direct_walk(const uint8_t *data, core_str_t body) {
     direct_go();
     host_deliver(VIVA_OUTCALL_ANSWERED, answer_room, length, tail);
     take_host_outputs();
-    if ((data[0] & MOVE_MARK) != 0) moved = move_offset(host_walk(), data[3], body);
+    moved = adjust(host_walk(), data, body);
     for (uint32_t turn = 0; turn < TICKS_MOST && host_walk()->walking != 0; turn++) {
         host_deliver(VIVA_CLOCK_TICK, (const unsigned char *)&tick, sizeof tick, 0);
         fuzz_require(host_outputs() == 1 && host_output_at(0)->head.kind == VIVA_PARSE_SLICE);
@@ -158,8 +174,8 @@ static int kit_walk(const uint8_t *data, core_str_t body) {
     fuzz_require(bench_open() && bench_go(VIVA_OP_ACCOUNT_TXNS, &arg) != 0);
     fuzz_require((page.blob ? bench_answer_blob(200, body) : bench_answer(200, body)) == EVTEST_OK);
     walk = *bench_walk();
-    if ((data[0] & MOVE_MARK) != 0) moved = move_offset(&walk, data[3], body);
-    if (moved != 0) fuzz_require(evtest_kit_preset(bench_kit(), "viva.walk", &walk, sizeof walk) == EVTEST_OK);
+    moved = adjust(&walk, data, body);
+    if ((data[0] & MOVE_MARK) != 0) fuzz_require(evtest_kit_preset(bench_kit(), "viva.walk", &walk, sizeof walk) == EVTEST_OK);
     (void)bench_finish(1);
     fuzz_require(bench_blob_reads_most() <= 1);
     take_bench_outputs();

@@ -13,10 +13,6 @@ static bool element_at(core_str_t body, uint32_t offset, char before) {
     return place > 0 && body.ptr[place - 1] == before;
 }
 
-static uint8_t phase_of(uint16_t operation) {
-    return operation == VIVA_OP_BENEFICIARIES ? (uint8_t)VIVA_PARSE_PHASE_PAYEES : (uint8_t)VIVA_PARSE_PHASE_ROWS;
-}
-
 static uint32_t start_of(const viva_parse_job *job, const viva_parse_walker *walker) {
     return job->first ? walker->survey.first_offset : job->offset;
 }
@@ -24,7 +20,7 @@ static uint32_t start_of(const viva_parse_job *job, const viva_parse_walker *wal
 static bool resumable(const viva_parse_job *job, const viva_parse_walker *walker) {
     bool payees = job->operation == VIVA_OP_BENEFICIARIES;
     char before = job->first || payees ? '[' : ',';
-    if (job->phase != phase_of(job->operation)) return false;
+    if (job->phase != viva_parse_phase_of(job->operation)) return false;
     if (!payees && job->first_row > VIVA_PARSE_ROWS_MAX - VIVA_PARSE_SLICE_ROWS) return false;
     if (payees && job->first_row > VIVA_PARSE_PAYEES_MAX) return false;
     return element_at(job->body, start_of(job, walker), before);
@@ -42,7 +38,7 @@ static int read_slice(const viva_parse_job *job, viva_parse_walker *walker) {
 static bool emit_next(const viva_parse_job *job, const viva_parse_walker *walker, ev_out *out) {
     viva_parse_next next;
     bool payees = job->operation == VIVA_OP_BENEFICIARIES;
-    if (job->inline_body || job->hash == NULL) return false;
+    if (job->inline_body || job->hash == NULL || job->slices >= VIVA_PARSE_SLICES_MAX - 1) return false;
     memset(&next, 0, sizeof next);
     next.go_seq = job->go_seq;
     next.call = job->call;

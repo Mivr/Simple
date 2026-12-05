@@ -117,7 +117,7 @@ typedef struct {
     uint64_t go_seq;
     uint32_t call, retry_after_s, first_row, offset;
     uint16_t operation, http_status;
-    uint8_t exchanged, phase;
+    uint8_t exchanged, phase, slices;
     bool inline_body, first;
     const uint8_t *arg;
     const uint8_t *hash;
@@ -127,6 +127,7 @@ typedef struct {
 
 _Static_assert(sizeof(viva_parse_walker) <= VIVA_PARSE_SCRATCH_BYTES, "the walker fits the scratch");
 
+uint8_t viva_parse_phase_of(uint16_t operation);
 const viva_parse_book *viva_parse_call_of(const viva_parse_walk *walk, uint64_t go_seq);
 bool viva_parse_claims(const viva_parse_walk *walk, uint64_t go_seq);
 bool viva_parse_slice_open(const viva_parse_walk *walk, const viva_parse_slice *event);

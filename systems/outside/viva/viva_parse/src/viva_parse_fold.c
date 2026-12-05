@@ -52,12 +52,17 @@ static void close_step(viva_parse_walk *state, const ev_head *head) {
     range->last_seq = head->seq - 1;
 }
 
+static void stop_walk(viva_parse_walk *state) {
+    state->walking = 0;
+    state->slices = 0;
+    state->step_first = 0;
+    memset(&state->next, 0, sizeof state->next);
+}
+
 static void close_call(viva_parse_walk *state, viva_parse_book *call) {
     call->answered = 1;
     if (call->go_seq != state->active) return;
-    state->walking = 0;
-    state->step_first = 0;
-    memset(&state->next, 0, sizeof state->next);
+    stop_walk(state);
     end_range(state);
 }
 
@@ -70,6 +75,7 @@ void viva_parse_walk_on_go(viva_parse_walk *state, const ev_head *head, const ou
     *slot = (viva_parse_book){.go_seq = head->seq, .call = event->call, .operation = event->operation};
     memcpy(slot->arg, event->arg, sizeof slot->arg);
     state->walking = 0;
+    state->slices = 0;
     memset(&state->next, 0, sizeof state->next);
     end_range(state);
 }
@@ -90,12 +96,31 @@ void viva_parse_walk_on_done(viva_parse_walk *state, const ev_head *head, const 
     }
 }
 
+uint8_t viva_parse_phase_of(uint16_t operation) {
+    return operation == VIVA_OP_BENEFICIARIES ? (uint8_t)VIVA_PARSE_PHASE_PAYEES : (uint8_t)VIVA_PARSE_PHASE_ROWS;
+}
+
+static bool continues(const viva_parse_book *call, const viva_parse_next *event) {
+    uint32_t most = call->operation == VIVA_OP_BENEFICIARIES ? VIVA_PARSE_PAYEES_MAX : VIVA_PARSE_ROWS_MAX;
+    if (event->call != call->call || event->operation != call->operation) return false;
+    if (event->phase != viva_parse_phase_of(call->operation) || event->rows > most) return false;
+    if (event->offset == 0 || event->offset > VIVA_WALK_BYTES_MAX) return false;
+    return memcmp(event->arg, call->arg, sizeof call->arg) == 0;
+}
+
 void viva_parse_walk_on_parse_next(viva_parse_walk *state, const ev_head *head, const viva_parse_next *event) {
     const viva_parse_book *call = viva_parse_call_of(state, event->go_seq);
+    uint8_t slices;
     if (call == NULL || call->answered != 0 || event->go_seq != state->active) return;
     close_step(state, head);
+    if (!continues(call, event)) {
+        stop_walk(state);
+        return;
+    }
+    slices = state->walking != 0 && state->next.go_seq == event->go_seq ? state->slices : 0;
     state->next = *event;
     state->walking = 1;
+    state->slices = slices < UINT8_MAX ? (uint8_t)(slices + 1u) : (uint8_t)UINT8_MAX;
 }
 
 void viva_parse_walk_on_parse_slice(viva_parse_walk *state, const ev_head *head, const viva_parse_slice *event) {
@@ -121,7 +146,11 @@ void viva_parse_walk_on_pull_again(viva_parse_walk *state, const ev_head *head, 
 }
 
 void viva_parse_walk_on_started(viva_parse_walk *state, const ev_head *head, const ev_started *event) {
+    viva_parse_range ended;
     (void)head;
     (void)event;
+    end_range(state);
+    ended = state->ended;
     memset(state, 0, sizeof *state);
+    state->ended = ended;
 }

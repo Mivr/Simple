@@ -34,6 +34,7 @@ static void t_a_page_of_500_transactions_takes_8_steps(ctest_t *test) {
     CHECK_EQ_U64(test, bench_step_outputs(), VIVA_PARSE_SLICE_ROWS + 1);
     CHECK_EQ_U64(test, bench_count(VIVA_PARSE_NEXT), 1);
     CHECK_EQ_U64(test, bench_walk()->walking, 1);
+    CHECK_EQ_U64(test, bench_walk()->slices, 1);
     parsed = bench_finish(1);
     CHECK_EQ_U64(test, parsed.steps, PAGE_STEPS);
     CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
@@ -46,6 +47,7 @@ static void t_a_page_of_500_transactions_takes_8_steps(ctest_t *test) {
     CHECK_EQ_U64(test, bench_count(VIVA_PARSE_NEXT), PAGE_STEPS - 1);
     CHECK(test, txns_in_order(FULL_PAGE));
     CHECK_EQ_U64(test, bench_walk()->walking, 0);
+    CHECK_EQ_U64(test, bench_walk()->slices, 0);
 }
 
 static bool next_at_row(uint32_t nth, core_str_t doc) {

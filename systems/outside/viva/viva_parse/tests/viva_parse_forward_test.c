@@ -154,6 +154,32 @@ static void t_a_refusal_routed_back_forwards_nothing(ctest_t *test) {
     CHECK(test, head.kind / EV_SCOPE_KINDS == VIVA_SCOPE);
 }
 
+static void t_a_refusal_from_before_a_restart_still_pulls_again(ctest_t *test) {
+    viva_arg arg = search_arg();
+    uint64_t put_seq;
+    CHECK(test, page_read(SMALL_PAGE));
+    put_seq = seq_of(OUTSIDE_FOREIGN_BANK_WALLET_PUT_TXN, 0);
+    CHECK_EQ_U64(test, evtest_kit_start(bench_kit(), 2, bench_now() * 1000000), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_walk()->ended.held, 1);
+    CHECK_EQ_U64(test, bench_refusal(put_seq, BENCH_SYSTEM), EVTEST_OK);
+    CHECK(test, answered_once(VIVA_OP_ACCOUNT_TXNS, &arg));
+}
+
+static void t_a_walk_cut_by_a_restart_keeps_its_range(ctest_t *test) {
+    viva_arg arg = search_arg();
+    uint64_t put_seq;
+    CHECK(test, bench_open());
+    CHECK(test, bench_go(VIVA_OP_ACCOUNT_TXNS, &arg) != 0);
+    CHECK_EQ_U64(test, bench_answer_blob(200, fx_txn_page(FULL_PAGE)), EVTEST_OK);
+    put_seq = seq_of(OUTSIDE_FOREIGN_BANK_WALLET_PUT_TXN, VIVA_PARSE_SLICE_ROWS - 1);
+    CHECK_EQ_U64(test, evtest_kit_start(bench_kit(), 2, bench_now() * 1000000), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_walk()->walking, 0);
+    CHECK_EQ_U64(test, bench_walk()->current.held, 0);
+    CHECK_EQ_U64(test, bench_walk()->ended.last_seq, put_seq);
+    CHECK_EQ_U64(test, bench_refusal(put_seq, BENCH_SYSTEM), EVTEST_OK);
+    CHECK(test, answered_once(VIVA_OP_ACCOUNT_TXNS, &arg));
+}
+
 CTEST_SUITE("viva_parse_forward", {"a_refusal_routed_back_is_answered", t_a_refusal_routed_back_is_answered},
             {"the_book_remembers_the_seqs_of_its_own_puts", t_the_book_remembers_the_seqs_of_its_own_puts},
             {"a_refusal_in_the_walk_in_progress_is_answered", t_a_refusal_in_the_walk_in_progress_is_answered},
@@ -164,4 +190,6 @@ CTEST_SUITE("viva_parse_forward", {"a_refusal_routed_back_is_answered", t_a_refu
              t_a_second_refusal_for_the_same_range_answers_nothing},
             {"a_refusal_of_the_previous_walk_still_pulls_again", t_a_refusal_of_the_previous_walk_still_pulls_again},
             {"a_token_or_a_record_less_answer_is_never_pulled", t_a_token_or_a_record_less_answer_is_never_pulled},
-            {"a_refusal_routed_back_forwards_nothing", t_a_refusal_routed_back_forwards_nothing})
+            {"a_refusal_routed_back_forwards_nothing", t_a_refusal_routed_back_forwards_nothing},
+            {"a_refusal_from_before_a_restart_still_pulls_again", t_a_refusal_from_before_a_restart_still_pulls_again},
+            {"a_walk_cut_by_a_restart_keeps_its_range", t_a_walk_cut_by_a_restart_keeps_its_range})
