@@ -1,0 +1,118 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "rules",
+    srcs = glob(["src/*.c"]),
+    headers = ["rules.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/books/recon:recon",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "world",
+    srcs = [
+        "tests/rules_world.c",
+        "tests/rules_world_docs.c",
+        "tests/rules_world_match.c",
+        "tests/rules_world_old.c",
+        "tests/rules_world_plan.c",
+        "tests/rules_world_text.c",
+    ],
+    headers = ["tests/rules_world.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":rules"],
+)
+
+c_test(
+    name = "rules_suggest_test",
+    srcs = ["tests/rules_suggest_test.c"],
+    deps = [":world"],
+)
+
+c_library(
+    name = "bench",
+    srcs = [
+        "tests/rules_bench.c",
+        "tests/rules_bench_direct.c",
+    ],
+    headers = ["tests/rules_bench.h"],
+    exported_deps = [
+        ":world",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(
+    name = "rules_module_test",
+    srcs = ["tests/rules_module_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "rules_bank_rule_test",
+    srcs = ["tests/rules_bank_rule_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "rules_doc_rule_test",
+    srcs = ["tests/rules_doc_rule_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "rules_cash_rule_test",
+    srcs = ["tests/rules_cash_rule_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "rules_plan_test",
+    srcs = ["tests/rules_plan_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "rules_stored_test",
+    srcs = ["tests/rules_stored_test.c"],
+    deps = [":world"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/rules_fuzz_decode.c",
+        "tests/rules_fuzz_world.c",
+        "tests/rules_model.c",
+        "tests/rules_model_bank.c",
+        "tests/rules_model_docs.c",
+        "tests/rules_model_items.c",
+        "tests/rules_model_plan.c",
+    ],
+    headers = [
+        "tests/rules_fuzz.h",
+        "tests/rules_model.h",
+    ],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "rules_fuzz",
+    srcs = ["tests/rules_fuzz.c"],
+    deps = [":model"],
+)
