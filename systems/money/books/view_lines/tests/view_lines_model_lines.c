@@ -223,7 +223,7 @@ static void held_state(uint32_t number, const uint32_t *found, size_t count) {
 }
 
 static void state_text(uint32_t number) {
-    uint32_t found[RECON_SUBJECT_MATCHES_MAX];
+    static uint32_t found[RECON_SUBJECT_MATCHES_MAX];
     size_t count = matches_of(number, found);
     if (count == 0u) model_put("unmatched");
     else held_state(number, found, count);
