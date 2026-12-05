@@ -186,6 +186,13 @@ static void spin_on(fuzz_bytes *bytes) {
     fake_script(driver, number == 0 ? TOCK : LONE, ACT_LEFT, next_byte(bytes));
 }
 
+static void ring_pair(fuzz_bytes *bytes) {
+    fake_driver *driver = &fake_drivers[next_byte(bytes) & 1u];
+    uint8_t value = next_byte(bytes);
+    fake_script(driver, LONE, ACT_LEFT, value);
+    fake_script(driver, LONE, ACT_LEFT, (uint64_t)value + 1u);
+}
+
 static void low_episode(fuzz_bytes *bytes) {
     uint8_t turns = 1u + next_byte(bytes) % LOW_TURNS_MOST;
     fx_space_left(SPACE_LEFT);
@@ -209,7 +216,7 @@ static void space_back(fuzz_bytes *bytes) {
 
 static void (*const OPERATIONS[])(fuzz_bytes *) = {
     step_small, step_large, script_push, turn_once,       turn_once, tune_driver, die_soon, space_low,
-    space_back, step_back,  flood_on,    deliver_extreme, spin_on,   low_episode, turn_once,
+    space_back, step_back,  flood_on,    deliver_extreme, spin_on,   low_episode, turn_once, ring_pair,
 };
 
 static void operate(fuzz_bytes *bytes) {
