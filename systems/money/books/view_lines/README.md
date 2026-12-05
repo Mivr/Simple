@@ -6,8 +6,8 @@ and emits one `call.reply` per answer.
 
 ## What is mine
 
-- `books.answered_lines` for tools 0 to 4 (accounts, statements read, listing of lines and entries, and the writes `set_account`
-  and `set_statement` file words) and for tools 21 and above, which only occur with the BROKEN text outcome.
+- `books.answered_lines` for tools 0 to 4 (`list_bank_accounts`, `set_account`, `submit_statement`, `lines`; tool 3 `submit_lines`
+  is answered through `books.answered_batch`, and a `books.answered_lines` for it is the broken text) and for tools 21 and above, which only occur with the BROKEN text outcome.
 - `books.answered_batch` for tool 3 (submit lines).
 - Text outcomes (BAD_ARGUMENTS, BROKEN): the tail plus a newline, as an error; an empty tail gives
   "the bank books are not available.".
@@ -21,7 +21,7 @@ and emits one `call.reply` per answer.
 - Tool 4 checks its query (source, status, account, window under 62 days, offset) and gives the broken text when it is invalid.
 - Sums saturate (`view_lines_sum`, `view_lines_sub`, `view_lines_magnitude`).
 - The refusal ending is ". Nothing changed." when the words hold a semicolon, else "; nothing changed.".
-- The listing sorts in a scratch array with its own heapsort; the 4000-character budget cuts a row and prints the "more not shown" line.
+- The listing sorts in a scratch array with its own heapsort; the 24000-byte text budget cuts a row and prints the "more not shown" line.
 - In-transit is private to this module (walk cap 32, same month window, pairing before opposite).
 - A stopped field above 3 prints an empty name.
 
