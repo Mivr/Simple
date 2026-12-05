@@ -2584,3 +2584,38 @@ The lead's reading:
   supplies the full scratch).
 - Not verified: behaviour in the wired application (no Outside system yet).
 - Whole tree at this merge (2c6348d6): 2,463 result files and 20,295 tests per mode, all pass.
+
+## Gate dry run on wave5 (2980fc71), 2026-12-05
+
+The gate session's lane 3 ran the gate's static checks on a clone of wave5 (findings kept privately by the lead).
+What Simple fixes, and where:
+- **T695a (new, one Sonnet task, small):**
+  1. `apps/demo/root`: `crash` and `echo` stop exporting `gate//ctest:ctest` (refused on purpose: it carries the test
+     runtime into products). They become header-only helpers under `tests/`, with their `.c` files in each `c_test`'s
+     `srcs`, as `lib/io/posix_fs/BUCK` does on `main`.
+  2. `apps/demo/exit/BUCK`: the `c_perf` load and call go (a product cannot declare a perf target; the gate writes
+     perf rows in its own policy). `perf/demo_perf.c` stays; its README says what it measures (the demo application's
+     load path `:load` over the simulated clock and files, sizes 1,000 and 4,000, seed 1, digest of the states) so the
+     gate can write the row.
+  3. Seven test tokens that look random become placeholder tokens of dictionary words (no comments in Simple):
+     `systems/outside/d1/d1_request/tests/` (three), `systems/outside/viva/viva_request/tests/viva_request_secret_test.c`,
+     `lib/fmt/cred/tests/cred_forms_test.c`, `lib/fmt/cred/README.md`, `lib/drv/https/tests/https_turn_test.c`.
+     Every test keeps its meaning (a token's length or alphabet that a test depends on is kept).
+  4. `systems/money/invoices/invoices/tests/invoices_property_test.c`: no `LLVMFuzzerTestOneInput` in a `c_test`; the
+     test calls a plain function, the entry point lives only in the `c_fuzz` target.
+  5. `systems/money/books/planner`: `fuzz_check_sound` moves from `tests/planner_fuzz.c` into the `fuzz_model`
+     library (a library cannot depend on a fuzz target).
+  6. `lib/rt/evcat/tests/fixtures/runtime.lock` (a symlink; the gate refuses every symlink) becomes a copy, with a
+     test that it equals `lib/rt/evdecl/runtime.lock` byte for byte.
+- **`lib/drv/root` is 1,387 lines; the gate's driver cap is 1,000.** P723 adds the clock to it: **P723 splits the
+  root first** (by what it does: start, slot table, turn), each part a driver under 1,000, before adding the clock.
+- **Near the module cap by the gate's count** (which runs lower than `evlimits.py`; the gate's decides):
+  `venue/staff/contracts` 1,999, then nine modules from 1,738 to 1,968 (`lib/fmt/cred`, `money/books/catalog`,
+  `outside/icash/icash_parse_menu`, `outside/d1/d1_parse`, `outside/viva/viva_parse`, `money/books/bankbook`,
+  `money/pos/items`, `outside/icash/icash_parse_receipts`, `venue/reservations/resv`). **Any change that adds lines
+  to one of them splits it first.**
+- **Denied libc calls:** 66 in 36 targets, outside tests and tools only in `lib/drv/root` (`open`) and the old
+  `lib/io` drivers. The old drivers go in phase 6; `lib/drv/root`'s `open` is for P723's split to remove (through the
+  file port) or for the owner to sign as an exemption.
+- The gate is adding two scope-file forms for Simple: several applications each with its own cap, and a table kind
+  for a system's `system/`, `foreign/` and `shared/` packages.
