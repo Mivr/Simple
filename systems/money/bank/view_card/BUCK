@@ -123,6 +123,7 @@ c_library(
         "//systems/money/shared/money_bank:money_bank",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
     ],
+    visibility = ["PUBLIC"],
 )
 
 c_fuzz(

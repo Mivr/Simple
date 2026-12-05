@@ -95,3 +95,25 @@ c_test(
     srcs = ["tests/view_requests_reply_test.c"],
     deps = [":bench", "//systems/money/bank/bank_ask:bank_ask"],
 )
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/view_requests_model.c",
+        "tests/view_requests_model_line.c",
+        "tests/view_requests_model_refuse.c",
+        "tests/view_requests_model_reply.c",
+        "tests/view_requests_model_valid.c",
+    ],
+    headers = ["tests/view_requests_model.h"],
+    exported_deps = [
+        ":view_requests",
+        "//systems/money/bank/view_card:model",
+    ],
+)
+
+c_fuzz(
+    name = "view_requests_fuzz",
+    srcs = ["tests/view_requests_fuzz.c"],
+    deps = [":bench", ":model", "//lib/fmt/eutime:eutime"],
+)
