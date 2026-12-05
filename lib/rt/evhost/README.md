@@ -143,7 +143,8 @@ dropped. Then one group:
   alternates through `evinbox_first`: the inbox first after open, then whichever was not taken last.
 - **Close rules.** The group closes when the reservation of the next ready system's step does not fit in what is
   left of the group, after a step is refused, at `group_steps` steps, or after a whole round in which no system took
-  a step. The reservation is the one `evstep_run` checks (`lib/rt/evstep/README.md`, "The reservation of a step"):
+  a step. The reservation is `evstep_reservation`, the same function `evstep_run` checks with
+  (`lib/rt/evstep/README.md`, "The reservation of a step"):
   the plan's bound of the kind the step starts with (the inbox's first input, or the routed record, which counts as
   RECEIVED) plus `EV_STEP_REFUSAL_BYTES`; `step_bytes` when the kind is not a start or the bound does not fit it. The
   host first picks the source the system would take (the alternation above), then checks that source's
@@ -299,7 +300,7 @@ changing nothing.
 
 `evhost_open_test`, `evhost_sequence_test`, `evhost_order_test`, `evhost_time_test`, `evhost_push_test`,
 `evhost_space_test`, `evhost_fail_test`, `evhost_refusal_test`, `evhost_damage_test`, `evhost_outlet_test`,
-`evhost_link_test`, `evhost_removed_test`, `evhost_reserve_test` (the reservation by start kind on the fixture
+`evhost_link_test`, `evhost_removed_test`, `evhost_same_test` (for every system, every kind and both forms of the `wide`, `pair` and `pair_roomy` plans, the group's fit threshold and the engine's room check are the same byte), `evhost_reserve_test` (the reservation by start kind on the fixture
 `tests/wide.c`: ticks sharing a group, a step cut at one byte past the room, a step at exactly its bound, the start
 group), `evhost_replay_test` (a committed file `tests/data/wide_before.raw` written by the host before P714 replays
 `SAME`, alone and continued after it), `evhost_crash_wide_test` (groups holding steps of both systems cut at every

@@ -29,7 +29,7 @@ static uint64_t input_bytes(const evstep_input *input) {
 uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, bool routed) {
     uint32_t step_bytes = evplan_step_bytes(plan, system);
     uint64_t bound = evplan_step_bound(plan, system, kind, routed);
-    if (plan->mode != EVWIRE_STRICT || bound == 0 || bound > step_bytes) return step_bytes;
+    if (bound == 0 || plan->mode != EVWIRE_STRICT || bound > step_bytes) return step_bytes;
     return step_bytes - bound < EV_STEP_REFUSAL_BYTES ? step_bytes : (uint32_t)bound + EV_STEP_REFUSAL_BYTES;
 }
 

@@ -103,7 +103,6 @@ bool evstep_valid(const ev_entry *entry, const unsigned char *payload, uint32_t 
 
 void evstep_begin(evstep_work *work, const evstep_engine *engine, evstep_area *area, uint16_t system);
 void evstep_limit(evstep_work *work, uint32_t reservation);
-uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, bool routed);
 void evstep_result_of(const evstep_work *work, evstep_result *result);
 
 uint32_t evstep_put_input(evstep_work *work, const evstep_input *input);

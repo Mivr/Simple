@@ -65,6 +65,17 @@ against the same states gives the same bytes. `evstep.h` is a byte-for-byte copy
 
 ### The reservation of a step (P714, ruling BN3)
 
+`uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, bool routed)` is the one place
+the rule lives: `evstep_run` checks room, input size and the reserve limit with it, and the host
+(`evhost_group_fits`) closes a group with it, so both always use the same number. It returns, with
+`bound = evplan_step_bound(plan, system, kind, routed)`:
+
+| Case | Reservation |
+|---|---|
+| strict plan and bounded: `bound > 0` and `bound + EV_STEP_REFUSAL_BYTES <= step_bytes` | `bound + EV_STEP_REFUSAL_BYTES` |
+| a plan not built strict (`EVWIRE_BENCH`) | `step_bytes` |
+| bound unknown (0: no such system, unbuilt plan, or a kind that is not a start in that form) or too near `step_bytes` (`bound + 80 > step_bytes`) | `step_bytes` (0 for an unknown system or a NULL plan) |
+
 A step reserves, checks and limits itself by the bound of its own start kind, not by its system's `step_bytes`:
 `reservation = evplan_step_bound(plan, system, kind, routed) + EV_STEP_REFUSAL_BYTES`, `routed` when the input has
 an `origin`. The bound is the plan's static worst case of the step (section 3.6): the input record at its largest
