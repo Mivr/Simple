@@ -2432,3 +2432,20 @@ The lead's reading:
 - **For the tick design:** recount the idle day and the isolated call of `perf-ticks.md` section 9 with these
   groups (BN3 said so).
 - Whole tree at this merge: 2,411 result files and 19,974 tests per mode, all pass (five new test targets).
+
+## Notes from T617b
+
+- T617b (ed995b0f): `tools/dump/old` prints Venue's feedback, shifts and contracts (4 result files and 36 tests
+  more; 88 in the package). No merged expectation changed.
+- **The Venue families are printed only when asked:** `dump_old_families(writer, DUMP_OLD_VENUE)` before
+  `dump_old_run` or `dump_old_print`. The default run prints exactly what it printed before, because merged golden
+  texts are pinned to it (`golden_old_test` of `tools/dump/new`, five `people_old_*` cases). **For T617c:** set the
+  flag on the writer. `dump_old_config` did not get a field, since other packages initialise it by position.
+- **No labour line.** `labourwatch`'s raised set has no old state of its own: the old raiser asks `notify_raised`
+  of the notify slice. Its old side is the notify dump (T635b); T617c derives the new set and compares with that.
+- `approved_on` is a derived key: the new approval stores the local day, not `decided_utc`, so the old side prints
+  the day computed from it. Shifts staging is not printed (old side only; the converter joins staged rows into the
+  committed set); contract staging is state on both sides and is printed.
+- No fuzz target and no parser of its own: the dump reads only logs the old code wrote. Not verified: the new
+  side's lines against a real T617c dump; a log of real size.
+- Whole tree at this merge: 2,415 result files and 20,010 tests per mode, all pass.
