@@ -1284,3 +1284,63 @@ waits on time, that a wait can never be open without a wake pending for it (stat
 and checked in its tests and fuzz, not only by the dense-against-sparse comparison); and for the application, what
 a reader of the log sees on an idle day and which module, if any, posts a periodic wake so the log shows the server
 was alive.
+
+## BJ. The lead on the review of the tick design (`review-perf-ticks.md`, R507), under BI
+
+The review rejects `perf-ticks.md` as written: its proof leaned on the heartbeat, the first-turn tick and the retry
+tick, which BI3 removes. Revision 2 of the design follows these rulings; where one refines the owner's words it
+says so and is listed for him in `decisions.md`.
+
+**BJ1 (review B1). A wake is answered only by a tick whose step was accepted.** When the step of a tick is refused,
+the wakes that asked for it are still pending and the clock driver delivers the tick again at the next second. This
+is delivery, not a schedule: the driver learns the refusal as the socket learns a refused request (AX3), and it adds
+no tick nobody asked for. The same for the start step: the design says how a refused `rt.started` step leaves no
+module without its wake (BJ3) or names what stops the server. Refines BI3's third sentence, which no module can
+meet (a module handles only refusals routed back to it, `runtime.md` section 9.4).
+
+**BJ2 (review B2). A wait opened from another subsystem or system gets its wake in the receiving module.** The
+design proposes how (`sync.run_wanted`, `signin.fetch_now`, `outcall.want`, `pull_again`, routed refusals), with
+the exception to D20/D36 stated exactly, and compares it with a wake that names a target subsystem. AE1 is restated
+with these cases, and the inventory lists every opening path of every module, not only its tick handler.
+
+**BJ3 (review B3). Every module that can hold a wait across a restart posts its wake in its `rt.started` step,**
+computed by the function its start fold applies (host D18). The clock driver ignores a wake delivered again
+(`again` true) and holds no wake over a restart.
+
+**BJ4 (review M1, M6). The log shows that every wake was answered.** The tick carries the driver's second and the
+wake the second it counts from, or the tick names the wake it answers; the design chooses and compares with a wait
+that ends on the tick of its own wake (no count-down, no synchronising tick one second after every request: the
+cost of that tick in groups and syncs per call is stated). A check over a log, failing closed in tests, proves
+every wake answered at or before its second, or superseded by a later wake of the same binding. A change to the
+merged `clock.tick` entry needs the form of rulings Z1 to Z3 (a reserved field given a meaning).
+
+**BJ5 (review M3, m4, m5). Every count or age set outside a tick step has a `fresh` mark;** the wake exception of a
+handler rests on the folded pending wake, not on `fresh`; the function that gives a module's next wake takes the
+tick's seconds.
+
+**BJ6 (review M4). While the wall clock is unknown a module that waits on a data time posts a wake of 60 s; a
+data-time wake is at most 3,600 s.**
+
+**BJ7 (review M5). The invariant is state.** Every module folds its own wakes; "every open wait has a pending wake
+at or before its end" is checked after every step by the bench kit and in every module's fuzz. In addition: a fuzz
+of the whole application under `hostsim`, dense against wake-driven time, with delivery delay, refused steps,
+restarts and an unknown wall clock; and a stored count of socket holds that timed out on a call `mcpserve` still
+held, which fails parity, bench and the exit checks when it is not zero.
+
+**BJ8 (review M5 iv, BI4). The periodic wake is a module.** A small generic module posts 600 s in each of its tick
+steps; an application instantiates it in every subsystem that binds the clock. It is the liveness record of the log
+and a ceiling on a forgotten wake that tests did not find. No test may pass because of it: the invariant of BJ7 is
+checked without it.
+
+**BJ9 (review M7). Order.** Modules post wakes while ticks are still dense and the invariant is tested on dense
+ticks; then one switch per application; the demo and the club application switch in the same change because they
+share the library modules. The design lists every merged test and committed raw file that changes, starting from
+the review's list.
+
+**BJ10 (review m1, m2, m3, m6). The driver:** no tick while its clock has not advanced past the binding's last
+tick; a held tick counts every elapsed second once; wakes due in one second give one tick per binding;
+`clock.wake` carries no range, the driver saturates.
+
+**Open for the owner (BI2):** whether the host's time stamp on driver inputs and the drivers' own I/O deadlines
+(socket hold, HTTPS start-by, TLS) may keep reading the same replaceable clock port, with module-visible time
+coming only from the clock driver; the design lists every reader either way.
