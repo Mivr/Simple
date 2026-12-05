@@ -2134,3 +2134,24 @@ The lead's reading:
 - **Left:** `view_report` could print the old "approved <date>" line from `contracts_approved_on` (follow-up, with
   the labour parity cases T618c).
 - Whole tree at 50b05ee: 2,335 result files and 19,343 tests per mode, all pass.
+
+## Notes from T648b
+
+- T648b (49a5a74, resumed 2026-12-05): `systems/money/books/planner`, the stateless module that answers the old
+  `booktool`'s `apply_suggestions`, `match`, `unmatch` and `void`. 1,616 code lines; 8 result files and 41 tests.
+  Fuzz against a plain-C model of the old tool (fee matches, voids, unmatches) plus wild requests after folds of
+  extreme records; six guard mutations each fail a directed test and the fuzz (the mutated fuzz runs were local:
+  machine load).
+- **Apply stops at 64 records a step** (`EV_MAX_MOST`) and the answer's `item` says where to go on; the old cap of
+  200 attempts is kept but 200 made matches no longer fit one step. **For T648d and the view:** a caller that wants
+  the old behaviour calls again from `item`. **For T652 (parity):** an apply over more than 64 records is two calls.
+- **Copies of the owners' rules:** `planner_predict.c` predicts payment links and paid marks with copies of the
+  rules of `invoices` and `bank`. A link the owner would refuse is still sent, so the owner stores its rejection,
+  and the member is marked `WARNED`. A change of an owner's rule must change the copy: **for T652**, a parity case
+  per predicted refusal; a differential test against the owners' functions is owed (follow-up).
+- The planner adds the reason member of a match itself; the note travels on that member, as `recon` requires.
+- **For T648d (`ask_match`):** the old tool's argument rules (each needs a reason, a match needs money) are yours;
+  the planner answers an `each` match without money `DONE` with count 0.
+- Possibly wrong, as the old tool is: a line of exactly `INT64_MIN` is refused as "nothing open" (`HELD`), not as
+  an invalid amount (the fuzz model reproduces it).
+- Whole tree at a5efcb80: 2,343 result files and 19,384 tests per mode, all pass.
