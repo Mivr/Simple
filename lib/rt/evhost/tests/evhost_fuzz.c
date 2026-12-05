@@ -195,10 +195,8 @@ static int64_t wall_now_us(void) {
 
 static bool waiting_alone(uint16_t system, int64_t now_us) {
     const evhost_waits *waits = &kit_host.waits[system];
-    const evinbox *inbox = &kit_host.inboxes[system];
-    if (evinbox_count(inbox) == 0) return true;
-    if (evinbox_count(inbox) > 1) return false;
-    if (waits->plain > waits->taken || waits->stamped <= waits->taken) return false;
+    if (evinbox_count(&kit_host.inboxes[system]) > 0) return false;
+    if (!waits->held) return true;
     if (waits->stamp_us == INT64_MIN || now_us == INT64_MIN || now_us < waits->stamp_us) return false;
     return (uint64_t)now_us - (uint64_t)waits->stamp_us < (uint64_t)EVHOST_WAIT_MS * MICROSECONDS_PER_MILLISECOND;
 }
@@ -209,7 +207,7 @@ static uint64_t wait_left_ms(void) {
     for (uint16_t system = 0; system < evplan_system_count(&kit_host.plan); system++) {
         const evhost_waits *waits = &kit_host.waits[system];
         uint64_t age;
-        if (evinbox_count(&kit_host.inboxes[system]) == 0 || !waiting_alone(system, now_us)) continue;
+        if (!waits->held || !waiting_alone(system, now_us)) continue;
         age = (uint64_t)now_us - (uint64_t)waits->stamp_us;
         if (WAIT_US - age > most) most = WAIT_US - age;
     }
@@ -223,7 +221,7 @@ static void require_due_written(void) {
         result = evhost_run(&kit_host, NULL);
     }
     for (uint16_t system = 0; system < evplan_system_count(&kit_host.plan) && result == EVHOST_IDLE; system++) {
-        require(evinbox_count(&kit_host.inboxes[system]) == 0);
+        require(evinbox_count(&kit_host.inboxes[system]) == 0 && !kit_host.waits[system].held);
     }
 }
 
@@ -324,7 +322,7 @@ static void require_every_byte_kept(void) {
 static bool close_may_write(void) {
     if (!evhost_is_open(&kit_host) || config.wait_kind_count == 0) return false;
     for (uint16_t system = 0; system < evplan_system_count(&kit_host.plan); system++) {
-        if (evinbox_count(&kit_host.inboxes[system]) > 0) return true;
+        if (kit_host.waits[system].held) return true;
     }
     return false;
 }
@@ -416,6 +414,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     config.check_states = next_byte(&bytes) % STATES_CHECKED_ONE_IN == 0;
     config.group_steps = (uint16_t)(1u + next_byte(&bytes) % GROUP_STEPS_MOST);
     choose_waits(next_byte(&bytes) % WAIT_CHOICES);
+    config.reserve_bytes = evhost_drain_bytes(&config);
     require(kit_open(&config, NULL) == EVHOST_OK);
     for (uint32_t count = 0; count < MAX_OPERATIONS && bytes.position < size; count++) operate(&bytes);
     simclock_wall_set(&kit_clock, KIT_WALL_SECONDS, KIT_WALL_MS);

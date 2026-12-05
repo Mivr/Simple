@@ -111,6 +111,7 @@ static void t_a_file_with_waiting_inputs_replays_same(ctest_t *test) {
     start();
     config.wait_kinds = waits;
     config.wait_kind_count = 1;
+    config.reserve_bytes = evhost_drain_bytes(&config);
     CHECK(test, scenario());
     CHECK_EQ_I64(test, replay_now(&replayed), EVREPLAY_SAME);
     CHECK_EQ_U64(test, replayed.steps, SCENARIO_STEPS);

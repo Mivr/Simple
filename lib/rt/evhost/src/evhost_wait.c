@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/rt/evhost/src/evhost_internal.h"
 
@@ -28,25 +29,27 @@ static bool may_wait(const evhost *host, uint16_t system, uint16_t kind) {
     return false;
 }
 
-void evhost_wait_pushed(evhost *host, uint16_t system, uint16_t kind) {
-    evhost_waits *waits = &host->waits[system];
-    waits->pushed++;
-    if (!may_wait(host, system, kind) || waits->stamped > waits->taken) {
-        waits->plain = waits->pushed;
-        return;
-    }
-    waits->stamped = waits->pushed;
+bool evhost_wait_holds(const evhost *host, const evhost_input *input) {
+    if (host->waits[input->system].held || input->len > EVHOST_WAIT_BYTES) return false;
+    if (evinbox_count(&host->inboxes[input->system]) > 0) return false;
+    return may_wait(host, input->system, input->kind);
+}
+
+void evhost_wait_hold(evhost *host, const evhost_input *input) {
+    evhost_waits *waits = &host->waits[input->system];
+    memset(waits->bytes, 0, sizeof waits->bytes);
+    if (input->len > 0) memcpy(waits->bytes, input->payload, input->len);
+    waits->len = input->len;
+    waits->kind = input->kind;
     waits->stamp_us = evhost_wall_stamp(host);
+    waits->due = false;
+    waits->held = true;
 }
 
-void evhost_wait_taken(evhost *host, uint16_t system) {
-    host->waits[system].taken++;
-}
-
-bool evhost_inbox_plain(const evhost *host, uint16_t system) {
+bool evhost_wait_ready(const evhost *host, uint16_t system, bool late) {
     const evhost_waits *waits = &host->waits[system];
-    if (host->flushing || waits->due) return true;
-    return waits->plain > waits->taken;
+    if (!waits->held) return false;
+    return late || host->flushing || waits->due;
 }
 
 static bool waited(int64_t stamp_us, int64_t now_us) {
@@ -62,7 +65,7 @@ bool evhost_waits_due(evhost *host) {
     for (uint16_t system = 0; system < count; system++) {
         evhost_waits *waits = &host->waits[system];
         waits->due = false;
-        if (evinbox_count(&host->inboxes[system]) == 0 || evhost_inbox_plain(host, system)) continue;
+        if (!waits->held || evinbox_count(&host->inboxes[system]) > 0) continue;
         if (!read) now_us = evhost_wall_stamp(host);
         read = true;
         waits->due = waited(waits->stamp_us, now_us);
@@ -75,7 +78,7 @@ bool evhost_inbox_left(const evhost *host) {
     uint16_t count = evplan_system_count(&host->plan);
     if (host->config.wait_kind_count == 0) return false;
     for (uint16_t system = 0; system < count; system++) {
-        if (evinbox_count(&host->inboxes[system]) > 0) return true;
+        if (host->waits[system].held) return true;
     }
     return false;
 }

@@ -60,9 +60,9 @@ evhost_rc evhost_refold(evhost *host, uint16_t system);
 
 bool evhost_waits_listed(const evhost_config *config);
 bool evhost_waits_hold(const evhost *host);
-void evhost_wait_pushed(evhost *host, uint16_t system, uint16_t kind);
-void evhost_wait_taken(evhost *host, uint16_t system);
-bool evhost_inbox_plain(const evhost *host, uint16_t system);
+bool evhost_wait_holds(const evhost *host, const evhost_input *input);
+void evhost_wait_hold(evhost *host, const evhost_input *input);
+bool evhost_wait_ready(const evhost *host, uint16_t system, bool late);
 bool evhost_waits_due(evhost *host);
 bool evhost_inbox_left(const evhost *host);
 void evhost_flush(evhost *host);

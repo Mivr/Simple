@@ -25,11 +25,19 @@ static evhost_rc damaged_inbox(evhost *host) {
     return host->delivering ? EVHOST_DAMAGED : evhost_fail(host, EVHOST_DAMAGED);
 }
 
+static evhost_rc hold_entry(evhost *host, const evhost_input *input) {
+    evhost_rc checked = input_check(host, input);
+    if (checked != EVHOST_FULL) return checked;
+    evhost_wait_hold(host, input);
+    return EVHOST_OK;
+}
+
 static evhost_rc push_entry(evhost *host, const evhost_input *input) {
     evinbox_entry entry = {.kind = input->kind, .len = input->len, .payload = input->payload};
-    evinbox_rc result = evinbox_push(&host->inboxes[input->system], &entry);
+    evinbox_rc result;
+    if (evhost_wait_holds(host, input)) return hold_entry(host, input);
+    result = evinbox_push(&host->inboxes[input->system], &entry);
     if ((uint32_t)result >= sizeof INBOX_RESULTS / sizeof INBOX_RESULTS[0]) return EVHOST_ARG;
-    if (result == EVINBOX_OK) evhost_wait_pushed(host, input->system, input->kind);
     return INBOX_RESULTS[result];
 }
 

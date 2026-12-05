@@ -187,10 +187,10 @@ static evhost_config host_config(void) {
     config.block_bytes = BLOCK_BYTES;
     config.group_steps = GROUP_STEPS;
     config.refusal_limit = REFUSAL_LIMIT;
-    config.reserve_bytes = (uint64_t)FIXTURE_INBOX_INPUTS * FIXTURE_STEP_BYTES;
     config.check_states = kit_check_states;
     config.wait_kinds = kit_closes_wait ? close_waits : NULL;
     config.wait_kind_count = kit_closes_wait ? 1u : 0u;
+    config.reserve_bytes = evhost_drain_bytes(&config);
     return config;
 }
 

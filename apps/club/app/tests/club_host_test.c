@@ -12,7 +12,7 @@
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { MARK_F = 10576176, MARK_S = 14778712, MARK_D = 25165824, MARK_P = 39944536 };
+enum { MARK_F = 10576176, MARK_S = 14778712, MARK_D = 27262976, MARK_P = 42041688 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -34,7 +34,8 @@ static uint64_t mark_d(void) {
     uint64_t drain = 0;
     for (uint16_t system = 0; system < club_application.system_count; system++) {
         const ev_system *declared = club_application.systems[system];
-        drain += (uint64_t)declared->inbox_inputs * declared->step_bytes;
+        uint64_t inputs = (uint64_t)declared->inbox_inputs + (system == CLUB_FRONT ? 1u : 0u);
+        drain += inputs * declared->step_bytes;
     }
     return drain;
 }
@@ -104,14 +105,15 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
     CHECK_EQ_U64(test, mark_f(), MARK_F);
     CHECK_EQ_U64(test, mark_f() + group, MARK_S);
     CHECK_EQ_U64(test, mark_d(), MARK_D);
+    CHECK_EQ_U64(test, evhost_drain_bytes(&club_host), MARK_D);
     CHECK_EQ_U64(test, mark_f() + group + mark_d(), MARK_P);
 }
 
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
     CHECK_EQ_U64(test, MARK_F - 9502944u, 1073232);
     CHECK_EQ_U64(test, MARK_S - 13705480u, 1073232);
-    CHECK_EQ_U64(test, MARK_D - 20971520u, 4194304);
-    CHECK_EQ_U64(test, MARK_P - 34677000u, 5267536);
+    CHECK_EQ_U64(test, MARK_D - 20971520u, 6291456);
+    CHECK_EQ_U64(test, MARK_P - 34677000u, 7364688);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {

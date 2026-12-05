@@ -35,8 +35,8 @@ application fails the `EVWIRE_ARG` rules or `evplan_need`, or when a size is out
 `RAWFILE_MIN_GROUP_BYTES .. RAWFILE_MAX_GROUP_BYTES` or below some system's `step_bytes`; `window_bytes` below
 `RAWFILE_MIN_WINDOW_BYTES` or not a multiple of 8; `block_bytes` not a power of two in `512 .. 65536`;
 `group_steps` outside `1 .. EVHOST_MAX_GROUP_STEPS`; `refusal_limit` 0; `reserve_bytes` below the drain bound
-`D = Σ inbox_inputs × step_bytes`. Layout, from `memory.bytes`: the system windows, the spare window, the inboxes,
-the group area last.
+`D = evhost_drain_bytes(config) = Σ (inbox_inputs + 1 if the system has a kind that may wait) × step_bytes`.
+Layout, from `memory.bytes`: the system windows, the spare window, the inboxes, the group area last.
 
 ## Free-space marks
 
@@ -173,32 +173,26 @@ An input of a marked kind makes its system ready only when
    every record's `time_us` is read from (`evhost_wall_stamp`; no other clock is read), or
 3. that source was unknown at its push, is unknown now, or reads earlier than at its push.
 
-One more condition makes it ready at once, earlier, never later (it is not in ruling BS; P703 adds it): 4. another
-entry of a marked kind is pushed while it waits; both then make the group, in order
-(`a_second_waiting_close_makes_both_ready`). So at most one entry per inbox is ever held, and closes that come
-together (concurrent calls) are written at once as before.
+One more condition makes it ready at once, earlier, never later (confirmed with ruling BS2): 4. any later input of
+its system, including another entry of a marked kind; both then make the group, in order
+(`a_second_waiting_close_makes_both_ready`). So at most one entry per system is ever held.
 
-Measured on the perf drive (`tools/bench/perf`, `perf.py --only drive`, the club's configuration with the mark,
-250 calls): one call at a time 8.00 to 6.00 syncs a call; four together 2.04 to 3.01, worse. The held close takes
-one of Front's 4 inbox inputs; four requests that arrive in one turn right after it do not all fit, the fourth is
-refused `EVHOST_FULL` and held by the socket (`drv_inlet`, no reading meanwhile), the batch splits 3 + 1, and the
-split repeats because the 1's close is held again when the next four arrive. Keeping a held close out of the
-inbox's capacity needs either a larger declared `inbox_inputs` for Front or a host slot outside the inbox; both
-change the drain bound `D` (one more `step_bytes` per marked system), which `lib/drv/root` computes on its own, so
-neither is in P703.
+Where it waits (ruling BS2 (a)). A held entry is not in the inbox: it sits in the system's own slot, `waits[system]`
+in host memory (payload copy of at most `EVHOST_WAIT_BYTES`, 64; kind; stamp), so the inbox keeps all
+`inbox_inputs` for ready inputs and a waiting close never makes a request refused
+(`a_waiting_close_never_refuses_a_ready_request`; the socket's test of the same name: four requests right after a
+close, none refused, one group). A marked input goes to the slot only when the slot is free, the inbox is empty and
+its payload fits; otherwise it goes into the inbox and is ready like any input. Inputs pushed after it go into the
+inbox, so the slot is always the oldest entry of its system: a step from the system takes the slot first, then the
+inbox, in order, with the alternation of `evinbox_first` (a slot step counts as an inbox step). The stamp is read
+from `config.wall` at the push. `evhost_open` and every close or failure clear the slots; nothing of them is stored
+or recovered. The extra entry is counted in the space reserve: `evhost_drain_bytes(config)`, the one function for
+`D`, adds one `step_bytes` for every system that has a marked kind, and `lib/drv/root` calls it.
 
-How. The inboxes stay first in, first out; nothing is reordered. Per system the host keeps, in its own memory,
-`waits[system]`: entries pushed and taken since open, the push number of the last entry of an unmarked kind, and
-the push number and stamp of the oldest waiting entry it stamped (read from `config.wall` at the push of a marked
-entry when no older stamped one is still queued). `evhost_open` zeroes it; nothing of it is stored or recovered.
-A push of an unmarked kind, or of a marked kind while a stamped one is queued (rule 4), sets the last number. An inbox
-counts as ready by itself when it holds such an entry (the marked one ahead of it goes with it, in order), or when the
-stamp is due (2, 3). A marked entry pushed into an inbox whose stamped one was taken is stamped itself. The due test
-reads `config.wall` once per `evhost_run`, and only while some inbox holds a marked entry alone.
-
-Inside a group, a waiting inbox takes no step in the first pass (its system may still take its routed record, which
-counts for the alternation as before); when that pass ends because a whole round took no step, and only then, a
-second pass lets waiting inboxes take steps while room and `group_steps` last. So a waiting input never takes the
+Inside a group, a held slot alone takes no step in the first pass (its system may still take its routed record,
+which counts for the alternation as before); when that pass ends because a whole round took no step, and only then,
+a second pass lets held slots take steps while room and `group_steps` last. The due test reads `config.wall` once
+per `evhost_run`, and only while some system holds a slot alone. So a waiting input never takes the
 room or the step of an input that would have made the group without it: a reply routed into Front is taken before
 the close that waits in Front's inbox (`a_close_never_delays_a_reply`), and a close that finds the group full waits
 for the next one.
@@ -211,8 +205,8 @@ its push if the loop was woken just before the second, about 1 s in the simulati
 P751, when ticks come only on wakes, rule 2 is the bound for a close that comes after the isolated call's
 synchronising tick.
 
-Closing. `evhost_close` on an open host whose inboxes hold entries while marks are set first runs groups (at most
-64, each with every inbox entry ready) until nothing is ready, so a clean stop stores the closes that wait. Outlets
+Closing. `evhost_close` on an open host that holds a slot first runs groups (at most 64, each with every slot
+ready) until nothing is ready, so a clean stop stores the closes that wait. Outlets
 of those groups are delivered as in any run. A run that fails here closes the host as any run does; below the step
 mark nothing is written (the stated limit V1). Without marks `evhost_close` is unchanged.
 
@@ -403,7 +397,8 @@ the commit's last step or in a refold); the next open delivers them. At every re
 the event file held before the open is afterwards in the event file or in a whole, CRC-valid record of `<file>.cut`. The
 fuzz also picks no mark, Front's `desk.ask`, Back's `work.job` or both as inputs that may wait, checks after every
 idle run that each inbox holding entries holds only marked entries whose stamp is under a second old, and at the
-end advances the wall a second and checks that every inbox drains (and that no idle inbox holds more than one entry); a reopen whose close may write groups counts as
+end advances the wall to exactly a second after the youngest held stamp and checks that every slot and inbox
+drains (and that no idle inbox holds an entry); a reopen whose close may write groups counts as
 a stop for the redelivery check. The cost is bounded so that 200,000 runs take about 4 minutes instead of 17 (the open of a host costs about 16 million
 instructions, and the per-step state checks of a host with `check_states` most of the rest): an input is at most 24
 operations, with one explicit reopen (a second reopen operation is a run), no reopen at the end unless the host is

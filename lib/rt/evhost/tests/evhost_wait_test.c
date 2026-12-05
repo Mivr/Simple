@@ -7,7 +7,7 @@
 #include "lib/rt/evhost/tests/kit.h"
 #include "lib/rt/evhost/tests/wide.h"
 
-enum { FILE_MOST = 65536, ALMOST_A_SECOND_MS = 999, RUN_EVERY_MS = 100, BACK_SECONDS = 5 };
+enum { REQUESTS_TOGETHER = 4, BIG_TAIL = 100, FILE_MOST = 65536, ALMOST_A_SECOND_MS = 999, RUN_EVERY_MS = 100, BACK_SECONDS = 5 };
 
 static evhost_config config;
 static const evhost_wait_kind bulk_waits[] = {{.system = VENUE, .kind = HALL_BULK}};
@@ -21,6 +21,7 @@ static evhost_rc open_wide(const evhost_wait_kind *waits, uint16_t count) {
     config = kit_config(&wide_application);
     config.wait_kinds = waits;
     config.wait_kind_count = count;
+    if (count <= EVHOST_MAX_WAIT_KINDS && (waits != NULL || count == 0)) config.reserve_bytes = evhost_drain_bytes(&config);
     return kit_open(&config, NULL);
 }
 
@@ -33,6 +34,16 @@ static evhost_rc push_tick(uint16_t system, uint64_t value) {
 static evhost_rc push_bulk(uint64_t value) {
     wide_bulk bulk = {.value = value, .act = 0, .tail_bytes = 0, .reserved = 0};
     evhost_input input = kit_input(VENUE, HALL_BULK, &bulk, sizeof bulk);
+    return evhost_push(&kit_host, &input);
+}
+
+static evhost_rc push_big_bulk(uint64_t value) {
+    static unsigned char big_bulk[sizeof(wide_bulk) + BIG_TAIL];
+    wide_bulk bulk = {.value = value, .act = 0, .tail_bytes = BIG_TAIL, .reserved = 0};
+    evhost_input input;
+    memcpy(big_bulk, &bulk, sizeof bulk);
+    memset(big_bulk + sizeof bulk, 'a', BIG_TAIL);
+    input = kit_input(VENUE, HALL_BULK, big_bulk, sizeof big_bulk);
     return evhost_push(&kit_host, &input);
 }
 
@@ -182,7 +193,7 @@ static void t_a_waiting_close_is_written_when_the_host_closes(ctest_t *test) {
     wide_reset();
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, wide_hall_state()->bulks, 1);
-    CHECK_EQ_U64(test, kit_host.waits[VENUE].pushed, 0);
+    CHECK(test, !kit_host.waits[VENUE].held);
 }
 
 static void t_a_second_waiting_close_makes_both_ready(ctest_t *test) {
@@ -198,6 +209,56 @@ static void t_a_second_waiting_close_makes_both_ready(ctest_t *test) {
     CHECK_EQ_U64(test, wide_hall_state()->bulks, 3);
     CHECK_EQ_I64(test, push_bulk(4), EVHOST_OK);
     expect_run(test, EVHOST_IDLE, 0);
+}
+
+static void t_a_waiting_close_never_refuses_a_ready_request(ctest_t *test) {
+    uint64_t fsyncs;
+    open_waiting(test);
+    CHECK_EQ_I64(test, push_bulk(1), EVHOST_OK);
+    CHECK(test, kit_host.waits[VENUE].held);
+    for (uint64_t value = 2; value <= REQUESTS_TOGETHER + 1u; value++) CHECK_EQ_I64(test, push_tick(VENUE, value), EVHOST_OK);
+    fsyncs = simfs_fsyncs(&kit_fs);
+    expect_run(test, EVHOST_OK, REQUESTS_TOGETHER + 1u);
+    CHECK_EQ_U64(test, simfs_fsyncs(&kit_fs) - fsyncs, 2);
+    CHECK_EQ_U64(test, group_of(VENUE, HALL_BULK), group_of(VENUE, HALL_TICK));
+    CHECK(test, seq_of(VENUE, HALL_BULK) < seq_of(VENUE, HALL_TICK));
+    CHECK_EQ_I64(test, push_bulk(9), EVHOST_OK);
+    for (uint64_t value = 10; value < 10u + HALL_INBOX_INPUTS; value++) CHECK_EQ_I64(test, push_tick(VENUE, value), EVHOST_OK);
+    CHECK_EQ_I64(test, push_tick(VENUE, 99), EVHOST_FULL);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    CHECK_EQ_U64(test, wide_hall_state()->bulks, 2);
+    CHECK_EQ_U64(test, wide_hall_state()->ticks, REQUESTS_TOGETHER + HALL_INBOX_INPUTS);
+}
+
+static void t_a_marked_input_too_large_to_hold_is_ready_at_once(ctest_t *test) {
+    open_waiting(test);
+    CHECK_EQ_I64(test, push_big_bulk(1), EVHOST_OK);
+    CHECK(test, !kit_host.waits[VENUE].held);
+    expect_run(test, EVHOST_OK, 1);
+    CHECK_EQ_U64(test, wide_hall_state()->bulks, 1);
+}
+
+static void t_a_marked_input_behind_a_ready_one_keeps_its_place(ctest_t *test) {
+    open_waiting(test);
+    CHECK_EQ_I64(test, push_tick(VENUE, 1), EVHOST_OK);
+    CHECK_EQ_I64(test, push_bulk(2), EVHOST_OK);
+    CHECK(test, !kit_host.waits[VENUE].held);
+    expect_run(test, EVHOST_OK, 2);
+    CHECK(test, seq_of(VENUE, HALL_TICK) < seq_of(VENUE, HALL_BULK));
+}
+
+static void t_the_reserve_counts_the_held_entry(ctest_t *test) {
+    static evhost_config plain;
+    static evhost_config marked;
+    plain = kit_config(&wide_application);
+    marked = plain;
+    marked.wait_kinds = bulk_waits;
+    marked.wait_kind_count = 1;
+    CHECK_EQ_U64(test, evhost_drain_bytes(&marked), evhost_drain_bytes(&plain) + WIDE_STEP_BYTES);
+    marked.reserve_bytes = evhost_drain_bytes(&plain);
+    CHECK_EQ_U64(test, evhost_memory_bytes(&marked), 0);
+    marked.reserve_bytes = evhost_drain_bytes(&plain) + WIDE_STEP_BYTES;
+    CHECK(test, evhost_memory_bytes(&marked) > 0);
 }
 
 static bool ticks_scenario(const evhost_wait_kind *waits, uint16_t count, unsigned char *into, uint64_t *size) {
@@ -223,7 +284,7 @@ static void t_an_empty_mark_list_groups_as_before(ctest_t *test) {
     fsyncs = simfs_fsyncs(&kit_fs);
     expect_run(test, EVHOST_OK, 1);
     CHECK_EQ_U64(test, simfs_fsyncs(&kit_fs) - fsyncs, 2);
-    CHECK_EQ_U64(test, kit_host.waits[VENUE].stamped, 0);
+    CHECK(test, !kit_host.waits[VENUE].held);
 }
 
 static void t_a_mark_list_the_host_cannot_keep_is_refused(ctest_t *test) {
@@ -254,5 +315,9 @@ CTEST_SUITE("evhost_wait", {"a_close_waits_for_the_next_group", t_a_close_waits_
              t_a_lone_close_with_no_further_input_is_written_by_the_next_tick},
             {"a_waiting_close_is_written_when_the_host_closes", t_a_waiting_close_is_written_when_the_host_closes},
             {"a_second_waiting_close_makes_both_ready", t_a_second_waiting_close_makes_both_ready},
+            {"a_waiting_close_never_refuses_a_ready_request", t_a_waiting_close_never_refuses_a_ready_request},
+            {"a_marked_input_too_large_to_hold_is_ready_at_once", t_a_marked_input_too_large_to_hold_is_ready_at_once},
+            {"a_marked_input_behind_a_ready_one_keeps_its_place", t_a_marked_input_behind_a_ready_one_keeps_its_place},
+            {"the_reserve_counts_the_held_entry", t_the_reserve_counts_the_held_entry},
             {"an_empty_mark_list_groups_as_before", t_an_empty_mark_list_groups_as_before},
             {"a_mark_list_the_host_cannot_keep_is_refused", t_a_mark_list_the_host_cannot_keep_is_refused})

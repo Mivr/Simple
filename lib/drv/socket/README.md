@@ -81,12 +81,14 @@ in the enum and the catalog's range (they only grow) and is never written.
 
 The driver pushes `http.closed` as before; it keeps nothing for it. Whether the close takes a group of its own is
 the host's policy: an application that lists `{system, closed_kind}` in `evhost_config.wait_kinds` (the club does)
-lets the close wait in the inbox for the next group written anyway (the next request, a routed record, the next
-tick) or, with nothing after it, for the first run a second after its push by the host's wall port. The driver
+lets the close wait in the host's slot for Front (outside the inbox, so it takes no request's place) for the next
+group written anyway (the next request, a routed record, the next tick) or, with nothing after it, for the first
+run a second after its push by the host's wall port. The driver
 needs no state for it: a crash loses only the close, and a new start closes every socket of the old one without a
 notice (`sock_restart`), as Front's start step treats every open connection as closed. `socket_wait_test` runs the
 kit with the mark set (`kit_closes_wait`): `a_close_waits_for_the_next_group`,
 `a_waiting_close_is_written_within_a_second`, `an_unsynced_wall_writes_the_close_at_once`,
+`a_waiting_close_never_refuses_a_ready_request` (four requests right after a close: none held, one group),
 `a_crash_before_the_close_recovers_the_connection_as_closed`. Every other test runs without the mark.
 
 ## Reply rules

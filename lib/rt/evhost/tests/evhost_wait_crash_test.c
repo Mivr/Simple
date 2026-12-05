@@ -17,6 +17,7 @@ static evhost_rc open_pair(const evhost_wait_kind *waits, uint16_t group_steps) 
     config.group_steps = group_steps;
     config.wait_kinds = waits;
     config.wait_kind_count = waits == NULL ? 0 : 1;
+    config.reserve_bytes = evhost_drain_bytes(&config);
     return kit_open(&config, NULL);
 }
 
@@ -98,7 +99,7 @@ static void second_process(ctest_t *test) {
     CHECK(test, replies_were_durable(count));
     CHECK(test, kit_states_match());
     CHECK(test, pair_back_state()->jobs <= JOBS_PUSHED);
-    CHECK_EQ_U64(test, kit_host.waits[BACK].pushed, 0);
+    CHECK(test, !kit_host.waits[BACK].held);
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     CHECK(test, kit_states_match());
     evhost_close(&kit_host);

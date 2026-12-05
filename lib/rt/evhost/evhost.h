@@ -17,7 +17,7 @@
 
 enum { EVHOST_NONE = 0xFFFF, EVHOST_MAX_GROUP_STEPS = 4096, EVHOST_LOCK_DEADLINE = 1 };
 
-enum { EVHOST_MAX_WAIT_KINDS = 16, EVHOST_WAIT_MS = 1000 };
+enum { EVHOST_MAX_WAIT_KINDS = 16, EVHOST_WAIT_MS = 1000, EVHOST_WAIT_BYTES = 64 };
 
 typedef enum {
     EVHOST_OK = 0,
@@ -129,11 +129,11 @@ typedef struct {
 } evhost_ran;
 
 typedef struct {
-    uint64_t pushed;
-    uint64_t taken;
-    uint64_t plain;
-    uint64_t stamped;
     int64_t stamp_us;
+    unsigned char bytes[EVHOST_WAIT_BYTES];
+    uint32_t len;
+    uint16_t kind;
+    bool held;
     bool due;
 } evhost_waits;
 
@@ -164,6 +164,7 @@ typedef struct {
 } evhost;
 
 size_t evhost_memory_bytes(const evhost_config *config);
+uint64_t evhost_drain_bytes(const evhost_config *config);
 void evhost_set_blobs(evhost *host, evhost_blob_fn window, void *context);
 evhost_rc evhost_open(evhost *host, const evhost_config *config, evhost_report *report);
 evhost_rc evhost_push(evhost *host, const evhost_input *input);

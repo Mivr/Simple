@@ -210,15 +210,6 @@ static uint64_t sum_of(uint64_t left, uint64_t right) {
     return left > UINT64_MAX - right ? UINT64_MAX : left + right;
 }
 
-uint64_t root_drain_bound(const ev_application *application) {
-    uint64_t drain = 0;
-    for (uint16_t index = 0; index < application->system_count; index++) {
-        const ev_system *system = application->systems[index];
-        if (system->input_count > 0) drain = sum_of(drain, (uint64_t)system->inbox_inputs * system->step_bytes);
-    }
-    return drain;
-}
-
 uint64_t root_push_mark(const evhost_config *hosting) {
     const ev_application *application = hosting->application;
     uint64_t slack = 2u * (uint64_t)hosting->block_bytes;
