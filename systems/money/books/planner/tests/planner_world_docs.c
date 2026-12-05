@@ -49,7 +49,7 @@ uint32_t scene_invoice(int32_t gross_cents, uint8_t kind, const char *number, co
 }
 
 bool scene_link(uint32_t invoice, uint8_t paid_by, uint32_t reference) {
-    if (invoice == 0 || invoice > scene_invoices()->n_records) return false;
+    if (invoice == 0 || invoice > scene_invoices()->n_records || invoice > MONEY_INVOICES_CAP) return false;
     scene_invoices()->records[invoice - 1u].paid_by = paid_by;
     scene_invoices()->records[invoice - 1u].paid_ref = reference;
     return true;
@@ -73,7 +73,7 @@ uint32_t scene_request(int32_t cents, const char *iban, const char *requested_da
 }
 
 bool scene_request_status(uint32_t request, uint8_t status) {
-    if (request == 0 || request > scene_bank()->n_requests) return false;
+    if (request == 0 || request > scene_bank()->n_requests || request > MONEY_BANK_REQUESTS_CAP) return false;
     scene_bank()->request[request - 1u].status = status;
     return true;
 }

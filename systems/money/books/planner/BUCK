@@ -101,3 +101,20 @@ c_test(
     srcs = ["tests/planner_words_test.c"],
     deps = [":world"],
 )
+
+c_library(
+    name = "fuzz_model",
+    srcs = [
+        "tests/planner_fuzz_model.c",
+        "tests/planner_fuzz_stored.c",
+    ],
+    headers = ["tests/planner_fuzz.h"],
+    deps = ["//lib/rt/evcat:evcat"],
+    exported_deps = [":world"],
+)
+
+c_fuzz(
+    name = "planner_fuzz",
+    srcs = ["tests/planner_fuzz.c"],
+    deps = [":fuzz_model"],
+)
