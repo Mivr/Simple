@@ -14,7 +14,7 @@ enum {
     VENUE_BENCH_VENUE = 0,
     VENUE_BENCH_FRONT = 1,
     VENUE_BENCH_MONEY = 2,
-    VENUE_BENCH_ROUTES = 2
+    VENUE_BENCH_ROUTES = 7
 };
 
 typedef struct {
