@@ -2175,3 +2175,21 @@ The lead's reading:
   one guard was equivalent and removed). The final fuzz target ran its standard run on the farm only: locally the
   agents' 20 GB memory cap was full (the earlier version took 250 s locally).
 - Whole tree at 34c49e62: 2,352 result files and 19,458 tests per mode, all pass.
+
+## Notes from P702 (performance lane)
+
+- P702 (2d3e2b1e): the state guard of `lib/rt/evstep` digests every state with a 64-bit word digest
+  (`evstep_word_digest`: each word through a position-keyed bijection, summed, closed with the length) instead of
+  the bytewise CRC-32C. Every byte of every state is still read before and after every call and fold. A change
+  inside one 8-byte word is always found (proof in the README, every bit of every state tested through the real
+  guard); a change across words is missed only by a 64-bit collision. The records' and the plan's digests stay
+  CRC-32C. Nothing stored changes: no state digest reaches a file, a record or a lock.
+- **Measured** (`perf.md` section 0, P replay, one core, best of five, machine loaded): verifying replay of the W1
+  file 60.88 s → 5.61 s, **119 → 1,294 records a second** (10.8 times); `fold_only` unchanged. The word digest is
+  now 63.6% of the verify time, CRC-32C of records and plan 14.3%: P708 (one guard per step, the used area only)
+  and P709 (the stepping system's states) take the next factor. `perf.md`'s target is 25 times the P701 figure.
+- `perf_digest_words` (FNV over words), which P701 timed, was not taken: two changes confined to the top bytes of
+  two words cancel in it with probability 2^-8. `tools/bench/perf`'s digest comparison still times it; harmless.
+- `runtime.md` 3.8 and its summary line updated by the lead (64-bit state digest).
+- Nine mutations each fail a directed test. The digest fuzz compares with CRC-32C on random multi-word changes.
+- Whole tree at bb19004b: 2,353 result files and 19,467 tests per mode, all pass.
