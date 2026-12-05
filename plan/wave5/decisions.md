@@ -2084,3 +2084,19 @@ The lead's reading:
 - Whole tree at 04313e8: 2,319 result files and 19,226 tests per mode, all pass.
 - Club request R-2 ("1 nights") needed no code: fixed by e34e863 on 2026-11-30 and deployed in 57b2879. R-1 is
   served by `pos add_category` (T272). R-5 (receipt lines and product mix) is planned for the new code (lane B).
+
+## Notes from T672d
+
+- T672d (7648f44, resumed 2026-12-05): Outside's `icash_parse_receipts`, 1,758 code lines, 9 result files, 80 tests;
+  fuzz 308 s locally, now also over whole listing pages of 65 to 160 rows walked slice by slice. Eight guard
+  mutations each failed a directed test and the fuzz (run by the first contributor, before the page extension;
+  not re-run).
+- Choices where the design was silent (README): a slice flushes its last chunk under 16 ids; the table of
+  `outcall.go`s holds 4, a fifth overwrites the oldest; rows left after the 13th slice are MALFORMED and that
+  slice's puts stand; `commands` of a resumed slice is rebuilt from stored progress.
+- Lead reading: stored offset, rows and phase are range-checked before a slice is asked for; the slice counter
+  saturates; `rt.started` closes an open walk and clears the go table (V1).
+- **For R-5 (club request, receipt lines and product mix):** this parser emits `money.sales_receipt` only; the
+  lines of a `get-operation` answer are read and dropped. R-5 adds a stored fact for lines and is designed after
+  T676b (lane B).
+- Whole tree at 4520453: 2,328 result files and 19,306 tests per mode, all pass.
