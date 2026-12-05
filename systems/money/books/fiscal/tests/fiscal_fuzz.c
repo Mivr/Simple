@@ -164,6 +164,8 @@ static void query(const uint8_t *data, size_t size) {
     sound = model_first_of_month(month.month_day) && month.register_kind >= 1 && month.register_kind <= 3;
     require(fiscal_compare_of(&module_book, bench_sales(), &month, &compared) == sound);
     require(fiscal_register_month_of(&module_book, bench_sales(), &month, &figures) == sound);
+    if (!sound) require(fiscal_register_groups_vat(&module_book, &month) == 0);
+    if (sound) (void)fiscal_register_groups_vat(&module_book, &month);
     for (uint8_t device = 1; device <= FISCAL_DEVICES_CAP; device++) {
         (void)fiscal_device_check_of(&module_book, device, month.month_day, &device_check);
     }

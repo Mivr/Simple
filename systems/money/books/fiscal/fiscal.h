@@ -152,6 +152,7 @@ bool fiscal_expected_of(const money_sales_shared_sales *sales, uint8_t register_
 bool fiscal_device_check_of(const fiscal_book *book, uint8_t device, int32_t month_day, fiscal_device_check *out);
 bool fiscal_compare_of(const fiscal_book *book, const money_sales_shared_sales *sales, const fiscal_month *month,
                        fiscal_compare *out);
+int64_t fiscal_register_groups_vat(const fiscal_book *book, const fiscal_month *month);
 bool fiscal_register_month_of(const fiscal_book *book, const money_sales_shared_sales *sales,
                               const fiscal_month *month, fiscal_register_month *out);
 
