@@ -1689,3 +1689,13 @@ the first ready); a waiting entry takes room in a group only after every ready i
 entries before closing. New: a waiting entry never takes an inbox slot that a ready input needs (P703 measured four
 calls together rising from 2.04 to 3.01 syncs a call because the waiting close held one of Front's four slots).
 The space reserve comes from one function only.
+
+**BU1 (lead, 2026-12-05, from T646e).** A subsystem may hold a plain **helper library**: code that two or more
+modules of the same subsystem need, which is no rule of a subsystem module (formatting, joining lines), and which
+would otherwise be copied. Form: `systems/<system>/<subsystem>/<name>/` with `<name>.h`, `src/`, `tests/`, BUCK and
+README; no glue file, no `ev_module`, no state (no mutable static data), no handler or fold. Only modules of the
+same subsystem (and tests) depend on it; it may depend on `lib/` libraries and on its system's shared modules'
+headers, never on a module. `tools/evborders.py` gives it the place kind `helper` (a package under a subsystem
+whose `src/` has no `<name>_glue.c` and that defines no `ev_module`) and checks those dependency rules. The first is
+`systems/money/invoices/invoices_lines` (T646e: the line helpers `view_list` and `view_files` both print). A rule of
+a module (a month, a total, a state) is never a helper: it is the owning module's public function (as BT2, T649b).
