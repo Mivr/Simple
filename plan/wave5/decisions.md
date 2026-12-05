@@ -2790,3 +2790,20 @@ What Simple fixes, and where:
   in about ten new modules (`VIEW_STATUS_UTC_OFFSET_S`, `ALERTS_`, `ICASH_*`, `VIVA_SYNC_`, `SYNC_VIEW_`,
   `VENUE_CALENDAR_` ...), as `CLUB_UTC_OFFSET_S` in the old code. It should be one constant every module reads.
 - Whole tree at this merge (04ddbe6a): 2,519 result files and 20,718 tests per mode, all pass.
+
+## Notes from P703
+
+- P703 (5102361d): a may-wait input (Front's `http.closed`, marked by the club) waits in one 64-byte slot per system
+  in host memory, OUTSIDE the inbox (BS2 choice (a): a push that finds the inbox full is refused before any group
+  runs, so (b) could not hold). Any later input of its system makes the system ready and comes after the slot in the
+  same group; a larger marked input goes to the inbox, ready at once. At most one waits per system; `evhost_close`
+  writes it; nothing new is recovered after a crash (`mcpserve_calls_on_started` and `sock_restart` treat every open
+  connection as closed). The wait is bounded by dense ticks today; after P751 by BS's 1,000 ms rule and the loop's cap.
+- **The space reserve's one place:** `evhost_drain_bytes(config)` (one more `step_bytes` per system with a mark);
+  `lib/drv/root` and `tools/bench/phase3` call it instead of their own formulas. Club D 25,165,824 → 27,262,976,
+  P 39,944,536 → 42,041,688 (phase3 plan line and `PARITY_NEW_PUSH_MARK` moved with them).
+- **Figures** (250 calls, real files): one call alone 8.00 → 6.00 syncs a call; four together 2.04 → 2.03.
+- **Open, for P703b (lane G next):** `perf_bench sim` with 16 MiB groups no longer starts (the push mark exceeds
+  hostsim's 48 MiB simulated disk); six of ten guard mutants survive the evhost fuzz (it checks only that nothing
+  waits too long).
+- Whole tree at this merge (b956ccff): 2,522 result files and 20,746 tests per mode, all pass.
