@@ -10,11 +10,10 @@
 #include "tools/parity/golden/rows_invoices.h"
 #include "tools/parity/golden/rows_money.h"
 #include "tools/parity/golden/rows_monthend.h"
-#include "tools/parity/golden/rows_notifications.h"
 #include "tools/parity/golden/rows_pos.h"
 #include "tools/parity/golden/rows_sync.h"
 
-enum { OTHER_FAMILIES = 9, TOOL_ROWS = 40, TOOL_TABLES = 7, NAME_BYTES = 64 };
+enum { OTHER_FAMILIES = 8, TOOL_ROWS = 40, TOOL_TABLES = 7, NAME_BYTES = 64 };
 
 typedef struct {
     const unsigned char *bytes;
@@ -25,7 +24,7 @@ static const other_row others[OTHER_FAMILIES] = {
     {golden_rows_bank, &golden_rows_bank_len}, {golden_rows_books, &golden_rows_books_len},
     {golden_rows_cash, &golden_rows_cash_len}, {golden_rows_invoices, &golden_rows_invoices_len},
     {golden_rows_money, &golden_rows_money_len}, {golden_rows_monthend, &golden_rows_monthend_len},
-    {golden_rows_notifications, &golden_rows_notifications_len}, {golden_rows_pos, &golden_rows_pos_len},
+    {golden_rows_pos, &golden_rows_pos_len},
     {golden_rows_sync, &golden_rows_sync_len}};
 
 static golden_file other_file(size_t index) {
@@ -41,12 +40,13 @@ static bool family_declared(const char *name) {
 
 static void t_only_families_of_present_subsystems_are_declared(ctest_t *test) {
     char name[NAME_BYTES];
-    CHECK_EQ_U64(test, front_table.family_count, 6);
+    CHECK_EQ_U64(test, front_table.family_count, 7);
     CHECK(test, family_declared("calendar"));
     CHECK(test, family_declared("people"));
     CHECK(test, family_declared("feedback"));
     CHECK(test, family_declared("reservations"));
     CHECK(test, family_declared("shifts"));
+    CHECK(test, family_declared("notifications"));
     CHECK(test, family_declared("labour"));
     for (size_t index = 0; index < OTHER_FAMILIES; index++) {
         CHECK(test, golden_value(other_file(index), (golden_key){"family.name", 0}, name, sizeof name));
@@ -97,7 +97,7 @@ static void t_every_action_runs_a_tool_of_the_golden_toolsets(ctest_t *test) {
         tables[index + 1] = &tool_tables[index];
         total = used;
     }
-    CHECK_EQ_U64(test, total, front_table.action_count);
+    CHECK_EQ_U64(test, total + front_table.tool_count, front_table.action_count);
     CHECK_EQ_U64(test, declare_tables_check(tables, TOOL_TABLES, &clash), DECLARE_FINE);
 }
 

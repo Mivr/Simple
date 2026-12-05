@@ -8,6 +8,7 @@
 #include "tools/parity/golden/rows_calendar.h"
 #include "tools/parity/golden/rows_feedback.h"
 #include "tools/parity/golden/rows_labour.h"
+#include "tools/parity/golden/rows_notifications.h"
 #include "tools/parity/golden/rows_people.h"
 #include "tools/parity/golden/rows_reservations.h"
 #include "tools/parity/golden/rows_server.h"
@@ -28,6 +29,7 @@ typedef struct {
 golden_file golden_calendar(void);
 golden_file golden_feedback(void);
 golden_file golden_labour(void);
+golden_file golden_notifications(void);
 golden_file golden_people(void);
 golden_file golden_reservations(void);
 golden_file golden_server(void);

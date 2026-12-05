@@ -77,3 +77,5 @@ golden_file golden_feedback(void) { return (golden_file){golden_rows_feedback, g
 golden_file golden_labour(void) { return (golden_file){golden_rows_labour, golden_rows_labour_len}; }
 
 golden_file golden_shifts(void) { return (golden_file){golden_rows_shifts, golden_rows_shifts_len}; }
+
+golden_file golden_notifications(void) { return (golden_file){golden_rows_notifications, golden_rows_notifications_len}; }

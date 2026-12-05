@@ -17,8 +17,13 @@ c_library(
         "//lib/mod/outcall:outcall",
         "//lib/mod/signin:signin",
         "//lib/mod/signin/fetch:fetch",
+        "//systems/front/foreign:foreign",
         "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/alerts:alerts",
         "//systems/front/notify/catalog:catalog",
+        "//systems/front/notify/notify_ask:notify_ask",
+        "//systems/front/notify/notify_view:notify_view",
+        "//systems/front/shared/front_people:front_people",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
@@ -41,6 +46,7 @@ c_library(
         "//tools/parity/golden:rows_calendar",
         "//tools/parity/golden:rows_feedback",
         "//tools/parity/golden:rows_labour",
+        "//tools/parity/golden:rows_notifications",
         "//tools/parity/golden:rows_people",
         "//tools/parity/golden:rows_reservations",
         "//tools/parity/golden:rows_server",
@@ -67,7 +73,6 @@ c_test(
         "//tools/parity/golden:rows_invoices",
         "//tools/parity/golden:rows_money",
         "//tools/parity/golden:rows_monthend",
-        "//tools/parity/golden:rows_notifications",
         "//tools/parity/golden:rows_pos",
         "//tools/parity/golden:rows_sync",
     ],
@@ -91,7 +96,10 @@ c_library(
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
         "//lib/view/rows:rows",
+        "//systems/front/foreign:foreign",
         "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
     ],
     exported_deps = [
         ":system",
@@ -109,7 +117,15 @@ _DEPS = [
     "//systems/front/mcp/catalog:catalog",
 ]
 
-c_test(name = "front_instances_test", srcs = ["tests/front_instances_test.c"], deps = _DEPS + ["//lib/mod/io/catalog:catalog", "//lib/mod/outcall:outcall", "//systems/front/notify/catalog:catalog"])
+_NOTIFY = [
+    "//systems/front/foreign:foreign",
+    "//systems/front/notify/alerts:alerts",
+    "//systems/front/notify/notify_ask:notify_ask",
+    "//systems/front/notify/notify_view:notify_view",
+    "//systems/front/shared/front_people:front_people",
+]
+
+c_test(name = "front_instances_test", srcs = ["tests/front_instances_test.c"], deps = _DEPS + _NOTIFY + ["//lib/mod/io/catalog:catalog", "//lib/mod/outcall:outcall", "//systems/front/notify/catalog:catalog"])
 
 c_test(name = "front_initial_test", srcs = ["tests/front_initial_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
 
