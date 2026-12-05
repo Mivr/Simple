@@ -22,7 +22,7 @@ static bank_payreq_added added_event(const old_payreq_request_t *old, uint16_t r
     event.due_day = old->due_day;
     event.reason_len = reason;
     event.iban_len = old->iban_len;
-    event.text_missing = old->reason_len != 0 && reason == 0 ? 1 : 0;
+    event.text_missing = reason == 0 ? 1 : 0;
     memcpy(event.iban, old->iban, sizeof event.iban);
     return event;
 }
@@ -33,7 +33,7 @@ convert_rc money_convert_write_request(money_convert *money, convert *frame) {
     money_convert_out out = {BANK_PAYREQ_ADDED, sizeof event, CONVERT_TIME_WHEN, 0, 0};
     uint16_t reason = 0;
     memcpy(&old, money->hold.record, sizeof old);
-    if (old.reason_len != 0 && reason_ready(money, old.request)) reason = money->reason.state.len;
+    if (reason_ready(money, old.request)) reason = money->reason.state.len;
     event = added_event(&old, reason);
     memcpy(money->payload, &event, sizeof event);
     memcpy(money->payload + sizeof event, money->reason.text, reason);
@@ -50,15 +50,17 @@ static convert_rc hold_request(money_convert *money, const convert_old *record, 
     if (old.reserved != 0 || !money_convert_zero(old.reserved2, sizeof old.reserved2)) {
         return money_convert_stop(frame, BANK_PAYREQ_ADDED, RESERVED, old.reserved);
     }
-    if (old.reason_len > BANK_REASON_MAX) return money_convert_stop(frame, BANK_PAYREQ_ADDED, REASON_LEN, old.reason_len);
+    if (old.reason_len == 0 || old.reason_len > BANK_REASON_MAX) {
+        return money_convert_stop(frame, BANK_PAYREQ_ADDED, REASON_LEN, old.reason_len);
+    }
     money_convert_keep_held(money, record, MONEY_CONVERT_HELD_REQUEST);
-    if (old.reason_len != 0) money_convert_stage_open(&money->reason, old.request, OLD_PAYREQ_FIELD_REASON, BANK_REASON_MAX);
+    money_convert_stage_open(&money->reason, old.request, OLD_PAYREQ_FIELD_REASON, BANK_REASON_MAX);
     return CONVERT_OK;
 }
 
 static bool reason_expected(const money_convert *money, uint32_t request) {
     const money_bank_request *known = money_bank_request_of(&money->bank.bank, request);
-    return known != NULL && (known->reason_len != 0 || known->text_missing != 0);
+    return known != NULL;
 }
 
 static convert_rc write_reason(money_convert *money, convert *frame) {

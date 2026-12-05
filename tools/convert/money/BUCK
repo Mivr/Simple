@@ -80,3 +80,28 @@ _TEST_DEPS = [
 c_test(name = "money_sales_test", srcs = ["tests/money_sales_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "money_ledger_test", srcs = ["tests/money_ledger_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "money_pos_test", srcs = ["tests/money_pos_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "money_bank_test", srcs = ["tests/money_bank_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "money_payreq_test", srcs = ["tests/money_payreq_test.c"], deps = _TEST_DEPS + ["//systems/money/bank/payreq:payreq"])
+
+c_library(
+    name = "night_fixture",
+    srcs = ["tests/money_night_fixture.c"],
+    headers = ["tests/money_night_fixture.h"],
+    deps = [":old"],
+)
+
+c_test(name = "money_figures_test", srcs = ["tests/money_figures_test.c"], deps = _TEST_DEPS + [":night_fixture"])
+
+c_test(
+    name = "money_old_figures_test",
+    srcs = ["tests/money_old_figures_test.c"],
+    deps = [
+        ":night_fixture",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/money/sales:sales",
+    ],
+)
