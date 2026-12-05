@@ -11,10 +11,10 @@ static void seconds_pass(uint32_t count) {
     }
 }
 
-static void check_tick(ctest_t *test, const clock_tick *tick, uint32_t missed, uint32_t at_s, uint32_t asked_s) {
-    CHECK_EQ_U64(test, tick->missed, missed);
-    CHECK_EQ_U64(test, tick->at_s, at_s);
-    CHECK_EQ_U64(test, tick->asked_s, asked_s);
+static void check_tick(ctest_t *test, const clock_tick *tick, clock_tick expected) {
+    CHECK_EQ_U64(test, tick->missed, expected.missed);
+    CHECK_EQ_U64(test, tick->at_s, expected.at_s);
+    CHECK_EQ_U64(test, tick->asked_s, expected.asked_s);
     CHECK_EQ_U64(test, tick->reserved, 0);
 }
 
@@ -38,12 +38,12 @@ static void t_a_wake_from_a_tick_counts_from_that_tick(ctest_t *test) {
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 2, 0)));
     seconds_pass(4);
     CHECK_EQ_U64(test, kit_ticks_of(BEAT), 1);
-    check_tick(test, kit_tick_at(BEAT, 0), 1, 2, 2);
+    check_tick(test, kit_tick_at(BEAT, 0), (clock_tick){.missed = 1, .at_s = 2, .asked_s = 2});
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 3, 2)));
     CHECK_EQ_U64(test, drvclock_due(&kit_clock, BEAT), 5);
     seconds_pass(1);
     CHECK_EQ_U64(test, kit_ticks_of(BEAT), 2);
-    check_tick(test, kit_tick_at(BEAT, 1), 2, 5, 5);
+    check_tick(test, kit_tick_at(BEAT, 1), (clock_tick){.missed = 2, .at_s = 5, .asked_s = 5});
     CHECK_EQ_U64(test, drvclock_last(&kit_clock, BEAT), 5);
 }
 
@@ -55,9 +55,9 @@ static void t_a_tick_step_wake_chains_from_its_at_s(ctest_t *test) {
     CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
     seconds_pass(9);
     CHECK_EQ_U64(test, kit_ticks_of(DRUM), 3);
-    check_tick(test, kit_tick_at(DRUM, 0), 1, 2, 2);
-    check_tick(test, kit_tick_at(DRUM, 1), 2, 5, 5);
-    check_tick(test, kit_tick_at(DRUM, 2), 2, 8, 8);
+    check_tick(test, kit_tick_at(DRUM, 0), (clock_tick){.missed = 1, .at_s = 2, .asked_s = 2});
+    check_tick(test, kit_tick_at(DRUM, 1), (clock_tick){.missed = 2, .at_s = 5, .asked_s = 5});
+    check_tick(test, kit_tick_at(DRUM, 2), (clock_tick){.missed = 2, .at_s = 8, .asked_s = 8});
     CHECK_EQ_U64(test, kit_tallies[DRUM].wakes, 3);
     CHECK_EQ_U64(test, drvclock_due(&kit_clock, DRUM), 11);
     CHECK_EQ_U64(test, kit_ticks_of(BEAT), 0);
@@ -75,7 +75,7 @@ static void t_the_least_due_wins_and_a_tick_clears_it(ctest_t *test) {
     CHECK_EQ_U64(test, kit_ticks_of(BEAT), 0);
     seconds_pass(1);
     CHECK_EQ_U64(test, kit_ticks_of(BEAT), 1);
-    check_tick(test, kit_tick_at(BEAT, 0), 2, 3, 3);
+    check_tick(test, kit_tick_at(BEAT, 0), (clock_tick){.missed = 2, .at_s = 3, .asked_s = 3});
     CHECK_EQ_U64(test, drvclock_due(&kit_clock, BEAT), 0);
     seconds_pass(10);
     CHECK_EQ_U64(test, kit_ticks_of(BEAT), 1);
@@ -94,7 +94,7 @@ static void t_a_start_wake_counts_from_second_0(ctest_t *test) {
     CHECK_EQ_U64(test, kit_tick_count, 0);
     seconds_pass(1);
     CHECK_EQ_U64(test, kit_ticks_of(BEAT), 1);
-    check_tick(test, kit_tick_at(BEAT, 0), 3, 4, 4);
+    check_tick(test, kit_tick_at(BEAT, 0), (clock_tick){.missed = 3, .at_s = 4, .asked_s = 4});
 }
 
 static void t_a_wake_posted_in_a_step_is_due_from_its_delivery(ctest_t *test) {
@@ -111,7 +111,7 @@ static void t_a_wake_posted_in_a_step_is_due_from_its_delivery(ctest_t *test) {
     kit_advance(300);
     CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
     CHECK_EQ_U64(test, kit_ticks_of(HORN), 1);
-    check_tick(test, kit_tick_at(HORN, 0), 2, 3, 3);
+    check_tick(test, kit_tick_at(HORN, 0), (clock_tick){.missed = 2, .at_s = 3, .asked_s = 3});
 }
 
 static void t_again_wakes_and_refusals_are_ignored(ctest_t *test) {

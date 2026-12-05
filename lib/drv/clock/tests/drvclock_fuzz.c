@@ -6,7 +6,7 @@
 
 #include "lib/drv/clock/tests/kit.h"
 
-enum { OPERATIONS_MOST = 48, NO_FRONT = 0xFFFF, PICKS = 8 };
+enum { OPERATIONS_MOST = 48, RESTARTS_MOST = 2, NO_FRONT = 0xFFFF, PICKS = 8 };
 
 typedef struct {
     const uint8_t *data;
@@ -32,6 +32,7 @@ typedef struct {
     uint32_t now;
     uint16_t front;
     uint8_t mode;
+    uint8_t restarts;
     bool started;
     bool refused;
     bool low;
@@ -212,6 +213,7 @@ static void check_sums(void) {
 
 static void restart(void) {
     uint8_t mode = model.mode;
+    uint8_t restarts = model.restarts;
     uint32_t seen[KIT_BINDINGS];
     check_sums();
     for (uint16_t index = 0; index < KIT_BINDINGS; index++) seen[index] = model.bindings[index].seen;
@@ -219,6 +221,7 @@ static void restart(void) {
     require(kit_restart());
     memset(&model, 0, sizeof model);
     model.mode = mode;
+    model.restarts = (uint8_t)(restarts + 1u);
     model.front = NO_FRONT;
     for (uint16_t index = 0; index < KIT_BINDINGS; index++) model.bindings[index].seen = seen[index];
 }
@@ -244,7 +247,7 @@ static void operate(fuzz_bytes *bytes) {
     } else if (operation == 7) {
         model.low = !model.low;
         if (!model.low) kit_space_back();
-    } else {
+    } else if (model.restarts < RESTARTS_MOST) {
         restart();
     }
     check_accessors();

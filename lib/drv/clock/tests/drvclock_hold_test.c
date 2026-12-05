@@ -13,10 +13,10 @@ static void seconds_pass(uint32_t count) {
     }
 }
 
-static void check_tick(ctest_t *test, const clock_tick *tick, uint32_t missed, uint32_t at_s, uint32_t asked_s) {
-    CHECK_EQ_U64(test, tick->missed, missed);
-    CHECK_EQ_U64(test, tick->at_s, at_s);
-    CHECK_EQ_U64(test, tick->asked_s, asked_s);
+static void check_tick(ctest_t *test, const clock_tick *tick, clock_tick expected) {
+    CHECK_EQ_U64(test, tick->missed, expected.missed);
+    CHECK_EQ_U64(test, tick->at_s, expected.at_s);
+    CHECK_EQ_U64(test, tick->asked_s, expected.asked_s);
 }
 
 static void hold_horn_from_second_1(ctest_t *test) {
@@ -59,13 +59,13 @@ static void t_a_held_tick_absorbs_its_hold_and_keeps_asked_s(ctest_t *test) {
     CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
     seconds_pass(1);
     CHECK_EQ_U64(test, kit_ticks_of(HORN), 1);
-    check_tick(test, kit_tick_at(HORN, 0), 5, 6, 1);
+    check_tick(test, kit_tick_at(HORN, 0), (clock_tick){.missed = 5, .at_s = 6, .asked_s = 1});
     CHECK_EQ_U64(test, kit_tallies[HORN].seconds, 6);
     CHECK_EQ_U64(test, drvclock_last(&kit_clock, HORN), 6);
     CHECK(test, kit_take(kit_wake(SOLO, HORN_WAKE, 2, 6)));
     seconds_pass(2);
     CHECK_EQ_U64(test, kit_ticks_of(HORN), 2);
-    check_tick(test, kit_tick_at(HORN, 1), 1, 8, 8);
+    check_tick(test, kit_tick_at(HORN, 1), (clock_tick){.missed = 1, .at_s = 8, .asked_s = 8});
 }
 
 static void t_one_held_tick_does_not_hold_another_binding(ctest_t *test) {
@@ -84,8 +84,8 @@ static void t_one_held_tick_does_not_hold_another_binding(ctest_t *test) {
     CHECK_EQ_U64(test, kit_tallies[HORN].asks, 1);
     seconds_pass(1);
     CHECK_EQ_U64(test, kit_ticks_of(HORN), 1);
-    check_tick(test, kit_tick_at(HORN, 0), 1, 2, 1);
-    check_tick(test, kit_tick_at(BEAT, 0), 0, 1, 1);
+    check_tick(test, kit_tick_at(HORN, 0), (clock_tick){.missed = 1, .at_s = 2, .asked_s = 1});
+    check_tick(test, kit_tick_at(BEAT, 0), (clock_tick){.missed = 0, .at_s = 1, .asked_s = 1});
 }
 
 static void t_two_held_ticks_both_go_in_when_space_returns(ctest_t *test) {
@@ -105,8 +105,8 @@ static void t_two_held_ticks_both_go_in_when_space_returns(ctest_t *test) {
     CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
     seconds_pass(1);
     CHECK_EQ_U64(test, kit_clock.front, DRVCLOCK_NO_BINDING);
-    check_tick(test, kit_tick_at(BEAT, 0), 3, 4, 1);
-    check_tick(test, kit_tick_at(HORN, 0), 3, 4, 2);
+    check_tick(test, kit_tick_at(BEAT, 0), (clock_tick){.missed = 3, .at_s = 4, .asked_s = 1});
+    check_tick(test, kit_tick_at(HORN, 0), (clock_tick){.missed = 3, .at_s = 4, .asked_s = 2});
     CHECK_EQ_U64(test, kit_tick_count, 2);
 }
 
@@ -121,7 +121,7 @@ static void t_a_held_tick_is_offered_by_the_loop_before_any_take(ctest_t *test) 
     CHECK_EQ_U64(test, kit_tallies[HORN].wakes, 1);
     CHECK(test, !drvclock_holding(&kit_clock, HORN));
     CHECK_EQ_U64(test, kit_ticks_of(HORN), 1);
-    check_tick(test, kit_tick_at(HORN, 0), 0, 1, 1);
+    check_tick(test, kit_tick_at(HORN, 0), (clock_tick){.missed = 0, .at_s = 1, .asked_s = 1});
     CHECK_EQ_U64(test, drvclock_last(&kit_clock, HORN), 1);
     CHECK_EQ_U64(test, drvclock_due(&kit_clock, HORN), 5);
     CHECK_EQ_U64(test, kit_clock.front, DRVCLOCK_NO_BINDING);
