@@ -1344,3 +1344,51 @@ tick; a held tick counts every elapsed second once; wakes due in one second give
 **Open for the owner (BI2):** whether the host's time stamp on driver inputs and the drivers' own I/O deadlines
 (socket hold, HTTPS start-by, TLS) may keep reading the same replaceable clock port, with module-visible time
 coming only from the clock driver; the design lists every reader either way.
+
+## BK. The lead on revision 2 of the tick design and its second review (`review-perf-ticks-2.md`)
+
+Revision 2 chose mechanism W: a wait ends on the tick that names its own wake. The second review rejects it as
+written: answers of a refused tick can be lost for good (N-B1), a client that resets connections can fill the
+driver's table and stop the server (N-B2), and seven merged, fuzzed modules and 53 test files would be rewritten
+(N-M6).
+
+**BK1. Mechanism K is taken, not W.** Deadlines stay seconds counted by ticks (AE2, D39, host D18 stand); folds
+keep their arithmetic. A module posts `clock.wake {after_s, from_s}` and, in every tick step, its next wake from
+its own state: the owner's words, "the modules should request the next wake on each tick as to their internal
+logic". The tick carries `missed` and the driver's second `at_s` (the reserved field given a meaning, in the form
+of Z1 to Z3). The clock driver keeps one due second per binding and nothing else: its state cannot grow, there is
+no table to fill, no cancel, no key that names a wait. A wake whose wait has closed costs at most one tick that
+finds nothing to do. Reasons: K changes no merged fold; W buys two syncs per isolated call at the price of a new
+class of defect (a forgotten cancel) whose failure is a stopped server, and reliability comes first.
+
+**BK2. The synchronising tick is accepted.** A step that opens a wait between ticks posts a wake of 1 (the wait is
+`fresh` and starts counting at that tick). Cost, stated in the design: one tick, one wake and one group per second
+in which some request opened a wait; under load it is shared by every call of that second. The access-line limiter
+keeps today's window (review N-M5); no narrowing.
+
+**BK3. After any step a system stores as refused, the clock driver ticks every binding of that system at the next
+second,** and again each second until a tick step of the binding is accepted or the host's refusal limit stops the
+server with its line (reviews B1, N-B1, N-M3). The driver needs no knowledge of which step was refused or what it
+would have posted; every tick handler posts its wake from state. The start step is not a special case. This
+replaces BJ1 and is the one place where a tick comes that no accepted step asked for; it is listed for the owner
+as a refinement of BI3.
+
+**BK4. Standing from BJ:** BJ2 (the receiving module posts the wake; the exception for `sync.run_wanted` is
+written into evwire finding 10, host D36 and port D42; `signin.fetch_now` needs none, as the design found), BJ3
+(`rt.started` duties; start folds clear any stored `at_s` and a wake of a start step has `from_s` 0, review N-m3),
+BJ5 (`fresh` on every count or age set outside a tick step), BJ6, BJ8 (`clock.keep`), BJ9, BJ10. `declare` posts
+one wake for its least row wait and a wake of 1 while rows are owed.
+
+**BK5. The proofs (replaces BJ4 and BJ7).** (a) Per module, over state: the module folds its own wakes into the
+seconds until its pending wake; after every step, "a running count or a continuation implies a pending wake at or
+before it", checked by the bench kit and each module's fuzz. (b) Whole application under `hostsim`, after every
+host step: for every binding, the clock driver's due second is at or before the least pending wake of its modules;
+and the dense-against-wake-driven comparison with delivery delay, refused steps, restarts, a client that resets
+and an unknown wall clock. (c) Over a log (`tools/clockcheck`): every wake is followed by a tick of its binding
+with `at_s` at or before `from_s + after_s` (the second of delivery when `from_s` is 0, bounded by the next tick),
+or by a restart. (d) The stored count of socket holds that timed out on a call `mcpserve` still held.
+
+**BK6. The driver is `lib/drv/clock`,** a driver of its own beside the socket, the blob store and the HTTPS
+driver; the loop keeps no tick schedule. Reading of BI2 proposed to the owner (review N-m1): monotonic time reaches
+modules only through the clock driver's ticks; wall time only through the host's stamp and the edge's reading at
+receipt; the drivers' I/O deadlines keep reading the same replaceable port.
