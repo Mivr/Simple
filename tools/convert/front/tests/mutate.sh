@@ -14,7 +14,7 @@ muts=[
  ('put_note maps to mark_done','front_convert_refused.c','return command == OLD_NOTIFY_PUT_NOTE ? NOTIFY_REQUEST_PUT_NOTE : 0;','return command == OLD_NOTIFY_PUT_NOTE ? NOTIFY_REQUEST_MARK_DONE : 0;'),
  ('pool check off by one','front_convert_done.c','return fault->value > ALERTS_NOTE_POOL;','return fault->value > ALERTS_NOTE_POOL + 1;'),
  ('note max check removed','front_convert_done.c','if (old->note_len > OLD_NOTIFY_NOTE_MAX) return true;','if (false && old->note_len > OLD_NOTIFY_NOTE_MAX) return true;'),
- ('last part exactness removed','front_convert_done.c','return part->part + 1u != part->n_parts || total == front->done.note_len;','return true;'),
+ ('last part exactness removed','front_convert_done.c','return part->part + 1u != part->n_parts || total == front->done.note_len;','return part->part + 1u != part->n_parts || total > 0u;'),
  ('cut on another record removed','front_convert.c','if (front->held && record->type != OLD_NOTIFY_NOTE_SET) return front_convert_cut(front, frame);',''),
  ('cut at flush removed','front_convert.c','return front->held ? front_convert_cut(front, frame) : CONVERT_OK;','return front->held && false ? front_convert_cut(front, frame) : CONVERT_OK;'),
  ('part field check removed','front_convert_done.c','if (!textparts_part_ok(part) || part->field != OLD_NOTIFY_NOTE_FIELD) return false;','if (!textparts_part_ok(part)) return false;'),
