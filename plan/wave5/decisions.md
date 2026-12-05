@@ -2253,3 +2253,22 @@ The lead's reading:
   to the model). Fuzz run locally, 198 s. Not covered: `ask_lines_refused`'s empty-text branch has no test; the
   fuzz's structured calls use one fixed world and one call time.
 - Whole tree at this merge: 2,358 result files and 19,533 tests per mode, all pass.
+
+## Notes from T674c
+
+- T674c (b9814b84, resumed 2026-12-05): `systems/outside/viva/viva_parse` (1,863 code lines; 12 result files, 105
+  tests) and `viva.parse_slice` appended to `outside.viva` (BH1; the lock ends with fifteen hashes). It walks Viva's
+  answers in slices and emits the mirror inputs of `bank` and the call's `outcall.result`.
+- **The token never reaches the module:** the driver captures `access_token` as a secret and `expires_in` as a
+  plain number; a token answer gives only its lifetime (`the_token_body_never_reaches_a_record`).
+- Brought to T672d's properties: a stored `parse_next` opens a walk only if it matches its call, phase, offset and
+  row limits (anything else ends the call `LOST`, read again); the slice counter saturates at 255 and the 13th
+  slice may not pause (rows left end the walk `MALFORMED`, that slice's puts stand); `rt.started` drops the walk
+  and the go table but keeps the last range of puts, so a refusal routed back after a restart still pulls again.
+- Choices where the design was silent: beneficiaries are re-read whole in each slice, because the list must be
+  sorted (at most 128 entries, 4 slices); a fifth `outcall.go` replaces the oldest entry of the go table.
+  **For T674a (`viva_sync`):** never have more than four Viva calls in flight, and say so with a test.
+- Time: no counts, so no `fresh` mark; its need is 1 while walking; no `clock.wake` yet (tick tasks add it).
+- Nine guard mutants each fail a directed test, eight also the fuzz (the slice handler's second row bound is now
+  shadowed by the fold's check). The fuzz ran locally only: 200,000 runs in 571 s, close to the 10-minute limit.
+- Whole tree at this merge: 2,370 result files and 19,642 tests per mode, all pass.
