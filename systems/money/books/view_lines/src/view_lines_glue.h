@@ -25,11 +25,11 @@ typedef struct {
     const recon_matches *matches;
     const money_ledger_shared_ledger *ledger;
     view_lines_scratch *scratch;
-} view_lines_reads;
+} view_lines_inputs;
 
 typedef struct {
     const books_answered *answered;
-    view_lines_reads reads;
+    view_lines_inputs reads;
     core_str_t text;
     view_lines_totals totals;
 } view_lines_subject;
@@ -74,7 +74,7 @@ const recon_matches *view_lines_read_matches(const ev_view *view);
 const money_ledger_shared_ledger *view_lines_read_ledger(const ev_view *view);
 unsigned char *view_lines_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
-void view_lines_on_answered_lines(const ev_view *view, const ev_head *head, const books_answered *event, ev_out *out);
+void view_lines_on_answered(const ev_view *view, const ev_head *head, const books_answered *event, ev_out *out);
 void view_lines_on_answered_batch(const ev_view *view, const ev_head *head, const books_answered_batch *event,
                                   ev_out *out);
 view_lines_plan view_lines_plan_for(const view_lines_subject *subject, uint32_t tail_bytes);

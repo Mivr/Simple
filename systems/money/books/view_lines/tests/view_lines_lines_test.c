@@ -12,28 +12,48 @@ static bool bank_line(uint16_t statement, const char *booked, int64_t cents, uin
     return lines_line(&seed) != 0u;
 }
 
-static bool cash(const char *night, uint8_t direction, int32_t cents, uint8_t category, const char *who) {
-    lines_entry_seed seed = {.night = night, .direction = direction, .amount_cents = cents, .category = category,
-                             .counterparty = who};
+static bool cash(lines_entry_seed seed) {
     return lines_entry(&seed) != 0u;
 }
 
-static bool small_books(void) {
-    lines_account_seed main_account = {.label = "bank-main", .kind = BOOKS_ACCOUNT_BANK, .currency = LINES_EUR, .opened = "2025-01-01"};
-    lines_account_seed wallet = {.label = "wallet-eur", .kind = BOOKS_ACCOUNT_ACQUIRER_WALLET, .currency = LINES_EUR, .opened = "2025-01-01"};
-    lines_account_seed leva = {.label = "bank-leva", .kind = BOOKS_ACCOUNT_BANK, .currency = LINES_BGN, .opened = "2025-01-01"};
+static bool small_cash(void) {
+    lines_entry_seed shop = {.night = "2026-11-05", .direction = LEDGER_SHARED_OUT, .amount_cents = 1500,
+                                .category = LEDGER_SHARED_CATEGORY_OPERATIONS, .counterparty = "Shop"};
+    lines_entry_seed till = {.night = "2026-11-06", .direction = LEDGER_SHARED_IN, .amount_cents = 2500,
+                                .category = LEDGER_SHARED_CATEGORY_OPERATIONS, .counterparty = NULL};
+    lines_entry_seed kiosk = {.night = "2026-11-07", .direction = LEDGER_SHARED_OUT, .amount_cents = 900,
+                                .category = LEDGER_SHARED_CATEGORY_SUPPLIES, .counterparty = "Kiosk"};
+    if (!cash(shop) || !cash(till) || !cash(kiosk)) return false;
+    lines_ledger()->entries[2].flags = LEDGER_SHARED_FLAG_VOIDED;
+    return true;
+}
+
+static bool small_accounts(void) {
+    lines_account_seed main_account = {.label = "bank-main", .kind = BOOKS_ACCOUNT_BANK, .currency = LINES_EUR,
+                                       .opened = "2025-01-01"};
+    lines_account_seed wallet = {.label = "wallet-eur", .kind = BOOKS_ACCOUNT_ACQUIRER_WALLET, .currency = LINES_EUR,
+                                 .opened = "2025-01-01"};
+    lines_account_seed leva = {.label = "bank-leva", .kind = BOOKS_ACCOUNT_BANK, .currency = LINES_BGN,
+                               .opened = "2025-01-01"};
+    return lines_account(&main_account) == 1 && lines_account(&wallet) == 2 && lines_account(&leva) == 3;
+}
+
+static bool small_statements(void) {
     lines_statement_seed november = {.account = 1, .from = "2026-11-01", .until = "2026-11-30"};
     lines_statement_seed wallet_november = {.account = 2, .from = "2026-11-01", .until = "2026-11-30"};
+    return lines_statement(&november) == 1 && lines_statement(&wallet_november) == 2;
+}
+
+static bool small_lines(void) {
+    return bank_line(1, "2026-11-03", -2000, KIND_FEE) && bank_line(1, "2026-11-04", 3000, KIND_TRANSFER_IN) &&
+           bank_line(2, "2026-11-05", -1000, KIND_FEE) && bank_line(1, "2026-10-20", -700, KIND_FEE);
+}
+
+static bool small_books(void) {
     uint32_t first[1] = {1};
     uint32_t fourth[1] = {4};
-    if (!lines_open() || lines_account(&main_account) != 1 || lines_account(&wallet) != 2 || lines_account(&leva) != 3) return false;
-    if (lines_statement(&november) != 1 || lines_statement(&wallet_november) != 2) return false;
-    if (!bank_line(1, "2026-11-03", -2000, KIND_FEE) || !bank_line(1, "2026-11-04", 3000, KIND_TRANSFER_IN)) return false;
-    if (!bank_line(2, "2026-11-05", -1000, KIND_FEE) || !bank_line(1, "2026-10-20", -700, KIND_FEE)) return false;
-    if (!cash("2026-11-05", LEDGER_SHARED_OUT, 1500, LEDGER_SHARED_CATEGORY_OPERATIONS, "Shop")) return false;
-    if (!cash("2026-11-06", LEDGER_SHARED_IN, 2500, LEDGER_SHARED_CATEGORY_OPERATIONS, NULL)) return false;
-    if (!cash("2026-11-07", LEDGER_SHARED_OUT, 900, LEDGER_SHARED_CATEGORY_SUPPLIES, "Kiosk")) return false;
-    lines_ledger()->entries[2].flags = LEDGER_SHARED_FLAG_VOIDED;
+    if (!lines_open() || !small_accounts() || !small_statements()) return false;
+    if (!small_lines() || !small_cash()) return false;
     return lines_match(first, 1, true) == 1 && lines_match(fourth, 1, true) == 2;
 }
 

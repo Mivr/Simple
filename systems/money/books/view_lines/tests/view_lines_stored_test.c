@@ -101,7 +101,9 @@ static void t_a_stored_unknown_kind_and_currency_have_numbers(ctest_t *test) {
     answered.account = 1;
     lines_book()->accounts[0].kind = 9;
     lines_book()->accounts[0].currency = 123;
-    CHECK_EQ_STR(test, lines_row(lines_says(&answered), 1), "Account 1 main | kind 9 | currency 123 | opened 2026-01-01 | last balance 0.00 currency 123 (no euro value) on 2026-11-30");
+    CHECK_EQ_STR(test, lines_row(lines_says(&answered), 1),
+                 "Account 1 main | kind 9 | currency 123 | opened 2026-01-01 | last balance 0.00 currency 123 (no euro value) on "
+                 "2026-11-30");
 }
 
 CTEST_SUITE("view_lines_stored",

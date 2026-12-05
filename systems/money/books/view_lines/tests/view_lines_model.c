@@ -47,10 +47,13 @@ static model_reply read_reply(const model_state *state, const model_call *call) 
     return finished(false);
 }
 
+static bool write_outcome(uint8_t outcome) {
+    return outcome == BOOKS_OUTCOME_DONE || outcome == BOOKS_OUTCOME_UNCHANGED || outcome == BOOKS_OUTCOME_REFUSED;
+}
+
 static model_reply write_reply(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
-    bool outcome = answered->outcome == BOOKS_OUTCOME_DONE || answered->outcome == BOOKS_OUTCOME_UNCHANGED ||
-                   answered->outcome == BOOKS_OUTCOME_REFUSED;
+    bool outcome = write_outcome(answered->outcome);
     bool taken = answered->call.ticket.tool == 1u && answered->outcome == BOOKS_OUTCOME_REFUSED && answered->refusal == 1u;
     if (!outcome || (call->tail_bytes != 0u && !taken)) return broken();
     model_reset();
@@ -59,13 +62,20 @@ static model_reply write_reply(const model_state *state, const model_call *call)
     return finished(model_write_failed(state, answered));
 }
 
+static bool is_text(uint8_t outcome) {
+    return outcome == BOOKS_OUTCOME_BAD_ARGUMENTS || outcome == BOOKS_OUTCOME_BROKEN;
+}
+
+static bool other_group(uint16_t tool) {
+    return tool >= 5u && tool < BOOKS_TOOLS;
+}
+
 model_reply model_answered(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     uint16_t tool = answered->call.ticket.tool;
-    bool text = answered->outcome == BOOKS_OUTCOME_BAD_ARGUMENTS || answered->outcome == BOOKS_OUTCOME_BROKEN;
-    if (tool >= 5u && tool < BOOKS_TOOLS) return silence();
+    if (other_group(tool)) return silence();
     if (answered->text_bytes != call->tail_bytes) return broken();
-    if (text) return text_reply(call);
+    if (is_text(answered->outcome)) return text_reply(call);
     if (!state->complete || tool >= 5u || tool == 3u) return broken();
     if (tool == 0u || tool == 4u) return read_reply(state, call);
     return write_reply(state, call);
@@ -74,12 +84,11 @@ model_reply model_answered(const model_state *state, const model_call *call) {
 model_reply model_batch(const model_state *state, const books_answered_batch *answered, const unsigned char *tail,
                         uint32_t tail_bytes) {
     uint16_t tool = answered->call.ticket.tool;
-    bool outcome = answered->outcome == BOOKS_OUTCOME_DONE || answered->outcome == BOOKS_OUTCOME_UNCHANGED ||
-                   answered->outcome == BOOKS_OUTCOME_REFUSED;
-    bool counted = answered->line_count >= 1u && answered->line_count <= BOOKS_SUBMIT_LINES_MAX &&
-                   tail_bytes == (uint32_t)answered->line_count * sizeof(books_line_result);
-    if (tool >= 5u && tool < BOOKS_TOOLS) return silence();
+    bool outcome = write_outcome(answered->outcome);
+    bool counted = answered->line_count >= 1u && answered->line_count <= BOOKS_SUBMIT_LINES_MAX;
+    if (other_group(tool)) return silence();
     if (tool != 3u || !outcome || !counted || state->book == NULL) return broken();
+    if (tail_bytes != (uint32_t)answered->line_count * sizeof(books_line_result)) return broken();
     model_reset();
     model_batch_text(state, answered, tail);
     return finished(model_batch_failed(answered, tail));

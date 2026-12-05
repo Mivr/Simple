@@ -43,38 +43,54 @@ static uint8_t pick_outcome(fuzz_cursor *source, uint16_t tool) {
     return (uint8_t)(BOOKS_OUTCOME_DONE + fuzz_pick(source, 3));
 }
 
-static void answered_fields(fuzz_cursor *source, books_answered *answered) {
+static void answered_days(fuzz_cursor *source, books_answered *answered) {
     int32_t first = lines_day(days[fuzz_pick(source, 6)]);
+    answered->from_day = fuzz_byte(source) % 8u == 0 ? (int32_t)fuzz_word(source) % 90000 : first;
+    answered->to_day = fuzz_byte(source) % 8u == 0 ? (int32_t)fuzz_word(source) % 90000 : first + (int32_t)fuzz_pick(source, 70);
+    answered->month_day = fuzz_byte(source) % 2u == 0 ? lines_day("2026-11-01") : 0;
+    if (fuzz_byte(source) % 8u == 0) answered->month_day = (int32_t)fuzz_word(source) % 90000;
+    answered->month_given = (uint8_t)fuzz_pick(source, 2);
+}
+
+static void answered_fields(fuzz_cursor *source, books_answered *answered) {
     answered->account = fuzz_byte(source) % 4u == 0 ? (uint8_t)fuzz_pick(source, 20) : (uint8_t)fuzz_pick(source, 3);
     answered->subject = fuzz_byte(source) % 4u == 0 ? fuzz_word(source) % 2000u : fuzz_pick(source, 8);
     answered->reason = fuzz_byte(source) % 4u == 0 ? (uint8_t)fuzz_pick(source, 20) : (uint8_t)fuzz_pick(source, 15);
     answered->refusal = fuzz_byte(source) % 6u == 0 ? 1u : 0u;
     answered->added = (uint8_t)fuzz_pick(source, 2);
-    answered->from_day = fuzz_byte(source) % 8u == 0 ? (int32_t)fuzz_word(source) % 90000 : first;
-    answered->to_day = fuzz_byte(source) % 8u == 0 ? (int32_t)fuzz_word(source) % 90000 : first + (int32_t)fuzz_pick(source, 70);
-    answered->month_day = fuzz_byte(source) % 2u == 0 ? lines_day("2026-11-01") : fuzz_byte(source) % 8u == 0 ? (int32_t)fuzz_word(source) % 90000 : 0;
-    answered->month_given = (uint8_t)fuzz_pick(source, 2);
     answered->offset = fuzz_byte(source) % 4u == 0 ? fuzz_word(source) % 1100u : fuzz_pick(source, 3);
     answered->source = fuzz_byte(source) % 12u == 0 ? fuzz_byte(source) : (uint8_t)(1u + fuzz_pick(source, 2));
     answered->status = fuzz_byte(source) % 12u == 0 ? fuzz_byte(source) : (uint8_t)(1u + fuzz_pick(source, 3));
+    answered_days(source, answered);
 }
 
 static void make_tail(fuzz_cursor *source, fuzz_call *call) {
     for (uint32_t place = 0; place < call->tail_bytes; place++) call->tail[place] = (unsigned char)('a' + (place + fuzz_byte(source)) % 26u);
 }
 
-static void make_batch(fuzz_cursor *source, fuzz_call *call) {
-    uint16_t count = fuzz_byte(source) % 16u == 0 ? (uint16_t)fuzz_pick(source, 60) : (uint16_t)(1u + fuzz_pick(source, 4));
-    books_answered base = lines_answered(fuzz_byte(source) % 12u == 0 ? (uint16_t)fuzz_pick(source, 24) : 3u, BOOKS_OUTCOME_DONE);
-    call->batch = lines_batch_answered((uint16_t)fuzz_pick(source, 8), count, (uint8_t)(fuzz_byte(source) % 10u == 0 ? fuzz_pick(source, 8) : BOOKS_OUTCOME_DONE + fuzz_pick(source, 3)));
-    call->batch.call = base.call;
-    call->tail_bytes = count <= RESULTS_MAX && fuzz_byte(source) % 16u != 0 ? count * (uint32_t)sizeof(books_line_result) : 0u;
+static uint8_t batch_outcome(fuzz_cursor *source) {
+    if (fuzz_byte(source) % 10u == 0) return (uint8_t)fuzz_pick(source, 8);
+    return (uint8_t)(BOOKS_OUTCOME_DONE + fuzz_pick(source, 3));
+}
+
+static void batch_results(fuzz_cursor *source, fuzz_call *call) {
     for (uint32_t place = 0; place < call->tail_bytes / sizeof(books_line_result); place++) {
-        books_line_result result = lines_result((uint8_t)(1u + fuzz_pick(source, 3)), days[fuzz_pick(source, 6)], fuzz_wide(source), (uint8_t)fuzz_pick(source, 16));
+        books_line_result result = lines_result((uint8_t)(1u + fuzz_pick(source, 3)), days[fuzz_pick(source, 6)],
+                                                fuzz_wide(source), (uint8_t)fuzz_pick(source, 16));
         result.stopped_field = fuzz_byte(source) % 4u == 0 ? (uint8_t)fuzz_pick(source, 6) : 0u;
         result.stopped_reason = (uint8_t)fuzz_pick(source, 16);
         memcpy(call->tail + place * sizeof result, &result, sizeof result);
     }
+}
+
+static void make_batch(fuzz_cursor *source, fuzz_call *call) {
+    uint16_t count = fuzz_byte(source) % 16u == 0 ? (uint16_t)fuzz_pick(source, 60) : (uint16_t)(1u + fuzz_pick(source, 4));
+    uint16_t tool = fuzz_byte(source) % 12u == 0 ? (uint16_t)fuzz_pick(source, 24) : 3u;
+    books_answered base = lines_answered(tool, BOOKS_OUTCOME_DONE);
+    call->batch = lines_batch_answered((uint16_t)fuzz_pick(source, 8), count, batch_outcome(source));
+    call->batch.call = base.call;
+    call->tail_bytes = count <= RESULTS_MAX && fuzz_byte(source) % 16u != 0 ? count * (uint32_t)sizeof(books_line_result) : 0u;
+    batch_results(source, call);
 }
 
 static void make_call(fuzz_cursor *source, fuzz_call *call) {

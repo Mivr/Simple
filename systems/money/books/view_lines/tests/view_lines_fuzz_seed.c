@@ -80,7 +80,8 @@ static void seed_texts(fuzz_cursor *source, lines_line_seed *seed) {
 }
 
 static void seed_line(fuzz_cursor *source, uint32_t statements) {
-    lines_line_seed seed = {.statement = (uint16_t)(1u + fuzz_pick(source, statements)), .booked = days[1 + fuzz_pick(source, 6)],
+    lines_line_seed seed = {.statement = (uint16_t)(1u + fuzz_pick(source, statements)),
+                            .booked = days[1 + fuzz_pick(source, 6)],
                             .amount_cents = fuzz_byte(source) % 6u == 0 ? fuzz_wide(source) : modest(source),
                             .seq = (uint16_t)fuzz_pick(source, 6), .kind = (uint8_t)fuzz_pick(source, 16)};
     uint32_t line;
@@ -104,15 +105,23 @@ void fuzz_seed_book(fuzz_cursor *source, uint32_t run) {
     for (uint32_t slot = 0; slot < count; slot++) seed_line(source, lines_book()->n_statements);
 }
 
+static lines_entry_seed entry_seed(fuzz_cursor *source) {
+    lines_entry_seed seed = {.night = days[1 + fuzz_pick(source, 6)], .direction = (uint8_t)(1u + fuzz_pick(source, 2)),
+                             .amount_cents = (int32_t)(fuzz_word(source) % 200000u),
+                             .category = (uint8_t)(1u + fuzz_pick(source, 3)),
+                             .flags = fuzz_byte(source) % 5u == 0 ? LEDGER_SHARED_FLAG_VOIDED : 0u,
+                             .counterparty = names[fuzz_pick(source, 5)]};
+    if (fuzz_byte(source) % 8u == 0) seed.direction = (uint8_t)fuzz_pick(source, 4);
+    if (fuzz_byte(source) % 8u == 0) seed.amount_cents = (int32_t)fuzz_word(source);
+    if (fuzz_byte(source) % 8u == 0) seed.category = (uint8_t)fuzz_pick(source, 14);
+    if (strlen(seed.counterparty) > 32u) seed.counterparty = "Short";
+    return seed;
+}
+
 void fuzz_seed_cash(fuzz_cursor *source) {
     uint32_t count = fuzz_byte(source) % ENTRIES_MAX;
     for (uint32_t slot = 0; slot < count; slot++) {
-        lines_entry_seed seed = {.night = days[1 + fuzz_pick(source, 6)], .direction = (uint8_t)(fuzz_byte(source) % 8u == 0 ? fuzz_pick(source, 4) : 1u + fuzz_pick(source, 2)),
-                                 .amount_cents = fuzz_byte(source) % 8u == 0 ? (int32_t)fuzz_word(source) : (int32_t)(fuzz_word(source) % 200000u),
-                                 .category = (uint8_t)(fuzz_byte(source) % 8u == 0 ? fuzz_pick(source, 14) : 1u + fuzz_pick(source, 3)),
-                                 .flags = fuzz_byte(source) % 5u == 0 ? LEDGER_SHARED_FLAG_VOIDED : 0u,
-                                 .counterparty = names[fuzz_pick(source, 5)]};
-        if (strlen(seed.counterparty) > 32u) seed.counterparty = "Short";
+        lines_entry_seed seed = entry_seed(source);
         (void)lines_entry(&seed);
     }
 }
@@ -130,24 +139,43 @@ static void add_member(recon_matches *matches, uint32_t match, const recon_membe
     owner->n_members++;
 }
 
+static int64_t add_wrapped(int64_t first, int64_t second) {
+    return (int64_t)((uint64_t)first + (uint64_t)second);
+}
+
+static void allocate_line(recon_matches *matches, const recon_member *member, int64_t share, fuzz_cursor *source) {
+    if (member->kind != BOOKS_MEMBER_LINE || member->ref < 1u || member->ref > lines_book()->n_lines) return;
+    matches->line_allocated[member->ref - 1u] = add_wrapped(matches->line_allocated[member->ref - 1u], share);
+    if (fuzz_byte(source) % 6u == 0) matches->line_unbalanced[member->ref - 1u] = 1;
+}
+
+static void allocate_cash(recon_matches *matches, const recon_member *member, int64_t share, fuzz_cursor *source) {
+    if (member->kind != BOOKS_MEMBER_CASH || member->ref < 1u || member->ref > lines_ledger()->n_entries) return;
+    matches->cash_allocated[member->ref - 1u] = add_wrapped(matches->cash_allocated[member->ref - 1u], share);
+    if (fuzz_byte(source) % 6u == 0) matches->cash_unbalanced[member->ref - 1u] = 1;
+}
+
 static void allocate(recon_matches *matches, const recon_member *member, fuzz_cursor *source) {
-    bool line = member->kind == BOOKS_MEMBER_LINE && member->ref >= 1u && member->ref <= lines_book()->n_lines;
-    bool cash = member->kind == BOOKS_MEMBER_CASH && member->ref >= 1u && member->ref <= lines_ledger()->n_entries;
     int64_t share = fuzz_byte(source) % 4u == 0 ? modest(source) : member->amount_cents;
-    if (line) matches->line_allocated[member->ref - 1u] = (int64_t)((uint64_t)matches->line_allocated[member->ref - 1u] + (uint64_t)share);
-    if (cash) matches->cash_allocated[member->ref - 1u] = (int64_t)((uint64_t)matches->cash_allocated[member->ref - 1u] + (uint64_t)share);
-    if (fuzz_byte(source) % 6u == 0 && line) matches->line_unbalanced[member->ref - 1u] = 1;
-    if (fuzz_byte(source) % 6u == 0 && cash) matches->cash_unbalanced[member->ref - 1u] = 1;
+    allocate_line(matches, member, share, source);
+    allocate_cash(matches, member, share, source);
+}
+
+static uint8_t member_kind(fuzz_cursor *source) {
+    uint8_t pick = fuzz_byte(source) % 8u;
+    if (pick < 3u) return BOOKS_MEMBER_LINE;
+    if (pick < 5u) return BOOKS_MEMBER_CASH;
+    return pick < 7u ? BOOKS_MEMBER_REASON : (uint8_t)(1u + fuzz_pick(source, 6));
 }
 
 static recon_member member_of(fuzz_cursor *source) {
-    uint8_t pick = fuzz_byte(source) % 8u;
-    recon_member member = {.kind = pick < 3u ? BOOKS_MEMBER_LINE : pick < 5u ? BOOKS_MEMBER_CASH : pick < 7u ? BOOKS_MEMBER_REASON
-                                                                                                           : (uint8_t)(1u + fuzz_pick(source, 6))};
+    recon_member member = {.kind = member_kind(source)};
     int64_t amount = 0;
     member.ref = 1u + fuzz_pick(source, 45);
     if (member.kind == BOOKS_MEMBER_LINE && member.ref <= lines_book()->n_lines) bankbook_line_euro(lines_book(), member.ref, &amount);
-    if (member.kind == BOOKS_MEMBER_CASH && member.ref <= lines_ledger()->n_entries) amount = lines_ledger()->entries[member.ref - 1u].amount_cents;
+    if (member.kind == BOOKS_MEMBER_CASH && member.ref <= lines_ledger()->n_entries) {
+        amount = lines_ledger()->entries[member.ref - 1u].amount_cents;
+    }
     if (member.kind == BOOKS_MEMBER_REASON) {
         member.reason = fuzz_byte(source) % 2u == 0 ? BOOKS_REASON_OWN_TRANSFER : (uint8_t)(1u + fuzz_pick(source, 8));
         amount = fuzz_byte(source) % 8u == 0 ? fuzz_wide(source) : (int64_t)fuzz_pick(source, 5) * 100 - 200;
@@ -173,18 +201,39 @@ void fuzz_seed_matches(fuzz_cursor *source) {
     }
 }
 
+static void poke_statement(fuzz_cursor *source, uint8_t pick) {
+    bankbook_book *book = lines_book();
+    if (book->n_statements == 0u) return;
+    if (pick == 1u) book->statements[fuzz_pick(source, book->n_statements)].closing_cents = fuzz_wide(source);
+    else book->statements[fuzz_pick(source, book->n_statements)].opening_cents = fuzz_wide(source);
+}
+
+static void poke_account(fuzz_cursor *source, uint8_t pick) {
+    bankbook_book *book = lines_book();
+    uint32_t accounts = book->n_accounts < 16u ? book->n_accounts : 16u;
+    if (pick == 6u && accounts > 0u) book->accounts[fuzz_pick(source, accounts)].label_len = (uint8_t)fuzz_pick(source, 64);
+    if (pick == 7u && fuzz_byte(source) % 4u == 0) book->n_accounts = fuzz_word(source);
+}
+
+static void poke_book(fuzz_cursor *source, uint8_t pick) {
+    bankbook_book *book = lines_book();
+    if (pick == 0u && book->n_lines > 0u) book->lines[fuzz_word(source) % book->n_lines].line.amount_cents = fuzz_wide(source);
+    else if (pick == 1u || pick == 2u) poke_statement(source, pick);
+    else poke_account(source, pick);
+}
+
+static void poke_matches(fuzz_cursor *source, uint8_t pick) {
+    recon_matches *matches = lines_matches();
+    if (pick == 3u && fuzz_byte(source) % 3u == 0) matches->n_matches = fuzz_word(source);
+    else if (pick == 4u && fuzz_byte(source) % 3u == 0) matches->n_members = fuzz_word(source);
+    else if (pick == 5u && matches->n_members > 0u) matches->members[fuzz_pick(source, matches->n_members)].next = fuzz_word(source) % 8u;
+}
+
 void fuzz_poke(fuzz_cursor *source) {
     uint32_t count = fuzz_byte(source) % 6u;
     for (uint32_t slot = 0; slot < count; slot++) {
         uint8_t pick = fuzz_byte(source) % 8u;
-        bankbook_book *book = lines_book();
-        if (pick == 0u && book->n_lines > 0u) book->lines[fuzz_word(source) % book->n_lines].line.amount_cents = fuzz_wide(source);
-        else if (pick == 1u && book->n_statements > 0u) book->statements[fuzz_pick(source, book->n_statements)].closing_cents = fuzz_wide(source);
-        else if (pick == 2u && book->n_statements > 0u) book->statements[fuzz_pick(source, book->n_statements)].opening_cents = fuzz_wide(source);
-        else if (pick == 3u) lines_matches()->n_matches = fuzz_byte(source) % 3u == 0 ? fuzz_word(source) : lines_matches()->n_matches;
-        else if (pick == 4u) lines_matches()->n_members = fuzz_byte(source) % 3u == 0 ? fuzz_word(source) : lines_matches()->n_members;
-        else if (pick == 5u && lines_matches()->n_members > 0u) lines_matches()->members[fuzz_pick(source, lines_matches()->n_members)].next = fuzz_word(source) % 8u;
-        else if (pick == 6u && book->n_accounts > 0u) book->accounts[fuzz_pick(source, book->n_accounts < 16u ? book->n_accounts : 16u)].label_len = (uint8_t)fuzz_pick(source, 64);
-        else if (pick == 7u) book->n_accounts = fuzz_byte(source) % 4u == 0 ? fuzz_word(source) : book->n_accounts;
+        if (pick >= 3u && pick <= 5u) poke_matches(source, pick);
+        else poke_book(source, pick);
     }
 }

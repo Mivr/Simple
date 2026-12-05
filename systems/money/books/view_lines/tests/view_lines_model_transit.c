@@ -11,27 +11,34 @@ typedef struct {
     bool overflow;
 } shape;
 
+static void take(const recon_member *member, shape *found) {
+    if (member->kind == BOOKS_MEMBER_LINE || member->kind == BOOKS_MEMBER_CASH) {
+        found->money++;
+    } else if (member->kind == BOOKS_MEMBER_REASON && member->reason == BOOKS_REASON_OWN_TRANSFER) {
+        found->overflow = found->overflow || __builtin_add_overflow(found->transfer, member->amount_cents, &found->transfer);
+    } else if (member->kind != BOOKS_MEMBER_REASON) {
+        found->elsewhere = true;
+    }
+}
+
+static void walk(const recon_matches *book, const recon_match *record, shape *found) {
+    uint32_t members = book->n_members < RECON_MEMBERS_CAP ? book->n_members : RECON_MEMBERS_CAP;
+    uint32_t index = record->first;
+    for (int walked = 0; index != 0u && walked < WALK && index <= members; walked++) {
+        const recon_member *member = &book->members[index - 1u];
+        take(member, found);
+        index = member->next > index && member->next <= members ? member->next : 0u;
+    }
+}
+
 static bool alone(const recon_matches *book, uint32_t match, shape *found) {
     uint32_t matches = book->n_matches < RECON_MATCHES_CAP ? book->n_matches : RECON_MATCHES_CAP;
-    uint32_t members = book->n_members < RECON_MEMBERS_CAP ? book->n_members : RECON_MEMBERS_CAP;
     const recon_match *record;
-    uint32_t index;
     if (match == 0u || match > matches) return false;
     record = &book->matches[match - 1u];
     if ((record->flags & RECON_MATCH_DISSOLVED) != 0u || (record->flags & RECON_MATCH_BALANCED) == 0u) return false;
     *found = (shape){.month = record->month_day};
-    index = record->first;
-    for (int walked = 0; index != 0u && walked < WALK && index <= members; walked++) {
-        const recon_member *member = &book->members[index - 1u];
-        if (member->kind == BOOKS_MEMBER_LINE || member->kind == BOOKS_MEMBER_CASH) {
-            found->money++;
-        } else if (member->kind == BOOKS_MEMBER_REASON && member->reason == BOOKS_REASON_OWN_TRANSFER) {
-            found->overflow = found->overflow || __builtin_add_overflow(found->transfer, member->amount_cents, &found->transfer);
-        } else if (member->kind != BOOKS_MEMBER_REASON) {
-            found->elsewhere = true;
-        }
-        index = member->next > index && member->next <= members ? member->next : 0u;
-    }
+    walk(book, record, found);
     if (found->overflow || found->transfer == INT64_MIN) return false;
     return found->money == 1u && found->transfer != 0 && !found->elsewhere;
 }

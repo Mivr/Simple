@@ -56,6 +56,12 @@ static void view_lines_put_days(rows *builder, const books_bankbook_account_set 
     view_lines_put_date(builder, held->closed_day);
 }
 
+static void view_lines_put_iban(rows *builder, const books_bankbook_account_set *held) {
+    if (held->iban_len == 0u) return;
+    rows_literal(builder, " | IBAN ");
+    rows_text(builder, VIEW_LINES_KEY_IBAN, (core_str_t){held->iban, held->iban_len < BOOKS_IBAN_MAX ? held->iban_len : BOOKS_IBAN_MAX});
+}
+
 void view_lines_put_account_line(rows *builder, const bankbook_book *book, uint32_t account) {
     const books_bankbook_account_set *held = bankbook_account(book, account);
     if (held == NULL) return;
@@ -68,10 +74,7 @@ void view_lines_put_account_line(rows *builder, const bankbook_book *book, uint3
     view_lines_put_kind(builder, held->kind);
     rows_literal(builder, " | ");
     view_lines_put_code(builder, held->currency);
-    if (held->iban_len > 0u) {
-        rows_literal(builder, " | IBAN ");
-        rows_text(builder, VIEW_LINES_KEY_IBAN, (core_str_t){held->iban, held->iban_len < BOOKS_IBAN_MAX ? held->iban_len : BOOKS_IBAN_MAX});
-    }
+    view_lines_put_iban(builder, held);
     view_lines_put_days(builder, held);
     rows_literal(builder, " | ");
     view_lines_put_last_balance(builder, book, held);
@@ -105,6 +108,27 @@ static void view_lines_put_numbered(rows *builder, uint32_t statement) {
     rows_literal(builder, " has no file");
 }
 
+static void view_lines_put_closed(rows *builder, const bankbook_coverage *cover, uint16_t currency) {
+    if (cover->closed_not_zero == 0u) {
+        rows_literal(builder, "covered");
+        return;
+    }
+    rows_literal(builder, "closed with ");
+    view_lines_put_money(builder, cover->closing_cents, currency);
+    rows_literal(builder, ", not 0.00");
+}
+
+static void view_lines_put_unfinished(rows *builder, const bankbook_book *book, const bankbook_coverage *cover,
+                                      uint16_t currency) {
+    if (cover->incomplete_statement != 0u) {
+        view_lines_put_incomplete(builder, book, cover->incomplete_statement, currency);
+    } else if (cover->no_file_statement != 0u) {
+        view_lines_put_numbered(builder, cover->no_file_statement);
+    } else {
+        view_lines_put_closed(builder, cover, currency);
+    }
+}
+
 static void view_lines_put_state(rows *builder, const bankbook_book *book, const books_bankbook_account_set *held,
                                  int32_t month) {
     bankbook_coverage cover;
@@ -116,29 +140,25 @@ static void view_lines_put_state(rows *builder, const bankbook_book *book, const
     } else if (cover.balance_break_day != 0) {
         rows_literal(builder, "balance does not chain at ");
         view_lines_put_date(builder, cover.balance_break_day);
-    } else if (cover.incomplete_statement != 0u) {
-        view_lines_put_incomplete(builder, book, cover.incomplete_statement, held->currency);
-    } else if (cover.no_file_statement != 0u) {
-        view_lines_put_numbered(builder, cover.no_file_statement);
-    } else if (cover.closed_not_zero != 0u) {
-        rows_literal(builder, "closed with ");
-        view_lines_put_money(builder, cover.closing_cents, held->currency);
-        rows_literal(builder, ", not 0.00");
     } else {
-        rows_literal(builder, "covered");
+        view_lines_put_unfinished(builder, book, &cover, held->currency);
     }
 }
 
-static void view_lines_put_months(rows *builder, const bankbook_book *book, uint32_t account, const int32_t *months,
-                                  size_t count) {
+typedef struct {
+    int32_t list[VIEW_LINES_MONTHS_SHOWN];
+    size_t count;
+} view_lines_months;
+
+static void view_lines_put_months(rows *builder, const bankbook_book *book, uint32_t account, const view_lines_months *months) {
     const books_bankbook_account_set *held = bankbook_account(book, account);
     if (held == NULL) return;
-    for (size_t place = 0; place < count; place++) {
+    for (size_t place = 0; place < months->count; place++) {
         rows_begin(builder, VIEW_LINES_SHAPE_LINE);
         rows_literal(builder, "  ");
-        view_lines_put_month(builder, months[place]);
+        view_lines_put_month(builder, months->list[place]);
         rows_literal(builder, ": ");
-        view_lines_put_state(builder, book, held, months[place]);
+        view_lines_put_state(builder, book, held, months->list[place]);
         rows_literal(builder, "\n");
     }
 }
@@ -170,23 +190,24 @@ static void view_lines_put_warnings(rows *builder, const bankbook_book *book) {
     for (size_t place = 0; place < SPACE_PARTS; place++) view_lines_put_warning(builder, &parts[place]);
 }
 
-static size_t view_lines_months_of(const books_answered *answered, int32_t months[VIEW_LINES_MONTHS_SHOWN]) {
+static view_lines_months view_lines_months_of(const books_answered *answered) {
+    view_lines_months months = {.count = 1};
     if (answered->month_given != 0u) {
-        months[0] = answered->month_day;
-        return 1;
+        months.list[0] = answered->month_day;
+        return months;
     }
-    months[VIEW_LINES_MONTHS_SHOWN - 1] = eutime_month_first(answered->month_day);
+    months.count = VIEW_LINES_MONTHS_SHOWN;
+    months.list[VIEW_LINES_MONTHS_SHOWN - 1] = eutime_month_first(answered->month_day);
     for (size_t place = VIEW_LINES_MONTHS_SHOWN - 1; place > 0; place--) {
-        months[place - 1u] = eutime_month_first(months[place] - 1);
+        months.list[place - 1u] = eutime_month_first(months.list[place] - 1);
     }
-    return VIEW_LINES_MONTHS_SHOWN;
+    return months;
 }
 
 void view_lines_fill_accounts(rows *builder, const void *subject) {
     const view_lines_subject *held = subject;
     const bankbook_book *book = held->reads.book;
-    int32_t months[VIEW_LINES_MONTHS_SHOWN];
-    size_t count = view_lines_months_of(held->answered, months);
+    view_lines_months months = view_lines_months_of(held->answered);
     uint32_t accounts = book->n_accounts < BOOKS_ACCOUNTS_MAX ? book->n_accounts : BOOKS_ACCOUNTS_MAX;
     rows_begin(builder, VIEW_LINES_SHAPE_HEAD);
     rows_literal(builder, "Accounts: ");
@@ -195,7 +216,7 @@ void view_lines_fill_accounts(rows *builder, const void *subject) {
     if (accounts == 0u) return;
     for (uint32_t account = 1; account <= accounts; account++) {
         view_lines_put_account_line(builder, book, account);
-        view_lines_put_months(builder, book, account, months, count);
+        view_lines_put_months(builder, book, account, &months);
     }
     view_lines_put_warnings(builder, book);
 }

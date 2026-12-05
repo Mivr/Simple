@@ -33,8 +33,7 @@ static void changed_words(const model_words *words) {
     model_put(" differs; only file_id can be set");
 }
 
-void model_words_put(const bankbook_book *book, const model_words *words) {
-    const char *fixed = fixed_words(words->reason);
+static bool dated_words(const bankbook_book *book, const model_words *words) {
     if (words->reason == 5) {
         model_account_label(book, words->account);
         model_put(" was not active on ");
@@ -48,7 +47,14 @@ void model_words_put(const bankbook_book *book, const model_words *words) {
         model_put(" has lines or statements outside those days (first ");
         model_date(words->day);
         model_put(")");
-    } else if (words->reason == 1) {
+    } else {
+        return false;
+    }
+    return true;
+}
+
+static bool shaped_words(const model_words *words) {
+    if (words->reason == 1) {
         model_put("the ");
         model_put(objects[words->object & 3u]);
         model_put(" is not valid (a field outside its limits)");
@@ -60,13 +66,22 @@ void model_words_put(const bankbook_book *book, const model_words *words) {
         model_put("statement ");
         model_u64(words->subject);
         model_put(words->object == 2u ? " is voided" : " is already voided");
-    } else if (fixed != NULL) {
-        model_put(fixed);
     } else {
-        model_put("the change is not valid (reason ");
-        model_u64(words->reason);
-        model_put(")");
+        return false;
     }
+    return true;
+}
+
+void model_words_put(const bankbook_book *book, const model_words *words) {
+    const char *fixed = fixed_words(words->reason);
+    if (dated_words(book, words) || shaped_words(words)) return;
+    if (fixed != NULL) {
+        model_put(fixed);
+        return;
+    }
+    model_put("the change is not valid (reason ");
+    model_u64(words->reason);
+    model_put(")");
 }
 
 bool model_words_hold_semicolon(const bankbook_book *book, const model_words *words) {
@@ -90,17 +105,23 @@ static void special(const char *words) {
     model_put("; nothing changed.\n");
 }
 
+static bool statement_held(const bankbook_book *book, uint32_t statement) {
+    return statement != 0u && statement <= book->n_statements && statement <= BOOKS_STATEMENTS_MAX;
+}
+
+static bool account_held(const bankbook_book *book, uint32_t account) {
+    return account != 0u && account <= book->n_accounts && account <= BOOKS_ACCOUNTS_MAX;
+}
+
 bool model_write_failed(const model_state *state, const books_answered *answered) {
-    const bankbook_book *book = state->book;
-    bool statement_held = answered->subject != 0u && answered->subject <= book->n_statements && answered->subject <= BOOKS_STATEMENTS_MAX;
-    bool account_held = answered->account != 0u && answered->account <= book->n_accounts && answered->account <= BOOKS_ACCOUNTS_MAX;
+    bool held = statement_held(state->book, answered->subject);
     if (answered->call.ticket.tool == 1u) {
         if (answered->outcome == BOOKS_OUTCOME_UNCHANGED) return false;
-        return answered->outcome == BOOKS_OUTCOME_REFUSED || !account_held;
+        return answered->outcome == BOOKS_OUTCOME_REFUSED || !account_held(state->book, answered->account);
     }
     if (answered->outcome == BOOKS_OUTCOME_REFUSED) return true;
-    if (answered->outcome == BOOKS_OUTCOME_DONE) return !statement_held;
-    return answered->added == 0u ? !statement_held : answered->subject == 0u;
+    if (answered->outcome == BOOKS_OUTCOME_DONE) return !held;
+    return answered->added == 0u ? !held : answered->subject == 0u;
 }
 
 static void account_refusal(const model_state *state, const books_answered *answered, const unsigned char *tail,
@@ -128,7 +149,7 @@ void model_set_account(const model_state *state, const books_answered *answered,
                        uint32_t tail_bytes) {
     const bankbook_book *book = state->book;
     bool adding = answered->added != 0u;
-    bool held = answered->account != 0u && answered->account <= book->n_accounts && answered->account <= BOOKS_ACCOUNTS_MAX;
+    bool held = account_held(book, answered->account);
     if (answered->outcome == BOOKS_OUTCOME_REFUSED) {
         account_refusal(state, answered, tail, tail_bytes);
     } else if (answered->outcome == BOOKS_OUTCOME_UNCHANGED) {
@@ -178,7 +199,7 @@ static void statement_refusal(const model_state *state, const books_answered *an
 
 void model_statement(const model_state *state, const books_answered *answered) {
     const bankbook_book *book = state->book;
-    bool in_book = answered->subject != 0u && answered->subject <= book->n_statements && answered->subject <= BOOKS_STATEMENTS_MAX;
+    bool in_book = statement_held(book, answered->subject);
     const books_bankbook_statement_set *held = in_book ? &book->statements[answered->subject - 1u] : NULL;
     if (answered->outcome == BOOKS_OUTCOME_REFUSED) {
         statement_refusal(state, answered);

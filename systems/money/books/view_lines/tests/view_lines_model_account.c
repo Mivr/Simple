@@ -40,9 +40,29 @@ static const books_bankbook_statement_set *last_statement(const bankbook_book *b
     return best;
 }
 
+static void kind_text(uint8_t kind) {
+    if (kind >= 1u && kind < KINDS) {
+        model_put(kind_words[kind]);
+        return;
+    }
+    model_put("kind ");
+    model_u64(kind);
+}
+
+static void balance_text(const bankbook_book *book, const books_bankbook_account_set *held) {
+    const books_bankbook_statement_set *last = last_statement(book, held->account);
+    if (last == NULL) {
+        model_put("no statement yet");
+        return;
+    }
+    model_put("last balance ");
+    model_money(last->closing_cents, held->currency);
+    model_put(" on ");
+    model_date(last->to_day);
+}
+
 void model_account_line(const bankbook_book *book, uint32_t account) {
     const books_bankbook_account_set *held;
-    const books_bankbook_statement_set *last;
     if (account == 0u || account > book->n_accounts || account > BOOKS_ACCOUNTS_MAX) return;
     held = &book->accounts[account - 1u];
     model_put("Account ");
@@ -50,11 +70,7 @@ void model_account_line(const bankbook_book *book, uint32_t account) {
     model_put(" ");
     model_account_label(book, account);
     model_put(" | ");
-    if (held->kind >= 1u && held->kind < KINDS) model_put(kind_words[held->kind]);
-    else {
-        model_put("kind ");
-        model_u64(held->kind);
-    }
+    kind_text(held->kind);
     model_put(" | ");
     model_code(held->currency);
     if (held->iban_len > 0u) {
@@ -68,22 +84,49 @@ void model_account_line(const bankbook_book *book, uint32_t account) {
         model_date(held->closed_day);
     }
     model_put(" | ");
-    last = last_statement(book, held->account);
-    if (last == NULL) model_put("no statement yet");
-    else {
-        model_put("last balance ");
-        model_money(last->closing_cents, held->currency);
-        model_put(" on ");
-        model_date(last->to_day);
-    }
+    balance_text(book, held);
     model_put("\n");
+}
+
+static void incomplete_text(const bankbook_book *book, const bankbook_coverage *cover, uint16_t currency) {
+    uint32_t lines = 0;
+    int64_t sum = 0;
+    const books_bankbook_statement_set *statement = bankbook_statement(book, cover->incomplete_statement);
+    if (statement == NULL || bankbook_statement_done(book, cover->incomplete_statement, &lines, &sum)) {
+        model_put("covered");
+        return;
+    }
+    model_put("statement ");
+    model_u64(cover->incomplete_statement);
+    model_put(" incomplete (");
+    model_u64(lines);
+    model_put(" of ");
+    model_count(statement->n_lines, "line", "lines");
+    model_put(", ");
+    model_cents(sum);
+    model_put(" of ");
+    model_sum(model_subtract(statement->closing_cents, statement->opening_cents), currency);
+    model_put(")");
+}
+
+static void late_text(const bankbook_book *book, const bankbook_coverage *cover, uint16_t currency) {
+    if (cover->incomplete_statement != 0u) {
+        incomplete_text(book, cover, currency);
+    } else if (cover->no_file_statement != 0u) {
+        model_put("statement ");
+        model_u64(cover->no_file_statement);
+        model_put(" has no file");
+    } else if (cover->closed_not_zero != 0u) {
+        model_put("closed with ");
+        model_money(cover->closing_cents, currency);
+        model_put(", not 0.00");
+    } else {
+        model_put("covered");
+    }
 }
 
 static void state_text(const bankbook_book *book, const books_bankbook_account_set *held, int32_t month) {
     bankbook_coverage cover;
-    uint32_t lines = 0;
-    int64_t sum = 0;
-    const books_bankbook_statement_set *statement;
     if (!bankbook_coverage_of(book, held->account, month, &cover)) {
         model_put("not active");
     } else if (cover.first_gap_day != 0) {
@@ -92,33 +135,8 @@ static void state_text(const bankbook_book *book, const books_bankbook_account_s
     } else if (cover.balance_break_day != 0) {
         model_put("balance does not chain at ");
         model_date(cover.balance_break_day);
-    } else if (cover.incomplete_statement != 0u) {
-        statement = bankbook_statement(book, cover.incomplete_statement);
-        if (statement == NULL || bankbook_statement_done(book, cover.incomplete_statement, &lines, &sum)) {
-            model_put("covered");
-            return;
-        }
-        model_put("statement ");
-        model_u64(cover.incomplete_statement);
-        model_put(" incomplete (");
-        model_u64(lines);
-        model_put(" of ");
-        model_count(statement->n_lines, "line", "lines");
-        model_put(", ");
-        model_cents(sum);
-        model_put(" of ");
-        model_sum(model_subtract(statement->closing_cents, statement->opening_cents), held->currency);
-        model_put(")");
-    } else if (cover.no_file_statement != 0u) {
-        model_put("statement ");
-        model_u64(cover.no_file_statement);
-        model_put(" has no file");
-    } else if (cover.closed_not_zero != 0u) {
-        model_put("closed with ");
-        model_money(cover.closing_cents, held->currency);
-        model_put(", not 0.00");
     } else {
-        model_put("covered");
+        late_text(book, &cover, held->currency);
     }
 }
 

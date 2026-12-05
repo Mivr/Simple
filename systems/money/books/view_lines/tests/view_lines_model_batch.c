@@ -49,36 +49,39 @@ static void stopped_line(const bankbook_book *book, const books_answered_batch *
     model_put(").\n");
 }
 
+static void done_text(const books_bankbook_statement_set *held, uint32_t lines, int64_t sum, uint16_t currency) {
+    model_count(lines, "line", "lines");
+    model_put(", ");
+    model_sum(sum, currency);
+    model_put(" from ");
+    model_money(held->opening_cents, currency);
+    model_put(" to ");
+    model_money(held->closing_cents, currency);
+}
+
+static void missing_text(const books_bankbook_statement_set *held, uint32_t lines, int64_t sum, uint16_t currency) {
+    model_u64(lines);
+    model_put(" of ");
+    model_count(held->n_lines, "line", "lines");
+    model_put(", sum ");
+    model_sum(sum, currency);
+    model_put(", expected ");
+    model_sum(model_subtract(held->closing_cents, held->opening_cents), currency);
+}
+
 static void completeness(const bankbook_book *book, uint32_t statement) {
     const books_bankbook_statement_set *held;
     uint32_t lines = 0;
     int64_t sum = 0;
-    uint16_t currency;
     bool done;
     if (statement == 0u || statement > book->n_statements || statement > BOOKS_STATEMENTS_MAX) return;
     held = &book->statements[statement - 1u];
-    currency = model_currency(book, held->account);
     done = bankbook_statement_done(book, statement, &lines, &sum);
     model_put("Statement ");
     model_u64(statement);
     model_put(done ? " is complete: " : " is not complete yet: ");
-    if (done) {
-        model_count(lines, "line", "lines");
-        model_put(", ");
-        model_sum(sum, currency);
-        model_put(" from ");
-        model_money(held->opening_cents, currency);
-        model_put(" to ");
-        model_money(held->closing_cents, currency);
-    } else {
-        model_u64(lines);
-        model_put(" of ");
-        model_count(held->n_lines, "line", "lines");
-        model_put(", sum ");
-        model_sum(sum, currency);
-        model_put(", expected ");
-        model_sum(model_subtract(held->closing_cents, held->opening_cents), currency);
-    }
+    if (done) done_text(held, lines, sum, model_currency(book, held->account));
+    else missing_text(held, lines, sum, model_currency(book, held->account));
     model_put(".\n");
 }
 

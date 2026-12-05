@@ -57,27 +57,33 @@ static void view_lines_account_refused(rows *builder, const view_lines_subject *
     }
 }
 
+static void view_lines_put_account_done(rows *builder, const view_lines_subject *subject,
+                                        const books_bankbook_account_set *account) {
+    bool adding = subject->answered->added != 0u;
+    rows_literal(builder, adding ? "Added account " : "Changed account ");
+    view_lines_put_number(builder, account->account);
+    if (adding) {
+        rows_literal(builder, " ");
+        rows_text(builder, VIEW_LINES_KEY_LABEL, view_lines_label_of(account));
+    }
+    rows_literal(builder, ".\n");
+    view_lines_put_account_line(builder, subject->reads.book, subject->answered->account);
+}
+
 void view_lines_fill_set_account(rows *builder, const void *subject) {
     const view_lines_subject *held = subject;
     const books_answered *answered = held->answered;
-    const bankbook_book *book = held->reads.book;
-    bool adding = answered->added != 0u;
-    const books_bankbook_account_set *account = bankbook_account(book, answered->account);
+    const books_bankbook_account_set *account = bankbook_account(held->reads.book, answered->account);
     rows_begin(builder, VIEW_LINES_SHAPE_HEAD);
     if (answered->outcome == BOOKS_OUTCOME_REFUSED) {
         view_lines_account_refused(builder, held);
     } else if (answered->outcome == BOOKS_OUTCOME_UNCHANGED) {
         rows_literal(builder, "Unchanged.\n");
-        view_lines_put_account_line(builder, book, answered->account);
+        view_lines_put_account_line(builder, held->reads.book, answered->account);
     } else if (account == NULL) {
-        view_lines_put_not_recorded(builder, adding ? "added" : "changed");
+        view_lines_put_not_recorded(builder, answered->added != 0u ? "added" : "changed");
     } else {
-        rows_literal(builder, adding ? "Added account " : "Changed account ");
-        view_lines_put_number(builder, account->account);
-        if (adding) rows_literal(builder, " ");
-        if (adding) rows_text(builder, VIEW_LINES_KEY_LABEL, view_lines_label_of(account));
-        rows_literal(builder, ".\n");
-        view_lines_put_account_line(builder, book, answered->account);
+        view_lines_put_account_done(builder, held, account);
     }
 }
 
@@ -100,14 +106,21 @@ static void view_lines_put_recorded(rows *builder, const bankbook_book *book, co
     rows_literal(builder, ".\n");
 }
 
-static void view_lines_put_file_sentence(rows *builder, const char *start, uint32_t first, const char *middle,
-                                         uint32_t second) {
-    rows_literal(builder, start);
+typedef struct {
+    const char *start;
+    const char *middle;
+} view_lines_sentence;
+
+static void view_lines_put_file_sentence(rows *builder, const view_lines_sentence *sentence, uint32_t first, uint32_t second) {
+    rows_literal(builder, sentence->start);
     view_lines_put_number(builder, first);
-    rows_literal(builder, middle);
+    rows_literal(builder, sentence->middle);
     view_lines_put_number(builder, second);
     rows_literal(builder, ".\n");
 }
+
+static const view_lines_sentence view_lines_attached = {"Attached file ", " to statement "};
+static const view_lines_sentence view_lines_unchanged = {"Unchanged: statement ", " already has file "};
 
 static void view_lines_statement_refused(rows *builder, const view_lines_subject *subject) {
     const books_answered *answered = subject->answered;
@@ -133,7 +146,7 @@ static void view_lines_statement_done(rows *builder, const view_lines_subject *s
     if (held == NULL) {
         view_lines_put_not_recorded(builder, "recorded");
     } else if (answered->added == 0u) {
-        view_lines_put_file_sentence(builder, "Attached file ", held->file, " to statement ", held->statement);
+        view_lines_put_file_sentence(builder, &view_lines_attached, held->file, held->statement);
     } else {
         view_lines_put_recorded(builder, subject->reads.book, held);
     }
@@ -145,7 +158,7 @@ static void view_lines_statement_unchanged(rows *builder, const view_lines_subje
     if (view_lines_write_failed(subject)) {
         view_lines_put_not_recorded(builder, "recorded");
     } else if (answered->added == 0u) {
-        view_lines_put_file_sentence(builder, "Unchanged: statement ", held->statement, " already has file ", held->file);
+        view_lines_put_file_sentence(builder, &view_lines_unchanged, held->statement, held->file);
     } else {
         rows_literal(builder, "Already recorded as statement ");
         view_lines_put_number(builder, answered->subject);

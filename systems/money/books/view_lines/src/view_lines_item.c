@@ -148,6 +148,12 @@ static void view_lines_put_aggregate(rows *builder, const books_bankbook_line_se
     view_lines_put_date(builder, line->value_day);
 }
 
+static void view_lines_put_bank_texts(rows *builder, const bankbook_book *book, uint32_t line) {
+    view_lines_put_part(builder, VIEW_LINES_KEY_NAME, bankbook_text(book, line, BOOKS_TEXT_NAME));
+    view_lines_put_part(builder, VIEW_LINES_KEY_REFERENCE, bankbook_text(book, line, BOOKS_TEXT_REFERENCE));
+    view_lines_put_part(builder, VIEW_LINES_KEY_PARTY_ACCOUNT, bankbook_text(book, line, BOOKS_TEXT_PARTY_ACCOUNT));
+}
+
 static void view_lines_put_bank_line(rows *builder, const view_lines_subject *subject, uint32_t line) {
     const bankbook_book *book = subject->reads.book;
     const books_bankbook_line_set *held = bankbook_line_of(book, line);
@@ -163,19 +169,31 @@ static void view_lines_put_bank_line(rows *builder, const view_lines_subject *su
     view_lines_put_money(builder, held->amount_cents, view_lines_currency_of(book, held->account));
     rows_literal(builder, " | ");
     rows_text(builder, VIEW_LINES_KEY_TEXT, bankbook_kind_name(held->kind));
-    view_lines_put_part(builder, VIEW_LINES_KEY_NAME, bankbook_text(book, line, BOOKS_TEXT_NAME));
-    view_lines_put_part(builder, VIEW_LINES_KEY_REFERENCE, bankbook_text(book, line, BOOKS_TEXT_REFERENCE));
-    view_lines_put_part(builder, VIEW_LINES_KEY_PARTY_ACCOUNT, bankbook_text(book, line, BOOKS_TEXT_PARTY_ACCOUNT));
+    view_lines_put_bank_texts(builder, book, line);
     view_lines_put_line_state(builder, subject, held);
     view_lines_put_aggregate(builder, held);
     rows_literal(builder, "\n");
 }
 
+static void view_lines_put_counterparty(rows *builder, core_str_t counterparty) {
+    if (counterparty.len == 0u) {
+        rows_literal(builder, "(none)");
+        return;
+    }
+    rows_text(builder, VIEW_LINES_KEY_COUNTERPARTY, counterparty);
+}
+
+static void view_lines_put_cash_state(rows *builder, const view_lines_subject *subject, uint32_t entry, uint8_t flags) {
+    if ((flags & LEDGER_SHARED_FLAG_VOIDED) != 0u) {
+        rows_literal(builder, "voided");
+        return;
+    }
+    view_lines_put_state(builder, subject, entry);
+}
+
 static void view_lines_put_cash_line(rows *builder, const view_lines_subject *subject, uint32_t entry) {
     const money_ledger_shared_record *record = money_ledger_shared_entry(subject->reads.ledger, entry);
-    core_str_t counterparty;
     if (record == NULL) return;
-    counterparty = money_ledger_shared_counterparty(subject->reads.ledger, entry);
     rows_begin(builder, VIEW_LINES_SHAPE_LINE);
     rows_literal(builder, "Cash ");
     view_lines_put_number(builder, entry);
@@ -186,11 +204,9 @@ static void view_lines_put_cash_line(rows *builder, const view_lines_subject *su
     rows_literal(builder, " | ");
     rows_text(builder, VIEW_LINES_KEY_TEXT, money_ledger_shared_category_name(record->category));
     rows_literal(builder, " | ");
-    if (counterparty.len == 0u) rows_literal(builder, "(none)");
-    if (counterparty.len > 0u) rows_text(builder, VIEW_LINES_KEY_COUNTERPARTY, counterparty);
+    view_lines_put_counterparty(builder, money_ledger_shared_counterparty(subject->reads.ledger, entry));
     rows_literal(builder, " | ");
-    if ((record->flags & LEDGER_SHARED_FLAG_VOIDED) != 0u) rows_literal(builder, "voided");
-    if ((record->flags & LEDGER_SHARED_FLAG_VOIDED) == 0u) view_lines_put_state(builder, subject, entry);
+    view_lines_put_cash_state(builder, subject, entry, record->flags);
     rows_literal(builder, "\n");
 }
 

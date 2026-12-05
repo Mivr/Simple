@@ -18,9 +18,13 @@ static bool world(void) {
     return lines_open() && lines_account(&main_account) == 1;
 }
 
-static bool statement(uint8_t account, const char *from, const char *until, int64_t opening, int64_t closing) {
-    lines_statement_seed seed = {.account = account, .from = from, .until = until, .opening_cents = opening,
-                                 .closing_cents = closing};
+static bool statement(uint8_t account, const char *from, const char *until, int64_t closing) {
+    lines_statement_seed seed = {.account = account, .from = from, .until = until, .closing_cents = closing};
+    return lines_statement(&seed) != 0u;
+}
+
+static bool statement_after(const char *from, const char *until, int64_t balance) {
+    lines_statement_seed seed = {.account = 1, .from = from, .until = until, .opening_cents = balance, .closing_cents = balance};
     return lines_statement(&seed) != 0u;
 }
 
@@ -47,29 +51,33 @@ static void t_a_month_before_the_account_opened_is_not_active(ctest_t *test) {
 }
 
 static void t_a_gap_in_the_middle_is_named(ctest_t *test) {
-    CHECK(test, world() && statement(1, "2026-11-01", "2026-11-10", 0, 0) && statement(1, "2026-11-16", "2026-11-30", 0, 0));
+    CHECK(test, world() && statement(1, "2026-11-01", "2026-11-10", 0));
+    CHECK(test, statement(1, "2026-11-16", "2026-11-30", 0));
     CHECK_EQ_STR(test, november(2), "  2026-11: no statement from 2026-11-11");
 }
 
 static void t_balances_that_do_not_chain_are_named(ctest_t *test) {
-    CHECK(test, world() && statement(1, "2026-11-01", "2026-11-15", 0, 0) && statement(1, "2026-11-16", "2026-11-30", 9000, 9000));
+    CHECK(test, world() && statement(1, "2026-11-01", "2026-11-15", 0));
+    CHECK(test, statement_after("2026-11-16", "2026-11-30", 9000));
     CHECK_EQ_STR(test, november(2), "  2026-11: balance does not chain at 2026-11-16");
 }
 
 static void t_an_incomplete_statement_shows_its_counts(ctest_t *test) {
     lines_account_seed leva = {.label = "leva", .kind = BOOKS_ACCOUNT_BANK, .currency = LINES_BGN, .opened = "2026-01-01"};
     lines_line_seed line = {.statement = 1, .booked = "2026-11-12", .amount_cents = 100, .seq = 1};
-    CHECK(test, world() && statement(1, "2026-11-01", "2026-11-30", 0, 300) && lines_line(&line) == 1);
+    CHECK(test, world() && statement(1, "2026-11-01", "2026-11-30", 300));
+    CHECK(test, lines_line(&line) == 1);
     lines_book()->statements[0].n_lines = 2;
     CHECK_EQ_STR(test, november(2), "  2026-11: statement 1 incomplete (1 of 2 lines, 1.00 of 3.00 EUR)");
-    CHECK(test, lines_account(&leva) == 2 && statement(2, "2026-11-01", "2026-11-30", 0, 300));
+    CHECK(test, lines_account(&leva) == 2 && statement(2, "2026-11-01", "2026-11-30", 300));
     lines_book()->statements[1].n_lines = 1;
     CHECK_EQ_STR(test, november(4), "  2026-11: statement 2 incomplete (0 of 1 line, 0.00 of 3.00 BGN)");
 }
 
 static void t_a_complete_statement_without_file_is_named(ctest_t *test) {
     lines_line_seed line = {.statement = 1, .booked = "2026-11-12", .amount_cents = 100, .seq = 1};
-    CHECK(test, world() && statement(1, "2026-11-01", "2026-11-30", 0, 100) && lines_line(&line) == 1);
+    CHECK(test, world() && statement(1, "2026-11-01", "2026-11-30", 100));
+    CHECK(test, lines_line(&line) == 1);
     lines_book()->statements[0].n_lines = 1;
     CHECK_EQ_STR(test, november(2), "  2026-11: statement 1 has no file");
     lines_book()->statements[0].file = 1;
@@ -79,7 +87,8 @@ static void t_a_complete_statement_without_file_is_named(ctest_t *test) {
 static void t_an_account_closed_with_money_left_is_named(ctest_t *test) {
     lines_line_seed line = {.statement = 1, .booked = "2026-11-12", .amount_cents = -48075, .seq = 1};
     books_answered december = accounts_of("2026-12-01", 1);
-    CHECK(test, world() && statement(1, "2026-11-01", "2026-11-20", 0, -48075) && lines_line(&line) == 1);
+    CHECK(test, world() && statement(1, "2026-11-01", "2026-11-20", -48075));
+    CHECK(test, lines_line(&line) == 1);
     lines_book()->statements[0].n_lines = 1;
     lines_book()->statements[0].file = 1;
     lines_book()->accounts[0].closed_day = lines_day("2026-11-20");

@@ -98,46 +98,49 @@ static void view_lines_put_head(rows *builder, const view_lines_batch_subject *s
     rows_literal(builder, " refused.\n");
 }
 
-static void view_lines_put_complete(rows *builder, const books_bankbook_statement_set *held, uint32_t lines, int64_t sum,
-                                    uint16_t currency) {
+typedef struct {
+    const books_bankbook_statement_set *held;
+    uint32_t lines;
+    int64_t sum;
+    uint16_t currency;
+} view_lines_closing;
+
+static void view_lines_put_complete(rows *builder, const view_lines_closing *closing) {
     rows_literal(builder, " is complete: ");
-    view_lines_put_count(builder, lines, &view_lines_line_noun);
+    view_lines_put_count(builder, closing->lines, &view_lines_line_noun);
     rows_literal(builder, ", ");
-    view_lines_put_sum(builder, sum, currency);
+    view_lines_put_sum(builder, closing->sum, closing->currency);
     rows_literal(builder, " from ");
-    view_lines_put_money(builder, held->opening_cents, currency);
+    view_lines_put_money(builder, closing->held->opening_cents, closing->currency);
     rows_literal(builder, " to ");
-    view_lines_put_money(builder, held->closing_cents, currency);
+    view_lines_put_money(builder, closing->held->closing_cents, closing->currency);
     rows_literal(builder, ".\n");
 }
 
-static void view_lines_put_incomplete(rows *builder, const books_bankbook_statement_set *held, uint32_t lines,
-                                      int64_t sum, uint16_t currency) {
+static void view_lines_put_incomplete(rows *builder, const view_lines_closing *closing) {
     rows_literal(builder, " is not complete yet: ");
-    view_lines_put_number(builder, lines);
+    view_lines_put_number(builder, closing->lines);
     rows_literal(builder, " of ");
-    view_lines_put_count(builder, held->n_lines, &view_lines_line_noun);
+    view_lines_put_count(builder, closing->held->n_lines, &view_lines_line_noun);
     rows_literal(builder, ", sum ");
-    view_lines_put_sum(builder, sum, currency);
+    view_lines_put_sum(builder, closing->sum, closing->currency);
     rows_literal(builder, ", expected ");
-    view_lines_put_sum(builder, view_lines_sub(held->closing_cents, held->opening_cents), currency);
+    view_lines_put_sum(builder, view_lines_sub(closing->held->closing_cents, closing->held->opening_cents), closing->currency);
     rows_literal(builder, ".\n");
 }
 
 static void view_lines_put_completeness(rows *builder, const view_lines_batch_subject *subject) {
     uint32_t statement = subject->answered->statement;
-    const books_bankbook_statement_set *held = bankbook_statement(subject->book, statement);
-    uint16_t currency = held == NULL ? (uint16_t)VIEW_LINES_CURRENCY_EUR : view_lines_currency_of(subject->book, held->account);
-    uint32_t lines = 0;
-    int64_t sum = 0;
-    if (held == NULL) return;
+    view_lines_closing closing = {.held = bankbook_statement(subject->book, statement)};
+    if (closing.held == NULL) return;
+    closing.currency = view_lines_currency_of(subject->book, closing.held->account);
     rows_begin(builder, VIEW_LINES_SHAPE_LINE);
     rows_literal(builder, "Statement ");
     view_lines_put_number(builder, statement);
-    if (bankbook_statement_done(subject->book, statement, &lines, &sum)) {
-        view_lines_put_complete(builder, held, lines, sum, currency);
+    if (bankbook_statement_done(subject->book, statement, &closing.lines, &closing.sum)) {
+        view_lines_put_complete(builder, &closing);
     } else {
-        view_lines_put_incomplete(builder, held, lines, sum, currency);
+        view_lines_put_incomplete(builder, &closing);
     }
 }
 

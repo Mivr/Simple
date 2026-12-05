@@ -17,7 +17,7 @@ static bool view_lines_owns(uint16_t tool) {
 }
 
 static bool view_lines_readable(const view_lines_subject *subject) {
-    const view_lines_reads *reads = &subject->reads;
+    const view_lines_inputs *reads = &subject->reads;
     return reads->book != NULL && reads->matches != NULL && reads->ledger != NULL && reads->scratch != NULL;
 }
 
@@ -79,7 +79,7 @@ static void view_lines_reply(const void *subject, view_lines_plan plan, uint64_t
     ev_commit(out);
 }
 
-void view_lines_on_answered_lines(const ev_view *view, const ev_head *head, const books_answered *event, ev_out *out) {
+void view_lines_on_answered(const ev_view *view, const ev_head *head, const books_answered *event, ev_out *out) {
     uint32_t tail_bytes = 0;
     uint32_t scratch_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
@@ -87,7 +87,7 @@ void view_lines_on_answered_lines(const ev_view *view, const ev_head *head, cons
     view_lines_subject subject = {.answered = event, .text = {.ptr = (const char *)tail, .len = tail_bytes}};
     view_lines_plan plan;
     (void)head;
-    subject.reads = (view_lines_reads){.book = view_lines_read_book(view), .matches = view_lines_read_matches(view),
+    subject.reads = (view_lines_inputs){.book = view_lines_read_book(view), .matches = view_lines_read_matches(view),
                                        .ledger = view_lines_read_ledger(view)};
     if (scratch != NULL && scratch_bytes == sizeof(view_lines_scratch)) subject.reads.scratch = scratch;
     plan = view_lines_plan_for(&subject, tail_bytes);
@@ -96,15 +96,21 @@ void view_lines_on_answered_lines(const ev_view *view, const ev_head *head, cons
     view_lines_reply(&subject, plan, event->call.ticket.conn, out);
 }
 
+static bool view_lines_batch_outcome(uint8_t outcome) {
+    return outcome == BOOKS_OUTCOME_DONE || outcome == BOOKS_OUTCOME_UNCHANGED || outcome == BOOKS_OUTCOME_REFUSED;
+}
+
+static bool view_lines_batch_counted(const books_answered_batch *answered, uint32_t tail_bytes) {
+    if (answered->line_count < 1u || answered->line_count > BOOKS_SUBMIT_LINES_MAX) return false;
+    return tail_bytes == (uint32_t)answered->line_count * sizeof(books_line_result);
+}
+
 view_lines_plan view_lines_plan_batch(const view_lines_batch_subject *subject, uint32_t tail_bytes) {
     const books_answered_batch *answered = subject->answered;
     uint16_t tool = answered->call.ticket.tool;
-    bool outcome = answered->outcome == BOOKS_OUTCOME_DONE || answered->outcome == BOOKS_OUTCOME_UNCHANGED ||
-                   answered->outcome == BOOKS_OUTCOME_REFUSED;
-    bool counted = answered->line_count >= 1u && answered->line_count <= BOOKS_SUBMIT_LINES_MAX &&
-                   tail_bytes == (uint32_t)answered->line_count * sizeof(books_line_result);
+    bool valid = view_lines_batch_outcome(answered->outcome) && view_lines_batch_counted(answered, tail_bytes);
     if (!view_lines_owns(tool)) return view_lines_silence();
-    if (tool != VIEW_LINES_TOOL_SUBMIT_LINES || !outcome || !counted || subject->book == NULL) return view_lines_broken();
+    if (tool != VIEW_LINES_TOOL_SUBMIT_LINES || !valid || subject->book == NULL) return view_lines_broken();
     return (view_lines_plan){.fill = view_lines_fill_batch, .is_error = view_lines_batch_succeeded(subject) ? 0u : 1u};
 }
 

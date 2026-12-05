@@ -60,17 +60,7 @@ static void view_lines_put_range(rows *builder, const books_answered *answered) 
     view_lines_put_date(builder, answered->to_day);
 }
 
-static void view_lines_put_totals(rows *builder, const view_lines_subject *subject) {
-    const books_answered *answered = subject->answered;
-    const view_lines_totals *totals = &subject->totals;
-    bool bank = answered->source == BOOKS_FROM_BANK;
-    rows_begin(builder, VIEW_LINES_SHAPE_HEAD);
-    rows_literal(builder, bank ? "Bank lines " : "Cash entries ");
-    view_lines_put_range(builder, answered);
-    if (answered->account != 0u) {
-        rows_literal(builder, " of ");
-        view_lines_put_label(builder, subject->reads.book, answered->account);
-    }
+static void view_lines_put_sums(rows *builder, const view_lines_totals *totals, bool bank) {
     rows_literal(builder, ": ");
     view_lines_put_count(builder, totals->count, bank ? &view_lines_line_noun : &view_lines_entry_noun);
     rows_literal(builder, ", in ");
@@ -82,6 +72,19 @@ static void view_lines_put_totals(rows *builder, const view_lines_subject *subje
     rows_literal(builder, ", ");
     view_lines_put_euro(builder, totals->open_cents);
     rows_literal(builder, ".\n");
+}
+
+static void view_lines_put_totals(rows *builder, const view_lines_subject *subject) {
+    const books_answered *answered = subject->answered;
+    bool bank = answered->source == BOOKS_FROM_BANK;
+    rows_begin(builder, VIEW_LINES_SHAPE_HEAD);
+    rows_literal(builder, bank ? "Bank lines " : "Cash entries ");
+    view_lines_put_range(builder, answered);
+    if (answered->account != 0u) {
+        rows_literal(builder, " of ");
+        view_lines_put_label(builder, subject->reads.book, answered->account);
+    }
+    view_lines_put_sums(builder, &subject->totals, bank);
 }
 
 static void view_lines_put_none(rows *builder, const books_answered *answered) {

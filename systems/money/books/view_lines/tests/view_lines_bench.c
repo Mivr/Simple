@@ -469,24 +469,32 @@ static ev_out direct_out(lines_capture *capture, const lines_direct *given) {
     return (ev_out){.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch};
 }
 
-static void direct_call(uint16_t kind, const void *payload, uint32_t payload_bytes, const lines_direct *given,
-                        lines_capture *capture) {
+typedef struct {
+    uint16_t kind;
+    const void *payload;
+    uint32_t payload_bytes;
+} direct_payload;
+
+static void direct_call(const direct_payload *sent_event, const lines_direct *given, lines_capture *capture) {
     const ev_view_read reads[3] = {
         {.state = given->without_book ? NULL : &book_live.book, .bytes = sizeof book_live.book},
         {.state = given->without_matches ? NULL : &matches_live.matches, .bytes = sizeof matches_live.matches},
         {.state = given->without_ledger ? NULL : &ledger_live.ledger, .bytes = sizeof ledger_live.ledger}};
     ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = 3};
     ev_out out = direct_out(capture, given);
-    ev_head head = {.len = payload_bytes + given->tail_bytes, .kind = kind, .seq = 1};
+    ev_head head = {.len = sent_event->payload_bytes + given->tail_bytes, .kind = sent_event->kind, .seq = 1};
     for (size_t place = 0; place < view_lines_module.handler_count; place++) {
-        if (view_lines_module.handlers[place].kind == kind) view_lines_module.handlers[place].handle(&view, &head, payload, &out);
+        if (view_lines_module.handlers[place].kind != sent_event->kind) continue;
+        view_lines_module.handlers[place].handle(&view, &head, sent_event->payload, &out);
     }
 }
 
 void lines_direct_run(const books_answered *answered, const lines_direct *given, lines_capture *capture) {
-    direct_call(BOOKS_ANSWERED_LINES, answered, (uint32_t)sizeof *answered, given, capture);
+    direct_payload sent_event = {BOOKS_ANSWERED_LINES, answered, (uint32_t)sizeof *answered};
+    direct_call(&sent_event, given, capture);
 }
 
 void lines_direct_batch(const books_answered_batch *answered, const lines_direct *given, lines_capture *capture) {
-    direct_call(BOOKS_ANSWERED_BATCH, answered, (uint32_t)sizeof *answered, given, capture);
+    direct_payload sent_event = {BOOKS_ANSWERED_BATCH, answered, (uint32_t)sizeof *answered};
+    direct_call(&sent_event, given, capture);
 }
