@@ -5,6 +5,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/rt/evhost/tests/kit.h"
+#include "lib/rt/evhost/tests/wide.h"
 
 enum { FILE_COPY_BYTES = 256 * 1024, MAX_INPUTS = 32 };
 
@@ -122,11 +123,20 @@ static void t_order_group_closes_after_a_refused_step(ctest_t *test) {
     CHECK_EQ_U64(test, evinbox_count(&kit_host.inboxes[FRONT]), 1);
 }
 
+static evhost_rc push_largest_bulk(uint64_t value) {
+    static _Alignas(8) unsigned char payload[sizeof(wide_bulk) + BULK_TAIL_MAX];
+    wide_bulk bulk = {.value = value, .act = 0, .tail_bytes = BULK_TAIL_MAX, .reserved = 0};
+    evhost_input input = kit_input(VENUE, HALL_BULK, payload, sizeof payload);
+    memset(payload, 'b', sizeof payload);
+    memcpy(payload, &bulk, sizeof bulk);
+    return evhost_push(&kit_host, &input);
+}
+
 static void t_order_group_closes_when_a_ready_system_does_not_fit(ctest_t *test) {
     evhost_ran ran;
-    open_with_steps(test, &pair_roomy_application, 8);
-    CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(2, ACT_REPLY), EVHOST_OK);
+    open_with_steps(test, &wide_application, 8);
+    CHECK_EQ_I64(test, push_largest_bulk(1), EVHOST_OK);
+    CHECK_EQ_I64(test, push_largest_bulk(2), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, &ran), EVHOST_OK);
     CHECK_EQ_U64(test, ran.steps, 1);
     CHECK_EQ_I64(test, evhost_run(&kit_host, &ran), EVHOST_OK);

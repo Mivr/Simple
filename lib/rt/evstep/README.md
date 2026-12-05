@@ -57,11 +57,47 @@ against the same states gives the same bytes. `evstep.h` is a byte-for-byte copy
 | Result | When (in this order) |
 |---|---|
 | `EVSTEP_ARG` | a NULL argument; a NULL or unbuilt plan; a system past the plan's systems; `scratch` not 8-aligned, or NULL with `scratch_bytes > 0`; `scratch_bytes` below the largest `scratch_bytes` of a module of the system; `area->bytes` NULL or not 8-aligned; `area->used` not a multiple of 8 or above `area->cap`; an `origin` whose system is 0 or the input's own system number; `seq` 0 or above `UINT64_MAX - EV_MAX_STEP_BYTES`; `payload` inside `[area->bytes, area->bytes + area->cap)` |
-| `EVSTEP_NO_ROOM` | `area->cap - area->used < evplan_step_bytes(system)`, computed in 64 bits |
+| `EVSTEP_NO_ROOM` | `area->cap - area->used` is below the step's reservation ("The reservation of a step", below), computed in 64 bits |
 | `EVSTEP_NOT_INPUT` | a kind with no entry in the system; a driver input (`origin` NULL) whose kind lacks `EVPLAN_INPUT`; a routed input whose kind lacks `EVPLAN_ROUTED_IN` and is not `rt.step_refused` |
 | `EVSTEP_INVALID` | the payload fails `evcat_layout`, or `evcat_values` unless `stored` |
-| `EVSTEP_NO_ROOM` | the input record plus `EV_STEP_REFUSAL_BYTES` does not fit `step_bytes` (only a bench-mode plan, which does not check budgets, can reach this) |
+| `EVSTEP_NO_ROOM` | the input record plus `EV_STEP_REFUSAL_BYTES` does not fit the reservation (only a bench-mode plan, which does not check budgets, can reach this) |
 | `EVSTEP_ARG` | with `check_states`: a non-zero byte in `[area->used, area->cap)`. Checked last, because it is the one check that reads the whole free area, so the cheaper results above win when both apply |
+
+### The reservation of a step (P714, ruling BN3)
+
+`uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, bool routed)` is the one place
+the rule lives: `evstep_run` checks room, input size and the reserve limit with it, and the host
+(`evhost_group_fits`) closes a group with it, so both always use the same number. It returns, with
+`bound = evplan_step_bound(plan, system, kind, routed)`:
+
+| Case | Reservation |
+|---|---|
+| strict plan and bounded: `bound > 0` and `bound + EV_STEP_REFUSAL_BYTES <= step_bytes` | `bound + EV_STEP_REFUSAL_BYTES` |
+| a plan not built strict (`EVWIRE_BENCH`) | `step_bytes` |
+| bound unknown (0: no such system, unbuilt plan, or a kind that is not a start in that form) or too near `step_bytes` (`bound + 80 > step_bytes`) | `step_bytes` (0 for an unknown system or a NULL plan) |
+
+A step reserves, checks and limits itself by the bound of its own start kind, not by its system's `step_bytes`:
+`reservation = evplan_step_bound(plan, system, kind, routed) + EV_STEP_REFUSAL_BYTES`, `routed` when the input has
+an `origin`. The bound is the plan's static worst case of the step (section 3.6): the input record at its largest
+(`48 + round8(fixed + tail max)`, 16 more as a RECEIVED record) plus, for every handler of every record of the
+cascade, `most` records of each declared emit at their largest; a routed `rt.step_refused` is at least its 96-byte
+RECEIVED record. Seals live inside the record overhead. The one term the bound leaves out is the refusal record a
+refused step adds after its input (80 bytes), so the reservation adds it and the limit of every `reserve` is
+`start + bound`. Where the plan was built in bench mode (`evtest`, the bench plans of the tests: budgets are not
+checked there and `evtest` defines the step budget as its area), the bound is 0 (a kind that is not a start: the
+step is `EVSTEP_NOT_INPUT`) or the bound plus 80 exceeds `step_bytes`, the reservation is `step_bytes`, so those
+results and their order are what they were. The host and the replay always build strict plans. In a strict plan finding 24 guarantees
+`bound + 80 <= step_bytes`, so no step reserves more than before.
+
+Why a correct module never reaches the limit and a defective one is refused as before: `reserve` refuses an
+undeclared kind, a count past `most` (per call and emit row) and a length outside the entry before it looks at the
+limit, and the checks at return parse each committed record within the call's bytes; so every record a step can
+commit is at most its entry's largest record, at most `most` of them per handler call, from exactly the handlers the
+plan's bound sums. A step that passes those checks writes at most its bound. `EV_REFUSED_OVER_BUDGET` is reachable
+only through a plan whose rows changed after its build (`a_step_writing_past_its_bound_is_refused_over_budget`).
+The bound is two table lookups (`evplan_step_bound`), so nothing is kept ready and no memory is added.
+`evstep_call` keeps `step_bytes - 80`: it stores no input, its plans are bench plans, and its budget is defined as
+an upper bound, not as a step's room.
 
 ### The step's `ev_out`
 
@@ -71,7 +107,7 @@ against the same states gives the same bytes. `evstep.h` is a byte-for-byte copy
 | `reserve` | `EV_REFUSED_UNDECLARED_EMIT` | `kind`, a slot relocated for the instance first, is not in this handler row's emits (after relocation), or has no entry in the system; an inert or past-the-end slot relocates to `EV_NO_KIND` |
 | `reserve` | `EV_REFUSED_TOO_MANY_EMITS` | this call already committed `most` records of `kind` |
 | `reserve` | `EV_REFUSED_BAD_LENGTH` | `len` outside `[fixed_bytes, fixed_bytes + tail_max_bytes]` of the kind's entry |
-| `reserve` | `EV_REFUSED_OVER_BUDGET` | the record would pass `start + step_bytes - EV_STEP_REFUSAL_BYTES` |
+| `reserve` | `EV_REFUSED_OVER_BUDGET` | the record would pass `start + reservation - EV_STEP_REFUSAL_BYTES` |
 | `reserve` | success | writes frame and head (`len`, real `kind`, `reserved` 0, `seq` 0, `cause` = handled record's `seq`, `time_us` = step time), zeroes payload and padding, returns the payload |
 | `commit` | `EV_REFUSED_COMMIT_WITHOUT_RESERVE` | no open reservation |
 | `commit` | success | closes the reservation; nothing is checked yet |
@@ -111,7 +147,7 @@ is input `seq + 2`, and the states have folded part of the step: the caller must
 | `EV_REFUSED_INVALID_EMIT` | a committed record that fails a check at return (layout, values, non-zero reserved bytes or padding, a changed head); with `check_states`, a non-zero byte past what the call committed | the calling instance | the handled record's | the failing record's kind; `EV_NO_KIND` for a byte past the records |
 | `EV_REFUSED_OPEN_RESERVATION` | reserving while a reservation is open, or returning with one open | the calling instance | the handled record's | the kind asked for, or the open one |
 | `EV_REFUSED_COMMIT_WITHOUT_RESERVE` | committing with no open reservation (twice for one reserve included) | the calling instance | the handled record's | `EV_NO_KIND` |
-| `EV_REFUSED_OVER_BUDGET` | reserving past `start + step_bytes - 80` | the calling instance | the handled record's | that kind |
+| `EV_REFUSED_OVER_BUDGET` | reserving past `start + reservation - 80` | the calling instance | the handled record's | that kind |
 | `EV_REFUSED_STATE_CHANGED` | with `check_states`, during a handler call: any state object of any system changed, a byte of the engine scratch past the module's size, or the plan (its object, kind rows, references or instances, views included) | the calling instance | the handled record's | `EV_NO_KIND` |
 | `EV_REFUSED_SEAL_BROKEN` | with `check_states`, the step's bytes before the call changed during it (the input, the handled record or any earlier record of the step, resealed or not) | the calling instance | the handled record's | `EV_NO_KIND` |
 | `EV_REFUSED_BLOB_WINDOWS` | a handler call asked for a third blob window: a third request that reaches the blob function (a named hash; found or missing) in one call | the calling instance | the handled record's | `EV_NO_KIND` |
@@ -250,8 +286,8 @@ fixed 4 KiB per call, so the area size now costs two passes per step (the entry 
 
 A step always ends:
 
-- every reservation needs `end + size <= start + step_bytes - 80`, so the records of a step are bounded by
-  `step_bytes / 48`; the loop over records advances by at least 48 bytes per record and stops at the end;
+- every reservation needs `end + size <= start + reservation - 80`, and the reservation is at most `step_bytes`, so
+  the records of a step are bounded by `step_bytes / 48`; the loop over records advances by at least 48 bytes per record and stops at the end;
 - each record has at most `handler_count + fold_count` references, each called once, and the counts come from the
   plan's tables (at most 65,535 each);
 - the checks at return walk only `[first, end)` of the call, advancing by each record's size (at least 48 bytes), and
@@ -289,8 +325,8 @@ Section 3.8 adopted the merged engine's choices; each is implemented as stated t
 - `EVSTEP_ARG` also covers: `used` not a multiple of 8, `seq` 0 or within `EV_MAX_STEP_BYTES` of `UINT64_MAX` (the
   numbers of the step must not wrap), an origin naming system 0 or the input's own system, a payload inside the
   area, and an engine scratch smaller than the largest `scratch_bytes` of a module of the system (already so).
-- An input record that cannot fit `step_bytes` together with the refusal is `EVSTEP_NO_ROOM`, checked after
-  `EVSTEP_INVALID` (already so).
+- An input record that cannot fit the step's reservation together with the refusal is `EVSTEP_NO_ROOM`, checked
+  after `EVSTEP_INVALID` (already so; the reservation replaced `step_bytes` in P714).
 - A record of the step that no longer parses when the loop reaches it refuses with `EV_REFUSED_SEAL_BROKEN` whatever
   `check_states` is (already so); it and the step-end check name no instance (`EV_NO_INSTANCE`) and the input's kind
   and `seq`. A change caught around a call names the calling instance and the handled record (new).

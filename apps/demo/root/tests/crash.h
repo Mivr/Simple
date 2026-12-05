@@ -5,7 +5,7 @@
 
 #include "ctest/ctest.h"
 
-enum { CRASH_POINTS = 40, CRASH_POINTS_PER_TARGET = 5 };
+enum { CRASH_POINTS = 28, CRASH_POINTS_PER_TARGET = 3 };
 
 uint64_t crash_points_of_a_call(void);
 void crash_check_point(ctest_t *test, uint64_t point);

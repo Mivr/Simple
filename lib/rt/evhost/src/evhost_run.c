@@ -42,22 +42,27 @@ static evhost_rc link_step(evhost_group *group, uint16_t system, const evlink_de
     return EVHOST_OK;
 }
 
+static uint16_t inbox_kind(const evinbox *inbox) {
+    evinbox_entry entry;
+    return evinbox_peek(inbox, &entry) ? entry.kind : EV_NO_KIND;
+}
+
 static evhost_rc take_turn(evhost_group *group, uint16_t system, bool *took, bool *full) {
     evhost *host = group->host;
     evlink_delivery delivery;
     bool link_ready = false;
+    bool from_inbox;
     evhost_rc result = link_state(host, system, &delivery, &link_ready);
     *took = false;
     if (result != EVHOST_OK) return result;
     if (!evinbox_sound(&host->inboxes[system])) return EVHOST_DAMAGED;
     if (!link_ready && evinbox_count(&host->inboxes[system]) == 0) return EVHOST_OK;
-    if (!evhost_group_fits(group, system)) {
-        *full = true;
-        return EVHOST_OK;
-    }
+    from_inbox = evinbox_first(&host->inboxes[system], link_ready);
+    *full = !evhost_group_fits(group, system, from_inbox ? inbox_kind(&host->inboxes[system]) : delivery.kind,
+                               !from_inbox);
+    if (*full) return EVHOST_OK;
     *took = true;
-    if (evinbox_first(&host->inboxes[system], link_ready)) return inbox_step(group, system);
-    return link_step(group, system, &delivery);
+    return from_inbox ? inbox_step(group, system) : link_step(group, system, &delivery);
 }
 
 static bool group_open(const evhost_group *group, bool full, uint16_t idle, uint16_t count) {

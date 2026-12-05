@@ -71,6 +71,18 @@ c_test(name = "evstep_fold_guard_test", srcs = ["tests/evstep_fold_guard_test.c"
 c_test(name = "evstep_blob_test", srcs = ["tests/evstep_blob_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
 c_library(
+    name = "fill",
+    srcs = ["tests/fill.c"],
+    headers = ["tests/fill.h"],
+    exported_deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+    ],
+)
+
+c_test(name = "evstep_reserve_test", srcs = ["tests/evstep_reserve_test.c"] + _TEST_SRCS, deps = _TEST_DEPS + [":fill"])
+
+c_library(
     name = "flip",
     srcs = ["tests/flip.c"],
     headers = ["tests/flip.h"],

@@ -61,7 +61,7 @@ static evhost_rc started_step(evhost_group *group, uint16_t system) {
     evstep_input input = {.system = system, .stored = false, .origin = NULL, .payload = payload};
     evhost_rc result = EVHOST_OK;
     memcpy(payload, &starts, sizeof payload);
-    if (!evhost_group_fits(group, system)) result = flush(group);
+    if (!evhost_group_fits(group, system, EV_KIND_STARTED, false)) result = flush(group);
     if (result != EVHOST_OK) return result;
     input.head = (ev_head){.len = EVHOST_STARTED_BYTES, .kind = EV_KIND_STARTED, .reserved = 0,
                            .seq = host->next_seq[system], .cause = 0, .time_us = evhost_wall_stamp(host)};

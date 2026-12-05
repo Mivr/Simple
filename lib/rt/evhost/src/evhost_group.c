@@ -28,9 +28,9 @@ void evhost_group_start(evhost_group *group, evhost *host) {
     group->refused_system = EVHOST_NONE;
 }
 
-bool evhost_group_fits(const evhost_group *group, uint16_t system) {
+bool evhost_group_fits(const evhost_group *group, uint16_t system, uint16_t kind, bool routed) {
     uint64_t room = (uint64_t)group->area.cap - group->area.used;
-    return room >= evplan_step_bytes(&group->host->plan, system);
+    return room >= evstep_reservation(&group->host->plan, system, kind, routed);
 }
 
 static uint32_t mix(uint32_t digest, uint32_t value) {
