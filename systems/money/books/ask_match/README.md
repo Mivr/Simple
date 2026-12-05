@@ -133,7 +133,7 @@ from the input, after every stored count is set at an extreme (0, 1, cap - 1, ca
 output. Every output is checked with `evcat_layout` and `evcat_values`. One input in about 128 goes through the kit,
 the rest straight to the handler; inputs shorter than the 64-byte header are padded with zeros.
 
-The standard run (`-seed=1 -runs=200000`) ends clean in about five minutes on the fuzz-mode binary run locally.
+The standard run (`-seed=1 -runs=200000`) ends clean in 225 s on the fuzz-mode binary run locally (machine loaded).
 
 ## Mutation check
 
