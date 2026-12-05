@@ -52,6 +52,8 @@ c_library(
         "//lib/rt/evreplay:evreplay",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/invoices/catalog:catalog",
         "//systems/money/pos/catalog:catalog",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
         "//systems/venue/people/catalog:catalog",
@@ -59,6 +61,7 @@ c_library(
     exported_deps = [
         ":money",
         ":old",
+        ":oldlog",
         "//lib/rt/rawfile:rawfile",
         "//tools/convert/frame:frame",
     ],
@@ -153,8 +156,66 @@ c_library(
     exported_deps = ["//tools/convert/frame:frame"],
 )
 
+c_library(
+    name = "oldlog",
+    srcs = ["tests/money_oldlog.c"],
+    headers = ["tests/money_oldlog.h"],
+    deps = [
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/rawfile:rawfile",
+        "//tools/convert/frame:frame",
+    ],
+)
+
+c_library(
+    name = "fuzz_gen",
+    srcs = ["tests/money_fuzz_gen.c"],
+    headers = ["tests/money_fuzz_gen.h"],
+    deps = [
+        ":old",
+        ":oldlog",
+        "//lib/ds/textparts:textparts",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+        "//tools/convert/frame:frame",
+    ],
+)
+
+c_library(
+    name = "generated",
+    srcs = ["tests/money_generated.c"],
+    headers = ["tests/money_generated.h"],
+    deps = [
+        ":fuzz_gen",
+        ":old",
+        ":oldlog",
+    ],
+)
+
+c_library(
+    name = "old_sales",
+    srcs = ["tests/money_old_sales.c"],
+    headers = ["tests/money_old_sales.h"],
+    deps = [
+        ":generated",
+        "//systems/club/money/sales:sales",
+    ],
+)
+
+c_test(name = "money_old_nights_test", srcs = ["tests/money_old_nights_test.c"], deps = [
+    ":generated",
+    ":old_sales",
+    ":oldlog",
+])
+
+c_test(name = "money_real_test", srcs = ["tests/money_real_test.c"], deps = _TEST_DEPS + [":generated"])
+
 c_fuzz(
     name = "money_fuzz",
     srcs = ["tests/money_fuzz.c"],
-    deps = _TEST_DEPS + [":fuzz_checks"],
+    deps = _TEST_DEPS + [
+        ":fuzz_checks",
+        ":fuzz_gen",
+        ":generated",
+    ],
 )

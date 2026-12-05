@@ -7,7 +7,6 @@
 #include "systems/money/money/catalog/money_catalog.h"
 #include "systems/money/pos/catalog/pos_catalog.h"
 #include "tools/convert/money/old/old_pos.h"
-#include "tools/convert/money/tests/money_app.h"
 #include "tools/convert/money/tests/money_kit.h"
 
 enum { POKES = 6, KEY = 11, GROUP = 3, CHANGE = 5 };
@@ -99,17 +98,6 @@ static void t_a_set_reserved_byte_stops(ctest_t *test) {
     CHECK(test, kit_convert(&report) != CONVERT_OK);
 }
 
-static void t_the_real_pos_catalog_is_a_second_call_entry(ctest_t *test) {
-    unsigned char payload[CONVERT_OLD_PAYLOAD_BYTES];
-    convert_report report;
-    fill(&CASES[2], payload);
-    CHECK(test, kit_reset());
-    kit_use(&money_real_pos_app);
-    kit_log(OLD_POS_ITEM_GONE, 0, payload, CASES[2].bytes);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_CALL_ENTRY);
-    kit_use(&money_test_app);
-}
-
 CTEST_SUITE("money_convert_pos", {"item_set_is_copied", t_item_set_is_copied}, {"item_named_is_copied", t_item_named_is_copied},
             {"item_gone_is_copied", t_item_gone_is_copied}, {"item_dropped_is_copied", t_item_dropped_is_copied},
             {"group_set_is_copied", t_group_set_is_copied}, {"group_dropped_is_copied", t_group_dropped_is_copied},
@@ -120,5 +108,4 @@ CTEST_SUITE("money_convert_pos", {"item_set_is_copied", t_item_set_is_copied}, {
             {"category_change_set_is_copied", t_category_change_set_is_copied},
             {"category_applied_is_copied", t_category_applied_is_copied},
             {"category_failed_is_copied", t_category_failed_is_copied},
-            {"category_dropped_is_copied", t_category_dropped_is_copied}, {"a_set_reserved_byte_stops", t_a_set_reserved_byte_stops},
-            {"the_real_pos_catalog_is_a_second_call_entry", t_the_real_pos_catalog_is_a_second_call_entry})
+            {"category_dropped_is_copied", t_category_dropped_is_copied}, {"a_set_reserved_byte_stops", t_a_set_reserved_byte_stops})

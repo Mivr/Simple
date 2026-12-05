@@ -88,6 +88,19 @@ order, at the time of that night's last record (rule `EXACT`). `night_figures_af
 three nights and checks the figures; `money_old_figures_test` folds the same fixture into the old sales code and checks
 the same values (source, final, the hour cells), so the new figures equal what the old code shows.
 
+The differential over generated logs: the old sales library (`systems/club/money/sales`) and the new one
+(`systems/money/money/sales`, which the converter's second pass calls) define the same global names (`sales_module`,
+`sales_kept_of`, `sales_kept_matches`, `sales_normalise`, `sales_receipt_problem`), so no binary can link both. The two
+sides are therefore joined by one pinned result (`pinned_figures` in `tests/money_generated.c`): 300 old Money logs are
+generated from seeds 1 to 300 by the fuzz's generator (`tests/money_fuzz_gen.c`, shaped records only, no broken
+record), and for every night a receipt or night total of the log touches, the source, the final flag and the 48 hour
+cells are added into one FNV-1a digest, with counts beside it (1,510 nights, 1,151 from receipts, 175 from totals, 1,107
+final, 177 hour cells with receipts). `the_old_code_gives_the_pinned_figures` (`money_old_nights_test`, which links the
+old library and not the converter) folds each log through the old `sales_fold` and reads `sales_night`,
+`sales_night_final` and `sales_night_hours`; `the_new_figures_equal_the_old_pinned_figures` (`money_real_test`) converts
+each log with the real Money catalogs (every one converts) and reads the written `money.sales_night_figures`. Both must
+give the pinned digest and counts, so the old and the new figures are equal on every night of every log.
+
 ## Fuzz
 
 `tests/money_fuzz.c`: up to 48 old records, raw (any stored kind, any bytes) or shaped (calls, receipts, totals, ledger
@@ -97,7 +110,9 @@ unknown command, a request without a reason), a pool preset near its capacity. O
 mapping directly. Checks: only the expected results; a shaped log with a broken record stops; any other shaped log converts or stops only on a pool, with the named pool
 and a value past it; no module refused a text; every written ledger and payreq tail has the length its head declares
 and the letters the shaped records wrote; `text_missing` exactly when the note is not whole; one figures record per
-touched night.
+touched night, and on the frame path (shaped inputs) one figures record for exactly the nights the old log touches. The
+old code's own figures are not compared inside the fuzz: it cannot link the old sales library (above); the pinned
+differential covers that.
 
 ```
 buck2 build //tools/convert/money:money_fuzz__bin --target-platforms toolchains//:linux_fuzz --show-full-output
@@ -120,9 +135,9 @@ Each mutant below was built in release mode with the tests and in fuzz mode, the
 
 ## Ambiguities and choices
 
-- The real `money.pos` catalog declares `pos.imported_call` besides `money.imported_call`; the frame refuses a system
-  with two (`CONVERT_CALL_ENTRY`, test `the_real_pos_catalog_is_a_second_call_entry`). The tests use a local pos catalog
-  of the same 35 kinds without it. The fix belongs to the frame or the pos catalog.
+- Ruling BT1: Money has one imported call, `money.imported_call`; `pos.imported_call` was removed from `money.pos`. The
+  test application holds the real Money catalogs (`money`, `pos`, `bank`, `books`, `invoices`; `money.foreign` needs
+  owning modules, which a converter has not), test `the_real_money_catalogs_convert`.
 - `payreq.added` with `reason_len` 0 stops: the old command refused it and the new fold refuses it with
   `text_missing` 0.
 - The pool check is conservative: it counts every byte of the text against the pool before the fold sees it.

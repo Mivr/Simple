@@ -4,6 +4,5 @@
 #include "lib/rt/evdecl/evdecl.h"
 
 extern const ev_application money_test_app;
-extern const ev_application money_real_pos_app;
 
 #endif

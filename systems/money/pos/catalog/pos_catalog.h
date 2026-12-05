@@ -46,15 +46,14 @@ enum {
     POS_CATEGORY_DROPPED = POS_SCOPE * EV_SCOPE_KINDS + 32,
     POS_ANSWERED_PRODUCTS = POS_SCOPE * EV_SCOPE_KINDS + 33,
     POS_ANSWERED_CATEGORIES = POS_SCOPE * EV_SCOPE_KINDS + 34,
-    POS_IMPORTED_CALL = POS_SCOPE * EV_SCOPE_KINDS + 35,
-    POS_CLOCK_TICK = POS_SCOPE * EV_SCOPE_KINDS + 36,
-    POS_CALL_ASKED = POS_SCOPE * EV_SCOPE_KINDS + 37,
-    POS_CALL_REPLY = POS_SCOPE * EV_SCOPE_KINDS + 38,
-    POS_DECLARE_ROW = POS_SCOPE * EV_SCOPE_KINDS + 39,
-    POS_CLOCK_WAKE = POS_SCOPE * EV_SCOPE_KINDS + 40
+    POS_CLOCK_TICK = POS_SCOPE * EV_SCOPE_KINDS + 35,
+    POS_CALL_ASKED = POS_SCOPE * EV_SCOPE_KINDS + 36,
+    POS_CALL_REPLY = POS_SCOPE * EV_SCOPE_KINDS + 37,
+    POS_DECLARE_ROW = POS_SCOPE * EV_SCOPE_KINDS + 38,
+    POS_CLOCK_WAKE = POS_SCOPE * EV_SCOPE_KINDS + 39
 };
 
-enum { POS_OWN_ENTRIES = 36, POS_LIBRARIES = 3, POS_ENTRIES = 41, POS_INPUTS = 11, POS_REQUESTS = 5, POS_FACTS = 17 };
+enum { POS_OWN_ENTRIES = 35, POS_LIBRARIES = 3, POS_ENTRIES = 40, POS_INPUTS = 11, POS_REQUESTS = 5, POS_FACTS = 17 };
 
 enum {
     POS_TOOL_LIST_PRODUCTS = 0,
@@ -105,7 +104,6 @@ extern const ev_entry pos_category_failed_entry;
 extern const ev_entry pos_category_dropped_entry;
 extern const ev_entry pos_answered_products_entry;
 extern const ev_entry pos_answered_categories_entry;
-extern const ev_entry pos_imported_call_entry;
 extern const ev_catalog pos_catalog;
 extern const declare_tool pos_rows[];
 extern const declare_table pos_table;

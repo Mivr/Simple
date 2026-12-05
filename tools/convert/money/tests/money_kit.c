@@ -4,7 +4,6 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
-#include "lib/ds/textparts/textparts.h"
 #include "lib/rt/evreplay/evreplay.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
@@ -20,10 +19,6 @@ enum {
     MEMORY_BYTES = 18874368,
     MOVED_BYTES = 8388608,
     READ_BYTES = 4194304 + RAWFILE_COMMIT_BYTES + 8,
-    LOG_MAX = 1048576,
-    RECORD_BYTES = 104,
-    HEADER_BYTES = 32,
-    HEADER_CRC_AT = 28,
     RNG_SEED = 17
 };
 
@@ -46,9 +41,6 @@ static _Alignas(16) unsigned char new_storage[NEW_DATA_BYTES + STORAGE_SLACK];
 static _Alignas(16) unsigned char memory[MEMORY_BYTES];
 static _Alignas(16) unsigned char moved[MOVED_BYTES];
 static _Alignas(16) unsigned char read_buffer[READ_BYTES];
-static unsigned char log_image[LOG_MAX];
-static uint64_t log_size;
-static uint64_t log_next_seq;
 static const ev_application *chosen_application = &money_test_app;
 
 static const char OLD_NAME[] = "old.log";
@@ -63,26 +55,6 @@ static core_str_t name_of(const char *text) {
     return name;
 }
 
-static void store(unsigned char *bytes, uint64_t value, uint32_t count) {
-    for (uint32_t index = 0; index < count; index++) bytes[index] = (unsigned char)(value >> (8u * index));
-}
-
-static void log_start(void) {
-    memset(log_image, 0, HEADER_BYTES);
-    memcpy(log_image, "DLOG1", 5);
-    store(log_image + 8, 1, 4);
-    store(log_image + 12, RECORD_BYTES, 4);
-    store(log_image + 16, 1, 8);
-    store(log_image + HEADER_CRC_AT, rawfile_crc32c(log_image, HEADER_CRC_AT), 4);
-    log_size = HEADER_BYTES;
-    log_next_seq = 1;
-}
-
-const unsigned char *kit_log_bytes(uint64_t *size) {
-    *size = log_size;
-    return log_image;
-}
-
 bool kit_reset(void) {
     bool ready = simfs_init(&old_fs, old_storage, sizeof old_storage, OLD_FILES, OLD_DATA_BYTES);
     ready = simfs_init(&new_fs, new_storage, sizeof new_storage, NEW_FILES, NEW_DATA_BYTES) && ready;
@@ -90,41 +62,8 @@ bool kit_reset(void) {
     money_convert_reset(&kit_money);
     mappings[0] = money_convert_mapping(&kit_money);
     memset(kit_records, 0, sizeof kit_records);
-    log_start();
+    kit_log_reset();
     return ready;
-}
-
-void kit_log_raw(const kit_old *old) {
-    unsigned char *record = log_image + log_size;
-    if (log_size + RECORD_BYTES > sizeof log_image || old->bytes > CONVERT_OLD_PAYLOAD_BYTES) return;
-    memset(record, 0, RECORD_BYTES);
-    store(record, old->type, 2);
-    record[2] = old->version;
-    store(record + 4, old->corr, 4);
-    store(record + 8, log_next_seq, 8);
-    store(record + 16, log_next_seq * 3u, 8);
-    if (old->bytes > 0) memcpy(record + 24, old->payload, old->bytes);
-    store(record + 96, rawfile_crc32c(record, 96), 4);
-    store(record + 100, log_next_seq, 4);
-    log_size += RECORD_BYTES;
-    log_next_seq++;
-}
-
-void kit_log(uint16_t type, uint32_t corr, const void *payload, uint32_t bytes) {
-    kit_old old = {type, KIT_VERSION, corr, payload, bytes};
-    kit_log_raw(&old);
-}
-
-uint32_t kit_log_called(uint32_t person, int64_t now) {
-    unsigned char payload[16];
-    uint32_t corr = (uint32_t)log_next_seq;
-    memset(payload, 0, sizeof payload);
-    store(payload, person, 4);
-    store(payload + 4, 2, 2);
-    store(payload + 6, 1, 2);
-    store(payload + 8, (uint64_t)now, 8);
-    kit_log(CONVERT_OLD_CALLED, corr, payload, sizeof payload);
-    return corr;
 }
 
 static ports_kfs_err_t kit_move(void *context, core_str_t source, core_str_t target) {
@@ -161,6 +100,8 @@ static convert_config config_of(void) {
 convert_rc kit_convert(convert_report *report) {
     convert_config config = config_of();
     ports_kfs_t files = simfs_port(&old_fs);
+    uint64_t log_size = 0;
+    const unsigned char *log_image = kit_log_bytes(&log_size);
     if (files.ops->replace(files.ctx, name_of(OLD_NAME), log_image, (size_t)log_size, 0600) != PORTS_KFS_OK) {
         return CONVERT_OLD_IO;
     }
@@ -259,19 +200,4 @@ int kit_one(uint16_t type, const void *payload, uint32_t bytes, uint16_t kind) {
     kit_log(type, 0, payload, bytes);
     if (kit_convert(&report) != CONVERT_OK || kit_read() <= 0) return -1;
     return kit_find(kind, 0);
-}
-
-uint32_t kit_log_text(const kit_text *text) {
-    core_str_t whole = {text->text, strlen(text->text)};
-    uint32_t count = (uint32_t)textparts_count(whole);
-    uint32_t logged = 0;
-    for (uint32_t index = 0; index < count && index < text->parts; index++) {
-        textparts_part_t part;
-        if (!textparts_make(whole, index, &part)) return logged;
-        store(part.owner, text->owner, 4);
-        part.field = text->field;
-        kit_log(text->type, text->corr, &part, sizeof part);
-        logged++;
-    }
-    return logged;
 }
