@@ -111,6 +111,36 @@ static void tie_go_seq(fuzz_reader *reader, unsigned char *bytes) {
     if ((pick & 8u) != 0) memcpy(bytes, &seq, sizeof seq);
 }
 
+static void spoil_next(viva_parse_next *next, uint8_t pick) {
+    static const uint32_t edges[] = {0, 1, 832, 833, 128, 129, OUTCALL_ANSWER_MAX, OUTCALL_ANSWER_MAX + 1u};
+    uint32_t edge = edges[(pick >> 3) % (sizeof edges / sizeof edges[0])];
+    if ((pick & 7u) == 1u) next->arg[pick % VIVA_ARG_BYTES] ^= 1u;
+    if ((pick & 7u) == 2u) next->operation = (uint16_t)(next->operation % VIVA_OP_TOKEN + 1u);
+    if ((pick & 7u) == 3u) next->phase ^= 1u;
+    if ((pick & 7u) == 4u) next->offset = edge;
+    if ((pick & 7u) == 5u) next->rows = edge;
+    if ((pick & 7u) == 6u) next->call ^= 1u;
+}
+
+static void shape_next(fuzz_reader *reader, unsigned char *bytes) {
+    viva_parse_next next;
+    const viva_parse_book *book = NULL;
+    uint8_t pick = take_byte(reader);
+    memcpy(&next, bytes, sizeof next);
+    for (uint32_t slot = 0; slot < VIVA_PARSE_CALLS; slot++) {
+        if (next.go_seq != 0 && state.calls[slot].go_seq == next.go_seq) book = &state.calls[slot];
+    }
+    if (book == NULL || (pick & 0x80u) != 0) return;
+    next.call = book->call;
+    next.operation = book->operation;
+    next.phase = book->operation == VIVA_OP_BENEFICIARIES ? 1u : 0u;
+    next.offset = 1u + (uint32_t)take_byte(reader);
+    next.rows = (uint32_t)take_byte(reader) % 130u;
+    memcpy(next.arg, book->arg, sizeof next.arg);
+    spoil_next(&next, pick);
+    memcpy(bytes, &next, sizeof next);
+}
+
 static void fold_stored(fuzz_reader *reader) {
     const ev_selector *selector = &viva_parse_module.selectors[0];
     const ev_fold *row = &selector->folds[take_byte(reader) % selector->fold_count];
@@ -118,6 +148,7 @@ static void fold_stored(fuzz_reader *reader) {
     take(reader, payload, row->least);
     widen(reader, payload, row->least);
     if (row->kind != VIVA_OUTCALL_GO && row->kind != EV_KIND_STARTED) tie_go_seq(reader, payload);
+    if (row->kind == VIVA_PARSE_NEXT) shape_next(reader, payload);
     row->fold(&state, &head, payload);
     model_fold(&model, row->kind, payload, head.seq);
     fuzz_require(memcmp(&state, &model, sizeof state) == 0);
