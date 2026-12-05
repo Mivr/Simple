@@ -7,7 +7,6 @@
 
 static bool decides(const drvclock *clock_driver, const drvclock_state *state) {
     uint32_t second = clock_driver->now_s;
-    if (state->holding) return false;
     if (clock_driver->config.mode == DRVCLOCK_DENSE) return !state->ticked || second > state->last_s;
     return state->due_s != 0 && state->due_s <= second && second > state->last_s;
 }
