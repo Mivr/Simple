@@ -39,12 +39,16 @@ bool evtest_outputs_hold(const evtest *bench) {
 }
 
 uint32_t evtest_output_count(const evtest *bench) {
-    return evtest_ready(bench) ? bench->outputs : 0;
+    evtest_scan scan;
+    if (!evtest_ready(bench)) return 0;
+    if (bench->need.need == NULL) return bench->outputs;
+    return evtest_scan_outputs(bench, &scan) ? scan.visible : 0;
 }
 
 bool evtest_output(const evtest *bench, uint32_t index, ev_head *head, const unsigned char **payload) {
     rawfile_record record;
-    bool found = evtest_record_at(bench, index, &record);
+    bool found = !evtest_ready(bench) || bench->need.need == NULL ? evtest_record_at(bench, index, &record)
+                                           : evtest_visible_at(bench, index, &record);
     if (head != NULL) *head = found ? record.head : (ev_head){0};
     if (payload != NULL) *payload = found ? record.payload : NULL;
     return found;

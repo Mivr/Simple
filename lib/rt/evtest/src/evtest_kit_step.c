@@ -96,7 +96,7 @@ static evtest_rc finished(evtest_kit *kit, evstep_rc stepped, const evstep_resul
     return stepped == EVSTEP_DONE ? EVTEST_OK : EVTEST_REFUSED;
 }
 
-evtest_rc evtest_kit_step_run(evtest_kit *kit, const evtest_event *event) {
+static evtest_rc step_plain(evtest_kit *kit, const evtest_event *event) {
     evstep_result result;
     evstep_rc stepped;
     evtest_drop_outputs(&kit->bench);
@@ -104,6 +104,16 @@ evtest_rc evtest_kit_step_run(evtest_kit *kit, const evtest_event *event) {
     stepped = run(kit, event, &result);
     if (stepped != EVSTEP_DONE && stepped != EVSTEP_REFUSED) return failed(stepped);
     return finished(kit, stepped, &result, event->stored);
+}
+
+evtest_rc evtest_kit_step_run(evtest_kit *kit, const evtest_event *event) {
+    evtest_need_before before;
+    evtest_rc ran;
+    if (kit->bench.need.need == NULL) return step_plain(kit, event);
+    evtest_need_begin(kit, event, &before);
+    ran = step_plain(kit, event);
+    if (ran != EVTEST_OK && ran != EVTEST_REFUSED) return ran;
+    return evtest_need_end(kit, event, &before, ran);
 }
 
 evtest_rc evtest_kit_step(evtest_kit *kit, const evtest_event *event) {

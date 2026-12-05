@@ -11,6 +11,12 @@
 enum { EVTEST_SYSTEM = 0 };
 
 typedef struct {
+    uint32_t wakes;
+    uint32_t visible;
+    evtest_wake_record first;
+} evtest_scan;
+
+typedef struct {
     const ev_kind_ref *inputs;
     uint16_t input_count;
     uint32_t step_bytes;
@@ -21,6 +27,9 @@ const ev_entry *evtest_entry_of(const evtest *bench, uint16_t kind);
 evtest_rc evtest_check_event(const evtest *bench, const evtest_event *event);
 bool evtest_seq_has_room(const evtest *bench);
 ev_head evtest_head_of(const evtest_event *event, uint64_t seq);
+bool evtest_next_record(const unsigned char *bytes, uint32_t end, uint32_t *offset, rawfile_record *record);
+bool evtest_scan_outputs(const evtest *bench, evtest_scan *scan);
+bool evtest_visible_at(const evtest *bench, uint32_t index, rawfile_record *record);
 bool evtest_record_at(const evtest *bench, uint32_t index, rawfile_record *record);
 bool evtest_outputs_hold(const evtest *bench);
 evtest_rc evtest_finish(evtest *bench, evstep_rc stepped, const evstep_result *result);

@@ -145,3 +145,55 @@ c_test(name = "evtest_system_number_test", srcs = ["tests/evtest_system_number_t
 c_test(name = "evtest_kit_wait_example_test", srcs = ["tests/evtest_kit_wait_example_test.c"], deps = _REST_DEPS)
 
 c_test(name = "evtest_kit_large_preset_test", srcs = ["tests/evtest_kit_large_preset_test.c"], deps = [":evtest", ":large"])
+
+c_library(
+    name = "need",
+    srcs = [
+        "tests/need_bench.c",
+        "tests/need_catalog.c",
+        "tests/need_module.c",
+    ],
+    headers = ["tests/need.h"],
+    exported_deps = [
+        ":evtest",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+    ],
+)
+
+c_test(
+    name = "evtest_need_hook_test",
+    srcs = ["tests/evtest_need_hook_test.c"],
+    deps = [":evtest", ":need"],
+)
+
+c_test(
+    name = "evtest_need_fault_test",
+    srcs = ["tests/evtest_need_fault_test.c"],
+    deps = [":evtest", ":need"],
+)
+
+c_test(
+    name = "evtest_need_refusal_test",
+    srcs = ["tests/evtest_need_refusal_test.c"],
+    deps = [":evtest", ":need"],
+)
+
+c_test(
+    name = "evtest_need_wakes_test",
+    srcs = ["tests/evtest_need_wakes_test.c"],
+    deps = [":evtest", ":need", "//lib/mod/clock/catalog:catalog"],
+)
+
+c_test(
+    name = "evtest_need_open_test",
+    srcs = ["tests/evtest_need_open_test.c"],
+    deps = [":evtest", ":need"],
+)
+
+c_fuzz(
+    name = "evtest_need_fuzz",
+    srcs = ["tests/evtest_need_fuzz.c"],
+    deps = [":evtest", ":need"],
+)

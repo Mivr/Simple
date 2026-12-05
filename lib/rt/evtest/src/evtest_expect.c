@@ -25,11 +25,12 @@ static bool caused_in_order(const ev_head *head, uint64_t cause, int64_t time_us
 }
 
 bool evtest_outputs_caused_by(const evtest *bench, uint64_t cause, int64_t time_us) {
-    uint32_t count = evtest_output_count(bench);
-    ev_head head;
-    if (count == 0) return false;
-    for (uint32_t index = 0; index < count; index++) {
-        if (!evtest_output(bench, index, &head, NULL) || !caused_in_order(&head, cause, time_us, index)) return false;
+    rawfile_record record;
+    if (!evtest_ready(bench) || bench->outputs == 0) return false;
+    for (uint32_t index = 0; index < bench->outputs; index++) {
+        if (!evtest_record_at(bench, index, &record) || !caused_in_order(&record.head, cause, time_us, index)) {
+            return false;
+        }
     }
     return true;
 }

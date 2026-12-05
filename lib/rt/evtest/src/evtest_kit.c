@@ -19,6 +19,7 @@ evtest_refusal_info evtest_no_refusal(void) {
 evtest_rc evtest_kit_open(evtest_kit *kit, const evtest_config *config, const evtest_kit_config *extra,
                           evwire_report *report) {
     evtest_shape shape;
+    evtest_rc result;
     evtest_clean_report(report);
     if (kit == NULL) return EVTEST_ARG;
     kit->bench.plan.built = false;
@@ -31,7 +32,12 @@ evtest_rc evtest_kit_open(evtest_kit *kit, const evtest_config *config, const ev
     kit->extra = *extra;
     shape = (evtest_shape){.inputs = extra->inputs, .input_count = extra->input_count,
                            .step_bytes = extra->step_bytes};
-    return evtest_open_shaped(&kit->bench, config, &shape, report);
+    result = evtest_open_shaped(&kit->bench, config, &shape, report);
+    if (result == EVTEST_OK && !evtest_need_open(kit, extra->need)) {
+        kit->bench.plan.built = false;
+        return EVTEST_ARG;
+    }
+    return result;
 }
 
 bool evtest_kit_usable(const evtest_kit *kit) {
