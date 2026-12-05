@@ -2155,3 +2155,41 @@ The lead's reading:
 - Possibly wrong, as the old tool is: a line of exactly `INT64_MIN` is refused as "nothing open" (`HELD`), not as
   an invalid amount (the fuzz model reproduces it).
 - Whole tree at a5efcb80: 2,343 result files and 19,384 tests per mode, all pass.
+
+## Notes from T672b
+
+- T672b (25c89f79, resumed 2026-12-05): `systems/outside/icash/icash_request`, the old iCash request builder as one
+  pure module (736 code lines; 9 result files, 74 tests). On an `outcall.go` of service 1 it emits the signed
+  `outcall.request`, or answers the go itself with an `outcall.result`. The signed head is a `lib/fmt/cred` template
+  and the session id is the driver's (`TAKEN data.session_id`): `no_secret_in_any_event`.
+- **Who logs in (the design was silent; the lead accepts the choice):** the request module. A go without a session
+  emits its own `outcall.want` of `LOGIN` and is answered `REFUSED` with `SESSION_LOST`, which `icash_sync` counts
+  as a relogin and tries again. A failed login is stored and reported once on the next go.
+- **AE1:** the session opens and closes in the fold of `outcall.done`, an input. Accepted: the module emits nothing
+  in reaction to a done, so a refused step loses no output. `rt.started` closes the session.
+- New selector `icash.session` (72 bytes). **For T676b:** wire it. **For T678b:** classify it.
+- Changed from the old builder: `ICASH_RECEIPTS_FROM` is gone (`from_utc` 0 means 7 days back); configuration and
+  map checks are the host's; reserved bytes must be zero; dates bounded to 1970–2199; `NOT_CONFIGURED` ends the
+  session. The README maps every old `icashwire` case to its test or the reason it has none.
+- Eleven guard mutations each fail a directed test and the fuzz (two only after tests and a fuzz case were added;
+  one guard was equivalent and removed). The final fuzz target ran its standard run on the farm only: locally the
+  agents' 20 GB memory cap was full (the earlier version took 250 s locally).
+- Whole tree at 34c49e62: 2,352 result files and 19,458 tests per mode, all pass.
+
+## Notes from P702 (performance lane)
+
+- P702 (2d3e2b1e): the state guard of `lib/rt/evstep` digests every state with a 64-bit word digest
+  (`evstep_word_digest`: each word through a position-keyed bijection, summed, closed with the length) instead of
+  the bytewise CRC-32C. Every byte of every state is still read before and after every call and fold. A change
+  inside one 8-byte word is always found (proof in the README, every bit of every state tested through the real
+  guard); a change across words is missed only by a 64-bit collision. The records' and the plan's digests stay
+  CRC-32C. Nothing stored changes: no state digest reaches a file, a record or a lock.
+- **Measured** (`perf.md` section 0, P replay, one core, best of five, machine loaded): verifying replay of the W1
+  file 60.88 s → 5.61 s, **119 → 1,294 records a second** (10.8 times); `fold_only` unchanged. The word digest is
+  now 63.6% of the verify time, CRC-32C of records and plan 14.3%: P708 (one guard per step, the used area only)
+  and P709 (the stepping system's states) take the next factor. `perf.md`'s target is 25 times the P701 figure.
+- `perf_digest_words` (FNV over words), which P701 timed, was not taken: two changes confined to the top bytes of
+  two words cancel in it with probability 2^-8. `tools/bench/perf`'s digest comparison still times it; harmless.
+- `runtime.md` 3.8 and its summary line updated by the lead (64-bit state digest).
+- Nine mutations each fail a directed test. The digest fuzz compares with CRC-32C on random multi-word changes.
+- Whole tree at bb19004b: 2,353 result files and 19,467 tests per mode, all pass.
