@@ -137,4 +137,21 @@ The standard run (`-seed=1 -runs=200000`) ends clean in about five minutes on th
 
 ## Mutation check
 
-MUTATIONS
+Thirteen guards were mutated one at a time (`src/` restored after each, `git status` clean). Each failed at least one
+directed test and the fuzz (`-seed=1 -runs=200000`, run locally on the fuzz-mode binary, found within 46,000 runs):
+
+| Guard | Mutant | Directed test that fails |
+|---|---|---|
+| tail length | `!=` to `>` | `a_tail_unlike_the_arguments_is_broken` |
+| own tools | `>= FIRST` to `> FIRST` | `suggest_reads_last_month_of_every_account` and 7 more |
+| void needs only the book | the void exception aimed at tool 10 | `without_recon_matching_is_not_available` |
+| scratch size | `< sizeof *scratch` to `< 1` | `a_missing_or_short_scratch_is_broken` |
+| account with cash | `CASH` to `BANK` | `lines_suggest_and_apply_check_arguments_in_order` and 1 more |
+| money given | the cash list dropped | `the_why_fields_are_carried` and 1 more |
+| 32 items with the reason | `>=` to `>` | `a_match_holds_at_most_thirty_two_items` |
+| each needs a reason | the reason test dropped | `match_checks_arguments_then_their_combinations` |
+| a request's invoice listed once | the duplicate test dropped | `a_request_brings_its_invoices_with_amount_zero` |
+| amounts for the reason | `reason != 0` to true | `match_checks_arguments_then_their_combinations` |
+| night with card income | `CARD_INCOME` to `SALARY` | `the_why_fields_are_carried` |
+| default month at 2000-01 | the clamp dropped | `an_unknown_time_reads_the_first_month` |
+| either line or statement | `==` of the two to `&&` | `unmatch_and_void_check_arguments` |
