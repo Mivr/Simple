@@ -189,7 +189,7 @@ class Perf:
         data = self.path("out", "verify.perf")
         self.run(["perf", "record", "-q", "-o", data, "-F", PROFILE_RATE, "--", self.program("phase3_new"), "replay",
                   event_file, "verify", "1"])
-        _, text = self.run(["perf", "report", "-i", data, "--stdio", "--sort", "symbol", "--percent-limit", "0.5"])
+        _, text = self.run(["perf", "report", "-i", data, "--stdio", "--sort", "symbol", "--percent-limit", "0.1"])
         return profile_lines(text)
 
 
@@ -221,7 +221,8 @@ def profile_lines(text):
     for line in text.splitlines():
         words = line.split()
         if len(words) >= 3 and words[0].endswith("%") and not line.startswith("#"):
-            found.append({"share": float(words[0].rstrip("%")), "symbol": words[-1]})
+            symbol = words[2] if words[1].startswith("[") else words[1]
+            found.append({"share": float(words[0].rstrip("%")), "symbol": symbol})
     return found
 
 
