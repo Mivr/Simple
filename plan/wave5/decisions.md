@@ -2344,3 +2344,27 @@ The lead's reading:
 - Thirteen guard mutations each fail a directed test and the fuzz (some only after inputs were steered to the token
   margin and an event's end). Not verified: the old case names in the README's "no counterpart" table.
 - Whole tree at this merge: 2,389 result files and 19,837 tests per mode, all pass.
+
+## Notes from T605g (no partial tool list, ruling BN2)
+
+- T605g (b0be5151): until Front's `endpoints.table` holds every row of its `declare.table`, every request is
+  answered 503 with `Retry-After: 1` and `mcpserve.serve` stays silent and routes nothing. One function,
+  `endpoints_complete` (`lib/mod/endpoints/catalog`, target `:complete`), compares the two tables by content, not
+  by hash; `http.route` and `mcpserve.serve` both call it. No catalog entry and no lock changed.
+- `http.route`'s order: framing statuses, the clock's 503, the declaring 503, then 403/404/405. No caller can
+  change completeness; it is decided again after every start. `the_two_modules_never_both_answer_nor_both_stay_silent`
+  walks all 4,500 states of the pair.
+- **How long a start answers 503:** a new log is complete at Front's 6th tick (about 6 s; about 14 s once Money's
+  and Outside's families declare, 8 rows a step); a restart on a full log is complete at once; an upgrade with
+  changed rows answers 503 until they are accepted. Not applied: 16 rows a step would lift Front's step bound from
+  1,915,992 to about 2,178,520 bytes, above its `step_bytes` of 2,097,152. Decide after P714 (a step then reserves
+  its own kind's bound) and with the tick change (declaring then goes on by wakes of 1, not dense ticks).
+- **The parity runner** (`tools/parity/new`) rests turn by turn after every start and restart until the table is
+  complete, at most 30 ticks, else the run fails with `E_SETTLE`; cases never see a 503. The people case's
+  comparison of two tool lists became byte equality. The clubd `people_test` waits for completeness; the Front
+  stand-in declares 38 tools and has its own tick input.
+- Pins: `small.raw` 134,120 to 136,000 bytes, 430 to 450 records (folded 429 to 449); `new_clock` quiesced count
+  stays 7. No transcript, answer or parity result changed.
+- No `io.line` for the operator while declaring (it would change Front's step bound): a follow-up for the
+  operator's view of a start (phase 5).
+- Whole tree at this merge: 2,394 result files and 19,866 tests per mode, all pass.
