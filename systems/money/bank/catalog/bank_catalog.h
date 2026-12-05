@@ -44,7 +44,7 @@ enum {
     BANK_CLOCK_WAKE = BANK_SCOPE * EV_SCOPE_KINDS + 29
 };
 
-enum { BANK_OWN_ENTRIES = 25, BANK_LIBRARIES = 3, BANK_ENTRIES = 29, BANK_TOOLS = 6 };
+enum { BANK_OWN_ENTRIES = 25, BANK_LIBRARIES = 3, BANK_ENTRIES = 30, BANK_TOOLS = 6 };
 
 extern const ev_entry bank_cardpay_put_sale_entry;
 extern const ev_entry bank_cardpay_put_taken_up_to_entry;

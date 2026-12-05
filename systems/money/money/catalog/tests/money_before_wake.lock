@@ -1,0 +1,161 @@
+lock 1 money.money 1
+0 money.sales_put_receipt 55cf260cf2c064c0a4d2b6e3461a12989aefdc28a87836040a6febe11b346574
+1 money.sales_put_taken_up_to 40606c9de53fe8a418f2ba46845c700f1f4afc77c0cfe715207912fb4b48f7f5
+2 money.sales_receipt_set 931ee29c2d7e63733996c32bb8b3e98cab8eb9a163ad41cf07bbe3c4fe4f6389
+range field receipt 1 4294967295
+range field night 10957 47481
+range field complete_utc 0 9223372036854775807
+range field cash_cents 0 10000000
+range field card_cents 0 10000000
+range field other_cents 0 10000000
+range field tip_cents 0 10000000
+range field reg 1 3
+range field status 1 3
+range field kind 1 2
+3 money.sales_night_totals_set 99c6ad4f1e994000713402a84f3a88305effae4ce5b7328974cb5b4a8c4ebdce
+range field night 10957 47481
+range field bar_cents 0 100000000
+range field door_cents 0 100000000
+4 money.sales_night_totals_dropped f84b0c816e94a7ae465888ad9eced58e9c959f3dff7feb9a5ab24639528868e7
+range field night 10957 47481
+range field bar_cents 0 100000000
+range field door_cents 0 100000000
+5 money.sales_taken_up_to 386d96bbb157a5fadde5b6f8698750f53fe019e9324a8214a41c98da72f9875a
+range field up_to_utc 1 4102480799
+6 money.sales_rejected cf7b7c8cb74a07d3ee792fc8779bb047c3bc7bed41a5fc985468f6ae742095fc
+range field command 1 3
+range field reason 1 7
+7 money.sales_night_figures 5bcb455f0567b63aa564eac922dd7b06fa6348a6af3a139b6db2b67d32a66c17
+range field night 10957 47481
+range field source 0 2
+range field final 0 1
+range field hours 48 48
+8 money.forecast_put 185f1801dafec6aec705d581b4b6c58363d05d4dfb56f93ac011808cb60bb1ef
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+9 money.forecast_set ee2d904a5a99d6b241c637866b83e6bd8fcad2d2cc0387a8b10ee446a51909a6
+range field night 10957 47481
+range field has 0 15
+range field source 1 2
+range field low_cents 0 100000000
+range field expected_cents 0 100000000
+range field high_cents 0 100000000
+range field bar_cents 0 100000000
+range field door_cents 0 100000000
+10 money.forecast_cleared e388b9d195bad76760ecb0ceb9234dacc1fa25f508ca16513626fca557f152b8
+range field night 10957 47481
+11 money.forecast_rejected e6f1d2761b33cc8627cc1b5b5d8c54580d508be886e324724728ac26c093a073
+range field command 1 2
+range field reason 1 5
+12 money.ledger_add 65c44b6a2ba2b3d2eda7c7ba20b4a767b09c68f70c3eebf776c6a02e7b83a6a3
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field counterparty_bytes 0 32
+range field note_bytes 0 768
+13 money.ledger_void aa7547b1013820b1bb9bebf3d7d61ac8eb310ca8561fc971e8e622ffb28b506f
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field reason_bytes 0 52
+14 money.ledger_count d60861ffa98e28d16f9f3a1406deaaebd527c92a31c881e70df1a59ed65ebe13
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field note_bytes 0 768
+15 money.ledger_entry_added 1ec90565bda4e192706e6b4f0c00d0d7d1ed2395101ff5420cc109fe249ac0cd
+range field entry 1 6144
+range field night 10957 47481
+range field amount_cents 0 2000000
+range field replaces 0 6144
+range field direction 1 2
+range field kind 1 6
+range field category 1 10
+range field till 0 3
+range field counterparty_bytes 0 32
+range field note_bytes 0 768
+range field flags 0 15
+range field text_missing 0 1
+16 money.ledger_entry_voided 8ac8564688b67b14b36fa36f8d2907917c20cfb70f811d34f58267f35fdec2a3
+range field entry 1 6144
+range field number 1 512
+range field flags 0 2
+range field reason_bytes 1 52
+17 money.ledger_count_recorded ee602a8551e47599d5fb010b211ffe1b46d6c7a9cca9d327c5dacaf1e79715af
+range field count 1 512
+range field night 10957 47481
+range field counted_cents 0 10000000
+range field correction_entry 0 6144
+range field coins_cents 0 10000000
+range field pieces 0 9999
+range field note_bytes 0 768
+range field flags 0 15
+range field text_missing 0 1
+18 money.ledger_rejected b2e9d0e8ac2981c3d1bf4c721af6941e0de9324c0cd076f496169607d362f25c
+range field command 1 6
+range field reason 1 15
+range field field 0 4
+19 money.answered_money 883ef265038236eb045a8db45a00c5c8c7da0675ee0dee57127f780c5b316ac8
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field first_night 0 47481
+range field last_night 0 47481
+range field offset 0 62
+range field text_bytes 0 4096
+range field outcome 1 6
+range field replaced 0 1
+20 money.answered_cash_books 3f4ef624c0bb2f79f465206d57dee933adc42ef636c23b2f310dd2b919cc6222
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field first_night 0 47481
+range field last_night 0 47481
+range field night 0 47481
+range field offset 0 6656
+range field text_bytes 0 4096
+range field outcome 1 3
+range field kind 0 6
+range field category 0 10
+range field direction 0 2
+range field night_given 0 1
+21 money.answered_cash_write 1743ff55057fcb75ed144202f4307747e8350e260052378c28c59f5ab8847158
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field text_bytes 0 4096
+range field outcome 1 5
+22 money.imported_call 3990964907240e8b1df26362935ac5f26dcf5256c1523bf7b6f3a943535c2675
+23 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+24 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+25 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+26 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+head 27 0cc80bbe6a48cb7c56030ad909b5110697cdf4a11d6cffdb1f77d030a2c24bb1

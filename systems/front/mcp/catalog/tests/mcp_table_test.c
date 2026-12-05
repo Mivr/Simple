@@ -56,11 +56,13 @@ static void check_listed(ctest_t *test, const ev_entry *library_entry, size_t in
     CHECK(test, lock_has_line(line));
 }
 
-static void t_every_entry_of_every_library_is_listed_in_library_order(ctest_t *test) {
+static void t_every_entry_of_every_library_is_listed_in_library_order_and_the_wake_last(ctest_t *test) {
     size_t index = 0;
     for (size_t library = 0; library < 10; library++)
         for (size_t entry = 0; entry < libraries[library]->entry_count; entry++)
-            check_listed(test, libraries[library]->entries[entry], index++);
+            if (libraries[library]->entries[entry] != &clock_wake_entry)
+                check_listed(test, libraries[library]->entries[entry], index++);
+    check_listed(test, &clock_wake_entry, index++);
     CHECK_EQ_U64(test, index, mcp_catalog.entry_count);
 }
 
@@ -73,7 +75,7 @@ static void t_the_listed_libraries_are_the_libraries_themselves(ctest_t *test) {
 }
 
 static void t_the_library_sizes_add_up_to_the_catalog_entries(ctest_t *test) {
-    const size_t sizes[] = {1, 4, 4, 18, 1, 1, 4, 2, 5, 6};
+    const size_t sizes[] = {2, 4, 4, 18, 1, 1, 4, 2, 5, 6};
     size_t total = 0;
     for (size_t library = 0; library < 10; library++) {
         CHECK_EQ_U64(test, libraries[library]->entry_count, sizes[library]);
@@ -83,7 +85,7 @@ static void t_the_library_sizes_add_up_to_the_catalog_entries(ctest_t *test) {
 }
 
 CTEST_SUITE("mcp_table",
-            {"every_entry_of_every_library_is_listed_in_library_order",
-             t_every_entry_of_every_library_is_listed_in_library_order},
+            {"every_entry_of_every_library_is_listed_in_library_order_and_the_wake_last",
+             t_every_entry_of_every_library_is_listed_in_library_order_and_the_wake_last},
             {"the_listed_libraries_are_the_libraries_themselves", t_the_listed_libraries_are_the_libraries_themselves},
             {"the_library_sizes_add_up_to_the_catalog_entries", t_the_library_sizes_add_up_to_the_catalog_entries})

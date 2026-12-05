@@ -59,3 +59,11 @@ c_fuzz(
     srcs = ["tests/viva_values_fuzz.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
+
+c_embed(name = "viva_before_wake", src = "tests/viva_before_wake.lock", symbol = "viva_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "viva_wake_test",
+    srcs = ["tests/viva_wake_test.c"],
+    deps = [":catalog", ":viva_before_wake", ":viva_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

@@ -69,6 +69,14 @@ books first, each in toolset order, byte for byte. `books_rows` is exported with
 are the `initial` content of Money's books `declare.rows` instance (T650b). `tool_rows_equal_golden_books` and
 `tool_rows_equal_golden_monthend` compare them with `tools/parity/golden/rows/{books,monthend}.txt`.
 
+## `clock.wake`
+
+`clock.wake` (`BOOKS_CLOCK_WAKE` 20524, index 44) is appended after the last entry, so no kind listed before it moves;
+`clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `books.lock` changed and the lock was
+produced again with `tools/evlock.py write`. `tests/books_wake_test.c` checks both against
+`tests/books_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
+`every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
+
 ## Files
 
 | File | Content |

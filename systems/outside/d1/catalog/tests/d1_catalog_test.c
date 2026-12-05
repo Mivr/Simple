@@ -25,7 +25,8 @@ static const expected_kind expected[] = {
     {D1_IO_BLOB_STORED, 8198, &io_blob_stored_entry}, {D1_OUTCALL_WANT, 8199, &outcall_want_entry},
     {D1_OUTCALL_GO, 8200, &outcall_go_entry}, {D1_OUTCALL_RESULT, 8201, &outcall_result_entry},
     {D1_OUTCALL_DONE, 8202, &outcall_done_entry}, {D1_OUTCALL_REQUEST, 8203, &outcall_request_entry},
-    {D1_OUTCALL_ANSWERED, 8204, &outcall_answered_entry}, {D1_PARSE_SLICE, 8205, &d1_parse_slice_entry}};
+    {D1_OUTCALL_ANSWERED, 8204, &outcall_answered_entry}, {D1_PARSE_SLICE, 8205, &d1_parse_slice_entry},
+    {D1_CLOCK_WAKE, 8206, &clock_wake_entry}};
 
 enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
 
@@ -93,7 +94,7 @@ static void t_no_two_kinds_collide_and_none_lies_past_the_last(ctest_t *test) {
             CHECK(test, expected[index].kind != expected[other].kind);
             CHECK(test, expected[index].entry != expected[other].entry);
         }
-    CHECK(test, evcat_entry(&d1_catalog, D1_PARSE_SLICE + 1) == NULL);
+    CHECK(test, evcat_entry(&d1_catalog, D1_CLOCK_WAKE + 1) == NULL);
     CHECK(test, evcat_entry(&d1_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&d1_catalog, 3 * EV_SCOPE_KINDS) == NULL);
 }
@@ -107,12 +108,12 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     }
 }
 
-static void t_lock_ends_with_the_head_of_fourteen_hashes(ctest_t *test) {
+static void t_lock_ends_with_the_head_of_fifteen_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK_EQ_U64(test, count_lines("head "), 1);
-    CHECK_EQ_U64(test, count_lines("head 14 1a7ac94f81a46af9bc98b71c5788903dbf216a674b5f4c6c48f5422034e14528\n"), 1);
-    CHECK(test, evcat_head(&d1_catalog, 14, head));
-    CHECK(test, !evcat_head(&d1_catalog, 15, head));
+    CHECK_EQ_U64(test, count_lines("head 15 48430fe405302f2f5a60006e4dceec4f84f8c96c4fda8508b4a7603eee80be6f\n"), 1);
+    CHECK(test, evcat_head(&d1_catalog, 15, head));
+    CHECK(test, !evcat_head(&d1_catalog, 16, head));
 }
 
 static void t_the_appended_record_follows_the_libraries(ctest_t *test) {
@@ -120,6 +121,7 @@ static void t_the_appended_record_follows_the_libraries(ctest_t *test) {
     CHECK_EQ_U64(test, first, 13);
     CHECK(test, d1_catalog.entries[first] == &d1_parse_slice_entry);
     CHECK_EQ_STR(test, d1_catalog.entries[first]->name, "d1.parse_slice");
+    CHECK(test, d1_catalog.entries[first + 1] == &clock_wake_entry);
 }
 
 CTEST_SUITE("d1_catalog",
@@ -131,5 +133,5 @@ CTEST_SUITE("d1_catalog",
             {"every_kind_has_the_number_the_design_gives", t_every_kind_has_the_number_the_design_gives},
             {"no_two_kinds_collide_and_none_lies_past_the_last", t_no_two_kinds_collide_and_none_lies_past_the_last},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
-            {"lock_ends_with_the_head_of_fourteen_hashes", t_lock_ends_with_the_head_of_fourteen_hashes},
+            {"lock_ends_with_the_head_of_fifteen_hashes", t_lock_ends_with_the_head_of_fifteen_hashes},
             {"the_appended_record_follows_the_libraries", t_the_appended_record_follows_the_libraries})

@@ -80,6 +80,14 @@ tools of the old `shifttool` (10) and `labour` (7) toolsets in that order, byte 
 (`STAFF_TOOL_*`). `tool_rows_equal_golden` compares them with `tools/parity/golden/rows/shifts.txt` and `labour.txt`. The
 families and actions are Front's table (T619a).
 
+## `clock.wake`
+
+`clock.wake` (`STAFF_CLOCK_WAKE` 16413, index 29) is appended after the last entry, so no kind listed before it moves;
+`clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `staff.lock` changed and the lock was
+produced again with `tools/evlock.py write`. `tests/staff_wake_test.c` checks both against
+`tests/staff_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
+`every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
+
 ## Files
 
 | File | Content |

@@ -23,7 +23,7 @@ static const char *const entry_names[BOOKS_ENTRIES] = {
     "books.monthend_set_supplier_class", "books.monthend_close", "books.monthend_reopen", "books.answered_lines",
     "books.answered_batch", "books.answered_match", "books.answered_status", "books.answered_pnl",
     "books.answered_devices", "books.answered_export", "books.raise_refused", "clock.tick", "call.asked",
-    "call.reply", "declare.row"};
+    "call.reply", "declare.row", "clock.wake"};
 
 static size_t count_lines(const char *line) {
     size_t found = 0;
@@ -35,11 +35,11 @@ static size_t count_lines(const char *line) {
     return found;
 }
 
-static void t_catalog_is_money_books_in_scope_five_with_44_entries(ctest_t *test) {
+static void t_catalog_is_money_books_in_scope_five_with_45_entries(ctest_t *test) {
     CHECK_EQ_STR(test, books_catalog.name, "money.books");
     CHECK_EQ_U64(test, books_catalog.scope, 5);
     CHECK_EQ_U64(test, books_catalog.entry_count, BOOKS_ENTRIES);
-    CHECK_EQ_U64(test, BOOKS_ENTRIES, 44);
+    CHECK_EQ_U64(test, BOOKS_ENTRIES, 45);
     CHECK_EQ_U64(test, BOOKS_OWN_ENTRIES, 40);
     CHECK_EQ_U64(test, books_catalog.library_count, BOOKS_LIBRARIES);
 }
@@ -52,6 +52,7 @@ static void t_lists_clock_call_and_declare(ctest_t *test) {
     CHECK(test, evcat_entry(&books_catalog, BOOKS_CALL_ASKED) == &call_asked_entry);
     CHECK(test, evcat_entry(&books_catalog, BOOKS_CALL_REPLY) == &call_reply_entry);
     CHECK(test, evcat_entry(&books_catalog, BOOKS_DECLARE_ROW) == &declare_row_entry);
+    CHECK(test, evcat_entry(&books_catalog, BOOKS_CLOCK_WAKE) == &clock_wake_entry);
 }
 
 static void t_lists_no_caller_request_verdict_or_notify_entry(ctest_t *test) {
@@ -72,6 +73,7 @@ static void t_kinds_are_numbered_from_the_scope_base_in_entry_order(ctest_t *tes
     CHECK_EQ_U64(test, BOOKS_ANSWERED_LINES, 20512);
     CHECK_EQ_U64(test, BOOKS_RAISE_REFUSED, 20519);
     CHECK_EQ_U64(test, BOOKS_DECLARE_ROW, 20523);
+    CHECK_EQ_U64(test, BOOKS_CLOCK_WAKE, 20524);
     for (uint16_t index = 0; index < BOOKS_ENTRIES; index++)
         CHECK_EQ_STR(test, evcat_entry(&books_catalog, BOOKS_BANKBOOK_ACCOUNT_SET + index)->name, entry_names[index]);
 }
@@ -89,7 +91,7 @@ static void t_each_own_kind_resolves_to_its_entry(ctest_t *test) {
 }
 
 static void t_kinds_past_the_last_entry_and_of_other_scopes_have_no_entry(ctest_t *test) {
-    CHECK(test, evcat_entry(&books_catalog, BOOKS_DECLARE_ROW + 1) == NULL);
+    CHECK(test, evcat_entry(&books_catalog, BOOKS_CLOCK_WAKE + 1) == NULL);
     CHECK(test, evcat_entry(&books_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&books_catalog, 4 * EV_SCOPE_KINDS) == NULL);
 }
@@ -122,7 +124,7 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
         snprintf(line, sizeof line, "%u %s ", index, entry_names[index]);
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
-    CHECK_EQ_U64(test, count_lines("head 44 da1fee7e90864f12354686e28789b43c7bb4a02b43a6a25635603fbe9df24b4e\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 45 f0720c9801f4eacf25d4b20de6318f94f8175205138341a52cf1f53b6754da7b\n"), 1);
 }
 
 static void t_lock_holds_the_range_lines_of_every_bounded_field(ctest_t *test) {
@@ -135,7 +137,7 @@ static void t_lock_holds_the_range_lines_of_every_bounded_field(ctest_t *test) {
     CHECK_EQ_U64(test, count_lines("range field kind 4097 4101\n"), 1);
 }
 
-static void t_lock_head_is_the_chain_of_its_44_hashes(ctest_t *test) {
+static void t_lock_head_is_the_chain_of_its_45_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK(test, evcat_head(&books_catalog, BOOKS_ENTRIES, head));
     CHECK(test, evcat_head(&books_catalog, 1, head));
@@ -143,8 +145,8 @@ static void t_lock_head_is_the_chain_of_its_44_hashes(ctest_t *test) {
 }
 
 CTEST_SUITE("books_catalog",
-            {"catalog_is_money_books_in_scope_five_with_44_entries",
-             t_catalog_is_money_books_in_scope_five_with_44_entries},
+            {"catalog_is_money_books_in_scope_five_with_45_entries",
+             t_catalog_is_money_books_in_scope_five_with_45_entries},
             {"lists_clock_call_and_declare", t_lists_clock_call_and_declare},
             {"lists_no_caller_request_verdict_or_notify_entry", t_lists_no_caller_request_verdict_or_notify_entry},
             {"kinds_are_numbered_from_the_scope_base_in_entry_order",
@@ -159,4 +161,4 @@ CTEST_SUITE("books_catalog",
             {"the_fiscal_device_fact_keeps_its_d34_name", t_the_fiscal_device_fact_keeps_its_d34_name},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
             {"lock_holds_the_range_lines_of_every_bounded_field", t_lock_holds_the_range_lines_of_every_bounded_field},
-            {"lock_head_is_the_chain_of_its_44_hashes", t_lock_head_is_the_chain_of_its_44_hashes})
+            {"lock_head_is_the_chain_of_its_45_hashes", t_lock_head_is_the_chain_of_its_45_hashes})

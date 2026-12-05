@@ -36,7 +36,7 @@ enum {
     INVOICES_CLOCK_WAKE = INVOICES_SCOPE * EV_SCOPE_KINDS + 21
 };
 
-enum { INVOICES_OWN_ENTRIES = 17, INVOICES_LIBRARIES = 3, INVOICES_ENTRIES = 21, INVOICES_FACTS = 7, INVOICES_TOOLS = 9 };
+enum { INVOICES_OWN_ENTRIES = 17, INVOICES_LIBRARIES = 3, INVOICES_ENTRIES = 22, INVOICES_FACTS = 7, INVOICES_TOOLS = 9 };
 
 extern const ev_entry invoices_file_added_entry;
 extern const ev_entry invoices_reading_set_entry;
