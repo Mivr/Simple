@@ -110,6 +110,17 @@ between the step mark and the push mark, so pushes are refused while steps go on
 new ticks must equal the model's byte for byte (the model predicts from the inbox room and the refused reading which
 offered tick goes in and which is held); after every operation `drvclock_due`, `drvclock_last` and
 `drvclock_holding` equal the model; per process and binding the sum of `1 + missed` equals the last `at_s` (dense:
-plus one), so every second asked for is ticked once, no earlier, and late only by holds (the m2 sum). Wakes and
-refusals reach the driver through `take` between turns, so a run's own outlets never push the front: that path is
-covered by the directed tests. Repeatable run: `setarch -R <drvclock_fuzz__bin> -seed=1 -runs=200000 -reload=0`.
+plus one), so every second asked for is ticked once, no earlier, and late only by holds (the m2 sum).
+
+Wakes and refusals arrive two ways. Some reach `take` directly between turns, with any `after_s`, `from_s`, cause or
+`again`. The others come from the run itself: asks queued into `band`, `solo` or `calm` that are quiet, post a wake
+or refuse, and the drum's tick handler posting its next wake from `at_s`. For these the model replays the host's
+groups (round robin from the last system served, at most eight steps, a refused step ending its group) and their
+outlets in order. Before each outlet's take, the loop offers the held front tick: the model pushes it when its
+inbox has room and space is not low, and then applies the wake or refusal after that tick's settle. When there is no
+room, the wake meets the held tick and is taken by min. So wakes arrive both between a held tick's offer and its
+take and in the delivery that pushes it. Repeatable run:
+`setarch -R <drvclock_fuzz__bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`.
+
+`tests/mutate.sh`, run from the repository root, applies 15 mutants of `src/` one at a time. Each mutant must fail a
+directed test and the repeatable fuzz run. The last line is `SURVIVORS 0`.

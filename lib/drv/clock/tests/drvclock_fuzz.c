@@ -6,7 +6,14 @@
 
 #include "lib/drv/clock/tests/kit.h"
 
-enum { OPERATIONS_MOST = 48, RESTARTS_MOST = 2, NO_FRONT = 0xFFFF, PICKS = 8 };
+enum {
+    OPERATIONS_MOST = 48,
+    RESTARTS_MOST = 2,
+    REFUSALS_MOST = 24,
+    NO_FRONT = 0xFFFF,
+    PICKS = 8,
+    ENTRY_TICK = ACT_HIGH + 1
+};
 
 typedef struct {
     const uint8_t *data;
@@ -25,11 +32,39 @@ typedef struct {
 } model_binding;
 
 typedef struct {
+    uint32_t act;
+    uint32_t after;
+    uint16_t binding;
+} model_entry;
+
+typedef struct {
+    model_entry entries[KIT_INBOX_INPUTS];
+    uint32_t count;
+} model_inbox;
+
+typedef struct {
+    uint32_t act;
+    uint32_t after;
+    uint32_t from;
+    uint16_t binding;
+    uint16_t system;
+} model_outlet;
+
+typedef struct {
+    model_outlet outlets[KIT_GROUP_STEPS];
+    uint32_t count;
+    uint32_t steps;
+    uint16_t last;
+    bool refused;
+} model_group;
+
+typedef struct {
     model_binding bindings[KIT_BINDINGS];
-    uint32_t queued[KIT_SYSTEMS];
+    model_inbox inboxes[KIT_SYSTEMS];
     uint64_t origin;
     uint64_t top;
     uint32_t now;
+    uint32_t refusals;
     uint16_t front;
     uint8_t mode;
     uint8_t restarts;
@@ -40,6 +75,7 @@ typedef struct {
 
 static const uint16_t SYSTEM_OF[KIT_BINDINGS] = {BAND, BAND, SOLO};
 static const uint16_t WAKE_OF[KIT_BINDINGS] = {BEAT_WAKE, DRUM_WAKE, HORN_WAKE};
+static const uint16_t ANSWER_OF[KIT_SYSTEMS] = {BEAT, HORN, NO_FRONT};
 static const uint32_t ROOM_OF[KIT_SYSTEMS] = {KIT_INBOX_INPUTS, SOLO_INBOX_INPUTS, KIT_INBOX_INPUTS};
 static const uint32_t AFTERS[PICKS] = {0, 1, 2, 3, 60, 3600, UINT32_MAX - 1u, UINT32_MAX};
 static fuzz_model model;
@@ -65,6 +101,10 @@ static uint32_t plus(uint32_t base, uint32_t seconds) {
     return seconds > UINT32_MAX - base ? UINT32_MAX : base + seconds;
 }
 
+static uint16_t next_system(uint16_t system) {
+    return (uint16_t)((system + 1u) % KIT_SYSTEMS);
+}
+
 static uint32_t model_second(void) {
     uint64_t reading = kit_mono();
     uint64_t seconds;
@@ -78,6 +118,18 @@ static void lower(model_binding *binding, uint32_t due) {
     if (binding->due == 0 || due < binding->due) binding->due = due;
 }
 
+static void lower_by_wake(uint16_t index, uint32_t after, uint32_t from) {
+    uint32_t second = model_second();
+    lower(&model.bindings[index], plus(from != 0 && from <= second ? from : second, after > 1 ? after : 1));
+}
+
+static void lower_by_refusal(uint16_t system) {
+    uint32_t second = model_second();
+    for (uint16_t index = 0; index < KIT_BINDINGS; index++) {
+        if (SYSTEM_OF[index] == system) lower(&model.bindings[index], plus(second, 1));
+    }
+}
+
 static void check_accessors(void) {
     for (uint16_t index = 0; index < KIT_BINDINGS; index++) {
         require(drvclock_due(&kit_clock, index) == model.bindings[index].due);
@@ -89,16 +141,13 @@ static void check_accessors(void) {
 static void deliver_wake(fuzz_bytes *bytes) {
     uint8_t choice = next_byte(bytes);
     uint8_t index = (uint8_t)(choice % KIT_BINDINGS);
-    model_binding *binding = &model.bindings[index];
     uint32_t after = (choice & 0x80u) != 0 ? next_word(bytes) : AFTERS[next_byte(bytes) % PICKS];
     uint8_t from_pick = next_byte(bytes);
-    uint32_t second = model_second();
-    uint32_t from = from_pick % 4u == 0 ? 0 : from_pick % 4u == 1 ? binding->last : next_word(bytes);
+    uint32_t from = from_pick % 4u == 0 ? 0 : from_pick % 4u == 1 ? model.bindings[index].last : next_word(bytes);
     evhost_delivery wake = kit_wake(SYSTEM_OF[index], WAKE_OF[index], after, from);
     wake.again = (choice & 0x40u) != 0;
     require(kit_take(wake));
-    if (wake.again) return;
-    lower(binding, plus(from != 0 && from <= second ? from : second, after > 1 ? after : 1));
+    if (!wake.again) lower_by_wake(index, after, from);
 }
 
 static void deliver_refusal(fuzz_bytes *bytes) {
@@ -107,25 +156,35 @@ static void deliver_refusal(fuzz_bytes *bytes) {
     uint16_t system = SYSTEMS[choice % 4u];
     uint64_t cause = (choice & 0x10u) != 0 ? 0 : (uint64_t)next_word(bytes) + 1u;
     evhost_delivery refusal = kit_refusal(system, cause, (choice & 0x20u) != 0 ? BAND : system);
-    uint32_t second = model_second();
     refusal.again = (choice & 0x40u) != 0;
     require(kit_take(refusal));
-    if (refusal.again || cause == 0) return;
-    for (uint16_t index = 0; index < KIT_BINDINGS; index++) {
-        if (SYSTEM_OF[index] == system) lower(&model.bindings[index], plus(second, 1));
-    }
+    if (!refusal.again && cause != 0) lower_by_refusal(system);
+}
+
+static bool has_room(uint16_t system, bool refused) {
+    return !refused && model.inboxes[system].count < ROOM_OF[system];
+}
+
+static void enter(uint16_t system, model_entry entry) {
+    model_inbox *inbox = &model.inboxes[system];
+    inbox->entries[inbox->count++] = entry;
+}
+
+static void queue_ask(uint16_t system, uint8_t pick) {
+    uint32_t act = pick % 3u;
+    uint32_t after = AFTERS[(pick >> 2) % PICKS];
+    bool room = has_room(system, model.refused);
+    if (act == ACT_REFUSE && model.refusals >= REFUSALS_MOST) act = ACT_QUIET;
+    model.refusals += act == ACT_REFUSE ? 1u : 0u;
+    require(kit_push(system, act, after) == (room ? EVHOST_OK : EVHOST_FULL));
+    if (room) enter(system, (model_entry){.act = act, .after = after, .binding = ANSWER_OF[system]});
 }
 
 static void queue_asks(fuzz_bytes *bytes) {
     uint8_t choice = next_byte(bytes);
-    uint16_t system = (choice & 1u) != 0 ? SOLO : BAND;
-    uint32_t count = 1u + (choice >> 1) % 4u;
-    for (uint32_t index = 0; index < count; index++) {
-        evhost_rc result = kit_push(system, ACT_QUIET, 0);
-        bool room = !model.refused && model.queued[system] < ROOM_OF[system];
-        require(result == (room ? EVHOST_OK : EVHOST_FULL));
-        model.queued[system] += room ? 1u : 0u;
-    }
+    uint16_t system = (uint16_t)(choice % KIT_SYSTEMS);
+    uint32_t count = 1u + (choice >> 2) % 4u;
+    for (uint32_t index = 0; index < count; index++) queue_ask(system, next_byte(bytes));
 }
 
 static bool offered(const model_binding *binding) {
@@ -142,24 +201,25 @@ static clock_tick expected_tick(const model_binding *binding) {
     return tick;
 }
 
-static void went_in(model_binding *binding, const clock_tick *tick) {
-    require(memcmp(tick, kit_tick_at((uint8_t)(binding - model.bindings), binding->seen), sizeof *tick) == 0);
-    require(model.mode == DRVCLOCK_DENSE || (tick->asked_s > binding->last && tick->asked_s <= tick->at_s));
+static void went_in(uint16_t index) {
+    model_binding *binding = &model.bindings[index];
+    clock_tick tick = expected_tick(binding);
+    require(memcmp(&tick, kit_tick_at((uint8_t)index, binding->seen), sizeof tick) == 0);
+    require(model.mode == DRVCLOCK_DENSE || (tick.asked_s > binding->last && tick.asked_s <= tick.at_s));
     binding->seen++;
-    binding->sum += 1u + (uint64_t)tick->missed;
+    binding->sum += 1u + (uint64_t)tick.missed;
     binding->last = model.now;
     binding->due = binding->due <= model.now ? 0 : binding->due;
     binding->held = false;
     binding->ticked = true;
+    enter(SYSTEM_OF[index], (model_entry){.act = ENTRY_TICK, .after = 0, .binding = index});
+    if (model.front == index) model.front = NO_FRONT;
 }
 
-static void offer(uint16_t index, uint32_t *room) {
+static void offer(uint16_t index) {
     model_binding *binding = &model.bindings[index];
-    clock_tick tick = expected_tick(binding);
-    if (!model.refused && room[SYSTEM_OF[index]] > 0) {
-        room[SYSTEM_OF[index]]--;
-        went_in(binding, &tick);
-        if (model.front == index) model.front = NO_FRONT;
+    if (has_room(SYSTEM_OF[index], model.refused)) {
+        went_in(index);
         return;
     }
     if (!binding->held) binding->asked = model.now;
@@ -168,13 +228,68 @@ static void offer(uint16_t index, uint32_t *room) {
 }
 
 static void expect_turn(void) {
-    uint32_t room[KIT_SYSTEMS];
     uint16_t first = model.front;
-    for (uint16_t system = 0; system < KIT_SYSTEMS; system++) room[system] = ROOM_OF[system] - model.queued[system];
-    if (first != NO_FRONT) offer(first, room);
+    if (first != NO_FRONT) offer(first);
     for (uint16_t index = 0; index < KIT_BINDINGS; index++) {
-        if (index != first && offered(&model.bindings[index])) offer(index, room);
+        if (index != first && offered(&model.bindings[index])) offer(index);
     }
+}
+
+static void deliver_outlet(const model_outlet *outlet) {
+    if (model.front != NO_FRONT && has_room(SYSTEM_OF[model.front], model.low)) went_in(model.front);
+    if (outlet->act == ACT_WAKE) lower_by_wake(outlet->binding, outlet->after, outlet->from);
+    if (outlet->act == ACT_REFUSE) lower_by_refusal(outlet->system);
+}
+
+static model_entry take_entry(uint16_t system) {
+    model_inbox *inbox = &model.inboxes[system];
+    model_entry entry = inbox->entries[0];
+    inbox->count--;
+    memmove(inbox->entries, inbox->entries + 1, inbox->count * sizeof entry);
+    return entry;
+}
+
+static void expect_step(model_group *group, uint16_t system) {
+    model_entry entry = take_entry(system);
+    model_outlet outlet = {.act = entry.act, .after = entry.after, .from = 0, .binding = entry.binding,
+                           .system = system};
+    group->steps++;
+    group->last = system;
+    if (entry.act == ENTRY_TICK) {
+        bool answers = entry.binding == DRUM && kit_drum_every_s != 0;
+        outlet = (model_outlet){.act = answers ? ACT_WAKE : ACT_QUIET, .after = kit_drum_every_s,
+                                .from = model.now, .binding = DRUM, .system = system};
+    }
+    if (outlet.act == ACT_QUIET || (outlet.act == ACT_WAKE && outlet.binding == NO_FRONT)) return;
+    group->outlets[group->count++] = outlet;
+    group->refused = outlet.act == ACT_REFUSE;
+}
+
+static uint16_t expect_group(uint16_t system) {
+    static model_group group;
+    uint32_t idle = 0;
+    memset(&group, 0, sizeof group);
+    group.last = system;
+    while (!group.refused && idle < KIT_SYSTEMS && group.steps < KIT_GROUP_STEPS) {
+        bool ready = model.inboxes[system].count > 0;
+        idle = ready ? 0 : idle + 1u;
+        if (ready) expect_step(&group, system);
+        system = next_system(system);
+    }
+    for (uint32_t index = 0; index < group.count; index++) deliver_outlet(&group.outlets[index]);
+    return next_system(group.last);
+}
+
+static bool any_queued(void) {
+    for (uint16_t system = 0; system < KIT_SYSTEMS; system++) {
+        if (model.inboxes[system].count > 0) return true;
+    }
+    return false;
+}
+
+static void expect_run(uint16_t last) {
+    uint16_t system = last >= KIT_SYSTEMS ? 0 : next_system(last);
+    while (any_queued()) system = expect_group(system);
     for (uint16_t index = 0; index < KIT_BINDINGS; index++) {
         require(kit_ticks_of((uint8_t)index) == model.bindings[index].seen);
     }
@@ -189,6 +304,7 @@ static void hold_space_low(void) {
 
 static void turn(void) {
     drvloop_rc result;
+    uint16_t last = kit_host.last_system;
     if (!model.started) {
         model.started = true;
         model.origin = kit_mono() > model.top ? kit_mono() : model.top;
@@ -199,7 +315,7 @@ static void turn(void) {
     require(result == DRVLOOP_OK || result == DRVLOOP_LOW_SPACE);
     require(kit_loop.host_rc != EVHOST_LOW_SPACE);
     expect_turn();
-    memset(model.queued, 0, sizeof model.queued);
+    expect_run(last);
     model.refused = model.low;
 }
 
@@ -214,14 +330,18 @@ static void check_sums(void) {
 static void restart(void) {
     uint8_t mode = model.mode;
     uint8_t restarts = model.restarts;
+    uint32_t refusals = model.refusals;
+    uint32_t every = kit_drum_every_s;
     uint32_t seen[KIT_BINDINGS];
     check_sums();
     for (uint16_t index = 0; index < KIT_BINDINGS; index++) seen[index] = model.bindings[index].seen;
     kit_space_back();
     require(kit_restart());
+    kit_drum_every_s = every;
     memset(&model, 0, sizeof model);
     model.mode = mode;
     model.restarts = (uint8_t)(restarts + 1u);
+    model.refusals = refusals;
     model.front = NO_FRONT;
     for (uint16_t index = 0; index < KIT_BINDINGS; index++) model.bindings[index].seen = seen[index];
 }
@@ -255,11 +375,14 @@ static void operate(fuzz_bytes *bytes) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_bytes bytes = {.data = data, .size = size, .position = 0};
+    uint8_t first;
     memset(&model, 0, sizeof model);
     model.front = NO_FRONT;
     kit_reset();
-    model.mode = (next_byte(&bytes) & 1u) != 0 ? DRVCLOCK_DENSE : DRVCLOCK_ASKED;
+    first = next_byte(&bytes);
+    model.mode = (first & 1u) != 0 ? DRVCLOCK_DENSE : DRVCLOCK_ASKED;
     kit_mode(model.mode);
+    kit_drum_every_s = AFTERS[(first >> 1) % PICKS];
     kit_set.check_states = false;
     require(kit_open());
     for (uint32_t index = 0; index < OPERATIONS_MOST && bytes.position < bytes.size; index++) operate(&bytes);
