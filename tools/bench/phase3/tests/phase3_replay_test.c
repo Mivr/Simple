@@ -6,10 +6,10 @@
 #include "tools/bench/phase3/phase3_new.h"
 #include "tools/bench/phase3/small_raw.h"
 
-enum { SMALL_RECORDS = 178, SMALL_FOLDED = 177, LINE_BYTES = 256, DAMAGE_AT = 20000 };
+enum { SMALL_RECORDS = 430, SMALL_FOLDED = 429, LINE_BYTES = 256, DAMAGE_AT = 20000, COPY_BYTES = 262144 };
 
 static phase3_replay_room room;
-static char copy_room[65536];
+static char copy_room[COPY_BYTES];
 static char line_room[LINE_BYTES];
 
 static core_str_t small_file(void) {
@@ -28,7 +28,7 @@ static void t_a_verifying_replay_of_a_club_file_is_same(ctest_t *test) {
     CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_VERIFY, 2));
     CHECK_EQ_U64(test, room.result, EVREPLAY_SAME);
     CHECK_EQ_U64(test, room.records, SMALL_RECORDS);
-    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 2 bytes 42248 records 178 result 0\n")));
+    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 2 bytes 134120 records 430 result 0\n")));
 }
 
 static void t_a_fold_only_replay_reads_every_record(ctest_t *test) {
@@ -58,15 +58,17 @@ static void t_a_refold_opens_the_same_file_every_round(ctest_t *test) {
 static void t_zero_rounds_only_load_the_file(ctest_t *test) {
     CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_VERIFY, 0));
     CHECK_EQ_U64(test, room.records, 0);
-    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 0 bytes 42248 records 0 result 0\n")));
+    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 0 bytes 134120 records 0 result 0\n")));
 }
 
 static void t_a_damaged_file_is_refused(ctest_t *test) {
-    memcpy(copy_room, phase3_small_raw, phase3_small_raw_len);
+    size_t length = phase3_small_raw_len <= sizeof copy_room ? phase3_small_raw_len : sizeof copy_room;
+    CHECK_EQ_U64(test, length, phase3_small_raw_len);
+    memcpy(copy_room, phase3_small_raw, length);
     copy_room[DAMAGE_AT] ^= 0x5A;
-    CHECK(test, !phase3_replay_run(&room, (core_str_t){copy_room, phase3_small_raw_len}, PHASE3_VERIFY, 1));
+    CHECK(test, !phase3_replay_run(&room, (core_str_t){copy_room, length}, PHASE3_VERIFY, 1));
     CHECK(test, room.result != (int)EVREPLAY_SAME);
-    CHECK(test, !phase3_replay_run(&room, (core_str_t){copy_room, phase3_small_raw_len}, PHASE3_REFOLD, 1));
+    CHECK(test, !phase3_replay_run(&room, (core_str_t){copy_room, length}, PHASE3_REFOLD, 1));
 }
 
 static void t_too_many_rounds_are_refused(ctest_t *test) {

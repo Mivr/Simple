@@ -9,7 +9,10 @@
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
+#include "systems/front/foreign/front_foreign.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "systems/front/notify/catalog/notify_catalog.h"
+#include "systems/venue/people/catalog/people_catalog.h"
 #include "systems/front/system/tests/front_standin.h"
 
 enum {
@@ -33,12 +36,49 @@ const char rig_call_body[] = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/c
 const char rig_refuse_body[] = "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"people\","
                                "\"arguments\":{\"action\":\"list\",\"note\":\"refuse\"}}}";
 
+const char rig_notify_body[] = "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"notifications\","
+                                "\"arguments\":{\"action\":\"list\"}}}";
+const char rig_mark_body[] = "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"notifications\","
+                             "\"arguments\":{\"action\":\"mark_done\",\"notification_id\":1}}}";
+
 static const ev_catalog *const filler_libraries[] = {&clock_library};
 static const ev_entry *const filler_entries[] = {&clock_tick_entry};
 static const ev_catalog filler_catalog = {.name = "filler.idle", .scope = 1, .entries = filler_entries,
                                           .entry_count = 1, .libraries = filler_libraries, .library_count = 1};
 static const ev_subsystem filler_subsystems[] = {{.name = "idle", .catalog = &filler_catalog}};
-static const ev_system money_system = {.name = "money", .subsystems = filler_subsystems, .subsystem_count = 1,
+static void emit_nothing(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    (void)view;
+    (void)head;
+    (void)payload;
+    (void)out;
+}
+
+static const ev_emit raiser_emits[] = {
+    {.kind = PEOPLE_ADDED, .most = 1, .entry = &people_added_entry},
+    {.kind = PEOPLE_NAMED, .most = 1, .entry = &people_named_entry},
+    {.kind = PEOPLE_EMAIL_SET, .most = 1, .entry = &people_email_set_entry},
+    {.kind = PEOPLE_REMOVED, .most = 1, .entry = &people_removed_entry},
+    {.kind = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS, .most = 1, .entry = &notify_raise_entry},
+};
+
+static const ev_handler raiser_handlers[] = {
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .handle = emit_nothing,
+     .emits = raiser_emits, .emit_count = sizeof raiser_emits / sizeof raiser_emits[0]},
+};
+
+static const ev_module raiser_module = {.name = "people.raiser", .handlers = raiser_handlers, .handler_count = 1};
+static const ev_instance raiser_instances[] = {{.module = &raiser_module}};
+
+static const ev_subsystem raiser_subsystems[] = {{.name = "idle", .catalog = &filler_catalog},
+                                                 {.name = "people", .catalog = &people_catalog,
+                                                  .instances = raiser_instances, .instance_count = 1}};
+static const ev_entry *const raiser_foreign_entries[] = {&notify_raise_entry, &notify_opened_entry, &notify_rejected_entry};
+static const ev_catalog raiser_foreign = {.name = "rig.foreign", .scope = EV_SCOPE_FOREIGN, .entries = raiser_foreign_entries,
+                                          .entry_count = sizeof raiser_foreign_entries / sizeof raiser_foreign_entries[0]};
+static const ev_kind_ref raiser_outlets[] = {{EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1, &notify_opened_entry},
+                                             {EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2, &notify_rejected_entry}};
+static const ev_system money_system = {.name = "money", .subsystems = raiser_subsystems, .subsystem_count = 2,
+                                       .foreign = &raiser_foreign, .outlets = raiser_outlets, .outlet_count = 2,
                                        .step_bytes = 4096};
 static const ev_system outside_system = {.name = "outside", .subsystems = filler_subsystems, .subsystem_count = 1,
                                          .step_bytes = 4096};
@@ -57,6 +97,20 @@ static const ev_route rig_routes[] = {
      .entry = &declare_row_entry},
     {.from = RIG_STANDIN, .from_kind = STANDIN_CALLER_KNOWN, .into = RIG_FRONT, .into_kind = MCP_CALLER_KNOWN,
      .entry = &caller_known_entry},
+    {.from = RIG_MONEY, .from_kind = PEOPLE_ADDED, .into = RIG_FRONT, .into_kind = FRONT_FOREIGN_PEOPLE_ADDED,
+     .entry = &people_added_entry},
+    {.from = RIG_MONEY, .from_kind = PEOPLE_NAMED, .into = RIG_FRONT, .into_kind = FRONT_FOREIGN_PEOPLE_NAMED,
+     .entry = &people_named_entry},
+    {.from = RIG_MONEY, .from_kind = PEOPLE_EMAIL_SET, .into = RIG_FRONT, .into_kind = FRONT_FOREIGN_PEOPLE_EMAIL_SET,
+     .entry = &people_email_set_entry},
+    {.from = RIG_MONEY, .from_kind = PEOPLE_REMOVED, .into = RIG_FRONT, .into_kind = FRONT_FOREIGN_PEOPLE_REMOVED,
+     .entry = &people_removed_entry},
+    {.from = RIG_MONEY, .from_kind = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS, .into = RIG_FRONT, .into_kind = NOTIFY_RAISE,
+     .entry = &notify_raise_entry},
+    {.from = RIG_FRONT, .from_kind = NOTIFY_OPENED, .into = RIG_MONEY, .into_kind = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1,
+     .entry = &notify_opened_entry},
+    {.from = RIG_FRONT, .from_kind = NOTIFY_REJECTED, .into = RIG_MONEY, .into_kind = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2,
+     .entry = &notify_rejected_entry},
 };
 
 const ev_application rig_application = {.name = "rig", .systems = rig_systems, .system_count = RIG_SYSTEMS,

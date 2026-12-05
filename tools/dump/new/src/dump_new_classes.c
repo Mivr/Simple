@@ -18,6 +18,13 @@ const dump_new_row dump_new_rows[] = {
     {"outcall.calls", DUMP_NEW_STARTING_EMPTY},
     {"outcall.blobs", DUMP_NEW_STARTING_EMPTY},
     {"mcpserve.calls", DUMP_NEW_STARTING_EMPTY},
+    {"feedback.book", DUMP_NEW_COMPARED},
+    {"venue.money", DUMP_NEW_DERIVED},
+    {"staff.contracts", DUMP_NEW_COMPARED},
+    {"staff.roster", DUMP_NEW_COMPARED},
+    {"staff.labourwatch_raises", DUMP_NEW_DERIVED},
+    {"notify.list", DUMP_NEW_COMPARED},
+    {"front.people", DUMP_NEW_DERIVED},
 };
 
 const size_t dump_new_row_count = sizeof dump_new_rows / sizeof dump_new_rows[0];

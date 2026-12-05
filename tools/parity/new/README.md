@@ -111,6 +111,13 @@ Steps and captures as `tools/parity/case`; a request or substituted arguments 2 
 81,920 bytes; an answer 331,776 bytes (`hostsim`); JSON of a reply parsed in an 8 MiB arena; 8 scripted answers
 waiting, 128 KiB each; a transcript 8 MiB in the program.
 
+The `simfs` data area of the test kits (`tests/newkit.c`, `tools/parity/cases/people`, `tools/parity/cases/reservations`) is
+`PARITY_NEW_KIT_DATA`, 56,721,752 bytes: the club application's push mark `P` (39,944,536, as `club_host_test` pins it; with
+less free space the host takes no request, host 7.3) plus `PARITY_NEW_FILE_ROOM`, 16 MiB for the files of a case: its event
+file (the largest, `changes_full` on the full seed, 4,129,648 bytes), one cut side file (at most a group and its head,
+4,194,392 bytes) and the converter's temporary and moved copies of the seed (2 × 481,240 bytes), 9,286,520 bytes in all.
+`P` moves with every `step_bytes` and `inbox_inputs` of the application, so a change of the club's marks changes this pin.
+
 ## Proof
 
 - `new_run_test`: `a_case_runs_on_the_new_app` (the texts of the old runner's case, the `http.received` times are the

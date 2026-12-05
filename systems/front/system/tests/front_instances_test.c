@@ -6,7 +6,12 @@
 #include "lib/mod/outcall/outcall.h"
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "systems/front/foreign/front_foreign.h"
+#include "systems/front/notify/alerts/alerts.h"
 #include "systems/front/notify/catalog/notify_catalog.h"
+#include "systems/front/notify/notify_ask/notify_ask.h"
+#include "systems/front/notify/notify_view/notify_view.h"
+#include "systems/front/shared/front_people/front_people.h"
 #include "systems/front/system/front_system.h"
 
 static const char *const instance_names[FRONT_INSTANCES] = {
@@ -24,9 +29,28 @@ static void t_the_system_is_front_with_mcp_and_notify(ctest_t *test) {
     CHECK(test, front_mcp()->catalog == &mcp_catalog);
     CHECK_EQ_STR(test, front_system.subsystems[1].name, "notify");
     CHECK(test, front_system.subsystems[1].catalog == &notify_catalog);
-    CHECK_EQ_U64(test, front_system.subsystems[1].instance_count, 0);
-    CHECK_EQ_U64(test, front_system.shared_count, 0);
-    CHECK(test, front_system.foreign == NULL);
+    CHECK_EQ_U64(test, front_system.subsystems[1].instance_count, FRONT_NOTIFY_INSTANCES);
+    CHECK_EQ_U64(test, front_system.shared_count, FRONT_SHARED_INSTANCES);
+    CHECK(test, front_system.foreign == &front_foreign);
+}
+
+static void t_the_notify_instances_are_alerts_ask_and_view(ctest_t *test) {
+    const ev_subsystem *notify = &front_system.subsystems[1];
+    CHECK_EQ_U64(test, notify->instance_count, 3);
+    CHECK(test, notify->instances[0].module == &alerts_module);
+    CHECK(test, notify->instances[1].module == &notify_ask_module);
+    CHECK(test, notify->instances[2].module == &notify_view_module);
+    for (uint16_t index = 0; index < 3; index++) {
+        CHECK_EQ_U64(test, notify->instances[index].state_bytes, notify->instances[index].module->state_bytes);
+        CHECK_EQ_U64(test, notify->instances[index].state != NULL, notify->instances[index].state_bytes > 0u);
+        CHECK_EQ_U64(test, notify->instances[index].bind_count, 0);
+    }
+}
+
+static void t_the_shared_instance_is_front_people(ctest_t *test) {
+    CHECK(test, front_system.shared[0].module == &front_people_module);
+    CHECK_EQ_U64(test, front_system.shared[0].state_bytes, front_people_module.state_bytes);
+    CHECK(test, front_system.shared[0].state != NULL);
 }
 
 static void t_the_nine_instances_are_in_the_order_of_d9(ctest_t *test) {
@@ -44,13 +68,15 @@ static void t_each_state_object_is_as_big_as_its_module_says(ctest_t *test) {
     }
 }
 
-static void t_only_the_serve_slot_of_system_1_is_bound(ctest_t *test) {
+static void t_the_serve_slots_of_systems_1_and_4_are_bound(ctest_t *test) {
     for (uint16_t index = 0; index < FRONT_INSTANCES; index++) {
         const ev_instance *instance = &front_mcp()->instances[index];
-        CHECK_EQ_U64(test, instance->bind_count, index == 1u ? 1u : 0u);
+        CHECK_EQ_U64(test, instance->bind_count, index == 1u ? 2u : 0u);
     }
     CHECK_EQ_U64(test, front_mcp()->instances[1].binds[0].slot, MCPSERVE_ENVELOPE_SLOT_FIRST);
     CHECK_EQ_U64(test, front_mcp()->instances[1].binds[0].kind, MCP_CALL_REQUEST_1);
+    CHECK_EQ_U64(test, front_mcp()->instances[1].binds[1].slot, MCPSERVE_ENVELOPE_SLOT_FIRST + 3u);
+    CHECK_EQ_U64(test, front_mcp()->instances[1].binds[1].kind, MCP_CALL_REQUEST_4);
 }
 
 static void t_inputs_are_the_seven_that_have_a_subscriber(ctest_t *test) {
@@ -91,7 +117,9 @@ CTEST_SUITE("front_instances",
             {"the_system_is_front_with_mcp_and_notify", t_the_system_is_front_with_mcp_and_notify},
             {"the_nine_instances_are_in_the_order_of_d9", t_the_nine_instances_are_in_the_order_of_d9},
             {"each_state_object_is_as_big_as_its_module_says", t_each_state_object_is_as_big_as_its_module_says},
-            {"only_the_serve_slot_of_system_1_is_bound", t_only_the_serve_slot_of_system_1_is_bound},
+            {"the_serve_slots_of_systems_1_and_4_are_bound", t_the_serve_slots_of_systems_1_and_4_are_bound},
+            {"the_notify_instances_are_alerts_ask_and_view", t_the_notify_instances_are_alerts_ask_and_view},
+            {"the_shared_instance_is_front_people", t_the_shared_instance_is_front_people},
             {"inputs_are_the_seven_that_have_a_subscriber", t_inputs_are_the_seven_that_have_a_subscriber},
             {"front_declares_io_blob_stored", t_front_declares_io_blob_stored},
             {"outlets_are_the_five_after_ax3", t_outlets_are_the_five_after_ax3},

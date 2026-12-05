@@ -4,7 +4,7 @@
 #include "lib/sim/simfs/simfs.h"
 #include "tools/bench/perf/perf.h"
 
-enum { SIM_FILES = 8, SIM_DATA = 67108864, REPORT_BYTES = 1024 };
+enum { SIM_FILES = 8, SIM_DATA = 67108864, REPORT_BYTES = 1024, SHARED_GROUP = 8388608 };
 
 static perf_drive_room room;
 static case_file file;
@@ -54,7 +54,16 @@ static void t_calls_are_answered_without_rest(ctest_t *test) {
 }
 
 static void t_calls_posted_together_are_all_answered(ctest_t *test) {
+    room.together = 4;
+    CHECK_EQ_I64(test, drive_text(four_adds), PERF_OK);
+    CHECK_EQ_U64(test, room.report.calls, 4);
+    CHECK_EQ_U64(test, room.report.errors, 0);
+}
+
+static void t_calls_together_take_no_more_syncs_in_a_shared_group(ctest_t *test) {
     uint64_t alone;
+    room.root = perf_wide_root(SHARED_GROUP);
+    CHECK(test, room.root != NULL);
     CHECK_EQ_I64(test, drive_text(four_adds), PERF_OK);
     alone = room.report.calls_counts.fsyncs;
     room.together = 4;
@@ -69,7 +78,7 @@ static void t_a_wider_group_takes_the_steps_of_calls_together(ctest_t *test) {
     room.together = 4;
     CHECK_EQ_I64(test, drive_text(four_adds), PERF_OK);
     narrow = room.report.calls_counts.fsyncs;
-    room.root = perf_wide_root(8u << 20);
+    room.root = perf_wide_root(SHARED_GROUP);
     CHECK(test, room.root != NULL);
     CHECK_EQ_I64(test, drive_text(four_adds), PERF_OK);
     CHECK_EQ_U64(test, room.report.calls, 4);
@@ -121,6 +130,7 @@ static void t_the_report_names_every_count(ctest_t *test) {
 CTEST_SUITE("perf_drive",
             {"calls_are_answered_without_rest", t_calls_are_answered_without_rest},
             {"calls_posted_together_are_all_answered", t_calls_posted_together_are_all_answered},
+            {"calls_together_take_no_more_syncs_in_a_shared_group", t_calls_together_take_no_more_syncs_in_a_shared_group},
             {"a_wider_group_takes_the_steps_of_calls_together", t_a_wider_group_takes_the_steps_of_calls_together},
             {"a_group_out_of_range_is_refused", t_a_group_out_of_range_is_refused},
             {"a_refused_call_is_counted_as_an_error", t_a_refused_call_is_counted_as_an_error},
