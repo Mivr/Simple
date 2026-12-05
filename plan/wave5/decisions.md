@@ -2648,3 +2648,17 @@ What Simple fixes, and where:
   way; then `git merge origin/main` into wave5 (main's BUCK changes conflict with nothing on wave5 that the kit has not
   already rewritten the same way; resolve any conflict by re-running the kit). Until then new BUCK files on wave5 may
   still use names and `+`; T695a and later tasks write plain lists.
+
+## Notes from T635a
+
+- T635a (c7ab7d53): `tools/convert/front` converts the old notification records (2,332 lines; 6 result files, 64
+  tests). Old rejected → `notify.refused` by command (0x0B00 → request 1, 0x0B01 → request 2); a note whose parts are
+  cut off stops with `CONVERT_MAPPING`, field `note_incomplete` (never written short); a pool overflow stops with the
+  pool name, `in_tail`, used plus length (BF1); the old rejection of a raise (BC1) has no new record and cannot be
+  converted.
+- **One rule in one place:** the converter's own part-order and part-total guards were deleted: `textparts_apply`
+  refuses both (`follows`; the note buffer is exactly the done's `note_len`) and the converter maps its refusal to
+  `note_part`, each with a directed test. `last_part_exact` stays. Mutation: 15 mutants, each killed by a directed
+  test and the repeatable fuzz run (`setarch -R … -seed=1 -runs=200000 -reload=0`).
+- Not verified here: T636a's "raises nothing new in a day of ticks".
+- Whole tree at this merge (e09066d7): 2,475 result files and 20,402 tests per mode, all pass.
