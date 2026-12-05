@@ -61,6 +61,14 @@ own); the `reserved` bytes of the old payloads are `reserved` fields, which the 
 `list_upcoming_events`, `find_events`, `list_series`, all read-only. They are the `initial` content of Venue's calendar `declare.rows` instance (T605b).
 `tool_rows_equal_golden` compares them with `tools/parity/golden/rows/calendar.txt` (`tools/parity/golden:rows_calendar`).
 
+## `clock.wake`
+
+`clock.wake` (`CALENDAR_CLOCK_WAKE` 4120, index 24) is appended after the last entry, so no kind listed before it moves;
+`clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `calendar.lock` changed and the lock was
+produced again with `tools/evlock.py write`. `tests/calendar_wake_test.c` checks both against
+`tests/calendar_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
+`every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
+
 ## Files
 
 | File | Content |

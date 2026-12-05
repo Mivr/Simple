@@ -67,3 +67,11 @@ c_test(
         "//lib/rt/evcat:evcat",
     ],
 )
+
+c_embed(name = "mcp_before_wake", src = "tests/mcp_before_wake.lock", symbol = "mcp_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "mcp_wake_test",
+    srcs = ["tests/mcp_wake_test.c"],
+    deps = [":catalog", ":mcp_before_wake", ":mcp_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

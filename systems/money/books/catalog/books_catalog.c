@@ -18,7 +18,7 @@ static const ev_entry *const books_entries[] = {
     &books_answered_lines_entry, &books_answered_batch_entry, &books_answered_match_entry,
     &books_answered_status_entry, &books_answered_pnl_entry, &books_answered_devices_entry,
     &books_answered_export_entry, &books_raise_refused_entry, &clock_tick_entry, &call_asked_entry, &call_reply_entry,
-    &declare_row_entry};
+    &declare_row_entry, &clock_wake_entry};
 
 static const ev_catalog *const books_libraries[] = {&clock_library, &call_library, &declare_library};
 

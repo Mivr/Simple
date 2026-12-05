@@ -71,6 +71,14 @@ and no state conversation (port 4.5: feedback holds none).
 `set_request_status`); its row index is the call ticket's `tool` (`FEEDBACK_TOOL_*`). It has no family, action or
 endpoint row (Front's table has them).
 
+## `clock.wake`
+
+`clock.wake` (`FEEDBACK_CLOCK_WAKE` 20494, index 14) is appended after the last entry, so no kind listed before it
+moves; `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `feedback.lock` changed and the
+lock was produced again with `tools/evlock.py write`. `tests/feedback_wake_test.c` checks both against
+`tests/feedback_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
+`every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
+
 ## Files
 
 | File | Content |

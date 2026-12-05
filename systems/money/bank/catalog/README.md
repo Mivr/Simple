@@ -74,6 +74,14 @@ alone, as the converter writes it for a sequence without its request.
 `bank_rows` is exported with `BANK_TOOLS` (ruling AT1) and is the `initial` content of Money's bank `declare.rows` instance (T650b).
 `tool_rows_equal_golden_bank` compares them with `tools/parity/golden/rows/bank.txt`.
 
+## `clock.wake`
+
+`clock.wake` (`BANK_CLOCK_WAKE` 12317, index 29) is appended after the last entry, so no kind listed before it moves;
+`clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `bank.lock` changed and the lock was
+produced again with `tools/evlock.py write`. `tests/bank_wake_test.c` checks both against `tests/bank_before_wake.lock`,
+this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
+folds the wake yet.
+
 ## Files
 
 | File | Content |

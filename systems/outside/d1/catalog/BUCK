@@ -59,3 +59,11 @@ c_fuzz(
     srcs = ["tests/d1_values_fuzz.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
+
+c_embed(name = "d1_before_wake", src = "tests/d1_before_wake.lock", symbol = "d1_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "d1_wake_test",
+    srcs = ["tests/d1_wake_test.c"],
+    deps = [":catalog", ":d1_before_wake", ":d1_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

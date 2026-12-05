@@ -27,6 +27,12 @@ static const ev_field note_fields[] = {
     {.name = "value", .scalar = EV_U64, .offset = offsetof(fixture_note, value), .count = 1},
 };
 
+static const ev_field wide_fields[] = {
+    {.name = "value", .scalar = EV_U64, .offset = offsetof(fixture_wide, value), .count = 1},
+    {.name = "mark", .scalar = EV_U64, .offset = offsetof(fixture_wide, mark), .count = 1},
+    {.name = "spare", .scalar = EV_U64, .offset = offsetof(fixture_wide, spare), .count = 1},
+};
+
 static const ev_entry beat_ask_entry = {.name = "beat.ask", .border = EV_INTERNAL, .use = EV_CONSUMED,
                                         .fixed_bytes = sizeof(fixture_ask), .fields = ask_fields, .field_count = 3};
 static const ev_entry beat_left_entry = {.name = "beat.left", .border = EV_INTERNAL, .use = EV_CONSUMED,
@@ -42,6 +48,8 @@ static const ev_entry desk_done_entry = {.name = "desk.done", .border = EV_INTER
                                          .fixed_bytes = sizeof(fixture_note), .fields = note_fields, .field_count = 1};
 static const ev_entry desk_note_entry = {.name = "desk.note", .border = EV_INTERNAL, .use = EV_CONSUMED,
                                          .fixed_bytes = sizeof(fixture_note), .fields = note_fields, .field_count = 1};
+static const ev_entry desk_wide_entry = {.name = "desk.wide", .border = EV_INTERNAL, .use = EV_CONSUMED,
+                                         .fixed_bytes = sizeof(fixture_wide), .fields = wide_fields, .field_count = 3};
 
 static const ev_entry bell_ask_entry = {.name = "bell.ask", .border = EV_INTERNAL, .use = EV_CONSUMED,
                                         .fixed_bytes = sizeof(fixture_ask), .fields = ask_fields, .field_count = 3};
@@ -59,9 +67,10 @@ static const ev_catalog echo_ring_catalog = {.name = "echo.ring", .scope = 1, .e
 static const ev_entry *const bell_entries[] = {&clock_tick_entry, &bell_ask_entry, &bell_ring_entry};
 static const ev_catalog lone_bell_catalog = {.name = "lone.bell", .scope = 1, .entries = bell_entries,
                                              .entry_count = 3, .libraries = beat_libraries, .library_count = 1};
-static const ev_entry *const desk_entries[] = {&desk_ask_entry, &desk_done_entry, &desk_note_entry};
+static const ev_entry *const desk_entries[] = {&desk_ask_entry, &desk_done_entry, &desk_note_entry,
+                                               &desk_wide_entry};
 static const ev_catalog calm_desk_catalog = {.name = "calm.desk", .scope = 1, .entries = desk_entries,
-                                             .entry_count = 3};
+                                             .entry_count = 4};
 
 static void emit_note(ev_out *out, uint16_t kind, uint64_t value) {
     fixture_note note = {.value = value};
@@ -200,6 +209,7 @@ static const ev_fold tock_folds[] = {
 
 static const ev_fold calm_folds[] = {
     {.kind = CALM_ASK, .least = sizeof(fixture_ask), .entry = &desk_ask_entry, .fold = calm_fold},
+    {.kind = CALM_WIDE, .least = sizeof(fixture_wide), .entry = &desk_wide_entry, .fold = calm_fold},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = calm_fold},
 };
 
@@ -254,7 +264,7 @@ static const ev_selector beat_selectors[] = {
 };
 
 static const ev_selector desk_selectors[] = {
-    {.name = "desk.tally", .offset = 0, .bytes = sizeof(calm_state), .folds = calm_folds, .fold_count = 2},
+    {.name = "desk.tally", .offset = 0, .bytes = sizeof(calm_state), .folds = calm_folds, .fold_count = 3},
 };
 
 static const ev_module beat_module = {.name = "beat.keeper", .handlers = beat_handlers, .handler_count = 1,
@@ -286,7 +296,8 @@ static const ev_kind_ref tock_inputs[] = {{.kind = TOCK_TICK, .entry = &clock_ti
 static const ev_kind_ref tock_outlets[] = {{.kind = TOCK_LEFT, .entry = &beat_left_entry},
                                            {.kind = TOCK_RIGHT, .entry = &beat_right_entry},
                                            {.kind = TOCK_LOST, .entry = &beat_lost_entry}};
-static const ev_kind_ref calm_inputs[] = {{.kind = CALM_ASK, .entry = &desk_ask_entry}};
+static const ev_kind_ref calm_inputs[] = {{.kind = CALM_ASK, .entry = &desk_ask_entry},
+                                          {.kind = CALM_WIDE, .entry = &desk_wide_entry}};
 static const ev_kind_ref calm_outlets[] = {{.kind = CALM_DONE, .entry = &desk_done_entry},
                                            {.kind = CALM_NOTE, .entry = &desk_note_entry}};
 
@@ -296,7 +307,7 @@ static const ev_system tock_system = {
     .inbox_bytes = FIXTURE_INBOX_BYTES, .inbox_inputs = FIXTURE_INBOX_INPUTS};
 
 static const ev_system calm_system = {
-    .name = "calm", .subsystems = calm_subsystems, .subsystem_count = 1, .inputs = calm_inputs, .input_count = 1,
+    .name = "calm", .subsystems = calm_subsystems, .subsystem_count = 1, .inputs = calm_inputs, .input_count = 2,
     .outlets = calm_outlets, .outlet_count = 2, .step_bytes = FIXTURE_STEP_BYTES,
     .inbox_bytes = FIXTURE_INBOX_BYTES, .inbox_inputs = FIXTURE_INBOX_INPUTS};
 

@@ -60,7 +60,7 @@ static void t_catalog_is_venue_staff_in_scope_four(ctest_t *test) {
     CHECK_EQ_STR(test, staff_catalog.name, "venue.staff");
     CHECK_EQ_U64(test, staff_catalog.scope, 4);
     CHECK_EQ_U64(test, staff_catalog.entry_count, STAFF_ENTRY_COUNT);
-    CHECK_EQ_U64(test, staff_catalog.entry_count, 29);
+    CHECK_EQ_U64(test, staff_catalog.entry_count, 30);
     CHECK_EQ_U64(test, staff_catalog.library_count, STAFF_LIBRARY_COUNT);
 }
 
@@ -90,6 +90,7 @@ static void t_lists_clock_call_and_declare(ctest_t *test) {
     CHECK(test, evcat_entry(&staff_catalog, STAFF_CALL_ASKED) == &call_asked_entry);
     CHECK(test, evcat_entry(&staff_catalog, STAFF_CALL_REPLY) == &call_reply_entry);
     CHECK(test, evcat_entry(&staff_catalog, STAFF_DECLARE_ROW) == &declare_row_entry);
+    CHECK(test, evcat_entry(&staff_catalog, STAFF_CLOCK_WAKE) == &clock_wake_entry);
 }
 
 static void t_the_foreign_kinds_are_not_listed_here(ctest_t *test) {

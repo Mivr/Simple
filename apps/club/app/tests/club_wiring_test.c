@@ -24,7 +24,7 @@
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { VENUE_BOUND = 2329936, FRONT_BOUND = 1915992 };
+enum { VENUE_BOUND = 2329936, FRONT_BOUND = 1916000 };
 
 static club_bench bench;
 static evwire_report report;
@@ -61,7 +61,7 @@ static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
 }
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 255);
+    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 264);
     CHECK_EQ_U64(test, CLUB_PLAN_REFS, 266);
     CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 50);
     CHECK_EQ_U64(test, CLUB_ROUTES, 25);

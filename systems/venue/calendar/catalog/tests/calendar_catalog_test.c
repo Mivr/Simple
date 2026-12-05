@@ -18,7 +18,7 @@ static const char *const entry_names[CALENDAR_ENTRIES] = {
     "calendar.drop_series_gap", "calendar.event_set", "calendar.event_named", "calendar.event_slugged",
     "calendar.brand_set", "calendar.event_removed", "calendar.rejected", "calendar.event_series_set",
     "calendar.series_set", "calendar.series_removed", "calendar.answered", "clock.tick", "call.asked", "call.reply",
-    "declare.row"};
+    "declare.row", "clock.wake"};
 
 static size_t count_lines(const char *line) {
     size_t found = 0;
@@ -30,7 +30,7 @@ static size_t count_lines(const char *line) {
     return found;
 }
 
-static void t_catalog_is_venue_calendar_in_scope_one_with_24_entries(ctest_t *test) {
+static void t_catalog_is_venue_calendar_in_scope_one_with_25_entries(ctest_t *test) {
     CHECK_EQ_STR(test, calendar_catalog.name, "venue.calendar");
     CHECK_EQ_U64(test, calendar_catalog.scope, 1);
     CHECK_EQ_U64(test, calendar_catalog.entry_count, CALENDAR_ENTRIES);
@@ -45,6 +45,7 @@ static void t_lists_clock_call_and_declare(ctest_t *test) {
     CHECK(test, evcat_entry(&calendar_catalog, CALENDAR_CALL_ASKED) == &call_asked_entry);
     CHECK(test, evcat_entry(&calendar_catalog, CALENDAR_CALL_REPLY) == &call_reply_entry);
     CHECK(test, evcat_entry(&calendar_catalog, CALENDAR_DECLARE_ROW) == &declare_row_entry);
+    CHECK(test, evcat_entry(&calendar_catalog, CALENDAR_CLOCK_WAKE) == &clock_wake_entry);
 }
 
 static void t_lists_no_caller_and_no_request_or_verdict_entry(ctest_t *test) {
@@ -63,6 +64,7 @@ static void t_kinds_are_numbered_from_the_scope_base_in_entry_order(ctest_t *tes
     CHECK_EQ_U64(test, CALENDAR_SERIES_REMOVED, 4114);
     CHECK_EQ_U64(test, CALENDAR_ANSWERED, 4115);
     CHECK_EQ_U64(test, CALENDAR_DECLARE_ROW, 4119);
+    CHECK_EQ_U64(test, CALENDAR_CLOCK_WAKE, 4120);
     for (uint16_t index = 0; index < CALENDAR_ENTRIES; index++)
         CHECK_EQ_STR(test, evcat_entry(&calendar_catalog, CALENDAR_PUT_EVENT + index)->name, entry_names[index]);
 }
@@ -79,7 +81,7 @@ static void t_each_own_kind_resolves_to_its_entry(ctest_t *test) {
 }
 
 static void t_kinds_past_the_last_entry_and_of_other_scopes_have_no_entry(ctest_t *test) {
-    CHECK(test, evcat_entry(&calendar_catalog, CALENDAR_DECLARE_ROW + 1) == NULL);
+    CHECK(test, evcat_entry(&calendar_catalog, CALENDAR_CLOCK_WAKE + 1) == NULL);
     CHECK(test, evcat_entry(&calendar_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&calendar_catalog, 2 * EV_SCOPE_KINDS) == NULL);
 }
@@ -99,7 +101,7 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
         snprintf(line, sizeof line, "%u %s ", index, entry_names[index]);
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
-    CHECK_EQ_U64(test, count_lines("head 24 ba265db78652caf6d1449ae27262f6331eb7fb54bbf2ee99fca53d330286d3a2\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 25 52af3a2f8946ffe91316499b46555c9e2ad634d20796996f4b6f1f4e446345e3\n"), 1);
 }
 
 static void t_lock_holds_the_ranges_of_the_facts_and_none_for_mirror_inputs(ctest_t *test) {
@@ -113,7 +115,7 @@ static void t_lock_holds_the_ranges_of_the_facts_and_none_for_mirror_inputs(ctes
     CHECK_EQ_U64(test, count_lines("range field first_night 0 84005\n"), 1);
 }
 
-static void t_lock_head_is_the_chain_of_its_24_hashes(ctest_t *test) {
+static void t_lock_head_is_the_chain_of_its_25_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK(test, evcat_head(&calendar_catalog, CALENDAR_ENTRIES, head));
     CHECK(test, evcat_head(&calendar_catalog, 1, head));
@@ -121,8 +123,8 @@ static void t_lock_head_is_the_chain_of_its_24_hashes(ctest_t *test) {
 }
 
 CTEST_SUITE("calendar_catalog",
-            {"catalog_is_venue_calendar_in_scope_one_with_24_entries",
-             t_catalog_is_venue_calendar_in_scope_one_with_24_entries},
+            {"catalog_is_venue_calendar_in_scope_one_with_25_entries",
+             t_catalog_is_venue_calendar_in_scope_one_with_25_entries},
             {"lists_clock_call_and_declare", t_lists_clock_call_and_declare},
             {"lists_no_caller_and_no_request_or_verdict_entry", t_lists_no_caller_and_no_request_or_verdict_entry},
             {"kinds_are_numbered_from_the_scope_base_in_entry_order",
@@ -135,4 +137,4 @@ CTEST_SUITE("calendar_catalog",
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
             {"lock_holds_the_ranges_of_the_facts_and_none_for_mirror_inputs",
              t_lock_holds_the_ranges_of_the_facts_and_none_for_mirror_inputs},
-            {"lock_head_is_the_chain_of_its_24_hashes", t_lock_head_is_the_chain_of_its_24_hashes})
+            {"lock_head_is_the_chain_of_its_25_hashes", t_lock_head_is_the_chain_of_its_25_hashes})

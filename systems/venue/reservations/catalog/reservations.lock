@@ -109,7 +109,7 @@ range field reason 0 17
 range field target 0 2
 range field include_cancelled 0 1
 range field field 0 5
-20 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+20 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 21 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
 range field ticket.caller 1 3
@@ -126,4 +126,5 @@ range field address.slot 1 5
 range field row_kind 1 5
 range field row 0 191
 range field wire_bytes 0 32768
-head 24 8ab5e21cd6722cd156bc3f03415b4c55426e187885e163866e738bbf101affa8
+24 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 25 751920c5831b96ecd873ab78ea182ff07bc9072e4dba6f0b344196fbf834f5c5

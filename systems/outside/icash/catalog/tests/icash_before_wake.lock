@@ -1,0 +1,71 @@
+lock 1 outside.icash 1
+0 icash.started 1c03f9b0792fa3408ec06ebb854c3e9bb9e6e3d8adcae1277e4354142addb5f9
+range field operation 1 10
+1 icash.ended 629fa60133fff6e289850ca40b811963fd2ab52552eff6d331d51511c8fcf716
+range field operation 1 10
+range field note 0 3
+range field outcome 0 10
+range field http_status 0 599
+range field retry_after_s 0 3600
+2 icash.parse_next 3a29712c72e89a3e9f14f6047488d959234cf39ced63a65c2ec791c143bfe9e7
+range field operation 1 10
+range field phase 0 7
+range field offset 0 1048576
+range field rows 0 1048576
+3 icash.pull_again ae6355881695674d90c0e6bfbd09d7736d7dafc0628ce5f6dc6dfb82df8ee0af
+range field operation 1 10
+4 icash.unsure dd390a26b7037b2935d73a7d6e4987bfd3ebcdd3eac1a9d20c7283a5e91d7798
+range field operation 6 10
+5 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+6 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+7 outcall.want d247e071ed407c75614ebba56445f48445c18911996f5ea6375c1a5428a9a0a3
+range field budget_ms 0 15000
+range field attempts_max 1 8
+8 outcall.go cd9670e292f83d55fd8b781e37400763516d56e771ad7cae1523a9d0deadd8be
+range field budget_ms 0 15000
+range field attempt 1 8
+9 outcall.result f85f53c19627b488463907fc00b99daf627b04d0ce300751366a65102484072b
+range field http_status 0 599
+range field outcome 0 10
+range field exchanged 0 1
+10 outcall.done 0903b6e35f94de77dd5b2f7db2156ddd73f8506fcf8f08922af9791da8dae0d0
+range field retry_after_s 0 3600
+range field http_status 0 599
+range field outcome 0 10
+range field attempts 0 8
+11 outcall.request e590ce07fcc38188fc0010c8ac6e47f1da960d82da0870125e264d63bae462eb
+range field budget_ms 0 15000
+range field answer_max 0 1048576
+range field method_bytes 1 16
+range field host_bytes 1 253
+range field to_blob 0 1
+12 outcall.answered 559e070fef5a70694ddf851e1cdb41a9fa8a2fdcb7630da424257b2cf830fff6
+range field body_bytes 0 65400
+range field captured 0 4
+range field status 0 599
+range field outcome 0 9
+range field in_blob 0 1
+range field exchanged 0 1
+range field plain_count 0 4
+range field plain_state 0 3
+range field plain_bytes_1 0 256
+range field plain_bytes_2 0 256
+range field plain_bytes_3 0 256
+range field plain_bytes_4 0 256
+13 icash.listed 98b3e25321c3addb76bbe864efc4589b44096c09a07ca7b693d5bf73d096d839
+range field listing 1 2
+range field count 0 16
+range field flags 0 3
+14 icash.queued 7a51e8f5c77072c335f971aa3750474d23ab101410a5d9f1f75f092f2dae4357
+range field listing 1 2
+range field count 0 16
+range field overflow 0 1
+15 icash.refusal_text dee5340400ce2578da1cdad566c98cdf1c5d5a3815d78663b2433fdcad31e77e
+16 icash.parse_slice 8c3802864af275a1f970058e621d571882595db12253845bf890416709e9a75f
+range field offset 0 1048576
+range field rows 0 1048576
+range field phase 0 7
+head 17 794baeca82c46acbe20cfd8c48300f12fe17a5c2d785bb4c926add6916f86740

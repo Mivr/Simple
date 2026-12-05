@@ -1,0 +1,143 @@
+lock 1 money.bank 3
+0 bank.cardpay_put_sale 472301f9e5ebfa5329589d47323504d00b665028ffaeb3630f0fa7a42e4f831a
+1 bank.cardpay_put_taken_up_to 10c9c3dae6a1e38fe68b7b1238909ec696a8e02010e705cef6ddd09425fdda55
+2 bank.cardpay_sale_set 090477b9a6581629c348eb28e22c16a253ae44307339adc8e1999c8402f127e8
+range field ins_utc 1 9223372036854775807
+range field night 10957 47481
+range field amount_cents -10000000 10000000
+range field tip_cents 0 10000000
+range field commission_cents 0 10000000
+range field status 1 7
+range field flags 0 3
+3 bank.cardpay_taken_up_to 34d5b33e2b01d6fa8e2919a428712b03ee809859b9a4a2e8091635f88bab4e1f
+range field up_to_utc 1 4102480799
+4 bank.cardpay_rejected 616f8da3156901cff64454308ba3ac06dd3f207d801be16bc85ef2bc22f40b7f
+range field command 1 2
+range field reason 1 6
+5 bank.wallet_put_balance 8aef1374f7f5d91da474ffef2697b8d826c26b32b7426d60a09ef973b1388099
+6 bank.wallet_put_beneficiary b4f59f936134a7d94b24a2f82c92d50fce4ede69b718f862a78cff7c40b2fb51
+7 bank.wallet_put_beneficiary_name f7d3844430af853cc6765f287caa5d38631d84c7f02742f1d944032adc2ad86f
+8 bank.wallet_put_txn d49ce37ae01ffb9a2850d1debbcd0639ada84837938f1576b8a78d8b0bb2ebae
+9 bank.wallet_balance_set e23d85aca761ceb63a7b71fe34ed12cdae48c364f9499d3b731a4bf74ff0fd59
+range field amount_cents -2000000000 2000000000
+range field available_cents -2000000000 2000000000
+range field overdraft_cents -2000000000 2000000000
+range field changed_utc 1 9223372036854775807
+range field currency 1 999
+range field primary 0 1
+10 bank.wallet_beneficiary_set b0bcd95ac79520a497d83f785ee102a28bb81977b543fc1ec63c5f57cf12fb5a
+range field iban_len 15 34
+range field flags 0 3
+range field currency 0 999
+11 bank.wallet_beneficiary_named 13cce9e3a149cb442eeab22f25a164de401d85e0d83527bca2f3b3daf6d05b2e
+range field field 1 2
+range field flags 0 1
+range field len 0 52
+12 bank.wallet_txn_set 62c2a8573ccd80456647786364252fac63a5af4cb42a784dc4c03f6960328023
+range field created_utc 1 9223372036854775807
+range field amount_cents -2000000000 2000000000
+range field balance_after_cents -2000000000 2000000000
+range field text_len 0 20
+13 bank.wallet_rejected 2a78cee93939011d9d044b9a153ea5873c773184cb3c6d135fe84bc2b76964b1
+range field command 1 4
+range field reason 1 6
+14 bank.payreq_request 813e6e95e3ca6a89ec71c0d98001d727c0291ed6056466345584d6fb348c3de5
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field amount_cents 1 10000000
+range field due_day 10957 47481
+range field reason_len 1 140
+range field iban_len 15 34
+range field invoice_count 0 16
+15 bank.payreq_mark_paid 17fb0f4645067ae6f19fefc73aa12ed85fac90a45562de618e44657db4a07ec0
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field request 1 2048
+range field paid_day 10957 47481
+16 bank.payreq_cancel 0ac1ffebbe847cbd1e910ae481e3e7f1befbe639f1a095eff6601d7408a39394
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field request 1 2048
+17 bank.payreq_added 2e4e00ae6914d59c0fb60ac219b634c8e515ee97fed4d76cf558109f2e94b3d8
+range field request 1 2048
+range field requested_by 1 4294967295
+range field amount_cents 1 10000000
+range field due_day 10957 47481
+range field reason_len 0 140
+range field iban_len 15 34
+range field text_missing 0 1
+18 bank.payreq_reason_set ad2205e13deb664617f6a9541130111db0bf4129b9191090a56ad5f321f3e8ec
+range field request 1 2048
+range field text_bytes 1 140
+19 bank.payreq_payment_marked 2fd3486bc90e3867f085316b11df0d971b3dd05e0de52742006e21b1b42e9d2c
+range field request 1 2048
+range field marked_by 1 4294967295
+range field paid_day 10957 47481
+range field paid_by 1 2
+20 bank.payreq_cancel_recorded 15efb681d4423028b0fc71e3cfd98aaa1f3930d6532d2e6691c9f2ce00b04877
+range field request 1 2048
+range field cancelled_by 1 4294967295
+21 bank.payreq_rejected a2db93838993f08166bef891b0a02e736a9844c3995670d6036b590e8ba1f5e8
+range field command 1 4
+range field reason 1 9
+22 bank.answered_card 88e0c85e4ddfedacaf2b9598044d95b9417ded0fa55d52045d15a9f2b7364f0c
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field night 0 47481
+range field from_day 0 47481
+range field to_day 0 47481
+range field offset 0 1024
+range field text_bytes 0 4096
+range field outcome 1 5
+range field include_archived 0 1
+range field dates_given 0 3
+23 bank.answered_requests 9c5318ea6d31672b179f2ce14a136ad031a139d288a0176a99ac38a830a29706
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field amount_cents 0 10000000
+range field due_day 0 47481
+range field paid_day 0 47481
+range field request 0 2048
+range field offset 0 2048
+range field text_bytes 0 4096
+range field outcome 1 5
+range field refusal 0 11
+range field module_reason 0 9
+range field status 0 3
+range field invoice_count 0 16
+range field iban_len 0 34
+24 bank.raise_refused 61a852fb43621625f815011cc4b690cd97038a49049ce240003d6c2aaf00909c
+range field kind 3073 3074
+25 clock.tick c1274a25de317e69062c653930d39cd4409f4af7c4c38dc01dee60eec076097f
+26 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+27 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+28 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+head 29 297f27b4aba2598c4989ed5ce4b6aaf974747a6c30c3147c6385a195b42dd607

@@ -25,6 +25,7 @@ enum `DRVLOOP_RUN_STEPS` added after the first enum, `drvloop_config` and `drvlo
    through that binding's own inlet: a held tick takes the new seconds into its `missed` and is offered again; a
    binding that holds nothing pushes one `clock.tick` whose `missed` is the seconds due minus one. A push that is a
    defect stops the loop (`DRVLOOP_DRIVER`; below).
+   A tick into a kind of the same size is not detected here; the clock driver binds ticks by entry name (P723, `wire_clock`).
 3. Every driver turns once, in array order. Before each turn the loop checks that the host is still open (a driver
    push that failed as a defect closes it; the loop then stops as in step 1). Each turn gets a `drv_turn`:
    - `wait_ms`: 0 for every driver but the last; the last (the socket driver, by the root's order) gets

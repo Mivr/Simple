@@ -126,7 +126,7 @@ size_t newkit_file_bytes(void) {
 
 static bool keep_record(void *context, const rawfile_record *record) {
     kit_search *search = context;
-    clock_tick tick = {0, 0};
+    clock_tick tick = {.missed = 0, .reserved = 0};
     bool event = record->type == RAWFILE_EVENT || record->type == RAWFILE_RECEIVED;
     if (!event || record->system != search->system || record->head.kind != search->kind || search->count >= search->capacity) {
         return true;

@@ -15,7 +15,7 @@ static const ev_entry *const pos_entries[] = {
     &pos_category_set_entry, &pos_category_gone_entry, &pos_category_change_set_entry, &pos_category_applied_entry,
     &pos_category_failed_entry, &pos_category_dropped_entry, &pos_answered_products_entry,
     &pos_answered_categories_entry, &pos_imported_call_entry, &clock_tick_entry, &call_asked_entry, &call_reply_entry,
-    &declare_row_entry};
+    &declare_row_entry, &clock_wake_entry};
 
 static const ev_catalog *const pos_libraries[] = {&clock_library, &call_library, &declare_library};
 
