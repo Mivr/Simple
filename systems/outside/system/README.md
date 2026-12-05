@@ -60,7 +60,7 @@ are in the foreign catalog but no module emits them (the parse emits the gap for
 `EVPLAN_ROUTE_UNFED`.
 
 `signin.fetch_now` (from `sync_ask`) goes to Front's `mcp`: the `mcp` catalog lists `signin.fetch_now` and `signin.fetch_status`, and
-the real `front_system` handles the first (`outside_front_test`). No change outside this package is needed.
+the plan carries both across (`outside_front_test`); that the real `front_system` handles `signin.fetch_now` (its `signin.fetch` instance) is T676c's test, since a system may not depend on another system's package. No change outside this package is needed.
 
 ## Measured bounds (`evplan_step_bound`, strict, Outside with generated stand-ins for Venue, Money and Front)
 
@@ -99,7 +99,7 @@ given mode.
 | `outside_wiring_test` | `the_system_builds_strict`, bench mode, Outside alone only in bench mode, each of 74 routes removed fails strict, every foreign kind routed but the two never emitted |
 | `outside_plan_test` | `declare_rows_own_address_matches_the_plan_for_sync`, `call.unwrap_3` slots, the `sync.run_wanted` binds, the outlets |
 | `outside_bounds_test` | every bound above, the power of two, the inbox |
-| `outside_front_test` | the real Front takes `signin.fetch_now` and gives `signin.fetch_status` |
+| `outside_front_test` | `signin.fetch_now` leaves `sync` with the entry of Front's `mcp` kind, `signin.fetch_status` comes back |
 
 Known gap, as T605f noted: strict wiring does not report a missing `declare.row` route, so the test of removed routes skips that
 one and `a_missing_declare_row_route_is_not_reported_by_strict_wiring` pins the gap.
@@ -111,4 +111,4 @@ the venue's configuration (brand pages, till terminals, register ids), which thi
 have no `initial` here and start unconfigured (each connector then reports "not configured"). The composition that fills them and
 validates them as the old `icash_map_load` did is T676c's and the deployment's. T676c also adds the 75 routes (as `club_routes`),
 replaces `club_outside_placeholder`, pins the marks of 4.8 with Outside's `step_bytes` 1,048,576, and tests the real Venue, Money and
-Front instead of the stand-ins.
+Front instead of the stand-ins, including that Front's `signin.fetch` folds the routed `signin.fetch_now`.

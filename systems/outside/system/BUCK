@@ -118,5 +118,4 @@ c_test(name = "outside_bounds_test", srcs = ["tests/outside_bounds_test.c"], dep
 c_test(name = "outside_front_test", srcs = ["tests/outside_front_test.c"], deps = _DEPS + [
     "//lib/mod/signin/catalog:catalog",
     "//systems/front/mcp/catalog:catalog",
-    "//systems/front/system:system",
 ])
