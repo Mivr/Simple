@@ -1,0 +1,161 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "loggen",
+    srcs = [
+        "src/loggen_calls.c",
+        "src/loggen_codes.c",
+        "src/loggen_day.c",
+        "src/loggen_day_books.c",
+        "src/loggen_day_money.c",
+        "src/loggen_day_shop.c",
+        "src/loggen_day_venue.c",
+        "src/loggen_emit.c",
+        "src/loggen_expand.c",
+        "src/loggen_file.c",
+        "src/loggen_fill_basic.c",
+        "src/loggen_fill_books.c",
+        "src/loggen_fill_recon.c",
+        "src/loggen_format.c",
+        "src/loggen_plan.c",
+        "src/loggen_prng.c",
+        "src/loggen_stages.c",
+        "src/loggen_words.c",
+    ],
+    headers = [
+        "loggen.h",
+        "src/loggen_fill.h",
+        "src/loggen_format.h",
+        "src/loggen_internal.h",
+        "src/loggen_words.h",
+    ],
+    deps = [],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "program",
+    srcs = ["src/loggen_program.c"],
+    headers = ["loggen_program.h"],
+    deps = [":loggen"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "loggen_tool",
+    srcs = ["src/loggen_main.c"],
+    deps = [":program"],
+)
+
+c_test(
+    name = "loggen_files_test",
+    srcs = ["tests/loggen_files_test.c"],
+    deps = [
+        ":loggen",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_test(
+    name = "loggen_tools_test",
+    srcs = ["tests/loggen_tools_test.c"],
+    deps = [
+        ":loggen",
+        "//tools/parity/golden:rows_bank",
+        "//tools/parity/golden:rows_books",
+        "//tools/parity/golden:rows_calendar",
+        "//tools/parity/golden:rows_cash",
+        "//tools/parity/golden:rows_feedback",
+        "//tools/parity/golden:rows_invoices",
+        "//tools/parity/golden:rows_labour",
+        "//tools/parity/golden:rows_money",
+        "//tools/parity/golden:rows_monthend",
+        "//tools/parity/golden:rows_notifications",
+        "//tools/parity/golden:rows_people",
+        "//tools/parity/golden:rows_pos",
+        "//tools/parity/golden:rows_reservations",
+        "//tools/parity/golden:rows_shifts",
+        "//tools/parity/golden:rows_sync",
+    ],
+)
+
+c_library(
+    name = "loggenkit",
+    srcs = ["tests/loggenkit.c"],
+    headers = ["tests/loggenkit.h"],
+    deps = [],
+    exported_deps = [
+        ":loggen",
+        "//tools/dump/old:dump_old",
+        "//tools/parity/old:old",
+    ],
+)
+
+c_library(
+    name = "fillkit",
+    srcs = [
+        "tests/fillcaps.c",
+        "tests/fillkit.c",
+    ],
+    headers = ["tests/fillkit.h"],
+    deps = [],
+    exported_deps = [":loggenkit", "gate//ctest:ctest"],
+)
+
+c_test(name = "loggen_same_seed_test", srcs = ["tests/loggen_same_seed_test.c"], deps = [":loggen", ":loggenkit"])
+
+c_test(name = "loggen_chain_test", srcs = ["tests/loggen_chain_test.c"], deps = [":loggen", ":loggenkit"])
+
+c_test(name = "fill_people_reservations_test", srcs = ["tests/fill_people_reservations_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_feedback_comments_test", srcs = ["tests/fill_feedback_comments_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_feedback_edits_test", srcs = ["tests/fill_feedback_edits_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_cash_test", srcs = ["tests/fill_cash_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_forecasts_test", srcs = ["tests/fill_forecasts_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_payments_test", srcs = ["tests/fill_payments_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_invoice_cap_test", srcs = ["tests/fill_invoice_cap_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_invoice_ibans_test", srcs = ["tests/fill_invoice_ibans_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_bank_test", srcs = ["tests/fill_bank_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_fiscal_test", srcs = ["tests/fill_fiscal_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_classes_test", srcs = ["tests/fill_classes_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_months_test", srcs = ["tests/fill_months_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_contracts_categories_test", srcs = ["tests/fill_contracts_categories_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_recon_test", srcs = ["tests/fill_recon_test.c"], deps = [":fillkit"])
+
+c_test(name = "fill_cash_voids_test", srcs = ["tests/fill_cash_voids_test.c"], deps = [":fillkit"])
+
+c_test(name = "loggen_caps_test", srcs = ["tests/loggen_caps_test.c"], deps = [":fillkit"])
+
+
+c_embed(name = "smoke_case", src = "tests/data/smoke.case", symbol = "golden_smoke_case", max_bytes = 65536)
+
+c_embed(name = "smoke_transcript", src = "tests/data/smoke.transcript", symbol = "golden_smoke_transcript", max_bytes = 65536)
+
+c_test(name = "loggen_smoke_old_test", srcs = ["tests/loggen_smoke_old_test.c"], deps = [":loggenkit", ":smoke_case", ":smoke_transcript"])
+
+c_test(
+    name = "loggen_smoke_new_test",
+    srcs = ["tests/loggen_smoke_new_test.c"],
+    deps = [
+        ":smoke_case",
+        ":smoke_transcript",
+        "//lib/sim/simfs:simfs",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+        "//apps/club/app:app",
+    ],
+)
