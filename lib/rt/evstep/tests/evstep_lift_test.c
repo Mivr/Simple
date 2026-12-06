@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -52,6 +53,26 @@ static void t_a_lifted_sum_is_the_word_sum_less_that_of_zeros(ctest_t *test) {
     CHECK_EQ_U64(test, missed, 0);
 }
 
+static uint32_t moved_sums(void) {
+    uint32_t moved = 0;
+    for (uint32_t length = 0; length < sizeof lengths / sizeof lengths[0]; length++) {
+        uint32_t count = lengths[length];
+        unsigned char *alone = malloc(count > 0 ? count : 1u);
+        if (alone == NULL) return UINT32_MAX;
+        memcpy(alone, room, count);
+        if (evstep_lifted_sum(alone, count, 3) != evstep_lifted_sum(room, count, 3)) moved++;
+        free(alone);
+    }
+    return moved;
+}
+
+static void t_a_lifted_sum_reads_no_byte_past_its_count(ctest_t *test) {
+    for (uint32_t pattern = 0; pattern < PATTERNS; pattern++) {
+        fill_pattern(pattern);
+        CHECK_EQ_U64(test, moved_sums(), 0);
+    }
+}
+
 static void t_a_lifted_term_is_the_word_term_less_that_of_zero(ctest_t *test) {
     uint64_t words[] = {0, 1, 0x80, UINT64_MAX, 0x0123456789abcdefu};
     for (uint32_t word = 0; word < sizeof words / sizeof words[0]; word++) {
@@ -100,6 +121,7 @@ static void t_zero_is_found_only_where_every_byte_is_zero(ctest_t *test) {
 
 CTEST_SUITE("evstep_lift",
             {"a_lifted_sum_is_the_word_sum_less_that_of_zeros", t_a_lifted_sum_is_the_word_sum_less_that_of_zeros},
+            {"a_lifted_sum_reads_no_byte_past_its_count", t_a_lifted_sum_reads_no_byte_past_its_count},
             {"a_lifted_term_is_the_word_term_less_that_of_zero", t_a_lifted_term_is_the_word_term_less_that_of_zero},
             {"a_lifted_tally_differs_from_the_old_by_the_tally_of_zeros",
              t_a_lifted_tally_differs_from_the_old_by_the_tally_of_zeros},

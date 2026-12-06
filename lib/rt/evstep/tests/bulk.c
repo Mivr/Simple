@@ -1,5 +1,6 @@
 #include "lib/rt/evstep/tests/bulk.h"
 
+#include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -185,7 +186,7 @@ const bulk_layout bulk_small = {
     .application = &small_application};
 
 unsigned char bulk_initial_byte(uint32_t offset) {
-    return (unsigned char)(offset * 151u + FILL_SEED);
+    return (offset * 151u + FILL_SEED) & UCHAR_MAX;
 }
 
 static uint32_t dense_bytes(const bulk_state *state) {
