@@ -95,7 +95,6 @@ bool monthcheck_item_shifts(const monthcheck_scope *scope, monthcheck_item *item
 void monthcheck_tally_event(const money_venue_venue *venue, const money_venue_shifts_event *event,
                             monthcheck_tally *tally);
 bool monthcheck_staffing_of(const monthcheck_scope *scope, monthcheck_staffing *result);
-int32_t monthcheck_invoice_month(const money_invoices_slice *slice, uint32_t invoice);
 bool monthcheck_changed(const monthcheck_scope *scope);
 
 bool monthcheck_pair_bit(uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES], uint32_t *bit);
