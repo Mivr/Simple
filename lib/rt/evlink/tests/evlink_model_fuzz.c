@@ -33,7 +33,7 @@ static kit_received received_from(const evlink_delivery *delivery) {
     require(delivery->record.head.len <= KIT_PAYLOAD_MAX);
     received.target = delivery->target;
     received.kind = delivery->kind;
-    received.origin = (rawfile_origin){delivery->record.system, delivery->record.head.seq, delivery->record.offset};
+    received.origin = (rawfile_origin){delivery->record.system, delivery->record.head.seq, delivery->record.offset, 0};
     received.len = delivery->record.head.len;
     received.time_us = delivery->record.head.time_us;
     memcpy(received.payload, delivery->record.payload, received.len);

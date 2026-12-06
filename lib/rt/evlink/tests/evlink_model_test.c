@@ -178,7 +178,7 @@ static void t_received_into_a_target_no_open_lists_is_mismatch(ctest_t *test) {
     CHECK(test, evlink_init(&g_replay.links, &args));
     memset(&record, 0, sizeof record);
     record = (rawfile_record){.type = RAWFILE_RECEIVED, .system = BETA + 1, .offset = 4096, .group = 4096};
-    record.origin = (rawfile_origin){ALPHA + 1, 1, 64};
+    record.origin = (rawfile_origin){ALPHA + 1, 1, 64, 0};
     CHECK_EQ_U64(test, evlink_apply(&g_replay.links, &record), EVLINK_MISMATCH);
     record.system = 3;
     CHECK_EQ_U64(test, evlink_apply(&g_replay.links, &record), EVLINK_SYSTEMS);

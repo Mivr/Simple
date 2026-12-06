@@ -21,7 +21,7 @@ static bool imported_groups(void) {
     desk_ask ask = {1, 50, ASK_FORWARD, 0};
     desk_reply reply = {1, 999999};
     count_add add = {1, 50, ASK_FORWARD, 3};
-    rawfile_origin origin = {FRONT + 1u, 0, 0};
+    rawfile_origin origin = {FRONT + 1u, 0, 0, 0};
     if (!conv_event(FRONT, DESK_ASK, 0, kit_bytes(&ask, sizeof ask))) return false;
     if (!conv_event(FRONT, DESK_REPLY, 1, kit_bytes(&reply, sizeof reply))) return false;
     if (!conv_event(FRONT, DESK_REPLY, 77, kit_bytes(&reply, sizeof reply))) return false;

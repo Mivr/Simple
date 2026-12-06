@@ -68,7 +68,7 @@ static evlink_rc apply_stream(rawfile_type type, uint64_t offset, uint64_t group
     record.head.kind = BETA_NOTE;
     record.head.seq = 1;
     record.payload = g_payload;
-    record.origin = (rawfile_origin){1, 1, 64};
+    record.origin = (rawfile_origin){1, 1, 64, 0};
     return evlink_apply(&g_links, &record);
 }
 

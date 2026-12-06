@@ -150,7 +150,7 @@ static void t_commit_refuses_a_commit_record_or_a_partial_record_in_the_group(ct
 }
 
 static void t_commit_takes_received_open_and_import_records(ctest_t *test) {
-    rawfile_origin origin = {2, 9, 64};
+    rawfile_origin origin = {2, 9, 64, 0};
     rawfile_event event;
     ev_bytes body = {g_image, 13, 0};
     rawfile_opened opened;

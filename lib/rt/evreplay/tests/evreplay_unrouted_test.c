@@ -17,7 +17,7 @@ static bool deliver_mark(void) {
     unsigned char payload[KIT_PAYLOAD_MAX];
     evstep_input input = {FRONT, true, &origin, {0, 0, 0, 0, 0, 0}, payload};
     if (evlink_peek(host_links(), FRONT, &delivery) != EVLINK_OK) return false;
-    origin = (rawfile_origin){delivery.record.system, delivery.record.head.seq, delivery.record.offset};
+    origin = (rawfile_origin){delivery.record.system, delivery.record.head.seq, delivery.record.offset, 0};
     memcpy(payload, delivery.record.payload, delivery.record.head.len);
     input.head = (ev_head){delivery.record.head.len, delivery.kind, 0, host.next_seq[FRONT], 0,
                            delivery.record.head.time_us};
