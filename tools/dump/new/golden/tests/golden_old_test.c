@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "tools/dump/new/golden/golden_old.h"
+#include "tools/dump/new/golden/notify_dump.h"
 #include "tools/dump/new/golden/rich_dump.h"
 #include "tools/dump/new/golden/seed_dump.h"
 #include "tools/dump/new/golden/seed_log.h"
@@ -55,6 +56,13 @@ static void t_the_venue_dump_is_the_old_dump_of_the_venue_log(ctest_t *test) {
     CHECK(test, dump_is(golden_venue_dump, golden_venue_dump_len));
 }
 
+static void t_the_notify_dump_is_the_old_dump_of_the_notify_log(ctest_t *test) {
+    CHECK_EQ_I64(test, golden_old_make_log(&work, GOLDEN_OLD_NOTIFY), GOLDEN_OLD_OK);
+    CHECK_EQ_I64(test, golden_old_dump(&work), GOLDEN_OLD_OK);
+    CHECK_EQ_U64(test, work.length, golden_notify_dump_len);
+    CHECK(test, dump_is(golden_notify_dump, golden_notify_dump_len));
+}
+
 static void t_the_dump_of_an_empty_log_is_the_literal_one(ctest_t *test) {
     CHECK_EQ_I64(test, golden_old_make_log(&work, GOLDEN_OLD_EMPTY), GOLDEN_OLD_OK);
     CHECK_EQ_I64(test, golden_old_dump(&work), GOLDEN_OLD_OK);
@@ -66,4 +74,5 @@ CTEST_SUITE("golden_old", {"the_seed_log_is_what_the_old_runner_writes", t_the_s
             {"the_seed_dump_is_the_old_dump_of_the_seed_log", t_the_seed_dump_is_the_old_dump_of_the_seed_log},
             {"the_rich_dump_is_the_old_dump_of_the_rich_log", t_the_rich_dump_is_the_old_dump_of_the_rich_log},
             {"the_venue_dump_is_the_old_dump_of_the_venue_log", t_the_venue_dump_is_the_old_dump_of_the_venue_log},
+            {"the_notify_dump_is_the_old_dump_of_the_notify_log", t_the_notify_dump_is_the_old_dump_of_the_notify_log},
             {"the_dump_of_an_empty_log_is_the_literal_one", t_the_dump_of_an_empty_log_is_the_literal_one})

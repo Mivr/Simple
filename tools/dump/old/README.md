@@ -3,9 +3,9 @@
 The old side of the state comparison of `plan/wave5/port.md` sections 6 and 7.3 (ruling AI4). `dump_old_run` replays
 an old log (`club.dlog` in one directory) into a hub of the old modules (`app_modules`, the registry of
 `systems/club/root/app`) and prints one canonical line per record of each slice fed by stored facts, through the old
-selector functions where they exist. Phase 3 prints the calendar, people and reservations; T617b adds Venue's feedback, shifts and contracts; the other
+selector functions where they exist. Phase 3 prints the calendar, people and reservations; T617b adds Venue's feedback, shifts and contracts; T635b adds the notify family (`DUMP_OLD_NOTIFY`); the other
 subsystems add a printer to `src/dump_old_printers.c` (the table `dump_old_printers`, in this order: calendar, people,
-reservations, feedback, shifts, contracts, sync). The four sync slices are checked, not
+reservations, feedback, shifts, contracts, notify, sync). The four sync slices are checked, not
 printed as state: each must be initial (all bytes zero, the empty state of the hub), and a line says so.
 
 The package links old code and is deleted with it (T695b). The new side, `tools/dump/new`, prints the same lines
@@ -77,6 +77,8 @@ lines are sorted by their key (id, person, change number), never by slot, so slo
 | `contracts.row` | month, index, start, end, person, position, slot, event_first | the approved rows of each month (`contracts_approved_rows`), in order |
 | `contracts.staged` | index, start, end, person, position, slot, event_first | the staging area (rows planned and not yet approved), in order |
 | `contracts.counts` | contracts, approvals, rows, rejected, approvals_made, staged, staging_month | the slice's counts |
+| `notify.record` | id, kind, state, raised, done, amount, night, done_by, subject, title, note | notifications `1 .. notify_count` (`notify_get`), by number; `title` is `notify_title`, `note` is `notify_note` (empty when none or incomplete), `subject` is hex |
+| `notify.counts` | records, open, rejected, ignored | `n_records`, `n_open`, `n_rejected`, `n_ignored` of the list plus `n_ignored` of the note slice |
 | `sync.icash`, `sync.d1`, `sync.access`, `sync.viva` | initial=1 | printed when the slice is all zero; otherwise `DUMP_OLD_SYNC` and no line |
 
 Left out on purpose: the `reserved` bytes, the text pool's layout (`used`, `n_blobs`, the stage), the slot an entry
@@ -98,6 +100,20 @@ it is, or is printed as the value the new state keeps:
   package prints no `labour.*` line; T617c compares the derived set with `notify_raised` through that dump.
 - `n_unapplied` of the new feedback book and the textual pools are new only; the old counts are printed.
 
+## The notify family (T635b)
+
+Printed only with `dump_old_families(writer, DUMP_OLD_NOTIFY)` (flag 2; `DUMP_OLD_VENUE` alone does not print it), after the
+Venue families and before `sync`. Two slices feed it: the list (`NOTIFY_SLICE`) and the notes (`NOTIFY_NOTES_SLICE`). Port.md 7.3 classes
+the notify states as compared; the same lines are also what `notify_raised` answers, since the raised set of a raiser is the pairs
+(kind, subject) of the `notify.record` lines (T617b: `labourwatch` has no old line of its own).
+
+- The old list counts every `notify.rejected` in `rejected`; the new list counts them in `refused` (the converter maps a rejection
+  of a command to `notify.refused`, T635a), so the new side prints its `refused` under the key `rejected`.
+- A note arriving for a `done` that the list ignored (a second `done` of the same notification) is kept by the old notes slice,
+  which does not look at the list; the new list keeps no such note. A real log has none (the reactor never emits that `done`),
+  and the converter would write a `done` the new fold ignores; this is the one place where old state is larger than the new.
+- `notify.counts` `ignored` adds the note slice's `n_ignored` to the list's, because the new list counts both in one place.
+
 ## Limits of what is proved
 
 - An unset calendar brand slot (brand 0) and an entry that exists only through a name fact (no core) print as the old
@@ -109,6 +125,6 @@ it is, or is printed as the value the new state keeps:
 
 `tests/dumpfx.c` folds generated facts into the old slices (never a production log) and writes them as an old log
 through `dlog_append` on `lib/sim/simfs`. `dump_old_line_test` (the writer), `dump_old_calendar_test`,
-`dump_old_people_test`, `dump_old_reservations_test`, `dump_old_feedback_test`, `dump_old_shifts_test` and `dump_old_contracts_test` (printers over folded slices; `dumpfx_venue.c` holds the Venue facts) and `dump_old_venue_test` (the Venue seed through the old hub: an empty log, one test per family, a log dump equal to the dump of the folded facts, the log's bytes unchanged) and `dump_old_frame_test` (the
+`dump_old_people_test`, `dump_old_reservations_test`, `dump_old_feedback_test`, `dump_old_shifts_test` and `dump_old_contracts_test` (printers over folded slices; `dumpfx_venue.c` holds the Venue facts) `dump_old_notify_test` (the notify seed through the old hub: an empty log, left out unless asked, an open and a done record, a note of several parts, the counts, a log dump equal to the dump of the folded facts, the log's bytes unchanged; `dumpfx_notify.c` holds the facts) and `dump_old_venue_test` (the Venue seed through the old hub: an empty log, one test per family, a log dump equal to the dump of the folded facts, the log's bytes unchanged) and `dump_old_frame_test` (the
 whole run over a generated log: an empty log, one line per record, the sync slices, a torn tail and a healthy log
 left byte for byte as they were, a missing, a corrupt log, bad arguments, too little memory, a refusing sink).

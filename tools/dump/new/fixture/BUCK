@@ -2,11 +2,12 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(
     name = "fixture",
-    srcs = ["dumpfixture.c", "dumpfixture_venue.c"],
+    srcs = ["dumpfixture.c", "dumpfixture_notify.c", "dumpfixture_venue.c"],
     headers = ["dumpfixture.h"],
     deps = [
         "//lib/ds/textparts:textparts",
         "//lib/rt/rawfile:rawfile",
+        "//tools/convert/front:old",
         "//tools/convert/venue:old",
     ],
     visibility = ["PUBLIC"],

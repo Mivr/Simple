@@ -7,10 +7,12 @@ c_library(
         "src/dump_new_classes.c",
         "src/dump_new_contracts.c",
         "src/dump_new_feedback.c",
+        "src/dump_new_front_people.c",
         "src/dump_new_initial.c",
         "src/dump_new_labour.c",
         "src/dump_new_line.c",
         "src/dump_new_money.c",
+        "src/dump_new_notify.c",
         "src/dump_new_people.c",
         "src/dump_new_reservations.c",
         "src/dump_new_roster.c",
@@ -22,6 +24,8 @@ c_library(
     ],
     headers = ["dump_new.h", "src/dump_new_staff.h"],
     deps = [
+        "//systems/front/notify/alerts:alerts",
+        "//systems/front/shared/front_people:front_people",
         "//systems/venue/feedback/requests:requests",
         "//systems/venue/reservations/resv:resv",
         "//systems/venue/shared/venue_calendar:venue_calendar",
@@ -51,7 +55,8 @@ c_library(
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
-        "//systems/front/notify/catalog:catalog",
+        "//tools/convert/front:front",
+        "//tools/convert/front:old",
         "//tools/convert/venue:venue",
         "//tools/dump/new/fixture:fixture",
     ],
@@ -106,4 +111,10 @@ c_test(
         "//systems/front/notify/alerts:alerts",
         "//systems/venue/staff/labourwatch:labourwatch",
     ],
+)
+
+c_test(
+    name = "dump_new_notify_test",
+    srcs = ["tests/dump_new_notify_test.c"],
+    deps = _TEST_DEPS + ["//tools/dump/new/golden:notify_dump"],
 )

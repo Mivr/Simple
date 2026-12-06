@@ -23,42 +23,51 @@ static bool dumped(void) {
     return dumpkit_prepare_venue() && dumpkit_dump_new(&report) == DUMP_NEW_OK;
 }
 
-static uint32_t labour_records(const alerts_list *list) {
-    uint32_t found = 0;
-    for (uint32_t number = 1; number <= alerts_count(list); number++) {
-        const alerts_record *record = alerts_get(list, number);
-        if (record != NULL && labourwatch_labour_kind(record->kind)) found++;
+static bool record_holds_pair(const char *record, const char *labour) {
+    static char kind[32];
+    static char subject[64];
+    const char *space = strchr(labour + strlen("labour.raised "), ' ');
+    size_t kind_bytes = (size_t)(space - (labour + strlen("labour.raised ")));
+    memcpy(kind, labour + strlen("labour.raised "), kind_bytes);
+    kind[kind_bytes] = ' ';
+    kind[kind_bytes + 1u] = '\0';
+    subject[0] = ' ';
+    strcpy(subject + 1, space + 1);
+    strcat(subject, " ");
+    return strstr(record, kind) != NULL && strstr(record, subject) != NULL;
+}
+
+static bool notify_lists_pair(const char *labour) {
+    for (size_t index = 0; index < dumpkit_new_count(); index++) {
+        const char *line = dumpkit_new_line(index);
+        if (strncmp(line, "notify.record ", 14) == 0 && record_holds_pair(line, labour)) return true;
+    }
+    return false;
+}
+
+static size_t labour_lines_in_notify(void) {
+    size_t found = 0;
+    for (size_t index = 0; index < dumpkit_new_count(); index++) {
+        const char *line = dumpkit_new_line(index);
+        if (strncmp(line, "notify.record ", 14) != 0) continue;
+        if (strstr(line, " kind=1537 ") != NULL || strstr(line, " kind=1538 ") != NULL || strstr(line, " kind=1539 ") != NULL) found++;
     }
     return found;
 }
 
-static bool notify_holds_every_raised_pair(const labourwatch_raises *raises, const alerts_list *list) {
-    for (uint32_t index = 0; index < labourwatch_raised_count(raises); index++) {
-        if (!alerts_raised(list, raises->raised[index].kind, raises->raised[index].subject)) return false;
-    }
-    return true;
-}
-
-static bool the_set_holds_every_labour_record(const labourwatch_raises *raises, const alerts_list *list) {
-    for (uint32_t number = 1; number <= alerts_count(list); number++) {
-        const alerts_record *record = alerts_get(list, number);
-        if (record == NULL) return false;
-        if (labourwatch_labour_kind(record->kind) != labourwatch_raised(raises, record->kind, record->subject)) return false;
-    }
-    return true;
-}
-
 static void t_labourwatchs_raised_set_is_derived_and_equals_notify_raised(ctest_t *test) {
-    const labourwatch_raises *raises;
-    const alerts_list *list;
-    CHECK(test, dumped());
-    raises = state_of("staff.labourwatch_raises", sizeof(labourwatch_raises));
-    list = state_of("notify.list", sizeof(alerts_list));
-    CHECK(test, raises != NULL && list != NULL);
-    CHECK_EQ_U64(test, alerts_count(list), 4);
-    CHECK_EQ_U64(test, labourwatch_raised_count(raises), labour_records(list));
-    CHECK(test, notify_holds_every_raised_pair(raises, list));
-    CHECK(test, the_set_holds_every_labour_record(raises, list));
+    size_t raised = 0;
+    CHECK(test, dumpkit_prepare_venue());
+    dumpkit_set_families(DUMP_NEW_VENUE | DUMP_NEW_NOTIFY);
+    CHECK_EQ_I64(test, dumpkit_dump_new(&(dump_new_report){0}), DUMP_NEW_OK);
+    CHECK_EQ_U64(test, dumpkit_count_prefix("notify.record "), 4);
+    for (size_t index = 0; index < dumpkit_derived_count(); index++) {
+        if (strncmp(dumpkit_derived_line(index), "labour.raised ", 14) != 0) continue;
+        CHECK(test, notify_lists_pair(dumpkit_derived_line(index)));
+        raised++;
+    }
+    CHECK_EQ_U64(test, raised, 3);
+    CHECK_EQ_U64(test, labour_lines_in_notify(), raised);
 }
 
 static void t_the_derived_lines_list_the_set_in_order(ctest_t *test) {
