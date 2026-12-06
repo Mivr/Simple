@@ -1,0 +1,68 @@
+== sweep-feedback-comment-full transcript
+case sweep-feedback-comment-full
+1 1 id is required\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 id must be a request id such as R-12\n
+6 1 unknown argument zz_unknown; the arguments are id and text\n
+7 1 id is required\n
+8 1 id must be a request id such as R-12\n
+9 1 id: there is no request R-7\n
+10 1 id must be a request id such as R-12\n
+11 1 id must be a request id such as R-12\n
+12 1 id must be a request id such as R-12\n
+13 1 id must be a request id such as R-12\n
+14 1 id must be a request id such as R-12\n
+15 1 id must be a request id such as R-12\n
+16 1 id must be a request id such as R-12\n
+17 1 id must be a request id such as R-12\n
+18 1 id must be a request id such as R-12\n
+19 1 id must be a request id such as R-12\n
+20 1 id must be a request id such as R-12\n
+21 1 id must be a request id such as R-12\n
+22 1 id must be a request id such as R-12\n
+23 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+24 1 id must be a request id such as R-12\n
+25 1 id must be a request id such as R-12\n
+26 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+== sweep-feedback-comment-full dump
+=2159
+== sweep-feedback-edit-full transcript
+case sweep-feedback-edit-full
+1 1 id is required\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 id must be a request id such as R-12\n
+6 1 unknown argument zz_unknown; the arguments are id, title and body\n
+7 1 id is required\n
+8 1 id: there is no request R-7\n
+9 1 id must be a request id such as R-12\n
+10 1 id must be a request id such as R-12\n
+11 1 id must be a request id such as R-12\n
+12 1 id must be a request id such as R-12\n
+13 1 id must be a request id such as R-12\n
+14 1 id must be a request id such as R-12\n
+15 1 id must be a request id such as R-12\n
+16 1 id must be a request id such as R-12\n
+17 1 id must be a request id such as R-12\n
+18 1 id must be a request id such as R-12\n
+19 1 id must be a request id such as R-12\n
+20 1 id must be a request id such as R-12\n
+21 1 id must be a request id such as R-12\n
+22 1 id must be a request id such as R-12\n
+23 1 id must be a request id such as R-12\n
+24 1 id must be a request id such as R-12\n
+25 1 id must be a request id such as R-12\n
+26 1 id must be a request id such as R-12\n
+27 1 id must be a request id such as R-12\n
+28 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+29 1 id must be a request id such as R-12\n
+30 1 id must be a request id such as R-12\n
+31 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+32 1 id must be a request id such as R-12\n
+33 1 id must be a request id such as R-12\n
+34 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+== sweep-feedback-edit-full dump
+=2159

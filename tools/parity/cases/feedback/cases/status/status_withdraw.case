@@ -1,0 +1,31 @@
+case status-withdraw
+at 1796119200
+at 1795946400
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+call token:caller02 report_bug {"title":"Lights stay on"}
+at 1796119200
+ticks 1
+# reqtool_status/only_the_author_can_withdraw
+call token:caller02 withdraw_request {"id":"R-1"}
+# expect Refused: only the author of R-1, Caller 01, can edit or withdraw it; you can comment on it instead.\nR-1 feature idea since 2026-11-29 NEW: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+# reqtool_status/the_author_withdraws_an_open_request
+call token:caller01 withdraw_request {"id":"R-1","note":"found another way"}
+# expect Withdrawn R-1.\nR-1 feature withdrawn since 2026-12-01 (was idea) NEW MOVED: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+call token:caller02 get_request {"id":"R-1"}
+# expect - 2026-12-01 12:00 Caller 01: idea -> withdrawn; note: found another way\n
+# reqtool_status/a_finished_request_cannot_be_withdrawn
+at 1796115600
+call token:caller01 set_request_status {"id":"R-2","status":"fixed"}
+at 1796119200
+call token:caller02 withdraw_request {"id":"R-2"}
+# expect Refused: R-2 is fixed; it can be edited or withdrawn only while it is open.\n
+# reqtool_status/withdrawing_twice_is_already_withdrawn
+call token:caller01 withdraw_request {"id":"R-1"}
+# expect Refused: R-1 is already withdrawn.\nR-1 feature withdrawn since
+call token:caller02 withdraw_request {"id":"R-1"}
+# expect Refused: R-1 is already withdrawn.\n
+# reqtool_status/only_the_author_reopens_a_withdrawn_request
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+# expect Refused: R-1 was withdrawn by its author, Caller 01; only the author can reopen it.\nR-1 feature withdrawn since 2026-12-01 (was idea) NEW MOVED:
+call token:caller01 set_request_status {"id":"R-1","status":"planned"}
+# expect Status of R-1: withdrawn -> planned.\nR-1 feature planned since 2026-12-01 (was withdrawn) NEW MOVED:

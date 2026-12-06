@@ -1,0 +1,8 @@
+case create-trimmed-text
+at 1796119200
+# reqtool_create/carriage_returns_are_dropped_and_the_ends_trimmed
+call token:caller02 report_bug {"title":" \t Card reader\r beeps \r\n","body":"\r\n  First line\r\nsecond line\r\n\n "}
+# expect Added R-1.\nR-1 bug reported since 2026-12-01 NEW: Card reader beeps |
+call token:caller01 get_request {"id":"R-1"}
+# expect R-1 bug: Card reader beeps\n
+# expect Body:\n  First line\n  second line\n

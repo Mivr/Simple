@@ -1,0 +1,72 @@
+== sweep-feedback-list-full transcript
+case sweep-feedback-list-full
+1 0 0 requests match status=any kind=any author=anyone.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 0 requests match status=any kind=any author=anyone.\n
+6 1 unknown argument zz_unknown; the arguments are status, kind, mine and offset\n
+7 1 status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+8 1 status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+9 1 status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+10 1 status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+11 1 status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+12 1 status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+13 1 kind must be feature or bug\n
+14 1 kind must be feature or bug\n
+15 1 kind must be feature or bug\n
+16 1 kind must be feature or bug\n
+17 1 kind must be feature or bug\n
+18 1 kind must be feature or bug\n
+19 1 mine must be true or false\n
+20 1 mine must be true or false\n
+21 1 mine must be true or false\n
+22 1 mine must be true or false\n
+23 1 mine must be true or false\n
+24 1 mine must be true or false\n
+25 1 offset must be an integer from 0 to 0\n
+26 1 offset must be an integer from 0 to 0\n
+27 1 offset must be an integer from 0 to 0\n
+28 1 offset must be an integer from 0 to 0\n
+29 1 offset must be an integer from 0 to 0\n
+30 1 offset must be an integer from 0 to 0\n
+31 1 status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+32 1 status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+33 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+34 1 kind must be feature or bug\n
+35 1 kind must be feature or bug\n
+36 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+37 1 status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+38 1 kind must be feature or bug\n
+39 1 offset must be an integer from 0 to 0\n
+40 0 0 requests match status=any kind=any author=anyone.\n
+== sweep-feedback-list-full dump
+=2159
+== sweep-feedback-get-full transcript
+case sweep-feedback-get-full
+1 1 id is required\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 id must be a request id such as R-12\n
+6 1 unknown argument zz_unknown; the arguments are id and comments_from\n
+7 1 id is required\n
+8 1 id: there is no request R-7\n
+9 1 id must be a request id such as R-12\n
+10 1 id must be a request id such as R-12\n
+11 1 id must be a request id such as R-12\n
+12 1 id must be a request id such as R-12\n
+13 1 id must be a request id such as R-12\n
+14 1 id must be a request id such as R-12\n
+15 1 id must be a request id such as R-12\n
+16 1 id must be a request id such as R-12\n
+17 1 id must be a request id such as R-12\n
+18 1 id must be a request id such as R-12\n
+19 1 id must be a request id such as R-12\n
+20 1 id must be a request id such as R-12\n
+21 1 id must be a request id such as R-12\n
+22 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+23 1 id must be a request id such as R-12\n
+24 1 id must be a request id such as R-12\n
+== sweep-feedback-get-full dump
+=2159

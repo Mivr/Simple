@@ -1,0 +1,29 @@
+case list-order-and-comments
+at 1796119200
+at 1795341600
+call token:caller01 request_feature {"title":"Remind me of my shifts"}
+at 1795946400
+ticks 1
+call token:caller02 report_bug {"title":"Calendar shows last week's party"}
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+# reqtool_list/the_latest_status_change_comes_first_then_the_higher_id
+at 1796115600
+ticks 1
+call token:caller02 set_request_status {"id":"R-1","status":"accepted"}
+at 1796119200
+call token:caller01 list_requests {}
+# expect 3 requests match status=any kind=any author=anyone; showing 1-3, latest status change first.\nR-1 feature accepted since 2026-12-01 (was idea) MOVED: Remind me of my shifts | by Caller 01 on 2026-11-22 | no comments\nR-3 feature idea since 2026-11-29 NEW: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\nR-2 bug reported since 2026-11-29 NEW: Calendar shows last week's party | by Caller 02 on 2026-11-29 | no comments\n
+# reqtool_list/comments_do_not_reorder_and_are_counted_with_the_last_date
+at 1796115600
+call token:caller02 comment_on_request {"id":2,"text":"Seen it again tonight."}
+at 1795860000
+call token:caller01 comment_on_request {"id":1,"text":"Every Friday would do."}
+at 1796032800
+ticks 1
+call token:caller02 comment_on_request {"id":1,"text":"Agreed."}
+at 1796119200
+ticks 1
+call token:caller01 list_requests {"kind":"feature"}
+# expect 2 requests match status=any kind=feature author=anyone; showing 1-2, latest status change first.\nR-1 feature accepted since 2026-12-01 (was idea) MOVED: Remind me of my shifts | by Caller 01 on 2026-11-22 | 2 comments, last 2026-11-30\nR-3 feature idea since 2026-11-29 NEW: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+call token:caller01 list_requests {"kind":"bug"}
+# expect 1 request matches status=any kind=bug author=anyone; showing 1-1, latest status change first.\nR-2 bug reported since 2026-11-29 NEW: Calendar shows last week's party | by Caller 02 on 2026-11-29 | 1 comment, last 2026-12-01\n

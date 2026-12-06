@@ -1,0 +1,29 @@
+case tools-and-initialize
+at 1796119200
+# reqtool_table/the_toolset_has_eight_tools_in_their_fixed_order adapted: one family tool of eight actions, compared byte for byte by the listing check
+tools/list token:caller01
+# expect "enum":["request","report","list","get","comment","edit","withdraw","set_status"]
+# expect "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}
+# reqtool_table/descriptions_and_schemas_are_whole_texts_and_schemas_parse
+tools/list -
+# expect "required":["action"],"additionalProperties":false}
+initialize token:caller01
+initialize -
+tools/list raw:garbage
+call token:caller01 feedback.list {}
+# expect 0 requests match
+# reqtool_table/descriptions_state_the_limits_of_the_constants
+tools/list token:caller02
+# expect at most 160 bytes of UTF-8
+# expect at most 4096 bytes of UTF-8
+# expect at most 48 bytes of UTF-8
+# expect 20 per call
+# reqtool_table/schemas_state_the_limits_of_the_constants
+tools/list token:caller03
+# expect "minimum":0,"default":0
+# reqtool_table/descriptions_say_times_are_local
+tools/list token:caller04
+# expect Feature requests and bug reports about this server
+# reqtool_table/the_mcp_layer_lists_the_tools_with_their_annotations
+tools/list token:caller05
+# expect "name":"feedback"

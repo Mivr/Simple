@@ -1,0 +1,29 @@
+case get-feature-story
+at 1796119200
+call token:caller01 people.update {"person":3,"name":"Дара Примерна"}
+# reqtool_get/a_feature_from_idea_to_implemented_shows_its_whole_history
+at 1795363320
+call token:caller01 request_feature {"title":"Export sales by weekday","body":"I would like to see the sales of each weekday for the last three months,\nto plan the bar staff."}
+at 1795420800
+ticks 1
+call token:caller01 edit_request {"id":"R-1","body":"I would like to see the sales of each weekday\r\nfor the last three months, to plan the bar staff."}
+at 1795514400
+ticks 1
+call token:caller02 set_request_status {"id":"R-1","status":"accepted","note":"good idea"}
+at 1795604400
+ticks 1
+call token:caller02 comment_on_request {"id":"R-1","text":"Per night or per calendar day?"}
+at 1795609800
+call token:caller01 comment_on_request {"id":"R-1","text":"Per night.\nThe night starts at noon."}
+at 1795943400
+ticks 1
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1796032800
+ticks 1
+call token:caller03 set_request_status {"id":"R-1","status":"in progress"}
+at 1796115600
+ticks 1
+call token:caller02 set_request_status {"id":"R-1","status":"implemented","note":"done in the December release"}
+at 1796119200
+call token:caller03 get_request {"id":"R-1"}
+# expect R-1 feature: Export sales by weekday\nStatus: implemented since 2026-12-01 11:00, set by Caller 02\nAuthor: Caller 01, created 2026-11-22 18:02, last edited 2026-11-23 10:00\nBody:\n  I would like to see the sales of each weekday\n  for the last three months, to plan the bar staff.\nHistory (6):\n- 2026-11-22 18:02 Caller 01: created as idea\n- 2026-11-23 10:00 Caller 01: edited the body\n- 2026-11-24 12:00 Caller 02: idea -> accepted; note: good idea\n- 2026-11-29 11:10 Caller 02: accepted -> planned\n- 2026-11-30 12:00 Дара Примерна: planned -> in_progress\n- 2026-12-01 11:00 Caller 02: in_progress -> implemented; note: done in the December release\nComments 1-2 of 2, oldest first:\n- 2026-11-25 13:00 Caller 02: Per night or per calendar day?\n- 2026-11-25 14:30 Caller 01: Per night.\n  The night starts at noon.\n

@@ -1,0 +1,17 @@
+case status-notes
+at 1796119200
+at 1795946400
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+call token:caller02 report_bug {"title":"Lights stay on"}
+at 1796119200
+ticks 1
+# reqtool_status/a_note_of_exactly_the_limit_is_stored_and_one_more_byte_is_not
+call token:caller02 set_request_status {"id":"R-1","status":"planned","note":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}
+# expect Status of R-1: idea -> planned.\n
+call token:caller02 get_request {"id":"R-1"}
+# expect ; note: nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\n
+call token:caller02 set_request_status {"id":"R-1","status":"in_progress","note":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}
+call token:caller01 withdraw_request {"id":"R-1","note":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}
+# by the module test of the same name (status/a_server_side_refusal_without_its_own_text_names_the_reason), unreachable: needs a call at time 0, which no sign-in accepts; the module tests of the same name hold it
+# by the module test of the same name (status/a_failed_status_submit_changes_nothing), unreachable: needs a failed submit; the module tests of the same name hold it
+# by the module test of the same name (status/a_full_history_refuses_status_changes), unreachable: needs 4096 status changes, more steps than a case holds (4096); the module tests of the same name hold it

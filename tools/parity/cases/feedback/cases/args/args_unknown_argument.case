@@ -1,0 +1,25 @@
+case args-unknown-argument
+at 1796119200
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+# reqtool_args/an_unknown_argument_is_named_with_the_known_ones
+call token:caller01 request_feature {"title":"x","colour":1}
+# expect unknown argument colour; the arguments are title and body\n
+call token:caller01 report_bug {"kind":"bug"}
+# expect unknown argument kind; the arguments are title and body\n
+call token:caller01 list_requests {"page":2}
+# expect unknown argument page; the arguments are status, kind, mine and offset\n
+call token:caller01 get_request {"id":1,"comment_page":2}
+# expect unknown argument comment_page; the arguments are id and comments_from\n
+call token:caller01 comment_on_request {"id":1,"body":"x"}
+# expect unknown argument body; the arguments are id and text\n
+call token:caller01 edit_request {"id":1,"note":"x"}
+# expect unknown argument note; the arguments are id, title and body\n
+call token:caller01 withdraw_request {"id":1,"status":"x"}
+# expect unknown argument status; the arguments are id and note\n
+call token:caller01 set_request_status {"id":1,"status":"planned","text":"x"}
+# expect unknown argument text; the arguments are id, status, duplicate_of and note\n
+# reqtool_args/an_unknown_argument_is_shown_on_one_line_and_cut
+call token:caller01 list_requests {"a\nb\u0000c\u007f":1}
+# expect unknown argument a?b?c?; the arguments are status, kind, mine and offset\n
+call token:caller01 list_requests {"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkжж":1}
+# expect unknown argument kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...; the arguments are status, kind, mine and offset\n

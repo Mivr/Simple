@@ -1,0 +1,72 @@
+case get-comment-pages
+at 1796119200
+at 1795341600
+call token:caller01 request_feature {"title":"Chatty request"}
+at 1795341660
+call token:caller02 comment_on_request {"id":"R-1","text":"R-1"}
+at 1795341720
+call token:caller02 comment_on_request {"id":"R-1","text":"R-2"}
+at 1795341780
+call token:caller02 comment_on_request {"id":"R-1","text":"R-3"}
+at 1795341840
+call token:caller02 comment_on_request {"id":"R-1","text":"R-4"}
+at 1795341900
+call token:caller02 comment_on_request {"id":"R-1","text":"R-5"}
+at 1795341960
+call token:caller02 comment_on_request {"id":"R-1","text":"R-6"}
+at 1795342020
+call token:caller02 comment_on_request {"id":"R-1","text":"R-7"}
+at 1795342080
+call token:caller02 comment_on_request {"id":"R-1","text":"R-8"}
+at 1795342140
+call token:caller02 comment_on_request {"id":"R-1","text":"R-9"}
+at 1795342200
+call token:caller02 comment_on_request {"id":"R-1","text":"R-10"}
+at 1795342260
+call token:caller02 comment_on_request {"id":"R-1","text":"R-11"}
+at 1795342320
+call token:caller02 comment_on_request {"id":"R-1","text":"R-12"}
+at 1795342380
+call token:caller02 comment_on_request {"id":"R-1","text":"R-13"}
+at 1795342440
+call token:caller02 comment_on_request {"id":"R-1","text":"R-14"}
+at 1795342500
+call token:caller02 comment_on_request {"id":"R-1","text":"R-15"}
+at 1795342560
+call token:caller02 comment_on_request {"id":"R-1","text":"R-16"}
+at 1795342620
+call token:caller02 comment_on_request {"id":"R-1","text":"R-17"}
+at 1795342680
+call token:caller02 comment_on_request {"id":"R-1","text":"R-18"}
+at 1795342740
+call token:caller02 comment_on_request {"id":"R-1","text":"R-19"}
+at 1795342800
+call token:caller02 comment_on_request {"id":"R-1","text":"R-20"}
+at 1795342860
+call token:caller02 comment_on_request {"id":"R-1","text":"R-21"}
+at 1795342920
+call token:caller02 comment_on_request {"id":"R-1","text":"R-22"}
+at 1795342980
+call token:caller02 comment_on_request {"id":"R-1","text":"R-23"}
+at 1795343040
+call token:caller02 comment_on_request {"id":"R-1","text":"R-24"}
+at 1795343100
+call token:caller02 comment_on_request {"id":"R-1","text":"R-25"}
+at 1796119200
+ticks 1
+# reqtool_get/the_newest_twenty_comments_are_shown_and_the_rest_named
+call token:caller03 get_request {"id":"R-1"}
+# expect Comments 6-25 of 25, oldest first:\n
+# expect 5 earlier comments not shown; call get_request with comments_from 5 to see them.\n
+call token:caller03 get_request {"id":"R-1","comments_from":5}
+# expect Comments 1-5 of 25, oldest first:\n
+# reqtool_get/comments_from_counts_back_from_the_given_comment
+call token:caller03 get_request {"id":"R-1","comments_from":21}
+# expect Comments 2-21 of 25, oldest first:\n
+# expect \n1 earlier comment not shown; call get_request with comments_from 1 to see it.\n
+call token:caller03 get_request {"id":"R-1","comments_from":1}
+# expect Comments 1-1 of 25, oldest first:\n
+call token:caller03 get_request {"id":"R-1","comments_from":26}
+# expect comments_from must be an integer from 1 to 25\n
+call token:caller03 get_request {"id":"R-1","comments_from":0}
+# expect comments_from must be an integer from 1 to 25\n

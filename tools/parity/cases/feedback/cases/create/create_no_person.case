@@ -1,0 +1,7 @@
+case create-no-person
+at 1796119200
+call token:caller01 request_feature {"title":"Show tonight's guest count"}
+call token:caller01 people.remove {"person":5}
+# by the module test of the same name (create/a_caller_without_a_person_is_refused_and_nothing_is_submitted), unreachable: a caller without a person is refused by the sign-in before the tool runs, with the text of the sign-in
+call token:caller05 request_feature {"title":"Show tonight's guest count"}
+call token:caller01 list_requests {}
