@@ -115,7 +115,9 @@ bool host_commit(void) {
 }
 
 bool host_step(const evstep_input *input) {
-    evstep_engine engine = {&host.plan, NULL, 0, true, host.setup.blobs, host.setup.blob_context};
+    evstep_engine engine = {.plan = &host.plan, .scratch = NULL, .scratch_bytes = 0, .check_states = true,
+                            .blobs = host.setup.blobs, .blob_context = host.setup.blob_context, .pages = NULL,
+                            .page_count = 0};
     evstep_area area = {host_area, host.used, KIT_SLOT_BYTES};
     evstep_result result;
     evstep_rc ran = evstep_run(&engine, input, &area, &result);

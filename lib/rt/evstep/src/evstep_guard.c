@@ -57,7 +57,8 @@ void evstep_guard_open(evstep_work *work, uint32_t base, const unsigned char *pa
 
 static void states_before(evstep_work *work, const unsigned char *owned, uint32_t owned_bytes) {
     evstep_tally tally = {.owned = owned, .owned_bytes = owned_bytes, .whole = !work->guard.total_known, .kept = 0,
-                          .owned_terms = 0, .words = 0, .bytes = 0, .lifted = true};
+                          .owned_terms = 0, .words = 0, .bytes = 0, .lifted = true,
+                          .cache = {work->engine->pages, work->engine->page_count}};
     uint64_t kept;
     evstep_states_tally(work->plan, &tally);
     kept = tally.whole ? tally.kept : work->guard.total - tally.owned_terms;
@@ -68,7 +69,8 @@ static void states_before(evstep_work *work, const unsigned char *owned, uint32_
 
 static bool states_hold(evstep_work *work) {
     evstep_tally tally = {.owned = work->guard.owned, .owned_bytes = work->guard.owned_bytes, .whole = true,
-                          .kept = 0, .owned_terms = 0, .words = 0, .bytes = 0, .lifted = true};
+                          .kept = 0, .owned_terms = 0, .words = 0, .bytes = 0, .lifted = true,
+                          .cache = {work->engine->pages, work->engine->page_count}};
     evstep_states_tally(work->plan, &tally);
     work->guard.total_known = false;
     if (evstep_word_close(tally.kept, tally.bytes) != work->guard.states) return false;

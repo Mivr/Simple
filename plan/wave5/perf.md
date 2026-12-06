@@ -226,6 +226,13 @@ P752b (d) (`lib/rt/evstep` README, "The plan digest from sums"): the plan digest
 moved by the engine's view writes instead of a new pass; the digest after every call stays full, so every outcome is
 the same. W1, `taskset -c 11`, three interleaved runs, medians: 2.898 s before, 2.842 s after.
 
+P752b page cache (ruling CF; README "Page copies of the state pass"): an optional buffer of the engine config, given by
+`evreplay` (256 pages, 1,056,768 bytes) and the test kits, not by the live host. A non-zero 4,096-byte page of a state
+that equals, by `memcmp`, the copy kept from the last pass reuses that pass's sum; any difference recomputes it, and
+a page past a full buffer is summed as before. Every value the guard compares is the one it compared before; the one
+gap (a state page that comes to equal a copy written by a stray write) is the class of a stray write into the
+guard's stored digest. W1, same runs: 1.835 s with (d) and the cache, under the 2.16 s goal.
+
 ## 6. Proposal, ranked by saving per unit of risk
 
 Guarantees (owner): every event stored, reads included; host time stamps; one plain raw file without secrets; a
@@ -300,6 +307,7 @@ listed. Each proves its saving with the P command of section 0 and keeps every e
 | P713 | `lib/rt/rawfile/` (B6) | P710 | as P710 | Opus |
 | P752 | `lib/rt/evstep/` (the guard sums lifted terms `f(w + k) - f(k)`: a zero page, block or word adds 0 and is skipped; tests in `lib/rt/evhost/` too) | P716 | `a_lifted_sum_is_the_word_sum_less_that_of_zeros`; `a_write_undone_by_a_later_call_is_refused_at_the_first`; stray writes into another system, another instance, past the owned bytes, in the first and last step of a group, each refused as before (the new tests pass on the old engine too); differential fuzz `evstep_lift_fuzz` against the old guard; W1 3.8 times, 21 MB plan 5.5 times (section 5.3) | Opus |
 | P752b | `lib/rt/evstep/` ((d) the plan digest before a call from sums) | P752 | `a_view_the_engine_moves_keeps_the_plan_digest_whole`; `a_write_beside_the_view_needs_the_full_digest`; the fuzz's plan check against the reference definition; W1 2.898 to 2.842 s (section 5.3) | Opus |
+| P752b CF | `lib/rt/evstep/` (the page cache, opt-in), `lib/rt/evreplay/` (its buffer) | P752b (d) | `a_page_one_past_the_capacity_is_summed_uncached`; `a_write_into_a_cached_sum_or_seal_is_recomputed`; `a_write_into_the_cache_during_a_call_changes_no_outcome`; `a_page_and_its_copy_written_alike_is_the_named_gap`; differential fuzz with no buffer, 3 and 8 pages and spoiled entries; W1 2.842 to 1.835 s (section 5.3) | Opus |
 
 ## 9. What could not be measured
 

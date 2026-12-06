@@ -49,6 +49,8 @@ typedef struct {
     bool fold_only;
 } evreplay_config;
 
+enum { EVREPLAY_PAGES = 256 };
+
 typedef struct {
     evreplay_rc result;
     evwire_report wiring;
@@ -81,6 +83,7 @@ typedef struct {
     evreplay_report report;
     bool unrouted_step;
     uint8_t unrouted_reserved[7];
+    evstep_page pages[EVREPLAY_PAGES];
 } evreplay;
 
 size_t evreplay_memory_bytes(const evreplay_config *config);

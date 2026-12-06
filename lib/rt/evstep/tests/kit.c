@@ -40,8 +40,10 @@ void kit_reset(lab_kit *kit) {
     lab_remembered.plan = &kit->plan;
     evplan_clear_states(&kit->plan, LAB_SYSTEM);
     evplan_clear_states(&kit->plan, POST_SYSTEM);
+    memset(kit->pages, 0, sizeof kit->pages);
     kit->engine = (evstep_engine){.plan = &kit->plan, .scratch = kit->scratch + KIT_GUARD_BYTES,
-                                  .scratch_bytes = KIT_SCRATCH_BYTES, .check_states = true};
+                                  .scratch_bytes = KIT_SCRATCH_BYTES, .check_states = true, .pages = kit->pages,
+                                  .page_count = KIT_PAGES};
     kit->area = (evstep_area){.bytes = kit->arena + KIT_GUARD_BYTES, .used = 0, .cap = KIT_AREA_BYTES};
 }
 
