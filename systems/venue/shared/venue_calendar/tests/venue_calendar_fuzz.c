@@ -34,7 +34,7 @@ static void require(bool holds) {
 
 static void event_identity(uint8_t identity[16], uint8_t selector) {
     if (selector == 255u) memset(identity, 0, VENUE_CALENDAR_ID_BYTES);
-    else bench_id(identity, selector % 40u);
+    else calendar_bench_id(identity, selector % 40u);
 }
 
 static uint32_t build_event_set(const uint8_t *record, unsigned char *payload) {
@@ -97,7 +97,7 @@ static uint32_t build(uint16_t kind, const uint8_t *record, unsigned char *paylo
 }
 
 static void require_state_equals_model(void) {
-    require(memcmp(bench_calendar(), &model, sizeof model) == 0);
+    require(memcmp(calendar_bench_calendar(), &model, sizeof model) == 0);
 }
 
 static void apply_record(const uint8_t *record, bool stored) {
@@ -162,7 +162,7 @@ static void check_events(const uint8_t *bytes) {
     venue_calendar_span span = {.from_utc = extremes[bytes[0] % 16u], .to_utc = extremes[bytes[1] % 16u]};
     size_t cap = (bytes[2] & 128u) != 0 ? VENUE_CALENDAR_EVENTS_CAP : 1u + bytes[2] % 8u;
     size_t expected = model_between(&model, span.from_utc, span.to_utc);
-    size_t count = venue_calendar_events_between(bench_calendar(), &span, events, cap);
+    size_t count = venue_calendar_events_between(calendar_bench_calendar(), &span, events, cap);
     require(count == (expected < cap ? expected : cap));
     for (size_t index = 1; index < count; index++) {
         require(events[index - 1]->core.start_utc <= events[index]->core.start_utc);
@@ -176,7 +176,7 @@ static void check_upcoming(const uint8_t *bytes) {
     venue_calendar_filter filter = {.now_utc = extremes[bytes[0] % 16u], .brand = bytes[1]};
     size_t cap = (bytes[2] & 128u) != 0 ? VENUE_CALENDAR_EVENTS_CAP : 1u + bytes[2] % 8u;
     size_t expected = model_upcoming(&model, filter.now_utc, filter.brand);
-    size_t count = venue_calendar_upcoming(bench_calendar(), &filter, events, cap);
+    size_t count = venue_calendar_upcoming(calendar_bench_calendar(), &filter, events, cap);
     require(count == (expected < cap ? expected : cap));
     for (size_t index = 1; index < count; index++) {
         require(events[index - 1]->core.start_utc <= events[index]->core.start_utc);
@@ -187,7 +187,7 @@ static void check_series(const uint8_t *bytes) {
     uint8_t identity[VENUE_CALENDAR_ID_BYTES];
     size_t cap = 1u + bytes[0] % 70u;
     size_t expected = model_series_count(&model);
-    size_t count = venue_calendar_series_list(bench_calendar(), serieses, cap);
+    size_t count = venue_calendar_series_list(calendar_bench_calendar(), serieses, cap);
     require(count == (expected < cap ? expected : cap));
     for (size_t index = 1; index < count; index++) {
         int by_name = memcmp(serieses[index - 1]->name, serieses[index]->name, VENUE_CALENDAR_TEXT);
@@ -195,12 +195,12 @@ static void check_series(const uint8_t *bytes) {
         if (by_name == 0) require(memcmp(serieses[index - 1]->series_id, serieses[index]->series_id, VENUE_CALENDAR_ID_BYTES) < 0);
     }
     bench_series_id(identity, bytes[1] % 70u);
-    require(venue_calendar_series_upcoming(bench_calendar(), identity, extremes[bytes[2] % 16u]) ==
+    require(venue_calendar_series_upcoming(calendar_bench_calendar(), identity, extremes[bytes[2] % 16u]) ==
             model_series_upcoming(&model, identity, extremes[bytes[2] % 16u]));
 }
 
 static void check_event_at(size_t index) {
-    const venue_calendar_entry *entry = venue_calendar_event_at(bench_calendar(), index);
+    const venue_calendar_entry *entry = venue_calendar_event_at(calendar_bench_calendar(), index);
     bool present = index < VENUE_CALENDAR_EVENTS_CAP && model.events[index].used != 0;
     int32_t night = INT32_MIN;
     require((entry != NULL) == present);
@@ -224,7 +224,7 @@ static void seat_state(const uint8_t *data) {
 static size_t start_case(const uint8_t *data, size_t size) {
     size_t count = data[1] % (PRESET_MAX + 1u);
     if (count > (size - HEADER_BYTES) / RECORD_BYTES) count = (size - HEADER_BYTES) / RECORD_BYTES;
-    require(bench_open());
+    require(calendar_bench_open());
     memset(&model, 0, sizeof model);
     seat_state(data);
     for (size_t index = 0; index < count; index++) apply_record(data + HEADER_BYTES + index * RECORD_BYTES, true);
@@ -243,7 +243,7 @@ static void run_case(const uint8_t *data, size_t size) {
     check_series(tail + RECORD_BYTES + 5);
     check_event_at(tail[RECORD_BYTES + 7] * 4u % 520u);
     if ((data[0] & 14u) == 0) {
-        require(bench_refold());
+        require(calendar_bench_refold());
         require_state_equals_model();
     }
 }

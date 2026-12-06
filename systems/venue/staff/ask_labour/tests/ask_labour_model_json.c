@@ -94,7 +94,7 @@ static uint32_t put(char *json, uint32_t used, uint32_t cap, const char *piece) 
     return used + (uint32_t)length;
 }
 
-uint32_t model_json(const model_call *call, char *json, uint32_t cap) {
+uint32_t labour_model_json(const model_call *call, char *json, uint32_t cap) {
     model_keys keys = keys_of(call->tool);
     uint32_t used = put(json, 0, cap, "{");
     bool first = true;

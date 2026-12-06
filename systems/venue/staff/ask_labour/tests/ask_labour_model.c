@@ -146,7 +146,7 @@ void model_moment(uint8_t pick, int64_t *time_us, int32_t *today) {
     *time_us = seconds * 1000000;
 }
 
-void model_choose(model_call *call, const uint8_t *data) {
+void labour_model_choose(model_call *call, const uint8_t *data) {
     static const uint16_t tools[] = {STAFF_TOOL_LIST_CONTRACTS, STAFF_TOOL_SET_CONTRACT, STAFF_TOOL_SET_ROLE,
                                      STAFF_TOOL_GET_LABOUR_REPORT, STAFF_TOOL_GET_STAFF_COVERAGE,
                                      STAFF_TOOL_APPROVE_SCHEDULE, STAFF_TOOL_EXPORT_SCHEDULE};

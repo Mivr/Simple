@@ -14,18 +14,18 @@ static const ev_instance shared[] = {
     {.module = &venue_calendar_module, .state = &state, .state_bytes = sizeof state},
 };
 
-bool bench_open(void) {
+bool calendar_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 1,
                             .module = "venue.calendar", .area = area, .area_bytes = sizeof area};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal};
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_refold(void) {
+bool calendar_bench_refold(void) {
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-const venue_calendar_calendar *bench_calendar(void) {
+const venue_calendar_calendar *calendar_bench_calendar(void) {
     return &state.calendar;
 }
 
@@ -42,7 +42,7 @@ static bool fold(uint16_t kind, const void *bytes, uint32_t length) {
     return bench_fold(kind, bytes, length, false) == EVTEST_OK;
 }
 
-void bench_id(uint8_t identity[16], unsigned number) {
+void calendar_bench_id(uint8_t identity[16], unsigned number) {
     memset(identity, 0, VENUE_CALENDAR_ID_BYTES);
     identity[0] = EVENT_MARK;
     identity[14] = (uint8_t)(number >> 8);
@@ -57,9 +57,9 @@ void bench_series_id(uint8_t identity[16], unsigned number) {
     identity[15] = (uint8_t)number;
 }
 
-calendar_event_set bench_core(unsigned number, int64_t start, int64_t end, uint8_t brand) {
+calendar_event_set calendar_bench_core(unsigned number, int64_t start, int64_t end, uint8_t brand) {
     calendar_event_set core = {.start_utc = start, .end_utc = end, .brand = brand, .status = 1, .kind = 1};
-    bench_id(core.event_id, number);
+    calendar_bench_id(core.event_id, number);
     return core;
 }
 
@@ -67,21 +67,21 @@ bool bench_set_event(const calendar_event_set *core) {
     return fold(CALENDAR_EVENT_SET, core, sizeof *core);
 }
 
-bool bench_add_event(unsigned number, int64_t start, int64_t end) {
-    calendar_event_set core = bench_core(number, start, end, 1);
+bool calendar_bench_add_event(unsigned number, int64_t start, int64_t end) {
+    calendar_event_set core = calendar_bench_core(number, start, end, 1);
     return bench_set_event(&core);
 }
 
 bool bench_text_of(uint16_t kind, unsigned number, const char *text, uint32_t bytes) {
     unsigned char buffer[TAIL_BYTES] = {0};
     calendar_put_name head = {.text_bytes = (uint16_t)bytes};
-    bench_id(head.event_id, number);
+    calendar_bench_id(head.event_id, number);
     memcpy(buffer, &head, sizeof head);
     memcpy(buffer + sizeof head, text, bytes);
     return fold(kind, buffer, (uint32_t)sizeof head + bytes);
 }
 
-bool bench_text(uint16_t kind, unsigned number, const char *text) {
+bool calendar_bench_text(uint16_t kind, unsigned number, const char *text) {
     return bench_text_of(kind, number, text, (uint32_t)strlen(text));
 }
 
@@ -98,19 +98,19 @@ bool bench_brand(uint8_t brand, const char *name, const char *url) {
 
 bool bench_remove_event(unsigned number) {
     calendar_drop_event gone;
-    bench_id(gone.event_id, number);
+    calendar_bench_id(gone.event_id, number);
     return fold(CALENDAR_EVENT_REMOVED, &gone, sizeof gone);
 }
 
-bool bench_rejected(unsigned number, uint8_t reason) {
+bool calendar_bench_rejected(unsigned number, uint8_t reason) {
     calendar_rejected rejected = {.reason = reason};
-    bench_id(rejected.subject, number);
+    calendar_bench_id(rejected.subject, number);
     return fold(CALENDAR_REJECTED, &rejected, sizeof rejected);
 }
 
 bool bench_event_series(unsigned event, unsigned series) {
     calendar_put_event_series link;
-    bench_id(link.event_id, event);
+    calendar_bench_id(link.event_id, event);
     bench_series_id(link.series_id, series);
     return fold(CALENDAR_EVENT_SERIES_SET, &link, sizeof link);
 }
@@ -136,14 +136,14 @@ bool bench_remove_series(unsigned number) {
 
 bool bench_fill_events(unsigned count) {
     for (unsigned number = 0; number < count; number++) {
-        if (!bench_add_event(number, (int64_t)number, (int64_t)number + 10)) return false;
+        if (!calendar_bench_add_event(number, (int64_t)number, (int64_t)number + 10)) return false;
     }
     return true;
 }
 
 const venue_calendar_entry *bench_entry(unsigned number) {
     uint8_t identity[VENUE_CALENDAR_ID_BYTES];
-    bench_id(identity, number);
+    calendar_bench_id(identity, number);
     return venue_calendar_event(&state.calendar, identity);
 }
 

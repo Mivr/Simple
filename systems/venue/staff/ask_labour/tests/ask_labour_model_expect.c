@@ -138,7 +138,7 @@ static void expect_role_tool(const model_call *call, model_judge *judge) {
     memcpy(judge->want->payload, &put, sizeof put);
 }
 
-void model_expect_of(const model_call *call, const call_request *prefix, model_expect *want) {
+void labour_model_expect_of(const model_call *call, const call_request *prefix, model_expect *want) {
     bool report = call->tool == STAFF_TOOL_GET_LABOUR_REPORT || call->tool == STAFF_TOOL_GET_STAFF_COVERAGE;
     model_judge judge = {.want = want, .prefix = prefix, .report = report};
     staff_answered_records listed = {.call = *prefix, .outcome = STAFF_OUTCOME_READ};

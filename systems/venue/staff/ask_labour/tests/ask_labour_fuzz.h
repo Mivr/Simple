@@ -40,9 +40,9 @@ typedef struct model_expect {
     unsigned char payload[MODEL_EXPECT_CAP];
 } model_expect;
 
-void fuzz_require(bool holds);
-void fuzz_prepare(const uint8_t *data);
-bool fuzz_deliver(const call_request *call, const fuzz_sending *send, fuzz_delivered *seen);
+void labour_fuzz_require(bool holds);
+void labour_fuzz_prepare(const uint8_t *data);
+bool labour_fuzz_deliver(const call_request *call, const fuzz_sending *send, fuzz_delivered *seen);
 void fuzz_keep_people(void);
 const contracts_book *fuzz_book(void);
 
@@ -50,9 +50,9 @@ int32_t model_days(int32_t year, int32_t month, int32_t day);
 int32_t model_month_first(int32_t day);
 int32_t model_month_next(int32_t month_first);
 void model_moment(uint8_t pick, int64_t *time_us, int32_t *today);
-void model_choose(model_call *call, const uint8_t *data);
-uint32_t model_json(const model_call *call, char *json, uint32_t cap);
-void model_expect_of(const model_call *call, const call_request *prefix, model_expect *want);
+void labour_model_choose(model_call *call, const uint8_t *data);
+uint32_t labour_model_json(const model_call *call, char *json, uint32_t cap);
+void labour_model_expect_of(const model_call *call, const call_request *prefix, model_expect *want);
 void model_text(model_expect *want, const call_request *prefix, bool report, const char *text);
 const char *model_month_text(uint8_t pick);
 const char *model_day_text(uint8_t pick);
