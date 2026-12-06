@@ -3,7 +3,7 @@
 
 #include "systems/money/books/view_lines/src/view_lines_glue.h"
 
-static const view_lines_noun view_lines_line_noun = {"line", "lines"};
+static const words_noun view_lines_line_noun = {"line", "lines"};
 
 static bool view_lines_account_failed(const view_lines_subject *subject) {
     const books_answered *answered = subject->answered;
@@ -28,7 +28,7 @@ static void view_lines_put_label_taken(rows *builder, const view_lines_subject *
     rows_literal(builder, "Refused: ");
     rows_text(builder, VIEW_LINES_KEY_LABEL, subject->text);
     rows_literal(builder, " is already used by account ");
-    view_lines_put_number(builder, subject->answered->subject);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, subject->answered->subject);
     rows_literal(builder, "; nothing changed.\n");
 }
 
@@ -36,7 +36,7 @@ static void view_lines_put_special(rows *builder, const char *words, uint32_t nu
     rows_literal(builder, "Refused: ");
     rows_literal(builder, words);
     if (rest != NULL) {
-        view_lines_put_number(builder, number);
+        rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, number);
         rows_literal(builder, rest);
     }
     rows_literal(builder, "; nothing changed.\n");
@@ -61,7 +61,7 @@ static void view_lines_put_account_done(rows *builder, const view_lines_subject 
                                         const books_bankbook_account_set *account) {
     bool adding = subject->answered->added != 0u;
     rows_literal(builder, adding ? "Added account " : "Changed account ");
-    view_lines_put_number(builder, account->account);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, account->account);
     if (adding) {
         rows_literal(builder, " ");
         rows_text(builder, VIEW_LINES_KEY_LABEL, view_lines_label_of(account));
@@ -90,19 +90,19 @@ void view_lines_fill_set_account(rows *builder, const void *subject) {
 static void view_lines_put_recorded(rows *builder, const bankbook_book *book, const books_bankbook_statement_set *fact) {
     uint16_t currency = view_lines_currency_of(book, fact->account);
     rows_literal(builder, "Recorded statement ");
-    view_lines_put_number(builder, fact->statement);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, fact->statement);
     rows_literal(builder, " of ");
     view_lines_put_label(builder, book, fact->account);
     rows_literal(builder, ", ");
-    view_lines_put_date(builder, fact->from_day);
+    words_put_date(builder, VIEW_LINES_KEY_DATE, fact->from_day);
     rows_literal(builder, " to ");
-    view_lines_put_date(builder, fact->to_day);
+    words_put_date(builder, VIEW_LINES_KEY_DATE, fact->to_day);
     rows_literal(builder, ": ");
-    view_lines_put_count(builder, fact->n_lines, &view_lines_line_noun);
+    words_put_count(builder, VIEW_LINES_KEY_NUMBER, fact->n_lines, &view_lines_line_noun);
     rows_literal(builder, " expected, ");
-    view_lines_put_money(builder, fact->opening_cents, currency);
+    words_put_money(builder, VIEW_LINES_KEY_AMOUNT, fact->opening_cents, currency);
     rows_literal(builder, " to ");
-    view_lines_put_money(builder, fact->closing_cents, currency);
+    words_put_money(builder, VIEW_LINES_KEY_AMOUNT, fact->closing_cents, currency);
     rows_literal(builder, ".\n");
 }
 
@@ -113,9 +113,9 @@ typedef struct {
 
 static void view_lines_put_file_sentence(rows *builder, const view_lines_sentence *sentence, uint32_t first, uint32_t second) {
     rows_literal(builder, sentence->start);
-    view_lines_put_number(builder, first);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, first);
     rows_literal(builder, sentence->middle);
-    view_lines_put_number(builder, second);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, second);
     rows_literal(builder, ".\n");
 }
 
@@ -161,7 +161,7 @@ static void view_lines_statement_unchanged(rows *builder, const view_lines_subje
         view_lines_put_file_sentence(builder, &view_lines_unchanged, held->statement, held->file);
     } else {
         rows_literal(builder, "Already recorded as statement ");
-        view_lines_put_number(builder, answered->subject);
+        rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, answered->subject);
         rows_literal(builder, ".\n");
     }
 }

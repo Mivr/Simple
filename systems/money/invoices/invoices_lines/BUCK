@@ -9,6 +9,7 @@ c_library(
         "//lib/fmt/euro:euro",
         "//lib/fmt/eutime:eutime",
         "//lib/view/argcode:argcode",
+        "//lib/view/words:words",
     ],
     exported_deps = [
         "//lib/view/rows:rows",

@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 
 enum { CALENDAR_VIEW_ISO_BYTES = 20, CALENDAR_VIEW_UUID_BYTES = 36 };
@@ -42,10 +43,7 @@ void calendar_view_fill_series(rows *builder, const void *subject);
 
 int64_t calendar_view_seconds_of(int64_t time_us);
 void calendar_view_iso(char out[CALENDAR_VIEW_ISO_BYTES], int64_t seconds);
-void calendar_view_put_day(rows *builder, uint8_t key, int32_t day);
 void calendar_view_put_span(rows *builder, int64_t start_utc, int64_t end_utc);
-void calendar_view_put_uuid(rows *builder, uint8_t key, const uint8_t identity[16]);
-void calendar_view_put_count(rows *builder, uint64_t count, const char *one, const char *many);
 bool calendar_view_put_plain(rows *builder, uint8_t key, core_str_t text);
 core_str_t calendar_view_padded(const char *bytes, size_t capacity);
 bool calendar_view_valid_utf8(core_str_t text);

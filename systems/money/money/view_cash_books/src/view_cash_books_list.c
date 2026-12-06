@@ -14,7 +14,7 @@ typedef struct {
     size_t got;
 } view_cash_books_page;
 
-static const view_cash_books_noun view_cash_books_lines = {"line", "lines"};
+static const words_noun view_cash_books_lines = {"line", "lines"};
 
 static money_ledger_shared_filter view_cash_books_filter_of(const money_answered_cash_books *answered) {
     money_ledger_shared_filter filter;
@@ -40,9 +40,9 @@ static void view_cash_books_put_part(rows *builder, bool *first, const char *lab
 static void view_cash_books_put_range(rows *builder, const money_answered_cash_books *answered) {
     bool first = true;
     rows_literal(builder, " in the cash ledger from ");
-    view_cash_books_put_date(builder, answered->first_night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, answered->first_night);
     rows_literal(builder, " to ");
-    view_cash_books_put_date(builder, answered->last_night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, answered->last_night);
     view_cash_books_put_part(builder, &first, "kind ", money_ledger_shared_kind_name(answered->kind));
     view_cash_books_put_part(builder, &first, "category ", money_ledger_shared_category_name(answered->category));
     if (answered->direction != 0) {
@@ -55,7 +55,7 @@ static void view_cash_books_put_range(rows *builder, const money_answered_cash_b
 static void view_cash_books_put_closing(rows *builder, const money_ledger_shared_ledger *ledger, int32_t to_night) {
     rows_begin(builder, VIEW_CASH_BOOKS_SHAPE_HEAD);
     rows_literal(builder, "Book balance after ");
-    view_cash_books_put_date(builder, to_night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, to_night);
     rows_literal(builder, ": ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, money_ledger_shared_balance_after(ledger, to_night));
     rows_literal(builder, ".\n");
@@ -114,10 +114,10 @@ static uint64_t view_cash_books_put_lines(rows *builder, const view_cash_books_l
 static void view_cash_books_put_header(rows *builder, const view_cash_books_subject *subject, uint64_t matched) {
     const money_answered_cash_books *answered = subject->answered;
     rows_begin(builder, VIEW_CASH_BOOKS_SHAPE_HEAD);
-    view_cash_books_put_count(builder, matched, "line", "lines");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, matched, &(words_noun){"line", "lines"});
     view_cash_books_put_range(builder, answered);
     rows_literal(builder, ". Amounts in EUR. Book balance before ");
-    view_cash_books_put_date(builder, answered->first_night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, answered->first_night);
     rows_literal(builder, ": ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE,
                money_ledger_shared_balance_after(subject->ledger, answered->first_night - 1));
@@ -130,7 +130,7 @@ static void view_cash_books_put_empty(rows *builder, const view_cash_books_subje
     rows_literal(builder, "No lines");
     view_cash_books_put_range(builder, answered);
     rows_literal(builder, ". Book balance after ");
-    view_cash_books_put_date(builder, answered->last_night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, answered->last_night);
     rows_literal(builder, ": ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, money_ledger_shared_balance_after(subject->ledger, answered->last_night));
     rows_literal(builder, " EUR.\n");

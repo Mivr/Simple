@@ -19,5 +19,5 @@ void view_lines_put_label(rows *builder, const bankbook_book *book, uint32_t acc
         return;
     }
     rows_literal(builder, "account ");
-    view_lines_put_number(builder, account);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, account);
 }

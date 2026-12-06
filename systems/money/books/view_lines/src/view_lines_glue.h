@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/money/books/view_lines/view_lines.h"
 
 typedef struct {
@@ -57,11 +58,6 @@ typedef struct {
 } view_lines_refusal;
 
 typedef struct {
-    const char *one;
-    const char *many;
-} view_lines_noun;
-
-typedef struct {
     size_t skipped;
     size_t shown;
     bool cut;
@@ -82,19 +78,9 @@ view_lines_plan view_lines_plan_batch(const view_lines_batch_subject *subject, u
 bool view_lines_write_failed(const view_lines_subject *subject);
 bool view_lines_batch_succeeded(const view_lines_batch_subject *subject);
 
-int32_t view_lines_clamped_day(int64_t day);
 int64_t view_lines_sum(int64_t first, int64_t second);
 int64_t view_lines_sub(int64_t first, int64_t second);
 int64_t view_lines_magnitude(int64_t value);
-void view_lines_put_date(rows *builder, int64_t day);
-void view_lines_put_month(rows *builder, int64_t day);
-void view_lines_put_amount(rows *builder, int64_t cents);
-void view_lines_put_code(rows *builder, uint16_t currency);
-void view_lines_put_sum(rows *builder, int64_t cents, uint16_t currency);
-void view_lines_put_money(rows *builder, int64_t cents, uint16_t currency);
-void view_lines_put_euro(rows *builder, int64_t cents);
-void view_lines_put_count(rows *builder, uint64_t count, const view_lines_noun *noun);
-void view_lines_put_number(rows *builder, uint64_t value);
 void view_lines_put_label(rows *builder, const bankbook_book *book, uint32_t account);
 void view_lines_put_not_shown(rows *builder, uint64_t not_shown, uint64_t next_offset);
 uint16_t view_lines_currency_of(const bankbook_book *book, uint32_t account);

@@ -22,7 +22,7 @@ typedef struct {
     int64_t booked_cents;
 } view_cash_books_totals;
 
-static const view_cash_books_noun view_cash_books_nights = {"night", "nights"};
+static const words_noun view_cash_books_nights = {"night", "nights"};
 
 static view_cash_books_night view_cash_books_night_of(const view_cash_books_subject *subject, int32_t night) {
     const money_sales_shared_night *record = money_sales_shared_night_of(subject->sales, night);
@@ -57,7 +57,7 @@ static view_cash_books_totals view_cash_books_gather(const view_cash_books_subje
 
 static void view_cash_books_put_night_head(rows *builder, int32_t night) {
     rows_begin(builder, VIEW_CASH_BOOKS_SHAPE_LINE);
-    view_cash_books_put_date(builder, night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, night);
     rows_literal(builder, " ");
     view_cash_books_put_weekday(builder, night);
 }
@@ -70,7 +70,7 @@ static void view_cash_books_put_night_booked(rows *builder, const view_cash_book
     rows_literal(builder, " | booked ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, figures->booked_cents);
     rows_literal(builder, " | difference ");
-    view_cash_books_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, figures->booked_cents - figures->pos_cents);
+    words_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, figures->booked_cents - figures->pos_cents);
     rows_literal(builder, "\n");
 }
 
@@ -92,17 +92,17 @@ static void view_cash_books_put_closing(rows *builder, const view_cash_books_tot
     rows_literal(builder, "POS cash ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, totals->pos_cents);
     rows_literal(builder, " on ");
-    view_cash_books_put_count(builder, totals->pos_nights, "night", "nights");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, totals->pos_nights, &(words_noun){"night", "nights"});
     rows_literal(builder, totals->pos_nights == 1u ? "; till cash booked on that night " : "; till cash booked on those nights ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, totals->booked_cents);
     rows_literal(builder, "; difference ");
-    view_cash_books_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, totals->booked_cents - totals->pos_cents);
+    words_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, totals->booked_cents - totals->pos_cents);
     rows_literal(builder, "; ");
-    view_cash_books_put_count(builder, totals->not_booked, "night", "nights");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, totals->not_booked, &(words_noun){"night", "nights"});
     rows_literal(builder, " not booked");
     if (totals->listed != totals->pos_nights) {
         rows_literal(builder, "; ");
-        view_cash_books_put_count(builder, totals->listed - totals->pos_nights, "night", "nights");
+        words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, totals->listed - totals->pos_nights, &(words_noun){"night", "nights"});
         rows_literal(builder, " of imported night totals left out");
     }
     rows_literal(builder, ".\n");

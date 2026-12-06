@@ -80,11 +80,11 @@ static void view_shifts_put_person_title(rows *builder, const view_shifts_subjec
     view_shifts_put_who(builder, subject, span->person);
     if (span->upcoming == 0u) {
         rows_literal(builder, span->one_night != 0u ? " on " : " from ");
-        view_shifts_put_day(builder, span->from_night);
+        words_put_date(builder, VIEW_SHIFTS_KEY_DAY, span->from_night);
     }
     if (span->upcoming == 0u && span->one_night == 0u) {
         rows_literal(builder, " to ");
-        view_shifts_put_day(builder, span->to_night);
+        words_put_date(builder, VIEW_SHIFTS_KEY_DAY, span->to_night);
     }
     rows_literal(builder, ".\n");
 }
@@ -121,9 +121,9 @@ static bool view_shifts_overlap_line(const view_shifts_subject *subject, rows *b
     rows_literal(builder, " at ");
     view_shifts_put_ename(builder, &item->event);
     rows_literal(builder, " on ");
-    view_shifts_put_day(builder, eutime_night(item->event.start_utc, VENUE_CALENDAR_UTC_OFFSET_S));
+    words_put_date(builder, VIEW_SHIFTS_KEY_DAY, eutime_night(item->event.start_utc, VENUE_CALENDAR_UTC_OFFSET_S));
     rows_literal(builder, " (event ");
-    view_shifts_put_uuid(builder, item->event.identity);
+    words_put_uuid(builder, VIEW_SHIFTS_KEY_ID, item->event.identity);
     rows_literal(builder, ").\n");
     return true;
 }
@@ -165,6 +165,6 @@ void view_shifts_put_overlaps(rows *builder, const view_shifts_subject *subject,
     if (shown >= count) return;
     rows_begin(builder, VIEW_SHIFTS_SHAPE_HEAD);
     rows_literal(builder, "More not shown: ");
-    view_shifts_put_count(builder, count - shown, "overlap", "overlaps");
+    words_put_count(builder, VIEW_SHIFTS_KEY_COUNT, count - shown, &(words_noun){"overlap", "overlaps"});
     rows_literal(builder, "; list_shifts with person shows them.\n");
 }

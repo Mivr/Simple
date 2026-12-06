@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 #include "systems/venue/staff/shifts/shifts.h"
@@ -135,15 +136,9 @@ void view_report_fill_report(rows *builder, const void *subject);
 void view_report_fill_coverage(rows *builder, const void *subject);
 
 void view_report_put_literal_line(rows *builder, const char *line);
-void view_report_put_hm(rows *builder, int64_t minutes);
-void view_report_put_cents(rows *builder, int64_t cents);
-void view_report_put_date(rows *builder, int32_t day);
-void view_report_put_month(rows *builder, int32_t day);
 void view_report_put_wkd(rows *builder, int32_t day);
 void view_report_put_weekday(rows *builder, int32_t day);
-void view_report_put_clock(rows *builder, int64_t utc);
 void view_report_put_hour_label(rows *builder, uint32_t hour);
-void view_report_put_count(rows *builder, uint64_t count, const char *one, const char *many);
 void view_report_put_name(rows *builder, const view_report_subject *subject, uint32_t person);
 void view_report_put_person(rows *builder, const view_report_subject *subject, uint32_t person);
 void view_report_put_position(rows *builder, const view_report_subject *subject, uint8_t position);

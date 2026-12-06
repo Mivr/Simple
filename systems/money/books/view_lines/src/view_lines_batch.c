@@ -7,7 +7,7 @@
 enum { TEXT_NAMES = 4 };
 
 static const char *const view_lines_text_names[TEXT_NAMES] = {"", "name", "reference", "party account"};
-static const view_lines_noun view_lines_line_noun = {"line", "lines"};
+static const words_noun view_lines_line_noun = {"line", "lines"};
 
 typedef struct {
     size_t recorded;
@@ -58,11 +58,11 @@ static void view_lines_put_refused(rows *builder, const view_lines_batch_subject
                                   .subject = subject->answered->statement, .day = result.booked_day};
     rows_begin(builder, VIEW_LINES_SHAPE_LINE);
     rows_literal(builder, "- line ");
-    view_lines_put_number(builder, index);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, index);
     rows_literal(builder, " (");
-    view_lines_put_date(builder, result.booked_day);
+    words_put_date(builder, VIEW_LINES_KEY_DATE, result.booked_day);
     rows_literal(builder, " ");
-    view_lines_put_money(builder, result.amount_cents, view_lines_currency_of(subject->book, account));
+    words_put_money(builder, VIEW_LINES_KEY_AMOUNT, result.amount_cents, view_lines_currency_of(subject->book, account));
     rows_literal(builder, "): ");
     view_lines_put_words_or_failure(builder, subject, &refusal);
     rows_literal(builder, "\n");
@@ -75,7 +75,7 @@ static void view_lines_put_stopped(rows *builder, const view_lines_batch_subject
                                   .account = account, .subject = subject->answered->statement};
     rows_begin(builder, VIEW_LINES_SHAPE_LINE);
     rows_literal(builder, "- line ");
-    view_lines_put_number(builder, index);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, index);
     rows_literal(builder, ": its ");
     rows_literal(builder, view_lines_text_names[result.stopped_field < TEXT_NAMES ? result.stopped_field : 0]);
     rows_literal(builder, " was not recorded completely (");
@@ -86,15 +86,15 @@ static void view_lines_put_stopped(rows *builder, const view_lines_batch_subject
 static void view_lines_put_head(rows *builder, const view_lines_batch_subject *subject, const view_lines_tally *counts) {
     rows_begin(builder, VIEW_LINES_SHAPE_HEAD);
     rows_literal(builder, "Statement ");
-    view_lines_put_number(builder, subject->answered->statement);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, subject->answered->statement);
     rows_literal(builder, " of ");
     view_lines_put_label(builder, subject->book, view_lines_account_of_statement(subject));
     rows_literal(builder, ": ");
-    view_lines_put_number(builder, counts->recorded);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, counts->recorded);
     rows_literal(builder, " recorded, ");
-    view_lines_put_number(builder, counts->held);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, counts->held);
     rows_literal(builder, " already held, ");
-    view_lines_put_number(builder, counts->refused);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, counts->refused);
     rows_literal(builder, " refused.\n");
 }
 
@@ -107,25 +107,25 @@ typedef struct {
 
 static void view_lines_put_complete(rows *builder, const view_lines_closing *closing) {
     rows_literal(builder, " is complete: ");
-    view_lines_put_count(builder, closing->lines, &view_lines_line_noun);
+    words_put_count(builder, VIEW_LINES_KEY_NUMBER, closing->lines, &view_lines_line_noun);
     rows_literal(builder, ", ");
-    view_lines_put_sum(builder, closing->sum, closing->currency);
+    words_put_sum(builder, VIEW_LINES_KEY_AMOUNT, closing->sum, closing->currency);
     rows_literal(builder, " from ");
-    view_lines_put_money(builder, closing->held->opening_cents, closing->currency);
+    words_put_money(builder, VIEW_LINES_KEY_AMOUNT, closing->held->opening_cents, closing->currency);
     rows_literal(builder, " to ");
-    view_lines_put_money(builder, closing->held->closing_cents, closing->currency);
+    words_put_money(builder, VIEW_LINES_KEY_AMOUNT, closing->held->closing_cents, closing->currency);
     rows_literal(builder, ".\n");
 }
 
 static void view_lines_put_incomplete(rows *builder, const view_lines_closing *closing) {
     rows_literal(builder, " is not complete yet: ");
-    view_lines_put_number(builder, closing->lines);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, closing->lines);
     rows_literal(builder, " of ");
-    view_lines_put_count(builder, closing->held->n_lines, &view_lines_line_noun);
+    words_put_count(builder, VIEW_LINES_KEY_NUMBER, closing->held->n_lines, &view_lines_line_noun);
     rows_literal(builder, ", sum ");
-    view_lines_put_sum(builder, closing->sum, closing->currency);
+    words_put_sum(builder, VIEW_LINES_KEY_AMOUNT, closing->sum, closing->currency);
     rows_literal(builder, ", expected ");
-    view_lines_put_sum(builder, view_lines_sub(closing->held->closing_cents, closing->held->opening_cents), closing->currency);
+    words_put_sum(builder, VIEW_LINES_KEY_AMOUNT, view_lines_sub(closing->held->closing_cents, closing->held->opening_cents), closing->currency);
     rows_literal(builder, ".\n");
 }
 
@@ -136,7 +136,7 @@ static void view_lines_put_completeness(rows *builder, const view_lines_batch_su
     closing.currency = view_lines_currency_of(subject->book, closing.held->account);
     rows_begin(builder, VIEW_LINES_SHAPE_LINE);
     rows_literal(builder, "Statement ");
-    view_lines_put_number(builder, statement);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, statement);
     if (bankbook_statement_done(subject->book, statement, &closing.lines, &closing.sum)) {
         view_lines_put_complete(builder, &closing);
     } else {

@@ -4,9 +4,9 @@
 #include "systems/money/money/view_cash_write/src/view_cash_write_glue.h"
 
 static void view_cash_write_put_head(rows *builder, int32_t night, const char *what, uint32_t identifier) {
-    view_cash_write_put_date(builder, night);
+    words_put_date(builder, VIEW_CASH_WRITE_KEY_DAY, night);
     rows_literal(builder, what);
-    view_cash_write_put_number(builder, identifier);
+    rows_unsigned(builder, VIEW_CASH_WRITE_KEY_NUMBER, identifier);
     rows_literal(builder, ": ");
 }
 
@@ -24,7 +24,7 @@ static void view_cash_write_put_movement(rows *builder, const view_cash_write_su
     if ((record->flags & LEDGER_SHARED_FLAG_VOIDED) != 0u) rows_literal(builder, "VOIDED, was ");
     view_cash_write_put_direction(builder, record->direction);
     rows_literal(builder, " ");
-    view_cash_write_put_cents(builder, record->amount_cents);
+    rows_cents(builder, VIEW_CASH_WRITE_KEY_MONEY, record->amount_cents);
     rows_literal(builder, " | ");
     rows_text(builder, VIEW_CASH_WRITE_KEY_NAME, money_ledger_shared_kind_name(record->kind));
     rows_literal(builder, "/");
@@ -37,9 +37,9 @@ static void view_cash_write_put_movement(rows *builder, const view_cash_write_su
 
 static void view_cash_write_put_imported_row(rows *builder, int32_t night, uint32_t import_key) {
     rows_literal(builder, "imported (row ");
-    view_cash_write_put_date(builder, night);
+    words_put_date(builder, VIEW_CASH_WRITE_KEY_DAY, night);
     rows_literal(builder, " #");
-    view_cash_write_put_number(builder, import_key);
+    rows_unsigned(builder, VIEW_CASH_WRITE_KEY_NUMBER, import_key);
     rows_literal(builder, ")");
 }
 
@@ -50,7 +50,7 @@ static void view_cash_write_put_entry_recorded(rows *builder, const view_cash_wr
         rows_literal(builder, "by ");
         view_cash_write_put_person(builder, subject, record->recorded_by);
         rows_literal(builder, " ");
-        view_cash_write_put_local_time(builder, record->recorded_utc);
+        words_put_time(builder, VIEW_CASH_WRITE_KEY_TIME, view_cash_write_clamped_utc(record->recorded_utc), VIEW_CASH_WRITE_UTC_OFFSET_S);
     } else if ((record->flags & LEDGER_SHARED_FLAG_FROM_COUNT) != 0u) {
         rows_literal(builder, "imported");
     } else if (record->kind == LEDGER_SHARED_KIND_OPENING) {
@@ -66,7 +66,7 @@ static void view_cash_write_put_voided(rows *builder, const view_cash_write_subj
     rows_literal(builder, " | voided by ");
     view_cash_write_put_person(builder, subject, voided->voided_by);
     rows_literal(builder, " ");
-    view_cash_write_put_local_time(builder, voided->voided_utc);
+    words_put_time(builder, VIEW_CASH_WRITE_KEY_TIME, view_cash_write_clamped_utc(voided->voided_utc), VIEW_CASH_WRITE_UTC_OFFSET_S);
     rows_literal(builder, ": ");
     rows_text(builder, VIEW_CASH_WRITE_KEY_TEXT, money_ledger_shared_void_reason(subject->ledger, entry));
     view_cash_write_put_reference(builder, "; replaced by entry ", voided->replaced_by);
@@ -89,7 +89,7 @@ void view_cash_write_put_entry_line(rows *builder, const view_cash_write_subject
     view_cash_write_put_head(builder, record->night, " entry ", entry);
     view_cash_write_put_movement(builder, subject, entry, record);
     rows_literal(builder, " | balance ");
-    view_cash_write_put_cents(builder, row.balance_cents);
+    rows_cents(builder, VIEW_CASH_WRITE_KEY_MONEY, row.balance_cents);
     view_cash_write_put_entry_recorded(builder, subject, record);
     if ((record->flags & LEDGER_SHARED_FLAG_PROVISIONAL) != 0u) rows_literal(builder, " | provisional");
     view_cash_write_put_reference(builder, " | replaces entry ", money_ledger_shared_replaced_entry(ledger, entry));

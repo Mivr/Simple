@@ -9,6 +9,7 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
+        "//lib/view/words:words",
         "//lib/view/argday:argday",
         "//lib/view/argnum:argnum",
         "//lib/view/argpick:argpick",

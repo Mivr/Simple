@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/feedback/feedback_view/feedback_view.h"
 #include "systems/venue/feedback/requests/requests.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
@@ -51,7 +52,6 @@ void feedback_view_put_name(rows *builder, const venue_people_people *people, ui
 size_t feedback_view_name_bytes(const venue_people_people *people, uint32_t person);
 void feedback_view_put_indented(rows *builder, uint8_t key, core_str_t text);
 size_t feedback_view_indented_bytes(core_str_t text);
-void feedback_view_put_count(rows *builder, uint64_t count, const char *one, const char *many);
 const char *feedback_view_kind_word(uint8_t kind);
 const char *feedback_view_status_word(uint8_t kind, uint8_t status);
 void feedback_view_put_status_of(rows *builder, const requests_entry *entry);

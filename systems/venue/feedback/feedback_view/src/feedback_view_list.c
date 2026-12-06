@@ -45,7 +45,7 @@ size_t feedback_view_list_total(const feedback_view_subject *subject) {
 static void feedback_view_put_first_line(rows *builder, const feedback_view_subject *subject, size_t total, size_t shown) {
     const feedback_answered *answered = subject->answered;
     const char *kind = answered->kind == 0 ? "any" : feedback_view_kind_word(answered->kind);
-    feedback_view_put_count(builder, total, "request matches", "requests match");
+    words_put_count(builder, FEEDBACK_VIEW_KEY_COUNT, total, &(words_noun){"request matches", "requests match"});
     rows_literal(builder, " status=");
     rows_literal(builder, feedback_view_words[answered->word].word);
     rows_literal(builder, " kind=");
@@ -65,7 +65,7 @@ static void feedback_view_put_first_line(rows *builder, const feedback_view_subj
 static void feedback_view_put_more(rows *builder, const feedback_view_subject *subject, size_t total, size_t shown) {
     uint64_t next = (uint64_t)subject->answered->position + shown;
     if (shown == 0 || next >= total) return;
-    feedback_view_put_count(builder, total - next, "more request", "more requests");
+    words_put_count(builder, FEEDBACK_VIEW_KEY_COUNT, total - next, &(words_noun){"more request", "more requests"});
     rows_literal(builder, " not shown; call list_requests with offset ");
     rows_unsigned(builder, FEEDBACK_VIEW_KEY_OFFSET, next);
     rows_literal(builder, total - next == 1 ? " and the same filters to see it.\n" : " and the same filters to see them.\n");

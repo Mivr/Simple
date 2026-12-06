@@ -3,7 +3,7 @@
 
 #include "systems/money/books/view_match/src/view_match_glue.h"
 
-static const view_match_noun view_match_item_noun = {"item", "items"};
+static const words_noun view_match_item_noun = {"item", "items"};
 
 typedef struct {
     uint64_t seen;
@@ -17,11 +17,11 @@ static void view_match_put_invoices_what(rows *builder, const view_match_subject
     rows_literal(builder, count == 1u ? "invoice " : "invoices ");
     for (size_t place = 0; place < count; place++) {
         if (place > 0u) rows_literal(builder, " + ");
-        view_match_put_number(builder, invoices[place]);
+        rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, invoices[place]);
         sum = view_match_sum(sum, rules_open(&subject->rules, BOOKS_MEMBER_INVOICE, invoices[place]));
     }
     rows_literal(builder, ", ");
-    view_match_put_euro(builder, sum);
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, sum);
     rows_literal(builder, " open");
 }
 
@@ -64,7 +64,7 @@ static void view_match_put_list(rows *builder, const view_match_list *list, bool
     rows_literal(builder, "\":[");
     for (size_t place = 0; place < list->count; place++) {
         if (place > 0u) rows_literal(builder, ",");
-        view_match_put_number(builder, list->ids[place]);
+        rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, list->ids[place]);
     }
     rows_literal(builder, "]");
 }
@@ -113,7 +113,7 @@ static void view_match_put_arguments(rows *builder, const view_match_subject *su
     view_match_put_word(builder, "class", recon_undocumented_name(candidate->undocumented), &first);
     if (candidate->night != 0) {
         rows_literal(builder, first ? "\"night\":\"" : ",\"night\":\"");
-        view_match_put_date(builder, candidate->night);
+        words_put_date(builder, VIEW_MATCH_KEY_DATE, candidate->night);
         rows_literal(builder, "\"");
     }
     rows_literal(builder, "}");
@@ -160,7 +160,7 @@ static bool view_match_put_page_item(rows *builder, const view_match_subject *su
 
 static void view_match_put_not_shown(rows *builder, const books_answered *answered, const view_match_page *page) {
     uint64_t consumed = (uint64_t)answered->offset + page->shown;
-    view_match_put_number(builder, answered->count > consumed ? answered->count - consumed : 0u);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, answered->count > consumed ? answered->count - consumed : 0u);
     rows_literal(builder, " more not shown; call again with offset ");
     rows_unsigned(builder, VIEW_MATCH_KEY_OFFSET, consumed);
     rows_literal(builder, ".\n");
@@ -185,12 +185,12 @@ void view_match_fill_suggest(rows *builder, const void *subject) {
     const books_answered *answered = held->answered;
     rows_begin(builder, VIEW_MATCH_SHAPE_HEAD);
     rows_literal(builder, "Suggestions ");
-    view_match_put_month(builder, answered->from_day);
+    words_put_month(builder, VIEW_MATCH_KEY_DATE, answered->from_day);
     view_match_put_of_label(builder, held->reads.book, answered->account);
     rows_literal(builder, ": ");
-    view_match_put_count(builder, answered->count, &view_match_item_noun);
+    words_put_count(builder, VIEW_MATCH_KEY_NUMBER, answered->count, &view_match_item_noun);
     rows_literal(builder, ", ");
-    view_match_put_number(builder, answered->item);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, answered->item);
     rows_literal(builder, " certain.\n");
     view_match_put_items(builder, held);
 }

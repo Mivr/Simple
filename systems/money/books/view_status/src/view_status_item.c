@@ -30,7 +30,7 @@ static void view_status_put_confirmed_by(rows *builder, const view_status_subjec
     rows_literal(builder, " (confirmed by ");
     view_status_put_person(builder, subject->reads.venue, mark->person);
     rows_literal(builder, " on ");
-    view_status_put_date(builder, eutime_local_day(mark->decided_utc, VIEW_STATUS_UTC_OFFSET_S));
+    words_put_date(builder, VIEW_STATUS_KEY_DATE, eutime_local_day(mark->decided_utc, VIEW_STATUS_UTC_OFFSET_S));
     rows_literal(builder, ")");
 }
 
@@ -54,7 +54,7 @@ static void view_status_put_waiver(rows *builder, const view_status_subject *sub
     rows_literal(builder, " by ");
     view_status_put_person(builder, subject->reads.venue, mark->person);
     rows_literal(builder, " on ");
-    view_status_put_date(builder, eutime_local_day(mark->decided_utc, VIEW_STATUS_UTC_OFFSET_S));
+    words_put_date(builder, VIEW_STATUS_KEY_DATE, eutime_local_day(mark->decided_utc, VIEW_STATUS_UTC_OFFSET_S));
     rows_literal(builder, ": ");
     rows_text(builder, VIEW_STATUS_KEY_NOTE, view_status_note_of(mark->note, sizeof mark->note));
     rows_literal(builder, ".");
@@ -73,7 +73,7 @@ static void view_status_put_waivers(rows *builder, const view_status_subject *su
 static void view_status_put_hint(rows *builder, int32_t month_day, uint8_t item) {
     if (item == BOOKS_ITEM_PAPER_INVOICES_SCANNED) {
         rows_literal(builder, " Confirm when every paper invoice of ");
-        view_status_put_month(builder, month_day);
+        words_put_month(builder, VIEW_STATUS_KEY_DATE, month_day);
         rows_literal(builder, " is scanned.");
     } else if (item == BOOKS_ITEM_UNDOCUMENTED_REVIEWED) {
         rows_literal(builder, " Review with pnl view real, then confirm.");
@@ -84,7 +84,7 @@ static void view_status_put_hint(rows *builder, int32_t month_day, uint8_t item)
 
 static void view_status_put_target(rows *builder, const monthcheck_item *held) {
     rows_literal(builder, " (target ");
-    view_status_put_date(builder, held->target_day);
+    words_put_date(builder, VIEW_STATUS_KEY_DATE, held->target_day);
     rows_literal(builder, ")");
 }
 
@@ -102,7 +102,7 @@ static void view_status_put_item_tail(rows *builder, const view_status_subject *
 
 static void view_status_put_item_head(rows *builder, uint8_t item) {
     rows_begin(builder, VIEW_STATUS_SHAPE_LINE);
-    view_status_put_number(builder, item);
+    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, item);
     rows_literal(builder, " ");
     view_status_put_item_name(builder, item);
     rows_literal(builder, ": ");

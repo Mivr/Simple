@@ -45,7 +45,7 @@ static void feedback_view_put_comment_count(rows *builder, const requests_entry 
         rows_literal(builder, "no comments");
         return;
     }
-    feedback_view_put_count(builder, entry->n_comments, "comment", "comments");
+    words_put_count(builder, FEEDBACK_VIEW_KEY_COUNT, entry->n_comments, &(words_noun){"comment", "comments"});
     rows_literal(builder, ", last ");
     feedback_view_put_date(builder, entry->commented_utc);
 }

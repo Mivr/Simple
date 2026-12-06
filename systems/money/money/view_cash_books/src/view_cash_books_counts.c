@@ -13,7 +13,7 @@ typedef struct {
     size_t got;
 } view_cash_books_page;
 
-static const view_cash_books_noun view_cash_books_counts_noun = {"count", "counts"};
+static const words_noun view_cash_books_counts_noun = {"count", "counts"};
 
 void view_cash_books_put_since_line(rows *builder, const money_ledger_shared_count_view *figures) {
     if (figures->previous == 0) {
@@ -27,7 +27,7 @@ void view_cash_books_put_since_line(rows *builder, const money_ledger_shared_cou
     rows_literal(builder, ", out ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, figures->since_out_cents);
     rows_literal(builder, " in ");
-    view_cash_books_put_count(builder, figures->since_entries, "entry", "entries");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, figures->since_entries, &(words_noun){"entry", "entries"});
     if (figures->since_voided > 0) {
         rows_literal(builder, " (");
         rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_NUMBER, figures->since_voided);
@@ -68,9 +68,9 @@ static uint64_t view_cash_books_put_counts(rows *builder, const view_cash_books_
 
 static void view_cash_books_put_range(rows *builder, const money_ledger_shared_range *range) {
     rows_literal(builder, " from ");
-    view_cash_books_put_date(builder, range->from_night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, range->from_night);
     rows_literal(builder, " to ");
-    view_cash_books_put_date(builder, range->to_night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, range->to_night);
 }
 
 static uint64_t view_cash_books_matched(const view_cash_books_counts *counts) {
@@ -83,7 +83,7 @@ static uint64_t view_cash_books_matched(const view_cash_books_counts *counts) {
 static void view_cash_books_put_body(rows *builder, view_cash_books_counts *counts, uint64_t matched) {
     uint64_t shown;
     rows_begin(builder, VIEW_CASH_BOOKS_SHAPE_HEAD);
-    view_cash_books_put_count(builder, matched, "count", "counts");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, matched, &(words_noun){"count", "counts"});
     view_cash_books_put_range(builder, &counts->range);
     rows_literal(builder, ". Amounts in EUR.\n");
     counts->paging.limit = view_cash_books_budget_left(0);

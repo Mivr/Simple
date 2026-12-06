@@ -17,6 +17,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/args:args",
+        "//lib/view/words:words",
         "//systems/money/bank/catalog:catalog",
         "//systems/money/bank/wallet:wallet",
         "//systems/money/shared/money_bank:money_bank",

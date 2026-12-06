@@ -12,15 +12,15 @@ static uint32_t view_match_first_cash(const rules_plan *plan) {
 
 static void view_match_put_bank_note(rows *builder, uint32_t ref) {
     rows_literal(builder, "Invoice ");
-    view_match_put_number(builder, ref);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, ref);
     rows_literal(builder, " is now marked paid by bank (it had no payment link).\n");
 }
 
 static void view_match_put_cash_note(rows *builder, const rules_plan *plan, uint32_t ref) {
     rows_literal(builder, "Invoice ");
-    view_match_put_number(builder, ref);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, ref);
     rows_literal(builder, " is now linked to cash entry ");
-    view_match_put_number(builder, view_match_first_cash(plan));
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, view_match_first_cash(plan));
     rows_literal(builder, ".\n");
 }
 
@@ -36,7 +36,7 @@ void view_match_put_note(rows *builder, const rules_plan *plan, uint32_t member,
         view_match_put_cash_note(builder, plan, ref);
     } else {
         rows_literal(builder, "Request ");
-        view_match_put_number(builder, ref);
+        rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, ref);
         rows_literal(builder, " is now marked paid.\n");
     }
 }
@@ -47,9 +47,9 @@ void view_match_put_warning(rows *builder, const rules_plan *plan, uint32_t memb
     invoice = plan->members[member].kind == BOOKS_MEMBER_INVOICE;
     rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
     rows_literal(builder, invoice ? "Warning: invoice " : "Warning: request ");
-    view_match_put_number(builder, plan->members[member].ref);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, plan->members[member].ref);
     rows_literal(builder, invoice ? " was not linked (reason " : " was not marked paid (reason ");
-    view_match_put_number(builder, noted->code);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, noted->code);
     rows_literal(builder, ").\n");
 }
 
@@ -58,15 +58,15 @@ void view_match_put_removed(rows *builder, const rules_plan *plan, uint32_t memb
     if (noted->note != PLANNER_NOTE_CASH && noted->note != PLANNER_NOTE_REMOVED) return;
     rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
     rows_literal(builder, "Removed the payment link of invoice ");
-    view_match_put_number(builder, plan->members[member].ref);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, plan->members[member].ref);
     if (noted->note == PLANNER_NOTE_REMOVED) {
         rows_literal(builder, " (paid by bank, match ");
     } else {
         rows_literal(builder, " (cash entry ");
-        view_match_put_number(builder, view_match_first_cash(plan));
+        rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, view_match_first_cash(plan));
         rows_literal(builder, ", match ");
     }
-    view_match_put_number(builder, noted->match);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, noted->match);
     rows_literal(builder, ").\n");
 }
 
@@ -75,9 +75,9 @@ void view_match_put_removal_warning(rows *builder, const rules_plan *plan, uint3
     if (member >= view_match_members_in(plan) || noted->note != PLANNER_NOTE_WARNED) return;
     rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
     rows_literal(builder, "Warning: the payment link of invoice ");
-    view_match_put_number(builder, plan->members[member].ref);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, plan->members[member].ref);
     rows_literal(builder, " was not removed (reason ");
-    view_match_put_number(builder, noted->code);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, noted->code);
     rows_literal(builder, ").\n");
 }
 

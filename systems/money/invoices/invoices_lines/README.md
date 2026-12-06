@@ -40,6 +40,7 @@ four selectors directly and renders a draw function through `rows`. The views ke
 
 ## Mutation check
 
-`tests/mutate.sh <worktree>` (`ONLY=<regex of names>` picks some) applies six guard mutations one at a time, runs the tests of this
-package, and restores `src/`: the nearly-full threshold (the integer comparison `<=` is an equivalent mutant: 8,192 is not a multiple of 10), the singular count, the hex nibble, the overdue boundary, the
-field-name separator and the cancelled request word. Each must be killed by a directed test.
+`tests/mutate.sh <worktree>` (`ONLY=<regex of names>` picks some) applies five guard mutations one at a time, runs the tests of this
+package, and restores `src/`: the nearly-full threshold (the integer comparison `<=` is an equivalent mutant: 8,192 is not a multiple of 10), the hex nibble, the overdue boundary, the
+field-name separator and the cancelled request word. Each must be killed by a directed test. The singular-count mutant left with the
+count formatter (T701a): `lib/view/words/tests/mutate.sh` covers it as `noun one for zero`.

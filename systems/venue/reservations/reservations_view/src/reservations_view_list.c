@@ -26,11 +26,11 @@ static uint64_t reservations_view_night_total(const reservations_view_subject *s
 
 static void reservations_view_night_head(rows *builder, const reservations_view_subject *subject, uint64_t total, size_t count) {
     rows_begin(builder, RESERVATIONS_VIEW_SHAPE_HEAD);
-    reservations_view_put_count(builder, total, "reservation", "reservations");
+    words_put_count(builder, RESERVATIONS_VIEW_KEY_COUNT, total, &(words_noun){"reservation", "reservations"});
     rows_literal(builder, " on ");
     reservations_view_put_day(builder, RESERVATIONS_VIEW_KEY_NIGHT, subject->answered->night);
     rows_literal(builder, " in ");
-    reservations_view_put_count(builder, count, "event", "events");
+    words_put_count(builder, RESERVATIONS_VIEW_KEY_COUNT, count, &(words_noun){"event", "events"});
     rows_literal(builder, ".\n");
 }
 

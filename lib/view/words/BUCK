@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "words",
+    srcs = [
+        "src/words_money.c",
+        "src/words_time.c",
+        "src/words_uuid.c",
+    ],
+    headers = ["words.h"],
+    deps = [
+        "//lib/fmt/euro:euro",
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = [],
+    exported_deps = [":words"],
+)
+
+c_test(name = "words_date_test", srcs = ["tests/words_date_test.c"], deps = [":words", ":kit"])
+
+c_test(name = "words_time_test", srcs = ["tests/words_time_test.c"], deps = [":words", ":kit"])
+
+c_test(name = "words_money_test", srcs = ["tests/words_money_test.c"], deps = [":words", ":kit", "//lib/fmt/euro:euro"])
+
+c_test(name = "words_uuid_test", srcs = ["tests/words_uuid_test.c"], deps = [":words", ":kit"])
+
+c_test(name = "words_copies_date_test", srcs = ["tests/words_copies_date_test.c"], deps = [":words", ":kit", "//lib/fmt/eutime:eutime"])
+
+c_test(name = "words_copies_time_test", srcs = ["tests/words_copies_time_test.c"], deps = [":words", ":kit", "//lib/fmt/eutime:eutime"])
+
+c_test(name = "words_copies_money_test", srcs = ["tests/words_copies_money_test.c"], deps = [":words", ":kit", "//lib/fmt/euro:euro"])
+
+c_test(name = "words_copies_number_test", srcs = ["tests/words_copies_number_test.c"], deps = [":words", ":kit"])
+
+c_fuzz(name = "words_fuzz", srcs = ["tests/words_fuzz.c"], deps = [":words", "//lib/fmt/euro:euro", "//lib/fmt/eutime:eutime"])

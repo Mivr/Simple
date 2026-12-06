@@ -15,11 +15,11 @@ static void view_products_put_addition(rows *builder, const items_menu *menu, co
     rows_literal(builder, ", category ");
     view_products_put_group(builder, menu, change->group);
     rows_literal(builder, ", price ");
-    view_products_put_price(builder, change->price_cents);
+    words_put_euro(builder, VIEW_PRODUCTS_KEY_PRICE, change->price_cents);
     rows_literal(builder, ", tax group ");
-    view_products_put_number(builder, change->tax_group);
+    rows_unsigned(builder, VIEW_PRODUCTS_KEY_NUMBER, change->tax_group);
     rows_literal(builder, ", unit ");
-    view_products_put_number(builder, change->unit);
+    rows_unsigned(builder, VIEW_PRODUCTS_KEY_NUMBER, change->unit);
     rows_literal(builder, ", inventory number ");
     view_products_put_user(builder, VIEW_PRODUCTS_KEY_INVENTORY, change->inv);
     if (change->forbid != 0u) rows_literal(builder, ", off sale");
@@ -34,7 +34,7 @@ static void view_products_put_price_and_sales(rows *builder, const items_change_
     if ((change->mask & POS_FIELD_PRICE) != 0u) {
         view_products_separate(builder, first);
         rows_literal(builder, "price ");
-        view_products_put_price(builder, change->price_cents);
+        words_put_euro(builder, VIEW_PRODUCTS_KEY_PRICE, change->price_cents);
     }
     if ((change->mask & POS_FIELD_SALES) != 0u) {
         view_products_separate(builder, first);

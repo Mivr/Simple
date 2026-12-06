@@ -1,18 +1,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "lib/fmt/eutime/eutime.h"
+#include "lib/view/words/words.h"
 #include "systems/money/bank/bank_ask/src/bank_ask_glue.h"
 
-enum { BANK_ASK_DAY_TEXT_BYTES = 16 };
-
 void bank_ask_put_day(core_buf_t *text, int64_t day) {
-    char shown[BANK_ASK_DAY_TEXT_BYTES];
-    int64_t kept = day < 0 ? 0 : day;
-    size_t written = 0;
-    if (kept > BANK_ASK_SHOWN_DAY_MAX) kept = BANK_ASK_SHOWN_DAY_MAX;
-    written = eutime_day_to_text((int32_t)kept, shown, sizeof shown);
-    core_buf_put(text, shown, written);
+    char shown[WORDS_DATE_BYTES];
+    core_buf_put(text, shown, words_date_text(day, shown, sizeof shown));
 }
 
 void bank_ask_fail_number(args_reader *reader, const char *before, uint64_t number, const char *after) {

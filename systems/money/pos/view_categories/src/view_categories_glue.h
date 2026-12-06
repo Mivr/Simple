@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/money/pos/catalog/pos_catalog.h"
 #include "systems/money/pos/items/items.h"
 #include "systems/money/pos/view_categories/view_categories.h"
@@ -41,9 +42,6 @@ void view_categories_on_answered(const ev_view *view, const ev_head *head, const
 view_categories_plan view_categories_plan_for(const view_categories_subject *subject, uint32_t tail_bytes);
 
 void view_categories_put_user(rows *builder, uint8_t key, core_str_t text);
-void view_categories_put_number(rows *builder, uint64_t value);
-void view_categories_put_count(rows *builder, uint64_t count, const char *one, const char *many);
-void view_categories_put_price(rows *builder, int32_t cents);
 void view_categories_put_product_id(rows *builder, uint32_t pos_id, uint32_t key);
 void view_categories_put_category_id(rows *builder, uint32_t group);
 void view_categories_put_group(rows *builder, const items_menu *menu, uint32_t group);

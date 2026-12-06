@@ -41,7 +41,7 @@ static void put_daily(rows *builder, const staff_contract *contract) {
         rows_literal(builder, "no daily hours");
         return;
     }
-    view_report_put_hm(builder, contract->daily_minutes);
+    words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, contract->daily_minutes);
     rows_literal(builder, " a day");
 }
 
@@ -51,9 +51,9 @@ static void put_summarised(rows *builder, const staff_contract *contract) {
         return;
     }
     rows_literal(builder, "summarised ");
-    view_report_put_count(builder, contract->reference_months, "month", "months");
+    words_put_count(builder, VIEW_REPORT_KEY_COUNT, contract->reference_months, &(words_noun){"month", "months"});
     rows_literal(builder, " from ");
-    view_report_put_month(builder, contract->period_start_day);
+    words_put_month(builder, VIEW_REPORT_KEY_DAY, contract->period_start_day);
 }
 
 void view_report_put_terms(rows *builder, const staff_contract *contract) {

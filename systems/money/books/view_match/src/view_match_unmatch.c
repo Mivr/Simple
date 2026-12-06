@@ -35,7 +35,7 @@ void view_match_fill_dissolved(rows *builder, const void *subject) {
     view_match_plan_of_members(plan, members, count);
     rows_begin(builder, VIEW_MATCH_SHAPE_HEAD);
     rows_literal(builder, "Dissolved match ");
-    view_match_put_number(builder, held->answered->match);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, held->answered->match);
     rows_literal(builder, ".\n");
     for (size_t place = 0; place < count; place++) {
         view_match_put_money_line(builder, held, members[place]->kind, members[place]->ref);
@@ -59,7 +59,7 @@ void view_match_fill_unmatch_refused(rows *builder, const void *subject) {
         return;
     }
     rows_literal(builder, "Refused: match ");
-    view_match_put_number(builder, failure.match);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, failure.match);
     rows_literal(builder, " is already dissolved; nothing changed.\n");
 }
 
@@ -67,7 +67,7 @@ static const char *const view_match_void_words[VIEW_MATCH_VOID_REASONS] = {"dupl
 
 static void view_match_put_what(rows *builder, uint8_t what, uint32_t subject) {
     rows_literal(builder, what == BOOKS_VOID_LINE ? "line " : "statement ");
-    view_match_put_number(builder, subject);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, subject);
 }
 
 static uint32_t view_match_lines_of(const bankbook_book *book, uint32_t statement) {
@@ -81,17 +81,17 @@ static uint32_t view_match_lines_of(const bankbook_book *book, uint32_t statemen
 }
 
 static void view_match_put_statement_words(rows *builder, const view_match_subject *subject, uint32_t statement) {
-    static const view_match_noun line_noun = {"line", "lines"};
+    static const words_noun line_noun = {"line", "lines"};
     const books_bankbook_statement_set *held = bankbook_statement(subject->reads.book, statement);
     if (held == NULL) return;
     rows_literal(builder, " of ");
     view_match_put_label(builder, subject->reads.book, held->account);
     rows_literal(builder, ", ");
-    view_match_put_date(builder, held->from_day);
+    words_put_date(builder, VIEW_MATCH_KEY_DATE, held->from_day);
     rows_literal(builder, " to ");
-    view_match_put_date(builder, held->to_day);
+    words_put_date(builder, VIEW_MATCH_KEY_DATE, held->to_day);
     rows_literal(builder, ", and its ");
-    view_match_put_count(builder, view_match_lines_of(subject->reads.book, statement), &line_noun);
+    words_put_count(builder, VIEW_MATCH_KEY_NUMBER, view_match_lines_of(subject->reads.book, statement), &line_noun);
 }
 
 void view_match_fill_voided(rows *builder, const void *subject) {
@@ -125,7 +125,7 @@ static void view_match_put_void_words(rows *builder, const books_answered *answe
         break;
     default:
         rows_literal(builder, "the change is not valid (reason ");
-        view_match_put_number(builder, answered->reopens);
+        rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, answered->reopens);
         rows_literal(builder, "); nothing changed.\n");
         break;
     }
@@ -146,9 +146,9 @@ static void view_match_put_void_rejected(rows *builder, const books_answered *an
 static void view_match_put_void_refusal(rows *builder, const books_answered *answered) {
     if (answered->refusal == PLANNER_FAIL_IN_MATCH) {
         rows_literal(builder, "Refused: line ");
-        view_match_put_number(builder, answered->subject);
+        rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, answered->subject);
         rows_literal(builder, " is in match ");
-        view_match_put_number(builder, answered->match);
+        rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, answered->match);
         rows_literal(builder, "; dissolve it with unmatch first. Nothing changed.\n");
     } else if (answered->refusal == PLANNER_FAIL_ALREADY_VOIDED) {
         view_match_put_already_voided(builder, answered);

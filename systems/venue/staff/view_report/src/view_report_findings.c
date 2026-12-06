@@ -53,17 +53,17 @@ static contracts_range period_bounds(const view_report_subject *subject, const c
 static void put_when(rows *builder, const view_report_subject *subject, const contracts_finding *finding) {
     contracts_range period;
     if (month_rule(finding->rule)) {
-        view_report_put_month(builder, finding->night);
+        words_put_month(builder, VIEW_REPORT_KEY_DAY, finding->night);
     } else if (period_rule(finding->rule)) {
         period = period_bounds(subject, finding);
         rows_literal(builder, "period ");
-        view_report_put_date(builder, period.from_day);
+        words_put_date(builder, VIEW_REPORT_KEY_DAY, period.from_day);
         rows_literal(builder, " to ");
-        view_report_put_date(builder, period.to_day);
+        words_put_date(builder, VIEW_REPORT_KEY_DAY, period.to_day);
     } else {
         view_report_put_wkd(builder, finding->night);
         rows_literal(builder, " ");
-        view_report_put_date(builder, finding->night);
+        words_put_date(builder, VIEW_REPORT_KEY_DAY, finding->night);
     }
     rows_literal(builder, " (rule ");
     rows_unsigned(builder, VIEW_REPORT_KEY_NUMBER, finding->rule);
@@ -142,10 +142,10 @@ static void put_undeclared(view_report_run *run, uint32_t person, const view_rep
     rows_literal(run->builder, "  ");
     view_report_put_person(run->builder, run->subject, person);
     rows_literal(run->builder, ": ");
-    view_report_put_count(run->builder, found->shifts, "shift, ", "shifts, ");
-    view_report_put_hm(run->builder, found->worked);
+    words_put_count(run->builder, VIEW_REPORT_KEY_COUNT, found->shifts, &(words_noun){"shift, ", "shifts, "});
+    words_put_hours_minutes(run->builder, VIEW_REPORT_KEY_HOURS, found->worked);
     rows_literal(run->builder, "; first ");
-    view_report_put_date(run->builder, found->first_night);
+    words_put_date(run->builder, VIEW_REPORT_KEY_DAY, found->first_night);
     view_report_page_end(run);
 }
 

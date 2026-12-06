@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/front/notify/alerts/alerts.h"
 #include "systems/front/notify/notify_view/notify_view.h"
@@ -36,10 +37,7 @@ notify_view_plan notify_view_plan_broken(void);
 alerts_filter notify_view_filter(const notify_answered *answered);
 bool notify_view_filter_valid(const notify_answered *answered);
 
-void notify_view_put_date(rows *builder, int64_t day);
 void notify_view_put_time(rows *builder, int64_t utc);
-void notify_view_put_cents(rows *builder, int64_t cents);
-void notify_view_put_count(rows *builder, uint64_t count, const char *one, const char *many);
 void notify_view_put_person(rows *builder, const front_people_people *people, uint32_t person);
 void notify_view_put_subject(rows *builder, const alerts_record *record);
 void notify_view_put_line(rows *builder, const notify_view_subject *subject, uint32_t notification);

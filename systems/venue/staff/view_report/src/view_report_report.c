@@ -39,7 +39,7 @@ static void put_head(view_report_run *run) {
         return;
     }
     rows_literal(run->builder, ": ");
-    view_report_put_count(run->builder, declared_people(run), "declared person.", "declared people.");
+    words_put_count(run->builder, VIEW_REPORT_KEY_COUNT, declared_people(run), &(words_noun){"declared person.", "declared people."});
     rows_literal(run->builder, "\n");
 }
 
@@ -54,7 +54,7 @@ static void put_schedule(view_report_run *run, int32_t month) {
     rows *builder = run->builder;
     view_report_page_begin(run);
     rows_literal(builder, "Schedule ");
-    view_report_put_month(builder, month);
+    words_put_month(builder, VIEW_REPORT_KEY_DAY, month);
     if (approval == NULL) {
         rows_literal(builder, ": not approved.");
         view_report_page_end(run);

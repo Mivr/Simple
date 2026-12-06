@@ -75,7 +75,7 @@ static void feedback_view_put_range(rows *builder, const feedback_view_range *ra
 static void feedback_view_put_earlier(rows *builder, size_t first) {
     size_t earlier = first - 1;
     if (earlier == 0) return;
-    feedback_view_put_count(builder, earlier, "earlier comment", "earlier comments");
+    words_put_count(builder, FEEDBACK_VIEW_KEY_COUNT, earlier, &(words_noun){"earlier comment", "earlier comments"});
     rows_literal(builder, " not shown; call get_request with comments_from ");
     rows_unsigned(builder, FEEDBACK_VIEW_KEY_FROM, earlier);
     rows_literal(builder, earlier == 1 ? " to see it.\n" : " to see them.\n");

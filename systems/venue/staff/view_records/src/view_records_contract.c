@@ -11,7 +11,7 @@ static void view_records_put_date_or(rows *builder, int32_t day, const char *non
         rows_literal(builder, none);
         return;
     }
-    view_records_put_date(builder, day);
+    words_put_date(builder, VIEW_RECORDS_KEY_DAY, day);
 }
 
 static void view_records_put_daily(rows *builder, const staff_contract *contract) {
@@ -19,7 +19,7 @@ static void view_records_put_daily(rows *builder, const staff_contract *contract
         rows_literal(builder, "no daily hours");
         return;
     }
-    view_records_put_hm(builder, contract->daily_minutes);
+    words_put_hours_minutes(builder, VIEW_RECORDS_KEY_TIME, contract->daily_minutes);
     rows_literal(builder, " a day");
 }
 
@@ -29,9 +29,9 @@ static void view_records_put_summarised(rows *builder, const staff_contract *con
         return;
     }
     rows_literal(builder, "summarised ");
-    view_records_put_count(builder, contract->reference_months, "month", "months");
+    words_put_count(builder, VIEW_RECORDS_KEY_COUNT, contract->reference_months, &(words_noun){"month", "months"});
     rows_literal(builder, " from ");
-    view_records_put_month(builder, contract->period_start_day);
+    words_put_month(builder, VIEW_RECORDS_KEY_DAY, contract->period_start_day);
 }
 
 static void view_records_put_flags(rows *builder, const view_records_subject *subject, const staff_contract *contract) {
@@ -47,7 +47,7 @@ static void view_records_put_flags(rows *builder, const view_records_subject *su
 }
 
 static void view_records_put_dates(rows *builder, const staff_contract *contract) {
-    view_records_put_date(builder, contract->start_day);
+    words_put_date(builder, VIEW_RECORDS_KEY_DAY, contract->start_day);
     rows_literal(builder, " to ");
     view_records_put_date_or(builder, contract->end_day, "open");
     rows_literal(builder, " | register ");

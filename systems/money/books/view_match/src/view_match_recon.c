@@ -24,13 +24,13 @@ static bool view_match_put_fixed(rows *builder, uint8_t reason) {
 
 static void view_match_put_match_words(rows *builder, const view_match_failure *failure, const char *after) {
     rows_literal(builder, "match ");
-    view_match_put_number(builder, failure->match);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, failure->match);
     rows_literal(builder, after);
 }
 
 static void view_match_put_unknown(rows *builder, const view_match_failure *failure) {
     rows_literal(builder, "match ");
-    view_match_put_number(builder, failure->match);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, failure->match);
     if (failure->member_kind != 0u) {
         rows_literal(builder, " or ");
         view_match_put_member(builder, failure);
@@ -52,7 +52,7 @@ static bool view_match_put_matched(rows *builder, const view_match_failure *fail
 static void view_match_put_twice(rows *builder, const view_match_failure *failure) {
     view_match_put_member(builder, failure);
     rows_literal(builder, " is already in match ");
-    view_match_put_number(builder, failure->match);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, failure->match);
 }
 
 static bool view_match_put_of_item(rows *builder, const view_match_failure *failure) {
@@ -76,6 +76,6 @@ void view_match_put_recon_words(rows *builder, const view_match_failure *failure
     if (view_match_put_fixed(builder, failure->reject) || view_match_put_matched(builder, failure)) return;
     if (view_match_put_of_item(builder, failure)) return;
     rows_literal(builder, "the change is not valid (reason ");
-    view_match_put_number(builder, failure->reject);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, failure->reject);
     rows_literal(builder, ")");
 }

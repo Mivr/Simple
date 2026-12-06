@@ -77,13 +77,6 @@ void calendar_view_iso(char out[CALENDAR_VIEW_ISO_BYTES], int64_t seconds) {
     out[19] = 'Z';
 }
 
-void calendar_view_put_day(rows *builder, uint8_t key, int32_t day) {
-    char shown[EUTIME_DAY_TEXT_BYTES];
-    int32_t clamped = day < 0 ? 0 : (day > LAST_DAY ? LAST_DAY : day);
-    size_t length = eutime_day_to_text(clamped, shown, sizeof shown);
-    rows_text(builder, key, (core_str_t){shown, length});
-}
-
 static calendar_view_clock calendar_view_clock_of(int64_t utc) {
     int64_t seconds = calendar_view_clamped(utc, last_local_second);
     int64_t local = seconds + eutime_offset_s(seconds, VENUE_CALENDAR_UTC_OFFSET_S);
@@ -108,7 +101,7 @@ void calendar_view_put_span(rows *builder, int64_t start_utc, int64_t end_utc) {
     calendar_view_put_clock(builder, start.minute);
     rows_literal(builder, "-");
     if (end.day != start.day && end.day != start.day + 1) {
-        calendar_view_put_day(builder, CALENDAR_VIEW_KEY_SPAN, end.day);
+        words_put_date(builder, CALENDAR_VIEW_KEY_SPAN, end.day);
         rows_literal(builder, " ");
     }
     calendar_view_put_clock(builder, end.minute);

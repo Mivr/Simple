@@ -25,12 +25,12 @@ static void view_cash_books_put_balance(rows *builder, const view_cash_books_sub
         rows_literal(builder, "Book balance now: ");
         rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, money_ledger_shared_balance(subject->ledger));
         rows_literal(builder, " EUR; the last line is on night ");
-        view_cash_books_put_date(builder, money_ledger_shared_last_night(subject->ledger));
+        words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, money_ledger_shared_last_night(subject->ledger));
         rows_literal(builder, ".\n");
         return;
     }
     rows_literal(builder, "Book balance after night ");
-    view_cash_books_put_date(builder, answered->night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, answered->night);
     rows_literal(builder, " (");
     view_cash_books_put_weekday(builder, answered->night);
     rows_literal(builder, "): ");
@@ -43,7 +43,7 @@ static void view_cash_books_put_counted_by(rows *builder, const view_cash_books_
     rows_literal(builder, "Last count: count ");
     rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_ID, count->count);
     rows_literal(builder, " of ");
-    view_cash_books_put_date(builder, count->night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, count->night);
     rows_literal(builder, ", counted ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, count->counted_cents);
     if ((count->flags & LEDGER_SHARED_COUNT_IMPORTED) != 0) {
@@ -53,7 +53,7 @@ static void view_cash_books_put_counted_by(rows *builder, const view_cash_books_
     rows_literal(builder, " EUR by ");
     view_cash_books_put_person(builder, subject->venue, count->recorded_by);
     rows_literal(builder, " ");
-    view_cash_books_put_time(builder, count->counted_utc);
+    words_put_time(builder, VIEW_CASH_BOOKS_KEY_TIME, view_cash_books_clamped_moment(count->counted_utc), VIEW_CASH_BOOKS_UTC_OFFSET_S);
 }
 
 static void view_cash_books_put_booked_as(rows *builder, const view_cash_books_subject *subject,
@@ -76,7 +76,7 @@ static void view_cash_books_put_last_count(rows *builder, const view_cash_books_
     rows_literal(builder, "; the book said ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, figures->book_cents);
     rows_literal(builder, " before it; difference ");
-    view_cash_books_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, figures->difference_cents);
+    words_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, figures->difference_cents);
     rows_literal(builder, " EUR (");
     view_cash_books_put_verdict(builder, figures->difference_cents);
     rows_literal(builder, ").");
@@ -124,11 +124,11 @@ static void view_cash_books_put_since(rows *builder, const view_cash_books_subje
     rows_literal(builder, "Since then: in ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, since.in_cents);
     rows_literal(builder, " EUR in ");
-    view_cash_books_put_count(builder, since.in_entries, "entry", "entries");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, since.in_entries, &(words_noun){"entry", "entries"});
     rows_literal(builder, ", out ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, since.out_cents);
     rows_literal(builder, " EUR in ");
-    view_cash_books_put_count(builder, since.out_entries, "entry", "entries");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, since.out_entries, &(words_noun){"entry", "entries"});
     rows_literal(builder, ".\n");
 }
 

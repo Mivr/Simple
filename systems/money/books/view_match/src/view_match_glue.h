@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/money/books/view_match/view_match.h"
 
 typedef struct {
@@ -33,11 +34,6 @@ typedef struct {
     uint8_t silent;
     uint8_t reserved[6];
 } view_match_plan;
-
-typedef struct {
-    const char *one;
-    const char *many;
-} view_match_noun;
 
 typedef struct {
     uint8_t kind;
@@ -85,15 +81,6 @@ void view_match_fill_broken(rows *builder, const void *subject);
 int64_t view_match_sum(int64_t first, int64_t second);
 int64_t view_match_sub(int64_t first, int64_t second);
 int64_t view_match_magnitude(int64_t value);
-int32_t view_match_clamped_day(int64_t day);
-void view_match_put_date(rows *builder, int64_t day);
-void view_match_put_month(rows *builder, int64_t day);
-void view_match_put_amount(rows *builder, int64_t cents);
-void view_match_put_code(rows *builder, uint16_t currency);
-void view_match_put_money(rows *builder, int64_t cents, uint16_t currency);
-void view_match_put_euro(rows *builder, int64_t cents);
-void view_match_put_number(rows *builder, uint64_t value);
-void view_match_put_count(rows *builder, uint64_t count, const view_match_noun *noun);
 void view_match_put_label(rows *builder, const bankbook_book *book, uint32_t account);
 void view_match_put_of_label(rows *builder, const bankbook_book *book, uint8_t account);
 uint16_t view_match_currency_of(const bankbook_book *book, uint32_t account);

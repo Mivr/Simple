@@ -17,13 +17,13 @@ void view_categories_put_label(rows *builder, const items_category_info *info) {
 }
 
 static void view_categories_put_counts(rows *builder, const items_category_info *info) {
-    view_categories_put_number(builder, info->on_sale);
+    rows_unsigned(builder, VIEW_CATEGORIES_KEY_NUMBER, info->on_sale);
     rows_literal(builder, " on sale, ");
-    view_categories_put_number(builder, info->retired);
+    rows_unsigned(builder, VIEW_CATEGORIES_KEY_NUMBER, info->retired);
     rows_literal(builder, " retired");
     if (info->deleted == 0u) return;
     rows_literal(builder, ", ");
-    view_categories_put_number(builder, info->deleted);
+    rows_unsigned(builder, VIEW_CATEGORIES_KEY_NUMBER, info->deleted);
     rows_literal(builder, " deleted on the POS");
 }
 
@@ -33,9 +33,9 @@ static void view_categories_put_defaults(rows *builder, const items_category_inf
         return;
     }
     rows_literal(builder, " | defaults: tax group ");
-    view_categories_put_number(builder, info->tax_group);
+    rows_unsigned(builder, VIEW_CATEGORIES_KEY_NUMBER, info->tax_group);
     rows_literal(builder, ", unit ");
-    view_categories_put_number(builder, info->unit);
+    rows_unsigned(builder, VIEW_CATEGORIES_KEY_NUMBER, info->unit);
 }
 
 static void view_categories_put_order(rows *builder, const items_category_info *info) {

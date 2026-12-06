@@ -3,18 +3,18 @@
 #include "systems/money/books/view_status/src/view_status_glue.h"
 
 static void view_status_put_counted(rows *builder, const monthcheck_item *item, const char *what, const char *last) {
-    view_status_put_number(builder, item->count);
+    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, item->count);
     rows_literal(builder, what);
-    view_status_put_number(builder, item->subject);
+    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, item->subject);
     rows_literal(builder, last);
 }
 
 static void view_status_put_amounts(rows *builder, const monthcheck_item *item, const char *what, const char *middle) {
-    view_status_put_number(builder, item->count);
+    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, item->count);
     rows_literal(builder, what);
-    view_status_put_euro(builder, item->amount_cents);
+    words_put_euro(builder, VIEW_STATUS_KEY_AMOUNT, item->amount_cents);
     rows_literal(builder, middle);
-    view_status_put_number(builder, item->subject);
+    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, item->subject);
 }
 
 bool view_status_money_gap_known(uint8_t code) {
@@ -51,9 +51,9 @@ void view_status_put_money_gap(rows *builder, const monthcheck_item *item) {
 }
 
 static void view_status_put_times_not_fixed(rows *builder, const monthcheck_item *item) {
-    view_status_put_number(builder, item->count);
+    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, item->count);
     rows_literal(builder, " shifts without fixed times; first on night ");
-    view_status_put_date(builder, item->day);
+    words_put_date(builder, VIEW_STATUS_KEY_DATE, item->day);
     rows_literal(builder, ". Use shifts.list.");
 }
 
@@ -67,12 +67,12 @@ void view_status_put_shift_gap(rows *builder, const view_status_subject *subject
     switch (item->code) {
     case MONTHCHECK_CODE_NO_COUNT:
         rows_literal(builder, "No count on or after ");
-        view_status_put_date(builder, item->day);
+        words_put_date(builder, VIEW_STATUS_KEY_DATE, item->day);
         rows_literal(builder, "; use cash.count.");
         return;
     case MONTHCHECK_CODE_NIGHT_UNSTAFFED:
         rows_literal(builder, "Night ");
-        view_status_put_date(builder, item->day);
+        words_put_date(builder, VIEW_STATUS_KEY_DATE, item->day);
         rows_literal(builder, " has receipts and no shift with a person.");
         return;
     case MONTHCHECK_CODE_TIMES_NOT_FIXED: view_status_put_times_not_fixed(builder, item); return;
@@ -86,6 +86,6 @@ void view_status_put_not_set_up(rows *builder, const monthcheck_item *item) {
     static const char *const remedy[] = {"; use books.set_account.", "; use monthend.set_device.", "; use shifts.assign."};
     size_t index = (size_t)(item->code - MONTHCHECK_CODE_NO_ACCOUNT);
     rows_literal(builder, missing[index]);
-    view_status_put_month(builder, item->day);
+    words_put_month(builder, VIEW_STATUS_KEY_DATE, item->day);
     rows_literal(builder, remedy[index]);
 }

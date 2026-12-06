@@ -31,24 +31,6 @@ bool calendar_view_put_plain(rows *builder, uint8_t key, core_str_t text) {
     return true;
 }
 
-void calendar_view_put_uuid(rows *builder, uint8_t key, const uint8_t identity[16]) {
-    static const char digits[] = "0123456789abcdef";
-    char shown[CALENDAR_VIEW_UUID_BYTES];
-    size_t length = 0;
-    for (size_t index = 0; index < 16; index++) {
-        if (index == 4 || index == 6 || index == 8 || index == 10) shown[length++] = '-';
-        shown[length++] = digits[identity[index] >> 4];
-        shown[length++] = digits[identity[index] & 15u];
-    }
-    rows_text(builder, key, (core_str_t){shown, length});
-}
-
-void calendar_view_put_count(rows *builder, uint64_t count, const char *one, const char *many) {
-    rows_unsigned(builder, CALENDAR_VIEW_KEY_COUNT, count);
-    rows_literal(builder, " ");
-    rows_literal(builder, count == 1 ? one : many);
-}
-
 const venue_calendar_brand *calendar_view_brand_record(const venue_calendar_calendar *calendar, uint8_t brand) {
     const venue_calendar_brand *record = venue_calendar_brand_of(calendar, brand);
     return record != NULL && record->brand == brand ? record : NULL;

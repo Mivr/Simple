@@ -129,7 +129,7 @@ static void put_hour(rows *builder, uint8_t reg, uint32_t hour, const contracts_
     rows_literal(builder, " ");
     rows_unsigned(builder, VIEW_REPORT_KEY_COUNT, bucket->receipts);
     rows_literal(builder, " rc ");
-    view_report_put_cents(builder, bucket->cents);
+    rows_cents(builder, VIEW_REPORT_KEY_MONEY, bucket->cents);
     rows_literal(builder, " | ");
     rows_unsigned(builder, VIEW_REPORT_KEY_COUNT, bucket->declared);
     rows_literal(builder, " declared");
@@ -147,11 +147,10 @@ static void put_turnover(rows *builder, const contracts_cover *cover) {
     if (cover->turnover_per_staff_hour_cents < 0) {
         rows_literal(builder, "none");
     } else {
-        view_report_put_cents(builder, cover->turnover_per_staff_hour_cents);
-        rows_literal(builder, " EUR");
+        words_put_euro(builder, VIEW_REPORT_KEY_MONEY, cover->turnover_per_staff_hour_cents);
     }
     rows_literal(builder, " (");
-    view_report_put_hm(builder, cover->declared_staff_minutes);
+    words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, cover->declared_staff_minutes);
     rows_literal(builder, " declared hours): ");
     rows_literal(builder, cover->fail_hour[CONTRACTS_COVER_TURNOVER] == CONTRACTS_NO_HOUR ? "ok.\n" : "above 300.00 EUR.\n");
 }

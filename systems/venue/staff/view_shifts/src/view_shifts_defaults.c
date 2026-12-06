@@ -73,11 +73,11 @@ static void view_shifts_put_kept_line(rows *builder, const view_shifts_subject *
                                       const shifts_shift *shift) {
     rows_begin(builder, VIEW_SHIFTS_SHAPE_LINE);
     rows_literal(builder, "  ");
-    view_shifts_put_day(builder, eutime_night(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S));
+    words_put_date(builder, VIEW_SHIFTS_KEY_DAY, eutime_night(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S));
     rows_literal(builder, " | ");
     view_shifts_put_ename(builder, event);
     rows_literal(builder, " | event ");
-    view_shifts_put_uuid(builder, event->identity);
+    words_put_uuid(builder, VIEW_SHIFTS_KEY_ID, event->identity);
     rows_literal(builder, " | ");
     view_shifts_put_key(builder, subject, shift->position, shift->slot);
     rows_literal(builder, " | ");
@@ -139,7 +139,7 @@ void view_shifts_put_followers(rows *builder, const view_shifts_subject *subject
     if (shown == kept) return;
     rows_begin(builder, VIEW_SHIFTS_SHAPE_HEAD);
     rows_literal(builder, "More not shown: ");
-    view_shifts_put_count(builder, kept - shown, "kept shift", "kept shifts");
+    words_put_count(builder, VIEW_SHIFTS_KEY_COUNT, kept - shown, &(words_noun){"kept shift", "kept shifts"});
     rows_literal(builder, "; list_shifts with from_date and to_date shows them.\n");
 }
 

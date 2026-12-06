@@ -49,11 +49,11 @@ void view_match_fill_matched(rows *builder, const void *subject) {
     view_match_plan_of_members(plan, members, count);
     rows_begin(builder, VIEW_MATCH_SHAPE_HEAD);
     rows_literal(builder, "Matched ");
-    view_match_put_number(builder, held->answered->count);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, held->answered->count);
     rows_literal(builder, " items as match ");
-    view_match_put_number(builder, held->answered->match);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, held->answered->match);
     rows_literal(builder, ": money ");
-    view_match_put_euro(builder, view_match_money_of(members, count));
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, view_match_money_of(members, count));
     rows_literal(builder, ", explained by ");
     view_match_put_explained(builder, held, members, count);
     rows_literal(builder, ".\n");
@@ -67,7 +67,7 @@ static void view_match_put_each_line(rows *builder, const view_match_subject *su
     size_t count = view_match_members_of(subject, match, members);
     rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
     rows_literal(builder, "Match ");
-    view_match_put_number(builder, match);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, match);
     rows_literal(builder, ": ");
     if (count > 0u) {
         view_match_put_item(builder, members[0]->kind, members[0]->ref);
@@ -84,7 +84,7 @@ void view_match_fill_each(rows *builder, const void *subject) {
     const books_answered *answered = held->answered;
     rows_begin(builder, VIEW_MATCH_SHAPE_HEAD);
     rows_literal(builder, "Made ");
-    view_match_put_number(builder, answered->count);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, answered->count);
     rows_literal(builder, " matches:\n");
     for (uint32_t position = 0; position < answered->count; position++) {
         view_match_put_each_line(builder, held, answered->match + position);
@@ -99,9 +99,9 @@ void view_match_fill_each(rows *builder, const void *subject) {
 static void view_match_put_made_of(rows *builder, const books_answered *answered) {
     if (answered->status == 0u || answered->added == 0u) return;
     rows_literal(builder, "Made ");
-    view_match_put_number(builder, answered->offset);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, answered->offset);
     rows_literal(builder, " of ");
-    view_match_put_number(builder, answered->count);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, answered->count);
     rows_literal(builder, " matches; then: ");
 }
 

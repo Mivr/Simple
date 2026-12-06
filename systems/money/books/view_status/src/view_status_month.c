@@ -3,7 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/view_status/src/view_status_glue.h"
 
-static const view_status_noun view_status_step_noun = {"step", "steps"};
+static const words_noun view_status_step_noun = {"step", "steps"};
 
 static bool view_status_settled(uint8_t state) {
     return state == MONTHCHECK_DONE || state == MONTHCHECK_WAIVED;
@@ -48,14 +48,14 @@ static void view_status_put_closed(rows *builder, const view_status_subject *sub
     const monthend_month_row *row = monthend_month_of(subject->reads.months, subject->scratch->list.month_day);
     if (row == NULL) return;
     rows_literal(builder, "closed on ");
-    view_status_put_date(builder, eutime_local_day(row->closed_utc, VIEW_STATUS_UTC_OFFSET_S));
+    words_put_date(builder, VIEW_STATUS_KEY_DATE, eutime_local_day(row->closed_utc, VIEW_STATUS_UTC_OFFSET_S));
     rows_literal(builder, " ");
-    view_status_put_clock(builder, row->closed_utc);
+    words_put_clock(builder, VIEW_STATUS_KEY_TEXT, row->closed_utc, VIEW_STATUS_UTC_OFFSET_S);
     rows_literal(builder, " by ");
     view_status_put_person(builder, subject->reads.venue, row->closed_by);
     if (row->closes > 1u) {
         rows_literal(builder, " (closed ");
-        view_status_put_number(builder, row->closes);
+        rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, row->closes);
         rows_literal(builder, " times)");
     }
     rows_literal(builder, ".");
@@ -69,11 +69,11 @@ static void view_status_put_open(rows *builder, const view_status_subject *subje
         return;
     }
     rows_literal(builder, "open, not ready (");
-    view_status_put_count(builder, view_status_steps_open(list), &view_status_step_noun);
+    words_put_count(builder, VIEW_STATUS_KEY_NUMBER, view_status_steps_open(list), &view_status_step_noun);
     rows_literal(builder, " open");
     if (subject->today < list->close_from_day) {
         rows_literal(builder, "; closing is possible from ");
-        view_status_put_date(builder, list->close_from_day);
+        words_put_date(builder, VIEW_STATUS_KEY_DATE, list->close_from_day);
     }
     rows_literal(builder, ").");
 }
@@ -81,11 +81,11 @@ static void view_status_put_open(rows *builder, const view_status_subject *subje
 static bool view_status_put_first(rows *builder, const view_status_subject *subject) {
     rows_begin(builder, VIEW_STATUS_SHAPE_LINE);
     rows_literal(builder, "Month ");
-    view_status_put_month(builder, subject->scratch->list.month_day);
+    words_put_month(builder, VIEW_STATUS_KEY_DATE, subject->scratch->list.month_day);
     rows_literal(builder, ": ");
     if (view_status_before_books(&subject->scratch->list)) {
         rows_literal(builder, "before the books (the first account opened in ");
-        view_status_put_month(builder, monthcheck_first_month(&subject->reads));
+        words_put_month(builder, VIEW_STATUS_KEY_DATE, monthcheck_first_month(&subject->reads));
         rows_literal(builder, "); nothing to check.\n");
         return false;
     }
