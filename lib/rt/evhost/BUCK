@@ -52,6 +52,17 @@ c_library(
     ],
 )
 
+c_library(
+    name = "group_fuzz_kit",
+    srcs = ["tests/group_fuzz.c"],
+    headers = ["tests/group_fuzz.h"],
+    deps = [
+        ":host_kit",
+        "//lib/rt/evstep:evstep",
+    ],
+    visibility = ["PUBLIC"],
+)
+
 _DEPS = [
     ":evhost",
     ":host_kit",
@@ -78,6 +89,8 @@ c_test(name = "evhost_fail_test", srcs = ["tests/evhost_fail_test.c"], deps = _D
 c_test(name = "evhost_refusal_test", srcs = ["tests/evhost_refusal_test.c"], deps = _DEPS)
 
 c_test(name = "evhost_damage_test", srcs = ["tests/evhost_damage_test.c"], deps = _DEPS)
+
+c_test(name = "evhost_stray_state_test", srcs = ["tests/evhost_stray_state_test.c"], deps = _DEPS)
 
 c_test(name = "evhost_inbox_test", srcs = ["tests/evhost_inbox_test.c"], deps = _DEPS)
 

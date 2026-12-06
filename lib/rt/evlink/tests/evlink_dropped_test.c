@@ -24,12 +24,12 @@ static uint64_t last_event_offset(void) {
 }
 
 static bool read_file(unsigned char *into) {
-    uint64_t size = kit_file_size();
+    uint64_t size = link_kit_file_size();
     return size <= FILE_CAP && kit_read(0, into, (uint32_t)size);
 }
 
 static void marked_file(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_marked_application)), EVLINK_OK);
 }
 
@@ -61,14 +61,14 @@ static void t_one_pending_record_is_dropped_with_route_and_offset(ctest_t *test)
     uint64_t size;
     marked_file(test);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 1), RAWFILE_OK);
-    size = kit_file_size();
+    size = link_kit_file_size();
     CHECK(test, read_file(g_before));
     CHECK_EQ_U64(test, begin_on(1, &pair_application), EVLINK_DROPPED);
     expect_dropped(test, 1, last_event_offset());
     CHECK_EQ_U64(test, evlink_begin(&g_host.links), EVLINK_DROPPED);
     expect_dropped(test, 1, last_event_offset());
     CHECK_EQ_U64(test, evlink_starts(&g_host.links), 1);
-    CHECK_EQ_U64(test, kit_file_size(), size);
+    CHECK_EQ_U64(test, link_kit_file_size(), size);
     CHECK(test, read_file(g_after));
     CHECK_EQ_U64(test, memcmp(g_before, g_after, (size_t)size), 0);
 }
@@ -93,7 +93,7 @@ static void t_delivering_first_and_removing_in_the_next_build_opens(ctest_t *tes
 }
 
 static void t_a_new_route_into_another_target_does_not_save_the_removed_one(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_less_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, begin_on(1, &trio_moved_application), EVLINK_DROPPED);
@@ -101,7 +101,7 @@ static void t_a_new_route_into_another_target_does_not_save_the_removed_one(ctes
 }
 
 static void t_a_new_route_into_another_target_opens_once_delivered(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_less_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_deliver(&g_host, BETA, 4), RAWFILE_OK);
@@ -112,7 +112,7 @@ static void t_a_new_route_into_another_target_opens_once_delivered(ctest_t *test
 }
 
 static void t_a_removed_route_whose_source_system_is_gone_is_systems(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_less_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, GAMMA, GAMMA_NOTE, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, begin_on(1, &pair_application), EVLINK_SYSTEMS);
@@ -122,7 +122,7 @@ static void t_a_removed_route_whose_source_system_is_gone_is_systems(ctest_t *te
 static void t_replay_mode_is_unchanged(ctest_t *test) {
     marked_file(test);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 1), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_replay(&g_host, kit_plan(1, &pair_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, link_kit_replay(&g_host, kit_plan(1, &pair_application)), EVLINK_OK);
     CHECK_EQ_U64(test, g_host.links.route_count, 2);
     CHECK_EQ_U64(test, evlink_pending(&g_host.links, BETA), 1);
     CHECK_EQ_U64(test, evlink_begin(&g_host.links), EVLINK_ARG);
@@ -130,7 +130,7 @@ static void t_replay_mode_is_unchanged(ctest_t *test) {
 }
 
 static void t_several_removed_routes_first_pending_record_on_the_second(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, GAMMA, GAMMA_NOTE, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, begin_on(1, &trio_alone_application), EVLINK_DROPPED);
@@ -138,7 +138,7 @@ static void t_several_removed_routes_first_pending_record_on_the_second(ctest_t 
 }
 
 static void t_the_first_pending_route_of_the_open_is_reported(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, GAMMA, GAMMA_NOTE, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
@@ -148,7 +148,7 @@ static void t_the_first_pending_route_of_the_open_is_reported(ctest_t *test) {
 
 static void t_a_pending_record_exactly_at_since_is_dropped(ctest_t *test) {
     uint64_t imported;
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_create_import(&g_host), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 3), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_end_import(&g_host, 2), RAWFILE_OK);
@@ -172,7 +172,7 @@ static void t_a_pending_record_exactly_at_the_target_position_is_dropped(ctest_t
 }
 
 static void t_a_record_before_since_opens(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(1, &pair_marked_application)), EVLINK_OK);
@@ -194,7 +194,7 @@ static void t_a_record_in_a_torn_tail_is_not_counted(ctest_t *test) {
     marked_file(test);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, begin_on(1, &pair_application), EVLINK_DROPPED);
-    CHECK(test, kit_truncate_file(kit_file_size() - RAWFILE_COMMIT_BYTES));
+    CHECK(test, kit_truncate_file(link_kit_file_size() - RAWFILE_COMMIT_BYTES));
     CHECK_EQ_U64(test, begin_on(1, &pair_application), EVLINK_OK);
     CHECK_EQ_U64(test, g_host.event_count, 0);
     expect_nothing_dropped(test);
@@ -209,7 +209,7 @@ static void t_a_record_of_another_system_or_kind_is_not_pending(ctest_t *test) {
 }
 
 static void t_the_largest_open_with_every_route_removed_finds_the_last_route(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, wide_application())), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, WIDE_LAST_SYSTEM, WIDE_KIND, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, begin_on(1, wide_bare_application()), EVLINK_DROPPED);
@@ -217,7 +217,7 @@ static void t_the_largest_open_with_every_route_removed_finds_the_last_route(cte
 }
 
 static void t_the_largest_open_all_removed_nothing_pending_opens(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, wide_application())), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, WIDE_LAST_SYSTEM, WIDE_OTHER_KIND, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, begin_on(1, wide_bare_application()), EVLINK_OK);

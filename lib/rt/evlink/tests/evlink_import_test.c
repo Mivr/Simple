@@ -20,7 +20,7 @@ static unsigned char g_payload[64];
 static void fresh_links(ctest_t *test, bool replay) {
     const evplan *plan;
     evlink_args args;
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     plan = kit_plan(0, &pair_application);
     CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
     g_open_bytes = evlink_body(&g_host.links, g_open, BODY_CAP);
@@ -68,7 +68,7 @@ static evlink_rc apply_stream(rawfile_type type, uint64_t offset, uint64_t group
     record.head.kind = BETA_NOTE;
     record.head.seq = 1;
     record.payload = g_payload;
-    record.origin = (rawfile_origin){1, 1, 64};
+    record.origin = (rawfile_origin){1, 1, 64, 0};
     return evlink_apply(&g_links, &record);
 }
 

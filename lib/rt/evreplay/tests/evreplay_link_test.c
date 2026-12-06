@@ -11,13 +11,13 @@ static kit_model model;
 
 static evreplay_rc replay_with(const ev_application *application) {
     evreplay_config config = kit_config(application);
-    return kit_replay(&config, &report);
+    return replay_kit_replay(&config, &report);
 }
 
 static bool two_pending(host_setup *setup) {
     kit_ask ask = kit_ask_of(7, 70, ASK_FORWARD);
     setup->group_steps = 1;
-    if (!kit_start() || !host_open(setup) || !host_push(&ask)) return false;
+    if (!replay_kit_start() || !host_open(setup) || !host_push(&ask)) return false;
     if (host_run() != 1 || host_run() != 1) return false;
     host_close();
     return true;
@@ -69,7 +69,7 @@ static void t_origin_in_the_same_group_is_link(ctest_t *test) {
     kit_ask ask = kit_ask_of(3, 30, ASK_FORWARD);
     rawfile_record received;
     setup.fault = FAULT_SAME_GROUP;
-    CHECK(test, kit_start());
+    CHECK(test, replay_kit_start());
     CHECK(test, host_open(&setup));
     CHECK(test, host_push(&ask));
     CHECK(test, host_run() != UINT32_MAX);
@@ -115,7 +115,7 @@ static void t_route_removed_since_the_file_was_written_replays_same(ctest_t *tes
 static bool noted_file(void) {
     host_setup setup = kit_setup(&replay_app);
     kit_ask noted = kit_ask_of(NOTE_KEY + 2u, 40, ASK_FORWARD);
-    if (!kit_start() || !host_open(&setup) || !host_push(&noted) || !host_run_idle()) return false;
+    if (!replay_kit_start() || !host_open(&setup) || !host_push(&noted) || !host_run_idle()) return false;
     host_close();
     return true;
 }

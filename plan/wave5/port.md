@@ -1630,6 +1630,7 @@ Listed so that nobody fixes them inside the port.
 | 19 | sign-in keys (host's copy in `lib/fmt/keyset`) | today's key code reports success with a bad answer when its work memory is too small, and accepts an issuer address with an empty label (`decisions.md`, known limits) |
 | 20 | books `apply_certain_matches` (`planner`) | today's tool tries a month's certain suggestions in list order, at most 200 attempts a call, and a failed one stays in the list: 200 persistently failing items at a month's head hide the items behind them on every call (ruling BP3; pinned by `apply_makes_at_most_two_hundred_matches`) |
 | 21 | books `get_month_pnl` against the figures stored at close (`monthcheck`) | an invoice with no tax day and no issued day falls in the month it was found for the stored figures and in no month for the P&L reply and the supplier class lists, so the two can disagree on it (ruling BT2; pinned by `the_two_month_rules_differ_only_without_tax_and_issued_day`) |
+| 22 | Front `mcpserve`, the first calls of a new caller | calls of a caller not yet in Front's directory park until its `caller.known`; when several arrive together the first resumes in the known's step and each further one at Front's next tick (D12's one-per-step bound, ruling CA1). Transcripts are equal; only the latency differs. The old app also served them one after another |
 
 ## Changes in this revision
 

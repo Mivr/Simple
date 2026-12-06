@@ -27,7 +27,7 @@ static void store32(unsigned char *where, uint32_t value) {
 }
 
 static uint32_t template_record(const uint8_t *data, size_t size) {
-    rawfile_origin origin = {(uint16_t)(1 + data[2] % 3), little32(data + 4), 64};
+    rawfile_origin origin = {(uint16_t)(1 + data[2] % 3), little32(data + 4), 64, 0};
     rawfile_event event;
     uint32_t len = little32(data + 4) % 300;
     uint32_t payload_at;

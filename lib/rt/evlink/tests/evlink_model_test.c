@@ -12,7 +12,7 @@ static kit_host g_replay;
 
 static const evplan *three_notes(ctest_t *test) {
     const evplan *plan;
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     plan = kit_plan(0, &pair_application);
     CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 3), RAWFILE_OK);
@@ -31,7 +31,7 @@ static void deliver_note(ctest_t *test, uint32_t event) {
 }
 
 static evlink_rc replay_pair(void) {
-    return kit_replay(&g_replay, kit_plan(1, &pair_application));
+    return link_kit_replay(&g_replay, kit_plan(1, &pair_application));
 }
 
 static void t_model_accepts_each_routed_record_once_in_order(ctest_t *test) {
@@ -178,7 +178,7 @@ static void t_received_into_a_target_no_open_lists_is_mismatch(ctest_t *test) {
     CHECK(test, evlink_init(&g_replay.links, &args));
     memset(&record, 0, sizeof record);
     record = (rawfile_record){.type = RAWFILE_RECEIVED, .system = BETA + 1, .offset = 4096, .group = 4096};
-    record.origin = (rawfile_origin){ALPHA + 1, 1, 64};
+    record.origin = (rawfile_origin){ALPHA + 1, 1, 64, 0};
     CHECK_EQ_U64(test, evlink_apply(&g_replay.links, &record), EVLINK_MISMATCH);
     record.system = 3;
     CHECK_EQ_U64(test, evlink_apply(&g_replay.links, &record), EVLINK_SYSTEMS);
@@ -186,7 +186,7 @@ static void t_received_into_a_target_no_open_lists_is_mismatch(ctest_t *test) {
 
 static void t_model_routes_come_from_the_open_records(ctest_t *test) {
     const evplan *plan;
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     plan = kit_plan(0, &trio_application);
     CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 2), RAWFILE_OK);
@@ -194,11 +194,11 @@ static void t_model_routes_come_from_the_open_records(ctest_t *test) {
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_less_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_drain(&g_host), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_replay(&g_replay, kit_plan(1, &trio_less_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, link_kit_replay(&g_replay, kit_plan(1, &trio_less_application)), EVLINK_OK);
     CHECK_EQ_U64(test, g_replay.links.route_count, 2);
     CHECK_EQ_U64(test, evlink_pending(&g_replay.links, GAMMA), 0);
     CHECK_EQ_U64(test, evlink_pending(&g_replay.links, BETA), 0);
-    CHECK_EQ_U64(test, kit_replay(&g_replay, kit_plan(1, &trio_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, link_kit_replay(&g_replay, kit_plan(1, &trio_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_less_application)), EVLINK_OK);
 }
 
