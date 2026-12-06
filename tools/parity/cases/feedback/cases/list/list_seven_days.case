@@ -1,0 +1,17 @@
+case list-seven-days
+at 1796119200
+# reqtool_list/new_and_moved_hold_for_exactly_seven_days
+at 1795514401
+call token:caller01 request_feature {"title":"Exactly a week old"}
+at 1795514400
+call token:caller01 request_feature {"title":"A second older"}
+at 1795514401
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795514400
+call token:caller02 set_request_status {"id":"R-2","status":"planned"}
+at 1796119200
+ticks 1
+call token:caller01 list_requests {}
+# expect 2 requests match status=any kind=any author=anyone; showing 1-2, latest status change first.\n
+# expect R-1 feature planned since 2026-11-24 (was idea) NEW MOVED: Exactly a week old | by Caller 01 on 2026-11-24 | no comments\n
+# expect R-2 feature planned since 2026-11-24 (was idea): A second older | by Caller 01 on 2026-11-24 | no comments\n

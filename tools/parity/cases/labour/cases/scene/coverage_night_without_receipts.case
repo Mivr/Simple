@@ -1,0 +1,10 @@
+case coverage-night-without-receipts
+at 1794470400
+# labourtool_coverage/a_night_without_receipts_says_so
+call token:caller01 set_role {"position":"Bar","role":"bar"}
+call token:caller01 set_role {"position":"Door","role":"door"}
+call token:caller01 labour.set_contract {"person":2,"kind":"part_time","start_date":"2026-10-01","daily_hours":4,"register_date":"2026-10-01","medical_date":"2026-10-01","break_minutes":30}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000002","position":"Bar","person":2,"start_time":"22:00","end_time":"06:00"}
+call token:caller01 get_staff_coverage {"date":"2026-11-10"}
+# expect Night 2026-11-10 (Tuesday): no receipts.\n
+call token:caller01 labour.coverage {"date":"2026-11-06"}

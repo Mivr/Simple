@@ -1817,3 +1817,11 @@ the payload and the origin's head, which is stronger than BX1's "the payload's C
 
 **BY4. Two stricter behaviours are accepted (8.5):** a resealed reference is refused at host open; a write into a
 routed input refuses the step also without `check_states`. The demo's exit damage expectations change with them.
+
+**BY5. Build order corrections (P710a's stop).** The new `rawfile_origin.crc` field is added by P710a together with a
+0 in every positional initializer of `rawfile_origin` (ten sites outside `lib/rt/rawfile`, mechanical, no
+expectation changes). The commit's LINK check moves to P710h (the switch): merged tests of evlink and evreplay build
+a same-group origin through `rawfile_commit` to test detection further down; P710h builds their bad files without
+`rawfile_commit` so that detection stays tested. The three parse tests of format2.md 5.1 that need the reference
+form (`a_reference_of_another_size_is_invalid`, `a_reference_with_a_nonzero_tail_is_invalid`,
+`a_reference_to_an_unaligned_or_header_origin_is_invalid`) are P710h's.

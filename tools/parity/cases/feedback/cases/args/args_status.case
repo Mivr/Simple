@@ -1,0 +1,27 @@
+case args-status
+at 1796119200
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+# reqtool_args/set_status_arguments_are_checked_in_order
+call token:caller02 set_request_status {"id":"R-1"}
+# expect status is required\n
+call token:caller02 set_request_status {"id":"R-1","status":"Withdrawn"}
+# expect status withdrawn is set with withdraw_request\n
+call token:caller02 set_request_status {"id":"R-1","status":"open"}
+# expect status must be one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate\n
+call token:caller02 set_request_status {"id":"R-1","status":5}
+# expect status must be one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate\n
+# reqtool_args/duplicate_of_is_checked_against_the_status_and_the_id
+call token:caller02 set_request_status {"id":"R-1","status":"duplicate"}
+# expect duplicate_of is required when status is duplicate\n
+call token:caller02 set_request_status {"id":"R-1","status":"planned","duplicate_of":1}
+# expect duplicate_of is allowed only with status duplicate\n
+call token:caller02 set_request_status {"id":"R-1","status":"duplicate","duplicate_of":"first"}
+# expect duplicate_of must be a request id such as R-12\n
+call token:caller02 set_request_status {"id":"R-1","status":"duplicate","duplicate_of":9}
+# expect duplicate_of: there is no request R-9\n
+call token:caller02 set_request_status {"id":"R-1","status":"duplicate","duplicate_of":"R-1"}
+# expect duplicate_of must name another request, not R-1 itself\n
+call token:caller02 set_request_status {"id":"R-1","status":"planned","note":"a\tb"}
+# expect note must be one line without control characters\n
+call token:caller02 set_request_status {"status":"planned"}
+# expect id is required\n

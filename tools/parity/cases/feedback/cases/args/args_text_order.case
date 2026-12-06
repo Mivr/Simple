@@ -1,0 +1,28 @@
+case args-text-order
+at 1796119200
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+# reqtool_args/text_arguments_are_checked_in_order
+call token:caller01 request_feature {}
+# expect title is required\n
+call token:caller01 request_feature {"body":"x"}
+# expect title is required\n
+call token:caller01 request_feature {"title":7}
+# expect title must be a string\n
+call token:caller01 request_feature {"title":"a\tb"}
+# expect title must be one line without control characters\n
+call token:caller01 request_feature {"title":"a\nb"}
+# expect title must be one line without control characters\n
+call token:caller01 request_feature {"title":"a\u0000"}
+# expect title must be one line without control characters\n
+call token:caller01 request_feature {"title":" \r\n "}
+# expect title must not be empty\n
+call token:caller01 report_bug {"title":"x","body":null}
+# expect body must be a string\n
+call token:caller01 report_bug {"title":"x","body":"a\u0001"}
+# expect body may contain line breaks and tabs but no other control characters\n
+call token:caller01 report_bug {"title":"x","body":"a\u007fb"}
+# expect body may contain line breaks and tabs but no other control characters\n
+call token:caller01 report_bug {"title":"","body":"a\u0001"}
+# expect title must not be empty\n
+call token:caller01 report_bug {"title":"x","body":"\ta\nb"}
+# expect Added R-2.\n

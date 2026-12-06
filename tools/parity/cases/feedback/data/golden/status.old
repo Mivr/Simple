@@ -1,0 +1,687 @@
+== status-duplicates-typical transcript
+case status-duplicates-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-11-29 NEW: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+2 0 Added R-2.\nR-2 bug reported since 2026-11-29 NEW: Lights stay on | by Caller 02 on 2026-11-29 | no comments\n
+3 0 
+4 0 Added R-3.\nR-3 feature idea since 2026-11-29 NEW: Sales per weekday | by Caller 03 on 2026-11-29 | no comments\n
+5 0 
+6 1 Refused: R-2 is already reported.\nR-2 bug reported since 2026-11-29 NEW: Lights stay on | by Caller 02 on 2026-11-29 | no comments\n
+7 0 Status of R-3: idea -> duplicate of R-1.\nR-3 feature duplicate of R-1 since 2026-12-01 (was idea) NEW MOVED: Sales per weekday | by Caller 03 on 2026-11-29 | no comments\n
+8 1 Refused: R-3 is already duplicate of R-1.\nR-3 feature duplicate of R-1 since 2026-12-01 (was idea) NEW MOVED: Sales per weekday | by Caller 03 on 2026-11-29 | no comments\n
+9 0 Status of R-3: duplicate -> duplicate of R-2.\nR-3 feature duplicate of R-2 since 2026-12-01 (was duplicate) NEW MOVED: Sales per weekday | by Caller 03 on 2026-11-29 | no comments\n
+10 0 Added R-4.\nR-4 feature idea since 2026-11-29 NEW: Weekday sales | by Caller 03 on 2026-11-29 | no comments\n
+11 0 
+12 0 Status of R-4: idea -> duplicate of R-1.\nR-4 feature duplicate of R-1 since 2026-12-01 (was idea) NEW MOVED: Weekday sales | by Caller 03 on 2026-11-29 | no comments\n
+13 1 Refused: R-4 is itself a duplicate of R-1; name R-1 as duplicate_of instead.\nR-2 bug reported since 2026-11-29 NEW: Lights stay on | by Caller 02 on 2026-11-29 | no comments\n
+== status-duplicates-typical dump
+=293
+-1
++feedback.request id=1 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.request id=2 kind=2 status=1 prev_status=0 author=2 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Lights stay on" body_complete=1 body=""
++feedback.request id=3 kind=1 status=7 prev_status=7 author=3 changed_by=2 duplicate_of=2 created=1795946400 changed=1796119201 edited=0 commented=0 comments=0 title_complete=1 title="Sales per weekday" body_complete=1 body=""
++feedback.request id=4 kind=1 status=7 prev_status=1 author=3 changed_by=2 duplicate_of=1 created=1795946400 changed=1796119201 edited=0 commented=0 comments=0 title_complete=1 title="Weekday sales" body_complete=1 body=""
++feedback.change index=1 request=3 at=1796119201 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=2 request=3 at=1796119201 by=2 from=7 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=3 request=4 at=1796119201 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.counts requests=4 comments=0 changes=3 rejected=3
+=6
+== status-every-move-typical transcript
+case status-every-move-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-11-29 NEW: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+2 0 Added R-2.\nR-2 bug reported since 2026-11-29 NEW: Lights stay on | by Caller 02 on 2026-11-29 | no comments\n
+3 0 
+4 0 Added R-3.\nR-3 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+5 0 Status of R-3: idea -> accepted.\nR-3 feature accepted since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+6 0 Added R-4.\nR-4 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+7 0 Status of R-4: idea -> planned.\nR-4 feature planned since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+8 0 Added R-5.\nR-5 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+9 0 Status of R-5: idea -> in_progress.\nR-5 feature in_progress since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+10 0 Added R-6.\nR-6 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+11 0 Status of R-6: idea -> implemented.\nR-6 feature implemented since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+12 0 Added R-7.\nR-7 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+13 0 Status of R-7: idea -> declined.\nR-7 feature declined since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+14 0 Added R-8.\nR-8 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+15 0 Status of R-8: idea -> duplicate of R-2.\nR-8 feature duplicate of R-2 since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+16 0 Added R-9.\nR-9 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+17 0 Status of R-9: idea -> accepted.\nR-9 feature accepted since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+18 0 Status of R-9: accepted -> idea.\nR-9 feature idea since 2026-11-29 (was accepted) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+19 0 Added R-10.\nR-10 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+20 0 Status of R-10: idea -> accepted.\nR-10 feature accepted since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+21 0 Status of R-10: accepted -> planned.\nR-10 feature planned since 2026-11-29 (was accepted) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+22 0 Added R-11.\nR-11 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+23 0 Status of R-11: idea -> accepted.\nR-11 feature accepted since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+24 0 Status of R-11: accepted -> in_progress.\nR-11 feature in_progress since 2026-11-29 (was accepted) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+25 0 Added R-12.\nR-12 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+26 0 Status of R-12: idea -> accepted.\nR-12 feature accepted since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+27 0 Status of R-12: accepted -> implemented.\nR-12 feature implemented since 2026-11-29 (was accepted) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+28 0 Added R-13.\nR-13 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+29 0 Status of R-13: idea -> accepted.\nR-13 feature accepted since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+30 0 Status of R-13: accepted -> declined.\nR-13 feature declined since 2026-11-29 (was accepted) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+31 0 Added R-14.\nR-14 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+32 0 Status of R-14: idea -> accepted.\nR-14 feature accepted since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+33 0 Status of R-14: accepted -> duplicate of R-2.\nR-14 feature duplicate of R-2 since 2026-11-29 (was accepted) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+34 0 Added R-15.\nR-15 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+35 0 Status of R-15: idea -> planned.\nR-15 feature planned since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+36 0 Status of R-15: planned -> idea.\nR-15 feature idea since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+37 0 Added R-16.\nR-16 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+38 0 Status of R-16: idea -> planned.\nR-16 feature planned since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+39 0 Status of R-16: planned -> accepted.\nR-16 feature accepted since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+40 0 Added R-17.\nR-17 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+41 0 Status of R-17: idea -> planned.\nR-17 feature planned since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+42 0 Status of R-17: planned -> in_progress.\nR-17 feature in_progress since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+43 0 Added R-18.\nR-18 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+44 0 Status of R-18: idea -> planned.\nR-18 feature planned since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+45 0 Status of R-18: planned -> implemented.\nR-18 feature implemented since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+46 0 Added R-19.\nR-19 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+47 0 Status of R-19: idea -> planned.\nR-19 feature planned since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+48 0 Status of R-19: planned -> declined.\nR-19 feature declined since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+49 0 Added R-20.\nR-20 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+50 0 Status of R-20: idea -> planned.\nR-20 feature planned since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+51 0 Status of R-20: planned -> duplicate of R-2.\nR-20 feature duplicate of R-2 since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+52 0 Added R-21.\nR-21 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+53 0 Status of R-21: idea -> in_progress.\nR-21 feature in_progress since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+54 0 Status of R-21: in_progress -> idea.\nR-21 feature idea since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+55 0 Added R-22.\nR-22 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+56 0 Status of R-22: idea -> in_progress.\nR-22 feature in_progress since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+57 0 Status of R-22: in_progress -> accepted.\nR-22 feature accepted since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+58 0 Added R-23.\nR-23 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+59 0 Status of R-23: idea -> in_progress.\nR-23 feature in_progress since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+60 0 Status of R-23: in_progress -> planned.\nR-23 feature planned since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+61 0 Added R-24.\nR-24 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+62 0 Status of R-24: idea -> in_progress.\nR-24 feature in_progress since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+63 0 Status of R-24: in_progress -> implemented.\nR-24 feature implemented since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+64 0 Added R-25.\nR-25 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+65 0 Status of R-25: idea -> in_progress.\nR-25 feature in_progress since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+66 0 Status of R-25: in_progress -> declined.\nR-25 feature declined since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+67 0 Added R-26.\nR-26 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+68 0 Status of R-26: idea -> in_progress.\nR-26 feature in_progress since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+69 0 Status of R-26: in_progress -> duplicate of R-2.\nR-26 feature duplicate of R-2 since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+70 0 Added R-27.\nR-27 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+71 0 Status of R-27: idea -> implemented.\nR-27 feature implemented since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+72 0 Status of R-27: implemented -> idea.\nR-27 feature idea since 2026-11-29 (was implemented) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+73 0 Added R-28.\nR-28 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+74 0 Status of R-28: idea -> implemented.\nR-28 feature implemented since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+75 0 Status of R-28: implemented -> accepted.\nR-28 feature accepted since 2026-11-29 (was implemented) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+76 0 Added R-29.\nR-29 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+77 0 Status of R-29: idea -> implemented.\nR-29 feature implemented since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+78 0 Status of R-29: implemented -> planned.\nR-29 feature planned since 2026-11-29 (was implemented) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+79 0 Added R-30.\nR-30 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+80 0 Status of R-30: idea -> implemented.\nR-30 feature implemented since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+81 0 Status of R-30: implemented -> in_progress.\nR-30 feature in_progress since 2026-11-29 (was implemented) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+82 0 Added R-31.\nR-31 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+83 0 Status of R-31: idea -> implemented.\nR-31 feature implemented since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+84 0 Status of R-31: implemented -> declined.\nR-31 feature declined since 2026-11-29 (was implemented) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+85 0 Added R-32.\nR-32 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+86 0 Status of R-32: idea -> implemented.\nR-32 feature implemented since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+87 0 Status of R-32: implemented -> duplicate of R-2.\nR-32 feature duplicate of R-2 since 2026-11-29 (was implemented) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+88 0 Added R-33.\nR-33 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+89 0 Status of R-33: idea -> declined.\nR-33 feature declined since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+90 0 Status of R-33: declined -> idea.\nR-33 feature idea since 2026-11-29 (was declined) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+91 0 Added R-34.\nR-34 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+92 0 Status of R-34: idea -> declined.\nR-34 feature declined since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+93 0 Status of R-34: declined -> accepted.\nR-34 feature accepted since 2026-11-29 (was declined) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+94 0 Added R-35.\nR-35 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+95 0 Status of R-35: idea -> declined.\nR-35 feature declined since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+96 0 Status of R-35: declined -> planned.\nR-35 feature planned since 2026-11-29 (was declined) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+97 0 Added R-36.\nR-36 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+98 0 Status of R-36: idea -> declined.\nR-36 feature declined since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+99 0 Status of R-36: declined -> in_progress.\nR-36 feature in_progress since 2026-11-29 (was declined) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+100 0 Added R-37.\nR-37 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+101 0 Status of R-37: idea -> declined.\nR-37 feature declined since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+102 0 Status of R-37: declined -> implemented.\nR-37 feature implemented since 2026-11-29 (was declined) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+103 0 Added R-38.\nR-38 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+104 0 Status of R-38: idea -> declined.\nR-38 feature declined since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+105 0 Status of R-38: declined -> duplicate of R-2.\nR-38 feature duplicate of R-2 since 2026-11-29 (was declined) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+106 0 Added R-39.\nR-39 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+107 0 Status of R-39: idea -> duplicate of R-1.\nR-39 feature duplicate of R-1 since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+108 0 Status of R-39: duplicate -> idea.\nR-39 feature idea since 2026-11-29 (was duplicate) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+109 0 Added R-40.\nR-40 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+110 0 Status of R-40: idea -> duplicate of R-1.\nR-40 feature duplicate of R-1 since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+111 0 Status of R-40: duplicate -> accepted.\nR-40 feature accepted since 2026-11-29 (was duplicate) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+112 0 Added R-41.\nR-41 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+113 0 Status of R-41: idea -> duplicate of R-1.\nR-41 feature duplicate of R-1 since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+114 0 Status of R-41: duplicate -> planned.\nR-41 feature planned since 2026-11-29 (was duplicate) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+115 0 Added R-42.\nR-42 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+116 0 Status of R-42: idea -> duplicate of R-1.\nR-42 feature duplicate of R-1 since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+117 0 Status of R-42: duplicate -> in_progress.\nR-42 feature in_progress since 2026-11-29 (was duplicate) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+118 0 Added R-43.\nR-43 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+119 0 Status of R-43: idea -> duplicate of R-1.\nR-43 feature duplicate of R-1 since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+120 0 Status of R-43: duplicate -> implemented.\nR-43 feature implemented since 2026-11-29 (was duplicate) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+121 0 Added R-44.\nR-44 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+122 0 Status of R-44: idea -> duplicate of R-1.\nR-44 feature duplicate of R-1 since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+123 0 Status of R-44: duplicate -> declined.\nR-44 feature declined since 2026-11-29 (was duplicate) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+124 0 Added R-45.\nR-45 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+125 0 Status of R-45: reported -> confirmed.\nR-45 bug confirmed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+126 0 Added R-46.\nR-46 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+127 0 Status of R-46: reported -> planned.\nR-46 bug planned since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+128 0 Added R-47.\nR-47 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+129 0 Status of R-47: reported -> in_progress.\nR-47 bug in_progress since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+130 0 Added R-48.\nR-48 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+131 0 Status of R-48: reported -> fixed.\nR-48 bug fixed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+132 0 Added R-49.\nR-49 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+133 0 Status of R-49: reported -> declined.\nR-49 bug declined since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+134 0 Added R-50.\nR-50 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+135 0 Status of R-50: reported -> duplicate of R-2.\nR-50 bug duplicate of R-2 since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+136 0 Added R-51.\nR-51 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+137 0 Status of R-51: reported -> confirmed.\nR-51 bug confirmed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+138 0 Status of R-51: confirmed -> reported.\nR-51 bug reported since 2026-11-29 (was confirmed) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+139 0 Added R-52.\nR-52 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+140 0 Status of R-52: reported -> confirmed.\nR-52 bug confirmed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+141 0 Status of R-52: confirmed -> planned.\nR-52 bug planned since 2026-11-29 (was confirmed) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+142 0 Added R-53.\nR-53 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+143 0 Status of R-53: reported -> confirmed.\nR-53 bug confirmed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+144 0 Status of R-53: confirmed -> in_progress.\nR-53 bug in_progress since 2026-11-29 (was confirmed) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+145 0 Added R-54.\nR-54 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+146 0 Status of R-54: reported -> confirmed.\nR-54 bug confirmed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+147 0 Status of R-54: confirmed -> fixed.\nR-54 bug fixed since 2026-11-29 (was confirmed) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+148 0 Added R-55.\nR-55 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+149 0 Status of R-55: reported -> confirmed.\nR-55 bug confirmed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+150 0 Status of R-55: confirmed -> declined.\nR-55 bug declined since 2026-11-29 (was confirmed) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+151 0 Added R-56.\nR-56 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+152 0 Status of R-56: reported -> confirmed.\nR-56 bug confirmed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+153 0 Status of R-56: confirmed -> duplicate of R-2.\nR-56 bug duplicate of R-2 since 2026-11-29 (was confirmed) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+154 0 Added R-57.\nR-57 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+155 0 Status of R-57: reported -> planned.\nR-57 bug planned since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+156 0 Status of R-57: planned -> reported.\nR-57 bug reported since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+157 0 Added R-58.\nR-58 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+158 0 Status of R-58: reported -> planned.\nR-58 bug planned since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+159 0 Status of R-58: planned -> confirmed.\nR-58 bug confirmed since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+160 0 Added R-59.\nR-59 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+161 0 Status of R-59: reported -> planned.\nR-59 bug planned since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+162 0 Status of R-59: planned -> in_progress.\nR-59 bug in_progress since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+163 0 Added R-60.\nR-60 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+164 0 Status of R-60: reported -> planned.\nR-60 bug planned since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+165 0 Status of R-60: planned -> fixed.\nR-60 bug fixed since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+166 0 Added R-61.\nR-61 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+167 0 Status of R-61: reported -> planned.\nR-61 bug planned since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+168 0 Status of R-61: planned -> declined.\nR-61 bug declined since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+169 0 Added R-62.\nR-62 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+170 0 Status of R-62: reported -> planned.\nR-62 bug planned since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+171 0 Status of R-62: planned -> duplicate of R-2.\nR-62 bug duplicate of R-2 since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+172 0 Added R-63.\nR-63 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+173 0 Status of R-63: reported -> in_progress.\nR-63 bug in_progress since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+174 0 Status of R-63: in_progress -> reported.\nR-63 bug reported since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+175 0 Added R-64.\nR-64 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+176 0 Status of R-64: reported -> in_progress.\nR-64 bug in_progress since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+177 0 Status of R-64: in_progress -> confirmed.\nR-64 bug confirmed since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+178 0 Added R-65.\nR-65 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+179 0 Status of R-65: reported -> in_progress.\nR-65 bug in_progress since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+180 0 Status of R-65: in_progress -> planned.\nR-65 bug planned since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+181 0 Added R-66.\nR-66 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+182 0 Status of R-66: reported -> in_progress.\nR-66 bug in_progress since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+183 0 Status of R-66: in_progress -> fixed.\nR-66 bug fixed since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+184 0 Added R-67.\nR-67 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+185 0 Status of R-67: reported -> in_progress.\nR-67 bug in_progress since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+186 0 Status of R-67: in_progress -> declined.\nR-67 bug declined since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+187 0 Added R-68.\nR-68 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+188 0 Status of R-68: reported -> in_progress.\nR-68 bug in_progress since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+189 0 Status of R-68: in_progress -> duplicate of R-2.\nR-68 bug duplicate of R-2 since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+190 0 Added R-69.\nR-69 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+191 0 Status of R-69: reported -> fixed.\nR-69 bug fixed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+192 0 Status of R-69: fixed -> reported.\nR-69 bug reported since 2026-11-29 (was fixed) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+193 0 Added R-70.\nR-70 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+194 0 Status of R-70: reported -> fixed.\nR-70 bug fixed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+195 0 Status of R-70: fixed -> confirmed.\nR-70 bug confirmed since 2026-11-29 (was fixed) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+196 0 Added R-71.\nR-71 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+197 0 Status of R-71: reported -> fixed.\nR-71 bug fixed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+198 0 Status of R-71: fixed -> planned.\nR-71 bug planned since 2026-11-29 (was fixed) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+199 0 Added R-72.\nR-72 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+200 0 Status of R-72: reported -> fixed.\nR-72 bug fixed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+201 0 Status of R-72: fixed -> in_progress.\nR-72 bug in_progress since 2026-11-29 (was fixed) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+202 0 Added R-73.\nR-73 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+203 0 Status of R-73: reported -> fixed.\nR-73 bug fixed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+204 0 Status of R-73: fixed -> declined.\nR-73 bug declined since 2026-11-29 (was fixed) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+205 0 Added R-74.\nR-74 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+206 0 Status of R-74: reported -> fixed.\nR-74 bug fixed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+207 0 Status of R-74: fixed -> duplicate of R-2.\nR-74 bug duplicate of R-2 since 2026-11-29 (was fixed) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+208 0 Added R-75.\nR-75 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+209 0 Status of R-75: reported -> declined.\nR-75 bug declined since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+210 0 Status of R-75: declined -> reported.\nR-75 bug reported since 2026-11-29 (was declined) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+211 0 Added R-76.\nR-76 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+212 0 Status of R-76: reported -> declined.\nR-76 bug declined since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+213 0 Status of R-76: declined -> confirmed.\nR-76 bug confirmed since 2026-11-29 (was declined) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+214 0 Added R-77.\nR-77 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+215 0 Status of R-77: reported -> declined.\nR-77 bug declined since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+216 0 Status of R-77: declined -> planned.\nR-77 bug planned since 2026-11-29 (was declined) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+217 0 Added R-78.\nR-78 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+218 0 Status of R-78: reported -> declined.\nR-78 bug declined since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+219 0 Status of R-78: declined -> in_progress.\nR-78 bug in_progress since 2026-11-29 (was declined) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+220 0 Added R-79.\nR-79 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+221 0 Status of R-79: reported -> declined.\nR-79 bug declined since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+222 0 Status of R-79: declined -> fixed.\nR-79 bug fixed since 2026-11-29 (was declined) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+223 0 Added R-80.\nR-80 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+224 0 Status of R-80: reported -> declined.\nR-80 bug declined since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+225 0 Status of R-80: declined -> duplicate of R-2.\nR-80 bug duplicate of R-2 since 2026-11-29 (was declined) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+226 0 Added R-81.\nR-81 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+227 0 Status of R-81: reported -> duplicate of R-1.\nR-81 bug duplicate of R-1 since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+228 0 Status of R-81: duplicate -> reported.\nR-81 bug reported since 2026-11-29 (was duplicate) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+229 0 Added R-82.\nR-82 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+230 0 Status of R-82: reported -> duplicate of R-1.\nR-82 bug duplicate of R-1 since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+231 0 Status of R-82: duplicate -> confirmed.\nR-82 bug confirmed since 2026-11-29 (was duplicate) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+232 0 Added R-83.\nR-83 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+233 0 Status of R-83: reported -> duplicate of R-1.\nR-83 bug duplicate of R-1 since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+234 0 Status of R-83: duplicate -> planned.\nR-83 bug planned since 2026-11-29 (was duplicate) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+235 0 Added R-84.\nR-84 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+236 0 Status of R-84: reported -> duplicate of R-1.\nR-84 bug duplicate of R-1 since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+237 0 Status of R-84: duplicate -> in_progress.\nR-84 bug in_progress since 2026-11-29 (was duplicate) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+238 0 Added R-85.\nR-85 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+239 0 Status of R-85: reported -> duplicate of R-1.\nR-85 bug duplicate of R-1 since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+240 0 Status of R-85: duplicate -> fixed.\nR-85 bug fixed since 2026-11-29 (was duplicate) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+241 0 Added R-86.\nR-86 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+242 0 Status of R-86: reported -> duplicate of R-1.\nR-86 bug duplicate of R-1 since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+243 0 Status of R-86: duplicate -> declined.\nR-86 bug declined since 2026-11-29 (was duplicate) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+== status-every-move-typical dump
+=293
+-1
++feedback.request id=1 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.request id=2 kind=2 status=1 prev_status=0 author=2 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Lights stay on" body_complete=1 body=""
++feedback.request id=3 kind=1 status=2 prev_status=1 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=4 kind=1 status=3 prev_status=1 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=5 kind=1 status=4 prev_status=1 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=6 kind=1 status=5 prev_status=1 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=7 kind=1 status=6 prev_status=1 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=8 kind=1 status=7 prev_status=1 author=1 changed_by=3 duplicate_of=2 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=9 kind=1 status=1 prev_status=2 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=10 kind=1 status=3 prev_status=2 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=11 kind=1 status=4 prev_status=2 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=12 kind=1 status=5 prev_status=2 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=13 kind=1 status=6 prev_status=2 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=14 kind=1 status=7 prev_status=2 author=1 changed_by=3 duplicate_of=2 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=15 kind=1 status=1 prev_status=3 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=16 kind=1 status=2 prev_status=3 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=17 kind=1 status=4 prev_status=3 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=18 kind=1 status=5 prev_status=3 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=19 kind=1 status=6 prev_status=3 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=20 kind=1 status=7 prev_status=3 author=1 changed_by=3 duplicate_of=2 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=21 kind=1 status=1 prev_status=4 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=22 kind=1 status=2 prev_status=4 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=23 kind=1 status=3 prev_status=4 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=24 kind=1 status=5 prev_status=4 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=25 kind=1 status=6 prev_status=4 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=26 kind=1 status=7 prev_status=4 author=1 changed_by=3 duplicate_of=2 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=27 kind=1 status=1 prev_status=5 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=28 kind=1 status=2 prev_status=5 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=29 kind=1 status=3 prev_status=5 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=30 kind=1 status=4 prev_status=5 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=31 kind=1 status=6 prev_status=5 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=32 kind=1 status=7 prev_status=5 author=1 changed_by=3 duplicate_of=2 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=33 kind=1 status=1 prev_status=6 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=34 kind=1 status=2 prev_status=6 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=35 kind=1 status=3 prev_status=6 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=36 kind=1 status=4 prev_status=6 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=37 kind=1 status=5 prev_status=6 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=38 kind=1 status=7 prev_status=6 author=1 changed_by=3 duplicate_of=2 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=39 kind=1 status=1 prev_status=7 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=40 kind=1 status=2 prev_status=7 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=41 kind=1 status=3 prev_status=7 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=42 kind=1 status=4 prev_status=7 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=43 kind=1 status=5 prev_status=7 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=44 kind=1 status=6 prev_status=7 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=45 kind=2 status=2 prev_status=1 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=46 kind=2 status=3 prev_status=1 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=47 kind=2 status=4 prev_status=1 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=48 kind=2 status=5 prev_status=1 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=49 kind=2 status=6 prev_status=1 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=50 kind=2 status=7 prev_status=1 author=1 changed_by=3 duplicate_of=2 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=51 kind=2 status=1 prev_status=2 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=52 kind=2 status=3 prev_status=2 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=53 kind=2 status=4 prev_status=2 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=54 kind=2 status=5 prev_status=2 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=55 kind=2 status=6 prev_status=2 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=56 kind=2 status=7 prev_status=2 author=1 changed_by=3 duplicate_of=2 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=57 kind=2 status=1 prev_status=3 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=58 kind=2 status=2 prev_status=3 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=59 kind=2 status=4 prev_status=3 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=60 kind=2 status=5 prev_status=3 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=61 kind=2 status=6 prev_status=3 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=62 kind=2 status=7 prev_status=3 author=1 changed_by=3 duplicate_of=2 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=63 kind=2 status=1 prev_status=4 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=64 kind=2 status=2 prev_status=4 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=65 kind=2 status=3 prev_status=4 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=66 kind=2 status=5 prev_status=4 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=67 kind=2 status=6 prev_status=4 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=68 kind=2 status=7 prev_status=4 author=1 changed_by=3 duplicate_of=2 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=69 kind=2 status=1 prev_status=5 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=70 kind=2 status=2 prev_status=5 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=71 kind=2 status=3 prev_status=5 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=72 kind=2 status=4 prev_status=5 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=73 kind=2 status=6 prev_status=5 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=74 kind=2 status=7 prev_status=5 author=1 changed_by=3 duplicate_of=2 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=75 kind=2 status=1 prev_status=6 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=76 kind=2 status=2 prev_status=6 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=77 kind=2 status=3 prev_status=6 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=78 kind=2 status=4 prev_status=6 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=79 kind=2 status=5 prev_status=6 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=80 kind=2 status=7 prev_status=6 author=1 changed_by=3 duplicate_of=2 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=81 kind=2 status=1 prev_status=7 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=82 kind=2 status=2 prev_status=7 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=83 kind=2 status=3 prev_status=7 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=84 kind=2 status=4 prev_status=7 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=85 kind=2 status=5 prev_status=7 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=86 kind=2 status=6 prev_status=7 author=1 changed_by=3 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.change index=1 request=3 at=1795946400 by=3 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=2 request=4 at=1795946400 by=3 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=3 request=5 at=1795946400 by=3 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=4 request=6 at=1795946400 by=3 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=5 request=7 at=1795946400 by=3 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=6 request=8 at=1795946400 by=3 from=1 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=7 request=9 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=8 request=9 at=1795946400 by=3 from=2 status=1 duplicate_of=0 edits=0 note=""
++feedback.change index=9 request=10 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=10 request=10 at=1795946400 by=3 from=2 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=11 request=11 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=12 request=11 at=1795946400 by=3 from=2 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=13 request=12 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=14 request=12 at=1795946400 by=3 from=2 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=15 request=13 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=16 request=13 at=1795946400 by=3 from=2 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=17 request=14 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=18 request=14 at=1795946400 by=3 from=2 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=19 request=15 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=20 request=15 at=1795946400 by=3 from=3 status=1 duplicate_of=0 edits=0 note=""
++feedback.change index=21 request=16 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=22 request=16 at=1795946400 by=3 from=3 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=23 request=17 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=24 request=17 at=1795946400 by=3 from=3 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=25 request=18 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=26 request=18 at=1795946400 by=3 from=3 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=27 request=19 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=28 request=19 at=1795946400 by=3 from=3 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=29 request=20 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=30 request=20 at=1795946400 by=3 from=3 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=31 request=21 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=32 request=21 at=1795946400 by=3 from=4 status=1 duplicate_of=0 edits=0 note=""
++feedback.change index=33 request=22 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=34 request=22 at=1795946400 by=3 from=4 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=35 request=23 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=36 request=23 at=1795946400 by=3 from=4 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=37 request=24 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=38 request=24 at=1795946400 by=3 from=4 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=39 request=25 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=40 request=25 at=1795946400 by=3 from=4 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=41 request=26 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=42 request=26 at=1795946400 by=3 from=4 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=43 request=27 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=44 request=27 at=1795946400 by=3 from=5 status=1 duplicate_of=0 edits=0 note=""
++feedback.change index=45 request=28 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=46 request=28 at=1795946400 by=3 from=5 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=47 request=29 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=48 request=29 at=1795946400 by=3 from=5 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=49 request=30 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=50 request=30 at=1795946400 by=3 from=5 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=51 request=31 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=52 request=31 at=1795946400 by=3 from=5 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=53 request=32 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=54 request=32 at=1795946400 by=3 from=5 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=55 request=33 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=56 request=33 at=1795946400 by=3 from=6 status=1 duplicate_of=0 edits=0 note=""
++feedback.change index=57 request=34 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=58 request=34 at=1795946400 by=3 from=6 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=59 request=35 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=60 request=35 at=1795946400 by=3 from=6 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=61 request=36 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=62 request=36 at=1795946400 by=3 from=6 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=63 request=37 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=64 request=37 at=1795946400 by=3 from=6 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=65 request=38 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=66 request=38 at=1795946400 by=3 from=6 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=67 request=39 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=68 request=39 at=1795946400 by=3 from=7 status=1 duplicate_of=0 edits=0 note=""
++feedback.change index=69 request=40 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=70 request=40 at=1795946400 by=3 from=7 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=71 request=41 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=72 request=41 at=1795946400 by=3 from=7 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=73 request=42 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=74 request=42 at=1795946400 by=3 from=7 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=75 request=43 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=76 request=43 at=1795946400 by=3 from=7 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=77 request=44 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=78 request=44 at=1795946400 by=3 from=7 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=79 request=45 at=1795946400 by=3 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=80 request=46 at=1795946400 by=3 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=81 request=47 at=1795946400 by=3 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=82 request=48 at=1795946400 by=3 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=83 request=49 at=1795946400 by=3 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=84 request=50 at=1795946400 by=3 from=1 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=85 request=51 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=86 request=51 at=1795946400 by=3 from=2 status=1 duplicate_of=0 edits=0 note=""
++feedback.change index=87 request=52 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=88 request=52 at=1795946400 by=3 from=2 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=89 request=53 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=90 request=53 at=1795946400 by=3 from=2 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=91 request=54 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=92 request=54 at=1795946400 by=3 from=2 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=93 request=55 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=94 request=55 at=1795946400 by=3 from=2 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=95 request=56 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=96 request=56 at=1795946400 by=3 from=2 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=97 request=57 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=98 request=57 at=1795946400 by=3 from=3 status=1 duplicate_of=0 edits=0 note=""
++feedback.change index=99 request=58 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=100 request=58 at=1795946400 by=3 from=3 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=101 request=59 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=102 request=59 at=1795946400 by=3 from=3 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=103 request=60 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=104 request=60 at=1795946400 by=3 from=3 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=105 request=61 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=106 request=61 at=1795946400 by=3 from=3 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=107 request=62 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=108 request=62 at=1795946400 by=3 from=3 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=109 request=63 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=110 request=63 at=1795946400 by=3 from=4 status=1 duplicate_of=0 edits=0 note=""
++feedback.change index=111 request=64 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=112 request=64 at=1795946400 by=3 from=4 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=113 request=65 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=114 request=65 at=1795946400 by=3 from=4 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=115 request=66 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=116 request=66 at=1795946400 by=3 from=4 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=117 request=67 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=118 request=67 at=1795946400 by=3 from=4 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=119 request=68 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=120 request=68 at=1795946400 by=3 from=4 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=121 request=69 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=122 request=69 at=1795946400 by=3 from=5 status=1 duplicate_of=0 edits=0 note=""
++feedback.change index=123 request=70 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=124 request=70 at=1795946400 by=3 from=5 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=125 request=71 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=126 request=71 at=1795946400 by=3 from=5 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=127 request=72 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=128 request=72 at=1795946400 by=3 from=5 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=129 request=73 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=130 request=73 at=1795946400 by=3 from=5 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=131 request=74 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=132 request=74 at=1795946400 by=3 from=5 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=133 request=75 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=134 request=75 at=1795946400 by=3 from=6 status=1 duplicate_of=0 edits=0 note=""
++feedback.change index=135 request=76 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=136 request=76 at=1795946400 by=3 from=6 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=137 request=77 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=138 request=77 at=1795946400 by=3 from=6 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=139 request=78 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=140 request=78 at=1795946400 by=3 from=6 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=141 request=79 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=142 request=79 at=1795946400 by=3 from=6 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=143 request=80 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=144 request=80 at=1795946400 by=3 from=6 status=7 duplicate_of=2 edits=0 note=""
++feedback.change index=145 request=81 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=146 request=81 at=1795946400 by=3 from=7 status=1 duplicate_of=0 edits=0 note=""
++feedback.change index=147 request=82 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=148 request=82 at=1795946400 by=3 from=7 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=149 request=83 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=150 request=83 at=1795946400 by=3 from=7 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=151 request=84 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=152 request=84 at=1795946400 by=3 from=7 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=153 request=85 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=154 request=85 at=1795946400 by=3 from=7 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=155 request=86 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=156 request=86 at=1795946400 by=3 from=7 status=6 duplicate_of=0 edits=0 note=""
++feedback.counts requests=86 comments=0 changes=156 rejected=0
+=6
+== status-every-set-again-typical transcript
+case status-every-set-again-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-11-29 NEW: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+2 0 Added R-2.\nR-2 bug reported since 2026-11-29 NEW: Lights stay on | by Caller 02 on 2026-11-29 | no comments\n
+3 0 
+4 0 Added R-3.\nR-3 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+5 1 Refused: R-3 is already idea.\nR-3 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+6 0 Added R-4.\nR-4 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+7 0 Status of R-4: idea -> accepted.\nR-4 feature accepted since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+8 1 Refused: R-4 is already accepted.\nR-4 feature accepted since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+9 0 Added R-5.\nR-5 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+10 0 Status of R-5: idea -> planned.\nR-5 feature planned since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+11 1 Refused: R-5 is already planned.\nR-5 feature planned since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+12 0 Added R-6.\nR-6 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+13 0 Status of R-6: idea -> in_progress.\nR-6 feature in_progress since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+14 1 Refused: R-6 is already in_progress.\nR-6 feature in_progress since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+15 0 Added R-7.\nR-7 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+16 0 Status of R-7: idea -> implemented.\nR-7 feature implemented since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+17 1 Refused: R-7 is already implemented.\nR-7 feature implemented since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+18 0 Added R-8.\nR-8 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+19 0 Status of R-8: idea -> declined.\nR-8 feature declined since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+20 1 Refused: R-8 is already declined.\nR-8 feature declined since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+21 0 Added R-9.\nR-9 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+22 0 Status of R-9: idea -> duplicate of R-1.\nR-9 feature duplicate of R-1 since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+23 1 Refused: R-9 is already duplicate of R-1.\nR-9 feature duplicate of R-1 since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+24 0 Added R-10.\nR-10 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+25 1 Refused: R-10 is already reported.\nR-10 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+26 0 Added R-11.\nR-11 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+27 0 Status of R-11: reported -> confirmed.\nR-11 bug confirmed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+28 1 Refused: R-11 is already confirmed.\nR-11 bug confirmed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+29 0 Added R-12.\nR-12 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+30 0 Status of R-12: reported -> planned.\nR-12 bug planned since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+31 1 Refused: R-12 is already planned.\nR-12 bug planned since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+32 0 Added R-13.\nR-13 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+33 0 Status of R-13: reported -> in_progress.\nR-13 bug in_progress since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+34 1 Refused: R-13 is already in_progress.\nR-13 bug in_progress since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+35 0 Added R-14.\nR-14 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+36 0 Status of R-14: reported -> fixed.\nR-14 bug fixed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+37 1 Refused: R-14 is already fixed.\nR-14 bug fixed since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+38 0 Added R-15.\nR-15 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+39 0 Status of R-15: reported -> declined.\nR-15 bug declined since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+40 1 Refused: R-15 is already declined.\nR-15 bug declined since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+41 0 Added R-16.\nR-16 bug reported since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+42 0 Status of R-16: reported -> duplicate of R-1.\nR-16 bug duplicate of R-1 since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+43 1 Refused: R-16 is already duplicate of R-1.\nR-16 bug duplicate of R-1 since 2026-11-29 (was reported) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+== status-every-set-again-typical dump
+=293
+-1
++feedback.request id=1 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.request id=2 kind=2 status=1 prev_status=0 author=2 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Lights stay on" body_complete=1 body=""
++feedback.request id=3 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=4 kind=1 status=2 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=5 kind=1 status=3 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=6 kind=1 status=4 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=7 kind=1 status=5 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=8 kind=1 status=6 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=9 kind=1 status=7 prev_status=1 author=1 changed_by=2 duplicate_of=1 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=10 kind=2 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=11 kind=2 status=2 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=12 kind=2 status=3 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=13 kind=2 status=4 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=14 kind=2 status=5 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=15 kind=2 status=6 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=16 kind=2 status=7 prev_status=1 author=1 changed_by=2 duplicate_of=1 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.change index=1 request=4 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=2 request=5 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=3 request=6 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=4 request=7 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=5 request=8 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=6 request=9 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.change index=7 request=11 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=8 request=12 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=9 request=13 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=10 request=14 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=11 request=15 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=12 request=16 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.counts requests=16 comments=0 changes=12 rejected=14
+=6
+== status-notes-typical transcript
+case status-notes-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-11-29 NEW: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+2 0 Added R-2.\nR-2 bug reported since 2026-11-29 NEW: Lights stay on | by Caller 02 on 2026-11-29 | no comments\n
+3 0 
+4 0 Status of R-1: idea -> planned.\nR-1 feature planned since 2026-12-01 (was idea) NEW MOVED: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+5 0 R-1 feature: Export sales by weekday\nStatus: planned since 2026-12-01 12:00, set by Caller 02\nAuthor: Caller 01, created 2026-11-29 12:00\nBody: none\nHistory (2):\n- 2026-11-29 12:00 Caller 01: created as idea\n- 2026-12-01 12:00 Caller 02: idea -> planned; note: nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\nComments: none\n
+6 1 note is too long: 49 bytes, the limit is 48 bytes of UTF-8 (a Latin letter, digit or space is 1 byte, a Cyrillic letter 2, most emoji 4); shorten it by at least 1 bytes\n
+7 1 note is too long: 49 bytes, the limit is 48 bytes of UTF-8 (a Latin letter, digit or space is 1 byte, a Cyrillic letter 2, most emoji 4); shorten it by at least 1 bytes\n
+== status-notes-typical dump
+=293
+-1
++feedback.request id=1 kind=1 status=3 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1796119201 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.request id=2 kind=2 status=1 prev_status=0 author=2 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Lights stay on" body_complete=1 body=""
++feedback.change index=1 request=1 at=1796119201 by=2 from=1 status=3 duplicate_of=0 edits=0 note="nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
++feedback.counts requests=2 comments=0 changes=1 rejected=0
+=6
+== status-withdraw-typical transcript
+case status-withdraw-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-11-29 NEW: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+2 0 Added R-2.\nR-2 bug reported since 2026-11-29 NEW: Lights stay on | by Caller 02 on 2026-11-29 | no comments\n
+3 0 
+4 1 Refused: only the author of R-1, Caller 01, can edit or withdraw it; you can comment on it instead.\nR-1 feature idea since 2026-11-29 NEW: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+5 0 Withdrawn R-1.\nR-1 feature withdrawn since 2026-12-01 (was idea) NEW MOVED: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+6 0 R-1 feature: Export sales by weekday\nStatus: withdrawn since 2026-12-01 12:00, set by Caller 01\nAuthor: Caller 01, created 2026-11-29 12:00\nBody: none\nHistory (2):\n- 2026-11-29 12:00 Caller 01: created as idea\n- 2026-12-01 12:00 Caller 01: idea -> withdrawn; note: found another way\nComments: none\n
+7 0 Status of R-2: reported -> fixed.\nR-2 bug fixed since 2026-12-01 (was reported) NEW MOVED: Lights stay on | by Caller 02 on 2026-11-29 | no comments\n
+8 1 Refused: R-2 is fixed; it can be edited or withdrawn only while it is open.\nR-2 bug fixed since 2026-12-01 (was reported) NEW MOVED: Lights stay on | by Caller 02 on 2026-11-29 | no comments\n
+9 1 Refused: R-1 is already withdrawn.\nR-1 feature withdrawn since 2026-12-01 (was idea) NEW MOVED: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+10 1 Refused: R-1 is already withdrawn.\nR-1 feature withdrawn since 2026-12-01 (was idea) NEW MOVED: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+11 1 Refused: R-1 was withdrawn by its author, Caller 01; only the author can reopen it.\nR-1 feature withdrawn since 2026-12-01 (was idea) NEW MOVED: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+12 0 Status of R-1: withdrawn -> planned.\nR-1 feature planned since 2026-12-01 (was withdrawn) NEW MOVED: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+== status-withdraw-typical dump
+=293
+-1
++feedback.request id=1 kind=1 status=3 prev_status=8 author=1 changed_by=1 duplicate_of=0 created=1795946400 changed=1796119200 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.request id=2 kind=2 status=5 prev_status=1 author=2 changed_by=1 duplicate_of=0 created=1795946400 changed=1796115600 edited=0 commented=0 comments=0 title_complete=1 title="Lights stay on" body_complete=1 body=""
++feedback.change index=1 request=1 at=1796119201 by=1 from=1 status=8 duplicate_of=0 edits=0 note="found another way"
++feedback.change index=2 request=2 at=1796115600 by=1 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=3 request=1 at=1796119200 by=1 from=8 status=3 duplicate_of=0 edits=0 note=""
++feedback.counts requests=2 comments=0 changes=3 rejected=5
+=6
+== status-withdraw-each-typical transcript
+case status-withdraw-each-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-11-29 NEW: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+2 0 Added R-2.\nR-2 bug reported since 2026-11-29 NEW: Lights stay on | by Caller 02 on 2026-11-29 | no comments\n
+3 0 
+4 0 Added R-3.\nR-3 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+5 0 Withdrawn R-3.\nR-3 feature withdrawn since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+6 0 Added R-4.\nR-4 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+7 0 Status of R-4: idea -> accepted.\nR-4 feature accepted since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+8 0 Withdrawn R-4.\nR-4 feature withdrawn since 2026-11-29 (was accepted) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+9 0 Added R-5.\nR-5 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+10 0 Status of R-5: idea -> planned.\nR-5 feature planned since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+11 0 Withdrawn R-5.\nR-5 feature withdrawn since 2026-11-29 (was planned) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+12 0 Added R-6.\nR-6 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+13 0 Status of R-6: idea -> in_progress.\nR-6 feature in_progress since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+14 0 Withdrawn R-6.\nR-6 feature withdrawn since 2026-11-29 (was in_progress) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+15 0 Added R-7.\nR-7 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+16 0 Status of R-7: idea -> implemented.\nR-7 feature implemented since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+17 1 Refused: R-7 is implemented; it can be edited or withdrawn only while it is open.\nR-7 feature implemented since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+18 0 Added R-8.\nR-8 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+19 0 Status of R-8: idea -> declined.\nR-8 feature declined since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+20 1 Refused: R-8 is declined; it can be edited or withdrawn only while it is open.\nR-8 feature declined since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+21 0 Added R-9.\nR-9 feature idea since 2026-11-29 NEW: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+22 0 Status of R-9: idea -> duplicate of R-1.\nR-9 feature duplicate of R-1 since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+23 1 Refused: R-9 is duplicate of R-1; it can be edited or withdrawn only while it is open.\nR-9 feature duplicate of R-1 since 2026-11-29 (was idea) NEW MOVED: Moving request | by Caller 01 on 2026-11-29 | no comments\n
+== status-withdraw-each-typical dump
+=293
+-1
++feedback.request id=1 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.request id=2 kind=2 status=1 prev_status=0 author=2 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Lights stay on" body_complete=1 body=""
++feedback.request id=3 kind=1 status=8 prev_status=1 author=1 changed_by=1 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=4 kind=1 status=8 prev_status=2 author=1 changed_by=1 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=5 kind=1 status=8 prev_status=3 author=1 changed_by=1 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=6 kind=1 status=8 prev_status=4 author=1 changed_by=1 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=7 kind=1 status=5 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=8 kind=1 status=6 prev_status=1 author=1 changed_by=2 duplicate_of=0 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.request id=9 kind=1 status=7 prev_status=1 author=1 changed_by=2 duplicate_of=1 created=1795946400 changed=1795946400 edited=0 commented=0 comments=0 title_complete=1 title="Moving request" body_complete=1 body=""
++feedback.change index=1 request=3 at=1795946400 by=1 from=1 status=8 duplicate_of=0 edits=0 note=""
++feedback.change index=2 request=4 at=1795946400 by=2 from=1 status=2 duplicate_of=0 edits=0 note=""
++feedback.change index=3 request=4 at=1795946400 by=1 from=2 status=8 duplicate_of=0 edits=0 note=""
++feedback.change index=4 request=5 at=1795946400 by=2 from=1 status=3 duplicate_of=0 edits=0 note=""
++feedback.change index=5 request=5 at=1795946400 by=1 from=3 status=8 duplicate_of=0 edits=0 note=""
++feedback.change index=6 request=6 at=1795946400 by=2 from=1 status=4 duplicate_of=0 edits=0 note=""
++feedback.change index=7 request=6 at=1795946400 by=1 from=4 status=8 duplicate_of=0 edits=0 note=""
++feedback.change index=8 request=7 at=1795946400 by=2 from=1 status=5 duplicate_of=0 edits=0 note=""
++feedback.change index=9 request=8 at=1795946400 by=2 from=1 status=6 duplicate_of=0 edits=0 note=""
++feedback.change index=10 request=9 at=1795946400 by=2 from=1 status=7 duplicate_of=1 edits=0 note=""
++feedback.counts requests=9 comments=0 changes=10 rejected=3
+=6

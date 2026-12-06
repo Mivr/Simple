@@ -1,0 +1,10 @@
+case example-export-schedule
+at 1793203200
+# labourtool_examples/export_schedule_example
+call token:caller01 labour.set_contract {"person":2,"kind":"part_time","daily_hours":4,"start_date":"2026-10-01","reference_months":1,"period_start":"2026-11","break_minutes":30,"register_date":"2026-10-01","medical_date":"2026-10-01"}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000002","position":"Bar","person":2,"start_time":"22:00","end_time":"06:00"}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000005","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000004","position":"Bar","person":3,"start_time":"22:00","end_time":"06:00"}
+call token:caller01 approve_schedule {"month":"2026-11"}
+call token:caller01 export_schedule {"month":"2026-11","part":"schedule"}
+# expect person;contract;date;start;end;position;worked;night;converted;approved_on\nSam Sample;1;2026-11-06;22:00;06:00;Bar;7:30;7:30;8:34;2026-10-28\nSam Sample;1;2026-11-13;22:00;06:00;Bar;7:30;7:30;8:34;2026-10-28\n

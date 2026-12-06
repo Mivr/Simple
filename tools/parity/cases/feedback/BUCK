@@ -1,0 +1,337 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_binary(
+    name = "cases_dump_old",
+    srcs = ["src/cases_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_new",
+    srcs = ["src/cases_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+    ],
+)
+
+c_embed(name = "case_notes_unreachable", src = "cases/empty/notes_unreachable.case", symbol = "fbcase_case_notes_unreachable", max_bytes = 262144)
+
+c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initialize.case", symbol = "fbcase_case_tools_and_initialize", max_bytes = 262144)
+
+c_embed(name = "case_args_before_signed_in", src = "cases/args/args_before_signed_in.case", symbol = "fbcase_case_args_before_signed_in", max_bytes = 262144)
+
+c_embed(name = "case_args_edit_comment_withdraw", src = "cases/args/args_edit_comment_withdraw.case", symbol = "fbcase_case_args_edit_comment_withdraw", max_bytes = 262144)
+
+c_embed(name = "case_args_ids", src = "cases/args/args_ids.case", symbol = "fbcase_case_args_ids", max_bytes = 262144)
+
+c_embed(name = "case_args_list_filters", src = "cases/args/args_list_filters.case", symbol = "fbcase_case_args_list_filters", max_bytes = 262144)
+
+c_embed(name = "case_args_object_required", src = "cases/args/args_object_required.case", symbol = "fbcase_case_args_object_required", max_bytes = 262144)
+
+c_embed(name = "case_args_status", src = "cases/args/args_status.case", symbol = "fbcase_case_args_status", max_bytes = 262144)
+
+c_embed(name = "case_args_text_order", src = "cases/args/args_text_order.case", symbol = "fbcase_case_args_text_order", max_bytes = 262144)
+
+c_embed(name = "case_args_unknown_argument", src = "cases/args/args_unknown_argument.case", symbol = "fbcase_case_args_unknown_argument", max_bytes = 262144)
+
+c_embed(name = "case_create_body_limit", src = "cases/create/create_body_limit.case", symbol = "fbcase_case_create_body_limit", max_bytes = 262144)
+
+c_embed(name = "case_create_cyrillic_multi_part", src = "cases/create/create_cyrillic_multi_part.case", symbol = "fbcase_case_create_cyrillic_multi_part", max_bytes = 262144)
+
+c_embed(name = "case_create_feature_and_bug", src = "cases/create/create_feature_and_bug.case", symbol = "fbcase_case_create_feature_and_bug", max_bytes = 262144)
+
+c_embed(name = "case_create_no_person", src = "cases/create/create_no_person.case", symbol = "fbcase_case_create_no_person", max_bytes = 262144)
+
+c_embed(name = "case_create_title_limits", src = "cases/create/create_title_limits.case", symbol = "fbcase_case_create_title_limits", max_bytes = 262144)
+
+c_embed(name = "case_create_trimmed_text", src = "cases/create/create_trimmed_text.case", symbol = "fbcase_case_create_trimmed_text", max_bytes = 262144)
+
+c_embed(name = "case_create_full_list", src = "cases/capacity/create_full_list.case", symbol = "fbcase_case_create_full_list", max_bytes = 262144)
+
+c_embed(name = "case_list_duplicate_and_largest", src = "cases/list/list_duplicate_and_largest.case", symbol = "fbcase_case_list_duplicate_and_largest", max_bytes = 262144)
+
+c_embed(name = "case_list_empty_and_singular", src = "cases/list/list_empty_and_singular.case", symbol = "fbcase_case_list_empty_and_singular", max_bytes = 262144)
+
+c_embed(name = "case_list_one_more", src = "cases/list/list_one_more.case", symbol = "fbcase_case_list_one_more", max_bytes = 262144)
+
+c_embed(name = "case_list_order_and_comments", src = "cases/list/list_order_and_comments.case", symbol = "fbcase_case_list_order_and_comments", max_bytes = 262144)
+
+c_embed(name = "case_list_pages", src = "cases/list/list_pages.case", symbol = "fbcase_case_list_pages", max_bytes = 262144)
+
+c_embed(name = "case_list_seven_days", src = "cases/list/list_seven_days.case", symbol = "fbcase_case_list_seven_days", max_bytes = 262144)
+
+c_embed(name = "case_list_status_filters", src = "cases/list/list_status_filters.case", symbol = "fbcase_case_list_status_filters", max_bytes = 262144)
+
+c_embed(name = "case_list_unnamed_person", src = "cases/list/list_unnamed_person.case", symbol = "fbcase_case_list_unnamed_person", max_bytes = 262144)
+
+c_embed(name = "case_get_bug_story", src = "cases/get/get_bug_story.case", symbol = "fbcase_case_get_bug_story", max_bytes = 262144)
+
+c_embed(name = "case_get_comment_pages", src = "cases/get/get_comment_pages.case", symbol = "fbcase_case_get_comment_pages", max_bytes = 262144)
+
+c_embed(name = "case_get_duplicate", src = "cases/get/get_duplicate.case", symbol = "fbcase_case_get_duplicate", max_bytes = 262144)
+
+c_embed(name = "case_get_feature_story", src = "cases/get/get_feature_story.case", symbol = "fbcase_case_get_feature_story", max_bytes = 262144)
+
+c_embed(name = "case_get_history_twenty", src = "cases/get/get_history_twenty.case", symbol = "fbcase_case_get_history_twenty", max_bytes = 262144)
+
+c_embed(name = "case_get_incomplete_texts", src = "cases/get/get_incomplete_texts.case", symbol = "fbcase_case_get_incomplete_texts", max_bytes = 262144)
+
+c_embed(name = "case_get_largest_request", src = "cases/get/get_largest_request.case", symbol = "fbcase_case_get_largest_request", max_bytes = 262144)
+
+c_embed(name = "case_get_quiet_request", src = "cases/get/get_quiet_request.case", symbol = "fbcase_case_get_quiet_request", max_bytes = 262144)
+
+c_embed(name = "case_get_summer_time", src = "cases/get/get_summer_time.case", symbol = "fbcase_case_get_summer_time", max_bytes = 262144)
+
+c_embed(name = "case_status_duplicates", src = "cases/status/status_duplicates.case", symbol = "fbcase_case_status_duplicates", max_bytes = 262144)
+
+c_embed(name = "case_status_every_move", src = "cases/status/status_every_move.case", symbol = "fbcase_case_status_every_move", max_bytes = 262144)
+
+c_embed(name = "case_status_every_set_again", src = "cases/status/status_every_set_again.case", symbol = "fbcase_case_status_every_set_again", max_bytes = 262144)
+
+c_embed(name = "case_status_notes", src = "cases/status/status_notes.case", symbol = "fbcase_case_status_notes", max_bytes = 262144)
+
+c_embed(name = "case_status_withdraw", src = "cases/status/status_withdraw.case", symbol = "fbcase_case_status_withdraw", max_bytes = 262144)
+
+c_embed(name = "case_status_withdraw_each", src = "cases/status/status_withdraw_each.case", symbol = "fbcase_case_status_withdraw_each", max_bytes = 262144)
+
+c_embed(name = "case_write_comment_any_status", src = "cases/write/write_comment_any_status.case", symbol = "fbcase_case_write_comment_any_status", max_bytes = 262144)
+
+c_embed(name = "case_write_comment_failures", src = "cases/write/write_comment_failures.case", symbol = "fbcase_case_write_comment_failures", max_bytes = 262144)
+
+c_embed(name = "case_write_comments", src = "cases/write/write_comments.case", symbol = "fbcase_case_write_comments", max_bytes = 262144)
+
+c_embed(name = "case_write_cyrillic_comment", src = "cases/write/write_cyrillic_comment.case", symbol = "fbcase_case_write_cyrillic_comment", max_bytes = 262144)
+
+c_embed(name = "case_write_edit_keeps_order", src = "cases/write/write_edit_keeps_order.case", symbol = "fbcase_case_write_edit_keeps_order", max_bytes = 262144)
+
+c_embed(name = "case_write_edit_limits", src = "cases/write/write_edit_limits.case", symbol = "fbcase_case_write_edit_limits", max_bytes = 262144)
+
+c_embed(name = "case_write_edit_refused", src = "cases/write/write_edit_refused.case", symbol = "fbcase_case_write_edit_refused", max_bytes = 262144)
+
+c_embed(name = "case_write_edit_title_and_body", src = "cases/write/write_edit_title_and_body.case", symbol = "fbcase_case_write_edit_title_and_body", max_bytes = 262144)
+
+c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "fbcase_base_empty", max_bytes = 4194304)
+c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "fbcase_base_typical", max_bytes = 4194304)
+c_embed(name = "base_full", src = "data/base_full.dump", symbol = "fbcase_base_full", max_bytes = 4194304)
+c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "fbcase_golden_empty", max_bytes = 8388608)
+c_embed(name = "golden_sweep_empty", src = "data/golden/sweep_empty.old", symbol = "fbcase_golden_sweep_empty", max_bytes = 8388608)
+c_embed(name = "golden_sweep_typical", src = "data/golden/sweep_typical.old", symbol = "fbcase_golden_sweep_typical", max_bytes = 8388608)
+c_embed(name = "golden_args", src = "data/golden/args.old", symbol = "fbcase_golden_args", max_bytes = 8388608)
+c_embed(name = "golden_create", src = "data/golden/create.old", symbol = "fbcase_golden_create", max_bytes = 8388608)
+c_embed(name = "golden_capacity", src = "data/golden/capacity.old", symbol = "fbcase_golden_capacity", max_bytes = 8388608)
+c_embed(name = "golden_list", src = "data/golden/list.old", symbol = "fbcase_golden_list", max_bytes = 8388608)
+c_embed(name = "golden_get", src = "data/golden/get.old", symbol = "fbcase_golden_get", max_bytes = 8388608)
+c_embed(name = "golden_status", src = "data/golden/status.old", symbol = "fbcase_golden_status", max_bytes = 8388608)
+c_embed(name = "golden_write", src = "data/golden/write.old", symbol = "fbcase_golden_write", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_a", src = "data/golden/sweep_full_a.old", symbol = "fbcase_golden_sweep_full_a", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_b", src = "data/golden/sweep_full_b.old", symbol = "fbcase_golden_sweep_full_b", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_c", src = "data/golden/sweep_full_c.old", symbol = "fbcase_golden_sweep_full_c", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_d", src = "data/golden/sweep_full_d.old", symbol = "fbcase_golden_sweep_full_d", max_bytes = 8388608)
+c_embed(name = "reqtool_names", src = "data/reqtool_names.txt", symbol = "fbcase_reqtool_names", max_bytes = 16384)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/fbcase_apply.c",
+        "src/fbcase_bundle.c",
+        "src/fbcase_cases.c",
+        "src/fbcase_delta.c",
+        "src/fbcase_seeds.c",
+        "src/fbcase_text.c",
+    ],
+    headers = [
+        "fbcase_bundle.h",
+        "fbcase_cases.h",
+    ],
+    deps = [
+        ":case_args_before_signed_in",
+        ":case_args_edit_comment_withdraw",
+        ":case_args_ids",
+        ":case_args_list_filters",
+        ":case_args_object_required",
+        ":case_args_status",
+        ":case_args_text_order",
+        ":case_args_unknown_argument",
+        ":case_create_body_limit",
+        ":case_create_cyrillic_multi_part",
+        ":case_create_feature_and_bug",
+        ":case_create_full_list",
+        ":case_create_no_person",
+        ":case_create_title_limits",
+        ":case_create_trimmed_text",
+        ":case_get_bug_story",
+        ":case_get_comment_pages",
+        ":case_get_duplicate",
+        ":case_get_feature_story",
+        ":case_get_history_twenty",
+        ":case_get_incomplete_texts",
+        ":case_get_largest_request",
+        ":case_get_quiet_request",
+        ":case_get_summer_time",
+        ":case_list_duplicate_and_largest",
+        ":case_list_empty_and_singular",
+        ":case_list_one_more",
+        ":case_list_order_and_comments",
+        ":case_list_pages",
+        ":case_list_seven_days",
+        ":case_list_status_filters",
+        ":case_list_unnamed_person",
+        ":case_notes_unreachable",
+        ":case_status_duplicates",
+        ":case_status_every_move",
+        ":case_status_every_set_again",
+        ":case_status_notes",
+        ":case_status_withdraw",
+        ":case_status_withdraw_each",
+        ":case_tools_and_initialize",
+        ":case_write_comment_any_status",
+        ":case_write_comment_failures",
+        ":case_write_comments",
+        ":case_write_cyrillic_comment",
+        ":case_write_edit_keeps_order",
+        ":case_write_edit_limits",
+        ":case_write_edit_refused",
+        ":case_write_edit_title_and_body",
+        ":base_empty",
+        ":base_full",
+        ":base_typical",
+        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/fbcase_goldens.c"],
+    headers = ["fbcase_goldens.h"],
+    deps = [
+        ":golden_empty",
+        ":golden_sweep_empty",
+        ":golden_sweep_typical",
+        ":golden_args",
+        ":golden_create",
+        ":golden_capacity",
+        ":golden_list",
+        ":golden_get",
+        ":golden_status",
+        ":golden_write",
+        ":golden_sweep_full_a",
+        ":golden_sweep_full_b",
+        ":golden_sweep_full_c",
+        ":golden_sweep_full_d",
+        ":cases",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/fbcase_coverage.c"],
+    headers = ["fbcase_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/fbcase_old.c"],
+    headers = ["fbcase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "fbcase_golden_old", srcs = ["src/fbcase_golden_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = ["src/fbcase_new.c"],
+    headers = ["fbcase_new.h"],
+    deps = ["//apps/club/app:app"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/fbcase_report.c"],
+    headers = ["tests/fbcase_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/fbcase_old_check.c"],
+    headers = ["tests/fbcase_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/fbcase_new_check.c"],
+    headers = ["tests/fbcase_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_test(name = "feedback_old_empty_test", srcs = ["tests/feedback_old_empty_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_empty_test", srcs = ["tests/feedback_new_empty_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_sweep_empty_test", srcs = ["tests/feedback_old_sweep_empty_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_sweep_empty_test", srcs = ["tests/feedback_new_sweep_empty_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_sweep_typical_test", srcs = ["tests/feedback_old_sweep_typical_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_sweep_typical_test", srcs = ["tests/feedback_new_sweep_typical_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_args_test", srcs = ["tests/feedback_old_args_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_args_test", srcs = ["tests/feedback_new_args_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_create_test", srcs = ["tests/feedback_old_create_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_create_test", srcs = ["tests/feedback_new_create_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_capacity_test", srcs = ["tests/feedback_old_capacity_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_capacity_test", srcs = ["tests/feedback_new_capacity_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_list_test", srcs = ["tests/feedback_old_list_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_list_test", srcs = ["tests/feedback_new_list_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_get_test", srcs = ["tests/feedback_old_get_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_get_test", srcs = ["tests/feedback_new_get_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_status_test", srcs = ["tests/feedback_old_status_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_status_test", srcs = ["tests/feedback_new_status_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_write_test", srcs = ["tests/feedback_old_write_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_write_test", srcs = ["tests/feedback_new_write_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_sweep_full_a_test", srcs = ["tests/feedback_old_sweep_full_a_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_sweep_full_a_test", srcs = ["tests/feedback_new_sweep_full_a_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_sweep_full_b_test", srcs = ["tests/feedback_old_sweep_full_b_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_sweep_full_b_test", srcs = ["tests/feedback_new_sweep_full_b_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_sweep_full_c_test", srcs = ["tests/feedback_old_sweep_full_c_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_sweep_full_c_test", srcs = ["tests/feedback_new_sweep_full_c_test.c"], deps = [":new_check"])
+c_test(name = "feedback_old_sweep_full_d_test", srcs = ["tests/feedback_old_sweep_full_d_test.c"], deps = [":old_check"])
+c_test(name = "feedback_new_sweep_full_d_test", srcs = ["tests/feedback_new_sweep_full_d_test.c"], deps = [":new_check"])
+c_test(name = "feedback_bundle_test", srcs = ["tests/feedback_bundle_test.c"], deps = [":cases"])
+c_test(name = "feedback_cases_test", srcs = ["tests/feedback_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+c_test(name = "feedback_old_seeds_test", srcs = ["tests/feedback_old_seeds_test.c"], deps = [":old_side"])
+c_test(name = "feedback_coverage_test", srcs = ["tests/feedback_coverage_test.c"], deps = [":coverage", ":reqtool_names"])

@@ -1,0 +1,43 @@
+case list-status-filters
+at 1796119200
+at 1795341600
+call token:caller01 request_feature {"title":"Remind me of my shifts"}
+at 1795946400
+ticks 1
+call token:caller02 report_bug {"title":"Calendar shows last week's party"}
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+at 1796115600
+ticks 1
+call token:caller02 set_request_status {"id":"R-2","status":"fixed"}
+at 1796112000
+call token:caller02 set_request_status {"id":"R-1","status":"implemented"}
+# reqtool_list/a_status_word_of_either_kind_filters_both_kinds
+at 1796119200
+call token:caller01 list_requests {"status":"Implemented"}
+# expect 2 requests match status=implemented kind=any author=anyone; showing 1-2, latest status change first.\n
+# expect R-2 bug fixed since 2026-12-01 (was reported) NEW MOVED: Calendar shows last week's party | by Caller 02 on 2026-11-29 | no comments\n
+# expect R-1 feature implemented since 2026-12-01 (was idea) MOVED: Remind me of my shifts | by Caller 01 on 2026-11-22 | no comments\n
+call token:caller01 list_requests {"status":"reported"}
+# expect 1 request matches status=reported kind=any author=anyone; showing 1-1, latest status change first.\nR-3 feature idea since 2026-11-29 NEW: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+# reqtool_list/status_words_ignore_case_and_read_space_and_dash_as_underscore
+at 1796115600
+call token:caller02 set_request_status {"id":"R-3","status":"In-Progress"}
+at 1796119200
+call token:caller01 list_requests {"status":"IN PROGRESS"}
+# expect 1 request matches status=in_progress kind=any author=anyone; showing 1-1, latest status change first.\nR-3 feature in_progress since 2026-12-01 (was idea) NEW MOVED: Export sales by weekday |
+# reqtool_list/open_leaves_out_finished_requests
+at 1796115600
+call token:caller02 set_request_status {"id":"R-2","status":"declined","note":"not this season"}
+call token:caller02 set_request_status {"id":"R-1","status":"duplicate"}
+# expect duplicate_of is required when status is duplicate\n
+at 1796119200
+call token:caller01 list_requests {"status":"open","kind":"Feature"}
+# expect 1 request matches status=open kind=feature author=anyone; showing 1-1, latest status change first.\nR-3 feature in_progress since
+# reqtool_list/mine_shows_only_the_callers_requests
+call token:caller02 list_requests {"mine":true}
+# expect 1 request matches status=any kind=any author=you; showing 1-1, latest status change first.\n
+# expect R-2 bug declined since 2026-12-01 (was fixed) NEW MOVED: Calendar shows last week's party | by Caller 02 on 2026-11-29 | no comments\n
+call token:caller03 list_requests {"mine":true}
+# expect 0 requests match status=any kind=any author=you.\n
+call token:caller03 list_requests {"mine":false,"kind":"bug","status":"declined"}
+# expect 1 request matches status=declined kind=bug author=anyone; showing 1-1, latest status change first.\n

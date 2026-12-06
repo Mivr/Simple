@@ -1,0 +1,11 @@
+case get-quiet-request
+at 1796119200
+# reqtool_get/comments_from_on_a_request_without_comments_accepts_only_one
+at 1795341600
+call token:caller01 request_feature {"title":"Quiet request"}
+at 1796119200
+ticks 1
+call token:caller03 get_request {"id":"R-1","comments_from":1}
+# expect Comments: none\n
+call token:caller03 get_request {"id":"R-1","comments_from":2}
+# expect comments_from must be an integer from 1 to 1\n

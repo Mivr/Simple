@@ -1,0 +1,8 @@
+case approve-refusal-example
+at 1795766400
+# labourtool_examples/approve_refusal_example
+call token:caller01 labour.set_contract {"person":2,"kind":"part_time","start_date":"2026-10-15","daily_hours":4,"reference_months":1,"period_start":"2026-11","register_date":"2026-10-15","medical_date":"2026-10-15","break_minutes":30}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000010","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000023","position":"Bar","person":2}
+call token:caller01 approve_schedule {"month":"2026-12"}
+# expect Refused: the schedule of 2026-12 breaks 1 rule; nothing approved.\n- REST_SHORT Sam Sample (2) Sat 2026-12-05 (rule 2)\n

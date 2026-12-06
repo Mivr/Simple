@@ -1,0 +1,54 @@
+case get-history-twenty
+at 1796119200
+# reqtool_get/the_history_shows_the_creation_and_the_latest_twenty_changes
+at 1795341600
+call token:caller01 request_feature {"title":"Swinging statuses"}
+at 1795341660
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795341720
+call token:caller02 set_request_status {"id":"R-1","status":"accepted"}
+at 1795341780
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795341840
+call token:caller02 set_request_status {"id":"R-1","status":"accepted"}
+at 1795341900
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795341960
+call token:caller02 set_request_status {"id":"R-1","status":"accepted"}
+at 1795342020
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795342080
+call token:caller02 set_request_status {"id":"R-1","status":"accepted"}
+at 1795342140
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795342200
+call token:caller02 set_request_status {"id":"R-1","status":"accepted"}
+at 1795342260
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795342320
+call token:caller02 set_request_status {"id":"R-1","status":"accepted"}
+at 1795342380
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795342440
+call token:caller02 set_request_status {"id":"R-1","status":"accepted"}
+at 1795342500
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795342560
+call token:caller02 set_request_status {"id":"R-1","status":"accepted"}
+at 1795342620
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795342680
+call token:caller02 set_request_status {"id":"R-1","status":"accepted"}
+at 1795342740
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795342800
+call token:caller02 set_request_status {"id":"R-1","status":"accepted"}
+at 1795342860
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795342920
+call token:caller02 set_request_status {"id":"R-1","status":"accepted"}
+at 1796119200
+ticks 1
+call token:caller03 get_request {"id":"R-1"}
+# expect History (23):\n- 2026-11-22 12:00 Caller 01: created as idea\n- (2 earlier changes not shown)\n- 2026-11-22 12:03 Caller 02: accepted -> planned\n
+# expect - 2026-11-22 12:22 Caller 02: planned -> accepted\nComments: none\n

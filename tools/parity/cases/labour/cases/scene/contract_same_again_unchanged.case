@@ -1,0 +1,9 @@
+case contract-same-again-unchanged
+at 1796119200
+# labourtool_contract/the_same_contract_again_is_unchanged
+call token:caller01 set_contract {"person":2,"kind":"part_time","daily_hours":4,"start_date":"2026-10-01","end_date":"2026-10-31"}
+call token:caller01 labour.set_contract {"contract":1,"daily_hours":4}
+# expect Unchanged.\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to 2026-10-31 | register not yet | medical none\n
+call token:caller01 set_contract {"contract":1,"daily_hours":4}
+# expect Unchanged.\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to 2026-10-31 | register not yet | medical none\n
+call token:caller01 labour.contracts {}

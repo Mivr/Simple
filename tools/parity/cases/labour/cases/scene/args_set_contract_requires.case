@@ -1,0 +1,23 @@
+case args-set-contract-requires
+at 1796119200
+# labourtool_args/set_contract_requires_and_combines_after_merging
+call token:caller01 set_contract {}
+# expect person: required.\n
+call token:caller01 labour.set_contract {"person":2}
+# expect kind: required.\n
+call token:caller01 set_contract {"person":2,"kind":"owner"}
+# expect start_date: required.\n
+call token:caller01 labour.set_contract {"person":2,"kind":"part_time","start_date":"2026-10-01"}
+# expect daily_hours: required.\n
+call token:caller01 set_contract {"person":2,"kind":"owner","start_date":"2026-10-01","daily_hours":4}
+# expect daily_hours: give 1 to 7.75 for part_time, 8 for full_time, none for owner or civil.\n
+call token:caller01 labour.set_contract {"person":2,"kind":"full_time","start_date":"2026-10-01","daily_hours":4}
+# expect daily_hours: give 1 to 7.75 for part_time, 8 for full_time, none for owner or civil.\n
+call token:caller01 set_contract {"person":2,"kind":"part_time","start_date":"2026-10-01","daily_hours":8}
+# expect daily_hours: give 1 to 7.75 for part_time, 8 for full_time, none for owner or civil.\n
+call token:caller01 labour.set_contract {"person":2,"kind":"civil","start_date":"2026-10-01","reference_months":1}
+# expect reference_months: give 0 for owner or civil.\n
+call token:caller01 set_contract {"person":2,"kind":"part_time","start_date":"2026-10-01","daily_hours":4,"reference_months":1}
+# expect period_start: required with reference_months above 0.\n
+call token:caller01 labour.set_contract {"person":2,"kind":"part_time","start_date":"2026-10-01","daily_hours":4,"period_start":"2026-11"}
+# expect period_start: only with reference_months above 0.\n

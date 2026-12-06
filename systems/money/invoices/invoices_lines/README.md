@@ -18,7 +18,7 @@ table is printed as a number or not at all.
 | numbers and sums | `seconds_of`, `add`, `put_count`, `put_number`, `put_id` |
 | dates, times, money | `put_date`, `put_time`, `put_cents`, `put_euro`, `put_currency`, `put_amount`, `put_hex` |
 | user text | `put_user`, `put_or`, `put_person`, `put_field_names`, `text`, `text_missing`, `put_note`, `put_text_field`, `put_code` |
-| names | `field_name`, `method_name`, `kind_name`, `mime_name`, `currency_code`, `missing_bit`, `text_limit`, `incomplete_fields` |
+| names | `field_name`, `method_name`, `kind_name` (the shared `money_invoices_kind_name`: NULL pointer and length 0 for kind 0 and past the table), `mime_name`, `currency_code`, `missing_bit`, `text_limit`, `incomplete_fields` |
 | payment | `link_of`, `request_status`, `entry_live`, `pay_state`, `put_request_word`, `put_state`, `put_pay`, `put_due` |
 | lines | `put_file_line`, `put_invoice_line` |
 | checks and warnings | `put_checks`, `put_warning`, `warning_bytes`, `put_iban_warning` |

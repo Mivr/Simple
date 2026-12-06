@@ -1,0 +1,17 @@
+case args-coverage
+at 1796119200
+# labourtool_args/coverage_arguments
+call token:caller01 get_staff_coverage {"date":"2026-11-31"}
+# expect date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+call token:caller01 labour.coverage {"date":"2026-11-07","from_date":"2026-11-01"}
+# expect date: give either date or from_date and to_date.\n
+call token:caller01 get_staff_coverage {"from_date":"2026-11-01"}
+# expect to_date: required with from_date.\n
+call token:caller01 labour.coverage {"to_date":"2026-11-01"}
+# expect from_date: required with to_date.\n
+call token:caller01 get_staff_coverage {"from_date":"2026-11-02","to_date":"2026-11-01"}
+# expect to_date: must not be before from_date.\n
+call token:caller01 labour.coverage {"from_date":"2026-11-01","to_date":"2026-12-02"}
+# expect to_date: give at most 31 nights from from_date.\n
+call token:caller01 get_staff_coverage {"offset":1.5}
+# expect offset: give a whole number from 0 to 8192.\n

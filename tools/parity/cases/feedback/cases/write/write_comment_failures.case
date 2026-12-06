@@ -1,0 +1,12 @@
+case write-comment-failures
+at 1796119200
+# by the module test of the same name (write/a_failed_comment_part_answers_not_fully_stored), unreachable: needs a failed submit of the comment text; the module tests of the same name hold it
+# by the module test of the same name (write/a_failed_comment_record_changes_nothing), unreachable: needs a failed submit; the module tests of the same name hold it
+# by the module test of the same name (write/no_room_for_comments_is_refused_with_the_line), unreachable: needs 4096 comments, more steps than a case holds (4096); the module tests of the same name hold it
+# by the module test of the same name (write/a_failed_edit_part_answers_not_fully_stored), unreachable: needs a failed submit of the edited text; the module tests of the same name hold it
+# by the module test of the same name (write/a_full_history_refuses_edits_but_not_comments), unreachable: needs 4096 status changes, more steps than a case holds (4096); the module tests of the same name hold it
+at 1795946400
+call token:caller01 request_feature {"title":"Export sales by weekday","body":"Per weekday."}
+at 1796119200
+ticks 1
+call token:caller01 list_requests {}

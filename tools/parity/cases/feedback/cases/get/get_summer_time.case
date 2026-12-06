@@ -1,0 +1,7 @@
+case get-summer-time
+at 1796119200
+# reqtool_get/times_follow_summer_time
+at 1782898200
+call token:caller01 request_feature {"title":"Terrace seating"}
+call token:caller03 get_request {"id":1}
+# expect Author: Caller 01, created 2026-07-01 12:30\n

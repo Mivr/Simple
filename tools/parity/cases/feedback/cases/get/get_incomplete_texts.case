@@ -1,0 +1,16 @@
+case get-incomplete-texts
+at 1796119200
+# by the module test of the same name (get/a_request_whose_text_never_arrived_is_marked_incomplete), unreachable: a request whose text parts were not stored needs a stored record or a failed submit; the module tests of the same name hold the marks
+# by the module test of the same name (get/a_missing_title_alone_is_named_alone), unreachable: needs a stored request with a missing title; the module tests of the same name hold it
+# reqtool_get/a_missing_body_alone_is_named_alone_and_never_shown_as_empty unreachable: needs a failed submit of the body part; the module tests of the same name hold it
+# by the module test of the same name (get/an_incomplete_comment_is_shown_as_not_received), unreachable: needs a failed submit of the comment part; the module tests of the same name hold it
+# reqtool_get/sending_the_text_again_completes_the_request the edit that sends the text again; the failed first submit is not reachable
+at 1795341600
+call token:caller02 report_bug {"title":"Lights stay on","body":"All night long."}
+at 1795345200
+call token:caller02 edit_request {"id":"R-1","title":"Lights stay on","body":"All night long."}
+# expect Edited R-1 (the title and the body).\n
+at 1796119200
+ticks 1
+call token:caller03 get_request {"id":"R-1"}
+# expect History (2):\n- 2026-11-22 12:00 Caller 02: created as reported\n- 2026-11-22 13:00 Caller 02: edited the title and the body\n

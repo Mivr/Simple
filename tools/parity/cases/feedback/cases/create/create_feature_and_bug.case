@@ -1,0 +1,11 @@
+case create-feature-and-bug
+at 1796119200
+# reqtool_create/a_feature_is_added_and_answered_with_its_line
+call token:caller01 request_feature {"title":"Show tonight's guest count"}
+# expect Added R-1.\nR-1 feature idea since 2026-12-01 NEW: Show tonight's guest count | by Caller 01 on 2026-12-01 | no comments\n
+# reqtool_create/a_bug_is_reported_in_the_words_of_a_bug
+call token:caller02 feedback.report {"title":"Calendar shows last week's party as upcoming","body":"Open the calendar."}
+# expect Added R-2.\nR-2 bug reported since 2026-12-01 NEW: Calendar shows last week's party as upcoming | by Caller 02 on 2026-12-01 | no comments\n
+# by the module test of the same name (create/the_record_reaches_the_log_before_the_title_and_body_parts), unreachable: counts the facts the old tool submitted; the state both sides fold is compared line for line after every case, and a body of three parts is stored here
+call token:caller02 report_bug {"title":"Door code screen freezes","body":"012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"}
+call token:caller01 get_request {"id":3}

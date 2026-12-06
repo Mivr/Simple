@@ -1,0 +1,76 @@
+case status-every-set-again
+at 1796119200
+at 1795946400
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+call token:caller02 report_bug {"title":"Lights stay on"}
+at 1796119200
+ticks 1
+# reqtool_status/every_status_set_again_is_refused
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-3","status":"idea"}
+# expect Refused: R-3 is already 
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-4","status":"accepted"}
+call token:caller03 set_request_status {"id":"R-4","status":"accepted"}
+# expect Refused: R-4 is already 
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-5","status":"planned"}
+call token:caller03 set_request_status {"id":"R-5","status":"planned"}
+# expect Refused: R-5 is already 
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-6","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-6","status":"in_progress"}
+# expect Refused: R-6 is already 
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-7","status":"implemented"}
+call token:caller03 set_request_status {"id":"R-7","status":"implemented"}
+# expect Refused: R-7 is already 
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-8","status":"declined"}
+call token:caller03 set_request_status {"id":"R-8","status":"declined"}
+# expect Refused: R-8 is already 
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-9","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-9","status":"duplicate","duplicate_of":"R-1"}
+# expect Refused: R-9 is already 
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-10","status":"reported"}
+# expect Refused: R-10 is already 
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-11","status":"confirmed"}
+call token:caller03 set_request_status {"id":"R-11","status":"confirmed"}
+# expect Refused: R-11 is already 
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-12","status":"planned"}
+call token:caller03 set_request_status {"id":"R-12","status":"planned"}
+# expect Refused: R-12 is already 
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-13","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-13","status":"in_progress"}
+# expect Refused: R-13 is already 
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-14","status":"fixed"}
+call token:caller03 set_request_status {"id":"R-14","status":"fixed"}
+# expect Refused: R-14 is already 
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-15","status":"declined"}
+call token:caller03 set_request_status {"id":"R-15","status":"declined"}
+# expect Refused: R-15 is already 
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-16","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-16","status":"duplicate","duplicate_of":"R-1"}
+# expect Refused: R-16 is already 
