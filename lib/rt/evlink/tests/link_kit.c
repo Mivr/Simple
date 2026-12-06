@@ -29,13 +29,13 @@ static _Alignas(8) evplan_kind g_kinds[KIT_PLANS][KIT_KINDS];
 static _Alignas(8) evplan_ref g_refs[KIT_PLANS][KIT_REFS];
 static _Alignas(8) evplan_instance g_instances[KIT_PLANS][KIT_INSTANCES];
 
-bool kit_start(void) {
+bool link_kit_start(void) {
     if (simfs_storage_bytes(KIT_FILES, KIT_DATA_CAP) > KIT_STORE_BYTES) return false;
     simrng_seed(&g_rng, 7);
     return simfs_init(&g_fs, g_store, sizeof g_store, KIT_FILES, KIT_DATA_CAP);
 }
 
-simfs_t *kit_fs(void) {
+simfs_t *link_kit_fs(void) {
     return &g_fs;
 }
 
@@ -43,7 +43,7 @@ static core_str_t kit_name(void) {
     return core_str_from_cstr("links");
 }
 
-uint64_t kit_file_size(void) {
+uint64_t link_kit_file_size(void) {
     ports_kfs_t port = simfs_port(&g_fs);
     size_t size = 0;
     ports_kfs_err_t err = port.ops->read_all(port.ctx, kit_name(), NULL, 0, &size);
@@ -58,7 +58,7 @@ bool kit_read(uint64_t offset, unsigned char *into, uint32_t count) {
 
 bool kit_flip_file_byte(uint64_t offset) {
     ports_kfs_t port = simfs_port(&g_fs);
-    uint64_t size = kit_file_size();
+    uint64_t size = link_kit_file_size();
     size_t got = 0;
     if (size > sizeof g_copy || offset >= size) return false;
     if (port.ops->read_at(port.ctx, kit_name(), 0, g_copy, (size_t)size, &got) != PORTS_KFS_OK) return false;
@@ -68,7 +68,7 @@ bool kit_flip_file_byte(uint64_t offset) {
 
 bool kit_truncate_file(uint64_t size) {
     ports_kfs_t port = simfs_port(&g_fs);
-    uint64_t full = kit_file_size();
+    uint64_t full = link_kit_file_size();
     size_t got = 0;
     if (full > sizeof g_copy || size > full) return false;
     if (port.ops->read_at(port.ctx, kit_name(), 0, g_copy, (size_t)full, &got) != PORTS_KFS_OK) return false;
@@ -160,7 +160,7 @@ evlink_rc kit_open(kit_host *host, const evplan *plan) {
     return kit_write_open(host);
 }
 
-evlink_rc kit_replay(kit_host *host, const evplan *plan) {
+evlink_rc link_kit_replay(kit_host *host, const evplan *plan) {
     return kit_walk(host, plan, true);
 }
 

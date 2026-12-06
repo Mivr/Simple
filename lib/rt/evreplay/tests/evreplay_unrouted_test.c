@@ -38,7 +38,7 @@ static bool refuse_ask(void) {
 
 static bool one_group(bool refused_first) {
     host_setup setup = kit_setup(&replay_app);
-    if (!kit_start() || !host_open(&setup)) return false;
+    if (!replay_kit_start() || !host_open(&setup)) return false;
     if (refused_first && (!refuse_ask() || !deliver_mark())) return false;
     if (!refused_first && (!deliver_mark() || !refuse_ask())) return false;
     if (!host_commit()) return false;
@@ -48,7 +48,7 @@ static bool one_group(bool refused_first) {
 
 static evreplay_rc replay_with(const ev_application *application) {
     evreplay_config config = kit_config(application);
-    return kit_replay(&config, &report);
+    return replay_kit_replay(&config, &report);
 }
 
 static bool noted_group(void) {
@@ -56,7 +56,7 @@ static bool noted_group(void) {
     kit_ask refused = kit_ask_of(1, 10, ASK_REFUSE);
     kit_ask noted = kit_ask_of(NOTE_KEY + 2u, 40, ASK_FORWARD);
     kit_ask plain = kit_ask_of(2, 20, ASK_FORWARD);
-    if (!kit_start() || !host_open(&setup)) return false;
+    if (!replay_kit_start() || !host_open(&setup)) return false;
     if (!host_push(&refused) || !host_push(&noted) || !host_push(&plain)) return false;
     if (!host_run_idle()) return false;
     host_close();

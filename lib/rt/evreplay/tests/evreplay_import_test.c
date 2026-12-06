@@ -14,7 +14,7 @@ static kit_model model;
 static evreplay_rc replay_mode(bool fold_only) {
     evreplay_config config = kit_config(&replay_app);
     config.fold_only = fold_only;
-    return kit_replay(&config, &report);
+    return replay_kit_replay(&config, &report);
 }
 
 static bool imported_groups(void) {
@@ -33,7 +33,7 @@ static bool imported_groups(void) {
 }
 
 static bool converted_file(bool ended) {
-    if (!kit_start() || !conv_create() || !imported_groups()) return false;
+    if (!replay_kit_start() || !conv_create() || !imported_groups()) return false;
     if (ended && !conv_end_import(2)) return false;
     conv_close();
     return true;
@@ -66,7 +66,7 @@ static void t_unfinished_import_is_import(ctest_t *test) {
     CHECK_EQ_I64(test, report.links, EVLINK_IMPORT);
     CHECK_EQ_U64(test, report.imported, IMPORTED_RECORDS);
     CHECK_EQ_U64(test, report.offset, RAWFILE_HEADER_BYTES);
-    CHECK(test, kit_start());
+    CHECK(test, replay_kit_start());
     CHECK(test, conv_create());
     conv_close();
     CHECK_EQ_I64(test, replay_mode(false), EVREPLAY_IMPORT);

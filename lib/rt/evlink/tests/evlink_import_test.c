@@ -20,7 +20,7 @@ static unsigned char g_payload[64];
 static void fresh_links(ctest_t *test, bool replay) {
     const evplan *plan;
     evlink_args args;
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     plan = kit_plan(0, &pair_application);
     CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
     g_open_bytes = evlink_body(&g_host.links, g_open, BODY_CAP);

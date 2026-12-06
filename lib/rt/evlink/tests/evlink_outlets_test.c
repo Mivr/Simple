@@ -13,7 +13,7 @@ static void open_with(ctest_t *test, const ev_application *application) {
 }
 
 static void t_prior_outlet_without_step_group_is_false(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     open_with(test, &pair_application);
     open_with(test, &pair_application);
     CHECK_EQ_U64(test, evlink_last_step_group(&g_host.links), 0);
@@ -23,7 +23,7 @@ static void t_prior_outlet_without_step_group_is_false(ctest_t *test) {
 }
 
 static void t_prior_outlet_is_the_set_of_the_open_in_force_at_last_step_group(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     open_with(test, &pair_application);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 2), RAWFILE_OK);
     open_with(test, &pair_noted_application);
@@ -36,7 +36,7 @@ static void t_prior_outlet_is_the_set_of_the_open_in_force_at_last_step_group(ct
 }
 
 static void t_prior_outlet_across_opens_without_step_group_between(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     open_with(test, &pair_application);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
     open_with(test, &pair_noted_application);
@@ -48,7 +48,7 @@ static void t_prior_outlet_across_opens_without_step_group_between(ctest_t *test
 }
 
 static void t_prior_outlet_across_opens_with_step_group_between(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     open_with(test, &pair_application);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
     open_with(test, &pair_noted_application);
@@ -62,7 +62,7 @@ static void t_prior_outlet_across_opens_with_step_group_between(ctest_t *test) {
 }
 
 static void t_step_refused_is_a_prior_outlet_of_every_system(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     open_with(test, &pair_application);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
     open_with(test, &pair_application);
@@ -72,7 +72,7 @@ static void t_step_refused_is_a_prior_outlet_of_every_system(ctest_t *test) {
 
 static void t_last_step_group_skips_open_groups(ctest_t *test) {
     uint64_t group;
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     open_with(test, &pair_application);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 2), RAWFILE_OK);
     group = rawfile_synced_end(&g_host.file);

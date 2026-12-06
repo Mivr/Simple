@@ -59,7 +59,7 @@ static void expect_route(uint16_t from, uint16_t from_kind, uint16_t into, uint1
 static uint32_t written_open(ctest_t *test, const ev_application *application) {
     const evplan *plan;
     uint32_t count;
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     plan = kit_plan(0, application);
     CHECK(test, plan != NULL);
     CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);

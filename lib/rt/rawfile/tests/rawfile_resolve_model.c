@@ -20,6 +20,10 @@ static uint64_t load(const unsigned char *bytes, uint32_t count) {
     return value;
 }
 
+static uint32_t load_crc(const unsigned char *bytes) {
+    return (uint32_t)bytes[0] | ((uint32_t)bytes[1] << 8) | ((uint32_t)bytes[2] << 16) | ((uint32_t)bytes[3] << 24);
+}
+
 uint32_t model_origin_bytes(const rawfile_record *record) {
     if (record->head.len > MODEL_LARGEST_PAYLOAD) return 0;
     return MODEL_PAYLOAD_AT + (record->head.len + 7u) / 8u * 8u;
@@ -59,7 +63,7 @@ static bool head_names(const unsigned char *origin, const rawfile_record *record
 }
 
 static bool content_same(const unsigned char *origin, const rawfile_record *record, uint32_t want) {
-    uint32_t crc = (uint32_t)load(origin, 4);
+    uint32_t crc = load_crc(origin);
     if (crc != side_crc32c(origin + 4, want - 4u)) return false;
     if (record->payload == NULL) return crc == record->origin.crc;
     return memcmp(record->payload, origin + MODEL_PAYLOAD_AT, record->head.len) == 0;
