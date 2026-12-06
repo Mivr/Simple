@@ -14,7 +14,7 @@ static kit_record g_records[RECORDS_CAP];
 
 static const evplan *trio_file(ctest_t *test) {
     const evplan *plan;
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     plan = kit_plan(0, &trio_application);
     CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
     return plan;

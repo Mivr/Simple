@@ -11,12 +11,12 @@ static _Alignas(16) unsigned char store[KIT_STORE_BYTES];
 static unsigned char copy[KIT_FILE_MAX];
 static simfs_t files;
 
-bool kit_start(void) {
+bool replay_kit_start(void) {
     if (simfs_storage_bytes(KIT_FILES, KIT_DATA_CAP) > KIT_STORE_BYTES) return false;
     return simfs_init(&files, store, sizeof store, KIT_FILES, KIT_DATA_CAP);
 }
 
-simfs_t *kit_fs(void) {
+simfs_t *replay_kit_fs(void) {
     return &files;
 }
 
@@ -32,7 +32,7 @@ static core_str_t mark_name(void) {
     return core_str_from_cstr("events.poisoned");
 }
 
-uint64_t kit_file_size(void) {
+uint64_t replay_kit_file_size(void) {
     ports_kfs_t port = kit_port();
     size_t size = 0;
     ports_kfs_err_t err = port.ops->read_all(port.ctx, kit_name(), NULL, 0, &size);
@@ -42,7 +42,7 @@ uint64_t kit_file_size(void) {
 bool kit_file_bytes(unsigned char *into, uint64_t cap, uint64_t *size) {
     ports_kfs_t port = kit_port();
     size_t got = 0;
-    *size = kit_file_size();
+    *size = replay_kit_file_size();
     if (*size > cap) return false;
     return port.ops->read_at(port.ctx, kit_name(), 0, into, (size_t)*size, &got) == PORTS_KFS_OK && got == *size;
 }
