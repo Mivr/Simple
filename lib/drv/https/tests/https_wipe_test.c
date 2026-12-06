@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/https/tests/fixture.h"
 
-enum { PROBE_BYTES = 448, PROBE_DEPTH = 8, SECRET_COUNT = 5 };
+enum { PROBE_BYTES = 384, PROBE_DEPTH = 10, SECRET_COUNT = 5 };
 
 static const char FILE_TEXT[] = "ALPHA_TOKEN=alpha-token-0123456789-wxyz\nALPHA_TOKEN_HOSTS=alpha.example\n"
                                 "CLIENT_ID=client-one\nCLIENT_ID_HOSTS=alpha.example\n"

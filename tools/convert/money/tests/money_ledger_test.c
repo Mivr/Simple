@@ -185,6 +185,7 @@ static void t_a_rejection_waits_behind_the_held_entry(ctest_t *test) {
     old_ledger_rejected_t rejected = {ENTRY, NIGHT, OLD_LEDGER_ADD_ENTRY + 1u, 15, 1, 0};
     kit_text text = {OLD_LEDGER_TEXT_SET, 0, ENTRY, OLD_LEDGER_TEXT_ENTRY_NOTE, NOTE, 255};
     convert_report report;
+    money_ledger_entry_added added;
     CHECK(test, kit_reset());
     kit_log(OLD_LEDGER_ENTRY_ADDED, 0, &old, sizeof old);
     kit_log(OLD_LEDGER_REJECTED, 0, &rejected, sizeof rejected);
@@ -192,7 +193,8 @@ static void t_a_rejection_waits_behind_the_held_entry(ctest_t *test) {
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
     CHECK(test, kit_read() > 0);
     CHECK(test, kit_find(MONEY_LEDGER_ENTRY_ADDED, 0) < kit_find(MONEY_LEDGER_REJECTED, 0));
-    CHECK_EQ_U64(test, ((const money_ledger_entry_added *)kit_payload(MONEY_LEDGER_ENTRY_ADDED, 0))->note_bytes, sizeof NOTE - 1u);
+    memcpy(&added, kit_payload(MONEY_LEDGER_ENTRY_ADDED, 0), sizeof added);
+    CHECK_EQ_U64(test, added.note_bytes, sizeof NOTE - 1u);
 }
 
 static void t_a_note_in_a_later_group_stops(ctest_t *test) {

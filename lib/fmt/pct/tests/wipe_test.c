@@ -11,7 +11,7 @@
 #include "ctest/ctest.h"
 #include "lib/fmt/pct/pct.h"
 
-enum { PROBE_BYTES = 448, TRIPLE = 3, STORE_BYTES = 64 };
+enum { PROBE_BYTES = 384, TRIPLE = 3, STORE_BYTES = 64 };
 
 static char STORE[STORE_BYTES];
 static uint8_t NEEDLE[TRIPLE];
@@ -49,9 +49,17 @@ static bool use_area(volatile uint8_t *area, const uint8_t *needle, size_t lengt
     return area_holds(area, needle, length);
 }
 
-static bool probe_third(const uint8_t *needle, size_t length) {
+static bool probe_fourth(const uint8_t *needle, size_t length) {
     volatile uint8_t area[PROBE_BYTES];
     return use_area(area, needle, length);
+}
+
+static bool (*volatile g_probe_fourth)(const uint8_t *needle, size_t length) = probe_fourth;
+
+static bool probe_third(const uint8_t *needle, size_t length) {
+    volatile uint8_t area[PROBE_BYTES];
+    bool deeper = g_probe_fourth(needle, length);
+    return use_area(area, needle, length) || deeper;
 }
 
 static bool (*volatile g_probe_third)(const uint8_t *needle, size_t length) = probe_third;

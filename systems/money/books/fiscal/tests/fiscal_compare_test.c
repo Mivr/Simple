@@ -220,14 +220,22 @@ static bool replace_till_mid_month(void) {
     return bench_add_device(&retired) && bench_add_device(&added);
 }
 
-static void t_two_tills_of_one_register_in_a_month_are_summed(ctest_t *test) {
+static bool put_first_till(void) {
     books_fiscal_report_set first = bench_payments(printed_of(TILL), CASH, 0);
-    books_fiscal_report_set second = bench_payments(printed_of(4), 0, CARD);
     books_fiscal_report_set first_vat = bench_vat(printed_of(TILL), TIPS, CASH - TIPS);
-    books_fiscal_report_set second_vat = bench_vat(printed_of(4), 0, CARD);
     first.amounts[FISCAL_PAY_STORNO] = REFUNDS;
+    return put_till(&first, &first_vat);
+}
+
+static bool put_second_till(void) {
+    books_fiscal_report_set second = bench_payments(printed_of(4), 0, CARD);
+    books_fiscal_report_set second_vat = bench_vat(printed_of(4), 0, CARD);
+    return put_till(&second, &second_vat);
+}
+
+static void t_two_tills_of_one_register_in_a_month_are_summed(ctest_t *test) {
     CHECK(test, reset() && replace_till_mid_month() && put_journal_sums(JOURNAL, JOURNAL_CASH));
-    CHECK(test, put_till(&first, &first_vat) && put_till(&second, &second_vat));
+    CHECK(test, put_first_till() && put_second_till());
     CHECK(test, compare(BOOKS_REGISTER_BAR));
     CHECK_EQ_U64(test, compared.pos_devices, 2);
     CHECK_EQ_I64(test, compared.payments[FISCAL_PAY_TOTAL], TOTAL);

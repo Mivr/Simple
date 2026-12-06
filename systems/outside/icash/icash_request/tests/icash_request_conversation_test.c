@@ -109,15 +109,23 @@ static void t_an_unknown_effect_is_never_repeated_on_its_own(ctest_t *test) {
     CHECK_EQ_U64(test, bench_session()->login_open, 0);
 }
 
-static void t_refold_gives_the_same_state(ctest_t *test) {
-    icash_request_session folded;
+static bool items_built(void) {
     icash_arg arg = bench_arg();
     bench_sent sent;
+    return bench_built(ICASH_OP_ITEMS, &arg, &sent);
+}
+
+static bool bad_signature_stepped(void) {
     outcall_done bad = bench_done_of(BENCH_CALL, ICASH_OP_ITEMS, OUTCALL_OUTCOME_UNAUTHORIZED, ICASH_ANSWER_BAD_SIGNATURE);
+    return bench_step_done(&bad) == EVTEST_OK;
+}
+
+static void t_refold_gives_the_same_state(ctest_t *test) {
+    icash_request_session folded;
     CHECK(test, bench_open() && asked());
     CHECK(test, done_with(1, OUTCALL_OUTCOME_OK, ICASH_ANSWER_LOGGED_IN));
-    CHECK(test, bench_built(ICASH_OP_ITEMS, &arg, &sent));
-    CHECK(test, bench_step_done(&bad) == EVTEST_OK);
+    CHECK(test, items_built());
+    CHECK(test, bad_signature_stepped());
     folded = *bench_session();
     CHECK_EQ_I64(test, folded.last_nonce, BENCH_NOW + ICASH_REQUEST_NONCE_BUMP_S);
     CHECK(test, evtest_kit_refold(bench_kit()) == EVTEST_OK);

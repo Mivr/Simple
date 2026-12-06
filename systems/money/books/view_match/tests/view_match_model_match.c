@@ -73,15 +73,17 @@ static void each_line(const model_state *state, const books_answered *answered, 
     model_put("\n");
 }
 
-void model_each(const model_state *state, const books_answered *answered) {
+static void each_money_line(const model_state *state, uint32_t match) {
     const recon_member *members[RECON_MATCH_MEMBERS_MAX];
+    if (model_members(state, match, members) > 0u) model_money_line(state, members[0]->kind, members[0]->ref);
+}
+
+void model_each(const model_state *state, const books_answered *answered) {
     model_put("Made ");
     model_u64(answered->count);
     model_put(" matches:\n");
     for (uint32_t position = 0; position < answered->count; position++) each_line(state, answered, answered->match + position);
-    for (uint32_t position = 0; position < answered->count; position++) {
-        if (model_members(state, answered->match + position, members) > 0u) model_money_line(state, members[0]->kind, members[0]->ref);
-    }
+    for (uint32_t position = 0; position < answered->count; position++) each_money_line(state, answered->match + position);
 }
 
 void model_match_refused(const model_state *state, const books_answered *answered) {
@@ -222,5 +224,33 @@ void model_void_refused(const books_answered *answered) {
         void_rejected(answered);
     } else {
         model_put("Not voided: the change could not be recorded.\n");
+    }
+}
+
+void model_listed(const model_state *state, const books_match_member *member, const model_why *why) {
+    if (member->kind == BOOKS_MEMBER_REASON) {
+        model_put("reason ");
+        model_why_words(state, why);
+        return;
+    }
+    if (member->kind == BOOKS_MEMBER_CASH) {
+        model_put("cash ");
+        model_u64(member->ref);
+    } else {
+        model_item(member->kind, member->ref);
+    }
+    if (member->kind != BOOKS_MEMBER_LINE && member->kind != BOOKS_MEMBER_CASH) return;
+    model_put(" ");
+    model_signed(state, member->kind, member->ref);
+}
+
+void model_match_items(const model_state *state, uint32_t match) {
+    const recon_member *members[RECON_MATCH_MEMBERS_MAX];
+    size_t count = model_members(state, match, members);
+    for (size_t place = 0; place < count; place++) {
+        books_match_member entry = {.ref = members[place]->ref, .kind = members[place]->kind};
+        model_why why = {members[place]->reason, members[place]->undocumented, members[place]->night, 0};
+        if (place > 0u) model_put(", ");
+        model_listed(state, &entry, &why);
     }
 }

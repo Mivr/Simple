@@ -6,7 +6,7 @@
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/cred/tests/credfx.h"
 
-enum { PROBE_BYTES = 448, PAYLOAD_ROOM = 80, TEXT_MOST = 256 };
+enum { PROBE_BYTES = 384, PAYLOAD_ROOM = 80, TEXT_MOST = 256 };
 
 static const char g_piece[] = "-not-real-";
 static const char g_run[] = "FakeTok3n-not";
@@ -74,9 +74,25 @@ static bool use_area(volatile unsigned char *area, const char *needle) {
     return area_holds(area, needle);
 }
 
-static bool probe_twelfth(const char *needle) {
+static bool probe_fourteenth(const char *needle) {
     volatile unsigned char area[PROBE_BYTES];
     return use_area(area, needle);
+}
+
+static bool (*volatile g_probe_fourteenth)(const char *needle) = probe_fourteenth;
+
+static bool probe_thirteenth(const char *needle) {
+    volatile unsigned char area[PROBE_BYTES];
+    bool deeper = g_probe_fourteenth(needle);
+    return use_area(area, needle) || deeper;
+}
+
+static bool (*volatile g_probe_thirteenth)(const char *needle) = probe_thirteenth;
+
+static bool probe_twelfth(const char *needle) {
+    volatile unsigned char area[PROBE_BYTES];
+    bool deeper = g_probe_thirteenth(needle);
+    return use_area(area, needle) || deeper;
 }
 
 static bool (*volatile g_probe_twelfth)(const char *needle) = probe_twelfth;

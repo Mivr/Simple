@@ -14,6 +14,7 @@ typedef struct {
     uint32_t next_range;
     uint16_t current;
     bool head_seen;
+    evcat_line expected;
 } lock_walk;
 
 static evcat_lock_rc lock_fail(lock_walk *walk, evcat_lock_rc result, uint16_t entry, const evcat_line *expected) {
@@ -31,23 +32,21 @@ static bool scope_token(const evcat_token *token) {
 
 static evcat_lock_rc first_line(lock_walk *walk, const uint8_t *bytes, size_t len) {
     evcat_tokens split;
-    evcat_line expected;
     bool grammar = evcat_split_tokens(bytes, len, &split) && split.count == FIRST_TOKENS;
     grammar = grammar && evcat_token_is(&split.tokens[0], "lock") && evcat_token_is(&split.tokens[1], "1");
     grammar = grammar && evcat_token_name(&split.tokens[2]) && scope_token(&split.tokens[3]);
     if (!grammar) return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
-    if (evcat_first_line(walk->catalog, &expected) && evcat_line_holds(&expected, bytes, len)) return EVCAT_LOCK_OK;
-    return lock_fail(walk, EVCAT_LOCK_SCOPE, EVCAT_NO_INDEX, &expected);
+    if (evcat_first_line(walk->catalog, &walk->expected) && evcat_line_holds(&walk->expected, bytes, len)) return EVCAT_LOCK_OK;
+    return lock_fail(walk, EVCAT_LOCK_SCOPE, EVCAT_NO_INDEX, &walk->expected);
 }
 
 static evcat_lock_rc ranges_done(lock_walk *walk) {
-    evcat_line expected;
     const ev_entry *entry;
     if (walk->current == EVCAT_NO_INDEX) return EVCAT_LOCK_OK;
     entry = walk->catalog->entries[walk->current];
     if (walk->next_range >= evcat_range_count(entry)) return EVCAT_LOCK_OK;
-    bool built = evcat_range_line(entry, walk->next_range, &expected);
-    return lock_fail(walk, EVCAT_LOCK_RANGE_CHANGED, walk->current, built ? &expected : NULL);
+    bool built = evcat_range_line(entry, walk->next_range, &walk->expected);
+    return lock_fail(walk, EVCAT_LOCK_RANGE_CHANGED, walk->current, built ? &walk->expected : NULL);
 }
 
 static bool catalog_names(const ev_catalog *catalog, const evcat_token *token) {
@@ -59,14 +58,13 @@ static bool catalog_names(const ev_catalog *catalog, const evcat_token *token) {
 
 static evcat_lock_rc entry_identity(lock_walk *walk, const evcat_tokens *split, uint16_t index, const uint8_t *bytes) {
     const ev_entry *entry = walk->catalog->entries[index];
-    evcat_line expected;
     if (!evcat_token_names(&split->tokens[1], entry->name)) {
         bool elsewhere = catalog_names(walk->catalog, &split->tokens[1]);
         return lock_fail(walk, elsewhere ? EVCAT_LOCK_ENTRY_REORDERED : EVCAT_LOCK_ENTRY_REMOVED, index, NULL);
     }
     size_t len = (size_t)(split->tokens[2].bytes + split->tokens[2].len - bytes);
-    if (!evcat_entry_line(entry, index, &expected) || !evcat_line_holds(&expected, bytes, len)) {
-        return lock_fail(walk, EVCAT_LOCK_ENTRY_CHANGED, index, &expected);
+    if (!evcat_entry_line(entry, index, &walk->expected) || !evcat_line_holds(&walk->expected, bytes, len)) {
+        return lock_fail(walk, EVCAT_LOCK_ENTRY_CHANGED, index, &walk->expected);
     }
     walk->next_entry++;
     walk->current = index;
@@ -87,24 +85,22 @@ static evcat_lock_rc entry_line(lock_walk *walk, const evcat_tokens *split, cons
 }
 
 static evcat_lock_rc range_line(lock_walk *walk, const evcat_tokens *split, const uint8_t *bytes, size_t len) {
-    evcat_line expected;
     const ev_entry *entry;
     bool part = evcat_token_is(&split->tokens[1], "field") || evcat_token_is(&split->tokens[1], "record");
     bool grammar = split->count == RANGE_TOKENS && part && evcat_token_name(&split->tokens[2]);
     grammar = grammar && evcat_token_signed(&split->tokens[3]) && evcat_token_signed(&split->tokens[4]);
     if (!grammar || walk->current == EVCAT_NO_INDEX) return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
     entry = walk->catalog->entries[walk->current];
-    if (!evcat_range_line(entry, walk->next_range, &expected)) {
+    if (!evcat_range_line(entry, walk->next_range, &walk->expected)) {
         return lock_fail(walk, EVCAT_LOCK_RANGE_CHANGED, walk->current, NULL);
     }
-    if (!evcat_line_holds(&expected, bytes, len)) return lock_fail(walk, EVCAT_LOCK_RANGE_CHANGED, walk->current, &expected);
+    if (!evcat_line_holds(&walk->expected, bytes, len)) return lock_fail(walk, EVCAT_LOCK_RANGE_CHANGED, walk->current, &walk->expected);
     walk->next_range++;
     return EVCAT_LOCK_OK;
 }
 
 static evcat_lock_rc head_line(lock_walk *walk, const evcat_tokens *split, const uint8_t *bytes, size_t len) {
     uint64_t count = 0;
-    evcat_line expected;
     evcat_lock_rc ranges_verdict;
     bool grammar = split->count == HEAD_TOKENS && evcat_token_unsigned(&split->tokens[1], UINT16_MAX, &count);
     if (!grammar || !evcat_token_hex(&split->tokens[2])) return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
@@ -112,14 +108,14 @@ static evcat_lock_rc head_line(lock_walk *walk, const evcat_tokens *split, const
     if (ranges_verdict != EVCAT_LOCK_OK) return ranges_verdict;
     if (walk->next_entry < walk->catalog->entry_count) {
         uint16_t missing = (uint16_t)walk->next_entry;
-        bool built = evcat_entry_line(walk->catalog->entries[missing], missing, &expected);
-        return lock_fail(walk, EVCAT_LOCK_STALE, missing, built ? &expected : NULL);
+        bool built = evcat_entry_line(walk->catalog->entries[missing], missing, &walk->expected);
+        return lock_fail(walk, EVCAT_LOCK_STALE, missing, built ? &walk->expected : NULL);
     }
     walk->head_seen = true;
-    if (evcat_head_line(walk->catalog, walk->catalog->entry_count, &expected) && evcat_line_holds(&expected, bytes, len)) {
+    if (evcat_head_line(walk->catalog, walk->catalog->entry_count, &walk->expected) && evcat_line_holds(&walk->expected, bytes, len)) {
         return EVCAT_LOCK_OK;
     }
-    return lock_fail(walk, EVCAT_LOCK_STALE, EVCAT_NO_INDEX, &expected);
+    return lock_fail(walk, EVCAT_LOCK_STALE, EVCAT_NO_INDEX, &walk->expected);
 }
 
 static evcat_lock_rc body_line(lock_walk *walk, const uint8_t *bytes, size_t len) {

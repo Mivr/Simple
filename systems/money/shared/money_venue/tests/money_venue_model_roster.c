@@ -232,13 +232,12 @@ static unsigned open_heads(const money_venue_held *entry, const money_venue_defa
 }
 
 static unsigned keep_rows(const money_venue_roster *model, const money_venue_defaults *defaults, money_venue_held *entry) {
-    money_venue_row kept[ROWS];
     unsigned count = 0;
     for (int index = 0; index < entry->n_rows && index < ROWS; index++) {
-        if (shown_row(model, defaults, &entry->row[index], &kept[count])) count++;
+        money_venue_row row = entry->row[index];
+        if (shown_row(model, defaults, &row, &entry->row[count])) count++;
     }
-    memset(entry->row, 0, sizeof entry->row);
-    memcpy(entry->row, kept, count * sizeof kept[0]);
+    memset(&entry->row[count], 0, sizeof entry->row - count * sizeof entry->row[0]);
     return count;
 }
 

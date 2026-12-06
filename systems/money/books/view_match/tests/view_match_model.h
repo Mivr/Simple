@@ -110,6 +110,8 @@ void model_apply(const model_state *state, const model_call *call);
 void model_apply_closed(const books_answered *answered);
 void model_matched(const model_state *state, const model_call *call);
 void model_each(const model_state *state, const books_answered *answered);
+void model_listed(const model_state *state, const books_match_member *member, const model_why *why);
+void model_match_items(const model_state *state, uint32_t match);
 void model_match_refused(const model_state *state, const books_answered *answered);
 void model_dissolved(const model_state *state, const model_call *call);
 void model_unmatch_refused(const model_state *state, const books_answered *answered);

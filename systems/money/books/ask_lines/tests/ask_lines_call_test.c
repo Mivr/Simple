@@ -22,15 +22,16 @@ static bench_scene scene_of(const char *arguments) {
     return scene;
 }
 
-static const books_answered *direct_answer(void) {
-    if (capture.commits != 1u || capture.reserved_kind != BOOKS_ANSWERED_LINES) return NULL;
-    if (capture.reserved_bytes < sizeof(books_answered)) return NULL;
-    return (const books_answered *)capture.bytes;
+static bool direct_answer(books_answered *answered) {
+    if (capture.commits != 1u || capture.reserved_kind != BOOKS_ANSWERED_LINES) return false;
+    if (capture.reserved_bytes < sizeof(books_answered)) return false;
+    memcpy(answered, capture.bytes, sizeof *answered);
+    return true;
 }
 
 static bool direct_says(uint8_t outcome) {
-    const books_answered *answered = direct_answer();
-    return answered != NULL && answered->outcome == outcome;
+    books_answered answered;
+    return direct_answer(&answered) && answered.outcome == outcome;
 }
 
 static bool direct_drops(const call_request *call) {
@@ -173,16 +174,17 @@ static void t_lines_range_errors_in_order(ctest_t *test) {
 static void t_an_unknown_time_reads_the_first_months(ctest_t *test) {
     call_request call = bench_call(LINES_TOOL, 2);
     bench_scene scene = scene_of(empty_object);
-    const books_answered *answered = NULL;
+    books_answered answered;
+    bool answers = false;
     CHECK(test, world());
     bench_direct(&scene, &call, INT64_MIN, &capture);
-    answered = direct_answer();
-    CHECK(test, answered != NULL && answered->from_day == BOOKS_DAY_MIN);
-    CHECK(test, answered != NULL && answered->to_day == bench_day("2000-01-31"));
+    answers = direct_answer(&answered);
+    CHECK(test, answers && answered.from_day == BOOKS_DAY_MIN);
+    CHECK(test, answers && answered.to_day == bench_day("2000-01-31"));
     call = bench_call(ACCOUNTS_TOOL, 2);
     bench_direct(&scene, &call, INT64_MAX, &capture);
-    answered = direct_answer();
-    CHECK(test, answered != NULL && answered->month_day == bench_day("2099-12-01"));
+    answers = direct_answer(&answered);
+    CHECK(test, answers && answered.month_day == bench_day("2099-12-01"));
 }
 
 CTEST_SUITE("ask_lines_call", {"an_envelope_out_of_range_is_dropped", t_an_envelope_out_of_range_is_dropped},

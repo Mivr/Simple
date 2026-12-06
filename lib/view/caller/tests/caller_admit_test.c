@@ -92,16 +92,25 @@ static void t_enforce_ok_empty_email_is_refused(ctest_t *test) {
     expect_refused(test, enforce(KIT_OK, KIT_IDENTITY_EMAIL, NULL), CALLER_ADMIT_REFUSED, kit_no_email);
 }
 
-static void t_enforce_email_of_254_bytes_passes_and_255_is_refused(ctest_t *test) {
+static void expect_email_of_254_bytes_passes(ctest_t *test) {
     char email[HTTP_EMAIL_MAX + 2];
     memset(email, 'a', sizeof email - 1u);
     memcpy(email + HTTP_EMAIL_MAX - 12, "@example.org", 12);
     email[HTTP_EMAIL_MAX] = 0;
     expect_email(test, enforce(KIT_OK, KIT_IDENTITY_EMAIL, email), email);
-    email[HTTP_EMAIL_MAX - 12] = 'a';
+}
+
+static void expect_email_of_255_bytes_is_refused(ctest_t *test) {
+    char email[HTTP_EMAIL_MAX + 2];
+    memset(email, 'a', sizeof email - 1u);
     memcpy(email + HTTP_EMAIL_MAX - 11, "@example.org", 13);
     CHECK_EQ_U64(test, strlen(email), HTTP_EMAIL_MAX + 1);
     expect_refused(test, enforce(KIT_OK, KIT_IDENTITY_EMAIL, email), CALLER_ADMIT_REFUSED, kit_no_email);
+}
+
+static void t_enforce_email_of_254_bytes_passes_and_255_is_refused(ctest_t *test) {
+    expect_email_of_254_bytes_passes(test);
+    expect_email_of_255_bytes_is_refused(test);
 }
 
 static void t_enforce_forged_verdicts_are_forged(ctest_t *test) {
@@ -148,14 +157,23 @@ static void t_log_without_claim_is_no_caller(ctest_t *test) {
     expect_refused(test, logged(KIT_SIGNATURE, KIT_IDENTITY_NONE, NULL, ""), CALLER_ADMIT_NONE, kit_no_caller);
 }
 
-static void t_log_claim_of_254_bytes_passes_and_255_is_no_caller(ctest_t *test) {
+static void expect_claim_of_254_bytes_passes(ctest_t *test) {
     char claim[HTTP_CLAIM_MAX + 2];
     memset(claim, 'b', sizeof claim - 1u);
     claim[HTTP_CLAIM_MAX] = 0;
     expect_email(test, logged(KIT_EXPIRED, KIT_IDENTITY_NONE, NULL, claim), claim);
-    claim[HTTP_CLAIM_MAX] = 'b';
+}
+
+static void expect_claim_of_255_bytes_is_no_caller(ctest_t *test) {
+    char claim[HTTP_CLAIM_MAX + 2];
+    memset(claim, 'b', sizeof claim - 1u);
     claim[HTTP_CLAIM_MAX + 1] = 0;
     expect_refused(test, logged(KIT_EXPIRED, KIT_IDENTITY_NONE, NULL, claim), CALLER_ADMIT_NONE, kit_no_caller);
+}
+
+static void t_log_claim_of_254_bytes_passes_and_255_is_no_caller(ctest_t *test) {
+    expect_claim_of_254_bytes_passes(test);
+    expect_claim_of_255_bytes_is_no_caller(test);
 }
 
 static void t_log_reserved_claim_is_admitted_as_today(ctest_t *test) {

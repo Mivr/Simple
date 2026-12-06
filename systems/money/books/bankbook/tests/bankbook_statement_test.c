@@ -21,6 +21,17 @@ static bool october(void) {
     return bench_open() && bench_october();
 }
 
+static void check_answered(ctest_t *test, uint64_t subject, uint64_t added) {
+    books_answered answered = bench_answered();
+    CHECK_EQ_U64(test, answered.subject, subject);
+    CHECK_EQ_U64(test, answered.added, added);
+}
+
+static uint64_t answered_subject(void) {
+    books_answered answered = bench_answered();
+    return answered.subject;
+}
+
 static void t_a_new_statement_gets_the_next_id_and_a_retry_makes_nothing(ctest_t *test) {
     books_submit_statement statement = november();
     CHECK(test, october());
@@ -28,12 +39,11 @@ static void t_a_new_statement_gets_the_next_id_and_a_retry_makes_nothing(ctest_t
     CHECK_EQ_U64(test, bench_book()->n_statements, 2);
     CHECK_EQ_U64(test, bankbook_statement(bench_book(), 2)->statement, 2);
     CHECK_EQ_U64(test, bankbook_statement(bench_book(), 2)->closing_cents, 130000);
-    CHECK_EQ_U64(test, bench_answered().subject, 2);
-    CHECK_EQ_U64(test, bench_answered().added, 1);
+    check_answered(test, 2, 1);
     statement.source = BOOKS_STATEMENT_TYPED;
     statement.file = 12;
     CHECK_EQ_U64(test, put(&statement), BENCH_NOTHING);
-    CHECK_EQ_U64(test, bench_answered().subject, 2);
+    CHECK_EQ_U64(test, answered_subject(), 2);
     CHECK_EQ_U64(test, bench_book()->n_statements, 2);
 }
 

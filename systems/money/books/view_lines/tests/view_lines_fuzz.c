@@ -26,6 +26,7 @@ typedef struct {
     uint8_t reserved[3];
     uint32_t tail_bytes;
     _Alignas(8) unsigned char tail[RESULTS_MAX * sizeof(books_line_result)];
+    books_line_result results[RESULTS_MAX];
 } fuzz_call;
 
 static uint16_t pick_tool(fuzz_cursor *source) {
@@ -80,6 +81,7 @@ static void batch_results(fuzz_cursor *source, fuzz_call *call) {
         result.stopped_field = fuzz_byte(source) % 4u == 0 ? (uint8_t)fuzz_pick(source, 6) : 0u;
         result.stopped_reason = (uint8_t)fuzz_pick(source, 16);
         memcpy(call->tail + place * sizeof result, &result, sizeof result);
+        call->results[place] = result;
     }
 }
 
@@ -168,7 +170,7 @@ static bool check_kit(const fuzz_call *call) {
     core_str_t text;
     bool is_error = false;
     bool sized = !call->is_batch || call->tail_bytes == (uint32_t)call->batch.line_count * sizeof(books_line_result);
-    evtest_rc result = !sized ? EVTEST_ARG : call->is_batch ? lines_deliver_batch(&call->batch, (const books_line_result *)call->tail, true)
+    evtest_rc result = !sized ? EVTEST_ARG : call->is_batch ? lines_deliver_batch(&call->batch, call->results, true)
                                       : lines_deliver(&call->answered, call->tail, call->tail_bytes, true);
     if (result != EVTEST_OK) return false;
     expected = expected_of(call);

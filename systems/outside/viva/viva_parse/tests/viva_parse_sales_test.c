@@ -122,6 +122,19 @@ static void t_every_status_letter_is_mapped(ctest_t *test) {
     for (uint32_t index = 0; index < 8; index++) CHECK_EQ_U64(test, sale_at(index).status, codes[index]);
 }
 
+static void check_the_three_tip_sales(ctest_t *test) {
+    bank_cardpay_sale first = sale_at(0);
+    bank_cardpay_sale second = sale_at(1);
+    bank_cardpay_sale third = sale_at(2);
+    CHECK_EQ_I64(test, first.amount_cents, 880);
+    CHECK_EQ_I64(test, first.tip_cents, 80);
+    CHECK_EQ_I64(test, second.tip_cents, 0);
+    CHECK_EQ_I64(test, second.commission_cents, 0);
+    CHECK_EQ_I64(test, third.amount_cents, 1250);
+    CHECK_EQ_U64(test, third.type, 5);
+    CHECK_EQ_U64(test, third.terminal, 16000001);
+}
+
 static void t_tips_null_tips_and_numbers_as_strings_are_read(ctest_t *test) {
     static sale_text rows[3];
     viva_arg arg = bench_window_arg();
@@ -135,13 +148,7 @@ static void t_tips_null_tips_and_numbers_as_strings_are_read(ctest_t *test) {
     rows[2].fields[ROW_TERMINAL].value = "'16000001'";
     rows[2].fields[ROW_CURRENCY].value = "978";
     CHECK_EQ_U64(test, parse_rows(&arg, rows, 3).commands, 3);
-    CHECK_EQ_I64(test, sale_at(0).amount_cents, 880);
-    CHECK_EQ_I64(test, sale_at(0).tip_cents, 80);
-    CHECK_EQ_I64(test, sale_at(1).tip_cents, 0);
-    CHECK_EQ_I64(test, sale_at(1).commission_cents, 0);
-    CHECK_EQ_I64(test, sale_at(2).amount_cents, 1250);
-    CHECK_EQ_U64(test, sale_at(2).type, 5);
-    CHECK_EQ_U64(test, sale_at(2).terminal, 16000001);
+    check_the_three_tip_sales(test);
 }
 
 static void t_a_refund_with_a_parent_carries_the_parent_flag(ctest_t *test) {

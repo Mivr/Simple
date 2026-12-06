@@ -118,19 +118,31 @@ static void t_refused_steps_replay_the_same(ctest_t *test) {
     CHECK(test, kit_states_match(&model));
 }
 
-static void t_refold_after_a_refusal_rebuilds_state(ctest_t *test) {
+static bool refused_then_forwarded(void) {
     host_setup setup = kit_setup(&replay_app);
-    evreplay_config config = kit_config(&replay_app);
-    rawfile_record add;
-    count_add fixed;
     kit_ask asks[2];
     asks[0] = kit_ask_of(1, 10, ASK_REFUSE);
     asks[1] = kit_ask_of(2, 20, ASK_FORWARD);
-    CHECK(test, run_asks(&setup, asks, 2));
-    CHECK(test, kit_find_record((kit_wanted){RAWFILE_EVENT, FRONT + 1u, FRONT_ADD, 0}, &add));
+    return run_asks(&setup, asks, 2);
+}
+
+static uint64_t front_add_serial(void) {
+    rawfile_record add;
+    count_add fixed;
+    if (!kit_find_record((kit_wanted){RAWFILE_EVENT, FRONT + 1u, FRONT_ADD, 0}, &add)) return 0;
     memcpy(&fixed, add.payload, sizeof fixed);
-    CHECK_EQ_U64(test, fixed.serial, 1);
-    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
+    return fixed.serial;
+}
+
+static evreplay_rc replay_of_the_app(void) {
+    evreplay_config config = kit_config(&replay_app);
+    return replay_kit_replay(&config, &report);
+}
+
+static void t_refold_after_a_refusal_rebuilds_state(ctest_t *test) {
+    CHECK(test, refused_then_forwarded());
+    CHECK_EQ_U64(test, front_add_serial(), 1);
+    CHECK_EQ_I64(test, replay_of_the_app(), EVREPLAY_SAME);
 }
 
 static void t_stamps_going_back_in_time_replay_the_same(ctest_t *test) {
@@ -180,26 +192,30 @@ static bool blob_file(void) {
     return run_asks(&setup, asks, 3);
 }
 
-static void t_step_that_read_a_blob_replays_the_same_with_the_same_window(ctest_t *test) {
+static void check_blob_replays(ctest_t *test, uint64_t reply_offset) {
     evreplay_config config = kit_config(&replay_app);
+    config.blobs = kit_blob_window;
+    config.blob_context = kit_blob_bytes();
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
+    kit_blob_bytes()[0] ^= 0x01;
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_DIFFERENT);
+    CHECK_EQ_U64(test, report.offset, reply_offset);
+    CHECK_EQ_U64(test, report.byte, TOTAL_AT);
+    kit_blob_bytes()[0] ^= 0x01;
+    config.blobs = NULL;
+    config.blob_context = NULL;
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_DIFFERENT);
+    CHECK_EQ_U64(test, report.offset, reply_offset);
+}
+
+static void t_step_that_read_a_blob_replays_the_same_with_the_same_window(ctest_t *test) {
     rawfile_record reply;
     desk_reply fixed;
     CHECK(test, blob_file());
     CHECK(test, kit_find_record((kit_wanted){RAWFILE_EVENT, FRONT + 1u, DESK_REPLY, 0}, &reply));
     memcpy(&fixed, reply.payload, sizeof fixed);
     CHECK_EQ_I64(test, fixed.total, app_blob_total(kit_blob_bytes(), KIT_BLOB_BYTES));
-    config.blobs = kit_blob_window;
-    config.blob_context = kit_blob_bytes();
-    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
-    kit_blob_bytes()[0] ^= 0x01;
-    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_DIFFERENT);
-    CHECK_EQ_U64(test, report.offset, reply.offset);
-    CHECK_EQ_U64(test, report.byte, TOTAL_AT);
-    kit_blob_bytes()[0] ^= 0x01;
-    config.blobs = NULL;
-    config.blob_context = NULL;
-    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_DIFFERENT);
-    CHECK_EQ_U64(test, report.offset, reply.offset);
+    check_blob_replays(test, reply.offset);
 }
 
 static kit_ask reader_ask(uint8_t key, uint8_t amount, uint16_t reads) {

@@ -122,20 +122,28 @@ static core_str_t full_page(size_t first) {
     return fx_answer(rows, D1_PARSE_EVENTS_PAGE);
 }
 
-static void t_gaps_continue_across_two_pages_from_the_last_issued_id(ctest_t *test) {
-    fx_row rows[1];
+static uint8_t first_full_page(d1_done_page *done) {
     d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK);
+    return parse_events(&arg, full_page(100), done);
+}
+
+static uint8_t page_after(d1_done_page *done) {
+    fx_row rows[1];
+    d1_arg_page arg = page_arg(1, done->flags);
+    memcpy(arg.after_row, done->last_row, sizeof arg.after_row);
+    memcpy(arg.after_issued, done->last_issued, sizeof arg.after_issued);
+    rows[0] = evening_row(200);
+    return parse_events(&arg, fx_answer(rows, 1), done);
+}
+
+static void t_gaps_continue_across_two_pages_from_the_last_issued_id(ctest_t *test) {
     d1_done_page done;
     CHECK(test, bench_open());
-    CHECK_EQ_U64(test, parse_events(&arg, full_page(100), &done), OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, first_full_page(&done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, done.rows, D1_PARSE_EVENTS_PAGE);
     CHECK_EQ_U64(test, bench_total(), BRANDS + PER_ROW * D1_PARSE_EVENTS_PAGE + 1);
     CHECK(test, row_records_at(BRANDS + PER_ROW, 101, fx_numbered_id(prefix, 100)));
-    arg = page_arg(1, done.flags);
-    memcpy(arg.after_row, done.last_row, sizeof arg.after_row);
-    memcpy(arg.after_issued, done.last_issued, sizeof arg.after_issued);
-    rows[0] = evening_row(200);
-    CHECK_EQ_U64(test, parse_events(&arg, fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, page_after(&done), OUTCALL_OUTCOME_OK);
     CHECK(test, row_records_at(0, 200, fx_numbered_id(prefix, 149)));
 }
 
