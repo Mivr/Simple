@@ -221,3 +221,17 @@ static const ev_entry *const chain_entry_list[] = {
 
 const ev_catalog chain_catalog = {.name = "chain.link", .scope = 1, .entries = chain_entry_list,
                                   .entry_count = CHAIN_KINDS};
+
+const ev_entry counts_blank_entry = {.name = "counts.blank", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY};
+
+static const ev_entry *const counts_blank_entries[] = {
+    &counts_add_entry, &counts_added_entry, &counts_refused_entry, &roll_present_entry, &counts_blank_entry};
+
+const ev_catalog counts_blank_catalog = {.name = "tally.counts", .scope = 1, .entries = counts_blank_entries,
+                                         .entry_count = 5, .libraries = listed_roll, .library_count = 1};
+
+static const ev_entry *const foreign_blank_entries[] = {
+    &counts_add_entry, &counts_added_entry, &counts_refused_entry, &counts_blank_entry};
+
+const ev_catalog kiosk_foreign_blank_catalog = {.name = "kiosk.foreign", .scope = EV_SCOPE_FOREIGN,
+                                                .entries = foreign_blank_entries, .entry_count = 4};
