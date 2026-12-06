@@ -1,0 +1,13 @@
+case args-set-contract-days
+at 1796119200
+# labourtool_args/set_contract_day_errors_name_the_argument
+call token:caller01 set_contract {"start_date":"2026-02-30"}
+# expect start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+call token:caller01 labour.set_contract {"start_date":""}
+# expect start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+call token:caller01 set_contract {"end_date":"2100-01-01"}
+# expect end_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+call token:caller01 labour.set_contract {"register_date":7}
+# expect register_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+call token:caller01 set_contract {"medical_date":"2026-1-01"}
+# expect medical_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n

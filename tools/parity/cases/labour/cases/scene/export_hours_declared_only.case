@@ -1,0 +1,13 @@
+case export-hours-declared-only
+at 1793203200
+# labourtool_schedule/the_hours_export_holds_declared_shifts_and_periods_only
+call token:caller01 labour.set_contract {"person":2,"kind":"part_time","daily_hours":4,"start_date":"2026-10-01","reference_months":1,"period_start":"2026-11","break_minutes":30,"register_date":"2026-10-01","medical_date":"2026-10-01"}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000002","position":"Bar","person":2,"start_time":"22:00","end_time":"06:00"}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000005","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000004","position":"Bar","person":3,"start_time":"22:00","end_time":"06:00"}
+at 1799136000
+ticks 6
+call token:caller01 export_schedule {"month":"2026-11","part":"hours"}
+# expect person;contract;date;start;end;confirmed;worked;night;converted\nSam Sample;1;2026-11-06;22:00;06:00;yes;7:30;7:30;8:34\nSam Sample;1;2026-11-13;22:00;06:00;planned;7:30;7:30;8:34\nperson;contract;period_from;period_to;norm;worked;night;converted;difference;findings\nSam Sample;1;2026-11-01;2026-11-30;84:00;15:00;15:00;17:08;-66:52;BELOW_NORM TIMES_NOT_CONFIRMED\n
+call token:caller01 labour.export {"month":"2026-11","part":"hours","offset":2}
+# expect person;contract;date;start;end;confirmed;worked;night;converted\nperson;contract;period_from;period_to;norm;worked;night;converted;difference;findings\nSam Sample;1;2026-11-01;2026-11-30;84:00;15:00;15:00;17:08;-66:52;BELOW_NORM TIMES_NOT_CONFIRMED\n

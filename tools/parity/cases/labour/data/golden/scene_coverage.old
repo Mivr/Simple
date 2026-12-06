@@ -1,0 +1,39 @@
+== coverage-night-without-receipts-scene transcript
+case coverage-night-without-receipts-scene
+1 0 Shifts of Bar now count as bar staff.\nPositions: bar Bar; door none; others not counted.\n
+2 0 Shifts of Door now count as door staff.\nPositions: bar Bar; door Door; others not counted.\n
+3 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to open | register 2026-10-01 | medical 2026-10-01 | break 30 min\n
+4 0 Added Bar 1.\n2026-11-06 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000002\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+5 0 Night 2026-11-10 (Tuesday): no receipts.\n
+6 0 Night 2026-11-06 (Friday): no receipts.\n
+== coverage-night-without-receipts-scene dump
+=320
+-1
++shifts.event id=a2000000000040008000000000000002 start=1793995200 end=1794024000 state=2 rows=1
+-1
++shifts.row event=a2000000000040008000000000000002 position=1 slot=1 flags=7 person=2 start_offset=0 end_offset=0 pay_cents=5000
++shifts.counts events=1 series=0 notes=0 rejected=0 unapplied=0
++contracts.contract id=1 kind=1 reference_months=0 person=2 start_day=20727 end_day=0 daily_minutes=240 break_minutes=30 flags=0 register_day=20727 medical_day=20727 period_start_day=0 position=0
++contracts.role position=1 role=1
++contracts.role position=2 role=2
++contracts.counts contracts=1 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+=4
+== coverage-default-range-scene transcript
+case coverage-default-range-scene
+1 0 Shifts of Bar now count as bar staff.\nPositions: bar Bar; door none; others not counted.\n
+2 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to open | register 2026-10-01 | medical 2026-10-01 | break 30 min\n
+3 0 Added Bar 1.\n2026-11-06 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000002\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+4 0 Coverage 2026-11-04 to 2026-11-10: 0 nights with receipts, 0 fail, 0 incomplete.\n
+5 0 Coverage 2026-11-04 to 2026-11-08: 0 nights with receipts, 0 fail, 0 incomplete.\n
+6 0 Coverage 2026-11-04 to 2026-11-08: 0 nights with receipts, 0 fail, 0 incomplete.\n
+== coverage-default-range-scene dump
+=320
+-1
++shifts.event id=a2000000000040008000000000000002 start=1793995200 end=1794024000 state=2 rows=1
+-1
++shifts.row event=a2000000000040008000000000000002 position=1 slot=1 flags=7 person=2 start_offset=0 end_offset=0 pay_cents=5000
++shifts.counts events=1 series=0 notes=0 rejected=0 unapplied=0
++contracts.contract id=1 kind=1 reference_months=0 person=2 start_day=20727 end_day=0 daily_minutes=240 break_minutes=30 flags=0 register_day=20727 medical_day=20727 period_start_day=0 position=0
++contracts.role position=1 role=1
++contracts.counts contracts=1 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+=4

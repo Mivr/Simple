@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evplan/tests/box.h"
@@ -105,7 +106,20 @@ static void binds_set(kit_app *kit, const uint8_t *chunk) {
     kit_instance(kit, &place)->bind_count = (uint16_t)(chunk[2] % (KIT_BINDS + 1));
 }
 
-static const mutation MUTATIONS[] = {row_kinds, row_counts, route_set, refs_set, sizes_set, states_set, binds_set};
+static void blank_set(kit_app *kit, const uint8_t *chunk) {
+    bool demo = strcmp(kit->application.name, "demo") == 0 || strcmp(kit->application.name, "fleet") == 0;
+    ev_system *kiosk = kit_system(kit, DEMO_KIOSK);
+    if (!demo || chunk[1] % 2u == 0) return;
+    kit_subsystem(kit, DEMO_TALLY, 0)->catalog = &counts_blank_catalog;
+    kiosk->foreign = &kiosk_foreign_blank_catalog;
+    kit->copies[DEMO_KIOSK].inputs[1] = (ev_kind_ref){FOREIGN_COUNTS_NOTED, &counts_blank_entry};
+    kiosk->input_count = 2;
+    kit->routes[4] = (ev_route){DEMO_KIOSK, FOREIGN_COUNTS_NOTED, DEMO_TALLY, COUNTS_NOTED, &counts_blank_entry, false};
+    kit->application.route_count = (uint16_t)(chunk[2] % 2u == 0 ? 5 : kit->application.route_count);
+}
+
+static const mutation MUTATIONS[] = {row_kinds, row_counts, route_set, refs_set, sizes_set, states_set, binds_set,
+                                     blank_set};
 
 static uint32_t row_refs(const evplan *plan, uint16_t system, uint16_t kind) {
     const evplan_kind *row = evplan_kind_of(plan, system, kind);
@@ -120,6 +134,39 @@ static uint32_t row_refs(const evplan *plan, uint16_t system, uint16_t kind) {
     return refs;
 }
 
+static uint64_t model_sum(uint64_t base, uint64_t extra) {
+    return base > UINT64_MAX - extra ? UINT64_MAX : base + extra;
+}
+
+static uint64_t model_record(const ev_entry *entry) {
+    uint64_t payload = (uint64_t)entry->fixed_bytes + entry->tail_max_bytes;
+    return 48u + (payload + 7u) / 8u * 8u;
+}
+
+static uint64_t model_routed(const evplan_kind *row) {
+    uint64_t record = model_record(row->entry);
+    uint64_t running = record + 16u < 72u ? 72u : record + 16u;
+    if ((row->flags & EVPLAN_ROUTED_IN) == 0) return 0;
+    return model_sum(row->bound, running - record);
+}
+
+static void check_bound_row(const evplan *plan, uint16_t system, uint16_t kind) {
+    const evplan_kind *row = evplan_kind_of(plan, system, kind);
+    if (row == NULL || row->entry == NULL) return;
+    if (row->handler_count == 0) require(row->bound == model_record(row->entry));
+    require(evplan_step_bound(plan, system, kind, false) == ((row->flags & EVPLAN_INPUT) != 0 ? row->bound : 0));
+    if (kind == EV_KIND_STEP_REFUSED) return;
+    require(evplan_step_bound(plan, system, kind, true) == model_routed(row));
+}
+
+static void check_bounds(const evplan *plan) {
+    for (uint16_t system = 0; system < evplan_system_count(plan); system++) {
+        for (uint32_t kind = 0; kind < EV_SCOPE_COUNT * EV_SCOPE_KINDS; kind += kind % 8u == 7u ? EV_SCOPE_KINDS - 7u : 1u) {
+            check_bound_row(plan, system, (uint16_t)kind);
+        }
+    }
+}
+
 static void check_tables(const evplan *plan, const evplan_counts *need) {
     uint32_t refs = 0;
     for (uint16_t system = 0; system < evplan_system_count(plan); system++) {
@@ -132,6 +179,7 @@ static void check_tables(const evplan *plan, const evplan_counts *need) {
         }
     }
     require(refs == need->refs && evplan_ref_at(plan, need->refs) == NULL);
+    check_bounds(plan);
 }
 
 static void check_mode(const kit_app *kit, evwire_mode mode) {

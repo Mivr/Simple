@@ -150,6 +150,14 @@ their answer in `money_invoices_link`; the list with its filters and `cash_candi
 built by `invoices_ask`, `view_list` and the books from these selectors), and `the_pay_state_is_asked_only_after_the_date_rules`
 (it counts calls of a request callback; the module has none).
 
+## Kind names (T705a, ruling BU2)
+
+`money_invoices_kind_name(kind)` holds the names of the invoice kinds once ("invoice", "credit_note", "debit_note", "proforma"
+for 1 to 4); kind 0 and any kind past the table give a NULL pointer and length 0. `invoices_lines_kind_name` returns it as it is;
+`books_labels_invoice_kind_word` turns the empty answer into an empty text with a non-NULL pointer, as before. Tests:
+`money_invoices_kinds_test` (every kind 0 to 255). `tests/mutate.sh <worktree>` mutates the bound check and the kind-0 check of
+`src/money_invoices_kinds.c`; each must fail a directed test (there is no fuzz case: the function reads no state).
+
 ## Checks run
 
 - Tests: 99 in 12 test targets, release and sanitizers (module 6, fold 14, refused 10, select 9, review 7, notify 8, list 5,

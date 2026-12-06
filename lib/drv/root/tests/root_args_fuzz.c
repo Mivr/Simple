@@ -56,9 +56,9 @@ static bool open_place(void *context, uint8_t place, const char *path, ports_kfs
     return true;
 }
 
-static void say(void *context, bool error, core_str_t line) {
+static void say(void *context, const root_said *line) {
     (void)context;
-    require(error && line.len > 0);
+    require(line->error && line->line.len > 0);
     lines_said++;
 }
 
@@ -81,7 +81,7 @@ static void take_raw(fuzz_bytes *bytes, char *word) {
 
 static int take_words(fuzz_bytes *bytes) {
     int count = 0;
-    memset(word_bytes, 0, sizeof word_bytes);
+    for (uint32_t index = 0; index < WORDS_MOST; index++) memset(word_bytes[index], 0, WORD_BYTES);
     while (bytes->position < bytes->size && bytes->data[bytes->position] != SPLIT_BYTE && count < WORDS_MOST) {
         uint8_t chosen = bytes->data[bytes->position++];
         word_list[count] = word_bytes[count];

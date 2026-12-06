@@ -1,0 +1,21 @@
+case args-report
+at 1796119200
+# labourtool_args/report_arguments
+call token:caller01 get_labour_report {"month":"2026-13"}
+# expect month: give a month as YYYY-MM.\n
+call token:caller01 labour.report {"month":"1999-12"}
+# expect month: give a month as YYYY-MM.\n
+call token:caller01 get_labour_report {"to_month":"2026"}
+# expect to_month: give a month as YYYY-MM.\n
+call token:caller01 labour.report {"person":"x@example.test"}
+# expect person: give a person id or email from people.\n
+call token:caller01 get_labour_report {"offset":8193}
+# expect offset: give a whole number from 0 to 8192.\n
+call token:caller01 labour.report {"offset":-1}
+# expect offset: give a whole number from 0 to 8192.\n
+call token:caller01 get_labour_report {"month":"2026-11","to_month":"2026-10"}
+# expect to_month: must not be before month.\n
+call token:caller01 labour.report {"month":"2026-11","to_month":"2027-03"}
+# expect to_month: give at most four months from month.\n
+call token:caller01 get_labour_report {"month":"2026-11","to_month":"2026-10","offset":9000}
+# expect offset: give a whole number from 0 to 8192.\n

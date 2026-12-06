@@ -12,7 +12,7 @@ static evreplay_report report;
 
 static evreplay_rc replay_with(const ev_application *application) {
     evreplay_config config = kit_config(application);
-    return kit_replay(&config, &report);
+    return replay_kit_replay(&config, &report);
 }
 
 static void t_different_reports_offset_and_byte(ctest_t *test) {
@@ -47,7 +47,7 @@ static bool cut_file(bool keep_rest, uint64_t *input_offset) {
     host_setup setup = kit_setup(&replay_app);
     kit_ask first = kit_ask_of(11, 20, ASK_FORWARD);
     kit_ask cut = kit_ask_of(12, 30, ASK_FORWARD);
-    if (!kit_start() || !host_open(&setup) || !host_push(&first) || !host_run_idle()) return false;
+    if (!replay_kit_start() || !host_open(&setup) || !host_push(&first) || !host_run_idle()) return false;
     *input_offset = host_synced_end();
     return host_cut_step(&cut, keep_rest);
 }

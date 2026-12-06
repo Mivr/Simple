@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "rootserve",
+    srcs = [
+        "src/rootserve_drivers.c",
+        "src/rootserve_open.c",
+        "src/rootserve_places.c",
+        "src/rootserve_settle.c",
+        "src/rootserve_turn.c",
+    ],
+    headers = ["rootserve.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/clock:clock",
+        "//lib/drv/https:https",
+        "//lib/drv/loop:loop",
+        "//lib/drv/rootslots:rootslots",
+        "//lib/drv/secrets:secrets",
+        "//lib/drv/socket:socket",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)

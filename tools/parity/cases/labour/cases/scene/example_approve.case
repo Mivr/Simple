@@ -1,0 +1,35 @@
+case example-approve
+at 1795766400
+# labourtool_examples/approve_example
+call token:caller01 set_contract {"person":1,"kind":"owner","start_date":"2025-03-01"}
+call token:caller01 labour.set_contract {"person":2,"kind":"part_time","start_date":"2026-10-15","daily_hours":4,"reference_months":1,"period_start":"2026-11","register_date":"2026-10-15","medical_date":"2026-10-15","break_minutes":30}
+call token:caller01 labour.set_contract {"person":3,"kind":"part_time","start_date":"2026-10-15","daily_hours":4,"reference_months":1,"period_start":"2026-11","register_date":"2026-10-15","medical_date":"2026-10-15","break_minutes":30}
+call token:caller01 labour.set_contract {"person":4,"kind":"part_time","start_date":"2026-10-15","daily_hours":4,"reference_months":1,"period_start":"2026-11","register_date":"2026-10-15","medical_date":"2026-10-15","break_minutes":30}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000010","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000011","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000012","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000013","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000014","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000015","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000016","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000017","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000010","position":"Bar","person":3}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000011","position":"Bar","person":3}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000012","position":"Bar","person":3}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000013","position":"Bar","person":3}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000014","position":"Bar","person":3}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000015","position":"Bar","person":3}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000017","position":"Bar","person":3}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000010","position":"Bar","person":4}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000011","position":"Bar","person":4}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000012","position":"Bar","person":4}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000013","position":"Bar","person":4}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000014","position":"Bar","person":4}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000015","position":"Bar","person":4}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000018","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000019","position":"Bar","person":3}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000020","position":"Bar","person":3}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000021","position":"Bar","person":4}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000022","position":"Bar","person":4}
+call token:caller01 approve_schedule {"month":"2026-12"}
+# expect Approved the schedule of 2026-12: 26 shifts, #:~ planned.\n

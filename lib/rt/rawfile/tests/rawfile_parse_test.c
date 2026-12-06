@@ -91,7 +91,7 @@ static void t_parse_reads_an_event_record(ctest_t *test) {
 }
 
 static void t_parse_reads_a_received_record(ctest_t *test) {
-    rawfile_origin origin = {4, 123, 4567};
+    rawfile_origin origin = {4, 123, 4567, 0};
     rawfile_record record;
     uint32_t size = put_event(2, &origin, 3);
     CHECK_EQ_U64(test, size, 72);
@@ -191,7 +191,7 @@ static void t_parse_refuses_a_len_above_the_payload_cap(ctest_t *test) {
 }
 
 static void t_parse_refuses_bad_received_origins(ctest_t *test) {
-    rawfile_origin origin = {4, 1, 64};
+    rawfile_origin origin = {4, 1, 64, 0};
     CHECK(test, put_event(2, &origin, 0) == 64 && parses(64));
     CHECK(test, !parses_with(12, 0));
     CHECK(test, !parses_with(12, 2));

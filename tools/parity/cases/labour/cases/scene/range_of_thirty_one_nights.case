@@ -1,0 +1,7 @@
+case range-of-thirty-one-nights
+at 1796119200
+# labourtool_args/a_range_of_thirty_one_nights_and_four_months_is_accepted
+call token:caller01 get_staff_coverage {"from_date":"2026-11-01","to_date":"2026-12-01"}
+# expect Coverage 2026-11-01 to 2026-12-01: 0 nights with receipts, 0 fail, 0 incomplete.
+call token:caller01 labour.report {"month":"2026-11","to_month":"2027-02"}
+# expect Labour report 2026-11 to 2027-02: 0 declared people.

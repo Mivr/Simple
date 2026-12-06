@@ -1,0 +1,19 @@
+case args-before-signed-in
+at 1796119200
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+call token:caller01 people.remove {"person":5}
+# reqtool_args/argument_errors_come_before_the_signed_in_check unreachable: a caller without a person is refused by the sign-in before any tool runs (the person list is full for a removed person), so the order of the argument and person checks cannot be told apart; the refusal of the sign-in is compared
+call token:caller05 request_feature {}
+# expect Refused: the caller could not be added to the people list, because it is full.
+call token:caller05 comment_on_request {"id":"R-9","text":"x"}
+# expect Refused: the caller could not be added to the people list, because it is full.
+call token:caller05 comment_on_request {"id":"R-1","text":"x"}
+# expect Refused: the caller could not be added to the people list, because it is full.
+call token:caller05 edit_request {"id":"R-1","title":"x"}
+# expect Refused: the caller could not be added to the people list, because it is full.
+call token:caller05 withdraw_request {"id":"R-1"}
+# expect Refused: the caller could not be added to the people list, because it is full.
+call token:caller05 set_request_status {"id":"R-1","status":"planned"}
+# expect Refused: the caller could not be added to the people list, because it is full.
+call token:caller05 get_request {"id":"R-1"}
+# expect Refused: the caller could not be added to the people list, because it is full.

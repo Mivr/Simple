@@ -1,0 +1,215 @@
+== example-owner-record-scene transcript
+case example-owner-record-scene
+1 0 Added contract 1 for Alex Example (1).\nContract 1 | Alex Example (1) | owner | no daily hours | no summarised time | 2025-03-01 to open | register not yet | medical none\n
+== example-owner-record-scene dump
+=321
+-1
++contracts.contract id=1 kind=3 reference_months=0 person=1 start_day=20148 end_day=0 daily_minutes=0 break_minutes=0 flags=0 register_day=0 medical_day=0 period_start_day=0 position=0
++contracts.counts contracts=1 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+=4
+== example-set-contract-scene transcript
+case example-set-contract-scene
+1 0 Added contract 1 for Alex Example (1).\nContract 1 | Alex Example (1) | owner | no daily hours | no summarised time | 2025-03-01 to open | register not yet | medical none\n
+2 0 Added contract 2 for Sam Sample (2).\nContract 2 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-15 to open | register 2026-10-14 | medical 2026-10-10 | night worker | break 30 min\n
+== example-set-contract-scene dump
+=321
+-1
++contracts.contract id=1 kind=3 reference_months=0 person=1 start_day=20148 end_day=0 daily_minutes=0 break_minutes=0 flags=0 register_day=0 medical_day=0 period_start_day=0 position=0
++contracts.contract id=2 kind=1 reference_months=1 person=2 start_day=20741 end_day=0 daily_minutes=240 break_minutes=30 flags=1 register_day=20740 medical_day=20736 period_start_day=20758 position=0
++contracts.counts contracts=2 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+=4
+== example-set-role-and-list-scene transcript
+case example-set-role-and-list-scene
+1 0 Added contract 1 for Alex Example (1).\nContract 1 | Alex Example (1) | owner | no daily hours | no summarised time | 2025-03-01 to open | register not yet | medical none\n
+2 0 Added contract 2 for Sam Sample (2).\nContract 2 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-15 to open | register 2026-10-14 | medical 2026-10-10 | night worker | break 30 min\n
+3 0 Shifts of Door now count as door staff.\nPositions: bar none; door Door; others not counted.\n
+4 0 Shifts of Bar now count as bar staff.\nPositions: bar Bar; door Door; others not counted.\n
+5 0 Contracts: 2.\nContract 1 | Alex Example (1) | owner | no daily hours | no summarised time | 2025-03-01 to open | register not yet | medical none\nContract 2 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-15 to open | register 2026-10-14 | medical 2026-10-10 | night worker | break 30 min\nPositions: bar Bar; door Door; others not counted.\n
+== example-set-role-and-list-scene dump
+=321
+-1
++contracts.contract id=1 kind=3 reference_months=0 person=1 start_day=20148 end_day=0 daily_minutes=0 break_minutes=0 flags=0 register_day=0 medical_day=0 period_start_day=0 position=0
++contracts.contract id=2 kind=1 reference_months=1 person=2 start_day=20741 end_day=0 daily_minutes=240 break_minutes=30 flags=1 register_day=20740 medical_day=20736 period_start_day=20758 position=0
++contracts.role position=1 role=1
++contracts.role position=2 role=2
++contracts.counts contracts=2 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+=4
+== example-approve-scene transcript
+case example-approve-scene
+1 0 Added contract 1 for Alex Example (1).\nContract 1 | Alex Example (1) | owner | no daily hours | no summarised time | 2025-03-01 to open | register not yet | medical none\n
+2 0 Added contract 2 for Sam Sample (2).\nContract 2 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-15 to open | register 2026-10-15 | medical 2026-10-15 | break 30 min\n
+3 0 Added contract 3 for Kim Sample (3).\nContract 3 | Kim Sample (3) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-15 to open | register 2026-10-15 | medical 2026-10-15 | break 30 min\n
+4 0 Added contract 4 for Jo Placeholder (4).\nContract 4 | Jo Placeholder (4) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-15 to open | register 2026-10-15 | medical 2026-10-15 | break 30 min\n
+5 0 Added Bar 1.\n2026-12-04 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000010\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+6 0 Added Bar 1.\n2026-12-05 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000011\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+7 0 Added Bar 1.\n2026-12-11 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000012\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+8 0 Added Bar 1.\n2026-12-12 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000013\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+9 0 Added Bar 1.\n2026-12-18 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000014\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+10 0 Added Bar 1.\n2026-12-19 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000015\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+11 0 Added Bar 1.\n2026-12-25 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000016\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+12 0 Added Bar 1.\n2026-12-26 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000017\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+13 0 Added Bar 2.\n2026-12-04 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000010\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+14 0 Added Bar 2.\n2026-12-05 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000011\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+15 0 Added Bar 2.\n2026-12-11 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000012\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+16 0 Added Bar 2.\n2026-12-12 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000013\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+17 0 Added Bar 2.\n2026-12-18 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000014\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+18 0 Added Bar 2.\n2026-12-19 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000015\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+19 0 Added Bar 2.\n2026-12-26 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000017\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+20 0 Added Bar 3.\n2026-12-04 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000010\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n  Bar 3 | 22:00-06:00 | Jo Placeholder (#4) | EUR 50.00 | added\n
+21 0 Added Bar 3.\n2026-12-05 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000011\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n  Bar 3 | 22:00-06:00 | Jo Placeholder (#4) | EUR 50.00 | added\n
+22 0 Added Bar 3.\n2026-12-11 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000012\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n  Bar 3 | 22:00-06:00 | Jo Placeholder (#4) | EUR 50.00 | added\n
+23 0 Added Bar 3.\n2026-12-12 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000013\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n  Bar 3 | 22:00-06:00 | Jo Placeholder (#4) | EUR 50.00 | added\n
+24 0 Added Bar 3.\n2026-12-18 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000014\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n  Bar 3 | 22:00-06:00 | Jo Placeholder (#4) | EUR 50.00 | added\n
+25 0 Added Bar 3.\n2026-12-19 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000015\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n  Bar 2 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n  Bar 3 | 22:00-06:00 | Jo Placeholder (#4) | EUR 50.00 | added\n
+26 0 Added Bar 1.\n2026-12-03 Thu 20:00-01:00 | Thursday Show | series none | event a2000000-0000-4000-8000-000000000018\n  Bar 1 | 20:00-01:00 | Sam Sample (#2) | EUR 50.00 | added\n
+27 0 Added Bar 1.\n2026-12-10 Thu 20:00-01:00 | Thursday Show | series none | event a2000000-0000-4000-8000-000000000019\n  Bar 1 | 20:00-01:00 | Kim Sample (#3) | EUR 50.00 | added\n
+28 0 Added Bar 1.\n2026-12-17 Thu 20:00-01:00 | Thursday Show | series none | event a2000000-0000-4000-8000-000000000020\n  Bar 1 | 20:00-01:00 | Kim Sample (#3) | EUR 50.00 | added\n
+29 0 Added Bar 1.\n2026-12-24 Thu 20:00-01:00 | Eve Show | series none | event a2000000-0000-4000-8000-000000000021\n  Bar 1 | 20:00-01:00 | Jo Placeholder (#4) | EUR 50.00 | added\n
+30 0 Added Bar 1.\n2026-12-27 Sun 20:00-01:00 | Sunday Show | series none | event a2000000-0000-4000-8000-000000000022\n  Bar 1 | 20:00-01:00 | Jo Placeholder (#4) | EUR 50.00 | added\n
+31 0 Approved the schedule of 2026-12: 26 shifts, 182:30 planned.\n
+== example-approve-scene dump
+=320
+-1
++shifts.event id=a2000000000040008000000000000010 start=0 end=0 state=1 rows=3
+-1
++shifts.row event=a2000000000040008000000000000010 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000010 position=1 slot=2 flags=1 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000010 position=1 slot=3 flags=1 person=4 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000011 start=0 end=0 state=1 rows=3
++shifts.row event=a2000000000040008000000000000011 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000011 position=1 slot=2 flags=1 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000011 position=1 slot=3 flags=1 person=4 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000012 start=0 end=0 state=1 rows=3
++shifts.row event=a2000000000040008000000000000012 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000012 position=1 slot=2 flags=1 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000012 position=1 slot=3 flags=1 person=4 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000013 start=0 end=0 state=1 rows=3
++shifts.row event=a2000000000040008000000000000013 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000013 position=1 slot=2 flags=1 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000013 position=1 slot=3 flags=1 person=4 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000014 start=0 end=0 state=1 rows=3
++shifts.row event=a2000000000040008000000000000014 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000014 position=1 slot=2 flags=1 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000014 position=1 slot=3 flags=1 person=4 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000015 start=0 end=0 state=1 rows=3
++shifts.row event=a2000000000040008000000000000015 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000015 position=1 slot=2 flags=1 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000015 position=1 slot=3 flags=1 person=4 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000016 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000016 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000017 start=0 end=0 state=1 rows=2
++shifts.row event=a2000000000040008000000000000017 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=a2000000000040008000000000000017 position=1 slot=2 flags=1 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000018 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000018 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000019 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000019 position=1 slot=1 flags=1 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000020 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000020 position=1 slot=1 flags=1 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000021 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000021 position=1 slot=1 flags=1 person=4 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000022 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000022 position=1 slot=1 flags=1 person=4 start_offset=0 end_offset=0 pay_cents=-1
++shifts.counts events=13 series=0 notes=0 rejected=0 unapplied=0
++contracts.contract id=1 kind=3 reference_months=0 person=1 start_day=20148 end_day=0 daily_minutes=0 break_minutes=0 flags=0 register_day=0 medical_day=0 period_start_day=0 position=0
++contracts.contract id=2 kind=1 reference_months=1 person=2 start_day=20741 end_day=0 daily_minutes=240 break_minutes=30 flags=0 register_day=20741 medical_day=20741 period_start_day=20758 position=0
++contracts.contract id=3 kind=1 reference_months=1 person=3 start_day=20741 end_day=0 daily_minutes=240 break_minutes=30 flags=0 register_day=20741 medical_day=20741 period_start_day=20758 position=0
++contracts.contract id=4 kind=1 reference_months=1 person=4 start_day=20741 end_day=0 daily_minutes=240 break_minutes=30 flags=0 register_day=20741 medical_day=20741 period_start_day=20758 position=0
++contracts.approval month=20788 person=1 shifts=26 minutes=10950 hash=5259926807157043277 late=0 approved_on=20784
++contracts.row month=20788 index=0 start=1796320800 end=1796338800 person=2 position=1 slot=1 event_first=162
++contracts.row month=20788 index=1 start=1796414400 end=1796443200 person=2 position=1 slot=1 event_first=162
++contracts.row month=20788 index=2 start=1796414400 end=1796443200 person=3 position=1 slot=2 event_first=162
++contracts.row month=20788 index=3 start=1796414400 end=1796443200 person=4 position=1 slot=3 event_first=162
++contracts.row month=20788 index=4 start=1796500800 end=1796529600 person=2 position=1 slot=1 event_first=162
++contracts.row month=20788 index=5 start=1796500800 end=1796529600 person=3 position=1 slot=2 event_first=162
++contracts.row month=20788 index=6 start=1796500800 end=1796529600 person=4 position=1 slot=3 event_first=162
++contracts.row month=20788 index=7 start=1796925600 end=1796943600 person=3 position=1 slot=1 event_first=162
++contracts.row month=20788 index=8 start=1797019200 end=1797048000 person=2 position=1 slot=1 event_first=162
++contracts.row month=20788 index=9 start=1797019200 end=1797048000 person=3 position=1 slot=2 event_first=162
++contracts.row month=20788 index=10 start=1797019200 end=1797048000 person=4 position=1 slot=3 event_first=162
++contracts.row month=20788 index=11 start=1797105600 end=1797134400 person=2 position=1 slot=1 event_first=162
++contracts.row month=20788 index=12 start=1797105600 end=1797134400 person=3 position=1 slot=2 event_first=162
++contracts.row month=20788 index=13 start=1797105600 end=1797134400 person=4 position=1 slot=3 event_first=162
++contracts.row month=20788 index=14 start=1797530400 end=1797548400 person=3 position=1 slot=1 event_first=162
++contracts.row month=20788 index=15 start=1797624000 end=1797652800 person=2 position=1 slot=1 event_first=162
++contracts.row month=20788 index=16 start=1797624000 end=1797652800 person=3 position=1 slot=2 event_first=162
++contracts.row month=20788 index=17 start=1797624000 end=1797652800 person=4 position=1 slot=3 event_first=162
++contracts.row month=20788 index=18 start=1797710400 end=1797739200 person=2 position=1 slot=1 event_first=162
++contracts.row month=20788 index=19 start=1797710400 end=1797739200 person=3 position=1 slot=2 event_first=162
++contracts.row month=20788 index=20 start=1797710400 end=1797739200 person=4 position=1 slot=3 event_first=162
++contracts.row month=20788 index=21 start=1798135200 end=1798153200 person=4 position=1 slot=1 event_first=162
++contracts.row month=20788 index=22 start=1798228800 end=1798257600 person=2 position=1 slot=1 event_first=162
++contracts.row month=20788 index=23 start=1798315200 end=1798344000 person=2 position=1 slot=1 event_first=162
++contracts.row month=20788 index=24 start=1798315200 end=1798344000 person=3 position=1 slot=2 event_first=162
++contracts.row month=20788 index=25 start=1798394400 end=1798412400 person=4 position=1 slot=1 event_first=162
++contracts.counts contracts=4 approvals=1 rows=26 rejected=0 approvals_made=1 staged=0 staging_month=0
+=4
+== approve-refusal-example-scene transcript
+case approve-refusal-example-scene
+1 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-15 to open | register 2026-10-15 | medical 2026-10-15 | break 30 min\n
+2 0 Added Bar 1.\n2026-12-04 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000010\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+3 0 Added Bar 1.\n2026-12-05 Sat 14:00-18:00 | Saturday Matinee | series none | event a2000000-0000-4000-8000-000000000023\n  Bar 1 | 14:00-18:00 | Sam Sample (#2) | EUR 50.00 | added\n
+4 1 Refused: the schedule of 2026-12 breaks 1 rule; nothing approved.\n- REST_SHORT Sam Sample (2) Sat 2026-12-05 (rule 2)\n
+== approve-refusal-example-scene dump
+=320
+-1
++shifts.event id=a2000000000040008000000000000010 start=0 end=0 state=1 rows=1
+-1
++shifts.row event=a2000000000040008000000000000010 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000023 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000023 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.counts events=2 series=0 notes=0 rejected=0 unapplied=0
++contracts.contract id=1 kind=1 reference_months=1 person=2 start_day=20741 end_day=0 daily_minutes=240 break_minutes=30 flags=0 register_day=20741 medical_day=20741 period_start_day=20758 position=0
++contracts.counts contracts=1 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+=4
+== example-export-schedule-scene transcript
+case example-export-schedule-scene
+1 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-01 to open | register 2026-10-01 | medical 2026-10-01 | break 30 min\n
+2 0 Added Bar 1.\n2026-11-06 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000002\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+3 0 Added Bar 1.\n2026-11-13 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000005\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+4 0 Added Bar 1.\n2026-11-07 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000004\n  Bar 1 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+5 0 Approved the schedule of 2026-11: 2 shifts, 15:00 planned.\n
+6 0 person;contract;date;start;end;position;worked;night;converted;approved_on\nSam Sample;1;2026-11-06;22:00;06:00;Bar;7:30;7:30;8:34;2026-10-28\nSam Sample;1;2026-11-13;22:00;06:00;Bar;7:30;7:30;8:34;2026-10-28\n
+== example-export-schedule-scene dump
+=320
+-1
++shifts.event id=a2000000000040008000000000000002 start=0 end=0 state=1 rows=1
+-1
++shifts.row event=a2000000000040008000000000000002 position=1 slot=1 flags=3 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000004 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000004 position=1 slot=1 flags=3 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000005 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000005 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.counts events=3 series=0 notes=0 rejected=0 unapplied=0
++contracts.contract id=1 kind=1 reference_months=1 person=2 start_day=20727 end_day=0 daily_minutes=240 break_minutes=30 flags=0 register_day=20727 medical_day=20727 period_start_day=20758 position=0
++contracts.approval month=20758 person=1 shifts=2 minutes=900 hash=162253693971068440 late=0 approved_on=20754
++contracts.row month=20758 index=0 start=1793995200 end=1794024000 person=2 position=1 slot=1 event_first=162
++contracts.row month=20758 index=1 start=1794600000 end=1794628800 person=2 position=1 slot=1 event_first=162
++contracts.counts contracts=1 approvals=1 rows=2 rejected=0 approvals_made=1 staged=0 staging_month=0
+=4
+== report-example-scene transcript
+case report-example-scene
+1 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-01 to open | register 2026-10-01 | medical 2026-10-01 | break 30 min\n
+2 0 Added Bar 1.\n2026-11-06 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000002\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+3 0 Added Bar 1.\n2026-11-13 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000005\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+4 0 Added Bar 1.\n2026-11-07 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000004\n  Bar 1 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+5 0 Approved the schedule of 2026-11: 2 shifts, 15:00 planned.\n
+6 0 
+7 0 Labour report 2026-11, Sam Sample (2): part_time 4:00 a day, summarised 1 month from 2026-11.\nSchedule 2026-11: approved 2026-10-28 by Alex Example; unchanged since.\nWeek 2026-11-02:\n  Fri 2026-11-06 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before -\n  week: 7:30 worked, 8:34 converted; longest rest 118:00\nWeek 2026-11-09:\n  Fri 2026-11-13 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before 160:00 | planned, not confirmed\n  week: 7:30 worked, 8:34 converted; longest rest 118:00\nPeriod 2026-11-01 to 2026-11-30: norm 84:00 (21 working days x 4:00), converted 17:08, below the norm by 66:52 (idle time).\nFindings: TIMES_NOT_CONFIRMED Fri 2026-11-13 (rule 13), BELOW_NORM period 2026-11-01 to 2026-11-30 (rule 6).\nNot declared in 2026-11 (shifts by people without a labour contract): none.\n
+== report-example-scene dump
+=320
+-1
++shifts.event id=a2000000000040008000000000000002 start=0 end=0 state=1 rows=1
+-1
++shifts.row event=a2000000000040008000000000000002 position=1 slot=1 flags=3 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000004 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000004 position=1 slot=1 flags=3 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000005 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000005 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.counts events=3 series=0 notes=0 rejected=0 unapplied=0
++contracts.contract id=1 kind=1 reference_months=1 person=2 start_day=20727 end_day=0 daily_minutes=240 break_minutes=30 flags=0 register_day=20727 medical_day=20727 period_start_day=20758 position=0
++contracts.approval month=20758 person=1 shifts=2 minutes=900 hash=162253693971068440 late=0 approved_on=20754
++contracts.row month=20758 index=0 start=1793995200 end=1794024000 person=2 position=1 slot=1 event_first=162
++contracts.row month=20758 index=1 start=1794600000 end=1794628800 person=2 position=1 slot=1 event_first=162
++contracts.counts contracts=1 approvals=1 rows=2 rejected=0 approvals_made=1 staged=0 staging_month=0
+=4

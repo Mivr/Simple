@@ -1817,3 +1817,60 @@ the payload and the origin's head, which is stronger than BX1's "the payload's C
 
 **BY4. Two stricter behaviours are accepted (8.5):** a resealed reference is refused at host open; a write into a
 routed input refuses the step also without `check_states`. The demo's exit damage expectations change with them.
+
+**BY5. Build order corrections (P710a's stop).** The new `rawfile_origin.crc` field is added by P710a together with a
+0 in every positional initializer of `rawfile_origin` (ten sites outside `lib/rt/rawfile`, mechanical, no
+expectation changes). The commit's LINK check moves to P710h (the switch): merged tests of evlink and evreplay build
+a same-group origin through `rawfile_commit` to test detection further down; P710h builds their bad files without
+`rawfile_commit` so that detection stays tested. The three parse tests of format2.md 5.1 that need the reference
+form (`a_reference_of_another_size_is_invalid`, `a_reference_with_a_nonzero_tail_is_invalid`,
+`a_reference_to_an_unaligned_or_header_origin_is_invalid`) are P710h's.
+
+## BZ. The frozen header takes tags (T704a, lead, 2026-12-06)
+
+**BZ1.** `lib/rt/evcontract/evcontract.h` may take struct, union and enum TAGS on its typedefs; nothing else in it
+changes (no field, type, name, order or size). T704a tagged `ev_head`, `ev_bytes` and `ev_view_read`; the header's
+sha256 moved from 6e22c9ae…ef3e to 64467120…993a (no test pinned its bytes).
+
+## CA. Parked calls (T706a, lead, 2026-12-06)
+
+**CA1. Parked calls stay one per step (D12 stands); T706a is withdrawn.** T706a found that resuming every call parked
+on an email in the `caller.known` step needs 3,445,008 bytes in Front for four calls, over Front's 2,097,152-byte step
+budget (about 861 KB per call: each envelope runs `notify_ask`'s cascade in the same step), and that a module cannot
+post to its own next step (runtime.md decision 1: a step handles all it emits; a self-post is `cascade-cycle`; a route
+into its own system is refused). D12's bound is therefore kept: the first parked call resumes in the known's step, the
+next ones at the next ticks. Parking happens only for a caller not yet in Front's directory (the first calls of a new
+caller), the transcripts are the same, and the old app also served concurrent calls one after another; the
+difference is latency only and goes into port.md Appendix B, row 22 ("concurrent first calls of a
+new caller: the second and later wait for Front's next tick"). After the tick switch (P751) mcpserve requests its own
+wake one second ahead while calls remain parked (added to the tick queue as P754). The second `caller.known` per ask
+is correct (the ask's answer and the `people.added` announcement, ruling N7).
+
+**CA2. The bench's `calls_together_take_no_more_syncs_in_a_shared_group` measures group sharing, not parking:** its
+case registers its caller first (one call, answered) and then posts the calls together; a new pin by value records the
+syncs of four concurrent first calls of a new caller as they are (T650c).
+
+## CB. Tags everywhere (T704a, lead, 2026-12-06)
+
+**CB1. T704a is accepted:** 3,987 typedefs tagged outside `systems/club`; `indirect-untyped-fallback` 140 to 43 (all
+in club), `indirect-cycle-possible` 284 to 95. The 2D-array copies done row by row (one in product code,
+`venue_money_fold.c`, byte for byte the same), the union of argpick's kit made a struct and `posix_fs.c`'s seam check
+by name change no assertion, so every merged test is unchanged. The copy of the header under `tools/tests/fixtures`
+stays (it is the tool's own test input); runtime.md 3.1 follows the tagged header once T704a merges.
+
+**CB2. What is left of the cycles (the gate's answer, 2026-12-06):** the gate adds no exception for a wrapper that
+calls one fixed port. T704b: each walker visitor (evwire 25, evreach 5, view_report 1, viva_parse 1) takes a
+distinct tagged first parameter; each wrapper around a port calls the port directly, or, where it must swap the
+port (tests, a second backend), takes it as a tagged parameter type distinct from its own; `tagtypedefs --check`
+joins the merge check. The two callbacks handed to libc and the two calls from d1 outside the graded target need
+nothing.
+
+## CC. P723 accepted (lead, 2026-12-06)
+
+**CC1.** The blob row's flag is `stored_only` (true for a call binding), not `writes`: a row left at zero counts as a
+writing row and still needs part, close and stored, so a forgotten flag cannot loosen the check. The one changed
+expectation, `a_call_binding_brings_its_blob_row`, follows the ruling.
+
+**CC2. Code that moves keeps no debt.** A finding's key names its file and function, so code moved into a new file
+or package meets the gate-debt check as new: it is fixed in the moving task, never added to the baseline (P723's
+split of `lib/drv/root`; duplicate test-kit names that two packages scanned together expose, P710a).

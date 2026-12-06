@@ -91,7 +91,7 @@ still pending, there is a cycle; the reported kind is found by walking from the 
 successor as many times as the system has rows, which ends on the cycle.
 
 Start kinds and their bounds (`evplan_step_bound`): a declared input or `rt.started` (`routed` false) `C(k)`; a
-kind with `EVPLAN_ROUTED_IN` (`routed` true) `C(k) + 16`; a routed `rt.step_refused` (`routed` true) 96 in a
+kind with `EVPLAN_ROUTED_IN` (`routed` true) `C(k) + 16`, or `C(k) + 24` when its entry has no payload (`C(k)` starts at 48: the format 2 running form is `max(64 + round8(len), 72)`, a whole 72-byte reference); a routed `rt.step_refused` (`routed` true) 96 in a
 system where no module handles kind 0, and `max(96, C(0) + 16)` in one where a module does (T516c, ruling AE5):
 a module may handle the refusal routed back to it, and its handlers' cascade runs in that step, so the budget must
 hold it; folds of kind 0 add nothing, so a system that only folds it keeps 96. Any other combination is 0.

@@ -11,7 +11,10 @@ operating system, allocates nothing and has no writable data. Depends on `lib/ba
 
 The header `rawfile.h` is section 3.4 of `plan/wave5/runtime.md` with the additive diff of section 8.4b applied
 (`RAWFILE_UNSAVED`, `opened.saved`, `opened.saved_at`, and the enum of `RAWFILE_CUT_HEAD_BYTES`,
-`RAWFILE_CUT_LIMIT_GROUPS`, `RAWFILE_FIRST_GROUP_MAX`); other modules are written against it. Do not change it.
+`RAWFILE_CUT_LIMIT_GROUPS`, `RAWFILE_FIRST_GROUP_MAX`) and the additive part of the diff of `plan/wave5/format2.md`
+section 4.1 (P710a, rulings BY1 and BY5: `rawfile_origin.crc`, `rawfile_record.crc`, `RAWFILE_REFERENCE_BYTES`,
+`RAWFILE_ORIGIN_WINDOW_BYTES`, `rawfile_resolve`); other modules are written against it. Changed once, by ruling BX1
+(format 2, P710); do not change it again without a ruling.
 
 ## File format
 
@@ -230,6 +233,36 @@ Every result but `RAWFILE_OK` leaves the file closed.
 | creating a converted file | absent, or the header with the begun group | the converter creates again |
 | the cut at open (the save, then the truncate) | whole, or the cut length once the side record is whole | saves and cuts again if needed (the table above) |
 
+## Resolving a RECEIVED record (`rawfile_resolve`)
+
+`rawfile_resolve(file, record, window, window_cap)` finds the origin of a RECEIVED record in the same file
+(`plan/wave5/format2.md` 1.4). `record` was read from `file` by a visit, a cursor or a parse of a committed group, and
+`record->group` is the offset of its group's first record. The function reads exactly `48 + round8(len)` bytes at
+`origin.offset` with one `read_at` into `window` (8-aligned, at least `RAWFILE_ORIGIN_WINDOW_BYTES` = 65,552, the
+largest EVENT), checks them, and on `RAWFILE_OK` sets `record->payload` to the origin's payload in `window`, valid
+until the window is used again. Nothing else of `record` changes, and nothing at all unless the result is OK. The
+window must not hold the record's own bytes.
+
+| Case | Result |
+|---|---|
+| NULL file or record, a record that is not RECEIVED, `window` NULL or not 8-aligned, `window_cap` below 65,552 | `RAWFILE_ARG` |
+| closed file | `RAWFILE_CLOSED` |
+| missing: `origin.offset` below 64 or unaligned, `len` above `EV_MAX_PAYLOAD_BYTES`, or the origin does not end at or before both `record->group` and the synced end | `RAWFILE_CORRUPT`, nothing read |
+| short or damaged: the bytes do not parse as one record of exactly `48 + round8(len)` bytes (the parse of the bytes read fixes the size by the origin's own `len`, so a smaller record is refused by the `len` check below) | `RAWFILE_CORRUPT` |
+| another kind: not an EVENT, or an EVENT of another system, `seq`, `len` or `time_us` than the record names | `RAWFILE_CORRUPT` |
+| the content differs (below) | `RAWFILE_CORRUPT` |
+| a port failure of any kind, or a read shorter than asked | `RAWFILE_IO` |
+
+The content check. A record with `payload == NULL` is a reference (format 2): the origin's frame CRC (bytes 0 to 3,
+which parse verified over `[4, size)`) must equal `record->origin.crc`. A record with a payload is a format 1 copy, as
+every RECEIVED this module writes today: its own payload must equal the origin's byte for byte, and `origin.crc`
+is not read. That second branch is transitional and goes with the switch to version 2 (P710h). Every parsed record
+carries its stored frame CRC in `record.crc`; a writer of a reference copies an origin's `crc` into
+`rawfile_origin.crc`.
+
+The LINK rule (an origin lies in an earlier committed group) is enforced here and by the cursors; `rawfile_commit`
+takes it over with P710h (ruling BY5).
+
 ## Cursors
 
 `rawfile_cursor_init` refuses a NULL or unaligned window and one below `RAWFILE_MIN_WINDOW_BYTES`.
@@ -261,7 +294,15 @@ start, and `window_bytes` is then 0. `record.group` is `window_at`. Move a curso
 | `tests/rawfile_cut_crash_test.c` | `DIE` at every step from the start of the open through the first commit after it, and the side file's head and bytes torn at every byte: every byte is kept, the reopen succeeds and ends clean |
 | `tests/rawfile_cut_fail_test.c` | every failure of the save fails closed (`RAWFILE_UNSAVED`, file unchanged, guard clean), through simfs faults and a refusing port; the side file at its limit |
 | `tests/rawfile_side.c` | the tests' own reader of the side file and of the invariant "every byte is in the event file or in a whole side record" (its own CRC-32C, not the module's) |
-| `tests/rawfile_open_fuzz.c` | the fuzzer's bytes, or a generated file with a fuzzed tail or damage, open the same read-only and writable, again with nothing cut, and a cursor reads what open visited; every byte of the file before the writable open is afterwards in the file or in a whole side record, and a side file exists exactly when bytes were cut |
+| `tests/rawfile_resolve_test.c` | `rawfile_resolve`: the origin's payload for a copy and for a reference, the missing (below the header, unaligned, inside, at and after its own group, past the synced end, ending exactly at the group), short, other-kind (COMMIT, OPEN, RECEIVED, mid-record, other system, `seq`, `len`, `time_us`) and differing-CRC cases, one read of exactly the origin, port failures, the window rules, a closed file |
+| `tests/rawfile_reference_test.c` | a resolve inside a visit reads only earlier groups; every parsed record carries its CRC; `DIE` at every step of committing an origin group and a referencing group never leaves a reference without its origin |
+| `tests/rawfile_refkit.c` | the tests' file of three groups (two EVENTs and an OPEN; a format 1 copy of the first EVENT; one more EVENT) and a counting, failing port |
+| `tests/rawfile_resolve_model.c` | the fuzz target's own model of `rawfile_resolve` (its own parse of an EVENT, the side file's CRC-32C) |
+| `tests/rawfile_open_fuzz.c` | the fuzzer's bytes, or a generated file with a fuzzed tail or damage, open the same read-only and writable, again with nothing cut, and a cursor reads what open visited; every byte of the file before the writable open is afterwards in the file or in a whole side record, and a side file exists exactly when bytes were cut. Generated groups hold EVENTs, OPENs and format 1 copies of earlier or same-group EVENTs, some with a changed `seq`, system, `len`, `time_us`, payload byte or origin offset; every visited record is resolved as it is, with its group moved to the origin's end and to the end of the file, as a reference with the right and a wrong CRC, as the origin of a reference to itself, and with one written EVENT as origin, and the result is the model's exactly; a resolve writes no byte of the window past the origin |
 | `tests/rawfile_parse_fuzz.c` | a parsed record is consistent and rebuilds byte for byte with put and seal |
 
 Every row of the table of section 8.9 is a test of the same name.
+
+The fuzz targets run repeatably with the built binary (`setarch -R <bin> -seed=1 -runs=200000 -reload=0
+-rss_limit_mb=2048`). `tests/mutate.sh` (from the repository root) applies each mutant of `rawfile_resolve` named
+in format2.md 5.1 and checks that a directed test and that fuzz run both kill it.

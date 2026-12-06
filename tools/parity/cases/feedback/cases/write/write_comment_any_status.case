@@ -1,0 +1,22 @@
+case write-comment-any-status
+at 1796119200
+at 1795946400
+call token:caller01 request_feature {"title":"Export sales by weekday","body":"Per weekday."}
+at 1796119200
+ticks 1
+# reqtool_write/anyone_may_comment_on_a_finished_or_withdrawn_request
+at 1795950000
+call token:caller02 set_request_status {"id":"R-1","status":"declined"}
+at 1795953600
+call token:caller03 comment_on_request {"id":"R-1","text":"Pity."}
+# expect Comment added to R-1.\n
+at 1795957200
+call token:caller01 set_request_status {"id":"R-1","status":"idea"}
+at 1795960800
+call token:caller01 withdraw_request {"id":1}
+# expect Withdrawn R-1.\n
+at 1795964400
+call token:caller02 comment_on_request {"id":"R-1","text":"Noted."}
+# expect Comment added to R-1.\n
+# expect withdrawn since
+# expect 2 comments, last

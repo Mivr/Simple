@@ -1,0 +1,70 @@
+== sweep-feedback-request-full transcript
+case sweep-feedback-request-full
+1 1 title is required\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Added R-1.\nR-1 feature idea since 2025-10-09 NEW: a | by Caller 01 on 2025-10-09 | no comments\n
+6 1 unknown argument zz_unknown; the arguments are title and body\n
+7 1 title is required\n
+8 1 title must be a string\n
+9 1 title must be a string\n
+10 1 title must be a string\n
+11 1 title must be a string\n
+12 1 title must be a string\n
+13 1 title must be a string\n
+14 1 body must be a string\n
+15 1 body must be a string\n
+16 1 body must be a string\n
+17 1 body must be a string\n
+18 1 body must be a string\n
+19 1 body must be a string\n
+20 1 title must not be empty\n
+21 1 title must not be empty\n
+22 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+23 0 Added R-2.\nR-2 feature idea since 2025-10-09 NEW: a | by Caller 01 on 2025-10-09 | no comments\n
+24 0 Added R-3.\nR-3 feature idea since 2025-10-09 NEW: a | by Caller 01 on 2025-10-09 | no comments\n
+25 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+== sweep-feedback-request-full dump
+=2152
+-1
++feedback.request id=1 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1760000000 changed=1760000000 edited=0 commented=0 comments=0 title_complete=1 title="a" body_complete=1 body=""
++feedback.request id=2 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1760000000 changed=1760000000 edited=0 commented=0 comments=0 title_complete=1 title="a" body_complete=1 body=""
++feedback.request id=3 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1760000000 changed=1760000000 edited=0 commented=0 comments=0 title_complete=1 title="a" body_complete=1 body=""
++feedback.counts requests=3 comments=0 changes=0 rejected=0
+=6
+== sweep-feedback-report-full transcript
+case sweep-feedback-report-full
+1 1 title is required\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Added R-1.\nR-1 bug reported since 2025-10-09 NEW: a | by Caller 01 on 2025-10-09 | no comments\n
+6 1 unknown argument zz_unknown; the arguments are title and body\n
+7 1 title is required\n
+8 1 title must be a string\n
+9 1 title must be a string\n
+10 1 title must be a string\n
+11 1 title must be a string\n
+12 1 title must be a string\n
+13 1 title must be a string\n
+14 1 body must be a string\n
+15 1 body must be a string\n
+16 1 body must be a string\n
+17 1 body must be a string\n
+18 1 body must be a string\n
+19 1 body must be a string\n
+20 1 title must not be empty\n
+21 1 title must not be empty\n
+22 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+23 0 Added R-2.\nR-2 bug reported since 2025-10-09 NEW: a | by Caller 01 on 2025-10-09 | no comments\n
+24 0 Added R-3.\nR-3 bug reported since 2025-10-09 NEW: a | by Caller 01 on 2025-10-09 | no comments\n
+25 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+== sweep-feedback-report-full dump
+=2152
+-1
++feedback.request id=1 kind=2 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1760000000 changed=1760000000 edited=0 commented=0 comments=0 title_complete=1 title="a" body_complete=1 body=""
++feedback.request id=2 kind=2 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1760000000 changed=1760000000 edited=0 commented=0 comments=0 title_complete=1 title="a" body_complete=1 body=""
++feedback.request id=3 kind=2 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1760000000 changed=1760000000 edited=0 commented=0 comments=0 title_complete=1 title="a" body_complete=1 body=""
++feedback.counts requests=3 comments=0 changes=0 rejected=0
+=6

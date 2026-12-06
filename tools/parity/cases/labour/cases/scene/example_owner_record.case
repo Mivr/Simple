@@ -1,0 +1,5 @@
+case example-owner-record
+at 1796119200
+# labourtool_examples/the_owner_record_is_added
+call token:caller01 labour.set_contract {"person":1,"kind":"owner","start_date":"2025-03-01"}
+# expect Added contract 1 for Alex Example (1).\nContract 1 | Alex Example (1) | owner | no daily hours | no summarised time | 2025-03-01 to open | register not yet | medical none\n

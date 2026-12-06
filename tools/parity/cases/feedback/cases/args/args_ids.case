@@ -1,0 +1,49 @@
+case args-ids
+at 1796119200
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+# reqtool_args/ids_are_read_in_every_accepted_form
+call token:caller02 get_request {"id":"R-1"}
+# expect R-1 feature:
+call token:caller02 get_request {"id":"r-1"}
+# expect R-1 feature:
+call token:caller02 get_request {"id":" 1 "}
+# expect R-1 feature:
+call token:caller02 get_request {"id":"\tR-0001\n"}
+# expect R-1 feature:
+call token:caller02 get_request {"id":1}
+# expect R-1 feature:
+# reqtool_args/a_bad_id_is_named
+call token:caller02 get_request {"id":"R-"}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":"X-1"}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":"R-0"}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":"R 1"}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":"R-1a"}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":"4294967296"}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":""}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":0}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":-1}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":1.5}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":4294967296}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":true}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":null}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {"id":[1]}
+# expect id must be a request id such as R-12\n
+call token:caller02 get_request {}
+# expect id is required\n
+call token:caller02 get_request {"id":"R-4294967295"}
+# expect id: there is no request R-4294967295\n
+call token:caller02 withdraw_request {"id":2}
+# expect id: there is no request R-2\n

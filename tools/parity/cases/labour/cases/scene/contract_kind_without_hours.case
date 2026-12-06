@@ -1,0 +1,10 @@
+case contract-kind-without-hours
+at 1796119200
+# labourtool_contract/a_kind_without_hours_clears_the_hours
+call token:caller01 set_contract {"person":2,"kind":"part_time","daily_hours":4,"start_date":"2026-10-01","reference_months":3,"period_start":"2026-10","break_minutes":15}
+call token:caller01 labour.contracts {}
+# expect Contract 1 | Sam Sample (2) | part_time | 4:00 a day | summarised 3 months from 2026-10 | 2026-10-01 to open | register not yet | medical none | break 15 min\n
+call token:caller01 set_contract {"contract":1,"kind":"civil"}
+# expect Contract 1 | Sam Sample (2) | civil | no daily hours | no summarised time | 2026-10-01 to open | register not yet | medical none | break 15 min\n
+call token:caller01 labour.set_contract {"contract":1,"kind":"part_time"}
+# expect daily_hours: give 1 to 7.75 for part_time, 8 for full_time, none for owner or civil.\n

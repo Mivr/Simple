@@ -1,0 +1,24 @@
+case args-list-filters
+at 1796119200
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+call token:caller01 people.remove {"person":5}
+# reqtool_args/list_filters_are_checked
+call token:caller02 list_requests {"status":"done"}
+# expect status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+call token:caller02 list_requests {"status":3}
+# expect status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+call token:caller02 list_requests {"kind":"wish"}
+# expect kind must be feature or bug\n
+call token:caller02 list_requests {"kind":[]}
+# expect kind must be feature or bug\n
+call token:caller02 list_requests {"mine":"yes"}
+# expect mine must be true or false\n
+call token:caller02 list_requests {"offset":"1"}
+# expect offset must be an integer from 0 to 0\n
+call token:caller02 list_requests {"offset":0.5}
+# expect offset must be an integer from 0 to 0\n
+# the old mine-without-person text is reached only by a direct call of the tool function; through the server the sign-in refuses first
+call token:caller05 list_requests {"mine":true}
+# expect Refused: the caller could not be added to the people list, because it is full.
+call token:caller05 list_requests {"mine":false}
+# expect Refused: the caller could not be added to the people list, because it is full.

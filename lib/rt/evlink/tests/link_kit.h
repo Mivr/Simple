@@ -71,9 +71,9 @@ typedef struct {
     uint32_t count;
 } kit_step;
 
-bool kit_start(void);
-simfs_t *kit_fs(void);
-uint64_t kit_file_size(void);
+bool link_kit_start(void);
+simfs_t *link_kit_fs(void);
+uint64_t link_kit_file_size(void);
 bool kit_read(uint64_t offset, unsigned char *into, uint32_t count);
 bool kit_flip_file_byte(uint64_t offset);
 bool kit_truncate_file(uint64_t size);
@@ -82,7 +82,7 @@ const evplan *kit_plan(uint16_t slot, const ev_application *application);
 evlink_rc kit_walk(kit_host *host, const evplan *plan, bool replay);
 evlink_rc kit_write_open(kit_host *host);
 evlink_rc kit_open(kit_host *host, const evplan *plan);
-evlink_rc kit_replay(kit_host *host, const evplan *plan);
+evlink_rc link_kit_replay(kit_host *host, const evplan *plan);
 rawfile_rc kit_create_import(kit_host *host);
 rawfile_rc kit_end_import(kit_host *host, uint16_t systems);
 

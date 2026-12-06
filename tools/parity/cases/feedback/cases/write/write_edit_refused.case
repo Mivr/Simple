@@ -1,0 +1,24 @@
+case write-edit-refused
+at 1796119200
+at 1795946400
+call token:caller01 request_feature {"title":"Export sales by weekday","body":"Per weekday."}
+at 1796119200
+ticks 1
+# reqtool_write/someone_else_cannot_edit_and_is_told_to_comment
+call token:caller02 edit_request {"id":"R-1","title":"Hijacked title"}
+# expect Refused: only the author of R-1, Caller 01, can edit or withdraw it; you can comment on it instead.\nR-1 feature idea since 2026-11-29 NEW: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+# reqtool_write/a_finished_request_cannot_be_edited
+at 1795950000
+call token:caller02 set_request_status {"id":"R-1","status":"implemented"}
+at 1796119200
+ticks 1
+call token:caller01 edit_request {"id":"R-1","title":"Too late"}
+# expect Refused: R-1 is implemented; it can be edited or withdrawn only while it is open.\nR-1 feature implemented since 2026-11-29 (was idea) NEW MOVED: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+at 1795946400
+call token:caller01 request_feature {"title":"Second request"}
+# reqtool_write/a_withdrawn_request_cannot_be_edited
+at 1795950000
+call token:caller01 withdraw_request {"id":"R-2"}
+# expect Withdrawn R-2.\n
+call token:caller01 edit_request {"id":"R-2","title":"Too late"}
+# expect Refused: R-2 is withdrawn; it can be edited or withdrawn only while it is open.\n

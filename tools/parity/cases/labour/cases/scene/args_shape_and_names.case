@@ -1,0 +1,19 @@
+case args-shape-and-names
+at 1796119200
+# labourtool_args/the_shape_of_the_arguments_comes_first the old tool's own text for a non-object is a module test; the family layer answers it on both sides, and the key action cannot be sent twice
+call token:caller01 list_contracts [1]
+# expect arguments must be an object
+call token:caller01 labour.contracts {"month":"2026-11"}
+# expect unknown argument: month.\n
+call token:caller01 set_contract {"bogus":1,"contract":0}
+# expect unknown argument: bogus.\n
+call token:caller01 labour.set_role {"role":"bar","x":1}
+# expect unknown argument: x.\n
+call token:caller01 get_labour_report {"date":"2026-11-01"}
+# expect unknown argument: date.\n
+call token:caller01 labour.coverage {"month":"2026-11"}
+# expect unknown argument: month.\n
+call token:caller01 approve_schedule "2026-11"
+# expect arguments must be an object
+call token:caller01 labour.export {"part":"hours","x":1}
+# expect unknown argument: x.\n

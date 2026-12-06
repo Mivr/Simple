@@ -46,12 +46,44 @@ static bool broken_holds(core_str_t shown, bool is_error) {
     return is_error && shown.len == strlen(k_broken) && memcmp(shown.ptr, k_broken, shown.len) == 0;
 }
 
+static bool month_shape(const char *text) {
+    for (size_t index = 0; index < 7u; index++) {
+        bool dash = index == 4u;
+        bool digit = text[index] >= '0' && text[index] <= '9';
+        if (dash ? text[index] != '-' : !digit) return false;
+    }
+    return true;
+}
+
+static bool approved_line_holds(const char *line, size_t room) {
+    static const char head[] = "Schedule ";
+    static const char mid[] = ": approved ";
+    char month[8];
+    bool has_day;
+    if (room < sizeof head + 7u + sizeof mid + 2u || memcmp(line, head, sizeof head - 1u) != 0) return true;
+    if (!month_shape(line + sizeof head - 1u) || memcmp(line + sizeof head + 6u, mid, sizeof mid - 1u) != 0) return true;
+    memcpy(month, line + sizeof head - 1u, 7u);
+    month[7] = '\0';
+    has_day = contracts_approved_on(vr_book(), vr_month(month)) != 0;
+    return has_day == (memcmp(line + sizeof head + 6u + sizeof mid - 1u, "by ", 3u) != 0);
+}
+
+static bool approved_lines_hold(bool report, core_str_t shown) {
+    if (!report) return true;
+    for (size_t index = 0; index < shown.len; index++) {
+        bool starts = index == 0u || shown.ptr[index - 1u] == '\n';
+        if (starts && !approved_line_holds(shown.ptr + index, shown.len - index)) return false;
+    }
+    return true;
+}
+
 static bool read_holds(const vf_case *current, core_str_t shown, bool is_error) {
     const staff_answered_report *answered = &current->answered;
     bool report = answered->call.ticket.tool == STAFF_TOOL_GET_LABOUR_REPORT;
     bool valid = report ? report_range_ok(answered->from_day, answered->to_day) : nights_ok(answered->from_day, answered->to_day);
     const char *prefix = report ? "Labour report " : (answered->to_day == 0 && answered->from_day != 0 ? "Night " : "Coverage ");
     if (!valid) return broken_holds(shown, is_error);
+    if (!approved_lines_hold(report, shown)) return false;
     return !is_error && shown.len > strlen(prefix) && memcmp(shown.ptr, prefix, strlen(prefix)) == 0 && shown.ptr[shown.len - 1u] == '\n';
 }
 

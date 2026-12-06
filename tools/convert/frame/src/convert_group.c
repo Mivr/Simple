@@ -133,7 +133,7 @@ static ev_head head_of(const convert *frame, const convert_item *item) {
 
 static convert_rc write_event(convert *frame, const convert_item *item, ev_head *written) {
     rawfile_event event = {(uint16_t)(item->system + 1u), NULL, head_of(frame, item)};
-    rawfile_origin origin = {event.system, event.head.seq, rawfile_synced_end(&frame->file) + frame->group_used};
+    rawfile_origin origin = {event.system, event.head.seq, rawfile_synced_end(&frame->file) + frame->group_used, 0};
     uint32_t size = place(frame->group + frame->group_used, frame->area_bytes - frame->group_used, &event,
                           item->payload);
     if (size == 0) return convert_fail(frame, CONVERT_FULL);

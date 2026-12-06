@@ -11,7 +11,6 @@ static const char *const invoices_lines_fields[INVOICES_LINES_FIELD_COUNT + 1] =
     "drive_file_id", "reader_note",  "note",
 };
 
-static const char *const invoices_lines_kinds[] = {NULL, "invoice", "credit_note", "debit_note", "proforma"};
 static const char *const invoices_lines_methods[] = {NULL, "bank_transfer", "card", "cash", "other"};
 static const char *const invoices_lines_mimes[INVOICES_LINES_MIME_COUNT + 1] = {NULL, "pdf", "image", "sheet", "document", "other"};
 
@@ -29,7 +28,7 @@ core_str_t invoices_lines_method_name(uint8_t method) {
 }
 
 core_str_t invoices_lines_kind_name(uint8_t kind) {
-    return invoices_lines_named(invoices_lines_kinds, sizeof invoices_lines_kinds / sizeof invoices_lines_kinds[0], kind);
+    return money_invoices_kind_name(kind);
 }
 
 core_str_t invoices_lines_mime_name(uint8_t mime) {

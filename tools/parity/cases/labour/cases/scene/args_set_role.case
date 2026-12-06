@@ -1,0 +1,15 @@
+case args-set-role
+at 1796119200
+# labourtool_args/set_role_arguments
+call token:caller01 set_role {}
+# expect position: required.\n
+call token:caller01 labour.set_role {"position":"Bar"}
+# expect role: required.\n
+call token:caller01 set_role {"position":"Kitchen","role":"cook"}
+# expect position: give a position name from shifts list_positions.\n
+call token:caller01 labour.set_role {"position":"","role":"bar"}
+# expect position: give a position name from shifts list_positions.\n
+call token:caller01 set_role {"position":"BAR","role":"cook"}
+# expect role: give bar, door or none.\n
+call token:caller01 labour.set_role {"position":"Bar","role":2}
+# expect role: give bar, door or none.\n
