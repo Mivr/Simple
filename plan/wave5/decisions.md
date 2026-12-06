@@ -2878,3 +2878,34 @@ to be fixed or exempted by the owner, as any other code's.
   script (its README table says which covers which).
 - T701b switches the views merged with private copies since (view_pnl, view_devices) and those in flight (view_export,
   view_requests).
+
+## Notes from the batch of 2026-12-06 (P727, P716, T618a, T618b, T651b, T645f, T649f)
+
+Verified together at 838159d6: 2,646 result files and 21,274 tests in each of release and san, all pass.
+- **P727** (runtime test kit): `evtest_kit_config.need` (NULL by default) checks a module's `need` against what it
+  posts on every tick and start (the tick design, BI/BK); 19 guard mutants, each killed by a directed test and the
+  fuzz. The hook runs after `evtest_kit_step` and `evtest_kit_start`, not after `evtest_kit_deliver`.
+- **P716** (BW4): the guard reuses the previous guard's state digest where only engine code ran between, and the plan
+  and step-byte digests use the word digest (record seals stay CRC-32C, they are stored); a four-lane digest gave
+  nothing (the compiler already vectorizes). Verify of W1: 18.64 s to 11.03 s (1.69 times). Every check is made on
+  the same bytes at the same point; no merged test changed. P714's `w1.raw` no longer replays at e23ce93f (catalog
+  changes since); W1 was made again from the same case and seed.
+- **T618a, T618b** (parity cases, calendar and shifts): 110 and 75 old tool tests settled (module test, case block,
+  or unreachable with a note); old and new transcripts and dumps equal after every case; no accepted difference.
+  The converter refuses a stored calendar status above 4 (`CONVERT_RANGE`), so the old `every_status_has_its_word`
+  is checked for 0 to 4 only.
+- **T651b** (books converter): invoices compared directly with the old code on 120 seeds; bankbook, recon, fiscal
+  and monthend by pinned digests (global names clash). A pool stop is named only when the refusal equals the pool's
+  free room; an EIK or BIC announced but never arrived stops the conversion (`eik_never_arrived`,
+  `bic_never_arrived`; ruling O: the old "problem" state is never lost).
+- **T645f** (bank `view_requests`): the bank helper `bank_lines` holds only bank-domain helpers (limit, not-shown,
+  saturating sum, the old clamped instant that differs from `words_put_time`, the account label from plain values);
+  plain formatting goes through `lib/view/words`.
+- **T649f** (books `view_export`), after two stops: the books facts are public functions of the modules that own the
+  data (`bankbook_account_label`, `fiscal_device_label`, `fiscal_reports_held`, `monthend_class_held`,
+  `monthend_waived`, `monthend_fiscal_waived`); `books_labels` (BU1 helper) formats them; `view_lines`, `view_match`,
+  `view_status`, `view_devices` and `view_pnl` switched (and to `lib/view/words`: T701b is done with T645f's bank
+  views). `view_export` is 1,410 code lines against the port's 780 (the old export alone is about 1,000; not
+  compressed to meet the budget). The fuzz found undefined behaviour (arithmetic on NULL for an empty invoice
+  number), fixed. The invoice kind names are now in two places (`invoices_lines`, `books_labels`): T705a moves them
+  into `money_invoices`.

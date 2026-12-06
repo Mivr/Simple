@@ -7,8 +7,8 @@ registered with the C gate, with no baseline rows (size rules may be baselined, 
 Measured by the gate's own scanner and judges on wave5 e819ec94 (gate main eb59ec7a; `fnptr-not-constant` from gate
 PR #502 and `magic-literal` from #522, not merged there yet). The site lists are kept privately by the lead.
 "Kept" excludes `systems/club/**`, `tools/parity/old`, `tools/bench/phase3` and `tools/dump/old` (phase 6 deletes
-them). "Fixture" is a graded `c_library` whose sources all lie under `tests/`: **held** until the owner decides
-whether test kits get the test exemptions (the gate asked).
+them). "Fixture" is a graded `c_library` whose sources all lie under `tests/`: graded fully (owner, 2026-12-06; see Updates)
+(the gate had asked whether test kits get the test exemptions; they do not).
 
 | Rule | Kept product findings (sites) |
 |---|---|
@@ -53,3 +53,35 @@ the 1,404 indirect-cycle findings.
 5. **magic-literal** last (largest, purely naming), after #522 merges in the gate.
 Denied libc calls: each goes into a driver with an owner-signed `deny_exempt`, or goes. Known-answer lines: the owner
 signs a suppression per line at registration.
+
+## Updates (2026-12-06, from the gate session)
+
+- **Fixture libraries are graded fully** (owner): a `c_library` whose sources all lie under `tests/` gets no test
+  exemption. Their findings are fixed like any other (kept fixture column: 4,887 findings).
+- **Compile errors, complete** (gate lane 1, every C mode, wave5 e819ec94): `-Wcast-align` at 34 places in 15
+  files; `-Wframe-larger-than=512` at 52 places in release and 73 in tsan (frames of 520 to 712 bytes); release 70
+  failing compiles, tsan 65, san and msan 15 each, fuzz 14. None at the current pin. A unit failing `-Wcast-align`
+  is not checked for frame size, so fixing casts can reveal more frame errors. **Frame fixes may not move buffers
+  into writable statics** (the gate's `symbols` check refuses `mutable-data` and `mutable-global-export`; only
+  `static const` passes): the buffer comes from the caller's arena, the engine scratch, or a buffer the caller passes.
+- **indirect-cycle-possible (T704a), from the gate source:** a call through a function pointer reaches every
+  address-taken function whose canonical type is compatible with the pointer's type; `const`, typedef names,
+  parameter names and integer spellings do not separate types. A parameter of an UNTAGGED struct typedef makes the
+  type unknown, and an unknown type matches everything. `ev_head`, `ev_bytes` and `ev_view_read` in
+  `lib/rt/evcontract/evcontract.h` are untagged, so every handler's type (`const ev_head *` is a parameter) is
+  unknown and every indirect call can reach every handler. T704a: give every struct typedef a tag (`typedef struct
+  ev_head {...} ev_head;`: source-compatible, the typedef names unchanged; a lead ruling records the change to the
+  frozen header's bytes), first in `evcontract.h`, then the other 426 untagged struct typedefs of `lib/rt` and
+  `lib/mod` headers and the rest of the tree; no function-pointer casts, unions holding function pointers, `memcpy`
+  of structs holding them, or variadic types; then measure with the gate's info finding `indirect-untyped-fallback`
+  (its `reason` names each call site that falls back), which must reach zero. Calls through `ev_out` then reach only
+  functions of `ev_reserve_fn`'s own type. `const` on the `ev_out` record does not help the cycle rule; it is for
+  `fnptr-not-constant` (#502), a separate rule.
+- **Confirmed by the gate (scanner source):** `typedef struct ev_head {...} ev_head;` and the forward form are
+  read as tagged. A signature turns unknown through ANY untagged aggregate or array typedef in its return type, its
+  parameters, or the parameters of a function-pointer parameter, through typedef chains (array typedefs such as
+  `typedef uint8_t x[16]` used as `const x *` too; a plain `T a[N]` parameter is fine); one typedef name with two
+  different definitions in a translation unit is unknown. A function-pointer cast, a union holding the pointer, a
+  `memcpy` of a struct holding it, or `va_arg` makes both types untyped whatever the tags. Tagging makes types
+  readable, not distinct: where a port and a handler canonicalise to the same type, the cycle finding stays until
+  the port's signature differs (a distinct tagged first parameter).

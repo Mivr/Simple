@@ -1779,3 +1779,41 @@ it is not computed twice; (b) the plan and step-byte digests move from CRC-32C t
 stored depends on them; (c) a faster word digest in standard C if one keeps P702's property (any change of one word
 changes the result). Every check made today is still made, on the same bytes, at the same point, naming the same
 module; `a_change_of_any_bit_of_any_state_is_found` and every guard test unchanged.
+
+## BX. The owner on B2 and V3b (2026-12-06, through the lead's questions)
+
+**BX1. B2 is adopted as the ONLY file format (P710).** A RECEIVED copy whose origin lies in the same file stores a
+72-byte reference (origin system, seq, offset) and the payload's CRC instead of the payload. The new code is not
+deployed, so there is no format 1 to keep: the converter writes format 2 directly, every reader knows one format,
+and the committed raw files are regenerated (BF2). P710 builds it with the review's changes (`perf-review.md` 4:
+`lib/rt/evstep` runs handlers on a copy of the payload inside the area; evhost's refold, outlet delivery and
+redelivery read payloads from received records), crash points at every write of a referencing record, and replay
+`SAME`.
+
+**BX2. V3b is accepted (P709b).** Around every handler call and fold the guard digests the stepping system's states
+(the module is named as today for a write into its own system); the other systems' states are digested once before
+and once after the step, and a difference refuses the step at its end, naming the step and not the module. The
+owner accepts this loss of naming for cross-system writes for the speed (computed 1.3 to 2.2 times faster verify,
+before P716). Detection stays in the same step. Built after P716 is merged, on top of it.
+
+## BY. File format 2: the design (P710, lead, 2026-12-06)
+
+**BY1. The design `plan/wave5/format2.md` (P710) is adopted, with its contract texts (its section 4: `rawfile.h`,
+runtime.md 3.2, 3.4, 3.8, 3.9, 3.10, 3.11, 8, 10.1, 10.2).** Every RECEIVED is a 72-byte reference (no full form);
+the header's version is 2 and any other version is `RAWFILE_CORRUPT`; `rawfile_resolve` treats a missing, short,
+wrong-kind or CRC-mismatched origin as damage; the LINK rule (origin in an earlier committed group) is enforced by
+the link cursors, `rawfile_commit` and `rawfile_resolve`. The engine copies the origin into the area and runs the
+step on the full record image (the review's other option, running from an outside pointer, would lose C8's zeros
+past a record and the overrun check: 8.3). One 65,552-byte origin window per host and per replay (+0.75% of the
+club's memory). The build is the design's split P710a to P710i, in its order and with its "not beside" rules.
+
+**BY2. `wide_before.raw` is rewritten once by a script that is not committed (8.1 (a)).** Only the version, the two
+72-byte RECEIVED records' bytes 64 to 71 and the CRCs change; the procedure is recorded in
+`lib/rt/evhost/README.md`, the script is kept outside the repository, and the file's own replay tests prove the
+rewrite.
+
+**BY3. The reference's CRC is the origin record's frame CRC (8.2),** over the origin's bytes [4, size): it covers
+the payload and the origin's head, which is stronger than BX1's "the payload's CRC" and costs no extra pass.
+
+**BY4. Two stricter behaviours are accepted (8.5):** a resealed reference is refused at host open; a write into a
+routed input refuses the step also without `check_states`. The demo's exit damage expectations change with them.
