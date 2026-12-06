@@ -1714,3 +1714,19 @@ subsystem, as a BU1 helper when two modules need them.
 **BU3 (lead, 2026-12-06): task ids.** port.md reserves T695a to T699a for phase 6's deletions (section 9). The gate
 fixes merged on 2026-12-05 as "T695a" (feaf51e9, "Notes from T695a") are hereby **T700a**; the formatter tasks of BU2
 are **T701a** and **T701b**. Phase 6's T695a to T699a keep their meaning. New lead tasks take ids from T700 up.
+
+## BV. P705 (B1) withdrawn (lead, 2026-12-06)
+
+**BV1. B1 is withdrawn as designed; the saving of storing a reply once goes to B2 (P710).** P705 stopped before code
+(no commit): the `http.send` body is not a copy of the received `call.reply` (rows) but the rows rendered and escaped
+inside an HTTP head and a JSON-RPC envelope whose id, version, method, family and action come from
+`mcpserve.pending`, written groups earlier and cleared when the last send part closes the call. Storing it once
+would need either a driver that renders (against "a driver parses nothing and decides nothing" and the borders of
+`tools/evscopes.toml`) or a derived output that is not stored (against "every event stored" and full replay of what
+was sent). Neither is taken. The figure B1 aimed at is met by B2 (P710, a RECEIVED record by reference: −993 / −11,591
+bytes), which goes to the owner with P710 to P713 (file format 2). The fact P705 found is kept: every emitted record
+already names its input (`ev_head.cause` is the handled record's `seq`), so `http.send` points at its `call.reply`
+without a new field.
+
+**BV2. P707 (B5) no longer depends on P705.** B5 (`mcpserve.pending` folded from Front's `call.request_1`) touches
+the same module but not B1's design; it runs next in the performance lane.

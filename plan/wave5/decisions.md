@@ -2847,3 +2847,17 @@ to be fixed or exempted by the owner, as any other code's.
 - A reply past the text limit is flagged as overflow; a stored class above 9 counts as none; the class tail must be a
   9 or 13 digit EIK. Saturating sums keep the old order of addition; the fuzz model repeats it.
 - Its formatters are private copies until T701b switches it to `lib/view/words`.
+
+## Notes from T635b and T635c
+
+- The notifications family is in both dumps: old `notify.record` and `notify.counts` behind `DUMP_OLD_NOTIFY` (the
+  default run unchanged); new lines from `notify.list`, and `front.people`'s two remaining selectors of BN4
+  (`front.person`, compared with the owner's `people.person`; `front.people_counts`, no old counterpart) behind
+  `DUMP_NEW_NOTIFY`. Old and new are byte-equal on a seed converted with `tools/convert/front`; `golden/notify.dump`
+  is the old side's dump of that log.
+- Counts: new `rejected` is the list's `n_refused` (the converter maps old `rejected` to `notify.refused`); old
+  `ignored` adds the note slice's count; only the note's text is compared, not `note_len`.
+- T617c's open comparison is closed: `labourwatch`'s raised set is compared with the notify lines.
+- **For T691a (the convert check on a real-size log):** the old notes slice keeps a note for a second `done` of the
+  same notification (which the list ignores); the new list does not. A real log should not have one; if the real
+  dump shows it, it is this old defect, to be added to port.md Appendix B, not fixed in the new code.
