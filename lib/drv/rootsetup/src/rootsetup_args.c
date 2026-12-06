@@ -3,9 +3,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "lib/drv/root/src/root_internal.h"
+#include "lib/drv/rootsetup/rootsetup.h"
 
-enum { PORT_DIGITS = 5, DECIMAL = 10 };
+enum { PORT_DIGITS = 5, DECIMAL = 10, DIGIT_ZERO = '0', DIGIT_NINE = '9' };
 
 static core_str_t word_of(const char *word) {
     size_t len = 0;
@@ -25,11 +25,19 @@ static bool port_of(core_str_t text, uint16_t *port) {
     uint32_t value = 0;
     if (text.len == 0 || text.len > PORT_DIGITS) return false;
     for (size_t index = 0; index < text.len; index++) {
-        if (text.ptr[index] < '0' || text.ptr[index] > '9') return false;
-        value = value * DECIMAL + (uint32_t)(text.ptr[index] - '0');
+        unsigned char digit = (unsigned char)text.ptr[index];
+        if (digit < DIGIT_ZERO || digit > DIGIT_NINE) return false;
+        value = value * DECIMAL + (uint32_t)(digit - DIGIT_ZERO);
     }
     if (value == 0 || value > UINT16_MAX) return false;
     *port = (uint16_t)value;
+    return true;
+}
+
+static bool add_origin(root_args *args, core_str_t value) {
+    if (args->origin_count >= ROOT_ORIGINS) return false;
+    args->origins[args->origin_count] = value;
+    args->origin_count++;
     return true;
 }
 
@@ -44,13 +52,11 @@ static bool take_option(root_args *args, core_str_t option, core_str_t value) {
         args->credentials = value;
         return true;
     }
-    if (!same(option, "--origin") || args->origin_count >= ROOT_ORIGINS) return false;
-    args->origins[args->origin_count++] = value;
-    return true;
+    return same(option, "--origin") && add_origin(args, value);
 }
 
 static bool take_all(root_args *args, const root_words *words) {
-    for (int index = 2; index < words->count; index += 2) {
+    for (int32_t index = 2; index < words->count; index += 2) {
         core_str_t option;
         if (words->words[index] == NULL || index + 1 >= words->count || words->words[index + 1] == NULL) return false;
         option = word_of(words->words[index]);

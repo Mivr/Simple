@@ -1,0 +1,31 @@
+# rootslots: the composition root's slot table
+
+A part of the composition root (`lib/drv/root`), split from it under the gate's driver cap of 1,000 lines (P723,
+"Gate dry run on wave5" in `plan/wave5/decisions.md`). It turns the application's bindings into the tables the driver
+loop and the drivers take, and holds the small drivers that fill a slot. It knows no root type: the root hands it
+one binding at a time as a `root_wish {system, kind, reply}` and prints every finding itself. External names keep the
+`root_` prefix because they are the root's, so the root's merged tests read them unchanged.
+
+| File | What it holds |
+|---|---|
+| `rootslots.h` | the slot numbers `ROOT_SLOT_*`, `root_wish`, `root_wiring` (the loop's drivers and bindings, the clock's bindings, the HTTPS, blob and socket kind rows), `root_counter`, `root_hold`, the calls |
+| `src/rootslots_wire.c` | `root_entry_of`; one `root_wire_*` per driver: socket, HTTPS (with its blob row), blobs, console, clock |
+| `src/rootslots_outlets.c` | `root_wire_front` (the front system's three http inputs), `root_wire_drop`, `root_unbound_outlet` |
+| `src/rootslots_drivers.c` | the idle driver (a slot with no rows), the drop driver, the exchange counter, the lock hold |
+
+## Rules
+
+- Each `root_wire_*` answers false when the binding does not fit its driver; the root then prints
+  `the binding <system> <kind> does not fit the application` and exits 1. A fit adds a loop binding
+  `{system, kind, slot}` and, where the driver needs one, a kind row.
+- `root_wire_drop` refuses the entries another driver takes (`outcall.request`, `io.blob_part`, `io.blob_close`,
+  `io.line`, `http.send`, `http.received`, `http.refused`, `rt.step_refused`) and the front's three http inputs.
+- `root_unbound_outlet` finds the first outlet (systems in order, outlets in order) that no loop binding names; kind 0
+  is not an outlet of its own.
+- The drop driver counts each delivery, saturating at `UINT64_MAX`. The counter counts HTTPS exchanges, saturating.
+  The hold answers "held" while the real lock is held and releases nothing.
+
+## Tests
+
+Through the root: `lib/drv/root/tests` (`root_bindings_test`, `root_drop_test`, `root_console_test`,
+`root_start_test` and the rest run every line of this package).

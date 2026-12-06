@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "lib/drv/root/src/root_internal.h"
+#include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/fmt/keyset/keyset.h"
 
 enum { READER_FIRST_BYTE = 0x21, READER_LAST_BYTE = 0x7E };
@@ -21,6 +21,7 @@ static const char BAD_MODE[] = "ACCESS_MODE must be log or enforce";
 static const char BAD_ISSUER[] = "ACCESS_ISSUER must be https:// followed by a host name";
 static const char BAD_AUDIENCE[] = "ACCESS_AUDIENCE must be 1 to 128 printable ASCII characters";
 static const char BAD_READER[] = "ACCESS_READER_CLIENT_ID must be 1 to 128 printable ASCII characters";
+static const char NO_CREDENTIALS[] = "cannot read the credentials file";
 
 static bool split_path(char *dir, core_str_t path, core_str_t *name) {
     size_t cut = path.len;
@@ -36,25 +37,30 @@ static bool split_path(char *dir, core_str_t path, core_str_t *name) {
     return name->len > 0;
 }
 
-int root_load(root_job *job) {
-    root_memory *memory = job->memory;
-    const root_world *world = job->world;
+static int32_t load_from(const root_crew *crew, ports_kfs_t files, core_str_t name) {
+    root_memory *memory = crew->memory;
+    core_buf_t why;
+    if (!core_buf_init(&why, memory->why, sizeof memory->why)) return root_fail(crew, NO_CREDENTIALS);
+    if (secrets_load(&memory->store, files, name, &why) != SECRETS_OK) {
+        if (core_buf_len(&why) == 0) return root_fail(crew, NO_CREDENTIALS);
+        root_say_lines(crew, core_buf_str(&why));
+        return ROOT_EXIT_FAILED;
+    }
+    root_say_lines(crew, core_buf_str(&why));
+    return ROOT_GOING;
+}
+
+int32_t root_credentials_load(const root_crew *crew) {
+    root_memory *memory = crew->memory;
+    const root_world *world = crew->world;
     core_str_t name = {NULL, 0};
     ports_kfs_t files = {NULL, NULL};
-    core_buf_t why;
     if (memory->args.credentials.ptr == NULL) return ROOT_GOING;
     if (!split_path(memory->path, memory->args.credentials, &name) ||
         !world->open(world->context, ROOT_PLACE_CREDENTIALS, memory->path, &files)) {
-        return root_fail(job, "cannot read the credentials file");
+        return root_fail(crew, NO_CREDENTIALS);
     }
-    if (!core_buf_init(&why, memory->why, sizeof memory->why)) return root_fail(job, "cannot read the credentials file");
-    if (secrets_load(&memory->store, files, name, &why) != SECRETS_OK) {
-        if (core_buf_len(&why) == 0) return root_fail(job, "cannot read the credentials file");
-        root_say_lines(job, core_buf_str(&why));
-        return ROOT_EXIT_FAILED;
-    }
-    root_say_lines(job, core_buf_str(&why));
-    return ROOT_GOING;
+    return load_from(crew, files, name);
 }
 
 static bool mode_of(core_str_t mode, uint8_t *chosen) {
@@ -109,21 +115,12 @@ static void fill_edge(root_memory *memory, const root_access_values *values) {
     if (!keyset_issuer_host(edge->issuer, &access->host)) access->host = (core_str_t){NULL, 0};
 }
 
-int root_access_check(root_job *job) {
-    root_memory *memory = job->memory;
+int32_t root_access_take(const root_crew *crew) {
+    root_memory *memory = crew->memory;
     root_access_values values = {local(memory, "ACCESS_ISSUER"), local(memory, "ACCESS_AUDIENCE"),
                                  local(memory, "ACCESS_MODE"), local(memory, "ACCESS_READER_CLIENT_ID")};
     const char *problem = problem_of(&values, &memory->access.mode);
-    if (problem != NULL) return root_fail(job, problem);
+    if (problem != NULL) return root_fail(crew, problem);
     fill_edge(memory, &values);
     return ROOT_GOING;
-}
-
-int root_start_check(root_job *job) {
-    char *problem = job->memory->problem;
-    if (job->config->check == NULL) return ROOT_GOING;
-    memset(problem, 0, ROOT_PROBLEM_BYTES);
-    if (job->config->check(job->config->check_context, problem, ROOT_PROBLEM_BYTES)) return ROOT_GOING;
-    problem[ROOT_PROBLEM_BYTES - 1u] = '\0';
-    return root_fail_on(job, "the tool table is invalid: ", core_str_from_cstr(problem));
 }

@@ -18,17 +18,24 @@ production world (`src/root_main.c`); the tests build a simulated one (`tests/fi
 
 ## Files
 
+The root is split into four driver packages under the gate's driver cap of 1,000 lines (P723); this one is the top.
+Below it, from the bottom: `lib/drv/rootslots` (the slot table and the small drivers that fill a slot),
+`lib/drv/rootsetup` (the root's types, its lines, the words and the access checks), `lib/drv/rootserve` (places,
+drivers, the event file, settling, turns and the exit path). Their external names keep the `root_` prefix; the job
+(`root_job {world, memory, config}`) stays here, beside `root_config`, and the parts below work on a
+`root_crew {world, memory, program}` built from it.
+
 | File | What it holds |
 |---|---|
-| `src/root_args.c` | `serve --dir D --port P [--origin O]... [--credentials PATH]`; anything else is the usage line and exit 2 |
-| `src/root_access.c` | the secrets load, the `ACCESS_*` checks, the start check (`root_config.check`) |
-| `src/root_wiring.c` | bindings to driver rows, the unbound-outlet finding and the push mark (the drain bound `D` is `evhost_drain_bytes`) |
-| `src/root_drivers.c` | the console driver, the exchange counter, the lock hold, the driver and loop set-up |
-| `src/root_start.c`, `src/root_open.c` | data directory, lock, blob directory, the hosting config, `evhost_open`, the cut line |
-| `src/root_settle.c` | the issuer push, the run until idle, the endpoint table check |
-| `src/root_run.c` | the serving loop, the low-space line, the exit path |
-| `src/root_say.c` | `<program>: ` lines |
+| `root.h` | the block of section 4.12 |
+| `src/root_internal.h` | `root_job` and the job's calls (what the tests and `lib/sim/hostsim` call) |
+| `src/root_run.c` | `root_run`: the configuration and world checks, the usage line, the start check (`root_config.check`), the job's wrappers |
+| `src/root_start.c` | bindings to driver rows (`root_wire`, through `rootslots`), the unbound-outlet finding, the start in order |
 | `src/root_flock.c`, `src/root_transport.c`, `src/root_main.c` | production: `flock` lock, `httpsx` transport, signals, `write` |
+
+The production lock opens `<dir>/events.raw.lock` through the file port's system table (`posix_fs_sys_libc`:
+`open_dir`, then `openat` creating the file 0600 or opening it, both close-on-exec) and takes `flock(LOCK_EX |
+LOCK_NB)`; the root calls no `open` of its own.
 
 ## The start, in order
 

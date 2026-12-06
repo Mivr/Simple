@@ -10,7 +10,7 @@
 #include "lib/io/posix_net/posix_net.h"
 
 typedef struct {
-    int descriptor;
+    int32_t descriptor;
     char path[ROOT_PATH_BYTES];
 } root_flock;
 
