@@ -54,4 +54,12 @@ c_test(name = "perf_drive_test", srcs = ["tests/perf_drive_test.c"], deps = [":p
 
 c_test(name = "perf_digest_test", srcs = ["tests/perf_digest_test.c"], deps = [":perf"])
 
-c_test(name = "perf_program_test", srcs = ["tests/perf_program_test.c"], deps = [":program"])
+c_test(
+    name = "perf_program_test",
+    srcs = ["tests/perf_program_test.c"],
+    deps = [
+        ":perf",
+        ":program",
+        "//lib/sim/simfs:simfs",
+    ],
+)

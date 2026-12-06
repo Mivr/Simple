@@ -49,7 +49,7 @@ static void feedback_view_put_creation(rows *builder, const feedback_view_subjec
 static void feedback_view_put_skipped(rows *builder, size_t skip) {
     if (skip == 0) return;
     rows_literal(builder, "- (");
-    feedback_view_put_count(builder, skip, "earlier change", "earlier changes");
+    words_put_count(builder, FEEDBACK_VIEW_KEY_COUNT, skip, &(words_noun){"earlier change", "earlier changes"});
     rows_literal(builder, " not shown)\n");
 }
 

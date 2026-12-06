@@ -1,12 +1,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/view/words/words.h"
 #include "systems/money/invoices/invoices_lines/invoices_lines.h"
-
-typedef struct {
-    uint16_t number;
-    const char *code;
-} invoices_lines_currency;
 
 static const char *const invoices_lines_fields[INVOICES_LINES_FIELD_COUNT + 1] = {
     NULL,           "supplier_name", "supplier_eik",   "supplier_vat_number", "iban",           "bic",
@@ -18,11 +14,6 @@ static const char *const invoices_lines_fields[INVOICES_LINES_FIELD_COUNT + 1] =
 static const char *const invoices_lines_kinds[] = {NULL, "invoice", "credit_note", "debit_note", "proforma"};
 static const char *const invoices_lines_methods[] = {NULL, "bank_transfer", "card", "cash", "other"};
 static const char *const invoices_lines_mimes[INVOICES_LINES_MIME_COUNT + 1] = {NULL, "pdf", "image", "sheet", "document", "other"};
-
-static const invoices_lines_currency invoices_lines_currencies[INVOICES_LINES_CURRENCY_ROWS] = {
-    {978, "EUR"}, {975, "BGN"}, {840, "USD"}, {826, "GBP"}, {756, "CHF"}, {946, "RON"}, {985, "PLN"},
-    {203, "CZK"}, {348, "HUF"}, {752, "SEK"}, {208, "DKK"}, {578, "NOK"}, {949, "TRY"},
-};
 
 static core_str_t invoices_lines_named(const char *const *names, size_t count, size_t index) {
     if (index == 0 || index >= count) return (core_str_t){NULL, 0};
@@ -46,10 +37,7 @@ core_str_t invoices_lines_mime_name(uint8_t mime) {
 }
 
 core_str_t invoices_lines_currency_code(uint16_t currency) {
-    for (size_t row = 0; row < INVOICES_LINES_CURRENCY_ROWS; row++) {
-        if (invoices_lines_currencies[row].number == currency) return core_str_from_cstr(invoices_lines_currencies[row].code);
-    }
-    return (core_str_t){NULL, 0};
+    return words_currency_code(currency);
 }
 
 uint16_t invoices_lines_missing_bit(uint8_t field) {

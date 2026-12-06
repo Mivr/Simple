@@ -3,14 +3,6 @@
 
 #include "systems/money/bank/view_requests/src/view_requests_glue.h"
 
-enum { VIEW_REQUESTS_ACCOUNT_BYTES = 40 };
-
-static void view_requests_put_account(rows *builder, const uint8_t account[BANK_ID_BYTES]) {
-    char shown[VIEW_REQUESTS_ACCOUNT_BYTES];
-    size_t length = wallet_id_to_text(account, shown, sizeof shown);
-    rows_text(builder, BANK_LINES_KEY_ID, (core_str_t){shown, length});
-}
-
 static void view_requests_refuse_invoice(rows *builder, uint32_t invoice) {
     rows_literal(builder, "Refused: invoice ");
     view_requests_put_number(builder, invoice);
@@ -70,7 +62,7 @@ void view_requests_fill_request_refused(rows *builder, const void *subject) {
     rows_begin(builder, BANK_LINES_SHAPE_TEXT);
     if (answered->refusal == BANK_REFUSAL_BENEFICIARY_GONE) {
         rows_literal(builder, "Refused: beneficiary ");
-        view_requests_put_account(builder, answered->account);
+        bank_lines_put_account(builder, answered->account);
         rows_literal(builder, " is no longer saved in the Viva app; nothing changed.\n");
     } else if (view_requests_invoice_refusal(answered->refusal)) {
         view_requests_put_invoice_refusal(builder, held);
@@ -87,7 +79,7 @@ static void view_requests_put_closed_refusal(rows *builder, uint32_t request, bo
     rows_literal(builder, " is already ");
     if (paid) {
         rows_literal(builder, "paid on ");
-        bank_lines_put_date(builder, day);
+        words_put_date(builder, BANK_LINES_KEY_DATE, day);
     } else {
         rows_literal(builder, "cancelled");
     }

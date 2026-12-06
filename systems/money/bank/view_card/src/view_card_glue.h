@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/money/bank/bank_lines/bank_lines.h"
 #include "systems/money/bank/view_card/view_card.h"
 
@@ -27,11 +28,6 @@ typedef struct {
     uint8_t is_error;
     uint8_t reserved[7];
 } view_card_plan;
-
-typedef struct {
-    const char *one;
-    const char *many;
-} view_card_noun;
 
 typedef struct {
     const money_bank_night *viva;
@@ -72,10 +68,8 @@ int64_t view_card_sub(int64_t first, int64_t second);
 int64_t view_card_negated(int64_t value);
 void view_card_put_weekday(rows *builder, int32_t night, bool full_name);
 void view_card_put_night(rows *builder, int32_t night);
+void view_card_put_money(rows *builder, int64_t cents, uint16_t currency);
 void view_card_put_signed_money(rows *builder, int64_t cents, uint16_t currency);
-void view_card_put_count(rows *builder, uint64_t count, const view_card_noun *noun);
-void view_card_put_account(rows *builder, const uint8_t account[BANK_ID_BYTES]);
-void view_card_put_uuid(rows *builder, const uint8_t identity[BANK_ID_BYTES]);
 void view_card_put_text_or_dash(rows *builder, uint8_t key, core_str_t value);
 void view_card_put_difference(rows *builder, int64_t difference, bool sentence);
 uint32_t view_card_budget_after(uint32_t limit, uint32_t first, uint32_t second);

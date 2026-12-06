@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/money/bank/view_requests/view_requests.h"
 
 typedef struct {

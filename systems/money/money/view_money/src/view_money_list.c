@@ -57,20 +57,20 @@ static view_money_totals gather(const view_money_subject *subject) {
 
 static void put_header(rows *builder, const view_money_subject *subject, uint32_t listed) {
     rows_begin(builder, VIEW_MONEY_SHAPE_HEAD);
-    view_money_put_count(builder, listed, "night", "nights");
+    words_put_count(builder, VIEW_MONEY_KEY_COUNT, listed, &(words_noun){"night", "nights"});
     rows_literal(builder, " from ");
-    view_money_put_date(builder, subject->answered->first_night);
+    words_put_date(builder, VIEW_MONEY_KEY_DATE, subject->answered->first_night);
     rows_literal(builder, " to ");
-    view_money_put_date(builder, subject->answered->last_night);
+    words_put_date(builder, VIEW_MONEY_KEY_DATE, subject->answered->last_night);
     rows_literal(builder, " with income, a forecast or an event. Amounts in EUR, gross (VAT included); ");
     rows_literal(builder, "income does not include tips.\n");
 }
 
 static void put_forecast_ahead(rows *builder, const view_money_totals *totals) {
     rows_literal(builder, "forecast ");
-    view_money_put_cents(builder, totals->forecast_ahead);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, totals->forecast_ahead);
     rows_literal(builder, " over ");
-    view_money_put_count(builder, totals->ahead_nights, "night", "nights");
+    words_put_count(builder, VIEW_MONEY_KEY_COUNT, totals->ahead_nights, &(words_noun){"night", "nights"});
     rows_literal(builder, " not started yet");
 }
 
@@ -81,13 +81,13 @@ static void put_forecast_total(rows *builder, const view_money_totals *totals) {
         return;
     }
     rows_literal(builder, "forecast ");
-    view_money_put_cents(builder, totals->forecast_expected);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, totals->forecast_expected);
     rows_literal(builder, " vs income ");
-    view_money_put_cents(builder, totals->forecast_income);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, totals->forecast_income);
     rows_literal(builder, ", diff ");
     view_money_put_versus(builder, totals->forecast_income, totals->forecast_expected);
     rows_literal(builder, " over ");
-    view_money_put_count(builder, totals->forecast_nights, "night", "nights");
+    words_put_count(builder, VIEW_MONEY_KEY_COUNT, totals->forecast_nights, &(words_noun){"night", "nights"});
     rows_literal(builder, " with a forecast.\n");
 }
 
@@ -99,9 +99,9 @@ static void put_receipt_totals(rows *builder, const view_money_totals *totals) {
     rows_unsigned(builder, VIEW_MONEY_KEY_COUNT, totals->voided);
     if (totals->imported_nights == 0) return;
     rows_literal(builder, " on the ");
-    view_money_put_count(builder, totals->receipt_nights, "night", "nights");
+    words_put_count(builder, VIEW_MONEY_KEY_COUNT, totals->receipt_nights, &(words_noun){"night", "nights"});
     rows_literal(builder, " with POS receipts; cash, card and tips not known for the ");
-    view_money_put_count(builder, totals->imported_nights, "imported night", "imported nights");
+    words_put_count(builder, VIEW_MONEY_KEY_COUNT, totals->imported_nights, &(words_noun){"imported night", "imported nights"});
 }
 
 static void put_money_totals(rows *builder, const view_money_totals *totals) {
@@ -118,7 +118,7 @@ static void put_money_totals(rows *builder, const view_money_totals *totals) {
 
 static void put_trailer(rows *builder, const view_money_subject *subject, const view_money_totals *totals) {
     rows_literal(builder, "Totals over ");
-    view_money_put_count(builder, totals->listed, "night", "nights");
+    words_put_count(builder, VIEW_MONEY_KEY_COUNT, totals->listed, &(words_noun){"night", "nights"});
     rows_literal(builder, ": ");
     put_money_totals(builder, totals);
     put_forecast_total(builder, totals);
@@ -161,7 +161,7 @@ static uint32_t put_lines(rows *builder, const view_money_subject *subject, int6
 }
 
 static void put_not_shown(rows *builder, uint32_t not_shown, uint32_t next_offset) {
-    view_money_put_count(builder, not_shown, "more night", "more nights");
+    words_put_count(builder, VIEW_MONEY_KEY_COUNT, not_shown, &(words_noun){"more night", "more nights"});
     rows_literal(builder, " not shown; call again with offset ");
     rows_unsigned(builder, VIEW_MONEY_KEY_COUNT, next_offset);
     rows_literal(builder, " to see them.\n");

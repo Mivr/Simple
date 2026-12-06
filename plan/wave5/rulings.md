@@ -1699,3 +1699,54 @@ headers, never on a module. `tools/evborders.py` gives it the place kind `helper
 whose `src/` has no `<name>_glue.c` and that defines no `ev_module`) and checks those dependency rules. The first is
 `systems/money/invoices/invoices_lines` (T646e: the line helpers `view_list` and `view_files` both print). A rule of
 a module (a month, a total, a state) is never a helper: it is the owning module's public function (as BT2, T649b).
+
+**BU2 (lead, 2026-12-06, from T649f).** The reply formatters (date, month, clock, EUR amount, amount with currency,
+count with its noun, number) are written privately in about twenty view packages of Venue, Money and Front
+(`<view>_put_date`, `_put_euro`, `_put_count` ...), and the copies are not all identical. One rule in one place: task
+**T701a** (Opus) inventories every copy, finds the real variants from the old tools' texts (a variant the old app
+printed differently stays a separate, named function, e.g. by its format; a difference that is only spelling of the
+same output is merged), and moves them into ONE library `lib/view/words` (generic, no system code), switching every
+merged view to it with every merged test unchanged (a test whose expected text would change STOPS the task: it shows
+two copies that disagreed). Views still in flight keep their copies and are switched by **T701b** after they merge.
+Domain-specific helpers (a person's name, an account label, a device label) are not generic: they stay in their
+subsystem, as a BU1 helper when two modules need them.
+
+**BU3 (lead, 2026-12-06): task ids.** port.md reserves T695a to T699a for phase 6's deletions (section 9). The gate
+fixes merged on 2026-12-05 as "T695a" (feaf51e9, "Notes from T695a") are hereby **T700a**; the formatter tasks of BU2
+are **T701a** and **T701b**. Phase 6's T695a to T699a keep their meaning. New lead tasks take ids from T700 up.
+
+## BV. P705 (B1) withdrawn (lead, 2026-12-06)
+
+**BV1. B1 is withdrawn as designed; the saving of storing a reply once goes to B2 (P710).** P705 stopped before code
+(no commit): the `http.send` body is not a copy of the received `call.reply` (rows) but the rows rendered and escaped
+inside an HTTP head and a JSON-RPC envelope whose id, version, method, family and action come from
+`mcpserve.pending`, written groups earlier and cleared when the last send part closes the call. Storing it once
+would need either a driver that renders (against "a driver parses nothing and decides nothing" and the borders of
+`tools/evscopes.toml`) or a derived output that is not stored (against "every event stored" and full replay of what
+was sent). Neither is taken. The figure B1 aimed at is met by B2 (P710, a RECEIVED record by reference: −993 / −11,591
+bytes), which goes to the owner with P710 to P713 (file format 2). The fact P705 found is kept: every emitted record
+already names its input (`ev_head.cause` is the handled record's `seq`), so `http.send` points at its `call.reply`
+without a new field.
+
+**BV2. P707 (B5) no longer depends on P705.** B5 (`mcpserve.pending` folded from Front's `call.request_1`) touches
+the same module but not B1's design; it runs next in the performance lane.
+
+**BV3. B5 (P707) is withdrawn.** P707 stopped before code: `mcpserve.pending` holds what `call.request_1` does not
+(`due_us`, `family` and `action` of `endpoints.table`, the tool slot, `reader`, header bits, and the JSON-RPC id,
+version, method and tool name the reply needs), a fold cannot recover them (the id lies in the JSON body; family and
+action need the server view, which folds do not see), and a parked call has no request until it is resumed. A record
+carrying the missing fields would be about as large as `pending` (111 bytes), so the saving would be a record header.
+Both mcpserve proposals (B1, B5) failed on the code; the remaining proposals of perf.md section 6 are checked
+against the code by their task before any code is written (each brief says so), and P710 to P713 go to the owner
+with figures as planned.
+
+**BV4. V2 and V4 (P708) are withdrawn.** P708's check against the code before any code (no commit): V2 cannot re-run
+a refused step inside evstep (it holds no copy of the 1.47 MB of states and cannot refold; a re-run from changed
+states is another step and misses a one-time write), and leaving out the regions folds own loses detection that
+exists today (a handler writing a selector a fold of the same step owns; a fold writing another fold's selector: the
+merged `a_change_of_any_bit_of_any_state_is_found` would miss 224 handler bits and 168 fold bits). V4 cannot keep
+"a write anywhere outside the reservation is found by the same step": the area is one array a handler can reach
+through any pointer into its reservation, and only reading `[end, cap)` finds such a write (merged test
+`t_byte_past_the_budget_is_refused_naming_no_instance`). The owner's bar (the same reliability for fewer resources)
+rules out both. After three proposals failed on the code (BV1, BV3, BV4), the remaining ones (B3, V3, B2, S1, S2, B6)
+are checked against the code in one read-only review (P715) before any is built or put to the owner.

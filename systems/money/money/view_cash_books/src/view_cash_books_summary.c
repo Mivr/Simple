@@ -18,26 +18,26 @@ static void view_cash_books_put_range(rows *builder, const money_ledger_shared_t
     uint64_t nights = (uint64_t)((int64_t)totals->to_night - totals->from_night + 1);
     rows_begin(builder, VIEW_CASH_BOOKS_SHAPE_HEAD);
     rows_literal(builder, "Cash ledger from ");
-    view_cash_books_put_date(builder, totals->from_night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, totals->from_night);
     rows_literal(builder, " to ");
-    view_cash_books_put_date(builder, totals->to_night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, totals->to_night);
     rows_literal(builder, " (");
-    view_cash_books_put_count(builder, nights, "night", "nights");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, nights, &(words_noun){"night", "nights"});
     rows_literal(builder, "). Amounts in EUR.\n");
 }
 
 static void view_cash_books_put_head(rows *builder, const money_ledger_shared_totals *totals) {
     view_cash_books_put_range(builder, totals);
     rows_literal(builder, "Book balance before ");
-    view_cash_books_put_date(builder, totals->from_night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, totals->from_night);
     rows_literal(builder, ": ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, totals->opening_cents);
     rows_literal(builder, "; after ");
-    view_cash_books_put_date(builder, totals->to_night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, totals->to_night);
     rows_literal(builder, ": ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, totals->closing_cents);
     rows_literal(builder, "; change ");
-    view_cash_books_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, totals->closing_cents - totals->opening_cents);
+    words_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, totals->closing_cents - totals->opening_cents);
     rows_literal(builder, ".\n");
 }
 
@@ -45,14 +45,14 @@ static void view_cash_books_put_flows(rows *builder, const money_ledger_shared_t
     rows_literal(builder, "In ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, totals->in_cents);
     rows_literal(builder, " in ");
-    view_cash_books_put_count(builder, totals->in_entries, "entry", "entries");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, totals->in_entries, &(words_noun){"entry", "entries"});
     rows_literal(builder, "; out ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, totals->out_cents);
     rows_literal(builder, " in ");
-    view_cash_books_put_count(builder, totals->out_entries, "entry", "entries");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, totals->out_entries, &(words_noun){"entry", "entries"});
     if (totals->voided > 0) {
         rows_literal(builder, "; ");
-        view_cash_books_put_count(builder, totals->voided, "voided entry", "voided entries");
+        words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, totals->voided, &(words_noun){"voided entry", "voided entries"});
         rows_literal(builder, " not counted");
     }
     rows_literal(builder, ".\n");
@@ -71,7 +71,7 @@ static void view_cash_books_put_cell(rows *builder, const money_ledger_shared_to
     rows_literal(builder, " ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, totals->cents[direction][kind][category]);
     rows_literal(builder, " (");
-    view_cash_books_put_count(builder, totals->entries[direction][kind][category], "entry", "entries");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, totals->entries[direction][kind][category], &(words_noun){"entry", "entries"});
     rows_literal(builder, ")\n");
 }
 
@@ -89,7 +89,7 @@ static void view_cash_books_put_till_booked(rows *builder, const money_ledger_sh
     rows_literal(builder, "Till cash booked: ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_AMOUNT, totals->till_cents);
     rows_literal(builder, " in ");
-    view_cash_books_put_count(builder, totals->till_entries, "entry", "entries");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, totals->till_entries, &(words_noun){"entry", "entries"});
     rows_literal(builder, ".\n");
 }
 
@@ -141,9 +141,9 @@ static void view_cash_books_put_counts(rows *builder, const view_cash_books_subj
     }
     view_cash_books_put_bands(builder, &tally);
     rows_literal(builder, "; differences sum ");
-    view_cash_books_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, tally.differences);
+    words_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, tally.differences);
     rows_literal(builder, "; ");
-    view_cash_books_put_count(builder, tally.booked, "booked as a correction", "booked as corrections");
+    words_put_count(builder, VIEW_CASH_BOOKS_KEY_NUMBER, tally.booked, &(words_noun){"booked as a correction", "booked as corrections"});
     rows_literal(builder, ".\n");
 }
 

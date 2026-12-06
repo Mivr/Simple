@@ -28,7 +28,6 @@ while IFS='@' read -r name file from to; do
     git -C "$root" checkout -- systems/money/invoices/invoices_lines/src
 done <<'LIST'
 nearly_full@invoices_lines_checks.c@capacity * INVOICES_LINES_NEARLY_FULL_PERCENT@capacity * (INVOICES_LINES_NEARLY_FULL_PERCENT + 1)
-singular@invoices_lines_text.c@count == 1u ? one : many@count <= 1u ? one : many
 hex_nibble@invoices_lines_text.c@bytes[index] >> 4@bytes[index] >> 3
 due_today@invoices_lines_pay.c@world->today <= due@world->today < due
 field_separator@invoices_lines_text.c@if (!first) rows_literal(builder, ", ");@if (first) rows_literal(builder, ", ");

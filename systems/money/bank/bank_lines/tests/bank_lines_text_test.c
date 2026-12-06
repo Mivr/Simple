@@ -4,6 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
+#include "lib/view/words/words.h"
 #include "systems/money/bank/bank_lines/bank_lines.h"
 
 enum { SHOWN_BYTES = ROWS_TEXT_MAX + 1, REPLY_BYTES = 4096, TIME_SECOND = 3600, NOON_DAY = 20000 };
@@ -39,50 +40,48 @@ static const char *render(draw_fn draw, int64_t value) {
     return shown_text;
 }
 
-static void draw_date(rows *builder, int64_t value) {
-    bank_lines_put_date(builder, value);
+static void draw_clamped_time(rows *builder, int64_t value) {
+    words_put_time(builder, BANK_LINES_KEY_TIME, bank_lines_clamped_moment(value), BANK_LINES_UTC_OFFSET_S);
 }
 
-static void draw_time(rows *builder, int64_t value) {
-    bank_lines_put_time(builder, value);
-}
-
-static void draw_eur(rows *builder, int64_t value) {
-    bank_lines_put_eur(builder, value);
-}
-
-static void draw_bare(rows *builder, int64_t value) {
-    bank_lines_put_money(builder, value, BANK_LINES_CURRENCY_EUR + 1);
+static void draw_words_time(rows *builder, int64_t value) {
+    words_put_time(builder, BANK_LINES_KEY_TIME, value, BANK_LINES_UTC_OFFSET_S);
 }
 
 static void draw_not_shown(rows *builder, int64_t value) {
     bank_lines_put_not_shown(builder, (uint64_t)value, (uint64_t)value + 50u);
 }
 
-static void t_a_day_is_written_as_a_date_and_clamped(ctest_t *test) {
-    CHECK_EQ_STR(test, render(draw_date, 0), "1970-01-01");
-    CHECK_EQ_STR(test, render(draw_date, 20454), "2026-01-01");
-    CHECK_EQ_STR(test, render(draw_date, -5), "1970-01-01");
-    CHECK_EQ_STR(test, render(draw_date, INT64_MAX), "2199-12-31");
-    CHECK_EQ_STR(test, render(draw_date, INT64_MIN), "1970-01-01");
+static void draw_account(rows *builder, int64_t value) {
+    uint8_t account[BANK_LINES_ID_BYTES] = {0};
+    for (size_t index = 0; index < 8; index++) account[index] = (uint8_t)((uint64_t)value >> (8u * index));
+    bank_lines_put_account(builder, account);
 }
 
-static void t_a_moment_is_written_in_local_time_and_clamped(ctest_t *test) {
-    CHECK_EQ_STR(test, render(draw_time, 0), "1970-01-01 02:00");
-    CHECK_EQ_STR(test, render(draw_time, (int64_t)NOON_DAY * 86400 + TIME_SECOND * 10 + 60 * 7), "2024-10-04 13:07");
-    CHECK_EQ_STR(test, render(draw_time, -1), "1970-01-01 02:00");
-    CHECK_EQ_STR(test, render(draw_time, INT64_MAX), "2199-12-31 02:00");
+static void draw_uuid_account(rows *builder, int64_t value) {
+    uint8_t account[BANK_LINES_ID_BYTES] = {0};
+    account[15] = (uint8_t)value;
+    account[0] = 0xab;
+    bank_lines_put_account(builder, account);
 }
 
-static void t_money_is_euro_with_two_decimals(ctest_t *test) {
-    CHECK_EQ_STR(test, render(draw_eur, 4000), "40.00 EUR");
-    CHECK_EQ_STR(test, render(draw_eur, -5), "-0.05 EUR");
-    CHECK_EQ_STR(test, render(draw_bare, 12345), "123.45");
-    CHECK_EQ_STR(test, render(draw_eur, INT64_MIN), "-92233720368547758.08 EUR");
+static void t_the_stored_moment_is_held_where_the_old_text_held_it(ctest_t *test) {
+    CHECK_EQ_STR(test, render(draw_clamped_time, 0), "1970-01-01 02:00");
+    CHECK_EQ_STR(test, render(draw_clamped_time, -1), "1970-01-01 02:00");
+    CHECK_EQ_STR(test, render(draw_clamped_time, INT64_MAX), "2199-12-31 02:00");
+    CHECK_EQ_STR(test, render(draw_clamped_time, (int64_t)NOON_DAY * 86400 + TIME_SECOND * 10 + 60 * 7), "2024-10-04 13:07");
+    CHECK(test, strcmp(render(draw_words_time, INT64_MAX), "2199-12-31 02:00") != 0);
 }
 
 static void t_the_not_shown_line_names_its_offset(ctest_t *test) {
     CHECK_EQ_STR(test, render(draw_not_shown, 7), "7 more not shown; call again with offset 57.\n");
+}
+
+static void t_an_account_is_decimal_or_a_uuid(ctest_t *test) {
+    CHECK_EQ_STR(test, render(draw_account, 0), "0");
+    CHECK_EQ_STR(test, render(draw_account, 42), "42");
+    CHECK_EQ_STR(test, render(draw_account, INT64_MAX), "9223372036854775807");
+    CHECK_EQ_STR(test, render(draw_uuid_account, 1), "ab000000-0000-0000-0000-000000000001");
 }
 
 static void t_sums_saturate_and_the_limit_keeps_the_reserve(ctest_t *test) {
@@ -90,13 +89,11 @@ static void t_sums_saturate_and_the_limit_keeps_the_reserve(ctest_t *test) {
     CHECK_EQ_I64(test, bank_lines_sum(INT64_MIN, -1), INT64_MIN);
     CHECK_EQ_I64(test, bank_lines_sum(5, -7), -2);
     CHECK_EQ_U64(test, bank_lines_limit(10), 10u + BANK_LINES_TEXT_BUDGET - BANK_LINES_NOT_SHOWN_RESERVE);
-    CHECK_EQ_I64(test, bank_lines_clamped_day(INT64_MAX), BANK_LINES_LAST_DAY);
     CHECK_EQ_I64(test, bank_lines_clamped_moment(INT64_MIN), 0);
 }
 
 CTEST_SUITE("bank_lines_text",
-            {"a_day_is_written_as_a_date_and_clamped", t_a_day_is_written_as_a_date_and_clamped},
-            {"a_moment_is_written_in_local_time_and_clamped", t_a_moment_is_written_in_local_time_and_clamped},
-            {"money_is_euro_with_two_decimals", t_money_is_euro_with_two_decimals},
+            {"the_stored_moment_is_held_where_the_old_text_held_it", t_the_stored_moment_is_held_where_the_old_text_held_it},
             {"the_not_shown_line_names_its_offset", t_the_not_shown_line_names_its_offset},
+            {"an_account_is_decimal_or_a_uuid", t_an_account_is_decimal_or_a_uuid},
             {"sums_saturate_and_the_limit_keeps_the_reserve", t_sums_saturate_and_the_limit_keeps_the_reserve})

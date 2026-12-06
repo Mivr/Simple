@@ -13,6 +13,7 @@ c_library(
         "//lib/view/argpick:argpick",
         "//lib/view/args:args",
         "//lib/view/argtext:argtext",
+        "//lib/view/words:words",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",

@@ -95,7 +95,7 @@ bool reservations_view_put_block(rows *builder, const reservations_view_subject 
     if (!resv_view(subject->book, identity, &row)) return false;
     rows_begin(builder, RESERVATIONS_VIEW_SHAPE_FIELD);
     rows_literal(builder, "Reservation ");
-    reservations_view_put_uuid(builder, RESERVATIONS_VIEW_KEY_RESERVATION, identity);
+    words_put_uuid(builder, RESERVATIONS_VIEW_KEY_RESERVATION, identity);
     rows_literal(builder, ": ");
     rows_literal(builder, reservations_view_mark_word(row.mark));
     rows_literal(builder, ".\n");

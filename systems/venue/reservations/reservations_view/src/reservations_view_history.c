@@ -52,7 +52,7 @@ void reservations_view_put_history(rows *builder, const reservations_view_subjec
         rows_literal(builder, "none\n");
         return;
     }
-    reservations_view_put_count(builder, total, "change", "changes");
+    words_put_count(builder, RESERVATIONS_VIEW_KEY_COUNT, total, &(words_noun){"change", "changes"});
     rows_literal(builder, "\n");
     if (total > RESERVATIONS_VIEW_HISTORY_CAP) {
         first = total - RESERVATIONS_VIEW_HISTORY_CAP;

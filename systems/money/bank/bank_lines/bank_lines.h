@@ -26,17 +26,13 @@ enum {
     BANK_LINES_NOT_SHOWN_RESERVE = 128,
     BANK_LINES_UTC_OFFSET_S = 7200,
     BANK_LINES_LAST_DAY = 84005,
-    BANK_LINES_CURRENCY_EUR = 978
+    BANK_LINES_ID_BYTES = 16
 };
 
-int32_t bank_lines_clamped_day(int64_t day);
 int64_t bank_lines_clamped_moment(int64_t utc);
 int64_t bank_lines_sum(int64_t first, int64_t second);
 uint32_t bank_lines_limit(uint32_t start);
-void bank_lines_put_date(rows *builder, int64_t day);
-void bank_lines_put_time(rows *builder, int64_t utc);
-void bank_lines_put_money(rows *builder, int64_t cents, uint16_t currency);
-void bank_lines_put_eur(rows *builder, int64_t cents);
 void bank_lines_put_not_shown(rows *builder, uint64_t not_shown, uint64_t next_offset);
+void bank_lines_put_account(rows *builder, const uint8_t account[BANK_LINES_ID_BYTES]);
 
 #endif

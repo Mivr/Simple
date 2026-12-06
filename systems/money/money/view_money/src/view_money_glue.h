@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/money/money/forecast/forecast.h"
 #include "systems/money/money/view_money/view_money.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
@@ -85,14 +86,9 @@ int64_t view_money_add(int64_t left, int64_t right);
 int64_t view_money_subtract(int64_t left, int64_t right);
 int64_t view_money_income(const money_sales_shared_night *record);
 
-void view_money_put_cents(rows *builder, int64_t cents);
-void view_money_put_signed_cents(rows *builder, int64_t cents);
 void view_money_put_percent(rows *builder, int64_t difference, int64_t expected);
-void view_money_put_count(rows *builder, uint64_t count, const char *one, const char *many);
-void view_money_put_date(rows *builder, int32_t night);
 void view_money_put_weekday(rows *builder, int32_t night, bool full_name);
 void view_money_put_local_time(rows *builder, int64_t utc);
-void view_money_put_uuid(rows *builder, const uint8_t identity[16]);
 void view_money_put_event_name(rows *builder, const money_venue_event *event);
 
 void view_money_night_of(const view_money_subject *subject, int32_t night, view_money_night *view);

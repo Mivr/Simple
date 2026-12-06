@@ -5,20 +5,9 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_shifts/src/view_shifts_glue.h"
 
-enum {
-    SECONDS_MINUTE = 60,
-    SECONDS_HOUR = 3600,
-    SECONDS_DAY = 86400,
-    THURSDAY = 3,
-    WEEK_DAYS = 7,
-    DAY_TEXT_BYTES = 10,
-    CLOCK_BYTES = 5,
-    UUID_BYTES = 36
-};
+enum { THURSDAY = 3, WEEK_DAYS = 7 };
 
 static const char *const view_shifts_days[WEEK_DAYS] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
-
-static const int64_t view_shifts_last_second = (int64_t)(VIEW_SHIFTS_NIGHT_MAX + 1) * SECONDS_DAY - 1;
 
 void view_shifts_put_money(rows *builder, int32_t cents) {
     if (cents < 0) {
@@ -39,55 +28,15 @@ static int32_t view_shifts_clamped_day(int32_t day) {
     return day > VIEW_SHIFTS_NIGHT_MAX ? VIEW_SHIFTS_NIGHT_MAX : day;
 }
 
-void view_shifts_put_day(rows *builder, int32_t day) {
-    char shown[DAY_TEXT_BYTES + 1];
-    size_t length = eutime_day_to_text(view_shifts_clamped_day(day), shown, sizeof shown);
-    rows_text(builder, VIEW_SHIFTS_KEY_DAY, (core_str_t){shown, length});
-}
-
 void view_shifts_put_dow(rows *builder, int32_t day) {
     int32_t clamped = view_shifts_clamped_day(day);
     rows_literal(builder, view_shifts_days[(clamped % WEEK_DAYS + WEEK_DAYS + THURSDAY) % WEEK_DAYS]);
 }
 
-static void view_shifts_two_digits(char *out, int64_t value) {
-    out[0] = (char)('0' + value / 10 % 10);
-    out[1] = (char)('0' + value % 10);
-}
-
-void view_shifts_put_hm(rows *builder, int64_t utc) {
-    int64_t seconds = utc < 0 ? 0 : (utc > view_shifts_last_second ? view_shifts_last_second : utc);
-    int64_t local = seconds + eutime_offset_s(seconds, VENUE_CALENDAR_UTC_OFFSET_S);
-    int64_t second = (local % SECONDS_DAY + SECONDS_DAY) % SECONDS_DAY;
-    char shown[CLOCK_BYTES];
-    view_shifts_two_digits(shown, second / SECONDS_HOUR);
-    shown[2] = ':';
-    view_shifts_two_digits(shown + 3, second % SECONDS_HOUR / SECONDS_MINUTE);
-    rows_text(builder, VIEW_SHIFTS_KEY_TIME, (core_str_t){shown, sizeof shown});
-}
-
 void view_shifts_put_span(rows *builder, int64_t start_utc, int64_t end_utc) {
-    view_shifts_put_hm(builder, start_utc);
+    words_put_clock(builder, VIEW_SHIFTS_KEY_TIME, start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     rows_literal(builder, "-");
-    view_shifts_put_hm(builder, end_utc);
-}
-
-void view_shifts_put_uuid(rows *builder, const uint8_t identity[STAFF_ID_BYTES]) {
-    static const char digits[] = "0123456789abcdef";
-    char shown[UUID_BYTES];
-    size_t length = 0;
-    for (size_t index = 0; index < STAFF_ID_BYTES; index++) {
-        if (index == 4 || index == 6 || index == 8 || index == 10) shown[length++] = '-';
-        shown[length++] = digits[identity[index] >> 4];
-        shown[length++] = digits[identity[index] & 15u];
-    }
-    rows_text(builder, VIEW_SHIFTS_KEY_ID, (core_str_t){shown, length});
-}
-
-void view_shifts_put_count(rows *builder, uint64_t count, const char *one, const char *many) {
-    rows_unsigned(builder, VIEW_SHIFTS_KEY_COUNT, count);
-    rows_literal(builder, " ");
-    rows_literal(builder, count == 1u ? one : many);
+    words_put_clock(builder, VIEW_SHIFTS_KEY_TIME, end_utc, VENUE_CALENDAR_UTC_OFFSET_S);
 }
 
 static size_t view_shifts_field_length(const char *field, size_t capacity) {
@@ -165,13 +114,13 @@ void view_shifts_put_series(rows *builder, const view_shifts_subject *subject, c
     }
     view_shifts_put_sname(builder, subject, series);
     rows_literal(builder, " (series ");
-    view_shifts_put_uuid(builder, series);
+    words_put_uuid(builder, VIEW_SHIFTS_KEY_ID, series);
     rows_literal(builder, ")");
 }
 
 void view_shifts_put_night(rows *builder, const shifts_event *event) {
     int32_t night = eutime_night(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    view_shifts_put_day(builder, night);
+    words_put_date(builder, VIEW_SHIFTS_KEY_DAY, night);
     rows_literal(builder, " ");
     view_shifts_put_dow(builder, night);
 }

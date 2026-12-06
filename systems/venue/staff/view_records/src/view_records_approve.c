@@ -10,10 +10,10 @@ void view_records_fill_approve(rows *builder, const void *subject) {
     const staff_answered_records *event = view_subject->answered;
     rows_begin(builder, VIEW_RECORDS_SHAPE_HEAD);
     rows_literal(builder, "Approved the schedule of ");
-    view_records_put_month(builder, event->month_day);
+    words_put_month(builder, VIEW_RECORDS_KEY_DAY, event->month_day);
     rows_literal(builder, ": ");
-    view_records_put_count(builder, event->shifts, "shift, ", "shifts, ");
-    view_records_put_hm(builder, event->minutes);
+    words_put_count(builder, VIEW_RECORDS_KEY_COUNT, event->shifts, &(words_noun){"shift, ", "shifts, "});
+    words_put_hours_minutes(builder, VIEW_RECORDS_KEY_TIME, event->minutes);
     rows_literal(builder, " planned.\n");
     if (event->late != 0u) rows_literal(builder, "Approved after the month started.\n");
 }
@@ -35,9 +35,9 @@ static void view_records_put_findings(rows *builder, const view_records_subject 
 static void view_records_put_broken_rules(rows *builder, const view_records_subject *subject, size_t count,
                                           uint32_t rules_broken) {
     rows_literal(builder, "Refused: the schedule of ");
-    view_records_put_month(builder, subject->answered->month_day);
+    words_put_month(builder, VIEW_RECORDS_KEY_DAY, subject->answered->month_day);
     rows_literal(builder, " breaks ");
-    view_records_put_count(builder, rules_broken, "rule", "rules");
+    words_put_count(builder, VIEW_RECORDS_KEY_COUNT, rules_broken, &(words_noun){"rule", "rules"});
     rows_literal(builder, "; nothing approved.\n");
     view_records_put_findings(builder, subject, count);
 }
@@ -53,7 +53,7 @@ static void view_records_put_unplanned(rows *builder, const view_records_subject
         return;
     }
     rows_literal(builder, "Refused: ");
-    view_records_put_month(builder, subject->answered->month_day);
+    words_put_month(builder, VIEW_RECORDS_KEY_DAY, subject->answered->month_day);
     rows_literal(builder, " has no planned shift of a declared person; nothing approved.\n");
 }
 

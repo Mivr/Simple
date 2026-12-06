@@ -8,6 +8,7 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/outside/shared/outside_money/outside_money.h"
 #include "systems/outside/shared/outside_status/outside_status.h"
 #include "systems/outside/shared/outside_venue/outside_venue.h"
@@ -48,7 +49,6 @@ void sync_view_fill_broken(rows *builder, const void *subject);
 
 const char *sync_view_name_of(unsigned adapter);
 void sync_view_put_line(rows *builder, const sync_view_subject *subject, unsigned adapter);
-void sync_view_put_time(rows *builder, int64_t utc);
 void sync_view_put_outcome(rows *builder, uint8_t outcome);
 sync_view_counts sync_view_counts_of(const sync_view_subject *subject, unsigned adapter);
 

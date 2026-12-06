@@ -12,14 +12,14 @@ static void put_set(rows *builder, const money_answered_money *answered) {
     view_money_put_local_time(builder, answered->replaced_made_utc);
     rows_literal(builder, answered->replaced_source == MONEY_FORECAST_HAND ? " by hand" : " by import");
     rows_literal(builder, " (expected ");
-    view_money_put_cents(builder, answered->replaced_expected_cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, answered->replaced_expected_cents);
     rows_literal(builder, " EUR).\n");
 }
 
 static void put_older(rows *builder, const view_money_subject *subject) {
     const forecast_record *stored = forecast_find(subject->forecasts, subject->answered->night);
     rows_literal(builder, "Refused: the stored forecast of ");
-    view_money_put_date(builder, subject->answered->night);
+    words_put_date(builder, VIEW_MONEY_KEY_DATE, subject->answered->night);
     rows_literal(builder, " was made later (");
     view_money_put_local_time(builder, stored == NULL ? 0 : stored->made_utc);
     rows_literal(builder, ") than this call; nothing changed.\n");
@@ -44,7 +44,7 @@ static void put_stored(rows *builder, const view_money_subject *subject) {
     int32_t night = subject->answered->night;
     const forecast_record *now = forecast_find(subject->forecasts, night);
     rows_literal(builder, "Forecast for night ");
-    view_money_put_date(builder, night);
+    words_put_date(builder, VIEW_MONEY_KEY_DATE, night);
     rows_literal(builder, " (");
     view_money_put_weekday(builder, night, true);
     if (now == NULL) {

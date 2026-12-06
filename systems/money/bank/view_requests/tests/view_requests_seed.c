@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/euro/euro.h"
 #include "systems/money/bank/view_requests/tests/view_requests_bench.h"
 
 enum { FOLD_BYTES = 512, MICROSECONDS = 1000000 };
@@ -72,7 +73,7 @@ bool rqb_payee_flagged(const char *account, const char *iban, uint8_t flags) {
     payee.iban_len = (uint8_t)strlen(iban);
     memcpy(payee.iban, iban, payee.iban_len);
     payee.flags = flags;
-    payee.currency = BANK_LINES_CURRENCY_EUR;
+    payee.currency = EURO_CURRENCY_EUR;
     return fold_bytes(&wallet_module.selectors[0], rqb_wallet(), BANK_WALLET_BENEFICIARY_SET, &payee);
 }
 

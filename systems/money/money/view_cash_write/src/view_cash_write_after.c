@@ -15,11 +15,11 @@ static void view_cash_write_put_still_stands(rows *builder, const view_cash_writ
     correction = money_ledger_shared_entry(subject->ledger, count->correction_entry);
     if (correction == NULL || (correction->flags & LEDGER_SHARED_FLAG_VOIDED) != 0u) return;
     rows_literal(builder, " Its correction entry ");
-    view_cash_write_put_number(builder, count->correction_entry);
+    rows_unsigned(builder, VIEW_CASH_WRITE_KEY_NUMBER, count->correction_entry);
     rows_literal(builder, " (");
     view_cash_write_put_direction(builder, correction->direction);
     rows_literal(builder, " ");
-    view_cash_write_put_cents(builder, correction->amount_cents);
+    rows_cents(builder, VIEW_CASH_WRITE_KEY_MONEY, correction->amount_cents);
     rows_literal(builder, ") still stands; void it if the difference is now explained.");
 }
 
@@ -28,15 +28,15 @@ static void view_cash_write_put_moved(rows *builder, const view_cash_write_subje
     const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, figures->count);
     if (count == NULL || before == figures->difference_cents) return;
     rows_literal(builder, "Count ");
-    view_cash_write_put_number(builder, figures->count);
+    rows_unsigned(builder, VIEW_CASH_WRITE_KEY_NUMBER, figures->count);
     rows_literal(builder, " of ");
-    view_cash_write_put_date(builder, count->night);
+    words_put_date(builder, VIEW_CASH_WRITE_KEY_DAY, count->night);
     rows_literal(builder, ": difference now ");
-    view_cash_write_put_signed(builder, figures->difference_cents);
+    words_put_signed(builder, VIEW_CASH_WRITE_KEY_MONEY, figures->difference_cents);
     rows_literal(builder, " (");
     view_cash_write_put_verdict(builder, figures->difference_cents);
     rows_literal(builder, "); it was ");
-    view_cash_write_put_signed(builder, before);
+    words_put_signed(builder, VIEW_CASH_WRITE_KEY_MONEY, before);
     rows_literal(builder, ".");
     view_cash_write_put_still_stands(builder, subject, figures->count);
     rows_literal(builder, "\n");
@@ -62,7 +62,7 @@ void view_cash_write_put_changed_counts(rows *builder, const view_cash_write_sub
 
 void view_cash_write_put_balance_now(rows *builder, const view_cash_write_subject *subject) {
     rows_literal(builder, "Book balance now: ");
-    view_cash_write_put_cents(builder, money_ledger_shared_balance(subject->ledger));
+    rows_cents(builder, VIEW_CASH_WRITE_KEY_MONEY, money_ledger_shared_balance(subject->ledger));
     rows_literal(builder, " EUR.\n");
 }
 
@@ -80,13 +80,13 @@ void view_cash_write_put_nearly_full(rows *builder, const view_cash_write_subjec
         return;
     }
     rows_literal(builder, "Warning: the cash ledger is nearly full: room for ");
-    view_cash_write_put_number(builder, space.entries_free);
+    rows_unsigned(builder, VIEW_CASH_WRITE_KEY_NUMBER, space.entries_free);
     rows_literal(builder, " more entries, ");
-    view_cash_write_put_number(builder, space.counts_free);
+    rows_unsigned(builder, VIEW_CASH_WRITE_KEY_NUMBER, space.counts_free);
     rows_literal(builder, " counts, ");
-    view_cash_write_put_number(builder, space.voids_free);
+    rows_unsigned(builder, VIEW_CASH_WRITE_KEY_NUMBER, space.voids_free);
     rows_literal(builder, " voids and ");
-    view_cash_write_put_number(builder, space.text_free);
+    rows_unsigned(builder, VIEW_CASH_WRITE_KEY_NUMBER, space.text_free);
     rows_literal(builder, " bytes of text.\n");
 }
 

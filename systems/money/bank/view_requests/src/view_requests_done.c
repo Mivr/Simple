@@ -27,13 +27,13 @@ static void view_requests_put_invoices(rows *builder, const view_requests_subjec
     rows_literal(builder, "Invoices: ");
     view_requests_put_ids(builder, answered);
     rows_literal(builder, " (together ");
-    bank_lines_put_eur(builder, sum);
+    words_put_euro(builder, BANK_LINES_KEY_AMOUNT, sum);
     rows_literal(builder, ").\n");
     if (sum == answered->amount_cents) return;
     rows_literal(builder, "Warning: the invoices add up to ");
-    bank_lines_put_eur(builder, sum);
+    words_put_euro(builder, BANK_LINES_KEY_AMOUNT, sum);
     rows_literal(builder, ", the request is ");
-    bank_lines_put_eur(builder, answered->amount_cents);
+    words_put_euro(builder, BANK_LINES_KEY_AMOUNT, answered->amount_cents);
     rows_literal(builder, ".\n");
 }
 
@@ -71,7 +71,7 @@ void view_requests_fill_requested(rows *builder, const void *subject) {
     view_requests_put_pay_block(builder, held, &pay);
     rows_begin(builder, BANK_LINES_SHAPE_LINE);
     rows_literal(builder, "Due ");
-    bank_lines_put_date(builder, answered->due_day);
+    words_put_date(builder, BANK_LINES_KEY_DATE, answered->due_day);
     rows_literal(builder, ".\n");
     view_requests_put_invoices(builder, held);
     view_requests_put_warnings(builder, answered);
@@ -87,7 +87,7 @@ void view_requests_fill_marked(rows *builder, const void *subject) {
     rows_literal(builder, "Marked request ");
     view_requests_put_number(builder, held->answered->request);
     rows_literal(builder, " paid on ");
-    bank_lines_put_date(builder, held->answered->paid_day);
+    words_put_date(builder, BANK_LINES_KEY_DATE, held->answered->paid_day);
     rows_literal(builder, ".\n");
     view_requests_put_request_line(builder, held, money_bank_request_of(held->bank, held->answered->request));
 }

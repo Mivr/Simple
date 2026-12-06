@@ -16,11 +16,11 @@ void view_card_put_difference(rows *builder, int64_t difference, bool sentence) 
     rows_literal(builder, sentence ? "Difference: " : "difference: ");
     if (difference > 0) {
         rows_literal(builder, "Viva has ");
-        bank_lines_put_eur(builder, difference);
+        words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, difference);
         rows_literal(builder, " more than the receipts");
     } else if (difference < 0) {
         rows_literal(builder, "the receipts have ");
-        bank_lines_put_eur(builder, view_card_negated(difference));
+        words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, view_card_negated(difference));
         rows_literal(builder, " more card money than Viva");
     } else {
         rows_literal(builder, "none");

@@ -44,7 +44,7 @@ static void t_the_plan_gives_the_pinned_step_bounds(ctest_t *test) {
 
 static void t_the_marks_are_the_computed_ones(ctest_t *test) {
     phase3_marks marks = phase3_marks_of();
-    CHECK(test, has_line(printed(), "marks floor 10576176 step 14778712 drain 25165824 push 39944536"));
+    CHECK(test, has_line(printed(), "marks floor 10576176 step 14778712 drain 27262976 push 42041688"));
     CHECK_EQ_U64(test, marks.push, marks.step + marks.drain);
 }
 

@@ -13,7 +13,7 @@ static void view_shifts_put_header_series(rows *builder, const view_shifts_subje
     }
     view_shifts_put_sname(builder, subject, series);
     rows_literal(builder, " (");
-    view_shifts_put_uuid(builder, series);
+    words_put_uuid(builder, VIEW_SHIFTS_KEY_ID, series);
     rows_literal(builder, ")");
 }
 
@@ -31,7 +31,7 @@ static void view_shifts_put_header(rows *builder, const view_shifts_subject *sub
         view_shifts_put_header_series(builder, subject, event->series);
         rows_literal(builder, " | event ");
     }
-    view_shifts_put_uuid(builder, event->identity);
+    words_put_uuid(builder, VIEW_SHIFTS_KEY_ID, event->identity);
     rows_literal(builder, "\n");
 }
 
@@ -97,7 +97,7 @@ static void view_shifts_put_person_head(rows *builder, const view_shifts_subject
     rows_literal(builder, " | ");
     view_shifts_put_ename(builder, &item->event);
     rows_literal(builder, " | event ");
-    view_shifts_put_uuid(builder, item->event.identity);
+    words_put_uuid(builder, VIEW_SHIFTS_KEY_ID, item->event.identity);
     rows_literal(builder, " | ");
 }
 
@@ -133,13 +133,13 @@ void view_shifts_put_defaults(rows *builder, const view_shifts_subject *subject,
     rows_begin(builder, VIEW_SHIFTS_SHAPE_HEAD);
     view_shifts_put_sname(builder, subject, defaults->series);
     rows_literal(builder, " | series ");
-    view_shifts_put_uuid(builder, defaults->series);
+    words_put_uuid(builder, VIEW_SHIFTS_KEY_ID, defaults->series);
     rows_literal(builder, " | ");
-    view_shifts_put_count(builder, defaults->n_lines, "line", "lines");
+    words_put_count(builder, VIEW_SHIFTS_KEY_COUNT, defaults->n_lines, &(words_noun){"line", "lines"});
     rows_literal(builder, ", ");
-    view_shifts_put_count(builder, defaults->n_heads, "shift", "shifts");
+    words_put_count(builder, VIEW_SHIFTS_KEY_COUNT, defaults->n_heads, &(words_noun){"shift", "shifts"});
     rows_literal(builder, " | since ");
-    view_shifts_put_day(builder, eutime_local_day(defaults->since_utc, VENUE_CALENDAR_UTC_OFFSET_S));
+    words_put_date(builder, VIEW_SHIFTS_KEY_DAY, eutime_local_day(defaults->since_utc, VENUE_CALENDAR_UTC_OFFSET_S));
     rows_literal(builder, "\n");
     for (size_t index = 0; index < defaults->n_lines && index < SHIFTS_LINES_CAP; index++) {
         view_shifts_put_default_line(builder, subject, &defaults->line[index]);

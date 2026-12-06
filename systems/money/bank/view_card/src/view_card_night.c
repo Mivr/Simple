@@ -3,8 +3,8 @@
 
 #include "systems/money/bank/view_card/src/view_card_glue.h"
 
-static const view_card_noun view_card_payments = {"payment", "payments"};
-static const view_card_noun view_card_rows = {"Viva row", "Viva rows"};
+static const words_noun view_card_payments = {"payment", "payments"};
+static const words_noun view_card_rows = {"Viva row", "Viva rows"};
 
 static void view_card_put_side(rows *builder, const char *read_up_to, const char *not_read, int64_t up_to_utc) {
     if (up_to_utc <= 0) {
@@ -12,7 +12,7 @@ static void view_card_put_side(rows *builder, const char *read_up_to, const char
         return;
     }
     rows_literal(builder, read_up_to);
-    bank_lines_put_time(builder, up_to_utc);
+    words_put_time(builder, VIEW_CARD_KEY_TIME, bank_lines_clamped_moment(up_to_utc), VIEW_CARD_UTC_OFFSET_S);
 }
 
 static void view_card_put_state(rows *builder, const view_card_subject *subject, const cardpay_match *match) {
@@ -35,25 +35,25 @@ static void view_card_put_state(rows *builder, const view_card_subject *subject,
 static void view_card_put_other(rows *builder, const money_bank_night *viva, const cardpay_match *match) {
     if (viva->other_sales == 0) return;
     rows_literal(builder, "Other Viva sources (not the venue's terminals): ");
-    view_card_put_count(builder, viva->other_sales, &view_card_payments);
+    words_put_count(builder, VIEW_CARD_KEY_NUMBER, viva->other_sales, &view_card_payments);
     rows_literal(builder, ", ");
-    bank_lines_put_eur(builder, match->viva_other_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, match->viva_other_cents);
     rows_literal(builder, ", not compared.\n");
 }
 
 static void view_card_put_not_counted(rows *builder, const cardpay_match *match) {
     if (match->not_counted == 0) return;
     rows_literal(builder, "Not counted: ");
-    view_card_put_count(builder, match->not_counted, &view_card_rows);
+    words_put_count(builder, VIEW_CARD_KEY_NUMBER, match->not_counted, &view_card_rows);
     rows_literal(builder, ", ");
-    bank_lines_put_eur(builder, match->not_counted_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, match->not_counted_cents);
     rows_literal(builder, " (failed, pending, refunded, cancelled, disputed or not a card charge).\n");
 }
 
 static void view_card_put_extras(rows *builder, const money_bank_night *viva, const cardpay_match *match) {
     if (match->viva_tip_cents != 0) {
         rows_literal(builder, "Viva's own tip figure: ");
-        bank_lines_put_eur(builder, match->viva_tip_cents);
+        words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, match->viva_tip_cents);
         rows_literal(builder, ".\n");
     }
     view_card_put_other(builder, viva, match);
@@ -63,15 +63,15 @@ static void view_card_put_extras(rows *builder, const money_bank_night *viva, co
 static void view_card_put_totals(rows *builder, const view_card_subject *subject, const cardpay_match *match) {
     const money_bank_night *viva = money_bank_night_of(subject->bank, match->night);
     rows_literal(builder, "Viva card: ");
-    bank_lines_put_eur(builder, match->viva_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, match->viva_cents);
     rows_literal(builder, " in ");
-    view_card_put_count(builder, viva != NULL ? viva->sales : 0u, &view_card_payments);
+    words_put_count(builder, VIEW_CARD_KEY_NUMBER, viva != NULL ? viva->sales : 0u, &view_card_payments);
     rows_literal(builder, ".\n");
     if (viva != NULL) view_card_put_extras(builder, viva, match);
     rows_literal(builder, "Receipts paid by card: ");
-    bank_lines_put_eur(builder, match->fiscal_card_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, match->fiscal_card_cents);
     rows_literal(builder, "; tips on the receipts: ");
-    bank_lines_put_eur(builder, match->fiscal_tip_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, match->fiscal_tip_cents);
     rows_literal(builder, ".\n");
     view_card_put_difference(builder, match->difference_cents, true);
     rows_literal(builder, ".\n");

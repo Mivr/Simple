@@ -4,14 +4,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/reservations/reservations_view/src/reservations_view_glue.h"
 
-enum {
-    SECONDS_MINUTE = 60,
-    SECONDS_HOUR = 3600,
-    SECONDS_DAY = 86400,
-    UUID_BYTES = 36,
-    TIME_BYTES = 16,
-    FIELD_WORDS = 7
-};
+enum { SECONDS_MINUTE = 60, FIELD_WORDS = 7 };
 
 typedef struct {
     uint8_t bit;
@@ -42,18 +35,6 @@ void reservations_view_put_padded(rows *builder, uint8_t key, const char *bytes,
     reservations_view_put_value(builder, key, reservations_view_padded(bytes, capacity));
 }
 
-void reservations_view_put_uuid(rows *builder, uint8_t key, const uint8_t identity[16]) {
-    static const char digits[] = "0123456789abcdef";
-    char shown[UUID_BYTES];
-    size_t length = 0;
-    for (size_t index = 0; index < 16; index++) {
-        if (index == 4 || index == 6 || index == 8 || index == 10) shown[length++] = '-';
-        shown[length++] = digits[identity[index] >> 4];
-        shown[length++] = digits[identity[index] & 15u];
-    }
-    rows_text(builder, key, (core_str_t){shown, length});
-}
-
 static void reservations_view_two_digits(char *out, int64_t value) {
     out[0] = (char)('0' + value / 10 % 10);
     out[1] = (char)('0' + value % 10);
@@ -61,16 +42,7 @@ static void reservations_view_two_digits(char *out, int64_t value) {
 
 void reservations_view_put_time(rows *builder, uint8_t key, int64_t utc) {
     const int64_t last_utc = 7258107599;
-    char shown[TIME_BYTES];
-    int64_t clamped = utc < 0 ? 0 : (utc > last_utc ? last_utc : utc);
-    int64_t local = clamped + eutime_offset_s(clamped, VENUE_CALENDAR_UTC_OFFSET_S);
-    int64_t second_of_day = local % SECONDS_DAY;
-    size_t length = eutime_day_to_text(eutime_local_day(clamped, VENUE_CALENDAR_UTC_OFFSET_S), shown, sizeof shown);
-    shown[length++] = ' ';
-    reservations_view_two_digits(shown + length, second_of_day / SECONDS_HOUR);
-    shown[length + 2] = ':';
-    reservations_view_two_digits(shown + length + 3, second_of_day % SECONDS_HOUR / SECONDS_MINUTE);
-    rows_text(builder, key, (core_str_t){shown, length + 5});
+    words_put_time(builder, key, utc > last_utc ? last_utc : utc, VENUE_CALENDAR_UTC_OFFSET_S);
 }
 
 void reservations_view_put_day(rows *builder, uint8_t key, int32_t day) {
@@ -99,12 +71,6 @@ void reservations_view_put_fields(rows *builder, uint8_t fields) {
         rows_literal(builder, reservations_view_field_words[index].word);
         first = false;
     }
-}
-
-void reservations_view_put_count(rows *builder, uint64_t count, const char *one, const char *many) {
-    rows_unsigned(builder, RESERVATIONS_VIEW_KEY_COUNT, count);
-    rows_literal(builder, " ");
-    rows_literal(builder, count == 1 ? one : many);
 }
 
 const char *reservations_view_status_word(uint8_t status) {

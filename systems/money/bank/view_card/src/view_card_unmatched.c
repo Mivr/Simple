@@ -3,7 +3,7 @@
 
 #include "systems/money/bank/view_card/src/view_card_glue.h"
 
-static const view_card_noun view_card_receipts = {"more receipt without a Viva payment not shown.",
+static const words_noun view_card_receipts = {"more receipt without a Viva payment not shown.",
                                                   "more receipts without a Viva payment not shown."};
 
 static uint32_t view_card_sales_of(const cardpay_match *match) {
@@ -33,33 +33,33 @@ static uint32_t view_card_skip_unpaired(const cardpay_match *match, uint32_t off
 static void view_card_put_payment(rows *builder, const bank_cardpay_sale *sale) {
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     rows_literal(builder, "- ");
-    bank_lines_put_time(builder, sale->ins_utc);
+    words_put_time(builder, VIEW_CARD_KEY_TIME, bank_lines_clamped_moment(sale->ins_utc), VIEW_CARD_UTC_OFFSET_S);
     rows_literal(builder, " ");
-    bank_lines_put_eur(builder, sale->amount_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, sale->amount_cents);
     rows_literal(builder, " terminal ");
     rows_unsigned(builder, VIEW_CARD_KEY_TERMINAL, sale->terminal);
     rows_literal(builder, " payment ");
-    view_card_put_uuid(builder, sale->sale_id);
+    words_put_uuid(builder, VIEW_CARD_KEY_ID, sale->sale_id);
     rows_literal(builder, "\n");
 }
 
 static void view_card_put_suggestion(rows *builder, const bank_cardpay_sale *sale) {
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     rows_literal(builder, "- ");
-    bank_lines_put_eur(builder, sale->amount_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, sale->amount_cents);
     rows_literal(builder, " for the payment at ");
-    bank_lines_put_time(builder, sale->ins_utc);
+    words_put_time(builder, VIEW_CARD_KEY_TIME, bank_lines_clamped_moment(sale->ins_utc), VIEW_CARD_UTC_OFFSET_S);
     rows_literal(builder, ": if it was a tip, one tip line of ");
-    bank_lines_put_eur(builder, sale->amount_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, sale->amount_cents);
     rows_literal(builder, " paid by card; if drinks were sold, the drinks at their menu prices, once the owner says what was sold.\n");
 }
 
 static void view_card_put_receipt(rows *builder, const money_sales_shared_kept *receipt) {
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     rows_literal(builder, "- ");
-    bank_lines_put_time(builder, receipt->complete_utc);
+    words_put_time(builder, VIEW_CARD_KEY_TIME, bank_lines_clamped_moment(receipt->complete_utc), VIEW_CARD_UTC_OFFSET_S);
     rows_literal(builder, " ");
-    bank_lines_put_eur(builder, receipt->card_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, receipt->card_cents);
     rows_literal(builder, " receipt ");
     rows_unsigned(builder, VIEW_CARD_KEY_ID, receipt->receipt);
     rows_literal(builder, "\n");
@@ -68,7 +68,7 @@ static void view_card_put_receipt(rows *builder, const money_sales_shared_kept *
 static void view_card_put_heading(rows *builder, const cardpay_match *match) {
     rows_begin(builder, VIEW_CARD_SHAPE_HEAD);
     rows_literal(builder, "Suggested lines to ring up on the bar till (a receipt rung up now carries today's date; night ");
-    bank_lines_put_date(builder, match->night);
+    words_put_date(builder, VIEW_CARD_KEY_DATE, match->night);
     rows_literal(builder, " keeps its own record)");
     if (match->viva_final == 0 || match->fiscal_final == 0) rows_literal(builder, " (the night is not final; this may change)");
     rows_literal(builder, ":\n");
@@ -79,7 +79,7 @@ static void view_card_put_left(rows *builder, const char *label, uint32_t count,
     rows_literal(builder, label);
     rows_unsigned(builder, VIEW_CARD_KEY_NUMBER, count);
     rows_literal(builder, ", ");
-    bank_lines_put_eur(builder, cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, cents);
     rows_literal(builder, ".\n");
 }
 
@@ -169,7 +169,7 @@ static void view_card_put_receipts(rows *builder, const cardpay_match *match, ui
     }
     if (shown >= match->fiscal_left) return;
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
-    view_card_put_count(builder, match->fiscal_left - shown, &view_card_receipts);
+    words_put_count(builder, VIEW_CARD_KEY_NUMBER, match->fiscal_left - shown, &view_card_receipts);
     rows_literal(builder, "\n");
 }
 

@@ -13,7 +13,7 @@ of the old module `systems/club/bank/banktool` (read only). The replies of the t
 | reads | `money.bank`, `money.invoices`, `money.venue`, `bank.wallet`, `bank.payreq_reasons`, in that order |
 | state, selector | none; the module is pure |
 | scratch | `view_requests_scratch`, 400 bytes: the 50 request pointers of one page |
-| uses | the owners' public functions only (`money_bank_request_of`, `money_bank_requests_list`, `payreq_reason_of`, `payreq_reason_missing`, `money_venue_person_name`, `money_invoices_gross_cents`, `money_invoices_of_request`, `wallet_payee_by_iban`, `wallet_payee_friendly`, `wallet_payee_name`, `wallet_id_to_text`) and the helper library `bank_lines` (dates, times, euro, `<k> more not shown`) shared with `view_card` |
+| uses | the owners' public functions only (`money_bank_request_of`, `money_bank_requests_list`, `payreq_reason_of`, `payreq_reason_missing`, `money_venue_person_name`, `money_invoices_gross_cents`, `money_invoices_of_request`, `wallet_payee_by_iban`, `wallet_payee_friendly`, `wallet_payee_name`) `lib/view/words` (date, time, euro) and the helper library `bank_lines` (budget limit, `<k> more not shown`, saturating sum, instant hold, account id) shared with `view_card` |
 
 Tools (`VIEW_REQUESTS_TOOL_*`, equal to `BANK_ASK_TOOL_*`): 2 request, 3 list, 4 mark paid, 5 cancel. "Today" is the local day of the head
 time (base offset 7,200 s with summer time); an unknown head time counts as second 0. A request is overdue when `today > due_day`.

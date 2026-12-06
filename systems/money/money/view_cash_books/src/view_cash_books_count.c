@@ -13,7 +13,7 @@ typedef struct {
 
 static void view_cash_books_put_count_head(rows *builder, int32_t night, uint32_t number) {
     rows_begin(builder, VIEW_CASH_BOOKS_SHAPE_LINE);
-    view_cash_books_put_date(builder, night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, night);
     rows_literal(builder, " count ");
     rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_ID, number);
     rows_literal(builder, ": ");
@@ -50,7 +50,7 @@ static void view_cash_books_put_counted(rows *builder, const view_cash_books_cou
     rows_literal(builder, " | book ");
     rows_cents(builder, VIEW_CASH_BOOKS_KEY_BALANCE, line->figures->book_cents);
     rows_literal(builder, " | difference ");
-    view_cash_books_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, line->figures->difference_cents);
+    words_put_signed(builder, VIEW_CASH_BOOKS_KEY_DIFFERENCE, line->figures->difference_cents);
     rows_literal(builder, " (");
     view_cash_books_put_verdict(builder, line->figures->difference_cents);
     rows_literal(builder, ")");
@@ -61,7 +61,7 @@ static void view_cash_books_put_count_recorded(rows *builder, const view_cash_bo
     rows_literal(builder, " | ");
     if ((count->flags & LEDGER_SHARED_COUNT_IMPORTED) != 0) {
         rows_literal(builder, "imported (row ");
-        view_cash_books_put_date(builder, count->night);
+        words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, count->night);
         rows_literal(builder, " #");
         rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_ID, count->import_key);
         rows_literal(builder, ")");
@@ -70,7 +70,7 @@ static void view_cash_books_put_count_recorded(rows *builder, const view_cash_bo
     rows_literal(builder, "by ");
     view_cash_books_put_person(builder, line->subject->venue, count->recorded_by);
     rows_literal(builder, " ");
-    view_cash_books_put_time(builder, count->counted_utc);
+    words_put_time(builder, VIEW_CASH_BOOKS_KEY_TIME, view_cash_books_clamped_moment(count->counted_utc), VIEW_CASH_BOOKS_UTC_OFFSET_S);
 }
 
 static void view_cash_books_put_count_extras(rows *builder, const view_cash_books_counted *line) {

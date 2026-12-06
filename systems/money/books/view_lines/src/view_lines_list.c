@@ -3,8 +3,8 @@
 
 #include "systems/money/books/view_lines/src/view_lines_glue.h"
 
-static const view_lines_noun view_lines_line_noun = {"line", "lines"};
-static const view_lines_noun view_lines_entry_noun = {"entry", "entries"};
+static const words_noun view_lines_line_noun = {"line", "lines"};
+static const words_noun view_lines_entry_noun = {"entry", "entries"};
 
 static bool view_lines_in_window(const view_lines_subject *subject, uint32_t item) {
     const books_answered *answered = subject->answered;
@@ -52,25 +52,25 @@ void view_lines_collect(view_lines_subject *subject) {
 
 static void view_lines_put_range(rows *builder, const books_answered *answered) {
     if (answered->month_day != 0) {
-        view_lines_put_month(builder, answered->month_day);
+        words_put_month(builder, VIEW_LINES_KEY_DATE, answered->month_day);
         return;
     }
-    view_lines_put_date(builder, answered->from_day);
+    words_put_date(builder, VIEW_LINES_KEY_DATE, answered->from_day);
     rows_literal(builder, " to ");
-    view_lines_put_date(builder, answered->to_day);
+    words_put_date(builder, VIEW_LINES_KEY_DATE, answered->to_day);
 }
 
 static void view_lines_put_sums(rows *builder, const view_lines_totals *totals, bool bank) {
     rows_literal(builder, ": ");
-    view_lines_put_count(builder, totals->count, bank ? &view_lines_line_noun : &view_lines_entry_noun);
+    words_put_count(builder, VIEW_LINES_KEY_NUMBER, totals->count, bank ? &view_lines_line_noun : &view_lines_entry_noun);
     rows_literal(builder, ", in ");
-    view_lines_put_euro(builder, totals->in_cents);
+    words_put_euro(builder, VIEW_LINES_KEY_AMOUNT, totals->in_cents);
     rows_literal(builder, ", out ");
-    view_lines_put_euro(builder, totals->out_cents);
+    words_put_euro(builder, VIEW_LINES_KEY_AMOUNT, totals->out_cents);
     rows_literal(builder, bank ? "; unmatched " : "; unexplained ");
-    view_lines_put_number(builder, totals->open_count);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, totals->open_count);
     rows_literal(builder, ", ");
-    view_lines_put_euro(builder, totals->open_cents);
+    words_put_euro(builder, VIEW_LINES_KEY_AMOUNT, totals->open_cents);
     rows_literal(builder, ".\n");
 }
 

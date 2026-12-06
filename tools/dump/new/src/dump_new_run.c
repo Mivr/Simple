@@ -35,12 +35,19 @@ static void print_venue(dump_new_writer *writer) {
     dump_new_money(writer);
 }
 
+static void print_notify(dump_new_writer *writer) {
+    if ((writer->families & DUMP_NEW_NOTIFY) == 0) return;
+    dump_new_notify(writer);
+    dump_new_front_people(writer);
+}
+
 dump_new_rc dump_new_print(dump_new_writer *writer, const ev_application *application, dump_new_report *report) {
     if (dump_new_classify(writer->replay, application, report) != DUMP_NEW_OK) return report->result;
     dump_new_calendar(writer);
     dump_new_people(writer);
     dump_new_reservations(writer);
     print_venue(writer);
+    print_notify(writer);
     dump_new_sync(writer);
     dump_new_starting_empty(writer, application);
     report->lines = writer->lines;

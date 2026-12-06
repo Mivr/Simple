@@ -8,6 +8,8 @@ c_embed(name = "rich_dump", src = "rich.dump", symbol = "golden_rich_dump", max_
 
 c_embed(name = "venue_dump", src = "venue.dump", symbol = "golden_venue_dump", max_bytes = 262144, visibility = ["PUBLIC"])
 
+c_embed(name = "notify_dump", src = "notify.dump", symbol = "golden_notify_dump", max_bytes = 262144, visibility = ["PUBLIC"])
+
 c_library(
     name = "golden_old",
     srcs = ["src/golden_old.c"],
@@ -35,6 +37,7 @@ c_test(
         ":rich_dump",
         ":seed_dump",
         ":seed_log",
+        ":notify_dump",
         ":venue_dump",
     ],
 )

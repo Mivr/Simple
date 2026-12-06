@@ -22,7 +22,7 @@ static bool calendar_view_put_series_line(rows *builder, const calendar_view_sub
     rows_literal(builder, " | upcoming: ");
     rows_unsigned(builder, CALENDAR_VIEW_KEY_UPCOMING, upcoming);
     rows_literal(builder, " | id: ");
-    calendar_view_put_uuid(builder, CALENDAR_VIEW_KEY_ID, series->series_id);
+    words_put_uuid(builder, CALENDAR_VIEW_KEY_ID, series->series_id);
     rows_literal(builder, "\n");
     return true;
 }
@@ -31,7 +31,7 @@ void calendar_view_fill_series(rows *builder, const void *subject) {
     const calendar_view_subject *view_subject = subject;
     size_t count = calendar_view_listed_series(view_subject);
     rows_begin(builder, CALENDAR_VIEW_SHAPE_HEAD);
-    calendar_view_put_count(builder, count, "series.\n", "series.\n");
+    words_put_count(builder, CALENDAR_VIEW_KEY_COUNT, count, &(words_noun){"series.\n", "series.\n"});
     for (size_t index = 0; index < count; index++) {
         if (calendar_view_put_series_line(builder, view_subject, view_subject->scratch->series[index])) continue;
         *view_subject->invalid = true;

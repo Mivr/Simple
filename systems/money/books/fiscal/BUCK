@@ -62,6 +62,12 @@ c_test(
 )
 
 c_test(
+    name = "fiscal_groups_test",
+    srcs = ["tests/fiscal_groups_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "fiscal_check_test",
     srcs = ["tests/fiscal_check_test.c"],
     deps = [":bench"],

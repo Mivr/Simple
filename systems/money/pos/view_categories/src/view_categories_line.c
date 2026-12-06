@@ -6,21 +6,6 @@ void view_categories_put_user(rows *builder, uint8_t key, core_str_t text) {
     rows_text_masked(builder, key, text, ROWS_MASK_SPACE);
 }
 
-void view_categories_put_number(rows *builder, uint64_t value) {
-    rows_unsigned(builder, VIEW_CATEGORIES_KEY_NUMBER, value);
-}
-
-void view_categories_put_count(rows *builder, uint64_t count, const char *one, const char *many) {
-    view_categories_put_number(builder, count);
-    rows_literal(builder, " ");
-    rows_literal(builder, count == 1u ? one : many);
-}
-
-void view_categories_put_price(rows *builder, int32_t cents) {
-    rows_cents(builder, VIEW_CATEGORIES_KEY_PRICE, cents);
-    rows_literal(builder, " EUR");
-}
-
 void view_categories_put_product_id(rows *builder, uint32_t pos_id, uint32_t key) {
     if (pos_id != 0u) {
         rows_unsigned(builder, VIEW_CATEGORIES_KEY_ID, pos_id);
@@ -88,7 +73,7 @@ void view_categories_put_product_line(rows *builder, const items_menu *menu, con
     if (shown->name.len == 0u) rows_literal(builder, "(no name)");
     view_categories_put_user(builder, VIEW_CATEGORIES_KEY_NAME, shown->name);
     rows_literal(builder, " | ");
-    view_categories_put_price(builder, shown->price_cents);
+    words_put_euro(builder, VIEW_CATEGORIES_KEY_PRICE, shown->price_cents);
     rows_literal(builder, " | ");
     view_categories_put_category(builder, menu, shown);
     rows_literal(builder, " | ");

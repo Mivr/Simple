@@ -9,7 +9,7 @@ static void sync_view_put_pull(rows *builder, int64_t utc) {
         rows_literal(builder, "never");
         return;
     }
-    sync_view_put_time(builder, utc);
+    words_put_time(builder, SYNC_VIEW_KEY_TIME, utc, SYNC_VIEW_UTC_OFFSET_S);
 }
 
 static void sync_view_put_failure(rows *builder, const outside_status_line *line) {
@@ -19,7 +19,7 @@ static void sync_view_put_failure(rows *builder, const outside_status_line *line
         return;
     }
     if (line->last_failure_utc != 0) {
-        sync_view_put_time(builder, line->last_failure_utc);
+        words_put_time(builder, SYNC_VIEW_KEY_TIME, line->last_failure_utc, SYNC_VIEW_UTC_OFFSET_S);
         rows_literal(builder, ": ");
     }
     sync_view_put_outcome(builder, line->last_outcome);

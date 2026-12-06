@@ -7,6 +7,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/reservations/reservations_view/reservations_view.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 
@@ -45,12 +46,10 @@ reservations_view_plan reservations_view_plan_for(const reservations_view_subjec
 
 void reservations_view_put_value(rows *builder, uint8_t key, core_str_t text);
 void reservations_view_put_padded(rows *builder, uint8_t key, const char *bytes, size_t capacity);
-void reservations_view_put_uuid(rows *builder, uint8_t key, const uint8_t identity[16]);
 void reservations_view_put_time(rows *builder, uint8_t key, int64_t utc);
 void reservations_view_put_day(rows *builder, uint8_t key, int32_t day);
 void reservations_view_put_arrival(rows *builder, uint16_t minutes);
 void reservations_view_put_fields(rows *builder, uint8_t fields);
-void reservations_view_put_count(rows *builder, uint64_t count, const char *one, const char *many);
 const char *reservations_view_status_word(uint8_t status);
 const char *reservations_view_mark_word(uint8_t mark);
 core_str_t reservations_view_padded(const char *bytes, size_t capacity);

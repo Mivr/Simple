@@ -4,10 +4,10 @@
 
 #include "systems/money/books/view_match/src/view_match_glue.h"
 
-static const view_match_noun view_match_match_noun = {"match", "matches"};
-static const view_match_noun view_match_bank_noun = {"bank line", "bank lines"};
-static const view_match_noun view_match_cash_noun = {"cash entry", "cash entries"};
-static const view_match_noun view_match_suggestion_noun = {"more certain suggestion", "more certain suggestions"};
+static const words_noun view_match_match_noun = {"match", "matches"};
+static const words_noun view_match_bank_noun = {"bank line", "bank lines"};
+static const words_noun view_match_cash_noun = {"cash entry", "cash entries"};
+static const words_noun view_match_suggestion_noun = {"more certain suggestion", "more certain suggestions"};
 
 enum { PASS_MADE = 0, PASS_NOT_MADE = 1, PASS_NOTES = 2, PASS_WARNINGS = 3, PASSES = 4 };
 
@@ -40,23 +40,23 @@ static void view_match_put_head(rows *builder, const view_match_subject *subject
     view_match_applied applied = view_match_count_applied(subject);
     rows_begin(builder, VIEW_MATCH_SHAPE_HEAD);
     rows_literal(builder, answered->count == 0u ? "No certain suggestions for " : "Applied certain suggestions for ");
-    view_match_put_month(builder, answered->month_day);
+    words_put_month(builder, VIEW_MATCH_KEY_DATE, answered->month_day);
     view_match_put_of_label(builder, subject->reads.book, answered->account);
     if (answered->count == 0u) {
         rows_literal(builder, ".\n");
         return;
     }
     rows_literal(builder, ": ");
-    view_match_put_count(builder, applied.made, &view_match_match_noun);
+    words_put_count(builder, VIEW_MATCH_KEY_NUMBER, applied.made, &view_match_match_noun);
     rows_literal(builder, " made, ");
-    view_match_put_number(builder, applied.failed);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, applied.failed);
     rows_literal(builder, " not made.\n");
 }
 
 static void view_match_put_made(rows *builder, const view_match_subject *subject, const view_match_pick *pick) {
     rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
     rows_literal(builder, "Match ");
-    view_match_put_number(builder, pick->outcome.match);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, pick->outcome.match);
     rows_literal(builder, ": ");
     view_match_put_match_items(builder, subject, pick->outcome.match);
     rows_literal(builder, " (");
@@ -99,22 +99,22 @@ static void view_match_put_still_open(rows *builder, const view_match_subject *s
     recon_open open = view_match_open_of(subject, month);
     rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
     rows_literal(builder, "Still unmatched in ");
-    view_match_put_month(builder, month);
+    words_put_month(builder, VIEW_MATCH_KEY_DATE, month);
     rows_literal(builder, ": ");
-    view_match_put_count(builder, open.lines, &view_match_bank_noun);
+    words_put_count(builder, VIEW_MATCH_KEY_NUMBER, open.lines, &view_match_bank_noun);
     rows_literal(builder, ", ");
-    view_match_put_euro(builder, open.lines_cents);
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, open.lines_cents);
     rows_literal(builder, "; ");
-    view_match_put_count(builder, open.entries, &view_match_cash_noun);
+    words_put_count(builder, VIEW_MATCH_KEY_NUMBER, open.entries, &view_match_cash_noun);
     rows_literal(builder, ", ");
-    view_match_put_euro(builder, open.entries_cents);
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, open.entries_cents);
     rows_literal(builder, ".\n");
 }
 
 static void view_match_put_continuation(rows *builder, const books_answered *answered) {
     if (answered->item >= answered->count) return;
     rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
-    view_match_put_count(builder, (uint64_t)answered->count - answered->item, &view_match_suggestion_noun);
+    words_put_count(builder, VIEW_MATCH_KEY_NUMBER, (uint64_t)answered->count - answered->item, &view_match_suggestion_noun);
     rows_literal(builder, "; call again for the rest.\n");
 }
 

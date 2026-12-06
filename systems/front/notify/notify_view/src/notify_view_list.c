@@ -26,21 +26,21 @@ static void notify_view_put_range(rows *builder, const notify_answered *answered
     bool to_given = answered->to_day != NOTIFY_VIEW_NO_UPPER_DAY;
     if (from_given) {
         rows_literal(builder, to_given ? " raised " : " raised from ");
-        notify_view_put_date(builder, answered->from_day);
+        words_put_date(builder, NOTIFY_VIEW_KEY_DATE, answered->from_day);
     }
     if (to_given) {
         rows_literal(builder, from_given ? " to " : " raised up to ");
-        notify_view_put_date(builder, answered->to_day);
+        words_put_date(builder, NOTIFY_VIEW_KEY_DATE, answered->to_day);
     }
 }
 
 static void notify_view_put_header(rows *builder, const notify_answered *answered, size_t matched) {
     if (answered->show == NOTIFY_SHOW_OPEN) {
-        notify_view_put_count(builder, matched, "open notification", "open notifications");
+        words_put_count(builder, NOTIFY_VIEW_KEY_COUNT, matched, &(words_noun){"open notification", "open notifications"});
     } else if (answered->show == NOTIFY_SHOW_DONE) {
-        notify_view_put_count(builder, matched, "done notification", "done notifications");
+        words_put_count(builder, NOTIFY_VIEW_KEY_COUNT, matched, &(words_noun){"done notification", "done notifications"});
     } else {
-        notify_view_put_count(builder, matched, "notification", "notifications");
+        words_put_count(builder, NOTIFY_VIEW_KEY_COUNT, matched, &(words_noun){"notification", "notifications"});
     }
     notify_view_put_range(builder, answered);
     rows_literal(builder, matched == 0 ? ".\n" : ", newest first.\n");
@@ -57,7 +57,7 @@ static void notify_view_put_list_warning(rows *builder, uint32_t free_slots) {
         rows_literal(builder, "); new notifications are not recorded.\n");
     } else if (notify_view_below_tenth(free_slots, NOTIFY_CAP)) {
         rows_literal(builder, "Warning: room for ");
-        notify_view_put_count(builder, free_slots, "more notification", "more notifications");
+        words_put_count(builder, NOTIFY_VIEW_KEY_COUNT, free_slots, &(words_noun){"more notification", "more notifications"});
         rows_literal(builder, "; when the list is full, new ones are not recorded.\n");
     }
 }
@@ -67,7 +67,7 @@ static void notify_view_put_warnings(rows *builder, const alerts_list *list) {
     notify_view_put_list_warning(builder, alerts_free(list));
     if (!notify_view_below_tenth(room, ALERTS_NOTE_POOL)) return;
     rows_literal(builder, "Warning: room for ");
-    notify_view_put_count(builder, room, "more byte of notes.", "more bytes of notes.");
+    words_put_count(builder, NOTIFY_VIEW_KEY_COUNT, room, &(words_noun){"more byte of notes.", "more bytes of notes."});
     rows_literal(builder, "\n");
 }
 
@@ -107,7 +107,7 @@ static size_t notify_view_put_lines(rows *builder, const notify_view_subject *su
 }
 
 static void notify_view_put_not_shown(rows *builder, size_t not_shown, size_t next_offset) {
-    notify_view_put_count(builder, not_shown, "more notification not shown", "more notifications not shown");
+    words_put_count(builder, NOTIFY_VIEW_KEY_COUNT, not_shown, &(words_noun){"more notification not shown", "more notifications not shown"});
     rows_literal(builder, "; call again with offset ");
     rows_unsigned(builder, NOTIFY_VIEW_KEY_OFFSET, next_offset);
     rows_literal(builder, " to see them.\n");

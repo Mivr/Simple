@@ -76,9 +76,9 @@ static void view_products_put_change_line(rows *builder, const view_products_sub
 }
 
 static void view_products_put_waiting_and_failed(rows *builder, uint32_t waiting, uint32_t failed) {
-    view_products_put_number(builder, waiting);
+    rows_unsigned(builder, VIEW_PRODUCTS_KEY_NUMBER, waiting);
     rows_literal(builder, " waiting, ");
-    view_products_put_number(builder, failed);
+    rows_unsigned(builder, VIEW_PRODUCTS_KEY_NUMBER, failed);
     rows_literal(builder, " failed");
 }
 
@@ -105,7 +105,7 @@ static void view_products_put_changes_head(rows *builder, const items_menu *menu
         rows_literal(builder, "0 changes: no product change is waiting for the POS.");
     } else {
         items_change_counts(menu, &waiting, &failed);
-        view_products_put_count(builder, count, "change: ", "changes: ");
+        words_put_count(builder, VIEW_PRODUCTS_KEY_NUMBER, count, &(words_noun){"change: ", "changes: "});
         view_products_put_waiting_and_failed(builder, waiting, failed);
         rows_literal(builder, ".");
     }

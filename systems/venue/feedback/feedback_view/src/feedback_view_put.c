@@ -5,7 +5,7 @@
 #include "systems/venue/feedback/feedback_view/src/feedback_view_glue.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { SECONDS_MINUTE = 60, SECONDS_HOUR = 3600, SECONDS_DAY = 86400, PERSON_WORD_BYTES = 7 };
+enum { PERSON_WORD_BYTES = 7 };
 
 static const char *const feature_words[] = {"unknown", "idea", "accepted", "planned", "in_progress",
                                             "implemented", "declined", "duplicate", "withdrawn"};
@@ -24,30 +24,12 @@ void feedback_view_put_id(rows *builder, uint32_t request) {
 }
 
 void feedback_view_put_date(rows *builder, int64_t utc) {
-    char shown[EUTIME_DAY_TEXT_BYTES];
-    int64_t moment = feedback_view_clamped(utc);
-    int32_t day = eutime_local_day(moment, VENUE_CALENDAR_UTC_OFFSET_S);
-    size_t length = eutime_day_to_text(day, shown, sizeof shown);
-    rows_text(builder, FEEDBACK_VIEW_KEY_DATE, (core_str_t){shown, length});
-}
-
-static void feedback_view_two_digits(char *out, int64_t value) {
-    out[0] = (char)('0' + value / 10 % 10);
-    out[1] = (char)('0' + value % 10);
+    int32_t day = eutime_local_day(feedback_view_clamped(utc), VENUE_CALENDAR_UTC_OFFSET_S);
+    words_put_date(builder, FEEDBACK_VIEW_KEY_DATE, day);
 }
 
 void feedback_view_put_time(rows *builder, int64_t utc) {
-    char shown[FEEDBACK_VIEW_TIME_BYTES];
-    int64_t moment = feedback_view_clamped(utc);
-    int64_t local = moment + eutime_offset_s(moment, VENUE_CALENDAR_UTC_OFFSET_S);
-    int64_t second_of_day = local % SECONDS_DAY;
-    int32_t day = eutime_local_day(moment, VENUE_CALENDAR_UTC_OFFSET_S);
-    size_t length = eutime_day_to_text(day, shown, sizeof shown);
-    shown[length++] = ' ';
-    feedback_view_two_digits(shown + length, second_of_day / SECONDS_HOUR);
-    shown[length + 2] = ':';
-    feedback_view_two_digits(shown + length + 3, second_of_day % SECONDS_HOUR / SECONDS_MINUTE);
-    rows_text(builder, FEEDBACK_VIEW_KEY_TIME, (core_str_t){shown, length + 5});
+    words_put_time(builder, FEEDBACK_VIEW_KEY_TIME, feedback_view_clamped(utc), VENUE_CALENDAR_UTC_OFFSET_S);
 }
 
 void feedback_view_put_name(rows *builder, const venue_people_people *people, uint32_t person) {
@@ -92,12 +74,6 @@ size_t feedback_view_indented_bytes(core_str_t text) {
         if (text.ptr[place] == '\n') bytes += 2;
     }
     return bytes;
-}
-
-void feedback_view_put_count(rows *builder, uint64_t count, const char *one, const char *many) {
-    rows_unsigned(builder, FEEDBACK_VIEW_KEY_COUNT, count);
-    rows_literal(builder, " ");
-    rows_literal(builder, count == 1 ? one : many);
 }
 
 const char *feedback_view_kind_word(uint8_t kind) {

@@ -47,7 +47,7 @@ static void put_register(rows *builder, const contracts_cover *cover, const char
     rows_literal(builder, " | ");
     rows_literal(builder, word);
     rows_literal(builder, " ");
-    view_report_put_cents(builder, takings.cents);
+    rows_cents(builder, VIEW_REPORT_KEY_MONEY, takings.cents);
     rows_literal(builder, " EUR ");
     rows_unsigned(builder, VIEW_REPORT_KEY_COUNT, takings.receipts);
     rows_literal(builder, " rc");
@@ -69,7 +69,7 @@ static void put_line_verdict(rows *builder, const contracts_night_cover *cover) 
 static void put_night_line(view_report_run *run, const contracts_night_cover *cover) {
     rows *builder = run->builder;
     view_report_page_begin(run);
-    view_report_put_date(builder, cover->night);
+    words_put_date(builder, VIEW_REPORT_KEY_DAY, cover->night);
     rows_literal(builder, " ");
     view_report_put_wkd(builder, cover->night);
     put_register(builder, &cover->registers[CONTRACTS_COVER_BAR], "bar");
@@ -91,11 +91,11 @@ static void put_range_head(view_report_run *run, const tally *counted) {
     rows *builder = run->builder;
     rows_begin(builder, VIEW_REPORT_SHAPE_HEAD);
     rows_literal(builder, "Coverage ");
-    view_report_put_date(builder, run->range.from_day);
+    words_put_date(builder, VIEW_REPORT_KEY_DAY, run->range.from_day);
     rows_literal(builder, " to ");
-    view_report_put_date(builder, run->range.to_day);
+    words_put_date(builder, VIEW_REPORT_KEY_DAY, run->range.to_day);
     rows_literal(builder, ": ");
-    view_report_put_count(builder, counted->nights, "night", "nights");
+    words_put_count(builder, VIEW_REPORT_KEY_COUNT, counted->nights, &(words_noun){"night", "nights"});
     rows_literal(builder, " with receipts, ");
     rows_unsigned(builder, VIEW_REPORT_KEY_COUNT, counted->failing);
     rows_literal(builder, " fail, ");
@@ -116,13 +116,13 @@ static void put_amounts(rows *builder, const contracts_night_cover *cover) {
     view_report_takings bar = view_report_takings_of(&cover->registers[CONTRACTS_COVER_BAR]);
     view_report_takings door = view_report_takings_of(&cover->registers[CONTRACTS_COVER_DOOR]);
     rows_literal(builder, "bar ");
-    view_report_put_cents(builder, bar.cents);
+    rows_cents(builder, VIEW_REPORT_KEY_MONEY, bar.cents);
     rows_literal(builder, " EUR in ");
-    view_report_put_count(builder, bar.receipts, "receipt", "receipts");
+    words_put_count(builder, VIEW_REPORT_KEY_COUNT, bar.receipts, &(words_noun){"receipt", "receipts"});
     rows_literal(builder, ", door ");
-    view_report_put_cents(builder, door.cents);
+    rows_cents(builder, VIEW_REPORT_KEY_MONEY, door.cents);
     rows_literal(builder, " EUR in ");
-    view_report_put_count(builder, door.receipts, "receipt", "receipts");
+    words_put_count(builder, VIEW_REPORT_KEY_COUNT, door.receipts, &(words_noun){"receipt", "receipts"});
 }
 
 static void put_head_verdict(rows *builder, const contracts_night_cover *cover) {
@@ -137,7 +137,7 @@ static void put_head_verdict(rows *builder, const contracts_night_cover *cover) 
 static void put_night_head(rows *builder, const contracts_night_cover *cover) {
     rows_begin(builder, VIEW_REPORT_SHAPE_HEAD);
     rows_literal(builder, "Night ");
-    view_report_put_date(builder, cover->night);
+    words_put_date(builder, VIEW_REPORT_KEY_DAY, cover->night);
     rows_literal(builder, " (");
     view_report_put_weekday(builder, cover->night);
     rows_literal(builder, "): ");

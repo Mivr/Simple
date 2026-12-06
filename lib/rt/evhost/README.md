@@ -21,6 +21,7 @@ Source files, by concern:
 | `src/evhost_finish.c` | commit, refold, delivery, refusal count |
 | `src/evhost_run.c` | `evhost_run`: free space, readiness, the order rule |
 | `src/evhost_push.c` | `evhost_push` |
+| `src/evhost_wait.c` | inputs that may wait: the mark list, the pushed-time bookkeeping, the one-second bound |
 | `src/evhost_query.c` | close, fail, `evhost_set_blobs`, the accessors, `evhost_space_read` |
 
 System numbers: `evhost_input.system`, `evhost_delivery.system` and `report.system` are system indices, 0-based, in
@@ -34,8 +35,8 @@ application fails the `EVWIRE_ARG` rules or `evplan_need`, or when a size is out
 `RAWFILE_MIN_GROUP_BYTES .. RAWFILE_MAX_GROUP_BYTES` or below some system's `step_bytes`; `window_bytes` below
 `RAWFILE_MIN_WINDOW_BYTES` or not a multiple of 8; `block_bytes` not a power of two in `512 .. 65536`;
 `group_steps` outside `1 .. EVHOST_MAX_GROUP_STEPS`; `refusal_limit` 0; `reserve_bytes` below the drain bound
-`D = Σ inbox_inputs × step_bytes`. Layout, from `memory.bytes`: the system windows, the spare window, the inboxes,
-the group area last.
+`D = evhost_drain_bytes(config) = Σ (inbox_inputs + 1 if the system has a kind that may wait) × step_bytes`.
+Layout, from `memory.bytes`: the system windows, the spare window, the inboxes, the group area last.
 
 ## Free-space marks
 
@@ -90,13 +91,15 @@ without a push or a port call.
 
 1. Checks: NULL host or config, a host already open or inside `deliver`, NULL `deliver` or guard, a port table with
    a NULL entry, a bad file name (empty, above `RAWFILE_MAX_NAME_BYTES`, or failing the kfs name rules), a bad size,
-   memory, tables or scratch not 8-aligned, scratch below the largest module scratch: `EVHOST_ARG`. Memory below
+   memory, tables or scratch not 8-aligned, scratch below the largest module scratch, a mark list (`wait_kinds`) of
+   more than `EVHOST_MAX_WAIT_KINDS` (16) entries, or NULL with a count: `EVHOST_ARG`. Memory below
    `evhost_memory_bytes` or a table below `evplan_need`: `EVHOST_MEMORY`. The host is reset; a blob window set
    before is kept.
 2. The lock: one `acquire(lock_key, EVHOST_LOCK_DEADLINE)`; anything but OK is `EVHOST_LOCKED`, with nothing else
    touched. From here every failure releases the lock.
-3. `evplan_build` in strict mode (`EVHOST_WIRING`, `EVHOST_MEMORY`, `EVHOST_ARG`); marks; layout; inboxes
-   initialised empty, the inbox first.
+3. `evplan_build` in strict mode (`EVHOST_WIRING`, `EVHOST_MEMORY`, `EVHOST_ARG`); a marked kind that is not an
+   input of its system (or names a system outside the application), or `rt.started`, is `EVHOST_ARG` (the lock is
+   released); marks; layout; inboxes initialised empty, the inbox first.
 4. `rawfile_open` with `group_max = group_bytes`, the group area as buffer and the recovery visit: for EVENT and
    RECEIVED records the system must be in the build (`EVHOST_SYSTEMS`), the kind must have an entry and pass
    `evcat_layout`, and `seq` must be the system's next number (`EVHOST_SEQUENCE`); then `evlink_apply` and
@@ -138,6 +141,8 @@ open. Before it reads a system's inbox count, here and at the system's turn in t
 `evinbox_sound`; false is `EVHOST_DAMAGED`: the host closes, nothing of the group is written and the inboxes are
 dropped. Then one group:
 
+- **Readiness.** A system is ready when its link has a routed record or its inbox holds an entry that makes a group
+  by itself; an entry of a kind marked "may wait" does not, until it is due (next section).
 - **Order.** Systems take turns in index order, starting after the system that took the last step (system 0 after
   open). A system with nothing ready is skipped. A system with both an inbox entry and a routed record ready
   alternates through `evinbox_first`: the inbox first after open, then whichever was not taken last.
@@ -153,6 +158,82 @@ dropped. Then one group:
   wall clock is not synced, the seconds are outside ±9,223,372,036,853, or the milliseconds are above 999. A routed
   input carries its origin's `time_us`.
 - **Numbering.** A step takes its system's next `seq` when it starts; a push carries no number.
+
+## Inputs that may wait (P703, ruling BS)
+
+`evhost_config.wait_kinds` lists, per system, input kinds that may wait (`{system, kind}`, at most 16;
+`wait_kind_count` 0 by default, and then everything below is off: no extra wall reading, no extra pass, the same
+groups as before, `an_empty_mark_list_groups_as_before`). The list stays the caller's, like the application. The
+club marks Front's `http.closed`: the connection is gone when it is pushed, nothing waits on it, and before P703 it
+cost a group of its own (two syncs) after every call.
+
+An input of a marked kind makes its system ready only when
+1. another input of that system or of any system makes a group anyway (it then joins that group, below), or
+2. its push is at least `EVHOST_WAIT_MS` (1,000 ms) old by the host's stamp source, `config.wall`, the same port
+   every record's `time_us` is read from (`evhost_wall_stamp`; no other clock is read), or
+3. that source was unknown at its push, is unknown now, or reads earlier than at its push.
+
+One more condition makes it ready at once, earlier, never later (confirmed with ruling BS2): 4. any later input of
+its system, including another entry of a marked kind; both then make the group, in order
+(`a_second_waiting_close_makes_both_ready`). So at most one entry per system is ever held.
+
+Where it waits (ruling BS2 (a)). A held entry is not in the inbox: it sits in the system's own slot, `waits[system]`
+in host memory (payload copy of at most `EVHOST_WAIT_BYTES`, 64; kind; stamp), so the inbox keeps all
+`inbox_inputs` for ready inputs and a waiting close never makes a request refused
+(`a_waiting_close_never_refuses_a_ready_request`; the socket's test of the same name: four requests right after a
+close, none refused, one group). A marked input goes to the slot only when the slot is free, the inbox is empty and
+its payload fits; otherwise it goes into the inbox and is ready like any input. Inputs pushed after it go into the
+inbox, so the slot is always the oldest entry of its system: a step from the system takes the slot first, then the
+inbox, in order, with the alternation of `evinbox_first` (a slot step counts as an inbox step). The stamp is read
+from `config.wall` at the push. `evhost_open` and every close or failure clear the slots; nothing of them is stored
+or recovered. The extra entry is counted in the space reserve: `evhost_drain_bytes(config)`, the one function for
+`D`, adds one `step_bytes` for every system that has a marked kind, and `lib/drv/root` calls it.
+
+Measured on the perf drive (`tools/bench/perf`, the real-file drive of `perf.py`, 250 calls, the club with the
+mark against the wave5 tip without it): one call at a time 8.00 to 6.00 syncs a call; four together 2.04 to 2.03 (both
+group sizes). With the close in the inbox instead (before BS2) four together cost 3.01: four requests right after a
+held close did not fit Front's 4 inputs and every batch split 3 + 1. With 16 MiB groups `P` (67,207,512 bytes) passed
+the in-memory `perf_bench sim`'s fixed 64 MiB disk and the bench did not start; since P703b the bench sizes its
+simulated disk as `hostsim_push_mark` of the configuration it runs (this `P`, from `evhost_drain_bytes` and
+`root_push_mark`) plus the loaded file plus 16 MiB for what the run writes, and fails a run that left less than `P`
+free. P703b, the same 250 calls: one call alone 6.00 syncs a call in `sim` and on real files; four together 2.03 in
+both, with 4 and with 16 MiB groups.
+
+Inside a group, a held slot alone takes no step in the first pass (its system may still take its routed record,
+which counts for the alternation as before); when that pass ends because a whole round took no step, and only then,
+a second pass lets held slots take steps while room and `group_steps` last. The due test reads `config.wall` once
+per `evhost_run`, and only while some system holds a slot alone. So a waiting input never takes the
+room or the step of an input that would have made the group without it: a reply routed into Front is taken before
+the close that waits in Front's inbox (`a_close_never_delays_a_reply`), and a close that finds the group full waits
+for the next one.
+
+What bounds the wait. Rule 1 covers every group: the next request, a routed record, the next second's ticks
+(dense today: Front's `mcp` tick every second). Rule 2 covers a close with nothing after it; it needs an
+`evhost_run` at or after the second, which the driver loop gives at least every `DRVLOOP_WAIT_MAX_MS` (1,000 ms):
+the close is written at the first loop turn at or after 1,000 ms by the stamp source, so at most about 2 s after
+its push if the loop was woken just before the second, about 1 s in the simulations (`socket_wait_test`). After
+P751, when ticks come only on wakes, rule 2 is the bound for a close that comes after the isolated call's
+synchronising tick.
+
+Closing. `evhost_close` on an open host that holds a slot first runs groups (at most 64, each with every slot
+ready) until nothing is ready, so a clean stop stores the closes that wait. Outlets
+of those groups are delivered as in any run. A run that fails here closes the host as any run does; below the step
+mark nothing is written (the stated limit V1). Without marks `evhost_close` is unchanged.
+
+A crash. A waiting input is in memory like every pushed input that has not run (V1 below): a crash loses it, and
+nothing in the file refers to it. For the club's close this changes no state: the close of a connection whose reply
+was sent changes nothing (`mcpserve_calls_on_send` frees the call at the reply's last part,
+`lib/mod/mcpserve/src/mcpserve_fold.c`), every open connection is treated as closed at the next start (Front's
+`mcpserve_calls_on_started` clears every call, and `rt.started` is each system's first step after every open), and
+the socket driver closes every socket of the old start without a notice (`sock_restart`,
+`lib/drv/socket/src/socket_slots.c`). Pinned: `a_crash_before_the_close_is_written_loses_only_the_close`,
+`a_crash_between_the_reply_and_the_close_reopens_whole` (a dying disk at every file step),
+`a_crash_point_between_the_reply_and_the_close_reopens_whole` (a crash point at every step), and the socket's
+`a_crash_before_the_close_recovers_the_connection_as_closed`.
+
+Replay. Grouping is the host's policy; a file records whatever groups were written and verification replay
+accepts any grouping (`a_file_with_waiting_inputs_replays_same`). The order rule of 9.1 gains the waiting rule and
+stays deterministic: the same file, pushes, runs and wall readings give the same bytes.
 
 ## The write path of one group
 
@@ -282,7 +363,9 @@ changing nothing.
 - Every stored outlet reaches `deliver` at least once, in file order within a group; a second delivery has `again`
   true. Consumers drop duplicates by system and `seq`.
 - A refused step is stored with its input; inside `deliver` the states already reflect the file.
-- `evhost_push` returning OK means the input is in memory, not on disk.
+- `evhost_push` returning OK means the input is in memory, not on disk. An input of a marked kind may stay there
+  until the next group, at most until the first run a second after its push by `config.wall`, or until
+  `evhost_close`.
 
 ## What a driver may not assume
 
@@ -305,7 +388,9 @@ changing nothing.
 group), `evhost_replay_test` (a committed file `tests/data/wide_before.raw` written by the host before P714 replays
 `SAME`, alone and continued after it), `evhost_crash_wide_test` (groups holding steps of both systems cut at every
 file step, by a dying disk and by a crash), `evhost_inbox_test` (damaged inbox storage), `evhost_limit_test` (the
-stated limit V1), `evhost_crash_die_test`, `evhost_crash_point_test`, `evhost_cut_test` (the saved cut:
+stated limit V1), `evhost_crash_die_test`, `evhost_crash_point_test`, `evhost_wait_test` and `evhost_wait_crash_test` (inputs that may wait, on the `wide`
+and `pair` fixtures: Venue's `hall.bulk` and Front's `desk.ask` or Back's `work.job` stand for the close),
+`evhost_cut_test` (the saved cut:
 `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `a_disk_filled_by_others_gives_unsaved`,
 `the_floor_leaves_room_for_one_saved_cut`, `replay_never_reads_the_side_file`; it reads `<file>.cut` with its own
 reader), and the fuzz target `evhost_fuzz`, which picks the `pair` or the roomier `pair_roomy` application and 1 to 16
@@ -319,9 +404,12 @@ redelivery of an open that follows a stop (the stopped group was committed but n
 every outlet in the file has been delivered, except, while the host is stopped, outlets of the last step group (the
 stops that leave one: `EVHOST_OUTLET`, and `EVHOST_IO` or `EVHOST_CORRUPT` after the commit, from the dying disk at
 the commit's last step or in a refold); the next open delivers them. At every reopen it also checks that every byte
-the event file held before the open is afterwards in the event file or in a whole, CRC-valid record of `<file>.cut`.
-The
-cost is bounded so that 200,000 runs take about 4 minutes instead of 17 (the open of a host costs about 16 million
+the event file held before the open is afterwards in the event file or in a whole, CRC-valid record of `<file>.cut`. The
+fuzz also picks no mark, Front's `desk.ask`, Back's `work.job` or both as inputs that may wait, checks after every
+idle run that each inbox holding entries holds only marked entries whose stamp is under a second old, and at the
+end advances the wall to exactly a second after the youngest held stamp and checks that every slot and inbox
+drains (and that no idle inbox holds an entry); a reopen whose close may write groups counts as
+a stop for the redelivery check. The cost is bounded so that 200,000 runs take about 4 minutes instead of 17 (the open of a host costs about 16 million
 instructions, and the per-step state checks of a host with `check_states` most of the rest): an input is at most 24
 operations, with one explicit reopen (a second reopen operation is a run), no reopen at the end unless the host is
 stopped (the end still folds the file and compares the live states), and `check_states` on one input in four (the
@@ -330,6 +418,52 @@ input: the states against the fold at every reopen and at the end, every byte ke
 file.
 The
 fixture systems (`front`, `back`, `audit`) are in `tests/pair_*.c`; the kit in `tests/kit*.c`.
+
+### The fuzz's model of grouping (P703b)
+
+The fuzz checks every group the host writes against a plain-C model, `tests/fuzz_model.c` and `tests/fuzz_fill.c`
+(the test kit `fuzz_kit`), which predicts the exact group and place of every pushed input from rulings BS and BS2 and
+nothing of the host's own code:
+- **The push.** An accepted input of a marked kind goes to its system's slot, outside the inbox, only when the slot
+  is free, the inbox is empty and the payload is at most 64 bytes (at most one held per system); otherwise to the
+  inbox, whose ring of `inbox_bytes` and `inbox_inputs` the model keeps byte for byte, so `EVHOST_FULL` is predicted
+  exactly. The slot keeps the stamp read from the replaceable wall port at the push.
+- **The run.** A run makes a group when a routed record waits, an inbox holds an entry, or a held slot is due: 1,000
+  ms or more old by the wall port, or the stamp or the wall now unknown, or the wall gone back (the due flag of the
+  previous run counts first, as the host reads it). The model then fills the group as the host's order rule does
+  (round robin after the last system that took a step, routed record against inbox by the alternation, the slot
+  first in its queue, each step's room from `evstep_reservation` against the group's room, the step count, a refusal
+  closing the group) and, when that pass ends idle, a second pass in which every held slot is ready. Each step is
+  compared with the file: system, kind, routed or not, the value, the size and the origin of a routed record. A run
+  that the model says writes nothing must return `EVHOST_IDLE` with nothing written.
+- **The close.** `evhost_close` with a held slot writes groups with every slot ready until nothing is ready (at most
+  64); the model predicts each of them, and a close without a held slot writes nothing. Only an armed fault may end
+  the groups early.
+- **The open.** A mark list the host cannot keep (an outlet, `rt.started`, a system the application lacks, a missing
+  list) refuses the open with `EVHOST_ARG`; `evhost_drain_bytes` equals the model's sum (`inbox_inputs`, plus one for
+  a system with a mark, times `step_bytes`, over systems with inputs).
+- After every operation the model's slots and inbox counts equal the host's (held, kind, length, stamp).
+
+To give the slot a payload too large to hold, `ASK_TAIL_MAX` is 64 (an ask is up to 80 bytes) and the fuzz pushes
+asks with tails of 0 to 64 bytes.
+
+**Mutation (P703b).** Ten guard mutants of P703, each applied alone. Every one fails at least one directed test (the
+release tests of `//lib/rt/evhost/...`, `//lib/drv/socket/...` and `//apps/club/app/...`) AND the same repeatable fuzz
+run `setarch -R <evhost_fuzz__bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048` (before P703b, six survived
+it). The unmutated binary passes that run.
+
+| Mutant | Directed test that fails | Fuzz |
+|---|---|---|
+| due at more than 1,000 ms instead of at least | `a_lone_close_is_written_after_a_second_by_the_stamp_source` and 3 more | killed |
+| no slot ever due | `an_unknown_source_makes_the_close_ready` and 6 more | killed |
+| no second pass | `a_close_waits_for_the_next_group` and 2 more | killed |
+| a mark list's kind need not be an input | `a_mark_list_the_host_cannot_keep_is_refused` | killed |
+| `evhost_close` writes no held slot | `a_waiting_close_is_written_when_the_host_closes` and 2 more | killed |
+| a slot taken with entries in the inbox | `a_marked_input_behind_a_ready_one_keeps_its_place` | killed |
+| a second marked input replaces the held one | `a_second_waiting_close_makes_both_ready` | killed |
+| a payload over 64 bytes held | `a_marked_input_too_large_to_hold_is_ready_at_once` | killed |
+| no extra step in `evhost_drain_bytes` | `the_reserve_counts_the_held_entry` and 2 more | killed |
+| the inbox before the slot | `an_input_behind_a_waiting_close_keeps_order` and 1 more | killed |
 
 ## Measured: the reservation by start kind (P714)
 

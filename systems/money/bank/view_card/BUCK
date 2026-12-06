@@ -11,8 +11,9 @@ c_library(
         "//lib/view/rows:rows",
     ],
     exported_deps = [
-        "//lib/rt/evdecl:evdecl",
+        "//lib/view/words:words",
         "//systems/money/bank/bank_lines:bank_lines",
+        "//lib/rt/evdecl:evdecl",
         "//systems/money/bank/cardpay:cardpay",
         "//systems/money/bank/catalog:catalog",
         "//systems/money/bank/wallet:wallet",

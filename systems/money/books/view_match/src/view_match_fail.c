@@ -28,7 +28,7 @@ void view_match_failure_of(const view_match_subject *subject, view_match_failure
 }
 
 void view_match_put_closed(rows *builder, int32_t day) {
-    view_match_put_month(builder, day);
+    words_put_month(builder, VIEW_MATCH_KEY_DATE, day);
     rows_literal(builder, " is closed; reopen it first");
 }
 
@@ -44,19 +44,19 @@ void view_match_put_member(rows *builder, const view_match_failure *failure) {
 void view_match_put_span(rows *builder, const view_match_failure *failure) {
     view_match_put_member(builder, failure);
     rows_literal(builder, " is of ");
-    view_match_put_month(builder, failure->day);
+    words_put_month(builder, VIEW_MATCH_KEY_DATE, failure->day);
     rows_literal(builder, ", not of the match's month ");
-    view_match_put_month(builder, failure->match_day);
+    words_put_month(builder, VIEW_MATCH_KEY_DATE, failure->match_day);
     rows_literal(builder, " or the next");
 }
 
 static void view_match_put_unbalanced(rows *builder, const view_match_failure *failure) {
     rows_literal(builder, "the match does not balance: money ");
-    view_match_put_euro(builder, failure->money);
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, failure->money);
     rows_literal(builder, ", explained ");
-    view_match_put_euro(builder, failure->explained);
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, failure->explained);
     rows_literal(builder, ", difference ");
-    view_match_put_euro(builder, view_match_sum(failure->money, failure->explained));
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, view_match_sum(failure->money, failure->explained));
     rows_literal(builder, ". Give amounts, add a reason, or add the missing item");
 }
 
@@ -68,11 +68,11 @@ static void view_match_put_needs(rows *builder, const view_match_failure *failur
 
 static void view_match_put_incomplete(rows *builder, const view_match_failure *failure, uint32_t held) {
     rows_literal(builder, "match ");
-    view_match_put_number(builder, failure->match);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, failure->match);
     rows_literal(builder, " holds ");
-    view_match_put_number(builder, held);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, held);
     rows_literal(builder, " of ");
-    view_match_put_number(builder, failure->members);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, failure->members);
     rows_literal(builder, " members and does not balance; dissolve it with unmatch and match again");
 }
 
@@ -120,14 +120,14 @@ static bool view_match_put_plan_words(rows *builder, const view_match_failure *f
 static void view_match_put_held(rows *builder, const view_match_failure *failure) {
     view_match_put_member(builder, failure);
     rows_literal(builder, " is already matched (match ");
-    view_match_put_number(builder, failure->match);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, failure->match);
     rows_literal(builder, ")");
 }
 
 void view_match_put_over(rows *builder, const view_match_failure *failure) {
     view_match_put_member(builder, failure);
     rows_literal(builder, " has only ");
-    view_match_put_euro(builder, failure->open);
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, failure->open);
     rows_literal(builder, " open");
 }
 

@@ -9,7 +9,7 @@ static void view_match_put_ids(rows *builder, const uint32_t *matches, size_t co
     rows_literal(builder, "(match ");
     for (size_t place = 0; place < count; place++) {
         if (place > 0u) rows_literal(builder, ", ");
-        view_match_put_number(builder, matches[place]);
+        rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, matches[place]);
     }
     rows_literal(builder, ")");
 }
@@ -29,9 +29,9 @@ static int64_t view_match_amount_of(const view_match_subject *subject, uint8_t k
 static void view_match_put_partly(rows *builder, const view_match_subject *subject, uint8_t kind, uint32_t ref) {
     int64_t allocated = recon_allocated_of(subject->reads.matches, kind, ref);
     rows_literal(builder, "partly matched ");
-    view_match_put_amount(builder, view_match_magnitude(allocated));
+    rows_cents(builder, VIEW_MATCH_KEY_AMOUNT, view_match_magnitude(allocated));
     rows_literal(builder, " of ");
-    view_match_put_euro(builder, view_match_magnitude(view_match_amount_of(subject, kind, ref)));
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, view_match_magnitude(view_match_amount_of(subject, kind, ref)));
     rows_literal(builder, " ");
 }
 
@@ -44,7 +44,7 @@ static void view_match_put_held_state(rows *builder, const view_match_subject *s
         view_match_put_ids(builder, matches, count);
     } else if (unbalanced != 0u) {
         rows_literal(builder, "in unbalanced match ");
-        view_match_put_number(builder, unbalanced);
+        rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, unbalanced);
     } else {
         view_match_put_partly(builder, subject, held.kind, held.ref);
         view_match_put_ids(builder, matches, count);
@@ -74,7 +74,7 @@ static void view_match_put_void_word(rows *builder, uint8_t reason) {
         return;
     }
     rows_literal(builder, "reason ");
-    view_match_put_number(builder, reason);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, reason);
 }
 
 static void view_match_put_line_state(rows *builder, const view_match_subject *subject, const books_bankbook_line_set *line) {
@@ -91,11 +91,11 @@ static void view_match_put_line_state(rows *builder, const view_match_subject *s
 static void view_match_put_aggregate(rows *builder, const books_bankbook_line_set *line) {
     if ((line->flags & BOOKS_LINE_AGGREGATE) == 0u) return;
     rows_literal(builder, " | sum of ");
-    view_match_put_number(builder, line->rows);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, line->rows);
     rows_literal(builder, " rows");
     if (line->value_day == 0) return;
     rows_literal(builder, " | night ");
-    view_match_put_date(builder, line->value_day);
+    words_put_date(builder, VIEW_MATCH_KEY_DATE, line->value_day);
 }
 
 static void view_match_put_bank_texts(rows *builder, const bankbook_book *book, uint32_t line) {
@@ -110,13 +110,13 @@ void view_match_put_bank_line(rows *builder, const view_match_subject *subject, 
     if (held == NULL) return;
     rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
     rows_literal(builder, "Line ");
-    view_match_put_number(builder, line);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, line);
     rows_literal(builder, " | ");
-    view_match_put_date(builder, held->booked_day);
+    words_put_date(builder, VIEW_MATCH_KEY_DATE, held->booked_day);
     rows_literal(builder, " | ");
     view_match_put_label(builder, book, held->account);
     rows_literal(builder, " | ");
-    view_match_put_money(builder, held->amount_cents, view_match_currency_of(book, held->account));
+    words_put_money(builder, VIEW_MATCH_KEY_AMOUNT, held->amount_cents, view_match_currency_of(book, held->account));
     rows_literal(builder, " | ");
     rows_text(builder, VIEW_MATCH_KEY_TEXT, bankbook_kind_name(held->kind));
     view_match_put_bank_texts(builder, book, line);
@@ -146,11 +146,11 @@ static void view_match_put_cash_line(rows *builder, const view_match_subject *su
     if (record == NULL) return;
     rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
     rows_literal(builder, "Cash ");
-    view_match_put_number(builder, entry);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, entry);
     rows_literal(builder, " | night ");
-    view_match_put_date(builder, record->night);
+    words_put_date(builder, VIEW_MATCH_KEY_DATE, record->night);
     rows_literal(builder, record->direction == LEDGER_SHARED_IN ? " | in " : " | out ");
-    view_match_put_euro(builder, record->amount_cents);
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, record->amount_cents);
     rows_literal(builder, " | ");
     rows_text(builder, VIEW_MATCH_KEY_TEXT, money_ledger_shared_category_name(record->category));
     rows_literal(builder, " | ");
@@ -168,8 +168,8 @@ void view_match_put_money_line(rows *builder, const view_match_subject *subject,
 void view_match_put_signed_money(rows *builder, const view_match_subject *subject, uint8_t kind, uint32_t ref) {
     const books_bankbook_line_set *line = kind == BOOKS_MEMBER_LINE ? bankbook_line_of(subject->reads.book, ref) : NULL;
     if (line == NULL) {
-        view_match_put_euro(builder, rules_cash_signed(&subject->rules, ref));
+        words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, rules_cash_signed(&subject->rules, ref));
         return;
     }
-    view_match_put_money(builder, line->amount_cents, view_match_currency_of(subject->reads.book, line->account));
+    words_put_money(builder, VIEW_MATCH_KEY_AMOUNT, line->amount_cents, view_match_currency_of(subject->reads.book, line->account));
 }

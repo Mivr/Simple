@@ -3,9 +3,9 @@
 
 #include "systems/money/bank/view_card/src/view_card_glue.h"
 
-static const view_card_noun view_card_wallets = {"wallet", "wallets"};
-static const view_card_noun view_card_payees = {"saved beneficiary", "saved beneficiaries"};
-static const view_card_noun view_card_hidden = {"more saved beneficiary not shown.", "more saved beneficiaries not shown."};
+static const words_noun view_card_wallets = {"wallet", "wallets"};
+static const words_noun view_card_payees = {"saved beneficiary", "saved beneficiaries"};
+static const words_noun view_card_hidden = {"more saved beneficiary not shown.", "more saved beneficiaries not shown."};
 
 static void view_card_put_wallet_kind(rows *builder, const bank_wallet_balance *balance) {
     rows_literal(builder, balance->primary != 0 ? " (primary, " : " (");
@@ -23,22 +23,22 @@ static void view_card_put_balance(rows *builder, const bank_wallet_balance *bala
     rows_literal(builder, "Wallet ");
     rows_unsigned(builder, VIEW_CARD_KEY_ID, balance->wallet);
     view_card_put_wallet_kind(builder, balance);
-    bank_lines_put_money(builder, balance->amount_cents, balance->currency);
+    view_card_put_money(builder, balance->amount_cents, balance->currency);
     rows_literal(builder, ", available ");
-    bank_lines_put_money(builder, balance->available_cents, balance->currency);
+    view_card_put_money(builder, balance->available_cents, balance->currency);
     if (balance->overdraft_cents != 0) {
         rows_literal(builder, ", overdraft ");
-        bank_lines_put_money(builder, balance->overdraft_cents, balance->currency);
+        view_card_put_money(builder, balance->overdraft_cents, balance->currency);
     }
     rows_literal(builder, "; as of ");
-    bank_lines_put_time(builder, balance->changed_utc);
+    words_put_time(builder, VIEW_CARD_KEY_TIME, bank_lines_clamped_moment(balance->changed_utc), VIEW_CARD_UTC_OFFSET_S);
     rows_literal(builder, ".\n");
 }
 
 static void view_card_put_payee_line(rows *builder, const wallet_payee *payee) {
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     rows_literal(builder, "- beneficiary_id ");
-    view_card_put_account(builder, payee->account);
+    bank_lines_put_account(builder, payee->account);
     rows_literal(builder, " | ");
     view_card_put_text_or_dash(builder, VIEW_CARD_KEY_NAME, wallet_payee_friendly(payee));
     rows_literal(builder, " | ");
@@ -61,7 +61,7 @@ static void view_card_put_payees(rows *builder, const view_card_subject *subject
         view_card_put_payee_line(builder, subject->scratch->payees[position]);
         if (rows_shown(builder) <= limit) continue;
         rows_restore(builder, &mark);
-        view_card_put_count(builder, count - position, &view_card_hidden);
+        words_put_count(builder, VIEW_CARD_KEY_NUMBER, count - position, &view_card_hidden);
         rows_literal(builder, "\n");
         return;
     }
@@ -86,9 +86,9 @@ static void view_card_put_book(rows *builder, const view_card_subject *subject) 
     uint32_t room = view_card_budget_after(bank_lines_limit(start), view_card_txns_bytes(builder, subject, wallet_count), 0);
     rows_begin(builder, VIEW_CARD_SHAPE_HEAD);
     rows_literal(builder, "Viva wallet: ");
-    view_card_put_count(builder, wallet_count, &view_card_wallets);
+    words_put_count(builder, VIEW_CARD_KEY_NUMBER, wallet_count, &view_card_wallets);
     rows_literal(builder, ", ");
-    view_card_put_count(builder, payee_count, &view_card_payees);
+    words_put_count(builder, VIEW_CARD_KEY_NUMBER, payee_count, &view_card_payees);
     rows_literal(builder, ".\n");
     for (size_t position = 0; position < wallet_count; position++) view_card_put_balance(builder, scratch->balances[position]);
     view_card_put_payees(builder, subject, payee_count, room);

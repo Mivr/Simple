@@ -6,12 +6,12 @@
 static bool view_products_put_capacity(rows *builder, uint8_t reason) {
     if (reason == POS_REJECT_ITEMS_FULL) {
         rows_literal(builder, "the catalog holds ");
-        view_products_put_number(builder, POS_ITEMS_CAP);
+        rows_unsigned(builder, VIEW_PRODUCTS_KEY_NUMBER, POS_ITEMS_CAP);
         rows_literal(builder, " products, the most it can.");
         return true;
     }
     if (reason != POS_REJECT_CHANGES_FULL) return false;
-    view_products_put_number(builder, POS_CHANGES_CAP);
+    rows_unsigned(builder, VIEW_PRODUCTS_KEY_NUMBER, POS_CHANGES_CAP);
     rows_literal(builder, " changes are waiting or failed, the most the catalog holds; get_product_change lists them.");
     return true;
 }
@@ -23,7 +23,7 @@ static bool view_products_put_plain(rows *builder, uint8_t reason) {
         rows_literal(builder, "the price must be from ");
         rows_cents(builder, VIEW_PRODUCTS_KEY_PRICE, 0);
         rows_literal(builder, " to ");
-        view_products_put_price(builder, POS_PRICE_MAX_CENTS);
+        words_put_euro(builder, VIEW_PRODUCTS_KEY_PRICE, POS_PRICE_MAX_CENTS);
         rows_literal(builder, ".");
     } else if (reason == POS_REJECT_UNKNOWN_ITEM) {
         rows_literal(builder, "unknown product.");
@@ -38,7 +38,7 @@ static bool view_products_put_plain(rows *builder, uint8_t reason) {
 static void view_products_put_unused(rows *builder, const char *field, uint32_t value) {
     rows_literal(builder, "no product on the POS uses ");
     rows_literal(builder, field);
-    view_products_put_number(builder, value);
+    rows_unsigned(builder, VIEW_PRODUCTS_KEY_NUMBER, value);
     rows_literal(builder, "; list_categories shows the values in use.");
 }
 
@@ -104,6 +104,6 @@ void view_products_put_refusal(rows *builder, const view_products_subject *subje
     if (view_products_put_capacity(builder, reason) || view_products_put_plain(builder, reason)) return;
     if (view_products_put_subject(builder, subject)) return;
     rows_literal(builder, "the catalog did not accept the request (reason ");
-    view_products_put_number(builder, reason);
+    rows_unsigned(builder, VIEW_PRODUCTS_KEY_NUMBER, reason);
     rows_literal(builder, ").");
 }

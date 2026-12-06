@@ -31,21 +31,21 @@ static void view_lines_put_changed(rows *builder, const view_lines_refusal *refu
         return;
     }
     rows_literal(builder, "statement ");
-    view_lines_put_number(builder, refusal->subject);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, refusal->subject);
     rows_literal(builder, " differs; only file_id can be set");
 }
 
 static void view_lines_put_has_lines(rows *builder, const view_lines_refusal *refusal) {
     rows_literal(builder, "account ");
-    view_lines_put_number(builder, refusal->account);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, refusal->account);
     rows_literal(builder, " has lines or statements outside those days (first ");
-    view_lines_put_date(builder, refusal->day);
+    words_put_date(builder, VIEW_LINES_KEY_DATE, refusal->day);
     rows_literal(builder, ")");
 }
 
 static void view_lines_put_voided(rows *builder, const view_lines_refusal *refusal) {
     rows_literal(builder, "statement ");
-    view_lines_put_number(builder, refusal->subject);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, refusal->subject);
     rows_literal(builder, refusal->object == VIEW_LINES_OBJECT_LINE ? " is voided" : " is already voided");
 }
 
@@ -54,10 +54,10 @@ static bool view_lines_put_dated(rows *builder, const bankbook_book *book, const
     case BOOKS_BANKBOOK_REJECT_NOT_ACTIVE:
         view_lines_put_label(builder, book, refusal->account);
         rows_literal(builder, " was not active on ");
-        view_lines_put_date(builder, refusal->day);
+        words_put_date(builder, VIEW_LINES_KEY_DATE, refusal->day);
         return true;
     case BOOKS_BANKBOOK_REJECT_CLOSED:
-        view_lines_put_month(builder, refusal->day);
+        words_put_month(builder, VIEW_LINES_KEY_DATE, refusal->day);
         rows_literal(builder, " is closed; reopen it first");
         return true;
     case BOOKS_BANKBOOK_REJECT_HAS_LINES: view_lines_put_has_lines(builder, refusal); return true;
@@ -96,7 +96,7 @@ void view_lines_put_words(rows *builder, const bankbook_book *book, const view_l
         return;
     }
     rows_literal(builder, "the change is not valid (reason ");
-    view_lines_put_number(builder, refusal->reason);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, refusal->reason);
     rows_literal(builder, ")");
 }
 

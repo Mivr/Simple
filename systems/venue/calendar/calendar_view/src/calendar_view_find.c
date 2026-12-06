@@ -40,12 +40,12 @@ size_t calendar_view_matches(const calendar_view_subject *subject) {
 static void calendar_view_put_head(rows *builder, const calendar_answered *answered, size_t total) {
     bool range = answered->outcome == CALENDAR_OUTCOME_FOUND_RANGE;
     rows_begin(builder, CALENDAR_VIEW_SHAPE_HEAD);
-    calendar_view_put_count(builder, total, "event", "events");
+    words_put_count(builder, CALENDAR_VIEW_KEY_COUNT, total, &(words_noun){"event", "events"});
     rows_literal(builder, range ? " on the nights " : " on the night of ");
-    calendar_view_put_day(builder, CALENDAR_VIEW_KEY_NIGHT, answered->first_night);
+    words_put_date(builder, CALENDAR_VIEW_KEY_NIGHT, answered->first_night);
     if (range) {
         rows_literal(builder, " to ");
-        calendar_view_put_day(builder, CALENDAR_VIEW_KEY_NIGHT, answered->last_night);
+        words_put_date(builder, CALENDAR_VIEW_KEY_NIGHT, answered->last_night);
     }
     rows_literal(builder, " (local time)");
     if (answered->offset > 0) {
@@ -63,12 +63,12 @@ static bool calendar_view_put_series(rows *builder, const calendar_view_subject 
         return true;
     }
     if (name.len == 0) {
-        calendar_view_put_uuid(builder, CALENDAR_VIEW_KEY_ID, series);
+        words_put_uuid(builder, CALENDAR_VIEW_KEY_ID, series);
         return true;
     }
     if (!calendar_view_put_plain(builder, CALENDAR_VIEW_KEY_SERIES, name)) return false;
     rows_literal(builder, " (");
-    calendar_view_put_uuid(builder, CALENDAR_VIEW_KEY_ID, series);
+    words_put_uuid(builder, CALENDAR_VIEW_KEY_ID, series);
     rows_literal(builder, ")");
     return true;
 }
@@ -80,7 +80,7 @@ static const char *calendar_view_status_word(uint8_t status) {
 
 static bool calendar_view_put_line(rows *builder, const calendar_view_subject *subject, const venue_calendar_entry *entry) {
     rows_begin(builder, CALENDAR_VIEW_SHAPE_LINE);
-    calendar_view_put_day(builder, CALENDAR_VIEW_KEY_NIGHT, venue_calendar_event_night(entry));
+    words_put_date(builder, CALENDAR_VIEW_KEY_NIGHT, venue_calendar_event_night(entry));
     rows_literal(builder, " ");
     calendar_view_put_span(builder, entry->core.start_utc, entry->core.end_utc);
     rows_literal(builder, " ");
@@ -90,7 +90,7 @@ static bool calendar_view_put_line(rows *builder, const calendar_view_subject *s
     rows_literal(builder, " | status: ");
     rows_literal(builder, calendar_view_status_word(entry->core.status));
     rows_literal(builder, " | id: ");
-    calendar_view_put_uuid(builder, CALENDAR_VIEW_KEY_ID, entry->core.event_id);
+    words_put_uuid(builder, CALENDAR_VIEW_KEY_ID, entry->core.event_id);
     rows_literal(builder, "\n");
     return true;
 }
@@ -113,7 +113,7 @@ static size_t calendar_view_put_lines(rows *builder, const calendar_view_subject
 }
 
 static void calendar_view_put_rest(rows *builder, size_t left, size_t next_offset) {
-    calendar_view_put_count(builder, left, "more event", "more events");
+    words_put_count(builder, CALENDAR_VIEW_KEY_COUNT, left, &(words_noun){"more event", "more events"});
     rows_literal(builder, " not shown; call find_events again with offset ");
     rows_unsigned(builder, CALENDAR_VIEW_KEY_OFFSET, next_offset);
     rows_literal(builder, ".\n");

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "apps/club/clubd/clubd_root.h"
 #include "ctest/ctest.h"
 #include "lib/sim/simfs/simfs.h"
 #include "tools/bench/perf/perf.h"
@@ -91,6 +92,15 @@ static void t_a_group_out_of_range_is_refused(ctest_t *test) {
     CHECK(test, perf_wide_root(PERF_WIDE_GROUP_MOST) != NULL);
 }
 
+static void t_a_disk_left_below_the_push_mark_is_reported(ctest_t *test) {
+    uint64_t mark = hostsim_push_mark(&clubd_root_config);
+    CHECK(test, simfs_init(&simulated, store, simfs_storage_bytes(SIM_FILES, mark), SIM_FILES, mark));
+    CHECK(test, perf_sim_room_kept(simfs_port(&simulated), NULL));
+    CHECK(test, simfs_init(&simulated, store, simfs_storage_bytes(SIM_FILES, mark - 1u), SIM_FILES, mark - 1u));
+    CHECK(test, !perf_sim_room_kept(simfs_port(&simulated), NULL));
+    CHECK(test, !perf_sim_room_kept((ports_kfs_t){NULL, NULL}, NULL));
+}
+
 static void t_a_refused_call_is_counted_as_an_error(ctest_t *test) {
     CHECK_EQ_I64(test, drive_text(refused_add), PERF_OK);
     CHECK_EQ_U64(test, room.report.calls, 1);
@@ -132,6 +142,7 @@ CTEST_SUITE("perf_drive",
             {"calls_together_take_no_more_syncs_in_a_shared_group", t_calls_together_take_no_more_syncs_in_a_shared_group},
             {"a_wider_group_takes_the_steps_of_calls_together", t_a_wider_group_takes_the_steps_of_calls_together},
             {"a_group_out_of_range_is_refused", t_a_group_out_of_range_is_refused},
+            {"a_disk_left_below_the_push_mark_is_reported", t_a_disk_left_below_the_push_mark_is_reported},
             {"a_refused_call_is_counted_as_an_error", t_a_refused_call_is_counted_as_an_error},
             {"a_step_other_than_a_call_or_ticks_stops_the_drive", t_a_step_other_than_a_call_or_ticks_stops_the_drive},
             {"an_unknown_token_stops_the_drive", t_an_unknown_token_stops_the_drive},

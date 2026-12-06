@@ -17,6 +17,7 @@ void fixture_feedback(void);
 void fixture_shifts(void);
 void fixture_contracts(void);
 void fixture_notifications(void);
+void fixture_notify_states(void);
 size_t fixture_without_notify_head(const unsigned char *log, size_t bytes, unsigned char *out, size_t capacity);
 
 #endif

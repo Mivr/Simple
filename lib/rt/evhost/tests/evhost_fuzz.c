@@ -4,11 +4,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "lib/rt/evhost/tests/kit.h"
+#include "lib/rt/evhost/tests/fuzz_model.h"
 
 enum {
     MAX_OPERATIONS = 24,
-    PAYLOAD_MAX = 48,
+    PAYLOAD_MAX = 96,
     OPERATIONS = 10,
     WALL_STEP = 40000000,
     IMAGE_BYTES = 4 * 1024 * 1024,
@@ -18,8 +18,17 @@ enum {
     UNCHECKED_MOST = 64,
     STATES_CHECKED_ONE_IN = 4,
     REOPENS_MOST = 1,
-    GROUP_STEPS_MOST = 16
+    GROUP_STEPS_MOST = 16,
+    WAIT_CHOICES = 8,
+    VALID_CHOICES = 4,
+    ASK_ACTS = 8,
+    DUE_ROUNDS = 64,
+    MICROSECONDS_PER_SECOND = 1000000,
+    MICROSECONDS_PER_MILLISECOND = 1000
 };
+
+static const int64_t WALL_SECONDS_MOST = 9223372036853;
+static const uint64_t WAIT_US = (uint64_t)EVHOST_WAIT_MS * MICROSECONDS_PER_MILLISECOND;
 
 typedef struct {
     const uint8_t *data;
@@ -61,6 +70,9 @@ static fuzz_image after_open;
 static fuzz_image side_file;
 static fuzz_cut cuts[CUTS_MAX];
 static uint32_t cut_count;
+static const evhost_wait_kind wait_choices[] = {{.system = FRONT, .kind = DESK_ASK}, {.system = BACK, .kind = WORK_JOB}};
+static const evhost_wait_kind wrong_marks[] = {
+    {.system = FRONT, .kind = DESK_REPLY}, {.system = FRONT, .kind = EV_KIND_STARTED}, {.system = AUDIT, .kind = LOG_MARK}};
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -148,6 +160,16 @@ static bool pushed_well(evhost_rc result) {
            result == EVHOST_INVALID;
 }
 
+static bool faulty(void) {
+    return faults.died || faults.cheated || faults.refusing;
+}
+
+static void push_input(const evhost_input *input) {
+    evhost_rc result = evhost_push(&kit_host, input);
+    require(pushed_well(result));
+    model_push(&fuzz_host_model, input, result);
+}
+
 static void push_raw(fuzz_bytes *bytes) {
     uint16_t system = next_byte(bytes) % 3u;
     uint16_t kind = (uint16_t)(next_byte(bytes) % 4u + (next_byte(bytes) % 3u) * EV_SCOPE_KINDS);
@@ -155,18 +177,26 @@ static void push_raw(fuzz_bytes *bytes) {
     evhost_input input;
     for (uint32_t index = 0; index < len; index++) payload[index] = next_byte(bytes);
     input = kit_input(system, kind, payload, len);
-    require(pushed_well(evhost_push(&kit_host, &input)));
+    push_input(&input);
 }
 
 static void push_ask(fuzz_bytes *bytes) {
-    uint8_t value = next_byte(bytes);
-    uint16_t act = next_byte(bytes) % 8u;
-    require(pushed_well(kit_ask(value, act)));
+    desk_ask ask = {.value = 0, .act = 0, .tail_bytes = 0, .reserved = 0};
+    evhost_input input;
+    ask.value = next_byte(bytes);
+    ask.act = next_byte(bytes) % ASK_ACTS;
+    ask.tail_bytes = next_byte(bytes) % (ASK_TAIL_MAX + 1u);
+    memset(payload, 'a', sizeof payload);
+    memcpy(payload, &ask, sizeof ask);
+    input = kit_input(FRONT, DESK_ASK, payload, (uint32_t)sizeof ask + ask.tail_bytes);
+    push_input(&input);
 }
 
 static void push_job(fuzz_bytes *bytes) {
     uint8_t value = next_byte(bytes);
-    require(pushed_well(kit_job(value == 255 ? REFUSED_VALUE : value)));
+    pair_note note = {.value = value == 255 ? REFUSED_VALUE : value};
+    evhost_input input = kit_input(BACK, WORK_JOB, &note, sizeof note);
+    push_input(&input);
 }
 
 static bool run_well(evhost_rc result, bool was_open) {
@@ -177,10 +207,59 @@ static bool run_well(evhost_rc result, bool was_open) {
     return faults.died && result == EVHOST_IO;
 }
 
+static int64_t wall_now_us(void) {
+    ports_wall_t wall = simclock_wall_port(&kit_clock);
+    ports_wall_time_t now = {.sec = 0, .ms = 0};
+    if (wall.ops->now_utc(wall.ctx, &now) != PORTS_WALL_OK) return INT64_MIN;
+    if (now.sec > WALL_SECONDS_MOST || now.sec < -WALL_SECONDS_MOST) return INT64_MIN;
+    return now.sec * MICROSECONDS_PER_SECOND + (int64_t)now.ms * MICROSECONDS_PER_MILLISECOND;
+}
+
+static bool waiting_alone(uint16_t system, int64_t now_us) {
+    const evhost_waits *waits = &kit_host.waits[system];
+    if (evinbox_count(&kit_host.inboxes[system]) > 0) return false;
+    if (!waits->held) return true;
+    if (waits->stamp_us == INT64_MIN || now_us == INT64_MIN || now_us < waits->stamp_us) return false;
+    return (uint64_t)now_us - (uint64_t)waits->stamp_us < (uint64_t)EVHOST_WAIT_MS * MICROSECONDS_PER_MILLISECOND;
+}
+
+static uint64_t wait_left_ms(void) {
+    int64_t now_us = wall_now_us();
+    uint64_t most = 0;
+    for (uint16_t system = 0; system < evplan_system_count(&kit_host.plan); system++) {
+        const evhost_waits *waits = &kit_host.waits[system];
+        uint64_t age;
+        if (!waits->held || !waiting_alone(system, now_us)) continue;
+        age = (uint64_t)now_us - (uint64_t)waits->stamp_us;
+        if (WAIT_US - age > most) most = WAIT_US - age;
+    }
+    return most / MICROSECONDS_PER_MILLISECOND;
+}
+
+static void require_due_written(void) {
+    evhost_rc result = EVHOST_OK;
+    simclock_advance(&kit_clock, wait_left_ms());
+    for (uint32_t round = 0; round < DUE_ROUNDS && result == EVHOST_OK && evhost_is_open(&kit_host); round++) {
+        result = model_run(&fuzz_host_model);
+    }
+    for (uint16_t system = 0; system < evplan_system_count(&kit_host.plan) && result == EVHOST_IDLE; system++) {
+        require(evinbox_count(&kit_host.inboxes[system]) == 0 && !kit_host.waits[system].held);
+    }
+}
+
+static void require_idle_waits(evhost_rc result) {
+    int64_t now_us = wall_now_us();
+    if (result != EVHOST_IDLE) return;
+    for (uint16_t system = 0; system < evplan_system_count(&kit_host.plan); system++) {
+        require(waiting_alone(system, now_us));
+    }
+}
+
 static void run_once(void) {
     bool was_open = evhost_is_open(&kit_host);
-    evhost_rc result = evhost_run(&kit_host, NULL);
+    evhost_rc result = model_run(&fuzz_host_model);
     require(run_well(result, was_open));
+    require_idle_waits(result);
     require(evhost_is_open(&kit_host) == (result == EVHOST_OK || result == EVHOST_IDLE));
     check_when_due();
     simclock_advance(&kit_clock, 1);
@@ -262,9 +341,17 @@ static void require_every_byte_kept(void) {
     }
 }
 
+static bool close_may_write(void) {
+    if (!evhost_is_open(&kit_host) || config.wait_kind_count == 0) return false;
+    for (uint16_t system = 0; system < evplan_system_count(&kit_host.plan); system++) {
+        if (kit_host.waits[system].held) return true;
+    }
+    return false;
+}
+
 static void reopen(void) {
-    bool stopped = !evhost_is_open(&kit_host);
-    evhost_close(&kit_host);
+    bool stopped = !evhost_is_open(&kit_host) || close_may_write();
+    model_close(&fuzz_host_model, faulty());
     if (faults.died) {
         require(simfs_revive(&kit_fs));
         kit_process_died();
@@ -274,6 +361,7 @@ static void reopen(void) {
     kit_outlet.refuse_at = 0;
     read_image("events", &before_open);
     require(kit_open(&config, NULL) == EVHOST_OK);
+    model_opened(&fuzz_host_model, &config);
     require_every_byte_kept();
     require(kit_states_match());
     check_deliveries(stopped);
@@ -322,7 +410,8 @@ static void operate(fuzz_bytes *bytes) {
 
 static void drain_to_idle(void) {
     for (uint32_t round = 0; round < KIT_RECORDS; round++) {
-        evhost_rc result = evhost_run(&kit_host, NULL);
+        evhost_rc result = model_run(&fuzz_host_model);
+        require_idle_waits(result);
         simclock_advance(&kit_clock, 1);
         if (result == EVHOST_IDLE) {
             check_deliveries(false);
@@ -334,6 +423,26 @@ static void drain_to_idle(void) {
     abort();
 }
 
+static void choose_waits(uint8_t choice) {
+    config.wait_kinds = choice == 2 ? &wait_choices[1] : wait_choices;
+    config.wait_kind_count = choice == 3 ? 2 : (choice == 0 ? 0 : 1);
+    if (choice < VALID_CHOICES) return;
+    config.wait_kinds = choice == WAIT_CHOICES - 1u ? NULL : &wrong_marks[choice - VALID_CHOICES];
+}
+
+static void open_marked(void) {
+    require(evhost_drain_bytes(&config) == model_drain_bytes(&config));
+    config.reserve_bytes = evhost_drain_bytes(&config);
+    if (!model_marks_hold(&config)) {
+        require(kit_open(&config, NULL) == EVHOST_ARG);
+        require(!evhost_is_open(&kit_host) && !kit_lock_held());
+        config.wait_kind_count = 0;
+        config.reserve_bytes = evhost_drain_bytes(&config);
+    }
+    require(kit_open(&config, NULL) == EVHOST_OK);
+    model_opened(&fuzz_host_model, &config);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_bytes bytes = {data, size, 0};
     kit_reset();
@@ -342,12 +451,19 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     config = kit_config(next_byte(&bytes) % 2u == 0 ? &pair_application : &pair_roomy_application);
     config.check_states = next_byte(&bytes) % STATES_CHECKED_ONE_IN == 0;
     config.group_steps = (uint16_t)(1u + next_byte(&bytes) % GROUP_STEPS_MOST);
-    require(kit_open(&config, NULL) == EVHOST_OK);
-    for (uint32_t count = 0; count < MAX_OPERATIONS && bytes.position < size; count++) operate(&bytes);
+    choose_waits(next_byte(&bytes) % WAIT_CHOICES);
+    open_marked();
+    for (uint32_t count = 0; count < MAX_OPERATIONS && bytes.position < size; count++) {
+        operate(&bytes);
+        model_matches_host(&fuzz_host_model);
+    }
     simclock_wall_set(&kit_clock, KIT_WALL_SECONDS, KIT_WALL_MS);
     if (!evhost_is_open(&kit_host)) reopen();
     drain_to_idle();
     require(kit_states_match());
-    evhost_close(&kit_host);
+    require_due_written();
+    drain_to_idle();
+    model_close(&fuzz_host_model, faulty());
+    model_matches_host(&fuzz_host_model);
     return 0;
 }

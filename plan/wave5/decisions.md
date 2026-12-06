@@ -2589,7 +2589,7 @@ The lead's reading:
 
 The gate session's lane 3 ran the gate's static checks on a clone of wave5 (findings kept privately by the lead).
 What Simple fixes, and where:
-- **T695a (new, one Sonnet task, small):**
+- **T695a (new, one Sonnet task, small; renamed T700a by ruling BU3):**
   1. `apps/demo/root`: `crash` and `echo` stop exporting `gate//ctest:ctest` (refused on purpose: it carries the test
      runtime into products). They become header-only helpers under `tests/`, with their `.c` files in each `c_test`'s
      `srcs`, as `lib/io/posix_fs/BUCK` does on `main`.
@@ -2696,7 +2696,7 @@ What Simple fixes, and where:
   the broken text; night and payee of "explained by reason" come from the stored reason member.
 - Whole tree at this merge (59a3ee77): 2,480 result files and 20,443 tests per mode, all pass.
 
-## Notes from T695a
+## Notes from T695a (renamed T700a by BU3)
 
 - T695a (e4f5aba6) did the six items of "Gate dry run on wave5": `crash` and `echo` are header-only test helpers;
   `demo_perf` is no `c_perf` target (`demo_perf_is_repeatable` compiles and runs it twice at 1,000 asks, with
@@ -2774,3 +2774,107 @@ What Simple fixes, and where:
   nearly-full warning after a known file follows `TOPPED_UP`. Mutation: library 6, `view_files` 16, `view_list` 10,
   all killed by directed tests; the fuzz misses one in each view (covered by a directed test).
 - Whole tree at this merge (44022a97): 2,512 result files and 20,668 tests per mode, all pass.
+
+## Notes from T649c
+
+- T649c (b1c5e319): `systems/money/books/view_status`, the replies of tools 10, 11, 19 and 20 (1,189 module lines;
+  7 result files, 50 tests). The books tool split, found from the old code: `view_status` 10, 11, 19, 20;
+  `view_devices` 12 to 15; `view_pnl` 16, 17; `view_export` 18 (`view_lines` 0 to 4 and 21 up, `view_match` 5 to 9).
+- Every subsystem fact comes from a public function. Fuzz with a full-text model (1 in 5 inputs renders an injected
+  checklist); 15 mutants, each killed by a directed test and the repeatable fuzz run.
+- Choices: BAD_MONTH on a close says "is before the books" when `ready_day` is set, else "has not started yet"; the
+  "can be closed from" date is the answer's `ready_day` (the old view's fallback is `ask_close`'s now); a DONE close
+  with no stored month row gives the broken text; the UNKNOWN-item-to-module-name mapping is the view's own words.
+  `aligned_lines_follow_the_column` here checks no leading or doubled spaces (no status text is padded).
+- **Follow-up (phase 5):** the venue's base offset (7200 s, with EU summer time applied by `eutime`) is a constant
+  in about ten new modules (`VIEW_STATUS_UTC_OFFSET_S`, `ALERTS_`, `ICASH_*`, `VIVA_SYNC_`, `SYNC_VIEW_`,
+  `VENUE_CALENDAR_` ...), as `CLUB_UTC_OFFSET_S` in the old code. It should be one constant every module reads.
+- Whole tree at this merge (04ddbe6a): 2,519 result files and 20,718 tests per mode, all pass.
+
+## Notes from P703
+
+- P703 (5102361d): a may-wait input (Front's `http.closed`, marked by the club) waits in one 64-byte slot per system
+  in host memory, OUTSIDE the inbox (BS2 choice (a): a push that finds the inbox full is refused before any group
+  runs, so (b) could not hold). Any later input of its system makes the system ready and comes after the slot in the
+  same group; a larger marked input goes to the inbox, ready at once. At most one waits per system; `evhost_close`
+  writes it; nothing new is recovered after a crash (`mcpserve_calls_on_started` and `sock_restart` treat every open
+  connection as closed). The wait is bounded by dense ticks today; after P751 by BS's 1,000 ms rule and the loop's cap.
+- **The space reserve's one place:** `evhost_drain_bytes(config)` (one more `step_bytes` per system with a mark);
+  `lib/drv/root` and `tools/bench/phase3` call it instead of their own formulas. Club D 25,165,824 → 27,262,976,
+  P 39,944,536 → 42,041,688 (phase3 plan line and `PARITY_NEW_PUSH_MARK` moved with them).
+- **Figures** (250 calls, real files): one call alone 8.00 → 6.00 syncs a call; four together 2.04 → 2.03.
+- **Open, for P703b (lane G next):** `perf_bench sim` with 16 MiB groups no longer starts (the push mark exceeds
+  hostsim's 48 MiB simulated disk); six of ten guard mutants survive the evhost fuzz (it checks only that nothing
+  waits too long).
+- Whole tree at this merge (b956ccff): 2,522 result files and 20,746 tests per mode, all pass.
+
+## Correction (lead, 2026-12-06): `lib/io` does not leave in phase 6
+
+"Gate dry run on wave5" said the old `lib/io` drivers go in phase 6. Wrong: section 9 deletes `systems/club/**` and
+the tools that link it (`tools/parity/old`, `tools/bench/phase3`, `tools/dump/old`), and T699a only `lib/` modules
+with no reverse dependency. Every `lib/io` package is still used by new code (`lib/drv/root`: httpsx, posix_clock,
+posix_fs, posix_listen, posix_net, posix_rand; `lib/drv/socket`: posix_listen; posix_fs: osal; httpsx: cabundle,
+tls_stream; rs256: `lib/fmt/keyset`, `lib/edge/tokencheck`). So their gate findings (denied libc calls included) are
+to be fixed or exempted by the owner, as any other code's.
+
+## T649e merged (books `view_devices`, tools 12 to 15)
+
+- Venue's fiscal-register rule of VAT groups is called through its owning module's public function
+  `fiscal_register_groups_vat` (one rule in one place); the view holds no copy.
+- The view maps each of its four tools to one reply builder in one const table; a call for a tool the view does not
+  own gets the broken-text reply, never silence.
+- Case (b), a month with no device rows, walks the month as the old code did and answers the old text byte for byte.
+- Verified on wave5 after the merge: 2,529 result files, 20,800 tests in each of release and san, all pass.
+
+## Notes from P703b
+
+- The perf bench sizes its simulated disk from the configuration it runs: the push mark (`hostsim_push_mark`:
+  `root_push_mark` plus the `evhost_drain_bytes` reserve) plus the loaded file plus 16 MiB for the run; it opens for
+  every offered group size, 4 to 16 MiB (`sim_opens_for_every_offered_group`; 3 is refused; the usage text said 2).
+  The old fixed 64 MiB disk was the real limit (P703's note named hostsim's 48 MiB).
+- Figures unchanged: 6.00 syncs a call alone, 2.03 four together (sim and real files, 250 calls).
+- evhost's fuzz has a plain-C model of BS and BS2 (`tests/fuzz_model.c`, `fuzz_fill.c`) and compares every written
+  group, `evhost_close`'s included; all ten guard mutants fail a directed test and the repeatable fuzz.
+  `ASK_TAIL_MAX` (test kit) is 64 so a marked input can exceed the 64-byte slot.
+
+## Notes from T649d
+
+- Books `view_pnl` (the old `closetool` P&L) reads nine selectors, all required by its wiring, so the old
+  "Not available" lines cannot occur in the new code (a read the host guarantees).
+- `monthcheck` exports both invoice-month rules (BT2): `monthcheck_invoice_month` and `monthcheck_invoice_month_issued`
+  (the old `closetool` rule: tax day, else issued day, else 0), and `monthcheck_invoice_counted` (read, not proforma,
+  issued month equal to the month asked), which T649f uses.
+- A reply past the text limit is flagged as overflow; a stored class above 9 counts as none; the class tail must be a
+  9 or 13 digit EIK. Saturating sums keep the old order of addition; the fuzz model repeats it.
+- Its formatters are private copies until T701b switches it to `lib/view/words`.
+
+## Notes from T635b and T635c
+
+- The notifications family is in both dumps: old `notify.record` and `notify.counts` behind `DUMP_OLD_NOTIFY` (the
+  default run unchanged); new lines from `notify.list`, and `front.people`'s two remaining selectors of BN4
+  (`front.person`, compared with the owner's `people.person`; `front.people_counts`, no old counterpart) behind
+  `DUMP_NEW_NOTIFY`. Old and new are byte-equal on a seed converted with `tools/convert/front`; `golden/notify.dump`
+  is the old side's dump of that log.
+- Counts: new `rejected` is the list's `n_refused` (the converter maps old `rejected` to `notify.refused`); old
+  `ignored` adds the note slice's count; only the note's text is compared, not `note_len`.
+- T617c's open comparison is closed: `labourwatch`'s raised set is compared with the notify lines.
+- **For T691a (the convert check on a real-size log):** the old notes slice keeps a note for a second `done` of the
+  same notification (which the list ignores); the new list does not. A real log should not have one; if the real
+  dump shows it, it is this old defect, to be added to port.md Appendix B, not fixed in the new code.
+
+## Notes from T701a
+
+- `lib/view/words` (ruling BU2) is the one formatter library of replies: date, month, time, clock, hours and minutes,
+  count, euro, signed amount, code/sum/money (booktool) and money with a blank code (closetool, two functions because
+  the old texts differ), UUID, cents as text. Every listed view uses it (plus sync_view, bank_ask, ask_labour,
+  ask_shifts); 1,479 lines of private copies removed for a 224-line library. Kept apart because their output differs
+  from every library form: card money, shifts pay, the unclamped day copies (reservations, ask_shifts), calendar's own
+  clock, the arrival clock, the weekday tables, invtool's money form (in `invoices_lines`). A view that held a lower
+  instant bound keeps it in a one-line wrapper, with a test that its output equals the library's for every input.
+- One byte of a value cell in the reply builder (the cell's key, ignored by the text renderer) now names the
+  amount's key where a view wrote the currency code under a second key: the stored `call.reply` tail differs in that
+  byte; the text is the same.
+- Mutation: view_status's `noun` and `clamp` and invoices_lines' `singular` mutants moved to `lib/view/words`'
+  script (its README table says which covers which).
+- T701b switches the views merged with private copies since (view_pnl, view_devices) and those in flight (view_export,
+  view_requests).

@@ -25,6 +25,7 @@ const evreplay *dumpkit_replay(void);
 bool dumpkit_prepare_empty(void);
 bool dumpkit_prepare_rich(void);
 bool dumpkit_prepare_venue(void);
+bool dumpkit_prepare_notify(void);
 dump_new_rc dumpkit_dump_new_on(ports_kfs_t files, dump_new_report *report);
 
 size_t dumpkit_new_count(void);

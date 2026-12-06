@@ -12,7 +12,7 @@ typedef struct {
 
 static void view_cash_books_put_entry_head(rows *builder, int32_t night, const char *what, uint32_t number) {
     rows_begin(builder, VIEW_CASH_BOOKS_SHAPE_LINE);
-    view_cash_books_put_date(builder, night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, night);
     rows_literal(builder, what);
     rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_ID, number);
     rows_literal(builder, ": ");
@@ -47,7 +47,7 @@ static void view_cash_books_put_movement(rows *builder, const view_cash_books_en
 
 static void view_cash_books_put_imported_row(rows *builder, int32_t night, uint32_t import_key) {
     rows_literal(builder, "imported (row ");
-    view_cash_books_put_date(builder, night);
+    words_put_date(builder, VIEW_CASH_BOOKS_KEY_DATE, night);
     rows_literal(builder, " #");
     rows_unsigned(builder, VIEW_CASH_BOOKS_KEY_ID, import_key);
     rows_literal(builder, ")");
@@ -60,7 +60,7 @@ static void view_cash_books_put_entry_recorded(rows *builder, const view_cash_bo
         rows_literal(builder, "by ");
         view_cash_books_put_person(builder, line->subject->venue, record->recorded_by);
         rows_literal(builder, " ");
-        view_cash_books_put_time(builder, record->recorded_utc);
+        words_put_time(builder, VIEW_CASH_BOOKS_KEY_TIME, view_cash_books_clamped_moment(record->recorded_utc), VIEW_CASH_BOOKS_UTC_OFFSET_S);
     } else if ((record->flags & LEDGER_SHARED_FLAG_FROM_COUNT) != 0) {
         rows_literal(builder, "imported");
     } else if (record->kind == LEDGER_SHARED_KIND_OPENING) {
@@ -77,7 +77,7 @@ static void view_cash_books_put_voided(rows *builder, const view_cash_books_entr
     rows_literal(builder, " | voided by ");
     view_cash_books_put_person(builder, line->subject->venue, voided->voided_by);
     rows_literal(builder, " ");
-    view_cash_books_put_time(builder, voided->voided_utc);
+    words_put_time(builder, VIEW_CASH_BOOKS_KEY_TIME, view_cash_books_clamped_moment(voided->voided_utc), VIEW_CASH_BOOKS_UTC_OFFSET_S);
     rows_literal(builder, ": ");
     rows_text(builder, VIEW_CASH_BOOKS_KEY_REASON, money_ledger_shared_void_reason(ledger, line->entry));
     view_cash_books_put_reference(builder, "; replaced by entry ", voided->replaced_by);

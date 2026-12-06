@@ -6,10 +6,10 @@ c_library(
     headers = ["bank_lines.h"],
     deps = [
         "//lib/base/core:core",
-        "//lib/fmt/eutime:eutime",
     ],
     exported_deps = [
         "//lib/view/rows:rows",
+        "//lib/view/words:words",
     ],
     visibility = ["PUBLIC"],
 )
@@ -17,5 +17,5 @@ c_library(
 c_test(
     name = "bank_lines_text_test",
     srcs = ["tests/bank_lines_text_test.c"],
-    deps = [":bank_lines", "//lib/base/core:core", "//lib/view/rows:rows"],
+    deps = [":bank_lines", "//lib/base/core:core", "//lib/view/rows:rows", "//lib/view/words:words"],
 )

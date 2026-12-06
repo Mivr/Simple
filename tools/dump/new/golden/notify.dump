@@ -1,0 +1,17 @@
+calendar.counts events=0 series=0 rejected=0
+people.person id=1 active=1 name="First Person" email="First.Person@example.org"
+people.person id=2 active=1 name="Second Renamed" email="second@example.org"
+people.person id=3 active=0 name="Third \xc3\xa9" email="third@example.org"
+people.person id=4 active=1 name="Fourth" email=""
+people.counts people=4 rejected=1
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+notify.record id=1 kind=1538 state=1 raised=1796020819 done=0 amount=4128 night=20819 done_by=0 subject=53510000000000000000000000000000 title="Schedule not approved" note=""
+notify.record id=2 kind=1539 state=2 raised=1796020787 done=1796003600 amount=4128 night=20787 done_by=1 subject=33510000000000000000000000000000 title="Staffing" note=""
+notify.record id=3 kind=1537 state=1 raised=1796020786 done=0 amount=4128 night=20786 done_by=0 subject=03000000305100000500000000000000 title="Labour rule" note=""
+notify.record id=4 kind=3073 state=2 raised=1796000000 done=1796003660 amount=4128 night=0 done_by=2 subject=01000000000000000000000000000000 title="Other" note="Called the supplier twice, caf\xc3\xa9 closed; waiting for the corrected invoice and the new delivery date, then payment goes out on the first working day."
+notify.record id=5 kind=3585 state=2 raised=1796000000 done=1796003720 amount=4128 night=0 done_by=1 subject=07000000000000000000000000000000 title="Invoice caf\xc3\xa9 unpaid" note="Paid by transfer"
+notify.counts records=5 open=2 rejected=2 ignored=2
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1

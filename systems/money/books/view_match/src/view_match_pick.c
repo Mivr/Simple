@@ -23,7 +23,7 @@ static void view_match_put_listed(rows *builder, const view_match_subject *subje
     }
     if (member->kind == BOOKS_MEMBER_CASH) {
         rows_literal(builder, "cash ");
-        view_match_put_number(builder, member->ref);
+        rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, member->ref);
     } else {
         view_match_put_item(builder, member->kind, member->ref);
     }
@@ -59,7 +59,7 @@ void view_match_put_match_items(rows *builder, const view_match_subject *subject
 void view_match_put_rule(rows *builder, const view_match_subject *subject, const rules_item *item,
                          const rules_candidate *candidate) {
     rows_literal(builder, "R");
-    view_match_put_number(builder, candidate->rule);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, candidate->rule);
     rows_literal(builder, " ");
     rows_text(builder, VIEW_MATCH_KEY_TEXT, rules_words(&subject->rules, item, candidate));
 }

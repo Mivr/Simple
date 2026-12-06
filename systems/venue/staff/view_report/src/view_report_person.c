@@ -31,11 +31,11 @@ static void put_week_line(walk_state *walk) {
     view_report_week_totals(walk->run->subject, walk->person, walk->monday, &week);
     view_report_page_begin(walk->run);
     rows_literal(builder, "  week: ");
-    view_report_put_hm(builder, week.worked);
+    words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, week.worked);
     rows_literal(builder, " worked, ");
-    view_report_put_hm(builder, week.converted);
+    words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, week.converted);
     rows_literal(builder, " converted; longest rest ");
-    view_report_put_hm(builder, week.longest_rest_s / VIEW_REPORT_SECONDS_MINUTE);
+    words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, week.longest_rest_s / VIEW_REPORT_SECONDS_MINUTE);
     view_report_page_end(walk->run);
 }
 
@@ -45,7 +45,7 @@ static void open_week(walk_state *walk, int32_t monday) {
     walk->monday = monday;
     view_report_page_begin(walk->run);
     rows_literal(walk->run->builder, "Week ");
-    view_report_put_date(walk->run->builder, monday);
+    words_put_date(walk->run->builder, VIEW_REPORT_KEY_DAY, monday);
     rows_literal(walk->run->builder, ":");
     view_report_page_end(walk->run);
 }
@@ -56,26 +56,27 @@ static void put_rest(const walk_state *walk, const view_report_item *shift) {
         rows_literal(walk->run->builder, "-");
         return;
     }
-    view_report_put_hm(walk->run->builder, view_report_gap_s(shift->start_utc, walk->previous_end_utc) / VIEW_REPORT_SECONDS_MINUTE);
+    words_put_hours_minutes(walk->run->builder, VIEW_REPORT_KEY_HOURS,
+                            view_report_gap_s(shift->start_utc, walk->previous_end_utc) / VIEW_REPORT_SECONDS_MINUTE);
 }
 
 static void put_clock_span(rows *builder, const view_report_item *shift) {
     view_report_put_wkd(builder, shift->night);
     rows_literal(builder, " ");
-    view_report_put_date(builder, shift->night);
+    words_put_date(builder, VIEW_REPORT_KEY_DAY, shift->night);
     rows_literal(builder, " ");
-    view_report_put_clock(builder, shift->start_utc);
+    words_put_clock(builder, VIEW_REPORT_KEY_TIME, shift->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     rows_literal(builder, "-");
-    view_report_put_clock(builder, shift->end_utc);
+    words_put_clock(builder, VIEW_REPORT_KEY_TIME, shift->end_utc, VENUE_CALENDAR_UTC_OFFSET_S);
 }
 
 static void put_minutes(rows *builder, const contracts_minutes *minutes) {
     rows_literal(builder, " | worked ");
-    view_report_put_hm(builder, minutes->worked);
+    words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, minutes->worked);
     rows_literal(builder, " | night ");
-    view_report_put_hm(builder, minutes->night);
+    words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, minutes->night);
     rows_literal(builder, " | converted ");
-    view_report_put_hm(builder, minutes->converted);
+    words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, minutes->converted);
 }
 
 static void put_shift_line(walk_state *walk, const view_report_item *shift) {
@@ -115,11 +116,11 @@ static void put_weeks(view_report_run *run, uint32_t person) {
 static void put_comparison(rows *builder, int32_t converted, int32_t norm) {
     if (converted < norm) {
         rows_literal(builder, "below the norm by ");
-        view_report_put_hm(builder, (int64_t)norm - converted);
+        words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, (int64_t)norm - converted);
         rows_literal(builder, " (idle time)");
     } else if (converted > norm) {
         rows_literal(builder, "above the norm by ");
-        view_report_put_hm(builder, (int64_t)converted - norm);
+        words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, (int64_t)converted - norm);
         rows_literal(builder, " (excess)");
     } else {
         rows_literal(builder, "at the norm");
@@ -129,11 +130,11 @@ static void put_comparison(rows *builder, int32_t converted, int32_t norm) {
 static void put_norm(rows *builder, const staff_contract *contract, int32_t norm) {
     uint64_t days = contract->daily_minutes == 0 || norm < 0 ? 0u : (uint64_t)norm / contract->daily_minutes;
     rows_literal(builder, ": norm ");
-    view_report_put_hm(builder, norm);
+    words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, norm);
     rows_literal(builder, " (");
     rows_unsigned(builder, VIEW_REPORT_KEY_COUNT, days);
     rows_literal(builder, " working days x ");
-    view_report_put_hm(builder, contract->daily_minutes);
+    words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, contract->daily_minutes);
     rows_literal(builder, "), converted ");
 }
 
@@ -143,11 +144,11 @@ static void put_period(view_report_run *run, const staff_contract *contract, con
     int32_t converted = view_report_period_converted(run->subject, contract, period);
     view_report_page_begin(run);
     rows_literal(builder, "Period ");
-    view_report_put_date(builder, period->from_day);
+    words_put_date(builder, VIEW_REPORT_KEY_DAY, period->from_day);
     rows_literal(builder, " to ");
-    view_report_put_date(builder, period->to_day);
+    words_put_date(builder, VIEW_REPORT_KEY_DAY, period->to_day);
     put_norm(builder, contract, norm);
-    view_report_put_hm(builder, converted);
+    words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, converted);
     rows_literal(builder, ", ");
     put_comparison(builder, converted, norm);
     if (period->to_day >= run->subject->today) rows_literal(builder, "; the period has not ended");

@@ -3,7 +3,7 @@
 
 #include "systems/money/bank/view_card/src/view_card_glue.h"
 
-static const view_card_noun view_card_nights = {"night with card money", "nights with card money"};
+static const words_noun view_card_nights = {"night with card money", "nights with card money"};
 
 static view_card_walk view_card_start_walk(const view_card_subject *subject) {
     const bank_answered_card *answered = subject->answered;
@@ -40,7 +40,7 @@ static void view_card_put_side(rows *builder, int64_t viva_cents, int64_t fiscal
         return;
     }
     rows_literal(builder, viva_cents > fiscal_cents ? " | Viva +" : " | receipts +");
-    bank_lines_put_eur(builder, viva_cents > fiscal_cents ? view_card_sub(viva_cents, fiscal_cents)
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, viva_cents > fiscal_cents ? view_card_sub(viva_cents, fiscal_cents)
                                                           : view_card_sub(fiscal_cents, viva_cents));
     rows_literal(builder, "\n");
 }
@@ -49,36 +49,36 @@ static void view_card_put_night_line(rows *builder, const view_card_subject *sub
                                      const view_card_pair *pair) {
     bool final = money_bank_night_final(subject->bank, night) && money_sales_shared_night_final(subject->sales, night);
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
-    bank_lines_put_date(builder, night);
+    words_put_date(builder, VIEW_CARD_KEY_DATE, night);
     rows_literal(builder, " ");
     view_card_put_weekday(builder, night, false);
     rows_literal(builder, final ? " | final | Viva " : " | not final | Viva ");
-    bank_lines_put_eur(builder, pair->viva_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, pair->viva_cents);
     rows_literal(builder, " (");
     rows_unsigned(builder, VIEW_CARD_KEY_NUMBER, pair->viva != NULL ? pair->viva->sales : 0u);
     rows_literal(builder, ") | receipts ");
-    bank_lines_put_eur(builder, pair->fiscal_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, pair->fiscal_cents);
     rows_literal(builder, " | tips ");
-    bank_lines_put_eur(builder, pair->fiscal != NULL ? pair->fiscal->tip_cents : 0);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, pair->fiscal != NULL ? pair->fiscal->tip_cents : 0);
     view_card_put_side(builder, pair->viva_cents, pair->fiscal_cents);
 }
 
 static void view_card_put_header(rows *builder, const bank_answered_card *answered, const view_card_totals *totals) {
     rows_begin(builder, VIEW_CARD_SHAPE_HEAD);
     rows_literal(builder, totals->nights == 0 ? "No card income from " : "Card income ");
-    bank_lines_put_date(builder, answered->from_day);
+    words_put_date(builder, VIEW_CARD_KEY_DATE, answered->from_day);
     rows_literal(builder, " to ");
-    bank_lines_put_date(builder, answered->to_day);
+    words_put_date(builder, VIEW_CARD_KEY_DATE, answered->to_day);
     if (totals->nights == 0) {
         rows_literal(builder, ".\n");
         return;
     }
     rows_literal(builder, ": ");
-    view_card_put_count(builder, totals->nights, &view_card_nights);
+    words_put_count(builder, VIEW_CARD_KEY_NUMBER, totals->nights, &view_card_nights);
     rows_literal(builder, ", Viva ");
-    bank_lines_put_eur(builder, totals->viva_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, totals->viva_cents);
     rows_literal(builder, ", receipts ");
-    bank_lines_put_eur(builder, totals->fiscal_cents);
+    words_put_euro(builder, VIEW_CARD_KEY_AMOUNT, totals->fiscal_cents);
     rows_literal(builder, ", ");
     view_card_put_difference(builder, view_card_sub(totals->viva_cents, totals->fiscal_cents), false);
     rows_literal(builder, ".\n");

@@ -35,14 +35,14 @@ static void view_requests_put_person(rows *builder, const view_requests_subject 
 static void view_requests_put_closed(rows *builder, const view_requests_subject *subject, const money_bank_request *record) {
     view_requests_put_person(builder, subject, record->closed_by);
     rows_literal(builder, " ");
-    bank_lines_put_time(builder, record->closed_utc);
+    words_put_time(builder, BANK_LINES_KEY_TIME, bank_lines_clamped_moment(record->closed_utc), BANK_LINES_UTC_OFFSET_S);
     rows_literal(builder, ")");
 }
 
 void view_requests_put_state(rows *builder, const view_requests_subject *subject, const money_bank_request *record) {
     if (record->status == MONEY_BANK_PAID) {
         rows_literal(builder, "paid ");
-        bank_lines_put_date(builder, record->paid_day);
+        words_put_date(builder, BANK_LINES_KEY_DATE, record->paid_day);
         rows_literal(builder, " (marked by ");
         view_requests_put_closed(builder, subject, record);
     } else if (record->status == MONEY_BANK_REQUESTED) {
@@ -106,7 +106,7 @@ static void view_requests_put_line_head(rows *builder, const view_requests_subje
     rows_literal(builder, " | ");
     view_requests_put_state(builder, subject, record);
     rows_literal(builder, " | ");
-    bank_lines_put_eur(builder, record->amount_cents);
+    words_put_euro(builder, BANK_LINES_KEY_AMOUNT, record->amount_cents);
     rows_literal(builder, " | ");
     view_requests_put_beneficiary(builder, subject, iban);
     rows_literal(builder, " | IBAN ");
@@ -116,13 +116,13 @@ static void view_requests_put_line_head(rows *builder, const view_requests_subje
 void view_requests_put_request_line(rows *builder, const view_requests_subject *subject, const money_bank_request *record) {
     view_requests_put_line_head(builder, subject, record, view_requests_iban_of(record));
     rows_literal(builder, " | due ");
-    bank_lines_put_date(builder, record->due_day);
+    words_put_date(builder, BANK_LINES_KEY_DATE, record->due_day);
     view_requests_put_reason(builder, subject, record->request);
     view_requests_put_linked(builder, subject, record->request);
     rows_literal(builder, " | by ");
     view_requests_put_person(builder, subject, record->requested_by);
     rows_literal(builder, " ");
-    bank_lines_put_time(builder, record->requested_utc);
+    words_put_time(builder, BANK_LINES_KEY_TIME, bank_lines_clamped_moment(record->requested_utc), BANK_LINES_UTC_OFFSET_S);
     rows_literal(builder, "\n");
 }
 
@@ -146,7 +146,7 @@ void view_requests_put_pay_block(rows *builder, const view_requests_subject *sub
     rows_begin(builder, BANK_LINES_SHAPE_LINE);
     view_requests_put_block_beneficiary(builder, subject, pay->iban);
     rows_literal(builder, "  Amount: ");
-    bank_lines_put_eur(builder, pay->cents);
+    words_put_euro(builder, BANK_LINES_KEY_AMOUNT, pay->cents);
     rows_literal(builder, "\n  Reason: ");
     if (pay->reason.len == 0u) {
         rows_literal(builder, "(reason incomplete)\n");
