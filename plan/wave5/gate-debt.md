@@ -101,15 +101,20 @@ signs a suppression per line at registration.
 
 ## Notes from T704a (2026-12-06)
 
-- **Tags.** `tools/tagtypedefs.py lib apps systems tools` gives every untagged struct, union and enum typedef its own
-  name as tag; it is idempotent, refuses a name the tree uses as another type's tag, reports pointer-only or
-  array-only aggregate typedefs and array typedefs, never reads `gate/`, `systems/club/` or `tools/tests/fixtures/`,
-  and `--check` exits 1 while one is left (re-run it after merging other branches). Tagged: `evcontract.h` 3
-  (`ev_head`, `ev_bytes`, `ev_view_read`, ruling BZ1; no test pins the header's bytes: sha256 `6e22c9ae…ef3e`
-  becomes `64467120…993a`; section 3.1 of runtime.md takes the same tags, ruling CB1; the tool fixture copy keeps the untagged text), then lib
-  1,455, apps 71, systems 2,028, tools 430; after merging wave5 f297bcbb, 24 more (lib 22, apps 2). Refused 0; no array typedef and no pointer-or-array typedef in the tree.
-  237 names are typedef'd in more than one file (test kits): each copy has the same tag, which the gate reads as one
-  type across the target, adding edges, never removing one.
+- **Tags.** `tools/tagtypedefs.py lib apps systems tools` gives every untagged struct and union typedef its own name
+  as tag; it is idempotent, refuses a name the tree uses as another type's tag, reports pointer-only or array-only
+  aggregate typedefs and array typedefs, never reads `gate/`, `systems/club/` or `tools/tests/fixtures/`, and
+  `--check` exits 1 while one is left (re-run it after merging other branches). Tagged: 3,749, of which `evcontract.h`
+  3 (`ev_head`, `ev_bytes`, `ev_view_read`, ruling BZ1; no test pins the header's bytes: sha256 `6e22c9ae…ef3e`
+  becomes `64467120…993a`; section 3.1 of runtime.md takes the same tags, ruling CB1; the tool fixture copy keeps the
+  untagged text), lib 1,311, apps 67, systems 2,012, tools 356 (24 of them added by wave5 up to f297bcbb). Refused 0;
+  no array typedef and no pointer-or-array typedef in the tree. Enum typedefs stay untagged: at f297bcbb the 262 enum
+  tags changed no indirect-call count (43 and 95 with and without them) but re-spelled 50 `unchecked-narrowing-cast`
+  findings (`x` to `enum x`), new keys to `tools/debtcheck.sh`. 237 names are typedef'd in more than one file (test
+  kits): each copy has the same tag, which the gate reads as one type across the target, adding edges, never removing
+  one. To pass the debt check, ask_labour's 23 test helpers became `labour_*` and venue_calendar's 8 `calendar_*`:
+  judged in one run with ask_shifts, resv and resv_change, their same-named helpers were 31 `duplicate-definition`
+  keys the baseline holds with other location sets.
 - **The fallbacks were not the tags.** Every `indirect-untyped-fallback` of f8db1b62 came from a conversion the
   scanner could not type, and one untyped conversion makes every pointer call of its target untyped. The causes:
   14 `memset`/`memcpy`/`memcmp` of a two-dimensional array (the decayed pointer to an array is a type the scanner

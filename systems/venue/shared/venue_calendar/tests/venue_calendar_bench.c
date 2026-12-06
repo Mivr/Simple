@@ -42,7 +42,7 @@ static bool fold(uint16_t kind, const void *bytes, uint32_t length) {
     return bench_fold(kind, bytes, length, false) == EVTEST_OK;
 }
 
-void calendar_bench_id(uint8_t identity[16], unsigned number) {
+void calendar_bench_id(uint8_t identity[16], uint32_t number) {
     memset(identity, 0, VENUE_CALENDAR_ID_BYTES);
     identity[0] = EVENT_MARK;
     identity[14] = (uint8_t)(number >> 8);
@@ -57,7 +57,7 @@ void bench_series_id(uint8_t identity[16], unsigned number) {
     identity[15] = (uint8_t)number;
 }
 
-calendar_event_set calendar_bench_core(unsigned number, int64_t start, int64_t end, uint8_t brand) {
+calendar_event_set calendar_bench_core(uint32_t number, int64_t start, int64_t end, uint8_t brand) {
     calendar_event_set core = {.start_utc = start, .end_utc = end, .brand = brand, .status = 1, .kind = 1};
     calendar_bench_id(core.event_id, number);
     return core;
@@ -67,7 +67,7 @@ bool bench_set_event(const calendar_event_set *core) {
     return fold(CALENDAR_EVENT_SET, core, sizeof *core);
 }
 
-bool calendar_bench_add_event(unsigned number, int64_t start, int64_t end) {
+bool calendar_bench_add_event(uint32_t number, int64_t start, int64_t end) {
     calendar_event_set core = calendar_bench_core(number, start, end, 1);
     return bench_set_event(&core);
 }
@@ -81,7 +81,7 @@ bool bench_text_of(uint16_t kind, unsigned number, const char *text, uint32_t by
     return fold(kind, buffer, (uint32_t)sizeof head + bytes);
 }
 
-bool calendar_bench_text(uint16_t kind, unsigned number, const char *text) {
+bool calendar_bench_text(uint16_t kind, uint32_t number, const char *text) {
     return bench_text_of(kind, number, text, (uint32_t)strlen(text));
 }
 
@@ -102,7 +102,7 @@ bool bench_remove_event(unsigned number) {
     return fold(CALENDAR_EVENT_REMOVED, &gone, sizeof gone);
 }
 
-bool calendar_bench_rejected(unsigned number, uint8_t reason) {
+bool calendar_bench_rejected(uint32_t number, uint8_t reason) {
     calendar_rejected rejected = {.reason = reason};
     calendar_bench_id(rejected.subject, number);
     return fold(CALENDAR_REJECTED, &rejected, sizeof rejected);

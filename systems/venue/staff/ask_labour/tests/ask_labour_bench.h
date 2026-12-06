@@ -67,7 +67,7 @@ bool labour_bench_position(uint8_t number, const char *name);
 staff_contract bench_contract_of(uint32_t person, uint8_t kind, const char *start, uint16_t daily_minutes);
 staff_contract bench_employed(uint32_t person, const char *start, const char *period_month);
 bool bench_contract(const staff_contract *contract);
-staff_schedule_row labour_bench_row(unsigned event, const char *night, int hour, int minutes);
+staff_schedule_row labour_bench_row(uint32_t event, const char *night, int32_t hour, int32_t minutes);
 uint64_t bench_hash(const staff_schedule_row *rows, uint16_t count);
 bool bench_shift(const bench_shift_spec *spec);
 bool bench_shifts(const bench_shift_spec *specs, unsigned count);

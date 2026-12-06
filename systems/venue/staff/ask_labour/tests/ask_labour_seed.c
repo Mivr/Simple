@@ -168,7 +168,7 @@ bool bench_world(const char *date, int hour) {
            bench_person(BENCH_CAI, "Cai Sample", "cai@example.test");
 }
 
-staff_schedule_row labour_bench_row(unsigned event, const char *night, int hour, int minutes) {
+staff_schedule_row labour_bench_row(uint32_t event, const char *night, int32_t hour, int32_t minutes) {
     staff_schedule_row row = {.start_utc = bench_at(night, hour, 0), .position = BENCH_BAR, .slot = 1,
                               .event_first = (uint32_t)EVENT_MARK | ((uint32_t)(event & 0xFFFFu) << 8)};
     row.end_utc = row.start_utc + (int64_t)minutes * MINUTE_S;
