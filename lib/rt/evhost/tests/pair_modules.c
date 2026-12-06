@@ -27,7 +27,8 @@ static void remember(const unsigned char *payload, uint32_t len) {
 
 static void cheat(uint16_t how) {
     unsigned char *record = (unsigned char *)(uintptr_t)pair_knob.last_record;
-    if (how == CHEAT_NONE || record == NULL) return;
+    if (how == CHEAT_STATE && pair_knob.state_target != NULL) *pair_knob.state_target ^= STATE_FLIP;
+    if (how == CHEAT_NONE || how == CHEAT_STATE || record == NULL) return;
     record[RAWFILE_EVENT_HEAD_AT + EV_HEAD_BYTES] ^= 0x01;
     if (how == CHEAT_RESEAL) (void)rawfile_seal(record, pair_knob.last_size);
 }

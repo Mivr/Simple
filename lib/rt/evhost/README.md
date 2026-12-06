@@ -387,7 +387,10 @@ changing nothing.
 `tests/wide.c`: ticks sharing a group, a step cut at one byte past the room, a step at exactly its bound, the start
 group), `evhost_replay_test` (a committed file `tests/data/wide_before.raw` written by the host before P714 replays
 `SAME`, alone and continued after it), `evhost_crash_wide_test` (groups holding steps of both systems cut at every
-file step, by a dying disk and by a crash), `evhost_inbox_test` (damaged inbox storage), `evhost_limit_test` (the
+file step, by a dying disk and by a crash), `evhost_inbox_test` (damaged inbox storage), `evhost_stray_state_test` (P752: with `check_states`, Front's
+clerk flips a byte of Back's state in the first or the last of three asks of a group, `pair_knob.stray_cheat`
+`CHEAT_STATE`: the step is refused `EV_REFUSED_STATE_CHANGED` naming the clerk, the ask's kind and `seq`, the refused
+step closes its group, the other asks are answered; it passes unchanged on the engine before P752), `evhost_limit_test` (the
 stated limit V1), `evhost_crash_die_test`, `evhost_crash_point_test`, `evhost_wait_test` and `evhost_wait_crash_test` (inputs that may wait, on the `wide`
 and `pair` fixtures: Venue's `hall.bulk` and Front's `desk.ask` or Back's `work.job` stand for the close),
 `evhost_cut_test` (the saved cut:

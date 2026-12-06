@@ -17,7 +17,9 @@ enum {
     EVSTEP_SEQ_HEADROOM = EV_MAX_STEP_BYTES,
     EVSTEP_TRAIL_BLOCK = 1024,
     EVSTEP_GUARD_BYTES = 4096,
-    EVSTEP_TABLE_PART = 1 << 30
+    EVSTEP_TABLE_PART = 1 << 30,
+    EVSTEP_ZERO_BLOCK = 32,
+    EVSTEP_ZERO_PAGE = 4096
 };
 
 typedef struct evstep_work evstep_work;
@@ -61,6 +63,7 @@ typedef struct {
     uint64_t owned_terms;
     uint64_t words;
     uint64_t bytes;
+    bool lifted;
 } evstep_tally;
 
 typedef struct {
@@ -142,6 +145,8 @@ uint64_t evstep_word_sum(const unsigned char *bytes, uint32_t count, uint64_t fi
 uint64_t evstep_word_close(uint64_t sum, uint64_t count);
 uint64_t evstep_word_digest(const unsigned char *bytes, uint32_t count);
 uint64_t evstep_word_chain(uint64_t digest, uint64_t value);
+uint64_t evstep_lifted_term(uint64_t word, uint64_t position);
+uint64_t evstep_lifted_sum(const unsigned char *bytes, uint32_t count, uint64_t first_word);
 void evstep_state_tally(evstep_tally *tally, const unsigned char *state, uint32_t bytes);
 void evstep_states_tally(const evplan *plan, evstep_tally *tally);
 uint64_t evstep_states_digest(const evplan *plan, const unsigned char *owned, uint32_t owned_bytes);

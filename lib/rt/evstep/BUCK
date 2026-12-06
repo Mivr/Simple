@@ -95,6 +95,21 @@ c_test(name = "evstep_reuse_test", srcs = ["tests/evstep_reuse_test.c"], deps = 
 
 c_test(name = "evstep_sum_test", srcs = ["tests/evstep_sum_test.c"], deps = [":evstep", ":flip"])
 
+c_library(
+    name = "bulk",
+    srcs = ["tests/bulk.c"],
+    headers = ["tests/bulk.h"],
+    exported_deps = [":evstep", ":lab"],
+)
+
+c_test(name = "evstep_bulk_test", srcs = ["tests/evstep_bulk_test.c"], deps = [":evstep", ":bulk"])
+
+c_test(name = "evstep_bulk_steps_test", srcs = ["tests/evstep_bulk_steps_test.c"], deps = [":evstep", ":bulk"])
+
+c_test(name = "evstep_lift_test", srcs = ["tests/evstep_lift_test.c"], deps = [":evstep"])
+
 c_fuzz(name = "evstep_input_fuzz", srcs = ["tests/evstep_input_fuzz.c"], deps = _TEST_DEPS)
 
 c_fuzz(name = "evstep_digest_fuzz", srcs = ["tests/evstep_digest_fuzz.c"], deps = [":evstep"])
+
+c_fuzz(name = "evstep_lift_fuzz", srcs = ["tests/evstep_lift_fuzz.c"], deps = [":evstep", ":bulk"])
