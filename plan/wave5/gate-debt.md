@@ -39,6 +39,11 @@ the 1,404 indirect-cycle findings.
    and refuses any finding not in the committed list of today's findings (a ratchet: the list only shrinks).
    `tools/evlimits.py` disagrees with the gate's counting (92 function-length findings it does not see): the gate's
    count decides; evlimits is changed to count as the gate does, or replaced by the judge.
+   Built: `tools/debtcheck.sh <base-rev>` is the sixth check of `tools/wave5-check.sh`. It finds the packages (directories with a
+   `BUCK`) of `lib/`, `apps/`, `systems/` that hold a file changed between the base and the work tree (committed, uncommitted,
+   untracked; a rename counts both sides; a deleted package is skipped), runs the gate's `tools/debt.sh` on them against
+   `tools/debt/baseline.tsv`, and exits 1 on any finding beyond it, 2 when the toolchain is missing. What it cannot see, and
+   how the lead's full run covers it, is in `tools/debt/README.md`.
 2. **Compile errors (T703a):** build wave5 with the gate's current flags in every mode the gate builds (release,
    san, msan, tsan, fuzz, cov) and fix each error (a frame over 512 bytes: the buffer moves to the caller's arena or
    a static; a cast to stricter alignment: `memcpy`). Needed before the `gate` pin moves.
