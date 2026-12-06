@@ -5,7 +5,15 @@
 #include "ctest/ctest.h"
 #include "tools/dump/new/tests/dumpkit.h"
 
-enum { COMPARED_IN_CLUB = 7, DERIVED_IN_CLUB = 3, STARTING_IN_CLUB = 26, SELECTORS_IN_CLUB = 36, VENUE_SELECTORS = 24, VENUE_PRINTABLE = 8, FRONT_PRINTABLE = 2 };
+enum {
+    COMPARED_IN_CLUB = 7,
+    DERIVED_IN_CLUB = 3,
+    STARTING_IN_CLUB = 26,
+    SELECTORS_IN_CLUB = 36,
+    VENUE_SELECTORS = 24,
+    VENUE_PRINTABLE = 8,
+    FRONT_PRINTABLE = 2
+};
 
 typedef struct {
     size_t by_class[DUMP_NEW_STARTING_EMPTY + 1];

@@ -39,7 +39,7 @@ const void *fx_notify_slice(uint8_t slice, size_t *bytes) {
     return &notes_state;
 }
 
-void fx_notify_opened(uint16_t kind, unsigned subject, int64_t raised, const char *title) {
+void fx_notify_opened(uint16_t kind, uint32_t subject, int64_t raised, const char *title) {
     notify_opened_t payload;
     memset(&payload, 0, sizeof payload);
     payload.raised_utc = raised;
@@ -51,7 +51,7 @@ void fx_notify_opened(uint16_t kind, unsigned subject, int64_t raised, const cha
     fx_fact(NOTIFY_OPENED, &payload, sizeof payload);
 }
 
-static void note_parts(unsigned notification, const char *note) {
+static void note_parts(uint32_t notification, const char *note) {
     textparts_part_t part;
     core_str_t text = {note, strlen(note)};
     size_t count = textparts_count(text);
@@ -64,7 +64,7 @@ static void note_parts(unsigned notification, const char *note) {
     }
 }
 
-void fx_notify_done(unsigned notification, uint32_t person, int64_t when, const char *note) {
+void fx_notify_done(uint32_t notification, uint32_t person, int64_t when, const char *note) {
     notify_done_t payload;
     memset(&payload, 0, sizeof payload);
     payload.id = notification;
@@ -75,7 +75,7 @@ void fx_notify_done(unsigned notification, uint32_t person, int64_t when, const 
     note_parts(notification, note);
 }
 
-void fx_notify_rejected(unsigned notification) {
+void fx_notify_rejected(uint32_t notification) {
     notify_rejected_t payload = {notification, NOTIFY_MARK_DONE, NOTIFY_REJECT_UNKNOWN, 0};
     fx_fact(NOTIFY_REJECTED, &payload, sizeof payload);
 }

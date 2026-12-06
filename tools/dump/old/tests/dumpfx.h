@@ -61,9 +61,9 @@ bool fx_notify_type(uint16_t type);
 void fx_notify_fold(const ev_t *event);
 void fx_notify_reset(void);
 const void *fx_notify_slice(uint8_t slice, size_t *bytes);
-void fx_notify_opened(uint16_t kind, unsigned subject, int64_t raised, const char *title);
-void fx_notify_done(unsigned notification, uint32_t person, int64_t when, const char *note);
-void fx_notify_rejected(unsigned notification);
+void fx_notify_opened(uint16_t kind, uint32_t subject, int64_t raised, const char *title);
+void fx_notify_done(uint32_t notification, uint32_t person, int64_t when, const char *note);
+void fx_notify_rejected(uint32_t notification);
 
 dump_old_slices fx_slices(void);
 dump_old_sink fx_sink(void);
