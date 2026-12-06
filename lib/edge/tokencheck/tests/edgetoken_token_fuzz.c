@@ -18,7 +18,7 @@ enum {
     BYTE_SHIFT = 8
 };
 
-typedef enum edit_kind { EDIT_OVERWRITE, EDIT_INSERT, EDIT_DELETE, EDIT_TRUNCATE } edit_kind;
+typedef enum { EDIT_OVERWRITE, EDIT_INSERT, EDIT_DELETE, EDIT_TRUNCATE } edit_kind;
 
 typedef struct seed_row {
     edgefx_token_t token;

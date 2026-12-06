@@ -11,7 +11,7 @@
 enum { HTTPSRV_MAX_HEAD = 8192 };
 enum { HTTPSRV_MAX_HEADERS = 48 };
 
-typedef enum httpsrv_method_t {
+typedef enum {
     HTTPSRV_GET = 1,
     HTTPSRV_POST,
     HTTPSRV_DELETE,
@@ -20,7 +20,7 @@ typedef enum httpsrv_method_t {
     HTTPSRV_OTHER
 } httpsrv_method_t;
 
-typedef enum httpsrv_rc_t {
+typedef enum {
     HTTPSRV_NEED_MORE = 0,
     HTTPSRV_DONE,
     HTTPSRV_BAD_REQUEST,

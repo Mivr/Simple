@@ -19,9 +19,9 @@ enum {
     FZ_CREDENTIALS_BYTES = 1024
 };
 
-typedef enum fz_stage { FZ_CONNECT = 0, FZ_HANDSHAKE, FZ_WRITE, FZ_READ, FZ_ANSWER } fz_stage;
+typedef enum { FZ_CONNECT = 0, FZ_HANDSHAKE, FZ_WRITE, FZ_READ, FZ_ANSWER } fz_stage;
 
-typedef enum fz_fill { FZ_FILL_OK = 0, FZ_FILL_FAILS, FZ_FILL_UNKNOWN, FZ_MALFORMED } fz_fill;
+typedef enum { FZ_FILL_OK = 0, FZ_FILL_FAILS, FZ_FILL_UNKNOWN, FZ_MALFORMED } fz_fill;
 
 typedef struct fz_script {
     uint8_t stage;

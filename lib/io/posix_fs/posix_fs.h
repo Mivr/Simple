@@ -167,7 +167,7 @@ append_sync(name, p, n):
 _Static_assert(sizeof(POSIX_FS_TEMP_PREFIX POSIX_FS_TEMP_SUFFIX) - 1u == 5u, "the temp name adds 5 bytes to the key");
 _Static_assert(POSIX_FS_TEMP_NAME_MAX < POSIX_FS_NAME_BUF, "a temp name (and its NUL) fits POSIX_FS_NAME_BUF");
 
-typedef enum posix_fs_open_kind_t {
+typedef enum {
     POSIX_FS_OPEN_READ = 0,
     POSIX_FS_OPEN_TEMP,
     POSIX_FS_OPEN_APPEND_NEW,

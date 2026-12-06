@@ -26,14 +26,14 @@ enum {
     VENUE_CONVERT_LINES = 12
 };
 
-typedef enum venue_convert_request_held {
+typedef enum {
     VENUE_CONVERT_REQUEST_NONE = 0,
     VENUE_CONVERT_REQUEST_OPENED,
     VENUE_CONVERT_REQUEST_EDITED,
     VENUE_CONVERT_REQUEST_COMMENTED
 } venue_convert_request_held;
 
-typedef enum venue_convert_held {
+typedef enum {
     VENUE_CONVERT_HELD_NONE = 0,
     VENUE_CONVERT_HELD_ADDED,
     VENUE_CONVERT_HELD_SET,

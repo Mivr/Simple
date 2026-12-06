@@ -26,7 +26,7 @@ enum {
     PAYREQ_STATE_BYTES = 54504
 };
 
-typedef enum payreq_reason_hold { PAYREQ_REASON_NONE = 0, PAYREQ_REASON_HELD = 1, PAYREQ_REASON_MISSING = 2 } payreq_reason_hold;
+typedef enum { PAYREQ_REASON_NONE = 0, PAYREQ_REASON_HELD = 1, PAYREQ_REASON_MISSING = 2 } payreq_reason_hold;
 
 typedef struct payreq_pending {
     uint64_t seq;

@@ -29,7 +29,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/httpdef/httpdef.h"
 
-typedef enum url_status_t {
+typedef enum {
     URL_OK = 0,
     URL_E_INVALID,
     URL_E_OVERFLOW,

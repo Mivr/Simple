@@ -111,7 +111,7 @@ typedef struct mbox_lane_cfg_t {
     uint32_t cap_pow2; /* a power of two in [1, MBOX_MAX_LANE_CAP] */
 } mbox_lane_cfg_t;
 
-typedef enum mbox_rc_t { MBOX_OK, MBOX_FULL, MBOX_CLOSED, MBOX_TIMEOUT, MBOX_ARG, MBOX_OS } mbox_rc_t;
+typedef enum { MBOX_OK, MBOX_FULL, MBOX_CLOSED, MBOX_TIMEOUT, MBOX_ARG, MBOX_OS } mbox_rc_t;
 
 /* Treat as opaque; use only through the functions below. A zero-filled value is an uninitialised mailbox. */
 typedef struct mbox_t {

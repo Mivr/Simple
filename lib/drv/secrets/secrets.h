@@ -10,7 +10,7 @@
 
 typedef struct secrets_store secrets;
 
-typedef enum secrets_rc { SECRETS_OK = 0, SECRETS_E_ARG, SECRETS_E_FILE, SECRETS_E_FULL, SECRETS_E_TOO_LONG } secrets_rc;
+typedef enum { SECRETS_OK = 0, SECRETS_E_ARG, SECRETS_E_FILE, SECRETS_E_FULL, SECRETS_E_TOO_LONG } secrets_rc;
 
 enum { SECRETS_KEYS = 48, SECRETS_NAME_MAX = 64, SECRETS_VALUE_MAX = 4096, SECRETS_TAKEN = 8, SECRETS_HOSTS = 4 };
 

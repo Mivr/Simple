@@ -30,7 +30,7 @@ enum {
     PARITY_OLD_GOLDEN_TIME = 1700000000
 };
 
-typedef enum parity_old_rc {
+typedef enum {
     PARITY_OLD_OK = 0,
     PARITY_OLD_E_ARG,
     PARITY_OLD_E_OPEN,

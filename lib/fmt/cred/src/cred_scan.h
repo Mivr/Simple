@@ -10,9 +10,9 @@
 
 enum { CRED_SIGHTS = 2, CRED_SEEN_MAX = 0xFF };
 
-typedef enum cred_key_match { CRED_KEY_DIFFERENT, CRED_KEY_PLAIN, CRED_KEY_ESCAPED } cred_key_match;
+typedef enum { CRED_KEY_DIFFERENT, CRED_KEY_PLAIN, CRED_KEY_ESCAPED } cred_key_match;
 
-typedef enum cred_value_type { CRED_VALUE_OTHER, CRED_VALUE_STRING, CRED_VALUE_NUMBER } cred_value_type;
+typedef enum { CRED_VALUE_OTHER, CRED_VALUE_STRING, CRED_VALUE_NUMBER } cred_value_type;
 
 typedef struct cred_sighting {
     uint32_t start[CRED_SIGHTS];

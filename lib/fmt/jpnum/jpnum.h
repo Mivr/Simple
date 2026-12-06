@@ -15,7 +15,7 @@
 #include <stdbool.h>
 
 /* The states from JPNUM_ZERO to JPNUM_EXP are complete numbers. */
-typedef enum jpnum_t {
+typedef enum {
     JPNUM_SIGN,  /* after '-' */
     JPNUM_FRAC0, /* after '.' */
     JPNUM_EXP0,  /* after 'e' or 'E' */

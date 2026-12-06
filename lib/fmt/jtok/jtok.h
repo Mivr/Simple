@@ -10,7 +10,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-typedef enum jtok_kind_t {
+typedef enum {
     JTOK_NONE = 0, /* not the first byte of a value */
     JTOK_NULL,     /* n */
     JTOK_BOOL,     /* t f */

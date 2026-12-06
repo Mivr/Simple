@@ -12,7 +12,7 @@
 
 #include <stddef.h>
 
-typedef enum jstr_err_t {
+typedef enum {
     JSTR_OK = 0,
     JSTR_E_SYNTAX, /* bad escape letter (offset: the letter after the backslash), bad hex digit in \uXXXX (at that
                     * digit), raw control byte (at that byte), unterminated string (at n) */

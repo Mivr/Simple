@@ -9,7 +9,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/rt/evwire/evwire.h"
 
-typedef enum evwire_row_form { EVWIRE_ROW_HANDLER = 0, EVWIRE_ROW_EMIT, EVWIRE_ROW_FOLD } evwire_row_form;
+typedef enum { EVWIRE_ROW_HANDLER = 0, EVWIRE_ROW_EMIT, EVWIRE_ROW_FOLD } evwire_row_form;
 
 typedef struct evwire_row {
     evwire_row_form form;

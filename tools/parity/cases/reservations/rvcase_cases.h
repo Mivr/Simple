@@ -9,11 +9,11 @@
 
 enum { RVCASE_TEXT_BYTES = 1048576, RVCASE_TRANSCRIPT_BYTES = 4194304, RVCASE_DUMP_BYTES = 4194304, RVCASE_SEED_RECORDS = 600 };
 
-typedef enum rvcase_seed { RVCASE_EMPTY = 0, RVCASE_TYPICAL = 1, RVCASE_FULL = 2, RVCASE_POOL = 3, RVCASE_TOP = 4 } rvcase_seed;
+typedef enum { RVCASE_EMPTY = 0, RVCASE_TYPICAL = 1, RVCASE_FULL = 2, RVCASE_POOL = 3, RVCASE_TOP = 4 } rvcase_seed;
 
-typedef enum rvcase_origin { RVCASE_FROM_FILE = 1, RVCASE_FROM_SWEEP = 2 } rvcase_origin;
+typedef enum { RVCASE_FROM_FILE = 1, RVCASE_FROM_SWEEP = 2 } rvcase_origin;
 
-typedef enum rvcase_compare { RVCASE_COMPARE_STEPS = 1, RVCASE_COMPARE_TOOLS_LIST = 2 } rvcase_compare;
+typedef enum { RVCASE_COMPARE_STEPS = 1, RVCASE_COMPARE_TOOLS_LIST = 2 } rvcase_compare;
 
 typedef struct rvcase_def {
     const char *group;

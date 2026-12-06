@@ -10,7 +10,7 @@
 
 enum { EDGE_ORIGINS = 8, EDGE_HEADERS_MAX = 3328, EDGE_PATH_MAX = 256, EDGE_BODY_MAX = 61440 };
 
-typedef enum edge_rc { EDGE_NEED_MORE = 0, EDGE_RECEIVED, EDGE_REFUSED } edge_rc;
+typedef enum { EDGE_NEED_MORE = 0, EDGE_RECEIVED, EDGE_REFUSED } edge_rc;
 
 typedef const signin_store *(*edge_keys_fn)(void *context);
 typedef const endpoints_rows *(*edge_endpoints_fn)(void *context);

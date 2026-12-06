@@ -8,7 +8,7 @@
 
 enum { CALCASE_COVERAGE_NAMES = 128 };
 
-typedef enum calcase_settler { CALCASE_BY_NOTHING = 0, CALCASE_BY_MODULE = 1, CALCASE_BY_CASE = 2, CALCASE_BY_NOTE = 3 } calcase_settler;
+typedef enum { CALCASE_BY_NOTHING = 0, CALCASE_BY_MODULE = 1, CALCASE_BY_CASE = 2, CALCASE_BY_NOTE = 3 } calcase_settler;
 
 typedef struct calcase_coverage {
     size_t names;

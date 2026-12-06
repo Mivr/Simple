@@ -23,7 +23,7 @@ enum {
     HTTPS_SYSTEMS = 4
 };
 
-typedef enum https_outcome {
+typedef enum {
     HTTPS_ANSWERED = 0,
     HTTPS_UNREACHABLE,
     HTTPS_TLS,

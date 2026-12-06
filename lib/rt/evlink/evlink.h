@@ -8,7 +8,7 @@
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/rawfile/rawfile.h"
 
-typedef enum evlink_rc {
+typedef enum {
     EVLINK_OK = 0,
     EVLINK_END,
     EVLINK_ARG,

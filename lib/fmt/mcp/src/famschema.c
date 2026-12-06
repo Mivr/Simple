@@ -12,7 +12,7 @@ typedef struct merge_t {
     const json_value_t **uses;
 } merge_t;
 
-typedef enum merge_rule_t { MERGE_COPY = 0, MERGE_DESCRIPTION, MERGE_ENUM, MERGE_LOWEST, MERGE_HIGHEST, MERGE_DEFAULT } merge_rule_t;
+typedef enum { MERGE_COPY = 0, MERGE_DESCRIPTION, MERGE_ENUM, MERGE_LOWEST, MERGE_HIGHEST, MERGE_DEFAULT } merge_rule_t;
 
 static const char k_action_description[] = "What to do: one of the actions in the tool description.";
 

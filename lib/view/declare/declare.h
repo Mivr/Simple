@@ -79,7 +79,7 @@ typedef struct declare_view {
     uint16_t reserved;
 } declare_view;
 
-typedef enum declare_problem {
+typedef enum {
     DECLARE_FINE = 0,
     DECLARE_E_COUNT,
     DECLARE_E_TEXT,

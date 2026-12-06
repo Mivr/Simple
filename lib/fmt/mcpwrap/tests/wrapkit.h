@@ -21,7 +21,7 @@ enum {
     WRAPKIT_ANSWER = 262400
 };
 
-typedef enum wrapkit_verdict { WRAPKIT_SAME = 0, WRAPKIT_SAME_BUT_BAD_ID, WRAPKIT_DIFFERENT } wrapkit_verdict;
+typedef enum { WRAPKIT_SAME = 0, WRAPKIT_SAME_BUT_BAD_ID, WRAPKIT_DIFFERENT } wrapkit_verdict;
 
 typedef struct wrapkit_answer {
     bool returned;

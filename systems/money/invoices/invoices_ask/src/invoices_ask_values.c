@@ -11,7 +11,7 @@
 
 enum { INVOICES_ASK_KIND_ROOM = 8 };
 
-typedef enum invoices_ask_shape {
+typedef enum {
     INVOICES_ASK_SHAPE_TEXT,
     INVOICES_ASK_SHAPE_EIK,
     INVOICES_ASK_SHAPE_VAT,

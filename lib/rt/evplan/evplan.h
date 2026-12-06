@@ -13,7 +13,7 @@ enum { EVPLAN_NONE = 0xFFFF };
 
 enum { EVPLAN_INPUT = 1, EVPLAN_ROUTED_IN = 2, EVPLAN_OUTLET = 4, EVPLAN_EMITTED = 8 };
 
-typedef enum evplan_rc {
+typedef enum {
     EVPLAN_OK = 0,
     EVPLAN_ARG,
     EVPLAN_MEMORY,

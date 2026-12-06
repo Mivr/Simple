@@ -51,17 +51,17 @@ enum {
 
 enum { EV_KIND_STEP_REFUSED = 0, EV_KIND_STARTED = 1, EV_NO_INSTANCE = 0xFFFF };
 
-typedef enum ev_scalar { EV_U8 = 1, EV_U16, EV_U32, EV_U64, EV_I8, EV_I16, EV_I32, EV_I64, EV_CHAR } ev_scalar;
+typedef enum { EV_U8 = 1, EV_U16, EV_U32, EV_U64, EV_I8, EV_I16, EV_I32, EV_I64, EV_CHAR } ev_scalar;
 
-typedef enum ev_role { EV_PLAIN = 0, EV_RESERVED, EV_TAIL_PART, EV_TAIL_COUNT } ev_role;
+typedef enum { EV_PLAIN = 0, EV_RESERVED, EV_TAIL_PART, EV_TAIL_COUNT } ev_role;
 
-typedef enum ev_border { EV_INTERNAL = 1, EV_EXTERNAL } ev_border;
+typedef enum { EV_INTERNAL = 1, EV_EXTERNAL } ev_border;
 
-typedef enum ev_use { EV_CONSUMED = 1, EV_RECORDED_ONLY } ev_use;
+typedef enum { EV_CONSUMED = 1, EV_RECORDED_ONLY } ev_use;
 
-typedef enum ev_tail_form { EV_TAIL_NONE = 0, EV_TAIL_TEXT, EV_TAIL_RECORDS } ev_tail_form;
+typedef enum { EV_TAIL_NONE = 0, EV_TAIL_TEXT, EV_TAIL_RECORDS } ev_tail_form;
 
-typedef enum ev_refusal {
+typedef enum {
     EV_REFUSED_NONE = 0,
     EV_REFUSED_UNDECLARED_EMIT,
     EV_REFUSED_TOO_MANY_EMITS,

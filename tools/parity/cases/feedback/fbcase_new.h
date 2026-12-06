@@ -22,7 +22,7 @@ enum {
     FBCASE_NEW_REPLAY_BYTES = 9437184
 };
 
-typedef enum fbcase_new_rc {
+typedef enum {
     FBCASE_NEW_OK = 0,
     FBCASE_NEW_ARG,
     FBCASE_NEW_TEXT,

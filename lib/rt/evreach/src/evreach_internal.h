@@ -7,7 +7,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/rt/evwire/evwire.h"
 
-typedef enum evreach_form { EVREACH_HANDLER = 0, EVREACH_EMIT, EVREACH_FOLD } evreach_form;
+typedef enum { EVREACH_HANDLER = 0, EVREACH_EMIT, EVREACH_FOLD } evreach_form;
 
 typedef struct evreach_row {
     evreach_form form;

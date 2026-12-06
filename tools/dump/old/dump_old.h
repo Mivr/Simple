@@ -20,7 +20,7 @@ enum {
 
 enum { DUMP_OLD_PHASE3 = 0, DUMP_OLD_VENUE = 1, DUMP_OLD_NOTIFY = 2, DUMP_OLD_MONEY = 4 };
 
-typedef enum dump_old_rc {
+typedef enum {
     DUMP_OLD_OK = 0,
     DUMP_OLD_ARG,
     DUMP_OLD_OPEN,

@@ -141,7 +141,7 @@
 #define JPULL_SCHEMA_MAX_KEYS 32u    /* keys per declared object */
 #define JPULL_SCHEMA_NEST 4u         /* schema'd objects open at once (nested declarations) */
 
-typedef enum jpull_err_t {
+typedef enum {
     JPULL_OK = 0,
     JPULL_E_SYNTAX,
     JPULL_E_DEPTH,
@@ -153,7 +153,7 @@ typedef enum jpull_err_t {
     JPULL_E_KEY /* 8: schema mode only */
 } jpull_err_t;
 
-typedef enum jpull_kind_t {
+typedef enum {
     JP_BEGIN_OBJ,
     JP_END_OBJ,
     JP_BEGIN_ARR,

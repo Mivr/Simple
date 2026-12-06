@@ -11,7 +11,7 @@ enum { ARENA_BYTES = 262144, TEXT_BYTES = 4096, RAW_MAX = 4096, TAIL_BYTES = 6 *
 
 typedef args_rc (*code_reader)(args_reader *reader, const args_field *field, core_str_t *value);
 
-typedef enum value_kind { VALUE_RAW = 0, VALUE_COMPACT, VALUE_CHECKED_IBAN, VALUE_CHECKED_EIK } value_kind;
+typedef enum { VALUE_RAW = 0, VALUE_COMPACT, VALUE_CHECKED_IBAN, VALUE_CHECKED_EIK } value_kind;
 
 typedef struct fuzz_rule {
     code_reader read;

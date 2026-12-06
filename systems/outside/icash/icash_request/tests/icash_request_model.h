@@ -9,7 +9,7 @@
 
 enum { MODEL_BODY_ROOM = 8192, MODEL_DONE_BYTES = 48 };
 
-typedef enum model_kind { MODEL_REFUSE = 0, MODEL_SEND, MODEL_REPORT, MODEL_ASK } model_kind;
+typedef enum { MODEL_REFUSE = 0, MODEL_SEND, MODEL_REPORT, MODEL_ASK } model_kind;
 
 typedef struct model_session {
     int64_t nonce;

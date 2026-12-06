@@ -62,7 +62,7 @@ typedef struct kit_record {
     rawfile_origin origin;
 } kit_record;
 
-typedef enum kit_operation { KIT_OPEN = 1, KIT_EMIT, KIT_DELIVER, KIT_REFUSE, KIT_DRAIN } kit_operation;
+typedef enum { KIT_OPEN = 1, KIT_EMIT, KIT_DELIVER, KIT_REFUSE, KIT_DRAIN } kit_operation;
 
 typedef struct kit_step {
     kit_operation operation;

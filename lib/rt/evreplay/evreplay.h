@@ -14,7 +14,7 @@
 #include "lib/rt/evwire/evwire.h"
 #include "lib/rt/rawfile/rawfile.h"
 
-typedef enum evreplay_rc {
+typedef enum {
     EVREPLAY_SAME = 0,
     EVREPLAY_ARG,
     EVREPLAY_MEMORY,

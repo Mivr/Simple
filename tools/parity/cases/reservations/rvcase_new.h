@@ -22,7 +22,7 @@ enum {
     RVCASE_NEW_REPLAY_BYTES = 9437184
 };
 
-typedef enum rvcase_new_rc {
+typedef enum {
     RVCASE_NEW_OK = 0,
     RVCASE_NEW_ARG,
     RVCASE_NEW_TEXT,

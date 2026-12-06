@@ -5,9 +5,9 @@
 #include "ctest/ctest.h"
 #include "lib/mod/signin/fetch/tests/signin_fetch_bench.h"
 
-typedef enum state_kind { FRESH, KEYS_NEW, KEYS_MINUTE_OLD, ASKED, BUSY, BACKING_OFF, STATES } state_kind;
+typedef enum { FRESH, KEYS_NEW, KEYS_MINUTE_OLD, ASKED, BUSY, BACKING_OFF, STATES } state_kind;
 
-typedef enum input_kind {
+typedef enum {
     TICK,
     FETCH_NOW,
     ISSUER,

@@ -7,7 +7,7 @@
 #include "lib/fmt/claims/claims.h"
 #include "lib/fmt/jpull/jpull.h"
 
-typedef enum member_want_t { WANT_STRING = 0, WANT_INTEGER, WANT_TAG } member_want_t;
+typedef enum { WANT_STRING = 0, WANT_INTEGER, WANT_TAG } member_want_t;
 
 enum { LIST_DEPTH = 2, DECIMAL_BASE = 10, LAST_DIGIT = 9 };
 

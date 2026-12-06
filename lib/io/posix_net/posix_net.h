@@ -182,7 +182,7 @@ typedef struct pnet_sys_t {
 /* The real libc table. */
 extern const pnet_sys_t pnet_sys_libc;
 
-typedef enum pnet_rc_t {
+typedef enum {
     PNET_OK = 0,
     PNET_E_ARG,
     PNET_E_CLOSED,

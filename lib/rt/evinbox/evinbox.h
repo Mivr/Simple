@@ -7,7 +7,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evplan/evplan.h"
 
-typedef enum evinbox_rc { EVINBOX_OK = 0, EVINBOX_ARG, EVINBOX_NOT_INPUT, EVINBOX_INVALID, EVINBOX_FULL } evinbox_rc;
+typedef enum { EVINBOX_OK = 0, EVINBOX_ARG, EVINBOX_NOT_INPUT, EVINBOX_INVALID, EVINBOX_FULL } evinbox_rc;
 
 typedef struct evinbox_entry {
     uint16_t kind;

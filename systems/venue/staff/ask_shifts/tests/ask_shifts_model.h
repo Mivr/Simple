@@ -12,7 +12,7 @@
 
 enum { MODEL_JSON_CAP = 2048, MODEL_TEXT_CAP = 4096, MODEL_LINES_MAX = 3, MODEL_PAYLOAD_CAP = 4300 };
 
-typedef enum model_member {
+typedef enum {
     MEMBER_EVENT = 0,
     MEMBER_DATE,
     MEMBER_FROM,

@@ -66,7 +66,7 @@
 #define JSON_MAX_INPUT ((size_t)8 * 1024 * 1024)
 #define JSON_MAX_INPUT ((size_t)8 * 1024 * 1024)
 
-typedef enum json_type_t {
+typedef enum {
     JSON_NONE = 0, /* json_type(NULL) */
     JSON_NULL,
     JSON_BOOL,
@@ -76,7 +76,7 @@ typedef enum json_type_t {
     JSON_OBJECT
 } json_type_t;
 
-typedef enum json_err_t {
+typedef enum {
     JSON_OK = 0,
     JSON_E_SYNTAX,
     JSON_E_DEPTH,

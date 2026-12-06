@@ -23,7 +23,7 @@ typedef struct kit_table {
     size_t count;
 } kit_table;
 
-typedef enum kit_plain { KIT_PLAIN = 0, KIT_COMPACTED } kit_plain;
+typedef enum { KIT_PLAIN = 0, KIT_COMPACTED } kit_plain;
 
 args_reader *kit_open(const char *json);
 args_reader *kit_open_full(const char *json);

@@ -13,7 +13,7 @@ enum {
     RS256_WORK_BYTES = 24576
 };
 
-typedef enum rs256_rc_t {
+typedef enum {
     RS256_OK = 0,
     RS256_E_ARG,
     RS256_E_KEY,

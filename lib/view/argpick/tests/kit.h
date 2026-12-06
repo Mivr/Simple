@@ -5,7 +5,7 @@
 
 #include "lib/view/argpick/argpick.h"
 
-typedef enum kit_kind { KIT_REF = 0, KIT_CHOICE, KIT_MAP, KIT_IDS, KIT_LIST, KIT_WALK } kit_kind;
+typedef enum { KIT_REF = 0, KIT_CHOICE, KIT_MAP, KIT_IDS, KIT_LIST, KIT_WALK } kit_kind;
 
 typedef struct kit_reader {
     args_rc (*ref)(args_reader *reader, const args_field *field, args_ref *value);

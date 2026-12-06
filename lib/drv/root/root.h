@@ -6,7 +6,7 @@
 
 #include "lib/rt/evhost/evhost.h"
 
-typedef enum root_driver {
+typedef enum {
     ROOT_DRIVER_SOCKET = 1,
     ROOT_DRIVER_HTTPS,
     ROOT_DRIVER_BLOBS,

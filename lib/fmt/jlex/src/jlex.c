@@ -7,7 +7,7 @@
 #include "lib/fmt/jpnum/jpnum.h"
 #include "lib/fmt/jutf8/jutf8.h"
 
-typedef enum lx_st_t { L_IDLE, L_STR, L_ESC, L_HEX, L_LOW, L_UTF8, L_LIT, L_NUM } lx_st_t;
+typedef enum { L_IDLE, L_STR, L_ESC, L_HEX, L_LOW, L_UTF8, L_LIT, L_NUM } lx_st_t;
 
 enum { GO = JLEX_MORE }; /* internal result of a byte step: consumed, unit not complete */
 

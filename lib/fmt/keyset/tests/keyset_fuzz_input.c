@@ -9,7 +9,7 @@
 
 enum { DOC_ROOM = 70000, SEED_ROOM = 8192, EDIT_BYTES = 4, BYTE_BITS = 8 };
 
-typedef enum edit_t { EDIT_OVERWRITE, EDIT_INSERT, EDIT_DELETE, EDIT_TRUNCATE } edit_t;
+typedef enum { EDIT_OVERWRITE, EDIT_INSERT, EDIT_DELETE, EDIT_TRUNCATE } edit_t;
 
 static char g_seed[KSFX_SEEDS][SEED_ROOM];
 static size_t g_seed_len[KSFX_SEEDS];

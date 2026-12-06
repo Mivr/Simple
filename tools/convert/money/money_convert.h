@@ -19,7 +19,7 @@ enum {
     MONEY_CONVERT_NIGHTS = MONEY_NIGHT_MAX - MONEY_NIGHT_MIN + 1
 };
 
-typedef enum money_convert_held {
+typedef enum {
     MONEY_CONVERT_HELD_NONE = 0,
     MONEY_CONVERT_HELD_ENTRY,
     MONEY_CONVERT_HELD_COUNT,

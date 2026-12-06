@@ -12,7 +12,7 @@
 
 enum { EVTEST_MAX_KINDS = 512, EVTEST_MAX_REFS = 1024, EVTEST_MAX_INSTANCES = EV_MAX_INSTANCES + EV_MAX_SHARED };
 
-typedef enum evtest_rc {
+typedef enum {
     EVTEST_OK = 0,
     EVTEST_ARG,
     EVTEST_MEMORY,
@@ -65,7 +65,7 @@ typedef struct evtest_need_config {
     uint16_t wake_kind;
 } evtest_need_config;
 
-typedef enum evtest_need_fault {
+typedef enum {
     EVTEST_NEED_OK = 0,
     EVTEST_NEED_NO_WAKE_BEHIND,
     EVTEST_NEED_WAKE_TOO_LATE,

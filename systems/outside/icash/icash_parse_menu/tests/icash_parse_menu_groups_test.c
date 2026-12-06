@@ -92,7 +92,7 @@ static void t_the_order_takes_the_whole_int32_range_and_null_is_zero(ctest_t *te
     CHECK(test, listed_with(&row, 7, 0));
 }
 
-typedef enum field_t { FIELD_ID, FIELD_NAME, FIELD_ORDER, FIELD_STAND, FIELD_STAND_NAME } field_t;
+typedef enum { FIELD_ID, FIELD_NAME, FIELD_ORDER, FIELD_STAND, FIELD_STAND_NAME } field_t;
 
 static bench_group beer_with(field_t field, const char *value) {
     bench_group row = beer();

@@ -6,9 +6,9 @@
 
 #include "apps/demo/exit/tests/exit_twice.h"
 
-typedef enum exit_first_end { EXIT_FIRST_CLEAN = 0, EXIT_FIRST_TORN } exit_first_end;
+typedef enum { EXIT_FIRST_CLEAN = 0, EXIT_FIRST_TORN } exit_first_end;
 
-typedef enum exit_die_mode { EXIT_DIE_BEFORE_DELIVERY = 0, EXIT_DIE_AFTER_PUSH } exit_die_mode;
+typedef enum { EXIT_DIE_BEFORE_DELIVERY = 0, EXIT_DIE_AFTER_PUSH } exit_die_mode;
 
 typedef struct exit_reopen_findings {
     exit_crash_findings middle;

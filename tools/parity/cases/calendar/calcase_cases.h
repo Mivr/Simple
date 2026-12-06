@@ -15,7 +15,7 @@ enum {
     CALCASE_SEED_RECORDS = 600
 };
 
-typedef enum calcase_seed {
+typedef enum {
     CALCASE_SEED_EMPTY = 0,
     CALCASE_SEED_TYPICAL = 1,
     CALCASE_SEED_NIGHTS = 2,
@@ -27,9 +27,9 @@ typedef enum calcase_seed {
     CALCASE_SEED_CONFORMANCE = 8
 } calcase_seed;
 
-typedef enum calcase_origin { CALCASE_FROM_FILE = 1, CALCASE_FROM_SWEEP = 2 } calcase_origin;
+typedef enum { CALCASE_FROM_FILE = 1, CALCASE_FROM_SWEEP = 2 } calcase_origin;
 
-typedef enum calcase_compare { CALCASE_COMPARE_STEPS = 1, CALCASE_COMPARE_TOOLS_LIST = 2 } calcase_compare;
+typedef enum { CALCASE_COMPARE_STEPS = 1, CALCASE_COMPARE_TOOLS_LIST = 2 } calcase_compare;
 
 typedef struct calcase_case_def {
     const char *group;

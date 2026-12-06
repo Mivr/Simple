@@ -34,7 +34,7 @@ typedef union ev_word {
     uint8_t bytes[4];
 } ev_word;
 
-typedef enum ev_count { EV_ONE, EV_TWO } ev_count;
+typedef enum { EV_ONE, EV_TWO } ev_count;
 """
 NESTED = """typedef struct {
     struct {
@@ -115,14 +115,14 @@ class TagTypedefs(unittest.TestCase):
     def tearDown(self):
         self.directory.cleanup()
 
-    def test_untagged_struct_union_and_enum_typedefs_take_their_typedef_names(self):
+    def test_untagged_struct_and_union_typedefs_take_their_typedef_names_and_enums_are_left_alone(self):
         self.tree.write(HEAD, PLAIN)
         code, output = self.tree.run("lib")
         self.assertEqual(code, 0, output)
         self.assertEqual(self.tree.read(HEAD), PLAIN_TAGGED)
         self.assertIn(f"tagged {HEAD}:1: struct ev_head", output)
-        self.assertIn(f"tagged {HEAD}:11: enum ev_count", output)
-        self.assertIn("1 files, 3 tagged, 0 refused", output)
+        self.assertNotIn("ev_count", output)
+        self.assertIn("1 files, 2 tagged, 0 refused", output)
 
     def test_nested_anonymous_aggregates_inside_a_typedef_are_not_tagged(self):
         self.tree.write(HEAD, NESTED)
@@ -154,7 +154,7 @@ class TagTypedefs(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertEqual(self.tree.read(HEAD), PLAIN)
         self.assertIn(f"untagged {HEAD}:6: union ev_word", output)
-        self.assertIn("3 untagged", output)
+        self.assertIn("2 untagged", output)
 
     def test_check_passes_once_everything_is_tagged(self):
         self.tree.write(HEAD, PLAIN)
@@ -190,7 +190,7 @@ class TagTypedefs(unittest.TestCase):
         self.assertIn(f"refused {HEAD}:1: struct ev_head: the tag is used for another type at {OTHER}:1", output)
         self.assertIn(f"refused {HEAD}:6: union ev_word: the tag is used for another type at {OTHER}:4", output)
         self.assertIn("typedef struct {\n    uint32_t len;", self.tree.read(HEAD))
-        self.assertIn("typedef enum ev_count {", self.tree.read(HEAD))
+        self.assertIn("typedef enum {", self.tree.read(HEAD))
 
     def test_a_tag_typedefd_under_another_name_is_a_conflict(self):
         self.tree.write(HEAD, "typedef struct {\n    int32_t value;\n} kept_name;\n")

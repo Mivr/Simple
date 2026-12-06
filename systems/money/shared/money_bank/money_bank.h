@@ -27,14 +27,14 @@ enum {
     MONEY_BANK_STATE_BYTES = 868408
 };
 
-typedef enum money_bank_request_status {
+typedef enum {
     MONEY_BANK_REQUEST_UNKNOWN = 0,
     MONEY_BANK_REQUESTED = 1,
     MONEY_BANK_PAID = 2,
     MONEY_BANK_CANCELLED = 3
 } money_bank_request_status;
 
-typedef enum money_bank_sale_which { MONEY_BANK_LIST_ALL = 0, MONEY_BANK_LIST_COUNTED_TILL = 1 } money_bank_sale_which;
+typedef enum { MONEY_BANK_LIST_ALL = 0, MONEY_BANK_LIST_COUNTED_TILL = 1 } money_bank_sale_which;
 
 typedef struct money_bank_night {
     int32_t night;

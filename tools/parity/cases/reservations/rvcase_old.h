@@ -9,7 +9,7 @@
 #include "tools/parity/cases/reservations/rvcase_bundle.h"
 #include "tools/parity/cases/reservations/rvcase_cases.h"
 
-typedef enum rvcase_old_rc {
+typedef enum {
     RVCASE_OLD_OK = 0,
     RVCASE_OLD_ARG,
     RVCASE_OLD_TEXT,

@@ -22,7 +22,7 @@ enum {
     LBCASE_NEW_REPLAY_BYTES = 9437184
 };
 
-typedef enum lbcase_new_rc {
+typedef enum {
     LBCASE_NEW_OK = 0,
     LBCASE_NEW_ARG,
     LBCASE_NEW_TEXT,

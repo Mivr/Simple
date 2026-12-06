@@ -11,7 +11,7 @@
 
 enum { ARGS_SHOWN_MAX = 64, ARGS_PREFIXED_MAX = 127 };
 
-typedef enum args_echo {
+typedef enum {
     ARGS_ECHO_NONE = 0,
     ARGS_ECHO_RAW,
     ARGS_ECHO_MARK_CUT,
@@ -20,7 +20,7 @@ typedef enum args_echo {
     ARGS_ECHO_SPACE_DASH
 } args_echo;
 
-typedef enum args_rc { ARGS_GIVEN = 0, ARGS_ABSENT, ARGS_FAILED } args_rc;
+typedef enum { ARGS_GIVEN = 0, ARGS_ABSENT, ARGS_FAILED } args_rc;
 
 typedef struct args_keys {
     const char *const *names;

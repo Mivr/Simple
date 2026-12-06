@@ -28,7 +28,7 @@ enum {
     RAWFILE_FILE_MODE = 0600
 };
 
-typedef enum rawfile_type {
+typedef enum {
     RAWFILE_EVENT = 1,
     RAWFILE_RECEIVED = 2,
     RAWFILE_OPEN = 3,
@@ -36,7 +36,7 @@ typedef enum rawfile_type {
     RAWFILE_IMPORT = 5
 } rawfile_type;
 
-typedef enum rawfile_rc {
+typedef enum {
     RAWFILE_OK = 0,
     RAWFILE_END,
     RAWFILE_ARG,

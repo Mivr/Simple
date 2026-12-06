@@ -9,9 +9,9 @@
 
 enum { EVWIRE_NONE = 0xFFFF };
 
-typedef enum evwire_mode { EVWIRE_STRICT = 0, EVWIRE_BENCH } evwire_mode;
+typedef enum { EVWIRE_STRICT = 0, EVWIRE_BENCH } evwire_mode;
 
-typedef enum evwire_finding {
+typedef enum {
     EVWIRE_OK = 0,
     EVWIRE_ARG,
     EVWIRE_TOO_MANY,

@@ -8,7 +8,7 @@
 
 enum { EXIT_DAMAGE_CASES = 512, EXIT_NO_SEAL = 0, EXIT_SEAL_RECORD = 1, EXIT_SEAL_HEADER = 2 };
 
-typedef enum exit_damage_answer { EXIT_REFUSED = 0, EXIT_OPENS, EXIT_CUT } exit_damage_answer;
+typedef enum { EXIT_REFUSED = 0, EXIT_OPENS, EXIT_CUT } exit_damage_answer;
 
 typedef struct exit_damage {
     uint64_t offset;

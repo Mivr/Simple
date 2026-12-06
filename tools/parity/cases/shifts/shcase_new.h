@@ -22,7 +22,7 @@ enum {
     SHCASE_NEW_REPLAY_BYTES = 9437184
 };
 
-typedef enum shcase_new_rc {
+typedef enum {
     SHCASE_NEW_OK = 0,
     SHCASE_NEW_ARG,
     SHCASE_NEW_TEXT,

@@ -27,7 +27,7 @@ typedef struct textparts_state_t {
     uint8_t n_parts;
 } textparts_state_t;
 
-typedef enum textparts_rc_t { TEXTPARTS_MORE = 0, TEXTPARTS_COMPLETE, TEXTPARTS_REFUSED } textparts_rc_t;
+typedef enum { TEXTPARTS_MORE = 0, TEXTPARTS_COMPLETE, TEXTPARTS_REFUSED } textparts_rc_t;
 
 size_t textparts_count(core_str_t text);
 

@@ -28,7 +28,7 @@ enum {
     KIT_BLOB_BYTES = 40
 };
 
-typedef enum host_fault {
+typedef enum {
     FAULT_NONE = 0,
     FAULT_DUPLICATE,
     FAULT_SKIP,

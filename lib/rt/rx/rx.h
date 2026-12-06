@@ -127,7 +127,7 @@
 
 /* How slice versions are kept (see rx_step, step 2). BY_CONTENT (0, the default): +1 when a fold call changed the
  * slice bytes. BY_CALL: +1 on every fold call of the slice, no copy and no compare. */
-typedef enum rx_versions_t { RX_VERSIONS_BY_CONTENT = 0, RX_VERSIONS_BY_CALL = 1 } rx_versions_t;
+typedef enum { RX_VERSIONS_BY_CONTENT = 0, RX_VERSIONS_BY_CALL = 1 } rx_versions_t;
 
 /* Caller memory of one slice (slice index = position in the array given to rx_init). */
 typedef struct rx_slice_t {

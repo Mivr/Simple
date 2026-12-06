@@ -10,7 +10,7 @@
 
 enum { STORE_BYTES = 65536, FILE_SLOTS = 8, DATA_CAP = 4096, SNAP_BYTES = 8192, SEED_STEPS = 8 };
 
-typedef enum operation_t {
+typedef enum {
     OP_REPLACE_EXISTING,
     OP_REPLACE_NEW,
     OP_APPEND_EXISTING,

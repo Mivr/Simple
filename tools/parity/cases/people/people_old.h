@@ -9,7 +9,7 @@
 #include "tools/parity/cases/people/people_bundle.h"
 #include "tools/parity/cases/people/people_cases.h"
 
-typedef enum people_old_rc {
+typedef enum {
     PEOPLE_OLD_OK = 0,
     PEOPLE_OLD_ARG,
     PEOPLE_OLD_TEXT,

@@ -7,7 +7,7 @@
 #include "lib/base/core/str.h"
 #include "lib/view/argnum/argnum.h"
 
-typedef enum argnum_types { ARGNUM_NUMBER_ONLY = 0, ARGNUM_NUMBER_OR_STRING, ARGNUM_STRING_ONLY } argnum_types;
+typedef enum { ARGNUM_NUMBER_ONLY = 0, ARGNUM_NUMBER_OR_STRING, ARGNUM_STRING_ONLY } argnum_types;
 
 args_rc argnum_member_text(args_reader *reader, const args_field *field, argnum_types types, core_str_t *text);
 args_rc argnum_broken(args_reader *reader);

@@ -19,7 +19,7 @@ enum { BENCH_BARMAN = 1, BENCH_HOST = 2, BENCH_SECURITY = 3, BENCH_DOOR = 4, BEN
 
 enum { BENCH_TAIL_MAX = 8192, BENCH_PAYLOAD_MAX = 8192, BENCH_PERSON = 1 };
 
-typedef enum bench_name { BENCH_VELVET = 0, BENCH_QUIET, BENCH_FRI, BENCH_LOUNGE, BENCH_SUN, BENCH_FRI2, BENCH_NAMES } bench_name;
+typedef enum { BENCH_VELVET = 0, BENCH_QUIET, BENCH_FRI, BENCH_LOUNGE, BENCH_SUN, BENCH_FRI2, BENCH_NAMES } bench_name;
 
 typedef struct bench_event_spec {
     const char *uuid;

@@ -68,7 +68,7 @@ http_status_t http_request_write_with(core_buf_t *out, const http_url_t *url, co
 #define HTTP_REQ_MAX_CTYPE ((size_t)128)        /* longest Content-Type value, in bytes */
 #define HTTP_REQ_MAX_BODY ((size_t)1048576)     /* longest request body, in bytes */
 
-typedef enum http_method_t { HTTP_METHOD_GET = 1, HTTP_METHOD_POST = 2, HTTP_METHOD_PUT = 3 } http_method_t;
+typedef enum { HTTP_METHOD_GET = 1, HTTP_METHOD_POST = 2, HTTP_METHOD_PUT = 3 } http_method_t;
 
 /* The request description; every slice is borrowed for the duration of the call. For GET, content_type and body
  * must be empty (len 0, any ptr). */

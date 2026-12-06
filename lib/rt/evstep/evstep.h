@@ -9,7 +9,7 @@
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/rawfile/rawfile.h"
 
-typedef enum evstep_rc {
+typedef enum {
     EVSTEP_DONE = 0,
     EVSTEP_REFUSED,
     EVSTEP_ARG,

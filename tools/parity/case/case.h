@@ -24,9 +24,9 @@ enum {
 
 static const int64_t CASE_TIME_MAX = 253402300799;
 
-typedef enum case_rc { CASE_OK = 0, CASE_E_ARG, CASE_E_TOO_LARGE, CASE_E_INVALID } case_rc;
+typedef enum { CASE_OK = 0, CASE_E_ARG, CASE_E_TOO_LARGE, CASE_E_INVALID } case_rc;
 
-typedef enum case_kind {
+typedef enum {
     CASE_CALL = 1,
     CASE_TICKS = 2,
     CASE_ANSWER = 3,
@@ -36,9 +36,9 @@ typedef enum case_kind {
     CASE_INITIALIZE = 7
 } case_kind;
 
-typedef enum case_credential { CASE_AS_NONE = 0, CASE_AS_TOKEN = 1, CASE_AS_RAW = 2 } case_credential;
+typedef enum { CASE_AS_NONE = 0, CASE_AS_TOKEN = 1, CASE_AS_RAW = 2 } case_credential;
 
-typedef enum case_form { CASE_FORM_NONE = 0, CASE_FORM_ACTION = 1, CASE_FORM_OLD_TOOL = 2 } case_form;
+typedef enum { CASE_FORM_NONE = 0, CASE_FORM_ACTION = 1, CASE_FORM_OLD_TOOL = 2 } case_form;
 
 typedef struct case_span {
     uint32_t offset;

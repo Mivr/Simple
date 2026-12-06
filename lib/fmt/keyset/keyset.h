@@ -24,7 +24,7 @@ enum {
     KEYSET_KEY_RECORD_BYTES = 656
 };
 
-typedef enum keyset_doc_rc_t {
+typedef enum {
     KEYSET_OK = 0,
     KEYSET_E_ARG,
     KEYSET_E_TOO_LARGE,
@@ -34,7 +34,7 @@ typedef enum keyset_doc_rc_t {
     KEYSET_E_NO_KEYS
 } keyset_doc_rc_t;
 
-typedef enum keyset_outcome_t {
+typedef enum {
     KEYSET_NET_OK = 0,
     KEYSET_NET_REFUSED,
     KEYSET_NET_UNREACHABLE,

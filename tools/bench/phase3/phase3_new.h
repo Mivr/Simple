@@ -26,7 +26,7 @@ enum {
     PHASE3_RANDOM_SEED = 67
 };
 
-typedef enum phase3_pass { PHASE3_VERIFY = 0, PHASE3_FOLD_ONLY, PHASE3_REFOLD } phase3_pass;
+typedef enum { PHASE3_VERIFY = 0, PHASE3_FOLD_ONLY, PHASE3_REFOLD } phase3_pass;
 
 typedef struct phase3_marks {
     uint64_t floor;

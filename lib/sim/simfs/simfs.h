@@ -121,7 +121,7 @@ typedef struct simfs_t {
     _Alignas(16) unsigned char opaque_[SIMFS_STATE_SIZE];
 } simfs_t;
 
-typedef enum simfs_fault_kind_t {
+typedef enum {
     SIMFS_FAULT_NONE = 0, /* disarm everything */
     SIMFS_FAULT_NO_SPACE,
     SIMFS_FAULT_FSYNC_IO,

@@ -17,7 +17,7 @@ enum {
     EVPLAN_SEATS = EV_MAX_SUBSYSTEMS * EV_MAX_INSTANCES + EV_MAX_SHARED
 };
 
-typedef enum evplan_ref_form { EVPLAN_REF_HANDLER = 0, EVPLAN_REF_FOLD, EVPLAN_REF_TARGET } evplan_ref_form;
+typedef enum { EVPLAN_REF_HANDLER = 0, EVPLAN_REF_FOLD, EVPLAN_REF_TARGET } evplan_ref_form;
 
 typedef struct evplan_seat {
     const ev_system *system;

@@ -7,7 +7,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evhost/evhost.h"
 
-typedef enum drv_push_rc { DRV_PUSHED = 0, DRV_HELD, DRV_STOPPED } drv_push_rc;
+typedef enum { DRV_PUSHED = 0, DRV_HELD, DRV_STOPPED } drv_push_rc;
 
 typedef struct drv_turn {
     uint32_t wait_ms;

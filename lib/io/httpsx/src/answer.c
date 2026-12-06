@@ -3,7 +3,7 @@
 #include "lib/fmt/httpresp/httpresp.h"
 #include "lib/io/httpsx/src/internal.h"
 
-typedef enum step_t { STEP_MORE = 0, STEP_DONE, STEP_FAILED } step_t;
+typedef enum { STEP_MORE = 0, STEP_DONE, STEP_FAILED } step_t;
 
 typedef struct verdict_t {
     step_t step;

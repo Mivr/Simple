@@ -5,7 +5,7 @@
 
 #include "tools/convert/frame/src/convert_internal.h"
 
-typedef enum record_verdict { RECORD_SOUND = 0, RECORD_TORN, RECORD_BROKEN } record_verdict;
+typedef enum { RECORD_SOUND = 0, RECORD_TORN, RECORD_BROKEN } record_verdict;
 
 static const unsigned char OLD_MAGIC[8] = {'D', 'L', 'O', 'G', '1', 0, 0, 0};
 

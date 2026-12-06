@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Tags every untagged struct, union and enum typedef with its own typedef name (T704a).
+"""Tags every untagged struct and union typedef with its own typedef name (T704a).
 
 `typedef struct {...} ev_head;` becomes `typedef struct ev_head {...} ev_head;`. The gate types a call through a
 function pointer by the canonical type of the pointer, and an untagged aggregate in a signature makes that type
 unknown, which matches every function (plan/wave5/gate-debt.md). A tag changes no layout and no name a program uses.
+Enum typedefs are left alone: an enum tag changed none of the gate's indirect-call findings, but it changes how the
+gate spells the enum in other findings (`x` becomes `enum x`), which re-keys their debt (T704a, measured at f297bcbb).
 
 The tool is mechanical and idempotent: a typedef that already has a tag is left alone, so it can be re-run after
 every merge. Only the typedef'd aggregate gets a tag; an anonymous struct or union nested inside it does not. It
@@ -31,6 +33,7 @@ EXCLUDED = ("gate", "systems/club", "tools/tests/fixtures")
 SKIPPED_DIRECTORIES = frozenset(("buck-out", ".git"))
 SUFFIXES = (".c", ".h")
 AGGREGATES = frozenset(("struct", "union", "enum"))
+TAGGED = frozenset(("struct", "union"))
 QUALIFIERS = frozenset(("const", "volatile", "_Atomic", "extern", "static"))
 GROUPS = frozenset(("__attribute__", "_Alignas", "alignas"))
 LINE_LIMIT = 160
@@ -251,7 +254,7 @@ def plan(sources):
     for source in sources:
         result.arrays.extend(source.arrays)
         for typedef in source.typedefs:
-            if typedef.tag is not None:
+            if typedef.tag is not None or typedef.kind not in TAGGED:
                 continue
             if not typedef.names:
                 result.shaped.append(typedef)
@@ -307,8 +310,8 @@ def summary(result, files, checking):
 
 
 def arguments(argv):
-    parser = argparse.ArgumentParser(prog="tagtypedefs.py", description="Tag every untagged struct, union and enum "
-                                     "typedef with its typedef name.")
+    parser = argparse.ArgumentParser(prog="tagtypedefs.py", description="Tag every untagged struct and union typedef "
+                                     "with its typedef name.")
     parser.add_argument("--root", default=".", help="the repository tree (default: .)")
     parser.add_argument("--check", action="store_true", help="change nothing; exit 1 when an untagged one is left")
     parser.add_argument("paths", nargs="+", help="files or directories relative to --root")

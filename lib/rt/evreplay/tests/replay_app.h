@@ -26,7 +26,7 @@ enum {
     APP_STEP_BYTES = 2048
 };
 
-typedef enum ask_mode { ASK_FORWARD = 0, ASK_REFUSE = 1, ASK_BLOB = 2, ASK_REFUSE_THERE = 3 } ask_mode;
+typedef enum { ASK_FORWARD = 0, ASK_REFUSE = 1, ASK_BLOB = 2, ASK_REFUSE_THERE = 3 } ask_mode;
 
 typedef struct desk_ask {
     uint64_t key;

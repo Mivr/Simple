@@ -42,7 +42,7 @@
 
 #define EV_PAYLOAD_BYTES 72u
 
-typedef enum ev_class_t { EV_DURABLE = 1, EV_SESSION = 2, EV_EPHEMERAL = 3 } ev_class_t;
+typedef enum { EV_DURABLE = 1, EV_SESSION = 2, EV_EPHEMERAL = 3 } ev_class_t;
 
 typedef struct ev_hdr_t {
     uint16_t type;

@@ -4,7 +4,7 @@
 
 #include "lib/drv/socket/src/socket_internal.h"
 
-typedef enum sock_heard { SOCK_HEARD_NOTHING = 0, SOCK_HEARD_BYTES, SOCK_HEARD_END, SOCK_HEARD_ERROR } sock_heard;
+typedef enum { SOCK_HEARD_NOTHING = 0, SOCK_HEARD_BYTES, SOCK_HEARD_END, SOCK_HEARD_ERROR } sock_heard;
 
 static sock_heard listen_once(sock *driver, uint32_t index) {
     sock_connection *slot = &driver->connections[index];

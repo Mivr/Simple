@@ -7,7 +7,7 @@
 #include "lib/rt/evstep/tests/expect.h"
 #include "lib/rt/evstep/tests/fill.h"
 
-typedef enum start_kind { START_GO = 0, START_NOTE, START_STARTED, START_REFUSAL, START_QUIET, START_SPOIL, START_COUNT } start_kind;
+typedef enum { START_GO = 0, START_NOTE, START_STARTED, START_REFUSAL, START_QUIET, START_SPOIL, START_COUNT } start_kind;
 
 typedef struct start_row {
     uint32_t bound;

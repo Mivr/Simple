@@ -15,7 +15,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef enum http_status_t {
+typedef enum {
     HTTP_OK = 0,
     HTTP_E_ARG,                /* see above */
     /* URL / request / redirect */

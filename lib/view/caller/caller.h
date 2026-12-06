@@ -8,7 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 
-typedef enum caller_admit_kind {
+typedef enum {
     CALLER_ADMIT_NONE = 0,
     CALLER_ADMIT_FORGED,
     CALLER_ADMIT_REFUSED,

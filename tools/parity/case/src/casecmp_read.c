@@ -4,7 +4,7 @@
 #include "tools/parity/case/casecmp.h"
 #include "tools/parity/case/src/case_internal.h"
 
-typedef enum expectation { EXPECT_HEAD = 0, EXPECT_OLD = 1, EXPECT_NEW = 2 } expectation;
+typedef enum { EXPECT_HEAD = 0, EXPECT_OLD = 1, EXPECT_NEW = 2 } expectation;
 
 typedef struct accepted_reader {
     casecmp_accepted *accepted;

@@ -15,7 +15,7 @@ enum {
     BIG_FILES = 4
 };
 
-typedef enum refuse_at { REFUSE_NONE = 0, REFUSE_PROBE, REFUSE_HEAD, REFUSE_BYTES } refuse_at;
+typedef enum { REFUSE_NONE = 0, REFUSE_PROBE, REFUSE_HEAD, REFUSE_BYTES } refuse_at;
 
 typedef struct refusing {
     refuse_at where;

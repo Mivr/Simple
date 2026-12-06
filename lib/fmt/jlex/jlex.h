@@ -44,9 +44,9 @@
 
 #include "lib/base/core/str.h"
 
-typedef enum jlex_res_t { JLEX_MORE, JLEX_STR, JLEX_NUM, JLEX_TRUE, JLEX_FALSE, JLEX_NULL, JLEX_ERR } jlex_res_t;
+typedef enum { JLEX_MORE, JLEX_STR, JLEX_NUM, JLEX_TRUE, JLEX_FALSE, JLEX_NULL, JLEX_ERR } jlex_res_t;
 
-typedef enum jlex_err_t {
+typedef enum {
     JLEX_E_SYNTAX = 1,
     JLEX_E_LIMIT = 3,
     JLEX_E_NOMEM = 4,

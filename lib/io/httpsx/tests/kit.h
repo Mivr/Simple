@@ -8,7 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/io/httpsx/httpsx.h"
 
-typedef enum kit_conn_t {
+typedef enum {
     KIT_ACCEPT = 0,
     KIT_ACCEPT_AT_ONCE,
     KIT_REFUSE,
@@ -17,13 +17,13 @@ typedef enum kit_conn_t {
     KIT_SLOW
 } kit_conn_t;
 
-typedef enum kit_end_t {
+typedef enum {
     KIT_END_CLOSE_NOTIFY = 0,
     KIT_END_EOF,
     KIT_END_HANG
 } kit_end_t;
 
-typedef enum kit_identity_t {
+typedef enum {
     KIT_ID_VALID = 0,
     KIT_ID_WRONG_HOST,
     KIT_ID_UNKNOWN_CA

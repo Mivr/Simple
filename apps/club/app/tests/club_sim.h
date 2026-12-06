@@ -10,7 +10,7 @@
 
 enum { CLUB_SIM_RUN_STEPS = 64, CLUB_SIM_PEOPLE = 120, CLUB_SIM_ROOM = 1864248 };
 
-typedef enum club_sim_left {
+typedef enum {
     CLUB_SIM_SOUND = 0,
     CLUB_SIM_STILL_RUNNING,
     CLUB_SIM_UNREADABLE,

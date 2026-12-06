@@ -9,7 +9,7 @@
 #include "lib/fmt/jw/jw.h"
 #include "lib/fmt/mcp/mcp.h"
 
-typedef enum mcpi_era_t { MCPI_LEGACY = 0, MCPI_MODERN } mcpi_era_t;
+typedef enum { MCPI_LEGACY = 0, MCPI_MODERN } mcpi_era_t;
 
 enum {
     MCPI_HTTP_OK = 200,

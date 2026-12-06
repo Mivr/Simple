@@ -9,9 +9,9 @@
 
 enum { CASECMP_ENTRIES = 4096, CASECMP_ACCEPTED_BYTES = 4194304 };
 
-typedef enum casecmp_verdict { CASECMP_PASS = 0, CASECMP_FAIL = 1, CASECMP_E_ARG = 2 } casecmp_verdict;
+typedef enum { CASECMP_PASS = 0, CASECMP_FAIL = 1, CASECMP_E_ARG = 2 } casecmp_verdict;
 
-typedef enum casecmp_place { CASECMP_AT_STEP = 1, CASECMP_AT_DUMP = 2 } casecmp_place;
+typedef enum { CASECMP_AT_STEP = 1, CASECMP_AT_DUMP = 2 } casecmp_place;
 
 typedef struct casecmp_entry {
     uint32_t place;

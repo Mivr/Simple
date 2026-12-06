@@ -23,7 +23,7 @@
 #define KIT_TIME_EXPIRED_WINDOW 1593561600u
 #define KIT_TIME_FUTURE_WINDOW 4417977600u
 
-typedef enum kit_op_t {
+typedef enum {
     KIT_OP_CONNECT = 0,
     KIT_OP_SEND,
     KIT_OP_RECV,

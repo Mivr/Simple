@@ -8,7 +8,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evdecl/evdecl.h"
 
-typedef enum evcat_form {
+typedef enum {
     EVCAT_FORM_ALONE = 0,
     EVCAT_FORM_RUNTIME,
     EVCAT_FORM_SUBSYSTEM,

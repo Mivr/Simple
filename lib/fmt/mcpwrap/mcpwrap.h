@@ -17,7 +17,7 @@ enum {
     MCPWRAP_ID_MAX = 256
 };
 
-typedef enum mcpwrap_rc { MCPWRAP_ANSWERED = 0, MCPWRAP_CALL, MCPWRAP_FAILED } mcpwrap_rc;
+typedef enum { MCPWRAP_ANSWERED = 0, MCPWRAP_CALL, MCPWRAP_FAILED } mcpwrap_rc;
 
 typedef struct mcpwrap_out {
     core_arena_t *arena;

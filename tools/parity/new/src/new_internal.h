@@ -9,7 +9,7 @@
 #include "lib/base/core/str.h"
 #include "tools/parity/new/parity_new.h"
 
-typedef enum new_ask_kind { NEW_ASK_CALL = 1, NEW_ASK_TOOLS_LIST = 2, NEW_ASK_INITIALIZE = 3 } new_ask_kind;
+typedef enum { NEW_ASK_CALL = 1, NEW_ASK_TOOLS_LIST = 2, NEW_ASK_INITIALIZE = 3 } new_ask_kind;
 
 typedef struct new_ask {
     new_ask_kind kind;

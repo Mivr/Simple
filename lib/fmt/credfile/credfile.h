@@ -15,9 +15,9 @@ enum {
     CREDFILE_HOST_MAX = 253
 };
 
-typedef enum credfile_rc { CREDFILE_OK = 0, CREDFILE_E_ARG, CREDFILE_E_TOO_LARGE, CREDFILE_E_INVALID } credfile_rc;
+typedef enum { CREDFILE_OK = 0, CREDFILE_E_ARG, CREDFILE_E_TOO_LARGE, CREDFILE_E_INVALID } credfile_rc;
 
-typedef enum credfile_kind { CREDFILE_SECRET = 0, CREDFILE_HOST_LINE = 1, CREDFILE_PASSAGE = 2 } credfile_kind;
+typedef enum { CREDFILE_SECRET = 0, CREDFILE_HOST_LINE = 1, CREDFILE_PASSAGE = 2 } credfile_kind;
 
 typedef struct credfile_entry {
     uint16_t key_at;

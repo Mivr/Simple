@@ -5,9 +5,9 @@
 
 enum { SWEEP_ARGS_MAX = 32, SWEEP_SCRATCH_BYTES = 8192, SWEEP_LETTERS_MAX = 4096 };
 
-typedef enum sweep_slot { SWEEP_BELOW = 0, SWEEP_LOW, SWEEP_HIGH, SWEEP_ABOVE, SWEEP_SLOTS } sweep_slot;
+typedef enum { SWEEP_BELOW = 0, SWEEP_LOW, SWEEP_HIGH, SWEEP_ABOVE, SWEEP_SLOTS } sweep_slot;
 
-typedef enum sweep_change { SWEEP_KEEP = 0, SWEEP_OMIT, SWEEP_REPLACE } sweep_change;
+typedef enum { SWEEP_KEEP = 0, SWEEP_OMIT, SWEEP_REPLACE } sweep_change;
 
 typedef struct sweep_arg {
     core_str_t name;

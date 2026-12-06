@@ -12,7 +12,7 @@
 
 enum { SWEEP_CASE_BYTES = 262144, SWEEP_CLOCK = 1760000000, SWEEP_ARENA_BYTES = 4194304 };
 
-typedef enum sweep_rc {
+typedef enum {
     SWEEP_OK = 0,
     SWEEP_E_ARG,
     SWEEP_E_LIST,

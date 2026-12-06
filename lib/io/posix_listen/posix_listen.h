@@ -173,9 +173,9 @@ typedef struct plis_sys_t {
 /* The real libc table. */
 extern const plis_sys_t plis_sys_libc;
 
-typedef enum plis_rc_t { PLIS_OK = 0, PLIS_AGAIN, PLIS_NET, PLIS_ARG, PLIS_INUSE } plis_rc_t;
+typedef enum { PLIS_OK = 0, PLIS_AGAIN, PLIS_NET, PLIS_ARG, PLIS_INUSE } plis_rc_t;
 
-typedef enum plis_want_t { PLIS_READABLE = 1, PLIS_WRITABLE = 2 } plis_want_t;
+typedef enum { PLIS_READABLE = 1, PLIS_WRITABLE = 2 } plis_want_t;
 
 /* Caller-provided storage (<= 128 bytes). Treat the fields as opaque; use only the functions. */
 typedef struct plis_t {

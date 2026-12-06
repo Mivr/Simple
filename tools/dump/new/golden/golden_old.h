@@ -17,9 +17,9 @@ enum {
     GOLDEN_OLD_ROOM_BYTES = 1048576
 };
 
-typedef enum golden_old_log { GOLDEN_OLD_EMPTY = 1, GOLDEN_OLD_RICH, GOLDEN_OLD_SEED, GOLDEN_OLD_RAW_SEED, GOLDEN_OLD_VENUE, GOLDEN_OLD_NOTIFY } golden_old_log;
+typedef enum { GOLDEN_OLD_EMPTY = 1, GOLDEN_OLD_RICH, GOLDEN_OLD_SEED, GOLDEN_OLD_RAW_SEED, GOLDEN_OLD_VENUE, GOLDEN_OLD_NOTIFY } golden_old_log;
 
-typedef enum golden_old_rc {
+typedef enum {
     GOLDEN_OLD_OK = 0,
     GOLDEN_OLD_ARG,
     GOLDEN_OLD_FILES_FAILED,

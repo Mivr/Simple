@@ -20,9 +20,9 @@ enum { SOCK_STATE_BITS = 0x0F, SOCK_PEER_DONE = 0x10, SOCK_LAST_SEEN = 0x20, SOC
 
 enum { SOCK_POLL_READS = 4, SOCK_IDLE_MAX_MS = 1000, SOCK_NONE = SOCK_CONNECTIONS };
 
-typedef enum sock_push { SOCK_PUSHED = 0, SOCK_HELD, SOCK_STOPPED, SOCK_BUSY } sock_push;
+typedef enum { SOCK_PUSHED = 0, SOCK_HELD, SOCK_STOPPED, SOCK_BUSY } sock_push;
 
-typedef enum sock_write { SOCK_WRITE_DONE = 0, SOCK_WRITE_PROGRESS, SOCK_WRITE_BLOCKED, SOCK_WRITE_FAILED } sock_write;
+typedef enum { SOCK_WRITE_DONE = 0, SOCK_WRITE_PROGRESS, SOCK_WRITE_BLOCKED, SOCK_WRITE_FAILED } sock_write;
 
 uint8_t sock_state(const sock_connection *slot);
 void sock_set_state(sock_connection *slot, uint8_t state);

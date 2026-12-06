@@ -32,7 +32,7 @@ enum {
     CONVERT_MICROS = 1000000
 };
 
-typedef enum convert_rc {
+typedef enum {
     CONVERT_OK = 0,
     CONVERT_ARG,
     CONVERT_WIRING,
@@ -58,7 +58,7 @@ typedef enum convert_rc {
     CONVERT_MOVE
 } convert_rc;
 
-typedef enum convert_time { CONVERT_TIME_RULES = 0, CONVERT_TIME_WHEN, CONVERT_TIME_EXACT } convert_time;
+typedef enum { CONVERT_TIME_RULES = 0, CONVERT_TIME_WHEN, CONVERT_TIME_EXACT } convert_time;
 
 typedef struct convert_old {
     uint16_t type;

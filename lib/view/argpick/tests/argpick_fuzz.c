@@ -9,7 +9,7 @@
 enum { ARENA_BYTES = 262144, TEXT_BYTES = 8192, RAW_MAX = 4096, TAIL_BYTES = 6 * RAW_MAX + 64, HEADER_BYTES = 2,
        MODES = 3, WALK_ROUNDS = 5000 };
 
-typedef enum fuzz_kind { FUZZ_REF = 0, FUZZ_CHOICE, FUZZ_MAP, FUZZ_IDS, FUZZ_LIST, FUZZ_WALK } fuzz_kind;
+typedef enum { FUZZ_REF = 0, FUZZ_CHOICE, FUZZ_MAP, FUZZ_IDS, FUZZ_LIST, FUZZ_WALK } fuzz_kind;
 
 typedef struct fuzz_reader {
     args_rc (*ref)(args_reader *reader, const args_field *field, args_ref *value);

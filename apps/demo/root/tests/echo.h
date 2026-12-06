@@ -6,7 +6,7 @@
 
 #include "ctest/ctest.h"
 
-typedef enum echo_size { ECHO_INLINE = 1, ECHO_FOR_A_BLOB } echo_size;
+typedef enum { ECHO_INLINE = 1, ECHO_FOR_A_BLOB } echo_size;
 
 extern const char ECHO_TOKEN[];
 extern const char ECHO_HEX[];

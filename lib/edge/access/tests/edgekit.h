@@ -25,7 +25,7 @@ static const uint64_t edgekit_conn = 0x0000000700000003u;
 
 enum { EDGEKIT_MODE_ENFORCE = 1, EDGEKIT_MODE_LOG = 2 };
 
-typedef enum edgekit_token {
+typedef enum {
     EDGEKIT_NONE = 0,
     EDGEKIT_PERSON,
     EDGEKIT_READER,
@@ -42,7 +42,7 @@ typedef enum edgekit_token {
     EDGEKIT_TOKENS
 } edgekit_token;
 
-typedef enum edgekit_variant {
+typedef enum {
     EDGEKIT_NORMAL = 0,
     EDGEKIT_EXPIRED,
     EDGEKIT_NOT_YET,

@@ -17,7 +17,7 @@ enum {
     CRED_ALL_RULES = CRED_RULES + CRED_PLAIN_MAX
 };
 
-typedef enum cred_role { CRED_AS_TEMPLATE, CRED_AS_RULES } cred_role;
+typedef enum { CRED_AS_TEMPLATE, CRED_AS_RULES } cred_role;
 
 typedef struct cred_walk_frame {
     uint64_t header;

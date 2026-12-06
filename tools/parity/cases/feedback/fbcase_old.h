@@ -9,7 +9,7 @@
 #include "tools/parity/cases/feedback/fbcase_bundle.h"
 #include "tools/parity/cases/feedback/fbcase_cases.h"
 
-typedef enum fbcase_old_rc {
+typedef enum {
     FBCASE_OLD_OK = 0,
     FBCASE_OLD_ARG,
     FBCASE_OLD_TEXT,

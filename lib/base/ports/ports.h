@@ -51,7 +51,7 @@ typedef struct ports_clock_t {
 
 /* ===== wall clock: UTC time, possibly unsynced ======================================================== */
 
-typedef enum ports_wall_err_t {
+typedef enum {
     PORTS_WALL_OK = 0,
     PORTS_WALL_E_UNSYNCED, /* the host has no trustworthy UTC time (e.g. never set); out untouched */
     PORTS_WALL_E_ARG       /* out is NULL */
@@ -79,7 +79,7 @@ typedef struct ports_wall_t {
 
 /* ===== stream: one byte-stream connection (TLS client in production) ================================== */
 
-typedef enum ports_stream_err_t {
+typedef enum {
     PORTS_STREAM_OK = 0,
     PORTS_STREAM_E_NET,     /* resolve/connect/transport failure, or a broken protocol sequence in a fake */
     PORTS_STREAM_E_TIMEOUT, /* the deadline passed */
@@ -128,7 +128,7 @@ typedef struct ports_stream_t {
  * objects on different directories are independent. */
 #define PORTS_KFS_NAME_MAX 64u
 
-typedef enum ports_kfs_err_t {
+typedef enum {
     PORTS_KFS_OK = 0,
     PORTS_KFS_E_IO,        /* any other failure, including a failed fsync */
     PORTS_KFS_E_TOO_BIG,   /* read_all: the file is larger than cap (*n = its size) */
@@ -209,7 +209,7 @@ typedef struct ports_kfs_t {
 
 /* ===== random: cryptographic-quality bytes ============================================================ */
 
-typedef enum ports_random_err_t {
+typedef enum {
     PORTS_RANDOM_OK = 0,
     PORTS_RANDOM_E_FAIL, /* the source failed or is unavailable; there is no weaker fallback */
     PORTS_RANDOM_E_ARG   /* NULL buf with len > 0 */
@@ -230,7 +230,7 @@ typedef struct ports_random_t {
 
 /* ===== lock: advisory cross-process lock with an acquire budget ======================================= */
 
-typedef enum ports_lock_err_t {
+typedef enum {
     PORTS_LOCK_OK = 0,
     PORTS_LOCK_E_BUSY,   /* another holder kept it until the deadline */
     PORTS_LOCK_E_HELD,   /* this object already holds a lock (release first) */
@@ -286,7 +286,7 @@ typedef struct ports_thread_t {
     _Alignas(16) unsigned char opaque_[PORTS_THREAD_SIZE];
 } ports_thread_t;
 
-typedef enum ports_os_err_t {
+typedef enum {
     PORTS_OS_OK = 0,
     PORTS_OS_E_TIMEOUT,     /* cond_wait_until: the deadline passed without a wake-up */
     PORTS_OS_E_ARG,         /* NULL object/function, misuse of an object (e.g. locked mutex destroyed) */
@@ -304,7 +304,7 @@ typedef enum ports_os_err_t {
  *   PORTS_OS_PRIO_NICE  : nice value `value` (-20..19; lower is higher priority). Linux, Android, macOS.
  *   PORTS_OS_PRIO_QOS_UI: the platform's user-interactive QoS class; `value` ignored (0). macOS, iOS.
  * Mapping to rtprio's ask list is rtprio's job; this enum only names what a platform can be asked. */
-typedef enum ports_os_prio_kind_t {
+typedef enum {
     PORTS_OS_PRIO_FIFO = 0,
     PORTS_OS_PRIO_NICE,
     PORTS_OS_PRIO_QOS_UI

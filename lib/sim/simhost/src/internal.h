@@ -4,7 +4,7 @@
 
 #include "lib/sim/simhost/simhost.h"
 
-typedef enum sh_kind_t { SH_HOST = 0, SH_MUTEX, SH_COND, SH_THREAD } sh_kind_t;
+typedef enum { SH_HOST = 0, SH_MUTEX, SH_COND, SH_THREAD } sh_kind_t;
 
 /* One task slot (overlays simhost_slot_t). */
 typedef struct sh_slot_t {
@@ -40,7 +40,7 @@ typedef struct sh_waiter {
     bool signalled;
 } sh_waiter_t;
 
-typedef enum sh_wait_t { SH_W_DONE, SH_W_TIMEOUT, SH_W_DEADLOCK } sh_wait_t;
+typedef enum { SH_W_DONE, SH_W_TIMEOUT, SH_W_DEADLOCK } sh_wait_t;
 
 /* host.c */
 const void *sh_tag(sh_kind_t kind);

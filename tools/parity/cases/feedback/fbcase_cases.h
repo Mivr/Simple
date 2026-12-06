@@ -9,11 +9,11 @@
 
 enum { FBCASE_TEXT_BYTES = 1048576, FBCASE_TRANSCRIPT_BYTES = 4194304, FBCASE_DUMP_BYTES = 4194304, FBCASE_SEED_RECORDS = 600 };
 
-typedef enum fbcase_seed { FBCASE_EMPTY = 0, FBCASE_TYPICAL = 1, FBCASE_FULL = 2 } fbcase_seed;
+typedef enum { FBCASE_EMPTY = 0, FBCASE_TYPICAL = 1, FBCASE_FULL = 2 } fbcase_seed;
 
-typedef enum fbcase_origin { FBCASE_FROM_FILE = 1, FBCASE_FROM_SWEEP = 2 } fbcase_origin;
+typedef enum { FBCASE_FROM_FILE = 1, FBCASE_FROM_SWEEP = 2 } fbcase_origin;
 
-typedef enum fbcase_compare { FBCASE_COMPARE_STEPS = 1, FBCASE_COMPARE_TOOLS_LIST = 2 } fbcase_compare;
+typedef enum { FBCASE_COMPARE_STEPS = 1, FBCASE_COMPARE_TOOLS_LIST = 2 } fbcase_compare;
 
 typedef struct fbcase_def {
     const char *group;

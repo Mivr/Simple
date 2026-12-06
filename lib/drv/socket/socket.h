@@ -19,7 +19,7 @@ enum {
     SOCK_HOLD_MS = 110000
 };
 
-typedef enum sock_closed_reason {
+typedef enum {
     SOCK_CLOSED_SENT = 1,
     SOCK_CLOSED_PEER_GONE,
     SOCK_CLOSED_TIMEOUT,

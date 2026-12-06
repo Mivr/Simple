@@ -20,7 +20,7 @@ enum {
     BOOKS_CONVERT_PAYLOAD_BYTES = 2048
 };
 
-typedef enum books_convert_held {
+typedef enum {
     BOOKS_CONVERT_HELD_NONE = 0,
     BOOKS_CONVERT_HELD_FILE,
     BOOKS_CONVERT_HELD_READING,

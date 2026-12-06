@@ -22,7 +22,7 @@ enum {
     HTTPSX_RETRY_AFTER_MAX_S = 86400
 };
 
-typedef enum httpsx_rc_t {
+typedef enum {
     HTTPSX_OK = 0,
     HTTPSX_E_UNREACHABLE,
     HTTPSX_E_TLS,

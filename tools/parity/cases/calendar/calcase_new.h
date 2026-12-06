@@ -22,7 +22,7 @@ enum {
     CALCASE_NEW_REPLAY_BYTES = 9437184
 };
 
-typedef enum calcase_new_rc {
+typedef enum {
     CALCASE_NEW_OK = 0,
     CALCASE_NEW_ARG,
     CALCASE_NEW_TEXT,

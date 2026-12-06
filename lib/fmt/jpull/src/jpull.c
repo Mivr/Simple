@@ -7,7 +7,7 @@
 #include "lib/fmt/jlex/jlex.h"
 #include "lib/fmt/jpnum/jpnum.h"
 
-typedef enum st_t {
+typedef enum {
     ST_VALUE, ST_ARR_FIRST, ST_OBJ_FIRST, ST_KEY, ST_COLON, ST_AFTER, ST_DONE, /* structure; the scanner is idle */
     ST_END, ST_ERR
 } st_t;

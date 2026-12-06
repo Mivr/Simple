@@ -8,7 +8,7 @@
 #include "lib/mod/roll/catalog/roll_catalog.h"
 #include "systems/demo_tally/counts/counter/counter.h"
 
-typedef enum variant_kind { VARIANT_PLUS_ONE = 1, VARIANT_UNDECLARED, VARIANT_STRAY, VARIANT_RAW } variant_kind;
+typedef enum { VARIANT_PLUS_ONE = 1, VARIANT_UNDECLARED, VARIANT_STRAY, VARIANT_RAW } variant_kind;
 
 static bool total_fits(int64_t total) {
     return total >= -COUNTS_TOTAL_LIMIT && total <= COUNTS_TOTAL_LIMIT;

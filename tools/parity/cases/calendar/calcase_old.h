@@ -9,7 +9,7 @@
 #include "tools/parity/cases/calendar/calcase_bundle.h"
 #include "tools/parity/cases/calendar/calcase_cases.h"
 
-typedef enum calcase_old_rc {
+typedef enum {
     CALCASE_OLD_OK = 0,
     CALCASE_OLD_ARG,
     CALCASE_OLD_TEXT,

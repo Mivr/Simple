@@ -23,7 +23,7 @@ enum {
     CRED_ECHO_DIGITS_MIN = 12
 };
 
-typedef enum cred_kind {
+typedef enum {
     CRED_LITERAL = 1,
     CRED_SECRET,
     CRED_TAKEN,
@@ -40,9 +40,9 @@ typedef enum cred_kind {
     CRED_PLAIN_TEXT
 } cred_kind;
 
-typedef enum cred_rc { CRED_OK = 0, CRED_MALFORMED, CRED_NO_SECRET, CRED_TOO_LONG, CRED_NOT_FOUND, CRED_TWICE } cred_rc;
+typedef enum { CRED_OK = 0, CRED_MALFORMED, CRED_NO_SECRET, CRED_TOO_LONG, CRED_NOT_FOUND, CRED_TWICE } cred_rc;
 
-typedef enum cred_plain_state { CRED_PLAIN_ABSENT = 0, CRED_PLAIN_GIVEN, CRED_PLAIN_CUT, CRED_PLAIN_REFUSED } cred_plain_state;
+typedef enum { CRED_PLAIN_ABSENT = 0, CRED_PLAIN_GIVEN, CRED_PLAIN_CUT, CRED_PLAIN_REFUSED } cred_plain_state;
 
 typedef struct cred_segment {
     uint8_t kind;
@@ -93,7 +93,7 @@ bool cred_text_shares(core_str_t text, core_str_t secret);
 
 enum { CRED_INDEX_WINDOWS = 163840 };
 
-typedef enum cred_index_state { CRED_INDEX_OPEN = 0, CRED_INDEX_SEALED, CRED_INDEX_FAILED } cred_index_state;
+typedef enum { CRED_INDEX_OPEN = 0, CRED_INDEX_SEALED, CRED_INDEX_FAILED } cred_index_state;
 
 typedef struct cred_index {
     uint64_t windows[CRED_INDEX_WINDOWS];

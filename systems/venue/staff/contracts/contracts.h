@@ -33,7 +33,7 @@ enum {
     CONTRACTS_NIGHT_WORKER = 1
 };
 
-typedef enum contracts_rule {
+typedef enum {
     CONTRACTS_RULE_SHIFT_TOO_LONG = 1,
     CONTRACTS_RULE_REST_SHORT = 2,
     CONTRACTS_RULE_WEEKLY_REST_SHORT = 3,
@@ -51,9 +51,9 @@ typedef enum contracts_rule {
     CONTRACTS_RULE_CHANGED_SINCE_APPROVAL = 15
 } contracts_rule;
 
-typedef enum contracts_cover_register { CONTRACTS_COVER_BAR = 0, CONTRACTS_COVER_DOOR = 1 } contracts_cover_register;
+typedef enum { CONTRACTS_COVER_BAR = 0, CONTRACTS_COVER_DOOR = 1 } contracts_cover_register;
 
-typedef enum contracts_cover_rule {
+typedef enum {
     CONTRACTS_COVER_PRESENCE = 0,
     CONTRACTS_COVER_LOAD = 1,
     CONTRACTS_COVER_TURNOVER = 2

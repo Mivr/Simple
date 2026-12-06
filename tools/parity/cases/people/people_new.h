@@ -22,7 +22,7 @@ enum {
     PEOPLE_NEW_REPLAY_BYTES = 9437184
 };
 
-typedef enum people_new_rc {
+typedef enum {
     PEOPLE_NEW_OK = 0,
     PEOPLE_NEW_ARG,
     PEOPLE_NEW_TEXT,

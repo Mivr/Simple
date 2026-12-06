@@ -16,7 +16,7 @@ enum { DUMP_NEW_LINE_BYTES = 8192, DUMP_NEW_SYNC_ROWS = 4, DUMP_NEW_QUALIFIED_BY
 
 enum { DUMP_NEW_PHASE3 = 0, DUMP_NEW_VENUE = 1, DUMP_NEW_NOTIFY = 2 };
 
-typedef enum dump_new_rc {
+typedef enum {
     DUMP_NEW_OK = 0,
     DUMP_NEW_ARG,
     DUMP_NEW_REPLAY,
@@ -26,7 +26,7 @@ typedef enum dump_new_rc {
     DUMP_NEW_UNCLASSIFIED
 } dump_new_rc;
 
-typedef enum dump_new_class { DUMP_NEW_COMPARED = 1, DUMP_NEW_DERIVED, DUMP_NEW_STARTING_EMPTY } dump_new_class;
+typedef enum { DUMP_NEW_COMPARED = 1, DUMP_NEW_DERIVED, DUMP_NEW_STARTING_EMPTY } dump_new_class;
 
 typedef struct dump_new_sink {
     void *context;

@@ -1,6 +1,6 @@
 #include "lib/fmt/mcpwrap/src/mcpwrap_internal.h"
 
-typedef enum id_outcome { ID_WRITTEN = 0, ID_TOO_LONG, ID_UNWRITTEN } id_outcome;
+typedef enum { ID_WRITTEN = 0, ID_TOO_LONG, ID_UNWRITTEN } id_outcome;
 
 static const char id_key[] = "id";
 

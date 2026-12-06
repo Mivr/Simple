@@ -156,7 +156,7 @@ typedef struct simhost_task_t {
     const char *name;
 } simhost_task_t;
 
-typedef enum simhost_rc_t {
+typedef enum {
     SIMHOST_OK = 0,
     SIMHOST_IDLE,     /* run_steps: no task with a finite wake time is left */
     SIMHOST_DEADLOCK, /* a blocking wait found nothing that could ever wake it during this call */

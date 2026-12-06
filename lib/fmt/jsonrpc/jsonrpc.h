@@ -10,7 +10,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/jw/jw.h"
 
-typedef enum jsonrpc_id_kind_t { JSONRPC_ID_NONE = 0, JSONRPC_ID_INT, JSONRPC_ID_STR } jsonrpc_id_kind_t;
+typedef enum { JSONRPC_ID_NONE = 0, JSONRPC_ID_INT, JSONRPC_ID_STR } jsonrpc_id_kind_t;
 
 typedef struct jsonrpc_id_t {
     jsonrpc_id_kind_t kind;
@@ -24,7 +24,7 @@ typedef struct jsonrpc_req_t {
     const json_value_t *params;
 } jsonrpc_req_t;
 
-typedef enum jsonrpc_rc_t {
+typedef enum {
     JSONRPC_OK = 0,
     JSONRPC_PARSE_ERROR = -32700,
     JSONRPC_INVALID_REQUEST = -32600

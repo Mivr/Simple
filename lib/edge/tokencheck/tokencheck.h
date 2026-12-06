@@ -22,7 +22,7 @@ enum {
     EDGETOKEN_SCRATCH_BYTES = CLAIMS_SCRATCH_BYTES + EDGETOKEN_SIGNATURE_MAX + RS256_WORK_BYTES
 };
 
-typedef enum edgetoken_verdict_t {
+typedef enum {
     EDGETOKEN_OK = 0,
     EDGETOKEN_E_ARG = 1,
     EDGETOKEN_E_CLOCK = 2,
@@ -41,7 +41,7 @@ typedef enum edgetoken_verdict_t {
     EDGETOKEN_E_EMAIL = 15
 } edgetoken_verdict_t;
 
-typedef enum edgetoken_class_t {
+typedef enum {
     EDGETOKEN_PASS = 0,
     EDGETOKEN_FORGED = 1,
     EDGETOKEN_UNCHECKABLE = 2,
@@ -51,7 +51,7 @@ typedef enum edgetoken_class_t {
 
 enum { EDGETOKEN_HAS_EXP = 1, EDGETOKEN_HAS_NBF = 2 };
 
-typedef enum edgetoken_identity_t {
+typedef enum {
     EDGETOKEN_IDENTITY_NONE = 0,
     EDGETOKEN_IDENTITY_EMAIL = 1,
     EDGETOKEN_IDENTITY_SERVICE = 2

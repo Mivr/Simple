@@ -49,7 +49,7 @@ enum {
     NOTE_TWICE = 999
 };
 
-typedef enum probe_go_act {
+typedef enum {
     GO_QUIET = 0,
     GO_FAN,
     GO_UNDECLARED,
@@ -100,9 +100,9 @@ typedef enum probe_go_act {
     GO_ACT_COUNT
 } probe_go_act;
 
-typedef enum lab_cheat { CHEAT_NONE = 0, CHEAT_WRITE, CHEAT_RESEAL } lab_cheat;
+typedef enum { CHEAT_NONE = 0, CHEAT_WRITE, CHEAT_RESEAL } lab_cheat;
 
-typedef enum lab_stray {
+typedef enum {
     STRAY_NONE = 0,
     STRAY_JUST_PAST,
     STRAY_WINDOW_LAST,
@@ -112,11 +112,11 @@ typedef enum lab_stray {
     STRAY_COUNT
 } lab_stray;
 
-typedef enum lab_fold_target { FOLD_NONE = 0, FOLD_OTHER_STATE, FOLD_RECORD, FOLD_PLAN, FOLD_WINDOW, FOLD_COUNT } lab_fold_target;
+typedef enum { FOLD_NONE = 0, FOLD_OTHER_STATE, FOLD_RECORD, FOLD_PLAN, FOLD_WINDOW, FOLD_COUNT } lab_fold_target;
 
 enum { STRAY_AFTER_RECORD = 20, STRAY_BYTE = 0x5A, FILL_BYTE = 'f' };
 
-typedef enum probe_first_act {
+typedef enum {
     FIRST_QUIET = 0,
     FIRST_PAIR,
     FIRST_SCRATCH,

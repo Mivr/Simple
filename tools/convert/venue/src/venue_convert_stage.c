@@ -5,7 +5,7 @@
 
 #include "tools/convert/venue/src/venue_convert_internal.h"
 
-typedef enum part_mode { MODE_NONE = 0, MODE_CONTINUE, MODE_START, MODE_PRIME } part_mode;
+typedef enum { MODE_NONE = 0, MODE_CONTINUE, MODE_START, MODE_PRIME } part_mode;
 
 static bool continues(const venue_convert_stage *stage, const textparts_part_t *part, uint8_t owner_kind) {
     if (stage->owner_kind != owner_kind || stage->field != part->field || part->part == 0) return false;

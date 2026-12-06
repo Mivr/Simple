@@ -19,7 +19,7 @@
 
 /* ---- response parser ---------------------------------------------------------------------------------- */
 
-typedef enum http_ev_kind_t {
+typedef enum {
     HTTP_EV_NONE = 0,    /* no event: more input is needed (the input is fully consumed) */
     HTTP_EV_STATUS,      /* status line: status, minor, reason */
     HTTP_EV_HEADER,      /* one header line: name (ASCII lower-cased), value (trimmed of SP/HTAB) */
@@ -29,7 +29,7 @@ typedef enum http_ev_kind_t {
     HTTP_EV_END          /* the message is complete */
 } http_ev_kind_t;
 
-typedef enum http_framing_t {
+typedef enum {
     HTTP_FRAMING_NONE = 0, /* 204 and 304: no body */
     HTTP_FRAMING_LENGTH,   /* Content-Length (possibly 0) */
     HTTP_FRAMING_CHUNKED,

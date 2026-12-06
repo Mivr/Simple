@@ -20,7 +20,7 @@ enum {
     HEAD_BYTES = 2
 };
 
-typedef enum fuzz_function_t { FUZZ_STRING = 0, FUZZ_I64, FUZZ_HAS_STRING } fuzz_function_t;
+typedef enum { FUZZ_STRING = 0, FUZZ_I64, FUZZ_HAS_STRING } fuzz_function_t;
 
 typedef struct pick_t {
     claims_segment_t segment;

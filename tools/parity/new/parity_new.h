@@ -29,7 +29,7 @@ enum {
     PARITY_NEW_KIT_DATA = PARITY_NEW_PUSH_MARK + PARITY_NEW_FILE_ROOM
 };
 
-typedef enum parity_new_rc {
+typedef enum {
     PARITY_NEW_OK = 0,
     PARITY_NEW_E_ARG,
     PARITY_NEW_E_OPEN,

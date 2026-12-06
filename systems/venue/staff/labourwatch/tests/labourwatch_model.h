@@ -8,7 +8,7 @@
 
 enum { MODEL_TITLE_MAX = 32, MODEL_FINDINGS_CAP = 512 };
 
-typedef enum model_record { MODEL_RAISE = 0, MODEL_OPENED = 1, MODEL_REJECTED = 2, MODEL_REFUSED = 3 } model_record;
+typedef enum { MODEL_RAISE = 0, MODEL_OPENED = 1, MODEL_REJECTED = 2, MODEL_REFUSED = 3 } model_record;
 
 typedef struct model_world {
     const contracts_book *book;

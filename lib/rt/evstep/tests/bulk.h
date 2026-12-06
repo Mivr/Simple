@@ -21,7 +21,7 @@ enum {
     BULK_EDITS = 2
 };
 
-typedef enum bulk_writer { BULK_BY_HANDLER = 0, BULK_BY_FOLD = 1 } bulk_writer;
+typedef enum { BULK_BY_HANDLER = 0, BULK_BY_FOLD = 1 } bulk_writer;
 
 typedef struct bulk_state {
     unsigned char *bytes;

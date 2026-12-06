@@ -4,7 +4,7 @@
 
 #include "lib/rt/evreach/src/evreach_internal.h"
 
-typedef enum read_reach { READ_NOWHERE = 0, READ_OUTSIDE, READ_REACHED } read_reach;
+typedef enum { READ_NOWHERE = 0, READ_OUTSIDE, READ_REACHED } read_reach;
 
 typedef struct read_target {
     read_reach reach;

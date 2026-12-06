@@ -20,7 +20,7 @@ enum {
     ICASH_REQUEST_NONCE_BYTES = 24
 };
 
-typedef enum icash_request_plan {
+typedef enum {
     ICASH_REQUEST_PLAN_REFUSE = 0,
     ICASH_REQUEST_PLAN_LOGIN,
     ICASH_REQUEST_PLAN_CALL,

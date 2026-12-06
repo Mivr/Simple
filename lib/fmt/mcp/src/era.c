@@ -48,7 +48,7 @@ static bool meta_version_is_header_version(const mcpi_call_t *c, core_str_t *ver
     return json_get_str(meta_version(&c->req), version) && core_str_eq(*version, c->in->protocol_version);
 }
 
-typedef enum admission_t {
+typedef enum {
     ADMITTED = 0,
     HEADER_MISSING,
     VERSION_NOT_SERVED,

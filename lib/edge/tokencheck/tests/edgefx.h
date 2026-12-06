@@ -23,7 +23,7 @@ enum {
     EDGEFX_KEY_COUNT = 3
 };
 
-typedef enum edgefx_segment_t { EDGEFX_HEADER = 0, EDGEFX_PAYLOAD = 1, EDGEFX_SIGNATURE = 2 } edgefx_segment_t;
+typedef enum { EDGEFX_HEADER = 0, EDGEFX_PAYLOAD = 1, EDGEFX_SIGNATURE = 2 } edgefx_segment_t;
 
 extern const uint8_t edgefx_n_k2048[256];
 extern const uint8_t edgefx_n_k4096[512];

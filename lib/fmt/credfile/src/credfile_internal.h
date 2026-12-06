@@ -7,7 +7,7 @@
 
 #include "lib/fmt/credfile/credfile.h"
 
-typedef enum credfile_why {
+typedef enum {
     CREDFILE_WHY_CARRIAGE_RETURN = 0,
     CREDFILE_WHY_NOT_KEY_VALUE,
     CREDFILE_WHY_TOO_MANY,

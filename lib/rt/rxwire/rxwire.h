@@ -123,7 +123,7 @@ typedef struct rx_wiring_t {
     uint8_t n_slices;
 } rx_wiring_t;
 
-typedef enum rxwire_err_t {
+typedef enum {
     RXW_OK = 0,
     RXW_UNDECLARED_TYPE,
     RXW_RANK_CYCLE,

@@ -5,7 +5,7 @@
 
 #include "lib/drv/blobs/src/blobs_internal.h"
 
-typedef enum sweep_rc { SWEEP_MORE = 0, SWEEP_DONE, SWEEP_FAILED } sweep_rc;
+typedef enum { SWEEP_MORE = 0, SWEEP_DONE, SWEEP_FAILED } sweep_rc;
 
 static const char SWEEP_FROM[] = "part";
 

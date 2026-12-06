@@ -9,7 +9,7 @@
 #include "tools/parity/cases/shifts/shcase_bundle.h"
 #include "tools/parity/cases/shifts/shcase_cases.h"
 
-typedef enum shcase_old_rc {
+typedef enum {
     SHCASE_OLD_OK = 0,
     SHCASE_OLD_ARG,
     SHCASE_OLD_TEXT,

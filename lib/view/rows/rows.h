@@ -23,7 +23,7 @@ enum {
     ROWS_MASK_QUESTION = 2
 };
 
-typedef enum rows_render_rc { ROWS_RENDERED = 0, ROWS_MALFORMED, ROWS_TOO_LONG } rows_render_rc;
+typedef enum { ROWS_RENDERED = 0, ROWS_MALFORMED, ROWS_TOO_LONG } rows_render_rc;
 
 typedef struct rows {
     unsigned char *bytes;

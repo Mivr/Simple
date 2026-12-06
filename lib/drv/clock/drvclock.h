@@ -10,7 +10,7 @@
 
 enum { DRVCLOCK_BINDINGS = 16, DRVCLOCK_SECOND_MS = 1000, DRVCLOCK_NO_BINDING = 0xFFFF };
 
-typedef enum drvclock_mode { DRVCLOCK_DENSE = 0, DRVCLOCK_ASKED = 1 } drvclock_mode;
+typedef enum { DRVCLOCK_DENSE = 0, DRVCLOCK_ASKED = 1 } drvclock_mode;
 
 typedef struct drvclock_binding {
     uint16_t system;
