@@ -5,7 +5,7 @@ usage: coverage.py <repository root>
 
 Every case of the CTEST_SUITEs of systems/club/staff/labourtool/tests that data/labourtool_names.txt claims as `module` must have a case of the
 same name in the tests of systems/venue/staff/{ask_labour,view_report,view_records,contracts,labourwatch}, holding every expected string of the old case. The
-`case`, `held` and `unreachable` claims must have a block in cases/*/*.case. Exit 0 when nothing is missing."""
+`case` and `unreachable` claims must have a block in cases/*/*.case. Exit 0 when nothing is missing."""
 import glob
 import os
 import re
@@ -203,7 +203,7 @@ def main():
     claims = claims_of(os.path.join(here, "data", "labourtool_names.txt"))
     markers = markers_of(here)
     everywhere = None
-    problems, counts = [], {"module": 0, "case": 0, "held": 0, "unreachable": 0}
+    problems, counts = [], {"module": 0, "case": 0, "unreachable": 0}
     for name in sorted(old):
         settled_by_module = module_settled(name, old, new, everywhere)
         claim = claims.get(name)
@@ -215,15 +215,13 @@ def main():
             problems.append("%s: claimed by a case block, which does not exist" % name)
         elif claim == "unreachable" and not markers.get(name, "").startswith("unreachable"):
             problems.append("%s: claimed unreachable, with no note" % name)
-        elif claim == "held" and not markers.get(name, "").startswith("held"):
-            problems.append("%s: claimed held, with no note" % name)
         elif claim in counts:
             counts[claim] += 1
         print("%-12s %s" % (claim, name))
     for problem in problems:
         print("problem: " + problem)
-    print("coverage: %d old cases: %d settled by a module test, %d by a case block, %d held, %d unreachable; %d problems"
-          % (len(old), counts["module"], counts["case"], counts["held"], counts["unreachable"], len(problems)))
+    print("coverage: %d old cases: %d settled by a module test, %d by a case block, %d unreachable; %d problems"
+          % (len(old), counts["module"], counts["case"], counts["unreachable"], len(problems)))
     return 1 if problems else 0
 
 

@@ -92,7 +92,6 @@ static unsigned char claim_of(core_str_t names, size_t index) {
     core_str_t line = lbcase_line_of(names, index + 1);
     if (core_str_find(line, core_str_from_cstr(" module")) != CORE_NPOS) return LBCASE_BY_MODULE;
     if (core_str_find(line, core_str_from_cstr(" case")) != CORE_NPOS) return LBCASE_BY_CASE;
-    if (core_str_find(line, core_str_from_cstr(" held")) != CORE_NPOS) return LBCASE_BY_HELD;
     return core_str_find(line, core_str_from_cstr(" unreachable")) != CORE_NPOS ? LBCASE_BY_NOTE : LBCASE_BY_NOTHING;
 }
 
@@ -124,8 +123,6 @@ static void start_block(scan_state *state, core_str_t word, core_str_t note) {
         state->result->unknown_names++;
     } else if (core_str_starts_with(note, core_str_from_cstr("unreachable"))) {
         state->result->settled[state->block] = LBCASE_BY_NOTE;
-    } else if (core_str_starts_with(note, core_str_from_cstr("held"))) {
-        state->result->settled[state->block] = LBCASE_BY_HELD;
     }
 }
 

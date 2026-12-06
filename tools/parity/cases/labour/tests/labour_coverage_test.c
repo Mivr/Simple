@@ -35,8 +35,7 @@ static void t_every_old_labourtool_case_is_settled(ctest_t *test) {
 static void t_the_three_kinds_of_settling_are_counted(ctest_t *test) {
     CHECK(test, lbcase_coverage_scan(&coverage, names()));
     CHECK_EQ_U64(test, settled_by(LBCASE_BY_MODULE), 7);
-    CHECK_EQ_U64(test, settled_by(LBCASE_BY_CASE), 38);
-    CHECK_EQ_U64(test, settled_by(LBCASE_BY_HELD), 4);
+    CHECK_EQ_U64(test, settled_by(LBCASE_BY_CASE), 42);
     CHECK_EQ_U64(test, settled_by(LBCASE_BY_NOTE), 11);
 }
 

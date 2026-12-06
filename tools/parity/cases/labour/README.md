@@ -5,7 +5,7 @@ The labour cases of the parity proof of `plan/wave5/port.md` section 6 (6.1 to 6
 settled by name, the sweeps of the seven `labour` actions, the state compared after every case, and the coverage of the old tests. No case
 touches the network, a deployed server, its log or its credentials; callers are the fixture emails of `tools/parity/keys` (`caller01` to
 `caller05`; `raw:garbage` and no credential for the listing checks). The package has no accepted difference: no entry is needed in
-`tools/parity/accepted`. **It has one defect, found and held, not accepted: see "The held group".**
+`tools/parity/accepted`. The one defect it found (the approval day missing from the report's schedule line) was fixed in `view_report` in the same task.
 
 ## How a case is judged (BB2)
 
@@ -18,7 +18,7 @@ The old and new sides cannot be one program, so the old side's answer is committ
 - `labour_old_<group>_test` links the old runner and old dump (`tools/dump/new/golden:golden_old`), regenerates every case of the group and
   requires the committed transcript and dump byte for byte. `labour_old_seeds_test` proves the seeds (below) and each `data/base_*.dump`.
 - `labour_new_<group>_test` links the new runner and dump, converts the same seed (BA1's list), runs the case and passes the old golden and the
-  new result through `casecmp_run` with an empty list of accepted differences. The group `held` has no new test.
+  new result through `casecmp_run` with an empty list of accepted differences. 
 - To write the goldens again: build `lbcase_golden_old`; `lbcase_golden_old group <group>` prints a group's bundle, `lbcase_golden_old base <seed>` a base dump
   (write the bases first and build again, the program embeds them).
 - `coverage.py <repository root>` reads the old and new test sources and checks the `module` claims below and the markers of the other claims;
@@ -56,12 +56,11 @@ The case clock is 2026-12-01 12:00 local unless a case sets its own (`at`); the 
 - `sweep_scene`: the sweeps of `contracts`, `set_contract`, `set_role`, `report`, `coverage`, `approve_schedule`, `export` of the golden `tools/list`, on the `scene` seed
 - `scene_args`: `args_shape_and_names`, `args_set_contract_order`, `args_set_contract_days`, `args_set_contract_requires`, `args_set_role`, `args_report`, `args_coverage`, `args_approve_export`, `range_of_thirty_one_nights`
 - `scene_contract`: `contract_change_keeps_given`, `contract_same_again_unchanged`, `contract_person_cannot_change`, `contract_overlap_first_shared_day`, `contract_kind_without_hours`, `role_set_clear_stay`
-- `scene_examples`: `example_owner_record`, `example_set_contract`, `example_set_role_and_list`, `example_approve`, `approve_refusal_example`, `example_export_schedule`
-- `scene_schedule`: `approve_stages_rows`, `approve_after_the_month_started`, `approve_month_without_shifts`, `export_without_approval`, `export_hours_declared_only`, `export_quotes_a_semicolon`
+- `scene_examples`: `example_owner_record`, `example_set_contract`, `example_set_role_and_list`, `example_approve`, `approve_refusal_example`, `example_export_schedule`, `report_example`
+- `scene_schedule`: `approve_stages_rows`, `approve_after_the_month_started`, `approve_month_without_shifts`, `approval_stages_rows`, `approval_after_the_month_started`, `export_keeps_the_approved_rows`, `export_without_approval`, `export_hours_declared_only`, `export_quotes_a_semicolon`
 - `scene_report`: `report_whole_team`, `report_person_without_contract`, `report_range_with_to_month`, `report_default_month`, `report_unconfirmed_past_nights`, `report_period_not_ended`
 - `scene_coverage`: `coverage_night_without_receipts`, `coverage_default_range`
 - `busy`: `busy_report_cut_at_the_budget`, `busy_next_page_starts_at_the_cut`
-- `held`: `held_approval_stages_rows`, `held_approval_after_the_month_started`, `held_export_keeps_the_approved_rows`, `held_report_example`
 - `sweep_full_a`: the sweeps of `contracts`, `set_contract` of the golden `tools/list`, on the `full` seed
 - `sweep_full_b`: the sweeps of `set_role`, `report` of the golden `tools/list`, on the `full` seed
 - `sweep_full_c`: the sweeps of `coverage`, `approve_schedule` of the golden `tools/list`, on the `full` seed
@@ -69,21 +68,12 @@ The case clock is 2026-12-01 12:00 local unless a case sets its own (`at`); the 
 
 Every target stays under 5 s in the sanitizer build.
 
-## The held group: a defect, not an accepted difference
-
-The report prints the schedule line of an approved month as `Schedule 2026-11: approved 2026-10-28 by Alex Example; unchanged since.` on the old side and as
-`Schedule 2026-11: approved by Alex Example; unchanged since.` on the new side (`view_report`; the day is `contracts_approved_on`, which T613f made; `decisions.md`, notes
-of T613f, "Left"). It is the only difference found: every other line of the four held cases is equal, and so are the dumps. It is not in Appendix B, so it is not an
-accepted difference. The four cases of `cases/held/` hold the old tests that print it (`report_example` and three schedule tests); `labour_old_held_test` proves the old side's text,
-and the new side's test is left out, so that the tree stays green. When `view_report` prints the day, add `held` to `labour_new_<group>_test` (one line in `tools/parity/cases/labour/BUCK`
-and a test source) and move the four names from `held` to `case` in `data/labourtool_names.txt`.
-
 ## Coverage of the old `labourtool` tests (BB1)
 
 `data/labourtool_names.txt` lists the 60 old tests with how each is settled: `module` (the new test of the same name in `systems/venue/staff/{ask_labour,view_report,view_records,contracts,labourwatch}`
 holds every expected string), `case` (a block `# labourtool_<suite>/<name>` with `# expect` lines in a case, whose strings occur in the golden reply; `#` matches digits, `~` a run
-of characters without a backslash), `held` (the same, in a case of the held group) or `unreachable` (a note in the block). `labour_coverage_test` checks the `case`, `held` and `unreachable` ones;
-`coverage.py` checks the `module` ones and prints the counts: **60 old tests: 7 module, 38 case, 4 held, 11 unreachable**. The three tests of the toolset table that a client can see are settled by
+of characters without a backslash), `unreachable` (a note in the block). `labour_coverage_test` checks the `case` and `unreachable` ones;
+`coverage.py` checks the `module` ones and prints the counts: **60 old tests: 7 module, 42 case, 11 unreachable**. The three tests of the toolset table that a client can see are settled by
 `tools_and_initialize`, where the new `tools/list` holds the old `labour` entry byte for byte.
 
 ### module (7)
@@ -96,7 +86,7 @@ of characters without a backslash), `held` (the same, in a case of the held grou
 - `labourtool_coverage/high_turnover_per_staff_hour_fails`
 - `labourtool_examples/coverage_example`
 
-### case (38)
+### case (42)
 
 - `labourtool_args/the_shape_of_the_arguments_comes_first` (`args_shape_and_names.case`)
 - `labourtool_args/set_contract_checks_each_argument_in_schema_order` (`args_set_contract_order.case`)
@@ -117,6 +107,7 @@ of characters without a backslash), `held` (the same, in a case of the held grou
 - `labourtool_examples/the_owner_record_is_added` (`example_owner_record.case`)
 - `labourtool_examples/set_contract_example` (`example_set_contract.case`)
 - `labourtool_examples/set_role_and_list_examples` (`example_set_role_and_list.case`)
+- `labourtool_examples/report_example` (`report_example.case`)
 - `labourtool_examples/export_schedule_example` (`example_export_schedule.case`)
 - `labourtool_examples/approve_example` (`example_approve.case`)
 - `labourtool_examples/approve_refusal_example` (`approve_refusal_example.case`)
@@ -128,7 +119,10 @@ of characters without a backslash), `held` (the same, in a case of the held grou
 - `labourtool_report/a_period_that_has_not_ended_says_so_and_has_no_norm_finding` (`report_period_not_ended.case`)
 - `labourtool_report/a_long_report_is_cut_at_the_budget_and_continues_with_offset` (`busy_report_cut_at_the_budget.case`)
 - `labourtool_report/the_next_page_starts_where_the_cut_was` (`busy_next_page_starts_at_the_cut.case`)
+- `labourtool_schedule/an_approval_stages_the_rows_then_approves` (`approval_stages_rows.case`)
+- `labourtool_schedule/an_approval_after_the_month_started_is_late` (`approval_after_the_month_started.case`)
 - `labourtool_schedule/a_month_without_declared_shifts_is_refused` (`approve_month_without_shifts.case`)
+- `labourtool_schedule/the_schedule_export_keeps_the_approved_rows_after_a_change` (`export_keeps_the_approved_rows.case`)
 - `labourtool_schedule/a_month_without_approval_exports_the_header_and_not_approved` (`export_without_approval.case`)
 - `labourtool_schedule/the_hours_export_holds_declared_shifts_and_periods_only` (`export_hours_declared_only.case`)
 - `labourtool_schedule/a_field_with_a_semicolon_is_quoted` (`export_quotes_a_semicolon.case`)
@@ -136,13 +130,6 @@ of characters without a backslash), `held` (the same, in a case of the held grou
 - `labourtool_table/every_schema_is_a_closed_object_without_action` (`tools_and_initialize.case`)
 - `labourtool_table/shared_properties_have_one_sub_schema` (`tools_and_initialize.case`)
 - `labourtool_table/the_merged_family_schema_lists_and_runs` (`tools_and_initialize.case`)
-
-### held (4)
-
-- `labourtool_examples/report_example` (`held_report_example.case`)
-- `labourtool_schedule/an_approval_stages_the_rows_then_approves` (`held_approval_stages_rows.case`)
-- `labourtool_schedule/an_approval_after_the_month_started_is_late` (`held_approval_after_the_month_started.case`)
-- `labourtool_schedule/the_schedule_export_keeps_the_approved_rows_after_a_change` (`held_export_keeps_the_approved_rows.case`)
 
 ### unreachable (11)
 

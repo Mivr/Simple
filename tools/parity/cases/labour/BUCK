@@ -49,15 +49,11 @@ c_embed(name = "case_busy_report_cut_at_the_budget", src = "cases/busy/busy_repo
 
 c_embed(name = "case_notes_unreachable", src = "cases/empty/notes_unreachable.case", symbol = "lbcase_case_notes_unreachable", max_bytes = 262144)
 
-c_embed(name = "case_held_approval_after_the_month_started", src = "cases/held/held_approval_after_the_month_started.case", symbol = "lbcase_case_held_approval_after_the_month_started", max_bytes = 262144)
-
-c_embed(name = "case_held_approval_stages_rows", src = "cases/held/held_approval_stages_rows.case", symbol = "lbcase_case_held_approval_stages_rows", max_bytes = 262144)
-
-c_embed(name = "case_held_export_keeps_the_approved_rows", src = "cases/held/held_export_keeps_the_approved_rows.case", symbol = "lbcase_case_held_export_keeps_the_approved_rows", max_bytes = 262144)
-
-c_embed(name = "case_held_report_example", src = "cases/held/held_report_example.case", symbol = "lbcase_case_held_report_example", max_bytes = 262144)
-
 c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initialize.case", symbol = "lbcase_case_tools_and_initialize", max_bytes = 262144)
+
+c_embed(name = "case_approval_after_the_month_started", src = "cases/scene/approval_after_the_month_started.case", symbol = "lbcase_case_approval_after_the_month_started", max_bytes = 262144)
+
+c_embed(name = "case_approval_stages_rows", src = "cases/scene/approval_stages_rows.case", symbol = "lbcase_case_approval_stages_rows", max_bytes = 262144)
 
 c_embed(name = "case_approve_after_the_month_started", src = "cases/scene/approve_after_the_month_started.case", symbol = "lbcase_case_approve_after_the_month_started", max_bytes = 262144)
 
@@ -109,6 +105,8 @@ c_embed(name = "case_example_set_role_and_list", src = "cases/scene/example_set_
 
 c_embed(name = "case_export_hours_declared_only", src = "cases/scene/export_hours_declared_only.case", symbol = "lbcase_case_export_hours_declared_only", max_bytes = 262144)
 
+c_embed(name = "case_export_keeps_the_approved_rows", src = "cases/scene/export_keeps_the_approved_rows.case", symbol = "lbcase_case_export_keeps_the_approved_rows", max_bytes = 262144)
+
 c_embed(name = "case_export_quotes_a_semicolon", src = "cases/scene/export_quotes_a_semicolon.case", symbol = "lbcase_case_export_quotes_a_semicolon", max_bytes = 262144)
 
 c_embed(name = "case_export_without_approval", src = "cases/scene/export_without_approval.case", symbol = "lbcase_case_export_without_approval", max_bytes = 262144)
@@ -116,6 +114,8 @@ c_embed(name = "case_export_without_approval", src = "cases/scene/export_without
 c_embed(name = "case_range_of_thirty_one_nights", src = "cases/scene/range_of_thirty_one_nights.case", symbol = "lbcase_case_range_of_thirty_one_nights", max_bytes = 262144)
 
 c_embed(name = "case_report_default_month", src = "cases/scene/report_default_month.case", symbol = "lbcase_case_report_default_month", max_bytes = 262144)
+
+c_embed(name = "case_report_example", src = "cases/scene/report_example.case", symbol = "lbcase_case_report_example", max_bytes = 262144)
 
 c_embed(name = "case_report_period_not_ended", src = "cases/scene/report_period_not_ended.case", symbol = "lbcase_case_report_period_not_ended", max_bytes = 262144)
 
@@ -169,8 +169,6 @@ c_embed(name = "golden_scene_coverage", src = "data/golden/scene_coverage.old", 
 
 c_embed(name = "golden_busy", src = "data/golden/busy.old", symbol = "lbcase_golden_busy", max_bytes = 8388608)
 
-c_embed(name = "golden_held", src = "data/golden/held.old", symbol = "lbcase_golden_held", max_bytes = 8388608)
-
 c_embed(name = "golden_sweep_full_a", src = "data/golden/sweep_full_a.old", symbol = "lbcase_golden_sweep_full_a", max_bytes = 8388608)
 
 c_embed(name = "golden_sweep_full_b", src = "data/golden/sweep_full_b.old", symbol = "lbcase_golden_sweep_full_b", max_bytes = 8388608)
@@ -199,11 +197,9 @@ c_library(
         ":case_busy_next_page_starts_at_the_cut",
         ":case_busy_report_cut_at_the_budget",
         ":case_notes_unreachable",
-        ":case_held_approval_after_the_month_started",
-        ":case_held_approval_stages_rows",
-        ":case_held_export_keeps_the_approved_rows",
-        ":case_held_report_example",
         ":case_tools_and_initialize",
+        ":case_approval_after_the_month_started",
+        ":case_approval_stages_rows",
         ":case_approve_after_the_month_started",
         ":case_approve_month_without_shifts",
         ":case_approve_refusal_example",
@@ -229,10 +225,12 @@ c_library(
         ":case_example_set_contract",
         ":case_example_set_role_and_list",
         ":case_export_hours_declared_only",
+        ":case_export_keeps_the_approved_rows",
         ":case_export_quotes_a_semicolon",
         ":case_export_without_approval",
         ":case_range_of_thirty_one_nights",
         ":case_report_default_month",
+        ":case_report_example",
         ":case_report_period_not_ended",
         ":case_report_person_without_contract",
         ":case_report_range_with_to_month",
@@ -269,7 +267,6 @@ c_library(
         ":golden_scene_report",
         ":golden_scene_coverage",
         ":golden_busy",
-        ":golden_held",
         ":golden_sweep_full_a",
         ":golden_sweep_full_b",
         ":golden_sweep_full_c",
@@ -394,8 +391,6 @@ c_test(name = "labour_new_scene_coverage_test", srcs = ["tests/labour_new_scene_
 c_test(name = "labour_old_busy_test", srcs = ["tests/labour_old_busy_test.c"], deps = [":old_check"])
 
 c_test(name = "labour_new_busy_test", srcs = ["tests/labour_new_busy_test.c"], deps = [":new_check"])
-
-c_test(name = "labour_old_held_test", srcs = ["tests/labour_old_held_test.c"], deps = [":old_check"])
 
 c_test(name = "labour_old_sweep_full_a_test", srcs = ["tests/labour_old_sweep_full_a_test.c"], deps = [":old_check"])
 

@@ -12,7 +12,6 @@
 #include "tools/parity/cases/labour/golden_scene_report.h"
 #include "tools/parity/cases/labour/golden_scene_coverage.h"
 #include "tools/parity/cases/labour/golden_busy.h"
-#include "tools/parity/cases/labour/golden_held.h"
 #include "tools/parity/cases/labour/golden_sweep_full_a.h"
 #include "tools/parity/cases/labour/golden_sweep_full_b.h"
 #include "tools/parity/cases/labour/golden_sweep_full_c.h"
@@ -36,7 +35,6 @@ static const golden_row rows[] = {
     {"scene_report", lbcase_golden_scene_report, &lbcase_golden_scene_report_len},
     {"scene_coverage", lbcase_golden_scene_coverage, &lbcase_golden_scene_coverage_len},
     {"busy", lbcase_golden_busy, &lbcase_golden_busy_len},
-    {"held", lbcase_golden_held, &lbcase_golden_held_len},
     {"sweep_full_a", lbcase_golden_sweep_full_a, &lbcase_golden_sweep_full_a_len},
     {"sweep_full_b", lbcase_golden_sweep_full_b, &lbcase_golden_sweep_full_b_len},
     {"sweep_full_c", lbcase_golden_sweep_full_c, &lbcase_golden_sweep_full_c_len},

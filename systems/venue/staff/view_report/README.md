@@ -53,10 +53,9 @@ report pages every line after its head; the coverage range every night line afte
 
 ## Changed readings (the old text, the new one, why)
 
-- **The schedule line has no date.** Old: `Schedule 2026-11: approved 2026-10-28 by Ana Petrova; unchanged since.` New:
-  `Schedule 2026-11: approved by Ana Petrova; unchanged since.` The approval record of the catalog (`staff_approval`) has no
-  `decided_utc` (D11, T610a), so the date cannot be printed. A parity case that approves a schedule and then reports it needs an
-  accepted difference or a catalog field; reported to the lead.
+- **The schedule line has its date again (T618c).** `Schedule 2026-11: approved 2026-10-28 by Ana Petrova; unchanged since.` The day is
+  `contracts_approved_on` (T613f), printed by `words_put_date`; an approval the book holds no day for prints `approved by` without one (the old
+  code always had a day).
 - **A missing money copy counts no night.** Old: no fiscal slice, every register `incomplete` and the text `a fiscal device this system
   cannot see`. New: `contracts_coverage` refuses a missing copy (T613a), so the night reads `no receipts.` and a range does not count
   it. With a copy, an incomplete register names the unmirrored devices active that night by label; the old fallback text stays for

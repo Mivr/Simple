@@ -1,14 +1,11 @@
-case held-approval-after-the-month-started
+case approval-stages-rows
 at 1793203200
-# labourtool_schedule/an_approval_after_the_month_started_is_late held the new report prints "approved by" without the approval day
+# labourtool_schedule/an_approval_stages_the_rows_then_approves
 call token:caller01 labour.set_contract {"person":2,"kind":"part_time","daily_hours":4,"start_date":"2026-10-01","reference_months":1,"period_start":"2026-11","break_minutes":30,"register_date":"2026-10-01","medical_date":"2026-10-01"}
 call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000002","position":"Bar","person":2,"start_time":"22:00","end_time":"06:00"}
 call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000005","position":"Bar","person":2}
 call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000004","position":"Bar","person":3,"start_time":"22:00","end_time":"06:00"}
-at 1793689200
-ticks 6
 call token:caller01 approve_schedule {"month":"2026-11"}
-# expect Approved the schedule of 2026-11: 2 shifts, 15:00 planned.\nApproved after the month started.\n
+# expect Approved the schedule of 2026-11: 2 shifts, 15:00 planned.\n
 call token:caller01 labour.report {"month":"2026-11","person":2}
-# expect Schedule 2026-11: approved 2026-11-03 by Alex Example (after the month started); unchanged since.\n
-# expect Findings: APPROVED_LATE 2026-11 (rule 14).\n
+# expect Schedule 2026-11: approved 2026-10-28 by Alex Example; unchanged since.\n

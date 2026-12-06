@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "tools/parity/cases/labour/case_approval_after_the_month_started.h"
+#include "tools/parity/cases/labour/case_approval_stages_rows.h"
 #include "tools/parity/cases/labour/case_approve_after_the_month_started.h"
 #include "tools/parity/cases/labour/case_approve_month_without_shifts.h"
 #include "tools/parity/cases/labour/case_approve_refusal_example.h"
@@ -29,15 +31,13 @@
 #include "tools/parity/cases/labour/case_example_set_contract.h"
 #include "tools/parity/cases/labour/case_example_set_role_and_list.h"
 #include "tools/parity/cases/labour/case_export_hours_declared_only.h"
+#include "tools/parity/cases/labour/case_export_keeps_the_approved_rows.h"
 #include "tools/parity/cases/labour/case_export_quotes_a_semicolon.h"
 #include "tools/parity/cases/labour/case_export_without_approval.h"
-#include "tools/parity/cases/labour/case_held_approval_after_the_month_started.h"
-#include "tools/parity/cases/labour/case_held_approval_stages_rows.h"
-#include "tools/parity/cases/labour/case_held_export_keeps_the_approved_rows.h"
-#include "tools/parity/cases/labour/case_held_report_example.h"
 #include "tools/parity/cases/labour/case_notes_unreachable.h"
 #include "tools/parity/cases/labour/case_range_of_thirty_one_nights.h"
 #include "tools/parity/cases/labour/case_report_default_month.h"
+#include "tools/parity/cases/labour/case_report_example.h"
 #include "tools/parity/cases/labour/case_report_period_not_ended.h"
 #include "tools/parity/cases/labour/case_report_person_without_contract.h"
 #include "tools/parity/cases/labour/case_report_range_with_to_month.h"
@@ -135,12 +135,20 @@ const lbcase_def lbcase_cases[] = {
      lbcase_case_approve_refusal_example, &lbcase_case_approve_refusal_example_len, NULL, "-scene"},
     {"scene_examples", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
      lbcase_case_example_export_schedule, &lbcase_case_example_export_schedule_len, NULL, "-scene"},
+    {"scene_examples", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
+     lbcase_case_report_example, &lbcase_case_report_example_len, NULL, "-scene"},
     {"scene_schedule", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
      lbcase_case_approve_stages_rows, &lbcase_case_approve_stages_rows_len, NULL, "-scene"},
     {"scene_schedule", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
      lbcase_case_approve_after_the_month_started, &lbcase_case_approve_after_the_month_started_len, NULL, "-scene"},
     {"scene_schedule", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
      lbcase_case_approve_month_without_shifts, &lbcase_case_approve_month_without_shifts_len, NULL, "-scene"},
+    {"scene_schedule", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
+     lbcase_case_approval_stages_rows, &lbcase_case_approval_stages_rows_len, NULL, "-scene"},
+    {"scene_schedule", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
+     lbcase_case_approval_after_the_month_started, &lbcase_case_approval_after_the_month_started_len, NULL, "-scene"},
+    {"scene_schedule", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
+     lbcase_case_export_keeps_the_approved_rows, &lbcase_case_export_keeps_the_approved_rows_len, NULL, "-scene"},
     {"scene_schedule", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
      lbcase_case_export_without_approval, &lbcase_case_export_without_approval_len, NULL, "-scene"},
     {"scene_schedule", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
@@ -167,14 +175,6 @@ const lbcase_def lbcase_cases[] = {
      lbcase_case_busy_report_cut_at_the_budget, &lbcase_case_busy_report_cut_at_the_budget_len, NULL, "-busy"},
     {"busy", LBCASE_BUSY, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
      lbcase_case_busy_next_page_starts_at_the_cut, &lbcase_case_busy_next_page_starts_at_the_cut_len, NULL, "-busy"},
-    {"held", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
-     lbcase_case_held_approval_stages_rows, &lbcase_case_held_approval_stages_rows_len, NULL, "-scene"},
-    {"held", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
-     lbcase_case_held_approval_after_the_month_started, &lbcase_case_held_approval_after_the_month_started_len, NULL, "-scene"},
-    {"held", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
-     lbcase_case_held_export_keeps_the_approved_rows, &lbcase_case_held_export_keeps_the_approved_rows_len, NULL, "-scene"},
-    {"held", LBCASE_SCENE, LBCASE_FROM_FILE, LBCASE_COMPARE_STEPS,
-     lbcase_case_held_report_example, &lbcase_case_held_report_example_len, NULL, "-scene"},
     {"sweep_full_a", LBCASE_FULL, LBCASE_FROM_SWEEP, LBCASE_COMPARE_STEPS,
      NULL, NULL, "labour.contracts", "-full"},
     {"sweep_full_a", LBCASE_FULL, LBCASE_FROM_SWEEP, LBCASE_COMPARE_STEPS,
@@ -205,7 +205,6 @@ static const char *const group_names[] = {
     "scene_report",
     "scene_coverage",
     "busy",
-    "held",
     "sweep_full_a",
     "sweep_full_b",
     "sweep_full_c",
