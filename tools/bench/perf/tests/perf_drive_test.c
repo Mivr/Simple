@@ -5,12 +5,12 @@
 #include "lib/sim/simfs/simfs.h"
 #include "tools/bench/perf/perf.h"
 
-enum { SIM_FILES = 8, SIM_DATA = 67108864, REPORT_BYTES = 1024, SHARED_GROUP = 8388608 };
+enum { SIM_FILES = 8, SIM_STORE = 150994944, REPORT_BYTES = 1024, SHARED_GROUP = 8388608 };
 
 static perf_drive_room room;
 static case_file file;
 static simfs_t simulated;
-static _Alignas(16) unsigned char store[SIM_DATA + 1048576];
+static _Alignas(16) unsigned char store[SIM_STORE];
 static char report_room[REPORT_BYTES];
 
 static const char two_adds[] =
@@ -32,9 +32,10 @@ static perf_counts simulated_read(void *context) {
 static perf_rc drive_text(const char *text) {
     char why_room[256];
     core_buf_t why;
-    size_t need = simfs_storage_bytes(SIM_FILES, SIM_DATA);
-    if (!core_buf_init(&why, why_room, sizeof why_room) || need > sizeof store ||
-        !simfs_init(&simulated, store, need, SIM_FILES, SIM_DATA) ||
+    size_t disk = (size_t)perf_sim_disk_bytes(room.root, 0);
+    size_t need = disk == 0 ? 0 : simfs_storage_bytes(SIM_FILES, disk);
+    if (!core_buf_init(&why, why_room, sizeof why_room) || need == 0 || need > sizeof store ||
+        !simfs_init(&simulated, store, need, SIM_FILES, disk) ||
         case_read(&file, core_str_from_cstr(text), &why) != CASE_OK) {
         return PERF_E_ARG;
     }
@@ -94,6 +95,7 @@ static void t_a_group_out_of_range_is_refused(ctest_t *test) {
 
 static void t_a_disk_left_below_the_push_mark_is_reported(ctest_t *test) {
     uint64_t mark = hostsim_push_mark(&clubd_root_config);
+    CHECK(test, simfs_storage_bytes(SIM_FILES, mark) <= sizeof store);
     CHECK(test, simfs_init(&simulated, store, simfs_storage_bytes(SIM_FILES, mark), SIM_FILES, mark));
     CHECK(test, perf_sim_room_kept(simfs_port(&simulated), NULL));
     CHECK(test, simfs_init(&simulated, store, simfs_storage_bytes(SIM_FILES, mark - 1u), SIM_FILES, mark - 1u));

@@ -9,7 +9,7 @@
 
 enum {
     KIT_FILES = 8,
-    KIT_DATA = PARITY_NEW_KIT_DATA,
+    KIT_DATA = PARITY_NEW_DISK_MOST,
     KIT_STORE = KIT_DATA + 65536,
     KIT_OLD_FILES = 2,
     KIT_OLD_DATA = 262144,
@@ -57,8 +57,9 @@ parity_new_runner *newkit_runner(void) {
 }
 
 bool newkit_fresh_files(void) {
-    size_t need = simfs_storage_bytes(KIT_FILES, KIT_DATA);
-    return need != 0 && need <= sizeof store && simfs_init(&sim, store, need, KIT_FILES, KIT_DATA);
+    size_t disk = parity_new_disk_bytes();
+    size_t need = disk == 0 ? 0 : simfs_storage_bytes(KIT_FILES, disk);
+    return need != 0 && need <= sizeof store && simfs_init(&sim, store, need, KIT_FILES, disk);
 }
 
 ports_kfs_t newkit_files(void) {

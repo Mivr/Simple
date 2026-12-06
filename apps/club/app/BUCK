@@ -105,6 +105,18 @@ _DEPS = [
 ]
 
 c_library(
+    name = "disk",
+    srcs = ["tests/club_disk.c"],
+    headers = ["tests/club_disk.h"],
+    exported_deps = [
+        "//lib/drv/root:root",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/simfs:simfs",
+    ],
+    visibility = ["//apps/club/clubd/..."],
+)
+
+c_library(
     name = "kit",
     srcs = ["tests/club_kit.c"],
     headers = ["tests/club_kit.h"],
@@ -140,6 +152,7 @@ c_test(name = "club_host_test", srcs = ["tests/club_host_test.c"], deps = _DEPS 
 
 c_test(name = "club_start_test", srcs = ["tests/club_start_test.c"], deps = [
     ":app",
+    ":disk",
     "//lib/sim/hostsim:hostsim",
     "//lib/sim/simfs:simfs",
     "//systems/front/mcp/catalog:catalog",

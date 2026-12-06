@@ -18,7 +18,7 @@ static char tool_body[BODY_BYTES];
 
 bool kit_ready(const char *credentials) {
     hostsim_config given = {.root = &clubd_root_config, .credentials = credentials};
-    return hostsim_init(&kit_sim, &given);
+    return club_disk_ready(&given) && hostsim_init(&kit_sim, &given);
 }
 
 bool kit_quiet(void) {

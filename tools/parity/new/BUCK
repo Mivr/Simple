@@ -97,7 +97,11 @@ _KIT = [
     ":newkit",
 ]
 
-c_test(name = "new_run_test", srcs = ["tests/new_run_test.c"], deps = _KIT + ["//systems/front/mcp/catalog:catalog"])
+c_test(name = "new_run_test", srcs = ["tests/new_run_test.c"], deps = _KIT + [
+    "//apps/club/clubd:root",
+    "//lib/sim/simfs:simfs",
+    "//systems/front/mcp/catalog:catalog",
+])
 
 c_test(name = "new_access_test", srcs = ["tests/new_access_test.c"], deps = _KIT)
 

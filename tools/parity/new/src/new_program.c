@@ -6,7 +6,7 @@
 #include "tools/parity/new/src/new_files.h"
 
 enum {
-    SIM_STORE = PARITY_NEW_SIM_DATA + 1048576,
+    SIM_STORE = PARITY_NEW_DISK_MOST + 1048576,
     OLD_STORE = PARITY_NEW_OLD_DATA + 1048576,
     DIRECTORY_MODE = 0700
 };
@@ -96,12 +96,13 @@ static parity_new_exit run_real(char **arguments, core_buf_t *report) {
 }
 
 static bool open_simulated(const char *seed) {
-    size_t need = simfs_storage_bytes(PARITY_NEW_SIM_FILES, PARITY_NEW_SIM_DATA);
+    size_t disk = parity_new_disk_bytes();
+    size_t need = disk == 0 ? 0 : simfs_storage_bytes(PARITY_NEW_SIM_FILES, disk);
     size_t old_need = simfs_storage_bytes(PARITY_NEW_OLD_FILES, PARITY_NEW_OLD_DATA);
     if (need == 0 || need > sizeof sim_store || old_need == 0 || old_need > sizeof old_store) {
         return false;
     }
-    if (!simfs_init(&sim, sim_store, need, PARITY_NEW_SIM_FILES, PARITY_NEW_SIM_DATA) ||
+    if (!simfs_init(&sim, sim_store, need, PARITY_NEW_SIM_FILES, disk) ||
         !simfs_init(&old_sim, old_store, old_need, PARITY_NEW_OLD_FILES, PARITY_NEW_OLD_DATA)) {
         return false;
     }

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "apps/club/app/tests/club_disk.h"
 #include "apps/club/clubd/clubd_root.h"
 #include "lib/sim/hostsim/hostsim.h"
 

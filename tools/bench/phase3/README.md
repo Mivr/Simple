@@ -56,7 +56,7 @@ The load average is written beside every timed figure into `<work>/load.txt`.
 - `tests/test_processes.py`: `test_old_and_new_run_as_two_processes` (two pids, both pinned to the core, old before
   new), old and new code never in one program, a failing program or a refused call stops the measurement.
 - `tests/test_eventfile.py`, `tests/test_cases.py`: calls, steps and COMMIT shares; the workloads.
-- C: `phase3_plan_test` (the pinned bounds and marks, six tick bindings, a name for every kind),
+- C: `phase3_plan_test` (the pinned bounds and marks, fifteen tick bindings, a name for every kind),
   `phase3_replay_test` and `phase3_old_test` (on `tests/data/small.raw` and `small.dlog`, written by the two runners
   from `tests/data/small.case`), `phase3_new_program_test`, `phase3_old_program_test`. `small.raw` replays only on the
   application that wrote it (ruling BF2): after any change of `apps/club/app` or a system's subsystems it is written

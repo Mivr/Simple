@@ -1,6 +1,8 @@
 #include <string.h>
 
+#include "apps/club/clubd/clubd_root.h"
 #include "ctest/ctest.h"
+#include "lib/sim/simfs/simfs.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "tools/parity/new/tests/newkit.h"
 
@@ -113,7 +115,15 @@ static void t_a_runner_without_files_refuses_the_case(ctest_t *test) {
     CHECK_EQ_I64(test, parity_new_run(newkit_runner(), kept, &spare), PARITY_NEW_E_ARG);
 }
 
+static void t_the_disk_is_the_push_mark_and_the_file_room(ctest_t *test) {
+    uint64_t mark = hostsim_push_mark(&clubd_root_config);
+    CHECK(test, mark > HOSTSIM_DATA_BYTES);
+    CHECK_EQ_U64(test, parity_new_disk_bytes(), mark + PARITY_NEW_FILE_ROOM);
+    CHECK(test, simfs_storage_bytes(8, parity_new_disk_bytes()) <= PARITY_NEW_DISK_MOST + 65536u);
+}
+
 CTEST_SUITE("new_run",
+            {"the_disk_is_the_push_mark_and_the_file_room", t_the_disk_is_the_push_mark_and_the_file_room},
             {"a_case_runs_on_the_new_app", t_a_case_runs_on_the_new_app},
             {"same_case_twice_same_transcript", t_same_case_twice_same_transcript},
             {"keeps_the_new_file", t_keeps_the_new_file},

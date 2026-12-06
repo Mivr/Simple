@@ -84,8 +84,10 @@ derived by hand). 4.8's figures are predictions with Money at 8,388,608 and Outs
 | `P` | 68,247,896 | 95,510,872 | 42,041,688 |
 
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
-`P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so `club_start_test` gives the simulator a data area of
-88 MiB.
+`P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts
+the club gives the simulator its own data area from the test kit `:disk` (`tests/club_disk.c`): `hostsim_push_mark` of the
+configuration plus 16 MiB for the run (`club_disk_bytes`), in storage of at most 128 MiB; `club_disk_fault` and `club_disk_room`
+put the simulator's disk faults on that area (`the_simulated_disk_is_the_push_mark_and_the_run`).
 
 ## Tests
 
@@ -95,4 +97,4 @@ derived by hand). 4.8's figures are predictions with Money at 8,388,608 and Outs
 | `club_routes_test` | every route in order, counts per pair, each removed route's finding, the serve slots, `signin.fetch_now` |
 | `club_tables_test` | `every_tool_is_declared_once_and_run_by_one_action` (`declare_tables_check`, D44), the list against every `declare.rows` table in system order, a list without a Money or the sync table, the check's texts, the own system numbers |
 | `club_host_test` | `every_outlet_has_a_binding`, each binding through the root's rules, `http.refused`, the blob notices, the HTTPS answers, the clock inputs, the marks, the template's sizes, `the_template_memory_fits_a_replay` |
-| `club_start_test` | the template and bindings start under `hostsim`, stop, and the file replays the same |
+| `club_start_test` | the disk from the configuration, the template and bindings start under `hostsim`, stop, and the file replays the same |
