@@ -37,7 +37,7 @@ another module is copied.
   an empty account label prints "account N"), with the facts `bankbook_account_label` and `fiscal_device_label`.
 - The text of the old `UNKNOWN` state names the module (bankbook, fiscal, invoices, recon, shifts, monthend) by item; this table is private to the view.
 - Nothing in this set is padded: `aligned_lines_follow_the_column` (month_test) checks that no line carries leading or doubled spaces,
-  so the `rows_column + 10` rule has no row to apply to here; it belongs to `view_export`.
+  so the `rows_column + 10` rule has no row to apply to here; `view_export` has none either (T649f).
 
 ## Tests and fuzz
 

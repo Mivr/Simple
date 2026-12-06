@@ -60,6 +60,7 @@ void books_labels_put_person(rows *builder, books_labels_keys keys, const money_
 const char *books_labels_vendor_word(uint8_t vendor);
 const char *books_labels_register_word(uint8_t register_kind);
 const char *books_labels_kind_word(uint8_t kind);
+core_str_t books_labels_invoice_kind_word(uint8_t kind);
 void books_labels_put_rate(rows *builder, uint8_t key, uint16_t rate);
 void books_labels_put_held(rows *builder, books_labels_keys keys, const books_labels_held *held);
 void books_labels_put_waiver(rows *builder, books_labels_keys keys, const books_labels_waiver *waiver);

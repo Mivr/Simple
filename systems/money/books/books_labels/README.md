@@ -16,6 +16,10 @@ view and passed in: `bankbook_account_label`, `fiscal_device_label`, `fiscal_rep
 - `books_labels_put_person`: 0 is "nobody", a named person is the name, else "person N".
 - `books_labels_vendor_word`, `books_labels_register_word`, `books_labels_kind_word`: the words of a plain number; anything past
   the table is "other", and every kind but VAT (2) is "payments".
+- `books_labels_invoice_kind_word`: the purchase kind as the old export wrote it ("invoice", "credit_note", "debit_note",
+  "proforma"); 0 and anything past the table are empty. Used by `view_export`. The same names live in
+  `systems/money/invoices/invoices_lines`, a helper of the invoices subsystem that the books may not use (evborders
+  "helper-used-outside"); the one-place fix is to move the names into the shared `money_invoices`, outside this task's paths.
 - `books_labels_put_rate`: a VAT rate in hundredths as "20.00".
 - `books_labels_put_held`: the both-held text of one kind: the kind word, then the reports joined with " and " ("printed (journal)",
   "printed (file N[, checked][, N figure(s) to check])", "Z sum Z a-b (n)", "Z sum, no Z reports", each with " in BGN" for lev),
@@ -32,6 +36,6 @@ The old texts differ: booktool (`booktool_put_label`) prints an empty label for 
 
 ## Tests
 
-`books_labels_test` (names, words, rate) and `books_labels_held_test` (held and waiver texts). `tests/mutate.sh` mutates every
+`books_labels_test` (names, words, invoice kinds, rate) and `books_labels_held_test` (held and waiver texts). `tests/mutate.sh` mutates every
 guard; each mutant fails one of them. No fuzz: the library takes plain values from the views, and the views' own fuzz models cover
 the texts it builds.

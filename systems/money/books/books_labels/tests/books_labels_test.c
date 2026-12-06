@@ -83,6 +83,21 @@ static void t_words_name_vendors_registers_and_kinds(ctest_t *test) {
     CHECK_EQ_STR(test, books_labels_kind_word(BOOKS_LABELS_REPORT_BOTH), "payments");
 }
 
+static bool kind_is(uint8_t kind, const char *word) {
+    core_str_t named = books_labels_invoice_kind_word(kind);
+    return named.len == strlen(word) && memcmp(named.ptr, word, named.len) == 0;
+}
+
+static void t_invoice_kinds_have_their_old_names(ctest_t *test) {
+    CHECK(test, kind_is(0, ""));
+    CHECK(test, kind_is(1, "invoice"));
+    CHECK(test, kind_is(2, "credit_note"));
+    CHECK(test, kind_is(3, "debit_note"));
+    CHECK(test, kind_is(4, "proforma"));
+    CHECK(test, kind_is(5, ""));
+    CHECK(test, kind_is(255, ""));
+}
+
 static void t_a_rate_has_two_decimals(ctest_t *test) {
     books_labels_put_rate(begin(), 1, 2000);
     CHECK_EQ_STR(test, end(), "20.00");
@@ -100,4 +115,5 @@ CTEST_SUITE("books_labels",
     {"a_device_without_a_label_is_numbered", t_a_device_without_a_label_is_numbered},
     {"a_person_is_a_name_a_number_or_nobody", t_a_person_is_a_name_a_number_or_nobody},
     {"words_name_vendors_registers_and_kinds", t_words_name_vendors_registers_and_kinds},
+    {"invoice_kinds_have_their_old_names", t_invoice_kinds_have_their_old_names},
     {"a_rate_has_two_decimals", t_a_rate_has_two_decimals})

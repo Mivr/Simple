@@ -36,6 +36,7 @@ person_nobody@books_labels_names.c@    if (person == 0u) {@    if (person == 9u)
 person_name@books_labels_names.c@    if (name.len > 0u) {@    if (name.ptr != NULL) {
 vendor_past@books_labels_names.c@books_labels_vendors[vendor] : "other";@books_labels_vendors[vendor] : "daisy";
 register_past@books_labels_names.c@books_labels_registers[register_kind] : "other";@books_labels_registers[register_kind] : "bar";
+invoice_kind_past@books_labels_names.c@return core_str_from_cstr(kind < count ? books_labels_invoice_kinds[kind] : "");@return core_str_from_cstr(kind < count ? books_labels_invoice_kinds[kind] : "proforma");
 kind_vat@books_labels_names.c@kind == BOOKS_LABELS_REPORT_VAT ? "vat"@kind != BOOKS_LABELS_REPORT_PAYMENTS ? "vat"
 rate_cents@books_labels_names.c@(char)('0' + rate % BOOKS_LABELS_TENS), 0}@(char)('0' + rate % BOOKS_LABELS_HUNDRED), 0}
 printed_journal@books_labels_held.c@    if (report->file == 0u) {@    if (report->file == 1u) {

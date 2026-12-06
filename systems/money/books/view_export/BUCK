@@ -1,0 +1,105 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "view_export",
+    srcs = glob(["src/*.c"]),
+    headers = ["view_export.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/euro:euro",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+        "//lib/view/words:words",
+        "//systems/money/books/books_labels:books_labels",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/books/fiscal:fiscal",
+        "//systems/money/books/monthcheck:monthcheck",
+        "//systems/money/books/monthend:monthend",
+        "//systems/money/books/recon:recon",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/view_export_bench.c", "tests/view_export_seed.c"],
+    headers = ["tests/view_export_bench.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":view_export",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_library(
+    name = "world",
+    srcs = ["tests/view_export_world.c"],
+    headers = ["tests/view_export_world.h"],
+    exported_deps = [":bench"],
+)
+
+c_test(
+    name = "view_export_basic_test",
+    srcs = ["tests/view_export_basic_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "view_export_month_test",
+    srcs = ["tests/view_export_month_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "view_export_bank_test",
+    srcs = ["tests/view_export_bank_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "view_export_cash_test",
+    srcs = ["tests/view_export_cash_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "view_export_purchases_test",
+    srcs = ["tests/view_export_purchases_test.c"],
+    deps = [":world"],
+)
+
+c_library(
+    name = "model",
+    srcs = glob(["tests/view_export_model*.c"]),
+    headers = ["tests/view_export_model.h"],
+    deps = [
+        "//lib/fmt/euro:euro",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/words:words",
+    ],
+    exported_deps = [":view_export"],
+)
+
+c_library(
+    name = "seed",
+    srcs = ["tests/view_export_fuzz_seed.c", "tests/view_export_fuzz_world.c"],
+    headers = ["tests/view_export_fuzz_seed.h"],
+    exported_deps = [":bench"],
+)
+
+c_fuzz(
+    name = "view_export_fuzz",
+    srcs = ["tests/view_export_fuzz.c"],
+    deps = [":bench", ":model", ":seed", "//lib/rt/evtest:evtest"],
+)
