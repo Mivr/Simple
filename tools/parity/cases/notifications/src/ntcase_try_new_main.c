@@ -33,6 +33,14 @@ static size_t read_case(const char *path) {
     return fclose(stream) == 0 ? length : 0;
 }
 
+static void explain(const ntcase_new_work *run) {
+    const convert_report *report = &run->runner.seeder.report;
+    fprintf(stderr, "convert: result %d seq %llu type 0x%04x system %u kind %u field %s value %llu\n", (int)report->result,
+            (unsigned long long)report->old_seq, (unsigned)report->old_type, (unsigned)report->system, (unsigned)report->kind,
+            report->field == NULL ? "-" : report->field, (unsigned long long)report->value);
+    fprintf(stderr, "runner: %s\n", parity_new_rc_text(run->run_result));
+}
+
 int main(int count, char **arguments) {
     ntcase_seed seed;
     ntcase_new_rc result;
@@ -44,11 +52,7 @@ int main(int count, char **arguments) {
     length = read_case(arguments[1]);
     result = length == 0 ? NTCASE_NEW_ARG : ntcase_new_run_text(&work, seed, (core_str_t){case_room, length});
     if (result != NTCASE_NEW_OK) {
-        const convert_report *report = &work.runner.seeder.report;
-        fprintf(stderr, "convert: result %d seq %llu type 0x%04x system %u kind %u field %s value %llu\n", (int)report->result,
-                (unsigned long long)report->old_seq, (unsigned)report->old_type, (unsigned)report->system, (unsigned)report->kind,
-                report->field == NULL ? "-" : report->field, (unsigned long long)report->value);
-        fprintf(stderr, "runner: %s\n", parity_new_rc_text(work.run_result));
+        explain(&work);
         return fail("the new side failed:", ntcase_new_rc_text(result), EXIT_FAILED);
     }
     block = ntcase_new_block(&work);
