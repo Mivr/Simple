@@ -1,0 +1,9 @@
+case position-known-name
+at 1796119200
+# shifttool_position/a_known_name_changes_its_pay_or_stays
+call token:caller01 set_position {"name":"BARMAN","pay_cents":7500}
+# expect Changed position barman (id 1).\n  1 | barman | EUR 75.00\n
+call token:caller01 set_position {"name":"barman"}
+# expect Unchanged: position barman (id 1).\n  1 | barman | EUR 75.00\n
+call token:caller01 set_position {"name":"barman","pay_cents":7500}
+# expect Unchanged: position barman (id 1).\n  1 | barman | EUR 75.00\n

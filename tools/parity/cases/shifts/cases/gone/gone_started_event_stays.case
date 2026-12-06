@@ -1,0 +1,7 @@
+case gone-started-event-stays
+at 1796119200
+# shifttool_freeze/a_started_event_gone_from_the_calendar_stays_listed
+call token:caller01 list_shifts {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33"}
+# expect 1 event, 4 shifts, 3 open.\n2026-12-04 Fri 22:00-05:00 | (removed from the calendar) | series none | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (~1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+call token:caller01 list_shifts {"date":"2026-12-04"}
+# expect 2 events on 2026-12-04, 4 shifts, 3 open.\n

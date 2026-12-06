@@ -1,0 +1,6 @@
+case assign-overlap-reported
+at 1796119200
+# shifttool_assign/an_overlap_with_another_event_is_allowed_and_reported
+call token:caller01 add_shift {"event_id":"3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99","position":"door","person":2}
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"host","person":2}
+# expect Assigned Sam Sample (~2) to host 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | Sam Sample (~2) | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\nOverlap: Sam Sample (~2) is also on door 1 23:00-03:00 at Late Lounge on 2026-12-04 (event 3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99).\n

@@ -1,0 +1,8 @@
+case freeze-who-worked-filled-in
+at 1796119200
+# shifttool_freeze/who_worked_is_still_filled_in_after_the_start
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1}
+at 1796416200
+ticks 1
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"host","person":4}
+# expect   host 1 | 21:30-05:00 | Jo Placeholder (~4) | EUR 65.00\n

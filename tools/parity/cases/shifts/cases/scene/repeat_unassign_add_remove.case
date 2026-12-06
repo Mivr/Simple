@@ -1,0 +1,15 @@
+case repeat-unassign-add-remove
+at 1796119200
+# shifttool_repeat/unassign_add_and_remove_repeated
+call token:caller01 add_shift {"event_id":"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00","position":"door","person":1}
+call token:caller01 add_shift {"event_id":"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00","position":"door","person":1}
+# expect Refused: Alex Example (~1) is already on door 1 of this event.\n
+call token:caller01 unassign_shift {"event_id":"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00","person":1}
+call token:caller01 unassign_shift {"event_id":"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00","person":1}
+# expect Alex Example (~1) has no shift on this event\n
+call token:caller01 remove_shift {"event_id":"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00","position":"door"}
+# expect Removed door 1.\n
+call token:caller01 remove_shift {"event_id":"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00","position":"door"}
+# expect no open door shift on this event; give slot, or use add_shift\n
+call token:caller01 remove_shift {"event_id":"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00","position":"door","slot":1}
+# expect Refused: this event has no door 1.\n

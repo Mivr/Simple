@@ -1,0 +1,48 @@
+== sweep-shifts-list_positions-full transcript
+case sweep-shifts-list_positions-full
+1 0 0 positions.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 0 positions.\n
+6 1 unknown argument zz_unknown; the tool takes no arguments\n
+== sweep-shifts-list_positions-full dump
+=2159
+== sweep-shifts-set_position-full transcript
+case sweep-shifts-set_position-full
+1 1 give name, or id\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give name, or id\n
+6 1 unknown argument zz_unknown; the arguments are id, name, pay_cents\n
+7 1 id must be an integer from 1 to 32\n
+8 1 id must be an integer from 1 to 32\n
+9 1 id must be an integer from 1 to 32\n
+10 1 id must be an integer from 1 to 32\n
+11 1 id must be an integer from 1 to 32\n
+12 1 id must be an integer from 1 to 32\n
+13 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+14 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+15 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+16 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+17 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+18 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+19 1 pay_cents must be an integer from 0 to 1000000, or null\n
+20 1 pay_cents must be an integer from 0 to 1000000, or null\n
+21 1 pay_cents must be an integer from 0 to 1000000, or null\n
+22 1 pay_cents must be an integer from 0 to 1000000, or null\n
+23 1 pay_cents must be an integer from 0 to 1000000, or null\n
+24 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+25 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+26 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+27 1 id must be an integer from 1 to 32\n
+28 1 id: no position with that id\n
+29 1 id: no position with that id\n
+30 1 id must be an integer from 1 to 32\n
+31 1 pay_cents must be an integer from 0 to 1000000, or null\n
+32 1 give name, or id\n
+33 1 give name, or id\n
+34 1 pay_cents must be an integer from 0 to 1000000, or null\n
+== sweep-shifts-set_position-full dump
+=2159

@@ -1,0 +1,80 @@
+== sweep-shifts-list-full transcript
+case sweep-shifts-list-full
+1 0 0 events from 2025-10-08 to 2025-10-14, 0 shifts, 0 open.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 0 events from 2025-10-08 to 2025-10-14, 0 shifts, 0 open.\n
+6 1 unknown argument zz_unknown; the arguments are event_id, date, from_date, to_date, person, offset\n
+7 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+8 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+9 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+10 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+11 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+12 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+13 1 date must be a date YYYY-MM-DD\n
+14 1 date must be a date YYYY-MM-DD\n
+15 1 date must be a date YYYY-MM-DD\n
+16 1 date must be a date YYYY-MM-DD\n
+17 1 date must be a date YYYY-MM-DD\n
+18 1 date must be a date YYYY-MM-DD\n
+19 1 from_date must be a date YYYY-MM-DD\n
+20 1 from_date must be a date YYYY-MM-DD\n
+21 1 from_date must be a date YYYY-MM-DD\n
+22 1 from_date must be a date YYYY-MM-DD\n
+23 1 from_date must be a date YYYY-MM-DD\n
+24 1 from_date must be a date YYYY-MM-DD\n
+25 1 to_date must be a date YYYY-MM-DD\n
+26 1 to_date must be a date YYYY-MM-DD\n
+27 1 to_date must be a date YYYY-MM-DD\n
+28 1 to_date must be a date YYYY-MM-DD\n
+29 1 to_date must be a date YYYY-MM-DD\n
+30 1 to_date must be a date YYYY-MM-DD\n
+31 1 person must be a person id or an email\n
+32 1 person must be a person id or an email\n
+33 1 person must be a person id or an email\n
+34 1 person must be a person id or an email\n
+35 1 person must be a person id or an email\n
+36 1 offset must be an integer, 0 or more\n
+37 1 offset must be an integer, 0 or more\n
+38 1 offset must be an integer, 0 or more\n
+39 1 offset must be an integer, 0 or more\n
+40 1 offset must be an integer, 0 or more\n
+41 1 offset must be an integer, 0 or more\n
+42 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+43 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+44 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+45 1 date must be a date YYYY-MM-DD\n
+46 1 date must be a date YYYY-MM-DD\n
+47 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+48 1 from_date must be a date YYYY-MM-DD\n
+49 1 from_date must be a date YYYY-MM-DD\n
+50 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+51 1 to_date must be a date YYYY-MM-DD\n
+52 1 to_date must be a date YYYY-MM-DD\n
+53 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+54 1 person must be a person id or an email\n
+55 1 person must be a person id or an email\n
+56 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+57 1 offset must be an integer, 0 or more\n
+58 0 0 events from 2025-10-08 to 2025-10-14, 0 shifts, 0 open.\n
+== sweep-shifts-list-full dump
+=2159
+== sweep-shifts-mine-full transcript
+case sweep-shifts-mine-full
+1 0 0 upcoming shifts for Caller 01 (#1).\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 0 upcoming shifts for Caller 01 (#1).\n
+6 1 unknown argument zz_unknown; the arguments are offset\n
+7 1 offset must be an integer, 0 or more\n
+8 1 offset must be an integer, 0 or more\n
+9 1 offset must be an integer, 0 or more\n
+10 1 offset must be an integer, 0 or more\n
+11 1 offset must be an integer, 0 or more\n
+12 1 offset must be an integer, 0 or more\n
+13 1 offset must be an integer, 0 or more\n
+14 0 0 upcoming shifts for Caller 01 (#1).\n
+== sweep-shifts-mine-full dump
+=2159

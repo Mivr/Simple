@@ -1,0 +1,9 @@
+case defaults-clear
+at 1796119200
+# shifttool_defaults/an_empty_list_clears_and_clearing_again_is_unchanged
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":[]}
+# expect Cleared the default shifts of Velvet Nights (series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d).\n2 planned events of this series follow it.\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":[]}
+# expect Unchanged: Velvet Nights (series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) has no default shifts.\n2 planned events of this series follow it.\n
+call token:caller01 list_shifts {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33"}
+# expect 1 event, 0 shifts, 0 open.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  no shifts\n

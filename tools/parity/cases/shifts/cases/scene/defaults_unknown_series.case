@@ -1,0 +1,5 @@
+case defaults-unknown-series
+at 1796119200
+# shifttool_defaults/a_series_the_calendar_does_not_know_is_refused
+call token:caller01 set_default_shifts {"series_id":"00000000-0000-4000-8000-000000000001","shifts":[{"position":"dj"}]}
+# expect Refused: the series is not in the calendar.\n

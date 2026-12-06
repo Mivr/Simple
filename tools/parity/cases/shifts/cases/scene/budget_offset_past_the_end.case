@@ -1,0 +1,7 @@
+case budget-offset-past-the-end
+at 1796119200
+# shifttool_budget/an_offset_past_the_end_shows_only_the_count
+call token:caller01 list_shifts {"offset":3}
+# expect 3 events from 2026-12-01 to 2026-12-07, 4 shifts, 4 open.\n
+call token:caller01 list_default_shifts {"offset":1}
+# expect 1 series with default shifts.\n

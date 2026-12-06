@@ -1,0 +1,5 @@
+case time-spring-change
+at 1796119200
+# shifttool_time/the_spring_change_keeps_wall_clock_times
+call token:caller01 add_shift {"date":"2027-03-27","position":"barman","start_time":"21:00","end_time":"06:00"}
+# expect Added barman 1.\n2027-03-27 Sat 22:00-06:00 | Spring Forward | series none | event a1000000-0000-4000-8000-000000000001\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00 | added\n

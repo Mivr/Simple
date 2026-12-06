@@ -1,0 +1,6 @@
+case repeat-held-slot-wins
+at 1796119200
+# shifttool_repeat/the_held_slot_wins_over_another_open_slot_of_that_position
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","slot":2,"person":1}
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1}
+# expect Unchanged: Alex Example (~1) is already on barman 2.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | Alex Example (~1) | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n

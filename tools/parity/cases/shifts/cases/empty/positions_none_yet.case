@@ -1,0 +1,5 @@
+case positions-none-yet
+at 1796119200
+# shifttool_position/positions_are_listed_by_id the second half: no positions
+call token:caller01 list_positions {}
+# expect 0 positions.\n

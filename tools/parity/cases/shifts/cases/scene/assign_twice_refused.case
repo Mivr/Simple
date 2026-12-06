@@ -1,0 +1,6 @@
+case assign-twice-refused
+at 1796119200
+# shifttool_assign/the_same_person_twice_on_one_event_is_refused
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1}
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"host","person":1}
+# expect Refused: Alex Example (~1) is already on barman 1 of this event.\n

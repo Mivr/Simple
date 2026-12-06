@@ -1,0 +1,149 @@
+== defaults-clear-scene transcript
+case defaults-clear-scene
+1 0 Cleared the default shifts of Velvet Nights (series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d).\n2 planned events of this series follow it.\n
+2 0 Unchanged: Velvet Nights (series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) has no default shifts.\n2 planned events of this series follow it.\n
+3 0 1 event, 0 shifts, 0 open.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  no shifts\n
+== defaults-clear-scene dump
+=309
+-1
++shifts.counts events=0 series=0 notes=0 rejected=0 unapplied=0
+-4
+=5
+== defaults-leaving-person-kept-scene transcript
+case defaults-leaving-person-kept-scene
+1 0 Assigned Sam Sample (#2) to barman 2.\n2026-12-11 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | Sam Sample (#2) | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 0 Set the default shifts of Velvet Nights (series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d).\nVelvet Nights | series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d | 2 lines, 3 shifts | since 2026-12-01\n  barman x1 | start -60 | end +60 | EUR 70.00\n  security x2 | start -15 | end +0 | no pay\n2 planned events of this series follow it.\nKept outside the set:\n  2026-12-11 | Velvet Friday | event 7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10 | barman 2 | Sam Sample (#2)\n
+3 0 1 event on 2026-12-11, 4 shifts, 3 open.\n2026-12-11 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | Sam Sample (#2) | EUR 70.00 | kept\n  security 1 | 21:45-05:00 | OPEN | no pay\n  security 2 | 21:45-05:00 | OPEN | no pay\n
+== defaults-leaving-person-kept-scene dump
+=309
+-1
++shifts.defaults series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d since=1796119200 lines=2 heads=3
+-1
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=0 position=1 count=1 start_offset=-60 end_offset=60
+-1
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=1 position=3 count=2 start_offset=-15 end_offset=0
+-1
++shifts.event id=7e1d2c3b4a5946879a6b5c4d3e2f1a10 start=0 end=0 state=1 rows=1
+-1
++shifts.row event=7e1d2c3b4a5946879a6b5c4d3e2f1a10 position=1 slot=2 flags=0 person=2 start_offset=-60 end_offset=60 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== defaults-listed-by-series-event-date-scene transcript
+case defaults-listed-by-series-event-date-scene
+1 0 1 series with default shifts.\nVelvet Nights | series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d | 3 lines, 4 shifts | since 2026-12-01\n  barman x2 | start -60 | end +60 | EUR 70.00\n  host x1 | start -30 | end +0 | EUR 65.00\n  security x1 | start -15 | end +0 | no pay\n
+2 0 1 series with default shifts.\nVelvet Nights | series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d | 3 lines, 4 shifts | since 2026-12-01\n  barman x2 | start -60 | end +60 | EUR 70.00\n  host x1 | start -30 | end +0 | EUR 65.00\n  security x1 | start -15 | end +0 | no pay\n
+3 0 0 series with default shifts: Quiet Sundays (series 1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f) has none.\n
+4 1 the event has no series\n
+== defaults-listed-by-series-event-date-scene dump
+=319
+== defaults-same-set-unchanged-scene transcript
+case defaults-same-set-unchanged-scene
+1 0 Unchanged: the default shifts of Velvet Nights (series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) are already these.\nVelvet Nights | series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d | 3 lines, 4 shifts | since 2026-12-01\n  barman x2 | start -60 | end +60 | EUR 70.00\n  host x1 | start -30 | end +0 | EUR 65.00\n  security x1 | start -15 | end +0 | no pay\n2 planned events of this series follow it.\n
+== defaults-same-set-unchanged-scene dump
+=319
+== defaults-staged-then-committed-scene transcript
+case defaults-staged-then-committed-scene
+1 0 Set the default shifts of Quiet Sundays (series 1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f).\nQuiet Sundays | series 1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f | 2 lines, 3 shifts | since 2026-12-01\n  barman x1 | start -60 | end +60 | EUR 70.00\n  security x2 | start -15 | end +0 | no pay\n0 planned events of this series follow it.\n
+2 0 2 series with default shifts.\nQuiet Sundays | series 1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f | 2 lines, 3 shifts | since 2026-12-01\n  barman x1 | start -60 | end +60 | EUR 70.00\n  security x2 | start -15 | end +0 | no pay\nVelvet Nights | series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d | 3 lines, 4 shifts | since 2026-12-01\n  barman x2 | start -60 | end +60 | EUR 70.00\n  host x1 | start -30 | end +0 | EUR 65.00\n  security x1 | start -15 | end +0 | no pay\n
+== defaults-staged-then-committed-scene dump
+=309
++shifts.defaults series=1c2d3e4f5a6b4c7d8e9f0a1b2c3d4e5f since=1796119200 lines=2 heads=3
++shifts.line series=1c2d3e4f5a6b4c7d8e9f0a1b2c3d4e5f index=0 position=1 count=1 start_offset=-60 end_offset=60
++shifts.line series=1c2d3e4f5a6b4c7d8e9f0a1b2c3d4e5f index=1 position=3 count=2 start_offset=-15 end_offset=0
+=4
+-1
++shifts.counts events=0 series=2 notes=0 rejected=0 unapplied=0
+=5
+== defaults-ten-lines-scene transcript
+case defaults-ten-lines-scene
+1 0 Set the default shifts of Velvet Nights (series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d).\nVelvet Nights | series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d | 10 lines, 12 shifts | since 2026-12-01\n  barman x1 | start +0 | end +0 | EUR 70.00\n  host x1 | start +0 | end +0 | EUR 65.00\n  security x1 | start +0 | end +0 | no pay\n  door x1 | start +0 | end +0 | EUR 60.00\n  dj x1 | start +0 | end +0 | EUR 90.00\n  barman x1 | start +0 | end +0 | EUR 70.00\n  host x1 | start +0 | end +0 | EUR 65.00\n  security x1 | start +0 | end +0 | no pay\n  door x1 | start +0 | end +0 | EUR 60.00\n  dj x3 | start +0 | end -30 | EUR 90.00\n2 planned events of this series follow it.\n
+== defaults-ten-lines-scene dump
+=309
+-1
++shifts.defaults series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d since=1796119200 lines=10 heads=12
+-1
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=0 position=1 count=1 start_offset=0 end_offset=0
+-1
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=1 position=2 count=1 start_offset=0 end_offset=0
+-1
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=2 position=3 count=1 start_offset=0 end_offset=0
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=3 position=4 count=1 start_offset=0 end_offset=0
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=4 position=5 count=1 start_offset=0 end_offset=0
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=5 position=1 count=1 start_offset=0 end_offset=0
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=6 position=2 count=1 start_offset=0 end_offset=0
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=7 position=3 count=1 start_offset=0 end_offset=0
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=8 position=4 count=1 start_offset=0 end_offset=0
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=9 position=5 count=3 start_offset=0 end_offset=-30
+=6
+== defaults-unknown-series-scene transcript
+case defaults-unknown-series-scene
+1 1 Refused: the series is not in the calendar.\n
+== defaults-unknown-series-scene dump
+=313
+-1
++shifts.counts events=0 series=1 notes=0 rejected=1 unapplied=0
+=5
+== freeze-cancelled-header-scene transcript
+case freeze-cancelled-header-scene
+1 0 1 event, 0 shifts, 0 open.\n2026-12-13 Sun 18:00-22:00 | Quiet Sunday (cancelled) | series none | event a1000000-0000-4000-8000-000000000004\n  no shifts\n
+== freeze-cancelled-header-scene dump
+=319
+== freeze-keeps-started-event-scene transcript
+case freeze-keeps-started-event-scene
+1 0 Assigned Alex Example (#1) to barman 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 0 
+3 0 1 event, 4 shifts, 3 open.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+4 0 Set the default shifts of Velvet Nights (series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d).\nVelvet Nights | series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d | 1 line, 1 shift | since 2026-12-01\n  dj x1 | start +0 | end +0 | EUR 90.00\n1 planned event of this series follows it.\n
+5 0 1 event, 4 shifts, 3 open.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+6 0 1 event on 2026-12-11, 1 shift, 1 open.\n2026-12-11 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10\n  dj 1 | 22:00-05:00 | OPEN | EUR 90.00\n
+== freeze-keeps-started-event-scene dump
+=309
+-1
++shifts.defaults series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d since=1796119200 lines=1 heads=1
+-1
++shifts.line series=9a8b7c6d5e4f4a3b8c2d1e0f9a8b7c6d index=0 position=5 count=1 start_offset=0 end_offset=0
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=1796414400 end=1796439600 state=2 rows=4
+-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=1 flags=6 person=1 start_offset=-60 end_offset=60 pay_cents=7000
+-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=2 flags=6 person=0 start_offset=-60 end_offset=60 pay_cents=7000
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=2 slot=1 flags=6 person=0 start_offset=-30 end_offset=0 pay_cents=6500
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=3 slot=1 flags=6 person=0 start_offset=-15 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== freeze-new-pay-planned-only-scene transcript
+case freeze-new-pay-planned-only-scene
+1 0 Assigned Alex Example (#1) to barman 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 0 
+3 0 Changed position barman (id 1).\n  1 | barman | EUR 75.00\n
+4 0 1 event, 4 shifts, 3 open.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+5 0 1 event on 2026-12-11, 4 shifts, 4 open.\n2026-12-11 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10\n  barman 1 | 21:00-06:00 | OPEN | EUR 75.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 75.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+== freeze-new-pay-planned-only-scene dump
+=304
+-1
++shifts.position number=1 pay_cents=7500 name="barman"
+=8
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=1796414400 end=1796439600 state=2 rows=4
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=1 flags=6 person=1 start_offset=-60 end_offset=60 pay_cents=7000
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=2 flags=6 person=0 start_offset=-60 end_offset=60 pay_cents=7000
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=2 slot=1 flags=6 person=0 start_offset=-30 end_offset=0 pay_cents=6500
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=3 slot=1 flags=6 person=0 start_offset=-15 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== freeze-who-worked-filled-in-scene transcript
+case freeze-who-worked-filled-in-scene
+1 0 Assigned Alex Example (#1) to barman 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 0 
+3 0 Assigned Jo Placeholder (#4) to host 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | Jo Placeholder (#4) | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+== freeze-who-worked-filled-in-scene dump
+=313
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=1796414400 end=1796439600 state=2 rows=4
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=1 flags=6 person=1 start_offset=-60 end_offset=60 pay_cents=7000
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=2 flags=6 person=0 start_offset=-60 end_offset=60 pay_cents=7000
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=2 slot=1 flags=6 person=4 start_offset=-30 end_offset=0 pay_cents=6500
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=3 slot=1 flags=6 person=0 start_offset=-15 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5

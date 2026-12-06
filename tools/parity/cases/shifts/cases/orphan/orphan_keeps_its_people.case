@@ -1,0 +1,9 @@
+case orphan-keeps-its-people
+at 1796119200
+# shifttool_assign/an_orphan_keeps_its_people_until_unassigned adapted: the seed has Alex on barman 1 and Sam on host 1 of the dropped Friday
+call token:caller01 list_shifts {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33"}
+# expect 1 event, 2 shifts, 0 open.\n(no date) | (removed from the calendar) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | no times | Alex Example (~1) | EUR 70.00 | kept\n  host 1 | no times | Sam Sample (~2) | EUR 65.00 | note: guest list | kept\n
+call token:caller01 unassign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","person":1}
+# expect Unassigned Alex Example (~1) from barman 1.\n(no date) | (removed from the calendar) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  host 1 | no times | Sam Sample (~2) | EUR 65.00 | note: guest list | kept\n
+call token:caller01 unassign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","person":2}
+# expect Unassigned Sam Sample (~2) from host 1.\n(no date) | (removed from the calendar) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  no shifts\n

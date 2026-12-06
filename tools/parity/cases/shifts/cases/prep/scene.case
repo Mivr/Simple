@@ -1,0 +1,14 @@
+case prep-scene
+at 1796119200
+call token:caller01 people.update {"person":1,"name":"Alex Example"}
+call token:caller01 people.update {"person":2,"name":"Sam Sample"}
+call token:caller01 people.update {"person":3,"name":"Kim Sample"}
+call token:caller01 people.update {"person":4,"name":"Jo Placeholder"}
+call token:caller01 people.update {"person":5,"name":"Robin Gone"}
+call token:caller01 people.remove {"person":5}
+call token:caller01 shifts.set_position {"name":"barman","pay_cents":7000}
+call token:caller01 shifts.set_position {"name":"host","pay_cents":6500}
+call token:caller01 shifts.set_position {"name":"security"}
+call token:caller01 shifts.set_position {"name":"door","pay_cents":6000}
+call token:caller01 shifts.set_position {"name":"dj","pay_cents":9000}
+call token:caller01 shifts.set_defaults {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":[{"position":"barman","count":2,"start_offset_min":-60,"end_offset_min":60},{"position":"host","start_offset_min":-30},{"position":"security","start_offset_min":-15}]}

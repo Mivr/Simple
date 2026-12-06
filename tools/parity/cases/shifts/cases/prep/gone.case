@@ -1,0 +1,5 @@
+case prep-gone
+at 1796119200
+call token:caller01 shifts.assign {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1}
+at 1796416200
+ticks 1

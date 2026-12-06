@@ -1,0 +1,148 @@
+== sweep-shifts-assign-full transcript
+case sweep-shifts-assign-full
+1 1 give event_id or date\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give event_id or date\n
+6 1 unknown argument zz_unknown; the arguments are event_id, date, position, slot, person, start_time, end_time, pay_cents, note\n
+7 1 give event_id or date\n
+8 1 give event_id or date\n
+9 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+10 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+11 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+12 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+13 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+14 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+15 1 date must be a date YYYY-MM-DD\n
+16 1 date must be a date YYYY-MM-DD\n
+17 1 date must be a date YYYY-MM-DD\n
+18 1 date must be a date YYYY-MM-DD\n
+19 1 date must be a date YYYY-MM-DD\n
+20 1 date must be a date YYYY-MM-DD\n
+21 1 give event_id or date\n
+22 1 give event_id or date\n
+23 1 give event_id or date\n
+24 1 give event_id or date\n
+25 1 give event_id or date\n
+26 1 give event_id or date\n
+27 1 give event_id or date\n
+28 1 give event_id or date\n
+29 1 give event_id or date\n
+30 1 give event_id or date\n
+31 1 give event_id or date\n
+32 1 give event_id or date\n
+33 1 give event_id or date\n
+34 1 give event_id or date\n
+35 1 give event_id or date\n
+36 1 give event_id or date\n
+37 1 give event_id or date\n
+38 1 give event_id or date\n
+39 1 give event_id or date\n
+40 1 give event_id or date\n
+41 1 give event_id or date\n
+42 1 give event_id or date\n
+43 1 give event_id or date\n
+44 1 give event_id or date\n
+45 1 give event_id or date\n
+46 1 give event_id or date\n
+47 1 give event_id or date\n
+48 1 give event_id or date\n
+49 1 give event_id or date\n
+50 1 give event_id or date\n
+51 1 give event_id or date\n
+52 1 give event_id or date\n
+53 1 give event_id or date\n
+54 1 give event_id or date\n
+55 1 give event_id or date\n
+56 1 give event_id or date\n
+57 1 give event_id or date\n
+58 1 give event_id or date\n
+59 1 give event_id or date\n
+60 1 give event_id or date\n
+61 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+62 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+63 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+64 1 date must be a date YYYY-MM-DD\n
+65 1 date must be a date YYYY-MM-DD\n
+66 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+67 1 give event_id or date\n
+68 1 give event_id or date\n
+69 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+70 1 give event_id or date\n
+71 1 give event_id or date\n
+72 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+73 1 give event_id or date\n
+74 1 give event_id or date\n
+75 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+76 1 give event_id or date\n
+77 1 give event_id or date\n
+78 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+79 1 give event_id or date\n
+80 1 give event_id or date\n
+81 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+82 1 give event_id or date\n
+83 1 give event_id or date\n
+84 1 give event_id or date\n
+85 1 give event_id or date\n
+86 1 give event_id or date\n
+87 1 give event_id or date\n
+88 1 give event_id or date\n
+89 1 give event_id or date\n
+== sweep-shifts-assign-full dump
+=2159
+== sweep-shifts-unassign-full transcript
+case sweep-shifts-unassign-full
+1 1 give event_id or date\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give event_id or date\n
+6 1 unknown argument zz_unknown; the arguments are event_id, date, person, position, slot\n
+7 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+8 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+9 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+10 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+11 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+12 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+13 1 date must be a date YYYY-MM-DD\n
+14 1 date must be a date YYYY-MM-DD\n
+15 1 date must be a date YYYY-MM-DD\n
+16 1 date must be a date YYYY-MM-DD\n
+17 1 date must be a date YYYY-MM-DD\n
+18 1 date must be a date YYYY-MM-DD\n
+19 1 give event_id or date\n
+20 1 give event_id or date\n
+21 1 give event_id or date\n
+22 1 give event_id or date\n
+23 1 give event_id or date\n
+24 1 give event_id or date\n
+25 1 give event_id or date\n
+26 1 give event_id or date\n
+27 1 give event_id or date\n
+28 1 give event_id or date\n
+29 1 give event_id or date\n
+30 1 give event_id or date\n
+31 1 give event_id or date\n
+32 1 give event_id or date\n
+33 1 give event_id or date\n
+34 1 give event_id or date\n
+35 1 give event_id or date\n
+36 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+37 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+38 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+39 1 date must be a date YYYY-MM-DD\n
+40 1 date must be a date YYYY-MM-DD\n
+41 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+42 1 give event_id or date\n
+43 1 give event_id or date\n
+44 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+45 1 give event_id or date\n
+46 1 give event_id or date\n
+47 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+48 1 give event_id or date\n
+49 1 give event_id or date\n
+50 1 give event_id or date\n
+51 1 give event_id or date\n
+== sweep-shifts-unassign-full dump
+=2159

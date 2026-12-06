@@ -1,0 +1,85 @@
+== add-and-remove-one-event-scene transcript
+case add-and-remove-one-event-scene
+1 0 Added barman 3.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 3 | 21:00-06:00 | OPEN | EUR 70.00 | added\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 0 Removed barman 3.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+3 0 Removed host 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+== add-and-remove-one-event-scene dump
+=313
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=0 end=0 state=1 rows=1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=2 slot=1 flags=8 person=0 start_offset=-30 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== add-by-hand-scene transcript
+case add-by-hand-scene
+1 0 Added door 1.\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  door 1 | 18:00-22:00 | OPEN | EUR 60.00 | added\n
+2 0 Added barman 1.\nNote set.\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  barman 1 | 17:30-22:30 | Alex Example (#1) | EUR 70.00 | note: keys at the bar | added\n  door 1 | 18:00-22:00 | OPEN | EUR 60.00 | added\n
+3 0 Added door 2.\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  barman 1 | 17:30-22:30 | Alex Example (#1) | EUR 70.00 | note: keys at the bar | added\n  door 1 | 18:00-22:00 | OPEN | EUR 60.00 | added\n  door 2 | 18:00-22:00 | OPEN | EUR 35.00 | added\n
+== add-by-hand-scene dump
+=313
+-1
++shifts.event id=0d9e7a521c3b4f6d8e2a5b4c3d2e1f00 start=0 end=0 state=1 rows=3
++shifts.row event=0d9e7a521c3b4f6d8e2a5b4c3d2e1f00 position=1 slot=1 flags=3 person=1 start_offset=-30 end_offset=30 pay_cents=-1
++shifts.row event=0d9e7a521c3b4f6d8e2a5b4c3d2e1f00 position=4 slot=1 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=0d9e7a521c3b4f6d8e2a5b4c3d2e1f00 position=4 slot=2 flags=5 person=0 start_offset=0 end_offset=0 pay_cents=3500
++shifts.note event=0d9e7a521c3b4f6d8e2a5b4c3d2e1f00 position=1 slot=1 text="keys at the bar"
++shifts.counts events=1 series=1 notes=1 rejected=0 unapplied=0
+=5
+== add-takes-default-times-scene transcript
+case add-takes-default-times-scene
+1 0 Added host 2.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  host 2 | 21:30-06:00 | OPEN | EUR 65.00 | added\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 0 Added dj 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  host 2 | 21:30-06:00 | OPEN | EUR 65.00 | added\n  security 1 | 21:45-05:00 | OPEN | no pay\n  dj 1 | 22:00-05:00 | OPEN | EUR 90.00 | added\n
+== add-takes-default-times-scene dump
+=313
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=0 end=0 state=1 rows=2
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=2 slot=2 flags=3 person=0 start_offset=-30 end_offset=60 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=5 slot=1 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== remove-a-taken-shift-scene transcript
+case remove-a-taken-shift-scene
+1 0 Assigned Kim Sample (#3) to host 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | Kim Sample (#3) | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 1 Refused: Kim Sample (#3) is on host 1; unassign it first.\n
+3 1 no open host shift on this event; give slot, or use add_shift\n
+4 1 Refused: this event has no host 4.\n
+== remove-a-taken-shift-scene dump
+=313
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=0 end=0 state=1 rows=1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=2 slot=1 flags=0 person=3 start_offset=-30 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=2 unapplied=0
+=5
+== sixteen-shifts-to-an-event-scene transcript
+case sixteen-shifts-to-an-event-scene
+1 0 Added door 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n  door 1 | 22:00-05:00 | OPEN | EUR 60.00 | added\n
+2 0 Added door 2.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n  door 1 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 2 | 22:00-05:00 | OPEN | EUR 60.00 | added\n
+3 0 Added door 3.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n  door 1 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 2 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 3 | 22:00-05:00 | OPEN | EUR 60.00 | added\n
+4 0 Added door 4.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n  door 1 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 2 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 3 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 4 | 22:00-05:00 | OPEN | EUR 60.00 | added\n
+5 0 Added door 5.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n  door 1 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 2 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 3 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 4 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 5 | 22:00-05:00 | OPEN | EUR 60.00 | added\n
+6 0 Added door 6.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n  door 1 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 2 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 3 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 4 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 5 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 6 | 22:00-05:00 | OPEN | EUR 60.00 | added\n
+7 0 Added door 7.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n  door 1 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 2 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 3 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 4 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 5 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 6 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 7 | 22:00-05:00 | OPEN | EUR 60.00 | added\n
+8 0 Added door 8.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n  door 1 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 2 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 3 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 4 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 5 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 6 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 7 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 8 | 22:00-05:00 | OPEN | EUR 60.00 | added\n
+9 0 Added door 9.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n  door 1 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 2 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 3 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 4 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 5 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 6 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 7 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 8 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 9 | 22:00-05:00 | OPEN | EUR 60.00 | added\n
+10 0 Added door 10.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n  door 1 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 2 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 3 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 4 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 5 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 6 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 7 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 8 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 9 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 10 | 22:00-05:00 | OPEN | EUR 60.00 | added\n
+11 0 Added door 11.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n  door 1 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 2 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 3 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 4 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 5 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 6 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 7 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 8 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 9 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 10 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 11 | 22:00-05:00 | OPEN | EUR 60.00 | added\n
+12 0 Added door 12.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n  door 1 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 2 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 3 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 4 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 5 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 6 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 7 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 8 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 9 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 10 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 11 | 22:00-05:00 | OPEN | EUR 60.00 | added\n  door 12 | 22:00-05:00 | OPEN | EUR 60.00 | added\n
+13 1 Refused: this event has 16 shifts already.\n
+== sixteen-shifts-to-an-event-scene dump
+=313
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=0 end=0 state=1 rows=12
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=4 slot=1 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=4 slot=2 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=4 slot=3 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=4 slot=4 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=4 slot=5 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=4 slot=6 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=4 slot=7 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=4 slot=8 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=4 slot=9 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=4 slot=10 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=4 slot=11 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=4 slot=12 flags=1 person=0 start_offset=0 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=1 unapplied=0
+=5

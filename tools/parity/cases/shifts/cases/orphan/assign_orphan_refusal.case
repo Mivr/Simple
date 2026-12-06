@@ -1,0 +1,6 @@
+case assign-orphan-refusal
+at 1796119200
+# shifttool_assign/refusals_of_the_state_module_read_plainly the dropped-event half
+# the first Friday is gone from the calendar; its rows are kept: Alex on barman 1, Sam on host 1
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","slot":1,"person":3}
+# expect Refused: the event is not in the calendar.\n

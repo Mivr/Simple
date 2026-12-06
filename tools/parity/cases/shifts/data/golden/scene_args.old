@@ -1,0 +1,116 @@
+== args-default-set-arguments-scene transcript
+case args-default-set-arguments-scene
+1 1 series_id must be a UUID\n
+2 1 give series_id, event_id or date\n
+3 1 give only one of series_id, event_id and date\n
+4 1 give only one of series_id, event_id and date\n
+5 1 the event has no series\n
+6 1 shifts must be a list of at most 12 lines\n
+7 1 shifts must be a list of at most 12 lines\n
+8 1 shifts must be a list of at most 12 lines\n
+9 1 shifts[0] must be an object with position, count, start_offset_min and end_offset_min\n
+10 1 shifts[1] must be an object with position, count, start_offset_min and end_offset_min\n
+11 1 shifts[0] must be an object with position, count, start_offset_min and end_offset_min\n
+12 1 shifts[0].position: unknown position chef\n
+13 1 shifts[0].count must be an integer from 1 to 12\n
+14 1 shifts[0].count must be an integer from 1 to 12\n
+15 1 shifts[0].start_offset_min must be minutes from -1440 to 1440\n
+16 1 shifts[0].end_offset_min must be minutes from -1440 to 1440\n
+17 1 shifts: at most 12 shifts in all\n
+== args-default-set-arguments-scene dump
+=319
+== args-event-arguments-scene transcript
+case args-event-arguments-scene
+1 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+2 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+3 1 event_id: no such event in the calendar or in the shifts\n
+4 1 date must be a date YYYY-MM-DD\n
+5 1 from_date must be a date YYYY-MM-DD\n
+6 1 to_date must be a date YYYY-MM-DD\n
+7 1 give event_id or date, not both\n
+8 1 give event_id or date\n
+9 1 no event on 2026-12-02\n
+10 1 2 events on 2026-12-04; give event_id: 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33 Velvet Friday; 3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99 Late Lounge\n
+== args-event-arguments-scene dump
+=319
+== args-position-arguments-scene transcript
+case args-position-arguments-scene
+1 1 give name, or id\n
+2 1 give name, or id\n
+3 1 give name or pay_cents to change\n
+4 1 id must be an integer from 1 to 32\n
+5 1 id must be an integer from 1 to 32\n
+6 1 id: no position with that id\n
+7 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+8 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+9 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+10 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+11 1 name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+12 1 pay_cents must be an integer from 0 to 1000000, or null\n
+== args-position-arguments-scene dump
+=319
+== args-ranges-and-combinations-scene transcript
+case args-ranges-and-combinations-scene
+1 1 from_date and to_date must be given together\n
+2 1 from_date and to_date must be given together\n
+3 1 to_date must not be before from_date\n
+4 1 a range holds at most 31 nights\n
+5 1 use event_id, date, or from_date and to_date, each alone or (date or from_date and to_date) with person\n
+6 1 use event_id, date, or from_date and to_date, each alone or (date or from_date and to_date) with person\n
+7 1 use event_id, date, or from_date and to_date, each alone or (date or from_date and to_date) with person\n
+8 1 offset must be an integer, 0 or more\n
+9 1 offset must be an integer, 0 or more\n
+10 1 offset must be an integer, 0 or more\n
+== args-ranges-and-combinations-scene dump
+=319
+== args-shape-and-names-scene transcript
+case args-shape-and-names-scene
+1 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+2 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+3 1 unknown argument from; the arguments are event_id, date, from_date, to_date, person, offset\n
+4 1 unknown argument x; the tool takes no arguments\n
+5 1 unknown argument person; the arguments are offset\n
+6 1 unknown argument start; the arguments are event_id, date, position, slot, person, start_time, end_time, pay_cents, note\n
+7 1 unknown argument who; the arguments are event_id, date, person, position, slot\n
+8 1 unknown argument end; the arguments are event_id, date, position, person, start_time, end_time, pay_cents, note\n
+9 1 unknown argument person; the arguments are event_id, date, position, slot\n
+10 1 unknown argument series; the arguments are series_id, event_id, date, offset\n
+11 1 unknown argument series; the arguments are series_id, event_id, date, shifts\n
+12 1 unknown argument pay; the arguments are id, name, pay_cents\n
+13 1 unknown argument a?b; the arguments are event_id, date, from_date, to_date, person, offset\n
+== args-shape-and-names-scene dump
+=319
+== args-shift-arguments-scene transcript
+case args-shift-arguments-scene
+1 1 position must be a position name; list_positions shows them\n
+2 1 position must be a position name; list_positions shows them\n
+3 1 unknown position chef; list_positions shows them\n
+4 1 slot must be an integer from 1 to 255\n
+5 1 slot must be an integer from 1 to 255\n
+6 1 slot must be an integer from 1 to 255\n
+7 1 person must be a person id or an email\n
+8 1 person must be a person id or an email\n
+9 1 person must be a person id or an email\n
+10 1 person must be a person id or an email\n
+11 1 person: no person with the email nobody@example.com\n
+12 1 start_time must be a local time HH:MM\n
+13 1 end_time must be a local time HH:MM\n
+14 1 end_time must be a local time HH:MM\n
+15 1 pay_cents must be an integer from 0 to 1000000, or null\n
+16 1 pay_cents must be an integer from 0 to 1000000, or null\n
+17 1 pay_cents must be an integer from 0 to 1000000, or null\n
+18 1 note must be text of at most 52 bytes without control characters\n
+19 1 note must be text of at most 52 bytes without control characters\n
+== args-shift-arguments-scene dump
+=319
+== args-unassign-and-default-slots-scene transcript
+case args-unassign-and-default-slots-scene
+1 1 give person, or position and slot\n
+2 1 give person, or position and slot\n
+3 1 give person, or position and slot\n
+4 1 give slot with position\n
+5 1 Jo Placeholder (#4) has no shift on this event\n
+6 1 no open dj shift on this event; give slot, or use add_shift\n
+7 1 no open dj shift on this event; give slot, or use add_shift\n
+== args-unassign-and-default-slots-scene dump
+=319

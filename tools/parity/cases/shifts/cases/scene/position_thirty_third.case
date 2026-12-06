@@ -1,0 +1,34 @@
+case position-thirty-third
+at 1796119200
+# shifttool_position/the_thirty_third_position_is_refused
+call token:caller01 set_position {"name":"helper 6"}
+call token:caller01 set_position {"name":"helper 7"}
+call token:caller01 set_position {"name":"helper 8"}
+call token:caller01 set_position {"name":"helper 9"}
+call token:caller01 set_position {"name":"helper 10"}
+call token:caller01 set_position {"name":"helper 11"}
+call token:caller01 set_position {"name":"helper 12"}
+call token:caller01 set_position {"name":"helper 13"}
+call token:caller01 set_position {"name":"helper 14"}
+call token:caller01 set_position {"name":"helper 15"}
+call token:caller01 set_position {"name":"helper 16"}
+call token:caller01 set_position {"name":"helper 17"}
+call token:caller01 set_position {"name":"helper 18"}
+call token:caller01 set_position {"name":"helper 19"}
+call token:caller01 set_position {"name":"helper 20"}
+call token:caller01 set_position {"name":"helper 21"}
+call token:caller01 set_position {"name":"helper 22"}
+call token:caller01 set_position {"name":"helper 23"}
+call token:caller01 set_position {"name":"helper 24"}
+call token:caller01 set_position {"name":"helper 25"}
+call token:caller01 set_position {"name":"helper 26"}
+call token:caller01 set_position {"name":"helper 27"}
+call token:caller01 set_position {"name":"helper 28"}
+call token:caller01 set_position {"name":"helper 29"}
+call token:caller01 set_position {"name":"helper 30"}
+call token:caller01 set_position {"name":"helper 31"}
+call token:caller01 set_position {"name":"helper 32"}
+call token:caller01 set_position {"name":"one more"}
+# expect Refused: there are 32 positions already; change one with set_position and its id.\n
+call token:caller01 list_positions {}
+# expect 32 positions.\n

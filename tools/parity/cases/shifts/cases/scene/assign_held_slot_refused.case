@@ -1,0 +1,6 @@
+case assign-held-slot-refused
+at 1796119200
+# shifttool_assign/a_shift_held_by_another_is_refused
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1}
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","slot":1,"person":2}
+# expect Refused: barman 1 is taken by Alex Example (~1); unassign it first.\n

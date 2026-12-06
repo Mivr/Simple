@@ -1,0 +1,5 @@
+case freeze-cancelled-header
+at 1796119200
+# shifttool_freeze/a_cancelled_event_says_so_in_its_header adapted: a cancelled event of the scene, not the cancelled Sunday
+call token:caller01 list_shifts {"event_id":"a1000000-0000-4000-8000-000000000004"}
+# expect 1 event, 0 shifts, 0 open.\n2026-12-13 Sun 18:00-22:00 | Quiet Sunday (cancelled) | series none | event a1000000-0000-4000-8000-000000000004\n  no shifts\n

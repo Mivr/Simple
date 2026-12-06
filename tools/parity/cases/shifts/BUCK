@@ -1,0 +1,599 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_binary(
+    name = "cases_dump_old",
+    srcs = ["src/cases_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_library(
+    name = "facts",
+    srcs = ["src/shcase_facts.c"],
+    headers = ["shcase_facts.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/dlog:dlog",
+        "//systems/club/calendar/cal:cal",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+)
+
+c_binary(
+    name = "cases_seed_facts",
+    srcs = ["src/cases_seed_facts_main.c"],
+    deps = [
+        ":facts",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_new",
+    srcs = ["src/cases_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+    ],
+)
+
+c_embed(name = "case_add_and_remove_one_event", src = "cases/scene/add_and_remove_one_event.case", symbol = "shcase_case_add_and_remove_one_event", max_bytes = 262144)
+
+
+c_embed(name = "case_add_by_hand", src = "cases/scene/add_by_hand.case", symbol = "shcase_case_add_by_hand", max_bytes = 262144)
+
+
+c_embed(name = "case_add_takes_default_times", src = "cases/scene/add_takes_default_times.case", symbol = "shcase_case_add_takes_default_times", max_bytes = 262144)
+
+
+c_embed(name = "case_args_default_set_arguments", src = "cases/scene/args_default_set_arguments.case", symbol = "shcase_case_args_default_set_arguments", max_bytes = 262144)
+
+
+c_embed(name = "case_args_event_arguments", src = "cases/scene/args_event_arguments.case", symbol = "shcase_case_args_event_arguments", max_bytes = 262144)
+
+
+c_embed(name = "case_args_position_arguments", src = "cases/scene/args_position_arguments.case", symbol = "shcase_case_args_position_arguments", max_bytes = 262144)
+
+
+c_embed(name = "case_args_ranges_and_combinations", src = "cases/scene/args_ranges_and_combinations.case", symbol = "shcase_case_args_ranges_and_combinations", max_bytes = 262144)
+
+
+c_embed(name = "case_args_shape_and_names", src = "cases/scene/args_shape_and_names.case", symbol = "shcase_case_args_shape_and_names", max_bytes = 262144)
+
+
+c_embed(name = "case_args_shift_arguments", src = "cases/scene/args_shift_arguments.case", symbol = "shcase_case_args_shift_arguments", max_bytes = 262144)
+
+
+c_embed(name = "case_args_unassign_and_default_slots", src = "cases/scene/args_unassign_and_default_slots.case", symbol = "shcase_case_args_unassign_and_default_slots", max_bytes = 262144)
+
+
+c_embed(name = "case_assign_again_unchanged", src = "cases/scene/assign_again_unchanged.case", symbol = "shcase_case_assign_again_unchanged", max_bytes = 262144)
+
+
+c_embed(name = "case_assign_first_open_shift", src = "cases/scene/assign_first_open_shift.case", symbol = "shcase_case_assign_first_open_shift", max_bytes = 262144)
+
+
+c_embed(name = "case_assign_held_slot_refused", src = "cases/scene/assign_held_slot_refused.case", symbol = "shcase_case_assign_held_slot_refused", max_bytes = 262144)
+
+
+c_embed(name = "case_assign_names_the_shift", src = "cases/scene/assign_names_the_shift.case", symbol = "shcase_case_assign_names_the_shift", max_bytes = 262144)
+
+
+c_embed(name = "case_assign_orphan_refusal", src = "cases/orphan/assign_orphan_refusal.case", symbol = "shcase_case_assign_orphan_refusal", max_bytes = 262144)
+
+
+c_embed(name = "case_assign_overlap_reported", src = "cases/scene/assign_overlap_reported.case", symbol = "shcase_case_assign_overlap_reported", max_bytes = 262144)
+
+
+c_embed(name = "case_assign_state_refusals", src = "cases/scene/assign_state_refusals.case", symbol = "shcase_case_assign_state_refusals", max_bytes = 262144)
+
+
+c_embed(name = "case_assign_times_pay_note", src = "cases/scene/assign_times_pay_note.case", symbol = "shcase_case_assign_times_pay_note", max_bytes = 262144)
+
+
+c_embed(name = "case_assign_twice_refused", src = "cases/scene/assign_twice_refused.case", symbol = "shcase_case_assign_twice_refused", max_bytes = 262144)
+
+
+c_embed(name = "case_assign_unknown_person", src = "cases/scene/assign_unknown_person.case", symbol = "shcase_case_assign_unknown_person", max_bytes = 262144)
+
+
+c_embed(name = "case_budget_offset_past_the_end", src = "cases/scene/budget_offset_past_the_end.case", symbol = "shcase_case_budget_offset_past_the_end", max_bytes = 262144)
+
+
+c_embed(name = "case_defaults_clear", src = "cases/scene/defaults_clear.case", symbol = "shcase_case_defaults_clear", max_bytes = 262144)
+
+
+c_embed(name = "case_defaults_leaving_person_kept", src = "cases/scene/defaults_leaving_person_kept.case", symbol = "shcase_case_defaults_leaving_person_kept", max_bytes = 262144)
+
+
+c_embed(name = "case_defaults_listed_by_series_event_date", src = "cases/scene/defaults_listed_by_series_event_date.case", symbol = "shcase_case_defaults_listed_by_series_event_date", max_bytes = 262144)
+
+
+c_embed(name = "case_defaults_same_set_unchanged", src = "cases/scene/defaults_same_set_unchanged.case", symbol = "shcase_case_defaults_same_set_unchanged", max_bytes = 262144)
+
+
+c_embed(name = "case_defaults_staged_then_committed", src = "cases/scene/defaults_staged_then_committed.case", symbol = "shcase_case_defaults_staged_then_committed", max_bytes = 262144)
+
+
+c_embed(name = "case_defaults_ten_lines", src = "cases/scene/defaults_ten_lines.case", symbol = "shcase_case_defaults_ten_lines", max_bytes = 262144)
+
+
+c_embed(name = "case_defaults_unknown_series", src = "cases/scene/defaults_unknown_series.case", symbol = "shcase_case_defaults_unknown_series", max_bytes = 262144)
+
+
+c_embed(name = "case_freeze_cancelled_header", src = "cases/scene/freeze_cancelled_header.case", symbol = "shcase_case_freeze_cancelled_header", max_bytes = 262144)
+
+
+c_embed(name = "case_freeze_keeps_started_event", src = "cases/scene/freeze_keeps_started_event.case", symbol = "shcase_case_freeze_keeps_started_event", max_bytes = 262144)
+
+
+c_embed(name = "case_freeze_new_pay_planned_only", src = "cases/scene/freeze_new_pay_planned_only.case", symbol = "shcase_case_freeze_new_pay_planned_only", max_bytes = 262144)
+
+
+c_embed(name = "case_freeze_who_worked_filled_in", src = "cases/scene/freeze_who_worked_filled_in.case", symbol = "shcase_case_freeze_who_worked_filled_in", max_bytes = 262144)
+
+
+c_embed(name = "case_gone_started_event_stays", src = "cases/gone/gone_started_event_stays.case", symbol = "shcase_case_gone_started_event_stays", max_bytes = 262144)
+
+
+c_embed(name = "case_list_plans_the_week", src = "cases/scene/list_plans_the_week.case", symbol = "shcase_case_list_plans_the_week", max_bytes = 262144)
+
+
+c_embed(name = "case_notes_unreachable", src = "cases/empty/notes_unreachable.case", symbol = "shcase_case_notes_unreachable", max_bytes = 262144)
+
+
+c_embed(name = "case_orphan_keeps_its_people", src = "cases/orphan/orphan_keeps_its_people.case", symbol = "shcase_case_orphan_keeps_its_people", max_bytes = 262144)
+
+
+c_embed(name = "case_person_gone_events_come_last", src = "cases/orphan/person_gone_events_come_last.case", symbol = "shcase_case_person_gone_events_come_last", max_bytes = 262144)
+
+
+c_embed(name = "case_person_list_by_person", src = "cases/scene/person_list_by_person.case", symbol = "shcase_case_person_list_by_person", max_bytes = 262144)
+
+
+c_embed(name = "case_person_my_shifts_each_caller", src = "cases/scene/person_my_shifts_each_caller.case", symbol = "shcase_case_person_my_shifts_each_caller", max_bytes = 262144)
+
+
+c_embed(name = "case_person_no_person", src = "cases/scene/person_no_person.case", symbol = "shcase_case_person_no_person", max_bytes = 262144)
+
+
+c_embed(name = "case_person_past_shifts", src = "cases/scene/person_past_shifts.case", symbol = "shcase_case_person_past_shifts", max_bytes = 262144)
+
+
+c_embed(name = "case_position_by_id", src = "cases/scene/position_by_id.case", symbol = "shcase_case_position_by_id", max_bytes = 262144)
+
+
+c_embed(name = "case_position_known_name", src = "cases/scene/position_known_name.case", symbol = "shcase_case_position_known_name", max_bytes = 262144)
+
+
+c_embed(name = "case_position_new_name_adds", src = "cases/scene/position_new_name_adds.case", symbol = "shcase_case_position_new_name_adds", max_bytes = 262144)
+
+
+c_embed(name = "case_position_thirty_third", src = "cases/scene/position_thirty_third.case", symbol = "shcase_case_position_thirty_third", max_bytes = 262144)
+
+
+c_embed(name = "case_positions_listed_by_id", src = "cases/scene/positions_listed_by_id.case", symbol = "shcase_case_positions_listed_by_id", max_bytes = 262144)
+
+
+c_embed(name = "case_positions_none_yet", src = "cases/empty/positions_none_yet.case", symbol = "shcase_case_positions_none_yet", max_bytes = 262144)
+
+
+c_embed(name = "case_remove_a_taken_shift", src = "cases/scene/remove_a_taken_shift.case", symbol = "shcase_case_remove_a_taken_shift", max_bytes = 262144)
+
+
+c_embed(name = "case_repeat_another_position_full", src = "cases/scene/repeat_another_position_full.case", symbol = "shcase_case_repeat_another_position_full", max_bytes = 262144)
+
+
+c_embed(name = "case_repeat_another_position_open", src = "cases/scene/repeat_another_position_open.case", symbol = "shcase_case_repeat_another_position_open", max_bytes = 262144)
+
+
+c_embed(name = "case_repeat_first_open_again", src = "cases/scene/repeat_first_open_again.case", symbol = "shcase_case_repeat_first_open_again", max_bytes = 262144)
+
+
+c_embed(name = "case_repeat_held_slot_wins", src = "cases/scene/repeat_held_slot_wins.case", symbol = "shcase_case_repeat_held_slot_wins", max_bytes = 262144)
+
+
+c_embed(name = "case_repeat_no_open_shift_told", src = "cases/scene/repeat_no_open_shift_told.case", symbol = "shcase_case_repeat_no_open_shift_told", max_bytes = 262144)
+
+
+c_embed(name = "case_repeat_on_the_only_shift", src = "cases/scene/repeat_on_the_only_shift.case", symbol = "shcase_case_repeat_on_the_only_shift", max_bytes = 262144)
+
+
+c_embed(name = "case_repeat_unassign_add_remove", src = "cases/scene/repeat_unassign_add_remove.case", symbol = "shcase_case_repeat_unassign_add_remove", max_bytes = 262144)
+
+
+c_embed(name = "case_sixteen_shifts_to_an_event", src = "cases/scene/sixteen_shifts_to_an_event.case", symbol = "shcase_case_sixteen_shifts_to_an_event", max_bytes = 262144)
+
+
+c_embed(name = "case_time_autumn_change", src = "cases/scene/time_autumn_change.case", symbol = "shcase_case_time_autumn_change", max_bytes = 262144)
+
+
+c_embed(name = "case_time_evening_and_morning", src = "cases/scene/time_evening_and_morning.case", symbol = "shcase_case_time_evening_and_morning", max_bytes = 262144)
+
+
+c_embed(name = "case_time_more_than_a_day", src = "cases/scene/time_more_than_a_day.case", symbol = "shcase_case_time_more_than_a_day", max_bytes = 262144)
+
+
+c_embed(name = "case_time_spring_change", src = "cases/scene/time_spring_change.case", symbol = "shcase_case_time_spring_change", max_bytes = 262144)
+
+
+c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initialize.case", symbol = "shcase_case_tools_and_initialize", max_bytes = 262144)
+
+
+c_embed(name = "case_unassign_by_person_or_shift", src = "cases/scene/unassign_by_person_or_shift.case", symbol = "shcase_case_unassign_by_person_or_shift", max_bytes = 262144)
+
+
+c_embed(name = "case_prep_scene", src = "cases/prep/scene.case", symbol = "shcase_case_prep_scene", max_bytes = 262144)
+
+
+c_embed(name = "case_prep_crew", src = "cases/prep/crew.case", symbol = "shcase_case_prep_crew", max_bytes = 262144)
+
+
+c_embed(name = "case_prep_gone", src = "cases/prep/gone.case", symbol = "shcase_case_prep_gone", max_bytes = 262144)
+
+
+c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "shcase_base_empty", max_bytes = 4194304)
+
+
+c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "shcase_base_typical", max_bytes = 4194304)
+
+
+c_embed(name = "base_full", src = "data/base_full.dump", symbol = "shcase_base_full", max_bytes = 4194304)
+
+
+c_embed(name = "base_scene", src = "data/base_scene.dump", symbol = "shcase_base_scene", max_bytes = 4194304)
+
+
+c_embed(name = "base_orphan", src = "data/base_orphan.dump", symbol = "shcase_base_orphan", max_bytes = 4194304)
+
+
+c_embed(name = "base_gone", src = "data/base_gone.dump", symbol = "shcase_base_gone", max_bytes = 4194304)
+
+
+c_embed(name = "seed_scene", src = "data/seed_scene.dlog", symbol = "shcase_seed_scene", max_bytes = 4194304)
+
+
+c_embed(name = "seed_orphan", src = "data/seed_orphan.dlog", symbol = "shcase_seed_orphan", max_bytes = 4194304)
+
+
+c_embed(name = "seed_gone", src = "data/seed_gone.dlog", symbol = "shcase_seed_gone", max_bytes = 4194304)
+
+
+c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "shcase_golden_empty", max_bytes = 8388608)
+
+
+c_embed(name = "golden_sweep_empty", src = "data/golden/sweep_empty.old", symbol = "shcase_golden_sweep_empty", max_bytes = 8388608)
+
+
+c_embed(name = "golden_sweep_typical", src = "data/golden/sweep_typical.old", symbol = "shcase_golden_sweep_typical", max_bytes = 8388608)
+
+
+c_embed(name = "golden_sweep_scene", src = "data/golden/sweep_scene.old", symbol = "shcase_golden_sweep_scene", max_bytes = 8388608)
+
+
+c_embed(name = "golden_scene_add", src = "data/golden/scene_add.old", symbol = "shcase_golden_scene_add", max_bytes = 8388608)
+
+
+c_embed(name = "golden_scene_assign", src = "data/golden/scene_assign.old", symbol = "shcase_golden_scene_assign", max_bytes = 8388608)
+
+
+c_embed(name = "golden_scene_repeat", src = "data/golden/scene_repeat.old", symbol = "shcase_golden_scene_repeat", max_bytes = 8388608)
+
+
+c_embed(name = "golden_scene_defaults", src = "data/golden/scene_defaults.old", symbol = "shcase_golden_scene_defaults", max_bytes = 8388608)
+
+
+c_embed(name = "golden_scene_views", src = "data/golden/scene_views.old", symbol = "shcase_golden_scene_views", max_bytes = 8388608)
+
+
+c_embed(name = "golden_scene_setup", src = "data/golden/scene_setup.old", symbol = "shcase_golden_scene_setup", max_bytes = 8388608)
+
+
+c_embed(name = "golden_scene_args", src = "data/golden/scene_args.old", symbol = "shcase_golden_scene_args", max_bytes = 8388608)
+
+
+c_embed(name = "golden_sweep_full_a", src = "data/golden/sweep_full_a.old", symbol = "shcase_golden_sweep_full_a", max_bytes = 8388608)
+
+
+c_embed(name = "golden_sweep_full_b", src = "data/golden/sweep_full_b.old", symbol = "shcase_golden_sweep_full_b", max_bytes = 8388608)
+
+
+c_embed(name = "golden_sweep_full_c", src = "data/golden/sweep_full_c.old", symbol = "shcase_golden_sweep_full_c", max_bytes = 8388608)
+
+
+c_embed(name = "golden_sweep_full_d", src = "data/golden/sweep_full_d.old", symbol = "shcase_golden_sweep_full_d", max_bytes = 8388608)
+
+
+c_embed(name = "golden_sweep_full_e", src = "data/golden/sweep_full_e.old", symbol = "shcase_golden_sweep_full_e", max_bytes = 8388608)
+
+
+c_embed(name = "golden_orphan", src = "data/golden/orphan.old", symbol = "shcase_golden_orphan", max_bytes = 8388608)
+
+
+c_embed(name = "shifttool_names", src = "data/shifttool_names.txt", symbol = "shcase_shifttool_names", max_bytes = 16384)
+
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/shcase_apply.c",
+        "src/shcase_bundle.c",
+        "src/shcase_cases.c",
+        "src/shcase_delta.c",
+        "src/shcase_seeds.c",
+        "src/shcase_text.c",
+    ],
+    headers = [
+        "shcase_bundle.h",
+        "shcase_cases.h",
+    ],
+    deps = [
+        ":case_add_and_remove_one_event",
+        ":case_add_by_hand",
+        ":case_add_takes_default_times",
+        ":case_args_default_set_arguments",
+        ":case_args_event_arguments",
+        ":case_args_position_arguments",
+        ":case_args_ranges_and_combinations",
+        ":case_args_shape_and_names",
+        ":case_args_shift_arguments",
+        ":case_args_unassign_and_default_slots",
+        ":case_assign_again_unchanged",
+        ":case_assign_first_open_shift",
+        ":case_assign_held_slot_refused",
+        ":case_assign_names_the_shift",
+        ":case_assign_orphan_refusal",
+        ":case_assign_overlap_reported",
+        ":case_assign_state_refusals",
+        ":case_assign_times_pay_note",
+        ":case_assign_twice_refused",
+        ":case_assign_unknown_person",
+        ":case_budget_offset_past_the_end",
+        ":case_defaults_clear",
+        ":case_defaults_leaving_person_kept",
+        ":case_defaults_listed_by_series_event_date",
+        ":case_defaults_same_set_unchanged",
+        ":case_defaults_staged_then_committed",
+        ":case_defaults_ten_lines",
+        ":case_defaults_unknown_series",
+        ":case_freeze_cancelled_header",
+        ":case_freeze_keeps_started_event",
+        ":case_freeze_new_pay_planned_only",
+        ":case_freeze_who_worked_filled_in",
+        ":case_gone_started_event_stays",
+        ":case_list_plans_the_week",
+        ":case_notes_unreachable",
+        ":case_orphan_keeps_its_people",
+        ":case_person_gone_events_come_last",
+        ":case_person_list_by_person",
+        ":case_person_my_shifts_each_caller",
+        ":case_person_no_person",
+        ":case_person_past_shifts",
+        ":case_position_by_id",
+        ":case_position_known_name",
+        ":case_position_new_name_adds",
+        ":case_position_thirty_third",
+        ":case_positions_listed_by_id",
+        ":case_positions_none_yet",
+        ":case_remove_a_taken_shift",
+        ":case_repeat_another_position_full",
+        ":case_repeat_another_position_open",
+        ":case_repeat_first_open_again",
+        ":case_repeat_held_slot_wins",
+        ":case_repeat_no_open_shift_told",
+        ":case_repeat_on_the_only_shift",
+        ":case_repeat_unassign_add_remove",
+        ":case_sixteen_shifts_to_an_event",
+        ":case_time_autumn_change",
+        ":case_time_evening_and_morning",
+        ":case_time_more_than_a_day",
+        ":case_time_spring_change",
+        ":case_tools_and_initialize",
+        ":case_unassign_by_person_or_shift",
+        ":base_empty",
+        ":base_full",
+        ":base_gone",
+        ":base_orphan",
+        ":base_scene",
+        ":base_typical",
+        ":seed_gone",
+        ":seed_orphan",
+        ":seed_scene",
+        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/shcase_goldens.c"],
+    headers = ["shcase_goldens.h"],
+    deps = [
+        ":golden_empty",
+        ":golden_sweep_empty",
+        ":golden_sweep_typical",
+        ":golden_sweep_scene",
+        ":golden_scene_add",
+        ":golden_scene_assign",
+        ":golden_scene_repeat",
+        ":golden_scene_defaults",
+        ":golden_scene_views",
+        ":golden_scene_setup",
+        ":golden_scene_args",
+        ":golden_sweep_full_a",
+        ":golden_sweep_full_b",
+        ":golden_sweep_full_c",
+        ":golden_sweep_full_d",
+        ":golden_sweep_full_e",
+        ":golden_orphan",
+        ":cases",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/shcase_coverage.c"],
+    headers = ["shcase_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/shcase_old.c"],
+    headers = ["shcase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "shcase_golden_old", srcs = ["src/shcase_golden_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = ["src/shcase_new.c"],
+    headers = ["shcase_new.h"],
+    deps = ["//apps/club/app:app"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/shcase_report.c"],
+    headers = ["tests/shcase_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/shcase_old_check.c"],
+    headers = ["tests/shcase_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/shcase_new_check.c"],
+    headers = ["tests/shcase_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_test(name = "shifts_old_empty_test", srcs = ["tests/shifts_old_empty_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_empty_test", srcs = ["tests/shifts_new_empty_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_sweep_empty_test", srcs = ["tests/shifts_old_sweep_empty_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_sweep_empty_test", srcs = ["tests/shifts_new_sweep_empty_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_sweep_typical_test", srcs = ["tests/shifts_old_sweep_typical_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_sweep_typical_test", srcs = ["tests/shifts_new_sweep_typical_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_sweep_scene_test", srcs = ["tests/shifts_old_sweep_scene_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_sweep_scene_test", srcs = ["tests/shifts_new_sweep_scene_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_scene_add_test", srcs = ["tests/shifts_old_scene_add_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_scene_add_test", srcs = ["tests/shifts_new_scene_add_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_scene_assign_test", srcs = ["tests/shifts_old_scene_assign_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_scene_assign_test", srcs = ["tests/shifts_new_scene_assign_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_scene_repeat_test", srcs = ["tests/shifts_old_scene_repeat_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_scene_repeat_test", srcs = ["tests/shifts_new_scene_repeat_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_scene_defaults_test", srcs = ["tests/shifts_old_scene_defaults_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_scene_defaults_test", srcs = ["tests/shifts_new_scene_defaults_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_scene_views_test", srcs = ["tests/shifts_old_scene_views_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_scene_views_test", srcs = ["tests/shifts_new_scene_views_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_scene_setup_test", srcs = ["tests/shifts_old_scene_setup_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_scene_setup_test", srcs = ["tests/shifts_new_scene_setup_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_scene_args_test", srcs = ["tests/shifts_old_scene_args_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_scene_args_test", srcs = ["tests/shifts_new_scene_args_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_sweep_full_a_test", srcs = ["tests/shifts_old_sweep_full_a_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_sweep_full_a_test", srcs = ["tests/shifts_new_sweep_full_a_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_sweep_full_b_test", srcs = ["tests/shifts_old_sweep_full_b_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_sweep_full_b_test", srcs = ["tests/shifts_new_sweep_full_b_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_sweep_full_c_test", srcs = ["tests/shifts_old_sweep_full_c_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_sweep_full_c_test", srcs = ["tests/shifts_new_sweep_full_c_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_sweep_full_d_test", srcs = ["tests/shifts_old_sweep_full_d_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_sweep_full_d_test", srcs = ["tests/shifts_new_sweep_full_d_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_sweep_full_e_test", srcs = ["tests/shifts_old_sweep_full_e_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_sweep_full_e_test", srcs = ["tests/shifts_new_sweep_full_e_test.c"], deps = [":new_check"])
+
+c_test(name = "shifts_old_orphan_test", srcs = ["tests/shifts_old_orphan_test.c"], deps = [":old_check"])
+
+c_test(name = "shifts_new_orphan_test", srcs = ["tests/shifts_new_orphan_test.c"], deps = [":new_check"])
+
+
+c_test(name = "shifts_bundle_test", srcs = ["tests/shifts_bundle_test.c"], deps = [":cases"])
+
+c_test(name = "shifts_cases_test", srcs = ["tests/shifts_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+
+c_test(
+    name = "shifts_old_seeds_test",
+    srcs = ["tests/shifts_old_seeds_test.c"],
+    deps = [
+        ":case_prep_crew",
+        ":case_prep_gone",
+        ":case_prep_scene",
+        ":facts",
+        ":old_side",
+    ],
+)
+
+c_test(name = "shifts_coverage_test", srcs = ["tests/shifts_coverage_test.c"], deps = [":coverage", ":shifttool_names"])

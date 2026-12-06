@@ -1,0 +1,23 @@
+case args-event-arguments
+at 1796119200
+# shifttool_args/event_arguments_name_what_is_wrong
+call token:caller01 list_shifts {"event_id":"6b0f3c1e"}
+# expect event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+call token:caller01 list_shifts {"event_id":7}
+# expect event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+call token:caller01 assign_shift {"event_id":"00000000-0000-4000-8000-000000000009","position":"barman","person":1}
+# expect event_id: no such event in the calendar or in the shifts\n
+call token:caller01 list_shifts {"date":"2026-13-01"}
+# expect date must be a date YYYY-MM-DD\n
+call token:caller01 list_shifts {"from_date":"x","to_date":"2026-12-02"}
+# expect from_date must be a date YYYY-MM-DD\n
+call token:caller01 list_shifts {"from_date":"2026-12-01","to_date":20261202}
+# expect to_date must be a date YYYY-MM-DD\n
+call token:caller01 add_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","date":"2026-12-04","position":"dj"}
+# expect give event_id or date, not both\n
+call token:caller01 remove_shift {"position":"dj"}
+# expect give event_id or date\n
+call token:caller01 remove_shift {"date":"2026-12-02","position":"dj"}
+# expect no event on 2026-12-02\n
+call token:caller01 unassign_shift {"date":"2026-12-04","person":1}
+# expect 2 events on 2026-12-04; give event_id: 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33 Velvet Friday; 3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99 Late Lounge\n
