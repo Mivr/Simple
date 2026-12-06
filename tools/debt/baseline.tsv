@@ -1941,133 +1941,6 @@
 1	0	indirect-cycle-possible	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_tools.c	ask_labour_set_role	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_labour_set_role","ask_labour_emit_staff_contracts_put_role","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
 1	0	indirect-cycle-possible	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_tools.c	ask_labour_set_role	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_labour_set_role","ask_labour_emit_staff_contracts_put_role","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
 1	0	indirect-cycle-possible	//systems/venue/staff/view_report:view_report	systems/venue/staff/view_report/src/view_report_person.c	take_shift	{"caller":"view_report_each_shift","caller_file":"systems/venue/staff/view_report/src/view_report_shifts.c","path":["take_shift","open_week","put_week_line","view_report_week_totals","view_report_each_shift"],"sites":["systems/venue/staff/view_report/src/view_report_shifts.c pointer"]}
-1	0	indirect-untyped-fallback		apps/demo/exit/bench/bench_disk.c	bench_file_bytes	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		apps/demo/exit/bench/bench_disk.c	bench_now_ns	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		apps/demo/exit/bench/bench_disk.c	bench_remove	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		apps/demo/exit/bench/bench_disk.c	counted_fsync	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		apps/demo/exit/bench/bench_probe.c	probe_calls	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		apps/demo/exit/bench/bench_probe.c	timed_append	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		apps/demo/exit/tests/exit_damage.c	poison_mark_present	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		apps/demo/exit/tests/exit_damage_cases.c	find_in_group	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-2	0	indirect-untyped-fallback		apps/demo/exit/tests/exit_driver.c	deliver	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		apps/demo/exit/tests/exit_rig.c	exit_file_read	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		apps/demo/exit/tests/exit_rig.c	exit_file_size	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		apps/demo/exit/tests/exit_rig.c	exit_file_write	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		apps/demo/exit/tests/exit_rig.c	tear_append	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/src/blobs_parts.c	add_part	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/src/blobs_parts.c	drop_staging	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/src/blobs_parts.c	finish_stream	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/src/blobs_store.c	already_kept	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/src/blobs_store.c	blobs_keep	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/src/blobs_store.c	blobs_room	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/src/blobs_store.c	blobs_sweep	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/src/blobs_store.c	same_bytes	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/src/blobs_store.c	sweep_page	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/src/blobs_window.c	blobs_window	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/tests/fixture_files.c	final_sound	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/tests/fixture_files.c	fx_count_files	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/tests/fixture_files.c	fx_file_exists	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/tests/fixture_files.c	fx_file_is	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/tests/fixture_files.c	fx_used_storage	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/tests/fixture_files.c	fx_write_file	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/tests/fixture_files.c	watched_append	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/tests/fixture_files.c	watched_remove	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/tests/fixture_files.c	watched_truncate	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/tests/fixture_host.c	fx_deliver	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/tests/fixture_host.c	fx_turn_after	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/blobs/tests/fixture_host.c	outlet_deliver	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/clock/src/drvclock.c	drvclock_reading	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/clock/tests/kit_host.c	file_size	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/clock/tests/kit_host.c	kit_take	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/src/https_exchange.c	https_exchange_once	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/src/https_exchange.c	now_ms	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/src/https_line.c	https_wipe	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/src/https_line.c	line_end	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/src/https_queue.c	enqueue	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/src/https_serve.c	now_ms	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/src/https_serve.c	wall_unsynced	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/tests/fixture_app.c	fold_answered	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/tests/fixture_host.c	fx_blob_files	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/tests/fixture_host.c	fx_load	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/tests/fixture_host.c	fx_take_bytes	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/tests/fixture_host.c	used_storage	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/tests/fixture_net.c	see	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/drv/https/tests/fuzz_net.c	fz_now	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/mod/declare/tests/declare_lite.c	fold	{"reason":"lib/mod/endpoints/tests/endpoints_model_pack.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/mod/declare/tests/declare_lite.c	handle	{"reason":"lib/mod/endpoints/tests/endpoints_model_pack.c: a cast the scanner could not type","site":"pointer"}
-2	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_commit	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_commit	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_commit	{"reason":"lib/mod/endpoints/tests/endpoints_model_pack.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_commit	{"reason":"lib/rt/evstep/tests/flip.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_commit	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
-2	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_reserve	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_reserve	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_reserve	{"reason":"lib/mod/endpoints/tests/endpoints_model_pack.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_reserve	{"reason":"lib/rt/evstep/tests/flip.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_reserve	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
-2	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_scratch	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_scratch	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_scratch	{"reason":"lib/mod/endpoints/tests/endpoints_model_pack.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_scratch	{"reason":"lib/rt/evstep/tests/flip.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_scratch	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
-2	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_view_blob	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_view_blob	{"reason":"lib/drv/blobs/tests/fixture_app.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_view_blob	{"reason":"lib/mod/endpoints/tests/endpoints_model_pack.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_view_blob	{"reason":"lib/rt/evstep/tests/flip.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evcontract/evcontract.h	ev_view_blob	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evstep/src/evstep_blob.c	evstep_blob	{"reason":"lib/rt/evstep/tests/flip.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evstep/src/evstep_fold.c	apply	{"reason":"lib/rt/evstep/tests/flip.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evstep/src/evstep_handle.c	evstep_handle	{"reason":"lib/rt/evstep/tests/flip.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evstep/tests/lab_acts.c	probe_on_go	{"reason":"lib/rt/evstep/tests/flip.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evstep/tests/lab_cheats.c	lab_go_cheat	{"reason":"lib/rt/evstep/tests/flip.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evstep/tests/lab_more.c	lab_go_more	{"reason":"lib/rt/evstep/tests/flip.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evstep/tests/lab_more.c	probe_on_first	{"reason":"lib/rt/evstep/tests/flip.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/rt/evstep/tests/lab_script.c	lab_script	{"reason":"lib/rt/evstep/tests/flip.c: a cast the scanner could not type","site":"pointer"}
-5	0	indirect-untyped-fallback		lib/view/argpick/tests/kit.c	kit_call	{"reason":"a function pointer of this type is converted at lib/view/argpick/tests/kit.h","site":"pointer"}
-1	0	indirect-untyped-fallback		lib/view/argpick/tests/kit.c	kit_walk	{"reason":"a function pointer of this type is converted at lib/view/argpick/tests/kit.h","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/access.c	value_of	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/accesslog.c	mono_now	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/accesslog.c	say	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/bind.c	bind_one	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/credentials.c	read_file	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/import.c	file_size	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/import.c	read_chunk	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-2	0	indirect-untyped-fallback		systems/club/root/app/src/importpoll.c	take_request	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/importpoll.c	write_result	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/netturn.c	build	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/netturn.c	exchange	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/netturn.c	parse_answer	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/netturn.c	run_call	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/netturn.c	wall_now	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/open.c	synced_now	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/serve.c	answer	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/src/write.c	tool_submit	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/tests/appfx.c	fx_credentials	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/tests/appfx.c	fx_file_size	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/tests/appfx.c	fx_mono_now	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/tests/appfx.c	fx_write_raw	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/tests/netfx_https.c	answer	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/tests/netfx_https.c	remember	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/tests/netfx_wire.c	config_value	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/tests/netfx_wire.c	issue_junk	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/app/tests/netfx_wire.c	parse_page	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/clubd/src/client.c	answer_line	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/clubd/src/client.c	now_ms	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/clubd/src/client.c	removed	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/clubd/src/client.c	wait_for_answer	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/clubd/src/client.c	write_request	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/clubd/src/conn.c	now_ms	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/clubd/src/loop.c	clubd_say	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/clubd/src/loop.c	now_ms	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/clubd/src/loop.c	say_app_line	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/clubd/src/loop.c	wall_now	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-2	0	indirect-untyped-fallback		systems/club/root/clubd/src/main.c	run_import	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-3	0	indirect-untyped-fallback		systems/club/root/clubd/src/main.c	wait_until	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/club/root/synctool/src/synctool_status.c	synctool_put_status_line	{"reason":"systems/club/root/app/tests/accessrun.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/venue/staff/ask_labour/src/ask_labour_on.c	ask_labour_on_call_asked	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/venue/staff/ask_labour/tests/ask_labour_bench.c	bench_direct	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/venue/staff/ask_labour/tests/ask_labour_fuzz_state.c	fold_into	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/venue/staff/ask_labour/tests/ask_labour_model_json.c	model_json	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
 1	185	line-length	//apps/club/clubd:kit	lib/io/posix_listen/posix_listen.h		{"limit":160}
 1	185	line-length	//apps/demo/root:kit	lib/io/posix_listen/posix_listen.h		{"limit":160}
 1	165	line-length	//lib/drv/blobs:blobs	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
@@ -3359,7 +3232,7 @@
 2	0	plain-char-arithmetic	//systems/venue/staff/view_records:bench	systems/venue/staff/view_records/tests/view_records_bench.c		{}
 1	0	plain-char-arithmetic	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c		{}
 1	0	plain-char-arithmetic	//systems/venue/staff/view_report:bench	systems/venue/staff/view_report/tests/view_report_bench.c		{}
-1	0	plain-char-arithmetic	//systems/venue/staff/view_report:fuzz_kit	systems/venue/staff/view_report/tests/view_report_fuzz_check.c		{}
+2	0	plain-char-arithmetic	//systems/venue/staff/view_report:fuzz_kit	systems/venue/staff/view_report/tests/view_report_fuzz_check.c		{}
 2	0	plain-char-arithmetic	//systems/venue/staff/view_shifts:bench	systems/venue/staff/view_shifts/tests/view_shifts_bench.c		{}
 1	0	plain-integer-type	//apps/club/app:app	lib/drv/root/root.h	root_main	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/club/app:app	lib/drv/root/root.h	root_main#param2	{"type":"int","where":"param"}

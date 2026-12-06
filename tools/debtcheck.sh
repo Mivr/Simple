@@ -3,7 +3,7 @@
 # <base-rev> and the work tree (committed and uncommitted, untracked files too) are judged by the gate's tools/debt.sh against
 # tools/debt/baseline.tsv. Exit 0: no finding beyond the baseline (or no package touched); 1: findings beyond it, printed;
 # 2: usage error or the tool cannot run. Environment: RIGOR_GATE_DIR, RIGOR_CLANG, RIGOR_SYSROOT, RIGOR_MBEDTLS (defaults: the
-# lead's paths), DEBTCHECK_BASELINE (default tools/debt/baseline.tsv of the work tree), DEBTCHECK_CELL (default simple).
+# lead's paths), DEBTCHECK_BASELINE (default tools/debt/baseline.tsv of the work tree), DEBTCHECK_CELL (default simple), DEBTCHECK_BASE (the revision the touched set is taken against, default <base-rev>).
 set -u
 export LC_ALL=C
 
@@ -13,7 +13,7 @@ if [ "$#" -ne 1 ] || [ -z "$1" ]; then
     echo "usage: tools/debtcheck.sh <base-rev>" >&2
     exit 2
 fi
-base="$1"
+base="${DEBTCHECK_BASE:-$1}"
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || stop "not inside a git work tree"
 git -C "$root" rev-parse --verify --quiet "$base^{commit}" >/dev/null || stop "no such revision: $base"
 
