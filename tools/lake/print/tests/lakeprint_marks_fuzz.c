@@ -80,11 +80,20 @@ static void build_text(fuzz_source *source) {
     }
 }
 
+static void insert_byte(size_t place, char value) {
+    if (fuzz_built_length >= sizeof fuzz_built) return;
+    memmove(fuzz_built + place + 1, fuzz_built + place, fuzz_built_length - place);
+    fuzz_built[place] = value;
+    fuzz_built_length++;
+}
+
 static void damage_text(fuzz_source *source) {
     uint8_t edits = next_byte(source) % 4u;
     for (uint8_t index = 0; index < edits && fuzz_built_length > 0; index++) {
-        size_t place = (size_t)next_byte(source) * 256u + next_byte(source);
-        fuzz_built[place % fuzz_built_length] = (char)next_byte(source);
+        size_t place = ((size_t)next_byte(source) * 256u + next_byte(source)) % fuzz_built_length;
+        uint8_t value = next_byte(source);
+        if (value % 2u == 0) insert_byte(place, value % 4u == 0 ? '0' : ' ');
+        if (value % 2u != 0) fuzz_built[place] = (char)next_byte(source);
     }
 }
 
@@ -96,13 +105,19 @@ static bool collect(void *context, const char *text, size_t length) {
     return true;
 }
 
+static bool marks_hold(const lakeprint_marks *marks, size_t length) {
+    if (marks->marked[0]) return false;
+    if (!marks->committed) return length == 0;
+    return marks->commit_offset >= 64 && marks->commit_offset % 8u == 0 && marks->group_number > 0;
+}
+
 static void check_marks(const char *text, size_t length) {
     static const lakeprint_marks empty;
     if (!lakeprint_marks_read(&fuzz_first, text, length)) {
         if (memcmp(&fuzz_first, &empty, sizeof empty) != 0) abort();
         return;
     }
-    if (fuzz_first.marked[0]) abort();
+    if (!marks_hold(&fuzz_first, length)) abort();
     fuzz_written_length = 0;
     if (!lakeprint_marks_write(&fuzz_first, collect, NULL)) abort();
     if (fuzz_written_length != length || memcmp(fuzz_written, text, length) != 0) abort();
