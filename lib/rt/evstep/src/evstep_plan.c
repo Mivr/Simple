@@ -44,14 +44,23 @@ void evstep_plan_used(const evplan *plan, evplan_counts *counts) {
     counts->refs = capped(refs, plan->tables.ref_cap, plan->tables.refs);
 }
 
-static uint32_t table_digest(uint32_t digest, const void *table, uint64_t bytes) {
-    return evstep_mix(digest, bytes == 0 ? 0 : rawfile_crc32c(table, (size_t)bytes));
+static uint64_t table_digest(uint64_t digest, const void *table, uint64_t bytes) {
+    const unsigned char *first = table;
+    uint64_t done = 0;
+    uint64_t chained = digest;
+    if (bytes == 0) return evstep_word_chain(digest, 0);
+    while (done < bytes) {
+        uint32_t part = bytes - done > EVSTEP_TABLE_PART ? EVSTEP_TABLE_PART : (uint32_t)(bytes - done);
+        chained = evstep_word_chain(chained, evstep_word_digest(first + done, part));
+        done += part;
+    }
+    return chained;
 }
 
-uint32_t evstep_plan_digest(const evstep_work *work) {
+uint64_t evstep_plan_digest(const evstep_work *work) {
     const evplan *plan = work->plan;
     const evplan_counts *used = &work->guard.used;
-    uint32_t digest = rawfile_crc32c(plan, sizeof *plan);
+    uint64_t digest = table_digest(0, plan, sizeof *plan);
     digest = table_digest(digest, plan->tables.kinds, (uint64_t)used->kinds * sizeof *plan->tables.kinds);
     digest = table_digest(digest, plan->tables.refs, (uint64_t)used->refs * sizeof *plan->tables.refs);
     return table_digest(digest, plan->tables.instances, (uint64_t)used->instances * sizeof *plan->tables.instances);

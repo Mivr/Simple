@@ -22,19 +22,19 @@ bool evstep_area_clear(const evstep_area *area) {
     return evstep_zero(area->bytes + area->used, (uint64_t)area->cap - area->used);
 }
 
-static uint32_t trail_to(evstep_trail *trail, const unsigned char *bytes, uint32_t upto) {
+static uint64_t trail_to(evstep_trail *trail, const unsigned char *bytes, uint32_t upto) {
     while (upto - trail->covered >= EVSTEP_TRAIL_BLOCK) {
-        trail->value = evstep_mix(trail->value, rawfile_crc32c(bytes + trail->covered, EVSTEP_TRAIL_BLOCK));
+        trail->value = evstep_word_chain(trail->value, evstep_word_digest(bytes + trail->covered, EVSTEP_TRAIL_BLOCK));
         trail->covered += EVSTEP_TRAIL_BLOCK;
     }
     if (upto == trail->covered) return trail->value;
-    return evstep_mix(trail->value, rawfile_crc32c(bytes + trail->covered, upto - trail->covered));
+    return evstep_word_chain(trail->value, evstep_word_digest(bytes + trail->covered, upto - trail->covered));
 }
 
-static uint32_t region_digest(const evstep_work *work, evstep_trail *trail, uint32_t upto) {
-    uint32_t digest = trail_to(trail, work->area->bytes, upto);
+static uint64_t region_digest(const evstep_work *work, evstep_trail *trail, uint32_t upto) {
+    uint64_t digest = trail_to(trail, work->area->bytes, upto);
     if (work->guard.payload == NULL) return digest;
-    return evstep_mix(digest, rawfile_crc32c(work->guard.payload, work->guard.payload_len));
+    return evstep_word_chain(digest, evstep_word_digest(work->guard.payload, work->guard.payload_len));
 }
 
 static bool region_holds(const evstep_work *work, uint32_t upto) {
@@ -63,13 +63,38 @@ void evstep_guard_open(evstep_work *work, uint32_t base, const unsigned char *pa
     work->guard.payload = payload;
     work->guard.payload_len = payload == NULL ? 0 : payload_len;
     work->guard.clean_to = work->area->cap;
+    work->guard.total_known = false;
+    work->guard.plan_known = false;
     if (work->engine->check_states) evstep_plan_used(work->plan, &work->guard.used);
 }
 
+static void states_before(evstep_work *work, const unsigned char *owned, uint32_t owned_bytes) {
+    evstep_tally tally = {.owned = owned, .owned_bytes = owned_bytes, .whole = !work->guard.total_known, .kept = 0,
+                          .owned_terms = 0, .words = 0, .bytes = 0};
+    uint64_t kept;
+    evstep_states_tally(work->plan, &tally);
+    kept = tally.whole ? tally.kept : work->guard.total - tally.owned_terms;
+    work->guard.owned = owned;
+    work->guard.owned_bytes = owned_bytes;
+    work->guard.states = evstep_word_close(kept, tally.bytes);
+}
+
+static bool states_hold(evstep_work *work) {
+    evstep_tally tally = {.owned = work->guard.owned, .owned_bytes = work->guard.owned_bytes, .whole = true,
+                          .kept = 0, .owned_terms = 0, .words = 0, .bytes = 0};
+    evstep_states_tally(work->plan, &tally);
+    work->guard.total_known = false;
+    if (evstep_word_close(tally.kept, tally.bytes) != work->guard.states) return false;
+    work->guard.total = tally.kept + tally.owned_terms;
+    work->guard.total_known = true;
+    return true;
+}
+
 void evstep_guard_before(evstep_work *work) {
-    work->guard.states = evstep_states_digest(work->plan, NULL, 0);
+    states_before(work, NULL, 0);
     work->guard.steps = region_digest(work, &work->guard.trail, work->turn.first);
     work->guard.plan_changed = false;
+    work->guard.plan_known = false;
     work->guard.unnamed = false;
     if (work->engine->scratch_bytes > 0) memset(work->engine->scratch, 0, work->engine->scratch_bytes);
 }
@@ -84,26 +109,24 @@ ev_refusal evstep_guard_after(evstep_work *work) {
     if (!region_holds(work, work->turn.first)) return EV_REFUSED_SEAL_BROKEN;
     if (!window_clean(work)) return EV_REFUSED_INVALID_EMIT;
     if (!scratch_past_clear(work)) return EV_REFUSED_STATE_CHANGED;
-    if (evstep_states_digest(work->plan, NULL, 0) != work->guard.states) return EV_REFUSED_STATE_CHANGED;
+    if (!states_hold(work)) return EV_REFUSED_STATE_CHANGED;
     return EV_REFUSED_NONE;
 }
 
 void evstep_guard_fold_before(evstep_work *work, const unsigned char *owned, uint32_t owned_bytes) {
-    work->guard.owned = owned;
-    work->guard.owned_bytes = owned_bytes;
-    work->guard.states = evstep_states_digest(work->plan, owned, owned_bytes);
+    states_before(work, owned, owned_bytes);
     work->guard.steps = region_digest(work, &work->guard.trail, work->end);
-    work->guard.plan = evstep_plan_digest(work);
+    if (!work->guard.plan_known) work->guard.plan = evstep_plan_digest(work);
     work->guard.unnamed = false;
 }
 
 ev_refusal evstep_guard_fold_after(evstep_work *work) {
+    work->guard.plan_known = false;
     if (evstep_plan_digest(work) != work->guard.plan) return EV_REFUSED_STATE_CHANGED;
+    work->guard.plan_known = true;
     if (!region_holds(work, work->end)) return EV_REFUSED_SEAL_BROKEN;
     if (!window_clean(work)) return EV_REFUSED_INVALID_EMIT;
-    if (evstep_states_digest(work->plan, work->guard.owned, work->guard.owned_bytes) != work->guard.states) {
-        return EV_REFUSED_STATE_CHANGED;
-    }
+    if (!states_hold(work)) return EV_REFUSED_STATE_CHANGED;
     return EV_REFUSED_NONE;
 }
 
