@@ -187,7 +187,7 @@ const lbcase_def lbcase_cases[] = {
      NULL, NULL, "labour.coverage", "-full"},
     {"sweep_full_c", LBCASE_FULL, LBCASE_FROM_SWEEP, LBCASE_COMPARE_STEPS,
      NULL, NULL, "labour.approve_schedule", "-full"},
-    {"sweep_full_c", LBCASE_FULL, LBCASE_FROM_SWEEP, LBCASE_COMPARE_STEPS,
+    {"sweep_full_d", LBCASE_FULL, LBCASE_FROM_SWEEP, LBCASE_COMPARE_STEPS,
      NULL, NULL, "labour.export", "-full"},
 };
 
@@ -209,6 +209,7 @@ static const char *const group_names[] = {
     "sweep_full_a",
     "sweep_full_b",
     "sweep_full_c",
+    "sweep_full_d",
 };
 
 bool lbcase_has_group(const char *group) {

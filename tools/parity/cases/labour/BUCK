@@ -177,6 +177,8 @@ c_embed(name = "golden_sweep_full_b", src = "data/golden/sweep_full_b.old", symb
 
 c_embed(name = "golden_sweep_full_c", src = "data/golden/sweep_full_c.old", symbol = "lbcase_golden_sweep_full_c", max_bytes = 8388608)
 
+c_embed(name = "golden_sweep_full_d", src = "data/golden/sweep_full_d.old", symbol = "lbcase_golden_sweep_full_d", max_bytes = 8388608)
+
 c_embed(name = "labourtool_names", src = "data/labourtool_names.txt", symbol = "lbcase_labourtool_names", max_bytes = 16384)
 
 c_library(
@@ -271,6 +273,7 @@ c_library(
         ":golden_sweep_full_a",
         ":golden_sweep_full_b",
         ":golden_sweep_full_c",
+        ":golden_sweep_full_d",
         ":cases",
     ],
     exported_deps = ["//lib/base/core:core"],
@@ -406,6 +409,10 @@ c_test(name = "labour_old_sweep_full_c_test", srcs = ["tests/labour_old_sweep_fu
 
 c_test(name = "labour_new_sweep_full_c_test", srcs = ["tests/labour_new_sweep_full_c_test.c"], deps = [":new_check"])
 
+c_test(name = "labour_old_sweep_full_d_test", srcs = ["tests/labour_old_sweep_full_d_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_sweep_full_d_test", srcs = ["tests/labour_new_sweep_full_d_test.c"], deps = [":new_check"])
+
 c_test(name = "labour_bundle_test", srcs = ["tests/labour_bundle_test.c"], deps = [":cases"])
 
 c_test(name = "labour_cases_test", srcs = ["tests/labour_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
@@ -420,5 +427,7 @@ c_test(
         ":old_side",
     ],
 )
+
+c_test(name = "labour_old_bases_test", srcs = ["tests/labour_old_bases_test.c"], deps = [":old_side"])
 
 c_test(name = "labour_coverage_test", srcs = ["tests/labour_coverage_test.c"], deps = [":coverage", ":labourtool_names"])

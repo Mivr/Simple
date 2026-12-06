@@ -16,6 +16,7 @@
 #include "tools/parity/cases/labour/golden_sweep_full_a.h"
 #include "tools/parity/cases/labour/golden_sweep_full_b.h"
 #include "tools/parity/cases/labour/golden_sweep_full_c.h"
+#include "tools/parity/cases/labour/golden_sweep_full_d.h"
 
 typedef struct {
     const char *group;
@@ -39,6 +40,7 @@ static const golden_row rows[] = {
     {"sweep_full_a", lbcase_golden_sweep_full_a, &lbcase_golden_sweep_full_a_len},
     {"sweep_full_b", lbcase_golden_sweep_full_b, &lbcase_golden_sweep_full_b_len},
     {"sweep_full_c", lbcase_golden_sweep_full_c, &lbcase_golden_sweep_full_c_len},
+    {"sweep_full_d", lbcase_golden_sweep_full_d, &lbcase_golden_sweep_full_d_len},
 };
 
 bool lbcase_golden_of(const char *group, core_str_t *bundle) {
