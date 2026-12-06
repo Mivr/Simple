@@ -3,9 +3,9 @@
 The old side of the state comparison of `plan/wave5/port.md` sections 6 and 7.3 (ruling AI4). `dump_old_run` replays
 an old log (`club.dlog` in one directory) into a hub of the old modules (`app_modules`, the registry of
 `systems/club/root/app`) and prints one canonical line per record of each slice fed by stored facts, through the old
-selector functions where they exist. Phase 3 prints the calendar, people and reservations; T617b adds Venue's feedback, shifts and contracts; T635b adds the notify family (`DUMP_OLD_NOTIFY`); the other
+selector functions where they exist. Phase 3 prints the calendar, people and reservations; T617b adds Venue's feedback, shifts and contracts; T635b adds the notify family (`DUMP_OLD_NOTIFY`); T651c adds the Money families (`DUMP_OLD_MONEY`); the other
 subsystems add a printer to `src/dump_old_printers.c` (the table `dump_old_printers`, in this order: calendar, people,
-reservations, feedback, shifts, contracts, notify, sync). The four sync slices are checked, not
+reservations, feedback, shifts, contracts, notify, money, cash, pos, bank, invoices, books, monthend, sync). The four sync slices are checked, not
 printed as state: each must be initial (all bytes zero, the empty state of the hub), and a line says so.
 
 The package links old code and is deleted with it (T695b). The new side, `tools/dump/new`, prints the same lines
@@ -114,6 +114,70 @@ the notify states as compared; the same lines are also what `notify_raised` answ
   and the converter would write a `done` the new fold ignores; this is the one place where old state is larger than the new.
 - `notify.counts` `ignored` adds the note slice's `n_ignored` to the list's, because the new list counts both in one place.
 
+## The Money families (T651c)
+
+Printed only with `dump_old_families(writer, DUMP_OLD_MONEY)` (flag 4), after notify and before `sync`; the default run is
+unchanged (the goldens of `tools/dump/new` and the parity cases are pinned to it). The flag turns on all seven printers; each
+has its own file in `src/`. A key is printed for every stored field except the `reserved` bytes; a count prints the slice's
+own counters. Lines of a kind are sorted by their key (number, night, id), never by slot; a slice that numbers its records
+from 1 is read by number. A text is printed through the selector that reads it (empty when incomplete), a fixed char array cut
+at its first NUL, a length-carrying one by its length (clamped to its capacity).
+
+| Line | Keys, in order | Source |
+|---|---|---|
+| `money.sales_night` | night, source, totals_dropped, receipts, refunds, voided, open, refused, bar, door, other_register, cash, card, other_payment, tip, open_cents | `sales` nights, by night |
+| `money.sales_split` | night, register, part, cash, card, other, tip, refund | the four split cells of a night, only a cell with a non-zero field |
+| `money.sales_hour` | night, register, hour, receipts, cents | the 48 hour cells of a night, only a cell in use |
+| `money.sales_receipt` | receipt, night, complete, cash, card, other, tip, register, status, kind | the kept receipts, by receipt number (the ring is walked, never read by slot) |
+| `money.sales_counts` | nights, kept, taken_up_to, frozen_up_to, rejected | the slice's counts |
+| `money.forecast` | night, has, source, made, low, expected, high, bar, door | `forecast` nights, by night |
+| `money.forecast_counts` | nights, rejected | the slice's counts |
+| `cash.entry` | id, night, amount, recorded_by, recorded, import_key, direction, kind, category, till, flags, counterparty, note | `ledger` entries `1 ..` (`ledger_counterparty`, `ledger_note`) |
+| `cash.void` | entry, voided_by, voided, replaced_by, flags, reason | `ledger_void` of each entry, by entry |
+| `cash.count` | id, night, counted, recorded_by, counted_at, book, import_key, correction_entry, coins, flags, pieces_1 .. pieces_9, note | cash counts `1 ..` |
+| `cash.counts` | entries, counts, voids, rejected, texts_refused | `n_entries`, `n_counts`, `n_voids`, `n_rejected`, the texts slice's `n_refused` |
+| `pos.item` | key, pos_id, price, tax_group, unit, group_1 .. group_4, n_groups, status, forbid, flags, last, inv, name | items in use, by key |
+| `pos.group` | group, flags, name | groups in use, by group |
+| `pos.category` | group, key, order, stand, change, rev, want_order, flags, kind, state, mask, stand_name, want_name, reason | the category entry of each group (the entries array runs parallel to the groups), printed after its group |
+| `pos.change` | change, rev, key, price, group, tax_group, unit, kind, state, mask, forbid, name, reason | changes in use, by change |
+| `pos.counts` | items, groups, changes, rejected, unapplied, next_key, next_change, category_next_key, category_next_change, category_changes | the slice's counts |
+| `bank.card_night` | night, sales, other_sales, not_counted, refused, amount, tip, other, commission, not_counted_cents | `cardpay` nights, by night |
+| `bank.card_sale` | id, inserted, night, amount, tip, commission, terminal, status, type, flags | the kept sales, by id (hex) |
+| `bank.card_counts` | nights, kept, taken_up_to, newest, frozen_up_to, rejected | the slice's counts |
+| `bank.wallet` | wallet, amount, available, overdraft, changed, currency, primary | wallet balances, by wallet |
+| `bank.payee` | account, iban, flags, currency, name, friendly | payees, by account |
+| `bank.txn` | id, created, amount, balance_after, wallet, subtype, type, text | the transactions, by id (the ring is walked) |
+| `bank.wallet_counts` | wallets, payees, txns, newest_txn, rejected | the slice's counts |
+| `bank.request` | id, requested_by, requested, amount, due_day, paid_day, closed_by, closed, status, paid_by, iban, txn, reason | payment requests `1 ..` (`payreq_reason`) |
+| `bank.request_counts` | requests, rejected, refused | `n_requests`, `n_rejected`, the texts slice's `n_refused` |
+| `invoices.record` | id, seen, modified, decided, issued_day, tax_day, due_day, size, net, vat, gross, paid_ref, decided_by, corrected, currency, pending, mime, reader_state, verdict, kind, method, flags, paid_by, review, checksum, confidence, eik, bic, iban, supplier, vat_no, number, path, drive_id, reader_note, person_note | records `1 ..`; the iban is the stored one (the index into the IBAN table is a slot and is not printed) |
+| `invoices.counts` | records, ibans, rejected, texts_refused | the slices' counts |
+| `books.account` | id, kind, currency, opened_day, closed_day, iban, label | accounts `1 ..` |
+| `books.statement` | id, account, source, from_day, to_day, file, opening, closing, lines, source_file, checksum, void_reason | statements `1 ..` |
+| `books.line` | id, statement, account, kind, booked_day, value_day, amount, balance, bank_ref, rows, flags, seq, subtype, void_reason, name, reference, party_account | lines `1 ..` (`bankbook_text`) |
+| `books.bank_counts` | accounts, statements, lines, rejected, refused | the slice's counts |
+| `books.match` | id, month, members, flags, sum, opened_by, dissolved_by, note, dissolve_note | matches `1 ..` (`recon_text`) |
+| `books.member` | match, index, kind, reason, undocumented, ref, night, payee, decided_by, amount, flags | the members of each match in the order they joined (`recon_members`) |
+| `books.month` | month, unbalanced | the months of the match book, by month (the count of unbalanced matches) |
+| `books.recon_counts` | matches, members, rejected, refused, months | the slice's counts |
+| `books.device` | id, register_kind, pos_register, from_day, to_day, vendor, mirror, serial, memory, label | devices `1 ..` |
+| `books.report` | month, device, kind, currency, source, file, first_z, last_z, flags, review, z_count, amount_1 .. amount_5, rate_1 .. rate_4 | reports in their stored order (month, device, kind, currency, source) |
+| `books.fiscal_counts` | devices, reports, rejected | the slice's counts |
+| `monthend.month` | month, state, closes, reopens, closed_by, reopened_by, closed, reopened, bank_net, cash_net, invoices_euro, receipts, fiscal, undocumented, shift_pay | months, by month |
+| `monthend.mark` | month, item, subject, report, action, person, decided, note | marks by (month, item, subject, report); a withdrawn mark (action 3) is printed, the old slice keeps it |
+| `monthend.class` | eik, class, person | classes, by EIK |
+| `monthend.counts` | months, marks, classes, rejected | the slice's counts |
+
+Left out on purpose: the `reserved` bytes; the rings' write positions (`kept_next`, `txn_next`) and the slot of every
+entry; the text pools' layout (`used`, `pool_used`, the declared and received parts); the ledger's `order` array (the
+interleaving of entries and counts by night, derived from the nights and numbers); the derived arrays of `recon`
+(`line_allocated`, `cash_allocated`, `invoice_allocated`, `request_allocated` and the four `*_unbalanced` arrays), which are
+sums of the members printed, except the per-month `unbalanced` count, which is printed; the `monthcheck` module, which has no
+slice. `sync.*` and the raised sets (`payreq`, `watch`, `monthcheck`, `viva_sync`) are not state of these slices: the raised
+sets are read by the new side's task (T651d) through the notify dump. A stored text that is not complete prints empty; a
+stored count (`n_nights`, `n_requests`, ...) is printed as stored and the records read are clamped to the capacity.
+Duplicate keys cannot occur in state the old folds build (the walk of an unordered array would skip the later one).
+
 ## Limits of what is proved
 
 - An unset calendar brand slot (brand 0) and an entry that exists only through a name fact (no core) print as the old
@@ -125,6 +189,6 @@ the notify states as compared; the same lines are also what `notify_raised` answ
 
 `tests/dumpfx.c` folds generated facts into the old slices (never a production log) and writes them as an old log
 through `dlog_append` on `lib/sim/simfs`. `dump_old_line_test` (the writer), `dump_old_calendar_test`,
-`dump_old_people_test`, `dump_old_reservations_test`, `dump_old_feedback_test`, `dump_old_shifts_test` and `dump_old_contracts_test` (printers over folded slices; `dumpfx_venue.c` holds the Venue facts) `dump_old_notify_test` (the notify seed through the old hub: an empty log, left out unless asked, an open and a done record, a note of several parts, the counts, a log dump equal to the dump of the folded facts, the log's bytes unchanged; `dumpfx_notify.c` holds the facts) and `dump_old_venue_test` (the Venue seed through the old hub: an empty log, one test per family, a log dump equal to the dump of the folded facts, the log's bytes unchanged) and `dump_old_frame_test` (the
+`dump_old_people_test`, `dump_old_reservations_test`, `dump_old_feedback_test`, `dump_old_shifts_test` and `dump_old_contracts_test` (printers over folded slices; `dumpfx_venue.c` holds the Venue facts) `dump_old_notify_test` (the notify seed through the old hub: an empty log, left out unless asked, an open and a done record, a note of several parts, the counts, a log dump equal to the dump of the folded facts, the log's bytes unchanged; `dumpfx_notify.c` holds the facts) and `dump_old_money_test`, `dump_old_cash_test`, `dump_old_pos_test`, `dump_old_bank_test`, `dump_old_invoices_test`, `dump_old_books_test` and `dump_old_monthend_test` (one seed per family through the old hub: an empty log, left out unless asked, one test per kind of line pinned to the full text, the counts, the log's bytes unchanged; `dumpfx_money.c`, `dumpfx_bank.c` and `dumpfx_books.c` hold the facts, `dumpfx_run.c` the runner) and `dump_old_venue_test` (the Venue seed through the old hub: an empty log, one test per family, a log dump equal to the dump of the folded facts, the log's bytes unchanged) and `dump_old_frame_test` (the
 whole run over a generated log: an empty log, one line per record, the sync slices, a torn tail and a healthy log
 left byte for byte as they were, a missing, a corrupt log, bad arguments, too little memory, a refusing sink).
