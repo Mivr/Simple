@@ -1,0 +1,25 @@
+== labour-finding-listed-typical transcript
+case labour-finding-listed-typical
+1 0 Added contract 1 for Caller 01 (1).\nContract 1 | Caller 01 (1) | part_time | 4:00 a day | no summarised time | 2027-01-01 to open | register not yet | medical none\n
+2 0 Added position barman (id 1).\n  1 | barman | EUR 70.00\n
+3 0 Added barman 1.\n2027-02-02 Tue 10:00-16:00 | Night 20 | series none | event 13000100-0000-0000-0000-000000000000\n  barman 1 | 10:00-16:00 | Caller 01 (#1) | EUR 70.00 | added\n
+4 0 1 open notification, newest first.\n1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+5 0 
+6 0 3 open notifications, newest first.\n3 | open | labour rule broken | for person 1, week of 2027-02-01, rule 9 | night 2027-02-02 | amount - | Labour rule 9 2027-02-02 | raised 2027-02-04 12:00\n2 | open | labour rule broken | for person 1, week of 2027-02-01, rule 1 | night 2027-02-02 | amount - | Labour rule 1 2027-02-02 | raised 2027-02-04 12:00\n1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+7 0 3 notifications, newest first.\n3 | open | labour rule broken | for person 1, week of 2027-02-01, rule 9 | night 2027-02-02 | amount - | Labour rule 9 2027-02-02 | raised 2027-02-04 12:00\n2 | open | labour rule broken | for person 1, week of 2027-02-01, rule 1 | night 2027-02-02 | amount - | Labour rule 1 2027-02-02 | raised 2027-02-04 12:00\n1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+== labour-finding-listed-typical dump
+=294
+-1
++shifts.position number=1 pay_cents=7000 name="barman"
+-1
++shifts.event id=13000100000000000000000000000000 start=1801641600 end=1801663200 state=2 rows=1
++shifts.row event=13000100000000000000000000000000 position=1 slot=1 flags=7 person=1 start_offset=0 end_offset=0 pay_cents=7000
++shifts.counts events=1 series=0 notes=0 rejected=0 unapplied=0
++contracts.contract id=1 kind=1 reference_months=0 person=1 start_day=20819 end_day=0 daily_minutes=240 break_minutes=0 flags=0 register_day=0 medical_day=0 period_start_day=0 position=0
++contracts.counts contracts=1 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+=1
+-1
++notify.record id=2 kind=1537 state=1 raised=1801735201 done=0 amount=0 night=20851 done_by=0 subject=01000000725100000100000000000000 title="Labour rule 1 2027-02-02" note=""
++notify.record id=3 kind=1537 state=1 raised=1801735202 done=0 amount=0 night=20851 done_by=0 subject=01000000725100000900000000000000 title="Labour rule 9 2027-02-02" note=""
++notify.counts records=3 open=3 rejected=0 ignored=0
+=4
