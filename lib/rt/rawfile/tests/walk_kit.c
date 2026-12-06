@@ -5,7 +5,7 @@
 
 #include "lib/rt/rawfile/tests/walk_kit.h"
 
-typedef struct {
+typedef struct kit_group {
     uint64_t start;
     uint64_t bytes;
     uint32_t first;

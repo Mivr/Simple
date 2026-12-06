@@ -8,7 +8,7 @@
 
 enum { GROUP_ASKS = 3, FILE_ROOM = 65536, CLERK_INSTANCE = 0 };
 
-typedef struct {
+typedef struct group_seen {
     uint32_t asks;
     uint64_t ask_seqs[GROUP_ASKS];
     uint64_t ask_groups[GROUP_ASKS];

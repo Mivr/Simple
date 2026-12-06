@@ -8,7 +8,7 @@
 
 enum { STEP_SEQ = 41, FOLD_STRIDE = 7, FLIP = 0x10, SPOTS = 8 };
 
-typedef struct {
+typedef struct bulk_culprit {
     bulk_writer writer;
     uint16_t instance;
 } bulk_culprit;

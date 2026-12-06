@@ -24,7 +24,7 @@ enum {
     ZERO_ROOM = 3 * BULK_PAGE + 8
 };
 
-typedef struct {
+typedef struct old_guard {
     uint64_t total;
     uint64_t states;
     const unsigned char *owned;
@@ -32,7 +32,7 @@ typedef struct {
     bool total_known;
 } old_guard;
 
-typedef struct {
+typedef struct tally_case {
     const unsigned char *bytes;
     uint32_t count;
     uint32_t owned_at;
@@ -40,7 +40,7 @@ typedef struct {
     bool lifted;
 } tally_case;
 
-typedef struct {
+typedef struct guard_op {
     bool fold;
     uint8_t when;
     unsigned char *place;

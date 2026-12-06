@@ -19,11 +19,11 @@ enum {
     FILL_SEED = 0x3B
 };
 
-typedef struct {
+typedef struct bulk_go {
     uint64_t value;
 } bulk_go;
 
-typedef struct {
+typedef struct bulk_edit {
     unsigned char *target;
     unsigned char mask;
     bool armed;

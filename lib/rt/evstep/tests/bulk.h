@@ -21,20 +21,20 @@ enum {
     BULK_EDITS = 2
 };
 
-typedef enum { BULK_BY_HANDLER = 0, BULK_BY_FOLD = 1 } bulk_writer;
+typedef enum bulk_writer { BULK_BY_HANDLER = 0, BULK_BY_FOLD = 1 } bulk_writer;
 
-typedef struct {
+typedef struct bulk_state {
     unsigned char *bytes;
     uint32_t count;
 } bulk_state;
 
-typedef struct {
+typedef struct bulk_write {
     uint16_t state;
     uint32_t offset;
     unsigned char mask;
 } bulk_write;
 
-typedef struct {
+typedef struct bulk_layout {
     bulk_state states[BULK_STATES];
     const ev_application *application;
 } bulk_layout;
