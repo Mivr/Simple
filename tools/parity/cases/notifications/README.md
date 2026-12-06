@@ -55,6 +55,17 @@ that is past two days later; the tick of Venue's labour watch raises rules 1 and
 The group `day` holds `a_converted_seed_raises_nothing_new_in_a_day_of_ticks`: the story seed (open and done notifications, converted), a list, 24 simulated hours of ticks and
 two lists: 32 notifications before and after, no new one on either side, the dumps equal.
 
+## The held case (a known difference, not accepted)
+
+`held` (`raise_in_the_write_second`) is expected to differ and `notifications_new_held_test` (`a_labour_raise_in_the_write_second_is_held_two_seconds_late`) passes only
+while it does, in exactly one dump line and no transcript line: old `notify.record id=2 kind=1537 state=1 raised=1801735200` against new `... raised=1801735202`.
+Cause: `raised` is the head time of the raising tick on both sides (`alerts_fold.c` takes the time of `notify.opened`, which inherits the tick's). The old app ticks
+in the same second as the write, so Venue's labour watch raises rule 1 at once. In the new host the first tick of the step runs before the shift reaches `labourwatch`
+(it raises nothing: traced with `NOTHING` at 1801735300, `RAISE` at 1801735302 for a write at 1801735300), the next tick of the same step is stamped two seconds later
+(`tools/parity/new/src/new_open.c` `new_move_clock` resets the wall to the case time at each step while the settle runs two simulated seconds, `evhost_wall_stamp` in
+`lib/rt/evhost/src/evhost_run.c`), and one tick raises one finding. So it is the tick scheduling of the host and the runner, not a value rule of the module; a fix is a
+change of host ordering or of the runner, not of `labourwatch` or `alerts`. Un-hold by moving the case to a group with the plain test when that is fixed.
+
 Every target stays under 5 s in the sanitizer build.
 
 ## Coverage of the old `alerttool` tests (BB1)

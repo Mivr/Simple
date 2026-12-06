@@ -17,6 +17,7 @@
 #include "tools/parity/cases/notifications/case_notes_unreachable.h"
 #include "tools/parity/cases/notifications/case_nothing_raised_yet.h"
 #include "tools/parity/cases/notifications/case_paging.h"
+#include "tools/parity/cases/notifications/case_raise_in_the_write_second.h"
 #include "tools/parity/cases/notifications/case_tools_and_initialize.h"
 
 const ntcase_def ntcase_cases[] = {
@@ -68,6 +69,8 @@ const ntcase_def ntcase_cases[] = {
      ntcase_case_labour_finding_listed, &ntcase_case_labour_finding_listed_len, NULL, "-typical"},
     {"day", NTCASE_STORY, NTCASE_FROM_FILE, NTCASE_COMPARE_STEPS,
      ntcase_case_day_of_ticks, &ntcase_case_day_of_ticks_len, NULL, "-story"},
+    {"held", NTCASE_TYPICAL, NTCASE_FROM_FILE, NTCASE_COMPARE_STEPS,
+     ntcase_case_raise_in_the_write_second, &ntcase_case_raise_in_the_write_second_len, NULL, "-typical"},
 };
 
 const size_t ntcase_case_count = sizeof ntcase_cases / sizeof ntcase_cases[0];
@@ -84,6 +87,7 @@ static const char *const group_names[] = {
     "many",
     "labour",
     "day",
+    "held",
 };
 
 bool ntcase_has_group(const char *group) {

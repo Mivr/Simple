@@ -12,6 +12,7 @@
 #include "tools/parity/cases/notifications/golden_many.h"
 #include "tools/parity/cases/notifications/golden_labour.h"
 #include "tools/parity/cases/notifications/golden_day.h"
+#include "tools/parity/cases/notifications/golden_held.h"
 
 typedef struct {
     const char *group;
@@ -31,6 +32,7 @@ static const golden_row rows[] = {
     {"many", ntcase_golden_many, &ntcase_golden_many_len},
     {"labour", ntcase_golden_labour, &ntcase_golden_labour_len},
     {"day", ntcase_golden_day, &ntcase_golden_day_len},
+    {"held", ntcase_golden_held, &ntcase_golden_held_len},
 };
 
 bool ntcase_golden_of(const char *group, core_str_t *bundle) {

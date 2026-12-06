@@ -1,0 +1,7 @@
+case raise-in-the-write-second
+at 1801735200
+call token:caller01 labour.set_contract {"person":1,"kind":"part_time","daily_hours":4,"start_date":"2027-01-01"}
+call token:caller01 shifts.set_position {"name":"barman","pay_cents":7000}
+call token:caller01 shifts.add {"event_id":"13000100-0000-0000-0000-000000000000","position":"barman","person":1}
+ticks 1
+call token:caller01 notifications.list {}

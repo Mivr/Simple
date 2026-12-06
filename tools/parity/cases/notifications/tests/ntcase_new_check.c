@@ -14,6 +14,7 @@ static casecmp_accepted accepted;
 static char report_room[REPORT_BYTES];
 static char why_room[WHY_BYTES];
 static char dump_room[NTCASE_DUMP_BYTES];
+static bool quiet;
 
 static casecmp_verdict compare(core_str_t case_id, const ntcase_block *golden, const ntcase_block *fresh) {
     casecmp_input input = {case_id, {golden->transcript, fresh->transcript}, {golden->dump, fresh->dump}};
@@ -29,7 +30,7 @@ static casecmp_verdict compare(core_str_t case_id, const ntcase_block *golden, c
         return CASECMP_E_ARG;
     }
     verdict = casecmp_run(&input, &accepted, &counts, &report);
-    if (verdict != CASECMP_PASS) {
+    if (verdict != CASECMP_PASS && !quiet) {
         fprintf(stderr, "%.*s\n", (int)core_buf_len(&report), core_buf_cstr(&report));
     }
     return verdict;
@@ -72,19 +73,25 @@ static void check_tools_list(ctest_t *test, const ntcase_block *golden, const nt
     CHECK_EQ_I64(test, compare(case_id, &same, fresh), CASECMP_PASS);
 }
 
-static void check_case(ctest_t *test, const ntcase_def *def, core_str_t bundle) {
-    core_str_t case_id;
+static bool run_case(const ntcase_def *def, core_str_t bundle, core_str_t *case_id, ntcase_block *golden) {
     core_str_t base;
     core_buf_t room;
     ntcase_lookup lookup;
+    if (ntcase_new_run(&work, def) != NTCASE_NEW_OK || !ntcase_case_id(core_buf_str(&work.text), case_id)) {
+        return false;
+    }
+    if (!ntcase_seed_base(def->seed, &base) || !core_buf_init(&room, dump_room, sizeof dump_room)) {
+        return false;
+    }
+    lookup = (ntcase_lookup){bundle, base, &room};
+    return ntcase_bundle_find(&lookup, *case_id, golden);
+}
+
+static void check_case(ctest_t *test, const ntcase_def *def, core_str_t bundle) {
+    core_str_t case_id;
     ntcase_block golden;
     ntcase_block fresh;
-    CHECK_EQ_I64(test, ntcase_new_run(&work, def), NTCASE_NEW_OK);
-    CHECK(test, ntcase_case_id(core_buf_str(&work.text), &case_id));
-    CHECK(test, ntcase_seed_base(def->seed, &base));
-    CHECK(test, core_buf_init(&room, dump_room, sizeof dump_room));
-    lookup = (ntcase_lookup){bundle, base, &room};
-    CHECK(test, ntcase_bundle_find(&lookup, case_id, &golden));
+    CHECK(test, run_case(def, bundle, &case_id, &golden));
     fresh = ntcase_new_block(&work);
     if (def->compare == NTCASE_COMPARE_STEPS) {
         CHECK_EQ_I64(test, compare(case_id, &golden, &fresh), CASECMP_PASS);
@@ -101,4 +108,38 @@ void ntcase_new_check_group(ctest_t *test, const char *group) {
             check_case(test, &ntcase_cases[index], bundle);
         }
     }
+}
+
+static size_t count_of(core_str_t text, const char *word) {
+    size_t count = 0;
+    core_str_t rest = text;
+    size_t found = core_str_find(rest, core_str_from_cstr(word));
+    while (found != CORE_NPOS) {
+        count++;
+        rest = (core_str_t){rest.ptr + found + 1u, rest.len - found - 1u};
+        found = core_str_find(rest, core_str_from_cstr(word));
+    }
+    return count;
+}
+
+void ntcase_new_check_held(ctest_t *test, const char *group, const char *old_line, const char *new_line) {
+    core_str_t bundle;
+    core_str_t report = {report_room, 0};
+    quiet = true;
+    CHECK(test, ntcase_golden_of(group, &bundle));
+    for (size_t index = 0; index < ntcase_case_count; index++) {
+        core_str_t case_id;
+        ntcase_block golden;
+        ntcase_block fresh;
+        if (strcmp(ntcase_cases[index].group, group) != 0) continue;
+        CHECK(test, run_case(&ntcase_cases[index], bundle, &case_id, &golden));
+        fresh = ntcase_new_block(&work);
+        CHECK(test, compare(case_id, &golden, &fresh) != CASECMP_PASS);
+    }
+    quiet = false;
+    report.len = strlen(report_room);
+    CHECK_EQ_U64(test, count_of(report, "differs"), 1);
+    CHECK(test, core_str_find(report, core_str_from_cstr("step ")) == CORE_NPOS);
+    CHECK(test, core_str_find(report, core_str_from_cstr(old_line)) != CORE_NPOS);
+    CHECK(test, core_str_find(report, core_str_from_cstr(new_line)) != CORE_NPOS);
 }

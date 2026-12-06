@@ -66,6 +66,7 @@ c_embed(name = "case_mark_plain", src = "cases/story/mark_plain.case", symbol = 
 c_embed(name = "case_notes_unreachable", src = "cases/empty/notes_unreachable.case", symbol = "ntcase_case_notes_unreachable", max_bytes = 262144)
 c_embed(name = "case_nothing_raised_yet", src = "cases/empty/nothing_raised_yet.case", symbol = "ntcase_case_nothing_raised_yet", max_bytes = 262144)
 c_embed(name = "case_paging", src = "cases/many/paging.case", symbol = "ntcase_case_paging", max_bytes = 262144)
+c_embed(name = "case_raise_in_the_write_second", src = "cases/held/raise_in_the_write_second.case", symbol = "ntcase_case_raise_in_the_write_second", max_bytes = 262144)
 c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initialize.case", symbol = "ntcase_case_tools_and_initialize", max_bytes = 262144)
 c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "ntcase_base_empty", max_bytes = 4194304)
 c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "ntcase_base_typical", max_bytes = 4194304)
@@ -85,6 +86,7 @@ c_embed(name = "golden_story_args", src = "data/golden/story_args.old", symbol =
 c_embed(name = "golden_many", src = "data/golden/many.old", symbol = "ntcase_golden_many", max_bytes = 8388608)
 c_embed(name = "golden_labour", src = "data/golden/labour.old", symbol = "ntcase_golden_labour", max_bytes = 8388608)
 c_embed(name = "golden_day", src = "data/golden/day.old", symbol = "ntcase_golden_day", max_bytes = 8388608)
+c_embed(name = "golden_held", src = "data/golden/held.old", symbol = "ntcase_golden_held", max_bytes = 8388608)
 c_embed(name = "alerttool_names", src = "data/alerttool_names.txt", symbol = "ntcase_alerttool_names", max_bytes = 16384)
 
 c_library(
@@ -117,6 +119,7 @@ c_library(
         ":case_notes_unreachable",
         ":case_nothing_raised_yet",
         ":case_paging",
+        ":case_raise_in_the_write_second",
         ":case_tools_and_initialize",
         ":base_empty",
         ":base_typical",
@@ -148,6 +151,7 @@ c_library(
         ":golden_many",
         ":golden_labour",
         ":golden_day",
+        ":golden_held",
         ":cases",
     ],
     exported_deps = ["//lib/base/core:core"],
@@ -259,6 +263,8 @@ c_test(name = "notifications_old_labour_test", srcs = ["tests/notifications_old_
 c_test(name = "notifications_new_labour_test", srcs = ["tests/notifications_new_labour_test.c"], deps = [":new_check"])
 c_test(name = "notifications_old_day_test", srcs = ["tests/notifications_old_day_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_day_test", srcs = ["tests/notifications_new_day_test.c"], deps = [":new_check"])
+c_test(name = "notifications_old_held_test", srcs = ["tests/notifications_old_held_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_held_test", srcs = ["tests/notifications_new_held_test.c"], deps = [":new_check"])
 c_test(name = "notifications_bundle_test", srcs = ["tests/notifications_bundle_test.c"], deps = [":cases"])
 c_test(name = "notifications_cases_test", srcs = ["tests/notifications_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
 c_test(
