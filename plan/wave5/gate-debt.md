@@ -90,3 +90,11 @@ signs a suppression per line at registration.
   `memcpy` of a struct holding it, or `va_arg` makes both types untyped whatever the tags. Tagging makes types
   readable, not distinct: where a port and a handler canonicalise to the same type, the cycle finding stays until
   the port's signature differs (a distinct tagged first parameter).
+- **Old header debt in a new target (ruling CE3, T702b):** the gate keys a finding with its including target, so a NEW
+  target that includes an old header with debt (`lib/io/posix_listen/posix_listen.h`'s 185-character line, already in
+  the baseline seven times) failed `tools/debtcheck.sh`. The check now credits a finding printed beyond the baseline
+  when the baseline holds its key without the target (rule, file, function, detail) for some target, its count in its
+  own target (the baseline's count there plus the printed ones) is at most the largest count any baseline target has
+  for it, and its value at most the largest value. It prints each credited finding with the baseline target that holds
+  it, and exits 1 only when a finding remains. `duplicate-definition` and `indirect-cycle-possible` are never credited
+  (their keys hold locations and paths; ruling CC2). The baseline is not edited.

@@ -4,6 +4,11 @@
 # tools/debt/baseline.tsv. Exit 0: no finding beyond the baseline (or no package touched); 1: findings beyond it, printed;
 # 2: usage error or the tool cannot run. Environment: RIGOR_GATE_DIR, RIGOR_CLANG, RIGOR_SYSROOT, RIGOR_MBEDTLS (defaults: the
 # lead's paths), DEBTCHECK_BASELINE (default tools/debt/baseline.tsv of the work tree), DEBTCHECK_CELL (default simple), DEBTCHECK_BASE (the revision the touched set is taken against, default <base-rev>).
+# A finding the gate prints beyond the baseline is credited as old debt (ruling CE3) when the baseline holds its key without the
+# target (rule, file, function, detail) for some target, its count in its own target (the baseline's count there plus the printed
+# ones) is at most the largest count any baseline target has for that key, and its value is at most the largest value any has.
+# duplicate-definition and indirect-cycle-possible are never credited (their keys hold locations and paths). Credited findings are
+# printed with the baseline target that holds them; the exit is 1 only when a finding remains beyond the baseline.
 set -u
 export LC_ALL=C
 
@@ -56,6 +61,39 @@ outermost() {
     done
 }
 
+credit() {
+    awk -F'\t' -v baseline="$1" '
+        BEGIN {
+            OFS = "\t"
+            while ((getline entry < baseline) > 0) {
+                if (split(entry, part, "\t") < 7) continue
+                whole = part[3] OFS part[5] OFS part[6] OFS part[7]
+                held[whole OFS part[4]] = part[1]
+                if (!(whole in most_count) || part[1] + 0 > most_count[whole]) { most_count[whole] = part[1] + 0; owner[whole] = part[4] }
+                if (!(whole in most_value) || part[2] + 0 > most_value[whole]) most_value[whole] = part[2] + 0
+            }
+        }
+        $1 == "count" || NF < 5 { next }
+        {
+            rule[NR] = $1; target[NR] = $2; file = $3; sub(/:[0-9]*$/, "", file); detail = $5; value[NR] = ""
+            if (match(detail, / value=[0-9]+$/)) { value[NR] = substr(detail, RSTART + 7) + 0; detail = substr(detail, 1, RSTART - 1) }
+            key[NR] = $1 OFS file OFS $4 OFS detail; line[NR] = $0
+            printed[key[NR] OFS $2]++; order[++lines] = NR
+        }
+        END {
+            for (index_ = 1; index_ <= lines; index_++) {
+                at = order[index_]; known = key[at]
+                fixed = rule[at] == "duplicate-definition" || rule[at] == "indirect-cycle-possible"
+                count = held[known OFS target[at]] + printed[known OFS target[at]]
+                old = !fixed && (known in most_count) && count <= most_count[known] && (value[at] == "" || value[at] <= most_value[known])
+                if (old) { print "credited", line[at], "old debt of " owner[known]; credited++ }
+                else remaining++
+            }
+            printf "debtcheck: %d finding(s) beyond the baseline credited as old debt of another target, %d remaining\n", credited, remaining
+            exit remaining > 0 ? 1 : 0
+        }' "$2"
+}
+
 list="$(changed_files)" || stop "git diff against $base failed"
 mapfile -t packages < <(printf '%s\n' "$list" | touched_packages | outermost)
 if [ "${#packages[@]}" -eq 0 ]; then
@@ -85,6 +123,14 @@ status=$?
 cat "$report"
 if grep -qE '^(count	)?unit-not-scanned	' "$report"; then
     stop "a source did not scan (unit-not-scanned): the result is not valid"
+fi
+if [ "$status" -eq 1 ]; then
+    credit "$baseline" "$report"
+    case $? in
+        0) status=0 ;;
+        1) status=1 ;;
+        *) stop "the credit of old header debt failed" ;;
+    esac
 fi
 if [ "$status" -eq 0 ]; then
     echo "debtcheck: no finding beyond the baseline"
