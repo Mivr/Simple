@@ -18,7 +18,7 @@ enum {
     DUMP_OLD_MEMORY_BYTES = APP_SLICE_BYTES
 };
 
-enum { DUMP_OLD_PHASE3 = 0, DUMP_OLD_VENUE = 1, DUMP_OLD_NOTIFY = 2 };
+enum { DUMP_OLD_PHASE3 = 0, DUMP_OLD_VENUE = 1, DUMP_OLD_NOTIFY = 2, DUMP_OLD_MONEY = 4 };
 
 typedef enum {
     DUMP_OLD_OK = 0,
@@ -102,6 +102,13 @@ void dump_old_feedback(dump_old_writer *writer);
 void dump_old_shifts(dump_old_writer *writer);
 void dump_old_contracts(dump_old_writer *writer);
 void dump_old_notify(dump_old_writer *writer);
+void dump_old_money(dump_old_writer *writer);
+void dump_old_cash(dump_old_writer *writer);
+void dump_old_pos(dump_old_writer *writer);
+void dump_old_bank(dump_old_writer *writer);
+void dump_old_invoices(dump_old_writer *writer);
+void dump_old_books(dump_old_writer *writer);
+void dump_old_monthend(dump_old_writer *writer);
 void dump_old_sync(dump_old_writer *writer);
 
 dump_old_rc dump_old_print(dump_old_writer *writer, dump_old_report *report);

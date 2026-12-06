@@ -3,22 +3,44 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "dump_old",
     srcs = [
+        "src/dump_old_bank.c",
+        "src/dump_old_bankbook.c",
+        "src/dump_old_books.c",
         "src/dump_old_calendar.c",
+        "src/dump_old_cash.c",
         "src/dump_old_contracts.c",
         "src/dump_old_feedback.c",
+        "src/dump_old_invoices.c",
         "src/dump_old_line.c",
+        "src/dump_old_money.c",
+        "src/dump_old_monthend.c",
         "src/dump_old_notify.c",
         "src/dump_old_people.c",
+        "src/dump_old_pos.c",
         "src/dump_old_printers.c",
+        "src/dump_old_recon.c",
         "src/dump_old_reservations.c",
         "src/dump_old_roster.c",
         "src/dump_old_run.c",
         "src/dump_old_shifts.c",
         "src/dump_old_sync.c",
+        "src/dump_old_walk.c",
     ],
-    headers = ["dump_old.h", "src/dump_old_staff.h"],
+    headers = ["dump_old.h", "src/dump_old_books.h", "src/dump_old_staff.h", "src/dump_old_walk.h"],
     deps = [
         "//lib/fmt/eutime:eutime",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/payreq:payreq",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/books/bankbook:bankbook",
+        "//systems/club/books/fiscal:fiscal",
+        "//systems/club/books/monthend:monthend",
+        "//systems/club/books/recon:recon",
+        "//systems/club/invoices/invoices:invoices",
+        "//systems/club/money/forecast:forecast",
+        "//systems/club/money/ledger:ledger",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
         "//systems/club/calendar/cal:cal",
         "//systems/club/feedback/requests:requests",
         "//systems/club/notify/alerts:alerts",
@@ -39,12 +61,33 @@ c_library(
 
 c_library(
     name = "dump_kit",
-    srcs = ["tests/dumpfx.c", "tests/dumpfx_notify.c", "tests/dumpfx_venue.c"],
+    srcs = [
+        "tests/dumpfx.c",
+        "tests/dumpfx_bank.c",
+        "tests/dumpfx_books.c",
+        "tests/dumpfx_money.c",
+        "tests/dumpfx_notify.c",
+        "tests/dumpfx_run.c",
+        "tests/dumpfx_venue.c",
+    ],
     headers = ["tests/dumpfx.h"],
     deps = [
         "//lib/ds/textparts:textparts",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/dlog:dlog",
+        "//lib/sim/simfs:simfs",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/payreq:payreq",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/books/bankbook:bankbook",
+        "//systems/club/books/fiscal:fiscal",
+        "//systems/club/books/monthend:monthend",
+        "//systems/club/books/recon:recon",
+        "//systems/club/invoices/invoices:invoices",
+        "//systems/club/money/forecast:forecast",
+        "//systems/club/money/ledger:ledger",
+        "//systems/club/money/sales:sales",
+        "//systems/club/pos/catalog:catalog",
         "//systems/club/calendar/cal:cal",
         "//systems/club/feedback/requests:requests",
         "//systems/club/notify/alerts:alerts",
@@ -70,6 +113,18 @@ _TEST_DEPS = [
     "//systems/club/notify/alerts:alerts",
     "//systems/club/staff/contracts:contracts",
     "//systems/club/staff/shifts:shifts",
+    "//systems/club/bank/cardpay:cardpay",
+    "//systems/club/bank/payreq:payreq",
+    "//systems/club/bank/wallet:wallet",
+    "//systems/club/books/bankbook:bankbook",
+    "//systems/club/books/fiscal:fiscal",
+    "//systems/club/books/monthend:monthend",
+    "//systems/club/books/recon:recon",
+    "//systems/club/invoices/invoices:invoices",
+    "//systems/club/money/forecast:forecast",
+    "//systems/club/money/ledger:ledger",
+    "//systems/club/money/sales:sales",
+    "//systems/club/pos/catalog:catalog",
 ]
 
 c_test(name = "dump_old_line_test", srcs = ["tests/dump_old_line_test.c"], deps = _TEST_DEPS)
@@ -91,3 +146,17 @@ c_test(name = "dump_old_venue_test", srcs = ["tests/dump_old_venue_test.c"], dep
 c_test(name = "dump_old_notify_test", srcs = ["tests/dump_old_notify_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "dump_old_frame_test", srcs = ["tests/dump_old_frame_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_money_test", srcs = ["tests/dump_old_money_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_cash_test", srcs = ["tests/dump_old_cash_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_pos_test", srcs = ["tests/dump_old_pos_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_bank_test", srcs = ["tests/dump_old_bank_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_invoices_test", srcs = ["tests/dump_old_invoices_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_books_test", srcs = ["tests/dump_old_books_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_monthend_test", srcs = ["tests/dump_old_monthend_test.c"], deps = _TEST_DEPS)
