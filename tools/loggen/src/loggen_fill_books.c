@@ -30,7 +30,8 @@ static void put_line(loggen_t *gen, uint32_t statement, uint32_t place) {
     if (place > 0) {
         loggen_put(gen, ",");
     }
-    loggen_text(gen, "{\"booked_date\":\"<date:a>\",\"amount\":-<euro:b>,\"bank_ref\":\"b<c>\",\"seq\":", loggen_with(statement_day(statement), number, number));
+    loggen_text(gen, "{\"booked_date\":\"<date:a>\",\"amount\":-<euro:b>,\"bank_ref\":\"b<c>\",\"seq\":",
+                loggen_with(statement_day(statement), number, number));
     loggen_put_u64(gen, place + 1u);
     loggen_put(gen, "}");
 }

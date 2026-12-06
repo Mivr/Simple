@@ -42,21 +42,33 @@ static bool split_whole_text(void) {
     return clock_bytes > 3u;
 }
 
+static size_t run_single(void) {
+    if (!loggenkit_fresh() || !loggenkit_run_text(whole_text, strlen(whole_text))) {
+        return 0;
+    }
+    return loggenkit_log_image(first_image, IMAGE_BYTES);
+}
+
+static size_t run_chained(void) {
+    if (!loggenkit_fresh() || !loggenkit_run_text(first_text, strlen(first_text))) {
+        return 0;
+    }
+    if (!loggenkit_run_text(second_text, strlen(second_text))) {
+        return 0;
+    }
+    return loggenkit_log_image(second_image, IMAGE_BYTES);
+}
+
 static void t_a_chain_of_two_files_equals_one_file(ctest_t *test) {
     size_t single;
     size_t chained;
     CHECK(test, one_day_file(2));
     CHECK(test, split_whole_text());
-    CHECK(test, loggenkit_fresh());
-    CHECK(test, loggenkit_run_text(whole_text, strlen(whole_text)));
-    single = loggenkit_log_image(first_image, IMAGE_BYTES);
-    CHECK(test, loggenkit_fresh());
-    CHECK(test, loggenkit_run_text(first_text, strlen(first_text)));
-    CHECK(test, loggenkit_run_text(second_text, strlen(second_text)));
-    chained = loggenkit_log_image(second_image, IMAGE_BYTES);
+    single = run_single();
+    chained = run_chained();
     CHECK(test, single > 450000u);
     CHECK_EQ_U64(test, chained, single);
-    CHECK(test, memcmp(first_image, second_image, single < chained ? single : chained) == 0);
+    CHECK(test, memcmp(first_image, second_image, single) == 0);
 }
 
 CTEST_SUITE("loggen_chain", {"a_chain_of_two_files_equals_one_file", t_a_chain_of_two_files_equals_one_file})

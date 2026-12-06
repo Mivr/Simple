@@ -74,7 +74,7 @@ wallets, the icash queue and the calendar events), which no write tool can reach
 | WALLET_TXNS_CAP | 4096 | systems/club/bank/wallet/wallet.h:16 | card sales, wallets and payees come from the viva sync, which the old runner never runs (CD3) |
 | ICASH_QUEUE_CAP | 512 | systems/club/icash/icashsync/icashsync.h:17 | the icash sync queue is filled by the icash sync only (CD3) |
 | ICASH_FETCHED_CAP | 256 | systems/club/icash/icashsync/icashsync.h:18 | the icash sync queue is filled by the icash sync only (CD3) |
-| POS_ITEMS_CAP | 512 | systems/club/pos/catalog/catalog.h:14 | a product needs an existing POS item for its tax group and unit, and the menu comes from the icash sync: add_product is always refused |
+| POS_ITEMS_CAP | 512 | systems/club/pos/catalog/catalog.h:14 | a product needs an existing POS item, and the menu comes from the icash sync: add_product is always refused |
 | POS_CHANGES_CAP | 256 | systems/club/pos/catalog/catalog.h:16 | a waiting change is one per category (at most 64, repeated updates join) or one per product (always refused) |
 | SHIFTS_POSITIONS_CAP | 32 | systems/club/staff/shifts/shifts.h:15 | positions come from the POS (icash sync): set_position and every shift tool are refused |
 | SHIFTS_SERIES_CAP | 64 | systems/club/staff/shifts/shifts.h:16 | positions come from the POS (icash sync): set_position and every shift tool are refused |

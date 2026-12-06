@@ -7,7 +7,8 @@ static void put_line(loggen_t *gen, uint32_t place, uint64_t night) {
     if (place > 0) {
         loggen_put(gen, ",");
     }
-    loggen_text(gen, "{\"booked_date\":\"<date:a>\",\"amount\":-<euro:b>,\"bank_ref\":\"b<c>\",\"seq\":", loggen_with(night, gen->counts.lines, gen->counts.lines));
+    loggen_text(gen, "{\"booked_date\":\"<date:a>\",\"amount\":-<euro:b>,\"bank_ref\":\"b<c>\",\"seq\":",
+                loggen_with(night, gen->counts.lines, gen->counts.lines));
     loggen_put_u64(gen, place + 1u);
     loggen_put(gen, "}");
 }
