@@ -132,7 +132,7 @@ static bool group_delivery(kit_host *host, const evlink_delivery *delivery) {
     memset(&received, 0, sizeof received);
     received.target = delivery->target;
     received.kind = delivery->kind;
-    received.origin = (rawfile_origin){record->system, record->head.seq, record->offset};
+    received.origin = (rawfile_origin){record->system, record->head.seq, record->offset, 0};
     received.len = record->head.len;
     received.time_us = record->head.time_us;
     if (record->head.len > 0) memcpy(received.payload, record->payload, record->head.len);
@@ -193,7 +193,7 @@ kit_received kit_received_of(const kit_host *host, uint32_t event, uint16_t targ
     memset(&received, 0, sizeof received);
     received.target = target;
     received.kind = kind;
-    received.origin = (rawfile_origin){origin->system, origin->seq, origin->offset};
+    received.origin = (rawfile_origin){origin->system, origin->seq, origin->offset, 0};
     received.len = origin->len;
     received.time_us = kit_event_time(system, origin->seq);
     kit_payload(system, origin->seq, received.payload, origin->len);
