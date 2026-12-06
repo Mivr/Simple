@@ -7,8 +7,11 @@
 # A finding the gate prints beyond the baseline is credited as old debt (ruling CE3) when the baseline holds its key without the
 # target (rule, file, function, detail) for some target, its count in its own target (the baseline's count there plus the printed
 # ones) is at most the largest count any baseline target has for that key, and its value is at most the largest value any has.
-# duplicate-definition and indirect-cycle-possible are never credited (their keys hold locations and paths). Credited findings are
-# printed with the baseline target that holds them; the exit is 1 only when a finding remains beyond the baseline.
+# A duplicate-definition finding is credited (ruling CE4) when the baseline holds a duplicate-definition of the same name whose
+# location list holds every location of the finding: a scan of some packages sees a part of the full run's list. A location the
+# baseline does not list for that name, or a name it does not hold, stays beyond it. indirect-cycle-possible is never credited.
+# Credited findings are printed with the baseline target or locations that cover them; the exit is 1 only when a finding remains
+# beyond the baseline.
 set -u
 export LC_ALL=C
 
@@ -67,29 +70,54 @@ credit() {
             OFS = "\t"
             while ((getline entry < baseline) > 0) {
                 if (split(entry, part, "\t") < 7) continue
+                if (part[3] == "duplicate-definition") { places[part[6]] = places[part[6]] SUBSEP part[7]; continue }
                 whole = part[3] OFS part[5] OFS part[6] OFS part[7]
                 held[whole OFS part[4]] = part[1]
                 if (!(whole in most_count) || part[1] + 0 > most_count[whole]) { most_count[whole] = part[1] + 0; owner[whole] = part[4] }
                 if (!(whole in most_value) || part[2] + 0 > most_value[whole]) most_value[whole] = part[2] + 0
             }
         }
+        function locations(detail, into,    text) {
+            text = detail
+            sub(/^\{"locations":\["/, "", text)
+            sub(/"\]\}$/, "", text)
+            return split(text, into, "\",\"")
+        }
+        function covering(name, detail,    lists, count, index_, held, wanted, wanted_count, place, inside, found) {
+            count = split(places[name], lists, SUBSEP)
+            wanted_count = locations(detail, wanted)
+            for (index_ = 2; index_ <= count; index_++) {
+                delete inside
+                found = locations(lists[index_], held)
+                for (place = 1; place <= found; place++) inside[held[place]] = 1
+                for (place = 1; place <= wanted_count; place++) if (!(wanted[place] in inside)) break
+                if (place > wanted_count) return lists[index_]
+            }
+            return ""
+        }
         $1 == "count" || NF < 5 { next }
         {
             rule[NR] = $1; target[NR] = $2; file = $3; sub(/:[0-9]*$/, "", file); detail = $5; value[NR] = ""
             if (match(detail, / value=[0-9]+$/)) { value[NR] = substr(detail, RSTART + 7) + 0; detail = substr(detail, 1, RSTART - 1) }
-            key[NR] = $1 OFS file OFS $4 OFS detail; line[NR] = $0
+            key[NR] = $1 OFS file OFS $4 OFS detail; line[NR] = $0; name[NR] = $4; detail_of[NR] = detail
             printed[key[NR] OFS $2]++; order[++lines] = NR
         }
         END {
             for (index_ = 1; index_ <= lines; index_++) {
                 at = order[index_]; known = key[at]
-                fixed = rule[at] == "duplicate-definition" || rule[at] == "indirect-cycle-possible"
+                if (rule[at] == "duplicate-definition") {
+                    cover = covering(name[at], detail_of[at])
+                    if (cover != "") { print "credited", line[at], "covered by the baseline locations " cover; credited++ }
+                    else remaining++
+                    continue
+                }
+                fixed = rule[at] == "indirect-cycle-possible"
                 count = held[known OFS target[at]] + printed[known OFS target[at]]
                 old = !fixed && (known in most_count) && count <= most_count[known] && (value[at] == "" || value[at] <= most_value[known])
                 if (old) { print "credited", line[at], "old debt of " owner[known]; credited++ }
                 else remaining++
             }
-            printf "debtcheck: %d finding(s) beyond the baseline credited as old debt of another target, %d remaining\n", credited, remaining
+            printf "debtcheck: %d finding(s) beyond the baseline credited as old debt, %d remaining\n", credited, remaining
             exit remaining > 0 ? 1 : 0
         }' "$2"
 }
