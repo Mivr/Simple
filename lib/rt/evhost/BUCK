@@ -52,6 +52,17 @@ c_library(
     ],
 )
 
+c_library(
+    name = "group_fuzz_kit",
+    srcs = ["tests/group_fuzz.c"],
+    headers = ["tests/group_fuzz.h"],
+    deps = [
+        ":host_kit",
+        "//lib/rt/evstep:evstep",
+    ],
+    visibility = ["PUBLIC"],
+)
+
 _DEPS = [
     ":evhost",
     ":host_kit",

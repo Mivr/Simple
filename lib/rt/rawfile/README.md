@@ -287,6 +287,14 @@ start, and `window_bytes` is then 0. `record.group` is `window_at`. Move a curso
 | `tests/rawfile_commit_test.c` | commit results, two syncs, `RAWFILE_DAMAGED`, group limits, the file value |
 | `tests/rawfile_cursor_test.c` | cursors: groups, starting offsets, the synced end, groups larger than the window, failures |
 | `tests/rawfile_crash_test.c` | the `SIMFS_FAULT_DIE` rows of section 8.9 (crash, revive, reopen with a fresh guard) |
+
+`walk_kit` (`tests/walk_kit.c`, public, for tests that walk a host's file): `walk_kit_keep` is a visit that keeps each
+committed record (offset, group, CRC, size, type, system, kind, cause, origin offset); `walk_kit_prefix` checks a
+crashed file against a clean one record by record and that it ends on a group boundary; `walk_kit_kinds` counts the
+EVENT and RECEIVED records of a system and kind; `walk_kit_group_steps` counts each group's steps (records with no
+cause), the groups above a bound, and the groups closed short: under the bound, within a room, and followed by a
+group that takes a routed record older than it (OPEN groups and groups holding a set-aside kind are left out). The
+apps' group-size tests use it (P753).
 | `tests/rawfile_tear_test.c` | the torn rows of section 8.9 through `tear_port` (in `tests/rawfile_fixture.c`) |
 | `tests/rawfile_tail_test.c` | the hand-made files of section 8.9: forged, foreign, lost page, mismatched, long tails |
 | `tests/rawfile_fault_test.c` | the fsync, crash, no-space and poison rows of section 8.9; `rawfile_unpoison` |
