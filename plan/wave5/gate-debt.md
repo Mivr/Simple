@@ -104,3 +104,11 @@ signs a suppression per line at registration.
   `duplicate-definition` of the same name whose location list holds every location of the finding, and prints the
   baseline list that covers it. A location the baseline does not list for that name, or a name it does not hold,
   still fails. `indirect-cycle-possible` is still never credited.
+- **Duplicates the full baseline missed (ruling CE5, T702c):** the full baseline run judges 40 targets a batch, and a
+  rule across targets sees only its batch, so the baseline misses duplicates whose targets fell in different batches;
+  a touched scan, with other batches, then finds them. On T703a's scan: 120 duplicate findings, every location file
+  unchanged since the base; 42 of the names are not in the baseline at all, 76 more only with other location lists.
+  `tools/debtcheck.sh` now also credits a `duplicate-definition` finding when none of its location files and none of
+  the BUCK files of their packages changed against `DEBTCHECK_BASE` (printed `unchanged since <base>`); moving an
+  unchanged file into another target is a BUCK change and still fails. T710a (unique test-kit names tree-wide) removes
+  these duplicates at the root.

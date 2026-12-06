@@ -9,7 +9,10 @@
 # ones) is at most the largest count any baseline target has for that key, and its value is at most the largest value any has.
 # A duplicate-definition finding is credited (ruling CE4) when the baseline holds a duplicate-definition of the same name whose
 # location list holds every location of the finding: a scan of some packages sees a part of the full run's list. A location the
-# baseline does not list for that name, or a name it does not hold, stays beyond it. indirect-cycle-possible is never credited.
+# baseline does not list for that name, or a name it does not hold, stays beyond it, unless (ruling CE5) none of its location
+# files and none of the BUCK files of their packages changed against the base: the duplicate was there, whole, at the base,
+# and the full baseline run missed it because its judge batches did not put those targets together. indirect-cycle-possible
+# is never credited.
 # Credited findings are printed with the baseline target or locations that cover them; the exit is 1 only when a finding remains
 # beyond the baseline.
 set -u
@@ -65,9 +68,11 @@ outermost() {
 }
 
 credit() {
-    awk -F'\t' -v baseline="$1" '
+    awk -F'\t' -v baseline="$1" -v changed_list="$3" -v base="$4" '
         BEGIN {
             OFS = "\t"
+            while ((getline entry < changed_list) > 0) if (entry != "") changed[entry] = 1
+            close(changed_list)
             while ((getline entry < baseline) > 0) {
                 if (split(entry, part, "\t") < 7) continue
                 if (part[3] == "duplicate-definition") { places[part[6]] = places[part[6]] SUBSEP part[7]; continue }
@@ -95,6 +100,24 @@ credit() {
             }
             return ""
         }
+        function package_buck(location,    directory, probe, entry) {
+            directory = location
+            while (sub(/\/[^\/]*$/, "", directory)) {
+                probe = directory "/BUCK"
+                if ((getline entry < probe) >= 0) { close(probe); return probe }
+            }
+            return ""
+        }
+        function unchanged(detail,    wanted, wanted_count, place, buck) {
+            wanted_count = locations(detail, wanted)
+            if (wanted_count == 0) return 0
+            for (place = 1; place <= wanted_count; place++) {
+                if (wanted[place] in changed) return 0
+                buck = package_buck(wanted[place])
+                if (buck == "" || buck in changed) return 0
+            }
+            return 1
+        }
         $1 == "count" || NF < 5 { next }
         {
             rule[NR] = $1; target[NR] = $2; file = $3; sub(/:[0-9]*$/, "", file); detail = $5; value[NR] = ""
@@ -108,6 +131,7 @@ credit() {
                 if (rule[at] == "duplicate-definition") {
                     cover = covering(name[at], detail_of[at])
                     if (cover != "") { print "credited", line[at], "covered by the baseline locations " cover; credited++ }
+                    else if (unchanged(detail_of[at])) { print "credited", line[at], "unchanged since " base; credited++ }
                     else remaining++
                     continue
                 }
@@ -144,7 +168,9 @@ baseline="${DEBTCHECK_BASELINE:-$root/tools/debt/baseline.tsv}"
 
 cd "$root" || stop "cannot enter $root"
 report="$(mktemp "${TMPDIR:-/tmp}/debtcheck.XXXXXX")" || stop "cannot make a temporary file"
-trap 'rm -f -- "$report"' EXIT
+changed="$(mktemp "${TMPDIR:-/tmp}/debtcheck-changed.XXXXXX")" || { rm -f -- "$report"; stop "cannot make a temporary file"; }
+trap 'rm -f -- "$report" "$changed"' EXIT
+printf '%s\n' "$list" > "$changed" || stop "cannot write the changed files"
 RIGOR_GATE_DIR="$gate" RIGOR_CLANG="$clang" RIGOR_SYSROOT="$sysroot" RIGOR_MBEDTLS="$mbedtls" \
     bash "$gate/tools/debt.sh" --cell "${DEBTCHECK_CELL:-simple}" --baseline "$baseline" "${packages[@]}" > "$report"
 status=$?
@@ -153,7 +179,7 @@ if grep -qE '^(count	)?unit-not-scanned	' "$report"; then
     stop "a source did not scan (unit-not-scanned): the result is not valid"
 fi
 if [ "$status" -eq 1 ]; then
-    credit "$baseline" "$report"
+    credit "$baseline" "$report" "$changed" "$base"
     case $? in
         0) status=0 ;;
         1) status=1 ;;

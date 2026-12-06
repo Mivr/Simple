@@ -320,5 +320,36 @@ class Duplicates(unittest.TestCase):
         self.assertRegex(output, r"(?m)^duplicate-definition\t.*scratch_fresh\t")
         self.assertNotIn("credited\tduplicate-definition\t\t:\tscratch_fresh", output)
 
+    def first_seen_together(self):
+        subprocess.run(["bash", os.path.join(GATE, "tools", "debt.sh"), "--cell", "simple", "--write-baseline", self.baseline,
+                        "lib/scratch/core"], cwd=self.root, check=False, capture_output=True,
+                       env=dict(os.environ, RIGOR_GATE_DIR=GATE, RIGOR_CLANG=CLANG, RIGOR_SYSROOT=SYSROOT))
+        with open(self.baseline, encoding="utf-8") as handle:
+            self.assertNotIn("duplicate-definition", handle.read())
+        write(self.root, "lib/scratch/core/notes.txt", "touched\n")
+        write(self.root, "lib/scratch/left/notes.txt", "touched\n")
+
+    def test_an_old_duplicate_seen_together_for_the_first_time_is_credited(self):
+        self.first_seen_together()
+        code, output = self.check()
+        self.assertEqual(code, 0, output)
+        self.assertRegex(output, r'credited\tduplicate-definition\t.*scratch_twin\t\{"locations":\["lib/scratch/core/twin.c",'
+                                 r'"lib/scratch/left/twin.c"\]\}\tunchanged since base')
+        self.assertIn("1 finding(s) beyond the baseline credited as old debt, 0 remaining", output)
+
+    def test_a_duplicate_in_an_edited_file_still_fails(self):
+        self.first_seen_together()
+        write(self.root, "lib/scratch/left/twin.c", twin_source("scratch_twin") + "\n")
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertNotIn("credited\tduplicate-definition", output)
+
+    def test_a_duplicate_after_a_buck_change_still_fails(self):
+        self.first_seen_together()
+        write(self.root, "lib/scratch/left/BUCK", TWIN_PACKAGE_BUCK + "\n")
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertNotIn("credited\tduplicate-definition", output)
+
 if __name__ == "__main__":
     unittest.main()
