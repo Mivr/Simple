@@ -12,13 +12,13 @@ static void notify_view_put_about(rows *builder, const alerts_record *record) {
     if (record->night == 0) {
         rows_literal(builder, "-");
     } else {
-        notify_view_put_date(builder, record->night);
+        words_put_date(builder, NOTIFY_VIEW_KEY_DATE, record->night);
     }
     rows_literal(builder, " | amount ");
     if (record->amount_cents == 0) {
         rows_literal(builder, "-");
     } else {
-        notify_view_put_cents(builder, record->amount_cents);
+        words_put_euro(builder, NOTIFY_VIEW_KEY_AMOUNT, record->amount_cents);
     }
 }
 
@@ -55,6 +55,6 @@ void notify_view_put_line(rows *builder, const notify_view_subject *subject, uin
 }
 
 void notify_view_put_open_left(rows *builder, const alerts_list *list) {
-    notify_view_put_count(builder, alerts_open_count(list), "open notification left.", "open notifications left.");
+    words_put_count(builder, NOTIFY_VIEW_KEY_COUNT, alerts_open_count(list), &(words_noun){"open notification left.", "open notifications left."});
     rows_literal(builder, "\n");
 }

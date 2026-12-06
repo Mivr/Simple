@@ -12,6 +12,7 @@ c_library(
         "//systems/front/mcp/catalog:catalog",
     ],
     exported_deps = [
+        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/front/notify/alerts:alerts",
         "//systems/front/notify/catalog:catalog",

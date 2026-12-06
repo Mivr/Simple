@@ -68,19 +68,13 @@ static bool notify_view_month_at(const uint8_t *subject, size_t offset, int32_t 
     return notify_view_day_at(subject, offset, month) && eutime_month_first(*month) == *month;
 }
 
-static void notify_view_put_month_text(rows *builder, int32_t month) {
-    char shown[EUTIME_DAY_TEXT_BYTES];
-    size_t written = eutime_month_to_text(month, shown, sizeof shown);
-    rows_text(builder, NOTIFY_VIEW_KEY_DATE, (core_str_t){shown, written});
-}
-
 static bool notify_view_put_id_month(rows *builder, core_str_t words, const uint8_t *subject) {
     int32_t month;
     if (subject[NOTIFY_VIEW_ID_AT] == 0 || !notify_view_month_at(subject, NOTIFY_VIEW_ID_MONTH_AT, &month)) return false;
     notify_view_put_words(builder, words);
     rows_unsigned(builder, NOTIFY_VIEW_KEY_NUMBER, subject[NOTIFY_VIEW_ID_AT]);
     rows_literal(builder, ", ");
-    notify_view_put_month_text(builder, month);
+    words_put_month(builder, NOTIFY_VIEW_KEY_DATE, month);
     return true;
 }
 
@@ -88,7 +82,7 @@ static bool notify_view_put_month(rows *builder, core_str_t words, const uint8_t
     int32_t month;
     if (!notify_view_month_at(subject, NOTIFY_VIEW_MONTH_AT, &month)) return false;
     notify_view_put_words(builder, words);
-    notify_view_put_month_text(builder, month);
+    words_put_month(builder, NOTIFY_VIEW_KEY_DATE, month);
     return true;
 }
 
@@ -107,7 +101,7 @@ static bool notify_view_put_person_week_rule(rows *builder, core_str_t words, co
     notify_view_put_words(builder, words);
     rows_unsigned(builder, NOTIFY_VIEW_KEY_PERSON, person);
     rows_literal(builder, ", week of ");
-    notify_view_put_date(builder, week);
+    words_put_date(builder, NOTIFY_VIEW_KEY_DATE, week);
     rows_literal(builder, ", rule ");
     rows_unsigned(builder, NOTIFY_VIEW_KEY_NUMBER, subject[NOTIFY_VIEW_RULE_AT]);
     return true;
@@ -117,7 +111,7 @@ static bool notify_view_put_night(rows *builder, core_str_t words, const uint8_t
     int32_t night;
     if (!notify_view_day_at(subject, NOTIFY_VIEW_NIGHT_AT, &night)) return false;
     notify_view_put_words(builder, words);
-    notify_view_put_date(builder, night);
+    words_put_date(builder, NOTIFY_VIEW_KEY_DATE, night);
     return true;
 }
 
@@ -155,13 +149,13 @@ static bool notify_view_put_numbered(rows *builder, core_str_t words, const aler
     if (number == 0 || !notify_view_zero_from(record->subject, NOTIFY_VIEW_NUMBERED_BYTES)) return false;
     notify_view_put_words(builder, words);
     if (record->kind == NOTIFY_KIND_CARD_GAP) {
-        notify_view_put_date(builder, number);
+        words_put_date(builder, NOTIFY_VIEW_KEY_DATE, number);
     } else {
         rows_unsigned(builder, NOTIFY_VIEW_KEY_NUMBER, number);
     }
     if (since == 0 || since > INT32_MAX) return true;
     rows_literal(builder, ", since night ");
-    notify_view_put_date(builder, since);
+    words_put_date(builder, NOTIFY_VIEW_KEY_DATE, since);
     return true;
 }
 
