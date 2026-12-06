@@ -98,6 +98,7 @@ _KIT = [
 ]
 
 c_test(name = "new_run_test", srcs = ["tests/new_run_test.c"], deps = _KIT + [
+    "//apps/club/app:app",
     "//apps/club/clubd:root",
     "//lib/sim/simfs:simfs",
     "//systems/front/mcp/catalog:catalog",
