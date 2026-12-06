@@ -46,8 +46,8 @@ Two rules have no owner module and stay in the view, as closetool had them:
   512 bytes.
 - The both-held glue of the manifest's device lines (`fiscal_reports_held` to `books_labels_put_held`) is the same 25 lines as in
   `view_devices`; a shared home would be `books_labels`, which may not read `fiscal`.
-- The purchase kind word comes from `books_labels_invoice_kind_word`; the same table lives in the invoices subsystem helper
-  `invoices_lines`, which the books may not use.
+- The purchase kind word comes from `books_labels_invoice_kind_word`; the table is held once, in `money_invoices_kind_name` of
+  the shared `money_invoices` (T705a).
 - Nothing in the export is padded: `aligned_lines_follow_the_column` (month_test) checks that no line of any part carries leading
   or doubled spaces.
 - A manifest past the rows text limit (32767 characters, thousands of waivers) replies with the overflow flag and no text; the old

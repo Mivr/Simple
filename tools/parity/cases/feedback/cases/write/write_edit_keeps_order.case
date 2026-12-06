@@ -1,0 +1,14 @@
+case write-edit-keeps-order
+at 1796119200
+at 1795946400
+call token:caller01 request_feature {"title":"Export sales by weekday","body":"Per weekday."}
+at 1796119200
+ticks 1
+at 1795950000
+call token:caller02 report_bug {"title":"Lights stay on"}
+at 1796119200
+ticks 1
+# reqtool_write/an_edit_changes_neither_status_nor_order
+call token:caller01 edit_request {"id":"R-1","title":"Export sales by month"}
+call token:caller03 list_requests {}
+# expect 2 requests match status=any kind=any author=anyone; showing 1-2, latest status change first.\nR-2 bug reported since 2026-11-29 NEW: Lights stay on | by Caller 02 on 2026-11-29 | no comments\nR-1 feature idea since 2026-11-29 NEW: Export sales by month | by Caller 01 on 2026-11-29 | no comments\n

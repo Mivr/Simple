@@ -1,0 +1,13 @@
+case report-example
+at 1793203200
+# labourtool_examples/report_example
+call token:caller01 labour.set_contract {"person":2,"kind":"part_time","daily_hours":4,"start_date":"2026-10-01","reference_months":1,"period_start":"2026-11","break_minutes":30,"register_date":"2026-10-01","medical_date":"2026-10-01"}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000002","position":"Bar","person":2,"start_time":"22:00","end_time":"06:00"}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000005","position":"Bar","person":2}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000004","position":"Bar","person":3,"start_time":"22:00","end_time":"06:00"}
+call token:caller01 approve_schedule {"month":"2026-11"}
+at 1799136000
+ticks 6
+call token:caller01 get_labour_report {"month":"2026-11","person":2}
+# expect Labour report 2026-11, Sam Sample (2): part_time 4:00 a day, summarised 1 month from 2026-11.\nSchedule 2026-11: approved 2026-10-28 by Alex Example; unchanged since.\nWeek 2026-11-02:\n
+# expect Findings: TIMES_NOT_CONFIRMED Fri 2026-11-13 (rule 13), BELOW_NORM period 2026-11-01 to 2026-11-30 (rule 6).\n

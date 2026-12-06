@@ -1,0 +1,10 @@
+case example-set-role-and-list
+at 1796119200
+# labourtool_examples/set_role_and_list_examples
+call token:caller01 set_contract {"person":1,"kind":"owner","start_date":"2025-03-01"}
+call token:caller01 set_contract {"person":2,"kind":"part_time","daily_hours":4,"start_date":"2026-10-15","reference_months":1,"period_start":"2026-11","break_minutes":30,"register_date":"2026-10-14","medical_date":"2026-10-10","night_worker":true}
+call token:caller01 set_role {"position":"Door","role":"door"}
+call token:caller01 labour.set_role {"position":"bar","role":"bar"}
+# expect Shifts of Bar now count as bar staff.\nPositions: bar Bar; door Door; others not counted.\n
+call token:caller01 list_contracts {}
+# expect Contracts: 2.\nContract 1 | Alex Example (1) | owner | no daily hours | no summarised time | 2025-03-01 to open | register not yet | medical none\nContract 2 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-15 to open | register 2026-10-14 | medical 2026-10-10 | night worker | break 30 min\nPositions: bar Bar; door Door; others not counted.\n

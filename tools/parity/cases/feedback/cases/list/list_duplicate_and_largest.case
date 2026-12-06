@@ -1,0 +1,40 @@
+case list-duplicate-and-largest
+at 1796119200
+at 1795341600
+call token:caller01 request_feature {"title":"Remind me of my shifts"}
+at 1795946400
+ticks 1
+call token:caller02 report_bug {"title":"Calendar shows last week's party"}
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+# reqtool_list/a_duplicate_names_its_original
+at 1796115600
+ticks 1
+call token:caller02 set_request_status {"id":"R-3","status":"duplicate","duplicate_of":1}
+at 1796119200
+call token:caller01 list_requests {"status":"duplicate"}
+# expect 1 request matches status=duplicate kind=any author=anyone; showing 1-1, latest status change first.\n
+# expect R-3 feature duplicate of R-1 since 2026-12-01 (was idea) NEW MOVED: Export sales by weekday | by Caller 01 on 2026-11-29 | no comments\n
+# by the module test of the same name (list/a_request_with_incomplete_text_is_marked_and_its_title_not_shown), unreachable: a request whose title never arrived needs a stored record the tools do not write; the incomplete mark is compared by the module tests of the same name
+# reqtool_list/the_largest_page_stays_within_the_text_budget
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller03 request_feature {"title":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller01 list_requests {}
+# expect 23 requests match

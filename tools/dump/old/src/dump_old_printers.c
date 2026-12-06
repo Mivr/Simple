@@ -8,6 +8,13 @@ const dump_old_printer dump_old_printers[] = {
     {"shifts", dump_old_shifts, DUMP_OLD_VENUE},
     {"contracts", dump_old_contracts, DUMP_OLD_VENUE},
     {"notify", dump_old_notify, DUMP_OLD_NOTIFY},
+    {"money", dump_old_money, DUMP_OLD_MONEY},
+    {"cash", dump_old_cash, DUMP_OLD_MONEY},
+    {"pos", dump_old_pos, DUMP_OLD_MONEY},
+    {"bank", dump_old_bank, DUMP_OLD_MONEY},
+    {"invoices", dump_old_invoices, DUMP_OLD_MONEY},
+    {"books", dump_old_books, DUMP_OLD_MONEY},
+    {"monthend", dump_old_monthend, DUMP_OLD_MONEY},
     {"sync", dump_old_sync, DUMP_OLD_PHASE3},
 };
 

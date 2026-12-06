@@ -1,0 +1,7 @@
+case busy-next-page-starts-at-the-cut
+at 1806908400
+# labourtool_report/the_next_page_starts_where_the_cut_was
+call token:caller01 get_labour_report {"month":"2026-11","to_month":"2027-02"}
+capture OFFSET "call again with offset " "."
+call token:caller01 labour.report {"month":"2026-11","to_month":"2027-02","offset":$OFFSET}
+# expect Not declared in 2026-11 to 2027-02 (shifts by people without a labour contract): none.\n

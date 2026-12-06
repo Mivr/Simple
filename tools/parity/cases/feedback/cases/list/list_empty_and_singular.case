@@ -1,0 +1,18 @@
+case list-empty-and-singular
+at 1796119200
+# reqtool_list/an_empty_list_says_zero_requests_match
+call token:caller01 list_requests {}
+# expect 0 requests match status=any kind=any author=anyone.\n
+# reqtool_list/one_request_matches_in_the_singular
+at 1796115600
+call token:caller01 request_feature {"title":"Show tonight's guest count"}
+at 1796119200
+call token:caller02 list_requests {}
+# expect 1 request matches status=any kind=any author=anyone; showing 1-1, latest status change first.\nR-1 feature idea since 2026-12-01 NEW: Show tonight's guest count | by Caller 01 on 2026-12-01 | no comments\n
+# reqtool_list/dates_are_local_dates
+at 1796081400
+call token:caller01 request_feature {"title":"Late idea"}
+at 1796119200
+ticks 1
+call token:caller01 list_requests {}
+# expect R-2 feature idea since 2026-12-01 NEW: Late idea | by Caller 01 on 2026-12-01 | no comments\n

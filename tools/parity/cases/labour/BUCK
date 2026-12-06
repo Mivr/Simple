@@ -1,0 +1,428 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_binary(
+    name = "cases_dump_old",
+    srcs = ["src/cases_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_library(
+    name = "facts",
+    srcs = ["src/lbcase_facts.c"],
+    headers = ["lbcase_facts.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/dlog:dlog",
+        "//systems/club/calendar/cal:cal",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+)
+
+c_binary(
+    name = "cases_seed_facts",
+    srcs = ["src/cases_seed_facts_main.c"],
+    deps = [
+        ":facts",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_new",
+    srcs = ["src/cases_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+    ],
+)
+
+c_embed(name = "case_busy_next_page_starts_at_the_cut", src = "cases/busy/busy_next_page_starts_at_the_cut.case", symbol = "lbcase_case_busy_next_page_starts_at_the_cut", max_bytes = 262144)
+
+c_embed(name = "case_busy_report_cut_at_the_budget", src = "cases/busy/busy_report_cut_at_the_budget.case", symbol = "lbcase_case_busy_report_cut_at_the_budget", max_bytes = 262144)
+
+c_embed(name = "case_notes_unreachable", src = "cases/empty/notes_unreachable.case", symbol = "lbcase_case_notes_unreachable", max_bytes = 262144)
+
+c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initialize.case", symbol = "lbcase_case_tools_and_initialize", max_bytes = 262144)
+
+c_embed(name = "case_approval_after_the_month_started", src = "cases/scene/approval_after_the_month_started.case", symbol = "lbcase_case_approval_after_the_month_started", max_bytes = 262144)
+
+c_embed(name = "case_approval_stages_rows", src = "cases/scene/approval_stages_rows.case", symbol = "lbcase_case_approval_stages_rows", max_bytes = 262144)
+
+c_embed(name = "case_approve_after_the_month_started", src = "cases/scene/approve_after_the_month_started.case", symbol = "lbcase_case_approve_after_the_month_started", max_bytes = 262144)
+
+c_embed(name = "case_approve_month_without_shifts", src = "cases/scene/approve_month_without_shifts.case", symbol = "lbcase_case_approve_month_without_shifts", max_bytes = 262144)
+
+c_embed(name = "case_approve_refusal_example", src = "cases/scene/approve_refusal_example.case", symbol = "lbcase_case_approve_refusal_example", max_bytes = 262144)
+
+c_embed(name = "case_approve_stages_rows", src = "cases/scene/approve_stages_rows.case", symbol = "lbcase_case_approve_stages_rows", max_bytes = 262144)
+
+c_embed(name = "case_args_approve_export", src = "cases/scene/args_approve_export.case", symbol = "lbcase_case_args_approve_export", max_bytes = 262144)
+
+c_embed(name = "case_args_coverage", src = "cases/scene/args_coverage.case", symbol = "lbcase_case_args_coverage", max_bytes = 262144)
+
+c_embed(name = "case_args_report", src = "cases/scene/args_report.case", symbol = "lbcase_case_args_report", max_bytes = 262144)
+
+c_embed(name = "case_args_set_contract_days", src = "cases/scene/args_set_contract_days.case", symbol = "lbcase_case_args_set_contract_days", max_bytes = 262144)
+
+c_embed(name = "case_args_set_contract_order", src = "cases/scene/args_set_contract_order.case", symbol = "lbcase_case_args_set_contract_order", max_bytes = 262144)
+
+c_embed(name = "case_args_set_contract_requires", src = "cases/scene/args_set_contract_requires.case", symbol = "lbcase_case_args_set_contract_requires", max_bytes = 262144)
+
+c_embed(name = "case_args_set_role", src = "cases/scene/args_set_role.case", symbol = "lbcase_case_args_set_role", max_bytes = 262144)
+
+c_embed(name = "case_args_shape_and_names", src = "cases/scene/args_shape_and_names.case", symbol = "lbcase_case_args_shape_and_names", max_bytes = 262144)
+
+c_embed(name = "case_contract_change_keeps_given", src = "cases/scene/contract_change_keeps_given.case", symbol = "lbcase_case_contract_change_keeps_given", max_bytes = 262144)
+
+c_embed(name = "case_contract_kind_without_hours", src = "cases/scene/contract_kind_without_hours.case", symbol = "lbcase_case_contract_kind_without_hours", max_bytes = 262144)
+
+c_embed(name = "case_contract_overlap_first_shared_day", src = "cases/scene/contract_overlap_first_shared_day.case", symbol = "lbcase_case_contract_overlap_first_shared_day", max_bytes = 262144)
+
+c_embed(name = "case_contract_person_cannot_change", src = "cases/scene/contract_person_cannot_change.case", symbol = "lbcase_case_contract_person_cannot_change", max_bytes = 262144)
+
+c_embed(name = "case_contract_same_again_unchanged", src = "cases/scene/contract_same_again_unchanged.case", symbol = "lbcase_case_contract_same_again_unchanged", max_bytes = 262144)
+
+c_embed(name = "case_coverage_default_range", src = "cases/scene/coverage_default_range.case", symbol = "lbcase_case_coverage_default_range", max_bytes = 262144)
+
+c_embed(name = "case_coverage_night_without_receipts", src = "cases/scene/coverage_night_without_receipts.case", symbol = "lbcase_case_coverage_night_without_receipts", max_bytes = 262144)
+
+c_embed(name = "case_example_approve", src = "cases/scene/example_approve.case", symbol = "lbcase_case_example_approve", max_bytes = 262144)
+
+c_embed(name = "case_example_export_schedule", src = "cases/scene/example_export_schedule.case", symbol = "lbcase_case_example_export_schedule", max_bytes = 262144)
+
+c_embed(name = "case_example_owner_record", src = "cases/scene/example_owner_record.case", symbol = "lbcase_case_example_owner_record", max_bytes = 262144)
+
+c_embed(name = "case_example_set_contract", src = "cases/scene/example_set_contract.case", symbol = "lbcase_case_example_set_contract", max_bytes = 262144)
+
+c_embed(name = "case_example_set_role_and_list", src = "cases/scene/example_set_role_and_list.case", symbol = "lbcase_case_example_set_role_and_list", max_bytes = 262144)
+
+c_embed(name = "case_export_hours_declared_only", src = "cases/scene/export_hours_declared_only.case", symbol = "lbcase_case_export_hours_declared_only", max_bytes = 262144)
+
+c_embed(name = "case_export_keeps_the_approved_rows", src = "cases/scene/export_keeps_the_approved_rows.case", symbol = "lbcase_case_export_keeps_the_approved_rows", max_bytes = 262144)
+
+c_embed(name = "case_export_quotes_a_semicolon", src = "cases/scene/export_quotes_a_semicolon.case", symbol = "lbcase_case_export_quotes_a_semicolon", max_bytes = 262144)
+
+c_embed(name = "case_export_without_approval", src = "cases/scene/export_without_approval.case", symbol = "lbcase_case_export_without_approval", max_bytes = 262144)
+
+c_embed(name = "case_range_of_thirty_one_nights", src = "cases/scene/range_of_thirty_one_nights.case", symbol = "lbcase_case_range_of_thirty_one_nights", max_bytes = 262144)
+
+c_embed(name = "case_report_default_month", src = "cases/scene/report_default_month.case", symbol = "lbcase_case_report_default_month", max_bytes = 262144)
+
+c_embed(name = "case_report_example", src = "cases/scene/report_example.case", symbol = "lbcase_case_report_example", max_bytes = 262144)
+
+c_embed(name = "case_report_period_not_ended", src = "cases/scene/report_period_not_ended.case", symbol = "lbcase_case_report_period_not_ended", max_bytes = 262144)
+
+c_embed(name = "case_report_person_without_contract", src = "cases/scene/report_person_without_contract.case", symbol = "lbcase_case_report_person_without_contract", max_bytes = 262144)
+
+c_embed(name = "case_report_range_with_to_month", src = "cases/scene/report_range_with_to_month.case", symbol = "lbcase_case_report_range_with_to_month", max_bytes = 262144)
+
+c_embed(name = "case_report_unconfirmed_past_nights", src = "cases/scene/report_unconfirmed_past_nights.case", symbol = "lbcase_case_report_unconfirmed_past_nights", max_bytes = 262144)
+
+c_embed(name = "case_report_whole_team", src = "cases/scene/report_whole_team.case", symbol = "lbcase_case_report_whole_team", max_bytes = 262144)
+
+c_embed(name = "case_role_set_clear_stay", src = "cases/scene/role_set_clear_stay.case", symbol = "lbcase_case_role_set_clear_stay", max_bytes = 262144)
+
+c_embed(name = "case_prep_busy", src = "cases/prep/busy.case", symbol = "lbcase_case_prep_busy", max_bytes = 262144)
+
+c_embed(name = "case_prep_scene", src = "cases/prep/scene.case", symbol = "lbcase_case_prep_scene", max_bytes = 262144)
+
+c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "lbcase_base_empty", max_bytes = 4194304)
+
+c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "lbcase_base_typical", max_bytes = 4194304)
+
+c_embed(name = "base_full", src = "data/base_full.dump", symbol = "lbcase_base_full", max_bytes = 4194304)
+
+c_embed(name = "base_scene", src = "data/base_scene.dump", symbol = "lbcase_base_scene", max_bytes = 4194304)
+
+c_embed(name = "base_busy", src = "data/base_busy.dump", symbol = "lbcase_base_busy", max_bytes = 4194304)
+
+c_embed(name = "seed_scene", src = "data/seed_scene.dlog", symbol = "lbcase_seed_scene", max_bytes = 4194304)
+
+c_embed(name = "seed_busy", src = "data/seed_busy.dlog", symbol = "lbcase_seed_busy", max_bytes = 4194304)
+
+c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "lbcase_golden_empty", max_bytes = 8388608)
+
+c_embed(name = "golden_sweep_empty", src = "data/golden/sweep_empty.old", symbol = "lbcase_golden_sweep_empty", max_bytes = 8388608)
+
+c_embed(name = "golden_sweep_typical", src = "data/golden/sweep_typical.old", symbol = "lbcase_golden_sweep_typical", max_bytes = 8388608)
+
+c_embed(name = "golden_sweep_scene", src = "data/golden/sweep_scene.old", symbol = "lbcase_golden_sweep_scene", max_bytes = 8388608)
+
+c_embed(name = "golden_scene_args", src = "data/golden/scene_args.old", symbol = "lbcase_golden_scene_args", max_bytes = 8388608)
+
+c_embed(name = "golden_scene_contract", src = "data/golden/scene_contract.old", symbol = "lbcase_golden_scene_contract", max_bytes = 8388608)
+
+c_embed(name = "golden_scene_examples", src = "data/golden/scene_examples.old", symbol = "lbcase_golden_scene_examples", max_bytes = 8388608)
+
+c_embed(name = "golden_scene_schedule", src = "data/golden/scene_schedule.old", symbol = "lbcase_golden_scene_schedule", max_bytes = 8388608)
+
+c_embed(name = "golden_scene_report", src = "data/golden/scene_report.old", symbol = "lbcase_golden_scene_report", max_bytes = 8388608)
+
+c_embed(name = "golden_scene_coverage", src = "data/golden/scene_coverage.old", symbol = "lbcase_golden_scene_coverage", max_bytes = 8388608)
+
+c_embed(name = "golden_busy", src = "data/golden/busy.old", symbol = "lbcase_golden_busy", max_bytes = 8388608)
+
+c_embed(name = "golden_sweep_full_a", src = "data/golden/sweep_full_a.old", symbol = "lbcase_golden_sweep_full_a", max_bytes = 8388608)
+
+c_embed(name = "golden_sweep_full_b", src = "data/golden/sweep_full_b.old", symbol = "lbcase_golden_sweep_full_b", max_bytes = 8388608)
+
+c_embed(name = "golden_sweep_full_c", src = "data/golden/sweep_full_c.old", symbol = "lbcase_golden_sweep_full_c", max_bytes = 8388608)
+
+c_embed(name = "golden_sweep_full_d", src = "data/golden/sweep_full_d.old", symbol = "lbcase_golden_sweep_full_d", max_bytes = 8388608)
+
+c_embed(name = "labourtool_names", src = "data/labourtool_names.txt", symbol = "lbcase_labourtool_names", max_bytes = 16384)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/lbcase_apply.c",
+        "src/lbcase_bundle.c",
+        "src/lbcase_cases.c",
+        "src/lbcase_delta.c",
+        "src/lbcase_seeds.c",
+        "src/lbcase_text.c",
+    ],
+    headers = [
+        "lbcase_bundle.h",
+        "lbcase_cases.h",
+    ],
+    deps = [
+        ":case_busy_next_page_starts_at_the_cut",
+        ":case_busy_report_cut_at_the_budget",
+        ":case_notes_unreachable",
+        ":case_tools_and_initialize",
+        ":case_approval_after_the_month_started",
+        ":case_approval_stages_rows",
+        ":case_approve_after_the_month_started",
+        ":case_approve_month_without_shifts",
+        ":case_approve_refusal_example",
+        ":case_approve_stages_rows",
+        ":case_args_approve_export",
+        ":case_args_coverage",
+        ":case_args_report",
+        ":case_args_set_contract_days",
+        ":case_args_set_contract_order",
+        ":case_args_set_contract_requires",
+        ":case_args_set_role",
+        ":case_args_shape_and_names",
+        ":case_contract_change_keeps_given",
+        ":case_contract_kind_without_hours",
+        ":case_contract_overlap_first_shared_day",
+        ":case_contract_person_cannot_change",
+        ":case_contract_same_again_unchanged",
+        ":case_coverage_default_range",
+        ":case_coverage_night_without_receipts",
+        ":case_example_approve",
+        ":case_example_export_schedule",
+        ":case_example_owner_record",
+        ":case_example_set_contract",
+        ":case_example_set_role_and_list",
+        ":case_export_hours_declared_only",
+        ":case_export_keeps_the_approved_rows",
+        ":case_export_quotes_a_semicolon",
+        ":case_export_without_approval",
+        ":case_range_of_thirty_one_nights",
+        ":case_report_default_month",
+        ":case_report_example",
+        ":case_report_period_not_ended",
+        ":case_report_person_without_contract",
+        ":case_report_range_with_to_month",
+        ":case_report_unconfirmed_past_nights",
+        ":case_report_whole_team",
+        ":case_role_set_clear_stay",
+        ":base_busy",
+        ":base_empty",
+        ":base_full",
+        ":base_scene",
+        ":base_typical",
+        ":seed_busy",
+        ":seed_scene",
+        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/lbcase_goldens.c"],
+    headers = ["lbcase_goldens.h"],
+    deps = [
+        ":golden_empty",
+        ":golden_sweep_empty",
+        ":golden_sweep_typical",
+        ":golden_sweep_scene",
+        ":golden_scene_args",
+        ":golden_scene_contract",
+        ":golden_scene_examples",
+        ":golden_scene_schedule",
+        ":golden_scene_report",
+        ":golden_scene_coverage",
+        ":golden_busy",
+        ":golden_sweep_full_a",
+        ":golden_sweep_full_b",
+        ":golden_sweep_full_c",
+        ":golden_sweep_full_d",
+        ":cases",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/lbcase_coverage.c"],
+    headers = ["lbcase_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/lbcase_old.c"],
+    headers = ["lbcase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "lbcase_golden_old", srcs = ["src/lbcase_golden_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = ["src/lbcase_new.c"],
+    headers = ["lbcase_new.h"],
+    deps = ["//apps/club/app:app"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/lbcase_report.c"],
+    headers = ["tests/lbcase_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/lbcase_old_check.c"],
+    headers = ["tests/lbcase_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/lbcase_new_check.c"],
+    headers = ["tests/lbcase_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_test(name = "labour_old_empty_test", srcs = ["tests/labour_old_empty_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_empty_test", srcs = ["tests/labour_new_empty_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_sweep_empty_test", srcs = ["tests/labour_old_sweep_empty_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_sweep_empty_test", srcs = ["tests/labour_new_sweep_empty_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_sweep_typical_test", srcs = ["tests/labour_old_sweep_typical_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_sweep_typical_test", srcs = ["tests/labour_new_sweep_typical_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_sweep_scene_test", srcs = ["tests/labour_old_sweep_scene_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_sweep_scene_test", srcs = ["tests/labour_new_sweep_scene_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_scene_args_test", srcs = ["tests/labour_old_scene_args_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_scene_args_test", srcs = ["tests/labour_new_scene_args_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_scene_contract_test", srcs = ["tests/labour_old_scene_contract_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_scene_contract_test", srcs = ["tests/labour_new_scene_contract_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_scene_examples_test", srcs = ["tests/labour_old_scene_examples_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_scene_examples_test", srcs = ["tests/labour_new_scene_examples_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_scene_schedule_test", srcs = ["tests/labour_old_scene_schedule_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_scene_schedule_test", srcs = ["tests/labour_new_scene_schedule_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_scene_report_test", srcs = ["tests/labour_old_scene_report_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_scene_report_test", srcs = ["tests/labour_new_scene_report_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_scene_coverage_test", srcs = ["tests/labour_old_scene_coverage_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_scene_coverage_test", srcs = ["tests/labour_new_scene_coverage_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_busy_test", srcs = ["tests/labour_old_busy_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_busy_test", srcs = ["tests/labour_new_busy_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_sweep_full_a_test", srcs = ["tests/labour_old_sweep_full_a_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_sweep_full_a_test", srcs = ["tests/labour_new_sweep_full_a_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_sweep_full_b_test", srcs = ["tests/labour_old_sweep_full_b_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_sweep_full_b_test", srcs = ["tests/labour_new_sweep_full_b_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_sweep_full_c_test", srcs = ["tests/labour_old_sweep_full_c_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_sweep_full_c_test", srcs = ["tests/labour_new_sweep_full_c_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_old_sweep_full_d_test", srcs = ["tests/labour_old_sweep_full_d_test.c"], deps = [":old_check"])
+
+c_test(name = "labour_new_sweep_full_d_test", srcs = ["tests/labour_new_sweep_full_d_test.c"], deps = [":new_check"])
+
+c_test(name = "labour_bundle_test", srcs = ["tests/labour_bundle_test.c"], deps = [":cases"])
+
+c_test(name = "labour_cases_test", srcs = ["tests/labour_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+
+c_test(
+    name = "labour_old_seeds_test",
+    srcs = ["tests/labour_old_seeds_test.c"],
+    deps = [
+        ":case_prep_busy",
+        ":case_prep_scene",
+        ":facts",
+        ":old_side",
+    ],
+)
+
+c_test(name = "labour_old_bases_test", srcs = ["tests/labour_old_bases_test.c"], deps = [":old_side"])
+
+c_test(name = "labour_coverage_test", srcs = ["tests/labour_coverage_test.c"], deps = [":coverage", ":labourtool_names"])

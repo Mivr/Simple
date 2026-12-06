@@ -113,3 +113,7 @@ test and the fuzz (`-seed=1 -runs=200000`, run locally on the fuzz-mode binary):
 | reading fields only with `read` | words only | `reading_arguments_fail_in_schema_order` |
 | `reason` rule | `!= read` to `> unreadable` | `reading_arguments_fail_in_schema_order` |
 | refused or broken | text length `> 0` to `> 40` | the three schema-order tests and more |
+
+## Kind words (T705a)
+
+The kind words are not held here: `invoices_ask_kind` collects `money_invoices_kind_name(k)` for k = 1 up to the first kind with no name (at most 8) and lets `argpick_exact_word` choose among them, so the spellings are exactly the table's (exact case, no alias; as before). `tests/mutate.sh <worktree>` (`ONLY=<regex>`) applies two mutants of that loop (stops early, starts late); each fails a directed test and the fuzz (`setarch -R <fuzz binary> -seed=1 -runs=200000 -reload=0`).

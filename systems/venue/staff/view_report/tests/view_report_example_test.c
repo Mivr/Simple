@@ -8,7 +8,7 @@ enum { ANA = 3, BAR_A = 12, BAR_B = 13, DOOR_C = 14, LAST_PERSON = 16 };
 
 static const char k_report[] =
     "Labour report 2026-11, Bar A (12): part_time 4:00 a day, summarised 1 month from 2026-11.\n"
-    "Schedule 2026-11: approved by Ana Petrova; unchanged since.\n"
+    "Schedule 2026-11: approved 2026-10-28 by Ana Petrova; unchanged since.\n"
     "Week 2026-11-02:\n"
     "  Fri 2026-11-06 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before -\n"
     "  Sat 2026-11-07 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before 16:00 | planned, not "

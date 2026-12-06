@@ -31,6 +31,7 @@ static const uint8_t sync_ids[FX_SYNC_ROWS] = {CLUB_SLICE_ICASH, CLUB_SLICE_D1, 
 
 static const ev_type_t *row_of(uint16_t type) {
     const ev_type_t *rows = type >> 8 == 1 ? cal_types : resv_types;
+    if (fx_money_type(type)) return fx_money_row(type);
     if (fx_venue_type(type)) return fx_venue_row(type);
     if (fx_notify_type(type)) return fx_notify_row(type);
     size_t count = type >> 8 == 1 ? cal_n_types : resv_n_types;
@@ -42,6 +43,7 @@ static const ev_type_t *row_of(uint16_t type) {
 }
 
 static void fold_into_slices(const ev_t *event) {
+    if (fx_money_type(event->h.type)) return;
     switch (event->h.type >> 8) {
     case 1: cal_fold(&calendar_slice, event); break;
     case 2: people_fold(&people_slice, event); break;

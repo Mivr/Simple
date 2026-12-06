@@ -101,6 +101,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "money_invoices_kinds_test",
+    srcs = ["tests/money_invoices_kinds_test.c"],
+    deps = [":money_invoices"],
+)
+
 c_library(
     name = "model",
     srcs = ["tests/money_invoices_model.c"],

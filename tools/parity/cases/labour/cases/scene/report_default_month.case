@@ -1,0 +1,9 @@
+case report-default-month
+at 1796198400
+# labourtool_report/the_report_defaults_to_the_current_month
+call token:caller01 labour.set_contract {"person":2,"kind":"part_time","start_date":"2026-10-01","daily_hours":4,"register_date":"2026-10-01","medical_date":"2026-10-01","break_minutes":30}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000002","position":"Bar","person":2,"start_time":"22:00","end_time":"06:00"}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000003","position":"Bar","person":3,"start_time":"23:00","end_time":"03:00"}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000006","position":"Bar","person":3,"start_time":"20:00","end_time":"01:00"}
+call token:caller01 labour.report {}
+# expect Labour report 2026-12: 1 declared person.\nSchedule 2026-12: not approved.\nSam Sample (2): part_time 4:00 a day, no summarised time.\nFindings: none.\nNot declared in 2026-12 (shifts by people without a labour contract): none.\n
