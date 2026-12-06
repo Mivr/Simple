@@ -140,6 +140,11 @@ c_library(
     exported_deps = [":hostsim"],
 )
 
+c_test(name = "hostsim_cadence_test", srcs = ["tests/hostsim_cadence_test.c"], deps = [
+    ":hostsim",
+    "//apps/club/clubd:root",
+])
+
 c_test(name = "hostsim_quiet_test", srcs = ["tests/hostsim_quiet_test.c"], deps = [
     ":hostsim",
     ":hostsim_j1_kit",

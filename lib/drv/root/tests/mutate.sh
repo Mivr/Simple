@@ -1,7 +1,8 @@
 #!/bin/bash
 # usage, from the repository root: lib/drv/root/tests/mutate.sh
 # one line per mutant (directed tests failed or not, fuzz killed or not); the last line is SURVIVORS n,
-# a survivor being a mutant that no directed test or no fuzz run kills
+# a survivor being a mutant that no directed test or no fuzz run kills (a group without a fuzz: its directed tests alone);
+# a fuzz run starts from the inputs in <package>/tests/seeds/<fuzz>/ when that folder exists
 export BUCK2_BIN=${BUCK2_BIN:-/home/mihail/orca-docker/dev-image/buck2}
 exec /usr/bin/python3 -I - <<'PY'
 import subprocess, os, json
@@ -29,10 +30,12 @@ muts = [
  ('blobs', 'part may equal close', 'blobs_store.c', '    if (row->part_kind == row->close_kind) return false;\n', ''),
  ('blobs', 'an answer row takes parts', 'blobs_names.c', 'if (row->system != system || row->stored_only) continue;', 'if (row->system != system) continue;'),
  ('blobs', 'a close is taken as a part', 'blobs_names.c', '        *is_close = row->close_kind == kind;', '        *is_close = false;'),
+ ('venue', 'venue inbox of four inputs again', 'venue_system.h', 'VENUE_INBOX_INPUTS = 5,', 'VENUE_INBOX_INPUTS = 4,'),
 ]
 GROUPS = {
  'root': ('lib/drv/rootslots/src/', 'lib/drv/root', ['root_clock_test', 'root_bindings_test', 'root_store_test'], 'root_wiring_fuzz'),
  'blobs': ('lib/drv/blobs/src/', 'lib/drv/blobs', ['blobs_rows_test', 'blobs_init_test', 'blobs_parts_test'], 'blobs_rows_fuzz'),
+ 'venue': ('systems/venue/system/', 'lib/sim/hostsim', ['hostsim_cadence_test'], None),
 }
 BUCK = 'GIT_DIR=/nonexistent-for-buck2-identity gate/tools/buck2 build %s --target-platforms toolchains//:%s --console simple --show-full-output 2>/dev/null'
 def run(cmd):
@@ -50,11 +53,18 @@ def tests_failed(package, tests):
             if record.strip() and '"status"' in record and json.loads(record).get('status') != 'pass':
                 failed += 1
     return failed if seen == len(tests) else -1
+def seed_option(package, fuzz):
+    folder = '%s/tests/seeds/%s' % (package, fuzz)
+    if not os.path.isdir(folder):
+        return ''
+    return ' -seed_inputs=' + ','.join(os.path.join(folder, name) for name in sorted(os.listdir(folder)))
 def fuzz_killed(package, fuzz):
+    if fuzz is None:
+        return True
     output = run(BUCK % ('//%s:%s__bin' % (package, fuzz), 'linux_fuzz')).split()
     if len(output) < 2 or not os.path.isfile(output[-1]):
         return None
-    done = run('setarch -R %s -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048 -artifact_prefix=buck-out/mutate- 2>&1 | grep -c "^Done"' % output[-1])
+    done = run('setarch -R %s -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048 -artifact_prefix=buck-out/mutate-%s 2>&1 | grep -c "^Done"' % (output[-1], seed_option(package, fuzz)))
     return done.strip() != '1'
 survivors = 0
 for group, name, file, old, new in muts:

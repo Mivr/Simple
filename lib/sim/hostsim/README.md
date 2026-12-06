@@ -113,7 +113,10 @@ On a fixture application of their own (`tests/fixture_app.c`): Front with `outca
 the comparison with `root_run`), `hostsim_crash_test` (a `DIE` at every write point of a call: one answer or none,
 replay `SAME`), `hostsim_space_test` (low space holds requests; they are served in order when room returns),
 `hostsim_quiet_test` (quiescence under the dense clock equals quiescence before it, on this fixture, J1 and one club
-start; a pending wake, a far wake and a refusal to the clock, on `tests/wake.c`: one system that posts `clock.wake`).
+start; a pending wake, a far wake and a refusal to the clock, on `tests/wake.c`: one system that posts `clock.wake`),
+`hostsim_cadence_test` (the club after a quiescence at a whole second `W`: ten seconds of `hostsim_run_for` give each
+of the six clock bindings ten ticks stamped `W + 1` to `W + 10`, `at_s` one apart, `missed` and `asked_s` 0; it needs
+Venue's inbox of five inputs, ruling CG1).
 
 The key fetch of section 8 (ruling AR2), on the same fixture and the fixture's keys:
 

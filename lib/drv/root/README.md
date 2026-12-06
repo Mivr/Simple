@@ -119,4 +119,12 @@ wiring: the exit, the line, the loop bindings, the clock rows, the HTTPS rows an
 answers-only one). `tests/mutate.sh` runs the wiring guards' mutants against `root_clock_test`,
 `root_bindings_test`, `root_store_test` and `root_wiring_fuzz`, and the blob driver's row and match mutants against
 `blobs_rows_test`, `blobs_init_test`, `blobs_parts_test` and `blobs_rows_fuzz` (each fuzz run
-`setarch -R <bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`).
+`setarch -R <bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`), and Venue's inbox of five inputs (ruling CG1) back
+at four against `lib/sim/hostsim`'s `hostsim_cadence_test` alone (no fuzz). Every fuzz run there starts from the
+inputs of `<package>/tests/seeds/<fuzz>/` (`-seed_inputs`, ruling CG3): `tests/seeds/root_wiring_fuzz/` here and
+`lib/drv/blobs/tests/seeds/blobs_rows_fuzz/`, one input per mutant named after it (`call_needs_no_blob_stored`: a call
+binding in a scope without `io.blob_stored`; `call_after_a_store_drops_its_writes`: a call binding after a store binding
+of the same scope; the others found by the fuzz against their mutant), each of which crashes that mutant on its own. Without them the
+200,000 runs found some mutants or not depending on the process's memory layout ("call needs no blob_stored", "call
+after a store drops its writes", "store needs no part", "store needs no close"), so a kill depended on the length of the
+command line and the environment. The unmutated fuzz targets run every seed without a finding.
