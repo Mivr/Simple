@@ -37,7 +37,6 @@ month_rule@view_pnl_class.c@int32_t month = monthcheck_invoice_month_issued(read
 counted@view_pnl_sums.c@if (monthcheck_invoice_counted(reads->invoices, invoice, month)) view_pnl_add_purchase@if (monthcheck_invoice_month_issued(reads->invoices, invoice) == month) view_pnl_add_purchase
 credit_note@view_pnl_sums.c@record->kind == INVOICES_KIND_CREDIT_NOTE@record->kind == INVOICES_KIND_DEBIT_NOTE
 fee_invoice@view_pnl_sums.c@        figures->fee_invoices++;@        figures->not_counted++;
-stored_class@view_pnl_sums.c@    return class_kind > BOOKS_CLASS_MAX ? (uint8_t)BOOKS_CLASS_NONE : class_kind;@    return class_kind;
 fee_member@view_pnl_sums.c@(match->flags & RECON_MATCH_BALANCED) == 0@(match->flags & RECON_MATCH_BALANCED) != 0
 tips_label@view_pnl_pnl.c@Tips collected (group A)@Tips collected (group B)
 header@view_pnl_pnl.c@accounting      real@accounting       real

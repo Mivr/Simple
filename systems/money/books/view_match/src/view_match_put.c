@@ -3,6 +3,9 @@
 
 #include "systems/money/books/view_match/src/view_match_glue.h"
 
+const books_labels_keys view_match_label_keys = {.label = VIEW_MATCH_KEY_LABEL, .number = VIEW_MATCH_KEY_NUMBER,
+                                                 .name = VIEW_MATCH_KEY_PERSON};
+
 int64_t view_match_sum(int64_t first, int64_t second) {
     if (second > 0 && first > INT64_MAX - second) return INT64_MAX;
     if (second < 0 && first < INT64_MIN - second) return INT64_MIN;
@@ -25,15 +28,9 @@ uint16_t view_match_currency_of(const bankbook_book *book, uint32_t account) {
 }
 
 void view_match_put_label(rows *builder, const bankbook_book *book, uint32_t account) {
-    const books_bankbook_account_set *held = bankbook_account(book, account);
-    size_t length;
-    if (held == NULL) {
-        rows_literal(builder, "account ");
-        rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, account);
-        return;
-    }
-    length = held->label_len < BOOKS_LABEL_MAX ? held->label_len : BOOKS_LABEL_MAX;
-    rows_text(builder, VIEW_MATCH_KEY_LABEL, (core_str_t){held->label, length});
+    core_str_t label;
+    bankbook_account_label(book, account, &label);
+    books_labels_put_account_held(builder, view_match_label_keys, label, account);
 }
 
 void view_match_put_of_label(rows *builder, const bankbook_book *book, uint8_t account) {

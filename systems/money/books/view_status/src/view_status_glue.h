@@ -9,6 +9,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/words/words.h"
+#include "systems/money/books/books_labels/books_labels.h"
 #include "systems/money/books/monthcheck/monthcheck.h"
 #include "systems/money/books/view_status/view_status.h"
 
@@ -58,6 +59,8 @@ view_status_plan view_status_plan_for(const view_status_subject *subject, uint32
 bool view_status_readable(const view_status_subject *subject);
 void view_status_collect(view_status_subject *subject);
 int32_t view_status_today(const ev_head *head);
+
+extern const books_labels_keys view_status_label_keys;
 
 void view_status_put_person(rows *builder, const money_venue_venue *venue, uint32_t person);
 void view_status_put_account(rows *builder, const bankbook_book *book, uint8_t account);

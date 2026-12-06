@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "books_labels",
+    srcs = glob(["src/*.c"]),
+    headers = ["books_labels.h"],
+    deps = [
+        "//lib/view/words:words",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "books_labels_test",
+    srcs = ["tests/books_labels_test.c"],
+    deps = [":books_labels"],
+)
+
+c_test(
+    name = "books_labels_held_test",
+    srcs = ["tests/books_labels_held_test.c"],
+    deps = [":books_labels"],
+)

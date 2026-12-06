@@ -16,6 +16,8 @@ and emits one `call.reply` per answer.
 
 ## Choices
 
+- Since T649f the account label comes from `books_labels` (booktool form: a held account with an empty label prints
+  nothing, an absent one "account N"), with the fact `bankbook_account_label`.
 - All three selectors and scratch are required for the READ outcomes; a missing one gives the broken text.
 - `text_bytes` must equal the tail length, else the broken text.
 - Tool 4 checks its query (source, status, account, window under 62 days, offset) and gives the broken text when it is invalid.

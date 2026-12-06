@@ -14,6 +14,8 @@ no state and takes no tick. It reads `books.book`, `books.matches`, `money.ledge
 
 ## Choices
 
+- Since T649f the account label and the person name come from `books_labels` (booktool form: a held account with an empty label prints
+  nothing, an absent one "account N"), with the fact `bankbook_account_label`.
 - The refusal ending is ". Nothing changed." when the words hold a semicolon (a closed month, an unbalanced match), else
   "; nothing changed."; the text budget is 24000 bytes with a 128-byte reserve for the "more not shown" line.
 - An apply reads its one 18-byte line per processed item with `planner_apply_line`, rebuilds the item and plan from the line

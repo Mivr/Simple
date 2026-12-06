@@ -8,6 +8,8 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
+#include "systems/money/books/books_labels/books_labels.h"
 #include "systems/money/books/view_devices/view_devices.h"
 
 typedef struct {
@@ -59,16 +61,10 @@ unsigned char *view_devices_emit_call_reply(ev_out *out, const call_reply *event
 void view_devices_on_answered(const ev_view *view, const ev_head *head, const books_answered *event, ev_out *out);
 view_devices_plan view_devices_plan_for(const view_devices_subject *subject, uint32_t tail_bytes);
 
-int32_t view_devices_clamped_day(int64_t day);
 int64_t view_devices_magnitude(int64_t value);
 uint8_t view_devices_held_length(uint8_t length, uint8_t most);
-void view_devices_put_date(rows *builder, int64_t day);
-void view_devices_put_month(rows *builder, int64_t day);
-void view_devices_put_amount(rows *builder, int64_t cents);
-void view_devices_put_number(rows *builder, uint64_t value);
 void view_devices_put_rate(rows *builder, uint16_t rate);
 void view_devices_put_label(rows *builder, const fiscal_book *book, uint8_t device);
-void view_devices_put_count(rows *builder, uint64_t count, const char *one, const char *many);
 const char *view_devices_vendor_word(uint8_t vendor);
 const char *view_devices_register_word(uint8_t register_kind);
 const char *view_devices_register_title(uint8_t register_kind);
@@ -78,6 +74,8 @@ const char *view_devices_figure_word(uint8_t kind, uint8_t index);
 void view_devices_problem(view_devices_problems *problems, const char *first, const char *later);
 
 void view_devices_put_device_line(rows *builder, const fiscal_book *book, uint8_t device);
+extern const books_labels_keys view_devices_label_keys;
+
 void view_devices_put_both_held(rows *builder, const view_devices_inputs *reads, uint8_t device, int32_t month);
 void view_devices_put_register_block(rows *builder, const view_devices_inputs *reads, uint8_t register_kind,
                                      int32_t month);

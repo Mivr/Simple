@@ -7,7 +7,7 @@
 static void view_pnl_put_vat_line(rows *builder, const view_pnl_figures *figures) {
     if (figures->vat_paid == 0) return;
     rows_literal(builder, figures->vat_paid > 0 ? "VAT paid to the tax office: " : "VAT refunded by the tax office: ");
-    view_pnl_put_euro(builder, view_pnl_magnitude(figures->vat_paid));
+    words_put_euro(builder, VIEW_PNL_KEY_AMOUNT, view_pnl_magnitude(figures->vat_paid));
     rows_literal(builder, " (not in the result).\n");
 }
 
@@ -23,14 +23,14 @@ static void view_pnl_put_fee_invoices(rows *builder, const view_pnl_inputs *read
     const char *separator = " (";
     if (count == 0u) return;
     rows_literal(builder, "Fee invoices: ");
-    view_pnl_put_number(builder, count);
+    rows_unsigned(builder, VIEW_PNL_KEY_NUMBER, count);
     for (uint32_t invoice = 1; money_invoices_record_of(reads->invoices, invoice) != NULL; invoice++) {
         if (!view_pnl_fee_invoice(reads, invoice, month)) continue;
         rows_literal(builder, separator);
         rows_literal(builder, "invoice ");
-        view_pnl_put_number(builder, invoice);
+        rows_unsigned(builder, VIEW_PNL_KEY_NUMBER, invoice);
         rows_literal(builder, ", ");
-        view_pnl_put_euro(builder, money_invoices_gross_cents(reads->invoices, invoice));
+        words_put_euro(builder, VIEW_PNL_KEY_AMOUNT, money_invoices_gross_cents(reads->invoices, invoice));
         separator = "; ";
     }
     rows_literal(builder, "), documents of the fee line.\n");
@@ -43,13 +43,13 @@ static void view_pnl_put_shift_pay(rows *builder, const view_pnl_subject *subjec
     if (!monthcheck_figures(&inputs, month, &held)) return;
     if (held.shift_pay_cents == 0 && paid == 0) return;
     rows_literal(builder, "Shift pay owed by the shifts of ");
-    view_pnl_put_month(builder, month);
+    words_put_month(builder, VIEW_PNL_KEY_DATE, month);
     rows_literal(builder, ": ");
-    view_pnl_put_euro(builder, held.shift_pay_cents);
+    words_put_euro(builder, VIEW_PNL_KEY_AMOUNT, held.shift_pay_cents);
     rows_literal(builder, "; paid as shift pay: ");
-    view_pnl_put_euro(builder, paid);
+    words_put_euro(builder, VIEW_PNL_KEY_AMOUNT, paid);
     rows_literal(builder, " documented by nothing, ");
-    view_pnl_put_euro(builder, view_pnl_sub(held.shift_pay_cents, paid));
+    words_put_euro(builder, VIEW_PNL_KEY_AMOUNT, view_pnl_sub(held.shift_pay_cents, paid));
     rows_literal(builder, " not yet paid or paid otherwise.\n");
 }
 
@@ -65,26 +65,26 @@ static void view_pnl_put_card_income(rows *builder, const view_pnl_inputs *reads
     }
     if (bank == 0 && receipts == 0) return;
     rows_literal(builder, "Card income received by the bank: ");
-    view_pnl_put_euro(builder, bank);
+    words_put_euro(builder, VIEW_PNL_KEY_AMOUNT, bank);
     rows_literal(builder, "; card payments on the receipts: ");
-    view_pnl_put_euro(builder, receipts);
+    words_put_euro(builder, VIEW_PNL_KEY_AMOUNT, receipts);
     rows_literal(builder, ".\n");
 }
 
 static void view_pnl_put_not_counted(rows *builder, const view_pnl_inputs *reads, int32_t month, uint32_t count) {
-    static const view_pnl_noun invoices = {"invoice", "invoices"};
+    static const words_noun invoices = {"invoice", "invoices"};
     const char *separator = " (invoice ";
     int64_t euro = 0;
     if (count == 0u) return;
     rows_literal(builder, "Not counted: ");
-    view_pnl_put_count(builder, count, &invoices);
+    words_put_count(builder, VIEW_PNL_KEY_NUMBER, count, &invoices);
     rows_literal(builder, " without a euro amount");
     for (uint32_t invoice = 1; money_invoices_record_of(reads->invoices, invoice) != NULL; invoice++) {
         const money_invoices_record *record = money_invoices_record_of(reads->invoices, invoice);
         if (!monthcheck_invoice_counted(reads->invoices, invoice, month)) continue;
         if (euro_from_cents(record->net_cents, record->currency, &euro)) continue;
         rows_literal(builder, separator);
-        view_pnl_put_number(builder, invoice);
+        rows_unsigned(builder, VIEW_PNL_KEY_NUMBER, invoice);
         separator = ", ";
     }
     rows_literal(builder, ").\n");

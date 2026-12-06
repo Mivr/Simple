@@ -34,30 +34,15 @@ static void view_status_put_confirmed_by(rows *builder, const view_status_subjec
     rows_literal(builder, ")");
 }
 
-static void view_status_put_waiver_subject(rows *builder, const view_status_subject *subject, const monthend_mark_row *mark) {
-    if (mark->subject == 0u) return;
-    rows_literal(builder, " for ");
-    if (mark->item == BOOKS_ITEM_STATEMENTS) {
-        view_status_put_account(builder, subject->reads.bank, mark->subject);
-        return;
-    }
-    view_status_put_device(builder, subject->reads.fiscal, mark->subject);
-    if (mark->report == BOOKS_REPORT_BOTH) return;
-    rows_literal(builder, " (");
-    view_status_put_kind(builder, mark->report);
-    rows_literal(builder, " report)");
-}
-
 static void view_status_put_waiver(rows *builder, const view_status_subject *subject, const monthend_mark_row *mark) {
+    books_labels_waiver waiver = {.venue = subject->reads.venue, .subject = mark->subject, .person = mark->person,
+                                  .day = eutime_local_day(mark->decided_utc, VIEW_STATUS_UTC_OFFSET_S),
+                                  .of_account = mark->item == BOOKS_ITEM_STATEMENTS, .report = mark->report};
+    waiver.note = view_status_note_of(mark->note, sizeof mark->note);
+    if (waiver.of_account) bankbook_account_label(subject->reads.bank, mark->subject, &waiver.subject_label);
+    if (!waiver.of_account) waiver.subject_label = fiscal_device_label(subject->reads.fiscal, mark->subject);
     rows_literal(builder, " Waived");
-    view_status_put_waiver_subject(builder, subject, mark);
-    rows_literal(builder, " by ");
-    view_status_put_person(builder, subject->reads.venue, mark->person);
-    rows_literal(builder, " on ");
-    words_put_date(builder, VIEW_STATUS_KEY_DATE, eutime_local_day(mark->decided_utc, VIEW_STATUS_UTC_OFFSET_S));
-    rows_literal(builder, ": ");
-    rows_text(builder, VIEW_STATUS_KEY_NOTE, view_status_note_of(mark->note, sizeof mark->note));
-    rows_literal(builder, ".");
+    books_labels_put_waiver(builder, view_status_label_keys, &waiver);
 }
 
 static void view_status_put_waivers(rows *builder, const view_status_subject *subject, uint8_t item) {

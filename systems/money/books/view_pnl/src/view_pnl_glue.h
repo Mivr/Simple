@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/money/books/view_pnl/view_pnl.h"
 
 typedef struct {
@@ -54,11 +55,6 @@ typedef struct {
     uint8_t reserved[6];
 } view_pnl_plan;
 
-typedef struct {
-    const char *one;
-    const char *many;
-} view_pnl_noun;
-
 enum {
     VIEW_PNL_FROM_REPORTS = 1,
     VIEW_PNL_FROM_ZSUMS = 2,
@@ -81,17 +77,10 @@ void view_pnl_on_answered(const ev_view *view, const ev_head *head, const books_
 view_pnl_plan view_pnl_plan_for(const view_pnl_subject *subject, uint32_t tail_bytes);
 monthcheck_inputs view_pnl_check_inputs(const view_pnl_inputs *reads);
 
-int32_t view_pnl_clamped_day(int64_t day);
 int64_t view_pnl_sum(int64_t first, int64_t second);
 int64_t view_pnl_sub(int64_t first, int64_t second);
 int64_t view_pnl_negate(int64_t value);
 int64_t view_pnl_magnitude(int64_t value);
-void view_pnl_put_date(rows *builder, int64_t day);
-void view_pnl_put_month(rows *builder, int64_t day);
-void view_pnl_put_amount(rows *builder, int64_t cents);
-void view_pnl_put_euro(rows *builder, int64_t cents);
-void view_pnl_put_number(rows *builder, uint64_t value);
-void view_pnl_put_count(rows *builder, uint64_t count, const view_pnl_noun *noun);
 void view_pnl_put_figure(rows *builder, int64_t cents, bool applies);
 
 void view_pnl_fill_text(rows *builder, const void *subject);

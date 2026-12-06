@@ -62,18 +62,7 @@ void view_match_put_request_line(rows *builder, const view_match_subject *subjec
 }
 
 static void view_match_put_person(rows *builder, const view_match_subject *subject, uint32_t person) {
-    core_str_t name = {NULL, 0};
-    if (person == 0u) {
-        rows_literal(builder, "nobody");
-        return;
-    }
-    name = money_venue_person_name(subject->reads.venue, person);
-    if (name.len > 0u) {
-        rows_text(builder, VIEW_MATCH_KEY_PERSON, name);
-        return;
-    }
-    rows_literal(builder, "person ");
-    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, person);
+    books_labels_put_person(builder, view_match_label_keys, subject->reads.venue, person);
 }
 
 static void view_match_put_why_words(rows *builder, const view_match_subject *subject, const view_match_why *why) {

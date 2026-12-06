@@ -33,6 +33,8 @@ another module is copied.
 - "Today" is the local day of the event time (offset 7200 s), 1970-01-01 when the time is unknown or before one second.
 - The refusal ending is ". Nothing changed." when the words hold a semicolon, else "; nothing changed.".
 - Stored values are clamped: days to 1970-01-01..2199-12-31, clocks the same, label lengths to their room, counts to their arrays.
+- Since T649f the account, device and person names, the kind word and the waiver text come from `books_labels` (closetool form:
+  an empty account label prints "account N"), with the facts `bankbook_account_label` and `fiscal_device_label`.
 - The text of the old `UNKNOWN` state names the module (bankbook, fiscal, invoices, recon, shifts, monthend) by item; this table is private to the view.
 - Nothing in this set is padded: `aligned_lines_follow_the_column` (month_test) checks that no line carries leading or doubled spaces,
   so the `rows_column + 10` rule has no row to apply to here; it belongs to `view_export`.
@@ -46,8 +48,9 @@ through the event kit, one in 5 renders an injected random checklist, the rest c
 
     setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 
-(about 75 seconds). `tests/mutate.sh <worktree>` applies thirteen guard mutations (ownership range, text_bytes check, refusal error flag,
+(about 75 seconds). `tests/mutate.sh <worktree>` applies twelve guard mutations (ownership range, text_bytes check, refusal error flag,
 semicolon ending, not-ready bit, before-the-books rule, steps open, closing hint, changed figures, unknown module, confirmed-by,
-waiver subject, gap dispatch) one at a time, runs the tests and the fuzz, restores `src/` and prints `git status`.
+gap dispatch) one at a time, runs the tests and the fuzz, restores `src/` and prints `git status`.
 Set `ONLY=<regexp>` to run some. The noun and day-clamp mutants left with the formatters (T701a): `lib/view/words/tests/mutate.sh`
-covers them as `noun one for two` and `date not held at the top`.
+covers them as `noun one for two` and `date not held at the top`. The waiver-subject mutant left with the waiver text (T649f):
+`books_labels/tests/mutate.sh` covers it as `subject_none`.

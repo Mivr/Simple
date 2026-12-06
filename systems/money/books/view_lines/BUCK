@@ -12,6 +12,7 @@ c_library(
         "//lib/view/rows:rows",
     ],
     exported_deps = [
+        "//systems/money/books/books_labels:books_labels",
         "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/books/bankbook:bankbook",

@@ -3,41 +3,22 @@
 
 #include "systems/money/books/view_status/src/view_status_glue.h"
 
+const books_labels_keys view_status_label_keys = {.label = VIEW_STATUS_KEY_LABEL, .number = VIEW_STATUS_KEY_NUMBER,
+                                                  .name = VIEW_STATUS_KEY_NAME, .date = VIEW_STATUS_KEY_DATE,
+                                                  .note = VIEW_STATUS_KEY_NOTE};
+
 void view_status_put_person(rows *builder, const money_venue_venue *venue, uint32_t person) {
-    core_str_t name;
-    if (person == 0u) {
-        rows_literal(builder, "nobody");
-        return;
-    }
-    name = money_venue_person_name(venue, person);
-    if (name.len > 0u) {
-        rows_text(builder, VIEW_STATUS_KEY_NAME, name);
-        return;
-    }
-    rows_literal(builder, "person ");
-    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, person);
+    books_labels_put_person(builder, view_status_label_keys, venue, person);
 }
 
 void view_status_put_account(rows *builder, const bankbook_book *book, uint8_t account) {
-    const books_bankbook_account_set *held = bankbook_account(book, account);
-    if (held == NULL || held->label_len == 0u) {
-        rows_literal(builder, "account ");
-        rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, account);
-        return;
-    }
-    rows_text(builder, VIEW_STATUS_KEY_LABEL,
-              (core_str_t){held->label, held->label_len < BOOKS_LABEL_MAX ? held->label_len : BOOKS_LABEL_MAX});
+    core_str_t label;
+    bankbook_account_label(book, account, &label);
+    books_labels_put_account(builder, view_status_label_keys, label, account);
 }
 
 void view_status_put_device(rows *builder, const fiscal_book *book, uint8_t device) {
-    const books_fiscal_device_set *held = fiscal_device(book, device);
-    if (held == NULL || held->label_len == 0u) {
-        rows_literal(builder, "device ");
-        rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, device);
-        return;
-    }
-    rows_text(builder, VIEW_STATUS_KEY_LABEL,
-              (core_str_t){held->label, held->label_len < BOOKS_DEVICE_LABEL_MAX ? held->label_len : BOOKS_DEVICE_LABEL_MAX});
+    books_labels_put_device(builder, view_status_label_keys, fiscal_device_label(book, device), device);
 }
 
 void view_status_put_item_name(rows *builder, uint8_t item) {
@@ -45,7 +26,7 @@ void view_status_put_item_name(rows *builder, uint8_t item) {
 }
 
 void view_status_put_kind(rows *builder, uint8_t kind) {
-    rows_literal(builder, kind == BOOKS_REPORT_VAT ? "vat" : "payments");
+    rows_literal(builder, books_labels_kind_word(kind));
 }
 
 uint16_t view_status_currency_of(const bankbook_book *book, uint8_t account) {

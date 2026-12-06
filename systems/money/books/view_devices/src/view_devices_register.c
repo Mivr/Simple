@@ -22,7 +22,7 @@ static void view_devices_put_mirrored_line(rows *builder, const view_devices_inp
     rows_literal(builder, " (");
     rows_literal(builder, view_devices_vendor_word(record->vendor));
     rows_literal(builder, ", pos ");
-    view_devices_put_number(builder, record->pos_register);
+    rows_unsigned(builder, VIEW_DEVICES_KEY_NUMBER, record->pos_register);
     rows_literal(builder, "): ");
     view_devices_put_both_held(builder, reads, device, month);
     rows_literal(builder, ".\n");
@@ -32,11 +32,11 @@ static void view_devices_put_compared(rows *builder, const char *figure, const i
     rows_literal(builder, "  ");
     rows_literal(builder, figure);
     rows_literal(builder, ": reports ");
-    view_devices_put_amount(builder, three[0]);
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, three[0]);
     rows_literal(builder, ", receipts ");
-    view_devices_put_amount(builder, three[1]);
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, three[1]);
     rows_literal(builder, ", difference ");
-    view_devices_put_amount(builder, three[2]);
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, three[2]);
     rows_literal(builder, "\n");
 }
 
@@ -73,7 +73,7 @@ static void view_devices_put_differences(view_devices_problems *problems, const 
             listed = true;
             rows_literal(problems->builder, view_devices_figure_word(kind, index));
             rows_literal(problems->builder, " ");
-            view_devices_put_amount(problems->builder, difference[index]);
+            rows_cents(problems->builder, VIEW_DEVICES_KEY_AMOUNT, difference[index]);
         }
     }
 }
@@ -143,9 +143,9 @@ void view_devices_put_comparison(rows *builder, const view_devices_inputs *reads
     }
     view_devices_put_figures(builder, &compare);
     rows_literal(builder, "  vat: report ");
-    view_devices_put_amount(builder, compare.vat[FISCAL_VAT_TOTAL]);
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, compare.vat[FISCAL_VAT_TOTAL]);
     rows_literal(builder, ", from the groups ");
-    view_devices_put_amount(builder, fiscal_register_groups_vat(reads->fiscal, &asked));
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, fiscal_register_groups_vat(reads->fiscal, &asked));
     rows_literal(builder, "\n");
     view_devices_put_verdict(builder, &scope, &compare);
 }

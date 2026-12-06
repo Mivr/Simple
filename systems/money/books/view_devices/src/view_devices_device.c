@@ -13,7 +13,7 @@ static void view_devices_put_mirror(rows *builder, const books_fiscal_device_set
         return;
     }
     rows_literal(builder, "pos ");
-    view_devices_put_number(builder, record->pos_register);
+    rows_unsigned(builder, VIEW_DEVICES_KEY_NUMBER, record->pos_register);
 }
 
 static void view_devices_put_memory(rows *builder, const books_fiscal_device_set *record) {
@@ -26,12 +26,12 @@ static void view_devices_put_memory(rows *builder, const books_fiscal_device_set
 
 static void view_devices_put_span(rows *builder, const books_fiscal_device_set *record) {
     rows_literal(builder, " | in use ");
-    view_devices_put_date(builder, record->from_day);
+    words_put_date(builder, VIEW_DEVICES_KEY_DATE, record->from_day);
     rows_literal(builder, " to ");
     if (record->to_day == 0) {
         rows_literal(builder, "now");
     } else {
-        view_devices_put_date(builder, record->to_day);
+        words_put_date(builder, VIEW_DEVICES_KEY_DATE, record->to_day);
     }
 }
 
@@ -39,7 +39,7 @@ void view_devices_put_device_line(rows *builder, const fiscal_book *book, uint8_
     const books_fiscal_device_set *record = fiscal_device(book, device);
     if (record == NULL) return;
     rows_literal(builder, "Device ");
-    view_devices_put_number(builder, device);
+    rows_unsigned(builder, VIEW_DEVICES_KEY_NUMBER, device);
     rows_literal(builder, " ");
     view_devices_put_label(builder, book, device);
     rows_literal(builder, " | ");
@@ -61,77 +61,23 @@ static unsigned view_devices_review_count(uint8_t review) {
     return count;
 }
 
-static void view_devices_put_printed(rows *builder, const books_fiscal_report_set *report) {
-    bool checked = (report->flags & BOOKS_REPORT_CHECKED) != 0u;
-    rows_literal(builder, "printed (");
-    if (report->file == 0u) {
-        rows_literal(builder, "journal");
-    } else {
-        rows_literal(builder, "file ");
-        view_devices_put_number(builder, report->file);
-    }
-    if (checked) rows_literal(builder, ", checked");
-    if (!checked && report->review != 0u) {
-        rows_literal(builder, ", ");
-        view_devices_put_count(builder, view_devices_review_count(report->review), "figure to check", "figures to check");
-    }
-    rows_literal(builder, ")");
-}
-
-static void view_devices_put_zsum(rows *builder, const books_fiscal_report_set *report) {
-    if (report->z_count == 0u) {
-        rows_literal(builder, "Z sum, no Z reports");
-        return;
-    }
-    rows_literal(builder, "Z sum Z ");
-    view_devices_put_number(builder, report->first_z);
-    rows_literal(builder, "-");
-    view_devices_put_number(builder, report->last_z);
-    rows_literal(builder, " (");
-    view_devices_put_number(builder, report->z_count);
-    rows_literal(builder, ")");
-}
-
-static bool view_devices_put_source(rows *builder, const fiscal_book *book, fiscal_key key, bool joined) {
-    static const uint16_t currencies[] = {VIEW_DEVICES_CURRENCY_EUR, VIEW_DEVICES_CURRENCY_BGN};
-    for (size_t index = 0; index < sizeof currencies / sizeof currencies[0]; index++) {
-        const books_fiscal_report_set *report = NULL;
-        key.currency = currencies[index];
-        report = fiscal_report(book, &key);
-        if (report == NULL) continue;
-        if (joined) rows_literal(builder, " and ");
-        joined = true;
-        if (key.source == BOOKS_REPORT_PRINTED) view_devices_put_printed(builder, report);
-        if (key.source == BOOKS_REPORT_ZSUM) view_devices_put_zsum(builder, report);
-        if (report->currency == VIEW_DEVICES_CURRENCY_BGN) rows_literal(builder, " in BGN");
-    }
-    return joined;
-}
-
-static bool view_devices_waived(const monthend_months *months, int32_t month, uint8_t subject, uint8_t report) {
-    books_monthend_marked key = {.month_day = month, .item = BOOKS_ITEM_FISCAL, .subject = subject, .report = report};
-    const monthend_mark_row *mark = monthend_mark_of(months, &key);
-    return mark != NULL && mark->action == BOOKS_MARK_WAIVE;
-}
-
-static bool view_devices_kind_waived(const monthend_months *months, uint8_t device, uint8_t kind, int32_t month) {
-    return view_devices_waived(months, month, 0, BOOKS_REPORT_BOTH) ||
-           view_devices_waived(months, month, device, BOOKS_REPORT_BOTH) || view_devices_waived(months, month, device, kind);
+static books_labels_report view_devices_report_of(const books_fiscal_report_set *report) {
+    books_labels_report shown = {.file = report->file, .first_z = report->first_z, .last_z = report->last_z,
+                                 .z_count = report->z_count, .zsum = report->source == BOOKS_REPORT_ZSUM,
+                                 .checked = (report->flags & BOOKS_REPORT_CHECKED) != 0u,
+                                 .lev = report->currency == VIEW_DEVICES_CURRENCY_BGN};
+    shown.to_check = view_devices_review_count(report->review);
+    return shown;
 }
 
 static void view_devices_put_held(rows *builder, const view_devices_inputs *reads, fiscal_key key) {
-    uint8_t device = key.device;
-    uint8_t kind = key.kind;
-    int32_t month = key.month_day;
-    bool held;
-    key.source = BOOKS_REPORT_PRINTED;
-    rows_literal(builder, view_devices_kind_word(kind));
-    rows_literal(builder, " ");
-    held = view_devices_put_source(builder, reads->fiscal, key, false);
-    key.source = BOOKS_REPORT_ZSUM;
-    held = view_devices_put_source(builder, reads->fiscal, key, held);
-    if (held) return;
-    rows_literal(builder, view_devices_kind_waived(reads->months, device, kind, month) ? "waived" : "missing");
+    const books_fiscal_report_set *found[BOOKS_LABELS_HELD_MAX];
+    books_labels_report reports[BOOKS_LABELS_HELD_MAX];
+    books_labels_held held = {.reports = reports, .kind = key.kind};
+    held.count = fiscal_reports_held(reads->fiscal, &key, found, BOOKS_LABELS_HELD_MAX);
+    for (size_t index = 0; index < held.count; index++) reports[index] = view_devices_report_of(found[index]);
+    held.waived = held.count == 0u && monthend_fiscal_waived(reads->months, key.month_day, key.device, key.kind);
+    books_labels_put_held(builder, view_devices_label_keys, &held);
 }
 
 void view_devices_put_both_held(rows *builder, const view_devices_inputs *reads, uint8_t device, int32_t month) {

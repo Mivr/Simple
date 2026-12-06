@@ -42,7 +42,6 @@ closing_hint@view_status_month.c@subject->today < list->close_from_day@subject->
 figures_changed@view_status_month.c@differs[2] = now.receipts_cents != row->figures.receipts_cents;@differs[2] = now.receipts_cents == row->figures.receipts_cents;
 unknown_module@view_status_item.c@{"bankbook", "fiscal",  "invoices",@{"fiscal", "bankbook",  "invoices",
 confirmed_by@view_status_item.c@mark->action != BOOKS_MARK_CONFIRM) return;@mark->action == BOOKS_MARK_CONFIRM) return;
-waiver_subject@view_status_item.c@if (mark->subject == 0u) return;@if (mark->subject == 1u) return;
 gap_dispatch@view_status_gap.c@code <= MONTHCHECK_CODE_PRINTED_DIFFERS@code < MONTHCHECK_CODE_PRINTED_DIFFERS
 LIST
 git -C "$root" status --short systems/money/books/view_status/src

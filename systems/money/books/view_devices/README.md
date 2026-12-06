@@ -23,7 +23,9 @@ byte for byte. It holds no state, takes no tick and uses no scratch. It reads `b
   `fiscal_compare_of`, a device check from `fiscal_device_check_of`; a waiver is a live mark with action WAIVE (`monthend_mark_of`).
 - The listing counts the devices walked; a given month lists that month, otherwise the month asked and the two before it.
   A day inside a month is taken as its first.
-- Labels, serials and memory are clamped to their rooms (16); an empty label prints "device N".
+- Labels, serials and memory are clamped to their rooms (16); an empty label prints "device N". Since T649f the label,
+  the words, the rate and the both-held text come from `books_labels`, with the facts `fiscal_device_label`, `fiscal_reports_held` and
+  `monthend_fiscal_waived`; dates, counts and amounts come from `lib/view/words` (T701b).
 
 ## Tests and fuzz
 
@@ -35,5 +37,8 @@ it reads facts through `fiscal` and `monthend` only). One input in 64 goes throu
 
     setarch -R <binary> -seed=1 -runs=200000 -reload=0
 
-(about 25 seconds). `tests/mutate.sh <worktree>` applies fourteen mutations one at a time, runs the tests and the fuzz,
-restores `src/` and prints `git status`; every mutant is killed by both.
+(about 25 seconds). `tests/mutate.sh <worktree>` applies twelve mutations one at a time, runs the tests and the fuzz,
+restores `src/` and prints `git status`; every mutant is killed by both. The journal and waiver mutants left with the code (T649f):
+`books_labels/tests/mutate.sh` covers the first as `printed_journal` and `monthend/tests/mutate.sh` the second as `waive_action`.
+Both still fail this view's directed tests when applied where the code now lives; the waiver mutant never failed this fuzz (before
+or after T649f), as the fuzz seeds WAIVE marks only.
