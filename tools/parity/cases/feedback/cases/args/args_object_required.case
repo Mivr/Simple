@@ -1,0 +1,22 @@
+case args-object-required
+at 1796119200
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+# reqtool_args/arguments_must_be_an_object_when_a_tool_needs_one
+call token:caller01 request_feature []
+# expect arguments must be an object
+call token:caller01 report_bug []
+# expect arguments must be an object
+call token:caller01 get_request []
+# expect arguments must be an object
+call token:caller01 comment_on_request []
+# expect arguments must be an object
+call token:caller01 edit_request []
+# expect arguments must be an object
+call token:caller01 withdraw_request []
+# expect arguments must be an object
+call token:caller01 set_request_status []
+# expect arguments must be an object
+call token:caller01 list_requests "open"
+# expect arguments must be an object
+call token:caller01 list_requests {}
+# expect 1 request matches

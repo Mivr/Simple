@@ -1,0 +1,416 @@
+case status-every-move
+at 1796119200
+at 1795946400
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+call token:caller02 report_bug {"title":"Lights stay on"}
+at 1796119200
+ticks 1
+# reqtool_status/every_status_may_follow_every_other_by_anyone
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-3","status":"accepted"}
+# expect Status of R-3: idea -> accepted.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-4","status":"planned"}
+# expect Status of R-4: idea -> planned.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-5","status":"in_progress"}
+# expect Status of R-5: idea -> in_progress.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-6","status":"implemented"}
+# expect Status of R-6: idea -> implemented.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-7","status":"declined"}
+# expect Status of R-7: idea -> declined.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-8","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-8: idea -> duplicate of R-2.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-9","status":"accepted"}
+call token:caller03 set_request_status {"id":"R-9","status":"idea"}
+# expect Status of R-9: accepted -> idea.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-10","status":"accepted"}
+call token:caller03 set_request_status {"id":"R-10","status":"planned"}
+# expect Status of R-10: accepted -> planned.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-11","status":"accepted"}
+call token:caller03 set_request_status {"id":"R-11","status":"in_progress"}
+# expect Status of R-11: accepted -> in_progress.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-12","status":"accepted"}
+call token:caller03 set_request_status {"id":"R-12","status":"implemented"}
+# expect Status of R-12: accepted -> implemented.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-13","status":"accepted"}
+call token:caller03 set_request_status {"id":"R-13","status":"declined"}
+# expect Status of R-13: accepted -> declined.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-14","status":"accepted"}
+call token:caller03 set_request_status {"id":"R-14","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-14: accepted -> duplicate of R-2.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-15","status":"planned"}
+call token:caller03 set_request_status {"id":"R-15","status":"idea"}
+# expect Status of R-15: planned -> idea.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-16","status":"planned"}
+call token:caller03 set_request_status {"id":"R-16","status":"accepted"}
+# expect Status of R-16: planned -> accepted.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-17","status":"planned"}
+call token:caller03 set_request_status {"id":"R-17","status":"in_progress"}
+# expect Status of R-17: planned -> in_progress.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-18","status":"planned"}
+call token:caller03 set_request_status {"id":"R-18","status":"implemented"}
+# expect Status of R-18: planned -> implemented.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-19","status":"planned"}
+call token:caller03 set_request_status {"id":"R-19","status":"declined"}
+# expect Status of R-19: planned -> declined.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-20","status":"planned"}
+call token:caller03 set_request_status {"id":"R-20","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-20: planned -> duplicate of R-2.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-21","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-21","status":"idea"}
+# expect Status of R-21: in_progress -> idea.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-22","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-22","status":"accepted"}
+# expect Status of R-22: in_progress -> accepted.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-23","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-23","status":"planned"}
+# expect Status of R-23: in_progress -> planned.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-24","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-24","status":"implemented"}
+# expect Status of R-24: in_progress -> implemented.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-25","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-25","status":"declined"}
+# expect Status of R-25: in_progress -> declined.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-26","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-26","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-26: in_progress -> duplicate of R-2.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-27","status":"implemented"}
+call token:caller03 set_request_status {"id":"R-27","status":"idea"}
+# expect Status of R-27: implemented -> idea.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-28","status":"implemented"}
+call token:caller03 set_request_status {"id":"R-28","status":"accepted"}
+# expect Status of R-28: implemented -> accepted.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-29","status":"implemented"}
+call token:caller03 set_request_status {"id":"R-29","status":"planned"}
+# expect Status of R-29: implemented -> planned.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-30","status":"implemented"}
+call token:caller03 set_request_status {"id":"R-30","status":"in_progress"}
+# expect Status of R-30: implemented -> in_progress.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-31","status":"implemented"}
+call token:caller03 set_request_status {"id":"R-31","status":"declined"}
+# expect Status of R-31: implemented -> declined.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-32","status":"implemented"}
+call token:caller03 set_request_status {"id":"R-32","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-32: implemented -> duplicate of R-2.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-33","status":"declined"}
+call token:caller03 set_request_status {"id":"R-33","status":"idea"}
+# expect Status of R-33: declined -> idea.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-34","status":"declined"}
+call token:caller03 set_request_status {"id":"R-34","status":"accepted"}
+# expect Status of R-34: declined -> accepted.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-35","status":"declined"}
+call token:caller03 set_request_status {"id":"R-35","status":"planned"}
+# expect Status of R-35: declined -> planned.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-36","status":"declined"}
+call token:caller03 set_request_status {"id":"R-36","status":"in_progress"}
+# expect Status of R-36: declined -> in_progress.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-37","status":"declined"}
+call token:caller03 set_request_status {"id":"R-37","status":"implemented"}
+# expect Status of R-37: declined -> implemented.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-38","status":"declined"}
+call token:caller03 set_request_status {"id":"R-38","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-38: declined -> duplicate of R-2.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-39","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-39","status":"idea"}
+# expect Status of R-39: duplicate -> idea.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-40","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-40","status":"accepted"}
+# expect Status of R-40: duplicate -> accepted.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-41","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-41","status":"planned"}
+# expect Status of R-41: duplicate -> planned.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-42","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-42","status":"in_progress"}
+# expect Status of R-42: duplicate -> in_progress.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-43","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-43","status":"implemented"}
+# expect Status of R-43: duplicate -> implemented.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-44","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-44","status":"declined"}
+# expect Status of R-44: duplicate -> declined.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-45","status":"confirmed"}
+# expect Status of R-45: reported -> confirmed.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-46","status":"planned"}
+# expect Status of R-46: reported -> planned.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-47","status":"in_progress"}
+# expect Status of R-47: reported -> in_progress.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-48","status":"fixed"}
+# expect Status of R-48: reported -> fixed.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-49","status":"declined"}
+# expect Status of R-49: reported -> declined.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller03 set_request_status {"id":"R-50","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-50: reported -> duplicate of R-2.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-51","status":"confirmed"}
+call token:caller03 set_request_status {"id":"R-51","status":"reported"}
+# expect Status of R-51: confirmed -> reported.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-52","status":"confirmed"}
+call token:caller03 set_request_status {"id":"R-52","status":"planned"}
+# expect Status of R-52: confirmed -> planned.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-53","status":"confirmed"}
+call token:caller03 set_request_status {"id":"R-53","status":"in_progress"}
+# expect Status of R-53: confirmed -> in_progress.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-54","status":"confirmed"}
+call token:caller03 set_request_status {"id":"R-54","status":"fixed"}
+# expect Status of R-54: confirmed -> fixed.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-55","status":"confirmed"}
+call token:caller03 set_request_status {"id":"R-55","status":"declined"}
+# expect Status of R-55: confirmed -> declined.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-56","status":"confirmed"}
+call token:caller03 set_request_status {"id":"R-56","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-56: confirmed -> duplicate of R-2.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-57","status":"planned"}
+call token:caller03 set_request_status {"id":"R-57","status":"reported"}
+# expect Status of R-57: planned -> reported.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-58","status":"planned"}
+call token:caller03 set_request_status {"id":"R-58","status":"confirmed"}
+# expect Status of R-58: planned -> confirmed.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-59","status":"planned"}
+call token:caller03 set_request_status {"id":"R-59","status":"in_progress"}
+# expect Status of R-59: planned -> in_progress.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-60","status":"planned"}
+call token:caller03 set_request_status {"id":"R-60","status":"fixed"}
+# expect Status of R-60: planned -> fixed.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-61","status":"planned"}
+call token:caller03 set_request_status {"id":"R-61","status":"declined"}
+# expect Status of R-61: planned -> declined.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-62","status":"planned"}
+call token:caller03 set_request_status {"id":"R-62","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-62: planned -> duplicate of R-2.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-63","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-63","status":"reported"}
+# expect Status of R-63: in_progress -> reported.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-64","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-64","status":"confirmed"}
+# expect Status of R-64: in_progress -> confirmed.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-65","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-65","status":"planned"}
+# expect Status of R-65: in_progress -> planned.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-66","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-66","status":"fixed"}
+# expect Status of R-66: in_progress -> fixed.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-67","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-67","status":"declined"}
+# expect Status of R-67: in_progress -> declined.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-68","status":"in_progress"}
+call token:caller03 set_request_status {"id":"R-68","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-68: in_progress -> duplicate of R-2.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-69","status":"fixed"}
+call token:caller03 set_request_status {"id":"R-69","status":"reported"}
+# expect Status of R-69: fixed -> reported.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-70","status":"fixed"}
+call token:caller03 set_request_status {"id":"R-70","status":"confirmed"}
+# expect Status of R-70: fixed -> confirmed.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-71","status":"fixed"}
+call token:caller03 set_request_status {"id":"R-71","status":"planned"}
+# expect Status of R-71: fixed -> planned.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-72","status":"fixed"}
+call token:caller03 set_request_status {"id":"R-72","status":"in_progress"}
+# expect Status of R-72: fixed -> in_progress.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-73","status":"fixed"}
+call token:caller03 set_request_status {"id":"R-73","status":"declined"}
+# expect Status of R-73: fixed -> declined.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-74","status":"fixed"}
+call token:caller03 set_request_status {"id":"R-74","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-74: fixed -> duplicate of R-2.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-75","status":"declined"}
+call token:caller03 set_request_status {"id":"R-75","status":"reported"}
+# expect Status of R-75: declined -> reported.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-76","status":"declined"}
+call token:caller03 set_request_status {"id":"R-76","status":"confirmed"}
+# expect Status of R-76: declined -> confirmed.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-77","status":"declined"}
+call token:caller03 set_request_status {"id":"R-77","status":"planned"}
+# expect Status of R-77: declined -> planned.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-78","status":"declined"}
+call token:caller03 set_request_status {"id":"R-78","status":"in_progress"}
+# expect Status of R-78: declined -> in_progress.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-79","status":"declined"}
+call token:caller03 set_request_status {"id":"R-79","status":"fixed"}
+# expect Status of R-79: declined -> fixed.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-80","status":"declined"}
+call token:caller03 set_request_status {"id":"R-80","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-80: declined -> duplicate of R-2.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-81","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-81","status":"reported"}
+# expect Status of R-81: duplicate -> reported.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-82","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-82","status":"confirmed"}
+# expect Status of R-82: duplicate -> confirmed.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-83","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-83","status":"planned"}
+# expect Status of R-83: duplicate -> planned.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-84","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-84","status":"in_progress"}
+# expect Status of R-84: duplicate -> in_progress.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-85","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-85","status":"fixed"}
+# expect Status of R-85: duplicate -> fixed.\n
+at 1795946400
+call token:caller01 report_bug {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-86","status":"duplicate","duplicate_of":"R-1"}
+call token:caller03 set_request_status {"id":"R-86","status":"declined"}
+# expect Status of R-86: duplicate -> declined.\n

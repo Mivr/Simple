@@ -1,0 +1,42 @@
+case status-withdraw-each
+at 1796119200
+at 1795946400
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+call token:caller02 report_bug {"title":"Lights stay on"}
+at 1796119200
+ticks 1
+# reqtool_status/withdrawing_from_each_open_status_works_and_each_closed_not
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller01 withdraw_request {"id":"R-3"}
+# expect Withdrawn R-3.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-4","status":"accepted"}
+call token:caller01 withdraw_request {"id":"R-4"}
+# expect Withdrawn R-4.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-5","status":"planned"}
+call token:caller01 withdraw_request {"id":"R-5"}
+# expect Withdrawn R-5.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-6","status":"in_progress"}
+call token:caller01 withdraw_request {"id":"R-6"}
+# expect Withdrawn R-6.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-7","status":"implemented"}
+call token:caller01 withdraw_request {"id":"R-7"}
+# expect  it can be edited or withdrawn only while it is open.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-8","status":"declined"}
+call token:caller01 withdraw_request {"id":"R-8"}
+# expect  it can be edited or withdrawn only while it is open.\n
+at 1795946400
+call token:caller01 request_feature {"title":"Moving request"}
+call token:caller02 set_request_status {"id":"R-9","status":"duplicate","duplicate_of":"R-1"}
+call token:caller01 withdraw_request {"id":"R-9"}
+# expect  it can be edited or withdrawn only while it is open.\n

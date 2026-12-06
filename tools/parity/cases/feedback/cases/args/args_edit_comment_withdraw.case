@@ -1,0 +1,26 @@
+case args-edit-comment-withdraw
+at 1796119200
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+# reqtool_args/edit_needs_something_to_change
+call token:caller01 edit_request {"id":"R-1"}
+# expect give title, body or both\n
+call token:caller01 edit_request {"id":"R-1","title":"  "}
+# expect title must not be empty\n
+call token:caller01 edit_request {"title":"x"}
+# expect id is required\n
+# reqtool_args/comment_text_is_checked
+call token:caller02 comment_on_request {"id":"R-1"}
+# expect text is required\n
+call token:caller02 comment_on_request {"id":"R-1","text":"\n\n"}
+# expect text must not be empty\n
+call token:caller02 comment_on_request {"id":"R-1","text":"a\u001bb"}
+# expect text may contain line breaks and tabs but no other control characters\n
+call token:caller02 comment_on_request {"text":"a"}
+# expect id is required\n
+# reqtool_args/withdraw_note_is_one_line
+call token:caller01 withdraw_request {"id":"R-1","note":"a\nb"}
+# expect note must be one line without control characters\n
+call token:caller01 withdraw_request {"id":"R-1","note":false}
+# expect note must be a string\n
+call token:caller01 withdraw_request {"id":"R-1","note":"  "}
+# expect Withdrawn R-1.\n

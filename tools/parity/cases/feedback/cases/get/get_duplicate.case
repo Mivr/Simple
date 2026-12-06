@@ -1,0 +1,18 @@
+case get-duplicate
+at 1796119200
+call token:caller01 people.update {"person":3,"name":"Дара Примерна"}
+# reqtool_get/a_duplicate_shows_the_status_of_its_original
+at 1795341600
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+at 1795345200
+call token:caller03 request_feature {"title":"Sales per weekday"}
+at 1795428000
+ticks 1
+call token:caller02 set_request_status {"id":"R-1","status":"planned"}
+at 1795514400
+ticks 1
+call token:caller02 set_request_status {"id":"R-2","status":"duplicate","duplicate_of":"R-1"}
+at 1796119200
+ticks 1
+call token:caller03 get_request {"id":2}
+# expect R-2 feature: Sales per weekday\nStatus: duplicate of R-1 (now planned) since 2026-11-24 12:00, set by Caller 02\nAuthor: Дара Примерна, created 2026-11-22 13:00\nBody: none\nHistory (2):\n- 2026-11-22 13:00 Дара Примерна: created as idea\n- 2026-11-24 12:00 Caller 02: idea -> duplicate of R-1\nComments: none\n

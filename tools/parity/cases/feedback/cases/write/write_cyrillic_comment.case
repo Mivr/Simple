@@ -1,0 +1,12 @@
+case write-cyrillic-comment
+at 1796119200
+call token:caller01 people.update {"person":3,"name":"Дара Примерна"}
+at 1795946400
+call token:caller01 request_feature {"title":"Export sales by weekday","body":"Per weekday."}
+at 1796119200
+ticks 1
+# reqtool_write/a_cyrillic_comment_with_lines_and_tabs_round_trips
+call token:caller03 comment_on_request {"id":"R-1","text":"Видях го пак.\r\n\tВратата не се отваря\nслед полунощ."}
+# expect Comment added to R-1.\n
+call token:caller01 get_request {"id":1}
+# expect - 2026-12-01 12:00 Дара Примерна: Видях го пак.\n  \tВратата не се отваря\n  след полунощ.\n

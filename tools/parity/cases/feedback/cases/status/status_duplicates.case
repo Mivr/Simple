@@ -1,0 +1,29 @@
+case status-duplicates
+at 1796119200
+at 1795946400
+call token:caller01 request_feature {"title":"Export sales by weekday"}
+call token:caller02 report_bug {"title":"Lights stay on"}
+at 1796119200
+ticks 1
+at 1795946400
+call token:caller03 request_feature {"title":"Sales per weekday"}
+at 1796119200
+ticks 1
+# reqtool_status/the_same_status_again_is_refused
+call token:caller02 set_request_status {"id":"R-2","status":"Reported"}
+# expect Refused: R-2 is already reported.\nR-2 bug reported since 2026-11-29 NEW: Lights stay on | by Caller 02 on 2026-11-29 | no comments\n
+# reqtool_status/a_duplicate_names_another_original_or_is_refused_as_the_same
+call token:caller02 set_request_status {"id":"R-3","status":"duplicate","duplicate_of":"R-1"}
+# expect Status of R-3: idea -> duplicate of R-1.\nR-3 feature duplicate of R-1 since 2026-12-01 (was idea) NEW MOVED: Sales per weekday | by Caller 03 on 2026-11-29 | no comments\n
+call token:caller02 set_request_status {"id":"R-3","status":"duplicate","duplicate_of":"1"}
+# expect Refused: R-3 is already duplicate of R-1.\n
+call token:caller02 set_request_status {"id":"R-3","status":"duplicate","duplicate_of":"R-2"}
+# expect Status of R-3: duplicate -> duplicate of R-2.\n
+# reqtool_status/a_duplicate_of_a_duplicate_names_the_original
+at 1795946400
+call token:caller03 request_feature {"title":"Weekday sales"}
+at 1796119200
+ticks 1
+call token:caller02 set_request_status {"id":"R-4","status":"duplicate","duplicate_of":"R-1"}
+call token:caller02 set_request_status {"id":"R-2","status":"duplicate","duplicate_of":"R-4"}
+# expect Refused: R-4 is itself a duplicate of R-1; name R-1 as duplicate_of instead.\nR-2 bug reported since 2026-11-29 NEW: Lights stay on | by Caller 02 on 2026-11-29 | no comments\n

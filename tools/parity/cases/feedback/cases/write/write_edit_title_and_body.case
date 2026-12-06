@@ -1,0 +1,18 @@
+case write-edit-title-and-body
+at 1796119200
+at 1795946400
+call token:caller01 request_feature {"title":"Export sales by weekday","body":"Per weekday."}
+at 1796119200
+ticks 1
+# reqtool_write/the_author_edits_the_title_and_the_log_gets_record_then_parts
+call token:caller01 edit_request {"id":"R-1","title":"Export sales by weekday and by month"}
+# expect Edited R-1 (the title).\nR-1 feature idea since 2026-11-29 NEW: Export sales by weekday and by month | by Caller 01 on 2026-11-29 | no comments\n
+# reqtool_write/editing_both_sends_the_title_parts_then_the_body_parts
+call token:caller01 edit_request {"id":"R-1","title":"Export sales","body":"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}
+# expect Edited R-1 (the title and the body).\nR-1 feature idea since 2026-11-29 NEW: Export sales | by Caller 01 on 2026-11-29 | no comments\n
+# reqtool_write/an_empty_body_removes_the_body
+call token:caller01 edit_request {"id":"R-1","body":" \r\n "}
+# expect Edited R-1 (the body).\nR-1 feature idea since 2026-11-29 NEW: Export sales | by Caller 01 on 2026-11-29 | no comments\n
+call token:caller02 get_request {"id":1}
+# expect \nBody: none\n
+# expect - 2026-12-01 12:00 Caller 01: edited the body\n

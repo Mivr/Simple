@@ -1,0 +1,8 @@
+case list-unnamed-person
+at 1796119200
+# by the module test of the same name (list/an_unnamed_person_is_shown_by_number), unreachable: every person has a name of 1 to 64 bytes, so a person shown by number needs a stored person without a name; the module tests of the same name hold it
+call token:caller01 people.update {"person":9,"name":""}
+at 1796115600
+call token:caller09 report_bug {"title":"Lights stay on"}
+at 1796119200
+call token:caller01 list_requests {}

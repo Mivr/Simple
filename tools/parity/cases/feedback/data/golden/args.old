@@ -1,0 +1,172 @@
+== args-before-signed-in-typical transcript
+case args-before-signed-in-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-12-01 NEW: Export sales by weekday | by Caller 01 on 2026-12-01 | no comments\n
+2 0 Removed.\nperson 5: Caller 05; email caller05@example.org; removed\n
+3 1 Refused: the caller could not be added to the people list, because it is full.
+4 1 Refused: the caller could not be added to the people list, because it is full.
+5 1 Refused: the caller could not be added to the people list, because it is full.
+6 1 Refused: the caller could not be added to the people list, because it is full.
+7 1 Refused: the caller could not be added to the people list, because it is full.
+8 1 Refused: the caller could not be added to the people list, because it is full.
+9 1 Refused: the caller could not be added to the people list, because it is full.
+== args-before-signed-in-typical dump
+=26
+-1
++people.person id=5 active=0 name="Caller 05" email="caller05@example.org"
+=266
+-1
++feedback.request id=1 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1796119200 changed=1796119200 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.counts requests=1 comments=0 changes=0 rejected=0
+=6
+== args-edit-comment-withdraw-typical transcript
+case args-edit-comment-withdraw-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-12-01 NEW: Export sales by weekday | by Caller 01 on 2026-12-01 | no comments\n
+2 1 give title, body or both\n
+3 1 title must not be empty\n
+4 1 id is required\n
+5 1 text is required\n
+6 1 text must not be empty\n
+7 1 text may contain line breaks and tabs but no other control characters\n
+8 1 id is required\n
+9 1 note must be one line without control characters\n
+10 1 note must be a string\n
+11 0 Withdrawn R-1.\nR-1 feature withdrawn since 2026-12-01 (was idea) NEW MOVED: Export sales by weekday | by Caller 01 on 2026-12-01 | no comments\n
+== args-edit-comment-withdraw-typical dump
+=293
+-1
++feedback.request id=1 kind=1 status=8 prev_status=1 author=1 changed_by=1 duplicate_of=0 created=1796119200 changed=1796119200 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.change index=1 request=1 at=1796119200 by=1 from=1 status=8 duplicate_of=0 edits=0 note=""
++feedback.counts requests=1 comments=0 changes=1 rejected=0
+=6
+== args-ids-typical transcript
+case args-ids-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-12-01 NEW: Export sales by weekday | by Caller 01 on 2026-12-01 | no comments\n
+2 0 R-1 feature: Export sales by weekday\nStatus: idea since 2026-12-01 12:00, set by Caller 01\nAuthor: Caller 01, created 2026-12-01 12:00\nBody: none\nHistory (1):\n- 2026-12-01 12:00 Caller 01: created as idea\nComments: none\n
+3 0 R-1 feature: Export sales by weekday\nStatus: idea since 2026-12-01 12:00, set by Caller 01\nAuthor: Caller 01, created 2026-12-01 12:00\nBody: none\nHistory (1):\n- 2026-12-01 12:00 Caller 01: created as idea\nComments: none\n
+4 0 R-1 feature: Export sales by weekday\nStatus: idea since 2026-12-01 12:00, set by Caller 01\nAuthor: Caller 01, created 2026-12-01 12:00\nBody: none\nHistory (1):\n- 2026-12-01 12:00 Caller 01: created as idea\nComments: none\n
+5 0 R-1 feature: Export sales by weekday\nStatus: idea since 2026-12-01 12:00, set by Caller 01\nAuthor: Caller 01, created 2026-12-01 12:00\nBody: none\nHistory (1):\n- 2026-12-01 12:00 Caller 01: created as idea\nComments: none\n
+6 0 R-1 feature: Export sales by weekday\nStatus: idea since 2026-12-01 12:00, set by Caller 01\nAuthor: Caller 01, created 2026-12-01 12:00\nBody: none\nHistory (1):\n- 2026-12-01 12:00 Caller 01: created as idea\nComments: none\n
+7 1 id must be a request id such as R-12\n
+8 1 id must be a request id such as R-12\n
+9 1 id must be a request id such as R-12\n
+10 1 id must be a request id such as R-12\n
+11 1 id must be a request id such as R-12\n
+12 1 id must be a request id such as R-12\n
+13 1 id must be a request id such as R-12\n
+14 1 id must be a request id such as R-12\n
+15 1 id must be a request id such as R-12\n
+16 1 id must be a request id such as R-12\n
+17 1 id must be a request id such as R-12\n
+18 1 id must be a request id such as R-12\n
+19 1 id must be a request id such as R-12\n
+20 1 id must be a request id such as R-12\n
+21 1 id is required\n
+22 1 id: there is no request R-4294967295\n
+23 1 id: there is no request R-2\n
+== args-ids-typical dump
+=293
+-1
++feedback.request id=1 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1796119200 changed=1796119200 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.counts requests=1 comments=0 changes=0 rejected=0
+=6
+== args-list-filters-typical transcript
+case args-list-filters-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-12-01 NEW: Export sales by weekday | by Caller 01 on 2026-12-01 | no comments\n
+2 0 Removed.\nperson 5: Caller 05; email caller05@example.org; removed\n
+3 1 status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+4 1 status must be open or one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate, withdrawn\n
+5 1 kind must be feature or bug\n
+6 1 kind must be feature or bug\n
+7 1 mine must be true or false\n
+8 1 offset must be an integer from 0 to 0\n
+9 1 offset must be an integer from 0 to 0\n
+10 1 Refused: the caller could not be added to the people list, because it is full.
+11 1 Refused: the caller could not be added to the people list, because it is full.
+== args-list-filters-typical dump
+=26
+-1
++people.person id=5 active=0 name="Caller 05" email="caller05@example.org"
+=266
+-1
++feedback.request id=1 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1796119200 changed=1796119200 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.counts requests=1 comments=0 changes=0 rejected=0
+=6
+== args-object-required-typical transcript
+case args-object-required-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-12-01 NEW: Export sales by weekday | by Caller 01 on 2026-12-01 | no comments\n
+2 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+6 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+7 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+8 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+9 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+10 0 1 request matches status=any kind=any author=anyone; showing 1-1, latest status change first.\nR-1 feature idea since 2026-12-01 NEW: Export sales by weekday | by Caller 01 on 2026-12-01 | no comments\n
+== args-object-required-typical dump
+=293
+-1
++feedback.request id=1 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1796119200 changed=1796119200 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.counts requests=1 comments=0 changes=0 rejected=0
+=6
+== args-status-typical transcript
+case args-status-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-12-01 NEW: Export sales by weekday | by Caller 01 on 2026-12-01 | no comments\n
+2 1 status is required\n
+3 1 status withdrawn is set with withdraw_request\n
+4 1 status must be one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate\n
+5 1 status must be one of idea, reported, accepted, confirmed, planned, in_progress, implemented, fixed, declined, duplicate\n
+6 1 duplicate_of is required when status is duplicate\n
+7 1 duplicate_of is allowed only with status duplicate\n
+8 1 duplicate_of must be a request id such as R-12\n
+9 1 duplicate_of: there is no request R-9\n
+10 1 duplicate_of must name another request, not R-1 itself\n
+11 1 note must be one line without control characters\n
+12 1 id is required\n
+== args-status-typical dump
+=293
+-1
++feedback.request id=1 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1796119200 changed=1796119200 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.counts requests=1 comments=0 changes=0 rejected=0
+=6
+== args-text-order-typical transcript
+case args-text-order-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-12-01 NEW: Export sales by weekday | by Caller 01 on 2026-12-01 | no comments\n
+2 1 title is required\n
+3 1 title is required\n
+4 1 title must be a string\n
+5 1 title must be one line without control characters\n
+6 1 title must be one line without control characters\n
+7 1 title must be one line without control characters\n
+8 1 title must not be empty\n
+9 1 body must be a string\n
+10 1 body may contain line breaks and tabs but no other control characters\n
+11 1 body may contain line breaks and tabs but no other control characters\n
+12 1 title must not be empty\n
+13 0 Added R-2.\nR-2 bug reported since 2026-12-01 NEW: x | by Caller 01 on 2026-12-01 | no comments\n
+== args-text-order-typical dump
+=293
+-1
++feedback.request id=1 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1796119200 changed=1796119200 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.request id=2 kind=2 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1796119200 changed=1796119200 edited=0 commented=0 comments=0 title_complete=1 title="x" body_complete=1 body="a\x0ab"
++feedback.counts requests=2 comments=0 changes=0 rejected=0
+=6
+== args-unknown-argument-typical transcript
+case args-unknown-argument-typical
+1 0 Added R-1.\nR-1 feature idea since 2026-12-01 NEW: Export sales by weekday | by Caller 01 on 2026-12-01 | no comments\n
+2 1 unknown argument colour; the arguments are title and body\n
+3 1 unknown argument kind; the arguments are title and body\n
+4 1 unknown argument page; the arguments are status, kind, mine and offset\n
+5 1 unknown argument comment_page; the arguments are id and comments_from\n
+6 1 unknown argument body; the arguments are id and text\n
+7 1 unknown argument note; the arguments are id, title and body\n
+8 1 unknown argument status; the arguments are id and note\n
+9 1 unknown argument text; the arguments are id, status, duplicate_of and note\n
+10 1 unknown argument a?b?c?; the arguments are status, kind, mine and offset\n
+11 1 unknown argument kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...; the arguments are status, kind, mine and offset\n
+== args-unknown-argument-typical dump
+=293
+-1
++feedback.request id=1 kind=1 status=1 prev_status=0 author=1 changed_by=1 duplicate_of=0 created=1796119200 changed=1796119200 edited=0 commented=0 comments=0 title_complete=1 title="Export sales by weekday" body_complete=1 body=""
++feedback.counts requests=1 comments=0 changes=0 rejected=0
+=6

@@ -1,0 +1,108 @@
+case list-pages
+at 1796119200
+at 1796032801
+call token:caller02 request_feature {"title":"R-1"}
+at 1796032802
+call token:caller02 request_feature {"title":"R-2"}
+at 1796032803
+call token:caller02 request_feature {"title":"R-3"}
+at 1796032804
+call token:caller02 request_feature {"title":"R-4"}
+at 1796032805
+call token:caller02 request_feature {"title":"R-5"}
+at 1796032806
+call token:caller02 request_feature {"title":"R-6"}
+at 1796032807
+call token:caller02 request_feature {"title":"R-7"}
+at 1796032808
+call token:caller02 request_feature {"title":"R-8"}
+at 1796032809
+call token:caller02 request_feature {"title":"R-9"}
+at 1796032810
+call token:caller02 request_feature {"title":"R-10"}
+at 1796032811
+call token:caller02 request_feature {"title":"R-11"}
+at 1796032812
+call token:caller02 request_feature {"title":"R-12"}
+at 1796032813
+call token:caller02 request_feature {"title":"R-13"}
+at 1796032814
+call token:caller02 request_feature {"title":"R-14"}
+at 1796032815
+call token:caller02 request_feature {"title":"R-15"}
+at 1796032816
+call token:caller02 request_feature {"title":"R-16"}
+at 1796032817
+call token:caller02 request_feature {"title":"R-17"}
+at 1796032818
+call token:caller02 request_feature {"title":"R-18"}
+at 1796032819
+call token:caller02 request_feature {"title":"R-19"}
+at 1796032820
+call token:caller02 request_feature {"title":"R-20"}
+at 1796032821
+call token:caller02 request_feature {"title":"R-21"}
+at 1796032822
+call token:caller02 request_feature {"title":"R-22"}
+at 1796032823
+call token:caller02 request_feature {"title":"R-23"}
+at 1796032824
+call token:caller02 request_feature {"title":"R-24"}
+at 1796032825
+call token:caller02 request_feature {"title":"R-25"}
+at 1796032826
+call token:caller02 request_feature {"title":"R-26"}
+at 1796032827
+call token:caller02 request_feature {"title":"R-27"}
+at 1796032828
+call token:caller02 request_feature {"title":"R-28"}
+at 1796032829
+call token:caller02 request_feature {"title":"R-29"}
+at 1796032830
+call token:caller02 request_feature {"title":"R-30"}
+at 1796032831
+call token:caller02 request_feature {"title":"R-31"}
+at 1796032832
+call token:caller02 request_feature {"title":"R-32"}
+at 1796032833
+call token:caller02 request_feature {"title":"R-33"}
+at 1796032834
+call token:caller02 request_feature {"title":"R-34"}
+at 1796032835
+call token:caller02 request_feature {"title":"R-35"}
+at 1796032836
+call token:caller02 request_feature {"title":"R-36"}
+at 1796032837
+call token:caller02 request_feature {"title":"R-37"}
+at 1796032838
+call token:caller02 request_feature {"title":"R-38"}
+at 1796032839
+call token:caller02 request_feature {"title":"R-39"}
+at 1796032840
+call token:caller02 request_feature {"title":"R-40"}
+at 1796032841
+call token:caller02 request_feature {"title":"R-41"}
+at 1796032842
+call token:caller02 request_feature {"title":"R-42"}
+at 1796032843
+call token:caller02 request_feature {"title":"R-43"}
+at 1796032844
+call token:caller02 request_feature {"title":"R-44"}
+at 1796032845
+call token:caller02 request_feature {"title":"R-45"}
+at 1796119200
+ticks 1
+# reqtool_list/a_page_shows_twenty_and_says_how_many_more_and_which_offset
+call token:caller01 list_requests {}
+# expect 45 requests match status=any kind=any author=anyone; showing 1-20, latest status change first.\nR-45 feature idea since 2026-11-30 NEW: R-45 | by Caller 02 on 2026-11-30 | no comments\nR-44 feature idea since 2026-11-30 NEW: R-44 | by Caller 02 on 2026-11-30 | no comments\nR-43 feature idea since 2026-11-30 NEW: R-43 | by Caller 02 on 2026-11-30 | no comments\nR-42 feature idea since 2026-11-30 NEW: R-42 | by Caller 02 on 2026-11-30 | no comments\nR-41 feature idea since 2026-11-30 NEW: R-41 | by Caller 02 on 2026-11-30 | no comments\nR-40 feature idea since 2026-11-30 NEW: R-40 | by Caller 02 on 2026-11-30 | no comments\nR-39 feature idea since 2026-11-30 NEW: R-39 | by Caller 02 on 2026-11-30 | no comments\nR-38 feature idea since 2026-11-30 NEW: R-38 | by Caller 02 on 2026-11-30 | no comments\nR-37 feature idea since 2026-11-30 NEW: R-37 | by Caller 02 on 2026-11-30 | no comments\nR-36 feature idea since 2026-11-30 NEW: R-36 | by Caller 02 on 2026-11-30 | no comments\nR-35 feature idea since 2026-11-30 NEW: R-35 | by Caller 02 on 2026-11-30 | no comments\nR-34 feature idea since 2026-11-30 NEW: R-34 | by Caller 02 on 2026-11-30 | no comments\nR-33 feature idea since 2026-11-30 NEW: R-33 | by Caller 02 on 2026-11-30 | no comments\nR-32 feature idea since 2026-11-30 NEW: R-32 | by Caller 02 on 2026-11-30 | no comments\nR-31 feature idea since 2026-11-30 NEW: R-31 | by Caller 02 on 2026-11-30 | no comments\nR-30 feature idea since 2026-11-30 NEW: R-30 | by Caller 02 on 2026-11-30 | no comments\nR-29 feature idea since 2026-11-30 NEW: R-29 | by Caller 02 on 2026-11-30 | no comments\nR-28 feature idea since 2026-11-30 NEW: R-28 | by Caller 02 on 2026-11-30 | no comments\nR-27 feature idea since 2026-11-30 NEW: R-27 | by Caller 02 on 2026-11-30 | no comments\nR-26 feature idea since 2026-11-30 NEW: R-26 | by Caller 02 on 2026-11-30 | no comments\n
+# expect 25 more requests not shown; call list_requests with offset 20 and the same filters to see them.\n
+# reqtool_list/the_last_page_has_no_more_line
+call token:caller01 list_requests {"offset":40}
+# expect 45 requests match status=any kind=any author=anyone; showing 41-45, latest status change first.\nR-5 feature idea since 2026-11-30 NEW: R-5 | by Caller 02 on 2026-11-30 | no comments\nR-4 feature idea since 2026-11-30 NEW: R-4 | by Caller 02 on 2026-11-30 | no comments\nR-3 feature idea since 2026-11-30 NEW: R-3 | by Caller 02 on 2026-11-30 | no comments\nR-2 feature idea since 2026-11-30 NEW: R-2 | by Caller 02 on 2026-11-30 | no comments\nR-1 feature idea since 2026-11-30 NEW: R-1 | by Caller 02 on 2026-11-30 | no comments\n
+# reqtool_list/an_offset_past_the_matches_names_the_range
+call token:caller01 list_requests {"offset":45}
+# expect offset must be an integer from 0 to 44\n
+call token:caller01 list_requests {"offset":-1}
+# expect offset must be an integer from 0 to 44\n
+call token:caller01 list_requests {"kind":"bug","offset":1}
+# expect offset must be an integer from 0 to 0\n
