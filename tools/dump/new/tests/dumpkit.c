@@ -4,9 +4,9 @@
 #include "apps/club/app/club_app.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
+#include "tools/convert/front/front_convert.h"
 #include "tools/convert/venue/venue_convert.h"
 #include "tools/dump/new/fixture/dumpfixture.h"
-#include "systems/front/notify/catalog/notify_catalog.h"
 #include "tools/dump/new/tests/dumpkit.h"
 
 enum {
@@ -22,8 +22,7 @@ enum {
     LOG_HEADER_BYTES = 32,
     LOG_MODE = 0600,
     STORE_LINE_BYTES = 8193,
-    SEED_ROOM_BYTES = 1048576,
-    NOTIFY_OLD_OPENED = 0x0BF0
+    SEED_ROOM_BYTES = 1048576
 };
 
 typedef struct {
@@ -36,6 +35,7 @@ typedef struct {
 
 static convert frame;
 static venue_convert venue;
+static front_convert notifications;
 static simfs_t old_fs;
 static simfs_t new_fs;
 static simrng_t rng;
@@ -60,18 +60,6 @@ static core_str_t name_of(const char *text) {
     return (core_str_t){text, strlen(text)};
 }
 
-static bool notify_claims(uint16_t type) {
-    return type == NOTIFY_OLD_OPENED;
-}
-
-static convert_rc notify_record(void *context, const convert_old *record, convert *running) {
-    convert_event event = {CLUB_FRONT, NOTIFY_OPENED, NOTIFY_OPENED_BYTES, record->payload, CONVERT_TIME_RULES, 0};
-    const notify_opened *opened = (const notify_opened *)record->payload;
-    (void)context;
-    event.len += opened->title_bytes;
-    return convert_emit(running, &event, NULL);
-}
-
 bool dumpkit_reset(void) {
     bool ready = simfs_init(&old_fs, old_storage, sizeof old_storage, FILES, DATA_BYTES);
     ready = simfs_init(&new_fs, new_storage, sizeof new_storage, FILES, DATA_BYTES) && ready;
@@ -79,7 +67,8 @@ bool dumpkit_reset(void) {
     venue_convert_reset(&venue);
     mappings[0] = venue_convert_mapping(&venue);
     dump_families = DUMP_NEW_PHASE3;
-    mappings[1] = (convert_mapping){notify_claims, notify_record, NULL, NULL, NULL};
+    front_convert_reset(&notifications, FRONT_CONVERT_SYSTEM);
+    mappings[1] = front_convert_mapping(&notifications);
     return ready;
 }
 
@@ -235,6 +224,16 @@ bool dumpkit_prepare_venue(void) {
     fixture_notifications();
     if (!convert_fixture()) return false;
     dump_families = DUMP_NEW_VENUE;
+    return true;
+}
+
+bool dumpkit_prepare_notify(void) {
+    fixture_start();
+    fixture_people();
+    fixture_notifications();
+    fixture_notify_states();
+    if (!convert_fixture()) return false;
+    dump_families = DUMP_NEW_NOTIFY;
     return true;
 }
 

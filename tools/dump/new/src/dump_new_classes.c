@@ -23,8 +23,8 @@ const dump_new_row dump_new_rows[] = {
     {"staff.contracts", DUMP_NEW_COMPARED, "contracts.counts"},
     {"staff.roster", DUMP_NEW_COMPARED, "shifts.counts"},
     {"staff.labourwatch_raises", DUMP_NEW_DERIVED, "labour.counts"},
-    {"notify.list", DUMP_NEW_COMPARED, NULL},
-    {"front.people", DUMP_NEW_DERIVED, NULL},
+    {"notify.list", DUMP_NEW_COMPARED, "notify.counts"},
+    {"front.people", DUMP_NEW_DERIVED, "front.people_counts"},
 };
 
 const size_t dump_new_row_count = sizeof dump_new_rows / sizeof dump_new_rows[0];
@@ -40,6 +40,7 @@ const dump_new_row *dump_new_row_of(const char *selector) {
 const char *const dump_new_no_old_keys[] = {
     "labour.raised",       "labour.counts",     "money.venue_night",
     "money.venue_hour",    "money.venue_device", "money.venue_counts",
+    "front.person",        "front.people_counts",
 };
 
 const size_t dump_new_no_old_key_count = sizeof dump_new_no_old_keys / sizeof dump_new_no_old_keys[0];

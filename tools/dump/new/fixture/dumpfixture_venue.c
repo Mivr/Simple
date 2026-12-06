@@ -27,10 +27,7 @@ enum {
     ROW_ADDED = 1,
     KIND_FULL_TIME = 2,
     DECIDED_LATER = 3 * DAY_S,
-    FULL_TIME = 480,
-    NOTIFY_OLD_OPENED = 0x0BF0,
-    NOTIFY_NEW_OPENED_BYTES = 32,
-    SUBJECT_AT = 16
+    FULL_TIME = 480
 };
 
 static void identity(uint8_t bytes[ID_BYTES], unsigned number) {
@@ -304,37 +301,4 @@ void fixture_contracts(void) {
     approval(MONTH_TWO, 1, DECIDED_LATER);
     planned(MONTH_THREE, 0, 2);
     fixture_fact(OLD_CONTRACTS_REJECTED, &rejection, sizeof rejection);
-}
-
-static void put_word(unsigned char *bytes, uint32_t offset, uint32_t value) {
-    for (uint32_t index = 0; index < 4; index++) bytes[offset + index] = (uint8_t)(value >> (8u * index));
-}
-
-static void opened(uint16_t kind, int32_t night, const unsigned char *subject, const char *title) {
-    unsigned char payload[NOTIFY_NEW_OPENED_BYTES + 32];
-    size_t length = strlen(title);
-    memset(payload, 0, sizeof payload);
-    payload[0] = (uint8_t)(kind & 0xffu);
-    payload[1] = (uint8_t)(kind >> 8);
-    payload[2] = (uint8_t)length;
-    put_word(payload, 4, (uint32_t)night);
-    memcpy(payload + SUBJECT_AT, subject, ID_BYTES);
-    memcpy(payload + NOTIFY_NEW_OPENED_BYTES, title, length);
-    fixture_fact(NOTIFY_OLD_OPENED, payload, NOTIFY_NEW_OPENED_BYTES + length);
-}
-
-void fixture_notifications(void) {
-    unsigned char month[ID_BYTES] = {0};
-    unsigned char night[ID_BYTES] = {0};
-    unsigned char finding[ID_BYTES] = {0};
-    unsigned char other[ID_BYTES] = {1};
-    put_word(month, 0, MONTH_TWO);
-    put_word(night, 0, FIRST_DAY);
-    put_word(finding, 0, 3);
-    put_word(finding, 4, FIRST_DAY - 3);
-    finding[8] = 5;
-    opened(0x0602, MONTH_TWO, month, "Schedule not approved");
-    opened(0x0603, FIRST_DAY, night, "Staffing");
-    opened(0x0601, FIRST_DAY - 1, finding, "Labour rule");
-    opened(0x0C01, 0, other, "Other");
 }
