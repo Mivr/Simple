@@ -96,11 +96,9 @@ c_library(
     srcs = ["tests/books_fuzz_gen.c"],
     headers = ["tests/books_fuzz_gen.h"],
     deps = [
-        ":kit",
         ":old",
         ":oldlog",
-        "//systems/money/invoices/catalog:catalog",
-        "//tools/convert/frame:frame",
+        "//lib/fmt/eutime:eutime",
     ],
 )
 
@@ -128,3 +126,100 @@ c_fuzz(
     ],
 )
 c_test(name = "books_checks_test", srcs = ["tests/books_checks_test.c"], deps = _TEST_DEPS)
+
+c_library(
+    name = "digest",
+    srcs = ["tests/books_digest.c"],
+    headers = ["tests/books_digest.h"],
+    deps = [":old", ":oldlog"],
+    exported_deps = [":fuzz_gen"],
+)
+
+c_library(
+    name = "pinned",
+    srcs = ["tests/books_pinned.c"],
+    headers = ["tests/books_pinned.h"],
+    exported_deps = [":digest"],
+)
+
+c_library(
+    name = "old_digest",
+    srcs = ["tests/books_old_digest.c"],
+    headers = ["tests/books_old_digest.h"],
+    deps = [
+        ":digest",
+        ":old",
+        "//lib/ds/textparts:textparts",
+        "//lib/rt/ev:ev",
+        "//systems/club/books/bankbook:bankbook",
+        "//systems/club/books/fiscal:fiscal",
+        "//systems/club/books/monthend:monthend",
+        "//systems/club/books/recon:recon",
+    ],
+    exported_deps = [":fuzz_gen"],
+)
+
+c_test(
+    name = "books_old_digest_test",
+    srcs = ["tests/books_old_digest_test.c"],
+    deps = [
+        ":digest",
+        ":fuzz_gen",
+        ":old_digest",
+        ":oldlog",
+        ":pinned",
+    ],
+)
+
+c_library(
+    name = "new_digest",
+    srcs = ["tests/books_new_digest.c"],
+    headers = ["tests/books_new_digest.h"],
+    deps = [
+        ":digest",
+        ":kit",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/fiscal:fiscal",
+        "//systems/money/books/monthend:monthend",
+        "//systems/money/books/recon:recon",
+    ],
+    exported_deps = [":fuzz_gen"],
+)
+
+c_test(
+    name = "books_new_digest_test",
+    srcs = ["tests/books_new_digest_test.c"],
+    deps = [
+        ":digest",
+        ":fuzz_gen",
+        ":kit",
+        ":new_digest",
+        ":pinned",
+    ],
+)
+
+c_library(
+    name = "invoices_old_side",
+    srcs = ["tests/books_invoices_old_side.c"],
+    headers = ["tests/books_invoices_view.h"],
+    deps = [":digest", ":old", "//systems/club/invoices/invoices:invoices"],
+)
+
+c_library(
+    name = "invoices_new_side",
+    srcs = ["tests/books_invoices_new_side.c"],
+    headers = ["tests/books_invoices_view.h"],
+    deps = [":digest", ":kit", "//systems/money/shared/money_invoices:money_invoices"],
+)
+
+c_test(
+    name = "books_invoices_direct_test",
+    srcs = ["tests/books_invoices_direct_test.c"],
+    deps = [
+        ":digest",
+        ":fuzz_gen",
+        ":invoices_new_side",
+        ":invoices_old_side",
+        ":kit",
+    ],
+)

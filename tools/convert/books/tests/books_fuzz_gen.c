@@ -3,12 +3,12 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/money/invoices/catalog/invoices_catalog.h"
+#include "lib/fmt/eutime/eutime.h"
 #include "tools/convert/books/tests/books_build.h"
 #include "tools/convert/books/tests/books_fuzz_gen.h"
-#include "tools/convert/books/tests/books_kit.h"
+#include "tools/convert/books/tests/books_oldlog.h"
 
-enum { WHOLE_MAX = 52, TEXT_BUFFER = 256, RAW_KINDS = 25, EXTREME_BYTES = 8 };
+enum { AMOUNT_LIMIT = 100000000, WHOLE_MAX = 52, TEXT_BUFFER = 256, RAW_KINDS = 25, EXTREME_BYTES = 8 };
 
 fuzz_model fuzz_generated;
 
@@ -53,9 +53,9 @@ static void count(uint32_t kind) {
 }
 
 static void reading_amounts(old_invoices_reading_t *old, const uint8_t *chunk) {
-    old->net_cents = INVOICES_AMOUNT_MAX_CENTS - chunk[1] * 3;
-    old->vat_cents = -INVOICES_AMOUNT_MAX_CENTS + chunk[2];
-    old->gross_cents = INVOICES_AMOUNT_MAX_CENTS - chunk[3];
+    old->net_cents = AMOUNT_LIMIT - chunk[1] * 3;
+    old->vat_cents = -AMOUNT_LIMIT + chunk[2];
+    old->gross_cents = AMOUNT_LIMIT - chunk[3];
     fuzz_generated.amounts += (uint64_t)(int64_t)old->net_cents + (uint64_t)(int64_t)old->vat_cents + (uint64_t)(int64_t)old->gross_cents;
 }
 
@@ -199,9 +199,10 @@ static void closed(uint32_t corr, const uint8_t *chunk) {
     old_monthend_close_t old;
     int64_t figures[7];
     memset(&old, 0, sizeof old);
-    old.month_day = BUILD_DAY;
+    old.month_day = eutime_month_first(BUILD_DAY - 31 * (1 + (int32_t)(corr % 10u)));
     old.person = BUILD_PERSON;
     old.decided_utc = BUILD_STAMP;
+    fuzz_generated.closed_days[fuzz_generated.n_closed++] = old.month_day;
     for (uint32_t index = 0; index < 7u; index++) {
         figures[index] = big((uint8_t)(chunk[1] + index * chunk[2]));
         fuzz_generated.amounts += (uint64_t)figures[index];
@@ -218,8 +219,10 @@ static void report(uint32_t corr, const uint8_t *chunk) {
     old.kind = 1;
     old.currency = 978;
     old.source = 1;
+    old.month_day = eutime_month_first(BUILD_DAY - 31 * (1 + (int32_t)(corr % 10u)));
+    fuzz_generated.report_days[fuzz_generated.n_reports++] = old.month_day;
     for (uint32_t index = 0; index < OLD_FISCAL_AMOUNTS; index++) {
-        old.amounts[index] = big((uint8_t)(chunk[1] + index));
+        old.amounts[index] = (int64_t)chunk[(1u + index) % FUZZ_CHUNK] * 100;
         fuzz_generated.amounts += (uint64_t)old.amounts[index];
     }
     kit_log(OLD_FISCAL_REPORT_SET, corr, &old, sizeof old);
@@ -283,5 +286,14 @@ void fuzz_generate(const uint8_t *data, size_t size) {
     for (uint32_t corr = 1; corr <= FUZZ_OPS && used + FUZZ_CHUNK <= size; corr++) {
         one(corr, data + used, size - used);
         used += FUZZ_CHUNK;
+    }
+}
+
+void fuzz_valid_bytes(uint64_t seed, uint8_t *bytes, size_t size) {
+    uint64_t state = seed * 6364136223846793005ull + 1442695040888963407ull;
+    for (size_t index = 0; index < size; index++) {
+        state = state * 6364136223846793005ull + 1442695040888963407ull;
+        bytes[index] = (uint8_t)(state >> 33);
+        if (index % FUZZ_CHUNK == 0) bytes[index] = (uint8_t)((bytes[index] & 0x7Fu) % 9u);
     }
 }

@@ -19,10 +19,15 @@ typedef struct {
     bool based;
     bool raw_used;
     bool must_stop;
+    int32_t closed_days[FUZZ_OPS];
+    uint32_t n_closed;
+    int32_t report_days[FUZZ_OPS];
+    uint32_t n_reports;
 } fuzz_model;
 
 extern fuzz_model fuzz_generated;
 
+void fuzz_valid_bytes(uint64_t seed, uint8_t *bytes, size_t size);
 void fuzz_generate(const uint8_t *data, size_t size);
 char fuzz_letter(uint32_t owner, uint32_t field, uint32_t index);
 

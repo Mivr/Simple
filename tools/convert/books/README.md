@@ -105,7 +105,8 @@ setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 
 | Guard | Mutant | Directed test that fails |
 |---|---|---|
-| pool check (BF1), `books_convert_emit.c` | never stops | `a_line_past_the_bankbook_pool_stops`, `a_reading_past_the_invoices_pool_stops`, `a_note_past_the_recon_pool_stops` |
+| pool check (BF1), `books_convert_emit.c` | a refusal of any cause names the pool field | `a_line_past_the_bankbook_pool_stops`, `a_reading_past_the_invoices_pool_stops`, `a_note_past_the_recon_pool_stops`, `a_refusal_of_another_cause_is_not_a_pool_stop` |
+| EIK or BIC announced, never arrived, `books_convert_invoices.c` | not stopped | `an_announced_eik_that_never_came_stops`, `an_announced_bic_that_never_came_stops` |
 | zero bytes past an old payload, `books_convert.c` | not checked | `bytes_past_the_old_payload_stop` |
 | month rejection request, `books_convert.c` | 0x1033 gives 10 | `month_rejected_maps_each_command` |
 | a text is whole only at its declared length, `books_convert_text.c` | any whole text counts | `a_text_short_of_its_length_is_missing` |
@@ -114,13 +115,24 @@ setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 
 ## Ambiguities and choices
 
-- The pool check is a refusal check: after each written record it is folded into shadow copies of the real modules and a rise
-  of any `n_refused` stops the conversion with the pool field. A refusal for another reason (a text for a record the module
-  does not hold) therefore also reports a pool field. A lone text (a later group) is accepted only when the module holds the
-  record.
-- The old code held a code (EIK, BIC) that was announced and never arrived as a pending state; the new record has only a
-  length, so such a code becomes length 0 without a `text_missing` bit (the IBAN has `INVOICES_MISSING_IBAN`).
+- The pool check: after each written record it is folded into shadow copies of the real modules. A rise of `n_refused`
+  stops the conversion; it names the pool field only when the rise equals the prediction from the pool's free room (cap minus
+  used, before the put) and the text length. Any other rise stops with the field `text_refused` (for example a text for a
+  record the module does not hold). A lone text (a later group) is accepted only when the module holds the record.
+- An EIK or BIC announced (declared length above 0) and not whole is no longer turned into length 0: the converter stops with
+  the field `eik_never_arrived` or `bic_never_arrived` at the record's position, and the conversion report counts it as a stop
+  (ruling O: the data is never altered). The new catalog has no field for a pending code (only a length), so there was nothing
+  to use instead. The IBAN keeps its `INVOICES_MISSING_IBAN` bit.
 - Recon notes: only the member with `note_len` above 0 receives the note.
 - A text cut off inside a group (fewer parts than declared) is not an error: the record is written with the text missing. Only
   a lone text cut at the end of the log stops.
-- Differential test against the old code: NOT done (see the report); the fuzz model and the directed tests are the evidence.
+- Differential test against the old code (120 seeds of the fuzz generator in a valid mode: small fiscal amounts, earlier months, a
+  fiscal device logged first):
+  - invoices: direct. The old `invoices` library and the new `money_invoices` link into one binary (`books_invoices_direct_test`;
+    two translation units, because the two headers clash on enumerators). Every invoice that exists on either side is compared:
+    state, gross, date, due day, found day, IBAN, twin, check fields, problems and seven text fields. Invoices that exist on
+    neither side are skipped: the old code keeps a text for an invoice it does not hold, the new accessor returns empty.
+  - bankbook, recon, fiscal, monthend: pinned digest (the method of T651a), because the old and new libraries define the same
+    global names and cannot link. `books_old_digest_test` links the old libraries, folds the old log and checks an FNV digest
+    (lines, matches, closed months, fiscal reports, with counts of what was seen) against `tests/books_pinned.c`;
+    `books_new_digest_test` converts the same logs, folds with the new libraries and checks the same constant.
