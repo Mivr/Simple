@@ -152,7 +152,7 @@ static void answered_list(cursor *source, bank_answered_requests *answered) {
 
 static void answered_request(cursor *source, bank_answered_requests *answered) {
     const char *iban = iban_of(source);
-    answered->request = 1u + next_byte(source) % REQUESTS_MAX;
+    if (answered->call.ticket.tool != VIEW_REQUESTS_TOOL_LIST) answered->request = 1u + next_byte(source) % REQUESTS_MAX;
     answered->amount_cents = amounts[next_pick(source, 10)];
     answered->due_day = next_byte(source) % 8u == 0 ? (int32_t)wide_of(source) : rqb_day(dates[next_pick(source, 5)]);
     answered->paid_day = next_byte(source) % 8u == 0 ? (int32_t)wide_of(source) : rqb_day(dates[next_pick(source, 5)]);
