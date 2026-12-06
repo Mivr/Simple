@@ -1,0 +1,117 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "lib/rt/evtest/src/evtest_kit_internal.h"
+
+enum { MODE_OTHER = 0, MODE_TICK, MODE_START, TICK_AT_OFFSET = 4 };
+
+typedef struct {
+    evtest_need need;
+    evtest_need_before before;
+    evtest_scan scan;
+    uint32_t mode;
+    uint32_t at_s;
+} need_judge;
+
+static bool time_known(const evtest_event *event) {
+    return event->time_us != INT64_MIN;
+}
+
+static uint32_t mode_of(const evtest *bench, const evtest_event *event) {
+    if (event->kind == EV_KIND_STARTED) return MODE_START;
+    return event->kind == bench->need.tick_kind ? MODE_TICK : MODE_OTHER;
+}
+
+static uint32_t tick_at(const evtest_event *event) {
+    uint32_t at_s = 0;
+    if (event->payload == NULL || event->len < TICK_AT_OFFSET + sizeof at_s) return 0;
+    memcpy(&at_s, (const unsigned char *)event->payload + TICK_AT_OFFSET, sizeof at_s);
+    return at_s;
+}
+
+static evtest_need needed(const evtest *bench, const evtest_event *event) {
+    return bench->need.need(bench, bench->need.context, time_known(event));
+}
+
+void evtest_need_begin(evtest_kit *kit, const evtest_event *event, evtest_need_before *before) {
+    kit->bench.memory.fault = EVTEST_NEED_OK;
+    before->need_s = needed(&kit->bench, event).seconds;
+    before->pending = evtest_need_pending(&kit->bench);
+    before->hash = evtest_need_hash(&kit->bench);
+}
+
+static bool wanted(const need_judge *judge) {
+    if (judge->need.seconds == 0) return false;
+    if (judge->mode != MODE_OTHER) return true;
+    return judge->before.pending == 0 || judge->need.seconds < judge->before.pending;
+}
+
+static uint32_t expected_after(const need_judge *judge) {
+    if (judge->mode == MODE_OTHER && !judge->need.data_time) return 1;
+    return judge->need.seconds;
+}
+
+static evtest_need_fault wake_fault(const need_judge *judge) {
+    uint32_t from = judge->mode == MODE_TICK ? judge->at_s : 0;
+    if (!wanted(judge)) return judge->scan.wakes > 0 ? EVTEST_NEED_WAKE_UNWANTED : EVTEST_NEED_OK;
+    if (judge->scan.wakes == 0) return EVTEST_NEED_WAKE_MISSING;
+    if (judge->scan.wakes > 1) return EVTEST_NEED_WAKE_TWICE;
+    if (judge->scan.first.after_s != expected_after(judge)) return EVTEST_NEED_WAKE_AFTER;
+    return judge->scan.first.from_s == from ? EVTEST_NEED_OK : EVTEST_NEED_WAKE_FROM;
+}
+
+static evtest_need_fault pending_fault(const need_judge *judge, uint32_t pending) {
+    if (judge->need.seconds == 0) return EVTEST_NEED_OK;
+    if (pending == 0) return EVTEST_NEED_NO_WAKE_BEHIND;
+    return pending > judge->need.seconds ? EVTEST_NEED_WAKE_TOO_LATE : EVTEST_NEED_OK;
+}
+
+static evtest_need_fault idle_fault(const need_judge *judge, uint64_t hash) {
+    bool idle = judge->mode == MODE_TICK && judge->before.need_s == 1 && judge->scan.visible == 0;
+    return idle && hash == judge->before.hash ? EVTEST_NEED_TICK_IDLE : EVTEST_NEED_OK;
+}
+
+static evtest_need_fault judged(const evtest *bench, const need_judge *judge) {
+    evtest_need_fault fault = wake_fault(judge);
+    if (fault == EVTEST_NEED_OK) fault = pending_fault(judge, evtest_need_pending(bench));
+    return fault == EVTEST_NEED_OK ? idle_fault(judge, evtest_need_hash(bench)) : fault;
+}
+
+static bool excuse_holds(evtest_need_memory *memory, uint64_t hash, uint32_t mode) {
+    if (mode != MODE_OTHER || memory->snapshot != hash) memory->excused = false;
+    return memory->excused;
+}
+
+evtest_rc evtest_need_end(evtest_kit *kit, const evtest_event *event, const evtest_need_before *before, evtest_rc ran) {
+    evtest_need_memory *memory = &kit->bench.memory;
+    uint64_t hash = evtest_need_hash(&kit->bench);
+    need_judge judge = {.before = *before, .mode = mode_of(&kit->bench, event), .at_s = tick_at(event)};
+    if (kit->spoiled) return ran;
+    if (ran == EVTEST_REFUSED) {
+        *memory = (evtest_need_memory){.snapshot = hash, .fault = EVTEST_NEED_OK, .excused = true};
+        return ran;
+    }
+    if (excuse_holds(memory, hash, judge.mode)) return ran;
+    judge.need = needed(&kit->bench, event);
+    if (!evtest_scan_outputs(&kit->bench, &judge.scan)) return ran;
+    memory->fault = judged(&kit->bench, &judge);
+    return memory->fault == EVTEST_NEED_OK ? ran : EVTEST_NEED;
+}
+
+bool evtest_need_open(evtest_kit *kit, const evtest_need_config *config) {
+    evtest *bench = &kit->bench;
+    if (config == NULL) return true;
+    bench->need = *config;
+    bench->memory = (evtest_need_memory){0};
+    if (config->need == NULL || config->tick_kind == config->wake_kind) return false;
+    if (evtest_entry_of(bench, config->tick_kind) == NULL || evtest_entry_of(bench, config->wake_kind) == NULL) {
+        return false;
+    }
+    return evtest_need_located(bench);
+}
+
+evtest_need_fault evtest_kit_need_fault(const evtest_kit *kit) {
+    return kit == NULL ? EVTEST_NEED_OK : kit->bench.memory.fault;
+}

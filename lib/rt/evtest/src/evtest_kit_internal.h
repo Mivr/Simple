@@ -28,6 +28,18 @@ typedef struct {
 
 _Static_assert(sizeof(evtest_journal_head) == EVTEST_JOURNAL_HEAD_BYTES, "a journal entry head is 40 bytes");
 
+typedef struct {
+    uint32_t need_s;
+    uint32_t pending;
+    uint64_t hash;
+} evtest_need_before;
+
+bool evtest_need_located(const evtest *bench);
+uint64_t evtest_need_hash(const evtest *bench);
+uint32_t evtest_need_pending(const evtest *bench);
+bool evtest_need_open(evtest_kit *kit, const evtest_need_config *config);
+void evtest_need_begin(evtest_kit *kit, const evtest_event *event, evtest_need_before *before);
+evtest_rc evtest_need_end(evtest_kit *kit, const evtest_event *event, const evtest_need_before *before, evtest_rc ran);
 bool evtest_kit_usable(const evtest_kit *kit);
 evtest_refusal_info evtest_no_refusal(void);
 void evtest_kit_note_refusal(evtest_kit *kit, const ev_step_refused *refused);
@@ -41,7 +53,6 @@ bool evtest_journal_refold(evtest_kit *kit);
 unsigned char *evtest_selector_place(const evtest *bench, uint16_t selector, uint32_t *bytes);
 evtest_journal_head evtest_record_entry(const ev_head *head, bool stored);
 bool evtest_kit_take(evtest_kit *kit, const ev_head *head, const unsigned char *payload, bool stored);
-bool evtest_next_record(const unsigned char *bytes, uint32_t end, uint32_t *offset, rawfile_record *record);
 evtest_rc evtest_kit_step_ready(const evtest_kit *kit, const evtest_event *event);
 evtest_rc evtest_kit_step_run(evtest_kit *kit, const evtest_event *event);
 void evtest_kit_forget_delivery(evtest_kit *kit);

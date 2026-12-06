@@ -21,7 +21,8 @@ typedef enum {
     EVTEST_NOT_HANDLED,
     EVTEST_INVALID,
     EVTEST_REFUSED,
-    EVTEST_OUTPUT
+    EVTEST_OUTPUT,
+    EVTEST_NEED
 } evtest_rc;
 
 typedef struct {
@@ -46,7 +47,48 @@ typedef struct {
     bool stored;
 } evtest_event;
 
+typedef struct evtest evtest;
+
 typedef struct {
+    uint32_t seconds;
+    bool data_time;
+} evtest_need;
+
+typedef evtest_need (*evtest_need_fn)(const evtest *bench, void *context, bool time_known);
+
+typedef struct {
+    evtest_need_fn need;
+    void *context;
+    const char *wake_selector;
+    uint32_t wake_offset;
+    uint16_t tick_kind;
+    uint16_t wake_kind;
+} evtest_need_config;
+
+typedef enum {
+    EVTEST_NEED_OK = 0,
+    EVTEST_NEED_NO_WAKE_BEHIND,
+    EVTEST_NEED_WAKE_TOO_LATE,
+    EVTEST_NEED_WAKE_UNWANTED,
+    EVTEST_NEED_WAKE_MISSING,
+    EVTEST_NEED_WAKE_TWICE,
+    EVTEST_NEED_WAKE_AFTER,
+    EVTEST_NEED_WAKE_FROM,
+    EVTEST_NEED_TICK_IDLE
+} evtest_need_fault;
+
+typedef struct {
+    uint64_t snapshot;
+    evtest_need_fault fault;
+    bool excused;
+} evtest_need_memory;
+
+typedef struct {
+    uint32_t after_s;
+    uint32_t from_s;
+} evtest_wake_record;
+
+struct evtest {
     evtest_config config;
     ev_system system;
     const ev_system *systems[1];
@@ -60,7 +102,9 @@ typedef struct {
     uint32_t outputs;
     uint32_t output_bytes;
     ev_refusal refusal;
-} evtest;
+    evtest_need_config need;
+    evtest_need_memory memory;
+};
 
 evtest_rc evtest_open(evtest *bench, const evtest_config *config, evwire_report *report);
 evtest_rc evtest_fold(evtest *bench, const evtest_event *event);
@@ -79,6 +123,7 @@ typedef struct {
     uint16_t input_count;
     evstep_blob_fn blobs;
     void *blob_context;
+    const evtest_need_config *need;
 } evtest_kit_config;
 
 typedef struct {
@@ -123,5 +168,8 @@ bool evtest_only_output(const evtest *bench, const evtest_expect *expected);
 evtest_rc evtest_kit_start(evtest_kit *kit, uint64_t starts, int64_t time_us);
 evtest_rc evtest_kit_fold_delivery(evtest_kit *kit, const evtest_event *event);
 bool evtest_outputs_caused_by(const evtest *bench, uint64_t cause, int64_t time_us);
+evtest_need_fault evtest_kit_need_fault(const evtest_kit *kit);
+uint32_t evtest_wake_count(const evtest *bench);
+bool evtest_wake(const evtest *bench, uint32_t index, evtest_wake_record *wake);
 
 #endif
