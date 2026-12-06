@@ -383,15 +383,18 @@ static ports_kfs_err_t op_free_bytes(void *c, uint64_t *out) {
 static const ports_kfs_ops_t k_ops = {
     op_read_all, posix_fs_op_read_at, posix_fs_op_truncate, posix_fs_op_replace, op_append, op_list, op_remove,
     op_free_bytes};
+static bool sys_file_calls_complete(const posix_fs_sys_t *sys) {
+    return sys->open_dir != NULL && sys->mkdir != NULL && sys->openat != NULL && sys->read != NULL &&
+           sys->write != NULL && sys->fsize != NULL && sys->stat_size != NULL && sys->ftruncate != NULL &&
+           sys->fchmod != NULL;
+}
+static bool sys_directory_calls_complete(const posix_fs_sys_t *sys) {
+    return sys->fsync != NULL && sys->renameat != NULL && sys->unlinkat != NULL && sys->statvfs != NULL &&
+           sys->dir_begin != NULL && sys->dir_next != NULL && sys->dir_end != NULL && sys->close != NULL &&
+           sys->pread != NULL;
+}
 static bool sys_complete(const posix_fs_sys_t *sys) {
-    void (*fn[SEAM_ENTRIES])(void);
-    memcpy(fn, sys, sizeof fn);
-    for (size_t i = 0; i < SEAM_ENTRIES; i++) {
-        if (fn[i] == NULL) {
-            return false;
-        }
-    }
-    return true;
+    return sys_file_calls_complete(sys) && sys_directory_calls_complete(sys);
 }
 
 static int64_t open_dir_retry(const posix_fs_t *f, const char *dir) {

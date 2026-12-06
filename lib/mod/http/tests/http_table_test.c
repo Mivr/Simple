@@ -147,7 +147,7 @@ static void t_a_zeroed_own_and_damaged_other_parts_change_nothing(ctest_t *test)
     scene = http_bench_scene();
     memset(&scene->own, 0, sizeof scene->own);
     memset(scene->rows.reserved, 0xFF, sizeof scene->rows.reserved);
-    memset(scene->endpoint_hash, 0xFF, sizeof scene->endpoint_hash);
+    for (uint32_t row = 0; row < ENDPOINTS_ROWS_MAX; row++) memset(scene->endpoint_hash[row], 0xFF, sizeof scene->endpoint_hash[row]);
     memset(&scene->menu, 0xFF, sizeof scene->menu);
     memset(&scene->texts, 0xFF, sizeof scene->texts);
     CHECK(test, http_bench_preset());

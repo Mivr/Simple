@@ -57,7 +57,7 @@ uint32_t exit_walk(void) {
     rawfile_open_args args = {.files = simfs_port(&exit_fs), .name = exit_file_name(), .guard = &guard,
                               .read_only = true, .buffer = walk_buffer, .buffer_bytes = sizeof walk_buffer,
                               .visit = keep_record, .context = &state};
-    memset(by_seq, 0xFF, sizeof by_seq);
+    for (uint32_t system = 0; system < WALK_SYSTEMS; system++) memset(by_seq[system], 0xFF, sizeof by_seq[system]);
     if (rawfile_open(&file, &args, &opened) != RAWFILE_OK) return EXIT_NOT_FOUND;
     rawfile_close(&file);
     return state.count;

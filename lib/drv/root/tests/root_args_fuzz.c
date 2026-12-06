@@ -81,7 +81,7 @@ static void take_raw(fuzz_bytes *bytes, char *word) {
 
 static int take_words(fuzz_bytes *bytes) {
     int count = 0;
-    memset(word_bytes, 0, sizeof word_bytes);
+    for (uint32_t index = 0; index < WORDS_MOST; index++) memset(word_bytes[index], 0, sizeof word_bytes[index]);
     while (bytes->position < bytes->size && bytes->data[bytes->position] != SPLIT_BYTE && count < WORDS_MOST) {
         uint8_t chosen = bytes->data[bytes->position++];
         word_list[count] = word_bytes[count];

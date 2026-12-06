@@ -159,7 +159,9 @@ static void apply(const uint8_t *record) {
 static void check_night(const venue_money_night *actual, const model_night *wanted) {
     require(actual->night == wanted->night && actual->source == wanted->source && actual->final == wanted->final);
     require(actual->reserved[0] == 0 && actual->reserved[1] == 0);
-    require(memcmp(actual->hours, wanted->hours, sizeof wanted->hours) == 0);
+    for (uint32_t lane = 0; lane < VENUE_MONEY_LANES; lane++) {
+        require(memcmp(actual->hours[lane], &wanted->hours[lane * VENUE_MONEY_LANE_HOURS], sizeof actual->hours[lane]) == 0);
+    }
 }
 
 static void check_state(void) {

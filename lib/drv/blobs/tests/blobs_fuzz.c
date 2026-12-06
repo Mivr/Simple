@@ -302,7 +302,7 @@ static void prepare(void) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_bytes bytes = {.data = data, .size = size, .position = 0};
     if (!prepared) prepare();
-    memset(kept_hashes, 0, sizeof kept_hashes);
+    for (uint32_t index = 0; index < KEPT; index++) memset(kept_hashes[index], 0, sizeof kept_hashes[index]);
     kept_count = 0;
     restarts = 0;
     fx_restore();

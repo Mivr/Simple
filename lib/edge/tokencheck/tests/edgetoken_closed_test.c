@@ -156,7 +156,7 @@ static void t_records_of_extreme_values_never_pass_or_crash(ctest_t *test) {
     memset(keys, 0xFF, sizeof *keys);
     CHECK_EQ_I64(test, edgefx_check_id(EDGEFX_OK_2048), EDGETOKEN_E_NO_KEYS);
     edgefx_fill_store(keys);
-    memset(&keys->store.key, 0xFF, sizeof keys->store.key);
+    memset(keys->store.key, 0xFF, sizeof keys->store.key);
     CHECK_EQ_I64(test, edgefx_check_id(EDGEFX_OK_2048), EDGETOKEN_E_KID_UNKNOWN);
     memset(keys, 0, sizeof *keys);
     CHECK_EQ_I64(test, edgefx_check_id(EDGEFX_OK_2048), EDGETOKEN_E_NO_KEYS);

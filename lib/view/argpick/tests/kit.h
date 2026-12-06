@@ -7,7 +7,7 @@
 
 typedef enum kit_kind { KIT_REF = 0, KIT_CHOICE, KIT_MAP, KIT_IDS, KIT_LIST, KIT_WALK } kit_kind;
 
-typedef union kit_reader {
+typedef struct kit_reader {
     args_rc (*ref)(args_reader *reader, const args_field *field, args_ref *value);
     args_rc (*choice)(args_reader *reader, const args_field *field, argpick_choice *value);
     args_rc (*map)(args_reader *reader, const args_field *field, argpick_map *value);
