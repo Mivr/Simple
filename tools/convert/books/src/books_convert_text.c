@@ -104,6 +104,14 @@ static bool whole(const books_convert_stage *stage, const books_convert_text *ro
     return row->length_at == BOOKS_CONVERT_CODE || stage->state.len == declared;
 }
 
+static const char EIK_PENDING[] = "eik_never_arrived";
+static const char BIC_PENDING[] = "bic_never_arrived";
+
+static const char *pending_name(const books_convert_text *row) {
+    if (row->field == OLD_INVOICES_FIELD_EIK) return EIK_PENDING;
+    return row->field == OLD_INVOICES_FIELD_BIC ? BIC_PENDING : NULL;
+}
+
 void books_convert_gather(const books_convert *books, books_convert_held held, const unsigned char *old, books_convert_texts *texts) {
     uint32_t count = 0;
     const books_convert_text *rows = books_convert_texts_of(held, &count);
@@ -116,6 +124,9 @@ void books_convert_gather(const books_convert *books, books_convert_held held, c
         bool intact = whole(&books->stage[index], &rows[index], owner, declared);
         texts->length[index] = intact ? books->stage[index].state.len : 0;
         if (declared != 0 && !intact) texts->missing = (uint8_t)(texts->missing | rows[index].missing);
+        if (declared != 0 && !intact && rows[index].length_at == BOOKS_CONVERT_CODE && texts->pending == NULL) {
+            texts->pending = pending_name(&rows[index]);
+        }
         if (rows[index].length_at != BOOKS_CONVERT_CODE) texts->total += texts->length[index];
     }
 }

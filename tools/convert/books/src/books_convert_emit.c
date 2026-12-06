@@ -8,6 +8,7 @@
 static const char INVOICES_POOL[] = "invoices_pool_bytes";
 static const char BANKBOOK_POOL[] = "bankbook_pool_bytes";
 static const char RECON_POOL[] = "recon_pool_bytes";
+static const char TEXT_REFUSED[] = "text_refused";
 
 bool books_convert_zero(const unsigned char *bytes, uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
@@ -52,11 +53,42 @@ static const char *pool_of(uint16_t kind) {
     return kind >= BOOKS_RECON_MEMBER_ADDED ? RECON_POOL : BANKBOOK_POOL;
 }
 
+static uint32_t room_of(const books_convert *books, uint16_t kind) {
+    uint32_t used = books->recon.matches.pool_used;
+    uint32_t cap = RECON_POOL_BYTES;
+    if (kind / EV_SCOPE_KINDS == INVOICES_SCOPE) {
+        used = books->invoices.invoices.text_used;
+        cap = MONEY_INVOICES_POOL_BYTES;
+    } else if (kind < BOOKS_RECON_MEMBER_ADDED) {
+        used = books->bankbook.book.pool_used;
+        cap = BANKBOOK_POOL_BYTES;
+    }
+    return used > cap ? 0 : cap - used;
+}
+
+static uint64_t pool_refusals(const books_convert *books, const books_convert_out *out) {
+    uint32_t room = room_of(books, out->kind);
+    uint64_t predicted = 0;
+    if (out->kind / EV_SCOPE_KINDS != INVOICES_SCOPE) return out->text_bytes > room ? 1u : 0u;
+    for (uint32_t index = 0; index < out->text_count; index++) {
+        if (out->lengths[index] == 0) continue;
+        if (out->lengths[index] > room) {
+            predicted++;
+            continue;
+        }
+        room -= out->lengths[index];
+    }
+    return predicted;
+}
+
 static convert_rc folded(books_convert *books, convert *frame, const books_convert_out *out, const ev_head *written) {
     uint64_t before = refusals(books);
+    uint64_t predicted = pool_refusals(books, out);
+    uint64_t rose;
     shadow(books, written);
-    if (refusals(books) == before) return CONVERT_OK;
-    (void)books_convert_stop(frame, out->kind, pool_of(out->kind), out->text_bytes);
+    rose = refusals(books) - before;
+    if (rose == 0) return CONVERT_OK;
+    (void)books_convert_stop(frame, out->kind, rose == predicted ? pool_of(out->kind) : TEXT_REFUSED, out->text_bytes);
     frame->report.in_tail = true;
     return CONVERT_MAPPING;
 }
@@ -70,12 +102,12 @@ convert_rc books_convert_emit(books_convert *books, convert *frame, const books_
 }
 
 convert_rc books_convert_rules(books_convert *books, convert *frame, uint16_t kind, uint32_t bytes) {
-    books_convert_out out = {kind, bytes, CONVERT_TIME_RULES, 0, 0};
+    books_convert_out out = {kind, bytes, CONVERT_TIME_RULES, 0, 0, NULL, 0};
     return books_convert_emit(books, frame, &out);
 }
 
 convert_rc books_convert_finish(books_convert *books, convert *frame, const books_convert_shape *shape, const books_convert_texts *texts) {
-    books_convert_out out = {shape->kind, shape->fixed, shape->time, shape->when, texts->total};
+    books_convert_out out = {shape->kind, shape->fixed, shape->time, shape->when, texts->total, texts->length, shape->tail_rows};
     memcpy(books->payload, shape->event, shape->fixed);
     out.bytes += books_convert_append(books, books->payload + shape->fixed, texts, shape->tail_rows);
     return books_convert_emit(books, frame, &out);

@@ -130,6 +130,48 @@ static void t_a_text_that_fits_the_pool_converts(ctest_t *test) {
     CHECK_EQ_I64(test, run(&report), CONVERT_OK);
 }
 
+static void t_a_refusal_of_another_cause_is_not_a_pool_stop(ctest_t *test) {
+    convert_report report;
+    old_recon_member_t old;
+    CHECK(test, kit_reset());
+    memset(&old, 0, sizeof old);
+    old.match = 1;
+    old.kind = 1;
+    old.ref = 1;
+    old.amount_cents = 100;
+    old.night = BUILD_NIGHT;
+    old.note_len = 40;
+    old.decided_utc = BUILD_STAMP;
+    kit_log(OLD_RECON_MEMBER_ADDED, 1, &old, sizeof old);
+    build_text(&(build_slot){OLD_RECON_TEXT_SET, 2, 9, OLD_RECON_TEXT_NOTE}, long_of(40));
+    CHECK_EQ_I64(test, run(&report), CONVERT_MAPPING);
+    CHECK_EQ_STR(test, report.field, "text_refused");
+}
+
+static void t_an_announced_eik_that_never_came_stops(ctest_t *test) {
+    build_texts texts = {NULL, NULL, NULL, NULL, "123456789", NULL, NULL};
+    old_invoices_reading_t old;
+    convert_report report;
+    CHECK(test, kit_reset());
+    old = build_reading_of(3, &texts);
+    kit_log(OLD_INVOICES_READING_SET, 0, &old, sizeof old);
+    CHECK_EQ_I64(test, run(&report), CONVERT_MAPPING);
+    CHECK_EQ_STR(test, report.field, "eik_never_arrived");
+    CHECK_EQ_U64(test, report.value, 3);
+    CHECK(test, report.old_records > 0);
+}
+
+static void t_an_announced_bic_that_never_came_stops(ctest_t *test) {
+    build_texts texts = {NULL, NULL, NULL, NULL, NULL, "TESTBGSF", NULL};
+    old_invoices_reading_t old;
+    convert_report report;
+    CHECK(test, kit_reset());
+    old = build_reading_of(4, &texts);
+    kit_log(OLD_INVOICES_READING_SET, 0, &old, sizeof old);
+    CHECK_EQ_I64(test, run(&report), CONVERT_MAPPING);
+    CHECK_EQ_STR(test, report.field, "bic_never_arrived");
+}
+
 CTEST_SUITE("books_convert_checks", {"bytes_past_the_old_payload_stop", t_bytes_past_the_old_payload_stop},
             {"a_reading_with_a_person_stops", t_a_reading_with_a_person_stops},
             {"a_correction_with_a_note_stops", t_a_correction_with_a_note_stops},
@@ -137,4 +179,7 @@ CTEST_SUITE("books_convert_checks", {"bytes_past_the_old_payload_stop", t_bytes_
             {"a_line_past_the_bankbook_pool_stops", t_a_line_past_the_bankbook_pool_stops},
             {"a_reading_past_the_invoices_pool_stops", t_a_reading_past_the_invoices_pool_stops},
             {"a_note_past_the_recon_pool_stops", t_a_note_past_the_recon_pool_stops},
-            {"a_text_that_fits_the_pool_converts", t_a_text_that_fits_the_pool_converts})
+            {"a_text_that_fits_the_pool_converts", t_a_text_that_fits_the_pool_converts},
+            {"a_refusal_of_another_cause_is_not_a_pool_stop", t_a_refusal_of_another_cause_is_not_a_pool_stop},
+            {"an_announced_eik_that_never_came_stops", t_an_announced_eik_that_never_came_stops},
+            {"an_announced_bic_that_never_came_stops", t_an_announced_bic_that_never_came_stops})

@@ -41,7 +41,7 @@ static uint32_t time_at_of(uint16_t kind) {
 
 static convert_rc without_time(books_convert *books, const books_convert_row *row, const unsigned char *old, convert *frame) {
     uint32_t time_at = time_at_of(row->new_kind);
-    books_convert_out out = {row->new_kind, row->old_bytes - TIME_BYTES, CONVERT_TIME_WHEN, 0, 0};
+    books_convert_out out = {row->new_kind, row->old_bytes - TIME_BYTES, CONVERT_TIME_WHEN, 0, 0, NULL, 0};
     memcpy(&out.when, old + time_at, sizeof out.when);
     memcpy(books->payload, old, time_at);
     memcpy(books->payload + time_at, old + time_at + TIME_BYTES, row->old_bytes - time_at - TIME_BYTES);

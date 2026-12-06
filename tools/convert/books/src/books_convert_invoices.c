@@ -92,6 +92,7 @@ convert_rc books_convert_write_reading(books_convert *books, const books_convert
     result = reading_checked(&reading, frame);
     if (result != CONVERT_OK) return result;
     books_convert_gather(books, BOOKS_CONVERT_HELD_READING, old, &texts);
+    if (texts.pending != NULL) return books_convert_stop(frame, shape.kind, texts.pending, reading.invoice);
     reading_event(&event, &reading, &texts);
     codes_into(books, &texts, slots);
     return books_convert_finish(books, frame, &shape, &texts);
@@ -142,6 +143,7 @@ convert_rc books_convert_write_corrected(books_convert *books, const books_conve
     result = correction_checked(&correction, frame);
     if (result != CONVERT_OK) return result;
     books_convert_gather(books, BOOKS_CONVERT_HELD_CORRECTED, old, &texts);
+    if (texts.pending != NULL) return books_convert_stop(frame, shape.kind, texts.pending, correction.invoice);
     corrected_event(&event, &correction, &texts);
     codes_into(books, &texts, slots);
     shape.when = correction.decided_utc;

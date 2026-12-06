@@ -166,10 +166,11 @@ static void lone_head(books_convert *books, uint16_t length) {
 static convert_rc write_lone(books_convert *books, convert *frame) {
     const books_convert_stage *stage = &books->stage[0];
     uint16_t length = stage->state.len;
+    books_convert_out out = {lone_kind(books->hold.lone_type), LONE_HEAD + length, CONVERT_TIME_RULES, 0, length, &length, 1};
     if (!books_convert_stage_complete(stage)) return books_convert_stop(frame, books->hold.lone_type, CUT, books->hold.owner);
     lone_head(books, length);
     memcpy(books->payload + LONE_HEAD, stage->text, length);
-    return books_convert_rules(books, frame, lone_kind(books->hold.lone_type), LONE_HEAD + length);
+    return books_convert_emit(books, frame, &out);
 }
 
 static convert_rc write_item(books_convert *books, const convert_old *item, convert *frame) {

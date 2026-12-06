@@ -56,6 +56,8 @@ typedef struct {
     convert_time time;
     int64_t when;
     uint32_t text_bytes;
+    const uint16_t *lengths;
+    uint32_t text_count;
 } books_convert_out;
 
 typedef struct {
@@ -71,6 +73,7 @@ typedef struct {
     uint16_t length[BOOKS_CONVERT_STAGES];
     uint8_t missing;
     uint32_t total;
+    const char *pending;
 } books_convert_texts;
 
 const books_convert_row *books_convert_row_of(uint16_t type);
