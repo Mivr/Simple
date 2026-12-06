@@ -33,7 +33,7 @@ static void keep_access(uint32_t turn) {
 }
 
 static int serve_with(const char *credentials) {
-    fx_reset();
+    root_fx_reset();
     seen = false;
     fx_on_turn = keep_access;
     if (credentials != NULL && !fx_write_credentials(credentials)) return -100;
@@ -81,7 +81,7 @@ static void t_an_overlong_audience_is_refused(ctest_t *test) {
 
 static void t_no_credentials_word_means_no_issuer(ctest_t *test) {
     static const char *const words[] = {"demo", "serve", "--dir", "/srv/demo", "--port", "8080"};
-    fx_reset();
+    root_fx_reset();
     CHECK_EQ_I64(test, fx_run_words(words, 6), ROOT_EXIT_FAILED);
     CHECK(test, fx_said_error("demo: the credentials file lacks ACCESS_ISSUER"));
     CHECK_EQ_U64(test, fx_opens, 0);
@@ -92,16 +92,16 @@ static void t_an_unreadable_credentials_file_is_refused(ctest_t *test) {
                                           "--credentials", "/etc/demo/absent"};
     static const char *const dir_only[] = {"demo", "serve", "--dir", "/srv/demo", "--port", "8080",
                                            "--credentials", "/etc/demo/"};
-    fx_reset();
+    root_fx_reset();
     CHECK_EQ_I64(test, fx_run_words(missing, 8), ROOT_EXIT_FAILED);
     CHECK(test, fx_line_count() >= 1);
     CHECK(test, fx_line_at(0)->error && strncmp(fx_line_at(0)->text, "demo: ", 6) == 0);
     CHECK(test, fx_store_zero());
-    fx_reset();
+    root_fx_reset();
     CHECK_EQ_I64(test, fx_run_words(dir_only, 8), ROOT_EXIT_FAILED);
     CHECK(test, fx_said_error("demo: cannot read the credentials file"));
     CHECK_EQ_U64(test, fx_opens, 0);
-    fx_reset();
+    root_fx_reset();
     fx_refused_place = ROOT_PLACE_CREDENTIALS;
     CHECK_EQ_I64(test, fx_serve(2), ROOT_EXIT_FAILED);
     CHECK(test, fx_said_error("demo: cannot read the credentials file"));
@@ -114,11 +114,11 @@ static void t_the_credentials_directory_is_split_from_the_name(ctest_t *test) {
                                          "--credentials", "/credentials"};
     CHECK_EQ_I64(test, serve_with(NULL), ROOT_EXIT_OK);
     CHECK_EQ_STR(test, fx_credentials_dir, "/etc/demo");
-    fx_reset();
+    root_fx_reset();
     fx_turns_left = 2;
     CHECK_EQ_I64(test, fx_run_words(bare, 8), ROOT_EXIT_OK);
     CHECK_EQ_STR(test, fx_credentials_dir, ".");
-    fx_reset();
+    root_fx_reset();
     fx_turns_left = 2;
     CHECK_EQ_I64(test, fx_run_words(rooted, 8), ROOT_EXIT_OK);
     CHECK_EQ_STR(test, fx_credentials_dir, "/");
@@ -127,7 +127,7 @@ static void t_the_credentials_directory_is_split_from_the_name(ctest_t *test) {
 static void t_the_access_values_reach_the_socket_driver(ctest_t *test) {
     static const char *const words[] = {"demo", "serve", "--dir", "/srv/demo", "--port", "8080", "--origin",
                                         "https://app.example", "--credentials", "/etc/demo/credentials"};
-    fx_reset();
+    root_fx_reset();
     seen = false;
     fx_on_turn = keep_access;
     CHECK(test, fx_write_credentials("ACCESS_ISSUER=https://issuer.example\nACCESS_AUDIENCE=demo-audience\n"

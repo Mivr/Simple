@@ -111,6 +111,14 @@ through `lib/rt/evtest`, which exports it.
 | waiting answers | `BLOBS_ANSWERS` 16 behind the one the inlet holds | queued | that answer is dropped (the owner's deadline ends its wait) |
 | kind rows | `BLOBS_KINDS` 16 | accepted | `blobs_init` false |
 
+A row is `blobs_kinds {system, part_kind, close_kind, stored_kind, stored_only}`. A row that writes
+(`stored_only` false, a subsystem that writes blobs itself) needs three distinct kinds; a row with `stored_only`
+true (a subsystem that only gets answers, such as a connector whose large HTTPS answers the driver stores) carries
+only `stored_kind`: its `part_kind` and `close_kind` are never compared, neither at `blobs_init` nor when a part or a
+close is taken, so a part or close pushed for that system matches no row and is ignored (nothing staged, stored or
+answered). The kinds a system's rows use (every row's `stored_kind`, and `part_kind` and `close_kind` of a row that
+writes) must all differ, else `blobs_init` is false.
+
 A stream is keyed by (system, `stream`) and belongs to the row (subsystem) whose first part (`index` 0) opened it;
 parts and closes of the same key from another row are ignored. Every field of a part and a close is checked in code
 (ruling T1): `bytes` 1..65,480 and the record length equal to 24 + `bytes`, `index` equal to the parts received,
@@ -194,6 +202,8 @@ HTTPS driver in the loop's array (left to `lib/drv/root`). No function has more 
 | `tests/blobs_limits_test.c` | the largest blob and one byte more, the most parts, streams and waiting answers and one more (answered `LIMIT`), a stream with no time passing, answers in order |
 | `tests/blobs_answers_test.c` | each known failure answered at once (disk, size, parts, streams, a bad field, expiry); a failure answered into the row that opened the stream; a part of a key not open answered by nothing, and nothing after a failure; a stream idle 120 s ended and its slot reused, low space or not; a part every 100 s keeps a stream open; `idle_ms` follows the oldest stream |
 | `tests/blobs_put_test.c` | puts, the same content again, the largest put and one more, the empty blob, every field out of range, the asker's kind and a kind of no row, low space, kept free space, a damaged file written again |
+| `tests/blobs_rows_test.c` | `a_row_without_writes_matches_no_part_or_close` (a `stored_only` row whose part and close kinds equal the pushed ones takes nothing, its stored kind still matches, a writing row beside it still stores), `a_part_for_a_system_without_part_kind_is_refused` (the row the root makes for an HTTPS call: parts and closes of any kind, 0 included, stage, store and answer nothing), `a_row_without_writes_needs_only_its_stored_kind` (which kinds of such a row are compared at `blobs_init`) |
+| `tests/blobs_rows_fuzz.c` | any rows (systems, kinds from a small pool so they collide, `stored_only` or not, 0 to 17 rows) and any pushes: `blobs_init` is true exactly when a model that never calls the driver says the kinds each system uses all differ, and `blobs_row_taking` (row and close or part) and `blobs_row_storing` match the model's first writing row with that part or close kind and the row with that stored kind |
 | `tests/blobs_init_test.c` | every configuration refusal, the most kind rows and one more, staging files removed at start and nothing else, across listing pages, a start that cannot clear them |
 | `tests/blobs_window_test.c` | the read rule case by case, the window's lifetime, `blobs_window` installed with no adapter, a handler reading through the host, a handler that reads two windows and checks both after the second read, and a handler that asks for three blobs through a real host: the driver is asked twice, the step is refused with reason 10 naming the handled kind, and no output carries a byte of the third blob; `BLOBS_WINDOWS >= EVSTEP_BLOB_WINDOWS` at compile time |
 | `tests/blobs_disk_test.c` | each failing write, sync, rename and directory sync of a part and a close answered `DISK`, and of a put (false, no answer); reads go on |

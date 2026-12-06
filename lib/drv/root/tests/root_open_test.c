@@ -9,7 +9,7 @@
 static const unsigned char TORN[] = {0x52, 0x41, 0x57, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08};
 
 static void t_a_poisoned_file_is_a_start_failure(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     CHECK(test, fx_data_put("events.raw.poisoned", "1024\n"));
     CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
     CHECK(test, fx_said_error("demo: the event file is poisoned; reboot or verify it, then run demo unpoison"));
@@ -20,7 +20,7 @@ static void t_a_poisoned_file_is_a_start_failure(ctest_t *test) {
 }
 
 static void t_a_held_lock_says_another_server_runs(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     fx_lock_busy = true;
     CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
     CHECK_EQ_U64(test, fx_line_count(), 1);
@@ -31,7 +31,7 @@ static void t_a_held_lock_says_another_server_runs(ctest_t *test) {
 }
 
 static void t_the_lock_is_taken_before_the_blob_directory_opens(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     fx_refused_place = ROOT_PLACE_BLOBS;
     CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
     CHECK(test, fx_said_error("demo: cannot open the blob directory: /srv/demo/blobs"));
@@ -42,7 +42,7 @@ static void t_the_lock_is_taken_before_the_blob_directory_opens(ctest_t *test) {
 }
 
 static void t_an_unopened_data_directory_is_named(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     fx_refused_place = ROOT_PLACE_DATA;
     CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
     CHECK(test, fx_said_error("demo: cannot open the data directory: /srv/demo"));
@@ -52,7 +52,7 @@ static void t_an_unopened_data_directory_is_named(ctest_t *test) {
 static void t_a_torn_end_is_cut_saved_and_said(ctest_t *test) {
     char expected[160];
     uint64_t whole;
-    fx_reset();
+    root_fx_reset();
     CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
     whole = fx_data_size("events.raw");
     CHECK(test, whole > 0);
@@ -71,7 +71,7 @@ static void t_a_torn_end_is_cut_saved_and_said(ctest_t *test) {
 }
 
 static void t_an_unsaved_torn_end_does_not_start(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
     CHECK(test, fx_data_append("events.raw", TORN, sizeof TORN));
     fx_lines_reset();

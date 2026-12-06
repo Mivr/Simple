@@ -22,7 +22,7 @@ static evhost_delivery line_of(const char *text, uint8_t stream, uint32_t extra)
 }
 
 static drv console_driver(void) {
-    fx_reset();
+    root_fx_reset();
     root_console_init(&console, &fx_world);
     return root_console_driver(&console);
 }

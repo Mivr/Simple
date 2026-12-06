@@ -17,18 +17,25 @@ static bool files_valid(ports_kfs_t files) {
 }
 
 static bool row_uses(const blobs_kinds *row, uint16_t kind) {
-    return row->part_kind == kind || row->close_kind == kind || row->stored_kind == kind;
+    if (row->stored_kind == kind) return true;
+    return !row->stored_only && (row->part_kind == kind || row->close_kind == kind);
 }
 
 static bool rows_clash(const blobs_kinds *earlier, const blobs_kinds *row) {
     if (earlier->system != row->system) return false;
-    return row_uses(earlier, row->part_kind) || row_uses(earlier, row->close_kind) || row_uses(earlier, row->stored_kind);
+    if (row_uses(earlier, row->stored_kind)) return true;
+    return !row->stored_only && (row_uses(earlier, row->part_kind) || row_uses(earlier, row->close_kind));
+}
+
+static bool writes_apart(const blobs_kinds *row) {
+    if (row->stored_only) return true;
+    if (row->part_kind == row->close_kind) return false;
+    return row->stored_kind != row->part_kind && row->stored_kind != row->close_kind;
 }
 
 static bool row_valid(const blobs_config *config, uint16_t index) {
     const blobs_kinds *row = &config->kinds[index];
-    if (row->system >= EV_MAX_SYSTEMS || row->part_kind == row->close_kind) return false;
-    if (row->stored_kind == row->part_kind || row->stored_kind == row->close_kind) return false;
+    if (row->system >= EV_MAX_SYSTEMS || !writes_apart(row)) return false;
     for (uint16_t earlier = 0; earlier < index; earlier++) {
         if (rows_clash(&config->kinds[earlier], row)) return false;
     }

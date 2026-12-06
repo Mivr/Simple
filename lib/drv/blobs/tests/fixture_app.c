@@ -227,7 +227,7 @@ const ev_application fixture_application = {.name = "blobs", .systems = fixture_
 void fixture_reset_states(void) {
     memset(fx_scribe, 0, sizeof fx_scribe);
     memset(&fx_ledger, 0, sizeof fx_ledger);
-    memset(fx_stored_hashes, 0, sizeof fx_stored_hashes);
+    for (uint32_t index = 0; index < FIXTURE_STORED_KEPT; index++) memset(fx_stored_hashes[index], 0, IO_HASH_BYTES);
     fx_stored_count = 0;
     fx_bad_answers = 0;
 }

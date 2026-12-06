@@ -143,7 +143,9 @@ bool fx_listener_init(plis_t *listener) {
     return plis_init(listener, &listen_table, NULL);
 }
 
-static https_outcome exchange(void *context, const https_exchange *call, https_reply *reply) {
+static https_outcome exchange(void *context, const root_asked *asked) {
+    const https_exchange *call = asked->exchange;
+    https_reply *reply = asked->reply;
     (void)context;
     fx_exchanges++;
     memset(reply, 0, sizeof *reply);
@@ -156,17 +158,18 @@ static https_outcome exchange(void *context, const https_exchange *call, https_r
     return HTTPS_ANSWERED;
 }
 
-https_transport fx_transport(void) {
-    return (https_transport){.context = NULL, .exchange = exchange};
+root_exchanger fx_transport(void) {
+    return (root_exchanger){.context = NULL, .exchange = exchange};
 }
 
-void fx_say(void *context, bool error, core_str_t line) {
+void fx_say(void *context, const root_said *said) {
     fx_line *kept;
+    core_str_t line = said->line;
     size_t len = line.len < FX_LINE_BYTES - 1u ? line.len : FX_LINE_BYTES - 1u;
     (void)context;
     if (line_count >= FX_LINES) return;
     kept = &lines[line_count++];
-    kept->error = error;
+    kept->error = said->error;
     kept->said_ms = simclock_port(&fx_clock).ops->now_ms(&fx_clock);
     memset(kept->text, 0, sizeof kept->text);
     if (len > 0) memcpy(kept->text, line.ptr, len);

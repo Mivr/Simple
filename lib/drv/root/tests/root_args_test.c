@@ -119,7 +119,7 @@ static void t_null_and_overlong_words_are_refused(ctest_t *test) {
 
 static void t_bad_words_print_the_usage_and_exit_2(ctest_t *test) {
     static const char *const words[] = {"demo", "serve", "--port", "8080"};
-    fx_reset();
+    root_fx_reset();
     CHECK_EQ_I64(test, fx_run_words(words, 4), ROOT_EXIT_USAGE);
     CHECK_EQ_U64(test, fx_line_count(), 1);
     CHECK(test, fx_line_at(0)->error);
