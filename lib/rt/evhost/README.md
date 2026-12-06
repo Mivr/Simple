@@ -192,8 +192,12 @@ or recovered. The extra entry is counted in the space reserve: `evhost_drain_byt
 Measured on the perf drive (`tools/bench/perf`, the real-file drive of `perf.py`, 250 calls, the club with the
 mark against the wave5 tip without it): one call at a time 8.00 to 6.00 syncs a call; four together 2.04 to 2.03 (both
 group sizes). With the close in the inbox instead (before BS2) four together cost 3.01: four requests right after a
-held close did not fit Front's 4 inputs and every batch split 3 + 1. The in-memory `perf_bench sim` with 16 MiB
-groups no longer starts: `P` grows by Front's `step_bytes` and passes `HOSTSIM_DATA_BYTES` (48 MiB).
+held close did not fit Front's 4 inputs and every batch split 3 + 1. With 16 MiB groups `P` (67,207,512 bytes) passed
+the in-memory `perf_bench sim`'s fixed 64 MiB disk and the bench did not start; since P703b the bench sizes its
+simulated disk as `hostsim_push_mark` of the configuration it runs (this `P`, from `evhost_drain_bytes` and
+`root_push_mark`) plus the loaded file plus 16 MiB for what the run writes, and fails a run that left less than `P`
+free. P703b, the same 250 calls: one call alone 6.00 syncs a call in `sim` and on real files; four together 2.03 in
+both, with 4 and with 16 MiB groups.
 
 Inside a group, a held slot alone takes no step in the first pass (its system may still take its routed record,
 which counts for the alternation as before); when that pass ends because a whole round took no step, and only then,
@@ -414,6 +418,52 @@ input: the states against the fold at every reopen and at the end, every byte ke
 file.
 The
 fixture systems (`front`, `back`, `audit`) are in `tests/pair_*.c`; the kit in `tests/kit*.c`.
+
+### The fuzz's model of grouping (P703b)
+
+The fuzz checks every group the host writes against a plain-C model, `tests/fuzz_model.c` and `tests/fuzz_fill.c`
+(the test kit `fuzz_kit`), which predicts the exact group and place of every pushed input from rulings BS and BS2 and
+nothing of the host's own code:
+- **The push.** An accepted input of a marked kind goes to its system's slot, outside the inbox, only when the slot
+  is free, the inbox is empty and the payload is at most 64 bytes (at most one held per system); otherwise to the
+  inbox, whose ring of `inbox_bytes` and `inbox_inputs` the model keeps byte for byte, so `EVHOST_FULL` is predicted
+  exactly. The slot keeps the stamp read from the replaceable wall port at the push.
+- **The run.** A run makes a group when a routed record waits, an inbox holds an entry, or a held slot is due: 1,000
+  ms or more old by the wall port, or the stamp or the wall now unknown, or the wall gone back (the due flag of the
+  previous run counts first, as the host reads it). The model then fills the group as the host's order rule does
+  (round robin after the last system that took a step, routed record against inbox by the alternation, the slot
+  first in its queue, each step's room from `evstep_reservation` against the group's room, the step count, a refusal
+  closing the group) and, when that pass ends idle, a second pass in which every held slot is ready. Each step is
+  compared with the file: system, kind, routed or not, the value, the size and the origin of a routed record. A run
+  that the model says writes nothing must return `EVHOST_IDLE` with nothing written.
+- **The close.** `evhost_close` with a held slot writes groups with every slot ready until nothing is ready (at most
+  64); the model predicts each of them, and a close without a held slot writes nothing. Only an armed fault may end
+  the groups early.
+- **The open.** A mark list the host cannot keep (an outlet, `rt.started`, a system the application lacks, a missing
+  list) refuses the open with `EVHOST_ARG`; `evhost_drain_bytes` equals the model's sum (`inbox_inputs`, plus one for
+  a system with a mark, times `step_bytes`, over systems with inputs).
+- After every operation the model's slots and inbox counts equal the host's (held, kind, length, stamp).
+
+To give the slot a payload too large to hold, `ASK_TAIL_MAX` is 64 (an ask is up to 80 bytes) and the fuzz pushes
+asks with tails of 0 to 64 bytes.
+
+**Mutation (P703b).** Ten guard mutants of P703, each applied alone. Every one fails at least one directed test (the
+release tests of `//lib/rt/evhost/...`, `//lib/drv/socket/...` and `//apps/club/app/...`) AND the same repeatable fuzz
+run `setarch -R <evhost_fuzz__bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048` (before P703b, six survived
+it). The unmutated binary passes that run.
+
+| Mutant | Directed test that fails | Fuzz |
+|---|---|---|
+| due at more than 1,000 ms instead of at least | `a_lone_close_is_written_after_a_second_by_the_stamp_source` and 3 more | killed |
+| no slot ever due | `an_unknown_source_makes_the_close_ready` and 6 more | killed |
+| no second pass | `a_close_waits_for_the_next_group` and 2 more | killed |
+| a mark list's kind need not be an input | `a_mark_list_the_host_cannot_keep_is_refused` | killed |
+| `evhost_close` writes no held slot | `a_waiting_close_is_written_when_the_host_closes` and 2 more | killed |
+| a slot taken with entries in the inbox | `a_marked_input_behind_a_ready_one_keeps_its_place` | killed |
+| a second marked input replaces the held one | `a_second_waiting_close_makes_both_ready` | killed |
+| a payload over 64 bytes held | `a_marked_input_too_large_to_hold_is_ready_at_once` | killed |
+| no extra step in `evhost_drain_bytes` | `the_reserve_counts_the_held_entry` and 2 more | killed |
+| the inbox before the slot | `an_input_behind_a_waiting_close_keeps_order` and 1 more | killed |
 
 ## Measured: the reservation by start kind (P714)
 

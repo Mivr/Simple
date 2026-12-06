@@ -16,7 +16,7 @@ enum {
     KIT_INSTANCES = 8,
     KIT_SCRATCH_BYTES = 64,
     KIT_RNG_SEED = 5,
-    KIT_ASK_BYTES = 64
+    KIT_ASK_BYTES = sizeof(desk_ask) + ASK_TAIL_MAX
 };
 
 typedef struct {

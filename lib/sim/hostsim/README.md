@@ -77,7 +77,10 @@ clock starts at 1,800,000,000, inside the fixture's case clock (1,700,000,000 to
 `hostsim_files(sim, place)` gives the data, blob or credentials directory. `hostsim_fault` arms a `simfs` fault; a
 `DIE` that fires makes the process crash at the end of that turn (it never runs the exit path, as a power loss), and
 the next `hostsim_start` revives the directory (which also disarms its other faults). `hostsim_room(sim, free)` leaves
-`free` bytes free in the data directory, `hostsim_room_back` gives the room back. `hostsim_state` reads a selector of
+`free` bytes free in the data directory, `hostsim_room_back` gives the room back. `hostsim_push_mark(root)` is the
+free space the root's host will need to take requests, known before any start: `root_push_mark` over the root's host
+with the space reserve `evhost_drain_bytes`, as `root_start` computes it (`the_push_mark_is_known_before_the_start`
+compares it with the running host's); `perf_bench sim` sizes its simulated data directory from it. `hostsim_state` reads a selector of
 the running host. With no process running, `hostsim_records` visits the event file read-only and `hostsim_replay`
 runs `evreplay` over it; both use the template's memory and tables, which only a running host uses.
 

@@ -10,7 +10,7 @@ static perf_drive_room drive_room;
 static case_file case_room;
 static char case_text_room[CASE_BYTES];
 static char event_room[PERF_EVENT_FILE_BYTES];
-static _Alignas(16) unsigned char sim_store[PERF_SIM_DATA + 1048576];
+static _Alignas(16) unsigned char sim_store[PERF_SIM_STORE_BYTES];
 static simfs_t simulated;
 static posix_fs_t directory;
 static perf_counts real_counts;
@@ -19,8 +19,8 @@ static unsigned char digest_room[PERF_DIGEST_BYTES];
 static const char usage_text[] =
     "usage: perf_bench entries\n"
     "       perf_bench digest crc|words <rounds, at most 6 digits>\n"
-    "       perf_bench drive <case file> <directory> [<calls together, 1 to 4> [<group MiB, 2 to 16>]]\n"
-    "       perf_bench sim <case file> <event file or -> [<calls together, 1 to 4> [<group MiB, 2 to 16>]]\n";
+    "       perf_bench drive <case file> <directory> [<calls together, 1 to 4> [<group MiB, 4 to 16>]]\n"
+    "       perf_bench sim <case file> <event file or -> [<calls together, 1 to 4> [<group MiB, 4 to 16>]]\n";
 
 static perf_exit say(core_buf_t *out, const char *lead, const char *detail, perf_exit code) {
     core_buf_put_str(out, core_str_from_cstr(lead));
@@ -80,30 +80,36 @@ static perf_exit drive_real(char **arguments, core_buf_t *out) {
 }
 
 static bool load_simulated(const char *path) {
-    size_t need = simfs_storage_bytes(PERF_SIM_FILES, PERF_SIM_DATA);
+    bool empty = strcmp(path, "-") == 0;
     size_t length = 0;
+    uint64_t disk;
+    size_t need;
     ports_kfs_t files;
-    if (need == 0 || need > sizeof sim_store || !simfs_init(&simulated, sim_store, need, PERF_SIM_FILES, PERF_SIM_DATA)) {
+    if (!empty && !file_read(path, event_room, sizeof event_room, &length)) {
         return false;
     }
-    if (strcmp(path, "-") == 0) {
-        return true;
-    }
-    if (!file_read(path, event_room, sizeof event_room, &length)) {
+    disk = perf_sim_disk_bytes(drive_room.root, length);
+    need = simfs_storage_bytes(PERF_SIM_FILES, (size_t)disk);
+    if (disk == 0 || need == 0 || need > sizeof sim_store || !simfs_init(&simulated, sim_store, need, PERF_SIM_FILES, (size_t)disk)) {
         return false;
     }
     files = simfs_port(&simulated);
-    return files.ops->append_sync(files.ctx, parity_new_file_name(), event_room, length) == PORTS_KFS_OK;
+    return empty || files.ops->append_sync(files.ctx, parity_new_file_name(), event_room, length) == PORTS_KFS_OK;
 }
 
 static perf_exit drive_simulated(char **arguments, core_buf_t *out) {
+    perf_exit code;
     if (!read_case(arguments[2], out)) {
         return say(out, "cannot read the case ", arguments[2], PERF_EXIT_USAGE);
     }
     if (!load_simulated(arguments[3])) {
         return say(out, "cannot load the event file ", arguments[3], PERF_EXIT_USAGE);
     }
-    return drive(simfs_port(&simulated), (perf_probe){&simulated, simulated_read}, out);
+    code = drive(simfs_port(&simulated), (perf_probe){&simulated, simulated_read}, out);
+    if (code == PERF_EXIT_OK && !perf_sim_room_kept(simfs_port(&simulated), drive_room.root)) {
+        return say(out, "the run wrote past its room on the simulated disk", "", PERF_EXIT_FAIL);
+    }
+    return code;
 }
 
 static bool number_of(const char *text, size_t most_digits, uint32_t *value) {

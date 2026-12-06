@@ -33,7 +33,7 @@ enum {
     ACT_BLOB = 5,
     ACT_QUIET = 6,
     ACT_HIGH = 15,
-    ASK_TAIL_MAX = 32,
+    ASK_TAIL_MAX = 64,
     REFUSED_VALUE = 999,
     PAIR_STEP_BYTES = 1024,
     ROOMY_STEP_BYTES = 65500,

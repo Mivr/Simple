@@ -215,6 +215,7 @@ ports_kfs_t hostsim_files(hostsim *sim, uint8_t place);
 bool hostsim_fault(hostsim *sim, uint8_t place, const simfs_fault_t *fault);
 void hostsim_room(hostsim *sim, uint64_t free_bytes);
 void hostsim_room_back(hostsim *sim);
+uint64_t hostsim_push_mark(const root_config *root);
 const void *hostsim_state(const hostsim *sim, uint16_t system, const char *name, uint32_t *bytes);
 rawfile_rc hostsim_records(hostsim *sim, rawfile_visit_fn visit, void *context);
 evreplay_rc hostsim_replay(hostsim *sim, evreplay_report *report);
