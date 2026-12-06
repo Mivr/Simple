@@ -109,6 +109,62 @@ static void t_budget_finding_names_bound_and_limit(ctest_t *test) {
     CHECK_EQ_U64(test, evplan_step_bound(box_plan(), LEDGER_MONEY, BANK_PAID, false), 1008);
 }
 
+static const ev_entry blank_entry = {.name = "counts.blank", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY};
+
+static const ev_entry *const blank_counts_entries[] = {
+    &counts_add_entry, &counts_added_entry, &counts_refused_entry, &roll_present_entry, &blank_entry};
+
+static const ev_entry *const blank_foreign_entries[] = {
+    &counts_add_entry, &counts_added_entry, &counts_refused_entry, &blank_entry};
+
+static const ev_catalog *const blank_libraries[] = {&roll_library};
+
+static const ev_catalog blank_counts_catalog = {.name = "tally.counts", .scope = 1, .entries = blank_counts_entries,
+                                                .entry_count = 5, .libraries = blank_libraries, .library_count = 1};
+
+static const ev_catalog blank_foreign_catalog = {.name = "kiosk.foreign", .scope = EV_SCOPE_FOREIGN,
+                                                 .entries = blank_foreign_entries, .entry_count = 4};
+
+static kit_app *blank_demo(const ev_entry *routed) {
+    kit_app *kit = kit_demo();
+    ev_system *kiosk = kit_system(kit, DEMO_KIOSK);
+    kit_subsystem(kit, DEMO_TALLY, 0)->catalog = routed == &blank_entry ? &blank_counts_catalog : &counts_noted_catalog;
+    kiosk->foreign = routed == &blank_entry ? &blank_foreign_catalog : &kiosk_foreign_noted_catalog;
+    kit->copies[DEMO_KIOSK].inputs[1] = (ev_kind_ref){FOREIGN_COUNTS_NOTED, routed};
+    kiosk->input_count = 2;
+    kit->routes[4] = (ev_route){DEMO_KIOSK, FOREIGN_COUNTS_NOTED, DEMO_TALLY, COUNTS_NOTED, routed, false};
+    kit->application.route_count = 5;
+    return kit;
+}
+
+static void t_a_routed_kind_without_payload_reserves_a_whole_reference(ctest_t *test) {
+    kit_app *kit = blank_demo(&blank_entry);
+    kit_system(kit, DEMO_TALLY)->step_bytes = 336;
+    expect_result(test, &kit->application, EVWIRE_STRICT, EVPLAN_OK);
+    CHECK_EQ_U64(test, evplan_kind_of(box_plan(), DEMO_TALLY, COUNTS_NOTED)->bound, 48);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), DEMO_TALLY, COUNTS_NOTED, true), 72);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), DEMO_TALLY, COUNTS_NOTED, false), 0);
+}
+
+static void t_a_routed_kind_with_a_small_payload_keeps_its_bound(ctest_t *test) {
+    kit_app *kit = blank_demo(&counts_noted_entry);
+    kit_system(kit, DEMO_TALLY)->step_bytes = 336;
+    expect_result(test, &kit->application, EVWIRE_STRICT, EVPLAN_OK);
+    CHECK_EQ_U64(test, evplan_kind_of(box_plan(), DEMO_TALLY, COUNTS_NOTED)->bound, 56);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), DEMO_TALLY, COUNTS_NOTED, true), 72);
+}
+
+static void t_every_other_routed_bound_is_unchanged(ctest_t *test) {
+    CHECK_EQ_I64(test, box_build(&demo_application, EVWIRE_STRICT), EVPLAN_OK);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), DEMO_KIOSK, FOREIGN_COUNTS_ADDED, true), 160);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), DEMO_KIOSK, FOREIGN_COUNTS_REFUSED, true), 152);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), DEMO_KIOSK, DESK_ROLL_PRESENT, true), 112);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), DEMO_TALLY, COUNTS_ADD, true), 256);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), DEMO_TALLY, EV_KIND_STEP_REFUSED, true), 96);
+    CHECK_EQ_I64(test, box_build(&fleet_application, EVWIRE_STRICT), EVPLAN_OK);
+    CHECK_EQ_U64(test, evplan_step_bound(box_plan(), FLEET_DEPOT, STOCK_ROLL_PRESENT, true), 112);
+}
+
 static void t_budget_counts_routed_starts(ctest_t *test) {
     kit_app *kit = kit_demo();
     const expect_report routed = {EVWIRE_STEP_BUDGET, DEMO_TALLY, NONE, NONE, COUNTS_ADD, NONE, 256, 335};
@@ -306,6 +362,10 @@ CTEST_SUITE("evplan_bound",
             {"fan_out_bound_is_exact", t_fan_out_bound_is_exact},
             {"open_slot_emit_counts_its_primary_kind_only", t_open_slot_emit_counts_its_primary_kind_only},
             {"budget_finding_names_bound_and_limit", t_budget_finding_names_bound_and_limit},
+            {"a_routed_kind_without_payload_reserves_a_whole_reference",
+             t_a_routed_kind_without_payload_reserves_a_whole_reference},
+            {"a_routed_kind_with_a_small_payload_keeps_its_bound", t_a_routed_kind_with_a_small_payload_keeps_its_bound},
+            {"every_other_routed_bound_is_unchanged", t_every_other_routed_bound_is_unchanged},
             {"budget_counts_routed_starts", t_budget_counts_routed_starts},
             {"budget_counts_a_routed_refusal", t_budget_counts_a_routed_refusal},
             {"a_handled_routed_refusal_counts_its_handlers_in_the_budget",
