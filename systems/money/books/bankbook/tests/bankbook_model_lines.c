@@ -4,7 +4,7 @@
 
 enum { KINDS = 15, FLAGS_ALL = 7, VALUE_DAYS = 7, MAX_TEXTS = 3 };
 
-typedef struct {
+typedef struct line_case {
     model_book *book;
     const books_line_put *put;
     const model_texts *texts;

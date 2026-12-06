@@ -27,7 +27,7 @@ enum {
     BENCH_LATER = 1764964800
 };
 
-typedef struct {
+typedef struct bench_record {
     uint64_t seq;
     uint16_t kind;
     uint16_t reserved;
@@ -35,7 +35,7 @@ typedef struct {
     unsigned char bytes[BENCH_RECORD_BYTES];
 } bench_record;
 
-typedef struct {
+typedef struct bench_parsed {
     uint32_t commands;
     uint32_t steps;
     uint32_t retry_after_s;
@@ -46,7 +46,7 @@ typedef struct {
     icash_done done;
 } bench_parsed;
 
-typedef struct {
+typedef struct bench_row {
     const char *status;
     const char *type;
     const char *complete;
@@ -55,13 +55,13 @@ typedef struct {
     const char *payed;
 } bench_row;
 
-typedef struct {
+typedef struct bench_sort {
     uint8_t status;
     uint8_t kind;
     uint8_t reg;
 } bench_sort;
 
-typedef struct {
+typedef struct bench_chunk {
     uint8_t listing;
     uint32_t prev_id;
     uint8_t flags;

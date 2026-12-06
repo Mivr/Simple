@@ -66,7 +66,7 @@
 #define JSON_MAX_INPUT ((size_t)8 * 1024 * 1024)
 #define JSON_MAX_INPUT ((size_t)8 * 1024 * 1024)
 
-typedef enum {
+typedef enum json_type_t {
     JSON_NONE = 0, /* json_type(NULL) */
     JSON_NULL,
     JSON_BOOL,
@@ -76,7 +76,7 @@ typedef enum {
     JSON_OBJECT
 } json_type_t;
 
-typedef enum {
+typedef enum json_err_t {
     JSON_OK = 0,
     JSON_E_SYNTAX,
     JSON_E_DEPTH,
@@ -103,7 +103,7 @@ typedef struct json_value json_value_t;
  *                  The first value beyond the maximum: JSON_E_LIMIT at that value's first byte.
  * A max_depth > JSON_MAX_DEPTH or max_input > JSON_MAX_INPUT makes json_parse fail with JSON_E_LIMIT at
  * offset 0 whatever the input. All other values (including 0) are taken literally. */
-typedef struct {
+typedef struct json_limits_t {
     size_t max_depth;
     size_t max_input;
     size_t max_string;

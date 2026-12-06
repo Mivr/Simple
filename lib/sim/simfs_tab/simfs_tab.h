@@ -17,14 +17,14 @@
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 
-typedef struct {
+typedef struct simtab_ent_t {
     unsigned char name[PORTS_KFS_NAME_MAX];
     uint32_t size;
     uint16_t mode;
     uint8_t len;
 } simtab_ent_t;
 
-typedef struct {
+typedef struct simtab_t {
     uint32_t nfiles; /* capacity in entries */
     uint32_t count;  /* entries in use */
     simtab_ent_t *ents;

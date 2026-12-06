@@ -4,7 +4,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_shifts/tests/view_shifts_model.h"
 
-typedef struct {
+typedef struct item_range {
     size_t offset;
     size_t total;
 } item_range;
@@ -85,13 +85,13 @@ static void orphans_of(vm_model *model, uint32_t person, size_t first, size_t *s
     }
 }
 
-typedef struct {
+typedef struct person_walk {
     size_t first;
     size_t second;
     bool started;
 } person_walk;
 
-typedef struct {
+typedef struct person_query {
     uint32_t person;
     int32_t first_night;
     int32_t last_night;

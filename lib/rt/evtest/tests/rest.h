@@ -44,21 +44,21 @@ enum { WAIT_ANSWERED = 1, WAIT_UNKNOWN = 2, WAIT_NO_ANSWER = 3 };
 
 enum { REST_GREETER = 1, REST_IDLE = 2, REST_WAITER = 4, REST_TAKER = 8, REST_ALL = 15 };
 
-typedef struct {
+typedef struct rest_knock {
     uint32_t count;
     uint32_t reserved;
 } rest_knock;
 
-typedef struct {
+typedef struct rest_note {
     uint64_t value;
 } rest_note;
 
-typedef struct {
+typedef struct wait_answer {
     uint64_t ticket;
     uint64_t value;
 } wait_answer;
 
-typedef struct {
+typedef struct wait_settled {
     uint64_t ticket;
     uint64_t value;
     uint16_t outcome;
@@ -66,7 +66,7 @@ typedef struct {
     uint32_t spare;
 } wait_settled;
 
-typedef struct {
+typedef struct rest_took {
     uint64_t value;
     uint64_t seq;
     uint64_t cause;
@@ -76,14 +76,14 @@ typedef struct {
     uint16_t base;
 } rest_took;
 
-typedef struct {
+typedef struct rest_hellos {
     uint64_t starts_seen;
     uint64_t last_starts;
     uint64_t hellos;
     uint64_t last_hello;
 } rest_hellos;
 
-typedef struct {
+typedef struct wait_book {
     uint64_t ticket;
     int64_t due_us;
     uint64_t settled;
@@ -92,28 +92,28 @@ typedef struct {
     uint32_t outcome;
 } wait_book;
 
-typedef struct {
+typedef struct rest_taken {
     uint64_t count;
     rest_took last;
 } rest_taken;
 
-typedef struct {
+typedef struct dock_book {
     uint64_t count;
     uint64_t sum;
 } dock_book;
 
-typedef struct {
+typedef struct rest_states {
     rest_hellos hellos;
     wait_book wait;
     rest_taken taken;
     dock_book dock;
 } rest_states;
 
-typedef struct {
+typedef struct rest_knobs {
     uint64_t refuse_at_starts;
 } rest_knobs;
 
-typedef struct {
+typedef struct rest_record {
     rawfile_type type;
     ev_head head;
     unsigned char payload[REST_PAYLOAD_CAP];

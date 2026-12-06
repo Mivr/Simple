@@ -8,7 +8,7 @@
 
 enum { FIRST_NIGHT = 20800, NIGHTS = 24, STEPS = 2600, CHECK_EVERY = 130, SHAPES = 13 };
 
-typedef struct {
+typedef struct shape {
     uint8_t direction;
     uint8_t kind;
     uint8_t category;

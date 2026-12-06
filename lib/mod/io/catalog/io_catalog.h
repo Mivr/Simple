@@ -16,21 +16,21 @@ enum { IO_STORED_OK = 0, IO_STORED_DISK, IO_STORED_LIMIT, IO_STORED_REFUSED, IO_
 
 enum { IO_STREAM_OUT = 1, IO_STREAM_ERROR = 2, IO_SOURCE_DRIVER = 1, IO_SOURCE_PARTS = 2 };
 
-typedef struct {
+typedef struct io_line {
     uint64_t starts;
     uint16_t bytes;
     uint8_t stream;
     uint8_t reserved[IO_LINE_RESERVED_BYTES];
 } io_line;
 
-typedef struct {
+typedef struct io_blob_part {
     uint64_t starts;
     uint64_t stream;
     uint32_t index;
     uint32_t bytes;
 } io_blob_part;
 
-typedef struct {
+typedef struct io_blob_close {
     uint64_t starts;
     uint64_t stream;
     uint32_t parts;
@@ -38,7 +38,7 @@ typedef struct {
     uint64_t bytes;
 } io_blob_close;
 
-typedef struct {
+typedef struct io_blob_stored {
     uint64_t stream;
     uint64_t bytes;
     uint16_t system;

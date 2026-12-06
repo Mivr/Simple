@@ -12,7 +12,7 @@
 #include "systems/money/books/books_labels/books_labels.h"
 #include "systems/money/books/view_match/view_match.h"
 
-typedef struct {
+typedef struct view_match_sources {
     const bankbook_book *book;
     const recon_matches *matches;
     const money_ledger_shared_ledger *ledger;
@@ -21,7 +21,7 @@ typedef struct {
     const money_venue_venue *venue;
 } view_match_sources;
 
-typedef struct {
+typedef struct view_match_subject {
     const books_answered *answered;
     view_match_sources reads;
     rules_inputs rules;
@@ -29,14 +29,14 @@ typedef struct {
     view_match_scratch *scratch;
 } view_match_subject;
 
-typedef struct {
+typedef struct view_match_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t silent;
     uint8_t reserved[6];
 } view_match_plan;
 
-typedef struct {
+typedef struct view_match_failure {
     uint8_t kind;
     uint8_t reject;
     uint8_t member_kind;
@@ -52,14 +52,14 @@ typedef struct {
     int64_t open;
 } view_match_failure;
 
-typedef struct {
+typedef struct view_match_why {
     uint8_t reason;
     uint8_t undocumented;
     int32_t night;
     uint32_t payee;
 } view_match_why;
 
-typedef struct {
+typedef struct view_match_noted {
     uint8_t note;
     uint8_t code;
     uint8_t reserved[2];

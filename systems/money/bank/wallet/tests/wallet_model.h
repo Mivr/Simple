@@ -9,13 +9,13 @@
 
 enum { MODEL_FACTS = 8, MODEL_BYTES = 80 };
 
-typedef struct {
+typedef struct model_fact {
     uint16_t kind;
     uint32_t length;
     unsigned char bytes[MODEL_BYTES];
 } model_fact;
 
-typedef struct {
+typedef struct model_result {
     model_fact facts[MODEL_FACTS];
     uint32_t count;
 } model_result;

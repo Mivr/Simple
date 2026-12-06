@@ -3,7 +3,7 @@
 
 #include "systems/outside/sync/sync_view/tests/sync_view_model.h"
 
-typedef struct {
+typedef struct model_counts {
     uint64_t waiting;
     uint64_t failed;
 } model_counts;

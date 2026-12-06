@@ -8,7 +8,7 @@
 
 enum { BRAND = 1, KIND = 1, STATUS_PLANNED = 1, STATUS_CANCELLED = 3, SECONDS_PER_HOUR = 3600, SECONDS_PER_MINUTE = 60, FACTS_MAX = 32 };
 
-typedef struct {
+typedef struct scene_event {
     const char *uuid;
     const char *date;
     int32_t hour;

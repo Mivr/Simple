@@ -18,11 +18,11 @@ enum {
 _Static_assert(KID_AT + KEYSET_KID_BYTES <= KEYSET_SCRATCH_BYTES, "string scratch, n, e and kid fit the scratch");
 _Static_assert(sizeof(rs256_key_t) + TRIAL_ALIGN <= KEYSET_STRING_SCRATCH, "a trial key fits the string scratch");
 
-typedef enum { MEMBER_KID, MEMBER_KTY, MEMBER_ALG, MEMBER_USE, MEMBER_N, MEMBER_E, MEMBER_OTHER } member_t;
+typedef enum member_t { MEMBER_KID, MEMBER_KTY, MEMBER_ALG, MEMBER_USE, MEMBER_N, MEMBER_E, MEMBER_OTHER } member_t;
 
-typedef enum { PLACE_ROOT, PLACE_TOP, PLACE_KEYS, PLACE_JWK, PLACE_AFTER } place_t;
+typedef enum place_t { PLACE_ROOT, PLACE_TOP, PLACE_KEYS, PLACE_JWK, PLACE_AFTER } place_t;
 
-typedef struct {
+typedef struct jwk_t {
     uint8_t seen;
     uint8_t good;
     uint8_t kid_len;
@@ -30,7 +30,7 @@ typedef struct {
     size_t exponent_len;
 } jwk_t;
 
-typedef struct {
+typedef struct walk_t {
     jpull_t parser;
     uint8_t *scratch;
     keyset_store_t *out;

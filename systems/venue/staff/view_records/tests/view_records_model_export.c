@@ -6,7 +6,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 
-typedef struct {
+typedef struct rm_world {
     contracts_world world;
     shifts_reader reader;
 } rm_world;

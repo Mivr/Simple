@@ -72,7 +72,7 @@ static void bits(fuzz_seen *seen, uint8_t missing) {
     for (uint32_t bit = 0; bit < 8u; bit++) seen->missing_bits += (missing >> bit) & 1u;
 }
 
-typedef struct {
+typedef struct text_key {
     uint32_t owner;
     uint32_t field;
 } text_key;
@@ -167,7 +167,7 @@ static void rejected(const kit_record *record, fuzz_seen *seen) {
     seen->requests += event.request;
 }
 
-typedef struct {
+typedef struct kind_check {
     uint16_t kind;
     void (*check)(const kit_record *record, fuzz_seen *seen);
 } kind_check;

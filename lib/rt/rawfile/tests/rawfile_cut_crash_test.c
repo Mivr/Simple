@@ -17,7 +17,7 @@ enum {
     BYTES_APPEND = 2
 };
 
-typedef struct {
+typedef struct crash_seen {
     rawfile_rc opened;
     rawfile_rc committed;
     rawfile_rc reopened;

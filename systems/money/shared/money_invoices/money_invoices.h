@@ -94,13 +94,13 @@ enum {
     MONEY_INVOICES_PROBLEM_TWIN = 128
 };
 
-typedef struct {
+typedef struct money_invoices_text {
     uint32_t offset;
     uint16_t length;
     uint16_t capacity;
 } money_invoices_text;
 
-typedef struct {
+typedef struct money_invoices_record {
     int64_t seen_utc;
     int64_t modified_utc;
     int64_t decided_utc;
@@ -134,13 +134,13 @@ typedef struct {
     money_invoices_text text[MONEY_INVOICES_SLOTS];
 } money_invoices_record;
 
-typedef struct {
+typedef struct money_invoices_iban {
     char iban[INVOICES_IBAN_MAX];
     uint8_t length;
     uint8_t reserved;
 } money_invoices_iban;
 
-typedef struct {
+typedef struct money_invoices_slice {
     money_invoices_record records[MONEY_INVOICES_CAP];
     money_invoices_iban ibans[MONEY_INVOICES_IBANS_CAP];
     uint32_t n_records;
@@ -152,24 +152,24 @@ typedef struct {
     unsigned char pool[MONEY_INVOICES_POOL_BYTES];
 } money_invoices_slice;
 
-typedef struct {
+typedef struct money_invoices_state {
     money_invoices_slice invoices;
 } money_invoices_state;
 
-typedef struct {
+typedef struct money_invoices_link {
     uint8_t request_status;
     uint8_t entry_live;
     uint8_t reserved[2];
 } money_invoices_link;
 
-typedef struct {
+typedef struct money_invoices_space {
     uint32_t records_free;
     uint32_t ibans_free;
     uint32_t text_free;
     uint32_t reserved;
 } money_invoices_space;
 
-typedef struct {
+typedef struct money_invoices_page {
     uint32_t *ids;
     size_t capacity;
     size_t skip;

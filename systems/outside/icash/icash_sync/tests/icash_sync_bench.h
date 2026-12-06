@@ -33,7 +33,7 @@ enum {
     SCENE_CALLS_CAP = 4096
 };
 
-typedef struct {
+typedef struct scene_call {
     int64_t at_utc;
     uint16_t operation;
     uint16_t reserved;

@@ -81,7 +81,7 @@ static void t_a_withdrawal_names_what_it_took_back(ctest_t *test) {
     CHECK_EQ_STR(test, status_row(status_says(&answered, ""), 0), "Withdrew the waiver of fiscal of 2026-11 for bar-1 (payments report).");
 }
 
-typedef struct {
+typedef struct refusal_case {
     uint8_t reason;
     uint8_t item;
     const char *month;

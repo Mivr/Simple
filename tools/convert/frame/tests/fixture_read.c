@@ -20,7 +20,7 @@ enum {
     WALL_SECONDS = 1700000000
 };
 
-typedef struct {
+typedef struct read_state {
     int count;
     bool overflow;
 } read_state;

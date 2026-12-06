@@ -25,18 +25,18 @@ enum {
     VFB_MINUTE_S = 60
 };
 
-typedef struct {
+typedef struct vfb_reply {
     bool is_error;
     const char *text;
 } vfb_reply;
 
-typedef struct {
+typedef struct vfb_tail {
     const char *text;
     const char *path;
     const char *drive_id;
 } vfb_tail;
 
-typedef struct {
+typedef struct vfb_file {
     uint32_t seed;
     const char *path;
     const char *drive_id;
@@ -46,7 +46,7 @@ typedef struct {
     uint8_t mime;
 } vfb_file;
 
-typedef struct {
+typedef struct vfb_reading {
     uint32_t invoice;
     const char *supplier;
     const char *number;
@@ -70,7 +70,7 @@ typedef struct {
     uint8_t confidence[INVOICES_FIELDS];
 } vfb_reading;
 
-typedef struct {
+typedef struct vfb_correction {
     uint32_t invoice;
     uint32_t person;
     uint16_t fields;
@@ -85,7 +85,7 @@ typedef struct {
     uint8_t text_missing;
 } vfb_correction;
 
-typedef struct {
+typedef struct vfb_cash_entry {
     int32_t night;
     int32_t cents;
     uint8_t direction;
@@ -93,7 +93,7 @@ typedef struct {
     const char *counterparty;
 } vfb_cash_entry;
 
-typedef struct {
+typedef struct vfb_direct_run {
     unsigned char bytes[VFB_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;

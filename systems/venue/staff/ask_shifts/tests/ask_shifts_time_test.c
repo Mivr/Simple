@@ -16,7 +16,7 @@ static bool with_event(const char *uuid, const char *date, int32_t minute, int32
     return bench_scene() && bench_event(&spec) && bench_commit();
 }
 
-typedef struct {
+typedef struct offsets_t {
     int16_t start;
     int16_t end;
 } offsets_t;

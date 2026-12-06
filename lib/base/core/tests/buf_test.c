@@ -8,7 +8,7 @@
 #define LIT(s) ((core_str_t){(s), sizeof(s) - 1})
 #define SENT 'Z' /* sentinel byte used to detect stray writes */
 
-typedef struct {
+typedef struct store_t {
     char guard_lo[8];
     char s[64];
     char guard_hi[8];

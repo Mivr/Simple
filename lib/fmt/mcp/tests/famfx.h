@@ -5,7 +5,7 @@
 
 #include "lib/fmt/mcp/mcp.h"
 
-typedef enum {
+typedef enum famfx_variant_t {
     FAMFX_FINE = 0,
     FAMFX_NULL_FAMILIES,
     FAMFX_NO_ACTIONS,

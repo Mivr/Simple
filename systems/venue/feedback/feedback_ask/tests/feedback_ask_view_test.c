@@ -18,7 +18,7 @@ enum {
     MICROSECONDS = 1000000
 };
 
-typedef struct {
+typedef struct ask_output {
     uint16_t kind;
     uint32_t bytes;
 } ask_output;

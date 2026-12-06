@@ -21,7 +21,7 @@ void viva_sync_sync_on_outcall_done(viva_sync_sync *state, const ev_head *head, 
     }
 }
 
-typedef struct {
+typedef struct viva_sync_kept {
     viva_arg arg;
     uint32_t call;
     uint32_t call_left;

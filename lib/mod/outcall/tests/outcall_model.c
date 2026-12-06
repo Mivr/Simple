@@ -9,7 +9,7 @@
 static const char model_tail[] = "GETservice.invalid";
 enum { MODEL_TAIL_BYTES = 18, MODEL_SECOND = 1000000 };
 
-typedef struct {
+typedef struct model_run {
     outcall_model *model;
     bool live;
     uint8_t reserved[7];

@@ -4,9 +4,9 @@
 
 #include "systems/venue/people/people/src/people_glue.h"
 
-typedef enum { STEP_SAME, STEP_CHANGED, STEP_REFUSED, STEP_STOPPED } people_step;
+typedef enum people_step { STEP_SAME, STEP_CHANGED, STEP_REFUSED, STEP_STOPPED } people_step;
 
-typedef struct {
+typedef struct people_update_job {
     const venue_people_people *people;
     const people_request *request;
     people_texts texts;

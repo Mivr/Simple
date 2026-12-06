@@ -186,7 +186,7 @@ rawfile_rc kit_end_import(kit_host *host, uint16_t systems) {
     return kit_group_commit(host);
 }
 
-typedef struct {
+typedef struct kit_collect {
     kit_record *records;
     uint32_t cap;
     uint32_t count;

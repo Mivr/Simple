@@ -7,7 +7,7 @@
 #include "lib/fmt/jutf8/jutf8.h"
 
 /* Cursor over the input. */
-typedef struct {
+typedef struct jstr_cur_t {
     const unsigned char *s;
     size_t n;
     size_t i;

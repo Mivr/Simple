@@ -13,7 +13,7 @@ enum {
     RS256_WORK_BYTES = 24576
 };
 
-typedef enum {
+typedef enum rs256_rc_t {
     RS256_OK = 0,
     RS256_E_ARG,
     RS256_E_KEY,
@@ -23,7 +23,7 @@ typedef enum {
     RS256_E_CRYPTO
 } rs256_rc_t;
 
-typedef struct {
+typedef struct rs256_key_t {
     uint16_t n_len;
     uint8_t reserved[2];
     uint32_t e;

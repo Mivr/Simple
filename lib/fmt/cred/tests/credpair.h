@@ -10,7 +10,7 @@
 
 enum { CREDPAIR_SECRET_MAX = 640, CREDPAIR_TEXT_MAX = CRED_PLAIN_TEXT_MAX, CREDPAIR_HEADER = 4, CREDPAIR_COPY_MAX = 24 };
 
-typedef struct {
+typedef struct credpair {
     char secret[CREDPAIR_SECRET_MAX];
     size_t secret_len;
     char text[CREDPAIR_TEXT_MAX];

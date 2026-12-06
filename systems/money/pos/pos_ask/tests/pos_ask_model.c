@@ -2,13 +2,13 @@
 
 #include "systems/money/pos/pos_ask/tests/pos_ask_model.h"
 
-typedef struct {
+typedef struct model_state {
     const model_call *call;
     const items_menu *menu;
     const char *text;
 } model_state;
 
-typedef struct {
+typedef struct model_values {
     const char *name;
     size_t name_bytes;
     bool named;

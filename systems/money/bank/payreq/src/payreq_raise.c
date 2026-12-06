@@ -6,7 +6,7 @@
 
 enum { PAYREQ_DIGITS_MAX = 10, PAYREQ_DECIMAL = 10 };
 
-typedef struct {
+typedef struct payreq_title {
     char text[PAYREQ_TITLE_MAX];
     uint32_t len;
 } payreq_title;

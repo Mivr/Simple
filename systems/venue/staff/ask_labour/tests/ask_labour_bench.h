@@ -20,7 +20,7 @@ enum { BENCH_BAR = 1, BENCH_DOOR = 2, BENCH_BOOTH = 3 };
 
 enum { BENCH_TAIL_MAX = 8192, BENCH_EXPECTED_MAX = 8448, BENCH_HOUR = 3600, BENCH_PART_DAILY = 240, BENCH_BREAK = 30 };
 
-typedef struct {
+typedef struct bench_shift_spec {
     unsigned event;
     const char *night;
     int hour;
@@ -29,7 +29,7 @@ typedef struct {
     uint32_t person;
 } bench_shift_spec;
 
-typedef struct {
+typedef struct bench_book {
     unsigned char bytes[BENCH_EXPECTED_MAX];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -39,7 +39,7 @@ typedef struct {
     bool without_state;
 } bench_book;
 
-typedef struct {
+typedef struct bench_scene_state {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;

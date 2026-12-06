@@ -9,13 +9,13 @@
 
 enum { MODEL_LINES = 96, MODEL_MONTHS = 12, MODEL_MATCHES = 256, MODEL_FIRST_DAY = 20454, MODEL_DAYS = 334 };
 
-typedef struct {
+typedef struct fuzz_cursor {
     const uint8_t *data;
     size_t size;
     size_t position;
 } fuzz_cursor;
 
-typedef struct {
+typedef struct model_line {
     int64_t cents;
     int32_t day;
     uint8_t voided;
@@ -23,7 +23,7 @@ typedef struct {
     uint32_t match;
 } model_line;
 
-typedef struct {
+typedef struct model_world {
     model_line lines[MODEL_LINES];
     int32_t closed[MODEL_MONTHS];
     uint32_t match_line[MODEL_MATCHES + 1];
@@ -33,7 +33,7 @@ typedef struct {
     uint32_t n_matches;
 } model_world;
 
-typedef struct {
+typedef struct model_answer {
     uint8_t outcome;
     uint8_t refusal;
     uint8_t reopens;
@@ -42,14 +42,14 @@ typedef struct {
     uint32_t total;
 } model_answer;
 
-typedef struct {
+typedef struct model_item {
     uint32_t line;
     uint32_t match;
     uint8_t failure;
     uint8_t reserved[3];
 } model_item;
 
-typedef struct {
+typedef struct model_applied {
     model_item items[MODEL_LINES];
     uint32_t count;
     uint32_t processed;

@@ -13,7 +13,7 @@ enum { EVPLAN_NONE = 0xFFFF };
 
 enum { EVPLAN_INPUT = 1, EVPLAN_ROUTED_IN = 2, EVPLAN_OUTLET = 4, EVPLAN_EMITTED = 8 };
 
-typedef enum {
+typedef enum evplan_rc {
     EVPLAN_OK = 0,
     EVPLAN_ARG,
     EVPLAN_MEMORY,
@@ -24,7 +24,7 @@ typedef enum {
     EVPLAN_FOREIGN_INPUT
 } evplan_rc;
 
-typedef struct {
+typedef struct evplan_kind {
     const ev_entry *entry;
     uint32_t handlers;
     uint32_t folds;
@@ -38,14 +38,14 @@ typedef struct {
     uint32_t reserved;
 } evplan_kind;
 
-typedef struct {
+typedef struct evplan_ref {
     uint16_t instance;
     uint16_t row;
     uint16_t selector;
     uint16_t route;
 } evplan_ref;
 
-typedef struct {
+typedef struct evplan_instance {
     const ev_module *module;
     void *state;
     const void *initial;
@@ -60,7 +60,7 @@ typedef struct {
     ev_view view;
 } evplan_instance;
 
-typedef struct {
+typedef struct evplan_tables {
     evplan_kind *kinds;
     uint32_t kind_cap;
     evplan_ref *refs;
@@ -69,13 +69,13 @@ typedef struct {
     uint32_t instance_cap;
 } evplan_tables;
 
-typedef struct {
+typedef struct evplan_counts {
     uint32_t kinds;
     uint32_t refs;
     uint32_t instances;
 } evplan_counts;
 
-typedef struct {
+typedef struct evplan_system {
     uint32_t first_kind[EV_SCOPE_COUNT];
     uint16_t scope_entries[EV_SCOPE_COUNT];
     uint32_t first_instance;
@@ -85,7 +85,7 @@ typedef struct {
     uint32_t largest_input;
 } evplan_system;
 
-typedef struct {
+typedef struct evplan {
     const ev_application *application;
     evwire_mode mode;
     evplan_tables tables;
@@ -94,7 +94,7 @@ typedef struct {
     evplan_system systems[EV_MAX_SYSTEMS];
 } evplan;
 
-typedef struct {
+typedef struct evplan_args {
     const ev_application *application;
     evwire_mode mode;
     evplan_tables tables;

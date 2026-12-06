@@ -29,7 +29,7 @@ enum {
     VB_TEXT_MAX = 2048
 };
 
-typedef struct {
+typedef struct view_bench_row {
     unsigned resv;
     unsigned event;
     const char *table;
@@ -42,7 +42,7 @@ typedef struct {
     const char *text[RESV_TEXT_FIELDS];
 } view_bench_row;
 
-typedef struct {
+typedef struct view_bench_change {
     unsigned resv;
     uint8_t kind;
     uint8_t fields;
@@ -56,14 +56,14 @@ typedef struct {
     const char *text[RESV_TEXT_FIELDS];
 } view_bench_change;
 
-typedef struct {
+typedef struct view_bench_reply {
     bool is_error;
     const char *text;
 } view_bench_reply;
 
 enum { VB_DIRECT_BYTES = 70000 };
 
-typedef struct {
+typedef struct view_bench_direct_run {
     unsigned char bytes[VB_DIRECT_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;

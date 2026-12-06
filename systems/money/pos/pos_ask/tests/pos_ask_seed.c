@@ -56,7 +56,7 @@ bool ask_bench_retired(uint32_t pos_id, int32_t price_cents, uint32_t group, con
     return put_named(&put, name);
 }
 
-typedef struct {
+typedef struct seed_item {
     uint32_t pos_id;
     int32_t price_cents;
     uint32_t group;

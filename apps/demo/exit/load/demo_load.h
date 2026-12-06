@@ -29,7 +29,7 @@ enum {
     DEMO_LOAD_FILE_SEED = 5
 };
 
-typedef struct {
+typedef struct demo_load_room {
     evplan_kind kinds[DEMO_LOAD_KINDS];
     evplan_ref refs[DEMO_LOAD_REFS];
     evplan_instance instances[DEMO_LOAD_INSTANCES];
@@ -40,14 +40,14 @@ typedef struct {
     bool held;
 } demo_load_room;
 
-typedef struct {
+typedef struct demo_load_plan {
     uint64_t seed;
     uint32_t asks;
     uint32_t requests;
     uint32_t avoid_counter;
 } demo_load_plan;
 
-typedef struct {
+typedef struct demo_load_ask {
     uint32_t request;
     uint32_t counter;
     int32_t amount;
@@ -56,7 +56,7 @@ typedef struct {
     char label[DESK_LABEL_MAX];
 } demo_load_ask;
 
-typedef struct {
+typedef struct demo_load_tally {
     uint64_t pushed;
     uint64_t groups;
     uint64_t steps;

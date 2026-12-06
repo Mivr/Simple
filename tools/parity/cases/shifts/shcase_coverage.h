@@ -8,9 +8,9 @@
 
 enum { SHCASE_COVERAGE_NAMES = 128 };
 
-typedef enum { SHCASE_BY_NOTHING = 0, SHCASE_BY_MODULE = 1, SHCASE_BY_CASE = 2, SHCASE_BY_NOTE = 3 } shcase_settler;
+typedef enum shcase_settler { SHCASE_BY_NOTHING = 0, SHCASE_BY_MODULE = 1, SHCASE_BY_CASE = 2, SHCASE_BY_NOTE = 3 } shcase_settler;
 
-typedef struct {
+typedef struct shcase_coverage {
     size_t names;
     size_t cases;
     size_t blocks;

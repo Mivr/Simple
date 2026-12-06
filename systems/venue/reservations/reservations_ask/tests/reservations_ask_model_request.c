@@ -2,7 +2,7 @@
 
 #include "systems/venue/reservations/reservations_ask/tests/reservations_ask_model.h"
 
-typedef struct {
+typedef struct model_text {
     const char *ptr;
     size_t len;
 } model_text;

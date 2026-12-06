@@ -1,13 +1,13 @@
 /* simhost cooperative mutexes and conditions. */
 #include "lib/sim/simhost/src/internal.h"
 
-typedef struct {
+typedef struct mx_t {
     const void *mark;
     uint16_t owner;
     bool locked;
 } mx_t;
 
-typedef struct {
+typedef struct cv_t {
     const void *mark;
     sh_waiter_t *head; /* parked waiters, oldest first; the nodes live on the waiting calls' stacks */
 } cv_t;

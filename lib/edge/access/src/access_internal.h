@@ -54,9 +54,9 @@ _Static_assert(HTTP_RECEIVED_BYTES + HTTP_PATH_MAX + HTTP_KID_MAX + HTTP_EMAIL_M
                        HTTP_BODY_MAX <= UINT16_MAX,
                "the largest event the edge writes fits 64 KiB");
 
-typedef enum { EDGE_FRAMED = 0, EDGE_UNFRAMED, EDGE_INCOMPLETE } edge_framing;
+typedef enum edge_framing { EDGE_FRAMED = 0, EDGE_UNFRAMED, EDGE_INCOMPLETE } edge_framing;
 
-typedef struct {
+typedef struct edge_request {
     core_str_t path;
     core_str_t token;
     core_str_t origin;
@@ -71,7 +71,7 @@ typedef struct {
     uint8_t framing;
 } edge_request;
 
-typedef struct {
+typedef struct edge_decision {
     caller_check check;
     core_str_t kid;
     core_str_t email;
@@ -81,7 +81,7 @@ typedef struct {
     uint8_t reserved[5];
 } edge_decision;
 
-typedef struct {
+typedef struct edge_work {
     unsigned char *base;
     edgetoken_result_t *result;
     unsigned char *scratch;
@@ -89,7 +89,7 @@ typedef struct {
     size_t used;
 } edge_work;
 
-typedef struct {
+typedef struct edge_job {
     const edge_access_config *config;
     edge_frame *frame;
     edge_out *out;

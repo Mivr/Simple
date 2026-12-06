@@ -7,7 +7,7 @@
 #include "ctest/ctest.h"
 
 /* A selector plus the caller's reference counter: recomputes only when dirty, then marks. */
-typedef struct {
+typedef struct node_t {
     sel_t s;
     uint32_t runs;
 } node_t;

@@ -19,7 +19,7 @@ enum { M_ECHO = 0, M_RESP = 1, M_CHAT = 2, M_RAW = 3 };
 #define E_CLS PORTS_STREAM_E_CLOSED
 #define E_ARG PORTS_STREAM_E_ARG
 
-typedef struct {
+typedef struct peer_t {
     int mode, refuse, accepts, closes;
     uint64_t accept_now;
     char host[32];

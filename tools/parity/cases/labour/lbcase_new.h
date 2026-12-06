@@ -22,7 +22,7 @@ enum {
     LBCASE_NEW_REPLAY_BYTES = 9437184
 };
 
-typedef enum {
+typedef enum lbcase_new_rc {
     LBCASE_NEW_OK = 0,
     LBCASE_NEW_ARG,
     LBCASE_NEW_TEXT,
@@ -32,7 +32,7 @@ typedef enum {
     LBCASE_NEW_DUMP
 } lbcase_new_rc;
 
-typedef struct {
+typedef struct lbcase_new_work {
     parity_new_runner runner;
     simfs_t files;
     simfs_t old_files;

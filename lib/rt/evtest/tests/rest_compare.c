@@ -7,7 +7,7 @@
 
 enum { ENTRY_HEAD_BYTES = 40 };
 
-typedef struct {
+typedef struct entry_head {
     uint16_t kind;
     uint16_t selector;
     uint32_t len;

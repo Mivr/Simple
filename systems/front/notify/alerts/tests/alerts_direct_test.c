@@ -103,7 +103,7 @@ static void t_a_note_over_160_bytes_is_refused_bad_field_by_the_handler(ctest_t 
     CHECK(test, refused_bad_field());
 }
 
-typedef struct {
+typedef struct broken_field {
     size_t offset;
     size_t bytes;
     uint64_t value;

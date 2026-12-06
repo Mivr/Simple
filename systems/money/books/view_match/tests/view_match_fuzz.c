@@ -13,7 +13,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { TAIL_CAP = 700, KIT_EVERY = 64 };
 
-typedef struct {
+typedef struct fuzz_call {
     books_answered answered;
     uint32_t tail_bytes;
     bool without_book;

@@ -28,7 +28,7 @@ enum {
     BENCH_MICROS = 1000000
 };
 
-typedef struct {
+typedef struct bench_spec {
     const char *label;
     const char *serial;
     uint8_t register_kind;
@@ -36,13 +36,13 @@ typedef struct {
     int32_t from_day;
 } bench_spec;
 
-typedef struct {
+typedef struct bench_where {
     uint8_t device;
     uint8_t source;
     int32_t month_day;
 } bench_where;
 
-typedef struct {
+typedef struct bench_record {
     uint16_t kind;
     uint32_t length;
     _Alignas(8) unsigned char bytes[BENCH_RECORD_BYTES];

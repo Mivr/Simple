@@ -30,7 +30,7 @@ static bool run_ok(ctest_t *test) {
     return kit_read() > 0;
 }
 
-typedef struct {
+typedef struct same_kind {
     uint16_t type;
     uint16_t kind;
 } same_kind;

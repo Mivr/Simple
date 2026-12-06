@@ -8,7 +8,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evdecl/evdecl.h"
 
-typedef enum {
+typedef enum evcat_form {
     EVCAT_FORM_ALONE = 0,
     EVCAT_FORM_RUNTIME,
     EVCAT_FORM_SUBSYSTEM,
@@ -16,7 +16,7 @@ typedef enum {
     EVCAT_FORM_LIBRARY
 } evcat_form;
 
-typedef struct {
+typedef struct evcat_place {
     const ev_catalog *catalog;
     const char *prefix;
     size_t prefix_bytes;
@@ -24,13 +24,13 @@ typedef struct {
     uint16_t index;
 } evcat_place;
 
-typedef struct {
+typedef struct evcat_line {
     char text[EVCAT_LOCK_LINE_BYTES];
     size_t used;
     bool fits;
 } evcat_line;
 
-typedef struct {
+typedef struct evcat_span {
     uint64_t start;
     uint64_t bytes;
     uint32_t size;
@@ -38,12 +38,12 @@ typedef struct {
 
 enum { EVCAT_LOCK_MAX_TOKENS = 5 };
 
-typedef struct {
+typedef struct evcat_token {
     const uint8_t *bytes;
     size_t len;
 } evcat_token;
 
-typedef struct {
+typedef struct evcat_tokens {
     evcat_token tokens[EVCAT_LOCK_MAX_TOKENS];
     uint32_t count;
 } evcat_tokens;

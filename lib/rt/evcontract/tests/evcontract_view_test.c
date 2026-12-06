@@ -7,17 +7,17 @@
 
 enum { SAMPLE_SYSTEM = 2, SAMPLE_BASE = 3 * EV_SCOPE_KINDS, TAIL_BYTES = 11 };
 
-typedef struct {
+typedef struct counter_state {
     uint32_t total;
     uint16_t last_kind;
     uint16_t pad;
 } counter_state;
 
-typedef struct {
+typedef struct ledger_state {
     int64_t amounts[4];
 } ledger_state;
 
-typedef struct {
+typedef struct fixture {
     counter_state counter;
     ledger_state ledger;
     ev_view_read reads[2];

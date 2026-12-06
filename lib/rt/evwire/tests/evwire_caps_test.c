@@ -10,7 +10,7 @@
 
 enum { NONE = EVWIRE_NONE, BULK_KIND = EV_SCOPE_KINDS };
 
-typedef struct {
+typedef struct cap_place {
     uint16_t subsystem;
     uint16_t instance;
     uint16_t kind;

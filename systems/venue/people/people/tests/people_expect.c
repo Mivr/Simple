@@ -2,7 +2,7 @@
 
 #include "systems/venue/people/people/tests/people_model.h"
 
-typedef struct {
+typedef struct verdict {
     uint32_t person;
     uint32_t holder;
     uint8_t request;

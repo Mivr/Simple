@@ -26,7 +26,7 @@ enum {
     VIEW_MONEY_NAME_BYTES = 56
 };
 
-typedef struct {
+typedef struct view_money_subject {
     const money_answered_money *answered;
     const money_sales_shared_sales *sales;
     const money_venue_venue *venue;
@@ -35,13 +35,13 @@ typedef struct {
     int64_t now_utc;
 } view_money_subject;
 
-typedef struct {
+typedef struct view_money_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];
 } view_money_plan;
 
-typedef struct {
+typedef struct view_money_amounts {
     int64_t bar;
     int64_t door;
     int64_t other_register;
@@ -51,7 +51,7 @@ typedef struct {
     int64_t tips;
 } view_money_amounts;
 
-typedef struct {
+typedef struct view_money_night {
     int32_t night;
     uint8_t state;
     bool final;

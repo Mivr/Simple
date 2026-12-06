@@ -13,7 +13,7 @@ static const pos_ask_fn pos_ask_tools[POS_TOOLS] = {
 
 static const char pos_ask_internal_failure[] = "the catalog is not available";
 
-typedef struct {
+typedef struct pos_ask_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

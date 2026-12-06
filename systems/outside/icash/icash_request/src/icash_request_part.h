@@ -20,7 +20,7 @@ enum {
     ICASH_REQUEST_NONCE_BYTES = 24
 };
 
-typedef enum {
+typedef enum icash_request_plan {
     ICASH_REQUEST_PLAN_REFUSE = 0,
     ICASH_REQUEST_PLAN_LOGIN,
     ICASH_REQUEST_PLAN_CALL,
@@ -28,7 +28,7 @@ typedef enum {
     ICASH_REQUEST_PLAN_ASK
 } icash_request_plan;
 
-typedef struct {
+typedef struct icash_request_work {
     core_buf_t fields;
     core_buf_t body;
     core_buf_t path;

@@ -27,7 +27,7 @@ enum {
     CONTRACTS_REFERENCE_MONTHS_MAX = STAFF_REFERENCE_MONTHS_MAX
 };
 
-typedef struct {
+typedef struct contracts_item {
     int64_t start_utc;
     int64_t end_utc;
     uint32_t person;
@@ -40,25 +40,25 @@ typedef struct {
     uint8_t event[STAFF_ID_BYTES];
 } contracts_item;
 
-typedef struct {
+typedef struct contracts_pick {
     const contracts_world *world;
     uint32_t person;
     int64_t from_utc;
     int64_t to_utc;
 } contracts_pick;
 
-typedef struct {
+typedef struct contracts_scene {
     const contracts_book *book;
     const shifts_roster *roster;
     const venue_people_people *people;
 } contracts_scene;
 
-typedef struct {
+typedef struct contracts_request {
     const call_request *call;
     uint8_t command;
 } contracts_request;
 
-typedef struct {
+typedef struct contracts_result {
     uint8_t outcome;
     uint8_t reason;
     uint8_t position;
@@ -73,7 +73,7 @@ typedef struct {
     uint32_t minutes;
 } contracts_result;
 
-typedef struct {
+typedef struct contracts_approval_run {
     const staff_approve *request;
     const unsigned char *tail;
     uint32_t tail_bytes;

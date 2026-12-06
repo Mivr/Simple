@@ -21,7 +21,7 @@ enum {
     KIT_HOUR_S = 3600
 };
 
-typedef struct {
+typedef struct kit_record {
     uint16_t system;
     uint16_t kind;
     uint8_t type;

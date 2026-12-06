@@ -6,7 +6,7 @@
 #include "systems/money/pos/catalog/pos_catalog.h"
 #include "systems/money/pos/catalog/tests/pos_kit.h"
 
-typedef struct {
+typedef struct expected_rows {
     const char *const *names;
     const uint32_t *offsets;
     uint16_t count;

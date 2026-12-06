@@ -9,7 +9,7 @@ enum { NIGHT = BENCH_NIGHT, LISTED = 8, FACT_BYTES = 40 };
 
 static const money_sales_shared_kept *listed[LISTED];
 
-typedef struct {
+typedef struct timed_receipt {
     uint32_t receipt;
     int32_t night;
     uint8_t status;

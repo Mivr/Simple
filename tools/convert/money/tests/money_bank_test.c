@@ -12,7 +12,7 @@ enum { NIGHT = 20100, STAMP = 1736600000, WALLET = 7 };
 
 static const char IBAN[] = "XX00TEST0000000000000001";
 
-typedef struct {
+typedef struct kind_pair {
     uint16_t type;
     uint16_t kind;
 } kind_pair;

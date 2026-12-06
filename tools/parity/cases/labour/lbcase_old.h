@@ -9,7 +9,7 @@
 #include "tools/parity/cases/labour/lbcase_bundle.h"
 #include "tools/parity/cases/labour/lbcase_cases.h"
 
-typedef enum {
+typedef enum lbcase_old_rc {
     LBCASE_OLD_OK = 0,
     LBCASE_OLD_ARG,
     LBCASE_OLD_TEXT,
@@ -19,7 +19,7 @@ typedef enum {
     LBCASE_OLD_DUMP
 } lbcase_old_rc;
 
-typedef struct {
+typedef struct lbcase_old_work {
     golden_old_work golden;
     case_file file;
     core_buf_t text;

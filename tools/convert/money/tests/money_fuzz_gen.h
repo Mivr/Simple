@@ -7,7 +7,7 @@
 
 enum { FUZZ_ENTRIES = 64, FUZZ_CHUNK = 24, FUZZ_RAW_FLAGS = 0xC0 };
 
-typedef struct {
+typedef struct fuzz_model {
     uint32_t corr;
     uint32_t entries;
     uint32_t counts;

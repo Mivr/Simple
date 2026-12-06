@@ -7,7 +7,7 @@
 #include "lib/rt/evinbox/evinbox.h"
 #include "lib/rt/evinbox/tests/kit.h"
 
-typedef struct {
+typedef struct combination {
     bool filled;
     bool link_ready;
     bool inbox_next;

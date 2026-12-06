@@ -5,7 +5,7 @@
 
 enum { LINE_TEXT = 160, HEADS_MAX = 12, COUNT_MAX = 12, OFFSET_MAX = 1440 };
 
-typedef struct {
+typedef struct model_selection {
     bool chosen;
     uint8_t series[STAFF_ID_BYTES];
     uint8_t event[STAFF_ID_BYTES];
@@ -142,7 +142,7 @@ void model_defaults_tool(model_run *run) {
     if (run->call->tool == STAFF_TOOL_SET_DEFAULT_SHIFTS) set_defaults(run);
 }
 
-typedef struct {
+typedef struct model_position_args {
     uint8_t number;
     bool number_given;
     bool pay_given;

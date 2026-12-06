@@ -13,7 +13,7 @@
 #include "systems/money/books/monthcheck/monthcheck.h"
 #include "systems/money/books/view_status/view_status.h"
 
-typedef struct {
+typedef struct view_status_subject {
     const books_answered *answered;
     monthcheck_inputs reads;
     core_str_t text;
@@ -24,7 +24,7 @@ typedef struct {
     uint8_t reserved[2];
 } view_status_subject;
 
-typedef struct {
+typedef struct view_status_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t silent;
@@ -32,7 +32,7 @@ typedef struct {
     uint8_t reserved[5];
 } view_status_plan;
 
-typedef struct {
+typedef struct view_status_refusal {
     uint8_t object;
     uint8_t reason;
     uint8_t item;

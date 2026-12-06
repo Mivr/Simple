@@ -28,14 +28,14 @@ enum {
     MODEL_LEV = 975
 };
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *wrong;
     int64_t number;
     const char *text;
 } model_pick;
 
-typedef struct {
+typedef struct model_figures {
     const char *json;
     const char *wrong[MODEL_KINDS];
     int64_t amount[MODEL_KINDS];
@@ -47,7 +47,7 @@ typedef struct {
     uint8_t reserved;
 } model_figures;
 
-typedef struct {
+typedef struct model_slot {
     const char *name;
     const model_pick *picks;
     const model_figures *figures;
@@ -55,13 +55,13 @@ typedef struct {
     uint8_t reserved[7];
 } model_slot;
 
-typedef struct {
+typedef struct model_tool {
     const model_slot *slots;
     uint8_t count;
     uint8_t reserved[7];
 } model_tool;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     bool unknown;
     uint8_t reserved[5];
@@ -69,14 +69,14 @@ typedef struct {
     uint8_t spare[3];
 } model_call;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint16_t reserved;
     uint32_t bytes;
     _Alignas(8) unsigned char payload[MODEL_RECORD_CAP];
 } model_expect;
 
-typedef struct {
+typedef struct model_run {
     const model_call *call;
     const call_request *prefix;
     model_expect *want;
@@ -85,7 +85,7 @@ typedef struct {
     char text[MODEL_TEXT_CAP];
 } model_run;
 
-typedef struct {
+typedef struct model_till {
     const char *label;
     const char *serial;
     const char *memory;

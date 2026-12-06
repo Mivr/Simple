@@ -14,7 +14,7 @@
 #include "lib/rt/evwire/evwire.h"
 #include "lib/rt/rawfile/rawfile.h"
 
-typedef enum {
+typedef enum evreplay_rc {
     EVREPLAY_SAME = 0,
     EVREPLAY_ARG,
     EVREPLAY_MEMORY,
@@ -32,7 +32,7 @@ typedef enum {
     EVREPLAY_DIFFERENT
 } evreplay_rc;
 
-typedef struct {
+typedef struct evreplay_config {
     const ev_application *application;
     ports_kfs_t files;
     core_str_t file_name;
@@ -49,7 +49,7 @@ typedef struct {
     bool fold_only;
 } evreplay_config;
 
-typedef struct {
+typedef struct evreplay_report {
     evreplay_rc result;
     evwire_report wiring;
     evlink_rc links;
@@ -65,7 +65,7 @@ typedef struct {
     uint32_t byte;
 } evreplay_report;
 
-typedef struct {
+typedef struct evreplay {
     evreplay_config config;
     evplan plan;
     rawfile file;

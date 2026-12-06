@@ -8,7 +8,7 @@
 
 enum { MODEL_JSON_CAP = 512, MODEL_EXPECT_CAP = 512, MODEL_PICKS = 8 };
 
-typedef struct {
+typedef struct fuzz_sending {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint8_t flags;
@@ -16,7 +16,7 @@ typedef struct {
     int64_t time_us;
 } fuzz_sending;
 
-typedef struct {
+typedef struct fuzz_delivered {
     uint32_t count;
     uint16_t kind;
     uint16_t reserved;
@@ -25,7 +25,7 @@ typedef struct {
     uint32_t spare;
 } fuzz_delivered;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     uint8_t picks[MODEL_PICKS];
     bool stray;
@@ -33,7 +33,7 @@ typedef struct {
     int32_t today;
 } model_call;
 
-typedef struct {
+typedef struct model_expect {
     bool exact;
     uint16_t kind;
     uint32_t bytes;

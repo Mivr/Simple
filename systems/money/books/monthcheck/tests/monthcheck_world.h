@@ -30,7 +30,7 @@ enum {
     WORLD_TO_MONTHS = 7
 };
 
-typedef struct {
+typedef struct world_states {
     monthcheck_state mine;
     recon_state recon;
     fiscal_state fiscal;
@@ -45,7 +45,7 @@ typedef struct {
     uint32_t refused;
 } world_states;
 
-typedef struct {
+typedef struct world_statement_spec {
     uint8_t account;
     const char *from;
     const char *until;
@@ -55,7 +55,7 @@ typedef struct {
     uint32_t file;
 } world_statement_spec;
 
-typedef struct {
+typedef struct world_invoice_spec {
     uint8_t state;
     uint8_t kind;
     int32_t gross;
@@ -64,7 +64,7 @@ typedef struct {
     const char *seen_day;
 } world_invoice_spec;
 
-typedef struct {
+typedef struct world_report_spec {
     uint8_t device;
     uint8_t kind;
     uint8_t source;
@@ -73,7 +73,7 @@ typedef struct {
     uint32_t file;
 } world_report_spec;
 
-typedef struct {
+typedef struct world_mark_spec {
     const char *month;
     uint8_t item;
     uint8_t action;
@@ -82,7 +82,7 @@ typedef struct {
     int64_t decided_s;
 } world_mark_spec;
 
-typedef struct {
+typedef struct world_shift_spec {
     const char *night;
     uint8_t slot;
     uint8_t flags;
@@ -90,14 +90,14 @@ typedef struct {
     int32_t pay;
 } world_shift_spec;
 
-typedef struct {
+typedef struct world_raise {
     uint16_t kind;
     uint8_t subject[BOOKS_SUBJECT_BYTES];
     char title[WORLD_TITLE_BYTES + 1];
     int64_t amount_cents;
 } world_raise;
 
-typedef struct {
+typedef struct world_output {
     uint16_t kind;
     uint32_t length;
     _Alignas(8) unsigned char bytes[WORLD_OUTPUT_BYTES];

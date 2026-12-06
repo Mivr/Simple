@@ -12,7 +12,7 @@
 
 enum { SWEEP_CASE_BYTES = 262144, SWEEP_CLOCK = 1760000000, SWEEP_ARENA_BYTES = 4194304 };
 
-typedef enum {
+typedef enum sweep_rc {
     SWEEP_OK = 0,
     SWEEP_E_ARG,
     SWEEP_E_LIST,
@@ -20,7 +20,7 @@ typedef enum {
     SWEEP_E_FULL
 } sweep_rc;
 
-typedef struct {
+typedef struct sweep_list_t {
     const json_value_t *tools;
     size_t tool_count;
 } sweep_list_t;

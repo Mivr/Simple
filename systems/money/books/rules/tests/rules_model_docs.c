@@ -5,7 +5,7 @@
 #include "systems/money/books/rules/tests/rules_model.h"
 #include "systems/money/invoices/catalog/invoices_limits.h"
 
-typedef struct {
+typedef struct model_oldest {
     uint32_t ids[MODEL_OLDEST];
     int32_t days[MODEL_OLDEST];
     uint32_t count;
@@ -59,7 +59,7 @@ static void model_oldest_add(const model_world *world, model_oldest *oldest, uin
     if (oldest->count < MODEL_OLDEST) oldest->count++;
 }
 
-typedef struct {
+typedef struct model_picks {
     uint32_t picks[MODEL_KEPT];
     uint32_t size;
     int64_t target;

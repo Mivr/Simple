@@ -5,7 +5,7 @@
 #include "lib/mod/caller/tests/caller_bench.h"
 #include "lib/view/caller/caller.h"
 
-typedef struct {
+typedef struct bench_frame {
     unsigned char before[CALLER_BENCH_GUARD_BYTES];
     caller_state state;
     unsigned char after[CALLER_BENCH_GUARD_BYTES];

@@ -17,7 +17,7 @@ enum { MCPSERVE_SENT = 1, MCPSERVE_PARKED = 2, MCPSERVE_RESUMED_SENT = 1, MCPSER
 
 enum { MCPSERVE_RESUMED_RESERVED_BYTES = 3 };
 
-typedef struct {
+typedef struct mcpserve_pending {
     uint64_t conn;
     int64_t due_us;
     uint16_t family;
@@ -35,7 +35,7 @@ typedef struct {
     uint32_t args_bytes;
 } mcpserve_pending;
 
-typedef struct {
+typedef struct mcpserve_resumed {
     uint64_t conn;
     uint32_t person;
     uint8_t outcome;

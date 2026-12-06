@@ -7,13 +7,13 @@
 
 enum { READER_MEMORY_BYTES = 1024 * 1024, READER_STEP_BYTES = EV_MAX_EVENT_BYTES + 4096, READER_TABLE = 16 };
 
-typedef struct {
+typedef struct reader_ask_record {
     uint32_t reads;
     uint32_t reserved;
     unsigned char hashes[READER_HASHES][IO_HASH_BYTES];
 } reader_ask_record;
 
-typedef struct {
+typedef struct reader_seen_record {
     uint32_t index;
     uint32_t bytes;
     unsigned char sample[READER_SAMPLE];

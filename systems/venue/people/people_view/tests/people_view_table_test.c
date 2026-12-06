@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/venue/people/people_view/tests/people_view_bench.h"
 
-typedef struct {
+typedef struct table_row {
     uint16_t tool;
     uint8_t outcome;
     uint8_t reason;

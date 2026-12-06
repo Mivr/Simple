@@ -17,15 +17,15 @@ enum {
     CRED_ALL_RULES = CRED_RULES + CRED_PLAIN_MAX
 };
 
-typedef enum { CRED_AS_TEMPLATE, CRED_AS_RULES } cred_role;
+typedef enum cred_role { CRED_AS_TEMPLATE, CRED_AS_RULES } cred_role;
 
-typedef struct {
+typedef struct cred_walk_frame {
     uint64_t header;
     uint8_t kind;
     uint8_t remaining;
 } cred_walk_frame;
 
-typedef struct {
+typedef struct cred_walk {
     core_str_t bytes;
     uint64_t offset;
     uint8_t segments;
@@ -34,7 +34,7 @@ typedef struct {
     cred_walk_frame frames[CRED_DEPTH];
 } cred_walk;
 
-typedef struct {
+typedef struct cred_frame {
     uint8_t kind;
     uint8_t remaining;
     uint16_t bytes;
@@ -44,14 +44,14 @@ typedef struct {
     uint64_t middle;
 } cred_frame;
 
-typedef struct {
+typedef struct cred_area {
     unsigned char *bytes;
     uint64_t room;
     uint64_t end;
     uint64_t most;
 } cred_area;
 
-typedef struct {
+typedef struct cred_rule {
     core_str_t name;
     uint32_t most;
     uint8_t kind;

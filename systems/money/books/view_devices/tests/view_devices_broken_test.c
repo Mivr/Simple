@@ -77,7 +77,7 @@ static void t_a_text_length_unlike_the_tail_is_the_broken_text(ctest_t *test) {
     CHECK(test, replied_broken(&capture));
 }
 
-typedef struct {
+typedef struct odd_combination {
     uint16_t tool;
     uint8_t outcome;
     uint8_t refusal;

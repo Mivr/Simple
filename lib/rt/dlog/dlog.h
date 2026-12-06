@@ -13,9 +13,9 @@ static const uint64_t DLOG_MAGIC = 0x31474F4C44u;
 
 enum { DLOG_HDR_BYTES = 32, DLOG_REC_BYTES = 104 };
 
-typedef enum { DLOG_OK = 0, DLOG_ARG, DLOG_IO, DLOG_CORRUPT, DLOG_SEQ } dlog_rc_t;
+typedef enum dlog_rc_t { DLOG_OK = 0, DLOG_ARG, DLOG_IO, DLOG_CORRUPT, DLOG_SEQ } dlog_rc_t;
 
-typedef struct {
+typedef struct dlog_t {
     ports_kfs_t fs_;
     core_str_t name_;
     uint64_t next_seq_;

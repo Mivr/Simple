@@ -6,13 +6,13 @@ typedef bool (*pair_key)(const argpick_map *map, core_str_t key, argpick_pair *p
 typedef bool (*pair_value)(const argpick_map *map, const json_value_t *member, const args_field *field,
                            argpick_pair *pair);
 
-typedef struct {
+typedef struct map_rule {
     pair_key key;
     pair_value value;
     bool rated;
 } map_rule;
 
-typedef struct {
+typedef struct map_walk {
     args_reader *reader;
     const args_field *field;
     argpick_map *map;

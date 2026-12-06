@@ -8,7 +8,7 @@
 
 enum { D1_SYNC_NO_STREAM = D1_SYNC_STREAMS };
 
-typedef struct {
+typedef struct d1_sync_turn {
     d1_sync_sync *sync;
     uint8_t stream_at;
     uint8_t reserved[7];

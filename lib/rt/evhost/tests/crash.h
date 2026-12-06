@@ -6,7 +6,7 @@
 
 #include "lib/rt/evhost/tests/kit.h"
 
-typedef struct {
+typedef struct crash_findings {
     bool reopened;
     bool states_match;
     uint32_t records;

@@ -7,7 +7,7 @@
 
 enum { KIT_VERSION = 1 };
 
-typedef struct {
+typedef struct kit_old {
     uint16_t type;
     uint8_t version;
     uint32_t corr;
@@ -15,7 +15,7 @@ typedef struct {
     uint32_t bytes;
 } kit_old;
 
-typedef struct {
+typedef struct kit_text {
     uint16_t type;
     uint32_t corr;
     uint32_t owner;

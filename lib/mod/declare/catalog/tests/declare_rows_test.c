@@ -6,7 +6,7 @@
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 
-typedef struct {
+typedef struct row_expect {
     const char *name;
     ev_scalar scalar;
     ev_role role;

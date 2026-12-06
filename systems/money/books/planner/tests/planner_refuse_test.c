@@ -5,7 +5,7 @@
 
 static const char main_iban[] = "BG51EXMP96611020345678";
 
-typedef struct {
+typedef struct refusal_case {
     books_match_member members[2];
     uint32_t count;
     uint8_t reason;

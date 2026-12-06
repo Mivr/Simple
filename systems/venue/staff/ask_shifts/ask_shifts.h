@@ -18,7 +18,7 @@ enum {
     ASK_SHIFTS_NOTES_CAP = 512
 };
 
-typedef struct {
+typedef struct ask_shifts_scratch {
     _Alignas(16) unsigned char arena[ASK_SHIFTS_ARENA_BYTES];
     char text[ASK_SHIFTS_TEXT_BYTES];
     shifts_event events[ASK_SHIFTS_EVENTS_CAP];

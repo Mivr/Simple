@@ -19,7 +19,7 @@ enum {
     MODEL_TEXT_STOPPED = 2
 };
 
-typedef struct {
+typedef struct model_account {
     uint8_t kind;
     uint16_t currency;
     int32_t opened_day;
@@ -28,7 +28,7 @@ typedef struct {
     uint8_t iban;
 } model_account;
 
-typedef struct {
+typedef struct model_statement {
     uint8_t account;
     uint8_t source;
     int32_t from_day;
@@ -40,7 +40,7 @@ typedef struct {
     uint8_t void_reason;
 } model_statement;
 
-typedef struct {
+typedef struct model_line {
     uint16_t statement;
     uint8_t account;
     uint8_t kind;
@@ -56,7 +56,7 @@ typedef struct {
     uint8_t void_reason;
 } model_line;
 
-typedef struct {
+typedef struct model_book {
     model_account accounts[BOOKS_ACCOUNTS_MAX];
     model_statement statements[MODEL_STATEMENTS];
     model_line lines[MODEL_LINES];
@@ -69,22 +69,22 @@ typedef struct {
     uint32_t pool_used;
 } model_book;
 
-typedef struct {
+typedef struct model_account_side {
     uint8_t label;
     uint8_t iban;
 } model_account_side;
 
-typedef struct {
+typedef struct model_texts {
     uint8_t lengths[BANKBOOK_TEXTS];
     uint8_t classes[BANKBOOK_TEXTS];
 } model_texts;
 
-typedef struct {
+typedef struct model_answer {
     uint8_t outcome;
     uint8_t reason;
 } model_answer;
 
-typedef struct {
+typedef struct model_batch {
     const books_line_put *lines;
     const model_texts *texts;
     uint8_t count;

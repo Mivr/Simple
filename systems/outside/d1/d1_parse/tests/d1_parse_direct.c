@@ -4,7 +4,7 @@
 
 enum { AREA_BYTES = 8388608, RECORDS_MAX = 16384, WINDOWS_MAX = 2, SYSTEM = 3, HASH_MARK = 0x6B };
 
-typedef struct {
+typedef struct record {
     uint16_t kind;
     uint32_t length;
     uint32_t offset;

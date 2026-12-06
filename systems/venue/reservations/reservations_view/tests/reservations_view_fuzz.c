@@ -12,7 +12,7 @@ enum { HEADER_BYTES = 16, TAIL_CAP = 255, ROWS = 12, LISTS = 10 };
 
 static const int64_t big_time = 9000000000000;
 
-typedef struct {
+typedef struct fuzz_case {
     reservations_answered answered;
     unsigned char tail[TAIL_CAP];
     uint32_t tail_bytes;

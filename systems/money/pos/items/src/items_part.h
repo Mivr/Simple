@@ -16,7 +16,7 @@ enum {
     ITEMS_CATEGORY_PUT_FLAGS = POS_CATEGORY_FLAG_EXTRAS | POS_CATEGORY_FLAG_STAND_CUT
 };
 
-typedef struct {
+typedef struct items_reply {
     const items_menu *menu;
     uint16_t command;
     ev_out *out;
@@ -24,7 +24,7 @@ typedef struct {
 
 typedef int (*items_order)(const items_menu *menu, uint32_t left, uint32_t right);
 
-typedef struct {
+typedef struct items_sorted {
     const items_menu *menu;
     items_order order;
     uint32_t *slots;

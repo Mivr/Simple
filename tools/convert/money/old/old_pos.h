@@ -36,7 +36,7 @@ enum {
     OLD_POS_CATEGORY_DROPPED = 0x0750
 };
 
-typedef struct {
+typedef struct old_pos_item_set_t {
     uint32_t key;
     uint32_t pos_id;
     int32_t price_cents;
@@ -51,37 +51,37 @@ typedef struct {
     uint32_t reserved;
 } old_pos_item_set_t;
 
-typedef struct {
+typedef struct old_pos_item_named_t {
     uint32_t key;
     uint8_t flags;
     uint8_t reserved[3];
     char name[OLD_POS_NAME_BYTES];
 } old_pos_item_named_t;
 
-typedef struct {
+typedef struct old_pos_group_t {
     uint32_t group;
     uint8_t flags;
     uint8_t reserved[3];
     char name[OLD_POS_NAME_BYTES];
 } old_pos_group_t;
 
-typedef struct {
+typedef struct old_pos_key_t {
     uint32_t key;
     uint32_t reserved;
 } old_pos_key_t;
 
-typedef struct {
+typedef struct old_pos_group_id_t {
     uint32_t group;
     uint32_t reserved;
 } old_pos_group_id_t;
 
-typedef struct {
+typedef struct old_pos_failure_t {
     uint32_t change;
     uint32_t rev;
     char reason[OLD_POS_REASON_BYTES];
 } old_pos_failure_t;
 
-typedef struct {
+typedef struct old_pos_change_set_t {
     uint32_t change;
     uint32_t rev;
     uint32_t key;
@@ -95,13 +95,13 @@ typedef struct {
     uint8_t reserved;
 } old_pos_change_set_t;
 
-typedef struct {
+typedef struct old_pos_change_named_t {
     uint32_t change;
     uint32_t reserved;
     char name[OLD_POS_NAME_BYTES];
 } old_pos_change_named_t;
 
-typedef struct {
+typedef struct old_pos_change_applied_t {
     uint32_t change;
     uint32_t rev;
     uint32_t key;
@@ -110,7 +110,7 @@ typedef struct {
     uint8_t reserved[7];
 } old_pos_change_applied_t;
 
-typedef struct {
+typedef struct old_pos_rejected_t {
     uint16_t command;
     uint8_t reason;
     uint8_t reserved;
@@ -121,7 +121,7 @@ typedef struct {
     uint32_t reserved2;
 } old_pos_rejected_t;
 
-typedef struct {
+typedef struct old_pos_category_set_t {
     uint32_t group;
     int32_t order;
     uint32_t stand;
@@ -130,7 +130,7 @@ typedef struct {
     char stand_name[OLD_POS_STAND_BYTES];
 } old_pos_category_set_t;
 
-typedef struct {
+typedef struct old_pos_category_change_set_t {
     uint32_t change;
     uint32_t rev;
     uint32_t group;
@@ -140,7 +140,7 @@ typedef struct {
     char name[OLD_POS_NAME_BYTES];
 } old_pos_category_change_set_t;
 
-typedef struct {
+typedef struct old_pos_category_applied_t {
     uint32_t change;
     uint32_t rev;
     uint32_t group;

@@ -12,7 +12,7 @@
 #include "systems/venue/shared/venue_people/venue_people.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-typedef struct {
+typedef struct view_shifts_subject {
     const staff_answered_shifts *answered;
     const shifts_roster *roster;
     const venue_calendar_calendar *calendar;
@@ -22,13 +22,13 @@ typedef struct {
     int64_t now_utc;
 } view_shifts_subject;
 
-typedef struct {
+typedef struct view_shifts_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];
 } view_shifts_plan;
 
-typedef struct {
+typedef struct view_shifts_refusal {
     uint32_t person;
     uint8_t reason;
     uint8_t position;
@@ -36,7 +36,7 @@ typedef struct {
     uint8_t remove;
 } view_shifts_refusal;
 
-typedef struct {
+typedef struct view_shifts_span {
     uint32_t offset;
     uint32_t person;
     int32_t from_night;
@@ -47,7 +47,7 @@ typedef struct {
     uint8_t reserved;
 } view_shifts_span;
 
-typedef struct {
+typedef struct view_shifts_range {
     size_t offset;
     size_t total;
 } view_shifts_range;

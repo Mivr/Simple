@@ -6,7 +6,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_fuzz.h"
 
-typedef struct {
+typedef struct host_turn {
     ev_out out;
     const ev_handler *row;
     uint32_t pending;

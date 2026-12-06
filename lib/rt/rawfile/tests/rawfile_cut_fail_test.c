@@ -15,9 +15,9 @@ enum {
     BIG_FILES = 4
 };
 
-typedef enum { REFUSE_NONE = 0, REFUSE_PROBE, REFUSE_HEAD, REFUSE_BYTES } refuse_at;
+typedef enum refuse_at { REFUSE_NONE = 0, REFUSE_PROBE, REFUSE_HEAD, REFUSE_BYTES } refuse_at;
 
-typedef struct {
+typedef struct refusing {
     refuse_at where;
     ports_kfs_err_t err;
     uint32_t appends;

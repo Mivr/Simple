@@ -5,7 +5,7 @@
 
 enum { SWEEP_PROGRAM_LIST_BYTES = 1048576, SWEEP_PROGRAM_PATH_BYTES = 4096 };
 
-typedef enum { SWEEP_EXIT_OK = 0, SWEEP_EXIT_FAIL = 1, SWEEP_EXIT_USAGE = 2 } sweep_exit;
+typedef enum sweep_exit { SWEEP_EXIT_OK = 0, SWEEP_EXIT_FAIL = 1, SWEEP_EXIT_USAGE = 2 } sweep_exit;
 
 sweep_exit sweep_program(int count, char **arguments, core_buf_t *report);
 

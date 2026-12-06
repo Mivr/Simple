@@ -20,7 +20,7 @@ enum {
     BOOKS_CONVERT_PAYLOAD_BYTES = 2048
 };
 
-typedef enum {
+typedef enum books_convert_held {
     BOOKS_CONVERT_HELD_NONE = 0,
     BOOKS_CONVERT_HELD_FILE,
     BOOKS_CONVERT_HELD_READING,
@@ -33,7 +33,7 @@ typedef enum {
     BOOKS_CONVERT_HELD_LONE
 } books_convert_held;
 
-typedef struct {
+typedef struct books_convert_stage {
     uint32_t owner;
     uint8_t field;
     uint8_t open;
@@ -43,7 +43,7 @@ typedef struct {
     char text[BOOKS_CONVERT_TEXT_BYTES];
 } books_convert_stage;
 
-typedef struct {
+typedef struct books_convert_hold {
     books_convert_held held;
     uint32_t count;
     uint32_t owner;
@@ -53,7 +53,7 @@ typedef struct {
     convert_old items[BOOKS_CONVERT_ITEMS];
 } books_convert_hold;
 
-typedef struct {
+typedef struct books_convert {
     books_convert_hold hold;
     books_convert_stage stage[BOOKS_CONVERT_STAGES];
     money_invoices_state invoices;

@@ -14,7 +14,7 @@ enum { MODEL_ABSENT = 0, MODEL_GOOD, MODEL_WRONG };
 
 enum { MODEL_LIST = 0, MODEL_MARK = 1 };
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *text;
     int64_t number;
@@ -22,7 +22,7 @@ typedef struct {
     uint8_t reserved[7];
 } model_pick;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     uint8_t unknown;
     bool unknown_first;
@@ -35,7 +35,7 @@ typedef struct {
     const model_pick *note;
 } model_call;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint32_t bytes;
     unsigned char payload[NOTIFY_ANSWERED_BYTES + MODEL_TEXT_CAP];

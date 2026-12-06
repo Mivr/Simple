@@ -23,7 +23,7 @@ enum {
     HTTPS_SYSTEMS = 4
 };
 
-typedef enum {
+typedef enum https_outcome {
     HTTPS_ANSWERED = 0,
     HTTPS_UNREACHABLE,
     HTTPS_TLS,
@@ -36,7 +36,7 @@ typedef enum {
     HTTPS_AGAIN
 } https_outcome;
 
-typedef struct {
+typedef struct https_wire {
     core_str_t method;
     core_str_t host;
     core_str_t path;
@@ -45,14 +45,14 @@ typedef struct {
     core_str_t body;
 } https_wire;
 
-typedef struct {
+typedef struct https_exchange {
     const https_wire *wire;
     uint64_t deadline_ms;
     unsigned char *answer;
     size_t capacity;
 } https_exchange;
 
-typedef struct {
+typedef struct https_reply {
     uint16_t status;
     uint8_t exchanged;
     uint8_t reserved;
@@ -60,24 +60,24 @@ typedef struct {
     size_t body_len;
 } https_reply;
 
-typedef struct {
+typedef struct https_transport {
     void *context;
     https_outcome (*exchange)(void *context, const https_exchange *exchange, https_reply *reply);
 } https_transport;
 
-typedef struct {
+typedef struct https_kinds {
     uint16_t system;
     uint16_t answered_kind;
     uint16_t stored_kind;
     uint16_t reserved;
 } https_kinds;
 
-typedef struct {
+typedef struct https_sink {
     void *context;
     void (*say)(void *context, bool error, core_str_t line);
 } https_sink;
 
-typedef struct {
+typedef struct https_config {
     evhost *host;
     https_transport transport;
     https_sink sink;
@@ -90,7 +90,7 @@ typedef struct {
     uint16_t reserved[3];
 } https_config;
 
-typedef struct {
+typedef struct https_slot {
     uint16_t system;
     uint16_t reserved[3];
     uint32_t len;
@@ -98,7 +98,7 @@ typedef struct {
     unsigned char bytes[HTTPS_REQUEST_MAX];
 } https_slot;
 
-typedef struct {
+typedef struct https {
     https_config config;
     drv_inlet inlet;
     unsigned char held[HTTPS_REQUEST_MAX];

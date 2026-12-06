@@ -7,7 +7,7 @@
 
 enum { MODE_OTHER = 0, MODE_TICK, MODE_START, TICK_AT_OFFSET = 4 };
 
-typedef struct {
+typedef struct need_judge {
     evtest_need need;
     evtest_need_before before;
     evtest_scan scan;

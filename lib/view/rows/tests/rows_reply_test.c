@@ -11,7 +11,7 @@ static unsigned char over_storage[OVER_BYTES];
 static uint32_t fill_calls;
 static uint32_t fill_growth;
 
-typedef struct {
+typedef struct sized_subject {
     size_t literal_bytes;
     uint32_t numbers;
 } sized_subject;

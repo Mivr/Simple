@@ -23,7 +23,7 @@ enum {
 
 enum { SIGNIN_BENCH_RECORD_BYTES = 4096, SIGNIN_BENCH_SECOND = 1000000, SIGNIN_BENCH_TEXT = 1100 };
 
-typedef struct {
+typedef struct signin_bench_call {
     caller_check check;
     const char *kid;
     const char *email;
@@ -32,7 +32,7 @@ typedef struct {
     uint8_t reserved[7];
 } signin_bench_call;
 
-typedef struct {
+typedef struct signin_bench_record {
     _Alignas(8) unsigned char bytes[SIGNIN_BENCH_RECORD_BYTES];
     uint32_t length;
     uint32_t reserved;

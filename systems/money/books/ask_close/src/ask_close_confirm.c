@@ -13,7 +13,7 @@ static const args_keys ask_close_marks = {.names = ask_close_mark_words, .count 
 static const args_keys ask_close_kinds = {.names = ask_close_kind_words, .count = 2};
 static const char ask_close_account_text[] = "account: give an account label or id from books accounts.";
 
-typedef struct {
+typedef struct ask_close_wanted {
     books_monthend_confirm request;
     uint8_t account;
     uint8_t device;

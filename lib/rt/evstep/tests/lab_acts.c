@@ -5,7 +5,7 @@
 
 #include "lib/rt/evstep/tests/lab.h"
 
-typedef struct {
+typedef struct go_call {
     const ev_view *view;
     const probe_go *event;
     ev_out *out;

@@ -9,12 +9,12 @@
 
 enum { CAP = 128, INPUTS = 8, BYTE_VALUES = 256, SHAPES = 4 };
 
-typedef struct {
+typedef struct control_field {
     size_t offset;
     size_t size;
 } control_field;
 
-typedef struct {
+typedef struct byte_tally {
     uint32_t cases;
     uint32_t sound;
     uint32_t outside;

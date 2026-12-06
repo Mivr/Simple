@@ -14,7 +14,7 @@ static void require(bool holds) {
     if (!holds) abort();
 }
 
-typedef struct {
+typedef struct broken_value {
     size_t column;
     const char *value;
 } broken_value;

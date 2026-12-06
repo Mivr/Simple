@@ -22,20 +22,20 @@ enum {
 
 enum { BLOBS_STREAM_IDLE_MS = 120000 };
 
-typedef struct {
+typedef struct blobs_kinds {
     uint16_t system;
     uint16_t part_kind;
     uint16_t close_kind;
     uint16_t stored_kind;
 } blobs_kinds;
 
-typedef struct {
+typedef struct blobs_windows {
     uint32_t next;
     uint32_t reserved;
     _Alignas(16) unsigned char content[BLOBS_WINDOWS][BLOBS_BYTES_MAX];
 } blobs_windows;
 
-typedef struct {
+typedef struct blobs_config {
     evhost *host;
     ports_kfs_t files;
     const blobs_kinds *kinds;
@@ -45,7 +45,7 @@ typedef struct {
     uint16_t reserved[3];
 } blobs_config;
 
-typedef struct {
+typedef struct blobs_stream {
     uint64_t stream;
     uint64_t received;
     uint32_t parts;
@@ -56,14 +56,14 @@ typedef struct {
     uint32_t reserved;
 } blobs_stream;
 
-typedef struct {
+typedef struct blobs_pending {
     io_blob_stored record;
     uint16_t system;
     uint16_t kind;
     uint32_t reserved;
 } blobs_pending;
 
-typedef struct {
+typedef struct blobs {
     blobs_config config;
     blobs_kinds kinds[BLOBS_KINDS];
     blobs_stream streams[BLOBS_STREAMS];
@@ -80,7 +80,7 @@ typedef struct {
     _Alignas(16) unsigned char work[BLOBS_BYTES_MAX];
 } blobs;
 
-typedef struct {
+typedef struct blobs_put_request {
     uint16_t system;
     uint16_t kind;
     uint8_t source;

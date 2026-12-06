@@ -9,7 +9,7 @@
 #include "lib/fmt/jw/jw.h"
 #include "lib/fmt/mcp/mcp.h"
 
-typedef enum { MCPI_LEGACY = 0, MCPI_MODERN } mcpi_era_t;
+typedef enum mcpi_era_t { MCPI_LEGACY = 0, MCPI_MODERN } mcpi_era_t;
 
 enum {
     MCPI_HTTP_OK = 200,
@@ -27,7 +27,7 @@ enum {
     MCPI_INTERNAL_ERROR = -32603
 };
 
-typedef struct {
+typedef struct mcpi_call_t {
     const mcp_server_t *srv;
     const mcp_in_t *in;
     core_arena_t *scratch;
@@ -39,14 +39,14 @@ typedef struct {
     bool internal_failure;
 } mcpi_call_t;
 
-typedef struct {
+typedef struct mcpi_found_t {
     size_t toolset;
     size_t tool;
     const mcp_tool_t *row;
     void *ctx;
 } mcpi_found_t;
 
-typedef struct {
+typedef struct mcpi_frame_t {
     const json_value_t *value;
     size_t next;
 } mcpi_frame_t;

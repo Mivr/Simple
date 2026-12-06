@@ -6,19 +6,19 @@
 enum { DAY_SECONDS = 86400, HOUR_SECONDS = 3600, HALF_HOUR = 1800, WINTER = 7200, SUMMER = 10800 };
 enum { MONTHS_MENU = 9, DAYS_MENU = 10, PERSONS_MENU = 6, OFFSETS_MENU = 6, MOMENTS = 10, FAILS = -1 };
 
-typedef struct {
+typedef struct model_date {
     const char *text;
     int32_t year;
     int32_t month;
     int32_t day;
 } model_date;
 
-typedef struct {
+typedef struct model_word {
     const char *text;
     int64_t value;
 } model_word;
 
-typedef struct {
+typedef struct model_wall {
     int32_t year;
     int32_t month;
     int32_t day;
@@ -54,7 +54,7 @@ static const model_date cover_tos[] = {{NULL, 0, 0, 0},           {"\"2026-11-30
                                        {"\"2026-12-31\"", 2026, 12, 31}, {"\"2026-10-31\"", 2026, 10, 31},
                                        {"\"2026-02-30\"", 0, 0, 0}};
 
-typedef struct {
+typedef struct model_menu_of_days {
     const model_date *dates;
     uint8_t count;
 } model_menu_of_days;

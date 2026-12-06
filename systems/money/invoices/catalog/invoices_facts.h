@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include "systems/money/invoices/catalog/invoices_limits.h"
 
-typedef struct {
+typedef struct invoices_file_added {
     uint32_t invoice;
     uint32_t size;
     int64_t modified_utc;
@@ -17,7 +17,7 @@ typedef struct {
     uint8_t reserved[2];
 } invoices_file_added;
 
-typedef struct {
+typedef struct invoices_reading_set {
     uint32_t invoice;
     int32_t issued_day;
     int32_t tax_day;
@@ -46,7 +46,7 @@ typedef struct {
     uint8_t reserved[6];
 } invoices_reading_set;
 
-typedef struct {
+typedef struct invoices_corrected {
     uint32_t invoice;
     uint32_t person;
     int32_t issued_day;
@@ -73,14 +73,14 @@ typedef struct {
     uint8_t reserved[5];
 } invoices_corrected;
 
-typedef struct {
+typedef struct invoices_text_set {
     uint32_t invoice;
     uint16_t text_bytes;
     uint8_t field;
     uint8_t reserved;
 } invoices_text_set;
 
-typedef struct {
+typedef struct invoices_marked {
     uint32_t invoice;
     uint32_t person;
     uint16_t note_len;
@@ -88,7 +88,7 @@ typedef struct {
     uint8_t reserved[5];
 } invoices_marked;
 
-typedef struct {
+typedef struct invoices_payment_set {
     uint32_t invoice;
     uint32_t reference;
     uint32_t person;
@@ -97,7 +97,7 @@ typedef struct {
     uint8_t text_missing;
 } invoices_payment_set;
 
-typedef struct {
+typedef struct invoices_rejected {
     uint32_t invoice;
     uint32_t reference;
     uint16_t command;

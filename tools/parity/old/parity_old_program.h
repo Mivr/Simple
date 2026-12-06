@@ -12,7 +12,7 @@ enum {
     PARITY_OLD_CHUNK_BYTES = 65536
 };
 
-typedef enum { PARITY_OLD_EXIT_OK = 0, PARITY_OLD_EXIT_FAIL = 1, PARITY_OLD_EXIT_USAGE = 2 } parity_old_exit;
+typedef enum parity_old_exit { PARITY_OLD_EXIT_OK = 0, PARITY_OLD_EXIT_FAIL = 1, PARITY_OLD_EXIT_USAGE = 2 } parity_old_exit;
 
 parity_old_exit parity_old_program(int count, char **arguments, core_buf_t *report);
 

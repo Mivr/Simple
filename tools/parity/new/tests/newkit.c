@@ -18,7 +18,7 @@ enum {
     KIT_WHY = 1024
 };
 
-typedef struct {
+typedef struct kit_search {
     uint16_t system;
     uint16_t kind;
     newkit_record *records;

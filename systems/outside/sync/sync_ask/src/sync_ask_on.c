@@ -10,7 +10,7 @@ static const sync_ask_fn sync_ask_tools[SYNC_TOOL_COUNT] = {sync_ask_status, syn
 
 static const char sync_ask_internal_failure[] = "Failed: the sync status is not available.";
 
-typedef struct {
+typedef struct sync_ask_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

@@ -11,9 +11,9 @@
 
 enum { BENCH_ROW_KIND = 4096, BENCH_VERDICT_KIND = 4097, BENCH_FRONT_SYSTEM = 3, BENCH_FRONT_SLOT = 1 };
 
-typedef enum { BENCH_DELIVER = 1, BENCH_FOLD, BENCH_STEP } bench_how;
+typedef enum bench_how { BENCH_DELIVER = 1, BENCH_FOLD, BENCH_STEP } bench_how;
 
-typedef struct {
+typedef struct bench_record {
     declare_row row;
     unsigned char wire[DECLARE_WIRE_MAX];
 } bench_record;

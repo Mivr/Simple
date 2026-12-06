@@ -17,7 +17,7 @@
 #define BODY 3000u
 #define STACK_BYTES (256u * 1024u)
 
-typedef struct {
+typedef struct worker_t {
     posix_fs_t fs;
     const char *key;
     unsigned char tag;

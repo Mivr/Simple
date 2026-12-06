@@ -12,7 +12,7 @@ static const char amount_rule[] = "amount: give euro as a number from 0.01 to 20
 static const char total_rule[] = "total: give euro as a number from 0 to 100000 with at most two decimals.\n";
 static char arguments[ARGS_BYTES];
 
-typedef struct {
+typedef struct accepted_amount {
     const char *given;
     int32_t cents;
 } accepted_amount;

@@ -8,7 +8,7 @@
 
 enum { AREA_BYTES = 64, SCRATCH_BYTES = 48, SAMPLE_KIND = 3 * EV_SCOPE_KINDS + 9, SAMPLE_LEN = 24 };
 
-typedef struct {
+typedef struct recorder {
     _Alignas(8) unsigned char area[AREA_BYTES];
     _Alignas(8) unsigned char scratch[SCRATCH_BYTES];
     ev_out *seen_out;

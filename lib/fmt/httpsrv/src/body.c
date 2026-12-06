@@ -2,7 +2,7 @@
 
 #include "lib/fmt/httpsrv/src/internal.h"
 
-typedef struct {
+typedef struct chunk_walk_t {
     size_t pos;
     size_t framing;
     size_t decoded;

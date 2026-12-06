@@ -9,7 +9,7 @@
 
 enum { TALLY_BENCH_KINDS = 17, TALLY_BENCH_REFS = 32, TALLY_BENCH_INSTANCES = 4, TALLY_BENCH_SYSTEM = 0 };
 
-typedef struct {
+typedef struct tally_bench {
     const ev_system *systems[1];
     ev_application application;
     evplan plan;

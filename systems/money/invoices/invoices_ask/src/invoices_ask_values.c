@@ -11,7 +11,7 @@
 
 enum { INVOICES_ASK_KIND_ROOM = 8 };
 
-typedef enum {
+typedef enum invoices_ask_shape {
     INVOICES_ASK_SHAPE_TEXT,
     INVOICES_ASK_SHAPE_EIK,
     INVOICES_ASK_SHAPE_VAT,
@@ -25,12 +25,12 @@ typedef enum {
     INVOICES_ASK_SHAPE_FLAG
 } invoices_ask_shape;
 
-typedef struct {
+typedef struct invoices_ask_row {
     args_field field;
     invoices_ask_shape shape;
 } invoices_ask_row;
 
-typedef struct {
+typedef struct invoices_ask_currency_row {
     const char *code;
     uint16_t number;
 } invoices_ask_currency_row;

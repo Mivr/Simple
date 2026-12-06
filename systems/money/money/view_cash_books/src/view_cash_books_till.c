@@ -4,7 +4,7 @@
 
 #include "systems/money/money/view_cash_books/src/view_cash_books_glue.h"
 
-typedef struct {
+typedef struct view_cash_books_night {
     bool listed;
     bool imported;
     bool final;
@@ -13,7 +13,7 @@ typedef struct {
     int64_t booked_cents;
 } view_cash_books_night;
 
-typedef struct {
+typedef struct view_cash_books_totals {
     uint32_t listed;
     uint32_t pos_nights;
     uint32_t not_booked;

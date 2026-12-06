@@ -143,7 +143,7 @@ static void t_end_of_input_cuts_the_number(ctest_t *t) {
     CHECK_EQ_U64(t, err, 1);
 }
 
-typedef struct {
+typedef struct conv_case_t {
     const char *text;
     int i_ok;
     int64_t i_val;

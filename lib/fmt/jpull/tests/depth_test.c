@@ -10,7 +10,7 @@
 
 #define NELEM(a) (sizeof(a) / sizeof((a)[0]))
 
-typedef struct {
+typedef struct out_t {
     jpull_kind_t kind;   /* the last kind: JP_END or JP_ERROR */
     jpull_err_t err;
     uint64_t offset;

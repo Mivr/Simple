@@ -53,12 +53,12 @@ static void poke(size_t offset, unsigned char value) {
     payload[offset] = value;
 }
 
-typedef struct {
+typedef struct span {
     size_t first;
     size_t count;
 } span;
 
-typedef struct {
+typedef struct byte_rule {
     size_t offset;
     uint8_t high;
 } byte_rule;

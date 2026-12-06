@@ -9,7 +9,7 @@
 #include "tools/parity/cases/feedback/fbcase_bundle.h"
 #include "tools/parity/cases/feedback/fbcase_cases.h"
 
-typedef enum {
+typedef enum fbcase_old_rc {
     FBCASE_OLD_OK = 0,
     FBCASE_OLD_ARG,
     FBCASE_OLD_TEXT,
@@ -19,7 +19,7 @@ typedef enum {
     FBCASE_OLD_DUMP
 } fbcase_old_rc;
 
-typedef struct {
+typedef struct fbcase_old_work {
     golden_old_work golden;
     case_file file;
     core_buf_t text;

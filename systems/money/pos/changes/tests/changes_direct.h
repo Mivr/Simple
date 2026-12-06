@@ -9,7 +9,7 @@
 
 enum { DIRECT_RECORDS = 16, DIRECT_RECORD_BYTES = 128 };
 
-typedef struct {
+typedef struct direct_sink {
     uint16_t kinds[DIRECT_RECORDS];
     uint32_t lengths[DIRECT_RECORDS];
     unsigned char bytes[DIRECT_RECORDS][DIRECT_RECORD_BYTES];
@@ -17,7 +17,7 @@ typedef struct {
     uint32_t commits;
 } direct_sink;
 
-typedef struct {
+typedef struct direct_call {
     uint16_t kind;
     const void *payload;
     uint32_t payload_bytes;

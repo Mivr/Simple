@@ -12,7 +12,7 @@ enum { MODEL_JSON_CAP = 2048, MODEL_RECORD_CAP = 512, MODEL_SELECTORS = 12, MODE
 
 enum { MODEL_ABSENT = 0, MODEL_GOOD, MODEL_WRONG, MODEL_TEXT };
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *text;
     uint64_t number;
@@ -20,7 +20,7 @@ typedef struct {
     uint8_t reserved[7];
 } model_pick;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     bool unknown;
     bool unknown_first;
@@ -37,13 +37,13 @@ typedef struct {
     const model_pick *order;
 } model_call;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint32_t bytes;
     unsigned char payload[MODEL_RECORD_CAP];
 } model_expect;
 
-typedef struct {
+typedef struct model_removal {
     uint8_t reason;
     uint32_t group;
 } model_removal;

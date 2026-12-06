@@ -4,7 +4,7 @@
 
 #include "systems/money/books/ask_close/src/ask_close_glue.h"
 
-typedef struct {
+typedef struct ask_close_code_held {
     char bytes[BOOKS_SERIAL_MAX];
     uint8_t length;
     uint8_t reserved[7];

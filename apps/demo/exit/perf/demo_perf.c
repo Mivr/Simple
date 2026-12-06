@@ -21,7 +21,7 @@ enum {
 static const uint64_t FNV_OFFSET = 14695981039346656037ull;
 static const uint64_t FNV_PRIME = 1099511628211ull;
 
-typedef struct {
+typedef struct perf_part {
     uint16_t system;
     const char *name;
 } perf_part;

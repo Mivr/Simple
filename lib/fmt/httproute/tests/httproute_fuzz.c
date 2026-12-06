@@ -40,7 +40,7 @@ static const char *const seeds[SEED_COUNT] = {
     "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n/mcp",
 };
 
-typedef struct {
+typedef struct fuzz_input {
     core_str_t piece[PIECES_MAX];
     uint8_t count;
     uint8_t verbs;

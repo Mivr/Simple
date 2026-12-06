@@ -51,7 +51,7 @@ static void play(json_writer_t *w, const char *ops) {
     }
 }
 
-typedef struct {
+typedef struct seq_t {
     const char *ops;
     int ok;
     int done;
@@ -161,7 +161,7 @@ static void t_appends_to_existing_buffer_content(ctest_t *t) {
     CHECK(t, out_is("xx[1]"));
 }
 
-typedef struct {
+typedef struct i64_case_t {
     int64_t v;
     const char *want;
 } i64_case_t;

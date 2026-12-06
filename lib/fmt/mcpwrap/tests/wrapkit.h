@@ -21,15 +21,15 @@ enum {
     WRAPKIT_ANSWER = 262400
 };
 
-typedef enum { WRAPKIT_SAME = 0, WRAPKIT_SAME_BUT_BAD_ID, WRAPKIT_DIFFERENT } wrapkit_verdict;
+typedef enum wrapkit_verdict { WRAPKIT_SAME = 0, WRAPKIT_SAME_BUT_BAD_ID, WRAPKIT_DIFFERENT } wrapkit_verdict;
 
-typedef struct {
+typedef struct wrapkit_answer {
     bool returned;
     mcp_out_t status;
     core_str_t body;
 } wrapkit_answer;
 
-typedef struct {
+typedef struct wrapkit_scratch {
     core_arena_t arena;
     core_buf_t text;
     core_buf_t body;

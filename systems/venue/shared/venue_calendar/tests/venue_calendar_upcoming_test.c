@@ -5,7 +5,7 @@
 
 static const venue_calendar_entry *listed[VENUE_CALENDAR_EVENTS_CAP + 1];
 
-typedef struct {
+typedef struct sample {
     unsigned number;
     int64_t start;
     int64_t end;

@@ -8,7 +8,7 @@
 
 enum { FLIP_PARTS = 8 };
 
-typedef struct {
+typedef struct flip_tally {
     uint32_t wrong;
     uint64_t first_wrong;
     bool ready;

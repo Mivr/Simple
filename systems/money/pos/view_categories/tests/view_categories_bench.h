@@ -27,7 +27,7 @@ enum {
     VC_DIRECT_BYTES = 70000
 };
 
-typedef struct {
+typedef struct vc_direct_run {
     unsigned char bytes[VC_DIRECT_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -37,7 +37,7 @@ typedef struct {
     bool reserved_flag;
 } vc_direct_run;
 
-typedef struct {
+typedef struct vc_direct_input {
     const pos_answered_categories *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
@@ -45,7 +45,7 @@ typedef struct {
     bool with_scratch;
 } vc_direct_input;
 
-typedef struct {
+typedef struct vc_change_spec {
     uint32_t change;
     uint32_t rev;
     uint32_t key;
@@ -57,7 +57,7 @@ typedef struct {
     const char *name;
 } vc_change_spec;
 
-typedef struct {
+typedef struct vc_category_spec {
     uint32_t change;
     uint32_t rev;
     uint32_t group;

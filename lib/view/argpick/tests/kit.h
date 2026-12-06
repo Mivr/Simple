@@ -5,9 +5,9 @@
 
 #include "lib/view/argpick/argpick.h"
 
-typedef enum { KIT_REF = 0, KIT_CHOICE, KIT_MAP, KIT_IDS, KIT_LIST, KIT_WALK } kit_kind;
+typedef enum kit_kind { KIT_REF = 0, KIT_CHOICE, KIT_MAP, KIT_IDS, KIT_LIST, KIT_WALK } kit_kind;
 
-typedef union {
+typedef union kit_reader {
     args_rc (*ref)(args_reader *reader, const args_field *field, args_ref *value);
     args_rc (*choice)(args_reader *reader, const args_field *field, argpick_choice *value);
     args_rc (*map)(args_reader *reader, const args_field *field, argpick_map *value);
@@ -16,14 +16,14 @@ typedef union {
     args_rc (*walk)(args_reader *reader, const args_field *field, argpick_walk *value);
 } kit_reader;
 
-typedef struct {
+typedef struct kit_row {
     const char *json;
     args_rc result;
     const char *text;
     const char *value;
 } kit_row;
 
-typedef struct {
+typedef struct kit_table {
     kit_kind kind;
     kit_reader read;
     const args_field *field;

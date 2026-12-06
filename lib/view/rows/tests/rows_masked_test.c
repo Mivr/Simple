@@ -9,7 +9,7 @@
 
 enum { MASKED_STORAGE = 70100, MASKED_LENGTH_MAX = 65535, MASKED_CELL_TEXT = 3, MASKED_FLAT_CELLS = 10922 };
 
-typedef struct {
+typedef struct masked_subject {
     core_str_t text;
     uint8_t rule;
 } masked_subject;

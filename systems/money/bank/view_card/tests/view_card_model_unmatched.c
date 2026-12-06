@@ -2,7 +2,7 @@
 
 #include "systems/money/bank/view_card/tests/view_card_model.h"
 
-typedef struct {
+typedef struct page {
     uint32_t first;
     size_t listed;
     size_t suggestions_bytes;

@@ -13,14 +13,14 @@
 #include "systems/money/pos/items/items.h"
 #include "systems/money/pos/view_products/view_products.h"
 
-typedef struct {
+typedef struct view_products_subject {
     const pos_answered_products *answered;
     const items_menu *menu;
     view_products_scratch *scratch;
     core_str_t text;
 } view_products_subject;
 
-typedef struct {
+typedef struct view_products_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];
@@ -28,7 +28,7 @@ typedef struct {
 
 typedef void (*view_products_line_fn)(rows *builder, const view_products_subject *subject, uint32_t item);
 
-typedef struct {
+typedef struct view_products_run {
     const view_products_subject *subject;
     view_products_line_fn put;
     const uint32_t *ids;

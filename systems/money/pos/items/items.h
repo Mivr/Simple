@@ -17,7 +17,7 @@ enum { ITEMS_SALE_ON = 1, ITEMS_SALE_RETIRED = 2, ITEMS_SALE_DELETED = 3, ITEMS_
 
 enum { ITEMS_SYNC_ON_POS = 1, ITEMS_SYNC_WAITING = 2, ITEMS_SYNC_FAILED = 3, ITEMS_SYNC_NONE = 4 };
 
-typedef struct {
+typedef struct items_item {
     uint32_t key;
     uint32_t pos_id;
     int32_t price_cents;
@@ -34,7 +34,7 @@ typedef struct {
     char name[POS_NAME_BYTES];
 } items_item;
 
-typedef struct {
+typedef struct items_change {
     uint32_t change;
     uint32_t rev;
     uint32_t key;
@@ -50,7 +50,7 @@ typedef struct {
     char reason[POS_REASON_BYTES];
 } items_change;
 
-typedef struct {
+typedef struct items_category_entry {
     uint32_t key;
     int32_t order;
     uint32_t stand;
@@ -67,7 +67,7 @@ typedef struct {
     char reason[POS_REASON_BYTES];
 } items_category_entry;
 
-typedef struct {
+typedef struct items_categories {
     items_category_entry entries[POS_GROUPS_CAP];
     uint32_t next_key;
     uint32_t next_change;
@@ -75,7 +75,7 @@ typedef struct {
     uint32_t reserved;
 } items_categories;
 
-typedef struct {
+typedef struct items_menu {
     items_item items[POS_ITEMS_CAP];
     pos_group groups[POS_GROUPS_CAP];
     items_change changes[POS_CHANGES_CAP];
@@ -90,7 +90,7 @@ typedef struct {
     items_categories categories;
 } items_menu;
 
-typedef struct {
+typedef struct items_state {
     items_menu menu;
 } items_state;
 
@@ -112,7 +112,7 @@ _Static_assert(offsetof(items_menu, next_key) == 104448, "items_menu has no impl
 _Static_assert(offsetof(items_menu, categories) == 104480, "the category part follows the product part");
 _Static_assert(sizeof(items_menu) == 117296, "the menu selector is 117,296 bytes");
 
-typedef struct {
+typedef struct items_view {
     uint32_t key;
     uint32_t pos_id;
     uint32_t change;
@@ -130,7 +130,7 @@ typedef struct {
     core_str_t reason;
 } items_view;
 
-typedef struct {
+typedef struct items_change_info {
     uint32_t change;
     uint32_t rev;
     uint32_t key;
@@ -148,7 +148,7 @@ typedef struct {
     core_str_t reason;
 } items_change_info;
 
-typedef struct {
+typedef struct items_group_info {
     uint32_t group;
     uint32_t on_sale;
     uint32_t retired;
@@ -158,13 +158,13 @@ typedef struct {
     core_str_t name;
 } items_group_info;
 
-typedef struct {
+typedef struct items_query {
     uint32_t group;
     bool include_retired;
     core_str_t search;
 } items_query;
 
-typedef struct {
+typedef struct items_category_info {
     uint32_t group;
     uint32_t key;
     uint32_t change;

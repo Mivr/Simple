@@ -8,7 +8,7 @@
 fx_script fx_next;
 fx_seen fx_wire;
 
-typedef struct {
+typedef struct wire_copy {
     char method[OUTCALL_METHOD_MAX];
     char host[OUTCALL_HOST_MAX];
     char path[2 * CRED_PATH_MAX];

@@ -5,7 +5,7 @@ enum { H_2200 = 10, H_2300 = 11, H_0000 = 12, H_0100 = 13, H_0500 = 17, H_0600 =
 
 static contracts_night_cover g_coverage;
 
-typedef struct {
+typedef struct shift_window {
     int hour;
     int minute;
     int minutes;

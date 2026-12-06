@@ -17,7 +17,7 @@ enum {
     EVHOST_FLUSH_GROUPS = 64
 };
 
-typedef struct {
+typedef struct evhost_group {
     evhost *host;
     evstep_area area;
     uint64_t base;

@@ -44,9 +44,9 @@
 
 #include "lib/base/core/str.h"
 
-typedef enum { JLEX_MORE, JLEX_STR, JLEX_NUM, JLEX_TRUE, JLEX_FALSE, JLEX_NULL, JLEX_ERR } jlex_res_t;
+typedef enum jlex_res_t { JLEX_MORE, JLEX_STR, JLEX_NUM, JLEX_TRUE, JLEX_FALSE, JLEX_NULL, JLEX_ERR } jlex_res_t;
 
-typedef enum {
+typedef enum jlex_err_t {
     JLEX_E_SYNTAX = 1,
     JLEX_E_LIMIT = 3,
     JLEX_E_NOMEM = 4,
@@ -55,7 +55,7 @@ typedef enum {
 } jlex_err_t;
 
 /* Inline state: the caller declares it, never touches the fields. */
-typedef struct {
+typedef struct jlex_t {
     uint64_t priv_[9];
 } jlex_t;
 

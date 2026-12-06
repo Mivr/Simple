@@ -29,7 +29,7 @@ enum {
 
 static const int64_t ASK_BENCH_TIME_US = 1796378400000000;
 
-typedef struct {
+typedef struct ask_bench_book {
     unsigned char bytes[ASK_BENCH_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -38,7 +38,7 @@ typedef struct {
     uint32_t commits;
 } ask_bench_book;
 
-typedef struct {
+typedef struct ask_bench_scene {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;
@@ -47,14 +47,14 @@ typedef struct {
     uint8_t reserved[7];
 } ask_bench_scene;
 
-typedef struct {
+typedef struct ask_bench_images {
     monthend_months *months;
     bankbook_book *book;
     fiscal_book *fiscal;
     money_invoices_slice *invoices;
 } ask_bench_images;
 
-typedef struct {
+typedef struct ask_bench_record {
     const void *fixed;
     const void *tail;
     uint32_t fixed_bytes;

@@ -2,7 +2,7 @@
 
 #include "systems/money/pos/changes/src/changes_part.h"
 
-typedef struct {
+typedef struct changes_category_plan {
     uint32_t evict;
     uint32_t other;
     uint8_t problem;

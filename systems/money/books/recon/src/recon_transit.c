@@ -1,7 +1,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/recon/src/recon_part.h"
 
-typedef struct {
+typedef struct transit_view {
     int64_t transfer;
     int64_t money;
     int32_t month;

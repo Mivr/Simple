@@ -18,13 +18,13 @@ static const char fixture[] = "ALPHA_KEY=fake-alpha-secret-1\n"
                               "GAMMA_PIN=4711\n"
                               "GAMMA_PIN_HOSTS=api.example.com,delta.example\n";
 
-typedef struct {
+typedef struct walk_row {
     const char *name;
     const char *value;
     const char *hosts[ROW_HOSTS];
 } walk_row;
 
-typedef struct {
+typedef struct walk_take {
     const char *name;
     const char *host;
     const char *value;
@@ -56,7 +56,7 @@ enum {
     HOST_COUNT = sizeof every_host / sizeof every_host[0]
 };
 
-typedef struct {
+typedef struct walk_list {
     core_str_t views[WALK_MAX];
     size_t count;
     bool lookups_agree;

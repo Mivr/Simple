@@ -90,7 +90,7 @@ static void t_month_days_of_a_day_inside_a_month_is_the_length_of_that_month(cte
     CHECK_EQ_I64(t, eutime_month_days(last_day_of_2099), 31);
 }
 
-typedef struct {
+typedef struct month_walk_t {
     int32_t months;
     int32_t days;
     int32_t leap_februaries;

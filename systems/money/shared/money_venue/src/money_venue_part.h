@@ -14,7 +14,7 @@ enum {
     MONEY_VENUE_CALENDAR_NOT_FOUND = MONEY_VENUE_EVENTS_CAP
 };
 
-typedef struct {
+typedef struct money_venue_shifts_item {
     uint8_t position;
     uint8_t slot;
     uint8_t source;
@@ -25,7 +25,7 @@ typedef struct {
     int32_t pay_cents;
 } money_venue_shifts_item;
 
-typedef struct {
+typedef struct money_venue_shifts_scope {
     const money_venue_roster *roster;
     const money_venue_held *entry;
     const money_venue_defaults *defaults;
@@ -34,14 +34,14 @@ typedef struct {
     uint8_t state;
 } money_venue_shifts_scope;
 
-typedef struct {
+typedef struct money_venue_shifts_walk {
     money_venue_shifts_scope scope;
     uint8_t row;
     uint8_t head;
     uint8_t taken;
 } money_venue_shifts_walk;
 
-typedef struct {
+typedef struct money_venue_shifts_place {
     uint8_t position;
     uint8_t slot;
 } money_venue_shifts_place;

@@ -7,11 +7,11 @@
 #include "lib/fmt/claims/claims.h"
 #include "lib/fmt/jpull/jpull.h"
 
-typedef enum { WANT_STRING = 0, WANT_INTEGER, WANT_TAG } member_want_t;
+typedef enum member_want_t { WANT_STRING = 0, WANT_INTEGER, WANT_TAG } member_want_t;
 
 enum { LIST_DEPTH = 2, DECIMAL_BASE = 10, LAST_DIGIT = 9 };
 
-typedef struct {
+typedef struct member_scan_t {
     core_str_t name;
     member_want_t want;
     char *out;

@@ -8,7 +8,7 @@
 
 enum { PAYLOAD_AT = 48, TOTAL_AT = PAYLOAD_AT + 8, TIME_AT = 40 };
 
-typedef struct {
+typedef struct turn_store {
     unsigned char buffers[EVSTEP_BLOB_WINDOWS][KIT_BLOB_BYTES];
     uint32_t next;
     uint32_t calls;

@@ -23,7 +23,7 @@ enum {
     KIT_RECORDS = 64
 };
 
-typedef struct {
+typedef struct lab_kit {
     evplan plan;
     evplan_kind kinds[KIT_KINDS];
     evplan_ref refs[KIT_REFS];
@@ -44,7 +44,7 @@ typedef struct {
     _Alignas(8) unsigned char payload[KIT_INPUT_BYTES];
 } lab_kit;
 
-typedef struct {
+typedef struct kit_walk {
     uint32_t count;
     rawfile_record records[KIT_RECORDS];
 } kit_walk;

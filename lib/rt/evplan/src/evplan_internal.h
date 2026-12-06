@@ -16,22 +16,22 @@ enum {
     EVPLAN_SEATS = EV_MAX_SUBSYSTEMS * EV_MAX_INSTANCES + EV_MAX_SHARED
 };
 
-typedef enum { EVPLAN_REF_HANDLER = 0, EVPLAN_REF_FOLD, EVPLAN_REF_TARGET } evplan_ref_form;
+typedef enum evplan_ref_form { EVPLAN_REF_HANDLER = 0, EVPLAN_REF_FOLD, EVPLAN_REF_TARGET } evplan_ref_form;
 
-typedef struct {
+typedef struct evplan_seat {
     const ev_system *system;
     const ev_instance *instance;
     evwire_place place;
     uint16_t scope;
 } evplan_seat;
 
-typedef struct {
+typedef struct evplan_work {
     evplan *plan;
     bool placing;
     bool broken;
 } evplan_work;
 
-typedef struct {
+typedef struct evplan_fault {
     uint16_t system;
     uint16_t subsystem;
     uint16_t instance;
@@ -41,13 +41,13 @@ typedef struct {
     uint64_t limit;
 } evplan_fault;
 
-typedef struct {
+typedef struct evplan_query {
     const char *name;
     uint16_t subsystem;
     bool any_subsystem;
 } evplan_query;
 
-typedef struct {
+typedef struct evplan_call {
     const evplan_instance *instance;
     const ev_handler *handler;
 } evplan_call;

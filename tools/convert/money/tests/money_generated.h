@@ -6,7 +6,7 @@
 
 enum { NIGHT_HOURS = 48, LANE_HOURS = 24, NIGHTS_MAX = 64, FIGURE_LOGS = 300 };
 
-typedef struct {
+typedef struct night_view {
     int32_t night;
     uint8_t source;
     uint8_t final;
@@ -14,7 +14,7 @@ typedef struct {
     int32_t cents[NIGHT_HOURS];
 } night_view;
 
-typedef struct {
+typedef struct figures_pin {
     uint64_t digest;
     uint32_t nights;
     uint32_t logs;

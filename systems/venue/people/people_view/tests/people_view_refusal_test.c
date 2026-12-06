@@ -14,7 +14,7 @@ static bool refused(uint16_t tool, uint8_t reason, uint32_t person, const char *
     return view_bench_reply_is(&answered, "", &reply);
 }
 
-typedef struct {
+typedef struct taken_case {
     uint16_t tool;
     uint32_t person;
     uint32_t holder;

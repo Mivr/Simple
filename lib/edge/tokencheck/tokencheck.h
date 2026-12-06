@@ -22,7 +22,7 @@ enum {
     EDGETOKEN_SCRATCH_BYTES = CLAIMS_SCRATCH_BYTES + EDGETOKEN_SIGNATURE_MAX + RS256_WORK_BYTES
 };
 
-typedef enum {
+typedef enum edgetoken_verdict_t {
     EDGETOKEN_OK = 0,
     EDGETOKEN_E_ARG = 1,
     EDGETOKEN_E_CLOCK = 2,
@@ -41,7 +41,7 @@ typedef enum {
     EDGETOKEN_E_EMAIL = 15
 } edgetoken_verdict_t;
 
-typedef enum {
+typedef enum edgetoken_class_t {
     EDGETOKEN_PASS = 0,
     EDGETOKEN_FORGED = 1,
     EDGETOKEN_UNCHECKABLE = 2,
@@ -51,18 +51,18 @@ typedef enum {
 
 enum { EDGETOKEN_HAS_EXP = 1, EDGETOKEN_HAS_NBF = 2 };
 
-typedef enum {
+typedef enum edgetoken_identity_t {
     EDGETOKEN_IDENTITY_NONE = 0,
     EDGETOKEN_IDENTITY_EMAIL = 1,
     EDGETOKEN_IDENTITY_SERVICE = 2
 } edgetoken_identity_t;
 
-typedef struct {
+typedef struct edgetoken_config_t {
     core_str_t issuer;
     core_str_t audience;
 } edgetoken_config_t;
 
-typedef struct {
+typedef struct edgetoken_result_t {
     int64_t exp_utc;
     int64_t nbf_utc;
     uint16_t email_len;
@@ -75,7 +75,7 @@ typedef struct {
     char client_id[EDGETOKEN_CLIENT_ID_BYTES];
 } edgetoken_result_t;
 
-typedef struct {
+typedef struct edgetoken_input_t {
     core_str_t token;
     const signin_store *keys;
     const edgetoken_config_t *config;

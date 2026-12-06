@@ -11,25 +11,25 @@
 
 enum { CREDFX_TEMPLATE_MAX = 40000, CREDFX_OUT_ROOM = 2 * CRED_BODY_MAX };
 
-typedef struct {
+typedef struct credfx_secret {
     const char *name;
     const char *value;
     const char *host;
     bool taken;
 } credfx_secret;
 
-typedef struct {
+typedef struct credfx_store {
     const credfx_secret *secrets;
     size_t count;
     const char *host;
 } credfx_store;
 
-typedef struct {
+typedef struct credfx_template {
     unsigned char bytes[CREDFX_TEMPLATE_MAX];
     size_t len;
 } credfx_template;
 
-typedef struct {
+typedef struct credfx_filled {
     char storage[CREDFX_OUT_ROOM];
     core_buf_t buf;
     cred_filled filled;

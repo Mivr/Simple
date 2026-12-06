@@ -13,7 +13,7 @@
 
 enum { MODEL_CAP = 70000, MODEL_BUDGET = 24000, MODEL_GROUPS = 512 };
 
-typedef struct {
+typedef struct model_world {
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
     const money_bank_bank *bank;
@@ -23,19 +23,19 @@ typedef struct {
     uint32_t reserved;
 } model_world;
 
-typedef struct {
+typedef struct model_text {
     char bytes[MODEL_CAP];
     size_t len;
 } model_text;
 
-typedef struct {
+typedef struct model_group {
     uint32_t first;
     uint32_t invoices;
     uint32_t requested;
     int64_t euro_cents;
 } model_group;
 
-typedef struct {
+typedef struct model_call {
     const model_world *world;
     const invoices_answered_list *answered;
     const unsigned char *tail;

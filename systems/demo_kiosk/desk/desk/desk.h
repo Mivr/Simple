@@ -8,7 +8,7 @@
 
 enum { DESK_BITMAP_WORDS = 4, DESK_ROSTER_SYSTEMS = 16 };
 
-typedef struct {
+typedef struct desk_book {
     uint64_t forwarded[DESK_BITMAP_WORDS];
     uint64_t answered[DESK_BITMAP_WORDS];
     uint32_t waiting;
@@ -16,11 +16,11 @@ typedef struct {
     uint64_t sent[256];
 } desk_book;
 
-typedef struct {
+typedef struct desk_roster {
     uint64_t presents[DESK_ROSTER_SYSTEMS];
 } desk_roster;
 
-typedef struct {
+typedef struct desk_state {
     desk_book book;
     desk_roster roster;
 } desk_state;

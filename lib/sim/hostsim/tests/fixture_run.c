@@ -7,7 +7,7 @@
 
 static const char TOOLS_LIST[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
 
-typedef struct {
+typedef struct fix_room {
     evplan_kind kinds[FIX_TABLE_KINDS];
     evplan_ref refs[FIX_TABLE_REFS];
     evplan_instance instances[FIX_TABLE_INSTANCES];
@@ -105,7 +105,7 @@ bool fix_answer_has(uint32_t client, const char *text) {
     return answer.len > 0 && core_str_find(answer, core_str_from_cstr(text)) != CORE_NPOS;
 }
 
-typedef struct {
+typedef struct fix_count {
     uint16_t kind;
     uint32_t count;
 } fix_count;

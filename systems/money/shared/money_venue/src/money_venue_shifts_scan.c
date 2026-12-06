@@ -2,7 +2,7 @@
 
 #include "systems/money/shared/money_venue/src/money_venue_part.h"
 
-typedef struct {
+typedef struct scan_page {
     const money_venue_event *got[MONEY_VENUE_SCAN_PAGE];
     size_t count;
 } scan_page;

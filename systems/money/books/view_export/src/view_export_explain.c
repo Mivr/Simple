@@ -54,7 +54,7 @@ static void view_export_put_account_text(core_buf_t *text, const bankbook_book *
     core_buf_put_str(text, label);
 }
 
-typedef struct {
+typedef struct view_export_explaining {
     core_buf_t *text;
     const view_export_inputs *reads;
     recon_ref subject;

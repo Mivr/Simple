@@ -6,7 +6,7 @@
 
 #include "systems/money/money/ledger/tests/ledger_bench.h"
 
-typedef struct {
+typedef struct direct_sink {
     uint32_t reserves;
     uint32_t commits;
     bench_record record[BENCH_RECORDS];

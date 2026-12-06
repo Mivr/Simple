@@ -7,7 +7,7 @@
 #include "apps/club/app/club_app.h"
 #include "lib/mod/declare/declare.h"
 
-typedef struct {
+typedef struct club_rows {
     uint16_t system;
     const declare_state *state;
 } club_rows;

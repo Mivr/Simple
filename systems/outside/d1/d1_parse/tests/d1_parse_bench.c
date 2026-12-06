@@ -12,7 +12,7 @@ enum {
     BENCH_BUDGET_MS = 10000
 };
 
-typedef struct {
+typedef struct taken {
     uint16_t kind;
     uint32_t length;
     uint32_t offset;

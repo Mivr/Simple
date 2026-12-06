@@ -10,7 +10,7 @@
 
 enum { ASK_BENCH_TAIL_MAX = 65472, ASK_BENCH_RECORDS = 8, ASK_BENCH_RECORD_BYTES = 512 };
 
-typedef struct {
+typedef struct ask_bench_book {
     unsigned char bytes[ASK_BENCH_RECORDS][ASK_BENCH_RECORD_BYTES];
     uint16_t kinds[ASK_BENCH_RECORDS];
     uint32_t lengths[ASK_BENCH_RECORDS];
@@ -19,7 +19,7 @@ typedef struct {
     uint32_t scratch_bytes;
 } ask_bench_book;
 
-typedef struct {
+typedef struct ask_bench_scene {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;

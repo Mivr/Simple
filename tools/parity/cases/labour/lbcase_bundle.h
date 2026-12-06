@@ -9,7 +9,7 @@
 
 enum { LBCASE_DELTA_LINES = 16384, LBCASE_DELTA_WINDOW = 256 };
 
-typedef struct {
+typedef struct lbcase_block {
     core_str_t transcript;
     core_str_t dump;
 } lbcase_block;
@@ -17,7 +17,7 @@ typedef struct {
 bool lbcase_delta_make(core_str_t base, core_str_t dump, core_buf_t *out);
 bool lbcase_delta_apply(core_str_t base, core_str_t delta, core_buf_t *out);
 bool lbcase_bundle_put(core_buf_t *out, core_str_t case_id, const lbcase_block *block, core_str_t base);
-typedef struct {
+typedef struct lbcase_lookup {
     core_str_t bundle;
     core_str_t base;
     core_buf_t *room;

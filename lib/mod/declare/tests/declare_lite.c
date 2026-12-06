@@ -4,7 +4,7 @@
 
 enum { OUT_MAX = 16, OUT_BYTES = 8 * (DECLARE_ROW_BYTES + DECLARE_WIRE_MAX) };
 
-typedef struct {
+typedef struct lite_record {
     uint16_t kind;
     uint16_t committed;
     uint32_t offset;

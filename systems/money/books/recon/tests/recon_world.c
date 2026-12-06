@@ -4,7 +4,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/recon/tests/recon_world.h"
 
-typedef struct {
+typedef struct world_bank_line {
     int64_t amount_cents;
     int32_t booked_day;
     uint16_t currency;

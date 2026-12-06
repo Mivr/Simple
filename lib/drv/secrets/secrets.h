@@ -10,7 +10,7 @@
 
 typedef struct secrets_store secrets;
 
-typedef enum { SECRETS_OK = 0, SECRETS_E_ARG, SECRETS_E_FILE, SECRETS_E_FULL, SECRETS_E_TOO_LONG } secrets_rc;
+typedef enum secrets_rc { SECRETS_OK = 0, SECRETS_E_ARG, SECRETS_E_FILE, SECRETS_E_FULL, SECRETS_E_TOO_LONG } secrets_rc;
 
 enum { SECRETS_KEYS = 48, SECRETS_NAME_MAX = 64, SECRETS_VALUE_MAX = 4096, SECRETS_TAKEN = 8, SECRETS_HOSTS = 4 };
 
@@ -23,7 +23,7 @@ core_str_t secrets_for_host_at(const secrets *store, core_str_t host, uint16_t p
 core_str_t secrets_taken_for_host(const secrets *store, core_str_t name, core_str_t host);
 void secrets_forget(secrets *store);
 
-typedef struct {
+typedef struct secrets_slot {
     uint16_t name_len;
     uint16_t host_len;
     uint16_t value_len;

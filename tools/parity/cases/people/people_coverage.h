@@ -8,7 +8,7 @@
 
 enum { PEOPLE_COVERAGE_NAMES = 128 };
 
-typedef struct {
+typedef struct people_coverage {
     size_t names;
     size_t cases;
     size_t blocks;

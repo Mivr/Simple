@@ -22,7 +22,7 @@
 #include "tools/parity/cases/reservations/golden_pool.h"
 #include "tools/parity/cases/reservations/golden_top.h"
 
-typedef struct {
+typedef struct golden_row {
     const char *group;
     const unsigned char *bytes;
     const size_t *length;

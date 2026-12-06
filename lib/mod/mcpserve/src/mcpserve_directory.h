@@ -6,14 +6,14 @@
 
 enum { MCPSERVE_DIRECTORY_CAP = 256, MCPSERVE_DIRECTORY_EMAIL_MAX = 64, MCPSERVE_DIRECTORY_RESERVED_BYTES = 2 };
 
-typedef struct {
+typedef struct mcpserve_directory_entry {
     uint32_t person;
     uint16_t email_bytes;
     char email[MCPSERVE_DIRECTORY_EMAIL_MAX];
     uint8_t reserved[MCPSERVE_DIRECTORY_RESERVED_BYTES];
 } mcpserve_directory_entry;
 
-typedef struct {
+typedef struct mcpserve_directory {
     uint32_t count;
     uint32_t full;
     uint32_t ignored;

@@ -9,11 +9,11 @@
 
 enum { FUZZ_RECORDS = 14, FUZZ_ENTRIES = 9, FUZZ_REQUESTS = 7, FUZZ_PEOPLE = 5, FUZZ_IBANS = 4 };
 
-typedef struct {
+typedef struct fuzz_random {
     uint64_t state;
 } fuzz_random;
 
-typedef struct {
+typedef struct fuzz_extent {
     uint32_t records;
     uint32_t entries;
     uint32_t requests;

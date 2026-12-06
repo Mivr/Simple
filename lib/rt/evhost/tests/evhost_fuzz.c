@@ -30,19 +30,19 @@ enum {
 static const int64_t WALL_SECONDS_MOST = 9223372036853;
 static const uint64_t WAIT_US = (uint64_t)EVHOST_WAIT_MS * MICROSECONDS_PER_MILLISECOND;
 
-typedef struct {
+typedef struct fuzz_bytes {
     const uint8_t *data;
     size_t size;
     size_t position;
 } fuzz_bytes;
 
-typedef struct {
+typedef struct fuzz_faults {
     bool died;
     bool cheated;
     bool refusing;
 } fuzz_faults;
 
-typedef struct {
+typedef struct fuzz_ledger {
     bool delivered[KIT_RECORDS];
     uint32_t checked;
     uint32_t cursor;
@@ -50,13 +50,13 @@ typedef struct {
     uint32_t reopens;
 } fuzz_ledger;
 
-typedef struct {
+typedef struct fuzz_cut {
     uint64_t start;
     uint64_t offset;
     uint64_t length;
 } fuzz_cut;
 
-typedef struct {
+typedef struct fuzz_image {
     unsigned char bytes[IMAGE_BYTES];
     uint64_t size;
 } fuzz_image;

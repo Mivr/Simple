@@ -151,7 +151,7 @@ bool model_lookups_match(const model *held, const money_ledger_shared_ledger *st
     return links_match(held, state);
 }
 
-typedef struct {
+typedef struct slice_spec {
     uint32_t skip;
     uint32_t length;
     bool present;

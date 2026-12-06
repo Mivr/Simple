@@ -9,7 +9,7 @@
 
 enum { ILB_ANA = 1, ILB_BORIS = 2, ILB_VERA = 3, ILB_UNKNOWN = 9, ILB_HOUR_S = 3600, ILB_MINUTE_S = 60 };
 
-typedef struct {
+typedef struct ilb_file {
     uint32_t seed;
     const char *path;
     const char *drive_id;
@@ -19,7 +19,7 @@ typedef struct {
     uint8_t mime;
 } ilb_file;
 
-typedef struct {
+typedef struct ilb_reading {
     uint32_t invoice;
     const char *supplier;
     const char *number;
@@ -43,7 +43,7 @@ typedef struct {
     uint8_t confidence[INVOICES_FIELDS];
 } ilb_reading;
 
-typedef struct {
+typedef struct ilb_correction {
     uint32_t invoice;
     uint32_t person;
     uint16_t fields;
@@ -58,7 +58,7 @@ typedef struct {
     uint8_t text_missing;
 } ilb_correction;
 
-typedef struct {
+typedef struct ilb_cash_entry {
     int32_t night;
     int32_t cents;
     uint8_t direction;

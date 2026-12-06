@@ -29,7 +29,7 @@ static const char PROBE_NESTED_TEXT[] = "entry probe.nested\n"
                                         "tail records 64 8\n"
                                         "record value i64 0 8 plain\n";
 
-typedef struct {
+typedef struct entry_vector {
     const ev_entry *entry;
     const char *hash;
 } entry_vector;
@@ -47,7 +47,7 @@ static const entry_vector ENTRY_VECTORS[] = {
     {&probe_nested_entry, "78943704ef089d2a9926e231a2e5dd607d8f83e4e39706d6e96a394045bd7c8a"},
 };
 
-typedef struct {
+typedef struct head_vector {
     const ev_catalog *catalog;
     uint16_t length;
     const char *head;

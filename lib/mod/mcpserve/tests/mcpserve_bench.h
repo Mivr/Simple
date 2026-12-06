@@ -41,7 +41,7 @@ enum { BENCH_MODE_ENFORCE = 1, BENCH_MODE_LOG = 2, BENCH_IDENTITY_EMAIL = 1, BEN
 
 enum { BENCH_ANSWER_ROOM = 270000, BENCH_SECOND = 1000000 };
 
-typedef struct {
+typedef struct bench_http {
     uint64_t conn;
     caller_check check;
     const char *path;
@@ -59,7 +59,7 @@ typedef struct {
     uint8_t reserved;
 } bench_http;
 
-typedef struct {
+typedef struct bench_record {
     uint16_t kind;
     uint8_t reserved[6];
     ev_head head;

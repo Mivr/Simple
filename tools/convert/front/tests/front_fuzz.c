@@ -27,7 +27,7 @@ enum {
     FULL_ONE_IN = 16
 };
 
-typedef struct {
+typedef struct chunk {
     uint8_t operation;
     uint8_t flags;
     uint8_t first;

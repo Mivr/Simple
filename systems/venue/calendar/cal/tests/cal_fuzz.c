@@ -94,7 +94,7 @@ static void fold_stored(const uint8_t *seed) {
     require(result == EVTEST_OK || result == EVTEST_INVALID);
 }
 
-typedef struct {
+typedef struct seen_fact {
     uint16_t kind;
     uint32_t length;
     const unsigned char *bytes;

@@ -10,7 +10,7 @@
 
 enum { BOX_KINDS = 96, BOX_REFS = 160, BOX_INSTANCES = 40, BOX_GUARD = 0xA5 };
 
-typedef struct {
+typedef struct plan_box {
     evplan plan;
     evplan_kind kinds[BOX_KINDS + 2];
     evplan_ref refs[BOX_REFS + 2];

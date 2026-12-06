@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/venue/calendar/calendar_view/tests/calendar_view_bench.h"
 
-typedef struct {
+typedef struct table_row {
     uint16_t tool;
     const char *text;
 } table_row;

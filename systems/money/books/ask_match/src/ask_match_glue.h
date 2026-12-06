@@ -29,7 +29,7 @@ _Static_assert(sizeof(books_match) == ASK_MATCH_FIXED_MATCH, "the fixed part of 
 _Static_assert(sizeof(books_unmatch) == ASK_MATCH_FIXED_UNMATCH, "the fixed part of unmatch");
 _Static_assert(sizeof(books_answered) == ASK_MATCH_FIXED_ANSWERED, "the fixed part of answered_match");
 
-typedef struct {
+typedef struct ask_match_inputs {
     const bankbook_book *book;
     const recon_matches *matches;
     const money_ledger_shared_ledger *ledger;
@@ -38,7 +38,7 @@ typedef struct {
     const money_venue_venue *venue;
 } ask_match_inputs;
 
-typedef struct {
+typedef struct ask_match_run {
     const call_request *call;
     args_reader *reader;
     const ask_match_inputs *reads;
@@ -47,7 +47,7 @@ typedef struct {
     ev_out *out;
 } ask_match_run;
 
-typedef struct {
+typedef struct ask_match_plan {
     books_match request;
     books_match_member members[BOOKS_MATCH_MEMBERS_MAX];
     argpick_ids ids[ASK_MATCH_ID_LISTS];

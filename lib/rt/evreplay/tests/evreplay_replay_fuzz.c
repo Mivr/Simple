@@ -8,13 +8,13 @@
 
 enum { BASES = 5, BASE_MAX = 16384, MAX_CHANGES = 4, RAW_FILE = 0x80 };
 
-typedef struct {
+typedef struct fuzz_input {
     const uint8_t *bytes;
     size_t size;
     size_t next;
 } fuzz_input;
 
-typedef struct {
+typedef struct fuzz_base {
     unsigned char bytes[BASE_MAX];
     uint64_t size;
     kit_model model;

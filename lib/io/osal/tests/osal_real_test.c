@@ -23,7 +23,7 @@
 
 _Alignas(64) static unsigned char g_stack[2][STACK_BYTES];
 
-typedef struct {
+typedef struct shared_t {
     const ports_osal_t *os;
     ports_mutex_t mu;
     ports_cond_t cv;

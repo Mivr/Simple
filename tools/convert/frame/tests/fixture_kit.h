@@ -24,7 +24,7 @@ enum {
     KIT_FILE_MAX = 1048576
 };
 
-typedef struct {
+typedef struct kit_record {
     rawfile_type type;
     uint16_t system;
     uint64_t offset;
@@ -35,7 +35,7 @@ typedef struct {
     unsigned char copy[KIT_COPY_BYTES];
 } kit_record;
 
-typedef struct {
+typedef struct kit_old {
     uint16_t type;
     uint8_t version;
     uint32_t corr;

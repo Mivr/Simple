@@ -19,7 +19,7 @@ enum {
     MOVE_SEARCH_DAYS = 14
 };
 
-typedef struct {
+typedef struct holiday_date_t {
     uint8_t month;
     uint8_t day_of_month;
 } holiday_date_t;

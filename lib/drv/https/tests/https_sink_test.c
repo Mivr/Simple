@@ -9,7 +9,7 @@
 
 enum { SAID_BYTES = 256 };
 
-typedef struct {
+typedef struct said {
     uint32_t calls;
     bool error;
     char text[SAID_BYTES];

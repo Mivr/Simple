@@ -4,7 +4,7 @@
 
 enum { ENTRY_MOST = 6144, AMOUNT_MOST = 2000000, KINDS = 7 };
 
-typedef struct {
+typedef struct model_draft {
     money_ledger_add request;
     const char *counterparty;
     size_t counterparty_len;
@@ -16,7 +16,7 @@ typedef struct {
     bool before;
 } model_draft;
 
-typedef struct {
+typedef struct model_text_rule {
     uint8_t key;
     const char *missing;
     const char *rule;
@@ -24,7 +24,7 @@ typedef struct {
     size_t high;
 } model_text_rule;
 
-typedef struct {
+typedef struct model_kind_rule {
     uint8_t direction;
     uint8_t count;
     uint8_t categories[6];

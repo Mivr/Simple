@@ -12,7 +12,7 @@ enum { INPUT_BYTES = 28, BYTE_BITS = 8, SECONDS_DAY = 86400, MODEL_BYTES = 64, T
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-typedef struct {
+typedef struct model_civil {
     int64_t year;
     int64_t month;
     int64_t day;
@@ -136,7 +136,7 @@ static void check_words(uint64_t count, int64_t minutes) {
     require(strcmp(rendered(write_hours, &minutes), model) == 0);
 }
 
-typedef struct {
+typedef struct money_subject {
     int64_t cents;
     uint16_t currency;
 } money_subject;

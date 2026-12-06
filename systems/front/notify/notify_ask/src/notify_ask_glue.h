@@ -10,7 +10,7 @@
 #include "systems/front/notify/alerts/alerts.h"
 #include "systems/front/notify/notify_ask/notify_ask.h"
 
-typedef struct {
+typedef struct notify_ask_run {
     const call_request *call;
     args_reader *reader;
     const alerts_list *list;

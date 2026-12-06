@@ -8,7 +8,7 @@
 
 enum { MODEL_NIGHTS = 2048, MODEL_KEPT = 8192, MODEL_REQUESTS = 2048, MODEL_POOL = 131072, MODEL_REASON = 140 };
 
-typedef struct {
+typedef struct model_night {
     int32_t night;
     uint32_t sales;
     uint32_t other_sales;
@@ -21,7 +21,7 @@ typedef struct {
     int64_t not_counted_amount;
 } model_night;
 
-typedef struct {
+typedef struct model_request {
     uint32_t requested_by;
     int64_t requested_at;
     int32_t amount;
@@ -39,7 +39,7 @@ typedef struct {
     char reason[MODEL_REASON];
 } model_request;
 
-typedef struct {
+typedef struct model {
     model_night night[MODEL_NIGHTS];
     bank_cardpay_sale kept[MODEL_KEPT];
     model_request request[MODEL_REQUESTS];
@@ -56,7 +56,7 @@ typedef struct {
     uint32_t n_reason_refused;
 } model;
 
-typedef struct {
+typedef struct model_fact {
     uint16_t kind;
     uint32_t length;
     int64_t time_us;

@@ -3,7 +3,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/outside/viva/viva_parse/tests/viva_parse_fuzz.h"
 
-typedef struct {
+typedef struct host_turn {
     ev_out out;
     const ev_handler *row;
     uint32_t pending;

@@ -3,7 +3,7 @@
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
 
-typedef enum { ROWS_FORM_CELLS = 0, ROWS_FORM_FLAT, ROWS_FORM_OVERFLOW } rows_form;
+typedef enum rows_form { ROWS_FORM_CELLS = 0, ROWS_FORM_FLAT, ROWS_FORM_OVERFLOW } rows_form;
 
 static rows rows_measure(const rows_reply *reply) {
     rows counter = {.bytes = NULL, .capacity = UINT32_MAX, .counting = true};

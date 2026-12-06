@@ -4,7 +4,7 @@
 
 enum { LOG_BYTES = 262144, LOG_ENTRIES = 4096 };
 
-typedef struct {
+typedef struct log_entry {
     uint32_t start;
     uint32_t length;
     uint16_t kind;

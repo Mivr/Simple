@@ -9,7 +9,7 @@
 
 enum { STEP_FIRST = 2104, PAYLOAD_BYTES = 37, PATTERN_SEED = 0x5Bu, NEAR_OWNED_BYTE = FLIP_OWNED_AT + 2 };
 
-typedef enum { GUARD_HANDLER, GUARD_NEAR_FOLD, GUARD_LATE_FOLD } guard_kind;
+typedef enum guard_kind { GUARD_HANDLER, GUARD_NEAR_FOLD, GUARD_LATE_FOLD } guard_kind;
 
 static evstep_work guard_work;
 static unsigned char call_payload[PAYLOAD_BYTES];

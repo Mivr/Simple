@@ -43,7 +43,7 @@ enum {
     D1_PARSE_PUT_DROP, D1_PARSE_PUTS
 };
 
-typedef struct {
+typedef struct d1_parse_row {
     uint32_t seen, good, bad;
     uint16_t arrival_min;
     uint16_t text_len[D1_PARSE_TEXT_FIELDS];
@@ -58,7 +58,7 @@ typedef struct {
     char text[D1_PARSE_TEXT_ROOM];
 } d1_parse_row;
 
-typedef struct {
+typedef struct d1_parse_checked {
     bool present, valid;
     uint8_t status, party;
     uint16_t arrival_min;
@@ -66,21 +66,21 @@ typedef struct {
     uint64_t notes_hash;
 } d1_parse_checked;
 
-typedef struct {
+typedef struct d1_parse_span {
     ev_out *out;
     const d1_parse_brands *brands;
     uint32_t first_row, slice_end, resume_offset, pause_offset, element, issued;
     bool live, paused, misplaced, emit_failed;
 } d1_parse_span;
 
-typedef struct {
+typedef struct d1_parse_envelope {
     bool shape_bad, stopped, success, error_taken, result_taken, result_seen, result_failed, code_ok;
     uint8_t error_row, place, member;
     uint32_t skip_depth;
     int64_t error_code, changes;
 } d1_parse_envelope;
 
-typedef struct {
+typedef struct d1_parse_page {
     uint16_t rows, skipped, limit;
     uint8_t flags;
     bool has_prev, last_good;
@@ -91,7 +91,7 @@ typedef struct {
     uint8_t ids[D1_PARSE_MISSING_PAGE][D1_ID_BYTES];
 } d1_parse_page;
 
-typedef struct {
+typedef struct d1_parse_walker {
     jpull_t parser;
     d1_parse_span slice;
     d1_parse_envelope envelope;
@@ -106,7 +106,7 @@ typedef struct {
     char token[D1_PARSE_TOKEN_BYTES];
 } d1_parse_walker;
 
-typedef struct {
+typedef struct d1_parse_job {
     uint64_t go_seq;
     uint32_t call, retry_after_s, first_row, resume_offset;
     uint16_t operation, http_status;

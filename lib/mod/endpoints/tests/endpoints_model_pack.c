@@ -2,7 +2,7 @@
 
 #include "lib/mod/endpoints/tests/endpoints_model.h"
 
-typedef struct {
+typedef struct pack_spans {
     endpoints_text spans[MODEL_TEXTS];
 } pack_spans;
 

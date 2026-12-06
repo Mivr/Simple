@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/books/view_status/tests/view_status_bench.h"
 
-typedef struct {
+typedef struct gap_case {
     uint8_t item;
     uint8_t state;
     uint8_t code;

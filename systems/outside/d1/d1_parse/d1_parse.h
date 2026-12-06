@@ -21,7 +21,7 @@ enum {
     D1_PARSE_DRIVER_NO_ROOM, D1_PARSE_DRIVER_AGAIN
 };
 
-typedef struct {
+typedef struct d1_parse_brand {
     uint8_t outside[D1_ID_BYTES];
     uint8_t brand, name_bytes, url_bytes;
     uint8_t reserved[5];
@@ -30,13 +30,13 @@ typedef struct {
     uint8_t reserved_tail[4];
 } d1_parse_brand;
 
-typedef struct {
+typedef struct d1_parse_brands {
     d1_parse_brand brand[D1_PARSE_BRANDS_MAX];
     uint8_t count;
     uint8_t reserved[7];
 } d1_parse_brands;
 
-typedef struct {
+typedef struct d1_parse_book {
     uint64_t go_seq;
     uint32_t call, retry_after_s;
     uint16_t operation;
@@ -45,7 +45,7 @@ typedef struct {
     uint8_t arg[D1_ARG_BYTES];
 } d1_parse_book;
 
-typedef struct {
+typedef struct d1_parse_range {
     uint64_t first_seq, last_seq;
     uint16_t operation;
     uint8_t held, answered;
@@ -53,7 +53,7 @@ typedef struct {
     uint8_t arg[D1_ARG_BYTES];
 } d1_parse_range;
 
-typedef struct {
+typedef struct d1_parse_walk {
     d1_parse_book calls[D1_PARSE_CALLS];
     uint64_t active, step_first;
     d1_parse_next next;
@@ -63,11 +63,11 @@ typedef struct {
     d1_parse_range ended;
 } d1_parse_walk;
 
-typedef struct {
+typedef struct d1_parse_scratch {
     _Alignas(16) unsigned char bytes[D1_PARSE_SCRATCH_BYTES];
 } d1_parse_scratch;
 
-typedef struct {
+typedef struct d1_parse_state {
     d1_parse_walk walk;
     d1_parse_brands brands;
 } d1_parse_state;

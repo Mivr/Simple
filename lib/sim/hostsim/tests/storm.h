@@ -8,7 +8,7 @@
 
 enum { STORM_STARTS = 32, STORM_UNAVAILABLE = 503, STORM_LIMITED = 429 };
 
-typedef struct {
+typedef struct storm_starts {
     uint64_t seconds[STORM_STARTS];
     uint64_t ended[STORM_STARTS];
     uint32_t count;
@@ -17,7 +17,7 @@ typedef struct {
     uint32_t fetches;
 } storm_starts;
 
-typedef struct {
+typedef struct storm_calls {
     const char *token;
     uint64_t first_s;
     uint64_t every_s;

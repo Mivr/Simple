@@ -54,7 +54,7 @@ enum {
 
 enum { HOSTSIM_PLACE_DATA = 1, HOSTSIM_PLACE_BLOBS, HOSTSIM_PLACE_SECRETS };
 
-typedef struct {
+typedef struct hostsim_config {
     const root_config *root;
     const char *credentials;
     const char *origin;
@@ -62,7 +62,7 @@ typedef struct {
     int64_t wall_start;
 } hostsim_config;
 
-typedef struct {
+typedef struct hostsim_answer {
     core_str_t host;
     core_str_t path;
     core_str_t body;
@@ -74,32 +74,32 @@ typedef struct {
     uint32_t delay_ms;
 } hostsim_answer;
 
-typedef struct {
+typedef struct hostsim_rule {
     hostsim_answer answer;
     uint32_t used;
     uint32_t reserved;
 } hostsim_rule;
 
-typedef struct {
+typedef struct hostsim_exchange {
     uint64_t at_ms;
     uint32_t rule;
     uint32_t reserved;
 } hostsim_exchange;
 
-typedef struct {
+typedef struct hostsim_request {
     core_str_t path;
     core_str_t token;
     core_str_t headers;
     core_str_t body;
 } hostsim_request;
 
-typedef struct {
+typedef struct hostsim_chunk {
     uint64_t at_ms;
     uint32_t end;
     uint32_t reserved;
 } hostsim_chunk;
 
-typedef struct {
+typedef struct hostsim_client {
     uint64_t arrive_ms;
     uint64_t end_ms;
     uint64_t reset_ms;
@@ -119,13 +119,13 @@ typedef struct {
     unsigned char answer[HOSTSIM_ANSWER_BYTES];
 } hostsim_client;
 
-typedef struct {
+typedef struct hostsim_line {
     bool error;
     uint64_t said_ms;
     char text[HOSTSIM_LINE_BYTES];
 } hostsim_line;
 
-typedef struct {
+typedef struct hostsim {
     hostsim_config config;
     root_world world;
     root_memory memory;

@@ -150,13 +150,13 @@
 
 typedef uint64_t (*simhost_step_fn)(void *task, uint64_t now); /* returns the next wake time; never blocks across slices */
 
-typedef struct {
+typedef struct simhost_task_t {
     simhost_step_fn step;
     void *ctx;
     const char *name;
 } simhost_task_t;
 
-typedef enum {
+typedef enum simhost_rc_t {
     SIMHOST_OK = 0,
     SIMHOST_IDLE,     /* run_steps: no task with a finite wake time is left */
     SIMHOST_DEADLOCK, /* a blocking wait found nothing that could ever wake it during this call */
@@ -164,21 +164,21 @@ typedef enum {
     SIMHOST_FULL      /* no free task slot */
 } simhost_rc_t;
 
-typedef struct {
+typedef struct simhost_log_entry_t {
     uint16_t task;
     uint64_t at;
 } simhost_log_entry_t;
 
 /* Opaque caller storage. */
-typedef struct {
+typedef struct simhost_slot_t {
     uint64_t opaque_[8];
 } simhost_slot_t;
 
-typedef struct {
+typedef struct simhost_t {
     uint64_t opaque_[48];
 } simhost_t;
 
-typedef struct {
+typedef struct simhost_cfg_t {
     simclock_t *clock;      /* the program's virtual clock; the host advances it, and anyone may read it */
     uint64_t seed;          /* any value, 0 included; seeds the scheduling choices and the latency draws */
     simhost_slot_t *slots;  /* cap slots */

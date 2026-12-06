@@ -10,7 +10,7 @@
 
 enum { CALL_ROWS = 9 };
 
-typedef struct {
+typedef struct expected_rows {
     const char *const *names;
     const uint32_t *offsets;
     uint16_t count;

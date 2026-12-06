@@ -14,7 +14,7 @@ simhost_log_entry_t *fx_log(void);
 uint64_t fx_now(void);
 bool fx_init(uint64_t seed, uint64_t start_ms, uint16_t cap, uint32_t log_cap);
 uint64_t fx_fnv(const simhost_log_entry_t *e, uint32_t n);
-typedef struct {
+typedef struct script_t {
     const uint64_t *rets;
     uint32_t n, calls;
     uint64_t seen[16];
@@ -306,7 +306,7 @@ static void t_add_from_inside_a_step(ctest_t *t) {
 }
 
 /* Time never skips a pending wake time: every step of every task runs at exactly the time it asked for. */
-typedef struct { uint64_t d[6]; uint32_t i; uint64_t t[7]; } rt_t;
+typedef struct rt_t { uint64_t d[6]; uint32_t i; uint64_t t[7]; } rt_t;
 
 static uint64_t rt_step(void *ctx, uint64_t now) {
     rt_t *s = ctx;

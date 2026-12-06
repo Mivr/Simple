@@ -173,7 +173,7 @@ enum {
     RESERVATIONS_ANSWERED_BYTES = 104
 };
 
-typedef struct {
+typedef struct reservations_core {
     uint8_t reservation[RESERVATIONS_ID_BYTES];
     uint8_t event[RESERVATIONS_ID_BYTES];
     char table[RESERVATIONS_TABLE_BYTES];
@@ -193,16 +193,16 @@ typedef struct {
     uint8_t reserved[6];
 } reservations_core;
 
-typedef struct {
+typedef struct reservations_cancelled {
     uint8_t reservation[RESERVATIONS_ID_BYTES];
     int64_t cancelled_utc;
 } reservations_cancelled;
 
-typedef struct {
+typedef struct reservations_removal {
     uint8_t reservation[RESERVATIONS_ID_BYTES];
 } reservations_removal;
 
-typedef struct {
+typedef struct reservations_text_set {
     uint8_t reservation[RESERVATIONS_ID_BYTES];
     uint8_t field;
     uint8_t reserved_field;
@@ -210,14 +210,14 @@ typedef struct {
     uint32_t reserved;
 } reservations_text_set;
 
-typedef struct {
+typedef struct reservations_outside {
     uint8_t reservation[RESERVATIONS_ID_BYTES];
     int64_t updated_utc;
     uint8_t fields;
     uint8_t reserved[7];
 } reservations_outside;
 
-typedef struct {
+typedef struct reservations_requested {
     uint8_t resv[RESERVATIONS_ID_BYTES];
     uint8_t event[RESERVATIONS_ID_BYTES];
     char table[RESERVATIONS_TABLE_BYTES];
@@ -237,7 +237,7 @@ typedef struct {
     uint8_t reserved[6];
 } reservations_requested;
 
-typedef struct {
+typedef struct reservations_outcome {
     uint32_t change;
     uint8_t kind;
     uint8_t fields;
@@ -247,12 +247,12 @@ typedef struct {
     char reason[RESERVATIONS_OUTCOME_REASON_BYTES];
 } reservations_outcome;
 
-typedef struct {
+typedef struct reservations_forgotten {
     uint32_t change;
     uint32_t reserved;
 } reservations_forgotten;
 
-typedef struct {
+typedef struct reservations_rejected {
     uint8_t reservation[RESERVATIONS_ID_BYTES];
     uint32_t change;
     uint16_t command;
@@ -260,7 +260,7 @@ typedef struct {
     uint8_t field;
 } reservations_rejected;
 
-typedef struct {
+typedef struct reservations_book {
     call_request call;
     uint8_t event[RESERVATIONS_ID_BYTES];
     char table[RESERVATIONS_TABLE_BYTES];
@@ -275,7 +275,7 @@ typedef struct {
     uint16_t reserved;
 } reservations_book;
 
-typedef struct {
+typedef struct reservations_update {
     call_request call;
     uint8_t reservation[RESERVATIONS_ID_BYTES];
     char table[RESERVATIONS_TABLE_BYTES];
@@ -286,19 +286,19 @@ typedef struct {
     uint8_t reserved[2];
 } reservations_update;
 
-typedef struct {
+typedef struct reservations_cancel {
     call_request call;
     uint8_t reservation[RESERVATIONS_ID_BYTES];
     uint16_t reason_bytes;
     uint8_t reserved[6];
 } reservations_cancel;
 
-typedef struct {
+typedef struct reservations_reinstate {
     call_request call;
     uint8_t reservation[RESERVATIONS_ID_BYTES];
 } reservations_reinstate;
 
-typedef struct {
+typedef struct reservations_answered {
     call_request call;
     uint8_t reservation[RESERVATIONS_ID_BYTES];
     uint8_t event[RESERVATIONS_ID_BYTES];

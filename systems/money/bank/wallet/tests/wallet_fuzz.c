@@ -17,7 +17,7 @@ static wallet_book expected_book;
 static wallet_book final_book;
 static model_result expected;
 
-typedef struct {
+typedef struct seen_fact {
     uint16_t kind;
     uint32_t length;
     const unsigned char *bytes;

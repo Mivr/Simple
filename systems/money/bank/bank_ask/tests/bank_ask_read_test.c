@@ -25,7 +25,7 @@ static bool night_is(const char *arguments, const char *night, uint32_t offset) 
     return bench_card_is(CARD, arguments, &answered);
 }
 
-typedef struct {
+typedef struct wallet_want {
     const char *from;
     const char *last;
     uint8_t given;

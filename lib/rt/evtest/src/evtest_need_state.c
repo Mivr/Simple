@@ -8,7 +8,7 @@
 static const uint64_t hash_seed = 0xcbf29ce484222325ull;
 static const uint64_t hash_prime = 0x100000001b3ull;
 
-typedef struct {
+typedef struct need_place {
     const unsigned char *state;
     uint32_t bytes;
     uint32_t wake_at;

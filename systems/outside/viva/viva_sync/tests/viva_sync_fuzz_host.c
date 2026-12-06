@@ -8,12 +8,12 @@
 
 enum { HOST_OUTPUTS = 8, HOST_BYTES = 128, HOST_WORLDS = 3, HOUR = 3600, DAY = 86400 };
 
-typedef struct {
+typedef struct host_output {
     ev_head head;
     _Alignas(8) unsigned char payload[HOST_BYTES];
 } host_output;
 
-typedef struct {
+typedef struct host_turn {
     ev_out out;
     const ev_handler *row;
     uint32_t pending;

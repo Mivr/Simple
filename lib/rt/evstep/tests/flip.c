@@ -7,7 +7,7 @@
 
 enum { ROOM_FILL = 0xC3, NEAR_SHIFT = 1, LATE_SHIFT = 5, FAR_SHIFT = 3 };
 
-typedef struct {
+typedef struct flip_go {
     uint64_t value;
 } flip_go;
 

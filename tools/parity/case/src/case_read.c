@@ -4,7 +4,7 @@
 
 typedef bool (*case_line_reader)(case_reader *reader);
 
-typedef struct {
+typedef struct case_keyword {
     const char *keyword;
     case_line_reader read;
 } case_keyword;

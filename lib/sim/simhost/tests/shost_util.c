@@ -55,7 +55,7 @@ uint64_t fx_fnv(const simhost_log_entry_t *e, uint32_t n) {
     return h;
 }
 
-typedef struct {
+typedef struct script_t {
     const uint64_t *rets; /* value returned by call i; SLEEP after the end */
     uint32_t n, calls;
     uint64_t seen[16];    /* `now` of each call (first 16) */

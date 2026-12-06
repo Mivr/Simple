@@ -11,14 +11,14 @@
 
 enum { MODEL_CAP = 40000, MODEL_PAGE = 20, MODEL_RECENT = 604800, MODEL_BUDGET = 24000, MODEL_RESERVE = 200 };
 
-typedef struct {
+typedef struct model_text {
     char bytes[MODEL_CAP];
     size_t length;
     bool is_error;
     bool overflow;
 } model_text;
 
-typedef struct {
+typedef struct model_case {
     const feedback_answered *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
@@ -28,7 +28,7 @@ typedef struct {
     bool time_known;
 } model_case;
 
-typedef struct {
+typedef struct model_ids {
     uint32_t request[FEEDBACK_CAP];
     size_t count;
 } model_ids;

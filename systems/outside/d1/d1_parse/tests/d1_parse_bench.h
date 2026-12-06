@@ -51,7 +51,7 @@ enum {
     FX_COLS
 };
 
-typedef struct {
+typedef struct fx_row {
     const char *value[FX_COLS];
     const char *tail;
 } fx_row;
@@ -85,7 +85,7 @@ uint32_t bench_total(void);
 uint32_t bench_step_outputs(void);
 const unsigned char *bench_record(uint16_t kind, uint32_t nth, uint32_t *length, uint64_t *seq);
 bool bench_result(outcall_result *result);
-typedef struct {
+typedef struct bench_expect {
     uint16_t kind;
     uint32_t fixed_bytes;
     const void *fixed;

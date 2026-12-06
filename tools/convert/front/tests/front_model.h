@@ -6,7 +6,7 @@
 
 enum { MODEL_EVENTS = 64, MODEL_PAYLOAD_BYTES = 176, MODEL_PAYLOAD_IN = 72 };
 
-typedef struct {
+typedef struct model_event {
     uint16_t kind;
     uint32_t bytes;
     bool timed;

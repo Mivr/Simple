@@ -121,7 +121,7 @@ static uint32_t span_bytes(const char *text) {
     return text == NULL ? 0u : (uint32_t)strlen(text);
 }
 
-typedef struct {
+typedef struct fold_text {
     const char *first;
     const char *second;
     int64_t when;

@@ -30,9 +30,9 @@ _Static_assert(HTTPS_BUDGET_MAX_MS == OUTCALL_BUDGET_MAX_MS, "the budget caps ag
 _Static_assert(HTTPS_AGAIN == OUTCALL_DRIVER_OUTCOME_MAX, "the driver's outcomes are those of the record");
 _Static_assert(HTTPS_SYSTEMS < HTTPS_NO_ROW, "a row index fits a byte");
 
-typedef enum { HTTPS_OUT_PATH = 0, HTTPS_OUT_AUTH, HTTPS_OUT_BODY, HTTPS_OUTPUTS } https_output_kind;
+typedef enum https_output_kind { HTTPS_OUT_PATH = 0, HTTPS_OUT_AUTH, HTTPS_OUT_BODY, HTTPS_OUTPUTS } https_output_kind;
 
-typedef struct {
+typedef struct https_request {
     outcall_request fixed;
     core_str_t method;
     core_str_t host;
@@ -43,20 +43,20 @@ typedef struct {
     core_str_t body;
 } https_request;
 
-typedef struct {
+typedef struct https_output {
     core_buf_t buf;
     cred_filled filled;
     uint32_t forms;
 } https_output;
 
-typedef struct {
+typedef struct https_filled {
     core_str_t outputs[HTTPS_OUTPUTS];
     uint8_t failed;
     uint8_t name_len;
     char name[SECRETS_NAME_MAX];
 } https_filled;
 
-typedef struct {
+typedef struct https_call {
     https *driver;
     https_slot *slot;
     https_request request;

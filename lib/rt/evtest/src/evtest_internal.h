@@ -10,13 +10,13 @@
 
 enum { EVTEST_SYSTEM = 0 };
 
-typedef struct {
+typedef struct evtest_scan {
     uint32_t wakes;
     uint32_t visible;
     evtest_wake_record first;
 } evtest_scan;
 
-typedef struct {
+typedef struct evtest_shape {
     const ev_kind_ref *inputs;
     uint16_t input_count;
     uint32_t step_bytes;

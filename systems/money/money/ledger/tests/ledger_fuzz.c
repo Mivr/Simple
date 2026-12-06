@@ -14,13 +14,13 @@ enum { STORED_MAX = 12, REQUESTS_MAX = 3, TEXT_BYTES = 800, KIT_ONE_IN = 16 };
 static const uint32_t fnv_basis = 2166136261u;
 static const uint32_t fnv_prime = 16777619u;
 
-typedef struct {
+typedef struct reader {
     const uint8_t *data;
     size_t size;
     size_t place;
 } reader;
 
-typedef struct {
+typedef struct text_pair {
     char counterparty[TEXT_BYTES + 1];
     char note[TEXT_BYTES + 1];
 } text_pair;

@@ -30,7 +30,7 @@ enum {
     MODEL_REQUESTS = 64
 };
 
-typedef struct {
+typedef struct chunk {
     uint8_t operation;
     uint8_t flags;
     uint8_t first;
@@ -47,7 +47,7 @@ static const uint16_t STORED[RAW_OPS] = {
     OLD_CONTRACTS_PLANNED_SET,
 };
 
-typedef struct {
+typedef struct expectation {
     bool used;
     bool title_cut;
     bool body_cut;
@@ -55,7 +55,7 @@ typedef struct {
     uint16_t body;
 } expectation;
 
-typedef struct {
+typedef struct pool_model {
     uint32_t requests;
     uint32_t comments;
     uint64_t body;

@@ -7,7 +7,7 @@
 endpoints_model model_table;
 char model_pool[MODEL_POOL_BYTES];
 
-typedef struct {
+typedef struct model_case {
     const bench_record *record;
     declare_view view;
     model_row *target;

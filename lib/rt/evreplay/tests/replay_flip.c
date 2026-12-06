@@ -8,7 +8,7 @@
 enum { MAX_RECORDS = 512, TIME_AT = 40, PAYLOAD_AT = 48, BODY_AT = 16, OPEN_HEAD_BYTES = 16 };
 enum { SYSTEM_HEAD_BYTES = 64, POSITION_AT = 48, CATALOG_BYTES = 40, ROUTE_BYTES = 16, SINCE_AT = 8 };
 
-typedef struct {
+typedef struct flip_record {
     rawfile_type type;
     uint64_t offset;
     uint32_t size;

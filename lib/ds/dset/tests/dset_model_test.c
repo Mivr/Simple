@@ -12,7 +12,7 @@
 #define MAXCAP 1000u
 #define UMAX UINT64_MAX
 
-typedef struct {
+typedef struct md_t {
     dset_slot_t heap[MAXCAP];
     uint16_t pos[MAXCAP];
     dset_t d;

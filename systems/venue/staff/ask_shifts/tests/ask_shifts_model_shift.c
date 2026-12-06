@@ -6,7 +6,7 @@
 
 enum { NOON = 720, MINUTE = 60, DAY_MINUTES = 1440, NAME_TEXT = 96, NOTES_FULL = 512 };
 
-typedef struct {
+typedef struct model_shift {
     shifts_event event;
     uint32_t person;
     uint8_t position;

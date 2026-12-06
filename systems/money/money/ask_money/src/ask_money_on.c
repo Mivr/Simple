@@ -10,7 +10,7 @@ static const ask_money_fn ask_money_tools[MONEY_TOOLS_OF_MONEY] = {ask_money_get
 
 static const char ask_money_internal_failure[] = "the money data is not available.";
 
-typedef struct {
+typedef struct ask_money_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

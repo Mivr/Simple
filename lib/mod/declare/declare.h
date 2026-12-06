@@ -23,7 +23,7 @@ enum {
 
 enum { DECLARE_WAIT_BYTES = 56, DECLARE_WAIT_RESERVED_BYTES = 6, DECLARE_PROGRESS_BYTES = 21568 };
 
-typedef struct {
+typedef struct declare_wait {
     uint8_t hash[DECLARE_HASH_BYTES];
     uint64_t seq;
     uint32_t left_s;
@@ -36,18 +36,18 @@ typedef struct {
     uint8_t reserved[DECLARE_WAIT_RESERVED_BYTES];
 } declare_wait;
 
-typedef struct {
+typedef struct declare_progress {
     call_address own;
     uint32_t reserved;
     declare_wait rows[DECLARE_PLACES];
 } declare_progress;
 
-typedef struct {
+typedef struct declare_state {
     declare_table table;
     declare_progress progress;
 } declare_state;
 
-typedef struct {
+typedef struct declare_scratch {
     unsigned char wire[DECLARE_WIRE_MAX];
 } declare_scratch;
 

@@ -6,7 +6,7 @@
 
 enum { REOPEN_TORN_BYTES = 40 };
 
-typedef struct {
+typedef struct death_plan {
     uint32_t point;
     uint32_t seen;
     uint64_t fsyncs;

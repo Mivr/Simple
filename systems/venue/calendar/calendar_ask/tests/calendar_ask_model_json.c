@@ -102,7 +102,7 @@ void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL
     call->offset = pick(offsets, sizeof offsets / sizeof offsets[0], selectors[7]);
 }
 
-typedef struct {
+typedef struct model_writer {
     char *json;
     size_t capacity;
     size_t used;

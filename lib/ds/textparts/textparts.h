@@ -9,7 +9,7 @@
 
 enum { TEXTPARTS_OWNER_BYTES = 16, TEXTPARTS_PART_BYTES = 52, TEXTPARTS_MAX_PARTS = 255 };
 
-typedef struct {
+typedef struct textparts_part_t {
     uint8_t owner[TEXTPARTS_OWNER_BYTES];
     uint8_t field;
     uint8_t part;
@@ -21,13 +21,13 @@ typedef struct {
 _Static_assert(sizeof(textparts_part_t) == 72, "a part fills one 72-byte event payload");
 _Static_assert(offsetof(textparts_part_t, text) == 20, "textparts_part_t has no implicit padding");
 
-typedef struct {
+typedef struct textparts_state_t {
     uint16_t len;
     uint8_t next_part;
     uint8_t n_parts;
 } textparts_state_t;
 
-typedef enum { TEXTPARTS_MORE = 0, TEXTPARTS_COMPLETE, TEXTPARTS_REFUSED } textparts_rc_t;
+typedef enum textparts_rc_t { TEXTPARTS_MORE = 0, TEXTPARTS_COMPLETE, TEXTPARTS_REFUSED } textparts_rc_t;
 
 size_t textparts_count(core_str_t text);
 

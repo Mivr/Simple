@@ -105,7 +105,7 @@ bool case_capture_take(const case_file *file, uint32_t step_index, core_str_t re
     return true;
 }
 
-typedef struct {
+typedef struct substitution {
     const case_file *file;
     const case_values *values;
     core_buf_t *out;

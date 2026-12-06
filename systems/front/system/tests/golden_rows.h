@@ -16,12 +16,12 @@
 
 enum { GOLDEN_VALUE_BYTES = 64 };
 
-typedef struct {
+typedef struct golden_file {
     const unsigned char *bytes;
     size_t length;
 } golden_file;
 
-typedef struct {
+typedef struct golden_key {
     const char *name;
     size_t nth;
 } golden_key;

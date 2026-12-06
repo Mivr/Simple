@@ -23,7 +23,7 @@ enum {
     REPLY_ANSWER_BYTES = 262400
 };
 
-typedef struct {
+typedef struct reply_call {
     mcpserve_pending pending;
     uint64_t opened_seq;
     uint64_t envelope_seq;
@@ -37,7 +37,7 @@ typedef struct {
     unsigned char tail[MCPSERVE_PENDING_TAIL_MAX];
 } reply_call;
 
-typedef struct {
+typedef struct reply_calls {
     uint64_t starts;
     uint64_t stash_conn;
     uint64_t stash_seq;
@@ -48,7 +48,7 @@ typedef struct {
     reply_call calls[REPLY_CALLS_MAX];
 } reply_calls;
 
-typedef struct {
+typedef struct reply_scratch {
     _Alignas(16) unsigned char arena[REPLY_ARENA_BYTES];
     char text[REPLY_TEXT_BYTES];
     char body[REPLY_BODY_BYTES];

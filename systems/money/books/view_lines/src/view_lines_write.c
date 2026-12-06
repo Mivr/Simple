@@ -106,7 +106,7 @@ static void view_lines_put_recorded(rows *builder, const bankbook_book *book, co
     rows_literal(builder, ".\n");
 }
 
-typedef struct {
+typedef struct view_lines_sentence {
     const char *start;
     const char *middle;
 } view_lines_sentence;

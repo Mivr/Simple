@@ -15,7 +15,7 @@ enum { MENU_ORACLE_REFUSE = 0, MENU_ORACLE_ADMIT = 1, MENU_ORACLE_FAIL = 2 };
 
 enum { MENU_TALLY_ADD = 0, MENU_TALLY_SHOW = 1, MENU_KIOSK_PING = 2, MENU_FAR_AWAY = 3 };
 
-typedef struct {
+typedef struct menu_tool_row {
     const char *name;
     const char *title;
     const char *description;
@@ -26,13 +26,13 @@ typedef struct {
     uint8_t reserved;
 } menu_tool_row;
 
-typedef struct {
+typedef struct menu_action_row {
     const char *family;
     const char *name;
     const char *tool;
 } menu_action_row;
 
-typedef struct {
+typedef struct menu_oracle_mode {
     uint8_t admit;
     uint8_t is_error;
     uint8_t reserved[6];

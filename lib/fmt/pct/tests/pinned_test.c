@@ -8,7 +8,7 @@
 #include "ctest/ctest.h"
 #include "lib/fmt/pct/pct.h"
 
-typedef struct {
+typedef struct input_row {
     const char *bytes;
     size_t length;
 } input_row;
@@ -23,7 +23,7 @@ static const input_row INPUTS[] = {
     {"~~~~\xe9", 5},
 };
 
-typedef struct {
+typedef struct result_row {
     size_t input;
     size_t capacity;
     url_status_t status;

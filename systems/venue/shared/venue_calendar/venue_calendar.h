@@ -21,7 +21,7 @@ enum {
     VENUE_CALENDAR_STATUS_PUBLISHED = 1
 };
 
-typedef struct {
+typedef struct venue_calendar_entry {
     calendar_event_set core;
     char name[VENUE_CALENDAR_TEXT];
     char slug[VENUE_CALENDAR_TEXT];
@@ -30,19 +30,19 @@ typedef struct {
     uint8_t reserved[7];
 } venue_calendar_entry;
 
-typedef struct {
+typedef struct venue_calendar_brand {
     uint8_t brand;
     uint8_t reserved[3];
     char name[VENUE_CALENDAR_BRAND_NAME];
     char url_base[VENUE_CALENDAR_BRAND_URL];
 } venue_calendar_brand;
 
-typedef struct {
+typedef struct venue_calendar_series_entry {
     uint8_t series_id[VENUE_CALENDAR_ID_BYTES];
     char name[VENUE_CALENDAR_TEXT];
 } venue_calendar_series_entry;
 
-typedef struct {
+typedef struct venue_calendar_calendar {
     venue_calendar_entry events[VENUE_CALENDAR_EVENTS_CAP];
     venue_calendar_brand brands[VENUE_CALENDAR_BRANDS_CAP];
     venue_calendar_series_entry series[VENUE_CALENDAR_SERIES_CAP];
@@ -52,16 +52,16 @@ typedef struct {
     uint32_t reserved;
 } venue_calendar_calendar;
 
-typedef struct {
+typedef struct venue_calendar_state {
     venue_calendar_calendar calendar;
 } venue_calendar_state;
 
-typedef struct {
+typedef struct venue_calendar_span {
     int64_t from_utc;
     int64_t to_utc;
 } venue_calendar_span;
 
-typedef struct {
+typedef struct venue_calendar_filter {
     int64_t now_utc;
     uint8_t brand;
     uint8_t reserved[7];

@@ -46,7 +46,7 @@ enum {
     VIEW_LINES_MEMBERS_WALKED = 32
 };
 
-typedef struct {
+typedef struct view_lines_scratch {
     uint32_t order[BOOKS_LINES_MAX];
     uint32_t matches[RECON_SUBJECT_MATCHES_MAX];
     uint32_t reserved;

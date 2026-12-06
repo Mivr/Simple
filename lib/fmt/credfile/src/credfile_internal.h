@@ -7,7 +7,7 @@
 
 #include "lib/fmt/credfile/credfile.h"
 
-typedef enum {
+typedef enum credfile_why {
     CREDFILE_WHY_CARRIAGE_RETURN = 0,
     CREDFILE_WHY_NOT_KEY_VALUE,
     CREDFILE_WHY_TOO_MANY,
@@ -25,7 +25,7 @@ typedef enum {
     CREDFILE_WHY_COUNT
 } credfile_why;
 
-typedef struct {
+typedef struct credfile_place {
     uint64_t number;
     core_str_t key;
 } credfile_place;

@@ -39,7 +39,7 @@ static void push(direct_sink *sink, uint16_t kind, const void *bytes, uint32_t l
     sink->reserves++;
 }
 
-typedef struct {
+typedef struct prediction {
     direct_sink *sink;
     money_sales_shared_sales *after;
 } prediction;

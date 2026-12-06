@@ -9,7 +9,7 @@
 
 enum { CRED_REGION_NONE = 0, CRED_REGION_MIXED, CRED_REGION_DIGITS, CRED_UNIT_MAX = 4 };
 
-typedef struct {
+typedef struct cred_window {
     uint64_t mixed_key;
     uint64_t hex_key;
     uint64_t decimal_key;
@@ -21,7 +21,7 @@ typedef struct {
     uint8_t reserved[4];
 } cred_window;
 
-typedef struct {
+typedef struct cred_unit {
     unsigned char bytes[CRED_UNIT_MAX];
     uint8_t count;
     uint8_t reserved[3];

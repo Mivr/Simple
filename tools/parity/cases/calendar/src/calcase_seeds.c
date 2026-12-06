@@ -5,7 +5,7 @@
 
 enum { LOG_HEADER_BYTES = 32, LOG_RECORD_BYTES = 104 };
 
-typedef struct {
+typedef struct world_row {
     calcase_seed seed;
     void (*build)(void);
 } world_row;

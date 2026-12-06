@@ -9,7 +9,7 @@ void evcat_report_set(evcat_report *report, evcat_rc result, uint16_t field, boo
     report->in_tail = in_tail;
 }
 
-typedef struct {
+typedef struct field_part {
     const ev_field *fields;
     uint64_t bytes;
     uint16_t count;

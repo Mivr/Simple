@@ -5,7 +5,7 @@
 
 enum { BOTH = EDGETOKEN_HAS_EXP | EDGETOKEN_HAS_NBF };
 
-typedef struct {
+typedef struct expected_row {
     edgefx_token_t token;
     edgetoken_verdict_t verdict;
     uint8_t times;

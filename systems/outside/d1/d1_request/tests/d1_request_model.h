@@ -9,7 +9,7 @@
 
 enum { MODEL_BODY_ROOM = 40960 };
 
-typedef struct {
+typedef struct model_request {
     char body[MODEL_BODY_ROOM];
     size_t len;
     size_t params;

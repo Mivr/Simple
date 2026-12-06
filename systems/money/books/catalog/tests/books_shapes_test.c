@@ -11,7 +11,7 @@
 
 enum { EVENT_BYTES_MAX = 65536, HEAD_BYTES = 32, CALL_ROWS = 9 };
 
-typedef struct {
+typedef struct entry_shape {
     const char *name;
     uint32_t fixed;
     ev_tail_form tail;

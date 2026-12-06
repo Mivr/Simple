@@ -1,7 +1,7 @@
 #ifndef LIB_EDGE_TOKENCHECK_TESTS_EDGEFX_TOKENS_H
 #define LIB_EDGE_TOKENCHECK_TESTS_EDGEFX_TOKENS_H
 
-typedef enum {
+typedef enum edgefx_token_t {
     EDGEFX_OK_2048,
     EDGEFX_OK_4096,
     EDGEFX_OK_AUD_STRING,

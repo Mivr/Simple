@@ -20,29 +20,29 @@ enum {
     BENCH_LATER_NIGHTS = 10
 };
 
-typedef struct {
+typedef struct bench_record {
     uint16_t kind;
     uint32_t length;
     _Alignas(8) unsigned char bytes[BENCH_RECORD_BYTES];
 } bench_record;
 
-typedef struct {
+typedef struct bench_entry {
     money_ledger_add add;
     const char *counterparty;
     const char *note;
 } bench_entry;
 
-typedef struct {
+typedef struct bench_void {
     money_ledger_void voiding;
     const char *reason;
 } bench_void;
 
-typedef struct {
+typedef struct bench_count {
     money_ledger_count count;
     const char *note;
 } bench_count;
 
-typedef struct {
+typedef struct bench_fact {
     uint32_t entry;
     uint8_t flags;
     uint8_t text_missing;

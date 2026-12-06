@@ -6,7 +6,7 @@
 
 enum { TALLY_FOREIGN_BENCH_FRONT = 0, TALLY_FOREIGN_BENCH_TALLY = 1, TALLY_FOREIGN_BENCH_ROUTES = 2 };
 
-typedef struct {
+typedef struct tally_foreign_bench {
     ev_system tally;
     ev_system front;
     ev_subsystem front_subsystem;

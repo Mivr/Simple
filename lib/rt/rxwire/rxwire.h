@@ -83,7 +83,7 @@
 #define RXW_NONE 0xFFFFu
 
 /* The reactor emit buffer: `ev` has room for `cap` events; `n` of them are filled. */
-typedef struct {
+typedef struct rx_emit_t {
     ev_t *ev;
     uint8_t n;
     uint8_t cap;
@@ -92,7 +92,7 @@ typedef struct {
 typedef void (*rx_fold_fn)(void *slice, const ev_t *e);
 typedef void (*rx_react_fn)(const void *const *slices, const ev_t *e, rx_emit_t *out);
 
-typedef struct {
+typedef struct rx_fold_desc_t {
     uint8_t slice;
     const uint16_t *in;
     uint8_t n_in;
@@ -100,7 +100,7 @@ typedef struct {
     const char *name;
 } rx_fold_desc_t;
 
-typedef struct {
+typedef struct rx_reactor_desc_t {
     const uint16_t *in;
     uint8_t n_in;
     const uint8_t *reads;
@@ -113,7 +113,7 @@ typedef struct {
     const char *name;
 } rx_reactor_desc_t;
 
-typedef struct {
+typedef struct rx_wiring_t {
     const ev_type_t *types;
     uint16_t n_types;
     const rx_fold_desc_t *folds;
@@ -123,7 +123,7 @@ typedef struct {
     uint8_t n_slices;
 } rx_wiring_t;
 
-typedef enum {
+typedef enum rxwire_err_t {
     RXW_OK = 0,
     RXW_UNDECLARED_TYPE,
     RXW_RANK_CYCLE,
@@ -136,7 +136,7 @@ typedef enum {
     RXW_ARG
 } rxwire_err_t;
 
-typedef struct {
+typedef struct rxwire_report_t {
     rxwire_err_t err;
     uint16_t type;
     uint16_t fold;

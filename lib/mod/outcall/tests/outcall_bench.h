@@ -26,7 +26,7 @@ enum { OUTCALL_BENCH_SYSTEM = 3 };
 
 enum { OUTCALL_BENCH_LEDGER = 64 };
 
-typedef struct {
+typedef struct outcall_bench_want_line {
     uint32_t call;
     uint16_t service;
     uint8_t ended_unsure;
@@ -38,7 +38,7 @@ typedef struct {
     uint64_t last_go_seq;
 } outcall_bench_want_line;
 
-typedef struct {
+typedef struct outcall_bench_ledger {
     outcall_bench_want_line lines[OUTCALL_BENCH_LEDGER];
     uint32_t count;
     uint32_t go_not_from_tick;

@@ -4,7 +4,7 @@
 
 enum { COUNTS_SHOWN = 16 };
 
-typedef struct {
+typedef struct moved_count {
     uint32_t count;
     int64_t now;
     bool follows;

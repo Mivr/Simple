@@ -137,7 +137,7 @@ void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL
     call->door = euro(selectors[10]);
 }
 
-typedef struct {
+typedef struct model_writer {
     char *json;
     size_t capacity;
     size_t used;

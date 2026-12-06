@@ -17,7 +17,7 @@ enum {
     ASK_BENCH_SERIES_MARK = 0x5e
 };
 
-typedef struct {
+typedef struct ask_bench_book {
     unsigned char bytes[ASK_BENCH_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -27,7 +27,7 @@ typedef struct {
     bool without_state;
 } ask_bench_book;
 
-typedef struct {
+typedef struct ask_bench_scene {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;

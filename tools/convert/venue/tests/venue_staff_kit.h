@@ -10,7 +10,7 @@
 
 enum { ST_NOW = 1767200000, ST_SINCE = 1767100000, ST_DECIDED = 1767150000 };
 
-typedef struct {
+typedef struct st_stage_shape {
     uint8_t series;
     uint8_t first;
     uint8_t count;

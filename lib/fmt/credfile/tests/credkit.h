@@ -8,7 +8,7 @@
 
 enum { CREDKIT_ROOM = CREDFILE_BYTES + 64, CREDKIT_WHY_BYTES = 512 };
 
-typedef struct {
+typedef struct credkit_refusal {
     const char *text;
     const char *why;
     const char *hidden;

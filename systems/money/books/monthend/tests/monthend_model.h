@@ -8,18 +8,18 @@
 
 enum { MODEL_RECORDS = 3, MODEL_VALID = 0, MODEL_SAME = 254 };
 
-typedef struct {
+typedef struct model_record {
     uint16_t kind;
     uint32_t length;
     unsigned char bytes[SINK_RECORD_BYTES];
 } model_record;
 
-typedef struct {
+typedef struct model_output {
     model_record record[MODEL_RECORDS];
     uint32_t count;
 } model_output;
 
-typedef struct {
+typedef struct model_input {
     uint16_t kind;
     const void *payload;
     int64_t time_us;

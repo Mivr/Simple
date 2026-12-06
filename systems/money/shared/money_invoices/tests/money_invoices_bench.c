@@ -27,7 +27,7 @@ static unsigned char bench_ring[BENCH_RING][BENCH_RING_BYTES];
 static uint32_t bench_ring_next;
 enum { BENCH_LOG_FACTS = 128 };
 
-typedef struct {
+typedef struct bench_logged_fact {
     uint16_t kind;
     uint32_t length;
     int64_t time_us;

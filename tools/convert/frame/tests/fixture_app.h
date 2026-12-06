@@ -26,24 +26,24 @@ enum {
     FIXTURE_STEP_BYTES = 2048
 };
 
-typedef struct {
+typedef struct fixture_call {
     uint32_t person;
     uint16_t toolset;
     uint16_t tool;
 } fixture_call;
 
-typedef struct {
+typedef struct fixture_note {
     uint64_t key;
     int32_t amount;
     uint32_t mark;
 } fixture_note;
 
-typedef struct {
+typedef struct fixture_figure {
     uint64_t count;
     int64_t total;
 } fixture_figure;
 
-typedef struct {
+typedef struct fixture_book {
     uint64_t calls;
     uint64_t noted;
     int64_t total;
@@ -52,7 +52,7 @@ typedef struct {
     uint64_t starts;
 } fixture_book;
 
-typedef struct {
+typedef struct fixture_wall {
     uint64_t calls;
     uint64_t posted;
     uint64_t noted;

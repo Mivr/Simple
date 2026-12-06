@@ -12,7 +12,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { HEADER_BYTES = 48, CALL_AT = 16, RAW_CAP = 600, SYSTEM_BITS = 4 };
 
-typedef struct {
+typedef struct fuzz_case {
     call_request call;
     unsigned char tail[MODEL_JSON_CAP];
     uint32_t tail_bytes;
@@ -54,7 +54,7 @@ static void shape_call(fuzz_case *current, const uint8_t *data, bool forced) {
     if ((data[0] & 0x80u) == 0u || forced) current->call.args_bytes = current->tail_bytes;
 }
 
-typedef struct {
+typedef struct skew {
     size_t offset;
     size_t bytes;
     uint32_t value;

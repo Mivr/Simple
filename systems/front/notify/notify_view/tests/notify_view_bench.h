@@ -21,12 +21,12 @@ enum {
     VB_CONN = 0x11223344
 };
 
-typedef struct {
+typedef struct view_bench_reply {
     bool is_error;
     const char *text;
 } view_bench_reply;
 
-typedef struct {
+typedef struct view_bench_raise {
     uint16_t kind;
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
     int32_t night;
@@ -35,7 +35,7 @@ typedef struct {
     const char *title;
 } view_bench_raise;
 
-typedef struct {
+typedef struct view_bench_run {
     unsigned char bytes[VB_DIRECT_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;

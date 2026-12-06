@@ -3,7 +3,7 @@
 
 #include "systems/money/pos/changes/tests/changes_model.h"
 
-typedef struct {
+typedef struct model_plan {
     unsigned problem;
     uint32_t other;
     uint32_t key;

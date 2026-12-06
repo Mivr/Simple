@@ -4,7 +4,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_report/src/view_report_glue.h"
 
-typedef struct {
+typedef struct week_walk {
     const view_report_subject *subject;
     view_report_week *totals;
     int32_t monday;
@@ -12,7 +12,7 @@ typedef struct {
     int64_t cursor_utc;
 } week_walk;
 
-typedef struct {
+typedef struct period_walk {
     const view_report_subject *subject;
     const staff_contract *contract;
     const contracts_range *period;

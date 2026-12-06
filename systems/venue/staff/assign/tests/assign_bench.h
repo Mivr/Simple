@@ -33,7 +33,7 @@ enum {
 
 static const int64_t BENCH_NOW = 1830000000;
 
-typedef struct {
+typedef struct bench_put {
     uint8_t position;
     uint8_t slot;
     uint32_t person;

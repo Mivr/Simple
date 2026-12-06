@@ -9,13 +9,13 @@
 
 enum { FUZZ_STORED_MAX = 12, FUZZ_TEXT_MAX = 160 };
 
-typedef struct {
+typedef struct fuzz_reader {
     const uint8_t *data;
     size_t size;
     size_t place;
 } fuzz_reader;
 
-typedef struct {
+typedef struct fuzz_ask {
     bank_payreq_request request;
     char text[FUZZ_TEXT_MAX];
     uint32_t tail_bytes;

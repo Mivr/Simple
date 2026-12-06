@@ -8,23 +8,23 @@
 
 enum { MODEL_RECORDS = 72, MODEL_RECORD_BYTES = 200, MODEL_TEXT = 130 };
 
-typedef struct {
+typedef struct model_record {
     uint16_t kind;
     uint32_t length;
     unsigned char bytes[MODEL_RECORD_BYTES];
 } model_record;
 
-typedef struct {
+typedef struct model_output {
     model_record record[MODEL_RECORDS];
     uint32_t count;
 } model_output;
 
-typedef struct {
+typedef struct model_span {
     uint32_t bytes;
     unsigned char text[MODEL_TEXT];
 } model_span;
 
-typedef struct {
+typedef struct model_case {
     const venue_people_people *people;
     const people_seed *seed;
     call_request call;

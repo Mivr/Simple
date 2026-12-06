@@ -7,24 +7,24 @@
 
 enum { MODEL_MEMBERS = 4, MODEL_TEXT_CAP = 512, MODEL_JSON_CAP = 2048 };
 
-typedef struct {
+typedef struct model_piece {
     const char *json;
     const char *bytes;
     bool string;
 } model_piece;
 
-typedef struct {
+typedef struct model_member {
     const model_piece *key;
     const model_piece *value;
 } model_member;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     uint8_t count;
     model_member members[MODEL_MEMBERS];
 } model_call;
 
-typedef struct {
+typedef struct model_answer {
     bool broken;
     uint8_t outcome;
     uint8_t systems;

@@ -26,7 +26,7 @@ enum {
     VIEW_REPORT_SECONDS_DAY = 86400
 };
 
-typedef struct {
+typedef struct view_report_subject {
     const staff_answered_report *answered;
     const contracts_book *book;
     const shifts_roster *roster;
@@ -42,20 +42,20 @@ typedef struct {
     int32_t tonight;
 } view_report_subject;
 
-typedef struct {
+typedef struct view_report_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];
 } view_report_plan;
 
-typedef struct {
+typedef struct view_report_range {
     int32_t first_month;
     int32_t last_month;
     int32_t from_day;
     int32_t to_day;
 } view_report_range;
 
-typedef struct {
+typedef struct view_report_page {
     rows mark;
     size_t offset;
     size_t index;
@@ -63,7 +63,7 @@ typedef struct {
     size_t not_shown;
 } view_report_page;
 
-typedef struct {
+typedef struct view_report_run {
     const view_report_subject *subject;
     rows *builder;
     view_report_page page;
@@ -72,7 +72,7 @@ typedef struct {
     size_t n_findings;
 } view_report_run;
 
-typedef struct {
+typedef struct view_report_item {
     int64_t start_utc;
     int64_t end_utc;
     uint32_t person;
@@ -84,31 +84,31 @@ typedef struct {
     uint8_t event[STAFF_ID_BYTES];
 } view_report_item;
 
-typedef struct {
+typedef struct view_report_window {
     int64_t from_utc;
     int64_t to_utc;
 } view_report_window;
 
-typedef struct {
+typedef struct view_report_week {
     int32_t worked;
     int32_t converted;
     int64_t longest_rest_s;
 } view_report_week;
 
-typedef struct {
+typedef struct view_report_undeclared {
     uint32_t shifts;
     int32_t worked;
     int32_t first_night;
 } view_report_undeclared;
 
-typedef struct {
+typedef struct view_report_takings {
     uint32_t receipts;
     int64_t cents;
 } view_report_takings;
 
 typedef void (*view_report_visit_fn)(void *context, const view_report_item *item);
 
-typedef struct {
+typedef struct view_report_scan {
     const view_report_subject *subject;
     uint32_t person;
     view_report_window window;

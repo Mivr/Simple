@@ -6,7 +6,7 @@
 
 enum { ENTRY_SLOTS = 6144, NIGHTS_SLOTS = 1024, BUDGET = 24000, RESERVE = 128 };
 
-typedef struct {
+typedef struct flow_sums {
     int64_t in_cents;
     int64_t out_cents;
     uint32_t in_entries;
@@ -18,7 +18,7 @@ typedef struct {
     uint32_t entries[3][7][11];
 } flow_sums;
 
-typedef struct {
+typedef struct night_view {
     bool listed;
     bool imported;
     bool final;
@@ -122,7 +122,7 @@ static size_t put_cells(size_t used) {
     return used;
 }
 
-typedef struct {
+typedef struct count_tally {
     uint32_t bands[4];
     uint32_t booked;
     uint32_t matched;
@@ -222,7 +222,7 @@ static size_t put_night(size_t used, int64_t night, const night_view *figures) {
     return model_put(expected, model_cents(expected, used, difference), "\n");
 }
 
-typedef struct {
+typedef struct till_totals {
     uint32_t listed;
     uint32_t pos_nights;
     uint32_t not_booked;
@@ -263,7 +263,7 @@ static till_totals gather_till(const model_state *state, const money_answered_ca
     return sums;
 }
 
-typedef struct {
+typedef struct till_page {
     size_t used;
     uint32_t shown;
 } till_page;

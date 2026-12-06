@@ -13,7 +13,7 @@
 
 enum { SHIFTS_SLOT_MAX = 255, SHIFTS_MICROSECONDS = 1000000, SHIFTS_SCAN_PAGE = 48, SHIFTS_SCAN_SHORTEST_S = 86400 };
 
-typedef struct {
+typedef struct shifts_problem {
     uint8_t reason;
     uint8_t position;
     uint8_t slot;
@@ -21,7 +21,7 @@ typedef struct {
     uint32_t holder;
 } shifts_problem;
 
-typedef struct {
+typedef struct shifts_request {
     const call_request *call;
     const uint8_t *subject;
     uint8_t command;

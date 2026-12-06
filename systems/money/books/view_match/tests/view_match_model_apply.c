@@ -2,7 +2,7 @@
 
 #include "systems/money/books/view_match/tests/view_match_model.h"
 
-typedef struct {
+typedef struct pick_t {
     rules_item item;
     rules_plan plan;
     planner_outcome outcome;
@@ -95,7 +95,7 @@ static void head_text(const model_state *state, const books_answered *answered, 
     model_put(" not made.\n");
 }
 
-typedef struct {
+typedef struct day_facts {
     int32_t first_day;
     const recon_match *held;
 } day_facts;

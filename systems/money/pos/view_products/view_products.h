@@ -22,7 +22,7 @@ enum {
 
 enum { VIEW_PRODUCTS_TEXT_BUDGET = 24000, VIEW_PRODUCTS_CLOSING_RESERVE = 128 };
 
-typedef struct {
+typedef struct view_products_scratch {
     uint32_t keys[POS_ITEMS_CAP];
 } view_products_scratch;
 

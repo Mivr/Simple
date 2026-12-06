@@ -26,7 +26,7 @@ enum {
     BOOKS_RECEIPT_AFTER_START_S = 28800
 };
 
-typedef struct {
+typedef struct books_book {
     unsigned char bytes[BOOKS_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -34,7 +34,7 @@ typedef struct {
     uint32_t commits;
 } books_book;
 
-typedef struct {
+typedef struct books_entry {
     const char *date;
     int32_t night;
     uint8_t direction;
@@ -54,7 +54,7 @@ typedef struct {
     uint16_t note_bytes;
 } books_entry;
 
-typedef struct {
+typedef struct books_count {
     const char *date;
     int32_t night;
     int32_t counted_cents;
@@ -68,14 +68,14 @@ typedef struct {
     const char *note;
 } books_count;
 
-typedef struct {
+typedef struct books_receipt {
     uint8_t reg;
     uint8_t kind;
     int32_t cash_cents;
     int32_t card_cents;
 } books_receipt;
 
-typedef struct {
+typedef struct books_direct {
     const char *tail;
     uint32_t tail_bytes;
     bool without_scratch;
@@ -118,7 +118,7 @@ evtest_rc books_deliver(const money_answered_cash_books *answered, const char *t
 evtest_rc books_deliver_bytes(const money_answered_cash_books *answered, const unsigned char *tail, uint32_t length);
 bool books_rendered(core_str_t *text, bool *is_error);
 bool books_render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error);
-typedef struct {
+typedef struct books_raw {
     uint16_t kind;
     uint32_t fixed_bytes;
     uint32_t tail_bytes;

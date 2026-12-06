@@ -12,7 +12,7 @@ static bool summarised(uint32_t person) {
     return bench_put(&contract);
 }
 
-typedef struct {
+typedef struct shift_window {
     int hour;
     int minutes;
     bool fixed;

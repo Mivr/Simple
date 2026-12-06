@@ -6,14 +6,14 @@
 
 #include "systems/money/bank/cardpay/tests/cardpay_fuzz.h"
 
-typedef struct {
+typedef struct model_result {
     uint32_t count;
     uint16_t kind;
     uint32_t length;
     _Alignas(8) unsigned char bytes[FUZZ_RECORD_BYTES];
 } model_result;
 
-typedef struct {
+typedef struct model_night {
     const money_bank_bank *bank;
     const money_sales_shared_sales *sales;
     int32_t night;

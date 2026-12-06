@@ -21,7 +21,7 @@ enum {
 
 extern const char devices_not_available[];
 
-typedef struct {
+typedef struct devices_capture {
     unsigned char bytes[DEVICES_CAPTURE_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -30,7 +30,7 @@ typedef struct {
     uint32_t commits;
 } devices_capture;
 
-typedef struct {
+typedef struct devices_direct {
     const unsigned char *tail;
     uint32_t tail_bytes;
     bool without_fiscal;
@@ -38,7 +38,7 @@ typedef struct {
     bool without_sales;
 } devices_direct;
 
-typedef struct {
+typedef struct devices_device_seed {
     const char *label;
     const char *serial;
     const char *memory;
@@ -50,7 +50,7 @@ typedef struct {
     const char *until;
 } devices_device_seed;
 
-typedef struct {
+typedef struct devices_report_seed {
     uint8_t device;
     uint8_t kind;
     uint8_t source;
@@ -66,7 +66,7 @@ typedef struct {
     uint8_t z_count;
 } devices_report_seed;
 
-typedef struct {
+typedef struct devices_sale {
     const char *night;
     uint8_t register_kind;
     bool refund;

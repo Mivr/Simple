@@ -10,7 +10,7 @@ static void open_menu(ctest_t *test) {
     CHECK(test, ask_bench_menu_of_old_fixture());
 }
 
-typedef struct {
+typedef struct arg_case {
     uint16_t tool;
     const char *args;
     const char *answer;

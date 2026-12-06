@@ -14,7 +14,7 @@ enum { KINDS = 8192, REFS = 8192, INSTANCES = 16, STEP_BYTES = 65536, SINK_BYTES
 
 static const int64_t FOLD_TIME_US = 1790000000000000;
 
-typedef struct {
+typedef struct direct_event {
     ev_head head;
     uint32_t offset;
     bool committed;

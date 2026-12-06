@@ -14,7 +14,7 @@ enum {
     HISTORY_COUNTS = 40
 };
 
-typedef enum { STEP_HISTORY, STEP_LEMONS, STEP_FRIDAY, STEP_PAYOUT, STEP_FEE, STEP_VOID, STEP_REPLACE, STEP_SATURDAY,
+typedef enum story_step { STEP_HISTORY, STEP_LEMONS, STEP_FRIDAY, STEP_PAYOUT, STEP_FEE, STEP_VOID, STEP_REPLACE, STEP_SATURDAY,
                STEP_COUNT } story_step;
 
 static const char lemons_line[] =

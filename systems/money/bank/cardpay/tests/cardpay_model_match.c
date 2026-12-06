@@ -186,7 +186,7 @@ static bool fiscal_pairs_agree(const cardpay_match *match) {
     return left == match->fiscal_left && left_cents == match->fiscal_left_cents;
 }
 
-typedef struct {
+typedef struct model_pairs {
     uint16_t viva[CARDPAY_NIGHT_SALES_MAX];
     uint16_t fiscal[CARDPAY_NIGHT_RECEIPTS_MAX];
 } model_pairs;

@@ -32,7 +32,7 @@ enum {
     VIEW_RECORDS_ARG_NAME_SHOWN = 64
 };
 
-typedef struct {
+typedef struct view_records_scratch {
     contracts_finding findings[VIEW_RECORDS_FINDINGS_CAP];
     shifts_person_shift mine[VIEW_RECORDS_MINE_CAP];
     uint16_t order[VIEW_RECORDS_MINE_CAP];

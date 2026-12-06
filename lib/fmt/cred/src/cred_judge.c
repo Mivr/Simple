@@ -13,7 +13,7 @@ enum {
     LEAD_TWO = 0xC0
 };
 
-typedef struct {
+typedef struct cred_plain_result {
     uint8_t state;
     uint64_t number;
     core_str_t text;

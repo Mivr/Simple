@@ -10,7 +10,7 @@ enum {
     EDGETOKEN_WORK_AT = EDGETOKEN_VALUE_AT + EDGETOKEN_SIGNATURE_MAX
 };
 
-typedef struct {
+typedef struct edgetoken_job_t {
     core_str_t token;
     claims_parts_t parts;
     const signin_store *keys;
@@ -29,7 +29,7 @@ _Static_assert(EDGETOKEN_WORK_AT + RS256_WORK_BYTES == EDGETOKEN_SCRATCH_BYTES, 
 _Static_assert(EDGETOKEN_WORK_AT % 16 == 0, "the work memory keeps the scratch alignment");
 _Static_assert(sizeof((signin_store){0}.issuer) == SIGNIN_HOST_MAX, "the stored issuer holds at most 253 bytes");
 
-typedef struct {
+typedef struct edgetoken_member_t {
     claims_segment_t segment;
     const char *name;
     size_t cap;

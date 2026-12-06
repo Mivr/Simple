@@ -22,7 +22,7 @@ enum {
     CALCASE_NEW_REPLAY_BYTES = 9437184
 };
 
-typedef enum {
+typedef enum calcase_new_rc {
     CALCASE_NEW_OK = 0,
     CALCASE_NEW_ARG,
     CALCASE_NEW_TEXT,
@@ -32,7 +32,7 @@ typedef enum {
     CALCASE_NEW_DUMP
 } calcase_new_rc;
 
-typedef struct {
+typedef struct calcase_new_work {
     parity_new_runner runner;
     simfs_t files;
     simfs_t old_files;

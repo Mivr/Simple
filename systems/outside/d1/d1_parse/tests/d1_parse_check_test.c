@@ -9,7 +9,7 @@ enum { ROW_NONE, ROW_ACTIVE, ROW_CANCELLED, ROW_INVALID, ROW_OTHER };
 
 static const char notes[] = "Тиха маса в ъгъла";
 
-typedef struct {
+typedef struct cell {
     uint8_t row;
     uint8_t verdict;
     const char *reason;

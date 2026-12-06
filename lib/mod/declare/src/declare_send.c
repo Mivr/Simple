@@ -4,7 +4,7 @@
 
 #include "lib/mod/declare/src/declare_glue.h"
 
-typedef struct {
+typedef struct declare_work {
     const declare_table *table;
     const declare_progress *progress;
     ev_out *out;

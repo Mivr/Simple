@@ -37,7 +37,7 @@ enum {
 
 static const int64_t BENCH_NOW = 1830000000;
 
-typedef struct {
+typedef struct bench_shift_spec {
     unsigned event;
     const char *night;
     int start_hour;
@@ -48,31 +48,31 @@ typedef struct {
     bool fixed;
 } bench_shift_spec;
 
-typedef struct {
+typedef struct bench_output {
     uint16_t kind;
     uint32_t len;
     int64_t time_us;
     unsigned char bytes[320];
 } bench_output;
 
-typedef struct {
+typedef struct bench_payload {
     const void *fixed;
     uint32_t fixed_bytes;
     const void *tail;
     uint32_t tail_bytes;
 } bench_payload;
 
-typedef struct {
+typedef struct bench_place {
     uint8_t position;
     uint8_t slot;
 } bench_place;
 
-typedef struct {
+typedef struct bench_hour_slot {
     uint8_t lane;
     uint8_t hour;
 } bench_hour_slot;
 
-typedef struct {
+typedef struct bench_approval {
     staff_approve request;
     const staff_schedule_row *rows;
     int64_t decided_s;

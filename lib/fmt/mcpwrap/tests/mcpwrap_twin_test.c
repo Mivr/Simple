@@ -4,7 +4,7 @@
 #include "lib/fmt/mcpwrap/mcpwrap.h"
 #include "lib/fmt/mcpwrap/tests/wrapkit.h"
 
-typedef struct {
+typedef struct twin_case {
     const char *version;
     const char *method;
     const char *name;

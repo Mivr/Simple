@@ -91,7 +91,7 @@ static void t_a_report_refused_for_a_mirrored_device_says_printed_only(ctest_t *
                                  "Refused: bar-1 is mirrored through the POS; its reports are printed, not summed. Nothing changed.\n"));
 }
 
-typedef struct {
+typedef struct refused_case {
     uint8_t reason;
     uint8_t kind;
     uint8_t source;

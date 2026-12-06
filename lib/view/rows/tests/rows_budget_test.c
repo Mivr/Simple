@@ -27,7 +27,7 @@ enum {
     NIGHT_COMPARED_BYTES = 192452
 };
 
-typedef struct {
+typedef struct night_line {
     char identity[NIGHT_ID_BYTES];
     char table[NIGHT_TABLE_BYTES];
     uint16_t arrival;
@@ -36,7 +36,7 @@ typedef struct {
     core_str_t name;
 } night_line;
 
-typedef struct {
+typedef struct night_event {
     char identity[NIGHT_ID_BYTES];
     char starts[NIGHT_TIME_BYTES];
     const char *name;
@@ -44,21 +44,21 @@ typedef struct {
     const night_line *lines;
 } night_event;
 
-typedef struct {
+typedef struct night_subject {
     const char *day;
     uint32_t event_count;
     const night_event *events;
     uint64_t offset;
 } night_subject;
 
-typedef struct {
+typedef struct night_walk {
     uint64_t offset;
     uint64_t position;
     uint64_t resume;
     bool stopped;
 } night_walk;
 
-typedef struct {
+typedef struct night_view {
     rows *builder;
     night_walk walk;
 } night_view;
@@ -188,7 +188,7 @@ static void night_fill(rows *builder, const void *subject) {
     night_view_closing(&view, total);
 }
 
-typedef struct {
+typedef struct oracle_run {
     core_buf_t *text;
     night_walk walk;
 } oracle_run;

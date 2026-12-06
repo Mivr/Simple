@@ -2,7 +2,7 @@
 
 #include "systems/venue/calendar/calendar_ask/tests/calendar_ask_model.h"
 
-typedef struct {
+typedef struct model_result {
     calendar_answered answered;
     const char *text;
 } model_result;

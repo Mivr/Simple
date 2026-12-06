@@ -10,11 +10,11 @@
 
 enum { CRED_SIGHTS = 2, CRED_SEEN_MAX = 0xFF };
 
-typedef enum { CRED_KEY_DIFFERENT, CRED_KEY_PLAIN, CRED_KEY_ESCAPED } cred_key_match;
+typedef enum cred_key_match { CRED_KEY_DIFFERENT, CRED_KEY_PLAIN, CRED_KEY_ESCAPED } cred_key_match;
 
-typedef enum { CRED_VALUE_OTHER, CRED_VALUE_STRING, CRED_VALUE_NUMBER } cred_value_type;
+typedef enum cred_value_type { CRED_VALUE_OTHER, CRED_VALUE_STRING, CRED_VALUE_NUMBER } cred_value_type;
 
-typedef struct {
+typedef struct cred_sighting {
     uint32_t start[CRED_SIGHTS];
     uint32_t bytes[CRED_SIGHTS];
     uint8_t type[CRED_SIGHTS];
@@ -23,7 +23,7 @@ typedef struct {
     bool escaped;
 } cred_sighting;
 
-typedef struct {
+typedef struct cred_ruleset {
     cred_rule rules[CRED_ALL_RULES];
     cred_sighting sightings[CRED_ALL_RULES];
     uint8_t count;
@@ -31,13 +31,13 @@ typedef struct {
     uint8_t plains;
 } cred_ruleset;
 
-typedef struct {
+typedef struct cred_piece {
     core_str_t text;
     uint16_t symbols;
     uint8_t offset[CRED_PLAIN_TEXT_MAX];
 } cred_piece;
 
-typedef struct {
+typedef struct cred_run {
     uint64_t bytes;
     uint64_t digits;
     uint64_t hexes;

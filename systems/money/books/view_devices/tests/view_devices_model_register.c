@@ -3,7 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/view_devices/tests/view_devices_model.h"
 
-typedef struct {
+typedef struct problems {
     bool any;
 } problems;
 

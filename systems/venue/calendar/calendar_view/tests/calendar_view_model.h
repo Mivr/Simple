@@ -9,14 +9,14 @@
 
 enum { VM_CAP = 70000, VM_TEXT_LIMIT = 32768 };
 
-typedef struct {
+typedef struct vm_result {
     char text[VM_CAP];
     size_t used;
     bool is_error;
     bool too_long;
 } vm_result;
 
-typedef struct {
+typedef struct vm_input {
     const calendar_answered *answered;
     const venue_calendar_calendar *calendar;
     int64_t time_us;

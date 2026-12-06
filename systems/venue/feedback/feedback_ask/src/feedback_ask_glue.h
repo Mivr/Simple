@@ -13,19 +13,19 @@
 
 enum { FEEDBACK_ASK_BUILT_BYTES = 128, FEEDBACK_ASK_ANY_STATUS = 0 };
 
-typedef struct {
+typedef struct feedback_ask_run {
     const call_request *call;
     args_reader *reader;
     const requests_book *book;
     ev_out *out;
 } feedback_ask_run;
 
-typedef struct {
+typedef struct feedback_ask_texts {
     core_str_t first;
     core_str_t second;
 } feedback_ask_texts;
 
-typedef struct {
+typedef struct feedback_ask_word {
     const char *word;
     uint8_t status;
     uint8_t number;

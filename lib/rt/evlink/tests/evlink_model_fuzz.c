@@ -10,7 +10,7 @@
 
 enum { MAX_OPERATIONS = 16, OPERATIONS = 8 };
 
-typedef enum { FAULT_NONE = 0, FAULT_DUPLICATE, FAULT_SKIP, FAULT_BYTE, FAULT_KIND, FAULT_TIME, FAULTS } fault_kind;
+typedef enum fault_kind { FAULT_NONE = 0, FAULT_DUPLICATE, FAULT_SKIP, FAULT_BYTE, FAULT_KIND, FAULT_TIME, FAULTS } fault_kind;
 
 static kit_host g_host;
 static kit_host g_replay;

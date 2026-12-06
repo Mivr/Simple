@@ -3,7 +3,7 @@
 
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 
-typedef struct {
+typedef struct range_state {
     const shifts_reader *reader;
     venue_calendar_span span;
     shifts_event *out;
@@ -62,7 +62,7 @@ size_t shifts_events_between(const shifts_reader *reader, const venue_calendar_s
     return range.count;
 }
 
-typedef struct {
+typedef struct mine_state {
     const shifts_roster *roster;
     shifts_query query;
     shifts_person_shift *out;

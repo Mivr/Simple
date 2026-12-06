@@ -12,25 +12,25 @@
 #include "systems/money/books/books_labels/books_labels.h"
 #include "systems/money/books/view_devices/view_devices.h"
 
-typedef struct {
+typedef struct view_devices_inputs {
     const fiscal_book *fiscal;
     const monthend_months *months;
     const money_sales_shared_sales *sales;
 } view_devices_inputs;
 
-typedef struct {
+typedef struct view_devices_subject {
     const books_answered *answered;
     view_devices_inputs reads;
     core_str_t text;
 } view_devices_subject;
 
-typedef struct {
+typedef struct view_devices_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[6];
 } view_devices_plan;
 
-typedef struct {
+typedef struct view_devices_refusal {
     uint8_t object;
     uint8_t reason;
     uint8_t device;
@@ -39,12 +39,12 @@ typedef struct {
     int32_t month_day;
 } view_devices_refusal;
 
-typedef struct {
+typedef struct view_devices_problems {
     rows *builder;
     bool any;
 } view_devices_problems;
 
-typedef struct {
+typedef struct view_devices_scope {
     const view_devices_inputs *reads;
     int32_t month;
     uint8_t register_kind;

@@ -6,7 +6,7 @@
 
 enum { SECONDS_MINUTE = 60, FIELD_WORDS = 7 };
 
-typedef struct {
+typedef struct reservations_view_field_word {
     uint8_t bit;
     const char *word;
 } reservations_view_field_word;

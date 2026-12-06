@@ -9,7 +9,7 @@
 
 enum { SMALL_PERSONS = 8, SMALL_SPELLINGS = 12, WIDE_PERSONS = 700, WIDE_EMAILS = 800, START_ONE_IN = 150, GONE_ONE_IN = 8 };
 
-typedef struct {
+typedef struct run {
     uint32_t state;
     uint32_t starts;
     uint32_t persons;

@@ -24,7 +24,7 @@ enum {
     RNG_SEED = 17
 };
 
-typedef struct {
+typedef struct read_state {
     int count;
     bool overflow;
 } read_state;

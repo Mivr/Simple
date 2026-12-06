@@ -14,13 +14,13 @@ enum {
     PEOPLE_GROUPS = 10
 };
 
-typedef enum { PEOPLE_SEED_EMPTY = 0, PEOPLE_SEED_FULL = 1 } people_seed;
+typedef enum people_seed { PEOPLE_SEED_EMPTY = 0, PEOPLE_SEED_FULL = 1 } people_seed;
 
-typedef enum { PEOPLE_FROM_FILE = 1, PEOPLE_FROM_SWEEP = 2, PEOPLE_FROM_SWEEP_TYPICAL = 3 } people_origin;
+typedef enum people_origin { PEOPLE_FROM_FILE = 1, PEOPLE_FROM_SWEEP = 2, PEOPLE_FROM_SWEEP_TYPICAL = 3 } people_origin;
 
-typedef enum { PEOPLE_COMPARE_STEPS = 1, PEOPLE_COMPARE_TOOLS_LIST = 2 } people_compare;
+typedef enum people_compare { PEOPLE_COMPARE_STEPS = 1, PEOPLE_COMPARE_TOOLS_LIST = 2 } people_compare;
 
-typedef struct {
+typedef struct people_case_def {
     const char *group;
     people_seed seed;
     people_origin origin;

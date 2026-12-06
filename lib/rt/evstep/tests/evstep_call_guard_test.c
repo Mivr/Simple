@@ -9,7 +9,7 @@
 
 enum { CALL_SEQ = 100, EARLIER_BYTES = EV_RECORD_EVENT_OVERHEAD + sizeof(probe_go) };
 
-typedef struct {
+typedef struct call_plan {
     uint16_t act;
     uint16_t arg;
     bool check_states;

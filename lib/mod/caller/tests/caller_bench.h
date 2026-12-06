@@ -20,7 +20,7 @@ enum {
     CALLER_BENCH_NOBODY = 0
 };
 
-typedef struct {
+typedef struct caller_bench_record {
     unsigned char bytes[CALLER_KNOWN_BYTES + CALLER_EMAIL_MAX + 8];
     uint32_t length;
 } caller_bench_record;

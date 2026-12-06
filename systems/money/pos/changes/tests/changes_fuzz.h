@@ -10,7 +10,7 @@
 
 enum { FUZZ_HEADER_BYTES = 8, FUZZ_RECORD_BYTES = 24, FUZZ_RECORDS_MAX = 12, FUZZ_INPUTS_MAX = 3, FUZZ_PAYLOAD_BYTES = 256, FUZZ_VARIANTS = 5 };
 
-typedef struct {
+typedef struct fuzz_input {
     uint16_t kind;
     uint32_t bytes;
 } fuzz_input;

@@ -18,7 +18,7 @@ enum { ASK_LABOUR_RULE_BITS = 32 };
 
 _Static_assert(CONTRACTS_APPROVALS_CAP == 240 && CONTRACTS_ROWS_CAP == 8192, "the full text says 240 and 8192");
 
-typedef struct {
+typedef struct ask_labour_breaks {
     uint32_t kept;
     uint32_t rules;
 } ask_labour_breaks;

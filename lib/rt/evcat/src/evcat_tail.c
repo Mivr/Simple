@@ -3,7 +3,7 @@
 
 #include "lib/rt/evcat/src/evcat_internal.h"
 
-typedef struct {
+typedef struct role_tally {
     uint32_t parts;
     uint32_t counts;
 } role_tally;

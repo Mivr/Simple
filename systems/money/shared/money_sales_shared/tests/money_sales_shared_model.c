@@ -7,7 +7,7 @@
 
 enum { OFFSET_S = 7200, NIGHTS = 1024, RING = 4096, ROWS = 160, LAST_REJECT_NIGHT_REASON = 5 };
 
-typedef struct {
+typedef struct model_night {
     int32_t night;
     uint8_t source;
     uint8_t dropped;
@@ -16,7 +16,7 @@ typedef struct {
     int64_t door_total;
 } model_night;
 
-typedef struct {
+typedef struct model_row {
     bool used;
     money_sales_receipt receipt;
 } model_row;

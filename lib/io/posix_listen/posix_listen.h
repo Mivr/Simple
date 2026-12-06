@@ -156,7 +156,7 @@
 #define PLIS_MAX_CONN 4u /* accepted connections held at once */
 #define PLIS_BACKLOG 4   /* the backlog passed to the seam's listen */
 
-typedef struct {
+typedef struct plis_sys_t {
     int64_t (*socket)(void *ctx);
     int64_t (*reuse_addr)(void *ctx, int fd);
     int64_t (*bind)(void *ctx, int fd, const uint8_t ip[4], uint16_t port);
@@ -173,12 +173,12 @@ typedef struct {
 /* The real libc table. */
 extern const plis_sys_t plis_sys_libc;
 
-typedef enum { PLIS_OK = 0, PLIS_AGAIN, PLIS_NET, PLIS_ARG, PLIS_INUSE } plis_rc_t;
+typedef enum plis_rc_t { PLIS_OK = 0, PLIS_AGAIN, PLIS_NET, PLIS_ARG, PLIS_INUSE } plis_rc_t;
 
-typedef enum { PLIS_READABLE = 1, PLIS_WRITABLE = 2 } plis_want_t;
+typedef enum plis_want_t { PLIS_READABLE = 1, PLIS_WRITABLE = 2 } plis_want_t;
 
 /* Caller-provided storage (<= 128 bytes). Treat the fields as opaque; use only the functions. */
-typedef struct {
+typedef struct plis_t {
     const plis_sys_t *sys;
     void *sys_ctx;
     int32_t lfd;                /* the listener fd, -1 when not listening */

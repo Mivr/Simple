@@ -11,13 +11,13 @@
 
 enum { POKES = 6, KEY = 11, GROUP = 3, CHANGE = 5 };
 
-typedef struct {
+typedef struct poke {
     uint8_t offset;
     uint8_t bytes;
     uint32_t value;
 } poke;
 
-typedef struct {
+typedef struct pos_case {
     uint16_t old_type;
     uint16_t kind;
     uint8_t bytes;

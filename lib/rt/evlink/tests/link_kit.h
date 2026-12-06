@@ -18,7 +18,7 @@ enum {
     KIT_REFUSAL_BYTES = 32
 };
 
-typedef struct {
+typedef struct kit_event {
     uint16_t system;
     uint16_t kind;
     uint32_t len;
@@ -26,7 +26,7 @@ typedef struct {
     uint64_t offset;
 } kit_event;
 
-typedef struct {
+typedef struct kit_host {
     rawfile file;
     rawfile_guard guard;
     evlink links;
@@ -41,7 +41,7 @@ typedef struct {
     uint32_t delivered;
 } kit_host;
 
-typedef struct {
+typedef struct kit_received {
     uint16_t target;
     uint16_t kind;
     rawfile_origin origin;
@@ -50,7 +50,7 @@ typedef struct {
     unsigned char payload[KIT_PAYLOAD_MAX];
 } kit_received;
 
-typedef struct {
+typedef struct kit_record {
     rawfile_type type;
     uint16_t system;
     uint16_t kind;
@@ -62,9 +62,9 @@ typedef struct {
     rawfile_origin origin;
 } kit_record;
 
-typedef enum { KIT_OPEN = 1, KIT_EMIT, KIT_DELIVER, KIT_REFUSE, KIT_DRAIN } kit_operation;
+typedef enum kit_operation { KIT_OPEN = 1, KIT_EMIT, KIT_DELIVER, KIT_REFUSE, KIT_DRAIN } kit_operation;
 
-typedef struct {
+typedef struct kit_step {
     kit_operation operation;
     uint16_t system;
     uint16_t kind;

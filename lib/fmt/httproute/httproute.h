@@ -7,7 +7,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 
-typedef enum {
+typedef enum httproute_verb {
     HTTPROUTE_POST = 1,
     HTTPROUTE_GET,
     HTTPROUTE_HEAD,
@@ -18,18 +18,18 @@ typedef enum {
     HTTPROUTE_OTHER
 } httproute_verb;
 
-typedef enum { HTTPROUTE_SERVE = 0, HTTPROUTE_NO_PATH, HTTPROUTE_NO_VERB } httproute_rc;
+typedef enum httproute_rc { HTTPROUTE_SERVE = 0, HTTPROUTE_NO_PATH, HTTPROUTE_NO_VERB } httproute_rc;
 
 enum { HTTPROUTE_ROWS_MAX = 8, HTTPROUTE_ORIGINS_MAX = 8, HTTPROUTE_PATH_MAX = 64 };
 
-typedef struct {
+typedef struct httproute_row {
     core_str_t path;
     uint8_t verbs;
     uint8_t serve;
     uint8_t reserved[6];
 } httproute_row;
 
-typedef struct {
+typedef struct httproute_table {
     const httproute_row *rows;
     uint16_t count;
     uint8_t reserved[6];

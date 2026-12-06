@@ -49,7 +49,7 @@ enum {
     NOTE_TWICE = 999
 };
 
-typedef enum {
+typedef enum probe_go_act {
     GO_QUIET = 0,
     GO_FAN,
     GO_UNDECLARED,
@@ -100,9 +100,9 @@ typedef enum {
     GO_ACT_COUNT
 } probe_go_act;
 
-typedef enum { CHEAT_NONE = 0, CHEAT_WRITE, CHEAT_RESEAL } lab_cheat;
+typedef enum lab_cheat { CHEAT_NONE = 0, CHEAT_WRITE, CHEAT_RESEAL } lab_cheat;
 
-typedef enum {
+typedef enum lab_stray {
     STRAY_NONE = 0,
     STRAY_JUST_PAST,
     STRAY_WINDOW_LAST,
@@ -112,11 +112,11 @@ typedef enum {
     STRAY_COUNT
 } lab_stray;
 
-typedef enum { FOLD_NONE = 0, FOLD_OTHER_STATE, FOLD_RECORD, FOLD_PLAN, FOLD_WINDOW, FOLD_COUNT } lab_fold_target;
+typedef enum lab_fold_target { FOLD_NONE = 0, FOLD_OTHER_STATE, FOLD_RECORD, FOLD_PLAN, FOLD_WINDOW, FOLD_COUNT } lab_fold_target;
 
 enum { STRAY_AFTER_RECORD = 20, STRAY_BYTE = 0x5A, FILL_BYTE = 'f' };
 
-typedef enum {
+typedef enum probe_first_act {
     FIRST_QUIET = 0,
     FIRST_PAIR,
     FIRST_SCRATCH,
@@ -129,14 +129,14 @@ typedef enum {
     FIRST_ACT_COUNT
 } probe_first_act;
 
-typedef struct {
+typedef struct probe_go {
     uint16_t act;
     uint16_t arg;
     uint16_t script_bytes;
     uint16_t reserved;
 } probe_go;
 
-typedef struct {
+typedef struct probe_first {
     uint32_t index;
     uint32_t seen;
     uint16_t act;
@@ -144,17 +144,17 @@ typedef struct {
     uint32_t reserved;
 } probe_first;
 
-typedef struct {
+typedef struct probe_second {
     uint32_t index;
     uint16_t seen;
     uint16_t reserved;
 } probe_second;
 
-typedef struct {
+typedef struct probe_stray {
     uint64_t value;
 } probe_stray;
 
-typedef struct {
+typedef struct echo_ping {
     uint64_t starts;
     uint16_t system;
     uint16_t base;
@@ -162,21 +162,21 @@ typedef struct {
     uint16_t reserved;
 } echo_ping;
 
-typedef struct {
+typedef struct desk_note {
     uint64_t value;
 } desk_note;
 
-typedef struct {
+typedef struct probe_seen {
     uint32_t count;
     uint32_t reserved;
     uint64_t seqs[SEEN_LOG];
 } probe_seen;
 
-typedef struct {
+typedef struct desk_kept {
     uint64_t notes;
 } desk_kept;
 
-typedef struct {
+typedef struct lab_memory {
     const unsigned char *handled;
     uint32_t handled_len;
     const unsigned char *input_payload;

@@ -46,7 +46,7 @@ static const books_convert_text DISSOLVE_TEXTS[] = {
     {OLD_RECON_TEXT_DISSOLVE, offsetof(old_recon_dissolve_t, reason_len), OLD_RECON_NOTE_MAX, 1},
 };
 
-typedef struct {
+typedef struct text_table {
     const books_convert_text *rows;
     uint32_t count;
 } text_table;

@@ -16,13 +16,13 @@ enum {
     OP_COUNT
 };
 
-typedef struct {
+typedef struct call_t {
     int op;
     uintptr_t p0, p1;
     int64_t a, b;
 } call_t;
 
-typedef struct {
+typedef struct fake_t {
     call_t log[16];
     size_t n;
     int err[OP_COUNT]; /* positive errno returned by that op, 0 = success */
@@ -179,7 +179,7 @@ static bool seq_is(const int *ops, size_t n) {
         CHECK(t, seq_is(e_, N(e_)));                                                                               \
     } while (0)
 
-typedef struct {
+typedef struct emap_t {
     int e;
     ports_os_err_t r;
 } emap_t;

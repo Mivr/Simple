@@ -74,7 +74,7 @@ evtest_rc bench_put_item(const pos_put_item *put);
 evtest_rc bench_put_name(uint32_t pos_id, const char *name);
 evtest_rc bench_put_group(uint32_t group, const char *name);
 evtest_rc bench_pull_complete(uint32_t last_pos_id, uint32_t count);
-typedef struct {
+typedef struct bench_row {
     uint32_t pos_id;
     uint32_t prev_pos_id;
     int32_t price_cents;

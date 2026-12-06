@@ -30,7 +30,7 @@ enum {
     DEFAULT_BINDINGS = 6
 };
 
-typedef struct {
+typedef struct host_room {
     evplan_kind kinds[TABLE_KINDS];
     evplan_ref refs[TABLE_REFS];
     evplan_instance instances[TABLE_INSTANCES];

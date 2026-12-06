@@ -24,7 +24,7 @@ enum {
     OLD_NOTIFY_RAISE = 0x0B80
 };
 
-typedef struct {
+typedef struct old_notify_opened_t {
     int64_t raised_utc;
     int64_t amount_cents;
     uint8_t subject[OLD_NOTIFY_SUBJECT_BYTES];
@@ -34,7 +34,7 @@ typedef struct {
     uint16_t reserved;
 } old_notify_opened_t;
 
-typedef struct {
+typedef struct old_notify_done_t {
     uint32_t notification;
     uint32_t person;
     int64_t done_utc;
@@ -42,14 +42,14 @@ typedef struct {
     uint8_t reserved[6];
 } old_notify_done_t;
 
-typedef struct {
+typedef struct old_notify_rejected_t {
     uint32_t notification;
     uint16_t command;
     uint8_t reason;
     uint8_t reserved;
 } old_notify_rejected_t;
 
-typedef struct {
+typedef struct old_notify_part_t {
     uint8_t owner[OLD_NOTIFY_SUBJECT_BYTES];
     uint8_t field;
     uint8_t part;

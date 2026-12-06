@@ -19,7 +19,7 @@ enum {
     UNSET_BYTES = 99
 };
 
-typedef struct {
+typedef struct blob_ask {
     uint16_t reads;
     uint16_t unnamed;
     uint16_t early;
@@ -27,25 +27,25 @@ typedef struct {
     unsigned char hashes[ASK_HASHES][EV_BLOB_HASH_BYTES];
 } blob_ask;
 
-typedef struct {
+typedef struct blob_report {
     uint32_t first;
     uint32_t second;
     uint32_t found;
     uint32_t reserved;
 } blob_report;
 
-typedef struct {
+typedef struct blob_more {
     unsigned char hashes[2][EV_BLOB_HASH_BYTES];
 } blob_more;
 
-typedef struct {
+typedef struct blob_store {
     unsigned char buffers[3][BLOB_BYTES];
     uint32_t slots;
     uint32_t next;
     uint32_t calls;
 } blob_store;
 
-typedef struct {
+typedef struct blob_seen {
     const unsigned char *window[ASK_HASHES];
     uint32_t bytes[ASK_HASHES];
     unsigned char first_after[BLOB_BYTES];

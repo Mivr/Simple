@@ -127,11 +127,11 @@
 #define OSAL_ATTR_SIZE 128u
 
 /* Scratch for pthread_attr_t / pthread_mutexattr_t / pthread_condattr_t, owned by the adapter. */
-typedef struct {
+typedef struct osal_attr_t {
     _Alignas(16) unsigned char opaque_[OSAL_ATTR_SIZE];
 } osal_attr_t;
 
-typedef struct {
+typedef struct osal_sys_t {
     /* pthread_attr_init / pthread_attr_destroy */
     int (*attr_init)(void *ctx, void *attr);
     int (*attr_destroy)(void *ctx, void *attr);
@@ -179,7 +179,7 @@ typedef struct {
 extern const osal_sys_t osal_sys_libc;
 
 /* Caller-provided storage for a table over a seam. Treat the fields as opaque. */
-typedef struct {
+typedef struct osal_t {
     const osal_sys_t *sys;
     void *sys_ctx;
 } osal_t;

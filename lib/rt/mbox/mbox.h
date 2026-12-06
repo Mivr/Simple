@@ -106,15 +106,15 @@
 #define MBOX_MAX_LANE_CAP ((uint32_t)1 << 20)
 #define MBOX_LATEST_MAX_SIZE ((size_t)1 << 30)
 
-typedef struct {
+typedef struct mbox_lane_cfg_t {
     ev_t *storage;     /* cap_pow2 events of caller storage */
     uint32_t cap_pow2; /* a power of two in [1, MBOX_MAX_LANE_CAP] */
 } mbox_lane_cfg_t;
 
-typedef enum { MBOX_OK, MBOX_FULL, MBOX_CLOSED, MBOX_TIMEOUT, MBOX_ARG, MBOX_OS } mbox_rc_t;
+typedef enum mbox_rc_t { MBOX_OK, MBOX_FULL, MBOX_CLOSED, MBOX_TIMEOUT, MBOX_ARG, MBOX_OS } mbox_rc_t;
 
 /* Treat as opaque; use only through the functions below. A zero-filled value is an uninitialised mailbox. */
-typedef struct {
+typedef struct mbox_t {
     const ports_osal_t *os_;
     ports_mutex_t mu_;
     ports_cond_t cv_;
@@ -124,7 +124,7 @@ typedef struct {
 } mbox_t;
 
 /* Treat as opaque. A zero-filled value is an uninitialised slot. */
-typedef struct {
+typedef struct mbox_latest_t {
     const ports_osal_t *os_;
     ports_mutex_t mu_;
     unsigned char *buf_;

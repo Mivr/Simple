@@ -36,11 +36,11 @@ enum {
     SIGNIN_FETCH_BUILD_BYTES = 568
 };
 
-typedef struct {
+typedef struct signin_fetch_scratch {
     _Alignas(16) unsigned char parse[SIGNIN_FETCH_SCRATCH_BYTES];
 } signin_fetch_scratch;
 
-typedef struct {
+typedef struct fetch_state {
     signin_pace pace;
 } fetch_state;
 

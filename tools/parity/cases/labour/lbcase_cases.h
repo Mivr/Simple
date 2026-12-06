@@ -9,13 +9,13 @@
 
 enum { LBCASE_TEXT_BYTES = 1048576, LBCASE_TRANSCRIPT_BYTES = 4194304, LBCASE_DUMP_BYTES = 4194304, LBCASE_SEED_RECORDS = 600 };
 
-typedef enum { LBCASE_EMPTY = 0, LBCASE_TYPICAL = 1, LBCASE_FULL = 2, LBCASE_SCENE = 3, LBCASE_BUSY = 4 } lbcase_seed;
+typedef enum lbcase_seed { LBCASE_EMPTY = 0, LBCASE_TYPICAL = 1, LBCASE_FULL = 2, LBCASE_SCENE = 3, LBCASE_BUSY = 4 } lbcase_seed;
 
-typedef enum { LBCASE_FROM_FILE = 1, LBCASE_FROM_SWEEP = 2 } lbcase_origin;
+typedef enum lbcase_origin { LBCASE_FROM_FILE = 1, LBCASE_FROM_SWEEP = 2 } lbcase_origin;
 
-typedef enum { LBCASE_COMPARE_STEPS = 1, LBCASE_COMPARE_TOOLS_LIST = 2 } lbcase_compare;
+typedef enum lbcase_compare { LBCASE_COMPARE_STEPS = 1, LBCASE_COMPARE_TOOLS_LIST = 2 } lbcase_compare;
 
-typedef struct {
+typedef struct lbcase_def {
     const char *group;
     lbcase_seed seed;
     lbcase_origin origin;

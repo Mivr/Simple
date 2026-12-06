@@ -5,7 +5,7 @@
 #include "lib/io/httpsx/tests/kit.h"
 #include "tls_peer.h"
 
-typedef enum { FRAMING_LENGTH = 0, FRAMING_CHUNKED, FRAMINGS } framing_t;
+typedef enum framing_t { FRAMING_LENGTH = 0, FRAMING_CHUNKED, FRAMINGS } framing_t;
 
 static const char k_host[] = TLS_PEER_HOST;
 static const unsigned k_statuses[] = {429, 503};

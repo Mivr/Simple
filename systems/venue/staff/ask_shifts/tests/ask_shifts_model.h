@@ -12,7 +12,7 @@
 
 enum { MODEL_JSON_CAP = 2048, MODEL_TEXT_CAP = 4096, MODEL_LINES_MAX = 3, MODEL_PAYLOAD_CAP = 4300 };
 
-typedef enum {
+typedef enum model_member {
     MEMBER_EVENT = 0,
     MEMBER_DATE,
     MEMBER_FROM,
@@ -32,7 +32,7 @@ typedef enum {
     MEMBER_COUNT
 } model_member;
 
-typedef struct {
+typedef struct model_line {
     const char *name;
     int64_t count;
     int64_t start;
@@ -43,7 +43,7 @@ typedef struct {
     bool extra_key;
 } model_line;
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *text;
     const char *lookup;
@@ -54,7 +54,7 @@ typedef struct {
     bool null_value;
 } model_pick;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     bool unknown;
     bool reversed;
@@ -62,13 +62,13 @@ typedef struct {
     const model_pick *chosen[MEMBER_COUNT];
 } model_call;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint32_t bytes;
     unsigned char payload[MODEL_PAYLOAD_CAP];
 } model_expect;
 
-typedef struct {
+typedef struct model_run {
     const model_call *call;
     shifts_reader reader;
     const call_request *prefix;

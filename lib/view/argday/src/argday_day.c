@@ -1,7 +1,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/argday/src/argday_internal.h"
 
-typedef struct {
+typedef struct argday_span {
     int32_t first;
     int32_t last;
 } argday_span;

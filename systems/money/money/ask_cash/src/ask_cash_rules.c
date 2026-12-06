@@ -5,7 +5,7 @@
 
 enum { ASK_CASH_KIND_CATEGORIES_MAX = 6 };
 
-typedef struct {
+typedef struct ask_cash_kind_rule {
     uint8_t direction;
     uint8_t categories;
     uint8_t allowed[ASK_CASH_KIND_CATEGORIES_MAX];

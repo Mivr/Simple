@@ -11,7 +11,7 @@
 #include "lib/rt/evplan/tests/kit.h"
 #include "lib/rt/evreach/evreach.h"
 
-typedef struct {
+typedef struct skewed_refs {
     _Alignas(8) uint16_t pad;
     evplan_ref refs[BOX_REFS];
 } skewed_refs;

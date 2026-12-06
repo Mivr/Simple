@@ -8,14 +8,14 @@
 
 enum { ANSWER_BYTES = 24, ADD_BYTES = 24, WAITING_BYTES = 8, ASK_AMOUNT = 25 };
 
-typedef struct {
+typedef struct answer_expect {
     int64_t total;
     uint32_t counter;
     uint32_t request;
     uint16_t outcome;
 } answer_expect;
 
-typedef struct {
+typedef struct book_expect {
     uint32_t request;
     bool forwarded;
     bool answered;

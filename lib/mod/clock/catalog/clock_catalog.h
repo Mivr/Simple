@@ -8,14 +8,14 @@
 
 enum { CLOCK_TICK_BYTES = 16, CLOCK_WAKE_BYTES = 8 };
 
-typedef struct {
+typedef struct clock_tick {
     uint32_t missed;
     uint32_t at_s;
     uint32_t asked_s;
     uint32_t reserved;
 } clock_tick;
 
-typedef struct {
+typedef struct clock_wake {
     uint32_t after_s;
     uint32_t from_s;
 } clock_wake;

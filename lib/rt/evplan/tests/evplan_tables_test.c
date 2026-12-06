@@ -9,7 +9,7 @@
 #include "lib/rt/evplan/tests/fixtures/fixtures.h"
 #include "lib/rt/evplan/tests/kit.h"
 
-typedef struct {
+typedef struct expect_row {
     uint16_t system;
     uint16_t kind;
     uint16_t flags;

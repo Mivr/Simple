@@ -7,7 +7,7 @@
 
 #include "systems/outside/viva/viva_request/tests/viva_request_bench.h"
 
-typedef struct {
+typedef struct fuzz_input {
     const uint8_t *data;
     size_t size;
     size_t place;

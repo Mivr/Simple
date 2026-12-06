@@ -43,7 +43,7 @@ static const args_field reservations_ask_language_field = {.name = "language", .
                                                            .wrong = "language: two lowercase letters such as en",
                                                            .bad = NULL, .low = 0, .high = 0};
 
-typedef struct {
+typedef struct reservations_ask_booking {
     reservations_ask_target target;
     core_str_t table;
     reservations_ask_values values;

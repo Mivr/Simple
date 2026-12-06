@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.h"
 
-typedef struct {
+typedef struct receipt_spec {
     const char *receipt;
     const char *status;
     const char *type;

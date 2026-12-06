@@ -15,7 +15,7 @@ enum { HEADER_BYTES = 48, RAW_CAP = 700, STORED_MAX = 12, NAME_BYTES = 96, NAME_
 static const int64_t extremes[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, INT64_MAX - 1, INT64_MAX};
 static const char internal_failure[] = "the money data is not available.";
 
-typedef struct {
+typedef struct delivered {
     uint32_t count;
     uint16_t kind;
     uint16_t reserved;
@@ -24,7 +24,7 @@ typedef struct {
     uint32_t spare;
 } delivered;
 
-typedef struct {
+typedef struct sending {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint8_t flags;

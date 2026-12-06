@@ -10,7 +10,7 @@
 
 enum { MODEL_TEXT_BYTES = 65536, MODEL_CLASSES = 10, MODEL_REGISTERS = 3, MODEL_SEEN_CAP = 512 };
 
-typedef struct {
+typedef struct model_state {
     const monthend_months *months;
     const recon_matches *matches;
     const fiscal_book *fiscal;
@@ -24,26 +24,26 @@ typedef struct {
     uint8_t reserved[7];
 } model_state;
 
-typedef struct {
+typedef struct model_reply {
     bool silent;
     bool is_error;
     uint8_t reserved[6];
     core_str_t text;
 } model_reply;
 
-typedef struct {
+typedef struct model_call {
     const books_answered *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t reserved;
 } model_call;
 
-typedef struct {
+typedef struct model_text {
     char *text;
     size_t used;
 } model_text;
 
-typedef struct {
+typedef struct model_figures {
     int64_t sales;
     int64_t tips;
     int64_t purchases[MODEL_CLASSES];

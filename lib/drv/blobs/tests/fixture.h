@@ -35,7 +35,7 @@ enum {
     RECORD_BYTES = IO_BLOB_PART_BYTES + IO_BLOB_PART_MAX
 };
 
-typedef struct {
+typedef struct fixture_write {
     uint64_t starts;
     uint64_t stream;
     uint64_t seed;
@@ -43,7 +43,7 @@ typedef struct {
     uint32_t part_bytes;
 } fixture_write;
 
-typedef struct {
+typedef struct fixture_seen {
     uint64_t stream;
     uint64_t bytes;
     uint64_t sum;
@@ -51,7 +51,7 @@ typedef struct {
     uint32_t reserved;
 } fixture_seen;
 
-typedef struct {
+typedef struct scribe_state {
     uint64_t starts;
     uint64_t writes;
     uint64_t waiting_stream;
@@ -65,19 +65,19 @@ typedef struct {
     fixture_seen last_seen;
 } scribe_state;
 
-typedef struct {
+typedef struct ledger_state {
     uint64_t answers;
     io_blob_stored last_stored;
 } ledger_state;
 
-typedef struct {
+typedef struct fx_moment {
     uint64_t steps;
     uint64_t fsyncs;
     uint32_t queued;
     uint32_t removals;
 } fx_moment;
 
-typedef struct {
+typedef struct fx_record {
     uint16_t system;
     uint16_t kind;
     bool again;
@@ -85,12 +85,12 @@ typedef struct {
     _Alignas(8) unsigned char bytes[RECORD_BYTES];
 } fx_record;
 
-typedef struct {
+typedef struct fx_outlet_count {
     uint32_t delivered;
     uint32_t again;
 } fx_outlet_count;
 
-typedef struct {
+typedef struct fx_census {
     uint32_t finals;
     uint32_t stagings;
     uint32_t unsound;

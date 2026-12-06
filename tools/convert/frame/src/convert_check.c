@@ -4,7 +4,7 @@
 
 #include "tools/convert/frame/src/convert_internal.h"
 
-typedef struct {
+typedef struct field_part {
     const ev_field *fields;
     uint16_t count;
     const unsigned char *part;

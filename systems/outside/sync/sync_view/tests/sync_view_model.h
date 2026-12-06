@@ -9,14 +9,14 @@
 
 enum { MODEL_CAP = 4096, MODEL_TAIL_CAP = 300 };
 
-typedef struct {
+typedef struct model_case {
     sync_answered answered;
     unsigned char tail[MODEL_TAIL_CAP];
     uint32_t tail_bytes;
     bool agree;
 } model_case;
 
-typedef struct {
+typedef struct model {
     char text[MODEL_CAP];
     size_t used;
     bool is_error;

@@ -17,14 +17,14 @@ enum {
     MONTHCHECK_CLOSES_AT = 4
 };
 
-typedef struct {
+typedef struct monthcheck_scope {
     const monthcheck_inputs *inputs;
     int32_t month;
     int32_t last_day;
     int32_t next_month;
 } monthcheck_scope;
 
-typedef struct {
+typedef struct monthcheck_month_raise {
     const char *lead;
     const char *rest;
     int64_t amount_cents;
@@ -34,20 +34,20 @@ typedef struct {
     uint8_t reserved;
 } monthcheck_month_raise;
 
-typedef struct {
+typedef struct monthcheck_closing {
     monthcheck_inputs inputs;
     const books_monthend_close *event;
     ev_out *out;
     int64_t seconds;
 } monthcheck_closing;
 
-typedef struct {
+typedef struct monthcheck_tally {
     uint32_t staffed;
     uint32_t unfixed;
     int64_t pay_cents;
 } monthcheck_tally;
 
-typedef struct {
+typedef struct monthcheck_staffing {
     uint32_t staffed;
     uint32_t unstaffed_night;
     int32_t unstaffed_day;

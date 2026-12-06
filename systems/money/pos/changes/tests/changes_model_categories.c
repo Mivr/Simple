@@ -53,7 +53,7 @@ void model_category_add(const model_scene *scene, const pos_request_category_add
     answer_categories(scene, &answered, problem, other);
 }
 
-typedef struct {
+typedef struct model_category_edit {
     pos_request_category_change request;
     int slot;
 } model_category_edit;

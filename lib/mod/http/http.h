@@ -6,7 +6,7 @@
 
 enum { HTTP_ROUTE_ANSWER_BYTES = 512 };
 
-typedef struct {
+typedef struct http_route_scratch {
     char answer[HTTP_ROUTE_ANSWER_BYTES];
 } http_route_scratch;
 

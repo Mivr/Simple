@@ -8,7 +8,7 @@
 
 enum { DIGEST_SEEDS = 120, DIGEST_BYTES = FUZZ_OPS * FUZZ_CHUNK, DIGEST_START = 1469598103 };
 
-typedef struct {
+typedef struct digest_seen {
     uint32_t lines;
     uint32_t matches;
     uint32_t notes;
@@ -17,12 +17,12 @@ typedef struct {
     uint32_t reports;
 } digest_seen;
 
-typedef struct {
+typedef struct digest_state {
     uint64_t value;
     digest_seen seen;
 } digest_state;
 
-typedef struct {
+typedef struct digest_line {
     int64_t amount;
     int64_t balance;
     uint32_t name_bytes;
@@ -30,7 +30,7 @@ typedef struct {
     uint32_t party_bytes;
 } digest_line;
 
-typedef struct {
+typedef struct digest_match {
     uint32_t members;
     uint32_t flags;
     int64_t sum;
@@ -39,13 +39,13 @@ typedef struct {
     uint32_t reason_bytes;
 } digest_match;
 
-typedef struct {
+typedef struct digest_month {
     int64_t figures[7];
     uint32_t closes;
     uint32_t state;
 } digest_month;
 
-typedef struct {
+typedef struct digest_report {
     int64_t amounts[5];
     uint32_t present;
 } digest_report;

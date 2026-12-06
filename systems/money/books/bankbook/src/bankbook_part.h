@@ -16,7 +16,7 @@ enum {
     BANKBOOK_SKIPPED = 0xFE
 };
 
-typedef struct {
+typedef struct bankbook_batch {
     books_line_put put;
     books_bankbook_line_set made[BOOKS_SUBMIT_LINES_MAX];
     books_line_result results[BOOKS_SUBMIT_LINES_MAX];
@@ -24,13 +24,13 @@ typedef struct {
     uint32_t made_bytes;
 } bankbook_batch;
 
-typedef struct {
+typedef struct bankbook_reply {
     const bankbook_book *book;
     const call_request *call;
     ev_out *out;
 } bankbook_reply;
 
-typedef struct {
+typedef struct bankbook_candidate {
     const books_bankbook_line_set *line;
     const bankbook_batch *batch;
     uint32_t declared;

@@ -9,7 +9,7 @@
 
 enum { EVTEST_JOURNAL_HEAD_BYTES = 40, EVTEST_PRESET_KIND = EV_NO_KIND };
 
-typedef struct {
+typedef struct evtest_journal_head {
     uint16_t kind;
     uint16_t selector;
     uint32_t len;
@@ -20,7 +20,7 @@ typedef struct {
     uint64_t cause;
 } evtest_journal_head;
 
-typedef struct {
+typedef struct evtest_journal_entry {
     evtest_journal_head head;
     const unsigned char *payload;
     uint32_t size;
@@ -28,7 +28,7 @@ typedef struct {
 
 _Static_assert(sizeof(evtest_journal_head) == EVTEST_JOURNAL_HEAD_BYTES, "a journal entry head is 40 bytes");
 
-typedef struct {
+typedef struct evtest_need_before {
     uint32_t need_s;
     uint32_t pending;
     uint64_t hash;

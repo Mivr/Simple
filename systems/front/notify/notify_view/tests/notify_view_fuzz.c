@@ -22,7 +22,7 @@ static const uint16_t known_kinds[KINDS] = {NOTIFY_KIND_LABOUR_FINDING, NOTIFY_K
                                             NOTIFY_KIND_FISCAL_MISSING, NOTIFY_KIND_UNMATCHED, NOTIFY_KIND_MONTH_OPEN,
                                             NOTIFY_KIND_CLOSED_CHANGED};
 
-typedef struct {
+typedef struct fuzz_case {
     notify_answered answered;
     unsigned char tail[TAIL_CAP];
     uint32_t tail_bytes;

@@ -12,7 +12,7 @@
 
 enum { EVTEST_MAX_KINDS = 512, EVTEST_MAX_REFS = 1024, EVTEST_MAX_INSTANCES = EV_MAX_INSTANCES + EV_MAX_SHARED };
 
-typedef enum {
+typedef enum evtest_rc {
     EVTEST_OK = 0,
     EVTEST_ARG,
     EVTEST_MEMORY,
@@ -25,7 +25,7 @@ typedef enum {
     EVTEST_NEED
 } evtest_rc;
 
-typedef struct {
+typedef struct evtest_config {
     const char *system_name;
     const ev_subsystem *subsystem;
     const ev_catalog *foreign;
@@ -39,7 +39,7 @@ typedef struct {
     uint16_t system_number;
 } evtest_config;
 
-typedef struct {
+typedef struct evtest_event {
     uint16_t kind;
     uint32_t len;
     const void *payload;
@@ -49,14 +49,14 @@ typedef struct {
 
 typedef struct evtest evtest;
 
-typedef struct {
+typedef struct evtest_need {
     uint32_t seconds;
     bool data_time;
 } evtest_need;
 
 typedef evtest_need (*evtest_need_fn)(const evtest *bench, void *context, bool time_known);
 
-typedef struct {
+typedef struct evtest_need_config {
     evtest_need_fn need;
     void *context;
     const char *wake_selector;
@@ -65,7 +65,7 @@ typedef struct {
     uint16_t wake_kind;
 } evtest_need_config;
 
-typedef enum {
+typedef enum evtest_need_fault {
     EVTEST_NEED_OK = 0,
     EVTEST_NEED_NO_WAKE_BEHIND,
     EVTEST_NEED_WAKE_TOO_LATE,
@@ -77,13 +77,13 @@ typedef enum {
     EVTEST_NEED_TICK_IDLE
 } evtest_need_fault;
 
-typedef struct {
+typedef struct evtest_need_memory {
     uint64_t snapshot;
     evtest_need_fault fault;
     bool excused;
 } evtest_need_memory;
 
-typedef struct {
+typedef struct evtest_wake_record {
     uint32_t after_s;
     uint32_t from_s;
 } evtest_wake_record;
@@ -115,7 +115,7 @@ ev_refusal evtest_refusal(const evtest *bench);
 const void *evtest_state(const evtest *bench, const char *selector, uint32_t *bytes);
 uint64_t evtest_next_seq(const evtest *bench);
 
-typedef struct {
+typedef struct evtest_kit_config {
     unsigned char *journal;
     uint32_t journal_bytes;
     uint32_t step_bytes;
@@ -126,7 +126,7 @@ typedef struct {
     const evtest_need_config *need;
 } evtest_kit_config;
 
-typedef struct {
+typedef struct evtest_refusal_info {
     ev_refusal reason;
     uint16_t instance;
     uint16_t kind;
@@ -135,13 +135,13 @@ typedef struct {
     const char *module;
 } evtest_refusal_info;
 
-typedef struct {
+typedef struct evtest_expect {
     uint16_t kind;
     uint32_t len;
     const void *payload;
 } evtest_expect;
 
-typedef struct {
+typedef struct evtest_kit {
     evtest bench;
     evtest_kit_config extra;
     uint32_t journal_used;

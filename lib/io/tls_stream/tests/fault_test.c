@@ -11,7 +11,7 @@
 static tls_stream_t g_s;
 static unsigned char g_buf[64];
 
-typedef struct {
+typedef struct counts_t {
     uint32_t connect_phase[KIT_OP_COUNT];
     uint32_t whole[KIT_OP_COUNT];
 } counts_t;

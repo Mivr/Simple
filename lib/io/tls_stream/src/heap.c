@@ -10,7 +10,7 @@
 
 #define ALIGN 16u
 
-typedef struct {
+typedef struct block_t {
     size_t size; /* the whole block, header included; a multiple of ALIGN */
     size_t is_free;
 } block_t;

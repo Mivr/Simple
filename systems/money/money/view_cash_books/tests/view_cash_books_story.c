@@ -12,7 +12,7 @@ enum {
     EXACT_COUNT_AFTER_S = 40000
 };
 
-typedef struct {
+typedef struct story_entry {
     const char *date;
     uint8_t direction;
     uint8_t kind;

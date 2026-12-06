@@ -26,12 +26,12 @@ static alerts_filter filter(uint8_t show, int32_t from_day, int32_t to_day) {
     return (alerts_filter){.from_day = from_day, .to_day = to_day, .show = show};
 }
 
-typedef struct {
+typedef struct window {
     size_t cap;
     size_t skip;
 } window;
 
-typedef struct {
+typedef struct outcome {
     const uint32_t *ids;
     size_t count;
     size_t total;

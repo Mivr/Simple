@@ -6,7 +6,7 @@ enum { SLOT_SUPPLIER = 0, SLOT_VAT_NO = 1, SLOT_NUMBER = 2, SLOT_PATH = 3, SLOT_
 
 static const int64_t modified_most = 4102444799LL;
 
-typedef struct {
+typedef struct model_file_texts {
     model_text path;
     model_text drive_id;
     bool split;
@@ -45,7 +45,7 @@ static void model_files_answer(model_output *output, const invoices_answered_fil
     model_put_text(output, texts->split ? texts->drive_id : none);
 }
 
-typedef struct {
+typedef struct model_topping {
     uint32_t invoice;
     uint32_t room;
 } model_topping;

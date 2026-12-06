@@ -35,7 +35,7 @@ enum {
     MODEL_ROLE_REASON
 };
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *text;
     int64_t number;
@@ -43,7 +43,7 @@ typedef struct {
     uint8_t reserved[7];
 } model_pick;
 
-typedef struct {
+typedef struct model_slot {
     const char *name;
     const char *missing;
     const model_pick *picks;
@@ -52,7 +52,7 @@ typedef struct {
     uint8_t reserved[6];
 } model_slot;
 
-typedef struct {
+typedef struct model_tool {
     const model_slot *head;
     uint8_t head_count;
     uint8_t values;
@@ -61,7 +61,7 @@ typedef struct {
     uint8_t reserved[7];
 } model_tool;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     bool unknown;
     bool unknown_first;
@@ -70,14 +70,14 @@ typedef struct {
     const model_pick *picks[MODEL_SLOTS];
 } model_call;
 
-typedef struct {
+typedef struct model_state {
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
 } model_state;
 
 enum { MODEL_TEXT_CAP = 256, MODEL_WORDS = 6 };
 
-typedef struct {
+typedef struct model_run {
     const model_call *call;
     const model_state *state;
     const call_request *prefix;
@@ -94,7 +94,7 @@ typedef struct {
     char text[MODEL_TEXT_CAP];
 } model_run;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint16_t reserved;
     uint32_t bytes;

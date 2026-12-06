@@ -14,7 +14,7 @@ static const char ask_labour_internal_failure[] = "the labour tools are not avai
 
 enum { ASK_LABOUR_MICROSECONDS = 1000000 };
 
-typedef struct {
+typedef struct ask_labour_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

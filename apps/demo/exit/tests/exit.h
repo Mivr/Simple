@@ -38,7 +38,7 @@ enum {
     EXIT_WALL_MS = 100
 };
 
-typedef struct {
+typedef struct exit_record {
     rawfile_type type;
     uint16_t system;
     uint16_t kind;
@@ -53,7 +53,7 @@ typedef struct {
     _Alignas(8) unsigned char payload[EXIT_PAYLOAD_COPY];
 } exit_record;
 
-typedef struct {
+typedef struct exit_delivery {
     uint16_t system;
     uint16_t kind;
     bool again;
@@ -69,7 +69,7 @@ typedef struct {
 
 typedef void (*exit_inside_fn)(const evhost_delivery *delivery);
 
-typedef struct {
+typedef struct exit_driver {
     exit_delivery seen[EXIT_DELIVERIES];
     uint32_t count;
     uint64_t effects[EXIT_DELIVERIES];
@@ -87,7 +87,7 @@ typedef struct {
     uint64_t stand_in_answer[EXIT_STAND_IN_SLOTS];
 } exit_driver;
 
-typedef struct {
+typedef struct exit_states {
     desk_book book;
     desk_roster roster;
     roll_label kiosk_label;
@@ -96,12 +96,12 @@ typedef struct {
     uint64_t next_seq[2];
 } exit_states;
 
-typedef struct {
+typedef struct exit_outcome {
     uint16_t outcome;
     int64_t total;
 } exit_outcome;
 
-typedef struct {
+typedef struct exit_tear {
     uint32_t appends;
     uint32_t arm_at;
     simfs_fault_t first;

@@ -13,7 +13,7 @@ static const uint16_t NONE = EVWIRE_NONE;
 
 enum { BANK_BULK = FIX_SECOND + 4, BULK_TAIL_BYTES = 944, BULK_RECORD_BYTES = 1000, REFUSAL_BOUND = 96 };
 
-typedef struct {
+typedef struct bulk_note {
     uint32_t text_bytes;
     uint32_t reserved;
 } bulk_note;

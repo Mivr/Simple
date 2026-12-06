@@ -40,7 +40,7 @@ enum {
     RULES_COUNT = 9
 };
 
-typedef struct {
+typedef struct rules_inputs {
     const bankbook_book *book;
     const recon_matches *matches;
     const money_ledger_shared_ledger *ledger;
@@ -49,7 +49,7 @@ typedef struct {
     const recon_draft *draft;
 } rules_inputs;
 
-typedef struct {
+typedef struct rules_range {
     int32_t from_day;
     int32_t to_day;
     uint8_t account;
@@ -57,12 +57,12 @@ typedef struct {
     uint8_t reserved[2];
 } rules_range;
 
-typedef struct {
+typedef struct rules_cursor {
     uint32_t last;
     uint32_t reserved;
 } rules_cursor;
 
-typedef struct {
+typedef struct rules_candidate {
     int32_t night;
     uint32_t refs[RULES_REFS_MAX];
     uint8_t rule;
@@ -75,7 +75,7 @@ typedef struct {
     uint8_t reserved;
 } rules_candidate;
 
-typedef struct {
+typedef struct rules_item {
     uint32_t item;
     uint8_t source;
     uint8_t count;
@@ -83,12 +83,12 @@ typedef struct {
     rules_candidate candidates[RULES_CANDIDATES_MAX];
 } rules_item;
 
-typedef struct {
+typedef struct rules_tally {
     uint32_t items;
     uint32_t certain;
 } rules_tally;
 
-typedef struct {
+typedef struct rules_plan {
     books_match_member members[RULES_PLAN_MAX];
     uint32_t count;
     int32_t night;

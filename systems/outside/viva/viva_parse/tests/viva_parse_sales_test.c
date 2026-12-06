@@ -6,14 +6,14 @@
 
 enum { INS_UTC = 1795903160, MARK_UTC = 1795946400 };
 
-typedef struct {
+typedef struct field {
     const char *key;
     const char *value;
 } field;
 
 enum { ROW_ID, ROW_INS, ROW_STATUS, ROW_TYPE, ROW_AMOUNT, ROW_TIP, ROW_COMMISSION, ROW_CURRENCY, ROW_TERMINAL, ROW_PARENT, ROW_FIELDS };
 
-typedef struct {
+typedef struct sale_text {
     field fields[ROW_FIELDS];
     const char *extra;
 } sale_text;

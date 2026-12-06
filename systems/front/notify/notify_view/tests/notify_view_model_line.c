@@ -5,7 +5,7 @@
 
 enum { MODEL_FIRST_DAY = 10957, MODEL_LAST_DATE = 47481, MODEL_SUBJECT = 16 };
 
-typedef struct {
+typedef struct model_kind {
     uint16_t kind;
     const char *words;
     const char *subject_words;

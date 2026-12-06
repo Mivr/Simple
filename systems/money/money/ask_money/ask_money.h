@@ -12,7 +12,7 @@ enum { ASK_MONEY_HAS_LOW = 1, ASK_MONEY_HAS_HIGH = 2, ASK_MONEY_HAS_BAR = 4, ASK
 
 enum { ASK_MONEY_NIGHTS_MAX = 62, ASK_MONEY_EURO_MAX = 1000000, ASK_MONEY_CENTS_MAX = 100000000 };
 
-typedef struct {
+typedef struct ask_money_scratch {
     _Alignas(16) unsigned char arena[ASK_MONEY_ARENA_BYTES];
     char text[ASK_MONEY_TEXT_BYTES];
 } ask_money_scratch;

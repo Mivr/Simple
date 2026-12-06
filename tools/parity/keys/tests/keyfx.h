@@ -11,7 +11,7 @@
 
 enum { KEYFX_ROWS_MAX = 64, KEYFX_TEXT_MAX = 512 };
 
-typedef struct {
+typedef struct keyfx_row_t {
     core_str_t name;
     core_str_t window;
     core_str_t keys;

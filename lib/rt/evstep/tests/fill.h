@@ -31,18 +31,18 @@ enum {
     SPOIL_BOUND = 56
 };
 
-typedef struct {
+typedef struct pump_order {
     uint64_t value;
     uint16_t act;
     uint16_t tail_bytes;
     uint32_t reserved;
 } pump_order;
 
-typedef struct {
+typedef struct pump_note {
     uint64_t value;
 } pump_note;
 
-typedef struct {
+typedef struct pump_tally {
     uint64_t gos;
     uint64_t outs;
     uint64_t notes;
@@ -52,7 +52,7 @@ typedef struct {
     uint64_t refusals;
 } pump_tally;
 
-typedef struct {
+typedef struct pump_count {
     uint64_t spare;
     pump_tally tally;
 } pump_count;

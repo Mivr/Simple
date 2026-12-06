@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "tools/parity/case/tests/casekit.h"
 
-typedef struct {
+typedef struct refusal_row {
     const char *text;
     const char *why;
 } refusal_row;

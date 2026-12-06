@@ -22,7 +22,7 @@ enum {
     KIT_UNKNOWN_BASE = 5000
 };
 
-typedef struct {
+typedef struct kit_record {
     rawfile_type type;
     uint16_t system;
     uint16_t kind;
@@ -36,7 +36,7 @@ typedef struct {
     rawfile_origin origin;
 } kit_record;
 
-typedef struct {
+typedef struct kit_seen {
     uint16_t system;
     bool again;
     uint16_t kind;
@@ -54,7 +54,7 @@ typedef struct {
     bool states_folded;
 } kit_seen;
 
-typedef struct {
+typedef struct kit_driver {
     kit_seen seen[KIT_SEEN];
     uint32_t count;
     uint32_t refuse_at;
@@ -68,14 +68,14 @@ typedef struct {
     uint32_t unknowns;
 } kit_driver;
 
-typedef struct {
+typedef struct kit_model {
     desk_tally front;
     work_sum back;
     audit_seen audit;
     uint64_t next_seq[EV_MAX_SYSTEMS];
 } kit_model;
 
-typedef struct {
+typedef struct kit_tear {
     uint32_t appends;
     uint64_t free_claimed;
 } kit_tear;

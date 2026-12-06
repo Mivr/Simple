@@ -8,7 +8,7 @@
 
 enum { MODEL_TITLE_MAX = 32, MODEL_NO_LINK = 0xFF };
 
-typedef struct {
+typedef struct model_world {
     const money_bank_bank *bank;
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
@@ -17,7 +17,7 @@ typedef struct {
     uint16_t system;
 } model_world;
 
-typedef struct {
+typedef struct model_answer {
     uint8_t outcome;
     uint8_t reason;
     uint32_t request;
@@ -26,7 +26,7 @@ typedef struct {
     uint8_t links[BANK_INVOICES_MAX];
 } model_answer;
 
-typedef struct {
+typedef struct model_raise {
     bool raised;
     uint16_t kind;
     uint32_t subject;
@@ -36,7 +36,7 @@ typedef struct {
     uint32_t title_bytes;
 } model_raise;
 
-typedef struct {
+typedef struct model_ask {
     const bank_payreq_request *request;
     uint32_t tail_bytes;
     int64_t time_us;

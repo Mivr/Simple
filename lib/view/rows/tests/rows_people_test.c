@@ -11,13 +11,13 @@ enum { PEOPLE_KEY_PERSON = 1, PEOPLE_KEY_NAME, PEOPLE_KEY_EMAIL, PEOPLE_KEY_COUN
 
 enum { PEOPLE_COUNT = 2 };
 
-typedef struct {
+typedef struct people_person {
     const char *name;
     const char *email;
     bool active;
 } people_person;
 
-typedef struct {
+typedef struct people_view_subject {
     const people_person *people;
     uint32_t count;
     uint32_t person;

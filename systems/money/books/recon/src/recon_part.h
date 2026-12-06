@@ -8,7 +8,7 @@ enum { RECON_UNBALANCED_MAX = 255, RECON_PRINTABLE_FIRST = 0x20, RECON_DELETE = 
 enum { RECON_SIGN_PLUS = 1, RECON_SIGN_MINUS = 2, RECON_SIGN_ZERO = 3, RECON_SIGN_EITHER = 4 };
 
 
-typedef struct {
+typedef struct recon_subject {
     int64_t bound;
     int32_t day;
     uint8_t sign;
@@ -17,14 +17,14 @@ typedef struct {
     bool correction;
 } recon_subject;
 
-typedef struct {
+typedef struct recon_told {
     uint32_t match;
     uint16_t length;
     uint8_t field;
     uint8_t missing;
 } recon_told;
 
-typedef struct {
+typedef struct recon_plan {
     const recon_reads *reads;
     const recon_draft *draft;
 } recon_plan;

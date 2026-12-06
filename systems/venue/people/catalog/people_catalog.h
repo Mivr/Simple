@@ -82,14 +82,14 @@ enum {
     PEOPLE_OUTCOME_BAD_ARGUMENTS = 5
 };
 
-typedef struct {
+typedef struct people_add {
     call_request call;
     uint16_t name_bytes;
     uint16_t email_bytes;
     uint32_t reserved;
 } people_add;
 
-typedef struct {
+typedef struct people_update {
     call_request call;
     uint32_t person;
     uint16_t name_bytes;
@@ -99,36 +99,36 @@ typedef struct {
     uint8_t reserved[PEOPLE_UPDATE_RESERVED_BYTES];
 } people_update;
 
-typedef struct {
+typedef struct people_remove {
     call_request call;
     uint32_t person;
     uint32_t reserved;
 } people_remove;
 
-typedef struct {
+typedef struct people_added {
     uint32_t person;
     uint16_t name_bytes;
     uint16_t email_bytes;
 } people_added;
 
-typedef struct {
+typedef struct people_named {
     uint32_t person;
     uint16_t name_bytes;
     uint16_t reserved;
 } people_named;
 
-typedef struct {
+typedef struct people_email_set {
     uint32_t person;
     uint16_t email_bytes;
     uint16_t reserved;
 } people_email_set;
 
-typedef struct {
+typedef struct people_removed {
     uint32_t person;
     uint32_t reserved;
 } people_removed;
 
-typedef struct {
+typedef struct people_rejected {
     uint32_t person;
     uint32_t holder;
     uint8_t request;
@@ -136,7 +136,7 @@ typedef struct {
     uint16_t reserved;
 } people_rejected;
 
-typedef struct {
+typedef struct people_answered {
     call_request call;
     uint32_t person;
     uint32_t holder;
@@ -149,13 +149,13 @@ typedef struct {
     uint8_t reserved;
 } people_answered;
 
-typedef struct {
+typedef struct people_seed_next {
     uint32_t next;
     uint8_t done;
     uint8_t reserved[PEOPLE_SEED_NEXT_RESERVED_BYTES];
 } people_seed_next;
 
-typedef struct {
+typedef struct people_imported_call {
     uint32_t person;
     uint16_t toolset;
     uint16_t tool;

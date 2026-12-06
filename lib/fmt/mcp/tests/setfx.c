@@ -5,12 +5,12 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/mcp/mcp.h"
 
-typedef struct {
+typedef struct sfx_ctx_t {
     const char *label;
     unsigned calls;
 } sfx_ctx_t;
 
-typedef struct {
+typedef struct sfx_admit_t {
     bool answer;
     const char *text;
     unsigned calls;

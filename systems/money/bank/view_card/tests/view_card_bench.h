@@ -24,7 +24,7 @@ extern const char card_sound_id[];
 extern const char card_sound_iban[];
 extern const char card_other_iban[];
 
-typedef struct {
+typedef struct card_book {
     unsigned char bytes[CARD_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -32,7 +32,7 @@ typedef struct {
     uint32_t commits;
 } card_book;
 
-typedef struct {
+typedef struct card_direct {
     const char *tail;
     uint32_t tail_bytes;
     bool without_scratch;

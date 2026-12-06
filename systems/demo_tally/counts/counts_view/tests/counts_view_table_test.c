@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/demo_tally/counts/counts_view/tests/counts_view_bench.h"
 
-typedef struct {
+typedef struct table_row {
     uint8_t outcome;
     uint32_t counter;
     int64_t total;

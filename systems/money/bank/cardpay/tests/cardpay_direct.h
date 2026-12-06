@@ -8,7 +8,7 @@
 
 enum { DIRECT_RECORDS = 4, DIRECT_RECORD_BYTES = 64 };
 
-typedef struct {
+typedef struct direct_sink {
     uint16_t kinds[DIRECT_RECORDS];
     uint32_t lengths[DIRECT_RECORDS];
     unsigned char bytes[DIRECT_RECORDS][DIRECT_RECORD_BYTES];

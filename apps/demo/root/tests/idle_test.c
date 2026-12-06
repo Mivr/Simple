@@ -9,7 +9,7 @@
 
 enum { FRONT_NUMBER = KIT_FRONT + 1, TALLY_NUMBER = KIT_TALLY + 1, IDLE_MS = 7230000, FETCH_KINDS = 9 };
 
-typedef struct {
+typedef struct idle_walk {
     uint64_t index;
     uint64_t from;
     uint32_t ticks;

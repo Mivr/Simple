@@ -26,7 +26,7 @@ static const uint16_t ask_close_answer_kinds[ASK_CLOSE_LAST_TOOL - ASK_CLOSE_FIR
     BOOKS_ANSWERED_DEVICES, BOOKS_ANSWERED_DEVICES, BOOKS_ANSWERED_PNL,     BOOKS_ANSWERED_PNL,
     BOOKS_ANSWERED_EXPORT,  BOOKS_ANSWERED_STATUS,  BOOKS_ANSWERED_STATUS};
 
-typedef struct {
+typedef struct ask_close_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

@@ -38,19 +38,19 @@ enum {
     FX_PAYLOAD_BYTES = HTTPS_REQUEST_MAX
 };
 
-typedef struct {
+typedef struct fx_payload {
     uint32_t len;
     _Alignas(8) unsigned char bytes[FX_PAYLOAD_BYTES];
 } fx_payload;
 
-typedef struct {
+typedef struct fx_book {
     uint64_t answered;
     uint64_t stored;
     io_blob_stored last_stored;
     fx_payload last;
 } fx_book;
 
-typedef struct {
+typedef struct fx_script {
     https_outcome outcome;
     uint16_t status;
     uint8_t exchanged;
@@ -62,7 +62,7 @@ typedef struct {
     size_t claimed_len;
 } fx_script;
 
-typedef struct {
+typedef struct fx_seen {
     uint32_t exchanges;
     uint64_t deadline_ms;
     uint64_t started_ms;
@@ -77,7 +77,7 @@ typedef struct {
     core_str_t body;
 } fx_seen;
 
-typedef struct {
+typedef struct fx_call {
     uint64_t go_seq;
     uint32_t budget_ms;
     uint32_t answer_max;
@@ -91,7 +91,7 @@ typedef struct {
     core_str_t body;
 } fx_call;
 
-typedef struct {
+typedef struct fx_template {
     unsigned char bytes[FX_TEMPLATE_BYTES];
     core_buf_t buf;
     cred_writer writer;

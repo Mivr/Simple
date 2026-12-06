@@ -92,7 +92,7 @@ static void t_the_order_takes_the_whole_int32_range_and_null_is_zero(ctest_t *te
     CHECK(test, listed_with(&row, 7, 0));
 }
 
-typedef enum { FIELD_ID, FIELD_NAME, FIELD_ORDER, FIELD_STAND, FIELD_STAND_NAME } field_t;
+typedef enum field_t { FIELD_ID, FIELD_NAME, FIELD_ORDER, FIELD_STAND, FIELD_STAND_NAME } field_t;
 
 static bench_group beer_with(field_t field, const char *value) {
     bench_group row = beer();
@@ -111,7 +111,7 @@ static bool skipped_with(field_t field, const char *value, uint32_t last_id) {
     return skipped_alone(&row, last_id);
 }
 
-typedef struct {
+typedef struct invalid_case {
     field_t field;
     const char *value;
     uint32_t last_id;
@@ -251,7 +251,7 @@ static bool unknown_field(const char *value, uint8_t flags) {
     return listed_with(&row, 3, flags);
 }
 
-typedef struct {
+typedef struct unknown_case {
     const char *value;
     uint8_t flags;
 } unknown_case;

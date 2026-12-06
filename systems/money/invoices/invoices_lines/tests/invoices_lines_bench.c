@@ -6,7 +6,7 @@
 
 enum { MICROSECONDS = 1000000, SHOWN_BYTES = ROWS_TEXT_MAX + 1, REPLY_BYTES = 70000, WORD_BYTES = 64 };
 
-typedef struct {
+typedef struct ilb_scene {
     ilb_draw draw;
     invoices_lines_world world;
     uint32_t invoice;

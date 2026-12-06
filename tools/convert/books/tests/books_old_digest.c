@@ -19,7 +19,7 @@ static recon_slice_t recon;
 static monthend_slice_t months;
 static fiscal_slice_t fiscal;
 
-typedef struct {
+typedef struct family {
     const ev_type_t *rows;
     const size_t *count;
 } family;

@@ -23,13 +23,13 @@ enum {
     NOT_HEX = -1
 };
 
-typedef struct {
+typedef struct fuzz_input {
     const uint8_t *data;
     size_t size;
     size_t used;
 } fuzz_input;
 
-typedef struct {
+typedef struct fuzz_bytes {
     unsigned char bytes[TEXT_ROOM];
     size_t len;
 } fuzz_bytes;

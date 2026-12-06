@@ -10,7 +10,7 @@ enum {
     MINUTES_PER_HOUR = 60
 };
 
-typedef struct {
+typedef struct argday_clock {
     uint16_t hours;
     uint16_t minutes;
 } argday_clock;

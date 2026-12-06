@@ -9,7 +9,7 @@
 
 enum { EXTRAS_MOST = 4, LONG_ID_LEAST = 248, LONG_ID_SPREAD = 16, PERCENT = 100 };
 
-typedef struct {
+typedef struct gen_family {
     const char *name;
     const char *base64;
     const char *actions[3];

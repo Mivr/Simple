@@ -8,7 +8,7 @@
 
 enum { FUZZ_SEED_BYTES = 16, FUZZ_PAYLOAD_CAP = 256, FUZZ_KINDS = 19 };
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t fixed_bytes;
     uint32_t tail_bytes;

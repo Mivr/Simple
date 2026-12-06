@@ -13,7 +13,7 @@ enum {
     LINES = ASK_LINES_TOOL_SUBMIT_LINES
 };
 
-typedef struct {
+typedef struct refusal_row {
     uint16_t tool;
     const char *arguments;
     const char *expected;
@@ -156,7 +156,7 @@ static const refusal_row lines_rows[] = {
      "lines[0].seq: required.\n"},
 };
 
-typedef struct {
+typedef struct state_refusal_row {
     const char *arguments;
     uint8_t reason;
     uint8_t refusal;

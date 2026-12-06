@@ -3,7 +3,7 @@
 
 #include "systems/venue/reservations/reservations_view/src/reservations_view_glue.h"
 
-typedef struct {
+typedef struct reservations_view_refusal {
     uint8_t reason;
     const char *line;
 } reservations_view_refusal;

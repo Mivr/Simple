@@ -18,7 +18,7 @@ enum {
     PAIR_STATES = 4500
 };
 
-typedef struct {
+typedef struct pair_state {
     uint8_t front;
     uint8_t table;
     uint8_t path;
@@ -29,7 +29,7 @@ typedef struct {
     uint8_t reserved;
 } pair_state;
 
-typedef struct {
+typedef struct pair_outcome {
     uint32_t routed;
     uint32_t served;
     evtest_rc routed_rc;

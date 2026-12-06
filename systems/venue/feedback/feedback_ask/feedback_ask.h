@@ -6,7 +6,7 @@
 
 enum { FEEDBACK_ASK_ARENA_BYTES = 262144, FEEDBACK_ASK_TEXT_BYTES = 4096 };
 
-typedef struct {
+typedef struct feedback_ask_scratch {
     _Alignas(16) unsigned char arena[FEEDBACK_ASK_ARENA_BYTES];
     char text[FEEDBACK_ASK_TEXT_BYTES];
 } feedback_ask_scratch;

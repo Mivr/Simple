@@ -12,7 +12,7 @@
 
 enum { K_RESOLVE = 1, K_SOCKET, K_CONNECT, K_SOERR, K_POLL, K_SEND, K_RECV, K_CLOSE, K_NOW };
 
-typedef struct {
+typedef struct kev_t {
     int kind;
     int64_t a; /* RESOLVE: cap; SOCKET: family; CONNECT/SOERR/SEND/RECV/CLOSE: fd; POLL: fd */
     int64_t b; /* CONNECT: port; POLL: events; SEND: len; RECV: cap */
@@ -27,13 +27,13 @@ typedef struct {
 #define K_TOKEN_PORT 4433u
 
 /* A script: entry i answers call i; the last entry answers every later call. */
-typedef struct {
+typedef struct kscript_t {
     int64_t v[K_SCRIPT_MAX];
     size_t n;
     size_t calls;
 } kscript_t;
 
-typedef struct {
+typedef struct kit_t {
     kev_t ev[K_EV_MAX];
     size_t nev;
     uint64_t t;

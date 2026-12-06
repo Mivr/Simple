@@ -20,7 +20,7 @@ enum {
     VIVA_REQUEST_BODY_BYTES = 256
 };
 
-typedef struct {
+typedef struct viva_request_plan {
     viva_arg arg;
     int64_t from_utc;
     int64_t to_utc;
@@ -28,7 +28,7 @@ typedef struct {
     uint8_t reserved[6];
 } viva_request_plan;
 
-typedef struct {
+typedef struct viva_request_work {
     core_buf_t text;
     core_buf_t path;
     core_buf_t auth;

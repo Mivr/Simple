@@ -5,7 +5,7 @@
 
 #include "lib/drv/https/src/https_internal.h"
 
-typedef struct {
+typedef struct https_lookup {
     const secrets *store;
     core_str_t host;
     https_filled *filled;

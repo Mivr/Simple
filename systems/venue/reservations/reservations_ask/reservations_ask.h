@@ -10,7 +10,7 @@ enum {
     RESERVATIONS_ASK_EVENTS_CAP = 8
 };
 
-typedef struct {
+typedef struct reservations_ask_scratch {
     _Alignas(16) unsigned char arena[RESERVATIONS_ASK_ARENA_BYTES];
     char text[RESERVATIONS_ASK_TEXT_BYTES];
 } reservations_ask_scratch;

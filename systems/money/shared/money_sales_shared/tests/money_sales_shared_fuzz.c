@@ -11,7 +11,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { HEADER_BYTES = 8, OP_BYTES = 16, OP_MAX = 64, KIT_ONE_IN = 16 };
 
-typedef struct {
+typedef struct step_record {
     const uint8_t *bytes;
     bool kit;
 } step_record;

@@ -11,7 +11,7 @@
 
 enum { VM_TEXT_CAP = 70000, VM_BUDGET = 23744 };
 
-typedef struct {
+typedef struct vm_input {
     const staff_answered_shifts *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
@@ -21,7 +21,7 @@ typedef struct {
     int64_t now;
 } vm_input;
 
-typedef struct {
+typedef struct vm_model {
     char text[VM_TEXT_CAP];
     size_t used;
     bool is_error;
@@ -55,7 +55,7 @@ void vm_defaults(vm_model *model, const shifts_series *defaults);
 void vm_position_line(vm_model *model, const shifts_position *position);
 void vm_warning(vm_model *model);
 void vm_more(vm_model *model, size_t left, const char *what, size_t next);
-typedef struct {
+typedef struct vm_refusal {
     uint32_t person;
     uint8_t reason;
     uint8_t position;

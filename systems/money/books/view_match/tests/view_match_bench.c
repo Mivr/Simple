@@ -440,7 +440,7 @@ static ev_out direct_out(vm_capture *capture, const vm_direct *given) {
     return (ev_out){.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch};
 }
 
-typedef struct {
+typedef struct direct_payload {
     uint16_t kind;
     const void *payload;
     uint32_t payload_bytes;

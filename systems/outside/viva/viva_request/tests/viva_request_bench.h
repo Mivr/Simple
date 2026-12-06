@@ -33,7 +33,7 @@ enum {
     BENCH_SEVEN_DAYS_BACK_NOON = 1795428000
 };
 
-typedef struct {
+typedef struct bench_parts {
     core_str_t method;
     core_str_t host;
     core_str_t path;
@@ -43,7 +43,7 @@ typedef struct {
     core_str_t body;
 } bench_parts;
 
-typedef struct {
+typedef struct bench_sent {
     outcall_request fixed;
     bench_parts parts;
     core_str_t path;
@@ -51,13 +51,13 @@ typedef struct {
     core_str_t body;
 } bench_sent;
 
-typedef struct {
+typedef struct bench_secrets {
     const char *name[BENCH_SECRETS];
     const char *value[BENCH_SECRETS];
     bool taken[BENCH_SECRETS];
 } bench_secrets;
 
-typedef struct {
+typedef struct bench_expected {
     const char *method;
     const char *host;
     const char *path;

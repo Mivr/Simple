@@ -4,7 +4,7 @@
 
 #include "systems/outside/d1/d1_sync/tests/d1_sync_fuzz.h"
 
-typedef struct {
+typedef struct model_turn {
     d1_sync_sync *sync;
     uint8_t stream;
     uint8_t reserved[7];

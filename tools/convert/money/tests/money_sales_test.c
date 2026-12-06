@@ -10,7 +10,7 @@
 
 enum { NIGHT = 20100, RECEIPT = 41, STAMP = 1736600000, NOW = 1736700000, PERSON = 5 };
 
-typedef struct {
+typedef struct kind_pair {
     uint16_t type;
     uint16_t kind;
 } kind_pair;

@@ -23,7 +23,7 @@
 #define KIT_TIME_EXPIRED_WINDOW 1593561600u
 #define KIT_TIME_FUTURE_WINDOW 4417977600u
 
-typedef enum {
+typedef enum kit_op_t {
     KIT_OP_CONNECT = 0,
     KIT_OP_SEND,
     KIT_OP_RECV,
@@ -32,7 +32,7 @@ typedef enum {
     KIT_OP_COUNT
 } kit_op_t;
 
-typedef struct {
+typedef struct kit_t {
     /* ---- inputs (set after kit_reset(), before the call they affect) ---- */
     uint64_t wall_s;          /* the wall clock; 0 = unknown */
     kit_op_t fail_op;         /* inject `fail_err` into the fail_nth-th call (1-based, 0 = off) of this op */

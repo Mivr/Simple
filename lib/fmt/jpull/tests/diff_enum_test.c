@@ -20,7 +20,7 @@
  * Text bytes outside 0x20..0x7e and the characters \ < > are written as \xHH. Harness problems print as
  * INITFAIL, STUCK (NEED_MORE with nothing left to feed), FEEDFAIL, KINDMISMATCH, ERRMISMATCH, LOOP, OVF. */
 #define TR_CAP (1u << 16)
-typedef struct {
+typedef struct cfg_t {
     size_t cap;              /* scratch capacity */
     const jpull_limits_t *lim;
     const size_t *cuts;      /* ascending chunk boundaries; the remainder after the last cut is the last chunk */
@@ -151,7 +151,7 @@ static core_arena_t g_a;
 static char g_ws[DS_CAP], g_ds[DS_CAP], g_ref[TR_CAP];
 static size_t g_wn, g_dn, g_cuts[512], g_bad, g_inv_every = 1, g_count;
 
-typedef struct {
+typedef struct scan_t {
     jpull_kind_t end;
     jpull_err_t err;
     uint64_t off;
@@ -182,7 +182,7 @@ static void emit(char *buf, size_t *n, char tag, const core_str_t *text) {
 }
 
 /* Repeated-key detector over the KEY tokens, standing in for jdom's duplicate check (jpull has none). */
-typedef struct {
+typedef struct dups_t {
     char pool[4096];
     size_t plen, start[JPULL_MAX_DEPTH + 2], key_end[512], nkeys, key_off[512], depth;
 } dups_t;
@@ -260,7 +260,7 @@ static void scan(core_str_t in, const jpull_limits_t *lim, scan_t *r) {
     }
 }
 
-typedef struct {
+typedef struct frame_t {
     const json_value_t *v;
     size_t i;
 } frame_t;

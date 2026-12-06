@@ -12,7 +12,7 @@
 #include "systems/venue/shared/venue_people/venue_people.h"
 #include "systems/venue/staff/view_records/view_records.h"
 
-typedef struct {
+typedef struct view_records_subject {
     const staff_answered_records *answered;
     const contracts_book *book;
     const shifts_roster *roster;
@@ -25,18 +25,18 @@ typedef struct {
     int64_t now_utc;
 } view_records_subject;
 
-typedef struct {
+typedef struct view_records_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];
 } view_records_plan;
 
-typedef struct {
+typedef struct view_records_days {
     int32_t from_day;
     int32_t to_day;
 } view_records_days;
 
-typedef struct {
+typedef struct view_records_page {
     size_t offset;
     size_t index;
     size_t shown;
@@ -44,7 +44,7 @@ typedef struct {
     rows mark;
 } view_records_page;
 
-typedef struct {
+typedef struct view_records_export {
     const view_records_subject *subject;
     rows *builder;
     view_records_page page;

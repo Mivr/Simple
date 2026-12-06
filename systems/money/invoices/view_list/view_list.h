@@ -26,7 +26,7 @@ enum {
     VIEW_LIST_CASH_DAYS_AFTER = 7
 };
 
-typedef struct {
+typedef struct view_list_group {
     uint32_t first;
     uint32_t invoices;
     uint32_t requested;
@@ -34,7 +34,7 @@ typedef struct {
     int64_t euro_cents;
 } view_list_group;
 
-typedef struct {
+typedef struct view_list_scratch {
     view_list_group groups[VIEW_LIST_GROUPS_CAP];
 } view_list_scratch;
 

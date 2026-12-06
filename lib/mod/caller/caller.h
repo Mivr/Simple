@@ -8,14 +8,14 @@
 
 enum { CALLER_EMAILS_CAP = 256, CALLER_ENTRY_EMAIL_MAX = 64, CALLER_ENTRY_RESERVED_BYTES = 2 };
 
-typedef struct {
+typedef struct caller_entry {
     uint32_t person;
     uint16_t email_bytes;
     char email[CALLER_ENTRY_EMAIL_MAX];
     uint8_t reserved[CALLER_ENTRY_RESERVED_BYTES];
 } caller_entry;
 
-typedef struct {
+typedef struct caller_emails {
     uint32_t count;
     uint32_t full;
     uint32_t ignored;
@@ -23,7 +23,7 @@ typedef struct {
     caller_entry entries[CALLER_EMAILS_CAP];
 } caller_emails;
 
-typedef struct {
+typedef struct caller_state {
     caller_emails emails;
 } caller_state;
 

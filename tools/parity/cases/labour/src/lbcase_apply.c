@@ -1,6 +1,6 @@
 #include "tools/parity/cases/labour/lbcase_bundle.h"
 
-typedef struct {
+typedef struct base_cursor {
     core_str_t base;
     size_t used;
 } base_cursor;

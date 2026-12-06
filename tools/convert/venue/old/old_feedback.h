@@ -31,7 +31,7 @@ enum { OLD_REQUESTS_FIELD_TITLE = 1, OLD_REQUESTS_FIELD_BODY = 2, OLD_REQUESTS_F
 
 enum { OLD_REQUESTS_EDITS_TITLE = 1, OLD_REQUESTS_EDITS_BODY = 2 };
 
-typedef struct {
+typedef struct old_requests_open_t {
     int64_t at_utc;
     uint32_t request_id;
     uint32_t author;
@@ -41,7 +41,7 @@ typedef struct {
     uint8_t reserved[3];
 } old_requests_open_t;
 
-typedef struct {
+typedef struct old_requests_edit_t {
     int64_t at_utc;
     uint32_t request;
     uint32_t person;
@@ -51,7 +51,7 @@ typedef struct {
     uint8_t reserved[3];
 } old_requests_edit_t;
 
-typedef struct {
+typedef struct old_requests_status_t {
     int64_t at_utc;
     uint32_t request;
     uint32_t person;
@@ -63,7 +63,7 @@ typedef struct {
     char note[OLD_REQUESTS_NOTE_BYTES];
 } old_requests_status_t;
 
-typedef struct {
+typedef struct old_requests_comment_t {
     int64_t at_utc;
     uint32_t comment_id;
     uint32_t request;
@@ -72,14 +72,14 @@ typedef struct {
     uint16_t reserved;
 } old_requests_comment_t;
 
-typedef struct {
+typedef struct old_requests_rejected_t {
     uint32_t subject;
     uint16_t command;
     uint8_t reason;
     uint8_t field;
 } old_requests_rejected_t;
 
-typedef struct {
+typedef struct old_requests_part_t {
     uint8_t owner[OLD_REQUESTS_OWNER_BYTES];
     uint8_t field;
     uint8_t part;

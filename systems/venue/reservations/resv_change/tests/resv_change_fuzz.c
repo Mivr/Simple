@@ -11,7 +11,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { STORED_MAX = 8, STEP_MAX = 2, KIND_AT = 16, LENGTHS_AT = 18 };
 
-typedef struct {
+typedef struct before_step {
     uint32_t last_change;
     uint32_t rejected;
     uint32_t used;

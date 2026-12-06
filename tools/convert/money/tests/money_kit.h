@@ -12,7 +12,7 @@
 
 enum { KIT_RECORDS = 512, KIT_COPY_BYTES = 1600, KIT_MONEY = MONEY_CONVERT_SYSTEM };
 
-typedef struct {
+typedef struct kit_record {
     rawfile_type type;
     uint16_t system;
     uint64_t group;

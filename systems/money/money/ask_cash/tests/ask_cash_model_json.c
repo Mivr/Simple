@@ -167,7 +167,7 @@ static const model_pick pieces[] = {
     {"7", NULL, NULL, 0, MODEL_WRONG, {0}},
 };
 
-typedef struct {
+typedef struct model_table {
     const model_pick *picks;
     size_t count;
 } model_table;
@@ -240,7 +240,7 @@ void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL
     if (call->tool == MONEY_TOOL_ADD_CASH_ENTRY && call->values[KEY_REPLACES] != &absent) thin_replacement(call, selectors);
 }
 
-typedef struct {
+typedef struct model_writer {
     char *json;
     size_t capacity;
     size_t used;

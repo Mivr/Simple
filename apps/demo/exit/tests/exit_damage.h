@@ -8,9 +8,9 @@
 
 enum { EXIT_DAMAGE_CASES = 512, EXIT_NO_SEAL = 0, EXIT_SEAL_RECORD = 1, EXIT_SEAL_HEADER = 2 };
 
-typedef enum { EXIT_REFUSED = 0, EXIT_OPENS, EXIT_CUT } exit_damage_answer;
+typedef enum exit_damage_answer { EXIT_REFUSED = 0, EXIT_OPENS, EXIT_CUT } exit_damage_answer;
 
-typedef struct {
+typedef struct exit_damage {
     uint64_t offset;
     uint8_t flip;
     uint8_t seal;
@@ -18,7 +18,7 @@ typedef struct {
     uint32_t record_bytes;
 } exit_damage;
 
-typedef struct {
+typedef struct exit_damage_expect {
     exit_damage_answer answer;
     evhost_rc host;
     evreplay_rc replay;
@@ -26,12 +26,12 @@ typedef struct {
     uint64_t torn_bytes;
 } exit_damage_expect;
 
-typedef struct {
+typedef struct exit_damage_case {
     exit_damage damage;
     exit_damage_expect expect;
 } exit_damage_case;
 
-typedef struct {
+typedef struct exit_damage_findings {
     evhost_rc host;
     evreplay_rc replay;
     uint64_t replay_offset;
@@ -46,7 +46,7 @@ typedef struct {
     uint32_t states_differ;
 } exit_damage_findings;
 
-typedef struct {
+typedef struct exit_group {
     uint64_t start;
     uint64_t commit;
     uint32_t first;
@@ -54,7 +54,7 @@ typedef struct {
     bool stepped;
 } exit_group;
 
-typedef struct {
+typedef struct exit_base {
     uint64_t size;
     uint32_t record_count;
     uint32_t group_count;

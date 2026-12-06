@@ -8,7 +8,7 @@
 
 enum { FUZZ_PAYLOAD_BYTES = 128 };
 
-typedef struct {
+typedef struct fuzz_record {
     const unsigned char *payload;
     uint32_t length;
     int64_t time_us;

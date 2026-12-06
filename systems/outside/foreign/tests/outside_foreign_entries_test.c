@@ -9,7 +9,7 @@
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/foreign/outside_foreign_lock.h"
 
-typedef struct {
+typedef struct listed_entry {
     const ev_entry *entry;
     const char *name;
 } listed_entry;

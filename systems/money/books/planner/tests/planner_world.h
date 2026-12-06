@@ -31,7 +31,7 @@ enum {
 
 static const int64_t SCENE_TIME_US = 1796400000000000;
 
-typedef struct {
+typedef struct scene_why {
     uint8_t reason;
     uint8_t undocumented;
     uint8_t each;

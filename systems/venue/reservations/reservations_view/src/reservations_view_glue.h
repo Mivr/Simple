@@ -11,7 +11,7 @@
 #include "systems/venue/reservations/reservations_view/reservations_view.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 
-typedef struct {
+typedef struct reservations_view_subject {
     const reservations_answered *answered;
     const resv_book *book;
     const venue_calendar_calendar *calendar;
@@ -20,13 +20,13 @@ typedef struct {
     core_str_t text;
 } reservations_view_subject;
 
-typedef struct {
+typedef struct reservations_view_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];
 } reservations_view_plan;
 
-typedef struct {
+typedef struct reservations_view_walk {
     const reservations_view_subject *subject;
     rows *builder;
     uint64_t offset;

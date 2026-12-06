@@ -16,7 +16,7 @@ enum { NIGHT = 20100, STAMP = 1736600000, CLERK = 3, PLAIN = 1234567 };
 
 typedef void (*base_fn)(unsigned char *payload);
 
-typedef struct {
+typedef struct amount_row {
     uint16_t old_type;
     uint16_t kind;
     uint8_t old_at;

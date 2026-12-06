@@ -10,7 +10,7 @@
 
 enum { NEWKIT_LINE_BYTES = 1048576, NEWKIT_FRONT = 4, NEWKIT_VENUE = 1 };
 
-typedef struct {
+typedef struct newkit_record {
     uint16_t system;
     uint16_t kind;
     uint32_t missed;

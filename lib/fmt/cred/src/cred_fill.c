@@ -2,7 +2,7 @@
 
 #include "lib/fmt/cred/src/cred_internal.h"
 
-typedef struct {
+typedef struct cred_filling {
     core_str_t bytes;
     const cred_source *source;
     cred_filled *filled;
@@ -12,7 +12,7 @@ typedef struct {
     uint8_t open;
 } cred_filling;
 
-typedef struct {
+typedef struct cred_done {
     uint64_t start;
     uint8_t kind;
     bool secret;

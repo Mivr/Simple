@@ -9,17 +9,17 @@
 
 enum { MODEL_SUFFIX_BYTES = 6 };
 
-typedef struct {
+typedef struct model_line {
     core_str_t key;
     core_str_t value;
 } model_line;
 
-typedef struct {
+typedef struct model_file {
     model_line lines[CREDFILE_KEYS];
     size_t count;
 } model_file;
 
-typedef struct {
+typedef struct model_slot {
     char name[SECRETS_NAME_MAX];
     char host[CREDFILE_HOST_MAX];
     char value[SECRETS_VALUE_MAX];

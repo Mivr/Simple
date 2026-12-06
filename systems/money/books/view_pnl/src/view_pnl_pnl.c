@@ -3,7 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/view_pnl/src/view_pnl_glue.h"
 
-typedef struct {
+typedef struct view_pnl_page {
     rows *builder;
     const view_pnl_figures *figures;
     uint8_t view;

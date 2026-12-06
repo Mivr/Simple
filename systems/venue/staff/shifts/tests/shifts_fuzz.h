@@ -10,7 +10,7 @@
 
 enum { FUZZ_OP_BYTES = 16, FUZZ_PAYLOAD_CAP = 512, FUZZ_EVENTS = 4, FUZZ_SERIES = 4, FUZZ_REQUESTS = 3 };
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t len;
 } fuzz_record;

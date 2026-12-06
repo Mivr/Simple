@@ -11,14 +11,14 @@
 #include "systems/venue/people/people_view/people_view.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 
-typedef struct {
+typedef struct people_view_subject {
     const people_answered *answered;
     const venue_people_people *people;
     core_str_t text;
     const char *head;
 } people_view_subject;
 
-typedef struct {
+typedef struct people_view_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];

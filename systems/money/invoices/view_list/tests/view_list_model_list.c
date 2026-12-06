@@ -5,14 +5,14 @@
 #include "lib/fmt/euro/euro.h"
 #include "systems/money/invoices/view_list/tests/view_list_model.h"
 
-typedef struct {
+typedef struct list_filter {
     uint8_t status;
     int32_t from_day;
     int32_t to_day;
     core_str_t supplier;
 } list_filter;
 
-typedef struct {
+typedef struct list_totals {
     int64_t euro_cents;
     uint32_t invoices;
     uint32_t other;
@@ -201,7 +201,7 @@ static size_t warning_length(const model_world *world) {
     return scratch.len;
 }
 
-typedef struct {
+typedef struct list_run {
     const model_call *call;
     list_filter filter;
     const list_totals *totals;

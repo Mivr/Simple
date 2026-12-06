@@ -13,7 +13,7 @@
 
 enum { VIEW_BENCH_BOOK_BYTES = 70000, VIEW_BENCH_TEXT_MAX = 4096 };
 
-typedef struct {
+typedef struct view_bench_book {
     unsigned char bytes[VIEW_BENCH_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -21,7 +21,7 @@ typedef struct {
     uint32_t commits;
 } view_bench_book;
 
-typedef struct {
+typedef struct view_bench_reply {
     bool is_error;
     const char *text;
 } view_bench_reply;

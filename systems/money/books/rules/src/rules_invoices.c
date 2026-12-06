@@ -31,7 +31,7 @@ void rules_keep_oldest(const rules_inputs *reads, rules_oldest *oldest, uint32_t
     if (oldest->count < RULES_IBAN_INVOICES_MAX) oldest->count++;
 }
 
-typedef struct {
+typedef struct rules_picks {
     size_t picks[RULES_CANDIDATES_MAX];
     size_t size;
     int64_t target;

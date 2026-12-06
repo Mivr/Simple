@@ -7,7 +7,7 @@
 
 enum { EVENT_MARK = 0xE5, PACKED_BYTES = 64, MINUTE = 60 };
 
-typedef struct {
+typedef struct world_shift {
     unsigned event;
     const char *day;
     int hour;

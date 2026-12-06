@@ -10,7 +10,7 @@
 #define MARK ((size_t)0x1234)
 #define BIG ((size_t)1 << 20)
 
-typedef struct {
+typedef struct res_t {
     jstr_err_t e;
     size_t end, len, err;
 } res_t;
@@ -63,7 +63,7 @@ static void err_case(ctest_t *t, const char *tmpl, jstr_err_t code) {
     g_tail = g_tails[0];
 }
 
-typedef struct {
+typedef struct str_case_t {
     const char *in;
     size_t in_len;
     const char *want;

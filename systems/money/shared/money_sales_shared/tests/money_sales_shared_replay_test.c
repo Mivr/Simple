@@ -19,7 +19,7 @@ enum {
     AFTER_MIDNIGHT = MONEY_SALES_SHARED_PART_AFTER_MIDNIGHT
 };
 
-typedef struct {
+typedef struct logged_receipt {
     uint32_t receipt;
     int32_t night;
     int64_t after_start_s;

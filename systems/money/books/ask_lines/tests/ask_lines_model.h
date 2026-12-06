@@ -17,14 +17,14 @@ enum {
     MODEL_SELECTORS = 1 + MODEL_SLOTS * (MODEL_LINES + 1)
 };
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *wrong;
     const char *text;
     int64_t number;
 } model_pick;
 
-typedef struct {
+typedef struct model_slot {
     const char *name;
     const model_pick *picks;
     uint8_t count;
@@ -32,13 +32,13 @@ typedef struct {
     uint8_t reserved[6];
 } model_slot;
 
-typedef struct {
+typedef struct model_tool {
     const model_slot *slots;
     uint8_t count;
     uint8_t reserved[7];
 } model_tool;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     bool unknown;
     uint8_t line_count;
@@ -47,7 +47,7 @@ typedef struct {
     const model_pick *line[MODEL_LINES][MODEL_SLOTS];
 } model_call;
 
-typedef struct {
+typedef struct model_run {
     const model_call *call;
     const call_request *prefix;
     const char *naming;
@@ -56,7 +56,7 @@ typedef struct {
     char text[MODEL_TEXT_CAP];
 } model_run;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint16_t reserved;
     uint32_t bytes;

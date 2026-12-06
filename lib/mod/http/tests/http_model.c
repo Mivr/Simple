@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-typedef struct {
+typedef struct model_phrase {
     uint16_t status;
     const char *phrase;
 } model_phrase;

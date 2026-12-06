@@ -7,14 +7,14 @@
 enum { OPERATIONS = 400, CHECK_EVERY = 25, MODEL_CAP = OPERATIONS + 1, LINES = 8, ENTRIES = 6, INVOICES = 4 };
 enum { REQUESTS = 2, KINDS = 5, PERCENT = 100, NEW_MATCH_PERCENT = 25, DISSOLVE_PERCENT = 12, WRONG_PERCENT = 8 };
 
-typedef struct {
+typedef struct model_member {
     uint32_t match;
     uint32_t ref;
     int64_t amount;
     uint8_t kind;
 } model_member;
 
-typedef struct {
+typedef struct model_book {
     model_member members[MODEL_CAP];
     bool dissolved[MODEL_CAP];
     int32_t month[MODEL_CAP];

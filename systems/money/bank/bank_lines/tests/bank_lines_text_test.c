@@ -11,7 +11,7 @@ enum { SHOWN_BYTES = ROWS_TEXT_MAX + 1, REPLY_BYTES = 4096, TIME_SECOND = 3600, 
 
 typedef void (*draw_fn)(rows *builder, int64_t value);
 
-typedef struct {
+typedef struct scene {
     draw_fn draw;
     int64_t value;
 } scene;

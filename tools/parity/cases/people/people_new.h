@@ -22,7 +22,7 @@ enum {
     PEOPLE_NEW_REPLAY_BYTES = 9437184
 };
 
-typedef enum {
+typedef enum people_new_rc {
     PEOPLE_NEW_OK = 0,
     PEOPLE_NEW_ARG,
     PEOPLE_NEW_TEXT,
@@ -32,7 +32,7 @@ typedef enum {
     PEOPLE_NEW_DUMP
 } people_new_rc;
 
-typedef struct {
+typedef struct people_new_work {
     parity_new_runner runner;
     simfs_t files;
     simfs_t old_files;

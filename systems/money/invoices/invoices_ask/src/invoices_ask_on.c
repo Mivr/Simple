@@ -15,7 +15,7 @@ static const invoices_ask_tool invoices_ask_tools[INVOICES_TOOLS] = {
 
 static const char invoices_ask_internal_failure[] = "the invoice list is not available.";
 
-typedef struct {
+typedef struct invoices_ask_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

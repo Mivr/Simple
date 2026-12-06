@@ -32,7 +32,7 @@ enum {
     OUTCALL_REQUEST_RESERVED_BYTES = 7, OUTCALL_ANSWERED_RESERVED_BYTES = 2
 };
 
-typedef struct {
+typedef struct outcall_want {
     uint32_t call;
     uint16_t service;
     uint16_t operation;
@@ -42,7 +42,7 @@ typedef struct {
     uint8_t arg[OUTCALL_ARG_BYTES];
 } outcall_want;
 
-typedef struct {
+typedef struct outcall_go {
     uint64_t starts;
     int64_t start_by_us;
     int64_t deadline_us;
@@ -55,7 +55,7 @@ typedef struct {
     uint8_t arg[OUTCALL_ARG_BYTES];
 } outcall_go;
 
-typedef struct {
+typedef struct outcall_result {
     uint64_t go_seq;
     uint32_t retry_after_s;
     uint32_t commands;
@@ -66,7 +66,7 @@ typedef struct {
     uint8_t done_arg[OUTCALL_DONE_ARG_BYTES];
 } outcall_result;
 
-typedef struct {
+typedef struct outcall_done {
     uint32_t call;
     uint16_t service;
     uint16_t operation;
@@ -79,7 +79,7 @@ typedef struct {
     uint8_t done_arg[OUTCALL_DONE_ARG_BYTES];
 } outcall_done;
 
-typedef struct {
+typedef struct outcall_request {
     uint64_t starts;
     uint64_t go_seq;
     int64_t start_by_us;
@@ -97,7 +97,7 @@ typedef struct {
     uint8_t reserved[OUTCALL_REQUEST_RESERVED_BYTES];
 } outcall_request;
 
-typedef struct {
+typedef struct outcall_answered {
     uint64_t go_seq;
     uint32_t retry_after_s;
     uint32_t body_bytes;

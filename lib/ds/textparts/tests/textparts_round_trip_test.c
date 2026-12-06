@@ -9,7 +9,7 @@ void tpfx_add_bytes(const char *bytes, size_t n);
 core_str_t tpfx_text(void);
 bool tpfx_round_trip(core_str_t text);
 
-typedef struct {
+typedef struct sample_char_t {
     const char *bytes;
     size_t len;
 } sample_char_t;

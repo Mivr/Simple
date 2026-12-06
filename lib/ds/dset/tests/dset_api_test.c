@@ -36,7 +36,7 @@ static bool guards_ok(uint16_t cap) {
     return true;
 }
 
-typedef struct {
+typedef struct snap_t {
     uint16_t len, cap;
     bool armed[SNAPN];
     uint64_t at[SNAPN];

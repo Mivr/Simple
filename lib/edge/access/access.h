@@ -10,12 +10,12 @@
 
 enum { EDGE_ORIGINS = 8, EDGE_HEADERS_MAX = 3328, EDGE_PATH_MAX = 256, EDGE_BODY_MAX = 61440 };
 
-typedef enum { EDGE_NEED_MORE = 0, EDGE_RECEIVED, EDGE_REFUSED } edge_rc;
+typedef enum edge_rc { EDGE_NEED_MORE = 0, EDGE_RECEIVED, EDGE_REFUSED } edge_rc;
 
 typedef const signin_store *(*edge_keys_fn)(void *context);
 typedef const endpoints_rows *(*edge_endpoints_fn)(void *context);
 
-typedef struct {
+typedef struct edge_access_config {
     edge_keys_fn keys;
     void *keys_context;
     edge_endpoints_fn endpoints;
@@ -29,7 +29,7 @@ typedef struct {
     uint8_t reserved[6];
 } edge_access_config;
 
-typedef struct {
+typedef struct edge_frame {
     unsigned char *bytes;
     uint32_t len;
     uint32_t capacity;
@@ -39,7 +39,7 @@ typedef struct {
     uint8_t reserved[6];
 } edge_frame;
 
-typedef struct {
+typedef struct edge_out {
     unsigned char *event;
     uint32_t capacity;
     uint32_t len;

@@ -22,13 +22,13 @@ enum {
     KIT_GUARD_BYTE = 0xA5
 };
 
-typedef struct {
+typedef struct kit_shape {
     uint32_t inbox_bytes;
     uint32_t inbox_inputs;
     uint32_t text_max;
 } kit_shape;
 
-typedef struct {
+typedef struct kit_storage {
     unsigned char before[KIT_STORAGE_GUARD];
     _Alignas(8) unsigned char bytes[KIT_PAYLOAD_CAP * 2 + 64];
     unsigned char after[KIT_STORAGE_GUARD];

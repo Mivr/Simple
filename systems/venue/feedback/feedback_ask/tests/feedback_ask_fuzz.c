@@ -16,7 +16,7 @@ static const int64_t extremes[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, 179594640
 static const uint32_t extreme_ids[] = {0, 1, 2, 3, 1024, 1025, 4096, 4097, UINT32_MAX - 1, UINT32_MAX};
 static const char internal_failure[] = "the requests are not available";
 
-typedef struct {
+typedef struct delivered {
     uint32_t count;
     uint16_t kind;
     uint16_t reserved;
@@ -25,13 +25,13 @@ typedef struct {
     uint32_t spare;
 } delivered;
 
-typedef struct {
+typedef struct sending {
     const unsigned char *tail;
     uint32_t bytes;
     uint32_t spare;
 } sending;
 
-typedef struct {
+typedef struct scene_state {
     uint64_t random;
     bool through_kit;
     uint8_t reserved[7];

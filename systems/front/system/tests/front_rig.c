@@ -117,7 +117,7 @@ static const ev_route rig_routes[] = {
 const ev_application rig_application = {.name = "rig", .systems = rig_systems, .system_count = RIG_SYSTEMS,
                                          .routes = rig_routes, .route_count = sizeof rig_routes / sizeof rig_routes[0]};
 
-typedef struct {
+typedef struct rig_lock {
     bool held;
 } rig_lock;
 

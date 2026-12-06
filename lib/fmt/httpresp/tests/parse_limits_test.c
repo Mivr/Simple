@@ -12,7 +12,7 @@
 
 /* ---- transcript recorder (duplicated in each parser test file: tests have no shared header) ------------ */
 #define TR_CAP 16384u
-typedef struct {
+typedef struct tr_t {
     char b[TR_CAP];
     size_t n;
     char body[TR_CAP];

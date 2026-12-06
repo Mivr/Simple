@@ -5,7 +5,7 @@
 
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 
-typedef struct {
+typedef struct hostsim_watch {
     uint64_t seen;
     uint32_t still;
 } hostsim_watch;

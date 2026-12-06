@@ -15,7 +15,7 @@ enum {
     BENCH_EXPECTED = 123450
 };
 
-typedef struct {
+typedef struct bench_answer {
     uint8_t outcome;
     uint8_t reason;
     int32_t night;

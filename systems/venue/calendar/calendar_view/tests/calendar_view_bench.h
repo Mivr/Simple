@@ -21,7 +21,7 @@ enum {
     VB_SCRATCH_BYTES = sizeof(calendar_view_scratch)
 };
 
-typedef struct {
+typedef struct vb_direct_run {
     unsigned char bytes[VB_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -32,7 +32,7 @@ typedef struct {
     bool without_scratch;
 } vb_direct_run;
 
-typedef struct {
+typedef struct vb_reply {
     bool is_error;
     const char *text;
 } vb_reply;

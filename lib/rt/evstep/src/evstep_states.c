@@ -7,7 +7,7 @@
 
 enum { WORD_BYTES = sizeof(uint64_t) };
 
-typedef struct {
+typedef struct owned_span {
     const unsigned char *state;
     uint32_t bytes;
     uint32_t first;

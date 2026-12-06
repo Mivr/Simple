@@ -28,7 +28,7 @@ enum {
     KIT_BLOB_BYTES = 40
 };
 
-typedef enum {
+typedef enum host_fault {
     FAULT_NONE = 0,
     FAULT_DUPLICATE,
     FAULT_SKIP,
@@ -39,7 +39,7 @@ typedef enum {
     FAULT_SAME_GROUP
 } host_fault;
 
-typedef struct {
+typedef struct kit_ask {
     uint64_t key;
     int32_t amount;
     uint16_t mode;
@@ -47,7 +47,7 @@ typedef struct {
     unsigned char note[NOTE_MAX];
 } kit_ask;
 
-typedef struct {
+typedef struct host_setup {
     const ev_application *application;
     host_fault fault;
     bool fault_fired;
@@ -59,14 +59,14 @@ typedef struct {
     void *blob_context;
 } host_setup;
 
-typedef struct {
+typedef struct kit_wanted {
     rawfile_type type;
     uint16_t system;
     uint16_t kind;
     uint32_t nth;
 } kit_wanted;
 
-typedef struct {
+typedef struct kit_model {
     desk_book book;
     count_totals totals;
     uint64_t next_seq[2];

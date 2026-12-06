@@ -30,7 +30,7 @@ static void put(const money_sales_receipt *receipt) {
     (void)bench_put(receipt);
 }
 
-typedef struct {
+typedef struct cash_sale {
     uint32_t receipt;
     int32_t night;
     uint8_t reg;

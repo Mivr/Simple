@@ -5,7 +5,7 @@
 
 enum { STATUS_BITS = 16 };
 
-typedef struct {
+typedef struct list_key {
     int64_t changed;
     uint32_t request;
 } list_key;

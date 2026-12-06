@@ -13,7 +13,7 @@ enum {
     CLAIMS_SCRATCH_BYTES = 2 * CLAIMS_SEGMENT_MAX
 };
 
-typedef enum {
+typedef enum claims_rc_t {
     CLAIMS_OK = 0,
     CLAIMS_E_ARG,
     CLAIMS_E_TOO_LONG,
@@ -27,9 +27,9 @@ typedef enum {
     CLAIMS_E_NOT_INTEGER
 } claims_rc_t;
 
-typedef enum { CLAIMS_HEADER = 0, CLAIMS_PAYLOAD = 1 } claims_segment_t;
+typedef enum claims_segment_t { CLAIMS_HEADER = 0, CLAIMS_PAYLOAD = 1 } claims_segment_t;
 
-typedef struct {
+typedef struct claims_parts_t {
     core_str_t header;
     core_str_t payload;
     core_str_t signature;

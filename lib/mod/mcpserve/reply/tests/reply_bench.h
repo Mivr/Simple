@@ -30,7 +30,7 @@ enum { BENCH_ANSWER_ROOM = 270000, BENCH_SECOND = 1000000, BENCH_WAIT_S = 100, B
 
 enum { BENCH_FAMILY_TALLY = 0, BENCH_FAMILY_KIOSK = 1, BENCH_ACTION_ADD = 0, BENCH_ACTION_PING = 2 };
 
-typedef struct {
+typedef struct bench_pending {
     uint64_t conn;
     uint8_t state;
     uint8_t headers;
@@ -46,7 +46,7 @@ typedef struct {
     uint16_t reserved_too;
 } bench_pending;
 
-typedef struct {
+typedef struct bench_record {
     uint16_t kind;
     uint8_t reserved[6];
     ev_head head;
@@ -79,7 +79,7 @@ evtest_rc bench_closed(uint64_t conn);
 evtest_rc bench_send_last(uint64_t conn);
 evtest_rc bench_refused(uint64_t origin_seq, uint8_t reason);
 
-typedef struct {
+typedef struct bench_text {
     const char *text;
     uint64_t conn;
     uint8_t is_error;

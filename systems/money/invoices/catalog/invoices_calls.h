@@ -6,7 +6,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/money/invoices/catalog/invoices_limits.h"
 
-typedef struct {
+typedef struct invoices_submit_file {
     call_request call;
     int64_t modified_utc;
     uint32_t size;
@@ -17,7 +17,7 @@ typedef struct {
     uint8_t reserved[7];
 } invoices_submit_file;
 
-typedef struct {
+typedef struct invoices_submit_reading {
     call_request call;
     uint32_t invoice;
     int32_t issued_day;
@@ -47,7 +47,7 @@ typedef struct {
     uint8_t reserved_tail[6];
 } invoices_submit_reading;
 
-typedef struct {
+typedef struct invoices_correct {
     call_request call;
     uint32_t invoice;
     int32_t issued_day;
@@ -73,7 +73,7 @@ typedef struct {
     uint8_t reserved[2];
 } invoices_correct;
 
-typedef struct {
+typedef struct invoices_link_payment {
     call_request call;
     uint32_t invoice;
     uint32_t entry;
@@ -82,20 +82,20 @@ typedef struct {
     uint8_t reserved[5];
 } invoices_link_payment;
 
-typedef struct {
+typedef struct invoices_unlink_payment {
     call_request call;
     uint32_t invoice;
     uint32_t reserved;
 } invoices_unlink_payment;
 
-typedef struct {
+typedef struct invoices_mark_not_invoice {
     call_request call;
     uint32_t invoice;
     uint16_t note_len;
     uint8_t reserved[2];
 } invoices_mark_not_invoice;
 
-typedef struct {
+typedef struct invoices_set_payment {
     uint32_t invoice;
     uint32_t reference;
     uint32_t person;
@@ -104,7 +104,7 @@ typedef struct {
     uint8_t reserved;
 } invoices_set_payment;
 
-typedef struct {
+typedef struct invoices_answered_files {
     call_request call;
     uint32_t invoice;
     uint32_t offset;
@@ -120,7 +120,7 @@ typedef struct {
     uint8_t reserved[4];
 } invoices_answered_files;
 
-typedef struct {
+typedef struct invoices_answered_list {
     call_request call;
     int32_t from_day;
     int32_t to_day;
@@ -141,7 +141,7 @@ typedef struct {
     uint8_t reserved[7];
 } invoices_answered_list;
 
-typedef struct {
+typedef struct invoices_raise_refused {
     uint8_t subject[INVOICES_SUBJECT_BYTES];
     uint16_t kind;
     uint8_t reserved[6];

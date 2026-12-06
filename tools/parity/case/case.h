@@ -24,9 +24,9 @@ enum {
 
 static const int64_t CASE_TIME_MAX = 253402300799;
 
-typedef enum { CASE_OK = 0, CASE_E_ARG, CASE_E_TOO_LARGE, CASE_E_INVALID } case_rc;
+typedef enum case_rc { CASE_OK = 0, CASE_E_ARG, CASE_E_TOO_LARGE, CASE_E_INVALID } case_rc;
 
-typedef enum {
+typedef enum case_kind {
     CASE_CALL = 1,
     CASE_TICKS = 2,
     CASE_ANSWER = 3,
@@ -36,16 +36,16 @@ typedef enum {
     CASE_INITIALIZE = 7
 } case_kind;
 
-typedef enum { CASE_AS_NONE = 0, CASE_AS_TOKEN = 1, CASE_AS_RAW = 2 } case_credential;
+typedef enum case_credential { CASE_AS_NONE = 0, CASE_AS_TOKEN = 1, CASE_AS_RAW = 2 } case_credential;
 
-typedef enum { CASE_FORM_NONE = 0, CASE_FORM_ACTION = 1, CASE_FORM_OLD_TOOL = 2 } case_form;
+typedef enum case_form { CASE_FORM_NONE = 0, CASE_FORM_ACTION = 1, CASE_FORM_OLD_TOOL = 2 } case_form;
 
-typedef struct {
+typedef struct case_span {
     uint32_t offset;
     uint32_t len;
 } case_span;
 
-typedef struct {
+typedef struct case_call {
     uint8_t credential;
     uint8_t form;
     uint8_t reserved[2];
@@ -56,20 +56,20 @@ typedef struct {
     case_span arguments;
 } case_call;
 
-typedef struct {
+typedef struct case_answer {
     uint32_t status;
     case_span service;
     case_span operation;
     case_span body;
 } case_answer;
 
-typedef struct {
+typedef struct case_capture {
     uint32_t slot;
     case_span before;
     case_span after;
 } case_capture;
 
-typedef struct {
+typedef struct case_step {
     uint32_t kind;
     uint32_t line;
     int64_t time;
@@ -80,7 +80,7 @@ typedef struct {
     case_capture capture;
 } case_step;
 
-typedef struct {
+typedef struct case_file {
     uint32_t step_count;
     uint32_t capture_count;
     uint32_t text_len;
@@ -91,7 +91,7 @@ typedef struct {
     char text[CASE_BYTES];
 } case_file;
 
-typedef struct {
+typedef struct case_values {
     uint32_t len[CASE_CAPTURES];
     char value[CASE_CAPTURES][CASE_CAPTURE_VALUE_MAX];
 } case_values;

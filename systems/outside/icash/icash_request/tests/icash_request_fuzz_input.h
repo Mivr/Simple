@@ -9,7 +9,7 @@
 
 enum { FUZZ_FACT_BYTES = 256, FUZZ_SCENARIO_RECORDS = 3 };
 
-typedef struct {
+typedef struct fuzz_input {
     const uint8_t *data;
     size_t size;
     size_t place;
@@ -18,7 +18,7 @@ typedef struct {
     uint8_t tie_rev;
 } fuzz_input;
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t length;
     _Alignas(8) unsigned char payload[FUZZ_FACT_BYTES];

@@ -8,7 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 
-typedef enum {
+typedef enum caller_admit_kind {
     CALLER_ADMIT_NONE = 0,
     CALLER_ADMIT_FORGED,
     CALLER_ADMIT_REFUSED,
@@ -16,13 +16,13 @@ typedef enum {
     CALLER_ADMIT_SERVICE
 } caller_admit_kind;
 
-typedef struct {
+typedef struct caller_parts {
     core_str_t kid;
     core_str_t email;
     core_str_t claim;
 } caller_parts;
 
-typedef struct {
+typedef struct caller_admission {
     uint8_t kind;
     uint8_t reader;
     uint8_t reserved[6];

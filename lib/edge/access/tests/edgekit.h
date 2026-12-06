@@ -25,7 +25,7 @@ static const uint64_t edgekit_conn = 0x0000000700000003u;
 
 enum { EDGEKIT_MODE_ENFORCE = 1, EDGEKIT_MODE_LOG = 2 };
 
-typedef enum {
+typedef enum edgekit_token {
     EDGEKIT_NONE = 0,
     EDGEKIT_PERSON,
     EDGEKIT_READER,
@@ -42,7 +42,7 @@ typedef enum {
     EDGEKIT_TOKENS
 } edgekit_token;
 
-typedef enum {
+typedef enum edgekit_variant {
     EDGEKIT_NORMAL = 0,
     EDGEKIT_EXPIRED,
     EDGEKIT_NOT_YET,
@@ -57,7 +57,7 @@ typedef enum {
     EDGEKIT_VARIANTS
 } edgekit_variant;
 
-typedef struct {
+typedef struct edgekit_form {
     const char *name;
     const char *line;
     const char *headers;
@@ -74,14 +74,14 @@ typedef struct {
     uint32_t capacity;
 } edgekit_form;
 
-typedef struct {
+typedef struct edgekit_case {
     uint8_t form;
     uint8_t token;
     uint8_t variant;
     uint8_t mode;
 } edgekit_case;
 
-typedef struct {
+typedef struct edgekit_outcome {
     edge_rc returned;
     uint32_t len;
     http_received received;

@@ -2,7 +2,7 @@
 
 #include "systems/money/pos/changes/src/changes_part.h"
 
-typedef struct {
+typedef struct changes_category_edit {
     pos_request_category_change request;
     uint32_t slot;
     const items_category_entry *entry;

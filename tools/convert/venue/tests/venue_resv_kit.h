@@ -10,7 +10,7 @@
 
 enum { RESV_KIT_CREATED = 1767000000, RESV_KIT_AT = 1767100000, RESV_KIT_CHANGE = 7 };
 
-typedef struct {
+typedef struct resv_kit_part {
     uint8_t field;
     uint8_t part;
     uint8_t parts;

@@ -8,13 +8,13 @@
 
 enum { ALIGN_BYTES = 70100, ALIGN_KEY = 3, ALIGN_PAD_MAX = 65535, ALIGN_BUDGET = 60 };
 
-typedef struct {
+typedef struct align_case {
     uint8_t kind;
     uint64_t raw;
     uint32_t end;
 } align_case;
 
-typedef struct {
+typedef struct align_lines {
     uint32_t lines;
     uint32_t budget;
 } align_lines;

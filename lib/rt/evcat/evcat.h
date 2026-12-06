@@ -15,7 +15,7 @@ enum {
     EVCAT_NO_INDEX = 0xFFFF
 };
 
-typedef enum {
+typedef enum evcat_rc {
     EVCAT_OK = 0,
     EVCAT_ARG,
     EVCAT_CATALOG_NAME,
@@ -37,14 +37,14 @@ typedef enum {
     EVCAT_LIBRARY
 } evcat_rc;
 
-typedef struct {
+typedef struct evcat_report {
     evcat_rc result;
     uint16_t entry;
     uint16_t field;
     bool in_tail;
 } evcat_report;
 
-typedef enum {
+typedef enum evcat_validity {
     EVCAT_VALID = 0,
     EVCAT_SHORT,
     EVCAT_LONG,
@@ -53,7 +53,7 @@ typedef enum {
     EVCAT_OUT_OF_RANGE
 } evcat_validity;
 
-typedef enum {
+typedef enum evcat_lock_rc {
     EVCAT_LOCK_OK = 0,
     EVCAT_LOCK_ARG,
     EVCAT_LOCK_SYNTAX,
@@ -65,7 +65,7 @@ typedef enum {
     EVCAT_LOCK_STALE
 } evcat_lock_rc;
 
-typedef struct {
+typedef struct evcat_lock_report {
     evcat_lock_rc result;
     uint32_t line;
     uint16_t entry;

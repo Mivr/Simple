@@ -29,7 +29,7 @@ enum {
     MODEL_FIRST_OF_TWO = 5
 };
 
-typedef struct {
+typedef struct model_pair {
     uint8_t kind;
     uint8_t reserved[3];
     uint32_t ref;
@@ -37,7 +37,7 @@ typedef struct {
     const char *key;
 } model_pair;
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *wrong;
     const char *missing;
@@ -47,34 +47,34 @@ typedef struct {
     model_pair pairs[MODEL_PAIRS];
 } model_pick;
 
-typedef struct {
+typedef struct model_slot {
     const char *name;
     const model_pick *picks;
     uint8_t count;
     uint8_t reserved[7];
 } model_slot;
 
-typedef struct {
+typedef struct model_tool {
     const model_slot *slots;
     uint8_t count;
     uint8_t reserved[7];
 } model_tool;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     bool unknown;
     uint8_t reserved[5];
     const model_pick *picks[MODEL_SLOTS];
 } model_call;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint16_t reserved;
     uint32_t bytes;
     _Alignas(8) unsigned char payload[MODEL_RECORD_CAP];
 } model_expect;
 
-typedef struct {
+typedef struct model_run {
     const model_call *call;
     const call_request *prefix;
     model_expect *want;

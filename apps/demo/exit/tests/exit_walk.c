@@ -12,7 +12,7 @@ exit_record exit_records[EXIT_RECORDS];
 static _Alignas(8) unsigned char walk_buffer[WALK_BUFFER_BYTES];
 static uint32_t by_seq[WALK_SYSTEMS][EXIT_RECORDS + 1];
 
-typedef struct {
+typedef struct walk_state {
     uint32_t count;
 } walk_state;
 

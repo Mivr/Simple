@@ -5,7 +5,7 @@
 
 enum { ID_BYTES = 16, TEXT = 56, BRAND_NAME = 28, BRAND_URL = 40 };
 
-typedef struct {
+typedef struct span {
     const void *bytes;
     uint32_t count;
 } span;
@@ -300,7 +300,7 @@ static void decide_drop(const venue_calendar_calendar *state, const model_input 
 
 typedef void (*decide_fn)(const venue_calendar_calendar *state, const model_input *input, model_result *result);
 
-typedef struct {
+typedef struct decider {
     uint16_t kind;
     decide_fn decide;
 } decider;

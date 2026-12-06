@@ -10,13 +10,13 @@
 
 enum { CHAIN = 10, FRONT_NUMBER = KIT_FRONT + 1, TALLY_NUMBER = KIT_TALLY + 1 };
 
-typedef struct {
+typedef struct chain_link {
     uint16_t system;
     uint16_t kind;
     uint8_t type;
 } chain_link;
 
-typedef struct {
+typedef struct chain_walk {
     uint32_t seen;
     bool same;
 } chain_walk;

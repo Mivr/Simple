@@ -28,7 +28,7 @@ enum { MODEL_CARD = 0, MODEL_WALLET, MODEL_REQUEST, MODEL_LIST, MODEL_MARK, MODE
 
 enum { MODEL_DATE = 0, MODEL_FROM, MODEL_UNTIL, MODEL_DUE, MODEL_PAID, MODEL_WALLET_FROM, MODEL_WALLET_UNTIL };
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     int64_t number;
     const char *text;
@@ -36,12 +36,12 @@ typedef struct {
     uint8_t reserved[7];
 } model_pick;
 
-typedef struct {
+typedef struct model_key {
     const char *json;
     const char *shown;
 } model_key;
 
-typedef struct {
+typedef struct model_ids {
     char json[MODEL_IDS_JSON];
     uint32_t ids[MODEL_IDS_MOST];
     uint8_t count;
@@ -49,13 +49,13 @@ typedef struct {
     uint8_t reserved[2];
 } model_ids;
 
-typedef struct {
+typedef struct model_time {
     int64_t time_us;
     int32_t today;
     int32_t tonight;
 } model_time;
 
-typedef struct {
+typedef struct model_world {
     const money_bank_bank *bank;
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
@@ -64,7 +64,7 @@ typedef struct {
     int32_t tonight;
 } model_world;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     bool unknown_first;
     const model_key *unknown;
@@ -81,14 +81,14 @@ typedef struct {
     model_ids invoices;
 } model_call;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint16_t reserved;
     uint32_t bytes;
     unsigned char payload[sizeof(bank_answered_requests) + MODEL_TEXT_CAP];
 } model_expect;
 
-typedef struct {
+typedef struct model_text {
     char text[MODEL_TEXT_CAP];
     size_t length;
     bool failed;

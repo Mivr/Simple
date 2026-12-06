@@ -7,20 +7,20 @@
 
 enum { COUNTS_MEMBERS_MAX = 64, COUNTS_MEMBER_EMAIL_MAX = 64 };
 
-typedef struct {
+typedef struct counts_member {
     uint32_t person;
     uint16_t email_bytes;
     uint16_t reserved;
     char email[COUNTS_MEMBER_EMAIL_MAX];
 } counts_member;
 
-typedef struct {
+typedef struct counts_members_book {
     uint32_t count;
     uint32_t ignored;
     counts_member members[COUNTS_MEMBERS_MAX];
 } counts_members_book;
 
-typedef struct {
+typedef struct counts_members_state {
     counts_members_book book;
 } counts_members_state;
 

@@ -11,14 +11,14 @@
 
 enum { MODEL_TOOL_LIST = 0, MODEL_TOOLS = 2, MODEL_CAP = 60000, MODEL_BUDGET = 24000, MODEL_RESERVE = 128, MODEL_OFFSET = 7200 };
 
-typedef struct {
+typedef struct model_text {
     char bytes[MODEL_CAP];
     size_t length;
     bool is_error;
     bool overflow;
 } model_text;
 
-typedef struct {
+typedef struct model_case {
     const notify_answered *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;

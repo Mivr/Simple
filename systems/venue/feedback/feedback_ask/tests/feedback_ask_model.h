@@ -14,7 +14,7 @@ enum { MODEL_ABSENT = 0, MODEL_GOOD, MODEL_WRONG, MODEL_BAD, MODEL_BAD_LINE, MOD
 
 enum { MODEL_DONE = 0, MODEL_FAILED = 1 };
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *value;
     int64_t integer;
@@ -24,14 +24,14 @@ typedef struct {
     uint8_t reserved[2];
 } model_pick;
 
-typedef struct {
+typedef struct model_bounds {
     const char *name;
     int64_t low;
     int64_t high;
     int64_t fallback;
 } model_bounds;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     uint32_t person;
     const char *unknown;
@@ -50,20 +50,20 @@ typedef struct {
     uint32_t long_bytes;
 } model_call;
 
-typedef struct {
+typedef struct model_expect {
     uint32_t bytes;
     uint16_t kind;
     uint16_t spare;
     unsigned char payload[FEEDBACK_EDIT_BYTES + MODEL_VALUE_CAP + MODEL_TEXT_CAP];
 } model_expect;
 
-typedef struct {
+typedef struct model_verdict {
     char text[MODEL_TEXT_CAP];
     bool failed;
     uint8_t reserved[7];
 } model_verdict;
 
-typedef struct {
+typedef struct model_text_rule {
     const char *name;
     const char *bad;
     uint32_t high;
@@ -73,7 +73,7 @@ typedef struct {
     uint8_t reserved;
 } model_text_rule;
 
-typedef struct {
+typedef struct model_value {
     char bytes[MODEL_VALUE_CAP];
     size_t length;
     uint32_t long_bytes;

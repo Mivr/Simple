@@ -40,7 +40,7 @@ enum {
     CALENDAR_VIEW_SERIES_CAP = VENUE_CALENDAR_SERIES_CAP
 };
 
-typedef struct {
+typedef struct calendar_view_scratch {
     const venue_calendar_entry *events[CALENDAR_VIEW_EVENTS_CAP];
     const venue_calendar_series_entry *series[CALENDAR_VIEW_SERIES_CAP];
 } calendar_view_scratch;

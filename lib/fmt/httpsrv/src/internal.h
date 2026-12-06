@@ -8,7 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/httpsrv/httpsrv.h"
 
-typedef struct {
+typedef struct hs_parse_t {
     char *buf;
     size_t len;
     size_t max_body;
@@ -25,7 +25,7 @@ typedef struct {
     bool asks_keep_alive;
 } hs_parse_t;
 
-typedef struct {
+typedef struct hs_line_t {
     size_t start;
     size_t end;
     size_t next;

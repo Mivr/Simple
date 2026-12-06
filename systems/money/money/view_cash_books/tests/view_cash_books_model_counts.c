@@ -16,7 +16,7 @@ static uint32_t previous_slot(const money_ledger_shared_ledger *ledger, uint32_t
     return NO_SLOT;
 }
 
-typedef struct {
+typedef struct window_sums {
     int64_t in_cents;
     int64_t out_cents;
     uint32_t entries;
@@ -96,7 +96,7 @@ static bool starts_a_line(const char *cursor, const char *end) {
     return end - cursor > 8 && cursor[0] >= '0' && cursor[0] <= '9' && cursor[4] == '-' && cursor[7] == '-';
 }
 
-typedef struct {
+typedef struct parsed {
     uint32_t shown;
     size_t end;
 } parsed;

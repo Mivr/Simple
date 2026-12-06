@@ -9,7 +9,7 @@ enum { ASKED_MOST = 16, JDOM_ROOM = 65536, ARRIVAL_EIGHT = 1200, PARTY_TWO = 2, 
 static const char contract_token[] = "DtMWltMUzRDvkL4Eyy2s7RA7";
 static const char *secret_texts[5] = {fx_account, fx_database, fx_token, fx_manage_key, contract_token};
 
-typedef struct {
+typedef struct asked_names {
     core_str_t names[ASKED_MOST];
     size_t count;
 } asked_names;

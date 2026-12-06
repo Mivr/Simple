@@ -14,7 +14,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { TAIL_CAP = 64, KIT_EVERY = 64, INJECT_EVERY = 5, MICROSECONDS = 1000000, OFFSET_SECONDS = 7200, TIMES = 6 };
 
-typedef struct {
+typedef struct fuzz_call {
     books_answered answered;
     monthcheck_list list;
     int64_t time_us;

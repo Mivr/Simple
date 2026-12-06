@@ -6,12 +6,12 @@
 #include "lib/fmt/mcp/mcp.h"
 #include "lib/fmt/mcp/tests/famfx.h"
 
-typedef struct {
+typedef struct famfx_ctx_t {
     const char *label;
     unsigned calls;
 } famfx_ctx_t;
 
-typedef struct {
+typedef struct famfx_admit_t {
     unsigned calls;
     size_t toolset;
     size_t tool;

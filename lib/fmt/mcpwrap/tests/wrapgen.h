@@ -8,7 +8,7 @@
 
 enum { WRAPGEN_BODY = 16384, WRAPGEN_NAME = 64 };
 
-typedef struct {
+typedef struct wrapgen {
     uint64_t state;
     char body_storage[WRAPGEN_BODY];
     core_buf_t body;

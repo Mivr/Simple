@@ -24,17 +24,17 @@ enum { FK_LOCK, FK_UNLOCK, FK_WAIT, FK_SIGNAL, FK_BCAST, FK_MINIT, FK_CINIT, FK_
 #define FK_MAXHOOK 4u
 #define FK_WMAX 256u
 
-typedef struct {
+typedef struct step_t {
     ports_os_err_t rc;
     fk_hook_t hook;
     void *arg;
 } step_t;
-typedef struct {
+typedef struct hook_t {
     unsigned what, nth;
     fk_hook_t hook;
     void *arg;
 } hook_t;
-typedef struct {
+typedef struct watch_t {
     const unsigned char *p;
     size_t n;
     unsigned char snap[FK_WMAX];

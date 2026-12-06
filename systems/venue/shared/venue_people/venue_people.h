@@ -11,7 +11,7 @@
 
 enum { VENUE_PEOPLE_PERSON_BYTES = 136, VENUE_PEOPLE_STATE_BYTES = 17416 };
 
-typedef struct {
+typedef struct venue_people_person {
     uint32_t number;
     uint8_t active;
     uint8_t reserved[3];
@@ -19,13 +19,13 @@ typedef struct {
     char email[PEOPLE_EMAIL_MAX];
 } venue_people_person;
 
-typedef struct {
+typedef struct venue_people_people {
     venue_people_person person[PEOPLE_CAP];
     uint32_t n_people;
     uint32_t n_rejected;
 } venue_people_people;
 
-typedef struct {
+typedef struct venue_people_state {
     venue_people_people people;
 } venue_people_state;
 

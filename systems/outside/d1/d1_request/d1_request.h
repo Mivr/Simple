@@ -21,7 +21,7 @@ enum {
     D1_REQUEST_SCRATCH_BYTES = 40960
 };
 
-typedef struct {
+typedef struct d1_request_scratch {
     _Alignas(16) unsigned char bytes[D1_REQUEST_SCRATCH_BYTES];
 } d1_request_scratch;
 

@@ -6,7 +6,7 @@
 
 enum { VIEW_FIELDS = 8, VIEW_INVOICES = 48 };
 
-typedef struct {
+typedef struct invoices_view {
     bool exists;
     uint8_t state;
     int64_t gross;

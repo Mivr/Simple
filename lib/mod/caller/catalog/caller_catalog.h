@@ -14,7 +14,7 @@ enum { CALLER_ASK_RESERVED_BYTES = 3, CALLER_REFUSED_RESERVED_BYTES = 5 };
 
 enum { CALLER_BAD_EMAIL = 1, CALLER_FULL = 2, CALLER_NOT_ADDED = 3 };
 
-typedef struct {
+typedef struct caller_ask {
     uint64_t conn;
     uint16_t email_bytes;
     uint16_t name_bytes;
@@ -22,19 +22,19 @@ typedef struct {
     uint8_t reserved[CALLER_ASK_RESERVED_BYTES];
 } caller_ask;
 
-typedef struct {
+typedef struct caller_known {
     uint64_t conn;
     uint32_t person;
     uint16_t email_bytes;
     uint16_t reserved;
 } caller_known;
 
-typedef struct {
+typedef struct caller_gone {
     uint32_t person;
     uint32_t reserved;
 } caller_gone;
 
-typedef struct {
+typedef struct caller_refused {
     uint64_t conn;
     uint16_t email_bytes;
     uint8_t reason;

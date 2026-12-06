@@ -87,7 +87,7 @@ static bool arm(simfs_fault_kind_t k, uint64_t arg) {
 #define OLD_TXT "old-state"
 #define NEW_TXT "new-state-longer"
 
-typedef enum { ST_OLD, ST_NEW, ST_LOST, ST_OTHER } state_t;
+typedef enum state_t { ST_OLD, ST_NEW, ST_LOST, ST_OTHER } state_t;
 
 static bool seed(void) {
     return rig(NF, CAP) && put("cfg", OLD_TXT) == E_OK && put("other", "o") == E_OK;
@@ -125,7 +125,7 @@ static uint64_t update_steps(bool bad) {
     return simfs_steps(&g_fs) - s0;
 }
 
-typedef struct {
+typedef struct tally_t {
     unsigned old_n, new_n, lost_n, other_n;
 } tally_t;
 

@@ -19,14 +19,14 @@ enum {
     MONEY_CONVERT_NIGHTS = MONEY_NIGHT_MAX - MONEY_NIGHT_MIN + 1
 };
 
-typedef enum {
+typedef enum money_convert_held {
     MONEY_CONVERT_HELD_NONE = 0,
     MONEY_CONVERT_HELD_ENTRY,
     MONEY_CONVERT_HELD_COUNT,
     MONEY_CONVERT_HELD_REQUEST
 } money_convert_held;
 
-typedef struct {
+typedef struct money_convert_stage {
     uint32_t owner;
     uint8_t field;
     uint8_t open;
@@ -36,21 +36,21 @@ typedef struct {
     char text[MONEY_CONVERT_TEXT_BYTES];
 } money_convert_stage;
 
-typedef struct {
+typedef struct money_convert_hold {
     money_convert_held held;
     uint32_t queued;
     unsigned char record[CONVERT_OLD_PAYLOAD_BYTES];
     convert_old queue[MONEY_CONVERT_QUEUE];
 } money_convert_hold;
 
-typedef struct {
+typedef struct money_convert_nights {
     uint32_t count;
     uint32_t reserved;
     int64_t time_us[MONEY_CONVERT_NIGHTS];
     uint8_t touched[MONEY_CONVERT_NIGHTS];
 } money_convert_nights;
 
-typedef struct {
+typedef struct money_convert {
     money_convert_hold hold;
     money_convert_stage note;
     money_convert_stage reason;

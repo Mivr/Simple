@@ -26,21 +26,21 @@ enum {
     VENUE_CONVERT_LINES = 12
 };
 
-typedef enum {
+typedef enum venue_convert_request_held {
     VENUE_CONVERT_REQUEST_NONE = 0,
     VENUE_CONVERT_REQUEST_OPENED,
     VENUE_CONVERT_REQUEST_EDITED,
     VENUE_CONVERT_REQUEST_COMMENTED
 } venue_convert_request_held;
 
-typedef enum {
+typedef enum venue_convert_held {
     VENUE_CONVERT_HELD_NONE = 0,
     VENUE_CONVERT_HELD_ADDED,
     VENUE_CONVERT_HELD_SET,
     VENUE_CONVERT_HELD_REQUESTED
 } venue_convert_held;
 
-typedef struct {
+typedef struct venue_convert_stage {
     uint8_t owner[RESERVATIONS_ID_BYTES];
     uint8_t owner_kind;
     uint8_t field;
@@ -49,13 +49,13 @@ typedef struct {
     char text[VENUE_CONVERT_STAGE_BYTES];
 } venue_convert_stage;
 
-typedef struct {
+typedef struct venue_convert_companion {
     uint16_t kind;
     uint16_t bytes;
     unsigned char payload[VENUE_CONVERT_COMPANION_BYTES];
 } venue_convert_companion;
 
-typedef struct {
+typedef struct venue_convert_hold {
     venue_convert_held held;
     unsigned char record[CONVERT_OLD_PAYLOAD_BYTES];
     uint8_t complete;
@@ -65,7 +65,7 @@ typedef struct {
     venue_convert_companion companions[VENUE_CONVERT_COMPANIONS];
 } venue_convert_hold;
 
-typedef struct {
+typedef struct venue_convert_request {
     venue_convert_request_held held;
     uint8_t expects;
     uint8_t queued;
@@ -77,7 +77,7 @@ typedef struct {
     char text[VENUE_CONVERT_REQUEST_BYTES];
 } venue_convert_request;
 
-typedef struct {
+typedef struct venue_convert_staging {
     uint8_t series[16];
     uint8_t total;
     uint8_t reserved;
@@ -86,7 +86,7 @@ typedef struct {
     uint8_t reserved_tail[4];
 } venue_convert_staging;
 
-typedef struct {
+typedef struct venue_convert {
     venue_convert_hold hold;
     venue_convert_request request;
     venue_convert_staging staging;

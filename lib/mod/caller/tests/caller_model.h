@@ -6,20 +6,20 @@
 
 #include "lib/mod/caller/caller.h"
 
-typedef struct {
+typedef struct caller_model_pair {
     uint32_t person;
     uint32_t length;
     unsigned char bytes[CALLER_ENTRY_EMAIL_MAX];
 } caller_model_pair;
 
-typedef struct {
+typedef struct caller_model {
     caller_model_pair pairs[CALLER_EMAILS_CAP];
     uint32_t count;
     uint32_t full;
     uint32_t ignored;
 } caller_model;
 
-typedef struct {
+typedef struct caller_model_fact {
     uint32_t person;
     uint32_t declared;
     uint32_t available;

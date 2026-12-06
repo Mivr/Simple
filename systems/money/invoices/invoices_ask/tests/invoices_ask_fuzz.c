@@ -14,7 +14,7 @@ enum { HEADER_BYTES = 48, RAW_CAP = 900, STORED_MAX = 6, PAYLOAD_CAP = 512, SEED
 
 static const char internal_failure[] = "the invoice list is not available.";
 
-typedef struct {
+typedef struct delivered {
     uint32_t count;
     uint16_t kind;
     uint16_t reserved;
@@ -23,7 +23,7 @@ typedef struct {
     uint32_t spare;
 } delivered;
 
-typedef struct {
+typedef struct sending {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint8_t reads;
@@ -31,7 +31,7 @@ typedef struct {
     uint8_t reserved[2];
 } sending;
 
-typedef struct {
+typedef struct counters {
     uint32_t n_records;
     uint32_t n_ibans;
     uint32_t n_rejected;

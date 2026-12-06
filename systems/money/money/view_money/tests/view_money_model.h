@@ -12,7 +12,7 @@
 
 enum { VM_TEXT_MAX = 40000, VM_EVENTS = 8, VM_OFFSET_S = 7200 };
 
-typedef struct {
+typedef struct vm_input {
     const money_answered_money *answered;
     const money_sales_shared_sales *sales;
     const money_venue_venue *venue;
@@ -22,13 +22,13 @@ typedef struct {
     uint32_t tail_bytes;
 } vm_input;
 
-typedef struct {
+typedef struct vm_result {
     char text[VM_TEXT_MAX];
     size_t used;
     bool is_error;
 } vm_result;
 
-typedef struct {
+typedef struct vm_night {
     int32_t night;
     int state;
     bool final;

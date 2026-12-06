@@ -7,7 +7,7 @@
 
 enum { ALERTS_CONTROL_LAST = 0x1F, ALERTS_DELETE = 0x7F };
 
-typedef struct {
+typedef struct alerts_kind_row {
     uint16_t kind;
     const char *words;
     const char *subject_words;

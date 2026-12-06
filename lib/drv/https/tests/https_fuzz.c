@@ -14,13 +14,13 @@ enum {
     NUMBER_MOST = 2000000000
 };
 
-typedef struct {
+typedef struct fuzz_bytes {
     const uint8_t *data;
     size_t size;
     size_t position;
 } fuzz_bytes;
 
-typedef struct {
+typedef struct taking {
     const unsigned char *payload;
     uint32_t len;
     uint16_t kind;

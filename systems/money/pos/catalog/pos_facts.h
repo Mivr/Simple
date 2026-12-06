@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include "systems/money/pos/catalog/pos_limits.h"
 
-typedef struct {
+typedef struct pos_put_item {
     uint32_t pos_id;
     uint32_t prev_pos_id;
     int32_t price_cents;
@@ -20,7 +20,7 @@ typedef struct {
     uint32_t reserved;
 } pos_put_item;
 
-typedef struct {
+typedef struct pos_item_set {
     uint32_t key;
     uint32_t pos_id;
     int32_t price_cents;
@@ -35,56 +35,56 @@ typedef struct {
     uint32_t reserved;
 } pos_item_set;
 
-typedef struct {
+typedef struct pos_put_name {
     uint32_t pos_id;
     uint8_t flags;
     uint8_t reserved[3];
     char name[POS_NAME_BYTES];
 } pos_put_name;
 
-typedef struct {
+typedef struct pos_item_named {
     uint32_t key;
     uint8_t flags;
     uint8_t reserved[3];
     char name[POS_NAME_BYTES];
 } pos_item_named;
 
-typedef struct {
+typedef struct pos_group {
     uint32_t group;
     uint8_t flags;
     uint8_t reserved[3];
     char name[POS_NAME_BYTES];
 } pos_group;
 
-typedef struct {
+typedef struct pos_pull_complete {
     uint32_t last_pos_id;
     uint32_t count;
 } pos_pull_complete;
 
-typedef struct {
+typedef struct pos_key {
     uint32_t key;
     uint32_t reserved;
 } pos_key;
 
-typedef struct {
+typedef struct pos_group_id {
     uint32_t group;
     uint32_t reserved;
 } pos_group_id;
 
-typedef struct {
+typedef struct pos_change_done {
     uint32_t change;
     uint32_t rev;
     uint32_t pos_id;
     uint32_t reserved;
 } pos_change_done;
 
-typedef struct {
+typedef struct pos_failure {
     uint32_t change;
     uint32_t rev;
     char reason[POS_REASON_BYTES];
 } pos_failure;
 
-typedef struct {
+typedef struct pos_change_set {
     uint32_t change;
     uint32_t rev;
     uint32_t key;
@@ -98,13 +98,13 @@ typedef struct {
     uint8_t reserved;
 } pos_change_set;
 
-typedef struct {
+typedef struct pos_change_named {
     uint32_t change;
     uint32_t reserved;
     char name[POS_NAME_BYTES];
 } pos_change_named;
 
-typedef struct {
+typedef struct pos_change_applied {
     uint32_t change;
     uint32_t rev;
     uint32_t key;
@@ -113,7 +113,7 @@ typedef struct {
     uint8_t reserved[7];
 } pos_change_applied;
 
-typedef struct {
+typedef struct pos_rejected {
     uint16_t command;
     uint8_t reason;
     uint8_t reserved;
@@ -124,7 +124,7 @@ typedef struct {
     uint32_t reserved2;
 } pos_rejected;
 
-typedef struct {
+typedef struct pos_put_category {
     uint32_t group;
     uint32_t prev_group;
     int32_t order;
@@ -134,19 +134,19 @@ typedef struct {
     char stand_name[POS_STAND_BYTES];
 } pos_put_category;
 
-typedef struct {
+typedef struct pos_categories_complete {
     uint32_t last_group;
     uint32_t count;
 } pos_categories_complete;
 
-typedef struct {
+typedef struct pos_category_done {
     uint32_t change;
     uint32_t rev;
     uint32_t group;
     uint32_t reserved;
 } pos_category_done;
 
-typedef struct {
+typedef struct pos_category_set {
     uint32_t group;
     int32_t order;
     uint32_t stand;
@@ -155,7 +155,7 @@ typedef struct {
     char stand_name[POS_STAND_BYTES];
 } pos_category_set;
 
-typedef struct {
+typedef struct pos_category_change_set {
     uint32_t change;
     uint32_t rev;
     uint32_t group;
@@ -165,7 +165,7 @@ typedef struct {
     char name[POS_NAME_BYTES];
 } pos_category_change_set;
 
-typedef struct {
+typedef struct pos_category_applied {
     uint32_t change;
     uint32_t rev;
     uint32_t group;

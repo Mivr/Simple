@@ -32,7 +32,7 @@ static const char *const names[NAMES] = {"Example Ice Ltd", "", "Sound rental", 
                                          "\xd0\x9f\xd1\x80\xd0\xb8", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
                                          "Ice", "Ice supplier Ltd"};
 
-typedef struct {
+typedef struct stream {
     uint32_t state;
 } stream;
 

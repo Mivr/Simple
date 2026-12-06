@@ -11,7 +11,7 @@
 
 enum { STORE_BYTES = 1 << 16, FILES = 4, DATA_CAP = 16384, MAX_EVENTS = 32, BEFORE = 3, BATCH = 4 };
 
-typedef struct {
+typedef struct outcome_t {
     dlog_rc_t rc;
     uint64_t next_seq;
     uint64_t bytes;

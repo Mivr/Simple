@@ -22,14 +22,14 @@ enum { VIVA_PARSE_FLAG_MISSING, VIVA_PARSE_FLAG_TRUE, VIVA_PARSE_FLAG_FALSE, VIV
 
 enum { VIVA_PARSE_ENDED, VIVA_PARSE_PAUSED, VIVA_PARSE_BROKEN, VIVA_PARSE_FAILED };
 
-typedef struct {
+typedef struct viva_parse_reader {
     jpull_t pull;
     jpull_tok_t tok;
     int64_t shift;
     char text[VIVA_PARSE_STRING_BYTES];
 } viva_parse_reader;
 
-typedef struct {
+typedef struct viva_parse_survey {
     uint8_t shape;
     uint8_t success;
     uint8_t list;
@@ -39,13 +39,13 @@ typedef struct {
     uint32_t first_offset;
 } viva_parse_survey;
 
-typedef struct {
+typedef struct viva_parse_window {
     int64_t from_utc;
     int64_t to_utc;
     int64_t start_utc;
 } viva_parse_window;
 
-typedef struct {
+typedef struct viva_parse_sale_row {
     bank_cardpay_sale sale;
     int64_t amount;
     int64_t tip;
@@ -53,19 +53,19 @@ typedef struct {
     bool id_ok, time_ok, status_ok, type_ok, amount_ok, currency_ok, bad;
 } viva_parse_sale_row;
 
-typedef struct {
+typedef struct viva_parse_balance_row {
     bank_wallet_balance balance;
     bool wallet_ok, currency_ok, amount_ok, bad;
 } viva_parse_balance_row;
 
-typedef struct {
+typedef struct viva_parse_txn_row {
     bank_wallet_txn txn;
     char counter[BANK_TXN_TEXT_MAX];
     uint8_t counter_len;
     bool id_ok, created_ok, wallet_ok, type_ok, subtype_ok, amount_ok, bad;
 } viva_parse_txn_row;
 
-typedef struct {
+typedef struct viva_parse_payee {
     uint8_t account[VIVA_PARSE_ID_BYTES];
     char iban[BANK_IBAN_MAX];
     uint8_t iban_len;
@@ -76,19 +76,19 @@ typedef struct {
     char friendly[BANK_NAME_MAX];
 } viva_parse_payee;
 
-typedef struct {
+typedef struct viva_parse_payee_row {
     viva_parse_payee payee;
     bool account_ok, iban_ok, bad;
 } viva_parse_payee_row;
 
-typedef struct {
+typedef struct viva_parse_payees {
     viva_parse_payee list[VIVA_PARSE_PAYEES_MAX];
     uint32_t count;
 } viva_parse_payees;
 
 typedef struct viva_parse_walker viva_parse_walker;
 
-typedef struct {
+typedef struct viva_parse_rows {
     const char *const *keys;
     uint8_t key_count;
     void (*row_start)(viva_parse_walker *walker);
@@ -113,7 +113,7 @@ struct viva_parse_walker {
     viva_parse_payees payees;
 };
 
-typedef struct {
+typedef struct viva_parse_job {
     uint64_t go_seq;
     uint32_t call, retry_after_s, first_row, offset;
     uint16_t operation, http_status;

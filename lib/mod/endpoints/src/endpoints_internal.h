@@ -11,12 +11,12 @@ enum { ENDPOINTS_SPANS = 5, ENDPOINTS_NO_SLOT = 0xFFFF, ENDPOINTS_VERB_BITS = 0x
 
 enum { ENDPOINTS_PATH_LOWEST = 0x21, ENDPOINTS_PATH_HIGHEST = 0x7E };
 
-typedef struct {
+typedef struct endpoints_cut {
     uint32_t end;
     uint32_t bytes;
 } endpoints_cut;
 
-typedef struct {
+typedef struct endpoints_run {
     endpoints_text spans[ENDPOINTS_SPANS];
     uint8_t count;
     uint8_t reserved[7];

@@ -16,19 +16,19 @@ enum { MODEL_GET = 0, MODEL_LIST = 1, MODEL_SET = 2 };
 
 static const int32_t MODEL_NO_NIGHT = INT32_MIN;
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     int64_t number;
     uint8_t shape;
     uint8_t reserved[7];
 } model_pick;
 
-typedef struct {
+typedef struct model_key {
     const char *json;
     const char *shown;
 } model_key;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     bool unknown_first;
     const model_key *unknown;
@@ -44,7 +44,7 @@ typedef struct {
     const model_pick *door;
 } model_call;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint16_t reserved;
     uint32_t bytes;

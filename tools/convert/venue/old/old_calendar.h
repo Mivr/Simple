@@ -18,7 +18,7 @@ enum {
     OLD_CAL_SERIES_REMOVED = 0x0118
 };
 
-typedef struct {
+typedef struct old_cal_event_core_t {
     uint8_t identity[OLD_CAL_ID_BYTES];
     int64_t start_utc;
     int64_t end_utc;
@@ -30,39 +30,39 @@ typedef struct {
     uint8_t reserved[3];
 } old_cal_event_core_t;
 
-typedef struct {
+typedef struct old_cal_event_text_t {
     uint8_t identity[OLD_CAL_ID_BYTES];
     char text[OLD_CAL_TEXT];
 } old_cal_event_text_t;
 
-typedef struct {
+typedef struct old_cal_brand_t {
     uint8_t brand;
     uint8_t reserved[3];
     char name[OLD_CAL_BRAND_NAME];
     char url_base[OLD_CAL_BRAND_URL];
 } old_cal_brand_t;
 
-typedef struct {
+typedef struct old_cal_event_id_t {
     uint8_t identity[OLD_CAL_ID_BYTES];
 } old_cal_event_id_t;
 
-typedef struct {
+typedef struct old_cal_rejected_t {
     uint8_t identity[OLD_CAL_ID_BYTES];
     uint8_t reason;
     uint8_t reserved[7];
 } old_cal_rejected_t;
 
-typedef struct {
+typedef struct old_cal_event_series_t {
     uint8_t identity[OLD_CAL_ID_BYTES];
     uint8_t series[OLD_CAL_ID_BYTES];
 } old_cal_event_series_t;
 
-typedef struct {
+typedef struct old_cal_series_t {
     uint8_t identity[OLD_CAL_ID_BYTES];
     char name[OLD_CAL_TEXT];
 } old_cal_series_t;
 
-typedef struct {
+typedef struct old_cal_series_id_t {
     uint8_t identity[OLD_CAL_ID_BYTES];
 } old_cal_series_id_t;
 

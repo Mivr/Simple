@@ -13,7 +13,7 @@ enum { BENCH_NOTHING = 100, BENCH_ACCEPTED = 101, BENCH_ODD = 102 };
 
 enum { SINK_RECORDS = 4, SINK_RECORD_BYTES = 256 };
 
-typedef struct {
+typedef struct direct_sink {
     uint16_t kinds[SINK_RECORDS];
     uint32_t lengths[SINK_RECORDS];
     _Alignas(8) unsigned char bytes[SINK_RECORDS][SINK_RECORD_BYTES];
@@ -21,7 +21,7 @@ typedef struct {
     uint32_t commits;
 } direct_sink;
 
-typedef struct {
+typedef struct bench_request {
     uint16_t kind;
     uint32_t length;
     const void *payload;

@@ -169,7 +169,7 @@ static void t_oversize_is_arg(ctest_t *t) {
     CHECK_EQ_U64(t, kf_dent_count(&g_rig.kf), 0);
 }
 
-typedef struct {
+typedef struct bad_t {
     const char *p;
     size_t len;
 } bad_t;

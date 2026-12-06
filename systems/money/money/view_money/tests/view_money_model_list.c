@@ -2,7 +2,7 @@
 
 #include "systems/money/money/view_money/tests/view_money_model.h"
 
-typedef struct {
+typedef struct totals {
     int64_t bar;
     int64_t door;
     int64_t other_register;
@@ -62,7 +62,7 @@ static void put_sum(vm_result *result, int64_t bar, int64_t door, const int64_t 
     vm_put_cents(result, *other);
 }
 
-typedef struct {
+typedef struct payments {
     int64_t cash;
     int64_t card;
     int64_t other;

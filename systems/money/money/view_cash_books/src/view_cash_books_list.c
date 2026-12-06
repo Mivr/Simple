@@ -4,12 +4,12 @@
 
 #include "systems/money/money/view_cash_books/src/view_cash_books_glue.h"
 
-typedef struct {
+typedef struct view_cash_books_list {
     view_cash_books_paging paging;
     money_ledger_shared_filter filter;
 } view_cash_books_list;
 
-typedef struct {
+typedef struct view_cash_books_page {
     const money_ledger_shared_view *views;
     size_t got;
 } view_cash_books_page;

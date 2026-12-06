@@ -5,7 +5,7 @@
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/calendar/calendar_ask/src/calendar_ask_glue.h"
 
-typedef struct {
+typedef struct calendar_ask_nights_given {
     const json_value_t *date;
     const json_value_t *from;
     const json_value_t *until;

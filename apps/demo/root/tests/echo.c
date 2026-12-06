@@ -27,7 +27,7 @@ static char credentials[CREDENTIALS_BYTES];
 static char body[BLOB_BODY_BYTES + 1];
 static unsigned char file_bytes[FILE_BYTES];
 
-typedef struct {
+typedef struct echo_walk {
     uint32_t answered;
     uint32_t refused;
     uint32_t stored;

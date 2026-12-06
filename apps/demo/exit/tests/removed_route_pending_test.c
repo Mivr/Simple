@@ -10,7 +10,7 @@
 
 enum { FILE_COPY_BYTES = 256 * 1024, OFFSET_SHIFT = 8 };
 
-typedef struct {
+typedef struct refusal {
     evhost_rc result;
     evlink_rc links;
     bool dropped;

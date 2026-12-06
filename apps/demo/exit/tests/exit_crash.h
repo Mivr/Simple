@@ -6,7 +6,7 @@
 
 #include "apps/demo/exit/tests/exit_check.h"
 
-typedef struct {
+typedef struct exit_crash_findings {
     bool reopened;
     evreplay_rc replayed;
     uint32_t replay_states_differ;
@@ -23,7 +23,7 @@ typedef struct {
     exit_link_check links;
 } exit_crash_findings;
 
-typedef struct {
+typedef struct exit_group_layout {
     uint32_t records_append;
     uint32_t commit_append;
     uint32_t records_bytes;
@@ -31,7 +31,7 @@ typedef struct {
     uint32_t boundary_count;
 } exit_group_layout;
 
-typedef struct {
+typedef struct exit_failed_run {
     evhost_rc result;
     uint64_t synced_before;
     uint32_t delivered_before;

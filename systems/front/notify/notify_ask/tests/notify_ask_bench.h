@@ -18,7 +18,7 @@ enum {
     BENCH_NOW_S = 1796000000
 };
 
-typedef struct {
+typedef struct bench_sink {
     uint16_t kinds[BENCH_RECORDS];
     uint32_t lengths[BENCH_RECORDS];
     unsigned char bytes[BENCH_RECORDS][BENCH_RECORD_BYTES];
@@ -29,7 +29,7 @@ typedef struct {
     bool refusing;
 } bench_sink;
 
-typedef struct {
+typedef struct bench_scene {
     const unsigned char *tail;
     int64_t time_us;
     uint32_t tail_bytes;

@@ -19,7 +19,7 @@ enum {
     KIT_LOOP_ROWS = DRVCLOCK_BINDINGS + EV_MAX_SYSTEMS
 };
 
-typedef struct {
+typedef struct kit_room {
     evplan_kind kinds[KIT_KINDS];
     evplan_ref refs[KIT_REFS];
     evplan_instance instances[KIT_INSTANCES];

@@ -20,12 +20,12 @@ enum {
 
 enum { WORK_VENUE = 0, WORK_OUTPOST = 1, WORK_CALENDAR = 0, WORK_STAFF = 1, WORK_SHIFTS_BYTES = 16 };
 
-typedef struct {
+typedef struct work_wake {
     uint32_t after_s;
     uint32_t from_s;
 } work_wake;
 
-typedef struct {
+typedef struct work_mark {
     uint64_t value;
 } work_mark;
 

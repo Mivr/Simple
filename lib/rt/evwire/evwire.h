@@ -9,9 +9,9 @@
 
 enum { EVWIRE_NONE = 0xFFFF };
 
-typedef enum { EVWIRE_STRICT = 0, EVWIRE_BENCH } evwire_mode;
+typedef enum evwire_mode { EVWIRE_STRICT = 0, EVWIRE_BENCH } evwire_mode;
 
-typedef enum {
+typedef enum evwire_finding {
     EVWIRE_OK = 0,
     EVWIRE_ARG,
     EVWIRE_TOO_MANY,
@@ -40,7 +40,7 @@ typedef enum {
     EVWIRE_INBOX
 } evwire_finding;
 
-typedef struct {
+typedef struct evwire_report {
     evwire_finding finding;
     uint16_t system;
     uint16_t subsystem;
@@ -52,13 +52,13 @@ typedef struct {
     evcat_report catalog;
 } evwire_report;
 
-typedef struct {
+typedef struct evwire_place {
     uint16_t system;
     uint16_t subsystem;
     uint16_t instance;
 } evwire_place;
 
-typedef struct {
+typedef struct evwire_args {
     const ev_application *application;
     evwire_mode mode;
 } evwire_args;

@@ -7,7 +7,7 @@
 
 enum { OLD_KINDS = 4, MONTH = 20788 };
 
-typedef struct {
+typedef struct old_kind {
     uint16_t kind;
     uint32_t number;
 } old_kind;

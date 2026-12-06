@@ -9,7 +9,7 @@
 #include "tools/parity/cases/people/people_bundle.h"
 #include "tools/parity/cases/people/people_cases.h"
 
-typedef enum {
+typedef enum people_old_rc {
     PEOPLE_OLD_OK = 0,
     PEOPLE_OLD_ARG,
     PEOPLE_OLD_TEXT,
@@ -19,7 +19,7 @@ typedef enum {
     PEOPLE_OLD_DUMP
 } people_old_rc;
 
-typedef struct {
+typedef struct people_old_work {
     golden_old_work golden;
     case_file file;
     core_buf_t text;

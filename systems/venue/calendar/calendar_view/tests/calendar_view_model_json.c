@@ -17,7 +17,7 @@ static bool before(const venue_calendar_entry *left, const venue_calendar_entry 
     return memcmp(left->core.event_id, right->core.event_id, 16) < 0;
 }
 
-typedef struct {
+typedef struct selection {
     const venue_calendar_calendar *calendar;
     int64_t now;
     uint8_t brand;
@@ -40,7 +40,7 @@ static size_t pick(const selection *select, const venue_calendar_entry **chosen,
     return count;
 }
 
-typedef struct {
+typedef struct writer {
     vm_result *out;
     const venue_calendar_calendar *calendar;
     bool invalid;

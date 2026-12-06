@@ -7,7 +7,7 @@
 
 enum { ROWS_MOST = 140, DOC_MODES = 4, ITEM_KEYS = 10, GROUP_KEYS = 14 };
 
-typedef struct {
+typedef struct doc_writer {
     unsigned char *body;
     uint32_t room;
     uint32_t used;

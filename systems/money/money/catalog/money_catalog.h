@@ -165,7 +165,7 @@ enum {
     MONEY_TILL_TOO_MUCH = 5
 };
 
-typedef struct {
+typedef struct money_sales_receipt {
     uint32_t receipt;
     int32_t night;
     int64_t complete_utc;
@@ -179,18 +179,18 @@ typedef struct {
     uint8_t reserved[5];
 } money_sales_receipt;
 
-typedef struct {
+typedef struct money_sales_night_totals {
     int32_t night;
     uint32_t reserved;
     int64_t bar_cents;
     int64_t door_cents;
 } money_sales_night_totals;
 
-typedef struct {
+typedef struct money_sales_mark {
     int64_t up_to_utc;
 } money_sales_mark;
 
-typedef struct {
+typedef struct money_sales_rejected {
     uint32_t receipt;
     int32_t night;
     uint16_t command;
@@ -198,20 +198,20 @@ typedef struct {
     uint8_t reserved[5];
 } money_sales_rejected;
 
-typedef struct {
+typedef struct money_sales_night_figures {
     int32_t night;
     uint8_t source;
     uint8_t final;
     uint16_t hours;
 } money_sales_night_figures;
 
-typedef struct {
+typedef struct money_sales_hour {
     uint16_t receipts;
     uint16_t reserved;
     int32_t cents;
 } money_sales_hour;
 
-typedef struct {
+typedef struct money_forecast_put {
     call_request call;
     int32_t night;
     uint8_t has;
@@ -223,7 +223,7 @@ typedef struct {
     int64_t door_cents;
 } money_forecast_put;
 
-typedef struct {
+typedef struct money_forecast_set {
     int32_t night;
     uint8_t has;
     uint8_t source;
@@ -235,19 +235,19 @@ typedef struct {
     int64_t door_cents;
 } money_forecast_set;
 
-typedef struct {
+typedef struct money_forecast_cleared {
     int32_t night;
     uint32_t reserved;
 } money_forecast_cleared;
 
-typedef struct {
+typedef struct money_forecast_rejected {
     int32_t night;
     uint16_t command;
     uint8_t reason;
     uint8_t reserved;
 } money_forecast_rejected;
 
-typedef struct {
+typedef struct money_ledger_add {
     call_request call;
     int32_t night;
     int32_t amount_cents;
@@ -262,7 +262,7 @@ typedef struct {
     uint8_t reserved[3];
 } money_ledger_add;
 
-typedef struct {
+typedef struct money_ledger_void {
     call_request call;
     uint32_t entry;
     uint8_t flags;
@@ -270,7 +270,7 @@ typedef struct {
     uint8_t reserved[2];
 } money_ledger_void;
 
-typedef struct {
+typedef struct money_ledger_count {
     call_request call;
     int32_t night;
     int32_t counted_cents;
@@ -281,7 +281,7 @@ typedef struct {
     uint8_t reserved[7];
 } money_ledger_count;
 
-typedef struct {
+typedef struct money_ledger_entry_added {
     uint32_t entry;
     int32_t night;
     int32_t amount_cents;
@@ -299,7 +299,7 @@ typedef struct {
     uint8_t reserved[6];
 } money_ledger_entry_added;
 
-typedef struct {
+typedef struct money_ledger_entry_voided {
     uint32_t entry;
     uint32_t voided_by;
     uint16_t number;
@@ -308,7 +308,7 @@ typedef struct {
     uint32_t reserved;
 } money_ledger_entry_voided;
 
-typedef struct {
+typedef struct money_ledger_count_recorded {
     uint32_t count;
     int32_t night;
     int32_t counted_cents;
@@ -324,7 +324,7 @@ typedef struct {
     uint8_t reserved[6];
 } money_ledger_count_recorded;
 
-typedef struct {
+typedef struct money_ledger_rejected {
     uint32_t subject;
     int32_t night;
     uint16_t command;
@@ -333,7 +333,7 @@ typedef struct {
     uint32_t import_key;
 } money_ledger_rejected;
 
-typedef struct {
+typedef struct money_answered_money {
     call_request call;
     int64_t replaced_made_utc;
     int64_t replaced_expected_cents;
@@ -349,7 +349,7 @@ typedef struct {
     uint8_t reserved[4];
 } money_answered_money;
 
-typedef struct {
+typedef struct money_answered_cash_books {
     call_request call;
     int32_t first_night;
     int32_t last_night;
@@ -364,7 +364,7 @@ typedef struct {
     uint8_t reserved;
 } money_answered_cash_books;
 
-typedef struct {
+typedef struct money_answered_cash_write {
     call_request call;
     uint32_t subject;
     uint32_t replaces;
@@ -377,7 +377,7 @@ typedef struct {
     uint8_t reserved[3];
 } money_answered_cash_write;
 
-typedef struct {
+typedef struct money_imported_call {
     uint32_t person;
     uint16_t toolset;
     uint16_t tool;

@@ -42,12 +42,12 @@ enum { ROOT_SLOT_CONSOLE = 0, ROOT_SLOT_BLOBS, ROOT_SLOT_HTTPS, ROOT_SLOT_DROP, 
 
 enum { ROOT_PLACE_DATA = 1, ROOT_PLACE_BLOBS, ROOT_PLACE_CREDENTIALS };
 
-typedef struct {
+typedef struct root_words {
     int count;
     char **words;
 } root_words;
 
-typedef struct {
+typedef struct root_args {
     const char *dir;
     core_str_t credentials;
     uint16_t port;
@@ -56,7 +56,7 @@ typedef struct {
     core_str_t origins[ROOT_ORIGINS];
 } root_args;
 
-typedef struct {
+typedef struct root_world {
     void *context;
     bool (*open)(void *context, uint8_t place, const char *path, ports_kfs_t *files);
     void (*say)(void *context, bool error, core_str_t line);
@@ -69,21 +69,21 @@ typedef struct {
     https_transport transport;
 } root_world;
 
-typedef struct {
+typedef struct root_console {
     const root_world *world;
 } root_console;
 
-typedef struct {
+typedef struct root_counter {
     https_transport inner;
     uint32_t exchanges;
     uint32_t reserved;
 } root_counter;
 
-typedef struct {
+typedef struct root_hold {
     ports_lock_t inner;
 } root_hold;
 
-typedef struct {
+typedef struct root_access {
     char issuer[EDGETOKEN_ISSUER_MAX];
     char audience[EDGETOKEN_AUDIENCE_MAX];
     char reader[EDGETOKEN_CLIENT_ID_BYTES];
@@ -96,7 +96,7 @@ typedef struct {
     edge_access_config edge;
 } root_access;
 
-typedef struct {
+typedef struct root_wiring {
     drv drivers[ROOT_SLOTS];
     drv_binding bindings[DRVLOOP_BINDINGS];
     drv_tick ticks[DRVLOOP_TICKS];
@@ -109,7 +109,7 @@ typedef struct {
     uint16_t store_count;
 } root_wiring;
 
-typedef struct {
+typedef struct root_memory {
     secrets store;
     evhost host;
     drvloop loop;
@@ -145,7 +145,7 @@ typedef struct {
     char line[ROOT_LINE_BYTES];
 } root_memory;
 
-typedef struct {
+typedef struct root_job {
     const root_world *world;
     root_memory *memory;
     const root_config *config;

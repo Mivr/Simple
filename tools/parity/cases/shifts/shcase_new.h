@@ -22,7 +22,7 @@ enum {
     SHCASE_NEW_REPLAY_BYTES = 9437184
 };
 
-typedef enum {
+typedef enum shcase_new_rc {
     SHCASE_NEW_OK = 0,
     SHCASE_NEW_ARG,
     SHCASE_NEW_TEXT,
@@ -32,7 +32,7 @@ typedef enum {
     SHCASE_NEW_DUMP
 } shcase_new_rc;
 
-typedef struct {
+typedef struct shcase_new_work {
     parity_new_runner runner;
     simfs_t files;
     simfs_t old_files;

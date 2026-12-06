@@ -19,7 +19,7 @@ enum {
     MODES = 3
 };
 
-typedef struct {
+typedef struct seen_record {
     uint64_t offset;
     uint64_t group;
     uint64_t seq;
@@ -27,12 +27,12 @@ typedef struct {
     uint32_t type;
 } seen_record;
 
-typedef struct {
+typedef struct seen_list {
     seen_record records[MAX_SEEN];
     uint32_t count;
 } seen_list;
 
-typedef struct {
+typedef struct fuzz_input {
     const uint8_t *data;
     size_t size;
     size_t where;

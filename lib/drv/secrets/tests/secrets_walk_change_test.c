@@ -14,7 +14,7 @@ static const char fixture[] = "ALPHA_KEY=fake-alpha-secret-1\n"
                               "BETA_TOKEN_HOSTS=api.example.com\n"
                               "ACCESS_LOCAL=fake-access-local-3\n";
 
-typedef struct {
+typedef struct host_case {
     core_str_t host;
     size_t count;
 } host_case;

@@ -4,7 +4,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/labourwatch/src/labourwatch_inner.h"
 
-typedef struct {
+typedef struct labourwatch_pick {
     const labourwatch_scene *scene;
     bool found;
     contracts_finding best;

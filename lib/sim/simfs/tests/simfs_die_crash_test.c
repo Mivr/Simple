@@ -10,7 +10,7 @@
 
 enum { STORE_BYTES = 65536, FILE_SLOTS = 8, DATA_CAP = 4096, SNAP_BYTES = 8192, SEED_STEPS = 8 };
 
-typedef enum {
+typedef enum operation_t {
     OP_REPLACE_EXISTING,
     OP_REPLACE_NEW,
     OP_APPEND_EXISTING,
@@ -19,13 +19,13 @@ typedef enum {
     OP_REMOVE
 } operation_t;
 
-typedef struct {
+typedef struct disk_t {
     _Alignas(16) unsigned char store[STORE_BYTES];
     simfs_t simfs;
     ports_kfs_t port;
 } disk_t;
 
-typedef struct {
+typedef struct snap_t {
     unsigned char bytes[SNAP_BYTES];
     size_t used;
     bool broken;

@@ -5,17 +5,17 @@
 
 enum { SWEEP_ARGS_MAX = 32, SWEEP_SCRATCH_BYTES = 8192, SWEEP_LETTERS_MAX = 4096 };
 
-typedef enum { SWEEP_BELOW = 0, SWEEP_LOW, SWEEP_HIGH, SWEEP_ABOVE, SWEEP_SLOTS } sweep_slot;
+typedef enum sweep_slot { SWEEP_BELOW = 0, SWEEP_LOW, SWEEP_HIGH, SWEEP_ABOVE, SWEEP_SLOTS } sweep_slot;
 
-typedef enum { SWEEP_KEEP = 0, SWEEP_OMIT, SWEEP_REPLACE } sweep_change;
+typedef enum sweep_change { SWEEP_KEEP = 0, SWEEP_OMIT, SWEEP_REPLACE } sweep_change;
 
-typedef struct {
+typedef struct sweep_arg {
     core_str_t name;
     const json_value_t *schema;
     bool required;
 } sweep_arg;
 
-typedef struct {
+typedef struct sweep_job {
     core_buf_t *out;
     core_buf_t scratch;
     char scratch_room[SWEEP_SCRATCH_BYTES];
@@ -25,7 +25,7 @@ typedef struct {
     size_t arg_count;
 } sweep_job;
 
-typedef struct {
+typedef struct sweep_variant {
     size_t index;
     sweep_change change;
     core_str_t text;

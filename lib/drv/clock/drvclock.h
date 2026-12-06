@@ -10,16 +10,16 @@
 
 enum { DRVCLOCK_BINDINGS = 16, DRVCLOCK_SECOND_MS = 1000, DRVCLOCK_NO_BINDING = 0xFFFF };
 
-typedef enum { DRVCLOCK_DENSE = 0, DRVCLOCK_ASKED = 1 } drvclock_mode;
+typedef enum drvclock_mode { DRVCLOCK_DENSE = 0, DRVCLOCK_ASKED = 1 } drvclock_mode;
 
-typedef struct {
+typedef struct drvclock_binding {
     uint16_t system;
     uint16_t tick_kind;
     uint16_t wake_kind;
     uint16_t reserved;
 } drvclock_binding;
 
-typedef struct {
+typedef struct drvclock_config {
     evhost *host;
     ports_clock_t mono;
     const drvclock_binding *bindings;
@@ -28,7 +28,7 @@ typedef struct {
     uint8_t reserved[5];
 } drvclock_config;
 
-typedef struct {
+typedef struct drvclock_state {
     uint32_t due_s;
     uint32_t last_s;
     uint32_t asked_s;
@@ -37,7 +37,7 @@ typedef struct {
     uint8_t reserved[2];
 } drvclock_state;
 
-typedef struct {
+typedef struct drvclock {
     drvclock_config config;
     drvclock_binding bindings[DRVCLOCK_BINDINGS];
     drvclock_state states[DRVCLOCK_BINDINGS];

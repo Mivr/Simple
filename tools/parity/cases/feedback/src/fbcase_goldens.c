@@ -16,7 +16,7 @@
 #include "tools/parity/cases/feedback/golden_sweep_full_c.h"
 #include "tools/parity/cases/feedback/golden_sweep_full_d.h"
 
-typedef struct {
+typedef struct golden_row {
     const char *group;
     const unsigned char *bytes;
     const size_t *length;

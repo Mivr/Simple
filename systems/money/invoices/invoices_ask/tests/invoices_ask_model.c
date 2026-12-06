@@ -291,7 +291,7 @@ void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL
     call->unknown_first = (selectors[MODEL_SELECTORS - 2u] & 1u) != 0u;
 }
 
-typedef struct {
+typedef struct json_out {
     char *json;
     size_t used;
     size_t capacity;

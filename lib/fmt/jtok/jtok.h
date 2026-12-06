@@ -10,7 +10,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-typedef enum {
+typedef enum jtok_kind_t {
     JTOK_NONE = 0, /* not the first byte of a value */
     JTOK_NULL,     /* n */
     JTOK_BOOL,     /* t f */
@@ -30,14 +30,14 @@ size_t jtok_skip_ws(const unsigned char *s, size_t n, size_t pos);
 bool jtok_byte_is(const unsigned char *s, size_t n, size_t pos, unsigned char ch);
 
 /* The rest of a literal: text[0..len). */
-typedef struct {
+typedef struct jtok_rest_t {
     const char *text;
     size_t len;
 } jtok_rest_t;
 
 /* The outputs of jtok_literal. On success `end` is written and `err` is untouched; on failure `err` is written and
  * `end` is untouched. */
-typedef struct {
+typedef struct jtok_lit_result_t {
     size_t end;
     size_t err;
 } jtok_lit_result_t;

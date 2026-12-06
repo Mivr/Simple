@@ -8,7 +8,7 @@
 #include "systems/money/shared/money_venue/tests/money_venue_bench.h"
 #include "systems/money/shared/money_venue/tests/money_venue_model.h"
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t length;
 } fuzz_record;

@@ -23,9 +23,9 @@ enum {
     ROWS_MASK_QUESTION = 2
 };
 
-typedef enum { ROWS_RENDERED = 0, ROWS_MALFORMED, ROWS_TOO_LONG } rows_render_rc;
+typedef enum rows_render_rc { ROWS_RENDERED = 0, ROWS_MALFORMED, ROWS_TOO_LONG } rows_render_rc;
 
-typedef struct {
+typedef struct rows {
     unsigned char *bytes;
     uint32_t capacity;
     uint32_t used;
@@ -40,7 +40,7 @@ typedef struct {
 
 typedef void (*rows_fill_fn)(rows *builder, const void *subject);
 
-typedef struct {
+typedef struct rows_reply {
     rows_fill_fn fill;
     const void *subject;
     uint8_t is_error;

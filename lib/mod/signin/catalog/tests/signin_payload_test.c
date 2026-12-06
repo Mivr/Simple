@@ -23,7 +23,7 @@ static evcat_validity verdict(const ev_entry *entry, uint32_t length) {
     return evcat_values(entry, payload, length);
 }
 
-typedef struct {
+typedef struct span {
     size_t first;
     size_t count;
 } span;

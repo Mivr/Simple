@@ -9,13 +9,13 @@
 
 enum { FUZZ_STORED_MAX = 12, MODEL_TITLE_MAX = 32 };
 
-typedef struct {
+typedef struct fuzz_reader {
     const uint8_t *data;
     size_t size;
     size_t place;
 } fuzz_reader;
 
-typedef struct {
+typedef struct model_world {
     const money_invoices_slice *invoices;
     const money_bank_bank *bank;
     const money_ledger_shared_ledger *ledger;
@@ -23,7 +23,7 @@ typedef struct {
     uint16_t system;
 } model_world;
 
-typedef struct {
+typedef struct model_raise {
     bool raised;
     uint32_t invoice;
     int64_t amount_cents;

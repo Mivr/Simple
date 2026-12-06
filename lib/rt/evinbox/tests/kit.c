@@ -7,12 +7,12 @@
 
 enum { TABLE_KINDS = 32, TABLE_REFS = 32, TABLE_INSTANCES = 4 };
 
-typedef struct {
+typedef struct note_head {
     uint32_t text_bytes;
     uint32_t reserved;
 } note_head;
 
-typedef struct {
+typedef struct tick_body {
     uint32_t value;
     uint32_t reserved;
 } tick_body;

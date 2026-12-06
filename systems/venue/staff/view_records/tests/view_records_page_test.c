@@ -113,7 +113,7 @@ static void t_a_separator_in_a_position_is_quoted_and_an_unset_one_numbered(ctes
     CHECK(test, rb_contains(&answered, ";21:00;03:00;position 21;"));
 }
 
-typedef struct {
+typedef struct exact_plan {
     unsigned long_rows;
     unsigned short_rows;
     size_t short_name;

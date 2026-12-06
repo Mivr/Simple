@@ -4,14 +4,14 @@
 
 #include "systems/money/money/view_cash_books/src/view_cash_books_glue.h"
 
-typedef struct {
+typedef struct view_cash_books_since {
     int64_t in_cents;
     int64_t out_cents;
     uint32_t in_entries;
     uint32_t out_entries;
 } view_cash_books_since;
 
-typedef struct {
+typedef struct view_cash_books_gather {
     const money_ledger_shared_ledger *ledger;
     const money_ledger_shared_count *count;
     view_cash_books_since figures;

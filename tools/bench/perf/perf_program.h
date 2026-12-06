@@ -11,7 +11,7 @@ enum {
     PERF_DIRECTORY_MODE = 0700
 };
 
-typedef enum { PERF_EXIT_OK = 0, PERF_EXIT_FAIL = 1, PERF_EXIT_USAGE = 2 } perf_exit;
+typedef enum perf_exit { PERF_EXIT_OK = 0, PERF_EXIT_FAIL = 1, PERF_EXIT_USAGE = 2 } perf_exit;
 
 perf_exit perf_program(int count, char **arguments, core_buf_t *out);
 

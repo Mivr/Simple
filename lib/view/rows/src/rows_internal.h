@@ -23,12 +23,12 @@ enum {
     ROWS_NUMBER_TEXT_BYTES = 24
 };
 
-typedef enum {
+typedef enum rows_copy {
     ROWS_COPY_PLAIN = 0, ROWS_COPY_SPACED, ROWS_COPY_BLANK, ROWS_COPY_NUMBER,
     ROWS_COPY_MASK_SPACE, ROWS_COPY_MASK_QUESTION
 } rows_copy;
 
-typedef struct {
+typedef struct rows_cell {
     unsigned char head[ROWS_NUMBER_BYTES];
     uint32_t head_bytes;
     rows_copy copy;

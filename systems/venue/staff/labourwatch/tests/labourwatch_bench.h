@@ -34,7 +34,7 @@ enum {
     BENCH_H_2300 = 11
 };
 
-typedef struct {
+typedef struct bench_shift_spec {
     unsigned event;
     const char *night;
     int start_hour;
@@ -44,7 +44,7 @@ typedef struct {
     uint32_t person;
 } bench_shift_spec;
 
-typedef struct {
+typedef struct bench_sales {
     uint8_t lane;
     uint8_t hour;
     uint16_t receipts;

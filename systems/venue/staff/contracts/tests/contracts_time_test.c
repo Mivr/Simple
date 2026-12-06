@@ -13,7 +13,7 @@ static const char *const k_holidays_2027[] = {
     "2027-12-25", "2027-12-26", "2027-12-27", "2027-12-28",
 };
 
-typedef struct {
+typedef struct holiday_list {
     const char *const *days;
     size_t count;
 } holiday_list;

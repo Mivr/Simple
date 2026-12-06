@@ -32,7 +32,7 @@ enum {
     CONVERT_MICROS = 1000000
 };
 
-typedef enum {
+typedef enum convert_rc {
     CONVERT_OK = 0,
     CONVERT_ARG,
     CONVERT_WIRING,
@@ -58,9 +58,9 @@ typedef enum {
     CONVERT_MOVE
 } convert_rc;
 
-typedef enum { CONVERT_TIME_RULES = 0, CONVERT_TIME_WHEN, CONVERT_TIME_EXACT } convert_time;
+typedef enum convert_time { CONVERT_TIME_RULES = 0, CONVERT_TIME_WHEN, CONVERT_TIME_EXACT } convert_time;
 
-typedef struct {
+typedef struct convert_old {
     uint16_t type;
     uint8_t version;
     uint8_t flags;
@@ -71,13 +71,13 @@ typedef struct {
     unsigned char payload[CONVERT_OLD_PAYLOAD_BYTES];
 } convert_old;
 
-typedef struct {
+typedef struct convert_call {
     uint32_t person;
     uint16_t toolset;
     uint16_t tool;
 } convert_call;
 
-typedef struct {
+typedef struct convert_event {
     uint16_t system;
     uint16_t kind;
     uint32_t len;
@@ -93,7 +93,7 @@ typedef convert_rc (*convert_record_fn)(void *context, const convert_old *record
 typedef convert_rc (*convert_flush_fn)(void *context, convert *frame);
 typedef convert_rc (*convert_after_fn)(void *context, const evreplay *replay, convert *frame);
 
-typedef struct {
+typedef struct convert_mapping {
     convert_claim_fn claims;
     convert_record_fn record;
     convert_flush_fn flush;
@@ -103,12 +103,12 @@ typedef struct {
 
 typedef ports_kfs_err_t (*convert_move_fn)(void *context, core_str_t source, core_str_t target);
 
-typedef struct {
+typedef struct convert_mover {
     convert_move_fn move;
     void *context;
 } convert_mover;
 
-typedef struct {
+typedef struct convert_config {
     const ev_application *application;
     ports_kfs_t old_files;
     core_str_t old_name;
@@ -127,7 +127,7 @@ typedef struct {
     size_t memory_bytes;
 } convert_config;
 
-typedef struct {
+typedef struct convert_report {
     convert_rc result;
     rawfile_rc file;
     evreplay_rc replay;
@@ -149,7 +149,7 @@ typedef struct {
     char temporary[CONVERT_TEMPORARY_BYTES];
 } convert_report;
 
-typedef struct {
+typedef struct convert_reader {
     uint64_t size;
     uint64_t count;
     uint64_t index;
@@ -158,7 +158,7 @@ typedef struct {
     uint32_t window_records;
 } convert_reader;
 
-typedef struct {
+typedef struct convert_run_state {
     bool open;
     bool called;
     bool splittable;

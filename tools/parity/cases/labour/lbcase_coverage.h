@@ -8,9 +8,9 @@
 
 enum { LBCASE_COVERAGE_NAMES = 128 };
 
-typedef enum { LBCASE_BY_NOTHING = 0, LBCASE_BY_MODULE = 1, LBCASE_BY_CASE = 2, LBCASE_BY_NOTE = 3 } lbcase_settler;
+typedef enum lbcase_settler { LBCASE_BY_NOTHING = 0, LBCASE_BY_MODULE = 1, LBCASE_BY_CASE = 2, LBCASE_BY_NOTE = 3 } lbcase_settler;
 
-typedef struct {
+typedef struct lbcase_coverage {
     size_t names;
     size_t cases;
     size_t blocks;

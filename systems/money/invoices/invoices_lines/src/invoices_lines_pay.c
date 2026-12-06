@@ -70,7 +70,7 @@ static void invoices_lines_put_marked(rows *builder, const invoices_lines_world 
     invoices_lines_put_note(builder, world, invoice, INVOICES_FIELD_PERSON_NOTE);
 }
 
-typedef struct {
+typedef struct invoices_lines_state_text {
     const char *word;
     bool note;
 } invoices_lines_state_text;

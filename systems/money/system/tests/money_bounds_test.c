@@ -24,7 +24,7 @@ enum {
     BOUND_STEP_BYTES = 4194304
 };
 
-typedef struct {
+typedef struct routed_bound {
     uint16_t kind;
     uint64_t bound;
 } routed_bound;

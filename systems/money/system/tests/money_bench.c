@@ -17,7 +17,7 @@
 
 enum { STAND_IN_STEP_BYTES = 1048576 };
 
-typedef struct {
+typedef struct standin_row {
     uint16_t system;
     const char *module;
     const char *subsystem;

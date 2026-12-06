@@ -19,7 +19,7 @@ enum {
     BENCH_CONFIDENCE = 90
 };
 
-typedef struct {
+typedef struct bench_words {
     const char *supplier;
     const char *number;
     const char *vat_no;
@@ -29,19 +29,19 @@ typedef struct {
     const char *iban;
 } bench_words;
 
-typedef struct {
+typedef struct bench_tail {
     const unsigned char *bytes;
     uint32_t length;
 } bench_tail;
 
-typedef struct {
+typedef struct bench_fact {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;
     const bench_tail *tail;
 } bench_fact;
 
-typedef struct {
+typedef struct bench_raw {
     uint16_t kind;
     uint32_t length;
     int64_t time_us;

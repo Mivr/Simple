@@ -31,7 +31,7 @@ enum {
     RUN_TABLE = 1 << RUN_TABLE_BITS
 };
 
-typedef struct {
+typedef struct host_room {
     evplan_kind kinds[TABLE_KINDS];
     evplan_ref refs[TABLE_REFS];
     evplan_instance instances[TABLE_INSTANCES];
@@ -291,7 +291,7 @@ bool fx_logged(core_str_t secret) {
     return fx_holds_run(event_storage, sizeof event_storage, secret) || fx_holds_run(blob_storage, sizeof blob_storage, secret);
 }
 
-typedef struct {
+typedef struct host_saved {
     evhost host;
     simfs_t event_files;
     simfs_t blob_files;

@@ -5,9 +5,9 @@
 
 #include "lib/rt/evreplay/tests/replay_host.h"
 
-typedef enum { SOURCE_NONE = 0, SOURCE_INBOX, SOURCE_LINK } host_source;
+typedef enum host_source { SOURCE_NONE = 0, SOURCE_INBOX, SOURCE_LINK } host_source;
 
-typedef struct {
+typedef struct host_copy {
     unsigned char bytes[KIT_PAYLOAD_MAX];
     rawfile_origin origin;
 } host_copy;
@@ -92,7 +92,7 @@ static host_source source_of(uint16_t system) {
     return link ? SOURCE_LINK : SOURCE_NONE;
 }
 
-typedef enum { TURN_IDLE = 0, TURN_TOOK, TURN_CLOSE, TURN_FAIL } host_turn;
+typedef enum host_turn { TURN_IDLE = 0, TURN_TOOK, TURN_CLOSE, TURN_FAIL } host_turn;
 
 static host_turn turn(uint16_t system, uint32_t *steps) {
     host_source source = source_of(system);

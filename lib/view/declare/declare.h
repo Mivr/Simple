@@ -9,7 +9,7 @@
 
 enum { DECLARE_READ_ONLY = 1, DECLARE_DESTRUCTIVE = 2, DECLARE_IDEMPOTENT = 4 };
 
-typedef struct {
+typedef struct declare_tool {
     const char *name;
     const char *title;
     const char *description;
@@ -18,7 +18,7 @@ typedef struct {
     uint8_t reserved[7];
 } declare_tool;
 
-typedef struct {
+typedef struct declare_family {
     const char *name;
     const char *title;
     const char *summary;
@@ -26,14 +26,14 @@ typedef struct {
     uint16_t reserved[3];
 } declare_family;
 
-typedef struct {
+typedef struct declare_action {
     const char *family;
     const char *name;
     const char *summary;
     const char *tool;
 } declare_action;
 
-typedef struct {
+typedef struct declare_server {
     const char *name;
     const char *version;
     const char *instructions;
@@ -43,7 +43,7 @@ typedef struct {
     uint8_t reserved[7];
 } declare_server;
 
-typedef struct {
+typedef struct declare_endpoint {
     const char *path;
     uint8_t verbs;
     uint8_t serve;
@@ -51,7 +51,7 @@ typedef struct {
     uint8_t reserved[4];
 } declare_endpoint;
 
-typedef struct {
+typedef struct declare_table {
     const declare_tool *tools;
     const declare_family *families;
     const declare_action *actions;
@@ -63,13 +63,13 @@ typedef struct {
     uint16_t endpoint_count;
 } declare_table;
 
-typedef struct {
+typedef struct declare_ref {
     uint8_t row_kind;
     uint8_t reserved;
     uint16_t row;
 } declare_ref;
 
-typedef struct {
+typedef struct declare_view {
     core_str_t texts[5];
     uint16_t order;
     uint8_t annotations;
@@ -79,7 +79,7 @@ typedef struct {
     uint16_t reserved;
 } declare_view;
 
-typedef enum {
+typedef enum declare_problem {
     DECLARE_FINE = 0,
     DECLARE_E_COUNT,
     DECLARE_E_TEXT,
@@ -97,7 +97,7 @@ void declare_wire_hash(const unsigned char *wire, uint32_t bytes, unsigned char 
 
 enum { DECLARE_TABLES_MAX = 80 };
 
-typedef struct {
+typedef struct declare_clash {
     uint16_t first_table;
     uint16_t first_row;
     uint16_t second_table;

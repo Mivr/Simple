@@ -131,7 +131,7 @@ bool bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload,
     return true;
 }
 
-typedef struct {
+typedef struct bench_piece {
     const void *bytes;
     uint32_t count;
 } bench_piece;

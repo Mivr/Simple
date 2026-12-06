@@ -8,7 +8,7 @@ static const char person_wrong[] = "person: give a person id or email from peopl
 static const char offset_wrong[] = "offset: give a whole number from 0 to 8192.";
 static const char position_wrong[] = "position: give a position name from shifts list_positions.";
 
-typedef struct {
+typedef struct model_judge {
     model_expect *want;
     const call_request *prefix;
     bool report;

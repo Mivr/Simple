@@ -87,7 +87,7 @@ core_str_t d1_request_table_text(const char table[RESERVATIONS_TABLE_BYTES]) {
 
 static char lower(char letter) { return letter >= 'A' && letter <= 'Z' ? (char)(letter + LOWER_CASE_STEP) : letter; }
 
-typedef struct {
+typedef struct email_room {
     char *bytes;
     size_t cap;
     size_t len;

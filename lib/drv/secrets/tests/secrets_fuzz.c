@@ -27,7 +27,7 @@ enum {
     HELD_PER_HOST = SECRETS_KEYS / 2 + SECRETS_TAKEN
 };
 
-typedef struct {
+typedef struct fuzz_pools {
     core_str_t names[NAMES_MAX];
     size_t name_count;
     core_str_t hosts[HOSTS_MAX];

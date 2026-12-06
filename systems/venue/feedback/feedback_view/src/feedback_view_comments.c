@@ -5,7 +5,7 @@
 
 static const char feedback_view_comment_missing[] = "(comment text not fully received)";
 
-typedef struct {
+typedef struct feedback_view_window {
     const requests_comment_entry *window[FEEDBACK_VIEW_COMMENTS_PAGE];
     size_t got;
 } feedback_view_window;

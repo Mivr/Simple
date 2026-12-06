@@ -4,7 +4,7 @@
 #include "systems/money/money/sales/src/sales_glue.h"
 #include "systems/money/money/sales/src/sales_night.h"
 
-typedef struct {
+typedef struct sales_marks {
     const money_sales_shared_sales *part;
     int64_t before;
     int64_t after;

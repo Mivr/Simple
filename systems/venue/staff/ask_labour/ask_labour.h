@@ -20,7 +20,7 @@ enum {
     ASK_LABOUR_PART_TIME_MINUTES_MAX = 465
 };
 
-typedef struct {
+typedef struct ask_labour_scratch {
     _Alignas(16) unsigned char arena[ASK_LABOUR_ARENA_BYTES];
     char text[ASK_LABOUR_TEXT_BYTES];
 } ask_labour_scratch;

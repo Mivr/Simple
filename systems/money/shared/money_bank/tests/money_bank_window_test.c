@@ -14,7 +14,7 @@ enum {
     FACT_BYTES = 48
 };
 
-typedef struct {
+typedef struct logged_fact {
     uint16_t kind;
     unsigned char bytes[FACT_BYTES];
 } logged_fact;

@@ -9,7 +9,7 @@
 
 enum { CAP = 1024, LIMIT = 24 };
 
-typedef struct {
+typedef struct model {
     uint32_t text[LIMIT];
     unsigned char letter[LIMIT];
     uint32_t head;

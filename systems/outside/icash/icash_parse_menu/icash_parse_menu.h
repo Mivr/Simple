@@ -36,7 +36,7 @@ enum {
     ICASH_PARSE_MENU_DRIVER_AGAIN = 9
 };
 
-typedef struct {
+typedef struct icash_parse_menu_go {
     uint64_t go_seq;
     uint32_t call;
     uint16_t operation;
@@ -45,7 +45,7 @@ typedef struct {
     uint8_t arg[ICASH_ARG_BYTES];
 } icash_parse_menu_go;
 
-typedef struct {
+typedef struct icash_parse_menu_range {
     uint64_t low_seq;
     uint64_t high_seq;
     uint16_t operation;
@@ -55,7 +55,7 @@ typedef struct {
     uint8_t arg[ICASH_ARG_BYTES];
 } icash_parse_menu_range;
 
-typedef struct {
+typedef struct icash_parse_menu_walk {
     uint64_t go_seq;
     uint32_t call;
     uint32_t offset;
@@ -70,7 +70,7 @@ typedef struct {
     uint8_t done[ICASH_DONE_BYTES];
 } icash_parse_menu_walk;
 
-typedef struct {
+typedef struct icash_parse_menu_menu {
     icash_parse_menu_go gos[ICASH_PARSE_MENU_GOS];
     uint32_t go_next;
     uint32_t reserved;
@@ -79,11 +79,11 @@ typedef struct {
     icash_parse_menu_range last;
 } icash_parse_menu_menu;
 
-typedef struct {
+typedef struct icash_parse_menu_state {
     icash_parse_menu_menu menu;
 } icash_parse_menu_state;
 
-typedef struct {
+typedef struct icash_parse_menu_scratch {
     _Alignas(16) unsigned char bytes[ICASH_PARSE_MENU_SCRATCH_BYTES];
 } icash_parse_menu_scratch;
 

@@ -20,7 +20,7 @@ enum {
     NAME_BYTES = 32
 };
 
-typedef struct {
+typedef struct scene_event {
     const char *uuid;
     const char *date;
     int32_t hour;

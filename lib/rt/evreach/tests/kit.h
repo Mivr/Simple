@@ -19,7 +19,7 @@ enum {
     KIT_ROWS = 4
 };
 
-typedef struct {
+typedef struct kit_module {
     ev_module module;
     ev_handler handlers[KIT_ROWS];
     ev_emit emits[KIT_ROWS][KIT_ROWS];
@@ -30,7 +30,7 @@ typedef struct {
     const ev_module *source;
 } kit_module;
 
-typedef struct {
+typedef struct kit_system_copy {
     ev_system system;
     ev_subsystem subsystems[KIT_SUBSYSTEMS];
     ev_instance instances[KIT_SUBSYSTEMS][KIT_INSTANCES];
@@ -41,7 +41,7 @@ typedef struct {
     ev_kind_ref outlets[KIT_REFS];
 } kit_system_copy;
 
-typedef struct {
+typedef struct kit_app {
     ev_application application;
     const ev_system *systems[KIT_SYSTEMS];
     kit_system_copy copies[KIT_SYSTEMS];
