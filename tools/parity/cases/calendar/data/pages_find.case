@@ -1,0 +1,27 @@
+case pages-find
+at 1760000000
+# Blocks of old caltool_find_page tests (ruling BB1). The pages seed holds 101 short events on the night of 2026-12-04, 3 on 2026-12-11 and 100 with long names and a long series on 2026-12-18.
+# caltool_find_page/more_than_a_hundred_events_show_a_hundred_and_a_closing_line
+call token:caller01 find_events {"date":"2026-12-04"}
+# expect 101 events on the night of 2026-12-04 (local time).\n
+# expect 1 more event not shown; call find_events again with offset 100.\n
+# expect id: e1000000-0000-0000-0000-000000000064\n
+# caltool_find_page/the_offset_of_the_closing_line_shows_the_rest
+call token:caller01 find_events {"date":"2026-12-04","offset":100}
+# expect 101 events on the night of 2026-12-04 (local time); showing from offset 100.\n2026-12-04 21:40-06:00 Short | series: none | status: published | id: e1000000-0000-0000-0000-000000000065\n
+# caltool_find_page/an_offset_past_the_end_shows_only_the_count
+call token:caller01 find_events {"date":"2026-12-11","offset":3}
+# expect 3 events on the night of 2026-12-11 (local time); showing from offset 3.\n
+call token:caller01 find_events {"date":"2026-12-11","offset":9000000000000000000}
+# expect 3 events on the night of 2026-12-11 (local time); showing from offset 9000000000000000000.\n
+# caltool_find_page/an_offset_inside_the_list_starts_there
+call token:caller01 find_events {"date":"2026-12-11","offset":1}
+# expect 3 events on the night of 2026-12-11 (local time); showing from offset 1.\n2026-12-11 20:01-06:00 Short | series: none | status: published | id: e1000000-0000-0000-0000-000000000192\n2026-12-11 20:02-06:00 Short | series: none | status: published | id: e1000000-0000-0000-0000-000000000193\n
+# caltool_find_page/long_lines_stop_at_the_text_budget_with_a_closing_line
+call token:caller01 find_events {"date":"2026-12-18"}
+# expect 5 more events not shown; call find_events again with offset 95.\n
+# expect Event 095 with a long invented name
+# caltool_find_page/the_budget_closing_offset_continues_without_a_gap
+call token:caller01 find_events {"date":"2026-12-18","offset":95}
+# expect Event 096 with a long invented name
+# expect 2026-12-18 21:39-06:00 Event 100 with a long invented name to fill the field ab | series: Long Series Name Example Long Series Name Example Long S (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-00000000012c\n

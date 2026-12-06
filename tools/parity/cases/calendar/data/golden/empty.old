@@ -1,0 +1,19 @@
+== empty-calendar transcript
+case empty-calendar
+1 0 {"now_utc":"2026-12-05T20:00:00Z","count":0,"events":[]}
+2 1 unknown brand
+3 0 0 series.\n
+4 0 0 events on the night of 2026-12-05 (local time).\n
+5 0 0 events on the nights 2026-12-05 to 2027-01-05 (local time).\n
+6 1 list_series takes no arguments
+7 1 action: required; give one of upcoming, find, series.
+8 1 action: give one of upcoming, find, series.
+== empty-calendar dump
+calendar.counts events=0 series=0 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.counts people=1 rejected=0
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1

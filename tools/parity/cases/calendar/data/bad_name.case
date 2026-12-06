@@ -1,0 +1,13 @@
+case bad-name
+at 1760000000
+# caltool_find/invalid_utf8_in_a_shown_name_or_series_is_an_error
+call token:caller01 find_events {"date":"2026-12-04"}
+# expect 1 event on the night of 2026-12-04 (local time).\n2026-12-04 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000001\n
+call token:caller01 find_events {"date":"2026-12-05"}
+# expect the calendar holds text that is not valid UTF-8
+# caltool_text/invalid_utf8_in_the_slice_is_a_tool_error
+call token:caller01 list_upcoming_events {}
+# expect the calendar holds text that is not valid UTF-8
+call token:caller01 list_upcoming_events {"brand":"Party Hall","limit":1}
+call token:caller01 list_series {}
+# expect 2 series.\nMonthly Example | upcoming: 1 | id: 5e000000-0000-0000-0000-000000000001\nWorkshop Example | upcoming: 0 | id: 5e000000-0000-0000-0000-000000000003\n

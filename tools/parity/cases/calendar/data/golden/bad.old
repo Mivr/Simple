@@ -1,0 +1,41 @@
+== bad-name transcript
+case bad-name
+1 0 1 event on the night of 2026-12-04 (local time).\n2026-12-04 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000001\n
+2 1 the calendar holds text that is not valid UTF-8
+3 1 the calendar holds text that is not valid UTF-8
+4 0 {"now_utc":"2025-10-09T08:53:20Z","count":1,"events":[{"name":"Example Night","start_utc":"2026-12-04T20:00:00Z","end_utc":"2026-12-05T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false}]}
+5 0 2 series.\nMonthly Example | upcoming: 1 | id: 5e000000-0000-0000-0000-000000000001\nWorkshop Example | upcoming: 0 | id: 5e000000-0000-0000-0000-000000000003\n
+== bad-name dump
+calendar.brand brand=1 name="Party Hall" url_base="https://events.example/e/"
+calendar.event id=e1000000000000000000000000000001 start=1796414400 end=1796443200 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Example Night" slug="" series=5e000000000000000000000000000001
+calendar.event id=e1000000000000000000000000000002 start=1796504400 end=1796533200 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Bad \xc3(" slug=""
+calendar.series id=5e000000000000000000000000000001 name="Monthly Example"
+calendar.series id=5e000000000000000000000000000003 name="Workshop Example"
+calendar.counts events=2 series=2 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.counts people=1 rejected=0
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1
+== bad-series transcript
+case bad-series
+1 1 the calendar holds text that is not valid UTF-8
+2 1 the calendar holds text that is not valid UTF-8
+3 0 1 event on the night of 2026-12-05 (local time).\n2026-12-05 23:00-07:00 Third Example | series: Workshop Example (5e000000-0000-0000-0000-000000000003) | status: published | id: e1000000-0000-0000-0000-000000000005\n
+4 0 {"now_utc":"2025-10-09T08:53:20Z","count":2,"events":[{"name":"Example Night","start_utc":"2026-12-04T20:00:00Z","end_utc":"2026-12-05T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Third Example","start_utc":"2026-12-05T21:00:00Z","end_utc":"2026-12-06T05:00:00Z","brand":"Party Hall","kind":"party","sold_out":false}]}
+== bad-series dump
+calendar.brand brand=1 name="Party Hall" url_base="https://events.example/e/"
+calendar.event id=e1000000000000000000000000000001 start=1796414400 end=1796443200 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Example Night" slug="" series=5e000000000000000000000000000001
+calendar.event id=e1000000000000000000000000000005 start=1796504400 end=1796533200 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Third Example" slug="" series=5e000000000000000000000000000003
+calendar.series id=5e000000000000000000000000000001 name="W\xe2\x82"
+calendar.series id=5e000000000000000000000000000003 name="Workshop Example"
+calendar.counts events=2 series=2 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.counts people=1 rejected=0
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1

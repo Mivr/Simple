@@ -1,0 +1,38 @@
+case calendar-tools-list
+at 1760000000
+# Phase 3 compares the tools present only: the calendar entry of the new tools/list is the golden entry byte for byte, and two lists are byte equal.
+# The blocks below settle the old caltool table tests by the golden entry (ruling BB1); a backslash in the reply is written twice.
+initialize token:caller01
+# caltool_args/the_table_has_one_tool_with_utc_in_its_description
+tools/list token:caller01
+# expect {"name":"calendar","title":"Calendar","description":"The venue's calendar: published events, events by night and event series. Reads only.
+# expect Upcoming published events, soonest first, with times in UTC.
+# caltool_args/the_input_schema_is_a_json_object_with_the_two_properties
+tools/list token:caller01
+# expect "limit":{"type":"integer","minimum":1,"maximum":50,"default":20,"description":"upcoming: Most events to return."},"brand":{"type":"string","description":"upcoming, find: Only events of this brand
+# caltool_toolset/the_toolset_has_three_read_only_tools_in_order
+tools/list token:caller01
+# expect - upcoming (list_upcoming_events): ~\\u000a- find (find_events): ~\\u000a- series (list_series): ~","inputSchema"
+# expect "required":["action"],"additionalProperties":false},"annotations":{"readOnlyHint":true}},{"name":"people"
+# caltool_toolset/the_upcoming_row_describes_the_wave1_tool
+tools/list token:caller01
+# expect - upcoming (list_upcoming_events): Upcoming published events, soonest first, with times in UTC. Arguments: limit, brand.\\u000a
+# caltool_toolset/the_limits_in_the_descriptions_are_the_constants
+tools/list token:caller01
+# expect "maximum":50,"default":20
+# expect At most 62 nights in all.
+# caltool_toolset/the_input_schemas_list_exactly_the_arguments
+tools/list token:caller01
+# expect "properties":{"action":{"type":"string","enum":["upcoming","find","series"],"description":"What to do: one of the actions in the tool description."},"limit":
+# expect "offset":{"type":"integer","minimum":0,"default":0,"description":"find: Events to skip, as the last line of a longer answer says."}},"required":["action"],"additionalProperties":false}
+# caltool_args/a_text_buffer_too_small_for_the_result_returns_false unreachable a buffer size or an internal table check of the old tool, not reachable by a call
+# caltool_args/the_smallest_sufficient_buffer_works unreachable a buffer size or an internal table check of the old tool, not reachable by a call
+# caltool_args/a_text_buffer_too_small_for_an_error_message_returns_false unreachable a buffer size or an internal table check of the old tool, not reachable by a call
+# caltool_find_args/an_error_message_that_does_not_fit_returns_false unreachable a buffer size or an internal table check of the old tool, not reachable by a call
+# caltool_find/a_text_too_small_for_the_result_returns_false unreachable a buffer size or an internal table check of the old tool, not reachable by a call
+# caltool_series/a_text_too_small_returns_false unreachable a buffer size or an internal table check of the old tool, not reachable by a call
+# caltool_toolset/bind_with_any_null_fails_and_leaves_the_context_alone unreachable a module-internal binding or table check of the old tool, not reachable by a call; the tool rows are checked by the tools-list case
+# caltool_toolset/bind_sets_the_calendar_slice_and_the_call unreachable a module-internal binding or table check of the old tool, not reachable by a call; the tool rows are checked by the tools-list case
+# caltool_toolset/the_toolset_upcoming_events_gives_the_wave1_text unreachable a module-internal binding or table check of the old tool, not reachable by a call; the tool rows are checked by the tools-list case
+# caltool_toolset/a_new_call_time_changes_upcoming_events_and_list_series unreachable a module-internal binding or table check of the old tool, not reachable by a call; the tool rows are checked by the tools-list case
+# caltool_toolset/a_null_text_or_error_flag_returns_false unreachable a module-internal binding or table check of the old tool, not reachable by a call; the tool rows are checked by the tools-list case

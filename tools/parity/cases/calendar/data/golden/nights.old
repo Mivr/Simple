@@ -1,0 +1,166 @@
+== nights-find transcript
+case nights-find
+1 0 1 event on the night of 2026-12-04 (local time).\n2026-12-04 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000001\n
+2 0 2 events on the nights 2026-12-04 to 2026-12-05 (local time).\n2026-12-04 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000001\n2026-12-05 23:00-07:00 Second Example | series: none | status: cancelled | id: e1000000-0000-0000-0000-000000000002\n
+3 0 1 event on the nights 2026-12-05 to 2026-12-05 (local time).\n2026-12-05 23:00-07:00 Second Example | series: none | status: cancelled | id: e1000000-0000-0000-0000-000000000002\n
+4 0 0 events on the night of 2027-01-01 (local time).\n
+5 0 0 events on the night of 2026-12-04 (local time).\n
+6 0 2 events on the night of 2026-12-18 (local time).\n2026-12-18 22:00-06:00 Evening Example | series: none | status: published | id: e1000000-0000-0000-0000-000000000003\n2026-12-18 01:00-03:00 Late Example | series: none | status: published | id: e1000000-0000-0000-0000-000000000004\n
+7 0 0 events on the night of 2026-12-19 (local time).\n
+8 0 1 event on the night of 2027-01-03 (local time).\n2027-01-02 23:00-2027-01-04 04:00 Long Example | series: none | status: published | id: e1000000-0000-0000-0000-000000000005\n
+9 0 0 events on the night of 2027-01-04 (local time).\n
+10 0 2 events on the night of 2026-03-28 (local time).\n2026-03-28 22:00-06:00 Spring Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000000a\n2026-03-28 10:00-12:00 Morning Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000000c\n
+11 0 0 events on the night of 2026-03-29 (local time).\n
+12 0 1 event on the night of 2026-10-24 (local time).\n2026-10-24 22:00-06:00 Autumn Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000000b\n
+13 0 1 event on the night of 2026-10-25 (local time).\n2026-10-25 12:00-13:00 Noon Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000000d\n
+14 0 2 events on the night of 2027-01-15 (local time).\n2027-01-15 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-00000000000e\n2027-01-15 23:00-07:00 Shared Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000000f\n
+15 0 1 event on the night of 2027-01-15 (local time).\n2027-01-15 23:00-07:00 Shared Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000000f\n
+16 0 1 event on the nights 2026-12-04 to 2026-12-05 (local time).\n2026-12-04 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000001\n
+17 0 1 event on the nights 2026-12-04 to 2026-12-05 (local time).\n2026-12-04 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000001\n
+18 0 0 events on the nights 2026-12-04 to 2026-12-05 (local time).\n
+19 0 2 events on the night of 2027-01-29 (local time).\n2027-01-29 22:00-06:00 (no name) | series: 5e000000-0000-0000-0000-000000000002 | status: published | id: e1000000-0000-0000-0000-000000000010\n2027-01-29 22:00-06:00 (no name) | series: 5e000000-0000-0000-0000-000000000007 | status: published | id: e1000000-0000-0000-0000-000000000011\n
+20 0 5 events on the night of 2027-02-12 (local time).\n2027-02-12 22:00-06:00 (no name) | series: none | status: draft | id: e1000000-0000-0000-0000-000000000014\n2027-02-12 22:01-06:00 (no name) | series: none | status: published | id: e1000000-0000-0000-0000-000000000015\n2027-02-12 22:02-06:00 (no name) | series: none | status: completed | id: e1000000-0000-0000-0000-000000000016\n2027-02-12 22:03-06:00 (no name) | series: none | status: cancelled | id: e1000000-0000-0000-0000-000000000017\n2027-02-12 22:04-06:00 (no name) | series: none | status: hidden | id: e1000000-0000-0000-0000-000000000018\n
+21 0 1 event on the night of 2027-02-26 (local time).\n2027-02-26 22:00-06:00 Tab Night X é | series: none | status: published | id: e1000000-0000-0000-0000-00000000001e\n
+22 0 4 events on the nights 2027-03-12 to 2027-03-13 (local time).\n2027-03-12 21:00-22:00 Early Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000002a\n2027-03-12 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000028\n2027-03-12 22:00-06:00 Tie Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000002d\n2027-03-13 23:00-07:00 Second Example | series: none | status: cancelled | id: e1000000-0000-0000-0000-00000000002b\n
+== nights-find dump
+calendar.brand brand=1 name="Party Hall" url_base="https://events.example/e/"
+calendar.brand brand=2 name="Garden Stage" url_base=""
+calendar.event id=e1000000000000000000000000000001 start=1796414400 end=1796443200 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Example Night" slug="" series=5e000000000000000000000000000001
+calendar.event id=e1000000000000000000000000000002 start=1796504400 end=1796533200 brand=1 extra_brands=0 status=3 kind=1 flags=0 name="Second Example" slug=""
+calendar.event id=e1000000000000000000000000000003 start=1797624000 end=1797652800 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Evening Example" slug=""
+calendar.event id=e1000000000000000000000000000004 start=1797634800 end=1797642000 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Late Example" slug=""
+calendar.event id=e1000000000000000000000000000005 start=1798923600 end=1799028000 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Long Example" slug=""
+calendar.event id=e100000000000000000000000000000a start=1774728000 end=1774753200 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Spring Example" slug=""
+calendar.event id=e100000000000000000000000000000b start=1792868400 end=1792900800 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Autumn Example" slug=""
+calendar.event id=e100000000000000000000000000000c start=1774767600 end=1774774800 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Morning Example" slug=""
+calendar.event id=e100000000000000000000000000000d start=1792922400 end=1792926000 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Noon Example" slug=""
+calendar.event id=e100000000000000000000000000000e start=1800043200 end=1800072000 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Example Night" slug="" series=5e000000000000000000000000000001
+calendar.event id=e100000000000000000000000000000f start=1800046800 end=1800075600 brand=2 extra_brands=1 status=1 kind=1 flags=0 name="Shared Example" slug=""
+calendar.event id=e1000000000000000000000000000010 start=1801252800 end=1801281600 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="" slug="" series=5e000000000000000000000000000002
+calendar.event id=e1000000000000000000000000000011 start=1801252800 end=1801281600 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="" slug="" series=5e000000000000000000000000000007
+calendar.event id=e1000000000000000000000000000014 start=1802462400 end=1802491200 brand=1 extra_brands=0 status=0 kind=1 flags=0 name="" slug=""
+calendar.event id=e1000000000000000000000000000015 start=1802462460 end=1802491200 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="" slug=""
+calendar.event id=e1000000000000000000000000000016 start=1802462520 end=1802491200 brand=1 extra_brands=0 status=2 kind=1 flags=0 name="" slug=""
+calendar.event id=e1000000000000000000000000000017 start=1802462580 end=1802491200 brand=1 extra_brands=0 status=3 kind=1 flags=0 name="" slug=""
+calendar.event id=e1000000000000000000000000000018 start=1802462640 end=1802491200 brand=1 extra_brands=0 status=4 kind=1 flags=0 name="" slug=""
+calendar.event id=e100000000000000000000000000001e start=1803672000 end=1803700800 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Tab\x09Night\x01X\x7f\xc3\xa9" slug=""
+calendar.event id=e1000000000000000000000000000028 start=1804881600 end=1804910400 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Example Night" slug="" series=5e000000000000000000000000000001
+calendar.event id=e100000000000000000000000000002a start=1804878000 end=1804881600 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Early Example" slug=""
+calendar.event id=e100000000000000000000000000002b start=1804971600 end=1805000400 brand=1 extra_brands=0 status=3 kind=1 flags=0 name="Second Example" slug=""
+calendar.event id=e100000000000000000000000000002d start=1804881600 end=1804910400 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Tie Example" slug=""
+calendar.series id=5e000000000000000000000000000001 name="Monthly Example"
+calendar.series id=5e000000000000000000000000000002 name=""
+calendar.series id=5e000000000000000000000000000003 name="Twin"
+calendar.series id=5e000000000000000000000000000004 name="twin"
+calendar.counts events=23 series=4 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.counts people=1 rejected=0
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1
+== nights-args transcript
+case nights-args
+1 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+2 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 unknown argument; the arguments are date, from_date, to_date, brand, series_id and offset
+5 1 unknown argument; the arguments are date, from_date, to_date, brand, series_id and offset
+6 1 unknown argument; the arguments are date, from_date, to_date, brand, series_id and offset
+7 1 give either date or from_date and to_date, not both
+8 1 give either date or from_date and to_date, not both
+9 1 give either date or from_date and to_date, not both
+10 1 give date, or from_date and to_date
+11 1 give date, or from_date and to_date
+12 1 from_date and to_date go together
+13 1 from_date and to_date go together
+14 1 date must be a date as YYYY-MM-DD
+15 1 date must be a date as YYYY-MM-DD
+16 1 date must be a date as YYYY-MM-DD
+17 1 date must be a date as YYYY-MM-DD
+18 1 from_date must be a date as YYYY-MM-DD
+19 1 from_date must be a date as YYYY-MM-DD
+20 1 to_date must be a date as YYYY-MM-DD
+21 1 to_date must be a date as YYYY-MM-DD
+22 1 to_date must not be before from_date
+23 1 the range is at most 62 nights
+24 0 0 events on the nights 2026-01-01 to 2026-03-03 (local time).\n
+25 0 4 events on the nights 2026-11-01 to 2027-01-01 (local time).\n2026-12-04 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000001\n2026-12-05 23:00-07:00 Second Example | series: none | status: cancelled | id: e1000000-0000-0000-0000-000000000002\n2026-12-18 22:00-06:00 Evening Example | series: none | status: published | id: e1000000-0000-0000-0000-000000000003\n2026-12-18 01:00-03:00 Late Example | series: none | status: published | id: e1000000-0000-0000-0000-000000000004\n
+26 1 the range is at most 62 nights
+27 1 brand must be a string
+28 1 unknown brand
+29 1 unknown brand
+30 1 series_id must be a string
+31 1 unknown series
+32 1 unknown series
+33 1 unknown series
+34 1 more than one series has that name; give its id
+35 0 0 events on the night of 2026-12-04 (local time).\n
+36 1 offset must be an integer, 0 or more
+37 1 offset must be an integer, 0 or more
+38 1 offset must be an integer, 0 or more
+39 1 offset must be an integer, 0 or more
+40 1 date must be a date as YYYY-MM-DD
+41 1 unknown brand
+42 1 unknown series
+43 1 limit must be an integer from 1 to 50
+44 1 limit must be an integer from 1 to 50
+45 1 limit must be an integer from 1 to 50
+46 1 limit must be an integer from 1 to 50
+47 1 limit must be an integer from 1 to 50
+48 1 limit must be an integer from 1 to 50
+49 1 limit must be an integer from 1 to 50
+50 0 {"now_utc":"2025-10-09T08:53:20Z","count":1,"events":[{"name":"Spring Example","start_utc":"2026-03-28T20:00:00Z","end_utc":"2026-03-29T03:00:00Z","brand":"Party Hall","kind":"party","sold_out":false}]}
+51 0 {"now_utc":"2025-10-09T08:53:20Z","count":17,"events":[{"name":"Spring Example","start_utc":"2026-03-28T20:00:00Z","end_utc":"2026-03-29T03:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Morning Example","start_utc":"2026-03-29T07:00:00Z","end_utc":"2026-03-29T09:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Autumn Example","start_utc":"2026-10-24T19:00:00Z","end_utc":"2026-10-25T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Noon Example","start_utc":"2026-10-25T10:00:00Z","end_utc":"2026-10-25T11:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Example Night","start_utc":"2026-12-04T20:00:00Z","end_utc":"2026-12-05T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Evening Example","start_utc":"2026-12-18T20:00:00Z","end_utc":"2026-12-19T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Late Example","start_utc":"2026-12-18T23:00:00Z","end_utc":"2026-12-19T01:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Long Example","start_utc":"2027-01-02T21:00:00Z","end_utc":"2027-01-04T02:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Example Night","start_utc":"2027-01-15T20:00:00Z","end_utc":"2027-01-16T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Shared Example","start_utc":"2027-01-15T21:00:00Z","end_utc":"2027-01-16T05:00:00Z","brand":"Garden Stage","kind":"party","sold_out":false},{"name":"","start_utc":"2027-01-29T20:00:00Z","end_utc":"2027-01-30T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"","start_utc":"2027-01-29T20:00:00Z","end_utc":"2027-01-30T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"","start_utc":"2027-02-12T20:01:00Z","end_utc":"2027-02-13T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Tab\\u0009Night\\u0001X\x7fé","start_utc":"2027-02-26T20:00:00Z","end_utc":"2027-02-27T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Early Example","start_utc":"2027-03-12T19:00:00Z","end_utc":"2027-03-12T20:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Example Night","start_utc":"2027-03-12T20:00:00Z","end_utc":"2027-03-13T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Tie Example","start_utc":"2027-03-12T20:00:00Z","end_utc":"2027-03-13T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false}]}
+52 1 unknown brand
+53 1 unknown brand
+54 1 unknown brand
+55 1 brand must be a string
+56 1 brand must be a string
+57 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+58 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+59 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+60 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+61 1 unknown argument; the arguments are limit and brand
+62 1 unknown argument; the arguments are limit and brand
+63 0 {"now_utc":"2025-10-09T08:53:20Z","count":17,"events":[{"name":"Spring Example","start_utc":"2026-03-28T20:00:00Z","end_utc":"2026-03-29T03:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Morning Example","start_utc":"2026-03-29T07:00:00Z","end_utc":"2026-03-29T09:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Autumn Example","start_utc":"2026-10-24T19:00:00Z","end_utc":"2026-10-25T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Noon Example","start_utc":"2026-10-25T10:00:00Z","end_utc":"2026-10-25T11:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Example Night","start_utc":"2026-12-04T20:00:00Z","end_utc":"2026-12-05T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Evening Example","start_utc":"2026-12-18T20:00:00Z","end_utc":"2026-12-19T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Late Example","start_utc":"2026-12-18T23:00:00Z","end_utc":"2026-12-19T01:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Long Example","start_utc":"2027-01-02T21:00:00Z","end_utc":"2027-01-04T02:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Example Night","start_utc":"2027-01-15T20:00:00Z","end_utc":"2027-01-16T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Shared Example","start_utc":"2027-01-15T21:00:00Z","end_utc":"2027-01-16T05:00:00Z","brand":"Garden Stage","kind":"party","sold_out":false},{"name":"","start_utc":"2027-01-29T20:00:00Z","end_utc":"2027-01-30T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"","start_utc":"2027-01-29T20:00:00Z","end_utc":"2027-01-30T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"","start_utc":"2027-02-12T20:01:00Z","end_utc":"2027-02-13T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Tab\\u0009Night\\u0001X\x7fé","start_utc":"2027-02-26T20:00:00Z","end_utc":"2027-02-27T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Early Example","start_utc":"2027-03-12T19:00:00Z","end_utc":"2027-03-12T20:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Example Night","start_utc":"2027-03-12T20:00:00Z","end_utc":"2027-03-13T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Tie Example","start_utc":"2027-03-12T20:00:00Z","end_utc":"2027-03-13T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false}]}
+64 0 {"now_utc":"2025-10-09T08:53:20Z","count":5,"events":[{"name":"Spring Example","start_utc":"2026-03-28T20:00:00Z","end_utc":"2026-03-29T03:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Morning Example","start_utc":"2026-03-29T07:00:00Z","end_utc":"2026-03-29T09:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Autumn Example","start_utc":"2026-10-24T19:00:00Z","end_utc":"2026-10-25T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Noon Example","start_utc":"2026-10-25T10:00:00Z","end_utc":"2026-10-25T11:00:00Z","brand":"Party Hall","kind":"party","sold_out":false},{"name":"Example Night","start_utc":"2026-12-04T20:00:00Z","end_utc":"2026-12-05T04:00:00Z","brand":"Party Hall","kind":"party","sold_out":false}]}
+== nights-args dump
+calendar.brand brand=1 name="Party Hall" url_base="https://events.example/e/"
+calendar.brand brand=2 name="Garden Stage" url_base=""
+calendar.event id=e1000000000000000000000000000001 start=1796414400 end=1796443200 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Example Night" slug="" series=5e000000000000000000000000000001
+calendar.event id=e1000000000000000000000000000002 start=1796504400 end=1796533200 brand=1 extra_brands=0 status=3 kind=1 flags=0 name="Second Example" slug=""
+calendar.event id=e1000000000000000000000000000003 start=1797624000 end=1797652800 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Evening Example" slug=""
+calendar.event id=e1000000000000000000000000000004 start=1797634800 end=1797642000 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Late Example" slug=""
+calendar.event id=e1000000000000000000000000000005 start=1798923600 end=1799028000 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Long Example" slug=""
+calendar.event id=e100000000000000000000000000000a start=1774728000 end=1774753200 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Spring Example" slug=""
+calendar.event id=e100000000000000000000000000000b start=1792868400 end=1792900800 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Autumn Example" slug=""
+calendar.event id=e100000000000000000000000000000c start=1774767600 end=1774774800 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Morning Example" slug=""
+calendar.event id=e100000000000000000000000000000d start=1792922400 end=1792926000 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Noon Example" slug=""
+calendar.event id=e100000000000000000000000000000e start=1800043200 end=1800072000 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Example Night" slug="" series=5e000000000000000000000000000001
+calendar.event id=e100000000000000000000000000000f start=1800046800 end=1800075600 brand=2 extra_brands=1 status=1 kind=1 flags=0 name="Shared Example" slug=""
+calendar.event id=e1000000000000000000000000000010 start=1801252800 end=1801281600 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="" slug="" series=5e000000000000000000000000000002
+calendar.event id=e1000000000000000000000000000011 start=1801252800 end=1801281600 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="" slug="" series=5e000000000000000000000000000007
+calendar.event id=e1000000000000000000000000000014 start=1802462400 end=1802491200 brand=1 extra_brands=0 status=0 kind=1 flags=0 name="" slug=""
+calendar.event id=e1000000000000000000000000000015 start=1802462460 end=1802491200 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="" slug=""
+calendar.event id=e1000000000000000000000000000016 start=1802462520 end=1802491200 brand=1 extra_brands=0 status=2 kind=1 flags=0 name="" slug=""
+calendar.event id=e1000000000000000000000000000017 start=1802462580 end=1802491200 brand=1 extra_brands=0 status=3 kind=1 flags=0 name="" slug=""
+calendar.event id=e1000000000000000000000000000018 start=1802462640 end=1802491200 brand=1 extra_brands=0 status=4 kind=1 flags=0 name="" slug=""
+calendar.event id=e100000000000000000000000000001e start=1803672000 end=1803700800 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Tab\x09Night\x01X\x7f\xc3\xa9" slug=""
+calendar.event id=e1000000000000000000000000000028 start=1804881600 end=1804910400 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Example Night" slug="" series=5e000000000000000000000000000001
+calendar.event id=e100000000000000000000000000002a start=1804878000 end=1804881600 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Early Example" slug=""
+calendar.event id=e100000000000000000000000000002b start=1804971600 end=1805000400 brand=1 extra_brands=0 status=3 kind=1 flags=0 name="Second Example" slug=""
+calendar.event id=e100000000000000000000000000002d start=1804881600 end=1804910400 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Tie Example" slug=""
+calendar.series id=5e000000000000000000000000000001 name="Monthly Example"
+calendar.series id=5e000000000000000000000000000002 name=""
+calendar.series id=5e000000000000000000000000000003 name="Twin"
+calendar.series id=5e000000000000000000000000000004 name="twin"
+calendar.counts events=23 series=4 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.counts people=1 rejected=0
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1

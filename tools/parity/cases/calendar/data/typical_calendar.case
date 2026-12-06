@@ -1,0 +1,16 @@
+case typical-calendar
+at 1799990000
+# The phase 3 typical seed: brand Club Example, 20 events of six hours from 2027-01-15, one a day, named Night 01 to Night 20.
+call token:caller01 calendar.upcoming {}
+call token:caller01 calendar.upcoming {"limit":3,"brand":"club example"}
+call token:caller01 list_upcoming_events {"limit":1}
+call token:caller01 find_events {"date":"2027-01-15"}
+call token:caller01 calendar.find {"from_date":"2027-01-15","to_date":"2027-01-20","brand":"Club Example"}
+call token:caller01 calendar.find {"from_date":"2027-01-15","to_date":"2027-01-20","offset":4}
+call token:caller01 calendar.find {"date":"2027-02-04"}
+call token:caller01 list_series {}
+call token:caller01 calendar.find {"date":"2027-01-15","series_id":"Nothing"}
+at 1800003600
+call token:caller01 list_upcoming_events {"limit":2}
+at 1800010000
+call token:caller01 list_upcoming_events {"limit":50}

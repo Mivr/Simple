@@ -1,0 +1,11 @@
+case bad-series
+at 1760000000
+# caltool_series/an_invalid_series_name_is_an_error
+call token:caller01 list_series {}
+# expect the calendar holds text that is not valid UTF-8
+# caltool_find/invalid_utf8_in_a_shown_name_or_series_is_an_error
+call token:caller01 find_events {"date":"2026-12-04"}
+# expect the calendar holds text that is not valid UTF-8
+call token:caller01 find_events {"date":"2026-12-05"}
+# expect 1 event on the night of 2026-12-05 (local time).\n
+call token:caller01 list_upcoming_events {"limit":2}

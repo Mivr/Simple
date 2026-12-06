@@ -1,0 +1,66 @@
+case nights-find
+at 1760000000
+# Blocks of old caltool_find tests (ruling BB1). In an expectation # is a run of digits and ~ a run of characters that are not a backslash.
+# The nights seed holds the old fixtures in cells of different dates; cell A (2026-12-04 and 05) has the old ids and lines.
+# caltool_find/one_night_gives_its_event_in_local_time
+call token:caller01 find_events {"date":"2026-12-04"}
+# expect 1 event on the night of 2026-12-04 (local time).\n2026-12-04 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000001\n
+# caltool_find/a_range_gives_every_event_in_order
+call token:caller01 find_events {"from_date":"2026-12-04","to_date":"2026-12-05"}
+# expect 2 events on the nights 2026-12-04 to 2026-12-05 (local time).\n2026-12-04 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000001\n2026-12-05 23:00-07:00 Second Example | series: none | status: cancelled | id: e1000000-0000-0000-0000-000000000002\n
+# caltool_find/a_range_of_one_night_keeps_the_range_form
+call token:caller01 find_events {"from_date":"2026-12-05","to_date":"2026-12-05"}
+# expect 1 event on the nights 2026-12-05 to 2026-12-05 (local time).\n2026-12-05 23:00-07:00 Second Example | series: none | status: cancelled | id: e1000000-0000-0000-0000-000000000002\n
+# caltool_find/no_event_is_an_empty_list_not_an_error
+call token:caller01 find_events {"date":"2027-01-01"}
+# expect 0 events on the night of 2027-01-01 (local time).\n
+call token:caller01 find_events {"date":"2026-12-04","brand":"Garden Stage"}
+# expect 0 events on the night of 2026-12-04 (local time).\n
+# caltool_find/an_event_after_midnight_belongs_to_the_night_before cell B, 14 days later
+call token:caller01 find_events {"date":"2026-12-18"}
+# expect 2 events on the night of 2026-12-18 (local time).\n2026-12-18 22:00-06:00 Evening Example | series: none | status: published | id: e1000000-0000-0000-0000-000000000003\n2026-12-18 01:00-03:00 Late Example | series: none | status: published | id: e1000000-0000-0000-0000-000000000004\n
+call token:caller01 find_events {"date":"2026-12-19"}
+# expect 0 events on the night of 2026-12-19 (local time).\n
+# caltool_find/an_end_two_days_later_shows_its_date_and_spans_both_nights cell C, 28 days later
+call token:caller01 find_events {"date":"2027-01-03"}
+# expect 1 event on the night of 2027-01-03 (local time).\n2027-01-02 23:00-2027-01-04 04:00 Long Example | series: none | status: published | id: e1000000-0000-0000-0000-000000000005\n
+call token:caller01 find_events {"date":"2027-01-04"}
+# expect 0 events on the night of 2027-01-04 (local time).\n
+# caltool_find/local_time_follows_both_changes_of_summer_time ids 10 to 13
+call token:caller01 find_events {"date":"2026-03-28"}
+# expect 2 events on the night of 2026-03-28 (local time).\n2026-03-28 22:00-06:00 Spring Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000000a\n2026-03-28 10:00-12:00 Morning Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000000c\n
+call token:caller01 find_events {"date":"2026-03-29"}
+# expect 0 events on the night of 2026-03-29 (local time).\n
+call token:caller01 find_events {"date":"2026-10-24"}
+# expect 1 event on the night of 2026-10-24 (local time).\n2026-10-24 22:00-06:00 Autumn Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000000b\n
+call token:caller01 find_events {"date":"2026-10-25"}
+# expect 1 event on the night of 2026-10-25 (local time).\n2026-10-25 12:00-13:00 Noon Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000000d\n
+# caltool_find/brand_matches_organizer_and_co_organizer cell D, 42 days later
+call token:caller01 find_events {"date":"2027-01-15","brand":"party HALL"}
+# expect 2 events on the night of 2027-01-15 (local time).\n2027-01-15 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-00000000000e\n2027-01-15 23:00-07:00 Shared Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000000f\n
+call token:caller01 find_events {"date":"2027-01-15","brand":"Garden Stage"}
+# expect 1 event on the night of 2027-01-15 (local time).\n2027-01-15 23:00-07:00 Shared Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000000f\n
+# caltool_find/series_matches_by_id_or_by_name_in_any_case
+call token:caller01 find_events {"from_date":"2026-12-04","to_date":"2026-12-05","series_id":"monthly EXAMPLE"}
+# expect 1 event on the nights 2026-12-04 to 2026-12-05 (local time).\n2026-12-04 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000001\n
+call token:caller01 find_events {"from_date":"2026-12-04","to_date":"2026-12-05","series_id":"5E000000-0000-0000-0000-000000000001"}
+# expect 1 event on the nights 2026-12-04 to 2026-12-05 (local time).\n2026-12-04 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000001\n
+call token:caller01 find_events {"from_date":"2026-12-04","to_date":"2026-12-05","series_id":"5e000000-0000-0000-0000-000000000009"}
+# expect 0 events on the nights 2026-12-04 to 2026-12-05 (local time).\n
+# caltool_find/a_series_without_a_name_or_not_in_the_table_shows_its_id cell E, 56 days later
+call token:caller01 find_events {"date":"2027-01-29"}
+# expect 2 events on the night of 2027-01-29 (local time).\n2027-01-29 22:00-06:00 (no name) | series: 5e000000-0000-0000-0000-000000000002 | status: published | id: e1000000-0000-0000-0000-000000000010\n2027-01-29 22:00-06:00 (no name) | series: 5e000000-0000-0000-0000-000000000007 | status: published | id: e1000000-0000-0000-0000-000000000011\n
+# caltool_find/every_status_has_its_word partly unreachable: a stored status above 4 stops the conversion (CONVERT_RANGE), so the word unknown is not reached; cell F, 70 days later
+call token:caller01 find_events {"date":"2027-02-12"}
+# expect 5 events on the night of 2027-02-12
+# expect | status: draft |
+# expect | status: published |
+# expect | status: completed |
+# expect | status: cancelled |
+# expect | status: hidden |
+# caltool_find/control_bytes_in_a_name_are_shown_as_spaces cell G, 84 days later
+call token:caller01 find_events {"date":"2027-02-26"}
+# expect 1 event on the night of 2027-02-26 (local time).\n2027-02-26 22:00-06:00 Tab Night X é | series: none | status: published | id: e1000000-0000-0000-0000-00000000001e\n
+# caltool_find/lines_follow_the_selector_order cell H, 98 days later
+call token:caller01 find_events {"from_date":"2027-03-12","to_date":"2027-03-13"}
+# expect 21:00-22:00 Early Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000002a\n2027-03-12 22:00-06:00 Example Night | series: Monthly Example (5e000000-0000-0000-0000-000000000001) | status: published | id: e1000000-0000-0000-0000-000000000028\n2027-03-12 22:00-06:00 Tie Example | series: none | status: published | id: e1000000-0000-0000-0000-00000000002d\n

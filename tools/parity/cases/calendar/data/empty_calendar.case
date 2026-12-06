@@ -1,0 +1,14 @@
+case empty-calendar
+at 1796500800
+# caltool_list/empty_calendar_gives_zero_events
+call token:caller01 list_upcoming_events {}
+# expect {"now_utc":"2026-12-05T20:00:00Z","count":0,"events":[]}
+call token:caller01 calendar.upcoming {"limit":5,"brand":"Party Hall"}
+# caltool_series/no_series_is_an_empty_list
+call token:caller01 list_series {}
+# expect 0 series.\n
+call token:caller01 calendar.find {"date":"2026-12-05"}
+call token:caller01 calendar.find {"from_date":"2026-12-05","to_date":"2027-01-05"}
+call token:caller01 calendar.series {"x":1}
+call token:caller01 calendar {}
+call token:caller01 calendar.nothing {}
