@@ -34,17 +34,20 @@ static bool use_mark(uint64_t offset, uint64_t group_number, uint32_t crc) {
     return written > 0 && (size_t)written < sizeof text && lakesim_use_marks(text);
 }
 
-static void t_a_received_record_unlike_its_origin_is_damage(ctest_t *test) {
+static bool received_file(bool altered) {
     lakekit_spec received = spec_of(2, 1, 0);
     uint64_t origin_at;
-    CHECK(test, lakesim_start());
+    if (!lakesim_start()) return false;
     origin_at = lakekit_next_offset();
-    CHECK(test, commit_one(1, 1, 9));
-    CHECK(test, lakekit_received(&received, origin_at) && lakekit_alter_last(RAWFILE_RECEIVED_HEAD_AT + EV_HEAD_BYTES));
-    CHECK(test, lakekit_commit() && commit_one(1, 2, 1));
+    if (!commit_one(1, 1, 9) || !lakekit_received(&received, origin_at)) return false;
+    if (altered && !lakekit_alter_last(RAWFILE_RECEIVED_HEAD_AT + EV_HEAD_BYTES)) return false;
+    return lakekit_commit() && commit_one(1, 2, 1);
+}
+
+static void t_a_received_record_unlike_its_origin_is_damage(ctest_t *test) {
+    CHECK(test, received_file(true));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_DAMAGED);
-    CHECK(test, lakesim_start() && commit_one(1, 1, 9));
-    CHECK(test, lakekit_received(&received, origin_at) && lakekit_commit() && commit_one(1, 2, 1));
+    CHECK(test, received_file(false));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
 }
 
@@ -119,12 +122,17 @@ static void t_a_failing_output_is_reported(ctest_t *test) {
 static void t_the_marks_pass_a_group_without_rows(ctest_t *test) {
     lakekit_spec one = spec_of(1, 1, 2);
     uint64_t end_two;
-    CHECK(test, lakesim_start() && lakekit_event(&one) && lakekit_commit());
-    CHECK(test, lakekit_open_record() && lakekit_commit());
+    CHECK(test, lakesim_start());
+    CHECK(test, commit_one(1, 1, 2));
+    CHECK(test, lakekit_open_record());
+    CHECK(test, lakekit_commit());
     end_two = lakekit_synced_end();
     CHECK(test, commit_one(1, 2, 2));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
-    CHECK(test, lakesim_expect_row(&one, NULL) && lakesim_expect_marks(end_two, 2) && lakesim_expect_system(1, 1));
+    lakesim_expect_reset();
+    CHECK(test, lakesim_expect_row(&one, NULL));
+    CHECK(test, lakesim_expect_marks(end_two, 2));
+    CHECK(test, lakesim_expect_system(1, 1));
     CHECK(test, lakesim_output_is_expected());
 }
 

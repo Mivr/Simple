@@ -56,63 +56,72 @@ static void t_a_full_text_reads_and_writes_back(ctest_t *test) {
     CHECK(test, writes_back("lakemarks 1\ncommit 64 1 0\n"));
 }
 
+static bool refuses_all(const char *const *texts, uint32_t count) {
+    uint32_t index;
+    for (index = 0; index < count; index++) {
+        if (reads(texts[index]) || !marks_are_empty()) return false;
+    }
+    return true;
+}
+
+static bool accepts_all(const char *const *texts, uint32_t count) {
+    uint32_t index;
+    for (index = 0; index < count; index++) {
+        if (!writes_back(texts[index])) return false;
+    }
+    return true;
+}
+
 static void t_the_header_line_is_exact(ctest_t *test) {
-    CHECK(test, !reads("lakemarks 2\ncommit 64 1 0\n"));
-    CHECK(test, !reads("lakemarks  1\ncommit 64 1 0\n"));
-    CHECK(test, !reads("Lakemarks 1\ncommit 64 1 0\n"));
-    CHECK(test, !reads("lakemarks 1"));
-    CHECK(test, !reads("lakemarks 1\n"));
-    CHECK(test, !reads("commit 64 1 0\n"));
-    CHECK(test, !reads("lakemarks 1\nsystem 1 1\ncommit 64 1 0\n"));
-    CHECK(test, reads("lakemarks 1\ncommit 64 1 0\n"));
+    static const char *const refused[] = {"lakemarks 2\ncommit 64 1 0\n", "lakemarks  1\ncommit 64 1 0\n",
+                                          "Lakemarks 1\ncommit 64 1 0\n", "lakemarks 1", "lakemarks 1\n",
+                                          "commit 64 1 0\n", "lakemarks 1\nsystem 1 1\ncommit 64 1 0\n"};
+    static const char *const accepted[] = {"lakemarks 1\ncommit 64 1 0\n"};
+    CHECK(test, refuses_all(refused, sizeof refused / sizeof refused[0]));
+    CHECK(test, accepts_all(accepted, sizeof accepted / sizeof accepted[0]));
 }
 
 static void t_numbers_are_canonical_decimals(ctest_t *test) {
-    CHECK(test, !reads("lakemarks 1\ncommit 064 1 0\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 01 0\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 00\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit +64 1 0\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64  1 0\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0 0\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 18446744073709551616 0\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 99999999999999999999 0\n"));
-    CHECK(test, reads("lakemarks 1\ncommit 64 18446744073709551615 0\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0\nsystem 1 18446744073709551616\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0\nsystem 1 -1\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0\nsystem 1 1a\n"));
+    static const char *const refused[] = {
+        "lakemarks 1\ncommit 064 1 0\n", "lakemarks 1\ncommit 64 01 0\n", "lakemarks 1\ncommit 64 1 00\n",
+        "lakemarks 1\ncommit +64 1 0\n", "lakemarks 1\ncommit 64  1 0\n", "lakemarks 1\ncommit 64 1\n",
+        "lakemarks 1\ncommit 64 1 0 0\n", "lakemarks 1\ncommit 64 18446744073709551616 0\n",
+        "lakemarks 1\ncommit 64 99999999999999999999 0\n", "lakemarks 1\ncommit 64 1 0\nsystem 1 18446744073709551616\n",
+        "lakemarks 1\ncommit 64 1 0\nsystem 1 -1\n", "lakemarks 1\ncommit 64 1 0\nsystem 1 1a\n",
+        "lakemarks 1\ncommit 64 1 0\nsystem 1 \n", "lakemarks 1\ncommit 64 1 0\nsystem  1 1\n"};
+    static const char *const accepted[] = {"lakemarks 1\ncommit 64 18446744073709551615 0\n",
+                                           "lakemarks 1\ncommit 64 1 0\nsystem 1 18446744073709551615\n",
+                                           "lakemarks 1\ncommit 64 10 0\nsystem 10 100\n"};
+    CHECK(test, refuses_all(refused, sizeof refused / sizeof refused[0]));
+    CHECK(test, accepts_all(accepted, sizeof accepted / sizeof accepted[0]));
 }
 
 static void t_the_commit_is_aligned_past_the_header(ctest_t *test) {
-    CHECK(test, !reads("lakemarks 1\ncommit 56 1 0\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 0 1 0\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 65 1 0\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 68 1 0\n"));
-    CHECK(test, reads("lakemarks 1\ncommit 72 1 0\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 0 0\n"));
-    CHECK(test, reads("lakemarks 1\ncommit 64 2 0\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 4294967296\n"));
-    CHECK(test, reads("lakemarks 1\ncommit 64 1 4294967295\n"));
+    static const char *const refused[] = {"lakemarks 1\ncommit 56 1 0\n", "lakemarks 1\ncommit 0 1 0\n",
+                                          "lakemarks 1\ncommit 65 1 0\n", "lakemarks 1\ncommit 68 1 0\n",
+                                          "lakemarks 1\ncommit 64 0 0\n", "lakemarks 1\ncommit 64 1 4294967296\n"};
+    static const char *const accepted[] = {"lakemarks 1\ncommit 72 1 0\n", "lakemarks 1\ncommit 64 2 0\n",
+                                           "lakemarks 1\ncommit 64 1 4294967295\n"};
+    CHECK(test, refuses_all(refused, sizeof refused / sizeof refused[0]));
+    CHECK(test, accepts_all(accepted, sizeof accepted / sizeof accepted[0]));
 }
 
 static void t_systems_are_1_to_65535_in_increasing_order(ctest_t *test) {
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0\nsystem 0 1\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0\nsystem 65536 1\n"));
-    CHECK(test, reads("lakemarks 1\ncommit 64 1 0\nsystem 65535 1\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0\nsystem 2 1\nsystem 2 1\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0\nsystem 3 1\nsystem 2 1\n"));
-    CHECK(test, reads("lakemarks 1\ncommit 64 1 0\nsystem 2 1\nsystem 3 1\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0\nsystems 2 1\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0\ncommit 64 1 0\n"));
+    static const char *const refused[] = {
+        "lakemarks 1\ncommit 64 1 0\nsystem 0 1\n", "lakemarks 1\ncommit 64 1 0\nsystem 65536 1\n",
+        "lakemarks 1\ncommit 64 1 0\nsystem 2 1\nsystem 2 1\n", "lakemarks 1\ncommit 64 1 0\nsystem 3 1\nsystem 2 1\n",
+        "lakemarks 1\ncommit 64 1 0\nsystems 2 1\n", "lakemarks 1\ncommit 64 1 0\ncommit 64 1 0\n"};
+    static const char *const accepted[] = {"lakemarks 1\ncommit 64 1 0\nsystem 65535 1\n",
+                                           "lakemarks 1\ncommit 64 1 0\nsystem 2 1\nsystem 3 1\n"};
+    CHECK(test, refuses_all(refused, sizeof refused / sizeof refused[0]));
+    CHECK(test, accepts_all(accepted, sizeof accepted / sizeof accepted[0]));
 }
 
 static void t_every_line_ends_with_a_newline(ctest_t *test) {
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0\nsystem 1 1"));
-    CHECK(test, !reads("lakemarks 1\r\ncommit 64 1 0\r\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0\r\n"));
-    CHECK(test, !reads("lakemarks 1\ncommit 64 1 0\n\n"));
-    CHECK(test, !reads("\n"));
+    static const char *const refused[] = {"lakemarks 1\ncommit 64 1 0", "lakemarks 1\ncommit 64 1 0\nsystem 1 1",
+                                          "lakemarks 1\r\ncommit 64 1 0\r\n", "lakemarks 1\ncommit 64 1 0\r\n",
+                                          "lakemarks 1\ncommit 64 1 0\n\n", "\n"};
+    CHECK(test, refuses_all(refused, sizeof refused / sizeof refused[0]));
 }
 
 static void t_a_refused_text_leaves_empty_marks(ctest_t *test) {
@@ -134,24 +143,31 @@ static void t_a_text_over_the_limit_is_refused(ctest_t *test) {
     CHECK(test, lakeprint_marks_read(&marks_read, text, 26));
 }
 
+static bool refuses_to_write(const lakeprint_marks *marks, lakeprint_write_fn write) {
+    written_length = 0;
+    written_limit = sizeof written_text;
+    return !lakeprint_marks_write(marks, write, NULL) && written_length == 0;
+}
+
 static void t_marks_without_a_commit_are_not_written(ctest_t *test) {
     CHECK(test, lakeprint_marks_read(&marks_read, NULL, 0));
     marks_read.marked[5] = true;
-    written_length = 0;
-    written_limit = sizeof written_text;
-    CHECK(test, !lakeprint_marks_write(&marks_read, collect, NULL));
+    CHECK(test, refuses_to_write(&marks_read, collect));
     CHECK(test, reads("lakemarks 1\ncommit 64 1 0\n"));
     marks_read.marked[0] = true;
-    CHECK(test, !lakeprint_marks_write(&marks_read, collect, NULL));
+    CHECK(test, refuses_to_write(&marks_read, collect));
     CHECK(test, reads("lakemarks 1\ncommit 64 1 0\n"));
     marks_read.commit_offset = 60;
-    CHECK(test, !lakeprint_marks_write(&marks_read, collect, NULL));
+    CHECK(test, refuses_to_write(&marks_read, collect));
     CHECK(test, reads("lakemarks 1\ncommit 64 1 0\n"));
     marks_read.group_number = 0;
-    CHECK(test, !lakeprint_marks_write(&marks_read, collect, NULL));
-    CHECK(test, !lakeprint_marks_write(NULL, collect, NULL));
-    CHECK(test, !lakeprint_marks_write(&marks_read, NULL, NULL));
-    CHECK_EQ_U64(test, written_length, 0);
+    CHECK(test, refuses_to_write(&marks_read, collect));
+    CHECK(test, refuses_to_write(NULL, collect));
+}
+
+static void t_a_null_sink_is_refused(ctest_t *test) {
+    CHECK(test, reads("lakemarks 1\ncommit 64 1 0\n"));
+    CHECK(test, refuses_to_write(&marks_read, NULL));
 }
 
 static void t_a_failing_sink_fails_the_write(ctest_t *test) {
@@ -173,4 +189,5 @@ CTEST_SUITE("lakeprint_marks", {"empty_text_is_the_first_run", t_empty_text_is_t
             {"a_refused_text_leaves_empty_marks", t_a_refused_text_leaves_empty_marks},
             {"a_text_over_the_limit_is_refused", t_a_text_over_the_limit_is_refused},
             {"marks_without_a_commit_are_not_written", t_marks_without_a_commit_are_not_written},
+            {"a_null_sink_is_refused", t_a_null_sink_is_refused},
             {"a_failing_sink_fails_the_write", t_a_failing_sink_fails_the_write})

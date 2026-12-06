@@ -15,37 +15,37 @@ static const char lakeprint_system_word[] = "system ";
 typedef struct marks_reader {
     const char *text;
     size_t length;
-    size_t at;
+    size_t position;
 } marks_reader;
 
 static bool take_word(marks_reader *reader, const char *word) {
     size_t length = strlen(word);
-    if (reader->length - reader->at < length) return false;
-    if (memcmp(reader->text + reader->at, word, length) != 0) return false;
-    reader->at += length;
+    if (reader->length - reader->position < length) return false;
+    if (memcmp(reader->text + reader->position, word, length) != 0) return false;
+    reader->position += length;
     return true;
 }
 
 static bool digit_at(const marks_reader *reader, uint64_t *digit) {
     unsigned char character;
-    if (reader->at >= reader->length) return false;
-    character = (unsigned char)reader->text[reader->at];
+    if (reader->position >= reader->length) return false;
+    character = (unsigned char)reader->text[reader->position];
     if (character < (unsigned char)'0' || character > (unsigned char)'9') return false;
     *digit = (uint64_t)(character - (unsigned char)'0');
     return true;
 }
 
 static bool take_number(marks_reader *reader, uint64_t *value) {
-    size_t start = reader->at;
+    size_t start = reader->position;
     uint64_t total = 0;
     uint64_t digit = 0;
     while (digit_at(reader, &digit)) {
         if (total > (UINT64_MAX - digit) / 10u) return false;
         total = total * 10u + digit;
-        reader->at++;
+        reader->position++;
     }
-    if (reader->at == start) return false;
-    if (reader->text[start] == '0' && reader->at - start > 1) return false;
+    if (reader->position == start) return false;
+    if (reader->text[start] == '0' && reader->position - start > 1) return false;
     *value = total;
     return true;
 }
@@ -89,7 +89,7 @@ static bool read_lines(lakeprint_marks *marks, marks_reader *reader) {
     uint64_t last = 0;
     if (reader->length == 0) return true;
     if (!take_word(reader, lakeprint_header_line) || !take_commit(reader, marks)) return false;
-    while (reader->at < reader->length) {
+    while (reader->position < reader->length) {
         if (!take_system(reader, marks, &last)) return false;
     }
     return true;

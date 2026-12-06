@@ -156,6 +156,19 @@ bool lakesim_output_is_expected(void) {
     return memcmp(lakesim_out, lakesim_expected, lakesim_out_length) == 0;
 }
 
+bool lakesim_printed(const lakesim_view *view) {
+    uint32_t index;
+    lakesim_expect_reset();
+    for (index = 0; index < view->count; index++) {
+        if (!lakesim_expect_row(&view->rows[index].row, view->rows[index].origin)) return false;
+    }
+    if (view->group_end > 0 && !lakesim_expect_marks(view->group_end, view->group_number)) return false;
+    for (index = 0; index < view->systems; index++) {
+        if (!lakesim_expect_system((uint16_t)(index + 1u), view->seqs[index])) return false;
+    }
+    return lakesim_output_is_expected();
+}
+
 bool lakesim_exists(const char *name) {
     size_t size = 0;
     ports_kfs_t port = lakesim_port();

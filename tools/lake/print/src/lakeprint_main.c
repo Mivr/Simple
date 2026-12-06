@@ -39,11 +39,11 @@ static int64_t open_for_reading(void *context, int directory, const char *name, 
     return posix_fs_sys_libc.openat(context, directory, name, kind);
 }
 
-static int64_t refuse_rename(void *context, int directory, const char *from, const char *to) {
+static int64_t refuse_rename(void *context, int directory, const char *from, const char *target) {
     (void)context;
     (void)directory;
     (void)from;
-    (void)to;
+    (void)target;
     return -EROFS;
 }
 

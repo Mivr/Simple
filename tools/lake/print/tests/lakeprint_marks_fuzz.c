@@ -18,13 +18,13 @@ static size_t fuzz_written_length;
 typedef struct fuzz_source {
     const uint8_t *data;
     size_t size;
-    size_t at;
+    size_t position;
 } fuzz_source;
 
 static uint8_t next_byte(fuzz_source *source) {
     uint8_t value = 0;
-    if (source->at < source->size) value = source->data[source->at];
-    source->at++;
+    if (source->position < source->size) value = source->data[source->position];
+    source->position++;
     return value;
 }
 

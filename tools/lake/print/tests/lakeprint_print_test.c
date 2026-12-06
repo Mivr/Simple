@@ -24,45 +24,57 @@ static bool commit_one(const lakekit_spec *spec) {
     return lakekit_event(spec) && lakekit_commit();
 }
 
-static bool commit_two(const lakekit_spec *first, const lakekit_spec *second) {
-    return lakekit_event(first) && lakekit_event(second) && lakekit_commit();
+static bool commit_rows(const lakesim_row *rows, uint32_t from, uint32_t count) {
+    uint32_t index;
+    for (index = from; index < from + count; index++) {
+        if (!lakekit_event(&rows[index].row)) return false;
+    }
+    return lakekit_commit();
+}
+
+static bool start_with(const lakesim_row *rows, uint32_t count) {
+    return lakesim_start() && commit_rows(rows, 0, count);
 }
 
 static void t_prints_committed_groups_only(ctest_t *test) {
-    lakekit_spec one = spec_of(1, 1, first_day_us, 3);
-    lakekit_spec two = spec_of(1, 2, first_day_us + 1, 0);
-    lakekit_spec three = spec_of(2, 1, first_day_us + 2, 5);
+    const lakesim_row rows[] = {{spec_of(1, 1, first_day_us, 3), NULL},
+                                {spec_of(1, 2, first_day_us + 1, 0), NULL},
+                                {spec_of(2, 1, first_day_us + 2, 5), NULL}};
+    const uint64_t seqs[] = {2, 1};
     lakekit_spec torn = spec_of(1, 3, first_day_us + 3, 4);
-    uint64_t end_two;
+    lakesim_view view = {rows, 3, 0, 2, seqs, 2};
     CHECK(test, lakesim_start());
-    CHECK(test, lakekit_open_record() && commit_two(&one, &two));
-    CHECK(test, commit_one(&three));
-    end_two = lakekit_synced_end();
-    CHECK(test, lakekit_event(&torn) && lakekit_tear());
+    CHECK(test, lakekit_open_record());
+    CHECK(test, commit_rows(rows, 0, 2));
+    CHECK(test, commit_rows(rows, 2, 1));
+    view.group_end = lakekit_synced_end();
+    CHECK(test, lakekit_event(&torn));
+    CHECK(test, lakekit_tear());
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
-    CHECK(test, lakesim_expect_row(&one, NULL) && lakesim_expect_row(&two, NULL) && lakesim_expect_row(&three, NULL));
-    CHECK(test, lakesim_expect_marks(end_two, 2) && lakesim_expect_system(1, 2) && lakesim_expect_system(2, 1));
-    CHECK(test, lakesim_output_is_expected());
+    CHECK(test, lakesim_printed(&view));
 }
 
 static void t_a_torn_group_is_never_printed(ctest_t *test) {
-    lakekit_spec one = spec_of(1, 1, first_day_us, 3);
+    const lakesim_row first[] = {{spec_of(1, 1, first_day_us, 3), NULL}};
+    const lakesim_row again[] = {{spec_of(1, 2, first_day_us + 2, 2), NULL}};
+    const uint64_t one[] = {1};
+    const uint64_t two[] = {2};
     lakekit_spec torn = spec_of(1, 2, first_day_us + 1, 6);
-    lakekit_spec again = spec_of(1, 2, first_day_us + 2, 2);
     lakekit_spec later = spec_of(1, 3, first_day_us + 3, 1);
-    uint64_t end_again;
-    CHECK(test, lakesim_start() && commit_one(&one));
-    CHECK(test, lakekit_event(&torn) && lakekit_tear());
+    lakesim_view before = {first, 1, 0, 1, one, 1};
+    lakesim_view after = {again, 1, 0, 2, two, 1};
+    CHECK(test, start_with(first, 1));
+    before.group_end = lakekit_synced_end();
+    CHECK(test, lakekit_event(&torn));
+    CHECK(test, lakekit_tear());
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
-    CHECK(test, lakesim_expect_row(&one, NULL) && lakesim_expect_marks(lakekit_synced_end(), 1));
-    CHECK(test, lakesim_expect_system(1, 1) && lakesim_output_is_expected());
-    CHECK(test, lakesim_reopen(1) && commit_one(&again));
-    end_again = lakekit_synced_end();
+    CHECK(test, lakesim_printed(&before));
+    CHECK(test, lakesim_reopen(1));
+    CHECK(test, commit_rows(again, 0, 1));
+    after.group_end = lakekit_synced_end();
     CHECK(test, commit_one(&later));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
-    lakesim_expect_reset();
-    CHECK(test, lakesim_expect_row(&again, NULL) && lakesim_expect_marks(end_again, 2));
-    CHECK(test, lakesim_expect_system(1, 2) && lakesim_output_is_expected());
+    CHECK(test, lakesim_printed(&after));
 }
 
 static bool use_commit_mark(uint64_t group_end, uint64_t group_number, const char *systems) {
@@ -73,30 +85,36 @@ static bool use_commit_mark(uint64_t group_end, uint64_t group_number, const cha
     return written > 0 && (size_t)written < sizeof text && lakesim_use_marks(text);
 }
 
+static lakesim_row skip_rows[4];
+
+static const lakesim_row *fill_skip_rows(void) {
+    skip_rows[0] = (lakesim_row){spec_of(1, 1, first_day_us, 2), NULL};
+    skip_rows[1] = (lakesim_row){spec_of(1, 2, first_day_us, 2), NULL};
+    skip_rows[2] = (lakesim_row){spec_of(2, 1, first_day_us, 2), NULL};
+    skip_rows[3] = (lakesim_row){spec_of(1, 3, first_day_us, 2), NULL};
+    return skip_rows;
+}
+
 static void t_marks_skip_printed_records(ctest_t *test) {
-    lakekit_spec one = spec_of(1, 1, first_day_us, 2);
-    lakekit_spec two = spec_of(1, 2, first_day_us, 2);
-    lakekit_spec three = spec_of(2, 1, first_day_us, 2);
-    lakekit_spec four = spec_of(1, 3, first_day_us, 2);
+    const lakesim_row *rows = fill_skip_rows();
+    const uint64_t seqs[] = {3, 1};
     lakekit_spec five = spec_of(2, 2, first_day_us, 2);
-    uint64_t ends[3];
-    CHECK(test, lakesim_start() && commit_one(&one));
-    ends[0] = lakekit_synced_end();
-    CHECK(test, commit_two(&two, &three));
-    ends[1] = lakekit_synced_end();
-    CHECK(test, commit_one(&four));
-    ends[2] = lakekit_synced_end();
+    lakesim_view second_run = {rows + 3, 1, 0, 3, seqs, 2};
+    lakesim_view handmade = {rows + 2, 1, 0, 3, seqs, 2};
+    uint64_t end_one;
+    CHECK(test, start_with(rows, 1));
+    end_one = lakekit_synced_end();
+    CHECK(test, commit_rows(rows, 1, 2));
+    CHECK(test, commit_rows(rows, 3, 1));
+    second_run.group_end = lakekit_synced_end();
+    handmade.group_end = second_run.group_end;
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
     CHECK(test, commit_one(&five));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
-    CHECK(test, lakesim_expect_row(&four, NULL) && lakesim_expect_marks(ends[2], 3));
-    CHECK(test, lakesim_expect_system(1, 3) && lakesim_expect_system(2, 1) && lakesim_output_is_expected());
-    CHECK(test, use_commit_mark(ends[0], 1, "system 1 3\n"));
+    CHECK(test, lakesim_printed(&second_run));
+    CHECK(test, use_commit_mark(end_one, 1, "system 1 3\n"));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
-    lakesim_expect_reset();
-    CHECK(test, lakesim_expect_row(&three, NULL) && lakesim_expect_marks(ends[2], 3));
-    CHECK(test, lakesim_expect_system(1, 3) && lakesim_expect_system(2, 1) && lakesim_output_is_expected());
-    CHECK(test, ends[1] > ends[0]);
+    CHECK(test, lakesim_printed(&handmade));
 }
 
 static bool torn_file(void) {
@@ -133,107 +151,106 @@ static void t_no_side_file_is_written(ctest_t *test) {
 }
 
 static void t_an_empty_and_a_64_kb_payload_print(ctest_t *test) {
-    lakekit_spec empty = spec_of(1, 1, first_day_us, 0);
-    lakekit_spec large = spec_of(1, 2, first_day_us + 1, EV_MAX_PAYLOAD_BYTES);
+    const lakesim_row rows[] = {{spec_of(1, 1, first_day_us, 0), NULL},
+                                {spec_of(1, 2, first_day_us + 1, EV_MAX_PAYLOAD_BYTES), NULL}};
+    const uint64_t seqs[] = {2};
     lakekit_spec closer = spec_of(1, 3, first_day_us + 2, 1);
-    uint64_t end_large;
-    CHECK(test, lakesim_start() && commit_one(&empty) && commit_one(&large));
-    end_large = lakekit_synced_end();
+    lakesim_view view = {rows, 2, 0, 2, seqs, 1};
+    CHECK(test, start_with(rows, 1));
+    CHECK(test, commit_rows(rows, 1, 1));
+    view.group_end = lakekit_synced_end();
     CHECK(test, commit_one(&closer));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
-    CHECK(test, lakesim_expect_row(&empty, NULL) && lakesim_expect_row(&large, NULL));
-    CHECK(test, lakesim_expect_marks(end_large, 2) && lakesim_expect_system(1, 2));
-    CHECK(test, lakesim_output_is_expected());
+    CHECK(test, lakesim_printed(&view));
     CHECK(test, lakesim_output_length() > 2u * EV_MAX_PAYLOAD_BYTES);
     CHECK(test, memcmp(lakesim_output(), "1\t4097\t1\t0\t1767225600000000\t0\t0\t0\t\n", 35) == 0);
 }
 
 static void t_received_records_name_their_origin(ctest_t *test) {
-    lakekit_spec origin = spec_of(1, 7, first_day_us + 40, 9);
-    lakekit_spec received = spec_of(2, 1, 0, 0);
-    lakekit_spec own = spec_of(2, 2, first_day_us + 50, 2);
+    const lakekit_spec origin = spec_of(1, 7, first_day_us + 40, 9);
+    const lakesim_row rows[] = {{origin, NULL}, {spec_of(2, 1, 0, 0), &origin}, {spec_of(2, 2, first_day_us + 50, 2), NULL}};
+    const uint64_t seqs[] = {7, 2};
     lakekit_spec closer = spec_of(1, 8, first_day_us + 60, 1);
+    lakesim_view view = {rows, 3, 0, 2, seqs, 2};
     uint64_t origin_at;
-    uint64_t end_two;
     CHECK(test, lakesim_start());
     origin_at = lakekit_next_offset();
-    CHECK(test, commit_one(&origin));
-    CHECK(test, lakekit_received(&received, origin_at) && commit_one(&own));
-    end_two = lakekit_synced_end();
+    CHECK(test, commit_rows(rows, 0, 1));
+    CHECK(test, lakekit_received(&rows[1].row, origin_at));
+    CHECK(test, commit_rows(rows, 2, 1));
+    view.group_end = lakekit_synced_end();
     CHECK(test, commit_one(&closer));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
-    CHECK(test, lakesim_expect_row(&origin, NULL) && lakesim_expect_row(&received, &origin));
-    CHECK(test, lakesim_expect_row(&own, NULL) && lakesim_expect_marks(end_two, 2));
-    CHECK(test, lakesim_expect_system(1, 7) && lakesim_expect_system(2, 2) && lakesim_output_is_expected());
+    CHECK(test, lakesim_printed(&view));
     CHECK(test, strstr(lakesim_output(), "2\t4098\t1\t0\t1767225600000040\t1\t1\t7\t") != NULL);
 }
 
 static void t_rows_out_of_time_order_go_to_their_own_day(ctest_t *test) {
-    lakekit_spec later = spec_of(1, 1, first_day_us + 3 * day_us + 5, 1);
-    lakekit_spec earlier = spec_of(1, 2, first_day_us + day_us + 7, 1);
-    lakekit_spec unknown = spec_of(1, 3, INT64_MIN, 1);
-    lakekit_spec before_1970 = spec_of(1, 4, -1, 1);
-    lakekit_spec farthest = spec_of(1, 5, INT64_MAX, 1);
+    const lakesim_row rows[] = {{spec_of(1, 1, first_day_us + 3 * day_us + 5, 1), NULL},
+                                {spec_of(1, 2, first_day_us + day_us + 7, 1), NULL},
+                                {spec_of(1, 3, INT64_MIN, 1), NULL},
+                                {spec_of(1, 4, -1, 1), NULL},
+                                {spec_of(1, 5, INT64_MAX, 1), NULL}};
+    const uint64_t seqs[] = {5};
     lakekit_spec closer = spec_of(1, 6, first_day_us, 1);
-    uint64_t end_first;
-    CHECK(test, lakesim_start() && lakekit_event(&later) && lakekit_event(&earlier) && lakekit_event(&unknown));
-    CHECK(test, lakekit_event(&before_1970) && lakekit_event(&farthest) && lakekit_commit());
-    end_first = lakekit_synced_end();
+    lakesim_view view = {rows, 5, 0, 1, seqs, 1};
+    CHECK(test, start_with(rows, 5));
+    view.group_end = lakekit_synced_end();
     CHECK(test, commit_one(&closer));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
-    CHECK(test, lakesim_expect_row(&later, NULL) && lakesim_expect_row(&earlier, NULL));
-    CHECK(test, lakesim_expect_row(&unknown, NULL) && lakesim_expect_row(&before_1970, NULL));
-    CHECK(test, lakesim_expect_row(&farthest, NULL) && lakesim_expect_marks(end_first, 1));
-    CHECK(test, lakesim_expect_system(1, 5) && lakesim_output_is_expected());
+    CHECK(test, lakesim_printed(&view));
     CHECK(test, strstr(lakesim_output(), "\t3\t0\t-9223372036854775808\t0\t") != NULL);
     CHECK(test, strstr(lakesim_output(), "\t4\t0\t-1\t0\t") != NULL);
     CHECK(test, strstr(lakesim_output(), "\t5\t0\t9223372036854775807\t0\t") != NULL);
 }
 
 static void t_the_last_group_waits_for_a_later_record(ctest_t *test) {
-    lakekit_spec one = spec_of(1, 1, first_day_us, 1);
-    lakekit_spec two = spec_of(1, 2, first_day_us, 1);
+    const lakesim_row rows[] = {{spec_of(1, 1, first_day_us, 1), NULL}, {spec_of(1, 2, first_day_us, 1), NULL}};
+    const uint64_t seqs_one[] = {1};
+    const uint64_t seqs_two[] = {2};
     lakekit_spec three = spec_of(1, 3, first_day_us, 1);
-    uint64_t end_one;
-    uint64_t end_two;
-    CHECK(test, lakesim_start() && commit_one(&one));
-    end_one = lakekit_synced_end();
+    lakesim_view first = {rows, 1, 0, 1, seqs_one, 1};
+    lakesim_view idle = {rows, 0, 0, 1, seqs_one, 1};
+    lakesim_view second = {rows + 1, 1, 0, 2, seqs_two, 1};
+    CHECK(test, start_with(rows, 1));
+    first.group_end = lakekit_synced_end();
+    idle.group_end = first.group_end;
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
     CHECK_EQ_U64(test, lakesim_output_length(), 0);
-    CHECK(test, commit_one(&two));
-    end_two = lakekit_synced_end();
+    CHECK(test, commit_rows(rows, 1, 1));
+    second.group_end = lakekit_synced_end();
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
-    CHECK(test, lakesim_expect_row(&one, NULL) && lakesim_expect_marks(end_one, 1) && lakesim_expect_system(1, 1));
-    CHECK(test, lakesim_output_is_expected());
+    CHECK(test, lakesim_printed(&first));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
-    lakesim_expect_reset();
-    CHECK(test, lakesim_expect_marks(end_one, 1) && lakesim_expect_system(1, 1) && lakesim_output_is_expected());
+    CHECK(test, lakesim_printed(&idle));
     CHECK(test, commit_one(&three));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
-    lakesim_expect_reset();
-    CHECK(test, lakesim_expect_row(&two, NULL) && lakesim_expect_marks(end_two, 2) && lakesim_expect_system(1, 2));
-    CHECK(test, lakesim_output_is_expected());
+    CHECK(test, lakesim_printed(&second));
 }
 
-static bool three_groups(uint64_t seed) {
-    lakekit_spec one = spec_of(1, 1, first_day_us, 1);
-    lakekit_spec two = spec_of(1, 2, first_day_us, 1);
-    lakekit_spec three = spec_of(1, 3, first_day_us, 1);
-    return lakesim_reopen(seed) && commit_one(&one) && commit_one(&two) && commit_one(&three);
+static bool fresh_file(uint64_t seed, uint64_t groups) {
+    lakekit_spec spec;
+    uint64_t group;
+    if (!lakesim_remove() || !lakesim_reopen(seed)) return false;
+    for (group = 1; group <= groups; group++) {
+        spec = spec_of(1, group, first_day_us, 1);
+        if (!commit_one(&spec)) return false;
+    }
+    return true;
 }
 
 static void t_a_replaced_file_stops_the_run(ctest_t *test) {
-    lakekit_spec one = spec_of(1, 1, first_day_us, 1);
-    CHECK(test, lakesim_start() && lakesim_remove() && three_groups(1));
+    CHECK(test, lakesim_start());
+    CHECK(test, fresh_file(1, 3));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
     CHECK(test, lakesim_marks()->committed);
-    CHECK(test, lakesim_remove() && three_groups(2));
+    CHECK(test, fresh_file(2, 3));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_REPLACED);
     CHECK_EQ_U64(test, lakesim_output_length(), 0);
-    CHECK(test, lakesim_remove() && lakesim_reopen(1) && commit_one(&one));
+    CHECK(test, fresh_file(1, 1));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_REPLACED);
     CHECK_EQ_U64(test, lakesim_output_length(), 0);
-    CHECK(test, lakesim_remove() && three_groups(1));
+    CHECK(test, fresh_file(1, 3));
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_OK);
     CHECK(test, lakesim_output_length() > 0);
 }

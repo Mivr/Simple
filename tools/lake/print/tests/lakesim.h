@@ -13,6 +13,20 @@
 
 enum { LAKESIM_OUTPUT_BYTES = 1 << 20 };
 
+typedef struct lakesim_row {
+    lakekit_spec row;
+    const lakekit_spec *origin;
+} lakesim_row;
+
+typedef struct lakesim_view {
+    const lakesim_row *rows;
+    uint32_t count;
+    uint64_t group_end;
+    uint64_t group_number;
+    const uint64_t *seqs;
+    uint32_t systems;
+} lakesim_view;
+
 bool lakesim_start(void);
 bool lakesim_reopen(uint64_t seed);
 simfs_t *lakesim_fs(void);
@@ -30,6 +44,7 @@ bool lakesim_expect_row(const lakekit_spec *row, const lakekit_spec *origin);
 bool lakesim_expect_marks(uint64_t group_end, uint64_t group_number);
 bool lakesim_expect_system(uint16_t system, uint64_t seq);
 bool lakesim_output_is_expected(void);
+bool lakesim_printed(const lakesim_view *view);
 uint32_t lakesim_crc_at(uint64_t offset);
 bool lakesim_exists(const char *name);
 bool lakesim_remove(void);
