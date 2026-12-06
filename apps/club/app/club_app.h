@@ -11,7 +11,7 @@
 
 enum { CLUB_VENUE = 0, CLUB_MONEY = 1, CLUB_OUTSIDE = 2, CLUB_FRONT = 3, CLUB_SYSTEMS = 4 };
 
-enum { CLUB_PLAN_KINDS = 264, CLUB_PLAN_REFS = 266, CLUB_PLAN_INSTANCES = 50, CLUB_ROUTES = 25, CLUB_TABLES = 6, CLUB_BINDINGS = 12 };
+enum { CLUB_PLAN_KINDS = 504, CLUB_PLAN_REFS = 779, CLUB_PLAN_INSTANCES = 123, CLUB_ROUTES = 129, CLUB_TABLES = 12, CLUB_BINDINGS = 24 };
 
 typedef struct {
     const declare_table *const *tables;
@@ -19,8 +19,6 @@ typedef struct {
     uint16_t reserved[3];
 } club_list;
 
-extern const ev_system club_money_placeholder;
-extern const ev_system club_outside_placeholder;
 extern const ev_application club_application;
 extern const declare_table *const club_tables[CLUB_TABLES];
 extern const root_binding club_bindings[CLUB_BINDINGS];

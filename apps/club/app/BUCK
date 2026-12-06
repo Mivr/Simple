@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "app",
-    srcs = ["club_app.c", "club_check.c", "club_host.c", "club_placeholders.c"],
+    srcs = ["club_app.c", "club_check.c", "club_host.c"],
     headers = ["club_app.h"],
     deps = [
         "//lib/base/core:core",
@@ -16,14 +16,26 @@ c_library(
         "//lib/mod/mcpserve:mcpserve",
         "//lib/mod/mcpserve/reply:reply",
         "//lib/mod/signin:signin",
+        "//lib/mod/signin/catalog:catalog",
         "//lib/mod/signin/fetch:fetch",
         "//systems/front/foreign:foreign",
         "//systems/front/mcp/catalog:catalog",
         "//systems/front/notify/catalog:catalog",
         "//systems/front/system:system",
         "//systems/front/system:table",
+        "//systems/money/bank/catalog:catalog",
         "//systems/money/books/catalog:catalog",
+        "//systems/money/foreign:foreign",
+        "//systems/money/invoices/catalog:catalog",
         "//systems/money/money/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/system:system",
+        "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/sync/catalog:catalog",
+        "//systems/outside/system:system",
+        "//systems/outside/viva/catalog:catalog",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/feedback/catalog:catalog",
         "//systems/venue/foreign:foreign",
@@ -58,6 +70,12 @@ _DEPS = [
     ":bench",
     "//lib/mod/call/catalog:catalog",
     "//lib/mod/caller/catalog:catalog",
+    "//lib/mod/clock/catalog:catalog",
+    "//lib/mod/declare/catalog:catalog",
+    "//lib/mod/endpoints/catalog:catalog",
+    "//lib/mod/io/catalog:catalog",
+    "//lib/mod/outcall/catalog:catalog",
+    "//lib/mod/signin/catalog:catalog",
     "//lib/rt/evplan:evplan",
     "//lib/rt/evwire:evwire",
     "//systems/front/foreign:foreign",
@@ -65,8 +83,18 @@ _DEPS = [
     "//systems/front/notify/catalog:catalog",
     "//systems/front/system:system",
     "//systems/front/system:table",
+    "//systems/money/bank/catalog:catalog",
     "//systems/money/books/catalog:catalog",
+    "//systems/money/foreign:foreign",
+    "//systems/money/invoices/catalog:catalog",
     "//systems/money/money/catalog:catalog",
+    "//systems/money/pos/catalog:catalog",
+    "//systems/money/system:system",
+    "//systems/outside/d1/catalog:catalog",
+    "//systems/outside/foreign:foreign",
+    "//systems/outside/icash/catalog:catalog",
+    "//systems/outside/sync/catalog:catalog",
+    "//systems/outside/system:system",
     "//systems/venue/calendar/catalog:catalog",
     "//systems/venue/feedback/catalog:catalog",
     "//systems/venue/foreign:foreign",
@@ -94,6 +122,8 @@ c_library(
 
 c_test(name = "club_wiring_test", srcs = ["tests/club_wiring_test.c"], deps = _DEPS)
 
+c_test(name = "club_routes_test", srcs = ["tests/club_routes_test.c"], deps = _DEPS)
+
 c_test(name = "club_tables_test", srcs = ["tests/club_tables_test.c"], deps = _DEPS + [
     ":kit",
     "//lib/mod/declare:declare",
@@ -111,5 +141,6 @@ c_test(name = "club_host_test", srcs = ["tests/club_host_test.c"], deps = _DEPS 
 c_test(name = "club_start_test", srcs = ["tests/club_start_test.c"], deps = [
     ":app",
     "//lib/sim/hostsim:hostsim",
+    "//lib/sim/simfs:simfs",
     "//systems/front/mcp/catalog:catalog",
 ])

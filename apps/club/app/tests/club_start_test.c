@@ -4,9 +4,12 @@
 #include "apps/club/app/club_app.h"
 #include "ctest/ctest.h"
 #include "lib/sim/hostsim/hostsim.h"
+#include "lib/sim/simfs/simfs.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 
 static hostsim sim;
+static simfs_t disk;
+static _Alignas(16) unsigned char disk_store[96u * 1024u * 1024u];
 
 static const root_config start_config = {
     .host = &club_host,
@@ -23,6 +26,8 @@ static const root_config start_config = {
 
 static bool serving(void) {
     hostsim_config given = {.root = &start_config};
+    if (!simfs_init(&disk, disk_store, sizeof disk_store, 8, 88u * 1024u * 1024u)) return false;
+    given.data = simfs_port(&disk);
     return hostsim_init(&sim, &given) && hostsim_serve_keys(&sim) == 1 && hostsim_start(&sim) == HOSTSIM_RUNNING &&
            hostsim_quiesce(&sim) == HOSTSIM_RUNNING;
 }

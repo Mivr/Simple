@@ -9,10 +9,17 @@
 #include "lib/mod/mcpserve/reply/reply.h"
 #include "lib/rt/evreplay/evreplay.h"
 #include "lib/rt/rawfile/rawfile.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "systems/money/system/money_system.h"
+#include "systems/outside/d1/catalog/d1_catalog.h"
+#include "systems/outside/icash/catalog/icash_catalog.h"
+#include "systems/outside/system/outside_system.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { MARK_F = 10576176, MARK_S = 14778712, MARK_D = 27262976, MARK_P = 42041688 };
+enum { MARK_F = 15810864, MARK_S = 20013400, MARK_D = 48234496, MARK_P = 68247896 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -65,6 +72,12 @@ static void t_a_binding_to_the_wrong_driver_does_not_fit(ctest_t *test) {
     binding = club_bindings[7];
     binding.system = CLUB_MONEY;
     CHECK(test, !club_binding_fits(&binding));
+    binding = club_bindings[21];
+    binding.reply = D1_OUTCALL_ANSWERED;
+    CHECK(test, !club_binding_fits(&binding));
+    binding = club_bindings[21];
+    binding.system = CLUB_MONEY;
+    CHECK(test, !club_binding_fits(&binding));
 }
 
 static void t_fronts_refusal_outlet_is_bound_to_the_socket(ctest_t *test) {
@@ -83,6 +96,47 @@ static void t_fronts_blob_notice_is_an_input_and_needs_no_binding(ctest_t *test)
     CHECK(test, !club_outlet_of(club_application.systems[CLUB_FRONT], MCP_IO_BLOB_STORED));
 }
 
+static uint16_t inputs_of(uint16_t system, const ev_entry *entry, bool bound) {
+    const ev_system *declared = club_application.systems[system];
+    uint16_t found = 0;
+    for (uint16_t index = 0; index < declared->input_count; index++) {
+        if (declared->inputs[index].entry == entry && club_bound(system, declared->inputs[index].kind) == bound) found++;
+    }
+    return found;
+}
+
+static void t_no_blob_notice_of_any_system_is_bound(ctest_t *test) {
+    uint16_t notices = 0;
+    for (uint16_t system = 0; system < club_application.system_count; system++) {
+        CHECK_EQ_U64(test, inputs_of(system, &io_blob_stored_entry, true), 0);
+        notices = (uint16_t)(notices + inputs_of(system, &io_blob_stored_entry, false));
+    }
+    CHECK_EQ_U64(test, notices, 4);
+    CHECK_EQ_U64(test, inputs_of(CLUB_OUTSIDE, &io_blob_stored_entry, false), 3);
+}
+
+static bool answered_through_https(uint16_t system, uint16_t reply) {
+    for (uint16_t index = 0; index < CLUB_BINDINGS; index++) {
+        const root_binding *binding = &club_bindings[index];
+        if (binding->system == system && binding->reply == reply && binding->driver == ROOT_DRIVER_HTTPS) return true;
+    }
+    return false;
+}
+
+static void t_every_outcall_answer_comes_from_an_https_binding(ctest_t *test) {
+    uint16_t answers = 0;
+    for (uint16_t system = 0; system < club_application.system_count; system++) {
+        const ev_system *declared = club_application.systems[system];
+        for (uint16_t index = 0; index < declared->input_count; index++) {
+            if (declared->inputs[index].entry != &outcall_answered_entry) continue;
+            CHECK(test, answered_through_https(system, declared->inputs[index].kind));
+            answers++;
+        }
+    }
+    CHECK_EQ_U64(test, answers, 4);
+    CHECK(test, answered_through_https(CLUB_OUTSIDE, ICASH_OUTCALL_ANSWERED));
+}
+
 static void t_the_https_binding_names_fronts_answer(ctest_t *test) {
     const root_binding *binding = &club_bindings[5];
     CHECK_EQ_U64(test, binding->driver, ROOT_DRIVER_HTTPS);
@@ -96,8 +150,14 @@ static void t_every_tick_input_has_a_clock_binding(ctest_t *test) {
     for (uint16_t index = 0; index < CLUB_BINDINGS; index++) {
         if (club_bindings[index].driver == ROOT_DRIVER_CLOCK) clocks++;
     }
-    CHECK_EQ_U64(test, clocks, 6);
-    CHECK_EQ_U64(test, club_application.systems[CLUB_VENUE]->input_count, 5);
+    for (uint16_t system = 0; system < club_application.system_count; system++) {
+        CHECK_EQ_U64(test, inputs_of(system, &clock_tick_entry, false), 0);
+    }
+    CHECK_EQ_U64(test, clocks, 15);
+    CHECK_EQ_U64(test, inputs_of(CLUB_VENUE, &clock_tick_entry, true), 5);
+    CHECK_EQ_U64(test, inputs_of(CLUB_MONEY, &clock_tick_entry, true), 5);
+    CHECK_EQ_U64(test, inputs_of(CLUB_OUTSIDE, &clock_tick_entry, true), 4);
+    CHECK_EQ_U64(test, inputs_of(CLUB_FRONT, &clock_tick_entry, true), 1);
 }
 
 static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
@@ -110,10 +170,10 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 }
 
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
-    CHECK_EQ_U64(test, MARK_F - 9502944u, 1073232);
-    CHECK_EQ_U64(test, MARK_S - 13705480u, 1073232);
-    CHECK_EQ_U64(test, MARK_D - 20971520u, 6291456);
-    CHECK_EQ_U64(test, MARK_P - 34677000u, 7364688);
+    CHECK_EQ_U64(test, 24199472u - MARK_F, 8388608);
+    CHECK_EQ_U64(test, 32596312u - MARK_S, 12582912);
+    CHECK_EQ_U64(test, 62914560u - MARK_D, 14680064);
+    CHECK_EQ_U64(test, 95510872u - MARK_P, 27262976);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {
@@ -144,6 +204,8 @@ static void t_the_template_tables_and_scratch_hold_the_plan(ctest_t *test) {
     CHECK(test, club_host.scratch_bytes >= sizeof(mcpserve_scratch));
     CHECK(test, club_host.scratch_bytes >= sizeof(reply_scratch));
     CHECK(test, club_host.scratch_bytes >= VENUE_SCRATCH_BYTES);
+    CHECK(test, club_host.scratch_bytes >= MONEY_SCRATCH_BYTES);
+    CHECK(test, club_host.scratch_bytes >= OUTSIDE_SCRATCH_BYTES);
 }
 
 static void t_the_template_memory_fits_a_replay(ctest_t *test) {
@@ -173,6 +235,8 @@ CTEST_SUITE("club_host",
             {"fronts_blob_notice_is_an_input_and_needs_no_binding",
              t_fronts_blob_notice_is_an_input_and_needs_no_binding},
             {"the_https_binding_names_fronts_answer", t_the_https_binding_names_fronts_answer},
+            {"no_blob_notice_of_any_system_is_bound", t_no_blob_notice_of_any_system_is_bound},
+            {"every_outcall_answer_comes_from_an_https_binding", t_every_outcall_answer_comes_from_an_https_binding},
             {"every_tick_input_has_a_clock_binding", t_every_tick_input_has_a_clock_binding},
             {"the_marks_are_computed_from_the_declared_budgets", t_the_marks_are_computed_from_the_declared_budgets},
             {"the_marks_differ_from_the_predictions_as_the_readme_lists",

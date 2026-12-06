@@ -42,16 +42,21 @@ static bool socket_entry(const ev_entry *entry) {
            entry == &ev_rt_step_refused_entry;
 }
 
+static bool in_scope(const ev_system *system, uint16_t scope, const ev_entry *entry) {
+    for (uint16_t index = 0; index < catalog_of(system, scope)->entry_count; index++) {
+        if (catalog_of(system, scope)->entries[index] == entry) return true;
+    }
+    return false;
+}
+
 static bool outcall_fits(const ev_system *system, const root_binding *binding) {
     uint16_t scope = binding->kind / EV_SCOPE_KINDS;
     if (club_entry_of(system, binding->kind) != &outcall_request_entry) return false;
     if (binding->reply / EV_SCOPE_KINDS != scope) return false;
     if (club_entry_of(system, binding->reply) != &outcall_answered_entry) return false;
     if (!club_input_of(system, binding->reply)) return false;
-    for (uint16_t index = 0; index < catalog_of(system, scope)->entry_count; index++) {
-        if (catalog_of(system, scope)->entries[index] == &io_blob_stored_entry) return true;
-    }
-    return false;
+    return in_scope(system, scope, &io_blob_stored_entry) && in_scope(system, scope, &io_blob_part_entry) &&
+           in_scope(system, scope, &io_blob_close_entry);
 }
 
 static bool by_driver(const ev_system *system, const root_binding *binding) {

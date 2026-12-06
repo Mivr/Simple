@@ -1,80 +1,98 @@
 # club.app
 
-The declaration of the club application for phase 3 of the port (`plan/wave5/port.md` 4.8, T605f): Venue, two
-placeholders and Front, and the 25 routes between them, in the form of the served demo application (`apps/demo/app`, `demo_served*.c`).
-`club_app.c` holds the systems, the routes and the root bindings; `club_check.c` the start check over the tool tables;
-`club_host.c` the template `evhost_config`. `club_app.h` declares them, the plan sizes and `club_list`.
+The declaration of the club application (`plan/wave5/port.md` 4.8; T605f, then T616c and T634c, then T650c and T676c): Venue,
+Money, Outside and Front, the 129 routes between them, the twelve tool tables and the root bindings, in the form of the served demo
+application (`apps/demo/app`, `demo_served*.c`). `club_app.c` holds the systems, the routes and the root bindings; `club_check.c`
+the start check over the tool tables; `club_host.c` the template `evhost_config`. `club_app.h` declares them, the plan sizes and
+`club_list`.
+
+**State (T650c batch, blocked):** the root refuses the three Outside HTTPS bindings at start (`the binding 2 4107 does not fit the
+application`): `lib/drv/root` (`root_wiring.c`, `wire_call` and `add_store`) wants `io.blob_part` and `io.blob_close` in the
+calling subsystem's catalog, and `outside.icash`, `outside.d1` and `outside.viva` list only `io.blob_stored` (port D46, R2). Until
+one of the two changes, `club_start_test`, `every_binding_fits_the_root` and every test that starts the club fail.
 
 ## Systems (ruling AZ1)
 
 | System | Index (`CLUB_*`) | Number | Subsystems |
 |---|---|---|---|
 | `venue` | `CLUB_VENUE` 0 | 1 | `calendar`, `people`, `reservations`, `staff`, `feedback` (`systems/venue/system`) |
-| `money` | `CLUB_MONEY` 1 | 2 | placeholder: catalog-only subsystems `money` (`money.money`) and `books` (`money.books`), `step_bytes` 4,096; they own the entries Venue's foreign catalog lists (ruling BE1). Each holds one stateless instance (`money.source`, `books.source`) that only declares the emit of the kind a route leaves from (`money.sales_night_figures`, `books.fiscal_device_set`), because the strict plan refuses a route whose source emits nothing (`EVPLAN_ROUTE_UNFED`); it has no state, no input, no outlet and no handler body |
-| `outside` | `CLUB_OUTSIDE` 2 | 3 | placeholder: one idle subsystem over `clock.tick`, `step_bytes` 4,096 |
-| `front` | `CLUB_FRONT` 3 | 4 | `mcp`, `notify` (`alerts`, `notify_ask`, `notify_view`), shared `front.people` (T634b) |
+| `money` | `CLUB_MONEY` 1 | 2 | `money`, `pos`, `bank`, `invoices`, `books` (`systems/money/system`, T650b) |
+| `outside` | `CLUB_OUTSIDE` 2 | 3 | `icash`, `d1`, `viva`, `sync` (`systems/outside/system`, T676b) |
+| `front` | `CLUB_FRONT` 3 | 4 | `mcp`, `notify` (`alerts`, `notify_ask`, `notify_view`), shared `front.people` |
 
-The plan numbers systems by position, so the placeholders (`club_placeholders.c`, the filler pattern of `front_rig.c`) make Front
-system 4 as its declaration says (`endpoints.own`, `declare.progress.own`, `outcall.blobs.system`; pinned by
-`fronts_three_addresses_name_system_4`). The Money placeholder holds no state and takes no input; the Outside placeholder has no instance. Phase 4 replaces each with the real
-system at the same number.
+The placeholders of phase 3 (`club_placeholders.c`, ruling BN1) are gone; each system stands at the number its declaration says.
 
-## Routes (25)
+## Routes (129)
 
-| Route | From | Into | Entry |
-|---|---|---|---|
-| 0 | Front `call.request_1` | Venue foreign `call.request_1` | `call.request_1` |
-| 1 | Front `endpoints.verdict` | Venue foreign `endpoints.verdict` | `endpoints.verdict` |
-| 2 | Front `caller.ask` | `people.caller_ask` | `caller.ask` |
-| 3, 4 | `people`, `reservations` `call.reply` | Front `call.reply` | `call.reply` |
-| 5, 6 | `people`, `reservations` `declare.row` | Front `declare.row` | `declare.row` |
-| 7, 8, 9 | `people` `caller.known`, `caller.gone`, `caller.refused` | Front `caller.*` | the same |
-| 10, 11, 12 | `calendar`, `staff`, `feedback` `call.reply` | Front `call.reply` | `call.reply` |
-| 13, 14, 15 | `calendar`, `staff`, `feedback` `declare.row` | Front `declare.row` | `declare.row` |
-| 16, 17 | Money `money.sales_night_figures`, `books.fiscal_device_set` | Venue foreign kinds | the same |
-| 18, 19 | Front `notify.opened`, `notify.rejected` | Venue foreign kinds | the same |
-| 20 | Venue foreign `notify.raise` | Front `notify.raise` | `notify.raise` |
-| 21 to 24 | `people` `added`, `named`, `email_set`, `removed` | Front foreign `people.*` (`front.people` folds them) | the same |
+The first 25 are phase 3's and T634c's, in their order; then the routes of Money's bench (`systems/money/system/tests/money_routes.c`)
+that are not already present, then those of Outside's bench (`outside_routes.c`), in the order of those files, with the bench's system
+numbers, which are the club's.
+
+| From → into | Routes | Entries |
+|---|---|---|
+| Front → Venue | 5 | `call.request_1`, `endpoints.verdict`, `caller.ask`, `notify.opened`, `notify.rejected` |
+| Front → Money | 4 | `call.request_2`, `endpoints.verdict`, `notify.opened`, `notify.rejected` |
+| Front → Outside | 5 | `call.request_3`, `endpoints.verdict`, `notify.opened`, `notify.rejected`, `signin.fetch_status` |
+| Venue → Front | 18 | `call.reply` and `declare.row` of five subsystems, `caller.known`, `gone`, `refused`, four people facts, `notify.raise` |
+| Venue → Money | 14 | five calendar, four people and five staff facts |
+| Venue → Outside | 13 | calendar and reservations facts |
+| Money → Front | 11 | `call.reply` and `declare.row` of five subsystems, `notify.raise` |
+| Money → Venue | 2 | `money.sales_night_figures`, `books.fiscal_device_set` |
+| Money → Outside | 21 | pos, sales, card and wallet facts |
+| Outside → Front | 4 | `call.reply`, `declare.row`, `signin.fetch_now` of `sync`, `notify.raise` |
+| Outside → Venue | 13 | the calendar and reservations mirror inputs |
+| Outside → Money | 19 | the pos, sales, card and wallet mirror inputs |
 
 `call.request_4` is not routed: Front's `mcpserve` slot 3 is bound to it and `notify_ask` handles it inside Front.
+`calendar.drop_event` and `calendar.drop_series` are in `outside_foreign` but nothing emits them, so they have no route (T676b).
 
-The tests pin every route (`every_route_the_club_needs_is_present`). `each_removed_route_gives_its_finding` pins the strict check's finding for the removal of each route (`cross-system-without-link`, `event-without-subscriber` or none), so a change of the check shows.
+`club_routes_test` pins every route in order (`the_routes_are_section_2_3s`), the counts per pair, that Front's slots 0 to 2 reach
+systems 1 to 3, that Front's `signin.fetch` folds the routed `signin.fetch_now`, and the strict check's finding for the removal of
+each route (`each_removed_route_gives_its_finding`): none for the eleven `declare.row` routes, `caller.ask` and
+`signin.fetch_status` (strict wiring does not report a missing route into an owned kind whose emit has another subscriber, the gap
+T605f found), `cross-system-without-link` or `event-without-subscriber` for every other.
 
 ## The plan
 
-`evplan_need`: 255 kinds, 266 references, 50 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`). The measured step bounds of
-the strict plan are Venue 2,329,936 and Front 1,915,992, both below their budgets
-with a refusal (Venue 4,194,304, Front 2,097,152; rulings AU2, AY1).
+`evplan_need`: 504 kinds, 779 references, 123 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`). The measured step bounds of the
+strict plan: Venue 2,329,936, Money 3,857,016, Outside 694,776, Front 2,047,104, each below its budget with a refusal and above half
+of it (Venue and Money 4,194,304, Outside 1,048,576, Front 2,097,152; rulings AU2, AY1).
 
 ## The bindings and the template
 
-`club_bindings`: Front's `http.send`, `http.received`, `http.refused` (ruling AX3) and `rt.step_refused` to the socket,
-`io.line` to the console, `outcall.request` with `outcall.answered` to HTTPS, and the six `clock.tick` inputs (Front and the five Venue subsystems) to the clock. Venue has no outlet. Front declares `io.blob_stored` as an input (ruling AV1), so no binding.
+`club_bindings` (24): Front's `http.send`, `http.received`, `http.refused` and `rt.step_refused` to the socket, `io.line` to the
+console, `outcall.request` with `outcall.answered` to HTTPS; Outside's three `outcall.request` with their subsystem's
+`outcall.answered` to HTTPS; and the fifteen `clock.tick` inputs (Front 1, Venue 5, Money 5, Outside 4) to the clock. Venue and Money
+have no outlet. `io.blob_stored` is an input of Front and of Outside's three connectors and is never bound. No `clock.wake` is bound
+(the clock driver, P723, is not merged).
 
-`club_host`: group 4,194,304 (Venue's `step_bytes`), window 73,728, block 4,096, 8 steps a group. Memory is the larger of the
-host's need (group, commit, five windows, both inboxes) and a replay's (ruling AW2), 8,757,328 bytes here, the replay's;
-`the_template_memory_fits_a_replay`. Scratch is a union of the largest module scratches of Front and `VENUE_SCRATCH_BYTES`.
+`club_host`: group 4,194,304 (the largest `step_bytes`), window 73,728, block 4,096, 8 steps a group. Memory is the larger of the
+host's need (group, commit, five windows, the four inboxes) and a replay's (ruling AW2), 8,757,328 bytes, the replay's;
+`the_template_memory_fits_a_replay`. Scratch is a union of the largest module scratches of Front, `VENUE_SCRATCH_BYTES`,
+`MONEY_SCRATCH_BYTES` and `OUTSIDE_SCRATCH_BYTES`.
 
 ## Marks (ruling AY1)
 
-Computed from the declared `step_bytes` (Venue 4,194,304, Front 2,097,152, two placeholders of 4,096), block 4,096, slack 8,192, by 4.8's formulas, and
-pinned in `club_host_test` (run, not derived by hand). 4.8's figures are predictions from budgets of 4,194,304 (Venue) and 1,048,576 (Front).
+Computed from the declared `step_bytes`, block 4,096, slack 8,192, by 4.8's formulas, and pinned in `club_host_test` (run, not
+derived by hand). 4.8's figures are predictions with Money at 8,388,608 and Outside at 2,097,152.
 
-| Mark | Computed | 4.8 |
-|---|---|---|
-| `F` | 10,576,176 | 9,502,944 |
-| `S` | 14,778,712 | 13,705,480 |
-| `D` | 27,262,976 | 20,971,520 |
-| `P` | 42,041,688 | 34,677,000 |
+| Mark | Computed | 4.8 | Phase 3 (T634c) |
+|---|---|---|---|
+| `F` | 15,810,864 | 24,199,472 | 10,576,176 |
+| `S` | 20,013,400 | 32,596,312 | 14,778,712 |
+| `D` | 48,234,496 | 62,914,560 | 27,262,976 |
+| `P` | 68,247,896 | 95,510,872 | 42,041,688 |
 
-`D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input
-more than its 4 (25,165,824 before P703, `P` 39,944,536).
+`D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
+`P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so `club_start_test` gives the simulator a data area of
+88 MiB.
 
 ## Tests
 
 | Target | Checks |
 |---|---|
-| `club_wiring_test` | sizes, strict and bench builds, a removed route and each route's finding, the routes against 2.3, the pinned bounds, the budgets |
-| `club_tables_test` | `every_tool_is_declared_once_and_run_by_one_action` (`declare_tables_check`, D44), the list against every `declare.rows` table, the check's texts, the own system numbers |
-| `club_host_test` | `every_outlet_has_a_binding`, each binding through the root's rules, `http.refused` and `io.blob_stored`, the marks, the template's sizes, `the_template_memory_fits_a_replay` |
+| `club_wiring_test` | sizes, the four systems, strict and bench builds, the envelope route removed, the catalogs, the pinned bounds, the budgets |
+| `club_routes_test` | every route in order, counts per pair, each removed route's finding, the serve slots, `signin.fetch_now` |
+| `club_tables_test` | `every_tool_is_declared_once_and_run_by_one_action` (`declare_tables_check`, D44), the list against every `declare.rows` table in system order, a list without a Money or the sync table, the check's texts, the own system numbers |
+| `club_host_test` | `every_outlet_has_a_binding`, each binding through the root's rules, `http.refused`, the blob notices, the HTTPS answers, the clock inputs, the marks, the template's sizes, `the_template_memory_fits_a_replay` |
 | `club_start_test` | the template and bindings start under `hostsim`, stop, and the file replays the same |
