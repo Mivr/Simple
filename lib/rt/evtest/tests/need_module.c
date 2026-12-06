@@ -56,7 +56,7 @@ static void fold_tick(void *state, const ev_head *head, const unsigned char *pay
     clock_tick tick;
     (void)head;
     memcpy(&tick, payload, sizeof tick);
-    need_apply_tick(state, tick.missed);
+    if (need_mode != NEED_MODE_TICK_FROZEN) need_apply_tick(state, tick.missed);
 }
 
 static uint32_t wake_after(const need_state *current, uint32_t after_s) {
@@ -133,7 +133,7 @@ static void on_set(const ev_view *view, const ev_head *head, const unsigned char
 static void post_tick(ev_out *out, const evtest_need *need, uint32_t at_s) {
     uint32_t after_s = need->seconds + (need_mode == NEED_MODE_TICK_PLUS_ONE ? 1u : 0u);
     uint32_t from_s = need_mode == NEED_MODE_TICK_FROM_ZERO ? 0u : at_s;
-    if (need_mode == NEED_MODE_TICK_SILENT) return;
+    if (need_mode == NEED_MODE_TICK_SILENT || need_mode == NEED_MODE_TICK_FROZEN) return;
     if (need->seconds == 0 && need_mode != NEED_MODE_TICK_ALWAYS) return;
     emit_wake(out, after_s, from_s);
     if (need_mode == NEED_MODE_TICK_TWICE) emit_wake(out, after_s, from_s);

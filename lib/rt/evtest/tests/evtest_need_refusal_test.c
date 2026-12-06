@@ -64,6 +64,14 @@ static void t_a_right_tick_after_a_refusal_restores_the_predicate(ctest_t *test)
     CHECK_EQ_I64(test, evtest_kit_need_fault(&kit), EVTEST_NEED_WAKE_TOO_LATE);
 }
 
+static void t_a_tick_that_leaves_the_state_alone_still_ends_the_excuse(ctest_t *test) {
+    CHECK(test, need_open(&kit));
+    CHECK(test, refused_with_a_need_and_no_wake(test));
+    need_mode = NEED_MODE_TICK_FROZEN;
+    CHECK_EQ_I64(test, need_step_tick(&kit, 0, 1), EVTEST_NEED);
+    CHECK_EQ_I64(test, evtest_kit_need_fault(&kit), EVTEST_NEED_WAKE_MISSING);
+}
+
 static void t_a_start_ends_the_excuse(ctest_t *test) {
     CHECK(test, need_open(&kit));
     CHECK(test, refused_with_a_need_and_no_wake(test));
@@ -111,6 +119,8 @@ CTEST_SUITE("need_refusal",
             {"an_accepted_tick_ends_the_excuse", t_an_accepted_tick_ends_the_excuse},
             {"a_right_tick_after_a_refusal_restores_the_predicate",
              t_a_right_tick_after_a_refusal_restores_the_predicate},
+            {"a_tick_that_leaves_the_state_alone_still_ends_the_excuse",
+             t_a_tick_that_leaves_the_state_alone_still_ends_the_excuse},
             {"a_start_ends_the_excuse", t_a_start_ends_the_excuse},
             {"a_second_refusal_excuses_the_state_it_leaves", t_a_second_refusal_excuses_the_state_it_leaves},
             {"a_step_that_only_moves_the_pending_wake_keeps_the_excuse",
