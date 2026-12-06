@@ -2816,3 +2816,12 @@ with no reverse dependency. Every `lib/io` package is still used by new code (`l
 posix_fs, posix_listen, posix_net, posix_rand; `lib/drv/socket`: posix_listen; posix_fs: osal; httpsx: cabundle,
 tls_stream; rs256: `lib/fmt/keyset`, `lib/edge/tokencheck`). So their gate findings (denied libc calls included) are
 to be fixed or exempted by the owner, as any other code's.
+
+## T649e merged (books `view_devices`, tools 12 to 15)
+
+- Venue's fiscal-register rule of VAT groups is called through its owning module's public function
+  `fiscal_register_groups_vat` (one rule in one place); the view holds no copy.
+- The view maps each of its four tools to one reply builder in one const table; a call for a tool the view does not
+  own gets the broken-text reply, never silence.
+- Case (b), a month with no device rows, walks the month as the old code did and answers the old text byte for byte.
+- Verified on wave5 after the merge: 2,529 result files, 20,800 tests in each of release and san, all pass.
