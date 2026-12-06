@@ -1,0 +1,22 @@
+case calendar-conformance
+at 1760000000
+# conformance script section 13 (lines 2223-2235), the calendar tools over the imported event: the script's clubd import is the conformance seed (one brand, one series, one event and its link)
+# conformance 2224: list_upcoming_events shows the imported event with its brand, kind and link
+call token:caller01 list_upcoming_events {}
+# the golden test expects "count":1,"events":[{"name":"Conformance Night","start_utc":"2028-01-15T20:00:00Z","end_utc":"2028-01-16T04:00:00Z","brand":"Testclub","kind":"party","sold_out":false,"url":"https://club.example.com/e/conformance-night"}]}
+# conformance 2226: find_events on its night, one line with the local time, series, status and id
+call token:caller01 find_events {"date":"2028-01-15"}
+# the golden test expects 1 event on the night of 2028-01-15 (local time).\n2028-01-15 22:00-06:00 Conformance Night | series: Conformance Series (00000000-0000-0000-0000-0000c0f05e51) | status: published | id: 00000000-0000-0000-0000-0000c0f0e001\n
+# conformance 2229: list_series shows the series with its upcoming count and id
+call token:caller01 list_series {}
+# the golden test expects Conformance Series | upcoming: 1 | id: 00000000-0000-0000-0000-0000c0f05e51\n
+# conformance 2232: find_events by series name finds the event
+call token:caller01 find_events {"from_date":"2028-01-15","to_date":"2028-01-15","series_id":"Conformance Series"}
+# the golden test expects 1 event on the nights 2028-01-15 to 2028-01-15 (local time).\n
+# conformance 2234: find_events with an unknown brand
+call token:caller01 find_events {"date":"2028-01-15","brand":"no such brand"}
+# the golden test expects unknown brand
+# the three calendar actions on the imported night, the family form and the old names
+call token:caller01 calendar.upcoming {"brand":"TESTCLUB"}
+call token:caller01 calendar.find {"date":"2028-01-15","series_id":"00000000-0000-0000-0000-0000c0f05e51"}
+call token:caller01 calendar.series {}

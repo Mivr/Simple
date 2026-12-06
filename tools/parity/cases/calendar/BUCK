@@ -1,0 +1,242 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_embed(name = "case_calendar_tools_list", src = "data/calendar_tools_list.case", symbol = "calcase_case_calendar_tools_list", max_bytes = 262144)
+
+c_embed(name = "case_empty_calendar", src = "data/empty_calendar.case", symbol = "calcase_case_empty_calendar", max_bytes = 262144)
+
+c_embed(name = "case_typical_calendar", src = "data/typical_calendar.case", symbol = "calcase_case_typical_calendar", max_bytes = 262144)
+
+c_embed(name = "case_calendar_conformance", src = "data/calendar_conformance.case", symbol = "calcase_case_calendar_conformance", max_bytes = 262144)
+
+c_embed(name = "case_nights_find", src = "data/nights_find.case", symbol = "calcase_case_nights_find", max_bytes = 262144)
+
+c_embed(name = "case_nights_args", src = "data/nights_args.case", symbol = "calcase_case_nights_args", max_bytes = 262144)
+
+c_embed(name = "case_upcoming_lists", src = "data/upcoming_lists.case", symbol = "calcase_case_upcoming_lists", max_bytes = 262144)
+
+c_embed(name = "case_series_lists", src = "data/series_lists.case", symbol = "calcase_case_series_lists", max_bytes = 262144)
+
+c_embed(name = "case_pages_find", src = "data/pages_find.case", symbol = "calcase_case_pages_find", max_bytes = 262144)
+
+c_embed(name = "case_bad_name", src = "data/bad_name.case", symbol = "calcase_case_bad_name", max_bytes = 262144)
+
+c_embed(name = "case_bad_series", src = "data/bad_series.case", symbol = "calcase_case_bad_series", max_bytes = 262144)
+
+c_embed(name = "caltool_names", src = "data/caltool_names.txt", symbol = "calcase_caltool_names", max_bytes = 16384)
+
+c_embed(name = "golden_lists", src = "data/golden/lists.old", symbol = "calcase_golden_lists", max_bytes = 4194304)
+
+c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "calcase_golden_empty", max_bytes = 4194304)
+
+c_embed(name = "golden_typical", src = "data/golden/typical.old", symbol = "calcase_golden_typical", max_bytes = 4194304)
+
+c_embed(name = "golden_conformance", src = "data/golden/conformance.old", symbol = "calcase_golden_conformance", max_bytes = 4194304)
+
+c_embed(name = "golden_nights", src = "data/golden/nights.old", symbol = "calcase_golden_nights", max_bytes = 4194304)
+
+c_embed(name = "golden_upcoming", src = "data/golden/upcoming.old", symbol = "calcase_golden_upcoming", max_bytes = 4194304)
+
+c_embed(name = "golden_series", src = "data/golden/series.old", symbol = "calcase_golden_series", max_bytes = 4194304)
+
+c_embed(name = "golden_pages", src = "data/golden/pages.old", symbol = "calcase_golden_pages", max_bytes = 4194304)
+
+c_embed(name = "golden_bad", src = "data/golden/bad.old", symbol = "calcase_golden_bad", max_bytes = 4194304)
+
+c_embed(name = "golden_sweep_upcoming", src = "data/golden/sweep_upcoming.old", symbol = "calcase_golden_sweep_upcoming", max_bytes = 4194304)
+
+c_embed(name = "golden_sweep_find", src = "data/golden/sweep_find.old", symbol = "calcase_golden_sweep_find", max_bytes = 4194304)
+
+c_embed(name = "golden_sweep_series", src = "data/golden/sweep_series.old", symbol = "calcase_golden_sweep_series", max_bytes = 4194304)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/calcase_bundle.c",
+        "src/calcase_cases.c",
+        "src/calcase_seed_bad.c",
+        "src/calcase_seed_facts.c",
+        "src/calcase_seed_nights.c",
+        "src/calcase_seed_pages.c",
+        "src/calcase_seed_series.c",
+        "src/calcase_seed_upcoming.c",
+        "src/calcase_seeds.c",
+        "src/calcase_text.c",
+    ],
+    headers = [
+        "calcase_bundle.h",
+        "calcase_cases.h",
+        "calcase_seed_facts.h",
+        "calcase_seed_worlds.h",
+    ],
+    deps = [
+        ":case_calendar_tools_list",
+        ":case_empty_calendar",
+        ":case_typical_calendar",
+        ":case_calendar_conformance",
+        ":case_nights_find",
+        ":case_nights_args",
+        ":case_upcoming_lists",
+        ":case_series_lists",
+        ":case_pages_find",
+        ":case_bad_name",
+        ":case_bad_series",
+        "//tools/convert/venue:old",
+        "//tools/dump/new/fixture:fixture",
+        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/calcase_goldens.c"],
+    headers = ["calcase_goldens.h"],
+    deps = [
+        ":cases",
+        ":golden_lists",
+        ":golden_empty",
+        ":golden_typical",
+        ":golden_conformance",
+        ":golden_nights",
+        ":golden_upcoming",
+        ":golden_series",
+        ":golden_pages",
+        ":golden_bad",
+        ":golden_sweep_upcoming",
+        ":golden_sweep_find",
+        ":golden_sweep_series",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/calcase_coverage.c"],
+    headers = ["calcase_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/calcase_old.c"],
+    headers = ["calcase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "calcase_golden_old", srcs = ["src/calcase_golden_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = ["src/calcase_new.c"],
+    headers = ["calcase_new.h"],
+    deps = ["//apps/club/app:app"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/calcase_report.c"],
+    headers = ["tests/calcase_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/calcase_old_check.c"],
+    headers = ["tests/calcase_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/calcase_new_check.c"],
+    headers = ["tests/calcase_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_test(name = "calendar_old_lists_test", srcs = ["tests/calcase_old_lists_test.c"], deps = [":old_check"])
+
+c_test(name = "calendar_new_lists_test", srcs = ["tests/calcase_new_lists_test.c"], deps = [":new_check"])
+
+c_test(name = "calendar_old_empty_test", srcs = ["tests/calcase_old_empty_test.c"], deps = [":old_check"])
+
+c_test(name = "calendar_new_empty_test", srcs = ["tests/calcase_new_empty_test.c"], deps = [":new_check"])
+
+c_test(name = "calendar_old_typical_test", srcs = ["tests/calcase_old_typical_test.c"], deps = [":old_check"])
+
+c_test(name = "calendar_new_typical_test", srcs = ["tests/calcase_new_typical_test.c"], deps = [":new_check"])
+
+c_test(name = "calendar_old_conformance_test", srcs = ["tests/calcase_old_conformance_test.c"], deps = [":old_check"])
+
+c_test(name = "calendar_new_conformance_test", srcs = ["tests/calcase_new_conformance_test.c"], deps = [":new_check"])
+
+c_test(name = "calendar_old_nights_test", srcs = ["tests/calcase_old_nights_test.c"], deps = [":old_check"])
+
+c_test(name = "calendar_new_nights_test", srcs = ["tests/calcase_new_nights_test.c"], deps = [":new_check"])
+
+c_test(name = "calendar_old_upcoming_test", srcs = ["tests/calcase_old_upcoming_test.c"], deps = [":old_check"])
+
+c_test(name = "calendar_new_upcoming_test", srcs = ["tests/calcase_new_upcoming_test.c"], deps = [":new_check"])
+
+c_test(name = "calendar_old_series_test", srcs = ["tests/calcase_old_series_test.c"], deps = [":old_check"])
+
+c_test(name = "calendar_new_series_test", srcs = ["tests/calcase_new_series_test.c"], deps = [":new_check"])
+
+c_test(name = "calendar_old_pages_test", srcs = ["tests/calcase_old_pages_test.c"], deps = [":old_check"])
+
+c_test(name = "calendar_new_pages_test", srcs = ["tests/calcase_new_pages_test.c"], deps = [":new_check"])
+
+c_test(name = "calendar_old_bad_test", srcs = ["tests/calcase_old_bad_test.c"], deps = [":old_check"])
+
+c_test(name = "calendar_new_bad_test", srcs = ["tests/calcase_new_bad_test.c"], deps = [":new_check"])
+
+c_test(name = "calendar_old_sweep_upcoming_test", srcs = ["tests/calcase_old_sweep_upcoming_test.c"], deps = [":old_check"])
+
+c_test(name = "calendar_new_sweep_upcoming_test", srcs = ["tests/calcase_new_sweep_upcoming_test.c"], deps = [":new_check"])
+
+c_test(name = "calendar_old_sweep_find_test", srcs = ["tests/calcase_old_sweep_find_test.c"], deps = [":old_check"])
+
+c_test(name = "calendar_new_sweep_find_test", srcs = ["tests/calcase_new_sweep_find_test.c"], deps = [":new_check"])
+
+c_test(name = "calendar_old_sweep_series_test", srcs = ["tests/calcase_old_sweep_series_test.c"], deps = [":old_check"])
+
+c_test(name = "calendar_new_sweep_series_test", srcs = ["tests/calcase_new_sweep_series_test.c"], deps = [":new_check"])
+
+c_test(name = "calendar_cases_test", srcs = ["tests/calcase_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+
+c_test(name = "calendar_bundle_test", srcs = ["tests/calcase_bundle_test.c"], deps = [":cases"])
+
+c_test(name = "calendar_seeds_test", srcs = ["tests/calcase_seeds_test.c"], deps = [":cases"])
+
+c_test(name = "calendar_coverage_test", srcs = ["tests/calcase_coverage_test.c"], deps = [":coverage", ":caltool_names"])
+
+c_test(name = "calendar_golden_test", srcs = ["tests/calcase_golden_test.c"], deps = [":cases", ":coverage", ":goldens"])

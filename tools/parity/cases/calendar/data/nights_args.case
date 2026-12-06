@@ -1,0 +1,133 @@
+case nights-args
+at 1760000000
+# Blocks of old caltool_find_args and caltool_args tests (ruling BB1): the same calls on the nights seed (brands Party Hall and Garden Stage).
+# caltool_find_args/arguments_that_are_not_an_object_are_refused
+call token:caller01 find_events [1]
+# expect arguments must be an object
+call token:caller01 find_events null
+call token:caller01 find_events "2026-12-04"
+# caltool_find_args/an_unknown_argument_names_the_six_arguments
+call token:caller01 find_events {"day":"2026-12-04"}
+# expect unknown argument; the arguments are date, from_date, to_date, brand, series_id and offset
+call token:caller01 find_events {"date":"2026-12-04","series":"Twin"}
+# expect unknown argument; the arguments are date, from_date, to_date, brand, series_id and offset
+call token:caller01 find_events {"day":1,"date":"bad"}
+# expect unknown argument; the arguments are date, from_date, to_date, brand, series_id and offset
+# caltool_find_args/date_with_a_range_argument_is_refused
+call token:caller01 find_events {"date":"2026-12-04","to_date":"2026-12-05"}
+# expect give either date or from_date and to_date, not both
+call token:caller01 find_events {"date":"2026-12-04","from_date":"2026-12-05"}
+call token:caller01 find_events {"date":7,"from_date":"x","to_date":"y"}
+# caltool_find_args/no_night_at_all_is_refused
+call token:caller01 find_events {}
+# expect give date, or from_date and to_date
+call token:caller01 find_events {"brand":"Party Hall"}
+# caltool_find_args/half_a_range_is_refused
+call token:caller01 find_events {"from_date":"2026-12-04"}
+# expect from_date and to_date go together
+call token:caller01 find_events {"to_date":"2026-12-04"}
+# caltool_find_args/a_date_that_is_not_a_date_is_refused
+call token:caller01 find_events {"date":"4.12.2026"}
+# expect date must be a date as YYYY-MM-DD
+call token:caller01 find_events {"date":"2026-02-29"}
+call token:caller01 find_events {"date":20261204}
+call token:caller01 find_events {"date":null}
+# caltool_find_args/range_dates_are_checked_from_date_first
+call token:caller01 find_events {"from_date":"2026-13-01","to_date":"2026-12-05"}
+# expect from_date must be a date as YYYY-MM-DD
+call token:caller01 find_events {"from_date":"2026-13-01","to_date":"bad"}
+call token:caller01 find_events {"from_date":"2026-12-04","to_date":"12/05"}
+# expect to_date must be a date as YYYY-MM-DD
+call token:caller01 find_events {"from_date":"2026-12-04","to_date":5}
+# caltool_find_args/a_range_that_ends_before_it_starts_is_refused
+call token:caller01 find_events {"from_date":"2026-12-05","to_date":"2026-12-04"}
+# expect to_date must not be before from_date
+# caltool_find_args/sixty_two_nights_are_accepted_and_sixty_three_refused
+call token:caller01 find_events {"from_date":"2026-01-01","to_date":"2026-03-04"}
+# expect the range is at most 62 nights
+call token:caller01 find_events {"from_date":"2026-01-01","to_date":"2026-03-03"}
+# expect 0 events on the nights 2026-01-01 to 2026-03-03 (local time).\n
+call token:caller01 find_events {"from_date":"2026-11-01","to_date":"2027-01-01"}
+# expect # events on the nights 2026-11-01 to 2027-01-01 (local time).\n
+call token:caller01 find_events {"from_date":"2026-11-01","to_date":"2027-01-02"}
+# expect the range is at most 62 nights
+# caltool_find_args/a_bad_brand_is_refused
+call token:caller01 find_events {"date":"2026-12-04","brand":3}
+# expect brand must be a string
+call token:caller01 find_events {"date":"2026-12-04","brand":"Nobody"}
+# expect unknown brand
+call token:caller01 find_events {"date":"2026-12-04","brand":""}
+# caltool_find_args/a_bad_series_is_refused
+call token:caller01 find_events {"date":"2026-12-04","series_id":7}
+# expect series_id must be a string
+call token:caller01 find_events {"date":"2026-12-04","series_id":"Nothing"}
+# expect unknown series
+call token:caller01 find_events {"date":"2026-12-04","series_id":""}
+call token:caller01 find_events {"date":"2026-12-04","series_id":"5e000000-0000-0000-0000-00000000000"}
+# caltool_find_args/a_name_that_two_series_share_needs_the_id
+call token:caller01 find_events {"date":"2026-12-04","series_id":"TWIN"}
+# expect more than one series has that name; give its id
+call token:caller01 find_events {"date":"2026-12-04","series_id":"5e000000-0000-0000-0000-000000000003"}
+# expect 0 events on the night of 2026-12-04 (local time).\n
+# caltool_find_args/a_bad_offset_is_refused
+call token:caller01 find_events {"date":"2026-12-04","offset":-1}
+# expect offset must be an integer, 0 or more
+call token:caller01 find_events {"date":"2026-12-04","offset":1.5}
+call token:caller01 find_events {"date":"2026-12-04","offset":"2"}
+call token:caller01 find_events {"date":"2026-12-04","offset":null}
+# caltool_find_args/checks_run_nights_then_brand_then_series_then_offset
+call token:caller01 find_events {"date":"bad","brand":"Nobody"}
+# expect date must be a date as YYYY-MM-DD
+call token:caller01 find_events {"date":"2026-12-04","brand":"Nobody","series_id":7}
+# expect unknown brand
+call token:caller01 find_events {"date":"2026-12-04","series_id":"Nothing","offset":-1}
+# expect unknown series
+# caltool_args/limit_zero_is_rejected
+call token:caller01 list_upcoming_events {"limit":0}
+# expect limit must be an integer from 1 to 50
+# caltool_args/limit_fifty_one_is_rejected
+call token:caller01 list_upcoming_events {"limit":51}
+# expect limit must be an integer from 1 to 50
+# caltool_args/negative_limit_is_rejected
+call token:caller01 list_upcoming_events {"limit":-3}
+# expect limit must be an integer from 1 to 50
+# caltool_args/limit_given_as_a_string_is_rejected
+call token:caller01 list_upcoming_events {"limit":"5"}
+# expect limit must be an integer from 1 to 50
+# caltool_args/limit_with_a_fraction_is_rejected
+call token:caller01 list_upcoming_events {"limit":2.5}
+# expect limit must be an integer from 1 to 50
+# caltool_args/limit_null_and_bool_are_rejected
+call token:caller01 list_upcoming_events {"limit":null}
+# expect limit must be an integer from 1 to 50
+call token:caller01 list_upcoming_events {"limit":true}
+# caltool_args/limits_one_and_fifty_are_accepted
+call token:caller01 list_upcoming_events {"limit":1}
+# expect "count":1,"events":[{"name":"~","start_utc":"~","end_utc":"~","brand":"~","kind":"~","sold_out":~}]}
+call token:caller01 list_upcoming_events {"limit":50}
+# expect "count":#,"events":[
+# caltool_args/unknown_brand_is_a_tool_error
+call token:caller01 list_upcoming_events {"brand":"No Such Brand"}
+# expect unknown brand
+call token:caller01 list_upcoming_events {"brand":""}
+call token:caller01 list_upcoming_events {"brand":"Party Hal"}
+# caltool_args/brand_that_is_not_a_string_is_a_tool_error
+call token:caller01 list_upcoming_events {"brand":1}
+# expect brand must be a string
+call token:caller01 list_upcoming_events {"brand":null}
+# caltool_args/arguments_that_are_not_an_object_are_a_tool_error
+call token:caller01 list_upcoming_events []
+# expect arguments must be an object
+call token:caller01 list_upcoming_events 5
+call token:caller01 list_upcoming_events "limit"
+call token:caller01 list_upcoming_events null
+# caltool_args/unknown_argument_is_a_tool_error
+call token:caller01 list_upcoming_events {"limits":5}
+# expect unknown argument; the arguments are limit and brand
+call token:caller01 list_upcoming_events {"limit":5,"Brand":"Party Hall"}
+# caltool_args/null_or_empty_arguments_are_accepted
+call token:caller01 list_upcoming_events {}
+# expect "count":#,"events":[
+# caltool_args/both_arguments_together_are_accepted
+call token:caller01 list_upcoming_events {"limit":5,"brand":"party hall"}
+# expect "count":5,"events":[

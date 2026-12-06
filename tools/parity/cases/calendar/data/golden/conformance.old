@@ -1,0 +1,22 @@
+== calendar-conformance transcript
+case calendar-conformance
+1 0 {"now_utc":"2025-10-09T08:53:20Z","count":1,"events":[{"name":"Conformance Night","start_utc":"2028-01-15T20:00:00Z","end_utc":"2028-01-16T04:00:00Z","brand":"Testclub","kind":"party","sold_out":false,"url":"https://club.example.com/e/conformance-night"}]}
+2 0 1 event on the night of 2028-01-15 (local time).\n2028-01-15 22:00-06:00 Conformance Night | series: Conformance Series (00000000-0000-0000-0000-0000c0f05e51) | status: published | id: 00000000-0000-0000-0000-0000c0f0e001\n
+3 0 1 series.\nConformance Series | upcoming: 1 | id: 00000000-0000-0000-0000-0000c0f05e51\n
+4 0 1 event on the nights 2028-01-15 to 2028-01-15 (local time).\n2028-01-15 22:00-06:00 Conformance Night | series: Conformance Series (00000000-0000-0000-0000-0000c0f05e51) | status: published | id: 00000000-0000-0000-0000-0000c0f0e001\n
+5 1 unknown brand
+6 0 {"now_utc":"2025-10-09T08:53:20Z","count":1,"events":[{"name":"Conformance Night","start_utc":"2028-01-15T20:00:00Z","end_utc":"2028-01-16T04:00:00Z","brand":"Testclub","kind":"party","sold_out":false,"url":"https://club.example.com/e/conformance-night"}]}
+7 0 1 event on the night of 2028-01-15 (local time).\n2028-01-15 22:00-06:00 Conformance Night | series: Conformance Series (00000000-0000-0000-0000-0000c0f05e51) | status: published | id: 00000000-0000-0000-0000-0000c0f0e001\n
+8 0 1 series.\nConformance Series | upcoming: 1 | id: 00000000-0000-0000-0000-0000c0f05e51\n
+== calendar-conformance dump
+calendar.brand brand=1 name="Testclub" url_base="https://club.example.com/e/"
+calendar.event id=000000000000000000000000c0f0e001 start=1831579200 end=1831608000 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="Conformance Night" slug="conformance-night" series=000000000000000000000000c0f05e51
+calendar.series id=000000000000000000000000c0f05e51 name="Conformance Series"
+calendar.counts events=1 series=1 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.counts people=1 rejected=0
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1

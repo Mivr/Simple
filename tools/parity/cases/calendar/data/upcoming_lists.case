@@ -1,0 +1,107 @@
+case upcoming-lists
+at 1779999999
+# Blocks of old caltool_list tests (ruling BB1). The upcoming seed holds the old fixtures in windows of time: the case clock moves to the window of each block.
+# In an expectation # is a run of digits and ~ a run of characters that are not a backslash.
+# caltool_list/default_limit_is_twenty
+call token:caller01 list_upcoming_events {}
+# expect "count":20,"events":[
+call token:caller01 list_upcoming_events {"brand":"party hall"}
+# expect "count":20,"events":[
+# caltool_list/limit_fifty_returns_fifty
+call token:caller01 list_upcoming_events {"limit":50}
+# expect "count":50,"events":[
+# caltool_list/fewer_events_than_the_limit
+call token:caller01 list_upcoming_events {"limit":50,"brand":"Small House"}
+# expect "count":3,"events":[
+# caltool_list/brand_filter_and_limit_work_together
+call token:caller01 list_upcoming_events {"brand":"Party Hall","limit":4}
+# expect "count":4,"events":[
+# caltool_list/events_come_in_cal_upcoming_order
+at 1780006999
+call token:caller01 list_upcoming_events {"limit":5}
+# expect "count":5,"events":[{"name":"First",
+# expect {"name":"A",
+# expect {"name":"B",
+# expect {"name":"C",
+# expect {"name":"Last",
+# caltool_list/limit_one_returns_the_first_event
+at 1780013999
+call token:caller01 list_upcoming_events {"limit":1}
+# expect "count":1,"events":[{"name":"Earlier",
+# caltool_list/past_event_is_excluded_and_one_ending_now_is_included
+at 1780021500
+call token:caller01 list_upcoming_events {"limit":2}
+# expect "count":2,"events":[{"name":"Ends now",
+# expect {"name":"Ahead",
+# caltool_list/only_published_events_are_listed
+at 1780027999
+call token:caller01 list_upcoming_events {"limit":1}
+# expect "count":1,"events":[{"name":"Public",
+# caltool_list/brand_filter_ignores_letter_case
+at 1780034999
+call token:caller01 list_upcoming_events {"brand":"pARTY hALL","limit":10}
+# expect {"name":"Party only",
+call token:caller01 list_upcoming_events {"brand":"QUIET ROOM","limit":10}
+# expect {"name":"Quiet one",
+# caltool_list/brand_filter_matches_a_co_organizer
+call token:caller01 list_upcoming_events {"brand":"quiet room","limit":2}
+# expect "count":2,"events":[{"name":"Shared night","start_utc":"~","end_utc":"~","brand":"Party Hall",
+# caltool_list/every_field_of_an_event_is_reported
+at 1780041999
+call token:caller01 list_upcoming_events {"limit":1}
+# expect "count":1,"events":[{"name":"Spring social","start_utc":"~","end_utc":"~","brand":"Party Hall","kind":"social","sold_out":true,"url":"https://events.example/e/spring"}]}
+# caltool_list/kind_values_are_none_party_social_education
+at 1780048999
+call token:caller01 list_upcoming_events {"limit":4}
+# expect "kind":"none"
+# expect "kind":"party"
+# expect "kind":"social"
+# expect "kind":"education"
+# caltool_list/sold_out_is_a_boolean_in_both_states
+at 1780055999
+call token:caller01 list_upcoming_events {"limit":2}
+# expect {"name":"Full","start_utc":"~","end_utc":"~","brand":"Party Hall","kind":"party","sold_out":true}
+# expect {"name":"Open","start_utc":"~","end_utc":"~","brand":"Party Hall","kind":"party","sold_out":false}
+# caltool_list/url_is_omitted_without_slug_or_without_url_base
+at 1780062999
+call token:caller01 list_upcoming_events {"limit":3}
+# expect {"name":"A","start_utc":"~","end_utc":"~","brand":"Party Hall","kind":"party","sold_out":false,"url":"https://events.example/e/slug-a"}
+# expect {"name":"B","start_utc":"~","end_utc":"~","brand":"Party Hall","kind":"party","sold_out":false}
+# expect {"name":"C","start_utc":"~","end_utc":"~","brand":"Quiet Room","kind":"party","sold_out":false}
+# caltool_list/a_full_url_base_and_slug_fit
+call token:caller01 list_upcoming_events {"limit":4}
+# expect "brand":"Wide Brand","kind":"party","sold_out":false,"url":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbssssssssssssssssssssssssssssssssssssssssssssssssssssssss"}
+# caltool_list/event_of_an_unset_brand_has_an_empty_brand_and_no_url
+call token:caller01 list_upcoming_events {"limit":5}
+# expect {"name":"Orphan","start_utc":"~","end_utc":"~","brand":"","kind":"party","sold_out":false}
+# caltool_text/quotes_backslashes_and_newlines_are_escaped
+at 1780069999
+call token:caller01 list_upcoming_events {"limit":5}
+# expect {"name":"Say \\"hi\\" \\\\ back\\u000aline\\u0009tab"
+# caltool_text/non_ascii_names_pass_through_as_utf8
+call token:caller01 list_upcoming_events {"limit":5}
+# expect {"name":"Café Нощ € 🎵"
+# caltool_text/a_full_name_without_a_terminator_is_read_whole
+call token:caller01 list_upcoming_events {"limit":5}
+# expect {"name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+# caltool_text/a_full_name_followed_by_other_fields_does_not_leak_them
+call token:caller01 list_upcoming_events {"limit":5}
+# expect "url":"https://events.example/e/slug"}
+# caltool_text/a_short_name_stops_at_the_first_nul
+call token:caller01 list_upcoming_events {"limit":5}
+# expect {"name":"AB"
+# caltool_text/an_empty_name_is_an_empty_string
+call token:caller01 list_upcoming_events {"limit":5}
+# expect {"name":""
+# caltool_text/a_brand_name_with_escapes_and_non_ascii_is_reported
+at 1780076999
+call token:caller01 list_upcoming_events {"limit":3}
+# expect "brand":"Café \\"Two\\""
+# caltool_text/the_brand_filter_matches_non_ascii_names_byte_for_byte
+call token:caller01 list_upcoming_events {"brand":"CAFé"}
+# expect "count":1,"events":[{"name":"x","start_utc":"~","end_utc":"~","brand":"Café"
+call token:caller01 list_upcoming_events {"brand":"CAFÉ"}
+# expect unknown brand
+# caltool_text/a_full_28_byte_brand_name_is_matched_whole
+call token:caller01 list_upcoming_events {"brand":"qqqqqqqqqqqqqqqqqqqqqqqqqqqq"}
+# expect "brand":"qqqqqqqqqqqqqqqqqqqqqqqqqqqq"
