@@ -135,6 +135,9 @@ extern const ev_catalog stock_catalog;
 extern const ev_catalog money_catalog;
 extern const ev_catalog bank_catalog;
 extern const ev_catalog counts_noted_catalog;
+extern const ev_entry counts_blank_entry;
+extern const ev_catalog counts_blank_catalog;
+extern const ev_catalog kiosk_foreign_blank_catalog;
 extern const ev_catalog kiosk_foreign_noted_catalog;
 extern const ev_catalog chain_catalog;
 

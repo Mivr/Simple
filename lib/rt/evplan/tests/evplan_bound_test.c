@@ -109,27 +109,11 @@ static void t_budget_finding_names_bound_and_limit(ctest_t *test) {
     CHECK_EQ_U64(test, evplan_step_bound(box_plan(), LEDGER_MONEY, BANK_PAID, false), 1008);
 }
 
-static const ev_entry blank_entry = {.name = "counts.blank", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY};
-
-static const ev_entry *const blank_counts_entries[] = {
-    &counts_add_entry, &counts_added_entry, &counts_refused_entry, &roll_present_entry, &blank_entry};
-
-static const ev_entry *const blank_foreign_entries[] = {
-    &counts_add_entry, &counts_added_entry, &counts_refused_entry, &blank_entry};
-
-static const ev_catalog *const blank_libraries[] = {&roll_library};
-
-static const ev_catalog blank_counts_catalog = {.name = "tally.counts", .scope = 1, .entries = blank_counts_entries,
-                                                .entry_count = 5, .libraries = blank_libraries, .library_count = 1};
-
-static const ev_catalog blank_foreign_catalog = {.name = "kiosk.foreign", .scope = EV_SCOPE_FOREIGN,
-                                                 .entries = blank_foreign_entries, .entry_count = 4};
-
 static kit_app *blank_demo(const ev_entry *routed) {
     kit_app *kit = kit_demo();
     ev_system *kiosk = kit_system(kit, DEMO_KIOSK);
-    kit_subsystem(kit, DEMO_TALLY, 0)->catalog = routed == &blank_entry ? &blank_counts_catalog : &counts_noted_catalog;
-    kiosk->foreign = routed == &blank_entry ? &blank_foreign_catalog : &kiosk_foreign_noted_catalog;
+    kit_subsystem(kit, DEMO_TALLY, 0)->catalog = routed == &counts_blank_entry ? &counts_blank_catalog : &counts_noted_catalog;
+    kiosk->foreign = routed == &counts_blank_entry ? &kiosk_foreign_blank_catalog : &kiosk_foreign_noted_catalog;
     kit->copies[DEMO_KIOSK].inputs[1] = (ev_kind_ref){FOREIGN_COUNTS_NOTED, routed};
     kiosk->input_count = 2;
     kit->routes[4] = (ev_route){DEMO_KIOSK, FOREIGN_COUNTS_NOTED, DEMO_TALLY, COUNTS_NOTED, routed, false};
@@ -138,7 +122,7 @@ static kit_app *blank_demo(const ev_entry *routed) {
 }
 
 static void t_a_routed_kind_without_payload_reserves_a_whole_reference(ctest_t *test) {
-    kit_app *kit = blank_demo(&blank_entry);
+    kit_app *kit = blank_demo(&counts_blank_entry);
     kit_system(kit, DEMO_TALLY)->step_bytes = 336;
     expect_result(test, &kit->application, EVWIRE_STRICT, EVPLAN_OK);
     CHECK_EQ_U64(test, evplan_kind_of(box_plan(), DEMO_TALLY, COUNTS_NOTED)->bound, 48);
