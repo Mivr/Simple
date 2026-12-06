@@ -17,9 +17,10 @@ view and passed in: `bankbook_account_label`, `fiscal_device_label`, `fiscal_rep
 - `books_labels_vendor_word`, `books_labels_register_word`, `books_labels_kind_word`: the words of a plain number; anything past
   the table is "other", and every kind but VAT (2) is "payments".
 - `books_labels_invoice_kind_word`: the purchase kind as the old export wrote it ("invoice", "credit_note", "debit_note",
-  "proforma"); 0 and anything past the table are empty. Used by `view_export`. The same names live in
-  `systems/money/invoices/invoices_lines`, a helper of the invoices subsystem that the books may not use (evborders
-  "helper-used-outside"); the one-place fix is to move the names into the shared `money_invoices`, outside this task's paths.
+  "proforma"); 0 and anything past the table are empty. Used by `view_export`. The names are
+  held once, in `money_invoices_kind_name` of the shared `money_invoices` (T705a, ruling BU2); this function keeps its own
+  contract: an empty text with a non-NULL pointer for kind 0 and for any kind past the table (the shared function gives a
+  NULL pointer and length 0 for both).
 - `books_labels_put_rate`: a VAT rate in hundredths as "20.00".
 - `books_labels_put_held`: the both-held text of one kind: the kind word, then the reports joined with " and " ("printed (journal)",
   "printed (file N[, checked][, N figure(s) to check])", "Z sum Z a-b (n)", "Z sum, no Z reports", each with " in BGN" for lev),

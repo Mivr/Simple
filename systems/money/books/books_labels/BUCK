@@ -6,6 +6,7 @@ c_library(
     headers = ["books_labels.h"],
     deps = [
         "//lib/view/words:words",
+        "//systems/money/shared/money_invoices:money_invoices",
     ],
     exported_deps = [
         "//lib/base/core:core",

@@ -225,5 +225,6 @@ size_t money_invoices_waiting(const money_invoices_slice *slice, bool include_un
 size_t money_invoices_of_request(const money_invoices_slice *slice, uint32_t request, uint32_t *ids, size_t capacity);
 size_t money_invoices_of_ledger_entry(const money_invoices_slice *slice, uint32_t entry, uint32_t *ids, size_t capacity);
 bool money_invoices_space_of(const money_invoices_slice *slice, money_invoices_space *space);
+core_str_t money_invoices_kind_name(uint8_t kind);
 
 #endif

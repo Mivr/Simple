@@ -9,6 +9,8 @@
 #include "lib/view/argtext/argtext.h"
 #include "systems/money/invoices/invoices_ask/src/invoices_ask_glue.h"
 
+enum { INVOICES_ASK_KIND_ROOM = 8 };
+
 typedef enum {
     INVOICES_ASK_SHAPE_TEXT,
     INVOICES_ASK_SHAPE_EIK,
@@ -77,9 +79,7 @@ const char *const invoices_ask_field_names[INVOICES_FIELDS] = {
     "currency",      "payment_method", "document_kind",     "paid_on_document"};
 
 static const char *const invoices_ask_method_words[] = {"bank_transfer", "card", "cash", "other"};
-static const char *const invoices_ask_kind_words[] = {"invoice", "credit_note", "debit_note", "proforma"};
 static const args_keys invoices_ask_methods = {.names = invoices_ask_method_words, .count = 4};
-static const args_keys invoices_ask_kinds = {.names = invoices_ask_kind_words, .count = 4};
 
 static const invoices_ask_currency_row invoices_ask_currencies[] = {
     {"EUR", 978}, {"BGN", 975}, {"USD", 840}, {"GBP", 826}, {"CHF", 756}, {"RON", 946}, {"PLN", 985},
@@ -138,6 +138,16 @@ static args_rc invoices_ask_pick(args_reader *reader, const args_field *field, c
     return given;
 }
 
+static args_rc invoices_ask_kind(args_reader *reader, const args_field *field, uint8_t *value) {
+    const char *words[INVOICES_ASK_KIND_ROOM];
+    args_keys kinds = {.names = words, .count = 0};
+    for (uint8_t kind = 1; kind <= INVOICES_ASK_KIND_ROOM && money_invoices_kind_name(kind).len > 0; kind++) {
+        words[kinds.count] = money_invoices_kind_name(kind).ptr;
+        kinds.count++;
+    }
+    return invoices_ask_pick(reader, field, &kinds, value);
+}
+
 static args_rc invoices_ask_flag(args_reader *reader, const args_field *field, uint8_t *flags) {
     bool paid = false;
     args_rc given = args_bool(reader, field, &paid);
@@ -154,7 +164,7 @@ static args_rc invoices_ask_parse(args_reader *reader, invoices_ask_values *valu
         return invoices_ask_amount(reader, &row->field, &values->cents[field - MONEY_INVOICES_FIELD_NET]);
     case INVOICES_ASK_SHAPE_CURRENCY: return invoices_ask_currency(reader, &row->field, &values->currency);
     case INVOICES_ASK_SHAPE_METHOD: return invoices_ask_pick(reader, &row->field, &invoices_ask_methods, &values->method);
-    case INVOICES_ASK_SHAPE_KIND: return invoices_ask_pick(reader, &row->field, &invoices_ask_kinds, &values->kind);
+    case INVOICES_ASK_SHAPE_KIND: return invoices_ask_kind(reader, &row->field, &values->kind);
     case INVOICES_ASK_SHAPE_FLAG: return invoices_ask_flag(reader, &row->field, &values->flags);
     default: return invoices_ask_word(reader, row, values->clearing != 0u, &values->words[field - 1u]);
     }
