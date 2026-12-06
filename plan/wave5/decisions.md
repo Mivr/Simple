@@ -2861,3 +2861,20 @@ to be fixed or exempted by the owner, as any other code's.
 - **For T691a (the convert check on a real-size log):** the old notes slice keeps a note for a second `done` of the
   same notification (which the list ignores); the new list does not. A real log should not have one; if the real
   dump shows it, it is this old defect, to be added to port.md Appendix B, not fixed in the new code.
+
+## Notes from T701a
+
+- `lib/view/words` (ruling BU2) is the one formatter library of replies: date, month, time, clock, hours and minutes,
+  count, euro, signed amount, code/sum/money (booktool) and money with a blank code (closetool, two functions because
+  the old texts differ), UUID, cents as text. Every listed view uses it (plus sync_view, bank_ask, ask_labour,
+  ask_shifts); 1,479 lines of private copies removed for a 224-line library. Kept apart because their output differs
+  from every library form: card money, shifts pay, the unclamped day copies (reservations, ask_shifts), calendar's own
+  clock, the arrival clock, the weekday tables, invtool's money form (in `invoices_lines`). A view that held a lower
+  instant bound keeps it in a one-line wrapper, with a test that its output equals the library's for every input.
+- One byte of a value cell in the reply builder (the cell's key, ignored by the text renderer) now names the
+  amount's key where a view wrote the currency code under a second key: the stored `call.reply` tail differs in that
+  byte; the text is the same.
+- Mutation: view_status's `noun` and `clamp` and invoices_lines' `singular` mutants moved to `lib/view/words`'
+  script (its README table says which covers which).
+- T701b switches the views merged with private copies since (view_pnl, view_devices) and those in flight (view_export,
+  view_requests).
