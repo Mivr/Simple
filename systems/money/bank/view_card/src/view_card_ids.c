@@ -2,7 +2,7 @@
 
 #include "systems/money/bank/view_card/src/view_card_glue.h"
 
-enum { UUID_BYTES = 36, FIRST_DASH_BEFORE = 4, SECOND_DASH_BEFORE = 6, THIRD_DASH_BEFORE = 8, FOURTH_DASH_BEFORE = 10 };
+enum { UUID_BYTES = 36, ACCOUNT_BYTES = 40, FIRST_DASH_BEFORE = 4, SECOND_DASH_BEFORE = 6, THIRD_DASH_BEFORE = 8, FOURTH_DASH_BEFORE = 10 };
 
 static const char view_card_hex_digits[] = "0123456789abcdef";
 
@@ -19,6 +19,12 @@ void view_card_put_uuid(rows *builder, const uint8_t identity[BANK_ID_BYTES]) {
         shown[length++] = view_card_hex_digits[identity[index] >> 4];
         shown[length++] = view_card_hex_digits[identity[index] & 0x0Fu];
     }
+    rows_text(builder, VIEW_CARD_KEY_ID, (core_str_t){shown, length});
+}
+
+void view_card_put_account(rows *builder, const uint8_t account[BANK_ID_BYTES]) {
+    char shown[ACCOUNT_BYTES];
+    size_t length = wallet_id_to_text(account, shown, sizeof shown);
     rows_text(builder, VIEW_CARD_KEY_ID, (core_str_t){shown, length});
 }
 

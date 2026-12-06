@@ -25,16 +25,21 @@ static bool fold_bytes(const ev_selector *selector, void *state, uint16_t kind, 
     return true;
 }
 
-static bool fold_with_tail(const ev_selector *selector, void *state, uint16_t kind, const void *fixed, const char *tail) {
+typedef struct {
+    const ev_selector *selector;
+    void *state;
+} fold_target;
+
+static bool fold_with_tail(const fold_target *target, uint16_t kind, const void *fixed, const char *tail) {
     static _Alignas(8) unsigned char payload[FOLD_BYTES];
-    const ev_fold *fold = fold_of(selector, kind);
+    const ev_fold *fold = fold_of(target->selector, kind);
     size_t length = strlen(tail);
     ev_head head = {.len = fold == NULL ? 0u : fold->least + (uint32_t)length, .kind = kind, .seq = 1,
                     .time_us = rqb_now() * MICROSECONDS};
     if (fold == NULL || head.len > sizeof payload) return false;
     memcpy(payload, fixed, fold->least);
     memcpy(payload + fold->least, tail, length);
-    fold->fold(state, &head, payload);
+    fold->fold(target->state, &head, payload);
     return true;
 }
 
@@ -86,7 +91,8 @@ bool rqb_add(const rqb_new *made) {
     added.reason_len = (uint16_t)strlen(made->reason);
     added.iban_len = (uint8_t)strlen(made->iban);
     memcpy(added.iban, made->iban, added.iban_len);
-    return fold_with_tail(&money_bank_module.selectors[0], rqb_bank(), BANK_PAYREQ_ADDED, &added, made->reason);
+    fold_target target = {&money_bank_module.selectors[0], rqb_bank()};
+    return fold_with_tail(&target, BANK_PAYREQ_ADDED, &added, made->reason);
 }
 
 bool rqb_request(uint32_t person, const char *iban, int32_t cents, const char *due) {
@@ -111,7 +117,8 @@ bool rqb_cancel(uint32_t request, uint32_t person) {
 
 bool rqb_reason_set(uint32_t request, const char *text) {
     bank_payreq_reason_set set = {.request = request, .text_bytes = (uint16_t)strlen(text)};
-    return fold_with_tail(&payreq_module.selectors[1], rqb_reasons(), BANK_PAYREQ_REASON_SET, &set, text);
+    fold_target target = {&payreq_module.selectors[1], rqb_reasons()};
+    return fold_with_tail(&target, BANK_PAYREQ_REASON_SET, &set, text);
 }
 
 uint32_t rqb_invoice(int32_t gross_cents, uint8_t kind) {

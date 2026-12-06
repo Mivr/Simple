@@ -9,6 +9,7 @@
 enum { REQUESTS = 56, BUDGET = 24000, RESERVE = 128, BASE = 100, PAD_MAX = 40 };
 
 static const char long_friendly[] = "Friendly name of the beneficiary number one, 52 chr";
+static const char person_name[] = "Ana Petrova-Ivanova-Kolev-Georgieva-Dimitrova-Stoyanova-Long";
 static const char long_name[] = "Registered name of the beneficiary, long, 52 chars!!";
 
 static size_t count_of(const char *text, const char *needle) {
@@ -29,7 +30,8 @@ static size_t line_length_of(const char *text, const char *needle) {
 static bool seed(const uint32_t *pads) {
     char reason[BASE + PAD_MAX + 1];
     rqb_new made = {.person = RQB_ANA, .iban = rqb_ice_iban, .due = "2026-12-05", .reason = reason, .cents = 1000};
-    if (!rqb_open() || !rqb_person(RQB_ANA, "Ana Petrova-Ivanova-Kolev-Georgieva-Dimitrova-Stoyanova-Long") || !rqb_payee(rqb_ice_id, rqb_ice_iban, long_friendly, long_name)) {
+    if (!rqb_open() || !rqb_person(RQB_ANA, person_name) ||
+        !rqb_payee(rqb_ice_id, rqb_ice_iban, long_friendly, long_name)) {
         return false;
     }
     for (uint32_t index = 0; index < REQUESTS; index++) {

@@ -38,19 +38,19 @@ bool rqm_closed_valid(const rqm_state *state, const bank_answered_requests *answ
     return tool == VIEW_REQUESTS_TOOL_CANCEL || day_ok(answered->paid_day);
 }
 
+static bool plain_refusal(uint8_t refusal) {
+    return refusal == BANK_REFUSAL_BENEFICIARY_GONE || refusal == BANK_REFUSAL_INVOICE_PAID || refusal == BANK_REFUSAL_INVOICE_IN_REQUEST ||
+           refusal == BANK_REFUSAL_INVOICE_NOT_PAYABLE || refusal == BANK_REFUSAL_INVOICE_NO_IBAN || refusal == BANK_REFUSAL_LIST_FULL;
+}
+
 bool rqm_request_refusal_valid(const bank_answered_requests *answered, core_str_t tail) {
-    switch (answered->refusal) {
-    case BANK_REFUSAL_NONE:
-    case BANK_REFUSAL_NOT_VALID: return tail.len == 0u && reason_ok(answered->module_reason);
-    case BANK_REFUSAL_INVOICE_OTHER_IBAN: return tail.len >= 1u && tail.len <= BANK_IBAN_MAX && answered->iban_len <= BANK_IBAN_MAX;
-    case BANK_REFUSAL_BENEFICIARY_GONE:
-    case BANK_REFUSAL_INVOICE_PAID:
-    case BANK_REFUSAL_INVOICE_IN_REQUEST:
-    case BANK_REFUSAL_INVOICE_NOT_PAYABLE:
-    case BANK_REFUSAL_INVOICE_NO_IBAN:
-    case BANK_REFUSAL_LIST_FULL: return tail.len == 0u;
-    default: return false;
+    if (answered->refusal == BANK_REFUSAL_NONE || answered->refusal == BANK_REFUSAL_NOT_VALID) {
+        return tail.len == 0u && reason_ok(answered->module_reason);
     }
+    if (answered->refusal == BANK_REFUSAL_INVOICE_OTHER_IBAN) {
+        return tail.len >= 1u && tail.len <= BANK_IBAN_MAX && answered->iban_len <= BANK_IBAN_MAX;
+    }
+    return tail.len == 0u && plain_refusal(answered->refusal);
 }
 
 bool rqm_close_refusal_valid(const bank_answered_requests *answered) {

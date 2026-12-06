@@ -142,17 +142,16 @@ static void view_requests_put_block_beneficiary(rows *builder, const view_reques
     rows_literal(builder, "\n");
 }
 
-void view_requests_put_pay_block(rows *builder, const view_requests_subject *subject, core_str_t iban, int64_t cents,
-                                 core_str_t reason) {
+void view_requests_put_pay_block(rows *builder, const view_requests_subject *subject, const view_requests_pay *pay) {
     rows_begin(builder, BANK_LINES_SHAPE_LINE);
-    view_requests_put_block_beneficiary(builder, subject, iban);
+    view_requests_put_block_beneficiary(builder, subject, pay->iban);
     rows_literal(builder, "  Amount: ");
-    bank_lines_put_eur(builder, cents);
+    bank_lines_put_eur(builder, pay->cents);
     rows_literal(builder, "\n  Reason: ");
-    if (reason.len == 0u) {
+    if (pay->reason.len == 0u) {
         rows_literal(builder, "(reason incomplete)\n");
         return;
     }
-    rows_text(builder, BANK_LINES_KEY_NOTE, reason);
+    rows_text(builder, BANK_LINES_KEY_NOTE, pay->reason);
     rows_literal(builder, "\n");
 }

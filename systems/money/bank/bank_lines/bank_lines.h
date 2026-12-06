@@ -4,7 +4,6 @@
 #include <stdint.h>
 
 #include "lib/view/rows/rows.h"
-#include "systems/money/bank/catalog/bank_catalog.h"
 
 enum { BANK_LINES_SHAPE_HEAD = 1, BANK_LINES_SHAPE_LINE = 2, BANK_LINES_SHAPE_TEXT = 3 };
 
@@ -38,7 +37,6 @@ void bank_lines_put_date(rows *builder, int64_t day);
 void bank_lines_put_time(rows *builder, int64_t utc);
 void bank_lines_put_money(rows *builder, int64_t cents, uint16_t currency);
 void bank_lines_put_eur(rows *builder, int64_t cents);
-void bank_lines_put_account(rows *builder, const uint8_t account[BANK_ID_BYTES]);
 void bank_lines_put_not_shown(rows *builder, uint64_t not_shown, uint64_t next_offset);
 
 #endif

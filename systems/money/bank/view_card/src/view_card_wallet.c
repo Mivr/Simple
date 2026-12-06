@@ -38,7 +38,7 @@ static void view_card_put_balance(rows *builder, const bank_wallet_balance *bala
 static void view_card_put_payee_line(rows *builder, const wallet_payee *payee) {
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     rows_literal(builder, "- beneficiary_id ");
-    bank_lines_put_account(builder, payee->account);
+    view_card_put_account(builder, payee->account);
     rows_literal(builder, " | ");
     view_card_put_text_or_dash(builder, VIEW_CARD_KEY_NAME, wallet_payee_friendly(payee));
     rows_literal(builder, " | ");

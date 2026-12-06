@@ -10,8 +10,6 @@ c_library(
     ],
     exported_deps = [
         "//lib/view/rows:rows",
-        "//systems/money/bank/catalog:catalog",
-        "//systems/money/bank/wallet:wallet",
     ],
     visibility = ["PUBLIC"],
 )

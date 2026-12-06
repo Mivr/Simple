@@ -22,6 +22,8 @@ typedef struct {
 static const char *const names[] = {"", "Ana Petrova", "Boris Kolev", "x|y\x01\x7f\xff", "A very long name of a person who works here and is listed"};
 static const char *const labels[] = {"", "Ice supplier", "Sound rental", "\x01\x7f\xff abc", "A very long friendly name of a beneficiary 12345"};
 static const char *const reasons[] = {"Ice", "Sound rental for the night", "\x01 tab\there \x7f\xc3\xa9\xff", "pipe | and | bars"};
+static const char heavy_reason[] =
+    "A reason that is long enough to fill a good part of the line budget, repeated twice: A reason that is long enough to fill a good part of it!";
 static const char *const dates[] = {"2026-11-27", "2026-11-30", "2026-12-01", "2026-12-05", "2027-01-15"};
 static const int64_t wide[] = {0, 1, -1, INT64_MAX, INT64_MIN, 86400000000, INT32_MAX, INT32_MIN};
 static const int32_t amounts[] = {1, 100, 1250, 9000, 10000000, 10000001, INT32_MAX, INT32_MIN, 0, -5};
@@ -81,7 +83,7 @@ static void seed_request(cursor *source, uint32_t slot, bool heavy) {
                     .reason = reasons[next_pick(source, 4)], .cents = amounts[next_pick(source, 5)]};
     if (heavy) made.person = 1;
     if (heavy) made.cents = 100 + (int32_t)slot;
-    if (heavy) made.reason = "A reason that is long enough to fill a good part of the line budget, repeated twice: A reason that is long enough to fill a good part of it!";
+    if (heavy) made.reason = heavy_reason;
     if (heavy) made.iban = rqb_ice_iban;
     if (!rqb_add(&made)) return;
     if (heavy) (void)rqb_mark(slot + 1u, 1, dates[next_pick(source, 5)]);
@@ -103,6 +105,13 @@ static uint32_t seed_requests(cursor *source, bool heavy) {
     return count;
 }
 
+static void poke_record_time(money_bank_request *record, cursor *source, uint8_t pick) {
+    if (pick == 4u) record->requested_utc = wide_of(source);
+    else if (pick == 5u) record->closed_utc = wide_of(source);
+    else if (pick == 6u) record->paid_day = (int32_t)wide_of(source);
+    else record->closed_by = next_word(source) % 9u;
+}
+
 static void poke_request(cursor *source) {
     money_bank_bank *bank = rqb_bank();
     uint32_t used = bank->n_requests < BANK_REQUESTS_MAX ? bank->n_requests : 0;
@@ -113,10 +122,7 @@ static void poke_request(cursor *source) {
     else if (pick == 1u) record->due_day = (int32_t)wide_of(source);
     else if (pick == 2u) record->amount_cents = amounts[next_pick(source, 10)];
     else if (pick == 3u) record->iban_len = small_of(source);
-    else if (pick == 4u) record->requested_utc = wide_of(source);
-    else if (pick == 5u) record->closed_utc = wide_of(source);
-    else if (pick == 6u) record->paid_day = (int32_t)wide_of(source);
-    else record->closed_by = next_word(source) % 9u;
+    else poke_record_time(record, source, pick);
 }
 
 static void poke_reason(cursor *source) {
@@ -214,25 +220,26 @@ static uint32_t tail_of(cursor *source, const bank_answered_requests *answered, 
     return length;
 }
 
+static void finish(cursor *source, bool heavy, bank_answered_requests *answered, uint8_t *tail) {
+    uint32_t tail_bytes = heavy ? 0u : tail_of(source, answered, tail);
+    if (heavy) *answered = rqb_list(next_byte(source) % 2u == 0 ? "all" : "open", 0, next_byte(source) % 3u);
+    if (next_byte(source) % 2u == 0 && !heavy) answered->text_bytes = (uint16_t)tail_bytes;
+    else answered->text_bytes = (uint16_t)(heavy ? 0u : next_byte(source) % 5u == 0 ? tail_bytes + 1u : tail_bytes);
+    check(answered, tail, tail_bytes, time_of(source));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static uint32_t runs;
     static uint8_t tail[TAIL_CAP + 1];
+    static bank_answered_requests answered;
     cursor source = {data, size, 0};
     bool heavy = ++runs % HEAVY_EVERY == 0u;
-    static bank_answered_requests answered;
-    uint32_t tail_bytes;
-    uint32_t requests;
     if (!rqb_open()) abort();
     seed_people(&source, heavy);
     if (!heavy) seed_payees(&source);
-    requests = seed_requests(&source, heavy);
-    seed_invoices(&source, requests);
+    seed_invoices(&source, seed_requests(&source, heavy));
     if (!heavy) pokes(&source);
     answered = answered_of(&source);
-    if (heavy) answered = rqb_list(next_byte(&source) % 2u == 0 ? "all" : "open", 0, next_byte(&source) % 3u);
-    tail_bytes = heavy ? 0u : tail_of(&source, &answered, tail);
-    if (next_byte(&source) % 2u == 0 && !heavy) answered.text_bytes = (uint16_t)tail_bytes;
-    else answered.text_bytes = (uint16_t)(heavy ? 0u : next_byte(&source) % 5u == 0 ? tail_bytes + 1u : tail_bytes);
-    check(&answered, tail, tail_bytes, time_of(&source));
+    finish(&source, heavy, &answered, tail);
     return 0;
 }

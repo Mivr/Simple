@@ -74,6 +74,7 @@ void view_card_put_weekday(rows *builder, int32_t night, bool full_name);
 void view_card_put_night(rows *builder, int32_t night);
 void view_card_put_signed_money(rows *builder, int64_t cents, uint16_t currency);
 void view_card_put_count(rows *builder, uint64_t count, const view_card_noun *noun);
+void view_card_put_account(rows *builder, const uint8_t account[BANK_ID_BYTES]);
 void view_card_put_uuid(rows *builder, const uint8_t identity[BANK_ID_BYTES]);
 void view_card_put_text_or_dash(rows *builder, uint8_t key, core_str_t value);
 void view_card_put_difference(rows *builder, int64_t difference, bool sentence);

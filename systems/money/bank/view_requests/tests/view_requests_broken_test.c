@@ -154,39 +154,50 @@ static void t_a_list_query_the_ask_never_gives_is_not_available(ctest_t *test) {
     CHECK(test, direct_broken(&query, ""));
 }
 
-static void t_a_request_answer_the_handler_never_gives_is_not_available(ctest_t *test) {
+static bank_answered_requests request_base(void) {
     bank_answered_requests base = rqb_done(VIEW_REQUESTS_TOOL_REQUEST_PAYMENT, 1);
-    bank_answered_requests answered;
-    CHECK(test, rqb_story_two());
     base.amount_cents = 100;
     base.due_day = rqb_day("2026-12-05");
     base.iban_len = (uint8_t)strlen(rqb_ice_iban);
     memcpy(base.iban, rqb_ice_iban, base.iban_len);
+    return base;
+}
+
+static void t_a_request_answer_with_good_fields_is_read(ctest_t *test) {
+    bank_answered_requests base = request_base();
+    CHECK(test, rqb_story_two());
     CHECK(test, rqb_says(&base, "x", "Requested payment 1; not paid yet. Pay it in the Viva app:\n"
                                     "  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n"
                                     "  Amount: 1.00 EUR\n  Reason: x\nDue 2026-12-05.\n"
                                     "When it is paid, call mark_payment_paid with request_id 1.\n"));
-    answered = base;
+    CHECK(test, rqb_broken_reply(&base, "", false));
+}
+
+static void t_a_request_answer_with_a_bad_number_is_not_available(ctest_t *test) {
+    bank_answered_requests answered = request_base();
+    CHECK(test, rqb_story_two());
     answered.request = 0;
-    CHECK(test, direct_broken(&answered, "x") || rqb_broken_reply(&answered, "x", false));
-    answered = base;
+    CHECK(test, rqb_broken_reply(&answered, "x", false));
+    answered = request_base();
     answered.amount_cents = 0;
     CHECK(test, rqb_broken_reply(&answered, "x", false));
     answered.amount_cents = BANK_REQUEST_MAX_CENTS + 1;
     CHECK(test, direct_broken(&answered, "x"));
-    answered = base;
+    answered = request_base();
     answered.due_day = BANK_DAY_MIN - 1;
     CHECK(test, direct_broken(&answered, "x"));
-    answered = base;
+}
+
+static void t_a_request_answer_with_a_bad_iban_or_list_is_not_available(ctest_t *test) {
+    bank_answered_requests answered = request_base();
+    CHECK(test, rqb_story_two());
     answered.iban_len = BANK_IBAN_MIN - 1u;
     CHECK(test, direct_broken(&answered, "x"));
     answered.iban_len = BANK_IBAN_MAX + 1u;
     CHECK(test, direct_broken(&answered, "x"));
-    answered = base;
+    answered = request_base();
     answered.invoice_count = BANK_INVOICES_MAX + 1u;
     CHECK(test, direct_broken(&answered, "x"));
-    answered = base;
-    CHECK(test, rqb_broken_reply(&answered, "", false));
 }
 
 static void t_a_close_answer_the_handler_never_gives_is_not_available(ctest_t *test) {
@@ -242,8 +253,10 @@ CTEST_SUITE("view_requests_broken",
             {"a_missing_book_or_scratch_is_not_available", t_a_missing_book_or_scratch_is_not_available},
             {"a_missing_book_stops_a_done_and_a_refused_answer", t_a_missing_book_stops_a_done_and_a_refused_answer},
             {"a_list_query_the_ask_never_gives_is_not_available", t_a_list_query_the_ask_never_gives_is_not_available},
-            {"a_request_answer_the_handler_never_gives_is_not_available",
-             t_a_request_answer_the_handler_never_gives_is_not_available},
+            {"a_request_answer_with_good_fields_is_read", t_a_request_answer_with_good_fields_is_read},
+            {"a_request_answer_with_a_bad_number_is_not_available", t_a_request_answer_with_a_bad_number_is_not_available},
+            {"a_request_answer_with_a_bad_iban_or_list_is_not_available",
+             t_a_request_answer_with_a_bad_iban_or_list_is_not_available},
             {"a_close_answer_the_handler_never_gives_is_not_available",
              t_a_close_answer_the_handler_never_gives_is_not_available},
             {"a_refusal_the_ask_never_gives_is_not_available", t_a_refusal_the_ask_never_gives_is_not_available},

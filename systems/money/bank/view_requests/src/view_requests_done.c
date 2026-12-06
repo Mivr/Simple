@@ -63,12 +63,12 @@ static void view_requests_put_warnings(rows *builder, const bank_answered_reques
 void view_requests_fill_requested(rows *builder, const void *subject) {
     const view_requests_subject *held = subject;
     const bank_answered_requests *answered = held->answered;
-    core_str_t iban = {answered->iban, answered->iban_len};
+    view_requests_pay pay = {.iban = {answered->iban, answered->iban_len}, .reason = held->text, .cents = answered->amount_cents};
     rows_begin(builder, BANK_LINES_SHAPE_HEAD);
     rows_literal(builder, "Requested payment ");
     view_requests_put_number(builder, answered->request);
     rows_literal(builder, "; not paid yet. Pay it in the Viva app:\n");
-    view_requests_put_pay_block(builder, held, iban, answered->amount_cents, held->text);
+    view_requests_put_pay_block(builder, held, &pay);
     rows_begin(builder, BANK_LINES_SHAPE_LINE);
     rows_literal(builder, "Due ");
     bank_lines_put_date(builder, answered->due_day);

@@ -59,12 +59,6 @@ static void draw_not_shown(rows *builder, int64_t value) {
     bank_lines_put_not_shown(builder, (uint64_t)value, (uint64_t)value + 50u);
 }
 
-static void draw_account(rows *builder, int64_t value) {
-    uint8_t account[BANK_ID_BYTES] = {0};
-    account[0] = (uint8_t)value;
-    bank_lines_put_account(builder, account);
-}
-
 static void t_a_day_is_written_as_a_date_and_clamped(ctest_t *test) {
     CHECK_EQ_STR(test, render(draw_date, 0), "1970-01-01");
     CHECK_EQ_STR(test, render(draw_date, 20454), "2026-01-01");
@@ -91,10 +85,6 @@ static void t_the_not_shown_line_names_its_offset(ctest_t *test) {
     CHECK_EQ_STR(test, render(draw_not_shown, 7), "7 more not shown; call again with offset 57.\n");
 }
 
-static void t_an_account_is_decimal_when_the_upper_bytes_are_zero(ctest_t *test) {
-    CHECK_EQ_STR(test, render(draw_account, 42), "42");
-}
-
 static void t_sums_saturate_and_the_limit_keeps_the_reserve(ctest_t *test) {
     CHECK_EQ_I64(test, bank_lines_sum(INT64_MAX, 1), INT64_MAX);
     CHECK_EQ_I64(test, bank_lines_sum(INT64_MIN, -1), INT64_MIN);
@@ -109,5 +99,4 @@ CTEST_SUITE("bank_lines_text",
             {"a_moment_is_written_in_local_time_and_clamped", t_a_moment_is_written_in_local_time_and_clamped},
             {"money_is_euro_with_two_decimals", t_money_is_euro_with_two_decimals},
             {"the_not_shown_line_names_its_offset", t_the_not_shown_line_names_its_offset},
-            {"an_account_is_decimal_when_the_upper_bytes_are_zero", t_an_account_is_decimal_when_the_upper_bytes_are_zero},
             {"sums_saturate_and_the_limit_keeps_the_reserve", t_sums_saturate_and_the_limit_keeps_the_reserve})

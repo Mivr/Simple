@@ -69,8 +69,9 @@ void view_requests_fill_one(rows *builder, const void *subject) {
     rows_literal(builder, ".\n");
     view_requests_put_request_line(builder, held, record);
     if (record->status != MONEY_BANK_REQUESTED) return;
+    view_requests_pay pay = {.iban = view_requests_iban_of(record), .reason = view_requests_reason_of(held, request),
+                             .cents = record->amount_cents};
     rows_begin(builder, BANK_LINES_SHAPE_LINE);
     rows_literal(builder, "Pay it in the Viva app:\n");
-    view_requests_put_pay_block(builder, held, view_requests_iban_of(record), record->amount_cents,
-                                view_requests_reason_of(held, request));
+    view_requests_put_pay_block(builder, held, &pay);
 }

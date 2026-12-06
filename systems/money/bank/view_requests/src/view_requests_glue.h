@@ -30,6 +30,12 @@ typedef struct {
 } view_requests_plan;
 
 typedef struct {
+    core_str_t iban;
+    core_str_t reason;
+    int64_t cents;
+} view_requests_pay;
+
+typedef struct {
     const char *one;
     const char *many;
 } view_requests_noun;
@@ -67,8 +73,7 @@ core_str_t view_requests_iban_of(const money_bank_request *record);
 void view_requests_put_number(rows *builder, uint64_t value);
 void view_requests_put_state(rows *builder, const view_requests_subject *subject, const money_bank_request *record);
 void view_requests_put_request_line(rows *builder, const view_requests_subject *subject, const money_bank_request *record);
-void view_requests_put_pay_block(rows *builder, const view_requests_subject *subject, core_str_t iban, int64_t cents,
-                                 core_str_t reason);
+void view_requests_put_pay_block(rows *builder, const view_requests_subject *subject, const view_requests_pay *pay);
 core_str_t view_requests_reason_of(const view_requests_subject *subject, uint32_t request);
 
 #endif
