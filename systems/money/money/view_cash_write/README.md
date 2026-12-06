@@ -118,6 +118,15 @@ handler directly; one in sixteen goes through the kit. The standard run (`-seed=
 written from the old behaviour with its own text builder, calendar and summer-time rule: byte for byte for every outcome but `CHANGED`;
 for `CHANGED` the head lines, the line that follows them, the `Count ... difference now` lines of a `before_count` call, `isError` and the `Book balance now:` line with a balance summed by the model.
 
-The module has no state, so there is no state mutation check; three guard mutants (the sign of the moved difference, the count-before-the-entry flag, the text length against the tail) each fail a directed test and the fuzz.
+The count a `BEFORE_COUNT` refusal of a void names is the first count after the entry in the book's order among the lines of the
+entry's night up to night 47,481, as `ledgertool_count_after_entry` read it through `ledger_lines`: a count of an earlier night that
+a stored book holds after the entry is skipped (`a_void_refusal_skips_counts_of_nights_before_the_entry`).
+
+`tests/corpus/` holds inputs that once failed; replay one with `<bin> -runs=1 tests/corpus/<file>` (never pass the directory as a
+corpus: libFuzzer writes new inputs into it). The repeatable run is
+`setarch -R <bin> -seed=1 -runs=200000 -reload=0 -artifact_prefix=/data/simple-cache/<task>/`.
+
+The module has no state, so there is no state mutation check; four guard mutants (the sign of the moved difference, the count-before-the-entry flag,
+the text length against the tail, the night the walk for a void refusal starts from) each fail a directed test and the fuzz.
 The model does not call the module under test; it reads the shared modules' selectors for names and texts, which they prove with
 their own tests and fuzz.

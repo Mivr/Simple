@@ -115,6 +115,19 @@ static void t_a_void_before_a_count_names_the_count_after_it(ctest_t *test) {
                          "before_count true if that is intended. Nothing changed.\n", true));
 }
 
+static void t_a_void_refusal_skips_counts_of_nights_before_the_entry(ctest_t *test) {
+    money_answered_cash_write answered = refused(VOID, LEDGER_REASON_BEFORE_COUNT);
+    cwb_entry shop = cwb_plain("2026-12-03", LEDGER_SHARED_OUT, 500);
+    answered.subject = 1;
+    CHECK(test, cwb_open() && cwb_stage_entry(&shop) == 1u);
+    CHECK(test, cwb_stage_count("2026-12-04", 0, false) == 1u && cwb_stage_count("2026-12-06", 0, false) == 2u);
+    cwb_staged()->entries[0].night = cwb_day("2026-12-05");
+    CHECK(test, cwb_publish());
+    CHECK(test, cwb_says(&answered, "",
+                         "Refused: entry 1 lies before count 2 of 2026-12-06; voiding it changes that count's "
+                         "difference. Give before_count true if that is intended. Nothing changed.\n", true));
+}
+
 static void t_the_other_void_refusals_have_their_words(ctest_t *test) {
     money_answered_cash_write answered = refused(VOID, LEDGER_REASON_FULL);
     CHECK(test, cwb_open());
@@ -181,6 +194,7 @@ CTEST_SUITE("view_cash_write_refusal",
              t_a_till_booking_refused_by_the_ledger_has_the_entry_words},
             {"a_void_refusal_names_who_voided_and_when", t_a_void_refusal_names_who_voided_and_when},
             {"a_void_before_a_count_names_the_count_after_it", t_a_void_before_a_count_names_the_count_after_it},
+            {"a_void_refusal_skips_counts_of_nights_before_the_entry", t_a_void_refusal_skips_counts_of_nights_before_the_entry},
             {"the_other_void_refusals_have_their_words", t_the_other_void_refusals_have_their_words},
             {"a_count_refusal_names_the_last_night_with_a_line", t_a_count_refusal_names_the_last_night_with_a_line},
             {"a_count_refused_for_room_says_which_table_is_full", t_a_count_refused_for_room_says_which_table_is_full},
