@@ -7,6 +7,7 @@ c_library(
         "src/dump_old_contracts.c",
         "src/dump_old_feedback.c",
         "src/dump_old_line.c",
+        "src/dump_old_notify.c",
         "src/dump_old_people.c",
         "src/dump_old_printers.c",
         "src/dump_old_reservations.c",
@@ -20,6 +21,7 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//systems/club/calendar/cal:cal",
         "//systems/club/feedback/requests:requests",
+        "//systems/club/notify/alerts:alerts",
         "//systems/club/people/people:people",
         "//systems/club/reservations/resv:resv",
         "//systems/club/staff/contracts:contracts",
@@ -37,7 +39,7 @@ c_library(
 
 c_library(
     name = "dump_kit",
-    srcs = ["tests/dumpfx.c", "tests/dumpfx_venue.c"],
+    srcs = ["tests/dumpfx.c", "tests/dumpfx_notify.c", "tests/dumpfx_venue.c"],
     headers = ["tests/dumpfx.h"],
     deps = [
         "//lib/ds/textparts:textparts",
@@ -45,6 +47,7 @@ c_library(
         "//lib/rt/dlog:dlog",
         "//systems/club/calendar/cal:cal",
         "//systems/club/feedback/requests:requests",
+        "//systems/club/notify/alerts:alerts",
         "//systems/club/people/people:people",
         "//systems/club/reservations/resv:resv",
         "//systems/club/staff/contracts:contracts",
@@ -64,6 +67,7 @@ _TEST_DEPS = [
     "//systems/club/people/people:people",
     "//systems/club/reservations/resv:resv",
     "//systems/club/feedback/requests:requests",
+    "//systems/club/notify/alerts:alerts",
     "//systems/club/staff/contracts:contracts",
     "//systems/club/staff/shifts:shifts",
 ]
@@ -83,5 +87,7 @@ c_test(name = "dump_old_shifts_test", srcs = ["tests/dump_old_shifts_test.c"], d
 c_test(name = "dump_old_contracts_test", srcs = ["tests/dump_old_contracts_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "dump_old_venue_test", srcs = ["tests/dump_old_venue_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "dump_old_notify_test", srcs = ["tests/dump_old_notify_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "dump_old_frame_test", srcs = ["tests/dump_old_frame_test.c"], deps = _TEST_DEPS)

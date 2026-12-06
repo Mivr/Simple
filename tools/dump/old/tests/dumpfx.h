@@ -56,6 +56,15 @@ void fx_request_status(unsigned number, uint8_t from, uint8_t status, const char
 void fx_request_comment(unsigned number, unsigned request, const char *text);
 void fx_feedback_rejected(uint32_t subject);
 
+const ev_type_t *fx_notify_row(uint16_t type);
+bool fx_notify_type(uint16_t type);
+void fx_notify_fold(const ev_t *event);
+void fx_notify_reset(void);
+const void *fx_notify_slice(uint8_t slice, size_t *bytes);
+void fx_notify_opened(uint16_t kind, unsigned subject, int64_t raised, const char *title);
+void fx_notify_done(unsigned notification, uint32_t person, int64_t when, const char *note);
+void fx_notify_rejected(unsigned notification);
+
 dump_old_slices fx_slices(void);
 dump_old_sink fx_sink(void);
 dump_old_writer *fx_writer(void);

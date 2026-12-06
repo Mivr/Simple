@@ -7,6 +7,7 @@ const dump_old_printer dump_old_printers[] = {
     {"feedback", dump_old_feedback, DUMP_OLD_VENUE},
     {"shifts", dump_old_shifts, DUMP_OLD_VENUE},
     {"contracts", dump_old_contracts, DUMP_OLD_VENUE},
+    {"notify", dump_old_notify, DUMP_OLD_NOTIFY},
     {"sync", dump_old_sync, DUMP_OLD_PHASE3},
 };
 
