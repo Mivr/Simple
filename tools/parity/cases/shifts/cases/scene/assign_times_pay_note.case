@@ -1,0 +1,9 @@
+case assign-times-pay-note
+at 1796119200
+# shifttool_assign/times_pay_and_note_change_this_shift_only
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1,"start_time":"20:30","end_time":"06:30","pay_cents":8000,"note":"brings the guest list"}
+# expect Assigned Alex Example (~1) to barman 1.\nNote set.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 20:30-06:30 | Alex Example (~1) | EUR 80.00 | note: brings the guest list\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","slot":2,"person":2,"start_time":"04:00","pay_cents":null}
+# expect   barman 2 | 04:00-06:00 | Sam Sample (~2) | no pay\n
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","slot":1,"person":1,"note":""}
+# expect Unchanged: Alex Example (~1) is already on barman 1.\nNote cleared.\n

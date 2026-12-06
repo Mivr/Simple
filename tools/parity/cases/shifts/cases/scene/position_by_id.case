@@ -1,0 +1,9 @@
+case position-by-id
+at 1796119200
+# shifttool_position/an_id_renames_or_changes_pay
+call token:caller01 set_position {"id":4,"name":"doorman"}
+# expect Changed position doorman (id 4).\n  4 | doorman | EUR 60.00\n
+call token:caller01 set_position {"id":2,"pay_cents":null}
+# expect Changed position host (id 2).\n  2 | host | no pay\n
+call token:caller01 set_position {"id":2,"name":"Barman"}
+# expect Refused: a position with that name exists already.\n

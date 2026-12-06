@@ -1,0 +1,6 @@
+case prep-crew
+at 1796119200
+call token:caller01 shifts.assign {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1}
+call token:caller01 shifts.assign {"event_id":"7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10","position":"barman","person":1}
+call token:caller01 shifts.assign {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"host","person":2,"note":"guest list"}
+call token:caller01 shifts.add {"event_id":"3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99","position":"door","person":2}

@@ -1,0 +1,29 @@
+case args-shape-and-names
+at 1796119200
+# shifttool_args/the_shape_and_names_of_the_arguments_are_checked the two non-object lines are answered by the family layer on both sides; the old tool's own text is a module test
+call token:caller01 list_shifts []
+# expect arguments must be an object
+call token:caller01 list_positions null
+# expect arguments must be an object
+call token:caller01 list_shifts {"from":"2026-12-01"}
+# expect unknown argument from; the arguments are event_id, date, from_date, to_date, person, offset\n
+call token:caller01 list_positions {"x":1}
+# expect unknown argument x; the tool takes no arguments\n
+call token:caller01 my_shifts {"person":1}
+# expect unknown argument person; the arguments are offset\n
+call token:caller01 assign_shift {"start":"21:00"}
+# expect unknown argument start; the arguments are event_id, date, position, slot, person, start_time, end_time, pay_cents, note\n
+call token:caller01 unassign_shift {"who":1}
+# expect unknown argument who; the arguments are event_id, date, person, position, slot\n
+call token:caller01 add_shift {"end":"05:00"}
+# expect unknown argument end; the arguments are event_id, date, position, person, start_time, end_time, pay_cents, note\n
+call token:caller01 remove_shift {"person":1}
+# expect unknown argument person; the arguments are event_id, date, position, slot\n
+call token:caller01 list_default_shifts {"series":"x"}
+# expect unknown argument series; the arguments are series_id, event_id, date, offset\n
+call token:caller01 set_default_shifts {"series":"x"}
+# expect unknown argument series; the arguments are series_id, event_id, date, shifts\n
+call token:caller01 set_position {"pay":1}
+# expect unknown argument pay; the arguments are id, name, pay_cents\n
+call token:caller01 list_shifts {"a\nb":1}
+# expect unknown argument a?b; the arguments are event_id, date, from_date, to_date, person, offset\n

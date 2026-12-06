@@ -1,0 +1,37 @@
+case args-default-set-arguments
+at 1796119200
+# shifttool_args/default_set_arguments_name_what_is_wrong
+call token:caller01 list_default_shifts {"series_id":"velvet"}
+# expect series_id must be a UUID\n
+call token:caller01 set_default_shifts {"shifts":[]}
+# expect give series_id, event_id or date\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","date":"2026-12-04","shifts":[]}
+# expect give only one of series_id, event_id and date\n
+call token:caller01 list_default_shifts {"event_id":"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00","series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"}
+# expect give only one of series_id, event_id and date\n
+call token:caller01 set_default_shifts {"date":"2026-12-06","shifts":[]}
+# expect the event has no series\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"}
+# expect shifts must be a list of at most 12 lines\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":{}}
+# expect shifts must be a list of at most 12 lines\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":[{"position":"dj"},{"position":"dj"},{"position":"dj"},{"position":"dj"},{"position":"dj"},{"position":"dj"},{"position":"dj"},{"position":"dj"},{"position":"dj"},{"position":"dj"},{"position":"dj"},{"position":"dj"},{"position":"dj"}]}
+# expect shifts must be a list of at most 12 lines\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":["dj"]}
+# expect shifts[0] must be an object with position, count, start_offset_min and end_offset_min\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":[{"position":"dj"},{"position":"dj","start":0}]}
+# expect shifts[1] must be an object with position, count, start_offset_min and end_offset_min\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":[{"count":1}]}
+# expect shifts[0] must be an object with position, count, start_offset_min and end_offset_min\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":[{"position":"chef"}]}
+# expect shifts[0].position: unknown position chef\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":[{"position":"dj","count":0}]}
+# expect shifts[0].count must be an integer from 1 to 12\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":[{"position":"dj","count":13}]}
+# expect shifts[0].count must be an integer from 1 to 12\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":[{"position":"dj","start_offset_min":1441}]}
+# expect shifts[0].start_offset_min must be minutes from -1440 to 1440\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":[{"position":"dj","end_offset_min":-1441}]}
+# expect shifts[0].end_offset_min must be minutes from -1440 to 1440\n
+call token:caller01 set_default_shifts {"series_id":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","shifts":[{"position":"dj","count":7},{"position":"door","count":6}]}
+# expect shifts: at most 12 shifts in all\n

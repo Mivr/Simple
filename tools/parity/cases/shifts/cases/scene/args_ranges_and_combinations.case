@@ -1,0 +1,23 @@
+case args-ranges-and-combinations
+at 1796119200
+# shifttool_args/ranges_and_combinations_are_checked
+call token:caller01 list_shifts {"from_date":"2026-12-01"}
+# expect from_date and to_date must be given together\n
+call token:caller01 list_shifts {"to_date":"2026-12-01","person":1}
+# expect from_date and to_date must be given together\n
+call token:caller01 list_shifts {"from_date":"2026-12-05","to_date":"2026-12-04"}
+# expect to_date must not be before from_date\n
+call token:caller01 list_shifts {"from_date":"2026-12-01","to_date":"2027-01-01"}
+# expect a range holds at most 31 nights\n
+call token:caller01 list_shifts {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","person":1}
+# expect use event_id, date, or from_date and to_date, each alone or (date or from_date and to_date) with person\n
+call token:caller01 list_shifts {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","date":"2026-12-04"}
+# expect use event_id, date, or from_date and to_date, each alone or (date or from_date and to_date) with person\n
+call token:caller01 list_shifts {"date":"2026-12-04","from_date":"2026-12-01","to_date":"2026-12-04"}
+# expect use event_id, date, or from_date and to_date, each alone or (date or from_date and to_date) with person\n
+call token:caller01 list_shifts {"offset":-1}
+# expect offset must be an integer, 0 or more\n
+call token:caller01 my_shifts {"offset":"1"}
+# expect offset must be an integer, 0 or more\n
+call token:caller01 list_default_shifts {"offset":1.5}
+# expect offset must be an integer, 0 or more\n

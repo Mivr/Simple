@@ -1,0 +1,8 @@
+case repeat-on-the-only-shift
+at 1796119200
+# shifttool_repeat/the_same_call_on_the_only_shift_again_is_unchanged
+call token:caller01 add_shift {"event_id":"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00","position":"door"}
+call token:caller01 assign_shift {"event_id":"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00","position":"door","person":1}
+# expect Assigned Alex Example (~1) to door 1.\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  door 1 | 18:00-22:00 | Alex Example (~1) | EUR 60.00 | added\n
+call token:caller01 assign_shift {"event_id":"0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00","position":"door","person":1}
+# expect Unchanged: Alex Example (~1) is already on door 1.\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  door 1 | 18:00-22:00 | Alex Example (~1) | EUR 60.00 | added\n

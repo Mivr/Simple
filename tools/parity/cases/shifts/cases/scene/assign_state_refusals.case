@@ -1,0 +1,7 @@
+case assign-state-refusals
+at 1796119200
+# shifttool_assign/refusals_of_the_state_module_read_plainly the dropped-event refusal is in assign_orphan_refusal
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1,"start_time":"23:00","end_time":"22:30"}
+# expect Refused: the shift must end after it starts and lie within a day of the event.\n
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","slot":9,"person":1}
+# expect Refused: this event has no barman 9.\n

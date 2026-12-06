@@ -1,0 +1,5 @@
+case positions-listed-by-id
+at 1796119200
+# shifttool_position/positions_are_listed_by_id
+call token:caller01 list_positions {}
+# expect 5 positions.\n  1 | barman | EUR 70.00\n  2 | host | EUR 65.00\n  3 | security | no pay\n  4 | door | EUR 60.00\n  5 | dj | EUR 90.00\n

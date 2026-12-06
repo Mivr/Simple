@@ -1,0 +1,5 @@
+case defaults-ten-lines
+at 1796119200
+# shifttool_defaults/ten_lines_take_two_stages_and_one_commit
+call token:caller01 set_default_shifts {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","shifts":[{"position":"barman"},{"position":"host"},{"position":"security"},{"position":"door"},{"position":"dj"},{"position":"barman"},{"position":"host"},{"position":"security"},{"position":"door"},{"position":"dj","count":3,"end_offset_min":-30}]}
+# expect Set the default shifts of Velvet Nights (series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d).\nVelvet Nights | series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d | 10 lines, 12 shifts | since 2026-12-01\n  barman x1 | start +0 | end +0 | EUR 70.00\n  host x1 | start +0 | end +0 | EUR 65.00\n  security x1 | start +0 | end +0 | no pay\n  door x1 | start +0 | end +0 | EUR 60.00\n  dj x1 | start +0 | end +0 | EUR 90.00\n  barman x1 | start +0 | end +0 | EUR 70.00\n  host x1 | start +0 | end +0 | EUR 65.00\n  security x1 | start +0 | end +0 | no pay\n  door x1 | start +0 | end +0 | EUR 60.00\n  dj x3 | start +0 | end -30 | EUR 90.00\n2 planned events of this series follow it.\n

@@ -1,0 +1,17 @@
+case list-plans-the-week
+at 1796119200
+# shifttool_list/no_arguments_plan_tonight_and_the_next_six_nights
+call token:caller01 list_shifts {}
+# expect 3 events from 2026-12-01 to 2026-12-07, 4 shifts, 4 open.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n2026-12-04 Fri 23:00-03:00 | Late Lounge | series none | event 3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99\n  no shifts\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  no shifts\n
+# shifttool_list/a_range_plans_its_nights_with_open_slots
+call token:caller01 list_shifts {"from_date":"2026-12-05","to_date":"2026-12-11"}
+# expect 2 events from 2026-12-05 to 2026-12-11, 4 shifts, 4 open.\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  no shifts\n2026-12-11 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+# shifttool_list/a_date_lists_every_event_of_that_night
+call token:caller01 list_shifts {"date":"2026-12-04"}
+# expect 2 events on 2026-12-04, 4 shifts, 4 open.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n2026-12-04 Fri 23:00-03:00 | Late Lounge | series none | event 3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99\n  no shifts\n
+# shifttool_list/an_event_id_lists_that_event_only
+call token:caller01 list_shifts {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33"}
+# expect 1 event, 4 shifts, 4 open.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+# shifttool_list/a_night_without_events_is_an_empty_list
+call token:caller01 list_shifts {"date":"2026-12-02"}
+# expect 0 events on 2026-12-02, 0 shifts, 0 open.\n

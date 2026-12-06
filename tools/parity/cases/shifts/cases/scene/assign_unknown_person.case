@@ -1,0 +1,11 @@
+case assign-unknown-person
+at 1796119200
+# shifttool_assign/an_inactive_or_unknown_person_is_refused
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":5}
+# expect Refused: person ~5 is unknown or not active.\n
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":"caller05@example.org"}
+# expect person: no person with the email caller05@example.org\n
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":200}
+# expect Refused: person ~200 is unknown or not active.\n
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":"nobody@example.com"}
+# expect person: no person with the email nobody@example.com\n

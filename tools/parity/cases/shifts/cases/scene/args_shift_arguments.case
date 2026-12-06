@@ -1,0 +1,41 @@
+case args-shift-arguments
+at 1796119200
+# shifttool_args/shift_arguments_name_what_is_wrong
+call token:caller01 assign_shift {"date":"2026-12-06","person":1}
+# expect position must be a position name; list_positions shows them\n
+call token:caller01 assign_shift {"date":"2026-12-06","position":3,"person":1}
+# expect position must be a position name; list_positions shows them\n
+call token:caller01 add_shift {"date":"2026-12-06","position":"chef"}
+# expect unknown position chef; list_positions shows them\n
+call token:caller01 assign_shift {"date":"2026-12-06","position":"dj","slot":0,"person":1}
+# expect slot must be an integer from 1 to 255\n
+call token:caller01 assign_shift {"date":"2026-12-06","position":"dj","slot":256,"person":1}
+# expect slot must be an integer from 1 to 255\n
+call token:caller01 remove_shift {"date":"2026-12-06","position":"dj","slot":"1"}
+# expect slot must be an integer from 1 to 255\n
+call token:caller01 assign_shift {"date":"2026-12-06","position":"dj"}
+# expect person must be a person id or an email\n
+call token:caller01 assign_shift {"date":"2026-12-06","position":"dj","person":"alex"}
+# expect person must be a person id or an email\n
+call token:caller01 assign_shift {"date":"2026-12-06","position":"dj","person":0}
+# expect person must be a person id or an email\n
+call token:caller01 list_shifts {"person":4294967296}
+# expect person must be a person id or an email\n
+call token:caller01 list_shifts {"person":"nobody@example.com"}
+# expect person: no person with the email nobody@example.com\n
+call token:caller01 add_shift {"date":"2026-12-06","position":"dj","start_time":"24:00"}
+# expect start_time must be a local time HH:MM\n
+call token:caller01 add_shift {"date":"2026-12-06","position":"dj","end_time":"9:00"}
+# expect end_time must be a local time HH:MM\n
+call token:caller01 add_shift {"date":"2026-12-06","position":"dj","end_time":"12:60"}
+# expect end_time must be a local time HH:MM\n
+call token:caller01 add_shift {"date":"2026-12-06","position":"dj","pay_cents":-1}
+# expect pay_cents must be an integer from 0 to 1000000, or null\n
+call token:caller01 add_shift {"date":"2026-12-06","position":"dj","pay_cents":1000001}
+# expect pay_cents must be an integer from 0 to 1000000, or null\n
+call token:caller01 add_shift {"date":"2026-12-06","position":"dj","pay_cents":70.5}
+# expect pay_cents must be an integer from 0 to 1000000, or null\n
+call token:caller01 add_shift {"date":"2026-12-06","position":"dj","note":"line\nbreak"}
+# expect note must be text of at most 52 bytes without control characters\n
+call token:caller01 add_shift {"date":"2026-12-06","position":"dj","note":"12345678901234567890123456789012345678901234567890123"}
+# expect note must be text of at most 52 bytes without control characters\n

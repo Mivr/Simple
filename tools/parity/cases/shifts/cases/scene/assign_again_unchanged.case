@@ -1,0 +1,6 @@
+case assign-again-unchanged
+at 1796119200
+# shifttool_assign/the_same_assignment_again_is_unchanged
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1}
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","slot":1,"person":1}
+# expect Unchanged: Alex Example (~1) is already on barman 1.\n2026-12-04 Fri

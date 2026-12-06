@@ -1,0 +1,18 @@
+case tools-and-initialize
+at 1796119200
+# shifttool_table/the_toolset_lists_ten_tools_with_their_flags adapted: one family tool of ten actions, compared byte for byte by the listing check
+tools/list token:caller01
+# expect "enum":["list","mine","assign","unassign","add","remove","list_defaults","set_defaults","list_positions","set_position"]
+# expect "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}
+# shifttool_table/every_schema_is_an_object_without_extra_properties
+tools/list -
+# expect "required":["action"],"additionalProperties":false}
+initialize token:caller01
+initialize -
+tools/list raw:garbage
+call token:caller01 shifts.list_positions {}
+# shifttool_table/descriptions_use_the_renamed_arguments_and_state_the_limits
+tools/list token:caller02
+# expect at most 30 nights after from_date
+# expect at most 52 bytes
+# expect "maxItems":12

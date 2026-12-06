@@ -1,0 +1,7 @@
+case position-new-name-adds
+at 1796119200
+# shifttool_position/a_new_name_adds_a_position
+call token:caller01 set_position {"name":"wardrobe","pay_cents":5000}
+# expect Added position wardrobe (id 6).\n  6 | wardrobe | EUR 50.00\n
+call token:caller01 set_position {"name":"cloak"}
+# expect Added position cloak (id 7).\n  7 | cloak | no pay\n

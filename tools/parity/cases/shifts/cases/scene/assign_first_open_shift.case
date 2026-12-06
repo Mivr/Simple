@@ -1,0 +1,9 @@
+case assign-first-open-shift
+at 1796119200
+# shifttool_assign/without_slot_the_first_open_shift_is_taken
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1}
+# expect Assigned Alex Example (~1) to barman 1.\n
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":2}
+# expect Assigned Sam Sample (~2) to barman 2.\n
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":3}
+# expect no open barman shift on this event; give slot, or use add_shift\n

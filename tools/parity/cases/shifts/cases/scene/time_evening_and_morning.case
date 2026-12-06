@@ -1,0 +1,7 @@
+case time-evening-and-morning
+at 1796119200
+# shifttool_time/an_evening_time_is_on_the_night_and_a_morning_time_the_day_after
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1,"start_time":"20:00","end_time":"11:30"}
+# expect   barman 1 | 20:00-11:30 | Alex Example (~1) | EUR 70.00\n
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":2,"start_time":"01:00"}
+# expect   barman 2 | 01:00-06:00 | Sam Sample (~2) | EUR 70.00\n

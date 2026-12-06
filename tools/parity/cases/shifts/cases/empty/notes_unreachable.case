@@ -1,0 +1,8 @@
+case notes-unreachable
+at 1796119200
+# shifttool_replay/the_new_code_writes_the_old_facts_less_the_refused_repeat unreachable: a test of the old fact bytes through the old hub; the state both sides fold is compared line for line after every case
+# shifttool_replay/the_old_log_folds_to_the_slice_the_new_code_holds unreachable: a test of the old fact bytes through the old hub; the state both sides fold is compared line for line after every case
+# shifttool_table/bind_copies_the_environment_and_refuses_null unreachable: calls the toolset function bind directly
+# shifttool_table/a_call_without_a_text_buffer_fails unreachable: calls the tool function without a text buffer
+call token:caller01 list_positions {}
+# expect 0 positions.\n

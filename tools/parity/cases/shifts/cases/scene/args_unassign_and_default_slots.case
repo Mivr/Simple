@@ -1,0 +1,17 @@
+case args-unassign-and-default-slots
+at 1796119200
+# shifttool_args/unassign_and_default_slots_say_what_to_give
+call token:caller01 unassign_shift {"date":"2026-12-06"}
+# expect give person, or position and slot\n
+call token:caller01 unassign_shift {"date":"2026-12-06","slot":1}
+# expect give person, or position and slot\n
+call token:caller01 unassign_shift {"date":"2026-12-06","person":1,"position":"dj","slot":1}
+# expect give person, or position and slot\n
+call token:caller01 unassign_shift {"date":"2026-12-06","position":"dj"}
+# expect give slot with position\n
+call token:caller01 unassign_shift {"date":"2026-12-06","person":"caller04@example.org"}
+# expect Jo Placeholder (~4) has no shift on this event\n
+call token:caller01 assign_shift {"date":"2026-12-06","position":"dj","person":1}
+# expect no open dj shift on this event; give slot, or use add_shift\n
+call token:caller01 remove_shift {"date":"2026-12-06","position":"dj"}
+# expect no open dj shift on this event; give slot, or use add_shift\n

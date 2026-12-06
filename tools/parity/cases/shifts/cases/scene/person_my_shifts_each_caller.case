@@ -1,0 +1,13 @@
+case person-my-shifts-each-caller
+at 1796119200
+# shifttool_person/my_shifts_answers_each_caller_with_their_own
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1}
+call token:caller01 assign_shift {"event_id":"7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10","position":"barman","person":1}
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"host","person":2,"note":"guest list"}
+call token:caller01 add_shift {"event_id":"3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99","position":"door","person":2}
+call token:caller01 my_shifts {}
+# expect 2 upcoming shifts for Alex Example (~1).\n2026-12-04 Fri 21:00-06:00 | barman 1 | Velvet Friday | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33 | EUR 70.00\n2026-12-11 Fri 21:00-06:00 | barman 1 | Velvet Friday | event 7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10 | EUR 70.00\n
+call token:caller02 my_shifts {}
+# expect 2 upcoming shifts for Sam Sample (~2).\n2026-12-04 Fri 21:30-05:00 | host 1 | Velvet Friday | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33 | EUR 65.00 | note: guest list | overlaps\n2026-12-04 Fri 23:00-03:00 | door 1 | Late Lounge | event 3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99 | EUR 60.00 | overlaps\n
+call token:caller03 my_shifts {}
+# expect 0 upcoming shifts for Kim Sample (~3).\n

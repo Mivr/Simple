@@ -1,0 +1,11 @@
+case defaults-listed-by-series-event-date
+at 1796119200
+# shifttool_defaults/defaults_are_listed_by_series_event_or_date
+call token:caller01 list_default_shifts {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33"}
+# expect 1 series with default shifts.\nVelvet Nights | series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d | 3 lines, 4 shifts | since 2026-12-01\n  barman x2 | start -60 | end +60 | EUR 70.00\n  host x1 | start -30 | end +0 | EUR 65.00\n  security x1 | start -15 | end +0 | no pay\n
+call token:caller01 list_default_shifts {"date":"2026-12-11"}
+# expect 1 series with default shifts.\nVelvet Nights | series 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d | 3 lines, 4 shifts | since 2026-12-01\n  barman x2 | start -60 | end +60 | EUR 70.00\n  host x1 | start -30 | end +0 | EUR 65.00\n  security x1 | start -15 | end +0 | no pay\n
+call token:caller01 list_default_shifts {"series_id":"1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"}
+# expect 0 series with default shifts: Quiet Sundays (series 1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f) has none.\n
+call token:caller01 list_default_shifts {"date":"2026-12-06"}
+# expect the event has no series\n

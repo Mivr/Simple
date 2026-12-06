@@ -1,0 +1,27 @@
+case args-position-arguments
+at 1796119200
+# shifttool_args/position_arguments_name_what_is_wrong
+call token:caller01 set_position {}
+# expect give name, or id\n
+call token:caller01 set_position {"pay_cents":100}
+# expect give name, or id\n
+call token:caller01 set_position {"id":1}
+# expect give name or pay_cents to change\n
+call token:caller01 set_position {"id":0,"name":"x"}
+# expect id must be an integer from 1 to 32\n
+call token:caller01 set_position {"id":33,"name":"x"}
+# expect id must be an integer from 1 to 32\n
+call token:caller01 set_position {"id":6,"name":"x"}
+# expect id: no position with that id\n
+call token:caller01 set_position {"name":""}
+# expect name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+call token:caller01 set_position {"name":" barman"}
+# expect name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+call token:caller01 set_position {"name":"bar|man"}
+# expect name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+call token:caller01 set_position {"name":"1234567890123456789012345"}
+# expect name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+call token:caller01 set_position {"name":"tab\there"}
+# expect name must be 1 to 24 bytes of text without control characters or a bar, and no space at either end\n
+call token:caller01 set_position {"name":"runner","pay_cents":"5000"}
+# expect pay_cents must be an integer from 0 to 1000000, or null\n

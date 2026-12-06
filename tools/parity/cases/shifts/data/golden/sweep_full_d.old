@@ -1,0 +1,91 @@
+== sweep-shifts-list_defaults-full transcript
+case sweep-shifts-list_defaults-full
+1 0 0 series with default shifts.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 0 series with default shifts.\n
+6 1 unknown argument zz_unknown; the arguments are series_id, event_id, date, offset\n
+7 1 series_id must be a UUID\n
+8 1 series_id must be a UUID\n
+9 1 series_id must be a UUID\n
+10 1 series_id must be a UUID\n
+11 1 series_id must be a UUID\n
+12 1 series_id must be a UUID\n
+13 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+14 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+15 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+16 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+17 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+18 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+19 1 date must be a date YYYY-MM-DD\n
+20 1 date must be a date YYYY-MM-DD\n
+21 1 date must be a date YYYY-MM-DD\n
+22 1 date must be a date YYYY-MM-DD\n
+23 1 date must be a date YYYY-MM-DD\n
+24 1 date must be a date YYYY-MM-DD\n
+25 1 offset must be an integer, 0 or more\n
+26 1 offset must be an integer, 0 or more\n
+27 1 offset must be an integer, 0 or more\n
+28 1 offset must be an integer, 0 or more\n
+29 1 offset must be an integer, 0 or more\n
+30 1 offset must be an integer, 0 or more\n
+31 1 series_id must be a UUID\n
+32 1 series_id must be a UUID\n
+33 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+34 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+35 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+36 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+37 1 date must be a date YYYY-MM-DD\n
+38 1 date must be a date YYYY-MM-DD\n
+39 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+40 1 offset must be an integer, 0 or more\n
+41 0 0 series with default shifts.\n
+== sweep-shifts-list_defaults-full dump
+=2159
+== sweep-shifts-set_defaults-full transcript
+case sweep-shifts-set_defaults-full
+1 1 give series_id, event_id or date\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give series_id, event_id or date\n
+6 1 unknown argument zz_unknown; the arguments are series_id, event_id, date, shifts\n
+7 1 give series_id, event_id or date\n
+8 1 series_id must be a UUID\n
+9 1 series_id must be a UUID\n
+10 1 series_id must be a UUID\n
+11 1 series_id must be a UUID\n
+12 1 series_id must be a UUID\n
+13 1 series_id must be a UUID\n
+14 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+15 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+16 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+17 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+18 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+19 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+20 1 date must be a date YYYY-MM-DD\n
+21 1 date must be a date YYYY-MM-DD\n
+22 1 date must be a date YYYY-MM-DD\n
+23 1 date must be a date YYYY-MM-DD\n
+24 1 date must be a date YYYY-MM-DD\n
+25 1 date must be a date YYYY-MM-DD\n
+26 1 give series_id, event_id or date\n
+27 1 give series_id, event_id or date\n
+28 1 give series_id, event_id or date\n
+29 1 give series_id, event_id or date\n
+30 1 give series_id, event_id or date\n
+31 1 give series_id, event_id or date\n
+32 1 series_id must be a UUID\n
+33 1 series_id must be a UUID\n
+34 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+35 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+36 1 event_id must be a UUID such as 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n
+37 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+38 1 date must be a date YYYY-MM-DD\n
+39 1 date must be a date YYYY-MM-DD\n
+40 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+41 1 give series_id, event_id or date\n
+42 1 give series_id, event_id or date\n
+== sweep-shifts-set_defaults-full dump
+=2159

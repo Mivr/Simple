@@ -1,0 +1,13 @@
+case unassign-by-person-or-shift
+at 1796119200
+# shifttool_assign/unassign_by_person_or_by_shift
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1}
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":2}
+call token:caller01 unassign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","person":1}
+# expect Unassigned Alex Example (~1) from barman 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | Sam Sample (~2) | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+call token:caller01 unassign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"BARMAN","slot":2}
+# expect Unassigned Sam Sample (~2) from barman 2.\n
+call token:caller01 unassign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","slot":2}
+# expect Unchanged: barman 2 was already open.\n
+call token:caller01 unassign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","person":3}
+# expect Kim Sample (~3) has no shift on this event\n

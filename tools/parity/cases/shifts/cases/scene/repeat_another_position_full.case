@@ -1,0 +1,9 @@
+case repeat-another-position-full
+at 1796119200
+# shifttool_repeat/another_position_without_an_open_shift_is_refused_as_twice
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"barman","person":1}
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"host","person":2}
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"host","person":1}
+# expect Refused: Alex Example (~1) is already on barman 1 of this event.\n
+call token:caller01 assign_shift {"event_id":"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33","position":"door","person":"caller01@example.org"}
+# expect Refused: Alex Example (~1) is already on barman 1 of this event.\n

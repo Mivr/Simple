@@ -1,0 +1,87 @@
+== repeat-another-position-full-scene transcript
+case repeat-another-position-full-scene
+1 0 Assigned Alex Example (#1) to barman 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 0 Assigned Sam Sample (#2) to host 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | Sam Sample (#2) | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+3 1 Refused: Alex Example (#1) is already on barman 1 of this event.\n
+4 1 Refused: Alex Example (#1) is already on barman 1 of this event.\n
+== repeat-another-position-full-scene dump
+=313
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=0 end=0 state=1 rows=2
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=1 flags=0 person=1 start_offset=-60 end_offset=60 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=2 slot=1 flags=0 person=2 start_offset=-30 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== repeat-another-position-open-scene transcript
+case repeat-another-position-open-scene
+1 0 Assigned Alex Example (#1) to host 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | Alex Example (#1) | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 1 Refused: Alex Example (#1) is already on host 1 of this event.\n
+== repeat-another-position-open-scene dump
+=313
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=0 end=0 state=1 rows=1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=2 slot=1 flags=0 person=1 start_offset=-30 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=1 unapplied=0
+=5
+== repeat-first-open-again-scene transcript
+case repeat-first-open-again-scene
+1 0 Assigned Alex Example (#1) to barman 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 0 Unchanged: Alex Example (#1) is already on barman 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+3 0 1 event, 4 shifts, 3 open.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+== repeat-first-open-again-scene dump
+=313
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=0 end=0 state=1 rows=1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=1 flags=0 person=1 start_offset=-60 end_offset=60 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== repeat-held-slot-wins-scene transcript
+case repeat-held-slot-wins-scene
+1 0 Assigned Alex Example (#1) to barman 2.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 0 Unchanged: Alex Example (#1) is already on barman 2.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00\n  barman 2 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+== repeat-held-slot-wins-scene dump
+=313
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=0 end=0 state=1 rows=1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=2 flags=0 person=1 start_offset=-60 end_offset=60 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== repeat-no-open-shift-told-scene transcript
+case repeat-no-open-shift-told-scene
+1 0 Assigned Alex Example (#1) to barman 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 0 Assigned Sam Sample (#2) to host 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | Sam Sample (#2) | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+3 1 no open host shift on this event; give slot, or use add_shift\n
+== repeat-no-open-shift-told-scene dump
+=313
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=0 end=0 state=1 rows=2
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=1 flags=0 person=1 start_offset=-60 end_offset=60 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=2 slot=1 flags=0 person=2 start_offset=-30 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== repeat-on-the-only-shift-scene transcript
+case repeat-on-the-only-shift-scene
+1 0 Added door 1.\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  door 1 | 18:00-22:00 | OPEN | EUR 60.00 | added\n
+2 0 Assigned Alex Example (#1) to door 1.\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  door 1 | 18:00-22:00 | Alex Example (#1) | EUR 60.00 | added\n
+3 0 Unchanged: Alex Example (#1) is already on door 1.\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  door 1 | 18:00-22:00 | Alex Example (#1) | EUR 60.00 | added\n
+== repeat-on-the-only-shift-scene dump
+=313
+-1
++shifts.event id=0d9e7a521c3b4f6d8e2a5b4c3d2e1f00 start=0 end=0 state=1 rows=1
++shifts.row event=0d9e7a521c3b4f6d8e2a5b4c3d2e1f00 position=4 slot=1 flags=1 person=1 start_offset=0 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== repeat-unassign-add-remove-scene transcript
+case repeat-unassign-add-remove-scene
+1 0 Added door 1.\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  door 1 | 18:00-22:00 | Alex Example (#1) | EUR 60.00 | added\n
+2 1 Refused: Alex Example (#1) is already on door 1 of this event.\n
+3 0 Unassigned Alex Example (#1) from door 1.\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  door 1 | 18:00-22:00 | OPEN | EUR 60.00 | added\n
+4 1 Alex Example (#1) has no shift on this event\n
+5 0 Removed door 1.\n2026-12-06 Sun 18:00-22:00 | Quiet Sunday | series none | event 0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00\n  no shifts\n
+6 1 no open door shift on this event; give slot, or use add_shift\n
+7 1 Refused: this event has no door 1.\n
+== repeat-unassign-add-remove-scene dump
+=313
+-1
++shifts.counts events=0 series=1 notes=0 rejected=2 unapplied=0
+=5

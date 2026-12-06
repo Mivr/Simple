@@ -1,0 +1,147 @@
+== position-by-id-scene transcript
+case position-by-id-scene
+1 0 Changed position doorman (id 4).\n  4 | doorman | EUR 60.00\n
+2 0 Changed position host (id 2).\n  2 | host | no pay\n
+3 1 Refused: a position with that name exists already.\n
+== position-by-id-scene dump
+=305
+-1
++shifts.position number=2 pay_cents=-1 name="host"
+=1
+-1
++shifts.position number=4 pay_cents=6000 name="doorman"
+=5
+-1
++shifts.counts events=0 series=1 notes=0 rejected=1 unapplied=0
+=5
+== position-known-name-scene transcript
+case position-known-name-scene
+1 0 Changed position barman (id 1).\n  1 | barman | EUR 75.00\n
+2 0 Unchanged: position barman (id 1).\n  1 | barman | EUR 75.00\n
+3 0 Unchanged: position barman (id 1).\n  1 | barman | EUR 75.00\n
+== position-known-name-scene dump
+=304
+-1
++shifts.position number=1 pay_cents=7500 name="barman"
+=14
+== position-new-name-adds-scene transcript
+case position-new-name-adds-scene
+1 0 Added position wardrobe (id 6).\n  6 | wardrobe | EUR 50.00\n
+2 0 Added position cloak (id 7).\n  7 | cloak | no pay\n
+== position-new-name-adds-scene dump
+=309
++shifts.position number=6 pay_cents=5000 name="wardrobe"
++shifts.position number=7 pay_cents=-1 name="cloak"
+=10
+== position-thirty-third-scene transcript
+case position-thirty-third-scene
+1 0 Added position helper 6 (id 6).\n  6 | helper 6 | no pay\n
+2 0 Added position helper 7 (id 7).\n  7 | helper 7 | no pay\n
+3 0 Added position helper 8 (id 8).\n  8 | helper 8 | no pay\n
+4 0 Added position helper 9 (id 9).\n  9 | helper 9 | no pay\n
+5 0 Added position helper 10 (id 10).\n  10 | helper 10 | no pay\n
+6 0 Added position helper 11 (id 11).\n  11 | helper 11 | no pay\n
+7 0 Added position helper 12 (id 12).\n  12 | helper 12 | no pay\n
+8 0 Added position helper 13 (id 13).\n  13 | helper 13 | no pay\n
+9 0 Added position helper 14 (id 14).\n  14 | helper 14 | no pay\n
+10 0 Added position helper 15 (id 15).\n  15 | helper 15 | no pay\n
+11 0 Added position helper 16 (id 16).\n  16 | helper 16 | no pay\n
+12 0 Added position helper 17 (id 17).\n  17 | helper 17 | no pay\n
+13 0 Added position helper 18 (id 18).\n  18 | helper 18 | no pay\n
+14 0 Added position helper 19 (id 19).\n  19 | helper 19 | no pay\n
+15 0 Added position helper 20 (id 20).\n  20 | helper 20 | no pay\n
+16 0 Added position helper 21 (id 21).\n  21 | helper 21 | no pay\n
+17 0 Added position helper 22 (id 22).\n  22 | helper 22 | no pay\n
+18 0 Added position helper 23 (id 23).\n  23 | helper 23 | no pay\n
+19 0 Added position helper 24 (id 24).\n  24 | helper 24 | no pay\n
+20 0 Added position helper 25 (id 25).\n  25 | helper 25 | no pay\n
+21 0 Added position helper 26 (id 26).\n  26 | helper 26 | no pay\n
+22 0 Added position helper 27 (id 27).\n  27 | helper 27 | no pay\n
+23 0 Added position helper 28 (id 28).\n  28 | helper 28 | no pay\n
+24 0 Added position helper 29 (id 29).\n  29 | helper 29 | no pay\n
+25 0 Added position helper 30 (id 30).\n  30 | helper 30 | no pay\n
+26 0 Added position helper 31 (id 31).\n  31 | helper 31 | no pay\n
+27 0 Added position helper 32 (id 32).\n  32 | helper 32 | no pay\n
+28 1 Refused: there are 32 positions already; change one with set_position and its id.\n
+29 0 32 positions.\n  1 | barman | EUR 70.00\n  2 | host | EUR 65.00\n  3 | security | no pay\n  4 | door | EUR 60.00\n  5 | dj | EUR 90.00\n  6 | helper 6 | no pay\n  7 | helper 7 | no pay\n  8 | helper 8 | no pay\n  9 | helper 9 | no pay\n  10 | helper 10 | no pay\n  11 | helper 11 | no pay\n  12 | helper 12 | no pay\n  13 | helper 13 | no pay\n  14 | helper 14 | no pay\n  15 | helper 15 | no pay\n  16 | helper 16 | no pay\n  17 | helper 17 | no pay\n  18 | helper 18 | no pay\n  19 | helper 19 | no pay\n  20 | helper 20 | no pay\n  21 | helper 21 | no pay\n  22 | helper 22 | no pay\n  23 | helper 23 | no pay\n  24 | helper 24 | no pay\n  25 | helper 25 | no pay\n  26 | helper 26 | no pay\n  27 | helper 27 | no pay\n  28 | helper 28 | no pay\n  29 | helper 29 | no pay\n  30 | helper 30 | no pay\n  31 | helper 31 | no pay\n  32 | helper 32 | no pay\n
+== position-thirty-third-scene dump
+=309
++shifts.position number=6 pay_cents=-1 name="helper 6"
++shifts.position number=7 pay_cents=-1 name="helper 7"
++shifts.position number=8 pay_cents=-1 name="helper 8"
++shifts.position number=9 pay_cents=-1 name="helper 9"
++shifts.position number=10 pay_cents=-1 name="helper 10"
++shifts.position number=11 pay_cents=-1 name="helper 11"
++shifts.position number=12 pay_cents=-1 name="helper 12"
++shifts.position number=13 pay_cents=-1 name="helper 13"
++shifts.position number=14 pay_cents=-1 name="helper 14"
++shifts.position number=15 pay_cents=-1 name="helper 15"
++shifts.position number=16 pay_cents=-1 name="helper 16"
++shifts.position number=17 pay_cents=-1 name="helper 17"
++shifts.position number=18 pay_cents=-1 name="helper 18"
++shifts.position number=19 pay_cents=-1 name="helper 19"
++shifts.position number=20 pay_cents=-1 name="helper 20"
++shifts.position number=21 pay_cents=-1 name="helper 21"
++shifts.position number=22 pay_cents=-1 name="helper 22"
++shifts.position number=23 pay_cents=-1 name="helper 23"
++shifts.position number=24 pay_cents=-1 name="helper 24"
++shifts.position number=25 pay_cents=-1 name="helper 25"
++shifts.position number=26 pay_cents=-1 name="helper 26"
++shifts.position number=27 pay_cents=-1 name="helper 27"
++shifts.position number=28 pay_cents=-1 name="helper 28"
++shifts.position number=29 pay_cents=-1 name="helper 29"
++shifts.position number=30 pay_cents=-1 name="helper 30"
++shifts.position number=31 pay_cents=-1 name="helper 31"
++shifts.position number=32 pay_cents=-1 name="helper 32"
+=4
+-1
++shifts.counts events=0 series=1 notes=0 rejected=1 unapplied=0
+=5
+== positions-listed-by-id-scene transcript
+case positions-listed-by-id-scene
+1 0 5 positions.\n  1 | barman | EUR 70.00\n  2 | host | EUR 65.00\n  3 | security | no pay\n  4 | door | EUR 60.00\n  5 | dj | EUR 90.00\n
+== positions-listed-by-id-scene dump
+=319
+== time-autumn-change-scene transcript
+case time-autumn-change-scene
+1 0 Added door 1.\n2027-10-30 Sat 22:00-06:00 | Fall Back | series none | event a1000000-0000-4000-8000-000000000002\n  door 1 | 03:30-06:00 | OPEN | EUR 60.00 | added\n
+== time-autumn-change-scene dump
+=313
+-1
++shifts.event id=a1000000000040008000000000000002 start=0 end=0 state=1 rows=1
++shifts.row event=a1000000000040008000000000000002 position=4 slot=1 flags=3 person=0 start_offset=330 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== time-evening-and-morning-scene transcript
+case time-evening-and-morning-scene
+1 0 Assigned Alex Example (#1) to barman 1.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 20:00-11:30 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 0 Assigned Sam Sample (#2) to barman 2.\n2026-12-04 Fri 22:00-05:00 | Velvet Friday | series Velvet Nights (9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 20:00-11:30 | Alex Example (#1) | EUR 70.00\n  barman 2 | 01:00-06:00 | Sam Sample (#2) | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+== time-evening-and-morning-scene dump
+=313
+-1
++shifts.event id=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 start=0 end=0 state=1 rows=2
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=1 flags=2 person=1 start_offset=-120 end_offset=390 pay_cents=-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=2 flags=2 person=2 start_offset=180 end_offset=60 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== time-more-than-a-day-scene transcript
+case time-more-than-a-day-scene
+1 1 end_time must lie within a day of the event\n
+2 0 Added dj 1.\n2026-12-20 Sun 12:00-12:00 | Long Weekend | series none | event a1000000-0000-4000-8000-000000000003\n  dj 1 | 11:00-12:00 | OPEN | EUR 90.00 | added\n
+== time-more-than-a-day-scene dump
+=313
+-1
++shifts.event id=a1000000000040008000000000000003 start=0 end=0 state=1 rows=1
++shifts.row event=a1000000000040008000000000000003 position=5 slot=1 flags=3 person=0 start_offset=1380 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5
+== time-spring-change-scene transcript
+case time-spring-change-scene
+1 0 Added barman 1.\n2027-03-27 Sat 22:00-06:00 | Spring Forward | series none | event a1000000-0000-4000-8000-000000000001\n  barman 1 | 21:00-06:00 | OPEN | EUR 70.00 | added\n
+== time-spring-change-scene dump
+=313
+-1
++shifts.event id=a1000000000040008000000000000001 start=0 end=0 state=1 rows=1
++shifts.row event=a1000000000040008000000000000001 position=1 slot=1 flags=3 person=0 start_offset=-60 end_offset=0 pay_cents=-1
++shifts.counts events=1 series=1 notes=0 rejected=0 unapplied=0
+=5

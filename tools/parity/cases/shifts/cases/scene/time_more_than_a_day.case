@@ -1,0 +1,7 @@
+case time-more-than-a-day
+at 1796119200
+# shifttool_time/a_time_more_than_a_day_from_the_event_is_an_argument_error
+call token:caller01 add_shift {"date":"2026-12-20","position":"dj","end_time":"12:00"}
+# expect end_time must lie within a day of the event\n
+call token:caller01 add_shift {"date":"2026-12-20","position":"dj","start_time":"11:00"}
+# expect   dj 1 | 11:00-12:00 | OPEN | EUR 90.00 | added\n

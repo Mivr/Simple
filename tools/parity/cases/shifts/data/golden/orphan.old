@@ -1,0 +1,32 @@
+== assign-orphan-refusal-orphan transcript
+case assign-orphan-refusal-orphan
+1 1 Refused: the event is not in the calendar.\n
+== assign-orphan-refusal-orphan dump
+=320
+-1
++shifts.counts events=3 series=1 notes=1 rejected=1 unapplied=0
+=5
+== orphan-keeps-its-people-orphan transcript
+case orphan-keeps-its-people-orphan
+1 0 1 event, 2 shifts, 0 open.\n(no date) | (removed from the calendar) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | no times | Alex Example (#1) | EUR 70.00 | kept\n  host 1 | no times | Sam Sample (#2) | EUR 65.00 | note: guest list | kept\n
+2 0 Unassigned Alex Example (#1) from barman 1.\n(no date) | (removed from the calendar) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  host 1 | no times | Sam Sample (#2) | EUR 65.00 | note: guest list | kept\n
+3 0 Unassigned Sam Sample (#2) from host 1.\n(no date) | (removed from the calendar) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  no shifts\n
+== orphan-keeps-its-people-orphan dump
+=315
+-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=1 slot=1 flags=0 person=0 start_offset=-60 end_offset=60 pay_cents=-1
+-1
++shifts.row event=6b0f3c1e4a2d4c8e9f102b7d5e8a1c33 position=2 slot=1 flags=0 person=0 start_offset=-30 end_offset=0 pay_cents=-1
+=9
+== person-gone-events-come-last-orphan transcript
+case person-gone-events-come-last-orphan
+1 0 1 upcoming shift for Alex Example (#1).\n2026-12-11 Fri 21:00-06:00 | barman 1 | Velvet Friday | event 7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10 | EUR 70.00\n1 more on events no longer in the calendar:\n(no date) | barman 1 | (removed from the calendar) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33 | EUR 70.00\n
+2 0 1 upcoming shift of Alex Example (#1).\n1 more on events no longer in the calendar:\n(no date) | barman 1 | (removed from the calendar) | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33 | EUR 70.00\n
+== person-gone-events-come-last-orphan dump
+=326
+== gone-started-event-stays-gone transcript
+case gone-started-event-stays-gone
+1 0 1 event, 4 shifts, 3 open.\n2026-12-04 Fri 22:00-05:00 | (removed from the calendar) | series none | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n
+2 0 2 events on 2026-12-04, 4 shifts, 3 open.\n2026-12-04 Fri 22:00-05:00 | (removed from the calendar) | series none | event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n  barman 1 | 21:00-06:00 | Alex Example (#1) | EUR 70.00\n  barman 2 | 21:00-06:00 | OPEN | EUR 70.00\n  host 1 | 21:30-05:00 | OPEN | EUR 65.00\n  security 1 | 21:45-05:00 | OPEN | no pay\n2026-12-04 Fri 23:00-03:00 | Late Lounge | series none | event 3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99\n  no shifts\n
+== gone-started-event-stays-gone dump
+=323
