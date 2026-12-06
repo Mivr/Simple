@@ -5,19 +5,6 @@
 
 #include "lib/rt/evstep/src/evstep_internal.h"
 
-bool evstep_zero(const unsigned char *bytes, uint64_t count) {
-    uint64_t index = 0;
-    for (; index + sizeof(uint64_t) <= count; index += sizeof(uint64_t)) {
-        uint64_t word;
-        memcpy(&word, bytes + index, sizeof word);
-        if (word != 0) return false;
-    }
-    for (; index < count; index++) {
-        if (bytes[index] != 0) return false;
-    }
-    return true;
-}
-
 bool evstep_area_clear(const evstep_area *area) {
     return evstep_zero(area->bytes + area->used, (uint64_t)area->cap - area->used);
 }
@@ -70,7 +57,7 @@ void evstep_guard_open(evstep_work *work, uint32_t base, const unsigned char *pa
 
 static void states_before(evstep_work *work, const unsigned char *owned, uint32_t owned_bytes) {
     evstep_tally tally = {.owned = owned, .owned_bytes = owned_bytes, .whole = !work->guard.total_known, .kept = 0,
-                          .owned_terms = 0, .words = 0, .bytes = 0};
+                          .owned_terms = 0, .words = 0, .bytes = 0, .lifted = true};
     uint64_t kept;
     evstep_states_tally(work->plan, &tally);
     kept = tally.whole ? tally.kept : work->guard.total - tally.owned_terms;
@@ -81,7 +68,7 @@ static void states_before(evstep_work *work, const unsigned char *owned, uint32_
 
 static bool states_hold(evstep_work *work) {
     evstep_tally tally = {.owned = work->guard.owned, .owned_bytes = work->guard.owned_bytes, .whole = true,
-                          .kept = 0, .owned_terms = 0, .words = 0, .bytes = 0};
+                          .kept = 0, .owned_terms = 0, .words = 0, .bytes = 0, .lifted = true};
     evstep_states_tally(work->plan, &tally);
     work->guard.total_known = false;
     if (evstep_word_close(tally.kept, tally.bytes) != work->guard.states) return false;

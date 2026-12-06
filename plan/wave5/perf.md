@@ -203,6 +203,25 @@ record. `rawfile_crc32c` runs at 652 MB a second (2.26 ms for the states); a 64-
 (`perf_digest_words`, xor then multiply by an odd constant per 8 bytes, so any change of one word always changes
 the result) at 10.3 GB a second (0.143 ms), 15.8 times faster (P digest).
 
+### 5.3 The state guard after P752
+
+P716 left one pass over every state after every guarded call and fold, and that pass cannot go without changing an
+outcome: a write that a later call undoes is visible only between them (`lib/rt/evstep` README, "Lifted terms and zero
+pages", which also judges a group digest, kept per-instance digests and `mprotect`). P752 makes the pass cheap where
+the states are zero: the guard sums `f(w + k_i) - f(k_i)`, so a zero word adds 0, and zero pages (`memcmp` with a
+constant zero page), zero 32-byte blocks and zero words are skipped; every comparison is between sums over the same
+positions, so each lifted comparison answers exactly as the old one (an identity, not a probability).
+
+| Run (release, `taskset -c 11`, load 4 to 6) | Before | After | Faster |
+|---|---|---|---|
+| W1 verify replay, 9,024 records | 10.75 to 10.82 s | 2.84 to 2.90 s | 3.8 times |
+| 60 steps on a synthetic 21 MB plan (`evstep_bulk_steps_test`) | 8.8 ms a step | 1.6 ms a step | 5.5 times |
+| demo replays (`crash_points_1`, `crash_points_2`) | 0.187, 0.259 s | 0.125, 0.170 s | 1.5 times |
+| `new_program_test` alone | 0.99 to 1.04 s | 1.00 to 1.03 s | none: its wall time is syncs |
+
+Cost: a non-zero word now costs two terms, so a state with every page non-zero would be about twice as slow per pass
+as before; W1's states are 90.6% zero 64-byte blocks. The club with Money (T650c) was not merged at aae6b143.
+
 ## 6. Proposal, ranked by saving per unit of risk
 
 Guarantees (owner): every event stored, reads included; host time stamps; one plain raw file without secrets; a
@@ -275,6 +294,7 @@ listed. Each proves its saving with the P command of section 0 and keeps every e
 | P711 | `lib/rt/evhost/`, `lib/rt/evlink/`, `lib/rt/evreplay/` (S1) | P710 or alone | `a_call_commits_in_one_group`; `a_torn_group_loses_the_whole_call`; replay `SAME` on a file written both ways; P drive | Opus |
 | P712 | `apps/club/app/` budgets, `lib/drv/loop/`, `lib/drv/socket/` (S2) | P703 | `ready_requests_share_a_group`; marks recomputed (`club_wiring_test`); P drive with 4 together | Opus |
 | P713 | `lib/rt/rawfile/` (B6) | P710 | as P710 | Opus |
+| P752 | `lib/rt/evstep/` (the guard sums lifted terms `f(w + k) - f(k)`: a zero page, block or word adds 0 and is skipped; tests in `lib/rt/evhost/` too) | P716 | `a_lifted_sum_is_the_word_sum_less_that_of_zeros`; `a_write_undone_by_a_later_call_is_refused_at_the_first`; stray writes into another system, another instance, past the owned bytes, in the first and last step of a group, each refused as before (the new tests pass on the old engine too); differential fuzz `evstep_lift_fuzz` against the old guard; W1 3.8 times, 21 MB plan 5.5 times (section 5.3) | Opus |
 
 ## 9. What could not be measured
 
