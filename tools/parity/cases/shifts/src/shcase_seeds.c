@@ -29,14 +29,19 @@ bool shcase_seed_log(shcase_seed seed, core_str_t *log) {
     }
 }
 
+static const struct {
+    const unsigned char *bytes;
+    const size_t *length;
+} bases[] = {
+    {shcase_base_empty, &shcase_base_empty_len},   {shcase_base_typical, &shcase_base_typical_len},
+    {shcase_base_full, &shcase_base_full_len},     {shcase_base_scene, &shcase_base_scene_len},
+    {shcase_base_orphan, &shcase_base_orphan_len}, {shcase_base_gone, &shcase_base_gone_len},
+};
+
 bool shcase_seed_base(shcase_seed seed, core_str_t *dump) {
-    switch (seed) {
-    case SHCASE_EMPTY: *dump = bytes_of(shcase_base_empty, shcase_base_empty_len); return true;
-    case SHCASE_TYPICAL: *dump = bytes_of(shcase_base_typical, shcase_base_typical_len); return true;
-    case SHCASE_FULL: *dump = bytes_of(shcase_base_full, shcase_base_full_len); return true;
-    case SHCASE_SCENE: *dump = bytes_of(shcase_base_scene, shcase_base_scene_len); return true;
-    case SHCASE_ORPHAN: *dump = bytes_of(shcase_base_orphan, shcase_base_orphan_len); return true;
-    case SHCASE_GONE: *dump = bytes_of(shcase_base_gone, shcase_base_gone_len); return true;
-    default: return false;
+    if ((int)seed < 0 || (size_t)seed >= sizeof bases / sizeof bases[0]) {
+        return false;
     }
+    *dump = bytes_of(bases[seed].bytes, *bases[seed].length);
+    return true;
 }

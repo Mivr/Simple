@@ -9,7 +9,7 @@
 enum { BRAND = 1, KIND = 1, STATUS_PLANNED = 1, STATUS_CANCELLED = 3, SECONDS_PER_HOUR = 3600, SECONDS_PER_MINUTE = 60, FACTS_MAX = 32 };
 
 typedef struct {
-    const char *id;
+    const char *uuid;
     const char *date;
     int32_t hour;
     int32_t minutes_long;
@@ -50,8 +50,8 @@ static bool put_fact(ev_t *event, uint16_t type, const void *payload, size_t siz
     return row != NULL && ev_put(event, row, payload, size);
 }
 
-static bool uuid_of(const char *text, uint8_t id[CLUB_ID_BYTES]) {
-    return club_id_from_uuid_text(id, text, strlen(text));
+static bool uuid_of(const char *text, uint8_t identifier[CLUB_ID_BYTES]) {
+    return club_id_from_uuid_text(identifier, text, strlen(text));
 }
 
 static void copy_text(char *into, size_t capacity, const char *text) {
@@ -59,11 +59,11 @@ static void copy_text(char *into, size_t capacity, const char *text) {
     memcpy(into, text, length < capacity ? length : capacity);
 }
 
-static bool series_fact(ev_t *event, const char *id, const char *name) {
+static bool series_fact(ev_t *event, const char *identifier, const char *name) {
     cal_series_t series;
     memset(&series, 0, sizeof series);
     copy_text(series.name, sizeof series.name, name);
-    return uuid_of(id, series.id) && put_fact(event, CAL_SERIES_SET, &series, sizeof series);
+    return uuid_of(identifier, series.id) && put_fact(event, CAL_SERIES_SET, &series, sizeof series);
 }
 
 static bool core_fact(ev_t *event, const scene_event *scene) {
@@ -78,27 +78,27 @@ static bool core_fact(ev_t *event, const scene_event *scene) {
     core.brand = BRAND;
     core.status = scene->status;
     core.kind = KIND;
-    return uuid_of(scene->id, core.id) && put_fact(event, CAL_EVENT_SET, &core, sizeof core);
+    return uuid_of(scene->uuid, core.id) && put_fact(event, CAL_EVENT_SET, &core, sizeof core);
 }
 
 static bool name_fact(ev_t *event, const scene_event *scene) {
     cal_event_text_t named;
     memset(&named, 0, sizeof named);
     copy_text(named.text, sizeof named.text, scene->name);
-    return uuid_of(scene->id, named.id) && put_fact(event, CAL_EVENT_NAMED, &named, sizeof named);
+    return uuid_of(scene->uuid, named.id) && put_fact(event, CAL_EVENT_NAMED, &named, sizeof named);
 }
 
 static bool link_fact(ev_t *event, const scene_event *scene) {
     cal_event_series_t link;
     memset(&link, 0, sizeof link);
-    return uuid_of(scene->id, link.id) && uuid_of(scene->series, link.series) &&
+    return uuid_of(scene->uuid, link.id) && uuid_of(scene->series, link.series) &&
            put_fact(event, CAL_EVENT_SERIES_SET, &link, sizeof link);
 }
 
-static bool remove_fact(ev_t *event, const char *id) {
+static bool remove_fact(ev_t *event, const char *identifier) {
     cal_event_id_t removed;
     memset(&removed, 0, sizeof removed);
-    return uuid_of(id, removed.id) && put_fact(event, CAL_EVENT_REMOVED, &removed, sizeof removed);
+    return uuid_of(identifier, removed.id) && put_fact(event, CAL_EVENT_REMOVED, &removed, sizeof removed);
 }
 
 static bool event_facts(ev_t *events, size_t *count, const scene_event *scene) {

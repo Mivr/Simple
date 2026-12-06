@@ -30,8 +30,7 @@ static bool calendar_seed(unsigned char *room, size_t *length) {
            log_of_old(room, length);
 }
 
-static bool prepared(const unsigned char *log, size_t length, core_str_t prep, unsigned char *room, size_t *count) {
-    core_str_t seed = {(const char *)log, length};
+static bool prepared(core_str_t seed, core_str_t prep, unsigned char *room, size_t *count) {
     return shcase_old_run_log(&work, seed, prep) == SHCASE_OLD_OK && log_of_old(room, count);
 }
 
@@ -42,7 +41,7 @@ static void t_the_scene_seed_is_the_prep_case_run_on_the_calendar_facts(ctest_t 
     core_str_t prep = {(const char *)shcase_case_prep_scene, shcase_case_prep_scene_len};
     CHECK(test, shcase_seed_log(SHCASE_SCENE, &stored));
     CHECK(test, calendar_seed(first_room, &length));
-    CHECK(test, prepared(first_room, length, prep, second_room, &count));
+    CHECK(test, prepared((core_str_t){(const char *)first_room, length}, prep, second_room, &count));
     CHECK_EQ_U64(test, count, stored.len);
     CHECK(test, memcmp(second_room, stored.ptr, count < stored.len ? count : stored.len) == 0);
 }
@@ -53,8 +52,7 @@ static void check_dropped(ctest_t *test, shcase_seed seed, core_str_t prep) {
     size_t length = 0;
     size_t count = 0;
     CHECK(test, shcase_seed_log(SHCASE_SCENE, &scene) && shcase_seed_log(seed, &stored));
-    memcpy(first_room, scene.ptr, scene.len);
-    CHECK(test, prepared(first_room, scene.len, prep, second_room, &length));
+    CHECK(test, prepared(scene, prep, second_room, &length));
     CHECK(test, facts_on_old(second_room, length, SHCASE_FACTS_DROP_FRIDAY) && log_of_old(first_room, &count));
     CHECK_EQ_U64(test, count, stored.len);
     CHECK(test, memcmp(first_room, stored.ptr, count < stored.len ? count : stored.len) == 0);
