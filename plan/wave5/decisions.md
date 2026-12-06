@@ -2825,3 +2825,14 @@ to be fixed or exempted by the owner, as any other code's.
   own gets the broken-text reply, never silence.
 - Case (b), a month with no device rows, walks the month as the old code did and answers the old text byte for byte.
 - Verified on wave5 after the merge: 2,529 result files, 20,800 tests in each of release and san, all pass.
+
+## Notes from P703b
+
+- The perf bench sizes its simulated disk from the configuration it runs: the push mark (`hostsim_push_mark`:
+  `root_push_mark` plus the `evhost_drain_bytes` reserve) plus the loaded file plus 16 MiB for the run; it opens for
+  every offered group size, 4 to 16 MiB (`sim_opens_for_every_offered_group`; 3 is refused; the usage text said 2).
+  The old fixed 64 MiB disk was the real limit (P703's note named hostsim's 48 MiB).
+- Figures unchanged: 6.00 syncs a call alone, 2.03 four together (sim and real files, 250 calls).
+- evhost's fuzz has a plain-C model of BS and BS2 (`tests/fuzz_model.c`, `fuzz_fill.c`) and compares every written
+  group, `evhost_close`'s included; all ten guard mutants fail a directed test and the repeatable fuzz.
+  `ASK_TAIL_MAX` (test kit) is 64 so a marked input can exceed the 64-byte slot.
