@@ -75,8 +75,9 @@ static void t_a_call_binding_brings_its_blob_row(ctest_t *test) {
     CHECK_EQ_U64(test, wiring->calls[0].answered_kind, FX_ANSWERED);
     CHECK_EQ_U64(test, wiring->calls[0].stored_kind, FX_STORED);
     CHECK_EQ_U64(test, wiring->store_count, 1);
-    CHECK_EQ_U64(test, wiring->stores[0].part_kind, FX_PART);
-    CHECK_EQ_U64(test, wiring->stores[0].close_kind, FX_CLOSE);
+    CHECK(test, wiring->stores[0].stored_only);
+    CHECK_EQ_U64(test, wiring->stores[0].part_kind, 0);
+    CHECK_EQ_U64(test, wiring->stores[0].close_kind, 0);
     CHECK_EQ_U64(test, wiring->stores[0].stored_kind, FX_STORED);
     CHECK_EQ_U64(test, wiring->sockets.received_kind, FX_RECEIVED);
     CHECK_EQ_U64(test, wiring->sockets.refused_kind, FX_REFUSED);
@@ -108,6 +109,9 @@ static void t_store_bindings_share_the_blob_row(ctest_t *test) {
         (root_binding){.system = FX_FRONT, .kind = FX_CLOSE, .reply = FX_STORED, .driver = ROOT_DRIVER_BLOBS};
     CHECK_EQ_I64(test, fx_serve(2), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, wiring->store_count, 1);
+    CHECK(test, !wiring->stores[0].stored_only);
+    CHECK_EQ_U64(test, wiring->stores[0].part_kind, FX_PART);
+    CHECK_EQ_U64(test, wiring->stores[0].close_kind, FX_CLOSE);
     CHECK_EQ_U64(test, wiring->binding_count, 7);
 }
 

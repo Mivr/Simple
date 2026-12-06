@@ -9,6 +9,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
 
 enum {
     FUZZ_SYSTEMS = 2,
@@ -29,7 +30,21 @@ enum {
     FRONT_SEND = EV_SCOPE_KINDS + 5,
     FRONT_LINE = EV_SCOPE_KINDS + 6,
     FRONT_ISSUER = EV_SCOPE_KINDS + 7,
-    BACK_LINE = EV_SCOPE_KINDS + 2
+    FRONT_REQUEST = EV_SCOPE_KINDS + 8,
+    FRONT_ANSWERED = EV_SCOPE_KINDS + 9,
+    FRONT_PART = EV_SCOPE_KINDS + 10,
+    FRONT_CLOSE = EV_SCOPE_KINDS + 11,
+    FRONT_STORED = EV_SCOPE_KINDS + 12,
+    DIAL_REQUEST = 2 * EV_SCOPE_KINDS + 2,
+    DIAL_ANSWERED = 2 * EV_SCOPE_KINDS + 3,
+    DIAL_STORED = 2 * EV_SCOPE_KINDS + 4,
+    DIAL_CLOSE = 2 * EV_SCOPE_KINDS + 5,
+    BACK_LINE = EV_SCOPE_KINDS + 2,
+    BACK_PART = EV_SCOPE_KINDS + 3,
+    BACK_STORED = EV_SCOPE_KINDS + 4,
+    BACK_REQUEST = EV_SCOPE_KINDS + 5,
+    BACK_ANSWERED = EV_SCOPE_KINDS + 6,
+    BINDING_BYTES = 4
 };
 
 typedef enum {
@@ -43,50 +58,78 @@ typedef enum {
     TAG_CLOSED,
     TAG_SEND,
     TAG_LINE,
-    TAG_ISSUER
+    TAG_ISSUER,
+    TAG_REQUEST,
+    TAG_ANSWERED,
+    TAG_PART,
+    TAG_CLOSE,
+    TAG_STORED
 } fuzz_tag;
 
 typedef struct {
     drv_binding bindings[FUZZ_BINDINGS_MOST];
     drvclock_binding rows[FUZZ_BINDINGS_MOST];
+    https_kinds calls[HTTPS_SYSTEMS];
+    blobs_kinds stores[BLOBS_KINDS];
     uint16_t binding_count;
     uint16_t row_count;
+    uint16_t call_count;
+    uint16_t store_count;
     int32_t code;
     char line[FUZZ_LINE_BYTES];
 } fuzz_model;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-static const uint8_t FRONT_TAGS[] = {TAG_TICK,   TAG_WAKE, TAG_RECEIVED, TAG_REFUSED,
-                                     TAG_CLOSED, TAG_SEND, TAG_LINE,     TAG_ISSUER};
-static const uint8_t BACK_TAGS[] = {TAG_TICK, TAG_WAKE, TAG_LINE};
-static const uint8_t *const TAGS[FUZZ_SYSTEMS][FUZZ_SCOPES] = {{NULL, FRONT_TAGS, FRONT_TAGS}, {NULL, BACK_TAGS, NULL}};
-static const uint16_t TAG_COUNTS[FUZZ_SYSTEMS][FUZZ_SCOPES] = {{0, sizeof FRONT_TAGS, 2}, {0, sizeof BACK_TAGS, 0}};
+static const uint8_t FRONT_TAGS[] = {TAG_TICK,   TAG_WAKE,    TAG_RECEIVED, TAG_REFUSED, TAG_CLOSED,
+                                     TAG_SEND,   TAG_LINE,    TAG_ISSUER,   TAG_REQUEST, TAG_ANSWERED,
+                                     TAG_PART,   TAG_CLOSE,   TAG_STORED};
+static const uint8_t DIAL_TAGS[] = {TAG_TICK, TAG_WAKE, TAG_REQUEST, TAG_ANSWERED, TAG_STORED, TAG_CLOSE};
+static const uint8_t BACK_TAGS[] = {TAG_TICK, TAG_WAKE, TAG_LINE, TAG_PART, TAG_STORED, TAG_REQUEST, TAG_ANSWERED};
+static const uint8_t BARE_TAGS[] = {TAG_REQUEST, TAG_ANSWERED};
+static const uint8_t *const TAGS[FUZZ_SYSTEMS][FUZZ_SCOPES] = {{NULL, FRONT_TAGS, DIAL_TAGS},
+                                                               {NULL, BACK_TAGS, BARE_TAGS}};
+static const uint16_t TAG_COUNTS[FUZZ_SYSTEMS][FUZZ_SCOPES] = {{0, sizeof FRONT_TAGS, sizeof DIAL_TAGS},
+                                                               {0, sizeof BACK_TAGS, sizeof BARE_TAGS}};
 static const uint32_t SOCKET_TAGS = 1u << TAG_SEND | 1u << TAG_RECEIVED | 1u << TAG_REFUSED | 1u << TAG_REFUSAL;
 static const uint32_t DRIVEN_TAGS = 1u << TAG_LINE | 1u << TAG_WAKE | 1u << TAG_SEND | 1u << TAG_RECEIVED |
-                                    1u << TAG_REFUSED | 1u << TAG_REFUSAL;
+                                    1u << TAG_REFUSED | 1u << TAG_REFUSAL | 1u << TAG_REQUEST | 1u << TAG_PART |
+                                    1u << TAG_CLOSE;
 static const uint32_t FRONT_INPUT_TAGS = 1u << TAG_RECEIVED | 1u << TAG_REFUSED | 1u << TAG_CLOSED;
 static const uint16_t KINDS[] = {EV_KIND_STEP_REFUSED, EV_KIND_STARTED, 2, TICK_ONE, WAKE_ONE, FRONT_RECEIVED,
-                                 FRONT_REFUSED, FRONT_CLOSED, FRONT_SEND, FRONT_LINE, FRONT_ISSUER, EV_SCOPE_KINDS + 9,
-                                 TICK_TWO, WAKE_TWO, TICK_TWO + 2, 3 * EV_SCOPE_KINDS};
+                                 FRONT_REFUSED, FRONT_CLOSED, FRONT_SEND, FRONT_LINE, FRONT_ISSUER, FRONT_REQUEST,
+                                 FRONT_ANSWERED, FRONT_PART, FRONT_CLOSE, FRONT_STORED, EV_SCOPE_KINDS + 13,
+                                 TICK_TWO, WAKE_TWO, DIAL_REQUEST, DIAL_ANSWERED, DIAL_STORED, DIAL_CLOSE,
+                                 3 * EV_SCOPE_KINDS};
 static const root_binding FULL[] = {
     {.system = 0, .kind = FRONT_SEND, .driver = ROOT_DRIVER_SOCKET}, {.system = 0, .kind = TICK_ONE, .driver = ROOT_DRIVER_CLOCK},
     {.system = 0, .kind = WAKE_ONE, .driver = ROOT_DRIVER_CLOCK},    {.system = 0, .kind = TICK_TWO, .driver = ROOT_DRIVER_CLOCK},
     {.system = 0, .kind = WAKE_TWO, .driver = ROOT_DRIVER_CLOCK},    {.system = 1, .kind = TICK_ONE, .driver = ROOT_DRIVER_CLOCK},
     {.system = 1, .kind = WAKE_ONE, .driver = ROOT_DRIVER_CLOCK},    {.system = 1, .kind = BACK_LINE, .driver = ROOT_DRIVER_CONSOLE},
-    {.system = 0, .kind = 0, .driver = ROOT_DRIVER_SOCKET},          {.system = 0, .kind = 0, .driver = ROOT_DRIVER_CLOCK}};
+    {.system = 0, .kind = 0, .driver = ROOT_DRIVER_SOCKET},          {.system = 0, .kind = 0, .driver = ROOT_DRIVER_CLOCK},
+    {.system = 0, .kind = DIAL_REQUEST, .reply = DIAL_ANSWERED, .driver = ROOT_DRIVER_HTTPS},
+    {.system = 1, .kind = BACK_REQUEST, .reply = BACK_ANSWERED, .driver = ROOT_DRIVER_HTTPS},
+    {.system = 0, .kind = FRONT_REQUEST, .reply = FRONT_ANSWERED, .driver = ROOT_DRIVER_HTTPS},
+    {.system = 0, .kind = FRONT_PART, .reply = FRONT_STORED, .driver = ROOT_DRIVER_BLOBS}};
 
-static const ev_entry *const desk_entries[] = {&clock_tick_entry,   &clock_wake_entry, &http_received_entry,
-                                               &http_refused_entry, &http_closed_entry, &http_send_entry,
-                                               &io_line_entry,      &signin_issuer_entry};
-static const ev_entry *const dial_entries[] = {&clock_tick_entry, &clock_wake_entry};
-static const ev_entry *const pace_entries[] = {&clock_tick_entry, &clock_wake_entry, &io_line_entry};
-static const ev_catalog desk_catalog = {.name = "front.desk", .scope = 1, .entries = desk_entries, .entry_count = 8};
-static const ev_catalog dial_catalog = {.name = "front.dial", .scope = 2, .entries = dial_entries, .entry_count = 2};
-static const ev_catalog pace_catalog = {.name = "back.pace", .scope = 1, .entries = pace_entries, .entry_count = 3};
+static const ev_entry *const desk_entries[] = {
+    &clock_tick_entry,      &clock_wake_entry,       &http_received_entry, &http_refused_entry,  &http_closed_entry,
+    &http_send_entry,       &io_line_entry,          &signin_issuer_entry, &outcall_request_entry,
+    &outcall_answered_entry, &io_blob_part_entry,    &io_blob_close_entry, &io_blob_stored_entry};
+static const ev_entry *const dial_entries[] = {&clock_tick_entry,       &clock_wake_entry,     &outcall_request_entry,
+                                               &outcall_answered_entry, &io_blob_stored_entry, &io_blob_close_entry};
+static const ev_entry *const pace_entries[] = {&clock_tick_entry,     &clock_wake_entry,      &io_line_entry,
+                                               &io_blob_part_entry,   &io_blob_stored_entry,  &outcall_request_entry,
+                                               &outcall_answered_entry};
+static const ev_catalog desk_catalog = {.name = "front.desk", .scope = 1, .entries = desk_entries, .entry_count = 13};
+static const ev_catalog dial_catalog = {.name = "front.dial", .scope = 2, .entries = dial_entries, .entry_count = 6};
+static const ev_entry *const bare_entries[] = {&outcall_request_entry, &outcall_answered_entry};
+static const ev_catalog pace_catalog = {.name = "back.pace", .scope = 1, .entries = pace_entries, .entry_count = 7};
 static const ev_subsystem front_parts[] = {{.name = "desk", .catalog = &desk_catalog},
                                            {.name = "dial", .catalog = &dial_catalog}};
-static const ev_subsystem back_parts[] = {{.name = "pace", .catalog = &pace_catalog}};
+static const ev_catalog bare_catalog = {.name = "back.bare", .scope = 2, .entries = bare_entries, .entry_count = 2};
+static const ev_subsystem back_parts[] = {{.name = "pace", .catalog = &pace_catalog},
+                                          {.name = "bare", .catalog = &bare_catalog}};
 static const ev_kind_ref front_inputs[] = {{.kind = FRONT_RECEIVED, .entry = &http_received_entry},
                                            {.kind = FRONT_REFUSED, .entry = &http_refused_entry},
                                            {.kind = FRONT_CLOSED, .entry = &http_closed_entry}};
@@ -98,7 +141,7 @@ static const ev_kind_ref back_outlets[] = {{.kind = BACK_LINE, .entry = &io_line
 static const ev_system front_system = {.name = "front", .subsystems = front_parts, .subsystem_count = 2,
                                        .inputs = front_inputs, .input_count = 3, .outlets = front_outlets,
                                        .outlet_count = 3};
-static const ev_system back_system = {.name = "back", .subsystems = back_parts, .subsystem_count = 1,
+static const ev_system back_system = {.name = "back", .subsystems = back_parts, .subsystem_count = 2,
                                       .outlets = back_outlets, .outlet_count = 2};
 static const ev_system *const systems[FUZZ_SYSTEMS] = {&front_system, &back_system};
 static const ev_application application = {.name = "wiredemo", .systems = systems, .system_count = FUZZ_SYSTEMS};
@@ -176,19 +219,76 @@ static bool model_drop(const root_binding *binding, uint8_t tag) {
     return model_bind(binding, ROOT_SLOT_DROP);
 }
 
-static bool model_one(const root_binding *binding) {
-    uint8_t tag;
-    bool socket_tag;
-    if (binding->system >= FUZZ_SYSTEMS) return false;
-    tag = tag_of(binding->system, binding->kind);
-    socket_tag = tag_in(tag, SOCKET_TAGS);
-    if (binding->driver == ROOT_DRIVER_SOCKET && binding->system == 0 && socket_tag) {
-        return model_bind(binding, ROOT_SLOT_SOCKET);
+static bool model_socket(const root_binding *binding, uint8_t tag) {
+    if (binding->system != 0 || !tag_in(tag, SOCKET_TAGS)) return false;
+    return model_bind(binding, ROOT_SLOT_SOCKET);
+}
+
+static bool model_console(const root_binding *binding, uint8_t tag) {
+    if (tag != TAG_LINE) return false;
+    return model_bind(binding, ROOT_SLOT_CONSOLE);
+}
+
+static uint16_t model_kind(const root_binding *binding, uint8_t tag) {
+    uint16_t scope = binding->kind / EV_SCOPE_KINDS;
+    if (scope >= FUZZ_SCOPES) return EVHOST_NONE;
+    for (uint16_t index = 0; index < TAG_COUNTS[binding->system][scope]; index++) {
+        if (TAGS[binding->system][scope][index] == tag) return (uint16_t)(scope * EV_SCOPE_KINDS + index);
     }
-    if (binding->driver == ROOT_DRIVER_CONSOLE && tag == TAG_LINE) return model_bind(binding, ROOT_SLOT_CONSOLE);
-    if (binding->driver == ROOT_DRIVER_CLOCK) return model_clock(binding, tag);
-    if (binding->driver == ROOT_DRIVER_DROP) return model_drop(binding, tag);
-    return false;
+    return EVHOST_NONE;
+}
+
+static bool model_reply_is(const root_binding *binding, uint8_t tag) {
+    if (binding->reply / EV_SCOPE_KINDS != binding->kind / EV_SCOPE_KINDS) return false;
+    return tag_of(binding->system, binding->reply) == tag;
+}
+
+static bool model_keep(blobs_kinds row) {
+    for (uint16_t index = 0; index < model.store_count; index++) {
+        blobs_kinds *known = &model.stores[index];
+        if (known->system != row.system || known->stored_kind != row.stored_kind) continue;
+        if (!row.stored_only) *known = row;
+        return true;
+    }
+    if (model.store_count == BLOBS_KINDS) return false;
+    model.stores[model.store_count] = row;
+    model.store_count++;
+    return true;
+}
+
+static bool model_call(const root_binding *binding, uint8_t tag) {
+    uint16_t stored = model_kind(binding, TAG_STORED);
+    if (tag != TAG_REQUEST || !model_reply_is(binding, TAG_ANSWERED)) return false;
+    if (model.call_count == HTTPS_SYSTEMS || stored == EVHOST_NONE) return false;
+    if (!model_keep((blobs_kinds){.system = binding->system, .stored_kind = stored, .stored_only = true})) return false;
+    model.calls[model.call_count] = (https_kinds){.system = binding->system, .answered_kind = binding->reply,
+                                                  .stored_kind = stored};
+    model.call_count++;
+    return model_bind(binding, ROOT_SLOT_HTTPS);
+}
+
+static bool model_store(const root_binding *binding, uint8_t tag) {
+    blobs_kinds row = {.system = binding->system, .part_kind = model_kind(binding, TAG_PART),
+                       .close_kind = model_kind(binding, TAG_CLOSE), .stored_kind = model_kind(binding, TAG_STORED)};
+    if (tag != TAG_PART && tag != TAG_CLOSE) return false;
+    if (!model_reply_is(binding, TAG_STORED)) return false;
+    if (row.part_kind == EVHOST_NONE || row.close_kind == EVHOST_NONE || row.stored_kind == EVHOST_NONE) return false;
+    if (!model_keep(row)) return false;
+    return model_bind(binding, ROOT_SLOT_BLOBS);
+}
+
+typedef bool (*model_fn)(const root_binding *binding, uint8_t tag);
+
+static const model_fn MODEL_BY_DRIVER[FUZZ_DRIVERS] = {
+    [ROOT_DRIVER_SOCKET] = model_socket, [ROOT_DRIVER_HTTPS] = model_call, [ROOT_DRIVER_BLOBS] = model_store,
+    [ROOT_DRIVER_CONSOLE] = model_console, [ROOT_DRIVER_CLOCK] = model_clock, [ROOT_DRIVER_DROP] = model_drop};
+
+static bool model_one(const root_binding *binding) {
+    model_fn fit;
+    if (binding->system >= FUZZ_SYSTEMS) return false;
+    fit = MODEL_BY_DRIVER[binding->driver];
+    if (fit == NULL) return false;
+    return fit(binding, tag_of(binding->system, binding->kind));
 }
 
 static void model_misfit(uint16_t system, uint16_t kind) {
@@ -258,9 +358,11 @@ static void take_bindings(const uint8_t *data, size_t size) {
         memcpy(given, FULL, sizeof FULL);
         count = sizeof FULL / sizeof FULL[0];
     }
-    for (size_t at_byte = 1; at_byte + 2u < size && at_byte / 3u < (data[0] & FUZZ_COUNT_MASK); at_byte += 3u) {
+    for (size_t at_byte = 1; at_byte + BINDING_BYTES <= size && at_byte / BINDING_BYTES < (data[0] & FUZZ_COUNT_MASK);
+         at_byte += BINDING_BYTES) {
         given[count] = (root_binding){.system = (uint16_t)(data[at_byte] % FUZZ_SYSTEM_CHOICES),
                                       .kind = KINDS[data[at_byte + 1u] % (sizeof KINDS / sizeof KINDS[0])],
+                                      .reply = KINDS[data[at_byte + 3u] % (sizeof KINDS / sizeof KINDS[0])],
                                       .driver = (uint8_t)(data[at_byte + 2u] % FUZZ_DRIVERS)};
         count++;
     }
@@ -286,6 +388,9 @@ static void compare(int32_t code) {
     require(wiring->binding_count == model.binding_count && wiring->tick_count == model.row_count);
     require(memcmp(wiring->bindings, model.bindings, model.binding_count * sizeof model.bindings[0]) == 0);
     require(memcmp(wiring->clocks, model.rows, model.row_count * sizeof model.rows[0]) == 0);
+    require(wiring->call_count == model.call_count && wiring->store_count == model.store_count);
+    require(memcmp(wiring->calls, model.calls, model.call_count * sizeof model.calls[0]) == 0);
+    require(memcmp(wiring->stores, model.stores, model.store_count * sizeof model.stores[0]) == 0);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

@@ -86,3 +86,7 @@ c_test(name = "blobs_tear_test", srcs = ["tests/blobs_tear_test.c"], deps = _DEP
 c_test(name = "blobs_answers_test", srcs = ["tests/blobs_answers_test.c"], deps = _DEPS)
 
 c_fuzz(name = "blobs_fuzz", srcs = ["tests/blobs_fuzz.c"], deps = _DEPS)
+
+c_test(name = "blobs_rows_test", srcs = ["tests/blobs_rows_test.c"], deps = _DEPS)
+
+c_fuzz(name = "blobs_rows_fuzz", srcs = ["tests/blobs_rows_fuzz.c"], deps = _DEPS)

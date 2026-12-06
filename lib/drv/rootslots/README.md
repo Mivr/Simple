@@ -25,6 +25,11 @@ one binding at a time as a `root_wish {system, kind, reply}` and prints every fi
   with no tick.
 - `root_wire_drop` refuses the entries another driver takes (`outcall.request`, `io.blob_part`, `io.blob_close`,
   `io.line`, `clock.wake`, `http.send`, `http.received`, `http.refused`, `rt.step_refused`) and the front's three http inputs.
+- `root_wire_call` takes `outcall.request` with its `outcall.answered` reply in the same scope and needs only
+  `io.blob_stored` in that scope: its blob row has `stored_only` true and part and close kinds 0.
+  `root_wire_store` takes `io.blob_part` or `io.blob_close` with an `io.blob_stored` reply and needs all three in
+  the scope: its row writes. Rows are one per (system, stored kind); a writing row replaces an answers-only row of
+  the same key, never the other way round.
 - `root_unbound_outlet` finds the first outlet (systems in order, outlets in order) that no loop binding names; kind 0
   is not an outlet of its own.
 - The drop driver counts each delivery, saturating at `UINT64_MAX`. The counter counts HTTPS exchanges, saturating.
@@ -33,5 +38,5 @@ one binding at a time as a `root_wish {system, kind, reply}` and prints every fi
 ## Tests
 
 Through the root: `lib/drv/root/tests` (`root_bindings_test`, `root_drop_test`, `root_console_test`,
-`root_clock_test`, `root_start_test` and the rest run every line of this package), `root_wiring_fuzz` and
+`root_clock_test`, `root_store_test`, `root_start_test` and the rest run every line of this package), `root_wiring_fuzz` and
 `lib/drv/root/tests/mutate.sh`.

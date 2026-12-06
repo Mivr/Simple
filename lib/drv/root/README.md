@@ -107,6 +107,11 @@ wake outlet, misbound ticks and wakes, through `tests/fixture_beat.c`: a one-sys
 one-client listener), `root_exit_test` (`the_store_is_zero_at_every_exit`
 over twelve exits, `a_refused_push_reports_its_cause`), `root_console_test`, `root_lock_test` (real `flock` in `$TMPDIR`), `root_transport_test`
 (scripted `pnet` seam), `root_main_test` (production `root_main` without a listen), `root_args_fuzz`, and `root_wiring_fuzz` (every binding over a
-two-system application with two ticking subsystems against a plain model of the wiring: the exit, the line, the loop
-bindings and the clock rows). `tests/mutate.sh` runs the wiring guards' mutants against `root_clock_test`,
-`root_bindings_test` and the fuzz (`setarch -R <bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`).
+two-system application with two ticking subsystems, a connector scope with only `io.blob_stored`, a scope with a
+part and no close, one with a close and no part and one with no `io.blob_stored`, against a plain model of the
+wiring: the exit, the line, the loop bindings, the clock rows, the HTTPS rows and the blob rows), `root_store_test`
+(`a_call_binding_needs_only_blob_stored`, `a_store_binding_still_needs_part_and_close`, a writing row replacing an
+answers-only one). `tests/mutate.sh` runs the wiring guards' mutants against `root_clock_test`,
+`root_bindings_test`, `root_store_test` and `root_wiring_fuzz`, and the blob driver's row and match mutants against
+`blobs_rows_test`, `blobs_init_test`, `blobs_parts_test` and `blobs_rows_fuzz` (each fuzz run
+`setarch -R <bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`).

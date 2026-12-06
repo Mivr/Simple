@@ -99,6 +99,16 @@ c_test(name = "root_lock_test", srcs = ["tests/root_lock_test.c"], deps = _DEPS)
 c_test(name = "root_transport_test", srcs = ["tests/root_transport_test.c"], deps = _DEPS)
 c_test(name = "root_main_test", srcs = ["tests/root_main_test.c"], deps = [":root"])
 c_test(name = "root_clock_test", srcs = ["tests/root_clock_test.c"], deps = _DEPS + [":root_beat_kit"])
+c_test(
+    name = "root_store_test",
+    srcs = ["tests/root_store_test.c"],
+    deps = [
+        ":root",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+)
 c_fuzz(
     name = "root_wiring_fuzz",
     srcs = ["tests/root_wiring_fuzz.c"],
@@ -107,6 +117,7 @@ c_fuzz(
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
     ],
 )
 c_fuzz(
