@@ -1750,3 +1750,32 @@ through any pointer into its reservation, and only reading `[end, cap)` finds su
 `t_byte_past_the_budget_is_refused_naming_no_instance`). The owner's bar (the same reliability for fewer resources)
 rules out both. After three proposals failed on the code (BV1, BV3, BV4), the remaining ones (B3, V3, B2, S1, S2, B6)
 are checked against the code in one read-only review (P715) before any is built or put to the owner.
+
+## BW. The performance proposals after the review against the code (P715, lead, 2026-12-06)
+
+The review is `plan/wave5/perf-review.md` (read-only, at a8cdc72e; it measured verify at about 504 records a second:
+the states grew from 1.47 MB to 4.02 MB, and the word digest of every state around every guarded call is 77.7% of
+the time).
+
+**BW1. Withdrawn:** V3 (P709: a write into another system's state found only at the group's end, without naming
+the module, and in replay the victim's next step can fail first naming the wrong module; it reverses decision 45),
+S2 (P712: P714 did the budget half with a better rule; the socket already reads every waiting connection in one
+turn) and B6 (P713: one stamp per group contradicts N1; `seq` implied works only from the file's start; the group
+area is written as is).
+
+**BW2. Buildable with changes:** B3 (P706): each ask module takes over `call.unwrap`'s four drop rules through ONE
+library function of `lib/mod/call` (never a copy per ask module), and the start check's state is named first. S1
+(P711): link cursors read only committed bytes and evstep refuses a payload inside the area; first measure Front's
+reservations for `http.received` and a routed `call.reply` to know whether a call fits one group. Both run after the
+Money and Outside systems are wired (T650b, T676b's app routes), since B3 touches every subsystem's ask glue.
+
+**BW3. To the owner:** B2 (P710, file format 2), and a variant of V3 (refuse a write into another system's state at
+the end of that step, naming the step but not the module).
+
+**BW4. A new task P716 on the cost no proposal addressed: the guard's digests, at equal reliability.** (a) A guard's
+before-digest is the previous guard's after-digest whenever only engine code ran between them (handler calls change
+no state, so their after-digest is checked equal to the before-digest; a fold changes only its owned region), so
+it is not computed twice; (b) the plan and step-byte digests move from CRC-32C to P702's word digest where nothing
+stored depends on them; (c) a faster word digest in standard C if one keeps P702's property (any change of one word
+changes the result). Every check made today is still made, on the same bytes, at the same point, naming the same
+module; `a_change_of_any_bit_of_any_state_is_found` and every guard test unchanged.
