@@ -222,6 +222,10 @@ positions, so each lifted comparison answers exactly as the old one (an identity
 Cost: a non-zero word now costs two terms, so a state with every page non-zero would be about twice as slow per pass
 as before; W1's states are 90.6% zero 64-byte blocks. The club with Money (T650c) was not merged at aae6b143.
 
+P752b (d) (`lib/rt/evstep` README, "The plan digest from sums"): the plan digest before a call is the last full digest
+moved by the engine's view writes instead of a new pass; the digest after every call stays full, so every outcome is
+the same. W1, `taskset -c 11`, three interleaved runs, medians: 2.898 s before, 2.842 s after.
+
 ## 6. Proposal, ranked by saving per unit of risk
 
 Guarantees (owner): every event stored, reads included; host time stamps; one plain raw file without secrets; a
@@ -295,6 +299,7 @@ listed. Each proves its saving with the P command of section 0 and keeps every e
 | P712 | `apps/club/app/` budgets, `lib/drv/loop/`, `lib/drv/socket/` (S2) | P703 | `ready_requests_share_a_group`; marks recomputed (`club_wiring_test`); P drive with 4 together | Opus |
 | P713 | `lib/rt/rawfile/` (B6) | P710 | as P710 | Opus |
 | P752 | `lib/rt/evstep/` (the guard sums lifted terms `f(w + k) - f(k)`: a zero page, block or word adds 0 and is skipped; tests in `lib/rt/evhost/` too) | P716 | `a_lifted_sum_is_the_word_sum_less_that_of_zeros`; `a_write_undone_by_a_later_call_is_refused_at_the_first`; stray writes into another system, another instance, past the owned bytes, in the first and last step of a group, each refused as before (the new tests pass on the old engine too); differential fuzz `evstep_lift_fuzz` against the old guard; W1 3.8 times, 21 MB plan 5.5 times (section 5.3) | Opus |
+| P752b | `lib/rt/evstep/` ((d) the plan digest before a call from sums) | P752 | `a_view_the_engine_moves_keeps_the_plan_digest_whole`; `a_write_beside_the_view_needs_the_full_digest`; the fuzz's plan check against the reference definition; W1 2.898 to 2.842 s (section 5.3) | Opus |
 
 ## 9. What could not be measured
 

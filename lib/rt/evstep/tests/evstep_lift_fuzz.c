@@ -55,6 +55,7 @@ static old_guard reference;
 static unsigned char *undo_place;
 static unsigned char undo_mask;
 static const _Alignas(8) unsigned char zeros[ZERO_ROOM];
+static evstep_work plan_work;
 
 static void require(bool holds) {
     if (!holds) abort();
@@ -133,6 +134,29 @@ static void guard_step(const guard_op *operation) {
     open_guards();
 }
 
+static uint64_t reference_table(uint64_t digest, const void *table, uint64_t bytes) {
+    if (bytes == 0) return evstep_word_chain(digest, 0);
+    return evstep_word_chain(digest, evstep_word_digest(table, (uint32_t)bytes));
+}
+
+static uint64_t reference_plan(const evstep_work *chosen) {
+    const evplan *plan = chosen->plan;
+    const evplan_counts *used = &chosen->guard.used;
+    uint64_t digest = reference_table(0, plan, sizeof *plan);
+    digest = reference_table(digest, plan->tables.kinds, (uint64_t)used->kinds * sizeof(evplan_kind));
+    digest = reference_table(digest, plan->tables.refs, (uint64_t)used->refs * sizeof(evplan_ref));
+    return reference_table(digest, plan->tables.instances, (uint64_t)used->instances * sizeof(evplan_instance));
+}
+
+static void check_plan(void) {
+    memcpy(&plan_work, &work, sizeof plan_work);
+    require(evstep_plan_digest(&plan_work) == reference_plan(&plan_work));
+    require(evstep_plan_now(&plan_work) == reference_plan(&plan_work));
+    plan_work.guard.used.instances = 0;
+    require(evstep_plan_digest(&plan_work) == reference_plan(&plan_work));
+    require(evstep_plan_now(&plan_work) == reference_plan(&plan_work));
+}
+
 static void check_sums(void) {
     for (uint32_t index = 0; index < BULK_STATES; index++) {
         const bulk_state *state = &bulk_small.states[index];
@@ -189,6 +213,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     bulk_prepare(fuzz_kit, 41);
     scatter(data);
     open_guards();
+    check_plan();
     operations = (size - HEAD_BYTES) / OP_BYTES;
     for (size_t index = 0; index < operations && index < MOST_OPS; index++) {
         guard_op operation = op_of(data + HEAD_BYTES + index * OP_BYTES);

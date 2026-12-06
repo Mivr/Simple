@@ -4,6 +4,12 @@
 
 #include "lib/rt/evstep/src/evstep_internal.h"
 
+_Static_assert(sizeof(evplan_instance) % sizeof(uint64_t) == 0, "an instance row is whole words");
+_Static_assert(offsetof(evplan_instance, view) % sizeof(uint64_t) == 0, "a view starts on a word");
+_Static_assert(sizeof(ev_view) % sizeof(uint64_t) == 0, "a view is whole words");
+
+enum { INSTANCE_WORDS = sizeof(evplan_instance) / sizeof(uint64_t), VIEW_WORD = offsetof(evplan_instance, view) / sizeof(uint64_t) };
+
 static uint64_t larger(uint64_t left, uint64_t right) {
     return left > right ? left : right;
 }
@@ -57,11 +63,47 @@ static uint64_t table_digest(uint64_t digest, const void *table, uint64_t bytes)
     return chained;
 }
 
-uint64_t evstep_plan_digest(const evstep_work *work) {
+static uint64_t instance_bytes(const evstep_work *work) {
+    return (uint64_t)work->guard.used.instances * sizeof *work->plan->tables.instances;
+}
+
+static uint64_t instance_sum(const evplan *plan, uint32_t rows) {
+    uint64_t sum = 0;
+    for (uint32_t row = 0; row < rows; row++) {
+        const void *instance = &plan->tables.instances[row];
+        sum += evstep_word_sum(instance, sizeof(evplan_instance), (uint64_t)row * INSTANCE_WORDS);
+    }
+    return sum;
+}
+
+static uint64_t plan_close(const evstep_work *work) {
+    return evstep_word_chain(work->guard.plan_head, evstep_word_close(work->guard.instance_sum, instance_bytes(work)));
+}
+
+uint64_t evstep_plan_digest(evstep_work *work) {
     const evplan *plan = work->plan;
     const evplan_counts *used = &work->guard.used;
+    uint64_t bytes = instance_bytes(work);
     uint64_t digest = table_digest(0, plan, sizeof *plan);
     digest = table_digest(digest, plan->tables.kinds, (uint64_t)used->kinds * sizeof *plan->tables.kinds);
     digest = table_digest(digest, plan->tables.refs, (uint64_t)used->refs * sizeof *plan->tables.refs);
-    return table_digest(digest, plan->tables.instances, (uint64_t)used->instances * sizeof *plan->tables.instances);
+    work->guard.plan_sums = bytes > 0 && bytes <= EVSTEP_TABLE_PART;
+    if (!work->guard.plan_sums) return table_digest(digest, plan->tables.instances, bytes);
+    work->guard.plan_head = digest;
+    work->guard.instance_sum = instance_sum(plan, used->instances);
+    return plan_close(work);
+}
+
+uint64_t evstep_plan_now(evstep_work *work) {
+    return work->guard.plan_sums ? plan_close(work) : evstep_plan_digest(work);
+}
+
+uint64_t evstep_view_terms(const evstep_work *work) {
+    uint64_t row = (uint64_t)work->plan->systems[work->system].first_instance + work->turn.number;
+    const void *instance = &work->turn.instance->view;
+    return evstep_word_sum(instance, sizeof(ev_view), row * INSTANCE_WORDS + VIEW_WORD);
+}
+
+void evstep_view_moved(evstep_work *work, uint64_t before) {
+    work->guard.instance_sum += evstep_view_terms(work) - before;
 }

@@ -76,6 +76,8 @@ typedef struct {
     uint64_t states;
     uint64_t total;
     uint64_t plan;
+    uint64_t plan_head;
+    uint64_t instance_sum;
     uint32_t clean_to;
     const unsigned char *owned;
     uint32_t owned_bytes;
@@ -83,6 +85,7 @@ typedef struct {
     bool unnamed;
     bool total_known;
     bool plan_known;
+    bool plan_sums;
 } evstep_guard;
 
 typedef struct {
@@ -153,7 +156,10 @@ uint64_t evstep_states_digest(const evplan *plan, const unsigned char *owned, ui
 bool evstep_zero(const unsigned char *bytes, uint64_t count);
 bool evstep_area_clear(const evstep_area *area);
 void evstep_plan_used(const evplan *plan, evplan_counts *counts);
-uint64_t evstep_plan_digest(const evstep_work *work);
+uint64_t evstep_plan_digest(evstep_work *work);
+uint64_t evstep_plan_now(evstep_work *work);
+uint64_t evstep_view_terms(const evstep_work *work);
+void evstep_view_moved(evstep_work *work, uint64_t before);
 void evstep_guard_open(evstep_work *work, uint32_t base, const unsigned char *payload, uint32_t payload_len);
 void evstep_guard_before(evstep_work *work);
 ev_refusal evstep_guard_after(evstep_work *work);

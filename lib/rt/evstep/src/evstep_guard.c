@@ -103,7 +103,7 @@ ev_refusal evstep_guard_after(evstep_work *work) {
 void evstep_guard_fold_before(evstep_work *work, const unsigned char *owned, uint32_t owned_bytes) {
     states_before(work, owned, owned_bytes);
     work->guard.steps = region_digest(work, &work->guard.trail, work->end);
-    if (!work->guard.plan_known) work->guard.plan = evstep_plan_digest(work);
+    if (!work->guard.plan_known) work->guard.plan = evstep_plan_now(work);
     work->guard.unnamed = false;
 }
 
