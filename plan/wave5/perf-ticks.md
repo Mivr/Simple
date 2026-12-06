@@ -324,6 +324,7 @@ today 18,024,384 bytes, 172,800 syncs.
 | P748 | `systems/outside/icash/icash_sync/` (`wake_s`) | P726, P727 | as P746, `not_configured_posts_the_config_count` | Sonnet |
 | P749, P750 | `systems/outside/icash/icash_parse_menu/`, `icash_parse_receipts/` (one each) | P748 | as P747 | Sonnet |
 | P751 | **the switch**: `dense` removed from `lib/drv/clock/`, `lib/drv/root/`; `apps/club/app/`, `apps/club/clubd/`, `apps/demo/app/`, `apps/demo/root/` (`idle_test.c` new form), `apps/demo/exit/`; `small.raw`; `tools/parity/`, `tools/bench/phase3/`, `tools/bench/perf/`, `tools/convert/venue/` tests; `lib/sim/hostsim/` (K side on) | P724, P725, P728, P740 | 5.2 for both applications; `an_idle_server_appends_only_asked_ticks`; `clockcheck_passes_on_every_parity_and_bench_file`; `held_timeouts_are_zero`; 9.2 and 9.3 on a simulated idle day | Opus |
+| P754 | `systems/front/mcpserve/` (`wake_s`) | P751 | while calls stay parked, mcpserve requests its own wake one second ahead (ruling CA1); `parked_calls_wake_in_1`; `no_parked_call_requests_no_wake` | Sonnet |
 
 ### 10.3 Size
 
