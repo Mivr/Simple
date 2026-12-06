@@ -2836,3 +2836,14 @@ to be fixed or exempted by the owner, as any other code's.
 - evhost's fuzz has a plain-C model of BS and BS2 (`tests/fuzz_model.c`, `fuzz_fill.c`) and compares every written
   group, `evhost_close`'s included; all ten guard mutants fail a directed test and the repeatable fuzz.
   `ASK_TAIL_MAX` (test kit) is 64 so a marked input can exceed the 64-byte slot.
+
+## Notes from T649d
+
+- Books `view_pnl` (the old `closetool` P&L) reads nine selectors, all required by its wiring, so the old
+  "Not available" lines cannot occur in the new code (a read the host guarantees).
+- `monthcheck` exports both invoice-month rules (BT2): `monthcheck_invoice_month` and `monthcheck_invoice_month_issued`
+  (the old `closetool` rule: tax day, else issued day, else 0), and `monthcheck_invoice_counted` (read, not proforma,
+  issued month equal to the month asked), which T649f uses.
+- A reply past the text limit is flagged as overflow; a stored class above 9 counts as none; the class tail must be a
+  9 or 13 digit EIK. Saturating sums keep the old order of addition; the fuzz model repeats it.
+- Its formatters are private copies until T701b switches it to `lib/view/words`.
