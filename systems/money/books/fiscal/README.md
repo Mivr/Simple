@@ -91,3 +91,12 @@ past 10^10 in size as too large. A Z gap is computed in 64 bits. The tests `*_on
 fields, after a prelude that may set a count past its limit), then sends up to 3 requests, and compares every output
 and the book byte for byte with a model of the old behaviour (`tests/fiscal_model*.c`, which never calls the module);
 one input in 8 that the catalog accepts goes through the kit. It ends by running the checks on extreme sales.
+
+## Facts for the views (T649f)
+
+- `fiscal_device_label(book, device)`: the device's label bytes, the stored length held to `BOOKS_DEVICE_LABEL_MAX`;
+  an empty string with a NULL pointer when there is no such device or its label is empty.
+- `fiscal_reports_held(book, key, held, cap)`: the reports held for the key's month, device and kind, in the order the
+  old texts list them (printed before Z sum, euro before lev), at most `cap`.
+
+`tests/fiscal_held_test.c` covers both and `tests/mutate.sh <worktree>` mutates each of their guards.

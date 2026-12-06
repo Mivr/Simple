@@ -110,3 +110,22 @@ uint8_t monthend_class_of(const monthend_months *months, core_str_t eik) {
     if (memcmp(months->classes[position].eik, key, MONTHEND_EIK_BYTES) != 0) return 0;
     return months->classes[position].supplier_class;
 }
+
+uint8_t monthend_class_held(const monthend_months *months, core_str_t eik) {
+    uint8_t class_kind = monthend_class_of(months, eik);
+    return class_kind > BOOKS_CLASS_MAX ? (uint8_t)BOOKS_CLASS_NONE : class_kind;
+}
+
+bool monthend_waived(const monthend_months *months, const books_monthend_marked *key) {
+    const monthend_mark_row *mark = monthend_mark_of(months, key);
+    return mark != NULL && mark->action == BOOKS_MARK_WAIVE;
+}
+
+bool monthend_fiscal_waived(const monthend_months *months, int32_t month_day, uint8_t device, uint8_t kind) {
+    books_monthend_marked key = {.month_day = month_day, .item = BOOKS_ITEM_FISCAL, .report = BOOKS_REPORT_BOTH};
+    if (monthend_waived(months, &key)) return true;
+    key.subject = device;
+    if (monthend_waived(months, &key)) return true;
+    key.report = kind;
+    return monthend_waived(months, &key);
+}

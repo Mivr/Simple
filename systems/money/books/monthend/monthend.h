@@ -103,6 +103,9 @@ bool monthend_month_closed(const monthend_months *months, int32_t day);
 uint32_t monthend_closed_months(const monthend_months *months, int32_t *month_days, uint32_t cap);
 const monthend_mark_row *monthend_mark_of(const monthend_months *months, const books_monthend_marked *key);
 uint8_t monthend_class_of(const monthend_months *months, core_str_t eik);
+uint8_t monthend_class_held(const monthend_months *months, core_str_t eik);
+bool monthend_waived(const monthend_months *months, const books_monthend_marked *key);
+bool monthend_fiscal_waived(const monthend_months *months, int32_t month_day, uint8_t device, uint8_t kind);
 
 uint8_t monthend_mark_check(const monthend_months *months, const books_monthend_marked *mark, int64_t seconds);
 uint8_t monthend_close_check(const monthend_months *months, const books_monthend_closed *closing, int64_t seconds);

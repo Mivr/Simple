@@ -133,3 +133,12 @@ outside its ranges, and class 0 of an unknown EIK.
 | `src/monthend_table.c`, `src/monthend_names.c` | the selectors, the item and class words |
 | `tests/monthend_bench.*`, `tests/monthend_world*` | the kit, direct calls, the old fixture |
 | `tests/monthend_model*`, `tests/monthend_fuzz*` | the model and the fuzz target |
+
+## Facts for the views (T649f)
+
+- `monthend_class_held(months, eik)`: the class of an EIK, a stored class above `BOOKS_CLASS_MAX` read as none.
+- `monthend_waived(months, key)`: the key's mark is a waiver.
+- `monthend_fiscal_waived(months, month_day, device, kind)`: a fiscal report is waived by a waiver of every device, of
+  the device's both reports, or of that report.
+
+`tests/monthend_facts_test.c` covers them and `tests/mutate.sh <worktree>` mutates each of their guards.

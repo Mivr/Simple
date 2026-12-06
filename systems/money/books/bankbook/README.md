@@ -108,3 +108,9 @@ in 64 again through the kit, comparing the book bytes.
 
 Each mutant was built in release with the package's tests and the fuzz binary, run with `-seed=1 -runs=200000`, and
 the source restored.
+
+## Facts for the views (T649f)
+
+`bankbook_account_label(book, account, &label)` gives an account's label bytes, the stored length held to
+`BOOKS_LABEL_MAX`; false (and an empty label) when there is no such account. The views format it (`books_labels`).
+`tests/bankbook_label_test.c` covers it and `tests/mutate.sh <worktree>` mutates each of its guards.

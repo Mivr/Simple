@@ -145,6 +145,8 @@ size_t fiscal_devices(const fiscal_book *book, const books_fiscal_device_set **o
 const books_fiscal_device_set *fiscal_device_by_serial(const fiscal_book *book, core_str_t serial, int32_t day);
 bool fiscal_active(const fiscal_book *book, uint8_t device, int32_t month_day);
 const books_fiscal_report_set *fiscal_report(const fiscal_book *book, const fiscal_key *key);
+core_str_t fiscal_device_label(const fiscal_book *book, uint8_t device);
+size_t fiscal_reports_held(const fiscal_book *book, const fiscal_key *key, const books_fiscal_report_set **held, size_t cap);
 bool fiscal_month_closed(const fiscal_book *book, int32_t day);
 bool fiscal_vat_ok(const books_fiscal_report_set *report);
 bool fiscal_expected_of(const money_sales_shared_sales *sales, uint8_t register_kind, int32_t month_day,
