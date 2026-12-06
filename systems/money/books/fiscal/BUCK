@@ -120,3 +120,9 @@ c_fuzz(
     srcs = ["tests/fiscal_fuzz.c"],
     deps = [":model"],
 )
+
+c_test(
+    name = "fiscal_held_test",
+    srcs = ["tests/fiscal_held_test.c"],
+    deps = [":bench"],
+)

@@ -74,7 +74,7 @@ static void view_pnl_put_tips_row(const view_pnl_page *page) {
 }
 
 static void view_pnl_put_purchase_rows(const view_pnl_page *page) {
-    static const view_pnl_noun eiks = {"EIK", "EIKs"};
+    static const words_noun eiks = {"EIK", "EIKs"};
     for (uint8_t class_kind = BOOKS_CLASS_STOCK; class_kind <= BOOKS_CLASS_OTHER; class_kind++) {
         if (class_kind == BOOKS_CLASS_FEES || page->figures->purchases[class_kind] == 0) continue;
         rows_literal(page->builder, "Purchases: ");
@@ -84,7 +84,7 @@ static void view_pnl_put_purchase_rows(const view_pnl_page *page) {
     }
     if (page->figures->purchases[BOOKS_CLASS_NONE] == 0) return;
     rows_literal(page->builder, "Purchases: unclassified (");
-    view_pnl_put_count(page->builder, page->figures->unclassified_eiks, &eiks);
+    words_put_count(page->builder, VIEW_PNL_KEY_NUMBER, page->figures->unclassified_eiks, &eiks);
     rows_literal(page->builder, ")");
     view_pnl_put_value(page, page->figures->purchases[BOOKS_CLASS_NONE]);
     rows_literal(page->builder, "\n");
@@ -130,13 +130,13 @@ static bool view_pnl_changed(const view_pnl_inputs *reads, int32_t month) {
 static void view_pnl_put_first_line(rows *builder, const view_pnl_inputs *reads, int32_t month) {
     const monthend_month_row *row = monthend_month_of(reads->months, month);
     rows_literal(builder, "Profit and loss ");
-    view_pnl_put_month(builder, month);
+    words_put_month(builder, VIEW_PNL_KEY_DATE, month);
     if (!monthend_month_closed(reads->months, month) || row == NULL) {
         rows_literal(builder, " (open; figures can still change).\n");
         return;
     }
     rows_literal(builder, " (closed on ");
-    view_pnl_put_date(builder, eutime_local_day(row->closed_utc, VIEW_PNL_UTC_OFFSET_S));
+    words_put_date(builder, VIEW_PNL_KEY_DATE, eutime_local_day(row->closed_utc, VIEW_PNL_UTC_OFFSET_S));
     if (view_pnl_changed(reads, month)) rows_literal(builder, "; figures changed since");
     rows_literal(builder, ").\n");
 }

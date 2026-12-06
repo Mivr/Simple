@@ -132,3 +132,9 @@ c_fuzz(
     srcs = ["tests/bankbook_fuzz.c"],
     deps = [":model"],
 )
+
+c_test(
+    name = "bankbook_label_test",
+    srcs = ["tests/bankbook_label_test.c"],
+    deps = [":bankbook"],
+)

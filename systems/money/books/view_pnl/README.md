@@ -30,7 +30,7 @@ per answer.
   `monthcheck_invoice_counted` (read, not proforma, `monthcheck_invoice_month_issued` is the month: tax day, else issued
   day; neither gives month 0, which is no month) selects purchases, fee invoices and "Not counted"; the issued month alone
   gives the closed months of a class change (ruling BT2).
-- A stored class above the last class is read as none (a stored-values rule). Sums saturate at the 64-bit ends.
+- A stored class above the last class is read as none (a stored-values rule, `monthend_class_held` since T649f). Sums saturate at the 64-bit ends.
 - The first line says "figures changed since" when `monthcheck_check` reports the month changed after its close.
 
 ## Tests and fuzz
@@ -43,4 +43,5 @@ model never calls the module. One input in 64 goes through the event kit. Repeat
     setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 
 (about 3 minutes). `tests/mutate.sh <worktree>` applies each mutation one at a time, runs the tests and the fuzz, restores
-`src/` and prints `git status`.
+`src/` and prints `git status`. The stored-class mutant left with the class fact (T649f): `monthend/tests/mutate.sh` covers it
+as `class_past_last`.

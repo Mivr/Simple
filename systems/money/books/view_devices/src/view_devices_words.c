@@ -4,7 +4,7 @@
 #include "systems/money/books/view_devices/src/view_devices_glue.h"
 
 static void view_devices_put_month_said(rows *builder, const view_devices_refusal *refusal, const char *said) {
-    view_devices_put_month(builder, refusal->month_day);
+    words_put_month(builder, VIEW_DEVICES_KEY_DATE, refusal->month_day);
     rows_literal(builder, said);
 }
 
@@ -16,7 +16,7 @@ static void view_devices_put_report_named(rows *builder, const fiscal_book *book
     rows_literal(builder, ") of ");
     view_devices_put_label(builder, book, refusal->device);
     rows_literal(builder, " for ");
-    view_devices_put_month(builder, refusal->month_day);
+    words_put_month(builder, VIEW_DEVICES_KEY_DATE, refusal->month_day);
     rows_literal(builder, "; give checked true to replace it");
 }
 
@@ -37,12 +37,12 @@ static void view_devices_put_full(rows *builder, const view_devices_refusal *ref
 static void view_devices_put_not_active(rows *builder, const fiscal_book *book, const view_devices_refusal *refusal) {
     view_devices_put_label(builder, book, refusal->device);
     rows_literal(builder, " was not in use in ");
-    view_devices_put_month(builder, refusal->month_day);
+    words_put_month(builder, VIEW_DEVICES_KEY_DATE, refusal->month_day);
 }
 
 static void view_devices_put_unknown(rows *builder, const view_devices_refusal *refusal) {
     rows_literal(builder, "device ");
-    view_devices_put_number(builder, refusal->device);
+    rows_unsigned(builder, VIEW_DEVICES_KEY_NUMBER, refusal->device);
     rows_literal(builder, " is not known");
 }
 
@@ -73,7 +73,7 @@ static bool view_devices_put_known_words(rows *builder, const fiscal_book *book,
 void view_devices_put_words(rows *builder, const fiscal_book *book, const view_devices_refusal *refusal) {
     if (view_devices_put_known_words(builder, book, refusal)) return;
     rows_literal(builder, "the change is not valid (reason ");
-    view_devices_put_number(builder, refusal->reason);
+    rows_unsigned(builder, VIEW_DEVICES_KEY_NUMBER, refusal->reason);
     rows_literal(builder, ")");
 }
 

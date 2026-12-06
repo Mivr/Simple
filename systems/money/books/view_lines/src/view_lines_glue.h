@@ -9,6 +9,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/words/words.h"
+#include "systems/money/books/books_labels/books_labels.h"
 #include "systems/money/books/view_lines/view_lines.h"
 
 typedef struct {

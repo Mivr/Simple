@@ -9,6 +9,15 @@ const books_bankbook_account_set *bankbook_account(const bankbook_book *book, ui
     return &book->accounts[account - 1u];
 }
 
+bool bankbook_account_label(const bankbook_book *book, uint32_t account, core_str_t *label) {
+    const books_bankbook_account_set *held = bankbook_account(book, account);
+    if (label == NULL) return false;
+    *label = (core_str_t){NULL, 0};
+    if (held == NULL) return false;
+    *label = (core_str_t){held->label, held->label_len < BOOKS_LABEL_MAX ? held->label_len : BOOKS_LABEL_MAX};
+    return true;
+}
+
 uint8_t bankbook_account_by_label(const bankbook_book *book, core_str_t label) {
     uint32_t used;
     if (book == NULL || label.ptr == NULL || label.len == 0u || label.len > BOOKS_LABEL_MAX) return 0;

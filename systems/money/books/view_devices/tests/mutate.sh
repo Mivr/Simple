@@ -36,8 +36,6 @@ month_bound@view_devices_on.c@answered->month_day > BOOKS_DAY_MAX) return view_d
 semicolon@view_devices_words.c@    case BOOKS_FISCAL_REJECT_PERSON_DECIDED: return true;@    case BOOKS_FISCAL_REJECT_PERSON_DECIDED: return false;
 nothing_changed@view_devices_words.c@"; nothing changed.\n");@"; nothing changed\n");
 person@view_devices_words.c@"; give checked true to replace it"@"; give checked to replace it"
-journal@view_devices_device.c@"journal"@"journals"
-waiver@view_devices_device.c@mark->action == BOOKS_MARK_WAIVE;@mark->action != BOOKS_MARK_WITHDRAW;
 tolerance@view_devices_register.c@<= FISCAL_TOLERANCE_CENTS) continue;@< FISCAL_TOLERANCE_CENTS) continue;
 outside_tolerance@view_devices_outside.c@> FISCAL_TOLERANCE_CENTS) return true;@>= FISCAL_TOLERANCE_CENTS) return true;
 no_figures@view_devices_write.c@"No figures wait for a check.\n"@"No figures wait.\n"

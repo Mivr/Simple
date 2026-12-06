@@ -9,6 +9,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/words/words.h"
+#include "systems/money/books/books_labels/books_labels.h"
 #include "systems/money/books/view_match/view_match.h"
 
 typedef struct {
@@ -81,6 +82,8 @@ void view_match_fill_broken(rows *builder, const void *subject);
 int64_t view_match_sum(int64_t first, int64_t second);
 int64_t view_match_sub(int64_t first, int64_t second);
 int64_t view_match_magnitude(int64_t value);
+extern const books_labels_keys view_match_label_keys;
+
 void view_match_put_label(rows *builder, const bankbook_book *book, uint32_t account);
 void view_match_put_of_label(rows *builder, const bankbook_book *book, uint8_t account);
 uint16_t view_match_currency_of(const bankbook_book *book, uint32_t account);

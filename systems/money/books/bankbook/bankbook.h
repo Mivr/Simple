@@ -110,6 +110,7 @@ extern const ev_module bankbook_module;
 
 const books_bankbook_account_set *bankbook_account(const bankbook_book *book, uint32_t account);
 uint8_t bankbook_account_by_label(const bankbook_book *book, core_str_t label);
+bool bankbook_account_label(const bankbook_book *book, uint32_t account, core_str_t *label);
 bool bankbook_active(const bankbook_book *book, const bankbook_range *range);
 const books_bankbook_statement_set *bankbook_statement(const bankbook_book *book, uint32_t statement);
 size_t bankbook_statements_of(const bankbook_book *book, const bankbook_range *range, uint16_t *out, size_t cap);

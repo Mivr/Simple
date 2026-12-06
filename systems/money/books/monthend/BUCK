@@ -127,3 +127,9 @@ c_fuzz(
         "//lib/rt/evcontract:evcontract",
     ],
 )
+
+c_test(
+    name = "monthend_facts_test",
+    srcs = ["tests/monthend_facts_test.c"],
+    deps = [":monthend"],
+)

@@ -9,16 +9,16 @@ static void view_devices_put_taken(rows *builder, const view_devices_subject *su
     if (answered->refusal == VIEW_DEVICES_REFUSAL_LABEL_TAKEN) {
         rows_text(builder, VIEW_DEVICES_KEY_LABEL, subject->text);
         rows_literal(builder, " is already used by device ");
-        view_devices_put_number(builder, answered->subject);
+        rows_unsigned(builder, VIEW_DEVICES_KEY_NUMBER, answered->subject);
         rows_literal(builder, "; nothing changed.\n");
         return;
     }
     rows_literal(builder, "serial ");
     rows_text(builder, VIEW_DEVICES_KEY_SERIAL, subject->text);
     rows_literal(builder, " is device ");
-    view_devices_put_number(builder, answered->subject);
+    rows_unsigned(builder, VIEW_DEVICES_KEY_NUMBER, answered->subject);
     rows_literal(builder, " on those days; set to_date on device ");
-    view_devices_put_number(builder, answered->subject);
+    rows_unsigned(builder, VIEW_DEVICES_KEY_NUMBER, answered->subject);
     rows_literal(builder, " first. Nothing changed.\n");
 }
 
@@ -43,7 +43,7 @@ static void view_devices_put_done(rows *builder, const view_devices_subject *sub
         return;
     }
     rows_literal(builder, adding ? "Added device " : "Changed device ");
-    view_devices_put_number(builder, answered->device);
+    rows_unsigned(builder, VIEW_DEVICES_KEY_NUMBER, answered->device);
     if (adding) rows_literal(builder, " ");
     if (adding) view_devices_put_label(builder, subject->reads.fiscal, answered->device);
     rows_literal(builder, ".\n");
@@ -71,7 +71,7 @@ static void view_devices_put_named(rows *builder, const view_devices_subject *su
     rows_literal(builder, ") of ");
     view_devices_put_label(builder, subject->reads.fiscal, answered->device);
     rows_literal(builder, " for ");
-    view_devices_put_month(builder, answered->month_day);
+    words_put_month(builder, VIEW_DEVICES_KEY_DATE, answered->month_day);
 }
 
 static void view_devices_report_refused(rows *builder, const view_devices_subject *subject) {
@@ -158,7 +158,7 @@ void view_devices_fill_month(rows *builder, const void *subject) {
     bool all_ok = view_devices_month_ok(&held->reads, month, &any_in_use);
     rows_begin(builder, VIEW_DEVICES_SHAPE_HEAD);
     rows_literal(builder, "Fiscal reports ");
-    view_devices_put_month(builder, month);
+    words_put_month(builder, VIEW_DEVICES_KEY_DATE, month);
     if (!any_in_use) {
         rows_literal(builder, ": no fiscal device was in use.\n");
         return;

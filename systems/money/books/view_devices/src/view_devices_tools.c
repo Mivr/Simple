@@ -6,7 +6,7 @@
 
 static void view_devices_put_month_line(rows *builder, const view_devices_inputs *reads, uint8_t device, int32_t month) {
     rows_literal(builder, "  ");
-    view_devices_put_month(builder, month);
+    words_put_month(builder, VIEW_DEVICES_KEY_DATE, month);
     rows_literal(builder, ": ");
     if (!fiscal_active(reads->fiscal, device, month)) {
         rows_literal(builder, "not in use\n");
@@ -48,7 +48,7 @@ void view_devices_fill_list(rows *builder, const void *subject) {
     while (fiscal_device(book, (uint8_t)(count + 1u)) != NULL) count++;
     rows_begin(builder, VIEW_DEVICES_SHAPE_HEAD);
     rows_literal(builder, "Devices: ");
-    view_devices_put_number(builder, count);
+    rows_unsigned(builder, VIEW_DEVICES_KEY_NUMBER, count);
     rows_literal(builder, ".\n");
     for (uint8_t device = 1; device <= count; device++) {
         if (given) view_devices_put_single(builder, &held->reads, device, month);

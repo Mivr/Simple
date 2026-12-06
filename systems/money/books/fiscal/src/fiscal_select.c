@@ -6,7 +6,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
-enum { FISCAL_MONTH_TEXT = 7, FISCAL_MONTHS_A_YEAR = 12, FISCAL_DECIMAL = 10 };
+enum { FISCAL_MONTH_TEXT = 7, FISCAL_MONTHS_A_YEAR = 12, FISCAL_DECIMAL = 10, FISCAL_HELD_EUR = 978, FISCAL_HELD_BGN = 975 };
 
 static uint32_t clamp(uint32_t count, uint32_t capacity) {
     return count < capacity ? count : capacity;
@@ -54,6 +54,12 @@ uint32_t fiscal_report_at(const fiscal_book *book, const books_fiscal_report_set
 const books_fiscal_device_set *fiscal_device(const fiscal_book *book, uint8_t device) {
     if (book == NULL || device == 0 || device > fiscal_devices_used(book)) return NULL;
     return &book->devices[device - 1u];
+}
+
+core_str_t fiscal_device_label(const fiscal_book *book, uint8_t device) {
+    const books_fiscal_device_set *held = fiscal_device(book, device);
+    if (held == NULL || held->label_len == 0u) return (core_str_t){NULL, 0};
+    return (core_str_t){held->label, held->label_len < BOOKS_DEVICE_LABEL_MAX ? held->label_len : BOOKS_DEVICE_LABEL_MAX};
 }
 
 size_t fiscal_devices(const fiscal_book *book, const books_fiscal_device_set **out, size_t cap) {
@@ -167,4 +173,22 @@ bool fiscal_month_closed(const fiscal_book *book, int32_t day) {
     index = fiscal_month_index(eutime_month_first(day));
     if (index < 0) return false;
     return (book->closed[(uint32_t)index / 64u] >> ((uint32_t)index % 64u) & 1u) != 0;
+}
+
+size_t fiscal_reports_held(const fiscal_book *book, const fiscal_key *key, const books_fiscal_report_set **held, size_t cap) {
+    static const uint8_t sources[] = {BOOKS_REPORT_PRINTED, BOOKS_REPORT_ZSUM};
+    static const uint16_t currencies[] = {FISCAL_HELD_EUR, FISCAL_HELD_BGN};
+    size_t count = 0;
+    fiscal_key asked;
+    if (key == NULL || held == NULL) return 0;
+    asked = *key;
+    for (size_t source = 0; source < sizeof sources / sizeof sources[0]; source++) {
+        for (size_t currency = 0; currency < sizeof currencies / sizeof currencies[0] && count < cap; currency++) {
+            asked.source = sources[source];
+            asked.currency = currencies[currency];
+            held[count] = fiscal_report(book, &asked);
+            if (held[count] != NULL) count++;
+        }
+    }
+    return count;
 }

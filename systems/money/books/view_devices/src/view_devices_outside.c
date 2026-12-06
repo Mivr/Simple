@@ -23,7 +23,7 @@ static void view_devices_put_payments(rows *builder, const books_fiscal_report_s
     rows_literal(builder, "    payments: ");
     for (size_t index = 0; index < BOOKS_AMOUNTS; index++) {
         rows_literal(builder, names[index]);
-        view_devices_put_amount(builder, report->amounts[index]);
+        rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, report->amounts[index]);
     }
     rows_literal(builder, "\n");
 }
@@ -34,13 +34,13 @@ static void view_devices_put_vat(rows *builder, const books_fiscal_report_set *r
     for (size_t index = 0; index < BOOKS_RATES; index++) {
         rows_literal(builder, letters[index]);
         rows_literal(builder, " ");
-        view_devices_put_amount(builder, report->amounts[index]);
+        rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, report->amounts[index]);
         rows_literal(builder, " at ");
         view_devices_put_rate(builder, report->rates[index]);
         rows_literal(builder, " %, ");
     }
     rows_literal(builder, "VAT ");
-    view_devices_put_amount(builder, report->amounts[FISCAL_VAT_TOTAL]);
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, report->amounts[FISCAL_VAT_TOTAL]);
     rows_literal(builder, "\n");
 }
 
@@ -74,7 +74,7 @@ static void view_devices_put_differs(rows *builder, const fiscal_device_check *c
     uint8_t payments_at = view_devices_largest_at(check->payments_difference, &largest);
     uint8_t vat_at = view_devices_largest_at(check->vat_difference, &largest);
     rows_literal(builder, "differs by ");
-    view_devices_put_amount(builder, largest);
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, largest);
     rows_literal(builder, " on ");
     if (vat_at < BOOKS_AMOUNTS) {
         rows_literal(builder, view_devices_figure_word(BOOKS_REPORT_VAT, vat_at));
@@ -98,7 +98,7 @@ static void view_devices_problem_words(view_devices_problems *problems, const ch
 static void view_devices_put_zsum_problems(view_devices_problems *problems, const fiscal_device_check *check) {
     if (check->z_gap != 0u) {
         view_devices_problem_words(problems, "Z gap: previous month ended at ");
-        view_devices_put_number(problems->builder, check->previous_last_z);
+        rows_unsigned(problems->builder, VIEW_DEVICES_KEY_NUMBER, check->previous_last_z);
     }
     if ((check->held & FISCAL_HELD_PAYMENTS_ZSUM) == 0u) view_devices_problem_words(problems, "missing: payments Z sum");
     if ((check->held & FISCAL_HELD_VAT_ZSUM) == 0u) view_devices_problem_words(problems, "missing: vat Z sum");

@@ -14,11 +14,7 @@ bool view_pnl_eik_is(const money_invoices_record *record, core_str_t eik) {
 }
 
 uint8_t view_pnl_class_of(const view_pnl_inputs *reads, const money_invoices_record *record) {
-    size_t length = view_pnl_eik_length(record);
-    uint8_t class_kind;
-    if (length == 0u) return BOOKS_CLASS_NONE;
-    class_kind = monthend_class_of(reads->months, (core_str_t){record->eik, length});
-    return class_kind > BOOKS_CLASS_MAX ? (uint8_t)BOOKS_CLASS_NONE : class_kind;
+    return monthend_class_held(reads->months, (core_str_t){record->eik, view_pnl_eik_length(record)});
 }
 
 bool view_pnl_purchase_euro(const money_invoices_record *record, int64_t *euro) {
