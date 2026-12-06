@@ -1,4 +1,4 @@
-"""Tests of tools/wave5-check.sh: five checks, clean on the sample, non-zero on every failing fixture, and on this
+"""Tests of tools/wave5-check.sh: six checks, clean on the sample, non-zero on every failing fixture, and on this
 repository exactly the findings of repository_findings.txt."""
 
 import collections
@@ -14,6 +14,7 @@ from fixturetree import REPOSITORY, TESTS, TOOLS, tree
 SCRIPT = os.path.join(TOOLS, "wave5-check.sh")
 KNOWN = os.path.join(TESTS, "repository_findings.txt")
 COUNTER_ON = "systems/demo_tally/counts/counter/src/counter_on.c"
+NO_GATE = {"RIGOR_GATE_DIR": "/nonexistent-gate"}
 LIMITS_CASES = [
     ("comment", [("edit", COUNTER_ON, "    (void)head;", "    (void)head; // a comment")]),
     ("short-name", [("edit", COUNTER_ON, "    (void)head;", "    int ab = 0;\n    (void)ab;\n    (void)head;")]),
@@ -23,12 +24,13 @@ FAILING = (test_evlock.LINT_CASES + test_evlock.NAME_CASES + test_evlock.CHECK_C
            test_evborders.CASES + LIMITS_CASES + [("error", [edit]) for edit in test_evlock.LOCK_SYNTAX_EDITS] +
            [("error", edits) for edits in test_evlock.SOURCE_ERROR_EDITS + test_evlock.CHECK_ERROR_EDITS] +
            [("error", edits) for edits in test_evborders.INPUT_ERRORS + test_evlock.SCOPE_ERRORS])
-NOTES = ("evlock ", "evborders: ", "evlimits: ", "wave5-check: ", "application '")
+NOTES = ("evlock ", "evborders: ", "evlimits: ", "wave5-check: ", "debtcheck: ", "application '")
 LOCK_SUMMARIES = (r"evlock lint: .*, 0 findings", r"evlock check: .*, 0 findings", r"evlock grows: .*, 0 findings")
 
 
-def run_script(directory, *arguments):
-    result = subprocess.run([SCRIPT] + list(arguments), cwd=directory, capture_output=True, text=True, check=False)
+def run_script(directory, *arguments, environment=None):
+    result = subprocess.run([SCRIPT] + list(arguments), cwd=directory, capture_output=True, text=True, check=False,
+                            env=dict(os.environ, **(environment or {})))
     return result.returncode, result.stdout + result.stderr
 
 
@@ -52,21 +54,28 @@ def known_findings():
 
 class Wave5Check(unittest.TestCase):
 
-    def test_the_sample_tree_passes_all_five_checks(self):
+    def test_the_sample_tree_passes_all_six_checks(self):
         with tree(committed=True) as built:
             code, output = run_script(built.root, "base")
             self.assertEqual(code, 0, output)
-            self.assertIn("wave5-check: 5 of 5 checks passed against base", output)
+            self.assertIn("wave5-check: 6 of 6 checks passed against base", output)
             self.assertIn("0 of 0 allow entries in use; 0 findings", output)
 
     def test_every_failing_fixture_makes_the_script_exit_non_zero(self):
         for position, (finding, edits) in enumerate(FAILING):
             with self.subTest(case=position, finding=finding), tree(edits, committed=True) as built:
-                code, output = run_script(built.root, "base")
+                code, output = run_script(built.root, "base", environment=NO_GATE)
                 self.assertNotEqual(code, 0, output)
                 self.assertIn("checks failed against base", output)
                 if finding != "error":
                     self.assertIn(f"{finding} ", output)
+
+    def test_a_touched_package_without_the_debt_tool_fails_only_the_sixth_check(self):
+        with tree([("edit", COUNTER_ON, "    (void)head;", "    (void)head;\n")], committed=True) as built:
+            code, output = run_script(built.root, "base", environment=NO_GATE)
+            self.assertEqual(code, 1, output)
+            self.assertIn("1 of 6 checks failed against base", output)
+            self.assertIn("no gate directory", output)
 
     def test_a_missing_base_revision_is_a_usage_error(self):
         with tree(committed=True) as built:
