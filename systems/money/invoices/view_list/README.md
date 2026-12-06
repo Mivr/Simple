@@ -42,7 +42,7 @@ are all answered with the unavailable text, as the old tool would not have produ
 ## Differences from the old tool
 
 None are intended. The old reading, file and table cases are not here (`view_files`, `invoices_ask` and the catalog rows). The
-module is 1,951 lines against the 820 of the design estimate: the old texts are many; it stays under the 2,000-line cap.
+module is 1,322 lines (it was 1,951 before the line helpers moved to `invoices_lines`) against the 820 of the design estimate: the old texts are many.
 
 ## Files
 
@@ -52,10 +52,9 @@ module is 1,951 lines against the 820 of the design estimate: the old texts are 
 | `src/view_list_glue.c`, `src/view_list_glue.h` | the module descriptor, the reply emit, the four reads and the shared declarations |
 | `src/view_list_on.c`, `src/view_list_holds.c` | the plan for an answer: which fill, and whether the answer agrees with itself |
 | `src/view_list_list.c`, `src/view_list_filter.c`, `src/view_list_totals.c` | the `list` reply, its filter and its totals |
-| `src/view_list_get.c`, `src/view_list_line.c`, `src/view_list_fields.c`, `src/view_list_checks.c` | the `get` reply and the invoice lines |
-| `src/view_list_change.c`, `src/view_list_refuse.c`, `src/view_list_remove.c`, `src/view_list_pay.c` | the changes and their refusals |
+| `src/view_list_get.c`, `src/view_list_fields.c` | the `get` reply and its fields |
+| `src/view_list_change.c`, `src/view_list_refuse.c`, `src/view_list_remove.c` | the changes and their refusals |
 | `src/view_list_cash.c` | cash entries and candidates |
-| `src/view_list_text.c`, `src/view_list_names.c` | numbers, dates, amounts and names |
 
 ## Tests
 
@@ -76,10 +75,12 @@ before a call. Most inputs go straight to the handler, the rest through the kit.
 
 ## Mutation check
 
-`tests/mutate.sh <worktree>` (`ONLY=<regex of names>` picks some) applies eleven guard mutations one at a time, runs the tests and
+`tests/mutate.sh <worktree>` (`ONLY=<regex of names>` picks some) applies ten guard mutations one at a time, runs the tests and
 the fuzz binary (`setarch -R`, same seed), restores `src/` and prints `git status`. Nine are killed by a directed test and by the
 fuzz: the text length and supplier length checks, the tail length, dates in order, the `given` check of `correct`, the inclusive end
-date, the digit fold and the case fold of the supplier filter, and the page budget. Two are killed by a directed test only: the group
-cap (the fuzz world has at most 14 records, the cap is 512) and the nearly-full line. The saturating sum `view_list_add` is
+date, the digit fold and the case fold of the supplier filter, and the page budget. One is killed by a directed test only: the group
+cap (the fuzz world has at most 14 records, the cap is 512). The nearly-full threshold moved to `invoices_lines`. The saturating sum `invoices_lines_add` is
 defensive: a sum of at most 8,192 amounts of 32 bits cannot overflow 64 bits, so removing its positive guard is an equivalent
 mutant and is not in the script.
+
+The line, checks, pay, text and name helpers are in `systems/money/invoices/invoices_lines`, shared with `view_files`.
