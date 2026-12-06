@@ -2909,3 +2909,20 @@ Verified together at 838159d6: 2,646 result files and 21,274 tests in each of re
   compressed to meet the budget). The fuzz found undefined behaviour (arithmetic on NULL for an empty invoice
   number), fixed. The invoice kind names are now in two places (`invoices_lines`, `books_labels`): T705a moves them
   into `money_invoices`.
+
+## Notes from T651c, T650b and T618d
+
+- **T651c** (old dump, Money): `DUMP_OLD_MONEY` (flag 4) prints money, cash, pos, bank, invoices, books (bankbook,
+  recon) and monthend after notify and before sync; the default run unchanged. Lines sorted by key, never by slot.
+  Left out, with the README's reasons: reserved bytes, ring positions and slot indexes, text-pool layout, the ledger
+  `order` array, the match book's derived `*_allocated`/`*_unbalanced` arrays (the per-month unbalanced count is
+  printed), the invoice IBAN table index (the stored IBAN is printed). The raised sets of `payreq`, `watch` and
+  `monthcheck` are compared through the notify dump (as T617c did).
+- **T650b** (Money's system): five subsystems (money 10, pos 7, bank 8, invoices 7, books 18 instances), five shared
+  modules, `money_foreign`, `call_2_module` per subsystem; BU1 helpers not instanced. No 4.5 limit exceeded (books
+  18, at most 9 reads a module, 5 shared modules). The largest bound is the routed `call.request_2` at 3,857,016
+  bytes, so `step_bytes` is 4,194,304 (4.8 said 8 MiB). **For the performance lane:** a Money call step reserves
+  almost a whole 4 MiB group. Strict wiring does not report a missing `declare.row` route (a known gap, pinned).
+- **T618d** (feedback cases): 103 old `reqtool` tests: 79 case blocks, 17 module tests, 7 unreachable; no accepted
+  difference. Full comments and history (4,096 steps) are left to module tests (a case holds at most 4,096 steps).
+- Verified at 66fd3d27: 2,691 result files and 21,434 tests in each mode, all pass.
