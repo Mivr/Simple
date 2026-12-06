@@ -80,6 +80,7 @@ static void seed_request(cursor *source, uint32_t slot, bool heavy) {
     rqb_new made = {.person = next_byte(source) % 8u, .iban = iban_of(source), .due = dates[next_pick(source, 5)],
                     .reason = reasons[next_pick(source, 4)], .cents = amounts[next_pick(source, 5)]};
     if (heavy) made.person = 1;
+    if (heavy) made.cents = 100 + (int32_t)slot;
     if (heavy) made.reason = "A reason that is long enough to fill a good part of the line budget, repeated twice: A reason that is long enough!!";
     if (heavy) made.iban = rqb_ice_iban;
     if (!rqb_add(&made)) return;
