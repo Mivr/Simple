@@ -46,7 +46,8 @@ through the event kit, one in 5 renders an injected random checklist, the rest c
 
     setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 
-(about 75 seconds). `tests/mutate.sh <worktree>` applies fifteen guard mutations (ownership range, text_bytes check, refusal error flag,
+(about 75 seconds). `tests/mutate.sh <worktree>` applies thirteen guard mutations (ownership range, text_bytes check, refusal error flag,
 semicolon ending, not-ready bit, before-the-books rule, steps open, closing hint, changed figures, unknown module, confirmed-by,
-waiver subject, gap dispatch, noun, day clamp) one at a time, runs the tests and the fuzz, restores `src/` and prints `git status`.
-Set `ONLY=<regexp>` to run some.
+waiver subject, gap dispatch) one at a time, runs the tests and the fuzz, restores `src/` and prints `git status`.
+Set `ONLY=<regexp>` to run some. The noun and day-clamp mutants left with the formatters (T701a): `lib/view/words/tests/mutate.sh`
+covers them as `noun one for two` and `date not held at the top`.

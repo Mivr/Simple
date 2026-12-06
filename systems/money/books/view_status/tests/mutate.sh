@@ -44,7 +44,5 @@ unknown_module@view_status_item.c@{"bankbook", "fiscal",  "invoices",@{"fiscal",
 confirmed_by@view_status_item.c@mark->action != BOOKS_MARK_CONFIRM) return;@mark->action == BOOKS_MARK_CONFIRM) return;
 waiver_subject@view_status_item.c@if (mark->subject == 0u) return;@if (mark->subject == 1u) return;
 gap_dispatch@view_status_gap.c@code <= MONTHCHECK_CODE_PRINTED_DIFFERS@code < MONTHCHECK_CODE_PRINTED_DIFFERS
-noun@view_status_put.c@count == 1u ? noun->one : noun->many@count == 2u ? noun->one : noun->many
-clamp@view_status_put.c@return day > VIEW_STATUS_LAST_DAY ? VIEW_STATUS_LAST_DAY : (int32_t)day;@return (int32_t)day;
 LIST
 git -C "$root" status --short systems/money/books/view_status/src

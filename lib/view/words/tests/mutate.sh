@@ -8,6 +8,7 @@ import subprocess, os, json
 root = 'lib/view/words/src/'
 muts = [
  ('date held one day early', 'words_time.c', 'words_held(day, WORDS_FIRST_DAY, WORDS_LAST_DAY)', 'words_held(day, WORDS_FIRST_DAY - 1, WORDS_LAST_DAY)'),
+ ('date not held at the top', 'words_time.c', 'return (int32_t)words_held(day, WORDS_FIRST_DAY, WORDS_LAST_DAY);', 'return (int32_t)words_held(day, WORDS_FIRST_DAY, INT64_MAX);'),
  ('date held one day late', 'words_time.c', 'words_held(day, WORDS_FIRST_DAY, WORDS_LAST_DAY)', 'words_held(day, WORDS_FIRST_DAY, WORDS_LAST_DAY + 1)'),
  ('tens digit lost', 'words_time.c', "place[0] = (char)('0' + value / DECIMAL % DECIMAL);", "place[0] = (char)('0' + value % DECIMAL);"),
  ('clock of a negative local', 'words_time.c', '(local % SECONDS_DAY + SECONDS_DAY) % SECONDS_DAY', 'local % SECONDS_DAY'),
@@ -22,6 +23,7 @@ muts = [
  ('cents tens digit', 'words_money.c', "(char)('0' + fraction / DECIMAL)", "(char)('0' + fraction % DECIMAL)"),
  ('units last digit lost', 'words_money.c', '} while (value != 0);', '} while (value > 9);'),
  ('noun one for zero', 'words_money.c', 'count == 1u ? noun->one : noun->many', 'count <= 1u ? noun->one : noun->many'),
+ ('noun one for two', 'words_money.c', 'count == 1u ? noun->one : noun->many', 'count == 2u ? noun->one : noun->many'),
  ('plus not for zero', 'words_money.c', 'if (cents >= 0) rows_literal(builder, "+");', 'if (cents > 0) rows_literal(builder, "+");'),
  ('euro word lost', 'words_money.c', '    rows_literal(builder, " EUR");\n}', '}'),
  ('unknown code not numbered', 'words_money.c', '    rows_literal(builder, "currency ");\n', ''),
