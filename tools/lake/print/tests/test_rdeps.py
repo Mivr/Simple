@@ -19,8 +19,9 @@ def buck_environment():
 
 def reverse_dependencies():
     query = "rdeps(//..., //tools/lake/...)"
+    platform = "toolchains//:linux_release"
     result = subprocess.run(
-        buck_command() + ["uquery", query, "--console", "simple"],
+        buck_command() + ["cquery", query, "--target-platforms", platform, "--console", "simple"],
         cwd=ROOT,
         env=buck_environment(),
         capture_output=True,
@@ -28,7 +29,7 @@ def reverse_dependencies():
         timeout=600,
         check=True,
     )
-    return [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    return [line.split()[0] for line in result.stdout.splitlines() if line.strip()]
 
 
 def build_files_outside_the_lake():
