@@ -1739,3 +1739,14 @@ carrying the missing fields would be about as large as `pending` (111 bytes), so
 Both mcpserve proposals (B1, B5) failed on the code; the remaining proposals of perf.md section 6 are checked
 against the code by their task before any code is written (each brief says so), and P710 to P713 go to the owner
 with figures as planned.
+
+**BV4. V2 and V4 (P708) are withdrawn.** P708's check against the code before any code (no commit): V2 cannot re-run
+a refused step inside evstep (it holds no copy of the 1.47 MB of states and cannot refold; a re-run from changed
+states is another step and misses a one-time write), and leaving out the regions folds own loses detection that
+exists today (a handler writing a selector a fold of the same step owns; a fold writing another fold's selector: the
+merged `a_change_of_any_bit_of_any_state_is_found` would miss 224 handler bits and 168 fold bits). V4 cannot keep
+"a write anywhere outside the reservation is found by the same step": the area is one array a handler can reach
+through any pointer into its reservation, and only reading `[end, cap)` finds such a write (merged test
+`t_byte_past_the_budget_is_refused_naming_no_instance`). The owner's bar (the same reliability for fewer resources)
+rules out both. After three proposals failed on the code (BV1, BV3, BV4), the remaining ones (B3, V3, B2, S1, S2, B6)
+are checked against the code in one read-only review (P714) before any is built or put to the owner.
