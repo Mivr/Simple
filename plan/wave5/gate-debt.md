@@ -39,6 +39,11 @@ the 1,404 indirect-cycle findings.
    and refuses any finding not in the committed list of today's findings (a ratchet: the list only shrinks).
    `tools/evlimits.py` disagrees with the gate's counting (92 function-length findings it does not see): the gate's
    count decides; evlimits is changed to count as the gate does, or replaced by the judge.
+   Built: `tools/debtcheck.sh <base-rev>` is the sixth check of `tools/wave5-check.sh`. It finds the packages (directories with a
+   `BUCK`) of `lib/`, `apps/`, `systems/` that hold a file changed between the base and the work tree (committed, uncommitted,
+   untracked; a rename counts both sides; a deleted package is skipped), runs the gate's `tools/debt.sh` on them against
+   `tools/debt/baseline.tsv`, and exits 1 on any finding beyond it, 2 when the toolchain is missing. What it cannot see, and
+   how the lead's full run covers it, is in `tools/debt/README.md`.
 2. **Compile errors (T703a):** build wave5 with the gate's current flags in every mode the gate builds (release,
    san, msan, tsan, fuzz, cov) and fix each error (a frame over 512 bytes: the buffer moves to the caller's arena or
    a static; a cast to stricter alignment: `memcpy`). Needed before the `gate` pin moves.
@@ -85,6 +90,14 @@ signs a suppression per line at registration.
   `memcpy` of a struct holding it, or `va_arg` makes both types untyped whatever the tags. Tagging makes types
   readable, not distinct: where a port and a handler canonicalise to the same type, the cycle finding stays until
   the port's signature differs (a distinct tagged first parameter).
+- **Old header debt in a new target (ruling CE3, T702b):** the gate keys a finding with its including target, so a NEW
+  target that includes an old header with debt (`lib/io/posix_listen/posix_listen.h`'s 185-character line, already in
+  the baseline seven times) failed `tools/debtcheck.sh`. The check now credits a finding printed beyond the baseline
+  when the baseline holds its key without the target (rule, file, function, detail) for some target, its count in its
+  own target (the baseline's count there plus the printed ones) is at most the largest count any baseline target has
+  for it, and its value at most the largest value. It prints each credited finding with the baseline target that holds
+  it, and exits 1 only when a finding remains. `duplicate-definition` and `indirect-cycle-possible` are never credited
+  (their keys hold locations and paths; ruling CC2). The baseline is not edited.
 
 ## Notes from T704a (2026-12-06)
 

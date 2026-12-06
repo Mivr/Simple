@@ -67,6 +67,7 @@ bool rawfile_decode(const unsigned char *bytes, uint32_t available, uint64_t off
     record->type = (rawfile_type)bytes[RAWFILE_TYPE_AT];
     record->system = rawfile_load16(bytes + RAWFILE_SYSTEM_AT);
     record->size = rawfile_load32(bytes + RAWFILE_SIZE_AT);
+    record->crc = rawfile_load32(bytes);
     record->offset = offset;
     record->group = offset;
     record->bytes = bytes;

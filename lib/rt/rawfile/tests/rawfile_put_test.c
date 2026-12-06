@@ -57,7 +57,7 @@ static void t_put_event_refuses_a_size_above_cap(ctest_t *test) {
 }
 
 static void t_put_received_refuses_a_size_above_cap(ctest_t *test) {
-    rawfile_origin origin = {2, 5, 640};
+    rawfile_origin origin = {2, 5, 640, 0};
     rawfile_event event = event_of(1, 0);
     event.origin = &origin;
     memset(g_area, FILL, sizeof g_area);
@@ -67,7 +67,7 @@ static void t_put_received_refuses_a_size_above_cap(ctest_t *test) {
 }
 
 static void t_put_event_refuses_a_record_parse_would_refuse(ctest_t *test) {
-    rawfile_origin origin = {0, 5, 640};
+    rawfile_origin origin = {0, 5, 640, 0};
     rawfile_event event = event_of(0, 8);
     memset(g_area, FILL, sizeof g_area);
     CHECK_EQ_U64(test, rawfile_put_event(g_area, AREA_BYTES, &event), 0);

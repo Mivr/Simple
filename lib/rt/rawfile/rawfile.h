@@ -17,6 +17,8 @@ enum {
     RAWFILE_COMMIT_BYTES = 40,
     RAWFILE_EVENT_HEAD_AT = RAWFILE_FRAME_BYTES,
     RAWFILE_RECEIVED_HEAD_AT = RAWFILE_FRAME_BYTES + RAWFILE_ORIGIN_BYTES,
+    RAWFILE_REFERENCE_BYTES = RAWFILE_RECEIVED_HEAD_AT + EV_HEAD_BYTES + 8,
+    RAWFILE_ORIGIN_WINDOW_BYTES = RAWFILE_EVENT_HEAD_AT + EV_MAX_EVENT_BYTES,
     RAWFILE_MAX_RECORD_BYTES = RAWFILE_RECEIVED_HEAD_AT + EV_MAX_EVENT_BYTES,
     RAWFILE_MAX_BODY_BYTES = 32768,
     RAWFILE_MIN_GROUP_BYTES = RAWFILE_MAX_RECORD_BYTES,
@@ -53,12 +55,14 @@ typedef struct rawfile_origin {
     uint16_t system;
     uint64_t seq;
     uint64_t offset;
+    uint32_t crc;
 } rawfile_origin;
 
 typedef struct rawfile_record {
     rawfile_type type;
     uint16_t system;
     uint32_t size;
+    uint32_t crc;
     uint64_t offset;
     uint64_t group;
     rawfile_origin origin;
@@ -148,5 +152,6 @@ uint32_t rawfile_put_body(unsigned char *place, uint32_t cap, rawfile_type type,
 bool rawfile_seal(unsigned char *record, uint32_t cap);
 bool rawfile_parse(const unsigned char *bytes, uint32_t available, uint64_t offset, rawfile_record *record);
 uint32_t rawfile_crc32c(const void *bytes, size_t count);
+rawfile_rc rawfile_resolve(const rawfile *file, rawfile_record *record, unsigned char *window, uint32_t window_cap);
 
 #endif

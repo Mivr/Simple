@@ -33,7 +33,7 @@ evreplay_config kit_config(const ev_application *application) {
     return config;
 }
 
-evreplay_rc kit_replay(const evreplay_config *config, evreplay_report *report) {
+evreplay_rc replay_kit_replay(const evreplay_config *config, evreplay_report *report) {
     return evreplay_run(&replay, config, report);
 }
 
@@ -184,7 +184,7 @@ static bool push_asks(void) {
 bool kit_clean_file(void) {
     host_setup setup = kit_setup(&replay_app);
     kit_ask late = kit_ask_of(900, 33, ASK_FORWARD);
-    if (!kit_start() || !host_open(&setup) || !push_asks() || !host_run_idle()) return false;
+    if (!replay_kit_start() || !host_open(&setup) || !push_asks() || !host_run_idle()) return false;
     host_close();
     if (!host_open(&setup) || !host_push(&late) || !host_run_idle()) return false;
     host_close();

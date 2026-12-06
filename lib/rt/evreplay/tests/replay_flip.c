@@ -66,7 +66,7 @@ static const flip_record *record_of(uint64_t offset) {
 
 static evreplay_rc replay_now(void) {
     evreplay_config config = kit_config(&replay_app);
-    return kit_replay(&config, &report);
+    return replay_kit_replay(&config, &report);
 }
 
 static bool torn_last_group(evreplay_rc result) {

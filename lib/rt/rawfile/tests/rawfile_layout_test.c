@@ -65,7 +65,7 @@ static void t_event_record_layout_is_byte_exact(ctest_t *test) {
 }
 
 static void t_received_record_layout_is_byte_exact(ctest_t *test) {
-    rawfile_origin origin = {2, 0x2122232425262728u, 0x3132333435363738u};
+    rawfile_origin origin = {2, 0x2122232425262728u, 0x3132333435363738u, 0};
     rawfile_event event = sample_event(&origin);
     memset(g_record, 0xEE, sizeof g_record);
     CHECK_EQ_U64(test, rawfile_put_event(g_record, RECORD_CAP, &event), 72);

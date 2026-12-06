@@ -106,7 +106,7 @@ static bool imported(void) {
 
 static bool build_base(fuzz_base *base, uint32_t index) {
     bool built = false;
-    require(kit_start());
+    require(replay_kit_start());
     building = base_apps[index];
     if (index == 0) built = refusals();
     if (index == 1) built = single_steps();
@@ -122,14 +122,14 @@ static void prepare(void) {
     if (ready) return;
     for (index = 0; index < KIT_BLOB_BYTES; index++) kit_blob_bytes()[index] = (unsigned char)(index + 1u);
     for (index = 0; index < BASES; index++) require(build_base(&bases[index], index));
-    require(kit_start());
+    require(replay_kit_start());
     ready = true;
 }
 
 static uint32_t mutate(fuzz_input *input) {
     uint32_t changes = take(input) % (MAX_CHANGES + 1u);
     uint32_t applied = 0;
-    uint64_t size = kit_file_size();
+    uint64_t size = replay_kit_file_size();
     uint32_t index;
     for (index = 0; index < changes && size > 0; index++) {
         uint64_t offset = ((uint64_t)take(input) | ((uint64_t)take(input) << 8)) % size;
@@ -145,7 +145,7 @@ static uint32_t mutate(fuzz_input *input) {
 static evreplay_rc replay_checked(const ev_application *application, bool fold_only) {
     evreplay_config config = kit_config(application);
     evreplay_report report;
-    uint64_t steps = simfs_steps(kit_fs());
+    uint64_t steps = simfs_steps(replay_kit_fs());
     uint64_t size_before = 0;
     uint64_t size_after = 0;
     evreplay_rc result;
@@ -153,9 +153,9 @@ static evreplay_rc replay_checked(const ev_application *application, bool fold_o
     config.blobs = kit_blob_window;
     config.blob_context = kit_blob_bytes();
     require(kit_file_bytes(before, sizeof before, &size_before));
-    result = kit_replay(&config, &report);
+    result = replay_kit_replay(&config, &report);
     require(result >= EVREPLAY_SAME && result <= EVREPLAY_DIFFERENT && report.result == result);
-    require(simfs_steps(kit_fs()) == steps);
+    require(simfs_steps(replay_kit_fs()) == steps);
     require(kit_file_bytes(after, sizeof after, &size_after) && size_after == size_before);
     require(memcmp(before, after, (size_t)size_before) == 0);
     return result;

@@ -74,7 +74,7 @@ static uint32_t routed_records_delivered_once(void) {
 
 static bool replay_is_clean(const evplan *plan) {
     uint16_t target;
-    if (kit_replay(&g_replay, plan) != EVLINK_OK) return false;
+    if (link_kit_replay(&g_replay, plan) != EVLINK_OK) return false;
     for (target = 0; target < SYSTEMS; target++) {
         if (evlink_pending(&g_replay.links, target) != 0) return false;
     }
@@ -82,12 +82,12 @@ static bool replay_is_clean(const evplan *plan) {
 }
 
 static uint64_t clean_run_steps(ctest_t *test, const evplan **plan) {
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     *plan = kit_plan(0, &trio_application);
     CHECK(test, kit_run(&g_host, *plan, SCENARIO, sizeof SCENARIO / sizeof SCENARIO[0]));
     CHECK(test, replay_is_clean(kit_plan(1, &trio_application)));
     CHECK_EQ_U64(test, routed_records_delivered_once(), 14);
-    return simfs_steps(kit_fs());
+    return simfs_steps(link_kit_fs());
 }
 
 static void t_delivery_is_exactly_once_across_a_crash_at_every_step(ctest_t *test) {
@@ -99,12 +99,12 @@ static void t_delivery_is_exactly_once_across_a_crash_at_every_step(ctest_t *tes
     for (step = 1; step <= steps; step++) {
         bool finished;
         die = (simfs_fault_t){SIMFS_FAULT_DIE, step};
-        CHECK(test, kit_start());
+        CHECK(test, link_kit_start());
         plan = kit_plan(0, &trio_application);
-        CHECK(test, simfs_fault(kit_fs(), &die));
+        CHECK(test, simfs_fault(link_kit_fs(), &die));
         finished = kit_run(&g_host, plan, SCENARIO, sizeof SCENARIO / sizeof SCENARIO[0]);
         CHECK(test, !finished || step == steps);
-        CHECK(test, simfs_revive(kit_fs()));
+        CHECK(test, simfs_revive(link_kit_fs()));
         CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
         CHECK_EQ_U64(test, kit_drain(&g_host), RAWFILE_OK);
         CHECK(test, replay_is_clean(kit_plan(1, &trio_application)));
@@ -115,7 +115,7 @@ static void t_delivery_is_exactly_once_across_a_crash_at_every_step(ctest_t *tes
 static void t_route_added_by_new_build_delivers_nothing_old(ctest_t *test) {
     uint64_t end;
     uint32_t count;
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 2), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
@@ -143,7 +143,7 @@ static uint32_t delivered_into(uint32_t count, uint16_t target) {
 
 static void t_backfill_into_new_system_delivers_whole_history_once(ctest_t *test) {
     uint32_t count;
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 3), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_drain(&g_host), RAWFILE_OK);
@@ -163,7 +163,7 @@ static void t_backfill_into_new_system_delivers_whole_history_once(ctest_t *test
 
 static void converted_file(ctest_t *test) {
     kit_received received;
-    CHECK(test, kit_start());
+    CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_create_import(&g_host), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 3), RAWFILE_OK);
     received = kit_received_of(&g_host, 0, BETA, BETA_NOTE);
@@ -200,10 +200,10 @@ static void t_imported_range_is_never_delivered_nor_redelivered(ctest_t *test) {
 static void t_unfinished_import_refuses_the_open(ctest_t *test) {
     uint64_t size;
     converted_file(test);
-    size = kit_file_size();
+    size = link_kit_file_size();
     CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_application)), EVLINK_IMPORT);
-    CHECK_EQ_U64(test, kit_file_size(), size);
-    CHECK_EQ_U64(test, kit_replay(&g_replay, kit_plan(1, &trio_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, link_kit_file_size(), size);
+    CHECK_EQ_U64(test, link_kit_replay(&g_replay, kit_plan(1, &trio_application)), EVLINK_OK);
     CHECK_EQ_U64(test, g_replay.links.import_state, 1);
     CHECK_EQ_U64(test, evlink_import_end(&g_replay.links), 0);
 }
