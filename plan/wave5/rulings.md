@@ -1730,3 +1730,12 @@ without a new field.
 
 **BV2. P707 (B5) no longer depends on P705.** B5 (`mcpserve.pending` folded from Front's `call.request_1`) touches
 the same module but not B1's design; it runs next in the performance lane.
+
+**BV3. B5 (P707) is withdrawn.** P707 stopped before code: `mcpserve.pending` holds what `call.request_1` does not
+(`due_us`, `family` and `action` of `endpoints.table`, the tool slot, `reader`, header bits, and the JSON-RPC id,
+version, method and tool name the reply needs), a fold cannot recover them (the id lies in the JSON body; family and
+action need the server view, which folds do not see), and a parked call has no request until it is resumed. A record
+carrying the missing fields would be about as large as `pending` (111 bytes), so the saving would be a record header.
+Both mcpserve proposals (B1, B5) failed on the code; the remaining proposals of perf.md section 6 are checked
+against the code by their task before any code is written (each brief says so), and P710 to P713 go to the owner
+with figures as planned.
