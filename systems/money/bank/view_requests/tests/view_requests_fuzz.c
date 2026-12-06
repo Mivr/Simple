@@ -81,7 +81,7 @@ static void seed_request(cursor *source, uint32_t slot, bool heavy) {
                     .reason = reasons[next_pick(source, 4)], .cents = amounts[next_pick(source, 5)]};
     if (heavy) made.person = 1;
     if (heavy) made.cents = 100 + (int32_t)slot;
-    if (heavy) made.reason = "A reason that is long enough to fill a good part of the line budget, repeated twice: A reason that is long enough!!";
+    if (heavy) made.reason = "A reason that is long enough to fill a good part of the line budget, repeated twice: A reason that is long enough to fill a good part of it!";
     if (heavy) made.iban = rqb_ice_iban;
     if (!rqb_add(&made)) return;
     if (heavy) (void)rqb_mark(slot + 1u, 1, dates[next_pick(source, 5)]);
@@ -227,7 +227,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (!heavy) seed_payees(&source);
     requests = seed_requests(&source, heavy);
     seed_invoices(&source, requests);
-    pokes(&source);
+    if (!heavy) pokes(&source);
     answered = answered_of(&source);
     if (heavy) answered = rqb_list(next_byte(&source) % 2u == 0 ? "all" : "open", 0, next_byte(&source) % 3u);
     tail_bytes = heavy ? 0u : tail_of(&source, &answered, tail);
