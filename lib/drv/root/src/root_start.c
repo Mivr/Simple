@@ -19,7 +19,7 @@ static bool wire_one(root_wiring *wiring, const ev_application *application, con
     return WIRE_BY_DRIVER[binding->driver](wiring, system, &wish);
 }
 
-static int binding_misfit(const root_crew *crew, uint16_t system, uint16_t kind) {
+static int32_t binding_misfit(const root_crew *crew, uint16_t system, uint16_t kind) {
     core_buf_t line;
     root_line_open(crew, &line);
     root_line_put(&line, "the binding ");
@@ -31,7 +31,7 @@ static int binding_misfit(const root_crew *crew, uint16_t system, uint16_t kind)
     return ROOT_EXIT_FAILED;
 }
 
-int root_wire(root_job *job) {
+int32_t root_wire(root_job *job) {
     const ev_application *application = job->config->host->application;
     const ev_system *front = application->systems[job->config->front];
     root_crew crew = root_crew_of(job);
@@ -50,7 +50,7 @@ int root_wire(root_job *job) {
     return ROOT_GOING;
 }
 
-int root_outlets_bound(root_job *job) {
+int32_t root_outlets_bound(root_job *job) {
     const ev_application *application = job->config->host->application;
     root_crew crew = root_crew_of(job);
     uint16_t system = 0;
@@ -74,9 +74,9 @@ static void keep_front(root_job *job) {
     access->endpoints_selector = job->config->endpoints_selector;
 }
 
-static int start_drivers(root_job *job) {
+static int32_t start_drivers(root_job *job) {
     root_crew crew = root_crew_of(job);
-    int code;
+    int32_t code;
     root_hosting_prepare(&crew, job->config->host);
     keep_front(job);
     code = root_drivers_init(&crew);
@@ -86,7 +86,7 @@ static int start_drivers(root_job *job) {
     return code;
 }
 
-int root_start(root_job *job) {
+int32_t root_start(root_job *job) {
     root_crew crew = root_crew_of(job);
     int code = root_wire(job);
     if (code == ROOT_GOING) code = root_places_open(&crew);

@@ -45,7 +45,7 @@ static const ev_catalog beat_catalog = {.name = "front.desk", .scope = 1, .entri
 
 static void emit_wake(ev_out *out, uint32_t from_s) {
     clock_wake wake = {.after_s = beat_wake_after, .from_s = from_s};
-    unsigned char *bytes = ev_reserve(out, BEAT_WAKE, (uint32_t)sizeof wake);
+    unsigned char *bytes = ev_reserve(out, BEAT_WAKE, sizeof wake);
     if (bytes == NULL) return;
     memcpy(bytes, &wake, sizeof wake);
     ev_commit(out);
@@ -140,7 +140,7 @@ static void set_table(void) {
     endpoints_endpoint *endpoint = &beat_initial.table.rows.endpoints[0];
     static const char path[] = "/mcp";
     beat_initial.table.rows.endpoint_count = 1;
-    endpoint->path_bytes = (uint8_t)(sizeof path - 1u);
+    endpoint->path_bytes = sizeof path - 1u;
     memcpy(endpoint->path, path, sizeof path - 1u);
     endpoint->verbs = 1;
     endpoint->serve = ENDPOINTS_SERVE_MCP;
@@ -206,14 +206,14 @@ static int64_t net_accept(void *context, int handle) {
 }
 
 static int64_t net_recv(void *context, int handle, void *buffer, size_t cap) {
-    size_t left;
+    uint32_t left;
     (void)context;
     if (handle != CLIENT_HANDLE || !peer.open) return -EBADF;
     left = peer.request_len - peer.taken;
     if (left == 0) return -EAGAIN;
-    if (left > cap) left = cap;
+    if (left > cap) left = cap & UINT32_MAX;
     memcpy(buffer, peer.request + peer.taken, left);
-    peer.taken += (uint32_t)left;
+    peer.taken += left;
     return (int64_t)left;
 }
 
@@ -224,7 +224,7 @@ static int64_t net_send(void *context, int handle, const void *buffer, size_t le
     if (room == 0) return -EAGAIN;
     if (len > room) len = room;
     memcpy(beat_client_answer.text + beat_client_answer.len, buffer, len);
-    beat_client_answer.len += (uint32_t)len;
+    beat_client_answer.len += len & UINT32_MAX;
     return (int64_t)len;
 }
 
@@ -272,10 +272,10 @@ void beat_use(void) {
 
 void beat_client(const char *request) {
     size_t len = strlen(request);
-    memset(&peer.request, 0, sizeof peer.request);
+    memset(peer.request, 0, sizeof peer.request);
     if (len > sizeof peer.request) len = sizeof peer.request;
     memcpy(peer.request, request, len);
-    peer.request_len = (uint32_t)len;
+    peer.request_len = len & UINT32_MAX;
     peer.taken = 0;
     peer.waiting = true;
 }

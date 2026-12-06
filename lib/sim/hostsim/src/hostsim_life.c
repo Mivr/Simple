@@ -51,7 +51,7 @@ static void wipe(void *bytes, size_t len) {
     for (size_t index = 0; index < len; index++) cursor[index] = 0;
 }
 
-static int finish(hostsim *sim, int code) {
+static int32_t finish(hostsim *sim, int32_t code) {
     root_memory *memory = &sim->memory;
     secrets_forget(&memory->store);
     wipe(&memory->access, sizeof memory->access);
@@ -66,15 +66,15 @@ static int finish(hostsim *sim, int code) {
     return code;
 }
 
-static int ended(hostsim *sim, int code) {
+static int32_t ended(hostsim *sim, int32_t code) {
     if (!any_dead(sim)) return finish(sim, code);
     hostsim_crash(sim);
     return HOSTSIM_CRASHED;
 }
 
-static int begin(hostsim *sim) {
+static int32_t begin(hostsim *sim) {
     root_job *job = &sim->job;
-    int code;
+    int32_t code;
     memset(&sim->memory, 0, sizeof sim->memory);
     if (!root_args_parse(&sim->words, &sim->memory.args)) return ROOT_EXIT_USAGE;
     code = root_load(job);
@@ -84,16 +84,16 @@ static int begin(hostsim *sim) {
     return code;
 }
 
-static int serve(hostsim *sim) {
-    int code;
+static int32_t serve(hostsim *sim) {
+    int32_t code;
     sim->stop_once = true;
     code = root_serve(&sim->job);
     sim->stop_once = false;
     return code == ROOT_EXIT_OK && sim->memory.listening ? ROOT_GOING : code;
 }
 
-int hostsim_start(hostsim *sim) {
-    int code;
+int32_t hostsim_start(hostsim *sim) {
+    int32_t code;
     if (sim == NULL || sim->config.root == NULL) return ROOT_EXIT_FAILED;
     if (sim->running) return HOSTSIM_RUNNING;
     hostsim_revive(sim);
@@ -108,8 +108,8 @@ int hostsim_start(hostsim *sim) {
     return HOSTSIM_RUNNING;
 }
 
-int hostsim_turn(hostsim *sim) {
-    int code;
+int32_t hostsim_turn(hostsim *sim) {
+    int32_t code;
     if (sim == NULL) return ROOT_EXIT_FAILED;
     if (!sim->running) return sim->code;
     code = root_turn(&sim->job);
@@ -117,8 +117,8 @@ int hostsim_turn(hostsim *sim) {
     return ended(sim, code);
 }
 
-int hostsim_stop(hostsim *sim) {
-    int code;
+int32_t hostsim_stop(hostsim *sim) {
+    int32_t code;
     if (sim == NULL) return ROOT_EXIT_FAILED;
     if (!sim->running) return sim->code;
     sim->stop_asked = true;
@@ -151,10 +151,10 @@ static uint64_t later(uint64_t moment, uint64_t millis) {
     return moment > UINT64_MAX - millis ? UINT64_MAX : moment + millis;
 }
 
-int hostsim_run_for(hostsim *sim, uint64_t millis) {
+int32_t hostsim_run_for(hostsim *sim, uint64_t millis) {
     hostsim_watch watch = {0, 0};
     uint64_t until;
-    int code;
+    int32_t code;
     if (sim == NULL) return ROOT_EXIT_FAILED;
     until = later(hostsim_now_of(sim), millis);
     code = sim->running ? HOSTSIM_RUNNING : sim->code;
@@ -169,7 +169,7 @@ static uint32_t clock_second(const drvclock *clock_driver, uint64_t now) {
     uint64_t seconds;
     if (!clock_driver->started || now <= clock_driver->origin_ms) return 0;
     seconds = (now - clock_driver->origin_ms) / DRVCLOCK_SECOND_MS;
-    return seconds >= UINT32_MAX ? UINT32_MAX - 1u : (uint32_t)seconds;
+    return seconds >= UINT32_MAX ? UINT32_MAX - 1u : seconds & UINT32_MAX;
 }
 
 static bool clock_asked(const drvclock *clock_driver, uint64_t now) {
@@ -218,11 +218,11 @@ static bool quiet_for(const hostsim *sim, uint64_t *calm_from) {
     return now - *calm_from >= HOSTSIM_QUIET_MS;
 }
 
-int hostsim_quiesce(hostsim *sim) {
+int32_t hostsim_quiesce(hostsim *sim) {
     hostsim_watch watch = {0, 0};
     uint64_t calm_from = UINT64_MAX;
     uint64_t began;
-    int code;
+    int32_t code;
     if (sim == NULL) return ROOT_EXIT_FAILED;
     began = hostsim_now_of(sim);
     code = sim->running ? HOSTSIM_RUNNING : sim->code;

@@ -25,7 +25,7 @@ static bool passing_check(void *context, char *problem, uint32_t capacity) {
 }
 
 static void begin(void) {
-    fx_reset();
+    root_fx_reset();
     checks = 0;
     loaded_at_check = false;
 }

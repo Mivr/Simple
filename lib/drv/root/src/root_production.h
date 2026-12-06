@@ -27,6 +27,6 @@ typedef struct {
 
 ports_lock_t root_flock_port(root_flock *lock);
 bool root_httpsx_init(root_httpsx *transport, const pnet_sys_t *net, ports_clock_t clock, ports_wall_t wall);
-https_transport root_httpsx_transport(root_httpsx *transport);
+root_exchanger root_httpsx_transport(root_httpsx *transport);
 
 #endif

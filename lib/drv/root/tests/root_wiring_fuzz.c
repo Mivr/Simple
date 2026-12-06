@@ -159,11 +159,11 @@ static void require(bool holds) {
     if (!holds) abort();
 }
 
-static void say(void *context, bool error, core_str_t line) {
+static void say(void *context, const root_said *line) {
     (void)context;
-    require(error && line.len < sizeof said);
+    require(line->error && line->line.len < sizeof said);
     memset(said, 0, sizeof said);
-    memcpy(said, line.ptr, line.len);
+    memcpy(said, line->line.ptr, line->line.len);
     said_count++;
 }
 

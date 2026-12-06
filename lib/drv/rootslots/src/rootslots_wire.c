@@ -30,10 +30,11 @@ const ev_entry *root_entry_of(const ev_system *system, uint16_t kind) {
 
 static uint16_t kind_in_scope(const ev_system *system, uint16_t kind, const ev_entry *entry) {
     uint16_t scope = kind / EV_SCOPE_KINDS;
+    uint16_t first = kind - kind % EV_SCOPE_KINDS;
     const ev_catalog *catalog = scope == EV_SCOPE_RUNTIME ? NULL : catalog_of(system, scope);
     if (catalog == NULL || catalog->entries == NULL) return EVHOST_NONE;
     for (uint16_t index = 0; index < catalog->entry_count && index < EV_SCOPE_KINDS; index++) {
-        if (catalog->entries[index] == entry) return (uint16_t)(scope * EV_SCOPE_KINDS + index);
+        if (catalog->entries[index] == entry) return first + index;
     }
     return EVHOST_NONE;
 }
@@ -123,11 +124,11 @@ bool root_wire_console(root_wiring *wiring, const ev_system *system, const root_
 
 static uint16_t row_scope(const drvclock_binding *row) {
     uint16_t kind = row->tick_kind != 0 ? row->tick_kind : row->wake_kind;
-    return (uint16_t)(kind / EV_SCOPE_KINDS);
+    return kind / EV_SCOPE_KINDS;
 }
 
 static drvclock_binding *clock_row(root_wiring *wiring, const root_wish *wish) {
-    uint16_t scope = (uint16_t)(wish->kind / EV_SCOPE_KINDS);
+    uint16_t scope = wish->kind / EV_SCOPE_KINDS;
     drvclock_binding *row;
     for (uint16_t index = 0; index < wiring->tick_count; index++) {
         row = &wiring->clocks[index];

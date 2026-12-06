@@ -8,9 +8,9 @@
 
 static int32_t push_issuer(const root_crew *crew, uint16_t issuer_kind) {
     root_memory *memory = crew->memory;
-    signin_issuer fixed = {.host_bytes = (uint16_t)memory->access.host.len};
+    signin_issuer fixed = {.host_bytes = memory->access.host.len & UINT16_MAX};
     evhost_input input = {.system = memory->access.front, .kind = issuer_kind,
-                          .len = (uint32_t)(sizeof fixed + memory->access.host.len), .payload = memory->issuer_input};
+                          .len = (sizeof fixed + memory->access.host.len) & UINT32_MAX, .payload = memory->issuer_input};
     if (memory->access.host.len > SIGNIN_HOST_MAX) return root_fail(crew, "the issuer host is too long");
     memcpy(memory->issuer_input, &fixed, sizeof fixed);
     if (memory->access.host.len > 0) {

@@ -6,15 +6,15 @@
 
 static const char APPEND_FAILED[] = "appending to the event log failed; stopping so that a restart replays the log";
 
-static evhost_rc failed_push(const drv_inlet *inlet) {
+static uint32_t failed_push(const drv_inlet *inlet) {
     if (inlet->last_rc == EVHOST_OK || inlet->last_rc == EVHOST_FULL) return EVHOST_OK;
-    return (evhost_rc)inlet->last_rc;
+    return inlet->last_rc;
 }
 
-static evhost_rc stop_cause(const root_memory *memory) {
+static uint32_t stop_cause(const root_memory *memory) {
     const drv_inlet *inlets[] = {&memory->clock.inlet, &memory->sockets.inlet, &memory->calls.inlet, &memory->stores.inlet,
                                  &memory->issuer_inlet};
-    evhost_rc result = memory->loop.host_rc;
+    uint32_t result = memory->loop.host_rc;
     if (result != EVHOST_OK && result != EVHOST_NOT_OPEN) return result;
     for (size_t index = 0; index < sizeof inlets / sizeof inlets[0]; index++) {
         if (failed_push(inlets[index]) != EVHOST_OK) return failed_push(inlets[index]);
@@ -23,7 +23,7 @@ static evhost_rc stop_cause(const root_memory *memory) {
 }
 
 static int32_t host_failed(const root_crew *crew) {
-    evhost_rc result = stop_cause(crew->memory);
+    uint32_t result = stop_cause(crew->memory);
     if (result == EVHOST_IO || result == EVHOST_NO_SPACE) {
         (void)root_fail(crew, APPEND_FAILED);
         return ROOT_EXIT_HOST;

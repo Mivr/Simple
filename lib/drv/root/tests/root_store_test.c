@@ -66,11 +66,10 @@ static root_binding given[STORE_BINDINGS];
 static root_config config = {.host = &hosting, .program = "store", .bindings = given};
 static char said[STORE_LINE_BYTES];
 
-static void say(void *context, bool error, core_str_t line) {
+static void say(void *context, const root_said *line) {
     (void)context;
-    (void)error;
     memset(said, 0, sizeof said);
-    if (line.len < sizeof said) memcpy(said, line.ptr, line.len);
+    if (line->line.len < sizeof said) memcpy(said, line->line.ptr, line->line.len);
 }
 
 static void begin(void) {

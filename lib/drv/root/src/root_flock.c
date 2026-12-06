@@ -16,10 +16,12 @@ static int64_t open_in(const char *dir, const char *name) {
     const posix_fs_sys_t *sys = &posix_fs_sys_libc;
     int64_t directory = sys->open_dir(NULL, dir);
     int64_t descriptor;
-    if (directory < 0 || directory > INT_MAX) return -1;
-    descriptor = sys->openat(NULL, (int)directory, name, POSIX_FS_OPEN_APPEND_NEW);
-    if (descriptor == -EEXIST) descriptor = sys->openat(NULL, (int)directory, name, POSIX_FS_OPEN_APPEND);
-    (void)sys->close(NULL, (int)directory);
+    int32_t folder;
+    if (directory < 0 || directory > INT32_MAX) return -1;
+    folder = directory & INT32_MAX;
+    descriptor = sys->openat(NULL, folder, name, POSIX_FS_OPEN_APPEND_NEW);
+    if (descriptor == -EEXIST) descriptor = sys->openat(NULL, folder, name, POSIX_FS_OPEN_APPEND);
+    (void)sys->close(NULL, folder);
     return descriptor;
 }
 
@@ -53,7 +55,7 @@ static ports_lock_err_t flock_acquire(void *context, core_str_t key, uint64_t de
     lock->path[key.len] = '\0';
     descriptor = open_lock_file(lock);
     if (descriptor < 0 || descriptor > INT32_MAX) return PORTS_LOCK_E_ERROR;
-    return lock_opened(lock, (int32_t)descriptor);
+    return lock_opened(lock, descriptor & INT32_MAX);
 }
 
 static ports_lock_err_t flock_release(void *context) {

@@ -42,14 +42,24 @@ typedef struct {
     uint16_t store_count;
 } root_wiring;
 
+typedef struct root_asked {
+    const https_exchange *exchange;
+    https_reply *reply;
+} root_asked;
+
 typedef struct {
-    https_transport inner;
+    void *context;
+    https_outcome (*exchange)(void *context, const root_asked *asked);
+} root_exchanger;
+
+typedef struct {
+    root_exchanger inner;
     uint32_t exchanges;
     uint32_t reserved;
 } root_counter;
 
 typedef struct {
-    ports_lock_t inner;
+    const bool *locked;
 } root_hold;
 
 typedef bool (*root_wire_fn)(root_wiring *wiring, const ev_system *system, const root_wish *wish);
@@ -68,7 +78,7 @@ bool root_unbound_outlet(const root_wiring *wiring, const ev_application *applic
 
 drv root_idle_driver(void);
 drv root_drop_driver(uint64_t *dropped);
-https_transport root_counter_transport(root_counter *counter, https_transport inner);
-ports_lock_t root_hold_port(root_hold *hold, ports_lock_t inner);
+https_transport root_counter_transport(root_counter *counter, root_exchanger inner);
+ports_lock_t root_hold_port(root_hold *hold, const bool *locked);
 
 #endif

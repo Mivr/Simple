@@ -35,7 +35,7 @@ static void watch_due(uint32_t turn) {
 }
 
 static void start_beat(void) {
-    fx_reset();
+    root_fx_reset();
     beat_use();
     reading_count = 0;
     due_seen = 0;

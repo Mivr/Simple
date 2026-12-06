@@ -10,7 +10,11 @@ issuer kind, the two selector names and the optional start check.
 
 Everything that touches the operating system is behind `root_world` (`src/root_internal.h`): opening the three
 places (data directory, blob directory, credentials directory), saying a line, asking whether a signal came, the
-monotonic and wall clocks, randomness, the lock, the listener and the HTTPS transport. The
+monotonic and wall clocks, randomness, the lock, the listener and the HTTPS transport. The world's `say` takes a
+`root_said` (the line and the error flag) and its transport is a `root_exchanger` whose `exchange` takes a
+`root_asked` (the exchange and the reply): port types of the root's own, so that no root function that the HTTPS
+driver or the loop may call through a pointer calls through one of the same type (the gate's
+`indirect-cycle-possible`). The
 HTTPS driver's operator lines go through the world's `say` (ruling AW1): `init_calls` hands the driver a sink whose
 context is the crew kept in `root_memory.crew`, and the sink says each line with the program prefix (`<program>: `, as for every root line)
 and the error flag, so a line reads `<program>: https: <host>: ...`. `root_main` builds the
@@ -59,7 +63,8 @@ events.raw.cut at <at>`, `C` read from the side file's head. 6. Every outlet of 
 `signin.issuer`; the loop runs until it would wait or four exchanges ran. 8. The endpoint table must hold an accepted
 row; its path goes into `serving http://127.0.0.1:<port><path>, events replayed <n>, torn bytes cut <n>`.
 
-The root takes the real lock itself before the blob sweep and hands `evhost` a hold port that answers "held".
+The root takes the real lock itself before the blob sweep and hands `evhost` a hold port that answers "held" from the
+root's own `locked` flag (set when the real lock was taken), without calling the world's lock.
 
 ## Serving and exits
 

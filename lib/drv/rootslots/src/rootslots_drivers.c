@@ -45,12 +45,13 @@ drv root_drop_driver(uint64_t *dropped) {
 
 static https_outcome counted(void *context, const https_exchange *exchange, https_reply *reply) {
     root_counter *counter = context;
-    const https_transport *inner = &counter->inner;
+    const root_exchanger *inner = &counter->inner;
+    root_asked asked = {.exchange = exchange, .reply = reply};
     if (counter->exchanges < UINT32_MAX) counter->exchanges++;
-    return inner->exchange(inner->context, exchange, reply);
+    return inner->exchange(inner->context, &asked);
 }
 
-https_transport root_counter_transport(root_counter *counter, https_transport inner) {
+https_transport root_counter_transport(root_counter *counter, root_exchanger inner) {
     counter->inner = inner;
     counter->exchanges = 0;
     return (https_transport){.context = counter, .exchange = counted};
@@ -60,7 +61,7 @@ static ports_lock_err_t hold_acquire(void *context, core_str_t key, uint64_t dea
     const root_hold *hold = context;
     (void)key;
     (void)deadline_ms;
-    return hold->inner.ops->held(hold->inner.ctx) ? PORTS_LOCK_OK : PORTS_LOCK_E_BUSY;
+    return *hold->locked ? PORTS_LOCK_OK : PORTS_LOCK_E_BUSY;
 }
 
 static ports_lock_err_t hold_release(void *context) {
@@ -70,12 +71,12 @@ static ports_lock_err_t hold_release(void *context) {
 
 static bool hold_held(void *context) {
     const root_hold *hold = context;
-    return hold->inner.ops->held(hold->inner.ctx);
+    return *hold->locked;
 }
 
 static const ports_lock_ops_t HOLD_OPS = {.acquire = hold_acquire, .release = hold_release, .held = hold_held};
 
-ports_lock_t root_hold_port(root_hold *hold, ports_lock_t inner) {
-    hold->inner = inner;
+ports_lock_t root_hold_port(root_hold *hold, const bool *locked) {
+    hold->locked = locked;
     return (ports_lock_t){.ops = &HOLD_OPS, .ctx = hold};
 }

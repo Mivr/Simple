@@ -67,7 +67,7 @@ void root_hosting_prepare(const root_crew *crew, const evhost_config *template) 
     *hosting = *template;
     hosting->files = memory->data;
     hosting->file_name = (core_str_t){FILE_NAME, sizeof FILE_NAME - 1u};
-    hosting->lock = root_hold_port(&memory->hold, crew->world->lock);
+    hosting->lock = root_hold_port(&memory->hold, &memory->locked);
     hosting->lock_key = core_str_from_cstr(memory->lock_key);
     hosting->wall = crew->world->wall;
     hosting->random = crew->world->random;

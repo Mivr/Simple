@@ -9,7 +9,7 @@
 static const uint16_t OUTLETS[] = {FX_SEND, FX_RECEIVED, FX_LINE, FX_REQUEST, FX_REFUSED};
 
 static void t_an_unbound_outlet_is_a_start_finding(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     CHECK(test, fx_drop_binding(FX_LINE));
     CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
     CHECK_EQ_U64(test, fx_line_count(), 1);
@@ -24,7 +24,7 @@ static void t_an_unbound_outlet_is_a_start_finding(ctest_t *test) {
 static void t_every_outlet_needs_a_driver(ctest_t *test) {
     char expected[96];
     for (uint32_t index = 0; index < sizeof OUTLETS / sizeof OUTLETS[0]; index++) {
-        fx_reset();
+        root_fx_reset();
         CHECK(test, fx_drop_binding(OUTLETS[index]));
         CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
         CHECK(test, snprintf(expected, sizeof expected, "demo: the outlet front %u has no driver", OUTLETS[index]) > 0);
@@ -35,7 +35,7 @@ static void t_every_outlet_needs_a_driver(ctest_t *test) {
 
 static void misfit_is_refused(ctest_t *test, root_binding binding) {
     char expected[96];
-    fx_reset();
+    root_fx_reset();
     fx_bindings[fx_config.binding_count++] = binding;
     CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
     CHECK(test, snprintf(expected, sizeof expected, "demo: the binding %u %u does not fit the application",
@@ -69,7 +69,7 @@ static void t_a_call_binding_needs_its_answer_kind(ctest_t *test) {
 
 static void t_a_call_binding_brings_its_blob_row(ctest_t *test) {
     const root_wiring *wiring = &fx_memory.wiring;
-    fx_reset();
+    root_fx_reset();
     CHECK_EQ_I64(test, fx_serve(2), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, wiring->call_count, 1);
     CHECK_EQ_U64(test, wiring->calls[0].answered_kind, FX_ANSWERED);
@@ -89,7 +89,7 @@ static void t_a_call_binding_brings_its_blob_row(ctest_t *test) {
 static void t_a_refused_request_outlet_binds_to_the_socket(ctest_t *test) {
     const root_wiring *wiring = &fx_memory.wiring;
     uint16_t found = 0;
-    fx_reset();
+    root_fx_reset();
     CHECK_EQ_I64(test, fx_serve(2), ROOT_EXIT_OK);
     for (uint16_t index = 0; index < wiring->binding_count; index++) {
         if (wiring->bindings[index].kind != FX_REFUSED) continue;
@@ -102,7 +102,7 @@ static void t_a_refused_request_outlet_binds_to_the_socket(ctest_t *test) {
 
 static void t_store_bindings_share_the_blob_row(ctest_t *test) {
     const root_wiring *wiring = &fx_memory.wiring;
-    fx_reset();
+    root_fx_reset();
     fx_bindings[fx_config.binding_count++] =
         (root_binding){.system = FX_FRONT, .kind = FX_PART, .reply = FX_STORED, .driver = ROOT_DRIVER_BLOBS};
     fx_bindings[fx_config.binding_count++] =

@@ -55,17 +55,23 @@ typedef struct {
     core_str_t origins[ROOT_ORIGINS];
 } root_args;
 
+typedef struct root_said {
+    core_str_t line;
+    bool error;
+    uint8_t reserved[7];
+} root_said;
+
 typedef struct {
     void *context;
     bool (*open)(void *context, uint8_t place, const char *path, ports_kfs_t *files);
-    void (*say)(void *context, bool error, core_str_t line);
+    void (*say)(void *context, const root_said *said);
     bool (*stopping)(void *context);
     ports_clock_t mono;
     ports_wall_t wall;
     ports_random_t random;
     ports_lock_t lock;
     plis_t *listener;
-    https_transport transport;
+    root_exchanger transport;
 } root_world;
 
 typedef struct {
@@ -146,6 +152,6 @@ void root_line_say(const root_crew *crew, core_buf_t *line, bool error);
 int32_t root_fail(const root_crew *crew, const char *text);
 int32_t root_fail_on(const root_crew *crew, const char *text, core_str_t detail);
 void root_say_lines(const root_crew *crew, core_str_t lines);
-const char *root_host_rc_name(evhost_rc result);
+const char *root_host_rc_name(uint32_t result);
 
 #endif

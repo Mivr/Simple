@@ -11,9 +11,9 @@ static const char *const HOST_RC_NAMES[] = {
     "EVHOST_OUTLET",   "EVHOST_REFUSALS", "EVHOST_NOT_OPEN",   "EVHOST_NOT_INPUT", "EVHOST_INVALID",
     "EVHOST_FULL",     "EVHOST_LOW_SPACE", "EVHOST_DAMAGED",   "EVHOST_UNSAVED"};
 
-const char *root_host_rc_name(evhost_rc result) {
+const char *root_host_rc_name(uint32_t result) {
     size_t count = sizeof HOST_RC_NAMES / sizeof HOST_RC_NAMES[0];
-    if ((size_t)result >= count) return "EVHOST_UNKNOWN";
+    if (result >= count) return "EVHOST_UNKNOWN";
     return HOST_RC_NAMES[result];
 }
 
@@ -31,7 +31,8 @@ void root_line_put(core_buf_t *line, const char *text) {
 }
 
 void root_line_say(const root_crew *crew, core_buf_t *line, bool error) {
-    crew->world->say(crew->world->context, error, core_buf_str(line));
+    root_said said = {.line = core_buf_str(line), .error = error};
+    crew->world->say(crew->world->context, &said);
 }
 
 int32_t root_fail_on(const root_crew *crew, const char *text, core_str_t detail) {

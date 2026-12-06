@@ -27,7 +27,7 @@ root_crew root_crew_of(const root_job *job) {
     return (root_crew){.world = job->world, .memory = job->memory, .program = job->config->program};
 }
 
-static int usage(root_job *job) {
+static int32_t usage(root_job *job) {
     root_crew crew = root_crew_of(job);
     core_buf_t line;
     if (!core_buf_init(&line, job->memory->line, sizeof job->memory->line)) return ROOT_EXIT_USAGE;
@@ -38,17 +38,17 @@ static int usage(root_job *job) {
     return ROOT_EXIT_USAGE;
 }
 
-int root_load(root_job *job) {
+int32_t root_load(root_job *job) {
     root_crew crew = root_crew_of(job);
     return root_credentials_load(&crew);
 }
 
-int root_access_check(root_job *job) {
+int32_t root_access_check(root_job *job) {
     root_crew crew = root_crew_of(job);
     return root_access_take(&crew);
 }
 
-int root_start_check(root_job *job) {
+int32_t root_start_check(root_job *job) {
     root_crew crew = root_crew_of(job);
     char *problem = job->memory->problem;
     if (job->config->check == NULL) return ROOT_GOING;
@@ -58,18 +58,18 @@ int root_start_check(root_job *job) {
     return root_fail_on(&crew, "the tool table is invalid: ", core_str_from_cstr(problem));
 }
 
-int root_serve(root_job *job) {
+int32_t root_serve(root_job *job) {
     root_crew crew = root_crew_of(job);
     return root_serve_all(&crew);
 }
 
-int root_turn(root_job *job) {
+int32_t root_turn(root_job *job) {
     root_crew crew = root_crew_of(job);
     return root_turn_one(&crew);
 }
 
-static int begin(root_job *job, const root_words *words) {
-    int code;
+static int32_t begin(root_job *job, const root_words *words) {
+    int32_t code;
     if (!root_args_parse(words, &job->memory->args)) return usage(job);
     code = root_load(job);
     if (code == ROOT_GOING) code = root_access_check(job);
@@ -77,14 +77,15 @@ static int begin(root_job *job, const root_words *words) {
     return code;
 }
 
-int root_run(const root_world *world, root_memory *memory, const root_config *config, const root_words *words) {
+int32_t root_run(const root_world *world, root_memory *memory, const root_config *config, const root_words *words) {
     root_job job = {.world = world, .memory = memory, .config = config};
     root_crew crew;
-    int code;
+    int32_t code;
     if (memory == NULL || !world_sound(world)) return ROOT_EXIT_FAILED;
     memset(memory, 0, sizeof *memory);
     if (!config_sound(config)) {
-        world->say(world->context, true, core_str_from_cstr("root: the root configuration is invalid"));
+        root_said said = {.line = core_str_from_cstr("root: the root configuration is invalid"), .error = true};
+        world->say(world->context, &said);
         return ROOT_EXIT_FAILED;
     }
     crew = root_crew_of(&job);

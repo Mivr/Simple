@@ -33,7 +33,8 @@ one binding at a time as a `root_wish {system, kind, reply}` and prints every fi
 - `root_unbound_outlet` finds the first outlet (systems in order, outlets in order) that no loop binding names; kind 0
   is not an outlet of its own.
 - The drop driver counts each delivery, saturating at `UINT64_MAX`. The counter counts HTTPS exchanges, saturating.
-  The hold answers "held" while the real lock is held and releases nothing.
+  The counter calls the world's `root_exchanger`, a type distinct from the HTTPS driver's `https_transport`. The hold
+  answers "held" from the root's `locked` flag and releases nothing.
 
 ## Tests
 

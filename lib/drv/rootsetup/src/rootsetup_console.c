@@ -11,13 +11,15 @@ static bool console_take(void *self, const evhost_delivery *delivery) {
     const root_world *world = console->world;
     const void *text;
     io_line fixed;
+    root_said said;
     if (delivery == NULL || delivery->again || delivery->payload == NULL) return true;
     if (delivery->head.len < IO_LINE_BYTES) return true;
     memcpy(&fixed, delivery->payload, sizeof fixed);
     if (fixed.bytes > IO_LINE_MAX || fixed.bytes > delivery->head.len - IO_LINE_BYTES) return true;
     if (fixed.stream != IO_STREAM_OUT && fixed.stream != IO_STREAM_ERROR) return true;
     text = delivery->payload + IO_LINE_BYTES;
-    world->say(world->context, fixed.stream == IO_STREAM_ERROR, (core_str_t){text, fixed.bytes});
+    said = (root_said){.line = {text, fixed.bytes}, .error = fixed.stream == IO_STREAM_ERROR};
+    world->say(world->context, &said);
     return true;
 }
 

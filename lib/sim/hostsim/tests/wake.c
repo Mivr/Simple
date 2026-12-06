@@ -60,7 +60,7 @@ static const ev_catalog desk_catalog = {.name = "front.desk", .scope = 1, .entri
 
 static void emit_wake(ev_out *out, uint32_t from_s) {
     clock_wake wake = {.after_s = wake_given.after_s, .from_s = from_s};
-    unsigned char *bytes = ev_reserve(out, WAKE_WAKE, (uint32_t)sizeof wake);
+    unsigned char *bytes = ev_reserve(out, WAKE_WAKE, sizeof wake);
     if (bytes == NULL) return;
     memcpy(bytes, &wake, sizeof wake);
     ev_commit(out);
@@ -73,7 +73,7 @@ static void on_tick(const ev_view *view, const ev_head *head, const unsigned cha
     (void)head;
     memcpy(&tick, payload, sizeof tick);
     if (wake_given.refuse && tick.at_s == wake_given.refuse_at_s) {
-        (void)ev_reserve(out, WAKE_WAKE, (uint32_t)sizeof(clock_wake));
+        (void)ev_reserve(out, WAKE_WAKE, sizeof(clock_wake));
         return;
     }
     wanted = wake_given.every_tick || tick.at_s == 1u;

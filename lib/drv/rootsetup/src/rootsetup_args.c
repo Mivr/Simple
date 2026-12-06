@@ -30,7 +30,7 @@ static bool port_of(core_str_t text, uint16_t *port) {
         value = value * DECIMAL + (uint32_t)(digit - DIGIT_ZERO);
     }
     if (value == 0 || value > UINT16_MAX) return false;
-    *port = (uint16_t)value;
+    *port = value & UINT16_MAX;
     return true;
 }
 
