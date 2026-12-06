@@ -1,0 +1,107 @@
+== args-shape-and-names-scene transcript
+case args-shape-and-names-scene
+1 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+2 1 unknown argument: month.\n
+3 1 unknown argument: bogus.\n
+4 1 unknown argument: x.\n
+5 1 unknown argument: date.\n
+6 1 unknown argument: month.\n
+7 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+8 1 unknown argument: x.\n
+== args-shape-and-names-scene dump
+=326
+== args-set-contract-order-scene transcript
+case args-set-contract-order-scene
+1 1 contract: give a whole number from 1 to 64.\n
+2 1 contract: give a whole number from 1 to 64.\n
+3 1 contract: no contract 5.\n
+4 1 person: give a person id or email from people.\n
+5 1 person: give a person id or email from people.\n
+6 1 person: give a person id or email from people.\n
+7 1 person: give a person id or email from people.\n
+8 1 kind: give part_time, full_time, owner or civil.\n
+9 1 daily_hours: give hours from 1 to 8 in quarter hours.\n
+10 1 daily_hours: give hours from 1 to 8 in quarter hours.\n
+11 1 daily_hours: give hours from 1 to 8 in quarter hours.\n
+12 1 daily_hours: give hours from 1 to 8 in quarter hours.\n
+13 1 reference_months: give 0 to 4.\n
+14 1 period_start: give a month as YYYY-MM.\n
+15 1 break_minutes: give a whole number from 0 to 60.\n
+16 1 night_worker: give true or false.\n
+17 1 position: give a position name from shifts list_positions.\n
+== args-set-contract-order-scene dump
+=326
+== args-set-contract-days-scene transcript
+case args-set-contract-days-scene
+1 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+2 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+3 1 end_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+4 1 register_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+5 1 medical_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+== args-set-contract-days-scene dump
+=326
+== args-set-contract-requires-scene transcript
+case args-set-contract-requires-scene
+1 1 person: required.\n
+2 1 kind: required.\n
+3 1 start_date: required.\n
+4 1 daily_hours: required.\n
+5 1 daily_hours: give 1 to 7.75 for part_time, 8 for full_time, none for owner or civil.\n
+6 1 daily_hours: give 1 to 7.75 for part_time, 8 for full_time, none for owner or civil.\n
+7 1 daily_hours: give 1 to 7.75 for part_time, 8 for full_time, none for owner or civil.\n
+8 1 reference_months: give 0 for owner or civil.\n
+9 1 period_start: required with reference_months above 0.\n
+10 1 period_start: only with reference_months above 0.\n
+== args-set-contract-requires-scene dump
+=326
+== args-set-role-scene transcript
+case args-set-role-scene
+1 1 position: required.\n
+2 1 role: required.\n
+3 1 position: give a position name from shifts list_positions.\n
+4 1 position: give a position name from shifts list_positions.\n
+5 1 role: give bar, door or none.\n
+6 1 role: give bar, door or none.\n
+== args-set-role-scene dump
+=326
+== args-report-scene transcript
+case args-report-scene
+1 1 month: give a month as YYYY-MM.\n
+2 1 month: give a month as YYYY-MM.\n
+3 1 to_month: give a month as YYYY-MM.\n
+4 1 person: give a person id or email from people.\n
+5 1 offset: give a whole number from 0 to 8192.\n
+6 1 offset: give a whole number from 0 to 8192.\n
+7 1 to_month: must not be before month.\n
+8 1 to_month: give at most four months from month.\n
+9 1 offset: give a whole number from 0 to 8192.\n
+== args-report-scene dump
+=326
+== args-coverage-scene transcript
+case args-coverage-scene
+1 1 date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+2 1 date: give either date or from_date and to_date.\n
+3 1 to_date: required with from_date.\n
+4 1 from_date: required with to_date.\n
+5 1 to_date: must not be before from_date.\n
+6 1 to_date: give at most 31 nights from from_date.\n
+7 1 offset: give a whole number from 0 to 8192.\n
+== args-coverage-scene dump
+=326
+== args-approve-export-scene transcript
+case args-approve-export-scene
+1 1 month: required.\n
+2 1 month: give a month as YYYY-MM.\n
+3 1 month: required.\n
+4 1 month: required.\n
+5 1 part: required.\n
+6 1 part: give schedule or hours.\n
+7 1 offset: give a whole number from 0 to 8192.\n
+== args-approve-export-scene dump
+=326
+== range-of-thirty-one-nights-scene transcript
+case range-of-thirty-one-nights-scene
+1 0 Coverage 2026-11-01 to 2026-12-01: 0 nights with receipts, 0 fail, 0 incomplete.\n
+2 0 Labour report 2026-11 to 2027-02: 0 declared people.\nSchedule 2026-11: not approved.\nSchedule 2026-12: not approved.\nSchedule 2027-01: not approved.\nSchedule 2027-02: not approved.\nNot declared in 2026-11 to 2027-02 (shifts by people without a labour contract): none.\n
+== range-of-thirty-one-nights-scene dump
+=326

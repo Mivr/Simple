@@ -1,0 +1,8 @@
+case contract-person-cannot-change
+at 1796119200
+# labourtool_contract/the_person_of_a_contract_cannot_change
+call token:caller01 set_contract {"person":2,"kind":"part_time","daily_hours":4,"start_date":"2026-10-01","end_date":"2026-10-31"}
+call token:caller01 labour.set_contract {"contract":1,"person":3}
+# expect Refused: the person of a contract cannot change; add a new contract. Nothing changed.\n
+call token:caller01 set_contract {"contract":1,"person":"caller02@example.org"}
+# expect Unchanged.\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to 2026-10-31 | register not yet | medical none\n

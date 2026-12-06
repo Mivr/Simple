@@ -1,0 +1,108 @@
+== held-approval-stages-rows-scene transcript
+case held-approval-stages-rows-scene
+1 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-01 to open | register 2026-10-01 | medical 2026-10-01 | break 30 min\n
+2 0 Added Bar 1.\n2026-11-06 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000002\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+3 0 Added Bar 1.\n2026-11-13 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000005\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+4 0 Added Bar 1.\n2026-11-07 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000004\n  Bar 1 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+5 0 Approved the schedule of 2026-11: 2 shifts, 15:00 planned.\n
+6 0 Labour report 2026-11, Sam Sample (2): part_time 4:00 a day, summarised 1 month from 2026-11.\nSchedule 2026-11: approved 2026-10-28 by Alex Example; unchanged since.\nWeek 2026-11-02:\n  Fri 2026-11-06 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before -\n  week: 7:30 worked, 8:34 converted; longest rest 118:00\nWeek 2026-11-09:\n  Fri 2026-11-13 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before 160:00 | planned, not confirmed\n  week: 7:30 worked, 8:34 converted; longest rest 118:00\nPeriod 2026-11-01 to 2026-11-30: norm 84:00 (21 working days x 4:00), converted 17:08, below the norm by 66:52 (idle time); the period has not ended.\nFindings: none.\nNot declared in 2026-11 (shifts by people without a labour contract): none.\n
+== held-approval-stages-rows-scene dump
+=320
+-1
++shifts.event id=a2000000000040008000000000000002 start=0 end=0 state=1 rows=1
+-1
++shifts.row event=a2000000000040008000000000000002 position=1 slot=1 flags=3 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000004 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000004 position=1 slot=1 flags=3 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000005 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000005 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.counts events=3 series=0 notes=0 rejected=0 unapplied=0
++contracts.contract id=1 kind=1 reference_months=1 person=2 start_day=20727 end_day=0 daily_minutes=240 break_minutes=30 flags=0 register_day=20727 medical_day=20727 period_start_day=20758 position=0
++contracts.approval month=20758 person=1 shifts=2 minutes=900 hash=162253693971068440 late=0 approved_on=20754
++contracts.row month=20758 index=0 start=1793995200 end=1794024000 person=2 position=1 slot=1 event_first=162
++contracts.row month=20758 index=1 start=1794600000 end=1794628800 person=2 position=1 slot=1 event_first=162
++contracts.counts contracts=1 approvals=1 rows=2 rejected=0 approvals_made=1 staged=0 staging_month=0
+=4
+== held-approval-after-the-month-started-scene transcript
+case held-approval-after-the-month-started-scene
+1 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-01 to open | register 2026-10-01 | medical 2026-10-01 | break 30 min\n
+2 0 Added Bar 1.\n2026-11-06 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000002\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+3 0 Added Bar 1.\n2026-11-13 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000005\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+4 0 Added Bar 1.\n2026-11-07 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000004\n  Bar 1 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+5 0 
+6 0 Approved the schedule of 2026-11: 2 shifts, 15:00 planned.\nApproved after the month started.\n
+7 0 Labour report 2026-11, Sam Sample (2): part_time 4:00 a day, summarised 1 month from 2026-11.\nSchedule 2026-11: approved 2026-11-03 by Alex Example (after the month started); unchanged since.\nWeek 2026-11-02:\n  Fri 2026-11-06 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before -\n  week: 7:30 worked, 8:34 converted; longest rest 118:00\nWeek 2026-11-09:\n  Fri 2026-11-13 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before 160:00 | planned, not confirmed\n  week: 7:30 worked, 8:34 converted; longest rest 118:00\nPeriod 2026-11-01 to 2026-11-30: norm 84:00 (21 working days x 4:00), converted 17:08, below the norm by 66:52 (idle time); the period has not ended.\nFindings: APPROVED_LATE 2026-11 (rule 14).\nNot declared in 2026-11 (shifts by people without a labour contract): none.\n
+== held-approval-after-the-month-started-scene dump
+=320
+-1
++shifts.event id=a2000000000040008000000000000002 start=0 end=0 state=1 rows=1
+-1
++shifts.row event=a2000000000040008000000000000002 position=1 slot=1 flags=3 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000004 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000004 position=1 slot=1 flags=3 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000005 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000005 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.counts events=3 series=0 notes=0 rejected=0 unapplied=0
++contracts.contract id=1 kind=1 reference_months=1 person=2 start_day=20727 end_day=0 daily_minutes=240 break_minutes=30 flags=0 register_day=20727 medical_day=20727 period_start_day=20758 position=0
++contracts.approval month=20758 person=1 shifts=2 minutes=900 hash=162253693971068440 late=1 approved_on=20760
++contracts.row month=20758 index=0 start=1793995200 end=1794024000 person=2 position=1 slot=1 event_first=162
++contracts.row month=20758 index=1 start=1794600000 end=1794628800 person=2 position=1 slot=1 event_first=162
++contracts.counts contracts=1 approvals=1 rows=2 rejected=0 approvals_made=1 staged=0 staging_month=0
+=4
+== held-export-keeps-the-approved-rows-scene transcript
+case held-export-keeps-the-approved-rows-scene
+1 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-01 to open | register 2026-10-01 | medical 2026-10-01 | break 30 min\n
+2 0 Added Bar 1.\n2026-11-06 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000002\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+3 0 Added Bar 1.\n2026-11-13 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000005\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+4 0 Added Bar 1.\n2026-11-07 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000004\n  Bar 1 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+5 0 Approved the schedule of 2026-11: 2 shifts, 15:00 planned.\n
+6 0 Added Bar 1.\n2026-11-20 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000007\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+7 0 
+8 0 person;contract;date;start;end;position;worked;night;converted;approved_on\nSam Sample;1;2026-11-06;22:00;06:00;Bar;7:30;7:30;8:34;2026-10-28\nSam Sample;1;2026-11-13;22:00;06:00;Bar;7:30;7:30;8:34;2026-10-28\n
+9 0 Labour report 2026-11, Sam Sample (2): part_time 4:00 a day, summarised 1 month from 2026-11.\nSchedule 2026-11: approved 2026-10-28 by Alex Example; changed since approval.\nWeek 2026-11-02:\n  Fri 2026-11-06 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before -\n  week: 7:30 worked, 8:34 converted; longest rest 118:00\nWeek 2026-11-09:\n  Fri 2026-11-13 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before 160:00 | planned, not confirmed\n  week: 7:30 worked, 8:34 converted; longest rest 118:00\nWeek 2026-11-16:\n  Fri 2026-11-20 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before 160:00\n  week: 7:30 worked, 8:34 converted; longest rest 118:00\nPeriod 2026-11-01 to 2026-11-30: norm 84:00 (21 working days x 4:00), converted 25:42, below the norm by 58:18 (idle time).\nFindings: CHANGED_SINCE_APPROVAL 2026-11 (rule 15), TIMES_NOT_CONFIRMED Fri 2026-11-13 (rule 13), BELOW_NORM period 2026-11-01 to 2026-11-30 (rule 6).\nNot declared in 2026-11 (shifts by people without a labour contract): none.\n
+10 0 person;contract;date;start;end;position;worked;night;converted;approved_on\nSam Sample;1;2026-11-13;22:00;06:00;Bar;7:30;7:30;8:34;2026-10-28\n
+== held-export-keeps-the-approved-rows-scene dump
+=320
+-1
++shifts.event id=a2000000000040008000000000000002 start=0 end=0 state=1 rows=1
+-1
++shifts.row event=a2000000000040008000000000000002 position=1 slot=1 flags=3 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000004 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000004 position=1 slot=1 flags=3 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000005 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000005 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000007 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000007 position=1 slot=1 flags=3 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.counts events=4 series=0 notes=0 rejected=0 unapplied=0
++contracts.contract id=1 kind=1 reference_months=1 person=2 start_day=20727 end_day=0 daily_minutes=240 break_minutes=30 flags=0 register_day=20727 medical_day=20727 period_start_day=20758 position=0
++contracts.approval month=20758 person=1 shifts=2 minutes=900 hash=162253693971068440 late=0 approved_on=20754
++contracts.row month=20758 index=0 start=1793995200 end=1794024000 person=2 position=1 slot=1 event_first=162
++contracts.row month=20758 index=1 start=1794600000 end=1794628800 person=2 position=1 slot=1 event_first=162
++contracts.counts contracts=1 approvals=1 rows=2 rejected=0 approvals_made=1 staged=0 staging_month=0
+=4
+== held-report-example-scene transcript
+case held-report-example-scene
+1 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-01 to open | register 2026-10-01 | medical 2026-10-01 | break 30 min\n
+2 0 Added Bar 1.\n2026-11-06 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000002\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+3 0 Added Bar 1.\n2026-11-13 Fri 22:00-06:00 | Friday Night | series none | event a2000000-0000-4000-8000-000000000005\n  Bar 1 | 22:00-06:00 | Sam Sample (#2) | EUR 50.00 | added\n
+4 0 Added Bar 1.\n2026-11-07 Sat 22:00-06:00 | Saturday Night | series none | event a2000000-0000-4000-8000-000000000004\n  Bar 1 | 22:00-06:00 | Kim Sample (#3) | EUR 50.00 | added\n
+5 0 Approved the schedule of 2026-11: 2 shifts, 15:00 planned.\n
+6 0 
+7 0 Labour report 2026-11, Sam Sample (2): part_time 4:00 a day, summarised 1 month from 2026-11.\nSchedule 2026-11: approved 2026-10-28 by Alex Example; unchanged since.\nWeek 2026-11-02:\n  Fri 2026-11-06 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before -\n  week: 7:30 worked, 8:34 converted; longest rest 118:00\nWeek 2026-11-09:\n  Fri 2026-11-13 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before 160:00 | planned, not confirmed\n  week: 7:30 worked, 8:34 converted; longest rest 118:00\nPeriod 2026-11-01 to 2026-11-30: norm 84:00 (21 working days x 4:00), converted 17:08, below the norm by 66:52 (idle time).\nFindings: TIMES_NOT_CONFIRMED Fri 2026-11-13 (rule 13), BELOW_NORM period 2026-11-01 to 2026-11-30 (rule 6).\nNot declared in 2026-11 (shifts by people without a labour contract): none.\n
+== held-report-example-scene dump
+=320
+-1
++shifts.event id=a2000000000040008000000000000002 start=0 end=0 state=1 rows=1
+-1
++shifts.row event=a2000000000040008000000000000002 position=1 slot=1 flags=3 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000004 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000004 position=1 slot=1 flags=3 person=3 start_offset=0 end_offset=0 pay_cents=-1
++shifts.event id=a2000000000040008000000000000005 start=0 end=0 state=1 rows=1
++shifts.row event=a2000000000040008000000000000005 position=1 slot=1 flags=1 person=2 start_offset=0 end_offset=0 pay_cents=-1
++shifts.counts events=3 series=0 notes=0 rejected=0 unapplied=0
++contracts.contract id=1 kind=1 reference_months=1 person=2 start_day=20727 end_day=0 daily_minutes=240 break_minutes=30 flags=0 register_day=20727 medical_day=20727 period_start_day=20758 position=0
++contracts.approval month=20758 person=1 shifts=2 minutes=900 hash=162253693971068440 late=0 approved_on=20754
++contracts.row month=20758 index=0 start=1793995200 end=1794024000 person=2 position=1 slot=1 event_first=162
++contracts.row month=20758 index=1 start=1794600000 end=1794628800 person=2 position=1 slot=1 event_first=162
++contracts.counts contracts=1 approvals=1 rows=2 rejected=0 approvals_made=1 staged=0 staging_month=0
+=4

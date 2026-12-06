@@ -1,0 +1,9 @@
+case report-whole-team
+at 1796198400
+# labourtool_report/the_whole_team_report_lists_people_without_a_contract_apart
+call token:caller01 labour.set_contract {"person":2,"kind":"part_time","start_date":"2026-10-01","daily_hours":4,"register_date":"2026-10-01","medical_date":"2026-10-01","break_minutes":30}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000002","position":"Bar","person":2,"start_time":"22:00","end_time":"06:00"}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000003","position":"Bar","person":3,"start_time":"23:00","end_time":"03:00"}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000006","position":"Bar","person":3,"start_time":"20:00","end_time":"01:00"}
+call token:caller01 get_labour_report {"month":"2026-11"}
+# expect Labour report 2026-11: 1 declared person.\nSchedule 2026-11: not approved.\nSam Sample (2): part_time 4:00 a day, no summarised time.\nWeek 2026-11-02:\n  Fri 2026-11-06 22:00-06:00 | worked 7:30 | night 7:30 | converted 8:34 | rest before -\n  week: 7:30 worked, 8:34 converted; longest rest 118:00\nFindings: SHIFT_TOO_LONG Fri 2026-11-06 (rule 1).\nNot declared in 2026-11 (shifts by people without a labour contract):\n  Kim Sample (3): 2 shifts, 9:00; first 2026-11-06\n

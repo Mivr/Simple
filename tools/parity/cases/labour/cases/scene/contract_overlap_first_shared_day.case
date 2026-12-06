@@ -1,0 +1,12 @@
+case contract-overlap-first-shared-day
+at 1796119200
+# labourtool_contract/overlapping_records_are_refused_with_the_first_shared_day
+call token:caller01 set_contract {"person":2,"kind":"part_time","daily_hours":4,"start_date":"2026-10-01","end_date":"2026-10-31"}
+call token:caller01 labour.set_contract {"person":2,"kind":"owner","start_date":"2026-10-31"}
+# expect Refused: Sam Sample (2) already has contract 1 on 2026-10-31; end it first. Nothing changed.\n
+call token:caller01 set_contract {"person":2,"kind":"full_time","daily_hours":8,"start_date":"2026-09-01","end_date":"2026-10-05"}
+# expect Refused: Sam Sample (2) already has contract 1 on 2026-10-01; end it first. Nothing changed.\n
+call token:caller01 labour.set_contract {"person":2,"kind":"civil","start_date":"2026-10-15"}
+# expect Added contract 2 for Sam Sample (2).\n
+call token:caller01 set_contract {"person":2,"kind":"full_time","daily_hours":8,"start_date":"2026-11-01","position":"booth"}
+# expect Contract 3 | Sam Sample (2) | full_time | 8:00 a day | no summarised time | 2026-11-01 to open | register not yet | medical none | position Booth\n

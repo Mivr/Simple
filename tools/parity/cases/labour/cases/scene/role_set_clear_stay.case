@@ -1,0 +1,13 @@
+case role-set-clear-stay
+at 1796119200
+# labourtool_contract/roles_set_clear_and_stay
+call token:caller01 set_role {"position":"DOOR","role":"door"}
+# expect Shifts of Door now count as door staff.\nPositions: bar none; door Door; others not counted.\n
+call token:caller01 labour.set_role {"position":"door","role":"door"}
+# expect Unchanged: Door already counts as door staff.\nPositions: bar none; door Door; others not counted.\n
+call token:caller01 set_role {"position":"booth","role":"door"}
+# expect Shifts of Booth now count as door staff.\nPositions: bar none; door Door, Booth; others not counted.\n
+call token:caller01 labour.set_role {"position":"Door","role":"none"}
+# expect Shifts of Door no longer count as staff.\nPositions: bar none; door Booth; others not counted.\n
+call token:caller01 set_role {"position":"Bar","role":"none"}
+# expect Unchanged: Bar already counts as neither.\nPositions: bar none; door Booth; others not counted.\n

@@ -1,0 +1,15 @@
+case notes-unreachable
+at 1796119200
+# labourtool_coverage/a_clock_change_night_says_hours_are_counted_from_noon unreachable: needs receipts, and a seed holds none (the converter maps Venue only, ruling BA1; sales come from Outside); the new view_report tests hold the text
+# labourtool_coverage/without_the_fiscal_records_every_register_is_incomplete unreachable: binds the old tool without the fiscal slice; the new view_report test without_the_money_copy_no_night_counts holds the case
+# labourtool_contract/a_failed_submit_is_not_recorded unreachable: a failed submit is made by the test; the host stores before any reply (port.md 6.4, difference 1)
+# labourtool_contract/role_refusals_and_failures unreachable: forged refusals and a failed submit, as the two tests above
+# labourtool_schedule/refusals_while_approving_print_their_words unreachable: the old test forges the staging and refusal reasons of the submit
+# labourtool_schedule/an_approval_by_nobody_is_refused_by_the_reactor unreachable: the old test calls the tool with no caller person, which no signed-in call has
+# labourtool_schedule/a_failed_submit_approves_nothing unreachable: a failed submit is made by the test; the host stores before any reply (port.md 6.4, difference 1)
+# labourtool_table/bind_needs_a_context_an_environment_and_a_caller unreachable: calls the toolset function bind directly
+# labourtool_table/a_missing_slice_makes_every_tool_unavailable unreachable: binds the toolset without a slice, which the club application never does
+# labourtool_table/a_tool_without_an_answer_buffer_fails unreachable: calls the tool function without a text buffer
+# labourtool_table/an_unbound_context_is_not_available unreachable: calls a tool function of an unbound context
+call token:caller01 labour.contracts {}
+# expect Contracts: 0.\nPositions: bar none; door none; others not counted.\n
