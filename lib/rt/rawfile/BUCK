@@ -63,6 +63,14 @@ _TEST_DEPS = [
     "//lib/sim/simrng:simrng",
 ]
 
+c_library(
+    name = "walk_kit",
+    srcs = ["tests/walk_kit.c"],
+    headers = ["tests/walk_kit.h"],
+    exported_deps = [":rawfile"],
+    visibility = ["PUBLIC"],
+)
+
 c_test(name = "rawfile_crc_test", srcs = ["tests/rawfile_crc_test.c"], deps = [":rawfile"])
 
 c_test(name = "rawfile_layout_test", srcs = ["tests/rawfile_layout_test.c"], deps = _TEST_DEPS)

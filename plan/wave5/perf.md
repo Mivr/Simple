@@ -275,6 +275,7 @@ listed. Each proves its saving with the P command of section 0 and keeps every e
 | P711 | `lib/rt/evhost/`, `lib/rt/evlink/`, `lib/rt/evreplay/` (S1) | P710 or alone | `a_call_commits_in_one_group`; `a_torn_group_loses_the_whole_call`; replay `SAME` on a file written both ways; P drive | Opus |
 | P712 | `apps/club/app/` budgets, `lib/drv/loop/`, `lib/drv/socket/` (S2) | P703 | `ready_requests_share_a_group`; marks recomputed (`club_wiring_test`); P drive with 4 together | Opus |
 | P713 | `lib/rt/rawfile/` (B6) | P710 | as P710 | Opus |
+| P753 | `apps/club/app/`, `apps/demo/app/` (group size 8 to `DRVLOOP_RUN_STEPS` 64, a tuning: no rule rests on 8); tests in the two apps, `lib/rt/rawfile/` (`walk_kit`) and `lib/rt/evhost/` (`group_fuzz_kit`) | — | Done. Real file (`perf_bench drive`), before to after: club fresh start 54 to 34 fsyncs, 53 to 33 writes, 120,416 to 120,016 bytes; club seeded restart 40 to 12 fsyncs, 40 to 12 writes, 30,016 to 29,456 bytes; a call unchanged (6 fsyncs, 2,496 bytes seeded; 10 and 3,080 for a first `people.list`). `hostsim` syncs: club fresh 38 to 18, restart 16 to 14, restart after 120 people 32 to 10; demo fresh 16 to 14, restart 10 to 10, a call 14 unchanged. `new_program_test` alone 1.03 to 0.91 s. Left: 5 tick groups of Front's declaration pacing (8 rows a tick, `lib/mod/declare`) and 6 routed hops of a fresh club start; fewer needs a ruling (one sync a group, or S1) | Opus |
 
 ## 9. What could not be measured
 

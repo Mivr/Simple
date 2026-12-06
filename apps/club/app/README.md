@@ -51,7 +51,8 @@ with a refusal (Venue 4,194,304, Front 2,097,152; rulings AU2, AY1).
 `club_bindings`: Front's `http.send`, `http.received`, `http.refused` (ruling AX3) and `rt.step_refused` to the socket,
 `io.line` to the console, `outcall.request` with `outcall.answered` to HTTPS, and the six `clock.tick` inputs (Front and the five Venue subsystems) to the clock. Venue has no outlet. Front declares `io.blob_stored` as an input (ruling AV1), so no binding.
 
-`club_host`: group 4,194,304 (Venue's `step_bytes`), window 73,728, block 4,096, 8 steps a group. Memory is the larger of the
+`club_host`: group 4,194,304 (Venue's `step_bytes`), window 73,728, block 4,096, 64 steps a group (`CLUB_GROUP_STEPS` in `club_group.h`, `DRVLOOP_RUN_STEPS`: a group may take one loop
+run's steps; the value is a tuning, no promise rests on it, P753). Memory is the larger of the
 host's need (group, commit, five windows, both inboxes) and a replay's (ruling AW2), 8,757,328 bytes here, the replay's;
 `the_template_memory_fits_a_replay`. Scratch is a union of the largest module scratches of Front and `VENUE_SCRATCH_BYTES`.
 
@@ -78,3 +79,13 @@ more than its 4 (25,165,824 before P703, `P` 39,944,536).
 | `club_tables_test` | `every_tool_is_declared_once_and_run_by_one_action` (`declare_tables_check`, D44), the list against every `declare.rows` table, the check's texts, the own system numbers |
 | `club_host_test` | `every_outlet_has_a_binding`, each binding through the root's rules, `http.refused` and `io.blob_stored`, the marks, the template's sizes, `the_template_memory_fits_a_replay` |
 | `club_start_test` | the template and bindings start under `hostsim`, stop, and the file replays the same |
+| `club_syncs_test` | the group size by value (64); syncs pinned by value: a fresh start 18 (38 with 8 steps a group), a restart 14 (16), a restart after 120 people 10 (32); that restart's groups reach 64 steps, none above, none closed short while a step fitted (`CLUB_SIM_ROOM` 1,864,248, the group less Venue's largest reservation), and with 8 steps they close short |
+| `club_crash_start_test` | a crash at every file step of a fresh start and of a restart: the file left is a committed prefix of the clean run's records, every HTTPS exchange that left has its `outcall.request` in it, it reopens to the same states as a fold-only replay, and one recovered file replays `SAME` |
+| `club_crash_call_test` | `a_reply_never_leaves_before_its_commit`: a crash at every file step of a `people` call; whenever the client got an answer, the file left holds Front's `http.send` |
+| `club_group_fuzz` | `group_fuzz_one` (`lib/rt/evhost`) with `CLUB_GROUP_STEPS` and a literal bound of 64 |
+
+`tests/club_sim.c` builds the root configuration (optionally with another group size), posts tools, adds people, and
+sweeps crash points (`club_sim_until`, `club_sim_clean_points`, `club_sim_crash_left`, which names the first check that
+fails); `tests/club_sim_run.c` starts, stops, walks the committed records with `lib/rt/rawfile`'s `walk_kit`, digests
+every state live and after a fold-only replay, and compares them. Both are compiled into each test, and `sim_kit` only
+exports `tests/club_sim.h`, so no library of this package includes `hostsim.h`.

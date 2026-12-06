@@ -393,7 +393,11 @@ and `pair` fixtures: Venue's `hall.bulk` and Front's `desk.ask` or Back's `work.
 `evhost_cut_test` (the saved cut:
 `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `a_disk_filled_by_others_gives_unsaved`,
 `the_floor_leaves_room_for_one_saved_cut`, `replay_never_reads_the_side_file`; it reads `<file>.cut` with its own
-reader), and the fuzz target `evhost_fuzz`, which picks the `pair` or the roomier `pair_roomy` application and 1 to 16
+reader), the fuzz kit `group_fuzz_kit` (`tests/group_fuzz.c`, for the apps' group-size fuzzers: the `pair_demo` application
+with a given group size, rounds of up to 64 pushed asks (96 in all, enough for 65 ready at once) and one to three runs; in each round's runs no
+group has more steps than the bound, and no group under the bound with room left is followed by one that takes an
+input or a routed record older than it; reopens and the end check the states against the fold), and the fuzz target
+`evhost_fuzz`, which picks the `pair` or the roomier `pair_roomy` application and 1 to 16
 steps a group per input (so steps of different bounds share groups), and
 mixes pushes of valid and random inputs, runs, reopens, wall-clock changes, a dying disk, cheating steps and a
 refusing driver, and checks every result code and, at each reopen, the states against an independent fold. It also

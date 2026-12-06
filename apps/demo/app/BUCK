@@ -1,4 +1,11 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "group",
+    srcs = [],
+    headers = ["demo_group.h"],
+    exported_deps = ["//lib/drv/loop:loop"],
+)
 
 c_library(
     name = "app",
@@ -6,6 +13,7 @@ c_library(
     headers = ["demo_app.h"],
     deps = [
         "//lib/base/core:core",
+        ":group",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/caller/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -123,3 +131,14 @@ c_test(name = "served_plan_test", srcs = ["tests/served_plan_test.c"], deps = _S
 c_test(name = "served_wiring_test", srcs = ["tests/served_wiring_test.c"], deps = _SERVED_DEPS)
 
 c_test(name = "served_tables_test", srcs = ["tests/served_tables_test.c"], deps = _SERVED_DEPS)
+
+c_test(name = "served_syncs_test", srcs = ["tests/served_syncs_test.c"], deps = [
+    ":app",
+    "//lib/sim/hostsim:hostsim",
+    "//systems/demo_front/mcp/catalog:catalog",
+])
+
+c_fuzz(name = "served_group_fuzz", srcs = ["tests/served_group_fuzz.c"], deps = [
+    ":group",
+    "//lib/rt/evhost:group_fuzz_kit",
+])

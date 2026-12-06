@@ -65,7 +65,7 @@ system number 2 and Front system number 3. Its 11 routes are the four kiosk-tall
 | `demo_served_tables[]` | `counts_ask_table`, `demo_front_table`: the `initial` table of each `declare.rows` instance, in system order |
 | `demo_served_check` | `root_config.check`: `declare_tables_check` over the list (a `demo_served_list` as context replaces it in tests); writes `tool <name> is declared twice` or `tool <name> does not run from exactly one action` |
 | `demo_served_bindings[]` | socket (Front `http.send`, `http.received`, `http.refused`, `rt.step_refused`), console (`io.line`), HTTPS (`outcall.request` with `outcall.answered`), clock (Front and tally ticks), drop (the kiosk's `desk.answer`) |
-| `demo_served_host` | the template `evhost_config`: plan tables, memory, the scratch union, group 2,097,152, window 73,728, block 4,096, 8 steps a group |
+| `demo_served_host` | the template `evhost_config`: plan tables, memory, the scratch union, group 2,097,152, window 73,728, block 4,096, 64 steps a group (`SERVED_GROUP_STEPS` in `demo_group.h`, `DRVLOOP_RUN_STEPS`, P753) |
 
 The group is 2 MiB, not 7.3's 1 MiB: `evhost` needs every `step_bytes` within the group, and Front's is 2,097,152 (ruling AU2).
 Front declares `io.blob_stored` as an input (ruling AV1): the blob driver pushes it to Front, and `outcall.queue` folds it, so no binding is needed.
@@ -76,3 +76,8 @@ Front declares `io.blob_stored` as an input (ruling AV1): the blob driver pushes
 | `served_wiring_test` | every outlet bound, each binding through the root's rules (replayed in `tests/served_kit.c`), no tool system above 13, the template host's sizes |
 | `served_tables_test` | the table list against the `declare.rows` initial tables, the check and its texts, the phase 1 application |
 | `demo_plan_test` | also `kiosk_routed_refusal_start_bound_is_168` (7.2's rule, ruling AP4) |
+| `served_syncs_test` | the group size by value (64); syncs by value: a fresh start 14 and a restart 10 (16 and 10 with 8 steps a group); the restarted file replays `SAME` |
+| `served_group_fuzz` | `group_fuzz_one` (`lib/rt/evhost`) with `SERVED_GROUP_STEPS` and a literal bound of 64 |
+
+No demo start has more than 64 steps ready at once, so a group size of 63 or 65 changes no demo file; only the by-value
+test and the fuzz see it.
