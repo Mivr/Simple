@@ -1,0 +1,22 @@
+case tools-and-initialize
+at 1796119200
+# labourtool_table/the_toolset_is_labour_with_seven_tools_in_contract_order adapted: one family tool of seven actions, compared byte for byte by the listing check
+tools/list token:caller01
+# expect "enum":["contracts","set_contract","set_role","report","coverage","approve_schedule","export"]
+# expect "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false}
+# labourtool_table/every_schema_is_a_closed_object_without_action
+tools/list -
+# expect "required":["action"],"additionalProperties":false}
+initialize token:caller01
+initialize -
+tools/list raw:garbage
+call token:caller01 labour.contracts {}
+# labourtool_table/shared_properties_have_one_sub_schema
+tools/list token:caller02
+# expect "person":{"type":["integer","string"],"description":"set_contract, report: Person id (the number after ~) or email."}
+# expect "position":{"type":"string","minLength":1,"maxLength":24,"description":"set_contract, set_role: Name from shifts list_positions."}
+# labourtool_table/the_merged_family_schema_lists_and_runs
+tools/list token:caller03
+# expect "action":{"type":"string","enum":["contracts","set_contract","set_role","report","coverage","approve_schedule","export"]
+call token:caller01 labour.contracts {}
+# expect Contracts: 0.\nPositions: bar none; door none; others not counted.\n

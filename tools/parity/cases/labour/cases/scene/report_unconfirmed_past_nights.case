@@ -1,0 +1,12 @@
+case report-unconfirmed-past-nights
+at 1796148000
+# labourtool_report/times_count_as_unconfirmed_only_for_past_nights
+call token:caller01 labour.set_contract {"person":2,"kind":"part_time","start_date":"2026-10-01","daily_hours":4,"register_date":"2026-10-01","medical_date":"2026-10-01","break_minutes":30}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000009","position":"Bar","person":2}
+call token:caller01 get_labour_report {"month":"2026-12","person":2}
+# expect   Tue 2026-12-01 22:00-02:00 | worked 4:00 | night 4:00 | converted 4:34 | rest before - | planned, not confirmed\n
+# expect Findings: NOT_APPROVED 2026-12 (rule 12).\n
+at 1799136000
+ticks 6
+call token:caller01 labour.report {"month":"2026-12","person":2}
+# expect Findings: NOT_APPROVED 2026-12 (rule 12), TIMES_NOT_CONFIRMED Tue 2026-12-01 (rule 13).\n

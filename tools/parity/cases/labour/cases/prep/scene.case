@@ -1,0 +1,9 @@
+case prep-scene
+at 1796119200
+call token:caller01 people.update {"person":1,"name":"Alex Example"}
+call token:caller01 people.update {"person":2,"name":"Sam Sample"}
+call token:caller01 people.update {"person":3,"name":"Kim Sample"}
+call token:caller01 people.update {"person":4,"name":"Jo Placeholder"}
+call token:caller01 shifts.set_position {"name":"Bar","pay_cents":5000}
+call token:caller01 shifts.set_position {"name":"Door","pay_cents":5000}
+call token:caller01 shifts.set_position {"name":"Booth","pay_cents":5000}

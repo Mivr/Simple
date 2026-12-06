@@ -49,6 +49,13 @@ static bool unchanged_since(const view_report_subject *subject, const staff_appr
     return print->shifts == approval->shifts && print->hash == approval->hash;
 }
 
+static void view_report_put_approved_on(view_report_run *run, int32_t month) {
+    int32_t approved_on = contracts_approved_on(run->subject->book, month);
+    if (approved_on == 0) return;
+    words_put_date(run->builder, VIEW_REPORT_KEY_DAY, approved_on);
+    rows_literal(run->builder, " ");
+}
+
 static void put_schedule(view_report_run *run, int32_t month) {
     const staff_approval *approval = contracts_approval_of(run->subject->book, month);
     rows *builder = run->builder;
@@ -60,7 +67,9 @@ static void put_schedule(view_report_run *run, int32_t month) {
         view_report_page_end(run);
         return;
     }
-    rows_literal(builder, ": approved by ");
+    rows_literal(builder, ": approved ");
+    view_report_put_approved_on(run, month);
+    rows_literal(builder, "by ");
     view_report_put_name(builder, run->subject, approval->person);
     if (approval->late != 0) rows_literal(builder, " (after the month started)");
     rows_literal(builder, unchanged_since(run->subject, approval) ? "; unchanged since." : "; changed since approval.");

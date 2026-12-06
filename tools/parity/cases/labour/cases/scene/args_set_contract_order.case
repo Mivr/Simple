@@ -1,0 +1,37 @@
+case args-set-contract-order
+at 1796119200
+# labourtool_args/set_contract_checks_each_argument_in_schema_order
+call token:caller01 set_contract {"contract":0,"person":0}
+# expect contract: give a whole number from 1 to 64.\n
+call token:caller01 labour.set_contract {"contract":65}
+# expect contract: give a whole number from 1 to 64.\n
+call token:caller01 set_contract {"contract":5}
+# expect contract: no contract 5.\n
+call token:caller01 labour.set_contract {"person":0}
+# expect person: give a person id or email from people.\n
+call token:caller01 set_contract {"person":999}
+# expect person: give a person id or email from people.\n
+call token:caller01 labour.set_contract {"person":"nobody@example.test"}
+# expect person: give a person id or email from people.\n
+call token:caller01 set_contract {"person":"Alex Example"}
+# expect person: give a person id or email from people.\n
+call token:caller01 labour.set_contract {"person":2,"kind":"boss"}
+# expect kind: give part_time, full_time, owner or civil.\n
+call token:caller01 set_contract {"daily_hours":4.1}
+# expect daily_hours: give hours from 1 to 8 in quarter hours.\n
+call token:caller01 labour.set_contract {"daily_hours":8.25}
+# expect daily_hours: give hours from 1 to 8 in quarter hours.\n
+call token:caller01 set_contract {"daily_hours":0.75}
+# expect daily_hours: give hours from 1 to 8 in quarter hours.\n
+call token:caller01 labour.set_contract {"daily_hours":"4"}
+# expect daily_hours: give hours from 1 to 8 in quarter hours.\n
+call token:caller01 set_contract {"reference_months":5}
+# expect reference_months: give 0 to 4.\n
+call token:caller01 labour.set_contract {"period_start":"2026-1"}
+# expect period_start: give a month as YYYY-MM.\n
+call token:caller01 set_contract {"break_minutes":61}
+# expect break_minutes: give a whole number from 0 to 60.\n
+call token:caller01 labour.set_contract {"night_worker":1}
+# expect night_worker: give true or false.\n
+call token:caller01 set_contract {"position":"Kitchen"}
+# expect position: give a position name from shifts list_positions.\n
