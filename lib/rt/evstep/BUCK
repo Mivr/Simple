@@ -91,6 +91,10 @@ c_library(
 
 c_test(name = "evstep_digest_test", srcs = ["tests/evstep_digest_test.c"], deps = [":evstep", ":flip"])
 
+c_test(name = "evstep_reuse_test", srcs = ["tests/evstep_reuse_test.c"], deps = [":evstep", ":flip"])
+
+c_test(name = "evstep_sum_test", srcs = ["tests/evstep_sum_test.c"], deps = [":evstep", ":flip"])
+
 c_fuzz(name = "evstep_input_fuzz", srcs = ["tests/evstep_input_fuzz.c"], deps = _TEST_DEPS)
 
 c_fuzz(name = "evstep_digest_fuzz", srcs = ["tests/evstep_digest_fuzz.c"], deps = [":evstep"])

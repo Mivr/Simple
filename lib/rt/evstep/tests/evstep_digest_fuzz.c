@@ -14,9 +14,13 @@ enum { LONGEST = 512, ROOM = LONGEST + 8, HEAD_BYTES = 5, OP_BYTES = 4, MOST_OPS
 typedef struct {
     _Alignas(8) unsigned char before[ROOM];
     _Alignas(8) unsigned char after[ROOM];
+    _Alignas(8) unsigned char masked_before[ROOM];
+    _Alignas(8) unsigned char masked_after[ROOM];
     uint32_t shift;
     uint32_t count;
     uint32_t split;
+    uint32_t owned_bytes;
+    uint64_t first_word;
     uint64_t stream;
 } fuzz_case;
 
@@ -84,16 +88,18 @@ static void open_case(const uint8_t *data, size_t size) {
     fuzz.count = 1u + ((uint32_t)data[0] | (uint32_t)data[1] << 8) % LONGEST;
     fuzz.shift = data[2] % WORD;
     fuzz.split = ((uint32_t)data[3] * 7u) % (fuzz.count + 1u);
+    fuzz.owned_bytes = ((uint32_t)data[3] * 3u) % (fuzz.count - fuzz.split + 2u);
     fuzz.stream = (uint64_t)data[4] << 32 | (uint64_t)size;
+    fuzz.first_word = next_random() >> (data[4] % 64u);
     for (uint32_t index = 0; index < fuzz.count; index++) fuzz.before[fuzz.shift + index] = (unsigned char)next_random();
     memcpy(fuzz.after, fuzz.before, sizeof fuzz.after);
 }
 
-static bool inside_one_word(void) {
+static bool inside_one_word(const unsigned char *before, const unsigned char *after) {
     uint32_t first = ROOM;
     uint32_t last = 0;
     for (uint32_t index = 0; index < fuzz.count; index++) {
-        if (fuzz.before[fuzz.shift + index] == fuzz.after[fuzz.shift + index]) continue;
+        if (before[fuzz.shift + index] == after[fuzz.shift + index]) continue;
         if (first == ROOM) first = index;
         last = index;
     }
@@ -115,7 +121,55 @@ static void compare(void) {
     if (memcmp(before, after, fuzz.count) == 0) return;
     require(words_found || !crc_found);
     require(split_found || !crc_found);
-    if (inside_one_word()) require(words_found && split_found);
+    if (inside_one_word(fuzz.before, fuzz.after)) require(words_found && split_found);
+}
+
+static uint64_t term_by_term(const unsigned char *bytes) {
+    uint64_t sum = 0;
+    for (uint32_t index = 0; index < fuzz.count; index += WORD) {
+        uint64_t word = 0;
+        memcpy(&word, bytes + index, fuzz.count - index < WORD ? fuzz.count - index : WORD);
+        sum += evstep_word_term(word, fuzz.first_word + index / WORD);
+    }
+    return sum;
+}
+
+static evstep_tally tally_of(const unsigned char *bytes, bool whole) {
+    evstep_tally tally = {.owned = bytes + fuzz.split, .owned_bytes = fuzz.owned_bytes, .whole = whole, .kept = 0,
+                          .owned_terms = 0, .words = fuzz.first_word, .bytes = 0};
+    evstep_state_tally(&tally, bytes, fuzz.count);
+    return tally;
+}
+
+static void mask(const unsigned char *bytes, unsigned char *masked) {
+    uint32_t last = fuzz.count - fuzz.split < fuzz.owned_bytes ? fuzz.count : fuzz.split + fuzz.owned_bytes;
+    memcpy(masked, bytes, ROOM);
+    if (fuzz.split < fuzz.count) memset(masked + fuzz.shift + fuzz.split, 0, last - fuzz.split);
+}
+
+static uint64_t kept_digest(const unsigned char *bytes) {
+    const unsigned char *start = bytes + fuzz.shift;
+    evstep_tally whole = tally_of(start, true);
+    evstep_tally alone = tally_of(start, false);
+    uint64_t sum = evstep_word_sum(start, fuzz.count, fuzz.first_word);
+    require(sum == term_by_term(start));
+    require(whole.kept + whole.owned_terms == sum && alone.owned_terms == whole.owned_terms);
+    return evstep_word_close(whole.kept, whole.bytes);
+}
+
+static void compare_kept(void) {
+    bool kept_found = kept_digest(fuzz.before) != kept_digest(fuzz.after);
+    bool crc_found;
+    mask(fuzz.before, fuzz.masked_before);
+    mask(fuzz.after, fuzz.masked_after);
+    crc_found = rawfile_crc32c(fuzz.masked_before + fuzz.shift, fuzz.count) !=
+                rawfile_crc32c(fuzz.masked_after + fuzz.shift, fuzz.count);
+    if (memcmp(fuzz.masked_before, fuzz.masked_after, ROOM) == 0) {
+        require(!kept_found);
+        return;
+    }
+    require(kept_found || !crc_found);
+    if (inside_one_word(fuzz.masked_before, fuzz.masked_after)) require(kept_found);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -129,5 +183,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         apply_op(&operation);
     }
     compare();
+    compare_kept();
     return 0;
 }
