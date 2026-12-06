@@ -29,7 +29,7 @@ static void require(bool holds) {
 
 static void prepare(void) {
     if (g_ready) return;
-    require(kit_start());
+    require(link_kit_start());
     g_plan = kit_plan(0, &trio_application);
     require(g_plan != NULL);
     require(kit_open(&g_host, g_plan) == EVLINK_OK);

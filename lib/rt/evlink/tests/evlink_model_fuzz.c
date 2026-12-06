@@ -33,7 +33,7 @@ static kit_received received_from(const evlink_delivery *delivery) {
     require(delivery->record.head.len <= KIT_PAYLOAD_MAX);
     received.target = delivery->target;
     received.kind = delivery->kind;
-    received.origin = (rawfile_origin){delivery->record.system, delivery->record.head.seq, delivery->record.offset};
+    received.origin = (rawfile_origin){delivery->record.system, delivery->record.head.seq, delivery->record.offset, 0};
     received.len = delivery->record.head.len;
     received.time_us = delivery->record.head.time_us;
     memcpy(received.payload, delivery->record.payload, received.len);
@@ -103,7 +103,7 @@ static void run_operation(uint8_t operation) {
 }
 
 static void check_replay(void) {
-    evlink_rc result = kit_replay(&g_replay, g_replay_plan);
+    evlink_rc result = link_kit_replay(&g_replay, g_replay_plan);
     uint16_t target;
     if (g_fault != FAULT_NONE) {
         require(result == EVLINK_MISMATCH);
@@ -115,7 +115,7 @@ static void check_replay(void) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t index;
-    require(kit_start());
+    require(link_kit_start());
     if (g_plan == NULL) g_plan = kit_plan(0, &trio_application);
     if (g_replay_plan == NULL) g_replay_plan = kit_plan(1, &trio_application);
     require(g_plan != NULL && g_replay_plan != NULL);

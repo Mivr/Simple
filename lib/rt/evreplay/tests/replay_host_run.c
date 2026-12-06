@@ -72,7 +72,7 @@ static bool take_link(uint16_t target) {
     bool due = false;
     evstep_input input = {target, true, &copy.origin, {0, 0, 0, 0, 0, 0}, copy.bytes};
     if (!pick_delivery(target, &delivery, &due) || delivery.record.head.len > KIT_PAYLOAD_MAX) return false;
-    copy.origin = (rawfile_origin){delivery.record.system, delivery.record.head.seq, delivery.record.offset};
+    copy.origin = (rawfile_origin){delivery.record.system, delivery.record.head.seq, delivery.record.offset, 0};
     memcpy(copy.bytes, delivery.record.payload, delivery.record.head.len);
     input.head = (ev_head){delivery.record.head.len, delivery.kind, 0, host.next_seq[target], 0,
                            delivery.record.head.time_us};
@@ -153,7 +153,7 @@ static bool same_group_delivery(void) {
     }
     if (place >= host.used || record.head.len > sizeof payload) return false;
     memcpy(payload, record.payload, record.head.len);
-    origin = (rawfile_origin){FRONT + 1u, record.head.seq, host_synced_end() + place};
+    origin = (rawfile_origin){FRONT + 1u, record.head.seq, host_synced_end() + place, 0};
     input.head.len = record.head.len;
     input.head.seq = host.next_seq[TALLY];
     input.head.time_us = record.head.time_us;

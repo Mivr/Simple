@@ -24,6 +24,15 @@ HEADER = ("#ifndef LIB_SCRATCH_SCRATCH_H\n#define LIB_SCRATCH_SCRATCH_H\n\n#incl
           "\n\nuint32_t scratch_total(const struct scratch_state *state);\n\n#endif\n")
 SOURCE = '#include "lib/scratch/scratch.h"\n\nuint32_t scratch_total(const struct scratch_state *state)\n{\n    return state->total;\n}\n'
 PLAIN_INT_HEADER = HEADER.replace("    uint32_t total;\n", "    uint32_t total;\n    int small_count;\n")
+TWICE_PLAIN_INT_HEADER = PLAIN_INT_HEADER.replace("};", "};\n\nstruct scratch_other {\n    int small_count;\n};", 1)
+MORE_BUCK = BUCK + '\nc_library(\n    name = "more",\n    srcs = ["more.c"],\n    headers = ["more.h"],\n    deps = [":scratch"],\n' \
+                   '    visibility = ["PUBLIC"],\n)\n'
+MORE_HEADER = ('#ifndef LIB_SCRATCH_MORE_H\n#define LIB_SCRATCH_MORE_H\n\n#include "lib/scratch/scratch.h"\n\n'
+               'uint32_t scratch_more(const struct scratch_state *state);\n\n#endif\n')
+MORE_SOURCE = '#include "lib/scratch/more.h"\n\nuint32_t scratch_more(const struct scratch_state *state)\n{\n    return state->total + 1u;\n}\n'
+TWIN_BUCK = BUCK + '\nc_library(\n    name = "twin",\n    srcs = ["{source}"],\n    headers = [],\n    deps = [],\n)\n'
+TWIN_SOURCE = ('#include <stdint.h>\n\nuint32_t scratch_total(const void *state);\n\n'
+               'uint32_t scratch_total(const void *state)\n{\n    return state != 0 ? 1u : 0u;\n}\n')
 
 
 def git(root, *arguments):
@@ -173,6 +182,55 @@ class Ratchet(unittest.TestCase):
 
     def check(self):
         return run_debtcheck(self.root, "base", environment={"DEBTCHECK_BASELINE": self.baseline})
+
+    def write_baseline(self):
+        subprocess.run(["bash", os.path.join(GATE, "tools", "debt.sh"), "--cell", "simple", "--write-baseline", self.baseline,
+                        "lib/scratch"], cwd=self.root, check=False, capture_output=True,
+                       env=dict(os.environ, RIGOR_GATE_DIR=GATE, RIGOR_CLANG=CLANG, RIGOR_SYSROOT=SYSROOT))
+
+    def add_more(self, header):
+        write(self.root, "lib/scratch/scratch.h", header)
+        write(self.root, "lib/scratch/BUCK", MORE_BUCK)
+        write(self.root, "lib/scratch/more.h", MORE_HEADER)
+        write(self.root, "lib/scratch/more.c", MORE_SOURCE)
+
+    def test_a_new_target_including_an_old_header_finding_passes(self):
+        write(self.root, "lib/scratch/scratch.h", PLAIN_INT_HEADER)
+        self.write_baseline()
+        self.add_more(PLAIN_INT_HEADER)
+        code, output = self.check()
+        self.assertEqual(code, 0, output)
+        self.assertRegex(output, r"credited\tplain-integer-type\t//lib/scratch:more\t.*small_count.*old debt of //lib/scratch:scratch")
+        self.assertIn("1 finding(s) beyond the baseline credited", output)
+
+    def test_a_new_finding_in_a_touched_header_still_fails(self):
+        self.add_more(PLAIN_INT_HEADER)
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertIn("small_count", output)
+        self.assertNotIn("credited\t", output)
+        self.assertIn("0 finding(s) beyond the baseline credited as old debt of another target, 2 remaining", output)
+
+    def test_a_count_above_the_largest_baseline_count_fails(self):
+        write(self.root, "lib/scratch/scratch.h", PLAIN_INT_HEADER)
+        self.write_baseline()
+        self.add_more(TWICE_PLAIN_INT_HEADER)
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertNotIn("credited\tplain-integer-type", output)
+        self.assertRegex(output, r"plain-integer-type\t//lib/scratch:more\t.*small_count")
+
+    def test_a_duplicate_definition_is_still_keyed_with_its_locations(self):
+        write(self.root, "lib/scratch/BUCK", TWIN_BUCK.replace("{source}", "twin.c"))
+        write(self.root, "lib/scratch/twin.c", TWIN_SOURCE)
+        self.write_baseline()
+        os.remove(os.path.join(self.root, "lib/scratch/twin.c"))
+        write(self.root, "lib/scratch/BUCK", TWIN_BUCK.replace("{source}", "twin_moved.c"))
+        write(self.root, "lib/scratch/twin_moved.c", TWIN_SOURCE)
+        code, output = self.check()
+        self.assertEqual(code, 1, output)
+        self.assertRegex(output, r"duplicate-definition\t.*scratch_total.*twin_moved\.c")
+        self.assertNotIn("credited\tduplicate-definition", output)
 
     def test_a_change_that_adds_nothing_passes(self):
         write(self.root, "lib/scratch/scratch.c", "\n" + SOURCE)

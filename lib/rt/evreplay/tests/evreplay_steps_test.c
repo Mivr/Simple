@@ -85,7 +85,7 @@ static const ev_application reader_application = {.name = "replay", .systems = r
 
 static bool run_asks(host_setup *setup, const kit_ask *asks, uint32_t count) {
     uint32_t index;
-    if (!kit_start() || !host_open(setup)) return false;
+    if (!replay_kit_start() || !host_open(setup)) return false;
     for (index = 0; index < count; index++) {
         if (!host_push(&asks[index])) return false;
     }
@@ -110,7 +110,7 @@ static void t_refused_steps_replay_the_same(ctest_t *test) {
     asks[3] = kit_ask_of(4, 40, ASK_FORWARD);
     asks[4] = kit_ask_of(5, 50, ASK_REFUSE);
     CHECK(test, run_asks(&setup, asks, 5));
-    CHECK_EQ_I64(test, kit_replay(&config, &report), EVREPLAY_SAME);
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
     CHECK(test, kit_model_fold(&model));
     CHECK_EQ_U64(test, model.book.refused, 3);
     CHECK_EQ_U64(test, model.totals.refused, 1);
@@ -136,7 +136,7 @@ static uint64_t front_add_serial(void) {
 
 static evreplay_rc replay_of_the_app(void) {
     evreplay_config config = kit_config(&replay_app);
-    return kit_replay(&config, &report);
+    return replay_kit_replay(&config, &report);
 }
 
 static void t_refold_after_a_refusal_rebuilds_state(ctest_t *test) {
@@ -156,13 +156,13 @@ static void t_stamps_going_back_in_time_replay_the_same(ctest_t *test) {
     setup.clock_step = -7000;
     CHECK(test, run_asks(&setup, asks, 4));
     CHECK(test, stored_time(RAWFILE_EVENT, FRONT + 1u, DESK_ASK, 1) < stored_time(RAWFILE_EVENT, FRONT + 1u, DESK_ASK, 0));
-    CHECK_EQ_I64(test, kit_replay(&config, &report), EVREPLAY_SAME);
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
     CHECK(test, kit_model_fold(&model));
     CHECK(test, kit_states_match(&model));
     setup.time_unknown = true;
     CHECK(test, run_asks(&setup, asks, 4));
     CHECK_EQ_I64(test, stored_time(RAWFILE_EVENT, FRONT + 1u, DESK_ASK, 0), INT64_MIN);
-    CHECK_EQ_I64(test, kit_replay(&config, &report), EVREPLAY_SAME);
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
 }
 
 static void t_routed_step_carries_the_origin_stamp_and_replays(ctest_t *test) {
@@ -176,7 +176,7 @@ static void t_routed_step_carries_the_origin_stamp_and_replays(ctest_t *test) {
                  stored_time(RAWFILE_EVENT, FRONT + 1u, DESK_ASK, 0));
     CHECK_EQ_I64(test, stored_time(RAWFILE_EVENT, FRONT + 1u, DESK_REPLY, 0),
                  stored_time(RAWFILE_EVENT, FRONT + 1u, DESK_ASK, 0));
-    CHECK_EQ_I64(test, kit_replay(&config, &report), EVREPLAY_SAME);
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
 }
 
 static bool blob_file(void) {
@@ -196,15 +196,15 @@ static void check_blob_replays(ctest_t *test, uint64_t reply_offset) {
     evreplay_config config = kit_config(&replay_app);
     config.blobs = kit_blob_window;
     config.blob_context = kit_blob_bytes();
-    CHECK_EQ_I64(test, kit_replay(&config, &report), EVREPLAY_SAME);
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
     kit_blob_bytes()[0] ^= 0x01;
-    CHECK_EQ_I64(test, kit_replay(&config, &report), EVREPLAY_DIFFERENT);
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_DIFFERENT);
     CHECK_EQ_U64(test, report.offset, reply_offset);
     CHECK_EQ_U64(test, report.byte, TOTAL_AT);
     kit_blob_bytes()[0] ^= 0x01;
     config.blobs = NULL;
     config.blob_context = NULL;
-    CHECK_EQ_I64(test, kit_replay(&config, &report), EVREPLAY_DIFFERENT);
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_DIFFERENT);
     CHECK_EQ_U64(test, report.offset, reply_offset);
 }
 
@@ -277,11 +277,11 @@ static void t_replay_refuses_a_third_window_as_the_host_did(ctest_t *test) {
     config = kit_config(&reader_application);
     config.blobs = turn_blob;
     config.blob_context = &turns;
-    CHECK_EQ_I64(test, kit_replay(&config, &report), EVREPLAY_SAME);
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
     CHECK_EQ_U64(test, turns.calls, 12);
     config.blobs = NULL;
     config.blob_context = NULL;
-    CHECK_EQ_I64(test, kit_replay(&config, &report), EVREPLAY_DIFFERENT);
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_DIFFERENT);
 }
 
 CTEST_SUITE("evreplay_steps", {"refused_steps_replay_the_same", t_refused_steps_replay_the_same},

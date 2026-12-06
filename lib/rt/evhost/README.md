@@ -387,13 +387,20 @@ changing nothing.
 `tests/wide.c`: ticks sharing a group, a step cut at one byte past the room, a step at exactly its bound, the start
 group), `evhost_replay_test` (a committed file `tests/data/wide_before.raw` written by the host before P714 replays
 `SAME`, alone and continued after it), `evhost_crash_wide_test` (groups holding steps of both systems cut at every
-file step, by a dying disk and by a crash), `evhost_inbox_test` (damaged inbox storage), `evhost_limit_test` (the
+file step, by a dying disk and by a crash), `evhost_inbox_test` (damaged inbox storage), `evhost_stray_state_test` (P752: with `check_states`, Front's
+clerk flips a byte of Back's state in the first or the last of three asks of a group, `pair_knob.stray_cheat`
+`CHEAT_STATE`: the step is refused `EV_REFUSED_STATE_CHANGED` naming the clerk, the ask's kind and `seq`, the refused
+step closes its group, the other asks are answered; it passes unchanged on the engine before P752), `evhost_limit_test` (the
 stated limit V1), `evhost_crash_die_test`, `evhost_crash_point_test`, `evhost_wait_test` and `evhost_wait_crash_test` (inputs that may wait, on the `wide`
 and `pair` fixtures: Venue's `hall.bulk` and Front's `desk.ask` or Back's `work.job` stand for the close),
 `evhost_cut_test` (the saved cut:
 `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `a_disk_filled_by_others_gives_unsaved`,
 `the_floor_leaves_room_for_one_saved_cut`, `replay_never_reads_the_side_file`; it reads `<file>.cut` with its own
-reader), and the fuzz target `evhost_fuzz`, which picks the `pair` or the roomier `pair_roomy` application and 1 to 16
+reader), the fuzz kit `group_fuzz_kit` (`tests/group_fuzz.c`, for the apps' group-size fuzzers: the `pair_demo` application
+with a given group size, rounds of up to 64 pushed asks (96 in all, enough for 65 ready at once) and one to three runs; in each round's runs no
+group has more steps than the bound, and no group under the bound with room left is followed by one that takes an
+input or a routed record older than it; reopens and the end check the states against the fold), and the fuzz target
+`evhost_fuzz`, which picks the `pair` or the roomier `pair_roomy` application and 1 to 16
 steps a group per input (so steps of different bounds share groups), and
 mixes pushes of valid and random inputs, runs, reopens, wall-clock changes, a dying disk, cheating steps and a
 refusing driver, and checks every result code and, at each reopen, the states against an independent fold. It also

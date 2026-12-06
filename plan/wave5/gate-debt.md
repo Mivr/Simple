@@ -90,6 +90,14 @@ signs a suppression per line at registration.
   `memcpy` of a struct holding it, or `va_arg` makes both types untyped whatever the tags. Tagging makes types
   readable, not distinct: where a port and a handler canonicalise to the same type, the cycle finding stays until
   the port's signature differs (a distinct tagged first parameter).
+- **Old header debt in a new target (ruling CE3, T702b):** the gate keys a finding with its including target, so a NEW
+  target that includes an old header with debt (`lib/io/posix_listen/posix_listen.h`'s 185-character line, already in
+  the baseline seven times) failed `tools/debtcheck.sh`. The check now credits a finding printed beyond the baseline
+  when the baseline holds its key without the target (rule, file, function, detail) for some target, its count in its
+  own target (the baseline's count there plus the printed ones) is at most the largest count any baseline target has
+  for it, and its value at most the largest value. It prints each credited finding with the baseline target that holds
+  it, and exits 1 only when a finding remains. `duplicate-definition` and `indirect-cycle-possible` are never credited
+  (their keys hold locations and paths; ruling CC2). The baseline is not edited.
 
 ## T703a: the compile errors under the gate's current flags (2026-12-06)
 
@@ -102,14 +110,15 @@ every mode outside `systems/club`. All fixed, with every merged test expectation
 - frames: buffers leave the frame for a buffer the caller passes or a function of their own (no writable static or global was added);
   test functions are split so their locals live apart; in three modules a part moves into a file of its own so that it is not
   inlined into the large frame (`contracts_peek.c`, `view_devices_verdict.c`, `view_match_candidate.c`); `https_capture.c`,
-  `https_fill.c`, `claims.c`, `cred_capture.c` and `evcat_lock_check.c` scope their locals in place; `HTTPS_LINE_BYTES` is 400, the proven bound of the
-  longest operator line, asserted at compile time. The wipe tests' probe areas are 384 bytes with one or two levels more, so they reach as deep as before. No public header, catalog, lock or event changed.
+  `https_fill.c`, `claims.c`, `cred_capture.c` and `evcat_lock_check.c` scope their locals in place; `HTTPS_LINE_BYTES` is
+  400, the proven bound of the longest operator line, asserted at compile time. The wipe tests' probe areas are 384 bytes with
+  one or two levels more, so they reach as deep as before. No public header, catalog, lock or event changed.
 - Still failing, out of scope: `systems/club` (26 rows in release, 17 in tsan, 2 cast rows in msan and san; phase 6 deletes it), and
   the cov frame errors at `-O0` (322 rows in lane 1's list, 91 of them club), which fail at the current pin too.
-- Seen, not fixed: with the gate's `-ftrivial-auto-var-init=zero` the probe areas of the six wipe tests start zeroed, so each control
-  test `the_probe_finds_bytes_a_function_leaves_behind` fails in release with the gate at main (on wave5 as it is too). The pin move
-  needs a decision on those six tests. At the pin they pass.
-- The merge check run on the touched packages alone reports findings the full debt run does not: `fx_save` in
-  `lib/drv/https/tests/fixture_host.c` (function-length, statement-count), the mbedTLS header line-length row of `tls_stream` and
-  duplicate-definition pairs that differ from the baseline's; the full run over the tree finds 0 beyond the baseline in every rule
-  (tools/debt/README.md, "What the ratchet cannot see").
+- Seen, not fixed (ruling 5): with the gate's `-ftrivial-auto-var-init=zero` the probe areas of the six wipe tests start zeroed,
+  so each control test `the_probe_finds_bytes_a_function_leaves_behind` fails in release with the gate at main (on wave5 as it is
+  too); at the pin they pass. The gate session adds a c_test flag for them; the tests are left as they are.
+- The merge check on the touched packages showed `fx_save` in `lib/drv/https/tests/fixture_host.c` (23 lines, 21 statements):
+  hidden debt, since the full run measures only one of the two `fx_save` functions; it is split under the limits (ruling 3).
+  The mbedTLS config header line is credited by T702b. The duplicate-definition pairs that differ from the baseline's are a
+  ratchet artifact, fixed in tools by T702c (ruling 2); nothing is renamed for them.
