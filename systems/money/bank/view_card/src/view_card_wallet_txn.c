@@ -17,7 +17,7 @@ static void view_card_put_txn(rows *builder, const bank_wallet_txn *txn, uint16_
     core_str_t note = {txn->text, txn->text_len <= WALLET_NOTE_MAX ? txn->text_len : WALLET_NOTE_MAX};
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     rows_literal(builder, "- ");
-    view_card_put_time(builder, txn->created_utc);
+    words_put_time(builder, VIEW_CARD_KEY_TIME, view_card_clamped_moment(txn->created_utc), VIEW_CARD_UTC_OFFSET_S);
     rows_literal(builder, " ");
     view_card_put_signed_money(builder, txn->amount_cents, currency);
     rows_literal(builder, " | balance after ");
@@ -64,9 +64,9 @@ void view_card_put_txns(rows *builder, const view_card_subject *subject, size_t 
     }
     count = view_card_find_txns(subject);
     rows_literal(builder, "Wallet transactions ");
-    view_card_put_date(builder, view_card_shown_from(subject, count));
+    words_put_date(builder, VIEW_CARD_KEY_DATE, view_card_shown_from(subject, count));
     rows_literal(builder, " to ");
-    view_card_put_date(builder, subject->answered->to_day);
+    words_put_date(builder, VIEW_CARD_KEY_DATE, subject->answered->to_day);
     rows_literal(builder, ": ");
     rows_unsigned(builder, VIEW_CARD_KEY_NUMBER, count);
     rows_literal(builder, ".\n");

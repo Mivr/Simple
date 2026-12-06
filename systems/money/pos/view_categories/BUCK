@@ -10,6 +10,7 @@ c_library(
         "//lib/view/rows:rows",
     ],
     exported_deps = [
+        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/pos/catalog:catalog",
         "//systems/money/pos/items:items",

@@ -7,6 +7,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/money/money/catalog/money_catalog.h"
 #include "systems/money/money/view_cash_books/view_cash_books.h"
 #include "systems/money/shared/money_ledger_shared/money_ledger_shared.h"
@@ -29,11 +30,6 @@ typedef struct {
 } view_cash_books_plan;
 
 typedef struct {
-    const char *one;
-    const char *many;
-} view_cash_books_noun;
-
-typedef struct {
     core_str_t text;
     bool missing;
     bool complete;
@@ -53,15 +49,12 @@ unsigned char *view_cash_books_emit_call_reply(ev_out *out, const call_reply *ev
 void view_cash_books_on_answered(const ev_view *view, const ev_head *head, const money_answered_cash_books *event, ev_out *out);
 view_cash_books_plan view_cash_books_plan_for(const view_cash_books_subject *subject, uint32_t tail_bytes);
 
-void view_cash_books_put_date(rows *builder, int32_t night);
+int64_t view_cash_books_clamped_moment(int64_t utc);
 void view_cash_books_put_weekday(rows *builder, int32_t night);
-void view_cash_books_put_time(rows *builder, int64_t utc);
 void view_cash_books_put_person(rows *builder, const money_venue_venue *venue, uint32_t person);
 void view_cash_books_put_verdict(rows *builder, int64_t difference);
 void view_cash_books_put_direction(rows *builder, uint8_t direction);
-void view_cash_books_put_signed(rows *builder, uint8_t key, int64_t cents);
-void view_cash_books_put_count(rows *builder, uint64_t count, const char *one, const char *many);
-void view_cash_books_put_not_shown(rows *builder, uint64_t not_shown, uint64_t next_offset, const view_cash_books_noun *noun);
+void view_cash_books_put_not_shown(rows *builder, uint64_t not_shown, uint64_t next_offset, const words_noun *noun);
 void view_cash_books_put_reference(rows *builder, const char *label, uint32_t number);
 void view_cash_books_put_note(rows *builder, const view_cash_books_note *note);
 void view_cash_books_put_nearly_full(rows *builder, const money_ledger_shared_ledger *ledger);

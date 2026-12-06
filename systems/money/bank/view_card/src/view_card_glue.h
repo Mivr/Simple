@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/money/bank/view_card/view_card.h"
 
 typedef struct {
@@ -26,11 +27,6 @@ typedef struct {
     uint8_t is_error;
     uint8_t reserved[7];
 } view_card_plan;
-
-typedef struct {
-    const char *one;
-    const char *many;
-} view_card_noun;
 
 typedef struct {
     const money_bank_night *viva;
@@ -67,19 +63,14 @@ void view_card_on_answered(const ev_view *view, const ev_head *head, const bank_
 view_card_plan view_card_plan_for(const view_card_subject *subject, uint32_t tail_bytes);
 int32_t view_card_tonight_of(int64_t time_us);
 
-int32_t view_card_clamped_day(int64_t day);
 int64_t view_card_clamped_moment(int64_t utc);
 int64_t view_card_sum(int64_t first, int64_t second);
 int64_t view_card_sub(int64_t first, int64_t second);
 int64_t view_card_negated(int64_t value);
-void view_card_put_date(rows *builder, int64_t day);
 void view_card_put_weekday(rows *builder, int32_t night, bool full_name);
 void view_card_put_night(rows *builder, int32_t night);
-void view_card_put_time(rows *builder, int64_t utc);
 void view_card_put_money(rows *builder, int64_t cents, uint16_t currency);
 void view_card_put_signed_money(rows *builder, int64_t cents, uint16_t currency);
-void view_card_put_eur(rows *builder, int64_t cents);
-void view_card_put_count(rows *builder, uint64_t count, const view_card_noun *noun);
 void view_card_put_uuid(rows *builder, const uint8_t identity[BANK_ID_BYTES]);
 void view_card_put_account(rows *builder, const uint8_t account[BANK_ID_BYTES]);
 void view_card_put_text_or_dash(rows *builder, uint8_t key, core_str_t value);

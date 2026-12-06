@@ -4,19 +4,19 @@
 
 static void view_status_put_figures(rows *builder, const books_month_figures *figures) {
     rows_literal(builder, "Figures stored: bank net ");
-    view_status_put_euro(builder, figures->bank_net_cents);
+    words_put_euro(builder, VIEW_STATUS_KEY_AMOUNT, figures->bank_net_cents);
     rows_literal(builder, "; cash net ");
-    view_status_put_euro(builder, figures->cash_net_cents);
+    words_put_euro(builder, VIEW_STATUS_KEY_AMOUNT, figures->cash_net_cents);
     rows_literal(builder, "; invoices ");
-    view_status_put_euro(builder, figures->invoices_euro_cents);
+    words_put_euro(builder, VIEW_STATUS_KEY_AMOUNT, figures->invoices_euro_cents);
     rows_literal(builder, "; receipts ");
-    view_status_put_euro(builder, figures->receipts_cents);
+    words_put_euro(builder, VIEW_STATUS_KEY_AMOUNT, figures->receipts_cents);
     rows_literal(builder, "; fiscal ");
-    view_status_put_euro(builder, figures->fiscal_cents);
+    words_put_euro(builder, VIEW_STATUS_KEY_AMOUNT, figures->fiscal_cents);
     rows_literal(builder, "; undocumented ");
-    view_status_put_euro(builder, figures->undocumented_cents);
+    words_put_euro(builder, VIEW_STATUS_KEY_AMOUNT, figures->undocumented_cents);
     rows_literal(builder, "; shift pay ");
-    view_status_put_euro(builder, figures->shift_pay_cents);
+    words_put_euro(builder, VIEW_STATUS_KEY_AMOUNT, figures->shift_pay_cents);
     rows_literal(builder, ".\n");
 }
 
@@ -24,7 +24,7 @@ static void view_status_put_closed(rows *builder, const view_status_subject *sub
     const monthend_month_row *row = monthend_month_of(subject->reads.months, subject->answered->month_day);
     rows_begin(builder, VIEW_STATUS_SHAPE_TEXT);
     rows_literal(builder, "Closed ");
-    view_status_put_month(builder, subject->answered->month_day);
+    words_put_month(builder, VIEW_STATUS_KEY_DATE, subject->answered->month_day);
     rows_literal(builder, ".\n");
     if (row != NULL) view_status_put_figures(builder, &row->figures);
     rows_literal(builder, "Build the package with the pack program, send it, then confirm package_sent.\n");
@@ -59,13 +59,13 @@ static void view_status_put_reopened(rows *builder, const view_status_subject *s
     const books_answered *answered = subject->answered;
     rows_begin(builder, VIEW_STATUS_SHAPE_TEXT);
     rows_literal(builder, "Reopened ");
-    view_status_put_month(builder, answered->month_day);
+    words_put_month(builder, VIEW_STATUS_KEY_DATE, answered->month_day);
     rows_literal(builder, " (reopen ");
-    view_status_put_number(builder, answered->reopens);
+    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, answered->reopens);
     rows_literal(builder, "): ");
     rows_text(builder, VIEW_STATUS_KEY_NOTE, subject->text);
     rows_literal(builder, ".\nThe package of ");
-    view_status_put_month(builder, answered->month_day);
+    words_put_month(builder, VIEW_STATUS_KEY_DATE, answered->month_day);
     rows_literal(builder, " is out of date: fix the books, close the month again and send the new package.\n");
 }
 

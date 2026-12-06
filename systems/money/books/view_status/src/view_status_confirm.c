@@ -20,7 +20,7 @@ static void view_status_put_subject(rows *builder, const view_status_subject *su
 static void view_status_put_item_of_month(rows *builder, const books_answered *answered) {
     view_status_put_item_name(builder, answered->checklist_item);
     rows_literal(builder, " of ");
-    view_status_put_month(builder, answered->month_day);
+    words_put_month(builder, VIEW_STATUS_KEY_DATE, answered->month_day);
 }
 
 static void view_status_put_marked(rows *builder, const view_status_subject *subject) {

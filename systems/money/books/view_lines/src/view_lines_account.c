@@ -8,7 +8,7 @@ enum { KIND_WORDS = 5, PERCENT = 100, SPACE_PARTS = 4 };
 
 static const char *const view_lines_kind_words[KIND_WORDS] = {"", "bank", "payment institution", "acquirer wallet",
                                                               "other"};
-static const view_lines_noun view_lines_line_noun = {"line", "lines"};
+static const words_noun view_lines_line_noun = {"line", "lines"};
 
 typedef struct {
     const char *part;
@@ -22,7 +22,7 @@ static void view_lines_put_kind(rows *builder, uint8_t kind) {
         return;
     }
     rows_literal(builder, "kind ");
-    view_lines_put_number(builder, kind);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, kind);
 }
 
 static const books_bankbook_statement_set *view_lines_last_statement(const bankbook_book *book, uint8_t account) {
@@ -43,17 +43,17 @@ static void view_lines_put_last_balance(rows *builder, const bankbook_book *book
         return;
     }
     rows_literal(builder, "last balance ");
-    view_lines_put_money(builder, last->closing_cents, held->currency);
+    words_put_money(builder, VIEW_LINES_KEY_AMOUNT, last->closing_cents, held->currency);
     rows_literal(builder, " on ");
-    view_lines_put_date(builder, last->to_day);
+    words_put_date(builder, VIEW_LINES_KEY_DATE, last->to_day);
 }
 
 static void view_lines_put_days(rows *builder, const books_bankbook_account_set *held) {
     rows_literal(builder, " | opened ");
-    view_lines_put_date(builder, held->opened_day);
+    words_put_date(builder, VIEW_LINES_KEY_DATE, held->opened_day);
     if (held->closed_day == 0) return;
     rows_literal(builder, " | closed ");
-    view_lines_put_date(builder, held->closed_day);
+    words_put_date(builder, VIEW_LINES_KEY_DATE, held->closed_day);
 }
 
 static void view_lines_put_iban(rows *builder, const books_bankbook_account_set *held) {
@@ -67,13 +67,13 @@ void view_lines_put_account_line(rows *builder, const bankbook_book *book, uint3
     if (held == NULL) return;
     rows_begin(builder, VIEW_LINES_SHAPE_LINE);
     rows_literal(builder, "Account ");
-    view_lines_put_number(builder, held->account);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, held->account);
     rows_literal(builder, " ");
     rows_text(builder, VIEW_LINES_KEY_LABEL, view_lines_label_of(held));
     rows_literal(builder, " | ");
     view_lines_put_kind(builder, held->kind);
     rows_literal(builder, " | ");
-    view_lines_put_code(builder, held->currency);
+    words_put_code(builder, VIEW_LINES_KEY_TEXT, held->currency);
     view_lines_put_iban(builder, held);
     view_lines_put_days(builder, held);
     rows_literal(builder, " | ");
@@ -90,21 +90,21 @@ static void view_lines_put_incomplete(rows *builder, const bankbook_book *book, 
         return;
     }
     rows_literal(builder, "statement ");
-    view_lines_put_number(builder, statement);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, statement);
     rows_literal(builder, " incomplete (");
-    view_lines_put_number(builder, lines);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, lines);
     rows_literal(builder, " of ");
-    view_lines_put_count(builder, held->n_lines, &view_lines_line_noun);
+    words_put_count(builder, VIEW_LINES_KEY_NUMBER, held->n_lines, &view_lines_line_noun);
     rows_literal(builder, ", ");
-    view_lines_put_amount(builder, sum);
+    rows_cents(builder, VIEW_LINES_KEY_AMOUNT, sum);
     rows_literal(builder, " of ");
-    view_lines_put_sum(builder, view_lines_sub(held->closing_cents, held->opening_cents), currency);
+    words_put_sum(builder, VIEW_LINES_KEY_AMOUNT, view_lines_sub(held->closing_cents, held->opening_cents), currency);
     rows_literal(builder, ")");
 }
 
 static void view_lines_put_numbered(rows *builder, uint32_t statement) {
     rows_literal(builder, "statement ");
-    view_lines_put_number(builder, statement);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, statement);
     rows_literal(builder, " has no file");
 }
 
@@ -114,7 +114,7 @@ static void view_lines_put_closed(rows *builder, const bankbook_coverage *cover,
         return;
     }
     rows_literal(builder, "closed with ");
-    view_lines_put_money(builder, cover->closing_cents, currency);
+    words_put_money(builder, VIEW_LINES_KEY_AMOUNT, cover->closing_cents, currency);
     rows_literal(builder, ", not 0.00");
 }
 
@@ -136,10 +136,10 @@ static void view_lines_put_state(rows *builder, const bankbook_book *book, const
         rows_literal(builder, "not active");
     } else if (cover.first_gap_day != 0) {
         rows_literal(builder, "no statement from ");
-        view_lines_put_date(builder, cover.first_gap_day);
+        words_put_date(builder, VIEW_LINES_KEY_DATE, cover.first_gap_day);
     } else if (cover.balance_break_day != 0) {
         rows_literal(builder, "balance does not chain at ");
-        view_lines_put_date(builder, cover.balance_break_day);
+        words_put_date(builder, VIEW_LINES_KEY_DATE, cover.balance_break_day);
     } else {
         view_lines_put_unfinished(builder, book, &cover, held->currency);
     }
@@ -156,7 +156,7 @@ static void view_lines_put_months(rows *builder, const bankbook_book *book, uint
     for (size_t place = 0; place < months->count; place++) {
         rows_begin(builder, VIEW_LINES_SHAPE_LINE);
         rows_literal(builder, "  ");
-        view_lines_put_month(builder, months->list[place]);
+        words_put_month(builder, VIEW_LINES_KEY_DATE, months->list[place]);
         rows_literal(builder, ": ");
         view_lines_put_state(builder, book, held, months->list[place]);
         rows_literal(builder, "\n");
@@ -171,11 +171,11 @@ static void view_lines_put_warning(rows *builder, const view_lines_space_part *p
     rows_literal(builder, "Warning: the ");
     rows_literal(builder, part->part);
     rows_literal(builder, " of the bank books are ");
-    view_lines_put_number(builder, percent);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, percent);
     rows_literal(builder, " % full (");
-    view_lines_put_number(builder, part->used);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, part->used);
     rows_literal(builder, " of ");
-    view_lines_put_number(builder, cap);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, cap);
     rows_literal(builder, ").\n");
 }
 
@@ -211,7 +211,7 @@ void view_lines_fill_accounts(rows *builder, const void *subject) {
     uint32_t accounts = book->n_accounts < BOOKS_ACCOUNTS_MAX ? book->n_accounts : BOOKS_ACCOUNTS_MAX;
     rows_begin(builder, VIEW_LINES_SHAPE_HEAD);
     rows_literal(builder, "Accounts: ");
-    view_lines_put_number(builder, accounts);
+    rows_unsigned(builder, VIEW_LINES_KEY_NUMBER, accounts);
     rows_literal(builder, ".\n");
     if (accounts == 0u) return;
     for (uint32_t account = 1; account <= accounts; account++) {

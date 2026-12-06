@@ -8,27 +8,27 @@ static const char *const view_status_registers[REGISTER_WORDS] = {"other", "door
 
 static void view_status_put_dated(rows *builder, const monthcheck_item *item, const char *before, const char *after) {
     rows_literal(builder, before);
-    view_status_put_date(builder, item->day);
+    words_put_date(builder, VIEW_STATUS_KEY_DATE, item->day);
     rows_literal(builder, after);
 }
 
 static void view_status_put_statement_no_file(rows *builder, const monthcheck_item *item) {
     rows_literal(builder, "statement ");
-    view_status_put_number(builder, item->count);
+    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, item->count);
     rows_literal(builder, " has no file; use books.submit_statement with statement_id ");
-    view_status_put_number(builder, item->count);
+    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, item->count);
     rows_literal(builder, " and file_id.");
 }
 
 static void view_status_put_statement_incomplete(rows *builder, const monthcheck_item *item) {
     rows_literal(builder, "statement ");
-    view_status_put_number(builder, item->count);
+    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, item->count);
     rows_literal(builder, " incomplete; the reader submits its lines with books.submit_lines.");
 }
 
 static void view_status_put_closed_not_zero(rows *builder, const view_status_subject *subject, const monthcheck_item *item) {
     rows_literal(builder, "closed with ");
-    view_status_put_money(builder, item->amount_cents, view_status_currency_of(subject->reads.bank, (uint8_t)item->subject));
+    words_put_money_blank_code(builder, VIEW_STATUS_KEY_AMOUNT, item->amount_cents, view_status_currency_of(subject->reads.bank, (uint8_t)item->subject));
     rows_literal(builder, ", not 0.00; see books.accounts.");
 }
 
@@ -60,13 +60,13 @@ static void view_status_put_report_scan(rows *builder, const monthcheck_item *it
 
 static void view_status_put_z_gap(rows *builder, const monthcheck_item *item) {
     rows_literal(builder, "Z numbers do not continue from ");
-    view_status_put_number(builder, item->count);
+    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, item->count);
     rows_literal(builder, ".");
 }
 
 static void view_status_put_printed_differs(rows *builder, const monthcheck_item *item) {
     rows_literal(builder, "a printed report differs from the Z sum by ");
-    view_status_put_euro(builder, item->amount_cents);
+    words_put_euro(builder, VIEW_STATUS_KEY_AMOUNT, item->amount_cents);
     rows_literal(builder, ".");
 }
 
@@ -85,7 +85,7 @@ static void view_status_put_device_gap(rows *builder, const view_status_subject 
 static void view_status_put_receipts_differ(rows *builder, const monthcheck_item *item) {
     rows_literal(builder, item->subject < REGISTER_WORDS ? view_status_registers[item->subject] : "other");
     rows_literal(builder, ": the reports differ from the receipts by ");
-    view_status_put_euro(builder, item->amount_cents);
+    words_put_euro(builder, VIEW_STATUS_KEY_AMOUNT, item->amount_cents);
     rows_literal(builder, "; see fiscal.");
 }
 

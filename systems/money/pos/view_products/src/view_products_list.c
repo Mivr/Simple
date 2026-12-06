@@ -22,7 +22,7 @@ size_t view_products_put_lines(rows *builder, const view_products_run *run) {
 void view_products_put_more(rows *builder, size_t left, size_t next, const char *tail) {
     rows_begin(builder, VIEW_PRODUCTS_SHAPE_LINE);
     rows_literal(builder, "\n");
-    view_products_put_number(builder, left);
+    rows_unsigned(builder, VIEW_PRODUCTS_KEY_NUMBER, left);
     rows_literal(builder, " more not shown; offset ");
     rows_unsigned(builder, VIEW_PRODUCTS_KEY_OFFSET, next);
     rows_literal(builder, tail);
@@ -36,7 +36,7 @@ void view_products_put_key_row(rows *builder, const view_products_subject *subje
 
 static void view_products_put_head(rows *builder, const view_products_subject *subject, size_t count) {
     rows_begin(builder, VIEW_PRODUCTS_SHAPE_HEAD);
-    view_products_put_count(builder, count, "product.", "products.");
+    words_put_count(builder, VIEW_PRODUCTS_KEY_NUMBER, count, &(words_noun){"product.", "products."});
     if (count == 0u && !items_menu_read(subject->menu)) rows_literal(builder, " The POS menu has not been read yet.");
 }
 

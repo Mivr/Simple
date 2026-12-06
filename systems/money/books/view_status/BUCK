@@ -21,6 +21,7 @@ c_library(
         "//systems/money/shared/money_venue:money_venue",
     ],
     exported_deps = [
+        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/books/catalog:catalog",
     ],

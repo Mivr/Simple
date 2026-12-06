@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/money/books/monthcheck/monthcheck.h"
 #include "systems/money/books/view_status/view_status.h"
 
@@ -40,11 +41,6 @@ typedef struct {
     uint32_t not_ready;
 } view_status_refusal;
 
-typedef struct {
-    const char *one;
-    const char *many;
-} view_status_noun;
-
 enum { VIEW_STATUS_OBJECT_MARK = 0, VIEW_STATUS_OBJECT_CLOSE = 1, VIEW_STATUS_OBJECT_REOPEN = 2 };
 
 const bankbook_book *view_status_read_book(const ev_view *view);
@@ -63,14 +59,6 @@ bool view_status_readable(const view_status_subject *subject);
 void view_status_collect(view_status_subject *subject);
 int32_t view_status_today(const ev_head *head);
 
-int32_t view_status_clamped_day(int64_t day);
-void view_status_put_date(rows *builder, int64_t day);
-void view_status_put_month(rows *builder, int64_t day);
-void view_status_put_number(rows *builder, uint64_t value);
-void view_status_put_euro(rows *builder, int64_t cents);
-void view_status_put_money(rows *builder, int64_t cents, uint16_t currency);
-void view_status_put_count(rows *builder, uint64_t count, const view_status_noun *noun);
-void view_status_put_clock(rows *builder, int64_t utc);
 void view_status_put_person(rows *builder, const money_venue_venue *venue, uint32_t person);
 void view_status_put_account(rows *builder, const bankbook_book *book, uint8_t account);
 void view_status_put_device(rows *builder, const fiscal_book *book, uint8_t device);

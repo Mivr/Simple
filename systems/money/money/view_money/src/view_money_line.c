@@ -33,26 +33,26 @@ void view_money_put_income_sum(rows *builder, const view_money_amounts *amounts,
     int64_t sum = view_money_add(amounts->bar, amounts->door);
     if (with_other) sum = view_money_add(sum, amounts->other_register);
     rows_literal(builder, "income ");
-    view_money_put_cents(builder, sum);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, sum);
     rows_literal(builder, " = bar ");
-    view_money_put_cents(builder, amounts->bar);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, amounts->bar);
     rows_literal(builder, " + door ");
-    view_money_put_cents(builder, amounts->door);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, amounts->door);
     if (!with_other) return;
     rows_literal(builder, " + other ");
-    view_money_put_cents(builder, amounts->other_register);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, amounts->other_register);
 }
 
 void view_money_put_payments_segments(rows *builder, const view_money_amounts *amounts) {
     rows_literal(builder, "cash ");
-    view_money_put_cents(builder, amounts->cash);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, amounts->cash);
     rows_literal(builder, ", card ");
-    view_money_put_cents(builder, amounts->card);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, amounts->card);
     rows_literal(builder, ", other ");
-    view_money_put_cents(builder, amounts->other_payment);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, amounts->other_payment);
     put_separator(builder);
     rows_literal(builder, "tips ");
-    view_money_put_cents(builder, amounts->tips);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, amounts->tips);
     put_separator(builder);
 }
 
@@ -91,7 +91,7 @@ static void put_forecast_segment(rows *builder, const view_money_night *current)
         return;
     }
     rows_literal(builder, "forecast ");
-    view_money_put_cents(builder, current->forecast->expected_cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, current->forecast->expected_cents);
     if (!current->started) return;
     rows_literal(builder, ", diff ");
     view_money_put_versus(builder, view_money_income(current->record), current->forecast->expected_cents);
@@ -115,7 +115,7 @@ static void put_events_segment(rows *builder, const view_money_night *current) {
 
 void view_money_put_night_line(rows *builder, const view_money_night *current) {
     rows_begin(builder, VIEW_MONEY_SHAPE_LINE);
-    view_money_put_date(builder, current->night);
+    words_put_date(builder, VIEW_MONEY_KEY_DATE, current->night);
     rows_literal(builder, " ");
     view_money_put_weekday(builder, current->night, false);
     put_separator(builder);

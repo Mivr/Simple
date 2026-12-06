@@ -33,7 +33,7 @@ static void put_state(rows *builder, const view_money_subject *subject, const vi
 
 static void put_state_line(rows *builder, const view_money_subject *subject, const view_money_night *current) {
     rows_literal(builder, "Night ");
-    view_money_put_date(builder, current->night);
+    words_put_date(builder, VIEW_MONEY_KEY_DATE, current->night);
     rows_literal(builder, " (");
     view_money_put_weekday(builder, current->night, true);
     rows_literal(builder, "): ");
@@ -44,7 +44,7 @@ static void put_state_line(rows *builder, const view_money_subject *subject, con
 static void put_event(rows *builder, const money_venue_event *event) {
     view_money_put_event_name(builder, event);
     rows_literal(builder, " (event ");
-    view_money_put_uuid(builder, event->core.event_id);
+    words_put_uuid(builder, VIEW_MONEY_KEY_ID, event->core.event_id);
     if (event->core.status == VIEW_MONEY_EVENT_CANCELLED) rows_literal(builder, ", cancelled");
     rows_literal(builder, ")");
 }
@@ -65,13 +65,13 @@ static void put_events_line(rows *builder, const view_money_night *current) {
 static void put_receipts_income(rows *builder, const view_money_night *current) {
     const money_sales_shared_night *record = current->record;
     rows_literal(builder, current->final ? "Income " : "Income so far ");
-    view_money_put_cents(builder, view_money_income(record));
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, view_money_income(record));
     rows_literal(builder, " EUR (gross, VAT included; tips not included): bar ");
-    view_money_put_cents(builder, record->bar_cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, record->bar_cents);
     rows_literal(builder, ", door ");
-    view_money_put_cents(builder, record->door_cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, record->door_cents);
     rows_literal(builder, ", other ");
-    view_money_put_cents(builder, record->other_reg_cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, record->other_reg_cents);
     rows_literal(builder, ".\n");
 }
 
@@ -88,17 +88,17 @@ static void put_counts(rows *builder, const money_sales_shared_night *record) {
 static void put_payments(rows *builder, const money_sales_shared_night *record) {
     int64_t paid = view_money_add(view_money_add(record->cash_cents, record->card_cents), record->other_pay_cents);
     rows_literal(builder, "Paid ");
-    view_money_put_cents(builder, paid);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, paid);
     rows_literal(builder, " EUR: cash ");
-    view_money_put_cents(builder, record->cash_cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, record->cash_cents);
     rows_literal(builder, ", card ");
-    view_money_put_cents(builder, record->card_cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, record->card_cents);
     rows_literal(builder, ", other ");
-    view_money_put_cents(builder, record->other_pay_cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, record->other_pay_cents);
     rows_literal(builder, "; this includes tips ");
-    view_money_put_cents(builder, record->tip_cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, record->tip_cents);
     rows_literal(builder, ".\nTips ");
-    view_money_put_cents(builder, record->tip_cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, record->tip_cents);
     rows_literal(builder, " EUR: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not ");
     rows_literal(builder, "included.\n");
     put_counts(builder, record);
@@ -106,11 +106,11 @@ static void put_payments(rows *builder, const money_sales_shared_night *record) 
 
 static void put_imported_income(rows *builder, const money_sales_shared_night *record) {
     rows_literal(builder, "Income ");
-    view_money_put_cents(builder, view_money_income(record));
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, view_money_income(record));
     rows_literal(builder, " EUR (gross, VAT included): bar ");
-    view_money_put_cents(builder, record->bar_cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, record->bar_cents);
     rows_literal(builder, ", door ");
-    view_money_put_cents(builder, record->door_cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, record->door_cents);
     rows_literal(builder, ".\n");
 }
 
@@ -131,7 +131,7 @@ static void put_notes(rows *builder, const money_sales_shared_night *stored) {
         rows_literal(builder, "Open receipts, not counted until completed: ");
         rows_unsigned(builder, VIEW_MONEY_KEY_COUNT, stored->open);
         rows_literal(builder, ", paid ");
-        view_money_put_cents(builder, stored->open_cents);
+        rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, stored->open_cents);
         rows_literal(builder, " EUR.\n");
     }
     if (stored->refused > 0) {

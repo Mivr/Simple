@@ -41,7 +41,7 @@ static void put_part(rows *builder, const char *label, int64_t cents, bool *firs
     if (!*first) rows_literal(builder, ", ");
     *first = false;
     rows_literal(builder, label);
-    view_money_put_cents(builder, cents);
+    rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, cents);
 }
 
 static void put_optional_parts(rows *builder, const forecast_record *forecast) {
@@ -60,8 +60,7 @@ static void put_optional_parts(rows *builder, const forecast_record *forecast) {
 }
 
 void view_money_put_forecast(rows *builder, const forecast_record *forecast) {
-    view_money_put_cents(builder, forecast->expected_cents);
-    rows_literal(builder, " EUR");
+    words_put_euro(builder, VIEW_MONEY_KEY_AMOUNT, forecast->expected_cents);
     put_optional_parts(builder, forecast);
     rows_literal(builder, ", made ");
     view_money_put_local_time(builder, forecast->made_utc);
@@ -70,7 +69,7 @@ void view_money_put_forecast(rows *builder, const forecast_record *forecast) {
 
 void view_money_put_versus(rows *builder, int64_t actual, int64_t expected) {
     int64_t difference = view_money_subtract(actual, expected);
-    view_money_put_signed_cents(builder, difference);
+    words_put_signed(builder, VIEW_MONEY_KEY_AMOUNT, difference);
     rows_literal(builder, " (");
     view_money_put_percent(builder, difference, expected);
     rows_literal(builder, ")");
@@ -79,7 +78,7 @@ void view_money_put_versus(rows *builder, int64_t actual, int64_t expected) {
 static void put_part_versus(rows *builder, const char *label, int64_t actual, int64_t expected) {
     int64_t difference = view_money_subtract(actual, expected);
     rows_literal(builder, label);
-    view_money_put_signed_cents(builder, difference);
+    words_put_signed(builder, VIEW_MONEY_KEY_AMOUNT, difference);
     rows_literal(builder, " EUR (");
     view_money_put_percent(builder, difference, expected);
     rows_literal(builder, ")");

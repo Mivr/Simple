@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/money/money/view_cash_write/view_cash_write.h"
 
 typedef struct {
@@ -47,12 +48,8 @@ void view_cash_write_fill_refused_add(rows *builder, const void *subject);
 void view_cash_write_fill_refused_void(rows *builder, const void *subject);
 void view_cash_write_fill_refused_count(rows *builder, const void *subject);
 
-void view_cash_write_put_cents(rows *builder, int64_t cents);
-void view_cash_write_put_signed(rows *builder, int64_t cents);
-void view_cash_write_put_date(rows *builder, int32_t night);
+int64_t view_cash_write_clamped_utc(int64_t utc);
 void view_cash_write_put_weekday(rows *builder, int32_t night);
-void view_cash_write_put_local_time(rows *builder, int64_t utc);
-void view_cash_write_put_number(rows *builder, uint64_t number);
 void view_cash_write_put_person(rows *builder, const view_cash_write_subject *subject, uint32_t person);
 void view_cash_write_put_verdict(rows *builder, int64_t difference);
 void view_cash_write_put_direction(rows *builder, uint8_t direction);

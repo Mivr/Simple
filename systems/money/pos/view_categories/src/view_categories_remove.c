@@ -45,7 +45,7 @@ static size_t view_categories_products_in(const view_categories_subject *subject
 static void view_categories_put_holding_closing(rows *builder, size_t left, uint32_t group) {
     rows_begin(builder, VIEW_CATEGORIES_SHAPE_LINE);
     rows_literal(builder, "\n");
-    view_categories_put_number(builder, left);
+    rows_unsigned(builder, VIEW_CATEGORIES_KEY_NUMBER, left);
     rows_literal(builder, " more not shown; list_products with category ");
     view_categories_put_category_id(builder, group);
     rows_literal(builder, " and include_retired shows them.");
@@ -56,7 +56,7 @@ static void view_categories_put_holding_head(rows *builder, const items_category
     rows_literal(builder, "Refused: the POS does not let this server delete categories; ");
     view_categories_put_label(builder, info);
     rows_literal(builder, " still holds ");
-    view_categories_put_count(builder, held, "product", "products");
+    words_put_count(builder, VIEW_CATEGORIES_KEY_NUMBER, held, &(words_noun){"product", "products"});
     rows_literal(builder, ". Move them to another category with update_product, then ");
     view_categories_put_back_office(builder);
     view_categories_put_info_row(builder, info);
@@ -107,7 +107,7 @@ static void view_categories_put_in_use_head(rows *builder, const view_categories
     items_category_info info;
     uint32_t group = subject->answered->group;
     rows_literal(builder, "Refused: ");
-    view_categories_put_count(builder, count, "product waits", "products wait");
+    words_put_count(builder, VIEW_CATEGORIES_KEY_NUMBER, count, &(words_noun){"product waits", "products wait"});
     rows_literal(builder, " to go into ");
     if (items_category_describe(subject->menu, group, &info)) {
         view_categories_put_label(builder, &info);

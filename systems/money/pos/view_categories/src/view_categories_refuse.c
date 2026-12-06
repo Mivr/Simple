@@ -28,7 +28,7 @@ static void view_categories_put_name_cut(rows *builder, uint32_t group) {
     rows_literal(builder, "the POS name of ");
     view_categories_put_category_words(builder, group);
     rows_literal(builder, " is longer than ");
-    view_categories_put_number(builder, POS_NAME_BYTES);
+    rows_unsigned(builder, VIEW_CATEGORIES_KEY_NUMBER, POS_NAME_BYTES);
     rows_literal(builder, " bytes and a change sent from here would cut it; give a new name as well, or change it in the "
                           "POS back office.");
 }
@@ -41,13 +41,13 @@ static void view_categories_put_gone(rows *builder, uint32_t group) {
 static bool view_categories_put_plain(rows *builder, uint8_t reason) {
     if (reason == POS_REJECT_GROUPS_FULL) {
         rows_literal(builder, "the catalog holds ");
-        view_categories_put_number(builder, POS_GROUPS_CAP);
+        rows_unsigned(builder, VIEW_CATEGORIES_KEY_NUMBER, POS_GROUPS_CAP);
         rows_literal(builder, " categories, the most it can.");
     } else if (reason == POS_REJECT_BAD_NAME) {
         rows_literal(builder, "the name is not valid text.");
     } else if (reason == POS_REJECT_BAD_ORDER) {
         rows_literal(builder, "the order must be a whole number from 0 to ");
-        view_categories_put_number(builder, POS_CATEGORY_ORDER_MAX);
+        rows_unsigned(builder, VIEW_CATEGORIES_KEY_NUMBER, POS_CATEGORY_ORDER_MAX);
         rows_literal(builder, ".");
     } else if (reason == POS_REJECT_UNKNOWN_GROUP) {
         rows_literal(builder, "unknown category.");
@@ -78,6 +78,6 @@ void view_categories_put_refusal(rows *builder, const view_categories_subject *s
     uint8_t reason = subject->answered->reason;
     if (view_categories_put_plain(builder, reason) || view_categories_put_subject(builder, subject)) return;
     rows_literal(builder, "the catalog did not accept the request (reason ");
-    view_categories_put_number(builder, reason);
+    rows_unsigned(builder, VIEW_CATEGORIES_KEY_NUMBER, reason);
     rows_literal(builder, ").");
 }

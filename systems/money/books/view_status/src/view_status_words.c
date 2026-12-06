@@ -11,19 +11,19 @@ static void view_status_put_bad_field(rows *builder, const view_status_refusal *
 }
 
 static void view_status_put_not_closed(rows *builder, const view_status_refusal *refusal) {
-    view_status_put_month(builder, refusal->month_day);
+    words_put_month(builder, VIEW_STATUS_KEY_DATE, refusal->month_day);
     rows_literal(builder, " is not closed");
     if (refusal->object == VIEW_STATUS_OBJECT_MARK) rows_literal(builder, "; package_sent is confirmed after closing");
 }
 
 static void view_status_put_month_said(rows *builder, const view_status_refusal *refusal, const char *said) {
-    view_status_put_month(builder, refusal->month_day);
+    words_put_month(builder, VIEW_STATUS_KEY_DATE, refusal->month_day);
     rows_literal(builder, said);
 }
 
 static void view_status_put_too_early(rows *builder, const view_status_refusal *refusal) {
     view_status_put_month_said(builder, refusal, " can be closed from ");
-    view_status_put_date(builder, refusal->ready_day);
+    words_put_date(builder, VIEW_STATUS_KEY_DATE, refusal->ready_day);
 }
 
 static void view_status_put_bad_month(rows *builder, const view_status_refusal *refusal) {
@@ -64,7 +64,7 @@ static bool view_status_put_field_words(rows *builder, const view_status_refusal
 void view_status_put_words(rows *builder, const view_status_refusal *refusal) {
     if (view_status_put_field_words(builder, refusal) || view_status_put_closing_words(builder, refusal)) return;
     rows_literal(builder, "the change is not valid (reason ");
-    view_status_put_number(builder, refusal->reason);
+    rows_unsigned(builder, VIEW_STATUS_KEY_NUMBER, refusal->reason);
     rows_literal(builder, ")");
 }
 
@@ -84,7 +84,7 @@ void view_status_put_not_ready(rows *builder, const view_status_refusal *refusal
     const char *separator = ": ";
     rows_begin(builder, VIEW_STATUS_SHAPE_TEXT);
     rows_literal(builder, "Refused: ");
-    view_status_put_month(builder, refusal->month_day);
+    words_put_month(builder, VIEW_STATUS_KEY_DATE, refusal->month_day);
     rows_literal(builder, " is not ready");
     for (uint32_t index = 0; index < VIEW_STATUS_ITEMS_COMPUTED; index++) {
         if ((refusal->not_ready & (1u << index)) == 0u) continue;

@@ -8,7 +8,7 @@ static const char *const view_match_item_words[] = {"item ", "line ", "cash entr
 
 void view_match_put_item(rows *builder, uint8_t kind, uint32_t ref) {
     rows_literal(builder, view_match_item_words[kind <= BOOKS_MEMBER_REASON ? kind : 0]);
-    view_match_put_number(builder, ref);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, ref);
 }
 
 static void view_match_put_invoice_text(rows *builder, core_str_t value, uint8_t key, const char *missing) {
@@ -24,7 +24,7 @@ static void view_match_put_gross(rows *builder, const money_invoices_record *rec
         rows_literal(builder, "gross not read");
         return;
     }
-    view_match_put_money(builder, record->gross_cents, record->currency);
+    words_put_money(builder, VIEW_MATCH_KEY_AMOUNT, record->gross_cents, record->currency);
 }
 
 void view_match_put_invoice_line(rows *builder, const view_match_subject *subject, uint32_t invoice) {
@@ -34,7 +34,7 @@ void view_match_put_invoice_line(rows *builder, const view_match_subject *subjec
                                   recon_invoice_allocated(subject->reads.matches, invoice));
     rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
     rows_literal(builder, "Invoice ");
-    view_match_put_number(builder, invoice);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, invoice);
     rows_literal(builder, " | ");
     view_match_put_invoice_text(builder, money_invoices_text_of(slice, invoice, INVOICES_FIELD_SUPPLIER),
                                 VIEW_MATCH_KEY_SUPPLIER, "(supplier not read)");
@@ -44,7 +44,7 @@ void view_match_put_invoice_line(rows *builder, const view_match_subject *subjec
     rows_literal(builder, " | ");
     view_match_put_gross(builder, record);
     rows_literal(builder, " | now ");
-    view_match_put_euro(builder, open);
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, open);
     rows_literal(builder, " open\n");
 }
 
@@ -53,9 +53,9 @@ void view_match_put_request_line(rows *builder, const view_match_subject *subjec
     money_bank_request_status status = money_bank_request_state(subject->reads.bank, request, NULL);
     rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
     rows_literal(builder, "Request ");
-    view_match_put_number(builder, request);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, request);
     rows_literal(builder, " | ");
-    view_match_put_euro(builder, record == NULL ? 0 : record->amount_cents);
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, record == NULL ? 0 : record->amount_cents);
     rows_literal(builder, " | ");
     rows_literal(builder, view_match_request_words[status <= MONEY_BANK_CANCELLED ? status : 0]);
     rows_literal(builder, "\n");
@@ -73,7 +73,7 @@ static void view_match_put_person(rows *builder, const view_match_subject *subje
         return;
     }
     rows_literal(builder, "person ");
-    view_match_put_number(builder, person);
+    rows_unsigned(builder, VIEW_MATCH_KEY_NUMBER, person);
 }
 
 static void view_match_put_why_words(rows *builder, const view_match_subject *subject, const view_match_why *why) {
@@ -84,7 +84,7 @@ static void view_match_put_why_words(rows *builder, const view_match_subject *su
     }
     if (why->night != 0) {
         rows_literal(builder, " night ");
-        view_match_put_date(builder, why->night);
+        words_put_date(builder, VIEW_MATCH_KEY_DATE, why->night);
     }
     if (why->payee == 0u) return;
     rows_literal(builder, " payee ");
@@ -102,7 +102,7 @@ void view_match_put_reason_line(rows *builder, const view_match_subject *subject
     rows_literal(builder, "Reason ");
     view_match_put_why_words(builder, subject, &why);
     rows_literal(builder, " ");
-    view_match_put_euro(builder, member->amount_cents);
+    words_put_euro(builder, VIEW_MATCH_KEY_AMOUNT, member->amount_cents);
     rows_literal(builder, "\n");
 }
 
