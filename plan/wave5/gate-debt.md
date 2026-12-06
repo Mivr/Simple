@@ -106,8 +106,8 @@ signs a suppression per line at registration.
   array-only aggregate typedefs and array typedefs, never reads `gate/`, `systems/club/` or `tools/tests/fixtures/`,
   and `--check` exits 1 while one is left (re-run it after merging other branches). Tagged: `evcontract.h` 3
   (`ev_head`, `ev_bytes`, `ev_view_read`, ruling BZ1; no test pins the header's bytes: sha256 `6e22c9ae…ef3e`
-  becomes `64467120…993a`; section 3.1 of runtime.md and the tool fixture copy keep the untagged text), then lib
-  1,455, apps 71, systems 2,028, tools 430. Refused 0; no array typedef and no pointer-or-array typedef in the tree.
+  becomes `64467120…993a`; section 3.1 of runtime.md takes the same tags, ruling CB1; the tool fixture copy keeps the untagged text), then lib
+  1,455, apps 71, systems 2,028, tools 430; after merging wave5 f297bcbb, 24 more (lib 22, apps 2). Refused 0; no array typedef and no pointer-or-array typedef in the tree.
   237 names are typedef'd in more than one file (test kits): each copy has the same tag, which the gate reads as one
   type across the target, adding edges, never removing one.
 - **The fallbacks were not the tags.** Every `indirect-untyped-fallback` of f8db1b62 came from a conversion the
