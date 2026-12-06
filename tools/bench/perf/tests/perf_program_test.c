@@ -2,10 +2,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "apps/club/clubd/clubd_root.h"
 #include "ctest/ctest.h"
+#include "lib/sim/hostsim/hostsim.h"
+#include "lib/sim/simfs/simfs.h"
+#include "tools/bench/perf/perf.h"
 #include "tools/bench/perf/perf_program.h"
 
-enum { PATH_BYTES = 512, WORDS = 6 };
+enum { PATH_BYTES = 512, WORDS = 6, MEBIBYTE_SHIFT = 20, GROUP_TEXT_BYTES = 4 };
 
 static char case_path[PATH_BYTES];
 static char output_room[PERF_OUTPUT_BYTES];
@@ -65,6 +69,39 @@ static void t_sim_takes_a_wider_group(ctest_t *test) {
     CHECK(test, core_str_starts_with(core_buf_str(&output), core_str_from_cstr("drive calls 1 errors 0 ticks 1 ")));
 }
 
+static bool drove_one_call(void) {
+    return core_str_starts_with(core_buf_str(&output), core_str_from_cstr("drive calls 1 errors 0 ticks 1 "));
+}
+
+static void t_sim_opens_for_every_offered_group(ctest_t *test) {
+    char group[GROUP_TEXT_BYTES];
+    const char *alone[] = {"perf_bench", "sim", saved_case(), "-", "1", group};
+    const char *together[] = {"perf_bench", "sim", saved_case(), "-", "4", group};
+    uint32_t least = club_host.group_bytes >> MEBIBYTE_SHIFT;
+    CHECK_EQ_U64(test, (uint64_t)least << MEBIBYTE_SHIFT, club_host.group_bytes);
+    for (uint32_t mebibytes = least; mebibytes <= PERF_WIDE_GROUP_MOST >> MEBIBYTE_SHIFT; mebibytes++) {
+        CHECK(test, snprintf(group, sizeof group, "%u", (unsigned)mebibytes) > 0);
+        CHECK_EQ_I64(test, run_program(6, alone), PERF_EXIT_OK);
+        CHECK(test, drove_one_call());
+        CHECK_EQ_I64(test, run_program(6, together), PERF_EXIT_OK);
+        CHECK(test, drove_one_call());
+    }
+    CHECK(test, snprintf(group, sizeof group, "%u", (unsigned)(least - 1u)) > 0);
+    CHECK_EQ_I64(test, run_program(6, alone), PERF_EXIT_USAGE);
+}
+
+static void t_the_simulated_disk_holds_the_push_mark_the_file_and_the_run(ctest_t *test) {
+    const root_config *widest = perf_wide_root(PERF_WIDE_GROUP_MOST);
+    uint64_t disk = perf_sim_disk_bytes(widest, PERF_EVENT_FILE_BYTES);
+    uint64_t club = perf_sim_disk_bytes(NULL, 0);
+    CHECK(test, widest != NULL);
+    CHECK_EQ_U64(test, disk, hostsim_push_mark(widest) + PERF_EVENT_FILE_BYTES + PERF_RUN_BYTES);
+    CHECK_EQ_U64(test, club, hostsim_push_mark(&clubd_root_config) + PERF_RUN_BYTES);
+    CHECK(test, hostsim_push_mark(widest) > hostsim_push_mark(&clubd_root_config));
+    CHECK(test, simfs_storage_bytes(PERF_SIM_FILES, (size_t)disk) <= PERF_SIM_STORE_BYTES);
+    CHECK_EQ_U64(test, perf_sim_disk_bytes(NULL, UINT64_MAX), 0);
+}
+
 static void t_digest_runs_the_rounds_asked_for(ctest_t *test) {
     static const char *const crc[] = {"perf_bench", "digest", "crc", "2"};
     static const char *const words[] = {"perf_bench", "digest", "words", "0"};
@@ -118,5 +155,8 @@ CTEST_SUITE("perf_program",
             {"sim_posts_calls_together", t_sim_posts_calls_together},
             {"sim_takes_a_wider_group", t_sim_takes_a_wider_group},
             {"a_bad_group_is_refused", t_a_bad_group_is_refused},
+            {"sim_opens_for_every_offered_group", t_sim_opens_for_every_offered_group},
+            {"the_simulated_disk_holds_the_push_mark_the_file_and_the_run",
+             t_the_simulated_disk_holds_the_push_mark_the_file_and_the_run},
             {"digest_runs_the_rounds_asked_for", t_digest_runs_the_rounds_asked_for},
             {"a_bad_command_line_is_refused", t_a_bad_command_line_is_refused})

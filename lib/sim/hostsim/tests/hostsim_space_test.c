@@ -48,6 +48,28 @@ static void t_the_room_is_measured_from_the_files_in_use(ctest_t *test) {
     CHECK(test, free_bytes > 8192);
 }
 
+static void t_the_push_mark_is_known_before_the_start(ctest_t *test) {
+    evhost_space space;
+    uint64_t mark;
+    CHECK(test, fix_init());
+    mark = hostsim_push_mark(&fix_root);
+    CHECK(test, mark > evhost_drain_bytes(fix_root.host));
+    CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);
+    CHECK(test, evhost_space_read(&fix_sim.memory.host, &space));
+    CHECK_EQ_U64(test, space.push_mark, mark);
+    CHECK_EQ_U64(test, fix_sim.memory.push_mark, mark);
+    CHECK_EQ_I64(test, hostsim_stop(&fix_sim), ROOT_EXIT_OK);
+}
+
+static void t_no_push_mark_without_a_host(ctest_t *test) {
+    root_config bare = fix_root;
+    CHECK_EQ_U64(test, hostsim_push_mark(NULL), 0);
+    bare.host = NULL;
+    CHECK_EQ_U64(test, hostsim_push_mark(&bare), 0);
+}
+
 CTEST_SUITE("hostsim_space",
+            {"the_push_mark_is_known_before_the_start", t_the_push_mark_is_known_before_the_start},
+            {"no_push_mark_without_a_host", t_no_push_mark_without_a_host},
             {"low_space_holds_requests_until_room_returns", t_low_space_holds_requests_until_room_returns},
             {"the_room_is_measured_from_the_files_in_use", t_the_room_is_measured_from_the_files_in_use})

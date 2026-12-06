@@ -53,6 +53,14 @@ void hostsim_room(hostsim *sim, uint64_t free_bytes) {
     (void)simfs_fault(&sim->data_fs, &fault);
 }
 
+uint64_t hostsim_push_mark(const root_config *root) {
+    evhost_config hosting;
+    if (root == NULL || root->host == NULL || root->host->application == NULL) return 0;
+    hosting = *root->host;
+    hosting.reserve_bytes = evhost_drain_bytes(&hosting);
+    return root_push_mark(&hosting);
+}
+
 void hostsim_room_back(hostsim *sim) {
     if (sim != NULL) (void)simfs_fault(&sim->data_fs, &(simfs_fault_t){.kind = SIMFS_FAULT_NONE, .arg = 0});
 }
