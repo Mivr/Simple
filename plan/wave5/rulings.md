@@ -1749,4 +1749,4 @@ merged `a_change_of_any_bit_of_any_state_is_found` would miss 224 handler bits a
 through any pointer into its reservation, and only reading `[end, cap)` finds such a write (merged test
 `t_byte_past_the_budget_is_refused_naming_no_instance`). The owner's bar (the same reliability for fewer resources)
 rules out both. After three proposals failed on the code (BV1, BV3, BV4), the remaining ones (B3, V3, B2, S1, S2, B6)
-are checked against the code in one read-only review (P714) before any is built or put to the owner.
+are checked against the code in one read-only review (P715) before any is built or put to the owner.
