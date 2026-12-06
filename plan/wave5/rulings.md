@@ -1874,3 +1874,42 @@ expectation, `a_call_binding_brings_its_blob_row`, follows the ruling.
 **CC2. Code that moves keeps no debt.** A finding's key names its file and function, so code moved into a new file
 or package meets the gate-debt check as new: it is fixed in the moving task, never added to the baseline (P723's
 split of `lib/drv/root`; duplicate test-kit names that two packages scanned together expose, P710a).
+
+## CD. The synthetic log is a chain of case files (T690a's stop, lead, 2026-12-06)
+
+**CD1.** `tools/loggen` writes a numbered chain of case files (`0001.case`, `0002.case`, …), each within
+`CASE_STEPS` (4,096) and `CASE_BYTES` (1 MiB), which do not change (they size the runner's static memory). The chain
+runs in order on one old-runner log directory, each file replaying the log so far as its seed. This replaces "one
+long case file" in port.md 7.4 and the T690a row. A chain of two files gives the same log as one file holding the same
+steps. **CD2.** The chain starts from the phase 3 seed (its 20 events); bookings go against them; the d1 sync is not
+scripted in T690a. **CD3.** Receipts and card sales come only from connector syncs, which the old runner never runs:
+they, the caps only they fill (`SALES_KEPT_CAP`, `CARDPAY_KEPT_CAP`, `WALLET_TXNS_CAP`, the `ICASH_*` caps) and the
+calendar's event cap are out of T690a, listed with their reasons in its README; T690b feeds the connector syncs
+through scripted outside answers. **CD4.** `fill_variant_reaches_every_cap` covers every cap one or more write tools
+reach, pinned by value; `unreachable_caps_are_listed` pins the exclusions by name and reason. **CD5.**
+`same_seed_same_log` compares the whole chain's log; `every_write_tool_appears` covers the 58 write tools of the
+golden rows.
+
+## CE. Group size and the debt ratchet (P753, lead, 2026-12-06)
+
+**CE1.** P753 is accepted: the club and demo templates set `group_steps` from 8 to `DRVLOOP_RUN_STEPS` (64), a tuning
+no rule rests on (club fresh start 54 to 34 fsyncs, seeded restart 40 to 12; a call unchanged). **CE2.** One sync per
+group is refused for now: the two syncs of a group carry runtime.md 8.6 steps 4 and 5, on which the lake's "never
+taken back" rests (port.md 8); it is a durability-protocol question for the owner in the performance review.
+**CE3.** The debt ratchet (T702b) credits a finding beyond the baseline as old debt when its key without the target
+(rule, file, function, detail) is in the baseline for some target, its count in its own target is at most the largest
+baseline count for that key and its value at most the largest baseline value; it prints each credit with the target
+that holds it. `duplicate-definition` and `indirect-cycle-possible` are never credited (CC2).
+
+## CF. The guard's page cache (P752b, lead, 2026-12-06)
+
+**CF1.** Exact changes to the guard reach about 2.8 s on W1 at best: the step area's two tail checks catch different
+writers (the host between steps, a handler past its window), the plan is writable memory, and scratch is written
+between calls. **CF2.** A page-copy cache is accepted: the guard keeps a copy of each non-zero state page with its
+sum and reuses the sum only when the whole page equals its copy byte for byte; any difference recomputes and refreshes.
+The guard's own memory is trusted as its stored digests are; the one gap, a write that changes a page and its copy
+identically, is the same class as a stray write into a stored digest and is written down in evstep's README.
+**CF3.** The cache is an optional engine-config buffer: none gives today's behaviour exactly, a full buffer sums the
+remaining pages as today, the live host does not use it (`check_states` stays off there), evreplay and the test kits
+do, and memory marks move by value (BL8). It is one separable commit, which the owner may revisit in the performance
+review.
