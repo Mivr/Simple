@@ -187,6 +187,12 @@ class Ratchet(unittest.TestCase):
         self.assertIn("plain-integer-type", output)
         self.assertIn("small_count", output)
 
+    def test_a_source_that_does_not_scan_exits_2(self):
+        write(self.root, "lib/scratch/scratch.c", SOURCE + "this is not C;\n")
+        code, output = self.check()
+        self.assertEqual(code, 2, output)
+        self.assertIn("unit-not-scanned", output)
+
     def test_the_same_member_in_the_baseline_passes(self):
         write(self.root, "lib/scratch/scratch.h", PLAIN_INT_HEADER)
         subprocess.run(["bash", os.path.join(GATE, "tools", "debt.sh"), "--cell", "simple", "--write-baseline", self.baseline,

@@ -531,50 +531,45 @@
 1	14	cyclomatic-complexity	//systems/club/viva/vivawire:vivawire_text_test	systems/club/viva/vivawire/tests/vivawire_text_test.c	t_terminal_lists_are_strict	{"limit":10}
 1	14	cyclomatic-complexity	//systems/club/viva/vivawire:vivawire_token_test	systems/club/viva/vivawire/tests/vivawire_token_test.c	t_every_other_token_answer_is_malformed	{"limit":10}
 1	0	duplicate-definition			bench_account	{"locations":["systems/money/books/ask_lines/tests/ask_lines_bench.c","systems/money/books/bankbook/tests/bankbook_build.c"]}
-1	0	duplicate-definition			bench_add_event	{"locations":["systems/venue/reservations/resv_change/tests/resv_change_bench.c","systems/venue/shared/venue_calendar/tests/venue_calendar_bench.c"]}
 1	0	duplicate-definition			bench_answer_blob	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_answer_inline	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_answered	{"locations":["systems/money/books/ask_lines/tests/ask_lines_bench.c","systems/money/books/bankbook/tests/bankbook_put.c"]}
 1	0	duplicate-definition			bench_answered	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
-1	0	duplicate-definition			bench_answered	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench_out.c"]}
+1	0	duplicate-definition			bench_answered	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c","systems/venue/staff/assign/tests/assign_bench.c"]}
 1	0	duplicate-definition			bench_apply	{"locations":["systems/venue/reservations/resv/tests/resv_bench_change.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
 1	0	duplicate-definition			bench_arg	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_arg	{"locations":["systems/outside/icash/icash_request/tests/icash_request_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench_records.c"]}
 1	0	duplicate-definition			bench_arg	{"locations":["systems/outside/viva/viva_parse/tests/viva_parse_bench.c","systems/outside/viva/viva_request/tests/viva_request_bench.c"]}
-1	0	duplicate-definition			bench_ask	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_bench.c","systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c"]}
 1	0	duplicate-definition			bench_at	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_at	{"locations":["systems/outside/icash/icash_request/tests/icash_request_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c"]}
 1	0	duplicate-definition			bench_at	{"locations":["systems/outside/viva/viva_parse/tests/viva_parse_bench.c","systems/outside/viva/viva_request/tests/viva_request_bench.c"]}
+1	0	duplicate-definition			bench_at	{"locations":["systems/venue/staff/contracts/tests/contracts_bench.c","systems/venue/staff/labourwatch/tests/labourwatch_bench.c"]}
 1	0	duplicate-definition			bench_bank	{"locations":["systems/money/bank/bank_ask/tests/bank_ask_world.c","systems/money/bank/cardpay/tests/cardpay_bench.c"]}
 1	0	duplicate-definition			bench_blob_missing	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_blob_reads	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_blob_reads_most	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_book	{"locations":["systems/money/books/ask_lines/tests/ask_lines_bench.c","systems/money/books/bankbook/tests/bankbook_bench.c"]}
 1	0	duplicate-definition			bench_book	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
+1	0	duplicate-definition			bench_book	{"locations":["systems/venue/staff/contracts/tests/contracts_bench.c","systems/venue/staff/labourwatch/tests/labourwatch_bench.c"]}
 1	0	duplicate-definition			bench_book_request	{"locations":["systems/venue/reservations/resv/tests/resv_bench_change.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
-1	0	duplicate-definition			bench_broken	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_bench.c","systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c"]}
-1	0	duplicate-definition			bench_calendar	{"locations":["systems/venue/reservations/resv_change/tests/resv_change_bench.c","systems/venue/shared/venue_calendar/tests/venue_calendar_bench.c"]}
-1	0	duplicate-definition			bench_calendar_image	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_seed.c","systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c"]}
 1	0	duplicate-definition			bench_call	{"locations":["systems/money/books/ask_lines/tests/ask_lines_bench.c","systems/money/books/bankbook/tests/bankbook_build.c"]}
-1	0	duplicate-definition			bench_call	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_bench.c","systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c"]}
-1	0	duplicate-definition			bench_call	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench.c"]}
+1	0	duplicate-definition			bench_call	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c","systems/venue/staff/assign/tests/assign_bench.c"]}
 1	0	duplicate-definition			bench_calls	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_clear	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_records.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_records.c"]}
 1	0	duplicate-definition			bench_command_is	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_records.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_records.c"]}
 1	0	duplicate-definition			bench_command_kind	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_records.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_records.c"]}
-1	0	duplicate-definition			bench_commit_calendar	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench.c"]}
-1	0	duplicate-definition			bench_commit_people	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench.c"]}
-1	0	duplicate-definition			bench_core	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/shared/venue_calendar/tests/venue_calendar_bench.c"]}
+1	0	duplicate-definition			bench_contract	{"locations":["systems/venue/staff/contracts/tests/contracts_bench_make.c","systems/venue/staff/labourwatch/tests/labourwatch_bench_world.c"]}
 1	0	duplicate-definition			bench_count	{"locations":["systems/money/books/monthcheck/tests/monthcheck_bench_out.c","systems/money/books/monthend/tests/monthend_bench.c"]}
 1	0	duplicate-definition			bench_count	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_records.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_records.c"]}
-1	0	duplicate-definition			bench_count	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench_out.c"]}
-1	0	duplicate-definition			bench_count	{"locations":["systems/venue/staff/labourwatch/tests/labourwatch_bench_out.c","systems/venue/staff/shifts/tests/shifts_bench.c"]}
+1	0	duplicate-definition			bench_count	{"locations":["systems/venue/staff/contracts/tests/contracts_bench_out.c","systems/venue/staff/labourwatch/tests/labourwatch_bench_out.c"]}
 1	0	duplicate-definition			bench_day	{"locations":["systems/money/books/ask_lines/tests/ask_lines_bench.c","systems/money/books/bankbook/tests/bankbook_build.c"]}
+1	0	duplicate-definition			bench_day	{"locations":["systems/venue/staff/contracts/tests/contracts_bench.c","systems/venue/staff/labourwatch/tests/labourwatch_bench.c"]}
+1	0	duplicate-definition			bench_defaults	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c","systems/venue/staff/assign/tests/assign_bench.c"]}
 1	0	duplicate-definition			bench_direct	{"locations":["systems/money/books/ask_lines/tests/ask_lines_expect.c","systems/money/books/bankbook/tests/bankbook_bench.c"]}
-1	0	duplicate-definition			bench_direct	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_bench.c","systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c"]}
 1	0	duplicate-definition			bench_doc	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_doc.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_doc.c"]}
 1	0	duplicate-definition			bench_doc_begin	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_doc.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_doc.c"]}
 1	0	duplicate-definition			bench_doc_put	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_doc.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_doc.c"]}
+1	0	duplicate-definition			bench_event	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c","systems/venue/staff/assign/tests/assign_bench.c"]}
 1	0	duplicate-definition			bench_event_id	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
 1	0	duplicate-definition			bench_fail	{"locations":["systems/venue/reservations/resv/tests/resv_bench_change.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
 1	0	duplicate-definition			bench_find	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_records.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_records.c"]}
@@ -583,18 +578,18 @@
 1	0	duplicate-definition			bench_fold	{"locations":["systems/outside/d1/d1_parse/tests/d1_parse_bench.c","systems/outside/d1/d1_request/tests/d1_request_bench.c"]}
 1	0	duplicate-definition			bench_fold	{"locations":["systems/outside/icash/icash_request/tests/icash_request_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c"]}
 1	0	duplicate-definition			bench_fold	{"locations":["systems/outside/viva/viva_parse/tests/viva_parse_bench.c","systems/outside/viva/viva_request/tests/viva_request_bench.c"]}
-1	0	duplicate-definition			bench_fold	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_seed.c","systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c"]}
-1	0	duplicate-definition			bench_fold	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench.c"]}
-1	0	duplicate-definition			bench_fold	{"locations":["systems/venue/staff/labourwatch/tests/labourwatch_bench.c","systems/venue/staff/shifts/tests/shifts_bench.c"]}
+1	0	duplicate-definition			bench_fold	{"locations":["systems/venue/shared/venue_calendar/tests/venue_calendar_bench.c","systems/venue/staff/ask_labour/tests/ask_labour_seed.c"]}
+1	0	duplicate-definition			bench_fold	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c","systems/venue/staff/assign/tests/assign_bench.c"]}
+1	0	duplicate-definition			bench_fold	{"locations":["systems/venue/staff/contracts/tests/contracts_bench.c","systems/venue/staff/labourwatch/tests/labourwatch_bench.c"]}
 1	0	duplicate-definition			bench_fold_stored	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
 1	0	duplicate-definition			bench_go	{"locations":["systems/outside/d1/d1_parse/tests/d1_parse_bench.c","systems/outside/d1/d1_request/tests/d1_request_bench.c"]}
 1	0	duplicate-definition			bench_go	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_go	{"locations":["systems/outside/viva/viva_parse/tests/viva_parse_bench.c","systems/outside/viva/viva_request/tests/viva_request_bench.c"]}
-1	0	duplicate-definition			bench_id	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c","systems/venue/shared/venue_calendar/tests/venue_calendar_bench.c"]}
+1	0	duplicate-definition			bench_id	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
 1	0	duplicate-definition			bench_keep_outputs	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_records.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_records.c"]}
+1	0	duplicate-definition			bench_key	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c","systems/venue/staff/assign/tests/assign_bench.c"]}
 1	0	duplicate-definition			bench_kind	{"locations":["systems/money/money/ledger/tests/ledger_bench.c","systems/money/money/sales/tests/sales_bench.c"]}
 1	0	duplicate-definition			bench_kind	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
-1	0	duplicate-definition			bench_kind	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench_out.c"]}
 1	0	duplicate-definition			bench_kit	{"locations":["systems/money/bank/bank_ask/tests/bank_ask_bench.c","systems/money/bank/cardpay/tests/cardpay_bench.c"]}
 1	0	duplicate-definition			bench_kit	{"locations":["systems/money/books/ask_lines/tests/ask_lines_bench.c","systems/money/books/bankbook/tests/bankbook_bench.c"]}
 1	0	duplicate-definition			bench_kit	{"locations":["systems/money/books/monthcheck/tests/monthcheck_bench.c","systems/money/books/monthend/tests/monthend_bench.c"]}
@@ -605,78 +600,65 @@
 1	0	duplicate-definition			bench_kit	{"locations":["systems/outside/icash/icash_request/tests/icash_request_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c"]}
 1	0	duplicate-definition			bench_kit	{"locations":["systems/outside/viva/viva_parse/tests/viva_parse_bench.c","systems/outside/viva/viva_request/tests/viva_request_bench.c"]}
 1	0	duplicate-definition			bench_kit	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
-1	0	duplicate-definition			bench_kit	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_bench.c","systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c"]}
-1	0	duplicate-definition			bench_kit	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench.c"]}
-1	0	duplicate-definition			bench_kit	{"locations":["systems/venue/staff/labourwatch/tests/labourwatch_bench.c","systems/venue/staff/shifts/tests/shifts_bench.c"]}
+1	0	duplicate-definition			bench_kit	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c","systems/venue/staff/assign/tests/assign_bench.c"]}
+1	0	duplicate-definition			bench_kit	{"locations":["systems/venue/staff/contracts/tests/contracts_bench.c","systems/venue/staff/labourwatch/tests/labourwatch_bench.c"]}
 1	0	duplicate-definition			bench_line	{"locations":["systems/money/books/ask_lines/tests/ask_lines_expect.c","systems/money/books/bankbook/tests/bankbook_build.c"]}
 1	0	duplicate-definition			bench_mirror	{"locations":["systems/venue/reservations/resv/tests/resv_bench_change.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
 1	0	duplicate-definition			bench_money	{"locations":["systems/outside/icash/icash_request/tests/icash_request_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c"]}
+1	0	duplicate-definition			bench_month	{"locations":["systems/venue/staff/contracts/tests/contracts_bench.c","systems/venue/staff/labourwatch/tests/labourwatch_bench.c"]}
 1	0	duplicate-definition			bench_months	{"locations":["systems/money/books/monthcheck/tests/monthcheck_bench.c","systems/money/books/monthend/tests/monthend_bench.c"]}
+1	0	duplicate-definition			bench_note	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c","systems/venue/staff/assign/tests/assign_bench.c"]}
 1	0	duplicate-definition			bench_now	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_open	{"locations":["systems/money/books/monthcheck/tests/monthcheck_bench.c","systems/money/books/monthend/tests/monthend_bench.c"]}
 1	0	duplicate-definition			bench_open	{"locations":["systems/money/invoices/watch/tests/watch_bench.c","systems/money/money/ask_money/tests/ask_money_bench.c"]}
 1	0	duplicate-definition			bench_open	{"locations":["systems/money/money/ledger/tests/ledger_bench.c","systems/money/money/sales/tests/sales_bench.c"]}
 1	0	duplicate-definition			bench_open	{"locations":["systems/outside/d1/d1_parse/tests/d1_parse_bench.c","systems/outside/d1/d1_request/tests/d1_request_bench.c"]}
 1	0	duplicate-definition			bench_open	{"locations":["systems/outside/viva/viva_parse/tests/viva_parse_bench.c","systems/outside/viva/viva_request/tests/viva_request_bench.c"]}
-1	0	duplicate-definition			bench_open	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c","systems/venue/shared/venue_calendar/tests/venue_calendar_bench.c"]}
-1	0	duplicate-definition			bench_open	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_bench.c","systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c"]}
-1	0	duplicate-definition			bench_open	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench.c"]}
-1	0	duplicate-definition			bench_open	{"locations":["systems/venue/staff/labourwatch/tests/labourwatch_bench.c","systems/venue/staff/shifts/tests/shifts_bench.c"]}
-1	0	duplicate-definition			bench_outcome	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench_out.c"]}
+1	0	duplicate-definition			bench_open	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
+1	0	duplicate-definition			bench_open	{"locations":["systems/venue/shared/venue_calendar/tests/venue_calendar_bench.c","systems/venue/staff/ask_labour/tests/ask_labour_bench.c"]}
+1	0	duplicate-definition			bench_open	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c","systems/venue/staff/assign/tests/assign_bench.c"]}
+1	0	duplicate-definition			bench_open	{"locations":["systems/venue/staff/contracts/tests/contracts_bench.c","systems/venue/staff/labourwatch/tests/labourwatch_bench.c"]}
 1	0	duplicate-definition			bench_output	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_records.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_records.c"]}
 1	0	duplicate-definition			bench_output	{"locations":["systems/outside/icash/icash_request/tests/icash_request_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c"]}
-1	0	duplicate-definition			bench_output	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_bench.c","systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c"]}
 1	0	duplicate-definition			bench_outputs	{"locations":["systems/money/bank/bank_ask/tests/bank_ask_bench.c","systems/money/bank/cardpay/tests/cardpay_bench.c"]}
 1	0	duplicate-definition			bench_outputs	{"locations":["systems/money/books/ask_lines/tests/ask_lines_bench.c","systems/money/books/bankbook/tests/bankbook_bench.c"]}
 1	0	duplicate-definition			bench_outputs	{"locations":["systems/outside/icash/icash_request/tests/icash_request_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c"]}
 1	0	duplicate-definition			bench_outputs	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
-1	0	duplicate-definition			bench_outputs	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_bench.c","systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c"]}
 1	0	duplicate-definition			bench_parse	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_parse_body	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
-1	0	duplicate-definition			bench_people_image	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_seed.c","systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c"]}
-1	0	duplicate-definition			bench_position	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_seed.c","systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c"]}
+1	0	duplicate-definition			bench_position	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c","systems/venue/staff/assign/tests/assign_bench.c"]}
 1	0	duplicate-definition			bench_preset	{"locations":["systems/money/bank/bank_ask/tests/bank_ask_bench.c","systems/money/bank/cardpay/tests/cardpay_bench.c"]}
 1	0	duplicate-definition			bench_preset	{"locations":["systems/money/books/monthcheck/tests/monthcheck_bench.c","systems/money/books/monthend/tests/monthend_bench.c"]}
 1	0	duplicate-definition			bench_preset	{"locations":["systems/money/money/ledger/tests/ledger_bench.c","systems/money/money/sales/tests/sales_bench.c"]}
 1	0	duplicate-definition			bench_preset	{"locations":["systems/outside/icash/icash_request/tests/icash_request_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c"]}
-1	0	duplicate-definition			bench_put_is	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_bench.c","systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c"]}
-1	0	duplicate-definition			bench_reader	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench.c"]}
+1	0	duplicate-definition			bench_put	{"locations":["systems/venue/staff/contracts/tests/contracts_bench_out.c","systems/venue/staff/labourwatch/tests/labourwatch_bench_world.c"]}
 1	0	duplicate-definition			bench_reason	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
-1	0	duplicate-definition			bench_reason	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench_out.c"]}
+1	0	duplicate-definition			bench_receipts	{"locations":["systems/venue/staff/contracts/tests/contracts_bench_make.c","systems/venue/staff/labourwatch/tests/labourwatch_bench_world.c"]}
 1	0	duplicate-definition			bench_record_at	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_records.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_records.c"]}
 1	0	duplicate-definition			bench_records	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_records.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_records.c"]}
-1	0	duplicate-definition			bench_refold	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/shared/venue_calendar/tests/venue_calendar_bench.c"]}
-1	0	duplicate-definition			bench_refusal	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench_out.c"]}
+1	0	duplicate-definition			bench_refusal	{"locations":["systems/venue/staff/contracts/tests/contracts_bench_out.c","systems/venue/staff/labourwatch/tests/labourwatch_bench.c"]}
 1	0	duplicate-definition			bench_refused	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
-1	0	duplicate-definition			bench_refused	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_bench.c","systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c"]}
 1	0	duplicate-definition			bench_refusing	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_refusing	{"locations":["systems/outside/icash/icash_request/tests/icash_request_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c"]}
-1	0	duplicate-definition			bench_refusing	{"locations":["systems/venue/staff/labourwatch/tests/labourwatch_bench.c","systems/venue/staff/shifts/tests/shifts_bench.c"]}
-1	0	duplicate-definition			bench_rejected	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c","systems/venue/shared/venue_calendar/tests/venue_calendar_bench.c"]}
+1	0	duplicate-definition			bench_rejected	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
 1	0	duplicate-definition			bench_reset	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
-1	0	duplicate-definition			bench_reset	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench.c"]}
 1	0	duplicate-definition			bench_reset_queued	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
-1	0	duplicate-definition			bench_row	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_seed.c","systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c"]}
-1	0	duplicate-definition			bench_row	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench_make.c"]}
-1	0	duplicate-definition			bench_scene	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench.c"]}
-1	0	duplicate-definition			bench_scene	{"locations":["systems/venue/staff/labourwatch/tests/labourwatch_bench_world.c","systems/venue/staff/shifts/tests/shifts_bench.c"]}
-1	0	duplicate-definition			bench_seconds	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench.c"]}
+1	0	duplicate-definition			bench_role	{"locations":["systems/venue/staff/contracts/tests/contracts_bench_out.c","systems/venue/staff/labourwatch/tests/labourwatch_bench_world.c"]}
+1	0	duplicate-definition			bench_row	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c","systems/venue/staff/assign/tests/assign_bench.c"]}
+1	0	duplicate-definition			bench_scene	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_seed.c","systems/venue/staff/assign/tests/assign_bench.c"]}
+1	0	duplicate-definition			bench_scene	{"locations":["systems/venue/staff/contracts/tests/contracts_bench.c","systems/venue/staff/labourwatch/tests/labourwatch_bench_world.c"]}
 1	0	duplicate-definition			bench_seed_row	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
 1	0	duplicate-definition			bench_send	{"locations":["systems/money/bank/bank_ask/tests/bank_ask_bench.c","systems/money/bank/cardpay/tests/cardpay_bench.c"]}
 1	0	duplicate-definition			bench_send	{"locations":["systems/money/books/ask_lines/tests/ask_lines_bench.c","systems/money/books/bankbook/tests/bankbook_bench.c"]}
-1	0	duplicate-definition			bench_send	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_bench.c","systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c"]}
 1	0	duplicate-definition			bench_set_blob	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_set_config	{"locations":["systems/outside/viva/viva_parse/tests/viva_parse_bench.c","systems/outside/viva/viva_request/tests/viva_request_bench.c"]}
-1	0	duplicate-definition			bench_shift	{"locations":["systems/venue/staff/assign/tests/assign_bench.c","systems/venue/staff/contracts/tests/contracts_bench.c"]}
-1	0	duplicate-definition			bench_silent	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_bench.c","systems/venue/staff/ask_shifts/tests/ask_shifts_bench.c"]}
+1	0	duplicate-definition			bench_shift	{"locations":["systems/venue/staff/contracts/tests/contracts_bench.c","systems/venue/staff/labourwatch/tests/labourwatch_bench_world.c"]}
 1	0	duplicate-definition			bench_start	{"locations":["systems/outside/icash/icash_request/tests/icash_request_bench.c","systems/outside/icash/icash_sync/tests/icash_sync_bench.c"]}
 1	0	duplicate-definition			bench_statement	{"locations":["systems/money/books/ask_lines/tests/ask_lines_bench.c","systems/money/books/bankbook/tests/bankbook_build.c"]}
 1	0	duplicate-definition			bench_step_outputs	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench_records.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench_records.c"]}
+1	0	duplicate-definition			bench_summarised	{"locations":["systems/venue/staff/contracts/tests/contracts_bench_make.c","systems/venue/staff/labourwatch/tests/labourwatch_bench_world.c"]}
 1	0	duplicate-definition			bench_table	{"locations":["systems/venue/reservations/resv/tests/resv_bench.c","systems/venue/reservations/resv_change/tests/resv_change_bench.c"]}
-1	0	duplicate-definition			bench_text	{"locations":["systems/venue/reservations/resv/tests/resv_bench_change.c","systems/venue/shared/venue_calendar/tests/venue_calendar_bench.c"]}
 1	0	duplicate-definition			bench_tick	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
-1	0	duplicate-definition			bench_tick	{"locations":["systems/venue/staff/labourwatch/tests/labourwatch_bench.c","systems/venue/staff/shifts/tests/shifts_bench.c"]}
-1	0	duplicate-definition			bench_tick_us	{"locations":["systems/venue/staff/labourwatch/tests/labourwatch_bench.c","systems/venue/staff/shifts/tests/shifts_bench.c"]}
 1	0	duplicate-definition			bench_walk	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_want	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			direct_fold	{"locations":["systems/money/money/ledger/tests/ledger_direct.c","systems/money/money/sales/tests/sales_direct.c"]}
@@ -689,7 +671,6 @@
 1	0	duplicate-definition			fuzz_byte	{"locations":["systems/money/books/view_devices/tests/view_devices_fuzz_seed.c","systems/money/books/view_export/tests/view_export_fuzz_seed.c"]}
 1	0	duplicate-definition			fuzz_byte	{"locations":["systems/money/books/view_lines/tests/view_lines_fuzz_seed.c","systems/money/books/view_match/tests/view_match_fuzz_seed.c","systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c"]}
 1	0	duplicate-definition			fuzz_check_reads	{"locations":["systems/outside/shared/outside_money/tests/outside_money_fuzz_check.c","systems/outside/shared/outside_venue/tests/outside_venue_fuzz_check.c"]}
-1	0	duplicate-definition			fuzz_deliver	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_fuzz_state.c","systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz_state.c"]}
 1	0	duplicate-definition			fuzz_document	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_fuzz_doc.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_fuzz_doc.c"]}
 1	0	duplicate-definition			fuzz_extreme	{"locations":["systems/outside/shared/outside_money/tests/outside_money_fuzz_build.c","systems/outside/shared/outside_venue/tests/outside_venue_fuzz_build.c"]}
 1	0	duplicate-definition			fuzz_fold_record	{"locations":["systems/venue/reservations/resv/tests/resv_fuzz_records.c","systems/venue/reservations/resv_change/tests/resv_change_fuzz_records.c"]}
@@ -700,12 +681,10 @@
 1	0	duplicate-definition			fuzz_outputs	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_fuzz_host.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_fuzz_host.c"]}
 1	0	duplicate-definition			fuzz_pick	{"locations":["systems/money/books/view_devices/tests/view_devices_fuzz_seed.c","systems/money/books/view_export/tests/view_export_fuzz_seed.c"]}
 1	0	duplicate-definition			fuzz_pick	{"locations":["systems/money/books/view_lines/tests/view_lines_fuzz_seed.c","systems/money/books/view_match/tests/view_match_fuzz_seed.c","systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c"]}
-1	0	duplicate-definition			fuzz_prepare	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_fuzz_state.c","systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz_state.c"]}
 1	0	duplicate-definition			fuzz_require	{"locations":["systems/money/books/monthcheck/tests/monthcheck_fuzz_stored.c","systems/money/books/monthend/tests/monthend_fuzz_world.c"]}
 1	0	duplicate-definition			fuzz_require	{"locations":["systems/money/books/planner/tests/planner_fuzz_model.c","systems/money/books/recon/tests/recon_fuzz_check.c"]}
 1	0	duplicate-definition			fuzz_require	{"locations":["systems/outside/shared/outside_money/tests/outside_money_fuzz_check.c","systems/outside/shared/outside_venue/tests/outside_venue_fuzz_check.c"]}
-1	0	duplicate-definition			fuzz_require	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_fuzz_state.c","systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz_state.c"]}
-1	0	duplicate-definition			fuzz_require	{"locations":["systems/venue/staff/assign/tests/assign_fuzz_records.c","systems/venue/staff/contracts/tests/contracts_fuzz_model.c"]}
+1	0	duplicate-definition			fuzz_require	{"locations":["systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz_state.c","systems/venue/staff/assign/tests/assign_fuzz_records.c"]}
 1	0	duplicate-definition			fuzz_seed_world	{"locations":["systems/money/books/view_devices/tests/view_devices_fuzz_seed.c","systems/money/books/view_export/tests/view_export_fuzz_seed.c"]}
 1	0	duplicate-definition			fuzz_seed_world	{"locations":["systems/money/books/view_match/tests/view_match_fuzz_seed.c","systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c"]}
 1	0	duplicate-definition			fuzz_set_body	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_fuzz_host.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_fuzz_host.c"]}
@@ -715,7 +694,6 @@
 1	0	duplicate-definition			fuzz_step_record	{"locations":["systems/venue/reservations/resv/tests/resv_fuzz_records.c","systems/venue/reservations/resv_change/tests/resv_change_fuzz_records.c"]}
 1	0	duplicate-definition			fuzz_time	{"locations":["systems/venue/reservations/resv/tests/resv_fuzz_records.c","systems/venue/reservations/resv_change/tests/resv_change_fuzz_records.c"]}
 1	0	duplicate-definition			fuzz_u64	{"locations":["systems/venue/reservations/resv/tests/resv_fuzz_records.c","systems/venue/reservations/resv_change/tests/resv_change_fuzz_records.c"]}
-1	0	duplicate-definition			fuzz_u64	{"locations":["systems/venue/staff/labourwatch/tests/labourwatch_fuzz_input.c","systems/venue/staff/shifts/tests/shifts_fuzz_records.c"]}
 1	0	duplicate-definition			fuzz_wide	{"locations":["systems/money/books/view_lines/tests/view_lines_fuzz_seed.c","systems/money/books/view_match/tests/view_match_fuzz_seed.c","systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c"]}
 1	0	duplicate-definition			fuzz_word	{"locations":["systems/money/books/view_lines/tests/view_lines_fuzz_seed.c","systems/money/books/view_match/tests/view_match_fuzz_seed.c","systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c"]}
 1	0	duplicate-definition			fuzz_world_clear	{"locations":["systems/money/invoices/view_files/tests/view_files_fuzz_world.c","systems/money/invoices/view_list/tests/view_list_fuzz_world.c"]}
@@ -754,7 +732,6 @@
 1	0	duplicate-definition			model_chars	{"locations":["systems/money/books/view_lines/tests/view_lines_model_text.c","systems/money/books/view_match/tests/view_match_model_text.c"]}
 1	0	duplicate-definition			model_choose	{"locations":["systems/money/books/ask_lines/tests/ask_lines_model.c","systems/money/books/ask_match/tests/ask_match_model.c"]}
 1	0	duplicate-definition			model_choose	{"locations":["systems/money/money/ask_cash/tests/ask_cash_model_json.c","systems/money/money/ask_money/tests/ask_money_model_json.c"]}
-1	0	duplicate-definition			model_choose	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_model.c","systems/venue/staff/ask_shifts/tests/ask_shifts_model_picks.c"]}
 1	0	duplicate-definition			model_code	{"locations":["systems/money/books/view_lines/tests/view_lines_model_text.c","systems/money/books/view_match/tests/view_match_model_text.c"]}
 1	0	duplicate-definition			model_count	{"locations":["systems/money/books/view_lines/tests/view_lines_model_text.c","systems/money/books/view_match/tests/view_match_model_text.c"]}
 1	0	duplicate-definition			model_currency	{"locations":["systems/money/books/view_lines/tests/view_lines_model_account.c","systems/money/books/view_match/tests/view_match_model_text.c"]}
@@ -762,14 +739,12 @@
 1	0	duplicate-definition			model_eur	{"locations":["systems/money/books/view_lines/tests/view_lines_model_text.c","systems/money/books/view_match/tests/view_match_model_text.c"]}
 1	0	duplicate-definition			model_expect_of	{"locations":["systems/money/books/ask_lines/tests/ask_lines_model.c","systems/money/books/ask_match/tests/ask_match_model.c"]}
 1	0	duplicate-definition			model_expect_of	{"locations":["systems/money/money/ask_cash/tests/ask_cash_model.c","systems/money/money/ask_money/tests/ask_money_model.c"]}
-1	0	duplicate-definition			model_expect_of	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_model_expect.c","systems/venue/staff/ask_shifts/tests/ask_shifts_model.c"]}
 1	0	duplicate-definition			model_fail	{"locations":["systems/money/books/ask_lines/tests/ask_lines_model.c","systems/money/books/ask_match/tests/ask_match_model.c"]}
 1	0	duplicate-definition			model_find	{"locations":["systems/venue/feedback/feedback_view/tests/feedback_view_model_basic.c","systems/venue/feedback/requests/tests/requests_model.c"]}
 1	0	duplicate-definition			model_fold	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_fuzz_model.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_fuzz_model.c"]}
 1	0	duplicate-definition			model_given	{"locations":["systems/money/books/ask_lines/tests/ask_lines_model.c","systems/money/books/ask_match/tests/ask_match_model.c"]}
 1	0	duplicate-definition			model_json	{"locations":["systems/money/books/ask_lines/tests/ask_lines_model.c","systems/money/books/ask_match/tests/ask_match_model.c"]}
 1	0	duplicate-definition			model_json	{"locations":["systems/money/money/ask_cash/tests/ask_cash_model_json.c","systems/money/money/ask_money/tests/ask_money_model_json.c"]}
-1	0	duplicate-definition			model_json	{"locations":["systems/venue/staff/ask_labour/tests/ask_labour_model_json.c","systems/venue/staff/ask_shifts/tests/ask_shifts_model_picks.c"]}
 1	0	duplicate-definition			model_label	{"locations":["systems/money/books/view_lines/tests/view_lines_model_account.c","systems/money/books/view_match/tests/view_match_model_text.c"]}
 1	0	duplicate-definition			model_length	{"locations":["systems/money/books/view_lines/tests/view_lines_model_text.c","systems/money/books/view_match/tests/view_match_model_text.c"]}
 1	0	duplicate-definition			model_magnitude	{"locations":["systems/money/books/view_lines/tests/view_lines_model_text.c","systems/money/books/view_match/tests/view_match_model_text.c"]}
@@ -1389,6 +1364,7 @@
 1	22	function-length	//systems/venue/people/people:model	systems/venue/people/people/tests/people_expect_caller.c	add_caller	{"limit":20}
 1	21	function-length	//systems/venue/reservations/resv_change:model	systems/venue/reservations/resv_change/tests/resv_change_fuzz_records.c	book_record	{"limit":20}
 1	22	function-length	//systems/venue/shared/venue_calendar:model	systems/venue/shared/venue_calendar/tests/venue_calendar_model.c	apply_brand	{"limit":20}
+1	23	function-length	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model.c	model_expect_of	{"limit":20}
 1	22	function-length	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model_rest.c	model_set_position	{"limit":20}
 1	23	function-length	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model_rest.c	set_defaults	{"limit":20}
 1	24	function-length	//systems/venue/staff/assign:model	systems/venue/staff/assign/tests/assign_fuzz_put.c	assign_reason	{"limit":20}
@@ -1964,30 +1940,6 @@
 1	0	indirect-cycle-possible	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_tools.c	ask_labour_set_contract	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_labour_set_contract","ask_labour_emit_staff_contracts_put","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
 1	0	indirect-cycle-possible	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_tools.c	ask_labour_set_role	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_labour_set_role","ask_labour_emit_staff_contracts_put_role","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
 1	0	indirect-cycle-possible	//systems/venue/staff/ask_labour:ask_labour	systems/venue/staff/ask_labour/src/ask_labour_tools.c	ask_labour_set_role	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_labour_set_role","ask_labour_emit_staff_contracts_put_role","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_add.c	ask_shifts_add_shift	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_add_shift","ask_shifts_send_shift","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_add.c	ask_shifts_add_shift	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_add_shift","ask_shifts_send_shift","ask_shifts_emit_staff_shifts_add","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_add.c	ask_shifts_remove_shift	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_remove_shift","ask_shifts_send_key","ask_shifts_emit_staff_shifts_remove","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_add.c	ask_shifts_remove_shift	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_remove_shift","ask_shifts_send_key","ask_shifts_emit_staff_shifts_remove","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_assign.c	ask_shifts_assign_shift	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_assign_shift","ask_shifts_send_shift","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_assign.c	ask_shifts_assign_shift	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_assign_shift","ask_shifts_send_shift","ask_shifts_emit_staff_shifts_add","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_assign.c	ask_shifts_unassign_shift	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_unassign_shift","ask_shifts_send_key","ask_shifts_emit_staff_shifts_remove","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_assign.c	ask_shifts_unassign_shift	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_unassign_shift","ask_shifts_send_key","ask_shifts_emit_staff_shifts_remove","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_defaults.c	ask_shifts_list_default_shifts	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_list_default_shifts","ask_shifts_read","ask_shifts_answer","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_defaults.c	ask_shifts_list_default_shifts	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_list_default_shifts","ask_shifts_read","ask_shifts_answer","ask_shifts_emit_staff_answered_shifts","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_defaults.c	ask_shifts_set_default_shifts	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_set_default_shifts","ask_shifts_send_defaults","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_defaults.c	ask_shifts_set_default_shifts	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_set_default_shifts","ask_shifts_send_defaults","ask_shifts_emit_staff_shifts_put_defaults","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_glue.c	ask_shifts_thunk_call_asked	{"caller":"ask_shifts_on_call_asked","caller_file":"systems/venue/staff/ask_shifts/src/ask_shifts_on.c","path":["ask_shifts_thunk_call_asked","ask_shifts_on_call_asked"],"sites":["systems/venue/staff/ask_shifts/src/ask_shifts_on.c pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_glue.c	ask_shifts_thunk_call_asked	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_thunk_call_asked","ask_shifts_on_call_asked","ask_shifts_broken","ask_shifts_answer","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_glue.c	ask_shifts_thunk_call_asked	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_thunk_call_asked","ask_shifts_on_call_asked","ask_shifts_broken","ask_shifts_answer","ask_shifts_emit_staff_answered_shifts","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_glue.c	ask_shifts_thunk_call_asked	{"caller":"ev_scratch","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_thunk_call_asked","ask_shifts_on_call_asked","ev_scratch"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_list.c	ask_shifts_list_positions	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_list_positions","ask_shifts_read","ask_shifts_answer","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_list.c	ask_shifts_list_positions	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_list_positions","ask_shifts_read","ask_shifts_answer","ask_shifts_emit_staff_answered_shifts","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_list.c	ask_shifts_list_shifts	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_list_shifts","ask_shifts_read","ask_shifts_answer","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_list.c	ask_shifts_list_shifts	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_list_shifts","ask_shifts_read","ask_shifts_answer","ask_shifts_emit_staff_answered_shifts","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_list.c	ask_shifts_my_shifts	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_my_shifts","ask_shifts_read","ask_shifts_answer","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_list.c	ask_shifts_my_shifts	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_my_shifts","ask_shifts_read","ask_shifts_answer","ask_shifts_emit_staff_answered_shifts","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_position.c	ask_shifts_set_position	{"caller":"ev_commit","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_set_position","ask_shifts_emit_staff_shifts_put_position","ev_commit"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
-1	0	indirect-cycle-possible	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_position.c	ask_shifts_set_position	{"caller":"ev_reserve","caller_file":"lib/rt/evcontract/evcontract.h","path":["ask_shifts_set_position","ask_shifts_emit_staff_shifts_put_position","ev_reserve"],"sites":["lib/rt/evcontract/evcontract.h pointer"]}
 1	0	indirect-cycle-possible	//systems/venue/staff/view_report:view_report	systems/venue/staff/view_report/src/view_report_person.c	take_shift	{"caller":"view_report_each_shift","caller_file":"systems/venue/staff/view_report/src/view_report_shifts.c","path":["take_shift","open_week","put_week_line","view_report_week_totals","view_report_each_shift"],"sites":["systems/venue/staff/view_report/src/view_report_shifts.c pointer"]}
 1	0	indirect-untyped-fallback		apps/demo/exit/bench/bench_disk.c	bench_file_bytes	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
 1	0	indirect-untyped-fallback		apps/demo/exit/bench/bench_disk.c	bench_now_ns	{"reason":"apps/demo/exit/tests/exit_walk.c: a cast the scanner could not type","site":"pointer"}
@@ -2116,8 +2068,6 @@
 1	0	indirect-untyped-fallback		systems/venue/staff/ask_labour/tests/ask_labour_bench.c	bench_direct	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
 1	0	indirect-untyped-fallback		systems/venue/staff/ask_labour/tests/ask_labour_fuzz_state.c	fold_into	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
 1	0	indirect-untyped-fallback		systems/venue/staff/ask_labour/tests/ask_labour_model_json.c	model_json	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/venue/staff/ask_shifts/src/ask_shifts_on.c	ask_shifts_on_call_asked	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
-1	0	indirect-untyped-fallback		systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz_state.c	fold_into	{"reason":"systems/venue/shared/venue_money/src/venue_money_fold.c: a cast the scanner could not type","site":"pointer"}
 1	185	line-length	//apps/club/clubd:kit	lib/io/posix_listen/posix_listen.h		{"limit":160}
 1	185	line-length	//apps/demo/root:kit	lib/io/posix_listen/posix_listen.h		{"limit":160}
 1	165	line-length	//lib/drv/blobs:blobs	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
@@ -5140,6 +5090,7 @@
 1	0	side-effect-in-condition	//systems/club/staff/shifts:shifts	systems/club/staff/shifts/src/shifts_walk.c		{}
 2	0	side-effect-in-condition	//systems/front/notify/notify_view:bench	systems/front/notify/notify_view/tests/notify_view_bench.c		{}
 1	0	side-effect-in-condition	//systems/front/notify/notify_view:model	systems/front/notify/notify_view/tests/notify_view_model_text.c		{}
+1	0	side-effect-in-condition	//systems/front/system:golden	systems/front/system/tests/golden_rows.c		{}
 1	0	side-effect-in-condition	//systems/money/bank/payreq:bench	systems/money/bank/payreq/tests/payreq_direct.c		{}
 1	0	side-effect-in-condition	//systems/money/bank/payreq:model	systems/money/bank/payreq/tests/payreq_fuzz_input.c		{}
 1	0	side-effect-in-condition	//systems/money/bank/view_card:model	systems/money/bank/view_card/tests/view_card_model.c		{}
@@ -6559,6 +6510,7 @@
 3	0	unchecked-narrowing-cast	//systems/front/shared/front_people:bench	systems/front/shared/front_people/tests/front_people_bench.c		{"cast":"narrowing","source":"unsigned int","target":"char"}
 3	0	unchecked-narrowing-cast	//systems/front/shared/front_people:bench	systems/front/shared/front_people/tests/front_people_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 3	0	unchecked-narrowing-cast	//systems/front/shared/front_people:bench	systems/front/shared/front_people/tests/front_people_bench.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
+1	0	unchecked-narrowing-cast	//systems/front/system:golden	systems/front/system/tests/golden_rows.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/front/system:rig	systems/front/system/tests/front_rig.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/front/system:rig	systems/front/system/tests/front_standin.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/bank/bank_ask:bank_ask	systems/money/bank/bank_ask/src/bank_ask_card.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
@@ -8027,19 +7979,4 @@
 1	0	union-not-allowed	//systems/club/viva/vivawire:vivawire	lib/rt/ev/ev.h		{}
 1	0	union-not-allowed	//systems/money/bank/wallet:model	systems/money/bank/wallet/tests/wallet_model_fold.c		{}
 1	0	union-not-allowed	//systems/money/books/monthend:model	systems/money/books/monthend/tests/monthend_fuzz.h		{}
-1	0	unit-not-scanned	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_keys.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/front/system:front_table_golden_test	systems/front/system/tests/front_table_golden_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/front/system:front_table_shape_test	systems/front/system/tests/front_table_shape_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/front/system:golden	systems/front/system/tests/golden_rows.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/money/bank/catalog:bank_table_test	systems/money/bank/catalog/tests/bank_table_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/money/books/catalog:books_table_test	systems/money/books/catalog/tests/books_table_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/money/invoices/catalog:invoices_table_test	systems/money/invoices/catalog/tests/invoices_table_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/money/money/catalog:money_table_test	systems/money/money/catalog/tests/money_table_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/money/pos/catalog:pos_table_test	systems/money/pos/catalog/tests/pos_table_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/outside/sync/catalog:sync_table_test	systems/outside/sync/catalog/tests/sync_table_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/venue/calendar/catalog:calendar_table_test	systems/venue/calendar/catalog/tests/calendar_table_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/venue/feedback/catalog:feedback_table_test	systems/venue/feedback/catalog/tests/feedback_table_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/venue/people/catalog:people_table_test	systems/venue/people/catalog/tests/people_table_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/venue/reservations/catalog:reservations_table_test	systems/venue/reservations/catalog/tests/reservations_table_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
-1	0	unit-not-scanned	//systems/venue/staff/catalog:staff_table_test	systems/venue/staff/catalog/tests/staff_table_test.c		{"detail":"structure_scan: ScanError: clang failed with status 1"}
 1	0	variadic-definition	//systems/money/money/view_cash_books:model	systems/money/money/view_cash_books/tests/view_cash_books_model.c	model_put	{"type":"unsigned_long ( char * , unsigned_long , char * , ... )"}

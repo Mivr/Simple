@@ -77,9 +77,15 @@ baseline="${DEBTCHECK_BASELINE:-$root/tools/debt/baseline.tsv}"
 [ -f "$baseline" ] || stop "no baseline at $baseline"
 
 cd "$root" || stop "cannot enter $root"
+report="$(mktemp "${TMPDIR:-/tmp}/debtcheck.XXXXXX")" || stop "cannot make a temporary file"
+trap 'rm -f -- "$report"' EXIT
 RIGOR_GATE_DIR="$gate" RIGOR_CLANG="$clang" RIGOR_SYSROOT="$sysroot" RIGOR_MBEDTLS="$mbedtls" \
-    bash "$gate/tools/debt.sh" --cell "${DEBTCHECK_CELL:-simple}" --baseline "$baseline" "${packages[@]}"
+    bash "$gate/tools/debt.sh" --cell "${DEBTCHECK_CELL:-simple}" --baseline "$baseline" "${packages[@]}" > "$report"
 status=$?
+cat "$report"
+if grep -qE '^(count	)?unit-not-scanned	' "$report"; then
+    stop "a source did not scan (unit-not-scanned): the result is not valid"
+fi
 if [ "$status" -eq 0 ]; then
     echo "debtcheck: no finding beyond the baseline"
 elif [ "$status" -eq 1 ]; then

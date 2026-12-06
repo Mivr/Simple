@@ -11,7 +11,7 @@ that moves to another line keeps its key. The list only shrinks.
 - Only to remove keys (a task fixed findings, so the list shrinks), or at a ruling of the owner that names the keys.
 - Never to accept new debt silently: a finding that a task adds is fixed in that task, not written into this file. A diff of the
   file that adds a key or raises a count or a value is refused in review.
-- The file committed with T702a is a placeholder written at wave5 7ba2372e; the lead rewrites it at the merge of T702a.
+- The file committed with T702a is a placeholder written at wave5 f8db1b62; the lead rewrites it at the merge of T702a.
 
 ## What the ratchet cannot see
 `debtcheck.sh` runs the gate on the touched packages only, so a rule across targets sees only the targets of that run:
