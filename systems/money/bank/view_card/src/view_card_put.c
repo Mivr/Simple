@@ -3,16 +3,17 @@
 
 #include "systems/money/bank/view_card/src/view_card_glue.h"
 
+_Static_assert(VIEW_CARD_KEY_NUMBER == BANK_LINES_KEY_NUMBER && VIEW_CARD_KEY_OFFSET == BANK_LINES_KEY_OFFSET &&
+                   VIEW_CARD_KEY_ID == BANK_LINES_KEY_ID,
+               "the keys of the shared helper are the view's");
+_Static_assert(VIEW_CARD_TEXT_BUDGET == BANK_LINES_TEXT_BUDGET && VIEW_CARD_NOT_SHOWN_RESERVE == BANK_LINES_NOT_SHOWN_RESERVE &&
+                   VIEW_CARD_LAST_DAY == BANK_LINES_LAST_DAY && VIEW_CARD_UTC_OFFSET_S == BANK_LINES_UTC_OFFSET_S,
+               "the limits of the shared helper are the view's");
+
 enum { SECONDS_DAY = 86400, DAYS_WEEK = 7, WEEKDAY_SHORT = 3 };
 
 static const char *const view_card_weekdays[DAYS_WEEK] = {"Thursday", "Friday",  "Saturday", "Sunday",
                                                           "Monday",   "Tuesday", "Wednesday"};
-
-int64_t view_card_clamped_moment(int64_t utc) {
-    int64_t last = (int64_t)VIEW_CARD_LAST_DAY * SECONDS_DAY;
-    if (utc < 0) return 0;
-    return utc > last ? last : utc;
-}
 
 void view_card_put_weekday(rows *builder, int32_t night, bool full_name) {
     const char *name = view_card_weekdays[((night % DAYS_WEEK) + DAYS_WEEK) % DAYS_WEEK];
@@ -34,15 +35,4 @@ void view_card_put_money(rows *builder, int64_t cents, uint16_t currency) {
 void view_card_put_signed_money(rows *builder, int64_t cents, uint16_t currency) {
     if (cents >= 0) rows_literal(builder, "+");
     view_card_put_money(builder, cents, currency);
-}
-
-void view_card_put_not_shown(rows *builder, uint64_t not_shown, uint64_t next_offset) {
-    rows_unsigned(builder, VIEW_CARD_KEY_NUMBER, not_shown);
-    rows_literal(builder, " more not shown; call again with offset ");
-    rows_unsigned(builder, VIEW_CARD_KEY_OFFSET, next_offset);
-    rows_literal(builder, ".\n");
-}
-
-uint32_t view_card_limit(uint32_t start) {
-    return start + VIEW_CARD_TEXT_BUDGET - VIEW_CARD_NOT_SHOWN_RESERVE;
 }

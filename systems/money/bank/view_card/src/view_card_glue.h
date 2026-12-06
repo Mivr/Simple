@@ -9,6 +9,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/words/words.h"
+#include "systems/money/bank/bank_lines/bank_lines.h"
 #include "systems/money/bank/view_card/view_card.h"
 
 typedef struct {
@@ -63,20 +64,14 @@ void view_card_on_answered(const ev_view *view, const ev_head *head, const bank_
 view_card_plan view_card_plan_for(const view_card_subject *subject, uint32_t tail_bytes);
 int32_t view_card_tonight_of(int64_t time_us);
 
-int64_t view_card_clamped_moment(int64_t utc);
-int64_t view_card_sum(int64_t first, int64_t second);
 int64_t view_card_sub(int64_t first, int64_t second);
 int64_t view_card_negated(int64_t value);
 void view_card_put_weekday(rows *builder, int32_t night, bool full_name);
 void view_card_put_night(rows *builder, int32_t night);
 void view_card_put_money(rows *builder, int64_t cents, uint16_t currency);
 void view_card_put_signed_money(rows *builder, int64_t cents, uint16_t currency);
-void view_card_put_uuid(rows *builder, const uint8_t identity[BANK_ID_BYTES]);
-void view_card_put_account(rows *builder, const uint8_t account[BANK_ID_BYTES]);
 void view_card_put_text_or_dash(rows *builder, uint8_t key, core_str_t value);
 void view_card_put_difference(rows *builder, int64_t difference, bool sentence);
-void view_card_put_not_shown(rows *builder, uint64_t not_shown, uint64_t next_offset);
-uint32_t view_card_limit(uint32_t start);
 uint32_t view_card_budget_after(uint32_t limit, uint32_t first, uint32_t second);
 
 void view_card_fill_card(rows *builder, const void *subject);

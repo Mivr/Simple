@@ -31,14 +31,14 @@ static void view_card_put_balance(rows *builder, const bank_wallet_balance *bala
         view_card_put_money(builder, balance->overdraft_cents, balance->currency);
     }
     rows_literal(builder, "; as of ");
-    words_put_time(builder, VIEW_CARD_KEY_TIME, view_card_clamped_moment(balance->changed_utc), VIEW_CARD_UTC_OFFSET_S);
+    words_put_time(builder, VIEW_CARD_KEY_TIME, bank_lines_clamped_moment(balance->changed_utc), VIEW_CARD_UTC_OFFSET_S);
     rows_literal(builder, ".\n");
 }
 
 static void view_card_put_payee_line(rows *builder, const wallet_payee *payee) {
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     rows_literal(builder, "- beneficiary_id ");
-    view_card_put_account(builder, payee->account);
+    bank_lines_put_account(builder, payee->account);
     rows_literal(builder, " | ");
     view_card_put_text_or_dash(builder, VIEW_CARD_KEY_NAME, wallet_payee_friendly(payee));
     rows_literal(builder, " | ");
@@ -83,7 +83,7 @@ static void view_card_put_book(rows *builder, const view_card_subject *subject) 
     uint32_t start = rows_shown(builder);
     size_t wallet_count = wallet_balances(subject->wallet, scratch->balances, WALLET_WALLETS_CAP);
     size_t payee_count = wallet_payees(subject->wallet, answered->include_archived != 0, scratch->payees, WALLET_PAYEES_CAP);
-    uint32_t room = view_card_budget_after(view_card_limit(start), view_card_txns_bytes(builder, subject, wallet_count), 0);
+    uint32_t room = view_card_budget_after(bank_lines_limit(start), view_card_txns_bytes(builder, subject, wallet_count), 0);
     rows_begin(builder, VIEW_CARD_SHAPE_HEAD);
     rows_literal(builder, "Viva wallet: ");
     words_put_count(builder, VIEW_CARD_KEY_NUMBER, wallet_count, &view_card_wallets);

@@ -2,12 +2,6 @@
 
 #include "systems/money/bank/view_card/src/view_card_glue.h"
 
-int64_t view_card_sum(int64_t first, int64_t second) {
-    if (second > 0 && first > INT64_MAX - second) return INT64_MAX;
-    if (second < 0 && first < INT64_MIN - second) return INT64_MIN;
-    return first + second;
-}
-
 int64_t view_card_sub(int64_t first, int64_t second) {
     if (second < 0 && first > INT64_MAX + second) return INT64_MAX;
     if (second > 0 && first < INT64_MIN + second) return INT64_MIN;

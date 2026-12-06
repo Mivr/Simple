@@ -92,8 +92,8 @@ static view_card_totals view_card_totals_of(const view_card_subject *subject) {
         view_card_pair pair = view_card_pair_at(subject, &walk, night);
         if (pair.viva == NULL && pair.fiscal == NULL) continue;
         totals.nights++;
-        totals.viva_cents = view_card_sum(totals.viva_cents, pair.viva_cents);
-        totals.fiscal_cents = view_card_sum(totals.fiscal_cents, pair.fiscal_cents);
+        totals.viva_cents = bank_lines_sum(totals.viva_cents, pair.viva_cents);
+        totals.fiscal_cents = bank_lines_sum(totals.fiscal_cents, pair.fiscal_cents);
     }
     return totals;
 }

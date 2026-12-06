@@ -60,7 +60,7 @@ The measuring uses `rows_shown`, `rows_restore` and the same fill in both passes
 Every number from the answer is checked in code before it is used (nights and days within 2000..2099, at most 62 nights, so no loop
 runs long and no `to_day + 1` wraps); the match's counts are cut to its arrays; a stored count of a table is cut by the owners'
 selectors; a stored text length is cut to its field (note 20, IBAN 34, names 52); a stored time is clamped to 0..84,005 days before
-it is printed; stored 64-bit sums and differences saturate (`view_card_sum`, `view_card_sub`; a stored difference of `INT64_MIN` prints
+it is printed; stored 64-bit sums and differences saturate (`bank_lines_sum` of the helper library `bank_lines`, `view_card_sub`; a stored difference of `INT64_MIN` prints
 as `INT64_MAX` on the "receipts have" side, one cent short of its true size: only a stored record can hold it); the budget
 arithmetic cannot wrap (`view_card_budget_after`).
 

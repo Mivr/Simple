@@ -12,6 +12,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/view/words:words",
+        "//systems/money/bank/bank_lines:bank_lines",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/bank/cardpay:cardpay",
         "//systems/money/bank/catalog:catalog",
@@ -123,6 +124,7 @@ c_library(
         "//systems/money/shared/money_bank:money_bank",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
     ],
+    visibility = ["PUBLIC"],
 )
 
 c_fuzz(

@@ -12,7 +12,7 @@ static void view_card_put_side(rows *builder, const char *read_up_to, const char
         return;
     }
     rows_literal(builder, read_up_to);
-    words_put_time(builder, VIEW_CARD_KEY_TIME, view_card_clamped_moment(up_to_utc), VIEW_CARD_UTC_OFFSET_S);
+    words_put_time(builder, VIEW_CARD_KEY_TIME, bank_lines_clamped_moment(up_to_utc), VIEW_CARD_UTC_OFFSET_S);
 }
 
 static void view_card_put_state(rows *builder, const view_card_subject *subject, const cardpay_match *match) {
