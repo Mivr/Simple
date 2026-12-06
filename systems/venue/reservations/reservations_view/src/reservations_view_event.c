@@ -10,7 +10,7 @@ static bool reservations_view_known(const venue_calendar_entry *entry) {
 void reservations_view_put_event(rows *builder, const reservations_view_subject *subject, const uint8_t event[16]) {
     const venue_calendar_entry *entry = venue_calendar_event(subject->calendar, event);
     core_str_t name;
-    reservations_view_put_uuid(builder, RESERVATIONS_VIEW_KEY_EVENT, event);
+    words_put_uuid(builder, RESERVATIONS_VIEW_KEY_EVENT, event);
     if (!reservations_view_known(entry)) {
         rows_literal(builder, " (not in the calendar)");
         return;

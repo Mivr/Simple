@@ -23,17 +23,17 @@ static contracts_range view_records_period_of(const view_records_subject *subjec
 
 void view_records_put_finding_when(rows *builder, const view_records_subject *subject, const contracts_finding *finding) {
     if (view_records_month_rule(finding->rule)) {
-        view_records_put_month(builder, finding->night);
+        words_put_month(builder, VIEW_RECORDS_KEY_DAY, finding->night);
     } else if (view_records_period_rule(finding->rule)) {
         contracts_range range = view_records_period_of(subject, finding);
         rows_literal(builder, "period ");
-        view_records_put_date(builder, range.from_day);
+        words_put_date(builder, VIEW_RECORDS_KEY_DAY, range.from_day);
         rows_literal(builder, " to ");
-        view_records_put_date(builder, range.to_day);
+        words_put_date(builder, VIEW_RECORDS_KEY_DAY, range.to_day);
     } else {
         view_records_put_weekday(builder, finding->night);
         rows_literal(builder, " ");
-        view_records_put_date(builder, finding->night);
+        words_put_date(builder, VIEW_RECORDS_KEY_DAY, finding->night);
     }
     rows_literal(builder, " (rule ");
     rows_unsigned(builder, VIEW_RECORDS_KEY_NUMBER, finding->rule);

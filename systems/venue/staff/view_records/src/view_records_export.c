@@ -91,16 +91,16 @@ void view_records_put_contract_id(view_records_export *part, uint32_t person, in
 }
 
 void view_records_put_minutes(rows *builder, const contracts_minutes *minutes) {
-    view_records_put_hm(builder, minutes->worked);
+    words_put_hours_minutes(builder, VIEW_RECORDS_KEY_TIME, minutes->worked);
     rows_literal(builder, ";");
-    view_records_put_hm(builder, minutes->night);
+    words_put_hours_minutes(builder, VIEW_RECORDS_KEY_TIME, minutes->night);
     rows_literal(builder, ";");
-    view_records_put_hm(builder, minutes->converted);
+    words_put_hours_minutes(builder, VIEW_RECORDS_KEY_TIME, minutes->converted);
 }
 
 static void view_records_put_approved_on(rows *builder, int32_t approved_on) {
     rows_literal(builder, ";");
-    if (approved_on != 0) view_records_put_date(builder, approved_on);
+    if (approved_on != 0) words_put_date(builder, VIEW_RECORDS_KEY_DAY, approved_on);
     rows_literal(builder, "\n");
 }
 
@@ -115,7 +115,7 @@ static void view_records_put_approved_row(view_records_export *part, const staff
     rows_literal(builder, ";");
     view_records_put_contract_id(part, row->person, night);
     rows_literal(builder, ";");
-    view_records_put_date(builder, night);
+    words_put_date(builder, VIEW_RECORDS_KEY_DAY, night);
     rows_literal(builder, ";");
     view_records_put_span(builder, row->start_utc, row->end_utc);
     rows_literal(builder, ";");

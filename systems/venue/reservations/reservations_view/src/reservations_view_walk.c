@@ -26,7 +26,7 @@ uint64_t reservations_view_event_total(const reservations_view_subject *subject,
 
 static void reservations_view_put_line(rows *builder, const reservations_view_subject *subject, const resv_view_row *row) {
     rows_begin(builder, RESERVATIONS_VIEW_SHAPE_LINE);
-    reservations_view_put_uuid(builder, RESERVATIONS_VIEW_KEY_RESERVATION, row->core.reservation);
+    words_put_uuid(builder, RESERVATIONS_VIEW_KEY_RESERVATION, row->core.reservation);
     rows_literal(builder, " | ");
     reservations_view_put_arrival(builder, row->core.arrival_min);
     rows_literal(builder, " | table ");
@@ -46,7 +46,7 @@ static void reservations_view_put_line(rows *builder, const reservations_view_su
 static bool reservations_view_header_fits(reservations_view_walk *walk, const uint8_t event[16], uint64_t total) {
     rows mark = *walk->builder;
     rows_begin(walk->builder, RESERVATIONS_VIEW_SHAPE_HEAD);
-    reservations_view_put_count(walk->builder, total, "reservation", "reservations");
+    words_put_count(walk->builder, RESERVATIONS_VIEW_KEY_COUNT, total, &(words_noun){"reservation", "reservations"});
     rows_literal(walk->builder, " for event ");
     reservations_view_put_event(walk->builder, walk->subject, event);
     rows_literal(walk->builder, ".\n");
@@ -92,8 +92,8 @@ void reservations_view_walk_event(reservations_view_walk *walk, const uint8_t ev
 
 void reservations_view_put_closing(const reservations_view_walk *walk, uint64_t total) {
     if (!walk->stopped) return;
-    reservations_view_put_count(walk->builder, total > walk->resume ? total - walk->resume : 0, "more reservation",
-                                "more reservations");
+    words_put_count(walk->builder, RESERVATIONS_VIEW_KEY_COUNT, total > walk->resume ? total - walk->resume : 0,
+                    &(words_noun){"more reservation", "more reservations"});
     rows_literal(walk->builder, " not shown; call list_reservations with offset ");
     rows_unsigned(walk->builder, RESERVATIONS_VIEW_KEY_OFFSET, walk->resume);
     rows_literal(walk->builder, " and the same other arguments to see them.\n");

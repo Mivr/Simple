@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
@@ -79,12 +80,8 @@ void view_shifts_fill_set_position(rows *builder, const void *subject);
 
 void view_shifts_put_money(rows *builder, int32_t cents);
 void view_shifts_put_minutes(rows *builder, int32_t minutes);
-void view_shifts_put_day(rows *builder, int32_t day);
 void view_shifts_put_dow(rows *builder, int32_t day);
-void view_shifts_put_hm(rows *builder, int64_t utc);
 void view_shifts_put_span(rows *builder, int64_t start_utc, int64_t end_utc);
-void view_shifts_put_uuid(rows *builder, const uint8_t identity[STAFF_ID_BYTES]);
-void view_shifts_put_count(rows *builder, uint64_t count, const char *one, const char *many);
 void view_shifts_put_field(rows *builder, uint8_t key, const char *field, size_t capacity);
 void view_shifts_put_who(rows *builder, const view_shifts_subject *subject, uint32_t person);
 void view_shifts_put_pos(rows *builder, const view_shifts_subject *subject, uint8_t position);

@@ -10,7 +10,7 @@ void view_shifts_fill_list_positions(rows *builder, const void *subject) {
     for (uint8_t number = 1; number <= SHIFTS_POSITIONS_CAP; number++) {
         count += shifts_position_of(view_subject->roster, number) != NULL ? 1u : 0u;
     }
-    view_shifts_put_count(builder, count, "position.", "positions.");
+    words_put_count(builder, VIEW_SHIFTS_KEY_COUNT, count, &(words_noun){"position.", "positions."});
     rows_literal(builder, "\n");
     for (uint8_t number = 1; number <= SHIFTS_POSITIONS_CAP; number++) {
         const shifts_position *position = shifts_position_of(view_subject->roster, number);

@@ -3,12 +3,10 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/staff/ask_shifts/src/ask_shifts_glue.h"
 
-enum { ASK_SHIFTS_UUID_TEXT = 36, ASK_SHIFTS_CANCELLED = 3 };
-
-static const uint8_t ask_shifts_uuid_at[STAFF_ID_BYTES] = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};
-static const char ask_shifts_hex[] = "0123456789abcdef";
+enum { ASK_SHIFTS_CANCELLED = 3 };
 
 core_buf_t *ask_shifts_failure(const ask_shifts_run *run) {
     if (args_failing(run->reader)) return NULL;
@@ -57,13 +55,8 @@ void ask_shifts_put_day(core_buf_t *text, int32_t day) {
 }
 
 void ask_shifts_put_uuid(core_buf_t *text, const uint8_t identity[STAFF_ID_BYTES]) {
-    char shown[ASK_SHIFTS_UUID_TEXT];
-    memset(shown, '-', sizeof shown);
-    for (size_t index = 0; index < STAFF_ID_BYTES; index++) {
-        shown[ask_shifts_uuid_at[index]] = ask_shifts_hex[identity[index] >> 4];
-        shown[ask_shifts_uuid_at[index] + 1u] = ask_shifts_hex[identity[index] & 0x0Fu];
-    }
-    core_buf_put(text, shown, sizeof shown);
+    char shown[WORDS_UUID_BYTES];
+    core_buf_put(text, shown, words_uuid_text(identity, shown, sizeof shown));
 }
 
 void ask_shifts_put_event_name(core_buf_t *text, const shifts_event *event) {

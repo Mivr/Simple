@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 #include "systems/venue/staff/view_records/view_records.h"
 
@@ -70,20 +71,14 @@ void view_records_fill_refused(rows *builder, const void *subject);
 void view_records_fill_approve_refused(rows *builder, const void *subject);
 void view_records_fill_export(rows *builder, const void *subject);
 
-void view_records_put_date(rows *builder, int32_t day);
-void view_records_put_month(rows *builder, int32_t day);
 void view_records_put_weekday(rows *builder, int32_t day);
-void view_records_put_hm(rows *builder, int64_t minutes);
-void view_records_put_clock(rows *builder, int64_t utc);
 void view_records_put_span(rows *builder, int64_t start_utc, int64_t end_utc);
-void view_records_put_count(rows *builder, uint64_t count, const char *one, const char *many);
 void view_records_put_name(rows *builder, const view_records_subject *subject, uint32_t person);
 void view_records_put_person(rows *builder, const view_records_subject *subject, uint32_t person);
 void view_records_put_position(rows *builder, const view_records_subject *subject, uint8_t position);
 void view_records_put_field(rows *builder, const char *field, size_t capacity);
 const char *view_records_kind_word(uint8_t kind);
 const char *view_records_rule_word(uint8_t rule);
-int32_t view_records_clamped_day(int32_t day);
 
 void view_records_put_contract_line(rows *builder, const view_records_subject *subject, const staff_contract *contract);
 void view_records_put_positions_line(rows *builder, const view_records_subject *subject);

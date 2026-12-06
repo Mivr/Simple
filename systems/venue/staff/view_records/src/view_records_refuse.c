@@ -74,7 +74,7 @@ static void view_records_put_overlap(rows *builder, const view_records_subject *
     rows_literal(builder, " already has contract ");
     rows_unsigned(builder, VIEW_RECORDS_KEY_NUMBER, event->shifts);
     rows_literal(builder, " on ");
-    view_records_put_date(builder, event->month_day);
+    words_put_date(builder, VIEW_RECORDS_KEY_DAY, event->month_day);
     rows_literal(builder, "; end it first. Nothing changed.\n");
 }
 

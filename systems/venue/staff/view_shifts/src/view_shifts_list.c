@@ -18,7 +18,7 @@ static void view_shifts_put_totals(rows *builder, const view_shifts_subject *sub
         for (size_t line = 0; line < count; line++) open += subject->scratch->view[line].person == 0u ? 1u : 0u;
     }
     rows_literal(builder, ", ");
-    view_shifts_put_count(builder, shifts, "shift", "shifts");
+    words_put_count(builder, VIEW_SHIFTS_KEY_COUNT, shifts, &(words_noun){"shift", "shifts"});
     rows_literal(builder, ", ");
     rows_unsigned(builder, VIEW_SHIFTS_KEY_COUNT, open);
     rows_literal(builder, " open.\n");
@@ -38,12 +38,12 @@ static void view_shifts_put_listing(rows *builder, const view_shifts_subject *su
 
 static void view_shifts_put_range_title(rows *builder, size_t total, const view_shifts_span *span) {
     rows_begin(builder, VIEW_SHIFTS_SHAPE_HEAD);
-    view_shifts_put_count(builder, total, "event", "events");
+    words_put_count(builder, VIEW_SHIFTS_KEY_COUNT, total, &(words_noun){"event", "events"});
     rows_literal(builder, span->one_night ? " on " : " from ");
-    view_shifts_put_day(builder, span->from_night);
+    words_put_date(builder, VIEW_SHIFTS_KEY_DAY, span->from_night);
     if (span->one_night) return;
     rows_literal(builder, " to ");
-    view_shifts_put_day(builder, span->to_night);
+    words_put_date(builder, VIEW_SHIFTS_KEY_DAY, span->to_night);
 }
 
 static view_shifts_span view_shifts_default_week(const view_shifts_subject *subject, view_shifts_span span) {

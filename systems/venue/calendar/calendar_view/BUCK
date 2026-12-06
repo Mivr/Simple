@@ -12,6 +12,7 @@ c_library(
         "//lib/view/rows:rows",
     ],
     exported_deps = [
+        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/shared/venue_calendar:venue_calendar",

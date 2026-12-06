@@ -23,7 +23,7 @@ static void view_records_put_shift_row(view_records_export *part, const shifts_p
     rows_literal(builder, ";");
     view_records_put_contract_id(part, item->shift.person, night);
     rows_literal(builder, ";");
-    view_records_put_date(builder, night);
+    words_put_date(builder, VIEW_RECORDS_KEY_DAY, night);
     rows_literal(builder, ";");
     view_records_put_span(builder, item->shift.start_utc, item->shift.end_utc);
     rows_literal(builder, (item->shift.flags & STAFF_ROW_TIMES_FIXED) != 0 ? ";yes;" : ";planned;");
@@ -96,9 +96,9 @@ static void view_records_put_period_head(view_records_export *part, const staff_
     rows_literal(builder, ";");
     rows_unsigned(builder, VIEW_RECORDS_KEY_NUMBER, contract->contract);
     rows_literal(builder, ";");
-    view_records_put_date(builder, range->from_day);
+    words_put_date(builder, VIEW_RECORDS_KEY_DAY, range->from_day);
     rows_literal(builder, ";");
-    view_records_put_date(builder, range->to_day);
+    words_put_date(builder, VIEW_RECORDS_KEY_DAY, range->to_day);
     rows_literal(builder, ";");
 }
 
@@ -109,11 +109,11 @@ static void view_records_put_period_row(view_records_export *part, const staff_c
     int64_t norm = contracts_norm_minutes(contract, range->from_day, range->to_day);
     view_records_period_sums(part->subject, contract, range, &sums);
     view_records_put_period_head(part, contract, range);
-    view_records_put_hm(builder, norm);
+    words_put_hours_minutes(builder, VIEW_RECORDS_KEY_TIME, norm);
     rows_literal(builder, ";");
     view_records_put_minutes(builder, &sums);
     rows_literal(builder, ";");
-    view_records_put_hm(builder, (int64_t)sums.converted - norm);
+    words_put_hours_minutes(builder, VIEW_RECORDS_KEY_TIME, (int64_t)sums.converted - norm);
     rows_literal(builder, ";");
     view_records_put_rule_names(builder, part->subject, contract->person, range);
     rows_literal(builder, "\n");
