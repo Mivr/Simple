@@ -8,16 +8,20 @@
 enum {
     COMPARED_IN_CLUB = 7,
     DERIVED_IN_CLUB = 3,
-    STARTING_IN_CLUB = 26,
-    SELECTORS_IN_CLUB = 36,
+    STARTING_IN_CLUB = 50,
+    NOT_COMPARED_IN_CLUB = 30,
+    SELECTORS_IN_CLUB = 90,
     VENUE_SELECTORS = 24,
+    FRONT_SELECTORS = 12,
+    MONEY_SELECTORS = 31,
+    OUTSIDE_SELECTORS = 23,
     VENUE_PRINTABLE = 8,
     FRONT_PRINTABLE = 2
 };
 
 typedef struct {
-    size_t by_class[DUMP_NEW_STARTING_EMPTY + 1];
-    size_t seen[32];
+    size_t by_class[DUMP_NEW_NOT_COMPARED_YET + 1];
+    size_t seen[64];
     size_t total;
     size_t unknown;
 } tally;
@@ -56,6 +60,7 @@ static void t_every_selector_is_classified(ctest_t *test) {
     CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_COMPARED], COMPARED_IN_CLUB);
     CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_DERIVED], DERIVED_IN_CLUB);
     CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_STARTING_EMPTY], STARTING_IN_CLUB);
+    CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_NOT_COMPARED_YET], NOT_COMPARED_IN_CLUB);
 }
 
 typedef struct {
@@ -111,7 +116,7 @@ static void t_every_front_selector_is_classified_and_has_a_printer(ctest_t *test
     dumpkit_set_families(DUMP_NEW_NOTIFY);
     CHECK_EQ_I64(test, dumpkit_dump_new(&report), DUMP_NEW_OK);
     CHECK(test, dump_new_walk(dumpkit_replay(), &club_application, count_front, &found));
-    CHECK_EQ_U64(test, found.venue, SELECTORS_IN_CLUB - VENUE_SELECTORS);
+    CHECK_EQ_U64(test, found.venue, FRONT_SELECTORS);
     CHECK_EQ_U64(test, found.classed, found.venue);
     CHECK_EQ_U64(test, found.printable, FRONT_PRINTABLE);
     CHECK_EQ_U64(test, found.printed, found.printable);
@@ -119,8 +124,9 @@ static void t_every_front_selector_is_classified_and_has_a_printer(ctest_t *test
 
 static void t_every_compared_and_derived_row_has_a_printer(ctest_t *test) {
     for (size_t row = 0; row < dump_new_row_count; row++) {
-        if (dump_new_rows[row].kind == DUMP_NEW_STARTING_EMPTY) CHECK(test, dump_new_rows[row].printed == NULL);
-        else CHECK(test, dump_new_rows[row].printed != NULL);
+        dump_new_class kind = dump_new_rows[row].kind;
+        bool printing = kind == DUMP_NEW_COMPARED || kind == DUMP_NEW_DERIVED;
+        CHECK(test, (dump_new_rows[row].printed != NULL) == printing);
     }
     CHECK(test, strcmp(dump_new_row_of("notify.list")->printed, "notify.counts") == 0);
     CHECK(test, strcmp(dump_new_row_of("front.people")->printed, "front.people_counts") == 0);
@@ -143,6 +149,54 @@ static void t_the_list_without_old_lines_holds_no_key_of_a_compared_selector(cte
         CHECK(test, strncmp(dump_new_no_old_keys[key], "labour.", 7) == 0 || strncmp(dump_new_no_old_keys[key], "money.venue_", 12) == 0 ||
                        strncmp(dump_new_no_old_keys[key], "front.", 6) == 0);
     }
+}
+
+typedef struct {
+    size_t by_system[CLUB_SYSTEMS];
+    size_t not_compared[CLUB_SYSTEMS];
+    size_t named_wrongly;
+} system_tally;
+
+static bool task_of_the_system(uint16_t system, const char *task) {
+    if (system == CLUB_MONEY) return strcmp(task, "T651d") == 0;
+    if (system != CLUB_OUTSIDE) return false;
+    return strcmp(task, "T677a") == 0 || strcmp(task, "T677b") == 0 || strcmp(task, "T677c") == 0 || strcmp(task, "T677d") == 0;
+}
+
+static bool count_by_system(void *context, const dump_new_selector *selector) {
+    system_tally *found = context;
+    const dump_new_row *row = dump_new_row_of(selector->declared->name);
+    found->by_system[selector->system]++;
+    if (row == NULL || row->kind != DUMP_NEW_NOT_COMPARED_YET) return true;
+    found->not_compared[selector->system]++;
+    if (!task_of_the_system(selector->system, row->compared_by)) found->named_wrongly++;
+    return true;
+}
+
+static void t_the_not_compared_yet_class_is_empty_for_venue_notify_and_front(ctest_t *test) {
+    dump_new_report report;
+    system_tally found;
+    memset(&found, 0, sizeof found);
+    CHECK(test, dumpkit_prepare_empty());
+    dumpkit_dump_new(&report);
+    CHECK(test, dump_new_walk(dumpkit_replay(), &club_application, count_by_system, &found));
+    CHECK_EQ_U64(test, found.by_system[CLUB_MONEY], MONEY_SELECTORS);
+    CHECK_EQ_U64(test, found.by_system[CLUB_OUTSIDE], OUTSIDE_SELECTORS);
+    CHECK_EQ_U64(test, found.not_compared[CLUB_VENUE], 0);
+    CHECK_EQ_U64(test, found.not_compared[CLUB_FRONT], 0);
+    CHECK_EQ_U64(test, found.not_compared[CLUB_MONEY] + found.not_compared[CLUB_OUTSIDE], NOT_COMPARED_IN_CLUB);
+    CHECK_EQ_U64(test, found.named_wrongly, 0);
+    CHECK(test, dump_new_row_of("notify.list")->kind == DUMP_NEW_COMPARED);
+}
+
+static void t_only_a_row_not_compared_yet_names_the_task_that_compares_it(ctest_t *test) {
+    for (size_t row = 0; row < dump_new_row_count; row++) {
+        bool waiting = dump_new_rows[row].kind == DUMP_NEW_NOT_COMPARED_YET;
+        CHECK(test, (dump_new_rows[row].compared_by != NULL) == waiting);
+    }
+    CHECK(test, strcmp(dump_new_row_of("books.book")->compared_by, "T651d") == 0);
+    CHECK(test, strcmp(dump_new_row_of("icash.receipts")->compared_by, "T677a") == 0);
+    CHECK(test, strcmp(dump_new_row_of("outside.status")->compared_by, "T677d") == 0);
 }
 
 static void t_every_class_row_names_a_selector_of_the_application(ctest_t *test) {
@@ -193,5 +247,9 @@ CTEST_SUITE("dump_new_classes", {"every_selector_is_classified", t_every_selecto
             {"every_class_row_names_a_selector_of_the_application",
              t_every_class_row_names_a_selector_of_the_application},
             {"a_row_is_named_once", t_a_row_is_named_once},
+            {"the_not_compared_yet_class_is_empty_for_venue_notify_and_front",
+             t_the_not_compared_yet_class_is_empty_for_venue_notify_and_front},
+            {"only_a_row_not_compared_yet_names_the_task_that_compares_it",
+             t_only_a_row_not_compared_yet_names_the_task_that_compares_it},
             {"an_unclassified_selector_stops_the_dump", t_an_unclassified_selector_stops_the_dump},
             {"an_unbuilt_plan_walks_nothing", t_an_unbuilt_plan_walks_nothing})

@@ -77,7 +77,11 @@ size_t parity_new_disk_bytes(void) {
 }
 
 parity_new_rc new_start(parity_new_runner *runner, int64_t now) {
-    hostsim_config config = {.root = &clubd_root_config, .data = runner->files};
+    return new_start_on(runner, &clubd_root_config, now);
+}
+
+parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, int64_t now) {
+    hostsim_config config = {.root = root, .data = runner->files};
     parity_new_rc result;
     if (!hostsim_init(&runner->sim, &config)) {
         return PARITY_NEW_E_OPEN;
