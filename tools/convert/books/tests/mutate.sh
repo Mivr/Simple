@@ -33,7 +33,7 @@ PY
     runs=$(grep -c . "$OUT/$name.fuzz")
     echo "$name: tests: $failed | directed failing: $(cat $OUT/$name.failed) | fuzz exit-crash: $(ls $OUT/crash-* 2>/dev/null | wc -l) | $(grep -m1 -o '#[0-9]*.pulse\|Test unit written' $OUT/$name.fuzz | tail -1)"
 }
-mutant pool_check $SRC/books_convert_emit.c 'rose == predicted ? pool_of(out->kind) : TEXT_REFUSED' 'true ? pool_of(out->kind) : TEXT_REFUSED'
+mutant pool_check $SRC/books_convert_emit.c 'rose == predicted ? pool_of(out->kind) : TEXT_REFUSED' 'rose != predicted ? pool_of(out->kind) : TEXT_REFUSED'
 mutant pending_code $SRC/books_convert_invoices.c 'if (texts.pending != NULL) return books_convert_stop(frame, shape.kind, texts.pending, reading.invoice);' 'if (false) return books_convert_stop(frame, shape.kind, texts.pending, reading.invoice);'
 mutant past_payload $SRC/books_convert.c 'if (!books_convert_zero(record->payload + row->old_bytes, CONVERT_OLD_PAYLOAD_BYTES - row->old_bytes)) {' 'if (false) {'
 mutant month_request $SRC/books_convert.c '{0x1033, 11}' '{0x1033, 10}'
