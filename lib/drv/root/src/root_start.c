@@ -35,6 +35,8 @@ int root_wire(root_job *job) {
     const ev_application *application = job->config->host->application;
     const ev_system *front = application->systems[job->config->front];
     root_crew crew = root_crew_of(job);
+    uint16_t system = 0;
+    uint16_t kind = 0;
     if (!root_wire_front(&job->memory->wiring, front, job->config->front)) {
         return root_fail_on(&crew, "the front system lacks an http input: ", core_str_from_cstr(front->name));
     }
@@ -44,6 +46,7 @@ int root_wire(root_job *job) {
             return binding_misfit(&crew, binding->system, binding->kind);
         }
     }
+    if (root_clock_misfit(&job->memory->wiring, &system, &kind)) return binding_misfit(&crew, system, kind);
     return ROOT_GOING;
 }
 

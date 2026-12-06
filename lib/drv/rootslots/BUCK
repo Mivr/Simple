@@ -20,6 +20,7 @@ c_library(
     exported_deps = [
         "//lib/base/ports:ports",
         "//lib/drv/blobs:blobs",
+        "//lib/drv/clock:clock",
         "//lib/drv/https:https",
         "//lib/drv/loop:loop",
         "//lib/drv/socket:socket",

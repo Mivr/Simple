@@ -69,6 +69,17 @@ c_library(
     ],
 )
 
+c_library(
+    name = "root_beat_kit",
+    srcs = ["tests/fixture_beat.c"],
+    headers = ["tests/fixture_beat.h"],
+    deps = ["//lib/mod/http/catalog:catalog"],
+    exported_deps = [
+        ":root_kit",
+        "//lib/mod/clock/catalog:catalog",
+    ],
+)
+
 _DEPS = [
     ":root",
     ":root_kit",
@@ -87,6 +98,17 @@ c_test(name = "root_console_test", srcs = ["tests/root_console_test.c"], deps = 
 c_test(name = "root_lock_test", srcs = ["tests/root_lock_test.c"], deps = _DEPS)
 c_test(name = "root_transport_test", srcs = ["tests/root_transport_test.c"], deps = _DEPS)
 c_test(name = "root_main_test", srcs = ["tests/root_main_test.c"], deps = [":root"])
+c_test(name = "root_clock_test", srcs = ["tests/root_clock_test.c"], deps = _DEPS + [":root_beat_kit"])
+c_fuzz(
+    name = "root_wiring_fuzz",
+    srcs = ["tests/root_wiring_fuzz.c"],
+    deps = [
+        ":root",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+    ],
+)
 c_fuzz(
     name = "root_args_fuzz",
     srcs = ["tests/root_args_fuzz.c"],

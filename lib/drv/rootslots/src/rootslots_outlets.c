@@ -4,6 +4,7 @@
 
 #include "lib/drv/rootslots/rootslots.h"
 #include "lib/drv/rootslots/src/rootslots_internal.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
@@ -27,7 +28,7 @@ bool root_wire_front(root_wiring *wiring, const ev_system *front, uint16_t index
 
 static bool driven_entry(const ev_entry *entry) {
     return entry == &outcall_request_entry || entry == &io_blob_part_entry || entry == &io_blob_close_entry ||
-           entry == &io_line_entry || root_socket_entry(entry);
+           entry == &io_line_entry || entry == &clock_wake_entry || root_socket_entry(entry);
 }
 
 static bool front_kind(const root_wiring *wiring, const root_wish *wish) {

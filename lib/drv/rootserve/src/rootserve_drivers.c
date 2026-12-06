@@ -58,13 +58,21 @@ static drv idle_unless(bool used, drv driver) {
     return used ? driver : root_idle_driver();
 }
 
+static bool init_clock(const root_crew *crew) {
+    root_memory *memory = crew->memory;
+    drvclock_config config = {.host = &memory->host, .mono = crew->world->mono, .bindings = memory->wiring.clocks,
+                              .binding_count = memory->wiring.tick_count, .mode = DRVCLOCK_DENSE};
+    return drvclock_init(&memory->clock, &config);
+}
+
 static bool init_loop(const root_crew *crew) {
     root_memory *memory = crew->memory;
     root_wiring *wiring = &memory->wiring;
     drvloop_config config = {.host = &memory->host, .mono = crew->world->mono, .drivers = wiring->drivers,
-                             .bindings = wiring->bindings, .ticks = wiring->ticks, .driver_count = ROOT_SLOTS,
-                             .binding_count = wiring->binding_count, .tick_count = wiring->tick_count};
+                             .bindings = wiring->bindings, .driver_count = ROOT_SLOTS,
+                             .binding_count = wiring->binding_count};
     root_console_init(&memory->console, crew->world);
+    wiring->drivers[ROOT_SLOT_CLOCK] = drvclock_driver(&memory->clock);
     wiring->drivers[ROOT_SLOT_CONSOLE] = root_console_driver(&memory->console);
     wiring->drivers[ROOT_SLOT_BLOBS] = idle_unless(wiring->store_count > 0, blobs_driver(&memory->stores));
     wiring->drivers[ROOT_SLOT_HTTPS] = idle_unless(wiring->call_count > 0, https_driver(&memory->calls));
@@ -77,6 +85,7 @@ int32_t root_drivers_init(const root_crew *crew) {
     if (!init_stores(crew)) return root_fail(crew, "cannot start: the blob driver did not initialise");
     if (!init_calls(crew)) return root_fail(crew, "cannot start: the HTTPS driver did not initialise");
     if (!init_sockets(crew)) return root_fail(crew, "cannot start: the socket driver did not initialise");
+    if (!init_clock(crew)) return root_fail(crew, "cannot start: the clock driver did not initialise");
     if (!init_loop(crew)) return root_fail(crew, "cannot start: the driver loop did not initialise");
     return ROOT_GOING;
 }

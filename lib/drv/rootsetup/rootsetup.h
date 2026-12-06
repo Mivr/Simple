@@ -97,6 +97,7 @@ typedef struct root_memory {
     secrets store;
     evhost host;
     drvloop loop;
+    drvclock clock;
     sock sockets;
     https calls;
     blobs stores;

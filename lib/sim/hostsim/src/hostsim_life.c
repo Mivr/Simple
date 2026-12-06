@@ -165,18 +165,43 @@ int hostsim_run_for(hostsim *sim, uint64_t millis) {
     return code;
 }
 
-static bool drivers_idle(const drvloop *loop) {
+static uint32_t clock_second(const drvclock *clock_driver, uint64_t now) {
+    uint64_t seconds;
+    if (!clock_driver->started || now <= clock_driver->origin_ms) return 0;
+    seconds = (now - clock_driver->origin_ms) / DRVCLOCK_SECOND_MS;
+    return seconds >= UINT32_MAX ? UINT32_MAX - 1u : (uint32_t)seconds;
+}
+
+static bool clock_asked(const drvclock *clock_driver, uint64_t now) {
+    uint32_t next = clock_second(clock_driver, now) + 1u;
+    for (uint16_t index = 0; index < clock_driver->config.binding_count; index++) {
+        uint32_t due = drvclock_due(clock_driver, index);
+        if (due != 0 && due <= next) return true;
+    }
+    return false;
+}
+
+static bool driver_idle(const hostsim *sim, uint8_t index) {
+    const root_memory *memory = &sim->memory;
+    const drv *driver = &memory->loop.drivers[index];
+    if (index == ROOT_SLOT_CLOCK && memory->clock.config.mode == DRVCLOCK_DENSE) {
+        return !clock_asked(&memory->clock, hostsim_now_of(sim));
+    }
+    return driver->idle_ms(driver->self) != 0 && !driver->busy(driver->self);
+}
+
+static bool drivers_idle(const hostsim *sim) {
+    const drvloop *loop = &sim->memory.loop;
     if (loop->stopped || loop->work_left) return false;
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {
-        const drv *driver = &loop->drivers[index];
-        if (driver->idle_ms(driver->self) == 0 || driver->busy(driver->self)) return false;
+        if (!driver_idle(sim, index)) return false;
     }
     return true;
 }
 
 static bool calm(const hostsim *sim) {
     const root_memory *memory = &sim->memory;
-    if (!drivers_idle(&memory->loop) || drv_inlet_holding(&memory->issuer_inlet)) return false;
+    if (!drivers_idle(sim) || drv_inlet_holding(&memory->issuer_inlet)) return false;
     for (uint32_t index = 0; index < sim->client_count; index++) {
         if (hostsim_client_due(sim, index)) return false;
     }

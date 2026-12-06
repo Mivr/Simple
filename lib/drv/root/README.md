@@ -10,9 +10,9 @@ issuer kind, the two selector names and the optional start check.
 
 Everything that touches the operating system is behind `root_world` (`src/root_internal.h`): opening the three
 places (data directory, blob directory, credentials directory), saying a line, asking whether a signal came, the
-monotonic and wall clocks, randomness, the lock, the listener and the HTTPS transport. `root_main` builds the
+monotonic and wall clocks, randomness, the lock, the listener and the HTTPS transport. The
 HTTPS driver's operator lines go through the world's `say` (ruling AW1): `init_calls` hands the driver a sink whose
-context is the job, and the sink says each line with the program prefix (`<program>: `, as for every root line)
+context is the crew kept in `root_memory.crew`, and the sink says each line with the program prefix (`<program>: `, as for every root line)
 and the error flag, so a line reads `<program>: https: <host>: ...`. `root_main` builds the
 production world (`src/root_main.c`); the tests build a simulated one (`tests/fixture_*.c`) and call `root_run`.
 
@@ -44,7 +44,12 @@ LOCK_NB)`; the root calls no `open` of its own.
 `root_config.check` when it is not NULL: false prints `<program>: the tool table is invalid: <problem>` and exits 1
 before any data directory, lock or file is touched. 3. Wiring: each binding must fit its driver (a misfit is
 `the binding <system> <kind> does not fit the application`); the front system's `http.received`, `http.refused` and
-`http.closed` inputs give the socket rows. 4. The data directory, the lock `<dir>/events.raw.lock` (busy:
+`http.closed` inputs give the socket rows. The clock (slot 0, `lib/drv/clock`, dense until P751) takes three
+kinds: a `clock.tick` input (by entry, not by size) is a clock row `{system, tick_kind}`, at most one per subsystem;
+a `clock.wake` outlet joins the row of its subsystem and is a loop binding to slot 0, at most one per subsystem;
+kind 0 (`rt.step_refused`) is a loop binding to slot 0 and may also be bound to the socket, so a refusal of the
+front reaches both. A wake whose subsystem has no tick, and kind 0 to the clock for a system with no tick, do not
+fit (the same line, with that binding's system and kind). 4. The data directory, the lock `<dir>/events.raw.lock` (busy:
 `another server is already running on <key>`), the blob directory `<dir>/blobs`. 5. Drivers, then `evhost_open`
 over `events.raw` with `reserve_bytes` = `D` = `evhost_drain_bytes` (the sum of `inbox_inputs x step_bytes` over
 systems with inputs, one more input for a system with inputs that may wait; root keeps no formula of its own) and
@@ -65,7 +70,7 @@ host failure exits 3 (`appending to the event log failed; ...` for `EVHOST_IO` a
 after the configuration check runs one path: `secrets_forget`, a wipe of the access values and the why buffer,
 `evhost_close`, `plis_close`, the lock released. The path first says `<program>: dropped <n>` when the drop binding
 counted any delivery (ruling AX7). A host stop reports its own cause: when the loop only saw a closed host, the root
-reads `last_rc` of the driver inlets (socket, HTTPS, blobs, issuer) and prints the first failed push, not `NOT_OPEN`.
+reads `last_rc` of the driver inlets (clock, socket, HTTPS, blobs, issuer) and prints the first failed push, not `NOT_OPEN`.
 
 ## Production transport
 
@@ -80,10 +85,15 @@ it did, so a failure before any connect (no socket, a refused request, a passed 
   systems) is not a root check in 4.12; it belongs to the application's wiring test.
 - An application with no outcall rows or no blob rows gets an idle stand-in in that driver slot.
 - The lock is tried once; its deadline is not used.
+- The slots are clock 0, console, blobs, HTTPS, drop, socket: the clock turns first (P722) and the socket last, so
+  the socket alone gets the loop's wait. The loop's own tick part (`drv_tick`) gets no rows; P724 removes it. The
+  clock's rows are `root_wiring.clocks` (`tick_count` of them), in the order the bindings first name a subsystem.
+- `cannot start: the clock driver did not initialise` is the line when `drvclock_init` refuses the rows; the
+  wiring's own checks come first, so it is not expected.
 - `ROOT_DRIVER_DROP` (6) takes an outlet that has no driver in the binary: the loop counts each delivery in
   `root_memory.dropped` and drops it; nothing is pushed. `wire_one` refuses it for Front's http input kinds and for
-  the entries `outcall.request`, `io.blob_part`, `io.blob_close`, `io.line`, `http.send`, `http.received`,
-  `http.refused` and `rt.step_refused`. The socket driver takes the same four (`http.refused` since T551d, ruling AX3). An outlet with no binding at all still stops the start.
+  the entries `outcall.request`, `io.blob_part`, `io.blob_close`, `io.line`, `clock.wake`, `http.send`,
+  `http.received`, `http.refused` and `rt.step_refused`. The socket driver takes the same four (`http.refused` since T551d, ruling AX3). An outlet with no binding at all still stops the start.
 
 ## Tests
 
@@ -91,6 +101,12 @@ it did, so a failure before any connect (no socket, a refused request, a passed 
 `a_null_check_is_none`), `root_args_test`, `root_access_test`, `root_bindings_test` (`an_unbound_outlet_is_a_start_finding`,
 misfits), `root_drop_test` (the drop binding, `the_exit_line_counts_dropped_deliveries`),
 `root_open_test` (poison, lock, cut line), `root_start_test` (issuer push, at most four exchanges before
-the listen, endpoint table, a declared table of sixty rows on a new file via `fx_use_rows`, port in use), `root_space_test`, `root_exit_test` (`the_store_is_zero_at_every_exit`
+the listen, endpoint table, a declared table of sixty rows on a new file via `fx_use_rows`, port in use), `root_space_test`, `root_clock_test` (dense ticks as
+the loop's but with `at_s`, a refusal of the front at the socket and the clock, wakes bound to the clock, an unbound
+wake outlet, misbound ticks and wakes, through `tests/fixture_beat.c`: a one-system application and a scripted
+one-client listener), `root_exit_test` (`the_store_is_zero_at_every_exit`
 over twelve exits, `a_refused_push_reports_its_cause`), `root_console_test`, `root_lock_test` (real `flock` in `$TMPDIR`), `root_transport_test`
-(scripted `pnet` seam), `root_main_test` (production `root_main` without a listen), and `root_args_fuzz`.
+(scripted `pnet` seam), `root_main_test` (production `root_main` without a listen), `root_args_fuzz`, and `root_wiring_fuzz` (every binding over a
+two-system application with two ticking subsystems against a plain model of the wiring: the exit, the line, the loop
+bindings and the clock rows). `tests/mutate.sh` runs the wiring guards' mutants against `root_clock_test`,
+`root_bindings_test` and the fuzz (`setarch -R <bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`).

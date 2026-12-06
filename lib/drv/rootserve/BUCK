@@ -14,6 +14,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/drv/blobs:blobs",
+        "//lib/drv/clock:clock",
         "//lib/drv/https:https",
         "//lib/drv/loop:loop",
         "//lib/drv/rootslots:rootslots",

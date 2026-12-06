@@ -106,9 +106,78 @@ bool root_wire_console(root_wiring *wiring, const ev_system *system, const root_
     return root_slot_add(wiring, wish, ROOT_SLOT_CONSOLE);
 }
 
-bool root_wire_clock(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
-    if (root_entry_of(system, wish->kind) != &clock_tick_entry || wiring->tick_count >= DRVLOOP_TICKS) return false;
-    wiring->ticks[wiring->tick_count] = (drv_tick){.system = wish->system, .kind = wish->kind};
+static uint16_t row_scope(const drvclock_binding *row) {
+    uint16_t kind = row->tick_kind != 0 ? row->tick_kind : row->wake_kind;
+    return (uint16_t)(kind / EV_SCOPE_KINDS);
+}
+
+static drvclock_binding *clock_row(root_wiring *wiring, const root_wish *wish) {
+    uint16_t scope = (uint16_t)(wish->kind / EV_SCOPE_KINDS);
+    drvclock_binding *row;
+    for (uint16_t index = 0; index < wiring->tick_count; index++) {
+        row = &wiring->clocks[index];
+        if (row->system == wish->system && row_scope(row) == scope) return row;
+    }
+    if (wiring->tick_count >= DRVCLOCK_BINDINGS) return NULL;
+    row = &wiring->clocks[wiring->tick_count];
+    *row = (drvclock_binding){.system = wish->system};
     wiring->tick_count++;
+    return row;
+}
+
+static bool wire_tick(root_wiring *wiring, const root_wish *wish) {
+    drvclock_binding *row = clock_row(wiring, wish);
+    if (row == NULL || row->tick_kind != 0) return false;
+    row->tick_kind = wish->kind;
     return true;
+}
+
+static bool wire_wake(root_wiring *wiring, const root_wish *wish) {
+    drvclock_binding *row = clock_row(wiring, wish);
+    if (row == NULL || row->wake_kind != 0) return false;
+    row->wake_kind = wish->kind;
+    return root_slot_add(wiring, wish, ROOT_SLOT_CLOCK);
+}
+
+bool root_wire_clock(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
+    const ev_entry *entry = root_entry_of(system, wish->kind);
+    if (entry == &clock_wake_entry) return wire_wake(wiring, wish);
+    if (entry == &ev_rt_step_refused_entry) return root_slot_add(wiring, wish, ROOT_SLOT_CLOCK);
+    if (entry != &clock_tick_entry) return false;
+    return wire_tick(wiring, wish);
+}
+
+static bool ticking(const root_wiring *wiring, uint16_t system) {
+    for (uint16_t index = 0; index < wiring->tick_count; index++) {
+        if (wiring->clocks[index].system == system && wiring->clocks[index].tick_kind != 0) return true;
+    }
+    return false;
+}
+
+static bool lone_wake(const root_wiring *wiring, uint16_t *system, uint16_t *kind) {
+    for (uint16_t index = 0; index < wiring->tick_count; index++) {
+        const drvclock_binding *row = &wiring->clocks[index];
+        if (row->tick_kind != 0) continue;
+        *system = row->system;
+        *kind = row->wake_kind;
+        return true;
+    }
+    return false;
+}
+
+static bool lone_refusal(const root_wiring *wiring, uint16_t *system, uint16_t *kind) {
+    for (uint16_t index = 0; index < wiring->binding_count; index++) {
+        const drv_binding *binding = &wiring->bindings[index];
+        if (binding->driver != ROOT_SLOT_CLOCK || binding->kind != EV_KIND_STEP_REFUSED) continue;
+        if (ticking(wiring, binding->system)) continue;
+        *system = binding->system;
+        *kind = binding->kind;
+        return true;
+    }
+    return false;
+}
+
+bool root_clock_misfit(const root_wiring *wiring, uint16_t *system, uint16_t *kind) {
+    if (lone_wake(wiring, system, kind)) return true;
+    return lone_refusal(wiring, system, kind);
 }

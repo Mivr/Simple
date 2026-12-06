@@ -126,3 +126,25 @@ c_library(
 )
 
 c_test(name = "hostsim_j1_test", srcs = ["tests/hostsim_j1_test.c"], deps = [":hostsim", ":hostsim_j1_kit"])
+
+c_library(
+    name = "hostsim_wake_kit",
+    srcs = ["tests/wake.c"],
+    headers = ["tests/wake.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+    ],
+    exported_deps = [":hostsim"],
+)
+
+c_test(name = "hostsim_quiet_test", srcs = ["tests/hostsim_quiet_test.c"], deps = [
+    ":hostsim",
+    ":hostsim_j1_kit",
+    ":hostsim_kit",
+    ":hostsim_wake_kit",
+    "//apps/club/app:app",
+    "//systems/front/mcp/catalog:catalog",
+])
