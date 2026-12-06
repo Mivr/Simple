@@ -50,18 +50,20 @@ static void begin_model(uint16_t operation, const viva_arg *arg) {
     if (operation == VIVA_OP_BENEFICIARIES) expected.beneficiaries_wanted = 0;
 }
 
-static bool started_holds(const viva_sync_sync *before, const viva_sync_sync *after, const viva_started *started) {
+static bool started_holds(const viva_sync_sync *before, const viva_sync_sync *after, const unsigned char *payload) {
+    viva_started started;
+    memcpy(&started, payload, sizeof started);
     viva_arg arg;
     expected = *before;
-    if (!fuzz_known(before->operation) && fuzz_known(started->operation) && started->call == fuzz_next(before->call)) {
-        memcpy(&arg, started->arg, sizeof arg);
-        expected.call = started->call;
-        expected.operation = started->operation;
+    if (!fuzz_known(before->operation) && fuzz_known(started.operation) && started.call == fuzz_next(before->call)) {
+        memcpy(&arg, started.arg, sizeof arg);
+        expected.call = started.call;
+        expected.operation = started.operation;
         expected.arg = arg;
         plain(VIVA_SYNC_COUNT_CALL, VIVA_SYNC_GIVE_UP_S);
         plain(VIVA_SYNC_COUNT_SPACING, VIVA_SYNC_SPACING_S);
-        book_model(started->call, started->operation);
-        begin_model(started->operation, &arg);
+        book_model(started.call, started.operation);
+        begin_model(started.operation, &arg);
     }
     return memcmp(&expected, after, sizeof expected) == 0;
 }
@@ -190,23 +192,25 @@ static bool noted_holds(const viva_sync_sync *after, uint8_t note) {
            after->left_s[VIVA_SYNC_COUNT_ACCOUNT_OFF] == VIVA_SYNC_ACCOUNT_OFF_S && bit(after, VIVA_SYNC_COUNT_ACCOUNT_OFF);
 }
 
-static bool ended_holds(const viva_sync_sync *before, const viva_sync_sync *after, const viva_ended *ended,
+static bool ended_holds(const viva_sync_sync *before, const viva_sync_sync *after, const unsigned char *payload,
                         int64_t time_us) {
-    if (!fuzz_known(before->operation) || ended->call != before->call || ended->operation != before->operation) {
+    viva_ended ended;
+    memcpy(&ended, payload, sizeof ended);
+    if (!fuzz_known(before->operation) || ended.call != before->call || ended.operation != before->operation) {
         return memcmp(before, after, sizeof *before) == 0;
     }
     if (!kept_apart(before, after)) return false;
-    if (ended->note == VIVA_NOTE_NOT_CONFIGURED || ended->note == VIVA_NOTE_ACCOUNT_OFF) {
-        return noted_holds(after, ended->note);
+    if (ended.note == VIVA_NOTE_NOT_CONFIGURED || ended.note == VIVA_NOTE_ACCOUNT_OFF) {
+        return noted_holds(after, ended.note);
     }
-    return answer_holds(before, after, ended, time_us);
+    return answer_holds(before, after, &ended, time_us);
 }
 
 bool fuzz_calls_hold(const viva_sync_sync *before, const viva_sync_sync *after, const ev_entry *entry,
                      const fuzz_record *record) {
-    if (entry == &viva_started_entry) return started_holds(before, after, (const viva_started *)record->payload);
+    if (entry == &viva_started_entry) return started_holds(before, after, record->payload);
     if (entry == &viva_ended_entry) {
-        return ended_holds(before, after, (const viva_ended *)record->payload, record->time_us);
+        return ended_holds(before, after, record->payload, record->time_us);
     }
     return memcmp(before, after, sizeof *before) == 0;
 }

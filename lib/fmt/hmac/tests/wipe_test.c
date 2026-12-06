@@ -14,7 +14,7 @@
 #include "lib/fmt/hmac/hmac.h"
 #include "mbedtls/sha256.h"
 
-enum { PROBE_BYTES = 448, RUN = 16, SHORT_KEY = 40, LONG_KEY = 80, MSG_LEN = 30 };
+enum { PROBE_BYTES = 384, RUN = 16, SHORT_KEY = 40, LONG_KEY = 80, MSG_LEN = 30 };
 
 static const char JEFE_HEX[] = "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843";
 
@@ -59,9 +59,17 @@ static bool use_area(volatile uint8_t *area, const uint8_t *needle, size_t lengt
     return area_holds(area, needle, length);
 }
 
-static bool probe_third(const uint8_t *needle, size_t length) {
+static bool probe_fourth(const uint8_t *needle, size_t length) {
     volatile uint8_t area[PROBE_BYTES];
     return use_area(area, needle, length);
+}
+
+static bool (*volatile g_probe_fourth)(const uint8_t *needle, size_t length) = probe_fourth;
+
+static bool probe_third(const uint8_t *needle, size_t length) {
+    volatile uint8_t area[PROBE_BYTES];
+    bool deeper = g_probe_fourth(needle, length);
+    return use_area(area, needle, length) || deeper;
 }
 
 static bool (*volatile g_probe_third)(const uint8_t *needle, size_t length) = probe_third;

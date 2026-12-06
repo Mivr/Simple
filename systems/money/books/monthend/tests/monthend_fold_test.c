@@ -88,19 +88,31 @@ static void t_a_reopen_of_an_open_or_unknown_month_is_counted_and_ignored(ctest_
     CHECK(test, only_one_more_rejected());
 }
 
-static void t_a_withdraw_of_nothing_or_a_malformed_fact_is_counted(ctest_t *test) {
+static bool fold_two_bad_marks(void) {
     world_mark withdraw = world_confirm(october(), BOOKS_ITEM_CASH, BOOKS_MARK_WITHDRAW, NULL);
     world_mark nobody = world_waiver(october(), BOOKS_ITEM_CASH, 0, "No person");
+    nobody.request.call.ticket.person = 0;
+    return fold_mark(&withdraw) && fold_mark(&nobody);
+}
+
+static bool fold_a_class_and_a_bad_close(void) {
     world_class entry = world_class_of("301122331", BOOKS_CLASS_RENT);
     world_close closing = world_closing(october());
-    world_close unknown = world_closing(october());
-    CHECK(test, bench_open());
-    nobody.request.call.ticket.person = 0;
     closing.fact.month_day += 1;
+    return fold_class(&entry) && fold_close(&closing);
+}
+
+static bool fold_a_close_of_no_time(void) {
+    world_close unknown = world_closing(october());
     unknown.seconds = 0;
+    return fold_close(&unknown);
+}
+
+static void t_a_withdraw_of_nothing_or_a_malformed_fact_is_counted(ctest_t *test) {
+    CHECK(test, bench_open());
     remember();
-    CHECK(test, fold_mark(&withdraw) && fold_mark(&nobody) && fold_class(&entry) && fold_close(&closing));
-    CHECK(test, fold_close(&unknown));
+    CHECK(test, fold_two_bad_marks() && fold_a_class_and_a_bad_close());
+    CHECK(test, fold_a_close_of_no_time());
     before.n_rejected += 4;
     CHECK(test, only_one_more_rejected());
 }

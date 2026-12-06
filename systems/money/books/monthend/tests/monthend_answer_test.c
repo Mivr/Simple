@@ -43,27 +43,44 @@ static void t_a_waiver_answers_done_with_its_fields_and_note(ctest_t *test) {
     CHECK(test, tail_is(k_reason));
 }
 
-static void t_a_withdraw_answer_names_what_it_withdrew(ctest_t *test) {
-    world_mark waive = world_waiver(october(), BOOKS_ITEM_CASH, 0, k_reason);
-    world_mark confirm = world_confirm(october(), BOOKS_ITEM_PAPER_INVOICES_SCANNED, BOOKS_MARK_CONFIRM, NULL);
-    world_mark withdraw = waive;
+static world_mark cash_waiver(void) {
+    return world_waiver(october(), BOOKS_ITEM_CASH, 0, k_reason);
+}
+
+static void check_what(ctest_t *test, uint64_t what) {
     books_answered answered;
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, world_mark_outcome(&waive), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, world_mark_outcome(&confirm), BENCH_ACCEPTED);
+    CHECK(test, last_answer(&answered));
+    CHECK_EQ_U64(test, answered.what, what);
+}
+
+static void check_the_waiver_is_withdrawn(ctest_t *test) {
+    world_mark withdraw = cash_waiver();
     withdraw.request.action = BOOKS_MARK_WITHDRAW;
     world_set_note(&withdraw, NULL);
     CHECK_EQ_U64(test, world_mark_outcome(&withdraw), BENCH_ACCEPTED);
-    CHECK(test, last_answer(&answered));
-    CHECK_EQ_U64(test, answered.what, BOOKS_MARK_WAIVE);
+    check_what(test, BOOKS_MARK_WAIVE);
     CHECK(test, tail_is(""));
-    confirm.request.action = BOOKS_MARK_WITHDRAW;
-    CHECK_EQ_U64(test, world_mark_outcome(&confirm), BENCH_ACCEPTED);
-    CHECK(test, last_answer(&answered));
-    CHECK_EQ_U64(test, answered.what, BOOKS_MARK_CONFIRM);
-    CHECK_EQ_U64(test, world_mark_outcome(&confirm), BOOKS_MONTHEND_REJECT_NOT_MARKED);
-    CHECK(test, last_answer(&answered));
-    CHECK_EQ_U64(test, answered.what, 0);
+}
+
+static uint8_t waiver_outcome(void) {
+    world_mark waive = cash_waiver();
+    return world_mark_outcome(&waive);
+}
+
+static uint8_t paper_outcome(uint8_t action) {
+    world_mark paper = world_confirm(october(), BOOKS_ITEM_PAPER_INVOICES_SCANNED, action, NULL);
+    return world_mark_outcome(&paper);
+}
+
+static void t_a_withdraw_answer_names_what_it_withdrew(ctest_t *test) {
+    CHECK(test, bench_open());
+    CHECK_EQ_U64(test, waiver_outcome(), BENCH_ACCEPTED);
+    CHECK_EQ_U64(test, paper_outcome(BOOKS_MARK_CONFIRM), BENCH_ACCEPTED);
+    check_the_waiver_is_withdrawn(test);
+    CHECK_EQ_U64(test, paper_outcome(BOOKS_MARK_WITHDRAW), BENCH_ACCEPTED);
+    check_what(test, BOOKS_MARK_CONFIRM);
+    CHECK_EQ_U64(test, paper_outcome(BOOKS_MARK_WITHDRAW), BOOKS_MONTHEND_REJECT_NOT_MARKED);
+    check_what(test, 0);
 }
 
 static void t_an_unchanged_mark_answers_unchanged_alone(ctest_t *test) {

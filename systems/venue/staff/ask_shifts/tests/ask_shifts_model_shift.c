@@ -70,13 +70,17 @@ static void no_open(model_run *run, uint8_t position) {
 }
 
 static void twice(model_run *run, const shifts_shift *held, uint32_t person) {
-    char who[NAME_TEXT];
-    char name[NAME_TEXT];
     char text[2 * NAME_TEXT + 64];
-    model_who(run, who, sizeof who, person);
-    model_position_name(run, name, sizeof name, held->position);
-    (void)snprintf(text, sizeof text, "Refused: %s is already on %s %u of this event.", who, name,
-                   (unsigned)held->slot);
+    size_t used = 0;
+    (void)snprintf(text, sizeof text, "Refused: ");
+    used = strlen(text);
+    model_who(run, text + used, NAME_TEXT, person);
+    used = strlen(text);
+    (void)snprintf(text + used, sizeof text - used, " is already on ");
+    used = strlen(text);
+    model_position_name(run, text + used, NAME_TEXT, held->position);
+    used = strlen(text);
+    (void)snprintf(text + used, sizeof text - used, " %u of this event.", (unsigned)held->slot);
     model_fail(run, text);
 }
 

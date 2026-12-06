@@ -19,49 +19,62 @@ _Static_assert(sizeof(block_t) == ALIGN, "the block header keeps payloads aligne
 
 static tls_obj_t *g_active;
 
-static block_t *block_next(const tls_heap_t *h, block_t *b)
+static block_t block_at(const unsigned char *at)
 {
-    unsigned char *p = (unsigned char *) b + b->size;
-    return p < h->base + h->size ? (block_t *) p : NULL;
+    block_t block;
+    memcpy(&block, at, sizeof block);
+    return block;
+}
+
+static void block_put(unsigned char *at, size_t size, size_t is_free)
+{
+    block_t block;
+    block.size = size;
+    block.is_free = is_free;
+    memcpy(at, &block, sizeof block);
+}
+
+static unsigned char *block_next(const tls_heap_t *h, unsigned char *at)
+{
+    unsigned char *next = at + block_at(at).size;
+    return next < h->base + h->size ? next : NULL;
 }
 
 void tls_heap_setup(tls_heap_t *h, void *mem, size_t size)
 {
     size_t skew = (size_t) ((ALIGN - ((uintptr_t) mem % ALIGN)) % ALIGN);
-    block_t *b;
     h->base = (unsigned char *) mem + skew;
     h->size = (size - skew) / ALIGN * ALIGN;
     h->used = 0;
     h->peak = 0;
     h->failed = false;
-    b = (block_t *) h->base;
-    b->size = h->size;
-    b->is_free = 1;
+    block_put(h->base, h->size, 1);
 }
 
-static block_t *find_fit(const tls_heap_t *h, size_t need)
+static unsigned char *find_fit(const tls_heap_t *h, size_t need)
 {
-    block_t *b = (block_t *) h->base;
-    while (b != NULL && !(b->is_free != 0U && b->size >= need)) {
-        b = block_next(h, b);
+    unsigned char *at = h->base;
+    while (at != NULL && !(block_at(at).is_free != 0U && block_at(at).size >= need)) {
+        at = block_next(h, at);
     }
-    return b;
+    return at;
 }
 
-static void split(block_t *b, size_t need)
+static size_t split(unsigned char *at, size_t need)
 {
-    if (b->size - need >= 2U * ALIGN) {
-        block_t *rest = (block_t *) ((unsigned char *) b + need);
-        rest->size = b->size - need;
-        rest->is_free = 1;
-        b->size = need;
+    block_t head = block_at(at);
+    if (head.size - need < 2U * ALIGN) {
+        return head.size;
     }
+    block_put(at + need, head.size - need, 1);
+    block_put(at, need, head.is_free);
+    return need;
 }
 
 static void *heap_calloc(size_t count, size_t size)
 {
     tls_heap_t *h;
-    block_t *b;
+    unsigned char *at;
     size_t need;
     if (g_active == NULL) {
         return NULL;
@@ -73,41 +86,44 @@ static void *heap_calloc(size_t count, size_t size)
         return NULL;
     }
     need = need / ALIGN * ALIGN;
-    b = find_fit(h, need);
-    if (b == NULL) {
+    at = find_fit(h, need);
+    if (at == NULL) {
         h->failed = true;
         return NULL;
     }
-    split(b, need);
-    b->is_free = 0;
-    h->used += b->size;
+    need = split(at, need);
+    block_put(at, need, 0);
+    h->used += need;
     h->peak = h->used > h->peak ? h->used : h->peak;
-    memset((unsigned char *) b + ALIGN, 0, b->size - ALIGN);
-    return (unsigned char *) b + ALIGN;
+    memset(at + ALIGN, 0, need - ALIGN);
+    return at + ALIGN;
 }
 
 static void merge_free(const tls_heap_t *h)
 {
-    block_t *b = (block_t *) h->base;
-    while (b != NULL) {
-        block_t *n = block_next(h, b);
-        if (b->is_free != 0U && n != NULL && n->is_free != 0U) {
-            b->size += n->size;
+    unsigned char *at = h->base;
+    while (at != NULL) {
+        unsigned char *next = block_next(h, at);
+        block_t head = block_at(at);
+        if (head.is_free != 0U && next != NULL && block_at(next).is_free != 0U) {
+            block_put(at, head.size + block_at(next).size, 1);
         } else {
-            b = n;
+            at = next;
         }
     }
 }
 
 static void heap_free(void *p)
 {
-    block_t *b;
+    unsigned char *at;
+    size_t size;
     if (p == NULL || g_active == NULL) {
         return;
     }
-    b = (block_t *) ((unsigned char *) p - ALIGN);
-    g_active->heap.used -= b->size;
-    b->is_free = 1;
+    at = (unsigned char *) p - ALIGN;
+    size = block_at(at).size;
+    g_active->heap.used -= size;
+    block_put(at, size, 1);
     merge_free(&g_active->heap);
 }
 

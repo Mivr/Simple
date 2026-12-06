@@ -435,13 +435,13 @@ void outcall_model_step(outcall_model *model, const ev_head *input, const unsign
     model->records[0].head = *input;
     memcpy(model->records[0].payload, payload, input->len <= OUTCALL_MODEL_RECORD_BYTES ? input->len : 0u);
     for (uint32_t index = 0; index < model->record_count; index++) {
-        outcall_model_record record = model->records[index];
-        if (refused_kind(model, record.head.kind)) {
+        const outcall_model_record *record = &model->records[index];
+        if (refused_kind(model, record->head.kind)) {
             refuse(model, input);
             return;
         }
-        handle(&run, &record.head, record.payload);
-        fold_any(&run, &record.head, record.payload);
+        handle(&run, &record->head, record->payload);
+        fold_any(&run, &record->head, record->payload);
     }
 }
 

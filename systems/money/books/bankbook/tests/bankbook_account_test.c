@@ -200,6 +200,16 @@ static void t_bad_days_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, put(&request), BENCH_ACCEPTED);
 }
 
+static void check_unknown_account_refused(ctest_t *test) {
+    books_bankbook_rejected rejected = bench_rejected();
+    books_answered answered = bench_answered();
+    CHECK_EQ_U64(test, rejected.subject, 3);
+    CHECK_EQ_U64(test, rejected.request, BOOKS_REQUEST_SET_ACCOUNT);
+    CHECK_EQ_U64(test, rejected.day, 0);
+    CHECK_EQ_U64(test, answered.subject, 3);
+    CHECK_EQ_U64(test, answered.added, 0);
+}
+
 static void t_an_unknown_account_and_a_taken_label_are_refused(ctest_t *test) {
     books_set_account request = main_bank();
     books_set_account other = bench_account("other-bank", BENCH_EUR, bench_day("2026-01-01"));
@@ -211,11 +221,7 @@ static void t_an_unknown_account_and_a_taken_label_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, put(&other), BOOKS_BANKBOOK_REJECT_BAD_FIELD);
     request.account = 3;
     CHECK_EQ_U64(test, put(&request), BOOKS_BANKBOOK_REJECT_UNKNOWN);
-    CHECK_EQ_U64(test, bench_rejected().subject, 3);
-    CHECK_EQ_U64(test, bench_rejected().request, BOOKS_REQUEST_SET_ACCOUNT);
-    CHECK_EQ_U64(test, bench_rejected().day, 0);
-    CHECK_EQ_U64(test, bench_answered().subject, 3);
-    CHECK_EQ_U64(test, bench_answered().added, 0);
+    check_unknown_account_refused(test);
 }
 
 static void t_the_answer_names_the_call_and_the_account(ctest_t *test) {

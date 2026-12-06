@@ -99,11 +99,15 @@ static void t_a_refused_event_frozen_is_still_copied(ctest_t *test) {
     check_copied(test, 15);
 }
 
-static void t_a_step_that_is_not_refused_copies_the_fact(ctest_t *test) {
+static evtest_rc plain_step(unsigned index) {
     money_venue_bench_sample sample;
+    money_venue_bench_sample_of(index, &sample);
+    return money_venue_bench_step(sample.kind, sample.bytes, sample.length);
+}
+
+static void t_a_step_that_is_not_refused_copies_the_fact(ctest_t *test) {
     CHECK(test, prelude(6));
-    money_venue_bench_sample_of(6, &sample);
-    CHECK_EQ_I64(test, money_venue_bench_step(sample.kind, sample.bytes, sample.length), EVTEST_OK);
+    CHECK_EQ_I64(test, plain_step(6), EVTEST_OK);
     CHECK(test, money_venue_person_exists(money_venue_bench_state(), 1));
 }
 

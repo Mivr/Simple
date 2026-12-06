@@ -26,8 +26,10 @@ static bool same(const viva_sync_sync *after) {
     return memcmp(&expected, after, sizeof expected) == 0;
 }
 
-static bool tick_holds(const viva_sync_sync *before, const viva_sync_sync *after, const clock_tick *tick) {
-    uint32_t step = tick->missed == UINT32_MAX ? UINT32_MAX : tick->missed + 1u;
+static bool tick_holds(const viva_sync_sync *before, const viva_sync_sync *after, const unsigned char *payload) {
+    clock_tick tick;
+    memcpy(&tick, payload, sizeof tick);
+    uint32_t step = tick.missed == UINT32_MAX ? UINT32_MAX : tick.missed + 1u;
     expected = *before;
     for (uint32_t count = 0; count < VIVA_SYNC_COUNTS; count++) expected.left_s[count] = fuzz_left_after(before, count, step);
     if (before->failing != 0 && (before->fresh & AGE_BIT) == 0) {
@@ -54,9 +56,11 @@ static bool restart_holds(const viva_sync_sync *before, const viva_sync_sync *af
     return same(after);
 }
 
-static bool wanted_holds(const viva_sync_sync *before, const viva_sync_sync *after, const sync_run_wanted *wanted) {
+static bool wanted_holds(const viva_sync_sync *before, const viva_sync_sync *after, const unsigned char *payload) {
+    sync_run_wanted wanted;
+    memcpy(&wanted, payload, sizeof wanted);
     expected = *before;
-    if (wanted->adapter == SYNC_ADAPTER_VIVA) {
+    if (wanted.adapter == SYNC_ADAPTER_VIVA) {
         expected.pass_wanted = expected.wallets_wanted = expected.beneficiaries_wanted = expected.account_wanted = 1;
         expected.left_s[VIVA_SYNC_COUNT_CONFIG] = 0;
         expected.left_s[VIVA_SYNC_COUNT_ACCOUNT_OFF] = 0;
@@ -68,11 +72,13 @@ static bool wanted_holds(const viva_sync_sync *before, const viva_sync_sync *aft
     return same(after);
 }
 
-static bool done_fold_holds(const viva_sync_sync *before, const viva_sync_sync *after, const outcall_done *done) {
+static bool done_fold_holds(const viva_sync_sync *before, const viva_sync_sync *after, const unsigned char *payload) {
+    outcall_done done;
+    memcpy(&done, payload, sizeof done);
     expected = *before;
-    for (uint32_t slot = 0; slot < VIVA_SYNC_ASKED_CAP && done->service == VIVA_SYNC_SERVICE; slot++) {
+    for (uint32_t slot = 0; slot < VIVA_SYNC_ASKED_CAP && done.service == VIVA_SYNC_SERVICE; slot++) {
         viva_sync_asked *asked = &expected.asked[slot];
-        if (asked->used == 0 || asked->call != done->call || asked->operation != done->operation) continue;
+        if (asked->used == 0 || asked->call != done.call || asked->operation != done.operation) continue;
         memset(asked, 0, sizeof *asked);
         break;
     }
@@ -98,14 +104,16 @@ static void sales_model(const viva_arg *arg) {
     }
 }
 
-static bool again_holds(const viva_sync_sync *before, const viva_sync_sync *after, const viva_pull_again *again) {
+static bool again_holds(const viva_sync_sync *before, const viva_sync_sync *after, const unsigned char *payload) {
+    viva_pull_again again;
+    memcpy(&again, payload, sizeof again);
     viva_arg arg;
-    memcpy(&arg, again->arg, sizeof arg);
+    memcpy(&arg, again.arg, sizeof arg);
     expected = *before;
-    if (again->operation == VIVA_OP_SALES) sales_model(&arg);
-    if (again->operation == VIVA_OP_WALLETS) expected.wallets_wanted = 1;
-    if (again->operation == VIVA_OP_BENEFICIARIES) expected.beneficiaries_wanted = 1;
-    if (again->operation == VIVA_OP_ACCOUNT_TXNS) {
+    if (again.operation == VIVA_OP_SALES) sales_model(&arg);
+    if (again.operation == VIVA_OP_WALLETS) expected.wallets_wanted = 1;
+    if (again.operation == VIVA_OP_BENEFICIARIES) expected.beneficiaries_wanted = 1;
+    if (again.operation == VIVA_OP_ACCOUNT_TXNS) {
         expected.account_wanted = 1;
         if (before->account_active != 0 && arg.from_utc == before->account_from_utc && arg.page >= 1 &&
             arg.page < before->account_page) {
@@ -117,10 +125,10 @@ static bool again_holds(const viva_sync_sync *before, const viva_sync_sync *afte
 
 bool fuzz_fold_holds(const viva_sync_sync *before, const viva_sync_sync *after, const ev_entry *entry,
                      const fuzz_record *record) {
-    if (entry == &clock_tick_entry) return tick_holds(before, after, (const clock_tick *)record->payload);
+    if (entry == &clock_tick_entry) return tick_holds(before, after, record->payload);
     if (entry == &ev_rt_started_entry) return restart_holds(before, after);
-    if (entry == &sync_run_wanted_entry) return wanted_holds(before, after, (const sync_run_wanted *)record->payload);
-    if (entry == &outcall_done_entry) return done_fold_holds(before, after, (const outcall_done *)record->payload);
-    if (entry == &viva_pull_again_entry) return again_holds(before, after, (const viva_pull_again *)record->payload);
+    if (entry == &sync_run_wanted_entry) return wanted_holds(before, after, record->payload);
+    if (entry == &outcall_done_entry) return done_fold_holds(before, after, record->payload);
+    if (entry == &viva_pull_again_entry) return again_holds(before, after, record->payload);
     return fuzz_book_holds(before, after, entry, record);
 }

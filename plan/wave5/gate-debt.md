@@ -90,3 +90,26 @@ signs a suppression per line at registration.
   `memcpy` of a struct holding it, or `va_arg` makes both types untyped whatever the tags. Tagging makes types
   readable, not distinct: where a port and a handler canonicalise to the same type, the cycle finding stays until
   the port's signature differs (a distinct tagged first parameter).
+
+## T703a: the compile errors under the gate's current flags (2026-12-06)
+
+Re-measured on wave5 09ca84e7 with the gate submodule at gate main 55303333 (`//...`, every mode the toolchains cell defines:
+release, tsan, msan, san, fuzz). Outside `systems/club`: `-Wcast-align` at 31 places in 12 files (29 in fuzz),
+`-Wframe-larger-than=512` at 38 places in release and 67 in tsan (msan has no frame limit; san and fuzz had none). After: 0 in
+every mode outside `systems/club`. All fixed, with every merged test expectation unchanged:
+- casts: a header or a record is read and written through `memcpy` into a typed local (`tls_stream` heap blocks, `rxindex` header,
+  the books fuzz targets, the outside sync fuzz models, `money_ledger_test`), or the buffer gets its type (`view_lines_fuzz`);
+- frames: buffers leave the frame for a buffer the caller passes or a function of their own (no writable static or global was added);
+  test functions are split so their locals live apart; in three modules a part moves into a file of its own so that it is not
+  inlined into the large frame (`contracts_peek.c`, `view_devices_verdict.c`, `view_match_candidate.c`); `https_capture.c`,
+  `https_fill.c`, `claims.c`, `cred_capture.c` and `evcat_lock_check.c` scope their locals in place; `HTTPS_LINE_BYTES` is 400, the proven bound of the
+  longest operator line, asserted at compile time. The wipe tests' probe areas are 384 bytes with one or two levels more, so they reach as deep as before. No public header, catalog, lock or event changed.
+- Still failing, out of scope: `systems/club` (26 rows in release, 17 in tsan, 2 cast rows in msan and san; phase 6 deletes it), and
+  the cov frame errors at `-O0` (322 rows in lane 1's list, 91 of them club), which fail at the current pin too.
+- Seen, not fixed: with the gate's `-ftrivial-auto-var-init=zero` the probe areas of the six wipe tests start zeroed, so each control
+  test `the_probe_finds_bytes_a_function_leaves_behind` fails in release with the gate at main (on wave5 as it is too). The pin move
+  needs a decision on those six tests. At the pin they pass.
+- The merge check run on the touched packages alone reports findings the full debt run does not: `fx_save` in
+  `lib/drv/https/tests/fixture_host.c` (function-length, statement-count), the mbedTLS header line-length row of `tls_stream` and
+  duplicate-definition pairs that differ from the baseline's; the full run over the tree finds 0 beyond the baseline in every rule
+  (tools/debt/README.md, "What the ratchet cannot see").
