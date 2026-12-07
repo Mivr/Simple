@@ -73,4 +73,5 @@ bool httpsx_init(httpsx_t *x, const httpsx_config_t *cfg);
 
 httpsx_rc_t httpsx_exchange(httpsx_t *x, const httpsx_request_t *rq, uint64_t deadline_ms, char *body, size_t cap,
                             httpsx_response_t *rs);
+bool httpsx_connect_began(httpsx_t *client);
 #endif

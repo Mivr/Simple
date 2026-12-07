@@ -12,6 +12,7 @@
 #include "systems/demo_front/system/front_system.h"
 #include "systems/demo_tally/counts/catalog/counts_catalog.h"
 #include "systems/demo_tally/counts/counts_ask/counts_ask.h"
+#include "systems/demo_tally/counts/counts_ask/src/counts_ask_glue.h"
 #include "systems/demo_tally/system/tally_system.h"
 
 enum { VARIANT_ASK_INSTANCE = 4, VARIANT_TALLY_INSTANCES = 7 };
@@ -45,12 +46,14 @@ static void refuse_with_an_undeclared_kind(ev_out *out) {
 }
 
 static void variant_on_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    call_request event;
     if (names(head, payload, REFUSING_ARGUMENT)) {
         refuse_with_an_undeclared_kind(out);
         return;
     }
     if (names(head, payload, SILENT_ARGUMENT)) return;
-    counts_ask_module.handlers[0].handle(view, head, payload, out);
+    memcpy(&event, payload, sizeof event);
+    counts_ask_on_call_asked(view, head, &event, out);
 }
 
 static void system_init(void) {

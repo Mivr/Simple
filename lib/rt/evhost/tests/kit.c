@@ -80,14 +80,12 @@ kit_tear kit_tearing;
 static ports_kfs_ops_t tear_ops;
 
 static ports_kfs_err_t tear_append(void *context, core_str_t name, const void *bytes, size_t count) {
-    ports_kfs_t base = simfs_port(context);
     kit_tearing.appends++;
-    return base.ops->append_sync(base.ctx, name, bytes, count);
+    return simfs_append_sync(context, name, bytes, count);
 }
 
 static ports_kfs_err_t tear_free(void *context, uint64_t *free_bytes) {
-    ports_kfs_t base = simfs_port(context);
-    ports_kfs_err_t result = base.ops->free_bytes(base.ctx, free_bytes);
+    ports_kfs_err_t result = simfs_free_bytes(context, free_bytes);
     if (result == PORTS_KFS_OK && kit_tearing.free_claimed != 0) *free_bytes = kit_tearing.free_claimed;
     return result;
 }
