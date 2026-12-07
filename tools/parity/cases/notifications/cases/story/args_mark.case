@@ -1,0 +1,37 @@
+case args-mark
+at 1796119200
+# alerttool_args/mark_needs_an_object_and_the_id
+call token:caller01 notifications.mark_done [1]
+call token:caller01 notifications.mark_done {}
+call token:caller01 notifications.mark_done {"note":"x"}
+call token:caller01 notifications.mark_done {"note":""}
+# expect Invalid params: arguments must be an object
+# expect notification_id: required.\n
+# alerttool_args/the_id_is_a_whole_number_from_1_to_2048_that_exists
+call token:caller01 notifications.mark_done {"notification_id":0}
+call token:caller01 notifications.mark_done {"notification_id":2049}
+call token:caller01 notifications.mark_done {"notification_id":-1}
+call token:caller01 notifications.mark_done {"notification_id":1.0}
+call token:caller01 notifications.mark_done {"notification_id":1e0}
+call token:caller01 notifications.mark_done {"notification_id":"1"}
+call token:caller01 notifications.mark_done {"notification_id":true}
+call token:caller01 notifications.mark_done {"notification_id":33}
+call token:caller01 notifications.mark_done {"notification_id":2048}
+call token:caller01 notifications.mark_done {"notification_id":33,"note":""}
+# expect notification_id: give a whole number from 1 to 2048.\n
+# expect notification_id: no notification 33.\n
+# expect notification_id: no notification 2048.\n
+# alerttool_args/the_note_is_1_to_160_bytes_of_one_line_text
+call token:caller01 notifications.mark_done {"notification_id":10,"note":""}
+call token:caller01 notifications.mark_done {"notification_id":10,"note":"a\nb"}
+call token:caller01 notifications.mark_done {"notification_id":10,"note":"a\rb"}
+call token:caller01 notifications.mark_done {"notification_id":10,"note":"a\tb"}
+call token:caller01 notifications.mark_done {"notification_id":10,"note":"a\u007fb"}
+call token:caller01 notifications.mark_done {"notification_id":10,"note":5}
+call token:caller01 notifications.mark_done {"notification_id":10,"note":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+call token:caller01 notifications.mark_done {"notification_id":10,"note":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+call token:caller01 notifications.list {}
+call token:caller01 notifications.mark_done {"notification_id":10,"note":"жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"}
+# expect note: give 1 to 160 bytes of text without line breaks.\n
+# expect 26 open notifications, newest first.\n
+# expect Done: notification 10.\n

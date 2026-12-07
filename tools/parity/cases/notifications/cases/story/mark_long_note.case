@@ -1,0 +1,9 @@
+case mark-long-note
+at 1796119200
+# alerttool_mark/a_long_note_goes_in_parts_and_is_shown_whole
+call token:caller03 notifications.mark_done {"notification_id":9,"note":"щщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщ"}
+call token:caller01 notifications.list {"status":"done","from_date":"2026-11-02","to_date":"2026-11-02"}
+# expect Done: notification 9.\n9 | done | month not closed | for month 2026-10 | night - | amount - | Month 2026-10 not closed | raised 2026-11-02 08:00 | done by Caller 03 2026-12-01 12:00 | note: щщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщ\n
+# alerttool_args/the_longest_ascii_note_is_accepted
+call token:caller04 notifications.mark_done {"notification_id":8,"note":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+# expect Done: notification 8.\n8 | done | unmatched money | for month 2026-10 | night - | amount - | Unmatched money 2026-10 | raised 2026-11-02 08:00 | done by Caller 04 2026-12-01 12:00 | note: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n

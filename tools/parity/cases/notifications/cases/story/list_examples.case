@@ -1,0 +1,20 @@
+case list-examples
+at 1796119200
+# alerttool_examples/the_open_list_example_is_exact
+call token:caller01 notifications.list {}
+call token:caller02 list_notifications {}
+# expect 26 open notifications, newest first.\n32 | open | invoice unpaid | for invoice 44 | night - | amount - | Summer edge at midnight | raised 2026-08-01 00:00\n
+# expect 1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+# alerttool_examples/the_done_list_example_is_exact
+call token:caller01 notifications.list {"status":"done","from_date":"2026-11-01","to_date":"2026-11-30"}
+call token:caller01 list_notifications {"status":"done","from_date":"2026-11-15","to_date":"2026-11-20"}
+# expect 5 done notifications raised 2026-11-01 to 2026-11-30, newest first.\n7 | done | fiscal reports missing |
+# expect 2 done notifications raised 2026-11-15 to 2026-11-20, newest first.\n5 | done | invoice unpaid |
+# expect 4 | done | adapter failing | for adapter 4, since night 2026-11-19 | night - | amount - | Card payments not synced 24 h | raised 2026-11-20 06:00 | done by Caller 02 2026-11-20 10:42 | note: key renewed in the portal\n
+# alerttool_paging/the_header_counts_by_status
+call token:caller01 notifications.list {}
+call token:caller01 notifications.list {"status":"done"}
+call token:caller01 notifications.list {"status":"all"}
+# expect 26 open notifications, newest first.\n
+# expect 6 done notifications, newest first.\n
+# expect 32 notifications, newest first.\n

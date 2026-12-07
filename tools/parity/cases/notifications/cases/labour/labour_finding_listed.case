@@ -1,0 +1,12 @@
+case labour-finding-listed
+at 1801562400
+# alerttool_subject/a_labour_finding_names_the_person_week_and_rule
+call token:caller01 labour.set_contract {"person":1,"kind":"part_time","daily_hours":4,"start_date":"2027-01-01"}
+call token:caller01 shifts.set_position {"name":"barman","pay_cents":7000}
+call token:caller01 shifts.add {"event_id":"13000100-0000-0000-0000-000000000000","position":"barman","person":1}
+call token:caller01 notifications.list {}
+at +172800
+ticks 3
+call token:caller01 notifications.list {}
+call token:caller02 notifications.list {"status":"all"}
+# expect 3 open notifications, newest first.\n3 | open | labour rule broken | for person 1, week of 2027-02-01, rule 9 | night 2027-02-02 | amount - | Labour rule 9 2027-02-02 | raised 2027-02-04 12:00\n2 | open | labour rule broken | for person 1, week of 2027-02-01, rule 1 | night 2027-02-02 | amount - | Labour rule 1 2027-02-02 | raised 2027-02-04 12:00\n

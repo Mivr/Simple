@@ -1,0 +1,47 @@
+== mark-done-examples-story transcript
+case mark-done-examples-story
+1 0 Done: notification 12.\n12 | done | schedule not approved | for month 2026-12 | night - | amount - | Schedule 2026-12 not approved | raised 2026-11-26 07:30 | done by Caller 02 2026-12-01 12:00 | note: paid by transfer on 2026-12-04\n25 open notifications left.\n
+2 0 Unchanged: notification 12 was already done by Caller 02 2026-12-01 12:00.\n12 | done | schedule not approved | for month 2026-12 | night - | amount - | Schedule 2026-12 not approved | raised 2026-11-26 07:30 | done by Caller 02 2026-12-01 12:00 | note: paid by transfer on 2026-12-04\nThe note was not saved: a done notification keeps what it has.\n25 open notifications left.\n
+3 0 1 done notification raised 2026-11-26 to 2026-11-26, newest first.\n12 | done | schedule not approved | for month 2026-12 | night - | amount - | Schedule 2026-12 not approved | raised 2026-11-26 07:30 | done by Caller 02 2026-12-01 12:00 | note: paid by transfer on 2026-12-04\n
+== mark-done-examples-story dump
+=307
+-1
++notify.record id=12 kind=1538 state=2 raised=1795671000 done=1796119200 amount=0 night=0 done_by=2 subject=34510000000000000000000000000000 title="Schedule 2026-12 not approved" note="paid by transfer on 2026-12-04"
+=20
+-1
++notify.counts records=32 open=25 rejected=0 ignored=0
+=4
+== mark-plain-story transcript
+case mark-plain-story
+1 0 Done: notification 13.\n13 | done | staffing rule failed | for night 2026-11-28 | night 2026-11-28 | amount - | Staffing 2026-11-28 | raised 2026-11-29 07:30 | done by Caller 01 2026-12-01 12:00\n25 open notifications left.\n
+2 0 Done: notification 2.\n2 | done | payment overdue | for payment request 4 | night - | amount - | Payment request 4 overdue | raised 2026-11-28 12:00 | done by Caller 02 2026-12-01 12:00\n24 open notifications left.\n
+3 0 24 open notifications, newest first.\n32 | open | invoice unpaid | for invoice 44 | night - | amount - | Summer edge at midnight | raised 2026-08-01 00:00\n31 | open | invoice unpaid | for invoice 43 | night - | amount - | Summer edge before midnight | raised 2026-07-31 23:59\n30 | open | invoice unpaid | for invoice 42 | night - | amount - | Edge at midnight | raised 2026-12-01 00:00\n29 | open | invoice unpaid | for invoice 41 | night - | amount - | Edge before midnight | raised 2026-11-30 23:59\n27 | open | invoice unpaid | for invoice 1 | night - | amount - | Summer | raised 2026-07-03 12:00\n26 | open | payment overdue | for payment request 9 | night - | amount -1234567.89 EUR | Large | raised 2026-11-06 12:00\n25 | open | invoice unpaid | for invoice 9 | night - | amount 0.05 EUR | Small | raised 2026-11-06 12:00\n24 | open | card income gap | for night 1970-01-10 | night 2026-11-27 | amount -4.00 EUR | Gap | raised 2026-11-06 12:00\n23 | open | unmatched money | for subject f7500000000000000000000001000000 | night - | amount - | Bytes past the layout | raised 2026-11-05 12:00\n22 | open | staffing rule failed | for subject 01000000000000000000000000000000 | night - | amount - | Night outside the century | raised 2026-11-05 12:00\n21 | open | labour rule broken | for subject 070000002c5100000000000000000000 | night - | amount - | Finding without a rule | raised 2026-11-05 12:00\n20 | open | labour rule broken | for subject 070000002e5100000300000000000000 | night - | amount - | Week not a Monday | raised 2026-11-05 12:00\n19 | open | closed month changed | for subject d9500000000000000000000000000000 | night - | amount - | Closed without a close | raised 2026-11-05 12:00\n18 | open | unmatched money | for subject 05510000000000000000000000000000 | night - | amount - | Not a month start | raised 2026-11-05 12:00\n17 | open | fiscal reports missing | for subject 00165100000000000000000000000000 | night - | amount - | Device zero | raised 2026-11-05 12:00\n16 | open | statement missing | for subject 00165100000000000000000000000000 | night - | amount - | Account zero | raised 2026-11-05 12:00\n15 | open | payment overdue | for subject 00000000050000000000000000000000 | night - | amount - | Zero | raised 2026-11-05 12:00\n14 | open | invoice unpaid | for subject 1f0000000000000001000000000000ab | night - | amount - | Wide | raised 2026-11-05 12:00\n12 | open | schedule not approved | for month 2026-12 | night - | amount - | Schedule 2026-12 not approved | raised 2026-11-26 07:30\n11 | open | labour rule broken | for person 7, week of 2026-11-23, rule 3 | night 2026-11-25 | amount - | Labour rule 3 2026-11-25 | raised 2026-11-26 07:30\n10 | open | closed month changed | for month 2026-09, close 2 | night - | amount - | Closed month 2026-09 changed | raised 2026-11-03 08:00\n9 | open | month not closed | for month 2026-10 | night - | amount - | Month 2026-10 not closed | raised 2026-11-02 08:00\n8 | open | unmatched money | for month 2026-10 | night - | amount - | Unmatched money 2026-10 | raised 2026-11-02 08:00\n1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+4 0 Unchanged: notification 3 was already done by Caller 01 2026-11-29 09:05.\n3 | done | card income gap | for night 2026-11-27 | night 2026-11-27 | amount 23.50 EUR | Card income above receipts | raised 2026-11-28 12:00 | done by Caller 01 2026-11-29 09:05\n24 open notifications left.\n
+5 0 Unchanged: notification 3 was already done by Caller 01 2026-11-29 09:05.\n3 | done | card income gap | for night 2026-11-27 | night 2026-11-27 | amount 23.50 EUR | Card income above receipts | raised 2026-11-28 12:00 | done by Caller 01 2026-11-29 09:05\nThe note was not saved: a done notification keeps what it has.\n24 open notifications left.\n
+6 0 Unchanged: notification 5 was already done by person 500 2026-11-16 08:00.\n5 | done | invoice unpaid | for invoice 4000000000 | night - | amount 412.80 EUR | Invoice 0000123 not paid | raised 2026-11-15 09:15 | done by person 500 2026-11-16 08:00 | note: Called the supplier twice, café closed; waiting for the corrected invoice and the new delivery date, then payment goes out on the first working day.\n24 open notifications left.\n
+== mark-plain-story dump
+=297
+-1
++notify.record id=2 kind=3073 state=2 raised=1795860000 done=1796119200 amount=0 night=0 done_by=2 subject=04000000000000000000000000000000 title="Payment request 4 overdue" note=""
+=10
+-1
++notify.record id=13 kind=1539 state=2 raised=1795930200 done=1796119200 amount=0 night=20785 done_by=1 subject=31510000000000000000000000000000 title="Staffing 2026-11-28" note=""
+=19
+-1
++notify.counts records=32 open=24 rejected=0 ignored=0
+=4
+== mark-long-note-story transcript
+case mark-long-note-story
+1 0 Done: notification 9.\n9 | done | month not closed | for month 2026-10 | night - | amount - | Month 2026-10 not closed | raised 2026-11-02 08:00 | done by Caller 03 2026-12-01 12:00 | note: щщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщ\n25 open notifications left.\n
+2 0 3 done notifications raised 2026-11-02 to 2026-11-02, newest first.\n9 | done | month not closed | for month 2026-10 | night - | amount - | Month 2026-10 not closed | raised 2026-11-02 08:00 | done by Caller 03 2026-12-01 12:00 | note: щщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщ\n7 | done | fiscal reports missing | for device 2, 2026-11 | night - | amount - | Fiscal 2 2026-11 | raised 2026-11-02 08:00 | done by Caller 03 2026-11-04 09:00\n6 | done | statement missing | for account 3, 2026-11 | night - | amount - | Statement 3 2026-11 | raised 2026-11-02 08:00 | done by person 501 2026-11-29 09:07\n
+3 0 Done: notification 8.\n8 | done | unmatched money | for month 2026-10 | night - | amount - | Unmatched money 2026-10 | raised 2026-11-02 08:00 | done by Caller 04 2026-12-01 12:00 | note: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n24 open notifications left.\n
+== mark-long-note-story dump
+=303
+-1
++notify.record id=8 kind=4099 state=2 raised=1793599200 done=1796119200 amount=0 night=0 done_by=4 subject=f7500000000000000000000000000000 title="Unmatched money 2026-10" note="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+-1
++notify.record id=9 kind=4100 state=2 raised=1793599200 done=1796119200 amount=0 night=0 done_by=3 subject=f7500000000000000000000000000000 title="Month 2026-10 not closed" note="\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89\xd1\x89"
+=23
+-1
++notify.counts records=32 open=24 rejected=0 ignored=0
+=4
