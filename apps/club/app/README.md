@@ -81,8 +81,8 @@ derived by hand). 4.8's figures are predictions with Money at 8,388,608 and Outs
 |---|---|---|---|
 | `F` | 15,810,864 | 24,199,472 | 10,576,176 |
 | `S` | 20,013,400 | 32,596,312 | 14,778,712 |
-| `D` | 52,428,800 | 62,914,560 | 31,457,280 |
-| `P` | 72,442,200 | 95,510,872 | 46,235,992 |
+| `D` | 56,623,104 | 62,914,560 | 31,457,280 |
+| `P` | 76,636,504 | 95,510,872 | 46,235,992 |
 
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts
@@ -97,10 +97,10 @@ put the simulator's disk faults on that area (`the_simulated_disk_is_the_push_ma
 | `club_wiring_test` | sizes, the four systems, strict and bench builds, the envelope route removed, the catalogs, the pinned bounds, the budgets |
 | `club_routes_test` | every route in order, counts per pair, each removed route's finding, the serve slots, `signin.fetch_now` |
 | `club_tables_test` | `every_tool_is_declared_once_and_run_by_one_action` (`declare_tables_check`, D44), the list against every `declare.rows` table in system order, a list without a Money or the sync table, the check's texts, the own system numbers |
-| `club_host_test` | `every_outlet_has_a_binding`, each binding through the root's rules, `http.refused`, the blob notices, the HTTPS answers, the clock inputs, the marks, the template's sizes, `the_template_memory_fits_a_replay` |
+| `club_host_test` | `every_outlet_has_a_binding`, each binding through the root's rules, `http.refused`, the blob notices, the HTTPS answers, the clock inputs, `every_system_inbox_holds_its_clock_ticks` (for the club and the served demo: each system's `inbox_inputs` at least its `ROOT_DRIVER_CLOCK` bindings, both read from the tables; Venue 5 of 5, Money 5 of 5 since ruling CI1, Outside 4 of 4, Front 4 of 1), the marks, the template's sizes, `the_template_memory_fits_a_replay` |
 | `club_start_test` | the disk from the configuration, the template and bindings start under `hostsim`, stop, and the file replays the same |
-| `club_syncs_test` | the group size by value (64); syncs pinned by value: a fresh start 18 (38 with 8 steps a group), a restart 14 (16), a restart after 120 people 10 (32); that restart's groups reach 64 steps, none above, none closed short while a step fitted (`CLUB_SIM_ROOM` 1,864,248, the group less Venue's largest reservation), and with 8 steps they close short |
-| `club_crash_start_test` | a crash at every file step of a fresh start and of a restart: the file left is a committed prefix of the clean run's records, every HTTPS exchange that left has its `outcall.request` in it, it reopens to the same states as a fold-only replay, and one recovered file replays `SAME` |
+| `club_syncs_test` | the group size by value (64); syncs pinned by value: a fresh start 42 (168 with 8 steps a group), a restart 32 (68), a restart after 120 people 22 (44), with Money and Outside and Money's inbox of five inputs (P753 had 18, 14 and 10 for Venue and Front); that restart's groups reach 64 steps, none above, none closed short while a step fitted (`CLUB_SIM_ROOM` 1,864,248, the group less Venue's largest reservation), and with 8 steps they close short |
+| `club_crash_start_test` | a crash at every file step of a fresh start and of a restart: the file left is a committed prefix of the clean run's records, every HTTPS exchange that left has its `outcall.request` in it, it reopens to the same states as a fold-only replay, and one recovered file replays `SAME`; 84 crash points in a fresh start and 64 in a restart, pinned, the sweeps cut in slices of 24 points to stay within the 10 s a test may take |
 | `club_crash_call_test` | `a_reply_never_leaves_before_its_commit`: a crash at every file step of a `people` call; whenever the client got an answer, the file left holds Front's `http.send` |
 | `club_group_fuzz` | `group_fuzz_one` (`lib/rt/evhost`) with `CLUB_GROUP_STEPS` and a literal bound of 64 |
 

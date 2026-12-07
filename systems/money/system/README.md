@@ -17,9 +17,9 @@ Front (T650d); the placeholder of `apps/club/app/club_placeholders.c` (BN1) is T
 | helper libraries | `bank_lines`, `books_labels`, `invoices_lines` (BU1) are libraries of the modules, not instances |
 | binds | none: the slots of `call.unwrap_2` and of `payreq`, `watch`, `monthcheck` resolve through `money_foreign` |
 | initial | five `declare.rows`: `table.tools` = `money_rows` (`MONEY_TOOLS` 11), `pos_rows` (10), `bank_rows` (6), `invoices_rows` (9), `books_rows` (21), `progress.own` {2, 1} to {2, 5} (AT1) |
-| inputs (5) | `clock.tick` of `money`, `pos`, `bank`, `invoices`, `books` (a fifth tick of the five waits one loop turn against `inbox_inputs` 4, as Venue's, D42) |
+| inputs (5) | `clock.tick` of `money`, `pos`, `bank`, `invoices`, `books`; the inbox takes all five each second (`inbox_inputs` 5, ruling CI1, as CG1 for Venue; with 4, `invoices` and `books` ticked every 2 s with `missed` 1) |
 | outlets | none (`rt.step_refused` is not listed) |
-| budgets | `inbox_inputs` 4, `inbox_bytes` 4,096, `step_bytes` 4,194,304 (below) |
+| budgets | `inbox_inputs` 5, `inbox_bytes` 4,096, `step_bytes` 4,194,304 (below) |
 | scratch | `MONEY_SCRATCH_BYTES` 285,040, the largest `scratch_bytes` of any module (`books.ask_lines`); the `ask` modules need 266,240, `books.planner` 53,624, `declare.rows` 32,768 |
 
 The 4.5 limits hold: books has 18 instances (limit 18, no subsystem above 20), no module reads more than 9 selectors (limit 16), 5

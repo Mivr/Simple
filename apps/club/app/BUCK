@@ -153,6 +153,7 @@ c_test(name = "club_tables_test", srcs = ["tests/club_tables_test.c"], deps = _D
 
 c_test(name = "club_host_test", srcs = ["tests/club_host_test.c"], deps = _DEPS + [
     ":kit",
+    "//apps/demo/app:app",
     "//lib/mod/mcpserve:mcpserve",
     "//lib/mod/mcpserve/reply:reply",
     "//lib/rt/evreplay:evreplay",

@@ -64,7 +64,12 @@ The load average is written beside every timed figure into `<work>/load.txt`.
   (`//tools/parity/new:parity_new`, release), which gives the same bytes on every run; then its size and record count
   are pinned again in the replay tests. With Money and Outside (T650c) it went from 131,392 bytes and 450 records to
   406,800 bytes and 1,611 records (1,610 folded); the embed bound `max_bytes` and the damage test's copy room went from
-  262,144 to 524,288.
+  262,144 to 524,288. With Money's inbox of five inputs (ruling CI1) it was written again: 407,848 bytes, 1,628 records
+  (1,627 folded). `a_verifying_replay_of_a_club_file_is_same` (ruling CI3) verifies the whole file once (its bytes the
+  file's length and its record count pinned and equal to a fold-only replay's, so the first round cannot stop covering
+  the file) and then, as the same-twice check, the file's first 260,000 bytes in the same room: a cut inside a group, so
+  the replay stops at the last whole commit, 471 records; both `SAME`, the same in release and san. The fold-only
+  replay runs last: run first, it doubled the verifying replay after it (2.1 to 4.0 s in release).
 
 Python tests: `TMPDIR=<directory under /data> python3 -I -B -m unittest discover -s tools/bench/phase3/tests`.
 

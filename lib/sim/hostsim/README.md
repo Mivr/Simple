@@ -120,8 +120,8 @@ replay `SAME`), `hostsim_space_test` (low space holds requests; they are served 
 start; a pending wake, a far wake and a refusal to the clock, on `tests/wake.c`: one system that posts `clock.wake`),
 `hostsim_cadence_test` (the club, on its configured disk, after a quiescence at a whole second `W`: ten seconds of
 `hostsim_run_for` give each of the fifteen clock bindings ten ticks stamped `W + 1` to `W + 10`, `at_s` one apart,
-`missed` and `asked_s` 0; it needs every system's inbox to take all its ticks of a second: Venue's five inputs, ruling
-CG1).
+`missed` and `asked_s` 0; it needs every system's inbox to take all its ticks of a second: Venue's and Money's five inputs, rulings
+CG1 and CI1).
 
 The key fetch of section 8 (ruling AR2), on the same fixture and the fixture's keys:
 

@@ -149,7 +149,7 @@ static void t_the_budgets_are_the_phase_4_ones(ctest_t *test) {
     CHECK_EQ_U64(test, outside_system.step_bytes, 1048576);
     CHECK_EQ_U64(test, front_system.step_bytes, 2097152);
     CHECK_EQ_U64(test, venue_system.inbox_inputs, 5);
-    CHECK_EQ_U64(test, money_system.inbox_inputs, 4);
+    CHECK_EQ_U64(test, money_system.inbox_inputs, 5);
     CHECK_EQ_U64(test, outside_system.inbox_inputs, 4);
     CHECK_EQ_U64(test, front_system.inbox_inputs, 4);
     CHECK_EQ_U64(test, venue_system.inbox_bytes, 4096);

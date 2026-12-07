@@ -5,7 +5,7 @@
 #include "lib/sim/simfs/simfs.h"
 #include "tools/bench/perf/perf.h"
 
-enum { SIM_FILES = 8, SIM_STORE = 150994944, REPORT_BYTES = 1024, SHARED_GROUP = 8388608 };
+enum { SIM_FILES = 8, SIM_STORE = 167772160, REPORT_BYTES = 1024, SHARED_GROUP = 8388608 };
 
 static perf_drive_room room;
 static case_file file;
@@ -84,7 +84,7 @@ static void t_four_first_calls_of_a_new_caller_wait_for_a_tick(ctest_t *test) {
     CHECK_EQ_U64(test, room.report.calls, 4);
     CHECK_EQ_U64(test, room.report.errors, 0);
     CHECK_EQ_U64(test, room.report.sim_ms, 2000);
-    CHECK_EQ_U64(test, room.report.calls_counts.fsyncs, 28);
+    CHECK_EQ_U64(test, room.report.calls_counts.fsyncs, 26);
 }
 
 static void t_a_wider_group_takes_the_steps_of_calls_together(ctest_t *test) {

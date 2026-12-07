@@ -4,6 +4,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/tests/club_kit.h"
+#include "apps/demo/app/demo_app.h"
 #include "ctest/ctest.h"
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "lib/mod/mcpserve/reply/reply.h"
@@ -19,7 +20,7 @@
 #include "systems/outside/system/outside_system.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { MARK_F = 15810864, MARK_S = 20013400, MARK_D = 52428800, MARK_P = 72442200 };
+enum { MARK_F = 15810864, MARK_S = 20013400, MARK_D = 56623104, MARK_P = 76636504 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -160,6 +161,38 @@ static void t_every_tick_input_has_a_clock_binding(ctest_t *test) {
     CHECK_EQ_U64(test, inputs_of(CLUB_FRONT, &clock_tick_entry, true), 1);
 }
 
+static uint16_t clock_bindings_of(const root_binding *bindings, uint16_t count, uint16_t system) {
+    uint16_t clocks = 0;
+    for (uint16_t index = 0; index < count; index++) {
+        if (bindings[index].driver == ROOT_DRIVER_CLOCK && bindings[index].system == system) clocks++;
+    }
+    return clocks;
+}
+
+static uint16_t clock_bindings_in(const root_binding *bindings, uint16_t count) {
+    uint16_t clocks = 0;
+    for (uint16_t index = 0; index < count; index++) {
+        if (bindings[index].driver == ROOT_DRIVER_CLOCK) clocks++;
+    }
+    return clocks;
+}
+
+static void check_inboxes(ctest_t *test, const ev_application *application, const root_binding *bindings, uint16_t count) {
+    uint16_t counted = 0;
+    for (uint16_t system = 0; system < application->system_count; system++) {
+        uint16_t clocks = clock_bindings_of(bindings, count, system);
+        CHECK(test, application->systems[system]->inbox_inputs >= clocks);
+        counted += clocks;
+    }
+    CHECK(test, counted > 0);
+    CHECK_EQ_U64(test, counted, clock_bindings_in(bindings, count));
+}
+
+static void t_every_system_inbox_holds_its_clock_ticks(ctest_t *test) {
+    check_inboxes(test, &club_application, club_bindings, CLUB_BINDINGS);
+    check_inboxes(test, &demo_served_application, demo_served_bindings, DEMO_SERVED_BINDINGS);
+}
+
 static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
     uint64_t group = group_with_commit();
     CHECK_EQ_U64(test, mark_f(), MARK_F);
@@ -172,8 +205,8 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
     CHECK_EQ_U64(test, 24199472u - MARK_F, 8388608);
     CHECK_EQ_U64(test, 32596312u - MARK_S, 12582912);
-    CHECK_EQ_U64(test, 62914560u - MARK_D, 10485760);
-    CHECK_EQ_U64(test, 95510872u - MARK_P, 23068672);
+    CHECK_EQ_U64(test, 62914560u - MARK_D, 6291456);
+    CHECK_EQ_U64(test, 95510872u - MARK_P, 18874368);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {
@@ -238,6 +271,7 @@ CTEST_SUITE("club_host",
             {"no_blob_notice_of_any_system_is_bound", t_no_blob_notice_of_any_system_is_bound},
             {"every_outcall_answer_comes_from_an_https_binding", t_every_outcall_answer_comes_from_an_https_binding},
             {"every_tick_input_has_a_clock_binding", t_every_tick_input_has_a_clock_binding},
+            {"every_system_inbox_holds_its_clock_ticks", t_every_system_inbox_holds_its_clock_ticks},
             {"the_marks_are_computed_from_the_declared_budgets", t_the_marks_are_computed_from_the_declared_budgets},
             {"the_marks_differ_from_the_predictions_as_the_readme_lists",
              t_the_marks_differ_from_the_predictions_as_the_readme_lists},
