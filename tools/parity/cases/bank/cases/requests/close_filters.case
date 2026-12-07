@@ -1,0 +1,14 @@
+case close-filters
+at 1796041800
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":40,"reason":"Ice for Friday","due_date":"2026-12-03"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":40,"reason":"Ice for Friday","due_date":"2026-12-03"}
+at 1796043600
+call token:caller02 bank.mark_paid {"request_id":1}
+# banktool_close/lists_filter_by_status_with_counted_headers
+call token:caller01 bank.list_requests {}
+call token:caller01 bank.list_requests {"status":"paid"}
+call token:caller01 bank.list_requests {"status":"cancelled"}
+call token:caller01 bank.list_requests {"status":"all"}
+# expect 1 open payment request.
+# expect 1 paid payment request.
+# expect No cancelled payment requests.

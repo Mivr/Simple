@@ -1,0 +1,120 @@
+== args-common-story transcript
+case args-common-story
+1 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+2 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+3 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+4 1 unknown argument: nights.\n
+5 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+6 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+7 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+8 1 unknown argument: nights.\n
+9 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+10 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+11 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+12 1 unknown argument: nights.\n
+13 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+14 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+16 1 unknown argument: nights.\n
+17 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+18 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+19 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+20 1 unknown argument: nights.\n
+21 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+22 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+23 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+24 1 unknown argument: nights.\n
+25 1 unknown argument: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.\n
+== args-common-story dump
+=300
+== args-read-story transcript
+case args-read-story
+1 1 date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+2 1 date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+3 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+4 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+5 1 date: give either date or from_date and to_date.\n
+6 1 to_date: must not be before from_date.\n
+7 1 to_date: give at most 62 nights from from_date.\n
+8 0 Card income 2026-01-01 to 2026-03-03: 1 night with card money, Viva 10.00 EUR, receipts 0.00 EUR, difference: Viva has 10.00 EUR more than the receipts.\n2026-01-10 Sat | final | Viva 10.00 EUR (1) | receipts 0.00 EUR | tips 0.00 EUR | Viva +10.00 EUR\n
+9 1 offset: give a whole number from 0 to 1024.\n
+10 1 offset: give a whole number from 0 to 1024.\n
+11 1 include_archived: give true or false.\n
+12 1 include_archived: give true or false.\n
+13 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 to_date: must not be before from_date.\n
+== args-read-story dump
+=300
+== args-payee-story transcript
+case args-payee-story
+1 1 give either beneficiary_id or iban.\n
+2 1 give either beneficiary_id or iban.\n
+3 1 give either beneficiary_id or iban.\n
+4 1 beneficiary_id: give a beneficiary_id from get_wallet.\n
+5 1 amount: required.\n
+6 1 beneficiary_id: give a beneficiary_id from get_wallet.\n
+7 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+8 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+9 1 amount: required.\n
+10 1 amount: required.\n
+== args-payee-story dump
+=300
+== args-amount-story transcript
+case args-amount-story
+1 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+2 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+3 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+4 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+5 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+6 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+7 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+8 1 reason: required.\n
+9 1 reason: give 1 to 140 bytes of text without line breaks (about 70 Cyrillic or 140 Latin letters).\n
+10 1 reason: give 1 to 140 bytes of text without line breaks (about 70 Cyrillic or 140 Latin letters).\n
+11 1 due_date: required.\n
+12 1 reason: give 1 to 140 bytes of text without line breaks (about 70 Cyrillic or 140 Latin letters).\n
+13 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 1.00 EUR\n  Reason: rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\nDue 2026-12-05.\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+14 1 due_date: give a date from today to 2027-12-01.\n
+15 1 due_date: give a date from today to 2027-12-01.\n
+16 1 due_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 0 Requested payment 2; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 1.00 EUR\n  Reason: a\nDue 2027-12-01.\nWhen it is paid, call mark_payment_paid with request_id 2.\n
+18 0 Requested payment 3; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 1.00 EUR\n  Reason: a\nDue 2026-11-30.\nWhen it is paid, call mark_payment_paid with request_id 3.\n
+== args-amount-story dump
+=300
+== args-invoices-story transcript
+case args-invoices-story
+1 1 invoice_ids: give 1 to 16 different invoice ids.\n
+2 1 invoice_ids: give 1 to 16 different invoice ids.\n
+3 1 invoice_ids: give 1 to 16 different invoice ids.\n
+4 1 invoice_ids: give 1 to 16 different invoice ids.\n
+5 1 invoice_ids: give 1 to 16 different invoice ids.\n
+6 1 invoice_ids: give 1 to 16 different invoice ids.\n
+7 1 invoice_ids: give 1 to 16 different invoice ids.\n
+8 1 invoice_ids: give 1 to 16 different invoice ids.\n
+9 1 invoice_ids: no invoice 99.\n
+10 1 invoice_ids: give 1 to 16 different invoice ids.\n
+== args-invoices-story dump
+=300
+== args-close-story transcript
+case args-close-story
+1 1 status: give open, paid, cancelled or all.\n
+2 1 status: give open, paid, cancelled or all.\n
+3 1 request_id: give a whole number from 1 to 2048.\n
+4 1 request_id: give a whole number from 1 to 2048.\n
+5 1 request_id: give a whole number from 1 to 2048.\n
+6 1 request_id: no request 5.\n
+7 1 offset: give a whole number from 0 to 2048.\n
+8 0 No open payment requests.\n
+9 1 request_id: required.\n
+10 1 request_id: required.\n
+11 1 request_id: no request 1.\n
+12 1 request_id: required.\n
+13 1 request_id: give a whole number from 1 to 2048.\n
+14 1 unknown argument: paid_date.\n
+15 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 12.00 EUR\n  Reason: Ice\nDue 2026-12-05.\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+16 1 paid_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 paid_date: give a date from 2025-11-29 to today.\n
+18 1 paid_date: give a date from 2025-11-29 to today.\n
+19 0 Marked request 1 paid on 2025-11-29.\nRequest 1 | paid 2025-11-29 (marked by Caller 01 2026-11-30 14:30) | 12.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: Ice | by Caller 01 2026-11-30 14:30\n
+== args-close-story dump
+=300

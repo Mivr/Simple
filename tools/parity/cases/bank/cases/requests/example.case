@@ -1,0 +1,11 @@
+case example
+at 1796041800
+# banktool_examples/the_request_payment_example_is_exact
+call token:caller01 bank.request_payment {"beneficiary_id":"3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d","amount":25.5,"reason":"Invoice 0000001234 of 2026-11-20","due_date":"2026-12-05","invoice_ids":[10]}
+# expect Requested payment 1; not paid yet. Pay it in the Viva app:
+# banktool_examples/the_list_example_is_exact
+call token:caller01 bank.list_requests {}
+call token:caller01 bank.list_requests {"status":"open"}
+call token:caller01 bank.list_requests {"request_id":1}
+# expect 1 open payment request.
+# expect Request 1: open.

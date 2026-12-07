@@ -1,0 +1,10 @@
+case close-cancel
+at 1796041800
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":40,"reason":"Ice for Friday","due_date":"2026-12-03"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":40,"reason":"Ice for Friday","due_date":"2026-12-03"}
+at 1796043600
+# banktool_close/cancel_shows_the_cancelled_request
+call token:caller02 bank.cancel_request {"request_id":2}
+call token:caller01 bank.list_requests {"status":"cancelled"}
+# expect Cancelled request 2.
+# expect 1 cancelled payment request.

@@ -1,0 +1,16 @@
+case args-payee
+at 1796041800
+# banktool_args/request_payment_checks_the_beneficiary_first
+call token:caller01 bank.request_payment {}
+call token:caller01 request_payment {"amount":-1}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":12,"reason":"Ice","due_date":"2026-12-05","beneficiary_id":"x"}
+call token:caller01 bank.request_payment {"beneficiary_id":"not an id"}
+call token:caller01 bank.request_payment {"beneficiary_id":"9d2e4f60-1a2b-4c3d-8e9f-0a1b2c3d4e5f"}
+call token:caller01 bank.request_payment {"beneficiary_id":7}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345679"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP1234101234567812345678901234"}
+call token:caller01 bank.request_payment {"iban":"bg95 exmp 1234 1012 3456 78"}
+call token:caller01 bank.request_payment {"beneficiary_id":"3B1F0C2E8A474D55B0C12E3F4A5B6C7D"}
+# expect give either beneficiary_id or iban.
+# expect beneficiary_id: give a beneficiary_id from get_wallet.
+# expect amount: required.
