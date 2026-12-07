@@ -234,6 +234,36 @@ static void t_a_row_that_is_not_an_object_is_skipped(ctest_t *test) {
     CHECK_EQ_U64(test, parsed.commands, 0);
 }
 
+static void t_an_empty_type_skips_only_its_row(ctest_t *test) {
+    static sale_text rows[2];
+    viva_arg arg = bench_window_arg();
+    bench_parsed parsed;
+    CHECK(test, bench_open());
+    rows[0] = row_with(ROW_TYPE, "{}");
+    rows[1] = good_row();
+    parsed = parse_rows(&arg, rows, 2);
+    CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, parsed.commands, 1);
+    CHECK_EQ_U64(test, parsed.done.rows, 2);
+    CHECK_EQ_U64(test, parsed.done.skipped, 1);
+    CHECK_EQ_U64(test, parsed.done.put, 1);
+}
+
+static void t_a_nested_value_last_in_the_type_is_stepped_over(ctest_t *test) {
+    static sale_text rows[2];
+    viva_arg arg = bench_window_arg();
+    bench_parsed parsed;
+    CHECK(test, bench_open());
+    rows[0] = row_with(ROW_TYPE, "{'TransactionTypeId':7,'Name':{'Text':['Card','Charge']}}");
+    rows[1] = good_row();
+    parsed = parse_rows(&arg, rows, 2);
+    CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, parsed.commands, 2);
+    CHECK_EQ_U64(test, sale_at(0).type, 7);
+    CHECK_EQ_I64(test, sale_at(0).amount_cents, 300);
+    CHECK_EQ_U64(test, sale_at(1).type, 5);
+}
+
 static uint8_t flags_at(uint32_t nth) {
     return sale_at(nth).flags;
 }
@@ -325,6 +355,8 @@ CTEST_SUITE("viva_parse_sales", {"a_card_charge_becomes_a_put_sale", t_a_card_ch
             {"another_currency_is_skipped_and_counted", t_another_currency_is_skipped_and_counted},
             {"invalid_rows_are_skipped_and_counted", t_invalid_rows_are_skipped_and_counted},
             {"a_row_that_is_not_an_object_is_skipped", t_a_row_that_is_not_an_object_is_skipped},
+            {"an_empty_type_skips_only_its_row", t_an_empty_type_skips_only_its_row},
+            {"a_nested_value_last_in_the_type_is_stepped_over", t_a_nested_value_last_in_the_type_is_stepped_over},
             {"the_till_flag_follows_the_terminal_list", t_the_till_flag_follows_the_terminal_list},
             {"the_configured_start_comes_first_and_the_pass_mark_last",
              t_the_configured_start_comes_first_and_the_pass_mark_last},
