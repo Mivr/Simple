@@ -15,7 +15,7 @@ static const args_field shifts_series_field = {.name = "series_id", .missing = "
 static const uint8_t untouched[ARGTEXT_UUID_BYTES] = {7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7};
 
 static const char *uuid_answer(const char *json, const args_field *field, uint8_t value[ARGTEXT_UUID_BYTES]) {
-    args_reader *reader = kit_open(json);
+    args_reader *reader = argtext_kit_open(json);
     memcpy(value, untouched, ARGTEXT_UUID_BYTES);
     if (reader == NULL) return "kit: the arguments did not open";
     if ((argtext_uuid(reader, field, value) == ARGS_FAILED) != args_failing(reader)) return "kit: result disagrees";
@@ -69,7 +69,7 @@ static void t_uuid_texts_per_caller(ctest_t *test) {
 }
 
 static void t_uuid_absent_optional_keeps_the_value(ctest_t *test) {
-    args_reader *reader = kit_open("{\"date\":\"2031-02-03\"}");
+    args_reader *reader = argtext_kit_open("{\"date\":\"2031-02-03\"}");
     uint8_t value[ARGTEXT_UUID_BYTES];
     memcpy(value, untouched, sizeof value);
     CHECK_EQ_U64(test, argtext_uuid(reader, &money_event_field, value), ARGS_ABSENT);

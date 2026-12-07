@@ -14,13 +14,13 @@ enum { START = 1767225600, END = 1767240000, NOW = 1767200000, PERSON = 3 };
 static const kit_record *convert_one(ctest_t *test, uint16_t type, const void *payload, uint16_t kind) {
     convert_report report;
     int found;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     kit_log(type, 0, payload, CONVERT_OLD_PAYLOAD_BYTES);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
     CHECK(test, kit_read() > 0);
     found = kit_find(kind, 0);
     CHECK(test, found >= 0);
-    return found < 0 ? &kit_records[0] : &kit_records[found];
+    return found < 0 ? &convert_venue_kit_records[0] : &convert_venue_kit_records[found];
 }
 
 static void old_core(old_cal_event_core_t *core) {
@@ -157,7 +157,7 @@ static void t_a_called_event_takes_the_call_time(ctest_t *test) {
     int found;
     old_core(&old);
     memcpy(payload, &old, sizeof old);
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     corr = kit_log_called(PERSON, NOW);
     kit_log(OLD_CAL_EVENT_SET, corr, payload, sizeof payload);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
@@ -166,8 +166,8 @@ static void t_a_called_event_takes_the_call_time(ctest_t *test) {
     found = kit_find(CALENDAR_EVENT_SET, 0);
     CHECK(test, call >= 0 && found > call);
     if (call < 0 || found < 0) return;
-    CHECK_EQ_I64(test, kit_records[found].head.time_us, (int64_t)NOW * 1000000);
-    CHECK_EQ_U64(test, kit_records[found].head.cause, kit_records[call].head.seq);
+    CHECK_EQ_I64(test, convert_venue_kit_records[found].head.time_us, (int64_t)NOW * 1000000);
+    CHECK_EQ_U64(test, convert_venue_kit_records[found].head.cause, convert_venue_kit_records[call].head.seq);
 }
 
 static void t_converted_calendar_folds_as_the_old(ctest_t *test) {
@@ -180,13 +180,13 @@ static void t_converted_calendar_folds_as_the_old(ctest_t *test) {
     memset(&name, 0, sizeof name);
     memcpy(name.identity, core.identity, sizeof name.identity);
     memcpy(name.text, "Open stage", 10);
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     memcpy(payload, &core, sizeof core);
     kit_log(OLD_CAL_EVENT_SET, 0, payload, sizeof payload);
     memcpy(payload, &name, sizeof name);
     kit_log(OLD_CAL_EVENT_NAMED, 0, payload, sizeof payload);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
-    state = kit_state("venue.calendar");
+    state = convert_venue_kit_state("venue.calendar");
     CHECK(test, state != NULL);
     if (state == NULL) return;
     CHECK_EQ_U64(test, state->n_events, 1);

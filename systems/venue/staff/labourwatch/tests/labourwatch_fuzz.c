@@ -29,8 +29,8 @@ static void require_same(void) {
 }
 
 static uint32_t pack_notify(fuzz_reader *input, const model_fold_input *fold) {
-    notify_raise raise = {.kind = fold->kind, .night = (int32_t)fuzz_u32(input), .amount_cents = (int64_t)fuzz_u64(input)};
-    raise.title_bytes = (uint16_t)(fuzz_byte(input) % TITLE_ROOM);
+    notify_raise raise = {.kind = fold->kind, .night = (int32_t)labourwatch_fuzz_u32(input), .amount_cents = (int64_t)labourwatch_fuzz_u64(input)};
+    raise.title_bytes = (uint16_t)(labourwatch_fuzz_byte(input) % TITLE_ROOM);
     memcpy(raise.subject, fold->subject, NOTIFY_SUBJECT_BYTES);
     memcpy(packed, &raise, sizeof raise);
     memset(packed + sizeof raise, 'T', raise.title_bytes);
@@ -38,7 +38,7 @@ static uint32_t pack_notify(fuzz_reader *input, const model_fold_input *fold) {
 }
 
 static uint32_t pack_fold(fuzz_reader *input, const model_fold_input *fold, uint16_t *kind) {
-    notify_rejected rejected = {.notification = fuzz_u32(input), .kind = fold->kind, .reason = fuzz_byte(input)};
+    notify_rejected rejected = {.notification = labourwatch_fuzz_u32(input), .kind = fold->kind, .reason = labourwatch_fuzz_byte(input)};
     staff_raise_refusal refused = {.kind = fold->kind};
     *kind = (uint16_t)(DIRECT_RAISE_SLOT + fold->record);
     if (fold->record == MODEL_RAISE || fold->record == MODEL_OPENED) return pack_notify(input, fold);
@@ -48,7 +48,7 @@ static uint32_t pack_fold(fuzz_reader *input, const model_fold_input *fold, uint
         return sizeof rejected;
     }
     *kind = STAFF_RAISE_REFUSED;
-    refused.reserved[0] = fuzz_byte(input) % 8u == 0u ? 1u : 0u;
+    refused.reserved[0] = labourwatch_fuzz_byte(input) % 8u == 0u ? 1u : 0u;
     memcpy(refused.subject, fold->subject, NOTIFY_SUBJECT_BYTES);
     memcpy(packed, &refused, sizeof refused);
     return sizeof refused;
@@ -77,8 +77,8 @@ static void deliver_tick(int64_t time_us) {
     notify_raise raise;
     ev_head head;
     const unsigned char *payload = NULL;
-    require(direct_handle(STAFF_CLOCK_TICK, &tick, sizeof tick, time_us) && direct_sound());
-    require(direct_total() == (expected.raised ? 1u : 0u));
+    require(labourwatch_direct_handle(STAFF_CLOCK_TICK, &tick, sizeof tick, time_us) && labourwatch_direct_sound());
+    require(labourwatch_direct_total() == (expected.raised ? 1u : 0u));
     if (!expected.raised) return;
     require(direct_output(DIRECT_RAISE_SLOT, 0, &head, &payload));
     memcpy(&raise, payload, sizeof raise);
@@ -95,11 +95,11 @@ static void deliver_refusal(fuzz_reader *input) {
     staff_raise_refusal refused;
     ev_head head;
     const unsigned char *payload = NULL;
-    refusal.origin_system = fuzz_byte(input) % 4u == 3u ? (uint16_t)fuzz_byte(input) : world.system;
-    if (fuzz_byte(input) % 8u == 7u) refusal.origin_seq = 0;
+    refusal.origin_system = labourwatch_fuzz_byte(input) % 4u == 3u ? (uint16_t)labourwatch_fuzz_byte(input) : world.system;
+    if (labourwatch_fuzz_byte(input) % 8u == 7u) refusal.origin_seq = 0;
     expected = model_refusal(&world, &refusal);
-    require(direct_handle(EV_KIND_STEP_REFUSED, &refusal, sizeof refusal, bench_us(bench_noon("2026-11-30"))));
-    require(direct_sound() && direct_total() == (expected.raised ? 1u : 0u));
+    require(labourwatch_direct_handle(EV_KIND_STEP_REFUSED, &refusal, sizeof refusal, labourwatch_bench_us(bench_noon("2026-11-30"))));
+    require(labourwatch_direct_sound() && labourwatch_direct_total() == (expected.raised ? 1u : 0u));
     if (!expected.raised) return;
     require(direct_output(STAFF_RAISE_REFUSED, 0, &head, &payload));
     memcpy(&refused, payload, sizeof refused);
@@ -110,13 +110,13 @@ static void direct_path(fuzz_reader *input) {
     uint32_t stored;
     if (!world_built) require(fuzz_world_build());
     world_built = true;
-    direct_reset();
+    labourwatch_direct_reset();
     memset(&model_raises, 0, sizeof model_raises);
     fuzz_fill_raised(input, &model_raises);
     memcpy(direct_raises(), &model_raises, sizeof model_raises);
-    stored = fuzz_byte(input) % (FUZZ_STORED_MAX + 1u);
+    stored = labourwatch_fuzz_byte(input) % (FUZZ_STORED_MAX + 1u);
     for (uint32_t record = 0; record < stored; record++) direct_fold_one(input);
-    switch (fuzz_byte(input) % DELIVERIES) {
+    switch (labourwatch_fuzz_byte(input) % DELIVERIES) {
     case 0: deliver_tick(fuzz_time_us(input)); break;
     case 1: deliver_refusal(input); break;
     default: direct_fold_one(input); break;
@@ -148,7 +148,7 @@ static uint16_t kit_kind(uint16_t direct_kind) {
 static void kit_fold_one(fuzz_reader *input, bool stored) {
     model_fold_input fold;
     uint16_t kind = 0;
-    evtest_event event = {.payload = packed, .time_us = bench_us(bench_noon("2026-11-20")), .stored = stored};
+    evtest_event event = {.payload = packed, .time_us = labourwatch_bench_us(bench_noon("2026-11-20")), .stored = stored};
     evtest_rc result;
     fuzz_fold_input(input, &fold);
     event.len = pack_fold(input, &fold, &kind);
@@ -160,18 +160,18 @@ static void kit_fold_one(fuzz_reader *input, bool stored) {
 }
 
 static void kit_path(fuzz_reader *input) {
-    uint32_t stored = fuzz_byte(input) % (FUZZ_STORED_MAX + 1u);
+    uint32_t stored = labourwatch_fuzz_byte(input) % (FUZZ_STORED_MAX + 1u);
     require(kit_open());
     memset(&model_raises, 0, sizeof model_raises);
     for (uint32_t record = 0; record < stored; record++) kit_fold_one(input, true);
-    kit_fold_one(input, fuzz_byte(input) % 2u == 0u);
+    kit_fold_one(input, labourwatch_fuzz_byte(input) % 2u == 0u);
     require(memcmp(&model_raises, evtest_state(&fold_kit.bench, "staff.labourwatch_raises", NULL),
                    sizeof model_raises) == 0);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_reader input = {.data = data, .size = size, .place = 0};
-    if (fuzz_byte(&input) % PATHS == KIT_PATH) {
+    if (labourwatch_fuzz_byte(&input) % PATHS == KIT_PATH) {
         kit_path(&input);
         return 0;
     }

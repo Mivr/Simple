@@ -11,19 +11,19 @@ static scene_call scene_log[SCENE_CALLS_CAP];
 static uint32_t scene_used;
 static uint64_t scene_seq;
 
-bool scene_open(void) {
+bool viva_sync_scene_open(void) {
     memset(&scene_sync, 0, sizeof scene_sync);
     memset(scene_log, 0, sizeof scene_log);
     scene_used = 0;
     scene_seq = 0;
-    return bench_reset();
+    return viva_sync_bench_reset();
 }
 
-viva_sync_sync *scene_state(void) {
+viva_sync_sync *viva_sync_scene_state(void) {
     return &scene_sync;
 }
 
-void scene_fold(const ev_entry *entry, const void *payload, int64_t now_s) {
+void viva_sync_scene_fold(const ev_entry *entry, const void *payload, int64_t now_s) {
     const ev_selector *selector = &viva_sync_module.selectors[0];
     for (uint16_t index = 0; index < selector->fold_count; index++) {
         const ev_fold *row = &selector->folds[index];
@@ -44,7 +44,7 @@ static scene_call *record(const viva_started *started, int64_t now_s) {
 }
 
 static void fill_default(viva_ended *ended) {
-    viva_done done = bench_done(VIVA_ANSWER_DATA, VIVA_DONE_LIST_COMPLETE, 0);
+    viva_done done = viva_sync_bench_done(VIVA_ANSWER_DATA, VIVA_DONE_LIST_COMPLETE, 0);
     viva_done_token token = bench_token(BENCH_LIFE_S);
     if (ended->operation == VIVA_OP_TOKEN) {
         memcpy(ended->done, &token, sizeof ended->done);
@@ -68,8 +68,8 @@ static void answer_call(const viva_started *started, scene_call *call, int64_t n
     done.service = VIVA_SYNC_SERVICE;
     done.operation = started->operation;
     done.outcome = ended.outcome;
-    scene_fold(&outcall_done_entry, &done, now_s);
-    scene_fold(&viva_ended_entry, &ended, now_s);
+    viva_sync_scene_fold(&outcall_done_entry, &done, now_s);
+    viva_sync_scene_fold(&viva_ended_entry, &ended, now_s);
 }
 
 static void give_up(int64_t now_s) {
@@ -79,29 +79,29 @@ static void give_up(int64_t now_s) {
     ended.operation = scene_sync.operation;
     ended.note = VIVA_NOTE_GIVEN_UP;
     ended.outcome = OUTCALL_OUTCOME_TIMEOUT;
-    scene_fold(&viva_ended_entry, &ended, now_s);
+    viva_sync_scene_fold(&viva_ended_entry, &ended, now_s);
 }
 
 void scene_tick(int64_t now_s, uint32_t missed, scene_answer answer) {
-    viva_sync_world world = {.money = bench_money(), .venue = bench_venue(), .now_utc = now_s};
+    viva_sync_world world = {.money = viva_sync_bench_money(), .venue = viva_sync_bench_venue(), .now_utc = now_s};
     viva_sync_clock clock = {.now_utc = now_s, .step_s = missed + 1u};
     clock_tick tick = {.missed = missed};
     viva_started started;
     bool open = scene_sync.operation != VIVA_SYNC_OPERATION_NONE;
     bool late = open && viva_sync_left_after(&scene_sync, VIVA_SYNC_COUNT_CALL, clock.step_s) == 0;
     bool chosen = !open && viva_sync_pick(&scene_sync, &world, &clock, &started);
-    scene_fold(&clock_tick_entry, &tick, now_s);
+    viva_sync_scene_fold(&clock_tick_entry, &tick, now_s);
     if (late) give_up(now_s);
     if (!chosen) return;
-    scene_fold(&viva_started_entry, &started, now_s);
+    viva_sync_scene_fold(&viva_started_entry, &started, now_s);
     answer_call(&started, record(&started, now_s), now_s, answer);
 }
 
-void scene_run(int64_t from_s, int64_t to_s, int64_t step_s, scene_answer answer) {
+void viva_sync_scene_run(int64_t from_s, int64_t to_s, int64_t step_s, scene_answer answer) {
     for (int64_t now = from_s; now < to_s; now += step_s) scene_tick(now, (uint32_t)(step_s - 1), answer);
 }
 
-uint32_t scene_count(void) {
+uint32_t viva_sync_scene_count(void) {
     return scene_used;
 }
 
@@ -109,7 +109,7 @@ const scene_call *scene_nth(uint32_t nth) {
     return nth < scene_used ? &scene_log[nth] : NULL;
 }
 
-uint32_t scene_between(uint16_t operation, int64_t from_s, int64_t to_s) {
+uint32_t viva_sync_scene_between(uint16_t operation, int64_t from_s, int64_t to_s) {
     uint32_t count = 0;
     for (uint32_t index = 0; index < scene_used; index++) {
         const scene_call *call = &scene_log[index];

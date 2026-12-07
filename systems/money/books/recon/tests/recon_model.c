@@ -7,7 +7,7 @@ enum { REQUEST_CAP = 2048 };
 
 static const int64_t AMOUNT_EDGE = 10000000000;
 
-void model_reset(model_book *book, uint32_t pool_used) {
+void recon_model_reset(model_book *book, uint32_t pool_used) {
     memset(book, 0, sizeof *book);
     book->pool_used = pool_used;
 }
@@ -89,7 +89,7 @@ uint32_t model_month_unbalanced(const model_book *book, int32_t month) {
     return count;
 }
 
-bool model_same(const model_member *held, const books_recon_member_added *member) {
+bool recon_model_same(const model_member *held, const books_recon_member_added *member) {
     if (held->kind != member->kind) return false;
     if (member->kind != BOOKS_MEMBER_REASON) return held->ref == member->ref;
     return held->reason == member->reason && held->night == member->night && held->payee == member->payee;
@@ -99,7 +99,7 @@ static bool holds(const model_book *book, const books_recon_member_added *member
     if (model_match_of(book, member->match) == NULL) return false;
     for (uint32_t position = 0; position < book->n_members; position++) {
         const model_member *held = &book->members[position];
-        if (held->match == member->match && model_same(held, member)) return true;
+        if (held->match == member->match && recon_model_same(held, member)) return true;
     }
     return false;
 }
@@ -243,6 +243,6 @@ bool model_fold_text(model_book *book, const books_recon_text_set *text_set, mod
     return true;
 }
 
-void model_fold_rejected(model_book *book) {
+void recon_model_fold_rejected(model_book *book) {
     book->n_rejected++;
 }

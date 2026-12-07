@@ -40,7 +40,7 @@ static const ev_system *const systems[] = {&front};
 
 static const ev_application application = {.name = "bench", .systems = systems, .system_count = 1};
 
-bool ask_bench_open(void) {
+bool notify_ask_bench_open(void) {
     evwire_report report;
     evplan_args args = {.application = &application, .mode = EVWIRE_BENCH,
                         .tables = {kinds, KINDS, refs, REFS, instances, INSTANCES}};
@@ -65,7 +65,7 @@ alerts_list *ask_bench_list(void) {
     return &list_state.list;
 }
 
-bool ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
+bool notify_ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     const ev_selector *selector = &alerts_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = time_us};
     for (uint16_t row = 0; row < selector->fold_count; row++) {
@@ -84,7 +84,7 @@ bool ask_bench_raise_many(uint32_t count) {
         memcpy(opened.subject, &number, sizeof number);
         memcpy(record, &opened, sizeof opened);
         memcpy(record + sizeof opened, "Invoice!", 8);
-        if (!ask_bench_fold(NOTIFY_OPENED, record, sizeof record, (int64_t)BENCH_NOW_S * 1000000)) return false;
+        if (!notify_ask_bench_fold(NOTIFY_OPENED, record, sizeof record, (int64_t)BENCH_NOW_S * 1000000)) return false;
         if (list_state.list.n_records != before + 1u) return false;
     }
     return true;
@@ -93,11 +93,11 @@ bool ask_bench_raise_many(uint32_t count) {
 bool ask_bench_mark_done(uint32_t notification) {
     notify_done done = {.notification = notification, .person = BENCH_PERSON};
     uint32_t open = list_state.list.n_open;
-    if (!ask_bench_fold(NOTIFY_DONE, &done, sizeof done, (int64_t)BENCH_NOW_S * 1000000)) return false;
+    if (!notify_ask_bench_fold(NOTIFY_DONE, &done, sizeof done, (int64_t)BENCH_NOW_S * 1000000)) return false;
     return list_state.list.n_open + 1u == open;
 }
 
-call_request ask_bench_call(uint16_t tool, uint32_t args_bytes) {
+call_request notify_ask_bench_call(uint16_t tool, uint32_t args_bytes) {
     call_request call = {.ticket = {.conn = 0x1122334455667788u, .person = BENCH_PERSON, .tool = tool,
                                     .caller = CALL_CALLER_PERSON},
                          .starts = 0x0102030405060708u, .address = {.system = BENCH_SYSTEM, .slot = MCP_SCOPE},
@@ -171,14 +171,14 @@ void ask_bench_run(const bench_scene *scene, const call_request *call, bench_sin
     notify_ask_module.handlers[0].handle(&view, &head, sent, &out);
 }
 
-const bench_sink *ask_bench_ask(uint16_t tool, const char *arguments) {
+const bench_sink *notify_ask_bench_ask(uint16_t tool, const char *arguments) {
     bench_scene scene = ask_bench_scene(arguments);
-    call_request call = ask_bench_call(tool, scene.tail_bytes);
+    call_request call = notify_ask_bench_call(tool, scene.tail_bytes);
     ask_bench_run(&scene, &call, &standard_sink);
     return &standard_sink;
 }
 
-bool ask_bench_answered_is(const bench_sink *sink, const notify_answered *answered, const char *text) {
+bool notify_ask_bench_answered_is(const bench_sink *sink, const notify_answered *answered, const char *text) {
     uint32_t length = (uint32_t)strlen(text);
     notify_answered fixed = *answered;
     if (sink->commits != 1u || sink->reserves != 1u || sink->invalid != 0u) return false;
@@ -191,31 +191,31 @@ bool ask_bench_answered_is(const bench_sink *sink, const notify_answered *answer
 }
 
 static notify_answered answer_of(uint16_t tool, const char *arguments, uint8_t outcome) {
-    notify_answered answered = {.call = ask_bench_call(tool, (uint32_t)strlen(arguments)), .outcome = outcome};
+    notify_answered answered = {.call = notify_ask_bench_call(tool, (uint32_t)strlen(arguments)), .outcome = outcome};
     return answered;
 }
 
-bool ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
+bool notify_ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
     notify_answered answered = answer_of(tool, arguments, NOTIFY_OUTCOME_BAD_ARGUMENTS);
-    return ask_bench_answered_is(ask_bench_ask(tool, arguments), &answered, text);
+    return notify_ask_bench_answered_is(notify_ask_bench_ask(tool, arguments), &answered, text);
 }
 
-bool ask_bench_broken(uint16_t tool, const char *arguments) {
+bool notify_ask_bench_broken(uint16_t tool, const char *arguments) {
     notify_answered answered = answer_of(tool, arguments, NOTIFY_OUTCOME_REFUSED);
-    return ask_bench_answered_is(ask_bench_ask(tool, arguments), &answered, internal_failure);
+    return notify_ask_bench_answered_is(notify_ask_bench_ask(tool, arguments), &answered, internal_failure);
 }
 
-bool ask_bench_read_is(const char *arguments, const notify_answered *wanted) {
+bool notify_ask_bench_read_is(const char *arguments, const notify_answered *wanted) {
     notify_answered answered = *wanted;
-    answered.call = ask_bench_call(NOTIFY_ASK_LIST, (uint32_t)strlen(arguments));
+    answered.call = notify_ask_bench_call(NOTIFY_ASK_LIST, (uint32_t)strlen(arguments));
     answered.outcome = NOTIFY_OUTCOME_READ;
-    return ask_bench_answered_is(ask_bench_ask(NOTIFY_ASK_LIST, arguments), &answered, "");
+    return notify_ask_bench_answered_is(notify_ask_bench_ask(NOTIFY_ASK_LIST, arguments), &answered, "");
 }
 
 bool ask_bench_marked(const char *arguments, uint32_t notification, const char *note) {
-    const bench_sink *sink = ask_bench_ask(NOTIFY_ASK_MARK, arguments);
+    const bench_sink *sink = notify_ask_bench_ask(NOTIFY_ASK_MARK, arguments);
     uint32_t length = note == NULL ? 0u : (uint32_t)strlen(note);
-    notify_mark_done request = {.call = ask_bench_call(NOTIFY_ASK_MARK, (uint32_t)strlen(arguments)),
+    notify_mark_done request = {.call = notify_ask_bench_call(NOTIFY_ASK_MARK, (uint32_t)strlen(arguments)),
                                 .notification = notification, .note_bytes = (uint16_t)length};
     if (sink->commits != 1u || sink->reserves != 1u || sink->invalid != 0u) return false;
     if (sink->kinds[0] != NOTIFY_MARK_DONE || sink->lengths[0] != NOTIFY_MARK_DONE_BYTES + length) return false;

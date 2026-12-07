@@ -24,7 +24,7 @@ static bool many_events(unsigned count, bool long_text) {
         entry = vb_event(index + 1, DEC_04_2000 + (int64_t)index * 60, DEC_05_0600, long_text ? name : "Short");
         opened = entry != NULL && (!long_text || vb_link(index + 1, 1));
     }
-    return opened && vb_publish() == EVTEST_OK;
+    return opened && calendar_view_vb_publish() == EVTEST_OK;
 }
 
 static bool call_find(uint64_t offset) {
@@ -36,7 +36,7 @@ static bool call_find(uint64_t offset) {
 static void t_more_than_a_hundred_events_show_a_hundred_and_a_closing_line(ctest_t *test) {
     CHECK(test, many_events(MANY, false));
     CHECK(test, call_find(0));
-    CHECK(test, strncmp(vb_text(), head_101, sizeof head_101 - 1) == 0);
+    CHECK(test, strncmp(calendar_view_vb_text(), head_101, sizeof head_101 - 1) == 0);
     CHECK_EQ_U64(test, vb_lines(), 1 + CALENDAR_VIEW_SHOWN_MAX + 1);
     CHECK_EQ_STR(test, vb_last_line(), "1 more event not shown; call find_events again with offset 100.\n");
     CHECK(test, vb_has("e1000000-0000-0000-0000-000000000064\n"));
@@ -93,7 +93,7 @@ static void t_the_budget_closing_offset_continues_without_a_gap(ctest_t *test) {
 }
 
 static size_t second_line_bytes(void) {
-    const char *first_end = strchr(vb_text(), '\n');
+    const char *first_end = strchr(calendar_view_vb_text(), '\n');
     const char *second_end = first_end == NULL ? NULL : strchr(first_end + 1, '\n');
     return second_end == NULL ? 0 : (size_t)(second_end - first_end);
 }
@@ -118,17 +118,17 @@ static bool plain_events(unsigned count, const unsigned *lengths) {
         name[lengths == NULL ? LONG_NAME : lengths[index]] = '\0';
         staged = vb_event(index + 1, DEC_04_2000 + (int64_t)index * 60, DEC_05_0600, name) != NULL && vb_link(index + 1, 1);
     }
-    return staged && vb_publish() == EVTEST_OK;
+    return staged && calendar_view_vb_publish() == EVTEST_OK;
 }
 
 static bool measured(size_t *head, size_t *line) {
     const char *first_end;
     const char *second_end;
     if (!plain_events(CALENDAR_VIEW_SHOWN_MAX, NULL) || !call_find(0)) return false;
-    first_end = strchr(vb_text(), '\n');
+    first_end = strchr(calendar_view_vb_text(), '\n');
     second_end = first_end == NULL ? NULL : strchr(first_end + 1, '\n');
     if (second_end == NULL) return false;
-    *head = (size_t)(first_end - vb_text()) + 1;
+    *head = (size_t)(first_end - calendar_view_vb_text()) + 1;
     *line = (size_t)(second_end - first_end);
     return true;
 }

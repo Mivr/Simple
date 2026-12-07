@@ -63,7 +63,7 @@ static bool open_kit(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool ask_bench_start(void) {
+bool ask_close_ask_bench_start(void) {
     static bool opened;
     memset(&months_image, 0, sizeof months_image);
     memset(&book_image, 0, sizeof book_image);
@@ -75,11 +75,10 @@ bool ask_bench_start(void) {
     return opened;
 }
 
-bool ask_bench_seeded(void) {
+static void seed_devices(void) {
     books_fiscal_device_set bar = ask_bench_till(1, "bar-a", "QB000017", BOOKS_MIRROR_POS);
     books_fiscal_device_set gate = ask_bench_till(2, "gate-b", "QD000029", BOOKS_MIRROR_NONE);
     books_fiscal_device_set old = ask_bench_till(3, "old-c", "QN7", BOOKS_MIRROR_NONE);
-    if (!ask_bench_start()) return false;
     bar.vendor = BOOKS_VENDOR_DAISY;
     bar.pos_register = 3;
     bar.from_day = ASK_BENCH_BAR_FROM;
@@ -93,9 +92,14 @@ bool ask_bench_seeded(void) {
     ask_bench_device(&bar);
     ask_bench_device(&gate);
     ask_bench_device(&old);
-    ask_bench_account(1, "till-old");
-    ask_bench_account(2, "wallet-x");
-    ask_bench_account(3, "spare-bank");
+}
+
+bool ask_close_ask_bench_seeded(void) {
+    if (!ask_close_ask_bench_start()) return false;
+    seed_devices();
+    ask_close_ask_bench_account(1, "till-old");
+    ask_close_ask_bench_account(2, "wallet-x");
+    ask_close_ask_bench_account(3, "spare-bank");
     ask_bench_files(ASK_BENCH_FILES);
     ask_bench_closed(ASK_BENCH_SEPTEMBER);
     return true;
@@ -107,7 +111,7 @@ ask_bench_images ask_bench_world(void) {
     return images;
 }
 
-void ask_bench_account(uint8_t account, const char *label) {
+void ask_close_ask_bench_account(uint8_t account, const char *label) {
     books_bankbook_account_set *held = &book_image.accounts[account - 1u];
     size_t length = strlen(label);
     memset(held, 0, sizeof *held);
@@ -155,7 +159,7 @@ void ask_bench_files(uint32_t count) {
     images_dirty = true;
 }
 
-call_request ask_bench_call(uint16_t tool, uint32_t args_bytes) {
+call_request ask_close_ask_bench_call(uint16_t tool, uint32_t args_bytes) {
     call_request call = {.ticket = {.conn = 0x2233445566778899u, .person = 0x0a0b0c0du, .tool = tool,
                                     .caller = CALL_CALLER_PERSON},
                          .starts = 0x1112131415161718u, .address = {.system = ASK_BENCH_SYSTEM, .slot = ASK_BENCH_SLOT},
@@ -183,7 +187,7 @@ static bool preset(void) {
     return true;
 }
 
-evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes) {
+evtest_rc ask_close_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes) {
     evtest_event event = {.kind = BOOKS_CALL_ASKED, .len = CALL_REQUEST_BYTES + tail_bytes, .payload = sent,
                           .time_us = ask_time_us};
     if (tail_bytes > ASK_BENCH_TAIL_MAX) return EVTEST_ARG;
@@ -193,17 +197,17 @@ evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t ta
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc ask_bench_ask(uint16_t tool, const char *arguments) {
+evtest_rc ask_close_ask_bench_ask(uint16_t tool, const char *arguments) {
     uint32_t length = (uint32_t)strlen(arguments);
-    call_request call = ask_bench_call(tool, length);
-    return ask_bench_send(&call, arguments, length);
+    call_request call = ask_close_ask_bench_call(tool, length);
+    return ask_close_ask_bench_send(&call, arguments, length);
 }
 
-uint32_t ask_bench_outputs(void) {
+uint32_t ask_close_ask_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-bool ask_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes) {
+bool ask_close_ask_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes) {
     ev_head head;
     if (!evtest_output(&kit.bench, index, &head, payload)) return false;
     *kind = head.kind;
@@ -211,7 +215,7 @@ bool ask_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payl
     return true;
 }
 
-bool ask_bench_only(uint16_t kind, const ask_bench_record *record) {
+bool ask_close_ask_bench_only(uint16_t kind, const ask_bench_record *record) {
     evtest_expect want = {.kind = kind, .len = record->fixed_bytes + record->tail_bytes, .payload = expected};
     if (record->fixed_bytes + record->tail_bytes > sizeof expected) return false;
     memset(expected, 0, sizeof expected);

@@ -22,7 +22,7 @@ static bool dated(model_writer *writer, const char *status, const char *from_nam
     int64_t from = arg->from_utc;
     bool deleted = strcmp(status, "DELETED") == 0;
     if (from <= 0) from = arg->now_utc - (deleted ? DAY_S : WEEK_S);
-    if (!model_local(from, local)) return false;
+    if (!icash_request_model_local(from, local)) return false;
     literal(writer, "OperationStatus", status);
     literal(writer, "OperationType", "Sell,ReturnClient");
     model_field_text(writer, from_name, local, sizeof local);
@@ -33,11 +33,11 @@ static bool dated(model_writer *writer, const char *status, const char *from_nam
 static void signed_field(model_writer *writer, const char *name, int64_t value, bool cents) {
     uint64_t magnitude = value < 0 ? (uint64_t)(-(value + 1)) + 1u : (uint64_t)value;
     char tail[4] = {'.', (char)('0' + magnitude % 100 / 10), (char)('0' + magnitude % 10), '\0'};
-    model_text(writer, "&");
-    model_text(writer, name);
-    model_text(writer, "=");
+    icash_request_model_text(writer, "&");
+    icash_request_model_text(writer, name);
+    icash_request_model_text(writer, "=");
     model_number(writer, cents ? magnitude / 100 : magnitude, value < 0);
-    if (cents) model_text(writer, tail);
+    if (cents) icash_request_model_text(writer, tail);
 }
 
 static void names_twice(model_writer *writer, core_str_t name) {

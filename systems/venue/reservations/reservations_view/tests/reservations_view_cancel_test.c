@@ -58,14 +58,14 @@ static bool refused_shows(uint16_t tool, unsigned resv, const char *table, uint8
 }
 
 static void t_a_cancellation_is_requested_with_its_reason(ctest_t *test) {
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK_EQ_U64(test, cancel(2, VB_TEO, VB_NOW + 30 * VB_MINUTE, "Guest called to cancel"), 1);
     CHECK(test, requested_shows(RESERVATIONS_TOOL_CANCEL, 2, 1));
     CHECK_EQ_STR(test, view_bench_text(), cancel_requested);
 }
 
 static void t_a_waiting_cancellation_frees_the_table_at_once(ctest_t *test) {
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK(test, refused_shows(RESERVATIONS_TOOL_UPDATE, 1, "terrace-3", RESERVATIONS_REJECT_TABLE_TAKEN));
     CHECK(test, view_bench_starts("Refused: table terrace-3 is taken at this event.\n"));
     CHECK_EQ_U64(test, cancel(2, VB_MIRA, VB_NOW, "No show"), 1);
@@ -76,7 +76,7 @@ static void t_a_waiting_cancellation_frees_the_table_at_once(ctest_t *test) {
 }
 
 static void t_cancelling_a_cancelled_reservation_is_refused(ctest_t *test) {
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK_EQ_U64(test, cancel(2, VB_MIRA, VB_NOW, "No show"), 1);
     CHECK(test, refused_shows(RESERVATIONS_TOOL_CANCEL, 2, NULL, RESERVATIONS_REJECT_NOT_ACTIVE));
     CHECK(test, view_bench_starts("Refused: the reservation is cancelled.\nReservation " "2b7e1516-28ae-4d2a-9f15-88094f3c4a02: change waiting.\n"));
@@ -92,7 +92,7 @@ static const char *const reinstated_parts[] = {
     "change 2 | 2026-11-29 12:00 | Mira Dobreva | reinstate | waiting\n", NULL};
 
 static void t_an_applied_cancellation_can_be_reinstated(ctest_t *test) {
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK_EQ_U64(test, cancel(2, VB_MIRA, VB_NOW, "No show"), 1);
     CHECK(test, view_bench_apply(1));
     CHECK_EQ_U64(test, reinstate(2), 2);
@@ -105,7 +105,7 @@ static void t_an_applied_cancellation_can_be_reinstated(ctest_t *test) {
 }
 
 static void t_reinstating_onto_a_table_now_taken_is_refused(ctest_t *test) {
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK_EQ_U64(test, cancel(2, VB_MIRA, VB_NOW, "No show"), 1);
     CHECK_EQ_U64(test, move_table(1, "terrace-3"), 2);
     CHECK(test, refused_shows(RESERVATIONS_TOOL_REINSTATE, 2, "terrace-3", RESERVATIONS_REJECT_TABLE_TAKEN));
@@ -115,7 +115,7 @@ static void t_reinstating_onto_a_table_now_taken_is_refused(ctest_t *test) {
 
 static void t_a_booking_the_website_refused_cannot_be_changed(ctest_t *test) {
     view_bench_change made = view_bench_change_of(1000, RESERVATIONS_KIND_BOOK, RESERVATIONS_CHANGE_FIELDS_ALL, VB_MIRA);
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     made.table = "booth-4";
     made.party = 2;
     made.arrival = 1380;
@@ -130,7 +130,7 @@ static void t_a_booking_the_website_refused_cannot_be_changed(ctest_t *test) {
 }
 
 static void t_a_reservation_that_was_never_booked_is_refused_as_unknown(ctest_t *test) {
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK(test, refused_shows(RESERVATIONS_TOOL_CANCEL, 77, NULL, RESERVATIONS_REJECT_UNKNOWN));
     CHECK_EQ_STR(test, view_bench_text(), "Refused: no such reservation.\n");
 }

@@ -35,7 +35,7 @@ static void t_a_routed_row_of_another_system_is_not_marked_sent(ctest_t *test) {
 
 static void t_a_routed_row_of_the_own_address_is_marked_sent(ctest_t *test) {
     declare_row event = routed(bench_own(), DECLARE_TOOL, 40);
-    CHECK(test, bench_open(BENCH_SMALL, bench_own()));
+    CHECK(test, declare_bench_open(BENCH_SMALL, bench_own()));
     CHECK_EQ_I64(test, bench_routed_row(&event), EVTEST_OK);
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 40)->sent, 1);
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 40)->current, 1);
@@ -60,12 +60,12 @@ static void t_a_row_outside_every_table_is_not_marked_sent(ctest_t *test) {
 }
 
 static void t_a_reply_to_a_request_never_asked_is_not_answered(ctest_t *test) {
-    CHECK(test, bench_open(BENCH_SMALL, bench_own()));
+    CHECK(test, declare_bench_open(BENCH_SMALL, bench_own()));
     remember();
     CHECK_EQ_I64(test, bench_verdict(DECLARE_TOOL, 0, ENDPOINTS_ACCEPTED), EVTEST_OK);
     CHECK_EQ_I64(test, bench_verdict(DECLARE_TOOL, 9, ENDPOINTS_ACCEPTED), EVTEST_OK);
     CHECK(test, bench_same_progress(&before));
-    CHECK_EQ_I64(test, bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
+    CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sent(), 3);
     CHECK(test, bench_row_is(0, DECLARE_TOOL, 0));
 }

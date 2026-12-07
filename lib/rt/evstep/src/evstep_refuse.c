@@ -70,7 +70,7 @@ void evstep_refusal_record(evstep_work *work, const evstep_input *input) {
     ev_step_refused refusal = refusal_payload(work, input);
     uint32_t input_bytes;
     evstep_zero_step(work);
-    input_bytes = evstep_put_input(work, input);
+    input_bytes = evstep_put_stored(work, input);
     work->end = work->start + input_bytes;
     work->end += put_refusal(work, work->end, &refusal);
     work->records = 2;

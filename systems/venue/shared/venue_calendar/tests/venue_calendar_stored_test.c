@@ -18,7 +18,7 @@ static bool unchanged_but_rejected(unsigned rejected) {
 }
 
 static bool fold_stored(uint16_t kind, const void *bytes, uint32_t length) {
-    return bench_fold(kind, bytes, length, true) == EVTEST_OK;
+    return venue_calendar_bench_fold(kind, bytes, length, true) == EVTEST_OK;
 }
 
 static void t_night_of_an_event_as_before(ctest_t *test) {
@@ -29,20 +29,20 @@ static void t_night_of_an_event_as_before(ctest_t *test) {
     CHECK(test, calendar_bench_add_event(4, 1774774800, 1774778400));
     CHECK(test, calendar_bench_add_event(5, 1792922400, 1792926000));
     CHECK(test, calendar_bench_text(CALENDAR_EVENT_NAMED, 6, "Draft"));
-    CHECK_EQ_I64(test, venue_calendar_event_night(bench_entry(1)), 20791);
-    CHECK_EQ_I64(test, venue_calendar_event_night(bench_entry(2)), 20792);
-    CHECK_EQ_I64(test, venue_calendar_event_night(bench_entry(3)), 20791);
-    CHECK_EQ_I64(test, venue_calendar_event_night(bench_entry(4)), 20541);
-    CHECK_EQ_I64(test, venue_calendar_event_night(bench_entry(5)), 20751);
-    CHECK_EQ_I64(test, venue_calendar_event_night(bench_entry(6)), INT32_MIN);
+    CHECK_EQ_I64(test, venue_calendar_event_night(venue_calendar_bench_entry(1)), 20791);
+    CHECK_EQ_I64(test, venue_calendar_event_night(venue_calendar_bench_entry(2)), 20792);
+    CHECK_EQ_I64(test, venue_calendar_event_night(venue_calendar_bench_entry(3)), 20791);
+    CHECK_EQ_I64(test, venue_calendar_event_night(venue_calendar_bench_entry(4)), 20541);
+    CHECK_EQ_I64(test, venue_calendar_event_night(venue_calendar_bench_entry(5)), 20751);
+    CHECK_EQ_I64(test, venue_calendar_event_night(venue_calendar_bench_entry(6)), INT32_MIN);
 }
 
 static void t_night_of_a_stored_start_at_the_limits_is_clamped(ctest_t *test) {
     CHECK(test, calendar_bench_open());
     CHECK(test, calendar_bench_add_event(1, INT64_MIN, INT64_MIN));
     CHECK(test, calendar_bench_add_event(2, INT64_MAX, INT64_MAX));
-    CHECK_EQ_I64(test, venue_calendar_event_night(bench_entry(1)), -1);
-    CHECK_EQ_I64(test, venue_calendar_event_night(bench_entry(2)), 84005);
+    CHECK_EQ_I64(test, venue_calendar_event_night(venue_calendar_bench_entry(1)), -1);
+    CHECK_EQ_I64(test, venue_calendar_event_night(venue_calendar_bench_entry(2)), 84005);
 }
 
 static void t_a_stored_span_at_the_limits_is_listed_in_start_order(ctest_t *test) {
@@ -83,13 +83,13 @@ static void t_stored_count_past_the_array_changes_nothing(ctest_t *test) {
     CHECK(test, bench_event_series(4, 7));
     CHECK(test, unchanged_but_rejected(3));
     CHECK(test, calendar_bench_add_event(1, 150, 250));
-    CHECK_EQ_I64(test, bench_entry(1)->core.end_utc, 250);
+    CHECK_EQ_I64(test, venue_calendar_bench_entry(1)->core.end_utc, 250);
 }
 
 static bool open_full(void) {
     if (!calendar_bench_open() || !bench_fill_events(VENUE_CALENDAR_EVENTS_CAP)) return false;
     for (unsigned number = 1; number <= VENUE_CALENDAR_SERIES_CAP; number++) {
-        if (!bench_series(number, "Filler")) return false;
+        if (!venue_calendar_bench_series(number, "Filler")) return false;
     }
     return true;
 }
@@ -108,7 +108,7 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     keep_before();
     CHECK(test, fold_brands_past_the_array());
     CHECK(test, calendar_bench_add_event(VENUE_CALENDAR_EVENTS_CAP + 1, 1, 2));
-    CHECK(test, bench_series(VENUE_CALENDAR_SERIES_CAP + 1, "Late"));
+    CHECK(test, venue_calendar_bench_series(VENUE_CALENDAR_SERIES_CAP + 1, "Late"));
     CHECK(test, bench_remove_event(VENUE_CALENDAR_EVENTS_CAP + 2));
     CHECK(test, bench_remove_series(VENUE_CALENDAR_SERIES_CAP + 2));
     CHECK(test, unchanged_but_rejected(5));
@@ -117,7 +117,7 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
 static bool fold_run(void) {
     return bench_brand(2, "Second", "https://events.example/b/") && calendar_bench_add_event(1, 100, 5000) &&
            calendar_bench_text(CALENDAR_EVENT_NAMED, 1, "One") && calendar_bench_text(CALENDAR_EVENT_SLUGGED, 1, "one") &&
-           bench_series(4, "Four") && bench_event_series(1, 4) && calendar_bench_add_event(2, 300, 900) &&
+           venue_calendar_bench_series(4, "Four") && bench_event_series(1, 4) && calendar_bench_add_event(2, 300, 900) &&
            bench_remove_event(2) && calendar_bench_rejected(5, CALENDAR_REJECTED_FULL);
 }
 
@@ -136,14 +136,14 @@ static void t_rejected_count_saturates(ctest_t *test) {
     CHECK(test, calendar_bench_rejected(1, CALENDAR_REJECTED_FULL));
     CHECK_EQ_U64(test, calendar_bench_calendar()->n_rejected, UINT32_MAX);
     CHECK(test, calendar_bench_rejected(1, CALENDAR_REJECTED_FULL));
-    CHECK(test, bench_series(0, "Nobody"));
+    CHECK(test, venue_calendar_bench_series(0, "Nobody"));
     CHECK_EQ_U64(test, calendar_bench_calendar()->n_rejected, UINT32_MAX);
 }
 
 static void t_series_count_saturates_at_the_top(ctest_t *test) {
     CHECK(test, calendar_bench_open());
     bench_calendar_to_change()->n_series = UINT32_MAX;
-    CHECK(test, bench_series(1, "First"));
+    CHECK(test, venue_calendar_bench_series(1, "First"));
     CHECK_EQ_U64(test, calendar_bench_calendar()->n_series, UINT32_MAX);
     CHECK_EQ_STR(test, calendar_bench_calendar()->series[0].name, "First");
 }
@@ -151,14 +151,14 @@ static void t_series_count_saturates_at_the_top(ctest_t *test) {
 static void t_counts_floor_at_zero(ctest_t *test) {
     CHECK(test, calendar_bench_open());
     CHECK(test, calendar_bench_add_event(1, 100, 200));
-    CHECK(test, bench_series(1, "First"));
+    CHECK(test, venue_calendar_bench_series(1, "First"));
     bench_calendar_to_change()->n_events = 0;
     bench_calendar_to_change()->n_series = 0;
     CHECK(test, bench_remove_event(1));
     CHECK(test, bench_remove_series(1));
     CHECK_EQ_U64(test, calendar_bench_calendar()->n_events, 0);
     CHECK_EQ_U64(test, calendar_bench_calendar()->n_series, 0);
-    CHECK(test, bench_entry(1) == NULL);
+    CHECK(test, venue_calendar_bench_entry(1) == NULL);
 }
 
 CTEST_SUITE("venue_calendar_stored",

@@ -16,7 +16,7 @@ static uint8_t reason(uint32_t match, uint8_t why, int64_t amount) {
 static recon_in_transit transit(const char *month) {
     recon_in_transit out;
     memset(&out, 0xFF, sizeof out);
-    if (!recon_transit(world_book(), world_day(month), &out)) out.count = 999;
+    if (!recon_transit(world_book(), recon_world_day(month), &out)) out.count = 999;
     return out;
 }
 
@@ -41,7 +41,7 @@ static void t_money_of_another_month_than_the_match_or_the_next_is_refused(ctest
     CHECK_EQ_U64(test, add(1, BOOKS_MEMBER_LINE, 3, 300), BOOKS_RECON_REJECT_SPAN);
     CHECK_EQ_U64(test, add(1, BOOKS_MEMBER_CASH, 1, 300), BOOKS_RECON_REJECT_SPAN);
     CHECK_EQ_U64(test, add(1, BOOKS_MEMBER_LINE, 4, 400), WORLD_ACCEPTED);
-    CHECK_EQ_U64(test, recon_match_of(world_book(), 1)->month_day, world_day("2026-10-01"));
+    CHECK_EQ_U64(test, recon_match_of(world_book(), 1)->month_day, recon_world_day("2026-10-01"));
 }
 
 static bool payout_out(void) {
@@ -59,7 +59,7 @@ static void t_a_payout_in_transit_until_its_other_side_is_matched(ctest_t *test)
     CHECK_EQ_I64(test, transit("2026-10-15").euro_cents, -70000);
     facts = world_line_facts(1);
     CHECK(test, recon_line_matched(world_book(), &facts));
-    CHECK(test, open_money(world_day("2026-10-01"), &open));
+    CHECK(test, open_money(recon_world_day("2026-10-01"), &open));
     CHECK_EQ_U64(test, open.lines, 0);
     CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_LINE, 2, 70000), WORLD_ACCEPTED);
     CHECK_EQ_U64(test, reason(2, BOOKS_REASON_OWN_TRANSFER, -70000), WORLD_ACCEPTED);
@@ -93,7 +93,7 @@ static bool october_matches(void) {
     if (world_cash("2026-10-21", LEDGER_SHARED_OUT, 400) != 1) return false;
     if (world_invoice(INVOICES_KIND_INVOICE, 5000, WORLD_EUR) != 1) return false;
     return add(0, BOOKS_MEMBER_LINE, 1, -1000) == WORLD_ACCEPTED && add(0, BOOKS_MEMBER_LINE, 2, -500) == WORLD_ACCEPTED &&
-           world_close_month("2026-10-01");
+           recon_world_close_month("2026-10-01");
 }
 
 static void t_a_closed_month_refuses_new_members(ctest_t *test) {
@@ -116,11 +116,11 @@ static void t_a_closed_month_refuses_dissolving(ctest_t *test) {
     CHECK_EQ_U64(test, world_dissolve(2, "Wrong"), WORLD_ACCEPTED);
     CHECK(test, world_reopen_month("2026-10-01"));
     CHECK_EQ_U64(test, add(1, BOOKS_MEMBER_LINE, 3, -200), WORLD_ACCEPTED);
-    CHECK(test, world_close_month("2026-10-01"));
+    CHECK(test, recon_world_close_month("2026-10-01"));
     CHECK_EQ_U64(test, world_dissolve(1, "Wrong"), BOOKS_RECON_REJECT_CLOSED);
     CHECK(test, world_reopen_month("2026-10-01"));
     CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_CASH, 1, -400), WORLD_ACCEPTED);
-    CHECK(test, world_close_month("2026-10-01"));
+    CHECK(test, recon_world_close_month("2026-10-01"));
     CHECK_EQ_U64(test, world_dissolve(3, "Wrong"), BOOKS_RECON_REJECT_CLOSED);
 }
 
@@ -149,18 +149,18 @@ static void t_open_money_counts_what_is_not_matched(ctest_t *test) {
     recon_open open;
     recon_line unknown;
     CHECK(test, open_money_world());
-    CHECK(test, open_money(world_day("2026-10-31"), &open));
+    CHECK(test, open_money(recon_world_day("2026-10-31"), &open));
     CHECK_EQ_U64(test, open.lines, 2);
     CHECK_EQ_I64(test, open.lines_cents, 2800);
     CHECK_EQ_U64(test, open.first_line, 2);
     CHECK_EQ_U64(test, open.entries, 1);
     CHECK_EQ_I64(test, open.entries_cents, 340);
     CHECK_EQ_U64(test, open.first_entry, 2);
-    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), world_day("2026-10-01")), 1);
-    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), world_day("2026-11-01")), 0);
+    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), recon_world_day("2026-10-01")), 1);
+    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), recon_world_day("2026-11-01")), 0);
     CHECK(test, !open_money(5, &open));
     unknown = world_line_facts(99);
-    CHECK(test, open_money(world_day("2026-10-01"), &open));
+    CHECK(test, open_money(recon_world_day("2026-10-01"), &open));
     CHECK(test, !recon_open_line(world_book(), &unknown, &open));
 }
 
@@ -176,7 +176,7 @@ static bool reasons_world(void) {
     books_recon_member_added pay = world_reason(3, BOOKS_REASON_UNDOCUMENTED, 8000);
     books_recon_member_added purchase = world_reason(4, BOOKS_REASON_UNDOCUMENTED, 1000);
     pay.undocumented = BOOKS_UNDOCUMENTED_SHIFT_PAY;
-    pay.night = world_day("2026-10-10");
+    pay.night = recon_world_day("2026-10-10");
     pay.payee = 31;
     purchase.undocumented = BOOKS_UNDOCUMENTED_PURCHASE;
     return fee_matches() && add(0, BOOKS_MEMBER_CASH, 1, -8000) == WORLD_ACCEPTED && world_add(&pay) == WORLD_ACCEPTED &&
@@ -187,7 +187,7 @@ static bool reasons_world(void) {
 static int64_t reason_sum(const char *month, uint8_t why, uint8_t undocumented) {
     int64_t sum = -1;
     recon_reason_filter filter = {.reason = why, .undocumented = undocumented};
-    if (!recon_reason_sum(world_book(), world_day(month), filter, &sum)) return -2;
+    if (!recon_reason_sum(world_book(), recon_world_day(month), filter, &sum)) return -2;
     return sum;
 }
 

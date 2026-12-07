@@ -74,7 +74,7 @@ static void check_keys(model_verdict *verdict, const model_call *call) {
     if (call->unknown == NULL) return;
     (void)snprintf(text, sizeof keys_text, "unknown argument %s; the arguments are %s", call->unknown_shown,
                    key_lists[call->tool]);
-    model_fail(verdict, text);
+    feedback_ask_model_fail(verdict, text);
 }
 
 static bool settled(const model_scene *scene, const model_verdict *verdict, uint32_t request, uint32_t duplicate_of) {
@@ -93,8 +93,8 @@ static void model_create(const model_scene *scene, uint8_t kind) {
     model_verdict *verdict = begin(scene);
     feedback_open request = {.call = *scene->prefix, .kind = kind};
     check_keys(verdict, scene->call);
-    model_text(verdict, scene->call->title, &title_required, &values[0]);
-    model_text(verdict, scene->call->body, &body_rule, &values[1]);
+    feedback_ask_model_text(verdict, scene->call->title, &title_required, &values[0]);
+    feedback_ask_model_text(verdict, scene->call->body, &body_rule, &values[1]);
     if (settled(scene, verdict, 0u, 0u)) return;
     request.title_bytes = (uint16_t)values[0].length;
     request.body_bytes = (uint16_t)values[1].length;
@@ -106,8 +106,8 @@ static void model_comment(const model_scene *scene) {
     model_verdict *verdict = begin(scene);
     feedback_comment request = {.call = *scene->prefix};
     check_keys(verdict, scene->call);
-    request.request = model_id(verdict, scene->call->request, "id", scene->book);
-    model_text(verdict, scene->call->text, &text_rule, &values[0]);
+    request.request = feedback_ask_model_id(verdict, scene->call->request, "id", scene->book);
+    feedback_ask_model_text(verdict, scene->call->text, &text_rule, &values[0]);
     if (settled(scene, verdict, request.request, 0u)) return;
     request.text_bytes = (uint16_t)values[0].length;
     scene->want->kind = FEEDBACK_COMMENT;
@@ -118,10 +118,10 @@ static void model_edit(const model_scene *scene) {
     model_verdict *verdict = begin(scene);
     feedback_edit request = {.call = *scene->prefix};
     check_keys(verdict, scene->call);
-    request.request = model_id(verdict, scene->call->request, "id", scene->book);
-    model_text(verdict, scene->call->title, &title_optional, &values[0]);
-    model_text(verdict, scene->call->body, &body_rule, &values[1]);
-    if (!verdict->failed && !values[0].given && !values[1].given) model_fail(verdict, "give title, body or both");
+    request.request = feedback_ask_model_id(verdict, scene->call->request, "id", scene->book);
+    feedback_ask_model_text(verdict, scene->call->title, &title_optional, &values[0]);
+    feedback_ask_model_text(verdict, scene->call->body, &body_rule, &values[1]);
+    if (!verdict->failed && !values[0].given && !values[1].given) feedback_ask_model_fail(verdict, "give title, body or both");
     if (settled(scene, verdict, request.request, 0u)) return;
     request.title_bytes = (uint16_t)values[0].length;
     request.body_bytes = (uint16_t)values[1].length;
@@ -134,8 +134,8 @@ static void model_withdraw(const model_scene *scene) {
     model_verdict *verdict = begin(scene);
     feedback_set_status request = {.call = *scene->prefix, .status = FEEDBACK_STATUS_WITHDRAWN};
     check_keys(verdict, scene->call);
-    request.request = model_id(verdict, scene->call->request, "id", scene->book);
-    model_text(verdict, scene->call->note, &note_rule, &values[0]);
+    request.request = feedback_ask_model_id(verdict, scene->call->request, "id", scene->book);
+    feedback_ask_model_text(verdict, scene->call->note, &note_rule, &values[0]);
     if (settled(scene, verdict, request.request, 0u)) return;
     request.note_bytes = (uint16_t)values[0].length;
     scene->want->kind = FEEDBACK_SET_STATUS;
@@ -145,11 +145,11 @@ static void model_withdraw(const model_scene *scene) {
 static uint8_t model_status_word(model_verdict *verdict, const model_pick *pick) {
     if (verdict->failed) return 0;
     if (pick->shape == MODEL_ABSENT) {
-        model_fail(verdict, "status is required");
+        feedback_ask_model_fail(verdict, "status is required");
     } else if (pick->shape != MODEL_GOOD || pick->number == 0u) {
-        model_fail(verdict, set_status_text);
+        feedback_ask_model_fail(verdict, set_status_text);
     } else if (pick->number == FEEDBACK_STATUS_WITHDRAWN) {
-        model_fail(verdict, "status withdrawn is set with withdraw_request");
+        feedback_ask_model_fail(verdict, "status withdrawn is set with withdraw_request");
     }
     return verdict->failed ? 0 : (uint8_t)pick->number;
 }
@@ -159,13 +159,13 @@ static uint32_t model_duplicate(model_verdict *verdict, const model_scene *scene
     uint32_t original = 0;
     char *text = keys_text;
     if (verdict->failed) return 0;
-    if (status == FEEDBACK_STATUS_DUPLICATE && !given) model_fail(verdict, "duplicate_of is required when status is duplicate");
-    if (status != FEEDBACK_STATUS_DUPLICATE && given) model_fail(verdict, "duplicate_of is allowed only with status duplicate");
+    if (status == FEEDBACK_STATUS_DUPLICATE && !given) feedback_ask_model_fail(verdict, "duplicate_of is required when status is duplicate");
+    if (status != FEEDBACK_STATUS_DUPLICATE && given) feedback_ask_model_fail(verdict, "duplicate_of is allowed only with status duplicate");
     if (!given) return 0;
-    original = model_id(verdict, scene->call->duplicate, "duplicate_of", scene->book);
+    original = feedback_ask_model_id(verdict, scene->call->duplicate, "duplicate_of", scene->book);
     if (!verdict->failed && original == request) {
         (void)snprintf(text, sizeof keys_text, "duplicate_of must name another request, not R-%u itself", (unsigned)request);
-        model_fail(verdict, text);
+        feedback_ask_model_fail(verdict, text);
     }
     return original;
 }
@@ -174,10 +174,10 @@ static void model_status(const model_scene *scene) {
     model_verdict *verdict = begin(scene);
     feedback_set_status request = {.call = *scene->prefix};
     check_keys(verdict, scene->call);
-    request.request = model_id(verdict, scene->call->request, "id", scene->book);
+    request.request = feedback_ask_model_id(verdict, scene->call->request, "id", scene->book);
     request.status = model_status_word(verdict, scene->call->word);
     request.duplicate_of = model_duplicate(verdict, scene, request.status, request.request);
-    model_text(verdict, scene->call->note, &note_rule, &values[0]);
+    feedback_ask_model_text(verdict, scene->call->note, &note_rule, &values[0]);
     if (settled(scene, verdict, request.request, request.duplicate_of)) return;
     request.note_bytes = (uint16_t)values[0].length;
     scene->want->kind = FEEDBACK_SET_STATUS;
@@ -190,13 +190,13 @@ static void model_list_filters(model_verdict *verdict, const model_call *call, f
         answered->word = call->word->extra;
         filter->statuses = (uint16_t)(call->word->number == 0u ? 0x1Eu : 1u << call->word->number);
     } else if (call->word->shape != MODEL_ABSENT) {
-        model_fail(verdict, list_status_text);
+        feedback_ask_model_fail(verdict, list_status_text);
     }
     if (!verdict->failed && call->kind->shape == MODEL_GOOD) {
         answered->kind = (uint8_t)call->kind->number;
         filter->kind = (uint8_t)call->kind->number;
     } else if (call->kind->shape != MODEL_ABSENT) {
-        model_fail(verdict, "kind must be feature or bug");
+        feedback_ask_model_fail(verdict, "kind must be feature or bug");
     }
 }
 
@@ -204,9 +204,9 @@ static void model_list_mine(model_verdict *verdict, const model_call *call, feed
                             requests_filter *filter) {
     if (verdict->failed || call->mine->shape == MODEL_ABSENT) return;
     if (call->mine->shape != MODEL_GOOD) {
-        model_fail(verdict, "mine must be true or false");
+        feedback_ask_model_fail(verdict, "mine must be true or false");
     } else if (call->mine->number == 1u && call->person == 0u) {
-        model_fail(verdict, "mine needs a signed-in person");
+        feedback_ask_model_fail(verdict, "mine needs a signed-in person");
     } else if (call->mine->number == 1u) {
         answered->mine = 1;
         filter->author = call->person;
@@ -222,7 +222,7 @@ static void model_list(const model_scene *scene) {
     check_keys(verdict, scene->call);
     if (!verdict->failed) model_list_filters(verdict, scene->call, &answered, &filter);
     model_list_mine(verdict, scene->call, &answered, &filter);
-    total = verdict->failed ? 0u : model_matches(scene->book, filter.author, filter.statuses, filter.kind);
+    total = verdict->failed ? 0u : feedback_ask_model_matches(scene->book, filter.author, filter.statuses, filter.kind);
     bounds.high = total > 0u ? (int64_t)total - 1 : 0;
     answered.position = (uint32_t)model_range(verdict, scene->call->offset, &bounds);
     if (verdict->failed) {
@@ -238,7 +238,7 @@ static void model_get(const model_scene *scene) {
     model_bounds bounds = {.name = "comments_from", .low = 1, .high = 1, .fallback = 0};
     size_t total = 0;
     check_keys(verdict, scene->call);
-    answered.request = model_id(verdict, scene->call->request, "id", scene->book);
+    answered.request = feedback_ask_model_id(verdict, scene->call->request, "id", scene->book);
     total = verdict->failed ? 0u : model_comments(scene->book, answered.request);
     bounds.high = total > 0u ? (int64_t)total : 1;
     bounds.fallback = (int64_t)total;
@@ -250,7 +250,7 @@ static void model_get(const model_scene *scene) {
     expect_answer(scene, &answered, "");
 }
 
-void model_expect_of(const model_call *call, const call_request *prefix, const requests_book *book,
+void feedback_ask_model_expect_of(const model_call *call, const call_request *prefix, const requests_book *book,
                      model_expect *want) {
     model_scene scene = {.call = call, .prefix = prefix, .book = book, .want = want};
     memset(want, 0, sizeof *want);

@@ -41,7 +41,7 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     before = *state();
     CHECK_EQ_I64(test, bench_fold(ICASH_QUEUED, &queued, sizeof queued, true), EVTEST_OK);
     arg.item_id = 4;
-    CHECK(test, bench_pull_again(ICASH_OP_RECEIPT, &arg));
+    CHECK(test, icash_sync_bench_pull_again(ICASH_OP_RECEIPT, &arg));
     CHECK_EQ_I64(test, bench_fold(ICASH_UNSURE, &unsure, sizeof unsure, true), EVTEST_OK);
     CHECK_EQ_MEM(test, state(), sizeof before, &before, sizeof before);
     CHECK_EQ_U64(test, icash_sync_queue_head(state()), 90000 + ICASH_SYNC_QUEUE_CAP - 1u);
@@ -101,7 +101,7 @@ static void t_doubling_on_a_stored_streak_past_the_limit_is_refused(ctest_t *tes
     CHECK(test, bench_preset(&image) && bench_finish(&done, OUTCALL_OUTCOME_TIMEOUT));
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_RETRY], ICASH_SYNC_RETRY_CAP_S);
     CHECK_EQ_U64(test, state()->fail_streak, ICASH_SYNC_STREAK_MAX);
-    CHECK(test, start(ICASH_OP_OPEN, 0) && bench_limited(0));
+    CHECK(test, start(ICASH_OP_OPEN, 0) && icash_sync_bench_limited(0));
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_RETRY], ICASH_SYNC_RETRY_CAP_S);
     CHECK_EQ_U64(test, state()->limited_streak, ICASH_SYNC_STREAK_MAX);
     done.answer = ICASH_ANSWER_SESSION_LOST;
@@ -113,11 +113,11 @@ static void t_doubling_on_a_stored_streak_past_the_limit_is_refused(ctest_t *tes
 static bool runs_at(int64_t newest_utc, int64_t now_s) {
     image = *state();
     image.newest_utc = newest_utc;
-    return icash_sync_running(&image, bench_venue(), now_s);
+    return icash_sync_running(&image, icash_sync_bench_venue(), now_s);
 }
 
 static uint16_t op_of_image(void) {
-    icash_sync_world world = {.money = bench_money(), .venue = bench_venue()};
+    icash_sync_world world = {.money = bench_money(), .venue = icash_sync_bench_venue()};
     icash_sync_clock clock = {.now_utc = BENCH_EVENING, .step_s = 1};
     icash_started chosen;
     return icash_sync_pick(&image, &world, &clock, &chosen) ? chosen.operation : (uint16_t)ICASH_SYNC_OPERATION_NONE;
@@ -153,7 +153,7 @@ static void t_a_pass_on_stored_times_past_the_limit_is_refused(ctest_t *test) {
     CHECK(test, bench_in_flight(ICASH_OP_COMPLETED, &arg) && bench_finish(&done, OUTCALL_OUTCOME_OK));
     CHECK_EQ_I64(test, state()->mark_utc, INT64_MAX - ICASH_SYNC_COMPLETE_LAG_S);
     arg.now_utc = INT64_MIN;
-    CHECK(test, bench_in_flight(ICASH_OP_RECEIPT, &arg) && bench_limited(0));
+    CHECK(test, bench_in_flight(ICASH_OP_RECEIPT, &arg) && icash_sync_bench_limited(0));
     CHECK(test, state()->left_s[ICASH_SYNC_COUNT_PAUSE] >= ICASH_SYNC_DETAIL_PAUSE_S);
 }
 

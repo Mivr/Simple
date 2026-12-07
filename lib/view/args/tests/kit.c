@@ -19,7 +19,7 @@ static char *kit_piece(void) {
     return piece;
 }
 
-args_reader *kit_open(const char *json) {
+args_reader *args_kit_open(const char *json) {
     core_str_t tail = core_str_from_cstr(json);
     if (!core_arena_init(&kit_arena, kit_arena_storage, sizeof kit_arena_storage)) return NULL;
     if (!core_buf_init(&kit_buffer, kit_text_storage, sizeof kit_text_storage)) return NULL;
@@ -27,16 +27,16 @@ args_reader *kit_open(const char *json) {
     return &kit_reader;
 }
 
-const char *kit_text(void) {
+const char *args_kit_text(void) {
     return core_buf_cstr(&kit_buffer);
 }
 
 const char *kit_unknown(const char *json, const args_keys *keys) {
-    args_reader *reader = kit_open(json);
+    args_reader *reader = args_kit_open(json);
     if (reader == NULL) return "kit: the arguments did not open";
     if (args_known(reader, keys)) return "kit: every key was known";
     if (!args_failing(reader)) return "kit: the reader is not failing";
-    return kit_text();
+    return args_kit_text();
 }
 
 const char *kit_shown(const char *bytes, size_t len, uint8_t echo) {

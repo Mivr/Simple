@@ -11,7 +11,7 @@ static const char *const old = "person 2: Old Example; email old@example.com; re
 static const char *const ivan = "person 3: \xD0\x98\xD0\xB2\xD0\xB0\xD0\xBD \xD0\x9F\xD1\x80\xD0\xB8\xD0\xBC\xD0\xB5\xD1\x80; no email; active\n";
 
 static bool list_says(uint8_t include_removed, const char *expected) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
     view_bench_reply reply = {.is_error = false, .text = expected};
     answered.include_removed = include_removed;
     if (include_removed > 1u) return view_bench_stored_reply_is(&answered, "", &reply);
@@ -19,12 +19,12 @@ static bool list_says(uint8_t include_removed, const char *expected) {
 }
 
 static void t_empty_list_states_a_count_of_zero(ctest_t *test) {
-    CHECK(test, view_bench_open());
+    CHECK(test, people_view_bench_open());
     CHECK(test, list_says(0, "Active people: 0.\n"));
 }
 
 static void t_empty_list_with_removed_states_every_count(ctest_t *test) {
-    CHECK(test, view_bench_open());
+    CHECK(test, people_view_bench_open());
     CHECK(test, list_says(1, "People: 0 (0 active, 0 removed).\n"));
 }
 
@@ -43,7 +43,7 @@ static void t_include_removed_shows_everyone_in_id_order(ctest_t *test) {
 }
 
 static void t_list_head_counts_active_and_removed(ctest_t *test) {
-    CHECK(test, view_bench_open());
+    CHECK(test, people_view_bench_open());
     view_bench_people(5);
     view_bench_person(2, "Gone", "", false);
     view_bench_person(4, "Gone Too", "", false);
@@ -80,14 +80,14 @@ static size_t count_lines(core_str_t text) {
 }
 
 static void t_the_longest_list_is_whole_within_the_text_budget(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
     core_str_t text;
     bool is_error = true;
-    CHECK(test, view_bench_open());
+    CHECK(test, people_view_bench_open());
     for (uint32_t number = 1; number <= PEOPLE_CAP; number++) fill_longest(number);
     CHECK_EQ_I64(test, view_bench_publish(), EVTEST_OK);
     answered.include_removed = 1;
-    CHECK_EQ_I64(test, view_bench_deliver(&answered, "", false), EVTEST_OK);
+    CHECK_EQ_I64(test, people_view_bench_deliver(&answered, "", false), EVTEST_OK);
     CHECK(test, view_bench_rendered(&text, &is_error));
     CHECK(test, !is_error && text.len <= 24000u);
     CHECK_EQ_U64(test, count_lines(text), PEOPLE_CAP + 1u);
@@ -97,24 +97,24 @@ static void t_the_longest_list_is_whole_within_the_text_budget(ctest_t *test) {
 }
 
 static void t_the_longest_active_list_shows_only_active_people(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
     core_str_t text;
     bool is_error = true;
-    CHECK(test, view_bench_open());
+    CHECK(test, people_view_bench_open());
     for (uint32_t number = 1; number <= PEOPLE_CAP; number++) fill_longest(number);
     CHECK_EQ_I64(test, view_bench_publish(), EVTEST_OK);
-    CHECK_EQ_I64(test, view_bench_deliver(&answered, "", false), EVTEST_OK);
+    CHECK_EQ_I64(test, people_view_bench_deliver(&answered, "", false), EVTEST_OK);
     CHECK(test, view_bench_rendered(&text, &is_error));
     CHECK_EQ_U64(test, count_lines(text), PEOPLE_CAP / 2u + 1u);
     CHECK(test, strstr(text.ptr, "removed") == NULL);
 }
 
 static void t_a_full_list_of_short_entries_is_whole(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
     core_str_t text;
     bool is_error = true;
     CHECK(test, view_bench_seed_full());
-    CHECK_EQ_I64(test, view_bench_deliver(&answered, "", false), EVTEST_OK);
+    CHECK_EQ_I64(test, people_view_bench_deliver(&answered, "", false), EVTEST_OK);
     CHECK(test, view_bench_rendered(&text, &is_error));
     CHECK_EQ_U64(test, count_lines(text), PEOPLE_CAP + 1u);
     CHECK(test, strstr(text.ptr, "person 128: P128; no email; active\n") != NULL);

@@ -97,7 +97,7 @@ static int32_t until(const books_fiscal_device_set *device) {
 
 static bool serial_taken(const fiscal_book *book, const books_fiscal_device_set *device) {
     for (uint32_t number = 1; number <= model_devices_used(book); number++) {
-        const books_fiscal_device_set *other = model_device(book, number);
+        const books_fiscal_device_set *other = fiscal_model_device(book, number);
         bool same = other->serial_len == device->serial_len &&
                     memcmp(other->serial, device->serial, sizeof other->serial) == 0;
         if (number == device->device || !same) continue;
@@ -107,7 +107,7 @@ static bool serial_taken(const fiscal_book *book, const books_fiscal_device_set 
 }
 
 static uint8_t request_fault(const books_monthend_set_device *request, const books_fiscal_device_set *device) {
-    if (!model_zero(request->reserved, sizeof request->reserved)) return BOOKS_FISCAL_REJECT_BAD_FIELD;
+    if (!fiscal_model_zero(request->reserved, sizeof request->reserved)) return BOOKS_FISCAL_REJECT_BAD_FIELD;
     if (request->given > BOOKS_DEVICE_GIVEN_ALL) return BOOKS_FISCAL_REJECT_BAD_FIELD;
     return model_device_fault(device);
 }
@@ -126,7 +126,7 @@ static uint8_t device_reason(const fiscal_book *book, const books_monthend_set_d
 static void decide_device(const fiscal_book *book, const books_monthend_set_device *request, model_result *result) {
     model_asked asked = {.call = request->call, .device = request->device, .added = request->device == 0,
                          .request = BOOKS_REQUEST_MONTHEND_SET_DEVICE};
-    const books_fiscal_device_set *held = request->device == 0 ? NULL : model_device(book, request->device);
+    const books_fiscal_device_set *held = request->device == 0 ? NULL : fiscal_model_device(book, request->device);
     books_fiscal_device_set device = held == NULL ? device_sent(request) : *held;
     uint8_t reason;
     if (held != NULL) {
@@ -154,9 +154,9 @@ static books_fiscal_report_set report_sent(const books_monthend_submit_fiscal_re
 
 static uint8_t report_reason(const fiscal_book *book, const books_monthend_submit_fiscal_report *request,
                              const books_fiscal_report_set *report) {
-    const books_fiscal_device_set *device = model_device(book, report->device);
+    const books_fiscal_device_set *device = fiscal_model_device(book, report->device);
     uint8_t fault = model_report_fault(report);
-    if (!model_zero(request->reserved, sizeof request->reserved)) return BOOKS_FISCAL_REJECT_BAD_FIELD;
+    if (!fiscal_model_zero(request->reserved, sizeof request->reserved)) return BOOKS_FISCAL_REJECT_BAD_FIELD;
     if (fault != MODEL_FINE) return fault;
     if (device == NULL) return BOOKS_FISCAL_REJECT_UNKNOWN;
     if (report->source == BOOKS_REPORT_ZSUM && device->mirror == BOOKS_MIRROR_POS) {
@@ -164,8 +164,8 @@ static uint8_t report_reason(const fiscal_book *book, const books_monthend_submi
     }
     fault = model_report_range_fault(report);
     if (fault != MODEL_FINE) return fault;
-    if (!model_active(device, report->month_day)) return BOOKS_FISCAL_REJECT_NOT_ACTIVE;
-    return model_closed(book, report->month_day) ? BOOKS_FISCAL_REJECT_CLOSED : MODEL_FINE;
+    if (!fiscal_model_active(device, report->month_day)) return BOOKS_FISCAL_REJECT_NOT_ACTIVE;
+    return fiscal_model_closed(book, report->month_day) ? BOOKS_FISCAL_REJECT_CLOSED : MODEL_FINE;
 }
 
 static uint8_t held_reason(const fiscal_book *book, const books_fiscal_report_set *held,
@@ -182,7 +182,7 @@ static void decide_report(const fiscal_book *book, const books_monthend_submit_f
                          .kind = request->kind, .source = request->source,
                          .request = BOOKS_REQUEST_MONTHEND_SUBMIT_FISCAL_REPORT};
     uint8_t reason = report_reason(book, request, &report);
-    const books_fiscal_report_set *held = reason == MODEL_FINE ? model_held(book, &report) : NULL;
+    const books_fiscal_report_set *held = reason == MODEL_FINE ? fiscal_model_held(book, &report) : NULL;
     bool same = held != NULL && memcmp(held, &report, sizeof report) == 0;
     if (reason == MODEL_FINE) reason = held_reason(book, held, &report);
     if (same) {
@@ -195,7 +195,7 @@ static void decide_report(const fiscal_book *book, const books_monthend_submit_f
     }
 }
 
-void model_decide(const fiscal_book *book, uint16_t kind, const unsigned char *bytes, model_result *result) {
+void fiscal_model_decide(const fiscal_book *book, uint16_t kind, const unsigned char *bytes, model_result *result) {
     books_monthend_set_device device;
     books_monthend_submit_fiscal_report report;
     memset(result, 0, sizeof *result);

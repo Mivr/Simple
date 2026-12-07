@@ -7,7 +7,7 @@ static bool october(void) {
     world_setup();
     return world_line(WORLD_MAIN, "2026-10-05", -24580) == 1 &&
            world_invoice(INVOICES_KIND_INVOICE, 24580, WORLD_EUR) == 1 &&
-           world_cash("2026-10-09", LEDGER_SHARED_OUT, 3250) == 1 && world_request(5000, MONEY_BANK_REQUESTED) == 1;
+           world_cash("2026-10-09", LEDGER_SHARED_OUT, 3250) == 1 && recon_world_request(5000, MONEY_BANK_REQUESTED) == 1;
 }
 
 static uint8_t add(const books_recon_member_added *member) {
@@ -29,9 +29,9 @@ static void t_a_first_money_member_opens_match_one(ctest_t *test) {
     candidate = world_candidate(&line, NULL);
     CHECK_EQ_U64(test, recon_member_check(world_reads(), &draft, &candidate, &fact), RECON_VALID);
     CHECK_EQ_U64(test, fact.match, 1);
-    CHECK_EQ_I64(test, fact.night, world_day("2026-10-05"));
+    CHECK_EQ_I64(test, fact.night, recon_world_day("2026-10-05"));
     world_fold_member(&fact, NULL);
-    CHECK_EQ_U64(test, recon_match_of(world_book(), 1)->month_day, world_day("2026-10-01"));
+    CHECK_EQ_U64(test, recon_match_of(world_book(), 1)->month_day, recon_world_day("2026-10-01"));
     CHECK_EQ_U64(test, recon_match_of(world_book(), 1)->opened_by, WORLD_PERSON);
     CHECK_EQ_U64(test, add(&invoice), WORLD_ACCEPTED);
     CHECK_EQ_U64(test, recon_match_of(world_book(), 1)->n_members, 2);
@@ -68,7 +68,7 @@ static void t_fields_outside_the_table_are_bad(ctest_t *test) {
     member = world_member(0, BOOKS_MEMBER_LINE, 1, 0);
     CHECK_EQ_U64(test, add(&member), BOOKS_RECON_REJECT_BAD_FIELD);
     member = world_member(0, BOOKS_MEMBER_LINE, 1, -100);
-    member.night = world_day("2026-10-05");
+    member.night = recon_world_day("2026-10-05");
     CHECK_EQ_U64(test, add(&member), BOOKS_RECON_REJECT_BAD_FIELD);
     member = world_member(0, BOOKS_MEMBER_LINE, 1, -100);
     member.note_len = 4;
@@ -136,14 +136,14 @@ static void t_nights_and_payees_follow_the_table(ctest_t *test) {
     reason.night = 5;
     CHECK_EQ_U64(test, add(&reason), BOOKS_RECON_REJECT_BAD_FIELD);
     reason = world_reason(1, BOOKS_REASON_FEE, 30);
-    reason.night = world_day("2026-10-04");
+    reason.night = recon_world_day("2026-10-04");
     CHECK_EQ_U64(test, add(&reason), BOOKS_RECON_REJECT_BAD_FIELD);
     reason = world_reason(1, BOOKS_REASON_FEE, 30);
     reason.payee = 9;
     CHECK_EQ_U64(test, add(&reason), BOOKS_RECON_REJECT_BAD_FIELD);
     reason = world_reason(1, BOOKS_REASON_UNDOCUMENTED, 30);
     reason.undocumented = BOOKS_UNDOCUMENTED_SHIFT_PAY;
-    reason.night = world_day("2026-10-04");
+    reason.night = recon_world_day("2026-10-04");
     CHECK_EQ_U64(test, add(&reason), BOOKS_RECON_REJECT_BAD_FIELD);
     reason.payee = 9;
     reason.night = 0;
@@ -151,7 +151,7 @@ static void t_nights_and_payees_follow_the_table(ctest_t *test) {
     reason = world_reason(1, BOOKS_REASON_SALARY, 30);
     reason.payee = 9;
     CHECK_EQ_U64(test, add(&reason), WORLD_ACCEPTED);
-    reason.night = world_day("2026-10-04");
+    reason.night = recon_world_day("2026-10-04");
     CHECK_EQ_U64(test, add(&reason), WORLD_ACCEPTED);
 }
 

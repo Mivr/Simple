@@ -198,8 +198,8 @@ static void t_one_more_request_is_named_in_the_singular(ctest_t *test) {
     CHECK(test, opened());
     many_requests(21);
     CHECK(test, shown(FEEDBACK_WORD_ANY, 0, 0));
-    CHECK(test, view_bench_has("showing 1-20,"));
-    CHECK(test, view_bench_has("\n1 more request not shown; call list_requests with offset 20 and the same filters to see it.\n"));
+    CHECK(test, feedback_view_bench_has("showing 1-20,"));
+    CHECK(test, feedback_view_bench_has("\n1 more request not shown; call list_requests with offset 20 and the same filters to see it.\n"));
 }
 
 static void t_an_offset_past_the_matches_names_the_range(ctest_t *test) {
@@ -210,13 +210,13 @@ static void t_an_offset_past_the_matches_names_the_range(ctest_t *test) {
     answered = view_bench_list(FEEDBACK_WORD_ANY, FEEDBACK_KIND_BUG, 1);
     CHECK(test, view_bench_fails(&answered, "offset must be an integer from 0 to 0\n"));
     CHECK(test, shown(FEEDBACK_WORD_ANY, 0, 44));
-    CHECK(test, view_bench_starts("45 requests match status=any kind=any author=anyone; showing 45-45,"));
+    CHECK(test, feedback_view_bench_starts("45 requests match status=any kind=any author=anyone; showing 45-45,"));
 }
 
 static void t_a_request_with_incomplete_text_is_marked_and_its_title_not_shown(ctest_t *test) {
     view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .missing = FEEDBACK_MISSING_TITLE, .when = NOW - HOUR};
     CHECK(test, opened());
-    CHECK_EQ_U64(test, view_bench_request(&request), 1);
+    CHECK_EQ_U64(test, feedback_view_bench_request(&request), 1);
     CHECK(test, listed(FEEDBACK_WORD_ANY, 0, 0,
                        "1 request matches status=any kind=any author=anyone; showing 1-1, latest status change first.\n"
                        "R-1 feature idea since 2026-11-29 NEW INCOMPLETE: (title not fully received) | by Mira Dobreva on "
@@ -251,7 +251,7 @@ static void t_the_largest_page_stays_within_the_text_budget(ctest_t *test) {
         (void)view_bench_feature(VB_DARA, NOW, view_bench_repeat("\xD0\xB6", FEEDBACK_TITLE_MAX / 2));
     }
     CHECK(test, shown(FEEDBACK_WORD_ANY, 0, 0));
-    CHECK(test, view_bench_rendered(&text, &is_error));
+    CHECK(test, feedback_view_bench_rendered(&text, &is_error));
     CHECK(test, text.len < FEEDBACK_VIEW_TEXT_BUDGET && !is_error);
 }
 

@@ -23,8 +23,8 @@ static void *g_ptr[PTR_MAX];
 static ports_stream_err_t open_on(void *arena, size_t size, ports_stream_t *p)
 {
     tls_stream_config_t c;
-    kit_reset();
-    c = kit_config(kit_ca_repeated(BUNDLE_COPIES));
+    tls_stream_kit_reset();
+    c = tls_stream_kit_config(kit_ca_repeated(BUNDLE_COPIES));
     c.heap = arena;
     c.heap_size = size;
     if (kit_peer_start(TLS_PEER_EC_VALID, false) != 0 || !tls_stream_init(&g_s, &c)) {
@@ -42,7 +42,7 @@ static bool run_on(ctest_t *t, void *arena, size_t size, size_t *peak)
     ports_stream_err_t e = open_on(arena, size, &p);
     bool ok = e == PORTS_STREAM_OK;
     if (ok) {
-        CHECK(t, kit_exchange(p, 16, 16, 16));
+        CHECK(t, tls_stream_kit_exchange(p, 16, 16, 16));
         if (peak != NULL) {
             *peak = tls_stream_heap_peak(&g_s);
         }

@@ -15,13 +15,13 @@ static void broken(const model_case *current, model_text *out) {
 
 static void put_tail(const model_case *current, model_text *out) {
     out->is_error = true;
-    model_put(out, (const char *)current->tail, current->tail_bytes);
+    feedback_view_model_put(out, (const char *)current->tail, current->tail_bytes);
     if (current->tail_bytes == 0 || current->tail[current->tail_bytes - 1u] != '\n') model_put_text(out, "\n");
 }
 
 static void put_limit(model_text *out, const char *before, uint64_t limit, const char *after) {
     model_put_text(out, before);
-    model_put_number(out, limit);
+    feedback_view_model_put_number(out, limit);
     model_put_text(out, after);
 }
 
@@ -40,7 +40,7 @@ static bool put_store(model_text *out, uint8_t reason) {
 
 static void put_bad_duplicate(const model_case *current, model_text *out) {
     uint32_t named = current->answered->duplicate_of;
-    const requests_entry *original = model_find(current, named);
+    const requests_entry *original = feedback_view_model_find(current, named);
     uint32_t again = original == NULL ? 0 : original->duplicate_of;
     model_put_id(out, named);
     model_put_text(out, " is itself a duplicate of ");
@@ -102,7 +102,7 @@ static void refused(const model_case *current, model_text *out) {
         return;
     }
     model_put_text(out, "Refused: ");
-    put_reason(current, out, model_find(current, answered->request));
+    put_reason(current, out, feedback_view_model_find(current, answered->request));
     model_put_text(out, "\n");
     model_put_line(current, out, answered->request);
 }
@@ -170,7 +170,7 @@ static void changed_move(const model_case *current, model_text *out, const reque
 
 static void changed(const model_case *current, model_text *out) {
     const feedback_answered *answered = current->answered;
-    const requests_entry *entry = model_find(current, answered->request);
+    const requests_entry *entry = feedback_view_model_find(current, answered->request);
     uint8_t edits = 0;
     uint16_t tool = answered->call.ticket.tool;
     if (entry == NULL || (tool == FEEDBACK_TOOL_EDIT_REQUEST && !latest_edit(current, &edits))) {
@@ -192,12 +192,12 @@ static void changed(const model_case *current, model_text *out) {
 
 static void read_get(const model_case *current, model_text *out) {
     uint32_t total = model_comment_total(current, current->answered->request);
-    if (model_find(current, current->answered->request) == NULL) {
+    if (feedback_view_model_find(current, current->answered->request) == NULL) {
         broken(current, out);
     } else if (current->answered->position > (total > 0 ? total : 1)) {
         out->is_error = true;
         model_put_text(out, "comments_from must be an integer from 1 to ");
-        model_put_number(out, total > 0 ? total : 1);
+        feedback_view_model_put_number(out, total > 0 ? total : 1);
         model_put_text(out, "\n");
     } else {
         model_get(current, out);
@@ -216,7 +216,7 @@ static void read_list(const model_case *current, model_text *out) {
     if (answered->position > (ids.count > 0 ? ids.count - 1 : 0)) {
         out->is_error = true;
         model_put_text(out, "offset must be an integer from 0 to ");
-        model_put_number(out, ids.count > 0 ? ids.count - 1 : 0);
+        feedback_view_model_put_number(out, ids.count > 0 ? ids.count - 1 : 0);
         model_put_text(out, "\n");
         return;
     }
@@ -253,7 +253,7 @@ void model_reply(const model_case *current, model_text *out) {
     dispatch(current, out);
 }
 
-bool model_matches(const model_text *wanted, const unsigned char *bytes, size_t length, bool is_error) {
+bool feedback_view_model_matches(const model_text *wanted, const unsigned char *bytes, size_t length, bool is_error) {
     if (wanted->overflow || wanted->is_error != is_error || wanted->length != length) return false;
     return length == 0 || memcmp(wanted->bytes, bytes, length) == 0;
 }

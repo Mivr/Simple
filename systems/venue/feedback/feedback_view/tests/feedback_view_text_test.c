@@ -18,7 +18,7 @@ static bool seeded(void) {
                               .body = "aXz"};
     view_bench_move move = {.person = VB_TEO, .request = 1, .status = FEEDBACK_STATUS_DECLINED, .when = VB_NOW - VB_HOUR,
                             .note = "aXz"};
-    return view_bench_standard() && view_bench_person(VB_MIRA, "aXz") && view_bench_request(&request) == 1 &&
+    return view_bench_standard() && feedback_view_bench_person(VB_MIRA, "aXz") && feedback_view_bench_request(&request) == 1 &&
            view_bench_move_to(&move) && view_bench_comment(VB_TEO, 1, VB_NOW - VB_HOUR, "aXz");
 }
 
@@ -84,23 +84,23 @@ static void t_a_body_and_a_comment_break_lines_with_two_spaces(ctest_t *test) {
     feedback_answered get = view_bench_get(1, 0);
     view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_BUG, .when = VB_NOW, .title = "t", .body = "one\n\ntwo\n"};
     CHECK(test, view_bench_standard());
-    CHECK_EQ_U64(test, view_bench_request(&request), 1);
+    CHECK_EQ_U64(test, feedback_view_bench_request(&request), 1);
     CHECK(test, view_bench_comment(VB_DARA, 1, VB_NOW, "\n\tx\n"));
     CHECK(test, view_bench_show(&get));
-    CHECK(test, view_bench_has("Body:\n  one\n  \n  two\n  \n"));
-    CHECK(test, view_bench_has("\xD0\x94\xD0\xB0\xD1\x80\xD0\xB0 \xD0\x9F\xD0\xB5\xD1\x82\xD0\xBA\xD0\xBE\xD0\xB2\xD0\xB0: \n  \tx\n  \n"));
+    CHECK(test, feedback_view_bench_has("Body:\n  one\n  \n  two\n  \n"));
+    CHECK(test, feedback_view_bench_has("\xD0\x94\xD0\xB0\xD1\x80\xD0\xB0 \xD0\x9F\xD0\xB5\xD1\x82\xD0\xBA\xD0\xBE\xD0\xB2\xD0\xB0: \n  \tx\n  \n"));
 }
 
 static void t_an_argument_error_is_shown_as_given_with_one_line_end(ctest_t *test) {
-    feedback_answered answered = view_bench_answered(FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_OUTCOME_BAD_ARGUMENTS, 0);
+    feedback_answered answered = feedback_view_bench_answered(FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_OUTCOME_BAD_ARGUMENTS, 0);
     view_bench_reply reply = {.is_error = true, .text = "give title, body or both\n"};
     CHECK(test, view_bench_standard());
-    CHECK(test, view_bench_reply_is(&answered, "give title, body or both", &reply));
-    CHECK(test, view_bench_reply_is(&answered, "give title, body or both\n", &reply));
+    CHECK(test, feedback_view_bench_reply_is(&answered, "give title, body or both", &reply));
+    CHECK(test, feedback_view_bench_reply_is(&answered, "give title, body or both\n", &reply));
     reply.text = "\n";
-    CHECK(test, view_bench_reply_is(&answered, "", &reply));
+    CHECK(test, feedback_view_bench_reply_is(&answered, "", &reply));
     reply.text = "a\xFF\x01\n";
-    CHECK(test, view_bench_reply_is(&answered, "a\xFF\x01", &reply));
+    CHECK(test, feedback_view_bench_reply_is(&answered, "a\xFF\x01", &reply));
 }
 
 CTEST_SUITE("feedback_view_text",

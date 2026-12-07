@@ -18,10 +18,10 @@ static bank_wallet_txn txn_at(uint32_t nth) {
 }
 
 static void t_wallets_become_balances_with_the_call_time(ctest_t *test) {
-    viva_arg arg = bench_arg();
+    viva_arg arg = viva_parse_bench_arg();
     bench_parsed parsed;
     bank_wallet_balance first, second;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     parsed = bench_parse(VIVA_OP_WALLETS, &arg, 200,
                          fx_json("[{'WalletId':402100000001,'IsPrimary':true,'FriendlyName':'Primary','CurrencyCode':'978',"
                                  "'Amount':1234.56,'Available':1200.5,'Overdraft':null,'Iban':'BG32ZZZZ00001234567890'},"
@@ -49,9 +49,9 @@ static void t_wallets_become_balances_with_the_call_time(ctest_t *test) {
 }
 
 static void t_invalid_wallets_are_skipped(ctest_t *test) {
-    viva_arg arg = bench_arg();
+    viva_arg arg = viva_parse_bench_arg();
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     parsed = bench_parse(VIVA_OP_WALLETS, &arg, 200,
                          fx_json("[{'WalletId':0,'CurrencyCode':978,'Amount':1},"
                                  "{'CurrencyCode':978,'Amount':1},"
@@ -72,7 +72,7 @@ static void t_invalid_wallets_are_skipped(ctest_t *test) {
 }
 
 static core_str_t short_page(void) {
-    fx_reset();
+    viva_parse_fx_reset();
     fx_put("[");
     fx_txn("5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f70801", "402100000001",
            ",'userDescription':'Monthly fee\\tfor the venue','counterPart':'ignored'");
@@ -84,10 +84,10 @@ static core_str_t short_page(void) {
 }
 
 static void t_a_short_transaction_page_completes_the_list(ctest_t *test) {
-    viva_arg arg = bench_arg();
+    viva_arg arg = viva_parse_bench_arg();
     bench_parsed parsed;
     bank_wallet_txn first, second;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     arg.page = 2;
     parsed = bench_parse(VIVA_OP_ACCOUNT_TXNS, &arg, 200, short_page());
     first = txn_at(0);
@@ -110,9 +110,9 @@ static void t_a_short_transaction_page_completes_the_list(ctest_t *test) {
 }
 
 static void t_a_full_transaction_page_asks_for_more(ctest_t *test) {
-    viva_arg arg = bench_arg();
+    viva_arg arg = viva_parse_bench_arg();
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     arg.page = 1;
     parsed = bench_parse(VIVA_OP_ACCOUNT_TXNS, &arg, 200, fx_txn_page(VIVA_PARSE_TXN_PAGE_ROWS));
     CHECK_EQ_U64(test, parsed.done.answer, VIVA_ANSWER_DATA);
@@ -126,9 +126,9 @@ static void t_a_full_transaction_page_asks_for_more(ctest_t *test) {
 }
 
 static void t_an_empty_transaction_page_completes_the_list(ctest_t *test) {
-    viva_arg arg = bench_arg();
+    viva_arg arg = viva_parse_bench_arg();
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     arg.page = 4;
     parsed = bench_parse(VIVA_OP_ACCOUNT_TXNS, &arg, 200, fx_json("[]"));
     CHECK_EQ_U64(test, parsed.done.answer, VIVA_ANSWER_DATA);

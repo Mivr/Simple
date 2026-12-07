@@ -34,37 +34,37 @@ static const char *request_for(const char *ids, const char *amount) {
 }
 
 static void linked_invoices(void) {
-    bench_invoice(PAID_IN_CASH, bench_ice_iban);
-    bench_invoice(CASH_VOIDED, bench_ice_iban);
-    bench_entry(1, false);
-    bench_entry(2, true);
-    bench_link(PAID_IN_CASH, INVOICES_PAID_BY_LEDGER, 1);
-    bench_link(CASH_VOIDED, INVOICES_PAID_BY_LEDGER, 2);
-    bench_invoice(REQUESTED, bench_ice_iban);
-    bench_invoice(PAID_BY_REQUEST, bench_ice_iban);
-    bench_invoice(REQUEST_CANCELLED, bench_ice_iban);
-    bench_request(1, MONEY_BANK_REQUESTED, 0);
-    bench_request(2, MONEY_BANK_PAID, bench_day("2026-11-30"));
-    bench_request(3, MONEY_BANK_CANCELLED, 0);
-    bench_link(REQUESTED, INVOICES_PAID_BY_REQUEST, 1);
-    bench_link(PAID_BY_REQUEST, INVOICES_PAID_BY_REQUEST, 2);
-    bench_link(REQUEST_CANCELLED, INVOICES_PAID_BY_REQUEST, 3);
+    bank_ask_bench_invoice(PAID_IN_CASH, bench_ice_iban);
+    bank_ask_bench_invoice(CASH_VOIDED, bench_ice_iban);
+    bank_ask_bench_entry(1, false);
+    bank_ask_bench_entry(2, true);
+    bank_ask_bench_link(PAID_IN_CASH, INVOICES_PAID_BY_LEDGER, 1);
+    bank_ask_bench_link(CASH_VOIDED, INVOICES_PAID_BY_LEDGER, 2);
+    bank_ask_bench_invoice(REQUESTED, bench_ice_iban);
+    bank_ask_bench_invoice(PAID_BY_REQUEST, bench_ice_iban);
+    bank_ask_bench_invoice(REQUEST_CANCELLED, bench_ice_iban);
+    bank_ask_bench_request(1, MONEY_BANK_REQUESTED, 0);
+    bank_ask_bench_request(2, MONEY_BANK_PAID, bank_ask_bench_day("2026-11-30"));
+    bank_ask_bench_request(3, MONEY_BANK_CANCELLED, 0);
+    bank_ask_bench_link(REQUESTED, INVOICES_PAID_BY_REQUEST, 1);
+    bank_ask_bench_link(PAID_BY_REQUEST, INVOICES_PAID_BY_REQUEST, 2);
+    bank_ask_bench_link(REQUEST_CANCELLED, INVOICES_PAID_BY_REQUEST, 3);
 }
 
 static bool story(void) {
-    if (!bench_reset()) return false;
-    if (!bench_payee(bench_ice_id, bench_ice_iban, 0) || !bench_payee(bench_sound_id, bench_sound_iban, 0)) return false;
+    if (!bank_ask_bench_reset()) return false;
+    if (!bank_ask_bench_payee(bench_ice_id, bench_ice_iban, 0) || !bank_ask_bench_payee(bench_sound_id, bench_sound_iban, 0)) return false;
     bench_unread(UNREAD);
     bench_invoice_of(CREDIT_NOTE, bench_ice_iban, INVOICES_KIND_CREDIT_NOTE, 0);
-    bench_invoice(GOOD, bench_ice_iban);
-    bench_invoice(NO_IBAN, NULL);
-    bench_invoice(OTHER_IBAN, bench_other_iban);
+    bank_ask_bench_invoice(GOOD, bench_ice_iban);
+    bank_ask_bench_invoice(NO_IBAN, NULL);
+    bank_ask_bench_invoice(OTHER_IBAN, bench_other_iban);
     bench_invoice_of(PRINTED_PAID, bench_ice_iban, INVOICES_KIND_INVOICE, INVOICES_FLAG_PRINTED_PAID);
-    bench_invoice(PAID_ELSEWHERE, bench_ice_iban);
-    bench_link(PAID_ELSEWHERE, INVOICES_PAID_ELSEWHERE, 0);
+    bank_ask_bench_invoice(PAID_ELSEWHERE, bench_ice_iban);
+    bank_ask_bench_link(PAID_ELSEWHERE, INVOICES_PAID_ELSEWHERE, 0);
     linked_invoices();
-    bench_invoice(SECOND_GOOD, bench_ice_iban);
-    return bench_preset();
+    bank_ask_bench_invoice(SECOND_GOOD, bench_ice_iban);
+    return bank_ask_bench_preset();
 }
 
 static bank_answered_requests refusal_of(uint8_t refusal, uint32_t invoice, const char *iban) {
@@ -93,7 +93,7 @@ static bank_payreq_request sent_of(int32_t amount_cents, const char *iban) {
     bank_payreq_request request;
     memset(&request, 0, sizeof request);
     request.amount_cents = amount_cents;
-    request.due_day = bench_day("2026-12-05");
+    request.due_day = bank_ask_bench_day("2026-12-05");
     request.iban_len = (uint8_t)strlen(iban);
     memcpy(request.iban, iban, strlen(iban));
     return request;
@@ -148,8 +148,8 @@ static void t_a_gone_beneficiary_is_refused(ctest_t *test) {
     bank_answered_requests answered = refusal_of(BANK_REFUSAL_BENEFICIARY_GONE, 0, bench_sound_iban);
     CHECK(test, story());
     bench_wallet()->payees[1].flags = BANK_BENEFICIARY_GONE;
-    CHECK(test, bench_preset());
-    CHECK(test, bench_account(bench_sound_id, answered.account));
+    CHECK(test, bank_ask_bench_preset());
+    CHECK(test, bank_ask_bench_account(bench_sound_id, answered.account));
     snprintf(arguments, sizeof arguments,
              "{\"beneficiary_id\":\"%s\",\"amount\":1,\"reason\":\"x\",\"due_date\":\"2026-12-05\",\"invoice_ids\":[5]}",
              bench_sound_id);
@@ -159,19 +159,19 @@ static void t_a_gone_beneficiary_is_refused(ctest_t *test) {
 static void t_a_full_list_is_refused_before_submitting(ctest_t *test) {
     bank_answered_requests answered = refusal_of(BANK_REFUSAL_LIST_FULL, 0, bench_ice_iban);
     CHECK(test, story());
-    bench_request(BANK_REQUESTS_MAX, MONEY_BANK_REQUESTED, 0);
-    CHECK(test, bench_preset());
+    bank_ask_bench_request(BANK_REQUESTS_MAX, MONEY_BANK_REQUESTED, 0);
+    CHECK(test, bank_ask_bench_preset());
     CHECK(test, bench_requests_is(REQUEST, request_for("[3]", "100"), &answered, ""));
-    bench_bank()->n_requests = BANK_REQUESTS_MAX - 1u;
-    CHECK(test, bench_preset());
-    CHECK_EQ_U64(test, bench_ask(REQUEST, request_for("[3]", "100")), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_output_kind(0), BANK_PAYREQ_REQUEST);
+    bank_ask_bench_bank()->n_requests = BANK_REQUESTS_MAX - 1u;
+    CHECK(test, bank_ask_bench_preset());
+    CHECK_EQ_U64(test, bank_ask_bench_ask(REQUEST, request_for("[3]", "100")), EVTEST_OK);
+    CHECK_EQ_U64(test, bank_ask_bench_output_kind(0), BANK_PAYREQ_REQUEST);
 }
 
 static void t_a_list_full_comes_after_the_invoices(ctest_t *test) {
     CHECK(test, story());
-    bench_request(BANK_REQUESTS_MAX, MONEY_BANK_REQUESTED, 0);
-    CHECK(test, bench_preset());
+    bank_ask_bench_request(BANK_REQUESTS_MAX, MONEY_BANK_REQUESTED, 0);
+    CHECK(test, bank_ask_bench_preset());
     CHECK(test, refused_with("[8]", BANK_REFUSAL_INVOICE_PAID, PAID_IN_CASH, 0));
     CHECK(test, refused_naming("[5]", OTHER_IBAN, bench_other_iban));
 }
@@ -180,8 +180,8 @@ static void t_a_gone_beneficiary_comes_before_the_invoices(ctest_t *test) {
     bank_answered_requests answered = refusal_of(BANK_REFUSAL_BENEFICIARY_GONE, 0, bench_ice_iban);
     CHECK(test, story());
     bench_wallet()->payees[0].flags = BANK_BENEFICIARY_GONE | BANK_BENEFICIARY_ARCHIVED;
-    CHECK(test, bench_preset());
-    CHECK(test, bench_account(bench_ice_id, answered.account));
+    CHECK(test, bank_ask_bench_preset());
+    CHECK(test, bank_ask_bench_account(bench_ice_id, answered.account));
     CHECK(test, bench_requests_is(REQUEST, request_for("[1]", "100"), &answered, ""));
 }
 
@@ -189,7 +189,7 @@ static void t_an_archived_beneficiary_is_still_paid(ctest_t *test) {
     bank_payreq_request request = sent_of(10000, bench_ice_iban);
     CHECK(test, story());
     bench_wallet()->payees[0].flags = BANK_BENEFICIARY_ARCHIVED;
-    CHECK(test, bench_preset());
+    CHECK(test, bank_ask_bench_preset());
     request.invoice_count = 1;
     request.invoices[0] = GOOD;
     CHECK(test, bench_request_is(request_for("[3]", "100"), &request, "Ice for the bar"));

@@ -16,6 +16,21 @@ static bool parse_at(const evstep_work *work, uint32_t offset, rawfile_record *r
     return record->system == (uint32_t)work->system + 1u && record->size >= EV_RECORD_EVENT_OVERHEAD;
 }
 
+static bool running_at(const evstep_work *work, rawfile_record *record) {
+    const unsigned char *place = work->area->bytes + work->start;
+    if (!evstep_running_holds(work)) return false;
+    memset(record, 0, sizeof *record);
+    memcpy(&record->head, place + RAWFILE_RECEIVED_HEAD_AT, sizeof record->head);
+    record->payload = place + EVSTEP_RECEIVED_PAYLOAD_AT;
+    record->size = work->running;
+    return true;
+}
+
+static bool record_at(const evstep_work *work, uint32_t offset, rawfile_record *record) {
+    if (offset != work->start || work->running == 0) return parse_at(work, offset, record);
+    return running_at(work, record);
+}
+
 const evplan_ref *evstep_ref_at(const evplan *plan, uint32_t first, uint32_t index) {
     uint64_t position = (uint64_t)first + index;
     if (position > UINT32_MAX) return NULL;
@@ -34,7 +49,7 @@ static void handle_all(evstep_work *work, const ev_head *head, const unsigned ch
 static uint32_t process_record(evstep_work *work, uint32_t offset) {
     rawfile_record record;
     ev_head head;
-    if (!parse_at(work, offset, &record)) {
+    if (!record_at(work, offset, &record)) {
         evstep_refuse(work, EV_REFUSED_SEAL_BROKEN, EV_NO_KIND);
         return work->end;
     }
@@ -56,7 +71,7 @@ void evstep_verify_seals(evstep_work *work) {
     uint32_t offset = work->start;
     while (offset < work->end) {
         rawfile_record record;
-        if (!parse_at(work, offset, &record)) {
+        if (!record_at(work, offset, &record)) {
             evstep_refuse(work, EV_REFUSED_SEAL_BROKEN, EV_NO_KIND);
             return;
         }

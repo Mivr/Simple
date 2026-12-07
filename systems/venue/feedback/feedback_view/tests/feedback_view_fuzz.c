@@ -29,8 +29,8 @@ static void require(bool holds) {
 
 static void seed_people(void) {
     require(view_bench_standard());
-    require(view_bench_person(4, view_bench_repeat("\xD0\x96", PEOPLE_NAME_MAX / 2)));
-    require(view_bench_person(5, ""));
+    require(feedback_view_bench_person(4, view_bench_repeat("\xD0\x96", PEOPLE_NAME_MAX / 2)));
+    require(feedback_view_bench_person(5, ""));
 }
 
 static void seed_requests(void) {
@@ -39,12 +39,12 @@ static void seed_requests(void) {
     view_bench_new partial = {.author = VB_DARA, .kind = FEEDBACK_KIND_BUG, .missing = FEEDBACK_MISSING_ALL, .when = VB_NOW};
     view_bench_new wide = {.author = 4, .kind = FEEDBACK_KIND_FEATURE, .when = VB_NOW - 20 * VB_DAY,
                            .title = view_bench_repeat("\xD0\xB6", FEEDBACK_TITLE_MAX / 2)};
-    require(view_bench_request(&first) == 1);
+    require(feedback_view_bench_request(&first) == 1);
     require(view_bench_bug(VB_TEO, VB_NOW - 9 * VB_DAY, "Lights stay on") == 2);
-    require(view_bench_request(&partial) == 3);
+    require(feedback_view_bench_request(&partial) == 3);
     require(view_bench_feature(9, VB_NOW, "Unknown author") == 4);
     require(view_bench_feature(VB_MIRA, VB_NOW - VB_DAY, "Copy") == 5);
-    require(view_bench_request(&wide) == 6);
+    require(feedback_view_bench_request(&wide) == 6);
 }
 
 static void seed_story(void) {
@@ -101,7 +101,7 @@ static void start_case(fuzz_case *current, const uint8_t *data, size_t size) {
     size_t rest = size - HEADER_BYTES;
     feedback_answered *answered = &current->answered;
     memset(current, 0, sizeof *current);
-    *answered = view_bench_answered((uint16_t)(data[0] % 8u), data[1] % 6u, requests[data[2] % TABLE]);
+    *answered = feedback_view_bench_answered((uint16_t)(data[0] % 8u), data[1] % 6u, requests[data[2] % TABLE]);
     if ((data[3] & 7u) == 0u) answered->call.ticket.tool = data[4];
     answered->reason = data[5];
     answered->position = positions[data[6] % POSITIONS];
@@ -122,7 +122,7 @@ static void agree(const fuzz_case *current) {
     static view_bench_direct_run run;
     static model_text wanted;
     model_case input = {.answered = &current->answered, .tail = current->tail, .tail_bytes = current->tail_bytes,
-                        .book = view_bench_book(), .people = view_bench_people(), .now = current->seconds,
+                        .book = feedback_view_bench_book(), .people = feedback_view_bench_people(), .now = current->seconds,
                         .time_known = current->known};
     core_str_t text;
     bool is_error = false;
@@ -132,7 +132,7 @@ static void agree(const fuzz_case *current) {
     require(view_bench_direct_is(&current->answered, (const char *)current->tail, current->tail_bytes, &run));
     require(view_bench_direct_text(&run, &text, &is_error));
     model_reply(&input, &wanted);
-    require(model_matches(&wanted, (const unsigned char *)text.ptr, text.len, is_error));
+    require(feedback_view_model_matches(&wanted, (const unsigned char *)text.ptr, text.len, is_error));
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

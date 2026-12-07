@@ -32,7 +32,7 @@ static bool world_put_iban(money_invoices_record *record, const char *iban) {
     return true;
 }
 
-uint32_t world_invoice(int32_t gross_cents, uint8_t kind, const char *number, const char *iban) {
+uint32_t rules_world_invoice(int32_t gross_cents, uint8_t kind, const char *number, const char *iban) {
     money_invoices_slice *slice = world_invoices();
     money_invoices_record *record;
     if (slice->n_records >= MONEY_INVOICES_CAP) return 0;
@@ -50,7 +50,7 @@ uint32_t world_invoice(int32_t gross_cents, uint8_t kind, const char *number, co
 
 bool world_invoice_day(uint32_t invoice, const char *day) {
     if (invoice == 0 || invoice > world_invoices()->n_records) return false;
-    world_invoices()->records[invoice - 1u].issued_day = world_day(day);
+    world_invoices()->records[invoice - 1u].issued_day = rules_world_day(day);
     return true;
 }
 
@@ -78,7 +78,7 @@ uint32_t world_request(int32_t cents, const char *iban, const char *requested_da
     memset(record, 0, sizeof *record);
     record->request = held->n_requests;
     record->requested_by = WORLD_PERSON;
-    record->requested_utc = eutime_local_to_utc(world_day(requested_day), WORLD_NOON_S, MONEY_BANK_UTC_OFFSET_S);
+    record->requested_utc = eutime_local_to_utc(rules_world_day(requested_day), WORLD_NOON_S, MONEY_BANK_UTC_OFFSET_S);
     record->amount_cents = cents;
     record->status = MONEY_BANK_REQUESTED;
     record->iban_len = (uint8_t)bytes;

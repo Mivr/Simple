@@ -8,7 +8,7 @@
 enum { WORLD_LINES = 16, WORLD_INVOICES = 6, NIGHT_DAY = 20760 };
 
 static bool world(void) {
-    if (!ask_bench_start()) return false;
+    if (!ask_match_ask_bench_start()) return false;
     ask_bench_account(1, "bank-main");
     ask_bench_account(2, "wallet-eur");
     ask_bench_counts(WORLD_LINES, 2, WORLD_LINES, WORLD_INVOICES);

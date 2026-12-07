@@ -88,9 +88,9 @@ typedef struct model_input {
     int64_t time_us;
 } model_input;
 
-void model_reset(model_state *model, const uint32_t counts[3], const uint64_t pools[2]);
-void model_fold(model_state *model, const model_input *input);
-void model_run(const model_state *model, const model_input *input, model_output *output);
-bool model_matches(const model_state *model, const requests_book *book);
+void requests_model_reset(model_state *model, const uint32_t counts[3], const uint64_t pools[2]);
+void requests_model_fold(model_state *model, const model_input *input);
+void requests_model_run(const model_state *model, const model_input *input, model_output *output);
+bool requests_model_matches(const model_state *model, const requests_book *book);
 
 #endif

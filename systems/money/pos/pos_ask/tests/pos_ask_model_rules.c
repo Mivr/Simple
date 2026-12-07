@@ -31,7 +31,7 @@ static void trimmed(const char *text, const char **start, size_t *length) {
     *length = last - first;
 }
 
-bool model_name_of(const model_pick *pick, const char **text, size_t *length) {
+bool pos_ask_model_name_of(const model_pick *pick, const char **text, size_t *length) {
     if (pick->shape != MODEL_TEXT) return false;
     trimmed(pick->text, text, length);
     if (*length == 0u || *length > 56u) return false;
@@ -90,7 +90,7 @@ uint32_t model_product(const items_menu *menu, uint64_t number) {
     return key;
 }
 
-model_removal model_remove(const items_menu *menu, uint32_t group) {
+model_removal pos_ask_model_remove(const items_menu *menu, uint32_t group) {
     items_category_info info;
     model_removal removal = {.reason = 0, .group = group};
     if (!items_category_describe(menu, group, &info)) return removal;

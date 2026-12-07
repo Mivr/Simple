@@ -57,7 +57,7 @@ static void t_user_texts_are_written_as_caltool_wrote_them(ctest_t *test) {
         CHECK(test, vb_published(number, DEC_04_2200 + (int64_t)(number - 1u) * 60, DEC_05_0600, name));
         expect_event_line(number, name);
     }
-    CHECK(test, vb_publish() == EVTEST_OK && vb_shows(&answered) && !vb_is_error());
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK && vb_shows(&answered) && !vb_is_error());
     CHECK(test, vb_text_is(expected));
 }
 
@@ -76,7 +76,7 @@ static void t_a_series_name_is_written_the_same_way(ctest_t *test) {
         snprintf(line, sizeof line, " | upcoming: 0 | id: 5e000000-0000-0000-0000-00000000000%u\n", number);
         expect_text(line, strlen(line));
     }
-    CHECK(test, vb_publish() == EVTEST_OK && vb_shows(&answered) && !vb_is_error());
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK && vb_shows(&answered) && !vb_is_error());
     CHECK(test, vb_text_is(expected));
 }
 
@@ -88,7 +88,7 @@ static void t_a_byte_that_is_no_utf8_by_itself_refuses_the_whole_answer(ctest_t 
         char name[4] = {'x', (char)byte, 'y', '\0'};
         memset(vb_staged(), 0, sizeof *vb_staged());
         CHECK(test, vb_brand(1, "Party Hall", "") && vb_published(1, DEC_04_2200, DEC_05_0600, name));
-        CHECK(test, vb_publish() == EVTEST_OK && vb_reply_is(&answered, "", &reply));
+        CHECK(test, calendar_view_vb_publish() == EVTEST_OK && vb_reply_is(&answered, "", &reply));
     }
 }
 
@@ -96,7 +96,7 @@ static void t_a_valid_sequence_of_each_length_is_written_whole(ctest_t *test) {
     static const char name[] = "a\xC2\xA9 b\xE2\x82\xAC c\xF0\x9F\x8E\xB5 d";
     calendar_answered answered = vb_date("2026-12-04");
     char line[256];
-    CHECK(test, vb_standard() && vb_published(1, DEC_04_2200, DEC_05_0600, name) && vb_publish() == EVTEST_OK);
+    CHECK(test, vb_standard() && vb_published(1, DEC_04_2200, DEC_05_0600, name) && calendar_view_vb_publish() == EVTEST_OK);
     snprintf(line, sizeof line, "1 event on the night of 2026-12-04 (local time).\n2026-12-04 22:00-06:00 %s | series: none | "
              "status: published | id: e1000000-0000-0000-0000-000000000001\n", name);
     CHECK(test, vb_shows(&answered) && vb_text_is(line));
@@ -104,7 +104,7 @@ static void t_a_valid_sequence_of_each_length_is_written_whole(ctest_t *test) {
 
 static void t_an_empty_name_is_no_name(ctest_t *test) {
     calendar_answered answered = vb_date("2026-12-04");
-    CHECK(test, vb_standard() && vb_published(1, DEC_04_2200, DEC_05_0600, "") && vb_publish() == EVTEST_OK);
+    CHECK(test, vb_standard() && vb_published(1, DEC_04_2200, DEC_05_0600, "") && calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, vb_shows(&answered) && vb_has("22:00-06:00 (no name) | series: none"));
 }
 

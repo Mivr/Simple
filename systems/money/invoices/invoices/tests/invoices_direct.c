@@ -47,7 +47,7 @@ static void direct_clear_shared(void) {
     bank->n_requests = 0;
 }
 
-void direct_reset(void) {
+void invoices_direct_reset(void) {
     if (direct_whole) memset(&direct_state, 0, sizeof direct_state);
     if (!direct_whole) direct_clear_invoices();
     if (direct_shared_whole) memset(&direct_ledger_state, 0, sizeof direct_ledger_state);
@@ -77,12 +77,12 @@ void direct_counters(uint32_t records, uint32_t ibans, uint32_t text_used) {
     direct_mark();
 }
 
-money_ledger_shared_ledger *direct_ledger(void) {
+money_ledger_shared_ledger *invoices_direct_ledger(void) {
     direct_shared_whole = true;
     return &direct_ledger_state.ledger;
 }
 
-money_bank_bank *direct_bank(void) {
+money_bank_bank *invoices_direct_bank(void) {
     direct_shared_whole = true;
     return &direct_bank_state.bank;
 }
@@ -117,7 +117,7 @@ static const ev_handler *direct_handler(uint16_t kind) {
     return NULL;
 }
 
-void direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink) {
+void invoices_direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink) {
     const ev_handler *handler = direct_handler(request->kind);
     uint32_t fixed = handler == NULL ? 0u : handler->least;
     ev_view_read reads[3] = {{.state = &direct_state.invoices, .bytes = sizeof direct_state.invoices},
@@ -141,7 +141,7 @@ static const ev_fold *direct_folder(uint16_t kind) {
     return NULL;
 }
 
-bool direct_fold(const bench_record *record, int64_t time_us) {
+bool invoices_direct_fold(const bench_record *record, int64_t time_us) {
     const ev_fold *fold = direct_folder(record->kind);
     ev_head head = {.len = record->length, .kind = record->kind, .seq = direct_seq++, .time_us = time_us};
     if (fold == NULL) return record->kind == INVOICES_ANSWERED_FILES || record->kind == INVOICES_ANSWERED_LIST;

@@ -23,7 +23,7 @@ static const ev_handler *direct_find(uint16_t kind) {
     return NULL;
 }
 
-void direct_run(const direct_call *call, direct_sink *sink) {
+void changes_direct_run(const direct_call *call, direct_sink *sink) {
     ev_view_read reads[1] = {{.state = call->menu, .bytes = sizeof(items_menu)}};
     ev_view view = {.reads = reads, .read_count = call->menu == NULL ? 0u : 1u};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = sink};

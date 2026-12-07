@@ -11,19 +11,19 @@ static const char unknown_text[] = "unknown argument; the arguments are limit an
 static ask_bench_book book;
 
 static bool setup(void) {
-    return ask_bench_open() && ask_bench_brand(1, "Party Hall") && ask_bench_event(1, 0);
+    return calendar_ask_bench_open() && ask_bench_brand(1, "Party Hall") && calendar_ask_bench_event(1, 0);
 }
 
 static void expect_tool_error(ctest_t *test, const char *arguments, const char *message) {
     CHECK(test, setup());
-    CHECK(test, ask_bench_refused(CALENDAR_ASK_UPCOMING, arguments, message));
+    CHECK(test, calendar_ask_bench_refused(CALENDAR_ASK_UPCOMING, arguments, message));
     CHECK(test, strchr(message, '\n') == NULL);
 }
 
 static void expect_accepted(ctest_t *test, const char *arguments, uint8_t limit, uint8_t brand) {
     calendar_answered answered = {.outcome = CALENDAR_OUTCOME_UPCOMING, .limit = limit, .brand = brand};
     CHECK(test, setup());
-    CHECK(test, ask_bench_read_is(CALENDAR_ASK_UPCOMING, arguments, &answered));
+    CHECK(test, calendar_ask_bench_read_is(CALENDAR_ASK_UPCOMING, arguments, &answered));
 }
 
 static void t_limit_zero_is_rejected(ctest_t *test) {
@@ -93,9 +93,9 @@ static void t_a_failing_call_leaves_nothing_but_the_message(ctest_t *test) {
     uint32_t bytes = 0;
     calendar_answered answered;
     CHECK(test, setup());
-    CHECK_EQ_I64(test, ask_bench_ask(CALENDAR_ASK_UPCOMING, "{\"limit\":0}"), EVTEST_OK);
-    CHECK_EQ_U64(test, ask_bench_outputs(), 1);
-    CHECK(test, ask_bench_output_payload(0, &payload, &bytes));
+    CHECK_EQ_I64(test, calendar_ask_bench_ask(CALENDAR_ASK_UPCOMING, "{\"limit\":0}"), EVTEST_OK);
+    CHECK_EQ_U64(test, calendar_ask_bench_outputs(), 1);
+    CHECK(test, calendar_ask_bench_output_payload(0, &payload, &bytes));
     CHECK_EQ_U64(test, bytes, CALENDAR_ANSWERED_BYTES + strlen(limit_text));
     memcpy(&answered, payload, sizeof answered);
     CHECK_EQ_U64(test, answered.text_bytes, strlen(limit_text));
@@ -106,12 +106,12 @@ static void t_a_failing_call_leaves_nothing_but_the_message(ctest_t *test) {
 static void t_missing_calendar_is_a_tool_error(ctest_t *test) {
     static const char arguments[] = "{}";
     static const char internal_failure[] = "the calendar is not available";
-    call_request call = ask_bench_call(CALENDAR_ASK_UPCOMING, sizeof arguments - 1u);
+    call_request call = calendar_ask_bench_call(CALENDAR_ASK_UPCOMING, sizeof arguments - 1u);
     ask_bench_scene scene = {.tail = (const unsigned char *)arguments, .tail_bytes = sizeof arguments - 1u,
                              .scratch_bytes = sizeof(calendar_ask_scratch)};
     calendar_answered answered;
     book.without_state = true;
-    ask_bench_direct(&scene, &call, &book);
+    calendar_ask_bench_direct(&scene, &call, &book);
     CHECK_EQ_U64(test, book.commits, 1);
     CHECK_EQ_U64(test, book.reserved_bytes, CALENDAR_ANSWERED_BYTES + strlen(internal_failure));
     memcpy(&answered, book.bytes, sizeof answered);

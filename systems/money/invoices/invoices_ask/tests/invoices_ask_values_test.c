@@ -126,9 +126,9 @@ static void t_a_correction_clears_codes_and_dates(ctest_t *test) {
                                         "\"supplier_vat_number\":\"\",\"tax_event_date\":\"\",\"due_date\":\"\","
                                         "\"invoice_number\":\"\"}",
                                         &request, none));
-    CHECK(test, ask_bench_refused(INVOICES_ASK_CORRECT, "{\"invoice_id\":1,\"due_date\":null}",
+    CHECK(test, invoices_ask_bench_refused(INVOICES_ASK_CORRECT, "{\"invoice_id\":1,\"due_date\":null}",
                                   "due_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31."));
-    CHECK(test, ask_bench_refused(INVOICES_ASK_SUBMIT_READING, "{\"invoice_id\":1,\"outcome\":\"read\",\"due_date\":\"\"}",
+    CHECK(test, invoices_ask_bench_refused(INVOICES_ASK_SUBMIT_READING, "{\"invoice_id\":1,\"outcome\":\"read\",\"due_date\":\"\"}",
                                   "due_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31."));
 }
 

@@ -134,12 +134,12 @@ static const evplan_instance *find_watch(void) {
     return NULL;
 }
 
-void direct_reset(void) {
+void labourwatch_direct_reset(void) {
     memset(&watch_state, 0, sizeof watch_state);
     sink_reset(NULL);
 }
 
-evplan_rc direct_open(evwire_report *report) {
+evplan_rc labourwatch_direct_open(evwire_report *report) {
     evplan_args args = {.application = &application, .mode = EVWIRE_BENCH,
                         .tables = {kinds, KINDS, refs, REFS, instances, INSTANCES}};
     evplan_rc result;
@@ -148,7 +148,7 @@ evplan_rc direct_open(evwire_report *report) {
     memset(&calendar_state, 0, sizeof calendar_state);
     memset(&people_state, 0, sizeof people_state);
     memset(&money_state, 0, sizeof money_state);
-    direct_reset();
+    labourwatch_direct_reset();
     result = evplan_build(&plan, &args, report);
     watch_row = result == EVPLAN_OK ? find_watch() : NULL;
     return result;
@@ -199,7 +199,7 @@ static bool fold_with(const ev_module *module, const ev_head *head, const void *
     return false;
 }
 
-bool direct_fold(const ev_module *module, uint16_t kind, const void *payload, uint32_t bytes) {
+bool labourwatch_direct_fold(const ev_module *module, uint16_t kind, const void *payload, uint32_t bytes) {
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = FOLD_TIME_US};
     return fold_with(module, &head, payload);
 }
@@ -216,7 +216,7 @@ static const ev_handler *handler_row(uint16_t kind) {
     return NULL;
 }
 
-bool direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
+bool labourwatch_direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     const ev_handler *row = handler_row(kind);
     ev_out out = {.reserve = sink_reserve, .commit = sink_commit, .scratch = sink_scratch, .host = NULL};
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = time_us};
@@ -230,7 +230,7 @@ bool direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t t
     return true;
 }
 
-uint32_t direct_count(uint16_t kind) {
+uint32_t labourwatch_direct_count(uint16_t kind) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < event_count; index++) {
         if (events[index].committed && events[index].head.kind == kind) found++;
@@ -238,7 +238,7 @@ uint32_t direct_count(uint16_t kind) {
     return found;
 }
 
-uint32_t direct_total(void) {
+uint32_t labourwatch_direct_total(void) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < event_count; index++) {
         if (events[index].committed) found++;
@@ -258,6 +258,6 @@ bool direct_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned ch
     return false;
 }
 
-bool direct_sound(void) {
+bool labourwatch_direct_sound(void) {
     return sink_sound && (event_count == 0 || events[event_count - 1u].committed);
 }

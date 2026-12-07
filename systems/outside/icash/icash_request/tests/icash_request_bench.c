@@ -63,7 +63,7 @@ static bool open_kit(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_open(void) {
+bool icash_request_bench_open(void) {
     static bool opened;
     if (!opened || evtest_kit_spoiled(&kit)) opened = open_kit();
     if (!opened) return false;
@@ -75,13 +75,13 @@ bool bench_open(void) {
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) { return &kit; }
+evtest_kit *icash_request_bench_kit(void) { return &kit; }
 
 const icash_request_session *bench_session(void) { return evtest_state(&kit.bench, "icash.session", NULL); }
 
-const outside_money_money *bench_money(void) { return evtest_state(&kit.bench, "outside.money", NULL); }
+const outside_money_money *icash_request_bench_money(void) { return evtest_state(&kit.bench, "outside.money", NULL); }
 
-bool bench_preset(const icash_request_session *image) {
+bool icash_request_bench_preset(const icash_request_session *image) {
     return evtest_kit_preset(&kit, "icash.session", image, sizeof *image) == EVTEST_OK;
 }
 
@@ -89,20 +89,20 @@ bool bench_session_open(void) {
     icash_request_session image;
     memset(&image, 0, sizeof image);
     image.session = ICASH_REQUEST_SESSION_OPEN;
-    return bench_preset(&image);
+    return icash_request_bench_preset(&image);
 }
 
-void bench_at(int64_t utc_s) { bench_now_s = utc_s; }
+void icash_request_bench_at(int64_t utc_s) { bench_now_s = utc_s; }
 
-void bench_refusing(bool enabled) { refusing = enabled; }
+void icash_request_bench_refusing(bool enabled) { refusing = enabled; }
 
-evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t length) {
+evtest_rc icash_request_bench_fold(uint16_t kind, const void *payload, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = bench_now_s * BENCH_MICROS,
                           .stored = true};
     return evtest_kit_fold(&kit, &event);
 }
 
-icash_arg bench_arg(void) {
+icash_arg icash_request_bench_arg(void) {
     icash_arg arg;
     memset(&arg, 0, sizeof arg);
     arg.now_utc = BENCH_NOW;
@@ -124,19 +124,19 @@ outcall_go bench_go_of(uint16_t operation, const icash_arg *arg) {
     return outgoing;
 }
 
-evtest_rc bench_step_go(const outcall_go *outgoing) {
+evtest_rc icash_request_bench_step_go(const outcall_go *outgoing) {
     evtest_event event = {.kind = ICASH_OUTCALL_GO, .len = sizeof *outgoing, .payload = outgoing,
                           .time_us = bench_now_s * BENCH_MICROS, .stored = false};
     last_go_seq = evtest_next_seq(&kit.bench);
     return evtest_kit_step(&kit, &event);
 }
 
-evtest_rc bench_go(uint16_t operation, const icash_arg *arg) {
+evtest_rc icash_request_bench_go(uint16_t operation, const icash_arg *arg) {
     outcall_go outgoing = bench_go_of(operation, arg);
-    return bench_step_go(&outgoing);
+    return icash_request_bench_step_go(&outgoing);
 }
 
-uint64_t bench_go_seq(void) { return last_go_seq; }
+uint64_t icash_request_bench_go_seq(void) { return last_go_seq; }
 
 outcall_done bench_done_of(uint32_t call, uint16_t operation, uint8_t outcome, uint8_t answer) {
     outcall_done done;
@@ -160,22 +160,22 @@ evtest_rc bench_step_done(const outcall_done *done) {
     return evtest_kit_step(&kit, &event);
 }
 
-evtest_rc bench_start(void) {
+evtest_rc icash_request_bench_start(void) {
     bench_starts++;
     return evtest_kit_start(&kit, bench_starts, bench_now_s * BENCH_MICROS);
 }
 
-uint32_t bench_outputs(void) { return evtest_output_count(&kit.bench); }
+uint32_t icash_request_bench_outputs(void) { return evtest_output_count(&kit.bench); }
 
-bool bench_output(uint32_t index, ev_head *head, const unsigned char **payload) {
+bool icash_request_bench_output(uint32_t index, ev_head *head, const unsigned char **payload) {
     return evtest_output(&kit.bench, index, head, payload);
 }
 
 bool bench_output_of(uint16_t kind, void *into, uint32_t length) {
     ev_head head;
     const unsigned char *payload = NULL;
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
-        if (!bench_output(index, &head, &payload) || head.kind != kind) continue;
+    for (uint32_t index = 0; index < icash_request_bench_outputs(); index++) {
+        if (!icash_request_bench_output(index, &head, &payload) || head.kind != kind) continue;
         if (head.len != length || payload == NULL) return false;
         memcpy(into, payload, length);
         return true;
@@ -183,15 +183,15 @@ bool bench_output_of(uint16_t kind, void *into, uint32_t length) {
     return false;
 }
 
-bool bench_result(outcall_result *result) {
-    return bench_outputs() >= 1 && bench_output_of(ICASH_OUTCALL_RESULT, result, sizeof *result) &&
+bool icash_request_bench_result(outcall_result *result) {
+    return icash_request_bench_outputs() >= 1 && bench_output_of(ICASH_OUTCALL_RESULT, result, sizeof *result) &&
            result->go_seq == last_go_seq;
 }
 
-bool bench_refused(void) {
+bool icash_request_bench_refused(void) {
     outcall_result result;
     outcall_result want;
-    if (bench_outputs() != 1 || !bench_result(&result)) return false;
+    if (icash_request_bench_outputs() != 1 || !icash_request_bench_result(&result)) return false;
     memset(&want, 0, sizeof want);
     want.go_seq = last_go_seq;
     want.outcome = OUTCALL_OUTCOME_REFUSED;

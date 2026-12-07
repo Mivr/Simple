@@ -22,7 +22,7 @@ static size_t rows_written;
 static char pool[POOL_ROOM];
 static size_t pool_used;
 
-void fx_reset(void) { pool_used = 0; }
+void d1_parse_fx_reset(void) { pool_used = 0; }
 
 static int hex_value(char digit) {
     if (digit >= '0' && digit <= '9') return digit - '0';
@@ -47,42 +47,42 @@ void fx_doc_start(void) {
     rows_written = 0;
 }
 
-void fx_put(const char *text) { core_buf_put_str(&doc, fx_text(text)); }
+void d1_parse_fx_put(const char *text) { core_buf_put_str(&doc, fx_text(text)); }
 
 void fx_put_row(const fx_row *row) {
     bool first = true;
-    if (rows_written++ > 0) fx_put(",");
-    fx_put("{");
+    if (rows_written++ > 0) d1_parse_fx_put(",");
+    d1_parse_fx_put("{");
     for (size_t column = 0; column < FX_COLS; column++) {
         if (row->value[column] == NULL) continue;
-        fx_put(first ? "\"" : ",\"");
-        fx_put(column_names[column]);
-        fx_put("\":");
-        fx_put(row->value[column]);
+        d1_parse_fx_put(first ? "\"" : ",\"");
+        d1_parse_fx_put(column_names[column]);
+        d1_parse_fx_put("\":");
+        d1_parse_fx_put(row->value[column]);
         first = false;
     }
-    if (row->tail != NULL) fx_put(row->tail);
-    fx_put("}");
+    if (row->tail != NULL) d1_parse_fx_put(row->tail);
+    d1_parse_fx_put("}");
 }
 
-void fx_open_rows(void) { fx_put("{\"result\":[{\"results\":["); }
+void fx_open_rows(void) { d1_parse_fx_put("{\"result\":[{\"results\":["); }
 
 void fx_close_rows(const char *result_tail, const char *top_tail) {
-    fx_put("]");
-    fx_put(result_tail != NULL ? result_tail : ",\"success\":true,\"meta\":{\"changes\":0}");
-    fx_put("}]");
-    fx_put(top_tail != NULL ? top_tail : ",\"errors\":[],\"messages\":[],\"success\":true");
-    fx_put("}");
+    d1_parse_fx_put("]");
+    d1_parse_fx_put(result_tail != NULL ? result_tail : ",\"success\":true,\"meta\":{\"changes\":0}");
+    d1_parse_fx_put("}]");
+    d1_parse_fx_put(top_tail != NULL ? top_tail : ",\"errors\":[],\"messages\":[],\"success\":true");
+    d1_parse_fx_put("}");
 }
 
-core_str_t fx_doc(void) { return core_buf_str(&doc); }
+core_str_t d1_parse_fx_doc(void) { return core_buf_str(&doc); }
 
 core_str_t fx_answer(const fx_row *rows, size_t count) {
     fx_doc_start();
     fx_open_rows();
     for (size_t index = 0; index < count; index++) fx_put_row(&rows[index]);
     fx_close_rows(NULL, NULL);
-    return fx_doc();
+    return d1_parse_fx_doc();
 }
 
 static char *pool_take(size_t count) {
@@ -163,7 +163,7 @@ fx_row fx_series_row(const char *id_json, const char *name_json) {
     return row;
 }
 
-bool fx_contains(const void *bytes, size_t count, const char *needle) {
+bool d1_parse_fx_contains(const void *bytes, size_t count, const char *needle) {
     const uint8_t *hay = bytes;
     size_t length = strlen(needle);
     for (size_t place = 0; length > 0 && place + length <= count; place++) {

@@ -18,19 +18,19 @@ enum {
 static viva_sync_sync image;
 
 static const viva_sync_sync *state(void) {
-    return bench_sync();
+    return viva_sync_bench_sync();
 }
 
 static bool account_running(uint32_t token_left) {
-    if (!bench_reset() || !bench_wallet(BENCH_WALLET, 1)) return false;
-    bench_at(NOON);
+    if (!viva_sync_bench_reset() || !viva_sync_bench_wallet(BENCH_WALLET, 1)) return false;
+    viva_sync_bench_at(NOON);
     image = *state();
     for (uint32_t count = VIVA_SYNC_COUNT_WALLETS; count <= VIVA_SYNC_COUNT_PASS_IDLE; count++) image.left_s[count] = QUIET;
     image.left_s[VIVA_SYNC_COUNT_TOKEN] = token_left;
     image.account_active = 1;
     image.account_from_utc = NOON - DAY;
     image.account_page = 2;
-    return bench_preset(&image);
+    return viva_sync_bench_preset(&image);
 }
 
 static bool all_zero(const uint8_t *bytes, uint32_t length) {
@@ -50,14 +50,14 @@ static void t_token_never_in_an_event(ctest_t *test) {
     CHECK(test, account_running(0) && bench_tick(0));
     started = bench_chosen();
     CHECK_EQ_U64(test, started.operation, VIVA_OP_TOKEN);
-    CHECK(test, bench_output(VIVA_OUTCALL_WANT, &want, sizeof want));
+    CHECK(test, viva_sync_bench_output(VIVA_OUTCALL_WANT, &want, sizeof want));
     CHECK_EQ_MEM(test, want.arg, sizeof want.arg, started.arg, sizeof started.arg);
     CHECK(test, all_zero(want.reserved, sizeof want.reserved));
     memset(given.reserved_gap, SECRET_BYTE, sizeof given.reserved_gap);
     memset(given.reserved, SECRET_BYTE, sizeof given.reserved);
     done = bench_outcall_done(OUTCALL_OUTCOME_OK, &given);
-    CHECK_EQ_I64(test, bench_deliver(VIVA_OUTCALL_DONE, &done, sizeof done, true), EVTEST_OK);
-    CHECK(test, bench_output(VIVA_ENDED, &ended, sizeof ended));
+    CHECK_EQ_I64(test, viva_sync_bench_deliver(VIVA_OUTCALL_DONE, &done, sizeof done, true), EVTEST_OK);
+    CHECK(test, viva_sync_bench_output(VIVA_ENDED, &ended, sizeof ended));
     memcpy(&kept, ended.done, sizeof kept);
     CHECK_EQ_U64(test, kept.expires_in_s, BENCH_LIFE_S);
     CHECK_EQ_U64(test, kept.answer, VIVA_ANSWER_TOKEN);
@@ -81,11 +81,11 @@ static void back_to_page_two(viva_sync_sync *edited) {
 }
 
 static uint32_t calls_until_renewal(uint16_t *renewed_by) {
-    viva_done done = bench_done(VIVA_ANSWER_DATA, 0, 0);
+    viva_done done = viva_sync_bench_done(VIVA_ANSWER_DATA, 0, 0);
     uint32_t seconds = 0;
     *renewed_by = VIVA_OP_NONE;
     while (seconds < 2 * SHORT_LIFE && *renewed_by != VIVA_OP_TOKEN) {
-        bench_at(bench_now() + 1);
+        viva_sync_bench_at(bench_now() + 1);
         seconds++;
         if (!bench_tick(0)) return UINT32_MAX;
         *renewed_by = bench_chosen().operation;
@@ -168,7 +168,7 @@ static void t_a_token_answer_out_of_range_is_a_failure(ctest_t *test) {
 
 static void t_a_restart_forgets_the_token(ctest_t *test) {
     CHECK(test, account_running(BENCH_LIFE_S));
-    CHECK_EQ_I64(test, bench_start(), EVTEST_OK);
+    CHECK_EQ_I64(test, viva_sync_bench_start(), EVTEST_OK);
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_TOKEN], 0);
 }
 

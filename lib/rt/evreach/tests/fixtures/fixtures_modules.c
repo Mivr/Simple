@@ -5,17 +5,17 @@
 #include "lib/rt/evreach/tests/fixtures/fixtures.h"
 
 static const ev_emit counter_add_emits[] = {
-    {.kind = COUNTS_ADDED, .most = 1, .entry = &counts_added_entry},
-    {.kind = COUNTS_REFUSED, .most = 1, .entry = &counts_refused_entry},
+    {.kind = COUNTS_ADDED, .most = 1, .entry = &evreach_counts_added_entry},
+    {.kind = COUNTS_REFUSED, .most = 1, .entry = &evreach_counts_refused_entry},
 };
 
 static const ev_handler counter_handlers[] = {
-    {.kind = COUNTS_ADD, .least = sizeof(counts_add), .entry = &counts_add_entry, .handle = fix_handle,
+    {.kind = COUNTS_ADD, .least = sizeof(counts_add), .entry = &evreach_counts_add_entry, .handle = evreach_fix_handle,
      .emits = counter_add_emits, .emit_count = 2},
 };
 
 static const ev_fold counter_folds[] = {
-    {.kind = COUNTS_ADDED, .least = sizeof(counts_added), .entry = &counts_added_entry, .fold = fix_fold},
+    {.kind = COUNTS_ADDED, .least = sizeof(counts_added), .entry = &evreach_counts_added_entry, .fold = evreach_fix_fold},
 };
 
 static const ev_selector counter_selectors[] = {
@@ -24,35 +24,35 @@ static const ev_selector counter_selectors[] = {
 
 static const ev_read counter_reads[] = {{.selector = "counts.totals", .bytes = COUNTER_STATE_BYTES}};
 
-const ev_module counter_module = {.name = "counts.counter", .handlers = counter_handlers, .handler_count = 1,
+const ev_module evreach_counter_module = {.name = "counts.counter", .handlers = counter_handlers, .handler_count = 1,
                                   .reads = counter_reads, .read_count = 1, .selectors = counter_selectors,
                                   .selector_count = 1, .state_bytes = COUNTER_STATE_BYTES};
 
 static const ev_emit desk_ask_emits[] = {
-    {.kind = DESK_ANSWER, .most = 1, .entry = &desk_answer_entry},
-    {.kind = DESK_WAITING, .most = 1, .entry = &desk_waiting_entry},
-    {.kind = SLOT_FIRST, .most = 1, .entry = &counts_add_entry},
+    {.kind = DESK_ANSWER, .most = 1, .entry = &evreach_desk_answer_entry},
+    {.kind = DESK_WAITING, .most = 1, .entry = &evreach_desk_waiting_entry},
+    {.kind = SLOT_FIRST, .most = 1, .entry = &evreach_counts_add_entry},
 };
 
-static const ev_emit desk_answer_emits[] = {{.kind = DESK_ANSWER, .most = 1, .entry = &desk_answer_entry}};
+static const ev_emit desk_answer_emits[] = {{.kind = DESK_ANSWER, .most = 1, .entry = &evreach_desk_answer_entry}};
 
 static const ev_handler desk_handlers[] = {
-    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &desk_ask_entry, .handle = fix_handle,
+    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &evreach_desk_ask_entry, .handle = evreach_fix_handle,
      .emits = desk_ask_emits, .emit_count = 3},
-    {.kind = SLOT_SECOND, .least = sizeof(counts_added), .entry = &counts_added_entry, .handle = fix_handle,
+    {.kind = SLOT_SECOND, .least = sizeof(counts_added), .entry = &evreach_counts_added_entry, .handle = evreach_fix_handle,
      .emits = desk_answer_emits, .emit_count = 1},
-    {.kind = SLOT_THIRD, .least = sizeof(counts_refused), .entry = &counts_refused_entry, .handle = fix_handle,
+    {.kind = SLOT_THIRD, .least = sizeof(counts_refused), .entry = &evreach_counts_refused_entry, .handle = evreach_fix_handle,
      .emits = desk_answer_emits, .emit_count = 1},
 };
 
 static const ev_fold desk_book_folds[] = {
-    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &desk_ask_entry, .fold = fix_fold},
-    {.kind = DESK_WAITING, .least = sizeof(desk_waiting), .entry = &desk_waiting_entry, .fold = fix_fold},
-    {.kind = DESK_ANSWER, .least = sizeof(desk_answer), .entry = &desk_answer_entry, .fold = fix_fold},
+    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &evreach_desk_ask_entry, .fold = evreach_fix_fold},
+    {.kind = DESK_WAITING, .least = sizeof(desk_waiting), .entry = &evreach_desk_waiting_entry, .fold = evreach_fix_fold},
+    {.kind = DESK_ANSWER, .least = sizeof(desk_answer), .entry = &evreach_desk_answer_entry, .fold = evreach_fix_fold},
 };
 
 static const ev_fold desk_roster_folds[] = {
-    {.kind = DESK_ROLL_PRESENT, .least = sizeof(roll_present), .entry = &roll_present_entry, .fold = fix_fold},
+    {.kind = DESK_ROLL_PRESENT, .least = sizeof(roll_present), .entry = &evreach_roll_present_entry, .fold = evreach_fix_fold},
 };
 
 static const ev_selector desk_selectors[] = {
@@ -66,17 +66,17 @@ static const ev_read desk_reads[] = {
     {.selector = "desk.roster", .bytes = DESK_ROSTER_BYTES},
 };
 
-static const ev_entry *const desk_slots[] = {&counts_add_entry, &counts_added_entry, &counts_refused_entry};
+static const ev_entry *const desk_slots[] = {&evreach_counts_add_entry, &evreach_counts_added_entry, &evreach_counts_refused_entry};
 
-const ev_module desk_module = {.name = "desk.desk", .handlers = desk_handlers, .handler_count = 3,
+const ev_module evreach_desk_module = {.name = "desk.desk", .handlers = desk_handlers, .handler_count = 3,
                                .reads = desk_reads, .read_count = 2, .selectors = desk_selectors,
                                .selector_count = 2, .slots = desk_slots, .slot_count = 3,
                                .state_bytes = DESK_STATE_BYTES};
 
-static const ev_emit roll_started_emits[] = {{.kind = SLOT_FIRST, .most = 1, .entry = &roll_present_entry}};
+static const ev_emit roll_started_emits[] = {{.kind = SLOT_FIRST, .most = 1, .entry = &evreach_roll_present_entry}};
 
 static const ev_handler roll_handlers[] = {
-    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .handle = fix_handle,
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .handle = evreach_fix_handle,
      .emits = roll_started_emits, .emit_count = 1},
 };
 
@@ -84,15 +84,15 @@ static const ev_selector roll_selectors[] = {{.name = "roll.label", .offset = 0,
 
 static const ev_read roll_reads[] = {{.selector = "roll.label", .bytes = ROLL_LABEL_BYTES}};
 
-static const ev_entry *const roll_slots[] = {&roll_present_entry};
+static const ev_entry *const roll_slots[] = {&evreach_roll_present_entry};
 
-const ev_module roll_module = {.name = "roll.call", .handlers = roll_handlers, .handler_count = 1,
+const ev_module evreach_roll_module = {.name = "roll.call", .handlers = roll_handlers, .handler_count = 1,
                                .reads = roll_reads, .read_count = 1, .selectors = roll_selectors,
                                .selector_count = 1, .slots = roll_slots, .slot_count = 1,
                                .state_bytes = ROLL_LABEL_BYTES};
 
 static const ev_fold stock_folds[] = {
-    {.kind = STOCK_ROLL_PRESENT, .least = sizeof(roll_present), .entry = &roll_present_entry, .fold = fix_fold},
+    {.kind = STOCK_ROLL_PRESENT, .least = sizeof(roll_present), .entry = &evreach_roll_present_entry, .fold = evreach_fix_fold},
 };
 
 static const ev_selector stock_selectors[] = {
@@ -103,8 +103,8 @@ const ev_module stock_roster_module = {.name = "stock.roster", .selectors = stoc
                                        .state_bytes = SMALL_STATE_BYTES};
 
 static const ev_fold kiosk_copy_folds[] = {
-    {.kind = FOREIGN_COUNTS_REFUSED, .least = sizeof(counts_refused), .entry = &counts_refused_entry,
-     .fold = fix_fold},
+    {.kind = FOREIGN_COUNTS_REFUSED, .least = sizeof(counts_refused), .entry = &evreach_counts_refused_entry,
+     .fold = evreach_fix_fold},
 };
 
 static const ev_selector kiosk_copy_selectors[] = {
@@ -117,12 +117,12 @@ const ev_module kiosk_copy_module = {.name = "kiosk.copy", .selectors = kiosk_co
 static const ev_emit sale_emits[] = {{.kind = MONEY_NOTE, .most = 1, .entry = &money_note_entry}};
 
 static const ev_handler sale_handlers[] = {
-    {.kind = MONEY_SALE, .least = sizeof(fix_mark), .entry = &money_sale_entry, .handle = fix_handle,
+    {.kind = MONEY_SALE, .least = sizeof(fix_mark), .entry = &evreach_money_sale_entry, .handle = evreach_fix_handle,
      .emits = sale_emits, .emit_count = 1},
 };
 
 static const ev_fold note_folds[] = {
-    {.kind = MONEY_NOTE, .least = sizeof(fix_mark), .entry = &money_note_entry, .fold = fix_fold},
+    {.kind = MONEY_NOTE, .least = sizeof(fix_mark), .entry = &money_note_entry, .fold = evreach_fix_fold},
 };
 
 static const ev_selector sale_selectors[] = {
@@ -134,16 +134,16 @@ static const ev_read sale_reads[] = {
     {.selector = "money.totals", .bytes = SMALL_STATE_BYTES},
 };
 
-const ev_module money_sales_module = {.name = "money.sales", .handlers = sale_handlers, .handler_count = 1,
+const ev_module evreach_money_sales_module = {.name = "money.sales", .handlers = sale_handlers, .handler_count = 1,
                                       .reads = sale_reads, .read_count = 2, .selectors = sale_selectors,
                                       .selector_count = 1, .state_bytes = SMALL_STATE_BYTES};
 
 static const ev_handler teller_handlers[] = {
-    {.kind = BANK_PAID, .least = sizeof(fix_mark), .entry = &bank_paid_entry, .handle = fix_handle},
+    {.kind = BANK_PAID, .least = sizeof(fix_mark), .entry = &bank_paid_entry, .handle = evreach_fix_handle},
 };
 
 static const ev_fold paid_folds[] = {
-    {.kind = BANK_PAID, .least = sizeof(fix_mark), .entry = &bank_paid_entry, .fold = fix_fold},
+    {.kind = BANK_PAID, .least = sizeof(fix_mark), .entry = &bank_paid_entry, .fold = evreach_fix_fold},
 };
 
 static const ev_selector teller_selectors[] = {
@@ -160,7 +160,7 @@ const ev_module bank_teller_module = {.name = "bank.teller", .handlers = teller_
                                       .selector_count = 1, .state_bytes = SMALL_STATE_BYTES};
 
 static const ev_fold sale_folds[] = {
-    {.kind = MONEY_SALE, .least = sizeof(fix_mark), .entry = &money_sale_entry, .fold = fix_fold},
+    {.kind = MONEY_SALE, .least = sizeof(fix_mark), .entry = &evreach_money_sale_entry, .fold = evreach_fix_fold},
 };
 
 static const ev_selector totals_selectors[] = {

@@ -16,7 +16,7 @@ static bool with_note(const char *note, uint8_t missing) {
     if (missing == 0) return world_add_note(&refund, note) == WORLD_ACCEPTED;
     refund.note_len = 0;
     refund.text_missing = 1;
-    refund.night = world_day("2026-10-12");
+    refund.night = recon_world_day("2026-10-12");
     world_fold_member(&refund, NULL);
     return world_book()->n_members == 2 && world_book()->n_rejected == 0;
 }

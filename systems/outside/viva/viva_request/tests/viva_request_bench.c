@@ -50,7 +50,7 @@ static void default_config(void) {
     bench_initial.config.start_set = 0;
 }
 
-bool bench_open(void) {
+bool viva_request_bench_open(void) {
     static bool opened;
     default_config();
     if (!opened || evtest_kit_spoiled(&kit)) opened = open_kit();
@@ -61,9 +61,9 @@ bool bench_open(void) {
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) { return &kit; }
+evtest_kit *viva_request_bench_kit(void) { return &kit; }
 
-const viva_parse_config *bench_config(void) { return evtest_state(&kit.bench, "viva.config", NULL); }
+const viva_parse_config *viva_request_bench_config(void) { return evtest_state(&kit.bench, "viva.config", NULL); }
 
 void bench_set_config(const viva_parse_config *config) {
     bench_initial.config = *config;
@@ -76,9 +76,9 @@ void bench_no_start(void) {
     bench_set_config(&config);
 }
 
-void bench_at(int64_t utc_s) { bench_now_s = utc_s; }
+void viva_request_bench_at(int64_t utc_s) { bench_now_s = utc_s; }
 
-viva_arg bench_arg(int64_t now_utc) {
+viva_arg viva_request_bench_arg(int64_t now_utc) {
     viva_arg arg;
     memset(&arg, 0, sizeof arg);
     arg.now_utc = now_utc;
@@ -86,19 +86,19 @@ viva_arg bench_arg(int64_t now_utc) {
 }
 
 viva_arg bench_window(int64_t now_utc, int64_t from_utc, int64_t to_utc) {
-    viva_arg arg = bench_arg(now_utc);
+    viva_arg arg = viva_request_bench_arg(now_utc);
     arg.from_utc = from_utc;
     arg.to_utc = to_utc;
     return arg;
 }
 
-evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t length) {
+evtest_rc viva_request_bench_fold(uint16_t kind, const void *payload, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = bench_now_s * BENCH_MICROS,
                           .stored = true};
     return evtest_kit_fold(&kit, &event);
 }
 
-outcall_go bench_go_of(uint16_t operation, const viva_arg *arg) {
+outcall_go viva_request_bench_go_of(uint16_t operation, const viva_arg *arg) {
     outcall_go outgoing;
     memset(&outgoing, 0, sizeof outgoing);
     outgoing.starts = 1;
@@ -120,25 +120,25 @@ evtest_rc bench_step_go(const outcall_go *outgoing) {
     return evtest_kit_step(&kit, &event);
 }
 
-evtest_rc bench_go(uint16_t operation, const viva_arg *arg) {
-    outcall_go outgoing = bench_go_of(operation, arg);
+evtest_rc viva_request_bench_go(uint16_t operation, const viva_arg *arg) {
+    outcall_go outgoing = viva_request_bench_go_of(operation, arg);
     return bench_step_go(&outgoing);
 }
 
 uint64_t bench_go_seq(void) { return last_go_seq; }
 
-uint32_t bench_outputs(void) { return evtest_output_count(&kit.bench); }
+uint32_t viva_request_bench_outputs(void) { return evtest_output_count(&kit.bench); }
 
-bool bench_output(uint32_t index, ev_head *head, const unsigned char **payload) {
+bool viva_request_bench_output(uint32_t index, ev_head *head, const unsigned char **payload) {
     return evtest_output(&kit.bench, index, head, payload);
 }
 
-bool bench_refused(void) {
+bool viva_request_bench_refused(void) {
     ev_head head;
     const unsigned char *payload = NULL;
     outcall_result result;
     outcall_result want;
-    if (bench_outputs() != 1 || !bench_output(0, &head, &payload) || head.kind != VIVA_OUTCALL_RESULT) return false;
+    if (viva_request_bench_outputs() != 1 || !viva_request_bench_output(0, &head, &payload) || head.kind != VIVA_OUTCALL_RESULT) return false;
     if (head.len != sizeof result) return false;
     memcpy(&result, payload, sizeof result);
     memset(&want, 0, sizeof want);
@@ -151,7 +151,7 @@ bool bench_sent_of(bench_sent *sent) {
     ev_head head;
     const unsigned char *payload = NULL;
     memset(sent, 0, sizeof *sent);
-    if (bench_outputs() != 1 || !bench_output(0, &head, &payload) || head.kind != VIVA_OUTCALL_REQUEST) return false;
+    if (viva_request_bench_outputs() != 1 || !viva_request_bench_output(0, &head, &payload) || head.kind != VIVA_OUTCALL_REQUEST) return false;
     if (head.len < sizeof sent->fixed) return false;
     memcpy(&sent->fixed, payload, sizeof sent->fixed);
     if (sent->fixed.go_seq != last_go_seq) return false;
@@ -162,15 +162,15 @@ bool bench_sent_of(bench_sent *sent) {
     return bench_fill_sent(sent);
 }
 
-bool bench_built(uint16_t operation, const viva_arg *arg, bench_sent *sent) {
-    return bench_go(operation, arg) == EVTEST_OK && bench_sent_of(sent);
+bool viva_request_bench_built(uint16_t operation, const viva_arg *arg, bench_sent *sent) {
+    return viva_request_bench_go(operation, arg) == EVTEST_OK && bench_sent_of(sent);
 }
 
-bool bench_built_as(uint16_t operation, const viva_arg *arg, const bench_expected *expected) {
+bool viva_request_bench_built_as(uint16_t operation, const viva_arg *arg, const bench_expected *expected) {
     static bench_sent sent;
-    return bench_built(operation, arg, &sent) && bench_sent_is(&sent, expected);
+    return viva_request_bench_built(operation, arg, &sent) && bench_sent_is(&sent, expected);
 }
 
 bool bench_refused_go(uint16_t operation, const viva_arg *arg) {
-    return bench_go(operation, arg) == EVTEST_OK && bench_refused();
+    return viva_request_bench_go(operation, arg) == EVTEST_OK && viva_request_bench_refused();
 }

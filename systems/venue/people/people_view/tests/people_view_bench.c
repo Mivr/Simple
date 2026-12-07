@@ -26,7 +26,7 @@ uint64_t view_bench_conn(void) {
     return 0x1122334455667788u;
 }
 
-bool view_bench_open(void) {
+bool people_view_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 1,
                             .module = "people.view", .area = area, .area_bytes = sizeof area, .system_number = 1};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal};
@@ -34,7 +34,7 @@ bool view_bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest *view_bench_get(void) {
+evtest *people_view_bench_get(void) {
     return &kit.bench;
 }
 
@@ -69,14 +69,14 @@ evtest_rc view_bench_publish(void) {
 }
 
 bool view_bench_seed_pair(void) {
-    if (!view_bench_open()) return false;
+    if (!people_view_bench_open()) return false;
     view_bench_person(1, "Ana Example", "ana@example.com", true);
     view_bench_person(2, "Old Example", "old@example.com", false);
     return view_bench_publish() == EVTEST_OK;
 }
 
 bool view_bench_seed_three(void) {
-    if (!view_bench_open()) return false;
+    if (!people_view_bench_open()) return false;
     view_bench_person(1, "Ana Example", "ana@example.com", true);
     view_bench_person(2, "Old Example", "old@example.com", false);
     view_bench_person(3, "\xD0\x98\xD0\xB2\xD0\xB0\xD0\xBD \xD0\x9F\xD1\x80\xD0\xB8\xD0\xBC\xD0\xB5\xD1\x80", "", true);
@@ -84,12 +84,12 @@ bool view_bench_seed_three(void) {
 }
 
 bool view_bench_seed_full(void) {
-    if (!view_bench_open()) return false;
+    if (!people_view_bench_open()) return false;
     view_bench_people(PEOPLE_CAP);
     return view_bench_publish() == EVTEST_OK;
 }
 
-people_answered view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t person) {
+people_answered people_view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t person) {
     people_answered answered = {.call = {.ticket = {.conn = view_bench_conn(), .person = 0x01020304u, .tool = tool,
                                                     .caller = CALL_CALLER_PERSON},
                                          .starts = 0x0102030405060708u, .address = {.system = 1, .slot = 2}},
@@ -108,7 +108,7 @@ evtest_rc view_bench_deliver_bytes(const people_answered *answered, const unsign
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc view_bench_deliver(const people_answered *answered, const char *text, bool stored) {
+evtest_rc people_view_bench_deliver(const people_answered *answered, const char *text, bool stored) {
     uint32_t length = (uint32_t)strlen(text);
     people_answered fixed = *answered;
     evtest_event event = {.kind = PEOPLE_ANSWERED, .len = PEOPLE_ANSWERED_BYTES + length, .payload = sent,
@@ -160,12 +160,12 @@ bool view_bench_only_reply(const view_bench_reply *reply) {
 }
 
 bool view_bench_reply_is(const people_answered *answered, const char *tail, const view_bench_reply *reply) {
-    if (view_bench_deliver(answered, tail, false) != EVTEST_OK) return false;
+    if (people_view_bench_deliver(answered, tail, false) != EVTEST_OK) return false;
     return view_bench_only_reply(reply);
 }
 
 bool view_bench_stored_reply_is(const people_answered *answered, const char *tail, const view_bench_reply *reply) {
-    if (view_bench_deliver(answered, tail, true) != EVTEST_OK) return false;
+    if (people_view_bench_deliver(answered, tail, true) != EVTEST_OK) return false;
     return view_bench_only_reply(reply);
 }
 

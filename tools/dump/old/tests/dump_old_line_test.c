@@ -5,20 +5,20 @@
 
 static void t_a_line_is_the_name_then_key_value_pairs(ctest_t *test) {
     dump_old_writer *writer;
-    fx_reset();
+    dump_old_fx_reset();
     writer = fx_writer();
     dump_old_begin(writer, "probe.line");
     dump_old_unsigned(writer, "count", 42);
     dump_old_hex(writer, "id", (const uint8_t *)"\x01\xab\xff", 3);
     dump_old_end(writer);
     CHECK_EQ_I64(test, dump_old_status(writer), DUMP_OLD_OK);
-    CHECK_EQ_U64(test, fx_line_count(), 1);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 1);
     CHECK_EQ_STR(test, fx_line(0), "probe.line count=42 id=01abff");
 }
 
 static void t_text_is_quoted_and_every_other_byte_is_hex_escaped(ctest_t *test) {
     dump_old_writer *writer;
-    fx_reset();
+    dump_old_fx_reset();
     writer = fx_writer();
     dump_old_begin(writer, "probe.text");
     dump_old_string(writer, "value", (core_str_t){"a \"b\"\\\n\xd0\xb1~\x7f", 11});
@@ -29,7 +29,7 @@ static void t_text_is_quoted_and_every_other_byte_is_hex_escaped(ctest_t *test) 
 static void t_a_text_field_stops_at_the_first_nul_and_a_string_keeps_it(ctest_t *test) {
     dump_old_writer *writer;
     char field[8] = {'a', 'b', 0, 'c', 0, 0, 0, 0};
-    fx_reset();
+    dump_old_fx_reset();
     writer = fx_writer();
     dump_old_begin(writer, "probe.nul");
     dump_old_text(writer, "field", field, sizeof field);
@@ -42,7 +42,7 @@ static void t_a_text_field_stops_at_the_first_nul_and_a_string_keeps_it(ctest_t 
 
 static void t_signed_values_print_in_full_at_the_extremes(ctest_t *test) {
     dump_old_writer *writer;
-    fx_reset();
+    dump_old_fx_reset();
     writer = fx_writer();
     dump_old_begin(writer, "probe.sign");
     dump_old_signed(writer, "low", INT64_MIN);
@@ -59,20 +59,20 @@ static void t_a_line_longer_than_the_buffer_is_refused_and_never_cut(ctest_t *te
     dump_old_writer *writer;
     static char long_text[DUMP_OLD_LINE_BYTES];
     memset(long_text, 'x', sizeof long_text);
-    fx_reset();
+    dump_old_fx_reset();
     writer = fx_writer();
     dump_old_begin(writer, "probe.long");
     dump_old_string(writer, "value", (core_str_t){long_text, sizeof long_text});
     dump_old_end(writer);
     CHECK_EQ_I64(test, dump_old_status(writer), DUMP_OLD_LINE_TOO_LONG);
-    CHECK_EQ_U64(test, fx_line_count(), 0);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 0);
 }
 
 static void t_a_line_of_exactly_the_buffer_size_is_written(ctest_t *test) {
     dump_old_writer *writer;
     static char fill[DUMP_OLD_LINE_BYTES];
     memset(fill, 'y', sizeof fill);
-    fx_reset();
+    dump_old_fx_reset();
     writer = fx_writer();
     dump_old_begin(writer, "p");
     dump_old_string(writer, "v", (core_str_t){fill, DUMP_OLD_LINE_BYTES - 6u});
@@ -83,7 +83,7 @@ static void t_a_line_of_exactly_the_buffer_size_is_written(ctest_t *test) {
 
 static void t_a_refusing_sink_stops_the_dump(ctest_t *test) {
     dump_old_writer *writer;
-    fx_reset();
+    dump_old_fx_reset();
     fx_refuse_after(1);
     writer = fx_writer();
     dump_old_begin(writer, "probe.first");
@@ -93,25 +93,25 @@ static void t_a_refusing_sink_stops_the_dump(ctest_t *test) {
     dump_old_begin(writer, "probe.third");
     dump_old_end(writer);
     CHECK_EQ_I64(test, dump_old_status(writer), DUMP_OLD_SINK);
-    CHECK_EQ_U64(test, fx_line_count(), 1);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 1);
     CHECK_EQ_U64(test, writer->lines, 1);
 }
 
 static void t_the_first_failure_is_kept(ctest_t *test) {
     dump_old_writer *writer;
-    fx_reset();
+    dump_old_fx_reset();
     writer = fx_writer();
     dump_old_fail(writer, DUMP_OLD_SYNC);
     dump_old_fail(writer, DUMP_OLD_SLICE);
     dump_old_begin(writer, "probe.after");
     dump_old_end(writer);
     CHECK_EQ_I64(test, dump_old_status(writer), DUMP_OLD_SYNC);
-    CHECK_EQ_U64(test, fx_line_count(), 0);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 0);
 }
 
 static void t_a_missing_slice_is_refused(ctest_t *test) {
     dump_old_writer *writer;
-    fx_reset();
+    dump_old_fx_reset();
     fx_forget_slice(CLUB_SLICE_PEOPLE);
     writer = fx_writer();
     CHECK(test, dump_old_slice(writer, CLUB_SLICE_PEOPLE, 0) == NULL);
@@ -120,7 +120,7 @@ static void t_a_missing_slice_is_refused(ctest_t *test) {
 
 static void t_a_slice_of_another_size_is_refused(ctest_t *test) {
     dump_old_writer *writer;
-    fx_reset();
+    dump_old_fx_reset();
     writer = fx_writer();
     CHECK(test, dump_old_slice(writer, CLUB_SLICE_PEOPLE, 16) == NULL);
     CHECK_EQ_I64(test, dump_old_status(writer), DUMP_OLD_SLICE);

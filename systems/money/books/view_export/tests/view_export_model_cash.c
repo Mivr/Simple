@@ -16,7 +16,7 @@ static void put_entry(model_csv *csv, uint32_t entry, const money_ledger_shared_
     model_csv_begin(csv);
     model_csv_date(csv, record->night);
     model_csv_next(csv);
-    model_put(csv->out, record->direction == LEDGER_SHARED_IN ? "in" : "out");
+    view_export_model_put(csv->out, record->direction == LEDGER_SHARED_IN ? "in" : "out");
     model_csv_next(csv);
     model_csv_cents(csv, record->amount_cents);
     model_csv_next(csv);
@@ -56,15 +56,15 @@ void model_cash(model_csv *csv) {
         put_entry(csv, entry, record);
     }
     model_csv_begin(csv);
-    model_put(csv->out, "night;count;counted;book;difference");
+    view_export_model_put(csv->out, "night;count;counted;book;difference");
     model_csv_end(csv);
     for (uint32_t count_id = 1; count_id <= ledger->n_counts; count_id++) {
         const money_ledger_shared_count *count = &ledger->counts[count_id - 1u];
         if (eutime_month_first(count->night) == csv->month) put_count(csv, count_id, count);
     }
     model_csv_begin(csv);
-    model_put(csv->out, ";;");
+    view_export_model_put(csv->out, ";;");
     model_csv_cents(csv, model_cash_without_documents(csv->state, csv->month));
-    model_put(csv->out, ";;;cash without documents;");
+    view_export_model_put(csv->out, ";;;cash without documents;");
     model_csv_end(csv);
 }

@@ -27,7 +27,7 @@ static void t_the_limits_follow_the_catalog(ctest_t *test) {
 }
 
 static void t_the_module_wires_into_its_subsystem(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, monthend_bench_open());
     CHECK(test, bench_months() != NULL);
     CHECK_EQ_U64(test, monthend_months_stored(bench_months()), 0);
 }
@@ -73,16 +73,16 @@ static void t_the_kit_refuses_a_request_with_a_reserved_byte(ctest_t *test) {
     world_mark mark = world_waiver(world_month("2026-10"), BOOKS_ITEM_CASH, 0, "Reserved");
     bench_request request = {.kind = BOOKS_MONTHEND_CONFIRM, .length = sizeof mark.request, .payload = &mark.request,
                              .seconds = mark.seconds};
-    CHECK(test, bench_open());
+    CHECK(test, monthend_bench_open());
     mark.request.reserved[3] = 1;
-    CHECK_EQ_I64(test, bench_deliver(&request), EVTEST_INVALID);
-    CHECK_EQ_U64(test, bench_count(), 0);
+    CHECK_EQ_I64(test, monthend_bench_deliver(&request), EVTEST_INVALID);
+    CHECK_EQ_U64(test, monthend_bench_count(), 0);
 }
 
 static void t_a_short_fact_is_refused_by_the_kit(ctest_t *test) {
     books_monthend_marked fact = world_key(world_month("2026-10"), BOOKS_ITEM_CASH, 0, 0);
-    CHECK(test, bench_open());
-    CHECK(test, !bench_fold(BOOKS_MONTHEND_MARKED, &fact, sizeof fact - 8u, 1));
+    CHECK(test, monthend_bench_open());
+    CHECK(test, !monthend_bench_fold(BOOKS_MONTHEND_MARKED, &fact, sizeof fact - 8u, 1));
     CHECK_EQ_U64(test, bench_months()->n_rejected, 0);
 }
 

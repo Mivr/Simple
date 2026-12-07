@@ -17,7 +17,7 @@ static bool fill_with(uint8_t direction, int32_t amount_cents) {
         if (direction == LEDGER_SHARED_OUT) filled.entries[slot].kind = LEDGER_SHARED_KIND_EXPENSE;
         if (direction == LEDGER_SHARED_OUT) filled.entries[slot].category = LEDGER_SHARED_CATEGORY_SUPPLIES;
     }
-    return bench_preset(&filled);
+    return ledger_bench_preset(&filled);
 }
 
 static int64_t difference_of(uint32_t count) {

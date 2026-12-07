@@ -10,7 +10,7 @@ uint32_t net_idle_waits;
 
 enum { BOUND_PORT = 18080 };
 
-net_conn kit_net[NET_CONNS];
+net_conn socket_kit_net[NET_CONNS];
 uint32_t kit_net_count;
 static uint32_t next_arrival;
 static uint64_t moves;
@@ -20,7 +20,7 @@ static uint64_t (*clock_now)(void);
 static void (*clock_advance)(uint64_t);
 
 static uint64_t now_ms(void) {
-    return clock_now != NULL ? clock_now() : kit_now();
+    return clock_now != NULL ? clock_now() : socket_kit_now();
 }
 
 static void advance(uint64_t millis) {
@@ -28,7 +28,7 @@ static void advance(uint64_t millis) {
         clock_advance(millis);
         return;
     }
-    kit_advance(millis);
+    socket_kit_advance(millis);
 }
 
 void net_clock_use(uint64_t (*now)(void), void (*advance_by)(uint64_t)) {
@@ -38,11 +38,11 @@ void net_clock_use(uint64_t (*now)(void), void (*advance_by)(uint64_t)) {
 
 static net_conn *conn_of(int handle) {
     uint32_t index = (uint32_t)(handle - NET_FIRST_FD);
-    return handle >= NET_FIRST_FD && index < kit_net_count ? &kit_net[index] : NULL;
+    return handle >= NET_FIRST_FD && index < kit_net_count ? &socket_kit_net[index] : NULL;
 }
 
 static bool arrived(void) {
-    return next_arrival < kit_net_count && kit_net[next_arrival].arrive_ms <= now_ms();
+    return next_arrival < kit_net_count && socket_kit_net[next_arrival].arrive_ms <= now_ms();
 }
 
 static uint32_t available(const net_conn *conn) {
@@ -106,8 +106,8 @@ static int64_t sys_accept(void *context, int handle) {
     (void)context;
     (void)handle;
     if (!arrived()) return -NET_AGAIN;
-    kit_net[next_arrival].accepted = true;
-    kit_net[next_arrival].accepted_ms = now_ms();
+    socket_kit_net[next_arrival].accepted = true;
+    socket_kit_net[next_arrival].accepted_ms = now_ms();
     moves++;
     return NET_FIRST_FD + (int64_t)next_arrival++;
 }
@@ -184,7 +184,7 @@ static uint64_t conn_next(const net_conn *conn, bool writing, uint64_t now, uint
 
 static uint64_t fd_next(int handle, bool writing, uint64_t now, uint64_t next) {
     const net_conn *conn = conn_of(handle);
-    if (handle == NET_LISTENER_FD && next_arrival < kit_net_count) return sooner(kit_net[next_arrival].arrive_ms, now, next);
+    if (handle == NET_LISTENER_FD && next_arrival < kit_net_count) return sooner(socket_kit_net[next_arrival].arrive_ms, now, next);
     return conn == NULL ? next : conn_next(conn, writing, now, next);
 }
 
@@ -203,7 +203,7 @@ static bool conn_changed(const net_conn *conn, uint64_t after, uint64_t until) {
 
 static bool network_changed(uint64_t after, uint64_t until) {
     for (uint32_t index = 0; index < kit_net_count; index++) {
-        if (conn_changed(&kit_net[index], after, until)) return true;
+        if (conn_changed(&socket_kit_net[index], after, until)) return true;
     }
     return false;
 }
@@ -261,7 +261,7 @@ void net_reset(void) {
     moves_seen = 0;
     last_wait_ms = 0;
     for (uint32_t index = 0; index < kit_net_count; index++) {
-        memset(&kit_net[index].chunk_count, 0, sizeof kit_net[index] - offsetof(net_conn, chunk_count));
+        memset(&socket_kit_net[index].chunk_count, 0, sizeof socket_kit_net[index] - offsetof(net_conn, chunk_count));
     }
     kit_net_count = 0;
     next_arrival = 0;
@@ -269,15 +269,15 @@ void net_reset(void) {
 
 void net_died(void) {
     for (uint32_t index = 0; index < kit_net_count; index++) {
-        if (kit_net[index].accepted && !kit_net[index].closed) kit_net[index].dead = true;
-        kit_net[index].closed = kit_net[index].closed || kit_net[index].accepted;
+        if (socket_kit_net[index].accepted && !socket_kit_net[index].closed) socket_kit_net[index].dead = true;
+        socket_kit_net[index].closed = socket_kit_net[index].closed || socket_kit_net[index].accepted;
     }
 }
 
 net_conn *net_arrive(uint64_t at_ms) {
     net_conn *conn;
     if (kit_net_count >= NET_CONNS) return NULL;
-    conn = &kit_net[kit_net_count++];
+    conn = &socket_kit_net[kit_net_count++];
     memset(&conn->chunk_count, 0, sizeof *conn - offsetof(net_conn, chunk_count));
     conn->arrive_ms = at_ms;
     conn->end_ms = UINT64_MAX;
@@ -286,7 +286,7 @@ net_conn *net_arrive(uint64_t at_ms) {
 }
 
 uint32_t net_index(const net_conn *conn) {
-    return (uint32_t)(conn - kit_net);
+    return (uint32_t)(conn - socket_kit_net);
 }
 
 void net_give_at(net_conn *conn, uint64_t at_ms, const void *bytes, uint32_t len) {

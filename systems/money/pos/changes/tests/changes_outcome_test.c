@@ -9,7 +9,7 @@ static void listed_with_add(void) {
 }
 
 static unsigned add_product_into(uint32_t group, const char *name) {
-    pos_request_add add = bench_add(name, 450, group);
+    pos_request_add add = changes_bench_add(name, 450, group);
     add.tax_group = BENCH_TAX;
     add.unit = BENCH_UNIT;
     return bench_request_add(&add);
@@ -62,7 +62,7 @@ static void t_done_of_an_update_writes_the_requested_values(ctest_t *test) {
     CHECK_EQ_U64(test, bench_category_done(1, 1, 0), 1);
     CHECK_EQ_U64(test, bench_category_applied_fact(0)->pos_group, BENCH_HOT);
     CHECK_EQ_U64(test, bench_category_applied_fact(0)->outcome, POS_APPLIED_DONE);
-    CHECK(test, bench_is(items_group_name(bench_menu(), BENCH_HOT), "Топли напитки"));
+    CHECK(test, changes_bench_is(items_group_name(bench_menu(), BENCH_HOT), "Топли напитки"));
     CHECK_EQ_U64(test, bench_category(BENCH_HOT)->sync, ITEMS_SYNC_ON_POS);
     CHECK_EQ_U64(test, bench_menu()->categories.n_changes, 0);
 }
@@ -111,7 +111,7 @@ static void t_refused_at_the_rev_fails_the_change_and_otherwise_is_refused(ctest
     CHECK_EQ_U64(test, bench_category_refused(1, 2, "Името е заето"), 1);
     CHECK(test, bench_failed_is(0, 1, "Името е заето"));
     CHECK_EQ_U64(test, bench_failed_fact(0)->rev, 2);
-    CHECK(test, bench_is(bench_category(BENCH_FIRST_LOCAL)->reason, "Името е заето"));
+    CHECK(test, changes_bench_is(bench_category(BENCH_FIRST_LOCAL)->reason, "Името е заето"));
     CHECK(test, bench_category_named(BENCH_FIRST_LOCAL, "Специални"));
     CHECK_EQ_U64(test, refusal(bench_category_refused(1, 2, "Again")), POS_REJECT_UNKNOWN_CHANGE);
 }
@@ -129,7 +129,7 @@ static uint8_t discard_reason(uint32_t group) {
 }
 
 static void t_discard_needs_a_failed_add_that_no_product_waits_for(ctest_t *test) {
-    pos_request_category_discard reserved = {.call = bench_call(POS_TOOL_REMOVE_CATEGORY), .group = BENCH_FIRST_LOCAL, .reserved = 1};
+    pos_request_category_discard reserved = {.call = changes_bench_call(POS_TOOL_REMOVE_CATEGORY), .group = BENCH_FIRST_LOCAL, .reserved = 1};
     listed_with_add();
     CHECK_EQ_U64(test, discard_reason(0), POS_REJECT_BAD_COMMAND);
     CHECK_EQ_U64(test, bench_raw(POS_REQUEST_CATEGORY_DISCARD, &reserved, sizeof reserved), 2);
@@ -163,7 +163,7 @@ static void t_discard_of_a_failed_add_frees_its_slot(ctest_t *test) {
 
 static void t_products_may_go_into_a_local_category_but_not_a_gone_one(ctest_t *test) {
     pos_request_change regroup = bench_regroup(1, BENCH_FIRST_LOCAL);
-    pos_request_add add = bench_add("Кашу", 500, BENCH_FIRST_LOCAL);
+    pos_request_add add = changes_bench_add("Кашу", 500, BENCH_FIRST_LOCAL);
     listed_with_add();
     CHECK_EQ_U64(test, refusal(bench_request_add(&add)), POS_REJECT_NO_DEFAULTS);
     CHECK_EQ_U64(test, bench_request(&regroup), 1);
@@ -172,7 +172,7 @@ static void t_products_may_go_into_a_local_category_but_not_a_gone_one(ctest_t *
     CHECK_EQ_U64(test, bench_complete(BENCH_COCKTAILS, 1), 2);
     regroup = bench_regroup(2, BENCH_SOFT);
     CHECK_EQ_U64(test, refusal(bench_request(&regroup)), POS_REJECT_CATEGORY_GONE);
-    add = bench_add("Кашу", 500, BENCH_SOFT);
+    add = changes_bench_add("Кашу", 500, BENCH_SOFT);
     CHECK_EQ_U64(test, refusal(bench_request_add(&add)), POS_REJECT_CATEGORY_GONE);
     regroup = bench_regroup(2, BENCH_SNACKS);
     CHECK_EQ_U64(test, refusal(bench_request(&regroup)), POS_REJECT_UNKNOWN_GROUP);

@@ -85,12 +85,12 @@ static bool reply_agrees(const fuzz_case *current, const unsigned char *payload,
     } else {
         shown.len = model_text(current, text, &reply.is_error);
     }
-    return view_bench_payload_sized(payload, bytes, &reply, shown);
+    return counts_view_bench_payload_sized(payload, bytes, &reply, shown);
 }
 
 static void check_direct(const fuzz_case *current) {
     static view_bench_book book;
-    view_bench_direct(&current->answered, (const char *)current->tail, current->tail_bytes, &book);
+    counts_view_bench_direct(&current->answered, (const char *)current->tail, current->tail_bytes, &book);
     require(book.reserves == 1u && book.commits == 1u && book.reserved_kind == COUNTS_CALL_REPLY);
     require(reply_agrees(current, book.bytes, book.reserved_bytes));
 }
@@ -99,9 +99,9 @@ static void check_kit_refused(const fuzz_case *current) {
     static unsigned char sent[COUNTS_ANSWERED_BYTES + TAIL_CAP];
     memcpy(sent, &current->answered, COUNTS_ANSWERED_BYTES);
     memcpy(sent + COUNTS_ANSWERED_BYTES, current->tail, current->tail_bytes);
-    require(view_bench_open());
+    require(counts_view_bench_open());
     require(view_bench_deliver_stored(sent, COUNTS_ANSWERED_BYTES + current->tail_bytes) == EVTEST_INVALID);
-    require(evtest_output_count(view_bench_get()) == 0u);
+    require(evtest_output_count(counts_view_bench_get()) == 0u);
 }
 
 static void check_kit(const fuzz_case *current) {
@@ -110,10 +110,10 @@ static void check_kit(const fuzz_case *current) {
     static unsigned char sent[COUNTS_ANSWERED_BYTES + TAIL_CAP];
     memcpy(sent, &current->answered, COUNTS_ANSWERED_BYTES);
     memcpy(sent + COUNTS_ANSWERED_BYTES, current->tail, current->tail_bytes);
-    require(view_bench_open());
+    require(counts_view_bench_open());
     require(view_bench_deliver_stored(sent, COUNTS_ANSWERED_BYTES + current->tail_bytes) == EVTEST_OK);
-    require(evtest_output_count(view_bench_get()) == 1u);
-    require(evtest_output(view_bench_get(), 0, &head, &payload) && head.kind == COUNTS_CALL_REPLY);
+    require(evtest_output_count(counts_view_bench_get()) == 1u);
+    require(evtest_output(counts_view_bench_get(), 0, &head, &payload) && head.kind == COUNTS_CALL_REPLY);
     require(reply_agrees(current, payload, head.len));
 }
 

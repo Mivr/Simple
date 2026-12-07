@@ -15,11 +15,11 @@ typedef struct fuzz_record {
     uint32_t length;
 } fuzz_record;
 
-int64_t fuzz_extreme(uint8_t selector);
-fuzz_record fuzz_build(const uint8_t *record, unsigned char *payload);
+int64_t outside_money_fuzz_extreme(uint8_t selector);
+fuzz_record outside_money_fuzz_build(const uint8_t *record, unsigned char *payload);
 fuzz_record fuzz_build_money(uint16_t kind, const uint8_t *record, unsigned char *payload);
 void fuzz_seat(outside_money_money *model, const uint8_t *header);
-void fuzz_require(bool holds);
-void fuzz_check_reads(const outside_money_money *state, const outside_money_money *model, const uint8_t *bytes);
+void outside_money_fuzz_require(bool holds);
+void outside_money_fuzz_check_reads(const outside_money_money *state, const outside_money_money *model, const uint8_t *bytes);
 
 #endif

@@ -132,9 +132,9 @@ static void lower_by_refusal(uint16_t system) {
 
 static void check_accessors(void) {
     for (uint16_t index = 0; index < KIT_BINDINGS; index++) {
-        require(drvclock_due(&kit_clock, index) == model.bindings[index].due);
-        require(drvclock_last(&kit_clock, index) == model.bindings[index].last);
-        require(drvclock_holding(&kit_clock, index) == model.bindings[index].held);
+        require(drvclock_due(&clock_kit_clock, index) == model.bindings[index].due);
+        require(drvclock_last(&clock_kit_clock, index) == model.bindings[index].last);
+        require(drvclock_holding(&clock_kit_clock, index) == model.bindings[index].held);
     }
 }
 
@@ -155,7 +155,7 @@ static void deliver_refusal(fuzz_bytes *bytes) {
     uint8_t choice = next_byte(bytes);
     uint16_t system = SYSTEMS[choice % 4u];
     uint64_t cause = (choice & 0x10u) != 0 ? 0 : (uint64_t)next_word(bytes) + 1u;
-    evhost_delivery refusal = kit_refusal(system, cause, (choice & 0x20u) != 0 ? BAND : system);
+    evhost_delivery refusal = clock_kit_refusal(system, cause, (choice & 0x20u) != 0 ? BAND : system);
     refusal.again = (choice & 0x40u) != 0;
     require(kit_take(refusal));
     if (!refusal.again && cause != 0) lower_by_refusal(system);
@@ -298,20 +298,20 @@ static void expect_run(uint16_t last) {
 static void hold_space_low(void) {
     evhost_space space;
     if (!model.low) return;
-    require(evhost_space_read(&kit_host, &space));
+    require(evhost_space_read(&clock_kit_host, &space));
     kit_space_left(space.step_mark / 2u + space.push_mark / 2u);
 }
 
 static void turn(void) {
     drvloop_rc result;
-    uint16_t last = kit_host.last_system;
+    uint16_t last = clock_kit_host.last_system;
     if (!model.started) {
         model.started = true;
         model.origin = kit_mono() > model.top ? kit_mono() : model.top;
     }
     model.now = model_second();
     hold_space_low();
-    result = kit_turn();
+    result = clock_kit_turn();
     require(result == DRVLOOP_OK || result == DRVLOOP_LOW_SPACE);
     require(kit_loop.host_rc != EVHOST_LOW_SPACE);
     expect_turn();
@@ -336,7 +336,7 @@ static void restart(void) {
     check_sums();
     for (uint16_t index = 0; index < KIT_BINDINGS; index++) seen[index] = model.bindings[index].seen;
     kit_space_back();
-    require(kit_restart());
+    require(clock_kit_restart());
     kit_drum_every_s = every;
     memset(&model, 0, sizeof model);
     model.mode = mode;
@@ -378,13 +378,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t first;
     memset(&model, 0, sizeof model);
     model.front = NO_FRONT;
-    kit_reset();
+    clock_kit_reset();
     first = next_byte(&bytes);
     model.mode = (first & 1u) != 0 ? DRVCLOCK_DENSE : DRVCLOCK_ASKED;
     kit_mode(model.mode);
     kit_drum_every_s = AFTERS[(first >> 1) % PICKS];
-    kit_set.check_states = false;
-    require(kit_open());
+    clock_kit_set.check_states = false;
+    require(clock_kit_open());
     for (uint32_t index = 0; index < OPERATIONS_MOST && bytes.position < bytes.size; index++) operate(&bytes);
     check_sums();
     return 0;

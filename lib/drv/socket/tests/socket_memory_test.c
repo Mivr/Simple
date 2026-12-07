@@ -11,7 +11,7 @@ static const char token_line[] =
 static const char secret_body[] = "S000000 invented body words 7f3a";
 
 static void started(ctest_t *test) {
-    kit_reset();
+    socket_kit_reset();
     CHECK(test, kit_start());
 }
 
@@ -24,8 +24,8 @@ static char big_body[9000];
 
 static net_conn *token_client_body(const char *path, uint32_t cut, const char *body, uint32_t body_len) {
     uint32_t len = kit_post(path, token_line, body, body_len);
-    net_conn *conn = net_arrive(kit_now());
-    net_give_at(conn, kit_now(), kit_built, cut != 0 && cut < len ? cut : len);
+    net_conn *conn = net_arrive(socket_kit_now());
+    net_give_at(conn, socket_kit_now(), kit_built, cut != 0 && cut < len ? cut : len);
     return conn;
 }
 
@@ -59,7 +59,7 @@ static void no_request_byte_remains_after_a_refusal_and_its_drain(ctest_t *test)
     started(test);
     conns[0] = token_client("/other", 0);
     conns[1] = token_client("/mcp\x01", 0);
-    net_give_at(conns[1], kit_now() + 100, token_line, sizeof token_line - 1u);
+    net_give_at(conns[1], socket_kit_now() + 100, token_line, sizeof token_line - 1u);
     for (uint32_t turn = 0; turn < 20 && !(conns[0]->closed && conns[1]->closed); turn++) (void)kit_turn();
     CHECK_EQ_U64(test, kit_front.refused, 2);
     CHECK(test, conns[0]->closed && conns[1]->closed);
@@ -74,7 +74,7 @@ static void no_request_byte_remains_after_a_reset_or_a_timeout(ctest_t *test) {
     conns[1] = token_client("/mcp", 150);
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK(test, kit_driver_holds((const unsigned char *)"eyJhbGciOiJSUzI1NiIsImtpZCI6Imludml0ZWQifQ", 42));
-    net_reset_at(conns[0], kit_now());
+    net_reset_at(conns[0], socket_kit_now());
     for (uint32_t turn = 0; turn < 30 && !conns[1]->closed; turn++) (void)kit_turn();
     CHECK(test, conns[0]->closed && conns[1]->closed);
     CHECK_EQ_U64(test, kit_front.received + kit_front.refused, 0);
@@ -85,8 +85,8 @@ static void no_request_byte_remains_after_a_reset_or_a_timeout(ctest_t *test) {
 static void no_request_byte_remains_after_a_held_input_goes_in(ctest_t *test) {
     started(test);
     for (uint32_t index = 0; index < 2; index++) {
-        net_conn *conn = net_arrive(kit_now());
-        net_give_at(conn, kit_now(), kit_built, kit_filler(61440));
+        net_conn *conn = net_arrive(socket_kit_now());
+        net_give_at(conn, socket_kit_now(), kit_built, kit_filler(61440));
     }
     memset(big_body, 'x', sizeof big_body);
     memcpy(big_body, secret_body, sizeof secret_body - 1u);
@@ -95,7 +95,7 @@ static void no_request_byte_remains_after_a_held_input_goes_in(ctest_t *test) {
     CHECK(test, drv_inlet_holding(&kit_sock.inlet));
     CHECK(test, !kit_driver_holds((const unsigned char *)token, sizeof token - 1u));
     CHECK(test, kit_driver_holds((const unsigned char *)"invented body words", 19));
-    CHECK(test, kit_run());
+    CHECK(test, socket_kit_run());
     kit_driver_turn(0, true, false);
     CHECK(test, !drv_inlet_holding(&kit_sock.inlet));
     CHECK(test, !holds_request_bytes());

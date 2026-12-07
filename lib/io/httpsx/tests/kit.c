@@ -27,7 +27,7 @@ static ports_wall_err_t wall_now(void *ctx, ports_wall_time_t *out)
 static const ports_clock_ops_t k_clock = {clock_now};
 static const ports_wall_ops_t k_wall = {wall_now};
 
-void kit_reset(void)
+void httpsx_kit_reset(void)
 {
     kit_net_reset();
     memset(&g_x, 0, sizeof g_x);
@@ -45,7 +45,7 @@ void kit_answer_cstr(const char *bytes, kit_end_t end)
     kit_answer(bytes, strlen(bytes), end);
 }
 
-httpsx_config_t kit_config(void)
+httpsx_config_t httpsx_kit_config(void)
 {
     httpsx_config_t c;
     memset(&c, 0, sizeof c);
@@ -66,7 +66,7 @@ httpsx_config_t kit_config(void)
 
 bool kit_init(httpsx_t *x)
 {
-    httpsx_config_t c = kit_config();
+    httpsx_config_t c = httpsx_kit_config();
     return httpsx_init(x, &c);
 }
 

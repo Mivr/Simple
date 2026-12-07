@@ -261,7 +261,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_bytes bytes = {.data = data, .size = size, .position = 0};
     memset(&model, 0, sizeof model);
     for (uint8_t number = 0; number < FIXTURE_DRIVERS; number++) model.budget[number] = DELIVERY_BUDGET;
-    fx_reset();
+    loop_fx_reset();
     model.first_holds = (next_byte(&bytes) & 1u) != 0;
     fake_drivers[0].offer_first = model.first_holds;
     fake_drivers[1].offer_first = true;

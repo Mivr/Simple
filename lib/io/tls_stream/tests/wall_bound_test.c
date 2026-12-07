@@ -17,11 +17,11 @@ static void run(ctest_t *t, int identity, uint64_t wall, ports_stream_err_t want
     ports_stream_t p;
     unsigned char b[4];
     size_t n = 0;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->wall_s = wall;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, identity, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), want);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){identity, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), want);
     if (want == PORTS_STREAM_OK) {
-        CHECK(t, kit_exchange(p, 16, 16, 16));
+        CHECK(t, tls_stream_kit_exchange(p, 16, 16, 16));
         CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     } else {
         CHECK_EQ_I64(t, p.ops->read(p.ctx, b, sizeof b, &n), PORTS_STREAM_E_CLOSED);
@@ -53,12 +53,12 @@ static void seen_time(ctest_t *t, uint64_t wall, long want)
 {
     ports_stream_t p;
     tls_stream_config_t c;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->wall_s = wall;
     g_asked = 0;
     CHECK_EQ_I64(t, mbedtls_time(NULL), 0); /* no connection active: unknown */
     CHECK(t, kit_peer_start(TLS_PEER_EC_VALID, false) == 0);
-    c = kit_config(kit_ca_root());
+    c = tls_stream_kit_config(kit_ca_root());
     g_inner = c.transport.ops;
     g_ops = *c.transport.ops;
     g_ops.send = spy_send;

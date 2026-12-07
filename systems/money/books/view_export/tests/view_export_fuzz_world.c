@@ -51,7 +51,7 @@ static void seed_cash_reason(fuzz_cursor *source) {
                                          .amount_cents = 7800});
 }
 
-void fuzz_seed_matches(fuzz_cursor *source) {
+void view_export_fuzz_seed_matches(fuzz_cursor *source) {
     uint32_t total = fuzz_pick(source, 9);
     for (uint32_t place = 0; place < total; place++) seed_match(source);
     if (fuzz_pick(source, 2) == 0u) seed_pair(source);
@@ -69,7 +69,7 @@ static void seed_report(fuzz_cursor *source, uint8_t device) {
     report.month_day = export_day(fuzz_month(source));
     report.file = fuzz_pick(source, 3) == 0u ? 0u : 1u + fuzz_pick(source, 8);
     report.flags = (uint8_t)fuzz_pick(source, 4);
-    report.review = fuzz_byte(source);
+    report.review = view_export_fuzz_byte(source);
     report.first_z = fuzz_pick(source, 200);
     report.last_z = report.first_z + fuzz_pick(source, 30);
     report.z_count = fuzz_pick(source, 3) == 0u ? 0u : (uint8_t)(report.last_z - report.first_z + 1u);

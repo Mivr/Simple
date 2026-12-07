@@ -46,9 +46,9 @@ static const char bank_main_after[] =
     "L6: maybe R1 in transit = reason own_transfer | lines 6;\n";
 
 static void t_every_rule_gives_its_candidates(ctest_t *test) {
-    rules_range bank_main = world_month("2026-11-01", 1, BOOKS_FROM_BANK);
-    rules_range wallet = world_month("2026-11-01", 2, BOOKS_FROM_BANK);
-    rules_range cash_out = world_month("2026-11-01", 0, BOOKS_FROM_CASH);
+    rules_range bank_main = rules_world_month("2026-11-01", 1, BOOKS_FROM_BANK);
+    rules_range wallet = rules_world_month("2026-11-01", 2, BOOKS_FROM_BANK);
+    rules_range cash_out = rules_world_month("2026-11-01", 0, BOOKS_FROM_CASH);
     CHECK(test, world_old_month());
     CHECK_EQ_STR(test, world_items(&bank_main), bank_main_suggestions);
     CHECK_EQ_STR(test, world_items(&wallet), wallet_suggestions);
@@ -56,8 +56,8 @@ static void t_every_rule_gives_its_candidates(ctest_t *test) {
 }
 
 static void t_apply_takes_the_first_certain_applicable_candidate(ctest_t *test) {
-    rules_range bank = world_month("2026-11-01", 0, BOOKS_FROM_BANK);
-    rules_range cash_out = world_month("2026-11-01", 0, BOOKS_FROM_CASH);
+    rules_range bank = rules_world_month("2026-11-01", 0, BOOKS_FROM_BANK);
+    rules_range cash_out = rules_world_month("2026-11-01", 0, BOOKS_FROM_CASH);
     CHECK(test, world_old_month());
     CHECK_EQ_STR(test, world_apply(&bank), "L1 R1 L2 R1 L17 R4 L7 R2 L9 R3 L11 R5 L18 R4 ");
     CHECK_EQ_STR(test, world_apply(&cash_out), "C4 R8 C5 R9 ");
@@ -79,9 +79,9 @@ static void t_the_plans_of_the_certain_suggestions_balance(ctest_t *test) {
 
 static void t_applied_suggestions_leave_the_open_items(ctest_t *test) {
     static const uint32_t bank_items[] = {1, 17, 7, 9, 11, 18};
-    rules_range bank_main = world_month("2026-11-01", 1, BOOKS_FROM_BANK);
-    rules_range bank = world_month("2026-11-01", 0, BOOKS_FROM_BANK);
-    rules_range cash_out = world_month("2026-11-01", 0, BOOKS_FROM_CASH);
+    rules_range bank_main = rules_world_month("2026-11-01", 1, BOOKS_FROM_BANK);
+    rules_range bank = rules_world_month("2026-11-01", 0, BOOKS_FROM_BANK);
+    rules_range cash_out = rules_world_month("2026-11-01", 0, BOOKS_FROM_CASH);
     CHECK(test, world_old_month());
     for (uint32_t position = 0; position < sizeof bank_items / sizeof bank_items[0]; position++) {
         CHECK_EQ_U64(test, world_commit(bank_items[position], BOOKS_FROM_BANK), position + 1u);

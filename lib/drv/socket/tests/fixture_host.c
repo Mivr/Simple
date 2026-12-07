@@ -31,9 +31,9 @@ typedef struct host_room {
 } host_room;
 
 sock kit_sock;
-drvloop kit_loop;
-evhost kit_host;
-simclock_t kit_clock;
+drvloop socket_kit_loop;
+evhost socket_kit_host;
+simclock_t socket_kit_clock;
 simfs_t kit_event_fs;
 plis_t kit_listener;
 bool kit_wall_synced = true;
@@ -80,7 +80,7 @@ static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lo
 static ports_wall_err_t wall_now(void *context, ports_wall_time_t *out) {
     (void)context;
     if (!kit_wall_synced) return PORTS_WALL_E_UNSYNCED;
-    return simclock_wall_now(&kit_clock, out);
+    return simclock_wall_now(&socket_kit_clock, out);
 }
 
 static const ports_wall_ops_t wall_ops = {.now_utc = wall_now};
@@ -141,12 +141,12 @@ static edge_access_config edge_config(void) {
     return config;
 }
 
-sock_config kit_config(void) {
+sock_config socket_kit_config(void) {
     sock_config config;
     memset(&config, 0, sizeof config);
-    config.host = &kit_host;
+    config.host = &socket_kit_host;
     config.listener = &kit_listener;
-    config.mono = simclock_port(&kit_clock);
+    config.mono = simclock_port(&socket_kit_clock);
     config.wall = (ports_wall_t){.ops = &wall_ops, .ctx = NULL};
     config.edge = edge_config();
     config.kinds = (sock_kinds){.system = FRONT, .received_kind = KIND_RECEIVED, .refused_kind = KIND_REFUSED,
@@ -154,7 +154,7 @@ sock_config kit_config(void) {
     return config;
 }
 
-drv kit_port(void) {
+drv socket_kit_port(void) {
     return sock_driver(&kit_sock);
 }
 
@@ -162,7 +162,7 @@ static bool outlet_deliver(void *context, const evhost_delivery *delivery) {
     (void)context;
     kit_outlets++;
     kit_outlets_again += delivery->again ? 1u : 0u;
-    return drvloop_deliver(&kit_loop, delivery);
+    return drvloop_deliver(&socket_kit_loop, delivery);
 }
 
 static evhost_config host_config(void) {
@@ -199,18 +199,18 @@ static bool loop_ready(void) {
                                            {.system = FRONT, .kind = KIND_RECEIVED, .driver = 1},
                                            {.system = FRONT, .kind = KIND_REFUSED, .driver = 1},
                                            {.system = FRONT, .kind = EV_KIND_STEP_REFUSED, .driver = 1}};
-    drvloop_config config = {.host = &kit_host, .mono = simclock_port(&kit_clock), .drivers = drivers,
+    drvloop_config config = {.host = &socket_kit_host, .mono = simclock_port(&socket_kit_clock), .drivers = drivers,
                              .bindings = bindings, .driver_count = 2, .binding_count = 4};
     drivers[0] = (drv){.self = NULL, .take = busy_take, .idle_ms = busy_idle, .turn = busy_turn, .busy = busy_now};
-    drivers[1] = kit_port();
-    return drvloop_init(&kit_loop, &config);
+    drivers[1] = socket_kit_port();
+    return drvloop_init(&socket_kit_loop, &config);
 }
 
-void kit_reset(void) {
+void socket_kit_reset(void) {
     memset(&room, 0, sizeof room);
     (void)simfs_init(&kit_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES);
-    simclock_init(&kit_clock, FIXTURE_CLOCK_START_MS);
-    simclock_wall_set(&kit_clock, FIXTURE_WALL_SECONDS, 0);
+    simclock_init(&socket_kit_clock, FIXTURE_CLOCK_START_MS);
+    simclock_wall_set(&socket_kit_clock, FIXTURE_WALL_SECONDS, 0);
     simrng_seed(&rng, RANDOM_SEED);
     fill_rows();
     kit_wall_synced = true;
@@ -226,8 +226,8 @@ void kit_died(void) {
     guard.poisoned = false;
     lock_taken = false;
     delivery_seq = FIRST_DELIVERY;
-    memset(&kit_host, 0, sizeof kit_host);
-    memset(&kit_loop, 0, sizeof kit_loop);
+    memset(&socket_kit_host, 0, sizeof socket_kit_host);
+    memset(&socket_kit_loop, 0, sizeof socket_kit_loop);
     memset(&kit_sock, 0, sizeof kit_sock);
     kit_outlets = 0;
     kit_outlets_again = 0;
@@ -239,10 +239,10 @@ bool kit_start(void) {
     static sock_config config;
     static evhost_config hosting;
     uint16_t port = 0;
-    config = kit_config();
+    config = socket_kit_config();
     hosting = host_config();
     if (!plis_init(&kit_listener, net_sys(), NULL) || !sock_init(&kit_sock, &config) || !loop_ready()) return false;
-    if (evhost_open(&kit_host, &hosting, NULL) != EVHOST_OK) return false;
+    if (evhost_open(&socket_kit_host, &hosting, NULL) != EVHOST_OK) return false;
     return sock_listen(&kit_sock, &port);
 }
 
@@ -253,38 +253,38 @@ bool kit_restart(void) {
 }
 
 drvloop_rc kit_turn(void) {
-    return drvloop_turn(&kit_loop);
+    return drvloop_turn(&socket_kit_loop);
 }
 
 uint32_t kit_turns(uint32_t count) {
     uint32_t good = 0;
     for (uint32_t index = 0; index < count; index++) {
-        drvloop_rc result = drvloop_turn(&kit_loop);
+        drvloop_rc result = drvloop_turn(&socket_kit_loop);
         good += result == DRVLOOP_OK || result == DRVLOOP_LOW_SPACE ? 1u : 0u;
     }
     return good;
 }
 
 uint64_t kit_starts(void) {
-    return evhost_starts(&kit_host);
+    return evhost_starts(&socket_kit_host);
 }
 
-uint64_t kit_now(void) {
-    ports_clock_t mono = simclock_port(&kit_clock);
+uint64_t socket_kit_now(void) {
+    ports_clock_t mono = simclock_port(&socket_kit_clock);
     return mono.ops->now_ms(mono.ctx);
 }
 
-void kit_advance(uint64_t millis) {
-    simclock_advance(&kit_clock, millis);
+void socket_kit_advance(uint64_t millis) {
+    simclock_advance(&socket_kit_clock, millis);
 }
 
 uint32_t kit_queued(void) {
-    return evinbox_count(&kit_host.inboxes[FRONT]);
+    return evinbox_count(&socket_kit_host.inboxes[FRONT]);
 }
 
-bool kit_run(void) {
+bool socket_kit_run(void) {
     for (uint32_t round = 0; round < 64; round++) {
-        evhost_rc ran = evhost_run(&kit_host, NULL);
+        evhost_rc ran = evhost_run(&socket_kit_host, NULL);
         if (ran == EVHOST_IDLE || ran == EVHOST_LOW_SPACE) return true;
         if (ran != EVHOST_OK) return false;
     }
@@ -292,7 +292,7 @@ bool kit_run(void) {
 }
 
 void kit_driver_turn(uint32_t away_ms, bool accept, bool low_space) {
-    drv port = kit_port();
+    drv port = socket_kit_port();
     drv_turn turn = {.wait_ms = 0, .away_ms = away_ms, .starts = kit_starts(), .accept = accept, .low_space = low_space};
     port.turn(port.self, &turn);
 }
@@ -310,12 +310,12 @@ void kit_set_free_bytes(uint64_t bytes) {
 }
 
 static bool deliver_head(ev_head head, bool again, const void *payload) {
-    drv port = kit_port();
+    drv port = socket_kit_port();
     evhost_delivery delivery = {.system = FRONT, .again = again, .head = head, .payload = payload};
     return port.take(port.self, &delivery);
 }
 
-bool kit_deliver(uint16_t kind, bool again, const void *payload, uint32_t len) {
+bool socket_kit_deliver(uint16_t kind, bool again, const void *payload, uint32_t len) {
     ev_head head = {.len = len, .kind = kind, .seq = ++delivery_seq};
     return deliver_head(head, again, payload);
 }
@@ -331,7 +331,7 @@ static bool send_record(uint64_t conn, kit_span span, uint8_t last, bool again) 
     uint32_t bytes = span.bytes > HTTP_SEND_TAIL_MAX ? HTTP_SEND_TAIL_MAX : span.bytes;
     memcpy(record, &part, sizeof part);
     kit_answer_bytes(conn, (kit_span){span.offset, span.total, bytes}, record + sizeof part);
-    return kit_deliver(KIND_SEND, again, record, (uint32_t)sizeof part + bytes);
+    return socket_kit_deliver(KIND_SEND, again, record, (uint32_t)sizeof part + bytes);
 }
 
 bool kit_send_part(uint64_t conn, kit_span span, uint8_t last) {
@@ -372,11 +372,11 @@ static size_t used_storage(void) {
 void kit_save(void) {
     static evhost_config hosting;
     hosting = host_config();
-    saved.host = kit_host;
-    saved.loop = kit_loop;
+    saved.host = socket_kit_host;
+    saved.loop = socket_kit_loop;
     saved.listener = kit_listener;
     saved.files = kit_event_fs;
-    saved.clock = kit_clock;
+    saved.clock = socket_kit_clock;
     saved.rng = rng;
     saved.guard = guard;
     saved.front = kit_front;
@@ -391,11 +391,11 @@ void kit_save(void) {
 }
 
 void kit_restore(void) {
-    kit_host = saved.host;
-    kit_loop = saved.loop;
+    socket_kit_host = saved.host;
+    socket_kit_loop = saved.loop;
     kit_listener = saved.listener;
     kit_event_fs = saved.files;
-    kit_clock = saved.clock;
+    socket_kit_clock = saved.clock;
     rng = saved.rng;
     guard = saved.guard;
     kit_front = saved.front;

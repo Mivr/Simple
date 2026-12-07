@@ -9,7 +9,7 @@ static char g_quoted[TEXT_BYTES];
 static char g_plain[TEXT_BYTES];
 
 static bench_parsed one(const bench_group *row) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_groups_begin("1");
     bench_groups_add(row);
     return bench_groups_finish(&arg);
@@ -33,7 +33,7 @@ static bool listed_alone(const bench_group *row, const pos_group *name, const po
 }
 
 static bool listed_with(const bench_group *row, int32_t order, uint8_t flags) {
-    pos_group name = bench_put_group(5, "Бира", 0);
+    pos_group name = menu_bench_put_group(5, "Бира", 0);
     pos_put_category put = bench_put_category(5, 0, order, flags);
     return listed_alone(row, &name, &put);
 }
@@ -56,7 +56,7 @@ static void t_a_valid_row_puts_its_name_then_its_category(ctest_t *test) {
     bench_group row = beer();
     bench_parsed parsed = one(&row);
     icash_done done;
-    pos_group name = bench_put_group(5, "Бира", 0);
+    pos_group name = menu_bench_put_group(5, "Бира", 0);
     pos_put_category put = bench_put_category(5, 0, 3, 0);
     memset(&done, 0, sizeof done);
     done.rows = 1;
@@ -74,7 +74,7 @@ static void t_a_valid_row_puts_its_name_then_its_category(ctest_t *test) {
 
 static void t_ids_orders_and_stands_may_come_as_strings(ctest_t *test) {
     bench_group row = bench_group_row("'74'", "'Бира'", "'-4'");
-    pos_group name = bench_put_group(74, "Бира", 0);
+    pos_group name = menu_bench_put_group(74, "Бира", 0);
     pos_put_category put = bench_put_category(74, 0, -4, 0);
     row.stand = "'0'";
     CHECK(test, listed_alone(&row, &name, &put));
@@ -173,10 +173,10 @@ static void t_a_repeated_field_skips_the_row(ctest_t *test) {
 }
 
 static void t_an_element_that_is_not_an_object_is_skipped(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_group row = beer();
     bench_parsed parsed;
-    pos_group name = bench_put_group(5, "Бира", 0);
+    pos_group name = menu_bench_put_group(5, "Бира", 0);
     pos_put_category put = bench_put_category(5, 0, 3, 0);
     bench_groups_begin("3");
     bench_groups_element("5");
@@ -192,7 +192,7 @@ static void t_an_element_that_is_not_an_object_is_skipped(ctest_t *test) {
 
 static void t_a_name_at_the_byte_limit_is_kept_and_a_longer_one_is_cut(ctest_t *test) {
     bench_group row = beer();
-    pos_group name = bench_put_group(5, letters(g_plain, "", "Ж", 28), 0);
+    pos_group name = menu_bench_put_group(5, letters(g_plain, "", "Ж", 28), 0);
     pos_put_category put = bench_put_category(5, 0, 3, 0);
     row.name = letters(g_quoted, "'", "Ж", 28);
     CHECK(test, listed_alone(&row, &name, &put));
@@ -200,13 +200,13 @@ static void t_a_name_at_the_byte_limit_is_kept_and_a_longer_one_is_cut(ctest_t *
     name.flags = POS_FLAG_NAME_CUT;
     CHECK(test, listed_alone(&row, &name, &put));
     row.name = letters(g_quoted, "'A", "Ж", 28);
-    name = bench_put_group(5, letters(g_plain, "A", "Ж", 27), POS_FLAG_NAME_CUT);
+    name = menu_bench_put_group(5, letters(g_plain, "A", "Ж", 27), POS_FLAG_NAME_CUT);
     CHECK(test, listed_alone(&row, &name, &put));
 }
 
 static void t_a_stand_name_is_cut_to_its_limit_and_a_stand_locks_the_group(ctest_t *test) {
     bench_group row = beer();
-    pos_group name = bench_put_group(5, "Бира", 0);
+    pos_group name = menu_bench_put_group(5, "Бира", 0);
     pos_put_category put = bench_put_category(5, 0, 3, POS_CATEGORY_FLAG_EXTRAS);
     row.stand = "3";
     row.stand_name = "'Бар'";
@@ -277,7 +277,7 @@ static void t_an_unknown_field_with_a_value_locks_the_group(ctest_t *test) {
 
 static void t_an_id_above_the_group_id_max_is_skipped(ctest_t *test) {
     bench_group row = bench_group_row("2147483648", "'Бира'", "3");
-    pos_group name = bench_put_group(ICASH_PARSE_MENU_GROUP_ID_MAX, "Бира", 0);
+    pos_group name = menu_bench_put_group(ICASH_PARSE_MENU_GROUP_ID_MAX, "Бира", 0);
     pos_put_category put = bench_put_category(ICASH_PARSE_MENU_GROUP_ID_MAX, 0, 3, 0);
     CHECK(test, skipped_alone(&row, 0));
     row.group_id = "'4294967295'";
@@ -288,14 +288,14 @@ static void t_an_id_above_the_group_id_max_is_skipped(ctest_t *test) {
 
 static bench_parsed item_in(const char *groups) {
     static char doc[512];
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     doc[0] = 0;
     strncat(doc, "{'status':1,'data':{'Data':[{'SaleItemID':41,'SaleItemStatus':'Normal','SaleItemForbidSales':0,"
                  "'SaleItemSellPrice':'6.50','SaleItemInventoryID':'1041','SaleItemName':'Лимонада','SaleItemGroupID':",
             sizeof doc - 1u);
     strncat(doc, groups, sizeof doc - strlen(doc) - 1u);
     strncat(doc, "}]}}", sizeof doc - strlen(doc) - 1u);
-    return bench_parse(ICASH_OP_ITEMS, &arg, doc);
+    return menu_bench_parse(ICASH_OP_ITEMS, &arg, doc);
 }
 
 static void t_an_item_naming_a_group_id_above_the_max_is_skipped(ctest_t *test) {

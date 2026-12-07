@@ -67,7 +67,7 @@ static void t_a_currency_without_a_euro_rate_is_never_matched(ctest_t *test) {
     CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_LINE, 1, -5000), BOOKS_RECON_REJECT_NOT_USABLE);
     CHECK(test, !line_matched(1));
     facts = world_line_facts(1);
-    CHECK(test, recon_open_cash(world_book(), world_reads()->ledger, world_day("2026-10-01"), &open));
+    CHECK(test, recon_open_cash(world_book(), world_reads()->ledger, recon_world_day("2026-10-01"), &open));
     CHECK(test, recon_open_line(world_book(), &facts, &open));
     CHECK_EQ_U64(test, open.lines, 1);
     CHECK_EQ_I64(test, open.lines_cents, 0);
@@ -99,7 +99,7 @@ static void t_a_partial_payment_leaves_the_invoice_open(ctest_t *test) {
     CHECK_EQ_U64(test, add(1, BOOKS_MEMBER_INVOICE, 1, 30000), WORLD_ACCEPTED);
     CHECK(test, balanced(1) && line_matched(1));
     CHECK_EQ_I64(test, recon_invoice_allocated(world_book(), 1), 30000);
-    CHECK(test, recon_invoice_allocated(world_book(), 1) != money_invoices_gross_cents(world_invoices(), 1));
+    CHECK(test, recon_invoice_allocated(world_book(), 1) != money_invoices_gross_cents(recon_world_invoices(), 1));
 }
 
 static void t_dissolving_restores_allocations_and_counts(ctest_t *test) {
@@ -108,9 +108,9 @@ static void t_dissolving_restores_allocations_and_counts(ctest_t *test) {
     CHECK_EQ_U64(test, world_line(WORLD_MAIN, "2026-10-06", -30000), 1);
     CHECK_EQ_U64(test, world_invoice(INVOICES_KIND_INVOICE, 30000, WORLD_EUR), 1);
     CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_LINE, 1, -30000), WORLD_ACCEPTED);
-    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), world_day("2026-10-17")), 1);
+    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), recon_world_day("2026-10-17")), 1);
     CHECK_EQ_U64(test, world_dissolve(1, "Wrong invoice"), WORLD_ACCEPTED);
-    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), world_day("2026-10-01")), 0);
+    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), recon_world_day("2026-10-01")), 0);
     CHECK_EQ_I64(test, recon_line_allocated(world_book(), 1), 0);
     CHECK_EQ_U64(test, recon_unbalanced_of(world_book(), BOOKS_MEMBER_LINE, 1), 0);
     CHECK_EQ_U64(test, recon_match_of(world_book(), 1)->dissolved_by, WORLD_PERSON);
@@ -119,7 +119,7 @@ static void t_dissolving_restores_allocations_and_counts(ctest_t *test) {
     CHECK_EQ_U64(test, add(2, BOOKS_MEMBER_INVOICE, 1, 30000), WORLD_ACCEPTED);
     CHECK_EQ_U64(test, world_dissolve(2, "Paid twice"), WORLD_ACCEPTED);
     CHECK_EQ_I64(test, recon_invoice_allocated(world_book(), 1), 0);
-    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), world_day("2026-10-01")), 0);
+    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), recon_world_day("2026-10-01")), 0);
     CHECK_EQ_U64(test, world_dissolve(2, "Again"), BOOKS_RECON_REJECT_DISSOLVED);
     CHECK_EQ_U64(test, world_dissolve(3, "Unknown"), BOOKS_RECON_REJECT_UNKNOWN);
 }
@@ -190,7 +190,7 @@ static void t_the_unbalanced_counters_agree_with_a_full_scan(ctest_t *test) {
     CHECK_EQ_U64(test, world_book()->invoice_unbalanced[0], scanned_unbalanced(BOOKS_MEMBER_INVOICE, 1));
     CHECK_EQ_U64(test, world_book()->cash_unbalanced[0], scanned_unbalanced(BOOKS_MEMBER_CASH, 1));
     CHECK_EQ_U64(test, world_book()->invoice_unbalanced[0], 2);
-    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), world_day("2026-10-01")), 3);
+    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), recon_world_day("2026-10-01")), 3);
     CHECK_EQ_I64(test, recon_invoice_allocated(world_book(), 1), 2400);
 }
 

@@ -156,7 +156,7 @@ typedef struct tick_watch {
     uint64_t steps_before;
 } tick_watch;
 
-extern const ev_application fixture_application;
+extern const ev_application loop_fixture_application;
 extern tick_watch fx_watch;
 extern tock_state fixture_tock;
 extern calm_state fixture_calm;
@@ -177,19 +177,19 @@ extern uint32_t turn_log_count;
 
 extern fixture_settings fx_settings;
 extern drvloop fx_loop;
-extern evhost fx_host;
+extern evhost loop_fx_host;
 extern simfs_t fx_fs;
 extern simclock_t fx_wall;
 extern evhost_rc fx_opened;
 
-void fixture_reset_states(void);
+void loop_fixture_reset_states(void);
 void fake_reset(void);
 drv fake_port(fake_driver *driver);
 void fake_script(fake_driver *driver, uint16_t system, uint32_t act, uint64_t value);
 uint32_t fake_count(const fake_driver *driver, uint16_t system, uint16_t kind);
 bool fake_saw(const fake_driver *driver, uint16_t system, uint64_t seq, bool again);
 
-void fx_reset(void);
+void loop_fx_reset(void);
 void fx_reset_unsynced(void);
 drvloop_config fx_loop_config(void);
 bool fx_open(void);
@@ -204,7 +204,7 @@ uint64_t fx_file(unsigned char *into, uint64_t cap);
 uint64_t fx_file_size(void);
 void fx_space_left(uint64_t free_bytes);
 void fx_space_back(void);
-drvloop_rc fx_turns(uint32_t count, uint64_t step_ms);
+drvloop_rc loop_fx_turns(uint32_t count, uint64_t step_ms);
 void watch_start(void);
 drvloop_rc watch_turn(uint64_t step_ms);
 drvloop_rc watch_turns(uint32_t count, uint64_t step_ms);

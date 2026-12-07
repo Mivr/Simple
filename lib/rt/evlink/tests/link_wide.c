@@ -117,7 +117,7 @@ static void fill_route(uint16_t index) {
     wide_routes[index] = (ev_route){from, kind, into, kind, &wide_entries[scope - 1u], false};
 }
 
-const ev_application *wide_application(void) {
+const ev_application *evlink_wide_application(void) {
     uint16_t index;
     for (index = 0; index < WIDE_OUTLETS; index++) {
         wide_outlets[index] = (ev_kind_ref){.kind = APP_SUBSYSTEM, .entry = &wide_entries[0]};
@@ -131,7 +131,7 @@ const ev_application *wide_application(void) {
 
 const ev_application *wide_bare_application(void) {
     static ev_application bare;
-    bare = *wide_application();
+    bare = *evlink_wide_application();
     bare.routes = NULL;
     bare.route_count = 0;
     return &bare;

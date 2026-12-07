@@ -13,8 +13,8 @@ static ports_stream_err_t try_ca(core_str_t ca, int identity, bool tls12)
 {
     ports_stream_t p;
     ports_stream_err_t e;
-    kit_reset();
-    e = kit_open(&g_s, &p, identity, tls12, ca, TLS_PEER_HOST, KIT_DEADLINE);
+    tls_stream_kit_reset();
+    e = tls_stream_kit_open(&g_s, &p, (kit_dial){identity, tls12, ca, TLS_PEER_HOST, KIT_DEADLINE});
     if (e == PORTS_STREAM_OK) {
         (void) p.ops->close(p.ctx);
     }
@@ -59,8 +59,8 @@ static void no_usable_ca(ctest_t *t, int kind)
 {
     ports_stream_t p;
     CHECK_EQ_I64(t, try_ca(kit_ca_root(), TLS_PEER_EC_VALID, false), PORTS_STREAM_OK); /* control */
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, bad_ca(kind), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_E_TLS);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, bad_ca(kind), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_E_TLS);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CONNECT], 0); /* no connection is made when nothing can be verified */
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_SEND], 0);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_E_CLOSED);
@@ -85,12 +85,12 @@ static void t_unparsable_block_is_skipped_when_a_usable_one_remains(ctest_t *t)
 static void t_unknown_wall_clock_fails_closed(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->wall_s = 0;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_E_TLS);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_E_TLS);
     kit_done(&g_s);
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, true, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, true, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
 }
@@ -98,14 +98,14 @@ static void t_unknown_wall_clock_fails_closed(ctest_t *t)
 static void t_monotonic_clock_is_not_the_certificate_clock(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit_clock_advance(4000000000000ULL); /* a monotonic clock far past any certificate: irrelevant to validity */
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, 0), PORTS_STREAM_OK);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, 0}), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->wall_s = KIT_TIME_EXPIRED_WINDOW;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EXPIRED, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EXPIRED, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
 }
@@ -123,9 +123,9 @@ static void t_wall_clock_context_is_passed_and_used(ctest_t *t)
     ports_stream_t p;
     uint64_t when = KIT_TIME_VALID;
     tls_stream_config_t c;
-    kit_reset();
+    tls_stream_kit_reset();
     CHECK(t, kit_peer_start(TLS_PEER_EXPIRED, false) == 0);
-    c = kit_config(kit_ca_root());
+    c = tls_stream_kit_config(kit_ca_root());
     c.wall.unix_seconds = counting_wall;
     c.wall.ctx = &when;
     CHECK(t, tls_stream_init(&g_s, &c));

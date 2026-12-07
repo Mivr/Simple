@@ -9,9 +9,9 @@ static drv_inlet inlet;
 static _Alignas(8) unsigned char room[FAKE_HOLD_BYTES];
 
 static bool open_with_inlet(uint32_t capacity) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.tick_count = 0;
-    inlet = (drv_inlet){.host = &fx_host, .bytes = room, .capacity = capacity};
+    inlet = (drv_inlet){.host = &loop_fx_host, .bytes = room, .capacity = capacity};
     return fx_open();
 }
 
@@ -24,7 +24,7 @@ static drv_push_rc push_calm(uint32_t act, uint64_t value) {
 static evhost_rc run_to_idle(void) {
     evhost_rc result;
     do {
-        result = evhost_run(&fx_host, NULL);
+        result = evhost_run(&loop_fx_host, NULL);
     } while (result == EVHOST_OK);
     return result;
 }
@@ -60,7 +60,7 @@ static void t_a_push_while_holding_stops_the_host(ctest_t *test) {
     for (uint64_t value = 1; value <= FIXTURE_INBOX_INPUTS; value++) CHECK_EQ_I64(test, push_calm(ACT_QUIET, value), DRV_PUSHED);
     CHECK_EQ_I64(test, push_calm(ACT_QUIET, 5), DRV_HELD);
     CHECK_EQ_I64(test, push_calm(ACT_QUIET, 6), DRV_STOPPED);
-    CHECK(test, !evhost_is_open(&fx_host));
+    CHECK(test, !evhost_is_open(&loop_fx_host));
     CHECK(test, drv_inlet_holding(&inlet));
 }
 
@@ -69,14 +69,14 @@ static void t_a_full_push_larger_than_the_buffer_stops_the_host(ctest_t *test) {
     for (uint64_t value = 1; value <= FIXTURE_INBOX_INPUTS; value++) CHECK_EQ_I64(test, push_calm(ACT_QUIET, value), DRV_PUSHED);
     CHECK_EQ_I64(test, push_calm(ACT_QUIET, 5), DRV_STOPPED);
     CHECK(test, !drv_inlet_holding(&inlet));
-    CHECK(test, !evhost_is_open(&fx_host));
+    CHECK(test, !evhost_is_open(&loop_fx_host));
 }
 
 static void t_a_full_push_of_exactly_the_buffer_is_held(ctest_t *test) {
     CHECK(test, open_with_inlet(sizeof(fixture_ask)));
     for (uint64_t value = 1; value <= FIXTURE_INBOX_INPUTS; value++) CHECK_EQ_I64(test, push_calm(ACT_QUIET, value), DRV_PUSHED);
     CHECK_EQ_I64(test, push_calm(ACT_QUIET, 5), DRV_HELD);
-    CHECK(test, evhost_is_open(&fx_host));
+    CHECK(test, evhost_is_open(&loop_fx_host));
 }
 
 static void t_a_bad_input_is_a_defect_that_stops_the_host(ctest_t *test) {
@@ -84,21 +84,21 @@ static void t_a_bad_input_is_a_defect_that_stops_the_host(ctest_t *test) {
     evhost_input input;
     CHECK(test, open_with_inlet(FAKE_HOLD_BYTES));
     CHECK_EQ_I64(test, push_calm(ACT_HIGH + 1u, 1), DRV_STOPPED);
-    CHECK(test, !evhost_is_open(&fx_host));
+    CHECK(test, !evhost_is_open(&loop_fx_host));
     CHECK(test, open_with_inlet(FAKE_HOLD_BYTES));
     input = fx_input(CALM, ACT_QUIET, 1, &ask);
     input.kind = CALM_DONE;
     CHECK_EQ_I64(test, drv_inlet_push(&inlet, &input), DRV_STOPPED);
-    CHECK(test, !evhost_is_open(&fx_host));
+    CHECK(test, !evhost_is_open(&loop_fx_host));
     CHECK(test, open_with_inlet(FAKE_HOLD_BYTES));
     input.system = FIXTURE_SYSTEMS;
     CHECK_EQ_I64(test, drv_inlet_push(&inlet, &input), DRV_STOPPED);
-    CHECK(test, !evhost_is_open(&fx_host));
+    CHECK(test, !evhost_is_open(&loop_fx_host));
 }
 
 static void t_a_push_to_a_closed_host_is_stopped(ctest_t *test) {
     CHECK(test, open_with_inlet(FAKE_HOLD_BYTES));
-    evhost_close(&fx_host);
+    evhost_close(&loop_fx_host);
     CHECK_EQ_I64(test, push_calm(ACT_QUIET, 1), DRV_STOPPED);
     CHECK(test, !drv_inlet_holding(&inlet));
 }
@@ -107,7 +107,7 @@ static void t_a_held_input_whose_host_closed_stays_held(ctest_t *test) {
     CHECK(test, open_with_inlet(FAKE_HOLD_BYTES));
     for (uint64_t value = 1; value <= FIXTURE_INBOX_INPUTS; value++) CHECK_EQ_I64(test, push_calm(ACT_QUIET, value), DRV_PUSHED);
     CHECK_EQ_I64(test, push_calm(ACT_QUIET, 5), DRV_HELD);
-    evhost_close(&fx_host);
+    evhost_close(&loop_fx_host);
     CHECK_EQ_I64(test, drv_inlet_retry(&inlet), DRV_STOPPED);
     CHECK(test, drv_inlet_holding(&inlet));
 }
@@ -125,7 +125,7 @@ static void t_an_inlet_without_a_host_is_stopped(ctest_t *test) {
     CHECK(test, !drv_inlet_holding(&empty));
     CHECK(test, open_with_inlet(FAKE_HOLD_BYTES));
     CHECK_EQ_I64(test, drv_inlet_push(&inlet, NULL), DRV_STOPPED);
-    CHECK(test, !evhost_is_open(&fx_host));
+    CHECK(test, !evhost_is_open(&loop_fx_host));
 }
 
 static void t_the_inlet_keeps_the_result_of_its_last_push(ctest_t *test) {

@@ -6,7 +6,7 @@
 
 enum { FIXTURE_FIRST_TIME = 1796000000 };
 
-void fixture_start(void);
+void dump_fixture_start(void);
 const void *fixture_image(size_t *bytes);
 void fixture_fact(uint16_t type, const void *payload, size_t bytes);
 void fixture_calendar(void);

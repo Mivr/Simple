@@ -113,14 +113,14 @@ static void stage_extremes(uint64_t *state) {
     }
     staged.n_series = (uint32_t)next_random(state);
     staged.n_events = (uint32_t)next_random(state);
-    require(evtest_kit_preset(ask_bench_kit(), "venue.calendar", &staged, sizeof staged) == EVTEST_OK);
+    require(evtest_kit_preset(calendar_ask_bench_kit(), "venue.calendar", &staged, sizeof staged) == EVTEST_OK);
 }
 
 static void prepare(const uint8_t *data) {
     uint64_t state = 0;
     uint8_t stored = (uint8_t)(data[15] % (STORED_MAX + 1u));
     memcpy(&state, data + 24, sizeof state);
-    require(ask_bench_reset());
+    require(calendar_ask_bench_reset());
     for (uint8_t record = 0; record < stored; record++) {
         uint64_t choice = pick_of(&state, 5);
         if (choice < 2u) fold_brand(&state);
@@ -131,11 +131,11 @@ static void prepare(const uint8_t *data) {
 }
 
 static bool through_kit(const call_request *call, const sending *send, delivered *seen) {
-    evtest_rc sent = ask_bench_send(call, send->tail, send->tail_bytes, (send->flags & 2u) != 0u);
+    evtest_rc sent = calendar_ask_bench_send(call, send->tail, send->tail_bytes, (send->flags & 2u) != 0u);
     if (sent != EVTEST_OK) return false;
-    seen->count = ask_bench_outputs();
-    seen->kind = ask_bench_output_kind(0);
-    if (seen->count > 0u) require(ask_bench_output_payload(0, &seen->payload, &seen->bytes));
+    seen->count = calendar_ask_bench_outputs();
+    seen->kind = calendar_ask_bench_output_kind(0);
+    if (seen->count > 0u) require(calendar_ask_bench_output_payload(0, &seen->payload, &seen->bytes));
     return true;
 }
 
@@ -143,7 +143,7 @@ static void directly(const call_request *call, const sending *send, delivered *s
     ask_bench_scene scene = {.tail = send->tail, .tail_bytes = send->tail_bytes,
                              .scratch_bytes = sizeof(calendar_ask_scratch), .calendar = ask_bench_calendar()};
     direct_book.without_state = false;
-    ask_bench_direct(&scene, call, &direct_book);
+    calendar_ask_bench_direct(&scene, call, &direct_book);
     require(direct_book.commits == direct_book.reserves);
     seen->count = direct_book.commits;
     seen->kind = direct_book.reserved_kind;
@@ -194,12 +194,12 @@ static void run_structured(const uint8_t *data) {
     call_request prefix;
     delivered seen;
     sending send = {.tail = (const unsigned char *)json, .flags = data[0]};
-    model_choose(&call, data[1], data + 2);
-    send.tail_bytes = model_json(&call, json, sizeof json);
-    prefix = ask_bench_call(call.tool, send.tail_bytes);
+    calendar_ask_model_choose(&call, data[1], data + 2);
+    send.tail_bytes = calendar_ask_model_json(&call, json, sizeof json);
+    prefix = calendar_ask_bench_call(call.tool, send.tail_bytes);
     require(deliver(&prefix, &send, &seen));
     check_answered(&prefix, &seen);
-    model_expect_of(&call, &prefix, ask_bench_calendar(), &want);
+    calendar_ask_model_expect_of(&call, &prefix, ask_bench_calendar(), &want);
     require(seen.bytes == want.bytes && memcmp(seen.payload, want.payload, want.bytes) == 0);
 }
 
@@ -215,7 +215,7 @@ static void run_raw(const uint8_t *data, size_t size) {
     sending send = {.tail = data + HEADER_BYTES, .flags = data[0]};
     call_request call;
     send.tail_bytes = (uint32_t)(size - HEADER_BYTES < RAW_CAP ? size - HEADER_BYTES : RAW_CAP);
-    call = ask_bench_call((uint16_t)(data[1] % 4u), send.tail_bytes);
+    call = calendar_ask_bench_call((uint16_t)(data[1] % 4u), send.tail_bytes);
     if ((data[0] & 4u) != 0u) memcpy(&call, data + 16, 16);
     if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[2] | (data[3] << 8));
     if (!deliver(&call, &send, &seen)) return;

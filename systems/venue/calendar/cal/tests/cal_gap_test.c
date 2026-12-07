@@ -7,7 +7,7 @@
 enum { BOTH = CALENDAR_GAP_FROM_LOWEST | CALENDAR_GAP_TO_HIGHEST, TIME_SECONDS = 513 };
 
 static bool reset_with_events_and_series(unsigned count) {
-    if (!bench_open()) return false;
+    if (!cal_bench_open()) return false;
     for (unsigned number = 1; number <= count; number++) {
         calendar_put_event core = bench_core(number, 1000 + (int64_t)number, 5000, 1);
         if (!bench_seed_event(&core) || !bench_seed_series(number, "Invented Series")) return false;
@@ -18,7 +18,7 @@ static bool reset_with_events_and_series(unsigned count) {
 static bool removed_in_order(uint16_t kind, unsigned first, unsigned count) {
     if (bench_outputs() != count) return false;
     for (unsigned index = 0; index < count; index++) {
-        if (bench_kind(index) != kind || bench_removed_number(index) != first + index) return false;
+        if (cal_bench_kind(index) != kind || bench_removed_number(index) != first + index) return false;
     }
     return true;
 }
@@ -121,7 +121,7 @@ static void t_nine_inside_take_two_commands_lowest_first(ctest_t *test) {
 }
 
 static void t_event_gap_removes_drafts_too(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cal_bench_open());
     CHECK(test, bench_seed_text(CALENDAR_EVENT_NAMED, 3, "Draft Only"));
     CHECK(test, event_gap_removes(0, 0, BOTH, (removal){3, 1}));
     CHECK_EQ_U64(test, bench_calendar()->n_events, 0);
@@ -135,7 +135,7 @@ static bool gap_rejected(const calendar_drop_event_gap *gap, uint16_t kind) {
 static bool direct_gap_rejects(const calendar_drop_event_gap *gap, uint16_t kind) {
     const direct_sink *sink;
     direct_call call = {.kind = kind, .payload = gap, .payload_bytes = sizeof *gap, .calendar = bench_calendar()};
-    sink = direct_run(&call);
+    sink = cal_direct_run(&call);
     return sink->commits == 1 && sink->kinds[0] == CALENDAR_REJECTED &&
            sink->bytes[0][offsetof(calendar_rejected, reason)] == CALENDAR_REJECTED_BAD_TEXT &&
            memcmp(sink->bytes[0], gap->after, 16) == 0;
@@ -144,8 +144,8 @@ static bool direct_gap_rejects(const calendar_drop_event_gap *gap, uint16_t kind
 static void t_reserved_bytes_and_unknown_bounds_are_bad_text(ctest_t *test) {
     calendar_drop_event_gap plain = {.bounds = 0}, four = plain, high = plain, reserved = plain, eight = plain;
     CHECK(test, reset_with_events_and_series(5));
-    bench_id(plain.after, 0);
-    bench_id(plain.before, 9);
+    cal_bench_id(plain.after, 0);
+    cal_bench_id(plain.before, 9);
     four = high = reserved = eight = plain;
     four.bounds = 4 | CALENDAR_GAP_FROM_LOWEST;
     high.bounds = 0x80;
@@ -162,10 +162,10 @@ static void t_reserved_bytes_and_unknown_bounds_are_bad_text(ctest_t *test) {
 
 static void t_every_removal_copies_corr_and_time(ctest_t *test) {
     CHECK(test, reset_with_events_and_series(3));
-    bench_set_time(bench_seconds(TIME_SECONDS));
+    cal_bench_set_time(cal_bench_seconds(TIME_SECONDS));
     CHECK(test, event_gap_removes(0, 0, BOTH, (removal){1, 3}));
     for (uint32_t index = 0; index < bench_outputs(); index++) {
-        CHECK_EQ_I64(test, bench_time(index), bench_seconds(TIME_SECONDS));
+        CHECK_EQ_I64(test, cal_bench_time(index), cal_bench_seconds(TIME_SECONDS));
         CHECK(test, bench_cause(index) == bench_cause(0));
     }
 }

@@ -44,16 +44,16 @@ static void t_marking_done_without_a_note_submits_one_command(ctest_t *test) {
                  "1 | done | invoice unpaid | for invoice 31 | night - | amount 9.99 EUR | Invoice not paid | raised "
                  "2026-12-03 09:15 | done by Ana Petrova 2026-12-05 11:02\n"
                  "1 open notification left.\n");
-    CHECK_EQ_U64(test, alerts_open_count(view_bench_list()), 1);
+    CHECK_EQ_U64(test, alerts_open_count(notify_view_bench_list()), 1);
     CHECK(test, view_bench_close(2, VB_ANA, now_utc(), NULL));
     CHECK(test, strstr(mark(2, 0), "\n0 open notifications left.\n") != NULL);
 }
 
 static void t_a_long_note_goes_in_parts_and_is_shown_whole(ctest_t *test) {
     CHECK(test, open_two());
-    CHECK(test, view_bench_close(1, VB_ANA, now_utc(), view_bench_repeat("\xD1\x89", 80)));
+    CHECK(test, view_bench_close(1, VB_ANA, now_utc(), notify_view_bench_repeat("\xD1\x89", 80)));
     CHECK(test, strncmp(mark(1, 1), "Done: notification 1.\n", 22) == 0);
-    CHECK_EQ_U64(test, alerts_note(view_bench_list(), 1).len, 160);
+    CHECK_EQ_U64(test, alerts_note(notify_view_bench_list(), 1).len, 160);
     CHECK(test, strstr(view_bench_line(mark(1, 1), 1), " | note: \xD1\x89\xD1\x89\xD1\x89\xD1\x89") != NULL);
 }
 
@@ -89,7 +89,7 @@ static void t_a_full_note_pool_refuses_with_the_room_left(ctest_t *test) {
     CHECK_EQ_STR(test, refused(NOTIFY_REJECT_NOTES_FULL, 1),
                  "Refused: there is no room left for notes (131072 bytes free); mark it done without a note or with a "
                  "shorter one. Nothing changed.\n");
-    CHECK_EQ_U64(test, alerts_open_count(view_bench_list()), 2);
+    CHECK_EQ_U64(test, alerts_open_count(notify_view_bench_list()), 2);
 }
 
 static void t_the_real_reactor_refuses_a_note_larger_than_the_room(ctest_t *test) {
@@ -99,7 +99,7 @@ static void t_the_real_reactor_refuses_a_note_larger_than_the_room(ctest_t *test
         CHECK(test, view_bench_close_reserving(notification, 160));
     }
     CHECK(test, view_bench_close_reserving(822, 21));
-    CHECK_EQ_U64(test, alerts_note_room(view_bench_list()), 11);
+    CHECK_EQ_U64(test, alerts_note_room(notify_view_bench_list()), 11);
     CHECK_EQ_STR(test, refused(NOTIFY_REJECT_NOTES_FULL, 1),
                  "Refused: there is no room left for notes (11 bytes free); mark it done without a note or with a "
                  "shorter one. Nothing changed.\n");
@@ -114,13 +114,13 @@ static void t_other_rejections_give_their_code(ctest_t *test) {
     CHECK_EQ_STR(test, refused(NOTIFY_REJECT_UNKNOWN, 1), "Refused: the change is not valid (reason 2); nothing changed.\n");
     CHECK_EQ_STR(test, refused(NOTIFY_REJECT_BAD_FIELD, 1), "Refused: the change is not valid (reason 1); nothing changed.\n");
     CHECK_EQ_STR(test, refused(NOTIFY_REJECT_BAD_FIELD, 0), "Refused: the change is not valid (reason 1); nothing changed.\n");
-    CHECK_EQ_U64(test, alerts_open_count(view_bench_list()), 2);
+    CHECK_EQ_U64(test, alerts_open_count(notify_view_bench_list()), 2);
 }
 
 static void t_a_failed_submit_is_reported_as_not_marked(ctest_t *test) {
     CHECK(test, open_two());
     CHECK_EQ_STR(test, refused(0, 1), "Not marked: the change could not be recorded.\n");
-    CHECK_EQ_U64(test, alerts_open_count(view_bench_list()), 2);
+    CHECK_EQ_U64(test, alerts_open_count(notify_view_bench_list()), 2);
     CHECK(test, view_bench_close(1, VB_ANA, now_utc(), "called the supplier"));
     CHECK_EQ_STR(test, view_bench_line(mark(1, 1), 0), "Done: notification 1.");
 }
@@ -129,7 +129,7 @@ static void t_a_failed_note_part_submit_leaves_the_note_incomplete(ctest_t *test
     CHECK(test, open_two());
     CHECK(test, view_bench_close_incomplete(1, VB_ANA, now_utc(), 19));
     CHECK_EQ_STR(test, view_bench_line(mark(1, 1), 0), "Done: notification 1; the note was not saved completely.");
-    CHECK_EQ_U64(test, alerts_note(view_bench_list(), 1).len, 0);
+    CHECK_EQ_U64(test, alerts_note(notify_view_bench_list(), 1).len, 0);
 }
 
 CTEST_SUITE("notify_view_mark",

@@ -19,21 +19,21 @@ typedef struct rig_part {
     uint8_t last;
 } rig_part;
 
-extern const ev_application rig_application;
-extern const declare_table rig_standin_table;
-extern const char rig_standin_text[];
-extern const char rig_call_body[];
-extern const char rig_refuse_body[];
+extern const ev_application demo_front_rig_application;
+extern const declare_table demo_front_rig_standin_table;
+extern const char demo_front_rig_standin_text[];
+extern const char demo_front_rig_call_body[];
+extern const char demo_front_rig_refuse_body[];
 
-bool rig_open(void);
-void rig_close(void);
-evhost *rig_host(void);
-evhost_rc rig_run_idle(void);
-evhost_rc rig_push_call(uint64_t conn, const char *body);
-evhost_rc rig_push_tick(void);
-uint32_t rig_parts_of(uint64_t conn, uint32_t *last_count);
-uint32_t rig_answer_of(uint64_t conn, char *text, uint32_t room);
-const void *rig_state(uint16_t system, const char *selector);
-uint32_t rig_open_calls(void);
+bool demo_front_rig_open(void);
+void demo_front_rig_close(void);
+evhost *demo_front_rig_host(void);
+evhost_rc demo_front_rig_run_idle(void);
+evhost_rc demo_front_rig_push_call(uint64_t conn, const char *body);
+evhost_rc demo_front_rig_push_tick(void);
+uint32_t demo_front_rig_parts_of(uint64_t conn, uint32_t *last_count);
+uint32_t demo_front_rig_answer_of(uint64_t conn, char *text, uint32_t room);
+const void *demo_front_rig_state(uint16_t system, const char *selector);
+uint32_t demo_front_rig_open_calls(void);
 
 #endif

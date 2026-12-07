@@ -87,8 +87,8 @@ static void t_the_mark_done_example_is_exact_and_records_the_note(ctest_t *test)
     strcat(expected, marked_line);
     strcat(expected, "1 open notification left.\n");
     CHECK_EQ_STR(test, view_bench_ok(&marked), expected);
-    CHECK_EQ_U64(test, alerts_get(view_bench_list(), 12)->done_by, VB_BORIS);
-    CHECK_EQ_U64(test, alerts_note(view_bench_list(), 12).len, strlen(paid_note));
+    CHECK_EQ_U64(test, alerts_get(notify_view_bench_list(), 12)->done_by, VB_BORIS);
+    CHECK_EQ_U64(test, alerts_note(notify_view_bench_list(), 12).len, strlen(paid_note));
 }
 
 static void t_the_repeated_mark_done_example_is_exact_and_submits_nothing(ctest_t *test) {

@@ -185,7 +185,7 @@ static const model_tool model_tools[RESERVATIONS_TOOL_COUNT] = {
     {book_members, sizeof book_members / sizeof book_members[0]},
 };
 
-void model_choose(model_call *call, uint16_t tool, const uint8_t *selectors, uint8_t shape) {
+void reserve_ask_model_choose(model_call *call, uint16_t tool, const uint8_t *selectors, uint8_t shape) {
     const model_tool *chosen = &model_tools[tool % RESERVATIONS_TOOL_COUNT];
     call->tool = (uint16_t)(tool % RESERVATIONS_TOOL_COUNT);
     call->members = chosen->members;

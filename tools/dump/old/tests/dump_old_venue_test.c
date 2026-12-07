@@ -22,7 +22,7 @@ static ports_kfs_t files(void) {
 }
 
 static void start(void) {
-    fx_reset();
+    dump_old_fx_reset();
     simfs_init(&g_sim, g_store, simfs_storage_bytes(FILES, DATA), FILES, DATA);
 }
 
@@ -139,12 +139,12 @@ static void t_a_log_dump_equals_the_dump_of_the_folded_facts(ctest_t *test) {
     staff_seed();
     CHECK(test, fx_write_log(files()));
     CHECK_EQ_I64(test, run(), DUMP_OLD_OK);
-    lines = fx_line_count();
+    lines = dump_old_fx_line_count();
     memset(&g_report, 0, sizeof g_report);
     writer = fx_writer();
     dump_old_families(writer, DUMP_OLD_VENUE);
     CHECK_EQ_I64(test, dump_old_print(writer, &g_report), DUMP_OLD_OK);
-    CHECK_EQ_U64(test, fx_line_count(), 2 * lines);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 2 * lines);
     for (size_t index = 0; index < lines; index++) CHECK_EQ_STR(test, fx_line(index), fx_line(lines + index));
 }
 

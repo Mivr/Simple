@@ -39,8 +39,8 @@ static void t_the_book_and_the_reports_are_pinned(ctest_t *test) {
 
 static void t_the_module_opens_in_the_bench_with_its_book(ctest_t *test) {
     uint32_t bytes = 0;
-    CHECK(test, bench_open());
-    CHECK(test, evtest_state(&bench_kit()->bench, "books.book", &bytes) == bench_book());
+    CHECK(test, bankbook_bench_open());
+    CHECK(test, evtest_state(&bankbook_bench_kit()->bench, "books.book", &bytes) == bench_book());
     CHECK_EQ_U64(test, bytes, sizeof(bankbook_book));
     CHECK_EQ_U64(test, bench_book()->n_accounts, 0);
 }
@@ -67,7 +67,7 @@ static void t_lines_without_book_or_scratch_answer_broken(ctest_t *test) {
     books_answered_batch answered;
     books_line_result result;
     memset(&batch, 0, sizeof batch);
-    batch.head.call = bench_call();
+    batch.head.call = bankbook_bench_call();
     batch.head.statement = 1;
     batch.head.line_count = 2;
     bench_line(&batch.lines[0], bench_day("2026-10-03"), 100, 1);
@@ -86,10 +86,10 @@ static void t_lines_without_book_or_scratch_answer_broken(ctest_t *test) {
 
 static void t_kit_and_direct_runs_give_the_same_book(ctest_t *test) {
     static bankbook_book kit_book;
-    CHECK(test, bench_open());
+    CHECK(test, bankbook_bench_open());
     CHECK(test, bench_october());
     memcpy(&kit_book, bench_book(), sizeof kit_book);
-    CHECK(test, bench_open_direct());
+    CHECK(test, bankbook_bench_open_direct());
     CHECK(test, bench_october());
     CHECK(test, memcmp(&kit_book, bench_book(), sizeof kit_book) == 0);
 }

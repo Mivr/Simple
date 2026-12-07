@@ -24,11 +24,11 @@ static books_fiscal_device_set made(const char *label, const char *serial, uint8
 
 static bool open_with_bar_till(bool direct) {
     books_fiscal_device_set till = bar_till();
-    return (direct ? bench_open_direct() : bench_open()) && bench_add_device(&till);
+    return (direct ? fiscal_bench_open_direct() : fiscal_bench_open()) && bench_add_device(&till);
 }
 
 static uint8_t serial_device(const char *serial, int32_t day) {
-    const books_fiscal_device_set *found = fiscal_device_by_serial(bench_book(), core_str_from_cstr(serial), day);
+    const books_fiscal_device_set *found = fiscal_device_by_serial(fiscal_bench_book(), core_str_from_cstr(serial), day);
     return found == NULL ? 0 : found->device;
 }
 
@@ -40,11 +40,11 @@ static void t_new_devices_get_the_next_ids(ctest_t *test) {
     books_fiscal_device_set door = door_journal();
     CHECK(test, open_with_bar_till(false));
     CHECK_EQ_U64(test, outcome_of(&door), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bench_book()->n_devices, 2);
-    CHECK_EQ_U64(test, fiscal_device(bench_book(), 1)->device, 1);
-    CHECK_EQ_U64(test, fiscal_device(bench_book(), 2)->device, 2);
-    CHECK_EQ_U64(test, fiscal_device(bench_book(), 2)->mirror, BOOKS_MIRROR_NONE);
-    CHECK_EQ_U64(test, fiscal_device(bench_book(), 1)->pos_register, BENCH_POS_REGISTER);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_devices, 2);
+    CHECK_EQ_U64(test, fiscal_device(fiscal_bench_book(), 1)->device, 1);
+    CHECK_EQ_U64(test, fiscal_device(fiscal_bench_book(), 2)->device, 2);
+    CHECK_EQ_U64(test, fiscal_device(fiscal_bench_book(), 2)->mirror, BOOKS_MIRROR_NONE);
+    CHECK_EQ_U64(test, fiscal_device(fiscal_bench_book(), 1)->pos_register, BENCH_POS_REGISTER);
 }
 
 static void t_kinds_outside_their_sets_are_bad_fields(ctest_t *test) {
@@ -96,22 +96,22 @@ static void t_serial_and_memory_take_upper_case_letters_and_digits(ctest_t *test
     device.memory[0] = '-';
     CHECK_EQ_U64(test, outcome_of(&device), BOOKS_FISCAL_REJECT_BAD_FIELD);
     device = door_journal();
-    bench_text(device.memory, sizeof device.memory, &device.memory_len, "");
+    fiscal_bench_text(device.memory, sizeof device.memory, &device.memory_len, "");
     CHECK_EQ_U64(test, outcome_of(&device), BENCH_ACCEPTED);
 }
 
 static void t_labels_are_lower_case_starting_with_a_letter(ctest_t *test) {
     books_fiscal_device_set device = door_journal();
     CHECK(test, open_with_bar_till(false));
-    bench_text(device.label, sizeof device.label, &device.label_len, "1door");
+    fiscal_bench_text(device.label, sizeof device.label, &device.label_len, "1door");
     CHECK_EQ_U64(test, outcome_of(&device), BOOKS_FISCAL_REJECT_BAD_FIELD);
-    bench_text(device.label, sizeof device.label, &device.label_len, "Door");
+    fiscal_bench_text(device.label, sizeof device.label, &device.label_len, "Door");
     CHECK_EQ_U64(test, outcome_of(&device), BOOKS_FISCAL_REJECT_BAD_FIELD);
-    bench_text(device.label, sizeof device.label, &device.label_len, "door 1");
+    fiscal_bench_text(device.label, sizeof device.label, &device.label_len, "door 1");
     CHECK_EQ_U64(test, outcome_of(&device), BOOKS_FISCAL_REJECT_BAD_FIELD);
     device.label_len = 0;
     CHECK_EQ_U64(test, outcome_of(&device), BOOKS_FISCAL_REJECT_BAD_FIELD);
-    bench_text(device.label, sizeof device.label, &device.label_len, "door-journal-16c");
+    fiscal_bench_text(device.label, sizeof device.label, &device.label_len, "door-journal-16c");
     CHECK_EQ_U64(test, outcome_of(&device), BENCH_ACCEPTED);
 }
 
@@ -165,25 +165,25 @@ static void t_label_days_and_pos_register_can_change(ctest_t *test) {
     CHECK(test, open_with_bar_till(false));
     device.device = 1;
     CHECK_EQ_U64(test, outcome_of(&device), BENCH_NOTHING);
-    bench_text(device.label, sizeof device.label, &device.label_len, "bar-main");
+    fiscal_bench_text(device.label, sizeof device.label, &device.label_len, "bar-main");
     device.pos_register = 5;
-    device.to_day = bench_day("2026-12-31");
+    device.to_day = fiscal_bench_day("2026-12-31");
     CHECK_EQ_U64(test, outcome_of(&device), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bench_book()->n_devices, 1);
-    CHECK_EQ_U64(test, fiscal_device(bench_book(), 1)->pos_register, 5);
-    CHECK_EQ_I64(test, fiscal_device(bench_book(), 1)->to_day, bench_day("2026-12-31"));
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_devices, 1);
+    CHECK_EQ_U64(test, fiscal_device(fiscal_bench_book(), 1)->pos_register, 5);
+    CHECK_EQ_I64(test, fiscal_device(fiscal_bench_book(), 1)->to_day, fiscal_bench_day("2026-12-31"));
     CHECK_EQ_U64(test, outcome_of(&device), BENCH_NOTHING);
 }
 
 static void t_a_serial_in_use_on_overlapping_days_is_refused(ctest_t *test) {
     books_fiscal_device_set again = bar_till();
     CHECK(test, open_with_bar_till(false));
-    bench_text(again.label, sizeof again.label, &again.label_len, "bar-again");
+    fiscal_bench_text(again.label, sizeof again.label, &again.label_len, "bar-again");
     again.from_day = november();
     CHECK_EQ_U64(test, outcome_of(&again), BOOKS_FISCAL_REJECT_BAD_FIELD);
     again.register_kind = BOOKS_REGISTER_DOOR;
     CHECK_EQ_U64(test, outcome_of(&again), BOOKS_FISCAL_REJECT_BAD_FIELD);
-    CHECK_EQ_U64(test, bench_book()->n_devices, 1);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_devices, 1);
 }
 
 static void t_a_device_moved_to_another_register_has_two_records(ctest_t *test) {
@@ -194,17 +194,17 @@ static void t_a_device_moved_to_another_register_has_two_records(ctest_t *test) 
     old_record.device = 1;
     old_record.to_day = november() - 1;
     CHECK_EQ_U64(test, outcome_of(&old_record), BENCH_ACCEPTED);
-    bench_text(moved.label, sizeof moved.label, &moved.label_len, "door-2");
+    fiscal_bench_text(moved.label, sizeof moved.label, &moved.label_len, "door-2");
     moved.register_kind = BOOKS_REGISTER_DOOR;
     moved.from_day = november();
     CHECK_EQ_U64(test, outcome_of(&moved), BENCH_ACCEPTED);
     CHECK_EQ_U64(test, serial_device("XB000101", november() - 1), 1);
     CHECK_EQ_U64(test, serial_device("XB000101", november()), 2);
     CHECK_EQ_U64(test, serial_device("XB00010", november()), 0);
-    CHECK(test, fiscal_active(bench_book(), 1, october));
-    CHECK(test, !fiscal_active(bench_book(), 1, november()));
-    CHECK(test, !fiscal_active(bench_book(), 2, october));
-    CHECK(test, fiscal_active(bench_book(), 2, november()));
+    CHECK(test, fiscal_active(fiscal_bench_book(), 1, october));
+    CHECK(test, !fiscal_active(fiscal_bench_book(), 1, november()));
+    CHECK(test, !fiscal_active(fiscal_bench_book(), 2, october));
+    CHECK(test, fiscal_active(fiscal_bench_book(), 2, november()));
 }
 
 static void t_devices_replaced_mid_month_are_both_in_use(ctest_t *test) {
@@ -216,10 +216,10 @@ static void t_devices_replaced_mid_month_are_both_in_use(ctest_t *test) {
     retired.to_day = november() + 8;
     CHECK_EQ_U64(test, outcome_of(&retired), BENCH_ACCEPTED);
     CHECK_EQ_U64(test, outcome_of(&added), BENCH_ACCEPTED);
-    CHECK(test, fiscal_active(bench_book(), 1, november()));
-    CHECK(test, fiscal_active(bench_book(), 2, november()));
-    CHECK(test, !fiscal_active(bench_book(), 1, bench_month("2026-12")));
-    CHECK(test, !fiscal_active(bench_book(), 2, bench_month("2026-10")));
+    CHECK(test, fiscal_active(fiscal_bench_book(), 1, november()));
+    CHECK(test, fiscal_active(fiscal_bench_book(), 2, november()));
+    CHECK(test, !fiscal_active(fiscal_bench_book(), 1, bench_month("2026-12")));
+    CHECK(test, !fiscal_active(fiscal_bench_book(), 2, bench_month("2026-10")));
     CHECK_EQ_U64(test, serial_device("XB000101", november() + 8), 1);
     CHECK_EQ_U64(test, serial_device("XB000101", november() + 9), 0);
     CHECK_EQ_U64(test, serial_device("XB000102", november() + 15), 0);
@@ -241,7 +241,7 @@ static void t_a_ninth_device_finds_the_list_full(ctest_t *test) {
     first.device = 1;
     first.to_day = november();
     CHECK_EQ_U64(test, outcome_of(&first), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bench_book()->n_devices, FISCAL_DEVICES_CAP);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_devices, FISCAL_DEVICES_CAP);
 }
 
 static void t_a_refusal_names_the_command_device_and_reason(ctest_t *test) {
@@ -251,13 +251,13 @@ static void t_a_refusal_names_the_command_device_and_reason(ctest_t *test) {
     device.device = 1;
     device.vendor = BOOKS_VENDOR_DATECS;
     CHECK_EQ_U64(test, outcome_of(&device), BOOKS_FISCAL_REJECT_FIXED);
-    rejected = bench_rejected();
+    rejected = fiscal_bench_rejected();
     CHECK_EQ_U64(test, rejected.request, BOOKS_REQUEST_MONTHEND_SET_DEVICE);
     CHECK_EQ_U64(test, rejected.device, 1);
     CHECK_EQ_U64(test, rejected.reason, BOOKS_FISCAL_REJECT_FIXED);
     CHECK_EQ_U64(test, rejected.kind, 0);
     CHECK_EQ_I64(test, rejected.month_day, 0);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 1);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_rejected, 1);
 }
 
 static bool two_doors_added(void) {
@@ -277,11 +277,11 @@ static void t_five_devices_of_two_vendors_serve_two_registers(ctest_t *test) {
     CHECK(test, open_with_bar_till(false));
     CHECK(test, two_doors_added());
     CHECK(test, two_bars_added());
-    CHECK_EQ_U64(test, fiscal_devices(bench_book(), found, FISCAL_DEVICES_CAP), 5);
-    CHECK_EQ_U64(test, fiscal_devices(bench_book(), found, 2), 2);
+    CHECK_EQ_U64(test, fiscal_devices(fiscal_bench_book(), found, FISCAL_DEVICES_CAP), 5);
+    CHECK_EQ_U64(test, fiscal_devices(fiscal_bench_book(), found, 2), 2);
     CHECK_EQ_U64(test, found[1]->vendor, BOOKS_VENDOR_DATECS);
     CHECK_EQ_U64(test, found[0]->vendor, BOOKS_VENDOR_DAISY);
-    CHECK(test, fiscal_device(bench_book(), 6) == NULL);
+    CHECK(test, fiscal_device(fiscal_bench_book(), 6) == NULL);
 }
 
 CTEST_SUITE("fiscal_device",

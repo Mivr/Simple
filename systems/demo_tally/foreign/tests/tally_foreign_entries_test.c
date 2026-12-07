@@ -58,8 +58,8 @@ static void t_each_foreign_kind_resolves_to_the_library_entry(ctest_t *test) {
 static void t_foreign_kinds_are_not_the_front_kinds_of_the_same_entries(ctest_t *test) {
     CHECK(test, TALLY_FOREIGN_CALL_REQUEST_2 != MCP_CALL_REQUEST_2);
     CHECK(test, TALLY_FOREIGN_ENDPOINTS_VERDICT != MCP_ENDPOINTS_VERDICT);
-    CHECK(test, evcat_entry(&mcp_catalog, MCP_CALL_REQUEST_2) == tally_foreign.entries[0]);
-    CHECK(test, evcat_entry(&mcp_catalog, MCP_ENDPOINTS_VERDICT) == tally_foreign.entries[1]);
+    CHECK(test, evcat_entry(&demo_mcp_catalog, MCP_CALL_REQUEST_2) == tally_foreign.entries[0]);
+    CHECK(test, evcat_entry(&demo_mcp_catalog, MCP_ENDPOINTS_VERDICT) == tally_foreign.entries[1]);
 }
 
 static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {

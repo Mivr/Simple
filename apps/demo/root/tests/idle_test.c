@@ -49,7 +49,7 @@ static uint64_t records_of_a_start(ctest_t *test) {
     memset(&walk, 0, sizeof walk);
     CHECK(test, kit_serving(&demo_root_config));
     CHECK(test, kit_stopped());
-    CHECK(test, kit_records(sort, &walk));
+    CHECK(test, demo_root_kit_records(sort, &walk));
     CHECK_EQ_U64(test, walk.fetched, 1);
     return walk.index;
 }
@@ -60,7 +60,7 @@ static void t_an_idle_server_appends_only_ticks_and_hourly_fetches(ctest_t *test
     CHECK_EQ_I64(test, hostsim_run_for(&kit_sim, IDLE_MS), HOSTSIM_RUNNING);
     CHECK_EQ_I64(test, hostsim_idle_waits(&kit_sim), 0);
     CHECK(test, kit_stopped());
-    CHECK(test, kit_records(sort, &walk));
+    CHECK(test, demo_root_kit_records(sort, &walk));
     CHECK_EQ_U64(test, walk.others, 0);
     CHECK_EQ_U64(test, walk.fetched, 2);
     CHECK(test, walk.ticks >= 2u * (IDLE_MS / 1000u));

@@ -58,8 +58,8 @@ static void t_account_refuses_an_id_past_2_32_instead_of_wrapping(ctest_t *test)
     kit_table table = {KIT_REF, {.ref = argpick_account}, &any_id, NULL, rows, sizeof rows / sizeof rows[0]};
     CHECK_EQ_STR(test, kit_rows(&table), "");
     table.field = &account_field;
-    CHECK_EQ_STR(test, kit_run(&table, &rows[2]), "untouched");
-    CHECK_EQ_STR(test, kit_text(), account_text);
+    CHECK_EQ_STR(test, argpick_kit_run(&table, &rows[2]), "untouched");
+    CHECK_EQ_STR(test, argpick_kit_text(), account_text);
 }
 
 static void t_close_account_reads_one_to_three_digits_as_an_id(ctest_t *test) {

@@ -32,7 +32,7 @@ static void require(bool holds) {
 
 static evtest_rc fold_as(uint16_t kind, const void *payload, uint32_t length, bool stored) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = clock_us, .stored = stored};
-    return evtest_kit_fold(bench_kit(), &event);
+    return evtest_kit_fold(reply_bench_kit(), &event);
 }
 
 static uint32_t pack_pending(const uint8_t *bytes) {
@@ -62,7 +62,7 @@ static void prelude(const uint8_t *bytes) {
 }
 
 static void check_calls(void) {
-    const reply_calls *calls = bench_calls();
+    const reply_calls *calls = reply_bench_calls();
     for (uint32_t index = 0; index < REPLY_CALLS_MAX; index++) {
         const reply_call *call = &calls->calls[index];
         if (call->used == 0u) continue;
@@ -72,10 +72,10 @@ static void check_calls(void) {
 }
 
 static void check_refold(void) {
-    memcpy(&before, bench_calls(), sizeof before);
-    require(evtest_kit_refold(bench_kit()) == EVTEST_OK);
-    require(memcmp(&before, bench_calls(), sizeof before) == 0);
-    require(!evtest_kit_spoiled(bench_kit()));
+    memcpy(&before, reply_bench_calls(), sizeof before);
+    require(evtest_kit_refold(reply_bench_kit()) == EVTEST_OK);
+    require(memcmp(&before, reply_bench_calls(), sizeof before) == 0);
+    require(!evtest_kit_spoiled(reply_bench_kit()));
 }
 
 static void fold_op(const uint8_t *bytes) {
@@ -87,22 +87,23 @@ static void fold_op(const uint8_t *bytes) {
         (void)fold_as(BENCH_PENDING, packed, pack_pending(bytes), false);
         return;
     case 1:
-        require(bench_envelope(conn, BENCH_REQUEST_1 + bytes[2] % 2u) == EVTEST_OK);
+        require(reply_bench_envelope(conn, BENCH_REQUEST_1 + bytes[2] % 2u) == EVTEST_OK);
         return;
     case 2:
-        require(bench_ask(conn) == EVTEST_OK);
+        require(reply_bench_ask(conn) == EVTEST_OK);
         return;
     case 3:
         require(fold_as(BENCH_TICK, &tick, sizeof tick, false) == EVTEST_OK);
         return;
     case 4:
-        require(bench_refused(bytes[3] % 3u == 0u ? bench_calls()->calls[bytes[2] % REPLY_CALLS_MAX].envelope_seq : bytes[3], bytes[4]) == EVTEST_OK);
+        require(reply_bench_refused(bytes[3] % 3u == 0u ? reply_bench_calls()->calls[bytes[2] % REPLY_CALLS_MAX].envelope_seq : bytes[3],
+                bytes[4]) == EVTEST_OK);
         return;
     case 5:
         require(bench_closed(conn) == EVTEST_OK);
         return;
     default:
-        require(bench_send_last(conn) == EVTEST_OK);
+        require(reply_bench_send_last(conn) == EVTEST_OK);
         return;
     }
 }
@@ -115,7 +116,7 @@ static bool due(const reply_call *call, uint32_t missed) {
 static uint32_t check_answers(uint64_t *answered, uint32_t room) {
     bench_record record;
     uint32_t lasts = 0;
-    for (uint32_t nth = 0; bench_nth(BENCH_SEND, nth, &record); nth++) {
+    for (uint32_t nth = 0; reply_bench_nth(BENCH_SEND, nth, &record); nth++) {
         http_send send;
         memcpy(&send, record.payload, sizeof send);
         require(send.bytes <= REPLY_PART_BYTES && send.offset + send.bytes <= send.total);
@@ -180,29 +181,29 @@ static void check_reply_outputs(uint64_t conn) {
     require(lasts == sent);
     if (sent == 1u) require(answered[0] == conn);
     if (sent == 1u && flagged) {
-        uint32_t used = bench_answer(conn, answer, sizeof answer - 1u);
+        uint32_t used = reply_bench_answer(conn, answer, sizeof answer - 1u);
         answer[used] = '\0';
         require(strncmp(answer, "HTTP/1.1 500 ", 13) == 0);
     }
-    require(bench_count(BENCH_SEND) <= REPLY_PARTS_MAX);
+    require(reply_bench_count(BENCH_SEND) <= REPLY_PARTS_MAX);
 }
 
 static void deliver_tick(uint32_t missed) {
     clock_tick tick = {.missed = missed, .reserved = 0};
     evtest_event event = {.kind = BENCH_TICK, .len = sizeof tick, .payload = &tick, .time_us = clock_us, .stored = false};
-    memcpy(&prior, bench_calls(), sizeof prior);
-    require(evtest_kit_deliver(bench_kit(), &event) == EVTEST_OK);
+    memcpy(&prior, reply_bench_calls(), sizeof prior);
+    require(evtest_kit_deliver(reply_bench_kit(), &event) == EVTEST_OK);
     check_tick_outputs(missed);
-    require(evtest_kit_fold_delivery(bench_kit(), &event) == EVTEST_OK);
+    require(evtest_kit_fold_delivery(reply_bench_kit(), &event) == EVTEST_OK);
 }
 
 static void deliver_reply(const uint8_t *bytes, const uint8_t *rest, size_t rest_size) {
     evtest_event event = {.kind = BENCH_REPLY, .payload = packed, .time_us = clock_us, .stored = true};
     event.len = pack_reply(bytes, rest, rest_size);
-    memcpy(&prior, bench_calls(), sizeof prior);
-    require(evtest_kit_deliver(bench_kit(), &event) == EVTEST_OK);
+    memcpy(&prior, reply_bench_calls(), sizeof prior);
+    require(evtest_kit_deliver(reply_bench_kit(), &event) == EVTEST_OK);
     check_reply_outputs(conns[bytes[1] % PICKS]);
-    require(evtest_kit_fold_delivery(bench_kit(), &event) == EVTEST_OK);
+    require(evtest_kit_fold_delivery(reply_bench_kit(), &event) == EVTEST_OK);
 }
 
 static bool delivers(const uint8_t *data, size_t size) {
@@ -238,8 +239,8 @@ static void run_delivery(const uint8_t *data, size_t size, size_t offset) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t offset = 0;
-    clock_us = bench_t0;
-    require(opened ? bench_reset() : bench_open());
+    clock_us = reply_bench_t0;
+    require(opened ? reply_bench_reset() : reply_bench_open());
     opened = true;
     offset = run_ops(data, size, run_prelude(data, size));
     run_delivery(data, size, offset);

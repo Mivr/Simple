@@ -13,7 +13,7 @@ static unsigned char before[KIT_FILE_MAX];
 static unsigned char after[KIT_FILE_MAX];
 
 static evreplay_rc replay_with(const ev_application *application) {
-    evreplay_config config = kit_config(application);
+    evreplay_config config = evreplay_kit_config(application);
     return replay_kit_replay(&config, &report);
 }
 
@@ -53,9 +53,9 @@ static void t_a_poison_mark_does_not_stop_it(ctest_t *test) {
     CHECK_EQ_I64(test, replay_with(&replay_app), EVREPLAY_SAME);
     CHECK(test, kit_mark_exists());
     CHECK_EQ_U64(test, simfs_steps(replay_kit_fs()), steps);
-    CHECK(test, !kit_guard()->poisoned);
+    CHECK(test, !evreplay_kit_guard()->poisoned);
     CHECK(test, kit_model_fold(&model));
-    CHECK(test, kit_states_match(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
 }
 
 static void t_a_torn_tail_is_reported(ctest_t *test) {

@@ -23,7 +23,7 @@ static reservations_update update_of(unsigned resv, uint8_t fields) {
 static bool updated(const char *arguments, const reservations_update *request, const char *tail) {
     ask_bench_request expected = {.kind = RESERVATIONS_UPDATE, .fixed = request, .fixed_bytes = sizeof *request,
                                   .tail = tail};
-    return ask_bench_request_is(RESERVATIONS_TOOL_UPDATE, arguments, &expected);
+    return reserve_ask_bench_request_is(RESERVATIONS_TOOL_UPDATE, arguments, &expected);
 }
 
 static const char *update_call(char *json, unsigned resv, const char *key, const char *value) {
@@ -122,7 +122,7 @@ static void t_a_cancellation_is_requested_with_its_reason(ctest_t *test) {
     ask_bench_resv_id(request.reservation, 2);
     request.reason_bytes = 22;
     CHECK(test, ask_bench_seeded());
-    CHECK(test, ask_bench_request_is(RESERVATIONS_TOOL_CANCEL,
+    CHECK(test, reserve_ask_bench_request_is(RESERVATIONS_TOOL_CANCEL,
                                      "{\"reservation_id\":\"2b7e1516-28ae-4d2a-9f15-88094f3c4a02\","
                                      "\"reason\":\"Guest called to cancel\"}",
                                      &expected));
@@ -135,7 +135,7 @@ static void t_a_cancelled_reservation_can_be_asked_back(ctest_t *test) {
     ask_bench_resv_id(request.reservation, 3);
     CHECK(test, ask_bench_seeded());
     CHECK_EQ_I64(test, ask_bench_reservation(3, ASK_BENCH_WINTER, "booth-2", RESERVATIONS_STATUS_CANCELLED), EVTEST_OK);
-    CHECK(test, ask_bench_request_is(RESERVATIONS_TOOL_REINSTATE,
+    CHECK(test, reserve_ask_bench_request_is(RESERVATIONS_TOOL_REINSTATE,
                                      "{\"reservation_id\":\"2b7e1516-28ae-4d2a-9f15-88094f3c4a03\"}", &expected));
 }
 

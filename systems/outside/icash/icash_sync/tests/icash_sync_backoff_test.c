@@ -21,14 +21,14 @@ static bool start(uint16_t operation, uint32_t item) {
 
 static bool fail_at(uint8_t outcome, int64_t now_s) {
     icash_done done = bench_done(ICASH_ANSWER_NONE, 0, 0);
-    bench_at(now_s);
+    icash_sync_bench_at(now_s);
     return bench_finish(&done, outcome);
 }
 
 static bool end_with_note(uint8_t note, uint8_t outcome) {
     icash_done done = bench_done(ICASH_ANSWER_NONE, 0, 0);
-    icash_ended ended = bench_ending(note, outcome, &done);
-    return bench_ended(&ended);
+    icash_ended ended = icash_sync_bench_ending(note, outcome, &done);
+    return icash_sync_bench_ended(&ended);
 }
 
 static bool queue_one(uint32_t receipt) {
@@ -64,7 +64,7 @@ static void t_every_failing_outcome_backs_off_and_is_recorded(ctest_t *test) {
 }
 
 static void t_a_rate_limit_waits_for_its_retry_after(ctest_t *test) {
-    CHECK(test, bench_reset() && start(ICASH_OP_ITEMS, 0) && bench_limited(45));
+    CHECK(test, bench_reset() && start(ICASH_OP_ITEMS, 0) && icash_sync_bench_limited(45));
     CHECK_EQ_U64(test, retry_left(), 45);
     CHECK_EQ_U64(test, state()->limited_streak, 1);
     CHECK_EQ_U64(test, state()->fail_streak, 0);
@@ -77,8 +77,8 @@ static void t_a_rate_limit_without_retry_after_doubles_from_ten_seconds(ctest_t 
     bool all = true;
     CHECK(test, bench_reset());
     for (uint32_t index = 0; index < sizeof waits / sizeof waits[0]; index++) {
-        bench_at(BENCH_EVENING + (int64_t)index * 1000);
-        all = start(ICASH_OP_OPEN, 0) && bench_limited(0) && retry_left() == waits[index] && all;
+        icash_sync_bench_at(BENCH_EVENING + (int64_t)index * 1000);
+        all = start(ICASH_OP_OPEN, 0) && icash_sync_bench_limited(0) && retry_left() == waits[index] && all;
     }
     CHECK(test, all);
 }
@@ -88,9 +88,9 @@ static void t_a_retry_after_above_an_hour_is_cut_to_an_hour(ctest_t *test) {
     outcall_done answer;
     icash_ended ended;
     CHECK(test, bench_reset() && start(ICASH_OP_COMPLETED, 0));
-    answer = bench_outcall_done(OUTCALL_OUTCOME_LIMITED, &done);
+    answer = icash_sync_bench_outcall_done(OUTCALL_OUTCOME_LIMITED, &done);
     answer.retry_after_s = 50000;
-    CHECK_EQ_I64(test, bench_step(ICASH_OUTCALL_DONE, &answer, sizeof answer, true), EVTEST_OK);
+    CHECK_EQ_I64(test, icash_sync_bench_step(ICASH_OUTCALL_DONE, &answer, sizeof answer, true), EVTEST_OK);
     CHECK(test, bench_output(ICASH_ENDED, &ended, sizeof ended));
     CHECK_EQ_U64(test, ended.retry_after_s, OUTCALL_RETRY_AFTER_MAX);
     CHECK_EQ_U64(test, retry_left(), ICASH_SYNC_RETRY_AFTER_MAX_S);
@@ -98,8 +98,8 @@ static void t_a_retry_after_above_an_hour_is_cut_to_an_hour(ctest_t *test) {
 
 static void t_a_rate_limited_detail_pauses_details_only(ctest_t *test) {
     CHECK(test, bench_reset() && start(ICASH_OP_RECEIPT, 31));
-    bench_at(BENCH_EVENING + 5);
-    CHECK(test, bench_limited(300));
+    icash_sync_bench_at(BENCH_EVENING + 5);
+    CHECK(test, icash_sync_bench_limited(300));
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_PAUSE], 300);
     CHECK_EQ_U64(test, retry_left(), ICASH_SYNC_LIMITED_BASE_S);
     CHECK_EQ_U64(test, state()->limited_streak, 0);
@@ -108,15 +108,15 @@ static void t_a_rate_limited_detail_pauses_details_only(ctest_t *test) {
 static void t_a_rate_limited_detail_without_retry_after_waits_for_window(ctest_t *test) {
     static icash_sync_sync image;
     CHECK(test, bench_reset() && start(ICASH_OP_RECEIPT, 31));
-    bench_at(BENCH_EVENING + 100);
-    CHECK(test, bench_limited(0));
+    icash_sync_bench_at(BENCH_EVENING + 100);
+    CHECK(test, icash_sync_bench_limited(0));
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_PAUSE], ICASH_SYNC_DETAIL_WINDOW_S - 100);
     CHECK(test, start(ICASH_OP_RECEIPT, 31));
     image = *state();
     image.detail_window_utc = BENCH_EVENING - 3500;
     CHECK(test, bench_preset(&image));
-    bench_at(BENCH_EVENING + 200);
-    CHECK(test, bench_limited(0));
+    icash_sync_bench_at(BENCH_EVENING + 200);
+    CHECK(test, icash_sync_bench_limited(0));
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_PAUSE], ICASH_SYNC_DETAIL_PAUSE_S);
 }
 
@@ -141,8 +141,8 @@ static void t_an_add_that_surely_did_not_land_or_an_update_needs_no_pull(ctest_t
     CHECK(test, fail_at(OUTCALL_OUTCOME_UNAUTHORIZED, BENCH_EVENING));
     CHECK_EQ_U64(test, state()->pull_before_push, 0);
     CHECK(test, start(ICASH_OP_ADD, BENCH_CHANGE));
-    bench_at(BENCH_EVENING + 100);
-    CHECK(test, bench_limited(0));
+    icash_sync_bench_at(BENCH_EVENING + 100);
+    CHECK(test, icash_sync_bench_limited(0));
     CHECK_EQ_U64(test, state()->pull_before_push, 0);
     CHECK(test, start(ICASH_OP_UPDATE, BENCH_CHANGE));
     CHECK(test, fail_at(OUTCALL_OUTCOME_TIMEOUT, BENCH_EVENING + 200));
@@ -209,7 +209,7 @@ static void t_a_stale_push_changes_nothing_but_ends_the_call(ctest_t *test) {
 
 static bool finish_answer(uint8_t answer, uint8_t outcome, int64_t now_s) {
     icash_done done = bench_done(answer, 0, 0);
-    bench_at(now_s);
+    icash_sync_bench_at(now_s);
     return start(ICASH_OP_ITEMS, 0) && bench_finish(&done, outcome);
 }
 

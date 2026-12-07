@@ -15,7 +15,7 @@ typedef struct fuzz_record {
     uint32_t len;
 } fuzz_record;
 
-extern _Alignas(8) unsigned char fuzz_payload[FUZZ_PAYLOAD_CAP];
+extern _Alignas(8) unsigned char shifts_fuzz_payload[FUZZ_PAYLOAD_CAP];
 
 void fuzz_require(bool holds);
 void fuzz_outputs_of_kit(void);

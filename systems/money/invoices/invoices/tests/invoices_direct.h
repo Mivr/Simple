@@ -12,15 +12,15 @@ typedef struct direct_sink {
     bench_record record[BENCH_RECORDS];
 } direct_sink;
 
-void direct_reset(void);
+void invoices_direct_reset(void);
 money_invoices_slice *direct_invoices(void);
 const money_invoices_slice *direct_invoices_view(void);
 void direct_counters(uint32_t records, uint32_t ibans, uint32_t text_used);
-money_ledger_shared_ledger *direct_ledger(void);
-money_bank_bank *direct_bank(void);
+money_ledger_shared_ledger *invoices_direct_ledger(void);
+money_bank_bank *invoices_direct_bank(void);
 money_ledger_shared_ledger *direct_ledger_entries(void);
 money_bank_bank *direct_bank_requests(void);
-void direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink);
-bool direct_fold(const bench_record *record, int64_t time_us);
+void invoices_direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink);
+bool invoices_direct_fold(const bench_record *record, int64_t time_us);
 
 #endif

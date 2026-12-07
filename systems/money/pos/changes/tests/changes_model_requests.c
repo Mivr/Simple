@@ -108,14 +108,26 @@ static void add_plan(const items_menu *menu, const pos_request_add *add, model_p
 static void answer_products(const model_scene *scene, const pos_answered_products *seed) {
     pos_answered_products answered = *seed;
     answered.call = *scene->call;
-    model_push(scene->out, POS_ANSWERED_PRODUCTS, &answered, sizeof answered);
+    changes_model_push(scene->out, POS_ANSWERED_PRODUCTS, &answered, sizeof answered);
 }
 
-void model_add(const model_scene *scene, const pos_request_add *add) {
-    model_plan plan = {.evict = MODEL_NONE};
-    pos_answered_products answered = {.group = add->group, .tax_group = add->tax_group, .unit = add->unit};
+static void add_change(const model_scene *scene, const pos_request_add *add, const model_plan *plan) {
     pos_change_set set = {.rev = 1, .price_cents = add->price_cents, .group = add->group, .kind = POS_CHANGE_ADD, .mask = POS_FIELDS_ALL};
     pos_change_named named = {0};
+    if (plan->evict != MODEL_NONE) changes_model_push(scene->out, POS_ITEM_DROPPED, &(pos_key){.key = scene->menu->items[plan->evict].key}, sizeof(pos_key));
+    set.change = scene->menu->next_change == 0 ? 1u : scene->menu->next_change;
+    set.key = plan->key;
+    set.tax_group = plan->tax_group;
+    set.unit = plan->unit;
+    named.change = set.change;
+    memcpy(named.name, add->name, sizeof named.name);
+    changes_model_push(scene->out, POS_CHANGE_SET, &set, sizeof set);
+    changes_model_push(scene->out, POS_CHANGE_NAMED, &named, sizeof named);
+}
+
+void changes_model_add(const model_scene *scene, const pos_request_add *add) {
+    model_plan plan = {.evict = MODEL_NONE};
+    pos_answered_products answered = {.group = add->group, .tax_group = add->tax_group, .unit = add->unit};
     add_plan(scene->menu, add, &plan);
     if (plan.problem != 0) {
         model_rejection(scene, &(pos_rejected){.reason = (uint8_t)plan.problem, .other = plan.other});
@@ -125,15 +137,7 @@ void model_add(const model_scene *scene, const pos_request_add *add) {
         answer_products(scene, &answered);
         return;
     }
-    if (plan.evict != MODEL_NONE) model_push(scene->out, POS_ITEM_DROPPED, &(pos_key){.key = scene->menu->items[plan.evict].key}, sizeof(pos_key));
-    set.change = scene->menu->next_change == 0 ? 1u : scene->menu->next_change;
-    set.key = plan.key;
-    set.tax_group = plan.tax_group;
-    set.unit = plan.unit;
-    named.change = set.change;
-    memcpy(named.name, add->name, sizeof named.name);
-    model_push(scene->out, POS_CHANGE_SET, &set, sizeof set);
-    model_push(scene->out, POS_CHANGE_NAMED, &named, sizeof named);
+    add_change(scene, add, &plan);
     answered.outcome = POS_OUTCOME_CHANGED;
     answered.key = plan.key;
     answer_products(scene, &answered);

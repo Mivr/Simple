@@ -10,8 +10,8 @@
 #define FD0 20
 
 static void start_with(ctest_t *t, plis_t *p, uint32_t n) {
-    kit_reset();
-    CHECK(t, plis_init(p, &k_sys, &k_token));
+    posix_listen_kit_reset();
+    CHECK(t, plis_init(p, &posix_listen_k_sys, &k_token));
     uint16_t port = 0;
     CHECK_EQ_I64(t, plis_listen(p, &port), PLIS_OK);
     for (uint32_t i = 0; i < n; i++) {
@@ -40,9 +40,9 @@ static void t_wait_conn_results_map_the_seam_answer(ctest_t *t) {
 
 static void t_wait_conn_arguments_make_no_seam_call(ctest_t *t) {
     plis_t p;
-    kit_reset();
+    posix_listen_kit_reset();
     CHECK_EQ_I64(t, plis_wait_conn(NULL, 0, PLIS_READABLE, 10), PLIS_ARG);
-    CHECK(t, plis_init(&p, &k_sys, &k_token));
+    CHECK(t, plis_init(&p, &posix_listen_k_sys, &k_token));
     CHECK_EQ_I64(t, plis_wait_conn(&p, 0, PLIS_READABLE, 10), PLIS_ARG);
     start_with(t, &p, 1);
     CHECK_EQ_I64(t, plis_wait_conn(&p, 1, PLIS_READABLE, 10), PLIS_ARG);
@@ -71,7 +71,7 @@ static void t_wait_conn_passes_the_fd_of_that_connection_only(ctest_t *t) {
     KIT_SEQ(t, K_WAITFD, K_WAITFD);
     CHECK_EQ_I64(t, K.ev[0].a, FD0);
     CHECK_EQ_I64(t, K.ev[1].a, FD0 + 2);
-    CHECK_EQ_U64(t, kit_count(K_WAIT), 0);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_WAIT), 0);
 }
 
 static void t_wait_conn_passes_the_want_through(ctest_t *t) {
@@ -97,7 +97,7 @@ static void t_wait_conn_passes_the_timeout_through_and_changes_nothing(ctest_t *
     }
     K.nev = 0;
     CHECK(t, plis_is_listening(&p) && plis_conn_open(&p, 0) && plis_conn_open(&p, 1) && !plis_conn_open(&p, 2));
-    CHECK_EQ_U64(t, kit_count(K_CLOSE) + kit_count(K_ACCEPT) + kit_count(K_RECV) + kit_count(K_SEND), 0);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE) + posix_listen_kit_count(K_ACCEPT) + posix_listen_kit_count(K_RECV) + posix_listen_kit_count(K_SEND), 0);
 }
 
 CTEST_SUITE("posix_listen_waitconn",

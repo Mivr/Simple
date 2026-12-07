@@ -12,8 +12,8 @@ static uint32_t answers;
 static uint32_t foreign;
 
 static void tally_outputs(void) {
-    for (uint32_t index = 0; index < bench_count(); index++) {
-        uint16_t kind = bench_kind(index);
+    for (uint32_t index = 0; index < forecast_bench_count(); index++) {
+        uint16_t kind = forecast_bench_kind(index);
         if (kind == MONEY_FORECAST_SET) sets++;
         else if (kind == MONEY_FORECAST_REJECTED) rejections++;
         else if (kind == MONEY_ANSWERED_MONEY) answers++;
@@ -46,7 +46,7 @@ static void run_a_mixed_history(void) {
 }
 
 static void t_history_produces_the_expected_facts(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, forecast_bench_open());
     run_a_mixed_history();
     CHECK_EQ_U64(test, sets, 6);
     CHECK_EQ_U64(test, rejections, 3);
@@ -59,14 +59,14 @@ static void t_history_produces_the_expected_facts(ctest_t *test) {
 }
 
 static void t_replaying_the_log_rebuilds_the_same_table(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, forecast_bench_open());
     run_a_mixed_history();
-    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_refold(forecast_bench_kit()), EVTEST_OK);
     CHECK_EQ_MEM(test, bench_nights(), sizeof live, &live, sizeof live);
 }
 
 static void t_only_facts_and_answers_are_produced(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, forecast_bench_open());
     run_a_mixed_history();
     CHECK_EQ_U64(test, foreign, 0);
     CHECK_EQ_U64(test, sets + rejections + answers, 19);
@@ -74,7 +74,7 @@ static void t_only_facts_and_answers_are_produced(ctest_t *test) {
 
 static void t_a_put_through_the_step_folds_the_set_fact(ctest_t *test) {
     forecast_record put_record = bench_every_part(BENCH_NIGHT, BENCH_MADE);
-    CHECK(test, bench_open());
+    CHECK(test, forecast_bench_open());
     CHECK_EQ_I64(test, bench_put_at(&put_record, true), EVTEST_OK);
     CHECK_EQ_U64(test, bench_nights()->n_nights, 1);
     CHECK_EQ_I64(test, bench_nights()->record[0].made_utc, BENCH_MADE);
@@ -82,18 +82,18 @@ static void t_a_put_through_the_step_folds_the_set_fact(ctest_t *test) {
 
 static void t_an_identical_put_through_the_step_stores_nothing(ctest_t *test) {
     forecast_record put_record = bench_every_part(BENCH_NIGHT, BENCH_MADE);
-    CHECK(test, bench_open());
+    CHECK(test, forecast_bench_open());
     CHECK_EQ_I64(test, bench_put_at(&put_record, true), EVTEST_OK);
     put_record.made_utc = BENCH_MADE + 60;
     CHECK_EQ_I64(test, bench_put_at(&put_record, true), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(), 1);
-    CHECK_EQ_U64(test, bench_kind(0), MONEY_ANSWERED_MONEY);
+    CHECK_EQ_U64(test, forecast_bench_count(), 1);
+    CHECK_EQ_U64(test, forecast_bench_kind(0), MONEY_ANSWERED_MONEY);
     CHECK_EQ_I64(test, bench_nights()->record[0].made_utc, BENCH_MADE);
 }
 
 static void t_a_refusal_through_the_step_is_stored_and_counted(ctest_t *test) {
     forecast_record bad = bench_record(MONEY_NIGHT_MIN - 1, 5, BENCH_MADE);
-    CHECK(test, bench_open());
+    CHECK(test, forecast_bench_open());
     CHECK_EQ_I64(test, bench_put_at(&bad, true), EVTEST_OK);
     CHECK_EQ_U64(test, bench_nights()->n_rejected, 1);
     CHECK_EQ_U64(test, bench_nights()->n_nights, 0);

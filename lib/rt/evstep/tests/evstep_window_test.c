@@ -15,7 +15,7 @@ enum {
 static kit_walk walk;
 
 static lab_kit *wide_stray(ctest_t *test, uint16_t stray, bool check_states, evstep_rc expected) {
-    lab_kit *kit = kit_open(&wide_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&evstep_wide_application, EVWIRE_STRICT);
     probe_go order = expect_order(GO_STRAY, stray);
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     kit->engine.check_states = check_states;

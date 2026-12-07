@@ -74,7 +74,7 @@ const ev_application lab_application = {.name = "lab", .systems = lab_systems, .
 
 static const ev_system *const wide_systems[] = {&wide_system, &post_system};
 
-const ev_application wide_application = {.name = "wide", .systems = wide_systems, .system_count = 2,
+const ev_application evstep_wide_application = {.name = "wide", .systems = wide_systems, .system_count = 2,
                                          .routes = lab_routes, .route_count = 1};
 
 static const ev_system *const tight_systems[] = {&tight_system};

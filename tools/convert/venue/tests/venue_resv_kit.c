@@ -94,13 +94,13 @@ bool resv_kit_converted(void) {
 }
 
 const resv_book *resv_kit_book(void) {
-    return kit_state("reservations.book");
+    return convert_venue_kit_state("reservations.book");
 }
 
 uint16_t resv_kit_length(int index, uint8_t field) {
     reservations_core core;
     if (index < 0 || field < 1 || field > 5) return UINT16_MAX;
-    memcpy(&core, kit_records[index].copy, sizeof core);
+    memcpy(&core, convert_venue_kit_records[index].copy, sizeof core);
     if (field == 1) return core.name_bytes;
     if (field == 2) return core.phone_bytes;
     if (field == 3) return core.email_bytes;

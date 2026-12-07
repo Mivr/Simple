@@ -10,7 +10,7 @@ static const char unknown_id[] = "unknown product_id; list_products shows the id
 static const char unknown_category[] = "unknown category; list_categories shows them";
 
 static void open_menu(ctest_t *test) {
-    CHECK(test, ask_bench_reset());
+    CHECK(test, pos_ask_bench_reset());
     CHECK(test, ask_bench_menu_of_old_fixture());
 }
 
@@ -33,7 +33,7 @@ static void t_a_product_id_is_a_pos_id_or_new_and_a_key(ctest_t *test) {
     open_menu(test);
     for (size_t index = 0; index < sizeof refused / sizeof refused[0]; index++) {
         (void)snprintf(args, sizeof args, "{\"product_id\":%s}", refused[index]);
-        CHECK(test, ask_bench_refused(POS_TOOL_GET_PRODUCT_CHANGE, args, id_rule));
+        CHECK(test, pos_ask_bench_refused(POS_TOOL_GET_PRODUCT_CHANGE, args, id_rule));
     }
 }
 
@@ -42,9 +42,9 @@ static void t_every_product_id_form_finds_the_product(ctest_t *test) {
     CHECK(test, shows_key("{\"product_id\":17}", 1));
     CHECK(test, shows_key("{\"product_id\":\"17\"}", 1));
     CHECK(test, shows_key("{\"product_id\":\"new-1\"}", 1));
-    CHECK(test, ask_bench_refused(POS_TOOL_GET_PRODUCT_CHANGE, "{\"product_id\":4294967295}", unknown_id));
-    CHECK(test, ask_bench_refused(POS_TOOL_GET_PRODUCT_CHANGE, "{\"product_id\":\"new-4294967295\"}", unknown_id));
-    CHECK(test, ask_bench_refused(POS_TOOL_REMOVE_PRODUCT, "{\"product_id\":\"99\"}", unknown_id));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_GET_PRODUCT_CHANGE, "{\"product_id\":4294967295}", unknown_id));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_GET_PRODUCT_CHANGE, "{\"product_id\":\"new-4294967295\"}", unknown_id));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_REMOVE_PRODUCT, "{\"product_id\":\"99\"}", unknown_id));
 }
 
 static void t_a_category_is_found_by_folded_name_then_by_number(ctest_t *test) {
@@ -53,11 +53,11 @@ static void t_a_category_is_found_by_folded_name_then_by_number(ctest_t *test) {
     CHECK(test, lists_group("{\"category\":\"HOT DRINKS\"}", ASK_BENCH_HOT));
     CHECK(test, lists_group("{\"category\":\"7\"}", ASK_BENCH_HOT));
     CHECK(test, lists_group("{\"category\":\"вХОД\"}", ASK_BENCH_DOOR));
-    CHECK(test, ask_bench_refused(POS_TOOL_LIST_PRODUCTS, "{\"category\":\"Hot drinks \"}", unknown_category));
-    CHECK(test, ask_bench_refused(POS_TOOL_LIST_PRODUCTS, "{\"category\":\"8\"}", unknown_category));
-    CHECK(test, ask_bench_refused(POS_TOOL_LIST_PRODUCTS, "{\"category\":\"0\"}", unknown_category));
-    CHECK(test, ask_bench_refused(POS_TOOL_LIST_PRODUCTS, "{\"category\":\"12345678901\"}", unknown_category));
-    CHECK(test, ask_bench_refused(POS_TOOL_LIST_PRODUCTS, "{\"category\":7}", "category must be a string"));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_LIST_PRODUCTS, "{\"category\":\"Hot drinks \"}", unknown_category));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_LIST_PRODUCTS, "{\"category\":\"8\"}", unknown_category));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_LIST_PRODUCTS, "{\"category\":\"0\"}", unknown_category));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_LIST_PRODUCTS, "{\"category\":\"12345678901\"}", unknown_category));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_LIST_PRODUCTS, "{\"category\":7}", "category must be a string"));
 }
 
 static void t_a_category_named_like_a_number_wins_over_the_number(ctest_t *test) {
@@ -82,7 +82,7 @@ static void t_a_category_is_named_by_name_then_new_key_then_number(ctest_t *test
     CHECK(test, lists_group("{\"category\":\"new-1\"}", POS_GROUP_LOCAL + 1u));
     for (size_t index = 0; index < sizeof unknown / sizeof unknown[0]; index++) {
         (void)snprintf(args, sizeof args, "{\"category\":\"%s\"}", unknown[index]);
-        CHECK(test, ask_bench_refused(POS_TOOL_LIST_PRODUCTS, args, unknown_category));
+        CHECK(test, pos_ask_bench_refused(POS_TOOL_LIST_PRODUCTS, args, unknown_category));
     }
 }
 
@@ -91,13 +91,13 @@ static void t_a_local_group_number_is_not_a_category_number(ctest_t *test) {
     open_menu(test);
     CHECK(test, ask_bench_category_add(1, 1, "Лятно меню"));
     (void)snprintf(args, sizeof args, "{\"category\":\"%u\"}", (unsigned)(POS_GROUP_LOCAL + 1u));
-    CHECK(test, ask_bench_refused(POS_TOOL_LIST_PRODUCTS, args, unknown_category));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_LIST_PRODUCTS, args, unknown_category));
 }
 
 static void t_a_gone_category_is_found_by_number_but_not_by_name(ctest_t *test) {
     open_menu(test);
     CHECK(test, ask_bench_category_gone(ASK_BENCH_SPECIALS));
-    CHECK(test, ask_bench_refused(POS_TOOL_LIST_PRODUCTS, "{\"category\":\"Specials\"}", unknown_category));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_LIST_PRODUCTS, "{\"category\":\"Specials\"}", unknown_category));
     CHECK(test, lists_group("{\"category\":\"15\"}", ASK_BENCH_SPECIALS));
 }
 

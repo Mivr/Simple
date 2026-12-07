@@ -23,7 +23,7 @@ static void model_state_word(model_buffer *buffer, uint8_t item, uint8_t state) 
 }
 
 static void model_local_date(model_buffer *buffer, int64_t utc) {
-    model_date(buffer, eutime_local_day(utc, OFFSET_SECONDS));
+    view_status_model_date(buffer, eutime_local_day(utc, OFFSET_SECONDS));
 }
 
 static void model_confirmed(model_buffer *buffer, const model_frame *frame, uint8_t item) {
@@ -90,7 +90,7 @@ static void model_item_end(model_buffer *buffer, const model_frame *frame, uint8
     bool waiting = model_waiting(held->state);
     if (waiting) {
         model_text(buffer, " (target ");
-        model_date(buffer, held->target_day);
+        view_status_model_date(buffer, held->target_day);
         model_text(buffer, ")");
     }
     model_text(buffer, ".");

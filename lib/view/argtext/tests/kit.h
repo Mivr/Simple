@@ -38,10 +38,10 @@ typedef struct kit_number_table {
     size_t count;
 } kit_number_table;
 
-args_reader *kit_open(const char *json);
+args_reader *argtext_kit_open(const char *json);
 const char *kit_text(void);
 const char *kit_filled(const char *name, char fill, size_t count);
-const char *kit_rows(const kit_table *table);
+const char *argtext_kit_rows(const kit_table *table);
 const char *kit_number_rows(const kit_number_table *table);
 
 #endif

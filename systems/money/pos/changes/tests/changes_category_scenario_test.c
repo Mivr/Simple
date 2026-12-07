@@ -14,7 +14,7 @@ static unsigned list_with_new(uint32_t group, const char *name) {
 }
 
 static unsigned add_product_into(uint32_t group, const char *name) {
-    pos_request_add add = bench_add(name, 450, group);
+    pos_request_add add = changes_bench_add(name, 450, group);
     add.tax_group = BENCH_TAX;
     add.unit = BENCH_UNIT;
     return bench_request_add(&add);
@@ -82,7 +82,7 @@ static void t_a_product_added_into_a_waiting_category_is_pushed_after_it(ctest_t
     CHECK_EQ_U64(test, bench_category_done(1, 1, BENCH_NEW_ID), 1);
     CHECK_EQ_U64(test, bench_change(5)->group, BENCH_NEW_ID);
     CHECK_EQ_U64(test, bench_change(5)->kind, POS_CHANGE_ADD);
-    CHECK_EQ_U64(test, bench_done(1, 1, 60), 1);
+    CHECK_EQ_U64(test, changes_bench_done(1, 1, 60), 1);
     CHECK_EQ_U64(test, bench_view(5)->groups[0], BENCH_NEW_ID);
     CHECK_EQ_U64(test, bench_view(5)->sync, ITEMS_SYNC_ON_POS);
     CHECK_EQ_U64(test, list_with_new(BENCH_NEW_ID, "Ядки"), 1);
@@ -107,13 +107,13 @@ static void t_a_category_gone_from_the_list_ends_its_waiting_change(ctest_t *tes
 
 static void t_item_pages_no_longer_overwrite_names_from_the_list(ctest_t *test) {
     CHECK(test, bench_open_listed());
-    CHECK_EQ_U64(test, bench_put_group(BENCH_HOT, "Топли"), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
-    CHECK(test, bench_is(items_group_name(bench_menu(), BENCH_HOT), "Hot drinks"));
+    CHECK_EQ_U64(test, changes_bench_put_group(BENCH_HOT, "Топли"), EVTEST_OK);
+    CHECK_EQ_U64(test, changes_bench_outputs(), 0);
+    CHECK(test, changes_bench_is(items_group_name(bench_menu(), BENCH_HOT), "Hot drinks"));
     CHECK_EQ_U64(test, bench_list_row(BENCH_HOT, BENCH_COCKTAILS, BENCH_ORDER_HOT, "Топли"), 1);
-    CHECK_EQ_U64(test, bench_put_group(BENCH_HOT, "Hot drinks"), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
-    CHECK(test, bench_is(items_group_name(bench_menu(), BENCH_HOT), "Топли"));
+    CHECK_EQ_U64(test, changes_bench_put_group(BENCH_HOT, "Hot drinks"), EVTEST_OK);
+    CHECK_EQ_U64(test, changes_bench_outputs(), 0);
+    CHECK(test, changes_bench_is(items_group_name(bench_menu(), BENCH_HOT), "Топли"));
 }
 
 static void every_new_command(void) {
@@ -144,7 +144,7 @@ static void t_replaying_a_category_session_rebuilds_the_same_state(ctest_t *test
     CHECK_EQ_U64(test, bench_category(BENCH_NEW_ID)->flags, POS_CATEGORY_FLAG_LISTED | POS_CATEGORY_FLAG_GONE);
     CHECK_EQ_U64(test, bench_category(BENCH_SOFT)->flags, POS_CATEGORY_FLAG_LISTED | POS_CATEGORY_FLAG_GONE);
     memcpy(&before, bench_menu(), sizeof before);
-    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_refold(changes_bench_kit()), EVTEST_OK);
     CHECK_EQ_MEM(test, bench_menu(), sizeof before, &before, sizeof before);
 }
 

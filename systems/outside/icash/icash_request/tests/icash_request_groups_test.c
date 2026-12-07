@@ -15,11 +15,11 @@ static bool built_as(uint16_t operation, const icash_arg *arg, const char *metho
 }
 
 static bool refused(uint16_t operation, const icash_arg *arg) {
-    return bench_session_open() && bench_go(operation, arg) == EVTEST_OK && bench_refused();
+    return bench_session_open() && icash_request_bench_go(operation, arg) == EVTEST_OK && icash_request_bench_refused();
 }
 
 static bool open_listed(void) {
-    return bench_open() && fx_group(FX_DRINKS, "Напитки", -3, 0) && fx_group(FX_COFFEE, "Кафе", 4, 0);
+    return icash_request_bench_open() && fx_group(FX_DRINKS, "Напитки", -3, 0) && fx_group(FX_COFFEE, "Кафе", 4, 0);
 }
 
 static bool add_category(uint32_t change, const char *name, uint16_t order, uint8_t mask) {
@@ -34,10 +34,10 @@ static bool change_category(uint32_t change, uint32_t group, const char *name, u
 }
 
 static void t_group_list_page_sorts_by_id_and_pages_by_offset(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     const char *first[] = {fx_head, fx_ses, "&sort=SaleItemGroupID&order=ASC&offset=0&count=100", NULL};
     const char *second[] = {fx_head, fx_ses, "&sort=SaleItemGroupID&order=ASC&offset=100&count=100", NULL};
-    CHECK(test, bench_open());
+    CHECK(test, icash_request_bench_open());
     CHECK(test, built_as(ICASH_OP_GROUPS, &arg, "get-sale-item-groups", first));
     arg.offset = 100;
     arg.prev_id = 77;
@@ -91,7 +91,7 @@ static void t_a_merged_change_sends_every_requested_value_at_its_rev(ctest_t *te
 
 static void t_without_a_waiting_category_a_group_write_is_refused(ctest_t *test) {
     icash_arg arg = fx_push_arg(1, 1, 0);
-    CHECK(test, bench_open());
+    CHECK(test, icash_request_bench_open());
     CHECK(test, refused(ICASH_OP_GROUP_ADD, &arg));
     arg.group = FX_DRINKS;
     CHECK(test, refused(ICASH_OP_GROUP_UPDATE, &arg));
@@ -113,8 +113,8 @@ static void t_an_update_of_a_category_the_list_has_not_described_is_refused(ctes
     pos_group named = {.group = FX_DRINKS};
     icash_arg arg = fx_push_arg(2, 1, FX_DRINKS);
     memcpy(named.name, "Напитки", strlen("Напитки"));
-    CHECK(test, bench_open());
-    CHECK(test, bench_fold(OUTSIDE_FOREIGN_POS_GROUP_SET, &named, sizeof named) == EVTEST_OK);
+    CHECK(test, icash_request_bench_open());
+    CHECK(test, icash_request_bench_fold(OUTSIDE_FOREIGN_POS_GROUP_SET, &named, sizeof named) == EVTEST_OK);
     CHECK(test, change_category(2, FX_DRINKS, "Коктейли", 0));
     CHECK(test, refused(ICASH_OP_GROUP_UPDATE, &arg));
     CHECK(test, fx_group(FX_DRINKS, "Напитки", 2, 0));
@@ -161,7 +161,7 @@ static void t_the_op_must_match_the_kind_and_the_group(ctest_t *test) {
 static void t_an_update_of_a_group_id_above_the_max_is_refused(ctest_t *test) {
     uint32_t above = (uint32_t)ICASH_REQUEST_GROUP_ID_MAX + 1u;
     icash_arg arg = fx_push_arg(2, 1, above);
-    CHECK(test, bench_open() && fx_group(above, "Напитки", 2, 0) && change_category(2, above, "Коктейли", 0));
+    CHECK(test, icash_request_bench_open() && fx_group(above, "Напитки", 2, 0) && change_category(2, above, "Коктейли", 0));
     CHECK(test, refused(ICASH_OP_GROUP_UPDATE, &arg));
     arg = fx_push_arg(3, 1, FX_DRINKS);
     CHECK(test, fx_group(FX_DRINKS, "Кафе", 4, 0) && change_category(3, FX_DRINKS, "Коктейли", 0));
@@ -178,7 +178,7 @@ static void t_a_product_for_a_local_category_waits_for_the_category_id(ctest_t *
     memcpy(named.name, "Тоник", strlen("Тоник"));
     CHECK(test, open_listed() && add_category(1, "Шотове", 0, POS_CATEGORY_FIELD_NAME));
     CHECK(test, fx_add_in(3, TONIC_KEY, 300, POS_GROUP_LOCAL + LOCAL_SHOTS) == 3);
-    CHECK(test, bench_fold(OUTSIDE_FOREIGN_POS_CHANGE_NAMED, &named, sizeof named) == EVTEST_OK);
+    CHECK(test, icash_request_bench_fold(OUTSIDE_FOREIGN_POS_CHANGE_NAMED, &named, sizeof named) == EVTEST_OK);
     CHECK(test, refused(ICASH_OP_ADD, &arg));
     CHECK(test, fx_category_done(1, POS_GROUP_LOCAL + LOCAL_SHOTS, FX_NEW_GROUP));
     CHECK(test, built_as(ICASH_OP_ADD, &arg, "add-sale-item", parts));

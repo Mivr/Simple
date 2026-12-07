@@ -20,16 +20,16 @@ typedef struct direct_output {
     const unsigned char *payload;
 } direct_output;
 
-void direct_open(void);
+void icash_request_direct_open(void);
 icash_request_session *direct_session(void);
-const outside_money_money *direct_money(void);
+const outside_money_money *icash_request_direct_money(void);
 void direct_set_money(const outside_money_money *money);
 void direct_fold_money(uint16_t kind, const void *payload, uint32_t length);
 void direct_fold_session(uint16_t kind, const void *payload, uint32_t length);
-bool direct_go(const outcall_go *outgoing, const direct_setup *setup);
+bool icash_request_direct_go(const outcall_go *outgoing, const direct_setup *setup);
 uint32_t direct_outputs(void);
 direct_output direct_output_at(uint32_t index);
-bool direct_refused(void);
-bool direct_sent(bench_sent *sent);
+bool icash_request_direct_refused(void);
+bool icash_request_direct_sent(bench_sent *sent);
 
 #endif

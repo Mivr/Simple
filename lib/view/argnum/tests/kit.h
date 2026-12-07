@@ -32,11 +32,11 @@ typedef struct kit_small_table {
 
 static const int64_t kit_untouched = 777;
 
-args_reader *kit_open(const char *json);
-const char *kit_text(void);
+args_reader *argnum_kit_open(const char *json);
+const char *argnum_kit_text(void);
 const char *kit_amount_rows(const kit_amount_table *table);
 const char *kit_small_rows(const kit_small_table *table);
-const char *kit_member(const char *name, const char *value);
+const char *argnum_kit_member(const char *name, const char *value);
 const char *kit_amount_reads(kit_amount_reader read, const args_field *field, const char *value, int64_t expected);
 const char *kit_amount_refuses(kit_amount_reader read, const args_field *field, const char *value);
 

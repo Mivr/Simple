@@ -50,7 +50,7 @@ static void t_a_row_a_verdict_cannot_name_is_never_sent(ctest_t *test) {
     CHECK(test, bench_begin(BENCH_HUGE));
     accept_sent(test);
     for (uint32_t round = 0; round < ROUND_MAX; round++) {
-        CHECK_EQ_I64(test, bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
+        CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
         accept_sent(test);
     }
     CHECK_EQ_U64(test, count_seen(), EXPECTED_ROWS);
@@ -64,9 +64,9 @@ static void t_a_row_a_verdict_cannot_name_is_never_sent(ctest_t *test) {
 static void t_an_own_outside_the_ranges_sends_nothing(ctest_t *test) {
     const call_address owns[] = {{0, 0}, {0, 1}, {1, 0}, {17, 1}, {1, 6}, {UINT16_MAX, UINT16_MAX}, {17, 6}};
     for (uint32_t pick = 0; pick < sizeof owns / sizeof owns[0]; pick++) {
-        CHECK(test, bench_open(BENCH_FRONT, owns[pick]));
-        CHECK_EQ_I64(test, bench_start(1), EVTEST_OK);
-        CHECK_EQ_U64(test, bench_outputs(), 0);
+        CHECK(test, declare_bench_open(BENCH_FRONT, owns[pick]));
+        CHECK_EQ_I64(test, declare_bench_start(1), EVTEST_OK);
+        CHECK_EQ_U64(test, declare_bench_outputs(), 0);
         CHECK(test, bench_silent(WAIT_SILENT));
     }
 }
@@ -74,8 +74,8 @@ static void t_an_own_outside_the_ranges_sends_nothing(ctest_t *test) {
 static void t_the_corners_of_the_ranges_are_still_sent(ctest_t *test) {
     const call_address owns[] = {{1, 1}, {16, 5}, {1, 5}, {16, 1}};
     for (uint32_t pick = 0; pick < sizeof owns / sizeof owns[0]; pick++) {
-        CHECK(test, bench_open(BENCH_SMALL, owns[pick]));
-        CHECK_EQ_I64(test, bench_start(1), EVTEST_OK);
+        CHECK(test, declare_bench_open(BENCH_SMALL, owns[pick]));
+        CHECK_EQ_I64(test, declare_bench_start(1), EVTEST_OK);
         CHECK_EQ_U64(test, bench_sent(), 3);
     }
 }

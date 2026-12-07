@@ -26,7 +26,7 @@ static void check_refused(ctest_t *test, const char *text) {
     CHECK_EQ_I64(test, kit_run_serve(serve_words, 6), ROOT_EXIT_FAILED);
     strcat(line, text);
     CHECK(test, kit_said_error(line));
-    CHECK_EQ_U64(test, hostsim_line_count(&kit_sim), 1);
+    CHECK_EQ_U64(test, hostsim_line_count(&clubd_kit_sim), 1);
     CHECK(test, !kit_data_has("events.raw"));
 }
 

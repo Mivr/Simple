@@ -6,7 +6,7 @@
 
 enum { KIND_LAST = 4, CURRENCY_LAST = 999, IBAN_KINDS_VALID = 2, RANGE_DAYS = 400 };
 
-void model_reset(model_book *book) {
+void bankbook_model_reset(model_book *book) {
     memset(book, 0, sizeof *book);
 }
 
@@ -14,7 +14,7 @@ bool model_day_ok(int32_t day) {
     return day >= BOOKS_DAY_MIN && day <= BOOKS_DAY_MAX;
 }
 
-bool model_active(const model_account *account, int32_t day) {
+bool bankbook_model_active(const model_account *account, int32_t day) {
     if (day < account->opened_day) return false;
     return account->closed_day == 0 || day <= account->closed_day;
 }
@@ -63,11 +63,11 @@ static bool days_kept(const model_book *book, uint32_t account, const model_acco
     for (uint32_t index = 0; index < book->n_statements; index++) {
         const model_statement *statement = &book->statements[index];
         if (statement->account != account) continue;
-        if (!model_active(command, statement->from_day) || !model_active(command, statement->to_day)) return false;
+        if (!bankbook_model_active(command, statement->from_day) || !bankbook_model_active(command, statement->to_day)) return false;
     }
     for (uint32_t index = 0; index < book->n_lines; index++) {
         const model_line *line = &book->lines[index];
-        if (line->account == account && !model_active(command, line->booked_day)) return false;
+        if (line->account == account && !bankbook_model_active(command, line->booked_day)) return false;
     }
     return true;
 }
@@ -119,7 +119,7 @@ static uint8_t add_problem(const model_book *book, const model_account *command)
     return label_owner(book, command->label) != 0u ? BOOKS_BANKBOOK_REJECT_BAD_FIELD : BANKBOOK_VALID;
 }
 
-model_answer model_put_account(model_book *book, const books_set_account *request, const model_account_side *side) {
+model_answer bankbook_model_put_account(model_book *book, const books_set_account *request, const model_account_side *side) {
     model_account command = {.kind = request->kind, .currency = request->currency, .opened_day = request->opened_day,
                              .closed_day = request->closed_day, .label = side->label, .iban = side->iban};
     uint8_t problem;
@@ -149,7 +149,7 @@ static bool range_ok(const books_submit_statement *request) {
 static uint8_t days_and_amounts(const model_book *book, const books_submit_statement *request) {
     const model_account *account = &book->accounts[request->account - 1u];
     if (!range_ok(request)) return BOOKS_BANKBOOK_REJECT_BAD_DATE;
-    if (!model_active(account, request->from_day) || !model_active(account, request->to_day)) {
+    if (!bankbook_model_active(account, request->from_day) || !bankbook_model_active(account, request->to_day)) {
         return BOOKS_BANKBOOK_REJECT_NOT_ACTIVE;
     }
     if (!within(request->opening_cents, BANKBOOK_BALANCE_MAX_CENTS) ||
@@ -196,12 +196,12 @@ model_answer model_put_statement(model_book *book, const books_submit_statement 
     return answer_of(book, problem);
 }
 
-void model_close(model_book *book, int32_t month) {
+void bankbook_model_close(model_book *book, int32_t month) {
     if (month == 0 || eutime_month_first(month) != month || model_month_closed(book, month)) return;
     if (book->n_closed < MODEL_MONTHS) book->closed[book->n_closed++] = month;
 }
 
-void model_reopen(model_book *book, int32_t month) {
+void bankbook_model_reopen(model_book *book, int32_t month) {
     for (uint32_t index = 0; index < book->n_closed; index++) {
         if (book->closed[index] != month) continue;
         book->closed[index] = book->closed[book->n_closed - 1u];

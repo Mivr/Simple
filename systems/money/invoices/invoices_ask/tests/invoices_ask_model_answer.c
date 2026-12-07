@@ -48,16 +48,16 @@ static void answer_file(const model_run *run, model_expect *want) {
                                   .path_len = (uint16_t)strlen(run->seen[1]->text),
                                   .drive_id_len = (uint16_t)strlen(run->seen[0]->text)};
     checksum_of(run->seen[2]->text, fixed.checksum);
-    model_put(want, INVOICES_SUBMIT_FILE, &fixed, sizeof fixed);
-    model_append(want, run->seen[1]->text, fixed.path_len);
-    model_append(want, run->seen[0]->text, fixed.drive_id_len);
+    invoices_ask_model_put(want, INVOICES_SUBMIT_FILE, &fixed, sizeof fixed);
+    invoices_ask_model_append(want, run->seen[1]->text, fixed.path_len);
+    invoices_ask_model_append(want, run->seen[0]->text, fixed.drive_id_len);
 }
 
 static void answer_waiting(const model_run *run, model_expect *want) {
     invoices_answered_files fixed = {.call = *run->prefix, .offset = (uint32_t)number_or(run->seen[1], 0),
                                      .outcome = INVOICES_OUTCOME_READ,
                                      .include_unreadable = (uint8_t)number_or(run->seen[0], 0)};
-    model_put(want, INVOICES_ANSWERED_FILES, &fixed, sizeof fixed);
+    invoices_ask_model_put(want, INVOICES_ANSWERED_FILES, &fixed, sizeof fixed);
 }
 
 static void confidence_of(uint32_t packed, uint8_t confidence[INVOICES_FIELDS]) {
@@ -94,11 +94,11 @@ static void answer_reading(const model_run *run, model_expect *want) {
     reading_numbers(run, &fixed);
     confidence_of(run->confidence, fixed.confidence);
     if (fixed.outcome == INVOICES_READ && fixed.kind == 0u) fixed.kind = INVOICES_KIND_INVOICE;
-    model_put(want, INVOICES_SUBMIT_READING, &fixed, sizeof fixed);
-    model_append(want, run->words[WORD_SUPPLIER], fixed.supplier_len);
-    model_append(want, run->words[WORD_NUMBER], fixed.number_len);
-    model_append(want, run->words[WORD_VAT_NO], fixed.vat_no_len);
-    model_append(want, note, fixed.note_len);
+    invoices_ask_model_put(want, INVOICES_SUBMIT_READING, &fixed, sizeof fixed);
+    invoices_ask_model_append(want, run->words[WORD_SUPPLIER], fixed.supplier_len);
+    invoices_ask_model_append(want, run->words[WORD_NUMBER], fixed.number_len);
+    invoices_ask_model_append(want, run->words[WORD_VAT_NO], fixed.vat_no_len);
+    invoices_ask_model_append(want, note, fixed.note_len);
 }
 
 static void correct_numbers(const model_run *run, invoices_correct *fixed) {
@@ -123,10 +123,10 @@ static void answer_correct(const model_run *run, model_expect *want) {
                               .number_len = (uint16_t)length_of(run->words[WORD_NUMBER]),
                               .vat_no_len = (uint16_t)length_of(run->words[WORD_VAT_NO])};
     correct_numbers(run, &fixed);
-    model_put(want, INVOICES_CORRECT, &fixed, sizeof fixed);
-    model_append(want, run->words[WORD_SUPPLIER], fixed.supplier_len);
-    model_append(want, run->words[WORD_NUMBER], fixed.number_len);
-    model_append(want, run->words[WORD_VAT_NO], fixed.vat_no_len);
+    invoices_ask_model_put(want, INVOICES_CORRECT, &fixed, sizeof fixed);
+    invoices_ask_model_append(want, run->words[WORD_SUPPLIER], fixed.supplier_len);
+    invoices_ask_model_append(want, run->words[WORD_NUMBER], fixed.number_len);
+    invoices_ask_model_append(want, run->words[WORD_VAT_NO], fixed.vat_no_len);
 }
 
 static void answer_list(const model_run *run, model_expect *want) {
@@ -136,12 +136,12 @@ static void answer_list(const model_run *run, model_expect *want) {
                                     .offset = (uint32_t)number_or(run->seen[4], 0),
                                     .supplier_bytes = (uint16_t)length_of(supplier), .outcome = INVOICES_OUTCOME_READ,
                                     .status = (uint8_t)number_or(run->seen[0], INVOICES_LIST_UNPAID)};
-    model_put(want, INVOICES_ANSWERED_LIST, &fixed, sizeof fixed);
-    model_append(want, supplier, fixed.supplier_bytes);
+    invoices_ask_model_put(want, INVOICES_ANSWERED_LIST, &fixed, sizeof fixed);
+    invoices_ask_model_append(want, supplier, fixed.supplier_bytes);
 }
 
 static uint32_t invoice_by_checksum(const model_state *state, const uint8_t checksum[INVOICES_CHECKSUM_BYTES]) {
-    uint32_t used = model_used(state->invoices->n_records, MONEY_INVOICES_CAP);
+    uint32_t used = invoices_ask_model_used(state->invoices->n_records, MONEY_INVOICES_CAP);
     for (uint32_t invoice = 1; invoice <= used; invoice++) {
         if (memcmp(state->invoices->records[invoice - 1u].checksum, checksum, INVOICES_CHECKSUM_BYTES) == 0) return invoice;
     }
@@ -156,7 +156,7 @@ static void answer_get(const model_run *run, model_expect *want) {
         fixed.by_md5 = 1;
         fixed.invoice = invoice_by_checksum(run->state, fixed.checksum);
     }
-    model_put(want, INVOICES_ANSWERED_LIST, &fixed, sizeof fixed);
+    invoices_ask_model_put(want, INVOICES_ANSWERED_LIST, &fixed, sizeof fixed);
 }
 
 static void answer_link(const model_run *run, model_expect *want) {
@@ -164,23 +164,23 @@ static void answer_link(const model_run *run, model_expect *want) {
     invoices_link_payment fixed = {.call = *run->prefix, .invoice = (uint32_t)run->seen[0]->number,
                                    .entry = (uint32_t)number_or(run->seen[1], 0), .note_len = (uint16_t)length_of(note),
                                    .paid_by = run->seen[1] != NULL ? INVOICES_PAID_BY_LEDGER : INVOICES_PAID_ELSEWHERE};
-    model_put(want, INVOICES_LINK_PAYMENT, &fixed, sizeof fixed);
-    model_append(want, note, fixed.note_len);
+    invoices_ask_model_put(want, INVOICES_LINK_PAYMENT, &fixed, sizeof fixed);
+    invoices_ask_model_append(want, note, fixed.note_len);
 }
 
 static void answer_unlink(const model_run *run, model_expect *want) {
     invoices_unlink_payment fixed = {.call = *run->prefix, .invoice = (uint32_t)run->seen[0]->number};
-    model_put(want, INVOICES_UNLINK_PAYMENT, &fixed, sizeof fixed);
+    invoices_ask_model_put(want, INVOICES_UNLINK_PAYMENT, &fixed, sizeof fixed);
 }
 
 static void answer_mark(const model_run *run, model_expect *want) {
     invoices_mark_not_invoice fixed = {.call = *run->prefix, .invoice = (uint32_t)run->seen[0]->number,
                                        .note_len = (uint16_t)strlen(run->seen[1]->text)};
-    model_put(want, INVOICES_MARK_NOT_INVOICE, &fixed, sizeof fixed);
-    model_append(want, run->seen[1]->text, fixed.note_len);
+    invoices_ask_model_put(want, INVOICES_MARK_NOT_INVOICE, &fixed, sizeof fixed);
+    invoices_ask_model_append(want, run->seen[1]->text, fixed.note_len);
 }
 
-void model_answer(const model_run *run, model_expect *want) {
+void invoices_ask_model_answer(const model_run *run, model_expect *want) {
     static void (*const answers[MODEL_TOOLS])(const model_run *, model_expect *) = {
         answer_file, answer_waiting, answer_reading, answer_list, answer_get,
         answer_correct, answer_link, answer_unlink, answer_mark};

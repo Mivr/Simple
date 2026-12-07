@@ -148,7 +148,7 @@ static bool base_world(void) {
     staff_contract owner = bench_contract_of(BENCH_CAI, STAFF_KIND_OWNER, "2026-01-01", 0);
     staff_contract civil = bench_contract_of(BENCH_ANA, STAFF_KIND_CIVIL, "2026-01-01", 0);
     if (!bench_world("2026-10-28", 18)) return false;
-    return bench_contract(&employed) && bench_contract(&owner) && bench_contract(&civil) && base_shifts();
+    return ask_labour_bench_contract(&employed) && ask_labour_bench_contract(&owner) && ask_labour_bench_contract(&civil) && base_shifts();
 }
 
 static const void *kit_state(const char *selector) {

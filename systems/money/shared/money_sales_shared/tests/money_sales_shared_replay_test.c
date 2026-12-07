@@ -51,7 +51,7 @@ static void put_le(uint8_t *bytes, size_t place, uint64_t value, size_t width) {
 static evtest_rc fold_receipt(const logged_receipt *logged) {
     uint8_t bytes[RECEIPT_BYTES];
     bool complete = logged->status == MONEY_RECEIPT_COMPLETE;
-    int64_t complete_utc = complete ? bench_start(logged->night) + logged->after_start_s : 0;
+    int64_t complete_utc = complete ? sales_shared_bench_start(logged->night) + logged->after_start_s : 0;
     memset(bytes, 0, sizeof bytes);
     put_le(bytes, 0, logged->receipt, 4);
     put_le(bytes, 4, (uint32_t)logged->night, 4);
@@ -63,7 +63,7 @@ static evtest_rc fold_receipt(const logged_receipt *logged) {
     bytes[32] = logged->reg;
     bytes[33] = logged->status;
     bytes[34] = logged->kind;
-    return bench_fold(MONEY_SALES_RECEIPT_SET, bytes, sizeof bytes, true);
+    return sales_shared_bench_fold(MONEY_SALES_RECEIPT_SET, bytes, sizeof bytes, true);
 }
 
 static evtest_rc fold_totals(uint16_t kind, int32_t night, int64_t bar, int64_t door) {
@@ -72,7 +72,7 @@ static evtest_rc fold_totals(uint16_t kind, int32_t night, int64_t bar, int64_t 
     put_le(bytes, 0, (uint32_t)night, 4);
     put_le(bytes, 8, (uint64_t)bar, 8);
     put_le(bytes, 16, (uint64_t)door, 8);
-    return bench_fold(kind, bytes, sizeof bytes, true);
+    return sales_shared_bench_fold(kind, bytes, sizeof bytes, true);
 }
 
 static evtest_rc fold_rejected(uint32_t receipt, int32_t night, uint8_t reason) {
@@ -82,25 +82,25 @@ static evtest_rc fold_rejected(uint32_t receipt, int32_t night, uint8_t reason) 
     put_le(bytes, 4, (uint32_t)night, 4);
     put_le(bytes, 8, MONEY_SALES_COMMAND_RECEIPT, 2);
     bytes[10] = reason;
-    return bench_fold(MONEY_SALES_REJECTED, bytes, sizeof bytes, true);
+    return sales_shared_bench_fold(MONEY_SALES_REJECTED, bytes, sizeof bytes, true);
 }
 
 static bool replay_the_old_log(void) {
     uint8_t mark[MARK_BYTES];
-    bool replayed = bench_open() && fold_totals(MONEY_SALES_NIGHT_TOTALS_SET, EARLIER_NIGHT, 50000, 20000) == EVTEST_OK;
+    bool replayed = sales_shared_bench_open() && fold_totals(MONEY_SALES_NIGHT_TOTALS_SET, EARLIER_NIGHT, 50000, 20000) == EVTEST_OK;
     for (uint32_t index = 0; index < 6; index++) replayed = replayed && fold_receipt(&receipts[index]) == EVTEST_OK;
     replayed = replayed && fold_totals(MONEY_SALES_NIGHT_TOTALS_DROPPED, EARLIER_NIGHT, 50000, 20000) == EVTEST_OK;
     replayed = replayed && fold_receipt(&receipts[6]) == EVTEST_OK;
     replayed = replayed && fold_rejected(9, EARLIER_NIGHT, MONEY_SALES_SHARED_REJECT_TOO_OLD) == EVTEST_OK;
-    put_le(mark, 0, (uint64_t)bench_start(NIGHT + 1), 8);
-    return replayed && bench_fold(MONEY_SALES_TAKEN_UP_TO, mark, sizeof mark, true) == EVTEST_OK;
+    put_le(mark, 0, (uint64_t)sales_shared_bench_start(NIGHT + 1), 8);
+    return replayed && sales_shared_bench_fold(MONEY_SALES_TAKEN_UP_TO, mark, sizeof mark, true) == EVTEST_OK;
 }
 
 static void t_an_old_log_replays_without_new_effects(ctest_t *test) {
     CHECK(test, replay_the_old_log());
     CHECK_EQ_U64(test, bench_sales()->n_rejected, 1);
     CHECK_EQ_U64(test, bench_sales()->n_kept, 6);
-    CHECK_EQ_I64(test, money_sales_shared_taken_up_to(bench_sales()), bench_start(NIGHT + 1));
+    CHECK_EQ_I64(test, money_sales_shared_taken_up_to(bench_sales()), sales_shared_bench_start(NIGHT + 1));
 }
 
 static void t_an_old_log_gives_the_old_night_totals(ctest_t *test) {
@@ -141,7 +141,7 @@ static void t_an_old_log_replays_to_the_same_bytes_twice(ctest_t *test) {
     memcpy(&first_run, bench_sales(), sizeof first_run);
     CHECK(test, replay_the_old_log());
     CHECK_EQ_MEM(test, bench_sales(), sizeof first_run, &first_run, sizeof first_run);
-    CHECK(test, bench_refold());
+    CHECK(test, sales_shared_bench_refold());
     CHECK_EQ_MEM(test, bench_sales(), sizeof first_run, &first_run, sizeof first_run);
 }
 

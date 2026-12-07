@@ -9,18 +9,18 @@ static staff_schedule_row rows[ROWS];
 static staff_schedule_row many[CONTRACTS_BATCH_ROWS + 1];
 
 static int32_t november(void) {
-    return bench_month("2026-11");
+    return contracts_bench_month("2026-11");
 }
 
 static int32_t december(void) {
-    return bench_month("2026-12");
+    return contracts_bench_month("2026-12");
 }
 
 static void make_rows(const char *first_night, uint16_t count) {
     for (uint16_t index = 0; index < count && index < ROWS; index++) {
         int64_t start = bench_at(first_night, 22, 0) + (int64_t)index * BENCH_DAY;
         uint32_t person = index % 2 == 0 ? BENCH_BEN : BENCH_CAI;
-        rows[index] = bench_row(start, SHIFT_MINUTES, person, (bench_place){BENCH_BAR, 1});
+        rows[index] = contracts_bench_row(start, SHIFT_MINUTES, person, (bench_place){BENCH_BAR, 1});
     }
 }
 
@@ -34,10 +34,10 @@ static void t_rows_staged_in_order_build_the_month(ctest_t *test) {
     make_rows("2026-11-06", 3);
     CHECK(test, stage(november(), 0, 2));
     CHECK(test, stage(november(), 2, 1));
-    CHECK_EQ_U64(test, bench_book()->n_staged, 3);
-    CHECK_EQ_I64(test, bench_book()->staging_month, november());
-    CHECK_EQ_MEM(test, bench_book()->staging, 3 * sizeof rows[0], rows, 3 * sizeof rows[0]);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 0);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_staged, 3);
+    CHECK_EQ_I64(test, contracts_bench_book()->staging_month, november());
+    CHECK_EQ_MEM(test, contracts_bench_book()->staging, 3 * sizeof rows[0], rows, 3 * sizeof rows[0]);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_rejected, 0);
 }
 
 static void t_a_planned_fact_that_does_not_continue_is_counted(ctest_t *test) {
@@ -45,17 +45,17 @@ static void t_a_planned_fact_that_does_not_continue_is_counted(ctest_t *test) {
     make_rows("2026-11-06", 4);
     CHECK(test, stage(november(), 0, 2));
     CHECK(test, stage(november(), 3, 1));
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 1);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_rejected, 1);
     CHECK(test, stage(december(), 2, 2));
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 2);
-    CHECK_EQ_U64(test, bench_book()->n_staged, 2);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_rejected, 2);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_staged, 2);
     CHECK(test, stage(november(), 0, 2));
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 2);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_rejected, 2);
     CHECK(test, stage(november(), 2, 2));
-    CHECK_EQ_U64(test, bench_book()->n_staged, 4);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_staged, 4);
     CHECK(test, stage(november(), 2, 2));
-    CHECK_EQ_U64(test, bench_book()->n_staged, 4);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 2);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_staged, 4);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_rejected, 2);
 }
 
 static void t_index_zero_restarts_the_staging(ctest_t *test) {
@@ -64,10 +64,10 @@ static void t_index_zero_restarts_the_staging(ctest_t *test) {
     CHECK(test, stage(november(), 0, 2));
     CHECK(test, stage(november(), 2, 2));
     CHECK(test, stage(december(), 0, 1));
-    CHECK_EQ_U64(test, bench_book()->n_staged, 1);
-    CHECK_EQ_I64(test, bench_book()->staging_month, december());
-    CHECK_EQ_U64(test, bench_book()->staging[1].person, 0);
-    CHECK_EQ_I64(test, bench_book()->staging[3].start_utc, 0);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_staged, 1);
+    CHECK_EQ_I64(test, contracts_bench_book()->staging_month, december());
+    CHECK_EQ_U64(test, contracts_bench_book()->staging[1].person, 0);
+    CHECK_EQ_I64(test, contracts_bench_book()->staging[3].start_utc, 0);
 }
 
 static bool fold_planned_raw(const staff_planned *planned, const staff_schedule_row *tail, uint32_t tail_bytes) {
@@ -103,8 +103,8 @@ static void t_a_planned_fact_outside_its_limits_is_counted(ctest_t *test) {
     memcpy(bad, rows, sizeof bad);
     bad[0].start_utc = -5;
     CHECK(test, fold_planned_raw(&planned, bad, sizeof bad));
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 7);
-    CHECK_EQ_U64(test, bench_book()->n_staged, 0);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_rejected, 7);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_staged, 0);
 }
 
 CTEST_SUITE("contracts_stage",

@@ -68,7 +68,7 @@ typedef struct model_picks {
 static bool model_picks_sum(const model_world *world, const model_oldest *oldest, const model_picks *chosen) {
     int64_t sum = 0, open = 0;
     for (uint32_t place = 0; place < chosen->size; place++) {
-        if (!model_invoice_open(world, oldest->ids[chosen->picks[place]], &open) || !model_add(sum, open, &sum)) return false;
+        if (!model_invoice_open(world, oldest->ids[chosen->picks[place]], &open) || !rules_model_add(sum, open, &sum)) return false;
     }
     return sum == chosen->target;
 }

@@ -20,7 +20,7 @@ static staff_contract widest(uint32_t person) {
 static void t_a_contract_spanning_every_day_overlaps_and_merges(ctest_t *test) {
     staff_contract contract = widest(BENCH_BAR_A);
     CHECK(test, bench_world("2026-12-01", 10));
-    CHECK(test, bench_contract(&contract));
+    CHECK(test, ask_labour_bench_contract(&contract));
     CHECK(test, bench_overlap(k_new, BENCH_BAR_A, 1, "2026-10-01"));
     CHECK(test, bench_overlap("{\"person\":2,\"kind\":\"owner\",\"start_date\":\"2099-12-31\"}", BENCH_BAR_A, 1,
                               "2099-12-31"));
@@ -32,9 +32,9 @@ static void t_a_contract_spanning_every_day_overlaps_and_merges(ctest_t *test) {
 static void t_names_without_an_end_and_a_huge_count_stay_bounded(ctest_t *test) {
     staff_contract contract = widest(BENCH_BAR_A);
     venue_people_people *people = labour_bench_people_image();
-    staff_answered_report wanted = {.from_day = bench_day("2026-12-01"), .to_day = bench_day("2026-12-31"),
+    staff_answered_report wanted = {.from_day = ask_labour_bench_day("2026-12-01"), .to_day = ask_labour_bench_day("2026-12-31"),
                                     .person = PEOPLE_CAP};
-    CHECK(test, bench_world("2026-12-01", 10) && bench_contract(&contract));
+    CHECK(test, bench_world("2026-12-01", 10) && ask_labour_bench_contract(&contract));
     memset(people->person[1].name, 'x', sizeof people->person[1].name);
     people->n_people = UINT32_MAX;
     CHECK(test, evtest_kit_preset(labour_bench_kit(), "venue.people", people, sizeof *people) == EVTEST_OK);
@@ -52,7 +52,7 @@ static bool ends_of_time(void) {
                                  {2, "2026-11-13", 22, SHIFT_MINUTES, BENCH_BAR, BENCH_BAR_A},
                                  {3, "2026-11-20", 22, SHIFT_MINUTES, BENCH_BAR, BENCH_BAR_A}};
     venue_calendar_calendar *calendar = labour_bench_calendar_image();
-    if (!bench_world("2026-10-28", 18) || !bench_contract(&contract) || !bench_shifts(specs, 3)) return false;
+    if (!bench_world("2026-10-28", 18) || !ask_labour_bench_contract(&contract) || !bench_shifts(specs, 3)) return false;
     for (unsigned index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
         venue_calendar_entry *entry = &calendar->events[index];
         if (entry->used == 0 || entry->core.event_id[1] == 1u) continue;
@@ -64,10 +64,10 @@ static bool ends_of_time(void) {
 
 static void t_events_at_the_ends_of_time_fall_outside_every_month(ctest_t *test) {
     staff_schedule_row row = labour_bench_row(1, "2026-11-06", 22, SHIFT_MINUTES);
-    staff_approve request = {.month_day = bench_month("2026-11"), .shifts = 1, .minutes = 450, .row_count = 1};
+    staff_approve request = {.month_day = ask_labour_bench_month("2026-11"), .shifts = 1, .minutes = 450, .row_count = 1};
     CHECK(test, ends_of_time());
     row.person = BENCH_BAR_A;
-    request.hash = bench_hash(&row, 1);
+    request.hash = ask_labour_bench_hash(&row, 1);
     CHECK(test, bench_approve_is("{\"month\":\"2026-11\"}", &request, &row));
     CHECK(test, labour_bench_refused(STAFF_TOOL_APPROVE_SCHEDULE, "{\"month\":\"2099-12\"}",
                               "Refused: 2099-12 has no planned shift of a declared person; nothing approved."));
@@ -79,12 +79,12 @@ static void t_the_largest_person_number_is_approved_as_stored(ctest_t *test) {
     staff_contract contract = bench_contract_of(UINT32_MAX, STAFF_KIND_OWNER, "2026-10-01", 0);
     bench_shift_spec spec = {1, "2099-12-31", 22, SHIFT_MINUTES, BENCH_BAR, UINT32_MAX};
     staff_schedule_row row = labour_bench_row(1, "2099-12-31", 22, SHIFT_MINUTES);
-    staff_approve request = {.month_day = bench_month("2099-12"), .shifts = 1, .minutes = SHIFT_MINUTES,
+    staff_approve request = {.month_day = ask_labour_bench_month("2099-12"), .shifts = 1, .minutes = SHIFT_MINUTES,
                              .row_count = 1};
     CHECK(test, bench_world("2026-10-28", 18));
-    CHECK(test, bench_contract(&contract) && bench_shift(&spec));
+    CHECK(test, ask_labour_bench_contract(&contract) && ask_labour_bench_shift(&spec));
     row.person = UINT32_MAX;
-    request.hash = bench_hash(&row, 1);
+    request.hash = ask_labour_bench_hash(&row, 1);
     CHECK(test, bench_approve_is("{\"month\":\"2099-12\"}", &request, &row));
 }
 

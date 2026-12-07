@@ -48,13 +48,13 @@ static const ev_field signal_fields[] = {
     {.name = "value", .scalar = EV_U64, .offset = offsetof(fixture_signal, value), .count = 1},
 };
 
-const ev_entry counts_add_entry = {.name = "counts.add", .border = EV_INTERNAL, .use = EV_CONSUMED,
+const ev_entry evtest_counts_add_entry = {.name = "counts.add", .border = EV_INTERNAL, .use = EV_CONSUMED,
                                    .fixed_bytes = sizeof(counts_add), .fields = add_fields, .field_count = 4};
 
-const ev_entry counts_added_entry = {.name = "counts.added", .border = EV_INTERNAL, .use = EV_CONSUMED,
+const ev_entry evtest_counts_added_entry = {.name = "counts.added", .border = EV_INTERNAL, .use = EV_CONSUMED,
                                      .fixed_bytes = sizeof(counts_added), .fields = added_fields, .field_count = 3};
 
-const ev_entry counts_refused_entry = {.name = "counts.refused", .border = EV_INTERNAL, .use = EV_CONSUMED,
+const ev_entry evtest_counts_refused_entry = {.name = "counts.refused", .border = EV_INTERNAL, .use = EV_CONSUMED,
                                        .fixed_bytes = sizeof(counts_refused), .fields = refused_fields,
                                        .field_count = 4};
 
@@ -69,7 +69,7 @@ const ev_entry fixture_signal_entry = {.name = "other.signal", .border = EV_EXTE
                                        .fixed_bytes = sizeof(fixture_signal), .fields = signal_fields,
                                        .field_count = 1};
 
-static const ev_entry *const counts_entries[] = {&counts_add_entry, &counts_added_entry, &counts_refused_entry,
+static const ev_entry *const counts_entries[] = {&evtest_counts_add_entry, &evtest_counts_added_entry, &evtest_counts_refused_entry,
                                                  &counts_note_entry, &counts_poke_entry};
 
 static const ev_entry *const signal_entries[] = {&fixture_signal_entry};

@@ -17,7 +17,7 @@ int32_t fuzz_pick_day(uint8_t selector) {
     return days[selector % (sizeof days / sizeof days[0])];
 }
 
-uint32_t fuzz_pick_person(uint8_t selector) {
+uint32_t contracts_fuzz_pick_person(uint8_t selector) {
     return people[selector % (sizeof people / sizeof people[0])];
 }
 
@@ -57,12 +57,12 @@ static void tidy(staff_put_contract *request, uint8_t mode) {
 }
 
 staff_put_contract fuzz_put_request(const uint8_t *seed) {
-    staff_put_contract request = {.call = bench_call(STAFF_TOOL_SET_CONTRACT)};
+    staff_put_contract request = {.call = contracts_bench_call(STAFF_TOOL_SET_CONTRACT)};
     static const uint16_t ids[] = {0, 0, 0, 1, 2, 3, 64, 65, UINT16_MAX};
     request.contract = ids[seed[1] % (sizeof ids / sizeof ids[0])];
     request.kind = seed[2] % 7u;
     request.reference_months = seed[3] % 7u;
-    request.person = (seed[4] % 3u == 0) ? fuzz_pick_person(seed[4]) : (uint32_t)(1 + seed[4] % 5u);
+    request.person = (seed[4] % 3u == 0) ? contracts_fuzz_pick_person(seed[4]) : (uint32_t)(1 + seed[4] % 5u);
     request.start_day = fuzz_pick_day(seed[5]);
     request.end_day = fuzz_pick_day(seed[6]);
     request.register_day = fuzz_pick_day(seed[7]);
@@ -79,7 +79,7 @@ staff_put_contract fuzz_put_request(const uint8_t *seed) {
 }
 
 staff_put_role fuzz_role_request(const uint8_t *seed) {
-    staff_put_role request = {.call = bench_call(STAFF_TOOL_SET_ROLE), .position = fuzz_pick_position(seed[1]),
+    staff_put_role request = {.call = contracts_bench_call(STAFF_TOOL_SET_ROLE), .position = fuzz_pick_position(seed[1]),
                               .role = (uint8_t)(seed[2] % 5u == 4 ? 3 + seed[3] % 250u : seed[2] % 3u)};
     if (seed[4] == 255) request.reserved[seed[5] % 6u] = 1;
     if (seed[6] == 250) request.call.ticket.caller = 9;
@@ -132,7 +132,7 @@ static void mutate_request(staff_approve *request, const uint8_t *seed) {
     case 1: request->shifts += 1; break;
     case 2: request->hash ^= 1; break;
     case 3: request->late = (uint8_t)(1 - request->late); break;
-    case 4: request->call.ticket.person = fuzz_pick_person(seed[13]); break;
+    case 4: request->call.ticket.person = contracts_fuzz_pick_person(seed[13]); break;
     case 5: request->row_count = (uint16_t)(request->row_count + 1); break;
     case 6: request->reserved = 1; break;
     case 7: request->call.ticket.reserved = 1; break;
@@ -146,7 +146,7 @@ static uint8_t late_of(int64_t time_us, int32_t month_day) {
 }
 
 staff_approve fuzz_approve_request(const uint8_t *seed, const fuzz_tail *tail) {
-    staff_approve request = {.call = bench_call(STAFF_TOOL_APPROVE_SCHEDULE), .row_count = (uint16_t)tail->count};
+    staff_approve request = {.call = contracts_bench_call(STAFF_TOOL_APPROVE_SCHEDULE), .row_count = (uint16_t)tail->count};
     request.month_day = months[seed[10] % (sizeof months / sizeof months[0])];
     request.shifts = tail->count;
     request.hash = fuzz_hash(tail->rows, tail->count);
@@ -165,7 +165,7 @@ uint32_t fuzz_stored_fact(const uint8_t *seed, uint16_t *kind, unsigned char *by
                                .period_start_day = made.period_start_day, .position = made.position};
     staff_role role = {.position = fuzz_pick_position(seed[1]), .role = (uint8_t)(seed[2] % 4u)};
     staff_approval approval = {.month_day = months[seed[3] % (sizeof months / sizeof months[0])],
-                               .person = fuzz_pick_person(seed[4]), .shifts = (uint32_t)(seed[5] % 4u),
+                               .person = contracts_fuzz_pick_person(seed[4]), .shifts = (uint32_t)(seed[5] % 4u),
                                .hash = seed[6], .late = (uint8_t)(seed[7] % 3u)};
     memset(bytes, 0, 64);
     *kind = seed[0] % 2u == 0 ? STAFF_CONTRACTS_CONTRACT_SET : STAFF_CONTRACTS_ROLE_SET;

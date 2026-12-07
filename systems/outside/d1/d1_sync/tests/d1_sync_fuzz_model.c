@@ -8,7 +8,7 @@ enum { CALL_BIT = 1, NO_STREAM = D1_SYNC_STREAMS };
 
 static d1_sync_sync expected;
 
-bool fuzz_known(uint16_t operation) {
+bool d1_sync_fuzz_known(uint16_t operation) {
     return operation >= D1_OP_RESV_CHANGED && operation <= D1_OP_PUSH;
 }
 
@@ -22,7 +22,7 @@ uint8_t fuzz_stream_of(uint16_t operation) {
     return operation < sizeof streams ? streams[operation] : (uint8_t)NO_STREAM;
 }
 
-uint32_t fuzz_left_after(const d1_sync_sync *sync, uint32_t count, uint32_t step_s) {
+uint32_t d1_sync_fuzz_left_after(const d1_sync_sync *sync, uint32_t count, uint32_t step_s) {
     if (((uint32_t)sync->fresh >> count) & 1u) return sync->left_s[count];
     return sync->left_s[count] > step_s ? sync->left_s[count] - step_s : 0u;
 }
@@ -52,7 +52,7 @@ static bool tick_holds(const d1_sync_sync *before, const d1_sync_sync *after, co
     memcpy(&tick, payload, sizeof tick);
     uint32_t step = tick.missed == UINT32_MAX ? UINT32_MAX : tick.missed + 1u;
     expected = *before;
-    for (uint32_t count = 0; count < D1_SYNC_COUNTS; count++) expected.left_s[count] = fuzz_left_after(before, count, step);
+    for (uint32_t count = 0; count < D1_SYNC_COUNTS; count++) expected.left_s[count] = d1_sync_fuzz_left_after(before, count, step);
     expected.fresh = 0;
     return same(after);
 }
@@ -98,7 +98,7 @@ static bool started_holds(const d1_sync_sync *before, const d1_sync_sync *after,
     memcpy(&started, payload, sizeof started);
     uint32_t hold = before->left_s[D1_SYNC_COUNT_HOLD];
     expected = *before;
-    if (fuzz_known(before->operation) || before->call == started.call || !fuzz_known(started.operation)) {
+    if (d1_sync_fuzz_known(before->operation) || before->call == started.call || !d1_sync_fuzz_known(started.operation)) {
         return same(after);
     }
     expected.call = started.call;
@@ -114,7 +114,7 @@ static bool ended_holds(const d1_sync_sync *before, const d1_sync_sync *after, c
     d1_ended ended;
     memcpy(&ended, payload, sizeof ended);
     expected = *before;
-    if (fuzz_known(before->operation) && ended.call == before->call && ended.operation == before->operation) {
+    if (d1_sync_fuzz_known(before->operation) && ended.call == before->call && ended.operation == before->operation) {
         fuzz_end_model(&expected, &ended);
     }
     return same(after);
@@ -125,7 +125,7 @@ static bool restart_holds(const d1_sync_sync *before, const d1_sync_sync *after)
     memcpy(expected.book, before->book, sizeof expected.book);
     expected.book_next = before->book_next;
     expected.call = before->call;
-    if (fuzz_known(before->operation)) {
+    if (d1_sync_fuzz_known(before->operation)) {
         memcpy(expected.arg, before->arg, sizeof expected.arg);
         expected.operation = before->operation;
         expected.left_s[D1_SYNC_COUNT_CALL] = before->left_s[D1_SYNC_COUNT_CALL];
@@ -199,7 +199,7 @@ static bool forward_holds(const d1_sync_sync *before, const d1_sync_sync *after,
     return same(after);
 }
 
-bool fuzz_fold_holds(const d1_sync_sync *before, const d1_sync_sync *after, const ev_entry *entry,
+bool d1_sync_fuzz_fold_holds(const d1_sync_sync *before, const d1_sync_sync *after, const ev_entry *entry,
                      const fuzz_record *record) {
     if (entry == &clock_tick_entry) return tick_holds(before, after, record->payload);
     if (entry == &ev_rt_started_entry) return restart_holds(before, after);

@@ -42,7 +42,7 @@ static uint32_t remainder_with(uint32_t remainder, char symbol) {
     return (remainder * 100u + (uint32_t)(symbol - 'A') + LETTER_BASE) % MODULUS;
 }
 
-bool model_iban_valid(const char *iban, uint8_t length) {
+bool payreq_model_iban_valid(const char *iban, uint8_t length) {
     uint32_t remainder = 0;
     if (length < BANK_IBAN_MIN || length > BANK_IBAN_MAX) return false;
     if (!capital(iban[0]) || !capital(iban[1]) || !digit(iban[2]) || !digit(iban[3])) return false;
@@ -81,7 +81,7 @@ static bool linked_elsewhere(const model_world *world, const money_invoices_reco
     return record->paid_by == INVOICES_PAID_ELSEWHERE;
 }
 
-uint8_t model_link(const model_world *world, uint32_t invoice, uint32_t request) {
+uint8_t payreq_model_link(const model_world *world, uint32_t invoice, uint32_t request) {
     uint32_t used = world->invoices->n_records < INVOICES_ID_MAX ? world->invoices->n_records : INVOICES_ID_MAX;
     const money_invoices_record *record;
     if (invoice == 0 || invoice > used) return INVOICES_REJECT_UNKNOWN;
@@ -103,7 +103,7 @@ static bool fields_bad(const model_ask *ask) {
 static bool iban_bad(const bank_payreq_request *request) {
     if (request->iban_len < BANK_IBAN_MIN || request->iban_len > BANK_IBAN_MAX) return true;
     if (!all_zero(request->iban + request->iban_len, BANK_IBAN_MAX - request->iban_len)) return true;
-    return !model_iban_valid(request->iban, request->iban_len);
+    return !payreq_model_iban_valid(request->iban, request->iban_len);
 }
 
 static bool due_bad(const model_ask *ask) {
@@ -130,12 +130,12 @@ static uint32_t pool_room(const money_bank_bank *bank) {
 static void predict_links(const model_world *world, const bank_payreq_request *request, model_answer *answer) {
     for (uint32_t index = 0; index < request->invoice_count; index++) {
         uint32_t invoice = request->invoices[index];
-        answer->links[index] = model_link(world, invoice, answer->request);
+        answer->links[index] = payreq_model_link(world, invoice, answer->request);
         if (invoice != 0 && invoice <= INVOICES_ID_MAX) answer->sent_ids[answer->sent++] = invoice;
     }
 }
 
-model_answer model_request(const model_world *world, const model_ask *ask) {
+model_answer payreq_model_request(const model_world *world, const model_ask *ask) {
     model_answer answer;
     memset(&answer, 0, sizeof answer);
     if (!call_holds(&ask->request->call)) return answer;
@@ -163,7 +163,7 @@ static bool paid_day_bad(const bank_payreq_mark_paid *paid, int64_t time_us) {
     return paid->paid_day > eutime_local_day(now_s, PAYREQ_UTC_OFFSET_S);
 }
 
-model_answer model_mark(const model_world *world, const bank_payreq_mark_paid *paid, int64_t time_us) {
+model_answer payreq_model_mark(const model_world *world, const bank_payreq_mark_paid *paid, int64_t time_us) {
     model_answer answer;
     memset(&answer, 0, sizeof answer);
     if (!call_holds(&paid->call)) return answer;

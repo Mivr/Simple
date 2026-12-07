@@ -212,7 +212,7 @@ static void run_request(uint8_t operation, reader *input) {
     if (operation == 0) {
         current.name_given = 0;
         current.email_given = 0;
-        model_add(&current, &expected);
+        people_model_add(&current, &expected);
     }
     if (operation == 0) deliver(PEOPLE_ADD, &add, sizeof add, join(&current.first, &current.second));
     if (operation == 1) {
@@ -236,11 +236,11 @@ static void run_mismatch(reader *input) {
     direct_call call = {.kind = PEOPLE_ADD, .payload = &add, .payload_bytes = sizeof add, .tail = sent,
                         .tail_bytes = declared + delta, .people = people_bench_people(), .seed = people_bench_seed()};
     memset(sent, 'a', sizeof sent);
-    direct_run(&call, &sink);
+    people_direct_run(&call, &sink);
     require(sink.commits == 2 && sink.kinds[0] == PEOPLE_REJECTED && sink.kinds[1] == PEOPLE_ANSWERED);
     require(sink.bytes[1][offsetof(people_answered, reason)] == PEOPLE_REJECT_BAD_COMMAND);
     call.tail_bytes = declared - delta < declared ? declared - delta : 0u;
-    if (declared > 0u && call.tail_bytes < declared) direct_run(&call, &sink);
+    if (declared > 0u && call.tail_bytes < declared) people_direct_run(&call, &sink);
     require(declared == 0u || (sink.commits == 2 && sink.bytes[1][offsetof(people_answered, reason)] == PEOPLE_REJECT_BAD_COMMAND));
 }
 
@@ -264,7 +264,7 @@ static void run_fact(uint8_t operation) {
         model_email_set(&current, &expected);
         deliver(PEOPLE_EMAIL_SET, &set, sizeof set, join(&none, &current.second));
     } else {
-        if (removed.person != 0u) (void)model_push(&expected, PEOPLE_CALLER_GONE, &gone, sizeof gone);
+        if (removed.person != 0u) (void)people_model_push(&expected, PEOPLE_CALLER_GONE, &gone, sizeof gone);
         deliver(PEOPLE_REMOVED, &removed, sizeof removed, 0);
     }
 }

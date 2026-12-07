@@ -13,7 +13,7 @@ static core_buf_t kit_buffer;
 static core_buf_t kit_report;
 static args_reader kit_reader;
 
-args_reader *kit_open(const char *json) {
+args_reader *argnum_kit_open(const char *json) {
     core_str_t tail = core_str_from_cstr(json);
     if (!core_arena_init(&kit_arena, kit_arena_storage, sizeof kit_arena_storage)) return NULL;
     if (!core_buf_init(&kit_buffer, kit_text_storage, sizeof kit_text_storage)) return NULL;
@@ -21,11 +21,11 @@ args_reader *kit_open(const char *json) {
     return &kit_reader;
 }
 
-const char *kit_text(void) {
+const char *argnum_kit_text(void) {
     return core_buf_cstr(&kit_buffer);
 }
 
-const char *kit_member(const char *name, const char *value) {
+const char *argnum_kit_member(const char *name, const char *value) {
     core_buf_t json;
     if (!core_buf_init(&json, kit_json, sizeof kit_json)) return "{}";
     core_buf_put_str(&json, core_str_from_cstr("{\""));
@@ -46,13 +46,13 @@ static void kit_mismatch(const char *json, const char *what) {
     core_buf_put_str(&kit_report, core_str_from_cstr(": "));
     core_buf_put_str(&kit_report, core_str_from_cstr(what));
     core_buf_put_str(&kit_report, core_str_from_cstr(" differs; text was: "));
-    core_buf_put_str(&kit_report, core_str_from_cstr(kit_text()));
+    core_buf_put_str(&kit_report, core_str_from_cstr(argnum_kit_text()));
 }
 
 static void kit_judge(const kit_row *row, const args_reader *reader, args_rc result, int64_t value) {
     if (reader == NULL) kit_mismatch(row->json, "opening");
     if (result != row->result) kit_mismatch(row->json, "the result");
-    if (strcmp(kit_text(), row->text) != 0) kit_mismatch(row->json, "the text");
+    if (strcmp(argnum_kit_text(), row->text) != 0) kit_mismatch(row->json, "the text");
     if ((result == ARGS_FAILED) != args_failing(reader)) kit_mismatch(row->json, "failing");
     if (value != (row->result == ARGS_GIVEN ? row->value : kit_untouched)) kit_mismatch(row->json, "the value");
 }
@@ -61,7 +61,7 @@ const char *kit_amount_rows(const kit_amount_table *table) {
     if (!kit_report_start()) return "kit: no report";
     for (size_t index = 0; index < table->count; index++) {
         const kit_row *row = &table->rows[index];
-        args_reader *reader = kit_open(row->json);
+        args_reader *reader = argnum_kit_open(row->json);
         int64_t value = kit_untouched;
         args_rc result = table->read(reader, table->field, &value);
         kit_judge(row, reader, result, value);
@@ -73,7 +73,7 @@ const char *kit_small_rows(const kit_small_table *table) {
     if (!kit_report_start()) return "kit: no report";
     for (size_t index = 0; index < table->count; index++) {
         const kit_row *row = &table->rows[index];
-        args_reader *reader = kit_open(row->json);
+        args_reader *reader = argnum_kit_open(row->json);
         uint16_t value = (uint16_t)kit_untouched;
         args_rc result = table->read(reader, table->field, &value);
         kit_judge(row, reader, result, value);
@@ -86,18 +86,18 @@ static const char *kit_one(kit_amount_reader read, const args_field *field, cons
     int64_t read_value = kit_untouched;
     args_rc result = ARGS_FAILED;
     if (!kit_report_start()) return "kit: no report";
-    reader = kit_open(row->json);
+    reader = argnum_kit_open(row->json);
     result = read(reader, field, &read_value);
     kit_judge(row, reader, result, read_value);
     return core_buf_cstr(&kit_report);
 }
 
 const char *kit_amount_reads(kit_amount_reader read, const args_field *field, const char *value, int64_t expected) {
-    kit_row row = {kit_member(field->name, value), ARGS_GIVEN, "", expected};
+    kit_row row = {argnum_kit_member(field->name, value), ARGS_GIVEN, "", expected};
     return kit_one(read, field, &row);
 }
 
 const char *kit_amount_refuses(kit_amount_reader read, const args_field *field, const char *value) {
-    kit_row row = {kit_member(field->name, value), ARGS_FAILED, field->bad != NULL ? field->bad : field->wrong, 0};
+    kit_row row = {argnum_kit_member(field->name, value), ARGS_FAILED, field->bad != NULL ? field->bad : field->wrong, 0};
     return kit_one(read, field, &row);
 }

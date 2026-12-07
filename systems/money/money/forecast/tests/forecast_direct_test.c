@@ -32,7 +32,7 @@ static bool refused_with(uint8_t reason) {
 
 static void t_a_good_put_is_set_and_answered(ctest_t *test) {
     money_forecast_put put = good_put();
-    direct_put(&put, &nights, (int64_t)MADE * MICROS, &sink);
+    forecast_direct_put(&put, &nights, (int64_t)MADE * MICROS, &sink);
     CHECK_EQ_U64(test, sink.commits, 2);
     CHECK_EQ_U64(test, sink.kinds[0], MONEY_FORECAST_SET);
     CHECK_EQ_U64(test, sink.kinds[1], MONEY_ANSWERED_MONEY);
@@ -43,7 +43,7 @@ static void t_reserved_byte_not_zero_is_a_bad_field(ctest_t *test) {
     for (uint32_t index = 0; index < sizeof put.reserved; index++) {
         memset(put.reserved, 0, sizeof put.reserved);
         put.reserved[index] = 1;
-        direct_put(&put, &nights, (int64_t)MADE * MICROS, &sink);
+        forecast_direct_put(&put, &nights, (int64_t)MADE * MICROS, &sink);
         CHECK(test, refused_with(MONEY_FORECAST_REJECT_BAD_FIELD));
     }
 }
@@ -51,10 +51,10 @@ static void t_reserved_byte_not_zero_is_a_bad_field(ctest_t *test) {
 static void t_a_call_with_too_many_argument_bytes_is_dropped(ctest_t *test) {
     money_forecast_put put = good_put();
     put.call.args_bytes = CALL_ARGS_MAX;
-    direct_put(&put, &nights, (int64_t)MADE * MICROS, &sink);
+    forecast_direct_put(&put, &nights, (int64_t)MADE * MICROS, &sink);
     CHECK_EQ_U64(test, sink.commits, 2);
     put.call.args_bytes = CALL_ARGS_MAX + 1u;
-    direct_put(&put, &nights, (int64_t)MADE * MICROS, &sink);
+    forecast_direct_put(&put, &nights, (int64_t)MADE * MICROS, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);
     CHECK_EQ_U64(test, sink.commits, 0);
 }
@@ -62,7 +62,7 @@ static void t_a_call_with_too_many_argument_bytes_is_dropped(ctest_t *test) {
 static void t_a_call_with_a_reserved_byte_is_dropped(ctest_t *test) {
     money_forecast_put put = good_put();
     put.call.ticket.reserved = 1;
-    direct_put(&put, &nights, (int64_t)MADE * MICROS, &sink);
+    forecast_direct_put(&put, &nights, (int64_t)MADE * MICROS, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);
 }
 

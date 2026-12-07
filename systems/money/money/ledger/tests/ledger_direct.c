@@ -5,12 +5,12 @@
 static money_ledger_shared_state direct_state;
 static uint64_t direct_seq;
 
-void direct_reset(void) {
+void ledger_direct_reset(void) {
     memset(&direct_state, 0, sizeof direct_state);
     direct_seq = 1;
 }
 
-money_ledger_shared_ledger *direct_ledger(void) {
+money_ledger_shared_ledger *ledger_direct_ledger(void) {
     return &direct_state.ledger;
 }
 
@@ -36,7 +36,7 @@ static const ev_handler *direct_handler(uint16_t kind) {
     return NULL;
 }
 
-void direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink) {
+void ledger_direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink) {
     const ev_handler *handler = direct_handler(request->kind);
     uint32_t fixed = handler == NULL ? 0u : handler->least;
     ev_view_read reads[1] = {{.state = &direct_state.ledger, .bytes = sizeof direct_state.ledger}};
@@ -58,7 +58,7 @@ static const ev_fold *direct_folder(uint16_t kind) {
     return NULL;
 }
 
-bool direct_fold(const bench_record *record, int64_t time_us) {
+bool ledger_direct_fold(const bench_record *record, int64_t time_us) {
     const ev_fold *fold = direct_folder(record->kind);
     ev_head head = {.len = record->length, .kind = record->kind, .seq = direct_seq++, .time_us = time_us};
     if (fold == NULL) return record->kind == MONEY_ANSWERED_CASH_WRITE;

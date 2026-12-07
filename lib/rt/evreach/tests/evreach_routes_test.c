@@ -11,16 +11,16 @@
 enum { NONE = EVWIRE_NONE, PAST = 2 };
 
 static void found(ctest_t *test, kit_app *kit, expect_report expect) {
-    expect_found(test, &kit->application, &expect);
-    expect_mode(test, &kit->application, EVWIRE_BENCH, &expect);
+    evreach_expect_found(test, &kit->application, &expect);
+    evreach_expect_mode(test, &kit->application, EVWIRE_BENCH, &expect);
 }
 
 static void passes(ctest_t *test, kit_app *kit) {
-    expect_passes(test, &kit->application);
+    evreach_expect_passes(test, &kit->application);
 }
 
 static void t_route_from_past_the_systems_passes_wiring_and_is_finding_20(ctest_t *test) {
-    kit_app *kit = kit_demo();
+    kit_app *kit = evreach_kit_demo();
     kit->routes[1].from = PAST;
     found(test, kit, (expect_report){EVWIRE_ROUTE, PAST, NONE, NONE, COUNTS_ADDED, 1});
     kit->routes[1].from = EVWIRE_NONE;
@@ -30,7 +30,7 @@ static void t_route_from_past_the_systems_passes_wiring_and_is_finding_20(ctest_
 }
 
 static void t_route_into_past_the_systems_passes_wiring_and_is_finding_20(ctest_t *test) {
-    kit_app *kit = kit_demo();
+    kit_app *kit = evreach_kit_demo();
     kit->routes[3].into = PAST;
     found(test, kit, (expect_report){EVWIRE_ROUTE, PAST, NONE, NONE, DESK_ROLL_PRESENT, 3});
     kit->routes[3].into = DEMO_KIOSK;
@@ -38,7 +38,7 @@ static void t_route_into_past_the_systems_passes_wiring_and_is_finding_20(ctest_
 }
 
 static void t_route_from_past_reported_before_into_past(ctest_t *test) {
-    kit_app *kit = kit_demo();
+    kit_app *kit = evreach_kit_demo();
     kit->routes[2].from = 7;
     kit->routes[2].into = 8;
     found(test, kit, (expect_report){EVWIRE_ROUTE, 7, NONE, NONE, COUNTS_REFUSED, 2});
@@ -49,11 +49,11 @@ static void t_route_from_past_reported_before_into_past(ctest_t *test) {
 }
 
 static void t_route_from_and_into_one_system(ctest_t *test) {
-    kit_app *kit = kit_demo();
+    kit_app *kit = evreach_kit_demo();
     kit->routes[0].into = DEMO_KIOSK;
     kit->routes[0].into_kind = FOREIGN_COUNTS_ADD;
     found(test, kit, (expect_report){EVWIRE_ROUTE, DEMO_KIOSK, NONE, NONE, FOREIGN_COUNTS_ADD, 0});
-    kit->routes[0] = demo_application.routes[0];
+    kit->routes[0] = evreach_demo_application.routes[0];
     passes(test, kit);
 }
 
@@ -67,8 +67,8 @@ static void t_route_twice_with_one_source_and_target(ctest_t *test) {
 }
 
 static void t_route_listed_twice(ctest_t *test) {
-    kit_app *kit = kit_demo();
-    kit->routes[4] = demo_application.routes[0];
+    kit_app *kit = evreach_kit_demo();
+    kit->routes[4] = evreach_demo_application.routes[0];
     kit->application.route_count = 5;
     found(test, kit, (expect_report){EVWIRE_ROUTE, DEMO_KIOSK, NONE, NONE, FOREIGN_COUNTS_ADD, 4});
 }
@@ -90,7 +90,7 @@ static void t_two_routes_into_one_kind_pass(ctest_t *test) {
 }
 
 static void t_route_into_an_own_kind_passes(ctest_t *test) {
-    kit_app *kit = kit_demo();
+    kit_app *kit = evreach_kit_demo();
     CHECK_EQ_U64(test, kit->routes[3].into_kind, DESK_ROLL_PRESENT);
     passes(test, kit);
 }

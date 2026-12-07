@@ -197,7 +197,7 @@ static evhost_config reader_host_config(void) {
     config.file_name = (core_str_t){.ptr = "events", .len = 6};
     config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
     config.lock_key = (core_str_t){.ptr = "events.lock", .len = 11};
-    config.wall = simclock_wall_port(&fx_clock);
+    config.wall = simclock_wall_port(&blobs_fx_clock);
     config.random = (ports_random_t){.ops = &random_ops, .ctx = NULL};
     config.outlet = (evhost_outlet){.context = &reader_seen, .deliver = take_outlet};
     config.guard = &guard;
@@ -227,7 +227,7 @@ bool reader_open(void) {
     memset(&guard, 0, sizeof guard);
     reader_window_calls = 0;
     lock_taken = false;
-    config = fx_config();
+    config = blobs_fx_config();
     if (!blobs_init(&fx_store, &config)) return false;
     evhost_set_blobs(&fx_host, counting_window, &fx_store);
     return evhost_open(&fx_host, &hosting, NULL) == EVHOST_OK;

@@ -40,7 +40,7 @@ static void fold_stored(fuzz_random *random) {
     require(bytes <= sizeof payload, "fold payload size");
     memset(payload, 0, bytes);
     for (uint32_t offset = 0; offset + 4u <= bytes; offset += 4u) {
-        uint32_t value = fuzz_below(random, 3) == 0 ? (uint32_t)fuzz_next(random) : fuzz_below(random, 20);
+        uint32_t value = fuzz_below(random, 3) == 0 ? (uint32_t)view_list_fuzz_next(random) : fuzz_below(random, 20);
         memcpy(payload + offset, &value, sizeof value);
     }
     if (evcat_layout(fold->entry, payload, bytes) == EVCAT_VALID) fold->fold(vlb_invoices(), &head, payload);
@@ -56,9 +56,9 @@ static void fill_numbers(fuzz_random *random, invoices_answered_list *answered) 
     answered->status = (uint8_t)(1u + fuzz_skewed(random, 8, 256, 4));
     answered->from_day = fuzz_below(random, 2) == 0 ? 0 : picks[fuzz_below(random, sizeof picks / sizeof picks[0])];
     answered->to_day = fuzz_below(random, 2) == 0 ? 0 : picks[fuzz_below(random, sizeof picks / sizeof picks[0])];
-    answered->offset = fuzz_below(random, 4) == 0 ? (uint32_t)fuzz_next(random) : fuzz_below(random, 4);
+    answered->offset = fuzz_below(random, 4) == 0 ? (uint32_t)view_list_fuzz_next(random) : fuzz_below(random, 4);
     answered->entry = fuzz_skewed(random, 3, 12, 1);
-    answered->given = fuzz_below(random, 3) == 0 ? (uint16_t)fuzz_next(random) : (uint16_t)((1u << fuzz_below(random, 16)) * fuzz_below(random, 2));
+    answered->given = fuzz_below(random, 3) == 0 ? (uint16_t)view_list_fuzz_next(random) : (uint16_t)((1u << fuzz_below(random, 16)) * fuzz_below(random, 2));
     answered->result = (uint8_t)fuzz_skewed(random, 8, 256, 3);
     answered->refusal = (uint8_t)fuzz_skewed(random, 8, 256, 19);
     answered->flags = (uint8_t)fuzz_skewed(random, 8, 256, 8);
@@ -74,7 +74,7 @@ static invoices_answered_list make_answered(fuzz_random *random, const fuzz_exte
     answered.invoice = pick_invoice(random, extent);
     answered.by_md5 = (uint8_t)(fuzz_below(random, 3) == 0 ? 1 : 0);
     for (size_t position = 0; position < sizeof answered.checksum; position++) {
-        answered.checksum[position] = fuzz_below(random, 2) == 0 ? vlb_invoices()->records[0].checksum[position] : (uint8_t)fuzz_next(random);
+        answered.checksum[position] = fuzz_below(random, 2) == 0 ? vlb_invoices()->records[0].checksum[position] : (uint8_t)view_list_fuzz_next(random);
     }
     fill_numbers(random, &answered);
     return answered;
@@ -129,7 +129,7 @@ static int64_t run_direct(const invoices_answered_list *answered, uint32_t tail_
     vlb_set_time_us(now_us);
     expected_error = true;
     call.bound = missing == 0 && scratch;
-    (void)model_reply(&call, &expected, &expected_error);
+    (void)view_list_model_reply(&call, &expected, &expected_error);
     direct_run.reads_missing = missing;
     direct_run.with_scratch = scratch;
     vlb_direct(answered, (const char *)tail, tail_bytes, &direct_run);
@@ -146,7 +146,7 @@ static void run_kit(const invoices_answered_list *answered, uint32_t tail_bytes,
     world.today = today_of(now_us);
     expected.len = 0;
     expected_error = true;
-    (void)model_reply(&call, &expected, &expected_error);
+    (void)view_list_model_reply(&call, &expected, &expected_error);
     vlb_set_time_us(now_us);
     if (vlb_deliver_bytes(answered, tail, tail_bytes) != EVTEST_OK || !vlb_rendered(&shown, &is_error)) return;
     compare(&expected, expected_error, &shown, is_error);

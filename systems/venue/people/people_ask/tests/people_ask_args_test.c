@@ -11,8 +11,8 @@ static const char email_shape[] = "email must look like name@example.com: printa
 static const char person_range[] = "person must be an integer from 1 to 4294967295";
 
 static void expect_error(ctest_t *test, uint16_t tool, const char *arguments, const char *text) {
-    CHECK(test, ask_bench_open());
-    CHECK(test, ask_bench_refused(tool, arguments, text));
+    CHECK(test, people_ask_bench_open());
+    CHECK(test, people_ask_bench_refused(tool, arguments, text));
     CHECK(test, strchr(text, '\n') == NULL);
 }
 
@@ -59,7 +59,7 @@ static void t_a_name_of_32_cyrillic_letters_fits(ctest_t *test) {
     char name[PEOPLE_NAME_MAX + 1] = {0};
     for (size_t index = 0; index < PEOPLE_NAME_MAX / 2; index++) memcpy(name + 2 * index, "Д", 2);
     snprintf(arguments, sizeof arguments, "{\"name\":\"%s\"}", name);
-    CHECK(test, ask_bench_open());
+    CHECK(test, people_ask_bench_open());
     CHECK_EQ_U64(test, strlen(name), PEOPLE_NAME_MAX);
     CHECK(test, ask_bench_added(arguments, name, ""));
 }

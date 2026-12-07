@@ -59,11 +59,11 @@ static bool open_with(const ev_subsystem *wired) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_open(void) {
+bool resv_bench_open(void) {
     return open_with(&subsystem);
 }
 
-bool bench_reset(void) {
+bool resv_bench_reset(void) {
     static bool opened;
     if (!opened || evtest_kit_spoiled(&kit)) {
         opened = open_with(&alone);
@@ -79,11 +79,11 @@ void bench_refuse_on(uint16_t kind) {
     refused_kind = kind;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *resv_bench_kit(void) {
     return &kit;
 }
 
-const resv_book *bench_book(void) {
+const resv_book *resv_bench_book(void) {
     return &state.book;
 }
 
@@ -91,13 +91,13 @@ int64_t bench_time_us(int64_t seconds) {
     return seconds * MICROSECONDS;
 }
 
-evtest_rc bench_step_at(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
+evtest_rc resv_bench_step_at(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = time_us, .stored = true};
     return evtest_kit_step(&kit, &event);
 }
 
 uint32_t bench_send(uint16_t kind, const void *payload, uint32_t length) {
-    if (bench_step_at(kind, payload, length, bench_time_us(BENCH_NOW)) != EVTEST_OK) return 1000;
+    if (resv_bench_step_at(kind, payload, length, bench_time_us(BENCH_NOW)) != EVTEST_OK) return 1000;
     return evtest_output_count(&kit.bench);
 }
 
@@ -112,11 +112,11 @@ evtest_rc bench_fold_stored(uint16_t kind, const void *payload, uint32_t length)
     return evtest_kit_fold(&kit, &event);
 }
 
-bool bench_refold(void) {
+bool resv_bench_refold(void) {
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-uint32_t bench_outputs(void) {
+uint32_t resv_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
@@ -126,7 +126,7 @@ static const unsigned char *output_of(uint32_t index, ev_head *head) {
     return payload;
 }
 
-uint16_t bench_kind(uint32_t index) {
+uint16_t resv_bench_kind(uint32_t index) {
     ev_head head;
     return output_of(index, &head) == NULL ? EV_NO_KIND : head.kind;
 }
@@ -136,7 +136,7 @@ uint32_t bench_output_bytes(uint32_t index) {
     return output_of(index, &head) == NULL ? 0 : head.len;
 }
 
-reservations_rejected bench_rejected(uint32_t index) {
+reservations_rejected resv_bench_rejected(uint32_t index) {
     ev_head head;
     reservations_rejected rejected;
     const unsigned char *payload = output_of(index, &head);
@@ -145,9 +145,9 @@ reservations_rejected bench_rejected(uint32_t index) {
     return rejected;
 }
 
-uint8_t bench_reason(uint32_t index) {
-    if (bench_kind(index) != RESERVATIONS_REJECTED) return BENCH_NO_OUTPUT;
-    return bench_rejected(index).reason;
+uint8_t resv_bench_reason(uint32_t index) {
+    if (resv_bench_kind(index) != RESERVATIONS_REJECTED) return BENCH_NO_OUTPUT;
+    return resv_bench_rejected(index).reason;
 }
 
 reservations_outcome bench_outcome(uint32_t index) {
@@ -185,18 +185,18 @@ void bench_event_id(uint8_t identity[16], unsigned number) {
     identity[15] = (uint8_t)number;
 }
 
-void bench_table(char table[16], const char *text) {
+void resv_bench_table(char table[16], const char *text) {
     size_t length = text == NULL ? 0 : strlen(text);
     memset(table, 0, 16);
     if (length > 0) memcpy(table, text, length < 16 ? length : 16);
 }
 
-reservations_core bench_core(unsigned resv, unsigned event, const char *table, uint8_t party) {
+reservations_core resv_bench_core(uint32_t resv, uint32_t event, const char *table, uint8_t party) {
     reservations_core core;
     memset(&core, 0, sizeof core);
     bench_id(core.reservation, resv);
     bench_event_id(core.event, event);
-    bench_table(core.table, table);
+    resv_bench_table(core.table, table);
     core.created_utc = BENCH_NOW - 7200;
     core.updated_utc = BENCH_NOW - 3600;
     core.arrival_min = DEFAULT_ARRIVAL;
@@ -229,7 +229,7 @@ static uint32_t core_payload(const reservations_core *core, const bench_texts *t
     return (uint32_t)sizeof made + used;
 }
 
-uint32_t bench_put(const reservations_core *core, const bench_texts *texts) {
+uint32_t resv_bench_put(const reservations_core *core, const bench_texts *texts) {
     return bench_send(RESERVATIONS_PUT, payload_buffer, core_payload(core, texts));
 }
 
@@ -245,11 +245,11 @@ static uint8_t texts_bits(const bench_texts *texts) {
 uint32_t bench_put_row(const reservations_core *core, const bench_texts *texts) {
     reservations_core made = *core;
     made.texts = texts_bits(texts);
-    return bench_put(&made, texts);
+    return resv_bench_put(&made, texts);
 }
 
 uint32_t bench_seed_row(unsigned resv, unsigned event, const char *table) {
-    reservations_core core = bench_core(resv, event, table, 4);
+    reservations_core core = resv_bench_core(resv, event, table, 4);
     bench_texts texts = {{"Mira Example", "+000 000 0101", "mira@example.com", NULL, NULL}};
     return bench_put_row(&core, &texts);
 }

@@ -37,11 +37,11 @@ uint8_t model_pay_state(const model_world *world, uint32_t invoice) {
 
 static void put_marked(model_text *text, const model_world *world, uint32_t invoice) {
     const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
-    model_put(text, "not an invoice, marked by ");
+    view_list_model_put(text, "not an invoice, marked by ");
     model_put_person(text, world, record->decided_by);
-    model_put(text, " ");
+    view_list_model_put(text, " ");
     model_put_time(text, record->decided_utc);
-    model_put(text, ": ");
+    view_list_model_put(text, ": ");
     model_put_or(text, model_slot_text(world, invoice, 20), model_missing_text(world, invoice, 20), "");
 }
 
@@ -53,7 +53,7 @@ void model_put_state(model_text *text, const model_world *world, uint32_t invoic
         put_marked(text, world, invoice);
         return;
     }
-    model_put(text, state >= 1 && state <= 5 ? words[state] : words[0]);
+    view_list_model_put(text, state >= 1 && state <= 5 ? words[state] : words[0]);
     if (state == INVOICES_UNREADABLE || state == INVOICES_NOT_INVOICE || state == INVOICES_SKIPPED) {
         model_put_or(text, model_slot_text(world, invoice, 19), model_missing_text(world, invoice, 19), "");
     }
@@ -63,19 +63,19 @@ static bool put_live(model_text *text, const model_world *world, uint32_t invoic
     const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
     uint8_t status = model_request_status(world, record->paid_ref);
     if (record->paid_by == 1 && (status == 1 || status == 2)) {
-        model_put(text, status == 2 ? "paid by bank (request " : "payment requested (request ");
+        view_list_model_put(text, status == 2 ? "paid by bank (request " : "payment requested (request ");
         model_put_u64(text, record->paid_ref);
-        model_put(text, ")");
+        view_list_model_put(text, ")");
         return true;
     }
     if (record->paid_by == 2 && model_entry_live(world, record->paid_ref)) {
-        model_put(text, "paid in cash (cash entry ");
+        view_list_model_put(text, "paid in cash (cash entry ");
         model_put_u64(text, record->paid_ref);
-        model_put(text, ")");
+        view_list_model_put(text, ")");
         return true;
     }
     if (record->paid_by != 3) return false;
-    model_put(text, "paid elsewhere: ");
+    view_list_model_put(text, "paid elsewhere: ");
     model_put_or(text, model_slot_text(world, invoice, 20), model_missing_text(world, invoice, 20), "");
     return true;
 }
@@ -83,22 +83,22 @@ static bool put_live(model_text *text, const model_world *world, uint32_t invoic
 void model_put_pay(model_text *text, const model_world *world, uint32_t invoice) {
     const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
     if (model_pay_state(world, invoice) == INVOICES_PAY_NOT_PAYABLE) {
-        model_put(text, "credit note, nothing to pay");
+        view_list_model_put(text, "credit note, nothing to pay");
     } else if (put_live(text, world, invoice)) {
         return;
     } else if ((record->flags & 1u) != 0) {
-        model_put(text, "paid on the document");
+        view_list_model_put(text, "paid on the document");
     } else {
-        model_put(text, "unpaid");
+        view_list_model_put(text, "unpaid");
         if (record->paid_by == 1) {
-            model_put(text, "; request ");
+            view_list_model_put(text, "; request ");
             model_put_u64(text, record->paid_ref);
-            model_put(text, " was cancelled");
+            view_list_model_put(text, " was cancelled");
         }
         if (record->paid_by == 2) {
-            model_put(text, "; cash entry ");
+            view_list_model_put(text, "; cash entry ");
             model_put_u64(text, record->paid_ref);
-            model_put(text, " was voided");
+            view_list_model_put(text, " was voided");
         }
     }
 }
@@ -107,15 +107,15 @@ void model_put_due(model_text *text, const model_world *world, uint32_t invoice)
     const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
     int32_t due = money_invoices_due_day(world->invoices, invoice);
     if (due == 0) {
-        model_put(text, "due unknown");
+        view_list_model_put(text, "due unknown");
         return;
     }
-    model_put(text, "due ");
+    view_list_model_put(text, "due ");
     model_put_date(text, due);
-    if (record->due_day == 0) model_put(text, " (none printed)");
+    if (record->due_day == 0) view_list_model_put(text, " (none printed)");
     if (world->today > due && model_pay_state(world, invoice) == INVOICES_PAY_UNPAID) {
-        model_put(text, " (");
+        view_list_model_put(text, " (");
         model_put_count(text, (uint64_t)((int64_t)world->today - due), "day overdue", "days overdue");
-        model_put(text, ")");
+        view_list_model_put(text, ")");
     }
 }
