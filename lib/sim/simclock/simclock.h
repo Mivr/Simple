@@ -57,5 +57,6 @@ void simclock_wall_set(simclock_t *c, int64_t utc_sec, uint16_t ms);
 
 ports_clock_t simclock_port(simclock_t *c);
 ports_wall_t simclock_wall_port(simclock_t *c);
+ports_wall_err_t simclock_wall_now(simclock_t *clock, ports_wall_time_t *now);
 
 #endif

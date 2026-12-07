@@ -409,6 +409,27 @@ ports_kfs_t simfs_port(simfs_t *fs) {
     return p;
 }
 
+ports_kfs_err_t simfs_read_all(simfs_t *fs, core_str_t name, const simfs_read *read) {
+    if (read == NULL) return PORTS_KFS_E_ARG;
+    return kfs_read_all(fs, name, read->buffer, read->capacity, read->bytes);
+}
+
+ports_kfs_err_t simfs_append_sync(simfs_t *fs, core_str_t name, const void *bytes, size_t count) {
+    return kfs_append(fs, name, bytes, count);
+}
+
+ports_kfs_err_t simfs_truncate(simfs_t *fs, core_str_t name, uint64_t size) {
+    return kfs_truncate(fs, name, size);
+}
+
+ports_kfs_err_t simfs_remove(simfs_t *fs, core_str_t name) {
+    return kfs_remove(fs, name);
+}
+
+ports_kfs_err_t simfs_free_bytes(simfs_t *fs, uint64_t *free_bytes) {
+    return kfs_free(fs, free_bytes);
+}
+
 bool simfs_fault(simfs_t *fs, const simfs_fault_t *a) {
     fs_t *f = lookup_alive(fs);
     if (f == NULL || a == NULL) {

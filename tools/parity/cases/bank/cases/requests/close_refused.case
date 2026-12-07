@@ -1,0 +1,16 @@
+case close-refused
+at 1796041800
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":40,"reason":"Ice for Friday","due_date":"2026-12-03"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":40,"reason":"Ice for Friday","due_date":"2026-12-03"}
+at 1796043600
+call token:caller02 bank.mark_paid {"request_id":1}
+call token:caller02 bank.cancel_request {"request_id":2}
+# banktool_close/a_closed_request_is_refused_without_submitting
+call token:caller02 bank.mark_paid {"request_id":1}
+call token:caller02 bank.cancel_request {"request_id":1}
+call token:caller02 bank.mark_paid {"request_id":2}
+call token:caller02 bank.cancel_request {"request_id":2}
+call token:caller01 bank.list_requests {"status":"all"}
+# expect Refused: request 1 is already paid on 2026-11-30; nothing changed.
+# expect Refused: request 2 is already cancelled; nothing changed.
+# expect 2 payment requests.

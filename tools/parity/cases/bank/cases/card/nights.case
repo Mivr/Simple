@@ -1,0 +1,18 @@
+case nights
+at 1796041800
+# banktool_card/one_night_shows_every_viva_figure_that_is_not_zero
+call token:caller01 bank.card_income {"date":"2026-11-29"}
+# expect Night 2026-11-29 (Sunday): not final: Viva read up to 2026-11-29 18:00, receipts taken in up to 2026-11-29 18:
+# banktool_examples/the_card_income_example_is_exact
+call token:caller01 bank.card_income {"date":"2026-11-21"}
+# expect Night 2026-11-21 (Saturday): final on both sides.
+# banktool_card/a_night_without_records_and_a_future_night
+call token:caller01 bank.card_income {"date":"2026-11-20"}
+call token:caller01 bank.card_income {"date":"2026-12-02"}
+# expect Night 2026-11-20 (Friday): no card payments on either side.
+# expect Night 2026-12-02 (Wednesday): not started.
+# banktool_card/summer_and_winter_times_are_local
+call token:caller01 bank.card_income {"date":"2026-07-10"}
+call token:caller01 bank.card_income {"date":"2026-01-10"}
+# expect Night 2026-07-10 (Friday): final on both sides.
+# expect Night 2026-01-10 (Saturday): final on both sides.

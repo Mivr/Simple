@@ -78,10 +78,9 @@ static bool lock_held(void *context) {
 static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lock_release, .held = lock_held};
 
 static ports_wall_err_t wall_now(void *context, ports_wall_time_t *out) {
-    ports_wall_t wall = simclock_wall_port(&socket_kit_clock);
     (void)context;
     if (!kit_wall_synced) return PORTS_WALL_E_UNSYNCED;
-    return wall.ops->now_utc(wall.ctx, out);
+    return simclock_wall_now(&socket_kit_clock, out);
 }
 
 static const ports_wall_ops_t wall_ops = {.now_utc = wall_now};

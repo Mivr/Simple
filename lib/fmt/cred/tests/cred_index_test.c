@@ -221,11 +221,18 @@ static void t_index_misses_a_secret_returned_in_pieces_below_the_minimum(ctest_t
     CHECK(test, credidx_finds(&g_index, "FakeTo%6B3n-not-real-0000%2Dxyz"));
 }
 
+static void t_index_tells_hex_letter_f_from_the_digits_before_it(ctest_t *test) {
+    credidx_build_one(&g_index, "0f0f0f0f0f0f");
+    CHECK(test, credidx_finds(&g_index, "0f0f0f0f0f0f"));
+    CHECK(test, !credidx_finds(&g_index, "1f1f1f1f1f1f"));
+}
+
 CTEST_SUITE("cred_index", {"index_finds_a_run_at_each_class_minimum", t_index_finds_a_run_at_each_class_minimum},
             {"index_misses_one_byte_below", t_index_misses_one_byte_below},
             {"index_judges_a_run_by_its_own_class", t_index_judges_a_run_by_its_own_class},
             {"index_finds_runs_where_the_classes_meet", t_index_finds_runs_where_the_classes_meet},
             {"index_folds_hex_case", t_index_folds_hex_case},
+            {"index_tells_hex_letter_f_from_the_digits_before_it", t_index_tells_hex_letter_f_from_the_digits_before_it},
             {"index_holds_at_most_one_window_per_byte", t_index_holds_at_most_one_window_per_byte},
             {"index_agrees_with_cred_text_shares", t_index_agrees_with_cred_text_shares},
             {"index_misses_a_secret_returned_in_pieces_below_the_minimum",

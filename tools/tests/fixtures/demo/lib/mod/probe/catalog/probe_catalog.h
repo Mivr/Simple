@@ -8,7 +8,7 @@
 
 enum { PROBE_NAME_BYTES = 16, PROBE_RECORDS_MAX = 8 };
 
-typedef struct {
+typedef struct probe_nested {
     struct {
         uint32_t scope;
         uint16_t kind;
@@ -19,7 +19,7 @@ typedef struct {
     uint32_t reserved;
 } probe_nested;
 
-typedef struct {
+typedef struct probe_value {
     int64_t value;
 } probe_value;
 

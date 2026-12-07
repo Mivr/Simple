@@ -73,3 +73,7 @@ ports_wall_t simclock_wall_port(simclock_t *c) {
     ports_wall_t p = {&k_wall_ops, c};
     return p;
 }
+
+ports_wall_err_t simclock_wall_now(simclock_t *clock, ports_wall_time_t *now) {
+    return port_now_utc(clock, now);
+}

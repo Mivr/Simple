@@ -82,7 +82,16 @@ static void t_base_normalize_at_end_of_memory(ctest_t *t) {
     CHECK_EQ_MEM(t, core_buf_cstr(&B), core_buf_len(&B), "x.testx.test", 12);
 }
 
+static void t_split_of_a_cut_scheme_at_end_of_memory(ctest_t *t) {
+    G(t, cut, "https:/");
+    G(t, letters, "https");
+    http_url_t u;
+    CHECK_EQ_I64(t, http_url_split((core_str_t){cut, 7}, &u), HTTP_E_SCHEME);
+    CHECK_EQ_I64(t, http_url_split((core_str_t){letters, 5}, &u), HTTP_E_SCHEME);
+}
+
 CTEST_SUITE("url_edge",
     {"decode_percent_cut_by_slice_end", t_decode_percent_cut_by_slice_end},
     {"base_scheme_only_at_end_of_memory", t_base_scheme_only_at_end_of_memory},
-    {"base_normalize_at_end_of_memory", t_base_normalize_at_end_of_memory})
+    {"base_normalize_at_end_of_memory", t_base_normalize_at_end_of_memory},
+    {"split_of_a_cut_scheme_at_end_of_memory", t_split_of_a_cut_scheme_at_end_of_memory})

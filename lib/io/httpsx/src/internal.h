@@ -30,6 +30,7 @@ typedef struct httpsx_obj_t {
     pnet_addr_t tried;
     int tried_fd;
     bool reached;
+    bool connect_began;
     pnet_addr_t reached_addr;
     uint64_t deadline_ms;
     char *body;

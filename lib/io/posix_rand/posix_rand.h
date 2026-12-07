@@ -50,7 +50,7 @@
 #define PRAND_MAX_ZERO_READS 16u
 
 typedef struct prand_sys_t {
-    int64_t (*get)(void *ctx, void *buf, size_t len);
+    int64_t (*get)(void *ctx, uint8_t *buf, size_t len);
 } prand_sys_t;
 
 /* The real libc table (getrandom(2), blocking). */

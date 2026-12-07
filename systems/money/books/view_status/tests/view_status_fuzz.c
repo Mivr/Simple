@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -89,16 +88,9 @@ static void make_call(fuzz_cursor *source, fuzz_call *call) {
     fuzz_list(source, &call->list);
 }
 
-static void require(bool holds, const char *what) {
+static void require(bool holds) {
     if (holds) return;
-    fprintf(stderr, "fuzz check failed: %s\n", what);
     abort();
-}
-
-static void report(const fuzz_call *call, const model_reply *expected, core_str_t got, bool is_error) {
-    fprintf(stderr, "tool %u outcome %u tail %u text_bytes %u silent %d\nexpected(%d,%zu): %.*s\ngot(%d,%zu): %.*s\n",
-            call->answered.call.ticket.tool, call->answered.outcome, call->tail_bytes, call->answered.text_bytes, expected->silent,
-            expected->is_error, expected->text.len, (int)expected->text.len, expected->text.ptr, is_error, got.len, (int)got.len, got.ptr);
 }
 
 static int32_t today_of(int64_t time_us) {
@@ -123,10 +115,9 @@ static model_reply expected_of(const fuzz_call *call, const monthcheck_list *inj
     return model_answered(&state, &asked);
 }
 
-static void same(const fuzz_call *call, const model_reply *expected, model_reply got, bool compare_error) {
+static void same(const model_reply *expected, model_reply got, bool compare_error) {
     if ((compare_error && got.is_error != expected->is_error) || got.text.len != expected->text.len ||
         memcmp(got.text.ptr, expected->text.ptr, got.text.len) != 0) {
-        report(call, expected, got.text, got.is_error);
         abort();
     }
 }
@@ -141,12 +132,12 @@ static void check_direct(const fuzz_call *call) {
     bool is_error = false;
     status_direct_run(&call->answered, &given, &capture);
     if (expected.silent) {
-        require(capture.reserves == 0u && capture.commits == 0u, "a silent call replied");
+        require(capture.reserves == 0u && capture.commits == 0u);
         return;
     }
-    require(capture.commits == 1u && capture.reserved_kind == BOOKS_CALL_REPLY, "one reply expected");
-    require(status_render_payload(capture.bytes, capture.reserved_bytes, &text, &is_error), "the reply does not render");
-    same(call, &expected, (model_reply){.is_error = is_error, .text = text}, true);
+    require(capture.commits == 1u && capture.reserved_kind == BOOKS_CALL_REPLY);
+    require(status_render_payload(capture.bytes, capture.reserved_bytes, &text, &is_error));
+    same(&expected, (model_reply){.is_error = is_error, .text = text}, true);
 }
 
 static bool check_kit(const fuzz_call *call) {
@@ -156,11 +147,11 @@ static bool check_kit(const fuzz_call *call) {
     if (status_deliver(&call->answered, call->tail, call->tail_bytes, true) != EVTEST_OK) return false;
     expected = expected_of(call, NULL);
     if (expected.silent) {
-        require(status_outputs() == 0u, "a silent kit call replied");
+        require(status_outputs() == 0u);
         return true;
     }
-    require(status_rendered(&text, &is_error), "the kit reply does not render");
-    same(call, &expected, (model_reply){.is_error = is_error, .text = text}, true);
+    require(status_rendered(&text, &is_error));
+    same(&expected, (model_reply){.is_error = is_error, .text = text}, true);
     return true;
 }
 
@@ -193,7 +184,7 @@ static void check_inject(const fuzz_call *call) {
         expected.text.len = place;
         break;
     }
-    same(call, &expected, (model_reply){.is_error = expected.is_error, .text = got}, false);
+    same(&expected, (model_reply){.is_error = expected.is_error, .text = got}, false);
 }
 
 static bool kit_possible(const fuzz_call *call) {

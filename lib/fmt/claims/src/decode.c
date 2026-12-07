@@ -16,7 +16,9 @@ enum {
     GROUP_CHARS = 4,
     GROUP_BYTES = 3,
     UNUSED_BITS_AFTER_TWO_CHARS = 0x0F,
-    UNUSED_BITS_AFTER_THREE_CHARS = 0x03
+    UNUSED_BITS_AFTER_THREE_CHARS = 0x03,
+    ONE_BYTE_TAIL_CHARS = 2,
+    TWO_BYTE_TAIL_CHARS = 3
 };
 
 _Static_assert(CLAIMS_TOKEN_MAX / GROUP_CHARS * GROUP_BYTES <= CLAIMS_SEGMENT_MAX,
@@ -41,10 +43,10 @@ uint8_t claims_sextet(uint8_t byte) {
 
 static uint8_t unused_bits_mask(size_t text_len) {
     size_t tail = text_len % GROUP_CHARS;
-    if (tail == 2) {
+    if (tail == ONE_BYTE_TAIL_CHARS) {
         return UNUSED_BITS_AFTER_TWO_CHARS;
     }
-    return tail == 3 ? UNUSED_BITS_AFTER_THREE_CHARS : 0;
+    return tail == TWO_BYTE_TAIL_CHARS ? UNUSED_BITS_AFTER_THREE_CHARS : 0;
 }
 
 static bool text_is_base64url(core_str_t text) {

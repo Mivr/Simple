@@ -33,6 +33,8 @@ c_test(name = "kfs_list_test", srcs = ["tests/kfs_list_test.c", "tests/kit.c", "
 
 c_test(name = "kfs_real_test", srcs = ["tests/kfs_real_test.c", "tests/kit.c", "tests/kit_view.c", "tests/realdir.c"], deps = [":posix_fs", ":testkit"])
 
+c_test(name = "kfs_libc_fsync_test", srcs = ["tests/kfs_libc_fsync_test.c", "tests/kit.c", "tests/kit_view.c", "tests/realdir.c"], deps = [":posix_fs", ":testkit"])
+
 
 c_test(name = "kfs_fd0_test", srcs = ["tests/kfs_fd0_test.c", "tests/kit.c", "tests/kit_view.c"], deps = [":posix_fs", ":testkit"])
 

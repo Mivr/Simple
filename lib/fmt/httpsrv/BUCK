@@ -13,7 +13,7 @@ c_library(
         "httpsrv.h",
         "src/internal.h",
     ],
-    deps = [],
+    deps = ["//lib/fmt/httpdef:httpdef"],
     exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )

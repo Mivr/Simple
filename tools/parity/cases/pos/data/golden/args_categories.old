@@ -1,0 +1,47 @@
+== category-args-menu transcript
+case category-args-menu
+1 1 name is required
+2 1 name is required
+3 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+4 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+5 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+6 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+7 1 order must be a whole number from 0 to 9999
+8 1 order must be a whole number from 0 to 9999
+9 1 order must be a whole number from 0 to 9999
+10 1 order must be a whole number from 0 to 9999
+11 0 Requested; not yet on the POS.\nnew-4 | Fine | 0 on sale, 0 retired | no defaults | order 9999 | no stand | change waiting | empty
+12 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+13 1 unknown argument; the arguments are name and order
+14 1 order must be a whole number from 0 to 9999
+15 1 Refused: category new-4 already has that name.\nnew-4 | Fine | 0 on sale, 0 retired | no defaults | order 9999 | no stand | change waiting | empty
+16 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+17 1 category is required
+18 1 give at least one of name and order
+19 1 category must be a string
+20 1 unknown category; list_categories shows them
+21 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+22 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+23 1 order must be a whole number from 0 to 9999
+24 1 order must be a whole number from 0 to 9999
+25 1 order must be a whole number from 0 to 9999
+26 1 unknown argument; the arguments are category, name and order
+27 1 unknown category; list_categories shows them
+28 1 unknown category; list_categories shows them
+29 1 unknown category; list_categories shows them
+30 1 unknown category; list_categories shows them
+31 1 category is required
+32 1 category is required
+33 1 category must be a string
+34 1 unknown category; list_categories shows them
+35 1 unknown category; list_categories shows them
+36 1 unknown category; list_categories shows them
+37 1 unknown category; list_categories shows them
+38 1 unknown argument; the arguments are category
+39 1 unknown category; list_categories shows them
+40 1 unknown category; list_categories shows them
+41 1 Refused: the POS does not let this server delete categories; category 1 (Beer) still holds 7 products. Move them to another category with update_product, then a person can delete it in the POS back office (Стоки, Артикулни групи).\n1 | Beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 10 | stand Main bar | on the POS\n102 | Dark lager 0.5 l | 5.40 EUR | Beer | on sale | change waiting\n110 | Imperial stout aged in oak barrels for ten mo | 6.20 EUR | Beer | on sale | on the POS | name shortened\n101 | Lager half litre | 4.50 EUR | Beer | on sale | on the POS\n117 | Old cider | 4.00 EUR | Beer | retired | on the POS\nnew-20 | Pale ale half litre | 3.80 EUR | Beer | on sale | change waiting\n112 | Shandy | 7.00 EUR | Beer, Soft drinks | on sale | on the POS\n107 | Wheat beer | 4.80 EUR | Beer | deleted on the POS | -
+42 0 9 categories.\n1 | Beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 10 | stand Main bar | on the POS\nnew-2 | Brunch | 1 on sale, 0 retired | no defaults | order 80 | no stand | last change failed: name already used on the POS\nnew-3 | Dessert | 0 on sale, 0 retired | no defaults | order 90 | no stand | last change failed: Group name refused | empty\nnew-4 | Fine | 0 on sale, 0 retired | no defaults | order 9999 | no stand | change waiting | empty\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal | 0 on sale, 0 retired | no defaults | order 70 | no stand | change waiting | empty\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 40 | stand Door | last change failed: no reason given | empty\n3 | Soft drinks | 6 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\n5 | Пиво | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
+43 0 17 products.\n102 | Dark lager 0.5 l | 5.40 EUR | Beer | on sale | change waiting\n110 | Imperial stout aged in oak barrels for ten mo | 6.20 EUR | Beer | on sale | on the POS | name shortened\n101 | Lager half litre | 4.50 EUR | Beer | on sale | on the POS\nnew-20 | Pale ale half litre | 3.80 EUR | Beer | on sale | change waiting\n112 | Shandy | 7.00 EUR | Beer, Soft drinks | on sale | on the POS\nnew-22 | Brunch juice | 3.00 EUR | Brunch | on sale | change waiting\n103 | Mojito | 9.00 EUR | Long drinks | on sale | on the POS\n114 | Negroni | 13.00 EUR | Long drinks | on sale | on the POS\n106 | Old special | 11.00 EUR | Long drinks | on sale | change waiting\n115 | Spritz | 8.00 EUR | Long drinks | on sale | on the POS\n104 | Cola | 3.00 EUR | Soft drinks | on sale | last change failed: price rejected by the register\n109 | Deposit return | -1.50 EUR | Soft drinks | on sale | on the POS\nnew-21 | Ginger beer | 5.00 EUR | Soft drinks | on sale | last change failed: no reason given\n105 | Still water | 2.00 EUR | Soft drinks | on sale | on the POS\n116 | Tonic | 2.50 EUR | Soft drinks | on sale | on the POS\n113 | Бира Светла | 5.60 EUR | Пиво | on sale | on the POS\n111 | Loose item | 1.50 EUR | no category | on sale | on the POS
+== category-args-menu dump
+=302

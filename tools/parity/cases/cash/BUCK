@@ -1,0 +1,273 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "story",
+    srcs = ["src/cscase_story.c"],
+    headers = ["cscase_story.h"],
+    deps = [
+        "//systems/club/money/ledger:ledger",
+        "//systems/club/money/sales:sales",
+    ],
+)
+
+c_library(
+    name = "facts",
+    srcs = ["src/cscase_facts.c"],
+    headers = ["cscase_facts.h"],
+    deps = [
+        ":story",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/dlog:dlog",
+        "//systems/club/money/ledger:ledger",
+        "//systems/club/money/sales:sales",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+)
+
+c_binary(
+    name = "cases_seed_facts",
+    srcs = ["src/cases_seed_facts_main.c"],
+    deps = [
+        ":facts",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_old",
+    srcs = ["src/cases_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_new",
+    srcs = ["src/cases_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+    ],
+)
+
+c_embed(name = "case_args_reads", src = "cases/args/args_reads.case", symbol = "cscase_case_args_reads", max_bytes = 262144)
+c_embed(name = "case_args_writes", src = "cases/args/args_writes.case", symbol = "cscase_case_args_writes", max_bytes = 262144)
+c_embed(name = "case_balances_and_summaries", src = "cases/reads/balances_and_summaries.case", symbol = "cscase_case_balances_and_summaries", max_bytes = 262144)
+c_embed(name = "case_before_count_and_voids", src = "cases/writes/before_count_and_voids.case", symbol = "cscase_case_before_count_and_voids", max_bytes = 262144)
+c_embed(name = "case_counts_and_corrections", src = "cases/writes/counts_and_corrections.case", symbol = "cscase_case_counts_and_corrections", max_bytes = 262144)
+c_embed(name = "case_empty_ledger", src = "cases/empty/empty_ledger.case", symbol = "cscase_case_empty_ledger", max_bytes = 262144)
+c_embed(name = "case_entry_rules", src = "cases/writes/entry_rules.case", symbol = "cscase_case_entry_rules", max_bytes = 262144)
+c_embed(name = "case_lists_and_filters", src = "cases/reads/lists_and_filters.case", symbol = "cscase_case_lists_and_filters", max_bytes = 262144)
+c_embed(name = "case_long_notes", src = "cases/writes/long_notes.case", symbol = "cscase_case_long_notes", max_bytes = 262144)
+c_embed(name = "case_paging", src = "cases/page/paging.case", symbol = "cscase_case_paging", max_bytes = 262144)
+c_embed(name = "case_till_booking", src = "cases/till/till_booking.case", symbol = "cscase_case_till_booking", max_bytes = 262144)
+c_embed(name = "case_tools_and_initialize", src = "cases/empty/tools_and_initialize.case", symbol = "cscase_case_tools_and_initialize", max_bytes = 262144)
+c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "cscase_base_empty", max_bytes = 4194304)
+c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "cscase_base_typical", max_bytes = 4194304)
+c_embed(name = "base_full", src = "data/base_full.dump", symbol = "cscase_base_full", max_bytes = 4194304)
+c_embed(name = "base_ledger", src = "data/base_ledger.dump", symbol = "cscase_base_ledger", max_bytes = 4194304)
+c_embed(name = "seed_ledger", src = "data/seed_ledger.dlog", symbol = "cscase_seed_ledger", max_bytes = 4194304)
+c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "cscase_golden_empty", max_bytes = 8388608)
+c_embed(name = "golden_sweep_empty", src = "data/golden/sweep_empty.old", symbol = "cscase_golden_sweep_empty", max_bytes = 8388608)
+c_embed(name = "golden_sweep_typical", src = "data/golden/sweep_typical.old", symbol = "cscase_golden_sweep_typical", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_lists", src = "data/golden/sweep_full_lists.old", symbol = "cscase_golden_sweep_full_lists", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_sums", src = "data/golden/sweep_full_sums.old", symbol = "cscase_golden_sweep_full_sums", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_entries", src = "data/golden/sweep_full_entries.old", symbol = "cscase_golden_sweep_full_entries", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_counts", src = "data/golden/sweep_full_counts.old", symbol = "cscase_golden_sweep_full_counts", max_bytes = 8388608)
+c_embed(name = "golden_sweep_ledger", src = "data/golden/sweep_ledger.old", symbol = "cscase_golden_sweep_ledger", max_bytes = 8388608)
+c_embed(name = "golden_writes", src = "data/golden/writes.old", symbol = "cscase_golden_writes", max_bytes = 8388608)
+c_embed(name = "golden_page", src = "data/golden/page.old", symbol = "cscase_golden_page", max_bytes = 8388608)
+c_embed(name = "golden_reads", src = "data/golden/reads.old", symbol = "cscase_golden_reads", max_bytes = 8388608)
+c_embed(name = "golden_till", src = "data/golden/till.old", symbol = "cscase_golden_till", max_bytes = 8388608)
+c_embed(name = "golden_args", src = "data/golden/args.old", symbol = "cscase_golden_args", max_bytes = 8388608)
+c_embed(name = "ledgertool_names", src = "data/ledgertool_names.txt", symbol = "cscase_ledgertool_names", max_bytes = 16384)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/cscase_apply.c",
+        "src/cscase_bundle.c",
+        "src/cscase_cases.c",
+        "src/cscase_delta.c",
+        "src/cscase_seeds.c",
+        "src/cscase_text.c",
+    ],
+    headers = [
+        "cscase_bundle.h",
+        "cscase_cases.h",
+    ],
+    deps = [
+        ":case_args_reads",
+        ":case_args_writes",
+        ":case_balances_and_summaries",
+        ":case_before_count_and_voids",
+        ":case_counts_and_corrections",
+        ":case_empty_ledger",
+        ":case_entry_rules",
+        ":case_lists_and_filters",
+        ":case_long_notes",
+        ":case_paging",
+        ":case_till_booking",
+        ":case_tools_and_initialize",
+        ":base_empty",
+        ":base_typical",
+        ":base_full",
+        ":base_ledger",
+        ":seed_ledger",
+        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/cscase_goldens.c"],
+    headers = ["cscase_goldens.h"],
+    deps = [
+        ":golden_empty",
+        ":golden_sweep_empty",
+        ":golden_sweep_typical",
+        ":golden_sweep_full_lists",
+        ":golden_sweep_full_sums",
+        ":golden_sweep_full_entries",
+        ":golden_sweep_full_counts",
+        ":golden_sweep_ledger",
+        ":golden_writes",
+        ":golden_page",
+        ":golden_reads",
+        ":golden_till",
+        ":golden_args",
+        ":cases",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/cscase_coverage.c"],
+    headers = ["cscase_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/cscase_old.c"],
+    headers = ["cscase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "cscase_golden_old", srcs = ["src/cscase_golden_main.c"], deps = [":old_side"])
+
+c_binary(name = "cscase_try_old", srcs = ["src/cscase_try_old_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/cscase_convert.c",
+        "src/cscase_new.c",
+    ],
+    headers = ["cscase_new.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/convert/front:front",
+        "//tools/convert/front:old",
+        "//tools/convert/money:money",
+        "//tools/convert/venue:venue",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_binary(name = "cscase_try_new", srcs = ["src/cscase_try_new_main.c"], deps = [":new_side"])
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/cscase_report.c"],
+    headers = ["tests/cscase_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/cscase_old_check.c"],
+    headers = ["tests/cscase_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/cscase_new_check.c"],
+    headers = ["tests/cscase_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_test(name = "cash_old_empty_test", srcs = ["tests/cash_old_empty_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_empty_test", srcs = ["tests/cash_new_empty_test.c"], deps = [":new_check"])
+c_test(name = "cash_old_sweep_empty_test", srcs = ["tests/cash_old_sweep_empty_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_sweep_empty_test", srcs = ["tests/cash_new_sweep_empty_test.c"], deps = [":new_check"])
+c_test(name = "cash_old_sweep_typical_test", srcs = ["tests/cash_old_sweep_typical_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_sweep_typical_test", srcs = ["tests/cash_new_sweep_typical_test.c"], deps = [":new_check"])
+c_test(name = "cash_old_sweep_full_lists_test", srcs = ["tests/cash_old_sweep_full_lists_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_sweep_full_lists_test", srcs = ["tests/cash_new_sweep_full_lists_test.c"], deps = [":new_check"])
+c_test(name = "cash_old_sweep_full_sums_test", srcs = ["tests/cash_old_sweep_full_sums_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_sweep_full_sums_test", srcs = ["tests/cash_new_sweep_full_sums_test.c"], deps = [":new_check"])
+c_test(name = "cash_old_sweep_full_entries_test", srcs = ["tests/cash_old_sweep_full_entries_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_sweep_full_entries_test", srcs = ["tests/cash_new_sweep_full_entries_test.c"], deps = [":new_check"])
+c_test(name = "cash_old_sweep_full_counts_test", srcs = ["tests/cash_old_sweep_full_counts_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_sweep_full_counts_test", srcs = ["tests/cash_new_sweep_full_counts_test.c"], deps = [":new_check"])
+c_test(name = "cash_old_sweep_ledger_test", srcs = ["tests/cash_old_sweep_ledger_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_sweep_ledger_test", srcs = ["tests/cash_new_sweep_ledger_test.c"], deps = [":new_check"])
+c_test(name = "cash_old_writes_test", srcs = ["tests/cash_old_writes_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_writes_test", srcs = ["tests/cash_new_writes_test.c"], deps = [":new_check"])
+c_test(name = "cash_old_page_test", srcs = ["tests/cash_old_page_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_page_test", srcs = ["tests/cash_new_page_test.c"], deps = [":new_check"])
+c_test(name = "cash_old_reads_test", srcs = ["tests/cash_old_reads_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_reads_test", srcs = ["tests/cash_new_reads_test.c"], deps = [":new_check"])
+c_test(name = "cash_old_till_test", srcs = ["tests/cash_old_till_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_till_test", srcs = ["tests/cash_new_till_test.c"], deps = [":new_check"])
+c_test(name = "cash_old_args_test", srcs = ["tests/cash_old_args_test.c"], deps = [":old_check"])
+c_test(name = "cash_new_args_test", srcs = ["tests/cash_new_args_test.c"], deps = [":new_check"])
+c_test(name = "cash_bundle_test", srcs = ["tests/cash_bundle_test.c"], deps = [":cases"])
+c_test(name = "cash_cases_test", srcs = ["tests/cash_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+c_test(
+    name = "cash_old_seeds_test",
+    srcs = ["tests/cash_old_seeds_test.c"],
+    deps = [
+        ":facts",
+        ":old_side",
+    ],
+)
+c_test(name = "cash_coverage_test", srcs = ["tests/cash_coverage_test.c"], deps = [":coverage", ":ledgertool_names"])

@@ -1,0 +1,8 @@
+case transactions
+at 1796041800
+# banktool_wallet/wallet_transactions_are_listed_newest_first_by_local_day
+call token:caller01 bank.wallet {}
+call token:caller01 bank.wallet {"from_date":"2026-11-25","to_date":"2026-11-25"}
+call token:caller01 bank.wallet {"from_date":"2026-11-21"}
+call token:caller01 bank.wallet {"to_date":"2026-11-24"}
+# expect Viva wallet: 2 wallets, 2 saved beneficiaries.

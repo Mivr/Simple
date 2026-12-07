@@ -7,12 +7,6 @@
 
 static const char USER_AGENT[] = "simple-club/0.2";
 
-static int64_t shim_connect(void *context, int descriptor, const pnet_addr_t *addr, uint16_t port) {
-    root_httpsx *transport = context;
-    transport->connect_began = true;
-    return transport->net->connect(context, descriptor, addr, port);
-}
-
 static https_outcome outcome_of(httpsx_rc_t result) {
     switch (result) {
     case HTTPSX_OK: return HTTPS_ANSWERED;
@@ -34,11 +28,10 @@ static https_outcome exchange(void *context, const root_asked *asked) {
     httpsx_request_t request = {wire->method, wire->host, wire->path, wire->content_type, wire->authorization, wire->body};
     httpsx_response_t response = {0, 0, 0};
     httpsx_rc_t result;
-    transport->connect_began = false;
     result = httpsx_exchange(&transport->client, &request, call->deadline_ms, (char *)call->answer, call->capacity,
                              &response);
     memset(reply, 0, sizeof *reply);
-    reply->exchanged = transport->connect_began ? 1u : 0u;
+    reply->exchanged = httpsx_connect_began(&transport->client) ? 1u : 0u;
     reply->status = response.status;
     reply->retry_after_s = response.retry_after_s;
     reply->body_len = response.body_len;
@@ -47,7 +40,7 @@ static https_outcome exchange(void *context, const root_asked *asked) {
 
 static void configure(root_httpsx *transport, httpsx_config_t *config) {
     memset(config, 0, sizeof *config);
-    config->net = &transport->shim;
+    config->net = transport->net;
     config->net_ctx = transport;
     config->user_agent = (core_str_t){USER_AGENT, sizeof USER_AGENT - 1u};
     config->heap = transport->heap;
@@ -62,9 +55,6 @@ bool root_httpsx_init(root_httpsx *transport, const pnet_sys_t *net, ports_clock
     httpsx_config_t config;
     if (transport == NULL || net == NULL) return false;
     transport->net = net;
-    transport->shim = *net;
-    transport->shim.connect = shim_connect;
-    transport->connect_began = false;
     configure(transport, &config);
     config.clock = clock;
     config.wall = wall;

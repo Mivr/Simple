@@ -1,0 +1,31 @@
+case args-common
+at 1796041800
+# banktool_args/every_tool_refuses_a_non_object_and_an_unknown_argument
+call token:caller01 get_card_income []
+call token:caller01 get_card_income "x"
+call token:caller01 get_card_income {"action":"x"}
+call token:caller01 get_card_income {"nights":1,"date":5}
+call token:caller01 get_wallet []
+call token:caller01 get_wallet "x"
+call token:caller01 get_wallet {"action":"x"}
+call token:caller01 get_wallet {"nights":1,"date":5}
+call token:caller01 request_payment []
+call token:caller01 request_payment "x"
+call token:caller01 request_payment {"action":"x"}
+call token:caller01 request_payment {"nights":1,"date":5}
+call token:caller01 list_payment_requests []
+call token:caller01 list_payment_requests "x"
+call token:caller01 list_payment_requests {"action":"x"}
+call token:caller01 list_payment_requests {"nights":1,"date":5}
+call token:caller01 mark_payment_paid []
+call token:caller01 mark_payment_paid "x"
+call token:caller01 mark_payment_paid {"action":"x"}
+call token:caller01 mark_payment_paid {"nights":1,"date":5}
+call token:caller01 cancel_payment_request []
+call token:caller01 cancel_payment_request "x"
+call token:caller01 cancel_payment_request {"action":"x"}
+call token:caller01 cancel_payment_request {"nights":1,"date":5}
+# expect unknown argument: nights.
+# banktool_args/an_unknown_name_is_cut_to_64_bytes_on_a_character_boundary
+call token:caller01 get_wallet {"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaЖtail":1}
+# expect unknown argument: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.

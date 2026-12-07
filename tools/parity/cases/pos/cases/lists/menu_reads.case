@@ -1,0 +1,24 @@
+case menu-reads
+at 1796119200
+call token:caller01 pos.list_products {}
+call token:caller01 pos.list_products {"include_retired":true}
+call token:caller02 list_products {"category":"Beer"}
+call token:caller02 list_products {"category":"beer"}
+call token:caller02 list_products {"category":"1"}
+call token:caller02 list_products {"category":"new-1"}
+call token:caller02 list_products {"category":"ПИВО"}
+call token:caller03 pos.list_products {"search":"lager"}
+call token:caller03 pos.list_products {"search":"бИрА"}
+call token:caller03 pos.list_products {"search":"zzz"}
+call token:caller03 pos.list_products {"offset":10}
+call token:caller03 pos.list_products {"offset":16,"include_retired":true}
+call token:caller04 pos.list_categories {}
+call token:caller05 pos.check_changes {}
+call token:caller05 pos.check_changes {"product_id":"102"}
+call token:caller05 pos.check_changes {"product_id":102}
+call token:caller05 pos.check_changes {"product_id":"new-20"}
+call token:caller05 pos.check_changes {"product_id":"101"}
+call token:caller05 pos.check_changes {"product_id":"106"}
+call token:caller05 pos.check_changes {"offset":2}
+call token:caller05 pos.check_changes {"product_id":"104","offset":1}
+call token:caller06 pos.check_changes {"product_id":"999"}

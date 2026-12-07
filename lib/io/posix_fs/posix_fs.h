@@ -197,6 +197,7 @@ typedef struct posix_fs_sys_t {
 
 /* The real libc table. */
 extern const posix_fs_sys_t posix_fs_sys_libc;
+int64_t posix_fs_libc_fsync(int32_t descriptor);
 
 /* Caller-provided storage; treat the fields as opaque. */
 typedef struct posix_fs_t {

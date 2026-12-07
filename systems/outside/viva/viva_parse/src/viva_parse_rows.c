@@ -24,21 +24,30 @@ static int field_of(viva_parse_walker *walker, const viva_parse_rows *rows, uint
     return rows->field(walker, key, kind);
 }
 
+int32_t viva_parse_member_next(viva_parse_walker *walker, const char *const *keys, uint8_t key_count,
+                               viva_parse_member *member) {
+    jpull_kind_t kind = viva_parse_next_token(&walker->reader);
+    if (kind == JP_END_OBJ) return VIVA_PARSE_MEMBER_END;
+    if (kind != JP_KEY) return VIVA_PARSE_MEMBER_BROKEN;
+    member->key = viva_parse_key_index(&walker->reader.tok, keys, key_count);
+    if (member->key < key_count && (member->seen & (1u << member->key)) != 0) member->repeated = true;
+    if (member->key < key_count) member->seen |= 1u << member->key;
+    member->kind = viva_parse_next_token(&walker->reader);
+    return VIVA_PARSE_MEMBER_VALUE;
+}
+
+bool viva_parse_member_taken(viva_parse_walker *walker, const viva_parse_member *member, int32_t take) {
+    if (take == VIVA_PARSE_TAKE_FAIL) return false;
+    return take != VIVA_PARSE_TAKE_SKIP || viva_parse_skip(&walker->reader, member->kind);
+}
+
 bool viva_parse_object(viva_parse_walker *walker, const viva_parse_rows *rows, bool *repeated) {
-    uint32_t seen = 0;
+    viva_parse_member member = {.seen = 0, .key = 0, .kind = JP_END, .repeated = false};
     for (;;) {
-        jpull_kind_t kind = viva_parse_next_token(&walker->reader);
-        uint8_t key;
-        int take;
-        if (kind == JP_END_OBJ) return true;
-        if (kind != JP_KEY) return false;
-        key = viva_parse_key_index(&walker->reader.tok, rows->keys, rows->key_count);
-        if (key < rows->key_count && (seen & (1u << key)) != 0) *repeated = true;
-        if (key < rows->key_count) seen |= 1u << key;
-        kind = viva_parse_next_token(&walker->reader);
-        take = field_of(walker, rows, key, kind);
-        if (take == VIVA_PARSE_TAKE_FAIL) return false;
-        if (take == VIVA_PARSE_TAKE_SKIP && !viva_parse_skip(&walker->reader, kind)) return false;
+        int32_t next = viva_parse_member_next(walker, rows->keys, rows->key_count, &member);
+        if (member.repeated) *repeated = true;
+        if (next != VIVA_PARSE_MEMBER_VALUE) return next == VIVA_PARSE_MEMBER_END;
+        if (!viva_parse_member_taken(walker, &member, field_of(walker, rows, member.key, member.kind))) return false;
     }
 }
 
