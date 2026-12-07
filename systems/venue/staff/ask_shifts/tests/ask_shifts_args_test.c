@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_bench.h"
 
-typedef struct {
+typedef struct case_t {
     uint16_t tool;
     const char *arguments;
     const char *text;

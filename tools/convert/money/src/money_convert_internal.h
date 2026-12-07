@@ -15,7 +15,7 @@
 
 enum { MONEY_CONVERT_OLD_VERSION = 1, MONEY_CONVERT_NO_COMMAND = 0xFFFF };
 
-typedef struct {
+typedef struct money_convert_row {
     uint16_t old_type;
     uint16_t old_bytes;
     uint16_t copy_kind;
@@ -24,7 +24,7 @@ typedef struct {
     uint16_t commands;
 } money_convert_row;
 
-typedef struct {
+typedef struct money_convert_out {
     uint16_t kind;
     uint32_t bytes;
     convert_time time;

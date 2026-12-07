@@ -15,7 +15,7 @@ enum {
     ONLY_FLAG = 0x01
 };
 
-typedef struct {
+typedef struct fuzz_match {
     uint8_t row;
     bool is_close;
 } fuzz_match;

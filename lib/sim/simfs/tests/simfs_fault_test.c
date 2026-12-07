@@ -137,7 +137,7 @@ static bool arm(simfs_fault_kind_t k, uint64_t arg) {
 
 #define NOPS 5u
 
-typedef struct {
+typedef struct fscen_t {
     uint32_t nk;         /* how many fsync steps the call has */
     uint32_t steps[2];   /* steps attempted when the k-th fsync fails */
 } fscen_t;

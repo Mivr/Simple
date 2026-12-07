@@ -6,7 +6,7 @@
 
 #include "apps/demo/exit/tests/exit_damage.h"
 
-typedef struct {
+typedef struct exit_case_list {
     exit_damage_case *cases;
     uint32_t cap;
     uint32_t count;

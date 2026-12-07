@@ -10,13 +10,13 @@
 
 enum { ROUNDS_MOST = 4, RUNS_MOST = 3, ACTS = 3, FRAME_SLACK = 64, ASKS_TOTAL = 96 };
 
-typedef struct {
+typedef struct fuzz_bytes {
     const uint8_t *data;
     size_t size;
     size_t position;
 } fuzz_bytes;
 
-typedef struct {
+typedef struct fuzz_group {
     uint64_t start;
     uint64_t bytes;
     uint32_t first;
@@ -26,7 +26,7 @@ typedef struct {
     bool opening;
 } fuzz_group;
 
-typedef struct {
+typedef struct fuzz_rule {
     uint32_t bound;
     uint32_t asked;
     uint64_t room;

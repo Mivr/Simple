@@ -8,7 +8,7 @@
 
 enum { INVOICES_ASK_READING_KEYS = 22, INVOICES_ASK_OUTCOMES = 4, INVOICES_ASK_EXTRACTORS = 2, INVOICES_ASK_TEXTS = 4 };
 
-typedef struct {
+typedef struct invoices_ask_reading_query {
     uint32_t invoice;
     uint8_t outcome;
     uint8_t reserved[3];

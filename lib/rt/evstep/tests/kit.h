@@ -24,7 +24,7 @@ enum {
     KIT_PAGES = 8
 };
 
-typedef struct {
+typedef struct lab_kit {
     evplan plan;
     evplan_kind kinds[KIT_KINDS];
     evplan_ref refs[KIT_REFS];
@@ -46,7 +46,7 @@ typedef struct {
     evstep_page pages[KIT_PAGES];
 } lab_kit;
 
-typedef struct {
+typedef struct kit_walk {
     uint32_t count;
     rawfile_record records[KIT_RECORDS];
 } kit_walk;

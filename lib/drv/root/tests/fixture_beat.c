@@ -16,7 +16,7 @@ enum {
     REQUEST_BYTES = 512
 };
 
-typedef struct {
+typedef struct beat_peer {
     char request[REQUEST_BYTES];
     uint32_t request_len;
     uint32_t taken;

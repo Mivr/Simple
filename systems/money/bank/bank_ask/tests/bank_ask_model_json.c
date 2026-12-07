@@ -252,7 +252,7 @@ void model_choose(model_call *call, const model_world *world, uint16_t tool, con
     else choose_closing(call, world, selectors);
 }
 
-typedef struct {
+typedef struct model_writer {
     char *json;
     size_t capacity;
     size_t used;

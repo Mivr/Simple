@@ -16,7 +16,7 @@ enum {
     MONEY_BANK_BENCH_NOW_S = 1795000000
 };
 
-typedef struct {
+typedef struct money_bank_bench_given_request {
     uint32_t request;
     int32_t amount_cents;
     int32_t due_day;

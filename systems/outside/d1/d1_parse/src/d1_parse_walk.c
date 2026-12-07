@@ -8,7 +8,7 @@ enum {
     MEMBER_CHANGES, MEMBER_NAMES = 8
 };
 
-typedef struct {
+typedef struct member_name {
     uint8_t place;
     uint8_t member;
     const char *name;

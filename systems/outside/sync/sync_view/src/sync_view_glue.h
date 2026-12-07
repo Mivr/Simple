@@ -14,7 +14,7 @@
 #include "systems/outside/shared/outside_venue/outside_venue.h"
 #include "systems/outside/sync/sync_view/sync_view.h"
 
-typedef struct {
+typedef struct sync_view_subject {
     const sync_answered *answered;
     const outside_status_status *status;
     const outside_venue_venue *venue;
@@ -22,13 +22,13 @@ typedef struct {
     core_str_t text;
 } sync_view_subject;
 
-typedef struct {
+typedef struct sync_view_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];
 } sync_view_plan;
 
-typedef struct {
+typedef struct sync_view_counts {
     uint32_t waiting;
     uint32_t failed;
 } sync_view_counts;

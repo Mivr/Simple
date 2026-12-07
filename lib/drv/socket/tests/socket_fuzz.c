@@ -19,13 +19,13 @@ enum {
     STATE_MOST = SOCK_PHASE_NOTICE + HTTP_CLOSED_UNKNOWN - 1
 };
 
-typedef struct {
+typedef struct fuzz_bytes {
     const uint8_t *data;
     size_t size;
     size_t position;
 } fuzz_bytes;
 
-typedef struct {
+typedef struct fuzz_story {
     char plan[NET_CONNS];
     uint32_t size[NET_CONNS];
     bool touched[FIXTURE_CONNS];

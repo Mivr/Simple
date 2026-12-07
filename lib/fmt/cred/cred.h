@@ -44,7 +44,7 @@ typedef enum { CRED_OK = 0, CRED_MALFORMED, CRED_NO_SECRET, CRED_TOO_LONG, CRED_
 
 typedef enum { CRED_PLAIN_ABSENT = 0, CRED_PLAIN_GIVEN, CRED_PLAIN_CUT, CRED_PLAIN_REFUSED } cred_plain_state;
 
-typedef struct {
+typedef struct cred_segment {
     uint8_t kind;
     uint8_t operands;
     uint16_t bytes;
@@ -52,12 +52,12 @@ typedef struct {
 
 typedef core_str_t (*cred_lookup_fn)(const void *context, core_str_t name, bool taken);
 
-typedef struct {
+typedef struct cred_source {
     cred_lookup_fn lookup;
     const void *context;
 } cred_source;
 
-typedef struct {
+typedef struct cred_filled {
     core_buf_t *out;
     uint32_t most;
     uint8_t spans;
@@ -66,7 +66,7 @@ typedef struct {
     uint32_t span_bytes[CRED_SEGMENTS];
 } cred_filled;
 
-typedef struct {
+typedef struct cred_captured {
     core_str_t names[CRED_RULES];
     core_str_t values[CRED_RULES];
     core_str_t plain_names[CRED_PLAIN_MAX];
@@ -78,7 +78,7 @@ typedef struct {
     uint8_t reserved[2];
 } cred_captured;
 
-typedef struct {
+typedef struct cred_writer {
     core_buf_t *out;
     uint32_t open[CRED_DEPTH];
     uint8_t depth;
@@ -95,7 +95,7 @@ enum { CRED_INDEX_WINDOWS = 163840 };
 
 typedef enum { CRED_INDEX_OPEN = 0, CRED_INDEX_SEALED, CRED_INDEX_FAILED } cred_index_state;
 
-typedef struct {
+typedef struct cred_index {
     uint64_t windows[CRED_INDEX_WINDOWS];
     uint32_t mixed;
     uint32_t digits;

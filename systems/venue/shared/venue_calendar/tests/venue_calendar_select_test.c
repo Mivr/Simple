@@ -23,31 +23,31 @@ static const venue_calendar_entry *listed[VENUE_CALENDAR_EVENTS_CAP];
 static const venue_calendar_entry *other[VENUE_CALENDAR_EVENTS_CAP];
 
 static size_t on_night(int32_t night) {
-    return venue_calendar_events_on_night(bench_calendar(), night, listed, VENUE_CALENDAR_EVENTS_CAP);
+    return venue_calendar_events_on_night(calendar_bench_calendar(), night, listed, VENUE_CALENDAR_EVENTS_CAP);
 }
 
 static size_t between(int64_t from, int64_t until) {
     venue_calendar_span span = {.from_utc = from, .to_utc = until};
-    return venue_calendar_events_between(bench_calendar(), &span, listed, VENUE_CALENDAR_EVENTS_CAP);
+    return venue_calendar_events_between(calendar_bench_calendar(), &span, listed, VENUE_CALENDAR_EVENTS_CAP);
 }
 
 static bool open_with(unsigned number, int64_t start, int64_t end) {
-    return bench_open() && bench_add_event(number, start, end);
+    return calendar_bench_open() && calendar_bench_add_event(number, start, end);
 }
 
 static void t_event_returns_used_entries_with_or_without_a_core(ctest_t *test) {
     uint8_t identity[VENUE_CALENDAR_ID_BYTES];
     const venue_calendar_calendar *calendar;
     CHECK(test, open_with(1, DEC_04_2200, DEC_05_0600));
-    CHECK(test, bench_text(CALENDAR_EVENT_NAMED, 2, "Draft Name"));
-    calendar = bench_calendar();
-    bench_id(identity, 1);
+    CHECK(test, calendar_bench_text(CALENDAR_EVENT_NAMED, 2, "Draft Name"));
+    calendar = calendar_bench_calendar();
+    calendar_bench_id(identity, 1);
     CHECK(test, venue_calendar_event(calendar, identity) != NULL);
     CHECK_EQ_I64(test, venue_calendar_event(calendar, identity)->core.end_utc, DEC_05_0600);
-    bench_id(identity, 2);
+    calendar_bench_id(identity, 2);
     CHECK(test, venue_calendar_event(calendar, identity) != NULL);
     CHECK_EQ_U64(test, venue_calendar_event(calendar, identity)->core.brand, 0);
-    bench_id(identity, 3);
+    calendar_bench_id(identity, 3);
     CHECK(test, venue_calendar_event(calendar, identity) == NULL);
     CHECK(test, venue_calendar_event(NULL, identity) == NULL);
     CHECK(test, venue_calendar_event(calendar, NULL) == NULL);
@@ -55,9 +55,9 @@ static void t_event_returns_used_entries_with_or_without_a_core(ctest_t *test) {
 
 static void t_a_night_event_belongs_to_the_evening_it_starts(ctest_t *test) {
     CHECK(test, open_with(1, DEC_04_2200, DEC_05_0600));
-    CHECK(test, bench_add_event(2, DEC_04_2200 + 3 * HOUR, DEC_05_0600 + HOUR));
-    CHECK_EQ_I64(test, venue_calendar_event_night(&bench_calendar()->events[0]), NIGHT_DEC_04);
-    CHECK_EQ_I64(test, venue_calendar_event_night(&bench_calendar()->events[1]), NIGHT_DEC_04);
+    CHECK(test, calendar_bench_add_event(2, DEC_04_2200 + 3 * HOUR, DEC_05_0600 + HOUR));
+    CHECK_EQ_I64(test, venue_calendar_event_night(&calendar_bench_calendar()->events[0]), NIGHT_DEC_04);
+    CHECK_EQ_I64(test, venue_calendar_event_night(&calendar_bench_calendar()->events[1]), NIGHT_DEC_04);
     CHECK_EQ_U64(test, on_night(NIGHT_DEC_04), 2);
     CHECK_EQ_U64(test, bench_number_of(listed[0]), 1);
     CHECK_EQ_U64(test, bench_number_of(listed[1]), 2);
@@ -76,7 +76,7 @@ static void t_a_sale_after_the_event_finds_the_event_of_its_night(ctest_t *test)
 
 static void t_an_end_exactly_at_noon_stays_on_one_night(ctest_t *test) {
     CHECK(test, open_with(1, DEC_04_2200, DEC_05_NOON));
-    CHECK(test, bench_add_event(2, DEC_04_2200, DEC_05_NOON + 1));
+    CHECK(test, calendar_bench_add_event(2, DEC_04_2200, DEC_05_NOON + 1));
     CHECK_EQ_U64(test, on_night(NIGHT_DEC_04), 2);
     CHECK_EQ_U64(test, on_night(NIGHT_DEC_05), 1);
     CHECK_EQ_U64(test, bench_number_of(listed[0]), 2);
@@ -93,7 +93,7 @@ static void t_a_start_exactly_at_the_end_of_the_range_is_outside(ctest_t *test) 
 
 static void t_a_zero_length_event_has_one_night(ctest_t *test) {
     CHECK(test, open_with(1, DEC_05_NOON - 1, DEC_05_NOON - 1));
-    CHECK(test, bench_add_event(2, DEC_05_NOON, DEC_05_NOON));
+    CHECK(test, calendar_bench_add_event(2, DEC_05_NOON, DEC_05_NOON));
     CHECK_EQ_U64(test, on_night(NIGHT_DEC_04), 1);
     CHECK_EQ_U64(test, bench_number_of(listed[0]), 1);
     CHECK_EQ_U64(test, on_night(NIGHT_DEC_05), 1);
@@ -106,17 +106,17 @@ static void t_an_event_over_two_nights_is_on_both(ctest_t *test) {
     CHECK_EQ_U64(test, on_night(NIGHT_DEC_05), 1);
     CHECK_EQ_U64(test, on_night(NIGHT_DEC_05 + 1), 0);
     CHECK_EQ_U64(test, between(DEC_06_NOON - 1, DEC_06_NOON + HOUR), 1);
-    CHECK_EQ_I64(test, venue_calendar_event_night(&bench_calendar()->events[0]), NIGHT_DEC_04);
+    CHECK_EQ_I64(test, venue_calendar_event_night(&calendar_bench_calendar()->events[0]), NIGHT_DEC_04);
 }
 
 static void t_the_march_night_is_23_hours(ctest_t *test) {
     static const int64_t mar_28_noon = 1774692000, mar_29_noon = 1774774800;
     CHECK(test, open_with(1, mar_29_noon - 1, mar_29_noon - 1));
-    CHECK(test, bench_add_event(2, mar_29_noon, mar_29_noon));
-    CHECK(test, bench_add_event(3, mar_28_noon, mar_28_noon + 8 * HOUR));
+    CHECK(test, calendar_bench_add_event(2, mar_29_noon, mar_29_noon));
+    CHECK(test, calendar_bench_add_event(3, mar_28_noon, mar_28_noon + 8 * HOUR));
     CHECK_EQ_I64(test, mar_29_noon - mar_28_noon, 23 * HOUR);
-    CHECK_EQ_I64(test, venue_calendar_event_night(&bench_calendar()->events[0]), NIGHT_MAR_28);
-    CHECK_EQ_I64(test, venue_calendar_event_night(&bench_calendar()->events[1]), NIGHT_MAR_29);
+    CHECK_EQ_I64(test, venue_calendar_event_night(&calendar_bench_calendar()->events[0]), NIGHT_MAR_28);
+    CHECK_EQ_I64(test, venue_calendar_event_night(&calendar_bench_calendar()->events[1]), NIGHT_MAR_29);
     CHECK_EQ_U64(test, on_night(NIGHT_MAR_28), 2);
     CHECK_EQ_U64(test, bench_number_of(listed[0]), 3);
     CHECK_EQ_U64(test, on_night(NIGHT_MAR_29), 1);
@@ -125,10 +125,10 @@ static void t_the_march_night_is_23_hours(ctest_t *test) {
 static void t_the_october_night_is_25_hours(ctest_t *test) {
     static const int64_t oct_24_noon = 1792832400, oct_25_noon = 1792922400;
     CHECK(test, open_with(1, oct_25_noon - 1, oct_25_noon - 1));
-    CHECK(test, bench_add_event(2, oct_25_noon, oct_25_noon + HOUR));
+    CHECK(test, calendar_bench_add_event(2, oct_25_noon, oct_25_noon + HOUR));
     CHECK_EQ_I64(test, oct_25_noon - oct_24_noon, 25 * HOUR);
-    CHECK_EQ_I64(test, venue_calendar_event_night(&bench_calendar()->events[0]), NIGHT_OCT_24);
-    CHECK_EQ_I64(test, venue_calendar_event_night(&bench_calendar()->events[1]), NIGHT_OCT_25);
+    CHECK_EQ_I64(test, venue_calendar_event_night(&calendar_bench_calendar()->events[0]), NIGHT_OCT_24);
+    CHECK_EQ_I64(test, venue_calendar_event_night(&calendar_bench_calendar()->events[1]), NIGHT_OCT_25);
     CHECK_EQ_U64(test, on_night(NIGHT_OCT_24), 1);
     CHECK_EQ_U64(test, bench_number_of(listed[0]), 1);
     CHECK_EQ_U64(test, on_night(NIGHT_OCT_25), 1);
@@ -137,18 +137,18 @@ static void t_the_october_night_is_25_hours(ctest_t *test) {
 
 static void t_entries_without_a_core_are_skipped(ctest_t *test) {
     CHECK(test, open_with(1, 50000, 60000));
-    CHECK(test, bench_text(CALENDAR_EVENT_NAMED, 2, "Draft Name"));
-    CHECK_EQ_U64(test, bench_calendar()->n_events, 2);
+    CHECK(test, calendar_bench_text(CALENDAR_EVENT_NAMED, 2, "Draft Name"));
+    CHECK_EQ_U64(test, calendar_bench_calendar()->n_events, 2);
     CHECK_EQ_U64(test, between(-1000000, 1000000), 1);
     CHECK_EQ_U64(test, bench_number_of(listed[0]), 1);
-    CHECK_EQ_I64(test, venue_calendar_event_night(&bench_calendar()->events[1]), INT32_MIN);
+    CHECK_EQ_I64(test, venue_calendar_event_night(&calendar_bench_calendar()->events[1]), INT32_MIN);
     CHECK_EQ_I64(test, venue_calendar_event_night(NULL), INT32_MIN);
 }
 
 static void t_every_status_is_returned(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, calendar_bench_open());
     for (unsigned index = 0; index < 5; index++) {
-        calendar_event_set core = bench_core(index + 1, DEC_04_2200, DEC_05_0600, 1);
+        calendar_event_set core = calendar_bench_core(index + 1, DEC_04_2200, DEC_05_0600, 1);
         core.status = (uint8_t)index;
         CHECK(test, bench_set_event(&core));
     }
@@ -158,9 +158,9 @@ static void t_every_status_is_returned(ctest_t *test) {
 
 static void t_order_is_start_then_id_bytes(ctest_t *test) {
     CHECK(test, open_with(3, DEC_04_2200, DEC_05_0600));
-    CHECK(test, bench_add_event(1, DEC_04_2200, DEC_05_0600));
-    CHECK(test, bench_add_event(4, DEC_04_2200 - HOUR, DEC_05_0600));
-    CHECK(test, bench_add_event(2, DEC_04_2200, DEC_05_0600));
+    CHECK(test, calendar_bench_add_event(1, DEC_04_2200, DEC_05_0600));
+    CHECK(test, calendar_bench_add_event(4, DEC_04_2200 - HOUR, DEC_05_0600));
+    CHECK(test, calendar_bench_add_event(2, DEC_04_2200, DEC_05_0600));
     CHECK_EQ_U64(test, on_night(NIGHT_DEC_04), 4);
     CHECK_EQ_U64(test, bench_number_of(listed[0]), 4);
     CHECK_EQ_U64(test, bench_number_of(listed[1]), 1);
@@ -170,12 +170,12 @@ static void t_order_is_start_then_id_bytes(ctest_t *test) {
 
 static void t_cap_keeps_the_first_in_order(ctest_t *test) {
     venue_calendar_span span = {.from_utc = DEC_04_NOON, .to_utc = DEC_05_NOON};
-    CHECK(test, bench_open());
-    for (unsigned number = 6; number >= 1; number--) CHECK(test, bench_add_event(number, DEC_04_2200 + number, DEC_05_0600));
-    CHECK_EQ_U64(test, venue_calendar_events_between(bench_calendar(), &span, listed, 2), 2);
+    CHECK(test, calendar_bench_open());
+    for (unsigned number = 6; number >= 1; number--) CHECK(test, calendar_bench_add_event(number, DEC_04_2200 + number, DEC_05_0600));
+    CHECK_EQ_U64(test, venue_calendar_events_between(calendar_bench_calendar(), &span, listed, 2), 2);
     CHECK_EQ_U64(test, bench_number_of(listed[0]), 1);
     CHECK_EQ_U64(test, bench_number_of(listed[1]), 2);
-    CHECK_EQ_U64(test, venue_calendar_events_on_night(bench_calendar(), NIGHT_DEC_04, listed, 1), 1);
+    CHECK_EQ_U64(test, venue_calendar_events_on_night(calendar_bench_calendar(), NIGHT_DEC_04, listed, 1), 1);
     CHECK_EQ_U64(test, bench_number_of(listed[0]), 1);
 }
 
@@ -183,7 +183,7 @@ static void t_bad_arguments_give_nothing(ctest_t *test) {
     venue_calendar_span span = {.from_utc = DEC_04_NOON, .to_utc = DEC_05_NOON};
     const venue_calendar_calendar *calendar;
     CHECK(test, open_with(1, DEC_04_2200, DEC_05_0600));
-    calendar = bench_calendar();
+    calendar = calendar_bench_calendar();
     CHECK_EQ_U64(test, venue_calendar_events_between(NULL, &span, listed, 4), 0);
     CHECK_EQ_U64(test, venue_calendar_events_between(calendar, NULL, listed, 4), 0);
     CHECK_EQ_U64(test, venue_calendar_events_between(calendar, &span, NULL, 4), 0);
@@ -200,13 +200,13 @@ static void t_bad_arguments_give_nothing(ctest_t *test) {
 static void t_on_night_equals_between_of_the_night_bounds(ctest_t *test) {
     static const int64_t starts[] = {1796378400, 1796464800, 1796551200, 1796637600};
     CHECK(test, open_with(1, DEC_04_2200, DEC_05_0600));
-    CHECK(test, bench_add_event(2, DEC_04_2200, DEC_05_NOON + 10 * HOUR));
-    CHECK(test, bench_add_event(3, DEC_05_NOON, DEC_05_NOON));
-    CHECK(test, bench_add_event(4, DEC_06_NOON + HOUR, DEC_06_NOON + 2 * HOUR));
+    CHECK(test, calendar_bench_add_event(2, DEC_04_2200, DEC_05_NOON + 10 * HOUR));
+    CHECK(test, calendar_bench_add_event(3, DEC_05_NOON, DEC_05_NOON));
+    CHECK(test, calendar_bench_add_event(4, DEC_06_NOON + HOUR, DEC_06_NOON + 2 * HOUR));
     for (int32_t night = 0; night < 3; night++) {
         venue_calendar_span span = {.from_utc = starts[night], .to_utc = starts[night + 1]};
         size_t first = on_night(NIGHT_DEC_04 + night);
-        size_t second = venue_calendar_events_between(bench_calendar(), &span, other, VENUE_CALENDAR_EVENTS_CAP);
+        size_t second = venue_calendar_events_between(calendar_bench_calendar(), &span, other, VENUE_CALENDAR_EVENTS_CAP);
         CHECK_EQ_U64(test, first, second);
         CHECK_EQ_MEM(test, listed, first * sizeof listed[0], other, second * sizeof other[0]);
     }

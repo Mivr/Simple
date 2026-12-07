@@ -2,7 +2,7 @@
 
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_part.h"
 
-typedef struct {
+typedef struct fill {
     money_ledger_shared_view *rows;
     size_t cap;
     size_t skip;

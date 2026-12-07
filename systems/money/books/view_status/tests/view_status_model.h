@@ -9,31 +9,31 @@
 #include "systems/money/books/catalog/books_catalog.h"
 #include "systems/money/books/monthcheck/monthcheck.h"
 
-typedef struct {
+typedef struct model_state {
     monthcheck_inputs reads;
     bool complete;
     int32_t today;
     const monthcheck_list *injected;
 } model_state;
 
-typedef struct {
+typedef struct model_call {
     const books_answered *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
 } model_call;
 
-typedef struct {
+typedef struct model_reply {
     bool silent;
     bool is_error;
     core_str_t text;
 } model_reply;
 
-typedef struct {
+typedef struct model_buffer {
     char *bytes;
     size_t length;
 } model_buffer;
 
-typedef struct {
+typedef struct model_frame {
     const model_state *state;
     const books_answered *answered;
     const monthcheck_list *list;

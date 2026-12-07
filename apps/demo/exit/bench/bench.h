@@ -10,7 +10,7 @@
 
 enum { BENCH_SEED = 1, BENCH_DIR_MODE = 0700 };
 
-typedef struct {
+typedef struct bench_watch {
     uint64_t fsyncs;
     int64_t synced_ns;
     bool fresh;

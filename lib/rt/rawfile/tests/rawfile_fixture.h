@@ -25,7 +25,7 @@ enum {
     FIXTURE_SEED = 1
 };
 
-typedef struct {
+typedef struct fixture_visit {
     uint64_t offset;
     uint64_t group;
     uint64_t seq;
@@ -33,13 +33,13 @@ typedef struct {
     rawfile_type type;
 } fixture_visit;
 
-typedef struct {
+typedef struct fixture_visits {
     fixture_visit visits[FIXTURE_MAX_VISITS];
     uint32_t count;
     uint32_t refuse_at;
 } fixture_visits;
 
-typedef struct {
+typedef struct tear_state {
     simfs_t *simulated;
     ports_kfs_t inner;
     uint32_t appends;

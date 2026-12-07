@@ -9,12 +9,12 @@
 
 enum { MODEL_TEXTS = 5, MODEL_POOL_BYTES = 4194304 };
 
-typedef struct {
+typedef struct model_text {
     uint32_t offset;
     uint32_t bytes;
 } model_text;
 
-typedef struct {
+typedef struct model_row {
     model_text texts[MODEL_TEXTS];
     uint64_t stamp;
     call_address address;
@@ -29,7 +29,7 @@ typedef struct {
     uint8_t reserved[3];
 } model_row;
 
-typedef struct {
+typedef struct endpoints_model {
     model_row tools[ENDPOINTS_TOOLS_MAX];
     model_row families[ENDPOINTS_FAMILIES_MAX];
     model_row actions[ENDPOINTS_ACTIONS_MAX];

@@ -17,7 +17,7 @@ enum {
     VENUE_BENCH_ROUTES = 7
 };
 
-typedef struct {
+typedef struct venue_bench {
     ev_system front;
     ev_subsystem front_subsystems[2];
     ev_system money;

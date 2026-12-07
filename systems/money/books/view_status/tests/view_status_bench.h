@@ -22,7 +22,7 @@ enum {
 
 extern const char status_not_available[];
 
-typedef struct {
+typedef struct status_capture {
     unsigned char bytes[STATUS_CAPTURE_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -31,7 +31,7 @@ typedef struct {
     uint32_t commits;
 } status_capture;
 
-typedef struct {
+typedef struct status_direct {
     const unsigned char *tail;
     uint32_t tail_bytes;
     bool without_scratch;
@@ -42,7 +42,7 @@ typedef struct {
     int64_t time_us;
 } status_direct;
 
-typedef struct {
+typedef struct status_account_seed {
     const char *label;
     const char *opened;
     const char *closed;
@@ -50,7 +50,7 @@ typedef struct {
     uint8_t reserved[6];
 } status_account_seed;
 
-typedef struct {
+typedef struct status_statement_seed {
     uint8_t account;
     const char *from;
     const char *until;
@@ -60,7 +60,7 @@ typedef struct {
     uint32_t file;
 } status_statement_seed;
 
-typedef struct {
+typedef struct status_device_seed {
     const char *label;
     const char *from;
     uint8_t register_kind;
@@ -68,7 +68,7 @@ typedef struct {
     uint8_t reserved[6];
 } status_device_seed;
 
-typedef struct {
+typedef struct status_mark_seed {
     const char *month;
     uint8_t item;
     uint8_t action;
@@ -79,7 +79,7 @@ typedef struct {
     const char *note;
 } status_mark_seed;
 
-typedef struct {
+typedef struct status_close_seed {
     const char *month;
     uint32_t person;
     uint8_t closes;

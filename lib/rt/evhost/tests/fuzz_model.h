@@ -8,7 +8,7 @@
 
 enum { MODEL_SYSTEMS = 2, MODEL_QUEUE = 16, MODEL_STEPS = 64, MODEL_GROUPS = 72 };
 
-typedef struct {
+typedef struct model_input {
     uint16_t kind;
     uint32_t len;
     uint64_t value;
@@ -16,7 +16,7 @@ typedef struct {
     uint32_t bytes;
 } model_input;
 
-typedef struct {
+typedef struct model_queue {
     model_input slot;
     int64_t stamp_us;
     bool held;
@@ -28,19 +28,19 @@ typedef struct {
     uint32_t end;
 } model_queue;
 
-typedef struct {
+typedef struct model_link {
     uint16_t kind;
     uint16_t origin_system;
     uint64_t origin_seq;
 } model_link;
 
-typedef struct {
+typedef struct model_links {
     model_link items[KIT_RECORDS];
     uint32_t first;
     uint32_t count;
 } model_links;
 
-typedef struct {
+typedef struct model_step {
     uint16_t system;
     uint16_t kind;
     bool routed;
@@ -51,7 +51,7 @@ typedef struct {
     rawfile_origin origin;
 } model_step;
 
-typedef struct {
+typedef struct model_group {
     model_step steps[MODEL_STEPS];
     uint32_t count;
     uint32_t next;
@@ -59,13 +59,13 @@ typedef struct {
     uint32_t end_record;
 } model_group;
 
-typedef struct {
+typedef struct model_seen {
     model_group groups[MODEL_GROUPS];
     uint32_t count;
     bool walked;
 } model_seen;
 
-typedef struct {
+typedef struct fuzz_model {
     evhost_config config;
     model_queue queues[MODEL_SYSTEMS];
     model_links links[MODEL_SYSTEMS];
@@ -76,7 +76,7 @@ typedef struct {
     bool open;
 } fuzz_model;
 
-typedef struct {
+typedef struct model_fill {
     fuzz_model *model;
     model_group *group;
     uint64_t cap;

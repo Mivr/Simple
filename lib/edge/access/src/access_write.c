@@ -2,7 +2,7 @@
 
 #include "lib/edge/access/src/access_internal.h"
 
-typedef struct {
+typedef struct edge_parts {
     core_str_t path;
     core_str_t kid;
     core_str_t email;

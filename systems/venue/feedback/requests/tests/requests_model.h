@@ -9,7 +9,7 @@
 
 enum { MODEL_MAX = 24, MODEL_TEXT = 4400, MODEL_RECORDS = 3, MODEL_RECORD_BYTES = 4400 };
 
-typedef struct {
+typedef struct model_request {
     int64_t created;
     int64_t changed;
     int64_t edited;
@@ -28,7 +28,7 @@ typedef struct {
     char body[FEEDBACK_BODY_MAX];
 } model_request;
 
-typedef struct {
+typedef struct model_comment {
     int64_t created;
     uint32_t request;
     uint32_t author;
@@ -37,7 +37,7 @@ typedef struct {
     char text[FEEDBACK_COMMENT_MAX];
 } model_comment;
 
-typedef struct {
+typedef struct model_change {
     int64_t time;
     uint32_t request;
     uint32_t person;
@@ -49,7 +49,7 @@ typedef struct {
     char note[FEEDBACK_NOTE_MAX];
 } model_change;
 
-typedef struct {
+typedef struct model_state {
     uint32_t base_requests;
     uint32_t base_comments;
     uint32_t base_changes;
@@ -68,18 +68,18 @@ typedef struct {
     model_change change[MODEL_MAX];
 } model_state;
 
-typedef struct {
+typedef struct model_record {
     uint16_t kind;
     uint32_t length;
     unsigned char bytes[MODEL_RECORD_BYTES];
 } model_record;
 
-typedef struct {
+typedef struct model_output {
     uint32_t count;
     model_record record[MODEL_RECORDS];
 } model_output;
 
-typedef struct {
+typedef struct model_input {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;

@@ -7,7 +7,7 @@
 
 enum { OLD_CODE_ROWS = 13, OLD_EUR = 978, CURRENCIES = 65536 };
 
-typedef struct {
+typedef struct old_currency_row {
     uint16_t number;
     char code[4];
 } old_currency_row;

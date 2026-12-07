@@ -9,14 +9,14 @@
 typedef args_rc (*kit_reader)(args_reader *reader, const args_field *field, core_str_t *value);
 typedef bool (*kit_valid)(core_str_t text);
 
-typedef struct {
+typedef struct kit_row {
     const char *json;
     args_rc result;
     const char *text;
     const char *value;
 } kit_row;
 
-typedef struct {
+typedef struct kit_table {
     kit_reader read;
     const args_field *field;
     const kit_row *rows;

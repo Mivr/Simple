@@ -31,7 +31,7 @@ static core_str_t S(const char *p, size_t n) { return (core_str_t){p, n}; }
 
 static http_event_t g_ev;
 
-typedef struct {
+typedef struct rec_t {
     size_t headers, trailers, bodies, bytes, bad;
     bool end, hdr_end;
     http_framing_t framing;

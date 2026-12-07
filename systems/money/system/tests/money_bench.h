@@ -20,7 +20,7 @@ enum {
     MONEY_BENCH_SYSTEMS = 4
 };
 
-typedef struct {
+typedef struct money_bench_standin {
     ev_module module;
     ev_handler handlers[EV_MAX_HANDLERS];
     ev_emit emits[EV_MAX_EMITS];
@@ -29,7 +29,7 @@ typedef struct {
     uint16_t emit_count;
 } money_bench_standin;
 
-typedef struct {
+typedef struct money_bench {
     money_bench_standin standins[MONEY_BENCH_STANDINS];
     ev_subsystem subsystems[MONEY_BENCH_STANDINS];
     ev_system venue;

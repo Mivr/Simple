@@ -15,7 +15,7 @@
 
 enum { OTHER_FAMILIES = 8, TOOL_ROWS = 40, TOOL_TABLES = 7, NAME_BYTES = 64 };
 
-typedef struct {
+typedef struct other_row {
     const unsigned char *bytes;
     const size_t *length;
 } other_row;

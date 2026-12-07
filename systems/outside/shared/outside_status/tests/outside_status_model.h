@@ -6,7 +6,7 @@
 
 #include "systems/outside/shared/outside_status/tests/outside_status_bench.h"
 
-typedef struct {
+typedef struct model_adapter {
     int64_t last_ok;
     int64_t last_failure;
     int64_t started;
@@ -15,7 +15,7 @@ typedef struct {
     uint8_t outcome;
 } model_adapter;
 
-typedef struct {
+typedef struct model_status {
     model_adapter adapters[OUTSIDE_STATUS_ADAPTERS];
 } model_status;
 

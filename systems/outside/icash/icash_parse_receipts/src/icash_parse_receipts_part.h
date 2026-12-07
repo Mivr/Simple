@@ -48,14 +48,14 @@ enum {
     RECEIPTS_OP_KEYS
 };
 
-typedef struct {
+typedef struct receipts_reader {
     jpull_t pull;
     jpull_tok_t token;
     core_str_t pending;
     char strings[ICASH_PARSE_RECEIPTS_STRING_BYTES];
 } receipts_reader;
 
-typedef struct {
+typedef struct receipts_survey {
     uint32_t total;
     uint8_t status;
     uint8_t message;
@@ -65,13 +65,13 @@ typedef struct {
     uint8_t reserved[3];
 } receipts_survey;
 
-typedef struct {
+typedef struct receipts_verdict {
     icash_done done;
     uint8_t outcome;
     uint8_t reserved[7];
 } receipts_verdict;
 
-typedef struct {
+typedef struct receipts_op_row {
     uint32_t receipt;
     uint32_t reg_id;
     int64_t complete_utc;
@@ -88,7 +88,7 @@ typedef struct {
     bool bad;
 } receipts_op_row;
 
-typedef struct {
+typedef struct receipts_receipt_row {
     receipts_op_row base;
     int64_t cash;
     int64_t card;
@@ -97,14 +97,14 @@ typedef struct {
     bool bad;
 } receipts_receipt_row;
 
-typedef struct {
+typedef struct receipts_payment {
     int64_t sum;
     uint32_t type;
     bool type_ok;
     bool sum_ok;
 } receipts_payment;
 
-typedef struct {
+typedef struct receipts_line {
     int64_t quantity;
     int64_t price;
     bool normal;
@@ -113,7 +113,7 @@ typedef struct {
     bool price_ok;
 } receipts_line;
 
-typedef struct {
+typedef struct receipts_chunk {
     uint32_t ids[ICASH_LISTED_IDS];
     uint32_t prev;
     uint32_t last;
@@ -124,7 +124,7 @@ typedef struct {
 
 typedef struct receipts_run receipts_run;
 
-typedef struct {
+typedef struct receipts_fields {
     const char *const *keys;
     uint8_t count;
     uint8_t (*field)(receipts_run *run, uint8_t key, jpull_kind_t kind);

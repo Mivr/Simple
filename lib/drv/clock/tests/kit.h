@@ -41,14 +41,14 @@ enum {
     KIT_TICK_LOG = 512
 };
 
-typedef struct {
+typedef struct kit_ask {
     uint32_t after_s;
     uint32_t act;
     uint32_t from_s;
     uint32_t reserved;
 } kit_ask;
 
-typedef struct {
+typedef struct kit_tally {
     uint64_t ticks;
     uint64_t seconds;
     uint64_t wakes;
@@ -57,12 +57,12 @@ typedef struct {
     clock_tick last;
 } kit_tally;
 
-typedef struct {
+typedef struct kit_seen_tick {
     uint8_t binding;
     clock_tick tick;
 } kit_seen_tick;
 
-typedef struct {
+typedef struct kit_settings {
     drvclock_binding bindings[DRVCLOCK_BINDINGS];
     uint16_t binding_count;
     uint8_t mode;

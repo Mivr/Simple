@@ -7,7 +7,7 @@ enum {
     STATE_CLOSED = 2, ACTION_WITHDRAW = 3, PACKAGE_SENT = 9, DONE = 2, UNCHANGED = 3, REFUSED = 4
 };
 
-typedef struct {
+typedef struct model_asked {
     uint16_t request;
     uint16_t kind;
     int32_t month_day;

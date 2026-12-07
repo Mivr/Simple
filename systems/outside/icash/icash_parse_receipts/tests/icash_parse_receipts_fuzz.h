@@ -8,7 +8,7 @@
 
 enum { FUZZ_PAYLOAD_BYTES = 192, FUZZ_BODY_BYTES = 65536, FUZZ_OUTPUTS = 200, FUZZ_RECORD_BYTES = 160 };
 
-typedef struct {
+typedef struct fuzz_record {
     const unsigned char *payload;
     uint32_t length;
     uint32_t tail_bytes;
@@ -16,12 +16,12 @@ typedef struct {
     uint64_t seq;
 } fuzz_record;
 
-typedef struct {
+typedef struct fuzz_output {
     ev_head head;
     _Alignas(8) unsigned char payload[FUZZ_RECORD_BYTES];
 } fuzz_output;
 
-typedef struct {
+typedef struct fuzz_states {
     const icash_parse_receipts_receipts *receipts;
     const icash_parse_receipts_tills *tills;
 } fuzz_states;

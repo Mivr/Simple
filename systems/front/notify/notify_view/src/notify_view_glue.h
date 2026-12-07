@@ -14,14 +14,14 @@
 #include "systems/front/notify/notify_view/notify_view.h"
 #include "systems/front/shared/front_people/front_people.h"
 
-typedef struct {
+typedef struct notify_view_subject {
     const notify_answered *answered;
     const alerts_list *list;
     const front_people_people *people;
     core_str_t text;
 } notify_view_subject;
 
-typedef struct {
+typedef struct notify_view_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];

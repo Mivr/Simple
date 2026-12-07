@@ -17,7 +17,7 @@ static const ev_type_t T_EPH = {3, 1, EV_EPHEMERAL, 0, 4, "eph"};
 static const ev_type_t T_FUL = {4, 1, EV_SESSION, 0, 72, "ful"};
 static const ev_type_t T_BAD = {5, 1, 7, 0, 0, "bad"};
 
-typedef struct {
+typedef struct rig_t {
     ev_t st[MAXCAP];
     elog_t l;
     ev_t rec[MAXOPS]; /* every record kept, as appended (seq set); index = seq - first */

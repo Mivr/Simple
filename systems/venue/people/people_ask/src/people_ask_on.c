@@ -41,7 +41,7 @@ static bool people_ask_envelope_holds(const call_request *call) {
     return call->address.slot >= 1u && call->address.slot <= CALL_SLOT_MAX;
 }
 
-typedef struct {
+typedef struct people_ask_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

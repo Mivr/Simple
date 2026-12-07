@@ -12,7 +12,7 @@
 #include "systems/money/books/books_labels/books_labels.h"
 #include "systems/money/books/view_lines/view_lines.h"
 
-typedef struct {
+typedef struct view_lines_totals {
     size_t window;
     size_t count;
     size_t listed;
@@ -22,34 +22,34 @@ typedef struct {
     int64_t open_cents;
 } view_lines_totals;
 
-typedef struct {
+typedef struct view_lines_inputs {
     const bankbook_book *book;
     const recon_matches *matches;
     const money_ledger_shared_ledger *ledger;
     view_lines_scratch *scratch;
 } view_lines_inputs;
 
-typedef struct {
+typedef struct view_lines_subject {
     const books_answered *answered;
     view_lines_inputs reads;
     core_str_t text;
     view_lines_totals totals;
 } view_lines_subject;
 
-typedef struct {
+typedef struct view_lines_batch_subject {
     const books_answered_batch *answered;
     const unsigned char *results;
     const bankbook_book *book;
 } view_lines_batch_subject;
 
-typedef struct {
+typedef struct view_lines_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t silent;
     uint8_t reserved[6];
 } view_lines_plan;
 
-typedef struct {
+typedef struct view_lines_refusal {
     uint8_t object;
     uint8_t reason;
     uint8_t account;
@@ -58,7 +58,7 @@ typedef struct {
     int32_t day;
 } view_lines_refusal;
 
-typedef struct {
+typedef struct view_lines_page {
     size_t skipped;
     size_t shown;
     bool cut;

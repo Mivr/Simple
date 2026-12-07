@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/invoices/invoices_ask/tests/invoices_ask_bench.h"
 
-typedef struct {
+typedef struct arg_case {
     uint16_t tool;
     const char *arguments;
     const char *expected;

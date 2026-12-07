@@ -35,7 +35,7 @@ static const args_field ask_cash_count_note_field = {
     .name = "note", .missing = NULL, .wrong = "note: give at most 768 bytes of text without line breaks.", .bad = NULL,
     .low = 0, .high = MONEY_NOTE_MAX};
 
-typedef struct {
+typedef struct ask_cash_counted {
     bool pieces_given;
     bool coins_given;
     bool total_given;

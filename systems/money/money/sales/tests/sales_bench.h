@@ -9,7 +9,7 @@
 
 enum { BENCH_SYSTEM = 2, BENCH_NIGHT = 20792, BENCH_NEXT_NIGHT = 20793, BENCH_TIME_S = 1796000000 };
 
-typedef struct {
+typedef struct bench_given {
     uint32_t receipt;
     int32_t night;
     uint8_t status;
@@ -17,7 +17,7 @@ typedef struct {
     uint8_t reg;
 } bench_given;
 
-typedef struct {
+typedef struct bench_cents {
     int32_t cash;
     int32_t card;
     int32_t other;

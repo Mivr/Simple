@@ -21,7 +21,7 @@ enum {
     BOOKS_CONVERT_IBAN_STAGE = 6
 };
 
-typedef struct {
+typedef struct books_convert_command {
     uint16_t old_command;
     uint16_t request;
 } books_convert_command;
@@ -43,14 +43,14 @@ struct books_convert_row {
     books_convert_write_fn write;
 };
 
-typedef struct {
+typedef struct books_convert_text {
     uint8_t field;
     uint8_t length_at;
     uint8_t capacity;
     uint8_t missing;
 } books_convert_text;
 
-typedef struct {
+typedef struct books_convert_out {
     uint16_t kind;
     uint32_t bytes;
     convert_time time;
@@ -60,7 +60,7 @@ typedef struct {
     uint32_t text_count;
 } books_convert_out;
 
-typedef struct {
+typedef struct books_convert_shape {
     uint16_t kind;
     uint32_t fixed;
     uint32_t tail_rows;
@@ -69,7 +69,7 @@ typedef struct {
     const void *event;
 } books_convert_shape;
 
-typedef struct {
+typedef struct books_convert_texts {
     uint16_t length[BOOKS_CONVERT_STAGES];
     uint8_t missing;
     uint32_t total;

@@ -3,7 +3,7 @@
 
 #include "systems/venue/reservations/reservations_view/src/reservations_view_glue.h"
 
-typedef struct {
+typedef struct reservations_view_text_line {
     const char *label;
     uint8_t field;
     uint8_t key;

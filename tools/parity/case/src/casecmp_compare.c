@@ -3,24 +3,24 @@
 #include "tools/parity/case/casecmp.h"
 #include "tools/parity/case/src/case_internal.h"
 
-typedef struct {
+typedef struct line_walk {
     core_str_t text;
     size_t position;
 } line_walk;
 
-typedef struct {
+typedef struct side_line {
     bool present;
     core_str_t text;
 } side_line;
 
-typedef struct {
+typedef struct comparison {
     const casecmp_input *input;
     casecmp_accepted *accepted;
     casecmp_counts *counts;
     core_buf_t *report;
 } comparison;
 
-typedef struct {
+typedef struct line_pair {
     casecmp_place place;
     uint32_t number;
     side_line old_side;

@@ -6,7 +6,7 @@
 
 static const char empty_text[] = "";
 
-typedef struct {
+typedef struct cutter {
     const unsigned char *tail;
     uint64_t place;
     uint32_t bytes;

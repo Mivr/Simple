@@ -5,14 +5,14 @@
 
 #include "lib/rt/evstep/src/evstep_internal.h"
 
-typedef struct {
+typedef struct fold_call {
     const evplan *plan;
     uint16_t system;
     const ev_head *head;
     const unsigned char *payload;
 } fold_call;
 
-typedef struct {
+typedef struct fold_target {
     const ev_fold *fold;
     unsigned char *state;
     uint32_t bytes;

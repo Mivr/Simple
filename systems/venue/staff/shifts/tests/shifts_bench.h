@@ -29,14 +29,14 @@ enum {
 
 static const int64_t BENCH_NOW = 1830000000;
 
-typedef struct {
+typedef struct bench_payload {
     const void *fixed;
     uint32_t fixed_bytes;
     const void *tail;
     uint32_t tail_bytes;
 } bench_payload;
 
-typedef struct {
+typedef struct bench_answer {
     uint16_t tool;
     uint8_t outcome;
     uint8_t reason;

@@ -3,7 +3,7 @@
 
 #include "systems/money/money/view_money/src/view_money_glue.h"
 
-typedef struct {
+typedef struct view_money_totals {
     view_money_amounts amounts;
     uint64_t receipts;
     uint64_t voided;

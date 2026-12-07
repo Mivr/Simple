@@ -4,7 +4,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/monthcheck/src/monthcheck_inner.h"
 
-typedef struct {
+typedef struct monthcheck_invoice_findings {
     uint32_t waiting;
     uint32_t first_waiting;
     uint32_t to_check;

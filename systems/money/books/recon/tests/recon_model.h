@@ -20,7 +20,7 @@ enum {
     MODEL_TEXT_MISSING = 2
 };
 
-typedef struct {
+typedef struct model_match {
     int64_t sum;
     int32_t month;
     uint32_t members;
@@ -32,7 +32,7 @@ typedef struct {
     char text[2][MODEL_TEXT_MAX];
 } model_match;
 
-typedef struct {
+typedef struct model_member {
     uint32_t match;
     uint32_t ref;
     int32_t night;
@@ -45,13 +45,13 @@ typedef struct {
     uint8_t note_len;
 } model_member;
 
-typedef struct {
+typedef struct model_subject {
     uint32_t ref;
     uint8_t kind;
     int64_t sum;
 } model_subject;
 
-typedef struct {
+typedef struct model_book {
     model_match matches[MODEL_MATCHES];
     model_member members[MODEL_MEMBERS];
     model_subject subjects[MODEL_SUBJECTS];
@@ -63,20 +63,20 @@ typedef struct {
     uint32_t n_refused;
 } model_book;
 
-typedef struct {
+typedef struct model_step {
     model_member members[MODEL_PENDING];
     uint32_t count;
     uint32_t opened;
 } model_step;
 
-typedef struct {
+typedef struct model_view {
     const model_book *book;
     const model_step *step;
     int32_t closed[FUZZ_CLOSED_MAX];
     uint32_t closed_count;
 } model_view;
 
-typedef struct {
+typedef struct model_text {
     const char *bytes;
     uint32_t length;
 } model_text;

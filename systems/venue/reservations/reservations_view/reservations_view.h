@@ -48,7 +48,7 @@ enum {
     RESERVATIONS_VIEW_CLOSING_RESERVE = 200
 };
 
-typedef struct {
+typedef struct reservations_view_scratch {
     resv_view_row views[RESERVATIONS_VIEW_VIEWS_CAP];
     const venue_calendar_entry *events[RESERVATIONS_VIEW_EVENTS_CAP];
     const resv_entry *history[RESV_ENTRIES_CAP];

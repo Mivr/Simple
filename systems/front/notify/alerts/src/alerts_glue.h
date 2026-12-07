@@ -11,14 +11,14 @@
 
 enum { ALERTS_ALREADY_DONE = 255, ALERTS_MICROSECONDS = 1000000 };
 
-typedef struct {
+typedef struct alerts_fields {
     uint16_t kind;
     int32_t night;
     const uint8_t *subject;
     core_str_t title;
 } alerts_fields;
 
-typedef struct {
+typedef struct alerts_mark {
     const notify_mark_done *event;
     core_str_t note;
 } alerts_mark;

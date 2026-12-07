@@ -11,7 +11,7 @@ enum { ARENA_BYTES = 262144, TEXT_BYTES = 8192, RAW_MAX = 4096, TAIL_BYTES = 6 *
 
 typedef enum { FUZZ_REF = 0, FUZZ_CHOICE, FUZZ_MAP, FUZZ_IDS, FUZZ_LIST, FUZZ_WALK } fuzz_kind;
 
-typedef union {
+typedef struct fuzz_reader {
     args_rc (*ref)(args_reader *reader, const args_field *field, args_ref *value);
     args_rc (*choice)(args_reader *reader, const args_field *field, argpick_choice *value);
     args_rc (*map)(args_reader *reader, const args_field *field, argpick_map *value);
@@ -20,14 +20,14 @@ typedef union {
     args_rc (*walk)(args_reader *reader, const args_field *field, argpick_walk *value);
 } fuzz_reader;
 
-typedef struct {
+typedef struct fuzz_rule {
     fuzz_kind kind;
     fuzz_reader read;
     args_field field;
     const void *setup;
 } fuzz_rule;
 
-typedef union {
+typedef union fuzz_value {
     args_ref ref;
     argpick_choice choice;
     argpick_map map;

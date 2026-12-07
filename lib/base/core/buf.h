@@ -18,7 +18,7 @@
 #include "lib/base/core/str.h"
 
 /* Treat as opaque; use only through the functions below. */
-typedef struct {
+typedef struct core_buf_t {
     char *data;
     size_t cap;
     size_t len;

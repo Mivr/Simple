@@ -9,7 +9,7 @@
 
 enum { BENCH_NOW_S = 1830000000, BENCH_MICROSECONDS = 1000000, BENCH_SAMPLE_BYTES = 64 };
 
-typedef struct {
+typedef struct outside_status_bench_result {
     uint32_t call;
     uint16_t operation;
     uint8_t note;
@@ -20,7 +20,7 @@ typedef struct {
     int64_t time_us;
 } outside_status_bench_result;
 
-typedef struct {
+typedef struct outside_status_bench_sample {
     uint16_t kind;
     uint32_t length;
     unsigned char bytes[BENCH_SAMPLE_BYTES];

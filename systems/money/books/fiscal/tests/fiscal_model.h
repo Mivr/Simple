@@ -8,14 +8,14 @@
 
 enum { MODEL_RECORDS = 2, MODEL_BYTES = 128, MODEL_FINE = 0 };
 
-typedef struct {
+typedef struct model_result {
     uint32_t count;
     uint16_t kinds[MODEL_RECORDS];
     uint32_t lengths[MODEL_RECORDS];
     _Alignas(8) unsigned char bytes[MODEL_RECORDS][MODEL_BYTES];
 } model_result;
 
-typedef struct {
+typedef struct model_date {
     int32_t year;
     int32_t month;
     int32_t day;

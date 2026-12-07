@@ -9,7 +9,7 @@
 
 typedef enum { DRV_PUSHED = 0, DRV_HELD, DRV_STOPPED } drv_push_rc;
 
-typedef struct {
+typedef struct drv_turn {
     uint32_t wait_ms;
     uint32_t away_ms;
     uint64_t starts;
@@ -18,7 +18,7 @@ typedef struct {
     uint8_t reserved[6];
 } drv_turn;
 
-typedef struct {
+typedef struct drv_inlet {
     evhost *host;
     unsigned char *bytes;
     uint32_t capacity;
@@ -30,7 +30,7 @@ typedef struct {
     uint8_t reserved[2];
 } drv_inlet;
 
-typedef struct {
+typedef struct drv {
     void *self;
     bool (*take)(void *self, const evhost_delivery *delivery);
     uint32_t (*idle_ms)(const void *self);
@@ -39,14 +39,14 @@ typedef struct {
     drv_inlet *inlet;
 } drv;
 
-typedef struct {
+typedef struct drv_binding {
     uint16_t system;
     uint16_t kind;
     uint8_t driver;
     uint8_t reserved[3];
 } drv_binding;
 
-typedef struct {
+typedef struct drv_tick {
     uint16_t system;
     uint16_t kind;
 } drv_tick;

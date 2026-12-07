@@ -5,7 +5,7 @@
 
 #include "tools/convert/money/src/money_convert_internal.h"
 
-typedef struct {
+typedef struct hold_family {
     uint16_t text_kind;
     uint16_t rejected_kind;
     uint8_t field;

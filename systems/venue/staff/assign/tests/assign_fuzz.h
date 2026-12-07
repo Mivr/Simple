@@ -10,13 +10,13 @@
 
 enum { FUZZ_OP_BYTES = 16, FUZZ_PAYLOAD_CAP = 512, FUZZ_EVENTS = 4, FUZZ_NOTE_MAX = 60 };
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t len;
     uint32_t fixed_bytes;
 } fuzz_record;
 
-typedef struct {
+typedef struct fuzz_expect {
     uint8_t reason;
     uint8_t position;
     uint8_t slot;

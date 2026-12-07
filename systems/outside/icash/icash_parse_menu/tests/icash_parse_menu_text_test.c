@@ -17,7 +17,7 @@ static bool cents_refused(const char *literal) {
     return !icash_parse_menu_cents(text(literal), &cents);
 }
 
-typedef struct {
+typedef struct cents_case {
     const char *literal;
     int64_t cents;
 } cents_case;

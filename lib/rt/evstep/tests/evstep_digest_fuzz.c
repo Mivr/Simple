@@ -11,7 +11,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { LONGEST = 512, ROOM = LONGEST + 8, HEAD_BYTES = 5, OP_BYTES = 4, MOST_OPS = 16, WORD = 8, OP_KINDS = 7 };
 
-typedef struct {
+typedef struct fuzz_case {
     _Alignas(8) unsigned char before[ROOM];
     _Alignas(8) unsigned char after[ROOM];
     _Alignas(8) unsigned char masked_before[ROOM];
@@ -24,7 +24,7 @@ typedef struct {
     uint64_t stream;
 } fuzz_case;
 
-typedef struct {
+typedef struct fuzz_op {
     uint8_t kind;
     uint8_t first;
     uint8_t second;

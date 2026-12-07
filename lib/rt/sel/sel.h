@@ -48,7 +48,7 @@
 #define SEL_MAX_IN ((uint8_t)8)
 
 /* Treat as opaque; use only through the functions below. */
-typedef struct {
+typedef struct sel_t {
     const uint32_t *const *in_;
     uint32_t seen_[SEL_MAX_IN];
     uint32_t ver_;

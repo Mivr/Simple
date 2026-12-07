@@ -32,7 +32,7 @@ typedef enum {
     LBCASE_NEW_DUMP
 } lbcase_new_rc;
 
-typedef struct {
+typedef struct lbcase_new_work {
     parity_new_runner runner;
     simfs_t files;
     simfs_t old_files;

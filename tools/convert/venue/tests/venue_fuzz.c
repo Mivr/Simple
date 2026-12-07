@@ -23,7 +23,7 @@ enum {
     NOW_STEP = 1000
 };
 
-typedef struct {
+typedef struct chunk {
     uint8_t operation;
     uint8_t flags;
     uint8_t first;
@@ -41,7 +41,7 @@ static const uint16_t STORED[RAW_OPS] = {
     OLD_RESV_REJECTED,
 };
 
-typedef struct {
+typedef struct old_people_model {
     uint32_t count;
     uint32_t rejected;
     uint8_t active[PEOPLE_CAP];

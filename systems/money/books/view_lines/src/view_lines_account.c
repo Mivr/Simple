@@ -10,7 +10,7 @@ static const char *const view_lines_kind_words[KIND_WORDS] = {"", "bank", "payme
                                                               "other"};
 static const words_noun view_lines_line_noun = {"line", "lines"};
 
-typedef struct {
+typedef struct view_lines_space_part {
     const char *part;
     uint32_t used;
     uint32_t free;
@@ -145,7 +145,7 @@ static void view_lines_put_state(rows *builder, const bankbook_book *book, const
     }
 }
 
-typedef struct {
+typedef struct view_lines_months {
     int32_t list[VIEW_LINES_MONTHS_SHOWN];
     size_t count;
 } view_lines_months;

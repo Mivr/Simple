@@ -4,7 +4,7 @@
 
 enum { CONTINUATION_TURNS = 8, SEED_ARG_BYTES = 2, STORED_MAX = 12, FINALS = 4, PAYLOAD_BYTES = 192, SMALL_SEQ = 8, SMALL_ROWS = 3, MICROS = 1000000 };
 
-typedef struct {
+typedef struct fuzz_reader {
     const uint8_t *data;
     size_t size;
     size_t offset;

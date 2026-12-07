@@ -7,7 +7,7 @@
 
 enum { OTHER_FILES = 8, OTHER_BYTES = 50331648, HOUR_MS = 3600000, FILE_MOST = 1048576 };
 
-typedef struct {
+typedef struct life_run {
     unsigned char bytes[FILE_MOST];
     size_t len;
     uint32_t lines;

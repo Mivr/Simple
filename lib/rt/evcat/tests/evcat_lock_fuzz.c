@@ -15,7 +15,7 @@
 
 enum { TEXT_CAP = 8192, CASES = 5, HEADER_BYTES = 5, MAX_CUT = 64 };
 
-typedef struct {
+typedef struct lock_case {
     const ev_catalog *catalog;
     const unsigned char *lock;
     size_t len;

@@ -95,7 +95,7 @@
 typedef struct tls_stream_tctx tls_stream_tctx_t; /* the transport's own state; never defined here, so no other
                                                       seam's `void *` function type equals one of these */
 
-typedef struct {
+typedef struct tls_stream_transport_ops_t {
     int (*connect)(tls_stream_tctx_t *ctx, core_str_t host, uint16_t port, uint64_t deadline_ms);
     long (*send)(tls_stream_tctx_t *ctx, const void *buf, size_t len);
     long (*recv)(tls_stream_tctx_t *ctx, void *buf, size_t cap);
@@ -103,7 +103,7 @@ typedef struct {
     void (*close)(tls_stream_tctx_t *ctx);
 } tls_stream_transport_ops_t;
 
-typedef struct {
+typedef struct tls_stream_transport_t {
     const tls_stream_transport_ops_t *ops;
     void *ctx;
 } tls_stream_transport_t;
@@ -134,7 +134,7 @@ tls_stream_transport_t tls_stream_pnet_transport(pnet_t *p);
  * calls this function with `ctx` of the connecting object and returns it as mbedtls_time_t. No ambient
  * time() is ever used. A value after 9999-12-31T23:59:59Z (253402300799) is treated as unknown (0). The monotonic
  * cfg.clock is for deadlines only and is never used for certificates. */
-typedef struct {
+typedef struct tls_stream_wall_t {
     uint64_t (*unix_seconds)(void *ctx);
     void *ctx;
 } tls_stream_wall_t;
@@ -153,14 +153,14 @@ typedef struct {
 #define TLS_STREAM_HEAP_MIN 98304u
 #define TLS_STREAM_HEAP_BYTES(ca_pem_len) ((size_t)TLS_STREAM_HEAP_MIN + 3u * (size_t)(ca_pem_len))
 
-typedef struct {
+typedef struct tls_stream_t {
     union {
         max_align_t align;
         unsigned char bytes[TLS_STREAM_OBJECT_BYTES];
     } opaque; /* treat as opaque; use only the functions below */
 } tls_stream_t;
 
-typedef struct {
+typedef struct tls_stream_config_t {
     tls_stream_transport_t transport; /* ops (all five) and ctx; must outlive the object */
     ports_clock_t clock;              /* monotonic ms, for deadlines */
     tls_stream_wall_t wall;           /* Unix seconds, for certificate validity */

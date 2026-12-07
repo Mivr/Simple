@@ -7,7 +7,7 @@
 #include "tools/parity/cases/calendar/calcase_cases.h"
 #include "tools/parity/cases/calendar/calcase_goldens.h"
 
-typedef struct {
+typedef struct scan_state {
     calcase_coverage *result;
     core_str_t names;
     core_str_t transcript;
@@ -18,7 +18,7 @@ typedef struct {
     bool block_has_expectation;
 } scan_state;
 
-typedef struct {
+typedef struct resume_point {
     size_t text_at;
     size_t needle_at;
 } resume_point;

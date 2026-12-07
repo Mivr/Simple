@@ -10,7 +10,7 @@ enum { MODEL_TITLE_MAX = 32, MODEL_FINDINGS_CAP = 512 };
 
 typedef enum { MODEL_RAISE = 0, MODEL_OPENED = 1, MODEL_REJECTED = 2, MODEL_REFUSED = 3 } model_record;
 
-typedef struct {
+typedef struct model_world {
     const contracts_book *book;
     const shifts_roster *roster;
     const venue_calendar_calendar *calendar;
@@ -19,7 +19,7 @@ typedef struct {
     uint16_t system;
 } model_world;
 
-typedef struct {
+typedef struct model_raise {
     bool raised;
     uint16_t kind;
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
@@ -28,7 +28,7 @@ typedef struct {
     uint32_t title_bytes;
 } model_raise;
 
-typedef struct {
+typedef struct model_fold_input {
     model_record record;
     uint16_t kind;
     uint64_t seq;

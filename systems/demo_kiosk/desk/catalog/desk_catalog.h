@@ -33,7 +33,7 @@ enum {
     DESK_OUTCOME_OTHER = 6
 };
 
-typedef struct {
+typedef struct desk_ask {
     uint32_t request;
     uint32_t counter;
     int32_t amount;
@@ -41,12 +41,12 @@ typedef struct {
     uint8_t reserved[2];
 } desk_ask;
 
-typedef struct {
+typedef struct desk_waiting {
     uint32_t request;
     uint32_t reserved;
 } desk_waiting;
 
-typedef struct {
+typedef struct desk_answer {
     int64_t total;
     uint32_t counter;
     uint32_t request;

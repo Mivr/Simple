@@ -41,7 +41,7 @@ enum {
     VIEW_CARD_MICROSECONDS = 1000000
 };
 
-typedef struct {
+typedef struct view_card_scratch {
     cardpay_match match;
     const money_bank_night *viva_nights[VIEW_CARD_RANGE_NIGHTS];
     const money_sales_shared_night *fiscal_nights[VIEW_CARD_RANGE_NIGHTS];

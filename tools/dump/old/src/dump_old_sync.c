@@ -1,6 +1,6 @@
 #include "tools/dump/old/dump_old.h"
 
-typedef struct {
+typedef struct sync_row {
     const char *name;
     uint8_t slice;
 } sync_row;

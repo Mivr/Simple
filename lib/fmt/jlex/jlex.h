@@ -55,7 +55,7 @@ typedef enum {
 } jlex_err_t;
 
 /* Inline state: the caller declares it, never touches the fields. */
-typedef struct {
+typedef struct jlex_t {
     uint64_t priv_[9];
 } jlex_t;
 

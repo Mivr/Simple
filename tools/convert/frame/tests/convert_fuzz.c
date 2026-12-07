@@ -8,7 +8,7 @@
 
 enum { MODES = 3, CHUNK = 6, KINDS_OF_RECORD = 8, BAD_VERSION = 6, AMOUNT_DIVISOR = 16, WHEN_STEP = 100000, HUGE_WHEN = 0x80 };
 
-typedef struct {
+typedef struct build_state {
     uint32_t corr;
     bool out_of_range;
     bool resealed;

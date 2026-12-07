@@ -117,7 +117,7 @@
 
 /* Opaque state; use only through the functions below. */
 #define SIMFS_STATE_SIZE 256u
-typedef struct {
+typedef struct simfs_t {
     _Alignas(16) unsigned char opaque_[SIMFS_STATE_SIZE];
 } simfs_t;
 
@@ -131,7 +131,7 @@ typedef enum {
     SIMFS_FAULT_DIE
 } simfs_fault_kind_t;
 
-typedef struct {
+typedef struct simfs_fault_t {
     simfs_fault_kind_t kind;
     uint64_t arg; /* meaning per kind: see "Faults" */
 } simfs_fault_t;

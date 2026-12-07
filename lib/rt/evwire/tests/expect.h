@@ -7,7 +7,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/rt/evwire/evwire.h"
 
-typedef struct {
+typedef struct expect_report {
     evwire_finding finding;
     uint16_t system;
     uint16_t subsystem;

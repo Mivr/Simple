@@ -7,7 +7,7 @@ enum { DRAFT_CAP = 1024, MATCH_ID_CAP = 16384, MEMBER_CAP = 40960, SUBJECT_MATCH
 
 static const int64_t AMOUNT_EDGE = 10000000000;
 
-typedef struct {
+typedef struct model_subject_view {
     bool exists;
     bool usable;
     bool bounded;

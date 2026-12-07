@@ -18,12 +18,12 @@ enum {
     BENCH_SENT_BYTES = 4352
 };
 
-typedef struct {
+typedef struct bench_span {
     const void *bytes;
     uint32_t count;
 } bench_span;
 
-typedef struct {
+typedef struct bench_message {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;
@@ -31,7 +31,7 @@ typedef struct {
     bench_span second;
 } bench_message;
 
-typedef struct {
+typedef struct bench_edit {
     uint32_t person;
     uint32_t request;
     uint8_t edits;
@@ -39,7 +39,7 @@ typedef struct {
     const char *body;
 } bench_edit;
 
-typedef struct {
+typedef struct bench_status {
     uint32_t person;
     uint32_t request;
     uint32_t duplicate_of;
@@ -47,7 +47,7 @@ typedef struct {
     const char *note;
 } bench_status;
 
-typedef struct {
+typedef struct bench_refusal {
     uint8_t command;
     uint8_t reason;
     uint8_t field;

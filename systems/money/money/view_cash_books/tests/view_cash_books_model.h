@@ -12,12 +12,12 @@
 
 enum { MODEL_TEXT_BYTES = 40000, MODEL_LINES_CAP = 7000 };
 
-typedef struct {
+typedef struct model_picked {
     uint32_t slots[MODEL_LINES_CAP];
     uint32_t matched;
 } model_picked;
 
-typedef struct {
+typedef struct model_state {
     const money_ledger_shared_ledger *ledger;
     const money_sales_shared_sales *sales;
 } model_state;

@@ -20,12 +20,12 @@ enum {
     ASK_LINES_MISSING_TEXT_BYTES = 48
 };
 
-typedef struct {
+typedef struct ask_lines_books {
     const bankbook_book *book;
     const money_invoices_slice *invoices;
 } ask_lines_books;
 
-typedef struct {
+typedef struct ask_lines_run {
     const call_request *call;
     args_reader *reader;
     const ask_lines_books *books;
@@ -34,13 +34,13 @@ typedef struct {
     int32_t today;
 } ask_lines_run;
 
-typedef struct {
+typedef struct ask_lines_naming {
     char missing[ASK_LINES_MISSING_TEXT_BYTES];
     char wrong[ASK_LINES_FIELD_TEXT_BYTES];
     args_field field;
 } ask_lines_naming;
 
-typedef struct {
+typedef struct ask_lines_range {
     int32_t month;
     int32_t from_day;
     int32_t to_day;

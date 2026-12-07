@@ -11,7 +11,7 @@ enum { BLOBS_STREAM_FREE = 0, BLOBS_STREAM_OPEN = 1 };
 
 enum { BLOBS_FINAL_NAME_BYTES = 64, BLOBS_PART_NAME_BYTES = 26, BLOBS_PART_PREFIX_BYTES = 5, BLOBS_NO_ROW = 0xFF };
 
-typedef struct {
+typedef struct blobs_name {
     char text[BLOBS_FINAL_NAME_BYTES + 1];
 } blobs_name;
 

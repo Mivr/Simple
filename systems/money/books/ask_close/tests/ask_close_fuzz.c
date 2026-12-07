@@ -23,7 +23,7 @@ enum {
 
 static const char close_failure[] = "the month-end tools are not available.";
 
-typedef struct {
+typedef struct delivered {
     uint32_t count;
     uint16_t kind;
     uint16_t reserved;
@@ -32,13 +32,13 @@ typedef struct {
     uint32_t spare;
 } delivered;
 
-typedef struct {
+typedef struct sending {
     ask_bench_scene scene;
     bool through_kit;
     uint8_t reserved[7];
 } sending;
 
-typedef struct {
+typedef struct kept_state {
     books_bankbook_account_set accounts[STORED_ACCOUNTS];
     books_fiscal_device_set devices[STORED_DEVICES];
     monthend_month_row first_month;

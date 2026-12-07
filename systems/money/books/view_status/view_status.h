@@ -36,7 +36,7 @@ enum {
     VIEW_STATUS_NOTE_MAX = 56
 };
 
-typedef struct {
+typedef struct view_status_scratch {
     monthcheck_list list;
     books_month_figures figures;
 } view_status_scratch;

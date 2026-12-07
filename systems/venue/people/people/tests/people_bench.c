@@ -131,7 +131,7 @@ evtest_rc people_bench_deliver(uint16_t kind, const void *fixed, uint32_t fixed_
     return evtest_kit_deliver(&kit, &event);
 }
 
-typedef struct {
+typedef struct sending {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;

@@ -59,7 +59,7 @@ static uint32_t parts_len(const core_str_t *parts, uint32_t count) {
     return total;
 }
 
-typedef struct {
+typedef struct fix_answer {
     uint64_t conn;
     uint16_t status;
     const core_str_t *parts;

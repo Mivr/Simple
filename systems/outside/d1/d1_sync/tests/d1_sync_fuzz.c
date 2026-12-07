@@ -24,7 +24,7 @@ enum {
     MICROS = 1000000
 };
 
-typedef struct {
+typedef struct fuzz_reader {
     const uint8_t *data;
     size_t size;
     size_t offset;

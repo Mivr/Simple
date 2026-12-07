@@ -13,7 +13,7 @@
 
 enum { MODEL_TEXT_BYTES = 131072, MODEL_BUDGET = 24000, MODEL_RESERVE = 128, MODEL_ORDER_MAX = 16384 };
 
-typedef struct {
+typedef struct model_state {
     const bankbook_book *book;
     const recon_matches *matches;
     const money_ledger_shared_ledger *ledger;
@@ -21,14 +21,14 @@ typedef struct {
     uint8_t reserved[7];
 } model_state;
 
-typedef struct {
+typedef struct model_reply {
     bool silent;
     bool is_error;
     uint8_t reserved[6];
     core_str_t text;
 } model_reply;
 
-typedef struct {
+typedef struct model_call {
     const books_answered *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
@@ -62,7 +62,7 @@ core_str_t model_label(const bankbook_book *book, uint32_t account);
 uint16_t model_currency(const bankbook_book *book, uint32_t account);
 void model_account_label(const bankbook_book *book, uint32_t account);
 
-typedef struct {
+typedef struct model_words {
     uint8_t object;
     uint8_t reason;
     uint8_t account;

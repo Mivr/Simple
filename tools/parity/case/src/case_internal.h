@@ -7,7 +7,7 @@
 
 #include "tools/parity/case/case.h"
 
-typedef struct {
+typedef struct case_reader {
     case_file *file;
     core_buf_t *why;
     core_str_t line;
@@ -19,7 +19,7 @@ typedef struct {
     bool replied;
 } case_reader;
 
-typedef struct {
+typedef struct case_named_text {
     const char *lead;
     core_str_t name;
     const char *tail;

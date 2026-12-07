@@ -30,7 +30,7 @@ enum {
 
 enum { ASK_CLOSE_OFFSET_MAX = 65535, ASK_CLOSE_EURO = 978, ASK_CLOSE_LEV = 975 };
 
-typedef struct {
+typedef struct ask_close_scratch {
     _Alignas(16) unsigned char arena[ASK_CLOSE_ARENA_BYTES];
     char text[ASK_CLOSE_TEXT_BYTES];
 } ask_close_scratch;

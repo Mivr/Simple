@@ -33,7 +33,7 @@ enum {
     ASK_LABOUR_GIVEN_POSITION = 4096
 };
 
-typedef struct {
+typedef struct ask_labour_run {
     const call_request *call;
     args_reader *reader;
     const contracts_book *book;
@@ -44,13 +44,13 @@ typedef struct {
     int64_t now_s;
 } ask_labour_run;
 
-typedef struct {
+typedef struct ask_labour_contract_args {
     uint32_t given;
     bool night_worker;
     staff_contract values;
 } ask_labour_contract_args;
 
-typedef struct {
+typedef struct ask_labour_rows {
     staff_schedule_row *rows;
     shifts_shift *view;
     uint32_t count;

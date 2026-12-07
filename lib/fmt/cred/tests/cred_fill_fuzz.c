@@ -26,7 +26,7 @@ static const credfx_store g_two_store = {g_second, 5, "host.example"};
 static credfx_filled g_one;
 static credfx_filled g_two;
 
-typedef struct {
+typedef struct fill_case {
     core_str_t template_bytes;
     size_t cap;
     uint32_t most;

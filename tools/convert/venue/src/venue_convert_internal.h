@@ -26,13 +26,13 @@ enum {
     VENUE_CONVERT_STAFF = 0x0600
 };
 
-typedef struct {
+typedef struct venue_convert_row {
     uint16_t old_type;
     uint16_t old_bytes;
     uint16_t copy_kind;
 } venue_convert_row;
 
-typedef struct {
+typedef struct venue_convert_out {
     uint16_t kind;
     uint32_t bytes;
     convert_time time;

@@ -169,7 +169,7 @@ typedef enum {
     JP_ERROR
 } jpull_kind_t;
 
-typedef struct {
+typedef struct jpull_tok_t {
     jpull_kind_t kind;
     core_str_t text;   /* KEY, STRING, NUMBER only; else len 0 */
     uint64_t offset;   /* see Tokens */
@@ -177,7 +177,7 @@ typedef struct {
     bool overlong;     /* skip_overlong only (see Limits): a KEY, STRING or NUMBER validated but not stored; else false */
 } jpull_tok_t;
 
-typedef struct {
+typedef struct jpull_limits_t {
     size_t max_depth;
     size_t max_string;
     bool skip_overlong; /* see Limits */
@@ -188,11 +188,11 @@ jpull_limits_t jpull_limits_default(void);
 
 /* Inline state: caller declares it, never touches the fields, never copies it while a parse is in progress. 240 bytes
  * (at most 256). */
-typedef struct {
+typedef struct jpull_t {
     uint64_t priv_[30];
 } jpull_t;
 
-typedef struct {
+typedef struct jpull_schema_t {
     const core_str_t *keys; /* nkeys declared keys (decoded bytes); must outlive the object */
     size_t nkeys;           /* 0..JPULL_SCHEMA_MAX_KEYS */
 } jpull_schema_t;

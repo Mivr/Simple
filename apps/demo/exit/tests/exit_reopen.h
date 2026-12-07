@@ -10,7 +10,7 @@ typedef enum { EXIT_FIRST_CLEAN = 0, EXIT_FIRST_TORN } exit_first_end;
 
 typedef enum { EXIT_DIE_BEFORE_DELIVERY = 0, EXIT_DIE_AFTER_PUSH } exit_die_mode;
 
-typedef struct {
+typedef struct exit_reopen_findings {
     exit_crash_findings middle;
     exit_crash_findings last;
     bool second_fired;

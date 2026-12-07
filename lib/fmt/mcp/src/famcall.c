@@ -2,7 +2,7 @@
 
 enum { ESCAPE_GROWTH = 3, OBJECT_BRACES = 2 };
 
-typedef struct {
+typedef struct family_action_t {
     const mcp_family_t *family;
     const mcp_action_t *action;
 } family_action_t;

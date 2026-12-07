@@ -4,7 +4,7 @@
 
 enum { BOUNDS_KNOWN = CALENDAR_GAP_FROM_LOWEST | CALENDAR_GAP_TO_HIGHEST };
 
-typedef struct {
+typedef struct cal_gap_scan {
     const calendar_drop_event_gap *gap;
     const venue_calendar_calendar *calendar;
     bool series;

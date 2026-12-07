@@ -12,7 +12,7 @@
 
 enum { KIT_RECORDS = 256, KIT_COPY_BYTES = 1600, KIT_VERSION = 1 };
 
-typedef struct {
+typedef struct kit_record {
     rawfile_type type;
     uint16_t system;
     uint64_t group;
@@ -21,7 +21,7 @@ typedef struct {
     unsigned char copy[KIT_COPY_BYTES];
 } kit_record;
 
-typedef struct {
+typedef struct kit_old {
     uint16_t type;
     uint8_t version;
     uint32_t corr;
@@ -29,7 +29,7 @@ typedef struct {
     uint32_t bytes;
 } kit_old;
 
-typedef struct {
+typedef struct kit_choice {
     const ev_application *application;
     uint32_t group_bytes;
     uint32_t window_bytes;

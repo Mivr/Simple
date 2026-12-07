@@ -1,7 +1,7 @@
 #include "lib/fmt/euro/euro.h"
 #include "systems/money/books/view_status/tests/view_status_model.h"
 
-typedef struct {
+typedef struct currency_row {
     uint16_t number;
     const char *name;
 } currency_row;

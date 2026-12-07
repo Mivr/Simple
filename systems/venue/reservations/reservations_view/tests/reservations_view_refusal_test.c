@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/venue/reservations/reservations_view/tests/reservations_view_bench.h"
 
-typedef struct {
+typedef struct refusal_line {
     uint8_t reason;
     const char *line;
 } refusal_line;

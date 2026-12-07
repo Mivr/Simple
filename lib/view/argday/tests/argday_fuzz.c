@@ -56,7 +56,7 @@ static void check_canonical(core_str_t given, const char *canon, size_t canon_le
     require(canon_len > 0 && given.len == canon_len && memcmp(given.ptr, canon, canon_len) == 0);
 }
 
-typedef struct {
+typedef struct day_case {
     day_reader read;
     int32_t first;
     int32_t last;

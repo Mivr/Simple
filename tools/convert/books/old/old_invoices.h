@@ -46,7 +46,7 @@ enum {
     OLD_INVOICES_FIELD_PERSON_NOTE = 20
 };
 
-typedef struct {
+typedef struct old_invoices_file_t {
     uint32_t invoice;
     uint32_t size;
     int64_t seen_utc;
@@ -58,7 +58,7 @@ typedef struct {
     uint8_t reserved[29];
 } old_invoices_file_t;
 
-typedef struct {
+typedef struct old_invoices_reading_t {
     uint32_t invoice;
     int32_t issued_day;
     int32_t tax_day;
@@ -83,7 +83,7 @@ typedef struct {
     int64_t decided_utc;
 } old_invoices_reading_t;
 
-typedef struct {
+typedef struct old_invoices_mark_t {
     uint32_t invoice;
     uint32_t person;
     int64_t decided_utc;
@@ -92,7 +92,7 @@ typedef struct {
     uint8_t reserved[6];
 } old_invoices_mark_t;
 
-typedef struct {
+typedef struct old_invoices_payment_t {
     uint32_t invoice;
     uint32_t reference;
     uint32_t person;
@@ -102,7 +102,7 @@ typedef struct {
     int64_t decided_utc;
 } old_invoices_payment_t;
 
-typedef struct {
+typedef struct old_invoices_rejected_t {
     uint32_t invoice;
     uint32_t reference;
     uint16_t command;

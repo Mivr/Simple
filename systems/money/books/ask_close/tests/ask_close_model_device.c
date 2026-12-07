@@ -243,7 +243,7 @@ static bool change_rules(model_run *run, const books_monthend_set_device *reques
     return true;
 }
 
-typedef struct {
+typedef struct model_record {
     const char *label;
     const char *serial;
     int32_t from_day;

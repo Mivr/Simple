@@ -23,7 +23,7 @@ enum { ENDPOINTS_ROWS_BYTES = 584, ENDPOINTS_ROWS_HEAD_BYTES = 8, ENDPOINTS_ROWS
 
 enum { ENDPOINTS_SERVE_MCP = 1, ENDPOINTS_VERB_CODE_MAX = 7 };
 
-typedef struct {
+typedef struct endpoints_verdict {
     call_address address;
     uint8_t row_kind;
     uint8_t verdict;
@@ -33,7 +33,7 @@ typedef struct {
     uint8_t hash[ENDPOINTS_HASH_BYTES];
 } endpoints_verdict;
 
-typedef struct {
+typedef struct endpoints_endpoint {
     char path[ENDPOINTS_PATH_MAX];
     uint8_t path_bytes;
     uint8_t verbs;
@@ -42,7 +42,7 @@ typedef struct {
     uint32_t reserved;
 } endpoints_endpoint;
 
-typedef struct {
+typedef struct endpoints_rows {
     uint8_t endpoint_count;
     uint8_t reserved[ENDPOINTS_ROWS_RESERVED_BYTES];
     endpoints_endpoint endpoints[ENDPOINTS_ROWS_MAX];
@@ -89,12 +89,12 @@ enum {
     ENDPOINTS_FAMILY_RESERVED_BYTES = 3, ENDPOINTS_ACTION_RESERVED_BYTES = 5, ENDPOINTS_SERVER_RESERVED_BYTES = 6
 };
 
-typedef struct {
+typedef struct endpoints_text {
     uint32_t start;
     uint32_t bytes;
 } endpoints_text;
 
-typedef struct {
+typedef struct endpoints_tool {
     endpoints_text name;
     endpoints_text title;
     endpoints_text description;
@@ -106,7 +106,7 @@ typedef struct {
     uint8_t accepted;
 } endpoints_tool;
 
-typedef struct {
+typedef struct endpoints_family {
     endpoints_text name;
     endpoints_text title;
     endpoints_text summary;
@@ -117,7 +117,7 @@ typedef struct {
     uint8_t reserved[ENDPOINTS_FAMILY_RESERVED_BYTES];
 } endpoints_family;
 
-typedef struct {
+typedef struct endpoints_action {
     endpoints_text family;
     endpoints_text name;
     endpoints_text summary;
@@ -128,7 +128,7 @@ typedef struct {
     uint8_t reserved[ENDPOINTS_ACTION_RESERVED_BYTES];
 } endpoints_action;
 
-typedef struct {
+typedef struct endpoints_server {
     endpoints_text name;
     endpoints_text version;
     endpoints_text instructions;
@@ -140,7 +140,7 @@ typedef struct {
     uint8_t reserved[ENDPOINTS_SERVER_RESERVED_BYTES];
 } endpoints_server;
 
-typedef struct {
+typedef struct endpoints_menu {
     uint32_t generation;
     uint32_t list_bytes;
     uint16_t tool_count;
@@ -153,7 +153,7 @@ typedef struct {
     endpoints_action actions[ENDPOINTS_ACTIONS_MAX];
 } endpoints_menu;
 
-typedef struct {
+typedef struct endpoints_texts {
     uint32_t used;
     uint32_t reserved;
     char bytes[ENDPOINTS_TEXT_MAX];
@@ -224,7 +224,7 @@ _Static_assert(offsetof(endpoints_texts, bytes) == 8, "endpoints_texts.bytes is 
 
 enum { ENDPOINTS_STATE_BYTES = 552120 };
 
-typedef struct {
+typedef struct endpoints_state {
     call_address own;
     uint32_t reserved;
     endpoints_rows rows;

@@ -29,7 +29,7 @@ enum { RESV_RECORD_USED = 1, RESV_RECORD_SEEN = 2, RESV_RECORD_FRESH = 4 };
 
 enum { RESV_OWNER_RECORD = 1, RESV_OWNER_CHANGE = 2 };
 
-typedef struct {
+typedef struct resv_core {
     uint8_t reservation[RESERVATIONS_ID_BYTES];
     uint8_t event[RESERVATIONS_ID_BYTES];
     char table[RESERVATIONS_TABLE_BYTES];
@@ -43,7 +43,7 @@ typedef struct {
     uint8_t reserved;
 } resv_core;
 
-typedef struct {
+typedef struct resv_record {
     resv_core core;
     int64_t cancelled_utc;
     int64_t outside_utc;
@@ -52,7 +52,7 @@ typedef struct {
     uint8_t reserved[6];
 } resv_record;
 
-typedef struct {
+typedef struct resv_request {
     uint8_t resv[RESERVATIONS_ID_BYTES];
     uint8_t event[RESERVATIONS_ID_BYTES];
     char table[RESERVATIONS_TABLE_BYTES];
@@ -67,14 +67,14 @@ typedef struct {
     char lang[RESERVATIONS_LANG_BYTES];
 } resv_request;
 
-typedef struct {
+typedef struct resv_entry {
     resv_request request;
     char reason[RESERVATIONS_OUTCOME_REASON_BYTES];
     uint8_t state;
     uint8_t reserved[7];
 } resv_entry;
 
-typedef struct {
+typedef struct resv_book {
     resv_record records[RESV_RECORDS_CAP];
     resv_entry entries[RESV_ENTRIES_CAP];
     uint32_t n_records;
@@ -88,11 +88,11 @@ typedef struct {
     uint8_t pool[RESV_POOL_BYTES];
 } resv_book;
 
-typedef struct {
+typedef struct resv_state {
     resv_book book;
 } resv_state;
 
-typedef struct {
+typedef struct resv_view_row {
     resv_core core;
     int64_t cancelled_utc;
     int64_t outside_utc;
@@ -103,17 +103,17 @@ typedef struct {
     uint8_t missing;
 } resv_view_row;
 
-typedef struct {
+typedef struct resv_outbound {
     resv_request request;
     core_str_t text[RESV_TEXT_FIELDS];
 } resv_outbound;
 
-typedef struct {
+typedef struct resv_filter {
     uint8_t event[RESERVATIONS_ID_BYTES];
     bool with_cancelled;
 } resv_filter;
 
-typedef struct {
+typedef struct resv_tally {
     uint32_t records;
     uint32_t waiting;
     uint32_t failed;

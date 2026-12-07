@@ -2,7 +2,7 @@
 
 #include "systems/money/books/view_pnl/src/view_pnl_glue.h"
 
-typedef struct {
+typedef struct view_pnl_supplier {
     uint32_t latest;
     uint32_t count;
 } view_pnl_supplier;

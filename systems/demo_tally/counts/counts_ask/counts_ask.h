@@ -11,7 +11,7 @@ enum { COUNTS_ASK_TOOLS = 2 };
 
 enum { COUNTS_ASK_ARENA_BYTES = 262144, COUNTS_ASK_TEXT_BYTES = 4096 };
 
-typedef struct {
+typedef struct counts_ask_scratch {
     _Alignas(16) unsigned char arena[COUNTS_ASK_ARENA_BYTES];
     char text[COUNTS_ASK_TEXT_BYTES];
 } counts_ask_scratch;

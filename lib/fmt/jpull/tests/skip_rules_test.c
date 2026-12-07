@@ -17,7 +17,7 @@
 #define CANARY 0xA5
 #define SCR_LEN 64u
 
-typedef struct {
+typedef struct cfg_t {
     size_t cap;                   /* scratch capacity (at most SCR_LEN) */
     const jpull_limits_t *lim;
     size_t step;                  /* chunk size; 0: one chunk */

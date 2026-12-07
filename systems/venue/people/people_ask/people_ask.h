@@ -6,7 +6,7 @@
 
 enum { PEOPLE_ASK_ARENA_BYTES = 262144, PEOPLE_ASK_TEXT_BYTES = 4096 };
 
-typedef struct {
+typedef struct people_ask_scratch {
     _Alignas(16) unsigned char arena[PEOPLE_ASK_ARENA_BYTES];
     char text[PEOPLE_ASK_TEXT_BYTES];
 } people_ask_scratch;

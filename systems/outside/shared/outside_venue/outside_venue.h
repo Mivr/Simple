@@ -33,7 +33,7 @@ enum {
 
 enum { OUTSIDE_VENUE_RECORD_USED = 1, OUTSIDE_VENUE_RECORD_SEEN = 2, OUTSIDE_VENUE_RECORD_FRESH = 4 };
 
-typedef struct {
+typedef struct outside_venue_event {
     calendar_event_set core;
     char name[OUTSIDE_VENUE_TEXT];
     char slug[OUTSIDE_VENUE_TEXT];
@@ -42,12 +42,12 @@ typedef struct {
     uint8_t reserved[7];
 } outside_venue_event;
 
-typedef struct {
+typedef struct outside_venue_series {
     uint8_t series_id[OUTSIDE_VENUE_ID_BYTES];
     char name[OUTSIDE_VENUE_TEXT];
 } outside_venue_series;
 
-typedef struct {
+typedef struct outside_venue_calendar {
     outside_venue_event events[OUTSIDE_VENUE_EVENTS_CAP];
     outside_venue_series series[OUTSIDE_VENUE_SERIES_CAP];
     uint32_t n_events;
@@ -56,7 +56,7 @@ typedef struct {
     uint32_t reserved;
 } outside_venue_calendar;
 
-typedef struct {
+typedef struct outside_venue_core {
     uint8_t reservation[RESERVATIONS_ID_BYTES];
     uint8_t event[RESERVATIONS_ID_BYTES];
     char table[RESERVATIONS_TABLE_BYTES];
@@ -70,13 +70,13 @@ typedef struct {
     uint8_t reserved;
 } outside_venue_core;
 
-typedef struct {
+typedef struct outside_venue_record {
     outside_venue_core core;
     uint8_t flags;
     uint8_t reserved[7];
 } outside_venue_record;
 
-typedef struct {
+typedef struct outside_venue_request {
     uint8_t resv[RESERVATIONS_ID_BYTES];
     uint8_t event[RESERVATIONS_ID_BYTES];
     char table[RESERVATIONS_TABLE_BYTES];
@@ -91,14 +91,14 @@ typedef struct {
     char lang[RESERVATIONS_LANG_BYTES];
 } outside_venue_request;
 
-typedef struct {
+typedef struct outside_venue_entry {
     outside_venue_request request;
     char reason[RESERVATIONS_OUTCOME_REASON_BYTES];
     uint8_t state;
     uint8_t reserved[7];
 } outside_venue_entry;
 
-typedef struct {
+typedef struct outside_venue_reservations {
     outside_venue_record records[OUTSIDE_VENUE_RECORDS_CAP];
     outside_venue_entry entries[OUTSIDE_VENUE_ENTRIES_CAP];
     uint32_t n_records;
@@ -111,26 +111,26 @@ typedef struct {
     uint8_t pool[OUTSIDE_VENUE_POOL_BYTES];
 } outside_venue_reservations;
 
-typedef struct {
+typedef struct outside_venue_venue {
     outside_venue_calendar calendar;
     outside_venue_reservations reservations;
 } outside_venue_venue;
 
-typedef struct {
+typedef struct outside_venue_state {
     outside_venue_venue venue;
 } outside_venue_state;
 
-typedef struct {
+typedef struct outside_venue_span {
     int64_t from_utc;
     int64_t to_utc;
 } outside_venue_span;
 
-typedef struct {
+typedef struct outside_venue_outbound {
     outside_venue_request request;
     core_str_t text[OUTSIDE_VENUE_TEXT_FIELDS];
 } outside_venue_outbound;
 
-typedef struct {
+typedef struct outside_venue_tally {
     uint32_t records;
     uint32_t waiting;
     uint32_t failed;

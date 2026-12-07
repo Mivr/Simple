@@ -23,7 +23,7 @@ enum {
 
 static const int64_t LAST_UTC = ((int64_t)LAST_DAY + 1) * SECONDS_PER_DAY - 1;
 
-typedef struct {
+typedef struct civil_t {
     int32_t year;
     int32_t month;
     int32_t day;

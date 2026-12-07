@@ -15,7 +15,7 @@ enum { TAIL_CAP = 160, KIT_EVERY = 64, RESULTS_MAX = 50 };
 
 static const char *const days[] = {"2026-10-28", "2026-11-01", "2026-11-03", "2026-11-15", "2026-11-30", "2026-12-01"};
 
-typedef struct {
+typedef struct fuzz_call {
     books_answered answered;
     books_answered_batch batch;
     bool is_batch;

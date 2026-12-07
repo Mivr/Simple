@@ -4,7 +4,7 @@
 
 static const int64_t model_micros = 1000000;
 
-typedef struct {
+typedef struct model_command {
     uint16_t kind;
     uint32_t least;
     void (*rule)(const model_run *run);

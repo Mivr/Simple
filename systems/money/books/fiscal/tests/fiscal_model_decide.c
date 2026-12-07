@@ -5,7 +5,7 @@
 
 #include "systems/money/books/fiscal/tests/fiscal_model.h"
 
-typedef struct {
+typedef struct model_asked {
     call_request call;
     int32_t month_day;
     uint8_t device;

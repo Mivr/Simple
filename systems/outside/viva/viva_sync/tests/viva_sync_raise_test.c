@@ -15,7 +15,7 @@ enum {
     QUIET = 100000
 };
 
-typedef struct {
+typedef struct trouble {
     uint32_t calls;
     uint32_t raises;
     uint32_t refused;

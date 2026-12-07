@@ -73,7 +73,7 @@ static void t_cut_never_splits_a_character(ctest_t *test) {
     CHECK_EQ_U64(test, d1_parse_cut(view("ab"), 1).len, 1);
 }
 
-typedef struct {
+typedef struct verdict_case {
     const char *message;
     int64_t code;
     uint16_t status;

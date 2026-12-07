@@ -22,14 +22,14 @@ enum {
     ROOT_SLOTS
 };
 
-typedef struct {
+typedef struct root_wish {
     uint16_t system;
     uint16_t kind;
     uint16_t reply;
     uint16_t reserved;
 } root_wish;
 
-typedef struct {
+typedef struct root_wiring {
     drv drivers[ROOT_SLOTS];
     drv_binding bindings[DRVLOOP_BINDINGS];
     drvclock_binding clocks[DRVCLOCK_BINDINGS];
@@ -47,18 +47,18 @@ typedef struct root_asked {
     https_reply *reply;
 } root_asked;
 
-typedef struct {
+typedef struct root_exchanger {
     void *context;
     https_outcome (*exchange)(void *context, const root_asked *asked);
 } root_exchanger;
 
-typedef struct {
+typedef struct root_counter {
     root_exchanger inner;
     uint32_t exchanges;
     uint32_t reserved;
 } root_counter;
 
-typedef struct {
+typedef struct root_hold {
     const bool *locked;
 } root_hold;
 

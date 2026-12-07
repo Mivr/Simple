@@ -96,7 +96,7 @@ void view_report_report_findings(view_report_run *run, uint32_t person, bool wit
     view_report_page_end(run);
 }
 
-typedef struct {
+typedef struct undeclared_walk {
     const view_report_subject *subject;
     const view_report_range *range;
     view_report_undeclared *totals;

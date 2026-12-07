@@ -10,7 +10,7 @@
 
 enum { VCM_TEXT_CAP = 70000, VCM_BUDGET = 24000, VCM_RESERVE = 128, VCM_IDS = 512 };
 
-typedef struct {
+typedef struct vcm_input {
     const pos_answered_categories *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
@@ -18,7 +18,7 @@ typedef struct {
     bool scratch;
 } vcm_input;
 
-typedef struct {
+typedef struct vcm_model {
     char text[VCM_TEXT_CAP];
     size_t used;
     bool is_error;

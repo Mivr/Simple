@@ -10,7 +10,7 @@
 
 enum { POINTS = 10, LATER_MS = 60000, RUN_MS = 5000, LONG_RUN_MS = 10000, CALLS = 3, FAR_S = 3600, NEAR_S = 1 };
 
-typedef struct {
+typedef struct quiet_point {
     int64_t code;
     uint64_t now_ms;
     uint64_t turns;

@@ -16,7 +16,7 @@ enum {
     LAST_IMPORTED_ENTRY = 287
 };
 
-typedef struct {
+typedef struct history_t {
     int64_t book;
     int64_t books[HISTORY_COUNTS];
     int64_t differences[HISTORY_COUNTS];

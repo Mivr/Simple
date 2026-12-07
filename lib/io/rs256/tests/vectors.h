@@ -4,12 +4,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct {
+typedef struct vec_bytes_t {
     const uint8_t *bytes;
     size_t len;
 } vec_bytes_t;
 
-typedef struct {
+typedef struct vec_key_t {
     vec_bytes_t modulus;
     vec_bytes_t exponent;
 } vec_key_t;
@@ -31,7 +31,7 @@ typedef enum {
     VEC_FORGED_COUNT
 } vec_forged_id_t;
 
-typedef struct {
+typedef struct vec_sig_t {
     vec_key_id_t key;
     vec_msg_id_t msg;
     vec_bytes_t sig;

@@ -19,7 +19,7 @@ enum {
     ASK_BENCH_PARTS = 4
 };
 
-typedef struct {
+typedef struct ask_bench_book {
     unsigned char bytes[ASK_BENCH_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -27,14 +27,14 @@ typedef struct {
     uint32_t commits;
 } ask_bench_book;
 
-typedef struct {
+typedef struct ask_bench_scene {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;
     uint8_t reads;
 } ask_bench_scene;
 
-typedef struct {
+typedef struct ask_bench_record {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;

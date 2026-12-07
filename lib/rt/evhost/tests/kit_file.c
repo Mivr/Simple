@@ -11,7 +11,7 @@ enum { WALK_BUFFER_BYTES = 2 * RAWFILE_MAX_RECORD_BYTES + 4 * 65536 };
 static _Alignas(8) unsigned char walk_buffer[WALK_BUFFER_BYTES];
 static const char FILE_NAME[] = "events";
 
-typedef struct {
+typedef struct kit_walk_state {
     uint32_t count;
 } kit_walk_state;
 

@@ -30,24 +30,24 @@ _Static_assert(sizeof(invoices_marked) == INVOICES_FIXED_MARKED, "the fixed part
 _Static_assert(sizeof(invoices_payment_set) == INVOICES_FIXED_PAYMENT_SET, "the fixed part of payment_set");
 _Static_assert(sizeof(invoices_answered_files) == INVOICES_FIXED_ANSWERED_FILES, "the fixed part of answered_files");
 
-typedef struct {
+typedef struct invoices_sources {
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
     const money_bank_bank *bank;
 } invoices_sources;
 
-typedef struct {
+typedef struct invoices_texts {
     ev_bytes part[INVOICES_TEXT_PARTS];
     uint32_t count;
 } invoices_texts;
 
-typedef struct {
+typedef struct invoices_request {
     uint32_t invoice;
     uint32_t reference;
     uint16_t command;
 } invoices_request;
 
-typedef struct {
+typedef struct invoices_payment {
     uint32_t invoice;
     uint32_t reference;
     uint32_t person;

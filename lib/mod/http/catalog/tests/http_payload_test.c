@@ -7,7 +7,7 @@
 
 enum { PAYLOAD_CAP = 65536 };
 
-typedef struct {
+typedef struct received_parts {
     uint16_t path;
     uint16_t kid;
     uint16_t email;

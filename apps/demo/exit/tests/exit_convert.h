@@ -6,7 +6,7 @@
 
 #include "apps/demo/exit/tests/exit.h"
 
-typedef struct {
+typedef struct exit_conv_record {
     uint16_t system;
     uint16_t kind;
     uint64_t cause;
@@ -16,7 +16,7 @@ typedef struct {
     uint32_t len;
 } exit_conv_record;
 
-typedef struct {
+typedef struct exit_conv_placed {
     uint16_t system;
     uint64_t seq;
     uint64_t offset;

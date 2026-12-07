@@ -93,7 +93,7 @@ static void push(model_output *output, uint16_t kind, const void *bytes, uint32_
     memcpy(record->bytes, bytes, length);
 }
 
-typedef struct {
+typedef struct model_answer {
     uint8_t outcome;
     uint8_t reason;
     const forecast_record *replaced;

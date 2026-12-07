@@ -5,14 +5,14 @@
 
 enum { MODEL_NO_UPPER_DAY = 2147483647 };
 
-typedef struct {
+typedef struct model_writer {
     char *json;
     size_t capacity;
     size_t used;
     bool first;
 } model_writer;
 
-typedef struct {
+typedef struct model_reader {
     char text[MODEL_TEXT_CAP];
     bool failed;
     uint8_t reserved[7];

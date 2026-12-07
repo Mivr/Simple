@@ -42,7 +42,7 @@ enum {
     INVOICES_LINES_NEARLY_FULL_PERCENT = 10
 };
 
-typedef struct {
+typedef struct invoices_lines_world {
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
     const money_bank_bank *bank;
@@ -51,7 +51,7 @@ typedef struct {
     uint32_t reserved;
 } invoices_lines_world;
 
-typedef struct {
+typedef struct invoices_lines_ref {
     uint32_t invoice;
     uint8_t field;
     uint8_t reserved[3];

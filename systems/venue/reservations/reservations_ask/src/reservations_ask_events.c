@@ -8,7 +8,7 @@
 
 enum { RESERVATIONS_ASK_DATE_LINE = 96 };
 
-typedef struct {
+typedef struct reservations_ask_night {
     const venue_calendar_entry *events[RESERVATIONS_ASK_EVENTS_CAP];
     size_t count;
 } reservations_ask_night;

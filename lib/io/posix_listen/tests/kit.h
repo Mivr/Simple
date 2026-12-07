@@ -11,7 +11,7 @@
 
 enum { K_SOCKET = 1, K_REUSE, K_BIND, K_LISTEN, K_GSN, K_ACCEPT, K_RECV, K_SEND, K_CLOSE, K_WAIT, K_WAITFD };
 
-typedef struct {
+typedef struct kev_t {
     int kind;
     int64_t a; /* every kind except SOCKET: the fd (WAIT: the number of fds) */
     int64_t b; /* BIND: port; LISTEN: backlog; RECV: cap; SEND: len; WAIT, WAITFD: timeout_ms */
@@ -25,13 +25,13 @@ typedef struct {
 #define K_PORT 40123 /* the default port getsockname stores */
 
 /* A script: entry i answers call i; the last entry answers every later call. */
-typedef struct {
+typedef struct kscript_t {
     int64_t v[K_SCRIPT_MAX];
     size_t n;
     size_t calls;
 } kscript_t;
 
-typedef struct {
+typedef struct kit_t {
     kev_t ev[K_EV_MAX];
     size_t nev;
     int bad_ctx;

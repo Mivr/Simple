@@ -24,7 +24,7 @@ enum {
     DEMO_SERVED_BINDINGS = 9
 };
 
-typedef struct {
+typedef struct demo_served_list {
     const declare_table *const *tables;
     uint16_t count;
     uint16_t reserved[3];

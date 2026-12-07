@@ -8,7 +8,7 @@
 
 typedef enum { FROM_VENUE = 1, FROM_MONEY = 2, FROM_OUTSIDE = 3 } raising_system;
 
-typedef struct {
+typedef struct raise_row {
     raising_system system;
     uint16_t kind;
     const char *title;

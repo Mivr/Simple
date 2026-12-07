@@ -9,7 +9,7 @@
 
 enum { CORR_ONE = 7, CORR_TWO = 8 };
 
-typedef struct {
+typedef struct raw_part {
     uint32_t owner;
     uint8_t field;
     uint8_t part;

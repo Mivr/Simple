@@ -3,7 +3,7 @@
 
 #include "systems/money/books/view_lines/tests/view_lines_model.h"
 
-typedef struct {
+typedef struct sort_row {
     uint32_t number;
     int32_t day;
     uint32_t account;
@@ -11,7 +11,7 @@ typedef struct {
     uint32_t seq;
 } sort_row;
 
-typedef struct {
+typedef struct totals {
     size_t count;
     size_t listed_count;
     size_t open_count;
@@ -301,7 +301,7 @@ static void cash_line(uint32_t number) {
     model_put("\n");
 }
 
-typedef struct {
+typedef struct paging {
     size_t skipped;
     size_t shown;
     bool cut;

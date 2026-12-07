@@ -11,19 +11,19 @@
 
 enum { OUTCALL_MODEL_RECORD_BYTES = 128, OUTCALL_MODEL_RECORDS = 48, OUTCALL_MODEL_WANTS = 512 };
 
-typedef struct {
+typedef struct outcall_model_record {
     ev_head head;
     unsigned char payload[OUTCALL_MODEL_RECORD_BYTES];
 } outcall_model_record;
 
-typedef struct {
+typedef struct outcall_model_want {
     uint32_t dones;
     uint32_t gos;
     uint8_t unsure;
     uint8_t reserved[7];
 } outcall_model_want;
 
-typedef struct {
+typedef struct outcall_model_book {
     outcall_calls calls;
     outcall_blobs blobs;
     uint32_t ids[OUTCALL_QUEUE_SLOTS];
@@ -32,7 +32,7 @@ typedef struct {
     uint32_t broken;
 } outcall_model_book;
 
-typedef struct {
+typedef struct outcall_model {
     outcall_model_book book;
     uint32_t record_count;
     uint32_t refusing;

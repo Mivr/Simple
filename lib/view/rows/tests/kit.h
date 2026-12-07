@@ -9,7 +9,7 @@
 
 enum { KIT_GUARD_BYTES = 64, KIT_GUARD = 0xA5 };
 
-typedef struct {
+typedef struct kit_answer {
     call_reply fixed;
     uint32_t prepared;
     bool agreed;

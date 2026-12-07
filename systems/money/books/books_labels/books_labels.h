@@ -16,7 +16,7 @@ enum {
     BOOKS_LABELS_HELD_MAX = 4
 };
 
-typedef struct {
+typedef struct books_labels_keys {
     uint8_t label;
     uint8_t number;
     uint8_t name;
@@ -24,7 +24,7 @@ typedef struct {
     uint8_t note;
 } books_labels_keys;
 
-typedef struct {
+typedef struct books_labels_report {
     uint32_t file;
     uint32_t to_check;
     uint32_t first_z;
@@ -35,14 +35,14 @@ typedef struct {
     bool lev;
 } books_labels_report;
 
-typedef struct {
+typedef struct books_labels_held {
     const books_labels_report *reports;
     size_t count;
     uint8_t kind;
     bool waived;
 } books_labels_held;
 
-typedef struct {
+typedef struct books_labels_waiver {
     const money_venue_venue *venue;
     core_str_t subject_label;
     core_str_t note;

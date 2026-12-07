@@ -6,7 +6,7 @@
 
 #include "lib/rt/evreplay/tests/replay_kit.h"
 
-typedef struct {
+typedef struct host_state {
     host_setup setup;
     evplan plan;
     rawfile file;

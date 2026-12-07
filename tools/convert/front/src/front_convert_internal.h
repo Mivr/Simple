@@ -7,14 +7,14 @@
 
 #include "tools/convert/front/front_convert.h"
 
-typedef struct {
+typedef struct front_convert_out {
     uint16_t kind;
     uint32_t bytes;
     convert_time time;
     int64_t when;
 } front_convert_out;
 
-typedef struct {
+typedef struct front_convert_fault {
     uint16_t kind;
     const char *field;
     uint64_t value;

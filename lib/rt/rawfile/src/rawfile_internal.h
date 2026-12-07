@@ -40,14 +40,14 @@ enum {
     RAWFILE_ALIGN = 8
 };
 
-typedef struct {
+typedef struct rawfile_commit_fields {
     uint32_t group_bytes;
     uint32_t records;
     uint64_t group_number;
     uint64_t file_value;
 } rawfile_commit_fields;
 
-typedef struct {
+typedef struct rawfile_walk_state {
     rawfile *file;
     const rawfile_open_args *args;
     rawfile_opened *opened;

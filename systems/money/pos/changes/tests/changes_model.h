@@ -10,18 +10,18 @@
 
 enum { MODEL_RECORDS = 16, MODEL_RECORD_BYTES = 128, MODEL_NONE = -1 };
 
-typedef struct {
+typedef struct model_record {
     uint16_t kind;
     uint32_t bytes;
     unsigned char data[MODEL_RECORD_BYTES];
 } model_record;
 
-typedef struct {
+typedef struct model_outputs {
     uint32_t count;
     model_record records[MODEL_RECORDS];
 } model_outputs;
 
-typedef struct {
+typedef struct model_shown {
     uint32_t key;
     int32_t price_cents;
     char name[POS_NAME_BYTES];
@@ -30,7 +30,7 @@ typedef struct {
     unsigned sale;
 } model_shown;
 
-typedef struct {
+typedef struct model_scene {
     const items_menu *menu;
     uint16_t command;
     const call_request *call;

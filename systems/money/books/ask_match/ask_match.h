@@ -16,7 +16,7 @@ enum {
     ASK_MATCH_LAST_TOOL = ASK_MATCH_VOID
 };
 
-typedef struct {
+typedef struct ask_match_scratch {
     _Alignas(16) unsigned char arena[ASK_MATCH_ARENA_BYTES];
     char text[ASK_MATCH_TEXT_BYTES];
 } ask_match_scratch;

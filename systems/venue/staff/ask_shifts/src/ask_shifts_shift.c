@@ -9,7 +9,7 @@
 
 enum { ASK_SHIFTS_NOON_MINUTE = 720, ASK_SHIFTS_MINUTE_S = 60 };
 
-typedef struct {
+typedef struct ask_shifts_time {
     const char *name;
     int64_t utc;
     int64_t base;

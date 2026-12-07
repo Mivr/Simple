@@ -43,7 +43,7 @@ enum {
     NET_BADF = 9
 };
 
-typedef struct {
+typedef struct front_state {
     uint64_t received;
     uint64_t refused;
     uint64_t closed;
@@ -58,7 +58,7 @@ typedef struct {
     uint8_t order[FIXTURE_CONNS];
 } front_state;
 
-typedef struct {
+typedef struct kit_span {
     uint32_t offset;
     uint32_t total;
     uint32_t bytes;
@@ -66,13 +66,13 @@ typedef struct {
 
 enum { NET_CHUNKS = 256 };
 
-typedef struct {
+typedef struct net_chunk {
     uint64_t at_ms;
     uint32_t end;
     uint32_t reserved;
 } net_chunk;
 
-typedef struct {
+typedef struct net_conn {
     unsigned char inbound[NET_IN_BYTES];
     unsigned char out[NET_OUT_BYTES];
     net_chunk chunks[NET_CHUNKS];

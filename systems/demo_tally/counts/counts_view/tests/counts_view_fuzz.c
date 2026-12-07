@@ -11,7 +11,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { HEADER_BYTES = 64, TAIL_CAP = 300, MODEL_CAP = 160 };
 
-typedef struct {
+typedef struct fuzz_case {
     counts_answered answered;
     unsigned char tail[TAIL_CAP];
     uint32_t tail_bytes;

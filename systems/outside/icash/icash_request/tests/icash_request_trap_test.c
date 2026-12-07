@@ -5,7 +5,7 @@
 
 enum { STATES = 4, IDS = 3, GROUP_PICKS = 3, OPERATIONS = 256, AFTER_SES = 3 };
 
-typedef struct {
+typedef struct trap_counts {
     uint32_t built;
     uint32_t group_adds;
     uint32_t group_updates;

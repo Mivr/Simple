@@ -41,12 +41,12 @@ typedef enum {
     PARITY_NEW_E_SEED
 } parity_new_rc;
 
-typedef struct {
+typedef struct parity_new_bodies {
     void *context;
     bool (*read)(void *context, core_str_t path, core_buf_t *into);
 } parity_new_bodies;
 
-typedef struct {
+typedef struct parity_new_counts {
     uint32_t starts;
     uint32_t quiesced;
     uint32_t requests;
@@ -56,7 +56,7 @@ typedef struct {
     uint32_t kept;
 } parity_new_counts;
 
-typedef struct {
+typedef struct parity_new_answer {
     uint32_t rule;
     uint32_t status;
     uint32_t len;
@@ -64,7 +64,7 @@ typedef struct {
     char body[PARITY_NEW_ANSWER_BYTES];
 } parity_new_answer;
 
-typedef struct {
+typedef struct parity_new_filter {
     uint64_t old_seq;
     uint64_t new_seq;
     uint32_t run_old;
@@ -74,7 +74,7 @@ typedef struct {
     size_t read_bytes;
 } parity_new_filter;
 
-typedef struct {
+typedef struct parity_new_seeder {
     convert frame;
     convert_report report;
     venue_convert venue;
@@ -84,7 +84,7 @@ typedef struct {
     unsigned char chunk[PARITY_NEW_MOVE_BYTES];
 } parity_new_seeder;
 
-typedef struct {
+typedef struct parity_new_runner {
     hostsim sim;
     ports_kfs_t files;
     parity_new_bodies bodies;

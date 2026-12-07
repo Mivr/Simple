@@ -30,7 +30,7 @@ static void put(const money_sales_receipt *receipt) {
     (void)bench_put(receipt);
 }
 
-typedef struct {
+typedef struct cash_sale {
     uint32_t receipt;
     int32_t night;
     uint8_t reg;
@@ -60,8 +60,10 @@ static bool split_is_zero(const money_sales_shared_split *split) {
 }
 
 static bool hours_are_zero(const money_sales_shared_night *record) {
-    static const money_sales_hour zero[MONEY_SALES_SHARED_LANES][MONEY_SALES_SHARED_HOURS];
-    return record != NULL && memcmp(record->hours, zero, sizeof zero) == 0;
+    static const money_sales_hour zero[MONEY_SALES_SHARED_HOURS];
+    bool zeroed = record != NULL;
+    for (uint32_t lane = 0; zeroed && lane < MONEY_SALES_SHARED_LANES; lane++) zeroed = memcmp(record->hours[lane], zero, sizeof zero) == 0;
+    return zeroed;
 }
 
 static void t_receipts_at_23_59_59_and_at_midnight_fall_in_two_parts(ctest_t *test) {

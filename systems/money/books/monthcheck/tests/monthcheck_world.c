@@ -8,7 +8,7 @@ enum { LOG_ENTRIES = 4096, LOG_BYTES = 1048576, COPY_BYTES = 4096, WORLDS = 2, M
 
 static const int64_t START_S = 1793966400;
 
-typedef struct {
+typedef struct world_logged {
     uint32_t start;
     uint32_t length;
     uint64_t seq;

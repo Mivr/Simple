@@ -4,7 +4,7 @@
 
 #include "systems/money/books/bankbook/src/bankbook_glue.h"
 
-typedef struct {
+typedef struct bankbook_lines_run {
     const bankbook_reply *reply;
     bankbook_batch *batch;
     uint16_t statement;

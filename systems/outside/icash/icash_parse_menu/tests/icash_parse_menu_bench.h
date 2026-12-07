@@ -25,7 +25,7 @@ enum {
     BENCH_NO_INDEX = 0x7FFFFFFF
 };
 
-typedef struct {
+typedef struct bench_record {
     uint64_t seq;
     uint16_t kind;
     uint16_t reserved;
@@ -33,7 +33,7 @@ typedef struct {
     unsigned char bytes[BENCH_RECORD_BYTES];
 } bench_record;
 
-typedef struct {
+typedef struct bench_parsed {
     uint32_t commands;
     uint32_t steps;
     uint32_t retry_after_s;
@@ -44,7 +44,7 @@ typedef struct {
     icash_done done;
 } bench_parsed;
 
-typedef struct {
+typedef struct bench_item {
     const char *pos_id;
     const char *status;
     const char *forbid;
@@ -57,7 +57,7 @@ typedef struct {
     const char *name;
 } bench_item;
 
-typedef struct {
+typedef struct bench_group {
     const char *group_id;
     const char *name;
     const char *stand;

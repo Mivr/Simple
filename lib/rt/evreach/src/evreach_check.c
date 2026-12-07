@@ -6,7 +6,7 @@
 
 #include "lib/rt/evreach/src/evreach_internal.h"
 
-typedef struct {
+typedef struct evreach_step {
     evwire_finding finding;
     evreach_rule find;
     bool strict_only;

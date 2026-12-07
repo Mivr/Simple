@@ -16,7 +16,7 @@
 
 static unsigned char g_scr[SCR];
 
-typedef struct {
+typedef struct row_t {
     const char *doc;
     size_t n;
     size_t cap, maxs;
@@ -33,7 +33,7 @@ typedef struct {
     {(doc), sizeof(doc) - 1, (cap), (maxs), (res), (err), (off), (text), sizeof(text) - 1, (used)}
 #define NOERR ((jlex_err_t)0)
 
-typedef struct {
+typedef struct got_t {
     jlex_res_t res;
     jlex_err_t err;
     uint64_t off;
@@ -590,7 +590,7 @@ static void t_text_is_the_decoded_bytes(ctest_t *t) {
 static char g_doc[2 * SCR];
 static unsigned char g_want[SCR];
 
-typedef struct {
+typedef struct tail_t {
     const char *in;  /* the last character of the string, as written */
     const char *out; /* its decoded bytes */
     size_t dec;      /* how many */

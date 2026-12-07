@@ -23,7 +23,7 @@ typedef enum {
     RS256_E_CRYPTO
 } rs256_rc_t;
 
-typedef struct {
+typedef struct rs256_key_t {
     uint16_t n_len;
     uint8_t reserved[2];
     uint32_t e;

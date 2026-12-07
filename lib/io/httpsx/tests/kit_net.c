@@ -6,14 +6,14 @@
 
 enum { DNS_MAX = 12, FD_MAX = 64, INBOX_MAX = 65536, REQ_MAX = 16384, PUMP_CHUNK = 8192, CHURN_ROUNDS = 256 };
 
-typedef struct {
+typedef struct dns_entry_t {
     char host[HTTPSX_HOST_MAX];
     size_t len;
     uint8_t octets[4];
     size_t n;
 } dns_entry_t;
 
-typedef struct {
+typedef struct net_t {
     uint64_t now;
     dns_entry_t dns[DNS_MAX];
     size_t n_dns;

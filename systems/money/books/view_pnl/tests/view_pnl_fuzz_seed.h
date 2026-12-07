@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct {
+typedef struct fuzz_cursor {
     const uint8_t *data;
     size_t size;
     size_t index;

@@ -20,7 +20,7 @@ typedef enum { PEOPLE_FROM_FILE = 1, PEOPLE_FROM_SWEEP = 2, PEOPLE_FROM_SWEEP_TY
 
 typedef enum { PEOPLE_COMPARE_STEPS = 1, PEOPLE_COMPARE_TOOLS_LIST = 2 } people_compare;
 
-typedef struct {
+typedef struct people_case_def {
     const char *group;
     people_seed seed;
     people_origin origin;

@@ -9,7 +9,7 @@
 
 enum { FB_NOW = 1767200000, FB_AUTHOR = 7, FB_PERSON = 2 };
 
-typedef struct {
+typedef struct fb_open_shape {
     uint32_t request;
     uint16_t title_len;
     uint16_t body_len;

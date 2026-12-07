@@ -3,7 +3,7 @@
 
 #include "systems/venue/staff/assign/tests/assign_fuzz.h"
 
-typedef struct {
+typedef struct fuzz_world {
     const shifts_roster *roster;
     shifts_event event;
     bool known;
@@ -12,7 +12,7 @@ typedef struct {
     size_t shown_count;
 } fuzz_world;
 
-typedef struct {
+typedef struct fuzz_put_input {
     const staff_put_shift *put;
     const uint8_t *tail;
     size_t tail_bytes;

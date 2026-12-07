@@ -9,7 +9,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { STORED_MAX = 12, FINAL_KINDS = 4, WALK_TICKS = 14, KIT_EVERY = 16, MICROS = 1000000, SMALL_SEQ = 8 };
 
-typedef struct {
+typedef struct fuzz_reader {
     const uint8_t *data;
     size_t size;
     size_t offset;

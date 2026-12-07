@@ -12,7 +12,7 @@ enum { ARGS_BYTES = 2048, BOOKS_FULL_LINES = 16, BOOKS_FULL_INVOICES = 32 };
 static const char invoice_words[] = "invoice_ids: give at most 16 different ids.";
 static const char full_words[] = "line_ids: a match holds at most 32 items.";
 
-typedef struct {
+typedef struct refusal_case {
     uint16_t tool;
     const char *arguments;
     const char *expected;

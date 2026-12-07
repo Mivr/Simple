@@ -6,7 +6,7 @@
 
 enum { SPACE_LEFT = 100 };
 
-typedef struct {
+typedef struct wake_case {
     uint32_t second;
     uint32_t after_s;
     uint32_t from_s;

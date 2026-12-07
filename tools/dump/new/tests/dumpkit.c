@@ -25,7 +25,7 @@ enum {
     SEED_ROOM_BYTES = 1048576
 };
 
-typedef struct {
+typedef struct line_store {
     char text[STORE_TEXT];
     size_t offsets[STORE_LINES];
     size_t count;

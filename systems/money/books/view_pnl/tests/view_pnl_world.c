@@ -6,7 +6,7 @@
 
 enum { FILLER_INVOICES = 1287, PERSON = 41 };
 
-typedef struct {
+typedef struct world_bill {
     uint16_t currency;
     uint8_t kind;
     int32_t gross;
@@ -14,7 +14,7 @@ typedef struct {
     const char *eik;
 } world_bill;
 
-typedef struct {
+typedef struct world_class {
     const char *eik;
     uint8_t class_kind;
 } world_class;

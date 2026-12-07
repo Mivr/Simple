@@ -23,7 +23,7 @@ enum {
     MODE_COUNT = NEED_MODE_FOLD_DROPS + 1
 };
 
-typedef struct {
+typedef struct fuzz_op {
     uint8_t code;
     uint8_t first;
     uint8_t second;

@@ -2,7 +2,7 @@
 
 #include "systems/venue/feedback/feedback_view/tests/feedback_view_model.h"
 
-typedef struct {
+typedef struct model_window {
     const requests_comment_entry *entry[MODEL_PAGE];
     size_t count;
 } model_window;

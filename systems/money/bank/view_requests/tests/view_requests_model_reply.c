@@ -9,7 +9,7 @@ static const char *const noun_one[] = {"payment request", "open payment request"
 static const char *const noun_many[] = {"payment requests", "open payment requests", "paid payment requests", "cancelled payment requests"};
 static const uint8_t record_status[] = {0, MONEY_BANK_REQUESTED, MONEY_BANK_PAID, MONEY_BANK_CANCELLED};
 
-typedef struct {
+typedef struct listing {
     const money_bank_request *page[VIEW_REQUESTS_PAGE];
     size_t got;
     size_t matched;

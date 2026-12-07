@@ -8,7 +8,7 @@
 
 enum { FUZZ_SEED_BYTES = 16, FUZZ_RECORD_BYTES = 64, FUZZ_PRELUDES = 9, FUZZ_IDS = 6 };
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t length;
     bool for_bank;

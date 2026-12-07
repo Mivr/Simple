@@ -23,7 +23,7 @@ enum {
     SIGNIN_US_PER_S = 1000000
 };
 
-typedef struct {
+typedef struct signin_line_input {
     const caller_check *check;
     core_str_t kid;
     int64_t time_us;

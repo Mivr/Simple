@@ -40,7 +40,7 @@ static const json_value_t *ok_parse(ctest_t *t, core_str_t in) {
 
 static bool str_is(core_str_t s, core_str_t want) { return core_str_eq(s, want); }
 
-typedef struct {
+typedef struct str_case_t {
     const char *in;
     size_t in_len;
     const char *want;

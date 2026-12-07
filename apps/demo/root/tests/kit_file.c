@@ -5,12 +5,12 @@
 
 #include "apps/demo/root/tests/kit.h"
 
-typedef struct {
+typedef struct kit_walk {
     kit_visit_fn visit;
     void *context;
 } kit_walk;
 
-typedef struct {
+typedef struct kit_count {
     uint16_t system;
     uint16_t kind;
     uint32_t count;

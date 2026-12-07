@@ -5,14 +5,14 @@
 #include "ctest/ctest.h"
 #include "lib/rt/evtest/tests/chain.h"
 
-typedef struct {
+typedef struct turn_store {
     unsigned char buffers[CHAIN_LOOK_HASHES][CHAIN_BLOB_BYTES];
     uint32_t slots;
     uint32_t next;
     uint32_t calls;
 } turn_store;
 
-typedef struct {
+typedef struct scan_payload {
     chain_look look;
     unsigned char tail[CHAIN_LOOK_TAIL_MAX];
 } scan_payload;

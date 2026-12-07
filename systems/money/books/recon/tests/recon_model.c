@@ -153,7 +153,7 @@ static void keep_text(model_book *book, model_match *match, uint8_t field, model
     book->pool_used += told.length;
 }
 
-typedef struct {
+typedef struct model_told {
     uint32_t match;
     uint32_t length;
     uint8_t field;

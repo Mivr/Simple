@@ -5,7 +5,7 @@
 _Static_assert(CREDFILE_BYTES < UINT16_MAX, "offsets and line numbers fit 16 bits");
 _Static_assert(CREDFILE_KEY_MAX <= UINT8_MAX, "a key length fits 8 bits");
 
-typedef struct {
+typedef struct credfile_scan {
     credfile *file;
     core_str_t bytes;
     core_buf_t *why;

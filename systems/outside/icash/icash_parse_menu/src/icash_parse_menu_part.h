@@ -40,13 +40,13 @@ enum { MENU_ROW_GO_ON = 0, MENU_ROW_STOP = 1, MENU_ROW_FAIL = 2 };
 
 enum { MENU_SLICE_MORE = 0, MENU_SLICE_DONE = 1, MENU_SLICE_MALFORMED = 2, MENU_SLICE_REFUSED = 3 };
 
-typedef struct {
+typedef struct menu_reader {
     jpull_t pull;
     jpull_tok_t token;
     char strings[ICASH_PARSE_MENU_STRING_BYTES];
 } menu_reader;
 
-typedef struct {
+typedef struct menu_survey {
     uint32_t total;
     uint32_t sale_item_id;
     uint32_t group_id;
@@ -61,7 +61,7 @@ typedef struct {
     char reason[ICASH_REASON_BYTES];
 } menu_survey;
 
-typedef struct {
+typedef struct menu_verdict {
     icash_done done;
     uint8_t outcome;
     uint8_t refusal;
@@ -69,7 +69,7 @@ typedef struct {
     char reason[ICASH_REASON_BYTES];
 } menu_verdict;
 
-typedef struct {
+typedef struct menu_item_names {
     char whole[POS_NAME_BYTES];
     char part[POS_ITEM_GROUPS][POS_NAME_BYTES];
     uint32_t parts;
@@ -77,7 +77,7 @@ typedef struct {
     bool part_cut[POS_ITEM_GROUPS];
 } menu_item_names;
 
-typedef struct {
+typedef struct menu_item_row {
     uint32_t pos_id;
     uint32_t tax_group;
     uint32_t unit;
@@ -97,7 +97,7 @@ typedef struct {
     menu_item_names names;
 } menu_item_row;
 
-typedef struct {
+typedef struct menu_group_row {
     uint32_t group;
     uint32_t stand;
     int32_t order;
@@ -111,7 +111,7 @@ typedef struct {
     char stand_name[POS_STAND_BYTES];
 } menu_group_row;
 
-typedef struct {
+typedef struct menu_order {
     uint32_t prev;
     uint32_t largest;
     uint32_t put_groups[ICASH_PARSE_MENU_GROUPS_PUT_CAP];
@@ -119,7 +119,7 @@ typedef struct {
     bool unsorted;
 } menu_order;
 
-typedef struct {
+typedef struct menu_mark {
     uint32_t prev;
     uint32_t largest;
     uint32_t put_count;
@@ -128,7 +128,7 @@ typedef struct {
 
 typedef struct menu_run menu_run;
 
-typedef struct {
+typedef struct menu_fields {
     const char *const *keys;
     uint8_t count;
     bool all_keys;

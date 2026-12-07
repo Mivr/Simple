@@ -2,7 +2,7 @@
 
 #include "systems/money/pos/changes/tests/changes_model.h"
 
-typedef struct {
+typedef struct model_edit {
     pos_request_change request;
     int item;
     int change;

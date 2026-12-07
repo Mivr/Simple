@@ -19,8 +19,8 @@ static bool world(void) {
     staff_contract contract = bench_employed(BENCH_BAR_A, "2026-10-01", "2026-11");
     contract.contract = 1;
     if (!bench_world("2026-10-28", 18) || !bench_contract(&contract)) return false;
-    november[0] = bench_row(1, "2026-11-06", 22, SHIFT_MINUTES);
-    november[1] = bench_row(2, "2026-11-13", 22, SHIFT_MINUTES);
+    november[0] = labour_bench_row(1, "2026-11-06", 22, SHIFT_MINUTES);
+    november[1] = labour_bench_row(2, "2026-11-13", 22, SHIFT_MINUTES);
     november[0].person = BENCH_BAR_A;
     november[1].person = BENCH_BAR_A;
     return shift_of(1, "2026-11-06", BENCH_BAR_A) && shift_of(2, "2026-11-13", BENCH_BAR_A) &&
@@ -60,16 +60,16 @@ static void t_an_approval_on_the_last_evening_before_is_on_time(ctest_t *test) {
 
 static void t_a_month_without_declared_shifts_is_refused(ctest_t *test) {
     CHECK(test, world());
-    CHECK(test, bench_refused(STAFF_TOOL_APPROVE_SCHEDULE, "{\"month\":\"2026-12\"}",
+    CHECK(test, labour_bench_refused(STAFF_TOOL_APPROVE_SCHEDULE, "{\"month\":\"2026-12\"}",
                               "Refused: 2026-12 has no planned shift of a declared person; nothing approved."));
 }
 
 static void t_the_month_is_required_and_checked(ctest_t *test) {
     CHECK(test, world());
-    CHECK(test, bench_refused(STAFF_TOOL_APPROVE_SCHEDULE, "{}", "month: required."));
-    CHECK(test, bench_refused(STAFF_TOOL_APPROVE_SCHEDULE, "{\"month\":\"2026-13\"}",
+    CHECK(test, labour_bench_refused(STAFF_TOOL_APPROVE_SCHEDULE, "{}", "month: required."));
+    CHECK(test, labour_bench_refused(STAFF_TOOL_APPROVE_SCHEDULE, "{\"month\":\"2026-13\"}",
                               "month: give a month as YYYY-MM."));
-    CHECK(test, bench_refused(STAFF_TOOL_APPROVE_SCHEDULE, "{\"month\":\"2026-11\",\"part\":1}",
+    CHECK(test, labour_bench_refused(STAFF_TOOL_APPROVE_SCHEDULE, "{\"month\":\"2026-11\",\"part\":1}",
                               "unknown argument: part."));
 }
 
@@ -98,7 +98,7 @@ static void t_a_double_booking_keeps_the_order_of_the_fingerprint(ctest_t *test)
     staff_contract contract = bench_contract_of(BENCH_BAR_A, STAFF_KIND_OWNER, "2026-10-01", 0);
     bench_shift_spec specs[2] = {{1, "2026-11-06", 22, SHIFT_MINUTES, BENCH_BAR, BENCH_BAR_A},
                                  {256, "2026-11-06", 22, 240, BENCH_BAR, BENCH_BAR_A}};
-    staff_schedule_row rows[2] = {bench_row(256, "2026-11-06", 22, 240), bench_row(1, "2026-11-06", 22, SHIFT_MINUTES)};
+    staff_schedule_row rows[2] = {labour_bench_row(256, "2026-11-06", 22, 240), labour_bench_row(1, "2026-11-06", 22, SHIFT_MINUTES)};
     staff_approve request = {.month_day = bench_month("2026-11"), .shifts = 2, .minutes = 720, .row_count = 2};
     rows[0].person = BENCH_BAR_A;
     rows[1].person = BENCH_BAR_A;
@@ -126,7 +126,7 @@ static bool many_shifts(void) {
 
 static void t_more_rows_than_one_request_holds_is_refused(ctest_t *test) {
     CHECK(test, many_shifts());
-    CHECK(test, bench_refused(STAFF_TOOL_APPROVE_SCHEDULE, k_month,
+    CHECK(test, labour_bench_refused(STAFF_TOOL_APPROVE_SCHEDULE, k_month,
                               "Refused: the schedule store is full (240 approvals, 8192 rows); nothing approved."));
 }
 

@@ -29,7 +29,7 @@ typedef enum {
     NTCASE_NEW_DUMP
 } ntcase_new_rc;
 
-typedef struct {
+typedef struct ntcase_new_work {
     parity_new_runner runner;
     parity_new_rc run_result;
     simfs_t files;

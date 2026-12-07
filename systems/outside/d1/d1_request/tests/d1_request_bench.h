@@ -28,7 +28,7 @@ enum {
 
 static const int64_t BENCH_AT_UTC = 1796497200;
 
-typedef struct {
+typedef struct bench_parts {
     core_str_t method;
     core_str_t host;
     core_str_t path;
@@ -38,7 +38,7 @@ typedef struct {
     core_str_t body;
 } bench_parts;
 
-typedef struct {
+typedef struct bench_sent {
     outcall_request fixed;
     bench_parts parts;
     core_str_t path;
@@ -46,7 +46,7 @@ typedef struct {
     core_str_t body;
 } bench_sent;
 
-typedef struct {
+typedef struct bench_secrets {
     const char *name[BENCH_SECRETS];
     const char *value[BENCH_SECRETS];
 } bench_secrets;

@@ -22,7 +22,7 @@ typedef enum {
 
 typedef enum { ARGS_GIVEN = 0, ARGS_ABSENT, ARGS_FAILED } args_rc;
 
-typedef struct {
+typedef struct args_keys {
     const char *const *names;
     uint8_t count;
     uint8_t echo;
@@ -31,7 +31,7 @@ typedef struct {
     const char *after;
 } args_keys;
 
-typedef struct {
+typedef struct args_field {
     const char *name;
     const char *missing;
     const char *wrong;
@@ -40,7 +40,7 @@ typedef struct {
     int64_t high;
 } args_field;
 
-typedef struct {
+typedef struct args_reader {
     const json_value_t *root;
     core_arena_t *arena;
     core_buf_t *text;

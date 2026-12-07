@@ -24,14 +24,14 @@ enum {
 
 enum { RESV_FIELD_WORDS = 7, RESV_GUEST_LINES = 3, RESV_MINUTES_PER_HOUR = 60 };
 
-typedef struct {
+typedef struct resv_change {
     const char *when;
     const char *who;
     const char *kind;
     const char *state;
 } resv_change;
 
-typedef struct {
+typedef struct resv_booked {
     const char *identity;
     const char *event_id;
     const char *event_name;

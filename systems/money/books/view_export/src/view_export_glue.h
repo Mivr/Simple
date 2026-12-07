@@ -13,7 +13,7 @@
 #include "systems/money/books/books_labels/books_labels.h"
 #include "systems/money/books/view_export/view_export.h"
 
-typedef struct {
+typedef struct view_export_inputs {
     const monthend_months *months;
     const bankbook_book *book;
     const recon_matches *matches;
@@ -25,20 +25,20 @@ typedef struct {
     view_export_scratch *scratch;
 } view_export_inputs;
 
-typedef struct {
+typedef struct view_export_subject {
     const books_answered *answered;
     view_export_inputs reads;
     core_str_t text;
 } view_export_subject;
 
-typedef struct {
+typedef struct view_export_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t silent;
     uint8_t reserved[6];
 } view_export_plan;
 
-typedef struct {
+typedef struct view_export_csv {
     rows *builder;
     const view_export_inputs *reads;
     int64_t in_cents;

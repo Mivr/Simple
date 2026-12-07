@@ -8,11 +8,11 @@
 #include "lib/mod/signin/tests/signin_bench.h"
 #include "lib/rt/evcontract/evcontract.h"
 
-typedef struct {
+typedef struct signin_model {
     signin_state state;
 } signin_model;
 
-typedef struct {
+typedef struct signin_model_answer {
     uint8_t wanted;
     bool line;
     uint8_t reserved[2];

@@ -16,7 +16,7 @@ enum {
     DIGITS = 4
 };
 
-typedef struct {
+typedef struct wide_value {
     uint64_t value;
 } wide_value;
 

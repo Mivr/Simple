@@ -14,14 +14,14 @@ enum {
     PAYLOAD_ROOM = 65536
 };
 
-typedef struct {
+typedef struct bench_entry {
     uint32_t person;
     uint16_t email_bytes;
     char email[DIRECTORY_EMAIL];
     uint8_t reserved[2];
 } bench_entry;
 
-typedef struct {
+typedef struct bench_directory {
     uint32_t count;
     uint32_t full;
     uint32_t ignored;

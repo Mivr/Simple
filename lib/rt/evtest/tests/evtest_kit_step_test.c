@@ -7,7 +7,7 @@
 
 enum { STEP_OUTPUTS = 6, HOP_ENTRY_BYTES = 48, GO_ENTRY_BYTES = 48 };
 
-typedef struct {
+typedef struct hop_expect {
     uint16_t kind;
     uint32_t from;
     uint32_t depth;

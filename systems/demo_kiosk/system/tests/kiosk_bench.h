@@ -9,7 +9,7 @@
 
 enum { KIOSK_BENCH_KINDS = 16, KIOSK_BENCH_REFS = 64, KIOSK_BENCH_INSTANCES = 4, KIOSK_BENCH_SYSTEM = 0 };
 
-typedef struct {
+typedef struct kiosk_bench {
     const ev_system *systems[1];
     ev_application application;
     evplan plan;

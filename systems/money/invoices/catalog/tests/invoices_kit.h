@@ -9,7 +9,7 @@
 
 enum { INVOICES_KIT_CAP = 8192 };
 
-typedef struct {
+typedef struct invoices_kit_payload {
     unsigned char *bytes;
     uint32_t length;
 } invoices_kit_payload;

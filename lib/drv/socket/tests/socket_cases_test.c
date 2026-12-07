@@ -9,7 +9,7 @@ enum { TURNS_MAX = 400, SPLIT_LATER_MS = 50 };
 
 typedef enum { SHAPE_RAW = 0, SHAPE_INITIALIZE, SHAPE_FILLER, SHAPE_PADDED, SHAPE_MCP, SHAPE_MANY, SHAPE_ORIGIN } pinned_shape;
 
-typedef struct {
+typedef struct pinned_case {
     const char *name;
     const char *text;
     pinned_shape shape;

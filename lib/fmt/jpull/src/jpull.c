@@ -14,7 +14,7 @@ typedef enum {
 
 enum { GO = JP_NEED_MORE }; /* internal result of a byte step: consumed, no token yet */
 
-typedef struct {
+typedef struct jp_t {
     jlex_t lx;                     /* the open string or literal, if any (skip_overlong: strings decode into win) */
     uint64_t tok_off, base;        /* token offset, bytes fed before this chunk */
     const unsigned char *cptr;

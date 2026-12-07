@@ -27,7 +27,7 @@ static const args_field bank_ask_card_offset_field = {.name = "offset", .missing
 _Static_assert(ARGDAY_DAY_2000_FIRST == BANK_DAY_MIN && ARGDAY_DAY_2000_LAST == BANK_DAY_MAX,
                "the date texts name the days of the catalog");
 
-typedef struct {
+typedef struct bank_ask_card_query {
     int32_t night;
     int32_t from_night;
     int32_t to_night;

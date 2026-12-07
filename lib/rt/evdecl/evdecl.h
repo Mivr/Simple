@@ -75,7 +75,7 @@ typedef enum {
     EV_REFUSED_BLOB_WINDOWS
 } ev_refusal;
 
-typedef struct {
+typedef struct ev_step_refused {
     uint64_t at_seq;
     uint64_t origin_seq;
     uint16_t reason;
@@ -86,11 +86,11 @@ typedef struct {
     uint8_t reserved[6];
 } ev_step_refused;
 
-typedef struct {
+typedef struct ev_started {
     uint64_t starts;
 } ev_started;
 
-typedef struct {
+typedef struct ev_field {
     const char *name;
     ev_scalar scalar;
     ev_role role;
@@ -101,7 +101,7 @@ typedef struct {
     int64_t high;
 } ev_field;
 
-typedef struct {
+typedef struct ev_entry {
     const char *name;
     ev_border border;
     ev_use use;
@@ -126,13 +126,13 @@ struct ev_catalog {
     uint16_t library_count;
 };
 
-typedef struct {
+typedef struct ev_emit {
     uint16_t kind;
     uint16_t most;
     const ev_entry *entry;
 } ev_emit;
 
-typedef struct {
+typedef struct ev_handler {
     uint16_t kind;
     uint32_t least;
     const ev_entry *entry;
@@ -141,19 +141,19 @@ typedef struct {
     uint16_t emit_count;
 } ev_handler;
 
-typedef struct {
+typedef struct ev_fold {
     uint16_t kind;
     uint32_t least;
     const ev_entry *entry;
     ev_fold_fn fold;
 } ev_fold;
 
-typedef struct {
+typedef struct ev_read {
     const char *selector;
     uint32_t bytes;
 } ev_read;
 
-typedef struct {
+typedef struct ev_selector {
     const char *name;
     uint32_t offset;
     uint32_t bytes;
@@ -161,7 +161,7 @@ typedef struct {
     uint16_t fold_count;
 } ev_selector;
 
-typedef struct {
+typedef struct ev_module {
     const char *name;
     const ev_handler *handlers;
     uint16_t handler_count;
@@ -175,12 +175,12 @@ typedef struct {
     uint32_t scratch_bytes;
 } ev_module;
 
-typedef struct {
+typedef struct ev_bind {
     uint16_t slot;
     uint16_t kind;
 } ev_bind;
 
-typedef struct {
+typedef struct ev_instance {
     const ev_module *module;
     void *state;
     const void *initial;
@@ -189,19 +189,19 @@ typedef struct {
     uint16_t bind_count;
 } ev_instance;
 
-typedef struct {
+typedef struct ev_subsystem {
     const char *name;
     const ev_catalog *catalog;
     const ev_instance *instances;
     uint16_t instance_count;
 } ev_subsystem;
 
-typedef struct {
+typedef struct ev_kind_ref {
     uint16_t kind;
     const ev_entry *entry;
 } ev_kind_ref;
 
-typedef struct {
+typedef struct ev_system {
     const char *name;
     const ev_subsystem *subsystems;
     uint16_t subsystem_count;
@@ -217,7 +217,7 @@ typedef struct {
     uint32_t inbox_inputs;
 } ev_system;
 
-typedef struct {
+typedef struct ev_route {
     uint16_t from;
     uint16_t from_kind;
     uint16_t into;
@@ -226,7 +226,7 @@ typedef struct {
     bool backfill;
 } ev_route;
 
-typedef struct {
+typedef struct ev_application {
     const char *name;
     const ev_system *const *systems;
     uint16_t system_count;

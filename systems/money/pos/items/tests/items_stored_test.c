@@ -24,7 +24,7 @@ static void fill_everything(items_menu *image) {
     image->next_change = POS_CHANGES_CAP + 1u;
 }
 
-typedef struct {
+typedef struct stored_record {
     uint16_t kind;
     const void *payload;
     uint32_t bytes;

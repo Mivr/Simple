@@ -18,7 +18,7 @@ enum {
     READER_SEED = 5
 };
 
-typedef struct {
+typedef struct reader_book {
     uint64_t refused;
     uint64_t reason;
     uint64_t seen;
@@ -28,7 +28,7 @@ typedef struct {
     uint32_t reserved;
 } reader_book;
 
-typedef struct {
+typedef struct reader_outlet {
     uint32_t records;
     uint32_t hits;
     unsigned char third[READER_SAMPLE];

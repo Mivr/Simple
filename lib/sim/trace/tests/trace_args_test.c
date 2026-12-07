@@ -10,7 +10,7 @@
 #define BUFCAP 1024u
 #define GB 0xC3u
 
-typedef struct {
+typedef struct sink_t {
     char out[OUTMAX];
     size_t len;
     unsigned calls;
@@ -29,7 +29,7 @@ static bool sink_write(void *ctx, const void *p, size_t n) {
     return true;
 }
 
-typedef struct {
+typedef struct rig_t {
     sink_t s;
     char raw[GUARD + BUFCAP + GUARD];
     trace_t t;

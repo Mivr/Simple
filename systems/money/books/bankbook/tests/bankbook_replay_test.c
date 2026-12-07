@@ -5,7 +5,7 @@
 
 enum { LOG_CAP = 64, FACT_BYTES = 512 };
 
-typedef struct {
+typedef struct logged_fact {
     uint16_t kind;
     uint32_t length;
     _Alignas(8) unsigned char bytes[FACT_BYTES];

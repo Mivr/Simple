@@ -1,7 +1,7 @@
 /* simhost cooperative threads and priorities. */
 #include "lib/sim/simhost/src/internal.h"
 
-typedef struct {
+typedef struct th_t {
     const void *mark;
     uint16_t id;
 } th_t;

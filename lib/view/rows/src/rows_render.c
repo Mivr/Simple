@@ -3,7 +3,7 @@
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
 
-typedef struct {
+typedef struct rows_item {
     uint8_t tag;
     uint32_t size;
     uint32_t length;

@@ -20,7 +20,7 @@ enum {
     SPLIT = 2
 };
 
-typedef struct {
+typedef struct fuzz_request {
     const char *form;
     edgekit_token token;
 } fuzz_request;
@@ -63,7 +63,7 @@ static void fold_extremes(const uint8_t *head) {
     rows->endpoints[0].path_bytes = path_lengths[head[4] % PATH_CHOICES];
 }
 
-typedef struct {
+typedef struct fuzz_piece {
     const uint8_t *bytes;
     size_t len;
 } fuzz_piece;

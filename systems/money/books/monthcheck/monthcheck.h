@@ -46,7 +46,7 @@ enum {
     MONTHCHECK_CODE_NO_DEVICE = 23, MONTHCHECK_CODE_NO_SHIFT = 24
 };
 
-typedef struct {
+typedef struct monthcheck_pending {
     uint64_t seq;
     uint8_t subject[BOOKS_SUBJECT_BYTES];
     uint16_t kind;
@@ -54,18 +54,18 @@ typedef struct {
     uint8_t reserved[5];
 } monthcheck_pending;
 
-typedef struct {
+typedef struct monthcheck_raises {
     uint64_t raised[MONTHCHECK_RAISED_WORDS];
     monthcheck_pending pending[MONTHCHECK_PENDING_CAP];
     uint32_t n_ignored;
     uint32_t n_pending_full;
 } monthcheck_raises;
 
-typedef struct {
+typedef struct monthcheck_state {
     monthcheck_raises raises;
 } monthcheck_state;
 
-typedef struct {
+typedef struct monthcheck_inputs {
     const bankbook_book *bank;
     const monthend_months *months;
     const recon_matches *recon;
@@ -76,7 +76,7 @@ typedef struct {
     const money_venue_venue *venue;
 } monthcheck_inputs;
 
-typedef struct {
+typedef struct monthcheck_item {
     uint8_t state;
     uint8_t code;
     uint16_t reserved;
@@ -88,7 +88,7 @@ typedef struct {
     uint32_t reserved2;
 } monthcheck_item;
 
-typedef struct {
+typedef struct monthcheck_list {
     monthcheck_item items[MONTHCHECK_ITEMS];
     int32_t month_day;
     int32_t close_from_day;

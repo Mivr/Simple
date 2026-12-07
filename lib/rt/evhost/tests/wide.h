@@ -34,18 +34,18 @@ enum {
     CALL_STEP_BYTES = 128
 };
 
-typedef struct {
+typedef struct wide_bulk {
     uint64_t value;
     uint16_t act;
     uint16_t tail_bytes;
     uint32_t reserved;
 } wide_bulk;
 
-typedef struct {
+typedef struct wide_note {
     uint64_t value;
 } wide_note;
 
-typedef struct {
+typedef struct hall_count {
     uint64_t ticks;
     uint64_t bulks;
     uint64_t calls;
@@ -53,7 +53,7 @@ typedef struct {
     uint64_t starts;
 } hall_count;
 
-typedef struct {
+typedef struct door_count {
     uint64_t ticks;
     uint64_t calls;
     uint64_t starts;

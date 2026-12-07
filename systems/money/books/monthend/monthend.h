@@ -31,7 +31,7 @@ enum {
     MONTHEND_ANSWERED_BYTES = 120
 };
 
-typedef struct {
+typedef struct monthend_mark_row {
     int32_t month_day;
     uint8_t item;
     uint8_t action;
@@ -43,7 +43,7 @@ typedef struct {
     char note[MONTHEND_NOTE_BYTES];
 } monthend_mark_row;
 
-typedef struct {
+typedef struct monthend_month_row {
     int32_t month_day;
     uint8_t state;
     uint8_t closes;
@@ -57,7 +57,7 @@ typedef struct {
     uint8_t reserved2[8];
 } monthend_month_row;
 
-typedef struct {
+typedef struct monthend_class_row {
     char eik[MONTHEND_EIK_BYTES];
     uint8_t supplier_class;
     uint16_t reserved;
@@ -65,7 +65,7 @@ typedef struct {
     uint32_t reserved2;
 } monthend_class_row;
 
-typedef struct {
+typedef struct monthend_months {
     monthend_month_row months[MONTHEND_MONTHS_CAP];
     monthend_mark_row marks[MONTHEND_MARKS_CAP];
     monthend_class_row classes[MONTHEND_CLASSES_CAP];
@@ -75,7 +75,7 @@ typedef struct {
     uint32_t n_rejected;
 } monthend_months;
 
-typedef struct {
+typedef struct monthend_state {
     monthend_months months;
 } monthend_state;
 

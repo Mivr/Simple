@@ -6,7 +6,7 @@
 
 enum { KNOWN_OUTLETS = 64 };
 
-typedef struct {
+typedef struct known_outlet {
     uint16_t system;
     uint64_t seq;
     int64_t time_us;

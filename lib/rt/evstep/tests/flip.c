@@ -7,7 +7,7 @@
 
 enum { ROOM_FILL = 0xC3, NEAR_SHIFT = 1, LATE_SHIFT = 5, FAR_SHIFT = 3 };
 
-typedef struct {
+typedef struct flip_go {
     uint64_t value;
 } flip_go;
 
@@ -133,7 +133,7 @@ lab_kit *flip_open(void) {
     fill_initial(initial_near, FLIP_KEEP_BYTES, 11);
     fill_initial(initial_late, FLIP_KEEP_BYTES, 101);
     fill_initial(initial_far, FLIP_FAR_BYTES, 201);
-    memset(rooms, ROOM_FILL, sizeof rooms);
+    for (uint32_t state = 0; state < FLIP_STATES; state++) memset(rooms[state], ROOM_FILL, sizeof rooms[state]);
     memset(&handler_edit, 0, sizeof handler_edit);
     memset(&fold_edit, 0, sizeof fold_edit);
     return kit_open(&flip_application, EVWIRE_STRICT);

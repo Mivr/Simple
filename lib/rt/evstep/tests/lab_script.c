@@ -5,7 +5,7 @@
 
 #include "lib/rt/evstep/tests/lab.h"
 
-typedef struct {
+typedef struct script_run {
     const ev_view *view;
     ev_out *out;
     const unsigned char *script;

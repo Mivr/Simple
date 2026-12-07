@@ -14,7 +14,7 @@
 
 /* Treat as opaque; use only through the functions below. Zero-initialisation (`= {0}`) gives an arena
  * with capacity 0 that rejects every allocation. */
-typedef struct {
+typedef struct core_arena_t {
     unsigned char *base;
     size_t cap;
     size_t used;

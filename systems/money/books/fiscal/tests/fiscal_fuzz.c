@@ -10,7 +10,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { HEADER_BYTES = 2, STORED_MAX = 12, INPUT_MAX = 3, KIT_ONE_IN = 8, SINK_RECORDS = 4, QUERY_SHIFT = 2 };
 
-typedef struct {
+typedef struct fuzz_sink {
     uint32_t reserves;
     uint32_t commits;
     uint16_t kinds[SINK_RECORDS];

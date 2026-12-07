@@ -9,7 +9,7 @@
 
 enum { FAMILY_ASKS = 3, ANSWER_ROOM = 8192, OWNER_LINES = 0, OWNER_MATCH = 1, OWNER_CLOSE = 2, OWNER_NONE = 3 };
 
-typedef struct {
+typedef struct answer_book {
     unsigned char bytes[ANSWER_ROOM];
     uint32_t reserves;
     uint32_t commits;

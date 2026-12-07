@@ -24,7 +24,7 @@ static void view_requests_put_header(rows *builder, uint8_t status, size_t match
     rows_literal(builder, ".\n");
 }
 
-typedef struct {
+typedef struct view_requests_listing {
     money_bank_request_page query;
     size_t got;
     uint32_t limit;

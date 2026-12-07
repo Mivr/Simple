@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/books/ask_close/tests/ask_close_bench.h"
 
-typedef struct {
+typedef struct arg_case {
     uint16_t tool;
     uint16_t reserved[3];
     const char *arguments;

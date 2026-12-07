@@ -13,32 +13,32 @@
 
 enum { ASSIGN_SLOT_MAX = 255, ASSIGN_MINUTE_S = 60 };
 
-typedef struct {
+typedef struct assign_world {
     shifts_reader reader;
     const venue_people_people *people;
 } assign_world;
 
-typedef struct {
+typedef struct assign_problem {
     uint8_t reason;
     uint8_t position;
     uint8_t slot;
     uint32_t person;
 } assign_problem;
 
-typedef struct {
+typedef struct assign_request {
     const call_request *call;
     const uint8_t *event;
     uint8_t command;
 } assign_request;
 
-typedef struct {
+typedef struct assign_result {
     uint8_t outcome;
     uint8_t note_outcome;
     uint8_t note_reason;
     assign_problem place;
 } assign_result;
 
-typedef struct {
+typedef struct assign_put_run {
     assign_world world;
     assign_request request;
     const staff_put_shift *put;
@@ -46,7 +46,7 @@ typedef struct {
     shifts_scope scope;
 } assign_put_run;
 
-typedef struct {
+typedef struct assign_key_run {
     assign_world world;
     assign_request request;
     const staff_shift_key *key;

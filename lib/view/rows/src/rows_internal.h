@@ -28,7 +28,7 @@ typedef enum {
     ROWS_COPY_MASK_SPACE, ROWS_COPY_MASK_QUESTION
 } rows_copy;
 
-typedef struct {
+typedef struct rows_cell {
     unsigned char head[ROWS_NUMBER_BYTES];
     uint32_t head_bytes;
     rows_copy copy;

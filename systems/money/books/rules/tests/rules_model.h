@@ -23,7 +23,7 @@ enum {
     MODEL_ITEMS = 12
 };
 
-typedef struct {
+typedef struct model_line {
     int64_t cents;
     int64_t allocated;
     int32_t day;
@@ -38,7 +38,7 @@ typedef struct {
     uint8_t party;
 } model_line;
 
-typedef struct {
+typedef struct model_entry {
     int64_t allocated;
     int32_t night;
     int32_t amount;
@@ -49,7 +49,7 @@ typedef struct {
     uint8_t unbalanced;
 } model_entry;
 
-typedef struct {
+typedef struct model_invoice {
     int64_t allocated;
     int32_t gross;
     int32_t day;
@@ -60,7 +60,7 @@ typedef struct {
     uint8_t link;
 } model_invoice;
 
-typedef struct {
+typedef struct model_request {
     int64_t allocated;
     int64_t utc;
     int32_t amount;
@@ -70,13 +70,13 @@ typedef struct {
     uint8_t matched;
 } model_request;
 
-typedef struct {
+typedef struct model_drafted {
     int64_t cents;
     uint32_t ref;
     uint8_t kind;
 } model_drafted;
 
-typedef struct {
+typedef struct model_world {
     model_line lines[MODEL_LINES];
     model_entry entries[MODEL_ENTRIES];
     model_invoice invoices[MODEL_INVOICES];
@@ -91,7 +91,7 @@ typedef struct {
     bool draft_used;
 } model_world;
 
-typedef struct {
+typedef struct model_candidate {
     int32_t night;
     uint32_t refs[MODEL_KEPT];
     uint8_t rule;
@@ -103,21 +103,21 @@ typedef struct {
     uint8_t ref_count;
 } model_candidate;
 
-typedef struct {
+typedef struct model_item {
     model_candidate candidates[MODEL_KEPT];
     uint32_t item;
     uint32_t count;
     uint8_t source;
 } model_item;
 
-typedef struct {
+typedef struct model_range {
     int32_t from_day;
     int32_t to_day;
     uint8_t account;
     uint8_t source;
 } model_range;
 
-typedef struct {
+typedef struct model_plan {
     uint32_t refs[MODEL_MEMBERS];
     int64_t cents[MODEL_MEMBERS];
     uint8_t kinds[MODEL_MEMBERS];

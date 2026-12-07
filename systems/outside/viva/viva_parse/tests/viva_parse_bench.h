@@ -29,7 +29,7 @@ enum {
     BENCH_NONE = 0x7FFFFFFF
 };
 
-typedef struct {
+typedef struct bench_parsed {
     uint32_t steps;
     uint32_t commands;
     uint32_t retry_after_s;

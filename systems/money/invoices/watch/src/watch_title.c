@@ -8,7 +8,7 @@ enum { DIGITS_MAX = 10, DECIMAL = 10, CONTROL_LAST = 0x1F, DELETE = 0x7F };
 
 static const char title_lead[] = "Unpaid invoice ";
 
-typedef struct {
+typedef struct watch_title {
     char text[sizeof title_lead + INVOICES_NUMBER_MAX];
     uint32_t len;
 } watch_title;

@@ -29,7 +29,7 @@ enum { ICASH_REQUEST_SESSION_NONE = 0, ICASH_REQUEST_SESSION_OPEN = 1 };
 static const int32_t ICASH_REQUEST_GROUP_ID_MAX = 0x7FFFFFFF;
 static const int64_t ICASH_REQUEST_UTC_MAX = 7258032000;
 
-typedef struct {
+typedef struct icash_request_session {
     int64_t last_nonce;
     uint32_t login_call;
     uint8_t session;
@@ -41,11 +41,11 @@ typedef struct {
     uint8_t failure_done[ICASH_DONE_BYTES];
 } icash_request_session;
 
-typedef struct {
+typedef struct icash_request_state {
     icash_request_session session;
 } icash_request_state;
 
-typedef struct {
+typedef struct icash_request_scratch {
     _Alignas(16) unsigned char bytes[ICASH_REQUEST_SCRATCH_BYTES];
 } icash_request_scratch;
 

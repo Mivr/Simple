@@ -27,7 +27,7 @@ enum {
     MONEY_SALES_SHARED_STATE_BYTES = 819232
 };
 
-typedef struct {
+typedef struct money_sales_shared_split {
     int64_t cash_cents;
     int64_t card_cents;
     int64_t other_cents;
@@ -35,7 +35,7 @@ typedef struct {
     int64_t refund_cents;
 } money_sales_shared_split;
 
-typedef struct {
+typedef struct money_sales_shared_month {
     int64_t cash_cents;
     int64_t card_cents;
     int64_t other_cents;
@@ -45,7 +45,7 @@ typedef struct {
     uint32_t reserved;
 } money_sales_shared_month;
 
-typedef struct {
+typedef struct money_sales_shared_night {
     int32_t night;
     uint8_t source;
     uint8_t totals_dropped;
@@ -68,7 +68,7 @@ typedef struct {
     money_sales_hour hours[MONEY_SALES_SHARED_LANES][MONEY_SALES_SHARED_HOURS];
 } money_sales_shared_night;
 
-typedef struct {
+typedef struct money_sales_shared_kept {
     uint32_t receipt;
     int32_t night;
     int64_t complete_utc;
@@ -82,7 +82,7 @@ typedef struct {
     uint8_t reserved[5];
 } money_sales_shared_kept;
 
-typedef struct {
+typedef struct money_sales_shared_sales {
     money_sales_shared_night nights[MONEY_SALES_SHARED_NIGHTS_CAP];
     money_sales_shared_kept kept[MONEY_SALES_SHARED_KEPT_CAP];
     int64_t taken_up_to_utc;
@@ -94,11 +94,11 @@ typedef struct {
     uint32_t reserved;
 } money_sales_shared_sales;
 
-typedef struct {
+typedef struct money_sales_shared_state {
     money_sales_shared_sales sales;
 } money_sales_shared_state;
 
-typedef struct {
+typedef struct money_sales_shared_range {
     int32_t first_night;
     int32_t last_night;
 } money_sales_shared_range;

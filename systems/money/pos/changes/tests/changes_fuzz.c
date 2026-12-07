@@ -6,7 +6,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-typedef struct {
+typedef struct fuzz_outputs {
     uint32_t count;
     uint16_t kinds[MODEL_RECORDS];
     uint32_t lengths[MODEL_RECORDS];

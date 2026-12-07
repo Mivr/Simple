@@ -41,7 +41,7 @@ static void copy_hours(const contracts_staffing *staffing, const venue_money_nig
     }
 }
 
-typedef struct {
+typedef struct cover_inputs {
     contracts_staffing staffing;
     const venue_money_night *figures;
     const venue_money_money *money;

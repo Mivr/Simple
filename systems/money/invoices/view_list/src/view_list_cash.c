@@ -3,7 +3,7 @@
 
 #include "systems/money/invoices/view_list/src/view_list_glue.h"
 
-typedef struct {
+typedef struct view_list_search {
     int64_t euro_cents;
     int64_t issued_day;
     int64_t first_night;
@@ -112,7 +112,7 @@ static int64_t view_list_distance(const view_list_subject *subject, const view_l
     return gap < 0 ? -gap : gap;
 }
 
-typedef struct {
+typedef struct view_list_nearest {
     uint32_t entries[VIEW_LIST_CANDIDATES];
     size_t written;
 } view_list_nearest;

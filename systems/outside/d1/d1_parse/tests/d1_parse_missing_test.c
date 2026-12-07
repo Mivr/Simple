@@ -16,7 +16,7 @@ static fx_row id_row(const char *id_json) {
     return row;
 }
 
-typedef struct {
+typedef struct window {
     size_t after;
     size_t upto;
     bool from_lowest;

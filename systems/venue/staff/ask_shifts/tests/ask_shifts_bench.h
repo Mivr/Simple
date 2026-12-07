@@ -21,7 +21,7 @@ enum { BENCH_TAIL_MAX = 8192, BENCH_PAYLOAD_MAX = 8192, BENCH_PERSON = 1 };
 
 typedef enum { BENCH_VELVET = 0, BENCH_QUIET, BENCH_FRI, BENCH_LOUNGE, BENCH_SUN, BENCH_FRI2, BENCH_NAMES } bench_name;
 
-typedef struct {
+typedef struct bench_event_spec {
     const char *uuid;
     const char *date;
     int32_t minute;
@@ -30,7 +30,7 @@ typedef struct {
     const char *series;
 } bench_event_spec;
 
-typedef struct {
+typedef struct bench_request {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;
@@ -38,7 +38,7 @@ typedef struct {
     uint32_t tail_bytes;
 } bench_request;
 
-typedef struct {
+typedef struct bench_book {
     unsigned char bytes[BENCH_PAYLOAD_MAX];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -48,7 +48,7 @@ typedef struct {
     bool without_state;
 } bench_book;
 
-typedef struct {
+typedef struct bench_scene_state {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;

@@ -24,7 +24,7 @@ typedef enum {
     EVLINK_DROPPED
 } evlink_rc;
 
-typedef struct {
+typedef struct evlink_route {
     uint16_t from;
     uint16_t from_kind;
     uint16_t into;
@@ -33,12 +33,12 @@ typedef struct {
     bool known;
 } evlink_route;
 
-typedef struct {
+typedef struct evlink_outlets {
     uint16_t count;
     uint16_t kinds[EV_MAX_OUTLETS];
 } evlink_outlets;
 
-typedef struct {
+typedef struct evlink_target {
     uint64_t next;
     rawfile_cursor cursor;
     rawfile_record record;
@@ -47,7 +47,7 @@ typedef struct {
     bool known;
 } evlink_target;
 
-typedef struct {
+typedef struct evlink_args {
     const evplan *plan;
     const rawfile *file;
     unsigned char *windows;
@@ -55,7 +55,7 @@ typedef struct {
     bool replay;
 } evlink_args;
 
-typedef struct {
+typedef struct evlink {
     evlink_args args;
     uint64_t starts;
     uint64_t import_end;
@@ -75,7 +75,7 @@ typedef struct {
     uint8_t dropped_reserved[5];
 } evlink;
 
-typedef struct {
+typedef struct evlink_delivery {
     uint16_t target;
     uint16_t kind;
     rawfile_record record;

@@ -50,23 +50,23 @@ enum {
     STEP_LOG = 4096
 };
 
-typedef struct {
+typedef struct fixture_ask {
     uint64_t value;
     uint32_t act;
     uint32_t reserved;
 } fixture_ask;
 
-typedef struct {
+typedef struct fixture_note {
     uint64_t value;
 } fixture_note;
 
-typedef struct {
+typedef struct fixture_wide {
     uint64_t value;
     uint64_t mark;
     uint64_t spare;
 } fixture_wide;
 
-typedef struct {
+typedef struct tock_state {
     uint64_t ticks;
     uint64_t seconds;
     uint64_t bad_ticks;
@@ -78,14 +78,14 @@ typedef struct {
     uint32_t reserved;
 } tock_state;
 
-typedef struct {
+typedef struct calm_state {
     uint64_t inputs;
     uint64_t asks;
     uint64_t ask_sum;
     uint64_t starts;
 } calm_state;
 
-typedef struct {
+typedef struct fake_seen {
     uint16_t system;
     uint16_t kind;
     bool again;
@@ -94,13 +94,13 @@ typedef struct {
     uint64_t value;
 } fake_seen;
 
-typedef struct {
+typedef struct fake_push {
     uint16_t system;
     uint32_t act;
     uint64_t value;
 } fake_push;
 
-typedef struct {
+typedef struct fake_driver {
     uint8_t number;
     fake_seen seen[FAKE_SEEN];
     uint32_t seen_count;
@@ -128,12 +128,12 @@ typedef struct {
     uint32_t floods;
 } fake_driver;
 
-typedef struct {
+typedef struct step_record {
     uint8_t system;
     uint8_t waiting[FIXTURE_SYSTEMS];
 } step_record;
 
-typedef struct {
+typedef struct fixture_settings {
     drv_binding bindings[DRVLOOP_BINDINGS];
     uint16_t binding_count;
     drv_tick ticks[DRVLOOP_TICKS];
@@ -144,7 +144,7 @@ typedef struct {
     bool check_states;
 } fixture_settings;
 
-typedef struct {
+typedef struct tick_watch {
     bool held_after[DRVLOOP_TICKS];
     bool excused;
     uint32_t late;

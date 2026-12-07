@@ -7,7 +7,7 @@
 #include "lib/mod/caller/catalog/caller_lock.h"
 #include "lib/rt/evcat/evcat.h"
 
-typedef struct {
+typedef struct range_expect {
     const char *line;
     size_t times;
 } range_expect;

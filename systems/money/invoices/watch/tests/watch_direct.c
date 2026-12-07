@@ -20,7 +20,7 @@ enum {
     NO_EMIT = -1
 };
 
-typedef struct {
+typedef struct direct_event {
     ev_head head;
     uint32_t offset;
     bool committed;

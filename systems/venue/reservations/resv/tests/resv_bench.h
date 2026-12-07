@@ -19,7 +19,7 @@ enum {
     BENCH_TEXT_MAX = 2048
 };
 
-typedef struct {
+typedef struct bench_texts {
     const char *text[RESV_TEXT_FIELDS];
 } bench_texts;
 

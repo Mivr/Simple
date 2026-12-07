@@ -6,7 +6,7 @@
 
 enum { LINES = 12, TAKERS = 8, OTHER_KEYS = SECRETS_KEYS - LINES, ANSWER_ROOM = 32, ORDER_NAMES = 4, ORDER_HOSTS = 8 };
 
-typedef struct {
+typedef struct order_answer {
     char bytes[ANSWER_ROOM];
     size_t len;
     bool held;
@@ -307,7 +307,7 @@ static bool answer_is(size_t name, size_t host, const char *want) {
     return answer->held && core_str_eq((core_str_t){answer->bytes, answer->len}, kit_view(want));
 }
 
-typedef struct {
+typedef struct order_expected {
     size_t name;
     size_t host;
     const char *want;

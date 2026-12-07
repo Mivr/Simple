@@ -60,7 +60,7 @@ static bool continued(const bench_parsed *parsed, uint32_t rows, uint32_t last_i
            parsed->commands == 2u * rows;
 }
 
-typedef struct {
+typedef struct page_end {
     uint32_t rows;
     uint32_t last;
     uint32_t count;

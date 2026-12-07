@@ -61,7 +61,7 @@ enum { D1_SYNC_GOING_NO = 0, D1_SYNC_GOING_PAGES = 1, D1_SYNC_GOING_WHOLE_TABLE 
 
 enum { D1_SYNC_PHASE_CHECK = 0, D1_SYNC_PHASE_PUSH = 1, D1_SYNC_OPERATION_NONE = 0 };
 
-typedef struct {
+typedef struct d1_sync_stream {
     uint8_t next[D1_ARG_BYTES];
     uint16_t pages;
     uint16_t skipped;
@@ -70,7 +70,7 @@ typedef struct {
     uint8_t reserved;
 } d1_sync_stream;
 
-typedef struct {
+typedef struct d1_sync_sent {
     uint64_t seq;
     uint32_t change;
     uint16_t operation;
@@ -78,7 +78,7 @@ typedef struct {
     uint8_t open;
 } d1_sync_sent;
 
-typedef struct {
+typedef struct d1_sync_sync {
     int64_t cursor_ms;
     uint8_t cursor_id[D1_ID_BYTES];
     uint8_t arg[D1_ARG_BYTES];
@@ -98,11 +98,11 @@ typedef struct {
     d1_sync_stream stream[D1_SYNC_STREAMS];
 } d1_sync_sync;
 
-typedef struct {
+typedef struct d1_sync_state {
     d1_sync_sync sync;
 } d1_sync_state;
 
-typedef struct {
+typedef struct d1_sync_clock {
     int64_t now_utc;
     uint32_t step_s;
     uint32_t reserved;

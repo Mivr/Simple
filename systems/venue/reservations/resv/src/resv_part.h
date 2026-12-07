@@ -10,18 +10,18 @@
 
 enum { RESV_ID_BYTES = 16, RESV_CANDIDATES = RESV_RECORDS_CAP + RESV_ENTRIES_CAP, RESV_TEXTS_TAIL = 1440 };
 
-typedef struct {
+typedef struct resv_texts {
     uint16_t lengths[RESV_TEXT_FIELDS];
     const unsigned char *bytes;
 } resv_texts;
 
-typedef struct {
+typedef struct resv_owner {
     const uint8_t *identity;
     uint8_t kind;
     uint8_t reserved[7];
 } resv_owner;
 
-typedef struct {
+typedef struct resv_plan {
     uint32_t used;
     uint16_t lengths[RESV_TEXT_FIELDS];
     bool exists;
@@ -29,7 +29,7 @@ typedef struct {
 
 enum { RESV_TEXT_NONE = 0, RESV_TEXT_SAME = 1, RESV_TEXT_WRITE = 2, RESV_TEXT_REFUSED = 3 };
 
-typedef struct {
+typedef struct resv_put_run {
     const resv_book *book;
     const reservations_core *event;
     const resv_record *record;

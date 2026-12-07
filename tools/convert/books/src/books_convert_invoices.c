@@ -44,7 +44,7 @@ convert_rc books_convert_write_file(books_convert *books, const books_convert_ro
     return books_convert_finish(books, frame, &shape, &texts);
 }
 
-typedef struct {
+typedef struct code_slot {
     char *text;
     uint8_t *length;
 } code_slot;

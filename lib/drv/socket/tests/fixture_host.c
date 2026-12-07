@@ -22,7 +22,7 @@ enum {
     FIRST_DELIVERY = 1000000
 };
 
-typedef struct {
+typedef struct host_room {
     evplan_kind kinds[TABLE_KINDS];
     evplan_ref refs[TABLE_REFS];
     evplan_instance instances[TABLE_INSTANCES];
@@ -343,7 +343,7 @@ bool kit_send_again(uint64_t conn, kit_span span, uint8_t last) {
     return send_record(conn, span, last, true);
 }
 
-typedef struct {
+typedef struct host_saved {
     evhost host;
     drvloop loop;
     plis_t listener;

@@ -36,7 +36,7 @@ enum {
     MODEL_KEYS
 };
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *text;
     const uint16_t *pieces;
@@ -45,31 +45,31 @@ typedef struct {
     uint8_t reserved[7];
 } model_pick;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     bool unknown;
     bool unknown_first;
     const model_pick *values[MODEL_KEYS];
 } model_call;
 
-typedef struct {
+typedef struct model_world {
     const money_ledger_shared_ledger *ledger;
     const money_sales_shared_sales *sales;
     int64_t time_us;
 } model_world;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint32_t bytes;
     unsigned char payload[MODEL_PAYLOAD_CAP];
 } model_expect;
 
-typedef struct {
+typedef struct model_line {
     char bytes[MODEL_LINE_CAP];
     size_t used;
 } model_line;
 
-typedef struct {
+typedef struct model_run {
     const model_call *call;
     const model_world *world;
     const call_request *prefix;
@@ -80,7 +80,7 @@ typedef struct {
     model_line late;
 } model_run;
 
-typedef struct {
+typedef struct model_booking {
     int32_t night;
     int64_t cash;
     bool before;

@@ -27,14 +27,14 @@ typedef enum {
     SOCK_CLOSED_SEND_FAILED
 } sock_closed_reason;
 
-typedef struct {
+typedef struct sock_kinds {
     uint16_t system;
     uint16_t received_kind;
     uint16_t refused_kind;
     uint16_t closed_kind;
 } sock_kinds;
 
-typedef struct {
+typedef struct sock_config {
     evhost *host;
     plis_t *listener;
     ports_clock_t mono;
@@ -43,7 +43,7 @@ typedef struct {
     sock_kinds kinds;
 } sock_config;
 
-typedef struct {
+typedef struct sock_connection {
     uint64_t conn;
     uint64_t request_seq;
     uint64_t socket_ms;
@@ -57,7 +57,7 @@ typedef struct {
     unsigned char send[SOCK_EVENT_BYTES];
 } sock_connection;
 
-typedef struct {
+typedef struct sock {
     sock_config config;
     drv_inlet inlet;
     unsigned char held[SOCK_EVENT_BYTES];

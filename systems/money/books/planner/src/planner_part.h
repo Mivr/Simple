@@ -18,7 +18,7 @@ enum {
     PLANNER_LINKS_MOST = RULES_PLAN_MAX
 };
 
-typedef struct {
+typedef struct planner_why {
     uint8_t reason;
     uint8_t undocumented;
     uint8_t each;
@@ -28,7 +28,7 @@ typedef struct {
     core_str_t note;
 } planner_why;
 
-typedef struct {
+typedef struct planner_failure {
     uint8_t kind;
     uint8_t member;
     uint8_t reason;
@@ -36,7 +36,7 @@ typedef struct {
     uint32_t match;
 } planner_failure;
 
-typedef struct {
+typedef struct planner_scratch {
     recon_draft draft;
     recon_closed closed;
     rules_plan plan;
@@ -56,7 +56,7 @@ typedef struct {
     uint32_t full;
 } planner_scratch;
 
-typedef struct {
+typedef struct planner_run {
     rules_inputs rules;
     recon_reads recon;
     const monthend_months *months;
@@ -68,7 +68,7 @@ typedef struct {
     int64_t seconds;
 } planner_run;
 
-typedef struct {
+typedef struct planner_money {
     uint32_t lines;
     uint32_t cash;
     uint32_t first_line;

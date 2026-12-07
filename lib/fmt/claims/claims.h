@@ -29,7 +29,7 @@ typedef enum {
 
 typedef enum { CLAIMS_HEADER = 0, CLAIMS_PAYLOAD = 1 } claims_segment_t;
 
-typedef struct {
+typedef struct claims_parts_t {
     core_str_t header;
     core_str_t payload;
     core_str_t signature;

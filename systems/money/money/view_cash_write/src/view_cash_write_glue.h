@@ -11,7 +11,7 @@
 #include "lib/view/words/words.h"
 #include "systems/money/money/view_cash_write/view_cash_write.h"
 
-typedef struct {
+typedef struct view_cash_write_subject {
     const money_answered_cash_write *answered;
     const money_ledger_shared_ledger *ledger;
     const money_sales_shared_sales *sales;
@@ -20,7 +20,7 @@ typedef struct {
     core_str_t text;
 } view_cash_write_subject;
 
-typedef struct {
+typedef struct view_cash_write_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];

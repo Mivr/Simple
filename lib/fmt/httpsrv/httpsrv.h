@@ -31,11 +31,11 @@ typedef enum {
     HTTPSRV_VERSION
 } httpsrv_rc_t;
 
-typedef struct {
+typedef struct httpsrv_hdr_t {
     core_str_t name, value;
 } httpsrv_hdr_t;
 
-typedef struct {
+typedef struct httpsrv_req_t {
     httpsrv_method_t method;
     core_str_t target;
     core_str_t path;

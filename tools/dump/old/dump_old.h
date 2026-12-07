@@ -30,17 +30,17 @@ typedef enum {
     DUMP_OLD_SYNC
 } dump_old_rc;
 
-typedef struct {
+typedef struct dump_old_sink {
     void *context;
     bool (*line)(void *context, core_str_t text);
 } dump_old_sink;
 
-typedef struct {
+typedef struct dump_old_slices {
     const void *context;
     const void *(*slice)(const void *context, uint8_t slice, size_t *bytes);
 } dump_old_slices;
 
-typedef struct {
+typedef struct dump_old_writer {
     const dump_old_slices *slices;
     dump_old_sink sink;
     size_t length;
@@ -52,13 +52,13 @@ typedef struct {
     char text[DUMP_OLD_LINE_BYTES];
 } dump_old_writer;
 
-typedef struct {
+typedef struct dump_old_printer {
     const char *name;
     void (*print)(dump_old_writer *writer);
     unsigned family;
 } dump_old_printer;
 
-typedef struct {
+typedef struct dump_old_config {
     hub_t *hub;
     void *memory;
     size_t memory_bytes;
@@ -67,7 +67,7 @@ typedef struct {
     dump_old_writer *writer;
 } dump_old_config;
 
-typedef struct {
+typedef struct dump_old_report {
     dump_old_rc result;
     ports_kfs_err_t files;
     dlog_rc_t log;

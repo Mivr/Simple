@@ -81,7 +81,7 @@ enum {
 
 enum { NOTIFY_SHOW_NONE = 0, NOTIFY_SHOW_OPEN = 1, NOTIFY_SHOW_DONE = 2, NOTIFY_SHOW_ALL = 3 };
 
-typedef struct {
+typedef struct notify_raise {
     uint16_t kind;
     uint16_t title_bytes;
     int32_t night;
@@ -89,7 +89,7 @@ typedef struct {
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
 } notify_raise;
 
-typedef struct {
+typedef struct notify_opened {
     uint16_t kind;
     uint16_t title_bytes;
     int32_t night;
@@ -97,7 +97,7 @@ typedef struct {
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
 } notify_opened;
 
-typedef struct {
+typedef struct notify_rejected {
     uint32_t notification;
     uint16_t kind;
     uint8_t reason;
@@ -105,28 +105,28 @@ typedef struct {
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
 } notify_rejected;
 
-typedef struct {
+typedef struct notify_refused {
     uint32_t notification;
     uint8_t request;
     uint8_t reason;
     uint16_t reserved;
 } notify_refused;
 
-typedef struct {
+typedef struct notify_done {
     uint32_t notification;
     uint32_t person;
     uint16_t note_bytes;
     uint8_t reserved[NOTIFY_DONE_RESERVED_BYTES];
 } notify_done;
 
-typedef struct {
+typedef struct notify_mark_done {
     call_request call;
     uint32_t notification;
     uint16_t note_bytes;
     uint16_t reserved;
 } notify_mark_done;
 
-typedef struct {
+typedef struct notify_answered {
     call_request call;
     uint32_t notification;
     int32_t from_day;
@@ -140,7 +140,7 @@ typedef struct {
     uint32_t reserved;
 } notify_answered;
 
-typedef struct {
+typedef struct notify_imported_call {
     uint32_t person;
     uint16_t toolset;
     uint16_t tool;

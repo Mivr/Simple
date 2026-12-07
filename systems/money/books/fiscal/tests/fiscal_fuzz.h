@@ -8,13 +8,13 @@
 
 enum { FUZZ_SEED_BYTES = 16, FUZZ_RECORD_BYTES = 128, FUZZ_PRELUDES = 4 };
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t length;
     _Alignas(8) unsigned char bytes[FUZZ_RECORD_BYTES];
 } fuzz_record;
 
-typedef struct {
+typedef struct fuzz_draw {
     uint64_t state;
 } fuzz_draw;
 

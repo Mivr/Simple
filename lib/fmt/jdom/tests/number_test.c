@@ -57,7 +57,7 @@ static bool str_is(core_str_t s, core_str_t want) { return core_str_eq(s, want);
 #define MARK_I (INT64_C(0x1234567890ab))
 #define MARK_U (UINT64_C(0xfedcba9876543210))
 
-typedef struct {
+typedef struct num_case_t {
     const char *text;
     int i_ok;       /* json_get_i64 succeeds */
     int64_t i_val;

@@ -75,7 +75,7 @@ static uint8_t field_of(uint16_t type) {
     return type == OLD_REQUESTS_BODY_PART ? OLD_REQUESTS_FIELD_BODY : OLD_REQUESTS_FIELD_COMMENT;
 }
 
-typedef struct {
+typedef struct fb_ref {
     uint16_t type;
     uint32_t corr;
     uint32_t owner;

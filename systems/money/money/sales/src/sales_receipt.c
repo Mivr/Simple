@@ -35,7 +35,7 @@ static bool drop_totals_of(const money_sales_shared_sales *part, int32_t night, 
     return sales_emit_night_totals_dropped(out, &dropped);
 }
 
-typedef struct {
+typedef struct sales_step {
     const money_sales_shared_sales *part;
     const money_sales_shared_kept *kept;
     const money_sales_receipt *receipt;

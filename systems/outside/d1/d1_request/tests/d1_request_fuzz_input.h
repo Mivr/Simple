@@ -7,13 +7,13 @@
 
 #include "systems/outside/d1/d1_request/tests/d1_request_bench.h"
 
-typedef struct {
+typedef struct fuzz_input {
     const uint8_t *data;
     size_t size;
     size_t place;
 } fuzz_input;
 
-typedef struct {
+typedef struct fuzz_fold {
     uint16_t kind;
     bool raw_texts;
     int64_t time_us;

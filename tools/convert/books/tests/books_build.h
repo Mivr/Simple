@@ -10,7 +10,7 @@
 
 enum { BUILD_STAMP = 1736600000, BUILD_PERSON = 7, BUILD_DAY = 20100, BUILD_NIGHT = 20100 };
 
-typedef struct {
+typedef struct build_texts {
     const char *supplier;
     const char *number;
     const char *vat_no;
@@ -20,7 +20,7 @@ typedef struct {
     const char *iban;
 } build_texts;
 
-typedef struct {
+typedef struct build_slot {
     uint16_t type;
     uint32_t corr;
     uint32_t owner;

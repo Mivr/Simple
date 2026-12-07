@@ -59,7 +59,7 @@ typedef enum {
     CONTRACTS_COVER_TURNOVER = 2
 } contracts_cover_rule;
 
-typedef struct {
+typedef struct contracts_book {
     staff_contract contract[CONTRACTS_CAP];
     staff_role role[CONTRACTS_ROLES_CAP];
     staff_approval approval[CONTRACTS_APPROVALS_CAP];
@@ -76,35 +76,35 @@ typedef struct {
     uint32_t reserved;
 } contracts_book;
 
-typedef struct {
+typedef struct contracts_state {
     contracts_book book;
 } contracts_state;
 
-typedef struct {
+typedef struct contracts_world {
     const contracts_book *book;
     const shifts_reader *reader;
 } contracts_world;
 
-typedef struct {
+typedef struct contracts_rows_page {
     const staff_schedule_row **rows;
     size_t skip;
     size_t cap;
 } contracts_rows_page;
 
-typedef struct {
+typedef struct contracts_minutes {
     int32_t worked;
     int32_t night;
     int32_t converted;
     int32_t reserved;
 } contracts_minutes;
 
-typedef struct {
+typedef struct contracts_print {
     uint32_t shifts;
     uint32_t minutes;
     uint64_t hash;
 } contracts_print;
 
-typedef struct {
+typedef struct contracts_finding {
     int32_t night;
     uint32_t person;
     uint8_t rule;
@@ -116,12 +116,12 @@ typedef struct {
     uint16_t reserved_tail;
 } contracts_finding;
 
-typedef struct {
+typedef struct contracts_range {
     int32_t from_day;
     int32_t to_day;
 } contracts_range;
 
-typedef struct {
+typedef struct contracts_found {
     contracts_finding *items;
     size_t cap;
     size_t matched;
@@ -129,7 +129,7 @@ typedef struct {
 
 typedef void (*contracts_visit_fn)(void *context, const contracts_finding *finding);
 
-typedef struct {
+typedef struct contracts_walk {
     const contracts_world *world;
     contracts_range range;
     bool blocking_only;
@@ -137,14 +137,14 @@ typedef struct {
     void *context;
 } contracts_walk;
 
-typedef struct {
+typedef struct contracts_hour {
     uint16_t receipts;
     uint8_t declared;
     uint8_t not_declared;
     int32_t cents;
 } contracts_hour;
 
-typedef struct {
+typedef struct contracts_cover {
     contracts_hour hours[CONTRACTS_HOURS];
     int64_t turnover_per_staff_hour_cents;
     uint32_t declared_staff_minutes;
@@ -155,20 +155,20 @@ typedef struct {
     uint8_t reserved[6];
 } contracts_cover;
 
-typedef struct {
+typedef struct contracts_night_cover {
     int32_t night;
     uint8_t clock_change;
     uint8_t reserved[3];
     contracts_cover registers[CONTRACTS_REGISTERS];
 } contracts_night_cover;
 
-typedef struct {
+typedef struct contracts_staffing {
     uint8_t declared[CONTRACTS_REGISTERS][CONTRACTS_HOURS];
     uint8_t not_declared[CONTRACTS_REGISTERS][CONTRACTS_HOURS];
     uint32_t declared_minutes[CONTRACTS_REGISTERS];
 } contracts_staffing;
 
-typedef struct {
+typedef struct contracts_verdict {
     uint8_t fail_hour[CONTRACTS_COVER_RULES];
     uint8_t reserved[5];
     int64_t per_staff_hour_cents;

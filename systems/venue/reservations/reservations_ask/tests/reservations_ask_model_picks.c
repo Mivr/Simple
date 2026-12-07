@@ -171,7 +171,7 @@ static const model_member book_members[] = {
     {"language", language_picks, sizeof language_picks / sizeof language_picks[0]},
 };
 
-typedef struct {
+typedef struct model_tool {
     const model_member *members;
     size_t count;
 } model_tool;

@@ -13,7 +13,7 @@ static const char fixture[] = "ALPHA_KEY=fake-alpha-secret-1\n"
                               "DELTA_ID_HOSTS=delta.example\n"
                               "EPSILON_CONFIG=fake-epsilon-config-5\n";
 
-typedef struct {
+typedef struct hosts_row {
     const char *name;
     const char *value;
     const char *hosts[SECRETS_HOSTS + 1];

@@ -3,7 +3,7 @@
 
 #include "systems/front/notify/notify_view/src/notify_view_glue.h"
 
-typedef struct {
+typedef struct notify_view_paging {
     const notify_view_subject *subject;
     size_t limit;
     size_t shown;

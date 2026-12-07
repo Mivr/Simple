@@ -10,7 +10,7 @@ static money_ledger_shared_view views[VIEWS];
 static money_ledger_shared_count_view counts[VIEWS];
 static money_ledger_shared_totals totals_held;
 
-typedef struct {
+typedef struct shape {
     uint8_t direction;
     uint8_t kind;
     uint8_t category;

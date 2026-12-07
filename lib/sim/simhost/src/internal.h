@@ -7,7 +7,7 @@
 typedef enum { SH_HOST = 0, SH_MUTEX, SH_COND, SH_THREAD } sh_kind_t;
 
 /* One task slot (overlays simhost_slot_t). */
-typedef struct {
+typedef struct sh_slot_t {
     simhost_step_fn step;
     void *ctx;
     const char *name;
@@ -20,7 +20,7 @@ typedef struct {
 } sh_slot_t;
 
 /* The host (overlays simhost_t). */
-typedef struct {
+typedef struct sh_t {
     const void *mark;
     simclock_t *clock;
     sh_slot_t *slots;

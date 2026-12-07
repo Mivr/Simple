@@ -11,7 +11,7 @@ typedef enum { L_IDLE, L_STR, L_ESC, L_HEX, L_LOW, L_UTF8, L_LIT, L_NUM } lx_st_
 
 enum { GO = JLEX_MORE }; /* internal result of a byte step: consumed, unit not complete */
 
-typedef struct {
+typedef struct lx_t {
     unsigned char *scratch;
     size_t cap, str_eff, len;  /* scratch capacity, decoded-string limit, bytes of the current text */
     uint64_t tok_off, mark;    /* unit offset (error offset after a failure), start of the current character */

@@ -11,7 +11,7 @@ static bool summarised_from(uint32_t person, const char *period_month) {
     return bench_put(&contract);
 }
 
-typedef struct {
+typedef struct shift_window {
     int hour;
     int minute;
     int minutes;

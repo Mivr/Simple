@@ -7,7 +7,7 @@ enum { MODEL_EVENT_QUIET = 0x63, MODEL_EVENT_WINTER = 0x5f, MODEL_EVENT_AFTER = 
 
 enum { MODEL_NIGHT_QUIET = 20799 };
 
-typedef struct {
+typedef struct model_verdict {
     const char *text;
     uint8_t late;
 } model_verdict;
@@ -34,7 +34,7 @@ bool model_given(const model_pick *pick) {
     return pick->json != NULL || pick->repeat > 0u;
 }
 
-typedef struct {
+typedef struct model_out {
     char *json;
     size_t capacity;
 } model_out;

@@ -96,7 +96,7 @@ enum { ICASH_ARG_RESERVED_BYTES = 3, ICASH_DONE_RESERVED_BYTES = 13 };
 
 enum { ICASH_PULL_AGAIN_RESERVED_BYTES = 6, ICASH_PARSE_SLICE_RESERVED_BYTES = 7 };
 
-typedef struct {
+typedef struct icash_arg {
     int64_t now_utc;
     int64_t from_utc;
     int64_t mark_utc;
@@ -111,7 +111,7 @@ typedef struct {
     uint32_t reserved_tail;
 } icash_arg;
 
-typedef struct {
+typedef struct icash_done {
     int64_t newest_utc;
     uint32_t rows;
     uint32_t total;
@@ -125,14 +125,14 @@ typedef struct {
     uint8_t reserved[ICASH_DONE_RESERVED_BYTES];
 } icash_done;
 
-typedef struct {
+typedef struct icash_started {
     uint32_t call;
     uint16_t operation;
     uint16_t reserved;
     uint8_t arg[ICASH_ARG_BYTES];
 } icash_started;
 
-typedef struct {
+typedef struct icash_ended {
     uint32_t call;
     uint16_t operation;
     uint8_t note;
@@ -143,7 +143,7 @@ typedef struct {
     uint8_t done[ICASH_DONE_BYTES];
 } icash_ended;
 
-typedef struct {
+typedef struct icash_parse_next {
     uint64_t go_seq;
     uint32_t call;
     uint16_t operation;
@@ -156,19 +156,19 @@ typedef struct {
     uint8_t done[ICASH_DONE_BYTES];
 } icash_parse_next;
 
-typedef struct {
+typedef struct icash_pull_again {
     uint16_t operation;
     uint8_t reserved[ICASH_PULL_AGAIN_RESERVED_BYTES];
     uint8_t arg[ICASH_ARG_BYTES];
 } icash_pull_again;
 
-typedef struct {
+typedef struct icash_unsure {
     uint32_t change;
     uint16_t operation;
     uint16_t reserved;
 } icash_unsure;
 
-typedef struct {
+typedef struct icash_listed {
     uint8_t listing;
     uint8_t count;
     uint8_t flags;
@@ -177,7 +177,7 @@ typedef struct {
     uint32_t ids[ICASH_LISTED_IDS];
 } icash_listed;
 
-typedef struct {
+typedef struct icash_queued {
     uint8_t listing;
     uint8_t count;
     uint8_t overflow;
@@ -186,12 +186,12 @@ typedef struct {
     uint32_t ids[ICASH_LISTED_IDS];
 } icash_queued;
 
-typedef struct {
+typedef struct icash_refusal_text {
     uint32_t call;
     char reason[ICASH_REASON_BYTES];
 } icash_refusal_text;
 
-typedef struct {
+typedef struct icash_parse_slice {
     uint64_t go_seq;
     uint8_t hash[ICASH_HASH_BYTES];
     uint32_t offset;

@@ -8,14 +8,14 @@
 
 enum { FUZZ_SENT_BYTES = 4700, FUZZ_STORE_BYTES = 96 };
 
-typedef struct {
+typedef struct reader {
     const uint8_t *data;
     size_t size;
     size_t place;
     uint32_t mix;
 } reader;
 
-typedef struct {
+typedef struct fuzz_message {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;

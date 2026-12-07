@@ -25,12 +25,12 @@ enum {
     VB_DIRECT_BYTES = 70000
 };
 
-typedef struct {
+typedef struct view_bench_reply {
     bool is_error;
     const char *text;
 } view_bench_reply;
 
-typedef struct {
+typedef struct view_bench_new {
     uint32_t author;
     uint8_t kind;
     uint8_t missing;
@@ -39,7 +39,7 @@ typedef struct {
     const char *body;
 } view_bench_new;
 
-typedef struct {
+typedef struct view_bench_move {
     uint32_t person;
     uint32_t request;
     uint32_t duplicate_of;
@@ -48,7 +48,7 @@ typedef struct {
     const char *note;
 } view_bench_move;
 
-typedef struct {
+typedef struct view_bench_edit {
     uint32_t person;
     uint32_t request;
     uint8_t edits;
@@ -58,7 +58,7 @@ typedef struct {
     const char *body;
 } view_bench_edit;
 
-typedef struct {
+typedef struct view_bench_direct_run {
     unsigned char bytes[VB_DIRECT_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;

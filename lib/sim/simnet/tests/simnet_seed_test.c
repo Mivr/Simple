@@ -262,7 +262,7 @@ static void t_p4_good_client_survives_partial_frame(ctest_t *t) {
 }
 
 static void t_p4_good_client_every_fault_kind(ctest_t *t) {
-    typedef struct { uint8_t kind; uint32_t after, delay; int expect; } row_t;
+    typedef struct row_t { uint8_t kind; uint32_t after, delay; int expect; } row_t;
     static const row_t rows[] = {
         {SIMNET_FAULT_REFUSE, 0, 0, (int)E_NET},
         {SIMNET_FAULT_CONNECT_STALL, 0, 0, (int)E_TMO},

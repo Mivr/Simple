@@ -63,7 +63,7 @@
 
 #include "lib/base/ports/ports.h"
 
-typedef struct {
+typedef struct simrng_t {
     uint64_t s[4]; /* xoshiro256** state */
 } simrng_t;
 

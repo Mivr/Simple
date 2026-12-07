@@ -9,19 +9,19 @@
 
 enum { CAP = 512, LIMIT = 16, TEXT = 64, MODEL_PAYLOAD = 80, FIELD_BYTES = 22, ENTRY_BYTES_DAMAGED = 10 };
 
-typedef struct {
+typedef struct waiting {
     uint16_t kind;
     uint32_t len;
     unsigned char payload[MODEL_PAYLOAD];
 } waiting;
 
-typedef struct {
+typedef struct model {
     waiting items[LIMIT];
     uint32_t head;
     uint32_t count;
 } model;
 
-typedef struct {
+typedef struct fuzz_state {
     evinbox inbox;
     model queue;
     kit_storage *storage;

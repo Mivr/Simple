@@ -16,7 +16,7 @@ static const char INITIALIZE[] =
 
 typedef uint32_t (*request_fn)(uint64_t at_ms);
 
-typedef struct {
+typedef struct bytes_walk {
     uint64_t index;
     uint64_t from;
     uint64_t bytes;
@@ -88,7 +88,7 @@ static uint32_t stranger(uint64_t at_ms) {
     return kit_post(at_ms, NULL, NULL, TOOLS_LIST);
 }
 
-typedef struct {
+typedef struct stored_row {
     request_fn request;
     bool known;
     uint32_t records;

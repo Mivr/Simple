@@ -5,7 +5,7 @@
 
 #include "lib/rt/evstep/tests/lab.h"
 
-typedef struct {
+typedef struct more_call {
     const ev_view *view;
     const probe_go *event;
     ev_out *out;
@@ -92,7 +92,7 @@ void lab_go_more(const ev_view *view, const probe_go *event, ev_out *out) {
     more_acts[act - GO_SCRATCH](&call);
 }
 
-typedef struct {
+typedef struct first_call {
     const ev_view *view;
     const probe_first *event;
     ev_out *out;

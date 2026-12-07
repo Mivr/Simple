@@ -111,7 +111,7 @@ static bool skipped_with(field_t field, const char *value, uint32_t last_id) {
     return skipped_alone(&row, last_id);
 }
 
-typedef struct {
+typedef struct invalid_case {
     field_t field;
     const char *value;
     uint32_t last_id;
@@ -251,7 +251,7 @@ static bool unknown_field(const char *value, uint8_t flags) {
     return listed_with(&row, 3, flags);
 }
 
-typedef struct {
+typedef struct unknown_case {
     const char *value;
     uint8_t flags;
 } unknown_case;

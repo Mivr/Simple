@@ -26,7 +26,7 @@ enum {
     BENCH_OTHER_KIND = 0x0C01
 };
 
-typedef struct {
+typedef struct bench_words {
     const char *supplier;
     const char *number;
     const char *vat_no;

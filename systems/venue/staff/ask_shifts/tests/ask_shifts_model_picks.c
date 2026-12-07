@@ -5,7 +5,7 @@
 
 enum { ABSENT_WEIGHT = 3 };
 
-typedef struct {
+typedef struct model_table {
     const model_pick *picks;
     size_t count;
 } model_table;
@@ -196,7 +196,7 @@ static const model_table tables[MEMBER_COUNT] = {
     {id_picks, sizeof id_picks / sizeof id_picks[0]},
     {name_picks, sizeof name_picks / sizeof name_picks[0]}};
 
-typedef struct {
+typedef struct model_tool {
     const model_member *members;
     size_t count;
     const char *after;
@@ -250,7 +250,7 @@ void model_choose(model_call *call, uint16_t tool, const uint8_t *selectors, uin
     }
 }
 
-typedef struct {
+typedef struct model_writer {
     char *json;
     size_t capacity;
     size_t used;

@@ -31,7 +31,7 @@ enum {
     TEXT_MAX = 800
 };
 
-typedef struct {
+typedef struct chunk {
     uint8_t operation;
     uint8_t flags;
     uint8_t first;

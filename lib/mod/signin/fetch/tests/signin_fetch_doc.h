@@ -6,7 +6,7 @@
 
 enum { SIGNIN_FETCH_DOC_MAX = 70000, SIGNIN_FETCH_DOC_MODULUS = 256 };
 
-typedef struct {
+typedef struct signin_fetch_doc {
     char text[SIGNIN_FETCH_DOC_MAX];
     uint32_t bytes;
     bool overflow;

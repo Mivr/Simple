@@ -18,12 +18,12 @@ enum {
     SIGNIN_FETCH_METHOD_MAX = 16
 };
 
-typedef struct {
+typedef struct signin_pace_ages {
     uint32_t start_age_s;
     uint32_t ok_age_s;
 } signin_pace_ages;
 
-typedef struct {
+typedef struct signin_fetch_wire {
     keyset_request_t wire;
     outcall_request fixed;
 } signin_fetch_wire;

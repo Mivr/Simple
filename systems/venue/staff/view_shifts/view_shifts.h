@@ -37,7 +37,7 @@ enum {
     VIEW_SHIFTS_NIGHT_MAX = 84005
 };
 
-typedef struct {
+typedef struct view_shifts_scratch {
     shifts_event events[VIEW_SHIFTS_EVENTS_CAP];
     shifts_person_shift mine[VIEW_SHIFTS_MINE_CAP];
     shifts_shift view[SHIFTS_PER_EVENT];

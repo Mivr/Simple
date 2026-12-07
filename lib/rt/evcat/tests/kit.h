@@ -11,13 +11,13 @@ enum { KIT_FIELDS = EV_MAX_FIELDS + 1, KIT_ENTRIES = EV_MAX_ENTRIES + 1, KIT_LIB
 
 enum { KIT_SLOTS = 4 };
 
-typedef struct {
+typedef struct kit_entry {
     ev_entry entry;
     ev_field fields[KIT_FIELDS];
     ev_field tail_fields[KIT_FIELDS];
 } kit_entry;
 
-typedef struct {
+typedef struct kit_catalog {
     ev_catalog catalog;
     const ev_entry *entries[KIT_ENTRIES];
     const ev_catalog *libraries[KIT_LIBRARIES];

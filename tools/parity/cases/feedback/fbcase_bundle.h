@@ -9,7 +9,7 @@
 
 enum { FBCASE_DELTA_LINES = 16384, FBCASE_DELTA_WINDOW = 256 };
 
-typedef struct {
+typedef struct fbcase_block {
     core_str_t transcript;
     core_str_t dump;
 } fbcase_block;
@@ -17,7 +17,7 @@ typedef struct {
 bool fbcase_delta_make(core_str_t base, core_str_t dump, core_buf_t *out);
 bool fbcase_delta_apply(core_str_t base, core_str_t delta, core_buf_t *out);
 bool fbcase_bundle_put(core_buf_t *out, core_str_t case_id, const fbcase_block *block, core_str_t base);
-typedef struct {
+typedef struct fbcase_lookup {
     core_str_t bundle;
     core_str_t base;
     core_buf_t *room;

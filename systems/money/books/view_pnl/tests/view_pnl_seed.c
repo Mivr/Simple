@@ -21,7 +21,7 @@ enum {
     FIRST_TIME_S = 1793966400
 };
 
-typedef struct {
+typedef struct vp_target {
     const ev_module *module;
     void *state;
 } vp_target;

@@ -15,7 +15,7 @@ typedef enum {
     ROOT_DRIVER_DROP
 } root_driver;
 
-typedef struct {
+typedef struct root_binding {
     uint16_t system;
     uint16_t kind;
     uint16_t reply;
@@ -25,7 +25,7 @@ typedef struct {
 
 typedef bool (*root_check_fn)(void *context, char *problem, uint32_t capacity);
 
-typedef struct {
+typedef struct root_config {
     const evhost_config *host;
     const char *program;
     const root_binding *bindings;

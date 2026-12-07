@@ -6,21 +6,21 @@
 
 enum { NTCASE_STORY_PUTS = 3 };
 
-typedef struct {
+typedef struct ntcase_story_put {
     uint8_t offset;
     uint8_t width;
     uint32_t number;
     const char *date;
 } ntcase_story_put;
 
-typedef struct {
+typedef struct ntcase_story_time {
     const char *date;
     int8_t hour;
     int8_t minute;
     int64_t utc;
 } ntcase_story_time;
 
-typedef struct {
+typedef struct ntcase_story_opened {
     uint16_t kind;
     ntcase_story_put puts[NTCASE_STORY_PUTS];
     const char *night;
@@ -29,7 +29,7 @@ typedef struct {
     const char *title;
 } ntcase_story_opened;
 
-typedef struct {
+typedef struct ntcase_story_done {
     uint32_t notification;
     uint32_t person;
     ntcase_story_time done;

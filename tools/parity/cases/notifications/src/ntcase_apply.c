@@ -1,6 +1,6 @@
 #include "tools/parity/cases/notifications/ntcase_bundle.h"
 
-typedef struct {
+typedef struct base_cursor {
     core_str_t base;
     size_t used;
 } base_cursor;

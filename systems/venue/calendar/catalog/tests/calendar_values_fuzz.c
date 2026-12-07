@@ -9,19 +9,19 @@
 
 enum { OWN_ENTRIES = 20, PAYLOAD_CAP = 4300, HEADER_BYTES = 2, SPAN_MAX = 2, RANGE_ROWS = 29 };
 
-typedef struct {
+typedef struct span {
     uint8_t offset;
     uint8_t bytes;
 } span;
 
-typedef struct {
+typedef struct shape {
     uint16_t fixed;
     uint16_t tail_max;
     span reserved[SPAN_MAX];
     span parts[SPAN_MAX];
 } shape;
 
-typedef struct {
+typedef struct range_row {
     uint8_t entry;
     uint8_t offset;
     uint8_t bytes;

@@ -10,7 +10,7 @@ enum { FBCASE_COVERAGE_NAMES = 128 };
 
 typedef enum { FBCASE_BY_NOTHING = 0, FBCASE_BY_MODULE = 1, FBCASE_BY_CASE = 2, FBCASE_BY_NOTE = 3 } fbcase_settler;
 
-typedef struct {
+typedef struct fbcase_coverage {
     size_t names;
     size_t cases;
     size_t blocks;

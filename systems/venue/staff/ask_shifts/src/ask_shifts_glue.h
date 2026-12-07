@@ -15,7 +15,7 @@
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/staff/shifts/shifts.h"
 
-typedef struct {
+typedef struct ask_shifts_run {
     const call_request *call;
     args_reader *reader;
     shifts_reader state;
@@ -24,7 +24,7 @@ typedef struct {
     ev_out *out;
 } ask_shifts_run;
 
-typedef struct {
+typedef struct ask_shifts_extras {
     bool start_given;
     bool end_given;
     bool pay_given;
@@ -35,7 +35,7 @@ typedef struct {
     core_str_t note;
 } ask_shifts_extras;
 
-typedef struct {
+typedef struct ask_shifts_shift_args {
     shifts_event event;
     ask_shifts_extras extras;
     uint32_t person;
@@ -45,7 +45,7 @@ typedef struct {
     int16_t current_end;
 } ask_shifts_shift_args;
 
-typedef struct {
+typedef struct ask_shifts_selection {
     bool chosen;
     uint8_t series[STAFF_ID_BYTES];
     uint8_t event[STAFF_ID_BYTES];

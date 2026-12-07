@@ -8,7 +8,7 @@
 
 enum { READER_FIRST_BYTE = 0x21, READER_LAST_BYTE = 0x7E };
 
-typedef struct {
+typedef struct root_access_values {
     core_str_t issuer;
     core_str_t audience;
     core_str_t mode;

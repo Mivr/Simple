@@ -22,7 +22,7 @@ enum {
 
 static const int64_t BENCH_TIME_US = 1796112000000000;
 
-typedef struct {
+typedef struct bench_capture {
     unsigned char bytes[BENCH_CAPTURE_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -31,7 +31,7 @@ typedef struct {
     uint32_t commits;
 } bench_capture;
 
-typedef struct {
+typedef struct bench_scene {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;
@@ -39,7 +39,7 @@ typedef struct {
     uint8_t reserved[7];
 } bench_scene;
 
-typedef struct {
+typedef struct bench_account_seed {
     const char *label;
     const char *iban;
     uint8_t kind;

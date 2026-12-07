@@ -112,7 +112,7 @@ static const char *const reason_names[REASON_NAMES] = {
 
 static const uint8_t list_kinds[4] = {BOOKS_MEMBER_LINE, BOOKS_MEMBER_CASH, BOOKS_MEMBER_INVOICE, BOOKS_MEMBER_REQUEST};
 
-typedef struct {
+typedef struct model_plan {
     books_match request;
     books_match_member members[MODEL_MEMBERS];
     uint32_t count;

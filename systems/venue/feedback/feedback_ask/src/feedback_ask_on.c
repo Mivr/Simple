@@ -12,7 +12,7 @@ static const feedback_ask_fn feedback_ask_tools[FEEDBACK_TOOLS] = {
 
 static const char feedback_ask_internal_failure[] = "the requests are not available";
 
-typedef struct {
+typedef struct feedback_ask_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

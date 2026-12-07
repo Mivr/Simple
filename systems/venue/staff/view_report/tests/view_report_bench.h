@@ -32,22 +32,22 @@ enum {
     VR_DIRECT_RAW = 8
 };
 
-typedef struct {
+typedef struct vr_when {
     int hour;
     int minutes;
 } vr_when;
 
-typedef struct {
+typedef struct vr_who {
     uint8_t position;
     uint32_t person;
 } vr_who;
 
-typedef struct {
+typedef struct vr_cell {
     uint8_t lane;
     uint32_t hour;
 } vr_cell;
 
-typedef struct {
+typedef struct vr_shift_spec {
     unsigned event;
     const char *night;
     int hour;
@@ -58,7 +58,7 @@ typedef struct {
     bool fixed;
 } vr_shift_spec;
 
-typedef struct {
+typedef struct vr_direct_run {
     unsigned char bytes[VR_DIRECT_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;

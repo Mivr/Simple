@@ -42,7 +42,7 @@ static void view_match_put_what(rows *builder, const view_match_subject *subject
     }
 }
 
-typedef struct {
+typedef struct view_match_list {
     const char *name;
     const uint32_t *ids;
     size_t count;
@@ -71,7 +71,7 @@ static void view_match_put_word(rows *builder, const char *name, core_str_t word
     rows_literal(builder, "\"");
 }
 
-typedef struct {
+typedef struct view_match_pair {
     const rules_item *item;
     const rules_candidate *candidate;
 } view_match_pair;

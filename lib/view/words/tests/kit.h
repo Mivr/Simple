@@ -9,7 +9,7 @@
 
 enum { KIT_KEY = 9, KIT_BASE_OFFSET_S = 7200, KIT_INPUTS_MAX = 262144 };
 
-typedef struct {
+typedef struct kit_input {
     int64_t number;
     uint64_t count;
     uint16_t currency;

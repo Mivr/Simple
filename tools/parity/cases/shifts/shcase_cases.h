@@ -15,7 +15,7 @@ typedef enum { SHCASE_FROM_FILE = 1, SHCASE_FROM_SWEEP = 2 } shcase_origin;
 
 typedef enum { SHCASE_COMPARE_STEPS = 1, SHCASE_COMPARE_TOOLS_LIST = 2 } shcase_compare;
 
-typedef struct {
+typedef struct shcase_def {
     const char *group;
     shcase_seed seed;
     shcase_origin origin;

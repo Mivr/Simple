@@ -6,7 +6,7 @@
 
 enum { FILLKIT_SHARDS = 15, FILLKIT_STAGES_MAX = 8 };
 
-typedef struct {
+typedef struct fillkit_cap {
     uint32_t shard;
     const char *name;
     const char *line;
@@ -17,7 +17,7 @@ typedef struct {
     const char *source;
 } fillkit_cap;
 
-typedef struct {
+typedef struct fillkit_shard {
     const char *const *stages;
     size_t stage_count;
 } fillkit_shard;

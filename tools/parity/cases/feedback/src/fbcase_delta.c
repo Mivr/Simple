@@ -2,7 +2,7 @@
 
 #include "tools/parity/cases/feedback/fbcase_bundle.h"
 
-typedef struct {
+typedef struct line_set {
     core_str_t line[FBCASE_DELTA_LINES];
     size_t count;
 } line_set;

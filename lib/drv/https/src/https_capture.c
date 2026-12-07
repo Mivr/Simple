@@ -16,7 +16,7 @@ static uint32_t keep_captured(https_call *call, const cred_captured *captured) {
     return 0;
 }
 
-typedef struct {
+typedef struct https_kept {
     uint64_t plain_number[OUTCALL_PLAIN_MAX];
     uint32_t captured;
     uint32_t tail;

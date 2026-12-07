@@ -31,7 +31,7 @@ typedef enum { CALCASE_FROM_FILE = 1, CALCASE_FROM_SWEEP = 2 } calcase_origin;
 
 typedef enum { CALCASE_COMPARE_STEPS = 1, CALCASE_COMPARE_TOOLS_LIST = 2 } calcase_compare;
 
-typedef struct {
+typedef struct calcase_case_def {
     const char *group;
     calcase_seed seed;
     calcase_origin origin;

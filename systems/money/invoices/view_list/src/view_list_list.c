@@ -3,7 +3,7 @@
 
 #include "systems/money/invoices/view_list/src/view_list_glue.h"
 
-typedef struct {
+typedef struct view_list_status_row {
     uint8_t status;
     const char *one;
     const char *many;

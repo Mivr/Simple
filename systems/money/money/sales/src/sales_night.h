@@ -8,13 +8,13 @@
 
 enum { SALES_VALID = 0, SALES_CHANGED_HOURS = 2 };
 
-typedef struct {
+typedef struct sales_bucket {
     uint32_t lane;
     uint32_t hour;
     money_sales_hour value;
 } sales_bucket;
 
-typedef struct {
+typedef struct sales_change {
     const money_sales_shared_night *record;
     int64_t mark;
     int32_t night;

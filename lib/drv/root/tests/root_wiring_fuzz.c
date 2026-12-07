@@ -66,7 +66,7 @@ typedef enum {
     TAG_STORED
 } fuzz_tag;
 
-typedef struct {
+typedef struct fuzz_model {
     drv_binding bindings[FUZZ_BINDINGS_MOST];
     drvclock_binding rows[FUZZ_BINDINGS_MOST];
     https_kinds calls[HTTPS_SYSTEMS];

@@ -10,14 +10,14 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { OP_BYTES = 12, OP_MAX = 64, PRESET_CHOICES = 6, HOURS = MONEY_FIGURE_HOURS };
 
-typedef struct {
+typedef struct model_night {
     int32_t night;
     uint8_t source;
     uint8_t final;
     venue_money_hour hours[HOURS];
 } model_night;
 
-typedef struct {
+typedef struct model {
     model_night night[VENUE_MONEY_NIGHTS_CAP];
     books_fiscal_device_set device[VENUE_MONEY_DEVICES_CAP];
     uint32_t n_nights;
@@ -25,7 +25,7 @@ typedef struct {
     uint32_t n_rejected;
 } model;
 
-typedef struct {
+typedef struct figures_op {
     int32_t night;
     uint16_t hours;
     uint8_t source;
@@ -159,7 +159,9 @@ static void apply(const uint8_t *record) {
 static void check_night(const venue_money_night *actual, const model_night *wanted) {
     require(actual->night == wanted->night && actual->source == wanted->source && actual->final == wanted->final);
     require(actual->reserved[0] == 0 && actual->reserved[1] == 0);
-    require(memcmp(actual->hours, wanted->hours, sizeof wanted->hours) == 0);
+    for (uint32_t lane = 0; lane < VENUE_MONEY_LANES; lane++) {
+        require(memcmp(actual->hours[lane], &wanted->hours[lane * VENUE_MONEY_LANE_HOURS], sizeof actual->hours[lane]) == 0);
+    }
 }
 
 static void check_state(void) {

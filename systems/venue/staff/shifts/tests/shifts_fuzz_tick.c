@@ -5,7 +5,7 @@
 
 enum { WANTED_CAP = 8 };
 
-typedef struct {
+typedef struct wanted_event {
     uint8_t identity[STAFF_ID_BYTES];
     int64_t start_utc;
 } wanted_event;

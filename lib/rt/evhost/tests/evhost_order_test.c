@@ -13,7 +13,7 @@ static evhost_config config;
 static unsigned char first_file[FILE_COPY_BYTES];
 static unsigned char second_file[FILE_COPY_BYTES];
 
-typedef struct {
+typedef struct step_input {
     uint16_t system;
     uint16_t kind;
     rawfile_type type;

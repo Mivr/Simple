@@ -4,7 +4,7 @@
 
 enum { NO_CODE = -1 };
 
-typedef struct {
+typedef struct judged {
     uint8_t verdict;
     const char *reason;
 } judged;

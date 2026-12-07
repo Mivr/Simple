@@ -11,7 +11,7 @@ static const char ADD_SECOND[] = "\"counter\":7,\"amount\":3";
 
 enum { CUT = 24, LOW_SPACE_MS = 15000, FIRST_REST_MS = 100, SECOND_REST_MS = 1000 };
 
-typedef struct {
+typedef struct split_call {
     char text[2 * KIT_BODY_BYTES];
     uint32_t len;
     uint32_t client;

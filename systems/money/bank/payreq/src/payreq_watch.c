@@ -5,7 +5,7 @@
 #include "systems/money/bank/cardpay/cardpay.h"
 #include "systems/money/bank/payreq/src/payreq_inner.h"
 
-typedef struct {
+typedef struct payreq_scene {
     const payreq_raises *raises;
     const money_bank_bank *bank;
     const money_sales_shared_sales *sales;

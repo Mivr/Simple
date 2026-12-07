@@ -17,7 +17,7 @@ enum {
     PHASE3_OLD_ROUNDS_MAX = 100000
 };
 
-typedef struct {
+typedef struct phase3_old_room {
     simfs_t files;
     hub_t hub;
     dump_old_writer writer;

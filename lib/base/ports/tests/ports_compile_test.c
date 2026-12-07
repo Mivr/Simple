@@ -44,7 +44,7 @@ _Static_assert(sizeof(((ports_kfs_dirent_t *)0)->name) == PORTS_KFS_NAME_MAX + 1
 
 /* ---- stubs: each records its arguments in the ctx so the test can see the call went through ---------- */
 
-typedef struct {
+typedef struct probe_t {
     int calls;
     uint64_t u64;
     size_t sz;

@@ -3,7 +3,7 @@
 
 #include "systems/venue/feedback/feedback_ask/tests/feedback_ask_model.h"
 
-typedef struct {
+typedef struct model_scene {
     const model_call *call;
     const call_request *prefix;
     const requests_book *book;

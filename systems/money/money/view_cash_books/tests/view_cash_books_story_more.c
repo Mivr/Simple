@@ -2,7 +2,7 @@
 
 #include "systems/money/money/view_cash_books/tests/view_cash_books_bench.h"
 
-typedef struct {
+typedef struct month_entry {
     const char *date;
     uint8_t direction;
     uint8_t kind;

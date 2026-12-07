@@ -7,7 +7,7 @@
 
 enum { BUILD_NOW = 1767200000, BUILD_PERSON = 5, BUILD_LABOUR_KIND = 0x0601, BUILD_MONEY_KIND = 0x1004 };
 
-typedef struct {
+typedef struct build_opened {
     uint16_t kind;
     uint8_t seed;
     int32_t night;

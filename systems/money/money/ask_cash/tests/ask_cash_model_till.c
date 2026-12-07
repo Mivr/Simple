@@ -6,7 +6,7 @@ enum { COUNT_MOST = 10000000, ENTRY_MOST_CENTS = 2000000, NOTE_MOST = 768, DENOM
 
 static const int64_t denomination_cents[DENOMINATIONS] = {50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100};
 
-typedef struct {
+typedef struct model_counted {
     bool pieces;
     bool coins;
     bool total;

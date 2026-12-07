@@ -14,7 +14,7 @@
 #define REFN (1u << 17)
 #define SENT 0x6Bu
 
-typedef struct {
+typedef struct rig_t {
     uint8_t buf[G + BIG * MAXE + G];
     ring_t r;
     uint64_t ref[REFN]; /* reference deque of ids: circular, indexed by the ever-growing rh / rl */

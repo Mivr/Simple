@@ -41,7 +41,7 @@ enum {
     OLD_LEDGER_REJECTED = 0x0564
 };
 
-typedef struct {
+typedef struct old_sales_receipt_t {
     uint32_t receipt;
     int32_t night;
     int64_t complete_utc;
@@ -55,18 +55,18 @@ typedef struct {
     uint8_t reserved[5];
 } old_sales_receipt_t;
 
-typedef struct {
+typedef struct old_sales_night_totals_t {
     int32_t night;
     uint32_t reserved;
     int64_t bar_cents;
     int64_t door_cents;
 } old_sales_night_totals_t;
 
-typedef struct {
+typedef struct old_sales_taken_up_to_t {
     int64_t up_to_utc;
 } old_sales_taken_up_to_t;
 
-typedef struct {
+typedef struct old_sales_rejected_t {
     uint32_t receipt;
     int32_t night;
     uint16_t command;
@@ -74,7 +74,7 @@ typedef struct {
     uint8_t reserved[5];
 } old_sales_rejected_t;
 
-typedef struct {
+typedef struct old_forecast_t {
     int32_t night;
     uint8_t has;
     uint8_t source;
@@ -87,19 +87,19 @@ typedef struct {
     int64_t door_cents;
 } old_forecast_t;
 
-typedef struct {
+typedef struct old_forecast_night_id_t {
     int32_t night;
     uint32_t reserved;
 } old_forecast_night_id_t;
 
-typedef struct {
+typedef struct old_forecast_rejected_t {
     int32_t night;
     uint16_t command;
     uint8_t reason;
     uint8_t reserved;
 } old_forecast_rejected_t;
 
-typedef struct {
+typedef struct old_ledger_entry_t {
     uint32_t entry;
     int32_t night;
     int32_t amount_cents;
@@ -117,7 +117,7 @@ typedef struct {
     char counterparty[OLD_LEDGER_COUNTERPARTY_BYTES];
 } old_ledger_entry_t;
 
-typedef struct {
+typedef struct old_ledger_void_t {
     uint32_t entry;
     uint32_t voided_by;
     int64_t voided_utc;
@@ -127,7 +127,7 @@ typedef struct {
     char reason[OLD_LEDGER_REASON_BYTES];
 } old_ledger_void_t;
 
-typedef struct {
+typedef struct old_ledger_count_t {
     uint32_t count;
     int32_t night;
     int32_t counted_cents;
@@ -144,7 +144,7 @@ typedef struct {
     uint8_t reserved2[6];
 } old_ledger_count_t;
 
-typedef struct {
+typedef struct old_ledger_rejected_t {
     uint32_t subject;
     int32_t night;
     uint16_t command;

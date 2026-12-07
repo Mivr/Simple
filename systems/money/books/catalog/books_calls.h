@@ -6,7 +6,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/money/books/catalog/books_limits.h"
 
-typedef struct {
+typedef struct books_set_account {
     call_request call;
     uint8_t account;
     uint8_t kind;
@@ -22,7 +22,7 @@ typedef struct {
     uint8_t reserved2[2];
 } books_set_account;
 
-typedef struct {
+typedef struct books_submit_statement {
     call_request call;
     uint16_t statement;
     uint8_t account;
@@ -37,7 +37,7 @@ typedef struct {
     uint8_t checksum[BOOKS_CHECKSUM_BYTES];
 } books_submit_statement;
 
-typedef struct {
+typedef struct books_line_put {
     int32_t booked_day;
     int32_t value_day;
     int64_t amount_cents;
@@ -58,7 +58,7 @@ typedef struct {
     uint8_t reserved2[6];
 } books_line_put;
 
-typedef struct {
+typedef struct books_submit_lines {
     call_request call;
     uint16_t statement;
     uint8_t account;
@@ -66,7 +66,7 @@ typedef struct {
     uint32_t reserved;
 } books_submit_lines;
 
-typedef struct {
+typedef struct books_suggest {
     call_request call;
     int32_t from_day;
     int32_t to_day;
@@ -77,14 +77,14 @@ typedef struct {
     uint8_t reserved;
 } books_suggest;
 
-typedef struct {
+typedef struct books_apply_suggestions {
     call_request call;
     int32_t month_day;
     uint8_t account;
     uint8_t reserved[3];
 } books_apply_suggestions;
 
-typedef struct {
+typedef struct books_match_member {
     int64_t amount_cents;
     uint32_t ref;
     uint8_t kind;
@@ -92,7 +92,7 @@ typedef struct {
     uint8_t reserved[2];
 } books_match_member;
 
-typedef struct {
+typedef struct books_match {
     call_request call;
     int64_t reason_cents;
     int32_t night;
@@ -107,14 +107,14 @@ typedef struct {
     char note[BOOKS_NOTE_MAX];
 } books_match;
 
-typedef struct {
+typedef struct books_unmatch {
     call_request call;
     uint32_t match;
     uint16_t why_len;
     uint16_t reserved;
 } books_unmatch;
 
-typedef struct {
+typedef struct books_void {
     call_request call;
     uint32_t target;
     uint8_t what;
@@ -122,7 +122,7 @@ typedef struct {
     uint16_t reserved;
 } books_void;
 
-typedef struct {
+typedef struct books_monthend_confirm {
     call_request call;
     int32_t month_day;
     uint8_t item;
@@ -134,7 +134,7 @@ typedef struct {
     char note[BOOKS_MARK_NOTE_MAX];
 } books_monthend_confirm;
 
-typedef struct {
+typedef struct books_monthend_set_device {
     call_request call;
     uint8_t device;
     uint8_t register_kind;
@@ -153,7 +153,7 @@ typedef struct {
     uint8_t reserved[6];
 } books_monthend_set_device;
 
-typedef struct {
+typedef struct books_monthend_submit_fiscal_report {
     call_request call;
     uint8_t device;
     uint8_t kind;
@@ -172,7 +172,7 @@ typedef struct {
     uint8_t reserved[6];
 } books_monthend_submit_fiscal_report;
 
-typedef struct {
+typedef struct books_monthend_set_supplier_class {
     call_request call;
     char eik[BOOKS_EIK_MAX];
     uint8_t supplier_class;
@@ -180,13 +180,13 @@ typedef struct {
     uint8_t reserved;
 } books_monthend_set_supplier_class;
 
-typedef struct {
+typedef struct books_monthend_close {
     call_request call;
     int32_t month_day;
     uint32_t reserved;
 } books_monthend_close;
 
-typedef struct {
+typedef struct books_monthend_reopen {
     call_request call;
     int32_t month_day;
     uint8_t reason_len;
@@ -194,7 +194,7 @@ typedef struct {
     char reason[BOOKS_REOPEN_NOTE_MAX];
 } books_monthend_reopen;
 
-typedef struct {
+typedef struct books_answered {
     call_request call;
     int64_t money_cents;
     int64_t explained_cents;
@@ -233,7 +233,7 @@ typedef struct {
     uint8_t reserved;
 } books_answered;
 
-typedef struct {
+typedef struct books_line_result {
     int64_t amount_cents;
     int32_t booked_day;
     uint32_t line;
@@ -244,7 +244,7 @@ typedef struct {
     uint8_t reserved[4];
 } books_line_result;
 
-typedef struct {
+typedef struct books_answered_batch {
     call_request call;
     uint16_t statement;
     uint8_t account;
@@ -253,7 +253,7 @@ typedef struct {
     uint8_t reserved[3];
 } books_answered_batch;
 
-typedef struct {
+typedef struct books_raise_refused {
     uint8_t subject[BOOKS_SUBJECT_BYTES];
     uint16_t kind;
     uint8_t reserved[6];

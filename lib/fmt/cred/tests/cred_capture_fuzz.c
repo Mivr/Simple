@@ -10,7 +10,7 @@
 
 enum { SECRET_NAMES = 6, PLAIN_NAMES = 6, FIRST_VISIBLE = 0x21, LAST_VISIBLE = 0x7E, HEADER = 2, ESCAPE_BYTES = 6 };
 
-typedef struct {
+typedef struct plain_rule {
     const char *name;
     uint8_t kind;
     uint32_t most;
@@ -22,7 +22,7 @@ static const plain_rule g_plains[PLAIN_NAMES] = {
     {"data.code", CRED_PLAIN_NUMBER, UINT32_MAX}, {"data.m", CRED_PLAIN_TEXT, 1}, {"b", CRED_PLAIN_TEXT, 12}};
 enum { BUILT_HEADER = 3, ALPHABETS = 3, BUILT_SECRET_MAX = 512, BUILT_TEXT_MAX = 200, BUILT_COPY_MAX = 16, BUILT_ROOM = 1024 };
 
-typedef struct {
+typedef struct built_fields {
     char secret[BUILT_SECRET_MAX];
     size_t secret_len;
     char text[BUILT_TEXT_MAX + BUILT_COPY_MAX];

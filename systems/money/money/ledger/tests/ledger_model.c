@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-typedef struct {
+typedef struct model_ask {
     const call_request *call;
     uint16_t command;
     uint8_t flags;

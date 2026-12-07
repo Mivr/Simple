@@ -9,12 +9,12 @@
 
 enum { STAFF_KIT_CAP = 16384 };
 
-typedef struct {
+typedef struct staff_kit_payload {
     unsigned char *bytes;
     uint32_t length;
 } staff_kit_payload;
 
-typedef struct {
+typedef struct staff_kit_slot {
     uint32_t record;
     uint16_t index;
     uint16_t reserved;

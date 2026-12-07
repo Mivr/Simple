@@ -8,7 +8,7 @@
 enum { LIST_MOST = 24, PAGE_LEAST = 65, PAGE_MOST = 90, LONG_LEAST = 132, LONG_MOST = 160 };
 enum { DOC_MODES = 4, OP_KEYS = 8, PAYMENT_KEYS = 2, LINE_KEYS = 4, PARTS_MOST = 6 };
 
-typedef struct {
+typedef struct doc_writer {
     unsigned char *body;
     uint32_t room;
     uint32_t used;

@@ -24,7 +24,7 @@ enum {
 
 extern const char vm_not_available[];
 
-typedef struct {
+typedef struct vm_capture {
     unsigned char bytes[VM_CAPTURE_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -33,7 +33,7 @@ typedef struct {
     uint32_t commits;
 } vm_capture;
 
-typedef struct {
+typedef struct vm_direct {
     const unsigned char *tail;
     uint32_t tail_bytes;
     bool without_scratch;
@@ -45,7 +45,7 @@ typedef struct {
     bool without_venue;
 } vm_direct;
 
-typedef struct {
+typedef struct vm_account_seed {
     const char *label;
     const char *iban;
     uint8_t kind;
@@ -55,7 +55,7 @@ typedef struct {
     const char *closed;
 } vm_account_seed;
 
-typedef struct {
+typedef struct vm_statement_seed {
     uint8_t account;
     const char *from;
     const char *until;
@@ -65,7 +65,7 @@ typedef struct {
     uint32_t file;
 } vm_statement_seed;
 
-typedef struct {
+typedef struct vm_line_seed {
     uint16_t statement;
     const char *booked;
     int64_t amount_cents;
@@ -76,7 +76,7 @@ typedef struct {
     const char *party_account;
 } vm_line_seed;
 
-typedef struct {
+typedef struct vm_entry_seed {
     const char *night;
     uint8_t direction;
     int32_t amount_cents;

@@ -23,7 +23,7 @@ typedef enum { FZ_CONNECT = 0, FZ_HANDSHAKE, FZ_WRITE, FZ_READ, FZ_ANSWER } fz_s
 
 typedef enum { FZ_FILL_OK = 0, FZ_FILL_FAILS, FZ_FILL_UNKNOWN, FZ_MALFORMED } fz_fill;
 
-typedef struct {
+typedef struct fz_script {
     uint8_t stage;
     uint8_t outcome;
     uint8_t reported;
@@ -38,7 +38,7 @@ typedef struct {
     unsigned char body[FZ_BODY_MOST + 64];
 } fz_script;
 
-typedef struct {
+typedef struct fz_seen {
     uint32_t calls;
     uint8_t stage;
     uint8_t outcome;
@@ -48,7 +48,7 @@ typedef struct {
     size_t delivered;
 } fz_seen;
 
-typedef struct {
+typedef struct fz_queued {
     uint64_t go_seq;
     uint64_t taken_ms;
     uint8_t subsystem;
@@ -57,7 +57,7 @@ typedef struct {
     uint8_t reserved[5];
 } fz_queued;
 
-typedef struct {
+typedef struct fz_expected {
     uint64_t go_seq;
     uint16_t outcomes;
     uint8_t subsystem;
@@ -68,7 +68,7 @@ typedef struct {
     uint8_t reserved;
 } fz_expected;
 
-typedef struct {
+typedef struct fz_model {
     uint8_t bound[FZ_SECRETS];
     uint8_t echoed;
     uint16_t reserved;

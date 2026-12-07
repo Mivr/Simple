@@ -2,7 +2,7 @@
 
 #include "systems/money/pos/changes/src/changes_part.h"
 
-typedef struct {
+typedef struct changes_add_plan {
     uint32_t key;
     uint32_t evict;
     uint32_t other;

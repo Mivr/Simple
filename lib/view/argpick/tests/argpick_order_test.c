@@ -14,7 +14,7 @@ static const argpick_ids ids_setup = {.least = 0, .most = 4};
 static const argpick_list list_setup = {.words = &table, .most = 4};
 static const argpick_walk walk_setup = {.keys = &table, .most = 4};
 
-typedef struct {
+typedef struct order_reader {
     kit_kind kind;
     kit_reader read;
     const void *setup;
@@ -46,7 +46,7 @@ static const order_reader readers[READERS] = {
 
 static const args_field any_field = {.name = "v", .missing = "m", .wrong = "w", .bad = "b", .low = 1, .high = 16};
 
-typedef union {
+typedef union order_value {
     args_ref ref;
     argpick_choice choice;
     argpick_map map;

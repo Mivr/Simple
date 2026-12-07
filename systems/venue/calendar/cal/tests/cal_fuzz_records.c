@@ -17,7 +17,7 @@ static const uint16_t fact_kinds[9] = {CALENDAR_EVENT_SET, CALENDAR_EVENT_NAMED,
 static const int64_t times[12] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, 1796378400, 1796414400, 1796443200, 7200,
                                   INT64_MAX - 1, INT64_MAX, 3155760000};
 
-typedef struct {
+typedef struct pooled_text {
     const unsigned char *bytes;
     uint32_t length;
 } pooled_text;
@@ -147,7 +147,7 @@ static fuzz_record build_gap(uint16_t kind, const uint8_t *seed) {
 
 typedef fuzz_record (*builder_fn)(uint16_t kind, const uint8_t *seed);
 
-typedef struct {
+typedef struct builder {
     uint16_t kind;
     builder_fn build;
 } builder;

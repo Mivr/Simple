@@ -12,7 +12,7 @@ enum { RIG_FILLER = 0, RIG_STANDIN = 1, RIG_FRONT = 2, RIG_SYSTEMS = 3 };
 
 enum { RIG_PARTS_MAX = 32, RIG_ANSWER_MAX = 400000, RIG_TOOLS = 2 };
 
-typedef struct {
+typedef struct rig_part {
     uint64_t conn;
     uint32_t offset;
     uint32_t bytes;

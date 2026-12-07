@@ -22,19 +22,19 @@ enum {
     FLIP_FAR_STATE = 2
 };
 
-typedef struct {
+typedef struct flip_edit {
     unsigned char *target;
     unsigned char image[FLIP_ROOM_BYTES];
     uint32_t bytes;
     bool armed;
 } flip_edit;
 
-typedef struct {
+typedef struct flip_state {
     unsigned char *bytes;
     uint32_t count;
 } flip_state;
 
-typedef struct {
+typedef struct flip_change {
     flip_edit *edit;
     uint16_t instance;
     uint16_t state;

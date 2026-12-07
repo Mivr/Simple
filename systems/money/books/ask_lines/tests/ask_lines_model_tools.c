@@ -14,7 +14,7 @@ enum {
 };
 enum { MODEL_RANGE_DAYS = 62, MODEL_STATEMENT_DAYS = 400, MODEL_ACCOUNTS = 2, MODEL_NIBBLE = 4, MODEL_LETTER = 10 };
 
-typedef struct {
+typedef struct model_held {
     const char *label;
     const char *iban;
     uint8_t kind;

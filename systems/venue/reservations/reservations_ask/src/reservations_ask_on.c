@@ -12,7 +12,7 @@ static const reservations_ask_fn reservations_ask_tools[RESERVATIONS_TOOL_COUNT]
 
 static const char reservations_ask_internal_failure[] = "the reservations are not available";
 
-typedef struct {
+typedef struct reservations_ask_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

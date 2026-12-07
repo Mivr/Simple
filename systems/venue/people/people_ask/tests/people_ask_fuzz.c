@@ -14,13 +14,13 @@ enum { HEADER_BYTES = 48, TAIL_CAP = 1024, RAW_CAP = 600 };
 
 enum { VERDICT_GOOD = 0, VERDICT_MISSING, VERDICT_WRONG, VERDICT_LENGTH, VERDICT_BAD };
 
-typedef struct {
+typedef struct candidate {
     const char *json;
     uint8_t verdict;
     const char *value;
 } candidate;
 
-typedef struct {
+typedef struct fuzz_case {
     call_request call;
     unsigned char tail[TAIL_CAP];
     uint32_t tail_bytes;
@@ -161,7 +161,7 @@ static bool layout_holds(const fuzz_case *current) {
     return current->call.args_bytes == current->tail_bytes && current->call.ticket.reserved == 0u;
 }
 
-typedef struct {
+typedef struct expectation {
     uint16_t kind;
     const char *text;
     people_answered answered;
@@ -281,7 +281,7 @@ static void expect_case(const fuzz_case *current, expectation *want) {
     if (tool == PEOPLE_TOOL_REMOVE) expect_remove(current, want);
 }
 
-typedef struct {
+typedef struct record_parts {
     const void *fixed;
     uint32_t fixed_bytes;
     const char *first;

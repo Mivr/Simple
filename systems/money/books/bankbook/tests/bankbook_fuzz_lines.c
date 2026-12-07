@@ -4,7 +4,7 @@
 
 enum { LINE_BYTES = 3, FIRST_LINE_BYTE = 3, STEP_DAYS = 35, SPREAD = 192, SEEDS = 6, NAMES = 4, OTHERS = 3 };
 
-typedef struct {
+typedef struct fuzz_text {
     const char *text;
     uint8_t kind;
 } fuzz_text;

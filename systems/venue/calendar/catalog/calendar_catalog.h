@@ -86,7 +86,7 @@ enum {
     CALENDAR_OUTCOME_FOUND_RANGE = 6
 };
 
-typedef struct {
+typedef struct calendar_put_event {
     uint8_t event_id[CALENDAR_ID_BYTES];
     int64_t start_utc;
     int64_t end_utc;
@@ -98,7 +98,7 @@ typedef struct {
     uint8_t reserved[3];
 } calendar_put_event;
 
-typedef struct {
+typedef struct calendar_event_set {
     uint8_t event_id[CALENDAR_ID_BYTES];
     int64_t start_utc;
     int64_t end_utc;
@@ -110,59 +110,59 @@ typedef struct {
     uint8_t reserved[3];
 } calendar_event_set;
 
-typedef struct {
+typedef struct calendar_put_name {
     uint8_t event_id[CALENDAR_ID_BYTES];
     uint16_t text_bytes;
     uint8_t reserved[6];
 } calendar_put_name;
 
-typedef struct {
+typedef struct calendar_put_brand {
     uint8_t brand;
     uint8_t name_bytes;
     uint8_t url_bytes;
     uint8_t reserved[5];
 } calendar_put_brand;
 
-typedef struct {
+typedef struct calendar_brand_set {
     uint8_t brand;
     uint8_t name_bytes;
     uint8_t url_bytes;
     uint8_t reserved[5];
 } calendar_brand_set;
 
-typedef struct {
+typedef struct calendar_drop_event {
     uint8_t event_id[CALENDAR_ID_BYTES];
 } calendar_drop_event;
 
-typedef struct {
+typedef struct calendar_put_event_series {
     uint8_t event_id[CALENDAR_ID_BYTES];
     uint8_t series_id[CALENDAR_ID_BYTES];
 } calendar_put_event_series;
 
-typedef struct {
+typedef struct calendar_put_series {
     uint8_t series_id[CALENDAR_ID_BYTES];
     uint16_t name_bytes;
     uint8_t reserved[6];
 } calendar_put_series;
 
-typedef struct {
+typedef struct calendar_drop_series {
     uint8_t series_id[CALENDAR_ID_BYTES];
 } calendar_drop_series;
 
-typedef struct {
+typedef struct calendar_drop_event_gap {
     uint8_t after[CALENDAR_ID_BYTES];
     uint8_t before[CALENDAR_ID_BYTES];
     uint8_t bounds;
     uint8_t reserved[7];
 } calendar_drop_event_gap;
 
-typedef struct {
+typedef struct calendar_rejected {
     uint8_t subject[CALENDAR_ID_BYTES];
     uint8_t reason;
     uint8_t reserved[7];
 } calendar_rejected;
 
-typedef struct {
+typedef struct calendar_answered {
     call_request call;
     int64_t offset;
     int32_t first_night;

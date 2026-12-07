@@ -26,7 +26,7 @@ static bool fold_bytes(const ev_selector *selector, void *state, uint16_t kind, 
     return true;
 }
 
-typedef struct {
+typedef struct fold_target {
     const ev_selector *selector;
     void *state;
 } fold_target;

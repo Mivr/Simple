@@ -14,7 +14,7 @@ enum { STORED_MAX = 10, REQUESTS_MAX = 4, TEXT_BYTES = 300, KIT_ONE_IN = 16, SHA
 static const uint32_t fnv_basis = 2166136261u;
 static const uint32_t fnv_prime = 16777619u;
 
-typedef struct {
+typedef struct reader {
     const uint8_t *data;
     size_t size;
     size_t place;

@@ -328,7 +328,7 @@ static void t_all_lanes_max_count(ctest_t *t) {
     CLEAN(t);
 }
 
-typedef struct {
+typedef struct wrap_t {
     mbox_t m;
     ring_t after; /* decoy: memory right behind the mailbox */
 } wrap_t;

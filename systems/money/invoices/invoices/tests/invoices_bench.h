@@ -21,19 +21,19 @@ enum {
     BENCH_EURO = 978
 };
 
-typedef struct {
+typedef struct bench_record {
     uint16_t kind;
     uint32_t length;
     _Alignas(8) unsigned char bytes[BENCH_RECORD_BYTES];
 } bench_record;
 
-typedef struct {
+typedef struct bench_file {
     invoices_submit_file file;
     const char *path;
     const char *drive_id;
 } bench_file;
 
-typedef struct {
+typedef struct bench_reading {
     invoices_submit_reading reading;
     const char *supplier;
     const char *number;
@@ -41,14 +41,14 @@ typedef struct {
     const char *note;
 } bench_reading;
 
-typedef struct {
+typedef struct bench_correction {
     invoices_correct correct;
     const char *supplier;
     const char *number;
     const char *vat_no;
 } bench_correction;
 
-typedef struct {
+typedef struct bench_parts {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;

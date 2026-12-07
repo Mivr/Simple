@@ -8,7 +8,7 @@
 
 enum { DIRECT_GO_SEQ = 900, DIRECT_OUT_BYTES = 65536 };
 
-typedef struct {
+typedef struct direct_setup {
     uint32_t scratch_bytes;
     bool no_config;
     bool no_room;

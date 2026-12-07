@@ -11,12 +11,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { HEAD_BYTES = 8, OP_BYTES = 20, OP_MAX = 48, KIT_EVERY = 16, BASE_NIGHT = 20000 };
 
-typedef struct {
+typedef struct operation {
     const uint8_t *bytes;
     bool kit;
 } operation;
 
-typedef struct {
+typedef struct message {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;

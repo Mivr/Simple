@@ -8,7 +8,7 @@
 #include "ctest/ctest.h"
 #include "lib/fmt/hmac/hmac.h"
 
-typedef struct {
+typedef struct tag_row {
     size_t key_len;
     unsigned key_seed;
     size_t msg_len;
@@ -31,7 +31,7 @@ static const tag_row TAG_ROWS[] = {
     {16, 255U, 65, 254U, "d595dfb9ce29084485e27baf15831b3a1a07aa10da5a36860a6657f1230b5495"},
 };
 
-typedef struct {
+typedef struct hex_row {
     const char *text;
     size_t length;
     int accepted;

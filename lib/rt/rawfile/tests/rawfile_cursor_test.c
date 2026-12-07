@@ -7,7 +7,7 @@
 
 enum { WINDOW_BYTES = 3 * RAWFILE_MIN_WINDOW_BYTES, MAX_READ = 128, BIG_LEN = 40000, GROUP_BYTES = 184 };
 
-typedef struct {
+typedef struct cursor_reads {
     fixture_visit records[MAX_READ];
     uint32_t count;
     rawfile_rc last;

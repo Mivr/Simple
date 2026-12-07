@@ -8,7 +8,7 @@
 
 enum { FUZZ_SEED_BYTES = 16, FUZZ_STORED_MAX = 12, FUZZ_REQUESTS_MAX = 6, FUZZ_POOL_MONTHS = 14 };
 
-typedef union {
+typedef union fuzz_payload {
     books_monthend_marked marked;
     books_monthend_closed closed;
     books_monthend_reopened reopened;
@@ -19,7 +19,7 @@ typedef union {
     books_monthend_reopen reopen;
 } fuzz_payload;
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t length;
     int64_t time_us;

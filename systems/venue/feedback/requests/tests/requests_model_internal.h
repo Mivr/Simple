@@ -3,12 +3,12 @@
 
 #include "systems/venue/feedback/requests/tests/requests_model.h"
 
-typedef struct {
+typedef struct model_problem {
     uint8_t reason;
     uint8_t field;
 } model_problem;
 
-typedef struct {
+typedef struct model_ask {
     const model_state *model;
     const call_request *call;
     const unsigned char *tail;

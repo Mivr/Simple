@@ -14,7 +14,7 @@
 #define POOL 4096u
 
 /* One fixture: the wiring tables and the pools behind their lists. Static, because frames stay small. */
-typedef struct {
+typedef struct fx_t {
     ev_type_t types[MT];
     rx_fold_desc_t folds[MF];
     rx_reactor_desc_t rs[MR];

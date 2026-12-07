@@ -8,12 +8,12 @@
 
 enum { FUZZ_OP_BYTES = 16, FUZZ_IDS = 8, FUZZ_CHANGES = 8, FUZZ_PAYLOAD_CAP = 2048, FUZZ_FOLD_KINDS = 7, FUZZ_EVENTS = 6 };
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t len;
 } fuzz_record;
 
-typedef struct {
+typedef struct fuzz_ask {
     uint16_t kind;
     uint8_t resv[16];
     uint8_t event[16];
@@ -28,7 +28,7 @@ typedef struct {
     bool call_holds;
 } fuzz_ask;
 
-typedef struct {
+typedef struct fuzz_decision {
     uint8_t reason;
     uint8_t field;
     uint32_t forget;

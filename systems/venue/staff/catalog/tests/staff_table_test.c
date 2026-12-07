@@ -11,7 +11,7 @@
 
 enum { LINE_MAX_BYTES = 40000, SHIFT_TOOLS = 10, LABOUR_TOOLS = 7 };
 
-typedef struct {
+typedef struct golden_rows {
     const unsigned char *bytes;
     size_t length;
 } golden_rows;

@@ -24,13 +24,13 @@ enum {
 static const int64_t BANKBOOK_BALANCE_MAX_CENTS = 10000000000;
 static const int64_t BANKBOOK_NO_BALANCE = INT64_MIN;
 
-typedef struct {
+typedef struct bankbook_line {
     books_bankbook_line_set line;
     uint32_t text_at[BANKBOOK_TEXTS];
     uint32_t reserved;
 } bankbook_line;
 
-typedef struct {
+typedef struct bankbook_book {
     books_bankbook_account_set accounts[BOOKS_ACCOUNTS_MAX];
     books_bankbook_statement_set statements[BOOKS_STATEMENTS_MAX];
     bankbook_line lines[BOOKS_LINES_MAX];
@@ -46,11 +46,11 @@ typedef struct {
     uint32_t reserved;
 } bankbook_book;
 
-typedef struct {
+typedef struct bankbook_state {
     bankbook_book book;
 } bankbook_state;
 
-typedef struct {
+typedef struct bankbook_coverage {
     int32_t needed_from;
     int32_t needed_to;
     uint32_t covered_days;
@@ -64,7 +64,7 @@ typedef struct {
     uint8_t reserved[14];
 } bankbook_coverage;
 
-typedef struct {
+typedef struct bankbook_space {
     uint32_t accounts_used;
     uint32_t accounts_free;
     uint32_t statements_used;
@@ -75,20 +75,20 @@ typedef struct {
     uint32_t pool_free;
 } bankbook_space;
 
-typedef struct {
+typedef struct bankbook_range {
     uint8_t account;
     int32_t from_day;
     int32_t to_day;
 } bankbook_range;
 
-typedef struct {
+typedef struct bankbook_page {
     size_t skip;
     uint32_t *lines;
     size_t cap;
     size_t matched;
 } bankbook_page;
 
-typedef struct {
+typedef struct bankbook_voiding {
     uint32_t target;
     uint8_t what;
     uint8_t reason;

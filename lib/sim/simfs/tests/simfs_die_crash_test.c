@@ -19,13 +19,13 @@ typedef enum {
     OP_REMOVE
 } operation_t;
 
-typedef struct {
+typedef struct disk_t {
     _Alignas(16) unsigned char store[STORE_BYTES];
     simfs_t simfs;
     ports_kfs_t port;
 } disk_t;
 
-typedef struct {
+typedef struct snap_t {
     unsigned char bytes[SNAP_BYTES];
     size_t used;
     bool broken;

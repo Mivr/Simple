@@ -8,7 +8,7 @@
 
 enum { FUZZ_OPS_MAX = 32, FUZZ_DAYS = 12 };
 
-typedef struct {
+typedef struct fuzz_op {
     const uint8_t *bytes;
     size_t count;
 } fuzz_op;

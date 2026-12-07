@@ -6,7 +6,7 @@
 #include "lib/rt/evtest/evtest.h"
 #include "systems/demo_tally/counts/counts_ask/tests/counts_ask_bench.h"
 
-typedef struct {
+typedef struct argument_row {
     uint16_t tool;
     const char *arguments;
     const char *text;

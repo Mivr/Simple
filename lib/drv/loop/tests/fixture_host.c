@@ -18,7 +18,7 @@ enum {
     FX_SEED = 7
 };
 
-typedef struct {
+typedef struct fx_room {
     evplan_kind kinds[FX_KINDS];
     evplan_ref refs[FX_REFS];
     evplan_instance instances[FX_INSTANCES];

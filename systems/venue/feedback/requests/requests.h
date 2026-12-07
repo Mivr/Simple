@@ -20,7 +20,7 @@ enum {
     REQUESTS_ALL_STATUSES = 0x1FE
 };
 
-typedef struct {
+typedef struct requests_entry {
     int64_t created_utc;
     int64_t changed_utc;
     int64_t edited_utc;
@@ -40,7 +40,7 @@ typedef struct {
     char title[FEEDBACK_TITLE_MAX];
 } requests_entry;
 
-typedef struct {
+typedef struct requests_comment_entry {
     int64_t created_utc;
     uint32_t request;
     uint32_t author;
@@ -50,7 +50,7 @@ typedef struct {
     uint8_t reserved;
 } requests_comment_entry;
 
-typedef struct {
+typedef struct requests_change {
     int64_t time_utc;
     uint32_t request;
     uint32_t person;
@@ -62,7 +62,7 @@ typedef struct {
     char note[FEEDBACK_NOTE_MAX];
 } requests_change;
 
-typedef struct {
+typedef struct requests_book {
     requests_entry request[FEEDBACK_CAP];
     requests_comment_entry comment[FEEDBACK_COMMENTS_CAP];
     requests_change change[FEEDBACK_CHANGES_CAP];
@@ -78,17 +78,17 @@ typedef struct {
     uint32_t reserved;
 } requests_book;
 
-typedef struct {
+typedef struct requests_state {
     requests_book book;
 } requests_state;
 
-typedef struct {
+typedef struct requests_page {
     size_t skip;
     size_t room;
     size_t total;
 } requests_page;
 
-typedef struct {
+typedef struct requests_filter {
     uint32_t author;
     uint16_t statuses;
     uint8_t kind;

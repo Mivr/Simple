@@ -86,7 +86,7 @@ int32_t devices_day(const char *text) {
     return day;
 }
 
-typedef struct {
+typedef struct fold_target {
     const ev_selector *selector;
     void *state;
 } fold_target;

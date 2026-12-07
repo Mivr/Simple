@@ -13,7 +13,7 @@ enum { NOTIFY_ASK_LIST = 0, NOTIFY_ASK_MARK = 1, NOTIFY_ASK_TOOLS = 2 };
 
 enum { NOTIFY_ASK_TABLE_SLOT = MCP_SCOPE, NOTIFY_ASK_NO_LOWER_DAY = 0, NOTIFY_ASK_NO_UPPER_DAY = INT32_MAX };
 
-typedef struct {
+typedef struct notify_ask_scratch {
     _Alignas(16) unsigned char arena[NOTIFY_ASK_ARENA_BYTES];
     char text[NOTIFY_ASK_TEXT_BYTES];
 } notify_ask_scratch;

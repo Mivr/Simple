@@ -26,13 +26,13 @@ enum {
     VENUE_MONEY_STATE_BYTES = 402000
 };
 
-typedef struct {
+typedef struct venue_money_hour {
     uint16_t receipts;
     uint16_t reserved;
     int32_t cents;
 } venue_money_hour;
 
-typedef struct {
+typedef struct venue_money_night {
     int32_t night;
     uint8_t source;
     uint8_t final;
@@ -42,7 +42,7 @@ typedef struct {
 
 typedef books_fiscal_device_set venue_money_device;
 
-typedef struct {
+typedef struct venue_money_money {
     venue_money_night night[VENUE_MONEY_NIGHTS_CAP];
     venue_money_device device[VENUE_MONEY_DEVICES_CAP];
     uint32_t n_nights;
@@ -51,7 +51,7 @@ typedef struct {
     uint32_t reserved;
 } venue_money_money;
 
-typedef struct {
+typedef struct venue_money_state {
     venue_money_money money;
 } venue_money_state;
 

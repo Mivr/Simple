@@ -47,7 +47,7 @@ static void t_an_unknown_argument_is_shown_on_one_line_and_cut(ctest_t *test) {
     CHECK(test, ask_bench_refused(FEEDBACK_TOOL_LIST_REQUESTS, arguments, ask_bench_join(shown, list_keys_text)));
 }
 
-typedef struct {
+typedef struct refusal_case {
     uint16_t tool;
     const char *arguments;
     const char *text;

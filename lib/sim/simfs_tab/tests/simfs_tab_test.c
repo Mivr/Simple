@@ -504,7 +504,7 @@ static void t_full_table(ctest_t *t) {
 
 #define MN 4u   /* name bytes at most */
 #define MD 48u  /* content bytes at most per file */
-typedef struct {
+typedef struct model_t {
     unsigned char name[NFILES][MN];
     size_t nlen[NFILES];
     unsigned char data[NFILES][MD];

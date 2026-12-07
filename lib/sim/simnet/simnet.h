@@ -179,7 +179,7 @@ enum {
     SIMNET_FAULT_LAST = 9
 };
 
-typedef struct {
+typedef struct simnet_fault_t {
     uint8_t kind; /* SIMNET_FAULT_* */
     uint32_t after_bytes;
     uint32_t delay_ms;
@@ -187,11 +187,11 @@ typedef struct {
 
 /* The result of accept. A struct of its own, so that a peer's accept never has the type of a port function
  * (ports_stream_ops_t.connect): a peer cannot reach the port that calls it by a typed call. */
-typedef struct {
+typedef struct simnet_accept_t {
     bool accepted;
 } simnet_accept_t;
 
-typedef struct {
+typedef struct simnet_peer_ops_t {
     simnet_accept_t (*accept)(void *peer, core_str_t host, uint16_t port, uint64_t now);
     void (*on_bytes)(void *peer, const uint8_t *p, size_t n, uint64_t now);
     uint64_t (*next_due)(void *peer, uint64_t now);
@@ -199,7 +199,7 @@ typedef struct {
     void (*on_close)(void *peer);
 } simnet_peer_ops_t;
 
-typedef struct {
+typedef struct simnet_cfg_t {
     simclock_t *clock;
     const simnet_peer_ops_t *ops;
     void *peer;
@@ -210,7 +210,7 @@ typedef struct {
     const simrng_t *rng;
 } simnet_cfg_t;
 
-typedef struct {
+typedef struct simnet_stats_t {
     uint64_t connect_calls;
     uint64_t connects;
     uint64_t closes;
@@ -220,7 +220,7 @@ typedef struct {
 } simnet_stats_t;
 
 /* Opaque; treat as storage only. */
-typedef struct {
+typedef struct simnet_t {
     uint64_t priv_[SIMNET_STATE_BYTES / 8u];
 } simnet_t;
 

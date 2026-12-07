@@ -9,7 +9,7 @@
 
 enum { START_MS = 9000, BUDGET_MS = 5000, WALL_SECONDS = 1800000000, ANSWER_BYTES = 4096, FIRST_HANDLE = 5 };
 
-typedef struct {
+typedef struct net_script {
     int64_t socket;
     int64_t connect;
     int64_t recv;

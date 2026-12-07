@@ -17,7 +17,7 @@ static unsigned char g_scr[256];
 static unsigned char g_buf[BUF];
 static char g_ref[TR], g_got[TR];
 
-typedef struct {
+typedef struct sink_t {
     char *out;
     size_t n;
 } sink_t;
@@ -47,7 +47,7 @@ static bool drain(jpull_t *p, sink_t *k) {
     return false;
 }
 
-typedef struct {
+typedef struct cfg_t {
     size_t cap;
     jpull_limits_t lim;
 } cfg_t;

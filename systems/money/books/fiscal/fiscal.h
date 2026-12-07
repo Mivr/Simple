@@ -37,7 +37,7 @@ enum {
     FISCAL_HELD_VAT_ZSUM = 8
 };
 
-typedef struct {
+typedef struct fiscal_book {
     books_fiscal_device_set devices[FISCAL_DEVICES_CAP];
     books_fiscal_report_set reports[FISCAL_REPORTS_CAP];
     uint64_t closed[FISCAL_MONTH_WORDS];
@@ -47,11 +47,11 @@ typedef struct {
     uint32_t reserved;
 } fiscal_book;
 
-typedef struct {
+typedef struct fiscal_state {
     fiscal_book book;
 } fiscal_state;
 
-typedef struct {
+typedef struct fiscal_key {
     int32_t month_day;
     uint16_t currency;
     uint8_t device;
@@ -60,13 +60,13 @@ typedef struct {
     uint8_t reserved[3];
 } fiscal_key;
 
-typedef struct {
+typedef struct fiscal_month {
     int32_t month_day;
     uint8_t register_kind;
     uint8_t reserved[3];
 } fiscal_month;
 
-typedef struct {
+typedef struct fiscal_expected {
     int64_t cash_cents;
     int64_t card_cents;
     int64_t other_cents;
@@ -78,7 +78,7 @@ typedef struct {
     uint32_t reserved;
 } fiscal_expected;
 
-typedef struct {
+typedef struct fiscal_device_check {
     uint8_t device;
     uint8_t mirror;
     uint8_t held;
@@ -93,7 +93,7 @@ typedef struct {
     int64_t vat_difference[BOOKS_AMOUNTS];
 } fiscal_device_check;
 
-typedef struct {
+typedef struct fiscal_compare {
     fiscal_expected expected;
     int64_t payments[BOOKS_AMOUNTS];
     int64_t vat[BOOKS_AMOUNTS];
@@ -113,7 +113,7 @@ typedef struct {
     uint8_t reserved[7];
 } fiscal_compare;
 
-typedef struct {
+typedef struct fiscal_register_month {
     int64_t payments[BOOKS_AMOUNTS];
     int64_t vat[BOOKS_AMOUNTS];
     uint8_t register_kind;

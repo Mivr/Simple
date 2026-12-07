@@ -6,7 +6,7 @@
 
 enum { PAIR_AREA = 524288, PAIR_JOURNAL = 2097152, PAIR_STEP = 524288, PAIR_ROOM = 65536, PAIR_DIRECTORY = 18448, PAIR_KITS = 2 };
 
-typedef struct {
+typedef struct pair_directory {
     unsigned char bytes[PAIR_DIRECTORY];
 } pair_directory;
 
@@ -87,7 +87,7 @@ static void table_of(uint8_t table) {
 
 enum { DIRECT_RESERVE = 524288, DIRECT_SLOTS = 64 };
 
-typedef struct {
+typedef struct direct_book {
     uint32_t reserves;
     uint32_t commits;
 } direct_book;

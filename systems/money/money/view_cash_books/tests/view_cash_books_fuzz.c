@@ -11,7 +11,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { TAIL_CAP = 200, FACT_MAX = 12, ORDINARY_MAX = 24, POKE_MAX = 8, KIT_EVERY = 16 };
 
-typedef struct {
+typedef struct cursor {
     const uint8_t *data;
     size_t size;
     size_t index;
@@ -154,7 +154,7 @@ static void require(bool holds) {
     if (!holds) abort();
 }
 
-typedef struct {
+typedef struct fuzz_call {
     money_answered_cash_books answered;
     const uint8_t *tail;
     uint32_t tail_bytes;

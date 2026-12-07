@@ -10,7 +10,7 @@
 enum { PENDING = 32, RAISED = 2048, LOOKBACK = 14, WARN_DAY = 25, OFFSET_S = 7200, FIRST_DAY = 10957,
        LAST_DAY = 47481, MICROSECONDS = 1000000 };
 
-typedef struct {
+typedef struct model_scene {
     const model_world *world;
     shifts_reader reader;
     contracts_world contracts;

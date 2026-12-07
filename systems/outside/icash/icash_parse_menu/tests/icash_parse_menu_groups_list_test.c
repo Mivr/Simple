@@ -6,7 +6,7 @@
 
 enum { THIRTY = 30, FULL_PAGE = 100, AT_LIMIT = 6, OVER_LIMIT = 7, WITH_STAND = 10, WITH_COMMENT = 11, TEXT_BYTES = 96 };
 
-typedef struct {
+typedef struct spec_t {
     char group_id[16];
     char quoted[TEXT_BYTES];
     char plain[TEXT_BYTES];

@@ -17,7 +17,7 @@ enum {
     RECONCILIATION = 1 << LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION
 };
 
-typedef struct {
+typedef struct rule {
     uint8_t directions;
     uint16_t categories;
     bool any_till;

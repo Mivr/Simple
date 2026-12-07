@@ -20,7 +20,7 @@ enum {
     REFOLD_LIMIT = 262144
 };
 
-typedef struct {
+typedef struct reader {
     const uint8_t *data;
     size_t size;
     size_t position;

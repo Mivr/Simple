@@ -23,7 +23,7 @@ enum {
     FUZZ_TAIL_MAX = 8192
 };
 
-typedef struct {
+typedef struct fuzz_row {
     int64_t start;
     int64_t end;
     uint32_t person;
@@ -32,7 +32,7 @@ typedef struct {
     uint8_t slot;
 } fuzz_row;
 
-typedef struct {
+typedef struct fuzz_contract {
     uint16_t number;
     uint8_t kind;
     uint8_t reference;
@@ -48,7 +48,7 @@ typedef struct {
     uint8_t position;
 } fuzz_contract;
 
-typedef struct {
+typedef struct fuzz_approval {
     int32_t month;
     uint32_t person;
     uint32_t shifts;
@@ -58,7 +58,7 @@ typedef struct {
     int32_t day;
 } fuzz_approval;
 
-typedef struct {
+typedef struct fuzz_model {
     fuzz_contract contract[FUZZ_CONTRACTS];
     uint32_t n_contracts;
     uint8_t role[FUZZ_ROLES + 1];
@@ -73,18 +73,18 @@ typedef struct {
     uint32_t n_made;
 } fuzz_model;
 
-typedef struct {
+typedef struct fuzz_fact {
     uint16_t kind;
     uint32_t len;
     unsigned char bytes[FUZZ_FACT_BYTES];
 } fuzz_fact;
 
-typedef struct {
+typedef struct fuzz_tail {
     const staff_schedule_row *rows;
     uint32_t count;
 } fuzz_tail;
 
-typedef struct {
+typedef struct fuzz_expect {
     bool dropped;
     uint8_t outcome;
     uint8_t reason;

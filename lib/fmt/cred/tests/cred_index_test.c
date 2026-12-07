@@ -69,7 +69,7 @@ static void t_index_misses_one_byte_below(ctest_t *test) {
     CHECK(test, !credidx_finds(&g_index, "FakeTok#3n-not-#real-00#00-xyz"));
 }
 
-typedef struct {
+typedef struct echo_case {
     const char *value;
     const char *text;
     bool found;

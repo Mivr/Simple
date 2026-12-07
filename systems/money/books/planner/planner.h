@@ -68,7 +68,7 @@ enum {
     PLANNER_CODE_NONE = 7
 };
 
-typedef struct {
+typedef struct planner_outcome {
     uint32_t match;
     uint32_t aux;
     uint8_t failure;

@@ -144,7 +144,7 @@ const char *kit_shown(kit_kind kind, args_rc result, const void *value) {
     return core_buf_cstr(&kit_shown_buffer);
 }
 
-typedef union {
+typedef union kit_value {
     args_ref ref;
     argpick_choice choice;
     argpick_map map;

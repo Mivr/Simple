@@ -71,7 +71,7 @@ static void t_routed_input_record_bytes_are_pinned(ctest_t *test) {
     CHECK_EQ_I64(test, walk.records[1].head.time_us, kit_time);
 }
 
-typedef struct {
+typedef struct expected_record {
     uint16_t kind;
     uint64_t cause;
     uint32_t index;

@@ -23,7 +23,7 @@ enum {
 
 enum { SEED_STATUS_DRAFT = 0, SEED_STATUS_PUBLISHED = 1, SEED_STATUS_CANCELLED = 3, SEED_STATUS_UNKNOWN = 9 };
 
-typedef struct {
+typedef struct seed_event {
     uint32_t number;
     int64_t start_utc;
     int64_t end_utc;

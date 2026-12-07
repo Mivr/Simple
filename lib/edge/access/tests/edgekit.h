@@ -57,7 +57,7 @@ typedef enum {
     EDGEKIT_VARIANTS
 } edgekit_variant;
 
-typedef struct {
+typedef struct edgekit_form {
     const char *name;
     const char *line;
     const char *headers;
@@ -74,14 +74,14 @@ typedef struct {
     uint32_t capacity;
 } edgekit_form;
 
-typedef struct {
+typedef struct edgekit_case {
     uint8_t form;
     uint8_t token;
     uint8_t variant;
     uint8_t mode;
 } edgekit_case;
 
-typedef struct {
+typedef struct edgekit_outcome {
     edge_rc returned;
     uint32_t len;
     http_received received;

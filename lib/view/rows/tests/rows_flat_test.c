@@ -16,12 +16,12 @@ enum {
     FLAT_EMPTY_ROWS = 21830
 };
 
-typedef struct {
+typedef struct flat_digits {
     uint32_t cells;
     const char *closing;
 } flat_digits;
 
-typedef struct {
+typedef struct flat_lines {
     uint32_t lines;
     uint32_t budget;
 } flat_lines;

@@ -3,7 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/bank/view_card/tests/view_card_model.h"
 
-typedef struct {
+typedef struct view {
     const model_state *state;
     const bank_answered_card *answered;
     const bank_wallet_balance *balances[WALLET_WALLETS_CAP];

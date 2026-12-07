@@ -14,7 +14,7 @@
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 
-typedef struct {
+typedef struct view_cash_books_subject {
     const money_answered_cash_books *answered;
     const money_ledger_shared_ledger *ledger;
     const money_sales_shared_sales *sales;
@@ -23,19 +23,19 @@ typedef struct {
     core_str_t text;
 } view_cash_books_subject;
 
-typedef struct {
+typedef struct view_cash_books_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];
 } view_cash_books_plan;
 
-typedef struct {
+typedef struct view_cash_books_note {
     core_str_t text;
     bool missing;
     bool complete;
 } view_cash_books_note;
 
-typedef struct {
+typedef struct view_cash_books_paging {
     const view_cash_books_subject *subject;
     uint64_t offset;
     uint32_t limit;

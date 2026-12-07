@@ -15,7 +15,7 @@ enum {
     RULES_KIND_CASH_DEPOSIT = 7
 };
 
-typedef struct {
+typedef struct rules_oldest {
     size_t count;
     uint32_t ids[RULES_IBAN_INVOICES_MAX];
     int32_t days[RULES_IBAN_INVOICES_MAX];

@@ -14,7 +14,7 @@
 
 enum { MODEL_TEXT_BYTES = 60000, MODEL_BUDGET = 24000, MODEL_RESERVE = 128, MODEL_NIGHTS_MAX = 62, MODEL_TXNS_SHOWN = 50 };
 
-typedef struct {
+typedef struct model_state {
     const money_bank_bank *bank;
     const money_sales_shared_sales *sales;
     const wallet_book *wallet;

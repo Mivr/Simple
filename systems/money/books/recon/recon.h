@@ -36,7 +36,7 @@ enum { RECON_MATCH_DISSOLVED = 1, RECON_MATCH_BALANCED = 2 };
 
 enum { RECON_TEXT_EMPTY = 0, RECON_TEXT_STORED = 1, RECON_TEXT_MISSING = 2 };
 
-typedef struct {
+typedef struct recon_match {
     int32_t month_day;
     uint16_t n_members;
     uint16_t flags;
@@ -47,7 +47,7 @@ typedef struct {
     uint32_t dissolved_by;
 } recon_match;
 
-typedef struct {
+typedef struct recon_member {
     uint32_t match;
     uint32_t next;
     uint32_t ref;
@@ -62,19 +62,19 @@ typedef struct {
     uint32_t reserved;
 } recon_member;
 
-typedef struct {
+typedef struct recon_month {
     int32_t month_day;
     uint32_t unbalanced;
 } recon_month;
 
-typedef struct {
+typedef struct recon_text_ref {
     uint32_t start;
     uint8_t length;
     uint8_t state;
     uint16_t reserved;
 } recon_text_ref;
 
-typedef struct {
+typedef struct recon_matches {
     recon_match matches[RECON_MATCHES_CAP];
     recon_member members[RECON_MEMBERS_CAP];
     int64_t line_allocated[RECON_LINES_CAP];
@@ -97,11 +97,11 @@ typedef struct {
     uint32_t reserved[2];
 } recon_matches;
 
-typedef struct {
+typedef struct recon_state {
     recon_matches matches;
 } recon_state;
 
-typedef struct {
+typedef struct recon_line {
     int64_t euro_cents;
     int32_t booked_day;
     uint32_t line;
@@ -111,13 +111,13 @@ typedef struct {
     uint8_t reserved[5];
 } recon_line;
 
-typedef struct {
+typedef struct recon_closed {
     int32_t month_day[RECON_CLOSED_CAP];
     uint32_t count;
     uint32_t reserved;
 } recon_closed;
 
-typedef struct {
+typedef struct recon_reads {
     const recon_matches *book;
     const money_ledger_shared_ledger *ledger;
     const money_invoices_slice *invoices;
@@ -125,43 +125,43 @@ typedef struct {
     const recon_closed *closed;
 } recon_reads;
 
-typedef struct {
+typedef struct recon_draft {
     books_recon_member_added member[RECON_DRAFT_MAX];
     uint32_t count;
     uint32_t opened;
 } recon_draft;
 
-typedef struct {
+typedef struct recon_candidate {
     books_recon_member_added member;
     recon_line line;
     core_str_t note;
     int64_t seconds;
 } recon_candidate;
 
-typedef struct {
+typedef struct recon_dissolving {
     books_recon_dissolved dissolved;
     core_str_t reason;
     int64_t seconds;
 } recon_dissolving;
 
-typedef struct {
+typedef struct recon_reason_filter {
     uint8_t reason;
     uint8_t undocumented;
 } recon_reason_filter;
 
-typedef struct {
+typedef struct recon_ref {
     uint32_t ref;
     uint8_t kind;
     uint8_t reserved[3];
 } recon_ref;
 
-typedef struct {
+typedef struct recon_in_transit {
     uint32_t count;
     uint32_t reserved;
     int64_t euro_cents;
 } recon_in_transit;
 
-typedef struct {
+typedef struct recon_open {
     uint32_t lines;
     uint32_t entries;
     int64_t lines_cents;

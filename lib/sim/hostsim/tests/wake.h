@@ -16,7 +16,7 @@ enum {
     WAKE_ISSUER = EV_SCOPE_KINDS + 6
 };
 
-typedef struct {
+typedef struct wake_plan {
     uint32_t after_s;
     uint32_t refuse_at_s;
     bool every_tick;

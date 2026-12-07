@@ -4,7 +4,7 @@
 
 #include "systems/money/bank/bank_ask/src/bank_ask_glue.h"
 
-typedef struct {
+typedef struct bank_ask_refusal {
     bank_answered_requests answered;
     core_str_t named;
 } bank_ask_refusal;

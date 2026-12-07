@@ -21,7 +21,7 @@ enum {
 static const uint32_t CRC32C_REFLECTED_POLY = 0x82F63B78u;
 static const uint64_t SEQ_EXHAUSTED = UINT64_MAX;
 
-typedef struct {
+typedef struct scan_t {
     ports_kfs_t fs;
     core_str_t name;
     unsigned char *io;

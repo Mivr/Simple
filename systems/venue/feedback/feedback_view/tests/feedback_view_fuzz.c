@@ -15,7 +15,7 @@ static const uint32_t requests[TABLE] = {0, 1, 2, 3, 4, 5, 6, 7, 1024, 1025, UIN
 static const uint32_t positions[POSITIONS] = {0, 1, 2, 3, 5, 19, 20, 21, 25, 29, 30, 31, 45, UINT32_MAX};
 static const int64_t known_times[4] = {VB_NOW, VB_NOW - 30 * VB_DAY, VB_NOW + 5 * VB_DAY, VB_NOW + 5 * VB_DAY + 1};
 
-typedef struct {
+typedef struct fuzz_case {
     feedback_answered answered;
     unsigned char tail[TAIL_CAP];
     uint32_t tail_bytes;

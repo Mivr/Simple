@@ -17,21 +17,21 @@ enum {
     WATCH_STATE_BYTES = 1544
 };
 
-typedef struct {
+typedef struct watch_pending {
     uint64_t seq;
     uint32_t invoice;
     uint16_t kind;
     uint16_t used;
 } watch_pending;
 
-typedef struct {
+typedef struct watch_raises {
     uint64_t raised[WATCH_INVOICE_WORDS];
     watch_pending pending[WATCH_PENDING_CAP];
     uint32_t n_ignored;
     uint32_t n_pending_full;
 } watch_raises;
 
-typedef struct {
+typedef struct watch_state {
     watch_raises raises;
 } watch_state;
 

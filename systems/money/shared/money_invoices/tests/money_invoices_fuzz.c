@@ -11,7 +11,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { HEADER_BYTES = 8, OP_BYTES = 8, OP_MAX = 64, KIT_ONE_IN = 16, PRESETS = 10, PAYLOAD_BYTES = 1024 };
 
-typedef struct {
+typedef struct source {
     uint64_t state;
     uint32_t next;
     bool kit;

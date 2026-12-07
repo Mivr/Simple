@@ -5,7 +5,7 @@
 #include "tools/parity/cases/people/people_coverage.h"
 #include "tools/parity/cases/people/people_goldens.h"
 
-typedef struct {
+typedef struct expectation {
     const char *group;
     const char *case_id;
     const char *needle;

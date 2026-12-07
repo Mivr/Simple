@@ -27,18 +27,18 @@ enum {
 
 typedef enum { PERF_OK = 0, PERF_E_ARG, PERF_E_START, PERF_E_STEP, PERF_E_REQUEST, PERF_E_SETTLE, PERF_E_STOP } perf_rc;
 
-typedef struct {
+typedef struct perf_counts {
     uint64_t fsyncs;
     uint64_t writes;
     uint64_t written;
 } perf_counts;
 
-typedef struct {
+typedef struct perf_probe {
     void *context;
     perf_counts (*read)(void *context);
 } perf_probe;
 
-typedef struct {
+typedef struct perf_plan_room {
     evplan plan;
     evwire_report wiring;
     _Alignas(8) evplan_kind kinds[CLUB_PLAN_KINDS];
@@ -46,7 +46,7 @@ typedef struct {
     _Alignas(8) evplan_instance instances[CLUB_PLAN_INSTANCES];
 } perf_plan_room;
 
-typedef struct {
+typedef struct perf_drive_report {
     uint32_t calls;
     uint32_t errors;
     uint32_t ticks;
@@ -58,7 +58,7 @@ typedef struct {
     perf_counts ticks_counts;
 } perf_drive_report;
 
-typedef struct {
+typedef struct perf_drive_room {
     parity_new_runner runner;
     perf_probe probe;
     const root_config *root;

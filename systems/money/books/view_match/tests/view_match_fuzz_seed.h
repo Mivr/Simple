@@ -6,7 +6,7 @@
 
 enum { FUZZ_LINES = 6, FUZZ_ENTRIES = 3, FUZZ_INVOICES = 3, FUZZ_REQUESTS = 2, FUZZ_MATCHES = 5, FUZZ_FLOOD = 260 };
 
-typedef struct {
+typedef struct fuzz_cursor {
     const uint8_t *data;
     size_t size;
     size_t index;

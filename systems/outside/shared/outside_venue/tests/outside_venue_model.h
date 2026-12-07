@@ -9,14 +9,14 @@
 
 enum { MODEL_TEXT_BYTES = 1440, MODEL_BLOBS = 256 };
 
-typedef struct {
+typedef struct model_blob {
     uint32_t change;
     uint16_t lengths[OUTSIDE_VENUE_TEXT_FIELDS];
     uint8_t held;
     char bytes[MODEL_TEXT_BYTES];
 } model_blob;
 
-typedef struct {
+typedef struct model_book {
     outside_venue_record records[OUTSIDE_VENUE_RECORDS_CAP];
     outside_venue_entry entries[OUTSIDE_VENUE_ENTRIES_CAP];
     uint32_t n_records;
@@ -29,7 +29,7 @@ typedef struct {
     model_blob blobs[MODEL_BLOBS];
 } model_book;
 
-typedef struct {
+typedef struct model_outbound {
     uint32_t change;
     bool found;
     uint16_t lengths[OUTSIDE_VENUE_TEXT_FIELDS];

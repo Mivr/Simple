@@ -20,7 +20,7 @@ enum {
     FORECAST_PART_DOOR = 8
 };
 
-typedef struct {
+typedef struct forecast_record {
     int32_t night;
     uint8_t has;
     uint8_t source;
@@ -33,13 +33,13 @@ typedef struct {
     int64_t made_utc;
 } forecast_record;
 
-typedef struct {
+typedef struct forecast_nights {
     forecast_record record[FORECAST_CAP];
     uint32_t n_nights;
     uint32_t n_rejected;
 } forecast_nights;
 
-typedef struct {
+typedef struct forecast_state {
     forecast_nights nights;
 } forecast_state;
 

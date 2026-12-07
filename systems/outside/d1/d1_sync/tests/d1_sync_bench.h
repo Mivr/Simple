@@ -85,7 +85,7 @@ uint8_t bench_mirror_party(uint8_t tag);
 
 enum { SCENE_CALLS_CAP = 2048, SCENE_ROWS = 30, SCENE_ROWS_MAX = 64 };
 
-typedef struct {
+typedef struct scene_call {
     int64_t at_utc;
     uint32_t call;
     uint16_t operation;
@@ -95,7 +95,7 @@ typedef struct {
 
 typedef void (*scene_answer)(const scene_call *call, d1_ended *ended);
 
-typedef struct {
+typedef struct scene_site {
     int64_t row_ms[SCENE_ROWS_MAX + 1];
     uint32_t rows;
     uint32_t calendar;

@@ -1,7 +1,7 @@
 /* simhost blocking waits: the nested scheduler used by cond waits and joins. */
 #include "lib/sim/simhost/src/internal.h"
 
-typedef struct {
+typedef struct earliest_t {
     uint64_t at;
     bool any;
 } earliest_t;

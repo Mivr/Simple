@@ -9,7 +9,7 @@
 
 enum { FORECAST_VALID = 0, FORECAST_US_PER_SECOND = 1000000 };
 
-typedef struct {
+typedef struct forecast_result {
     uint8_t outcome;
     uint8_t reason;
     int32_t night;

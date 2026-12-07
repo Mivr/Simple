@@ -4,14 +4,14 @@
 
 enum { HEX_PAIRS = 16, IBAN_SHORTEST = 15, IBAN_LONGEST = 34, IBAN_HEAD = 4 };
 
-typedef struct {
+typedef struct model_asking {
     bank_payreq_request request;
     const char *reason;
     const wallet_payee *payee;
     model_text text;
 } model_asking;
 
-typedef struct {
+typedef struct model_refusal {
     bank_answered_requests answered;
     model_text named;
 } model_refusal;

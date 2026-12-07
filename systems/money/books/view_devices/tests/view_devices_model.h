@@ -13,19 +13,19 @@
 
 enum { MODEL_TEXT_BYTES = 65536, MODEL_TOOL_LIST = 12, MODEL_TOOL_SET = 13, MODEL_TOOL_REPORT = 14 };
 
-typedef struct {
+typedef struct model_state {
     const fiscal_book *fiscal;
     const monthend_months *months;
     const money_sales_shared_sales *sales;
 } model_state;
 
-typedef struct {
+typedef struct model_reply {
     bool is_error;
     uint8_t reserved[6];
     core_str_t text;
 } model_reply;
 
-typedef struct {
+typedef struct model_call {
     const books_answered *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;

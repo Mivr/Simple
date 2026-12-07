@@ -22,7 +22,7 @@ enum {
 
 static const int64_t BENCH_NOW = 1830000000;
 
-typedef struct {
+typedef struct outside_money_bench_sample {
     uint16_t kind;
     uint32_t length;
     _Alignas(8) unsigned char bytes[BENCH_SAMPLE_BYTES];

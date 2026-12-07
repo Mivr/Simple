@@ -10,7 +10,7 @@ enum { NTCASE_COVERAGE_NAMES = 128 };
 
 typedef enum { NTCASE_BY_NOTHING = 0, NTCASE_BY_MODULE = 1, NTCASE_BY_CASE = 2, NTCASE_BY_NOTE = 3 } ntcase_settler;
 
-typedef struct {
+typedef struct ntcase_coverage {
     size_t names;
     size_t cases;
     size_t blocks;

@@ -8,18 +8,18 @@
 
 enum { MODEL_RECORDS = 3, MODEL_RECORD_BYTES = 96 };
 
-typedef struct {
+typedef struct model_record {
     uint16_t kind;
     uint32_t length;
     unsigned char bytes[MODEL_RECORD_BYTES];
 } model_record;
 
-typedef struct {
+typedef struct model_output {
     model_record record[MODEL_RECORDS];
     uint32_t count;
 } model_output;
 
-typedef struct {
+typedef struct model_request {
     const money_forecast_put *put;
     int64_t time_us;
 } model_request;

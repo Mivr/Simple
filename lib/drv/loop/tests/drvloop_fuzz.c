@@ -8,13 +8,13 @@
 
 enum { OPERATIONS_MAX = 40, DRAIN_TURNS = 32, SPACE_LEFT = 100, LOW_TURNS_MOST = 3, DELIVERY_BUDGET = 128 };
 
-typedef struct {
+typedef struct fuzz_bytes {
     const uint8_t *data;
     size_t size;
     size_t position;
 } fuzz_bytes;
 
-typedef struct {
+typedef struct fuzz_model {
     uint32_t budget[FIXTURE_DRIVERS];
     bool started;
     bool first_holds;

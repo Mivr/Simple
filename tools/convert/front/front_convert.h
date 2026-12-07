@@ -15,7 +15,7 @@ enum {
     FRONT_CONVERT_PAYLOAD_BYTES = 176
 };
 
-typedef struct {
+typedef struct front_convert {
     uint16_t system;
     bool held;
     uint8_t reserved[5];

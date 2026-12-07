@@ -22,7 +22,7 @@ enum {
     BENCH_NO_OUTPUT = 0xFF
 };
 
-typedef struct {
+typedef struct bench_booking {
     unsigned event;
     const char *table;
     uint8_t party;
@@ -34,7 +34,7 @@ typedef struct {
     const char *notes;
 } bench_booking;
 
-typedef struct {
+typedef struct bench_update {
     unsigned reservation;
     uint8_t fields;
     const char *table;

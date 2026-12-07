@@ -2,7 +2,7 @@
 
 #include "tools/parity/cases/notifications/ntcase_bundle.h"
 
-typedef struct {
+typedef struct line_set {
     core_str_t line[NTCASE_DELTA_LINES];
     size_t count;
 } line_set;

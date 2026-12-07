@@ -19,7 +19,7 @@ enum {
     MICROS = 1000000
 };
 
-typedef struct {
+typedef struct model_state {
     uint32_t count;
     bool fault;
     const char *field;

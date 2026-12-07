@@ -24,7 +24,7 @@ static char g_template_room[TEMPLATE_ROOM];
 static credfx_filled g_one;
 static credfx_filled g_two;
 
-typedef struct {
+typedef struct input_reader {
     const uint8_t *data;
     size_t size;
     size_t offset;

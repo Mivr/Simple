@@ -5,7 +5,7 @@
 
 typedef const char *(*model_menu)(uint8_t pick);
 
-typedef struct {
+typedef struct model_key {
     const char *name;
     model_menu menu;
 } model_key;
@@ -75,7 +75,7 @@ static const model_key approve_keys[] = {{"month", model_month_text}};
 static const model_key export_keys[] = {{"month", model_month_text}, {"part", model_part_text},
                                         {"offset", model_offset_text}};
 
-typedef struct {
+typedef struct model_keys {
     const model_key *keys;
     uint32_t count;
 } model_keys;
@@ -94,7 +94,7 @@ static uint32_t put(char *json, uint32_t used, uint32_t cap, const char *piece) 
     return used + (uint32_t)length;
 }
 
-uint32_t model_json(const model_call *call, char *json, uint32_t cap) {
+uint32_t labour_model_json(const model_call *call, char *json, uint32_t cap) {
     model_keys keys = keys_of(call->tool);
     uint32_t used = put(json, 0, cap, "{");
     bool first = true;

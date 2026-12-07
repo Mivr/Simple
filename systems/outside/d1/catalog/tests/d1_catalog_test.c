@@ -12,7 +12,7 @@
 #include "systems/outside/d1/catalog/d1_catalog.h"
 #include "systems/outside/d1/catalog/d1_lock.h"
 
-typedef struct {
+typedef struct expected_kind {
     uint16_t kind;
     uint16_t number;
     const ev_entry *entry;

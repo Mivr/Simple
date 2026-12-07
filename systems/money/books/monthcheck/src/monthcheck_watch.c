@@ -6,7 +6,7 @@
 
 enum { DUE_STATEMENTS = 2, DUE_FISCAL = 7, DUE_UNMATCHED = 8, DUE_MONTH_OPEN = 10 };
 
-typedef struct {
+typedef struct monthcheck_watch {
     monthcheck_inputs inputs;
     const monthcheck_raises *raises;
     ev_out *out;

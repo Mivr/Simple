@@ -21,7 +21,7 @@ enum {
 
 extern const char export_not_available[];
 
-typedef struct {
+typedef struct export_capture {
     unsigned char bytes[EXPORT_CAPTURE_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -30,7 +30,7 @@ typedef struct {
     uint32_t commits;
 } export_capture;
 
-typedef struct {
+typedef struct export_direct {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint8_t without;
@@ -38,7 +38,7 @@ typedef struct {
     uint8_t reserved[2];
 } export_direct;
 
-typedef struct {
+typedef struct export_line_seed {
     uint8_t account;
     uint8_t kind;
     uint16_t rows;
@@ -52,7 +52,7 @@ typedef struct {
     const char *ref;
 } export_line_seed;
 
-typedef struct {
+typedef struct export_device_seed {
     const char *label;
     const char *serial;
     const char *from;
@@ -64,7 +64,7 @@ typedef struct {
     uint16_t spare;
 } export_device_seed;
 
-typedef struct {
+typedef struct export_entry_seed {
     const char *night;
     uint8_t direction;
     uint8_t kind;
@@ -74,7 +74,7 @@ typedef struct {
     const char *counterparty;
 } export_entry_seed;
 
-typedef struct {
+typedef struct export_invoice_seed {
     const char *issued;
     const char *tax;
     const char *due;

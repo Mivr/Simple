@@ -34,12 +34,12 @@ void fk_watch(const void *p, size_t n);
 #define CAPMAX 8u
 #define OUTMAX 8u
 
-typedef struct {
+typedef struct model_t {
     uint64_t q[LANES][CAPMAX];
     uint32_t len[LANES], cap[LANES], nl;
 } model_t;
 
-typedef struct {
+typedef struct world_t {
     ctest_t *t;
     uint64_t rng;
     uint64_t next_seq;

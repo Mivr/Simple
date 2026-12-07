@@ -83,7 +83,7 @@ enum {
     VIVA_PARSE_SLICE_RESERVED_BYTES = 7
 };
 
-typedef struct {
+typedef struct viva_arg {
     int64_t now_utc;
     int64_t from_utc;
     int64_t to_utc;
@@ -94,7 +94,7 @@ typedef struct {
     uint32_t flags;
 } viva_arg;
 
-typedef struct {
+typedef struct viva_done {
     int64_t newest_utc;
     int64_t from_utc;
     int64_t to_utc;
@@ -107,7 +107,7 @@ typedef struct {
     uint8_t reserved[VIVA_DONE_RESERVED_BYTES];
 } viva_done;
 
-typedef struct {
+typedef struct viva_done_token {
     uint32_t expires_in_s;
     uint8_t reserved_gap[VIVA_DONE_TOKEN_GAP_BYTES];
     uint32_t error_code;
@@ -116,14 +116,14 @@ typedef struct {
     uint8_t reserved[VIVA_DONE_RESERVED_BYTES];
 } viva_done_token;
 
-typedef struct {
+typedef struct viva_started {
     uint32_t call;
     uint16_t operation;
     uint16_t reserved;
     uint8_t arg[VIVA_ARG_BYTES];
 } viva_started;
 
-typedef struct {
+typedef struct viva_ended {
     uint32_t call;
     uint16_t operation;
     uint8_t note;
@@ -134,7 +134,7 @@ typedef struct {
     uint8_t done[VIVA_DONE_BYTES];
 } viva_ended;
 
-typedef struct {
+typedef struct viva_parse_next {
     uint64_t go_seq;
     uint32_t call;
     uint16_t operation;
@@ -147,25 +147,25 @@ typedef struct {
     uint8_t done[VIVA_DONE_BYTES];
 } viva_parse_next;
 
-typedef struct {
+typedef struct viva_pull_again {
     uint16_t operation;
     uint8_t reserved[VIVA_PULL_AGAIN_RESERVED_BYTES];
     uint8_t arg[VIVA_ARG_BYTES];
 } viva_pull_again;
 
-typedef struct {
+typedef struct viva_unsure {
     uint32_t call;
     uint16_t operation;
     uint16_t reserved;
 } viva_unsure;
 
-typedef struct {
+typedef struct viva_raise_refused {
     uint8_t subject[VIVA_SUBJECT_BYTES];
     uint16_t kind;
     uint8_t reserved[VIVA_RAISE_REFUSED_RESERVED_BYTES];
 } viva_raise_refused;
 
-typedef struct {
+typedef struct viva_parse_slice {
     uint64_t go_seq;
     uint8_t hash[VIVA_HASH_BYTES];
     uint32_t offset;

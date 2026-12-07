@@ -3,7 +3,7 @@
 
 enum { LOOK_AFTER_DAYS = 2 };
 
-typedef struct {
+typedef struct week_state {
     int32_t monday;
     int64_t from_utc;
     int64_t to_utc;

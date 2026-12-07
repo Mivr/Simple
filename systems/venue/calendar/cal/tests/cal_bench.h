@@ -11,7 +11,7 @@
 
 enum { BENCH_NOW = 1795600000, BENCH_SYSTEM = 1, BENCH_NO_KIND = 0xFFFF, BENCH_FACT_BYTES = 160, BENCH_REPLY_CAP = 4096 };
 
-typedef struct {
+typedef struct bench_fact {
     uint16_t kind;
     uint32_t length;
     unsigned char bytes[BENCH_FACT_BYTES];
@@ -41,7 +41,7 @@ bool bench_fill_events(unsigned count);
 bool bench_fill_series(unsigned count);
 bool bench_preset(const venue_calendar_calendar *calendar);
 
-typedef struct {
+typedef struct bench_span {
     const void *bytes;
     uint32_t count;
 } bench_span;

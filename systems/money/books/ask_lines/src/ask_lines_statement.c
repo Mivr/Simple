@@ -8,7 +8,7 @@
 
 enum { ASK_LINES_NIBBLE_BITS = 4, ASK_LINES_HEX_LETTER = 10 };
 
-typedef struct {
+typedef struct ask_lines_statement_args {
     books_submit_statement request;
     bool has_from;
     bool has_to;

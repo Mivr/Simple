@@ -13,7 +13,7 @@ static const ask_lines_tool ask_lines_tools[ASK_LINES_TOOLS] = {ask_lines_accoun
 
 static const char ask_lines_internal_failure[] = "the bank books are not available.";
 
-typedef struct {
+typedef struct ask_lines_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

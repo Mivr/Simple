@@ -3,7 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
-typedef struct {
+typedef struct night_scope {
     const contracts_world *world;
     int32_t night;
     int64_t from_utc;
@@ -30,7 +30,7 @@ static void add_counts(contracts_staffing *result, const uint32_t *masks, bool d
     }
 }
 
-typedef struct {
+typedef struct staffing_run {
     const night_scope *night;
     bool declared;
     uint32_t masks[CONTRACTS_REGISTERS];

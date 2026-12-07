@@ -23,14 +23,14 @@ typedef enum { LOGGEN_NORMAL = 0, LOGGEN_FILL = 1 } loggen_variant;
 
 typedef enum { LOGGEN_OK = 0, LOGGEN_DONE, LOGGEN_E_ARG, LOGGEN_E_FULL } loggen_rc;
 
-typedef struct {
+typedef struct loggen_config {
     uint64_t seed;
     uint32_t days;
     loggen_variant variant;
     uint64_t stages;
 } loggen_config;
 
-typedef struct {
+typedef struct loggen_counts {
     uint32_t entries;
     uint32_t out_entry;
     uint32_t feedback;
@@ -45,7 +45,7 @@ typedef struct {
     uint32_t bookings;
 } loggen_counts;
 
-typedef struct {
+typedef struct loggen_t {
     loggen_config config;
     uint64_t random;
     uint64_t credential_turn;

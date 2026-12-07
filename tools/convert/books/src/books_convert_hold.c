@@ -99,7 +99,7 @@ convert_rc books_convert_begin(books_convert *books, const convert_old *record, 
     return CONVERT_OK;
 }
 
-typedef struct {
+typedef struct lone_limit {
     uint16_t type;
     uint8_t field;
     uint16_t capacity;

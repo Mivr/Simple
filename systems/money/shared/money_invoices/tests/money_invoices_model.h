@@ -6,7 +6,7 @@
 
 #include "systems/money/shared/money_invoices/money_invoices.h"
 
-typedef struct {
+typedef struct model_fact {
     uint16_t kind;
     uint32_t length;
     int64_t time_us;

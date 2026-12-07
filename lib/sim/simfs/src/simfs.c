@@ -18,7 +18,7 @@
 #define MODE_MASK 0777u
 #define MODE_NEW 0600u
 
-typedef struct {
+typedef struct fs_t {
     uint32_t magic;
     simtab_t tab;
     bool torn_on;
@@ -37,7 +37,7 @@ typedef struct {
 _Static_assert(sizeof(fs_t) <= SIMFS_STATE_SIZE, "simfs state fits the opaque block");
 _Static_assert(_Alignof(fs_t) <= 16, "simfs state alignment");
 
-typedef struct {
+typedef struct loc_t {
     fs_t *f;
     uint32_t i; /* index of `name`, or where it would be inserted */
     bool found;

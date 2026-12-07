@@ -16,7 +16,7 @@ enum { ROLL_LINES = 5, TEXT_CAP = 2048, LONG_LINE = 200 };
 static const char ROLL_ENTRY[] = "0 roll.present 991fd5d5d7e8c2538a64043aa4260277f9ed2c8c0e18076e7238834edbfcda83";
 static const char ROLL_HEAD[] = "head 1 ab4c676b8b295fb4d01d96cf03a2390f975944b4c6a7950389a44e20fc9b4b78";
 
-typedef struct {
+typedef struct lock_lines {
     const char *lines[ROLL_LINES + 2];
     size_t count;
 } lock_lines;
@@ -52,7 +52,7 @@ static void put_line(lock_lines *lines, size_t position, const char *line) {
     lines->count++;
 }
 
-typedef struct {
+typedef struct lock_want {
     evcat_lock_rc result;
     uint32_t line;
 } lock_want;

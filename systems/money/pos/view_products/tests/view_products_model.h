@@ -10,7 +10,7 @@
 
 enum { VM_TEXT_CAP = 70000, VM_BUDGET = 24000, VM_RESERVE = 128, VM_IDS = 512 };
 
-typedef struct {
+typedef struct vm_input {
     const pos_answered_products *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
@@ -18,7 +18,7 @@ typedef struct {
     bool scratch;
 } vm_input;
 
-typedef struct {
+typedef struct vm_model {
     char text[VM_TEXT_CAP];
     size_t used;
     bool is_error;

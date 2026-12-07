@@ -17,7 +17,7 @@ static const int64_t cash_edges[] = {INT64_MIN, -1, 0, 1, 2000000, 2000001, INT6
 static const int32_t narrow[] = {INT32_MIN, -1, 0, 1, 10956, 10957, 20790, 20793, 20794, 47481, 47482, INT32_MAX};
 static const char internal_failure[] = "the cash ledger is not available.";
 
-typedef struct {
+typedef struct delivered {
     uint32_t count;
     uint16_t kind;
     uint16_t reserved;

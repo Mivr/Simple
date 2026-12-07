@@ -10,7 +10,7 @@
 
 enum { PARSE_BYTES = 1 << 18, BODY_BYTES = 8192, DEPTH_MOST = 64, ARGUMENTS_DEPTH = 3 };
 
-typedef struct {
+typedef struct frame {
     const json_value_t *left;
     const json_value_t *right;
     size_t next;

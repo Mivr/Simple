@@ -4,13 +4,13 @@
 
 #include "lib/rt/evplan/src/evplan_internal.h"
 
-typedef struct {
+typedef struct evplan_tally {
     uint64_t sum;
     uint32_t unresolved;
     uint32_t next;
 } evplan_tally;
 
-typedef struct {
+typedef struct evplan_range {
     uint32_t first;
     uint32_t rows;
 } evplan_range;

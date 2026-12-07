@@ -4,7 +4,7 @@
 
 #include "lib/rt/evwire/src/evwire_internal.h"
 
-typedef struct {
+typedef struct cap_pair {
     uint64_t count;
     uint64_t cap;
 } cap_pair;

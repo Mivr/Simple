@@ -18,25 +18,25 @@ enum {
     MODEL_MONTH_ROWS = 240
 };
 
-typedef struct {
+typedef struct fuzz_cursor {
     const uint8_t *data;
     size_t size;
     size_t position;
 } fuzz_cursor;
 
-typedef struct {
+typedef struct model_slot {
     uint64_t seq;
     uint16_t kind;
     uint8_t used;
     uint8_t subject[BOOKS_SUBJECT_BYTES];
 } model_slot;
 
-typedef struct {
+typedef struct model_pair {
     uint16_t kind;
     uint8_t subject[BOOKS_SUBJECT_BYTES];
 } model_pair;
 
-typedef struct {
+typedef struct model_book {
     model_slot slots[MODEL_SLOTS];
     model_pair raised[MODEL_RAISED_MAX];
     uint32_t raised_count;
@@ -44,7 +44,7 @@ typedef struct {
     uint32_t full;
 } model_book;
 
-typedef struct {
+typedef struct model_close {
     uint8_t first;
     uint8_t late;
 } model_close;

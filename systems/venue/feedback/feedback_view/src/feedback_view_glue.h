@@ -13,7 +13,7 @@
 #include "systems/venue/feedback/requests/requests.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 
-typedef struct {
+typedef struct feedback_view_subject {
     const feedback_answered *answered;
     const requests_book *book;
     const venue_people_people *people;
@@ -22,13 +22,13 @@ typedef struct {
     bool time_known;
 } feedback_view_subject;
 
-typedef struct {
+typedef struct feedback_view_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];
 } feedback_view_plan;
 
-typedef struct {
+typedef struct feedback_view_range {
     size_t first;
     size_t newest;
     size_t total;

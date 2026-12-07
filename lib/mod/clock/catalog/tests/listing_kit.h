@@ -6,7 +6,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 
-typedef struct {
+typedef struct listing_text {
     const unsigned char *bytes;
     size_t length;
 } listing_text;

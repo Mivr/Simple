@@ -21,7 +21,7 @@ enum {
     CASH_BENCH_POOL_HEAD = 65536
 };
 
-typedef struct {
+typedef struct cash_bench_book {
     unsigned char bytes[CASH_BENCH_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -29,7 +29,7 @@ typedef struct {
     uint32_t commits;
 } cash_bench_book;
 
-typedef struct {
+typedef struct cash_bench_scene {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;
@@ -37,7 +37,7 @@ typedef struct {
     int64_t time_us;
 } cash_bench_scene;
 
-typedef struct {
+typedef struct cash_bench_entry {
     const char *date;
     uint8_t direction;
     uint8_t kind;
@@ -49,14 +49,14 @@ typedef struct {
     const char *note;
 } cash_bench_entry;
 
-typedef struct {
+typedef struct cash_bench_receipt {
     uint8_t reg;
     uint8_t kind;
     int32_t cash_cents;
     int32_t card_cents;
 } cash_bench_receipt;
 
-typedef struct {
+typedef struct cash_bench_added {
     money_ledger_add request;
     const char *counterparty;
     const char *note;

@@ -8,7 +8,7 @@
 
 enum { LABOURWATCH_TITLE_MAX = NOTIFY_TITLE_MAX, LABOURWATCH_MICROSECONDS = 1000000 };
 
-typedef struct {
+typedef struct labourwatch_scene {
     const labourwatch_raises *raises;
     const venue_money_money *money;
     shifts_reader reader;
@@ -17,7 +17,7 @@ typedef struct {
     int32_t tonight;
 } labourwatch_scene;
 
-typedef struct {
+typedef struct labourwatch_title {
     char text[LABOURWATCH_TITLE_MAX];
     uint32_t len;
 } labourwatch_title;

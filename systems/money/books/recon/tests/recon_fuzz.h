@@ -19,13 +19,13 @@ enum {
     FUZZ_POOL_LEFT = 200
 };
 
-typedef struct {
+typedef struct fuzz_date {
     uint16_t year;
     uint8_t month;
     uint8_t day;
 } fuzz_date;
 
-typedef struct {
+typedef struct fuzz_line {
     uint8_t account;
     uint8_t voided;
     uint8_t has_euro;
@@ -35,7 +35,7 @@ typedef struct {
     int64_t euro_cents;
 } fuzz_line;
 
-typedef struct {
+typedef struct fuzz_entry {
     uint8_t direction;
     uint8_t correction;
     uint8_t voided;
@@ -44,7 +44,7 @@ typedef struct {
     int32_t amount_cents;
 } fuzz_entry;
 
-typedef struct {
+typedef struct fuzz_invoice {
     uint8_t kind;
     uint8_t read;
     uint16_t currency;
@@ -52,7 +52,7 @@ typedef struct {
     int64_t signed_gross;
 } fuzz_invoice;
 
-typedef struct {
+typedef struct fuzz_request {
     uint8_t status;
     uint8_t linked;
     uint8_t usable;
@@ -60,7 +60,7 @@ typedef struct {
     int32_t amount_cents;
 } fuzz_request;
 
-typedef struct {
+typedef struct fuzz_stored {
     uint16_t kind;
     uint16_t reserved;
     uint32_t tail_length;
@@ -71,7 +71,7 @@ typedef struct {
     char tail[FUZZ_TEXT_BYTES];
 } fuzz_stored;
 
-typedef struct {
+typedef struct fuzz_input {
     bool dissolve;
     uint32_t text_length;
     int64_t seconds;

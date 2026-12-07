@@ -45,7 +45,7 @@ typedef enum {
 
 /* Parser state. Fixed size (about 8.3 KiB: too big for a stack frame, so declare it static or in caller-owned
  * memory). Treat every member as private; use only the functions below. */
-typedef struct {
+typedef struct http_parser_t {
     unsigned char line[HTTP_MAX_LINE]; /* the line being collected */
     uint64_t remaining;                /* body or chunk bytes still expected */
     uint64_t content_length;

@@ -20,7 +20,7 @@ enum {
     BENCH_HOUR_S = 3600
 };
 
-typedef struct {
+typedef struct bench_book {
     unsigned char bytes[BENCH_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -30,7 +30,7 @@ typedef struct {
     bool without_state;
 } bench_book;
 
-typedef struct {
+typedef struct bench_scene {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;

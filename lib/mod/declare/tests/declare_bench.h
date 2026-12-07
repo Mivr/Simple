@@ -20,7 +20,7 @@ enum { BENCH_HUGE_TOOLS = 200, BENCH_HUGE_FAMILIES = 30, BENCH_HUGE_ACTIONS = 20
 
 typedef enum { BENCH_SMALL = 1, BENCH_MANY, BENCH_FRONT, BENCH_BAD, BENCH_HUGE, BENCH_WIDE } bench_set;
 
-typedef struct {
+typedef struct bench_wire {
     unsigned char bytes_of[DECLARE_WIRE_MAX];
     unsigned char hash[DECLARE_HASH_BYTES];
     uint32_t bytes;

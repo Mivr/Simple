@@ -24,7 +24,7 @@ enum {
 
 static const int64_t VIVA_REQUEST_UTC_MAX = 7258032000;
 
-typedef struct {
+typedef struct viva_request_scratch {
     _Alignas(16) unsigned char bytes[VIVA_REQUEST_SCRATCH_BYTES];
 } viva_request_scratch;
 

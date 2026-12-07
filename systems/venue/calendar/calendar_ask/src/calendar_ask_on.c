@@ -11,7 +11,7 @@ static const calendar_ask_fn calendar_ask_tools[CALENDAR_TOOLS] = {calendar_ask_
 
 static const char calendar_ask_internal_failure[] = "the calendar is not available";
 
-typedef struct {
+typedef struct calendar_ask_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

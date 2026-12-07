@@ -8,7 +8,7 @@
 
 enum { WATCH_MICROSECONDS = 1000000, WATCH_WORD_BITS = 64 };
 
-typedef struct {
+typedef struct watch_scene {
     const watch_raises *raises;
     const money_invoices_slice *invoices;
     const money_bank_bank *bank;

@@ -46,20 +46,20 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/ev/ev.h"
 
-typedef struct {
+typedef struct trace_sink_t {
     bool (*write)(void *ctx, const void *p, size_t n);
     void *ctx;
 } trace_sink_t;
 
 /* The type table used to name events: tab[0..n). Not checked for validity beyond what a lookup needs; the first row
  * whose id equals the event's type id is used. */
-typedef struct {
+typedef struct trace_types_t {
     const ev_type_t *tab;
     size_t n;
 } trace_types_t;
 
 /* Treat as opaque. */
-typedef struct {
+typedef struct trace_t {
     trace_sink_t sink_;
     char *buf_;
     size_t cap_;

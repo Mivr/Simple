@@ -9,7 +9,7 @@
 
 static kit_walk walk;
 
-typedef struct {
+typedef struct blob_store {
     uint32_t calls;
     unsigned char asked[EV_BLOB_HASH_BYTES];
     unsigned char window[16];

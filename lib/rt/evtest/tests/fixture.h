@@ -43,43 +43,43 @@ enum {
     POKE_HIGH = POKE_SCRATCH
 };
 
-typedef struct {
+typedef struct counts_add {
     uint32_t ticket;
     uint32_t counter;
     int32_t amount;
     uint32_t reserved;
 } counts_add;
 
-typedef struct {
+typedef struct counts_added {
     uint32_t ticket;
     uint32_t counter;
     int64_t total;
 } counts_added;
 
-typedef struct {
+typedef struct counts_refused {
     uint32_t ticket;
     uint32_t counter;
     uint32_t reason;
     uint32_t reserved;
 } counts_refused;
 
-typedef struct {
+typedef struct counts_note {
     uint32_t serial;
     uint16_t text_bytes;
     uint16_t reserved;
 } counts_note;
 
-typedef struct {
+typedef struct counts_poke {
     uint16_t act;
     uint16_t arg;
     uint32_t reserved;
 } counts_poke;
 
-typedef struct {
+typedef struct fixture_signal {
     uint64_t value;
 } fixture_signal;
 
-typedef struct {
+typedef struct counts_totals {
     int64_t total[FIXTURE_COUNTERS];
     uint64_t last_seq;
     int64_t last_time;
@@ -87,7 +87,7 @@ typedef struct {
     uint32_t reserved;
 } counts_totals;
 
-typedef struct {
+typedef struct fixture_clock_state {
     uint64_t starts;
 } fixture_clock_state;
 
@@ -122,7 +122,7 @@ bool fixture_open(evtest *bench, const char *module);
 const counts_totals *fixture_state(const evtest *bench);
 bool fixture_area_zero_from(const evtest *bench, uint32_t offset);
 
-typedef struct {
+typedef struct fixture_wide_shape {
     uint16_t entries;
     bool extra_fold;
 } fixture_wide_shape;

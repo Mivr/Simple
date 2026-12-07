@@ -40,12 +40,12 @@ typedef enum { CASE_AS_NONE = 0, CASE_AS_TOKEN = 1, CASE_AS_RAW = 2 } case_crede
 
 typedef enum { CASE_FORM_NONE = 0, CASE_FORM_ACTION = 1, CASE_FORM_OLD_TOOL = 2 } case_form;
 
-typedef struct {
+typedef struct case_span {
     uint32_t offset;
     uint32_t len;
 } case_span;
 
-typedef struct {
+typedef struct case_call {
     uint8_t credential;
     uint8_t form;
     uint8_t reserved[2];
@@ -56,20 +56,20 @@ typedef struct {
     case_span arguments;
 } case_call;
 
-typedef struct {
+typedef struct case_answer {
     uint32_t status;
     case_span service;
     case_span operation;
     case_span body;
 } case_answer;
 
-typedef struct {
+typedef struct case_capture {
     uint32_t slot;
     case_span before;
     case_span after;
 } case_capture;
 
-typedef struct {
+typedef struct case_step {
     uint32_t kind;
     uint32_t line;
     int64_t time;
@@ -80,7 +80,7 @@ typedef struct {
     case_capture capture;
 } case_step;
 
-typedef struct {
+typedef struct case_file {
     uint32_t step_count;
     uint32_t capture_count;
     uint32_t text_len;
@@ -91,7 +91,7 @@ typedef struct {
     char text[CASE_BYTES];
 } case_file;
 
-typedef struct {
+typedef struct case_values {
     uint32_t len[CASE_CAPTURES];
     char value[CASE_CAPTURES][CASE_CAPTURE_VALUE_MAX];
 } case_values;

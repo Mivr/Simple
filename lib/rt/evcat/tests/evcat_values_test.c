@@ -11,7 +11,7 @@
 
 enum { WIDE_FIXED = 24, WIDE_RECORD = 8, WIDE_RECORDS = 2, PAYLOAD_CAP = 64 };
 
-typedef struct {
+typedef struct wide_values {
     uint64_t big;
     uint32_t full;
     int16_t small;
@@ -20,7 +20,7 @@ typedef struct {
     uint32_t reserved;
 } wide_values;
 
-typedef struct {
+typedef struct wide_record {
     int32_t level;
     uint32_t reserved;
 } wide_record;

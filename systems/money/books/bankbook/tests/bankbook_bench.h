@@ -26,18 +26,18 @@ enum {
     BENCH_KIND_FEE = 2
 };
 
-typedef struct {
+typedef struct bench_record {
     uint16_t kind;
     uint32_t length;
     _Alignas(8) unsigned char bytes[BENCH_RECORD_BYTES];
 } bench_record;
 
-typedef struct {
+typedef struct bench_balance {
     int64_t opening_cents;
     int64_t closing_cents;
 } bench_balance;
 
-typedef struct {
+typedef struct bench_batch {
     books_submit_lines head;
     books_line_put lines[BOOKS_SUBMIT_LINES_MAX];
 } bench_batch;

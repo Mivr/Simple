@@ -12,7 +12,7 @@
 
 /* ---- transcript recorder (duplicated in each parser test file: tests have no shared header) ------------ */
 #define TR_CAP 16384u
-typedef struct {
+typedef struct tr_t {
     char b[TR_CAP];
     size_t n;
     char body[TR_CAP];
@@ -234,7 +234,7 @@ static bool want_kind(ctest_t *t, core_str_t *in, http_ev_kind_t k) {
 
 
 /* ---- table of valid messages ----------------------------------------------------------------------------- */
-typedef struct {
+typedef struct case_t {
     const char *in;
     size_t len;
     const char *want; /* transcript up to (excluding) the error line */

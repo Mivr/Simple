@@ -131,7 +131,7 @@ void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL
     call->long_bytes = lengths[selectors[13] % LENGTHS];
 }
 
-typedef struct {
+typedef struct model_writer {
     char *json;
     size_t capacity;
     size_t used;

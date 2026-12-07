@@ -13,7 +13,7 @@ enum {
     OUTSIDE_VENUE_MICROSECONDS = 1000000
 };
 
-typedef struct {
+typedef struct outside_venue_texts {
     uint16_t lengths[OUTSIDE_VENUE_TEXT_FIELDS];
     const unsigned char *bytes;
 } outside_venue_texts;

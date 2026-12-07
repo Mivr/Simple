@@ -8,7 +8,7 @@
 
 enum { INVOICES_ASK_MIME_TYPE_MAX = 255, INVOICES_ASK_FILE_KEYS = 6, INVOICES_ASK_WAITING_KEYS = 2 };
 
-typedef struct {
+typedef struct invoices_ask_file_query {
     core_str_t drive_id;
     core_str_t path;
     core_str_t digits;

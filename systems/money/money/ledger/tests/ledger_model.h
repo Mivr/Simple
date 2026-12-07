@@ -8,12 +8,12 @@
 
 enum { MODEL_VALID = 0 };
 
-typedef struct {
+typedef struct model_output {
     uint32_t count;
     bench_record record[BENCH_RECORDS];
 } model_output;
 
-typedef struct {
+typedef struct model_run {
     const money_ledger_shared_ledger *ledger;
     int64_t seconds;
     const unsigned char *tail;

@@ -7,7 +7,7 @@
 
 enum { HOUR = 3600, DOOR = 1, BAR = 2, COMPLETE = 2, SALE = 1, REFUND = 2, RECEIPTS = 1, TOTALS = 2 };
 
-typedef struct {
+typedef struct fixture_receipt {
     uint32_t receipt;
     uint8_t reg;
     uint8_t kind;

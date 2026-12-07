@@ -11,7 +11,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { HEADER_BYTES = 2, PRESET_BYTES = 10, PRESET_MAX = 8, PAYLOAD_CAP = 80 };
 
-typedef struct {
+typedef struct fuzz_case {
     counter_totals before;
     counter_totals model;
     uint32_t last_counter;

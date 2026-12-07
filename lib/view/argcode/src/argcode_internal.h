@@ -7,7 +7,7 @@
 
 typedef bool (*argcode_shape)(core_str_t code);
 
-typedef struct {
+typedef struct argcode_compacted {
     char bytes[ARGCODE_IBAN_MAX];
     size_t length;
 } argcode_compacted;

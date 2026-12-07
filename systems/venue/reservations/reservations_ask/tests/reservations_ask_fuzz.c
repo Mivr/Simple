@@ -21,7 +21,7 @@ static const uint32_t changes[] = {0, 1, 2, 255, 256, UINT32_MAX};
 static const unsigned events[EVENT_CHOICES] = {0x5f, 0x60, 0x63, 0x71, 0xa0};
 static const char internal_failure[] = "the reservations are not available";
 
-typedef struct {
+typedef struct delivered {
     uint32_t count;
     uint16_t kind;
     uint16_t reserved;
@@ -30,7 +30,7 @@ typedef struct {
     uint32_t spare;
 } delivered;
 
-typedef struct {
+typedef struct sending {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint8_t flags;

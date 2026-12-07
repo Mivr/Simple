@@ -4,7 +4,7 @@
 
 #include "lib/rt/evplan/src/evplan_internal.h"
 
-typedef struct {
+typedef struct evplan_use {
     const evplan_instance *instance;
     const ev_instance *decl;
     uint16_t kind;

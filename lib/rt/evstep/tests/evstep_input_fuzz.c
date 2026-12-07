@@ -24,7 +24,7 @@ enum {
     FLIP_MASK = 0x41
 };
 
-typedef struct {
+typedef struct fuzz_case {
     uint8_t mode;
     uint8_t offset;
     uint8_t seq;
@@ -33,18 +33,18 @@ typedef struct {
     uint32_t rest_bytes;
 } fuzz_case;
 
-typedef struct {
+typedef struct fuzz_outcome {
     evstep_rc results[FUZZ_STEPS];
     evstep_result steps[FUZZ_STEPS];
     uint32_t used;
 } fuzz_outcome;
 
-typedef struct {
+typedef struct fuzz_state {
     unsigned char *bytes;
     uint32_t count;
 } fuzz_state;
 
-typedef struct {
+typedef struct guard_model {
     fuzz_state states[MOST_STATES];
     uint32_t count;
     uint32_t first;
@@ -52,7 +52,7 @@ typedef struct {
     bool primed;
 } guard_model;
 
-typedef struct {
+typedef struct guard_call {
     bool fold;
     uint32_t where;
     const fuzz_state *owned;
@@ -60,7 +60,7 @@ typedef struct {
     uint32_t owned_bytes;
 } guard_call;
 
-typedef struct {
+typedef struct guard_write {
     unsigned char *place;
     bool state;
     ev_refusal expected;

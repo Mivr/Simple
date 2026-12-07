@@ -11,7 +11,7 @@
 
 enum { PAYLOAD_CAP = 512, ENTRIES = 13, SEEDS = 6, SEED_BYTES = 64, HEADER_BYTES = 3 };
 
-typedef struct {
+typedef struct payload_seed {
     uint8_t entry;
     uint8_t len;
     uint8_t bytes[SEED_BYTES];

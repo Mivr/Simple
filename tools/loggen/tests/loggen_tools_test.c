@@ -22,17 +22,17 @@
 
 enum { ROW_FILES = 15, FORM_BYTES = 80, FORMS_MAX = 128, TOOLS_MAX = 160, WRITE_TOOLS = 58, FILE_ROOM = LOGGEN_FILE_BYTES + 1, LINE_BYTES = 512 };
 
-typedef struct {
+typedef struct row_file {
     const unsigned char *bytes;
     const size_t *length;
 } row_file;
 
-typedef struct {
+typedef struct tool_row {
     char name[FORM_BYTES];
     unsigned flags;
 } tool_row;
 
-typedef struct {
+typedef struct action_row {
     char form[FORM_BYTES];
     char tool[FORM_BYTES];
 } action_row;

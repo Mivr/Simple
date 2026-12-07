@@ -10,7 +10,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { PRELUDE_MAX = 4, PRELUDE_BYTES = 8, OP_BYTES = 6, OPS_MAX = 24, SETS = 8, PICKS = 8, DELIVER_EVERY = 2 };
 
-typedef struct {
+typedef struct fuzz_row {
     uint8_t row_kind;
     uint16_t row;
 } fuzz_row;

@@ -18,17 +18,17 @@ enum { LARGE_GO = EV_SCOPE_KINDS, LARGE_BUMP };
 
 enum { LARGE_ACT_BUMP = 0, LARGE_ACT_WRITE_STATE, LARGE_ACT_HIGH = LARGE_ACT_WRITE_STATE };
 
-typedef struct {
+typedef struct large_go {
     uint32_t act;
     uint32_t position;
 } large_go;
 
-typedef struct {
+typedef struct large_bump {
     uint32_t position;
     uint32_t reserved;
 } large_bump;
 
-typedef struct {
+typedef struct large_table {
     unsigned char bytes[LARGE_STATE_BYTES];
 } large_table;
 

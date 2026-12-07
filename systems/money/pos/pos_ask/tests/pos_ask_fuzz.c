@@ -22,7 +22,7 @@ static const uint16_t fact_kinds[] = {POS_ITEM_SET,       POS_ITEM_NAMED,       
                                       POS_CATEGORY_GONE,  POS_CATEGORY_CHANGE_SET, POS_CATEGORY_APPLIED,
                                       POS_CATEGORY_FAILED, POS_CATEGORY_DROPPED};
 
-typedef struct {
+typedef struct delivered {
     uint32_t count;
     uint16_t kind;
     uint16_t reserved;
@@ -31,7 +31,7 @@ typedef struct {
     uint32_t spare;
 } delivered;
 
-typedef struct {
+typedef struct sending {
     const unsigned char *tail;
     uint32_t tail_bytes;
     bool through_kit;

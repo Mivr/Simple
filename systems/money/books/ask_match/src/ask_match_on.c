@@ -21,7 +21,7 @@ static const ask_match_tool ask_match_tools[ASK_MATCH_LAST_TOOL - ASK_MATCH_FIRS
 static const char ask_match_books_failure[] = "the bank books are not available.";
 static const char ask_match_matching_failure[] = "matching is not available yet.";
 
-typedef struct {
+typedef struct ask_match_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

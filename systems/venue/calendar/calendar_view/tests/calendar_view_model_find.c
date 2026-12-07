@@ -131,7 +131,7 @@ static void put_head(vm_result *out, const calendar_answered *answered, size_t t
     vm_text(out, ".\n");
 }
 
-typedef struct {
+typedef struct listing {
     const venue_calendar_entry **items;
     size_t total;
     size_t shown;

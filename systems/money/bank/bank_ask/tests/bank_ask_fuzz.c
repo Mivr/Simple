@@ -19,7 +19,7 @@ static const uint8_t lengths[] = {0, 14, 15, 22, 34, 35, UINT8_MAX};
 static const char internal_failure[] = "the bank tools are not available.";
 static const char bad_iban[] = "BG95EXMP12341012345679";
 
-typedef struct {
+typedef struct delivered {
     uint32_t count;
     uint16_t kind;
     uint16_t reserved;
@@ -28,7 +28,7 @@ typedef struct {
     uint32_t spare;
 } delivered;
 
-typedef struct {
+typedef struct sending {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint8_t flags;

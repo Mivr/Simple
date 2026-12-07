@@ -4,7 +4,7 @@
 
 #include "systems/outside/shared/outside_status/tests/outside_status_model.h"
 
-typedef struct {
+typedef struct model_verdict {
     bool succeeded;
     bool failed;
     uint8_t outcome;

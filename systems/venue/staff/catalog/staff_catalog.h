@@ -37,21 +37,21 @@ enum {
     STAFF_ANSWERED_RECORDS_BYTES = 64
 };
 
-typedef struct {
+typedef struct staff_default_line {
     uint8_t position;
     uint8_t count;
     int16_t start_offset;
     int16_t end_offset;
 } staff_default_line;
 
-typedef struct {
+typedef struct staff_request_line {
     uint8_t position;
     uint8_t count;
     int16_t start_offset;
     int16_t end_offset;
 } staff_request_line;
 
-typedef struct {
+typedef struct staff_schedule_row {
     int64_t start_utc;
     int64_t end_utc;
     uint32_t person;
@@ -62,7 +62,7 @@ typedef struct {
     uint32_t reserved_tail;
 } staff_schedule_row;
 
-typedef struct {
+typedef struct staff_put_position {
     call_request call;
     uint8_t position;
     uint8_t reserved_position[3];
@@ -70,14 +70,14 @@ typedef struct {
     char name[STAFF_NAME_BYTES];
 } staff_put_position;
 
-typedef struct {
+typedef struct staff_put_defaults {
     call_request call;
     uint8_t series[STAFF_ID_BYTES];
     uint16_t line_count;
     uint8_t reserved[6];
 } staff_put_defaults;
 
-typedef struct {
+typedef struct staff_put_shift {
     call_request call;
     uint8_t event[STAFF_ID_BYTES];
     uint32_t person;
@@ -92,7 +92,7 @@ typedef struct {
     uint8_t reserved[6];
 } staff_put_shift;
 
-typedef struct {
+typedef struct staff_shift_key {
     call_request call;
     uint8_t event[STAFF_ID_BYTES];
     uint8_t position;
@@ -100,7 +100,7 @@ typedef struct {
     uint8_t reserved[6];
 } staff_shift_key;
 
-typedef struct {
+typedef struct staff_put_contract {
     call_request call;
     uint16_t contract;
     uint8_t kind;
@@ -118,14 +118,14 @@ typedef struct {
     uint8_t reserved[7];
 } staff_put_contract;
 
-typedef struct {
+typedef struct staff_put_role {
     call_request call;
     uint8_t position;
     uint8_t role;
     uint8_t reserved[6];
 } staff_put_role;
 
-typedef struct {
+typedef struct staff_approve {
     call_request call;
     uint64_t hash;
     int32_t month_day;
@@ -136,20 +136,20 @@ typedef struct {
     uint8_t reserved;
 } staff_approve;
 
-typedef struct {
+typedef struct staff_position {
     uint8_t position;
     uint8_t reserved[3];
     int32_t pay_cents;
     char name[STAFF_NAME_BYTES];
 } staff_position;
 
-typedef struct {
+typedef struct staff_defaults {
     uint8_t series[STAFF_ID_BYTES];
     uint16_t line_count;
     uint8_t reserved[6];
 } staff_defaults;
 
-typedef struct {
+typedef struct staff_shift_row {
     uint8_t event[STAFF_ID_BYTES];
     uint8_t position;
     uint8_t slot;
@@ -161,14 +161,14 @@ typedef struct {
     int32_t pay_cents;
 } staff_shift_row;
 
-typedef struct {
+typedef struct staff_row_drop {
     uint8_t event[STAFF_ID_BYTES];
     uint8_t position;
     uint8_t slot;
     uint8_t reserved[6];
 } staff_row_drop;
 
-typedef struct {
+typedef struct staff_note {
     uint8_t event[STAFF_ID_BYTES];
     uint8_t position;
     uint8_t slot;
@@ -176,14 +176,14 @@ typedef struct {
     uint32_t reserved;
 } staff_note;
 
-typedef struct {
+typedef struct staff_frozen {
     uint8_t event[STAFF_ID_BYTES];
     uint8_t series[STAFF_ID_BYTES];
     int64_t start_utc;
     int64_t end_utc;
 } staff_frozen;
 
-typedef struct {
+typedef struct staff_shift_refusal {
     uint8_t subject[STAFF_ID_BYTES];
     uint16_t command;
     uint8_t reason;
@@ -194,7 +194,7 @@ typedef struct {
     uint32_t reserved_tail;
 } staff_shift_refusal;
 
-typedef struct {
+typedef struct staff_contract {
     uint16_t contract;
     uint8_t kind;
     uint8_t reference_months;
@@ -211,13 +211,13 @@ typedef struct {
     uint8_t reserved[7];
 } staff_contract;
 
-typedef struct {
+typedef struct staff_role {
     uint8_t position;
     uint8_t role;
     uint8_t reserved[6];
 } staff_role;
 
-typedef struct {
+typedef struct staff_approval {
     uint64_t hash;
     int32_t month_day;
     uint32_t person;
@@ -227,13 +227,13 @@ typedef struct {
     uint8_t reserved[7];
 } staff_approval;
 
-typedef struct {
+typedef struct staff_planned {
     int32_t month_day;
     uint16_t index;
     uint16_t row_count;
 } staff_planned;
 
-typedef struct {
+typedef struct staff_contract_refusal {
     uint32_t subject;
     uint16_t command;
     uint8_t reason;
@@ -242,13 +242,13 @@ typedef struct {
     uint32_t reserved_tail;
 } staff_contract_refusal;
 
-typedef struct {
+typedef struct staff_raise_refusal {
     uint16_t kind;
     uint8_t reserved[6];
     uint8_t subject[STAFF_ID_BYTES];
 } staff_raise_refusal;
 
-typedef struct {
+typedef struct staff_answered_shifts {
     call_request call;
     uint8_t event[STAFF_ID_BYTES];
     uint8_t series[STAFF_ID_BYTES];
@@ -268,7 +268,7 @@ typedef struct {
     uint8_t reserved[3];
 } staff_answered_shifts;
 
-typedef struct {
+typedef struct staff_answered_report {
     call_request call;
     int32_t from_day;
     int32_t to_day;
@@ -279,7 +279,7 @@ typedef struct {
     uint8_t reserved[5];
 } staff_answered_report;
 
-typedef struct {
+typedef struct staff_answered_records {
     call_request call;
     uint32_t person;
     int32_t month_day;

@@ -54,7 +54,7 @@ static mbox_rc_t post(unsigned lane, uint64_t seq) {
 }
 
 /* Hook payloads: what "another thread" does while the taker waits. */
-typedef struct {
+typedef struct act_t {
     unsigned lane[8];
     uint64_t seq[8];
     unsigned n;

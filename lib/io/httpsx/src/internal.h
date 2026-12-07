@@ -11,14 +11,14 @@
 #include "lib/io/httpsx/httpsx.h"
 #include "lib/io/tls_stream/tls_stream.h"
 
-typedef struct {
+typedef struct httpsx_memo_t {
     char host[HTTPSX_HOST_MAX];
     size_t host_len;
     pnet_addr_t addr;
     uint64_t last_use;
 } httpsx_memo_t;
 
-typedef struct {
+typedef struct httpsx_obj_t {
     uint32_t magic;
     httpsx_config_t cfg;
     tls_stream_t tls;

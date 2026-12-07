@@ -9,21 +9,21 @@
 typedef args_rc (*kit_amount_reader)(args_reader *reader, const args_field *field, int64_t *value);
 typedef args_rc (*kit_small_reader)(args_reader *reader, const args_field *field, uint16_t *value);
 
-typedef struct {
+typedef struct kit_row {
     const char *json;
     args_rc result;
     const char *text;
     int64_t value;
 } kit_row;
 
-typedef struct {
+typedef struct kit_amount_table {
     kit_amount_reader read;
     const args_field *field;
     const kit_row *rows;
     size_t count;
 } kit_amount_table;
 
-typedef struct {
+typedef struct kit_small_table {
     kit_small_reader read;
     const args_field *field;
     const kit_row *rows;

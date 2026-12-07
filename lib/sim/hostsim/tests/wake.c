@@ -24,13 +24,13 @@ enum {
     WAKE_TABLE_INSTANCES = 8
 };
 
-typedef struct {
+typedef struct wake_desk {
     endpoints_state table;
     signin_store keys;
     uint64_t ticks;
 } wake_desk;
 
-typedef struct {
+typedef struct wake_room {
     evplan_kind kinds[WAKE_TABLE_KINDS];
     evplan_ref refs[WAKE_TABLE_REFS];
     evplan_instance instances[WAKE_TABLE_INSTANCES];

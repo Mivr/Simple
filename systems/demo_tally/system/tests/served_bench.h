@@ -16,7 +16,7 @@ enum {
     SERVED_BENCH_ROUTES = 2
 };
 
-typedef struct {
+typedef struct served_bench {
     ev_system front;
     ev_subsystem front_subsystem;
     const ev_system *systems[2];

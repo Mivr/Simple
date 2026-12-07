@@ -7,7 +7,7 @@
 
 #include "tools/convert/frame/convert.h"
 
-typedef struct {
+typedef struct fuzz_seen {
     uint64_t text_bytes;
     uint64_t amounts;
     uint64_t requests;

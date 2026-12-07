@@ -10,7 +10,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { STORED_MAX = 12, STEP_MAX = 4, KIND_AT = 16, LENGTHS_AT = 18, LIST_CAP = 8 };
 
-typedef struct {
+typedef struct model {
     bool present[FUZZ_IDS];
     uint8_t state[FUZZ_CHANGES];
     uint8_t kind[FUZZ_CHANGES];

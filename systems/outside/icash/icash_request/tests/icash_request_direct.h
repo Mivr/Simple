@@ -8,13 +8,13 @@
 
 enum { DIRECT_GO_SEQ = 900, DIRECT_OUT_BYTES = 65536, DIRECT_OUTPUTS = 4 };
 
-typedef struct {
+typedef struct direct_setup {
     uint32_t scratch_bytes;
     uint8_t reads;
     bool no_room;
 } direct_setup;
 
-typedef struct {
+typedef struct direct_output {
     uint16_t kind;
     uint32_t length;
     const unsigned char *payload;

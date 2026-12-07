@@ -8,14 +8,14 @@
  * ids[T] (sorted), fstart[T], rstart[T], fcnt[T], rcnt[T], fent[FE], rent[RE]. FE and RE are the sums of the `in`
  * list lengths (an upper bound; duplicates are stored once). Total bytes are rounded up to a multiple of 8. */
 
-typedef struct {
+typedef struct ix_hdr_t {
     uint16_t n_types;
     uint16_t n_fent;
     uint16_t n_rent;
     uint16_t unused_[5]; /* never written: the header is 16 bytes, the index is never smaller */
 } ix_hdr_t;
 
-typedef struct {
+typedef struct ix_off_t {
     size_t rstart, fcnt, rcnt, fent, rent, words;
 } ix_off_t;
 
@@ -85,7 +85,7 @@ static void sort_ids(const rx_wiring_t *w, uint16_t *ids) {
 }
 
 /* One side of the index (folds or reactors): the sorted ids, and its start/count/entry arrays. */
-typedef struct {
+typedef struct ix_side_t {
     const uint16_t *ids;
     uint16_t n;
     uint16_t *start;

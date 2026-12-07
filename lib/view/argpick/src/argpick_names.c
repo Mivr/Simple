@@ -1,6 +1,6 @@
 #include "lib/view/argpick/src/argpick_internal.h"
 
-typedef struct {
+typedef struct list_walk {
     args_reader *reader;
     const args_field *field;
     argpick_list *list;

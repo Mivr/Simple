@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/venue/staff/view_shifts/tests/view_shifts_bench.h"
 
-typedef struct {
+typedef struct reason_row {
     uint8_t reason;
     const char *text;
 } reason_row;

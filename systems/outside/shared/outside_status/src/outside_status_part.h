@@ -9,7 +9,7 @@
 
 enum { OUTSIDE_STATUS_MICROSECONDS = 1000000 };
 
-typedef struct {
+typedef struct outside_status_verdict {
     bool succeeded;
     bool failed;
     uint8_t outcome;

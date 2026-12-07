@@ -9,7 +9,7 @@
 
 enum { MODEL_ROWS_MAX = 900, MODEL_TEXTS = 4, FUZZ_OUTPUTS = 80, FUZZ_RECORD_BYTES = 160 };
 
-typedef struct {
+typedef struct fuzz_output {
     ev_head head;
     _Alignas(8) unsigned char payload[FUZZ_RECORD_BYTES];
 } fuzz_output;
@@ -18,7 +18,7 @@ enum { MODEL_VALID, MODEL_BAD_ID, MODEL_NOT_OBJECT, MODEL_NO_WALLET, MODEL_REPEA
 
 enum { MODEL_ENVELOPE_GOOD, MODEL_ENVELOPE_CUT, MODEL_ENVELOPE_OBJECT, MODEL_ENVELOPES };
 
-typedef struct {
+typedef struct model_row {
     uint8_t shape;
     uint8_t text;
     uint8_t wallet;
@@ -26,7 +26,7 @@ typedef struct {
     uint32_t number;
 } model_row;
 
-typedef struct {
+typedef struct model_page {
     model_row rows[MODEL_ROWS_MAX];
     uint32_t starts[MODEL_ROWS_MAX];
     uint32_t count;
@@ -34,7 +34,7 @@ typedef struct {
     bool blob;
 } model_page;
 
-typedef struct {
+typedef struct model_result {
     uint8_t outcome;
     uint32_t commands;
     uint32_t put_count;

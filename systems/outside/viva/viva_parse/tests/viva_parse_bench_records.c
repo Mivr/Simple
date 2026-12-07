@@ -4,7 +4,7 @@
 
 enum { BENCH_LOG_BYTES = 8388608, BENCH_WALK_TICKS = VIVA_PARSE_SLICES_MAX + 4 };
 
-typedef struct {
+typedef struct taken {
     uint16_t kind;
     uint32_t length;
     uint32_t offset;

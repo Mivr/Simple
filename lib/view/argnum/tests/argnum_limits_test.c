@@ -7,7 +7,7 @@
 
 enum { READERS = 5, SPELLING_BYTES = 512, LONG_DIGITS = 400 };
 
-typedef struct {
+typedef struct reader_digits {
     kit_amount_reader read;
     size_t unit_digits;
 } reader_digits;

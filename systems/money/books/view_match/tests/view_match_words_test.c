@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/books/view_match/tests/view_match_bench.h"
 
-typedef struct {
+typedef struct words_row {
     uint8_t refusal;
     uint8_t item_kind;
     uint8_t reason;

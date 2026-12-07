@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/venue/reservations/reservations_ask/tests/reservations_ask_bench.h"
 
-typedef struct {
+typedef struct arg_case {
     uint16_t tool;
     const char *args;
     const char *answer;
@@ -125,7 +125,7 @@ static const char *text_call(char *json, uint16_t tool, const char *key, size_t 
     return json;
 }
 
-typedef struct {
+typedef struct text_limit {
     uint16_t tool;
     const char *key;
     size_t limit;

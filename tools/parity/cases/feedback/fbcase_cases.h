@@ -15,7 +15,7 @@ typedef enum { FBCASE_FROM_FILE = 1, FBCASE_FROM_SWEEP = 2 } fbcase_origin;
 
 typedef enum { FBCASE_COMPARE_STEPS = 1, FBCASE_COMPARE_TOOLS_LIST = 2 } fbcase_compare;
 
-typedef struct {
+typedef struct fbcase_def {
     const char *group;
     fbcase_seed seed;
     fbcase_origin origin;

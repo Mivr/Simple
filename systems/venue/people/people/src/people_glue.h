@@ -12,12 +12,12 @@
 #include "systems/venue/people/people/people.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 
-typedef struct {
+typedef struct people_texts {
     core_str_t first;
     core_str_t second;
 } people_texts;
 
-typedef struct {
+typedef struct people_request {
     const call_request *call;
     core_str_t text;
     uint8_t kind;
@@ -25,7 +25,7 @@ typedef struct {
     uint8_t email_given;
 } people_request;
 
-typedef struct {
+typedef struct people_problem {
     uint32_t person;
     uint32_t holder;
     uint8_t reason;

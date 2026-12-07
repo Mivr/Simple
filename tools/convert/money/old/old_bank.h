@@ -41,7 +41,7 @@ enum {
     OLD_PAYREQ_REJECTED = 0x0C54
 };
 
-typedef struct {
+typedef struct old_cardpay_sale_t {
     uint8_t sale_id[OLD_BANK_ID_BYTES];
     int64_t ins_utc;
     int32_t night;
@@ -55,11 +55,11 @@ typedef struct {
     uint8_t reserved;
 } old_cardpay_sale_t;
 
-typedef struct {
+typedef struct old_cardpay_taken_up_to_t {
     int64_t up_to_utc;
 } old_cardpay_taken_up_to_t;
 
-typedef struct {
+typedef struct old_cardpay_rejected_t {
     uint8_t sale[OLD_BANK_ID_BYTES];
     int32_t night;
     uint16_t command;
@@ -67,7 +67,7 @@ typedef struct {
     uint8_t reserved;
 } old_cardpay_rejected_t;
 
-typedef struct {
+typedef struct old_wallet_balance_t {
     uint64_t wallet;
     int64_t amount_cents;
     int64_t available_cents;
@@ -78,7 +78,7 @@ typedef struct {
     uint8_t reserved[5];
 } old_wallet_balance_t;
 
-typedef struct {
+typedef struct old_wallet_beneficiary_t {
     uint8_t account[OLD_BANK_ID_BYTES];
     uint8_t prev_account[OLD_BANK_ID_BYTES];
     char iban[OLD_BANK_IBAN_BYTES];
@@ -88,7 +88,7 @@ typedef struct {
     uint8_t reserved[2];
 } old_wallet_beneficiary_t;
 
-typedef struct {
+typedef struct old_wallet_name_t {
     uint8_t account[OLD_BANK_ID_BYTES];
     uint8_t field;
     uint8_t flags;
@@ -97,7 +97,7 @@ typedef struct {
     char text[OLD_BANK_NAME_BYTES];
 } old_wallet_name_t;
 
-typedef struct {
+typedef struct old_wallet_txn_t {
     uint8_t txn_id[OLD_BANK_ID_BYTES];
     int64_t created_utc;
     int64_t amount_cents;
@@ -109,7 +109,7 @@ typedef struct {
     char text[OLD_BANK_TXN_TEXT_BYTES];
 } old_wallet_txn_t;
 
-typedef struct {
+typedef struct old_wallet_rejected_t {
     uint8_t record[OLD_BANK_ID_BYTES];
     uint16_t command;
     uint8_t reason;
@@ -117,7 +117,7 @@ typedef struct {
     uint32_t reserved2;
 } old_wallet_rejected_t;
 
-typedef struct {
+typedef struct old_payreq_request_t {
     uint32_t request;
     uint32_t requested_by;
     int64_t requested_utc;
@@ -130,7 +130,7 @@ typedef struct {
     uint8_t reserved2[10];
 } old_payreq_request_t;
 
-typedef struct {
+typedef struct old_payreq_paid_t {
     uint32_t request;
     uint32_t marked_by;
     int64_t marked_utc;
@@ -140,13 +140,13 @@ typedef struct {
     uint8_t txn[OLD_BANK_ID_BYTES];
 } old_payreq_paid_t;
 
-typedef struct {
+typedef struct old_payreq_cancel_t {
     uint32_t request;
     uint32_t cancelled_by;
     int64_t cancelled_utc;
 } old_payreq_cancel_t;
 
-typedef struct {
+typedef struct old_payreq_rejected_t {
     uint32_t request;
     uint16_t command;
     uint8_t reason;

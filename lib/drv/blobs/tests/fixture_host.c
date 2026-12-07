@@ -22,7 +22,7 @@ enum {
     CLOCK_START_MS = 5000
 };
 
-typedef struct {
+typedef struct host_room {
     evplan_kind kinds[TABLE_KINDS];
     evplan_ref refs[TABLE_REFS];
     evplan_instance instances[TABLE_INSTANCES];
@@ -48,7 +48,7 @@ static rawfile_guard guard;
 static bool lock_taken;
 static uint64_t delivery_seq;
 
-typedef struct {
+typedef struct host_saved {
     evhost host;
     fx_outlet_count outlets;
     simfs_t files;

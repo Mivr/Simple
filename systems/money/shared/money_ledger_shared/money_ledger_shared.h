@@ -78,7 +78,7 @@ enum {
     LEDGER_SHARED_TEXT_NOT_HELD = 3
 };
 
-typedef struct {
+typedef struct money_ledger_shared_record {
     int32_t night;
     int32_t amount_cents;
     uint32_t recorded_by;
@@ -92,7 +92,7 @@ typedef struct {
     uint8_t reserved[3];
 } money_ledger_shared_record;
 
-typedef struct {
+typedef struct money_ledger_shared_void {
     uint32_t entry;
     uint32_t voided_by;
     int64_t voided_utc;
@@ -101,7 +101,7 @@ typedef struct {
     uint8_t reserved[3];
 } money_ledger_shared_void;
 
-typedef struct {
+typedef struct money_ledger_shared_count {
     uint32_t count;
     int32_t night;
     int32_t counted_cents;
@@ -118,14 +118,14 @@ typedef struct {
     uint8_t reserved[6];
 } money_ledger_shared_count;
 
-typedef struct {
+typedef struct money_ledger_shared_text {
     uint32_t offset;
     uint16_t note_len;
     uint8_t counterparty_len;
     uint8_t state;
 } money_ledger_shared_text;
 
-typedef struct {
+typedef struct money_ledger_shared_ledger {
     money_ledger_shared_record entries[LEDGER_SHARED_ENTRIES_CAP];
     money_ledger_shared_count counts[LEDGER_SHARED_COUNTS_CAP];
     money_ledger_shared_void voids[LEDGER_SHARED_VOIDS_CAP];
@@ -143,11 +143,11 @@ typedef struct {
     uint8_t pool[LEDGER_SHARED_TEXT_POOL];
 } money_ledger_shared_ledger;
 
-typedef struct {
+typedef struct money_ledger_shared_state {
     money_ledger_shared_ledger ledger;
 } money_ledger_shared_state;
 
-typedef struct {
+typedef struct money_ledger_shared_view {
     uint32_t entry;
     uint32_t count;
     int32_t night;
@@ -155,7 +155,7 @@ typedef struct {
     int64_t balance_cents;
 } money_ledger_shared_view;
 
-typedef struct {
+typedef struct money_ledger_shared_count_view {
     uint32_t count;
     uint32_t previous;
     int64_t book_cents;
@@ -166,7 +166,7 @@ typedef struct {
     uint32_t since_voided;
 } money_ledger_shared_count_view;
 
-typedef struct {
+typedef struct money_ledger_shared_filter {
     int32_t from_night;
     int32_t to_night;
     uint16_t kinds;
@@ -176,7 +176,7 @@ typedef struct {
     uint8_t reserved[2];
 } money_ledger_shared_filter;
 
-typedef struct {
+typedef struct money_ledger_shared_totals {
     int32_t from_night;
     int32_t to_night;
     int64_t opening_cents;
@@ -195,18 +195,18 @@ typedef struct {
     uint32_t reserved2;
 } money_ledger_shared_totals;
 
-typedef struct {
+typedef struct money_ledger_shared_page {
     size_t skip;
     size_t cap;
     size_t matched;
 } money_ledger_shared_page;
 
-typedef struct {
+typedef struct money_ledger_shared_range {
     int32_t from_night;
     int32_t to_night;
 } money_ledger_shared_range;
 
-typedef struct {
+typedef struct money_ledger_shared_space {
     uint32_t entries_free;
     uint32_t counts_free;
     uint32_t voids_free;

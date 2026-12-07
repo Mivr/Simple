@@ -28,7 +28,7 @@ static bench_book direct_book;
 static _Alignas(8) unsigned char folded[FOLD_CAP];
 static bool opened;
 
-void fuzz_require(bool holds) {
+void labour_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
@@ -153,14 +153,14 @@ static bool base_world(void) {
 
 static const void *kit_state(const char *selector) {
     uint32_t bytes = 0;
-    const void *found = evtest_state(&bench_kit()->bench, selector, &bytes);
-    fuzz_require(found != NULL);
+    const void *found = evtest_state(&labour_bench_kit()->bench, selector, &bytes);
+    labour_fuzz_require(found != NULL);
     return found;
 }
 
 static void open_once(void) {
     if (opened) return;
-    fuzz_require(base_world());
+    labour_fuzz_require(base_world());
     memcpy(&base_book, kit_state("staff.contracts"), sizeof base_book);
     memcpy(&base_roster.roster, kit_state("staff.roster"), sizeof base_roster.roster);
     memcpy(&base_calendar, kit_state("venue.calendar"), sizeof base_calendar);
@@ -168,7 +168,7 @@ static void open_once(void) {
     opened = true;
 }
 
-void fuzz_prepare(const uint8_t *data) {
+void labour_fuzz_prepare(const uint8_t *data) {
     uint64_t state = 0;
     uint8_t stored = (uint8_t)(data[15] % (STORED_MAX + 1u));
     memcpy(&state, data + 24, sizeof state);
@@ -181,22 +181,22 @@ void fuzz_prepare(const uint8_t *data) {
 }
 
 static void kit_ready(void) {
-    evtest_kit *kit = bench_kit();
-    if (evtest_kit_spoiled(kit)) fuzz_require(bench_open());
+    evtest_kit *kit = labour_bench_kit();
+    if (evtest_kit_spoiled(kit)) labour_fuzz_require(labour_bench_open());
     kit->journal_used = 0;
     kit->bench.next_seq = 1;
-    fuzz_require(evtest_kit_preset(kit, "staff.contracts", &book_work, sizeof book_work) == EVTEST_OK);
-    fuzz_require(evtest_kit_preset(kit, "staff.roster", &roster_work.roster, sizeof roster_work.roster) == EVTEST_OK);
-    fuzz_require(evtest_kit_preset(kit, "venue.calendar", &calendar_work, sizeof calendar_work) == EVTEST_OK);
-    fuzz_require(evtest_kit_preset(kit, "venue.people", &people_work, sizeof people_work) == EVTEST_OK);
+    labour_fuzz_require(evtest_kit_preset(kit, "staff.contracts", &book_work, sizeof book_work) == EVTEST_OK);
+    labour_fuzz_require(evtest_kit_preset(kit, "staff.roster", &roster_work.roster, sizeof roster_work.roster) == EVTEST_OK);
+    labour_fuzz_require(evtest_kit_preset(kit, "venue.calendar", &calendar_work, sizeof calendar_work) == EVTEST_OK);
+    labour_fuzz_require(evtest_kit_preset(kit, "venue.people", &people_work, sizeof people_work) == EVTEST_OK);
 }
 
 static bool through_kit(const call_request *call, const fuzz_sending *send, fuzz_delivered *seen) {
     kit_ready();
     bench_set_time_us(send->time_us);
-    if (bench_send(call, send->tail, send->tail_bytes, (send->flags & 2u) != 0u) != EVTEST_OK) return false;
-    seen->count = bench_outputs();
-    if (seen->count > 0u) fuzz_require(bench_output(0, &seen->kind, &seen->payload, &seen->bytes));
+    if (labour_bench_send(call, send->tail, send->tail_bytes, (send->flags & 2u) != 0u) != EVTEST_OK) return false;
+    seen->count = labour_bench_outputs();
+    if (seen->count > 0u) labour_fuzz_require(labour_bench_output(0, &seen->kind, &seen->payload, &seen->bytes));
     return true;
 }
 
@@ -205,8 +205,8 @@ static void directly(const call_request *call, const fuzz_sending *send, fuzz_de
                                .scratch_bytes = sizeof(ask_labour_scratch), .book = &book_work,
                                .roster = &roster_work.roster, .calendar = &calendar_work, .people = &people_work};
     direct_book.without_state = false;
-    bench_direct(&scene, call, &direct_book);
-    fuzz_require(direct_book.commits == direct_book.reserves);
+    labour_bench_direct(&scene, call, &direct_book);
+    labour_fuzz_require(direct_book.commits == direct_book.reserves);
     seen->count = direct_book.commits;
     seen->kind = direct_book.reserved_kind;
     seen->payload = direct_book.bytes;
@@ -217,7 +217,7 @@ const contracts_book *fuzz_book(void) {
     return &book_work;
 }
 
-bool fuzz_deliver(const call_request *call, const fuzz_sending *send, fuzz_delivered *seen) {
+bool labour_fuzz_deliver(const call_request *call, const fuzz_sending *send, fuzz_delivered *seen) {
     memset(seen, 0, sizeof *seen);
     if ((send->flags & KIT_SHARE) == 0u) return through_kit(call, send, seen);
     directly(call, send, seen);

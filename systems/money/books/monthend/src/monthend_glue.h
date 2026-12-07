@@ -9,7 +9,7 @@
 
 enum { MONTHEND_US_PER_SECOND = 1000000 };
 
-typedef struct {
+typedef struct monthend_asked {
     const call_request *call;
     uint16_t request;
     uint16_t answer_kind;

@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/pos/pos_ask/tests/pos_ask_bench.h"
 
-typedef struct {
+typedef struct arg_case {
     uint16_t tool;
     const char *args;
     const char *answer;

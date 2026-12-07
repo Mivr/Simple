@@ -13,7 +13,7 @@ typedef args_rc (*code_reader)(args_reader *reader, const args_field *field, cor
 
 typedef enum { VALUE_RAW = 0, VALUE_COMPACT, VALUE_CHECKED_IBAN, VALUE_CHECKED_EIK } value_kind;
 
-typedef struct {
+typedef struct fuzz_rule {
     code_reader read;
     args_field field;
     value_kind kind;

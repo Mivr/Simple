@@ -15,13 +15,13 @@ enum {
     ENTRY_TICK = ACT_HIGH + 1
 };
 
-typedef struct {
+typedef struct fuzz_bytes {
     const uint8_t *data;
     size_t size;
     size_t position;
 } fuzz_bytes;
 
-typedef struct {
+typedef struct model_binding {
     uint32_t due;
     uint32_t last;
     uint32_t asked;
@@ -31,18 +31,18 @@ typedef struct {
     uint64_t sum;
 } model_binding;
 
-typedef struct {
+typedef struct model_entry {
     uint32_t act;
     uint32_t after;
     uint16_t binding;
 } model_entry;
 
-typedef struct {
+typedef struct model_inbox {
     model_entry entries[KIT_INBOX_INPUTS];
     uint32_t count;
 } model_inbox;
 
-typedef struct {
+typedef struct model_outlet {
     uint32_t act;
     uint32_t after;
     uint32_t from;
@@ -50,7 +50,7 @@ typedef struct {
     uint16_t system;
 } model_outlet;
 
-typedef struct {
+typedef struct model_group {
     model_outlet outlets[KIT_GROUP_STEPS];
     uint32_t count;
     uint32_t steps;
@@ -58,7 +58,7 @@ typedef struct {
     bool refused;
 } model_group;
 
-typedef struct {
+typedef struct fuzz_model {
     model_binding bindings[KIT_BINDINGS];
     model_inbox inboxes[KIT_SYSTEMS];
     uint64_t origin;

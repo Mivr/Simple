@@ -7,7 +7,7 @@
 
 #include "tools/dump/old/dump_old.h"
 
-typedef struct {
+typedef struct dump_old_walk {
     const void *base;
     size_t stride;
     size_t count;

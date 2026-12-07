@@ -21,7 +21,7 @@ enum {
     NOISE_BYTES = 4096
 };
 
-typedef struct {
+typedef struct reader {
     const uint8_t *data;
     size_t size;
     size_t place;

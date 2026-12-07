@@ -4,12 +4,12 @@
 
 #include "lib/rt/evplan/src/evplan_internal.h"
 
-typedef struct {
+typedef struct evplan_span {
     uintptr_t start;
     uintptr_t end;
 } evplan_span;
 
-typedef struct {
+typedef struct evplan_holder {
     evplan_seat seat;
     uint16_t number;
     evplan_span span;
@@ -41,7 +41,7 @@ static uint64_t overlap(const evplan_span *left, const evplan_span *right) {
     return end > start ? (uint64_t)(end - start) : 0;
 }
 
-typedef struct {
+typedef struct evplan_clash {
     const evplan_holder *later;
     const evplan_holder *earlier;
     uint64_t bytes;

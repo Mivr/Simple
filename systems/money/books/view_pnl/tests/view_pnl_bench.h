@@ -22,7 +22,7 @@ enum {
 
 extern const char vp_not_available[];
 
-typedef struct {
+typedef struct vp_capture {
     unsigned char bytes[VP_CAPTURE_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -31,14 +31,14 @@ typedef struct {
     uint32_t commits;
 } vp_capture;
 
-typedef struct {
+typedef struct vp_direct {
     const unsigned char *tail;
     uint32_t tail_bytes;
     bool without_scratch;
     bool without[VP_READS];
 } vp_direct;
 
-typedef struct {
+typedef struct vp_invoice_seed {
     uint8_t kind;
     uint16_t currency;
     int32_t net_cents;
@@ -49,7 +49,7 @@ typedef struct {
     const char *supplier;
 } vp_invoice_seed;
 
-typedef struct {
+typedef struct vp_report_seed {
     uint8_t device;
     uint8_t kind;
     uint8_t source;

@@ -6,7 +6,7 @@
 
 enum { SYNC_ASK_ARENA_BYTES = 262144, SYNC_ASK_TEXT_BYTES = SYNC_ANSWERED_TEXT_MAX, SYNC_ASK_SYSTEMS = 4 };
 
-typedef struct {
+typedef struct sync_ask_scratch {
     _Alignas(16) unsigned char arena[SYNC_ASK_ARENA_BYTES];
     char text[SYNC_ASK_TEXT_BYTES];
 } sync_ask_scratch;

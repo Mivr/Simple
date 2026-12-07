@@ -15,7 +15,7 @@
 #include "systems/money/shared/money_ledger_shared/money_ledger_shared.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 
-typedef struct {
+typedef struct view_list_subject {
     const invoices_answered_list *answered;
     invoices_lines_world world;
     view_list_scratch *scratch;
@@ -23,13 +23,13 @@ typedef struct {
     core_str_t supplier;
 } view_list_subject;
 
-typedef struct {
+typedef struct view_list_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];
 } view_list_plan;
 
-typedef struct {
+typedef struct view_list_totals {
     int64_t euro_cents;
     uint32_t invoices;
     uint32_t other;
@@ -40,7 +40,7 @@ typedef struct {
     uint8_t reserved[7];
 } view_list_totals;
 
-typedef struct {
+typedef struct view_list_filter {
     uint8_t status;
     int32_t from_day;
     int32_t to_day;

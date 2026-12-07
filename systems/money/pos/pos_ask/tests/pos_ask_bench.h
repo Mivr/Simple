@@ -23,7 +23,7 @@ enum {
     ASK_BENCH_UNIT = 1
 };
 
-typedef struct {
+typedef struct ask_bench_book {
     unsigned char bytes[ASK_BENCH_RECORD_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -33,13 +33,13 @@ typedef struct {
     bool without_state;
 } ask_bench_book;
 
-typedef struct {
+typedef struct ask_bench_request {
     uint16_t kind;
     const void *fixed;
     uint32_t bytes;
 } ask_bench_request;
 
-typedef struct {
+typedef struct ask_bench_scene {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;

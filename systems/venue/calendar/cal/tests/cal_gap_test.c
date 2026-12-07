@@ -23,7 +23,7 @@ static bool removed_in_order(uint16_t kind, unsigned first, unsigned count) {
     return true;
 }
 
-typedef struct {
+typedef struct removal {
     unsigned first;
     unsigned count;
 } removal;

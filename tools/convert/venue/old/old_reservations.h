@@ -28,7 +28,7 @@ enum {
     OLD_RESV_REJECTED = 0x044A
 };
 
-typedef struct {
+typedef struct old_resv_core_t {
     uint8_t identity[OLD_RESV_ID_BYTES];
     uint8_t event[OLD_RESV_ID_BYTES];
     char table[OLD_RESV_TABLE_BYTES];
@@ -42,23 +42,23 @@ typedef struct {
     uint8_t reserved;
 } old_resv_core_t;
 
-typedef struct {
+typedef struct old_resv_cancelled_t {
     uint8_t identity[OLD_RESV_ID_BYTES];
     int64_t cancelled_utc;
 } old_resv_cancelled_t;
 
-typedef struct {
+typedef struct old_resv_id_t {
     uint8_t identity[OLD_RESV_ID_BYTES];
 } old_resv_id_t;
 
-typedef struct {
+typedef struct old_resv_outside_t {
     uint8_t identity[OLD_RESV_ID_BYTES];
     int64_t updated_utc;
     uint8_t fields;
     uint8_t reserved[7];
 } old_resv_outside_t;
 
-typedef struct {
+typedef struct old_resv_request_t {
     uint8_t resv[OLD_RESV_ID_BYTES];
     uint8_t event[OLD_RESV_ID_BYTES];
     char table[OLD_RESV_TABLE_BYTES];
@@ -73,7 +73,7 @@ typedef struct {
     char lang[2];
 } old_resv_request_t;
 
-typedef struct {
+typedef struct old_resv_outcome_t {
     uint32_t change;
     uint8_t kind;
     uint8_t fields;
@@ -83,12 +83,12 @@ typedef struct {
     char reason[OLD_RESV_REASON_BYTES];
 } old_resv_outcome_t;
 
-typedef struct {
+typedef struct old_resv_change_id_t {
     uint32_t change;
     uint32_t reserved;
 } old_resv_change_id_t;
 
-typedef struct {
+typedef struct old_resv_rejected_t {
     uint8_t identity[OLD_RESV_ID_BYTES];
     uint32_t change;
     uint16_t command;
@@ -96,7 +96,7 @@ typedef struct {
     uint8_t field;
 } old_resv_rejected_t;
 
-typedef struct {
+typedef struct old_resv_part_t {
     uint8_t owner[OLD_RESV_ID_BYTES];
     uint8_t field;
     uint8_t part;

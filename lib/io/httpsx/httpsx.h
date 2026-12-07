@@ -32,7 +32,7 @@ typedef enum {
     HTTPSX_E_REQUEST
 } httpsx_rc_t;
 
-typedef struct {
+typedef struct httpsx_request_t {
     core_str_t method;
     core_str_t host;
     core_str_t path;
@@ -41,13 +41,13 @@ typedef struct {
     core_str_t body;
 } httpsx_request_t;
 
-typedef struct {
+typedef struct httpsx_response_t {
     uint16_t status;
     size_t body_len;
     uint32_t retry_after_s;
 } httpsx_response_t;
 
-typedef struct {
+typedef struct httpsx_config_t {
     const pnet_sys_t *net;
     void *net_ctx;
     ports_clock_t clock;
@@ -62,7 +62,7 @@ typedef struct {
     size_t in_cap;
 } httpsx_config_t;
 
-typedef struct {
+typedef struct httpsx_t {
     union {
         max_align_t align;
         unsigned char bytes[HTTPSX_STATE_BYTES];

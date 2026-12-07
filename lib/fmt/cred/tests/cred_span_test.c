@@ -7,7 +7,7 @@
 
 enum { NAMES = 9, SIGNATURE_BYTES = 64 };
 
-typedef struct {
+typedef struct span_want {
     uint32_t start;
     uint32_t bytes;
 } span_want;

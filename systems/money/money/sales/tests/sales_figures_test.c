@@ -7,7 +7,7 @@
 
 enum { COPY_NIGHTS = 8, FIRST = BENCH_NIGHT - 2, HOUR_S = 3600 };
 
-typedef struct {
+typedef struct copied_night {
     bool held;
     sales_figures figures;
 } copied_night;

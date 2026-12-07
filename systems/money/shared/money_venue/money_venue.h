@@ -36,7 +36,7 @@ enum { MONEY_VENUE_STATE_PLANNED = 1, MONEY_VENUE_STATE_STARTED = 2, MONEY_VENUE
 
 enum { MONEY_VENUE_ENTRY_FREE = 0, MONEY_VENUE_ENTRY_OPEN = 1, MONEY_VENUE_ENTRY_FROZEN = 2 };
 
-typedef struct {
+typedef struct money_venue_event {
     calendar_event_set core;
     char name[MONEY_VENUE_TEXT];
     char slug[MONEY_VENUE_TEXT];
@@ -45,14 +45,14 @@ typedef struct {
     uint8_t reserved[7];
 } money_venue_event;
 
-typedef struct {
+typedef struct money_venue_calendar {
     money_venue_event events[MONEY_VENUE_EVENTS_CAP];
     uint32_t n_events;
     uint32_t n_rejected;
     uint64_t reserved;
 } money_venue_calendar;
 
-typedef struct {
+typedef struct money_venue_person {
     uint32_t number;
     uint8_t active;
     uint8_t reserved[3];
@@ -60,27 +60,27 @@ typedef struct {
     char email[PEOPLE_EMAIL_MAX];
 } money_venue_person;
 
-typedef struct {
+typedef struct money_venue_people {
     money_venue_person person[PEOPLE_CAP];
     uint32_t n_people;
     uint32_t n_rejected;
 } money_venue_people;
 
-typedef struct {
+typedef struct money_venue_position {
     uint8_t number;
     uint8_t reserved[3];
     int32_t pay_cents;
     char name[MONEY_VENUE_NAME_BYTES];
 } money_venue_position;
 
-typedef struct {
+typedef struct money_venue_line {
     uint8_t position;
     uint8_t count;
     int16_t start_offset;
     int16_t end_offset;
 } money_venue_line;
 
-typedef struct {
+typedef struct money_venue_defaults {
     uint8_t series[MONEY_VENUE_ID_BYTES];
     int64_t since_utc;
     uint8_t n_lines;
@@ -89,7 +89,7 @@ typedef struct {
     money_venue_line line[MONEY_VENUE_LINES_CAP];
 } money_venue_defaults;
 
-typedef struct {
+typedef struct money_venue_row {
     uint8_t position;
     uint8_t slot;
     uint8_t flags;
@@ -100,7 +100,7 @@ typedef struct {
     int32_t pay_cents;
 } money_venue_row;
 
-typedef struct {
+typedef struct money_venue_held {
     uint8_t identity[MONEY_VENUE_ID_BYTES];
     int64_t start_utc;
     int64_t end_utc;
@@ -110,7 +110,7 @@ typedef struct {
     money_venue_row row[MONEY_VENUE_PER_EVENT];
 } money_venue_held;
 
-typedef struct {
+typedef struct money_venue_roster {
     money_venue_position position[MONEY_VENUE_POSITIONS_CAP];
     money_venue_defaults series[MONEY_VENUE_SERIES_CAP];
     money_venue_held event[MONEY_VENUE_ROSTER_EVENTS_CAP];
@@ -120,13 +120,13 @@ typedef struct {
     uint32_t reserved;
 } money_venue_roster;
 
-typedef struct {
+typedef struct money_venue_venue {
     money_venue_calendar calendar;
     money_venue_people people;
     money_venue_roster roster;
 } money_venue_venue;
 
-typedef struct {
+typedef struct money_venue_state {
     money_venue_venue venue;
 } money_venue_state;
 
@@ -145,12 +145,12 @@ _Static_assert(sizeof(money_venue_venue) == MONEY_VENUE_STATE_BYTES, "the select
 _Static_assert(sizeof(money_venue_state) == MONEY_VENUE_STATE_BYTES, "the module state is the selector");
 _Static_assert(MONEY_VENUE_LINES_CAP == STAFF_LINES_MAX, "the lines of a set are the catalog's");
 
-typedef struct {
+typedef struct money_venue_span {
     int64_t from_utc;
     int64_t to_utc;
 } money_venue_span;
 
-typedef struct {
+typedef struct money_venue_shifts_event {
     uint8_t identity[MONEY_VENUE_ID_BYTES];
     uint8_t series[MONEY_VENUE_ID_BYTES];
     int64_t start_utc;
@@ -160,7 +160,7 @@ typedef struct {
     uint8_t reserved[7];
 } money_venue_shifts_event;
 
-typedef struct {
+typedef struct money_venue_shifts_shift {
     uint8_t position;
     uint8_t slot;
     uint8_t source;

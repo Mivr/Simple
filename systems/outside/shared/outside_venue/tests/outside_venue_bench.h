@@ -19,13 +19,13 @@ enum {
 
 static const int64_t BENCH_NOW = 1830000000;
 
-typedef struct {
+typedef struct outside_venue_bench_sample {
     uint16_t kind;
     uint32_t length;
     unsigned char bytes[BENCH_SAMPLE_BYTES];
 } outside_venue_bench_sample;
 
-typedef struct {
+typedef struct outside_venue_bench_texts {
     const char *text[OUTSIDE_VENUE_TEXT_FIELDS];
 } outside_venue_bench_texts;
 

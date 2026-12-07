@@ -20,7 +20,7 @@ enum {
     SALES_FIGURES_BYTES = MONEY_FIGURES_BYTES + SALES_FIGURES_TAIL_BYTES
 };
 
-typedef struct {
+typedef struct sales_figures {
     money_sales_night_figures fixed;
     money_sales_hour hours[MONEY_FIGURE_HOURS];
 } sales_figures;

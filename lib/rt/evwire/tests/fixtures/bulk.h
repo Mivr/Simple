@@ -18,7 +18,7 @@ enum {
     BULK_STATE_BYTES = (EV_MAX_SELECTORS + 1) * 8
 };
 
-typedef struct {
+typedef struct bulk_parts {
     ev_entry entries[BULK_ENTRIES];
     const ev_entry *listed[BULK_ENTRIES];
     ev_catalog catalog;
@@ -39,7 +39,7 @@ typedef struct {
     ev_application application;
 } bulk_parts;
 
-typedef struct {
+typedef struct wide_parts {
     ev_entry marks[BULK_SUBSYSTEMS];
     const ev_entry *listed[BULK_SUBSYSTEMS][2];
     ev_catalog catalogs[BULK_SUBSYSTEMS];

@@ -28,38 +28,38 @@ enum {
 
 typedef enum { ASK_FORWARD = 0, ASK_REFUSE = 1, ASK_BLOB = 2, ASK_REFUSE_THERE = 3 } ask_mode;
 
-typedef struct {
+typedef struct desk_ask {
     uint64_t key;
     int32_t amount;
     uint16_t mode;
     uint16_t note_bytes;
 } desk_ask;
 
-typedef struct {
+typedef struct desk_reply {
     uint64_t key;
     int64_t total;
 } desk_reply;
 
-typedef struct {
+typedef struct count_add {
     uint64_t key;
     int32_t amount;
     uint16_t mode;
     uint16_t serial;
 } count_add;
 
-typedef struct {
+typedef struct count_added {
     uint64_t key;
     int64_t total;
 } count_added;
 
-typedef struct {
+typedef struct mark_note {
     uint64_t starts;
     uint16_t system;
     uint16_t reserved;
     uint32_t spare;
 } mark_note;
 
-typedef struct {
+typedef struct desk_book {
     uint64_t asks;
     int64_t amount;
     uint64_t replies;
@@ -70,7 +70,7 @@ typedef struct {
     uint64_t refused;
 } desk_book;
 
-typedef struct {
+typedef struct count_totals {
     int64_t sums[SUM_SLOTS];
     uint64_t added;
     uint64_t marks;

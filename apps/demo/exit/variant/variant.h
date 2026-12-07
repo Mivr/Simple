@@ -5,7 +5,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 
-typedef struct {
+typedef struct variant_seen_state {
     uint64_t presents;
 } variant_seen_state;
 

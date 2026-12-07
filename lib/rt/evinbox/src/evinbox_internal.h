@@ -8,7 +8,7 @@
 
 enum { EVINBOX_HEADER_BYTES = 8 };
 
-typedef struct {
+typedef struct evinbox_header {
     uint16_t kind;
     uint16_t zero;
     uint32_t len;

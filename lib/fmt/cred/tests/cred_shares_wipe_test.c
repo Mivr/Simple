@@ -17,7 +17,7 @@ static const char g_hit_secret[] = "FakeTok3n-not-real-0000-abcdefghijklmnop";
 static const char g_run[] = "FakeTok3n-not";
 static const unsigned char g_offsets[OFFSET_RUN] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
 
-typedef struct {
+typedef struct probe_needle {
     const unsigned char *bytes;
     size_t length;
 } probe_needle;

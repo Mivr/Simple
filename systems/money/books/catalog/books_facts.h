@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include "systems/money/books/catalog/books_limits.h"
 
-typedef struct {
+typedef struct books_month_figures {
     int64_t bank_net_cents;
     int64_t cash_net_cents;
     int64_t invoices_euro_cents;
@@ -15,7 +15,7 @@ typedef struct {
     int64_t shift_pay_cents;
 } books_month_figures;
 
-typedef struct {
+typedef struct books_bankbook_account_set {
     uint8_t account;
     uint8_t kind;
     uint16_t currency;
@@ -29,7 +29,7 @@ typedef struct {
     uint8_t reserved2[2];
 } books_bankbook_account_set;
 
-typedef struct {
+typedef struct books_bankbook_statement_set {
     uint16_t statement;
     uint8_t account;
     uint8_t source;
@@ -45,7 +45,7 @@ typedef struct {
     uint8_t reserved[7];
 } books_bankbook_statement_set;
 
-typedef struct {
+typedef struct books_bankbook_line_set {
     uint32_t line;
     uint16_t statement;
     uint8_t account;
@@ -67,14 +67,14 @@ typedef struct {
     uint8_t reserved[12];
 } books_bankbook_line_set;
 
-typedef struct {
+typedef struct books_bankbook_text_set {
     uint32_t line;
     uint8_t field;
     uint8_t reserved;
     uint16_t text_bytes;
 } books_bankbook_text_set;
 
-typedef struct {
+typedef struct books_bankbook_rejected {
     uint32_t subject;
     int32_t day;
     uint16_t request;
@@ -83,7 +83,7 @@ typedef struct {
     uint32_t reserved;
 } books_bankbook_rejected;
 
-typedef struct {
+typedef struct books_bankbook_voided {
     uint32_t target;
     uint8_t what;
     uint8_t reason;
@@ -92,7 +92,7 @@ typedef struct {
     uint32_t reserved2;
 } books_bankbook_voided;
 
-typedef struct {
+typedef struct books_recon_member_added {
     uint32_t match;
     uint8_t kind;
     uint8_t reason;
@@ -107,7 +107,7 @@ typedef struct {
     uint8_t reserved[7];
 } books_recon_member_added;
 
-typedef struct {
+typedef struct books_recon_dissolved {
     uint32_t match;
     uint32_t person;
     uint8_t reason_len;
@@ -115,14 +115,14 @@ typedef struct {
     uint8_t reserved[6];
 } books_recon_dissolved;
 
-typedef struct {
+typedef struct books_recon_text_set {
     uint32_t match;
     uint8_t field;
     uint8_t reserved;
     uint16_t text_bytes;
 } books_recon_text_set;
 
-typedef struct {
+typedef struct books_recon_rejected {
     uint32_t match;
     uint32_t ref;
     uint16_t request;
@@ -131,7 +131,7 @@ typedef struct {
     uint32_t reserved;
 } books_recon_rejected;
 
-typedef struct {
+typedef struct books_fiscal_device_set {
     uint8_t device;
     uint8_t register_kind;
     uint16_t pos_register;
@@ -148,7 +148,7 @@ typedef struct {
     uint8_t reserved[7];
 } books_fiscal_device_set;
 
-typedef struct {
+typedef struct books_fiscal_report_set {
     uint8_t device;
     uint8_t kind;
     uint16_t currency;
@@ -164,7 +164,7 @@ typedef struct {
     uint16_t rates[BOOKS_RATES];
 } books_fiscal_report_set;
 
-typedef struct {
+typedef struct books_fiscal_rejected {
     int32_t month_day;
     uint16_t request;
     uint8_t device;
@@ -174,7 +174,7 @@ typedef struct {
     uint8_t reserved[6];
 } books_fiscal_rejected;
 
-typedef struct {
+typedef struct books_monthend_marked {
     int32_t month_day;
     uint8_t item;
     uint8_t action;
@@ -185,19 +185,19 @@ typedef struct {
     char note[BOOKS_MARK_NOTE_MAX];
 } books_monthend_marked;
 
-typedef struct {
+typedef struct books_monthend_closed {
     int32_t month_day;
     uint32_t person;
     books_month_figures figures;
 } books_monthend_closed;
 
-typedef struct {
+typedef struct books_monthend_reopened {
     int32_t month_day;
     uint32_t person;
     char note[BOOKS_REOPEN_NOTE_MAX];
 } books_monthend_reopened;
 
-typedef struct {
+typedef struct books_monthend_class_set {
     char eik[BOOKS_EIK_MAX];
     uint8_t supplier_class;
     uint16_t reserved;
@@ -205,7 +205,7 @@ typedef struct {
     uint32_t reserved2;
 } books_monthend_class_set;
 
-typedef struct {
+typedef struct books_monthend_rejected {
     int32_t month_day;
     uint16_t request;
     uint8_t reason;

@@ -7,7 +7,7 @@
 
 enum { CASES_PER_TEST = 3000 };
 
-typedef struct {
+typedef struct tally {
     uint64_t compared;
     uint64_t different;
     uint64_t first_different;

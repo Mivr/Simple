@@ -221,7 +221,7 @@ static bool follows(const vm_model *model, const venue_calendar_entry *entry, sh
     return shifts_event_of(&reader, entry->core.event_id, event) && event->state == SHIFTS_STATE_PLANNED;
 }
 
-typedef struct {
+typedef struct follow_set {
     const venue_calendar_entry *found[VIEW_SHIFTS_FOUND_CAP];
     size_t count;
 } follow_set;

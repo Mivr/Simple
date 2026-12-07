@@ -10,7 +10,7 @@
 
 enum { ROUTEKIT_SERVED = 0, ROUTEKIT_UNPARSED = 599, ROUTEKIT_POST_ONLY = 1 };
 
-typedef struct {
+typedef struct routekit_rules {
     const core_str_t *origins;
     uint8_t origin_count;
     const httproute_table *table;

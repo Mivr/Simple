@@ -181,7 +181,7 @@ static uint32_t line_length(const char *text) {
     return (uint32_t)length;
 }
 
-typedef struct {
+typedef struct expectation {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;

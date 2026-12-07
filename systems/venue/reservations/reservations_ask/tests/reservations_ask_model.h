@@ -9,7 +9,7 @@
 
 enum { MODEL_MEMBERS_MAX = 10, MODEL_JSON_CAP = 8192, MODEL_TAIL_CAP = 2048 };
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *text;
     const char *lookup;
@@ -19,13 +19,13 @@ typedef struct {
     uint8_t reserved[5];
 } model_pick;
 
-typedef struct {
+typedef struct model_member {
     const char *name;
     const model_pick *picks;
     size_t count;
 } model_member;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     uint8_t unknown_at;
     bool reversed;
@@ -34,7 +34,7 @@ typedef struct {
     const model_pick *chosen[MODEL_MEMBERS_MAX];
 } model_call;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint32_t bytes;
     unsigned char payload[RESERVATIONS_ANSWERED_BYTES + MODEL_TAIL_CAP];

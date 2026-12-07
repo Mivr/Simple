@@ -12,7 +12,7 @@
 
 enum { CLUB_BENCH_SYSTEMS = CLUB_SYSTEMS };
 
-typedef struct {
+typedef struct club_bench {
     const ev_system *systems[CLUB_BENCH_SYSTEMS];
     ev_route routes[CLUB_ROUTES];
     ev_application application;

@@ -11,7 +11,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { STORED_MAX = 12, OPS_MAX = 3, TITLE_VARIANTS = 9, NOTE_VARIANTS = 7 };
 
-typedef struct {
+typedef struct reader {
     const uint8_t *data;
     size_t size;
     size_t place;

@@ -28,12 +28,12 @@ typedef enum {
 
 typedef enum { DUMP_NEW_COMPARED = 1, DUMP_NEW_DERIVED, DUMP_NEW_STARTING_EMPTY } dump_new_class;
 
-typedef struct {
+typedef struct dump_new_sink {
     void *context;
     bool (*line)(void *context, core_str_t text);
 } dump_new_sink;
 
-typedef struct {
+typedef struct dump_new_writer {
     const evreplay *replay;
     dump_new_sink sink;
     size_t length;
@@ -44,13 +44,13 @@ typedef struct {
     char text[DUMP_NEW_LINE_BYTES];
 } dump_new_writer;
 
-typedef struct {
+typedef struct dump_new_work {
     evreplay replay;
     rawfile_guard guard;
     dump_new_writer writer;
 } dump_new_work;
 
-typedef struct {
+typedef struct dump_new_config {
     const ev_application *application;
     ports_kfs_t files;
     core_str_t file_name;
@@ -66,7 +66,7 @@ typedef struct {
     unsigned families;
 } dump_new_config;
 
-typedef struct {
+typedef struct dump_new_report {
     dump_new_rc result;
     evreplay_report replay;
     uint64_t lines;
@@ -74,7 +74,7 @@ typedef struct {
     const char *selector;
 } dump_new_report;
 
-typedef struct {
+typedef struct dump_new_selector {
     uint16_t system;
     uint16_t number;
     uint16_t position;
@@ -84,7 +84,7 @@ typedef struct {
     char qualified[DUMP_NEW_QUALIFIED_BYTES];
 } dump_new_selector;
 
-typedef struct {
+typedef struct dump_new_row {
     const char *name;
     dump_new_class kind;
     const char *printed;

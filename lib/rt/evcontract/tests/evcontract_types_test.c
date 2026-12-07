@@ -14,19 +14,19 @@ enum {
     OUT_BYTES = 64
 };
 
-typedef struct {
+typedef struct tally_added {
     uint32_t amount;
     uint32_t tail_bytes;
     uint64_t note;
 } tally_added;
 
-typedef struct {
+typedef struct tally_state {
     uint64_t sum;
     uint32_t tail_total;
     uint32_t events;
 } tally_state;
 
-typedef struct {
+typedef struct out_area {
     _Alignas(8) unsigned char area[OUT_BYTES];
     uint32_t reserved_len;
     uint16_t reserved_kind;

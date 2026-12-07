@@ -9,13 +9,13 @@
 
 enum { PAYREQ_VALID = 0, PAYREQ_LINKED = 0, PAYREQ_MICROSECONDS = 1000000, PAYREQ_TITLE_MAX = 32, PAYREQ_WORD_BITS = 64 };
 
-typedef struct {
+typedef struct payreq_books {
     const money_bank_bank *bank;
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
 } payreq_books;
 
-typedef struct {
+typedef struct payreq_refusal {
     uint32_t request;
     uint8_t command;
     uint8_t reason;

@@ -8,30 +8,30 @@
 
 enum { MODEL_VALID = 0, MODEL_SAME = 0xFF, MODEL_NO_SLOT = 0xFF };
 
-typedef struct {
+typedef struct model_output {
     uint32_t count;
     bench_record record[BENCH_RECORDS];
 } model_output;
 
-typedef struct {
+typedef struct model_world {
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
     const money_bank_bank *bank;
 } model_world;
 
-typedef struct {
+typedef struct model_run {
     const model_world *world;
     const bench_record *request;
     int64_t seconds;
     model_output *output;
 } model_run;
 
-typedef struct {
+typedef struct model_text {
     const unsigned char *bytes;
     uint32_t length;
 } model_text;
 
-typedef struct {
+typedef struct model_payment {
     uint32_t invoice;
     uint32_t reference;
     uint32_t person;
@@ -39,7 +39,7 @@ typedef struct {
     model_text note;
 } model_payment;
 
-typedef struct {
+typedef struct model_parts {
     model_text part[4];
     bool split;
 } model_parts;

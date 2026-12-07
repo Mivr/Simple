@@ -22,7 +22,7 @@ enum {
     SERVED_MEMORY_BYTES = SERVED_HOST_BYTES > SERVED_REPLAY_BYTES ? SERVED_HOST_BYTES : SERVED_REPLAY_BYTES
 };
 
-typedef union {
+typedef union served_scratch {
     mcpserve_scratch serve;
     reply_scratch reply;
     counts_ask_scratch ask;

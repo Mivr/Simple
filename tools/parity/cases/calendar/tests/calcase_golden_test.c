@@ -5,7 +5,7 @@
 #include "tools/parity/cases/calendar/calcase_coverage.h"
 #include "tools/parity/cases/calendar/calcase_goldens.h"
 
-typedef struct {
+typedef struct expectation {
     const char *group;
     const char *case_id;
     const char *needle;

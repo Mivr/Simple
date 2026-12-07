@@ -51,7 +51,7 @@ static void expect_fixed_only(ctest_t *test, const ev_entry *entry, uint32_t len
     CHECK_EQ_I64(test, evcat_layout(entry, payload, length + 1), EVCAT_LONG);
 }
 
-typedef struct {
+typedef struct span {
     size_t first;
     size_t count;
 } span;
