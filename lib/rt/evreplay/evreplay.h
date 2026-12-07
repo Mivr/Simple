@@ -32,7 +32,7 @@ typedef enum {
     EVREPLAY_DIFFERENT
 } evreplay_rc;
 
-typedef struct {
+typedef struct evreplay_config {
     const ev_application *application;
     ports_kfs_t files;
     core_str_t file_name;
@@ -51,7 +51,7 @@ typedef struct {
 
 enum { EVREPLAY_PAGES = 256 };
 
-typedef struct {
+typedef struct evreplay_report {
     evreplay_rc result;
     evwire_report wiring;
     evlink_rc links;
@@ -67,7 +67,7 @@ typedef struct {
     uint32_t byte;
 } evreplay_report;
 
-typedef struct {
+typedef struct evreplay {
     evreplay_config config;
     evplan plan;
     rawfile file;

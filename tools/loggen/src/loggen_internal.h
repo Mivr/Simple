@@ -75,25 +75,25 @@ typedef enum {
     LOGGEN_CALL_COUNT
 } loggen_call_kind;
 
-typedef struct {
+typedef struct loggen_call_row {
     const char *form;
     const char *arguments;
 } loggen_call_row;
 
-typedef struct {
+typedef struct loggen_args {
     uint64_t first;
     uint64_t second;
     uint64_t third;
 } loggen_args;
 
-typedef struct {
+typedef struct loggen_operands {
     uint64_t seed;
     uint64_t value[3];
 } loggen_operands;
 
 typedef void (*loggen_unit_fn)(loggen_t *gen, uint32_t index);
 
-typedef struct {
+typedef struct loggen_stage {
     const char *name;
     loggen_unit_fn unit;
     uint32_t count;

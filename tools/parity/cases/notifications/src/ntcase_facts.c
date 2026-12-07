@@ -9,7 +9,7 @@
 
 enum { FIRST_CORR = 900000, SECONDS_PER_HOUR = 3600, SECONDS_PER_MINUTE = 60, MILLISECONDS = 1000, BYTE_BITS = 8, MANY_FIRST_NUMBER = 1000 };
 
-typedef struct {
+typedef struct appender {
     dlog_t log;
     uint32_t next_corr;
 } appender;

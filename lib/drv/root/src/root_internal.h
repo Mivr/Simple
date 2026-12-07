@@ -10,7 +10,7 @@
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/drv/rootslots/rootslots.h"
 
-typedef struct {
+typedef struct root_job {
     const root_world *world;
     root_memory *memory;
     const root_config *config;

@@ -19,7 +19,7 @@ typedef enum {
     NTCASE_OLD_DUMP
 } ntcase_old_rc;
 
-typedef struct {
+typedef struct ntcase_old_work {
     golden_old_work golden;
     case_file file;
     core_buf_t text;

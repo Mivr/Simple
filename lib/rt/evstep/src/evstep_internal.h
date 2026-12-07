@@ -25,7 +25,7 @@ enum {
 
 typedef struct evstep_work evstep_work;
 
-typedef struct {
+typedef struct evstep_blob_call {
     evstep_blob_fn blobs;
     void *context;
     const unsigned char *payload;
@@ -34,7 +34,7 @@ typedef struct {
     evstep_work *work;
 } evstep_blob_call;
 
-typedef struct {
+typedef struct evstep_turn {
     bool active;
     evplan_instance *instance;
     const ev_handler *handler;
@@ -51,17 +51,17 @@ typedef struct {
     uint16_t counts[EV_MAX_EMITS];
 } evstep_turn;
 
-typedef struct {
+typedef struct evstep_trail {
     uint64_t value;
     uint32_t covered;
 } evstep_trail;
 
-typedef struct {
+typedef struct evstep_cache {
     evstep_page *pages;
     uint32_t count;
 } evstep_cache;
 
-typedef struct {
+typedef struct evstep_tally {
     const unsigned char *owned;
     uint32_t owned_bytes;
     bool whole;
@@ -73,7 +73,7 @@ typedef struct {
     evstep_cache cache;
 } evstep_tally;
 
-typedef struct {
+typedef struct evstep_guard {
     evplan_counts used;
     evstep_trail trail;
     uint32_t base;
@@ -95,7 +95,7 @@ typedef struct {
     bool plan_sums;
 } evstep_guard;
 
-typedef struct {
+typedef struct evstep_fault {
     ev_refusal reason;
     uint16_t instance;
     uint16_t kind;
