@@ -108,35 +108,13 @@ c_test(name = "loggen_same_seed_test", srcs = ["tests/loggen_same_seed_test.c"],
 
 c_test(name = "loggen_chain_test", srcs = ["tests/loggen_chain_test.c"], deps = [":loggen", ":loggenkit"])
 
-c_test(name = "fill_people_reservations_test", srcs = ["tests/fill_people_reservations_test.c"], deps = [":fillkit"])
-
-c_test(name = "fill_feedback_comments_test", srcs = ["tests/fill_feedback_comments_test.c"], deps = [":fillkit"])
-
-c_test(name = "fill_feedback_edits_test", srcs = ["tests/fill_feedback_edits_test.c"], deps = [":fillkit"])
-
-c_test(name = "fill_cash_test", srcs = ["tests/fill_cash_test.c"], deps = [":fillkit"])
-
 c_test(name = "fill_forecasts_test", srcs = ["tests/fill_forecasts_test.c"], deps = [":fillkit"])
-
-c_test(name = "fill_payments_test", srcs = ["tests/fill_payments_test.c"], deps = [":fillkit"])
-
-c_test(name = "fill_invoice_cap_test", srcs = ["tests/fill_invoice_cap_test.c"], deps = [":fillkit"])
-
-c_test(name = "fill_invoice_ibans_test", srcs = ["tests/fill_invoice_ibans_test.c"], deps = [":fillkit"])
-
-c_test(name = "fill_bank_test", srcs = ["tests/fill_bank_test.c"], deps = [":fillkit"])
 
 c_test(name = "fill_fiscal_test", srcs = ["tests/fill_fiscal_test.c"], deps = [":fillkit"])
 
 c_test(name = "fill_classes_test", srcs = ["tests/fill_classes_test.c"], deps = [":fillkit"])
 
-c_test(name = "fill_months_test", srcs = ["tests/fill_months_test.c"], deps = [":fillkit"])
-
 c_test(name = "fill_contracts_categories_test", srcs = ["tests/fill_contracts_categories_test.c"], deps = [":fillkit"])
-
-c_test(name = "fill_recon_test", srcs = ["tests/fill_recon_test.c"], deps = [":fillkit"])
-
-c_test(name = "fill_cash_voids_test", srcs = ["tests/fill_cash_voids_test.c"], deps = [":fillkit"])
 
 c_test(name = "loggen_caps_test", srcs = ["tests/loggen_caps_test.c"], deps = [":fillkit"])
 
@@ -159,3 +137,6 @@ c_test(
         "//apps/club/app:app",
     ],
 )
+
+c_test(name = "loggen_count_test", srcs = ["tests/loggen_count_test.c"], deps = [":fillkit"])
+

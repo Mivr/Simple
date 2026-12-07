@@ -21,9 +21,36 @@ call operands, never from replies, except the reservation ids, which come from c
 
 ## Caps the fill variant reaches
 
-`fill_variant_reaches_every_cap` (15 test targets, one shard each, because a test target may take at most 5 seconds in
-the sanitizer build) pins every row below by value: the old dump's count after the fill and a fragment of the
-refusal text. The fill takes 10 files.
+The fill takes 10 files and 36,753 steps. Every row below is reached; a runner proof (ruling CD6) was done once on the
+release build: the full fill chain on the old runner, then the old dump, gave every value in the table, and 24 steps
+were refused (the cap's refusal at cap + 1, text in the last column). T691a runs the fill chain again at full size.
+
+Six caps stay ctests on the old runner, each in a target of at most 2 s alone in the sanitizer build
+(`fill_forecasts_test`, `fill_fiscal_test`, `fill_classes_test`, `fill_contracts_categories_test`, test
+`fill_variant_reaches_every_cap`): FORECAST_NIGHTS_CAP, FISCAL_DEVICES_CAP, FISCAL_REPORTS_CAP, MONTHEND_CLASSES_CAP,
+CONTRACTS_CAP and POS_GROUPS_CAP. They pin the dump's value and the refusal text.
+
+The other 21 caps cost more than 2 s on the runner, so they are pinned at the generator level, with no runner:
+`fill_chain_reaches_<cap>_by_count` (target `loggen_count_test`) checks the number of calls of the cap's write tool in
+the generated chain, by value, in the files and order the runner takes. A count is the cap plus the one refused call.
+
+| Cap | Pinned calls |
+|---|---|
+| PEOPLE_CAP | people.add 1 (the seed holds 128 people; the add is refused) |
+| RESV_CAP, RESV_CHANGES_CAP | reservations.book 49 (48 and one refused), reservations.update 209 (208 and one refused) |
+| REQUESTS_CAP | feedback.request 513, feedback.report 512 |
+| REQUESTS_COMMENTS_CAP | feedback.comment 4,097 |
+| REQUESTS_CHANGES_CAP | feedback.edit 4,097 |
+| LEDGER_ENTRIES_CAP | cash.add 6,145 |
+| LEDGER_COUNTS_CAP, LEDGER_VOIDS_CAP | cash.count 513, cash.void 513 |
+| PAYREQ_CAP, NOTIFY_CAP | bank.request_payment 2,049 (the notifications also need the `ticks`, not counted) |
+| INVOICES_CAP | invoices.submit_file 8,193 |
+| INVOICES_IBANS_CAP | invoices.submit_file 1,025, invoices.submit_reading 1,025 |
+| BANKBOOK_ACCOUNTS_CAP, BANKBOOK_STATEMENTS_CAP, BANKBOOK_LINES_CAP | books.set_account 17, books.submit_statement 1,025, books.submit_lines 1,025 |
+| MONTHEND_MONTHS_CAP, MONTHEND_MARKS_CAP | monthend.close 240, monthend.confirm 2,050 |
+| RECON_MATCHES_CAP, RECON_MEMBERS_CAP, RECON_MONTHS_CAP | books.match 1,777 (with the statements and lines above) |
+
+`the_reached_caps_are_pinned_by_value` pins every value below.
 
 | Cap | Value | Source | Counted as | Refusal text pinned |
 |---|---|---|---|---|
@@ -54,6 +81,7 @@ refusal text. The fill takes 10 files.
 | RECON_MATCHES_CAP | 16384 | systems/club/books/recon/recon.h:19 | `books.recon_counts matches` | the matches are full (16384 matches, 40960 items, or 255 matches on one item) |
 | RECON_MEMBERS_CAP | 40960 | systems/club/books/recon/recon.h:20 | `books.recon_counts members` | none (value only) |
 | RECON_MONTHS_CAP | 240 | systems/club/books/recon/recon.h:23 | `books.recon_counts months` | none (value only) |
+
 
 ## Caps not reached (ruling CD3)
 
@@ -93,9 +121,10 @@ wallets, the icash queue and the calendar events), which no write tool can reach
 |---|---|
 | `loggen_files_test` | `writes_n_days_of_cases`, a chain of several files, the fill chain within the case limits, the case id, `same_seed_same_files`, a bad configuration |
 | `loggen_tools_test` | `every_write_tool_appears` (the 58 write tools of the golden rows), the forms are golden actions |
-| `loggen_same_seed_test` | `same_seed_same_log`: two runs of one seed leave the same old log, byte for byte |
+| `loggen_same_seed_test` | `same_seed_same_log`: two runs of one seed (from an empty start, because the 20-event seed costs most of a second) leave the same old log, byte for byte |
 | `loggen_chain_test` | a chain of two files gives the same log as one file with the same steps |
-| `fill_*_test` | `fill_variant_reaches_every_cap`, one shard each |
+| `fill_*_test` | `fill_variant_reaches_every_cap`, four shards on the old runner |
+| `loggen_count_test` | `fill_chain_reaches_<cap>_by_count`, 21 caps |
 | `loggen_caps_test` | `unreachable_caps_are_listed`, the reached caps pinned by value |
 | `loggen_smoke_old_test`, `loggen_smoke_new_test` | a generated case (seed 7, 4 days, units people, reservations and feedback, from an empty start) gives the committed transcript on the old runner and on the new runner; the two runners cannot link together, so both compare with `tests/data/smoke.transcript` |
 

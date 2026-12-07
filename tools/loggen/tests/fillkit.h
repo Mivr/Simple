@@ -27,5 +27,6 @@ extern const size_t fillkit_cap_count;
 extern const fillkit_shard fillkit_shards[FILLKIT_SHARDS];
 
 void fillkit_run_shard(ctest_t *test, uint32_t shard);
+uint32_t fillkit_count_calls(uint32_t shard, const char *form);
 
 #endif

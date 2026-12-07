@@ -75,3 +75,37 @@ void fillkit_run_shard(ctest_t *test, uint32_t shard) {
     }
     check_refusals(test, shard);
 }
+
+static loggen_t counter;
+static char counter_room[LOGGEN_FILE_BYTES + 1];
+
+static bool line_is_form(const char *line, const char *form) {
+    const char *start = strchr(line + 5, ' ');
+    size_t length = strlen(form);
+    return start != NULL && strncmp(start + 1, form, length) == 0 && start[1 + length] == ' ';
+}
+
+static uint32_t count_in_text(const char *text, const char *form) {
+    uint32_t total = 0;
+    for (const char *line = text; line != NULL && *line != '\0'; line = strchr(line, '\n') == NULL ? NULL : strchr(line, '\n') + 1) {
+        total += strncmp(line, "call ", 5) == 0 && line_is_form(line, form) ? 1u : 0u;
+    }
+    return total;
+}
+
+uint32_t fillkit_count_calls(uint32_t shard, const char *form) {
+    loggen_config config = {1, 0, LOGGEN_FILL, 0};
+    core_buf_t file;
+    uint32_t total = 0;
+    config.stages = loggenkit_stage_mask(fillkit_shards[shard].stages, fillkit_shards[shard].stage_count);
+    if (!loggen_start(&counter, &config)) {
+        return UINT32_MAX;
+    }
+    for (;;) {
+        core_buf_init(&file, counter_room, sizeof counter_room);
+        if (loggen_next_file(&counter, &file) != LOGGEN_OK) {
+            return total;
+        }
+        total += count_in_text(core_buf_cstr(&file), form);
+    }
+}
