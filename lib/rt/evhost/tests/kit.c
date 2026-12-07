@@ -16,7 +16,8 @@ enum {
     KIT_INSTANCES = 8,
     KIT_SCRATCH_BYTES = 64,
     KIT_RNG_SEED = 5,
-    KIT_ASK_BYTES = sizeof(desk_ask) + ASK_TAIL_MAX
+    KIT_ASK_BYTES = sizeof(desk_ask) + ASK_TAIL_MAX,
+    KIT_KEPT_FILE_BYTES = 65536
 };
 
 typedef struct kit_lock_object {
@@ -48,6 +49,26 @@ static kit_lock_object second_lock;
 static const kit_lock_object *lock_owner;
 static const char FILE_NAME[] = "events";
 static const char LOCK_KEY[] = "events.lock";
+
+typedef struct {
+    evhost host;
+    kit_driver outlet;
+    kit_tear tearing;
+    simclock_t clock;
+    simrng_t rng;
+    rawfile_guard guard;
+    pair_knobs knobs;
+    desk_tally front;
+    work_sum back;
+    audit_seen audit;
+    bool held;
+    size_t memory_bytes;
+    uint64_t file_bytes;
+} kit_world;
+
+static kit_world kept_world;
+static kit_room kept_room;
+static _Alignas(8) unsigned char kept_file[KIT_KEPT_FILE_BYTES];
 
 static ports_lock_err_t lock_acquire(void *context, core_str_t key, uint64_t deadline) {
     kit_lock_object *object = context;
@@ -270,4 +291,71 @@ evhost_rc kit_drain(uint32_t *groups) {
     }
     if (groups != NULL) *groups = count;
     return result;
+}
+
+static bool one_file(void) {
+    ports_kfs_t files = simfs_port(&kit_fs);
+    ports_kfs_dirent_t entries[2];
+    uint32_t count = 0;
+    bool more = false;
+    core_str_t after = {.ptr = FILE_NAME, .len = 0};
+    if (files.ops->list(files.ctx, after, entries, 2, &count, &more) != PORTS_KFS_OK) return false;
+    return count == 1 && !more;
+}
+
+static void copy_room(kit_room *into, const kit_room *from, size_t memory_bytes) {
+    memcpy(into->kinds, from->kinds, sizeof into->kinds);
+    memcpy(into->refs, from->refs, sizeof into->refs);
+    memcpy(into->instances, from->instances, sizeof into->instances);
+    memcpy(into->memory, from->memory, memory_bytes);
+    memcpy(into->scratch, from->scratch, sizeof into->scratch);
+}
+
+static void keep_parts(kit_world *world) {
+    world->host = kit_host;
+    world->outlet = kit_outlet;
+    world->tearing = kit_tearing;
+    world->clock = kit_clock;
+    world->rng = kit_rng;
+    world->guard = kit_guard;
+    world->knobs = pair_knob;
+    world->front = *pair_front_state();
+    world->back = *pair_back_state();
+    world->audit = *pair_audit_state();
+    world->held = first_lock.held && lock_owner == &first_lock;
+}
+
+static void bring_parts(const kit_world *world) {
+    kit_host = world->host;
+    kit_outlet = world->outlet;
+    kit_tearing = world->tearing;
+    kit_clock = world->clock;
+    kit_rng = world->rng;
+    kit_guard = world->guard;
+    pair_knob = world->knobs;
+    *pair_front_state() = world->front;
+    *pair_back_state() = world->back;
+    *pair_audit_state() = world->audit;
+    first_lock.held = world->held;
+    lock_owner = world->held ? &first_lock : NULL;
+}
+
+bool kit_keep_world(void) {
+    size_t memory_bytes = evhost_memory_bytes(&kit_host.config);
+    uint64_t file_bytes = 0;
+    if (memory_bytes == 0 || memory_bytes > KIT_MEMORY_BYTES || !one_file()) return false;
+    if (!kit_read_file(kept_file, sizeof kept_file, &file_bytes)) return false;
+    keep_parts(&kept_world);
+    kept_world.memory_bytes = memory_bytes;
+    kept_world.file_bytes = file_bytes;
+    copy_room(&kept_room, &first_room, memory_bytes);
+    return true;
+}
+
+bool kit_bring_world(void) {
+    kit_reset();
+    if (kept_world.memory_bytes == 0 || !kit_write_file(kept_file, kept_world.file_bytes)) return false;
+    bring_parts(&kept_world);
+    copy_room(&first_room, &kept_room, kept_world.memory_bytes);
+    return true;
 }
