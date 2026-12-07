@@ -23,8 +23,8 @@ typedef struct direct_call {
     const items_menu *menu;
 } direct_call;
 
-void direct_run(const direct_call *call, direct_sink *sink);
-void direct_fold(items_menu *menu, uint16_t kind, const void *payload, uint32_t bytes);
-pos_rejected direct_rejected(const direct_sink *sink, uint32_t index);
+void items_direct_run(const direct_call *call, direct_sink *sink);
+void items_direct_fold(items_menu *menu, uint16_t kind, const void *payload, uint32_t bytes);
+pos_rejected items_direct_rejected(const direct_sink *sink, uint32_t index);
 
 #endif

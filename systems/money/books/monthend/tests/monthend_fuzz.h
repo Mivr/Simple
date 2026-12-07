@@ -27,11 +27,11 @@ typedef struct fuzz_record {
     fuzz_payload body;
 } fuzz_record;
 
-void fuzz_require(bool holds);
+void monthend_fuzz_require(bool holds);
 void fuzz_pools(void);
 int32_t fuzz_pool_month(uint32_t index);
-void fuzz_read_stored(const uint8_t *seed, fuzz_record *record);
+void monthend_fuzz_read_stored(const uint8_t *seed, fuzz_record *record);
 void fuzz_read_request(const uint8_t *seed, fuzz_record *record);
-void fuzz_preset(uint8_t flags, monthend_months *state);
+void monthend_fuzz_preset(uint8_t flags, monthend_months *state);
 
 #endif

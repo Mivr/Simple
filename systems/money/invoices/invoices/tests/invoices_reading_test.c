@@ -8,10 +8,10 @@ static bench_record found;
 
 static void expect_reading_refused(ctest_t *test, const bench_reading *reading, uint8_t reason) {
     CHECK_EQ_U64(test, bench_send_reading(reading), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 2);
+    CHECK_EQ_U64(test, invoices_bench_outputs(), 2);
     CHECK_EQ_U64(test, bench_refusal(), reason);
-    CHECK_EQ_U64(test, bench_rejected().command, INVOICES_COMMAND_PUT_READING);
-    CHECK_EQ_U64(test, bench_rejected().invoice, reading->reading.invoice);
+    CHECK_EQ_U64(test, invoices_bench_rejected().command, INVOICES_COMMAND_PUT_READING);
+    CHECK_EQ_U64(test, invoices_bench_rejected().invoice, reading->reading.invoice);
     CHECK_EQ_U64(test, bench_files_answer().outcome, INVOICES_OUTCOME_REFUSED);
     CHECK_EQ_U64(test, bench_files_answer().refusal, reason);
 }
@@ -20,11 +20,11 @@ static void t_a_read_invoice_stores_its_values_and_texts(ctest_t *test) {
     bench_reading reading;
     invoices_reading_set made;
     const money_invoices_slice *slice;
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     reading = bench_read_of(1);
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
-    CHECK(test, bench_find(INVOICES_READING_SET, 0, &found));
+    CHECK(test, invoices_bench_find(INVOICES_READING_SET, 0, &found));
     memcpy(&made, found.bytes, sizeof made);
     CHECK_EQ_U64(test, made.invoice, 1);
     CHECK_EQ_I64(test, made.gross_cents, 12000);
@@ -46,10 +46,10 @@ static void t_a_read_invoice_stores_its_values_and_texts(ctest_t *test) {
 
 static void t_every_other_outcome_needs_only_a_reason(ctest_t *test) {
     static const uint8_t outcomes[3] = {INVOICES_UNREADABLE, INVOICES_NOT_INVOICE, INVOICES_SKIPPED};
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     for (uint32_t index = 0; index < 3; index++) {
         bench_reading reading = bench_other_of(index + 1u, outcomes[index], "");
-        CHECK_EQ_U64(test, bench_add_file(index + 1u), index + 1u);
+        CHECK_EQ_U64(test, invoices_bench_add_file(index + 1u), index + 1u);
         expect_reading_refused(test, &reading, INVOICES_REJECT_BAD_FIELD);
         reading.note = "scan is blurred";
         CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
@@ -64,7 +64,7 @@ static void t_every_other_outcome_needs_only_a_reason(ctest_t *test) {
 static void t_a_reading_that_is_not_read_carries_no_values(ctest_t *test) {
     bench_reading reading = bench_other_of(1, INVOICES_UNREADABLE, "torn");
     CHECK(test, bench_open_direct());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     reading.reading.gross_cents = 1;
     expect_reading_refused(test, &reading, INVOICES_REJECT_BAD_FIELD);
     reading = bench_other_of(1, INVOICES_UNREADABLE, "torn");
@@ -91,7 +91,7 @@ static void t_a_reading_that_is_not_read_carries_no_values(ctest_t *test) {
 static void t_a_read_reading_refuses_bad_numbers(ctest_t *test) {
     bench_reading reading = bench_read_of(1);
     CHECK(test, bench_open_direct());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     reading.reading.kind = 0;
     expect_reading_refused(test, &reading, INVOICES_REJECT_BAD_FIELD);
     reading.reading.kind = INVOICES_KIND_PROFORMA + 1;
@@ -111,7 +111,7 @@ static void t_a_read_reading_refuses_bad_numbers(ctest_t *test) {
 static void t_a_read_reading_refuses_bad_ranges(ctest_t *test) {
     bench_reading reading = bench_read_of(1);
     CHECK(test, bench_open_direct());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     reading.reading.confidence[15] = INVOICES_CONFIDENCE_MAX + 1;
     expect_reading_refused(test, &reading, INVOICES_REJECT_BAD_FIELD);
     reading = bench_read_of(1);
@@ -130,7 +130,7 @@ static void t_a_read_reading_refuses_bad_ranges(ctest_t *test) {
 static void t_a_read_reading_refuses_bad_texts(ctest_t *test) {
     bench_reading reading = bench_read_of(1);
     CHECK(test, bench_open_direct());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     reading.vat_no = "BG1";
     expect_reading_refused(test, &reading, INVOICES_REJECT_BAD_FIELD);
     reading.vat_no = "bg201234567";
@@ -142,7 +142,7 @@ static void t_a_read_reading_refuses_bad_texts(ctest_t *test) {
     reading.note = "\xff";
     expect_reading_refused(test, &reading, INVOICES_REJECT_BAD_FIELD);
     reading = bench_read_of(1);
-    reading.supplier = bench_repeat("s", INVOICES_SUPPLIER_MAX + 1);
+    reading.supplier = invoices_bench_repeat("s", INVOICES_SUPPLIER_MAX + 1);
     expect_reading_refused(test, &reading, INVOICES_REJECT_BAD_FIELD);
     reading = bench_read_of(1);
     reading.reading.eik[0] = 'A';
@@ -154,8 +154,8 @@ static void t_a_read_reading_refuses_bad_texts(ctest_t *test) {
 
 static void t_dates_amounts_and_unknown_records_in_check_order(ctest_t *test) {
     bench_reading reading = bench_read_of(1);
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     reading.reading.due_day = INVOICES_DAY_MAX + 1;
     reading.reading.gross_cents = INVOICES_AMOUNT_MAX_CENTS + 1;
     expect_reading_refused(test, &reading, INVOICES_REJECT_BAD_DATE);
@@ -186,10 +186,10 @@ static void t_the_first_failure_wins(ctest_t *test) {
 static void t_a_retry_produces_nothing_and_a_change_is_already_read(ctest_t *test) {
     static bench_reading reading;
     reading = bench_read_of(1);
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     CHECK_EQ_U64(test, bench_add_read(1), 1);
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_U64(test, invoices_bench_outputs(), 1);
     CHECK_EQ_U64(test, bench_files_answer().result, INVOICES_RESULT_UNCHANGED);
     CHECK_EQ_U64(test, bench_files_answer().outcome, INVOICES_OUTCOME_DONE);
     CHECK_EQ_U64(test, bench_files_answer().flags, 0);
@@ -202,18 +202,18 @@ static void t_a_retry_produces_nothing_and_a_change_is_already_read(ctest_t *tes
 
 static void t_reader_not_an_invoice_stays_unreadable_and_skipped_read_again(ctest_t *test) {
     bench_reading reading = bench_other_of(1, INVOICES_NOT_INVOICE, "a price list");
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
     reading = bench_read_of(1);
     expect_reading_refused(test, &reading, INVOICES_REJECT_ALREADY_READ);
-    CHECK_EQ_U64(test, bench_add_file(2), 2);
+    CHECK_EQ_U64(test, invoices_bench_add_file(2), 2);
     reading = bench_other_of(2, INVOICES_UNREADABLE, "torn");
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
     reading = bench_read_of(2);
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
     CHECK_EQ_U64(test, money_invoices_state_of(bench_invoices(), 2), INVOICES_READ);
-    CHECK_EQ_U64(test, bench_add_file(3), 3);
+    CHECK_EQ_U64(test, invoices_bench_add_file(3), 3);
     reading = bench_other_of(3, INVOICES_SKIPPED, "later");
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
     reading = bench_read_of(3);
@@ -226,13 +226,13 @@ static void t_a_person_decided_record_refuses_readings(ctest_t *test) {
     static bench_reading reading;
     correction = bench_correction_of(1, 1u << (MONEY_INVOICES_FIELD_GROSS - 1));
     reading = bench_read_of(1);
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     correction.correct.gross_cents = 500;
     CHECK_EQ_U64(test, bench_send_correction(&correction), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count_of(INVOICES_CORRECTED), 1);
     expect_reading_refused(test, &reading, INVOICES_REJECT_PERSON_DECIDED);
-    CHECK_EQ_U64(test, bench_add_file(2), 2);
+    CHECK_EQ_U64(test, invoices_bench_add_file(2), 2);
     CHECK_EQ_U64(test, bench_send_mark(2, "a quote"), EVTEST_OK);
     reading = bench_read_of(2);
     expect_reading_refused(test, &reading, INVOICES_REJECT_PERSON_DECIDED);
@@ -241,7 +241,7 @@ static void t_a_person_decided_record_refuses_readings(ctest_t *test) {
 static void t_a_corrected_record_without_a_verdict_refuses_readings(ctest_t *test) {
     bench_reading reading = bench_read_of(1);
     CHECK(test, bench_open_direct());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     direct_invoices()->records[0].corrected = 1u << (MONEY_INVOICES_FIELD_GROSS - 1);
     CHECK_EQ_U64(test, direct_invoices()->records[0].verdict, MONEY_INVOICES_VERDICT_NONE);
     expect_reading_refused(test, &reading, INVOICES_REJECT_PERSON_DECIDED);

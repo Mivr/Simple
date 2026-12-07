@@ -86,7 +86,7 @@ static bool changes_match(const model_state *model, const requests_book *book) {
     return true;
 }
 
-bool model_matches(const model_state *model, const requests_book *book) {
+bool requests_model_matches(const model_state *model, const requests_book *book) {
     return counters_match(model, book) && requests_match(model, book) && comments_match(model, book) &&
            changes_match(model, book);
 }

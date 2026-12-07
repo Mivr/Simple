@@ -47,30 +47,30 @@ typedef struct kit_t {
 } kit_t;
 
 /* The kit state is private to kit.c; the tests reach it through these accessors, under the names K and k_token. */
-kit_t *kit_state(void);
-int *kit_token_ptr(void);
-#define K (*kit_state())
-#define k_token (*kit_token_ptr())
-extern const plis_sys_t k_sys;
+kit_t *posix_listen_kit_state(void);
+int *posix_listen_kit_token_ptr(void);
+#define K (*posix_listen_kit_state())
+#define k_token (*posix_listen_kit_token_ptr())
+extern const plis_sys_t posix_listen_k_sys;
 
-void kit_reset(void); /* defaults: every call succeeds; socket gives K_LFD, getsockname K_PORT, accept 20, 21, ..., wait_readable 1 */
-void kit_set(kscript_t *s, const int64_t *v, size_t n);
-size_t kit_count(int kind);
-size_t kit_nth(int kind, size_t i); /* index in K.ev of the i-th event of that kind, or K_EV_MAX */
-int kit_matches(const int *kinds, size_t n); /* 1 iff the event kinds are exactly these */
+void posix_listen_kit_reset(void); /* defaults: every call succeeds; socket gives K_LFD, getsockname K_PORT, accept 20, 21, ..., wait_readable 1 */
+void posix_listen_kit_set(kscript_t *s, const int64_t *v, size_t n);
+size_t posix_listen_kit_count(int kind);
+size_t posix_listen_kit_nth(int kind, size_t i); /* index in K.ev of the i-th event of that kind, or K_EV_MAX */
+int posix_listen_kit_matches(const int *kinds, size_t n); /* 1 iff the event kinds are exactly these */
 /* Closes recorded, in order: the fds of the K_CLOSE events. Returns how many were stored (<= cap). */
 size_t kit_closed(int64_t *out, size_t cap);
 
 #define KIT_SET(script, ...)                                          \
     do {                                                              \
         static const int64_t kv_[] = {__VA_ARGS__};                   \
-        kit_set(&K.script, kv_, sizeof kv_ / sizeof kv_[0]);          \
+        posix_listen_kit_set(&K.script, kv_, sizeof kv_ / sizeof kv_[0]);          \
     } while (0)
 
 #define KIT_SEQ(t, ...)                                               \
     do {                                                              \
         static const int ks_[] = {__VA_ARGS__};                       \
-        CHECK((t), kit_matches(ks_, sizeof ks_ / sizeof ks_[0]));     \
+        CHECK((t), posix_listen_kit_matches(ks_, sizeof ks_ / sizeof ks_[0]));     \
     } while (0)
 
 #define KIT_NOSEQ(t) CHECK_EQ_U64((t), K.nev, 0)

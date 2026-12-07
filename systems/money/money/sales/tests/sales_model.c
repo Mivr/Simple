@@ -21,7 +21,7 @@ static void invent_amounts(uint64_t *state, money_sales_receipt *receipt) {
     int32_t other = smodel_random_below(state, 4) == 0 ? (int32_t)smodel_random_below(state, 1500) : 0;
     int32_t tip = (int32_t)smodel_random_below(state, (uint32_t)(cash + card + other) / 8u + 1u);
     bench_cents cents = {.cash = cash, .card = card, .other = other, .tip = tip};
-    bench_amounts(receipt, &cents);
+    sales_bench_amounts(receipt, &cents);
 }
 
 money_sales_receipt smodel_invent(uint64_t *state, uint32_t receipt, int32_t night) {
@@ -29,7 +29,7 @@ money_sales_receipt smodel_invent(uint64_t *state, uint32_t receipt, int32_t nig
     uint8_t kind = (uint8_t)(smodel_random_below(state, 6) == 0 ? MONEY_RECEIPT_REFUND : MONEY_RECEIPT_SALE);
     uint8_t reg = (uint8_t)(MONEY_REG_DOOR + smodel_random_below(state, 3));
     bench_given given = {.receipt = receipt, .night = night, .status = status, .kind = kind, .reg = reg};
-    money_sales_receipt invented = bench_receipt(&given);
+    money_sales_receipt invented = sales_bench_receipt(&given);
     invent_amounts(state, &invented);
     if (status == MONEY_RECEIPT_COMPLETE) {
         invented.complete_utc =
@@ -40,7 +40,7 @@ money_sales_receipt smodel_invent(uint64_t *state, uint32_t receipt, int32_t nig
 
 void smodel_normalise(money_sales_receipt *receipt) {
     bench_cents zero = {0, 0, 0, 0};
-    if (receipt->status == MONEY_RECEIPT_VOID) bench_amounts(receipt, &zero);
+    if (receipt->status == MONEY_RECEIPT_VOID) sales_bench_amounts(receipt, &zero);
 }
 
 static bool completed_after_midnight(const money_sales_receipt *receipt) {

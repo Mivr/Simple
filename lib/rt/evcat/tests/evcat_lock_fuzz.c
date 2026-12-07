@@ -32,10 +32,10 @@ static void require(bool holds) {
 static lock_case pick_case(uint8_t choice) {
     lock_case cases[CASES] = {
         {&ev_rt_catalog, runtime_lock, runtime_lock_len},
-        {&counts_catalog, counts_lock, counts_lock_len},
-        {&desk_catalog, kiosk_desk_lock, kiosk_desk_lock_len},
-        {&kiosk_foreign_catalog, kiosk_foreign_lock, kiosk_foreign_lock_len},
-        {&roll_library, roll_lock, roll_lock_len},
+        {&evcat_counts_catalog, counts_lock, counts_lock_len},
+        {&evcat_desk_catalog, kiosk_desk_lock, kiosk_desk_lock_len},
+        {&evcat_kiosk_foreign_catalog, kiosk_foreign_lock, kiosk_foreign_lock_len},
+        {&evcat_roll_library, roll_lock, roll_lock_len},
     };
     return cases[choice % CASES];
 }

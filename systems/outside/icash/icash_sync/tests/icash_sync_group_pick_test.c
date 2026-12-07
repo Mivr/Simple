@@ -12,7 +12,7 @@ static icash_started chosen;
 static icash_arg picked;
 
 static uint16_t op_now(void) {
-    icash_sync_world world = {.money = bench_money(), .venue = bench_venue()};
+    icash_sync_world world = {.money = bench_money(), .venue = icash_sync_bench_venue()};
     icash_sync_clock clock = {.now_utc = BENCH_EVENING, .step_s = 1};
     memset(&chosen, 0, sizeof chosen);
     if (!icash_sync_pick(&image, &world, &clock, &chosen)) return ICASH_SYNC_OPERATION_NONE;
@@ -137,9 +137,9 @@ static uint8_t note_for_refused_build(uint16_t operation, uint32_t item, uint32_
     image = *bench_sync();
     image.operation = ICASH_SYNC_OPERATION_NONE;
     if (!bench_preset(&image) || !bench_in_flight(operation, &arg)) return NOTE_MISSING;
-    answer = bench_outcall_done(OUTCALL_OUTCOME_REFUSED, NULL);
+    answer = icash_sync_bench_outcall_done(OUTCALL_OUTCOME_REFUSED, NULL);
     if (bench_deliver(ICASH_OUTCALL_DONE, &answer, sizeof answer, false) != EVTEST_OK) return NOTE_MISSING;
-    if (bench_outputs() != 1 || !bench_output(ICASH_ENDED, &ended, sizeof ended)) return NOTE_MISSING;
+    if (icash_sync_bench_outputs() != 1 || !bench_output(ICASH_ENDED, &ended, sizeof ended)) return NOTE_MISSING;
     return ended.note;
 }
 

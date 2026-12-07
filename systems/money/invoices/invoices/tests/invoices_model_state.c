@@ -81,12 +81,12 @@ bool model_code_ok(uint8_t field, const char *text, uint32_t length) {
     return length >= 15 && length <= 34 && model_pattern(bytes, length, "AA99X");
 }
 
-uint32_t model_used(const money_invoices_slice *slice) {
+uint32_t invoices_model_used(const money_invoices_slice *slice) {
     return slice->n_records > RECORDS ? RECORDS : slice->n_records;
 }
 
 const money_invoices_record *model_record(const money_invoices_slice *slice, uint32_t invoice) {
-    if (invoice < 1 || invoice > model_used(slice)) return NULL;
+    if (invoice < 1 || invoice > invoices_model_used(slice)) return NULL;
     return &slice->records[invoice - 1];
 }
 
@@ -113,13 +113,13 @@ bool model_iban_lost(const money_invoices_slice *slice, const char *iban, uint32
     return true;
 }
 
-uint8_t model_state(const money_invoices_record *record) {
+uint8_t invoices_model_state(const money_invoices_record *record) {
     if (record->verdict == 2) return INVOICES_NOT_INVOICE;
     if (record->verdict == 1 || record->corrected != 0) return INVOICES_READ;
     return record->reader_state;
 }
 
-uint8_t model_request_status(const money_bank_bank *bank, uint32_t request) {
+uint8_t invoices_model_request_status(const money_bank_bank *bank, uint32_t request) {
     uint32_t used = bank->n_requests > REQUESTS ? REQUESTS : bank->n_requests;
     uint8_t status;
     if (request < 1 || request > used) return 0;
@@ -137,7 +137,7 @@ bool model_live(const model_world *world, const money_invoices_record *record) {
     uint8_t status;
     if (record->paid_by == INVOICES_PAID_ELSEWHERE) return true;
     if (record->paid_by == INVOICES_PAID_BY_REQUEST) {
-        status = model_request_status(world->bank, record->paid_ref);
+        status = invoices_model_request_status(world->bank, record->paid_ref);
         return status == 1 || status == 2;
     }
     if (record->paid_by != INVOICES_PAID_BY_LEDGER) return false;
@@ -145,11 +145,11 @@ bool model_live(const model_world *world, const money_invoices_record *record) {
     return entry != NULL && (entry->flags & LEDGER_SHARED_FLAG_VOIDED) == 0;
 }
 
-uint8_t model_pay_state(const model_world *world, const money_invoices_record *record) {
-    if (model_state(record) != INVOICES_READ || record->kind == INVOICES_KIND_CREDIT_NOTE) return INVOICES_PAY_NOT_PAYABLE;
+uint8_t invoices_model_pay_state(const model_world *world, const money_invoices_record *record) {
+    if (invoices_model_state(record) != INVOICES_READ || record->kind == INVOICES_KIND_CREDIT_NOTE) return INVOICES_PAY_NOT_PAYABLE;
     if (model_live(world, record)) {
         bool requested = record->paid_by == INVOICES_PAID_BY_REQUEST &&
-                         model_request_status(world->bank, record->paid_ref) == 1;
+                         invoices_model_request_status(world->bank, record->paid_ref) == 1;
         return requested ? INVOICES_PAY_REQUESTED : INVOICES_PAY_PAID;
     }
     return (record->flags & INVOICES_FLAG_PRINTED_PAID) != 0 ? INVOICES_PAY_PAID : INVOICES_PAY_UNPAID;

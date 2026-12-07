@@ -125,7 +125,7 @@ static void stored_opened(reader *input) {
     opened_record(&spec, &folded);
     if (direct) direct_fold(&folded, time_us);
     else require(alerts_bench_fold_opened(&spec, time_us) == EVTEST_OK);
-    model_fold(&model, &folded, time_us);
+    alerts_model_fold(&model, &folded, time_us);
 }
 
 static void stored_done(reader *input) {
@@ -140,7 +140,7 @@ static void stored_done(reader *input) {
     folded.length = (uint32_t)sizeof done + done.note_bytes;
     if (direct) direct_fold(&folded, time_us);
     else require(alerts_bench_fold_done(&mark, time_us) == EVTEST_OK);
-    model_fold(&model, &folded, time_us);
+    alerts_model_fold(&model, &folded, time_us);
 }
 
 static void stored_counted(uint8_t which, reader *input) {
@@ -157,7 +157,7 @@ static void stored_counted(uint8_t which, reader *input) {
     if (direct) direct_fold(&folded, 0);
     else if (which == 2u) require(alerts_bench_fold_rejected(kind, rejected.subject[0], reason) == EVTEST_OK);
     else require(alerts_bench_fold_refused(notification, refused.request, refused.reason) == EVTEST_OK);
-    model_fold(&model, &folded, 0);
+    alerts_model_fold(&model, &folded, 0);
 }
 
 static void stored_record(reader *input) {
@@ -187,7 +187,7 @@ static void compare_direct(void) {
 }
 
 static void fold_expected(int64_t time_us) {
-    for (uint32_t place = 0; place < expected.count; place++) model_fold(&model, &expected.record[place], time_us);
+    for (uint32_t place = 0; place < expected.count; place++) alerts_model_fold(&model, &expected.record[place], time_us);
 }
 
 static void finish_step(bool step, int64_t time_us) {
@@ -198,7 +198,7 @@ static void finish_step(bool step, int64_t time_us) {
         if (!step) require(evtest_kit_fold_outputs(alerts_bench_kit()) == EVTEST_OK);
     }
     fold_expected(time_us);
-    require(model_same(&model, list_now()));
+    require(alerts_model_same(&model, list_now()));
 }
 
 static void deliver_direct(uint16_t kind, const void *payload, uint32_t payload_bytes, const char *tail) {
@@ -216,7 +216,7 @@ static void run_raise(reader *input) {
                           .amount_cents = spec.amount};
     model_raise_in given = {.raise = &raise, .title = spec.title, .title_bytes = raise.title_bytes};
     alerts_bench_subject(raise.subject, spec.number);
-    model_raise(&model, &given, &expected);
+    alerts_model_raise(&model, &given, &expected);
     if (direct) {
         deliver_direct(NOTIFY_RAISE, &raise, sizeof raise, spec.title);
     } else {
@@ -234,7 +234,7 @@ static void run_mark(reader *input) {
     notify_mark_done mark = {.call = alerts_bench_call(spec.person), .notification = spec.notification,
                              .note_bytes = (uint16_t)note_bytes};
     model_mark_in given = {.mark = &mark, .note = spec.note, .note_bytes = note_bytes};
-    model_mark(&model, &given, &expected);
+    alerts_model_mark(&model, &given, &expected);
     if (direct) {
         deliver_direct(NOTIFY_MARK_DONE, &mark, sizeof mark, spec.note);
     } else {
@@ -269,7 +269,7 @@ static void fill_both(uint32_t count) {
         opened_record(&spec, &folded);
         if (direct) direct_fold(&folded, alerts_bench_now_us());
         else require(alerts_bench_fold_opened(&spec, alerts_bench_now_us()) == EVTEST_OK);
-        model_fold(&model, &folded, alerts_bench_now_us());
+        alerts_model_fold(&model, &folded, alerts_bench_now_us());
     }
 }
 
@@ -303,14 +303,14 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     direct = mode_of(data, size) != 0u;
     if (direct) memset(&held, 0, sizeof held);
     else require(alerts_bench_open());
-    model_clear(&model);
+    alerts_model_clear(&model);
     if ((header & 60u) == 60u && next_byte(&input) % 32u == 0u) fill_both(fills[next_byte(&input) % 4u]);
     if ((header & 2u) != 0u) {
         preset_both(next_byte(&input));
         refoldable = false;
     }
     for (uint32_t place = 0; place < stored; place++) stored_record(&input);
-    require(model_same(&model, list_now()));
+    require(alerts_model_same(&model, list_now()));
     for (uint32_t place = 0; place <= (header >> 6) % OPS_MAX; place++) run_operation(&input);
     if ((header & 9u) == 9u && refoldable && !direct) refold_case();
     return 0;

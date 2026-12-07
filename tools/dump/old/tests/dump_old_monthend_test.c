@@ -16,59 +16,59 @@ static void monthend_seed(void) {
 }
 
 static void t_an_empty_log_dumps_the_monthend_counts_at_zero(ctest_t *test) {
-    fx_start();
+    dump_old_fx_start();
     CHECK(test, fx_seal());
-    CHECK_EQ_I64(test, fx_run(DUMP_OLD_MONEY), DUMP_OLD_OK);
+    CHECK_EQ_I64(test, dump_old_fx_run(DUMP_OLD_MONEY), DUMP_OLD_OK);
     CHECK_EQ_U64(test, fx_count("monthend."), 1);
     CHECK(test, fx_has("monthend.counts months=0 marks=0 classes=0 rejected=0"));
 }
 
 static void t_the_monthend_family_is_left_out_unless_asked_for(ctest_t *test) {
-    fx_start();
+    dump_old_fx_start();
     monthend_seed();
     CHECK(test, fx_seal());
-    CHECK_EQ_I64(test, fx_run(DUMP_OLD_PHASE3), DUMP_OLD_OK);
+    CHECK_EQ_I64(test, dump_old_fx_run(DUMP_OLD_PHASE3), DUMP_OLD_OK);
     CHECK_EQ_U64(test, fx_count("monthend."), 0);
-    CHECK_EQ_I64(test, fx_run(DUMP_OLD_VENUE | DUMP_OLD_NOTIFY), DUMP_OLD_OK);
+    CHECK_EQ_I64(test, dump_old_fx_run(DUMP_OLD_VENUE | DUMP_OLD_NOTIFY), DUMP_OLD_OK);
     CHECK_EQ_U64(test, fx_count("monthend."), 0);
 }
 
 static void t_a_closed_month_prints_its_figures(ctest_t *test) {
-    fx_start();
+    dump_old_fx_start();
     monthend_seed();
     CHECK(test, fx_seal());
-    CHECK_EQ_I64(test, fx_run(DUMP_OLD_MONEY), DUMP_OLD_OK);
+    CHECK_EQ_I64(test, dump_old_fx_run(DUMP_OLD_MONEY), DUMP_OLD_OK);
     CHECK(test, fx_has("monthend.month month=20727 state=2 closes=1 reopens=0 closed_by=4 reopened_by=0 closed=1796000900 "
                        "reopened=0 bank_net=30000 cash_net=5000 invoices_euro=0 receipts=35000 fiscal=0 undocumented=0 "
                        "shift_pay=0"));
 }
 
 static void t_a_mark_prints_its_key_action_and_note(ctest_t *test) {
-    fx_start();
+    dump_old_fx_start();
     monthend_seed();
     CHECK(test, fx_seal());
-    CHECK_EQ_I64(test, fx_run(DUMP_OLD_MONEY), DUMP_OLD_OK);
+    CHECK_EQ_I64(test, dump_old_fx_run(DUMP_OLD_MONEY), DUMP_OLD_OK);
     CHECK(test, fx_has("monthend.mark month=20727 item=9 subject=0 report=0 action=1 person=3 decided=1796000000 "
                        "note=\"sent\""));
 }
 
 static void t_a_class_prints_by_its_eik(ctest_t *test) {
-    fx_start();
+    dump_old_fx_start();
     monthend_seed();
     CHECK(test, fx_seal());
-    CHECK_EQ_I64(test, fx_run(DUMP_OLD_MONEY), DUMP_OLD_OK);
+    CHECK_EQ_I64(test, dump_old_fx_run(DUMP_OLD_MONEY), DUMP_OLD_OK);
     CHECK(test, fx_has("monthend.class eik=\"100000001\" class=3 person=3"));
     CHECK(test, fx_has("monthend.counts months=1 marks=1 classes=1 rejected=1"));
 }
 
 static void t_the_old_log_is_unchanged_after_a_monthend_dump(ctest_t *test) {
     size_t size;
-    fx_start();
+    dump_old_fx_start();
     monthend_seed();
     CHECK(test, fx_seal());
     size = fx_log_image(g_before, IMAGE);
     CHECK(test, size > 0);
-    CHECK_EQ_I64(test, fx_run(DUMP_OLD_MONEY), DUMP_OLD_OK);
+    CHECK_EQ_I64(test, dump_old_fx_run(DUMP_OLD_MONEY), DUMP_OLD_OK);
     CHECK_EQ_U64(test, fx_report()->torn_bytes, 0);
     CHECK_EQ_U64(test, fx_log_image(g_after, IMAGE), size);
     CHECK(test, memcmp(g_before, g_after, size) == 0);

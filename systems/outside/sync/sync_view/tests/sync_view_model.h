@@ -22,10 +22,10 @@ typedef struct model {
     bool is_error;
 } model;
 
-void model_put(model *out, const char *bytes, size_t length);
-void model_put_text(model *out, const char *text);
-void model_put_number(model *out, uint64_t value);
-void model_put_time(model *out, int64_t utc);
-void model_reply(model *out, const model_case *current);
+void sync_view_model_put(model *out, const char *bytes, size_t length);
+void sync_view_model_put_text(model *out, const char *text);
+void sync_view_model_put_number(model *out, uint64_t value);
+void sync_view_model_put_time(model *out, int64_t utc);
+void sync_view_model_reply(model *out, const model_case *current);
 
 #endif

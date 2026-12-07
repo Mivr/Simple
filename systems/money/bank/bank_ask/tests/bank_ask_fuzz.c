@@ -67,47 +67,47 @@ static uint8_t payee_flags(uint64_t *state) {
 static void fixture_invoices(void) {
     bench_unread(1);
     bench_invoice_of(2, bench_ice_iban, INVOICES_KIND_CREDIT_NOTE, 0);
-    bench_invoice(3, bench_ice_iban);
-    bench_invoice(4, NULL);
-    bench_invoice(5, bench_other_iban);
+    bank_ask_bench_invoice(3, bench_ice_iban);
+    bank_ask_bench_invoice(4, NULL);
+    bank_ask_bench_invoice(5, bench_other_iban);
     bench_invoice_of(6, bench_ice_iban, INVOICES_KIND_INVOICE, INVOICES_FLAG_PRINTED_PAID);
-    bench_invoice(7, bench_ice_iban);
-    bench_link(7, INVOICES_PAID_ELSEWHERE, 0);
-    for (uint32_t invoice = 8; invoice <= 12; invoice++) bench_invoice(invoice, bench_ice_iban);
-    bench_link(8, INVOICES_PAID_BY_LEDGER, 1);
-    bench_link(9, INVOICES_PAID_BY_LEDGER, 2);
-    bench_link(10, INVOICES_PAID_BY_REQUEST, 1);
-    bench_link(11, INVOICES_PAID_BY_REQUEST, 2);
-    bench_link(12, INVOICES_PAID_BY_REQUEST, 3);
-    bench_invoice(13, bench_ice_iban);
-    bench_invoice(14, bench_sound_iban);
-    bench_invoice(15, bad_iban);
+    bank_ask_bench_invoice(7, bench_ice_iban);
+    bank_ask_bench_link(7, INVOICES_PAID_ELSEWHERE, 0);
+    for (uint32_t invoice = 8; invoice <= 12; invoice++) bank_ask_bench_invoice(invoice, bench_ice_iban);
+    bank_ask_bench_link(8, INVOICES_PAID_BY_LEDGER, 1);
+    bank_ask_bench_link(9, INVOICES_PAID_BY_LEDGER, 2);
+    bank_ask_bench_link(10, INVOICES_PAID_BY_REQUEST, 1);
+    bank_ask_bench_link(11, INVOICES_PAID_BY_REQUEST, 2);
+    bank_ask_bench_link(12, INVOICES_PAID_BY_REQUEST, 3);
+    bank_ask_bench_invoice(13, bench_ice_iban);
+    bank_ask_bench_invoice(14, bench_sound_iban);
+    bank_ask_bench_invoice(15, bad_iban);
 }
 
 static void fixture(uint64_t *state) {
-    require(bench_payee(bench_ice_id, bench_ice_iban, payee_flags(state)));
-    require(bench_payee(bench_sound_id, bench_sound_iban, payee_flags(state)));
+    require(bank_ask_bench_payee(bench_ice_id, bench_ice_iban, payee_flags(state)));
+    require(bank_ask_bench_payee(bench_sound_id, bench_sound_iban, payee_flags(state)));
     memset(bench_wallet()->payees + 2, 0xFF, sizeof(wallet_payee) * (WALLET_PAYEES_CAP - 2u));
     fixture_invoices();
-    bench_entry(1, false);
-    bench_entry(2, true);
-    bench_request(1, MONEY_BANK_REQUESTED, 0);
-    bench_request(2, MONEY_BANK_PAID, 20786);
-    bench_request(3, MONEY_BANK_CANCELLED, 0);
-    bench_request(4, 9, 0);
+    bank_ask_bench_entry(1, false);
+    bank_ask_bench_entry(2, true);
+    bank_ask_bench_request(1, MONEY_BANK_REQUESTED, 0);
+    bank_ask_bench_request(2, MONEY_BANK_PAID, 20786);
+    bank_ask_bench_request(3, MONEY_BANK_CANCELLED, 0);
+    bank_ask_bench_request(4, 9, 0);
 }
 
 static void stored_request(uint64_t *state) {
-    money_bank_request *record = &bench_bank()->request[pick_of(state, 2) == 0 ? pick_of(state, 5) : 2047u];
+    money_bank_request *record = &bank_ask_bench_bank()->request[pick_of(state, 2) == 0 ? pick_of(state, 5) : 2047u];
     uint64_t choice = pick_of(state, 3);
-    if (choice == 0u) bench_bank()->n_requests = count_of(state);
+    if (choice == 0u) bank_ask_bench_bank()->n_requests = count_of(state);
     else if (choice == 1u) record->status = (uint8_t)(pick_of(state, 2) == 0 ? next_random(state) : pick_of(state, 4));
     else record->paid_day = days[pick_of(state, sizeof days / sizeof days[0])];
 }
 
 static void stored_invoice(uint64_t *state) {
     money_invoices_record *record =
-        &bench_invoices()->records[pick_of(state, 4) == 0 ? MONEY_INVOICES_CAP - 1u : pick_of(state, 16)];
+        &bank_ask_bench_invoices()->records[pick_of(state, 4) == 0 ? MONEY_INVOICES_CAP - 1u : pick_of(state, 16)];
     uint64_t choice = pick_of(state, 6);
     if (choice == 0u) record->paid_by = (uint8_t)pick_of(state, 5);
     else if (choice == 1u) record->paid_ref = count_of(state);
@@ -119,15 +119,15 @@ static void stored_invoice(uint64_t *state) {
 
 static void stored_slice(uint64_t *state) {
     uint64_t choice = pick_of(state, 4);
-    if (choice == 0u) bench_invoices()->n_records = count_of(state);
-    else if (choice == 1u) bench_invoices()->n_ibans = count_of(state);
-    else if (choice == 2u) bench_invoices()->ibans[pick_of(state, 16)].length = lengths[pick_of(state, sizeof lengths)];
-    else bench_invoices()->records[pick_of(state, 16)].reader_state = (uint8_t)next_random(state);
+    if (choice == 0u) bank_ask_bench_invoices()->n_records = count_of(state);
+    else if (choice == 1u) bank_ask_bench_invoices()->n_ibans = count_of(state);
+    else if (choice == 2u) bank_ask_bench_invoices()->ibans[pick_of(state, 16)].length = lengths[pick_of(state, sizeof lengths)];
+    else bank_ask_bench_invoices()->records[pick_of(state, 16)].reader_state = (uint8_t)next_random(state);
 }
 
 static void stored_ledger(uint64_t *state) {
-    if (pick_of(state, 2) == 0) bench_ledger()->n_entries = count_of(state);
-    else bench_ledger()->entries[pick_of(state, 3)].flags = (uint8_t)next_random(state);
+    if (pick_of(state, 2) == 0) bank_ask_bench_ledger()->n_entries = count_of(state);
+    else bank_ask_bench_ledger()->entries[pick_of(state, 3)].flags = (uint8_t)next_random(state);
 }
 
 static void stored_wallet(uint64_t *state) {
@@ -147,17 +147,17 @@ static uint8_t variant(uint8_t way) {
 }
 
 static void scrub(void) {
-    memset(bench_bank()->request, 0, sizeof bench_bank()->request[0] * 5u);
-    memset(&bench_bank()->request[BANK_REQUESTS_MAX - 1u], 0, sizeof bench_bank()->request[0]);
-    memset(bench_invoices()->records, 0, sizeof bench_invoices()->records[0] * 16u);
-    memset(&bench_invoices()->records[MONEY_INVOICES_CAP - 1u], 0, sizeof bench_invoices()->records[0]);
-    memset(bench_invoices()->ibans, 0, sizeof bench_invoices()->ibans[0] * 20u);
-    memset(bench_ledger()->entries, 0, sizeof bench_ledger()->entries[0] * 3u);
+    memset(bank_ask_bench_bank()->request, 0, sizeof bank_ask_bench_bank()->request[0] * 5u);
+    memset(&bank_ask_bench_bank()->request[BANK_REQUESTS_MAX - 1u], 0, sizeof bank_ask_bench_bank()->request[0]);
+    memset(bank_ask_bench_invoices()->records, 0, sizeof bank_ask_bench_invoices()->records[0] * 16u);
+    memset(&bank_ask_bench_invoices()->records[MONEY_INVOICES_CAP - 1u], 0, sizeof bank_ask_bench_invoices()->records[0]);
+    memset(bank_ask_bench_invoices()->ibans, 0, sizeof bank_ask_bench_invoices()->ibans[0] * 20u);
+    memset(bank_ask_bench_ledger()->entries, 0, sizeof bank_ask_bench_ledger()->entries[0] * 3u);
     memset(bench_wallet()->payees, 0, sizeof bench_wallet()->payees);
-    bench_bank()->n_requests = 0;
-    bench_invoices()->n_records = 0;
-    bench_invoices()->n_ibans = 0;
-    bench_ledger()->n_entries = 0;
+    bank_ask_bench_bank()->n_requests = 0;
+    bank_ask_bench_invoices()->n_records = 0;
+    bank_ask_bench_invoices()->n_ibans = 0;
+    bank_ask_bench_ledger()->n_entries = 0;
     bench_wallet()->n_payees = 0;
 }
 
@@ -166,7 +166,7 @@ static void prepare(const uint8_t *data) {
     uint64_t state = 0;
     uint8_t stored = (uint8_t)(data[15] % (STORED_MAX + 1u));
     memcpy(&state, data + SEED_AT, sizeof state);
-    if (!opened || by_kit(data[WAY_AT])) require(bench_reset());
+    if (!opened || by_kit(data[WAY_AT])) require(bank_ask_bench_reset());
     else scrub();
     opened = true;
     fixture(&state);
@@ -178,17 +178,17 @@ static void prepare(const uint8_t *data) {
         else if (choice == 3u) stored_ledger(&state);
         else stored_wallet(&state);
     }
-    time_us = model_times[data[13] % MODEL_TIMES].time_us;
+    time_us = bank_ask_model_times[data[13] % MODEL_TIMES].time_us;
     bench_set_now(time_us);
 }
 
 static bool through_kit(const call_request *call, const sending *send, delivered *seen) {
     ev_head head;
-    if (!bench_preset()) return false;
-    if (bench_send(call, send->tail, send->tail_bytes) != EVTEST_OK) return false;
-    seen->count = bench_outputs();
+    if (!bank_ask_bench_preset()) return false;
+    if (bank_ask_bench_send(call, send->tail, send->tail_bytes) != EVTEST_OK) return false;
+    seen->count = bank_ask_bench_outputs();
     if (seen->count == 0u) return true;
-    require(evtest_output(&bench_kit()->bench, 0, &head, &seen->payload) && seen->payload != NULL);
+    require(evtest_output(&bank_ask_bench_kit()->bench, 0, &head, &seen->payload) && seen->payload != NULL);
     seen->kind = head.kind;
     seen->bytes = head.len;
     return true;
@@ -207,7 +207,7 @@ static void directly(const call_request *call, const sending *send, delivered *s
                          .time_us = time_us};
     if (small_scratch(send->flags)) scene.scratch_bytes = (send->flags & 2u) != 0u ? 0u : sizeof(bank_ask_scratch) - 1u;
     direct_book.without_state = without_books(send->flags);
-    bench_direct(&scene, call, &direct_book);
+    bank_ask_bench_direct(&scene, call, &direct_book);
     require(direct_book.commits == direct_book.reserves);
     seen->count = direct_book.commits;
     seen->kind = direct_book.reserved_kind;
@@ -278,22 +278,22 @@ static void check_kind(const call_request *call, const delivered *seen) {
 }
 
 static void run_structured(const uint8_t *data) {
-    model_world world = {bench_bank(), bench_invoices(), bench_ledger(), bench_wallet(),
-                         model_times[data[13] % MODEL_TIMES].today, model_times[data[13] % MODEL_TIMES].tonight};
+    model_world world = {bank_ask_bench_bank(), bank_ask_bench_invoices(), bank_ask_bench_ledger(), bench_wallet(),
+                         bank_ask_model_times[data[13] % MODEL_TIMES].today, bank_ask_model_times[data[13] % MODEL_TIMES].tonight};
     call_request prefix;
     delivered seen;
     sending send = {.tail = (const unsigned char *)json, .flags = data[WAY_AT]};
     bool shortened = variant(data[WAY_AT]) == 3u;
-    model_choose(&chosen, &world, (uint16_t)(data[1] % MODEL_TOOLS), data + SELECTORS_AT);
-    send.tail_bytes = model_json(&chosen, json, sizeof json);
-    prefix = bench_call(chosen.tool, shortened ? send.tail_bytes - 1u : send.tail_bytes);
+    bank_ask_model_choose(&chosen, &world, (uint16_t)(data[1] % MODEL_TOOLS), data + SELECTORS_AT);
+    send.tail_bytes = bank_ask_model_json(&chosen, json, sizeof json);
+    prefix = bank_ask_bench_call(chosen.tool, shortened ? send.tail_bytes - 1u : send.tail_bytes);
     require(deliver(&prefix, &send, &seen));
     check_kind(&prefix, &seen);
     if (shortened || broken_send(&send)) {
         require(outcome_of(&seen) == BANK_OUTCOME_BROKEN);
         return;
     }
-    model_expect_of(&chosen, &prefix, &world, &want);
+    bank_ask_model_expect_of(&chosen, &prefix, &world, &want);
     require(seen.kind == want.kind && seen.bytes == want.bytes && memcmp(seen.payload, want.payload, want.bytes) == 0);
 }
 
@@ -344,7 +344,7 @@ static void run_raw(const uint8_t *data, const uint8_t *tail, size_t tail_bytes)
     sending send = {.tail = tail, .flags = data[WAY_AT]};
     call_request call;
     send.tail_bytes = (uint32_t)(tail_bytes < RAW_CAP ? tail_bytes : RAW_CAP);
-    call = bench_call((uint16_t)(data[1] % 8u), send.tail_bytes);
+    call = bank_ask_bench_call((uint16_t)(data[1] % 8u), send.tail_bytes);
     if ((data[0] & 4u) != 0u) scramble(&call, data + SELECTORS_AT);
     if ((data[0] & 8u) != 0u) call.args_bytes = args_bytes_of(data + 2, send.tail_bytes);
     if (!deliver(&call, &send, &seen)) return;

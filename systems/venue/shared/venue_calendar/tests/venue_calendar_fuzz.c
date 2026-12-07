@@ -63,7 +63,7 @@ static uint32_t build_brand(const uint8_t *record, unsigned char *payload) {
 
 static uint32_t build_series(const uint8_t *record, unsigned char *payload) {
     calendar_put_series head = {.name_bytes = record[2] % 57u};
-    bench_series_id(head.series_id, record[1] % 70u);
+    venue_calendar_bench_series_id(head.series_id, record[1] % 70u);
     memcpy(payload, &head, sizeof head);
     memset(payload + sizeof head, record[3], head.name_bytes);
     return (uint32_t)sizeof head + head.name_bytes;
@@ -73,7 +73,7 @@ static uint32_t build_small(uint16_t kind, const uint8_t *record, unsigned char 
     calendar_put_event_series link;
     calendar_rejected rejected = {.reason = record[2]};
     if (kind == CALENDAR_SERIES_REMOVED) {
-        bench_series_id(payload, record[1] % 70u);
+        venue_calendar_bench_series_id(payload, record[1] % 70u);
         return VENUE_CALENDAR_ID_BYTES;
     }
     if (kind == CALENDAR_REJECTED) {
@@ -82,7 +82,7 @@ static uint32_t build_small(uint16_t kind, const uint8_t *record, unsigned char 
         return sizeof rejected;
     }
     event_identity(link.event_id, record[1]);
-    bench_series_id(link.series_id, record[2] % 12u);
+    venue_calendar_bench_series_id(link.series_id, record[2] % 12u);
     memcpy(payload, &link, sizeof link);
     if (kind == CALENDAR_EVENT_REMOVED) return VENUE_CALENDAR_ID_BYTES;
     return sizeof link;
@@ -105,7 +105,7 @@ static void apply_record(const uint8_t *record, bool stored) {
     uint16_t kind = kinds[record[0] % KINDS];
     uint32_t length = build(kind, record, payload);
     bool valid = stored || model_in_ranges(kind, payload);
-    evtest_rc result = bench_fold(kind, payload, length, stored);
+    evtest_rc result = venue_calendar_bench_fold(kind, payload, length, stored);
     require(result == (valid ? EVTEST_OK : EVTEST_INVALID));
     if (valid) model_apply(&model, kind, payload, length);
     require_state_equals_model();
@@ -139,7 +139,7 @@ static uint32_t direct_series(const uint8_t *record, unsigned char *payload) {
     calendar_put_series head = {.name_bytes = record[2]};
     ev_head none = {0};
     uint32_t present = record[3] % 120u;
-    bench_series_id(head.series_id, record[1] % 70u);
+    venue_calendar_bench_series_id(head.series_id, record[1] % 70u);
     memcpy(payload, &head, sizeof head);
     memset(payload + sizeof head, 'd', present);
     ev_bytes tail = {.bytes = payload + sizeof head, .len = present};
@@ -194,7 +194,7 @@ static void check_series(const uint8_t *bytes) {
         require(by_name <= 0);
         if (by_name == 0) require(memcmp(serieses[index - 1]->series_id, serieses[index]->series_id, VENUE_CALENDAR_ID_BYTES) < 0);
     }
-    bench_series_id(identity, bytes[1] % 70u);
+    venue_calendar_bench_series_id(identity, bytes[1] % 70u);
     require(venue_calendar_series_upcoming(calendar_bench_calendar(), identity, extremes[bytes[2] % 16u]) ==
             model_series_upcoming(&model, identity, extremes[bytes[2] % 16u]));
 }

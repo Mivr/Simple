@@ -9,7 +9,7 @@ enum { MINUTE = VB_MINUTE, HOUR = VB_HOUR, DAY = VB_DAY, START = VB_NOW - 9 * VB
 
 static const char *shown(uint32_t request) {
     feedback_answered answered = view_bench_get(request, 0);
-    return view_bench_show(&answered) ? view_bench_text() : "(no reply)";
+    return view_bench_show(&answered) ? feedback_view_bench_text() : "(no reply)";
 }
 
 static bool move(uint32_t person, int64_t when, uint8_t status, const char *note) {
@@ -26,7 +26,7 @@ static bool feature_story(void) {
     view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .when = START + 6 * HOUR + 2 * MINUTE,
                               .title = "Export sales by weekday",
                               .body = "I would like to see the sales of each weekday for the last three months,\nto plan the bar staff."};
-    return view_bench_standard() && view_bench_request(&request) == 1 &&
+    return view_bench_standard() && feedback_view_bench_request(&request) == 1 &&
            edit_body(START + DAY - 2 * HOUR,
                      "I would like to see the sales of each weekday\nfor the last three months, to plan the bar staff.") &&
            move(VB_TEO, START + 2 * DAY, FEEDBACK_STATUS_ACCEPTED, "good idea") &&
@@ -62,7 +62,7 @@ static void t_a_feature_from_idea_to_implemented_shows_its_whole_history(ctest_t
 static bool bug_story(void) {
     view_bench_new request = {.author = VB_TEO, .kind = FEEDBACK_KIND_BUG, .when = START, .title = "Card reader beeps twice",
                               .body = "Pay by card at the bar.\nThe reader beeps twice and shows nothing."};
-    return view_bench_standard() && view_bench_request(&request) == 1 &&
+    return view_bench_standard() && feedback_view_bench_request(&request) == 1 &&
            move(VB_MIRA, START + HOUR, FEEDBACK_STATUS_ACCEPTED, NULL) &&
            view_bench_comment(VB_DARA, 1, START + 2 * HOUR, "Same at the door.") &&
            move(VB_MIRA, START + DAY, FEEDBACK_STATUS_IN_PROGRESS, "cable swapped") &&
@@ -70,7 +70,7 @@ static bool bug_story(void) {
 }
 
 static void t_a_bug_from_reported_to_fixed_speaks_the_words_of_a_bug(ctest_t *test) {
-    feedback_answered moved = view_bench_answered(FEEDBACK_TOOL_SET_REQUEST_STATUS, FEEDBACK_OUTCOME_CHANGED, 1);
+    feedback_answered moved = feedback_view_bench_answered(FEEDBACK_TOOL_SET_REQUEST_STATUS, FEEDBACK_OUTCOME_CHANGED, 1);
     CHECK(test, bug_story());
     view_bench_now(START + 2 * DAY);
     CHECK(test, view_bench_says(&moved,
@@ -119,10 +119,10 @@ static void t_the_history_shows_the_creation_and_the_latest_twenty_changes(ctest
         CHECK(test, move(VB_TEO, START + step * MINUTE, step % 2 == 1 ? FEEDBACK_STATUS_PLANNED : FEEDBACK_STATUS_ACCEPTED, NULL));
     }
     (void)shown(1);
-    CHECK(test, view_bench_has("History (23):\n- 2026-11-20 12:00 Mira Dobreva: created as idea\n- (2 earlier changes not shown)\n"
+    CHECK(test, feedback_view_bench_has("History (23):\n- 2026-11-20 12:00 Mira Dobreva: created as idea\n- (2 earlier changes not shown)\n"
                                "- 2026-11-20 12:03 Teo Lazarov: accepted -> planned\n"));
-    CHECK(test, view_bench_has("- 2026-11-20 12:22 Teo Lazarov: planned -> accepted\nComments: none\n"));
-    CHECK(test, !view_bench_has("12:02 Teo"));
+    CHECK(test, feedback_view_bench_has("- 2026-11-20 12:22 Teo Lazarov: planned -> accepted\nComments: none\n"));
+    CHECK(test, !feedback_view_bench_has("12:02 Teo"));
 }
 
 static void comments(uint32_t count) {
@@ -139,7 +139,7 @@ static const char *comment_line(uint32_t number) {
 
 static const char *shown_from(uint32_t request, uint32_t from) {
     feedback_answered answered = view_bench_get(request, from);
-    return view_bench_show(&answered) ? view_bench_text() : "(no reply)";
+    return view_bench_show(&answered) ? feedback_view_bench_text() : "(no reply)";
 }
 
 static void t_the_newest_twenty_comments_are_shown_and_the_rest_named(ctest_t *test) {
@@ -161,7 +161,7 @@ static void t_comments_from_counts_back_from_the_given_comment(ctest_t *test) {
     CHECK_EQ_U64(test, view_bench_feature(VB_MIRA, START, "Chatty request"), 1);
     comments(25);
     CHECK(test, strstr(shown_from(1, 21), "Comments 2-21 of 25, oldest first:\n") != NULL);
-    CHECK(test, view_bench_has("\n1 earlier comment not shown; call get_request with comments_from 1 to see it.\n"));
+    CHECK(test, feedback_view_bench_has("\n1 earlier comment not shown; call get_request with comments_from 1 to see it.\n"));
     CHECK(test, strstr(shown_from(1, 1), "Comments 1-1 of 25, oldest first:\n- 2026-11-20 12:01 Teo Lazarov: R-1\n") != NULL);
     CHECK_EQ_STR(test, shown_from(1, 26), "comments_from must be an integer from 1 to 25\n");
 }
@@ -176,7 +176,7 @@ static void t_comments_from_on_a_request_without_comments_accepts_only_one(ctest
 static void t_a_request_whose_text_never_arrived_is_marked_incomplete(ctest_t *test) {
     view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .missing = FEEDBACK_MISSING_ALL, .when = VB_NOW - HOUR};
     CHECK(test, view_bench_standard());
-    CHECK_EQ_U64(test, view_bench_request(&request), 1);
+    CHECK_EQ_U64(test, feedback_view_bench_request(&request), 1);
     CHECK_EQ_STR(test, shown(1),
                  "R-1 feature: (title not fully received)\n"
                  "Status: idea since 2026-11-29 11:00, set by Mira Dobreva\n"
@@ -192,7 +192,7 @@ static void t_a_request_whose_text_never_arrived_is_marked_incomplete(ctest_t *t
 static void t_a_missing_title_alone_is_named_alone(ctest_t *test) {
     view_bench_new request = {.author = VB_TEO, .kind = FEEDBACK_KIND_BUG, .missing = FEEDBACK_MISSING_TITLE, .when = VB_NOW - HOUR};
     CHECK(test, view_bench_standard());
-    CHECK_EQ_U64(test, view_bench_request(&request), 1);
+    CHECK_EQ_U64(test, feedback_view_bench_request(&request), 1);
     CHECK(test, strstr(shown(1), "INCOMPLETE: the title was not fully received; the author can send it again with "
                                  "edit_request.\nBody: none\n") != NULL);
 }
@@ -201,7 +201,7 @@ static void t_a_missing_body_alone_is_named_alone_and_never_shown_as_empty(ctest
     view_bench_new request = {.author = VB_TEO, .kind = FEEDBACK_KIND_BUG, .missing = FEEDBACK_MISSING_BODY, .when = VB_NOW,
                               .title = "Lights stay on"};
     CHECK(test, view_bench_standard());
-    CHECK_EQ_U64(test, view_bench_request(&request), 1);
+    CHECK_EQ_U64(test, feedback_view_bench_request(&request), 1);
     CHECK_EQ_STR(test, shown(1),
                  "R-1 bug: Lights stay on\n"
                  "Status: reported since 2026-11-29 12:00, set by Teo Lazarov\n"
@@ -226,7 +226,7 @@ static void t_sending_the_text_again_completes_the_request(ctest_t *test) {
     view_bench_edit again = {.person = VB_TEO, .request = 1, .edits = FEEDBACK_EDITS_ALL, .when = START + HOUR,
                              .title = "Lights stay on", .body = "All night long."};
     CHECK(test, view_bench_standard());
-    CHECK_EQ_U64(test, view_bench_request(&request), 1);
+    CHECK_EQ_U64(test, feedback_view_bench_request(&request), 1);
     CHECK(test, view_bench_edit_to(&again));
     CHECK_EQ_STR(test, shown(1),
                  "R-1 bug: Lights stay on\n"

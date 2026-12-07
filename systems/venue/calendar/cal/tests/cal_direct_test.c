@@ -8,7 +8,7 @@
 enum { OVER_TEXT = 57 };
 
 static bool opened(void) {
-    return bench_open() && bench_seed_brand(1);
+    return cal_bench_open() && bench_seed_brand(1);
 }
 
 static bool refused_as_text(const direct_sink *sink, const void *subject) {
@@ -25,9 +25,9 @@ static void t_a_name_longer_than_its_range_is_bad_text(ctest_t *test) {
                         .tail_bytes = OVER_TEXT};
     CHECK(test, opened());
     memset(tail, 'a', sizeof tail);
-    bench_id(head.event_id, 4);
+    cal_bench_id(head.event_id, 4);
     call.calendar = bench_calendar();
-    sink = direct_run(&call);
+    sink = cal_direct_run(&call);
     CHECK(test, refused_as_text(sink, head.event_id));
 }
 
@@ -38,13 +38,13 @@ static void t_a_tail_unlike_its_length_is_bad_text(ctest_t *test) {
     direct_call call = {.kind = CALENDAR_PUT_SLUG, .payload = &head, .payload_bytes = sizeof head, .tail = tail,
                         .tail_bytes = 8};
     CHECK(test, opened());
-    bench_id(head.event_id, 4);
+    cal_bench_id(head.event_id, 4);
     call.calendar = bench_calendar();
-    sink = direct_run(&call);
+    sink = cal_direct_run(&call);
     CHECK(test, refused_as_text(sink, head.event_id));
     call.tail = NULL;
     call.tail_bytes = 0;
-    sink = direct_run(&call);
+    sink = cal_direct_run(&call);
     CHECK(test, refused_as_text(sink, head.event_id));
 }
 
@@ -57,7 +57,7 @@ static void t_a_series_tail_unlike_its_length_is_bad_text(ctest_t *test) {
     CHECK(test, opened());
     bench_series_id(head.series_id, 4);
     call.calendar = bench_calendar();
-    sink = direct_run(&call);
+    sink = cal_direct_run(&call);
     CHECK(test, refused_as_text(sink, head.series_id));
 }
 
@@ -70,12 +70,12 @@ static void t_a_brand_tail_unlike_its_lengths_is_bad_text(ctest_t *test) {
                         .tail_bytes = 6};
     CHECK(test, opened());
     call.calendar = bench_calendar();
-    sink = direct_run(&call);
+    sink = cal_direct_run(&call);
     CHECK(test, refused_as_text(sink, subject));
     head.name_bytes = 29;
     head.url_bytes = 0;
     call.tail_bytes = 6;
-    sink = direct_run(&call);
+    sink = cal_direct_run(&call);
     CHECK(test, refused_as_text(sink, subject));
 }
 
@@ -88,7 +88,7 @@ static void t_a_brand_out_of_range_beats_a_bad_tail(ctest_t *test) {
                         .tail_bytes = 2};
     CHECK(test, opened());
     call.calendar = bench_calendar();
-    sink = direct_run(&call);
+    sink = cal_direct_run(&call);
     CHECK(test, sink->commits == 1 && sink->kinds[0] == CALENDAR_REJECTED);
     CHECK_EQ_U64(test, sink->bytes[0][offsetof(calendar_rejected, reason)], CALENDAR_REJECTED_BAD_BRAND);
     CHECK_EQ_MEM(test, sink->bytes[0], 16, subject, 16);

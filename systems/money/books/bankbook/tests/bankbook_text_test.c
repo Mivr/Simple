@@ -12,7 +12,7 @@ enum { TEXT_LINE = 4 };
 static bool line_with_texts(void) {
     static books_line_put line;
     bench_line(&line, bench_day("2026-10-25"), -8800, 4);
-    if (!bench_open() || !bench_october()) return false;
+    if (!bankbook_bench_open() || !bench_october()) return false;
     line.seq = 4;
     line.flags = BOOKS_LINE_NAME_CUT;
     bench_texts(&line, fixture_name, fixture_reference, fixture_party_account);
@@ -22,7 +22,7 @@ static bool line_with_texts(void) {
 static bool line_missing_its_name(void) {
     static books_line_put line;
     bench_line(&line, bench_day("2026-10-25"), -8800, 4);
-    if (!bench_open() || !bench_october()) return false;
+    if (!bankbook_bench_open() || !bench_october()) return false;
     line.seq = 4;
     bench_texts(&line, "Bad \xC3 name", fixture_reference, NULL);
     return bench_put_line(1, &line) == BENCH_ACCEPTED;
@@ -81,7 +81,7 @@ static void t_a_text_set_the_fold_cannot_place_is_counted_as_refused(ctest_t *te
 
 static void t_a_line_fact_whose_texts_do_not_match_keeps_them_missing(ctest_t *test) {
     books_bankbook_line_set line;
-    CHECK(test, bench_open_direct());
+    CHECK(test, bankbook_bench_open_direct());
     CHECK(test, bench_october());
     line = *bankbook_line_of(bench_book(), 1);
     line.line = 4;

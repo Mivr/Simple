@@ -78,7 +78,7 @@ static void close_pool(monthend_months *state) {
     state->n_months = 3;
 }
 
-void fuzz_preset(uint8_t flags, monthend_months *state) {
+void monthend_fuzz_preset(uint8_t flags, monthend_months *state) {
     memset(state, 0, sizeof *state);
     if ((flags & FILL_MONTHS) != 0u) fill_months(state, flags);
     if ((flags & FILL_MONTHS) == 0u && (flags & CLOSED_POOL) != 0u) close_pool(state);

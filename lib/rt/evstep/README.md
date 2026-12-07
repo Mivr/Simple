@@ -31,9 +31,11 @@ against the same states gives the same bytes. `evstep.h` is a byte-for-byte copy
 1. Check the arguments, writing nothing on failure (table below).
 2. Write the input record at `area->used`: an EVENT record, or a RECEIVED record when `origin` is set, with
    `seq = input->head.seq`, `cause = 0`, `time_us = input->head.time_us` and the payload copied from `input`; seal it.
+   A RECEIVED record is the input's running form ("The running form and the reference", below).
 3. For each record from the input to the end of the area, oldest first (FIFO = breadth first = `seq` order):
    1. parse it with `rawfile_parse` (structure and CRC) and copy its head into a local `ev_head`; a record that no
-      longer parses refuses the step with `EV_REFUSED_SEAL_BROKEN`;
+      longer parses refuses the step with `EV_REFUSED_SEAL_BROKEN`; the first record of a routed step is checked by
+      its running form instead (its CRC over `[4, running size)`, which covers its size field), and its head copied by `memcpy`;
    2. for each handler reference of its kind, in the plan's order (instance order): with `check_states`, take the
       digests of "Memory a handler may not write" (below: every state object of the application, the step's bytes
       before the call) and zero the whole engine scratch; without it, zero the module's scratch only
@@ -47,7 +49,9 @@ against the same states gives the same bytes. `evstep.h` is a byte-for-byte copy
 4. When no record is left, and only with `check_states`: parse every record of the step again, the input included;
    one that fails refuses the step with `EV_REFUSED_SEAL_BROKEN`; then check that the whole area past the step's last
    record, `[end, cap)`, is zero, else `EV_REFUSED_INVALID_EMIT` naming no instance.
-5. On a refusal: zero the bytes of the step (with `check_states`, every byte from the step's start to `area->cap`,
+5. For a routed input, in every mode: check the running form's seal again; a write into it refuses the step with
+   `EV_REFUSED_SEAL_BROKEN` naming no instance (P710f, ruling BY4).
+6. On a refusal: zero the bytes of the step (with `check_states`, every byte from the step's start to `area->cap`,
    so a stray byte past the step goes too), write the input record again from `input`, add one sealed
    `rt.step_refused` record after it and return `EVSTEP_REFUSED`. Otherwise set `area->used` to the end of the
    last record and return `EVSTEP_DONE`.
@@ -151,7 +155,7 @@ is input `seq + 2`, and the states have folded part of the step: the caller must
 | `EV_REFUSED_STATE_CHANGED` | with `check_states`, during a handler call: any state object of any system changed, a byte of the engine scratch past the module's size, or the plan (its object, kind rows, references or instances, views included) | the calling instance | the handled record's | `EV_NO_KIND` |
 | `EV_REFUSED_SEAL_BROKEN` | with `check_states`, the step's bytes before the call changed during it (the input, the handled record or any earlier record of the step, resealed or not) | the calling instance | the handled record's | `EV_NO_KIND` |
 | `EV_REFUSED_BLOB_WINDOWS` | a handler call asked for a third blob window: a third request that reaches the blob function (a named hash; found or missing) in one call | the calling instance | the handled record's | `EV_NO_KIND` |
-| `EV_REFUSED_SEAL_BROKEN` | a record of the step that no longer parses: when it is reached in the loop (any mode), or at step end with `check_states` | `EV_NO_INSTANCE` | the input's kind and `seq` | `EV_NO_KIND` |
+| `EV_REFUSED_SEAL_BROKEN` | a record of the step that no longer parses: when it is reached in the loop (any mode), or at step end with `check_states`; a routed input's running form whose seal no longer holds at the step's end (any mode) | `EV_NO_INSTANCE` | the input's kind and `seq` | `EV_NO_KIND` |
 
 `origin_seq` and `origin_system` are the RECEIVED input's origin, 0 for a driver input or `rt.started`. The refusal
 payload passes `evcat_layout` and `evcat_values` of `rt.step_refused` (`reason` 1 to 10).
@@ -378,7 +382,8 @@ restore, and checks that a refused area holds exactly the input and the refusal.
 | `tests/evstep_lift_fuzz.c` | (P752) the differential fuzz: on the small `bulk` layout with fuzzed bytes scattered over the states, sequences of up to 24 guards through the real guard functions (a handler guard, or a fold guard owning 1 to 40 bytes or to the end of a state; a write between guards, during one, or during one and undone during the next, into any byte of any state, the last byte included), each compared with the old guard (the merged `states_before` and `states_hold` over the old sum, written out in the target): the same refusal or none after every guard; (P752b) with no buffer, 3 pages or 8 in the kit and a stored sum, seal or copy byte spoiled during a guard (a spoiled copy byte that the guard's pass did not refresh is put back), the checks of "Page copies of the state pass"; the plan digest and the moved one equal the reference chain of the four table digests, also with no instances in use; and after every guard each state's lifted sum, and its lifted tally's kept and owned terms with the guard's owned span, equal the old ones less those of zeros |
 | `tests/evstep_plan_test.c` | (P752b) the plan digest equals the chain of its four table digests written from P716's definition; a view moved by the engine (tail, tail bytes, slot count), for every instance of the system, leaves the moved digest equal to the full one; a write next to a view leaves the moved digest as it was and the full digest differs; without instances the digest chains a zero and is never moved |
 | `tests/evstep_cache_test.c` | (P752b, ruling CF) the cached sum equals the lifted sum at seven first positions (on and off the grid, near 2^64) and six lengths, twice, on dense and zero memory; pages sit on the grid of their position; a page one past a full cache is summed as without it and a write there is found, a write into a stored page after that too; a write into a stored sum or seal, a copy byte or a tag gives the right sum and refreshes the entry; tags moved onto an equal page at another position are recomputed; through the guard on the bulk layout: the same refusals with and without the buffer (NULL pages too), a write into a stored sum or copy during a call changes no outcome, and the named gap (a state byte and its copy written alike) passes where the state write alone is refused |
-| `tests/evstep_input_fuzz.c` | generated inputs and scripted handler behaviours, the cheats of the memory checks included (a change of the handled record with and without a reseal, a byte past the reservation, past the budget or beyond the guard window, a byte past the declared scratch, a write into the plan, a state of another system, and a fold armed to write another state, a record, the plan or the window): the area is a valid run of sealed records or exactly the input plus a refusal; with the flag on no step in which a cheat wrote completes, and (P716) no scripted step in which no cheat wrote is refused `EV_REFUSED_STATE_CHANGED` or `EV_REFUSED_SEAL_BROKEN`; the plan and its tables are unchanged after every step without a cheat; guards around the area, the scratch and the states hold; two runs from the same state give the same bytes; folds of fuzzed payloads stay in bounds; and (P716) sequences of up to 24 guards driven through the guard functions on the lab's states, over a fuzzed step region of up to 3,192 bytes and an `evstep_call` payload of up to 64 (a handler guard, or a fold guard owning a fuzzed span of 1 to 40 bytes or to the end of a state; one write between guards or during one, into a state, the last byte of a plan region, the step's bytes or the payload): a state write during a guard outside its span, or between two guards once one has passed, is refused `EV_REFUSED_STATE_CHANGED`, a plan write during a fold guard `EV_REFUSED_STATE_CHANGED`, a write into the step's bytes or the payload during a guard `EV_REFUSED_SEAL_BROKEN`, and nothing else is refused |
+| `tests/evstep_input_fuzz.c` | generated inputs and scripted handler behaviours, the cheats of the memory checks included (a change of the handled record with and without a reseal, a byte past the reservation, past the budget or beyond the guard window, a byte past the declared scratch, a write into the plan, a state of another system, and a fold armed to write another state, a record, the plan or the window): the area is a valid run of sealed records or exactly the input plus a refusal; with the flag on no step in which a cheat wrote completes, and (P716) no scripted step in which no cheat wrote is refused `EV_REFUSED_STATE_CHANGED` or `EV_REFUSED_SEAL_BROKEN`; the plan and its tables are unchanged after every step without a cheat; guards around the area, the scratch and the states hold; two runs from the same state give the same bytes; folds of fuzzed payloads stay in bounds; and (P716) sequences of up to 24 guards driven through the guard functions on the lab's states, over a fuzzed step region of up to 3,192 bytes and an `evstep_call` payload of up to 64 (a handler guard, or a fold guard owning a fuzzed span of 1 to 40 bytes or to the end of a state; one write between guards or during one, into a state, the last byte of a plan region, the step's bytes or the payload): a state write during a guard outside its span, or between two guards once one has passed, is refused `EV_REFUSED_STATE_CHANGED`, a plan write during a fold guard `EV_REFUSED_STATE_CHANGED`, a write into the step's bytes or the payload during a guard `EV_REFUSED_SEAL_BROKEN`, and nothing else is refused; (P710f, `tests/routed_model.c`) three routed inputs on the `relay` fixture (an empty kind, or an order with a fuzzed tail of 0 to 200 bytes, 0 to 5 outputs of 0 to 17 words, a write into its copy, a write and a reseal, a read past it, with and without the flag) run once by `evstep_run` and once by reference, over stale bytes where the running form's padding falls: the results are the same, each stored step is the 72-byte reference written from its definition followed byte for byte by the format 1 step's bytes after its input record, a write into the copy is refused `EV_REFUSED_SEAL_BROKEN` naming the instance with the flag and no instance without, and the area past `used` and the guards hold; a driver input's step is the same bytes in both forms; an empty input on a system whose bench step is 148 bytes is `EVSTEP_NO_ROOM` by reference, the area untouched |
+| `tests/evstep_routed_test.c` | (P710f) on `tests/relay.c` (system `relay`, into which `source` routes an empty kind and an order with a text tail of up to 200 bytes; one module that emits up to four `hold.out` records of up to 16 words, writes into its input, reseals it, or copies the bytes past its payload into an output): handlers and folds get `start + 64` in the area; every stored step by reference is the reference and the format 1 step's outputs, the freed bytes zero (tails 0, 1, 7, 8, 9, 100, 200; 0, 2, 4 outputs; both flags); a write into the copy refused as a broken seal with and without the flag, a resealed one with the flag (and not seen live without it); a read past the copy sees its padding, then the first output as reserved; a refused routed step is the reference and the refusal; an empty input's outputs 8 bytes higher, inside its reservation, its padding zero over stale bytes; the reservations 1,128 and 536 and a step at exactly them in both forms; the origin's CRC in the reference, refused or not; an empty input on a bench step of 148 bytes is `EVSTEP_NO_ROOM` by reference (its 72-byte running form and a refusal do not fit) and `EV_REFUSED_OVER_BUDGET` in format 1 |
 
 ## The state digest (P702)
 
@@ -824,3 +829,84 @@ page is not zero equals its copy; on a buffer of three equal pages at a fuzzed g
 home slots on the grid, zero pages are never stored, a page summed at another position takes the next slot, and
 tags moved onto an equal page at another position are recomputed; every stored entry is on the grid, not zero, and
 its sum and seal are those of its copy.
+
+## The running form and the reference (P710f, format2.md 2.1, rulings BX1 and BY)
+
+A routed input (`origin` set) runs on a copy of its payload inside the area, its **running form**: the 64-byte
+prefix of a RECEIVED record (frame, origin, head), the payload, zero padding; `max(64 + round8(len), 72)` bytes,
+sealed over that size (the frame's size field holds it). Handlers and folds get the head and `start + 64`, so a read
+past the payload sees its padding, then the step's outputs, live and in replay alike (C8), and a write into it is
+found as before. The first record of a routed step is checked by its running form (its CRC, which covers the size field), not by
+`rawfile_parse`, which in format 2 refuses a type 2 record that is not 72 bytes.
+
+**At the step's end**, when no refusal came, the running form's seal is checked again: a write into it refuses the
+step `EV_REFUSED_SEAL_BROKEN` naming no instance, also without `check_states` (ruling BY4: before, such a step was
+found only at `rawfile_commit`, `RAWFILE_DAMAGED`). With `check_states` the guard has already refused the writing
+call, naming it, so the end check never decides there. A write that also reseals the copy is not seen live without
+`check_states` (the check is the seal the design specifies, not a compare with the origin); the stored form drops the
+copy, and replay, which runs with `check_states`, refuses that step where the live run did not.
+
+**Format 1 is still the stored form (the transitional branch P710h removes).** `evstep_run` stores the running form
+as it is, which in format 1 is the RECEIVED record of today byte for byte: for `len` 0 it stays 64 bytes, because a
+format 1 parse refuses a 72-byte RECEIVED of length 0. `evstep_run_by_reference` (in `src/evstep_internal.h`, not in
+the public header, which stays the copy of runtime.md 3.8) is the format 2 step: its running form is 72 bytes for
+`len` 0 to 8, and a step that is not refused is compacted:
+
+1. the 72-byte reference is written at `start` (`rawfile_put_event` for the prefix, the size field 72, the origin's
+   frame CRC `origin->crc` at byte 64, bytes 68 to 71 zero, sealed over 72);
+2. the outputs `[start + running, end)` move with `memmove` to `start + 72`, down by `round8(len) - 8` (nothing moves
+   for `len` 0 to 8: the running form is already 72 bytes, so an empty input's outputs sit 8 bytes higher than in
+   format 1 from the step's start, inside the same reservation, P710b);
+3. the freed bytes are zeroed and `end` set; `result.bytes` is the stored size.
+
+A refused step by reference is the reference and the refusal record (the step is zeroed as before; no copy is
+written). The room check of an input uses its running form, which P710b's reservation always holds.
+P710h makes `evstep_run` the step by reference and deletes the branch (`by_reference`, `evstep_put_stored`'s format 1
+arm, and the 64-byte running form of an empty input).
+
+**The guard is unchanged and decides as before.** Its region digest from `base` covers whatever lies before the
+call's first output, so it covers the running form as it covered the full input; in format 1 that is the same bytes,
+so every digest, refusal and refused call is what it was. By reference, the only difference is an empty input's
+running form: 8 more zero bytes, inside the region. The end check and the compaction run after `evstep_process`,
+after every guard, and a refusal keeps its first fault, so no stray write the guard refused is refused differently:
+the guard code is untouched, every merged guard test (`check`, `memory`, `window`, `fold_guard`, `guard`,
+`call_guard`, `digest`, `reuse`, `bulk`, `cache`, `plan`, and the order test's pinned routed record) passes
+unchanged, and `evstep_lift_fuzz` (200,000 runs, seed 1) is green.
+
+**Cost.** The CRC passes over a routed payload are as many as before (a seal, the check in the loop, the end check,
+and the check in `evstep_verify_seals` with the flag, against a seal, the parse in the loop, `evstep_verify_seals`
+and the parse in `rawfile_commit`); by reference the commit parses 72 bytes and compaction adds one `memmove` of the
+outputs. W1 replay (`replay w1.raw verify 1`, 9,024 records, `taskset -c 11`, six interleaved runs each, the machine
+at load 25 to 30): before 1.95 to 2.06 s (median 2.00), after 1.95 to 2.03 s (median 2.01): no change measurable.
+
+### Mutants of the running form and compaction (P710f)
+
+Each mutant of `src/` was built and run against the package's 217 tests and `evstep_input_fuzz` (seed 1, 200,000
+runs); every one fails both (`/data/simple-cache/P710f/b/mutants.py`, `mutants2.py`).
+
+| Mutant | Directed tests failing | `evstep_input_fuzz` |
+|---|---|---|
+| the move's source at `start + 72`, its length 8 short | 5 each | fails |
+| the move's destination 8 higher | 6 | fails |
+| the freed bytes not zeroed, or 8 of them left | 5 each | fails |
+| `end` 8 past the outputs | 6 | fails |
+| the end seal check off | 1 (`a_write_into_the_input_copy_is_refused_as_a_broken_seal`) | fails |
+| the running check 8 bytes short | 17 | fails |
+| the running form `64 + round8(len)` for every length | 2 | fails |
+| the running form 80 for an empty input | 3 | fails |
+| the 72-byte running form also in format 1 | 3 | fails |
+| the padding not zeroed | 1 | fails |
+| the origin's CRC 4 bytes later, or not copied | 8 each | fails |
+| the reference's size field the full record's | 8 | fails |
+| the stored form always the running form | 3 | fails |
+| compaction only past 72 bytes | 2 | fails |
+| the handled payload 8 bytes late | 9 | fails |
+| a running form for a driver input | 127 | fails |
+| the first record parsed as a record | 3 | fails |
+| the size field read at byte 5 | 17 | fails |
+| the room check by the format 1 size | 1 (`a_routed_input_past_a_bench_step_is_no_room`) | fails |
+
+A first round left five alive, which the tests then added (stale bytes under the padding, a driver input in both
+forms, a bench step that only the format 1 size fits, empty outputs at their largest) now kill; a sixth, the running
+check without its compare of the size field, was equivalent (the CRC covers the size field), so the compare was
+removed.

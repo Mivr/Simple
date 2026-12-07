@@ -228,7 +228,7 @@ static bool is_wording(const fuzz_call *call) {
 
 static bool is_readable(const fuzz_call *call) {
     bool known = call->answered.call.ticket.tool <= 1u;
-    return known && call->answered.outcome == BANK_OUTCOME_READ && call->tail_bytes == 0 && model_valid_read(&call->answered);
+    return known && call->answered.outcome == BANK_OUTCOME_READ && call->tail_bytes == 0 && view_card_model_valid_read(&call->answered);
 }
 
 static int32_t tonight_of(int64_t time_us) {

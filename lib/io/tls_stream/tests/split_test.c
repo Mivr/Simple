@@ -11,10 +11,10 @@ static unsigned char g_buf[8192];
 
 static ports_stream_err_t open_split(ports_stream_t *p, bool tls12, size_t first, size_t every)
 {
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->first_recv_max = first;
     kit()->recv_max = every;
-    return kit_open(&g_s, p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE);
+    return tls_stream_kit_open(&g_s, p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE});
 }
 
 static void close_up(ctest_t *t, ports_stream_t p)
@@ -34,7 +34,7 @@ static void handshake_first_chunk(ctest_t *t, bool tls12, size_t part)
     size_t k;
     for (k = 1 + part; k <= 140; k += EARLY_PARTS) {
         CHECK_EQ_I64(t, open_split(&p, tls12, k, 0), PORTS_STREAM_OK);
-        CHECK(t, kit_exchange(p, 40, 40, 40));
+        CHECK(t, tls_stream_kit_exchange(p, 40, 40, 40));
         CHECK(t, kit()->calls[KIT_OP_RECV] >= 2);
         close_up(t, p);
     }
@@ -55,7 +55,7 @@ static void handshake_later_points(ctest_t *t, bool tls12)
     size_t k;
     for (k = 141; k < 3000; k += 97) {
         CHECK_EQ_I64(t, open_split(&p, tls12, k, 0), PORTS_STREAM_OK);
-        CHECK(t, kit_exchange(p, 40, 40, 40));
+        CHECK(t, tls_stream_kit_exchange(p, 40, 40, 40));
         close_up(t, p);
     }
 }
@@ -67,7 +67,7 @@ static void t_whole_session_one_byte_at_a_time_tls13(ctest_t *t)
 {
     ports_stream_t p;
     CHECK_EQ_I64(t, open_split(&p, false, 0, 1), PORTS_STREAM_OK);
-    CHECK(t, kit_exchange(p, 100, 600, 128));
+    CHECK(t, tls_stream_kit_exchange(p, 100, 600, 128));
     CHECK(t, kit()->calls[KIT_OP_RECV] > 1000);
     close_up(t, p);
 }
@@ -76,7 +76,7 @@ static void t_whole_session_one_byte_at_a_time_tls12(ctest_t *t)
 {
     ports_stream_t p;
     CHECK_EQ_I64(t, open_split(&p, true, 0, 1), PORTS_STREAM_OK);
-    CHECK(t, kit_exchange(p, 100, 600, 128));
+    CHECK(t, tls_stream_kit_exchange(p, 100, 600, 128));
     CHECK(t, kit()->calls[KIT_OP_RECV] > 1000);
     close_up(t, p);
 }
@@ -121,10 +121,10 @@ static void sends(ctest_t *t, bool tls12)
     ports_stream_t p;
     size_t i;
     for (i = 0; i < sizeof caps / sizeof caps[0]; i++) {
-        kit_reset();
+        tls_stream_kit_reset();
         kit()->send_max = caps[i];
-        CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
-        CHECK(t, kit_exchange(p, 300, 300, 300));
+        CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
+        CHECK(t, tls_stream_kit_exchange(p, 300, 300, 300));
         CHECK(t, kit()->calls[KIT_OP_SEND] >= (caps[i] == 1000 ? 2U : 3U));
         close_up(t, p);
     }

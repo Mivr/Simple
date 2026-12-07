@@ -20,7 +20,7 @@ int64_t kit_event_time(uint16_t system, uint64_t seq) {
     return 9000000 - (int64_t)(seq * 1000u) - (int64_t)system;
 }
 
-void kit_payload(uint16_t system, uint64_t seq, unsigned char *payload, uint32_t len) {
+void evlink_kit_payload(uint16_t system, uint64_t seq, unsigned char *payload, uint32_t len) {
     uint32_t index;
     for (index = 0; index < len; index++) payload[index] = (unsigned char)((system * 31u + seq * 7u + index) & 0xFFu);
 }
@@ -61,7 +61,7 @@ static bool put_event(kit_host *host, uint16_t system, uint16_t kind, const unsi
 bool kit_group_event(kit_host *host, uint16_t system, uint16_t kind) {
     unsigned char payload[KIT_PAYLOAD_MAX];
     if (system >= EV_MAX_SYSTEMS) return false;
-    kit_payload(system, host->next_seq[system], payload, kit_event_len(host->next_seq[system]));
+    evlink_kit_payload(system, host->next_seq[system], payload, kit_event_len(host->next_seq[system]));
     return put_event(host, system, kind, payload);
 }
 
@@ -155,7 +155,7 @@ rawfile_rc kit_deliver(kit_host *host, uint16_t target, uint32_t most) {
     return kit_group_commit(host);
 }
 
-rawfile_rc kit_drain(kit_host *host) {
+rawfile_rc evlink_kit_drain(kit_host *host) {
     uint16_t systems = evplan_system_count(host->links.args.plan);
     uint32_t moved = 1;
     while (moved > 0) {
@@ -171,14 +171,14 @@ rawfile_rc kit_drain(kit_host *host) {
 }
 
 static bool run_step(kit_host *host, const evplan *plan, const kit_step *step) {
-    if (step->operation == KIT_OPEN) return kit_open(host, plan) == EVLINK_OK;
+    if (step->operation == KIT_OPEN) return evlink_kit_open(host, plan) == EVLINK_OK;
     if (step->operation == KIT_EMIT) return kit_emit(host, step->system, step->kind, step->count) == RAWFILE_OK;
     if (step->operation == KIT_DELIVER) return kit_deliver(host, step->system, step->count) == RAWFILE_OK;
     if (step->operation == KIT_REFUSE) return kit_refuse(host, step->system, (uint16_t)step->count) == RAWFILE_OK;
-    return kit_drain(host) == RAWFILE_OK;
+    return evlink_kit_drain(host) == RAWFILE_OK;
 }
 
-bool kit_run(kit_host *host, const evplan *plan, const kit_step *steps, uint32_t count) {
+bool evlink_kit_run(kit_host *host, const evplan *plan, const kit_step *steps, uint32_t count) {
     uint32_t index;
     for (index = 0; index < count; index++) {
         if (!run_step(host, plan, &steps[index])) return false;
@@ -196,6 +196,6 @@ kit_received kit_received_of(const kit_host *host, uint32_t event, uint16_t targ
     received.origin = (rawfile_origin){origin->system, origin->seq, origin->offset, 0};
     received.len = origin->len;
     received.time_us = kit_event_time(system, origin->seq);
-    kit_payload(system, origin->seq, received.payload, origin->len);
+    evlink_kit_payload(system, origin->seq, received.payload, origin->len);
     return received;
 }

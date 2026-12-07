@@ -16,9 +16,9 @@ static bool tick_matches_model(int64_t now_s, model_raise *expected) {
     notify_raise raise;
     ev_head head;
     const unsigned char *payload = NULL;
-    *expected = model_tick(&world, bench_us(now_s));
-    if (!direct_handle(STAFF_CLOCK_TICK, &tick, sizeof tick, bench_us(now_s)) || !direct_sound()) return false;
-    if (direct_total() != (expected->raised ? 1u : 0u)) return false;
+    *expected = model_tick(&world, labourwatch_bench_us(now_s));
+    if (!labourwatch_direct_handle(STAFF_CLOCK_TICK, &tick, sizeof tick, labourwatch_bench_us(now_s)) || !labourwatch_direct_sound()) return false;
+    if (labourwatch_direct_total() != (expected->raised ? 1u : 0u)) return false;
     if (!expected->raised) return true;
     if (!direct_output(DIRECT_RAISE_SLOT, 0, &head, &payload)) return false;
     memcpy(&raise, payload, sizeof raise);
@@ -35,7 +35,7 @@ static bool fold_answer(uint16_t slot_offset, const model_raise *raised) {
 
 static bool raised_as(const model_raise *expected, uint16_t kind, const char *title) {
     return expected->raised && expected->kind == kind &&
-           bench_is((core_str_t){expected->title, expected->title_bytes}, title);
+           labourwatch_bench_is((core_str_t){expected->title, expected->title_bytes}, title);
 }
 
 static bool step_in_order(uint16_t kind, const char *title) {

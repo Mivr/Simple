@@ -21,11 +21,11 @@ static const uint8_t parsed_md5[BOOKS_CHECKSUM_BYTES] = {0x00, 0x11, 0x22, 0x33,
 
 static bool world(void) {
     bench_account_seed pay = {"pay-old", "LT123500010001234567", BOOKS_ACCOUNT_PAYMENT_INSTITUTION, 0, BENCH_EUR,
-                              bench_day("2025-03-01")};
-    bench_account_seed leva = {"leva", NULL, BOOKS_ACCOUNT_BANK, 0, BENCH_BGN, bench_day("2026-01-01")};
-    if (!bench_start() || bench_account(&pay) != 1 || bench_account(&leva) != 2) return false;
-    bench_files(5);
-    return bench_statement(1, "2026-11-01", "2026-11-30") == 1;
+                              ask_lines_bench_day("2025-03-01")};
+    bench_account_seed leva = {"leva", NULL, BOOKS_ACCOUNT_BANK, 0, BENCH_BGN, ask_lines_bench_day("2026-01-01")};
+    if (!ask_lines_bench_start() || ask_lines_bench_account(&pay) != 1 || ask_lines_bench_account(&leva) != 2) return false;
+    ask_lines_bench_files(5);
+    return ask_lines_bench_statement(1, "2026-11-01", "2026-11-30") == 1;
 }
 
 static books_set_account account_request(uint8_t account, uint8_t given, const char *label) {
@@ -44,7 +44,7 @@ static void t_an_account_is_added_with_its_currency_and_iban(ctest_t *test) {
     CHECK(test, world());
     request.kind = BOOKS_ACCOUNT_BANK;
     request.currency = BENCH_BGN;
-    request.opened_day = bench_day("2024-01-15");
+    request.opened_day = ask_lines_bench_day("2024-01-15");
     request.iban_len = 22;
     memcpy(request.iban, "BG80BNBG96611020345678", 22);
     CHECK(test, bench_sends_account("{\"label\":\"leva-bank\",\"kind\":\"bank\",\"currency\":\"BGN\",\"iban\":"
@@ -53,8 +53,8 @@ static void t_an_account_is_added_with_its_currency_and_iban(ctest_t *test) {
     request = account_request(0, BOOKS_ACCOUNT_GIVEN_ALL, "cash-box");
     request.kind = BOOKS_ACCOUNT_OTHER;
     request.currency = BENCH_USD;
-    request.opened_day = bench_day("2024-01-15");
-    request.closed_day = bench_day("2026-06-30");
+    request.opened_day = ask_lines_bench_day("2024-01-15");
+    request.closed_day = ask_lines_bench_day("2026-06-30");
     CHECK(test, bench_sends_account("{\"label\":\"cash-box\",\"kind\":\"other\",\"currency\":\"USD\","
                                     "\"opened_date\":\"2024-01-15\",\"closed_date\":\"2026-06-30\"}",
                                     &request));
@@ -67,7 +67,7 @@ static void t_a_change_keeps_what_is_not_given(ctest_t *test) {
                                     "\"iban\":\"lt12 3500 0100 0123 4567\"}",
                                     &request));
     request = account_request(1, BOOKS_ACCOUNT_GIVEN_CLOSED, NULL);
-    request.closed_day = bench_day("2026-11-30");
+    request.closed_day = ask_lines_bench_day("2026-11-30");
     CHECK(test, bench_sends_account("{\"account\":\"pay-old\",\"closed_date\":\"2026-11-30\"}", &request));
     request.closed_day = 0;
     CHECK(test, bench_sends_account("{\"account\":\"pay-old\",\"closed_date\":\"\"}", &request));
@@ -77,7 +77,7 @@ static void t_the_same_values_again_change_nothing(ctest_t *test) {
     books_set_account request =
         account_request(1, BOOKS_ACCOUNT_GIVEN_LABEL | BOOKS_ACCOUNT_GIVEN_OPENED, "pay-old");
     CHECK(test, world());
-    request.opened_day = bench_day("2025-03-01");
+    request.opened_day = ask_lines_bench_day("2025-03-01");
     CHECK(test, bench_sends_account("{\"account\":\"pay-old\",\"label\":\"pay-old\",\"opened_date\":\"2025-03-01\"}",
                                     &request));
 }
@@ -86,8 +86,8 @@ static books_submit_statement statement_request(uint8_t account, const char *fro
     books_submit_statement request;
     memset(&request, 0, sizeof request);
     request.account = account;
-    request.from_day = bench_day(from);
-    request.to_day = bench_day(until);
+    request.from_day = ask_lines_bench_day(from);
+    request.to_day = ask_lines_bench_day(until);
     return request;
 }
 
@@ -143,7 +143,7 @@ static void t_four_hundred_days_are_the_longest_statement(ctest_t *test) {
 }
 
 static books_line_put line_with_ref(const char *booked, int64_t amount_cents, uint16_t seq, const char *ref) {
-    books_line_put line = bench_line(booked, amount_cents, seq);
+    books_line_put line = ask_lines_bench_line(booked, amount_cents, seq);
     (void)bankbook_ref_from_text(core_str_from_cstr(ref), line.bank_ref);
     return line;
 }
@@ -208,7 +208,7 @@ static void ref_of_hex(const char *hex, uint8_t *ref) {
 
 static void t_a_nightly_sum_keeps_its_night_and_rows(ctest_t *test) {
     books_submit_lines batch = {.statement = 1, .line_count = 3};
-    lines[0] = bench_line("2026-11-06", 200, 1);
+    lines[0] = ask_lines_bench_line("2026-11-06", 200, 1);
     lines[1] = line_with_ref("2026-11-06", 100, 2, "21");
     lines[2] = line_with_ref("2026-11-06", 100, 3, "22");
     static const char nightly[] = "{\"booked_date\":\"2026-11-06\",\"amount\":2,\"bank_ref\":\"agg|wallet|2026-11-05|0\","
@@ -217,25 +217,25 @@ static void t_a_nightly_sum_keeps_its_night_and_rows(ctest_t *test) {
     snprintf(built, sizeof built, "{\"statement_id\":1,\"lines\":[%s,%s,%s]}", nightly,
              "{\"booked_date\":\"2026-11-06\",\"amount\":1,\"bank_ref\":\"21\",\"seq\":2,\"value_date\":\"2026-11-06\"}",
              "{\"booked_date\":\"2026-11-06\",\"amount\":1,\"bank_ref\":\"22\",\"seq\":3,\"night\":null}");
-    CHECK(test, bench_refused(ASK_LINES_TOOL_SUBMIT_LINES, built,
+    CHECK(test, ask_lines_bench_refused(ASK_LINES_TOOL_SUBMIT_LINES, built,
                               "lines[2].night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n"));
     snprintf(built, sizeof built, "{\"statement_id\":1,\"lines\":[%s,%s,%s]}", nightly,
              "{\"booked_date\":\"2026-11-06\",\"amount\":1,\"bank_ref\":\"21\",\"seq\":2,\"value_date\":\"2026-11-06\"}",
              "{\"booked_date\":\"2026-11-06\",\"amount\":1,\"bank_ref\":\"22\",\"seq\":3,\"value_date\":\"2026-11-09\"}");
     lines[0].flags = BOOKS_LINE_AGGREGATE;
     lines[0].rows = 12;
-    lines[0].value_day = bench_day("2026-11-05");
+    lines[0].value_day = ask_lines_bench_day("2026-11-05");
     lines[0].kind = kind_named("card_settlement");
     ref_of_hex("eb222c8afa666fe0c6a789a47a78bee8", lines[0].bank_ref);
-    lines[2].value_day = bench_day("2026-11-09");
+    lines[2].value_day = ask_lines_bench_day("2026-11-09");
     CHECK(test, bench_sends_lines(built, &batch, lines));
 }
 
 static void t_a_bank_ref_of_no_known_form_is_hashed(ctest_t *test) {
     books_submit_lines batch = {.statement = 1, .line_count = 3};
-    lines[0] = bench_line("2026-11-03", 100, 1);
-    lines[1] = bench_line("2026-11-03", -30, 2);
-    lines[2] = bench_line("2026-11-03", 100, 3);
+    lines[0] = ask_lines_bench_line("2026-11-03", 100, 1);
+    lines[1] = ask_lines_bench_line("2026-11-03", -30, 2);
+    lines[2] = ask_lines_bench_line("2026-11-03", 100, 3);
     CHECK(test, world());
     ref_of_hex("ba7816bf8f01cfea414140de5dae2223", lines[0].bank_ref);
     ref_of_hex("2a67541771b7bf57690304382f0599f5", lines[1].bank_ref);

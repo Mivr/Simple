@@ -13,7 +13,7 @@ static void t_outputs_keep_their_order(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
     counts_added added;
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_THREE, 10), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(&bench), 3);
     for (uint32_t index = 0; index < 3; index++) {
@@ -29,7 +29,7 @@ static void t_outputs_keep_their_order(ctest_t *test) {
 static void t_outputs_are_numbered_after_the_event_and_caused_by_it(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_THREE, 0), EVTEST_OK);
     for (uint32_t index = 0; index < 3; index++) {
         CHECK(test, evtest_output(&bench, index, &head, &payload));
@@ -45,7 +45,7 @@ static void t_an_unknown_time_reaches_the_outputs(ctest_t *test) {
     evtest_event event = {.kind = COUNTS_POKE, .len = sizeof poke, .payload = &poke, .time_us = INT64_MIN};
     ev_head head;
     const unsigned char *payload = NULL;
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, evtest_deliver(&bench, &event), EVTEST_OK);
     CHECK(test, evtest_output(&bench, 2, &head, &payload));
     CHECK_EQ_I64(test, head.time_us, INT64_MIN);
@@ -54,7 +54,7 @@ static void t_an_unknown_time_reaches_the_outputs(ctest_t *test) {
 static void t_next_seq_follows_events_and_outputs(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_U64(test, evtest_next_seq(&bench), 1);
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_THREE, 0), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_next_seq(&bench), 5);
@@ -69,7 +69,7 @@ static void t_next_seq_follows_events_and_outputs(ctest_t *test) {
 }
 
 static void t_outputs_are_replaced_by_each_deliver(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_THREE, 0), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(&bench), 3);
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_SCRATCH, 0), EVTEST_OK);
@@ -79,7 +79,7 @@ static void t_outputs_are_replaced_by_each_deliver(ctest_t *test) {
 }
 
 static void t_dropped_outputs_have_their_bytes_zeroed(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_THREE, 7), EVTEST_OK);
     CHECK_EQ_U64(test, bench.output_bytes, 3 * (EV_RECORD_EVENT_OVERHEAD + sizeof(counts_added)));
     CHECK(test, !fixture_area_zero_from(&bench, 0));
@@ -94,7 +94,7 @@ static void t_scratch_is_zero_at_each_call_and_sized_by_the_module(ctest_t *test
     counts_added expected = {.ticket = 1, .counter = 1, .total = 4};
     ev_head head;
     const unsigned char *payload = NULL;
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_SCRATCH, 3), EVTEST_OK);
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_SCRATCH, 3), EVTEST_OK);
     CHECK(test, evtest_output(&bench, 0, &head, &payload));
@@ -104,7 +104,7 @@ static void t_scratch_is_zero_at_each_call_and_sized_by_the_module(ctest_t *test
 static void t_output_past_the_count_is_false_and_clears_the_answers(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = (const unsigned char *)&head;
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK(test, !evtest_output(&bench, 0, &head, &payload));
     CHECK(test, payload == NULL);
     CHECK_EQ_U64(test, head.kind, 0);
@@ -117,7 +117,7 @@ static void t_output_past_the_count_is_false_and_clears_the_answers(ctest_t *tes
 static void t_output_accepts_missing_answer_pointers(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 1, 1), EVTEST_OK);
     CHECK(test, evtest_output(&bench, 0, NULL, &payload));
     CHECK(test, payload != NULL);
@@ -128,7 +128,7 @@ static void t_output_accepts_missing_answer_pointers(ctest_t *test) {
 static void t_output_payload_lies_in_the_area_after_the_record_frame(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 1, 1), EVTEST_OK);
     CHECK(test, evtest_output(&bench, 0, &head, &payload));
     CHECK(test, payload == bench.config.area + EV_RECORD_EVENT_OVERHEAD);
@@ -139,7 +139,7 @@ static void t_a_payload_inside_the_area_is_an_argument_error(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
     evtest_event event;
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 1, 1), EVTEST_OK);
     CHECK(test, evtest_output(&bench, 0, &head, &payload));
     event = (evtest_event){.kind = COUNTS_ADDED, .len = sizeof(counts_added), .payload = payload};
@@ -150,21 +150,21 @@ static void t_a_payload_inside_the_area_is_an_argument_error(ctest_t *test) {
 }
 
 static void t_outputs_are_parsed_again_and_hold(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_THREE, 7), EVTEST_OK);
     CHECK(test, evtest_outputs_hold(&bench));
     CHECK(test, !evtest_outputs_hold(&unopened));
 }
 
 static void t_a_changed_byte_fails_the_parse_of_outputs(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_THREE, 7), EVTEST_OK);
     bench.config.area[EV_RECORD_EVENT_OVERHEAD + 8] ^= 0x01;
     CHECK(test, !evtest_outputs_hold(&bench));
 }
 
 static void t_a_resealed_value_out_of_range_fails_the_parse_of_outputs(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_THREE, 7), EVTEST_OK);
     bench.config.area[EV_RECORD_EVENT_OVERHEAD + 4] = 0xFF;
     CHECK(test, rawfile_seal(bench.config.area, bench.output_bytes));
@@ -173,7 +173,7 @@ static void t_a_resealed_value_out_of_range_fails_the_parse_of_outputs(ctest_t *
 
 static void t_output_failure_is_a_runtime_defect_and_drops_the_outputs(ctest_t *test) {
     evstep_result result = {.next_seq = 5, .start = 0, .records = 3};
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_THREE, 7), EVTEST_OK);
     result.bytes = bench.output_bytes;
     bench.config.area[EV_RECORD_EVENT_OVERHEAD + 8] ^= 0x01;
@@ -183,7 +183,7 @@ static void t_output_failure_is_a_runtime_defect_and_drops_the_outputs(ctest_t *
 }
 
 static void t_a_count_that_does_not_match_the_bytes_fails_the_parse(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_THREE, 7), EVTEST_OK);
     bench.outputs = 2;
     CHECK(test, !evtest_outputs_hold(&bench));
@@ -193,7 +193,7 @@ static void t_a_count_that_does_not_match_the_bytes_fails_the_parse(ctest_t *tes
 
 static void t_finish_maps_engine_results(ctest_t *test) {
     evstep_result result = {.next_seq = 9, .reason = EV_REFUSED_SEAL_BROKEN};
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, evtest_finish(&bench, EVSTEP_REFUSED, &result), EVTEST_REFUSED);
     CHECK_EQ_I64(test, evtest_refusal(&bench), EV_REFUSED_SEAL_BROKEN);
     CHECK_EQ_U64(test, evtest_next_seq(&bench), 9);

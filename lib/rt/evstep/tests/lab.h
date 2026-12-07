@@ -215,7 +215,7 @@ extern const ev_system wide_system;
 extern const ev_system post_system;
 extern const ev_application lab_application;
 extern const ev_application tight_application;
-extern const ev_application wide_application;
+extern const ev_application evstep_wide_application;
 
 extern const unsigned char lab_blob_hash[EV_BLOB_HASH_BYTES];
 extern const unsigned char lab_other_hash[EV_BLOB_HASH_BYTES];

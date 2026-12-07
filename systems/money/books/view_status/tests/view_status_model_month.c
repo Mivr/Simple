@@ -53,7 +53,7 @@ static void closed_line(model_buffer *buffer, const model_frame *frame) {
     const monthend_month_row *row = monthend_month_of(frame->state->reads.months, frame->list->month_day);
     if (row == NULL) return;
     model_text(buffer, "closed on ");
-    model_date(buffer, eutime_local_day(row->closed_utc, OFFSET_SECONDS));
+    view_status_model_date(buffer, eutime_local_day(row->closed_utc, OFFSET_SECONDS));
     model_text(buffer, " ");
     clock_text(buffer, row->closed_utc);
     model_text(buffer, " by ");
@@ -78,7 +78,7 @@ static void open_line(model_buffer *buffer, const model_frame *frame) {
     model_text(buffer, steps == 1u ? " step open" : " steps open");
     if (frame->state->today < frame->list->close_from_day) {
         model_text(buffer, "; closing is possible from ");
-        model_date(buffer, frame->list->close_from_day);
+        view_status_model_date(buffer, frame->list->close_from_day);
     }
     model_text(buffer, ").");
 }
@@ -140,7 +140,7 @@ static void marked_sentence(model_buffer *buffer, const model_frame *frame) {
 void model_confirm(model_buffer *buffer, const model_frame *frame) {
     const books_answered *answered = frame->answered;
     if (answered->outcome == BOOKS_OUTCOME_REFUSED) {
-        model_refusal(buffer, answered, 0);
+        view_status_model_refusal(buffer, answered, 0);
         return;
     }
     if (answered->outcome == BOOKS_OUTCOME_UNCHANGED) model_text(buffer, "Unchanged.\n");
@@ -168,12 +168,12 @@ static void figures_line(model_buffer *buffer, const books_month_figures *figure
     model_text(buffer, ".\n");
 }
 
-void model_close(model_buffer *buffer, const model_frame *frame) {
+void view_status_model_close(model_buffer *buffer, const model_frame *frame) {
     const books_answered *answered = frame->answered;
     const monthend_month_row *row = monthend_month_of(frame->state->reads.months, answered->month_day);
     if (answered->outcome != BOOKS_OUTCOME_DONE) {
         if (answered->reason == BOOKS_MONTHEND_REJECT_NOT_MARKED) model_not_ready(buffer, answered);
-        else model_refusal(buffer, answered, 1);
+        else view_status_model_refusal(buffer, answered, 1);
         return;
     }
     model_text(buffer, "Closed ");
@@ -186,7 +186,7 @@ void model_close(model_buffer *buffer, const model_frame *frame) {
 void model_reopen(model_buffer *buffer, const model_frame *frame) {
     const books_answered *answered = frame->answered;
     if (answered->outcome != BOOKS_OUTCOME_DONE) {
-        model_refusal(buffer, answered, 2);
+        view_status_model_refusal(buffer, answered, 2);
         return;
     }
     model_text(buffer, "Reopened ");

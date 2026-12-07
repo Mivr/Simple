@@ -16,6 +16,6 @@ typedef struct direct_sink {
     uint32_t commits;
 } direct_sink;
 
-void direct_put(const money_forecast_put *put, const forecast_nights *nights, int64_t time_us, direct_sink *sink);
+void forecast_direct_put(const money_forecast_put *put, const forecast_nights *nights, int64_t time_us, direct_sink *sink);
 
 #endif

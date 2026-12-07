@@ -28,20 +28,20 @@ typedef struct bench_request {
     int64_t seconds;
 } bench_request;
 
-bool bench_open(void);
-evtest_kit *bench_kit(void);
+bool monthend_bench_open(void);
+evtest_kit *monthend_bench_kit(void);
 const monthend_months *bench_months(void);
-bool bench_preset(const monthend_months *months);
-bool bench_fold(uint16_t kind, const void *payload, uint32_t length, int64_t seconds);
-evtest_rc bench_deliver(const bench_request *request);
-void bench_direct(const bench_request *request, const monthend_months *months, int64_t time_us, direct_sink *sink);
-call_request bench_call(uint32_t person);
+bool monthend_bench_preset(const monthend_months *months);
+bool monthend_bench_fold(uint16_t kind, const void *payload, uint32_t length, int64_t seconds);
+evtest_rc monthend_bench_deliver(const bench_request *request);
+void monthend_bench_direct(const bench_request *request, const monthend_months *months, int64_t time_us, direct_sink *sink);
+call_request monthend_bench_call(uint32_t person);
 
-uint32_t bench_count(void);
-uint16_t bench_kind(uint32_t index);
-const unsigned char *bench_payload(uint32_t index, uint32_t *length);
-bool bench_answered(uint32_t index, books_answered *answered);
-uint8_t bench_outcome(const bench_request *request);
+uint32_t monthend_bench_count(void);
+uint16_t monthend_bench_kind(uint32_t index);
+const unsigned char *monthend_bench_payload(uint32_t index, uint32_t *length);
+bool monthend_bench_answered(uint32_t index, books_answered *answered);
+uint8_t monthend_bench_outcome(const bench_request *request);
 uint32_t bench_direct_folds(void);
 
 #endif

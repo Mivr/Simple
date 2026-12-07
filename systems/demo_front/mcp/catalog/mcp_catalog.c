@@ -34,7 +34,7 @@ static const ev_catalog *const mcp_libraries[] = {
     &declare_library, &endpoints_library, &caller_library, &mcpserve_library,
     &signin_library, &outcall_library};
 
-const ev_catalog mcp_catalog = {
+const ev_catalog demo_mcp_catalog = {
     .name = "demo_front.mcp",
     .scope = MCP_SCOPE,
     .entries = mcp_entries,

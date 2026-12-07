@@ -20,7 +20,7 @@ typedef struct expect_report {
 
 void expect_result(ctest_t *test, const ev_application *application, evwire_mode mode, evplan_rc result);
 void expect_refused(ctest_t *test, const ev_application *application, evplan_rc result, const expect_report *expect);
-void expect_wiring_passes(ctest_t *test, const ev_application *application, evwire_mode mode);
+void evplan_expect_wiring_passes(ctest_t *test, const ev_application *application, evwire_mode mode);
 void expect_plan_empty(ctest_t *test, const evplan *plan);
 
 #endif

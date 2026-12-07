@@ -37,11 +37,11 @@ static const ev_field note_fields[] = {
     {.name = "spare", .scalar = EV_U32, .role = EV_RESERVED, .offset = offsetof(mark_note, spare), .count = 1},
 };
 
-const ev_entry desk_ask_entry = {.name = "desk.ask", .border = EV_INTERNAL, .use = EV_CONSUMED,
+const ev_entry evreplay_desk_ask_entry = {.name = "desk.ask", .border = EV_INTERNAL, .use = EV_CONSUMED,
                                  .fixed_bytes = sizeof(desk_ask), .fields = ask_fields, .field_count = 4,
                                  .tail = EV_TAIL_TEXT, .tail_max_bytes = NOTE_MAX};
 
-const ev_entry desk_reply_entry = {.name = "desk.reply", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+const ev_entry evreplay_desk_reply_entry = {.name = "desk.reply", .border = EV_EXTERNAL, .use = EV_CONSUMED,
                                    .fixed_bytes = sizeof(desk_reply), .fields = reply_fields, .field_count = 2};
 
 const ev_entry count_add_entry = {.name = "count.add", .border = EV_EXTERNAL, .use = EV_CONSUMED,
@@ -60,7 +60,7 @@ static const ev_catalog mark_library = {.name = "mark", .scope = EV_SCOPE_LIBRAR
 
 static const ev_catalog *const listed_mark[] = {&mark_library};
 
-static const ev_entry *const desk_entries[] = {&desk_ask_entry, &desk_reply_entry, &mark_note_entry};
+static const ev_entry *const desk_entries[] = {&evreplay_desk_ask_entry, &evreplay_desk_reply_entry, &mark_note_entry};
 
 static const ev_catalog desk_catalog = {.name = "front.desk", .scope = 1, .entries = desk_entries, .entry_count = 3,
                                         .libraries = listed_mark, .library_count = 1};
@@ -75,7 +75,7 @@ static const ev_entry *const count_entries[] = {&count_add_entry, &count_added_e
 static const ev_catalog count_catalog = {.name = "tally.count", .scope = 1, .entries = count_entries,
                                          .entry_count = 3, .libraries = listed_mark, .library_count = 1};
 
-extern const ev_module desk_clerk_module;
+extern const ev_module evreplay_desk_clerk_module;
 extern const ev_module desk_skewed_module;
 extern const ev_module count_counter_module;
 
@@ -91,7 +91,7 @@ count_totals *app_totals(void) {
 }
 
 static const ev_instance desk_instances[] = {
-    {.module = &desk_clerk_module, .state = &book_state, .state_bytes = sizeof(desk_book)},
+    {.module = &evreplay_desk_clerk_module, .state = &book_state, .state_bytes = sizeof(desk_book)},
 };
 
 static const ev_instance skewed_instances[] = {
@@ -114,9 +114,9 @@ static const ev_subsystem count_subsystems[] = {
     {.name = "count", .catalog = &count_catalog, .instances = count_instances, .instance_count = 1},
 };
 
-static const ev_kind_ref front_inputs[] = {{.kind = DESK_ASK, .entry = &desk_ask_entry}};
+static const ev_kind_ref front_inputs[] = {{.kind = DESK_ASK, .entry = &evreplay_desk_ask_entry}};
 
-static const ev_kind_ref front_outlets[] = {{.kind = DESK_REPLY, .entry = &desk_reply_entry}};
+static const ev_kind_ref front_outlets[] = {{.kind = DESK_REPLY, .entry = &evreplay_desk_reply_entry}};
 
 static const ev_system front_system = {.name = "front", .subsystems = desk_subsystems, .subsystem_count = 1,
                                        .foreign = &front_foreign, .inputs = front_inputs, .input_count = 1,

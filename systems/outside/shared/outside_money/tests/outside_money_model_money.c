@@ -187,7 +187,7 @@ void model_money_apply(outside_money_money *model, uint16_t kind, const unsigned
     if (kind == OUTSIDE_FOREIGN_BANK_WALLET_TXN_SET) txn_set(&model->wallet, &txn);
 }
 
-void model_apply(outside_money_money *model, uint16_t kind, const unsigned char *payload) {
+void outside_money_model_apply(outside_money_money *model, uint16_t kind, const unsigned char *payload) {
     if (kind >= OUTSIDE_FOREIGN_POS_GROUP_SET && kind <= OUTSIDE_FOREIGN_POS_CHANGE_FAILED) model_pos_apply(&model->pos, kind, payload);
     if (kind >= OUTSIDE_FOREIGN_POS_CATEGORY_SET && kind <= OUTSIDE_FOREIGN_POS_CATEGORY_DROPPED) {
         model_category_apply(&model->pos, kind, payload);

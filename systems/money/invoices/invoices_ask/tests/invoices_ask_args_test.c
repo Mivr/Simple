@@ -159,10 +159,10 @@ static void check_cases(ctest_t *test, const arg_case *cases, size_t count) {
     for (size_t position = 0; position < count; position++) {
         const arg_case *row = &cases[position];
         if (row->expected == NULL) {
-            CHECK(test, ask_bench_broken(row->tool, row->arguments));
+            CHECK(test, invoices_ask_bench_broken(row->tool, row->arguments));
             continue;
         }
-        CHECK(test, ask_bench_refused(row->tool, row->arguments, row->expected));
+        CHECK(test, invoices_ask_bench_refused(row->tool, row->arguments, row->expected));
     }
 }
 
@@ -192,11 +192,11 @@ static void t_each_amount_rule_is_checked(ctest_t *test) {
         strcat(arguments, "}");
         strcpy(expected, "net");
         strcat(expected, amount_error);
-        CHECK(test, ask_bench_refused(INVOICES_ASK_SUBMIT_READING, arguments, expected));
+        CHECK(test, invoices_ask_bench_refused(INVOICES_ASK_SUBMIT_READING, arguments, expected));
     }
-    CHECK_EQ_I64(test, ask_bench_ask(INVOICES_ASK_SUBMIT_READING, "{\"invoice_id\":1,\"outcome\":\"read\",\"net\":-1000000}"),
+    CHECK_EQ_I64(test, invoices_ask_bench_ask(INVOICES_ASK_SUBMIT_READING, "{\"invoice_id\":1,\"outcome\":\"read\",\"net\":-1000000}"),
                  EVTEST_OK);
-    CHECK_EQ_U64(test, ask_bench_outputs(), 1);
+    CHECK_EQ_U64(test, invoices_ask_bench_outputs(), 1);
 }
 
 static void t_unknown_names_are_cut_on_a_character_boundary(ctest_t *test) {
@@ -209,7 +209,7 @@ static void t_unknown_names_are_cut_on_a_character_boundary(ctest_t *test) {
     strcpy(expected, "unknown argument: ");
     memset(expected + 18, 'a', 63);
     strcpy(expected + 81, ".\n");
-    CHECK(test, ask_bench_refused(INVOICES_ASK_GET, arguments, expected));
+    CHECK(test, invoices_ask_bench_refused(INVOICES_ASK_GET, arguments, expected));
 }
 
 CTEST_SUITE("invoices_ask_args",

@@ -28,7 +28,7 @@ int64_t model_sub(int64_t first, int64_t second) {
     return model_add(first, model_negate(second));
 }
 
-void model_put(model_text *out, const char *text) {
+void view_pnl_model_put(model_text *out, const char *text) {
     size_t length = strlen(text);
     if (out->used + length >= MODEL_TEXT_BYTES) length = MODEL_TEXT_BYTES - out->used - 1u;
     memcpy(out->text + out->used, text, length);
@@ -40,13 +40,13 @@ void model_put_cents(model_text *out, int64_t cents) {
     uint64_t magnitude = cents < 0 ? (uint64_t)0 - (uint64_t)cents : (uint64_t)cents;
     (void)snprintf(shown, sizeof shown, "%s%llu.%02u", cents < 0 ? "-" : "", (unsigned long long)(magnitude / 100u),
                    (unsigned)(magnitude % 100u));
-    model_put(out, shown);
+    view_pnl_model_put(out, shown);
 }
 
-void model_put_number(model_text *out, uint64_t value) {
+void view_pnl_model_put_number(model_text *out, uint64_t value) {
     char shown[24];
     (void)snprintf(shown, sizeof shown, "%llu", (unsigned long long)value);
-    model_put(out, shown);
+    view_pnl_model_put(out, shown);
 }
 
 void model_put_month(model_text *out, int64_t day) {
@@ -54,7 +54,7 @@ void model_put_month(model_text *out, int64_t day) {
     int32_t held = day < 0 ? 0 : (day > VIEW_PNL_LAST_DAY ? VIEW_PNL_LAST_DAY : (int32_t)day);
     size_t length = eutime_month_to_text(eutime_month_first(held), shown, sizeof shown);
     shown[length] = 0;
-    model_put(out, shown);
+    view_pnl_model_put(out, shown);
 }
 
 size_t model_eik_length(const money_invoices_record *record) {
@@ -77,7 +77,7 @@ bool model_counted(const model_state *state, uint32_t invoice, int32_t month) {
     return record->kind != INVOICES_KIND_PROFORMA && monthcheck_invoice_month_issued(state->invoices, invoice) == month;
 }
 
-bool model_euro(const money_invoices_record *record, bool gross, int64_t *euro) {
+bool view_pnl_model_euro(const money_invoices_record *record, bool gross, int64_t *euro) {
     return euro_from_cents(gross ? record->gross_cents : record->net_cents, record->currency, euro);
 }
 
@@ -95,7 +95,7 @@ static model_reply reply_of(model_text *out, bool is_error) {
 
 static model_reply broken(void) {
     model_text out = {buffer, 0};
-    model_put(&out, broken_text);
+    view_pnl_model_put(&out, broken_text);
     return reply_of(&out, true);
 }
 
@@ -104,7 +104,7 @@ static model_reply echoed(const model_call *call) {
     if (call->tail_bytes == 0u) return broken();
     memcpy(buffer, call->tail, call->tail_bytes);
     out.used = call->tail_bytes;
-    model_put(&out, "\n");
+    view_pnl_model_put(&out, "\n");
     return reply_of(&out, true);
 }
 
@@ -119,7 +119,7 @@ static model_reply owned(const model_state *state, const model_call *call, uint1
     core_str_t tail = {(const char *)call->tail, call->tail_bytes};
     uint8_t outcome = answered->outcome;
     if (tool == VIEW_PNL_TOOL_PNL) {
-        return outcome == BOOKS_OUTCOME_READ && call->tail_bytes == 0u && month_asked_ok(answered) ? model_month(state, answered)
+        return outcome == BOOKS_OUTCOME_READ && call->tail_bytes == 0u && month_asked_ok(answered) ? view_pnl_model_month(state, answered)
                                                                                                     : broken();
     }
     if (outcome != BOOKS_OUTCOME_DONE && outcome != BOOKS_OUTCOME_UNCHANGED && outcome != BOOKS_OUTCOME_REFUSED) return broken();
@@ -127,7 +127,7 @@ static model_reply owned(const model_state *state, const model_call *call, uint1
     return model_class(state, answered, tail);
 }
 
-model_reply model_answered(const model_state *state, const model_call *call) {
+model_reply view_pnl_model_answered(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     uint16_t tool = answered->call.ticket.tool;
     bool text = answered->outcome == BOOKS_OUTCOME_BAD_ARGUMENTS || answered->outcome == BOOKS_OUTCOME_BROKEN;

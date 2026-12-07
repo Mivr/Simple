@@ -23,17 +23,17 @@ static bool filled_with(const unsigned char *bytes, uint32_t size, unsigned char
 }
 
 static void t_initial_content_is_copied_and_zero_without(ctest_t *test) {
-    unsigned char *sales = state_at(&wide_application, 0, 0, 0);
-    unsigned char *memo = state_at(&wide_application, 0, 0, 1);
+    unsigned char *sales = state_at(&evplan_wide_application, 0, 0, 0);
+    unsigned char *memo = state_at(&evplan_wide_application, 0, 0, 1);
     memset(sales, 0xEE, SMALL_STATE_BYTES);
     memset(memo, 0xEE, MEMO_STATE_BYTES);
-    CHECK_EQ_I64(test, box_build(&wide_application, EVWIRE_STRICT), EVPLAN_OK);
+    CHECK_EQ_I64(test, box_build(&evplan_wide_application, EVWIRE_STRICT), EVPLAN_OK);
     CHECK_EQ_MEM(test, sales, SMALL_STATE_BYTES, wide_sales_initial, SMALL_STATE_BYTES);
     CHECK(test, filled_with(memo, MEMO_STATE_BYTES, 0));
 }
 
 static void t_failed_build_leaves_states_alone(ctest_t *test) {
-    kit_app *kit = kit_demo();
+    kit_app *kit = evplan_kit_demo();
     unsigned char *desk = state_at(&kit->application, DEMO_KIOSK, 0, 0);
     memset(desk, 0xEE, DESK_STATE_BYTES);
     kit->application.route_count = 3;
@@ -42,9 +42,9 @@ static void t_failed_build_leaves_states_alone(ctest_t *test) {
 }
 
 static void t_clear_states_touches_one_system(ctest_t *test) {
-    unsigned char *desk = state_at(&demo_application, DEMO_KIOSK, 0, 0);
-    unsigned char *counter = state_at(&demo_application, DEMO_TALLY, 0, 0);
-    CHECK_EQ_I64(test, box_build(&demo_application, EVWIRE_STRICT), EVPLAN_OK);
+    unsigned char *desk = state_at(&evplan_demo_application, DEMO_KIOSK, 0, 0);
+    unsigned char *counter = state_at(&evplan_demo_application, DEMO_TALLY, 0, 0);
+    CHECK_EQ_I64(test, box_build(&evplan_demo_application, EVWIRE_STRICT), EVPLAN_OK);
     memset(desk, 0xEE, DESK_STATE_BYTES);
     memset(counter, 0xEE, COUNTER_STATE_BYTES);
     evplan_clear_states(box_plan(), DEMO_KIOSK);
@@ -57,8 +57,8 @@ static void t_clear_states_touches_one_system(ctest_t *test) {
 }
 
 static void t_clear_states_copies_initial_content_again(ctest_t *test) {
-    unsigned char *sales = state_at(&wide_application, 0, 0, 0);
-    CHECK_EQ_I64(test, box_build(&wide_application, EVWIRE_STRICT), EVPLAN_OK);
+    unsigned char *sales = state_at(&evplan_wide_application, 0, 0, 0);
+    CHECK_EQ_I64(test, box_build(&evplan_wide_application, EVWIRE_STRICT), EVPLAN_OK);
     memset(sales, 0xEE, SMALL_STATE_BYTES);
     evplan_clear_states(box_plan(), 0);
     CHECK_EQ_MEM(test, sales, SMALL_STATE_BYTES, wide_sales_initial, SMALL_STATE_BYTES);
@@ -66,7 +66,7 @@ static void t_clear_states_copies_initial_content_again(ctest_t *test) {
 
 static void t_selector_named_by_name_or_by_subsystem(ctest_t *test) {
     const evplan *plan;
-    CHECK_EQ_I64(test, box_build(&ledger_application, EVWIRE_STRICT), EVPLAN_OK);
+    CHECK_EQ_I64(test, box_build(&evplan_ledger_application, EVWIRE_STRICT), EVPLAN_OK);
     plan = box_plan();
     CHECK_EQ_U64(test, evplan_selector_named(plan, 0, "money.book"), 0);
     CHECK_EQ_U64(test, evplan_selector_named(plan, 0, "money/roll.memo"), 1);
@@ -78,7 +78,7 @@ static void t_selector_named_by_name_or_by_subsystem(ctest_t *test) {
 
 static void t_selector_named_refuses_ambiguous_and_absent_names(ctest_t *test) {
     const evplan *plan;
-    CHECK_EQ_I64(test, box_build(&ledger_application, EVWIRE_STRICT), EVPLAN_OK);
+    CHECK_EQ_I64(test, box_build(&evplan_ledger_application, EVWIRE_STRICT), EVPLAN_OK);
     plan = box_plan();
     CHECK_EQ_U64(test, evplan_selector_named(plan, 0, "roll.memo"), EVPLAN_NONE);
     CHECK_EQ_U64(test, evplan_selector_named(plan, 0, "money/money.totals"), EVPLAN_NONE);
@@ -94,12 +94,12 @@ static void t_selector_named_refuses_ambiguous_and_absent_names(ctest_t *test) {
 }
 
 static void t_state_gives_the_selector_part(ctest_t *test) {
-    const unsigned char *desk = state_at(&demo_application, DEMO_KIOSK, 0, 0);
+    const unsigned char *desk = state_at(&evplan_demo_application, DEMO_KIOSK, 0, 0);
     uint32_t bytes = 0;
-    CHECK_EQ_I64(test, box_build(&demo_application, EVWIRE_STRICT), EVPLAN_OK);
+    CHECK_EQ_I64(test, box_build(&evplan_demo_application, EVWIRE_STRICT), EVPLAN_OK);
     CHECK(test, evplan_state(box_plan(), DEMO_KIOSK, 1, &bytes) == desk + DESK_BOOK_BYTES);
     CHECK_EQ_U64(test, bytes, DESK_ROSTER_BYTES);
-    CHECK(test, evplan_state(box_plan(), DEMO_KIOSK, 2, &bytes) == state_at(&demo_application, DEMO_KIOSK, 0, 1));
+    CHECK(test, evplan_state(box_plan(), DEMO_KIOSK, 2, &bytes) == state_at(&evplan_demo_application, DEMO_KIOSK, 0, 1));
     CHECK_EQ_U64(test, bytes, ROLL_LABEL_BYTES);
     CHECK(test, evplan_state(box_plan(), DEMO_KIOSK, 3, &bytes) == NULL);
     CHECK_EQ_U64(test, bytes, 0);

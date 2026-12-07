@@ -23,7 +23,7 @@ static void t_language_is_two_lower_case_ascii_letters(ctest_t *test) {
         {"{}", ARGS_ABSENT, "", NULL, 0},
     };
     static const kit_table table = {argtext_language, &language_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_drive_id_is_1_to_64_letters_digits_dash_or_underscore(ctest_t *test) {
@@ -40,11 +40,11 @@ static void t_drive_id_is_1_to_64_letters_digits_dash_or_underscore(ctest_t *tes
     };
     static const kit_table table = {argtext_drive_id, &drive_field, rows, sizeof rows / sizeof rows[0]};
     core_str_t value = {NULL, 0};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
-    CHECK_EQ_U64(test, argtext_drive_id(kit_open(kit_filled("drive_file_id", 'Q', 64)), &drive_field, &value),
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
+    CHECK_EQ_U64(test, argtext_drive_id(argtext_kit_open(kit_filled("drive_file_id", 'Q', 64)), &drive_field, &value),
                  ARGS_GIVEN);
     CHECK_EQ_U64(test, value.len, 64);
-    CHECK_EQ_U64(test, argtext_drive_id(kit_open(kit_filled("drive_file_id", 'Q', 65)), &drive_field, &value),
+    CHECK_EQ_U64(test, argtext_drive_id(argtext_kit_open(kit_filled("drive_file_id", 'Q', 65)), &drive_field, &value),
                  ARGS_FAILED);
     CHECK_EQ_STR(test, kit_text(), drive_bad);
 }

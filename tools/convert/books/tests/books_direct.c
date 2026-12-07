@@ -31,7 +31,7 @@ static void prepare(void) {
         frame.area_bytes = AREA_BYTES;
         ready = true;
     }
-    frame.config.group_bytes = kit_group();
+    frame.config.group_bytes = convert_books_kit_group();
     row = books_convert_mapping(&kit_books);
     memset(area, 0, frame.group_used);
     frame.group_used = 0;
@@ -96,7 +96,7 @@ static convert_rc one(const convert_old *old) {
 
 convert_rc kit_direct_convert(convert_report *report) {
     uint64_t size = 0;
-    const unsigned char *log = kit_log_bytes(&size);
+    const unsigned char *log = convert_books_kit_log_bytes(&size);
     convert_rc result = CONVERT_OK;
     prepare();
     for (uint64_t place = LOG_HEADER; place + RECORD_BYTES <= size && result == CONVERT_OK; place += RECORD_BYTES) {
@@ -123,11 +123,11 @@ static void copy_record(kit_record *into, const rawfile_record *record) {
 int kit_direct_read(void) {
     uint32_t position = 0;
     int count = 0;
-    memset(kit_records, 0, sizeof kit_records);
+    memset(convert_books_kit_records, 0, sizeof convert_books_kit_records);
     while (position < frame.group_used) {
         rawfile_record record;
         if (count >= KIT_RECORDS || !rawfile_parse(area + position, frame.group_used - position, 0, &record)) return -1;
-        copy_record(&kit_records[count], &record);
+        copy_record(&convert_books_kit_records[count], &record);
         count++;
         position += record.size;
     }

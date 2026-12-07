@@ -13,7 +13,7 @@ static kit_storage *storage;
 static void open_shape(ctest_t *test, uint32_t bytes, uint32_t inputs) {
     kit_shape shape = {.inbox_bytes = bytes, .inbox_inputs = inputs, .text_max = 64};
     storage = kit_storage_open(bytes);
-    CHECK(test, kit_open(&inbox, storage, &shape));
+    CHECK(test, evinbox_kit_open(&inbox, storage, &shape));
 }
 
 static void push_pings(ctest_t *test, uint32_t count) {
@@ -24,7 +24,7 @@ static void push_pings(ctest_t *test, uint32_t count) {
 static void expect_full(ctest_t *test, evinbox_rc result) {
     CHECK_EQ_I64(test, result, EVINBOX_FULL);
     CHECK(test, kit_unchanged(&inbox));
-    CHECK(test, kit_guards_hold(storage, inbox.cap));
+    CHECK(test, evinbox_kit_guards_hold(storage, inbox.cap));
 }
 
 static void t_full_by_count_at_exactly_the_limit_and_one_past(ctest_t *test) {

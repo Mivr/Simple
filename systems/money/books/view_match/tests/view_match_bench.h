@@ -109,7 +109,7 @@ evtest_rc vm_deliver(const books_answered *answered, const void *tail, uint32_t 
 bool vm_rendered(core_str_t *text, bool *is_error);
 bool vm_render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error);
 uint32_t vm_outputs(void);
-const char *vm_text(const books_answered *answered, bool *is_error);
+const char *match_vm_text(const books_answered *answered, bool *is_error);
 const char *vm_says(const books_answered *answered);
 bool vm_error_is(const books_answered *answered, const char *tail, const char *expected);
 bool vm_broken_reply(const books_answered *answered, const char *tail, bool stored);

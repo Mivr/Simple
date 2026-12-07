@@ -23,7 +23,7 @@ typedef struct direct_call {
     const wallet_book *book;
 } direct_call;
 
-const direct_sink *direct_run(const direct_call *call);
+const direct_sink *wallet_direct_run(const direct_call *call);
 bool direct_only_rejected(const direct_sink *sink, uint8_t command, uint8_t reason);
 
 #endif

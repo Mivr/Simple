@@ -108,7 +108,7 @@ static void check_ranges(const shifts_reader *reader, const uint8_t *seed) {
 }
 
 void fuzz_check_reads(const shifts_roster *roster, const uint8_t *seed) {
-    shifts_reader reader = bench_reader();
+    shifts_reader reader = shifts_bench_reader();
     shifts_event event;
     uint8_t identity[STAFF_ID_BYTES];
     for (uint8_t index = 0; index < FUZZ_EVENTS; index++) {

@@ -15,17 +15,17 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     bool preset;
     bool full;
     int count;
-    fuzz_require(kit_reset());
-    kit_use_group(KIT_FUZZ_GROUP_BYTES);
+    convert_books_fuzz_require(convert_books_kit_reset());
+    convert_books_kit_use_group(KIT_FUZZ_GROUP_BYTES);
     preset = fuzz_preset(data, size);
     fuzz_generate(data, size);
-    full = fuzz_full_path(data, size);
-    result = full ? kit_convert(&report) : kit_direct_convert(&report);
-    fuzz_check_result(result, &report, preset);
+    full = convert_books_fuzz_full_path(data, size);
+    result = full ? convert_books_kit_convert(&report) : kit_direct_convert(&report);
+    convert_books_fuzz_check_result(result, &report, preset);
     if (result != CONVERT_OK) return 0;
-    count = full ? kit_read() : kit_direct_read();
-    fuzz_require(full ? count > 0 : count >= 0);
-    fuzz_require(kit_fuzz_fits(&report, count));
-    fuzz_check_records(fuzz_generated.raw_used);
+    count = full ? convert_books_kit_read() : kit_direct_read();
+    convert_books_fuzz_require(full ? count > 0 : count >= 0);
+    convert_books_fuzz_require(convert_books_kit_fuzz_fits(&report, count));
+    convert_books_fuzz_check_records(fuzz_generated.raw_used);
     return 0;
 }

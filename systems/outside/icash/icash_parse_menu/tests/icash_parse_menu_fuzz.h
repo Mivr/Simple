@@ -21,20 +21,20 @@ typedef struct fuzz_output {
     _Alignas(8) unsigned char payload[FUZZ_RECORD_BYTES];
 } fuzz_output;
 
-void fuzz_abort_unless(bool holds);
-void fuzz_set_body(const unsigned char *hash, const unsigned char *body, uint32_t length);
-bool fuzz_host_deliver(const icash_parse_menu_menu *menu, uint16_t kind, const fuzz_record *record, bool stored);
-uint32_t fuzz_outputs(void);
-const fuzz_output *fuzz_output_at(uint32_t index);
+void menu_fuzz_abort_unless(bool holds);
+void menu_fuzz_set_body(const unsigned char *hash, const unsigned char *body, uint32_t length);
+bool menu_fuzz_host_deliver(const icash_parse_menu_menu *menu, uint16_t kind, const fuzz_record *record, bool stored);
+uint32_t menu_fuzz_outputs(void);
+const fuzz_output *menu_fuzz_output_at(uint32_t index);
 uint32_t fuzz_blob_reads(void);
 
-void model_fold(icash_parse_menu_menu *state, uint16_t kind, const unsigned char *payload, uint64_t seq);
+void menu_model_fold(icash_parse_menu_menu *state, uint16_t kind, const unsigned char *payload, uint64_t seq);
 bool model_claimed(const icash_parse_menu_menu *state, uint64_t go_seq, uint16_t *operation);
-bool model_answer_holds(const icash_parse_menu_menu *state, const outcall_answered *answered);
-bool model_tick_holds(const icash_parse_menu_menu *state);
-bool model_slice_holds(const icash_parse_menu_menu *state, const icash_parse_slice *slice);
-bool model_refusal_holds(const icash_parse_menu_menu *state, const ev_step_refused *refused, uint16_t system);
+bool menu_model_answer_holds(const icash_parse_menu_menu *state, const outcall_answered *answered);
+bool menu_model_tick_holds(const icash_parse_menu_menu *state);
+bool menu_model_slice_holds(const icash_parse_menu_menu *state, const icash_parse_slice *slice);
+bool menu_model_refusal_holds(const icash_parse_menu_menu *state, const ev_step_refused *refused, uint16_t system);
 
-uint32_t fuzz_document(const uint8_t *data, uint32_t size, unsigned char *body, uint32_t room);
+uint32_t menu_fuzz_document(const uint8_t *data, uint32_t size, unsigned char *body, uint32_t room);
 
 #endif

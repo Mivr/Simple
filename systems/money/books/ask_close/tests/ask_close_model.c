@@ -60,14 +60,14 @@ static const model_slot class_slots[] = {
     {"eik", eik_picks, NULL, sizeof eik_picks / sizeof eik_picks[0], {0}},
     {"class", class_picks, NULL, sizeof class_picks / sizeof class_picks[0], {0}}};
 
-const model_tool model_tools[MODEL_TOOLS] = {
+const model_tool ask_close_model_tools[MODEL_TOOLS] = {
     {month_slots, 1, {0}},         {model_confirm_slots, 7, {0}}, {month_slots, 1, {0}},
     {model_device_slots, 10, {0}}, {model_report_slots, 13, {0}}, {month_slots, 1, {0}},
     {class_slots, 2, {0}},         {pnl_slots, 2, {0}},           {export_slots, 3, {0}},
     {close_slots, 1, {0}},         {reopen_slots, 2, {0}}};
 
-void model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
-    const model_tool *chosen = &model_tools[tool % MODEL_TOOLS];
+void ask_close_model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
+    const model_tool *chosen = &ask_close_model_tools[tool % MODEL_TOOLS];
     memset(call, 0, sizeof *call);
     call->tool = (uint16_t)(MODEL_FIRST_TOOL + tool % MODEL_TOOLS);
     call->unknown = selectors[0] % 16u == 0u;
@@ -80,8 +80,8 @@ static const char *json_of(const model_slot *slot, uint8_t chosen) {
     return slot->figures != NULL ? slot->figures[chosen].json : slot->picks[chosen].json;
 }
 
-uint32_t model_json(const model_call *call, char *json, size_t capacity) {
-    const model_tool *tool = &model_tools[call->tool - MODEL_FIRST_TOOL];
+uint32_t ask_close_model_json(const model_call *call, char *json, size_t capacity) {
+    const model_tool *tool = &ask_close_model_tools[call->tool - MODEL_FIRST_TOOL];
     size_t used = 0;
     bool first = !call->unknown;
     used += (size_t)snprintf(json, capacity, "{%s", call->unknown ? "\"bogus\":1" : "");
@@ -97,15 +97,15 @@ uint32_t model_json(const model_call *call, char *json, size_t capacity) {
 }
 
 const model_pick *model_picked(const model_run *run, uint8_t slot) {
-    const model_tool *tool = &model_tools[run->call->tool - MODEL_FIRST_TOOL];
+    const model_tool *tool = &ask_close_model_tools[run->call->tool - MODEL_FIRST_TOOL];
     return &tool->slots[slot].picks[run->call->chosen[slot]];
 }
 
-bool model_given(const model_run *run, uint8_t slot) {
+bool ask_close_model_given(const model_run *run, uint8_t slot) {
     return model_picked(run, slot)->json != NULL;
 }
 
-void model_fail(model_run *run, const char *text) {
+void ask_close_model_fail(model_run *run, const char *text) {
     if (run->failed) return;
     run->failed = true;
     (void)snprintf(run->text, sizeof run->text, "%s", text);
@@ -113,18 +113,18 @@ void model_fail(model_run *run, const char *text) {
 
 bool model_formats(model_run *run, uint8_t from, uint8_t upto) {
     for (uint8_t slot = from; slot < upto && !run->failed; slot++) {
-        if (model_picked(run, slot)->wrong != NULL) model_fail(run, model_picked(run, slot)->wrong);
+        if (model_picked(run, slot)->wrong != NULL) ask_close_model_fail(run, model_picked(run, slot)->wrong);
     }
     return !run->failed;
 }
 
-void model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
+void ask_close_model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
     want->kind = kind;
     want->bytes = fixed_bytes;
     memcpy(want->payload, fixed, fixed_bytes);
 }
 
-void model_append(model_expect *want, const void *bytes, size_t length) {
+void ask_close_model_append(model_expect *want, const void *bytes, size_t length) {
     if (want->bytes + length > sizeof want->payload) return;
     if (length > 0u) memcpy(want->payload + want->bytes, bytes, length);
     want->bytes += (uint32_t)length;
@@ -142,8 +142,8 @@ void model_answer(const model_run *run, const books_answered *answered, const ch
     books_answered complete = *answered;
     complete.call = *run->prefix;
     complete.text_bytes = (uint16_t)length;
-    model_put(run->want, model_answer_kind(run->call->tool), &complete, sizeof complete);
-    model_append(run->want, tail, length);
+    ask_close_model_put(run->want, model_answer_kind(run->call->tool), &complete, sizeof complete);
+    ask_close_model_append(run->want, tail, length);
 }
 
 static books_answered model_blank(uint8_t outcome) {
@@ -154,7 +154,7 @@ static books_answered model_blank(uint8_t outcome) {
 }
 
 static int32_t model_month(const model_run *run, uint8_t slot, int32_t absent) {
-    return model_given(run, slot) ? (int32_t)model_picked(run, slot)->number : absent;
+    return ask_close_model_given(run, slot) ? (int32_t)model_picked(run, slot)->number : absent;
 }
 
 static void model_month_read(model_run *run) {
@@ -162,7 +162,7 @@ static void model_month_read(model_run *run) {
     bool devices = run->call->tool == MODEL_FIRST_TOOL + 2u;
     if (!model_formats(run, 0, 1)) return;
     answered.month_day = model_month(run, 0, devices ? MODEL_TODAY_MONTH : MODEL_LAST_MONTH);
-    answered.month_given = model_given(run, 0) ? 1u : 0u;
+    answered.month_given = ask_close_model_given(run, 0) ? 1u : 0u;
     model_answer(run, &answered, NULL, 0);
 }
 
@@ -170,7 +170,7 @@ static void model_pnl(model_run *run) {
     books_answered answered = model_blank(BOOKS_OUTCOME_READ);
     if (!model_formats(run, 0, 2)) return;
     answered.month_day = model_month(run, 0, MODEL_LAST_MONTH);
-    answered.month_given = model_given(run, 0) ? 1u : 0u;
+    answered.month_given = ask_close_model_given(run, 0) ? 1u : 0u;
     answered.view = (uint8_t)model_picked(run, 1)->number;
     model_answer(run, &answered, NULL, 0);
 }
@@ -195,7 +195,7 @@ static void model_close(model_run *run) {
     if (!model_formats(run, 0, 1)) return;
     request.call = *run->prefix;
     request.month_day = model_month(run, 0, 0);
-    model_put(run->want, BOOKS_MONTHEND_CLOSE, &request, sizeof request);
+    ask_close_model_put(run->want, BOOKS_MONTHEND_CLOSE, &request, sizeof request);
 }
 
 static void model_reopen(model_run *run) {
@@ -210,7 +210,7 @@ static void model_reopen(model_run *run) {
     request.reason_len = (uint8_t)strlen(reason);
     memcpy(request.reason, reason, request.reason_len);
     if (request.month_day == MODEL_CLOSED_MONTH) {
-        model_put(run->want, BOOKS_MONTHEND_REOPEN, &request, sizeof request);
+        ask_close_model_put(run->want, BOOKS_MONTHEND_REOPEN, &request, sizeof request);
         return;
     }
     answered.reason = BOOKS_MONTHEND_REJECT_NOT_CLOSED;
@@ -228,24 +228,24 @@ static void model_class(model_run *run) {
     request.supplier_class = (uint8_t)model_picked(run, 1)->number;
     request.eik_len = (uint8_t)strlen(eik);
     memcpy(request.eik, eik, request.eik_len);
-    model_put(run->want, BOOKS_MONTHEND_SET_SUPPLIER_CLASS, &request, sizeof request);
+    ask_close_model_put(run->want, BOOKS_MONTHEND_SET_SUPPLIER_CLASS, &request, sizeof request);
 }
 
 typedef void (*model_tool_run)(model_run *run);
 
-static const model_tool_run model_runs[MODEL_TOOLS] = {model_month_read, model_confirm, model_month_read,
-                                                       model_device,     model_report,  model_month_read,
+static const model_tool_run model_runs[MODEL_TOOLS] = {model_month_read, ask_close_model_confirm, model_month_read,
+                                                       ask_close_model_device,     ask_close_model_report,  model_month_read,
                                                        model_class,      model_pnl,     model_export,
                                                        model_close,      model_reopen};
 
-void model_expect_of(const model_call *call, const call_request *prefix, model_expect *want) {
+void ask_close_model_expect_of(const model_call *call, const call_request *prefix, model_expect *want) {
     model_run run;
     memset(&run, 0, sizeof run);
     memset(want, 0, sizeof *want);
     run.call = call;
     run.prefix = prefix;
     run.want = want;
-    if (call->unknown) model_fail(&run, "unknown argument: bogus.");
+    if (call->unknown) ask_close_model_fail(&run, "unknown argument: bogus.");
     if (!run.failed) model_runs[call->tool - MODEL_FIRST_TOOL](&run);
     if (!run.failed) return;
     books_answered answered = model_blank(BOOKS_OUTCOME_BAD_ARGUMENTS);

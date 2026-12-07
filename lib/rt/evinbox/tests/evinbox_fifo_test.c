@@ -24,7 +24,7 @@ static uint64_t seed;
 static void open_fifo(ctest_t *test) {
     kit_shape shape = {.inbox_bytes = CAP, .inbox_inputs = LIMIT, .text_max = 64};
     storage = kit_storage_open(CAP);
-    CHECK(test, kit_open(&inbox, storage, &shape));
+    CHECK(test, evinbox_kit_open(&inbox, storage, &shape));
     memset(&queue, 0, sizeof queue);
     seed = 12345;
 }
@@ -72,7 +72,7 @@ static void t_first_in_first_out_over_many_pushes_and_takes_interleaved(ctest_t 
             agree(test);
         }
     }
-    CHECK(test, kit_guards_hold(storage, CAP));
+    CHECK(test, evinbox_kit_guards_hold(storage, CAP));
 }
 
 static void t_a_drained_inbox_is_all_zero_again(ctest_t *test) {
@@ -83,7 +83,7 @@ static void t_a_drained_inbox_is_all_zero_again(ctest_t *test) {
         model_take();
         agree(test);
     }
-    CHECK(test, kit_all_zero(storage->bytes, CAP));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes, CAP));
     CHECK_EQ_U64(test, inbox.first, 0);
     CHECK_EQ_U64(test, inbox.end, 0);
 }
@@ -119,7 +119,7 @@ static void t_take_zeroes_the_bytes_of_the_taken_entry_and_only_those(ctest_t *t
     CHECK_EQ_I64(test, kit_push_note(&inbox, 20, 'q'), EVINBOX_OK);
     CHECK_EQ_I64(test, kit_push_note(&inbox, 9, 'r'), EVINBOX_OK);
     evinbox_take(&inbox);
-    CHECK(test, kit_all_zero(storage->bytes, 8 + 32));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes, 8 + 32));
     CHECK(test, kit_front_is_note(&inbox, 9, 'r'));
     CHECK_EQ_U64(test, inbox.first, 40);
     CHECK_EQ_U64(test, evinbox_count(&inbox), 1);
@@ -139,8 +139,8 @@ static void t_clear_zeroes_every_byte_and_empties_the_inbox(ctest_t *test) {
     for (uint32_t index = 0; index < 12; index++) CHECK_EQ_I64(test, kit_push_note(&inbox, 40, 'z'), EVINBOX_OK);
     evinbox_take(&inbox);
     evinbox_clear(&inbox);
-    CHECK(test, kit_all_zero(storage->bytes, CAP));
-    CHECK(test, kit_guards_hold(storage, CAP));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes, CAP));
+    CHECK(test, evinbox_kit_guards_hold(storage, CAP));
     CHECK_EQ_U64(test, evinbox_count(&inbox), 0);
     CHECK_EQ_U64(test, inbox.first, 0);
     CHECK_EQ_U64(test, inbox.end, 0);

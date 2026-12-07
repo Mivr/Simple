@@ -9,7 +9,7 @@
 enum { SERIES = 5, OTHER = 6 };
 
 static void start(ctest_t *test) {
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     st_use();
 }
 
@@ -43,9 +43,9 @@ static void t_staged_lines_join_into_one_defaults_set(ctest_t *test) {
     index = kit_find(STAFF_SHIFTS_DEFAULTS_SET, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, event.line_count, 3);
-    CHECK_EQ_U64(test, kit_records[index].bytes, sizeof event + 3 * sizeof(staff_default_line));
+    CHECK_EQ_U64(test, convert_venue_kit_records[index].bytes, sizeof event + 3 * sizeof(staff_default_line));
     lines_are(test, index, 3);
 }
 
@@ -61,7 +61,7 @@ static void t_staged_defaults_fit_one_tail(ctest_t *test) {
     index = kit_find(STAFF_SHIFTS_DEFAULTS_SET, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    CHECK_EQ_U64(test, kit_records[index].bytes, sizeof(staff_defaults) + STAFF_DEFAULTS_TAIL_MAX);
+    CHECK_EQ_U64(test, convert_venue_kit_records[index].bytes, sizeof(staff_defaults) + STAFF_DEFAULTS_TAIL_MAX);
     lines_are(test, index, 12);
 }
 
@@ -74,7 +74,7 @@ static void t_the_set_takes_since_utc_as_its_time(ctest_t *test) {
     CHECK(test, st_converted());
     index = kit_find(STAFF_SHIFTS_DEFAULTS_SET, 0);
     CHECK(test, index >= 0);
-    if (index >= 0) CHECK_EQ_I64(test, kit_records[index].head.time_us, (int64_t)ST_SINCE * 1000000);
+    if (index >= 0) CHECK_EQ_I64(test, convert_venue_kit_records[index].head.time_us, (int64_t)ST_SINCE * 1000000);
 }
 
 static void t_staged_lines_alone_write_nothing(ctest_t *test) {
@@ -94,9 +94,9 @@ static void t_an_empty_commit_clears_the_defaults(ctest_t *test) {
     index = kit_find(STAFF_SHIFTS_DEFAULTS_SET, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, event.line_count, 0);
-    CHECK_EQ_U64(test, kit_records[index].bytes, sizeof event);
+    CHECK_EQ_U64(test, convert_venue_kit_records[index].bytes, sizeof event);
 }
 
 static void t_staging_survives_the_end_of_a_group(ctest_t *test) {

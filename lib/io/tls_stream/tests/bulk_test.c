@@ -12,8 +12,8 @@ static unsigned char g_buf[KIT_IO_MAX];
 static ports_stream_t up(ctest_t *t, bool tls12)
 {
     ports_stream_t p = {NULL, NULL};
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     return p;
 }
 
@@ -27,8 +27,8 @@ static void down(ctest_t *t, ports_stream_t p)
 static void big(ctest_t *t, bool tls12)
 {
     ports_stream_t p = up(t, tls12);
-    CHECK(t, kit_exchange(p, 65000, 65000, 4096));
-    CHECK(t, kit_exchange(p, 65000, 65000, 65000));
+    CHECK(t, tls_stream_kit_exchange(p, 65000, 65000, 4096));
+    CHECK(t, tls_stream_kit_exchange(p, 65000, 65000, 65000));
     down(t, p);
 }
 
@@ -41,7 +41,7 @@ static void sizes(ctest_t *t, bool tls12)
     ports_stream_t p = up(t, tls12);
     size_t i;
     for (i = 0; i < sizeof k / sizeof k[0]; i++) {
-        CHECK(t, kit_exchange(p, k[i], k[i], 20000));
+        CHECK(t, tls_stream_kit_exchange(p, k[i], k[i], 20000));
     }
     down(t, p);
 }
@@ -52,8 +52,8 @@ static void t_sizes_around_record_boundaries_tls12(ctest_t *t) { sizes(t, true);
 static void tiny_reads(ctest_t *t, bool tls12)
 {
     ports_stream_t p = up(t, tls12);
-    CHECK(t, kit_exchange(p, 5, 700, 1));
-    CHECK(t, kit_exchange(p, 5, 700, 3));
+    CHECK(t, tls_stream_kit_exchange(p, 5, 700, 1));
+    CHECK(t, tls_stream_kit_exchange(p, 5, 700, 3));
     down(t, p);
 }
 
@@ -112,7 +112,7 @@ static void t_write_survives_a_one_byte_transport(ctest_t *t)
 {
     ports_stream_t p = up(t, false);
     kit()->send_max = 1;
-    CHECK(t, kit_exchange(p, 200, 200, 200));
+    CHECK(t, tls_stream_kit_exchange(p, 200, 200, 200));
     kit()->send_max = 0;
     down(t, p);
 }
@@ -121,7 +121,7 @@ static void t_full_arena_cycle_leaves_nothing_behind(ctest_t *t)
 {
     ports_stream_t p = up(t, true);
     size_t peak;
-    CHECK(t, kit_exchange(p, 30000, 30000, 8000));
+    CHECK(t, tls_stream_kit_exchange(p, 30000, 30000, 8000));
     peak = tls_stream_heap_peak(&g_s);
     CHECK(t, peak > 0 && peak <= TLS_STREAM_HEAP_BYTES(kit_ca_root().len));
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);

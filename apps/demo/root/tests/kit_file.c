@@ -25,7 +25,7 @@ static bool step(void *context, const rawfile_record *record) {
     return walk->visit(walk->context, &seen);
 }
 
-bool kit_records(kit_visit_fn visit, void *context) {
+bool demo_root_kit_records(kit_visit_fn visit, void *context) {
     kit_walk walk = {.visit = visit, .context = context};
     return hostsim_records(&kit_sim, step, &walk) == RAWFILE_OK;
 }
@@ -39,11 +39,11 @@ static bool count_kind(void *context, const kit_record *record) {
 
 uint32_t kit_kinds_in_file(uint16_t system, uint16_t kind) {
     kit_count count = {.system = system, .kind = kind, .count = 0};
-    if (!kit_records(count_kind, &count)) return UINT32_MAX;
+    if (!demo_root_kit_records(count_kind, &count)) return UINT32_MAX;
     return count.count;
 }
 
-uint64_t kit_file_bytes(void) {
+uint64_t demo_root_kit_file_bytes(void) {
     ports_kfs_t files = hostsim_files(&kit_sim, HOSTSIM_PLACE_DATA);
     uint64_t free_bytes = 0;
     if (files.ops->free_bytes(files.ctx, &free_bytes) != PORTS_KFS_OK) return 0;

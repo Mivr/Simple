@@ -54,7 +54,7 @@ static int64_t pick_time(const money_sales_receipt *fact, uint8_t selector) {
     static const int64_t after[] = {0, 1, 3599, 3600, 36000, 43199, 43200, 86399, 86400, 90000, -1};
     static const int64_t special[] = {0, -1, INT64_MIN, INT64_MAX, INT64_MAX - 1};
     if (selector % 16u >= 11u) return special[selector % 5u];
-    return bench_start(fact->night) + after[selector % 11u];
+    return sales_shared_bench_start(fact->night) + after[selector % 11u];
 }
 
 static money_sales_receipt receipt_of(const step_record *step) {
@@ -81,7 +81,7 @@ static money_sales_receipt receipt_of(const step_record *step) {
 
 static void apply_fact(const step_record *step, uint16_t kind, const void *fact, uint32_t length) {
     if (step->kit) {
-        require(bench_fold(kind, fact, length, true) == EVTEST_OK);
+        require(sales_shared_bench_fold(kind, fact, length, true) == EVTEST_OK);
     } else {
         bench_direct_into(&actual_direct, kind, fact, length);
     }
@@ -105,7 +105,7 @@ static void run_totals(const step_record *step, uint16_t kind) {
 static void run_mark(const step_record *step) {
     static const int64_t marks[] = {INT64_MIN, -1, 0, 1, INT64_MAX, 5};
     uint32_t raw = read_u32(step->bytes + 2);
-    int64_t night_mark = bench_start(BENCH_NIGHT + (int32_t)(raw % 4u)) + (int64_t)step->bytes[7] - 1;
+    int64_t night_mark = sales_shared_bench_start(BENCH_NIGHT + (int32_t)(raw % 4u)) + (int64_t)step->bytes[7] - 1;
     money_sales_mark fact = {.up_to_utc = step->bytes[6] % 3u == 0u ? marks[raw % 6u] : night_mark};
     apply_fact(step, MONEY_SALES_TAKEN_UP_TO, &fact, sizeof fact);
     model_mark(&fact);
@@ -129,16 +129,16 @@ static void apply(const step_record *step) {
 }
 
 static void compare(const money_sales_shared_sales *actual) {
-    model_build(&expected);
+    sales_shared_model_build(&expected);
     require(memcmp(actual, &expected, sizeof expected) == 0);
 }
 
 static void start_state(const uint8_t *data, bool kit) {
-    model_reset();
+    sales_shared_model_reset();
     model_preset(data[1], read_u32(data + 4), &preset_image);
     if (kit) {
-        require(bench_open());
-        require(bench_preset(&preset_image));
+        require(sales_shared_bench_open());
+        require(sales_shared_bench_preset(&preset_image));
     } else {
         memcpy(&actual_direct, &preset_image, sizeof actual_direct);
     }
@@ -165,7 +165,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         return 0;
     }
     compare(bench_sales());
-    require(bench_refold());
+    require(sales_shared_bench_refold());
     compare(bench_sales());
     return 0;
 }

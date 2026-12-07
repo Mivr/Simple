@@ -4,7 +4,7 @@
 #include "systems/money/books/monthend/tests/monthend_world.h"
 
 static uint8_t fresh(world_class entry) {
-    if (!bench_open()) return BENCH_ODD;
+    if (!monthend_bench_open()) return BENCH_ODD;
     return world_class_outcome(&entry);
 }
 
@@ -26,8 +26,8 @@ static void t_a_class_is_set_by_eik_and_read_back(ctest_t *test) {
     books_monthend_class_set set;
     uint32_t length = 0;
     CHECK_EQ_U64(test, fresh(entry), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bench_kind(0), BOOKS_MONTHEND_CLASS_SET);
-    memcpy(&set, bench_payload(0, &length), sizeof set);
+    CHECK_EQ_U64(test, monthend_bench_kind(0), BOOKS_MONTHEND_CLASS_SET);
+    memcpy(&set, monthend_bench_payload(0, &length), sizeof set);
     CHECK_EQ_MEM(test, set.eik, sizeof set.eik, entry.request.eik, sizeof entry.request.eik);
     CHECK_EQ_U64(test, set.supplier_class, BOOKS_CLASS_SECURITY);
     CHECK_EQ_U64(test, set.person, WORLD_PERSON);

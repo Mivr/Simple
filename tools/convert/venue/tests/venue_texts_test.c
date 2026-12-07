@@ -46,7 +46,7 @@ static uint8_t missing(uint8_t seed) {
 
 static void t_parts_after_their_record_become_its_tail(ctest_t *test) {
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_set(1, RESERVATIONS_TEXT_BIT_NAME | RESERVATIONS_TEXT_BIT_NOTES);
     resv_kit_text(1, RESERVATIONS_FIELD_NOTES, NOTES);
     resv_kit_text(1, RESERVATIONS_FIELD_NAME, "Ana");
@@ -61,7 +61,7 @@ static void t_parts_after_their_record_become_its_tail(ctest_t *test) {
 
 static void t_a_cut_sequence_maps_to_the_record_with_text_missing(ctest_t *test) {
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_set(1, RESERVATIONS_TEXT_BIT_NOTES);
     log_part(1, RESERVATIONS_FIELD_NOTES, 0, NOTES);
     log_part(1, RESERVATIONS_FIELD_NOTES, 1, NOTES);
@@ -74,7 +74,7 @@ static void t_a_cut_sequence_maps_to_the_record_with_text_missing(ctest_t *test)
 }
 
 static void t_a_cut_by_another_field_keeps_the_stored_text(ctest_t *test) {
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_set(1, RESERVATIONS_TEXT_BIT_NAME | RESERVATIONS_TEXT_BIT_NOTES);
     resv_kit_text(1, RESERVATIONS_FIELD_NOTES, NOTES);
     resv_kit_text(1, RESERVATIONS_FIELD_NAME, "Ana");
@@ -90,7 +90,7 @@ static void t_a_cut_by_another_field_keeps_the_stored_text(ctest_t *test) {
 
 static void t_a_primed_sequence_takes_the_stored_prefix(ctest_t *test) {
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_set(1, RESERVATIONS_TEXT_BIT_NOTES);
     resv_kit_text(1, RESERVATIONS_FIELD_NOTES, NOTES);
     resv_kit_set(2, 0);
@@ -104,7 +104,7 @@ static void t_a_primed_sequence_takes_the_stored_prefix(ctest_t *test) {
 }
 
 static void t_a_primed_sequence_takes_a_held_prefix(ctest_t *test) {
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_set(1, RESERVATIONS_TEXT_BIT_NOTES);
     resv_kit_text(1, RESERVATIONS_FIELD_NOTES, NOTES);
     log_part(1, RESERVATIONS_FIELD_NOTES, 2, OTHER);
@@ -120,7 +120,7 @@ static void t_a_sequence_across_runs_completes_as_a_text_set(ctest_t *test) {
     memset(&added, 0, sizeof added);
     added.person = 1;
     memcpy(added.text, "Ana", 3);
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_set(1, RESERVATIONS_TEXT_BIT_NOTES);
     log_part(1, RESERVATIONS_FIELD_NOTES, 0, NOTES);
     corr = kit_log_called(PERSON, NOW);
@@ -136,7 +136,7 @@ static void t_a_sequence_across_runs_completes_as_a_text_set(ctest_t *test) {
 
 static void t_an_undeclared_text_follows_its_set(ctest_t *test) {
     int set;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_set(1, RESERVATIONS_TEXT_BIT_NAME);
     resv_kit_text(1, RESERVATIONS_FIELD_PHONE, "+100200");
     CHECK(test, resv_kit_converted());
@@ -148,7 +148,7 @@ static void t_an_undeclared_text_follows_its_set(ctest_t *test) {
 
 static void t_a_part_out_of_order_stops(ctest_t *test) {
     convert_report report;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_set(1, RESERVATIONS_TEXT_BIT_NOTES);
     log_part(1, RESERVATIONS_FIELD_NOTES, 1, NOTES);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
@@ -159,7 +159,7 @@ static void t_a_request_text_without_its_request_stops(ctest_t *test) {
     convert_report report;
     uint8_t owner[16];
     resv_kit_part name = {RESERVATIONS_FIELD_NAME, 0, 0, "Mira"};
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_change_owner(owner, RESV_KIT_CHANGE);
     resv_kit_part_of(OLD_RESV_REQUEST_TEXT_SET, 0, owner, &name);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
@@ -172,7 +172,7 @@ static void t_request_texts_join_in_any_field_order(ctest_t *test) {
     resv_kit_part notes = {RESERVATIONS_FIELD_NOTES, 0, 0, NOTES};
     resv_kit_part name = {RESERVATIONS_FIELD_NAME, 0, 0, "Mira"};
     resv_outbound outbound;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     corr = kit_log_called(PERSON, NOW);
     resv_kit_requested(corr, 3, RESERVATIONS_TEXT_BIT_NOTES | RESERVATIONS_TEXT_BIT_NAME);
     resv_kit_change_owner(owner, RESV_KIT_CHANGE);

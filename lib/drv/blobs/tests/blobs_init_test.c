@@ -19,7 +19,7 @@ static void refuse_kinds(ctest_t *test, blobs_kinds second) {
     fx_reset();
     fx_kinds[1] = second;
     fx_kind_count = 2;
-    config = fx_config();
+    config = blobs_fx_config();
     CHECK(test, !init_with(&config));
 }
 
@@ -59,23 +59,23 @@ static void t_a_config_missing_a_part_is_refused(ctest_t *test) {
     fx_reset();
     CHECK(test, !blobs_init(NULL, &(blobs_config){0}));
     CHECK(test, !init_with(NULL));
-    config = fx_config();
+    config = blobs_fx_config();
     config.host = NULL;
     CHECK(test, !init_with(&config));
-    config = fx_config();
+    config = blobs_fx_config();
     config.windows = NULL;
     CHECK(test, !init_with(&config));
-    config = fx_config();
+    config = blobs_fx_config();
     config.kinds = NULL;
     CHECK(test, !init_with(&config));
-    config = fx_config();
+    config = blobs_fx_config();
     config.kind_count = 0;
     CHECK(test, !init_with(&config));
-    config = fx_config();
+    config = blobs_fx_config();
     config.files.ops = NULL;
     CHECK(test, !init_with(&config));
     for (uint32_t which = 0; which < 8; which++) {
-        config = fx_config();
+        config = blobs_fx_config();
         ops = without(which);
         config.files.ops = &ops;
         CHECK(test, init_with(&config) == (which == 2));
@@ -91,7 +91,7 @@ static void t_the_most_kind_rows_and_one_more(ctest_t *test) {
             (blobs_kinds){.system = INK, .part_kind = base, .close_kind = base + 1u, .stored_kind = base + 2u};
     }
     fx_kind_count = BLOBS_KINDS;
-    config = fx_config();
+    config = blobs_fx_config();
     CHECK(test, init_with(&config));
     config.kind_count = BLOBS_KINDS + 1;
     CHECK(test, !init_with(&config));
@@ -161,14 +161,14 @@ static void t_a_start_that_cannot_clear_its_staging_files_fails(ctest_t *test) {
     fx_reset();
     make_file(test, "part-0001-0000000000000001");
     fx_fault(SIMFS_FAULT_FSYNC_IO, 1);
-    config = fx_config();
+    config = blobs_fx_config();
     CHECK(test, !init_with(&config));
     check_refuses_everything(test);
     fx_reset();
     make_file(test, "part-0001-0000000000000001");
     fx_fault(SIMFS_FAULT_DIE, 1);
     CHECK(test, !fx_write_file("zzz", content, 1));
-    config = fx_config();
+    config = blobs_fx_config();
     CHECK(test, !init_with(&config));
 }
 

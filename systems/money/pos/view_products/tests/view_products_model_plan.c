@@ -52,11 +52,11 @@ static void vm_text(vm_model *model) {
         vm_broken(model);
         return;
     }
-    vm_put(model, (const char *)model->input.tail, model->input.tail_bytes);
+    view_products_vm_put(model, (const char *)model->input.tail, model->input.tail_bytes);
     model->is_error = true;
 }
 
-void vm_render(vm_model *model, const vm_input *input) {
+void view_products_vm_render(vm_model *model, const vm_input *input) {
     const pos_answered_products *answered = input->answered;
     uint16_t tool = answered->call.ticket.tool;
     model->input = *input;

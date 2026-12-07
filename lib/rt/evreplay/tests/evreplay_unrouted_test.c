@@ -47,7 +47,7 @@ static bool one_group(bool refused_first) {
 }
 
 static evreplay_rc replay_with(const ev_application *application) {
-    evreplay_config config = kit_config(application);
+    evreplay_config config = evreplay_kit_config(application);
     return replay_kit_replay(&config, &report);
 }
 
@@ -82,7 +82,7 @@ static void check_order(ctest_t *test, bool refused_first) {
     CHECK_EQ_U64(test, report.pending, 0);
     CHECK(test, kit_model_fold(&model));
     CHECK_EQ_U64(test, model.book.refused, 1);
-    CHECK(test, kit_states_match(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
 }
 
 static void t_a_refused_step_then_a_removed_route_record_in_one_group(ctest_t *test) {
@@ -104,7 +104,7 @@ static void t_a_refused_and_a_removed_routes_step_in_one_file_as_before(ctest_t 
     CHECK(test, kit_model_fold(&model));
     CHECK_EQ_U64(test, model.book.refused, 1);
     CHECK_EQ_U64(test, model.book.added, 3);
-    CHECK(test, kit_states_match(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
 }
 
 CTEST_SUITE("evreplay_unrouted",

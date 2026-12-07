@@ -27,7 +27,7 @@ static unsigned build_names(void) {
 }
 
 static bool build(void) {
-    return bench_open() && build_payees() + build_names() == 14;
+    return wallet_bench_open() && build_payees() + build_names() == 14;
 }
 
 static unsigned number_of(const wallet_payee *payee) {
@@ -37,7 +37,7 @@ static unsigned number_of(const wallet_payee *payee) {
 static void t_payees_sort_by_friendly_name_then_name_then_id(ctest_t *test) {
     const wallet_payee *listed[8];
     CHECK(test, build());
-    CHECK_EQ_U64(test, wallet_payees(bench_book(), false, listed, 8), 4);
+    CHECK_EQ_U64(test, wallet_payees(wallet_bench_book(), false, listed, 8), 4);
     CHECK_EQ_U64(test, number_of(listed[0]), 5);
     CHECK_EQ_U64(test, number_of(listed[1]), 3);
     CHECK_EQ_U64(test, number_of(listed[2]), 4);
@@ -47,7 +47,7 @@ static void t_payees_sort_by_friendly_name_then_name_then_id(ctest_t *test) {
 static void t_archived_payees_are_listed_only_when_asked(ctest_t *test) {
     const wallet_payee *listed[8];
     CHECK(test, build());
-    CHECK_EQ_U64(test, wallet_payees(bench_book(), true, listed, 8), 5);
+    CHECK_EQ_U64(test, wallet_payees(wallet_bench_book(), true, listed, 8), 5);
     CHECK_EQ_U64(test, number_of(listed[1]), 3);
     CHECK_EQ_U64(test, number_of(listed[3]), 2);
 }
@@ -57,7 +57,7 @@ static void t_gone_payees_are_never_listed(ctest_t *test) {
     static const unsigned kept[] = {1, 5};
     CHECK(test, build());
     CHECK_EQ_U64(test, bench_pull(kept, 2), 3);
-    CHECK_EQ_U64(test, wallet_payees(bench_book(), true, listed, 8), 2);
+    CHECK_EQ_U64(test, wallet_payees(wallet_bench_book(), true, listed, 8), 2);
     CHECK_EQ_U64(test, number_of(listed[0]), 5);
     CHECK_EQ_U64(test, number_of(listed[1]), 1);
 }
@@ -65,32 +65,32 @@ static void t_gone_payees_are_never_listed(ctest_t *test) {
 static void t_a_small_cap_keeps_the_first_in_order(ctest_t *test) {
     const wallet_payee *listed[2];
     CHECK(test, build());
-    CHECK_EQ_U64(test, wallet_payees(bench_book(), true, listed, 2), 2);
+    CHECK_EQ_U64(test, wallet_payees(wallet_bench_book(), true, listed, 2), 2);
     CHECK_EQ_U64(test, number_of(listed[0]), 5);
     CHECK_EQ_U64(test, number_of(listed[1]), 3);
-    CHECK_EQ_U64(test, wallet_payees(bench_book(), true, listed, 0), 0);
+    CHECK_EQ_U64(test, wallet_payees(wallet_bench_book(), true, listed, 0), 0);
     CHECK_EQ_U64(test, wallet_payees(NULL, true, listed, 2), 0);
-    CHECK_EQ_U64(test, wallet_payees(bench_book(), true, NULL, 2), 0);
+    CHECK_EQ_U64(test, wallet_payees(wallet_bench_book(), true, NULL, 2), 0);
 }
 
 static void t_by_iban_prefers_the_first_not_archived_by_id(ctest_t *test) {
     core_str_t shared = core_str_from_cstr(shared_iban);
     CHECK(test, build());
-    CHECK_EQ_U64(test, number_of(wallet_payee_by_iban(bench_book(), shared)), 3);
+    CHECK_EQ_U64(test, number_of(wallet_payee_by_iban(wallet_bench_book(), shared)), 3);
     CHECK_EQ_U64(test, put(4, 2, shared_iban, 0), 1);
-    CHECK_EQ_U64(test, number_of(wallet_payee_by_iban(bench_book(), shared)), 4);
+    CHECK_EQ_U64(test, number_of(wallet_payee_by_iban(wallet_bench_book(), shared)), 4);
     CHECK_EQ_U64(test, put(5, 2, bench_iban(5), 0), 1);
-    CHECK_EQ_U64(test, number_of(wallet_payee_by_iban(bench_book(), shared)), 2);
+    CHECK_EQ_U64(test, number_of(wallet_payee_by_iban(wallet_bench_book(), shared)), 2);
 }
 
 static void t_by_iban_skips_gone_and_refuses_empty_or_null(ctest_t *test) {
     core_str_t empty = {shared_iban, 0};
     CHECK(test, build());
     CHECK_EQ_U64(test, bench_pull(NULL, 0), 5);
-    CHECK(test, wallet_payee_by_iban(bench_book(), core_str_from_cstr(shared_iban)) == NULL);
-    CHECK(test, wallet_payee_by_iban(bench_book(), empty) == NULL);
+    CHECK(test, wallet_payee_by_iban(wallet_bench_book(), core_str_from_cstr(shared_iban)) == NULL);
+    CHECK(test, wallet_payee_by_iban(wallet_bench_book(), empty) == NULL);
     CHECK(test, wallet_payee_by_iban(NULL, core_str_from_cstr(shared_iban)) == NULL);
-    CHECK(test, wallet_payee_by_iban(bench_book(), core_str_from_cstr("BG95EXMP1234101234567")) == NULL);
+    CHECK(test, wallet_payee_by_iban(wallet_bench_book(), core_str_from_cstr("BG95EXMP1234101234567")) == NULL);
 }
 
 static void t_payee_lookup_finds_gone_records_and_refuses_null(ctest_t *test) {
@@ -98,19 +98,19 @@ static void t_payee_lookup_finds_gone_records_and_refuses_null(ctest_t *test) {
     CHECK(test, build());
     CHECK_EQ_U64(test, bench_pull(NULL, 0), 5);
     CHECK_EQ_U64(test, number_of(bench_payee(4)), 4);
-    bench_account(unknown, 6);
-    CHECK(test, wallet_payee_find(bench_book(), unknown) == NULL);
+    wallet_bench_account(unknown, 6);
+    CHECK(test, wallet_payee_find(wallet_bench_book(), unknown) == NULL);
     CHECK(test, wallet_payee_find(NULL, unknown) == NULL);
-    CHECK(test, wallet_payee_find(bench_book(), NULL) == NULL);
+    CHECK(test, wallet_payee_find(wallet_bench_book(), NULL) == NULL);
 }
 
 static void t_text_selectors_give_the_stored_texts_and_empty_for_null(ctest_t *test) {
     const wallet_payee *payee;
     CHECK(test, build());
     payee = bench_payee(1);
-    CHECK(test, bench_is(wallet_payee_friendly(payee), "Sound rental"));
-    CHECK(test, bench_is(wallet_payee_name(payee), "Example Audio Ltd"));
-    CHECK(test, bench_is(wallet_payee_iban(payee), "DE40000011112222333344"));
+    CHECK(test, wallet_bench_is(wallet_payee_friendly(payee), "Sound rental"));
+    CHECK(test, wallet_bench_is(wallet_payee_name(payee), "Example Audio Ltd"));
+    CHECK(test, wallet_bench_is(wallet_payee_iban(payee), "DE40000011112222333344"));
     CHECK_EQ_U64(test, wallet_payee_name(NULL).len, 0);
     CHECK_EQ_U64(test, wallet_payee_friendly(NULL).len, 0);
     CHECK_EQ_U64(test, wallet_payee_iban(NULL).len, 0);

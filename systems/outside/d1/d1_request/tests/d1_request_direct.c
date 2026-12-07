@@ -12,14 +12,14 @@ static uint32_t scratch_given;
 static bool pending;
 static bool room_refused;
 
-void direct_open(void) {
+void d1_request_direct_open(void) {
     memset(&venue_state, 0, sizeof venue_state);
     output_count = 0;
 }
 
 const outside_venue_venue *direct_venue(void) { return &venue_state.venue; }
 
-void direct_fold(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
+void d1_request_direct_fold(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
     const ev_selector *selector = &outside_venue_module.selectors[0];
     ev_head head = {.len = length, .kind = kind, .seq = 1, .time_us = time_us};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
@@ -59,7 +59,7 @@ static void *fake_scratch(ev_out *out, uint32_t *bytes) {
     return scratch.bytes;
 }
 
-bool direct_go(const outcall_go *outgoing, const direct_setup *setup) {
+bool d1_request_direct_go(const outcall_go *outgoing, const direct_setup *setup) {
     ev_view_read reads[1] = {{.state = &venue_state.venue, .bytes = sizeof venue_state.venue}};
     ev_view view = {.reads = reads, .read_count = setup->no_venue ? 0u : 1u, .system = BENCH_SYSTEM};
     ev_out out = {.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
@@ -74,9 +74,9 @@ bool direct_go(const outcall_go *outgoing, const direct_setup *setup) {
     return !pending;
 }
 
-uint32_t direct_outputs(void) { return output_count; }
+uint32_t d1_request_direct_outputs(void) { return output_count; }
 
-const unsigned char *direct_output(uint16_t *kind, uint32_t *length) {
+const unsigned char *d1_request_direct_output(uint16_t *kind, uint32_t *length) {
     if (output_count == 0) return NULL;
     *kind = output_kind;
     *length = output_bytes;
@@ -94,15 +94,15 @@ bool direct_refused(void) {
     return memcmp(&result, &want, sizeof want) == 0;
 }
 
-bool direct_sent(bench_sent *sent) {
+bool d1_request_direct_sent(bench_sent *sent) {
     memset(sent, 0, sizeof *sent);
     if (output_count != 1 || output_kind != D1_OUTCALL_REQUEST || output_bytes < sizeof sent->fixed) return false;
     memcpy(&sent->fixed, area, sizeof sent->fixed);
     if (sent->fixed.go_seq != DIRECT_GO_SEQ) return false;
-    if (!bench_parts_of(area + sizeof sent->fixed, output_bytes - (uint32_t)sizeof sent->fixed, &sent->fixed, &sent->parts)) {
+    if (!d1_request_bench_parts_of(area + sizeof sent->fixed, output_bytes - (uint32_t)sizeof sent->fixed, &sent->fixed, &sent->parts)) {
         return false;
     }
-    return bench_fill_sent(sent);
+    return d1_request_bench_fill_sent(sent);
 }
 
 bool direct_request(reservations_requested *fixed, const core_str_t texts[BENCH_TEXT_FIELDS], int64_t time_us) {
@@ -118,18 +118,18 @@ bool direct_request(reservations_requested *fixed, const core_str_t texts[BENCH_
         length += (uint32_t)len;
     }
     memcpy(room, fixed, sizeof *fixed);
-    direct_fold(OUTSIDE_FOREIGN_RESERVATIONS_REQUESTED, room, length, time_us);
+    d1_request_direct_fold(OUTSIDE_FOREIGN_RESERVATIONS_REQUESTED, room, length, time_us);
     return outside_venue_entry_of(&venue_state.venue, fixed->change) != NULL;
 }
 
 void direct_mirror(const char *uuid, uint8_t status) {
     reservations_core core;
     memset(&core, 0, sizeof core);
-    fx_id(uuid, core.reservation);
-    fx_id(fx_event_a, core.event);
+    d1_request_fx_id(uuid, core.reservation);
+    d1_request_fx_id(fx_event_a, core.event);
     core.status = status;
     core.party = 2;
-    direct_fold(OUTSIDE_FOREIGN_RESERVATIONS_SET, &core, sizeof core, 0);
+    d1_request_direct_fold(OUTSIDE_FOREIGN_RESERVATIONS_SET, &core, sizeof core, 0);
 }
 
 outcall_go direct_change_go(uint16_t operation, uint32_t change) {
@@ -137,5 +137,5 @@ outcall_go direct_change_go(uint16_t operation, uint32_t change) {
     d1_arg_change arg;
     memset(&arg, 0, sizeof arg);
     if (outside_venue_outbound_of(&venue_state.venue, change, &outbound)) (void)d1_request_change_arg(&outbound, 0, &arg);
-    return bench_go_of(operation, &arg);
+    return d1_request_bench_go_of(operation, &arg);
 }

@@ -31,8 +31,8 @@ static void prepare(void) {
         frame.area_bytes = AREA_BYTES;
         ready = true;
     }
-    frame.config.group_bytes = kit_group();
-    row = money_convert_mapping(&kit_money);
+    frame.config.group_bytes = convert_money_kit_group();
+    row = money_convert_mapping(&convert_money_kit_money);
     memset(area, 0, frame.group_used);
     frame.group_used = 0;
     frame.failure = CONVERT_OK;
@@ -94,7 +94,7 @@ static convert_rc one(const convert_old *old) {
     return result != CONVERT_OK ? result : frame.failure;
 }
 
-convert_rc kit_direct_convert(convert_report *report) {
+convert_rc convert_money_kit_direct_convert(convert_report *report) {
     uint64_t size = 0;
     const unsigned char *log = kit_log_bytes(&size);
     convert_rc result = CONVERT_OK;
@@ -120,14 +120,14 @@ static void copy_record(kit_record *into, const rawfile_record *record) {
     if (bytes != NULL) memcpy(into->copy, bytes, count < KIT_COPY_BYTES ? count : KIT_COPY_BYTES);
 }
 
-int kit_direct_read(void) {
+int convert_money_kit_direct_read(void) {
     uint32_t position = 0;
     int count = 0;
-    memset(kit_records, 0, sizeof kit_records);
+    memset(convert_money_kit_records, 0, sizeof convert_money_kit_records);
     while (position < frame.group_used) {
         rawfile_record record;
         if (count >= KIT_RECORDS || !rawfile_parse(area + position, frame.group_used - position, 0, &record)) return -1;
-        copy_record(&kit_records[count], &record);
+        copy_record(&convert_money_kit_records[count], &record);
         count++;
         position += record.size;
     }

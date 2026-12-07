@@ -5,7 +5,7 @@
 #include "lib/mod/endpoints/tests/endpoints_model.h"
 
 bool twin_open(call_address own, uint16_t system_number) {
-    model_reset(own);
+    endpoints_model_reset(own);
     return endpoints_bench_open(own, system_number);
 }
 

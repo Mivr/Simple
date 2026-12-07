@@ -72,7 +72,7 @@ static void decide_txn(const wallet_book *book, const bank_wallet_txn *txn, mode
     model_add_fact(result, BANK_WALLET_TXN_SET, txn, sizeof *txn);
 }
 
-void model_decide(const wallet_book *book, uint16_t kind, const unsigned char *payload, model_result *result) {
+void wallet_model_decide(const wallet_book *book, uint16_t kind, const unsigned char *payload, model_result *result) {
     bank_wallet_balance balance;
     bank_wallet_beneficiary beneficiary;
     bank_wallet_name name;

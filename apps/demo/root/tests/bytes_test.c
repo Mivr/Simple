@@ -47,12 +47,12 @@ static bool ready(bool known) {
 static bytes_walk stored_by(request_fn request, bool known) {
     bytes_walk walk;
     memset(&walk, 0, sizeof walk);
-    if (!ready(known) || !kit_stopped() || !kit_records(add_up, &walk)) return (bytes_walk){0, 0, 0, 0};
+    if (!ready(known) || !kit_stopped() || !demo_root_kit_records(add_up, &walk)) return (bytes_walk){0, 0, 0, 0};
     walk = (bytes_walk){.index = 0, .from = walk.index};
     if (!ready(known) || request(hostsim_now(&kit_sim)) == 0 || !kit_quiet() || !kit_stopped()) {
         return (bytes_walk){0, 0, 0, 0};
     }
-    if (!kit_records(add_up, &walk)) return (bytes_walk){0, 0, 0, 0};
+    if (!demo_root_kit_records(add_up, &walk)) return (bytes_walk){0, 0, 0, 0};
     return walk;
 }
 
@@ -77,15 +77,15 @@ static uint32_t wrong(uint64_t at_ms) {
 }
 
 static uint32_t elsewhere(uint64_t at_ms) {
-    return kit_post(at_ms, "/other", "caller01", TOOLS_LIST);
+    return demo_root_kit_post(at_ms, "/other", "caller01", TOOLS_LIST);
 }
 
 static uint32_t fetch(uint64_t at_ms) {
-    return kit_get(at_ms, "/mcp");
+    return demo_root_kit_get(at_ms, "/mcp");
 }
 
 static uint32_t stranger(uint64_t at_ms) {
-    return kit_post(at_ms, NULL, NULL, TOOLS_LIST);
+    return demo_root_kit_post(at_ms, NULL, NULL, TOOLS_LIST);
 }
 
 typedef struct stored_row {

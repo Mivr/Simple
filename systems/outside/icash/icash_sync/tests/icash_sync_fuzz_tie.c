@@ -63,7 +63,7 @@ static bool tie_forward(const icash_sync_sync *sync, const ev_entry *entry, unsi
     return true;
 }
 
-void fuzz_tie(const icash_sync_sync *sync, const ev_entry *entry, unsigned char *payload, uint8_t tie) {
+void icash_sync_fuzz_tie(const icash_sync_sync *sync, const ev_entry *entry, unsigned char *payload, uint8_t tie) {
     if ((tie & 1u) == 0 || tie_call(sync, entry, payload, tie) || tie_forward(sync, entry, payload)) return;
     if (entry == &outcall_done_entry) tie_done(sync, payload, tie);
     if (entry == &ev_rt_step_refused_entry) tie_refused(sync, payload, tie);

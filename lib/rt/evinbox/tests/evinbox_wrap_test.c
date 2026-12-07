@@ -15,7 +15,7 @@ static kit_storage *storage;
 static void open_wrap(ctest_t *test) {
     kit_shape shape = {.inbox_bytes = CAP, .inbox_inputs = 32, .text_max = 64};
     storage = kit_storage_open(CAP);
-    CHECK(test, kit_open(&inbox, storage, &shape));
+    CHECK(test, evinbox_kit_open(&inbox, storage, &shape));
 }
 
 static void expect_tick(ctest_t *test, uint32_t value) {
@@ -44,8 +44,8 @@ static void t_skip_at_the_end_puts_the_entry_at_zero_when_it_fits_there(ctest_t 
     CHECK_EQ_U64(test, inbox.end, NOTE_ENTRY);
     CHECK_EQ_U64(test, inbox.first, NOTE_ENTRY);
     CHECK_EQ_U64(test, evinbox_count(&inbox), 3);
-    CHECK(test, kit_all_zero(storage->bytes + 2 * NOTE_ENTRY + 16, CAP - 2 * NOTE_ENTRY - 16));
-    CHECK(test, kit_guards_hold(storage, CAP));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes + 2 * NOTE_ENTRY + 16, CAP - 2 * NOTE_ENTRY - 16));
+    CHECK(test, evinbox_kit_guards_hold(storage, CAP));
 }
 
 static void t_entries_before_and_after_the_skip_come_out_in_push_order(ctest_t *test) {
@@ -59,7 +59,7 @@ static void t_entries_before_and_after_the_skip_come_out_in_push_order(ctest_t *
     CHECK(test, kit_front_is_note(&inbox, 24, 'd'));
     evinbox_take(&inbox);
     CHECK_EQ_U64(test, evinbox_count(&inbox), 0);
-    CHECK(test, kit_all_zero(storage->bytes, CAP));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes, CAP));
 }
 
 static void t_a_push_that_fits_only_without_the_skip_is_full(ctest_t *test) {
@@ -93,7 +93,7 @@ static void t_skip_with_no_space_left_at_all_wraps_to_zero(ctest_t *test) {
     CHECK_EQ_U64(test, inbox.end, 16);
     for (uint32_t value = 2; value <= 9; value++) expect_tick(test, value);
     CHECK_EQ_U64(test, evinbox_count(&inbox), 0);
-    CHECK(test, kit_all_zero(storage->bytes, CAP));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes, CAP));
 }
 
 static void t_an_entry_that_fits_exactly_at_the_end_needs_no_skip(ctest_t *test) {
@@ -120,8 +120,8 @@ static void t_many_wraps_keep_the_order_and_the_guards(ctest_t *test) {
     }
     while (evinbox_count(&inbox) > 0) expect_tick(test, taken++);
     CHECK_EQ_U64(test, taken, pushed);
-    CHECK(test, kit_all_zero(storage->bytes, CAP));
-    CHECK(test, kit_guards_hold(storage, CAP));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes, CAP));
+    CHECK(test, evinbox_kit_guards_hold(storage, CAP));
 }
 
 CTEST_SUITE("evinbox_wrap",

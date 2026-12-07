@@ -13,15 +13,15 @@ static uint32_t shared_ids[RULES_LINKED_MAX];
 static void invoices_what(const model_state *state, const uint32_t *invoices, size_t count) {
     rules_inputs inputs = inputs_of(state);
     int64_t sum = 0;
-    model_put(count == 1u ? "invoice " : "invoices ");
+    match_model_put(count == 1u ? "invoice " : "invoices ");
     for (size_t place = 0; place < count; place++) {
-        if (place > 0u) model_put(" + ");
-        model_u64(invoices[place]);
-        sum = model_add(sum, rules_open(&inputs, BOOKS_MEMBER_INVOICE, invoices[place]));
+        if (place > 0u) match_model_put(" + ");
+        match_model_u64(invoices[place]);
+        sum = match_model_add(sum, rules_open(&inputs, BOOKS_MEMBER_INVOICE, invoices[place]));
     }
-    model_put(", ");
+    match_model_put(", ");
     model_eur(sum);
-    model_put(" open");
+    match_model_put(" open");
 }
 
 static void what_text(const model_state *state, const rules_item *item, const rules_candidate *candidate) {
@@ -32,46 +32,46 @@ static void what_text(const model_state *state, const rules_item *item, const ru
     if (candidate->kind == BOOKS_MEMBER_LINE) {
         line = bankbook_line_of(state->book, candidate->refs[0]);
         model_item(BOOKS_MEMBER_LINE, candidate->refs[0]);
-        model_put(" of ");
+        match_model_put(" of ");
         model_label(state->book, line == NULL ? 0u : line->account);
     } else if (candidate->kind == BOOKS_MEMBER_CASH || candidate->kind == BOOKS_MEMBER_REQUEST) {
         model_item(candidate->kind, candidate->refs[0]);
     } else if (candidate->kind == BOOKS_MEMBER_INVOICE) {
         invoices_what(state, invoices, rules_invoices_of(&inputs, item, candidate, invoices));
     } else {
-        model_put("reason ");
+        match_model_put("reason ");
         model_why_words(state, &why);
     }
 }
 
 static void list_text(const char *name, const uint32_t *ids, size_t count, bool *first) {
     if (count == 0u) return;
-    model_put(*first ? "\"" : ",\"");
+    match_model_put(*first ? "\"" : ",\"");
     *first = false;
-    model_put(name);
-    model_put("\":[");
+    match_model_put(name);
+    match_model_put("\":[");
     for (size_t place = 0; place < count; place++) {
-        if (place > 0u) model_put(",");
-        model_u64(ids[place]);
+        if (place > 0u) match_model_put(",");
+        match_model_u64(ids[place]);
     }
-    model_put("]");
+    match_model_put("]");
 }
 
 static void word_text(const char *name, core_str_t word, bool *first) {
     if (word.len == 0u) return;
-    model_put(*first ? "\"" : ",\"");
+    match_model_put(*first ? "\"" : ",\"");
     *first = false;
-    model_put(name);
-    model_put("\":\"");
+    match_model_put(name);
+    match_model_put("\":\"");
     model_put_bytes(word.ptr, word.len);
-    model_put("\"");
+    match_model_put("\"");
 }
 
 static void arguments(const model_state *state, const rules_item *item, const rules_candidate *candidate) {
     rules_inputs inputs = inputs_of(state);
     uint32_t *ids = shared_ids;
     bool first = true;
-    model_put("{");
+    match_model_put("{");
     list_text("line_ids", ids, rules_line_ids(&inputs, item, candidate, ids), &first);
     list_text("cash_ids", ids, rules_cash_ids(item, candidate, ids), &first);
     if (candidate->kind == BOOKS_MEMBER_INVOICE) list_text("invoice_ids", ids, rules_invoices_of(&inputs, item, candidate, ids), &first);
@@ -79,32 +79,32 @@ static void arguments(const model_state *state, const rules_item *item, const ru
     word_text("reason", recon_reason_name(candidate->reason), &first);
     word_text("class", recon_undocumented_name(candidate->undocumented), &first);
     if (candidate->night != 0) {
-        model_put(first ? "\"night\":\"" : ",\"night\":\"");
-        model_date(candidate->night);
-        model_put("\"");
+        match_model_put(first ? "\"night\":\"" : ",\"night\":\"");
+        match_model_date(candidate->night);
+        match_model_put("\"");
     }
-    model_put("}");
+    match_model_put("}");
 }
 
 static void candidate_line(const model_state *state, const rules_item *item, const rules_candidate *candidate) {
     rules_inputs inputs = inputs_of(state);
     core_str_t words = rules_words(&inputs, item, candidate);
-    model_put(candidate->certain != 0u ? "  -> certain: " : "  -> maybe: ");
+    match_model_put(candidate->certain != 0u ? "  -> certain: " : "  -> maybe: ");
     what_text(state, item, candidate);
-    model_put(" (R");
-    model_u64(candidate->rule);
-    model_put(" ");
+    match_model_put(" (R");
+    match_model_u64(candidate->rule);
+    match_model_put(" ");
     model_put_bytes(words.ptr, words.len);
-    model_put(") | match ");
+    match_model_put(") | match ");
     arguments(state, item, candidate);
-    model_put("\n");
+    match_model_put("\n");
 }
 
 static void item_text(const model_state *state, rules_item *item) {
     rules_inputs inputs = inputs_of(state);
     model_money_line(state, item->source == BOOKS_FROM_BANK ? BOOKS_MEMBER_LINE : BOOKS_MEMBER_CASH, item->item);
     if (!rules_find(&inputs, item)) {
-        model_put("  -> no suggestion\n");
+        match_model_put("  -> no suggestion\n");
         return;
     }
     for (uint32_t place = 0; place < item->count && place < RULES_CANDIDATES_MAX; place++) {
@@ -124,17 +124,17 @@ static void items(const model_state *state, const books_answered *answered) {
     rules_item *item = &shared_item;
     rules_cursor_start(&cursor);
     while (rules_next_item(&inputs, &range, &cursor, item)) {
-        size_t mark = model_length();
+        size_t mark = match_model_length();
         uint64_t consumed;
         if (seen++ < answered->offset) continue;
         item_text(state, item);
-        if (model_length() > MODEL_BUDGET - MODEL_RESERVE) {
-            model_truncate(mark);
+        if (match_model_length() > MODEL_BUDGET - MODEL_RESERVE) {
+            match_model_truncate(mark);
             consumed = (uint64_t)answered->offset + shown;
-            model_u64(answered->count > consumed ? answered->count - consumed : 0u);
-            model_put(" more not shown; call again with offset ");
-            model_u64(consumed);
-            model_put(".\n");
+            match_model_u64(answered->count > consumed ? answered->count - consumed : 0u);
+            match_model_put(" more not shown; call again with offset ");
+            match_model_u64(consumed);
+            match_model_put(".\n");
             return;
         }
         shown++;
@@ -142,13 +142,13 @@ static void items(const model_state *state, const books_answered *answered) {
 }
 
 void model_suggest(const model_state *state, const books_answered *answered) {
-    model_put("Suggestions ");
-    model_month(answered->from_day);
+    match_model_put("Suggestions ");
+    match_model_month(answered->from_day);
     model_of_label(state->book, answered->account);
-    model_put(": ");
-    model_count(answered->count, "item", "items");
-    model_put(", ");
-    model_u64(answered->item);
-    model_put(" certain.\n");
+    match_model_put(": ");
+    match_model_count(answered->count, "item", "items");
+    match_model_put(", ");
+    match_model_u64(answered->item);
+    match_model_put(" certain.\n");
     items(state, answered);
 }

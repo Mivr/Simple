@@ -22,7 +22,7 @@ static uint8_t parse_one(const fx_row *row, d1_done_page *done) {
 
 static calendar_put_event put_core(void) {
     calendar_put_event core;
-    const unsigned char *record = bench_record(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, 0, NULL, NULL);
+    const unsigned char *record = d1_parse_bench_record(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, 0, NULL, NULL);
     memset(&core, 0xEE, sizeof core);
     if (record != NULL) memcpy(&core, record, sizeof core);
     return core;
@@ -30,7 +30,7 @@ static calendar_put_event put_core(void) {
 
 static core_str_t put_text(uint16_t kind) {
     uint32_t length = 0;
-    const unsigned char *record = bench_record(kind, 0, &length, NULL);
+    const unsigned char *record = d1_parse_bench_record(kind, 0, &length, NULL);
     if (record == NULL || length < sizeof(calendar_put_name)) return (core_str_t){NULL, 0};
     return (core_str_t){(const char *)record + sizeof(calendar_put_name), length - sizeof(calendar_put_name)};
 }
@@ -70,7 +70,7 @@ static fx_row broken_row(size_t rule) {
 }
 
 static void t_every_broken_rule_skips_the_row_and_counts_it(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     for (size_t rule = 0; rule < RULES; rule++) {
         fx_row row = broken_row(rule);
         d1_done_page done;
@@ -86,7 +86,7 @@ static void t_every_broken_rule_skips_the_row_and_counts_it(ctest_t *test) {
 static void t_values_outside_the_lists_read_as_zero(ctest_t *test) {
     fx_row row = fx_event_row(id_json);
     d1_done_page done;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     row.value[FX_COL_KIND] = "\"concert\"";
     row.value[FX_COL_SOLD_OUT] = "\"1\"";
     row.value[FX_COL_STATUS] = "\"hidden\"";
@@ -106,7 +106,7 @@ static void t_values_outside_the_lists_read_as_zero(ctest_t *test) {
 static void t_extra_brands_set_the_bits_of_configured_brands_only(ctest_t *test) {
     fx_row row = fx_event_row(id_json);
     d1_done_page done;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     row.value[FX_COL_EXTRA] = "\"99999999-0000-4000-8000-000000000000,6d2e3f4a-5b6c-4d7e-9f80-a1b2c3d4e5f6,x\"";
     CHECK_EQ_U64(test, parse_one(&row, &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, put_core().brand, 1);
@@ -118,17 +118,17 @@ static void t_a_series_and_an_empty_series_are_put(ctest_t *test) {
     fx_row row = fx_event_row(id_json);
     d1_done_page done;
     calendar_put_event_series want;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     memset(&want, 0, sizeof want);
     fx_id(id_text, want.event_id);
     fx_id("3a3a3a3a-0000-4000-8000-000000000003", want.series_id);
     row.value[FX_COL_SERIES] = "\"3a3a3a3a-0000-4000-8000-000000000003\"";
     CHECK_EQ_U64(test, parse_one(&row, &done), OUTCALL_OUTCOME_OK);
-    CHECK(test, bench_is(BRANDS + 3, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, sizeof want, &want, fx_text("")}));
+    CHECK(test, d1_parse_bench_is(BRANDS + 3, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, sizeof want, &want, fx_text("")}));
     memset(want.series_id, 0, sizeof want.series_id);
     row.value[FX_COL_SERIES] = "\"\"";
     CHECK_EQ_U64(test, parse_one(&row, &done), OUTCALL_OUTCOME_OK);
-    CHECK(test, bench_is(BRANDS + 3, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, sizeof want, &want, fx_text("")}));
+    CHECK(test, d1_parse_bench_is(BRANDS + 3, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, sizeof want, &want, fx_text("")}));
 }
 
 static void t_a_long_name_is_trimmed_and_cut_on_a_character_boundary(ctest_t *test) {
@@ -136,7 +136,7 @@ static void t_a_long_name_is_trimmed_and_cut_on_a_character_boundary(ctest_t *te
     d1_done_page done;
     const char *name;
     static char quoted[128];
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     name = fx_repeat("Я", 40);
     memset(quoted, 0, sizeof quoted);
     memcpy(quoted, "\"  ", 3);
@@ -153,7 +153,7 @@ static void t_a_long_name_is_trimmed_and_cut_on_a_character_boundary(ctest_t *te
 static void t_a_null_name_is_an_empty_name(ctest_t *test) {
     fx_row row = fx_event_row(id_json);
     d1_done_page done;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     row.value[FX_COL_NAME] = "null";
     CHECK_EQ_U64(test, parse_one(&row, &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_NAME), 1);
@@ -163,7 +163,7 @@ static void t_a_null_name_is_an_empty_name(ctest_t *test) {
 static void t_times_with_a_fraction_or_z_and_a_summer_slug_date(ctest_t *test) {
     fx_row row = fx_event_row(id_json);
     d1_done_page done;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     row.value[FX_COL_STARTS] = "\"2026-07-15T21:30:00.750Z\"";
     row.value[FX_COL_ENDS] = "\"2026-07-16T03:00:00Z\"";
     row.value[FX_COL_NAME] = "\"Late Show\"";

@@ -54,7 +54,7 @@ static void t_notes_hash_is_fnv_1a_64(ctest_t *test) {
 static bool booking_sent(bench_sent *sent) {
     const char *texts[BENCH_TEXT_FIELDS] = {"Иван Пример", NULL, NULL, NULL, NULL};
     reservations_requested request = fx_request(RESERVATIONS_KIND_BOOK, fx_resv_a, RESERVATIONS_CHANGE_FIELDS_ALL);
-    fx_id(fx_event_a, request.event);
+    d1_request_fx_id(fx_event_a, request.event);
     memcpy(request.table, "A1", 2);
     request.party = PARTY_TWO;
     request.arrival_min = ARRIVAL_EIGHT;
@@ -73,7 +73,7 @@ static cred_rc body_with_key(const bench_sent *sent, const char *key) {
     bench_secrets secrets = *bench_default_secrets();
     core_str_t out;
     secrets.value[3] = key;
-    return bench_fill(sent->parts.body, CRED_BODY_MAX, &secrets, &out);
+    return d1_request_bench_fill(sent->parts.body, CRED_BODY_MAX, &secrets, &out);
 }
 
 static void t_manage_token_refuses_a_bad_key_and_null(ctest_t *test) {

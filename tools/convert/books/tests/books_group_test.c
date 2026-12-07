@@ -19,39 +19,39 @@ static void log_readings(void) {
 }
 
 static void t_the_fuzz_group_holds_its_most_events(ctest_t *test) {
-    CHECK(test, kit_fuzz_need() <= KIT_FUZZ_GROUP_BYTES);
+    CHECK(test, convert_books_kit_fuzz_need() <= KIT_FUZZ_GROUP_BYTES);
 }
 
 static void t_an_output_past_the_bound_is_seen(ctest_t *test) {
     static convert_report report;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_books_kit_reset());
     log_readings();
     CHECK_EQ_I64(test, kit_direct_convert(&report), CONVERT_OK);
-    CHECK(test, kit_fuzz_fits(&report, kit_direct_read()));
+    CHECK(test, convert_books_kit_fuzz_fits(&report, kit_direct_read()));
     report.deliveries = KIT_FUZZ_EVENTS + 1u - report.events;
-    CHECK(test, !kit_fuzz_fits(&report, 0));
+    CHECK(test, !convert_books_kit_fuzz_fits(&report, 0));
     report.deliveries = 0;
-    kit_records[0].bytes = KIT_FUZZ_EVENT_BYTES + 1u;
-    CHECK(test, !kit_fuzz_fits(&report, 1));
+    convert_books_kit_records[0].bytes = KIT_FUZZ_EVENT_BYTES + 1u;
+    CHECK(test, !convert_books_kit_fuzz_fits(&report, 1));
 }
 
 static void t_the_fuzz_group_is_only_for_the_fuzz(ctest_t *test) {
-    CHECK(test, kit_reset());
-    CHECK(test, kit_group() > KIT_FUZZ_GROUP_BYTES);
-    kit_use_group(KIT_FUZZ_GROUP_BYTES);
-    CHECK_EQ_U64(test, kit_group(), KIT_FUZZ_GROUP_BYTES);
-    CHECK(test, kit_reset());
-    CHECK(test, kit_group() > KIT_FUZZ_GROUP_BYTES);
+    CHECK(test, convert_books_kit_reset());
+    CHECK(test, convert_books_kit_group() > KIT_FUZZ_GROUP_BYTES);
+    convert_books_kit_use_group(KIT_FUZZ_GROUP_BYTES);
+    CHECK_EQ_U64(test, convert_books_kit_group(), KIT_FUZZ_GROUP_BYTES);
+    CHECK(test, convert_books_kit_reset());
+    CHECK(test, convert_books_kit_group() > KIT_FUZZ_GROUP_BYTES);
 }
 
 static void t_an_output_past_the_group_is_refused(ctest_t *test) {
     static convert_report report;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_books_kit_reset());
     log_readings();
     CHECK_EQ_I64(test, kit_direct_convert(&report), CONVERT_OK);
     CHECK(test, report.events > 0);
-    CHECK(test, kit_reset());
-    kit_use_group(SMALL_GROUP);
+    CHECK(test, convert_books_kit_reset());
+    convert_books_kit_use_group(SMALL_GROUP);
     log_readings();
     CHECK_EQ_I64(test, kit_direct_convert(&report), CONVERT_FULL);
 }

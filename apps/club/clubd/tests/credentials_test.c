@@ -18,7 +18,7 @@ static void refused_with(ctest_t *test, const char *credentials, const char *tex
     CHECK_EQ_I64(test, kit_run_serve(serve_words, 6), ROOT_EXIT_FAILED);
     strcat(line, text);
     CHECK(test, kit_said_error(line));
-    CHECK_EQ_U64(test, hostsim_line_count(&kit_sim), 1);
+    CHECK_EQ_U64(test, hostsim_line_count(&clubd_kit_sim), 1);
     CHECK(test, !kit_data_has("events.raw"));
 }
 
@@ -46,10 +46,10 @@ static bool no_secrets(void *context, uint8_t place, const char *path, ports_kfs
 
 static void t_a_missing_credentials_directory_is_refused(ctest_t *test) {
     CHECK(test, kit_ready(NULL));
-    kit_sim.world.open = no_secrets;
+    clubd_kit_sim.world.open = no_secrets;
     CHECK_EQ_I64(test, kit_run_serve(serve_words, 6), ROOT_EXIT_FAILED);
     CHECK(test, kit_said_error("clubd: cannot read the credentials file"));
-    CHECK_EQ_U64(test, hostsim_line_count(&kit_sim), 1);
+    CHECK_EQ_U64(test, hostsim_line_count(&clubd_kit_sim), 1);
 }
 
 static void t_a_credentials_file_over_16384_bytes_is_refused(ctest_t *test) {

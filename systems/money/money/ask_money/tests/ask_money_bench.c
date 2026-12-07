@@ -39,7 +39,7 @@ static const ev_kind_ref inputs[] = {
 
 static const char internal_failure[] = "the money data is not available.";
 
-bool bench_open(void) {
+bool ask_money_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .foreign = &money_foreign,
                             .shared = shared, .shared_count = 1, .module = "money.ask_money", .area = area,
                             .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch,
@@ -49,10 +49,10 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_reset(void) {
+bool ask_money_bench_reset(void) {
     static bool opened;
     if (!opened || evtest_kit_spoiled(&kit)) {
-        opened = bench_open();
+        opened = ask_money_bench_open();
         return opened;
     }
     kit.journal_used = 0;
@@ -61,11 +61,11 @@ bool bench_reset(void) {
     return evtest_kit_preset(&kit, "money.forecast", &empty_forecasts, sizeof empty_forecasts) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *ask_money_bench_kit(void) {
     return &kit;
 }
 
-const money_venue_venue *bench_venue(void) {
+const money_venue_venue *ask_money_bench_venue(void) {
     return &venue_state.venue;
 }
 
@@ -73,12 +73,12 @@ const forecast_nights *bench_forecasts(void) {
     return &forecast_instance_state.nights;
 }
 
-evtest_rc bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
+evtest_rc ask_money_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
     evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = 900, .stored = stored};
     return evtest_kit_fold(&kit, &event);
 }
 
-call_request bench_call(uint16_t tool, uint32_t args_bytes) {
+call_request ask_money_bench_call(uint16_t tool, uint32_t args_bytes) {
     call_request call = {.ticket = {.conn = 0x1122334455667788u, .person = 0x01020304u, .tool = tool,
                                     .caller = CALL_CALLER_PERSON},
                          .starts = 0x0102030405060708u, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT},
@@ -95,32 +95,32 @@ static evtest_event bench_event_of(const call_request *call, const void *tail, u
     return event;
 }
 
-evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored) {
+evtest_rc ask_money_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored) {
     evtest_event event;
     if (tail_bytes > BENCH_TAIL_MAX) return EVTEST_ARG;
     event = bench_event_of(call, tail, tail_bytes, stored);
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc bench_ask(uint16_t tool, const char *arguments) {
+evtest_rc ask_money_bench_ask(uint16_t tool, const char *arguments) {
     uint32_t length = (uint32_t)strlen(arguments);
-    call_request call = bench_call(tool, length);
-    return bench_send(&call, arguments, length, false);
+    call_request call = ask_money_bench_call(tool, length);
+    return ask_money_bench_send(&call, arguments, length, false);
 }
 
-evtest_rc bench_step(uint16_t tool, const char *arguments, int64_t time_us) {
+evtest_rc ask_money_bench_step(uint16_t tool, const char *arguments, int64_t time_us) {
     uint32_t length = (uint32_t)strlen(arguments);
-    call_request call = bench_call(tool, length);
+    call_request call = ask_money_bench_call(tool, length);
     evtest_event event = bench_event_of(&call, arguments, length, true);
     event.time_us = time_us;
     return evtest_kit_step(&kit, &event);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t ask_money_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-uint16_t bench_output_kind(uint32_t index) {
+uint16_t ask_money_bench_output_kind(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (!evtest_output(&kit.bench, index, &head, &payload)) return EV_NO_KIND;
@@ -138,8 +138,8 @@ bool bench_answered_is(uint16_t tool, const char *arguments, const money_answere
     money_answered_money fixed = *answered;
     uint32_t length = (uint32_t)strlen(text);
     evtest_expect want = {.kind = MONEY_ANSWERED_MONEY, .len = MONEY_ANSWERED_MONEY_BYTES + length, .payload = expected};
-    if (bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = bench_call(tool, (uint32_t)strlen(arguments));
+    if (ask_money_bench_ask(tool, arguments) != EVTEST_OK) return false;
+    fixed.call = ask_money_bench_call(tool, (uint32_t)strlen(arguments));
     fixed.text_bytes = (uint16_t)length;
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
@@ -147,7 +147,7 @@ bool bench_answered_is(uint16_t tool, const char *arguments, const money_answere
     return evtest_only_output(&kit.bench, &want);
 }
 
-bool bench_refused(uint16_t tool, const char *arguments, const char *text) {
+bool ask_money_bench_refused(uint16_t tool, const char *arguments, const char *text) {
     money_answered_money answered = {.outcome = MONEY_OUTCOME_BAD_ARGUMENTS};
     return bench_answered_is(tool, arguments, &answered, text);
 }
@@ -172,11 +172,11 @@ bool bench_range_is(const char *arguments, int32_t first_night, int32_t last_nig
     return bench_read_is(MONEY_TOOL_LIST_INCOME, arguments, &answered);
 }
 
-bool bench_put_is(const char *arguments, const money_forecast_put *put) {
+bool ask_money_bench_put_is(const char *arguments, const money_forecast_put *put) {
     money_forecast_put fixed = *put;
     evtest_expect want = {.kind = MONEY_FORECAST_PUT, .len = MONEY_FORECAST_PUT_BYTES, .payload = expected};
-    if (bench_ask(MONEY_TOOL_SET_NIGHT_FORECAST, arguments) != EVTEST_OK) return false;
-    fixed.call = bench_call(MONEY_TOOL_SET_NIGHT_FORECAST, (uint32_t)strlen(arguments));
+    if (ask_money_bench_ask(MONEY_TOOL_SET_NIGHT_FORECAST, arguments) != EVTEST_OK) return false;
+    fixed.call = ask_money_bench_call(MONEY_TOOL_SET_NIGHT_FORECAST, (uint32_t)strlen(arguments));
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
     return evtest_only_output(&kit.bench, &want);
@@ -203,7 +203,7 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return direct_scratch_area;
 }
 
-void bench_direct(const bench_scene *scene, const call_request *call, bench_book *book) {
+void ask_money_bench_direct(const bench_scene *scene, const call_request *call, bench_book *book) {
     const ev_view_read reads[1] = {{.state = scene->venue == NULL ? &empty_venue : scene->venue,
                                     .bytes = sizeof empty_venue}};
     ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 1u, .tail = scene->tail,

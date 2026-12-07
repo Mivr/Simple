@@ -57,7 +57,7 @@ static uint32_t received_count(uint32_t count) {
 }
 
 static uint32_t routed_records_delivered_once(void) {
-    uint32_t count = kit_records(g_records, RECORDS_CAP);
+    uint32_t count = evlink_kit_records(g_records, RECORDS_CAP);
     uint32_t routed = 0;
     uint32_t index;
     uint16_t target;
@@ -84,7 +84,7 @@ static bool replay_is_clean(const evplan *plan) {
 static uint64_t clean_run_steps(ctest_t *test, const evplan **plan) {
     CHECK(test, link_kit_start());
     *plan = kit_plan(0, &trio_application);
-    CHECK(test, kit_run(&g_host, *plan, SCENARIO, sizeof SCENARIO / sizeof SCENARIO[0]));
+    CHECK(test, evlink_kit_run(&g_host, *plan, SCENARIO, sizeof SCENARIO / sizeof SCENARIO[0]));
     CHECK(test, replay_is_clean(kit_plan(1, &trio_application)));
     CHECK_EQ_U64(test, routed_records_delivered_once(), 14);
     return simfs_steps(link_kit_fs());
@@ -102,11 +102,11 @@ static void t_delivery_is_exactly_once_across_a_crash_at_every_step(ctest_t *tes
         CHECK(test, link_kit_start());
         plan = kit_plan(0, &trio_application);
         CHECK(test, simfs_fault(link_kit_fs(), &die));
-        finished = kit_run(&g_host, plan, SCENARIO, sizeof SCENARIO / sizeof SCENARIO[0]);
+        finished = evlink_kit_run(&g_host, plan, SCENARIO, sizeof SCENARIO / sizeof SCENARIO[0]);
         CHECK(test, !finished || step == steps);
         CHECK(test, simfs_revive(link_kit_fs()));
-        CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
-        CHECK_EQ_U64(test, kit_drain(&g_host), RAWFILE_OK);
+        CHECK_EQ_U64(test, evlink_kit_open(&g_host, plan), EVLINK_OK);
+        CHECK_EQ_U64(test, evlink_kit_drain(&g_host), RAWFILE_OK);
         CHECK(test, replay_is_clean(kit_plan(1, &trio_application)));
         CHECK(test, routed_records_delivered_once() != UINT32_MAX);
     }
@@ -116,16 +116,16 @@ static void t_route_added_by_new_build_delivers_nothing_old(ctest_t *test) {
     uint64_t end;
     uint32_t count;
     CHECK(test, link_kit_start());
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_pair_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 2), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_drain(&g_host), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_marked_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_drain(&g_host), RAWFILE_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &pair_marked_application)), EVLINK_OK);
     end = rawfile_synced_end(&g_host.file);
-    CHECK_EQ_U64(test, kit_drain(&g_host), RAWFILE_OK);
+    CHECK_EQ_U64(test, evlink_kit_drain(&g_host), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 1), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_drain(&g_host), RAWFILE_OK);
-    count = kit_records(g_records, RECORDS_CAP);
+    CHECK_EQ_U64(test, evlink_kit_drain(&g_host), RAWFILE_OK);
+    count = evlink_kit_records(g_records, RECORDS_CAP);
     CHECK_EQ_U64(test, received_count(count), 2);
     CHECK_EQ_U64(test, g_records[count - 1].kind, BETA_MARK);
     CHECK(test, g_records[count - 1].origin.offset >= end);
@@ -144,21 +144,21 @@ static uint32_t delivered_into(uint32_t count, uint16_t target) {
 static void t_backfill_into_new_system_delivers_whole_history_once(ctest_t *test) {
     uint32_t count;
     CHECK(test, link_kit_start());
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_pair_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 3), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_drain(&g_host), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_backfill_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_drain(&g_host), RAWFILE_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_trio_backfill_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_deliver(&g_host, GAMMA, 2), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_backfill_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_trio_backfill_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_drain(&g_host), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_backfill_application)), EVLINK_OK);
-    CHECK_EQ_U64(test, kit_drain(&g_host), RAWFILE_OK);
-    count = kit_records(g_records, RECORDS_CAP);
+    CHECK_EQ_U64(test, evlink_kit_drain(&g_host), RAWFILE_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_trio_backfill_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_drain(&g_host), RAWFILE_OK);
+    count = evlink_kit_records(g_records, RECORDS_CAP);
     CHECK_EQ_U64(test, delivered_into(count, GAMMA), 4);
     CHECK_EQ_U64(test, delivered_into(count, BETA), 4);
     CHECK_EQ_U64(test, routed_records_delivered_once(), 8);
-    CHECK(test, replay_is_clean(kit_plan(1, &trio_backfill_application)));
+    CHECK(test, replay_is_clean(kit_plan(1, &evlink_trio_backfill_application)));
 }
 
 static void converted_file(ctest_t *test) {
@@ -180,20 +180,20 @@ static void t_imported_range_is_never_delivered_nor_redelivered(ctest_t *test) {
     converted_file(test);
     CHECK_EQ_U64(test, kit_end_import(&g_host, 3), RAWFILE_OK);
     imported = rawfile_synced_end(&g_host.file);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_backfill_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_trio_backfill_application)), EVLINK_OK);
     CHECK_EQ_U64(test, evlink_last_step_group(&g_host.links), 0);
     CHECK(test, !evlink_prior_outlet(&g_host.links, BETA, EV_KIND_STEP_REFUSED));
     CHECK_EQ_U64(test, evlink_pending(&g_host.links, BETA) + evlink_pending(&g_host.links, GAMMA), 0);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_drain(&g_host), RAWFILE_OK);
-    count = kit_records(g_records, RECORDS_CAP);
+    CHECK_EQ_U64(test, evlink_kit_drain(&g_host), RAWFILE_OK);
+    count = evlink_kit_records(g_records, RECORDS_CAP);
     CHECK_EQ_U64(test, delivered_into(count, BETA) + delivered_into(count, GAMMA), 3);
     for (index = 0; index < count; index++) {
         if (g_records[index].type == RAWFILE_RECEIVED && g_records[index].offset > imported) {
             CHECK(test, g_records[index].origin.offset > imported);
         }
     }
-    CHECK(test, replay_is_clean(kit_plan(1, &trio_backfill_application)));
+    CHECK(test, replay_is_clean(kit_plan(1, &evlink_trio_backfill_application)));
     CHECK_EQ_U64(test, evlink_import_end(&g_replay.links), imported);
 }
 
@@ -201,7 +201,7 @@ static void t_unfinished_import_refuses_the_open(ctest_t *test) {
     uint64_t size;
     converted_file(test);
     size = link_kit_file_size();
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &trio_application)), EVLINK_IMPORT);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &trio_application)), EVLINK_IMPORT);
     CHECK_EQ_U64(test, link_kit_file_size(), size);
     CHECK_EQ_U64(test, link_kit_replay(&g_replay, kit_plan(1, &trio_application)), EVLINK_OK);
     CHECK_EQ_U64(test, g_replay.links.import_state, 1);

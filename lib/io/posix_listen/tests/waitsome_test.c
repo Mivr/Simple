@@ -8,8 +8,8 @@
 enum { FIRST_FD = 20, TIMEOUT_MS = 17, ALL_SLOTS = (1u << PLIS_MAX_CONN) - 1u };
 
 static void start_with(ctest_t *t, plis_t *p, uint32_t count) {
-    kit_reset();
-    CHECK(t, plis_init(p, &k_sys, &k_token));
+    posix_listen_kit_reset();
+    CHECK(t, plis_init(p, &posix_listen_k_sys, &k_token));
     uint16_t port = 0;
     CHECK_EQ_I64(t, plis_listen(p, &port), PLIS_OK);
     for (uint32_t slot = 0; slot < count; slot++) {
@@ -21,8 +21,8 @@ static void start_with(ctest_t *t, plis_t *p, uint32_t count) {
 
 static void expect_one_wait(ctest_t *t, size_t count) {
     KIT_SEQ(t, K_WAIT);
-    CHECK_EQ_I64(t, K.ev[kit_nth(K_WAIT, 0)].a, (int64_t)count);
-    CHECK_EQ_I64(t, K.ev[kit_nth(K_WAIT, 0)].b, TIMEOUT_MS);
+    CHECK_EQ_I64(t, K.ev[posix_listen_kit_nth(K_WAIT, 0)].a, (int64_t)count);
+    CHECK_EQ_I64(t, K.ev[posix_listen_kit_nth(K_WAIT, 0)].b, TIMEOUT_MS);
     CHECK_EQ_I64(t, K.bad_ctx, 0);
 }
 
@@ -87,9 +87,9 @@ static void t_wait_some_ignores_the_bit_of_a_free_slot(ctest_t *t) {
 
 static void t_wait_some_checks_its_arguments(ctest_t *t) {
     plis_t p;
-    kit_reset();
+    posix_listen_kit_reset();
     CHECK_EQ_I64(t, plis_wait_some(NULL, PLIS_WATCH_LISTENER, TIMEOUT_MS), PLIS_ARG);
-    CHECK(t, plis_init(&p, &k_sys, &k_token));
+    CHECK(t, plis_init(&p, &posix_listen_k_sys, &k_token));
     CHECK_EQ_I64(t, plis_wait_some(&p, PLIS_WATCH_LISTENER, TIMEOUT_MS), PLIS_ARG);
     start_with(t, &p, 1);
     CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);

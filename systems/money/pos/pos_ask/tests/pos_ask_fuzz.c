@@ -118,7 +118,7 @@ static void prepare(const uint8_t *data) {
     uint64_t state = 0;
     uint8_t stored = (uint8_t)(data[15] % (STORED_MAX + 1u));
     if (!seeded) {
-        require(ask_bench_reset() && ask_bench_menu_of_old_fixture());
+        require(pos_ask_bench_reset() && ask_bench_menu_of_old_fixture());
         memcpy(&base, ask_bench_menu(), sizeof base);
         seeded = true;
     }
@@ -128,12 +128,12 @@ static void prepare(const uint8_t *data) {
 }
 
 static bool through_kit(const call_request *call, const sending *send, delivered *seen) {
-    require(ask_bench_reset());
-    require(evtest_kit_preset(ask_bench_kit(), "pos.menu", &work, sizeof work) == EVTEST_OK);
-    if (ask_bench_send(call, send->tail, send->tail_bytes, false) != EVTEST_OK) return false;
-    seen->count = ask_bench_outputs();
-    seen->kind = ask_bench_output_kind(0);
-    if (seen->count > 0u) require(ask_bench_output_payload(0, &seen->payload, &seen->bytes));
+    require(pos_ask_bench_reset());
+    require(evtest_kit_preset(pos_ask_bench_kit(), "pos.menu", &work, sizeof work) == EVTEST_OK);
+    if (pos_ask_bench_send(call, send->tail, send->tail_bytes, false) != EVTEST_OK) return false;
+    seen->count = pos_ask_bench_outputs();
+    seen->kind = pos_ask_bench_output_kind(0);
+    if (seen->count > 0u) require(pos_ask_bench_output_payload(0, &seen->payload, &seen->bytes));
     return true;
 }
 
@@ -141,7 +141,7 @@ static void directly(const call_request *call, const sending *send, delivered *s
     ask_bench_scene scene = {.tail = send->tail, .tail_bytes = send->tail_bytes,
                              .scratch_bytes = sizeof(pos_ask_scratch), .menu = &work};
     direct_book.without_state = false;
-    ask_bench_direct(&scene, call, &direct_book);
+    pos_ask_bench_direct(&scene, call, &direct_book);
     require(direct_book.commits == direct_book.reserves);
     seen->count = direct_book.commits;
     seen->kind = direct_book.reserved_kind;
@@ -180,16 +180,16 @@ static void run_structured(const uint8_t *data, bool kit) {
     call_request prefix;
     delivered seen;
     sending send = {.tail = (const unsigned char *)json, .through_kit = kit};
-    model_choose(&call, data[1], data + 2);
-    send.tail_bytes = model_json(&call, json, sizeof json);
-    prefix = ask_bench_call(call.tool, send.tail_bytes);
+    pos_ask_model_choose(&call, data[1], data + 2);
+    send.tail_bytes = pos_ask_model_json(&call, json, sizeof json);
+    prefix = pos_ask_bench_call(call.tool, send.tail_bytes);
     if (!kit && (data[0] & 6u) == 6u) {
         run_mismatched(&prefix, &send);
         return;
     }
     require(deliver(&prefix, &send, &seen));
     check_record(&seen);
-    model_expect_of(&call, &prefix, &work, &want);
+    pos_ask_model_expect_of(&call, &prefix, &work, &want);
     require(seen.kind == want.kind && seen.bytes == want.bytes && memcmp(seen.payload, want.payload, want.bytes) == 0);
 }
 
@@ -212,7 +212,7 @@ static void run_raw(const uint8_t *data, size_t size, bool kit) {
     sending send = {.tail = data + HEADER_BYTES, .through_kit = kit};
     call_request call;
     send.tail_bytes = (uint32_t)(size - HEADER_BYTES < RAW_CAP ? size - HEADER_BYTES : RAW_CAP);
-    call = ask_bench_call((uint16_t)(data[1] % (POS_TOOLS + 1u)), send.tail_bytes);
+    call = pos_ask_bench_call((uint16_t)(data[1] % (POS_TOOLS + 1u)), send.tail_bytes);
     if ((data[0] & 4u) != 0u) memcpy(&call, data + 16, 16);
     if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[2] | (data[3] << 8));
     if ((data[0] & 0x48u) == 0x48u) call.args_bytes = CALL_ARGS_MAX - 1u + data[2] % 3u;

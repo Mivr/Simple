@@ -29,7 +29,7 @@ static uint32_t decode_one(const unsigned char *bytes, uint32_t available, uint3
     return is_shortest(point, units) ? point : NOT_A_POINT;
 }
 
-bool model_text_ok(const unsigned char *bytes, uint32_t count, bool breaks_allowed) {
+bool requests_model_text_ok(const unsigned char *bytes, uint32_t count, bool breaks_allowed) {
     uint32_t place = 0;
     while (place < count) {
         uint32_t length;
@@ -50,7 +50,7 @@ model_record *model_begin(model_output *output, uint16_t kind, const void *fixed
     return record;
 }
 
-void model_append(model_record *record, const void *bytes, uint32_t count) {
+void requests_model_append(model_record *record, const void *bytes, uint32_t count) {
     if (count > 0) memcpy(record->bytes + record->length, bytes, count);
     record->length += count;
 }
@@ -91,7 +91,7 @@ static void run_open(model_ask *ask, const model_input *input, model_output *out
     }
     opened = (feedback_opened){.request = ask->model->n_requests + 1u, .author = event.call.ticket.person,
                                .title_bytes = event.title_bytes, .body_bytes = event.body_bytes, .kind = event.kind};
-    model_append(model_begin(output, FEEDBACK_OPENED, &opened, sizeof opened), ask->tail, ask->tail_bytes);
+    requests_model_append(model_begin(output, FEEDBACK_OPENED, &opened, sizeof opened), ask->tail, ask->tail_bytes);
     model_emit_answer(output, ask, opened.request);
 }
 
@@ -110,7 +110,7 @@ static void run_edit(model_ask *ask, const model_input *input, model_output *out
     }
     edited = (feedback_edited){.request = event.request, .editor = event.call.ticket.person,
                                .title_bytes = event.title_bytes, .body_bytes = event.body_bytes, .edits = event.edits};
-    model_append(model_begin(output, FEEDBACK_EDITED, &edited, sizeof edited), ask->tail, ask->tail_bytes);
+    requests_model_append(model_begin(output, FEEDBACK_EDITED, &edited, sizeof edited), ask->tail, ask->tail_bytes);
     model_emit_answer(output, ask, event.request);
 }
 
@@ -137,7 +137,7 @@ static void run_status(model_ask *ask, const model_input *input, model_output *o
     changed = (feedback_status_set){.request = event.request, .changer = event.call.ticket.person,
                                     .duplicate_of = event.duplicate_of, .note_bytes = event.note_bytes,
                                     .status = event.status, .from_status = from_status(ask, event.request)};
-    model_append(model_begin(output, FEEDBACK_STATUS_SET, &changed, sizeof changed), ask->tail, ask->tail_bytes);
+    requests_model_append(model_begin(output, FEEDBACK_STATUS_SET, &changed, sizeof changed), ask->tail, ask->tail_bytes);
     model_emit_answer(output, ask, event.request);
 }
 
@@ -156,13 +156,13 @@ static void run_comment(model_ask *ask, const model_input *input, model_output *
     }
     commented = (feedback_commented){.comment = ask->model->n_comments + 1u, .request = event.request,
                                      .author = event.call.ticket.person, .text_bytes = event.text_bytes};
-    model_append(model_begin(output, FEEDBACK_COMMENTED, &commented, sizeof commented), ask->tail, ask->tail_bytes);
+    requests_model_append(model_begin(output, FEEDBACK_COMMENTED, &commented, sizeof commented), ask->tail, ask->tail_bytes);
     model_emit_answer(output, ask, event.request);
 }
 
-void model_run(const model_state *model, const model_input *input, model_output *output) {
+void requests_model_run(const model_state *model, const model_input *input, model_output *output) {
     model_ask ask = {.model = model, .tail = input->tail, .tail_bytes = input->tail_bytes,
-                     .seconds = model_seconds(input->time_us)};
+                     .seconds = requests_model_seconds(input->time_us)};
     output->count = 0;
     switch (input->kind) {
     case FEEDBACK_OPEN: run_open(&ask, input, output); break;

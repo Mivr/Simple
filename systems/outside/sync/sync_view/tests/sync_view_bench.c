@@ -45,7 +45,7 @@ static const ev_instance shared[] = {
     {.module = &outside_money_module, .state = &money_state, .state_bytes = sizeof money_state},
 };
 
-uint64_t view_bench_conn(void) {
+uint64_t sync_view_bench_conn(void) {
     return 0x1122334455667788u;
 }
 
@@ -101,7 +101,7 @@ void view_bench_clear(void) {
     memset(&staged_money, 0, sizeof staged_money);
 }
 
-bool view_bench_open(void) {
+bool sync_view_bench_open(void) {
     view_bench_clear();
     if (!opened) {
         opened = build();
@@ -111,7 +111,7 @@ bool view_bench_open(void) {
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-evtest *view_bench_get(void) {
+evtest *sync_view_bench_get(void) {
     return &kit.bench;
 }
 
@@ -140,7 +140,7 @@ evtest_rc view_bench_publish_money(void) {
 }
 
 sync_answered view_bench_answered(uint16_t tool, uint8_t outcome, uint8_t systems) {
-    sync_answered answered = {.call = {.ticket = {.conn = view_bench_conn(), .person = 0x01020304u, .tool = tool,
+    sync_answered answered = {.call = {.ticket = {.conn = sync_view_bench_conn(), .person = 0x01020304u, .tool = tool,
                                                   .caller = CALL_CALLER_PERSON},
                                        .starts = 0x0102030405060708u, .address = {.system = 3, .slot = 4}},
                               .outcome = outcome, .systems = systems};
@@ -158,11 +158,11 @@ static evtest_rc deliver_sized(const sync_answered *answered, const unsigned cha
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc view_bench_deliver_bytes(const sync_answered *answered, const unsigned char *text, uint32_t length) {
+evtest_rc sync_view_bench_deliver_bytes(const sync_answered *answered, const unsigned char *text, uint32_t length) {
     return deliver_sized(answered, text, length, true);
 }
 
-evtest_rc view_bench_deliver(const sync_answered *answered, const char *text, bool stored) {
+evtest_rc sync_view_bench_deliver(const sync_answered *answered, const char *text, bool stored) {
     return deliver_sized(answered, (const unsigned char *)text, (uint32_t)strlen(text), stored);
 }
 
@@ -171,7 +171,7 @@ static bool render_payload(const unsigned char *payload, uint32_t bytes, core_st
     core_buf_t buffer;
     if (bytes < CALL_REPLY_BYTES) return false;
     memcpy(&fixed, payload, sizeof fixed);
-    if (fixed.conn != view_bench_conn() || fixed.overflow != 0u || fixed.bytes != bytes - CALL_REPLY_BYTES) return false;
+    if (fixed.conn != sync_view_bench_conn() || fixed.overflow != 0u || fixed.bytes != bytes - CALL_REPLY_BYTES) return false;
     if (!core_buf_init(&buffer, rendered, ROWS_TEXT_MAX)) return false;
     if (rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer) != ROWS_RENDERED) return false;
     *text = core_buf_str(&buffer);
@@ -180,7 +180,7 @@ static bool render_payload(const unsigned char *payload, uint32_t bytes, core_st
     return true;
 }
 
-bool view_bench_rendered(core_str_t *text, bool *is_error) {
+bool sync_view_bench_rendered(core_str_t *text, bool *is_error) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (evtest_output_count(&kit.bench) != 1u) return false;
@@ -188,7 +188,7 @@ bool view_bench_rendered(core_str_t *text, bool *is_error) {
     return render_payload(payload, head.len, text, is_error);
 }
 
-bool view_bench_payload_sized(const unsigned char *payload, uint32_t bytes, const view_bench_reply *reply, core_str_t text) {
+bool sync_view_bench_payload_sized(const unsigned char *payload, uint32_t bytes, const view_bench_reply *reply, core_str_t text) {
     core_str_t shown;
     bool is_error = false;
     if (!render_payload(payload, bytes, &shown, &is_error)) return false;
@@ -196,23 +196,23 @@ bool view_bench_payload_sized(const unsigned char *payload, uint32_t bytes, cons
     return text.len == 0u || memcmp(shown.ptr, text.ptr, text.len) == 0;
 }
 
-bool view_bench_only_reply(const view_bench_reply *reply) {
+bool sync_view_bench_only_reply(const view_bench_reply *reply) {
     core_str_t shown;
     bool is_error = false;
     core_str_t wanted = core_str_from_cstr(reply->text);
-    if (!view_bench_rendered(&shown, &is_error)) return false;
+    if (!sync_view_bench_rendered(&shown, &is_error)) return false;
     if (is_error != reply->is_error || shown.len != wanted.len) return false;
     return wanted.len == 0u || memcmp(shown.ptr, wanted.ptr, wanted.len) == 0;
 }
 
-bool view_bench_reply_is(const sync_answered *answered, const char *tail, const view_bench_reply *reply) {
-    if (view_bench_deliver(answered, tail, false) != EVTEST_OK) return false;
-    return view_bench_only_reply(reply);
+bool sync_view_bench_reply_is(const sync_answered *answered, const char *tail, const view_bench_reply *reply) {
+    if (sync_view_bench_deliver(answered, tail, false) != EVTEST_OK) return false;
+    return sync_view_bench_only_reply(reply);
 }
 
-bool view_bench_stored_reply_is(const sync_answered *answered, const char *tail, const view_bench_reply *reply) {
-    if (view_bench_deliver(answered, tail, true) != EVTEST_OK) return false;
-    return view_bench_only_reply(reply);
+bool sync_view_bench_stored_reply_is(const sync_answered *answered, const char *tail, const view_bench_reply *reply) {
+    if (sync_view_bench_deliver(answered, tail, true) != EVTEST_OK) return false;
+    return sync_view_bench_only_reply(reply);
 }
 
 static unsigned char *direct_reserve(ev_out *out, uint16_t kind, uint32_t len) {
@@ -244,7 +244,7 @@ static void run_direct(const sync_answered *answered, const ev_view *view, view_
     sync_view_module.handlers[0].handle(view, &head, payload, &out);
 }
 
-void view_bench_direct(const sync_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_book *book) {
+void sync_view_bench_direct(const sync_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_book *book) {
     ev_view_read reads[] = {{.state = &staged_status, .bytes = sizeof staged_status},
                             {.state = &staged_venue, .bytes = sizeof staged_venue},
                             {.state = &staged_money, .bytes = sizeof staged_money}};

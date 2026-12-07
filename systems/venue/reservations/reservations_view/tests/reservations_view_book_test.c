@@ -31,7 +31,7 @@ static char booked_text[1024];
 
 static bool seeded(void) {
     view_bench_row ana = view_bench_ana();
-    return view_bench_standard() && view_bench_put(&ana) && view_bench_event(QUIET, QUIET_START, QUIET_START + VB_DAY, "Quiet");
+    return reserve_view_bench_standard() && view_bench_put(&ana) && view_bench_event(QUIET, QUIET_START, QUIET_START + VB_DAY, "Quiet");
 }
 
 static view_bench_change booking(unsigned resv, unsigned event, const char *table, const char *name) {
@@ -98,13 +98,13 @@ static void t_a_night_with_one_event_can_be_booked_by_date(ctest_t *test) {
 }
 
 static bool says_error(const char *tail) {
-    reservations_answered answered = view_bench_answered(RESERVATIONS_TOOL_BOOK, RESERVATIONS_OUTCOME_BAD_ARGUMENTS, 0);
+    reservations_answered answered = reserve_view_bench_answered(RESERVATIONS_TOOL_BOOK, RESERVATIONS_OUTCOME_BAD_ARGUMENTS, 0);
     view_bench_reply reply = {.is_error = true, .text = tail};
     char line[128];
     (void)strcpy(line, tail);
     (void)strcat(line, "\n");
     reply.text = line;
-    return view_bench_reply_is(&answered, tail, &reply);
+    return reserve_view_bench_reply_is(&answered, tail, &reply);
 }
 
 static void t_a_night_with_two_events_or_none_names_the_date(ctest_t *test) {
@@ -118,7 +118,7 @@ static bool refused_line(uint8_t reason, const char *table, const char *expected
     reservations_answered answered = view_bench_refused(RESERVATIONS_TOOL_BOOK, 0, reason);
     view_bench_reply reply = {.is_error = true, .text = expected};
     if (table != NULL) memcpy(answered.table, table, strlen(table));
-    return view_bench_reply_is(&answered, "", &reply);
+    return reserve_view_bench_reply_is(&answered, "", &reply);
 }
 
 static void t_a_taken_table_refuses_the_booking_with_the_line_only(ctest_t *test) {
@@ -146,7 +146,7 @@ static void t_party_and_arrival_rules_refuse_the_booking_here(ctest_t *test) {
 }
 
 static void t_cyrillic_names_and_long_notes_round_trip(ctest_t *test) {
-    const char *notes = view_bench_repeat("\xD0\x91\xD0\xB5\xD0\xBB\xD0\xB5\xD0\xB6\xD0\xBA\xD0\xB0 \xD0\xB7\xD0\xB0 "
+    const char *notes = reserve_view_bench_repeat("\xD0\x91\xD0\xB5\xD0\xBB\xD0\xB5\xD0\xB6\xD0\xBA\xD0\xB0 \xD0\xB7\xD0\xB0 "
                                           "\xD0\xBC\xD0\xB0\xD1\x81\xD0\xB0\xD1\x82\xD0\xB0. ", 20);
     view_bench_change change = booking(COLD, VB_WINTER, "\xD1\x81\xD0\xB5\xD0\xBF\xD0\xB0\xD1\x80\xD0\xB5-2",
                                        "\xD0\x9A\xD0\xBB\xD0\xB5\xD0\xBE \xD0\x98\xD0\xB7\xD0\xBC\xD0\xB8\xD1\x81\xD0\xBB\xD0\xB5\xD0\xBD\xD0\xB0");

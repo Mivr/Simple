@@ -17,15 +17,15 @@ static char note_arguments[1024];
 static bench_sink sink;
 
 static bool open_one(void) {
-    return ask_bench_open() && ask_bench_raise_many(1);
+    return notify_ask_bench_open() && ask_bench_raise_many(1);
 }
 
 static bool list_error(const char *arguments, const char *text) {
-    return ask_bench_refused(NOTIFY_ASK_LIST, arguments, text);
+    return notify_ask_bench_refused(NOTIFY_ASK_LIST, arguments, text);
 }
 
 static bool mark_error(const char *arguments, const char *text) {
-    return ask_bench_refused(NOTIFY_ASK_MARK, arguments, text);
+    return notify_ask_bench_refused(NOTIFY_ASK_MARK, arguments, text);
 }
 
 static const char *note_args(const char *unit, size_t times) {
@@ -44,28 +44,28 @@ static const char *repeated(const char *unit, size_t times) {
 
 static bool unbound(uint16_t tool, const char *arguments) {
     bench_scene scene = ask_bench_scene(arguments);
-    call_request call = ask_bench_call(tool, scene.tail_bytes);
+    call_request call = notify_ask_bench_call(tool, scene.tail_bytes);
     notify_answered answered = {.call = call, .outcome = NOTIFY_OUTCOME_REFUSED};
     scene.without_list = true;
     ask_bench_run(&scene, &call, &sink);
-    return ask_bench_answered_is(&sink, &answered, "notifications are not available.");
+    return notify_ask_bench_answered_is(&sink, &answered, "notifications are not available.");
 }
 
 static bool unbound_error(uint16_t tool, const char *arguments, const char *text) {
     bench_scene scene = ask_bench_scene(arguments);
-    call_request call = ask_bench_call(tool, scene.tail_bytes);
+    call_request call = notify_ask_bench_call(tool, scene.tail_bytes);
     notify_answered answered = {.call = call, .outcome = NOTIFY_OUTCOME_BAD_ARGUMENTS};
     scene.without_list = true;
     ask_bench_run(&scene, &call, &sink);
-    return ask_bench_answered_is(&sink, &answered, text);
+    return notify_ask_bench_answered_is(&sink, &answered, text);
 }
 
 static void t_list_refuses_what_is_not_an_object(ctest_t *test) {
     CHECK(test, open_one());
-    CHECK(test, ask_bench_broken(NOTIFY_ASK_LIST, "[]"));
-    CHECK(test, ask_bench_broken(NOTIFY_ASK_LIST, "\"open\""));
-    CHECK(test, ask_bench_broken(NOTIFY_ASK_LIST, "3"));
-    CHECK(test, ask_bench_broken(NOTIFY_ASK_LIST, "null"));
+    CHECK(test, notify_ask_bench_broken(NOTIFY_ASK_LIST, "[]"));
+    CHECK(test, notify_ask_bench_broken(NOTIFY_ASK_LIST, "\"open\""));
+    CHECK(test, notify_ask_bench_broken(NOTIFY_ASK_LIST, "3"));
+    CHECK(test, notify_ask_bench_broken(NOTIFY_ASK_LIST, "null"));
 }
 
 static void t_unknown_arguments_are_named_and_cut_at_64_bytes(ctest_t *test) {
@@ -93,12 +93,12 @@ static void t_status_must_be_one_of_three_words(ctest_t *test) {
     CHECK(test, list_error("{\"status\":1}", bad_status));
     CHECK(test, list_error("{\"status\":\"\"}", bad_status));
     CHECK(test, list_error("{\"from_date\":\"x\",\"status\":\"x\"}", bad_status));
-    CHECK(test, ask_bench_read_is("{\"status\":\"all\"}", &all));
+    CHECK(test, notify_ask_bench_read_is("{\"status\":\"all\"}", &all));
 }
 
 static bool each_refused(uint16_t tool, const char *const *arguments, size_t count, const char *text) {
     bool all = true;
-    for (size_t index = 0; index < count; index++) all = ask_bench_refused(tool, arguments[index], text) && all;
+    for (size_t index = 0; index < count; index++) all = notify_ask_bench_refused(tool, arguments[index], text) && all;
     return all;
 }
 
@@ -115,8 +115,8 @@ static void t_dates_must_be_real_days_this_century(ctest_t *test) {
     CHECK(test, each_refused(NOTIFY_ASK_LIST, from_cases, 4, bad_from));
     CHECK(test, each_refused(NOTIFY_ASK_LIST, to_cases, 2, bad_to));
     CHECK(test, each_refused(NOTIFY_ASK_LIST, reversed_cases, 2, reversed));
-    CHECK(test, ask_bench_read_is("{\"from_date\":\"2000-01-01\",\"to_date\":\"2099-12-31\"}", &whole));
-    CHECK(test, ask_bench_read_is("{\"from_date\":\"2026-12-01\",\"to_date\":\"2026-12-01\"}", &one));
+    CHECK(test, notify_ask_bench_read_is("{\"from_date\":\"2000-01-01\",\"to_date\":\"2099-12-31\"}", &whole));
+    CHECK(test, notify_ask_bench_read_is("{\"from_date\":\"2026-12-01\",\"to_date\":\"2026-12-01\"}", &one));
 }
 
 static void t_offset_is_a_whole_number_up_to_2048(ctest_t *test) {
@@ -129,7 +129,7 @@ static void t_offset_is_a_whole_number_up_to_2048(ctest_t *test) {
     CHECK(test, list_error("{\"offset\":\"3\"}", bad_offset));
     CHECK(test, list_error("{\"offset\":2049}", bad_offset));
     CHECK(test, list_error("{\"offset\":99999999999}", bad_offset));
-    CHECK(test, ask_bench_read_is("{\"offset\":2048}", &last));
+    CHECK(test, notify_ask_bench_read_is("{\"offset\":2048}", &last));
 }
 
 static void t_an_unbound_list_answers_not_available_after_the_argument_checks(ctest_t *test) {
@@ -142,7 +142,7 @@ static void t_an_unbound_list_answers_not_available_after_the_argument_checks(ct
 
 static void t_mark_needs_an_object_and_the_id(ctest_t *test) {
     CHECK(test, open_one());
-    CHECK(test, ask_bench_broken(NOTIFY_ASK_MARK, "[1]"));
+    CHECK(test, notify_ask_bench_broken(NOTIFY_ASK_MARK, "[1]"));
     CHECK(test, mark_error("{}", id_required));
     CHECK(test, mark_error("{\"note\":\"x\"}", id_required));
     CHECK(test, mark_error("{\"note\":\"\"}", id_required));

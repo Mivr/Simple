@@ -54,7 +54,7 @@ static const ev_kind_ref inputs[] = {
     {BANK_WALLET_PUT_TXN, &bank_wallet_put_txn_entry},
 };
 
-bool bench_open(void) {
+bool wallet_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .module = "bank.wallet", .area = area,
                             .area_bytes = sizeof area, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
@@ -65,40 +65,40 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *wallet_bench_kit(void) {
     return &kit;
 }
 
-const wallet_book *bench_book(void) {
+const wallet_book *wallet_bench_book(void) {
     return &instance_state.book;
 }
 
-wallet_book *bench_image(void) {
+wallet_book *wallet_bench_image(void) {
     return &image.book;
 }
 
-bool bench_preset(void) {
+bool wallet_bench_preset(void) {
     return evtest_kit_preset(&kit, "bank.wallet", &image.book, sizeof image.book) == EVTEST_OK;
 }
 
-void bench_refusing(bool value) {
+void wallet_bench_refusing(bool value) {
     refusing = value;
 }
 
-void bench_set_time(int64_t time_us) {
+void wallet_bench_set_time(int64_t time_us) {
     step_time_us = time_us;
 }
 
-int64_t bench_step_time(void) {
+int64_t wallet_bench_step_time(void) {
     return step_time_us;
 }
 
-evtest_rc bench_send(uint16_t kind, const void *payload, uint32_t bytes) {
+evtest_rc wallet_bench_send(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = step_time_us, .stored = true};
     return evtest_kit_step(&kit, &event);
 }
 
-bool bench_fold_stored(uint16_t kind, const void *payload, uint32_t bytes) {
+bool wallet_bench_fold_stored(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = step_time_us, .stored = true};
     return evtest_kit_fold(&kit, &event) == EVTEST_OK;
 }
@@ -109,7 +109,7 @@ bool bench_refold_same(void) {
     return memcmp(&before, &instance_state, sizeof before) == 0;
 }
 
-uint32_t bench_outputs(void) {
+uint32_t wallet_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
@@ -119,60 +119,60 @@ static const unsigned char *output_of(uint32_t index, ev_head *head) {
     return payload;
 }
 
-uint16_t bench_kind(uint32_t index) {
+uint16_t wallet_bench_kind(uint32_t index) {
     ev_head head;
     return output_of(index, &head) == NULL ? BENCH_NO_KIND : head.kind;
 }
 
-int64_t bench_time(uint32_t index) {
+int64_t wallet_bench_time(uint32_t index) {
     ev_head head;
     return output_of(index, &head) == NULL ? INT64_MIN : head.time_us;
 }
 
-const unsigned char *bench_payload(uint32_t index) {
+const unsigned char *wallet_bench_payload(uint32_t index) {
     ev_head head;
     return output_of(index, &head);
 }
 
-uint32_t bench_length(uint32_t index) {
+uint32_t wallet_bench_length(uint32_t index) {
     ev_head head;
     return output_of(index, &head) == NULL ? UINT32_MAX : head.len;
 }
 
-bank_wallet_rejected bench_rejected(void) {
+bank_wallet_rejected wallet_bench_rejected(void) {
     bank_wallet_rejected rejected;
-    uint32_t last = bench_outputs() - 1u;
+    uint32_t last = wallet_bench_outputs() - 1u;
     memset(&rejected, 0, sizeof rejected);
-    if (bench_outputs() == 0 || bench_kind(last) != BANK_WALLET_REJECTED || bench_length(last) != sizeof rejected) {
+    if (wallet_bench_outputs() == 0 || wallet_bench_kind(last) != BANK_WALLET_REJECTED || wallet_bench_length(last) != sizeof rejected) {
         return rejected;
     }
-    memcpy(&rejected, bench_payload(last), sizeof rejected);
+    memcpy(&rejected, wallet_bench_payload(last), sizeof rejected);
     return rejected;
 }
 
-uint8_t bench_reason(void) {
-    return bench_rejected().reason;
+uint8_t wallet_bench_reason(void) {
+    return wallet_bench_rejected().reason;
 }
 
 bank_wallet_beneficiary bench_fact_beneficiary(uint32_t index) {
     bank_wallet_beneficiary beneficiary;
     memset(&beneficiary, 0, sizeof beneficiary);
-    if (bench_kind(index) == BANK_WALLET_BENEFICIARY_SET && bench_length(index) == sizeof beneficiary) {
-        memcpy(&beneficiary, bench_payload(index), sizeof beneficiary);
+    if (wallet_bench_kind(index) == BANK_WALLET_BENEFICIARY_SET && wallet_bench_length(index) == sizeof beneficiary) {
+        memcpy(&beneficiary, wallet_bench_payload(index), sizeof beneficiary);
     }
     return beneficiary;
 }
 
-bool bench_only_kind(uint16_t kind) {
-    return bench_outputs() == 1 && bench_kind(0) == kind;
+bool wallet_bench_only_kind(uint16_t kind) {
+    return wallet_bench_outputs() == 1 && wallet_bench_kind(0) == kind;
 }
 
-bool bench_only_rejected(uint8_t command, uint8_t reason) {
-    bank_wallet_rejected rejected = bench_rejected();
-    return bench_only_kind(BANK_WALLET_REJECTED) && rejected.command == command && rejected.reason == reason;
+bool wallet_bench_only_rejected(uint8_t command, uint8_t reason) {
+    bank_wallet_rejected rejected = wallet_bench_rejected();
+    return wallet_bench_only_kind(BANK_WALLET_REJECTED) && rejected.command == command && rejected.reason == reason;
 }
 
-void bench_account(uint8_t account[BANK_ID_BYTES], unsigned number) {
+void wallet_bench_account(uint8_t account[BANK_ID_BYTES], uint32_t number) {
     memset(account, 0, BANK_ID_BYTES);
     if (number == 0) return;
     account[0] = (uint8_t)(number >> 8);
@@ -200,18 +200,18 @@ bank_wallet_beneficiary bench_beneficiary(unsigned number, unsigned previous, co
     bank_wallet_beneficiary beneficiary;
     size_t length = strlen(iban);
     memset(&beneficiary, 0, sizeof beneficiary);
-    bench_account(beneficiary.account, number);
-    bench_account(beneficiary.prev_account, previous);
+    wallet_bench_account(beneficiary.account, number);
+    wallet_bench_account(beneficiary.prev_account, previous);
     memcpy(beneficiary.iban, iban, length < BANK_IBAN_MAX ? length : BANK_IBAN_MAX);
     beneficiary.iban_len = (uint8_t)length;
     beneficiary.currency = BENCH_EUR;
     return beneficiary;
 }
 
-bank_wallet_beneficiary bench_end(unsigned previous) {
+bank_wallet_beneficiary wallet_bench_end(uint32_t previous) {
     bank_wallet_beneficiary marker;
     memset(&marker, 0, sizeof marker);
-    bench_account(marker.prev_account, previous);
+    wallet_bench_account(marker.prev_account, previous);
     return marker;
 }
 
@@ -219,7 +219,7 @@ bank_wallet_name bench_name(unsigned number, uint8_t field, const char *text) {
     bank_wallet_name name;
     size_t length = strlen(text);
     memset(&name, 0, sizeof name);
-    bench_account(name.account, number);
+    wallet_bench_account(name.account, number);
     name.field = field;
     memcpy(name.text, text, length < BANK_NAME_MAX ? length : BANK_NAME_MAX);
     name.len = (uint8_t)length;
@@ -230,7 +230,7 @@ bank_wallet_txn bench_txn(unsigned number, int64_t created_utc, int64_t amount_c
     static const char text[] = "Test payout";
     bank_wallet_txn txn;
     memset(&txn, 0, sizeof txn);
-    bench_account(txn.txn_id, number);
+    wallet_bench_account(txn.txn_id, number);
     txn.txn_id[15] = 0x7a;
     txn.created_utc = created_utc;
     txn.amount_cents = amount_cents;
@@ -244,7 +244,7 @@ bank_wallet_txn bench_txn(unsigned number, int64_t created_utc, int64_t amount_c
 }
 
 static unsigned stepped(uint16_t kind, const void *payload, uint32_t bytes) {
-    return bench_send(kind, payload, bytes) == EVTEST_OK ? bench_outputs() : BENCH_STEP_FAILED;
+    return wallet_bench_send(kind, payload, bytes) == EVTEST_OK ? wallet_bench_outputs() : BENCH_STEP_FAILED;
 }
 
 unsigned bench_put_balance(const bank_wallet_balance *balance) {
@@ -277,33 +277,33 @@ unsigned bench_pull(const unsigned *numbers, size_t count) {
         facts += bench_put_beneficiary(&beneficiary);
         previous = numbers[index];
     }
-    beneficiary = bench_end(previous);
+    beneficiary = wallet_bench_end(previous);
     return facts + bench_put_beneficiary(&beneficiary);
 }
 
 bool bench_seed_balance(const bank_wallet_balance *balance) {
-    return bench_fold_stored(BANK_WALLET_BALANCE_SET, balance, sizeof *balance);
+    return wallet_bench_fold_stored(BANK_WALLET_BALANCE_SET, balance, sizeof *balance);
 }
 
 bool bench_seed_beneficiary(const bank_wallet_beneficiary *beneficiary) {
-    return bench_fold_stored(BANK_WALLET_BENEFICIARY_SET, beneficiary, sizeof *beneficiary);
+    return wallet_bench_fold_stored(BANK_WALLET_BENEFICIARY_SET, beneficiary, sizeof *beneficiary);
 }
 
 bool bench_seed_name(const bank_wallet_name *name) {
-    return bench_fold_stored(BANK_WALLET_BENEFICIARY_NAMED, name, sizeof *name);
+    return wallet_bench_fold_stored(BANK_WALLET_BENEFICIARY_NAMED, name, sizeof *name);
 }
 
 bool bench_seed_txn(const bank_wallet_txn *txn) {
-    return bench_fold_stored(BANK_WALLET_TXN_SET, txn, sizeof *txn);
+    return wallet_bench_fold_stored(BANK_WALLET_TXN_SET, txn, sizeof *txn);
 }
 
 const wallet_payee *bench_payee(unsigned number) {
     uint8_t account[BANK_ID_BYTES];
-    bench_account(account, number);
-    return wallet_payee_find(bench_book(), account);
+    wallet_bench_account(account, number);
+    return wallet_payee_find(wallet_bench_book(), account);
 }
 
-bool bench_is(core_str_t text, const char *expected) {
+bool wallet_bench_is(core_str_t text, const char *expected) {
     size_t length = strlen(expected);
     return text.len == length && (length == 0 || memcmp(text.ptr, expected, length) == 0);
 }

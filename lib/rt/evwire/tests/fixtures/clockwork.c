@@ -42,7 +42,7 @@ static const ev_catalog *const listed_clock[] = {&work_clock_library};
 
 static const ev_entry *const calendar_entries[] = {&calendar_event_entry, &work_tick_entry, &work_wake_entry};
 
-const ev_catalog calendar_catalog = {.name = "venue.calendar", .scope = 1, .entries = calendar_entries,
+const ev_catalog evwire_calendar_catalog = {.name = "venue.calendar", .scope = 1, .entries = calendar_entries,
                                      .entry_count = 3, .libraries = listed_clock, .library_count = 1};
 
 const ev_catalog calendar_plain_catalog = {.name = "venue.calendar", .scope = 1, .entries = calendar_entries,
@@ -50,7 +50,7 @@ const ev_catalog calendar_plain_catalog = {.name = "venue.calendar", .scope = 1,
 
 static const ev_entry *const staff_entries[] = {&staff_roster_entry, &work_tick_entry, &work_wake_entry};
 
-const ev_catalog staff_catalog = {.name = "venue.staff", .scope = 2, .entries = staff_entries, .entry_count = 3,
+const ev_catalog evwire_staff_catalog = {.name = "venue.staff", .scope = 2, .entries = staff_entries, .entry_count = 3,
                                   .libraries = listed_clock, .library_count = 1};
 
 static const ev_entry *const lookalike_entries[] = {&lookalike_wake_entry};
@@ -83,7 +83,7 @@ static const ev_read shifts_reads[] = {{.selector = "staff.shifts", .bytes = WOR
 
 static const ev_entry *const shifts_slots[] = {&calendar_event_entry, &work_wake_entry};
 
-const ev_module shifts_module = {.name = "staff.shifts", .handlers = shifts_handlers, .handler_count = 1,
+const ev_module evwire_shifts_module = {.name = "staff.shifts", .handlers = shifts_handlers, .handler_count = 1,
                                  .reads = shifts_reads, .read_count = 1, .selectors = shifts_selectors,
                                  .selector_count = 1, .slots = shifts_slots, .slot_count = 2,
                                  .state_bytes = WORK_SHIFTS_BYTES, .scratch_bytes = 64};
@@ -92,13 +92,13 @@ static _Alignas(8) unsigned char shifts_state[WORK_SHIFTS_BYTES];
 static const ev_bind shifts_binds[] = {{.slot = 0, .kind = CALENDAR_EVENT}};
 
 static const ev_instance staff_instances[] = {
-    {.module = &shifts_module, .state = shifts_state, .state_bytes = WORK_SHIFTS_BYTES, .binds = shifts_binds,
+    {.module = &evwire_shifts_module, .state = shifts_state, .state_bytes = WORK_SHIFTS_BYTES, .binds = shifts_binds,
      .bind_count = 1},
 };
 
 static const ev_subsystem venue_subsystems[] = {
-    {.name = "calendar", .catalog = &calendar_catalog},
-    {.name = "staff", .catalog = &staff_catalog, .instances = staff_instances, .instance_count = 1},
+    {.name = "calendar", .catalog = &evwire_calendar_catalog},
+    {.name = "staff", .catalog = &evwire_staff_catalog, .instances = staff_instances, .instance_count = 1},
 };
 
 static const ev_kind_ref venue_inputs[] = {{.kind = CALENDAR_EVENT, .entry = &calendar_event_entry}};

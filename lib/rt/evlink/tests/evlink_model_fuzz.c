@@ -98,7 +98,7 @@ static void run_operation(uint8_t operation) {
     if (chosen == 3) require(kit_deliver(&g_host, BETA, count_of(operation)) == RAWFILE_OK);
     if (chosen == 4) require(kit_deliver(&g_host, GAMMA, count_of(operation)) == RAWFILE_OK);
     if (chosen == 5) require(kit_refuse(&g_host, (operation & 8u) != 0 ? BETA : GAMMA, ALPHA + 1) == RAWFILE_OK);
-    if (chosen == 6) require(kit_open(&g_host, g_plan) == EVLINK_OK);
+    if (chosen == 6) require(evlink_kit_open(&g_host, g_plan) == EVLINK_OK);
     if (chosen == 7) inject((uint8_t)(operation >> 3));
 }
 
@@ -120,9 +120,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (g_replay_plan == NULL) g_replay_plan = kit_plan(1, &trio_application);
     require(g_plan != NULL && g_replay_plan != NULL);
     g_fault = FAULT_NONE;
-    require(kit_open(&g_host, g_plan) == EVLINK_OK);
+    require(evlink_kit_open(&g_host, g_plan) == EVLINK_OK);
     for (index = 0; index < size && index < MAX_OPERATIONS; index++) run_operation(data[index]);
-    require(kit_drain(&g_host) == RAWFILE_OK);
+    require(evlink_kit_drain(&g_host) == RAWFILE_OK);
     check_replay();
     return 0;
 }

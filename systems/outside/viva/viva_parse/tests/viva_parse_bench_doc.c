@@ -10,7 +10,7 @@ static size_t doc_used;
 static char uuid_room[UUID_SLOTS][UUID_ROOM];
 static uint32_t uuid_next;
 
-void fx_reset(void) {
+void viva_parse_fx_reset(void) {
     doc_used = 0;
 }
 
@@ -25,7 +25,7 @@ core_str_t fx_doc(void) {
 }
 
 core_str_t fx_json(const char *text) {
-    fx_reset();
+    viva_parse_fx_reset();
     fx_put(text);
     return fx_doc();
 }
@@ -37,7 +37,7 @@ static int hex_value(char digit) {
     return 0;
 }
 
-void fx_id(const char *uuid, uint8_t ident[16]) {
+void viva_parse_fx_id(const char *uuid, uint8_t ident[16]) {
     size_t place = 0;
     memset(ident, 0, 16);
     for (size_t index = 0; uuid[index] != '\0' && place < HEX_DIGITS; index++) {
@@ -72,7 +72,7 @@ void fx_txn(const char *txn_id, const char *wallet, const char *texts) {
 }
 
 core_str_t fx_txn_page(uint32_t rows) {
-    fx_reset();
+    viva_parse_fx_reset();
     fx_put("[");
     for (uint32_t index = 0; index < rows; index++) {
         if (index > 0) fx_put(",");
@@ -91,7 +91,7 @@ static void sale_row(uint32_t number) {
 }
 
 core_str_t fx_sales_page(uint32_t rows) {
-    fx_reset();
+    viva_parse_fx_reset();
     fx_sales_open();
     for (uint32_t index = 0; index < rows; index++) {
         if (index > 0) fx_put(",");
@@ -103,7 +103,7 @@ core_str_t fx_sales_page(uint32_t rows) {
 
 core_str_t fx_payee_page(uint32_t rows) {
     char row[ROW_ROOM];
-    fx_reset();
+    viva_parse_fx_reset();
     fx_put("[");
     for (uint32_t index = 1; index <= rows; index++) {
         (void)snprintf(row, sizeof row, "%s{'BankAccountId':%u,'Iban':'BG39ZZZZ00001111111111'}", index == 1 ? "" : ",",

@@ -31,15 +31,15 @@ static bool every_column_is(const money_sales_shared_night *night, int64_t value
 static void start_with_a_sale_and_a_refund(void) {
     bench_given_receipt given = {.receipt = 13, .night = NIGHT, .status = MONEY_RECEIPT_COMPLETE,
                                  .kind = MONEY_RECEIPT_REFUND, .reg = MONEY_REG_BAR};
-    money_sales_receipt sale = bench_sale(11, NIGHT);
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
     money_sales_receipt refund = bench_receipt(&given);
-    bench_open();
+    sales_shared_bench_open();
     bench_put(&sale);
     bench_put(&refund);
 }
 
 static void t_a_sale_on_a_stored_column_past_the_limit_is_saturated(ctest_t *test) {
-    money_sales_receipt more = bench_sale(12, NIGHT);
+    money_sales_receipt more = sales_shared_bench_sale(12, NIGHT);
     start_with_a_sale_and_a_refund();
     set_every_column(&bench_sales_to_change()->nights[0], INT64_MAX);
     CHECK_EQ_I64(test, bench_put(&more), EVTEST_OK);
@@ -61,7 +61,7 @@ static void t_a_refund_on_a_stored_column_past_the_limit_is_saturated(ctest_t *t
 }
 
 static void t_a_withdrawal_from_a_stored_column_past_the_limit_is_saturated(ctest_t *test) {
-    money_sales_receipt changed = bench_sale(11, NIGHT);
+    money_sales_receipt changed = sales_shared_bench_sale(11, NIGHT);
     start_with_a_sale_and_a_refund();
     set_every_column(&bench_sales_to_change()->nights[0], INT64_MIN);
     bench_amounts(&changed, &(bench_cents){0, 0, 0, 0});
@@ -82,8 +82,8 @@ static void t_an_open_receipt_on_a_stored_open_total_is_saturated(ctest_t *test)
 }
 
 static void t_counters_at_their_limits_saturate_and_floor(ctest_t *test) {
-    money_sales_receipt more = bench_sale(12, NIGHT);
-    money_sales_receipt changed = bench_sale(11, NIGHT);
+    money_sales_receipt more = sales_shared_bench_sale(12, NIGHT);
+    money_sales_receipt changed = sales_shared_bench_sale(11, NIGHT);
     start_with_a_sale_and_a_refund();
     bench_sales_to_change()->nights[0].receipts = UINT32_MAX;
     bench_sales_to_change()->nights[0].refunds = 0;
@@ -118,17 +118,17 @@ static void t_a_month_over_stored_splits_past_the_limit_is_saturated(ctest_t *te
 
 static void preset_a_kept_receipt(const money_sales_shared_kept *kept) {
     static money_sales_shared_sales preset;
-    money_sales_receipt sale = bench_sale(11, NIGHT);
-    bench_open();
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
+    sales_shared_bench_open();
     bench_put(&sale);
     memcpy(&preset, bench_sales(), sizeof preset);
     preset.kept[0] = *kept;
-    bench_preset(&preset);
+    sales_shared_bench_preset(&preset);
 }
 
 static void t_a_stored_kept_record_with_an_extreme_time_is_withdrawn_safely(ctest_t *test) {
     static const int64_t times[] = {INT64_MIN, INT64_MAX, 1, INT64_MAX - 1};
-    money_sales_receipt again = bench_sale(11, NIGHT);
+    money_sales_receipt again = sales_shared_bench_sale(11, NIGHT);
     for (uint32_t index = 0; index < sizeof times / sizeof times[0]; index++) {
         money_sales_shared_kept kept = {.receipt = 11, .night = NIGHT, .complete_utc = times[index], .cash_cents = 5,
                                         .status = MONEY_RECEIPT_COMPLETE, .reg = MONEY_REG_BAR, .kind = MONEY_RECEIPT_SALE};
@@ -139,8 +139,8 @@ static void t_a_stored_kept_record_with_an_extreme_time_is_withdrawn_safely(ctes
 }
 
 static void t_a_stored_kept_record_with_extreme_amounts_is_withdrawn_safely(ctest_t *test) {
-    money_sales_receipt again = bench_sale(11, NIGHT);
-    money_sales_shared_kept amounts = {.receipt = 11, .night = NIGHT, .complete_utc = bench_start(NIGHT) + 7200,
+    money_sales_receipt again = sales_shared_bench_sale(11, NIGHT);
+    money_sales_shared_kept amounts = {.receipt = 11, .night = NIGHT, .complete_utc = sales_shared_bench_start(NIGHT) + 7200,
                                        .cash_cents = INT32_MAX, .card_cents = INT32_MAX, .other_cents = INT32_MAX,
                                        .tip_cents = INT32_MIN, .status = MONEY_RECEIPT_COMPLETE, .reg = MONEY_REG_DOOR,
                                        .kind = MONEY_RECEIPT_REFUND};
@@ -156,8 +156,8 @@ static void t_a_stored_kept_record_with_extreme_amounts_is_withdrawn_safely(ctes
 }
 
 static void t_a_stored_kept_record_of_an_unknown_register_leaves_the_split(ctest_t *test) {
-    money_sales_receipt again = bench_sale(11, NIGHT);
-    money_sales_shared_kept strange = {.receipt = 11, .night = NIGHT, .complete_utc = bench_start(NIGHT) + 100,
+    money_sales_receipt again = sales_shared_bench_sale(11, NIGHT);
+    money_sales_shared_kept strange = {.receipt = 11, .night = NIGHT, .complete_utc = sales_shared_bench_start(NIGHT) + 100,
                                        .cash_cents = 7, .status = MONEY_RECEIPT_COMPLETE, .reg = 200, .kind = 77};
     preset_a_kept_receipt(&strange);
     CHECK_EQ_I64(test, bench_put(&again), EVTEST_OK);

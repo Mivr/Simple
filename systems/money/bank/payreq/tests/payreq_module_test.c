@@ -25,14 +25,14 @@ static void t_the_module_wires_into_money_beside_its_shared_books(ctest_t *test)
     memset(&report, 0, sizeof report);
     CHECK_EQ_U64(test, direct_open(&report), EVPLAN_OK);
     CHECK_EQ_U64(test, report.finding, EVWIRE_OK);
-    CHECK(test, direct_instance() != NULL);
+    CHECK(test, payreq_direct_instance() != NULL);
 }
 
 static void t_the_raise_slots_name_fronts_notify_kinds(ctest_t *test) {
     evwire_report report;
     const evplan_instance *instance;
     CHECK_EQ_U64(test, direct_open(&report), EVPLAN_OK);
-    instance = direct_instance();
+    instance = payreq_direct_instance();
     CHECK(test, instance != NULL);
     if (instance == NULL) return;
     CHECK_EQ_U64(test, instance->view.slot_count, 3);
@@ -45,15 +45,15 @@ static void t_the_reads_are_its_raises_and_the_four_books(ctest_t *test) {
     evwire_report report;
     const evplan_instance *instance;
     CHECK_EQ_U64(test, direct_open(&report), EVPLAN_OK);
-    instance = direct_instance();
+    instance = payreq_direct_instance();
     CHECK(test, instance != NULL);
     if (instance == NULL) return;
     CHECK_EQ_U64(test, instance->view.read_count, 5);
     CHECK(test, ev_view_state(&instance->view, 0, sizeof(payreq_raises)) == &direct_payreq()->raises);
-    CHECK(test, ev_view_state(&instance->view, 1, sizeof(money_bank_bank)) == direct_bank());
-    CHECK(test, ev_view_state(&instance->view, 2, sizeof(money_invoices_slice)) == direct_invoices());
+    CHECK(test, ev_view_state(&instance->view, 1, sizeof(money_bank_bank)) == payreq_direct_bank());
+    CHECK(test, ev_view_state(&instance->view, 2, sizeof(money_invoices_slice)) == payreq_direct_invoices());
     CHECK(test, ev_view_state(&instance->view, 3, sizeof(money_ledger_shared_ledger)) == direct_ledger());
-    CHECK(test, ev_view_state(&instance->view, 4, sizeof(money_sales_shared_sales)) == direct_sales());
+    CHECK(test, ev_view_state(&instance->view, 4, sizeof(money_sales_shared_sales)) == payreq_direct_sales());
 }
 
 static void t_the_request_handler_may_send_set_payment_to_invoices(ctest_t *test) {
@@ -66,7 +66,7 @@ static void t_the_request_handler_may_send_set_payment_to_invoices(ctest_t *test
 static void t_the_bench_variant_drops_only_set_payment(ctest_t *test) {
     const ev_handler *real = row_of(&payreq_module, BANK_PAYREQ_REQUEST);
     const ev_handler *variant;
-    CHECK(test, bench_open());
+    CHECK(test, payreq_bench_open());
     variant = row_of(bench_variant(), BANK_PAYREQ_REQUEST);
     CHECK(test, real != NULL && variant != NULL);
     if (real == NULL || variant == NULL) return;

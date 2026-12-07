@@ -15,19 +15,19 @@ typedef struct fuzz_record {
     uint64_t seq;
 } fuzz_record;
 
-bool fuzz_known(uint16_t operation);
-uint32_t fuzz_left_after(const icash_sync_sync *sync, uint32_t count, uint32_t step_s);
-bool fuzz_fold_holds(const icash_sync_sync *before, const icash_sync_sync *after, const ev_entry *entry,
+bool icash_sync_fuzz_known(uint16_t operation);
+uint32_t icash_sync_fuzz_left_after(const icash_sync_sync *sync, uint32_t count, uint32_t step_s);
+bool icash_sync_fuzz_fold_holds(const icash_sync_sync *before, const icash_sync_sync *after, const ev_entry *entry,
                      const fuzz_record *record);
-bool fuzz_outputs_hold(const icash_sync_sync *sync, uint16_t kind, const fuzz_record *record);
-void fuzz_tie(const icash_sync_sync *sync, const ev_entry *entry, unsigned char *payload, uint8_t tie);
-void fuzz_host_world(uint8_t choice);
-bool fuzz_host_deliver(const icash_sync_sync *sync, uint16_t kind, const fuzz_record *record, bool stored);
-uint32_t fuzz_outputs(void);
-uint16_t fuzz_output_kind(uint32_t index);
-bool fuzz_output_at(uint32_t index, ev_head *head, const unsigned char **payload);
-bool fuzz_output(uint16_t kind, void *into, uint32_t length);
-bool fuzz_kinds(const uint16_t *kinds, uint32_t count);
+bool icash_sync_fuzz_outputs_hold(const icash_sync_sync *sync, uint16_t kind, const fuzz_record *record);
+void icash_sync_fuzz_tie(const icash_sync_sync *sync, const ev_entry *entry, unsigned char *payload, uint8_t tie);
+void icash_sync_fuzz_host_world(uint8_t choice);
+bool icash_sync_fuzz_host_deliver(const icash_sync_sync *sync, uint16_t kind, const fuzz_record *record, bool stored);
+uint32_t icash_sync_fuzz_outputs(void);
+uint16_t icash_sync_fuzz_output_kind(uint32_t index);
+bool icash_sync_fuzz_output_at(uint32_t index, ev_head *head, const unsigned char **payload);
+bool icash_sync_fuzz_output(uint16_t kind, void *into, uint32_t length);
+bool icash_sync_fuzz_kinds(const uint16_t *kinds, uint32_t count);
 bool fuzz_queue_holds(const icash_sync_sync *before, const icash_sync_sync *after, const uint32_t *ids, uint32_t count);
 
 #endif

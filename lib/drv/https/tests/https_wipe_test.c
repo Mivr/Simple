@@ -73,7 +73,7 @@ static void (*volatile plant_now)(const char *needle) = plant;
 
 static bool nothing_left(void) {
     for (uint32_t index = 0; index < SECRET_COUNT; index++) {
-        core_str_t value = fx_text(SECRET_VALUES[index]);
+        core_str_t value = https_fx_text(SECRET_VALUES[index]);
         if (fx_driver_holds(value) || fx_logged(value) || stack_holds(SECRET_VALUES[index])) return false;
     }
     return fx_index_zero() && fx_work_zero();
@@ -82,12 +82,12 @@ static bool nothing_left(void) {
 static core_str_t basic_form(void) {
     fx_template_begin(&auth_part);
     cred_open(&auth_part.writer, CRED_GROUP, 0);
-    cred_put_literal(&auth_part.writer, fx_text("Basic "));
+    cred_put_literal(&auth_part.writer, https_fx_text("Basic "));
     cred_open(&auth_part.writer, CRED_BASE64, 0);
     cred_open(&auth_part.writer, CRED_GROUP, 0);
-    cred_put_name(&auth_part.writer, CRED_SECRET, fx_text("CLIENT_ID"));
-    cred_put_literal(&auth_part.writer, fx_text(":"));
-    cred_put_name(&auth_part.writer, CRED_SECRET, fx_text("CLIENT_SECRET"));
+    cred_put_name(&auth_part.writer, CRED_SECRET, https_fx_text("CLIENT_ID"));
+    cred_put_literal(&auth_part.writer, https_fx_text(":"));
+    cred_put_name(&auth_part.writer, CRED_SECRET, https_fx_text("CLIENT_SECRET"));
     for (uint32_t index = 0; index < 3; index++) cred_close(&auth_part.writer);
     return fx_template_end(&auth_part);
 }
@@ -95,7 +95,7 @@ static core_str_t basic_form(void) {
 static bool turn_leaves_nothing(const fx_call *call, const char *answer) {
     fx_script script = fx_ok(200, answer);
     scrub();
-    return fx_serve(call, &script) && nothing_left();
+    return https_fx_serve(call, &script) && nothing_left();
 }
 
 static void t_the_probe_finds_bytes_a_function_leaves_behind(ctest_t *test) {
@@ -115,7 +115,7 @@ static bool fill_failure_leaves_nothing(fx_call *call) {
 static bool exchange_leaves_nothing(fx_call *call) {
     call->auth = basic_form();
     if (!turn_leaves_nothing(call, "{\"ok\":true}") || !fx_answer_is(FIRST, HTTPS_ANSWERED, 1)) return false;
-    return core_str_eq(fx_wire.authorization, fx_text("Basic Y2xpZW50LW9uZTpzM2NyM3QtdHdvLXg="));
+    return core_str_eq(fx_wire.authorization, https_fx_text("Basic Y2xpZW50LW9uZTpzM2NyM3QtdHdvLXg="));
 }
 
 static bool hit_leaves_nothing(fx_call *call) {
@@ -124,10 +124,10 @@ static bool hit_leaves_nothing(fx_call *call) {
 
 static bool capture_leaves_nothing(fx_call *call) {
     fx_template_begin(&rules_part);
-    cred_put_name(&rules_part.writer, CRED_TAKEN, fx_text("access_token"));
+    cred_put_name(&rules_part.writer, CRED_TAKEN, https_fx_text("access_token"));
     call->capture = fx_template_end(&rules_part);
     if (!turn_leaves_nothing(call, "{\"access_token\":\"captured-token-777777\"}")) return false;
-    if (fx_answer(FIRST)->captured != 1) return false;
+    if (https_fx_answer(FIRST)->captured != 1) return false;
     call->capture = (core_str_t){NULL, 0};
     call->auth = fx_taken(&auth_part, "access_token");
     return turn_leaves_nothing(call, "{\"echo\":\"tured-token\"}") && fx_answer_is(FIRST, HTTPS_BAD_ANSWER, 1);
@@ -141,8 +141,8 @@ static void t_no_secret_byte_outside_the_store_after_a_turn(ctest_t *test) {
     CHECK(test, exchange_leaves_nothing(&call));
     CHECK(test, hit_leaves_nothing(&call));
     CHECK(test, capture_leaves_nothing(&call));
-    CHECK(test, !fx_driver_holds(fx_text("local-only-value-12345")));
-    CHECK(test, !fx_logged(fx_text("local-only-value-12345")));
+    CHECK(test, !fx_driver_holds(https_fx_text("local-only-value-12345")));
+    CHECK(test, !fx_logged(https_fx_text("local-only-value-12345")));
 }
 
 CTEST_SUITE("https_wipe",

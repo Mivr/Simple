@@ -15,21 +15,21 @@ static bool done_is(const bench_parsed *parsed, const icash_done *expected) {
 }
 
 static bench_parsed answer(uint16_t operation, const char *json) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = receipts_bench_arg();
     arg.item_id = 7;
-    return bench_parse(operation, &arg, json);
+    return receipts_bench_parse(operation, &arg, json);
 }
 
 static bench_parsed http(uint16_t operation, uint16_t status, const char *json) {
-    icash_arg arg = bench_arg();
-    return bench_parse_body(operation, &arg, status, json);
+    icash_arg arg = receipts_bench_arg();
+    return receipts_bench_parse_body(operation, &arg, status, json);
 }
 
 static bool judged(uint16_t operation, const char *json, uint8_t outcome, uint8_t answer_code) {
     bench_parsed parsed = answer(operation, json);
     icash_done expected = done_with(answer_code);
     return parsed.ended && parsed.outcome == outcome && done_is(&parsed, &expected) && parsed.commands == 0 &&
-           bench_count() == 0;
+           receipts_bench_count() == 0;
 }
 
 static void t_a_429_without_a_body_is_limited_and_keeps_the_session(ctest_t *test) {
@@ -76,12 +76,12 @@ static void t_what_is_not_one_object_with_a_status_is_malformed(ctest_t *test) {
 
 static void t_status_as_a_string_and_keys_in_any_order(ctest_t *test) {
     bench_parsed parsed = answer(ICASH_OP_OPEN, "{'data':{'TotalRecords':'0','Data':[]},'nonce':'17','status':'1'}");
-    icash_listed end = bench_listed((bench_chunk){ICASH_LISTING_OPEN, 0, ICASH_LISTED_END}, 0, 0);
+    icash_listed end = receipts_bench_listed((bench_chunk){ICASH_LISTING_OPEN, 0, ICASH_LISTED_END}, 0, 0);
     CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, parsed.done.answer, ICASH_ANSWER_DATA);
     CHECK_EQ_U64(test, parsed.done.flags, ICASH_DONE_END);
     CHECK_EQ_U64(test, parsed.commands, 1);
-    CHECK(test, bench_command_is(0, ICASH_LISTED, &end, sizeof end));
+    CHECK(test, receipts_bench_command_is(0, ICASH_LISTED, &end, sizeof end));
 }
 
 static void t_a_broken_document_after_valid_rows_issues_nothing(ctest_t *test) {

@@ -37,7 +37,7 @@ static bool two_events(void) {
     second = vb_event(2, DEC_05_2300, DEC_06_0700, "Second Example");
     if (second == NULL) return false;
     second->core.status = 3;
-    return vb_publish() == EVTEST_OK;
+    return calendar_view_vb_publish() == EVTEST_OK;
 }
 
 static bool shows_text(const calendar_answered *answered, const char *text) {
@@ -86,7 +86,7 @@ static void t_an_event_after_midnight_belongs_to_the_night_before(ctest_t *test)
     calendar_answered fourth = vb_date("2026-12-04");
     calendar_answered fifth = vb_date("2026-12-05");
     CHECK(test, two_events());
-    CHECK(test, vb_published(3, DEC_05_0100, DEC_05_0100 + 2 * HOUR, "Late Example") && vb_publish() == EVTEST_OK);
+    CHECK(test, vb_published(3, DEC_05_0100, DEC_05_0100 + 2 * HOUR, "Late Example") && calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, shows_two(&fourth, "2 events on the night of 2026-12-04 (local time).\n", line_example,
                           "2026-12-04 01:00-03:00 Late Example | series: none | status: published | id: "
                           "e1000000-0000-0000-0000-000000000003\n"));
@@ -99,7 +99,7 @@ static void t_an_end_two_days_later_shows_its_date_and_spans_both_nights(ctest_t
     calendar_answered sixth = vb_date("2026-12-06");
     calendar_answered seventh = vb_date("2026-12-07");
     CHECK(test, vb_standard() && vb_published(3, DEC_05_2300, DEC_07_0400, "Long Example"));
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, shows_one(&sixth, "1 event on the night of 2026-12-06 (local time).\n", line));
     CHECK(test, shows_text(&seventh, "0 events on the night of 2026-12-07 (local time).\n"));
 }
@@ -108,7 +108,7 @@ static bool summer_time_events(void) {
     return vb_standard() && vb_published(1, MAR_28_2200, MAR_29_0600, "Spring Example") &&
            vb_published(2, OCT_24_2200, OCT_25_0600, "Autumn Example") &&
            vb_published(3, MAR_29_1200 - 2 * HOUR, MAR_29_1200, "Morning Example") &&
-           vb_published(4, OCT_25_1200, OCT_25_1200 + HOUR, "Noon Example") && vb_publish() == EVTEST_OK;
+           vb_published(4, OCT_25_1200, OCT_25_1200 + HOUR, "Noon Example") && calendar_view_vb_publish() == EVTEST_OK;
 }
 
 static void t_local_time_follows_both_changes_of_summer_time(ctest_t *test) {
@@ -142,7 +142,7 @@ static void t_brand_matches_organizer_and_co_organizer(ctest_t *test) {
     CHECK(test, shared != NULL);
     shared->core.brand = 2;
     shared->core.extra_brands = 1;
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     party.brand = 1;
     garden.brand = 2;
     CHECK(test, shows_two(&party, "2 events on the night of 2026-12-04 (local time).\n", line_example, line));
@@ -166,7 +166,7 @@ static void t_a_series_without_a_name_or_not_in_the_table_shows_its_id(ctest_t *
     calendar_answered answered = vb_date("2026-12-04");
     CHECK(test, vb_standard() && vb_series(2, "") && vb_published(3, DEC_04_2200, DEC_05_0600, ""));
     CHECK(test, vb_published(4, DEC_04_2200, DEC_05_0600, "") && vb_link(3, 2) && vb_link(4, 7));
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, shows_two(&answered, "2 events on the night of 2026-12-04 (local time).\n",
                           "2026-12-04 22:00-06:00 (no name) | series: 5e000000-0000-0000-0000-000000000002 | status: published "
                           "| id: e1000000-0000-0000-0000-000000000003\n",
@@ -181,7 +181,7 @@ static bool statuses_staged(void) {
         if (entry == NULL) return false;
         entry->core.status = (uint8_t)(index == 5 ? 9 : index);
     }
-    return vb_publish() == EVTEST_OK;
+    return calendar_view_vb_publish() == EVTEST_OK;
 }
 
 static bool status_word_shown(const char *word) {
@@ -197,13 +197,13 @@ static void t_every_status_has_its_word(ctest_t *test) {
     CHECK(test, statuses_staged());
     CHECK(test, vb_shows(&answered) && !vb_is_error());
     for (unsigned index = 0; index < 6; index++) CHECK(test, status_word_shown(words[index]));
-    CHECK(test, strncmp(vb_text(), "6 events on the night of 2026-12-04", 35) == 0);
+    CHECK(test, strncmp(calendar_view_vb_text(), "6 events on the night of 2026-12-04", 35) == 0);
 }
 
 static void t_control_bytes_in_a_name_are_shown_as_spaces(ctest_t *test) {
     static const char name[] = "Tab\tNight\x01X\x7F\xC3\xA9";
     calendar_answered answered = vb_date("2026-12-04");
-    CHECK(test, vb_standard() && vb_published(1, DEC_04_2200, DEC_05_0600, name) && vb_publish() == EVTEST_OK);
+    CHECK(test, vb_standard() && vb_published(1, DEC_04_2200, DEC_05_0600, name) && calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, shows_one(&answered, "1 event on the night of 2026-12-04 (local time).\n",
                           "2026-12-04 22:00-06:00 Tab Night X \xC3\xA9 | series: none | status: published | id: "
                           "e1000000-0000-0000-0000-000000000001\n"));
@@ -219,30 +219,30 @@ static void t_invalid_utf8_in_a_shown_name_or_series_is_an_error(ctest_t *test) 
     calendar_answered fifth = vb_date("2026-12-05");
     CHECK(test, two_events());
     memcpy(vb_staged()->events[1].name, "Bad \xC3(", 6);
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, shows_one(&fourth, "1 event on the night of 2026-12-04 (local time).\n", line_example));
     CHECK(test, shows_invalid(&fifth));
     memcpy(vb_staged()->series[0].name, "\xFF", 2);
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, shows_invalid(&fourth));
 }
 
 static bool comes_before(const char *first, const char *second) {
-    const char *first_at = strstr(vb_text(), first);
-    const char *second_at = strstr(vb_text(), second);
+    const char *first_at = strstr(calendar_view_vb_text(), first);
+    const char *second_at = strstr(calendar_view_vb_text(), second);
     return first_at != NULL && second_at != NULL && first_at < second_at;
 }
 
 static bool ordered_events_staged(void) {
     if (!two_events() || !vb_published(5, DEC_04_2200, DEC_05_0600, "Tie Example")) return false;
-    return vb_published(3, DEC_04_2200 - HOUR, DEC_04_2200, "Early Example") && vb_publish() == EVTEST_OK;
+    return vb_published(3, DEC_04_2200 - HOUR, DEC_04_2200, "Early Example") && calendar_view_vb_publish() == EVTEST_OK;
 }
 
 static void t_lines_follow_the_selector_order(ctest_t *test) {
     calendar_answered answered = vb_find("2026-12-04", "2026-12-05");
     CHECK(test, ordered_events_staged());
     CHECK(test, vb_shows(&answered) && !vb_is_error());
-    CHECK(test, strncmp(vb_text(), "4 events on the nights", 22) == 0);
+    CHECK(test, strncmp(calendar_view_vb_text(), "4 events on the nights", 22) == 0);
     CHECK(test, comes_before("21:00-22:00 Early Example", "22:00-06:00 Example Night"));
     CHECK(test, comes_before("Example Night", "Tie Example"));
     CHECK(test, comes_before("Tie Example", "Second Example"));
@@ -251,7 +251,7 @@ static void t_lines_follow_the_selector_order(ctest_t *test) {
 static void t_an_event_that_ends_where_it_starts_belongs_to_its_own_night(ctest_t *test) {
     calendar_answered before = vb_date("2026-12-03");
     calendar_answered own = vb_date("2026-12-04");
-    CHECK(test, vb_standard() && vb_published(1, VB_NOON_DEC_4, VB_NOON_DEC_4, "Point") && vb_publish() == EVTEST_OK);
+    CHECK(test, vb_standard() && vb_published(1, VB_NOON_DEC_4, VB_NOON_DEC_4, "Point") && calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, vb_shows(&before) && vb_text_is("0 events on the night of 2026-12-03 (local time).\n"));
     CHECK(test, vb_shows(&own) && vb_has("1 event on the night of 2026-12-04") && vb_has("2026-12-04 12:00-12:00 Point"));
 }
@@ -259,7 +259,7 @@ static void t_an_event_that_ends_where_it_starts_belongs_to_its_own_night(ctest_
 static void t_an_event_that_ends_before_it_starts_belongs_to_its_own_night(ctest_t *test) {
     calendar_answered before = vb_date("2026-12-03");
     calendar_answered own = vb_date("2026-12-04");
-    CHECK(test, vb_standard() && vb_published(1, VB_NOON_DEC_4, VB_NOON_DEC_4 - VB_DAY, "Back") && vb_publish() == EVTEST_OK);
+    CHECK(test, vb_standard() && vb_published(1, VB_NOON_DEC_4, VB_NOON_DEC_4 - VB_DAY, "Back") && calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, vb_shows(&before) && vb_has("0 events on the night of 2026-12-03"));
     CHECK(test, vb_shows(&own) && vb_has("1 event on the night of 2026-12-04"));
 }

@@ -42,13 +42,13 @@ typedef struct model_result {
     bank_wallet_txn puts[MODEL_ROWS_MAX];
 } model_result;
 
-void fuzz_require(bool holds);
+void viva_parse_fuzz_require(bool holds);
 core_str_t model_page_body(model_page *page);
 void model_page_expect(const model_page *page, model_result *expected);
 
-void model_fold(viva_parse_walk *walk, uint16_t kind, const void *payload, uint64_t seq);
+void viva_parse_model_fold(viva_parse_walk *walk, uint16_t kind, const void *payload, uint64_t seq);
 bool model_claims(const viva_parse_walk *walk, uint64_t go_seq, uint16_t *operation);
-bool model_refusal(const viva_parse_walk *walk, uint64_t origin_seq, viva_pull_again *again);
+bool viva_parse_model_refusal(const viva_parse_walk *walk, uint64_t origin_seq, viva_pull_again *again);
 uint8_t model_driver_outcome(uint8_t outcome);
 void fuzz_state_case(const uint8_t *data, size_t size);
 

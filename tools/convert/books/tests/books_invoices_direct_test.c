@@ -33,9 +33,9 @@ static uint32_t one_seed(uint64_t seed, uint32_t *present) {
     uint64_t size = 0;
     const unsigned char *log;
     fuzz_valid_bytes(seed, bytes, sizeof bytes);
-    if (!kit_reset()) return 0;
+    if (!convert_books_kit_reset()) return 0;
     fuzz_generate(bytes, sizeof bytes);
-    log = kit_log_bytes(&size);
+    log = convert_books_kit_log_bytes(&size);
     if (kit_direct_convert(&report) != CONVERT_OK) return 0;
     return compare_seed(log, size, kit_direct_read(), present);
 }

@@ -52,8 +52,8 @@ static void fold_both(uint16_t kind, const unsigned char *bytes, uint32_t length
     model_input record = {.kind = kind, .fixed = bytes, .fixed_bytes = fixed, .tail = bytes + fixed,
                           .tail_bytes = length - fixed, .time_us = time_us};
     if (fixed == 0 || length < fixed) return;
-    direct_fold(&book, &call);
-    model_fold(&model, &record);
+    requests_direct_fold(&book, &call);
+    requests_model_fold(&model, &record);
 }
 
 static void check_record(uint32_t index) {
@@ -81,8 +81,8 @@ static void run_operation(const fuzz_message *message) {
                         .time_us = message->time_us};
     model_input want = {.kind = message->kind, .fixed = message->fixed, .fixed_bytes = message->fixed_bytes,
                         .tail = message->tail, .tail_bytes = message->tail_bytes, .time_us = message->time_us};
-    direct_run(&call, &sink);
-    model_run(&model, &want, &expected);
+    requests_direct_run(&call, &sink);
+    requests_model_run(&model, &want, &expected);
     compare_and_fold(message->time_us);
 }
 
@@ -108,7 +108,7 @@ static void prelude(void) {
     book.n_changes = counts[2];
     book.body_used = (uint32_t)pools[0];
     book.comment_used = (uint32_t)pools[1];
-    model_reset(&model, counts, pools);
+    requests_model_reset(&model, counts, pools);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -121,6 +121,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     operations = fuzz_byte(&input) % (OPS_MAX + 1u);
     for (uint32_t index = 0; index < stored; index++) stored_record();
     for (uint32_t index = 0; index < operations; index++) operation();
-    require(model_matches(&model, &book));
+    require(requests_model_matches(&model, &book));
     return 0;
 }

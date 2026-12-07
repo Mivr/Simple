@@ -37,8 +37,8 @@ core_str_t kit_for_host(const char *name, const char *host);
 core_str_t kit_local(const char *name);
 core_str_t kit_taken(const char *name, const char *host);
 core_str_t kit_taken_for(const char *name, const char *host);
-secrets_rc kit_take(const char *name, const char *host, const char *value);
-core_str_t kit_walk(const char *host, uint16_t position);
+secrets_rc secrets_kit_take(const char *name, const char *host, const char *value);
+core_str_t secrets_kit_walk(const char *host, uint16_t position);
 bool kit_walk_is(const char *host, const char *const *values);
 
 #endif

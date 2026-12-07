@@ -16,7 +16,7 @@ static void describe_routes(served_bench *bench) {
 
 void served_bench_describe(served_bench *bench) {
     memset(bench, 0, sizeof *bench);
-    bench->front_subsystem = (ev_subsystem){.name = "mcp", .catalog = &mcp_catalog};
+    bench->front_subsystem = (ev_subsystem){.name = "mcp", .catalog = &demo_mcp_catalog};
     bench->front = (ev_system){.name = "demo_front", .subsystems = &bench->front_subsystem, .subsystem_count = 1,
                                .step_bytes = 1024};
     describe_routes(bench);
@@ -27,7 +27,7 @@ void served_bench_describe(served_bench *bench) {
                                    .routes = bench->routes, .route_count = SERVED_BENCH_ROUTES};
 }
 
-evplan_rc served_bench_build(served_bench *bench, const ev_application *application, evwire_mode mode) {
+evplan_rc tally_served_bench_build(served_bench *bench, const ev_application *application, evwire_mode mode) {
     evwire_report report;
     evplan_args args = {.application = application, .mode = mode,
                         .tables = {.kinds = bench->kinds, .kind_cap = SERVED_BENCH_KINDS, .refs = bench->refs,

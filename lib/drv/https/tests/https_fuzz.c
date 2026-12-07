@@ -66,53 +66,53 @@ static uint16_t kind_of(uint8_t choice) {
 static uint8_t auth_needs(uint8_t choice, bool *taken, bool *missing) {
     fx_template_begin(&auth_part);
     if (choice % 5u == 1u) {
-        cred_put_literal(&auth_part.writer, fx_text("Bearer "));
-        cred_put_name(&auth_part.writer, CRED_SECRET, fx_text("ALPHA_TOKEN"));
+        cred_put_literal(&auth_part.writer, https_fx_text("Bearer "));
+        cred_put_name(&auth_part.writer, CRED_SECRET, https_fx_text("ALPHA_TOKEN"));
         return 1u;
     }
     if (choice % 5u == 2u) {
         cred_open(&auth_part.writer, CRED_BASE64, 0);
         cred_open(&auth_part.writer, CRED_GROUP, 0);
-        cred_put_name(&auth_part.writer, CRED_SECRET, fx_text("CLIENT_ID"));
-        cred_put_name(&auth_part.writer, CRED_SECRET, fx_text("CLIENT_SECRET"));
+        cred_put_name(&auth_part.writer, CRED_SECRET, https_fx_text("CLIENT_ID"));
+        cred_put_name(&auth_part.writer, CRED_SECRET, https_fx_text("CLIENT_SECRET"));
         cred_close(&auth_part.writer);
         cred_close(&auth_part.writer);
         return 6u;
     }
     *taken = choice % 5u == 3u;
     *missing = choice % 5u == 4u;
-    if (*taken) cred_put_name(&auth_part.writer, CRED_TAKEN, fx_text("access_token"));
-    if (*missing) cred_put_name(&auth_part.writer, CRED_SECRET, fx_text("MISSING_KEY"));
+    if (*taken) cred_put_name(&auth_part.writer, CRED_TAKEN, https_fx_text("access_token"));
+    if (*missing) cred_put_name(&auth_part.writer, CRED_SECRET, https_fx_text("MISSING_KEY"));
     return 0;
 }
 
 static core_str_t capture_rules(uint8_t choice) {
     fx_template_begin(&capture_part);
     if (choice % 2u == 0u) return fx_template_end(&capture_part);
-    cred_put_name(&capture_part.writer, CRED_TAKEN, fx_text("access_token"));
-    cred_put_plain(&capture_part.writer, CRED_PLAIN_TEXT, 16, fx_text("msg"));
-    cred_put_plain(&capture_part.writer, CRED_PLAIN_NUMBER, NUMBER_MOST, fx_text("n"));
+    cred_put_name(&capture_part.writer, CRED_TAKEN, https_fx_text("access_token"));
+    cred_put_plain(&capture_part.writer, CRED_PLAIN_TEXT, 16, https_fx_text("msg"));
+    cred_put_plain(&capture_part.writer, CRED_PLAIN_NUMBER, NUMBER_MOST, https_fx_text("n"));
     return fx_template_end(&capture_part);
 }
 
 static uint8_t body_needs(uint8_t choice) {
     fx_template_begin(&body_part);
     if (choice % 3u == 1u) {
-        cred_put_literal(&body_part.writer, fx_text("key="));
+        cred_put_literal(&body_part.writer, https_fx_text("key="));
         cred_open(&body_part.writer, CRED_PERCENT, 0);
-        cred_put_name(&body_part.writer, CRED_SECRET, fx_text("CLIENT_SECRET"));
+        cred_put_name(&body_part.writer, CRED_SECRET, https_fx_text("CLIENT_SECRET"));
         cred_close(&body_part.writer);
         return 4u;
     }
-    if (choice % 3u == 2u) cred_put_literal(&body_part.writer, fx_text("{\"id\":\"x\"}"));
+    if (choice % 3u == 2u) cred_put_literal(&body_part.writer, https_fx_text("{\"id\":\"x\"}"));
     return 0;
 }
 
 static uint8_t path_needs(fx_call *call, uint8_t shape) {
     if ((shape & 0x10u) == 0) return 0;
     fx_template_begin(&path_part);
-    cred_put_literal(&path_part.writer, fx_text("/v1/"));
-    cred_put_name(&path_part.writer, CRED_SECRET, fx_text("DIGIT_ID"));
+    cred_put_literal(&path_part.writer, https_fx_text("/v1/"));
+    cred_put_name(&path_part.writer, CRED_SECRET, https_fx_text("DIGIT_ID"));
     call->path = fx_template_end(&path_part);
     return 16u;
 }
@@ -129,7 +129,7 @@ static fx_call generated(fuzz_bytes *bytes, fz_queued *entry) {
     bool missing = false;
     fx_call call = fx_get(HOSTS[shape % HOST_COUNT], entry->go_seq);
     uint8_t needs = path_needs(&call, shape);
-    call.method = fx_text(shape & 0x80u ? "POST" : "GET");
+    call.method = https_fx_text(shape & 0x80u ? "POST" : "GET");
     call.budget_ms = next_word(bytes);
     call.answer_max = answer_most[(shape >> 1) & 7u];
     call.to_blob = (shape & 0x71u) == 0x71u ? 1u : 0u;
@@ -170,7 +170,7 @@ static void take_generated(fuzz_bytes *bytes, uint8_t operation) {
     memset(&entry, 0, sizeof entry);
     entry.go_seq = fz_state.next_seq++;
     call = generated(bytes, &entry);
-    offer.len = fx_request(&call, payload);
+    offer.len = https_fx_request(&call, payload);
     take(&offer, &entry);
 }
 
@@ -209,7 +209,7 @@ static void take_burst(fuzz_bytes *bytes) {
         fx_call call = fx_get(HOSTS[choice % HOST_COUNT], entry.go_seq);
         taking offer = {.payload = payload, .kind = kind_of(choice), .again = false};
         entry.host = fz_host_index(call.host);
-        offer.len = fx_request(&call, payload);
+        offer.len = https_fx_request(&call, payload);
         take(&offer, &entry);
     }
 }
@@ -301,11 +301,11 @@ static void settle(const fz_queued *entry, uint64_t now, bool called) {
 }
 
 static void turn(void) {
-    bool serves = fz_state.count > 0 && (!drv_inlet_holding(&fx_driver.inlet) || fx_queued() < FX_INBOX_INPUTS);
+    bool serves = fz_state.count > 0 && (!drv_inlet_holding(&fx_driver.inlet) || https_fx_queued() < FX_INBOX_INPUTS);
     uint64_t now = fz_now();
     uint32_t calls = fz_wire.calls;
     fz_queued entry;
-    fx_turn();
+    https_fx_turn();
     if (!serves) {
         fz_require(fz_wire.calls == calls);
         return;
@@ -319,7 +319,7 @@ static void approach(fuzz_bytes *bytes) {
     uint64_t target;
     if (fz_state.count == 0) return;
     target = fz_state.queue[fz_state.first].taken_ms + FZ_START_BY_MS - 1u + next_byte(bytes) % 3u;
-    if (target > now) simclock_advance(&fx_clock, target - now);
+    if (target > now) simclock_advance(&https_fx_clock, target - now);
 }
 
 static void apply(fuzz_bytes *bytes) {
@@ -330,24 +330,24 @@ static void apply(fuzz_bytes *bytes) {
         script_from(bytes, operation % 8u == 2u);
         turn();
     } else if (operation % 8u == 4u) {
-        simclock_advance(&fx_clock, (uint64_t)next_byte(bytes) * 40u);
+        simclock_advance(&https_fx_clock, (uint64_t)next_byte(bytes) * 40u);
     } else if (operation % 8u == 5u) {
         approach(bytes);
     } else if (operation % 8u == 6u) {
-        fz_require(fx_run());
+        fz_require(https_fx_run());
     } else {
         take_burst(bytes);
     }
 }
 
 static void check_operation(void) {
-    fz_require(evhost_is_open(&fx_host) && fx_driver.count <= HTTPS_QUEUE && fx_driver.count == fz_state.count);
+    fz_require(evhost_is_open(&https_fx_host) && fx_driver.count <= HTTPS_QUEUE && fx_driver.count == fz_state.count);
     fz_require(fx_driver.index.mixed == 0 && fx_driver.index.digits == 0 && fx_driver.index.state == CRED_INDEX_OPEN);
 }
 
 static void flush(void) {
     for (uint32_t round = 0; round < 4u; round++) {
-        fz_require(fx_run());
+        fz_require(https_fx_run());
         if (!drv_inlet_holding(&fx_driver.inlet)) return;
         memset(&fz_next, 0, offsetof(fz_script, body));
         fz_next.stage = FZ_CONNECT;

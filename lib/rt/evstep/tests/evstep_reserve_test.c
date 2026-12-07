@@ -71,7 +71,7 @@ static void set_start(lab_kit *kit, start_kind start) {
 }
 
 static lab_kit *open_fill(ctest_t *test) {
-    lab_kit *kit = kit_open(&fill_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&fill_application, EVWIRE_STRICT);
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     return kit;
 }
@@ -161,7 +161,7 @@ static void t_a_step_writing_past_its_bound_is_refused_over_budget(ctest_t *test
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_REFUSED);
     expect_refusal(test, kit, &want);
     kit_restore_plan(kit);
-    kit_reset(kit);
+    evstep_kit_reset(kit);
     start_go(kit, GO_OUT_MOST);
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
     expect_done(test, kit, 1u + GO_OUT_MOST);
@@ -169,7 +169,7 @@ static void t_a_step_writing_past_its_bound_is_refused_over_budget(ctest_t *test
 
 static void t_a_bench_plan_reserves_step_bytes_as_today(ctest_t *test) {
     probe_go order = {.act = GO_QUIET, .arg = 0, .script_bytes = 0, .reserved = 0};
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_BENCH);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_BENCH);
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     kit_go(kit, &order, NULL);
     kit->area.cap = LAB_STEP_BYTES - 8u;
@@ -178,7 +178,7 @@ static void t_a_bench_plan_reserves_step_bytes_as_today(ctest_t *test) {
     CHECK_EQ_U64(test, kit->area.used, 0);
     kit->area.cap = LAB_STEP_BYTES;
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
-    kit = kit_open(&lab_application, EVWIRE_STRICT);
+    kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     kit_go(kit, &order, NULL);
     kit->area.cap = LAB_GO_RESERVATION;
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);

@@ -12,7 +12,7 @@ static pnet_t P;
 static unsigned char g_buf[64];
 
 static ports_stream_t start(ctest_t *t) {
-    kit_reset();
+    posix_net_kit_reset();
     CHECK(t, pnet_init(&P, &k_sys, &k_token));
     return pnet_stream_port(&P);
 }
@@ -39,7 +39,7 @@ static void t_port_view(ctest_t *t) {
 }
 
 static void t_null_pnet_port_is_arg_errors_without_calls(ctest_t *t) {
-    kit_reset();
+    posix_net_kit_reset();
     ports_stream_t s = pnet_stream_port(NULL);
     size_t n = 99;
     CHECK(t, s.ops != NULL && s.ops->connect != NULL && s.ops->write != NULL && s.ops->read != NULL &&
@@ -75,13 +75,13 @@ static void t_connect_failures_map_to_net_and_timeout(ctest_t *t) {
     ports_stream_t s = start(t);
     CHECK_EQ_I64(t, pconn(s, "h", 80, K_T0), PORTS_STREAM_E_TIMEOUT); /* deadline already passed */
     KIT_SEQ(t, K_NOW);
-    kit_reset();
+    posix_net_kit_reset();
     KIT_SET(conn, -ECONNREFUSED);
     CHECK_EQ_I64(t, pconn(s, "h", 80, 0), PORTS_STREAM_E_NET);
-    kit_reset();
+    posix_net_kit_reset();
     K.resolve_rc = -ENOENT;
     CHECK_EQ_I64(t, pconn(s, "h", 80, 0), PORTS_STREAM_E_NET);
-    kit_reset();
+    posix_net_kit_reset();
     KIT_SET(conn, -EINPROGRESS);
     KIT_SET(poll, 0);
     CHECK_EQ_I64(t, pconn(s, "h", 80, K_T0 + 20u), PORTS_STREAM_E_TIMEOUT);
@@ -197,7 +197,7 @@ static void t_close_once_then_closed(ctest_t *t) {
     CHECK_EQ_I64(t, K.ev[0].a, K_FD);
     CHECK(t, !pnet_is_open(&P));
     CHECK_EQ_I64(t, pclose(s), PORTS_STREAM_E_CLOSED);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 1);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 1);
 }
 
 static void t_close_forgets_the_deadline(ctest_t *t) {

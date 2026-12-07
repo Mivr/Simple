@@ -8,7 +8,7 @@ static void reject_group(const model_scene *scene, unsigned reason, uint32_t gro
 
 static unsigned name_problem(const pos_group *put) {
     if (put->group == 0 || put->group >= POS_GROUP_LOCAL || (put->flags & ~POS_FLAG_NAME_CUT) != 0) return POS_REJECT_BAD_COMMAND;
-    if (!model_zero(put->reserved, sizeof put->reserved)) return POS_REJECT_BAD_COMMAND;
+    if (!changes_model_zero(put->reserved, sizeof put->reserved)) return POS_REJECT_BAD_COMMAND;
     return model_valid_text(put->name, POS_NAME_BYTES) ? 0u : POS_REJECT_BAD_NAME;
 }
 
@@ -39,9 +39,9 @@ static void store_name(const model_scene *scene, const pos_group *put) {
             reject_group(scene, POS_REJECT_GROUPS_FULL, put->group);
             return;
         }
-        model_push(scene->out, POS_GROUP_DROPPED, &(pos_group_id){.group = menu->groups[evict].group}, sizeof(pos_group_id));
+        changes_model_push(scene->out, POS_GROUP_DROPPED, &(pos_group_id){.group = menu->groups[evict].group}, sizeof(pos_group_id));
     }
-    model_push(scene->out, POS_GROUP_SET, put, sizeof *put);
+    changes_model_push(scene->out, POS_GROUP_SET, put, sizeof *put);
 }
 
 void model_name_put(const model_scene *scene, const pos_group *put) {
@@ -61,8 +61,8 @@ void model_name_put(const model_scene *scene, const pos_group *put) {
     applied.change = menu->categories.entries[bound].change;
     applied.rev = menu->categories.entries[bound].rev;
     applied.group = menu->groups[bound].group;
-    model_push(scene->out, POS_CATEGORY_APPLIED, &applied, sizeof applied);
-    model_push(scene->out, POS_GROUP_SET, put, sizeof *put);
+    changes_model_push(scene->out, POS_CATEGORY_APPLIED, &applied, sizeof applied);
+    changes_model_push(scene->out, POS_GROUP_SET, put, sizeof *put);
 }
 
 static bool gone_candidate(const items_menu *menu, int slot, uint32_t above, uint32_t through) {
@@ -83,14 +83,14 @@ static void gone_run(const model_scene *scene, uint32_t above, uint32_t through,
         }
         if (best == MODEL_NONE) return;
         above = menu->groups[best].group;
-        model_push(scene->out, POS_CATEGORY_GONE, &(pos_group_id){.group = above}, sizeof(pos_group_id));
+        changes_model_push(scene->out, POS_CATEGORY_GONE, &(pos_group_id){.group = above}, sizeof(pos_group_id));
     }
 }
 
 static bool listing_bad(const pos_put_category *put) {
     if (put->group == 0 || put->group >= POS_GROUP_LOCAL || put->prev_group >= POS_GROUP_LOCAL) return true;
     if (put->stand >= POS_GROUP_LOCAL || (put->flags & ~(POS_CATEGORY_FLAG_EXTRAS | POS_CATEGORY_FLAG_STAND_CUT)) != 0) return true;
-    if (!model_zero(put->reserved, sizeof put->reserved) || !model_valid_text(put->stand_name, POS_STAND_BYTES)) return true;
+    if (!changes_model_zero(put->reserved, sizeof put->reserved) || !model_valid_text(put->stand_name, POS_STAND_BYTES)) return true;
     return put->stand == 0 && put->stand_name[0] != 0;
 }
 
@@ -126,13 +126,13 @@ void model_listing(const model_scene *scene, const pos_put_category *put) {
         return;
     }
     memcpy(set.stand_name, put->stand_name, sizeof set.stand_name);
-    if (listing_differs(&menu->categories.entries[slot], put)) model_push(scene->out, POS_CATEGORY_SET, &set, sizeof set);
+    if (listing_differs(&menu->categories.entries[slot], put)) changes_model_push(scene->out, POS_CATEGORY_SET, &set, sizeof set);
     reason = blocked(menu, slot, put);
     if (reason == NULL) return;
     failed.change = menu->categories.entries[slot].change;
     failed.rev = menu->categories.entries[slot].rev;
     memcpy(failed.reason, reason, strlen(reason));
-    model_push(scene->out, POS_CATEGORY_FAILED, &failed, sizeof failed);
+    changes_model_push(scene->out, POS_CATEGORY_FAILED, &failed, sizeof failed);
 }
 
 void model_complete(const model_scene *scene, const pos_categories_complete *done) {

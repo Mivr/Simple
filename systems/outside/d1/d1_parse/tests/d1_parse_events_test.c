@@ -64,11 +64,11 @@ static bool row_records_at(uint32_t place, size_t number, const char *after) {
     calendar_put_event_series series;
     memset(&series, 0, sizeof series);
     memcpy(series.event_id, core.event_id, sizeof series.event_id);
-    return bench_is(place, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, sizeof core, &core, fx_text("")}) &&
-           bench_is(place + 1, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_NAME, sizeof name, &name, fx_text(evening)}) &&
-           bench_is(place + 2, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_SLUG, sizeof slug, &slug, fx_text(evening_slug)}) &&
-           bench_is(place + 3, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, sizeof series, &series, fx_text("")}) &&
-           bench_is(place + 4, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, sizeof gap, &gap, fx_text("")});
+    return d1_parse_bench_is(place, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, sizeof core, &core, fx_text("")}) &&
+           d1_parse_bench_is(place + 1, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_NAME, sizeof name, &name, fx_text(evening)}) &&
+           d1_parse_bench_is(place + 2, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_SLUG, sizeof slug, &slug, fx_text(evening_slug)}) &&
+           d1_parse_bench_is(place + 3, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, sizeof series, &series, fx_text("")}) &&
+           d1_parse_bench_is(place + 4, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, sizeof gap, &gap, fx_text("")});
 }
 
 static bool brand_at(uint32_t place, uint8_t number, const char *name, const char *url) {
@@ -80,7 +80,7 @@ static bool brand_at(uint32_t place, uint8_t number, const char *name, const cha
     brand.url_bytes = (uint8_t)strlen(url);
     memcpy(tail, name, brand.name_bytes);
     memcpy(tail + brand.name_bytes, url, brand.url_bytes + 1u);
-    return bench_is(place, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND, sizeof brand, &brand, fx_text(tail)});
+    return d1_parse_bench_is(place, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND, sizeof brand, &brand, fx_text(tail)});
 }
 
 static void t_page_zero_puts_brands_then_five_records_per_row_and_a_final_gap(ctest_t *test) {
@@ -88,7 +88,7 @@ static void t_page_zero_puts_brands_then_five_records_per_row_and_a_final_gap(ct
     d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK);
     static d1_done_page done;
     static calendar_drop_event_gap last;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     last = gap_of(fx_numbered_id(prefix, 7), NULL, CALENDAR_GAP_TO_HIGHEST);
     rows[0] = evening_row(7);
     CHECK_EQ_U64(test, parse_events(&arg, fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
@@ -96,7 +96,7 @@ static void t_page_zero_puts_brands_then_five_records_per_row_and_a_final_gap(ct
     CHECK(test, brand_at(0, 1, "Lantern Hall", "https://lantern.example/nights"));
     CHECK(test, brand_at(1, 2, "Кафе Пример", "https://cafe.example/program"));
     CHECK(test, row_records_at(BRANDS, 7, NULL));
-    CHECK(test, bench_is(BRANDS + PER_ROW, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, sizeof last, &last, fx_text("")}));
+    CHECK(test, d1_parse_bench_is(BRANDS + PER_ROW, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, sizeof last, &last, fx_text("")}));
     CHECK_EQ_U64(test, done.verdict, D1_DONE_ROWS);
     CHECK_EQ_U64(test, done.rows, 1);
     CHECK_EQ_U64(test, done.flags, D1_PAGE_GAPS_OK | D1_PAGE_ISSUED_ANY);
@@ -106,7 +106,7 @@ static void t_a_later_page_puts_no_brands(ctest_t *test) {
     fx_row rows[1];
     d1_arg_page arg = page_arg(1, D1_PAGE_GAPS_OK | D1_PAGE_ISSUED_ANY);
     d1_done_page done;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     fx_id(fx_numbered_id(prefix, 3), arg.after_row);
     fx_id(fx_numbered_id(prefix, 2), arg.after_issued);
     rows[0] = evening_row(7);
@@ -138,7 +138,7 @@ static uint8_t page_after(d1_done_page *done) {
 
 static void t_gaps_continue_across_two_pages_from_the_last_issued_id(ctest_t *test) {
     d1_done_page done;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     CHECK_EQ_U64(test, first_full_page(&done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, done.rows, D1_PARSE_EVENTS_PAGE);
     CHECK_EQ_U64(test, bench_total(), BRANDS + PER_ROW * D1_PARSE_EVENTS_PAGE + 1);
@@ -151,7 +151,7 @@ static void t_a_skipped_row_is_swept_by_the_next_gap(ctest_t *test) {
     static fx_row rows[3];
     d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK);
     d1_done_page done;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     rows[0] = evening_row(1);
     rows[1] = evening_row(2);
     rows[1].value[FX_COL_STATUS] = "\"live\"";
@@ -167,7 +167,7 @@ static void t_a_row_out_of_order_stops_every_later_gap(ctest_t *test) {
     static fx_row rows[3];
     d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK);
     d1_done_page done;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     rows[0] = evening_row(1);
     rows[1] = evening_row(5);
     rows[2] = evening_row(3);
@@ -182,10 +182,10 @@ static void t_an_empty_listing_sweeps_only_with_empty_ok(ctest_t *test) {
     d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK | D1_PAGE_EMPTY_OK);
     d1_done_page done;
     calendar_drop_event_gap all = gap_of(NULL, NULL, CALENDAR_GAP_FROM_LOWEST | CALENDAR_GAP_TO_HIGHEST);
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     CHECK_EQ_U64(test, parse_events(&arg, fx_answer(NULL, 0), &done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_total(), BRANDS + 1 + 1);
-    CHECK(test, bench_is(BRANDS, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, sizeof all, &all, fx_text("")}));
+    CHECK(test, d1_parse_bench_is(BRANDS, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, sizeof all, &all, fx_text("")}));
     CHECK_EQ_U64(test, done.verdict, D1_DONE_ROWS);
     arg.flags = D1_PAGE_GAPS_OK;
     CHECK_EQ_U64(test, parse_events(&arg, fx_answer(NULL, 0), &done), OUTCALL_OUTCOME_OK);
@@ -197,7 +197,7 @@ static void t_a_full_page_whose_last_row_has_a_bad_id_is_a_bad_answer(ctest_t *t
     static fx_row rows[D1_PARSE_EVENTS_PAGE];
     d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK);
     d1_done_page done;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     for (size_t place = 0; place < D1_PARSE_EVENTS_PAGE; place++) rows[place] = evening_row(place);
     rows[D1_PARSE_EVENTS_PAGE - 1].value[FX_COL_ID] = "\"not-an-id\"";
     CHECK_EQ_U64(test, parse_events(&arg, fx_answer(rows, D1_PARSE_EVENTS_PAGE), &done), OUTCALL_OUTCOME_BAD_ANSWER);
@@ -208,15 +208,15 @@ static void t_truncated_json_after_two_rows_keeps_their_puts_and_no_final_gap(ct
     static fx_row rows[2];
     d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK);
     d1_done_page done;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     rows[0] = evening_row(1);
     rows[1] = evening_row(2);
     fx_doc_start();
     fx_open_rows();
     fx_put_row(&rows[0]);
     fx_put_row(&rows[1]);
-    fx_put(",{\"id\":\"e1e1e1e1-2222");
-    CHECK_EQ_U64(test, parse_events(&arg, fx_doc(), &done), OUTCALL_OUTCOME_BAD_ANSWER);
+    d1_parse_fx_put(",{\"id\":\"e1e1e1e1-2222");
+    CHECK_EQ_U64(test, parse_events(&arg, d1_parse_fx_doc(), &done), OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, bench_total(), BRANDS + 2 * PER_ROW + 1);
     CHECK(test, row_records_at(BRANDS + PER_ROW, 2, fx_numbered_id(prefix, 1)));
 }

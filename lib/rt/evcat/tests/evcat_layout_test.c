@@ -41,35 +41,35 @@ static uint32_t two_words(uint32_t first, uint32_t second, uint32_t tail_bytes) 
 
 static void t_valid_for_each_tail_form(ctest_t *test) {
     counts_added added = {.ticket = 1, .total = 9, .counter = 2};
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, payload, counts_add_payload(5, 5)), EVCAT_VALID);
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, payload, counts_add_payload(0, 0)), EVCAT_VALID);
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, payload, counts_add_payload(32, 32)), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, payload, counts_add_payload(5, 5)), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, payload, counts_add_payload(0, 0)), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, payload, counts_add_payload(32, 32)), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_layout(&probe_nested_entry, payload, probe_payload(2, 2)), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_layout(&probe_nested_entry, payload, probe_payload(0, 0)), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_layout(&probe_nested_entry, payload, probe_payload(8, 8)), EVCAT_VALID);
-    CHECK_EQ_I64(test, evcat_layout(&counts_added_entry, (const unsigned char *)&added, sizeof added), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_added_entry, (const unsigned char *)&added, sizeof added), EVCAT_VALID);
 }
 
 static void t_short_below_fixed_or_without_entry_or_bytes(ctest_t *test) {
     uint32_t len = counts_add_payload(0, 0);
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, payload, len - 1), EVCAT_SHORT);
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, payload, 0), EVCAT_SHORT);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, payload, len - 1), EVCAT_SHORT);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, payload, 0), EVCAT_SHORT);
     CHECK_EQ_I64(test, evcat_layout(NULL, payload, len), EVCAT_SHORT);
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, NULL, len), EVCAT_SHORT);
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, NULL, 0), EVCAT_SHORT);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, NULL, len), EVCAT_SHORT);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, NULL, 0), EVCAT_SHORT);
 }
 
 static void t_long_past_fixed_plus_tail(ctest_t *test) {
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, payload, counts_add_payload(33, 33)), EVCAT_LONG);
-    CHECK_EQ_I64(test, evcat_layout(&counts_added_entry, payload, 25), EVCAT_LONG);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, payload, counts_add_payload(33, 33)), EVCAT_LONG);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_added_entry, payload, 25), EVCAT_LONG);
     CHECK_EQ_I64(test, evcat_layout(&probe_nested_entry, payload, probe_payload(9, 9)), EVCAT_LONG);
-    CHECK_EQ_I64(test, evcat_layout(&counts_added_entry, payload, UINT32_MAX), EVCAT_LONG);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_added_entry, payload, UINT32_MAX), EVCAT_LONG);
 }
 
 static void t_not_zero_in_reserved_fixed_field(ctest_t *test) {
     uint32_t len = counts_add_payload(1, 1);
     payload[offsetof(counts_add, reserved) + 5] = 1;
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, payload, len), EVCAT_NOT_ZERO);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, payload, len), EVCAT_NOT_ZERO);
     len = probe_payload(1, 1);
     payload[offsetof(probe_nested, call.reserved) + 1] = 0x80;
     CHECK_EQ_I64(test, evcat_layout(&probe_nested_entry, payload, len), EVCAT_NOT_ZERO);
@@ -85,9 +85,9 @@ static void t_not_zero_in_reserved_record_field(ctest_t *test) {
 }
 
 static void t_tail_mismatch_for_text_parts(ctest_t *test) {
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, payload, counts_add_payload(6, 5)), EVCAT_TAIL_MISMATCH);
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, payload, counts_add_payload(4, 5)), EVCAT_TAIL_MISMATCH);
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, payload, counts_add_payload(0, 1)), EVCAT_TAIL_MISMATCH);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, payload, counts_add_payload(6, 5)), EVCAT_TAIL_MISMATCH);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, payload, counts_add_payload(4, 5)), EVCAT_TAIL_MISMATCH);
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, payload, counts_add_payload(0, 1)), EVCAT_TAIL_MISMATCH);
     CHECK_EQ_I64(test, evcat_layout(kit_wrap_parts_entry(), payload, two_words(3, 4, 7)), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_layout(kit_wrap_parts_entry(), payload, two_words(3, 4, 8)), EVCAT_TAIL_MISMATCH);
     CHECK_EQ_I64(test, evcat_layout(kit_wrap_parts_entry(), payload, two_words(3, 5, 7)), EVCAT_TAIL_MISMATCH);
@@ -122,8 +122,8 @@ static void t_wrap_count_times_size_past_two_to_the_32(ctest_t *test) {
 
 static void t_layout_ignores_ranges(ctest_t *test) {
     counts_add event = {.ticket = 1, .counter = 0, .amount = INT32_MIN};
-    CHECK_EQ_I64(test, evcat_layout(&counts_add_entry, (const unsigned char *)&event, sizeof event), EVCAT_VALID);
-    CHECK_EQ_I64(test, evcat_values(&counts_add_entry, (const unsigned char *)&event, sizeof event),
+    CHECK_EQ_I64(test, evcat_layout(&evcat_counts_add_entry, (const unsigned char *)&event, sizeof event), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&evcat_counts_add_entry, (const unsigned char *)&event, sizeof event),
                  EVCAT_OUT_OF_RANGE);
 }
 

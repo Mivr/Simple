@@ -22,7 +22,7 @@ static resv_request request_of(unsigned resv, uint8_t kind, uint8_t fields) {
 
 resv_request bench_update(unsigned resv, uint8_t fields, const char *table, uint8_t party) {
     resv_request request = request_of(resv, RESERVATIONS_KIND_UPDATE, fields);
-    if ((fields & RESERVATIONS_CHANGE_TABLE) != 0) bench_table(request.table, table);
+    if ((fields & RESERVATIONS_CHANGE_TABLE) != 0) resv_bench_table(request.table, table);
     if ((fields & RESERVATIONS_CHANGE_PARTY) != 0) request.party = party;
     return request;
 }
@@ -37,10 +37,10 @@ resv_request bench_reinstate(unsigned resv) {
     return request_of(resv, RESERVATIONS_KIND_REINSTATE, RESERVATIONS_CHANGE_STATUS);
 }
 
-resv_request bench_book_request(unsigned event, const char *table, uint8_t party, uint8_t texts) {
+resv_request resv_bench_book_request(uint32_t event, const char *table, uint8_t party, uint8_t texts) {
     resv_request request = request_of(0, RESERVATIONS_KIND_BOOK, RESERVATIONS_CHANGE_FIELDS_ALL);
     bench_event_id(request.event, event);
-    bench_table(request.table, table);
+    resv_bench_table(request.table, table);
     request.party = party;
     request.arrival_min = 1290;
     request.texts = texts;
@@ -92,15 +92,15 @@ evtest_rc bench_fold_requested(const resv_request *request, const bench_texts *t
 
 uint32_t bench_ask(const resv_request *request, const bench_texts *texts) {
     resv_request made = *request;
-    made.change = bench_book()->last_change + 1u;
+    made.change = resv_bench_book()->last_change + 1u;
     if (made.kind == RESERVATIONS_KIND_BOOK) bench_id(made.resv, BENCH_BOOKING_BASE + made.change);
-    if (made.kind != RESERVATIONS_KIND_BOOK && resv_view(bench_book(), made.resv, &view_row)) {
+    if (made.kind != RESERVATIONS_KIND_BOOK && resv_view(resv_bench_book(), made.resv, &view_row)) {
         memcpy(made.event, view_row.core.event, sizeof made.event);
     }
     return bench_fold_requested(&made, texts, false) == EVTEST_OK ? made.change : 0;
 }
 
-reservations_outcome bench_result(uint32_t change, const char *reason) {
+reservations_outcome resv_bench_result(uint32_t change, const char *reason) {
     reservations_outcome outcome;
     memset(&outcome, 0, sizeof outcome);
     outcome.change = change;
@@ -109,16 +109,16 @@ reservations_outcome bench_result(uint32_t change, const char *reason) {
 }
 
 uint32_t bench_apply(uint32_t change) {
-    reservations_outcome outcome = bench_result(change, NULL);
+    reservations_outcome outcome = resv_bench_result(change, NULL);
     return bench_send(RESERVATIONS_APPLY, &outcome, sizeof outcome);
 }
 
 uint32_t bench_fail(uint32_t change, const char *reason) {
-    reservations_outcome outcome = bench_result(change, reason);
+    reservations_outcome outcome = resv_bench_result(change, reason);
     return bench_send(RESERVATIONS_FAIL, &outcome, sizeof outcome);
 }
 
-uint32_t bench_tick(void) {
+uint32_t resv_bench_tick(void) {
     clock_tick tick = {.missed = 0, .reserved = 0};
     return bench_send(RESERVATIONS_CLOCK_TICK, &tick, sizeof tick);
 }
@@ -127,23 +127,23 @@ const resv_record *bench_mirror(unsigned resv) {
     uint8_t identity[16];
     bench_id(identity, resv);
     for (size_t index = 0; index < RESV_RECORDS_CAP; index++) {
-        const resv_record *record = &bench_book()->records[index];
+        const resv_record *record = &resv_bench_book()->records[index];
         if (record->flags != 0 && memcmp(record->core.reservation, identity, 16) == 0) return record;
     }
     return NULL;
 }
 
-const resv_view_row *bench_view(unsigned resv) {
+const resv_view_row *resv_bench_view(uint32_t resv) {
     uint8_t identity[16];
     bench_id(identity, resv);
-    if (!resv_view(bench_book(), identity, &view_row)) memset(&view_row, 0, sizeof view_row);
+    if (!resv_view(resv_bench_book(), identity, &view_row)) memset(&view_row, 0, sizeof view_row);
     return &view_row;
 }
 
 core_str_t bench_text(unsigned resv, uint8_t field) {
     uint8_t identity[16];
     bench_id(identity, resv);
-    return resv_view_text(bench_book(), identity, field);
+    return resv_view_text(resv_bench_book(), identity, field);
 }
 
 bool bench_str_is(core_str_t text, const char *expected) {
@@ -151,7 +151,7 @@ bool bench_str_is(core_str_t text, const char *expected) {
     return text.len == length && (length == 0 || memcmp(text.ptr, expected, length) == 0);
 }
 
-const char *bench_fill(size_t count, char letter) {
+const char *resv_bench_fill(size_t count, char letter) {
     char *buffer = fill_buffers[fill_turn++ % 2];
     if (count > BENCH_TEXT_MAX) count = BENCH_TEXT_MAX;
     memset(buffer, letter, count);

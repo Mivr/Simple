@@ -44,7 +44,7 @@ const unsigned char *kit_cells(void) {
     return kit_tail;
 }
 
-bool kit_same(kit_writer model, kit_writer library, const kit_input *input) {
+bool words_kit_same(kit_writer model, kit_writer library, const kit_input *input) {
     model(kit_begin(), input);
     strncpy(kit_first, kit_end(), sizeof kit_first - 1);
     library(kit_begin(), input);
@@ -115,7 +115,7 @@ size_t kit_differ(kit_writer model, kit_writer library, const int64_t *numbers, 
     kit_input input = {0};
     for (size_t index = 0; index < count; index++) {
         input.number = numbers[index];
-        differing += kit_same(model, library, &input) ? 0u : 1u;
+        differing += words_kit_same(model, library, &input) ? 0u : 1u;
     }
     return differing;
 }

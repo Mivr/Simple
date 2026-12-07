@@ -81,7 +81,7 @@ static evplan_ref ref_table[TABLE_REFS];
 static evplan_instance instance_table[TABLE_INSTANCES];
 static kit_storage storage_area;
 
-const evplan *kit_plan(const kit_shape *shape) {
+const evplan *evinbox_kit_plan(const kit_shape *shape) {
     evplan_args args = {.mode = EVWIRE_STRICT};
     memset(&plan, 0, sizeof plan);
     entries[2].tail_max_bytes = shape->text_max;
@@ -105,7 +105,7 @@ kit_storage *kit_storage_open(uint32_t used_bytes) {
     return &storage_area;
 }
 
-bool kit_guards_hold(const kit_storage *storage, uint32_t used_bytes) {
+bool evinbox_kit_guards_hold(const kit_storage *storage, uint32_t used_bytes) {
     for (uint32_t index = 0; index < KIT_STORAGE_GUARD; index++) {
         if (storage->before[index] != KIT_GUARD_BYTE || storage->after[index] != KIT_GUARD_BYTE) return false;
     }
@@ -143,8 +143,8 @@ evinbox_rc kit_push_tick(evinbox *inbox, uint32_t value) {
     return evinbox_push(inbox, &entry);
 }
 
-bool kit_open(evinbox *inbox, kit_storage *storage, const kit_shape *shape) {
-    const evplan *built = kit_plan(shape);
+bool evinbox_kit_open(evinbox *inbox, kit_storage *storage, const kit_shape *shape) {
+    const evplan *built = evinbox_kit_plan(shape);
     return built != NULL && evinbox_init(inbox, built, 0, storage->bytes);
 }
 
@@ -169,7 +169,7 @@ bool kit_unchanged(const evinbox *inbox) {
     return memcmp(&saved_inbox, inbox, sizeof saved_inbox) == 0 && memcmp(saved_bytes, inbox->bytes, inbox->cap) == 0;
 }
 
-bool kit_all_zero(const unsigned char *bytes, uint32_t length) {
+bool evinbox_kit_all_zero(const unsigned char *bytes, uint32_t length) {
     for (uint32_t index = 0; index < length; index++) {
         if (bytes[index] != 0) return false;
     }

@@ -14,7 +14,7 @@ static void fresh(void) {
 }
 
 static bool pick_with(const icash_sync_world *world, uint32_t step_s) {
-    icash_sync_clock clock = {.now_utc = bench_now(), .step_s = step_s};
+    icash_sync_clock clock = {.now_utc = icash_sync_bench_now(), .step_s = step_s};
     memset(&chosen, 0, sizeof chosen);
     memset(&picked, 0, sizeof picked);
     if (!icash_sync_pick(&image, world, &clock, &chosen)) return false;
@@ -23,7 +23,7 @@ static bool pick_with(const icash_sync_world *world, uint32_t step_s) {
 }
 
 static bool pick_after(uint32_t step_s) {
-    icash_sync_world world = {.money = bench_money(), .venue = bench_venue()};
+    icash_sync_world world = {.money = bench_money(), .venue = icash_sync_bench_venue()};
     return pick_with(&world, step_s);
 }
 
@@ -160,13 +160,13 @@ static void t_no_push_runs_inside_a_pull(ctest_t *test) {
 static void t_calls_start_only_in_ticks_of_known_time(ctest_t *test) {
     CHECK(test, bench_reset());
     fresh();
-    bench_at(0);
+    icash_sync_bench_at(0);
     CHECK(test, !pick_after(1));
-    bench_at(-5);
+    icash_sync_bench_at(-5);
     CHECK(test, !pick_after(1));
-    bench_at(BENCH_EVENING - 6);
+    icash_sync_bench_at(BENCH_EVENING - 6);
     CHECK(test, pick_after(1));
-    bench_at(BENCH_EVENING + 1);
+    icash_sync_bench_at(BENCH_EVENING + 1);
     CHECK(test, pick_after(1));
 }
 
@@ -194,7 +194,7 @@ static void t_a_missing_configuration_is_tried_again_after_fifteen_min(ctest_t *
     image.left_s[ICASH_SYNC_COUNT_CONFIG] = ICASH_SYNC_CONFIG_RETRY_S;
     CHECK(test, !pick_after(ICASH_SYNC_CONFIG_RETRY_S - 1));
     CHECK(test, pick_after(ICASH_SYNC_CONFIG_RETRY_S));
-    CHECK(test, bench_preset(&image) && bench_run_wanted(SYNC_ADAPTER_ICASH));
+    CHECK(test, bench_preset(&image) && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     image = *bench_sync();
     CHECK(test, pick_after(1));
 }
@@ -212,9 +212,9 @@ static void t_details_wait_for_a_pause_and_the_hourly_budget(ctest_t *test) {
     CHECK_EQ_U64(test, op_after(1), ICASH_OP_RECEIPT);
     image.detail_calls = ICASH_SYNC_DETAIL_BUDGET;
     CHECK_EQ_U64(test, op_after(1), ICASH_SYNC_OPERATION_NONE);
-    bench_at(BENCH_EVENING - 100 + ICASH_SYNC_DETAIL_WINDOW_S - 1);
+    icash_sync_bench_at(BENCH_EVENING - 100 + ICASH_SYNC_DETAIL_WINDOW_S - 1);
     CHECK_EQ_U64(test, op_after(1), ICASH_SYNC_OPERATION_NONE);
-    bench_at(BENCH_EVENING - 100 + ICASH_SYNC_DETAIL_WINDOW_S);
+    icash_sync_bench_at(BENCH_EVENING - 100 + ICASH_SYNC_DETAIL_WINDOW_S);
     CHECK_EQ_U64(test, op_after(1), ICASH_OP_RECEIPT);
 }
 
@@ -229,7 +229,7 @@ static void t_the_catalog_is_pulled_every_ten_minutes(ctest_t *test) {
 
 static void t_receipts_are_read_every_fifteen_minutes_on_a_quiet_day(ctest_t *test) {
     CHECK(test, bench_reset());
-    bench_at(BENCH_NOON);
+    icash_sync_bench_at(BENCH_NOON);
     fresh();
     quiet();
     image.left_s[ICASH_SYNC_COUNT_PASS_RUNNING] = ICASH_SYNC_RECEIPTS_RUNNING_S;
@@ -241,8 +241,8 @@ static void t_receipts_are_read_every_fifteen_minutes_on_a_quiet_day(ctest_t *te
 
 static void t_receipts_are_read_every_two_minutes_on_a_running_night(ctest_t *test) {
     CHECK(test, bench_reset());
-    CHECK(test, bench_cal_event(1, BENCH_EVENING, BENCH_EVENING + 6 * 3600, BENCH_CAL_PUBLISHED));
-    bench_at(BENCH_EVENING + 1);
+    CHECK(test, icash_sync_bench_cal_event(1, BENCH_EVENING, BENCH_EVENING + 6 * 3600, BENCH_CAL_PUBLISHED));
+    icash_sync_bench_at(BENCH_EVENING + 1);
     fresh();
     quiet();
     image.left_s[ICASH_SYNC_COUNT_PASS_RUNNING] = ICASH_SYNC_RECEIPTS_RUNNING_S;
@@ -302,7 +302,7 @@ static void t_the_side_passes_read_the_last_day_and_the_open_list(ctest_t *test)
 static void t_null_arguments(ctest_t *test) {
     icash_sync_world blind = {.money = NULL, .venue = NULL};
     icash_sync_clock clock = {.now_utc = BENCH_EVENING, .step_s = 1};
-    icash_sync_world world = {.money = bench_money(), .venue = bench_venue()};
+    icash_sync_world world = {.money = bench_money(), .venue = icash_sync_bench_venue()};
     CHECK(test, bench_reset() && bench_pos_change(BENCH_CHANGE, BENCH_REV, BENCH_KEY, POS_CHANGE_ADD));
     fresh();
     image.pulled = 1;

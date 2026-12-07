@@ -9,7 +9,7 @@ enum { TOTAL = 3000, PART = 1000 };
 
 static net_conn *waiting_client(ctest_t *test) {
     net_conn *conn;
-    kit_reset();
+    socket_kit_reset();
     CHECK(test, kit_start());
     conn = kit_client_plan('S', 0);
     CHECK_EQ_U64(test, kit_turns(1), 1);
@@ -63,7 +63,7 @@ static void send_raw(uint64_t conn, uint32_t bytes, uint32_t len, const unsigned
     memset(record, 'q', sizeof record);
     memcpy(record, &part, sizeof part);
     if (patch != NULL) memcpy(record + 20, patch, 4);
-    (void)kit_deliver(KIND_SEND, false, record, len);
+    (void)socket_kit_deliver(KIND_SEND, false, record, len);
 }
 
 static void a_part_whose_fields_do_not_hold_is_ignored(ctest_t *test) {
@@ -76,7 +76,7 @@ static void a_part_whose_fields_do_not_hold_is_ignored(ctest_t *test) {
     send_raw(kit_conn_of(1), 10, HTTP_SEND_BYTES + 10u, last_two);
     send_raw(kit_conn_of(1), 10, HTTP_SEND_BYTES + 10u, reserved_set);
     send_raw(kit_conn_of(1) + ((uint64_t)1 << 32), 10, HTTP_SEND_BYTES + 10u, NULL);
-    CHECK(test, kit_deliver(KIND_SEND, false, NULL, HTTP_SEND_BYTES + 10u));
+    CHECK(test, socket_kit_deliver(KIND_SEND, false, NULL, HTTP_SEND_BYTES + 10u));
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK_EQ_U64(test, conn->out_len, 0);
     CHECK(test, !conn->closed);
@@ -91,7 +91,7 @@ static void a_part_for_a_conn_with_no_slot_is_dropped_and_counted(ctest_t *test)
     CHECK(test, kit_send_part(kit_conn_of(9), (kit_span){0, PART, PART}, 0));
     CHECK(test, kit_send_part(kit_conn_of(9), (kit_span){0, PART, PART}, 1));
     CHECK(test, kit_send_part(kit_conn_of(9) + ((uint64_t)1 << 32), (kit_span){0, PART, PART}, 1));
-    CHECK(test, kit_run());
+    CHECK(test, socket_kit_run());
     CHECK_EQ_U64(test, kit_front.closed, 0);
     CHECK_EQ_U64(test, kit_front.closed_of[9], 0);
     CHECK_EQ_U64(test, kit_sock.dropped, 2);
@@ -122,7 +122,7 @@ static void a_part_after_last_pushes_no_second_notice(ctest_t *test) {
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){PART, 0, PART}, 0));
     CHECK_EQ_U64(test, kit_turns(3), 3);
-    CHECK(test, kit_run());
+    CHECK(test, socket_kit_run());
     CHECK_EQ_U64(test, kit_front.closed, 1);
     CHECK_EQ_U64(test, kit_front.closed_of[1], 1);
     CHECK_EQ_U64(test, kit_front.reason_of[1], HTTP_CLOSED_SENT);
@@ -133,7 +133,7 @@ static void a_part_after_last_pushes_no_second_notice(ctest_t *test) {
 
 static void a_part_for_a_closed_conn_is_counted(ctest_t *test) {
     net_conn *conn = waiting_client(test);
-    net_reset_at(conn, kit_now());
+    net_reset_at(conn, socket_kit_now());
     CHECK_EQ_U64(test, kit_turns(2), 2);
     CHECK(test, conn->closed);
     CHECK_EQ_U64(test, kit_front.reason_of[1], HTTP_CLOSED_PEER_GONE);
@@ -141,7 +141,7 @@ static void a_part_for_a_closed_conn_is_counted(ctest_t *test) {
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
     CHECK(test, kit_send_again(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
     CHECK_EQ_U64(test, kit_turns(2), 2);
-    CHECK(test, kit_run());
+    CHECK(test, socket_kit_run());
     CHECK_EQ_U64(test, kit_front.closed, 1);
     CHECK_EQ_U64(test, kit_front.closed_of[1], 1);
     CHECK_EQ_U64(test, kit_sock.dropped, 2);
@@ -155,13 +155,13 @@ static void the_count_of_dropped_parts_stops_at_its_limit(ctest_t *test) {
     CHECK_EQ_U64(test, kit_sock.dropped, UINT32_MAX);
     CHECK(test, kit_send_part(kit_conn_of(7), (kit_span){0, PART, PART}, 1));
     CHECK_EQ_U64(test, kit_sock.dropped, UINT32_MAX);
-    CHECK(test, kit_run());
+    CHECK(test, socket_kit_run());
     CHECK_EQ_U64(test, kit_front.closed, 0);
 }
 
 static void a_client_that_never_reads_is_closed_after_ten_seconds(ctest_t *test) {
     net_conn *conn = waiting_client(test);
-    uint64_t sent_at = kit_now();
+    uint64_t sent_at = socket_kit_now();
     conn->window = 100;
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
     for (uint32_t turn = 0; turn < 40 && !conn->closed; turn++) (void)kit_turn();
@@ -174,13 +174,13 @@ static void a_client_that_never_reads_is_closed_after_ten_seconds(ctest_t *test)
 
 static void a_slow_client_and_parts_beyond_the_buffer_fail_after_ten_seconds(ctest_t *test) {
     net_conn *conn = waiting_client(test);
-    uint64_t sent_at = kit_now();
+    uint64_t sent_at = socket_kit_now();
     conn->window = 100;
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, 0, HTTP_SEND_TAIL_MAX}, 0));
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){HTTP_SEND_TAIL_MAX, 0, HTTP_SEND_TAIL_MAX}, 1));
     CHECK(test, conn->closed);
     CHECK_EQ_U64(test, conn->closed_ms - sent_at, SOCK_SEND_MS);
-    CHECK(test, kit_run());
+    CHECK(test, socket_kit_run());
     CHECK_EQ_U64(test, kit_front.reason_of[1], HTTP_CLOSED_SEND_FAILED);
     CHECK_EQ_U64(test, kit_front.sent_of[1], 100);
 }
@@ -188,7 +188,7 @@ static void a_slow_client_and_parts_beyond_the_buffer_fail_after_ten_seconds(cte
 static void a_reset_in_the_middle_of_the_reply_is_send_failed(ctest_t *test) {
     net_conn *conn = waiting_client(test);
     conn->window = 100;
-    net_reset_at(conn, kit_now() + 3000);
+    net_reset_at(conn, socket_kit_now() + 3000);
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){0, PART, PART}, 1));
     for (uint32_t turn = 0; turn < 20 && !conn->closed; turn++) (void)kit_turn();
     CHECK_EQ_U64(test, conn->out_len, 100);
@@ -199,7 +199,7 @@ static void a_reset_in_the_middle_of_the_reply_is_send_failed(ctest_t *test) {
 static void a_reset_before_the_answer_is_peer_gone_and_a_half_close_is_not(ctest_t *test) {
     net_conn *gone = waiting_client(test);
     net_conn *half = kit_client_plan('S', 0);
-    net_reset_at(gone, kit_now());
+    net_reset_at(gone, socket_kit_now());
     net_end(half);
     CHECK_EQ_U64(test, kit_turns(3), 3);
     CHECK(test, gone->closed && !half->closed);
@@ -224,7 +224,7 @@ static void no_last_part_within_110_seconds_is_timeout(ctest_t *test) {
 
 static void plans_through_the_host_close_as_their_parts_say(ctest_t *test) {
     net_conn *conns[2];
-    kit_reset();
+    socket_kit_reset();
     CHECK(test, kit_start());
     conns[0] = kit_client_plan('Z', 500);
     conns[1] = kit_client_plan('N', 500);

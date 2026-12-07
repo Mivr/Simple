@@ -11,13 +11,13 @@ enum { BENCH_SYSTEM = 2, BENCH_SLOT = 5, BENCH_TOOL = 7, BENCH_NO_KIND = 0xFFFF 
 
 static const int64_t BENCH_TIME_US = 1796400000000000;
 
-bool bench_open(void);
-evtest_kit *bench_kit(void);
-books_suggest bench_request(const rules_range *range, uint32_t offset);
+bool rules_bench_open(void);
+evtest_kit *rules_bench_kit(void);
+books_suggest rules_bench_request(const rules_range *range, uint32_t offset);
 evtest_rc bench_suggest(const books_suggest *request);
-uint32_t bench_outputs(void);
-uint16_t bench_kind(uint32_t index);
-books_answered bench_answer(void);
-bool bench_direct(const books_suggest *request, uint32_t read_count, books_answered *answered);
+uint32_t rules_bench_outputs(void);
+uint16_t rules_bench_kind(uint32_t index);
+books_answered rules_bench_answer(void);
+bool rules_bench_direct(const books_suggest *request, uint32_t read_count, books_answered *answered);
 
 #endif

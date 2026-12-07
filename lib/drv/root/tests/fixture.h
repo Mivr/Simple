@@ -70,7 +70,7 @@ extern fx_state fx_front;
 extern fx_state fx_initial;
 extern simclock_t fx_clock;
 extern simfs_t fx_data_fs;
-extern simfs_t fx_blob_fs;
+extern simfs_t drv_root_fx_blob_fs;
 extern simfs_t fx_secret_fs;
 extern uint32_t fx_requests;
 extern uint32_t fx_exchanges;

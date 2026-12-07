@@ -8,7 +8,7 @@
 static fixture_note note = {.value = 77};
 
 static bool open_quiet(void) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.tick_count = 0;
     return fx_open();
 }
@@ -52,7 +52,7 @@ static void t_an_outlet_with_no_binding_is_dropped_and_the_host_stays_open(ctest
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
     CHECK_EQ_U64(test, fake_drivers[0].seen_count, 0);
     CHECK_EQ_U64(test, fake_drivers[1].seen_count, 0);
-    CHECK(test, evhost_is_open(&fx_host));
+    CHECK(test, evhost_is_open(&loop_fx_host));
     CHECK(test, deliver(TOCK, TOCK_LOST, 100, false));
     CHECK(test, deliver(ECHO, TOCK_LEFT, 100, false));
     CHECK_EQ_U64(test, take_log_count, 0);
@@ -66,7 +66,7 @@ static void t_a_refused_step_reaches_the_driver_bound_with_kind_zero(ctest_t *te
     CHECK_EQ_U64(test, fake_count(&fake_drivers[1], TOCK, EV_KIND_STEP_REFUSED), 1);
     CHECK_EQ_U64(test, fake_drivers[1].seen_count, 1);
     CHECK_EQ_U64(test, fake_drivers[0].seen_count, 0);
-    CHECK(test, evhost_is_open(&fx_host));
+    CHECK(test, evhost_is_open(&loop_fx_host));
 }
 
 static void t_a_driver_that_refuses_a_delivery_closes_the_host(ctest_t *test) {
@@ -75,14 +75,14 @@ static void t_a_driver_that_refuses_a_delivery_closes_the_host(ctest_t *test) {
     fake_script(&fake_drivers[0], TOCK, ACT_RIGHT, 1);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_HOST);
     CHECK_EQ_I64(test, fx_loop.host_rc, EVHOST_OUTLET);
-    CHECK(test, !evhost_is_open(&fx_host));
+    CHECK(test, !evhost_is_open(&loop_fx_host));
     CHECK(test, fx_loop.stopped);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_HOST);
     CHECK_EQ_U64(test, turn_log_count, 2);
 }
 
 static void t_every_driver_bound_to_one_kind_takes_it_in_binding_order(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.tick_count = 0;
     fx_settings.bindings[0] = (drv_binding){.system = TOCK, .kind = TOCK_LEFT, .driver = 1};
     fx_settings.bindings[fx_settings.binding_count++] = (drv_binding){.system = TOCK, .kind = TOCK_LEFT, .driver = 0};
@@ -94,7 +94,7 @@ static void t_every_driver_bound_to_one_kind_takes_it_in_binding_order(ctest_t *
 }
 
 static void t_the_first_take_that_refuses_ends_the_delivery(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.tick_count = 0;
     fx_settings.bindings[fx_settings.binding_count++] = (drv_binding){.system = TOCK, .kind = TOCK_LEFT, .driver = 1};
     CHECK(test, fx_open());

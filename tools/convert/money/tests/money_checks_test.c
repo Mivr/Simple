@@ -46,9 +46,9 @@ static void t_a_version_other_than_one_is_unmapped(ctest_t *test) {
     old_forecast_night_id_t old = {NIGHT, 0};
     kit_old record = {OLD_FORECAST_CLEARED, 2, 0, &old, sizeof old};
     convert_report report;
-    CHECK(test, kit_reset());
-    kit_log_raw(&record);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_UNMAPPED);
+    CHECK(test, convert_money_kit_reset());
+    convert_money_kit_log_raw(&record);
+    CHECK_EQ_I64(test, convert_money_kit_convert(&report), CONVERT_UNMAPPED);
 }
 
 static void t_bytes_past_the_old_payload_stop(ctest_t *test) {
@@ -57,9 +57,9 @@ static void t_bytes_past_the_old_payload_stop(ctest_t *test) {
     convert_report report;
     memcpy(payload, &old, sizeof old);
     payload[sizeof old] = 1;
-    CHECK(test, kit_reset());
-    kit_log(OLD_FORECAST_CLEARED, 0, payload, sizeof payload);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
+    CHECK(test, convert_money_kit_reset());
+    convert_money_kit_log(OLD_FORECAST_CLEARED, 0, payload, sizeof payload);
+    CHECK_EQ_I64(test, convert_money_kit_convert(&report), CONVERT_MAPPING);
 }
 
 static void log_entry(uint32_t entry, uint32_t counterparty, uint32_t note) {
@@ -75,7 +75,7 @@ static void log_entry(uint32_t entry, uint32_t counterparty, uint32_t note) {
     old.category = 2;
     old.note_len = (uint16_t)note;
     memcpy(old.counterparty, text_of(counterparty, 'A'), counterparty);
-    kit_log(OLD_LEDGER_ENTRY_ADDED, entry, &old, sizeof old);
+    convert_money_kit_log(OLD_LEDGER_ENTRY_ADDED, entry, &old, sizeof old);
     text.text = text_of(note, 'a');
     if (note > 0) kit_log_text(&text);
 }
@@ -90,18 +90,18 @@ static uint32_t fill_ledger_pool(void) {
 
 static void t_the_ledger_pool_fits_to_its_last_byte(ctest_t *test) {
     convert_report report;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_money_kit_reset());
     (void)fill_ledger_pool();
-    CHECK_EQ_I64(test, kit_direct_convert(&report), CONVERT_OK);
-    CHECK_EQ_U64(test, kit_money.ledger.ledger.pool_used, LEDGER_SHARED_TEXT_POOL);
-    CHECK_EQ_U64(test, kit_money.ledger.ledger.n_texts_refused, 0);
+    CHECK_EQ_I64(test, convert_money_kit_direct_convert(&report), CONVERT_OK);
+    CHECK_EQ_U64(test, convert_money_kit_money.ledger.ledger.pool_used, LEDGER_SHARED_TEXT_POOL);
+    CHECK_EQ_U64(test, convert_money_kit_money.ledger.ledger.n_texts_refused, 0);
 }
 
 static void t_a_ledger_text_past_the_pool_stops(ctest_t *test) {
     convert_report report;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_money_kit_reset());
     log_entry(fill_ledger_pool(), 2, 0);
-    CHECK_EQ_I64(test, kit_direct_convert(&report), CONVERT_MAPPING);
+    CHECK_EQ_I64(test, convert_money_kit_direct_convert(&report), CONVERT_MAPPING);
     CHECK_EQ_U64(test, report.kind, MONEY_LEDGER_ENTRY_ADDED);
     CHECK_EQ_STR(test, report.field, "ledger_pool_bytes");
     CHECK(test, report.in_tail);
@@ -120,7 +120,7 @@ static void log_request(uint32_t request, uint32_t reason, bool parts_later) {
     old.reason_len = (uint16_t)reason;
     old.iban_len = sizeof IBAN - 1u;
     memcpy(old.iban, IBAN, sizeof IBAN - 1u);
-    kit_log(OLD_PAYREQ_ADDED, request * 2u, &old, sizeof old);
+    convert_money_kit_log(OLD_PAYREQ_ADDED, request * 2u, &old, sizeof old);
     text.text = text_of(reason, 'k');
     if (parts_later) text.corr = request * 2u + 1u;
     kit_log_text(&text);
@@ -135,18 +135,18 @@ static uint32_t fill_reasons(uint32_t pool, bool parts_later) {
 
 static void t_the_reason_pool_fits_to_its_last_byte(ctest_t *test) {
     convert_report report;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_money_kit_reset());
     (void)fill_reasons(MONEY_BANK_REASON_POOL_BYTES, false);
-    CHECK_EQ_I64(test, kit_direct_convert(&report), CONVERT_OK);
-    CHECK_EQ_U64(test, kit_money.bank.bank.reasons_used, MONEY_BANK_REASON_POOL_BYTES);
-    CHECK_EQ_U64(test, kit_money.bank.bank.n_reason_refused, 0);
+    CHECK_EQ_I64(test, convert_money_kit_direct_convert(&report), CONVERT_OK);
+    CHECK_EQ_U64(test, convert_money_kit_money.bank.bank.reasons_used, MONEY_BANK_REASON_POOL_BYTES);
+    CHECK_EQ_U64(test, convert_money_kit_money.bank.bank.n_reason_refused, 0);
 }
 
 static void t_a_reason_past_the_pool_stops(ctest_t *test) {
     convert_report report;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_money_kit_reset());
     log_request(fill_reasons(MONEY_BANK_REASON_POOL_BYTES, false), 1, false);
-    CHECK_EQ_I64(test, kit_direct_convert(&report), CONVERT_MAPPING);
+    CHECK_EQ_I64(test, convert_money_kit_direct_convert(&report), CONVERT_MAPPING);
     CHECK_EQ_U64(test, report.kind, BANK_PAYREQ_ADDED);
     CHECK_EQ_STR(test, report.field, "reason_pool_bytes");
     CHECK_EQ_U64(test, report.value, MONEY_BANK_REASON_POOL_BYTES + 1u);
@@ -154,18 +154,18 @@ static void t_a_reason_past_the_pool_stops(ctest_t *test) {
 
 static void t_the_reason_set_pool_fits_to_its_last_byte(ctest_t *test) {
     convert_report report;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_money_kit_reset());
     (void)fill_reasons(PAYREQ_REASON_POOL_BYTES, true);
-    CHECK_EQ_I64(test, kit_direct_convert(&report), CONVERT_OK);
-    CHECK_EQ_U64(test, kit_money.reasons.reasons.used, PAYREQ_REASON_POOL_BYTES);
-    CHECK_EQ_U64(test, kit_money.reasons.reasons.n_refused, 0);
+    CHECK_EQ_I64(test, convert_money_kit_direct_convert(&report), CONVERT_OK);
+    CHECK_EQ_U64(test, convert_money_kit_money.reasons.reasons.used, PAYREQ_REASON_POOL_BYTES);
+    CHECK_EQ_U64(test, convert_money_kit_money.reasons.reasons.n_refused, 0);
 }
 
 static void t_a_reason_set_past_the_pool_stops(ctest_t *test) {
     convert_report report;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_money_kit_reset());
     log_request(fill_reasons(PAYREQ_REASON_POOL_BYTES, true), 1, true);
-    CHECK_EQ_I64(test, kit_direct_convert(&report), CONVERT_MAPPING);
+    CHECK_EQ_I64(test, convert_money_kit_direct_convert(&report), CONVERT_MAPPING);
     CHECK_EQ_U64(test, report.kind, BANK_PAYREQ_REASON_SET);
     CHECK_EQ_STR(test, report.field, "reason_set_pool_bytes");
     CHECK_EQ_U64(test, report.value, PAYREQ_REASON_POOL_BYTES + 1u);

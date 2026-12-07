@@ -19,7 +19,7 @@ static bool nothing_written(const lab_kit *kit, uint32_t used) {
 }
 
 static lab_kit *ready(uint16_t act) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_go order = {.act = act, .arg = 1, .script_bytes = 0, .reserved = 0};
     kit_go(kit, &order, NULL);
     kit->result = untouched_result();
@@ -46,7 +46,7 @@ static void t_unknown_system_and_unbuilt_plan_are_refused(ctest_t *test) {
     kit->input.system = 2;
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_ARG);
     CHECK(test, nothing_written(kit, 0));
-    kit = kit_open(&tight_application, EVWIRE_STRICT);
+    kit = evstep_kit_open(&tight_application, EVWIRE_STRICT);
     kit_act(kit, GO_DECLARED, 0);
     CHECK_EQ_I64(test, kit->built, EVPLAN_WIRING);
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_ARG);
@@ -211,7 +211,7 @@ static void t_out_of_range_value_is_refused_unless_stored(ctest_t *test) {
 static void t_input_larger_than_the_budget_allows_is_no_room(ctest_t *test) {
     static const unsigned char script[GO_SCRIPT_MAX] = {0};
     probe_go order = {.act = GO_QUIET, .arg = 0, .script_bytes = GO_SCRIPT_MAX, .reserved = 0};
-    lab_kit *kit = kit_open(&tight_application, EVWIRE_BENCH);
+    lab_kit *kit = evstep_kit_open(&tight_application, EVWIRE_BENCH);
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     kit_go(kit, &order, script);
     kit->result = untouched_result();

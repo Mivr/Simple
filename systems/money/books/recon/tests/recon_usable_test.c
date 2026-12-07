@@ -32,12 +32,12 @@ static void documents(void) {
     world_invoice(INVOICES_KIND_PROFORMA, 1000, WORLD_EUR);
     world_invoice(INVOICES_KIND_INVOICE, 0, WORLD_EUR);
     unread = world_invoice(INVOICES_KIND_INVOICE, 900, WORLD_EUR);
-    world_invoices()->records[unread - 1u].verdict = MONEY_INVOICES_VERDICT_NONE;
-    world_invoices()->records[unread - 1u].reader_state = INVOICES_NEW;
+    recon_world_invoices()->records[unread - 1u].verdict = MONEY_INVOICES_VERDICT_NONE;
+    recon_world_invoices()->records[unread - 1u].reader_state = INVOICES_NEW;
     world_invoice(INVOICES_KIND_INVOICE, 12000, WORLD_EUR);
-    world_request(5000, MONEY_BANK_REQUESTED);
-    world_request(12000, MONEY_BANK_PAID);
-    world_request(1000, MONEY_BANK_CANCELLED);
+    recon_world_request(5000, MONEY_BANK_REQUESTED);
+    recon_world_request(12000, MONEY_BANK_PAID);
+    recon_world_request(1000, MONEY_BANK_CANCELLED);
     world_link(LINKED, PAID);
 }
 
@@ -124,7 +124,7 @@ static void t_undocumented_and_card_income_signs(ctest_t *test) {
     books_recon_member_added purchase = world_reason(1, BOOKS_REASON_UNDOCUMENTED, -100);
     CHECK(test, world());
     CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_LINE, LINE_IN, 100), WORLD_ACCEPTED);
-    card.night = world_day("2026-10-07");
+    card.night = recon_world_day("2026-10-07");
     purchase.undocumented = BOOKS_UNDOCUMENTED_PURCHASE;
     CHECK_EQ_U64(test, world_add(&card), BOOKS_RECON_REJECT_SIGN);
     CHECK_EQ_U64(test, world_add(&purchase), BOOKS_RECON_REJECT_SIGN);

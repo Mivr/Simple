@@ -41,8 +41,8 @@ typedef struct model_expect {
     unsigned char payload[NOTIFY_ANSWERED_BYTES + MODEL_TEXT_CAP];
 } model_expect;
 
-void model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t model_json(const model_call *call, char *json, size_t capacity);
-void model_expect_of(const model_call *call, const call_request *prefix, uint32_t listed, model_expect *want);
+void notify_ask_model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]);
+uint32_t notify_ask_model_json(const model_call *call, char *json, size_t capacity);
+void notify_ask_model_expect_of(const model_call *call, const call_request *prefix, uint32_t listed, model_expect *want);
 
 #endif

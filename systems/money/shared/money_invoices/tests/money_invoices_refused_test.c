@@ -53,8 +53,8 @@ static evtest_rc step_rejection(uint32_t invoice) {
 }
 
 static void t_a_refused_step_still_copies_the_fact(ctest_t *test) {
-    CHECK(test, bench_open());
-    bench_refusing(true);
+    CHECK(test, money_invoices_bench_open());
+    money_invoices_bench_refusing(true);
     CHECK_EQ_I64(test, step_file(1), EVTEST_REFUSED);
     CHECK_EQ_U64(test, bench_slice()->n_records, 1);
     CHECK_EQ_U64(test, money_invoices_record_of(bench_slice(), 1)->reader_state, INVOICES_NEW);
@@ -63,82 +63,82 @@ static void t_a_refused_step_still_copies_the_fact(ctest_t *test) {
 }
 
 static void t_a_refused_reading_step_still_copies_the_fact(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, step_file(1), EVTEST_OK);
-    bench_refusing(true);
+    money_invoices_bench_refusing(true);
     CHECK_EQ_I64(test, step_reading(1), EVTEST_REFUSED);
     CHECK_EQ_U64(test, money_invoices_record_of(bench_slice(), 1)->reader_state, INVOICES_READ);
     CHECK(test, bench_is(money_invoices_text_of(bench_slice(), 1, INVOICES_FIELD_SUPPLIER), bench_supplier));
-    CHECK(test, bench_is(money_invoices_code(bench_slice(), 1, INVOICES_FIELD_IBAN), bench_iban));
+    CHECK(test, bench_is(money_invoices_code(bench_slice(), 1, INVOICES_FIELD_IBAN), money_invoices_bench_iban));
 }
 
 static void t_a_refused_correction_step_still_copies_the_fact(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, step_file(1), EVTEST_OK);
-    bench_refusing(true);
+    money_invoices_bench_refusing(true);
     CHECK_EQ_I64(test, step_correction(1), EVTEST_REFUSED);
     CHECK_EQ_I64(test, money_invoices_record_of(bench_slice(), 1)->net_cents, 77);
     CHECK_EQ_U64(test, money_invoices_state_of(bench_slice(), 1), INVOICES_READ);
 }
 
 static void t_a_refused_text_step_still_copies_the_fact(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, step_file(1), EVTEST_OK);
-    bench_refusing(true);
+    money_invoices_bench_refusing(true);
     CHECK_EQ_I64(test, step_text(1), EVTEST_REFUSED);
     CHECK(test, bench_is(money_invoices_text_of(bench_slice(), 1, INVOICES_FIELD_READER_NOTE), "late scan"));
 }
 
 static void t_a_refused_mark_step_still_copies_the_fact(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, step_file(1), EVTEST_OK);
-    bench_refusing(true);
+    money_invoices_bench_refusing(true);
     CHECK_EQ_I64(test, step_mark(1), EVTEST_REFUSED);
     CHECK_EQ_U64(test, money_invoices_state_of(bench_slice(), 1), INVOICES_NOT_INVOICE);
     CHECK(test, bench_is(money_invoices_text_of(bench_slice(), 1, INVOICES_FIELD_PERSON_NOTE), "twice"));
 }
 
 static void t_a_refused_payment_step_still_copies_the_fact(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, step_file(1), EVTEST_OK);
-    bench_refusing(true);
+    money_invoices_bench_refusing(true);
     CHECK_EQ_I64(test, step_payment(1), EVTEST_REFUSED);
     CHECK_EQ_U64(test, money_invoices_record_of(bench_slice(), 1)->paid_by, INVOICES_PAID_BY_REQUEST);
     CHECK_EQ_U64(test, money_invoices_record_of(bench_slice(), 1)->paid_ref, 12);
 }
 
 static void t_a_refused_rejection_step_still_copies_the_fact(ctest_t *test) {
-    CHECK(test, bench_open());
-    bench_refusing(true);
+    CHECK(test, money_invoices_bench_open());
+    money_invoices_bench_refusing(true);
     CHECK_EQ_I64(test, step_rejection(1), EVTEST_REFUSED);
     CHECK_EQ_U64(test, bench_slice()->n_rejected, 1);
 }
 
 static void t_a_refused_step_changes_only_what_the_fact_carries(ctest_t *test) {
-    CHECK(test, bench_open());
-    bench_refusing(true);
+    CHECK(test, money_invoices_bench_open());
+    money_invoices_bench_refusing(true);
     CHECK_EQ_I64(test, step_file(1), EVTEST_REFUSED);
-    bench_refusing(false);
+    money_invoices_bench_refusing(false);
     memcpy(&kept, bench_slice(), sizeof kept);
     CHECK_EQ_I64(test, step_file(1), EVTEST_OK);
     CHECK_EQ_MEM(test, bench_slice(), sizeof kept, &kept, sizeof kept);
 }
 
 static void t_a_step_that_is_not_refused_copies_the_fact(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, step_file(1), EVTEST_OK);
     CHECK_EQ_I64(test, step_payment(1), EVTEST_OK);
     CHECK_EQ_U64(test, money_invoices_record_of(bench_slice(), 1)->paid_ref, 12);
 }
 
 static void t_a_refused_step_leaves_a_state_that_refolds_the_same(ctest_t *test) {
-    CHECK(test, bench_open());
-    bench_refusing(true);
+    CHECK(test, money_invoices_bench_open());
+    money_invoices_bench_refusing(true);
     CHECK_EQ_I64(test, step_file(1), EVTEST_REFUSED);
     CHECK_EQ_I64(test, step_reading(1), EVTEST_REFUSED);
     CHECK_EQ_I64(test, step_mark(1), EVTEST_REFUSED);
     memcpy(&kept, bench_slice(), sizeof kept);
-    CHECK(test, bench_refold());
+    CHECK(test, money_invoices_bench_refold());
     CHECK_EQ_MEM(test, bench_slice(), sizeof kept, &kept, sizeof kept);
 }
 

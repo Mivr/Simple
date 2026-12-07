@@ -20,7 +20,7 @@ static void fold_fact(const books_recon_member_added *member) {
 
 static void fold_money(uint32_t match, uint32_t entry, uint8_t note_len) {
     books_recon_member_added member = world_member(match, BOOKS_MEMBER_CASH, entry, -1);
-    member.night = world_day("2026-10-10");
+    member.night = recon_world_day("2026-10-10");
     member.note_len = note_len;
     fold_fact(&member);
 }
@@ -84,7 +84,7 @@ static void t_the_match_table_holds_16384_matches(ctest_t *test) {
     CHECK_EQ_U64(test, world_book()->n_rejected, 1);
     CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_CASH, 2, -5), BOOKS_RECON_REJECT_FULL);
     CHECK_EQ_U64(test, add(RECON_MATCHES_CAP, BOOKS_MEMBER_CASH, 2, -5), WORLD_ACCEPTED);
-    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), world_day("2026-10-01")), RECON_MATCHES_CAP);
+    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), recon_world_day("2026-10-01")), RECON_MATCHES_CAP);
 }
 
 static void t_the_member_table_holds_40960_members(ctest_t *test) {
@@ -133,9 +133,9 @@ static void t_month_rows_stay_ascending(ctest_t *test) {
     CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_LINE, 3, -50), WORLD_ACCEPTED);
     CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_LINE, 3, -50), WORLD_ACCEPTED);
     CHECK_EQ_U64(test, world_book()->n_months, 3);
-    CHECK_EQ_I64(test, world_book()->months[0].month_day, world_day("2026-10-01"));
-    CHECK_EQ_I64(test, world_book()->months[1].month_day, world_day("2026-11-01"));
-    CHECK_EQ_I64(test, world_book()->months[2].month_day, world_day("2026-12-01"));
+    CHECK_EQ_I64(test, world_book()->months[0].month_day, recon_world_day("2026-10-01"));
+    CHECK_EQ_I64(test, world_book()->months[1].month_day, recon_world_day("2026-11-01"));
+    CHECK_EQ_I64(test, world_book()->months[2].month_day, recon_world_day("2026-12-01"));
     CHECK_EQ_U64(test, world_book()->months[1].unbalanced, 2);
 }
 
