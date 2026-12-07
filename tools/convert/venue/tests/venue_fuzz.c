@@ -111,7 +111,7 @@ static void model_check(const venue_people_people *people) {
 static void declared_texts_only(void) {
     for (int index = kit_find(RESERVATIONS_SET, 0); index >= 0; index = kit_find(RESERVATIONS_SET, index + 1)) {
         reservations_core core;
-        memcpy(&core, kit_records[index].copy, sizeof core);
+        memcpy(&core, convert_venue_kit_records[index].copy, sizeof core);
         const uint16_t lengths[VENUE_CONVERT_TEXT_FIELDS] = {core.name_bytes, core.phone_bytes, core.email_bytes, core.notes_bytes,
                                      core.reason_bytes};
         for (uint8_t field = 0; field < VENUE_CONVERT_TEXT_FIELDS; field++) require((core.texts & (1u << field)) != 0 || lengths[field] == 0);
@@ -203,7 +203,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     convert_report report;
     convert_rc result;
     kit_use(&venue_fuzz_app, RAWFILE_MIN_GROUP_BYTES, FUZZ_WINDOW_BYTES);
-    require(kit_reset());
+    require(convert_venue_kit_reset());
     build(data, size);
     result = kit_convert(&report);
     require(expected(result));

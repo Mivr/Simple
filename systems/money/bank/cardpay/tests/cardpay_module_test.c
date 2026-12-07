@@ -42,32 +42,32 @@ static void t_constants_are_the_contract_values(ctest_t *test) {
 
 static void t_the_module_opens_in_the_bench_beside_money_bank(ctest_t *test) {
     uint32_t bytes = 0;
-    CHECK(test, bench_open());
-    CHECK(test, evtest_state(&bench_kit()->bench, "money.bank", &bytes) == bench_bank());
+    CHECK(test, cardpay_bench_open());
+    CHECK(test, evtest_state(&cardpay_bench_kit()->bench, "money.bank", &bytes) == cardpay_bench_bank());
     CHECK_EQ_U64(test, bytes, sizeof(money_bank_bank));
 }
 
 static unsigned put_sale(uint32_t number, int64_t offset_s, int32_t amount) {
     bank_cardpay_sale sale = bench_sale_at(number, bench_evening(NIGHT) + offset_s, amount);
-    return bench_put_sale(&sale);
+    return cardpay_bench_put_sale(&sale);
 }
 
 static unsigned put_bad(void) {
-    bank_cardpay_sale bad = bench_sale(9, NIGHT, 100);
+    bank_cardpay_sale bad = cardpay_bench_sale(9, NIGHT, 100);
     bad.flags = 4;
-    return bench_put_sale(&bad);
+    return cardpay_bench_put_sale(&bad);
 }
 
 static void t_inputs_through_steps_give_one_fact_each_or_none(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cardpay_bench_open());
     CHECK_EQ_U64(test, put_sale(1, 0, 2500), 1);
     CHECK_EQ_U64(test, put_sale(1, 0, 2500), 0);
     CHECK_EQ_U64(test, put_bad(), 1);
-    CHECK_EQ_U64(test, bench_kind(0), BANK_CARDPAY_REJECTED);
-    CHECK_EQ_U64(test, bench_put_mark(bench_start(NIGHT + 1)), 1);
-    CHECK_EQ_U64(test, money_bank_night_of(bench_bank(), NIGHT)->sales, 1);
-    CHECK_EQ_U64(test, bench_bank()->n_rejected, 1);
-    CHECK(test, money_bank_night_final(bench_bank(), NIGHT));
+    CHECK_EQ_U64(test, cardpay_bench_kind(0), BANK_CARDPAY_REJECTED);
+    CHECK_EQ_U64(test, bench_put_mark(cardpay_bench_start(NIGHT + 1)), 1);
+    CHECK_EQ_U64(test, money_bank_night_of(cardpay_bench_bank(), NIGHT)->sales, 1);
+    CHECK_EQ_U64(test, cardpay_bench_bank()->n_rejected, 1);
+    CHECK(test, money_bank_night_final(cardpay_bench_bank(), NIGHT));
 }
 
 static unsigned run_a_night(void) {
@@ -76,64 +76,64 @@ static unsigned run_a_night(void) {
     unsigned facts = put_sale(1, 0, 2500) + put_sale(2, 300, 1800) + put_sale(1, 0, 2500) + put_bad();
     direct_reset();
     facts += direct_put_receipt(&first) && direct_put_receipt(&second) ? 2u : 0u;
-    facts += direct_sales_mark(bench_start(NIGHT + 1)) ? 1u : 0u;
-    return facts + bench_put_mark(bench_start(NIGHT + 1));
+    facts += direct_sales_mark(cardpay_bench_start(NIGHT + 1)) ? 1u : 0u;
+    return facts + bench_put_mark(cardpay_bench_start(NIGHT + 1));
 }
 
 static void t_the_night_compares_across_the_two_selectors(ctest_t *test) {
     int64_t gap = 0;
-    CHECK(test, bench_open());
+    CHECK(test, cardpay_bench_open());
     CHECK_EQ_U64(test, run_a_night(), 7);
-    CHECK(test, cardpay_match_night(bench_bank(), direct_sales(), NIGHT, &match_out));
+    CHECK(test, cardpay_match_night(cardpay_bench_bank(), direct_sales(), NIGHT, &match_out));
     CHECK_EQ_U64(test, match_out.viva_final + match_out.fiscal_final, 2);
     CHECK_EQ_U64(test, match_out.matched_near, 1);
     CHECK_EQ_U64(test, match_out.viva_left, 1);
     CHECK_EQ_U64(test, match_out.fiscal_left, 1);
     CHECK_EQ_I64(test, match_out.difference_cents, 200);
-    CHECK(test, cardpay_gap(bench_bank(), direct_sales(), NIGHT, &gap));
+    CHECK(test, cardpay_gap(cardpay_bench_bank(), direct_sales(), NIGHT, &gap));
     CHECK_EQ_I64(test, gap, 200);
 }
 
 static void t_refold_gives_the_same_state(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cardpay_bench_open());
     CHECK_EQ_U64(test, run_a_night(), 7);
-    CHECK(test, bench_refold_same());
+    CHECK(test, cardpay_bench_refold_same());
 }
 
 static void t_a_refused_step_leaves_the_bank_as_it_was(ctest_t *test) {
-    bank_cardpay_sale sale = bench_sale(1, NIGHT, 900);
-    CHECK(test, bench_open());
+    bank_cardpay_sale sale = cardpay_bench_sale(1, NIGHT, 900);
+    CHECK(test, cardpay_bench_open());
     CHECK(test, bench_seed_mark(bench_evening(NIGHT)));
-    memcpy(&kept_bank, bench_bank(), sizeof kept_bank);
-    bench_refusing(true);
-    CHECK_EQ_U64(test, bench_put_sale(&sale), BENCH_STEP_FAILED);
-    CHECK_EQ_U64(test, evtest_kit_refusal(bench_kit()).reason, EV_REFUSED_UNDECLARED_EMIT);
-    CHECK(test, memcmp(&kept_bank, bench_bank(), sizeof kept_bank) == 0);
-    bench_refusing(false);
-    CHECK_EQ_U64(test, bench_put_sale(&sale), 1);
-    CHECK_EQ_U64(test, bench_kind(0), BANK_CARDPAY_SALE_SET);
-    CHECK_EQ_U64(test, money_bank_night_of(bench_bank(), NIGHT)->sales, 1);
+    memcpy(&kept_bank, cardpay_bench_bank(), sizeof kept_bank);
+    cardpay_bench_refusing(true);
+    CHECK_EQ_U64(test, cardpay_bench_put_sale(&sale), BENCH_STEP_FAILED);
+    CHECK_EQ_U64(test, evtest_kit_refusal(cardpay_bench_kit()).reason, EV_REFUSED_UNDECLARED_EMIT);
+    CHECK(test, memcmp(&kept_bank, cardpay_bench_bank(), sizeof kept_bank) == 0);
+    cardpay_bench_refusing(false);
+    CHECK_EQ_U64(test, cardpay_bench_put_sale(&sale), 1);
+    CHECK_EQ_U64(test, cardpay_bench_kind(0), BANK_CARDPAY_SALE_SET);
+    CHECK_EQ_U64(test, money_bank_night_of(cardpay_bench_bank(), NIGHT)->sales, 1);
 }
 
 static void t_a_step_of_unknown_time_is_handled_as_any_other(ctest_t *test) {
-    bank_cardpay_sale sale = bench_sale(1, NIGHT, 900);
-    CHECK(test, bench_open());
-    bench_set_time(INT64_MIN);
-    CHECK_EQ_U64(test, bench_put_sale(&sale), 1);
-    CHECK_EQ_U64(test, bench_kind(0), BANK_CARDPAY_SALE_SET);
-    CHECK_EQ_I64(test, bench_time(0), INT64_MIN);
-    CHECK_EQ_U64(test, bench_put_mark(bench_start(NIGHT + 1)), 1);
+    bank_cardpay_sale sale = cardpay_bench_sale(1, NIGHT, 900);
+    CHECK(test, cardpay_bench_open());
+    cardpay_bench_set_time(INT64_MIN);
+    CHECK_EQ_U64(test, cardpay_bench_put_sale(&sale), 1);
+    CHECK_EQ_U64(test, cardpay_bench_kind(0), BANK_CARDPAY_SALE_SET);
+    CHECK_EQ_I64(test, cardpay_bench_time(0), INT64_MIN);
+    CHECK_EQ_U64(test, bench_put_mark(cardpay_bench_start(NIGHT + 1)), 1);
 }
 
 static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
-    bank_cardpay_sale first = bench_sale(1, NIGHT, 900);
-    bank_cardpay_sale second = bench_sale(2, NIGHT, 400);
-    CHECK(test, bench_open());
-    bench_set_time((int64_t)(BENCH_NOW + 3600) * BENCH_MICROSECONDS);
-    CHECK_EQ_U64(test, bench_put_sale(&first), 1);
-    bench_set_time((int64_t)BENCH_NOW * BENCH_MICROSECONDS);
-    CHECK_EQ_U64(test, bench_put_sale(&second), 1);
-    CHECK_EQ_I64(test, money_bank_night_of(bench_bank(), NIGHT)->amount_cents, 1300);
+    bank_cardpay_sale first = cardpay_bench_sale(1, NIGHT, 900);
+    bank_cardpay_sale second = cardpay_bench_sale(2, NIGHT, 400);
+    CHECK(test, cardpay_bench_open());
+    cardpay_bench_set_time((int64_t)(BENCH_NOW + 3600) * BENCH_MICROSECONDS);
+    CHECK_EQ_U64(test, cardpay_bench_put_sale(&first), 1);
+    cardpay_bench_set_time((int64_t)BENCH_NOW * BENCH_MICROSECONDS);
+    CHECK_EQ_U64(test, cardpay_bench_put_sale(&second), 1);
+    CHECK_EQ_I64(test, money_bank_night_of(cardpay_bench_bank(), NIGHT)->amount_cents, 1300);
 }
 
 CTEST_SUITE("cardpay_module",

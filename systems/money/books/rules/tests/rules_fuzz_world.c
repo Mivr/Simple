@@ -10,7 +10,7 @@ static uint32_t fuzz_cut(uint32_t count, uint32_t cap) {
 }
 
 static void fuzz_clear_book(void) {
-    bankbook_book *book = world_book();
+    bankbook_book *book = rules_world_book();
     memset(book->accounts, 0, sizeof book->accounts);
     memset(book->lines, 0, fuzz_cut(book->n_lines, BOOKS_LINES_MAX) * sizeof book->lines[0]);
     memset(book->pool, 0, fuzz_cut(book->pool_used, BANKBOOK_POOL_BYTES));
@@ -53,9 +53,9 @@ static void fuzz_clear(void) {
 
 static void fuzz_build_line(const model_line *line, uint32_t ref) {
     books_bankbook_line_set *held;
-    fuzz_require(world_line(line->account, "2026-11-01", line->cents, line->kind) == ref);
-    fuzz_require(world_line_texts(ref, "Party", model_references[line->reference], model_parties[line->party]));
-    held = &world_book()->lines[ref - 1u].line;
+    rules_fuzz_require(rules_world_line(line->account, "2026-11-01", line->cents, line->kind) == ref);
+    rules_fuzz_require(world_line_texts(ref, "Party", model_references[line->reference], model_parties[line->party]));
+    held = &rules_world_book()->lines[ref - 1u].line;
     held->booked_day = line->day;
     held->seq = line->seq;
     held->flags = line->aggregate != 0 ? BOOKS_LINE_AGGREGATE : 0;
@@ -67,7 +67,7 @@ static void fuzz_build_line(const model_line *line, uint32_t ref) {
 
 static void fuzz_build_entry(const model_entry *entry, uint32_t ref) {
     money_ledger_shared_record *held;
-    fuzz_require(world_cash("2026-11-01", -1, entry->kind, entry->category) == ref);
+    rules_fuzz_require(rules_world_cash("2026-11-01", -1, entry->kind, entry->category) == ref);
     held = &world_ledger()->entries[ref - 1u];
     held->night = entry->night;
     held->amount_cents = entry->amount;
@@ -79,7 +79,7 @@ static void fuzz_build_entry(const model_entry *entry, uint32_t ref) {
 
 static void fuzz_build_invoice(const model_invoice *invoice, uint32_t ref) {
     money_invoices_record *held;
-    fuzz_require(world_invoice(invoice->gross, invoice->kind, model_numbers[invoice->number], model_parties[invoice->iban]) == ref);
+    rules_fuzz_require(rules_world_invoice(invoice->gross, invoice->kind, model_numbers[invoice->number], model_parties[invoice->iban]) == ref);
     held = &world_invoices()->records[ref - 1u];
     held->issued_day = invoice->day;
     held->paid_by = invoice->link;
@@ -100,7 +100,7 @@ static void fuzz_hold_request(uint32_t ref, uint8_t matched) {
 
 static void fuzz_build_request(const model_request *request, uint32_t ref) {
     money_bank_request *held;
-    fuzz_require(world_request(request->amount, model_parties[request->iban], "2026-11-01") == ref);
+    rules_fuzz_require(world_request(request->amount, model_parties[request->iban], "2026-11-01") == ref);
     held = &world_bank()->request[ref - 1u];
     held->requested_utc = request->utc;
     held->status = request->status;
@@ -109,10 +109,10 @@ static void fuzz_build_request(const model_request *request, uint32_t ref) {
     if (request->matched != 0) fuzz_hold_request(ref, request->matched);
 }
 
-void fuzz_build(const model_world *world) {
+void rules_fuzz_build(const model_world *world) {
     fuzz_clear();
     for (uint32_t account = 0; account < MODEL_ACCOUNTS; account++) {
-        fuzz_require(world_account("acct", world->account_kind[account], WORLD_EUR) == account + 1u);
+        rules_fuzz_require(rules_world_account("acct", world->account_kind[account], WORLD_EUR) == account + 1u);
     }
     for (uint32_t ref = 1; ref <= world->n_lines; ref++) fuzz_build_line(&world->lines[ref - 1u], ref);
     for (uint32_t ref = 1; ref <= world->n_entries; ref++) fuzz_build_entry(&world->entries[ref - 1u], ref);
@@ -120,7 +120,7 @@ void fuzz_build(const model_world *world) {
     for (uint32_t ref = 1; ref <= world->n_requests; ref++) fuzz_build_request(&world->requests[ref - 1u], ref);
     for (uint32_t place = 0; place < world->n_draft; place++) {
         const model_drafted *drafted = &world->draft[place];
-        fuzz_require(world_draft_member(drafted->kind, drafted->ref, drafted->cents));
+        rules_fuzz_require(world_draft_member(drafted->kind, drafted->ref, drafted->cents));
     }
     world_use_draft(world->draft_used);
 }

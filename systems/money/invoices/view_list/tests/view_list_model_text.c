@@ -16,17 +16,17 @@ core_str_t model_field_name(uint8_t field) {
     return core_str_from_cstr(field_names[field]);
 }
 
-void model_put_bytes(model_text *text, const void *bytes, size_t count) {
+void view_list_model_put_bytes(model_text *text, const void *bytes, size_t count) {
     if (count > 0 && text->len + count <= MODEL_CAP) memcpy(text->bytes + text->len, bytes, count);
     if (text->len + count <= MODEL_CAP) text->len += count;
 }
 
-void model_put(model_text *text, const char *literal) {
-    model_put_bytes(text, literal, strlen(literal));
+void view_list_model_put(model_text *text, const char *literal) {
+    view_list_model_put_bytes(text, literal, strlen(literal));
 }
 
-void model_put_str(model_text *text, core_str_t value) {
-    model_put_bytes(text, value.ptr, value.len);
+void view_list_model_put_str(model_text *text, core_str_t value) {
+    view_list_model_put_bytes(text, value.ptr, value.len);
 }
 
 void model_put_u64(model_text *text, uint64_t value) {
@@ -36,28 +36,28 @@ void model_put_u64(model_text *text, uint64_t value) {
         digits[count++] = (char)('0' + value % 10u);
         value /= 10u;
     } while (value != 0u);
-    while (count > 0) model_put_bytes(text, &digits[--count], 1);
+    while (count > 0) view_list_model_put_bytes(text, &digits[--count], 1);
 }
 
-void model_put_cents(model_text *text, int64_t cents) {
+void view_list_model_put_cents(model_text *text, int64_t cents) {
     uint64_t size = cents < 0 ? 0u - (uint64_t)cents : (uint64_t)cents;
     char decimals[2] = {(char)('0' + (size % 100u) / 10u), (char)('0' + size % 10u)};
-    if (cents < 0) model_put(text, "-");
+    if (cents < 0) view_list_model_put(text, "-");
     model_put_u64(text, size / 100u);
-    model_put(text, ".");
-    model_put_bytes(text, decimals, 2);
+    view_list_model_put(text, ".");
+    view_list_model_put_bytes(text, decimals, 2);
 }
 
 void model_put_euro(model_text *text, int64_t cents) {
-    model_put_cents(text, cents);
-    model_put(text, " EUR");
+    view_list_model_put_cents(text, cents);
+    view_list_model_put(text, " EUR");
 }
 
 void model_put_date(model_text *text, int64_t day) {
     char shown[EUTIME_DAY_TEXT_BYTES];
     int64_t clamped = day < 0 ? 0 : (day > 84005 ? 84005 : day);
     size_t length = eutime_day_to_text((int32_t)clamped, shown, sizeof shown);
-    model_put_bytes(text, shown, length);
+    view_list_model_put_bytes(text, shown, length);
 }
 
 void model_put_time(model_text *text, int64_t utc) {
@@ -67,8 +67,8 @@ void model_put_time(model_text *text, int64_t utc) {
     char clock[6] = {(char)('0' + (second / 3600 / 10) % 10), (char)('0' + (second / 3600) % 10), ':',
                      (char)('0' + ((second % 3600) / 60) / 10), (char)('0' + ((second % 3600) / 60) % 10), 0};
     model_put_date(text, day);
-    model_put(text, " ");
-    model_put_bytes(text, clock, 5);
+    view_list_model_put(text, " ");
+    view_list_model_put_bytes(text, clock, 5);
 }
 
 static const struct {
@@ -80,60 +80,60 @@ static const struct {
 void model_put_currency(model_text *text, uint16_t currency) {
     char digits[3] = {(char)('0' + (currency / 100) % 10), (char)('0' + (currency / 10) % 10), (char)('0' + currency % 10)};
     if (currency == 0) {
-        model_put(text, "(currency not read)");
+        view_list_model_put(text, "(currency not read)");
         return;
     }
     for (size_t row = 0; row < sizeof model_currencies / sizeof model_currencies[0]; row++) {
         if (model_currencies[row].number == currency) {
-            model_put(text, model_currencies[row].code);
+            view_list_model_put(text, model_currencies[row].code);
             return;
         }
     }
-    model_put_bytes(text, digits, 3);
+    view_list_model_put_bytes(text, digits, 3);
 }
 
 void model_put_amount(model_text *text, int64_t cents, uint16_t currency, bool with_euro) {
     int64_t euro = 0;
-    model_put_cents(text, cents);
-    model_put(text, " ");
+    view_list_model_put_cents(text, cents);
+    view_list_model_put(text, " ");
     model_put_currency(text, currency);
     if (!with_euro || currency == 978 || !euro_from_cents(cents, currency, &euro)) return;
-    model_put(text, " (");
+    view_list_model_put(text, " (");
     model_put_euro(text, euro);
-    model_put(text, ")");
+    view_list_model_put(text, ")");
 }
 
 void model_put_hex(model_text *text, const uint8_t *bytes, size_t count) {
     const char *digits = "0123456789abcdef";
     for (size_t index = 0; index < count; index++) {
-        model_put_bytes(text, &digits[bytes[index] >> 4], 1);
-        model_put_bytes(text, &digits[bytes[index] & 15u], 1);
+        view_list_model_put_bytes(text, &digits[bytes[index] >> 4], 1);
+        view_list_model_put_bytes(text, &digits[bytes[index] & 15u], 1);
     }
 }
 
 void model_put_count(model_text *text, uint64_t count, const char *one, const char *many) {
     model_put_u64(text, count);
-    model_put(text, " ");
-    model_put(text, count == 1u ? one : many);
+    view_list_model_put(text, " ");
+    view_list_model_put(text, count == 1u ? one : many);
 }
 
 void model_put_or(model_text *text, core_str_t value, bool missing, const char *fallback) {
     if (missing) {
-        model_put(text, "(incomplete)");
+        view_list_model_put(text, "(incomplete)");
     } else if (value.len > 0) {
-        model_put_str(text, value);
+        view_list_model_put_str(text, value);
     } else {
-        model_put(text, fallback);
+        view_list_model_put(text, fallback);
     }
 }
 
 void model_put_person(model_text *text, const model_world *world, uint32_t person) {
     core_str_t name = money_venue_person_name(world->venue, person);
     if (name.len > 0) {
-        model_put_str(text, name);
+        view_list_model_put_str(text, name);
         return;
     }
-    model_put(text, "person ");
+    view_list_model_put(text, "person ");
     model_put_u64(text, person);
 }
 
@@ -141,8 +141,8 @@ void model_put_names(model_text *text, uint32_t fields) {
     bool first = true;
     for (uint8_t field = 1; field <= 20u; field++) {
         if ((fields & (1u << (field - 1u))) == 0) continue;
-        if (!first) model_put(text, ", ");
-        model_put_str(text, model_field_name(field));
+        if (!first) view_list_model_put(text, ", ");
+        view_list_model_put_str(text, model_field_name(field));
         first = false;
     }
 }

@@ -61,7 +61,7 @@ static void members(model_writer *writer, const model_call *call) {
     member(writer, "note", call->note);
 }
 
-uint32_t model_json(const model_call *call, char *json, size_t capacity) {
+uint32_t notify_ask_model_json(const model_call *call, char *json, size_t capacity) {
     model_writer writer = {json, capacity, 0, true};
     put(&writer, "{");
     if (call->unknown != 0u && call->unknown_first) member(&writer, unknown_keys[call->unknown], &unknown_value);
@@ -133,7 +133,7 @@ static void expect_mark(const model_call *call, const call_request *prefix, mode
     memcpy(want->payload + sizeof request, note, length);
 }
 
-void model_expect_of(const model_call *call, const call_request *prefix, uint32_t listed, model_expect *want) {
+void notify_ask_model_expect_of(const model_call *call, const call_request *prefix, uint32_t listed, model_expect *want) {
     notify_answered answered = {.call = *prefix};
     char unknown[64];
     memset(&shared_reader, 0, sizeof shared_reader);

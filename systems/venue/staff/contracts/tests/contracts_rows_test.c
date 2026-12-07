@@ -8,10 +8,10 @@ static void t_the_store_holds_8192_approved_rows(ctest_t *test) {
         all = all && bench_approve_many(bench_month_after(count), CONTRACTS_STAGING_CAP) == BENCH_ACCEPTED;
     }
     CHECK(test, all);
-    CHECK_EQ_U64(test, bench_book()->n_rows, CONTRACTS_ROWS_CAP);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_rows, CONTRACTS_ROWS_CAP);
     CHECK_EQ_U64(test, bench_approve_many(bench_month_after(40), 1), STAFF_CONTRACT_REASON_FULL);
     CHECK_EQ_U64(test, bench_approve_many(bench_month_after(3), 1), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bench_book()->n_rows, CONTRACTS_ROWS_CAP - CONTRACTS_STAGING_CAP + 1);
+    CHECK_EQ_U64(test, contracts_bench_book()->n_rows, CONTRACTS_ROWS_CAP - CONTRACTS_STAGING_CAP + 1);
 }
 
 CTEST_SUITE("contracts_rows", {"the_store_holds_8192_approved_rows", t_the_store_holds_8192_approved_rows})

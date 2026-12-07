@@ -55,7 +55,7 @@ static const ev_kind_ref inputs[] = {
     {STAFF_CLOCK_TICK, &clock_tick_entry},
 };
 
-bool bench_open(void) {
+bool shifts_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 1,
                             .module = "staff.shifts", .area = area, .area_bytes = sizeof area,
                             .system_number = BENCH_SYSTEM};
@@ -66,10 +66,10 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_reset(void) {
+bool shifts_bench_reset(void) {
     static bool opened;
     if (!opened) {
-        opened = bench_open();
+        opened = shifts_bench_open();
         return opened;
     }
     refusing = false;
@@ -78,7 +78,7 @@ bool bench_reset(void) {
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *shifts_bench_kit(void) {
     return &kit;
 }
 
@@ -90,11 +90,11 @@ shifts_roster *bench_roster_to_change(void) {
     return &shifts_instance_state.roster;
 }
 
-const venue_calendar_calendar *bench_calendar(void) {
+const venue_calendar_calendar *shifts_bench_calendar(void) {
     return &calendar_state.calendar;
 }
 
-shifts_reader bench_reader(void) {
+shifts_reader shifts_bench_reader(void) {
     shifts_reader reader = {.roster = &shifts_instance_state.roster, .calendar = &calendar_state.calendar};
     return reader;
 }
@@ -103,7 +103,7 @@ void bench_refusing(bool value) {
     refusing = value;
 }
 
-int64_t bench_seconds(int64_t seconds) {
+int64_t shifts_bench_seconds(int64_t seconds) {
     return seconds * 1000000;
 }
 
@@ -114,11 +114,11 @@ static void numbered(uint8_t identity[STAFF_ID_BYTES], uint8_t mark, unsigned nu
     identity[15] = (uint8_t)number;
 }
 
-void bench_id(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
+void shifts_bench_id(uint8_t identity[STAFF_ID_BYTES], uint32_t number) {
     numbered(identity, EVENT_MARK, number);
 }
 
-void bench_series_id(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
+void shifts_bench_series_id(uint8_t identity[STAFF_ID_BYTES], uint32_t number) {
     if (number == 0) {
         memset(identity, 0, STAFF_ID_BYTES);
         return;
@@ -126,31 +126,31 @@ void bench_series_id(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
     numbered(identity, SERIES_MARK, number);
 }
 
-int64_t bench_start(unsigned night) {
+int64_t shifts_bench_start(uint32_t night) {
     return BENCH_NOW + (int64_t)night * BENCH_DAY;
 }
 
-void bench_fold_into(shifts_roster *roster, uint16_t kind, const void *payload, uint32_t bytes) {
+void shifts_bench_fold_into(shifts_roster *roster, uint16_t kind, const void *payload, uint32_t bytes) {
     const ev_selector *selector = &shifts_module.selectors[0];
-    ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = bench_seconds(BENCH_NOW)};
+    ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = shifts_bench_seconds(BENCH_NOW)};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
         if (selector->folds[index].kind == kind) selector->folds[index].fold(roster, &head, payload);
     }
 }
 
-bool bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
+bool shifts_bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = time_us, .stored = true};
     return evtest_kit_fold(&kit, &event) == EVTEST_OK;
 }
 
-bool bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
-    return bench_fold_at(kind, payload, bytes, bench_seconds(BENCH_NOW));
+bool shifts_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+    return shifts_bench_fold_at(kind, payload, bytes, shifts_bench_seconds(BENCH_NOW));
 }
 
 bool bench_position(uint8_t number, const char *name, int32_t pay_cents) {
     staff_position fact = {.position = number, .pay_cents = pay_cents};
     memcpy(fact.name, name, strlen(name) < sizeof fact.name ? strlen(name) : sizeof fact.name);
-    return bench_fold(STAFF_SHIFTS_POSITION_SET, &fact, sizeof fact);
+    return shifts_bench_fold(STAFF_SHIFTS_POSITION_SET, &fact, sizeof fact);
 }
 
 bool bench_positions(void) {
@@ -162,21 +162,21 @@ bool bench_defaults(unsigned series, const shifts_line *lines, unsigned count, i
     staff_defaults fact = {.line_count = (uint16_t)count};
     uint32_t tail_bytes = (uint32_t)(count * sizeof lines[0]);
     memset(sent, 0, sizeof sent);
-    bench_series_id(fact.series, series);
+    shifts_bench_series_id(fact.series, series);
     memcpy(sent, &fact, sizeof fact);
     if (tail_bytes > 0) memcpy(sent + sizeof fact, lines, tail_bytes);
-    return bench_fold_at(STAFF_SHIFTS_DEFAULTS_SET, sent, (uint32_t)sizeof fact + tail_bytes, bench_seconds(since_s));
+    return shifts_bench_fold_at(STAFF_SHIFTS_DEFAULTS_SET, sent, (uint32_t)sizeof fact + tail_bytes, shifts_bench_seconds(since_s));
 }
 
 staff_shift_row bench_row_fact(unsigned event, shifts_place place, uint8_t flags, uint32_t person) {
     staff_shift_row row = {.position = place.position, .slot = place.slot, .flags = flags, .person = person,
                            .pay_cents = SHIFTS_NO_PAY};
-    bench_id(row.event, event);
+    shifts_bench_id(row.event, event);
     return row;
 }
 
 bool bench_fold_row(const staff_shift_row *row) {
-    return bench_fold(STAFF_SHIFTS_ROW_SET, row, sizeof *row);
+    return shifts_bench_fold(STAFF_SHIFTS_ROW_SET, row, sizeof *row);
 }
 
 bool bench_row(unsigned event, shifts_place place, uint8_t flags, uint32_t person) {
@@ -186,30 +186,30 @@ bool bench_row(unsigned event, shifts_place place, uint8_t flags, uint32_t perso
 
 bool bench_drop_row(unsigned event, uint8_t position, uint8_t slot) {
     staff_row_drop drop = {.position = position, .slot = slot};
-    bench_id(drop.event, event);
-    return bench_fold(STAFF_SHIFTS_ROW_DROPPED, &drop, sizeof drop);
+    shifts_bench_id(drop.event, event);
+    return shifts_bench_fold(STAFF_SHIFTS_ROW_DROPPED, &drop, sizeof drop);
 }
 
 bool bench_note(unsigned event, uint8_t position, uint8_t slot, const char *text) {
     staff_note note = {.position = position, .slot = slot, .note_bytes = (uint16_t)strlen(text)};
-    bench_id(note.event, event);
+    shifts_bench_id(note.event, event);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &note, sizeof note);
     memcpy(sent + sizeof note, text, note.note_bytes);
-    return bench_fold(STAFF_SHIFTS_NOTE_SET, sent, (uint32_t)sizeof note + note.note_bytes);
+    return shifts_bench_fold(STAFF_SHIFTS_NOTE_SET, sent, (uint32_t)sizeof note + note.note_bytes);
 }
 
 bool bench_frozen(unsigned event, unsigned series, int64_t start, int64_t end) {
     staff_frozen fact = {.start_utc = start, .end_utc = end};
-    bench_id(fact.event, event);
-    bench_series_id(fact.series, series);
-    return bench_fold(STAFF_SHIFTS_EVENT_FROZEN, &fact, sizeof fact);
+    shifts_bench_id(fact.event, event);
+    shifts_bench_series_id(fact.series, series);
+    return shifts_bench_fold(STAFF_SHIFTS_EVENT_FROZEN, &fact, sizeof fact);
 }
 
 static venue_calendar_entry *calendar_slot(unsigned number) {
     uint8_t identity[STAFF_ID_BYTES];
     venue_calendar_calendar *image = &calendar_image.calendar;
-    bench_id(identity, number);
+    shifts_bench_id(identity, number);
     for (unsigned index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
         if (image->events[index].used != 0 && memcmp(image->events[index].core.event_id, identity, sizeof identity) == 0) {
             return &image->events[index];
@@ -231,7 +231,7 @@ static bool place_event(unsigned number, int64_t start, int64_t end, uint8_t bra
     entry->core.brand = brand;
     entry->core.status = 1;
     entry->core.kind = 1;
-    bench_id(entry->core.event_id, number);
+    shifts_bench_id(entry->core.event_id, number);
     return true;
 }
 
@@ -239,7 +239,7 @@ bool bench_event(unsigned number, int64_t start, int64_t end) {
     return place_event(number, start, end, 1);
 }
 
-bool bench_draft(unsigned number) {
+bool shifts_bench_draft(uint32_t number) {
     return place_event(number, 0, 0, 0);
 }
 
@@ -247,7 +247,7 @@ bool bench_series(unsigned number) {
     venue_calendar_calendar *image = &calendar_image.calendar;
     for (unsigned index = 0; index < VENUE_CALENDAR_SERIES_CAP; index++) {
         if (image->series[index].series_id[0] != 0) continue;
-        bench_series_id(image->series[index].series_id, number);
+        shifts_bench_series_id(image->series[index].series_id, number);
         memcpy(image->series[index].name, "Velvet Nights", 13);
         image->n_series++;
         return true;
@@ -258,7 +258,7 @@ bool bench_series(unsigned number) {
 bool bench_link(unsigned event, unsigned series) {
     venue_calendar_entry *entry = calendar_slot(event);
     if (entry == NULL || entry->used == 0) return false;
-    bench_series_id(entry->series, series);
+    shifts_bench_series_id(entry->series, series);
     return true;
 }
 
@@ -275,24 +275,24 @@ bool bench_commit_calendar(void) {
            EVTEST_OK;
 }
 
-bool bench_scene(void) {
+bool shifts_bench_scene(void) {
     shifts_line lines[2] = {{BENCH_BARMAN, 2, -60, 60}, {BENCH_HOST, 1, -30, 0}};
-    if (!bench_open() || !bench_positions() || !bench_series(3)) return false;
+    if (!shifts_bench_open() || !bench_positions() || !bench_series(3)) return false;
     if (!bench_defaults(3, lines, 2, BENCH_NOW)) return false;
-    if (!bench_event(1, bench_start(1), bench_start(1) + 7 * BENCH_HOUR) || !bench_link(1, 3)) return false;
-    return bench_event(2, bench_start(2), bench_start(2) + 4 * BENCH_HOUR) && bench_commit_calendar();
+    if (!bench_event(1, shifts_bench_start(1), shifts_bench_start(1) + 7 * BENCH_HOUR) || !bench_link(1, 3)) return false;
+    return bench_event(2, shifts_bench_start(2), shifts_bench_start(2) + 4 * BENCH_HOUR) && bench_commit_calendar();
 }
 
-call_request bench_call(uint16_t tool) {
+call_request shifts_bench_call(uint16_t tool) {
     call_request call = {.starts = 1, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}};
     call.ticket = (call_ticket){.conn = 0x1122334455667788u, .person = BENCH_PERSON, .tool = tool,
                                 .caller = CALL_CALLER_PERSON};
     return call;
 }
 
-evtest_rc bench_send(uint16_t kind, const bench_payload *payload) {
+evtest_rc shifts_bench_send(uint16_t kind, const bench_payload *payload) {
     evtest_event event = {.kind = kind, .len = payload->fixed_bytes + payload->tail_bytes, .payload = sent,
-                          .time_us = bench_seconds(BENCH_NOW), .stored = true};
+                          .time_us = shifts_bench_seconds(BENCH_NOW), .stored = true};
     if (payload->fixed_bytes + payload->tail_bytes > sizeof sent) return EVTEST_ARG;
     memset(sent, 0, sizeof sent);
     memcpy(sent, payload->fixed, payload->fixed_bytes);
@@ -301,27 +301,27 @@ evtest_rc bench_send(uint16_t kind, const bench_payload *payload) {
 }
 
 evtest_rc bench_put_position(uint8_t number, const char *name, int32_t pay_cents, bool step) {
-    staff_put_position request = {.call = bench_call(STAFF_TOOL_SET_POSITION), .position = number,
+    staff_put_position request = {.call = shifts_bench_call(STAFF_TOOL_SET_POSITION), .position = number,
                                   .pay_cents = pay_cents};
     memcpy(request.name, name, strlen(name) < sizeof request.name ? strlen(name) : sizeof request.name);
-    if (step) return bench_send(STAFF_SHIFTS_PUT_POSITION, &(bench_payload){&request, sizeof request, NULL, 0});
+    if (step) return shifts_bench_send(STAFF_SHIFTS_PUT_POSITION, &(bench_payload){&request, sizeof request, NULL, 0});
     memset(sent, 0, sizeof sent);
     memcpy(sent, &request, sizeof request);
     evtest_event event = {.kind = STAFF_SHIFTS_PUT_POSITION, .len = sizeof request, .payload = sent,
-                          .time_us = bench_seconds(BENCH_NOW), .stored = true};
+                          .time_us = shifts_bench_seconds(BENCH_NOW), .stored = true};
     return evtest_kit_deliver(&kit, &event);
 }
 
 evtest_rc bench_put_defaults(unsigned series, const shifts_line *lines, unsigned count, bool step) {
-    staff_put_defaults request = {.call = bench_call(STAFF_TOOL_SET_DEFAULT_SHIFTS), .line_count = (uint16_t)count};
+    staff_put_defaults request = {.call = shifts_bench_call(STAFF_TOOL_SET_DEFAULT_SHIFTS), .line_count = (uint16_t)count};
     uint32_t tail_bytes = (uint32_t)(count * sizeof lines[0]);
-    bench_series_id(request.series, series);
-    if (step) return bench_send(STAFF_SHIFTS_PUT_DEFAULTS, &(bench_payload){&request, sizeof request, lines, tail_bytes});
+    shifts_bench_series_id(request.series, series);
+    if (step) return shifts_bench_send(STAFF_SHIFTS_PUT_DEFAULTS, &(bench_payload){&request, sizeof request, lines, tail_bytes});
     memset(sent, 0, sizeof sent);
     memcpy(sent, &request, sizeof request);
     if (tail_bytes > 0) memcpy(sent + sizeof request, lines, tail_bytes);
     evtest_event event = {.kind = STAFF_SHIFTS_PUT_DEFAULTS, .len = (uint32_t)sizeof request + tail_bytes,
-                          .payload = sent, .time_us = bench_seconds(BENCH_NOW), .stored = true};
+                          .payload = sent, .time_us = shifts_bench_seconds(BENCH_NOW), .stored = true};
     return evtest_kit_deliver(&kit, &event);
 }
 
@@ -332,15 +332,15 @@ evtest_rc bench_tick_us(int64_t time_us) {
     return evtest_kit_step(&kit, &event);
 }
 
-evtest_rc bench_tick(int64_t seconds) {
-    return bench_tick_us(bench_seconds(seconds));
+evtest_rc shifts_bench_tick(int64_t seconds) {
+    return bench_tick_us(shifts_bench_seconds(seconds));
 }
 
-uint32_t bench_count(void) {
+uint32_t shifts_bench_count(void) {
     return evtest_output_count(&kit.bench);
 }
 
-uint16_t bench_kind(uint32_t index) {
+uint16_t shifts_bench_kind(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
     return evtest_output(&kit.bench, index, &head, &payload) ? head.kind : EV_NO_KIND;
@@ -364,7 +364,7 @@ bool bench_is_defaults_set(uint32_t index, unsigned series, const shifts_line *l
     staff_defaults fact = {.line_count = (uint16_t)count};
     uint32_t tail_bytes = (uint32_t)(count * sizeof lines[0]);
     memset(sent, 0, sizeof sent);
-    bench_series_id(fact.series, series);
+    shifts_bench_series_id(fact.series, series);
     memcpy(sent, &fact, sizeof fact);
     if (tail_bytes > 0) memcpy(sent + sizeof fact, lines, tail_bytes);
     return matches(index, STAFF_SHIFTS_DEFAULTS_SET, sent, (uint32_t)sizeof fact + tail_bytes);
@@ -380,10 +380,10 @@ bool bench_is_rejected(uint32_t index, uint8_t command, uint8_t reason) {
 }
 
 bool bench_is_answered(uint32_t index, const bench_answer *answer) {
-    staff_answered_shifts fact = {.call = bench_call(answer->tool), .outcome = answer->outcome,
+    staff_answered_shifts fact = {.call = shifts_bench_call(answer->tool), .outcome = answer->outcome,
                                   .reason = answer->reason, .position = answer->position,
                                   .holder = answer->holder};
-    bench_series_id(fact.series, answer->series);
+    shifts_bench_series_id(fact.series, answer->series);
     return matches(index, STAFF_ANSWERED_SHIFTS, &fact, sizeof fact);
 }
 
@@ -395,31 +395,31 @@ bool bench_is_frozen(uint32_t index, unsigned event, unsigned series, int64_t st
     uint8_t series_identity[STAFF_ID_BYTES];
     if (!evtest_output(&kit.bench, index, &head, &payload) || head.kind != STAFF_SHIFTS_EVENT_FROZEN) return false;
     memcpy(&fact, payload, sizeof fact);
-    bench_id(identity, event);
-    bench_series_id(series_identity, series);
+    shifts_bench_id(identity, event);
+    shifts_bench_series_id(series_identity, series);
     return memcmp(fact.event, identity, sizeof identity) == 0 && memcmp(fact.series, series_identity, sizeof identity) == 0 &&
            fact.start_utc == start;
 }
 
-const shifts_entry *bench_entry(unsigned event) {
+const shifts_entry *shifts_bench_entry(uint32_t event) {
     uint8_t identity[STAFF_ID_BYTES];
-    bench_id(identity, event);
+    shifts_bench_id(identity, event);
     return shifts_entry_of(bench_roster(), identity);
 }
 
 bool bench_event_of(unsigned event, shifts_event *found) {
     uint8_t identity[STAFF_ID_BYTES];
-    shifts_reader reader = bench_reader();
-    bench_id(identity, event);
+    shifts_reader reader = shifts_bench_reader();
+    shifts_bench_id(identity, event);
     return shifts_event_of(&reader, identity, found);
 }
 
-size_t bench_view(unsigned event, shifts_shift *shifts, size_t cap) {
+size_t shifts_bench_view(uint32_t event, shifts_shift *shifts, size_t cap) {
     shifts_event found;
     if (!bench_event_of(event, &found)) return 0;
     return shifts_view(bench_roster(), &found, shifts, cap);
 }
 
-unsigned bench_code(const shifts_shift *shift) {
+uint32_t shifts_bench_code(const shifts_shift *shift) {
     return shift->position * 1000u + shift->slot * 10u + shift->source;
 }

@@ -15,7 +15,7 @@ static uint32_t scratch_given;
 static bool pending;
 static bool room_refused;
 
-void direct_open(void) {
+void icash_request_direct_open(void) {
     memset(&money_state, 0, sizeof money_state);
     memset(&session_state, 0, sizeof session_state);
     output_count = 0;
@@ -23,7 +23,7 @@ void direct_open(void) {
 
 icash_request_session *direct_session(void) { return &session_state.session; }
 
-const outside_money_money *direct_money(void) { return &money_state.money; }
+const outside_money_money *icash_request_direct_money(void) { return &money_state.money; }
 
 static void fold_into(const ev_selector *selector, unsigned char *state, const ev_head *head, const void *payload) {
     for (uint16_t index = 0; index < selector->fold_count; index++) {
@@ -90,7 +90,7 @@ static void *fake_scratch(ev_out *out, uint32_t *bytes) {
     return scratch.bytes;
 }
 
-bool direct_go(const outcall_go *outgoing, const direct_setup *setup) {
+bool icash_request_direct_go(const outcall_go *outgoing, const direct_setup *setup) {
     ev_view_read reads[READS_ALL] = {{.state = &session_state.session, .bytes = sizeof session_state.session},
                                      {.state = &money_state.money, .bytes = sizeof money_state.money}};
     ev_view view = {.reads = reads, .read_count = setup->reads, .system = BENCH_SYSTEM};
@@ -114,7 +114,7 @@ direct_output direct_output_at(uint32_t index) {
     return index < output_count ? outputs[index] : none;
 }
 
-bool direct_refused(void) {
+bool icash_request_direct_refused(void) {
     outcall_result result;
     outcall_result want;
     if (output_count != 1 || outputs[0].kind != ICASH_OUTCALL_RESULT || outputs[0].length != sizeof result) return false;
@@ -125,16 +125,16 @@ bool direct_refused(void) {
     return memcmp(&result, &want, sizeof want) == 0;
 }
 
-bool direct_sent(bench_sent *sent) {
-    const bench_secrets *secrets = bench_default_secrets();
+bool icash_request_direct_sent(bench_sent *sent) {
+    const bench_secrets *secrets = icash_request_bench_default_secrets();
     memset(sent, 0, sizeof *sent);
     if (output_count != 1 || outputs[0].kind != ICASH_OUTCALL_REQUEST || outputs[0].length < sizeof sent->fixed) return false;
     memcpy(&sent->fixed, outputs[0].payload, sizeof sent->fixed);
     if (sent->fixed.go_seq != DIRECT_GO_SEQ) return false;
-    if (!bench_parts_of(outputs[0].payload + sizeof sent->fixed, outputs[0].length - (uint32_t)sizeof sent->fixed,
+    if (!icash_request_bench_parts_of(outputs[0].payload + sizeof sent->fixed, outputs[0].length - (uint32_t)sizeof sent->fixed,
                         &sent->fixed, &sent->parts)) {
         return false;
     }
-    if (bench_fill(sent->parts.path, CRED_PATH_MAX, secrets, &sent->path) != CRED_OK) return false;
-    return bench_fill(sent->parts.body, CRED_BODY_MAX, secrets, &sent->body) == CRED_OK;
+    if (icash_request_bench_fill(sent->parts.path, CRED_PATH_MAX, secrets, &sent->path) != CRED_OK) return false;
+    return icash_request_bench_fill(sent->parts.body, CRED_BODY_MAX, secrets, &sent->body) == CRED_OK;
 }

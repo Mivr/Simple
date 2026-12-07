@@ -17,7 +17,7 @@ static const args_field optional_field = {.name = "v", .wrong = "w", .low = 0, .
 static const char amount_json[] = "{\"v\":4,\"s\":\"4.00\"}";
 
 static args_reader *failed_reader(void) {
-    args_reader *reader = kit_open(amount_json);
+    args_reader *reader = argnum_kit_open(amount_json);
     args_fail(reader, "first");
     return reader;
 }
@@ -27,28 +27,28 @@ static void t_every_reader_does_nothing_once_the_reader_failed(ctest_t *test) {
         int64_t value = 5;
         CHECK_EQ_U64(test, amount_readers[index](failed_reader(), &any_field, &value), ARGS_FAILED);
         CHECK_EQ_I64(test, value, 5);
-        CHECK_EQ_STR(test, kit_text(), "first");
+        CHECK_EQ_STR(test, argnum_kit_text(), "first");
     }
     for (size_t index = 0; index < SMALL_READERS; index++) {
         uint16_t value = 5;
         CHECK_EQ_U64(test, small_readers[index](failed_reader(), &any_field, &value), ARGS_FAILED);
         CHECK_EQ_U64(test, value, 5);
-        CHECK_EQ_STR(test, kit_text(), "first");
+        CHECK_EQ_STR(test, argnum_kit_text(), "first");
     }
 }
 
 static void t_amount_readers_fail_without_text_for_a_missing_pointer(ctest_t *test) {
     for (size_t index = 0; index < AMOUNT_READERS; index++) {
         int64_t value = 5;
-        args_reader *reader = kit_open(amount_json);
+        args_reader *reader = argnum_kit_open(amount_json);
         CHECK_EQ_U64(test, amount_readers[index](reader, &any_field, NULL), ARGS_FAILED);
-        CHECK(test, args_failing(reader) && strcmp(kit_text(), "") == 0);
-        reader = kit_open(amount_json);
+        CHECK(test, args_failing(reader) && strcmp(argnum_kit_text(), "") == 0);
+        reader = argnum_kit_open(amount_json);
         CHECK_EQ_U64(test, amount_readers[index](reader, NULL, &value), ARGS_FAILED);
-        CHECK(test, args_failing(reader) && strcmp(kit_text(), "") == 0);
-        reader = kit_open(amount_json);
+        CHECK(test, args_failing(reader) && strcmp(argnum_kit_text(), "") == 0);
+        reader = argnum_kit_open(amount_json);
         CHECK_EQ_U64(test, amount_readers[index](reader, &(args_field){.wrong = "w"}, &value), ARGS_FAILED);
-        CHECK(test, args_failing(reader) && strcmp(kit_text(), "") == 0);
+        CHECK(test, args_failing(reader) && strcmp(argnum_kit_text(), "") == 0);
         CHECK_EQ_U64(test, amount_readers[index](NULL, &any_field, &value), ARGS_FAILED);
         CHECK_EQ_I64(test, value, 5);
     }
@@ -57,12 +57,12 @@ static void t_amount_readers_fail_without_text_for_a_missing_pointer(ctest_t *te
 static void t_small_readers_fail_without_text_for_a_missing_pointer(ctest_t *test) {
     for (size_t index = 0; index < SMALL_READERS; index++) {
         uint16_t value = 5;
-        args_reader *reader = kit_open(amount_json);
+        args_reader *reader = argnum_kit_open(amount_json);
         CHECK_EQ_U64(test, small_readers[index](reader, &any_field, NULL), ARGS_FAILED);
-        CHECK(test, args_failing(reader) && strcmp(kit_text(), "") == 0);
-        reader = kit_open(amount_json);
+        CHECK(test, args_failing(reader) && strcmp(argnum_kit_text(), "") == 0);
+        reader = argnum_kit_open(amount_json);
         CHECK_EQ_U64(test, small_readers[index](reader, NULL, &value), ARGS_FAILED);
-        CHECK(test, args_failing(reader) && strcmp(kit_text(), "") == 0);
+        CHECK(test, args_failing(reader) && strcmp(argnum_kit_text(), "") == 0);
         CHECK_EQ_U64(test, small_readers[index](NULL, &any_field, &value), ARGS_FAILED);
         CHECK_EQ_U64(test, value, 5);
     }
@@ -71,14 +71,14 @@ static void t_small_readers_fail_without_text_for_a_missing_pointer(ctest_t *tes
 static void t_an_absent_amount_is_absent_or_missing(ctest_t *test) {
     for (size_t index = 0; index < AMOUNT_READERS; index++) {
         int64_t value = 5;
-        args_reader *reader = kit_open("{}");
+        args_reader *reader = argnum_kit_open("{}");
         CHECK_EQ_U64(test, amount_readers[index](reader, &optional_field, &value), ARGS_ABSENT);
         CHECK(test, !args_failing(reader));
-        CHECK_EQ_STR(test, kit_text(), "");
-        reader = kit_open("{}");
+        CHECK_EQ_STR(test, argnum_kit_text(), "");
+        reader = argnum_kit_open("{}");
         CHECK_EQ_U64(test, amount_readers[index](reader, &any_field, &value), ARGS_FAILED);
         CHECK(test, args_failing(reader));
-        CHECK_EQ_STR(test, kit_text(), "m");
+        CHECK_EQ_STR(test, argnum_kit_text(), "m");
         CHECK_EQ_I64(test, value, 5);
     }
 }
@@ -86,14 +86,14 @@ static void t_an_absent_amount_is_absent_or_missing(ctest_t *test) {
 static void t_an_absent_rate_or_hours_is_absent_or_missing(ctest_t *test) {
     for (size_t index = 0; index < SMALL_READERS; index++) {
         uint16_t value = 5;
-        args_reader *reader = kit_open("{}");
+        args_reader *reader = argnum_kit_open("{}");
         CHECK_EQ_U64(test, small_readers[index](reader, &optional_field, &value), ARGS_ABSENT);
         CHECK(test, !args_failing(reader));
-        CHECK_EQ_STR(test, kit_text(), "");
-        reader = kit_open("{}");
+        CHECK_EQ_STR(test, argnum_kit_text(), "");
+        reader = argnum_kit_open("{}");
         CHECK_EQ_U64(test, small_readers[index](reader, &any_field, &value), ARGS_FAILED);
         CHECK(test, args_failing(reader));
-        CHECK_EQ_STR(test, kit_text(), "m");
+        CHECK_EQ_STR(test, argnum_kit_text(), "m");
         CHECK_EQ_U64(test, value, 5);
     }
 }
@@ -126,14 +126,14 @@ static void t_the_rate_readers_split_wrong_and_bad_too(ctest_t *test) {
 }
 
 static void t_the_first_failure_wins_and_a_pass_writes_nothing(ctest_t *test) {
-    args_reader *reader = kit_open("{\"a\":1.5,\"b\":\"x\",\"c\":2}");
+    args_reader *reader = argnum_kit_open("{\"a\":1.5,\"b\":\"x\",\"c\":2}");
     int64_t first = 0;
     int64_t later = 0;
     CHECK_EQ_U64(test, argnum_euro_7(reader, &(args_field){.name = "a", .wrong = "a!", .high = 1000}, &first), ARGS_GIVEN);
-    CHECK_EQ_STR(test, kit_text(), "");
+    CHECK_EQ_STR(test, argnum_kit_text(), "");
     CHECK_EQ_U64(test, argnum_cents_9(reader, &(args_field){.name = "b", .wrong = "b!", .high = 1000}, &later), ARGS_FAILED);
     CHECK_EQ_U64(test, argnum_euro_9(reader, &(args_field){.name = "c", .wrong = "c!", .high = 1000}, &later), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "b!");
+    CHECK_EQ_STR(test, argnum_kit_text(), "b!");
     CHECK_EQ_I64(test, first, 150);
     CHECK_EQ_I64(test, later, 0);
 }

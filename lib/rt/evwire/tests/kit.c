@@ -130,7 +130,7 @@ kit_app *kit_copy(const ev_application *source) {
 }
 
 kit_app *kit_demo(void) {
-    return kit_copy(&demo_application);
+    return kit_copy(&evwire_demo_application);
 }
 
 kit_app *kit_money(void) {

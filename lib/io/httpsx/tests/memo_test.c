@@ -10,7 +10,7 @@ static char g_spelled[HTTPSX_HOSTS + 1][sizeof TLS_PEER_HOST];
 
 static bool ready(const uint8_t *addrs, size_t n)
 {
-    kit_reset();
+    httpsx_kit_reset();
     kit_dns(core_str_from_cstr(k_host), addrs, n);
     kit_answer_cstr(k_ok, KIT_END_HANG);
     return kit_init(kit_x());
@@ -180,7 +180,7 @@ static void fill_every_slot(ctest_t *t)
 static void t_hosts_are_remembered_each_by_its_own_spelling(ctest_t *t)
 {
     size_t i;
-    kit_reset();
+    httpsx_kit_reset();
     kit_answer_cstr(k_ok, KIT_END_HANG);
     CHECK(t, kit_init(kit_x()));
     fill_every_slot(t);
@@ -192,7 +192,7 @@ static void t_hosts_are_remembered_each_by_its_own_spelling(ctest_t *t)
 
 static void t_least_recently_used_host_makes_room(ctest_t *t)
 {
-    kit_reset();
+    httpsx_kit_reset();
     kit_answer_cstr(k_ok, KIT_END_HANG);
     CHECK(t, kit_init(kit_x()));
     fill_every_slot(t);

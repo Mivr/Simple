@@ -36,7 +36,7 @@ static const ev_kind_ref inputs[] = {
     {MONEY_FORECAST_PUT, &money_forecast_put_entry},
 };
 
-bool bench_open(void) {
+bool forecast_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .module = "money.forecast",
                             .area = area, .area_bytes = sizeof area, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs,
@@ -45,7 +45,7 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *forecast_bench_kit(void) {
     return &kit;
 }
 
@@ -53,7 +53,7 @@ const forecast_nights *bench_nights(void) {
     return evtest_state(&kit.bench, "money.forecast", NULL);
 }
 
-void bench_refusing(bool value) {
+void forecast_bench_refusing(bool value) {
     refusing = value;
 }
 
@@ -78,7 +78,7 @@ forecast_record bench_every_part(int32_t night, int64_t made_utc) {
     return record;
 }
 
-call_request bench_call(void) {
+call_request forecast_bench_call(void) {
     call_request call = {.starts = 1, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}};
     call.ticket = (call_ticket){.conn = 0x1122334455667788u, .person = 1, .tool = MONEY_TOOL_SET_NIGHT_FORECAST,
                                 .caller = CALL_CALLER_PERSON};
@@ -88,7 +88,7 @@ call_request bench_call(void) {
 money_forecast_put bench_put_of(const forecast_record *record) {
     money_forecast_put put;
     memset(&put, 0, sizeof put);
-    put.call = bench_call();
+    put.call = forecast_bench_call();
     put.night = record->night;
     put.has = record->has;
     put.low_cents = record->low_cents;
@@ -99,7 +99,7 @@ money_forecast_put bench_put_of(const forecast_record *record) {
     return put;
 }
 
-evtest_rc bench_put(const money_forecast_put *put, int64_t time_us, bool step) {
+evtest_rc forecast_bench_put(const money_forecast_put *put, int64_t time_us, bool step) {
     evtest_event event = {.kind = MONEY_FORECAST_PUT, .len = sizeof *put, .payload = put, .time_us = time_us,
                           .stored = true};
     return step ? evtest_kit_step(&kit, &event) : evtest_kit_deliver(&kit, &event);
@@ -107,7 +107,7 @@ evtest_rc bench_put(const money_forecast_put *put, int64_t time_us, bool step) {
 
 evtest_rc bench_put_at(const forecast_record *record, bool step) {
     money_forecast_put put = bench_put_of(record);
-    return bench_put(&put, record->made_utc * MICROS, step);
+    return forecast_bench_put(&put, record->made_utc * MICROS, step);
 }
 
 static bool fold(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
@@ -130,30 +130,30 @@ bool bench_clear(int32_t night) {
     return fold(MONEY_FORECAST_CLEARED, &cleared, sizeof cleared, (int64_t)BENCH_MADE * MICROS);
 }
 
-bool bench_reject(void) {
+bool forecast_bench_reject(void) {
     money_forecast_rejected rejected = {.night = BENCH_NIGHT, .command = MONEY_FORECAST_COMMAND_PUT,
                                         .reason = FORECAST_REJECT_BAD_AMOUNT};
     return fold(MONEY_FORECAST_REJECTED, &rejected, sizeof rejected, (int64_t)BENCH_MADE * MICROS);
 }
 
-bool bench_preset(const forecast_nights *nights) {
+bool forecast_bench_preset(const forecast_nights *nights) {
     return evtest_kit_preset(&kit, "money.forecast", nights, sizeof *nights) == EVTEST_OK;
 }
 
-bool bench_fill(uint32_t count, int32_t first_night) {
+bool forecast_bench_fill(uint32_t count, int32_t first_night) {
     static forecast_nights filled;
     memset(&filled, 0, sizeof filled);
     for (uint32_t index = 0; index < count && index < FORECAST_CAP; index++)
         filled.record[index] = bench_record(first_night + (int32_t)index, 1000 + index, BENCH_MADE);
     filled.n_nights = count;
-    return bench_preset(&filled);
+    return forecast_bench_preset(&filled);
 }
 
-uint32_t bench_count(void) {
+uint32_t forecast_bench_count(void) {
     return evtest_output_count(&kit.bench);
 }
 
-uint16_t bench_kind(uint32_t index) {
+uint16_t forecast_bench_kind(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
     return evtest_output(&kit.bench, index, &head, &payload) ? head.kind : EV_NO_KIND;
@@ -170,13 +170,13 @@ bool bench_is_set(uint32_t index, const forecast_record *record) {
     return is_output(index, MONEY_FORECAST_SET, &set, sizeof set);
 }
 
-bool bench_is_rejected(uint32_t index, int32_t night, uint8_t reason) {
+bool forecast_bench_is_rejected(uint32_t index, int32_t night, uint8_t reason) {
     money_forecast_rejected rejected = {.night = night, .command = MONEY_FORECAST_COMMAND_PUT, .reason = reason};
     return is_output(index, MONEY_FORECAST_REJECTED, &rejected, sizeof rejected);
 }
 
-bool bench_is_answered(uint32_t index, const bench_answer *answer) {
-    money_answered_money answered = {.call = bench_call(), .night = answer->night, .outcome = answer->outcome,
+bool forecast_bench_is_answered(uint32_t index, const bench_answer *answer) {
+    money_answered_money answered = {.call = forecast_bench_call(), .night = answer->night, .outcome = answer->outcome,
                                      .reason = answer->reason};
     if (answer->replaced != NULL) {
         answered.replaced = 1;
@@ -188,12 +188,12 @@ bool bench_is_answered(uint32_t index, const bench_answer *answer) {
 }
 
 bool bench_only_answer(const bench_answer *answer) {
-    return bench_count() == 1 && bench_is_answered(0, answer);
+    return forecast_bench_count() == 1 && forecast_bench_is_answered(0, answer);
 }
 
-bool bench_refused_with(int32_t night, uint8_t reason) {
+bool forecast_bench_refused_with(int32_t night, uint8_t reason) {
     bench_answer answer = {.outcome = MONEY_OUTCOME_REFUSED, .reason = reason, .night = night};
-    return bench_count() == 2 && bench_is_rejected(0, night, reason) && bench_is_answered(1, &answer);
+    return forecast_bench_count() == 2 && forecast_bench_is_rejected(0, night, reason) && forecast_bench_is_answered(1, &answer);
 }
 
 uint8_t bench_reason_of(uint32_t index) {

@@ -19,10 +19,10 @@ static uint64_t chained_digest(digest_seen *seen) {
         uint64_t size = 0;
         const unsigned char *log;
         fuzz_valid_bytes(seed, bytes, sizeof bytes);
-        kit_log_reset();
+        convert_books_kit_log_reset();
         digest_prelude();
         fuzz_generate(bytes, sizeof bytes);
-        log = kit_log_bytes(&size);
+        log = convert_books_kit_log_bytes(&size);
         digest_number(&chain, old_books_digest(log, size, &fuzz_generated, seen));
     }
     return chain.value;

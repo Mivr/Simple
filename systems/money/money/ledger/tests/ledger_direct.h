@@ -12,9 +12,9 @@ typedef struct direct_sink {
     bench_record record[BENCH_RECORDS];
 } direct_sink;
 
-void direct_reset(void);
-money_ledger_shared_ledger *direct_ledger(void);
-void direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink);
-bool direct_fold(const bench_record *record, int64_t time_us);
+void ledger_direct_reset(void);
+money_ledger_shared_ledger *ledger_direct_ledger(void);
+void ledger_direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink);
+bool ledger_direct_fold(const bench_record *record, int64_t time_us);
 
 #endif

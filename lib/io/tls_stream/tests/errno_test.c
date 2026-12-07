@@ -14,11 +14,11 @@ static ports_stream_err_t open_with(kit_op_t op, int err)
 {
     ports_stream_t p;
     ports_stream_err_t e;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->fail_op = op;
     kit()->fail_nth = op == KIT_OP_WAIT ? 0U : 1U;
     kit()->fail_err = err;
-    e = kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE);
+    e = tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE});
     if (e == PORTS_STREAM_OK) {
         (void) p.ops->close(p.ctx);
     }
@@ -71,8 +71,8 @@ static ports_stream_err_t established_then(kit_op_t op, int err, bool do_write)
     ports_stream_t p;
     size_t n = 0;
     ports_stream_err_t e;
-    kit_reset();
-    if (kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE) != PORTS_STREAM_OK) {
+    tls_stream_kit_reset();
+    if (tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}) != PORTS_STREAM_OK) {
         return PORTS_STREAM_E_ARG;
     }
     kit()->fail_op = op;
@@ -113,13 +113,13 @@ static ports_stream_err_t wait_fails(int err)
 {
     ports_stream_t p;
     ports_stream_err_t e;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->mute = true;
     kit()->wait_ready = false;
     kit()->fail_op = KIT_OP_WAIT;
     kit()->fail_nth = 1;
     kit()->fail_err = err;
-    e = kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE);
+    e = tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE});
     kit_done(&g_s);
     return e;
 }
@@ -135,9 +135,9 @@ static void t_wait_errors(ctest_t *t)
 static void t_send_returning_zero_is_net(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->send_zero = true;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_E_NET);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_E_NET);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_SEND], 1); /* it did not spin */
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 1);
     kit_done(&g_s);
@@ -146,18 +146,18 @@ static void t_send_returning_zero_is_net(ctest_t *t)
 static void t_send_claiming_more_than_given_is_net(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->send_over = true;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_E_NET);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_E_NET);
     kit_done(&g_s);
 }
 
 static void t_recv_claiming_more_than_room_is_net(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->recv_over = true;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_E_NET);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_E_NET);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 1);
     kit_done(&g_s);
 }

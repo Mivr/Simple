@@ -26,26 +26,26 @@ static void t_runtime_lock_holds(ctest_t *test) {
 }
 
 static void t_counts_lock_holds(ctest_t *test) {
-    check_lock(test, &counts_catalog, counts_lock, counts_lock_len);
+    check_lock(test, &evcat_counts_catalog, counts_lock, counts_lock_len);
 }
 
 static void t_kiosk_desk_lock_holds(ctest_t *test) {
-    check_lock(test, &desk_catalog, kiosk_desk_lock, kiosk_desk_lock_len);
+    check_lock(test, &evcat_desk_catalog, kiosk_desk_lock, kiosk_desk_lock_len);
 }
 
 static void t_kiosk_foreign_lock_holds(ctest_t *test) {
-    check_lock(test, &kiosk_foreign_catalog, kiosk_foreign_lock, kiosk_foreign_lock_len);
+    check_lock(test, &evcat_kiosk_foreign_catalog, kiosk_foreign_lock, kiosk_foreign_lock_len);
 }
 
 static void t_roll_library_lock_holds(ctest_t *test) {
-    check_lock(test, &roll_library, roll_lock, roll_lock_len);
+    check_lock(test, &evcat_roll_library, roll_lock, roll_lock_len);
 }
 
 static void t_lock_of_one_catalog_fails_another(ctest_t *test) {
     evcat_lock_report report;
-    CHECK_EQ_I64(test, evcat_lock_check(&desk_catalog, counts_lock, counts_lock_len, &report), EVCAT_LOCK_SCOPE);
+    CHECK_EQ_I64(test, evcat_lock_check(&evcat_desk_catalog, counts_lock, counts_lock_len, &report), EVCAT_LOCK_SCOPE);
     CHECK_EQ_STR(test, report.expected, "lock 1 kiosk.desk 1");
-    CHECK_EQ_I64(test, evcat_lock_check(&roll_library, runtime_lock, runtime_lock_len, &report), EVCAT_LOCK_SCOPE);
+    CHECK_EQ_I64(test, evcat_lock_check(&evcat_roll_library, runtime_lock, runtime_lock_len, &report), EVCAT_LOCK_SCOPE);
     CHECK_EQ_STR(test, report.expected, "lock 1 roll library");
 }
 

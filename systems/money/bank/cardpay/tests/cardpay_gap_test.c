@@ -6,7 +6,7 @@
 enum { NIGHT = BENCH_NIGHT };
 
 static void viva(uint32_t number, int32_t amount) {
-    bank_cardpay_sale sale = bench_sale(number, NIGHT, amount);
+    bank_cardpay_sale sale = cardpay_bench_sale(number, NIGHT, amount);
     (void)direct_sale(&sale);
 }
 
@@ -16,8 +16,8 @@ static void fiscal(uint32_t receipt, int32_t card) {
 }
 
 static void both_final(void) {
-    (void)direct_mark(bench_start(NIGHT + 1));
-    (void)direct_sales_mark(bench_start(NIGHT + 1));
+    (void)cardpay_direct_mark(cardpay_bench_start(NIGHT + 1));
+    (void)direct_sales_mark(cardpay_bench_start(NIGHT + 1));
 }
 
 static int64_t gap_with(int32_t viva_cents, int32_t fiscal_cents, bool *raised) {
@@ -54,12 +54,12 @@ static void t_a_gap_needs_both_sides_final(ctest_t *test) {
     int64_t gap = -1;
     direct_reset();
     viva(1, 900);
-    (void)direct_mark(bench_start(NIGHT + 1));
+    (void)cardpay_direct_mark(cardpay_bench_start(NIGHT + 1));
     CHECK(test, !cardpay_gap(direct_bank(), direct_sales(), NIGHT, &gap));
     CHECK_EQ_I64(test, gap, 0);
     direct_reset();
     viva(1, 900);
-    (void)direct_sales_mark(bench_start(NIGHT + 1));
+    (void)direct_sales_mark(cardpay_bench_start(NIGHT + 1));
     CHECK(test, !cardpay_gap(direct_bank(), direct_sales(), NIGHT, &gap));
     CHECK(test, !cardpay_gap(NULL, direct_sales(), NIGHT, &gap));
     CHECK(test, !cardpay_gap(direct_bank(), NULL, NIGHT, &gap));

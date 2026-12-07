@@ -17,7 +17,7 @@ void model_pos_apply(outside_money_pos *pos, uint16_t kind, const unsigned char 
 void model_category_apply(outside_money_pos *pos, uint16_t kind, const unsigned char *payload);
 void model_item_apply(outside_money_pos *pos, uint16_t kind, const unsigned char *payload);
 void model_money_apply(outside_money_money *model, uint16_t kind, const unsigned char *payload);
-void model_apply(outside_money_money *model, uint16_t kind, const unsigned char *payload);
+void outside_money_model_apply(outside_money_money *model, uint16_t kind, const unsigned char *payload);
 
 uint32_t model_next_waiting(const outside_money_pos *pos, uint32_t after);
 uint32_t model_category_next_waiting(const outside_money_pos *pos, uint32_t after);

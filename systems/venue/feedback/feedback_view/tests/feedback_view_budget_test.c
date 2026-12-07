@@ -15,8 +15,8 @@ static bool worst_case(void) {
     view_bench_new request = {.author = WIDE, .kind = FEEDBACK_KIND_FEATURE, .when = START,
                               .title = view_bench_repeat("\xD0\xB6", FEEDBACK_TITLE_MAX / 2)};
     request.body = view_bench_join(view_bench_repeat("a\n", FEEDBACK_BODY_MAX / 2 - 1), "zz");
-    if (!view_bench_standard() || !view_bench_person(WIDE, view_bench_repeat("\xD0\x96", PEOPLE_NAME_MAX / 2))) return false;
-    if (view_bench_request(&request) != 1) return false;
+    if (!view_bench_standard() || !feedback_view_bench_person(WIDE, view_bench_repeat("\xD0\x96", PEOPLE_NAME_MAX / 2))) return false;
+    if (feedback_view_bench_request(&request) != 1) return false;
     for (uint32_t number = 0; number < MOVES; number++) {
         view_bench_move change = {.person = WIDE, .request = 1, .when = START + number,
                                   .status = number % 2 == 0 ? FEEDBACK_STATUS_IN_PROGRESS : FEEDBACK_STATUS_DONE,
@@ -40,26 +40,26 @@ static size_t earlier_named(const char *text) {
 static bool page_fits(uint32_t from, size_t *earlier) {
     feedback_answered answered = view_bench_get(1, from);
     bool is_error = true;
-    if (!view_bench_shows(&answered, &is_error) || is_error) return false;
-    *earlier = earlier_named(view_bench_text());
-    return strlen(view_bench_text()) <= FEEDBACK_VIEW_TEXT_BUDGET;
+    if (!feedback_view_bench_shows(&answered, &is_error) || is_error) return false;
+    *earlier = earlier_named(feedback_view_bench_text());
+    return strlen(feedback_view_bench_text()) <= FEEDBACK_VIEW_TEXT_BUDGET;
 }
 
 static void t_the_largest_request_fits_the_text_budget_and_names_the_rest(ctest_t *test) {
     size_t earlier = 0;
     size_t pages = 0;
     CHECK(test, worst_case());
-    CHECK_EQ_U64(test, view_bench_book()->n_comments, COMMENTS);
-    CHECK_EQ_U64(test, view_bench_book()->n_changes, MOVES);
+    CHECK_EQ_U64(test, feedback_view_bench_book()->n_comments, COMMENTS);
+    CHECK_EQ_U64(test, feedback_view_bench_book()->n_changes, MOVES);
     CHECK(test, page_fits(0, &earlier));
     CHECK(test, earlier > 0 && earlier < COMMENTS);
-    CHECK(test, view_bench_has(" to see them.\n"));
+    CHECK(test, feedback_view_bench_has(" to see them.\n"));
     while (earlier > 0 && pages < COMMENTS) {
         CHECK(test, page_fits((uint32_t)earlier, &earlier));
         pages++;
     }
     CHECK_EQ_U64(test, earlier, 0);
-    CHECK(test, view_bench_has("Comments 1-"));
+    CHECK(test, feedback_view_bench_has("Comments 1-"));
 }
 
 CTEST_SUITE("feedback_view_budget",

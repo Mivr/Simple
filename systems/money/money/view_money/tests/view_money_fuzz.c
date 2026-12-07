@@ -193,7 +193,7 @@ static void expected_for(vm_result *expected, const fuzz_case *current) {
     vm_input input = {.answered = &current->answered, .sales = vmb_sales(), .venue = vmb_venue(),
                       .forecasts = vmb_forecasts(), .time_us = current->time_us, .tail = current->tail,
                       .tail_bytes = current->tail_bytes};
-    vm_compute(expected, &input);
+    view_money_vm_compute(expected, &input);
 }
 
 static void check_direct(const fuzz_case *current) {

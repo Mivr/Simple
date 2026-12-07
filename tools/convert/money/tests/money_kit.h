@@ -23,19 +23,19 @@ typedef struct kit_record {
 
 
 
-extern money_convert kit_money;
-extern kit_record kit_records[KIT_RECORDS];
+extern money_convert convert_money_kit_money;
+extern kit_record convert_money_kit_records[KIT_RECORDS];
 
-void kit_use(const ev_application *application);
-bool kit_reset(void);
-convert_rc kit_convert(convert_report *report);
-int kit_read(void);
-int kit_find(uint16_t kind, int from);
-int kit_count(uint16_t kind);
-const void *kit_state(const char *selector);
-convert_rc kit_direct_convert(convert_report *report);
-int kit_direct_read(void);
-const unsigned char *kit_payload(uint16_t kind, int nth);
+void convert_money_kit_use(const ev_application *application);
+bool convert_money_kit_reset(void);
+convert_rc convert_money_kit_convert(convert_report *report);
+int convert_money_kit_read(void);
+int convert_money_kit_find(uint16_t kind, int from);
+int convert_money_kit_count(uint16_t kind);
+const void *convert_money_kit_state(const char *selector);
+convert_rc convert_money_kit_direct_convert(convert_report *report);
+int convert_money_kit_direct_read(void);
+const unsigned char *convert_money_kit_payload(uint16_t kind, int nth);
 int kit_one(uint16_t type, const void *payload, uint32_t bytes, uint16_t kind);
 
 #endif

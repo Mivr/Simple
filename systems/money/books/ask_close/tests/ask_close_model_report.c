@@ -95,7 +95,7 @@ static int64_t number_of(const model_run *run, uint8_t slot) {
 static void read_figures(model_run *run, books_monthend_submit_fiscal_report *request) {
     const model_figures *figures = figures_of(run, REPORT_FIGURES);
     uint8_t kind = request->kind;
-    if (figures->wrong[kind] != NULL) model_fail(run, figures->wrong[kind]);
+    if (figures->wrong[kind] != NULL) ask_close_model_fail(run, figures->wrong[kind]);
     if (run->failed) return;
     request->amounts[figures->amount_at[kind]] = figures->amount[kind];
     request->rates[figures->rate_at[kind]] = figures->rate[kind];
@@ -105,7 +105,7 @@ static void read_figures(model_run *run, books_monthend_submit_fiscal_report *re
 static void z_wrong(model_run *run, uint8_t slot) {
     char text[MODEL_TEXT_CAP];
     (void)snprintf(text, sizeof text, "%s%s", model_picked(run, slot)->wrong, z_words);
-    model_fail(run, text);
+    ask_close_model_fail(run, text);
 }
 
 static void read_z(model_run *run, books_monthend_submit_fiscal_report *request) {
@@ -114,28 +114,28 @@ static void read_z(model_run *run, books_monthend_submit_fiscal_report *request)
     if (run->failed) return;
     request->first_z = (uint32_t)number_of(run, REPORT_FIRST);
     request->last_z = (uint32_t)number_of(run, REPORT_LAST);
-    if (request->last_z < request->first_z) model_fail(run, "last_z: must not be below first_z.");
+    if (request->last_z < request->first_z) ask_close_model_fail(run, "last_z: must not be below first_z.");
     if (!model_formats(run, REPORT_COUNT, REPORT_COUNT + 1u)) return;
     request->z_count = (uint8_t)number_of(run, REPORT_COUNT);
     if (request->last_z > 0u && (uint64_t)request->z_count > (uint64_t)request->last_z - request->first_z + 1u) {
-        model_fail(run, "z_count: give at most last_z - first_z + 1.");
+        ask_close_model_fail(run, "z_count: give at most last_z - first_z + 1.");
     }
 }
 
 static void read_file(model_run *run, books_monthend_submit_fiscal_report *request) {
-    if (!model_formats(run, REPORT_FILE, REPORT_FILE + 1u) || !model_given(run, REPORT_FILE)) return;
+    if (!model_formats(run, REPORT_FILE, REPORT_FILE + 1u) || !ask_close_model_given(run, REPORT_FILE)) return;
     request->file = (uint32_t)number_of(run, REPORT_FILE);
-    if (request->file > MODEL_FILES) model_fail(run, "file_id: no file 41.");
-    if (request->source == BOOKS_REPORT_ZSUM) model_fail(run, "file_id: not with source zsum.");
+    if (request->file > MODEL_FILES) ask_close_model_fail(run, "file_id: no file 41.");
+    if (request->source == BOOKS_REPORT_ZSUM) ask_close_model_fail(run, "file_id: not with source zsum.");
 }
 
 static void read_tail(model_run *run, books_monthend_submit_fiscal_report *request) {
     const model_figures *review = figures_of(run, REPORT_REVIEW);
     if (!model_formats(run, REPORT_OTHER, REPORT_OTHER + 1u)) return;
-    if (model_given(run, REPORT_OTHER) && request->kind != BOOKS_REPORT_VAT) model_fail(run, "other_groups: only with kind vat.");
+    if (ask_close_model_given(run, REPORT_OTHER) && request->kind != BOOKS_REPORT_VAT) ask_close_model_fail(run, "other_groups: only with kind vat.");
     if (!run->failed) read_z(run, request);
     if (!run->failed) read_file(run, request);
-    if (!run->failed && review->wrong[request->kind] != NULL) model_fail(run, review->wrong[request->kind]);
+    if (!run->failed && review->wrong[request->kind] != NULL) ask_close_model_fail(run, review->wrong[request->kind]);
     if (!model_formats(run, REPORT_CHECKED, REPORT_CHECKED + 1u)) return;
     request->review = review->review[request->kind];
     request->flags = (uint8_t)(number_of(run, REPORT_OTHER) | number_of(run, REPORT_CHECKED));
@@ -152,24 +152,28 @@ static bool read_head(model_run *run, books_monthend_submit_fiscal_report *reque
     return true;
 }
 
-void model_report(model_run *run) {
-    books_monthend_submit_fiscal_report request;
+static void answer_refused(model_run *run, const books_monthend_submit_fiscal_report *request) {
     books_answered answered;
+    memset(&answered, 0, sizeof answered);
+    answered.outcome = BOOKS_OUTCOME_REFUSED;
+    answered.refusal = 3;
+    answered.device = 1;
+    answered.report = request->kind;
+    answered.report_source = BOOKS_REPORT_ZSUM;
+    answered.month_day = request->month_day;
+    model_answer(run, &answered, NULL, 0);
+}
+
+void ask_close_model_report(model_run *run) {
+    books_monthend_submit_fiscal_report request;
     memset(&request, 0, sizeof request);
     if (!read_head(run, &request)) return;
     read_figures(run, &request);
     if (!run->failed) read_tail(run, &request);
     if (run->failed) return;
     if (request.device != 1u || request.source != BOOKS_REPORT_ZSUM) {
-        model_put(run->want, BOOKS_MONTHEND_SUBMIT_FISCAL_REPORT, &request, sizeof request);
+        ask_close_model_put(run->want, BOOKS_MONTHEND_SUBMIT_FISCAL_REPORT, &request, sizeof request);
         return;
     }
-    memset(&answered, 0, sizeof answered);
-    answered.outcome = BOOKS_OUTCOME_REFUSED;
-    answered.refusal = 3;
-    answered.device = 1;
-    answered.report = request.kind;
-    answered.report_source = BOOKS_REPORT_ZSUM;
-    answered.month_day = request.month_day;
-    model_answer(run, &answered, NULL, 0);
+    answer_refused(run, &request);
 }

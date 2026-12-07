@@ -56,7 +56,7 @@ typedef struct vp_change_spec {
     const char *name;
 } vp_change_spec;
 
-bool vp_open(void);
+bool view_products_vp_open(void);
 bool vp_reset(void);
 evtest_kit *vp_kit(void);
 const items_menu *vp_image(void);

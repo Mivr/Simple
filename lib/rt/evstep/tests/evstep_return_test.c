@@ -8,7 +8,7 @@
 #include "lib/rt/evstep/tests/kit.h"
 
 static lab_kit *run_act(uint16_t act, evstep_rc expected, ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     CHECK_EQ_I64(test, kit_act(kit, act, 0), expected);
     return kit;
@@ -87,7 +87,7 @@ static void t_refusal_record_bytes_are_pinned(ctest_t *test) {
     static const unsigned char script[] = {0, 1, 2, 1, 2, 3, 12};
     probe_go order = {.act = GO_SCRIPT, .arg = 0, .script_bytes = sizeof script, .reserved = 0};
     unsigned char expected[EV_STEP_REFUSAL_BYTES];
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     uint32_t input_bytes = EV_RECORD_EVENT_OVERHEAD + 16u;
     expected_refusal_record(expected, KIT_SEQ + 1u, ACT_INSTANCE, PROBE_FIRST);
     kit_go(kit, &order, script);
@@ -98,7 +98,7 @@ static void t_refusal_record_bytes_are_pinned(ctest_t *test) {
 }
 
 static void t_routed_refusal_names_its_origin(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     ev_step_refused want = expect_want(EV_REFUSED_TOO_MANY_EMITS, LAB_NOTE, PROBE_SECOND);
     want.origin_seq = 17;
     want.origin_system = POST_SYSTEM + 1u;
@@ -110,7 +110,7 @@ static void t_routed_refusal_names_its_origin(ctest_t *test) {
 }
 
 static void t_routed_twin_runs(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     kit_routed(kit, NOTE_TWICE - 1u, 17);
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
     expect_done(test, kit, 2);
@@ -119,7 +119,7 @@ static void t_routed_twin_runs(ctest_t *test) {
 static void t_cut_back_zeroes_the_refused_work(ctest_t *test) {
     static const unsigned char script[] = {1, 9, 9, 3, 1, 8, 8, 3, 0, 1, 0, 1, 2, 3, 12};
     probe_go order = {.act = GO_SCRIPT, .arg = 0, .script_bytes = sizeof script, .reserved = 0};
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     ev_step_refused want = expect_want(EV_REFUSED_UNDECLARED_EMIT, PROBE_FIRST, PROBE_STRAY);
     want.at_seq = KIT_SEQ + 3u;
     kit->area.used = 128;

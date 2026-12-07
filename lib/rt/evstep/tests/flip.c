@@ -136,7 +136,7 @@ lab_kit *flip_open(void) {
     for (uint32_t state = 0; state < FLIP_STATES; state++) memset(rooms[state], ROOM_FILL, sizeof rooms[state]);
     memset(&handler_edit, 0, sizeof handler_edit);
     memset(&fold_edit, 0, sizeof fold_edit);
-    return kit_open(&flip_application, EVWIRE_STRICT);
+    return evstep_kit_open(&flip_application, EVWIRE_STRICT);
 }
 
 flip_change flip_by_handler(void) {
@@ -149,7 +149,7 @@ flip_change flip_by_fold(void) {
 
 static void put_go(lab_kit *kit) {
     flip_go order = {.value = 7};
-    kit_reset(kit);
+    evstep_kit_reset(kit);
     memset(kit->payload, 0, sizeof kit->payload);
     memcpy(kit->payload, &order, sizeof order);
     kit->input = (evstep_input){.system = 0, .stored = false, .origin = NULL, .payload = kit->payload};

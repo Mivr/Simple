@@ -99,25 +99,25 @@ static void t_out_of_range_in_any_tail_record(ctest_t *test) {
 static void t_values_of_fixture_entries(ctest_t *test) {
     counts_add add = {.ticket = UINT64_MAX, .counter = 1000, .amount = -1000, .label_bytes = 32};
     counts_refused refused = {.counter = UINT32_MAX, .reason = 2};
-    CHECK_EQ_I64(test, evcat_values(&counts_add_entry, (const unsigned char *)&add, sizeof add), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&evcat_counts_add_entry, (const unsigned char *)&add, sizeof add), EVCAT_VALID);
     add.amount = -1001;
-    CHECK_EQ_I64(test, evcat_values(&counts_add_entry, (const unsigned char *)&add, sizeof add), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, evcat_values(&evcat_counts_add_entry, (const unsigned char *)&add, sizeof add), EVCAT_OUT_OF_RANGE);
     add.amount = 0;
     add.label_bytes = 33;
-    CHECK_EQ_I64(test, evcat_values(&counts_add_entry, (const unsigned char *)&add, sizeof add), EVCAT_OUT_OF_RANGE);
-    CHECK_EQ_I64(test, evcat_values(&counts_refused_entry, (const unsigned char *)&refused, sizeof refused),
+    CHECK_EQ_I64(test, evcat_values(&evcat_counts_add_entry, (const unsigned char *)&add, sizeof add), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, evcat_values(&evcat_counts_refused_entry, (const unsigned char *)&refused, sizeof refused),
                  EVCAT_VALID);
     refused.reason = 3;
-    CHECK_EQ_I64(test, evcat_values(&counts_refused_entry, (const unsigned char *)&refused, sizeof refused),
+    CHECK_EQ_I64(test, evcat_values(&evcat_counts_refused_entry, (const unsigned char *)&refused, sizeof refused),
                  EVCAT_OUT_OF_RANGE);
 }
 
 static void t_values_short_without_entry_or_bytes(ctest_t *test) {
     counts_added added = {.counter = 1};
     CHECK_EQ_I64(test, evcat_values(NULL, payload, 24), EVCAT_SHORT);
-    CHECK_EQ_I64(test, evcat_values(&counts_added_entry, NULL, 24), EVCAT_SHORT);
-    CHECK_EQ_I64(test, evcat_values(&counts_added_entry, (const unsigned char *)&added, 23), EVCAT_SHORT);
-    CHECK_EQ_I64(test, evcat_values(&counts_added_entry, (const unsigned char *)&added, 24), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&evcat_counts_added_entry, NULL, 24), EVCAT_SHORT);
+    CHECK_EQ_I64(test, evcat_values(&evcat_counts_added_entry, (const unsigned char *)&added, 23), EVCAT_SHORT);
+    CHECK_EQ_I64(test, evcat_values(&evcat_counts_added_entry, (const unsigned char *)&added, 24), EVCAT_VALID);
 }
 
 CTEST_SUITE("evcat_values",

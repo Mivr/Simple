@@ -73,7 +73,7 @@ static void t_a_tail_that_does_not_start_with_a_row_is_malformed(ctest_t *test) 
 static void t_a_tail_above_the_maximum_is_malformed(ctest_t *test) {
     rows builder = {.bytes = big_storage, .capacity = BIG_BYTES};
     rows_begin(&builder, 0);
-    rows_literal(&builder, kit_repeat('b', ROWS_TAIL_MAX - 5));
+    rows_literal(&builder, rows_kit_repeat('b', ROWS_TAIL_MAX - 5));
     CHECK_EQ_U64(test, builder.used, ROWS_TAIL_MAX + 1);
     CHECK_EQ_U64(test, kit_render(big_storage, ROWS_TAIL_MAX + 1), ROWS_MALFORMED);
     CHECK_EQ_U64(test, kit_render(big_storage, ROWS_TAIL_MAX), ROWS_MALFORMED);
@@ -95,7 +95,7 @@ static void t_a_malformed_tail_renders_nothing_and_leaves_the_buffer(ctest_t *te
 static void t_malformed_is_decided_before_too_long(ctest_t *test) {
     rows builder = {.bytes = big_storage, .capacity = BIG_BYTES};
     rows_begin(&builder, 0);
-    rows_literal(&builder, kit_repeat('b', ROWS_TEXT_MAX + 1));
+    rows_literal(&builder, rows_kit_repeat('b', ROWS_TEXT_MAX + 1));
     big_storage[builder.used] = 0;
     CHECK_EQ_U64(test, kit_render(big_storage, builder.used), ROWS_TOO_LONG);
     CHECK_EQ_U64(test, kit_render(big_storage, builder.used + 1), ROWS_MALFORMED);

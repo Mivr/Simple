@@ -18,12 +18,12 @@ static void refused(ctest_t *test) {
     memset(&spare, 0x5A, sizeof spare);
     CHECK(test, !sock_init(&spare, &config));
     CHECK(test, spare_is_blank());
-    config = kit_config();
+    config = socket_kit_config();
 }
 
 static void init_refuses_a_missing_or_wrong_part_and_leaves_the_driver_zero(ctest_t *test) {
-    kit_reset();
-    config = kit_config();
+    socket_kit_reset();
+    config = socket_kit_config();
     CHECK(test, !sock_init(NULL, &config));
     memset(&spare, 0x5A, sizeof spare);
     CHECK(test, !sock_init(&spare, NULL));
@@ -49,8 +49,8 @@ static void init_refuses_a_missing_or_wrong_part_and_leaves_the_driver_zero(ctes
 }
 
 static void the_last_system_and_any_distinct_kinds_are_taken(ctest_t *test) {
-    kit_reset();
-    config = kit_config();
+    socket_kit_reset();
+    config = socket_kit_config();
     config.kinds = (sock_kinds){.system = EV_MAX_SYSTEMS - 1u, .received_kind = 2, .refused_kind = 3, .closed_kind = 65535};
     CHECK(test, sock_init(&spare, &config));
     CHECK_EQ_U64(test, spare.config.kinds.system, EV_MAX_SYSTEMS - 1u);
@@ -63,8 +63,8 @@ static void the_last_system_and_any_distinct_kinds_are_taken(ctest_t *test) {
 
 static void listen_reports_the_bound_port_once(ctest_t *test) {
     uint16_t port = 0;
-    kit_reset();
-    config = kit_config();
+    socket_kit_reset();
+    config = socket_kit_config();
     config.listener = &spare_listener;
     CHECK(test, plis_init(&spare_listener, net_sys(), NULL));
     memset(&spare, 0, sizeof spare);
@@ -99,9 +99,9 @@ static void an_uninitialised_driver_takes_everything_and_does_nothing(ctest_t *t
 
 static void the_driver_is_never_busy(ctest_t *test) {
     drv port;
-    kit_reset();
+    socket_kit_reset();
     CHECK(test, kit_start());
-    port = kit_port();
+    port = socket_kit_port();
     CHECK(test, !port.busy(port.self));
     for (uint32_t index = 0; index < 4; index++) (void)kit_client_plan('S', 0);
     CHECK_EQ_U64(test, kit_turns(2), 2);
@@ -111,7 +111,7 @@ static void the_driver_is_never_busy(ctest_t *test) {
 
 static void no_connection_is_accepted_once_the_counter_is_spent(ctest_t *test) {
     net_conn *conn;
-    kit_reset();
+    socket_kit_reset();
     CHECK(test, kit_start());
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK_EQ_U64(test, kit_sock.starts, 1);
@@ -124,7 +124,7 @@ static void no_connection_is_accepted_once_the_counter_is_spent(ctest_t *test) {
 
 static void a_fifth_client_waits_for_a_free_slot(ctest_t *test) {
     net_conn *conns[5];
-    kit_reset();
+    socket_kit_reset();
     CHECK(test, kit_start());
     for (uint32_t index = 0; index < 5; index++) conns[index] = kit_client_plan('S', 0);
     CHECK_EQ_U64(test, kit_turns(2), 2);

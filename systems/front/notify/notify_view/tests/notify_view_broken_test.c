@@ -13,7 +13,7 @@ static bool seeded(void) {
 
 static bool says_error(const notify_answered *answered, const char *text) {
     view_bench_reply reply = {.is_error = true, .text = text};
-    return view_bench_says(answered, "", &reply);
+    return notify_view_bench_says(answered, "", &reply);
 }
 
 static bool says_error_without(const notify_answered *answered, uint32_t reads, const char *text) {

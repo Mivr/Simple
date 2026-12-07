@@ -38,7 +38,7 @@ enum {
     KIT_BODY_MAX = 200000
 };
 
-void kit_reset(void);
+void httpsx_kit_reset(void);
 void kit_net_reset(void);
 const pnet_sys_t *kit_net(void);
 
@@ -50,7 +50,7 @@ void kit_answer_cstr(const char *bytes, kit_end_t end);
 void kit_stall_writes(void);
 void kit_stall_every_write(void);
 
-httpsx_config_t kit_config(void);
+httpsx_config_t httpsx_kit_config(void);
 bool kit_init(httpsx_t *x);
 httpsx_t *kit_x(void);
 

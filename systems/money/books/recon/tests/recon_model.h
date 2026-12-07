@@ -81,17 +81,17 @@ typedef struct model_text {
     uint32_t length;
 } model_text;
 
-void model_reset(model_book *book, uint32_t pool_used);
+void recon_model_reset(model_book *book, uint32_t pool_used);
 bool model_fold_member(model_book *book, const books_recon_member_added *member, model_text tail);
 bool model_fold_dissolved(model_book *book, const books_recon_dissolved *dissolved, model_text tail);
 bool model_fold_text(model_book *book, const books_recon_text_set *text_set, model_text tail);
-void model_fold_rejected(model_book *book);
+void recon_model_fold_rejected(model_book *book);
 
 const model_match *model_match_of(const model_book *book, uint32_t match);
 int64_t model_allocated(const model_book *book, uint8_t kind, uint32_t ref);
 uint32_t model_unbalanced(const model_book *book, uint8_t kind, uint32_t ref);
 uint32_t model_month_unbalanced(const model_book *book, int32_t month);
-bool model_same(const model_member *held, const books_recon_member_added *member);
+bool recon_model_same(const model_member *held, const books_recon_member_added *member);
 int64_t model_add_saturated(int64_t base, int64_t amount);
 bool model_add_checked(int64_t base, int64_t amount, int64_t *sum);
 

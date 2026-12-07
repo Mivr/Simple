@@ -14,9 +14,9 @@ static const icash_sync_sync *state(void) {
 }
 
 static uint32_t react_tick_at(int64_t now_s, uint32_t missed) {
-    bench_at(now_s);
+    icash_sync_bench_at(now_s);
     if (bench_tick_deliver(missed) != EVTEST_OK) return UINT32_MAX;
-    return bench_outputs();
+    return icash_sync_bench_outputs();
 }
 
 static void t_a_tick_without_a_time_does_nothing(ctest_t *test) {
@@ -53,7 +53,7 @@ static void t_a_call_without_an_answer_for_a_minute_is_given_up(ctest_t *test) {
     icash_ended ended;
     CHECK(test, bench_reset() && bench_in_flight(ICASH_OP_RECEIPT, &arg));
     CHECK_EQ_U64(test, react_tick_at(BENCH_EVENING + 1, 0), 0);
-    CHECK(test, bench_tick(0));
+    CHECK(test, icash_sync_bench_tick(0));
     CHECK_EQ_U64(test, react_tick_at(BENCH_EVENING + 60, ICASH_SYNC_GIVE_UP_S - 2u), 0);
     CHECK_EQ_U64(test, react_tick_at(BENCH_EVENING + 61, ICASH_SYNC_GIVE_UP_S - 1u), 1);
     CHECK(test, bench_output(ICASH_ENDED, &ended, sizeof ended));
@@ -81,31 +81,31 @@ static void t_a_detail_call_has_the_short_deadline(ctest_t *test) {
 
 static void t_sync_now_for_this_adapter_is_one_signal_and_twice_is_once(ctest_t *test) {
     static icash_sync_sync before;
-    CHECK(test, bench_reset() && bench_run_wanted(SYNC_ADAPTER_ICASH));
+    CHECK(test, bench_reset() && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     CHECK_EQ_U64(test, state()->pull_wanted, 1);
     before = *state();
-    CHECK(test, bench_run_wanted(SYNC_ADAPTER_ICASH));
+    CHECK(test, icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     CHECK_EQ_MEM(test, state(), sizeof before, &before, sizeof before);
-    CHECK(test, bench_reset() && bench_run_wanted(SYNC_ADAPTER_ICASH + 1u));
+    CHECK(test, bench_reset() && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH + 1u));
     CHECK_EQ_U64(test, state()->pull_wanted, 0);
 }
 
 static void t_sync_now_clears_a_back_off_or_config_wait_not_a_rate_limit(ctest_t *test) {
-    CHECK(test, bench_reset() && bench_run_wanted(SYNC_ADAPTER_ICASH));
+    CHECK(test, bench_reset() && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     image = *state();
     image.left_s[ICASH_SYNC_COUNT_RETRY] = 200;
     image.retry_set = 1;
     image.last_outcome = OUTCALL_OUTCOME_LIMITED;
-    CHECK(test, bench_preset(&image) && bench_run_wanted(SYNC_ADAPTER_ICASH));
+    CHECK(test, bench_preset(&image) && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     CHECK_EQ_U64(test, state()->retry_set, 1);
     image.last_outcome = OUTCALL_OUTCOME_TIMEOUT;
-    CHECK(test, bench_preset(&image) && bench_run_wanted(SYNC_ADAPTER_ICASH));
+    CHECK(test, bench_preset(&image) && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     CHECK_EQ_U64(test, state()->retry_set, 0);
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_RETRY], 0);
     image.retry_set = 0;
     image.config_set = 1;
     image.left_s[ICASH_SYNC_COUNT_CONFIG] = 200;
-    CHECK(test, bench_preset(&image) && bench_run_wanted(SYNC_ADAPTER_ICASH));
+    CHECK(test, bench_preset(&image) && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     CHECK_EQ_U64(test, state()->config_set, 0);
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_CONFIG], 0);
 }
@@ -117,11 +117,11 @@ static void t_an_answer_to_the_call_in_flight_becomes_ended(ctest_t *test) {
     icash_done carried;
     outcall_done answer;
     CHECK(test, bench_reset() && bench_in_flight(ICASH_OP_COMPLETED, &arg));
-    answer = bench_outcall_done(OUTCALL_OUTCOME_LIMITED, &done);
+    answer = icash_sync_bench_outcall_done(OUTCALL_OUTCOME_LIMITED, &done);
     answer.http_status = HTTP_TOO_MANY;
     answer.retry_after_s = 30;
     CHECK_EQ_I64(test, bench_deliver(ICASH_OUTCALL_DONE, &answer, sizeof answer, false), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_U64(test, icash_sync_bench_outputs(), 1);
     CHECK(test, bench_output(ICASH_ENDED, &ended, sizeof ended));
     memcpy(&carried, ended.done, sizeof carried);
     CHECK_EQ_U64(test, ended.call, 1);
@@ -135,14 +135,14 @@ static void t_an_answer_to_the_call_in_flight_becomes_ended(ctest_t *test) {
 
 static uint32_t react_done(const outcall_done *answer) {
     if (bench_deliver(ICASH_OUTCALL_DONE, answer, sizeof *answer, false) != EVTEST_OK) return UINT32_MAX;
-    return bench_outputs();
+    return icash_sync_bench_outputs();
 }
 
 static void t_answers_to_no_call_another_call_or_adapter_are_ignored(ctest_t *test) {
     icash_arg arg = bench_arg(BENCH_EVENING, 0);
     outcall_done answer;
     CHECK(test, bench_reset());
-    answer = bench_outcall_done(OUTCALL_OUTCOME_OK, NULL);
+    answer = icash_sync_bench_outcall_done(OUTCALL_OUTCOME_OK, NULL);
     answer.call = 1;
     answer.operation = ICASH_OP_ITEMS;
     CHECK_EQ_U64(test, react_done(&answer), 0);
@@ -168,7 +168,7 @@ static uint8_t note_for_refusal(uint16_t operation, uint32_t rev, uint16_t http,
     arg.item_id = BENCH_CHANGE;
     arg.rev = rev;
     if (!bench_preset(&image) || !bench_in_flight(operation, &arg)) return NOTE_MISSING;
-    answer = bench_outcall_done(outcome, NULL);
+    answer = icash_sync_bench_outcall_done(outcome, NULL);
     answer.http_status = http;
     if (react_done(&answer) != 1 || !bench_output(ICASH_ENDED, &ended, sizeof ended)) return NOTE_MISSING;
     return ended.note;
@@ -201,7 +201,7 @@ static void t_other_refusals_read_as_not_configured_or_as_answers(ctest_t *test)
     image = *state();
     image.operation = ICASH_SYNC_OPERATION_NONE;
     CHECK(test, bench_preset(&image) && bench_in_flight(ICASH_OP_OPEN, &arg));
-    answer = bench_outcall_done(OUTCALL_OUTCOME_REFUSED, &done);
+    answer = icash_sync_bench_outcall_done(OUTCALL_OUTCOME_REFUSED, &done);
     CHECK_EQ_U64(test, react_done(&answer), 1);
     CHECK(test, bench_output(ICASH_ENDED, &ended, sizeof ended));
     CHECK_EQ_U64(test, ended.note, ICASH_NOTE_NONE);
@@ -214,7 +214,7 @@ static icash_listed good_listed(void) {
 
 static uint32_t react_listed(const icash_listed *listed) {
     if (bench_deliver(ICASH_LISTED, listed, sizeof *listed, true) != EVTEST_OK) return UINT32_MAX;
-    return bench_outputs();
+    return icash_sync_bench_outputs();
 }
 
 static void t_a_bad_listing_is_dropped_for_each_reason(ctest_t *test) {

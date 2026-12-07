@@ -25,9 +25,9 @@ typedef struct vm_input {
     bool complete;
 } vm_input;
 
-void vm_put(vm_result *out, const char *bytes, size_t length);
-void vm_text(vm_result *out, const char *text);
-void vm_number(vm_result *out, uint64_t value);
+void calendar_view_vm_put(vm_result *out, const char *bytes, size_t length);
+void calendar_view_vm_text(vm_result *out, const char *text);
+void calendar_view_vm_number(vm_result *out, uint64_t value);
 size_t vm_length(const char *field, size_t capacity);
 bool vm_valid_utf8(const char *bytes, size_t length);
 void vm_iso(char out[20], int64_t seconds);
@@ -35,7 +35,7 @@ void vm_upcoming(vm_result *out, const vm_input *input);
 void vm_find(vm_result *out, const vm_input *input);
 void vm_series(vm_result *out, const vm_input *input);
 void vm_plain(vm_result *out, const char *bytes, size_t length, bool *invalid);
-void vm_uuid(vm_result *out, const uint8_t identity[16]);
+void calendar_view_vm_uuid(vm_result *out, const uint8_t identity[16]);
 void vm_fail(vm_result *out, const char *text);
 void vm_compute(vm_result *out, const vm_input *input);
 

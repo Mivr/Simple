@@ -19,7 +19,7 @@ typedef struct sized_subject {
 static void fill_sized(rows *builder, const void *subject) {
     const sized_subject *sized = subject;
     rows_begin(builder, 1);
-    rows_literal(builder, kit_repeat('s', sized->literal_bytes));
+    rows_literal(builder, rows_kit_repeat('s', sized->literal_bytes));
     for (uint32_t number = 0; number < sized->numbers; number++) rows_cents(builder, 2, -(int64_t)number);
 }
 

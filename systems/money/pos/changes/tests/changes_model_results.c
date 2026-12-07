@@ -2,7 +2,7 @@
 
 #include "systems/money/pos/changes/tests/changes_model.h"
 
-void model_push(model_outputs *out, uint16_t kind, const void *payload, uint32_t bytes) {
+void changes_model_push(model_outputs *out, uint16_t kind, const void *payload, uint32_t bytes) {
     model_record *record = &out->records[out->count++];
     record->kind = kind;
     record->bytes = bytes;
@@ -13,7 +13,7 @@ void model_push(model_outputs *out, uint16_t kind, const void *payload, uint32_t
 void model_rejection(const model_scene *scene, const pos_rejected *rejected) {
     pos_rejected copy = *rejected;
     copy.command = scene->command;
-    model_push(scene->out, POS_REJECTED, &copy, sizeof copy);
+    changes_model_push(scene->out, POS_REJECTED, &copy, sizeof copy);
 }
 
 static int waiting_change(const items_menu *menu, uint32_t change) {
@@ -60,14 +60,14 @@ void model_change_done(const model_scene *scene, const pos_change_done *done) {
         model_rejection(scene, &rejected);
         if (done->reserved != 0 && slot != MODEL_NONE) {
             failure_of(menu->changes[slot].change, menu->changes[slot].rev, &failed);
-            model_push(scene->out, POS_CHANGE_FAILED, &failed, sizeof failed);
+            changes_model_push(scene->out, POS_CHANGE_FAILED, &failed, sizeof failed);
         }
         return;
     }
     applied.key = menu->changes[slot].key;
     applied.pos_id = menu->changes[slot].kind == POS_CHANGE_ADD ? done->pos_id : menu->items[model_item_slot(menu, applied.key)].pos_id;
     applied.outcome = done->rev == menu->changes[slot].rev ? POS_APPLIED_DONE : POS_APPLIED_STILL_WAITING;
-    model_push(scene->out, POS_CHANGE_APPLIED, &applied, sizeof applied);
+    changes_model_push(scene->out, POS_CHANGE_APPLIED, &applied, sizeof applied);
 }
 
 void model_change_refused(const model_scene *scene, const pos_failure *refused) {
@@ -87,7 +87,7 @@ void model_change_refused(const model_scene *scene, const pos_failure *refused) 
         return;
     }
     if (!model_valid_text(failed.reason, sizeof failed.reason)) memset(failed.reason, 0, sizeof failed.reason);
-    model_push(scene->out, POS_CHANGE_FAILED, &failed, sizeof failed);
+    changes_model_push(scene->out, POS_CHANGE_FAILED, &failed, sizeof failed);
 }
 
 static int waiting_category(const items_menu *menu, uint32_t change) {
@@ -116,7 +116,7 @@ static void category_applied_of(const items_menu *menu, const pos_category_done 
     pos_category_applied applied = {.change = done->change, .rev = done->rev, .group = menu->groups[slot].group};
     applied.pos_group = entry->kind == POS_CHANGE_ADD ? done->group : applied.group;
     applied.outcome = done->rev == entry->rev ? POS_APPLIED_DONE : POS_APPLIED_STILL_WAITING;
-    model_push(out, POS_CATEGORY_APPLIED, &applied, sizeof applied);
+    changes_model_push(out, POS_CATEGORY_APPLIED, &applied, sizeof applied);
 }
 
 void model_category_done(const model_scene *scene, const pos_category_done *done) {
@@ -132,7 +132,7 @@ void model_category_done(const model_scene *scene, const pos_category_done *done
         model_rejection(scene, &rejected);
         if (done->reserved != 0 && slot != MODEL_NONE) {
             failure_of(menu->categories.entries[slot].change, menu->categories.entries[slot].rev, &failed);
-            model_push(scene->out, POS_CATEGORY_FAILED, &failed, sizeof failed);
+            changes_model_push(scene->out, POS_CATEGORY_FAILED, &failed, sizeof failed);
         }
         return;
     }
@@ -144,7 +144,7 @@ void model_category_done(const model_scene *scene, const pos_category_done *done
     failed.change = done->change;
     failed.rev = menu->categories.entries[slot].rev;
     memcpy(failed.reason, "the POS gave it a number another category has", 45);
-    model_push(scene->out, POS_CATEGORY_FAILED, &failed, sizeof failed);
+    changes_model_push(scene->out, POS_CATEGORY_FAILED, &failed, sizeof failed);
 }
 
 void model_category_refused(const model_scene *scene, const pos_failure *refused) {
@@ -164,5 +164,5 @@ void model_category_refused(const model_scene *scene, const pos_failure *refused
         return;
     }
     if (!model_valid_text(failed.reason, sizeof failed.reason)) memset(failed.reason, 0, sizeof failed.reason);
-    model_push(scene->out, POS_CATEGORY_FAILED, &failed, sizeof failed);
+    changes_model_push(scene->out, POS_CATEGORY_FAILED, &failed, sizeof failed);
 }

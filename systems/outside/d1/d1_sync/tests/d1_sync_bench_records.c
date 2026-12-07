@@ -5,10 +5,10 @@
 #include "systems/outside/d1/d1_sync/tests/d1_sync_bench.h"
 
 static bool folded(uint16_t kind, const void *bytes, uint32_t length) {
-    return bench_fold(kind, bytes, length, false) == EVTEST_OK;
+    return d1_sync_bench_fold(kind, bytes, length, false) == EVTEST_OK;
 }
 
-void bench_id(uint8_t tag, uint8_t identity[D1_ID_BYTES]) {
+void d1_sync_bench_id(uint8_t tag, uint8_t identity[D1_ID_BYTES]) {
     memset(identity, 0, D1_ID_BYTES);
     identity[0] = 0x5A;
     identity[1] = tag;
@@ -41,7 +41,7 @@ d1_arg_change bench_change_arg(uint32_t change, uint8_t rounds) {
     arg.kind = RESERVATIONS_KIND_UPDATE;
     arg.fields = RESERVATIONS_CHANGE_PARTY;
     arg.party = 3;
-    bench_id(1, arg.resv);
+    d1_sync_bench_id(1, arg.resv);
     return arg;
 }
 
@@ -51,8 +51,8 @@ d1_done_page bench_page_done(uint8_t verdict, uint16_t rows, uint8_t tag) {
     done.verdict = verdict;
     done.rows = rows;
     done.flags = D1_PAGE_GAPS_OK | D1_PAGE_ISSUED_ANY;
-    bench_id(tag, done.last_row);
-    bench_id(tag, done.last_issued);
+    d1_sync_bench_id(tag, done.last_row);
+    d1_sync_bench_id(tag, done.last_issued);
     return done;
 }
 
@@ -62,7 +62,7 @@ d1_done_changed bench_changed_done(uint16_t rows, int64_t last_ms, uint8_t tag) 
     done.verdict = D1_DONE_ROWS;
     done.rows = rows;
     done.last_ms = last_ms;
-    bench_id(tag, done.last_id);
+    d1_sync_bench_id(tag, done.last_id);
     return done;
 }
 
@@ -74,7 +74,7 @@ d1_done_change bench_change_done(uint8_t verdict, uint32_t change) {
     return done;
 }
 
-bool bench_started(uint32_t call, uint16_t operation, const void *arg) {
+bool d1_sync_bench_started(uint32_t call, uint16_t operation, const void *arg) {
     d1_started started;
     memset(&started, 0, sizeof started);
     started.call = call;
@@ -84,15 +84,15 @@ bool bench_started(uint32_t call, uint16_t operation, const void *arg) {
 }
 
 bool bench_open_call(uint16_t operation, const void *arg) {
-    uint32_t call = bench_sync()->call;
-    return bench_started(call == UINT32_MAX ? 1u : call + 1u, operation, arg);
+    uint32_t call = d1_sync_bench_sync()->call;
+    return d1_sync_bench_started(call == UINT32_MAX ? 1u : call + 1u, operation, arg);
 }
 
-d1_ended bench_ending(uint8_t outcome, uint16_t http_status, uint16_t retry_after_s, const void *done) {
+d1_ended d1_sync_bench_ending(uint8_t outcome, uint16_t http_status, uint16_t retry_after_s, const void *done) {
     d1_ended ended;
     memset(&ended, 0, sizeof ended);
-    ended.call = bench_sync()->call;
-    ended.operation = bench_sync()->operation;
+    ended.call = d1_sync_bench_sync()->call;
+    ended.operation = d1_sync_bench_sync()->operation;
     ended.outcome = outcome;
     ended.http_status = http_status;
     ended.retry_after_s = retry_after_s;
@@ -101,16 +101,16 @@ d1_ended bench_ending(uint8_t outcome, uint16_t http_status, uint16_t retry_afte
 }
 
 bool bench_end(uint8_t outcome, uint16_t http_status, uint16_t retry_after_s, const void *done) {
-    d1_ended ended = bench_ending(outcome, http_status, retry_after_s, done);
+    d1_ended ended = d1_sync_bench_ending(outcome, http_status, retry_after_s, done);
     return folded(D1_ENDED, &ended, sizeof ended);
 }
 
-outcall_done bench_outcall_done(uint8_t outcome, const void *done) {
+outcall_done d1_sync_bench_outcall_done(uint8_t outcome, const void *done) {
     outcall_done answer;
     memset(&answer, 0, sizeof answer);
-    answer.call = bench_sync()->call;
+    answer.call = d1_sync_bench_sync()->call;
     answer.service = D1_SYNC_SERVICE;
-    answer.operation = bench_sync()->operation;
+    answer.operation = d1_sync_bench_sync()->operation;
     answer.outcome = outcome;
     answer.attempts = 1;
     answer.http_status = outcome == OUTCALL_OUTCOME_OK ? (uint16_t)HTTP_OK : 0u;
@@ -118,29 +118,29 @@ outcall_done bench_outcall_done(uint8_t outcome, const void *done) {
     return answer;
 }
 
-evtest_rc bench_answer(uint8_t outcome, const void *done) {
-    outcall_done answer = bench_outcall_done(outcome, done);
-    return bench_step(D1_OUTCALL_DONE, &answer, sizeof answer, false);
+evtest_rc d1_sync_bench_answer(uint8_t outcome, const void *done) {
+    outcall_done answer = d1_sync_bench_outcall_done(outcome, done);
+    return d1_sync_bench_step(D1_OUTCALL_DONE, &answer, sizeof answer, false);
 }
 
-bool bench_tick(uint32_t missed) {
+bool d1_sync_bench_tick(uint32_t missed) {
     clock_tick tick = {.missed = missed};
-    return bench_step(D1_CLOCK_TICK, &tick, sizeof tick, false) == EVTEST_OK;
+    return d1_sync_bench_step(D1_CLOCK_TICK, &tick, sizeof tick, false) == EVTEST_OK;
 }
 
-evtest_rc bench_tick_deliver(uint32_t missed) {
+evtest_rc d1_sync_bench_tick_deliver(uint32_t missed) {
     clock_tick tick = {.missed = missed};
-    return bench_deliver(D1_CLOCK_TICK, &tick, sizeof tick, false);
+    return d1_sync_bench_deliver(D1_CLOCK_TICK, &tick, sizeof tick, false);
 }
 
-bool bench_run_wanted(uint8_t adapter) {
+bool d1_sync_bench_run_wanted(uint8_t adapter) {
     sync_run_wanted wanted;
     memset(&wanted, 0, sizeof wanted);
     wanted.adapter = adapter;
     return folded(BENCH_RUN_WANTED, &wanted, sizeof wanted);
 }
 
-bool bench_pull_again(uint16_t operation, const void *arg) {
+bool d1_sync_bench_pull_again(uint16_t operation, const void *arg) {
     d1_pull_again again;
     memset(&again, 0, sizeof again);
     again.operation = operation;
@@ -153,24 +153,24 @@ bool bench_unsure(uint32_t change) {
     return folded(D1_UNSURE, &unsure, sizeof unsure);
 }
 
-bool bench_quiet(void) {
+bool d1_sync_bench_quiet(void) {
     static d1_sync_sync image;
-    image = *bench_sync();
+    image = *d1_sync_bench_sync();
     for (uint32_t stream = 0; stream < D1_SYNC_STREAMS; stream++) {
         image.left_s[D1_SYNC_COUNT_DUE + stream] = BENCH_FAR;
     }
     image.configured = 1;
-    return bench_preset(&image);
+    return d1_sync_bench_preset(&image);
 }
 
-d1_started bench_chosen(void) {
+d1_started d1_sync_bench_chosen(void) {
     d1_started started;
     memset(&started, 0, sizeof started);
-    if (!bench_output(D1_STARTED, &started, sizeof started)) started.operation = 0;
+    if (!d1_sync_bench_output(D1_STARTED, &started, sizeof started)) started.operation = 0;
     return started;
 }
 
 uint16_t bench_next_operation(void) {
-    if (bench_tick_deliver(0) != EVTEST_OK) return UINT16_MAX;
-    return bench_chosen().operation;
+    if (d1_sync_bench_tick_deliver(0) != EVTEST_OK) return UINT16_MAX;
+    return d1_sync_bench_chosen().operation;
 }

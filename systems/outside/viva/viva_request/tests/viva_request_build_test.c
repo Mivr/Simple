@@ -18,8 +18,8 @@ static void t_sales_asks_the_window_in_winter_local_time(ctest_t *test) {
                                      "/api/transactions?dateFrom=2026-11-28T12:00:00&dateTo=2026-11-29T12:00:00", "",
                                      fx_merchant_basic, ""};
     viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
-    CHECK(test, bench_open());
-    CHECK(test, bench_built_as(VIVA_OP_SALES, &arg, &expected));
+    CHECK(test, viva_request_bench_open());
+    CHECK(test, viva_request_bench_built_as(VIVA_OP_SALES, &arg, &expected));
 }
 
 static void t_sales_asks_the_window_in_summer_local_time(ctest_t *test) {
@@ -27,39 +27,39 @@ static void t_sales_asks_the_window_in_summer_local_time(ctest_t *test) {
                                      "/api/transactions?dateFrom=2026-07-12T12:00:00&dateTo=2026-07-13T12:00:00", "",
                                      fx_merchant_basic, ""};
     viva_arg arg = bench_window(BENCH_SUMMER_NOW, BENCH_SUMMER_FROM, BENCH_SUMMER_TO);
-    CHECK(test, bench_open());
-    CHECK(test, bench_built_as(VIVA_OP_SALES, &arg, &expected));
+    CHECK(test, viva_request_bench_open());
+    CHECK(test, viva_request_bench_built_as(VIVA_OP_SALES, &arg, &expected));
 }
 
 static void t_wallets_and_beneficiaries_are_plain_gets(ctest_t *test) {
     const bench_expected wallets = {"GET", "www.vivapayments.com", "/api/wallets", "", fx_merchant_basic, ""};
     const bench_expected payees = {"GET", "www.vivapayments.com", "/api/bankaccounts", "", fx_merchant_basic, ""};
-    viva_arg arg = bench_arg(BENCH_WINTER_NOW);
-    CHECK(test, bench_open());
-    CHECK(test, bench_built_as(VIVA_OP_WALLETS, &arg, &wallets));
-    CHECK(test, bench_built_as(VIVA_OP_BENEFICIARIES, &arg, &payees));
+    viva_arg arg = viva_request_bench_arg(BENCH_WINTER_NOW);
+    CHECK(test, viva_request_bench_open());
+    CHECK(test, viva_request_bench_built_as(VIVA_OP_WALLETS, &arg, &wallets));
+    CHECK(test, viva_request_bench_built_as(VIVA_OP_BENEFICIARIES, &arg, &payees));
 }
 
 static void t_the_configured_start_is_the_noon_of_sales_from(ctest_t *test) {
     const bench_expected expected = {"GET", "www.vivapayments.com",
                                      "/api/transactions?dateFrom=2026-10-01T12:00:00&dateTo=2026-10-01T12:30:00", "",
                                      fx_merchant_basic, ""};
-    viva_arg arg = bench_arg(BENCH_WINTER_NOW);
-    CHECK(test, bench_open());
+    viva_arg arg = viva_request_bench_arg(BENCH_WINTER_NOW);
+    CHECK(test, viva_request_bench_open());
     configured_start(BENCH_OCTOBER_FIRST);
     arg.flags = VIVA_ARG_FIRST_WINDOW | VIVA_ARG_LAST_WINDOW;
-    CHECK(test, bench_built_as(VIVA_OP_SALES, &arg, &expected));
+    CHECK(test, viva_request_bench_built_as(VIVA_OP_SALES, &arg, &expected));
 }
 
 static void t_without_sales_from_the_start_is_seven_days_back(ctest_t *test) {
     const bench_expected expected = {"GET", "www.vivapayments.com",
                                      "/api/transactions?dateFrom=2026-11-23T12:00:00&dateTo=2026-11-23T12:30:00", "",
                                      fx_merchant_basic, ""};
-    viva_arg arg = bench_arg(BENCH_WINTER_NOW);
+    viva_arg arg = viva_request_bench_arg(BENCH_WINTER_NOW);
     int64_t start = 0;
-    CHECK(test, bench_open());
-    CHECK(test, bench_built_as(VIVA_OP_SALES, &arg, &expected));
-    CHECK(test, viva_request_start_utc(bench_config(), BENCH_WINTER_NOW, &start));
+    CHECK(test, viva_request_bench_open());
+    CHECK(test, viva_request_bench_built_as(VIVA_OP_SALES, &arg, &expected));
+    CHECK(test, viva_request_start_utc(viva_request_bench_config(), BENCH_WINTER_NOW, &start));
     CHECK_EQ_I64(test, start, BENCH_SEVEN_DAYS_BACK_NOON);
 }
 
@@ -68,9 +68,9 @@ static void t_a_token_go_asks_for_the_token(ctest_t *test) {
                                      "application/x-www-form-urlencoded", fx_account_basic,
                                      "grant_type=client_credentials"};
     viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
-    CHECK(test, bench_open());
+    CHECK(test, viva_request_bench_open());
     arg.page = 3;
-    CHECK(test, bench_built_as(VIVA_OP_TOKEN, &arg, &expected));
+    CHECK(test, viva_request_bench_built_as(VIVA_OP_TOKEN, &arg, &expected));
 }
 
 static void t_the_search_carries_the_bearer_and_the_window_with_offsets(ctest_t *test) {
@@ -78,10 +78,10 @@ static void t_the_search_carries_the_bearer_and_the_window_with_offsets(ctest_t 
         "POST", "api.vivapayments.com", search_path, "application/json", "Bearer tok.en-1",
         "{\"DateFrom\":\"2026-11-28T12:00:00+02:00\",\"DateTo\":\"2026-11-30T12:00:00+02:00\",\"WalletId\":4471002}"};
     viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, 0);
-    CHECK(test, bench_open());
+    CHECK(test, viva_request_bench_open());
     arg.page = 3;
     arg.wallet = 4471002;
-    CHECK(test, bench_built_as(VIVA_OP_ACCOUNT_TXNS, &arg, &expected));
+    CHECK(test, viva_request_bench_built_as(VIVA_OP_ACCOUNT_TXNS, &arg, &expected));
 }
 
 static void t_the_search_leaves_out_wallet_zero_and_reads_summer_offsets(ctest_t *test) {
@@ -89,30 +89,30 @@ static void t_the_search_leaves_out_wallet_zero_and_reads_summer_offsets(ctest_t
         "POST", "api.vivapayments.com", search_path, "application/json", "Bearer tok.en-1",
         "{\"DateFrom\":\"2026-07-12T12:00:00+03:00\",\"DateTo\":\"2026-07-13T12:00:00+03:00\"}"};
     viva_arg arg = bench_window(BENCH_SUMMER_NOW, BENCH_SUMMER_FROM, BENCH_SUMMER_TO);
-    CHECK(test, bench_open());
+    CHECK(test, viva_request_bench_open());
     arg.page = 3;
-    CHECK(test, bench_built_as(VIVA_OP_ACCOUNT_TXNS, &arg, &expected));
+    CHECK(test, viva_request_bench_built_as(VIVA_OP_ACCOUNT_TXNS, &arg, &expected));
 }
 
 static void t_the_search_from_zero_starts_at_the_configured_start(ctest_t *test) {
     static bench_sent sent;
-    viva_arg arg = bench_arg(BENCH_WINTER_NOW);
-    CHECK(test, bench_open());
+    viva_arg arg = viva_request_bench_arg(BENCH_WINTER_NOW);
+    CHECK(test, viva_request_bench_open());
     arg.page = 1;
-    CHECK(test, bench_built(VIVA_OP_ACCOUNT_TXNS, &arg, &sent));
-    CHECK(test, bench_is(sent.body, "{\"DateFrom\":\"2026-11-23T12:00:00+02:00\",\"DateTo\":\"2026-11-30T12:00:00+02:00\"}"));
+    CHECK(test, viva_request_bench_built(VIVA_OP_ACCOUNT_TXNS, &arg, &sent));
+    CHECK(test, viva_request_bench_is(sent.body, "{\"DateFrom\":\"2026-11-23T12:00:00+02:00\",\"DateTo\":\"2026-11-30T12:00:00+02:00\"}"));
     configured_start(BENCH_OCTOBER_FIRST);
-    CHECK(test, bench_built(VIVA_OP_ACCOUNT_TXNS, &arg, &sent));
-    CHECK(test, bench_is(sent.body, "{\"DateFrom\":\"2026-10-01T12:00:00+03:00\",\"DateTo\":\"2026-11-30T12:00:00+02:00\"}"));
+    CHECK(test, viva_request_bench_built(VIVA_OP_ACCOUNT_TXNS, &arg, &sent));
+    CHECK(test, viva_request_bench_is(sent.body, "{\"DateFrom\":\"2026-10-01T12:00:00+03:00\",\"DateTo\":\"2026-11-30T12:00:00+02:00\"}"));
 }
 
 static void t_every_list_read_goes_to_a_blob_and_the_token_inline(ctest_t *test) {
     static bench_sent sent;
     viva_arg arg = bench_window(BENCH_WINTER_NOW, BENCH_WINTER_FROM, BENCH_WINTER_TO);
-    CHECK(test, bench_open());
+    CHECK(test, viva_request_bench_open());
     arg.page = 1;
     for (uint16_t operation = VIVA_OP_SALES; operation <= VIVA_OP_TOKEN; operation++) {
-        CHECK(test, bench_built(operation, &arg, &sent));
+        CHECK(test, viva_request_bench_built(operation, &arg, &sent));
         CHECK_EQ_U64(test, sent.fixed.to_blob, operation == VIVA_OP_TOKEN ? 0u : 1u);
         CHECK_EQ_U64(test, sent.fixed.capture_bytes > 0, operation == VIVA_OP_TOKEN);
         CHECK_EQ_U64(test, sent.fixed.answer_max, OUTCALL_ANSWER_MAX);
@@ -121,10 +121,10 @@ static void t_every_list_read_goes_to_a_blob_and_the_token_inline(ctest_t *test)
 
 static void t_the_fixed_part_copies_the_go_and_caps_the_budget(ctest_t *test) {
     static bench_sent sent;
-    viva_arg arg = bench_arg(BENCH_WINTER_NOW);
-    outcall_go outgoing = bench_go_of(VIVA_OP_WALLETS, &arg);
+    viva_arg arg = viva_request_bench_arg(BENCH_WINTER_NOW);
+    outcall_go outgoing = viva_request_bench_go_of(VIVA_OP_WALLETS, &arg);
     direct_setup setup = direct_default();
-    CHECK(test, bench_open());
+    CHECK(test, viva_request_bench_open());
     outgoing.starts = 7;
     CHECK(test, bench_step_go(&outgoing) == EVTEST_OK && bench_sent_of(&sent));
     CHECK_EQ_U64(test, sent.fixed.starts, 7);

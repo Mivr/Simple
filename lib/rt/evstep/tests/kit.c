@@ -30,7 +30,7 @@ static void keep_pristine(lab_kit *kit) {
     memcpy(kit->pristine_instances, kit->instances, sizeof kit->instances);
 }
 
-void kit_reset(lab_kit *kit) {
+void evstep_kit_reset(lab_kit *kit) {
     kit_restore_plan(kit);
     memset(kit->arena, KIT_GUARD, sizeof kit->arena);
     memset(kit->arena + KIT_GUARD_BYTES, 0, KIT_AREA_BYTES);
@@ -47,7 +47,7 @@ void kit_reset(lab_kit *kit) {
     kit->area = (evstep_area){.bytes = kit->arena + KIT_GUARD_BYTES, .used = 0, .cap = KIT_AREA_BYTES};
 }
 
-lab_kit *kit_open(const ev_application *application, evwire_mode mode) {
+lab_kit *evstep_kit_open(const ev_application *application, evwire_mode mode) {
     evplan_args args = {.application = application, .mode = mode};
     memset(&the_kit, 0, sizeof the_kit);
     lab_reset_memory();
@@ -55,7 +55,7 @@ lab_kit *kit_open(const ev_application *application, evwire_mode mode) {
                                   .ref_cap = KIT_REFS, .instances = the_kit.instances, .instance_cap = KIT_INSTANCES};
     the_kit.built = evplan_build(&the_kit.plan, &args, &the_kit.report);
     keep_pristine(&the_kit);
-    kit_reset(&the_kit);
+    evstep_kit_reset(&the_kit);
     lab_remembered.cheats = true;
     return &the_kit;
 }

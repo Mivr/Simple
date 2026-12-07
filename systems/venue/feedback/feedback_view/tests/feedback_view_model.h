@@ -33,18 +33,18 @@ typedef struct model_ids {
     size_t count;
 } model_ids;
 
-void model_put(model_text *out, const char *bytes, size_t length);
+void feedback_view_model_put(model_text *out, const char *bytes, size_t length);
 void model_put_text(model_text *out, const char *text);
-void model_put_number(model_text *out, uint64_t value);
+void feedback_view_model_put_number(model_text *out, uint64_t value);
 void model_put_counted(model_text *out, uint64_t count, const char *one, const char *many);
 void model_put_id(model_text *out, uint32_t request);
-void model_put_date(model_text *out, int64_t utc);
-void model_put_time(model_text *out, int64_t utc);
+void feedback_view_model_put_date(model_text *out, int64_t utc);
+void feedback_view_model_put_time(model_text *out, int64_t utc);
 void model_put_name(const model_case *current, model_text *out, uint32_t person);
 size_t model_name_bytes(const model_case *current, uint32_t person);
 const char *model_status_name(uint8_t kind, uint8_t status);
 void model_put_status(model_text *out, const requests_entry *entry);
-const requests_entry *model_find(const model_case *current, uint32_t request);
+const requests_entry *feedback_view_model_find(const model_case *current, uint32_t request);
 bool model_title_whole(const requests_entry *entry);
 bool model_body_whole(const requests_book *book, const requests_entry *entry);
 void model_put_line(const model_case *current, model_text *out, uint32_t request);
@@ -58,6 +58,6 @@ const char *model_filter_name(uint8_t word);
 void model_list(const model_case *current, model_text *out);
 
 void model_reply(const model_case *current, model_text *out);
-bool model_matches(const model_text *wanted, const unsigned char *bytes, size_t length, bool is_error);
+bool feedback_view_model_matches(const model_text *wanted, const unsigned char *bytes, size_t length, bool is_error);
 
 #endif

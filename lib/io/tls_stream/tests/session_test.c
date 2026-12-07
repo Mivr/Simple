@@ -24,8 +24,8 @@ static void handshake_ok(ctest_t *t, bool tls12)
 {
     ports_stream_t p;
     const char *want = tls12 ? "TLSv1.2" : "TLSv1.3";
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK_EQ_STR(t, tls_stream_version(&g_s), want);
     CHECK(t, kit_peer_established());
     CHECK_EQ_STR(t, kit_peer_version(), want);
@@ -47,11 +47,11 @@ static void t_handshake_tls12(ctest_t *t) { handshake_ok(t, true); }
 static void exchange(ctest_t *t, bool tls12)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
-    CHECK(t, kit_exchange(p, 100, 300, 4096));
-    CHECK(t, kit_exchange(p, 1, 1, 1));
-    CHECK(t, kit_exchange(p, 700, 1500, 64));
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
+    CHECK(t, tls_stream_kit_exchange(p, 100, 300, 4096));
+    CHECK(t, tls_stream_kit_exchange(p, 1, 1, 1));
+    CHECK(t, tls_stream_kit_exchange(p, 700, 1500, 64));
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
 }
@@ -65,9 +65,9 @@ static void identities(ctest_t *t, bool tls12)
     size_t i;
     for (i = 0; i < sizeof ok / sizeof ok[0]; i++) {
         ports_stream_t p;
-        kit_reset();
-        CHECK_EQ_I64(t, kit_open(&g_s, &p, ok[i], tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
-        CHECK(t, kit_exchange(p, 10, 10, 10));
+        tls_stream_kit_reset();
+        CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){ok[i], tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
+        CHECK(t, tls_stream_kit_exchange(p, 10, 10, 10));
         CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
         kit_done(&g_s);
     }
@@ -79,8 +79,8 @@ static void t_valid_identities_tls12(ctest_t *t) { identities(t, true); }
 static void t_sni_is_sent(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK(t, kit()->sent_first_len > 5);
     CHECK_EQ_U64(t, kit()->sent_first[0], 0x16); /* a handshake record */
     CHECK(t, contains(kit()->sent_first, kit()->sent_first_len, TLS_PEER_HOST));
@@ -92,13 +92,13 @@ static void t_sni_is_sent(ctest_t *t)
 static void t_deadline_zero_means_none(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit_clock_advance(1000000000ULL);
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, 0), PORTS_STREAM_OK);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, 0}), PORTS_STREAM_OK);
     CHECK_EQ_U64(t, kit()->connect_deadline, 0);
-    CHECK(t, kit_exchange(p, 50, 50, 50));
+    CHECK(t, tls_stream_kit_exchange(p, 50, 50, 50));
     kit_clock_advance(1000000000ULL);
-    CHECK(t, kit_exchange(p, 50, 50, 50));
+    CHECK(t, tls_stream_kit_exchange(p, 50, 50, 50));
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
 }
@@ -106,8 +106,8 @@ static void t_deadline_zero_means_none(ctest_t *t)
 static void t_close_sends_close_notify(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK(t, !kit_peer_client_closed()); /* positive control: not closed before close() */
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     CHECK(t, kit_peer_client_closed());
@@ -118,8 +118,8 @@ static void t_close_sends_close_notify(ctest_t *t)
 static void t_close_notify_tls12(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, true, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, true, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     CHECK(t, kit_peer_client_closed());
     kit_done(&g_s);

@@ -22,32 +22,32 @@ typedef struct bench_answer {
     const forecast_record *replaced;
 } bench_answer;
 
-bool bench_open(void);
-evtest_kit *bench_kit(void);
+bool forecast_bench_open(void);
+evtest_kit *forecast_bench_kit(void);
 const forecast_nights *bench_nights(void);
-void bench_refusing(bool refusing);
+void forecast_bench_refusing(bool refusing);
 
 forecast_record bench_record(int32_t night, int64_t expected_cents, int64_t made_utc);
 forecast_record bench_every_part(int32_t night, int64_t made_utc);
-call_request bench_call(void);
+call_request forecast_bench_call(void);
 money_forecast_put bench_put_of(const forecast_record *record);
 
-evtest_rc bench_put(const money_forecast_put *put, int64_t time_us, bool step);
+evtest_rc forecast_bench_put(const money_forecast_put *put, int64_t time_us, bool step);
 evtest_rc bench_put_at(const forecast_record *record, bool step);
 bool bench_store(const forecast_record *record);
 bool bench_store_at(const forecast_record *record, int64_t time_us);
 bool bench_clear(int32_t night);
-bool bench_reject(void);
-bool bench_fill(uint32_t count, int32_t first_night);
-bool bench_preset(const forecast_nights *nights);
+bool forecast_bench_reject(void);
+bool forecast_bench_fill(uint32_t count, int32_t first_night);
+bool forecast_bench_preset(const forecast_nights *nights);
 
-uint32_t bench_count(void);
-uint16_t bench_kind(uint32_t index);
+uint32_t forecast_bench_count(void);
+uint16_t forecast_bench_kind(uint32_t index);
 bool bench_is_set(uint32_t index, const forecast_record *record);
-bool bench_is_rejected(uint32_t index, int32_t night, uint8_t reason);
-bool bench_is_answered(uint32_t index, const bench_answer *answer);
+bool forecast_bench_is_rejected(uint32_t index, int32_t night, uint8_t reason);
+bool forecast_bench_is_answered(uint32_t index, const bench_answer *answer);
 bool bench_only_answer(const bench_answer *answer);
-bool bench_refused_with(int32_t night, uint8_t reason);
+bool forecast_bench_refused_with(int32_t night, uint8_t reason);
 uint8_t bench_reason_of(uint32_t index);
 
 #endif

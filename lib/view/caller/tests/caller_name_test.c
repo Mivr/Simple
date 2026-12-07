@@ -9,7 +9,7 @@ enum { NAME_ROOM = 80, SMALL_ROOM = 5, NAME_MOST = 64 };
 static bool named(const char *email, bool reader, char *storage, size_t capacity) {
     core_buf_t name;
     if (!core_buf_init(&name, storage, capacity)) return false;
-    return caller_name(kit_text(email), reader, &name);
+    return caller_name(caller_kit_text(email), reader, &name);
 }
 
 static void t_name_is_the_local_part(ctest_t *test) {
@@ -70,18 +70,18 @@ static void t_name_appends_to_the_buffer(ctest_t *test) {
     char storage[NAME_ROOM];
     core_buf_t name;
     CHECK(test, core_buf_init(&name, storage, sizeof storage));
-    core_buf_put_str(&name, kit_text(kit_person_email));
-    CHECK(test, caller_name(kit_text(kit_person_email), false, &name));
+    core_buf_put_str(&name, caller_kit_text(kit_person_email));
+    CHECK(test, caller_name(caller_kit_text(kit_person_email), false, &name));
     CHECK_EQ_STR(test, storage, "ada@club.exampleada");
 }
 
 static void t_name_refuses_a_missing_or_full_buffer(ctest_t *test) {
     char storage[SMALL_ROOM];
     core_buf_t name;
-    CHECK(test, !caller_name(kit_text(kit_person_email), false, NULL));
+    CHECK(test, !caller_name(caller_kit_text(kit_person_email), false, NULL));
     CHECK(test, core_buf_init(&name, storage, sizeof storage));
-    core_buf_put_str(&name, kit_text("too long for it"));
-    CHECK(test, !caller_name(kit_text("a@club.example"), false, &name));
+    core_buf_put_str(&name, caller_kit_text("too long for it"));
+    CHECK(test, !caller_name(caller_kit_text("a@club.example"), false, &name));
     CHECK(test, !caller_name((core_str_t){NULL, 4}, false, &name));
     CHECK(test, core_buf_init(&name, storage, sizeof storage));
     CHECK(test, !caller_name((core_str_t){NULL, 4}, false, &name));

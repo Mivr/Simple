@@ -135,7 +135,7 @@ static bool walk_matches(core_str_t host, size_t taken) {
 static bool load_and_take(size_t taken) {
     bool loaded = kit_load(fixture) == SECRETS_OK;
     for (size_t take = 0; take < taken; take++) {
-        loaded = loaded && kit_take(takes[take].name, takes[take].host, takes[take].value) == SECRETS_OK;
+        loaded = loaded && secrets_kit_take(takes[take].name, takes[take].host, takes[take].value) == SECRETS_OK;
     }
     return loaded;
 }
@@ -166,7 +166,7 @@ static void t_the_walk_equals_the_lookups_for_every_host_of_the_fixture(ctest_t 
 static bool never_walked(core_str_t local) {
     for (size_t host = 0; host < HOST_COUNT; host++) {
         for (uint16_t position = 0; position < WALK_MAX; position++) {
-            core_str_t got = kit_walk(every_host[host], position);
+            core_str_t got = secrets_kit_walk(every_host[host], position);
             if (got.ptr == local.ptr || core_str_eq(got, local)) {
                 return false;
             }
@@ -184,19 +184,19 @@ static void t_a_secret_without_a_host_line_is_never_visited(ctest_t *test) {
 
 static void t_positions_past_the_end_are_empty(ctest_t *test) {
     CHECK(test, load_and_take(TAKE_COUNT));
-    CHECK(test, kit_empty(kit_walk("api.example.com", 4)));
-    CHECK(test, kit_empty(kit_walk("api.example.com", 5)));
-    CHECK(test, kit_empty(kit_walk("api.example.com", 255)));
-    CHECK(test, kit_empty(kit_walk("api.example.com", UINT16_MAX)));
-    CHECK(test, kit_empty(kit_walk("other.example", 0)));
-    CHECK(test, kit_empty(kit_walk("nowhere.example", 1)));
+    CHECK(test, kit_empty(secrets_kit_walk("api.example.com", 4)));
+    CHECK(test, kit_empty(secrets_kit_walk("api.example.com", 5)));
+    CHECK(test, kit_empty(secrets_kit_walk("api.example.com", 255)));
+    CHECK(test, kit_empty(secrets_kit_walk("api.example.com", UINT16_MAX)));
+    CHECK(test, kit_empty(secrets_kit_walk("other.example", 0)));
+    CHECK(test, kit_empty(secrets_kit_walk("nowhere.example", 1)));
 }
 
 static void t_the_walked_views_lie_inside_the_store(ctest_t *test) {
     CHECK(test, load_and_take(TAKE_COUNT));
     for (size_t host = 0; host < HOST_COUNT; host++) {
         for (uint16_t position = 0; position < WALK_MAX; position++) {
-            core_str_t got = kit_walk(every_host[host], position);
+            core_str_t got = secrets_kit_walk(every_host[host], position);
             CHECK(test, kit_empty(got) || kit_inside_store(got));
         }
     }

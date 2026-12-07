@@ -27,6 +27,6 @@ typedef struct direct_call {
     const people_seed *seed;
 } direct_call;
 
-void direct_run(const direct_call *call, direct_sink *sink);
+void people_direct_run(const direct_call *call, direct_sink *sink);
 
 #endif

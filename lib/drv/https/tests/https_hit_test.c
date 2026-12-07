@@ -16,7 +16,7 @@ static size_t learned_len;
 
 static bool hit_stores_nothing(void) {
     if (!fx_answer_is(FIRST, HTTPS_BAD_ANSWER, 1) || fx_books[FIRST].last.len != OUTCALL_ANSWERED_BYTES) return false;
-    return fx_answer(FIRST)->captured == 0 && fx_answer(FIRST)->in_blob == 0 && fx_answer(FIRST)->plain_count == 0;
+    return https_fx_answer(FIRST)->captured == 0 && https_fx_answer(FIRST)->in_blob == 0 && https_fx_answer(FIRST)->plain_count == 0;
 }
 
 static void t_a_hit_in_a_body_bound_for_a_blob_stores_no_blob(ctest_t *test) {
@@ -25,23 +25,23 @@ static void t_a_hit_in_a_body_bound_for_a_blob_stores_no_blob(ctest_t *test) {
     CHECK(test, fx_start_with(TOKENS));
     call = fx_get("alpha.example", 1);
     call.to_blob = 1;
-    CHECK(test, fx_serve(&call, &script));
+    CHECK(test, https_fx_serve(&call, &script));
     CHECK(test, hit_stores_nothing());
     CHECK_EQ_U64(test, fx_blob_files(), 0);
     CHECK_EQ_U64(test, fx_books[FIRST].stored, 0);
     script = fx_ok(200, "{\"rows\":[\"Token-V\"]}");
-    CHECK(test, fx_serve(&call, &script));
+    CHECK(test, https_fx_serve(&call, &script));
     CHECK(test, fx_answer_is(FIRST, HTTPS_ANSWERED, 1));
-    CHECK_EQ_U64(test, fx_answer(FIRST)->in_blob, 1);
+    CHECK_EQ_U64(test, https_fx_answer(FIRST)->in_blob, 1);
     CHECK_EQ_U64(test, fx_blob_files(), 1);
     CHECK_EQ_U64(test, fx_books[FIRST].stored, 1);
 }
 
 static core_str_t session_rules(fx_template *built) {
     fx_template_begin(built);
-    cred_put_name(&built->writer, CRED_TAKEN, fx_text("access_token"));
-    cred_put_plain(&built->writer, CRED_PLAIN_TEXT, 256, fx_text("error_message"));
-    cred_put_plain(&built->writer, CRED_PLAIN_NUMBER, 86400, fx_text("expires_in"));
+    cred_put_name(&built->writer, CRED_TAKEN, https_fx_text("access_token"));
+    cred_put_plain(&built->writer, CRED_PLAIN_TEXT, 256, https_fx_text("error_message"));
+    cred_put_plain(&built->writer, CRED_PLAIN_NUMBER, 86400, https_fx_text("expires_in"));
     return fx_template_end(built);
 }
 
@@ -51,16 +51,16 @@ static void t_a_hit_in_a_plain_field_takes_nothing(ctest_t *test) {
     CHECK(test, fx_start_with(TOKENS));
     call = fx_get("alpha.example", 2);
     call.capture = session_rules(&first_part);
-    CHECK(test, fx_serve(&call, &script));
+    CHECK(test, https_fx_serve(&call, &script));
     CHECK(test, hit_stores_nothing());
-    CHECK_EQ_U64(test, secrets_taken(&fx_secrets, fx_text("access_token"), fx_text("alpha.example")).len, 0);
-    CHECK(test, !fx_logged(fx_text("new-session-value-1")));
+    CHECK_EQ_U64(test, secrets_taken(&fx_secrets, https_fx_text("access_token"), https_fx_text("alpha.example")).len, 0);
+    CHECK(test, !fx_logged(https_fx_text("new-session-value-1")));
     script = fx_ok(200, "{\"access_token\":\"new-session-value-1\",\"error_message\":\"bad Token-V\",\"expires_in\":3600}");
-    CHECK(test, fx_serve(&call, &script));
+    CHECK(test, https_fx_serve(&call, &script));
     CHECK(test, fx_answer_is(FIRST, HTTPS_ANSWERED, 1));
-    CHECK_EQ_U64(test, fx_answer(FIRST)->captured, 1);
-    CHECK_EQ_U64(test, fx_answer(FIRST)->plain_number[1], 3600);
-    CHECK(test, core_str_eq(fx_answer_tail(FIRST), fx_text("bad Token-V")));
+    CHECK_EQ_U64(test, https_fx_answer(FIRST)->captured, 1);
+    CHECK_EQ_U64(test, https_fx_answer(FIRST)->plain_number[1], 3600);
+    CHECK(test, core_str_eq(fx_answer_tail(FIRST), https_fx_text("bad Token-V")));
 }
 
 static void t_the_hit_line_names_the_host_and_the_length_only(ctest_t *test) {
@@ -72,7 +72,7 @@ static void t_the_hit_line_names_the_host_and_the_length_only(ctest_t *test) {
     CHECK(test, fx_start_with(TOKENS));
     call = fx_get("alpha.example", 3);
     fx_lines_begin();
-    CHECK(test, fx_serve(&call, &script));
+    CHECK(test, https_fx_serve(&call, &script));
     lines = fx_lines_end();
     (void)snprintf(expected, sizeof expected,
                    "https: alpha.example: answer refused (%u bytes): it shares a run with a secret held for the host\n",
@@ -85,10 +85,10 @@ static core_str_t signature_form(fx_template *built) {
     fx_template_begin(built);
     cred_open(&built->writer, CRED_HEX_UPPER, 0);
     cred_open(&built->writer, CRED_HMAC_SHA256, 0);
-    cred_put_name(&built->writer, CRED_SECRET, fx_text("SIGN_SECRET"));
+    cred_put_name(&built->writer, CRED_SECRET, https_fx_text("SIGN_SECRET"));
     cred_open(&built->writer, CRED_GROUP, 0);
-    cred_put_literal(&built->writer, fx_text("1700000000123"));
-    cred_put_name(&built->writer, CRED_SECRET, fx_text("SIGN_KEY"));
+    cred_put_literal(&built->writer, https_fx_text("1700000000123"));
+    cred_put_name(&built->writer, CRED_SECRET, https_fx_text("SIGN_KEY"));
     cred_close(&built->writer);
     cred_close(&built->writer);
     cred_close(&built->writer);
@@ -102,21 +102,21 @@ static core_str_t manage_form(fx_template *built) {
     cred_open(&built->writer, CRED_TRUNCATE, 18);
     cred_open(&built->writer, CRED_HMAC_SHA256, 0);
     cred_open(&built->writer, CRED_HEX_DECODE, 0);
-    cred_put_name(&built->writer, CRED_SECRET, fx_text("MANAGE_KEY"));
+    cred_put_name(&built->writer, CRED_SECRET, https_fx_text("MANAGE_KEY"));
     cred_close(&built->writer);
-    cred_put_literal(&built->writer, fx_text("3f2a6c1e-8d4b-4e7a-9c5d-1a2b3c4d5e6f"));
+    cred_put_literal(&built->writer, https_fx_text("3f2a6c1e-8d4b-4e7a-9c5d-1a2b3c4d5e6f"));
     for (uint32_t index = 0; index < 4; index++) cred_close(&built->writer);
     return fx_template_end(built);
 }
 
 static bool learn_then_echo(fx_call *call) {
     fx_script quiet = fx_ok(204, "");
-    if (!fx_serve(call, &quiet) || fx_wire.body.len == 0 || fx_wire.body.len >= sizeof learned) return false;
+    if (!https_fx_serve(call, &quiet) || fx_wire.body.len == 0 || fx_wire.body.len >= sizeof learned) return false;
     learned_len = fx_wire.body.len;
     memcpy(learned, fx_wire.body.ptr, learned_len);
     learned[learned_len] = '\0';
     quiet = fx_ok(200, learned);
-    return fx_serve(call, &quiet) && fx_answer_is(FIRST, HTTPS_ANSWERED, 1);
+    return https_fx_serve(call, &quiet) && fx_answer_is(FIRST, HTTPS_ANSWERED, 1);
 }
 
 static void t_an_echo_of_a_mac_is_stored(ctest_t *test) {
@@ -125,7 +125,7 @@ static void t_an_echo_of_a_mac_is_stored(ctest_t *test) {
                               "SIGN_KEY=sign-key-value-22\nSIGN_KEY_HOSTS=alpha.example\n"
                               "MANAGE_KEY=00112233445566778899aabbccddeeff\nMANAGE_KEY_HOSTS=alpha.example\n"));
     call = fx_get("alpha.example", 4);
-    call.method = fx_text("POST");
+    call.method = https_fx_text("POST");
     call.body = signature_form(&first_part);
     CHECK(test, learn_then_echo(&call));
     CHECK_EQ_U64(test, learned_len, 64);

@@ -5,6 +5,6 @@
 
 enum { FRONT_SYSTEM_NUMBER = 3, FRONT_SUBSYSTEM_SLOT = 1, FRONT_INSTANCES = 9 };
 
-extern const ev_system front_system;
+extern const ev_system demo_front_system;
 
 #endif

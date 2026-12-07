@@ -57,7 +57,7 @@ static void fold_into_slices(const ev_t *event) {
     }
 }
 
-void fx_reset(void) {
+void dump_old_fx_reset(void) {
     memset(&calendar_slice, 0, sizeof calendar_slice);
     memset(&people_slice, 0, sizeof people_slice);
     memset(&reservation_slice, 0, sizeof reservation_slice);
@@ -223,7 +223,7 @@ void fx_cancel_reservation(unsigned number, int64_t when) {
     fx_fact(RESV_CANCELLED_AT, &payload, sizeof payload);
 }
 
-void fx_request(unsigned change, unsigned reservation, uint8_t kind, uint8_t fields) {
+void dump_old_fx_request(unsigned change, unsigned reservation, uint8_t kind, uint8_t fields) {
     resv_request_t payload;
     memset(&payload, 0, sizeof payload);
     fill_id(payload.resv, reservation);
@@ -329,7 +329,7 @@ void fx_clear_lines(void) {
     line_total = 0;
 }
 
-size_t fx_line_count(void) {
+size_t dump_old_fx_line_count(void) {
     return line_total;
 }
 

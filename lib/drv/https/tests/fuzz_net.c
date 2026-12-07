@@ -14,7 +14,7 @@ void fz_require(bool holds) {
 }
 
 uint64_t fz_now(void) {
-    return simclock_port(&fx_clock).ops->now_ms(&fx_clock);
+    return simclock_port(&https_fx_clock).ops->now_ms(&https_fx_clock);
 }
 
 static size_t wire_bytes(const https_wire *wire) {
@@ -59,7 +59,7 @@ static https_outcome exchanged(void *context, const https_exchange *exchange, ht
     fz_wire.outcome = script->outcome;
     fz_wire.wire_bytes = wire_bytes(exchange->wire);
     fz_wire.delivered = 0;
-    simclock_advance(&fx_clock, script->advance_ms);
+    simclock_advance(&https_fx_clock, script->advance_ms);
     if (script->stage == FZ_ANSWER) return answered(script, exchange, reply);
     return failed(script, reply);
 }

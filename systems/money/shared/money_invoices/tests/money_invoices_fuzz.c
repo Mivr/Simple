@@ -250,7 +250,7 @@ static void run_op(source *random, money_invoices_slice *actual) {
     } else {
         bench_direct_raw_into(actual, &raw);
     }
-    model_apply(&fact);
+    money_invoices_model_apply(&fact);
     random->next = model_image()->n_records < MONEY_INVOICES_CAP ? model_image()->n_records + 1u : MONEY_INVOICES_CAP;
 }
 
@@ -260,7 +260,7 @@ static void standard_facts(source *random) {
         model_fact fact = {.kind = kind, .length = 0, .time_us = 1781000000000000, .bytes = payload};
         random->next = index < 4 ? index + 1u : 1 + draw(random, 4);
         fact.length = build_fact(random, kind);
-        model_apply(&fact);
+        money_invoices_model_apply(&fact);
     }
 }
 
@@ -290,7 +290,7 @@ static void fill_table(money_invoices_slice *image) {
 static void build_preset(uint32_t choice, money_invoices_slice *image) {
     source random = {.state = 0x9E3779B97F4A7C15ull + choice, .next = 1, .kit = false};
     memset(image, 0, sizeof *image);
-    model_start(image);
+    money_invoices_model_start(image);
     if (choice >= 3) standard_facts(&random);
     memcpy(image, model_image(), sizeof *image);
     if (choice == 5 || choice == 7) garble(&random, image);
@@ -315,8 +315,8 @@ static void probe(const money_invoices_slice *actual, uint64_t state) {
     for (uint32_t invoice = 0; invoice <= 5; invoice++) {
         require(money_invoices_state_of(actual, invoice) == model_state(invoice));
         require(money_invoices_due_day(actual, invoice) == model_due_day(invoice));
-        require(money_invoices_gross_cents(actual, invoice) == model_gross(invoice));
-        require(money_invoices_pay_state(actual, invoice, &link) == model_pay_state(invoice, &link));
+        require(money_invoices_gross_cents(actual, invoice) == money_invoices_model_gross(invoice));
+        require(money_invoices_pay_state(actual, invoice, &link) == money_invoices_model_pay_state(invoice, &link));
         require(money_invoices_should_notify(actual, invoice, today, &link) == model_should_notify(invoice, today, &link));
         require(((money_invoices_problems(actual, invoice) & MONEY_INVOICES_PROBLEM_TOTALS) != 0) == model_totals_differ(invoice));
     }
@@ -350,11 +350,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memcpy(header, data, size < HEADER_BYTES ? size : HEADER_BYTES);
     kit = header[0] % KIT_ONE_IN == 0u;
     preset = preset_of(header[1] % PRESETS);
-    model_start(preset);
+    money_invoices_model_start(preset);
     memcpy(&actual_direct, preset, sizeof actual_direct);
     if (kit) {
-        require(bench_open());
-        require(bench_preset(preset));
+        require(money_invoices_bench_open());
+        require(money_invoices_bench_preset(preset));
     }
     run_ops(size < HEADER_BYTES ? header : data, size < HEADER_BYTES ? HEADER_BYTES : size, kit);
     if (!kit) {
@@ -362,7 +362,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         return 0;
     }
     compare(bench_slice());
-    require(bench_refold());
+    require(money_invoices_bench_refold());
     compare(bench_slice());
     return 0;
 }

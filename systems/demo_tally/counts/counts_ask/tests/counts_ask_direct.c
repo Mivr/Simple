@@ -30,7 +30,7 @@ static void *direct_no_scratch(ev_out *out, uint32_t *bytes) {
     return NULL;
 }
 
-void ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
+void counts_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
     ev_view view = {.tail = scene->tail, .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book,
                   .scratch = scene->with_scratch ? direct_scratch : direct_no_scratch};

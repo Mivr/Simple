@@ -40,7 +40,7 @@ static const table_row table_rows[] = {
 };
 
 static bool row_renders(const table_row *row) {
-    people_answered answered = view_bench_answered(row->tool, row->outcome, row->person);
+    people_answered answered = people_view_bench_answered(row->tool, row->outcome, row->person);
     view_bench_reply reply = {.is_error = row->is_error, .text = row->text};
     answered.reason = row->reason;
     answered.include_removed = row->include_removed;
@@ -55,12 +55,12 @@ static void t_every_row_of_5_3s_table_renders_its_text(ctest_t *test) {
 }
 
 static void t_the_person_lines_of_the_table_are_these(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
     core_str_t text;
     bool is_error = true;
     answered.include_removed = 1;
     CHECK(test, view_bench_seed_pair());
-    CHECK_EQ_I64(test, view_bench_deliver(&answered, "", false), EVTEST_OK);
+    CHECK_EQ_I64(test, people_view_bench_deliver(&answered, "", false), EVTEST_OK);
     CHECK(test, view_bench_rendered(&text, &is_error));
     CHECK(test, strstr(text.ptr, ana_line) != NULL);
     CHECK(test, strstr(text.ptr, old_line) != NULL);

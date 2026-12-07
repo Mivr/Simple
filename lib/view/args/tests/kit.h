@@ -6,8 +6,8 @@
 
 #include "lib/view/args/args.h"
 
-args_reader *kit_open(const char *json);
-const char *kit_text(void);
+args_reader *args_kit_open(const char *json);
+const char *args_kit_text(void);
 const char *kit_unknown(const char *json, const args_keys *keys);
 const char *kit_shown(const char *bytes, size_t len, uint8_t echo);
 const char *kit_repeat(const char *piece, size_t times);

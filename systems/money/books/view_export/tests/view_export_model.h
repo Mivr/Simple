@@ -66,23 +66,23 @@ typedef struct model_csv {
 
 typedef void (*model_part)(model_csv *csv);
 
-model_reply model_answered(const model_state *state, const model_call *call);
+model_reply view_export_model_answered(const model_state *state, const model_call *call);
 
-void model_put(model_text *out, const char *text);
+void view_export_model_put(model_text *out, const char *text);
 void model_put_str(model_text *out, core_str_t text);
 void model_put_number(model_text *out, uint64_t value);
-void model_put_cents(model_text *out, int64_t cents);
-void model_put_euro(model_text *out, int64_t cents);
+void view_export_model_put_cents(model_text *out, int64_t cents);
+void view_export_model_put_euro(model_text *out, int64_t cents);
 void model_put_day(model_text *out, int64_t day);
-void model_put_month(model_text *out, int64_t day);
+void view_export_model_put_month(model_text *out, int64_t day);
 void model_put_clock(model_text *out, int64_t utc);
-void model_put_count(model_text *out, uint64_t count, const char *one, const char *many);
+void view_export_model_put_count(model_text *out, uint64_t count, const char *one, const char *many);
 void model_put_account(model_text *out, const model_state *state, uint32_t account);
 void model_put_device(model_text *out, const model_state *state, uint8_t device);
 const char *model_kind_word(uint8_t kind);
 const char *model_register_word(uint8_t register_kind);
 const char *model_vendor_word(uint8_t vendor);
-void model_put_person(model_text *out, const model_state *state, uint32_t person);
+void view_export_model_put_person(model_text *out, const model_state *state, uint32_t person);
 
 void model_csv_start(model_csv *csv, model_text *out, const model_state *state, int32_t month);
 void model_csv_head(model_csv *csv, const char *names);
@@ -95,7 +95,7 @@ void model_csv_cents(model_csv *csv, int64_t cents);
 void model_csv_number(model_csv *csv, uint64_t value);
 void model_csv_next(model_csv *csv);
 void model_csv_empty(model_csv *csv, size_t count);
-model_csv model_counted(const model_state *state, int32_t month, model_part part);
+model_csv view_export_model_counted(const model_state *state, int32_t month, model_part part);
 
 void model_put_extension(model_text *out, const model_state *state, uint32_t file);
 void model_put_target(model_text *out, const model_state *state, uint32_t invoice);
@@ -110,7 +110,7 @@ void model_fiscal(model_csv *csv);
 void model_purchases(model_csv *csv);
 void model_cash(model_csv *csv);
 void model_manifest(model_text *out, const model_state *state, int32_t month);
-void model_accounts(model_text *out, const model_state *state, int32_t month);
+void view_export_model_accounts(model_text *out, const model_state *state, int32_t month);
 void model_devices(model_text *out, const model_state *state, int32_t month);
 
 #endif

@@ -34,28 +34,28 @@ static const table_row table_rows[] = {
 };
 
 static bool row_renders(const table_row *row) {
-    calendar_answered answered = vb_answered(row->tool, CALENDAR_OUTCOME_BAD_ARGUMENTS);
+    calendar_answered answered = calendar_view_vb_answered(row->tool, CALENDAR_OUTCOME_BAD_ARGUMENTS);
     vb_reply reply = {.is_error = true, .text = row->text};
     return vb_reply_is(&answered, row->text, &reply);
 }
 
 static void t_every_argument_text_of_the_ask_is_written_as_it_came(ctest_t *test) {
-    CHECK(test, vb_standard() && vb_publish() == EVTEST_OK);
+    CHECK(test, vb_standard() && calendar_view_vb_publish() == EVTEST_OK);
     for (size_t index = 0; index < sizeof table_rows / sizeof table_rows[0]; index++) CHECK(test, row_renders(&table_rows[index]));
 }
 
 static void t_an_argument_text_has_no_newline_added(ctest_t *test) {
-    calendar_answered answered = vb_answered(CALENDAR_VIEW_TOOL_FIND, CALENDAR_OUTCOME_BAD_ARGUMENTS);
-    CHECK(test, vb_standard() && vb_publish() == EVTEST_OK);
-    CHECK(test, vb_deliver(&answered, "unknown brand", false) == EVTEST_OK);
+    calendar_answered answered = calendar_view_vb_answered(CALENDAR_VIEW_TOOL_FIND, CALENDAR_OUTCOME_BAD_ARGUMENTS);
+    CHECK(test, vb_standard() && calendar_view_vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_deliver(&answered, "unknown brand", false) == EVTEST_OK);
     CHECK(test, vb_text_is("unknown brand") && vb_is_error());
-    CHECK(test, vb_deliver(&answered, "", false) == EVTEST_OK && vb_text_is("") && vb_is_error());
+    CHECK(test, calendar_view_vb_deliver(&answered, "", false) == EVTEST_OK && vb_text_is("") && vb_is_error());
 }
 
 static void t_the_unavailable_text_is_the_same_for_every_tool(ctest_t *test) {
-    CHECK(test, vb_standard() && vb_publish() == EVTEST_OK);
+    CHECK(test, vb_standard() && calendar_view_vb_publish() == EVTEST_OK);
     for (uint16_t tool = 0; tool < CALENDAR_TOOLS; tool++) {
-        calendar_answered answered = vb_answered(tool, CALENDAR_OUTCOME_BROKEN);
+        calendar_answered answered = calendar_view_vb_answered(tool, CALENDAR_OUTCOME_BROKEN);
         vb_reply reply = {.is_error = true, .text = "the calendar is not available"};
         CHECK(test, vb_reply_is(&answered, "the calendar is not available", &reply));
     }

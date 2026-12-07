@@ -14,14 +14,14 @@ static kit_storage *storage;
 
 static void open_small(ctest_t *test) {
     storage = kit_storage_open(256);
-    CHECK(test, kit_open(&inbox, storage, &SMALL));
+    CHECK(test, evinbox_kit_open(&inbox, storage, &SMALL));
 }
 
 static void expect_refused(ctest_t *test, const evinbox_entry *entry, evinbox_rc expected) {
     kit_snapshot(&inbox);
     CHECK_EQ_I64(test, evinbox_push(&inbox, entry), expected);
     CHECK(test, kit_unchanged(&inbox));
-    CHECK(test, kit_guards_hold(storage, 256));
+    CHECK(test, evinbox_kit_guards_hold(storage, 256));
 }
 
 static void t_push_copies_the_entry_in_and_returns_ok(ctest_t *test) {
@@ -49,7 +49,7 @@ static void t_push_pads_the_entry_with_zero_to_eight(ctest_t *test) {
     memset(storage->bytes, 0x55, 256);
     CHECK_EQ_I64(test, kit_push_note(&inbox, 5, 'x'), EVINBOX_OK);
     CHECK_EQ_U64(test, inbox.end, 8 + 16);
-    CHECK(test, kit_all_zero(storage->bytes + 8 + 8 + 5, 3));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes + 8 + 8 + 5, 3));
     CHECK_EQ_U64(test, storage->bytes[8 + 8], 'x');
 }
 

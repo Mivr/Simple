@@ -12,7 +12,7 @@ static scene_call scene_log[SCENE_CALLS_CAP];
 static uint32_t scene_used;
 static uint64_t scene_seq;
 
-bool scene_open(void) {
+bool d1_sync_scene_open(void) {
     memset(&scene_sync, 0, sizeof scene_sync);
     memset(&scene_place, 0, sizeof scene_place);
     memset(scene_log, 0, sizeof scene_log);
@@ -23,7 +23,7 @@ bool scene_open(void) {
     for (uint32_t tag = 1; tag <= SCENE_ROWS_MAX; tag++) {
         scene_place.row_ms[tag] = ((int64_t)BENCH_NOW - DAY_S + (int64_t)tag * ROW_GAP_S) * 1000;
     }
-    return bench_reset();
+    return d1_sync_bench_reset();
 }
 
 d1_sync_sync *scene_state(void) {
@@ -63,7 +63,7 @@ static void answer_call(int64_t now_s, scene_answer answer) {
     scene_site_answer(call, &ended);
     if (answer != NULL) answer(call, &ended);
     if (ended.call == 0) return;
-    scene_settle(call, &ended);
+    d1_sync_scene_settle(call, &ended);
     scene_fold(&d1_ended_entry, &ended, now_s);
 }
 
@@ -76,7 +76,7 @@ static void give_up(int64_t now_s) {
     scene_fold(&d1_ended_entry, &ended, now_s);
 }
 
-void scene_tick(int64_t now_s, uint32_t missed, scene_answer answer) {
+void d1_sync_scene_tick(int64_t now_s, uint32_t missed, scene_answer answer) {
     d1_sync_clock clock = {.now_utc = now_s, .step_s = missed + 1u};
     clock_tick tick = {.missed = missed};
     d1_started started;
@@ -92,7 +92,7 @@ void scene_tick(int64_t now_s, uint32_t missed, scene_answer answer) {
 }
 
 void scene_run(int64_t from_s, int64_t to_s, scene_answer answer) {
-    for (int64_t now = from_s; now < to_s; now++) scene_tick(now, 0, answer);
+    for (int64_t now = from_s; now < to_s; now++) d1_sync_scene_tick(now, 0, answer);
 }
 
 uint32_t scene_count(void) {
@@ -108,7 +108,7 @@ const scene_call *scene_nth_from(int64_t from_s, uint32_t nth) {
     return NULL;
 }
 
-uint16_t scene_op_from(int64_t from_s, uint32_t nth) {
+uint16_t d1_sync_scene_op_from(int64_t from_s, uint32_t nth) {
     const scene_call *call = scene_nth_from(from_s, nth);
     return call == NULL ? (uint16_t)D1_SYNC_OPERATION_NONE : call->operation;
 }
@@ -123,7 +123,7 @@ uint32_t scene_between(uint16_t operation, int64_t from_s, int64_t to_s) {
     return count;
 }
 
-uint32_t scene_most_in_window(uint16_t operation, int64_t window_s) {
+uint32_t d1_sync_scene_most_in_window(uint16_t operation, int64_t window_s) {
     uint32_t most = 0;
     for (uint32_t index = 0; index < scene_used; index++) {
         uint32_t count = scene_between(operation, scene_log[index].at_utc, scene_log[index].at_utc + window_s);

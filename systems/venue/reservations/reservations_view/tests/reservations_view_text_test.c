@@ -19,7 +19,7 @@ static bool odd_record(void) {
     odd.text[0] = "x\x01y\x1fz \x7f\xc3\xa9\xff";
     odd.text[1] = controls;
     odd.text[3] = "line\none\r\ntwo";
-    return view_bench_standard() && view_bench_put(&odd);
+    return reserve_view_bench_standard() && view_bench_put(&odd);
 }
 
 static void t_user_texts_are_written_as_resvtool_wrote_them(ctest_t *test) {
@@ -46,7 +46,7 @@ static void t_a_listed_name_is_written_the_same_way(ctest_t *test) {
 static void t_an_empty_text_is_a_dash(ctest_t *test) {
     view_bench_row bare = view_bench_row_of(7, VB_WINTER, "b-1", 1200);
     bare.party = 2;
-    CHECK(test, view_bench_standard());
+    CHECK(test, reserve_view_bench_standard());
     CHECK(test, view_bench_put(&bare));
     CHECK(test, view_bench_get_of(7));
     CHECK(test, view_bench_has("name: -\nphone: -\nemail: -\nlanguage: en\nnotes: -\n"));
@@ -55,9 +55,9 @@ static void t_an_empty_text_is_a_dash(ctest_t *test) {
 static void t_names_of_events_and_people_are_written_the_same_way(ctest_t *test) {
     view_bench_row row = view_bench_ana();
     view_bench_change change = view_bench_change_of(1, RESERVATIONS_KIND_UPDATE, RESERVATIONS_CHANGE_PARTY, 4);
-    CHECK(test, view_bench_open());
+    CHECK(test, reserve_view_bench_open());
     CHECK(test, view_bench_event(VB_WINTER, VB_OPENING, VB_OPENING + VB_HOUR, "Win\x02ter\tOpen"));
-    CHECK(test, view_bench_person(4, "Pe\x03ter\tEx"));
+    CHECK(test, reserve_view_bench_person(4, "Pe\x03ter\tEx"));
     CHECK(test, view_bench_put(&row));
     change.party = 3;
     CHECK_EQ_U64(test, view_bench_request(&change), 1);
@@ -69,7 +69,7 @@ static void t_names_of_events_and_people_are_written_the_same_way(ctest_t *test)
 static void t_a_failure_reason_is_written_the_same_way(ctest_t *test) {
     view_bench_change change = view_bench_change_of(1, RESERVATIONS_KIND_UPDATE, RESERVATIONS_CHANGE_PARTY, VB_MIRA);
     view_bench_row row = view_bench_ana();
-    CHECK(test, view_bench_standard());
+    CHECK(test, reserve_view_bench_standard());
     CHECK(test, view_bench_put(&row));
     change.party = 3;
     CHECK_EQ_U64(test, view_bench_request(&change), 1);
@@ -79,10 +79,10 @@ static void t_a_failure_reason_is_written_the_same_way(ctest_t *test) {
 }
 
 static void t_an_argument_text_is_written_as_it_came(ctest_t *test) {
-    reservations_answered answered = view_bench_answered(RESERVATIONS_TOOL_BOOK, RESERVATIONS_OUTCOME_BAD_ARGUMENTS, 0);
+    reservations_answered answered = reserve_view_bench_answered(RESERVATIONS_TOOL_BOOK, RESERVATIONS_OUTCOME_BAD_ARGUMENTS, 0);
     view_bench_reply reply = {.is_error = true, .text = "unknown argument a\tb\x7f\xc3\xa9\n"};
-    CHECK(test, view_bench_standard());
-    CHECK(test, view_bench_reply_is(&answered, "unknown argument a\tb\x7f\xc3\xa9", &reply));
+    CHECK(test, reserve_view_bench_standard());
+    CHECK(test, reserve_view_bench_reply_is(&answered, "unknown argument a\tb\x7f\xc3\xa9", &reply));
 }
 
 CTEST_SUITE("reservations_view_text",

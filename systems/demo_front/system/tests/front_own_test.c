@@ -15,7 +15,7 @@ static evplan_instance instances[INSTANCES];
 
 static bool build_plan(void) {
     evwire_report report;
-    evplan_args args = {.application = &rig_application, .mode = EVWIRE_STRICT,
+    evplan_args args = {.application = &demo_front_rig_application, .mode = EVWIRE_STRICT,
                         .tables = {kinds, KINDS, refs, REFS, instances, INSTANCES}};
     return evplan_build(&plan, &args, &report) == EVPLAN_OK;
 }

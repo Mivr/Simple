@@ -98,58 +98,58 @@ static bool reset_mode(int mode, const ev_subsystem *subsystem) {
     blob_reads = 0;
     blob_reads_most = 0;
     bench_now_s = BENCH_NOW;
-    bench_clear();
+    menu_bench_clear();
     if (opened_mode != mode || evtest_kit_spoiled(&kit)) opened_mode = open_kit(subsystem) ? mode : 0;
     if (opened_mode != mode) return false;
     kit.journal_used = 0;
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-bool bench_reset(void) {
+bool menu_bench_reset(void) {
     return reset_mode(1, &plain_subsystem);
 }
 
-bool bench_reset_queued(void) {
+bool menu_bench_reset_queued(void) {
     return reset_mode(2, &queued_subsystem);
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *menu_bench_kit(void) {
     return &kit;
 }
 
-const icash_parse_menu_menu *bench_menu(void) {
+const icash_parse_menu_menu *menu_bench_menu(void) {
     return evtest_state(&kit.bench, "icash.menu", NULL);
 }
 
-const outcall_calls *bench_calls(void) {
+const outcall_calls *menu_bench_calls(void) {
     return evtest_state(&kit.bench, "outcall.calls", NULL);
 }
 
-void bench_at(int64_t now_s) {
+void menu_bench_at(int64_t now_s) {
     bench_now_s = now_s;
 }
 
-int64_t bench_now(void) {
+int64_t menu_bench_now(void) {
     return bench_now_s;
 }
 
-void bench_refusing(bool enabled) {
+void menu_bench_refusing(bool enabled) {
     refusing = enabled;
 }
 
-void bench_blob_missing(bool missing) {
+void menu_bench_blob_missing(bool missing) {
     blob_missing = missing;
 }
 
-uint32_t bench_blob_reads(void) {
+uint32_t menu_bench_blob_reads(void) {
     return blob_reads;
 }
 
-uint32_t bench_blob_reads_most(void) {
+uint32_t menu_bench_blob_reads_most(void) {
     return blob_reads_most;
 }
 
-void bench_set_blob(const unsigned char *hash, const unsigned char *bytes, uint32_t length) {
+void menu_bench_set_blob(const unsigned char *hash, const unsigned char *bytes, uint32_t length) {
     blob_length = length < sizeof bench_blob_bytes ? length : (uint32_t)sizeof bench_blob_bytes;
     memcpy(blob_hash, hash, sizeof blob_hash);
     if (blob_length > 0) memcpy(bench_blob_bytes, bytes, blob_length);
@@ -166,18 +166,18 @@ static evtest_rc step(uint16_t kind, const void *bytes, uint32_t length) {
     blob_reads_step = 0;
     stepped = evtest_kit_step(&kit, &event);
     if (blob_reads_step > blob_reads_most) blob_reads_most = blob_reads_step;
-    if (stepped == EVTEST_OK) bench_keep_outputs();
+    if (stepped == EVTEST_OK) menu_bench_keep_outputs();
     return stepped;
 }
 
-icash_arg bench_arg(void) {
+icash_arg menu_bench_arg(void) {
     icash_arg arg;
     memset(&arg, 0, sizeof arg);
     arg.now_utc = BENCH_NOW;
     return arg;
 }
 
-uint64_t bench_go(uint16_t operation, const icash_arg *arg) {
+uint64_t menu_bench_go(uint16_t operation, const icash_arg *arg) {
     outcall_go sent;
     uint64_t seq = evtest_next_seq(&kit.bench);
     evtest_event event = event_of(ICASH_OUTCALL_GO, &sent, sizeof sent);
@@ -194,7 +194,7 @@ uint64_t bench_go(uint16_t operation, const icash_arg *arg) {
     return evtest_kit_fold(&kit, &event) == EVTEST_OK ? seq : 0;
 }
 
-outcall_answered bench_answered(uint64_t go_seq) {
+outcall_answered menu_bench_answered(uint64_t go_seq) {
     outcall_answered answered;
     memset(&answered, 0, sizeof answered);
     answered.go_seq = go_seq;
@@ -211,7 +211,7 @@ static uint32_t json_into(unsigned char *target, uint32_t room, const char *json
     return length;
 }
 
-evtest_rc bench_answer_blob(const outcall_answered *answered, const char *json) {
+evtest_rc menu_bench_answer_blob(const outcall_answered *answered, const char *json) {
     outcall_answered fixed = *answered;
     blob_number++;
     memset(blob_hash, 0xA5, sizeof blob_hash);
@@ -246,12 +246,12 @@ evtest_rc bench_answer_plain(const outcall_answered *answered, const char *statu
     return step(ICASH_OUTCALL_ANSWERED, bench_answer, (uint32_t)sizeof fixed + status_bytes + message_bytes);
 }
 
-evtest_rc bench_tick(void) {
+evtest_rc menu_bench_tick(void) {
     clock_tick tick = {.missed = 0};
     return step(ICASH_CLOCK_TICK, &tick, sizeof tick);
 }
 
-evtest_rc bench_want(uint16_t operation, const icash_arg *arg) {
+evtest_rc menu_bench_want(uint16_t operation, const icash_arg *arg) {
     outcall_want want;
     memset(&want, 0, sizeof want);
     want.call = BENCH_CALL;
@@ -263,7 +263,7 @@ evtest_rc bench_want(uint16_t operation, const icash_arg *arg) {
     return step(ICASH_OUTCALL_WANT, &want, sizeof want);
 }
 
-evtest_rc bench_refused(uint64_t origin_seq, uint16_t origin_system) {
+evtest_rc menu_bench_refused(uint64_t origin_seq, uint16_t origin_system) {
     ev_step_refused refused;
     evtest_event event = event_of(EV_KIND_STEP_REFUSED, &refused, sizeof refused);
     evtest_rc delivered;
@@ -274,7 +274,7 @@ evtest_rc bench_refused(uint64_t origin_seq, uint16_t origin_system) {
     refused.origin_system = origin_system;
     delivered = evtest_kit_deliver(&kit, &event);
     if (delivered != EVTEST_OK) return delivered;
-    bench_keep_outputs();
+    menu_bench_keep_outputs();
     return evtest_kit_fold_delivery(&kit, &event);
 }
 
@@ -283,7 +283,7 @@ static bench_parsed parsed_of(uint32_t steps) {
     outcall_result result;
     memset(&parsed, 0, sizeof parsed);
     parsed.steps = steps;
-    parsed.ended = bench_output(ICASH_OUTCALL_RESULT, &result, sizeof result);
+    parsed.ended = menu_bench_output(ICASH_OUTCALL_RESULT, &result, sizeof result);
     if (!parsed.ended) return parsed;
     parsed.commands = result.commands;
     parsed.retry_after_s = result.retry_after_s;
@@ -294,11 +294,11 @@ static bench_parsed parsed_of(uint32_t steps) {
     return parsed;
 }
 
-bench_parsed bench_walk(void) {
+bench_parsed menu_bench_walk(void) {
     uint32_t steps = 1;
     while (bench_find(ICASH_OUTCALL_RESULT, 0) == BENCH_NO_INDEX && steps <= BENCH_WALK_TICKS) {
-        const icash_parse_menu_menu *menu = bench_menu();
-        if (menu == NULL || menu->walk.open == 0 || bench_tick() != EVTEST_OK) break;
+        const icash_parse_menu_menu *menu = menu_bench_menu();
+        if (menu == NULL || menu->walk.open == 0 || menu_bench_tick() != EVTEST_OK) break;
         steps++;
     }
     return parsed_of(steps);
@@ -310,17 +310,17 @@ bench_parsed bench_parse_body(uint16_t operation, const icash_arg *arg, uint16_t
     outcall_answered answered;
     evtest_rc answer;
     memset(&failed, 0, sizeof failed);
-    if (!bench_reset()) return failed;
-    go_seq = bench_go(operation, arg);
-    answered = bench_answered(go_seq);
+    if (!menu_bench_reset()) return failed;
+    go_seq = menu_bench_go(operation, arg);
+    answered = menu_bench_answered(go_seq);
     answered.status = status;
     if (go_seq == 0) return failed;
-    if (operation == ICASH_OP_ITEMS || operation == ICASH_OP_GROUPS) answer = bench_answer_blob(&answered, json);
+    if (operation == ICASH_OP_ITEMS || operation == ICASH_OP_GROUPS) answer = menu_bench_answer_blob(&answered, json);
     else answer = bench_answer_inline(&answered, json);
     if (answer != EVTEST_OK) return failed;
-    return bench_walk();
+    return menu_bench_walk();
 }
 
-bench_parsed bench_parse(uint16_t operation, const icash_arg *arg, const char *json) {
+bench_parsed menu_bench_parse(uint16_t operation, const icash_arg *arg, const char *json) {
     return bench_parse_body(operation, arg, 200, json);
 }

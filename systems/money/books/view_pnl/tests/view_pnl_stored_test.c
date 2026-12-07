@@ -11,7 +11,7 @@ static void t_a_stored_amount_past_the_range_saturates(ctest_t *test) {
     books_answered answered = vp_pnl("2026-11-01", BOOKS_VIEW_ACCOUNTING);
     CHECK(test, vp_open());
     CHECK(test, vp_reason("2026-11-01", BOOKS_REASON_SALARY, 0, INT64_MIN) != 0);
-    CHECK_EQ_STR(test, vp_says(&answered, NULL),
+    CHECK_EQ_STR(test, view_pnl_vp_says(&answered, NULL),
                  "Profit and loss 2026-11 (open; figures can still change).\n"
                  "Sales net of VAT                         0.00\n"
                  "Salaries                           92233720368547758.07\n"
@@ -22,7 +22,7 @@ static void t_a_stored_vat_of_the_lowest_amount_prints_its_magnitude(ctest_t *te
     books_answered answered = vp_pnl("2026-11-01", BOOKS_VIEW_ACCOUNTING);
     CHECK(test, vp_open());
     CHECK(test, vp_reason("2026-11-01", BOOKS_REASON_VAT, 0, INT64_MIN) != 0);
-    CHECK_EQ_STR(test, vp_says(&answered, NULL),
+    CHECK_EQ_STR(test, view_pnl_vp_says(&answered, NULL),
                  "Profit and loss 2026-11 (open; figures can still change).\n"
                  "Sales net of VAT                         0.00\n"
                  "Result                                   0.00\n"
@@ -34,7 +34,7 @@ static void t_two_stored_amounts_that_overflow_count_as_nothing(ctest_t *test) {
     CHECK(test, vp_open());
     CHECK(test, vp_reason("2026-11-01", BOOKS_REASON_CONTRIBUTIONS, 0, INT64_MAX) != 0);
     CHECK(test, vp_reason("2026-11-01", BOOKS_REASON_CONTRIBUTIONS, 0, INT64_MAX) != 0);
-    CHECK_EQ_STR(test, vp_says(&answered, NULL),
+    CHECK_EQ_STR(test, view_pnl_vp_says(&answered, NULL),
                  "Profit and loss 2026-11 (open; figures can still change).\n"
                  "Sales net of VAT                         0.00\n"
                  "Result                                   0.00\n");
@@ -50,7 +50,7 @@ static void t_a_stored_class_past_nine_counts_as_none(ctest_t *test) {
     memcpy(months->classes[0].eik, "204000028", 9);
     months->classes[0].supplier_class = 200;
     months->n_classes = 1;
-    CHECK_EQ_STR(test, vp_says(&answered, NULL),
+    CHECK_EQ_STR(test, view_pnl_vp_says(&answered, NULL),
                  "Profit and loss 2026-11 (open; figures can still change).\n"
                  "Sales net of VAT                         0.00\n"
                  "Purchases: unclassified (1 EIK)        -25.00\n"
@@ -68,7 +68,7 @@ static void t_counts_past_the_arrays_are_read_as_the_arrays(ctest_t *test) {
     vp_fiscal()->n_devices = UINT32_MAX;
     vp_bank()->n_nights = UINT32_MAX;
     vp_sales()->n_nights = UINT32_MAX;
-    CHECK(test, strncmp(vp_says(&answered, NULL), "Profit and loss 2026-11", 23) == 0 || vp_outputs() == 1u);
+    CHECK(test, strncmp(view_pnl_vp_says(&answered, NULL), "Profit and loss 2026-11", 23) == 0 || vp_outputs() == 1u);
 }
 
 static void t_a_closed_time_past_the_range_shows_the_last_day(ctest_t *test) {
@@ -78,9 +78,9 @@ static void t_a_closed_time_past_the_range_shows_the_last_day(ctest_t *test) {
     months->months[0] = (monthend_month_row){.month_day = vp_day("2026-11-01"), .state = MONTHEND_STATE_CLOSED,
                                              .closes = 1, .closed_utc = INT64_MAX};
     months->n_months = 1;
-    CHECK(test, strstr(vp_says(&answered, NULL), "(closed on 2199-12-31") != NULL);
+    CHECK(test, strstr(view_pnl_vp_says(&answered, NULL), "(closed on 2199-12-31") != NULL);
     months->months[0].closed_utc = INT64_MIN;
-    CHECK(test, strstr(vp_says(&answered, NULL), "(closed on 1970-01-01") != NULL);
+    CHECK(test, strstr(view_pnl_vp_says(&answered, NULL), "(closed on 1970-01-01") != NULL);
 }
 
 static void t_a_reply_past_the_text_limit_is_flagged_overflow(ctest_t *test) {
@@ -89,7 +89,7 @@ static void t_a_reply_past_the_text_limit_is_flagged_overflow(ctest_t *test) {
                             .issued_day = "2026-11-10", .eik = "204000028"};
     CHECK(test, vp_open());
     for (uint32_t place = 0; place < MANY_UNCOUNTED; place++) CHECK(test, vp_invoice(&seed) == place + 1u);
-    CHECK(test, vp_deliver(&answered, "", 0, false) == EVTEST_OK);
+    CHECK(test, view_pnl_vp_deliver(&answered, "", 0, false) == EVTEST_OK);
     CHECK(test, vp_overflowed());
 }
 

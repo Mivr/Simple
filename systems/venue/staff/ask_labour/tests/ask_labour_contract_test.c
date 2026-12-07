@@ -9,13 +9,13 @@ static const char k_add[] =
 static staff_contract first_contract(void) {
     staff_contract held = bench_contract_of(BENCH_BAR_A, STAFF_KIND_PART_TIME, "2026-10-01", BENCH_PART_DAILY);
     held.contract = 1;
-    held.end_day = bench_day("2026-10-31");
+    held.end_day = ask_labour_bench_day("2026-10-31");
     return held;
 }
 
 static bool with_contract(void) {
     staff_contract held = first_contract();
-    return bench_world("2026-12-01", 10) && bench_contract(&held);
+    return bench_world("2026-12-01", 10) && ask_labour_bench_contract(&held);
 }
 
 static void t_an_addition_carries_the_merged_contract(ctest_t *test) {
@@ -29,9 +29,9 @@ static void t_a_change_keeps_what_is_not_given_and_clears_with_empty_text(ctest_
     staff_contract wanted = first_contract();
     CHECK(test, with_contract());
     wanted.end_day = 0;
-    wanted.register_day = bench_day("2026-09-30");
+    wanted.register_day = ask_labour_bench_day("2026-09-30");
     CHECK(test, labour_bench_put_is("{\"contract\":1,\"end_date\":\"\",\"register_date\":\"2026-09-30\"}", &wanted));
-    CHECK(test, bench_contract(&wanted));
+    CHECK(test, ask_labour_bench_contract(&wanted));
     wanted.register_day = 0;
     wanted.daily_minutes = 465;
     CHECK(test, labour_bench_put_is("{\"contract\":1,\"register_date\":\"\",\"daily_hours\":7.75}", &wanted));
@@ -62,7 +62,7 @@ static void t_overlapping_records_are_refused_with_the_first_shared_day(ctest_t 
                               "\"end_date\":\"2026-10-05\"}",
                               BENCH_BAR_A, 1, "2026-10-01"));
     CHECK(test, labour_bench_put_is("{\"person\":2,\"kind\":\"civil\",\"start_date\":\"2026-10-15\"}", &civil));
-    CHECK(test, bench_contract(&civil));
+    CHECK(test, ask_labour_bench_contract(&civil));
     full.position = BENCH_BOOTH;
     CHECK(test, labour_bench_put_is("{\"person\":2,\"kind\":\"full_time\",\"daily_hours\":8,\"start_date\":\"2026-11-01\","
                              "\"position\":\"booth\"}",
@@ -72,7 +72,7 @@ static void t_overlapping_records_are_refused_with_the_first_shared_day(ctest_t 
 static void t_an_overlap_with_a_person_without_a_name_names_the_number(ctest_t *test) {
     staff_contract held = bench_contract_of(BENCH_DEE, STAFF_KIND_OWNER, "2026-10-01", 0);
     CHECK(test, bench_world("2026-12-01", 10) && bench_person(BENCH_DEE, "", "dee@example.test"));
-    CHECK(test, bench_contract(&held));
+    CHECK(test, ask_labour_bench_contract(&held));
     CHECK(test, bench_overlap("{\"person\":4,\"kind\":\"owner\",\"start_date\":\"2026-11-01\"}", BENCH_DEE, 1,
                               "2026-11-01"));
 }
@@ -81,19 +81,19 @@ static void t_a_kind_without_hours_clears_the_hours(ctest_t *test) {
     staff_contract wanted = bench_contract_of(BENCH_BAR_A, STAFF_KIND_PART_TIME, "2026-10-01", BENCH_PART_DAILY);
     CHECK(test, bench_world("2026-12-01", 10));
     wanted.reference_months = 3;
-    wanted.period_start_day = bench_day("2026-10-01");
+    wanted.period_start_day = ask_labour_bench_day("2026-10-01");
     wanted.break_minutes = 15;
     CHECK(test, labour_bench_put_is("{\"person\":2,\"kind\":\"part_time\",\"daily_hours\":4,\"start_date\":\"2026-10-01\","
                              "\"reference_months\":3,\"period_start\":\"2026-10\",\"break_minutes\":15}",
                              &wanted));
-    CHECK(test, bench_contract(&wanted));
+    CHECK(test, ask_labour_bench_contract(&wanted));
     wanted.contract = 1;
     wanted.kind = STAFF_KIND_CIVIL;
     wanted.daily_minutes = 0;
     wanted.reference_months = 0;
     wanted.period_start_day = 0;
     CHECK(test, labour_bench_put_is("{\"contract\":1,\"kind\":\"civil\"}", &wanted));
-    CHECK(test, bench_contract(&wanted));
+    CHECK(test, ask_labour_bench_contract(&wanted));
     CHECK(test, labour_bench_refused(STAFF_TOOL_SET_CONTRACT, "{\"contract\":1,\"kind\":\"part_time\"}",
                               "daily_hours: give 1 to 7.75 for part_time, 8 for full_time, none for owner or civil."));
 }
@@ -102,10 +102,10 @@ static void t_set_contract_example(ctest_t *test) {
     staff_contract wanted = bench_contract_of(BENCH_BAR_A, STAFF_KIND_PART_TIME, "2026-10-15", BENCH_PART_DAILY);
     CHECK(test, bench_world("2026-10-20", 12));
     wanted.reference_months = 1;
-    wanted.period_start_day = bench_day("2026-11-01");
+    wanted.period_start_day = ask_labour_bench_day("2026-11-01");
     wanted.break_minutes = 30;
-    wanted.register_day = bench_day("2026-10-14");
-    wanted.medical_day = bench_day("2026-10-10");
+    wanted.register_day = ask_labour_bench_day("2026-10-14");
+    wanted.medical_day = ask_labour_bench_day("2026-10-10");
     wanted.flags = CONTRACTS_NIGHT_WORKER;
     CHECK(test, labour_bench_put_is("{\"person\":2,\"kind\":\"part_time\",\"daily_hours\":4,\"start_date\":\"2026-10-15\","
                              "\"reference_months\":1,\"period_start\":\"2026-11\",\"break_minutes\":30,\"register_date\":"

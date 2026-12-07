@@ -9,7 +9,7 @@ static fx_template body_part;
 
 static bool served_with(const fx_call *call, const char *body, uint8_t outcome) {
     fx_script script = fx_ok(200, body);
-    return fx_serve(call, &script) && fx_answer_is(FIRST, outcome, 1) && fx_index_zero() && fx_work_zero();
+    return https_fx_serve(call, &script) && fx_answer_is(FIRST, outcome, 1) && fx_index_zero() && fx_work_zero();
 }
 
 static void t_a_value_below_its_minimum_adds_no_window(ctest_t *test) {
@@ -40,9 +40,9 @@ static core_str_t group_form(fx_template *built) {
     fx_template_begin(built);
     cred_open(&built->writer, CRED_BASE64, 0);
     cred_open(&built->writer, CRED_GROUP, 0);
-    cred_put_name(&built->writer, CRED_SECRET, fx_text("WAREHOUSE"));
-    cred_put_literal(&built->writer, fx_text(":"));
-    cred_put_name(&built->writer, CRED_SECRET, fx_text("USER"));
+    cred_put_name(&built->writer, CRED_SECRET, https_fx_text("WAREHOUSE"));
+    cred_put_literal(&built->writer, https_fx_text(":"));
+    cred_put_name(&built->writer, CRED_SECRET, https_fx_text("USER"));
     cred_close(&built->writer);
     cred_close(&built->writer);
     return fx_template_end(built);
@@ -52,17 +52,17 @@ static void t_short_secret_is_not_searched_its_encoded_form_is(ctest_t *test) {
     fx_call call;
     CHECK(test, fx_start_with("WAREHOUSE=4821\nWAREHOUSE_HOSTS=alpha.example\nUSER=77\nUSER_HOSTS=alpha.example\n"));
     call = fx_get("alpha.example", 3);
-    call.method = fx_text("POST");
+    call.method = https_fx_text("POST");
     call.body = group_form(&body_part);
     CHECK(test, served_with(&call, "{\"warehouse\":4821,\"rows\":[4821,77]}", HTTPS_ANSWERED));
-    CHECK(test, core_str_eq(fx_wire.body, fx_text("NDgyMTo3Nw==")));
+    CHECK(test, core_str_eq(fx_wire.body, https_fx_text("NDgyMTo3Nw==")));
     CHECK(test, served_with(&call, "{\"echo\":\"NDgyMTo3\"}", HTTPS_BAD_ANSWER));
-    CHECK(test, !fx_logged(fx_text("NDgyMTo3Nw==")));
+    CHECK(test, !fx_logged(https_fx_text("NDgyMTo3Nw==")));
 }
 
 static void t_an_answer_from_a_host_without_secrets_is_not_searched(ctest_t *test) {
     fx_call call;
-    CHECK(test, fx_start());
+    CHECK(test, https_fx_start());
     call = fx_get("gamma.example", 4);
     CHECK(test, served_with(&call, "{\"echo\":\"alpha-token-with-some-words\"}", HTTPS_ANSWERED));
     CHECK_EQ_U64(test, fx_wire.index_keys, 0);
@@ -74,28 +74,28 @@ static void t_an_answer_from_a_host_without_secrets_is_not_searched(ctest_t *tes
 
 static void t_the_index_is_zero_after_every_turn(ctest_t *test) {
     fx_call call;
-    CHECK(test, fx_start());
+    CHECK(test, https_fx_start());
     call = fx_get("alpha.example", 6);
     CHECK(test, served_with(&call, "{\"echo\":\"alpha-to\"}", HTTPS_BAD_ANSWER));
     CHECK(test, served_with(&call, "{\"echo\":\"alpha-t\"}", HTTPS_ANSWERED));
-    CHECK(test, fx_serve(&call, &(fx_script){.outcome = HTTPS_TLS}));
+    CHECK(test, https_fx_serve(&call, &(fx_script){.outcome = HTTPS_TLS}));
     CHECK(test, fx_index_zero());
     CHECK(test, fx_work_zero());
 }
 
 static void t_the_index_is_zero_after_a_turn_that_sent_nothing(ctest_t *test) {
     fx_call call;
-    CHECK(test, fx_start());
+    CHECK(test, https_fx_start());
     call = fx_get("alpha.example", 7);
     call.auth = fx_secret(&body_part, "NOT_THERE");
-    CHECK(test, fx_serve(&call, &(fx_script){.outcome = HTTPS_ANSWERED, .status = 200, .exchanged = 1}));
+    CHECK(test, https_fx_serve(&call, &(fx_script){.outcome = HTTPS_ANSWERED, .status = 200, .exchanged = 1}));
     CHECK(test, fx_answer_is(FIRST, HTTPS_NO_SECRET, 0));
     CHECK(test, fx_index_zero());
     CHECK(test, fx_work_zero());
     CHECK(test, fx_take(FIRST_REQUEST, &call, false));
-    simclock_advance(&fx_clock, 6000);
-    fx_turn();
-    CHECK(test, fx_run());
+    simclock_advance(&https_fx_clock, 6000);
+    https_fx_turn();
+    CHECK(test, https_fx_run());
     CHECK(test, fx_answer_is(FIRST, HTTPS_TIMEOUT, 0));
     CHECK(test, fx_index_zero());
 }

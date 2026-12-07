@@ -21,7 +21,7 @@ static void t_the_lowest_other_twin_is_found(ctest_t *test) {
     bench_words words = bench_words_all();
     bench_words other = bench_words_all();
     invoices_reading_set values = bench_reading(0, bench_today(), 0);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     other.eik = bench_eik_other;
     CHECK_EQ_U64(test, read_with(1, &other, &values), 1);
     CHECK_EQ_U64(test, read_with(2, &words, &values), 2);
@@ -40,7 +40,7 @@ static void t_a_twin_needs_a_read_record_with_the_same_number(ctest_t *test) {
     bench_words renumbered = bench_words_all();
     bench_words unnumbered = bench_words_all();
     invoices_reading_set values = bench_reading(0, bench_today(), 0);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     renumbered.number = "0000004712";
     unnumbered.number = NULL;
     CHECK_EQ_U64(test, read_with(1, &words, &values), 1);
@@ -48,7 +48,7 @@ static void t_a_twin_needs_a_read_record_with_the_same_number(ctest_t *test) {
     CHECK_EQ_U64(test, read_with(3, &renumbered, &values), 3);
     CHECK_EQ_U64(test, read_with(4, &unnumbered, &values), 4);
     CHECK_EQ_U64(test, money_invoices_twin(bench_slice(), 1), 2);
-    CHECK_EQ_I64(test, bench_mark(2, "three"), EVTEST_OK);
+    CHECK_EQ_I64(test, money_invoices_bench_mark(2, "three"), EVTEST_OK);
     CHECK_EQ_U64(test, money_invoices_twin(bench_slice(), 1), 0);
     CHECK_EQ_U64(test, money_invoices_twin(bench_slice(), 2), 0);
     CHECK_EQ_U64(test, money_invoices_twin(bench_slice(), 3), 0);
@@ -61,7 +61,7 @@ static void t_check_fields_are_the_review_and_the_missing_key_fields(ctest_t *te
     bench_words bare = bench_words_none();
     invoices_reading_set values = bench_reading(0, bench_today(), 0);
     invoices_reading_set empty = bench_reading(0, 0, 0);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     values.review = bench_bit(MONEY_INVOICES_FIELD_VAT);
     empty.gross_cents = 0;
     empty.currency = 0;
@@ -81,7 +81,7 @@ static void t_failing_codes_are_problems(ctest_t *test) {
     bench_words words = bench_words_all();
     bench_words wrong = bench_words_all();
     invoices_reading_set values = bench_reading(0, bench_today(), 0);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     wrong.eik = "204123455";
     wrong.iban = "BG31XMPL96611012345679";
     wrong.number = "0000000001";
@@ -95,7 +95,7 @@ static void t_totals_review_and_missing_fields_are_problems(ctest_t *test) {
     bench_words words = bench_words_all();
     bench_words bare = bench_words_none();
     invoices_reading_set values = bench_reading(0, bench_today(), 0);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     values.gross_cents = BENCH_GROSS + 3;
     words.number = "0000000002";
     CHECK_EQ_U64(test, read_with(1, &words, &values), 1);
@@ -118,17 +118,17 @@ static void t_totals_review_and_missing_fields_are_problems(ctest_t *test) {
 static void t_incomplete_texts_unreadable_and_other_states(ctest_t *test) {
     invoices_reading_set values = bench_reading(1, bench_today(), 0);
     bench_words words = bench_words_all();
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     values.text_missing = INVOICES_MISSING_SUPPLIER;
     words.supplier = NULL;
     CHECK_EQ_I64(test, bench_read(&values, &words), EVTEST_OK);
     CHECK_EQ_U64(test, problems(1) & MONEY_INVOICES_PROBLEM_INCOMPLETE, MONEY_INVOICES_PROBLEM_INCOMPLETE);
-    CHECK_EQ_I64(test, bench_text(1, INVOICES_FIELD_SUPPLIER, bench_supplier), EVTEST_OK);
+    CHECK_EQ_I64(test, money_invoices_bench_text(1, INVOICES_FIELD_SUPPLIER, bench_supplier), EVTEST_OK);
     CHECK_EQ_U64(test, problems(1), 0);
     CHECK_EQ_I64(test, bench_add_file(2, 2), EVTEST_OK);
     CHECK_EQ_U64(test, problems(2), 0);
-    CHECK_EQ_I64(test, bench_outcome(2, INVOICES_UNREADABLE, "no"), EVTEST_OK);
+    CHECK_EQ_I64(test, money_invoices_bench_outcome(2, INVOICES_UNREADABLE, "no"), EVTEST_OK);
     CHECK_EQ_U64(test, problems(2), MONEY_INVOICES_PROBLEM_UNREADABLE);
     CHECK_EQ_U64(test, problems(3), 0);
     CHECK_EQ_U64(test, money_invoices_problems(NULL, 1), 0);
@@ -137,7 +137,7 @@ static void t_incomplete_texts_unreadable_and_other_states(ctest_t *test) {
 static void t_a_text_that_did_not_fit_is_incomplete(ctest_t *test) {
     invoices_reading_set values = bench_reading(0, bench_today(), 0);
     bench_words words = bench_words_all();
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     bench_slice_to_change()->text_used = MONEY_INVOICES_POOL_BYTES - 10;
     CHECK_EQ_U64(test, read_with(1, &words, &values), 1);
     CHECK(test, (problems(1) & MONEY_INVOICES_PROBLEM_INCOMPLETE) != 0);

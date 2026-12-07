@@ -111,7 +111,7 @@ static const char *const unknown_keys[UNKNOWNS] = {NULL, "zz", "a\\u0001b"};
 static const char *const unknown_shown[UNKNOWNS] = {NULL, "zz", "a?b"};
 static const uint32_t lengths[LENGTHS] = {1, 48, 49, 160, 161, 1024, 1025, 4096, 4097};
 
-void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
+void feedback_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     memset(call, 0, sizeof *call);
     call->tool = (uint16_t)(tool % FEEDBACK_TOOLS);
     call->person = people[selectors[0] % PEOPLE];
@@ -197,7 +197,7 @@ static void tool_members(model_writer *writer, const model_call *call) {
     }
 }
 
-uint32_t model_json(const model_call *call, char *json, size_t capacity) {
+uint32_t feedback_ask_model_json(const model_call *call, char *json, size_t capacity) {
     model_writer writer = {.json = json, .capacity = capacity, .used = 0, .long_bytes = call->long_bytes,
                            .first = true};
     json[0] = '\0';

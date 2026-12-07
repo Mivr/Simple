@@ -15,7 +15,7 @@ static model_expect want;
 static int32_t today;
 
 static bool month_ok(int32_t month) {
-    return month != 0 && model_month_first(month) == month;
+    return month != 0 && ask_labour_model_month_first(month) == month;
 }
 
 static bool day_ok(int32_t day) {
@@ -46,7 +46,7 @@ static int32_t months_from(int32_t first, int32_t last) {
 static void check_read_report(uint16_t tool, const staff_answered_report *answered) {
     labour_fuzz_require(answered->offset <= OFFSET_MAX && answered->person <= PEOPLE_CAP);
     if (tool == STAFF_TOOL_GET_LABOUR_REPORT) {
-        int32_t last = model_month_first(answered->to_day);
+        int32_t last = ask_labour_model_month_first(answered->to_day);
         labour_fuzz_require(month_ok(answered->from_day) && month_ok(last) && model_month_next(last) - 1 == answered->to_day);
         labour_fuzz_require(last >= answered->from_day && months_from(answered->from_day, last) < MONTHS_MAX);
         return;

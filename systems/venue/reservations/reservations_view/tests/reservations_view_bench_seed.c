@@ -161,7 +161,7 @@ bool view_bench_fail(uint32_t change, const char *reason) {
 }
 
 reservations_answered view_bench_list_event(unsigned event, bool with_cancelled, uint32_t offset) {
-    reservations_answered answered = view_bench_answered(RESERVATIONS_TOOL_LIST, RESERVATIONS_OUTCOME_READ, 0);
+    reservations_answered answered = reserve_view_bench_answered(RESERVATIONS_TOOL_LIST, RESERVATIONS_OUTCOME_READ, 0);
     view_bench_event_id(answered.event, event);
     answered.target = RESERVATIONS_TARGET_EVENT;
     answered.include_cancelled = with_cancelled ? 1 : 0;
@@ -170,7 +170,7 @@ reservations_answered view_bench_list_event(unsigned event, bool with_cancelled,
 }
 
 reservations_answered view_bench_list_night(int32_t night, uint32_t offset) {
-    reservations_answered answered = view_bench_answered(RESERVATIONS_TOOL_LIST, RESERVATIONS_OUTCOME_READ, 0);
+    reservations_answered answered = reserve_view_bench_answered(RESERVATIONS_TOOL_LIST, RESERVATIONS_OUTCOME_READ, 0);
     answered.target = RESERVATIONS_TARGET_NIGHT;
     answered.night = night;
     answered.offset = offset;
@@ -178,24 +178,24 @@ reservations_answered view_bench_list_night(int32_t night, uint32_t offset) {
 }
 
 reservations_answered view_bench_requested(uint16_t tool, unsigned resv, uint32_t change) {
-    reservations_answered answered = view_bench_answered(tool, RESERVATIONS_OUTCOME_REQUESTED, resv);
+    reservations_answered answered = reserve_view_bench_answered(tool, RESERVATIONS_OUTCOME_REQUESTED, resv);
     answered.change = change;
     return answered;
 }
 
 reservations_answered view_bench_refused(uint16_t tool, unsigned resv, uint8_t reason) {
-    reservations_answered answered = view_bench_answered(tool, RESERVATIONS_OUTCOME_REFUSED, resv);
+    reservations_answered answered = reserve_view_bench_answered(tool, RESERVATIONS_OUTCOME_REFUSED, resv);
     answered.reason = reason;
     return answered;
 }
 
 bool view_bench_ok_as(const reservations_answered *answered, const char *expected) {
     view_bench_reply reply = {.is_error = false, .text = expected};
-    return view_bench_reply_is(answered, "", &reply);
+    return reserve_view_bench_reply_is(answered, "", &reply);
 }
 
-bool view_bench_seed_pair(void) {
+bool reserve_view_bench_seed_pair(void) {
     view_bench_row ana = view_bench_ana();
     view_bench_row ben = view_bench_ben();
-    return view_bench_standard() && view_bench_put(&ana) && view_bench_put(&ben);
+    return reserve_view_bench_standard() && view_bench_put(&ana) && view_bench_put(&ben);
 }

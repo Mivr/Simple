@@ -14,7 +14,7 @@ static const char end_text[] = "end_time must lie within a day of the event\n";
 static bool with_extreme_event(int64_t start_utc, int64_t end_utc) {
     bench_event_spec spec = {extreme, "2026-12-20", 1320, 60, "Extreme", NULL};
     venue_calendar_calendar *image = bench_calendar_image();
-    if (!bench_scene() || !bench_event(&spec)) return false;
+    if (!ask_shifts_bench_scene() || !ask_shifts_bench_event(&spec)) return false;
     for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
         if (strcmp(image->events[index].name, "Extreme") != 0) continue;
         image->events[index].core.start_utc = start_utc;
@@ -41,7 +41,7 @@ static void t_offset_on_a_stored_event_start_past_the_limit_is_refused(ctest_t *
 }
 
 static bool start_only_is_put(void) {
-    staff_put_shift put = bench_put(STAFF_TOOL_ADD_SHIFT, extreme, BENCH_DJ, 0);
+    staff_put_shift put = ask_shifts_bench_put(STAFF_TOOL_ADD_SHIFT, extreme, BENCH_DJ, 0);
     char call[256];
     put.fix = STAFF_FIX_TIMES;
     put.start_offset = 0;
@@ -60,11 +60,11 @@ static void t_offset_on_a_stored_event_end_past_the_limit_is_refused(ctest_t *te
 static bool note_on(unsigned number, uint8_t slot) {
     char event[40];
     (void)snprintf(event, sizeof event, "d4000000-0000-4000-8000-0000000000%02u", number);
-    return bench_note(event, BENCH_DOOR, slot, "invented note");
+    return ask_shifts_bench_note(event, BENCH_DOOR, slot, "invented note");
 }
 
 static bool full_notes(void) {
-    if (!bench_scene() || !bench_note(bench_uuid_of(BENCH_FRI), BENCH_BARMAN, 1, "the first note")) return false;
+    if (!ask_shifts_bench_scene() || !ask_shifts_bench_note(bench_uuid_of(BENCH_FRI), BENCH_BARMAN, 1, "the first note")) return false;
     for (unsigned number = 0; number < 32u; number++) {
         for (uint8_t slot = 1; slot <= SHIFTS_PER_EVENT; slot++) {
             if ((number != 31u || slot != SHIFTS_PER_EVENT) && !note_on(number, slot)) return false;
@@ -74,7 +74,7 @@ static bool full_notes(void) {
 }
 
 static void t_a_full_note_store_refuses_a_new_note_before_any_change(ctest_t *test) {
-    staff_put_shift put = bench_put(STAFF_TOOL_ASSIGN_SHIFT, bench_uuid_of(BENCH_FRI), BENCH_BARMAN, 1);
+    staff_put_shift put = ask_shifts_bench_put(STAFF_TOOL_ASSIGN_SHIFT, bench_uuid_of(BENCH_FRI), BENCH_BARMAN, 1);
     put.person = BENCH_ALEX;
     CHECK(test, full_notes());
     CHECK(test, bench_refused(STAFF_TOOL_ASSIGN_SHIFT,
@@ -98,14 +98,14 @@ static void t_note_count_on_a_stored_store_past_the_limit_is_refused(ctest_t *te
     static shifts_roster roster;
     static bench_book book;
     static const char call_text[] = "{\"date\":\"2026-12-06\",\"position\":\"door\",\"note\":\"x\"}";
-    call_request call = bench_call(STAFF_TOOL_ADD_SHIFT, sizeof call_text - 1u);
+    call_request call = ask_shifts_bench_call(STAFF_TOOL_ADD_SHIFT, sizeof call_text - 1u);
     bench_scene_state scene = {.tail = (const unsigned char *)call_text, .tail_bytes = sizeof call_text - 1u,
                                .scratch_bytes = sizeof(ask_shifts_scratch), .roster = &roster};
     uint32_t bytes = 0;
-    CHECK(test, bench_scene());
-    memcpy(&roster, evtest_state(&bench_kit()->bench, "staff.roster", &bytes), sizeof roster);
-    scene.calendar = evtest_state(&bench_kit()->bench, "venue.calendar", &bytes);
-    scene.people = evtest_state(&bench_kit()->bench, "venue.people", &bytes);
+    CHECK(test, ask_shifts_bench_scene());
+    memcpy(&roster, evtest_state(&ask_shifts_bench_kit()->bench, "staff.roster", &bytes), sizeof roster);
+    scene.calendar = evtest_state(&ask_shifts_bench_kit()->bench, "venue.calendar", &bytes);
+    scene.people = evtest_state(&ask_shifts_bench_kit()->bench, "venue.people", &bytes);
     roster.n_notes = UINT32_MAX;
     book.without_state = false;
     bench_direct(&scene, &call, &book);

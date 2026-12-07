@@ -56,7 +56,7 @@ static void t_cancelled_reservations_are_hidden_unless_asked_for(ctest_t *test) 
     snprintf(json, sizeof json, "{%s,\"include_cancelled\":false,\"offset\":1}", winter);
     CHECK(test, listed_event(json, ASK_BENCH_WINTER, 0, 1));
     snprintf(json, sizeof json, "{%s,\"include_cancelled\":false,\"offset\":2}", winter);
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_LIST, json, "offset: expected an integer from 0 to 1\n"));
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, json, "offset: expected an integer from 0 to 1\n"));
     snprintf(json, sizeof json, "{%s,\"include_cancelled\":true,\"offset\":2}", winter);
     CHECK(test, listed_event(json, ASK_BENCH_WINTER, 1, 2));
 }
@@ -67,7 +67,7 @@ static void t_a_night_lists_its_events_in_order(ctest_t *test) {
     CHECK_EQ_I64(test, ask_bench_reservation(4, ASK_BENCH_AFTER, "bar-1", RESERVATIONS_STATUS_ACTIVE), EVTEST_OK);
     CHECK(test, listed_night("{\"date\":\"2026-12-05\"}", "2026-12-05", 0));
     CHECK(test, listed_night(at_offset(json, "\"date\":\"2026-12-05\"", 2), "2026-12-05", 2));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_LIST, at_offset(json, "\"date\":\"2026-12-05\"", 3),
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, at_offset(json, "\"date\":\"2026-12-05\"", 3),
                                   "offset: expected an integer from 0 to 2\n"));
 }
 
@@ -75,7 +75,7 @@ static void t_a_night_without_events_says_so(ctest_t *test) {
     static char json[JSON_BYTES];
     CHECK(test, ask_bench_seeded());
     CHECK(test, listed_night("{\"date\":\"2026-12-20\"}", "2026-12-20", 0));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_LIST, at_offset(json, "\"date\":\"2026-12-20\"", 1),
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, at_offset(json, "\"date\":\"2026-12-20\"", 1),
                                   "offset: expected an integer from 0 to 0\n"));
 }
 
@@ -98,7 +98,7 @@ static void t_a_night_counts_only_known_events(ctest_t *test) {
     CHECK(test, ask_bench_seeded());
     CHECK_EQ_I64(test, ask_bench_reservation(8, ASK_BENCH_DRAFT, "bar-3", RESERVATIONS_STATUS_ACTIVE), EVTEST_OK);
     CHECK_EQ_I64(test, ask_bench_reservation(9, ASK_BENCH_GONE, "bar-4", RESERVATIONS_STATUS_ACTIVE), EVTEST_OK);
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_LIST, at_offset(json, "\"date\":\"2026-12-05\"", 2),
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, at_offset(json, "\"date\":\"2026-12-05\"", 2),
                                   "offset: expected an integer from 0 to 1\n"));
 }
 
@@ -107,21 +107,21 @@ static void t_more_than_a_page_of_one_event_ends_with_the_offset_to_use(ctest_t 
     CHECK(test, ask_bench_standard() && put_many(ASK_BENCH_WINTER, 0, MANY));
     CHECK(test, listed_event(at_offset(json, winter, 64), ASK_BENCH_WINTER, 0, 64));
     CHECK(test, listed_event(at_offset(json, winter, 69), ASK_BENCH_WINTER, 0, 69));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_LIST, at_offset(json, winter, 70),
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, at_offset(json, winter, 70),
                                   "offset: expected an integer from 0 to 69\n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"event_id\":\"6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\","
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"event_id\":\"6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\","
                                                           "\"offset\":9223372036854775807}",
                                   "offset: expected an integer from 0 to 69\n"));
 }
 
 static void t_the_offset_bound_runs_after_every_format(ctest_t *test) {
     CHECK(test, ask_bench_standard());
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"offset\":5,\"date\":\"2026-12-05\",\"include_cancelled\":1}",
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"offset\":5,\"date\":\"2026-12-05\",\"include_cancelled\":1}",
                                   "include_cancelled: expected true or false\n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"offset\":5,\"date\":\"x\",\"event_id\":\"y\"}",
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"offset\":5,\"date\":\"x\",\"event_id\":\"y\"}",
                                   "event_id: expected a UUID such as 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"date\":null}", "date: expected YYYY-MM-DD\n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"date\":\"2200-01-01\"}", "date: expected YYYY-MM-DD\n"));
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"date\":null}", "date: expected YYYY-MM-DD\n"));
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"date\":\"2200-01-01\"}", "date: expected YYYY-MM-DD\n"));
     CHECK(test, listed_night("{\"date\":\"2199-12-31\"}", "2199-12-31", 0));
     CHECK(test, listed_night("{\"date\":\"1970-01-01\"}", "1970-01-01", 0));
 }

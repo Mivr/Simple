@@ -12,7 +12,7 @@ static const char k_close8[] = "HTTP/1.1 200 OK\r\n\r\n12345678";
 static httpsx_rc_t answer_with(const char *answer, kit_end_t end, size_t cap, httpsx_response_t *rs)
 {
     httpsx_request_t rq = kit_get(k_host, "/");
-    kit_reset();
+    httpsx_kit_reset();
     kit_dns_cstr(k_host, 1u);
     kit_answer_cstr(answer, end);
     if (!kit_init(kit_x())) {
@@ -81,7 +81,7 @@ static void t_cap_zero_reads_a_status_without_a_body(ctest_t *t)
 {
     httpsx_response_t rs;
     httpsx_request_t rq = kit_get(k_host, "/");
-    kit_reset();
+    httpsx_kit_reset();
     kit_dns_cstr(k_host, 1u);
     kit_answer_cstr("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n", KIT_END_HANG);
     CHECK(t, kit_init(kit_x()));
@@ -94,7 +94,7 @@ static void t_cap_zero_refuses_any_body_byte(ctest_t *t)
 {
     httpsx_response_t rs;
     httpsx_request_t rq = kit_get(k_host, "/");
-    kit_reset();
+    httpsx_kit_reset();
     kit_dns_cstr(k_host, 1u);
     kit_answer_cstr(k_close8, KIT_END_CLOSE_NOTIFY);
     CHECK(t, kit_init(kit_x()));

@@ -14,13 +14,13 @@ static void check_usage(ctest_t *test, char *const *options, uint32_t count) {
     CHECK_EQ_I64(test, kit_run_serve(options, count), ROOT_EXIT_USAGE);
     CHECK_EQ_U64(test, kit_said(kit_usage), 1);
     CHECK(test, kit_said_error(kit_usage));
-    CHECK_EQ_U64(test, hostsim_line_count(&kit_sim), 1);
+    CHECK_EQ_U64(test, hostsim_line_count(&clubd_kit_sim), 1);
     CHECK(test, !kit_data_has("events.raw"));
 }
 
 static void check_words(ctest_t *test, char *const *words, uint32_t count) {
     CHECK(test, kit_ready(NULL));
-    CHECK_EQ_I64(test, kit_run(words, count), ROOT_EXIT_USAGE);
+    CHECK_EQ_I64(test, clubd_kit_run(words, count), ROOT_EXIT_USAGE);
     CHECK_EQ_U64(test, kit_said(kit_usage), 1);
     CHECK(test, !kit_data_has("events.raw"));
 }

@@ -14,7 +14,7 @@ static void fill_every_other_night(uint32_t nights) {
 
 static void t_night_finds_every_stored_record(ctest_t *test) {
     unsigned found = 0;
-    CHECK(test, bench_open());
+    CHECK(test, forecast_bench_open());
     fill_every_other_night(9);
     for (uint32_t index = 0; index < 9; index++) {
         const forecast_record *record = forecast_find(bench_nights(), BENCH_NIGHT + 2 * (int32_t)index);
@@ -24,7 +24,7 @@ static void t_night_finds_every_stored_record(ctest_t *test) {
 }
 
 static void t_night_without_forecast_is_null(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, forecast_bench_open());
     fill_every_other_night(5);
     CHECK(test, forecast_find(bench_nights(), BENCH_NIGHT - 1) == NULL);
     CHECK(test, forecast_find(bench_nights(), BENCH_NIGHT + 1) == NULL);
@@ -34,18 +34,18 @@ static void t_night_without_forecast_is_null(ctest_t *test) {
 }
 
 static void t_empty_table_has_no_night(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, forecast_bench_open());
     CHECK(test, forecast_find(bench_nights(), BENCH_NIGHT) == NULL);
     CHECK(test, forecast_find(bench_nights(), 0) == NULL);
     CHECK_EQ_U64(test, forecast_stored(bench_nights()), 0);
 }
 
 static void t_full_only_at_the_capacity(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, forecast_bench_open());
     CHECK(test, !forecast_full(bench_nights()));
-    CHECK(test, bench_fill(FORECAST_CAP - 1, BENCH_NIGHT));
+    CHECK(test, forecast_bench_fill(FORECAST_CAP - 1, BENCH_NIGHT));
     CHECK(test, !forecast_full(bench_nights()));
-    CHECK(test, bench_fill(FORECAST_CAP, BENCH_NIGHT - 1));
+    CHECK(test, forecast_bench_fill(FORECAST_CAP, BENCH_NIGHT - 1));
     CHECK(test, forecast_full(bench_nights()));
     CHECK_EQ_I64(test, forecast_find(bench_nights(), BENCH_NIGHT - 1)->night, BENCH_NIGHT - 1);
     CHECK(test, forecast_find(bench_nights(), BENCH_NIGHT + FORECAST_CAP - 2) != NULL);
@@ -53,11 +53,11 @@ static void t_full_only_at_the_capacity(ctest_t *test) {
 
 static void t_a_stored_count_past_the_capacity_is_read_as_the_capacity(ctest_t *test) {
     static forecast_nights preset;
-    CHECK(test, bench_open());
+    CHECK(test, forecast_bench_open());
     memset(&preset, 0, sizeof preset);
     for (int32_t index = 0; index < FORECAST_CAP; index++) preset.record[index].night = BENCH_NIGHT + index;
     preset.n_nights = UINT32_MAX;
-    CHECK(test, bench_preset(&preset));
+    CHECK(test, forecast_bench_preset(&preset));
     CHECK_EQ_U64(test, forecast_stored(bench_nights()), FORECAST_CAP);
     CHECK(test, forecast_full(bench_nights()));
     CHECK(test, forecast_find(bench_nights(), BENCH_NIGHT + FORECAST_CAP - 1) != NULL);

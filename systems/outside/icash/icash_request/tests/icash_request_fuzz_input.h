@@ -24,13 +24,13 @@ typedef struct fuzz_record {
     _Alignas(8) unsigned char payload[FUZZ_FACT_BYTES];
 } fuzz_record;
 
-uint8_t fuzz_byte(fuzz_input *input);
-uint32_t fuzz_u32(fuzz_input *input);
-int64_t fuzz_time(fuzz_input *input);
+uint8_t icash_request_fuzz_byte(fuzz_input *input);
+uint32_t icash_request_fuzz_u32(fuzz_input *input);
+int64_t icash_request_fuzz_time(fuzz_input *input);
 void fuzz_money_fact(fuzz_input *input, fuzz_record *record);
 void fuzz_session_record(fuzz_input *input, fuzz_record *record);
 size_t fuzz_scenario(fuzz_input *input, fuzz_record *records);
-outcall_go fuzz_go(fuzz_input *input, bool kit);
+outcall_go icash_request_fuzz_go(fuzz_input *input, bool kit);
 void fuzz_raw_session(fuzz_input *input, icash_request_session *session);
 
 #endif

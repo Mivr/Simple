@@ -8,12 +8,12 @@ static bankbook_book before;
 static bench_record record;
 
 static bool stored(void (*change)(bankbook_book *)) {
-    if (!bench_open_direct() || !bench_october()) return false;
+    if (!bankbook_bench_open_direct() || !bench_october()) return false;
     memcpy(&image, bench_book(), sizeof image);
     change(&image);
-    if (!bench_open()) return false;
-    memcpy(bench_image(), &image, sizeof image);
-    return bench_preset_image();
+    if (!bankbook_bench_open()) return false;
+    memcpy(bankbook_bench_image(), &image, sizeof image);
+    return bankbook_bench_preset_image();
 }
 
 static void counts_past_the_arrays(bankbook_book *book) {
@@ -50,7 +50,7 @@ static bool fold_fact(uint16_t kind, const void *payload, uint32_t length) {
     record.kind = kind;
     record.length = length;
     memcpy(record.bytes, payload, length);
-    return bench_fold(&record, true) == EVTEST_OK;
+    return bankbook_bench_fold(&record, true) == EVTEST_OK;
 }
 
 static uint32_t fold_outside(books_bankbook_account_set *account, books_bankbook_statement_set *statement,
@@ -72,7 +72,7 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     books_bankbook_account_set account;
     books_bankbook_statement_set statement;
     books_bankbook_line_set line;
-    CHECK(test, bench_open_direct());
+    CHECK(test, bankbook_bench_open_direct());
     CHECK(test, bench_october());
     account = *bankbook_account(bench_book(), 1);
     statement = *bankbook_statement(bench_book(), 1);

@@ -15,17 +15,17 @@ static void check_tail(ctest_t *test, const kit_entry *copy, evcat_rc want) {
 }
 
 static void t_tail_none_with_sizes_fields_or_roles(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_added_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_added_entry);
     copy->entry.tail_max_bytes = 8;
     check_tail(test, copy, EVCAT_TAIL);
-    copy = kit_entry_copy(0, &counts_added_entry);
+    copy = kit_entry_copy(0, &evcat_counts_added_entry);
     copy->entry.tail_record_bytes = 8;
     check_tail(test, copy, EVCAT_TAIL);
-    copy = kit_entry_copy(0, &counts_added_entry);
+    copy = kit_entry_copy(0, &evcat_counts_added_entry);
     copy->entry.tail_fields = probe_nested_entry.tail_fields;
     copy->entry.tail_field_count = 1;
     check_tail(test, copy, EVCAT_TAIL);
-    copy = kit_entry_copy(0, &counts_added_entry);
+    copy = kit_entry_copy(0, &evcat_counts_added_entry);
     copy->fields[2].role = EV_TAIL_PART;
     check_tail(test, copy, EVCAT_TAIL);
     copy->fields[2].role = EV_TAIL_COUNT;
@@ -33,23 +33,23 @@ static void t_tail_none_with_sizes_fields_or_roles(ctest_t *test) {
 }
 
 static void t_tail_text_without_part_field(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_add_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->fields[3].role = EV_PLAIN;
     check_tail(test, copy, EVCAT_TAIL);
 }
 
 static void t_tail_text_with_zero_max_records_or_count(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_add_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->entry.tail_max_bytes = 0;
     check_tail(test, copy, EVCAT_TAIL);
-    copy = kit_entry_copy(0, &counts_add_entry);
+    copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->entry.tail_fields = probe_nested_entry.tail_fields;
     copy->entry.tail_field_count = 1;
     check_tail(test, copy, EVCAT_TAIL);
-    copy = kit_entry_copy(0, &counts_add_entry);
+    copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->entry.tail_record_bytes = 8;
     check_tail(test, copy, EVCAT_TAIL);
-    copy = kit_entry_copy(0, &roll_present_entry);
+    copy = kit_entry_copy(0, &evcat_roll_present_entry);
     copy->fields[2].role = EV_TAIL_COUNT;
     check_tail(test, copy, EVCAT_TAIL);
 }
@@ -76,7 +76,7 @@ static void t_tail_records_sizes(ctest_t *test) {
 }
 
 static void t_tail_needs_fixed_part_multiple_of_eight(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &desk_waiting_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_desk_waiting_entry);
     copy->entry.fixed_bytes = 4;
     copy->entry.field_count = 1;
     check_tail(test, copy, EVCAT_OK);
@@ -90,13 +90,13 @@ static void t_tail_needs_fixed_part_multiple_of_eight(ctest_t *test) {
 }
 
 static void t_tail_form_outside_enum(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_added_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_added_entry);
     copy->entry.tail = (ev_tail_form)(EV_TAIL_RECORDS + 1);
     check_tail(test, copy, EVCAT_TAIL);
 }
 
 static void t_too_large_past_sixty_four_kilobytes(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_add_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->entry.tail_max_bytes = EV_MAX_EVENT_BYTES - EV_HEAD_BYTES - 24;
     check_tail(test, copy, EVCAT_OK);
     copy->entry.tail_max_bytes += 1;

@@ -61,7 +61,7 @@ static const ev_kind_ref bench_inputs[] = {
     {MONEY_SALES_REJECTED, &money_sales_rejected_entry},
 };
 
-bool bench_open(void) {
+bool sales_shared_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &bench_subsystem, .shared = bench_shared,
                             .shared_count = 1, .module = "money.refuser", .area = bench_area,
                             .area_bytes = sizeof bench_area, .system_number = BENCH_SYSTEM};
@@ -71,7 +71,7 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *sales_shared_bench_kit(void) {
     return &kit;
 }
 
@@ -83,19 +83,19 @@ money_sales_shared_sales *bench_sales_to_change(void) {
     return &bench_state.sales;
 }
 
-void bench_refusing(bool value) {
+void sales_shared_bench_refusing(bool value) {
     refusing = value;
 }
 
-bool bench_refold(void) {
+bool sales_shared_bench_refold(void) {
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-bool bench_preset(const money_sales_shared_sales *state) {
+bool sales_shared_bench_preset(const money_sales_shared_sales *state) {
     return evtest_kit_preset(&kit, "money.sales_shared", state, sizeof *state) == EVTEST_OK;
 }
 
-evtest_rc bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
+evtest_rc sales_shared_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
     evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = BENCH_TIME_US, .stored = stored};
     return evtest_kit_fold(&kit, &event);
 }
@@ -108,45 +108,45 @@ void bench_direct_into(money_sales_shared_sales *state, uint16_t kind, const voi
     }
 }
 
-void bench_direct(uint16_t kind, const void *bytes, uint32_t length) {
+void sales_shared_bench_direct(uint16_t kind, const void *bytes, uint32_t length) {
     bench_direct_into(&bench_state.sales, kind, bytes, length);
 }
 
-evtest_rc bench_step(uint16_t kind, const void *bytes, uint32_t length) {
+evtest_rc sales_shared_bench_step(uint16_t kind, const void *bytes, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = BENCH_TIME_US, .stored = true};
     return evtest_kit_step(&kit, &event);
 }
 
 evtest_rc bench_put(const money_sales_receipt *receipt) {
-    return bench_fold(MONEY_SALES_RECEIPT_SET, receipt, sizeof *receipt, true);
+    return sales_shared_bench_fold(MONEY_SALES_RECEIPT_SET, receipt, sizeof *receipt, true);
 }
 
 evtest_rc bench_put_step(const money_sales_receipt *receipt) {
-    return bench_step(MONEY_SALES_RECEIPT_SET, receipt, sizeof *receipt);
+    return sales_shared_bench_step(MONEY_SALES_RECEIPT_SET, receipt, sizeof *receipt);
 }
 
 evtest_rc bench_totals(int32_t night, int64_t bar, int64_t door) {
     money_sales_night_totals totals = bench_totals_of(night, bar, door);
-    return bench_fold(MONEY_SALES_NIGHT_TOTALS_SET, &totals, sizeof totals, true);
+    return sales_shared_bench_fold(MONEY_SALES_NIGHT_TOTALS_SET, &totals, sizeof totals, true);
 }
 
 evtest_rc bench_dropped(int32_t night) {
     money_sales_night_totals totals = bench_totals_of(night, 0, 0);
-    return bench_fold(MONEY_SALES_NIGHT_TOTALS_DROPPED, &totals, sizeof totals, true);
+    return sales_shared_bench_fold(MONEY_SALES_NIGHT_TOTALS_DROPPED, &totals, sizeof totals, true);
 }
 
-evtest_rc bench_mark(int64_t up_to_utc) {
+evtest_rc sales_shared_bench_mark(int64_t up_to_utc) {
     money_sales_mark mark = {.up_to_utc = up_to_utc};
-    return bench_fold(MONEY_SALES_TAKEN_UP_TO, &mark, sizeof mark, true);
+    return sales_shared_bench_fold(MONEY_SALES_TAKEN_UP_TO, &mark, sizeof mark, true);
 }
 
-evtest_rc bench_rejected(uint32_t receipt, int32_t night, uint8_t reason) {
+evtest_rc sales_shared_bench_rejected(uint32_t receipt, int32_t night, uint8_t reason) {
     money_sales_rejected rejected = {.receipt = receipt, .night = night, .command = MONEY_SALES_COMMAND_RECEIPT,
                                      .reason = reason};
-    return bench_fold(MONEY_SALES_REJECTED, &rejected, sizeof rejected, true);
+    return sales_shared_bench_fold(MONEY_SALES_REJECTED, &rejected, sizeof rejected, true);
 }
 
-int64_t bench_start(int32_t night) {
+int64_t sales_shared_bench_start(int32_t night) {
     return eutime_night_start_utc(night, MONEY_SALES_SHARED_UTC_OFFSET_S);
 }
 
@@ -164,7 +164,7 @@ money_sales_receipt bench_receipt(const bench_given_receipt *given) {
     memset(&receipt, 0, sizeof receipt);
     receipt.receipt = given->receipt;
     receipt.night = given->night;
-    receipt.complete_utc = given->status == MONEY_RECEIPT_COMPLETE ? bench_start(given->night) + BENCH_COMPLETE_AFTER_S : 0;
+    receipt.complete_utc = given->status == MONEY_RECEIPT_COMPLETE ? sales_shared_bench_start(given->night) + BENCH_COMPLETE_AFTER_S : 0;
     receipt.cash_cents = BENCH_CASH;
     receipt.card_cents = BENCH_CARD;
     receipt.tip_cents = BENCH_TIP;
@@ -174,16 +174,16 @@ money_sales_receipt bench_receipt(const bench_given_receipt *given) {
     return receipt;
 }
 
-money_sales_receipt bench_sale(uint32_t receipt, int32_t night) {
+money_sales_receipt sales_shared_bench_sale(uint32_t receipt, int32_t night) {
     bench_given_receipt given = {.receipt = receipt, .night = night, .status = MONEY_RECEIPT_COMPLETE,
                                  .kind = MONEY_RECEIPT_SALE, .reg = MONEY_REG_BAR};
     return bench_receipt(&given);
 }
 
-money_sales_receipt bench_sale_at(uint32_t receipt, int32_t night, uint8_t reg, int64_t after_start_s) {
-    money_sales_receipt sale = bench_sale(receipt, night);
+money_sales_receipt sales_shared_bench_sale_at(uint32_t receipt, int32_t night, uint8_t reg, int64_t after_start_s) {
+    money_sales_receipt sale = sales_shared_bench_sale(receipt, night);
     sale.reg = reg;
-    sale.complete_utc = bench_start(night) + after_start_s;
+    sale.complete_utc = sales_shared_bench_start(night) + after_start_s;
     return sale;
 }
 
@@ -194,7 +194,7 @@ void bench_amounts(money_sales_receipt *receipt, const bench_cents *cents) {
     receipt->tip_cents = cents->tip;
 }
 
-evtest_rc bench_fill_nights(int32_t first, uint32_t count) {
+evtest_rc sales_shared_bench_fill_nights(int32_t first, uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
         evtest_rc result = bench_totals(first + (int32_t)index, 100, 200);
         if (result != EVTEST_OK) return result;
@@ -204,7 +204,7 @@ evtest_rc bench_fill_nights(int32_t first, uint32_t count) {
 
 evtest_rc bench_put_receipts(uint32_t first, uint32_t count) {
     for (uint32_t receipt = first; receipt < first + count; receipt++) {
-        money_sales_receipt sale = bench_sale(receipt, BENCH_NIGHT + (int32_t)((receipt - 1u) / BENCH_RECEIPTS_PER_NIGHT));
+        money_sales_receipt sale = sales_shared_bench_sale(receipt, BENCH_NIGHT + (int32_t)((receipt - 1u) / BENCH_RECEIPTS_PER_NIGHT));
         evtest_rc result = bench_put(&sale);
         if (result != EVTEST_OK) return result;
     }
@@ -213,14 +213,14 @@ evtest_rc bench_put_receipts(uint32_t first, uint32_t count) {
 
 evtest_rc bench_put_one_per_night(uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
-        money_sales_receipt sale = bench_sale(index + 1u, BENCH_FIRST_NIGHT + (int32_t)index);
+        money_sales_receipt sale = sales_shared_bench_sale(index + 1u, BENCH_FIRST_NIGHT + (int32_t)index);
         evtest_rc result = bench_put(&sale);
         if (result != EVTEST_OK) return result;
     }
     return EVTEST_OK;
 }
 
-bool bench_income_balances(const money_sales_shared_night *night) {
+bool sales_shared_bench_income_balances(const money_sales_shared_night *night) {
     return night->bar_cents + night->door_cents + night->other_reg_cents ==
            night->cash_cents + night->card_cents + night->other_pay_cents - night->tip_cents;
 }

@@ -10,13 +10,13 @@ static ask_bench_book book;
 
 static void t_each_system_is_asked_by_its_own_record(ctest_t *test) {
     CHECK(test, ask_bench_open());
-    CHECK_EQ_I64(test, ask_bench_ask(SYNC_TOOL_NOW, "{\"system\":\"pos\"}"), EVTEST_OK);
+    CHECK_EQ_I64(test, sync_ask_bench_ask(SYNC_TOOL_NOW, "{\"system\":\"pos\"}"), EVTEST_OK);
     CHECK(test, ask_bench_wanted_is(0, SYNC_ADAPTER_ICASH));
-    CHECK_EQ_I64(test, ask_bench_ask(SYNC_TOOL_NOW, "{\"system\":\"access\"}"), EVTEST_OK);
+    CHECK_EQ_I64(test, sync_ask_bench_ask(SYNC_TOOL_NOW, "{\"system\":\"access\"}"), EVTEST_OK);
     CHECK(test, ask_bench_fetch_is(0));
-    CHECK_EQ_I64(test, ask_bench_ask(SYNC_TOOL_NOW, "{\"system\":\"website\"}"), EVTEST_OK);
+    CHECK_EQ_I64(test, sync_ask_bench_ask(SYNC_TOOL_NOW, "{\"system\":\"website\"}"), EVTEST_OK);
     CHECK(test, ask_bench_wanted_is(0, SYNC_ADAPTER_D1));
-    CHECK_EQ_I64(test, ask_bench_ask(SYNC_TOOL_NOW, "{\"system\":\"viva\"}"), EVTEST_OK);
+    CHECK_EQ_I64(test, sync_ask_bench_ask(SYNC_TOOL_NOW, "{\"system\":\"viva\"}"), EVTEST_OK);
     CHECK(test, ask_bench_wanted_is(0, SYNC_ADAPTER_VIVA));
 }
 
@@ -36,7 +36,7 @@ static void t_every_tool_of_the_sync_table_is_answered_here(ctest_t *test) {
     CHECK(test, ask_bench_open());
     CHECK(test, ask_bench_status("{}"));
     CHECK(test, ask_bench_requested("{}", SYNC_SYSTEMS_ALL));
-    CHECK(test, ask_bench_broken(SYNC_TOOL_COUNT, "{}"));
+    CHECK(test, sync_ask_bench_broken(SYNC_TOOL_COUNT, "{}"));
 }
 
 static void t_the_module_handles_one_kind_and_emits_three(ctest_t *test) {

@@ -14,9 +14,9 @@ static bool busy_world(void) {
     world_use(WORLD_FIRST);
     return world_clean_month() && world_account("2026-10-01", NULL) == 2 &&
            world_device(BOOKS_REGISTER_DOOR, BOOKS_MIRROR_POS, "2026-01-01") == 2 &&
-           world_cash("2026-11-26", LEDGER_SHARED_OUT, 450) == 3 &&
+           monthcheck_world_cash("2026-11-26", LEDGER_SHARED_OUT, 450) == 3 &&
            world_close("2026-10-01", world_utc("2026-11-09", WORLD_NOON)) &&
-           world_cash("2026-10-20", LEDGER_SHARED_IN, 700) == 4 &&
+           monthcheck_world_cash("2026-10-20", LEDGER_SHARED_IN, 700) == 4 &&
            world_shift(&(world_shift_spec){.night = "2026-11-21", .slot = 1, .person = WORLD_PERSON, .pay = 4500});
 }
 

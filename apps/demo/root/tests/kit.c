@@ -21,12 +21,12 @@ bool kit_bare_with(const root_config *config, const char *credentials) {
     return hostsim_init(&kit_sim, &given);
 }
 
-bool kit_init(const root_config *config) {
+bool demo_root_kit_init(const root_config *config) {
     return kit_bare(config) && hostsim_serve_keys(&kit_sim) == 1;
 }
 
 bool kit_serving(const root_config *config) {
-    return kit_init(config) && hostsim_start(&kit_sim) == HOSTSIM_RUNNING && kit_quiet();
+    return demo_root_kit_init(config) && hostsim_start(&kit_sim) == HOSTSIM_RUNNING && kit_quiet();
 }
 
 bool kit_quiet(void) {
@@ -37,7 +37,7 @@ bool kit_stopped(void) {
     return hostsim_stop(&kit_sim) == ROOT_EXIT_OK;
 }
 
-uint32_t kit_post(uint64_t at_ms, const char *path, const char *token_name, const char *body) {
+uint32_t demo_root_kit_post(uint64_t at_ms, const char *path, const char *token_name, const char *body) {
     hostsim_request request = {.body = core_str_from_cstr(body)};
     if (path != NULL) request.path = core_str_from_cstr(path);
     if (token_name != NULL) request.token = hostsim_token(token_name);
@@ -45,7 +45,7 @@ uint32_t kit_post(uint64_t at_ms, const char *path, const char *token_name, cons
 }
 
 uint32_t kit_call(uint64_t at_ms, const char *body) {
-    return kit_post(at_ms, NULL, "caller01", body);
+    return demo_root_kit_post(at_ms, NULL, "caller01", body);
 }
 
 const char *kit_tool_body(const char *action, const char *arguments) {
@@ -95,7 +95,7 @@ uint16_t kit_status_of(uint32_t client) {
     return status;
 }
 
-uint32_t kit_said(const char *text) {
+uint32_t demo_root_kit_said(const char *text) {
     return hostsim_said(&kit_sim, text);
 }
 
@@ -132,7 +132,7 @@ bool kit_tool_answered(uint32_t client, const char *action, const char *argument
     return kit_answered(client, body, text, is_error);
 }
 
-uint32_t kit_get(uint64_t at_ms, const char *path) {
+uint32_t demo_root_kit_get(uint64_t at_ms, const char *path) {
     core_buf_t text;
     if (!core_buf_init(&text, raw_request, sizeof raw_request)) return 0;
     core_buf_put_str(&text, core_str_from_cstr("GET "));

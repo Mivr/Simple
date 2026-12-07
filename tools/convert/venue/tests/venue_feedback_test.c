@@ -13,7 +13,7 @@ static void text_is(ctest_t *test, core_str_t text, const char *expected) {
 }
 
 static void start(ctest_t *test) {
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     fb_use();
 }
 
@@ -21,7 +21,7 @@ static feedback_opened opened_at(ctest_t *test, int index) {
     feedback_opened event;
     memset(&event, 0, sizeof event);
     CHECK(test, index >= 0);
-    if (index >= 0) memcpy(&event, kit_records[index].copy, sizeof event);
+    if (index >= 0) memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     return event;
 }
 
@@ -47,8 +47,8 @@ static void t_opened_joins_its_title_and_body(ctest_t *test) {
     CHECK_EQ_U64(test, event.body_bytes, 13);
     CHECK_EQ_U64(test, event.kind, 1);
     CHECK_EQ_U64(test, event.missing, 0);
-    if (index >= 0) CHECK_EQ_MEM(test, kit_records[index].copy + sizeof event, 22, "Dark modePlease add it", 22);
-    if (index >= 0) CHECK_EQ_I64(test, kit_records[index].head.time_us, (int64_t)FB_NOW * 1000000);
+    if (index >= 0) CHECK_EQ_MEM(test, convert_venue_kit_records[index].copy + sizeof event, 22, "Dark modePlease add it", 22);
+    if (index >= 0) CHECK_EQ_I64(test, convert_venue_kit_records[index].head.time_us, (int64_t)FB_NOW * 1000000);
 }
 
 static void t_opened_folds_into_the_feedback_book(ctest_t *test) {
@@ -74,7 +74,7 @@ static void t_a_long_title_joins_all_its_parts(ctest_t *test) {
     CHECK_EQ_U64(test, event.title_bytes, 120);
     CHECK_EQ_U64(test, event.body_bytes, 0);
     CHECK_EQ_U64(test, event.missing, 0);
-    if (index >= 0) CHECK_EQ_MEM(test, kit_records[index].copy + sizeof event, 120, title, 120);
+    if (index >= 0) CHECK_EQ_MEM(test, convert_venue_kit_records[index].copy + sizeof event, 120, title, 120);
 }
 
 static void t_a_cut_title_maps_to_missing(ctest_t *test) {
@@ -129,12 +129,12 @@ static void t_edited_joins_the_edited_texts(ctest_t *test) {
     index = kit_find(FEEDBACK_EDITED, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, event.editor, FB_AUTHOR);
     CHECK_EQ_U64(test, event.title_bytes, 6);
     CHECK_EQ_U64(test, event.body_bytes, 6);
     CHECK_EQ_U64(test, event.edits, FEEDBACK_EDITS_ALL);
-    CHECK_EQ_MEM(test, kit_records[index].copy + sizeof event, 12, "DarkerPlease", 12);
+    CHECK_EQ_MEM(test, convert_venue_kit_records[index].copy + sizeof event, 12, "DarkerPlease", 12);
     text_is(test, requests_title(fb_book(), 1), "Darker");
 }
 
@@ -150,7 +150,7 @@ static void t_an_edit_of_the_body_alone_keeps_no_title(ctest_t *test) {
     index = kit_find(FEEDBACK_EDITED, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, event.title_bytes, 0);
     CHECK_EQ_U64(test, event.body_bytes, 4);
     CHECK_EQ_U64(test, event.missing, 0);

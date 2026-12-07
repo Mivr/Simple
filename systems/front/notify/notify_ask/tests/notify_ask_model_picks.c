@@ -62,7 +62,19 @@ static const model_pick *pick(const model_pick *picks, size_t count, uint8_t sel
     return index == count ? &absent : &picks[index];
 }
 
-void model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
+static void drop_unused(model_call *call) {
+    if (call->tool == MODEL_LIST) {
+        call->notification = &absent;
+        call->note = &absent;
+        return;
+    }
+    call->status = &absent;
+    call->from = &absent;
+    call->until = &absent;
+    call->offset = &absent;
+}
+
+void notify_ask_model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     call->tool = (uint16_t)(tool % 2u);
     call->unknown = (uint8_t)(selectors[0] % 6u < 3u ? selectors[0] % 6u : 0u);
     call->unknown_first = (selectors[0] & 8u) != 0u;
@@ -73,13 +85,5 @@ void model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_
     call->offset = pick(offsets, sizeof offsets / sizeof offsets[0], selectors[4]);
     call->notification = pick(notifications, sizeof notifications / sizeof notifications[0], selectors[5]);
     call->note = pick(notes, sizeof notes / sizeof notes[0], selectors[6]);
-    if (call->tool == MODEL_LIST) {
-        call->notification = &absent;
-        call->note = &absent;
-        return;
-    }
-    call->status = &absent;
-    call->from = &absent;
-    call->until = &absent;
-    call->offset = &absent;
+    drop_unused(call);
 }

@@ -40,7 +40,7 @@ static bool end_call(void) {
 static void t_started_records_the_call_and_arg(ctest_t *test) {
     icash_arg arg = bench_arg(BENCH_EVENING, 0);
     arg.item_id = 77;
-    CHECK(test, bench_reset() && bench_started(5, ICASH_OP_RECEIPT, &arg));
+    CHECK(test, bench_reset() && icash_sync_bench_started(5, ICASH_OP_RECEIPT, &arg));
     CHECK_EQ_U64(test, state()->call, 5);
     CHECK_EQ_U64(test, state()->operation, ICASH_OP_RECEIPT);
     CHECK_EQ_U64(test, state()->arg.item_id, 77);
@@ -54,7 +54,7 @@ static void t_started_with_an_old_call_number_or_no_op_is_ignored(ctest_t *test)
     CHECK(test, bench_reset());
     load();
     image.call = 9;
-    CHECK(test, save() && bench_started(9, ICASH_OP_ITEMS, &arg));
+    CHECK(test, save() && icash_sync_bench_started(9, ICASH_OP_ITEMS, &arg));
     memset(&none, 0, sizeof none);
     none.call = 10;
     CHECK_EQ_I64(test, bench_fold(ICASH_STARTED, &none, sizeof none, true), EVTEST_OK);
@@ -132,14 +132,14 @@ static void t_ended_for_no_call_or_another_call_changes_nothing(ctest_t *test) {
     icash_done done = bench_done(ICASH_ANSWER_DATA, ICASH_DONE_END, 3);
     icash_ended ended;
     CHECK(test, bench_reset());
-    ended = bench_ending(ICASH_NOTE_NONE, OUTCALL_OUTCOME_OK, &done);
+    ended = icash_sync_bench_ending(ICASH_NOTE_NONE, OUTCALL_OUTCOME_OK, &done);
     ended.call = 1;
-    CHECK(test, bench_ended(&ended));
+    CHECK(test, icash_sync_bench_ended(&ended));
     CHECK_EQ_I64(test, state()->last_ok_utc, 0);
     CHECK(test, start(ICASH_OP_ITEMS, 0));
     before = *state();
     ended.call = state()->call + 1u;
-    CHECK(test, bench_ended(&ended));
+    CHECK(test, icash_sync_bench_ended(&ended));
     CHECK_EQ_MEM(test, state(), sizeof before, &before, sizeof before);
 }
 
@@ -154,7 +154,7 @@ static void t_a_success_records_the_time_and_clears_the_streaks(ctest_t *test) {
     image.last_outcome = OUTCALL_OUTCOME_TIMEOUT;
     CHECK(test, save() && start(ICASH_OP_DELETED, 0));
     done.skipped = 2;
-    bench_at(BENCH_EVENING + 1);
+    icash_sync_bench_at(BENCH_EVENING + 1);
     CHECK(test, bench_finish(&done, OUTCALL_OUTCOME_OK));
     CHECK_EQ_U64(test, state()->operation, 0);
     CHECK_EQ_I64(test, state()->last_ok_utc, BENCH_EVENING + 1);
@@ -170,7 +170,7 @@ static void t_an_end_of_unknown_time_keeps_the_last_ok_time(ctest_t *test) {
     CHECK(test, bench_reset() && start(ICASH_OP_DELETED, 0) && finish(ICASH_ANSWER_DATA, ICASH_DONE_END, 0));
     CHECK_EQ_I64(test, state()->last_ok_utc, BENCH_EVENING);
     CHECK(test, start(ICASH_OP_DELETED, 0));
-    bench_at(0);
+    icash_sync_bench_at(0);
     CHECK(test, finish(ICASH_ANSWER_DATA, ICASH_DONE_END, 0));
     CHECK_EQ_I64(test, state()->last_ok_utc, BENCH_EVENING);
     CHECK_EQ_U64(test, state()->operation, 0);
@@ -215,7 +215,7 @@ static void t_a_completed_pass_sets_the_mark_at_its_end(ctest_t *test) {
     CHECK_EQ_U64(test, state()->pass_offset, 100);
     CHECK_EQ_I64(test, state()->newest_utc, BENCH_EVENING - 30);
     CHECK_EQ_I64(test, state()->mark_utc, 0);
-    bench_at(BENCH_EVENING + 1);
+    icash_sync_bench_at(BENCH_EVENING + 1);
     CHECK(test, start(ICASH_OP_COMPLETED, 100) && finish(ICASH_ANSWER_DATA, ICASH_DONE_END, 4));
     CHECK_EQ_U64(test, state()->pass_active, 0);
     CHECK_EQ_I64(test, state()->mark_utc, BENCH_EVENING - ICASH_SYNC_COMPLETE_LAG_S);
@@ -295,7 +295,7 @@ static void t_a_sync_request_wants_everything_and_clears_the_back_off(ctest_t *t
     image.left_s[ICASH_SYNC_COUNT_CONFIG] = 300;
     image.config_set = 1;
     image.last_outcome = OUTCALL_OUTCOME_TIMEOUT;
-    CHECK(test, save() && bench_run_wanted(SYNC_ADAPTER_ICASH));
+    CHECK(test, save() && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     CHECK_EQ_U64(test, state()->pull_wanted + state()->pass_wanted, 2);
     CHECK_EQ_U64(test, state()->deleted_wanted + state()->open_wanted, 2);
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_RETRY], 0);
@@ -311,14 +311,14 @@ static void t_a_sync_request_keeps_a_rate_limit(ctest_t *test) {
     image.left_s[ICASH_SYNC_COUNT_RETRY] = 300;
     image.retry_set = 1;
     image.last_outcome = OUTCALL_OUTCOME_LIMITED;
-    CHECK(test, save() && bench_run_wanted(SYNC_ADAPTER_ICASH));
+    CHECK(test, save() && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_RETRY], 300);
     CHECK_EQ_U64(test, state()->pull_wanted, 1);
 }
 
 static void t_a_sync_request_for_another_adapter_changes_nothing(ctest_t *test) {
     static const icash_sync_sync empty;
-    CHECK(test, bench_reset() && bench_run_wanted(SYNC_ADAPTER_ICASH + 1u));
+    CHECK(test, bench_reset() && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH + 1u));
     CHECK_EQ_MEM(test, state(), sizeof empty, &empty, sizeof empty);
 }
 
@@ -339,8 +339,8 @@ static void t_every_signal_applied_twice_is_once(ctest_t *test) {
     memcpy(started.arg, &arg, sizeof started.arg);
     CHECK(test, bench_reset());
     CHECK(test, twice_is_once(ICASH_STARTED, &started, sizeof started));
-    ended = bench_ending(ICASH_NOTE_NONE, OUTCALL_OUTCOME_OK, &done);
-    bench_at(BENCH_EVENING + 1);
+    ended = icash_sync_bench_ending(ICASH_NOTE_NONE, OUTCALL_OUTCOME_OK, &done);
+    icash_sync_bench_at(BENCH_EVENING + 1);
     CHECK(test, twice_is_once(ICASH_ENDED, &ended, sizeof ended));
     CHECK(test, twice_is_once(ICASH_QUEUED, &queued, sizeof queued));
     CHECK(test, twice_is_once(BENCH_RUN_WANTED, &wanted, sizeof wanted));
@@ -355,7 +355,7 @@ static void t_other_kinds_and_a_tick_change_nothing_in_an_empty_state(ctest_t *t
     CHECK(test, bench_reset());
     CHECK_EQ_I64(test, bench_fold(ICASH_CLOCK_TICK, &tick, sizeof tick, false), EVTEST_OK);
     CHECK_EQ_I64(test, bench_fold(ICASH_PULL_AGAIN, &again, sizeof again, false), EVTEST_OK);
-    CHECK(test, bench_sales_taken(BENCH_NOON) && bench_unsure(BENCH_CHANGE, ICASH_OP_ADD));
+    CHECK(test, bench_sales_taken(BENCH_NOON) && icash_sync_bench_unsure(BENCH_CHANGE, ICASH_OP_ADD));
     CHECK(test, bench_refusal_text(1, "no such group"));
     CHECK_EQ_MEM(test, state(), sizeof empty, &empty, sizeof empty);
 }

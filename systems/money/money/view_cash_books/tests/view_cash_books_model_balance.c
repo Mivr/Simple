@@ -49,7 +49,7 @@ static size_t put_last_count(const model_state *state, uint32_t slot, size_t use
     const money_ledger_shared_ledger *ledger = state->ledger;
     const money_ledger_shared_count *count = &ledger->counts[ledger->order[slot] - ENTRY_SLOTS];
     used = model_put(expected, used, "Last count: count %u of ", (unsigned)(ledger->order[slot] - ENTRY_SLOTS) + 1u);
-    used = model_date(expected, used, count->night);
+    used = view_cash_books_model_date(expected, used, count->night);
     used = model_put(expected, used, ", counted ");
     used = model_cents(expected, used, count->counted_cents);
     used = model_put(expected, used, " EUR");
@@ -92,18 +92,18 @@ static size_t put_balance_line(const model_state *state, const money_answered_ca
         used = model_put(expected, used, "Book balance now: ");
         used = model_cents(expected, used, model_balance_before(ledger, lines));
         used = model_put(expected, used, " EUR; the last line is on night ");
-        used = model_date(expected, used, lines == 0 ? 0 : model_line_night(ledger, ledger->order[lines - 1u]));
+        used = view_cash_books_model_date(expected, used, lines == 0 ? 0 : model_line_night(ledger, ledger->order[lines - 1u]));
         return model_put(expected, used, ".\n");
     }
     used = model_put(expected, used, "Book balance after night ");
-    used = model_date(expected, used, answered->night);
+    used = view_cash_books_model_date(expected, used, answered->night);
     used = model_put(expected, used, " (%s): ", weekdays[((answered->night % 7) + 7) % 7]);
     used = model_cents(expected, used, model_balance_after(ledger, answered->night));
     return model_put(expected, used, " EUR.\n");
 }
 
 static void check_whole(core_str_t text, size_t used) {
-    model_require(text.len == used && memcmp(text.ptr, expected, used) == 0);
+    view_cash_books_model_require(text.len == used && memcmp(text.ptr, expected, used) == 0);
 }
 
 static void check_last_count(const model_state *state, const money_answered_cash_books *answered, core_str_t text, uint32_t slot) {
@@ -113,14 +113,14 @@ static void check_last_count(const model_state *state, const money_answered_cash
     const char *found;
     size_t skipped;
     size_t used;
-    model_require(text.len >= head && memcmp(text.ptr, expected, head) == 0);
+    view_cash_books_model_require(text.len >= head && memcmp(text.ptr, expected, head) == 0);
     found = strstr(text.ptr + head, "; the book said ");
     skipped = found == NULL ? 0 : (size_t)(found - text.ptr) - head;
-    model_require(found != NULL && (kind == 'i' ? skipped == strlen(", imported") : skipped > strlen(" by ")));
+    view_cash_books_model_require(found != NULL && (kind == 'i' ? skipped == strlen(", imported") : skipped > strlen(" by ")));
     used = put_since(state->ledger, slot, up_to, put_book_part(state, slot, head));
     used = put_warning(state->ledger, used);
-    model_require(text.len - skipped == used);
-    model_require(memcmp(text.ptr + head + skipped, expected + head, used - head) == 0);
+    view_cash_books_model_require(text.len - skipped == used);
+    view_cash_books_model_require(memcmp(text.ptr + head + skipped, expected + head, used - head) == 0);
 }
 
 void model_check_balance(const model_state *state, const money_answered_cash_books *answered, core_str_t text) {

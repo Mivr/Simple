@@ -23,10 +23,10 @@ typedef struct model_result {
 void model_add_fact(model_result *result, uint16_t kind, const void *bytes, uint32_t length);
 void model_add_rejected(model_result *result, const uint8_t *record, uint8_t command, uint8_t reason);
 void model_decide_beneficiary(const wallet_book *book, const bank_wallet_beneficiary *beneficiary, model_result *result);
-void model_decide(const wallet_book *book, uint16_t kind, const unsigned char *payload, model_result *result);
-void model_fold(wallet_book *book, uint16_t kind, const unsigned char *payload);
+void wallet_model_decide(const wallet_book *book, uint16_t kind, const unsigned char *payload, model_result *result);
+void wallet_model_fold(wallet_book *book, uint16_t kind, const unsigned char *payload);
 
-bool model_zero(const void *bytes, size_t count);
+bool wallet_model_zero(const void *bytes, size_t count);
 bool model_iban_valid(const char *text, size_t length);
 bool model_find_wallet(const wallet_book *book, uint64_t wallet, uint32_t *place);
 bool model_find_payee(const wallet_book *book, const uint8_t *account, uint32_t *place);

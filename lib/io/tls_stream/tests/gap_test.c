@@ -12,7 +12,7 @@ static tls_stream_t g_s;
 
 static ports_stream_err_t open_ec(ports_stream_t *p)
 {
-    return kit_open(&g_s, p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE);
+    return tls_stream_kit_open(&g_s, p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE});
 }
 
 /* ---- transport errors before the deadline ---- */
@@ -20,12 +20,12 @@ static ports_stream_err_t open_ec(ports_stream_t *p)
 static void connect_fails_with(ctest_t *t, int err, ports_stream_err_t want)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->fail_op = KIT_OP_CONNECT;
     kit()->fail_nth = 1;
     kit()->fail_err = err;
     CHECK_EQ_I64(t, open_ec(&p), want);
-    CHECK(t, kit_now() < KIT_DEADLINE);
+    CHECK(t, tls_stream_kit_now() < KIT_DEADLINE);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CONNECT], 1);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 0);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_E_CLOSED);
@@ -41,7 +41,7 @@ static void t_transport_connect_etimedout_before_the_deadline_is_timeout(ctest_t
 static void t_an_interrupted_connect_is_retried_only_while_the_deadline_has_not_passed(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->fail_op = KIT_OP_CONNECT;
     kit()->fail_nth = 1;
     kit()->fail_err = EINTR;
@@ -49,7 +49,7 @@ static void t_an_interrupted_connect_is_retried_only_while_the_deadline_has_not_
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CONNECT], 2);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->fail_op = KIT_OP_CONNECT;
     kit()->fail_nth = 1;
     kit()->fail_err = EINTR;
@@ -71,7 +71,7 @@ static void t_a_failed_wait_for_reading_ends_the_read(ctest_t *t)
     ports_stream_t p;
     unsigned char b[8];
     size_t n = 0;
-    kit_reset();
+    tls_stream_kit_reset();
     CHECK_EQ_I64(t, open_ec(&p), PORTS_STREAM_OK);
     kit()->fail_op = KIT_OP_WAIT;
     kit()->fail_nth = kit()->calls[KIT_OP_WAIT] + 1u;
@@ -89,7 +89,7 @@ static void t_a_failed_wait_for_writing_ends_the_write(ctest_t *t)
 {
     ports_stream_t p;
     unsigned char b[64];
-    kit_reset();
+    tls_stream_kit_reset();
     CHECK_EQ_I64(t, open_ec(&p), PORTS_STREAM_OK);
     kit_fill(b, sizeof b, 1);
     kit()->fail_op = KIT_OP_SEND;
@@ -107,7 +107,7 @@ static void t_a_failed_wait_for_writing_ends_the_write(ctest_t *t)
 static void ca_fails_early(ctest_t *t, core_str_t ca, ports_stream_err_t want)
 {
     ports_stream_t p;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, ca, TLS_PEER_HOST, KIT_DEADLINE), want);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, ca, TLS_PEER_HOST, KIT_DEADLINE}), want);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CONNECT], 0);
     CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_E_CLOSED);
@@ -116,15 +116,15 @@ static void ca_fails_early(ctest_t *t, core_str_t ca, ports_stream_err_t want)
 
 static void t_unparsable_and_blank_bundles_make_no_connection(ctest_t *t)
 {
-    kit_reset();
+    tls_stream_kit_reset();
     ca_fails_early(t, kit_ca_garbage(), PORTS_STREAM_E_TLS);
-    kit_reset();
+    tls_stream_kit_reset();
     ca_fails_early(t, kit_ca_blank(), PORTS_STREAM_E_TLS);
 }
 
 static void t_a_bundle_that_does_not_fit_the_arena_makes_no_connection(ctest_t *t)
 {
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->heap_size = TLS_STREAM_HEAP_MIN;
     ca_fails_early(t, kit_ca_repeated(300), PORTS_STREAM_E_NET);
 }
@@ -158,7 +158,7 @@ static core_str_t huge_block(void)
 
 static void t_a_trust_anchor_bigger_than_the_arena_is_net(ctest_t *t)
 {
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->heap_size = TLS_STREAM_HEAP_MIN;
     ca_fails_early(t, huge_block(), PORTS_STREAM_E_NET);
 }
@@ -169,7 +169,7 @@ static void t_an_arena_that_runs_out_after_the_bundle_makes_no_connection(ctest_
 {
     size_t copies;
     for (copies = 40; copies <= 50; copies += 5) {
-        kit_reset();
+        tls_stream_kit_reset();
         kit()->heap_size = TLS_STREAM_HEAP_MIN;
         ca_fails_early(t, kit_ca_repeated(copies), PORTS_STREAM_E_NET);
     }
@@ -180,10 +180,10 @@ static void t_an_arena_that_runs_out_after_the_bundle_makes_no_connection(ctest_
 static void t_init_accepts_dirty_storage(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     memset(&g_s, 0xFF, sizeof g_s);
     CHECK_EQ_I64(t, open_ec(&p), PORTS_STREAM_OK);
-    CHECK(t, kit_exchange(p, 100, 100, 100));
+    CHECK(t, tls_stream_kit_exchange(p, 100, 100, 100));
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
 }
@@ -194,10 +194,10 @@ static void t_a_failed_init_leaves_a_used_object_unusable(ctest_t *t)
     tls_stream_config_t bad;
     unsigned char b[4];
     size_t n = 0;
-    kit_reset();
+    tls_stream_kit_reset();
     CHECK_EQ_I64(t, open_ec(&p), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
-    bad = kit_config(kit_ca_root());
+    bad = tls_stream_kit_config(kit_ca_root());
     bad.heap_size = TLS_STREAM_HEAP_MIN - 1u;
     CHECK(t, !tls_stream_init(&g_s, &bad));
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_E_ARG);
@@ -213,9 +213,9 @@ static void t_deinit_wipes_the_object(ctest_t *t)
     ports_stream_t p;
     size_t i;
     size_t nonzero = 0;
-    kit_reset();
+    tls_stream_kit_reset();
     CHECK_EQ_I64(t, open_ec(&p), PORTS_STREAM_OK);
-    CHECK(t, kit_exchange(p, 100, 100, 100));
+    CHECK(t, tls_stream_kit_exchange(p, 100, 100, 100));
     tls_stream_deinit(&g_s); /* closes the open connection, then wipes */
     for (i = 0; i < sizeof g_s.opaque.bytes; i++) {
         nonzero += g_s.opaque.bytes[i] != 0u ? 1u : 0u;

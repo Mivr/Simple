@@ -17,7 +17,7 @@ static bool full_month(void) {
         vb_event_spec event = {text, date, 22, 0, 420, "Velvet Night", VB_VELVET, 0};
         (void)snprintf(text, sizeof text, "b2000000-0000-4000-8000-0000000000%02d", night);
         (void)snprintf(date, sizeof date, "2027-01-%02d", night);
-        if (!vb_event(&event) || !vb_add_doors(text, ADDED_PER_NIGHT)) return false;
+        if (!view_shifts_vb_event(&event) || !vb_add_doors(text, ADDED_PER_NIGHT)) return false;
     }
     return vb_publish();
 }
@@ -130,7 +130,7 @@ static void t_every_overlap_of_a_person_is_listed(ctest_t *test) {
         vb_event_spec event = {text, "2026-12-06", 18, 0, 240, "Overlap Night", NULL, 0};
         vb_row_spec row = {text, VB_DOOR, 1, STAFF_ROW_ADDED, VB_SAM};
         (void)snprintf(text, sizeof text, "c1000000-0000-4000-8000-0000000000%02d", night);
-        CHECK(test, vb_event(&event) && vb_row(&row));
+        CHECK(test, view_shifts_vb_event(&event) && vb_row(&row));
     }
     CHECK(test, vb_publish());
     vb_on_event(&answered, VB_SUN);

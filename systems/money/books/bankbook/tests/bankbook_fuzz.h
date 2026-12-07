@@ -13,13 +13,13 @@ typedef struct fuzz_op {
     size_t count;
 } fuzz_op;
 
-void fuzz_require(bool holds);
-int32_t fuzz_day(uint8_t choice);
-void fuzz_stored(model_book *model, uint8_t choice);
+void bankbook_fuzz_require(bool holds);
+int32_t bankbook_fuzz_day(uint8_t choice);
+void bankbook_fuzz_stored(model_book *model, uint8_t choice);
 void fuzz_account(model_book *model, const fuzz_op *step);
 void fuzz_statement(model_book *model, const fuzz_op *step);
-void fuzz_lines(model_book *model, const fuzz_op *step);
-void fuzz_month(model_book *model, const fuzz_op *step);
+void bankbook_fuzz_lines(model_book *model, const fuzz_op *step);
+void bankbook_fuzz_month(model_book *model, const fuzz_op *step);
 void fuzz_void(model_book *model, const fuzz_op *step);
 void fuzz_same_counts(const model_book *model);
 

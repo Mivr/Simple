@@ -20,7 +20,7 @@ typedef struct kind_pair {
 static const kit_record *one_record(ctest_t *test, kind_pair pair, const void *payload, uint32_t bytes) {
     int found = kit_one(pair.type, payload, bytes, pair.kind);
     CHECK(test, found >= 0);
-    return found < 0 ? &kit_records[0] : &kit_records[found];
+    return found < 0 ? &convert_money_kit_records[0] : &convert_money_kit_records[found];
 }
 
 static void identity(uint8_t *bytes, uint8_t seed) {

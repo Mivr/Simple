@@ -50,14 +50,14 @@ typedef struct kit_app {
     uint16_t module_count;
 } kit_app;
 
-kit_app *kit_copy(const ev_application *source);
-kit_app *kit_demo(void);
-kit_app *kit_fleet(void);
-kit_app *kit_ledger(void);
-kit_module *kit_module_named(kit_app *kit, const char *name);
-ev_system *kit_system(kit_app *kit, uint16_t system);
-ev_subsystem *kit_subsystem(kit_app *kit, uint16_t system, uint16_t subsystem);
-ev_instance *kit_instance(kit_app *kit, const evwire_place *place);
-ev_bind *kit_binds(kit_app *kit, const evwire_place *place);
+kit_app *evplan_kit_copy(const ev_application *source);
+kit_app *evplan_kit_demo(void);
+kit_app *evplan_kit_fleet(void);
+kit_app *evplan_kit_ledger(void);
+kit_module *evplan_kit_module_named(kit_app *kit, const char *name);
+ev_system *evplan_kit_system(kit_app *kit, uint16_t system);
+ev_subsystem *evplan_kit_subsystem(kit_app *kit, uint16_t system, uint16_t subsystem);
+ev_instance *evplan_kit_instance(kit_app *kit, const evwire_place *place);
+ev_bind *evplan_kit_binds(kit_app *kit, const evwire_place *place);
 
 #endif

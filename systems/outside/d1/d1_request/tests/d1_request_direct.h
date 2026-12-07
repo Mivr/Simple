@@ -14,14 +14,14 @@ typedef struct direct_setup {
     bool no_room;
 } direct_setup;
 
-void direct_open(void);
+void d1_request_direct_open(void);
 const outside_venue_venue *direct_venue(void);
-void direct_fold(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
-bool direct_go(const outcall_go *outgoing, const direct_setup *setup);
-uint32_t direct_outputs(void);
-const unsigned char *direct_output(uint16_t *kind, uint32_t *length);
+void d1_request_direct_fold(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
+bool d1_request_direct_go(const outcall_go *outgoing, const direct_setup *setup);
+uint32_t d1_request_direct_outputs(void);
+const unsigned char *d1_request_direct_output(uint16_t *kind, uint32_t *length);
 bool direct_refused(void);
-bool direct_sent(bench_sent *sent);
+bool d1_request_direct_sent(bench_sent *sent);
 bool direct_request(reservations_requested *fixed, const core_str_t texts[BENCH_TEXT_FIELDS], int64_t time_us);
 void direct_mirror(const char *uuid, uint8_t status);
 outcall_go direct_change_go(uint16_t operation, uint32_t change);

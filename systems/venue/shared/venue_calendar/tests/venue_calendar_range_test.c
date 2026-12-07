@@ -44,7 +44,7 @@ static void direct_series(unsigned number, uint32_t bytes, uint32_t present) {
     ev_head head = {0};
     ev_bytes tail = {.bytes = text, .len = present};
     memset(text, 'x', sizeof text);
-    bench_series_id(event.series_id, number);
+    venue_calendar_bench_series_id(event.series_id, number);
     venue_calendar_calendar_on_series_set(bench_calendar_to_change(), &head, &event, tail);
 }
 
@@ -58,7 +58,7 @@ static void t_event_text_of_57_bytes_is_counted_not_stored(ctest_t *test) {
     direct_text(CALENDAR_EVENT_NAMED, 1, 10, 9);
     CHECK(test, unchanged_but_rejected(4));
     direct_text(CALENDAR_EVENT_NAMED, 1, VENUE_CALENDAR_TEXT, VENUE_CALENDAR_TEXT);
-    CHECK_EQ_U64(test, strlen(bench_entry(1)->name), VENUE_CALENDAR_TEXT);
+    CHECK_EQ_U64(test, strlen(venue_calendar_bench_entry(1)->name), VENUE_CALENDAR_TEXT);
 }
 
 static void t_brand_text_past_the_range_is_counted_not_stored(ctest_t *test) {
@@ -76,7 +76,7 @@ static void t_brand_text_past_the_range_is_counted_not_stored(ctest_t *test) {
 
 static void t_series_text_past_the_range_is_counted_not_stored(ctest_t *test) {
     CHECK(test, calendar_bench_open());
-    CHECK(test, bench_series(1, "Kept"));
+    CHECK(test, venue_calendar_bench_series(1, "Kept"));
     keep_before();
     direct_series(1, VENUE_CALENDAR_TEXT + 1, VENUE_CALENDAR_TEXT + 1);
     direct_series(2, VENUE_CALENDAR_TEXT + 1, VENUE_CALENDAR_TEXT + 1);
@@ -92,11 +92,11 @@ static void t_stored_values_past_every_range_are_kept_and_selected_safely(ctest_
     core.kind = 255;
     core.flags = 255;
     CHECK(test, calendar_bench_open());
-    CHECK_EQ_I64(test, bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, true), EVTEST_OK);
-    CHECK_EQ_MEM(test, &bench_entry(1)->core, sizeof core, &core, sizeof core);
+    CHECK_EQ_I64(test, venue_calendar_bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, true), EVTEST_OK);
+    CHECK_EQ_MEM(test, &venue_calendar_bench_entry(1)->core, sizeof core, &core, sizeof core);
     CHECK_EQ_U64(test, venue_calendar_upcoming(calendar_bench_calendar(), &filter, listed, 4), 0);
     core.status = VENUE_CALENDAR_STATUS_PUBLISHED;
-    CHECK_EQ_I64(test, bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, true), EVTEST_OK);
+    CHECK_EQ_I64(test, venue_calendar_bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, true), EVTEST_OK);
     CHECK_EQ_U64(test, venue_calendar_upcoming(calendar_bench_calendar(), &filter, listed, 4), 1);
     filter.brand = 200;
     CHECK_EQ_U64(test, venue_calendar_upcoming(calendar_bench_calendar(), &filter, listed, 4), 0);
@@ -108,13 +108,13 @@ static void t_one_past_a_range_is_invalid_and_changes_nothing(ctest_t *test) {
     calendar_event_set core = calendar_bench_core(1, 100, 200, 9);
     CHECK(test, calendar_bench_open());
     keep_before();
-    CHECK_EQ_I64(test, bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, false), EVTEST_INVALID);
+    CHECK_EQ_I64(test, venue_calendar_bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, false), EVTEST_INVALID);
     core.brand = 1;
     core.status = 5;
-    CHECK_EQ_I64(test, bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, false), EVTEST_INVALID);
+    CHECK_EQ_I64(test, venue_calendar_bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, false), EVTEST_INVALID);
     core.status = 1;
     core.kind = 4;
-    CHECK_EQ_I64(test, bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, false), EVTEST_INVALID);
+    CHECK_EQ_I64(test, venue_calendar_bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, false), EVTEST_INVALID);
     CHECK(test, unchanged_but_rejected(0));
 }
 
@@ -132,7 +132,7 @@ static void t_event_at_and_series_at_skip_unused_slots(ctest_t *test) {
     CHECK(test, calendar_bench_open());
     CHECK(test, bench_fill_events(3));
     CHECK(test, bench_remove_event(1));
-    CHECK(test, bench_series(5, "Five"));
+    CHECK(test, venue_calendar_bench_series(5, "Five"));
     CHECK(test, venue_calendar_event_at(calendar_bench_calendar(), 0) != NULL);
     CHECK(test, venue_calendar_event_at(calendar_bench_calendar(), 1) == NULL);
     CHECK(test, venue_calendar_event_at(calendar_bench_calendar(), 2) != NULL);
@@ -145,7 +145,7 @@ static void t_a_freed_slot_is_claimed_first(ctest_t *test) {
     CHECK(test, bench_fill_events(4));
     CHECK(test, bench_remove_event(2));
     CHECK(test, calendar_bench_add_event(9, 100, 200));
-    CHECK(test, venue_calendar_event_at(calendar_bench_calendar(), 2) == bench_entry(9));
+    CHECK(test, venue_calendar_event_at(calendar_bench_calendar(), 2) == venue_calendar_bench_entry(9));
     CHECK_EQ_U64(test, calendar_bench_calendar()->n_events, 4);
 }
 
@@ -155,7 +155,7 @@ static void t_end_minus_one_on_a_stored_end_at_int64_min_is_not_taken(ctest_t *t
     CHECK(test, calendar_bench_add_event(1, 1796414400, INT64_MIN));
     CHECK(test, calendar_bench_add_event(2, INT64_MIN + 1, INT64_MIN));
     CHECK_EQ_U64(test, venue_calendar_events_between(calendar_bench_calendar(), &everything, listed, 4), 2);
-    CHECK_EQ_I64(test, venue_calendar_event_night(bench_entry(1)), 20791);
+    CHECK_EQ_I64(test, venue_calendar_event_night(venue_calendar_bench_entry(1)), 20791);
 }
 
 static void t_night_plus_one_on_a_stored_night_at_int32_max_is_not_taken(ctest_t *test) {

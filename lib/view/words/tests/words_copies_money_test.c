@@ -95,7 +95,7 @@ static size_t differ_in_currencies(kit_writer model, kit_writer library) {
         for (size_t currency = 0; currency < sizeof tried_currencies / sizeof tried_currencies[0]; currency++) {
             input.number = amounts[index];
             input.currency = tried_currencies[currency];
-            differing += kit_same(model, library, &input) ? 0u : 1u;
+            differing += words_kit_same(model, library, &input) ? 0u : 1u;
         }
     }
     return differing;
@@ -112,9 +112,9 @@ static void t_the_closetool_money_copy_prints_as_words_put_money_blank_code(ctes
 
 static void t_the_two_money_forms_differ_only_for_an_unknown_currency(ctest_t *test) {
     kit_input input = {.number = 100, .currency = 999};
-    CHECK(test, !kit_same(old_view_match_put_money, old_view_status_put_money, &input));
+    CHECK(test, !words_kit_same(old_view_match_put_money, old_view_status_put_money, &input));
     input.currency = 975;
-    CHECK(test, kit_same(old_view_match_put_money, old_view_status_put_money, &input));
+    CHECK(test, words_kit_same(old_view_match_put_money, old_view_status_put_money, &input));
 }
 
 static void t_every_currency_code_is_the_old_tables_code(ctest_t *test) {
@@ -124,7 +124,7 @@ static void t_every_currency_code_is_the_old_tables_code(ctest_t *test) {
         core_str_t code = words_currency_code((uint16_t)currency);
         old_view_match_put_code(kit_begin(), (uint16_t)currency);
         differing += strcmp(kit_end(), code.len > 0 ? code.ptr : "") == 0 || code.len == 0 ? 0u : 1u;
-        differing += kit_same(old_view_lines_put_sum, new_sum, &input) ? 0u : 1u;
+        differing += words_kit_same(old_view_lines_put_sum, new_sum, &input) ? 0u : 1u;
     }
     CHECK_EQ_U64(test, differing, 0);
 }

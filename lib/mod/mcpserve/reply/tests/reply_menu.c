@@ -35,15 +35,15 @@ static mcp_action_t oracle_actions[MENU_ACTIONS];
 static mcp_family_t oracle_families[MENU_FAMILIES];
 static mcp_server_t oracle_server;
 
-const menu_tool_row *menu_tool_of(uint16_t slot) {
+const menu_tool_row *reply_menu_tool_of(uint16_t slot) {
     return slot < MENU_TOOLS ? &tool_rows[slot] : NULL;
 }
 
-void menu_reset(endpoints_state *table) {
+void reply_menu_reset(endpoints_state *table) {
     memset(table, 0, sizeof *table);
 }
 
-endpoints_text menu_put(endpoints_state *table, const char *text, uint32_t bytes) {
+endpoints_text reply_menu_put(endpoints_state *table, const char *text, uint32_t bytes) {
     endpoints_text span = {table->texts.used, bytes};
     if (bytes == 0u) return (endpoints_text){0, 0};
     memcpy(table->texts.bytes + table->texts.used, text, bytes);
@@ -52,10 +52,10 @@ endpoints_text menu_put(endpoints_state *table, const char *text, uint32_t bytes
 }
 
 static endpoints_text put_text(endpoints_state *table, const char *text) {
-    return menu_put(table, text, (uint32_t)strlen(text));
+    return reply_menu_put(table, text, (uint32_t)strlen(text));
 }
 
-void menu_server(endpoints_state *table, const char *service_email, uint8_t has_directory) {
+void reply_menu_server(endpoints_state *table, const char *service_email, uint8_t has_directory) {
     endpoints_server *server = &table->menu.server;
     server->name = put_text(table, server_name);
     server->version = put_text(table, server_version);
@@ -66,7 +66,7 @@ void menu_server(endpoints_state *table, const char *service_email, uint8_t has_
     server->accepted = 1;
 }
 
-void menu_tool(endpoints_state *table, uint16_t slot, const menu_tool_row *row) {
+void reply_menu_tool(endpoints_state *table, uint16_t slot, const menu_tool_row *row) {
     endpoints_tool *tool = &table->menu.tools[slot];
     tool->name = put_text(table, row->name);
     tool->title = put_text(table, row->title);
@@ -79,7 +79,7 @@ void menu_tool(endpoints_state *table, uint16_t slot, const menu_tool_row *row) 
     table->menu.tool_count++;
 }
 
-void menu_family(endpoints_state *table, uint16_t slot, uint16_t order, const char *name) {
+void reply_menu_family(endpoints_state *table, uint16_t slot, uint16_t order, const char *name) {
     endpoints_family *family = &table->menu.families[slot];
     family->name = put_text(table, name);
     family->title = put_text(table, name);
@@ -90,7 +90,7 @@ void menu_family(endpoints_state *table, uint16_t slot, uint16_t order, const ch
     table->menu.family_count++;
 }
 
-void menu_action(endpoints_state *table, uint16_t slot, const menu_action_row *row) {
+void reply_menu_action(endpoints_state *table, uint16_t slot, const menu_action_row *row) {
     endpoints_action *action = &table->menu.actions[slot];
     action->family = put_text(table, row->family);
     action->name = put_text(table, row->name);
@@ -101,7 +101,7 @@ void menu_action(endpoints_state *table, uint16_t slot, const menu_action_row *r
     table->menu.action_count++;
 }
 
-void menu_endpoint(endpoints_state *table, uint16_t row, const char *path, uint8_t verbs) {
+void reply_menu_endpoint(endpoints_state *table, uint16_t row, const char *path, uint8_t verbs) {
     endpoints_endpoint *endpoint = &table->rows.endpoints[row];
     memset(endpoint->path, 0, sizeof endpoint->path);
     memcpy(endpoint->path, path, strlen(path));
@@ -112,15 +112,15 @@ void menu_endpoint(endpoints_state *table, uint16_t row, const char *path, uint8
     if (table->rows.endpoint_count < row + 1u) table->rows.endpoint_count = (uint8_t)(row + 1u);
 }
 
-void menu_default(endpoints_state *table) {
-    menu_reset(table);
-    menu_server(table, "reader@service.test", 1);
-    for (uint16_t slot = 0; slot < MENU_TOOLS; slot++) menu_tool(table, slot, &tool_rows[slot]);
-    menu_family(table, 0, 1, "tally");
-    menu_family(table, 1, 0, "kiosk");
-    menu_family(table, 2, 2, "far");
-    for (uint16_t slot = 0; slot < MENU_ACTIONS; slot++) menu_action(table, slot, &action_rows[slot]);
-    menu_endpoint(table, 0, "/mcp", POST_BIT);
+void reply_menu_default(endpoints_state *table) {
+    reply_menu_reset(table);
+    reply_menu_server(table, "reader@service.test", 1);
+    for (uint16_t slot = 0; slot < MENU_TOOLS; slot++) reply_menu_tool(table, slot, &tool_rows[slot]);
+    reply_menu_family(table, 0, 1, "tally");
+    reply_menu_family(table, 1, 0, "kiosk");
+    reply_menu_family(table, 2, 2, "far");
+    for (uint16_t slot = 0; slot < MENU_ACTIONS; slot++) reply_menu_action(table, slot, &action_rows[slot]);
+    reply_menu_endpoint(table, 0, "/mcp", POST_BIT);
 }
 
 static core_str_t text_of(const char *text) {
@@ -163,7 +163,7 @@ static mcp_family_t oracle_family(const char *name, uint16_t first, size_t count
     return family;
 }
 
-const mcp_server_t *menu_oracle(void) {
+const mcp_server_t *reply_menu_oracle(void) {
     oracle_tools[0] = oracle_tool(MENU_KIOSK_PING);
     oracle_tools[1] = oracle_tool(MENU_TALLY_ADD);
     oracle_tools[2] = oracle_tool(MENU_TALLY_SHOW);
@@ -195,7 +195,7 @@ static uint32_t oracle_write(mcp_out_t status, core_str_t body, char *answer, ui
     return (uint32_t)core_buf_len(&out);
 }
 
-uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mode, char *answer, uint32_t room) {
+uint32_t reply_menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mode, char *answer, uint32_t room) {
     core_arena_t arena;
     core_buf_t text;
     core_buf_t body;
@@ -205,7 +205,7 @@ uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mod
         !core_buf_init(&text, oracle_text, sizeof oracle_text) || !core_buf_init(&body, oracle_body, sizeof oracle_body)) {
         return 0;
     }
-    if (!mcp_handle(menu_oracle(), request, &arena, &text, &body, &out)) {
+    if (!mcp_handle(reply_menu_oracle(), request, &arena, &text, &body, &out)) {
         return oracle_write((mcp_out_t){500, false}, (core_str_t){NULL, 0}, answer, room);
     }
     return oracle_write(out, core_buf_str(&body), answer, room);

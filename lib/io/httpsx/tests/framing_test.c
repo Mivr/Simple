@@ -9,7 +9,7 @@ static char g_big[KIT_BODY_MAX];
 
 static bool ready(void)
 {
-    kit_reset();
+    httpsx_kit_reset();
     kit_dns_cstr(k_host, 1u);
     return kit_init(kit_x());
 }

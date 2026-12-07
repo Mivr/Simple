@@ -25,7 +25,7 @@ static const struct {
                   {"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 48},
                   {"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", 56}};
 
-void fuzz_require(bool holds) {
+void monthend_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
@@ -107,7 +107,7 @@ static void read_class(const uint8_t *seed, books_monthend_class_set *entry) {
     entry->reserved2 = seed[11] == 2u ? 1u : 0u;
 }
 
-void fuzz_read_stored(const uint8_t *seed, fuzz_record *record) {
+void monthend_fuzz_read_stored(const uint8_t *seed, fuzz_record *record) {
     static const uint16_t kinds[] = {BOOKS_MONTHEND_MARKED, BOOKS_MONTHEND_CLOSED, BOOKS_MONTHEND_REOPENED,
                                      BOOKS_MONTHEND_CLASS_SET, BOOKS_MONTHEND_REJECTED};
     static const uint32_t lengths[] = {sizeof(books_monthend_marked), sizeof(books_monthend_closed),
@@ -150,7 +150,7 @@ static void read_confirm(const uint8_t *seed, fuzz_record *record) {
     books_monthend_marked mark;
     uint8_t mess = seed[11] < MESSY ? seed[11] % 8u : 0u;
     read_marked(seed, &mark);
-    event->call = bench_call(mark.person);
+    event->call = monthend_bench_call(mark.person);
     event->month_day = mark.month_day;
     event->item = mark.item;
     event->action = mark.action;
@@ -168,7 +168,7 @@ static void read_confirm(const uint8_t *seed, fuzz_record *record) {
 static void read_supplier(const uint8_t *seed, fuzz_record *record) {
     books_monthend_set_supplier_class *event = &record->body.supplier;
     uint8_t mess = seed[11] < MESSY ? seed[11] % 8u : 0u;
-    event->call = bench_call(persons[seed[8] % PERSONS]);
+    event->call = monthend_bench_call(persons[seed[8] % PERSONS]);
     put_eik(event->eik, seed[9], seed[14]);
     event->supplier_class = seed[10] % 12u;
     event->eik_len = length_of(event->eik, sizeof event->eik, mess);
@@ -182,7 +182,7 @@ static void read_supplier(const uint8_t *seed, fuzz_record *record) {
 static void read_reopen(const uint8_t *seed, fuzz_record *record) {
     books_monthend_reopen *event = &record->body.reopen;
     uint8_t mess = seed[11] < MESSY ? seed[11] % 8u : 0u;
-    event->call = bench_call(persons[seed[8] % PERSONS]);
+    event->call = monthend_bench_call(persons[seed[8] % PERSONS]);
     event->month_day = fuzz_pool_month(seed[1]);
     put_text(event->reason, sizeof event->reason, seed[7]);
     event->reason_len = length_of(event->reason, sizeof event->reason, mess);

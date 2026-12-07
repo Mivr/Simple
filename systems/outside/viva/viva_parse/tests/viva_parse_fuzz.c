@@ -58,14 +58,14 @@ static void read_page(const uint8_t *data, size_t size) {
 
 static void take_record(uint16_t kind, const unsigned char *payload, uint32_t length) {
     if (kind == VIVA_OUTCALL_RESULT) {
-        fuzz_require(!resulted && length == sizeof result);
+        viva_parse_fuzz_require(!resulted && length == sizeof result);
         memcpy(&result, payload, sizeof result);
         resulted = true;
         return;
     }
     if (kind == VIVA_PARSE_NEXT || kind == VIVA_PARSE_SLICE) return;
-    fuzz_require(kind == OUTSIDE_FOREIGN_BANK_WALLET_PUT_TXN && length == sizeof found[0]);
-    fuzz_require(found_count < MODEL_ROWS_MAX);
+    viva_parse_fuzz_require(kind == OUTSIDE_FOREIGN_BANK_WALLET_PUT_TXN && length == sizeof found[0]);
+    viva_parse_fuzz_require(found_count < MODEL_ROWS_MAX);
     memcpy(&found[found_count++], payload, sizeof found[0]);
 }
 
@@ -78,13 +78,13 @@ static void take_host_outputs(void) {
 
 static void take_bench_outputs(void) {
     uint32_t seen[2] = {0, 0};
-    for (uint32_t index = 0; index < bench_total(); index++) {
+    for (uint32_t index = 0; index < viva_parse_bench_total(); index++) {
         uint32_t length = 0;
         uint16_t kind = bench_kind_at(index);
         uint32_t nth = kind == OUTSIDE_FOREIGN_BANK_WALLET_PUT_TXN ? seen[0]++ : 0u;
         if (kind == VIVA_OUTCALL_RESULT) nth = seen[1]++;
         if (kind == VIVA_PARSE_NEXT || kind == VIVA_PARSE_SLICE) continue;
-        take_record(kind, bench_record(kind, nth, &length, NULL), length);
+        take_record(kind, viva_parse_bench_record(kind, nth, &length, NULL), length);
     }
 }
 
@@ -157,12 +157,12 @@ static int direct_walk(const uint8_t *data, core_str_t body) {
     moved = adjust(host_walk(), data, body);
     for (uint32_t turn = 0; turn < TICKS_MOST && host_walk()->walking != 0; turn++) {
         host_deliver(VIVA_CLOCK_TICK, (const unsigned char *)&tick, sizeof tick, 0);
-        fuzz_require(host_outputs() == 1 && host_output_at(0)->head.kind == VIVA_PARSE_SLICE);
+        viva_parse_fuzz_require(host_outputs() == 1 && host_output_at(0)->head.kind == VIVA_PARSE_SLICE);
         host_follow(0);
         take_host_outputs();
     }
     host_deliver(VIVA_OUTCALL_ANSWERED, answer_room, length, tail);
-    fuzz_require(host_outputs() == 0);
+    viva_parse_fuzz_require(host_outputs() == 0);
     return moved;
 }
 
@@ -171,30 +171,30 @@ static int kit_walk(const uint8_t *data, core_str_t body) {
     int moved = 0;
     static viva_parse_walk walk;
     arg.page = 1;
-    fuzz_require(bench_open() && bench_go(VIVA_OP_ACCOUNT_TXNS, &arg) != 0);
-    fuzz_require((page.blob ? bench_answer_blob(200, body) : bench_answer(200, body)) == EVTEST_OK);
+    viva_parse_fuzz_require(viva_parse_bench_open() && bench_go(VIVA_OP_ACCOUNT_TXNS, &arg) != 0);
+    viva_parse_fuzz_require((page.blob ? bench_answer_blob(200, body) : viva_parse_bench_answer(200, body)) == EVTEST_OK);
     walk = *bench_walk();
     moved = adjust(&walk, data, body);
-    if ((data[0] & MOVE_MARK) != 0) fuzz_require(evtest_kit_preset(bench_kit(), "viva.walk", &walk, sizeof walk) == EVTEST_OK);
-    (void)bench_finish(1);
-    fuzz_require(bench_blob_reads_most() <= 1);
+    if ((data[0] & MOVE_MARK) != 0) viva_parse_fuzz_require(evtest_kit_preset(viva_parse_bench_kit(), "viva.walk", &walk, sizeof walk) == EVTEST_OK);
+    (void)viva_parse_bench_finish(1);
+    viva_parse_fuzz_require(bench_blob_reads_most() <= 1);
     take_bench_outputs();
     bench_forget();
-    fuzz_require(bench_answer(200, fx_json("[]")) == EVTEST_OK && bench_total() == 0);
+    viva_parse_fuzz_require(viva_parse_bench_answer(200, fx_json("[]")) == EVTEST_OK && viva_parse_bench_total() == 0);
     return moved;
 }
 
 static void compare_found(uint32_t most) {
-    fuzz_require(found_count <= most);
+    viva_parse_fuzz_require(found_count <= most);
     for (uint32_t index = 0; index < found_count; index++) {
-        fuzz_require(memcmp(&found[index], &expected.puts[index], sizeof found[index]) == 0);
+        viva_parse_fuzz_require(memcmp(&found[index], &expected.puts[index], sizeof found[index]) == 0);
     }
 }
 
 static void check_whole(void) {
-    fuzz_require(result.outcome == expected.outcome && result.commands == expected.commands);
-    fuzz_require(memcmp(result.done_arg, &expected.done, sizeof expected.done) == 0);
-    fuzz_require(found_count == expected.put_count);
+    viva_parse_fuzz_require(result.outcome == expected.outcome && result.commands == expected.commands);
+    viva_parse_fuzz_require(memcmp(result.done_arg, &expected.done, sizeof expected.done) == 0);
+    viva_parse_fuzz_require(found_count == expected.put_count);
     compare_found(expected.put_count);
 }
 
@@ -204,8 +204,8 @@ static void check_moved(void) {
     done.from_utc = BENCH_WINTER_FROM;
     done.to_utc = BENCH_WINTER_TO;
     done.answer = VIVA_ANSWER_MALFORMED;
-    fuzz_require(result.outcome == OUTCALL_OUTCOME_BAD_ANSWER && result.commands == 0);
-    fuzz_require(memcmp(result.done_arg, &done, sizeof done) == 0);
+    viva_parse_fuzz_require(result.outcome == OUTCALL_OUTCOME_BAD_ANSWER && result.commands == 0);
+    viva_parse_fuzz_require(memcmp(result.done_arg, &done, sizeof done) == 0);
     compare_found(expected.put_count);
 }
 
@@ -220,7 +220,7 @@ static void page_case(const uint8_t *data, size_t size) {
     resulted = false;
     if ((data[0] & KIT_MARKS) == KIT_MARKS && page.count <= PLAIN_SPECS) moved = kit_walk(data, body);
     else moved = direct_walk(data, body);
-    fuzz_require(resulted);
+    viva_parse_fuzz_require(resulted);
     if (moved > 0) check_moved();
     else if (moved == 0) check_whole();
 }

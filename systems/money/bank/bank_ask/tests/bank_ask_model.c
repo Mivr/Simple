@@ -3,7 +3,7 @@
 
 #include "systems/money/bank/bank_ask/tests/bank_ask_model.h"
 
-const model_time model_times[MODEL_TIMES] = {
+const model_time bank_ask_model_times[MODEL_TIMES] = {
     {INT64_MIN, 0, -1},
     {-1, 0, -1},
     {0, 0, -1},
@@ -29,7 +29,7 @@ static void text_put(model_text *text, const char *part) {
     text->length += length;
 }
 
-void model_fail(model_text *text, const char *message) {
+void bank_ask_model_fail(model_text *text, const char *message) {
     if (text->failed) return;
     text->failed = true;
     text_put(text, message);
@@ -40,8 +40,8 @@ void model_fail_day(model_text *text, const char *before, int64_t day, const cha
     int64_t kept = day < 0 ? 0 : day;
     if (text->failed) return;
     if (kept > 84005) kept = 84005;
-    model_day_text(kept, shown, sizeof shown);
-    model_fail(text, before);
+    bank_ask_model_day_text(kept, shown, sizeof shown);
+    bank_ask_model_fail(text, before);
     text_put(text, shown);
     text_put(text, after);
 }
@@ -50,14 +50,14 @@ void model_fail_number(model_text *text, const char *before, uint64_t number, co
     char shown[24];
     if (text->failed) return;
     snprintf(shown, sizeof shown, "%llu", (unsigned long long)number);
-    model_fail(text, before);
+    bank_ask_model_fail(text, before);
     text_put(text, shown);
     text_put(text, after);
 }
 
 static void fail_named(model_text *text, const char *name, const char *rest) {
     if (text->failed) return;
-    model_fail(text, name);
+    bank_ask_model_fail(text, name);
     text_put(text, rest);
 }
 
@@ -67,7 +67,7 @@ static void date_checked(model_text *text, const model_pick *date, const char *n
 
 void model_unknown(model_text *text, const model_call *call) {
     if (call->unknown == NULL || text->failed) return;
-    model_fail(text, "unknown argument: ");
+    bank_ask_model_fail(text, "unknown argument: ");
     text_put(text, call->unknown->shown);
     text_put(text, ".");
 }
@@ -77,14 +77,14 @@ static model_text *fresh_text(void) {
     return &text_area;
 }
 
-void model_put(model_expect *want, uint16_t kind, const void *fixed, size_t fixed_bytes) {
+void bank_ask_model_put(model_expect *want, uint16_t kind, const void *fixed, size_t fixed_bytes) {
     memset(want, 0, sizeof *want);
     want->kind = kind;
     want->bytes = (uint32_t)fixed_bytes;
     memcpy(want->payload, fixed, fixed_bytes);
 }
 
-void model_append(model_expect *want, const char *text, size_t length) {
+void bank_ask_model_append(model_expect *want, const char *text, size_t length) {
     if (length == 0u || want->bytes + length > sizeof want->payload) return;
     memcpy(want->payload + want->bytes, text, length);
     want->bytes += (uint32_t)length;
@@ -94,16 +94,16 @@ void model_put_requests(model_expect *want, const call_request *prefix, bank_ans
                         const model_text *text) {
     answered->call = *prefix;
     answered->text_bytes = (uint16_t)text->length;
-    model_put(want, BANK_ANSWERED_REQUESTS, answered, sizeof *answered);
-    model_append(want, text->text, text->length);
+    bank_ask_model_put(want, BANK_ANSWERED_REQUESTS, answered, sizeof *answered);
+    bank_ask_model_append(want, text->text, text->length);
 }
 
 static void put_card(model_expect *want, const call_request *prefix, bank_answered_card *answered,
                      const model_text *text) {
     answered->call = *prefix;
     answered->text_bytes = (uint16_t)text->length;
-    model_put(want, BANK_ANSWERED_CARD, answered, sizeof *answered);
-    model_append(want, text->text, text->length);
+    bank_ask_model_put(want, BANK_ANSWERED_CARD, answered, sizeof *answered);
+    bank_ask_model_append(want, text->text, text->length);
 }
 
 static int64_t kept_day(int64_t day) {
@@ -133,12 +133,12 @@ static void card_span(const model_call *call, const model_world *world, int64_t 
 static void card_checked(const model_call *call, const model_world *world, model_text *text, int64_t span[2]) {
     bool ranged = call->dates[MODEL_FROM].shape != MODEL_ABSENT || call->dates[MODEL_UNTIL].shape != MODEL_ABSENT;
     if (call->dates[MODEL_DATE].shape != MODEL_ABSENT) {
-        if (ranged) model_fail(text, "date: give either date or from_date and to_date.");
+        if (ranged) bank_ask_model_fail(text, "date: give either date or from_date and to_date.");
         return;
     }
     card_span(call, world, span);
-    if (span[1] < span[0]) model_fail(text, "to_date: must not be before from_date.");
-    if (span[1] - span[0] >= 62) model_fail(text, "to_date: give at most 62 nights from from_date.");
+    if (span[1] < span[0]) bank_ask_model_fail(text, "to_date: must not be before from_date.");
+    if (span[1] - span[0] >= 62) bank_ask_model_fail(text, "to_date: give at most 62 nights from from_date.");
 }
 
 static void card_income(const model_call *call, const call_request *prefix, const model_world *world,
@@ -152,7 +152,7 @@ static void card_income(const model_call *call, const call_request *prefix, cons
     date_checked(text, &call->dates[MODEL_FROM], "from_date");
     date_checked(text, &call->dates[MODEL_UNTIL], "to_date");
     if (!text->failed) card_checked(call, world, text, span);
-    if (call->offset->shape == MODEL_WRONG) model_fail(text, "offset: give a whole number from 0 to 1024.");
+    if (call->offset->shape == MODEL_WRONG) bank_ask_model_fail(text, "offset: give a whole number from 0 to 1024.");
     answered.outcome = text->failed ? BANK_OUTCOME_BAD_ARGUMENTS : BANK_OUTCOME_READ;
     if (!text->failed) {
         answered.night = (int32_t)call->dates[MODEL_DATE].number;
@@ -172,10 +172,10 @@ static void wallet(const model_call *call, const call_request *prefix, const mod
     int64_t last = until->shape == MODEL_GOOD ? until->number : kept_day(world->today);
     memset(&answered, 0, sizeof answered);
     model_unknown(text, call);
-    if (call->archived->shape == MODEL_WRONG) model_fail(text, "include_archived: give true or false.");
+    if (call->archived->shape == MODEL_WRONG) bank_ask_model_fail(text, "include_archived: give true or false.");
     date_checked(text, from, "from_date");
     date_checked(text, until, "to_date");
-    if (last < first) model_fail(text, "to_date: must not be before from_date.");
+    if (last < first) bank_ask_model_fail(text, "to_date: must not be before from_date.");
     answered.outcome = text->failed ? BANK_OUTCOME_BAD_ARGUMENTS : BANK_OUTCOME_READ;
     if (!text->failed) {
         answered.from_day = (int32_t)first;
@@ -193,8 +193,8 @@ static uint32_t requests_used(const money_bank_bank *bank) {
 
 static uint32_t request_checked(const model_call *call, const model_world *world, model_text *text, bool required) {
     const model_pick *request = call->request;
-    if (request->shape == MODEL_ABSENT && required) model_fail(text, "request_id: required.");
-    if (request->shape == MODEL_WRONG) model_fail(text, "request_id: give a whole number from 1 to 2048.");
+    if (request->shape == MODEL_ABSENT && required) bank_ask_model_fail(text, "request_id: required.");
+    if (request->shape == MODEL_WRONG) bank_ask_model_fail(text, "request_id: give a whole number from 1 to 2048.");
     if (request->shape != MODEL_GOOD || text->failed) return 0;
     if ((uint64_t)request->number <= requests_used(world->bank)) return (uint32_t)request->number;
     model_fail_number(text, "request_id: no request ", (uint64_t)request->number, ".");
@@ -207,9 +207,9 @@ static void list_requests(const model_call *call, const call_request *prefix, co
     model_text *text = fresh_text();
     memset(&answered, 0, sizeof answered);
     model_unknown(text, call);
-    if (call->status->shape == MODEL_WRONG) model_fail(text, "status: give open, paid, cancelled or all.");
+    if (call->status->shape == MODEL_WRONG) bank_ask_model_fail(text, "status: give open, paid, cancelled or all.");
     answered.request = request_checked(call, world, text, false);
-    if (call->offset->shape == MODEL_WRONG) model_fail(text, "offset: give a whole number from 0 to 2048.");
+    if (call->offset->shape == MODEL_WRONG) bank_ask_model_fail(text, "offset: give a whole number from 0 to 2048.");
     answered.outcome = text->failed ? BANK_OUTCOME_BAD_ARGUMENTS : BANK_OUTCOME_READ;
     if (!text->failed) {
         answered.status = call->status->shape == MODEL_GOOD ? (uint8_t)call->status->number : BANK_LIST_OPEN;
@@ -273,7 +273,7 @@ static void mark_paid(const model_call *call, const call_request *prefix, const 
     paid.call = *prefix;
     paid.request = request;
     paid.paid_day = (int32_t)day;
-    model_put(want, BANK_PAYREQ_MARK_PAID, &paid, sizeof paid);
+    bank_ask_model_put(want, BANK_PAYREQ_MARK_PAID, &paid, sizeof paid);
     if (day >= BANK_DAY_MIN && day <= BANK_DAY_MAX) return;
     refused.outcome = BANK_OUTCOME_REFUSED;
     refused.request = request;
@@ -297,10 +297,10 @@ static void cancel_request(const model_call *call, const call_request *prefix, c
     memset(&cancel, 0, sizeof cancel);
     cancel.call = *prefix;
     cancel.request = request;
-    model_put(want, BANK_PAYREQ_CANCEL, &cancel, sizeof cancel);
+    bank_ask_model_put(want, BANK_PAYREQ_CANCEL, &cancel, sizeof cancel);
 }
 
-void model_expect_of(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want) {
+void bank_ask_model_expect_of(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want) {
     if (call->tool == MODEL_CARD) card_income(call, prefix, world, want);
     else if (call->tool == MODEL_WALLET) wallet(call, prefix, world, want);
     else if (call->tool == MODEL_REQUEST) model_request_payment(call, prefix, world, want);

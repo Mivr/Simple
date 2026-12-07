@@ -26,10 +26,10 @@ typedef struct vm_model {
     uint32_t ids[VM_IDS];
 } vm_model;
 
-void vm_render(vm_model *model, const vm_input *input);
-void vm_put(vm_model *model, const char *bytes, size_t length);
+void view_products_vm_render(vm_model *model, const vm_input *input);
+void view_products_vm_put(vm_model *model, const char *bytes, size_t length);
 void vm_words(vm_model *model, const char *words);
-void vm_number(vm_model *model, uint64_t value);
+void view_products_vm_number(vm_model *model, uint64_t value);
 void vm_amount(vm_model *model, int32_t cents);
 void vm_user(vm_model *model, core_str_t text);
 void vm_product_id(vm_model *model, uint32_t pos_id, uint32_t key);
@@ -42,6 +42,6 @@ void vm_requested(vm_model *model, const items_change_info *change);
 void vm_refusal(vm_model *model);
 void vm_list(vm_model *model);
 void vm_change(vm_model *model);
-bool vm_fits(const vm_model *model, size_t left_after);
+bool view_products_vm_fits(const vm_model *model, size_t left_after);
 
 #endif

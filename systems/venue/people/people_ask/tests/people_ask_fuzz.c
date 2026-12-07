@@ -414,8 +414,8 @@ static void check_raw_request(const fuzz_case *current, const ev_head *head, con
 static void check_output(const fuzz_case *current) {
     ev_head head;
     const unsigned char *payload = NULL;
-    require(evtest_output_count(ask_bench_get()) == 1);
-    require(evtest_output(ask_bench_get(), 0, &head, &payload));
+    require(evtest_output_count(people_ask_bench_get()) == 1);
+    require(evtest_output(people_ask_bench_get(), 0, &head, &payload));
     if (current->structured) {
         check_structured(current, &head, payload);
         return;
@@ -425,13 +425,13 @@ static void check_output(const fuzz_case *current) {
 }
 
 static void run_case(const fuzz_case *current) {
-    evtest_rc result = ask_bench_send(&current->call, current->tail, current->tail_bytes, current->stored);
+    evtest_rc result = people_ask_bench_send(&current->call, current->tail, current->tail_bytes, current->stored);
     bool values = values_hold(&current->call);
     bool valid = layout_holds(current) && (current->stored || values);
     require(result == (valid ? EVTEST_OK : EVTEST_INVALID));
     if (!valid) return;
     if (!values) {
-        require(evtest_output_count(ask_bench_get()) == 0);
+        require(evtest_output_count(people_ask_bench_get()) == 0);
         return;
     }
     check_output(current);
@@ -440,7 +440,7 @@ static void run_case(const fuzz_case *current) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_case current;
     if (size < HEADER_BYTES) return 0;
-    require(ask_bench_open());
+    require(people_ask_bench_open());
     start_case(&current, data, size);
     run_case(&current);
     return 0;

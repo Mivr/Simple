@@ -15,7 +15,7 @@ static bool opened(void) {
 }
 
 static feedback_answered status_answer(uint16_t tool, uint32_t request) {
-    return view_bench_answered(tool, FEEDBACK_OUTCOME_CHANGED, request);
+    return feedback_view_bench_answered(tool, FEEDBACK_OUTCOME_CHANGED, request);
 }
 
 static bool move(uint32_t person, uint32_t request, uint8_t status, const char *note) {
@@ -25,7 +25,7 @@ static bool move(uint32_t person, uint32_t request, uint8_t status, const char *
 }
 
 static feedback_answered refusal(uint16_t tool, uint8_t reason, uint32_t request) {
-    return view_bench_refused(tool, reason, request);
+    return feedback_view_bench_refused(tool, reason, request);
 }
 
 static const char *const pair_line_head = "R-1 feature withdrawn since 2026-11-29 (was idea) NEW MOVED: Export sales by weekday | by Mira Dobreva on ";
@@ -37,7 +37,7 @@ static void t_the_author_withdraws_an_open_request(ctest_t *test) {
     CHECK(test, view_bench_says(&answered, view_bench_join(view_bench_join("Withdrawn R-1.\n", pair_line_head),
                                                            "2026-11-27 | no comments\n")));
     CHECK(test, view_bench_show(&get));
-    CHECK(test, view_bench_has("- 2026-11-29 12:00 Mira Dobreva: idea -> withdrawn; note: found another way\n"));
+    CHECK(test, feedback_view_bench_has("- 2026-11-29 12:00 Mira Dobreva: idea -> withdrawn; note: found another way\n"));
 }
 
 static void t_only_the_author_can_withdraw(ctest_t *test) {
@@ -62,10 +62,10 @@ static void t_withdrawing_twice_is_already_withdrawn(ctest_t *test) {
     feedback_answered answered = refusal(FEEDBACK_TOOL_WITHDRAW_REQUEST, FEEDBACK_REJECT_SAME_STATUS, 1);
     CHECK(test, opened() && move(VB_MIRA, 1, FEEDBACK_STATUS_WITHDRAWN, NULL));
     CHECK(test, view_bench_show(&answered));
-    CHECK(test, view_bench_starts("Refused: R-1 is already withdrawn.\nR-1 feature withdrawn since"));
+    CHECK(test, feedback_view_bench_starts("Refused: R-1 is already withdrawn.\nR-1 feature withdrawn since"));
     answered.call.ticket.person = VB_TEO;
     CHECK(test, view_bench_show(&answered));
-    CHECK(test, view_bench_starts("Refused: R-1 is already withdrawn.\n"));
+    CHECK(test, feedback_view_bench_starts("Refused: R-1 is already withdrawn.\n"));
 }
 
 static void t_only_the_author_reopens_a_withdrawn_request(ctest_t *test) {
@@ -102,10 +102,10 @@ static void t_a_duplicate_names_another_original_or_is_refused_as_the_same(ctest
                                 "NEW MOVED: Sales per weekday | by \xD0\x94\xD0\xB0\xD1\x80\xD0\xB0 \xD0\x9F\xD0\xB5\xD1\x82\xD0\xBA\xD0\xBE\xD0\xB2\xD0\xB0 "
                                 "on 2026-11-27 | no comments\n"));
     CHECK(test, view_bench_show(&same));
-    CHECK(test, view_bench_starts("Refused: R-3 is already duplicate of R-1.\n"));
+    CHECK(test, feedback_view_bench_starts("Refused: R-3 is already duplicate of R-1.\n"));
     copy.duplicate_of = 2;
     CHECK(test, view_bench_move_to(&copy) && view_bench_show(&moved));
-    CHECK(test, view_bench_starts("Status of R-3: duplicate -> duplicate of R-2.\n"));
+    CHECK(test, feedback_view_bench_starts("Status of R-3: duplicate -> duplicate of R-2.\n"));
 }
 
 static void t_a_duplicate_of_a_duplicate_names_the_original(ctest_t *test) {
@@ -126,7 +126,7 @@ static const char *word_of(uint8_t kind, uint8_t status) {
 
 static uint32_t request_in(uint8_t kind, uint8_t status) {
     view_bench_new request = {.author = VB_MIRA, .kind = kind, .when = START, .title = "Moving request"};
-    uint32_t number = view_bench_request(&request);
+    uint32_t number = feedback_view_bench_request(&request);
     if (status == FEEDBACK_STATUS_NEW) return number;
     return move(VB_TEO, number, status, NULL) ? number : 0;
 }
@@ -138,7 +138,7 @@ static bool moved_as_told(uint8_t kind, uint8_t from, uint8_t target) {
     expected = view_bench_join(view_bench_join(expected, word_of(kind, from)), view_bench_join(" -> ", word_of(kind, target)));
     if (number == 0 || !move(VB_DARA, number, target, NULL)) return false;
     if (target == STATUSES) expected = view_bench_join(expected, " of R-2");
-    return view_bench_show(&answered) && view_bench_starts(view_bench_join(expected, ".\n"));
+    return view_bench_show(&answered) && feedback_view_bench_starts(view_bench_join(expected, ".\n"));
 }
 
 static void t_every_status_may_follow_every_other_by_anyone(ctest_t *test) {
@@ -166,8 +166,8 @@ static void t_every_status_set_again_is_refused(ctest_t *test) {
             uint32_t number = request_in(kind, status);
             feedback_answered answered = refusal(FEEDBACK_TOOL_SET_REQUEST_STATUS, FEEDBACK_REJECT_SAME_STATUS, number);
             const char *expected = view_bench_join(view_bench_join("Refused: ", view_bench_id(number)), " is already ");
-            CHECK(test, number != 0 && view_bench_show(&answered) && view_bench_starts(expected));
-            CHECK(test, view_bench_has(view_bench_join("is already ", word_of(kind, status))));
+            CHECK(test, number != 0 && view_bench_show(&answered) && feedback_view_bench_starts(expected));
+            CHECK(test, feedback_view_bench_has(view_bench_join("is already ", word_of(kind, status))));
         }
     }
 }
@@ -180,10 +180,10 @@ static void t_withdrawing_from_each_open_status_works_and_each_closed_not(ctest_
         feedback_answered closed = refusal(FEEDBACK_TOOL_WITHDRAW_REQUEST, FEEDBACK_REJECT_CLOSED, number);
         if (requests_is_open(status)) {
             CHECK(test, move(VB_MIRA, number, FEEDBACK_STATUS_WITHDRAWN, NULL) && view_bench_show(&done));
-            CHECK(test, view_bench_starts(view_bench_join(view_bench_join("Withdrawn ", view_bench_id(number)), ".\n")));
+            CHECK(test, feedback_view_bench_starts(view_bench_join(view_bench_join("Withdrawn ", view_bench_id(number)), ".\n")));
         } else {
             CHECK(test, view_bench_show(&closed));
-            CHECK(test, view_bench_has(" it can be edited or withdrawn only while it is open.\n"));
+            CHECK(test, feedback_view_bench_has(" it can be edited or withdrawn only while it is open.\n"));
         }
     }
 }
@@ -208,14 +208,15 @@ static void t_a_note_of_exactly_the_limit_is_stored_and_one_more_byte_is_not(cte
     CHECK(test, opened());
     CHECK(test, move(VB_TEO, 1, FEEDBACK_STATUS_DECLINED, view_bench_repeat("\xD0\xBD", FEEDBACK_NOTE_MAX / 2)));
     CHECK(test, view_bench_show(&get));
-    CHECK(test, view_bench_has(view_bench_join("idea -> declined; note: ", view_bench_join(view_bench_repeat("\xD0\xBD", FEEDBACK_NOTE_MAX / 2), "\n"))));
+    CHECK(test, feedback_view_bench_has(view_bench_join("idea -> declined; note: ",
+            view_bench_join(view_bench_repeat("\xD0\xBD", FEEDBACK_NOTE_MAX / 2), "\n"))));
 }
 
 static void t_a_full_history_refuses_status_changes(ctest_t *test) {
     feedback_answered answered = refusal(FEEDBACK_TOOL_WITHDRAW_REQUEST, FEEDBACK_REJECT_CHANGES_FULL, 1);
     CHECK(test, opened());
     CHECK(test, view_bench_show(&answered));
-    CHECK(test, view_bench_starts("Refused: there is no room for more status changes and edits (4096 in all); nothing was changed. "
+    CHECK(test, feedback_view_bench_starts("Refused: there is no room for more status changes and edits (4096 in all); nothing was changed. "
                                   "Tell the operator.\nR-1 "));
 }
 

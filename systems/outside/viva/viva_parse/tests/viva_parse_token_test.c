@@ -15,12 +15,12 @@ static outcall_answered token_answer(uint16_t status, uint64_t lifetime) {
 }
 
 static bool sent(const outcall_answered *answered, outcall_result *result) {
-    viva_arg arg = bench_arg();
+    viva_arg arg = viva_parse_bench_arg();
     outcall_answered fixed = *answered;
     bench_forget();
     fixed.go_seq = bench_go(VIVA_OP_TOKEN, &arg);
-    if (fixed.go_seq == 0 || bench_answered(&fixed, fx_json("")) != EVTEST_OK) return false;
-    return bench_total() == 1 && bench_result(result);
+    if (fixed.go_seq == 0 || viva_parse_bench_answered(&fixed, fx_json("")) != EVTEST_OK) return false;
+    return viva_parse_bench_total() == 1 && viva_parse_bench_result(result);
 }
 
 static bool token_failure(const outcall_answered *answered, uint8_t outcome, uint8_t answer) {
@@ -45,7 +45,7 @@ static void t_a_captured_token_gives_only_its_lifetime(ctest_t *test) {
     outcall_answered answered = token_answer(200, HOUR);
     outcall_result result;
     viva_done_token expected;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     CHECK(test, sent(&answered, &result));
     memset(&expected, 0, sizeof expected);
     expected.expires_in_s = HOUR;
@@ -58,7 +58,7 @@ static void t_a_captured_token_gives_only_its_lifetime(ctest_t *test) {
 
 static void t_the_lifetime_runs_from_five_minutes_to_a_day(ctest_t *test) {
     outcall_answered answered;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     answered = token_answer(200, VIVA_TOKEN_LIFE_MIN_S);
     CHECK_EQ_U64(test, lifetime_of(&answered), VIVA_TOKEN_LIFE_MIN_S);
     answered = token_answer(200, VIVA_TOKEN_LIFE_MAX_S);
@@ -73,7 +73,7 @@ static void t_the_lifetime_runs_from_five_minutes_to_a_day(ctest_t *test) {
 
 static void t_refused_credentials_are_token_refused(ctest_t *test) {
     outcall_answered answered;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     answered = token_answer(400, 0);
     CHECK(test, token_failure(&answered, OUTCALL_OUTCOME_UNAUTHORIZED, VIVA_ANSWER_TOKEN_REFUSED));
     answered = token_answer(401, HOUR);
@@ -83,7 +83,7 @@ static void t_refused_credentials_are_token_refused(ctest_t *test) {
 static void t_every_other_token_answer_is_malformed(ctest_t *test) {
     static const uint16_t statuses[] = {403, 500, 204, 201};
     outcall_answered answered;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     for (size_t index = 0; index < sizeof statuses / sizeof statuses[0]; index++) {
         answered = token_answer(statuses[index], HOUR);
         CHECK(test, token_failure(&answered, OUTCALL_OUTCOME_BAD_ANSWER, VIVA_ANSWER_MALFORMED));
@@ -98,7 +98,7 @@ static void t_every_other_token_answer_is_malformed(ctest_t *test) {
 
 static void t_a_lifetime_absent_cut_or_refused_is_malformed(ctest_t *test) {
     static const uint8_t states[] = {0, PLAIN_CUT, PLAIN_REFUSED};
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     for (size_t index = 0; index < sizeof states / sizeof states[0]; index++) {
         outcall_answered answered = token_answer(200, HOUR);
         answered.plain_state[0] = states[index];
@@ -109,7 +109,7 @@ static void t_a_lifetime_absent_cut_or_refused_is_malformed(ctest_t *test) {
 static void t_a_limited_token_call_is_limited(ctest_t *test) {
     outcall_answered answered;
     outcall_result result;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     answered = token_answer(429, 0);
     answered.retry_after_s = 30;
     CHECK(test, token_failure(&answered, OUTCALL_OUTCOME_LIMITED, VIVA_ANSWER_HTTP_ERROR));
@@ -120,16 +120,16 @@ static void t_a_limited_token_call_is_limited(ctest_t *test) {
 static void t_the_token_body_never_reaches_a_record(ctest_t *test) {
     static const char secret[] = "eyJ.fake-token_1";
     outcall_answered answered = token_answer(200, HOUR);
-    viva_arg arg = bench_arg();
+    viva_arg arg = viva_parse_bench_arg();
     const unsigned char *record;
     uint32_t length = 0;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     bench_forget();
     answered.go_seq = bench_go(VIVA_OP_TOKEN, &arg);
-    CHECK_EQ_U64(test, bench_answered(&answered, fx_json("{'access_token':'eyJ.fake-token_1','expires_in':3600}")),
+    CHECK_EQ_U64(test, viva_parse_bench_answered(&answered, fx_json("{'access_token':'eyJ.fake-token_1','expires_in':3600}")),
                  EVTEST_OK);
-    CHECK_EQ_U64(test, bench_total(), 1);
-    record = bench_record(VIVA_OUTCALL_RESULT, 0, &length, NULL);
+    CHECK_EQ_U64(test, viva_parse_bench_total(), 1);
+    record = viva_parse_bench_record(VIVA_OUTCALL_RESULT, 0, &length, NULL);
     CHECK(test, record != NULL);
     for (uint32_t place = 0; record != NULL && place + sizeof secret - 1 <= length; place++) {
         CHECK(test, memcmp(record + place, secret, sizeof secret - 1) != 0);
@@ -137,9 +137,9 @@ static void t_the_token_body_never_reaches_a_record(ctest_t *test) {
 }
 
 static void t_a_token_answer_only_counts_for_the_token_call(ctest_t *test) {
-    viva_arg arg = bench_arg();
+    viva_arg arg = viva_parse_bench_arg();
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     parsed = bench_parse(VIVA_OP_WALLETS, &arg, 200, fx_json("{'access_token':'abc','expires_in':3600}"));
     CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, parsed.done.answer, VIVA_ANSWER_MALFORMED);

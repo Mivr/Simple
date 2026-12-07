@@ -25,7 +25,7 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return scratch_area;
 }
 
-void ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
+void people_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
     ev_view view = {.tail = scene->tail, .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
     unsigned char payload[CALL_REQUEST_BYTES];

@@ -61,7 +61,7 @@ static void t_two_transfers_pay_one_invoice_in_parts(ctest_t *test) {
     CHECK_EQ_U64(test, add(2, BOOKS_MEMBER_INVOICE, 1, 60000), WORLD_ACCEPTED);
     CHECK(test, balanced(2) && line_matched(2));
     CHECK_EQ_I64(test, recon_invoice_allocated(world_book(), 1), 100000);
-    CHECK_EQ_U64(test, recon_match_of(world_book(), 2)->month_day, world_day("2026-11-01"));
+    CHECK_EQ_U64(test, recon_match_of(world_book(), 2)->month_day, recon_world_day("2026-11-01"));
 }
 
 static void t_a_fee_inside_the_transfer_and_a_fee_row(ctest_t *test) {
@@ -84,11 +84,11 @@ static void t_a_card_settlement_of_one_night(ctest_t *test) {
     world_setup();
     CHECK_EQ_U64(test, world_line(WORLD_WALLET, "2026-10-04", 91240), 1);
     CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_LINE, 1, 91240), WORLD_ACCEPTED);
-    card.night = world_day("2026-10-03");
+    card.night = recon_world_day("2026-10-03");
     CHECK_EQ_U64(test, world_add(&card), WORLD_ACCEPTED);
     CHECK(test, balanced(1) && line_matched(1));
     CHECK_EQ_U64(test, recon_members_of(world_book(), 1, members, 2), 2);
-    CHECK_EQ_I64(test, members[1]->night, world_day("2026-10-03"));
+    CHECK_EQ_I64(test, members[1]->night, recon_world_day("2026-10-03"));
 }
 
 static void t_transfers_between_own_accounts_and_payouts(ctest_t *test) {
@@ -129,7 +129,7 @@ static void t_an_invoice_paid_through_a_payment_request(ctest_t *test) {
     world_setup();
     CHECK_EQ_U64(test, world_line(WORLD_MAIN, "2026-10-05", -51240), 1);
     CHECK_EQ_U64(test, world_invoice(INVOICES_KIND_INVOICE, 51240, WORLD_EUR), 1);
-    CHECK_EQ_U64(test, world_request(51240, MONEY_BANK_REQUESTED), 1);
+    CHECK_EQ_U64(test, recon_world_request(51240, MONEY_BANK_REQUESTED), 1);
     world_link(1, 1);
     CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_LINE, 1, -51240), WORLD_ACCEPTED);
     CHECK_EQ_U64(test, add(1, BOOKS_MEMBER_REQUEST, 1, 0), WORLD_ACCEPTED);
@@ -163,7 +163,7 @@ static void t_shift_pay_without_a_payroll_document(ctest_t *test) {
     world_setup();
     CHECK_EQ_U64(test, world_cash("2026-10-17", LEDGER_SHARED_OUT, 8000), 1);
     pay.undocumented = BOOKS_UNDOCUMENTED_SHIFT_PAY;
-    pay.night = world_day("2026-10-17");
+    pay.night = recon_world_day("2026-10-17");
     pay.payee = 23;
     CHECK_EQ_U64(test, add(0, BOOKS_MEMBER_CASH, 1, -8000), WORLD_ACCEPTED);
     CHECK_EQ_U64(test, world_add(&pay), WORLD_ACCEPTED);

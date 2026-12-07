@@ -37,16 +37,16 @@ static void check_clean_report(ctest_t *test, const evwire_report *report) {
 }
 
 static void t_demo_builds_in_both_modes(ctest_t *test) {
-    expect_result(test, &demo_application, EVWIRE_STRICT, EVPLAN_OK);
+    expect_result(test, &evplan_demo_application, EVWIRE_STRICT, EVPLAN_OK);
     CHECK(test, box_plan()->built);
     CHECK_EQ_U64(test, evplan_system_count(box_plan()), 2);
     check_clean_report(test, box_report());
-    expect_result(test, &demo_application, EVWIRE_BENCH, EVPLAN_OK);
+    expect_result(test, &evplan_demo_application, EVWIRE_BENCH, EVPLAN_OK);
     CHECK_EQ_I64(test, box_plan()->mode, EVWIRE_BENCH);
 }
 
 static void t_build_refuses_null_arguments(ctest_t *test) {
-    evplan_args args = loose_args(&demo_application);
+    evplan_args args = loose_args(&evplan_demo_application);
     evwire_report report;
     memset(&report, 0x5A, sizeof report);
     CHECK_EQ_I64(test, evplan_build(NULL, &args, &report), EVPLAN_ARG);
@@ -58,10 +58,10 @@ static void t_build_refuses_null_arguments(ctest_t *test) {
 }
 
 static void t_build_refuses_a_null_table_with_a_capacity(ctest_t *test) {
-    evplan_args args = loose_args(&demo_application);
+    evplan_args args = loose_args(&evplan_demo_application);
     args.tables.kinds = NULL;
     CHECK_EQ_I64(test, evplan_build(&loose_plan, &args, NULL), EVPLAN_ARG);
-    args = loose_args(&demo_application);
+    args = loose_args(&evplan_demo_application);
     args.tables.instances = NULL;
     CHECK_EQ_I64(test, evplan_build(&loose_plan, &args, NULL), EVPLAN_ARG);
     args.tables = (evplan_tables){NULL, 0, NULL, 0, NULL, 0};
@@ -69,7 +69,7 @@ static void t_build_refuses_a_null_table_with_a_capacity(ctest_t *test) {
 }
 
 static void t_build_refuses_a_table_that_is_not_8_aligned(ctest_t *test) {
-    evplan_args args = loose_args(&demo_application);
+    evplan_args args = loose_args(&evplan_demo_application);
     CHECK_EQ_I64(test, evplan_build(&loose_plan, &args, NULL), EVPLAN_OK);
     args.tables.refs = skewed.refs;
     CHECK(test, (uintptr_t)skewed.refs % 8 != 0);
@@ -79,16 +79,16 @@ static void t_build_refuses_a_table_that_is_not_8_aligned(ctest_t *test) {
 static void t_build_refuses_each_table_one_short(ctest_t *test) {
     plan_box *box = box_open();
     evplan_counts caps;
-    CHECK(test, evplan_need(&demo_application, &box->need));
+    CHECK(test, evplan_need(&evplan_demo_application, &box->need));
     caps = box->need;
     caps.kinds--;
-    CHECK_EQ_I64(test, box_build_with(&demo_application, EVWIRE_STRICT, &caps), EVPLAN_MEMORY);
+    CHECK_EQ_I64(test, box_build_with(&evplan_demo_application, EVWIRE_STRICT, &caps), EVPLAN_MEMORY);
     caps = box->need;
     caps.refs--;
-    CHECK_EQ_I64(test, box_build_with(&demo_application, EVWIRE_STRICT, &caps), EVPLAN_MEMORY);
+    CHECK_EQ_I64(test, box_build_with(&evplan_demo_application, EVWIRE_STRICT, &caps), EVPLAN_MEMORY);
     caps = box->need;
     caps.instances--;
-    CHECK_EQ_I64(test, box_build_with(&demo_application, EVWIRE_STRICT, &caps), EVPLAN_MEMORY);
+    CHECK_EQ_I64(test, box_build_with(&evplan_demo_application, EVWIRE_STRICT, &caps), EVPLAN_MEMORY);
     CHECK(test, box_tables_untouched());
     check_clean_report(test, box_report());
 }
@@ -112,21 +112,21 @@ static void expect_same_report(ctest_t *test, const ev_application *application,
 }
 
 static void t_build_reports_an_evwire_finding_unchanged(ctest_t *test) {
-    kit_app *kit = kit_demo();
-    kit_module_named(kit, "desk.desk")->handlers[0].least = 4;
+    kit_app *kit = evplan_kit_demo();
+    evplan_kit_module_named(kit, "desk.desk")->handlers[0].least = 4;
     expect_same_report(test, &kit->application, EVWIRE_STRICT);
     CHECK_EQ_I64(test, box_report()->finding, EVWIRE_ENTRY_MISMATCH);
     expect_same_report(test, &kit->application, EVWIRE_BENCH);
 }
 
 static void t_build_reports_an_evreach_finding_unchanged(ctest_t *test) {
-    kit_app *kit = kit_demo();
+    kit_app *kit = evplan_kit_demo();
     kit->routes[0] = kit->routes[3];
     kit->application.route_count = 3;
     expect_same_report(test, &kit->application, EVWIRE_STRICT);
     CHECK_EQ_I64(test, box_report()->finding, EVWIRE_CROSS_WITHOUT_LINK);
-    kit = kit_demo();
-    kit_module_named(kit, "desk.desk")->reads[1].bytes = 8;
+    kit = evplan_kit_demo();
+    evplan_kit_module_named(kit, "desk.desk")->reads[1].bytes = 8;
     expect_same_report(test, &kit->application, EVWIRE_BENCH);
     CHECK_EQ_I64(test, box_report()->finding, EVWIRE_READ_SIZE);
 }
@@ -145,7 +145,7 @@ static void t_result_names_are_stable(ctest_t *test) {
 }
 
 static void t_failed_build_leaves_accessors_empty(ctest_t *test) {
-    kit_app *kit = kit_demo();
+    kit_app *kit = evplan_kit_demo();
     plan_box *box;
     CHECK_EQ_I64(test, box_build(&kit->application, EVWIRE_STRICT), EVPLAN_OK);
     CHECK_EQ_U64(test, evplan_system_count(box_plan()), 2);
@@ -160,10 +160,10 @@ static void t_failed_build_leaves_accessors_empty(ctest_t *test) {
 }
 
 static void t_build_writes_only_what_need_counts(ctest_t *test) {
-    expect_result(test, &demo_application, EVWIRE_STRICT, EVPLAN_OK);
-    expect_result(test, &fleet_application, EVWIRE_STRICT, EVPLAN_OK);
-    expect_result(test, &ledger_application, EVWIRE_STRICT, EVPLAN_OK);
-    expect_result(test, &wide_application, EVWIRE_STRICT, EVPLAN_OK);
+    expect_result(test, &evplan_demo_application, EVWIRE_STRICT, EVPLAN_OK);
+    expect_result(test, &evplan_fleet_application, EVWIRE_STRICT, EVPLAN_OK);
+    expect_result(test, &evplan_ledger_application, EVWIRE_STRICT, EVPLAN_OK);
+    expect_result(test, &evplan_wide_application, EVWIRE_STRICT, EVPLAN_OK);
     expect_result(test, &chain_application, EVWIRE_BENCH, EVPLAN_OK);
     expect_result(test, &chain_application, EVWIRE_STRICT, EVPLAN_WIRING);
 }

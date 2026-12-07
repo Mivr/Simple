@@ -12,7 +12,7 @@ static unsigned char g_buf[512];
 
 /* An open connection (fd K_FD) with the connect events cleared from the log. */
 static void start_open(ctest_t *t) {
-    kit_reset();
+    posix_net_kit_reset();
     CHECK(t, pnet_init(&P, &k_sys, &k_token));
     CHECK_EQ_I64(t, pnet_connect(&P, kit_str("h"), 80, PORTS_NO_DEADLINE), PNET_OK);
     K.nev = 0;
@@ -20,7 +20,7 @@ static void start_open(ctest_t *t) {
 }
 
 static void start_closed(ctest_t *t) {
-    kit_reset();
+    posix_net_kit_reset();
     CHECK(t, pnet_init(&P, &k_sys, &k_token));
 }
 
@@ -87,7 +87,7 @@ static void t_eagain_loops_until_the_buffer_has_room(ctest_t *t) {
     KIT_SET(send, -EAGAIN, -EAGAIN, -EAGAIN, INT64_MAX);
     CHECK_EQ_I64(t, pnet_send(&P, DATA, DLEN, K_T0 + 100u), PNET_OK);
     KIT_SEQ(t, K_SEND, K_NOW, K_POLL, K_SEND, K_NOW, K_POLL, K_SEND, K_NOW, K_POLL, K_SEND);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 0);
     CHECK_EQ_MEM(t, K.sent, K.nsent, DATA, DLEN);
 }
 
@@ -99,7 +99,7 @@ static void t_send_poll_timeout_leaves_the_connection_open(ctest_t *t) {
     KIT_SEQ(t, K_SEND, K_NOW, K_POLL);
     CHECK_EQ_U64(t, K.t, K_T0 + 80u);
     CHECK(t, pnet_is_open(&P));
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 0);
 }
 
 static void t_send_with_a_passed_deadline_is_one_attempt(ctest_t *t) {
@@ -145,9 +145,9 @@ static void t_send_errors_are_net_and_do_not_close(ctest_t *t) {
     KIT_SET(send, 2, -ECONNRESET);
     CHECK_EQ_I64(t, pnet_send(&P, DATA, DLEN, K_T0 + 90u), PNET_E_NET);
     KIT_SEQ(t, K_SEND, K_NOW, K_POLL, K_SEND);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 0);
     CHECK_EQ_I64(t, pnet_close(&P), PNET_OK);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 1);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 1);
 }
 
 static void t_send_wait_failures(ctest_t *t) {
@@ -202,8 +202,8 @@ static void t_peer_close_is_a_distinct_result(ctest_t *t) {
     n = 99;
     CHECK_EQ_I64(t, pnet_recv(&P, g_buf, 16, &n, PORTS_NO_DEADLINE), PNET_PEER_CLOSED); /* asks the seam again */
     CHECK_EQ_U64(t, n, 0);
-    CHECK_EQ_U64(t, kit_count(K_RECV), 2);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_RECV), 2);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 0);
 }
 
 static void t_recv_eagain_waits_for_readability_then_reads(ctest_t *t) {
@@ -275,7 +275,7 @@ static void t_recv_errors_are_net_and_leave_outputs_alone(ctest_t *t) {
     KIT_SEQ(t, K_RECV);
     CHECK_EQ_U64(t, n, 99);
     CHECK(t, pnet_is_open(&P));
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 0);
 }
 
 static void t_recv_wait_failures(ctest_t *t) {
@@ -330,7 +330,7 @@ static void t_drain_never_waits_and_never_reads_the_clock(ctest_t *t) {
     size_t r = 0;
     KIT_SET(recv, 3, -EAGAIN);
     CHECK_EQ_I64(t, pnet_drain(&P, 50, &r), PNET_OK);
-    CHECK_EQ_U64(t, kit_count(K_POLL) + kit_count(K_NOW) + kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_POLL) + posix_net_kit_count(K_NOW) + posix_net_kit_count(K_CLOSE), 0);
 }
 
 static void t_drain_asks_for_at_most_the_chunk_and_never_past_max(ctest_t *t) {
@@ -394,7 +394,7 @@ static void t_drain_peer_close_and_errors_report_the_count(ctest_t *t) {
     KIT_SET(recv, 4, -ECONNRESET);
     CHECK_EQ_I64(t, pnet_drain(&P, 100, &r), PNET_E_NET);
     CHECK_EQ_U64(t, r, 4);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 0);
     CHECK(t, pnet_is_open(&P));
 }
 

@@ -83,7 +83,7 @@ bool scene_close_month(const char *month_first) {
     memset(&closed, 0, sizeof closed);
     closed.month_day = scene_day(month_first);
     closed.person = SCENE_PERSON;
-    return closed.month_day != 0 && scene_fold(BOOKS_MONTHEND_CLOSED, &closed, sizeof closed);
+    return closed.month_day != 0 && planner_scene_fold(BOOKS_MONTHEND_CLOSED, &closed, sizeof closed);
 }
 
 bool scene_void(uint8_t what, uint32_t target, uint8_t reason) {
@@ -93,7 +93,7 @@ bool scene_void(uint8_t what, uint32_t target, uint8_t reason) {
     voided.what = what;
     voided.reason = reason;
     voided.person = SCENE_PERSON;
-    return scene_fold(BOOKS_BANKBOOK_VOIDED, &voided, sizeof voided);
+    return planner_scene_fold(BOOKS_BANKBOOK_VOIDED, &voided, sizeof voided);
 }
 
 static bool scene_member_fold(uint32_t match, uint8_t kind, uint32_t ref, int64_t cents) {
@@ -107,7 +107,7 @@ static bool scene_member_fold(uint32_t match, uint8_t kind, uint32_t ref, int64_
     member.reason = kind == BOOKS_MEMBER_REASON ? (uint8_t)ref : 0u;
     member.person = SCENE_PERSON;
     member.amount_cents = cents;
-    return scene_fold(BOOKS_RECON_MEMBER_ADDED, &member, sizeof member);
+    return planner_scene_fold(BOOKS_RECON_MEMBER_ADDED, &member, sizeof member);
 }
 
 uint32_t scene_settle(uint32_t line, uint8_t reason) {
@@ -129,7 +129,7 @@ static bool scene_fee_fold(uint32_t match, int32_t night) {
     member.night = night;
     member.person = SCENE_PERSON;
     member.amount_cents = 1;
-    return scene_fold(BOOKS_RECON_MEMBER_ADDED, &member, sizeof member);
+    return planner_scene_fold(BOOKS_RECON_MEMBER_ADDED, &member, sizeof member);
 }
 
 bool scene_hold(uint32_t line, uint32_t matches, uint32_t reasons) {

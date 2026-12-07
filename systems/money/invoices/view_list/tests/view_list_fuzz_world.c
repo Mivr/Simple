@@ -14,7 +14,7 @@ static const int32_t days[] = {0, 20770, 20775, 20780, 20788, 20790, 20800, 1095
 static const int32_t cents[] = {0, 1, 4530, 10000, 5000, 195, -1250, 100, INT32_MIN, INT32_MAX, 99999999, -99999999};
 static const uint16_t currencies[] = {978, 978, 978, 975, 840, 999, 0, 1000, 65535};
 
-uint64_t fuzz_next(fuzz_random *random) {
+uint64_t view_list_fuzz_next(fuzz_random *random) {
     uint64_t mixed = (random->state += 0x9E3779B97F4A7C15u);
     mixed = (mixed ^ (mixed >> 30)) * 0xBF58476D1CE4E5B9u;
     mixed = (mixed ^ (mixed >> 27)) * 0x94D049BB133111EBu;
@@ -22,7 +22,7 @@ uint64_t fuzz_next(fuzz_random *random) {
 }
 
 uint32_t fuzz_below(fuzz_random *random, uint32_t limit) {
-    return limit == 0 ? 0u : (uint32_t)(fuzz_next(random) % limit);
+    return limit == 0 ? 0u : (uint32_t)(view_list_fuzz_next(random) % limit);
 }
 
 uint32_t fuzz_skewed(fuzz_random *random, uint32_t rare, uint32_t wide, uint32_t narrow) {
@@ -72,7 +72,7 @@ static void raw_numbers(fuzz_random *random, money_invoices_record *record) {
     record->vat_cents = cents[fuzz_below(random, sizeof cents / sizeof cents[0])];
     record->gross_cents = cents[fuzz_below(random, sizeof cents / sizeof cents[0])];
     record->currency = currencies[fuzz_below(random, sizeof currencies / sizeof currencies[0])];
-    record->size = (uint32_t)fuzz_next(random);
+    record->size = (uint32_t)view_list_fuzz_next(random);
     record->seen_utc = pick_time(random);
     record->modified_utc = pick_time(random);
     record->decided_utc = pick_time(random);
@@ -103,7 +103,7 @@ static void raw_record(fuzz_random *random, uint32_t index, uint32_t *pool_used)
     raw_codes(random, record, vlb_invoices()->n_ibans);
     for (size_t slot = 0; slot < MONEY_INVOICES_SLOTS; slot++) record->text[slot] = put_text(random, pool_used);
     for (size_t position = 0; position < sizeof record->checksum; position++) {
-        record->checksum[position] = fuzz_below(random, 4) == 0 ? (uint8_t)fuzz_next(random) : (uint8_t)(index % 3u);
+        record->checksum[position] = fuzz_below(random, 4) == 0 ? (uint8_t)view_list_fuzz_next(random) : (uint8_t)(index % 3u);
     }
 }
 

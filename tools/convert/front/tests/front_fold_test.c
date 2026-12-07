@@ -11,8 +11,8 @@
 static const alerts_list *folded(ctest_t *test) {
     convert_report report;
     const alerts_list *list;
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
-    list = kit_state(CLUB_FRONT, "notify.list");
+    CHECK_EQ_I64(test, convert_front_kit_convert(&report), CONVERT_OK);
+    list = convert_front_kit_state(CLUB_FRONT, "notify.list");
     CHECK(test, list != NULL);
     return list;
 }
@@ -28,7 +28,7 @@ static void t_opened_records_take_the_old_numbers_and_fields(ctest_t *test) {
     build_opened second = build_opened_of(BUILD_MONEY_KIND, 2);
     const alerts_list *list;
     const alerts_record *record;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_front_kit_reset());
     second.amount = 12345;
     build_log_opened(0, &first);
     build_log_opened(0, &second);
@@ -51,7 +51,7 @@ static void t_done_marks_the_record_with_person_time_and_note(ctest_t *test) {
     build_opened spec = build_opened_of(BUILD_MONEY_KIND, 1);
     const alerts_list *list;
     const alerts_record *record;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_front_kit_reset());
     build_log_opened(0, &spec);
     build_log_done(0, 1, 12, BUILD_NOW + 900);
     build_log_note(0, 1, "paid by hand");
@@ -70,7 +70,7 @@ static void t_done_marks_the_record_with_person_time_and_note(ctest_t *test) {
 static void t_the_note_text_reads_back_whole(ctest_t *test) {
     build_opened spec = build_opened_of(BUILD_MONEY_KIND, 1);
     const alerts_list *list;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_front_kit_reset());
     build_log_opened(0, &spec);
     build_log_done(0, 1, 12, BUILD_NOW + 900);
     build_log_note(0, 1, "paid by hand");
@@ -83,7 +83,7 @@ static void t_the_note_text_reads_back_whole(ctest_t *test) {
 static void t_a_repeated_pair_and_a_second_done_are_ignored_as_before(ctest_t *test) {
     build_opened spec = build_opened_of(BUILD_MONEY_KIND, 1);
     const alerts_list *list;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_front_kit_reset());
     build_log_opened(0, &spec);
     build_log_opened(0, &spec);
     build_log_done(0, 1, 0, BUILD_NOW + 10);
@@ -98,7 +98,7 @@ static void t_a_repeated_pair_and_a_second_done_are_ignored_as_before(ctest_t *t
 static void t_refusals_are_counted_and_change_nothing_else(ctest_t *test) {
     build_opened spec = build_opened_of(BUILD_MONEY_KIND, 1);
     const alerts_list *list;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_front_kit_reset());
     build_log_opened(0, &spec);
     build_log_rejected(0, 1, OLD_NOTIFY_MARK_DONE, NOTIFY_REJECT_NOTES_FULL);
     build_log_rejected(0, 1, OLD_NOTIFY_PUT_NOTE, NOTIFY_REJECT_NOT_DONE);
@@ -113,7 +113,7 @@ static void t_refusals_are_counted_and_change_nothing_else(ctest_t *test) {
 static void t_the_time_is_the_old_stamp_in_seconds(ctest_t *test) {
     build_opened spec = build_opened_of(BUILD_MONEY_KIND, 1);
     const alerts_list *list;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_front_kit_reset());
     spec.raised = 4102444800;
     build_log_opened(0, &spec);
     list = folded(test);

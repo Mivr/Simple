@@ -7,7 +7,7 @@
 #include "tools/convert/venue/tests/venue_feedback_kit.h"
 
 static void start(ctest_t *test) {
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     fb_use();
 }
 
@@ -27,14 +27,14 @@ static void t_status_set_carries_its_note_and_time(ctest_t *test) {
     index = kit_find(FEEDBACK_STATUS_SET, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, event.request, 1);
     CHECK_EQ_U64(test, event.changer, FB_AUTHOR);
     CHECK_EQ_U64(test, event.status, FEEDBACK_STATUS_ACCEPTED);
     CHECK_EQ_U64(test, event.from_status, FEEDBACK_STATUS_NEW);
     CHECK_EQ_U64(test, event.note_bytes, 4);
-    CHECK_EQ_MEM(test, kit_records[index].copy + sizeof event, 4, "Soon", 4);
-    CHECK_EQ_I64(test, kit_records[index].head.time_us, (int64_t)(FB_NOW + 30) * 1000000);
+    CHECK_EQ_MEM(test, convert_venue_kit_records[index].copy + sizeof event, 4, "Soon", 4);
+    CHECK_EQ_I64(test, convert_venue_kit_records[index].head.time_us, (int64_t)(FB_NOW + 30) * 1000000);
     CHECK_EQ_U64(test, fb_book()->request[0].status, FEEDBACK_STATUS_ACCEPTED);
 }
 
@@ -49,14 +49,14 @@ static void t_commented_joins_its_text(ctest_t *test) {
     index = kit_find(FEEDBACK_COMMENTED, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, event.comment, 1);
     CHECK_EQ_U64(test, event.request, 1);
     CHECK_EQ_U64(test, event.author, FB_AUTHOR + 1);
     CHECK_EQ_U64(test, event.text_bytes, 11);
     CHECK_EQ_U64(test, event.missing, 0);
-    CHECK_EQ_MEM(test, kit_records[index].copy + sizeof event, 11, "Nice idea!!", 11);
-    CHECK_EQ_I64(test, kit_records[index].head.time_us, (int64_t)(FB_NOW + 20) * 1000000);
+    CHECK_EQ_MEM(test, convert_venue_kit_records[index].copy + sizeof event, 11, "Nice idea!!", 11);
+    CHECK_EQ_I64(test, convert_venue_kit_records[index].head.time_us, (int64_t)(FB_NOW + 20) * 1000000);
     CHECK_EQ_U64(test, fb_book()->n_comments, 1);
 }
 
@@ -73,7 +73,7 @@ static void t_a_cut_comment_maps_to_missing(ctest_t *test) {
     index = kit_find(FEEDBACK_COMMENTED, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, event.missing, 1);
     CHECK_EQ_U64(test, event.text_bytes, TEXTPARTS_PART_BYTES);
     CHECK(test, !requests_comment_complete(&fb_book()->comment[0]));
@@ -89,7 +89,7 @@ static void t_rejected_maps_its_command(ctest_t *test) {
         int index = kit_find(FEEDBACK_REJECTED, number == 0 ? 0 : 1 + kit_find(FEEDBACK_REJECTED, 0) + number - 1);
         CHECK(test, index >= 0);
         if (index < 0) return;
-        memcpy(&event, kit_records[index].copy, sizeof event);
+        memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
         CHECK_EQ_U64(test, event.command, 1 + (uint32_t)number);
         CHECK_EQ_U64(test, event.subject, FB_AUTHOR);
         CHECK_EQ_U64(test, event.reason, 6);
@@ -113,7 +113,7 @@ static void t_a_rejection_waits_behind_its_request(ctest_t *test) {
     rejected = kit_find(FEEDBACK_REJECTED, 0);
     CHECK(test, opened >= 0 && rejected > opened);
     if (opened < 0) return;
-    memcpy(&event, kit_records[opened].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[opened].copy, sizeof event);
     CHECK_EQ_U64(test, event.title_bytes, 5);
     CHECK_EQ_U64(test, event.body_bytes, 4);
     CHECK_EQ_U64(test, event.missing, 0);

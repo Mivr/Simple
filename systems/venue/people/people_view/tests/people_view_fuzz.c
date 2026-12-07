@@ -191,7 +191,7 @@ static void model_text(model *out, const fuzz_case *current, const venue_people_
 }
 
 static void start_state(const uint8_t *data) {
-    require(view_bench_open());
+    require(people_view_bench_open());
     for (uint32_t index = 0; index < PERSONS; index++) {
         const uint8_t *chunk = data + 24 + index * 4u;
         view_bench_person(index + 1u, pool[chunk[0] % TEXT_POOL], pool[chunk[1] % TEXT_POOL], (chunk[2] & 1u) != 0u);
@@ -203,7 +203,7 @@ static void start_state(const uint8_t *data) {
 static void start_case(fuzz_case *current, const uint8_t *data, size_t size) {
     size_t rest = size - HEADER_BYTES;
     memset(current, 0, sizeof *current);
-    current->answered = view_bench_answered(data[0] % 6u, data[1], persons[data[2] % (sizeof persons / sizeof persons[0])]);
+    current->answered = people_view_bench_answered(data[0] % 6u, data[1], persons[data[2] % (sizeof persons / sizeof persons[0])]);
     if ((data[3] & 7u) == 0u) current->answered.call.ticket.tool = data[4];
     current->answered.holder = persons[data[5] % (sizeof persons / sizeof persons[0])];
     current->answered.reason = data[6];
@@ -240,11 +240,11 @@ static void check_kit(const fuzz_case *current) {
     const unsigned char *payload = NULL;
     evtest_rc result = view_bench_deliver_bytes(&current->answered, current->tail, current->tail_bytes);
     if (current->reserved_set) {
-        require(result == EVTEST_INVALID && evtest_output_count(view_bench_get()) == 0u);
+        require(result == EVTEST_INVALID && evtest_output_count(people_view_bench_get()) == 0u);
         return;
     }
-    require(result == EVTEST_OK && evtest_output_count(view_bench_get()) == 1u);
-    require(evtest_output(view_bench_get(), 0, &head, &payload) && head.kind == PEOPLE_CALL_REPLY);
+    require(result == EVTEST_OK && evtest_output_count(people_view_bench_get()) == 1u);
+    require(evtest_output(people_view_bench_get(), 0, &head, &payload) && head.kind == PEOPLE_CALL_REPLY);
     require(reply_agrees(current, payload, head.len));
 }
 

@@ -49,8 +49,8 @@ static void t_requested_carries_the_new_change_and_the_effective_event(ctest_t *
     CHECK_EQ_I64(test, bench_update_request(&(bench_update){.reservation = 1, .fields = RESERVATIONS_CHANGE_PARTY, .party = 4}),
                  EVTEST_OK);
     made = bench_requested(0);
-    bench_event_id(event, 1);
-    bench_id(resv, 1);
+    resv_change_bench_event_id(event, 1);
+    resv_change_bench_id(resv, 1);
     CHECK_EQ_U64(test, made.change, 2);
     CHECK_EQ_MEM(test, made.resv, 16, resv, 16);
     CHECK_EQ_MEM(test, made.event, 16, event, 16);
@@ -96,11 +96,11 @@ static void t_a_booking_id_follows_the_admission_second_and_the_caller(ctest_t *
     CHECK_EQ_I64(test, bench_book_request(&booking), EVTEST_OK);
     memcpy(first, bench_requested(0).resv, 16);
     CHECK(test, bench_open_night());
-    bench_set_time(bench_seconds(BENCH_NOW) + 1000000);
+    resv_change_bench_set_time(resv_change_bench_seconds(BENCH_NOW) + 1000000);
     CHECK_EQ_I64(test, bench_book_request(&booking), EVTEST_OK);
     CHECK(test, memcmp(bench_requested(0).resv, first, 16) != 0);
     CHECK(test, bench_open_night());
-    bench_set_time(bench_seconds(BENCH_NOW) + 999999);
+    resv_change_bench_set_time(resv_change_bench_seconds(BENCH_NOW) + 999999);
     CHECK_EQ_I64(test, bench_book_request(&booking), EVTEST_OK);
     CHECK_EQ_MEM(test, bench_requested(0).resv, 16, first, 16);
 }
@@ -110,10 +110,10 @@ static void t_created_and_updated_take_the_admission_time(ctest_t *test) {
     const resv_record *record;
     uint8_t identity[16];
     CHECK(test, bench_open_night());
-    bench_set_time(bench_seconds(BENCH_NOW + 17));
+    resv_change_bench_set_time(resv_change_bench_seconds(BENCH_NOW + 17));
     CHECK_EQ_I64(test, bench_book_request(&booking), EVTEST_OK);
     memcpy(identity, bench_requested(0).resv, 16);
-    CHECK_EQ_I64(test, bench_apply(1), EVTEST_OK);
+    CHECK_EQ_I64(test, resv_change_bench_apply(1), EVTEST_OK);
     record = bench_mirror_identity(identity);
     CHECK(test, record != NULL);
     CHECK_EQ_I64(test, record->core.created_utc, BENCH_NOW + 17);
@@ -125,23 +125,23 @@ static void t_a_booking_takes_the_admission_time_for_both_stamps(ctest_t *test) 
     reservations_requested made;
     resv_view_row row;
     CHECK(test, bench_open_night());
-    bench_set_time(bench_seconds(BENCH_NOW + 17) + 999999);
+    resv_change_bench_set_time(resv_change_bench_seconds(BENCH_NOW + 17) + 999999);
     CHECK_EQ_I64(test, bench_book_request(&booking), EVTEST_OK);
     made = bench_requested(0);
-    CHECK(test, resv_view(bench_book(), made.resv, &row));
+    CHECK(test, resv_view(resv_change_bench_book(), made.resv, &row));
     CHECK_EQ_I64(test, row.core.created_utc, BENCH_NOW + 17);
     CHECK_EQ_I64(test, row.core.updated_utc, BENCH_NOW + 17);
-    CHECK_EQ_I64(test, bench_book()->entries[0].request.at_utc, BENCH_NOW + 17);
+    CHECK_EQ_I64(test, resv_change_bench_book()->entries[0].request.at_utc, BENCH_NOW + 17);
 }
 
 static void t_a_cancel_stamps_the_admission_time(ctest_t *test) {
     resv_view_row row;
     uint8_t identity[16];
     CHECK(test, bench_open_night());
-    bench_set_time(bench_seconds(BENCH_NOW + 90));
+    resv_change_bench_set_time(resv_change_bench_seconds(BENCH_NOW + 90));
     CHECK_EQ_I64(test, bench_cancel_request(1, "guest called"), EVTEST_OK);
-    bench_id(identity, 1);
-    CHECK(test, resv_view(bench_book(), identity, &row));
+    resv_change_bench_id(identity, 1);
+    CHECK(test, resv_view(resv_change_bench_book(), identity, &row));
     CHECK_EQ_I64(test, row.cancelled_utc, BENCH_NOW + 90);
     CHECK_EQ_U64(test, row.core.status, RESERVATIONS_STATUS_CANCELLED);
 }
@@ -149,11 +149,11 @@ static void t_a_cancel_stamps_the_admission_time(ctest_t *test) {
 static void t_the_answer_names_the_change_and_the_reservation(ctest_t *test) {
     reservations_answered answered;
     reservations_requested made;
-    call_request call = bench_call(RESERVATIONS_TOOL_UPDATE);
+    call_request call = resv_change_bench_call(RESERVATIONS_TOOL_UPDATE);
     CHECK(test, bench_open_night());
     CHECK_EQ_I64(test, bench_update_request(&(bench_update){.reservation = 1, .fields = RESERVATIONS_CHANGE_PARTY, .party = 5}),
                  EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 2);
+    CHECK_EQ_U64(test, resv_change_bench_outputs(), 2);
     made = bench_requested(0);
     answered = bench_answered(1);
     CHECK_EQ_U64(test, answered.outcome, RESERVATIONS_OUTCOME_REQUESTED);
@@ -227,9 +227,9 @@ static void t_a_reinstate_and_an_empty_notes_update_carry_no_text(ctest_t *test)
 static void t_the_outputs_come_in_order_and_the_answer_is_last(ctest_t *test) {
     CHECK(test, bench_open_night());
     CHECK_EQ_I64(test, bench_cancel_request(1, "guest called"), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 2);
-    CHECK_EQ_U64(test, bench_kind(0), RESERVATIONS_REQUESTED);
-    CHECK_EQ_U64(test, bench_kind(1), RESERVATIONS_ANSWERED);
+    CHECK_EQ_U64(test, resv_change_bench_outputs(), 2);
+    CHECK_EQ_U64(test, resv_change_bench_kind(0), RESERVATIONS_REQUESTED);
+    CHECK_EQ_U64(test, resv_change_bench_kind(1), RESERVATIONS_ANSWERED);
     CHECK_EQ_I64(test, bench_reinstate_request(1), EVTEST_OK);
     CHECK_EQ_U64(test, bench_requested(0).kind, RESERVATIONS_KIND_REINSTATE);
     CHECK_EQ_U64(test, bench_requested(0).change, 2);
@@ -239,11 +239,11 @@ static void t_a_requested_change_waits_in_the_book(ctest_t *test) {
     const resv_entry *entry;
     CHECK(test, bench_open_night());
     CHECK_EQ_I64(test, bench_cancel_request(1, "guest called"), EVTEST_OK);
-    entry = resv_entry_of(bench_book(), 1);
+    entry = resv_entry_of(resv_change_bench_book(), 1);
     CHECK(test, entry != NULL);
     CHECK_EQ_U64(test, entry->state, RESV_ENTRY_WAITING);
     CHECK_EQ_U64(test, entry->request.kind, RESERVATIONS_KIND_CANCEL);
-    CHECK_EQ_U64(test, resv_entry_of(bench_book(), 2) == NULL, 1);
+    CHECK_EQ_U64(test, resv_entry_of(resv_change_bench_book(), 2) == NULL, 1);
 }
 
 CTEST_SUITE("resv_change_requested",

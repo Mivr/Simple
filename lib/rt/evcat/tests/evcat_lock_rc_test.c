@@ -59,7 +59,7 @@ typedef struct lock_want {
 
 static void expect(ctest_t *test, const ev_catalog *catalog, size_t len, lock_want want) {
     evcat_lock_report report;
-    CHECK_EQ_I64(test, evcat_lock_check(catalog, kit_text(text), len, &report), want.result);
+    CHECK_EQ_I64(test, evcat_lock_check(catalog, evcat_kit_text(text), len, &report), want.result);
     CHECK_EQ_I64(test, report.result, want.result);
     CHECK_EQ_U64(test, report.line, want.line);
 }
@@ -71,7 +71,7 @@ static lock_want syntax_at(uint32_t line) {
 
 static void expect_report(ctest_t *test, const lock_lines *lines, evcat_lock_rc want, evcat_lock_report *report) {
     size_t len = join(lines);
-    evcat_lock_rc result = evcat_lock_check(&roll_library, kit_text(text), len, report);
+    evcat_lock_rc result = evcat_lock_check(&evcat_roll_library, evcat_kit_text(text), len, report);
     CHECK_EQ_I64(test, result, want);
     CHECK_EQ_I64(test, report->result, want);
 }
@@ -91,12 +91,12 @@ static void t_lock_arg_for_null_catalog_text_or_report(ctest_t *test) {
     evcat_lock_report report;
     CHECK_EQ_I64(test, evcat_lock_check(NULL, roll_lock, roll_lock_len, &report), EVCAT_LOCK_ARG);
     CHECK_EQ_STR(test, report.expected, "");
-    CHECK_EQ_I64(test, evcat_lock_check(&roll_library, NULL, 0, &report), EVCAT_LOCK_ARG);
-    CHECK_EQ_I64(test, evcat_lock_check(&roll_library, roll_lock, roll_lock_len, NULL), EVCAT_LOCK_ARG);
+    CHECK_EQ_I64(test, evcat_lock_check(&evcat_roll_library, NULL, 0, &report), EVCAT_LOCK_ARG);
+    CHECK_EQ_I64(test, evcat_lock_check(&evcat_roll_library, roll_lock, roll_lock_len, NULL), EVCAT_LOCK_ARG);
 }
 
 static void t_lock_syntax_for_catalog_failing_check(ctest_t *test) {
-    kit_catalog *copy = kit_catalog_copy(0, &roll_library);
+    kit_catalog *copy = kit_catalog_copy(0, &evcat_roll_library);
     copy->catalog.name = "Roll";
     expect(test, &copy->catalog, join(&(lock_lines){{"lock 1 Roll library"}, 1}), syntax_at(0));
 }
@@ -104,27 +104,27 @@ static void t_lock_syntax_for_catalog_failing_check(ctest_t *test) {
 static void t_lock_syntax_for_missing_last_newline_or_head(ctest_t *test) {
     lock_lines lines = roll_lines();
     size_t len = join(&lines);
-    expect(test, &roll_library, len - 1, syntax_at(5));
+    expect(test, &evcat_roll_library, len - 1, syntax_at(5));
     drop_line(&lines, 4);
-    expect(test, &roll_library, join(&lines), syntax_at(5));
-    expect(test, &roll_library, 0, syntax_at(1));
+    expect(test, &evcat_roll_library, join(&lines), syntax_at(5));
+    expect(test, &evcat_roll_library, 0, syntax_at(1));
 }
 
 static void t_lock_syntax_for_text_after_head(ctest_t *test) {
     lock_lines lines = roll_lines();
     put_line(&lines, 5, ROLL_HEAD);
-    expect(test, &roll_library, join(&lines), syntax_at(6));
+    expect(test, &evcat_roll_library, join(&lines), syntax_at(6));
     lines = roll_lines();
     put_line(&lines, 5, "");
-    expect(test, &roll_library, join(&lines), syntax_at(6));
+    expect(test, &evcat_roll_library, join(&lines), syntax_at(6));
 }
 
 static void t_lock_syntax_for_index_out_of_sequence(ctest_t *test) {
     lock_lines lines = roll_lines();
     lines.lines[1] = "1 roll.present 991fd5d5d7e8c2538a64043aa4260277f9ed2c8c0e18076e7238834edbfcda83";
-    expect(test, &roll_library, join(&lines), syntax_at(2));
+    expect(test, &evcat_roll_library, join(&lines), syntax_at(2));
     lines.lines[1] = "00 roll.present 991fd5d5d7e8c2538a64043aa4260277f9ed2c8c0e18076e7238834edbfcda83";
-    expect(test, &roll_library, join(&lines), syntax_at(2));
+    expect(test, &evcat_roll_library, join(&lines), syntax_at(2));
 }
 
 static void t_lock_syntax_for_broken_lines(ctest_t *test) {
@@ -141,7 +141,7 @@ static void t_lock_syntax_for_broken_lines(ctest_t *test) {
     for (size_t index = 0; index < sizeof broken / sizeof broken[0]; index++) {
         lock_lines lines = roll_lines();
         lines.lines[1] = broken[index];
-        expect(test, &roll_library, join(&lines), syntax_at(2));
+        expect(test, &evcat_roll_library, join(&lines), syntax_at(2));
     }
 }
 
@@ -152,7 +152,7 @@ static void t_lock_syntax_for_broken_range_and_head_lines(ctest_t *test) {
     for (size_t index = 0; index < sizeof broken / sizeof broken[0]; index++) {
         lock_lines lines = roll_lines();
         lines.lines[2] = broken[index];
-        expect(test, &roll_library, join(&lines), syntax_at(3));
+        expect(test, &evcat_roll_library, join(&lines), syntax_at(3));
     }
 }
 
@@ -163,12 +163,12 @@ static void t_lock_syntax_for_broken_first_line_and_long_line(ctest_t *test) {
     lock_lines lines = roll_lines();
     for (size_t index = 0; index < sizeof broken / sizeof broken[0]; index++) {
         lines.lines[0] = broken[index];
-        expect(test, &roll_library, join(&lines), syntax_at(1));
+        expect(test, &evcat_roll_library, join(&lines), syntax_at(1));
     }
     memset(long_line, 'a', sizeof long_line - 1);
     lines = roll_lines();
     lines.lines[2] = long_line;
-    expect(test, &roll_library, join(&lines), syntax_at(3));
+    expect(test, &evcat_roll_library, join(&lines), syntax_at(3));
 }
 
 static void t_lock_scope_names_the_right_first_line(ctest_t *test) {
@@ -204,7 +204,7 @@ static void t_lock_entry_reordered(ctest_t *test) {
     static const char swapped[] = "lock 1 tally.counts 1\n"
                                   "0 counts.added 4f24554a1848cdacdcfcf3ed3da2e693c142ae5d0ffad3a0a5a30ce851e256f2\n";
     evcat_lock_report report;
-    CHECK_EQ_I64(test, evcat_lock_check(&counts_catalog, kit_text(swapped), kit_len(swapped), &report),
+    CHECK_EQ_I64(test, evcat_lock_check(&evcat_counts_catalog, evcat_kit_text(swapped), kit_len(swapped), &report),
                  EVCAT_LOCK_ENTRY_REORDERED);
     CHECK_EQ_U64(test, report.line, 2);
     CHECK_EQ_U64(test, report.entry, 0);
@@ -264,7 +264,7 @@ static void t_lock_range_missing_before_next_entry(ctest_t *test) {
                                   "range field counter 1 1000\n"
                                   "1 counts.added 4f24554a1848cdacdcfcf3ed3da2e693c142ae5d0ffad3a0a5a30ce851e256f2\n";
     evcat_lock_report report;
-    CHECK_EQ_I64(test, evcat_lock_check(&counts_catalog, kit_text(missing), kit_len(missing), &report),
+    CHECK_EQ_I64(test, evcat_lock_check(&evcat_counts_catalog, evcat_kit_text(missing), kit_len(missing), &report),
                  EVCAT_LOCK_RANGE_CHANGED);
     CHECK_EQ_STR(test, report.expected, "range field amount -1000 1000");
     CHECK_EQ_U64(test, report.line, 4);
@@ -279,7 +279,7 @@ static void t_lock_stale_for_missing_entry(ctest_t *test) {
                                 "range field label_bytes 0 32\n"
                                 "head 1 0000000000000000000000000000000000000000000000000000000000000000\n";
     evcat_lock_report report;
-    CHECK_EQ_I64(test, evcat_lock_check(&kiosk_foreign_catalog, kit_text(stale), kit_len(stale), &report),
+    CHECK_EQ_I64(test, evcat_lock_check(&evcat_kiosk_foreign_catalog, evcat_kit_text(stale), kit_len(stale), &report),
                  EVCAT_LOCK_STALE);
     CHECK_EQ_STR(test, report.expected,
                  "1 counts.added 4f24554a1848cdacdcfcf3ed3da2e693c142ae5d0ffad3a0a5a30ce851e256f2");
@@ -314,10 +314,10 @@ static void t_lock_record_range_lines(ctest_t *test) {
     copy->tail_fields[0].bounded = true;
     copy->tail_fields[0].low = -3;
     copy->tail_fields[0].high = 3;
-    CHECK_EQ_I64(test, evcat_lock_check(&library->catalog, kit_text(probe), kit_len(probe), &report), EVCAT_LOCK_OK);
+    CHECK_EQ_I64(test, evcat_lock_check(&library->catalog, evcat_kit_text(probe), kit_len(probe), &report), EVCAT_LOCK_OK);
     copy->fields[0].bounded = true;
     copy->fields[0].high = 9;
-    CHECK_EQ_I64(test, evcat_lock_check(&library->catalog, kit_text(probe), kit_len(probe), &report),
+    CHECK_EQ_I64(test, evcat_lock_check(&library->catalog, evcat_kit_text(probe), kit_len(probe), &report),
                  EVCAT_LOCK_RANGE_CHANGED);
     CHECK_EQ_STR(test, report.expected, "range field call.scope 0 9");
 }

@@ -9,7 +9,7 @@ static unsigned char first_file[FIXTURE_FILE_BYTES];
 static unsigned char second_file[FIXTURE_FILE_BYTES];
 
 static bool open_quiet(void) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.tick_count = 0;
     return fx_open();
 }
@@ -43,7 +43,7 @@ static void t_only_the_last_driver_waits_and_for_the_least_idle_time(ctest_t *te
 }
 
 static void t_the_wait_ends_at_the_next_tick(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     CHECK(test, fx_open());
     fake_drivers[0].spend_ms = 300;
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
@@ -109,7 +109,7 @@ static void t_starts_is_the_hosts_count_of_starts(ctest_t *test) {
     CHECK(test, open_quiet());
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
     CHECK_EQ_U64(test, fake_drivers[0].turns[0].starts, 1);
-    evhost_close(&fx_host);
+    evhost_close(&loop_fx_host);
     CHECK(test, fx_open());
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
     CHECK_EQ_U64(test, fake_drivers[0].turns[1].starts, 2);
@@ -125,11 +125,11 @@ static void t_inputs_pushed_in_a_turn_are_stepped_in_that_turn(ctest_t *test) {
     CHECK_EQ_U64(test, fixture_tock.asks, 2);
     CHECK_EQ_U64(test, fixture_tock.ask_sum, 44);
     CHECK_EQ_U64(test, fixture_calm.ask_sum, 22);
-    CHECK_EQ_I64(test, evhost_run(&fx_host, NULL), EVHOST_IDLE);
+    CHECK_EQ_I64(test, evhost_run(&loop_fx_host, NULL), EVHOST_IDLE);
 }
 
 static void t_the_loop_runs_the_host_until_idle(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.tick_count = 0;
     fx_settings.group_steps = 1;
     CHECK(test, fx_open());
@@ -138,12 +138,12 @@ static void t_the_loop_runs_the_host_until_idle(ctest_t *test) {
     CHECK_EQ_U64(test, fixture_tock.asks, FIXTURE_INBOX_INPUTS);
     CHECK_EQ_U64(test, fake_count(&fake_drivers[0], TOCK, TOCK_LEFT), FIXTURE_INBOX_INPUTS);
     CHECK_EQ_I64(test, fx_loop.host_rc, EVHOST_IDLE);
-    CHECK_EQ_I64(test, evhost_run(&fx_host, NULL), EVHOST_IDLE);
+    CHECK_EQ_I64(test, evhost_run(&loop_fx_host, NULL), EVHOST_IDLE);
 }
 
 static void t_a_closed_host_stops_the_loop_before_any_driver_turns(ctest_t *test) {
     CHECK(test, open_quiet());
-    evhost_close(&fx_host);
+    evhost_close(&loop_fx_host);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_HOST);
     CHECK_EQ_I64(test, fx_loop.host_rc, EVHOST_NOT_OPEN);
     CHECK(test, fx_loop.stopped);
@@ -158,20 +158,20 @@ static void t_a_host_stop_in_the_run_stops_the_loop(ctest_t *test) {
     CHECK(test, simfs_fault(&fx_fs, &(simfs_fault_t){SIMFS_FAULT_DIE, 1}));
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_HOST);
     CHECK_EQ_I64(test, fx_loop.host_rc, EVHOST_IO);
-    CHECK(test, !evhost_is_open(&fx_host));
+    CHECK(test, !evhost_is_open(&loop_fx_host));
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_HOST);
     CHECK_EQ_U64(test, turn_log_count, 2);
 }
 
 static void scripted_run(ctest_t *test, unsigned char *file, uint64_t *size) {
-    fx_reset();
+    loop_fx_reset();
     CHECK(test, fx_open());
     fake_drivers[0].spend_ms = 130;
     fake_script(&fake_drivers[0], TOCK, ACT_BOTH, 5);
     fake_script(&fake_drivers[1], CALM, ACT_RIGHT, 6);
-    (void)fx_turns(3, 700);
+    (void)loop_fx_turns(3, 700);
     fake_script(&fake_drivers[1], TOCK, ACT_LOST, 7);
-    (void)fx_turns(4, 2600);
+    (void)loop_fx_turns(4, 2600);
     *size = fx_file(file, FIXTURE_FILE_BYTES);
 }
 

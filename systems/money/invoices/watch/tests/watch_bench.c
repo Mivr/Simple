@@ -60,7 +60,7 @@ static const ev_subsystem bench_subsystem = {.name = "invoices", .catalog = &inv
 
 static const ev_kind_ref bench_inputs[] = {{INVOICES_CLOCK_TICK, &clock_tick_entry}};
 
-bool bench_open(void) {
+bool watch_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &bench_subsystem, .foreign = &money_foreign,
                             .shared = bench_shared, .shared_count = 3, .module = "invoices.watch",
                             .area = bench_area, .area_bytes = sizeof bench_area, .system_number = BENCH_SYSTEM};
@@ -77,19 +77,19 @@ evtest_kit *bench_kit(void) {
     return &kit;
 }
 
-void bench_refusing(bool value) {
+void watch_bench_refusing(bool value) {
     refusing = value;
 }
 
-const watch_raises *bench_raises(void) {
+const watch_raises *watch_bench_raises(void) {
     return evtest_state(&kit.bench, "invoices.watch_raises", NULL);
 }
 
-const money_invoices_slice *bench_invoices(void) {
+const money_invoices_slice *watch_bench_invoices(void) {
     return evtest_state(&kit.bench, "money.invoices", NULL);
 }
 
-money_bank_bank *bench_world_bank(void) {
+money_bank_bank *watch_bench_world_bank(void) {
     return &world_bank;
 }
 
@@ -98,12 +98,12 @@ money_ledger_shared_ledger *bench_world_ledger(void) {
 }
 
 money_invoices_slice *bench_world_invoices(void) {
-    const money_invoices_slice *slice = bench_invoices();
+    const money_invoices_slice *slice = watch_bench_invoices();
     if (slice != NULL) memcpy(&world_invoices, slice, sizeof world_invoices);
     return &world_invoices;
 }
 
-evtest_rc bench_preset_bank(void) {
+evtest_rc watch_bench_preset_bank(void) {
     return evtest_kit_preset(&kit, "money.bank", &world_bank, sizeof world_bank);
 }
 
@@ -119,7 +119,7 @@ evtest_rc bench_preset_raises(const watch_raises *raises) {
     return evtest_kit_preset(&kit, "invoices.watch_raises", raises, sizeof *raises);
 }
 
-void bench_put_request(uint32_t request, uint8_t status) {
+void watch_bench_put_request(uint32_t request, uint8_t status) {
     money_bank_request *record = &world_bank.request[request - 1u];
     if (world_bank.n_requests < request) world_bank.n_requests = request;
     memset(record, 0, sizeof *record);

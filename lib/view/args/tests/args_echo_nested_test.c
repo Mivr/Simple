@@ -27,14 +27,14 @@ static const args_keys shifts_positions_keys = {.names = NULL, .count = 0, .echo
                                                 .after = "; the tool takes no arguments"};
 
 static const char *line_answer(const char *json, const char *prefix) {
-    args_reader *reader = kit_open(json);
+    args_reader *reader = args_kit_open(json);
     const json_value_t *lines = NULL;
     if (reader == NULL || !args_known(reader, &books_lines_keys)) return "kit: the top level failed";
     lines = args_value(reader, "lines");
     for (size_t index = 0; index < json_len(lines); index++) {
         if (!args_known_in(reader, json_at(lines, index), &books_line_keys, core_str_from_cstr(prefix))) break;
     }
-    return kit_text();
+    return args_kit_text();
 }
 
 static void t_books_unknown_key_of_a_line_carries_its_prefix(ctest_t *test) {
@@ -58,14 +58,14 @@ static void t_books_prefix_and_key_are_cut_together(ctest_t *test) {
 }
 
 static void t_a_prefix_longer_than_the_joined_limit_is_cut(ctest_t *test) {
-    args_reader *reader = kit_open("{\"x\":1}");
+    args_reader *reader = args_kit_open("{\"x\":1}");
     const char *prefix = kit_repeat("p", 200);
     CHECK(test, !args_known_in(reader, reader->root, &books_line_keys, core_str_from_cstr(prefix)));
-    CHECK_EQ_STR(test, kit_text(), kit_join(kit_join("unknown argument: ", kit_repeat("p", 64)), "."));
+    CHECK_EQ_STR(test, args_kit_text(), kit_join(kit_join("unknown argument: ", kit_repeat("p", 64)), "."));
 }
 
 static void t_known_in_a_value_that_is_not_an_object_passes(ctest_t *test) {
-    args_reader *reader = kit_open("{\"lines\":[1,[\"x\"],\"y\",null]}");
+    args_reader *reader = args_kit_open("{\"lines\":[1,[\"x\"],\"y\",null]}");
     const json_value_t *lines = args_value(reader, "lines");
     for (size_t index = 0; index < json_len(lines); index++) {
         CHECK(test, args_known_in(reader, json_at(lines, index), &books_line_keys, core_str_from_cstr("lines[0].")));

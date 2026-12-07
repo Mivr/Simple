@@ -6,17 +6,17 @@
 enum { FULL_PAGE = 100, ANSWER_AFTER_S = 20, LOST_AFTER_S = 35 };
 
 static bool tick_at(int64_t now_s) {
-    bench_at(now_s);
-    return bench_tick() == EVTEST_OK;
+    menu_bench_at(now_s);
+    return menu_bench_tick() == EVTEST_OK;
 }
 
 static bool sent_go(uint64_t *go_seq) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     uint32_t index;
-    if (!bench_reset_queued() || bench_want(ICASH_OP_ITEMS, &arg) != EVTEST_OK || !tick_at(BENCH_NOW + 1)) return false;
+    if (!menu_bench_reset_queued() || menu_bench_want(ICASH_OP_ITEMS, &arg) != EVTEST_OK || !tick_at(BENCH_NOW + 1)) return false;
     index = bench_find(ICASH_OUTCALL_GO, 0);
     if (index == BENCH_NO_INDEX) return false;
-    *go_seq = bench_record_at(index)->seq;
+    *go_seq = menu_bench_record_at(index)->seq;
     return true;
 }
 
@@ -42,14 +42,14 @@ static void t_the_longest_page_ends_before_the_queue_counts_it_lost(ctest_t *tes
     int64_t ended_s;
     CHECK(test, sent_go(&go_seq));
     CHECK(test, quiet_until(answered_s));
-    bench_at(answered_s);
-    answered = bench_answered(go_seq);
-    CHECK_EQ_U64(test, bench_answer_blob(&answered, bench_page(FULL_PAGE, POS_ITEM_GROUPS)), EVTEST_OK);
+    menu_bench_at(answered_s);
+    answered = menu_bench_answered(go_seq);
+    CHECK_EQ_U64(test, menu_bench_answer_blob(&answered, bench_page(FULL_PAGE, POS_ITEM_GROUPS)), EVTEST_OK);
     ended_s = done_at(answered_s + 1);
     CHECK(test, ended_s > 0);
     CHECK(test, ended_s < BENCH_NOW + 1 + LOST_AFTER_S);
     CHECK_EQ_U64(test, (uint64_t)(ended_s - answered_s), 6);
-    CHECK(test, bench_output(ICASH_OUTCALL_DONE, &done, sizeof done));
+    CHECK(test, menu_bench_output(ICASH_OUTCALL_DONE, &done, sizeof done));
     CHECK_EQ_U64(test, done.outcome, OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_find(ICASH_OUTCALL_DONE, 1), BENCH_NO_INDEX);
 }

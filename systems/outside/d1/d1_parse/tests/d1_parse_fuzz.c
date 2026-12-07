@@ -93,7 +93,7 @@ static bool move_resume(uint8_t selector) {
     if (record == NULL) return false;
     memcpy(&next, record, sizeof next);
     next.offset = (selector & 1u) != 0 ? next.offset - delta : next.offset + delta;
-    require(direct_fold(D1_PARSE_NEXT, &next, sizeof next) != 0);
+    require(d1_parse_direct_fold(D1_PARSE_NEXT, &next, sizeof next) != 0);
     return true;
 }
 
@@ -106,7 +106,7 @@ static bool skip_ahead(void) {
     memcpy(&next, record, sizeof next);
     next.rows = rows;
     next.offset = starts[rows];
-    require(direct_fold(D1_PARSE_NEXT, &next, sizeof next) != 0);
+    require(d1_parse_direct_fold(D1_PARSE_NEXT, &next, sizeof next) != 0);
     return true;
 }
 
@@ -118,7 +118,7 @@ static int adjust(const uint8_t *data) {
 
 static void walk_to_result(void) {
     for (uint32_t tick = 0; tick < TICKS_MOST && !direct_result(NULL); tick++) require(direct_tick());
-    require(direct_count(D1_OUTCALL_RESULT) == 1);
+    require(d1_parse_direct_count(D1_OUTCALL_RESULT) == 1);
 }
 
 static bool is_put(uint32_t index) {
@@ -131,7 +131,7 @@ static bool is_put(uint32_t index) {
 static uint32_t count_puts(uint32_t *head) {
     uint32_t total = 0;
     bool paused = false;
-    for (uint32_t index = 0; index < direct_total(); index++) {
+    for (uint32_t index = 0; index < d1_parse_direct_total(); index++) {
         uint16_t kind = 0;
         uint32_t length = 0;
         (void)direct_at(index, &kind, &length);
@@ -156,7 +156,7 @@ static uint32_t compare_records(int mode) {
     uint32_t total = count_puts(&head);
     if (mode != ADJUST_SKIPPED) head = total;
     require(total <= expected.record_count && (mode != ADJUST_NONE || total == expected.record_count));
-    for (uint32_t index = 0; index < direct_total(); index++) {
+    for (uint32_t index = 0; index < d1_parse_direct_total(); index++) {
         if (!is_put(index)) continue;
         compare_one(index, &expected.records[seen < head ? seen : expected.record_count - total + seen]);
         seen++;
@@ -178,8 +178,8 @@ static void check_moved(const outcall_result *result) {
 }
 
 static void answer_again(void) {
-    uint32_t before = direct_total();
-    require(direct_answer_inline(BENCH_HTTP_OK, fx_text("{}")) && direct_total() == before);
+    uint32_t before = d1_parse_direct_total();
+    require(direct_answer_inline(BENCH_HTTP_OK, fx_text("{}")) && d1_parse_direct_total() == before);
 }
 
 static void model_case(const uint8_t *data, size_t size) {
@@ -189,7 +189,7 @@ static void model_case(const uint8_t *data, size_t size) {
     read_page(data, size);
     model_series(&page, &expected);
     text = page_body();
-    require(direct_open() && direct_go(D1_OP_SERIES, &page.arg) != 0);
+    require(d1_parse_direct_open() && d1_parse_direct_go(D1_OP_SERIES, &page.arg) != 0);
     require(page.blob ? direct_answer_blob(text) : direct_answer_inline(BENCH_HTTP_OK, text));
     mode = adjust(data);
     walk_to_result();

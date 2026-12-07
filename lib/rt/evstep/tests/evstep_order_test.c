@@ -23,7 +23,7 @@ static void t_input_record_bytes_are_pinned(ctest_t *test) {
     static const unsigned char script[3] = {'a', 'b', 'c'};
     unsigned char expected[64];
     probe_go order = {.act = GO_QUIET, .arg = 0x1234, .script_bytes = 3, .reserved = 0};
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     memset(expected, 0, sizeof expected);
     put_le(expected + 4, 64, 4);
     put_le(expected + 8, 1, 2);
@@ -46,7 +46,7 @@ static void t_input_record_bytes_are_pinned(ctest_t *test) {
 
 static void t_routed_input_record_bytes_are_pinned(ctest_t *test) {
     unsigned char expected[72];
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     memset(expected, 0, sizeof expected);
     put_le(expected + 4, 72, 4);
     put_le(expected + 8, 1, 2);
@@ -106,7 +106,7 @@ static uint32_t seen_of(const rawfile_record *record) {
 }
 
 static lab_kit *run_fan(void) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     kit_act(kit, GO_FAN, 3);
     return kit;
 }
@@ -159,7 +159,7 @@ static void t_folds_run_after_handlers_in_seq_order(ctest_t *test) {
 }
 
 static void t_seq_is_given_at_return_in_commit_order(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_second first;
     probe_second second;
     CHECK_EQ_I64(test, kit_act(kit, GO_TWO_RESERVATIONS, 0), EVSTEP_DONE);
@@ -179,7 +179,7 @@ static void check_times(ctest_t *test, const lab_kit *kit, int64_t time_us) {
 }
 
 static void t_every_record_carries_the_input_time(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_go order = {.act = GO_FAN, .arg = 2, .script_bytes = 0, .reserved = 0};
     kit_go(kit, &order, NULL);
     kit->input.head.time_us = INT64_MIN;
@@ -199,7 +199,7 @@ static void t_every_record_carries_the_input_time(ctest_t *test) {
 }
 
 static void t_slots_are_relocated_at_reserve_per_instance(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     echo_ping probe;
     echo_ping mirror;
     kit_started(kit, 3);
@@ -222,14 +222,14 @@ static void t_slots_are_relocated_at_reserve_per_instance(ctest_t *test) {
 static void t_same_input_against_same_states_gives_same_bytes(ctest_t *test) {
     static const unsigned char script[] = {0, 0, 7, 2, 3, 1, 9, 9, 3, 12};
     probe_go order = {.act = GO_SCRIPT, .arg = 0, .script_bytes = sizeof script, .reserved = 0};
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     evstep_result first_result;
     kit_go(kit, &order, script);
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
     CHECK(test, kit->area.used > 64);
     memcpy(first_area, kit->area.bytes, KIT_AREA_BYTES);
     first_result = kit->result;
-    kit = kit_open(&lab_application, EVWIRE_STRICT);
+    kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     kit_go(kit, &order, script);
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
     CHECK_EQ_MEM(test, kit->area.bytes, KIT_AREA_BYTES, first_area, KIT_AREA_BYTES);
@@ -237,7 +237,7 @@ static void t_same_input_against_same_states_gives_same_bytes(ctest_t *test) {
 }
 
 static void t_result_names_the_step(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     kit->area.used = 64;
     CHECK_EQ_I64(test, kit_act(kit, GO_FAN, 1), EVSTEP_DONE);
     CHECK_EQ_U64(test, kit->result.start, 64);

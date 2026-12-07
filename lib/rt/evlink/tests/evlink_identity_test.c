@@ -40,8 +40,8 @@ static void store64(unsigned char *bytes, uint64_t value) {
 }
 
 static evlink_rc reopen_pair_file_with(const ev_application *application) {
-    if (!link_kit_start() || kit_open(&g_host, kit_plan(0, &pair_application)) != EVLINK_OK) return EVLINK_ARG;
-    return kit_open(&g_host, kit_plan(1, application));
+    if (!link_kit_start() || evlink_kit_open(&g_host, kit_plan(0, &evlink_pair_application)) != EVLINK_OK) return EVLINK_ARG;
+    return evlink_kit_open(&g_host, kit_plan(1, application));
 }
 
 static uint32_t pair_body(ctest_t *test) {
@@ -49,8 +49,8 @@ static uint32_t pair_body(ctest_t *test) {
     evlink_args args;
     uint32_t bytes;
     CHECK(test, link_kit_start());
-    plan = kit_plan(0, &pair_application);
-    CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
+    plan = kit_plan(0, &evlink_pair_application);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, plan), EVLINK_OK);
     bytes = evlink_body(&g_host.links, g_body, BODY_CAP);
     args = (evlink_args){plan, &g_host.file, g_windows, KIT_WINDOW_BYTES, false};
     CHECK(test, evlink_init(&g_fresh, &args));
@@ -75,7 +75,7 @@ static void t_file_with_more_systems_than_build_is_systems(ctest_t *test) {
 }
 
 static void t_file_with_another_system_name_is_systems(ctest_t *test) {
-    CHECK_EQ_U64(test, reopen_pair_file_with(&pair_renamed_application), EVLINK_SYSTEMS);
+    CHECK_EQ_U64(test, reopen_pair_file_with(&evlink_pair_renamed_application), EVLINK_SYSTEMS);
 }
 
 static void t_catalog_grown_by_new_build_opens(ctest_t *test) {
@@ -83,7 +83,7 @@ static void t_catalog_grown_by_new_build_opens(ctest_t *test) {
 }
 
 static void t_catalog_forked_by_new_build_is_catalog(ctest_t *test) {
-    CHECK_EQ_U64(test, reopen_pair_file_with(&pair_forked_application), EVLINK_CATALOG);
+    CHECK_EQ_U64(test, reopen_pair_file_with(&evlink_pair_forked_application), EVLINK_CATALOG);
 }
 
 static void t_catalog_removed_by_new_build_is_catalog(ctest_t *test) {
@@ -92,8 +92,8 @@ static void t_catalog_removed_by_new_build_is_catalog(ctest_t *test) {
 
 static void t_catalog_longer_in_file_than_build_is_catalog(ctest_t *test) {
     CHECK(test, link_kit_start());
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_grown_application)), EVLINK_OK);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(1, &pair_application)), EVLINK_CATALOG);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &pair_grown_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &evlink_pair_application)), EVLINK_CATALOG);
 }
 
 static void t_system_added_by_new_build_opens(ctest_t *test) {
@@ -106,7 +106,7 @@ static void t_open_listing_fewer_systems_than_earlier_open_is_systems(ctest_t *t
     evlink_args args;
     uint32_t bytes;
     CHECK(test, link_kit_start());
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_pair_application)), EVLINK_OK);
     solo = kit_plan(1, &solo_application);
     args = (evlink_args){solo, &g_host.file, g_windows, KIT_WINDOW_BYTES, false};
     CHECK(test, evlink_init(&g_fresh, &args));
@@ -117,7 +117,7 @@ static void t_open_listing_fewer_systems_than_earlier_open_is_systems(ctest_t *t
     kit_group_begin(&g_host);
     CHECK(test, kit_group_body(&g_host, RAWFILE_OPEN, g_body, bytes));
     CHECK_EQ_U64(test, kit_group_commit(&g_host), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_application)), EVLINK_SYSTEMS);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_pair_application)), EVLINK_SYSTEMS);
 }
 
 static void t_valid_body_applies_its_positions_routes_and_outlets(ctest_t *test) {

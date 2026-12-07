@@ -17,7 +17,7 @@ static const args_field product_field = {.name = "product_id", .missing = "produ
 static const args_field pay_field = {.name = "pay_cents"};
 
 static const char *update_answer(const char *json) {
-    args_reader *reader = kit_open(json);
+    args_reader *reader = args_kit_open(json);
     uint64_t person = 0;
     core_str_t name = {NULL, 0};
     core_str_t email = {NULL, 0};
@@ -28,7 +28,7 @@ static const char *update_answer(const char *json) {
     name_rc = args_string(reader, &name_field, &name);
     email_rc = args_string(reader, &email_field, &email);
     if (name_rc == ARGS_ABSENT && email_rc == ARGS_ABSENT) args_fail(reader, "give name, email or both");
-    return args_failing(reader) ? kit_text() : "passed";
+    return args_failing(reader) ? args_kit_text() : "passed";
 }
 
 static void t_an_ask_is_a_straight_sequence_and_the_first_failure_answers(ctest_t *test) {
@@ -45,25 +45,25 @@ static void t_an_ask_is_a_straight_sequence_and_the_first_failure_answers(ctest_
 static void t_a_reader_never_writes_when_it_passes(ctest_t *test) {
     CHECK_EQ_STR(test, update_answer("{\"person\":2,\"name\":\"Ana Example\",\"email\":\"ana@example.com\"}"),
                  "passed");
-    CHECK_EQ_STR(test, kit_text(), "");
+    CHECK_EQ_STR(test, args_kit_text(), "");
 }
 
 static void t_presence_gives_either_json_type_to_the_format_reader(ctest_t *test) {
-    args_reader *reader = kit_open("{\"product_id\":\"new-231\"}");
+    args_reader *reader = args_kit_open("{\"product_id\":\"new-231\"}");
     const json_value_t *value = NULL;
     CHECK_EQ_U64(test, args_presence(reader, &product_field, &value), ARGS_GIVEN);
     CHECK_EQ_U64(test, json_type(value), JSON_STRING);
-    reader = kit_open("{\"product_id\":17}");
+    reader = args_kit_open("{\"product_id\":17}");
     CHECK_EQ_U64(test, args_presence(reader, &product_field, &value), ARGS_GIVEN);
     CHECK_EQ_U64(test, json_type(value), JSON_NUMBER);
-    reader = kit_open("{}");
+    reader = args_kit_open("{}");
     CHECK_EQ_U64(test, args_presence(reader, &product_field, &value), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "product_id is required");
+    CHECK_EQ_STR(test, args_kit_text(), "product_id is required");
     CHECK_EQ_U64(test, json_type(value), JSON_NUMBER);
 }
 
 static void t_presence_of_a_null_member_is_given(ctest_t *test) {
-    args_reader *reader = kit_open("{\"pay_cents\":null}");
+    args_reader *reader = args_kit_open("{\"pay_cents\":null}");
     const json_value_t *value = NULL;
     CHECK_EQ_U64(test, args_presence(reader, &pay_field, &value), ARGS_GIVEN);
     CHECK_EQ_U64(test, json_type(value), JSON_NULL);
@@ -71,7 +71,7 @@ static void t_presence_of_a_null_member_is_given(ctest_t *test) {
 }
 
 static void t_presence_optional_and_absent_leaves_the_value(ctest_t *test) {
-    args_reader *reader = kit_open("{\"other\":1}");
+    args_reader *reader = args_kit_open("{\"other\":1}");
     const json_value_t *value = args_value(reader, "other");
     CHECK_EQ_U64(test, args_presence(reader, &pay_field, &value), ARGS_ABSENT);
     CHECK(test, value == args_value(reader, "other"));
@@ -80,47 +80,47 @@ static void t_presence_optional_and_absent_leaves_the_value(ctest_t *test) {
 
 static void t_presence_refuses_missing_parts_and_fails_the_reader(ctest_t *test) {
     static const args_field nameless = {.name = NULL};
-    args_reader *reader = kit_open("{}");
+    args_reader *reader = args_kit_open("{}");
     const json_value_t *value = NULL;
     CHECK_EQ_U64(test, args_presence(reader, NULL, &value), ARGS_FAILED);
     CHECK(test, args_failing(reader));
-    reader = kit_open("{}");
+    reader = args_kit_open("{}");
     CHECK_EQ_U64(test, args_presence(reader, &nameless, &value), ARGS_FAILED);
-    reader = kit_open("{}");
+    reader = args_kit_open("{}");
     CHECK_EQ_U64(test, args_presence(reader, &pay_field, NULL), ARGS_FAILED);
-    reader = kit_open("{}");
+    reader = args_kit_open("{}");
     CHECK_EQ_U64(test, args_bool(reader, &pay_field, NULL), ARGS_FAILED);
     CHECK_EQ_U64(test, args_presence(NULL, &pay_field, &value), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "");
+    CHECK_EQ_STR(test, args_kit_text(), "");
 }
 
 static void t_fail_keeps_the_first_text(ctest_t *test) {
-    args_reader *reader = kit_open("{}");
+    args_reader *reader = args_kit_open("{}");
     args_fail(reader, "give title, body or both");
     args_fail(reader, "second");
     args_fail_named(reader, "title", " is required");
-    CHECK_EQ_STR(test, kit_text(), "give title, body or both");
+    CHECK_EQ_STR(test, args_kit_text(), "give title, body or both");
     args_fail(NULL, "x");
 }
 
 static void t_fail_named_writes_the_name_then_the_rest(ctest_t *test) {
-    args_reader *reader = kit_open("{}");
+    args_reader *reader = args_kit_open("{}");
     args_fail_named(reader, "title", " must not be empty");
     CHECK(test, args_failing(reader));
-    CHECK_EQ_STR(test, kit_text(), "title must not be empty");
-    reader = kit_open("{}");
+    CHECK_EQ_STR(test, args_kit_text(), "title must not be empty");
+    reader = args_kit_open("{}");
     args_fail_named(reader, NULL, NULL);
     CHECK(test, args_failing(reader));
-    CHECK_EQ_STR(test, kit_text(), "");
+    CHECK_EQ_STR(test, args_kit_text(), "");
     args_fail_named(NULL, "a", "b");
 }
 
 static void t_known_after_a_failure_does_nothing(ctest_t *test) {
-    args_reader *reader = kit_open("{\"x\":1}");
+    args_reader *reader = args_kit_open("{\"x\":1}");
     args_fail(reader, "first");
     CHECK(test, !args_known(reader, &update_keys));
     CHECK(test, !args_known(NULL, &update_keys));
-    CHECK_EQ_STR(test, kit_text(), "first");
+    CHECK_EQ_STR(test, args_kit_text(), "first");
 }
 
 static void t_the_first_unknown_key_in_source_order_answers(ctest_t *test) {
@@ -135,7 +135,7 @@ static void t_a_key_table_with_null_names_knows_nothing(ctest_t *test) {
     static const char *const holes[] = {NULL, "person"};
     static const args_keys keys = {.names = holes, .count = 2, .echo = ARGS_ECHO_RAW, .before = "u:", .after = NULL};
     static const args_keys nameless = {.names = NULL, .count = 2, .echo = ARGS_ECHO_RAW, .before = NULL, .after = "!"};
-    args_reader *reader = kit_open("{\"person\":1}");
+    args_reader *reader = args_kit_open("{\"person\":1}");
     CHECK(test, args_known(reader, &keys));
     CHECK_EQ_STR(test, kit_unknown("{\"x\":1}", &keys), "u:x");
     CHECK_EQ_STR(test, kit_unknown("{\"person\":1}", &nameless), "person!");

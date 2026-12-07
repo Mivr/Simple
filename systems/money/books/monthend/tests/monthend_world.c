@@ -47,7 +47,7 @@ static uint8_t copy_text(char *place, size_t capacity, const char *text) {
 world_mark world_confirm(int32_t month_first, uint8_t item, uint8_t action, const char *note) {
     world_mark mark;
     memset(&mark, 0, sizeof mark);
-    mark.request.call = bench_call(WORLD_PERSON);
+    mark.request.call = monthend_bench_call(WORLD_PERSON);
     mark.request.month_day = month_first;
     mark.request.item = item;
     mark.request.action = action;
@@ -85,7 +85,7 @@ world_close world_closing(int32_t month_first) {
 world_reopen world_reopening(int32_t month_first, const char *note) {
     world_reopen reopen;
     memset(&reopen, 0, sizeof reopen);
-    reopen.request.call = bench_call(WORLD_OTHER_PERSON);
+    reopen.request.call = monthend_bench_call(WORLD_OTHER_PERSON);
     reopen.request.month_day = month_first;
     reopen.request.reason_len = copy_text(reopen.request.reason, sizeof reopen.request.reason, note);
     reopen.seconds = world_decided_after(month_first) + WORLD_DAY_S;
@@ -95,7 +95,7 @@ world_reopen world_reopening(int32_t month_first, const char *note) {
 world_class world_class_of(const char *eik, uint8_t class_kind) {
     world_class entry;
     memset(&entry, 0, sizeof entry);
-    entry.request.call = bench_call(WORLD_PERSON);
+    entry.request.call = monthend_bench_call(WORLD_PERSON);
     entry.request.eik_len = copy_text(entry.request.eik, sizeof entry.request.eik, eik);
     entry.request.supplier_class = class_kind;
     entry.seconds = world_decided_after(world_month("2026-10"));

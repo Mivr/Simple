@@ -22,7 +22,7 @@ static void raw(model_writer *writer, const char *bytes, size_t len) {
     request->len += len;
 }
 
-void model_text(model_writer *writer, const char *value) { raw(writer, value, strlen(value)); }
+void icash_request_model_text(model_writer *writer, const char *value) { raw(writer, value, strlen(value)); }
 
 static bool unreserved(unsigned char byte) {
     if ((byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9')) return true;
@@ -60,16 +60,16 @@ void model_number(model_writer *writer, uint64_t value, bool negative) {
 }
 
 void model_field_text(model_writer *writer, const char *name, const char *value, size_t len) {
-    model_text(writer, "&");
-    model_text(writer, name);
-    model_text(writer, "=");
+    icash_request_model_text(writer, "&");
+    icash_request_model_text(writer, name);
+    icash_request_model_text(writer, "=");
     encoded(writer, value, len);
 }
 
 void model_field_number(model_writer *writer, const char *name, uint64_t value) {
-    model_text(writer, "&");
-    model_text(writer, name);
-    model_text(writer, "=");
+    icash_request_model_text(writer, "&");
+    icash_request_model_text(writer, name);
+    icash_request_model_text(writer, "=");
     model_number(writer, value, false);
 }
 
@@ -88,13 +88,13 @@ static void signature(model_writer *writer, int64_t nonce) {
         out[2 * place] = hex[tag[place] >> 4];
         out[2 * place + 1] = hex[tag[place] & 15];
     }
-    model_text(writer, "api_key=k3y&nonce=");
-    model_text(writer, nonce_text);
-    model_text(writer, "&signature=");
+    icash_request_model_text(writer, "api_key=k3y&nonce=");
+    icash_request_model_text(writer, nonce_text);
+    icash_request_model_text(writer, "&signature=");
     raw(writer, out, sizeof out);
 }
 
-bool model_local(int64_t utc, char out[LOCAL_BYTES]) {
+bool icash_request_model_local(int64_t utc, char out[LOCAL_BYTES]) {
     int32_t day;
     int64_t second;
     if (utc <= 0 || utc >= (int64_t)LAST_DAY * DAY_S) return false;
@@ -120,7 +120,7 @@ static bool next_nonce(int64_t last, int64_t now, int64_t *nonce) {
     return true;
 }
 
-bool model_build(const model_session *model, const outside_money_money *money, const outcall_go *outgoing,
+bool icash_request_model_build(const model_session *model, const outside_money_money *money, const outcall_go *outgoing,
                  model_request *request) {
     model_writer writer = {.request = request};
     icash_arg arg;
@@ -133,9 +133,9 @@ bool model_build(const model_session *model, const outside_money_money *money, c
     request->capture = outgoing->operation == 0;
     signature(&writer, nonce);
     if (outgoing->operation == 0) {
-        model_text(&writer, "&WareHouseID=4711&UserID=27");
+        icash_request_model_text(&writer, "&WareHouseID=4711&UserID=27");
         return !writer.overflow;
     }
-    model_text(&writer, "&ses=0a1b2c3d4e5f60718293a4b5c6d7e8f9");
+    icash_request_model_text(&writer, "&ses=0a1b2c3d4e5f60718293a4b5c6d7e8f9");
     return model_fields(&writer, money, outgoing->operation, &arg) && !writer.overflow;
 }

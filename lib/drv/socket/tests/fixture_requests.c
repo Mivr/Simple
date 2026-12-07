@@ -21,7 +21,7 @@ uint32_t kit_request_body(const char *body, uint32_t body_len, char *into, uint3
     return core_buf_overflow(&request) ? 0 : (uint32_t)core_buf_len(&request);
 }
 
-uint32_t kit_request(char plan, uint32_t size, char *into, uint32_t room) {
+uint32_t socket_kit_request(char plan, uint32_t size, char *into, uint32_t room) {
     char body[1 + PLAN_DIGITS];
     body[0] = plan;
     for (uint32_t digit = 0; digit < PLAN_DIGITS; digit++) {
@@ -39,8 +39,8 @@ net_conn *kit_client(uint64_t at_ms, const char *bytes, uint32_t len) {
 
 net_conn *kit_client_plan(char plan, uint32_t size) {
     char request[256];
-    uint32_t len = kit_request(plan, size, request, sizeof request);
-    return kit_client(kit_now(), request, len);
+    uint32_t len = socket_kit_request(plan, size, request, sizeof request);
+    return kit_client(socket_kit_now(), request, len);
 }
 
 uint64_t kit_conn_of(uint32_t counter) {

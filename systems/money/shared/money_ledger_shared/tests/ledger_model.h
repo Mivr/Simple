@@ -99,7 +99,7 @@ void model_count_fact(model *held, const model_input *input, const money_ledger_
 void model_rejected_fact(model *held);
 bool model_fact(model *held, uint16_t kind, const model_input *whole);
 
-int32_t model_line_night(const model *held, uint16_t line);
-int64_t model_signed(const model_entry *entry);
+int32_t ledger_shared_model_line_night(const model *held, uint16_t line);
+int64_t ledger_shared_model_signed(const model_entry *entry);
 
 #endif

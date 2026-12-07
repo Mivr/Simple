@@ -67,7 +67,7 @@ static uint32_t mirror_pass(void) {
     total += note_outputs();
     for (unsigned index = 0; index < EVENTS_OUTSIDE; index++) {
         total += mirror_one_event(index, index == 0 ? NULL : previous);
-        bench_id(previous, event_numbers[index]);
+        cal_bench_id(previous, event_numbers[index]);
     }
     return total + issue_gap(CALENDAR_DROP_EVENT_GAP, previous, NULL);
 }
@@ -75,7 +75,7 @@ static uint32_t mirror_pass(void) {
 static bool plant_stale_records(void) {
     static const unsigned stale[] = {1, 3, 5, 7};
     logged = 0;
-    if (!bench_open()) return false;
+    if (!cal_bench_open()) return false;
     for (size_t index = 0; index < sizeof stale / sizeof stale[0]; index++) {
         if (!bench_seed_text(CALENDAR_EVENT_NAMED, stale[index], "Gone Outside")) return false;
         if (!bench_seed_series(stale[index] * 10 + 5, "Gone Series")) return false;
@@ -84,10 +84,10 @@ static bool plant_stale_records(void) {
 }
 
 static bool replay_log(unsigned times) {
-    if (!bench_open()) return false;
+    if (!cal_bench_open()) return false;
     for (unsigned round = 0; round < times; round++) {
         for (size_t index = 0; index < logged; index++) {
-            if (!bench_fold_stored(fact_log[index].kind, fact_log[index].bytes, fact_log[index].length)) return false;
+            if (!cal_bench_fold_stored(fact_log[index].kind, fact_log[index].bytes, fact_log[index].length)) return false;
         }
     }
     return true;
@@ -115,7 +115,7 @@ static void t_a_second_identical_pass_appends_no_fact(ctest_t *test) {
 
 static void t_the_facts_of_a_pass_replay_into_the_same_bytes(ctest_t *test) {
     logged = 0;
-    CHECK(test, bench_open());
+    CHECK(test, cal_bench_open());
     CHECK(test, mirror_pass() > 0);
     memcpy(&live_copy, bench_calendar(), sizeof live_copy);
     CHECK(test, replay_log(1));
@@ -124,7 +124,7 @@ static void t_the_facts_of_a_pass_replay_into_the_same_bytes(ctest_t *test) {
 
 static void t_the_facts_of_a_pass_applied_twice_equal_once(ctest_t *test) {
     logged = 0;
-    CHECK(test, bench_open());
+    CHECK(test, cal_bench_open());
     CHECK(test, mirror_pass() > 0);
     memcpy(&live_copy, bench_calendar(), sizeof live_copy);
     CHECK(test, replay_log(2));

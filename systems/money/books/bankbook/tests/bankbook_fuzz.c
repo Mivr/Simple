@@ -21,8 +21,8 @@ static void run_op(const fuzz_op *step) {
     case 2:
     case 3: fuzz_statement(&model, step); break;
     case 4:
-    case 5: fuzz_lines(&model, step); break;
-    case 6: fuzz_month(&model, step); break;
+    case 5: bankbook_fuzz_lines(&model, step); break;
+    case 6: bankbook_fuzz_month(&model, step); break;
     default: fuzz_void(&model, step); break;
     }
     fuzz_same_counts(&model);
@@ -38,8 +38,8 @@ static size_t op_bytes(const uint8_t *bytes, size_t left) {
 
 static void run_all(const uint8_t *data, size_t size) {
     size_t offset = HEADER_BYTES;
-    model_reset(&model);
-    fuzz_stored(&model, data[0]);
+    bankbook_model_reset(&model);
+    bankbook_fuzz_stored(&model, data[0]);
     fuzz_same_counts(&model);
     for (uint32_t done = 0; done < FUZZ_OPS_MAX && offset < size; done++) {
         fuzz_op step = {.bytes = data + offset, .count = op_bytes(data + offset, size - offset)};
@@ -55,13 +55,13 @@ static bool through_kit(const uint8_t *data) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     runs_seen++;
     if (size < HEADER_BYTES) return 0;
-    fuzz_require(bench_open_direct());
+    bankbook_fuzz_require(bankbook_bench_open_direct());
     run_all(data, size);
     if (!through_kit(data)) return 0;
     kit_runs++;
     memcpy(&direct_copy, bench_book(), sizeof direct_copy);
-    fuzz_require(bench_open());
+    bankbook_fuzz_require(bankbook_bench_open());
     run_all(data, size);
-    fuzz_require(memcmp(&direct_copy, bench_book(), sizeof direct_copy) == 0);
+    bankbook_fuzz_require(memcmp(&direct_copy, bench_book(), sizeof direct_copy) == 0);
     return 0;
 }

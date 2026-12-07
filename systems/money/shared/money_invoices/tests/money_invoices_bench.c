@@ -14,7 +14,7 @@ const char bench_number[] = "0000004711";
 const char bench_eik[] = "204123454";
 const char bench_eik_other[] = "175032867";
 const char bench_vat_no[] = "BG204123454";
-const char bench_iban[] = "BG31XMPL96611012345678";
+const char money_invoices_bench_iban[] = "BG31XMPL96611012345678";
 const char bench_iban_other[] = "BG70XMPL96611087654321";
 const char bench_bic[] = "XMPLBGSF";
 const char bench_path[] = "Inbox/2026-06/invoice-4711.pdf";
@@ -87,7 +87,7 @@ static const ev_kind_ref bench_inputs[] = {
     {INVOICES_REJECTED, &invoices_rejected_entry},
 };
 
-bool bench_open(void) {
+bool money_invoices_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &bench_subsystem, .shared = bench_shared,
                             .shared_count = 1, .module = "invoices.refuser", .area = bench_area,
                             .area_bytes = sizeof bench_area, .system_number = BENCH_SYSTEM};
@@ -100,7 +100,7 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *money_invoices_bench_kit(void) {
     return &kit;
 }
 
@@ -112,19 +112,19 @@ money_invoices_slice *bench_slice_to_change(void) {
     return &bench_state.invoices;
 }
 
-void bench_refusing(bool value) {
+void money_invoices_bench_refusing(bool value) {
     refusing = value;
 }
 
-bool bench_refold(void) {
+bool money_invoices_bench_refold(void) {
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-bool bench_preset(const money_invoices_slice *state) {
+bool money_invoices_bench_preset(const money_invoices_slice *state) {
     return evtest_kit_preset(&kit, "money.invoices", state, sizeof *state) == EVTEST_OK;
 }
 
-void bench_time(int64_t seconds) {
+void money_invoices_bench_time(int64_t seconds) {
     bench_seconds = seconds;
     bench_unknown = false;
 }
@@ -209,7 +209,7 @@ bench_tail bench_tail_of(const char *first, const char *second, const char *thir
 }
 
 bench_words bench_words_all(void) {
-    bench_words words = {bench_supplier, bench_number, bench_vat_no, NULL, bench_eik, bench_bic, bench_iban};
+    bench_words words = {bench_supplier, bench_number, bench_vat_no, NULL, bench_eik, bench_bic, money_invoices_bench_iban};
     return words;
 }
 
@@ -354,7 +354,7 @@ evtest_rc bench_correct(const invoices_corrected *correction, const bench_words 
     return bench_fold_tail(INVOICES_CORRECTED, &worded, sizeof worded, &tail);
 }
 
-evtest_rc bench_outcome(uint32_t invoice, uint8_t outcome, const char *note) {
+evtest_rc money_invoices_bench_outcome(uint32_t invoice, uint8_t outcome, const char *note) {
     invoices_reading_set reading;
     bench_words words = bench_words_none();
     memset(&reading, 0, sizeof reading);
@@ -364,7 +364,7 @@ evtest_rc bench_outcome(uint32_t invoice, uint8_t outcome, const char *note) {
     return bench_read(&reading, &words);
 }
 
-evtest_rc bench_mark(uint32_t invoice, const char *note) {
+evtest_rc money_invoices_bench_mark(uint32_t invoice, const char *note) {
     invoices_marked marked = bench_marked(invoice, note);
     bench_tail tail = bench_tail_of(note, NULL, NULL, NULL);
     return bench_fold_tail(INVOICES_MARKED, &marked, sizeof marked, &tail);
@@ -377,7 +377,7 @@ evtest_rc bench_pay(uint32_t invoice, uint8_t paid_by, uint32_t reference, const
     return bench_fold_tail(INVOICES_PAYMENT_SET, &payment, sizeof payment, &tail);
 }
 
-evtest_rc bench_text(uint32_t invoice, uint8_t field, const char *text) {
+evtest_rc money_invoices_bench_text(uint32_t invoice, uint8_t field, const char *text) {
     invoices_text_set made = bench_text_set(invoice, field, text);
     bench_tail tail = bench_tail_of(text, NULL, NULL, NULL);
     return bench_fold_tail(INVOICES_TEXT_SET, &made, sizeof made, &tail);
@@ -428,7 +428,7 @@ uint32_t bench_logged(void) {
     return bench_log_count;
 }
 
-void bench_replay_into(money_invoices_slice *state) {
+void money_invoices_bench_replay_into(money_invoices_slice *state) {
     const ev_selector *selector = &money_invoices_module.selectors[0];
     for (uint32_t fact = 0; fact < bench_log_count; fact++) {
         ev_head head = {.len = bench_log[fact].length, .kind = bench_log[fact].kind, .time_us = bench_log[fact].time_us};

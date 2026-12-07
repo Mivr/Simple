@@ -20,7 +20,7 @@ static ports_kfs_t files(void) {
 }
 
 static void start(void) {
-    fx_reset();
+    dump_old_fx_reset();
     simfs_init(&g_sim, g_store, simfs_storage_bytes(FILES, DATA), FILES, DATA);
 }
 
@@ -53,7 +53,7 @@ static void t_an_empty_log_dumps_initial_states(ctest_t *test) {
     CHECK(test, fx_write_log(files()));
     CHECK_EQ_I64(test, run(), DUMP_OLD_OK);
     CHECK_EQ_U64(test, g_report.events, 0);
-    CHECK_EQ_U64(test, fx_line_count(), 3 + SYNC_LINES);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 3 + SYNC_LINES);
     CHECK_EQ_STR(test, fx_line(0), "calendar.counts events=0 series=0 rejected=0");
     CHECK_EQ_STR(test, fx_line(1), "people.counts people=0 rejected=0");
     CHECK_EQ_U64(test, fx_count("reservations.counts records=0 last_change=0 dropped=0 rejected=0 "), 1);
@@ -69,8 +69,8 @@ static void t_one_line_per_record(ctest_t *test) {
     CHECK_EQ_U64(test, fx_count("calendar.event "), 2);
     CHECK_EQ_U64(test, fx_count("people.person "), 2);
     CHECK_EQ_U64(test, fx_count("reservations.record "), 2);
-    CHECK_EQ_U64(test, fx_line_count(), 2 + 1 + 2 + 1 + 2 + 1 + SYNC_LINES);
-    CHECK_EQ_U64(test, g_report.lines, fx_line_count());
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 2 + 1 + 2 + 1 + 2 + 1 + SYNC_LINES);
+    CHECK_EQ_U64(test, g_report.lines, dump_old_fx_line_count());
     CHECK(test, fx_has("calendar.counts events=2 series=0 rejected=0"));
     CHECK(test, fx_has("people.counts people=2 rejected=0"));
 }
@@ -81,10 +81,10 @@ static void t_a_log_dump_equals_the_dump_of_the_folded_facts(ctest_t *test) {
     three_kinds_of_facts();
     CHECK(test, fx_write_log(files()));
     CHECK_EQ_I64(test, run(), DUMP_OLD_OK);
-    lines = fx_line_count();
+    lines = dump_old_fx_line_count();
     memset(&g_report, 0, sizeof g_report);
     CHECK_EQ_I64(test, dump_old_print(fx_writer(), &g_report), DUMP_OLD_OK);
-    CHECK_EQ_U64(test, fx_line_count(), 2 * lines);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 2 * lines);
     for (size_t index = 0; index < lines; index++) CHECK_EQ_STR(test, fx_line(index), fx_line(lines + index));
 }
 
@@ -103,7 +103,7 @@ static void t_sync_slices_are_initial(ctest_t *test) {
 static void t_a_sync_slice_that_is_not_initial_stops_the_dump(ctest_t *test) {
     dump_old_writer *writer;
     for (size_t row = 0; row < FX_SYNC_ROWS; row++) {
-        fx_reset();
+        dump_old_fx_reset();
         fx_dirty_sync(row);
         writer = fx_writer();
         memset(&g_report, 0, sizeof g_report);
@@ -114,7 +114,7 @@ static void t_a_sync_slice_that_is_not_initial_stops_the_dump(ctest_t *test) {
 }
 
 static void t_a_missing_sync_slice_stops_the_dump(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_forget_slice(CLUB_SLICE_VIVA);
     memset(&g_report, 0, sizeof g_report);
     CHECK_EQ_I64(test, dump_old_print(fx_writer(), &g_report), DUMP_OLD_SLICE);
@@ -155,7 +155,7 @@ static void t_a_missing_log_is_refused_and_not_created(ctest_t *test) {
     directory = files();
     CHECK_EQ_I64(test, run(), DUMP_OLD_OPEN);
     CHECK_EQ_I64(test, g_report.files, PORTS_KFS_E_NOT_FOUND);
-    CHECK_EQ_U64(test, fx_line_count(), 0);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 0);
     CHECK_EQ_I64(test, directory.ops->read_at(directory.ctx, app_log_name(), 0, NULL, 0, &size), PORTS_KFS_E_NOT_FOUND);
 }
 
@@ -171,7 +171,7 @@ static void t_a_corrupt_record_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, directory.ops->replace(directory.ctx, app_log_name(), g_before, size, 0600), PORTS_KFS_OK);
     CHECK_EQ_I64(test, run(), DUMP_OLD_OPEN);
     CHECK_EQ_I64(test, g_report.log, DLOG_CORRUPT);
-    CHECK_EQ_U64(test, fx_line_count(), 0);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 0);
 }
 
 static dump_old_config valid_config(void) {
@@ -208,7 +208,7 @@ static void t_too_little_memory_is_refused_by_the_hub(ctest_t *test) {
     config.memory_bytes = dump_old_memory_bytes() - 64u;
     CHECK_EQ_I64(test, dump_old_run(&config, &g_report), DUMP_OLD_OPEN);
     CHECK_EQ_I64(test, g_report.hub, HUB_E_MEMORY);
-    CHECK_EQ_U64(test, fx_line_count(), 0);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 0);
 }
 
 static void t_the_memory_the_old_hub_needs_fits_the_constant(ctest_t *test) {
@@ -222,7 +222,7 @@ static void t_a_refusing_sink_stops_the_run(ctest_t *test) {
     CHECK(test, fx_write_log(files()));
     fx_refuse_after(2);
     CHECK_EQ_I64(test, run(), DUMP_OLD_SINK);
-    CHECK_EQ_U64(test, fx_line_count(), 2);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 2);
     CHECK_EQ_STR(test, g_report.printer, "calendar");
 }
 

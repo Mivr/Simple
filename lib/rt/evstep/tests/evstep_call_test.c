@@ -20,7 +20,7 @@ static evstep_call_args call_of(lab_kit *kit, uint16_t act, uint16_t arg) {
 }
 
 static void t_call_runs_one_handler_without_cascade_or_folds(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     evstep_call_args call = call_of(kit, GO_FAN, 2);
     kit->area.used = 64;
     CHECK_EQ_I64(test, evstep_call(&kit->engine, &call, &kit->area, &kit->result), EVSTEP_DONE);
@@ -40,7 +40,7 @@ static void t_call_runs_one_handler_without_cascade_or_folds(ctest_t *test) {
 }
 
 static void t_call_refusal_discards_the_outputs(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     evstep_call_args call = call_of(kit, GO_TOO_MANY, 0);
     CHECK_EQ_I64(test, evstep_call(&kit->engine, &call, &kit->area, &kit->result), EVSTEP_REFUSED);
     CHECK_EQ_U64(test, kit->area.used, 0);
@@ -55,7 +55,7 @@ static void t_call_refusal_discards_the_outputs(ctest_t *test) {
 }
 
 static void t_call_checks_state_like_a_step(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     evstep_call_args call = call_of(kit, GO_CHANGE_STATE, 0);
     CHECK_EQ_I64(test, evstep_call(&kit->engine, &call, &kit->area, &kit->result), EVSTEP_REFUSED);
     CHECK_EQ_I64(test, kit->result.reason, EV_REFUSED_STATE_CHANGED);
@@ -66,7 +66,7 @@ static void t_call_checks_state_like_a_step(ctest_t *test) {
 }
 
 static void t_call_of_an_instance_that_does_not_handle_the_kind_is_refused(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     evstep_call_args call = call_of(kit, GO_DECLARED, 0);
     call.instance = WATCH_INSTANCE;
     CHECK_EQ_I64(test, evstep_call(&kit->engine, &call, &kit->area, &kit->result), EVSTEP_ARG);
@@ -82,7 +82,7 @@ static void t_call_of_an_instance_that_does_not_handle_the_kind_is_refused(ctest
 }
 
 static void t_call_with_a_bad_payload_or_no_room_writes_nothing(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     evstep_call_args call = call_of(kit, GO_DECLARED, 0);
     call.head.len = sizeof(probe_go) - 1u;
     CHECK_EQ_I64(test, evstep_call(&kit->engine, &call, &kit->area, &kit->result), EVSTEP_INVALID);
@@ -96,7 +96,7 @@ static void t_call_with_a_bad_payload_or_no_room_writes_nothing(ctest_t *test) {
 }
 
 static void t_fold_folds_every_fold_reference_of_the_kind(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_second second = {.index = 3, .seen = 0, .reserved = 0};
     desk_note note = {.value = 8};
     ev_head head = {.len = sizeof second, .kind = PROBE_SECOND, .reserved = 0, .seq = 7, .cause = 0, .time_us = 0};
@@ -111,7 +111,7 @@ static void t_fold_folds_every_fold_reference_of_the_kind(ctest_t *test) {
 }
 
 static void t_fold_ignores_what_it_cannot_fold(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_second second = {.index = 3, .seen = 0, .reserved = 0};
     ev_head head = {.len = sizeof second, .kind = LAB_PROBE_BASE + 70u, .reserved = 0, .seq = 7, .cause = 0,
                     .time_us = 0};

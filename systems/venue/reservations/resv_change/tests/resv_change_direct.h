@@ -26,6 +26,6 @@ typedef struct direct_call {
     bool without_state;
 } direct_call;
 
-void direct_run(const direct_call *call, direct_sink *sink);
+void resv_change_direct_run(const direct_call *call, direct_sink *sink);
 
 #endif

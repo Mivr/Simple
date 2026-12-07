@@ -163,7 +163,7 @@ bool bench_cal_set(const calendar_event_set *core) {
     return folded(OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, core, sizeof *core);
 }
 
-bool bench_cal_event(uint8_t tag, int64_t start_utc, int64_t end_utc, uint8_t status) {
+bool icash_sync_bench_cal_event(uint8_t tag, int64_t start_utc, int64_t end_utc, uint8_t status) {
     calendar_event_set core = bench_cal_core(tag, start_utc, end_utc, status);
     return bench_cal_set(&core);
 }

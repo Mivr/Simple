@@ -39,7 +39,7 @@ void generated_log(uint64_t seed, bool every_kind) {
         bytes[1] &= SHAPED_MASK;
     }
     kit_log_reset();
-    fuzz_generate(input, sizeof input);
+    convert_money_fuzz_generate(input, sizeof input);
 }
 
 static bool night_of(const unsigned char *record, int32_t *night) {
