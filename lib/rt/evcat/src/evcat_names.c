@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -34,29 +35,35 @@ size_t evcat_name_bytes(const char *name) {
     return bytes;
 }
 
-static bool word_start(char letter) {
-    return letter >= 'a' && letter <= 'z';
-}
+enum { NAME_BAD, NAME_LOWER, NAME_REST, NAME_DOT };
 
-static bool word_rest(char letter) {
-    return word_start(letter) || (letter >= '0' && letter <= '9') || letter == '_';
-}
+static const uint8_t NAME_CLASS[UCHAR_MAX + 1] = {
+    ['.'] = NAME_DOT,   ['_'] = NAME_REST,  ['0'] = NAME_REST,  ['1'] = NAME_REST,  ['2'] = NAME_REST,  ['3'] = NAME_REST,
+    ['4'] = NAME_REST,  ['5'] = NAME_REST,  ['6'] = NAME_REST,  ['7'] = NAME_REST,  ['8'] = NAME_REST,  ['9'] = NAME_REST,
+    ['a'] = NAME_LOWER, ['b'] = NAME_LOWER, ['c'] = NAME_LOWER, ['d'] = NAME_LOWER, ['e'] = NAME_LOWER, ['f'] = NAME_LOWER,
+    ['g'] = NAME_LOWER, ['h'] = NAME_LOWER, ['i'] = NAME_LOWER, ['j'] = NAME_LOWER, ['k'] = NAME_LOWER, ['l'] = NAME_LOWER,
+    ['m'] = NAME_LOWER, ['n'] = NAME_LOWER, ['o'] = NAME_LOWER, ['p'] = NAME_LOWER, ['q'] = NAME_LOWER, ['r'] = NAME_LOWER,
+    ['s'] = NAME_LOWER, ['t'] = NAME_LOWER, ['u'] = NAME_LOWER, ['v'] = NAME_LOWER, ['w'] = NAME_LOWER, ['x'] = NAME_LOWER,
+    ['y'] = NAME_LOWER, ['z'] = NAME_LOWER,
+};
 
-static bool name_letter_fits(const char *name, size_t position) {
-    if (position == 0 || name[position - 1] == '.') return word_start(name[position]);
-    if (name[position] == '.') return true;
-    return word_rest(name[position]);
+static bool class_follows(uint8_t before, uint8_t now) {
+    return before == NAME_DOT ? now == NAME_LOWER : now != NAME_BAD;
 }
 
 uint32_t evcat_name_words(const char *name) {
-    size_t bytes = evcat_name_bytes(name);
+    size_t position = 0;
     uint32_t words = 1;
-    if (bytes == 0 || bytes > EV_MAX_NAME_BYTES || name[bytes - 1] == '.') return 0;
-    for (size_t position = 0; position < bytes; position++) {
-        if (!name_letter_fits(name, position)) return 0;
-        if (name[position] == '.') words++;
+    uint8_t before = NAME_DOT;
+    if (name == NULL) return 0;
+    while (name[position] != '\0') {
+        uint8_t now = NAME_CLASS[(unsigned char)name[position]];
+        if (position >= EV_MAX_NAME_BYTES || !class_follows(before, now)) return 0;
+        words += now == NAME_DOT;
+        before = now;
+        position++;
     }
-    return words;
+    return position == 0 || before == NAME_DOT ? 0 : words;
 }
 
 size_t evcat_first_word_bytes(const char *name) {
@@ -67,7 +74,6 @@ size_t evcat_first_word_bytes(const char *name) {
 }
 
 bool evcat_same_name(const char *left, const char *right) {
-    size_t bytes = evcat_name_bytes(left);
-    if (left == NULL || right == NULL || bytes != evcat_name_bytes(right)) return false;
-    return memcmp(left, right, bytes) == 0;
+    if (left == NULL || right == NULL || left[0] != right[0]) return false;
+    return strncmp(left, right, EV_MAX_NAME_BYTES + 1u) == 0;
 }

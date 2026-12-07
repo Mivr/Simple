@@ -44,9 +44,9 @@ static size_t first_word_bytes(const char *name) {
 }
 
 bool evwire_same_name(const char *left, const char *right) {
-    size_t bytes = evwire_name_bytes(left);
-    if (left == NULL || right == NULL || bytes > EV_MAX_NAME_BYTES || bytes != evwire_name_bytes(right)) return false;
-    return memcmp(left, right, bytes) == 0;
+    if (left == NULL || right == NULL || left[0] != right[0]) return false;
+    if (strncmp(left, right, EV_MAX_NAME_BYTES + 1u) != 0) return false;
+    return evwire_name_bytes(left) <= EV_MAX_NAME_BYTES;
 }
 
 bool evwire_prefix_is(const char *name, const char *word) {
