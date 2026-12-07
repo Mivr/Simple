@@ -1,0 +1,33 @@
+case tools-and-initialize
+at 1796119200
+# closetool_table/the_toolset_is_monthend_with_eleven_tools_in_contract_order adapted: one family tool of eleven actions, compared byte for byte by the listing check
+tools/list token:caller01
+# expect {"name":"monthend","title":"Month end"
+# expect - status (get_month_status): A month's checklist and whether it can close.
+# expect - reopen (reopen_month): Reopen a closed month, with a reason.
+# closetool_table/every_schema_is_a_closed_object_without_action adapted: one family tool of eleven actions, compared byte for byte by the listing check
+tools/list token:caller02
+# expect "required":["action"],"additionalProperties":false}
+# closetool_table/shared_properties_have_one_sub_schema adapted: one family tool of eleven actions, compared byte for byte by the listing check
+tools/list token:caller03
+# expect "month":{"type":"string","minLength":7,"maxLength":7,"description":"status, confirm, devices, submit_fiscal_report, fiscal, pnl, export, close, reopen: YYYY-MM. Default: previous month (devices: last three)."}
+# expect "device":{"type":"string","minLength":1,"maxLength":16
+# expect "kind":{"type":"string","enum":["payments","vat"]
+# closetool_table/the_merged_family_schema_lists_and_runs adapted: one family tool of eleven actions, compared byte for byte by the listing check
+initialize token:caller01
+tools/list token:caller04
+call token:caller01 monthend.devices {}
+# expect - close (close_month): Close a ready month, storing its figures. Arguments: month (required).
+# expect Devices: #.
+# closetool_export/a_long_part_comes_in_pages unreachable: needs more rows than one page holds in a world of hundreds of records
+# closetool_status/a_missing_month_end_slice_is_an_error unreachable: calls the tool function without the month-end slice
+# closetool_table/a_missing_month_end_store_is_not_available_to_every_tool unreachable: calls the tool functions without the month-end store
+# closetool_table/a_tool_without_an_answer_buffer_fails unreachable: calls the tool function without an answer buffer
+# closetool_table/bind_needs_a_context_an_environment_and_a_caller unreachable: calls the toolset function bind directly
+# closetool_close/close_and_reopen_report_rejections_and_lost_submits unreachable: needs a fake submit that forges a rejection or stays silent
+# closetool_class/refusals_and_lost_submits unreachable: needs a fake submit that forges a rejection or stays silent
+# closetool_confirm/rejections_and_lost_submits unreachable: needs a fake submit that forges a rejection or stays silent
+# closetool_slices/without_fiscal_its_steps_are_unknown unreachable: needs a hub without the fiscal slice
+# closetool_slices/without_invoices_or_bank_books unreachable: needs a hub without the invoices or bank book slices
+initialize -
+call token:caller01 monthend.status {}

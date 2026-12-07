@@ -1,0 +1,112 @@
+== close-and-export-ledger transcript
+case close-and-export-ledger
+1 0 Month 2026-10: open, not ready (6 steps open).\n1 statements: open (target 2026-11-03). No bank account is registered for 2026-10; use books.set_account.\n2 fiscal: open (target 2026-11-08). No fiscal device is registered for 2026-10; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: open (target 2026-11-09). No bank account is registered for 2026-10; use books.set_account.\n5 cash: done.\n6 shifts: open (target 2026-11-05). No shift with a person is recorded for 2026-10; use shifts.assign.\n7 paper_invoices_scanned: open (target 2026-11-05). Confirm when every paper invoice of 2026-10 is scanned.\n8 undocumented_reviewed: open (target 2026-11-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+2 1 Refused: 2026-10 is not ready: statements, fiscal, bank_matched, shifts, paper_invoices_scanned, undocumented_reviewed. Nothing changed.\n
+3 0 Waived statements of 2026-10: no bank in use.\n1 statements: waived. Waived by Caller 01 on 2026-12-08: no bank in use.\n
+4 0 Waived fiscal of 2026-10: no devices.\n2 fiscal: waived. Waived by Caller 01 on 2026-12-08: no devices.\n
+5 0 Waived shifts of 2026-10: checked by hand.\n6 shifts: waived. Waived by Caller 01 on 2026-12-08: checked by hand.\n
+6 0 Waived bank_matched of 2026-10: nothing to match.\n4 bank_matched: waived. Waived by Caller 01 on 2026-12-08: nothing to match.\n
+7 0 Waived cash of 2026-10: counted on paper.\n5 cash: done. Waived by Caller 01 on 2026-12-08: counted on paper.\n
+8 0 Confirmed paper_invoices_scanned of 2026-10.\n7 paper_invoices_scanned: done (confirmed by Caller 01 on 2026-12-08).\n
+9 0 Confirmed undocumented_reviewed of 2026-10.\n8 undocumented_reviewed: done (confirmed by Caller 01 on 2026-12-08).\n
+10 1 Refused: 2026-10 is not closed; package_sent is confirmed after closing. Nothing changed.\n
+11 0 Month 2026-10: open, ready to close.\n1 statements: waived. Waived by Caller 01 on 2026-12-08: no bank in use.\n2 fiscal: waived. Waived by Caller 01 on 2026-12-08: no devices.\n3 invoices: done.\n4 bank_matched: waived. Waived by Caller 01 on 2026-12-08: nothing to match.\n5 cash: done. Waived by Caller 01 on 2026-12-08: counted on paper.\n6 shifts: waived. Waived by Caller 01 on 2026-12-08: checked by hand.\n7 paper_invoices_scanned: done (confirmed by Caller 01 on 2026-12-08).\n8 undocumented_reviewed: done (confirmed by Caller 01 on 2026-12-08).\n9 package_sent: after closing.\n
+12 0 Closed 2026-10.\nFigures stored: bank net 0.00 EUR; cash net 0.00 EUR; invoices 0.00 EUR; receipts 0.00 EUR; fiscal 0.00 EUR; undocumented 0.00 EUR; shift pay 0.00 EUR.\nBuild the package with the pack program, send it, then confirm package_sent.\n
+13 1 Refused: 2026-10 is already closed; nothing changed.\n
+14 0 Confirmed package_sent of 2026-10.\n9 package_sent: open (target 2026-11-10). Build the package with the pack program, send it, then confirm.\n
+15 0 Unchanged.\n9 package_sent: open (target 2026-11-10). Build the package with the pack program, send it, then confirm.\n
+16 1 Refused: 2026-10 is closed; only package_sent can be confirmed. Nothing changed.\n
+17 0 Package 2026-10\nClosed 2026-12-08 12:00 by Caller 01 (close 1).\nFigures: bank net 0.00 EUR; cash net 0.00 EUR; invoices 0.00 EUR; receipts 0.00 EUR; fiscal 0.00 EUR.\nPart files: 0 files.\nPart bank_lines: 0 lines, in 0.00 EUR, out 0.00 EUR, all matched.\nPart fiscal: 0 rows.\nPart purchases: 0 invoices, gross 0.00 EUR.\nPart cash: 0 entries, 0 counts, cash without documents 0.00 EUR.\nWaived: statements by Caller 01 on 2026-12-08: no bank in use.\nWaived: fiscal by Caller 01 on 2026-12-08: no devices.\nWaived: shifts by Caller 01 on 2026-12-08: checked by hand.\nWaived: bank_matched by Caller 01 on 2026-12-08: nothing to match.\nWaived: cash by Caller 01 on 2026-12-08: counted on paper.\nIn transit: none.\nStaff schedule and hours: labour export.\n
+18 0 part;file_id;drive_id;source_path;target_name\n
+19 0 account;booked;value;amount;balance_after;name;party_account;reference;bank_ref;kind;rows;match;explained_by\n
+20 0 register;device;vendor;serial;kind;source;currency;first_z;last_z;z_count;group_a;group_b;group_v;group_g;rate_a;rate_b;rate_v;rate_g;vat;cash;card;other;total;storno;receipts_cash;receipts_card;receipts_other;receipts_tips;receipts_refunds\n
+21 0 invoice_id;target_name;number;issue_date;tax_date;due_date;supplier;eik;vat_number;kind;net;vat;gross;currency;gross_eur;paid_by;paid_ref;class\n
+22 0 night;direction;amount;kind;category;counterparty;document\nnight;count;counted;book;difference\n;;0.00;;;cash without documents;\n
+23 0 night;direction;amount;kind;category;counterparty;document\n
+24 0 night;direction;amount;kind;category;counterparty;document\n
+25 1 part: give manifest, files, bank_lines, fiscal, purchases or cash.\n
+26 1 part: required.\n
+27 0 Profit and loss 2026-10 (closed on 2026-12-08).\n                                   accounting      real\nSales net of VAT                         0.00      0.00\nResult                                   0.00      0.00\n
+28 0 Month 2026-10: closed on 2026-12-08 12:00 by Caller 01.\n1 statements: waived. Waived by Caller 01 on 2026-12-08: no bank in use.\n2 fiscal: waived. Waived by Caller 01 on 2026-12-08: no devices.\n3 invoices: done.\n4 bank_matched: waived. Waived by Caller 01 on 2026-12-08: nothing to match.\n5 cash: done. Waived by Caller 01 on 2026-12-08: counted on paper.\n6 shifts: waived. Waived by Caller 01 on 2026-12-08: checked by hand.\n7 paper_invoices_scanned: done (confirmed by Caller 01 on 2026-12-08).\n8 undocumented_reviewed: done (confirmed by Caller 01 on 2026-12-08).\n9 package_sent: open (target 2026-11-10). Build the package with the pack program, send it, then confirm.\n
+29 0 Reopened 2026-10 (reopen 1): Late supplier invoice found.\nThe package of 2026-10 is out of date: fix the books, close the month again and send the new package.\n
+30 1 Refused: 2026-10 is not closed; nothing changed.\n
+31 0 Month 2026-10: open, ready to close.\n1 statements: waived. Waived by Caller 01 on 2026-12-08: no bank in use.\n2 fiscal: waived. Waived by Caller 01 on 2026-12-08: no devices.\n3 invoices: done.\n4 bank_matched: waived. Waived by Caller 01 on 2026-12-08: nothing to match.\n5 cash: done. Waived by Caller 01 on 2026-12-08: counted on paper.\n6 shifts: waived. Waived by Caller 01 on 2026-12-08: checked by hand.\n7 paper_invoices_scanned: done (confirmed by Caller 01 on 2026-12-08).\n8 undocumented_reviewed: done (confirmed by Caller 01 on 2026-12-08).\n9 package_sent: after closing.\n
+32 0 Closed 2026-10.\nFigures stored: bank net 0.00 EUR; cash net 0.00 EUR; invoices 0.00 EUR; receipts 0.00 EUR; fiscal 0.00 EUR; undocumented 0.00 EUR; shift pay 0.00 EUR.\nBuild the package with the pack program, send it, then confirm package_sent.\n
+33 0 Package 2026-10\nClosed 2026-12-08 12:00 by Caller 01 (close 2).\nFigures: bank net 0.00 EUR; cash net 0.00 EUR; invoices 0.00 EUR; receipts 0.00 EUR; fiscal 0.00 EUR.\nPart files: 0 files.\nPart bank_lines: 0 lines, in 0.00 EUR, out 0.00 EUR, all matched.\nPart fiscal: 0 rows.\nPart purchases: 0 invoices, gross 0.00 EUR.\nPart cash: 0 entries, 0 counts, cash without documents 0.00 EUR.\nWaived: statements by Caller 01 on 2026-12-08: no bank in use.\nWaived: fiscal by Caller 01 on 2026-12-08: no devices.\nWaived: shifts by Caller 01 on 2026-12-08: checked by hand.\nWaived: bank_matched by Caller 01 on 2026-12-08: nothing to match.\nWaived: cash by Caller 01 on 2026-12-08: counted on paper.\nIn transit: none.\nStaff schedule and hours: labour export.\n
+34 0 Reopened 2026-10 (reopen 2): second time.\nThe package of 2026-10 is out of date: fix the books, close the month again and send the new package.\n
+35 1 reason: give 1 to 56 bytes of text without line breaks.\n
+36 1 reason: required.\n
+37 1 Refused: 2026-11 is not ready: statements, fiscal, bank_matched, cash, shifts, paper_invoices_scanned, undocumented_reviewed. Nothing changed.\n
+38 1 Refused: 2024-01 is not closed; nothing changed.\n
+39 0 Month 2026-11: open, not ready (7 steps open).\n1 statements: open (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: open (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: open (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: open (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+40 0 Devices: 0.\n
+41 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+42 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+43 1 Refused: 2026-11 is not closed; close it first.\n
+== close-and-export-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796724000 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=37
+-1
++monthend.month month=20727 state=1 closes=2 reopens=2 closed_by=1 reopened_by=1 closed=1796724000 reopened=1796724000 bank_net=0 cash_net=0 invoices_euro=0 receipts=0 fiscal=0 undocumented=0 shift_pay=0
++monthend.mark month=20727 item=1 subject=0 report=0 action=2 person=1 decided=1796724000 note="no bank in use"
++monthend.mark month=20727 item=2 subject=0 report=0 action=2 person=1 decided=1796724000 note="no devices"
++monthend.mark month=20727 item=4 subject=0 report=0 action=2 person=1 decided=1796724000 note="nothing to match"
++monthend.mark month=20727 item=5 subject=0 report=0 action=2 person=1 decided=1796724000 note="counted on paper"
++monthend.mark month=20727 item=6 subject=0 report=0 action=2 person=1 decided=1796724000 note="checked by hand"
++monthend.mark month=20727 item=7 subject=0 report=0 action=1 person=1 decided=1796724000 note=""
++monthend.mark month=20727 item=8 subject=0 report=0 action=1 person=1 decided=1796724000 note=""
++monthend.mark month=20727 item=9 subject=0 report=0 action=1 person=1 decided=1796724000 note=""
++monthend.counts months=1 marks=8 classes=0 rejected=2
+=4
+== close-november-ledger transcript
+case close-november-ledger
+1 0 Waived statements of 2026-11: no bank yet.\n1 statements: waived. Waived by Caller 01 on 2026-12-08: no bank yet.\n
+2 0 Waived fiscal of 2026-11: no devices.\n2 fiscal: waived. Waived by Caller 01 on 2026-12-08: no devices.\n
+3 0 Waived bank_matched of 2026-11: nothing to match.\n4 bank_matched: waived. Waived by Caller 01 on 2026-12-08: nothing to match.\n
+4 0 Waived cash of 2026-11: counted on paper.\n5 cash: waived. Waived by Caller 01 on 2026-12-08: counted on paper.\n
+5 0 Waived shifts of 2026-11: checked by hand.\n6 shifts: waived. Waived by Caller 01 on 2026-12-08: checked by hand.\n
+6 0 Confirmed paper_invoices_scanned of 2026-11.\n7 paper_invoices_scanned: done (confirmed by Caller 01 on 2026-12-08).\n
+7 0 Unchanged.\n7 paper_invoices_scanned: done (confirmed by Caller 01 on 2026-12-08).\n
+8 0 Withdrew the confirmation of paper_invoices_scanned of 2026-11.\n7 paper_invoices_scanned: open (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n
+9 0 Confirmed paper_invoices_scanned of 2026-11.\n7 paper_invoices_scanned: done (confirmed by Caller 01 on 2026-12-08).\n
+10 0 Confirmed undocumented_reviewed of 2026-11.\n8 undocumented_reviewed: done (confirmed by Caller 01 on 2026-12-08).\n
+11 0 Closed 2026-11.\nFigures stored: bank net 0.00 EUR; cash net 637.50 EUR; invoices 0.00 EUR; receipts 545.00 EUR; fiscal 0.00 EUR; undocumented 0.00 EUR; shift pay 0.00 EUR.\nBuild the package with the pack program, send it, then confirm package_sent.\n
+12 0 Month 2026-11: closed on 2026-12-08 12:00 by Caller 01.\n1 statements: waived. Waived by Caller 01 on 2026-12-08: no bank yet.\n2 fiscal: waived. Waived by Caller 01 on 2026-12-08: no devices.\n3 invoices: done.\n4 bank_matched: waived. Waived by Caller 01 on 2026-12-08: nothing to match.\n5 cash: waived. Waived by Caller 01 on 2026-12-08: counted on paper.\n6 shifts: waived. Waived by Caller 01 on 2026-12-08: checked by hand.\n7 paper_invoices_scanned: done (confirmed by Caller 01 on 2026-12-08).\n8 undocumented_reviewed: done (confirmed by Caller 01 on 2026-12-08).\n9 package_sent: not yet (target 2026-12-10). Build the package with the pack program, send it, then confirm.\n
+13 0 Confirmed package_sent of 2026-11.\n9 package_sent: not yet (target 2026-12-10). Build the package with the pack program, send it, then confirm.\n
+14 0 Package 2026-11\nClosed 2026-12-08 12:00 by Caller 01 (close 1).\nFigures: bank net 0.00 EUR; cash net 637.50 EUR; invoices 0.00 EUR; receipts 545.00 EUR; fiscal 0.00 EUR.\nPart files: 0 files.\nPart bank_lines: 0 lines, in 0.00 EUR, out 0.00 EUR, all matched.\nPart fiscal: 0 rows.\nPart purchases: 0 invoices, gross 0.00 EUR.\nPart cash: 4 entries, 2 counts, cash without documents 0.00 EUR.\nWaived: statements by Caller 01 on 2026-12-08: no bank yet.\nWaived: fiscal by Caller 01 on 2026-12-08: no devices.\nWaived: bank_matched by Caller 01 on 2026-12-08: nothing to match.\nWaived: cash by Caller 01 on 2026-12-08: counted on paper.\nWaived: shifts by Caller 01 on 2026-12-08: checked by hand.\nIn transit: none.\nStaff schedule and hours: labour export.\n
+15 0 part;file_id;drive_id;source_path;target_name\n
+16 0 account;booked;value;amount;balance_after;name;party_account;reference;bank_ref;kind;rows;match;explained_by\n
+17 0 register;device;vendor;serial;kind;source;currency;first_z;last_z;z_count;group_a;group_b;group_v;group_g;rate_a;rate_b;rate_v;rate_g;vat;cash;card;other;total;storno;receipts_cash;receipts_card;receipts_other;receipts_tips;receipts_refunds\n
+18 0 invoice_id;target_name;number;issue_date;tax_date;due_date;supplier;eik;vat_number;kind;net;vat;gross;currency;gross_eur;paid_by;paid_ref;class\n
+19 0 night;direction;amount;kind;category;counterparty;document\n2026-11-20;in;500.00;opening;operations;Opening;\n2026-11-22;in;8.00;income;operations;Old book;\n2026-11-27;in;120.00;income;operations;Door till;\n2026-11-28;in;80.00;income;operations;Bar till;\nnight;count;counted;book;difference\n2026-11-20;1;500.00;500.00;0.00\n2026-11-23;2;462.50;463.00;-0.50\n;;0.00;;;cash without documents;\n
+20 0 night;direction;amount;kind;category;counterparty;document\n2026-11-27;in;120.00;income;operations;Door till;\n2026-11-28;in;80.00;income;operations;Bar till;\nnight;count;counted;book;difference\n2026-11-20;1;500.00;500.00;0.00\n2026-11-23;2;462.50;463.00;-0.50\n;;0.00;;;cash without documents;\n
+21 0 invoice_id;target_name;number;issue_date;tax_date;due_date;supplier;eik;vat_number;kind;net;vat;gross;currency;gross_eur;paid_by;paid_ref;class\n
+22 0 Profit and loss 2026-11 (closed on 2026-12-08).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+23 0 Reopened 2026-11 (reopen 1): Late supplier invoice found.\nThe package of 2026-11 is out of date: fix the books, close the month again and send the new package.\n
+24 0 Month 2026-11: open, ready to close.\n1 statements: waived. Waived by Caller 01 on 2026-12-08: no bank yet.\n2 fiscal: waived. Waived by Caller 01 on 2026-12-08: no devices.\n3 invoices: done.\n4 bank_matched: waived. Waived by Caller 01 on 2026-12-08: nothing to match.\n5 cash: waived. Waived by Caller 01 on 2026-12-08: counted on paper.\n6 shifts: waived. Waived by Caller 01 on 2026-12-08: checked by hand.\n7 paper_invoices_scanned: done (confirmed by Caller 01 on 2026-12-08).\n8 undocumented_reviewed: done (confirmed by Caller 01 on 2026-12-08).\n9 package_sent: after closing.\n
+25 0 Month 2026-11: open, ready to close.\n1 statements: waived. Waived by Caller 01 on 2026-12-08: no bank yet.\n2 fiscal: waived. Waived by Caller 01 on 2026-12-08: no devices.\n3 invoices: done.\n4 bank_matched: waived. Waived by Caller 01 on 2026-12-08: nothing to match.\n5 cash: waived. Waived by Caller 01 on 2026-12-08: counted on paper.\n6 shifts: waived. Waived by Caller 01 on 2026-12-08: checked by hand.\n7 paper_invoices_scanned: done (confirmed by Caller 01 on 2026-12-08).\n8 undocumented_reviewed: done (confirmed by Caller 01 on 2026-12-08).\n9 package_sent: after closing.\n
+26 0 Devices: 0.\n
+27 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+28 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+29 1 Refused: 2026-11 is not closed; close it first.\n
+== close-november-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796724000 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=37
+-1
++monthend.month month=20758 state=1 closes=1 reopens=1 closed_by=1 reopened_by=1 closed=1796724000 reopened=1796724000 bank_net=0 cash_net=63750 invoices_euro=0 receipts=54500 fiscal=0 undocumented=0 shift_pay=0
++monthend.mark month=20758 item=1 subject=0 report=0 action=2 person=1 decided=1796724000 note="no bank yet"
++monthend.mark month=20758 item=2 subject=0 report=0 action=2 person=1 decided=1796724000 note="no devices"
++monthend.mark month=20758 item=4 subject=0 report=0 action=2 person=1 decided=1796724000 note="nothing to match"
++monthend.mark month=20758 item=5 subject=0 report=0 action=2 person=1 decided=1796724000 note="counted on paper"
++monthend.mark month=20758 item=6 subject=0 report=0 action=2 person=1 decided=1796724000 note="checked by hand"
++monthend.mark month=20758 item=7 subject=0 report=0 action=1 person=1 decided=1796724000 note=""
++monthend.mark month=20758 item=8 subject=0 report=0 action=1 person=1 decided=1796724000 note=""
++monthend.mark month=20758 item=9 subject=0 report=0 action=1 person=1 decided=1796724000 note=""
++monthend.counts months=1 marks=8 classes=0 rejected=0
+=4
