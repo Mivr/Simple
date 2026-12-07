@@ -29,10 +29,9 @@ const char *evcat_scalar_name(ev_scalar scalar) {
 }
 
 size_t evcat_name_bytes(const char *name) {
-    size_t bytes = 0;
+    const char *end = name == NULL ? NULL : memchr(name, '\0', EV_MAX_NAME_BYTES + 1u);
     if (name == NULL) return 0;
-    while (bytes <= EV_MAX_NAME_BYTES && name[bytes] != '\0') bytes++;
-    return bytes;
+    return end == NULL ? EV_MAX_NAME_BYTES + 1u : (size_t)(end - name);
 }
 
 enum { NAME_BAD, NAME_LOWER, NAME_REST, NAME_DOT };
@@ -52,18 +51,17 @@ static bool class_follows(uint8_t before, uint8_t now) {
 }
 
 uint32_t evcat_name_words(const char *name) {
-    size_t position = 0;
+    size_t bytes = evcat_name_bytes(name);
     uint32_t words = 1;
     uint8_t before = NAME_DOT;
-    if (name == NULL) return 0;
-    while (name[position] != '\0') {
+    if (bytes == 0 || bytes > EV_MAX_NAME_BYTES || name[bytes - 1u] == '.') return 0;
+    for (size_t position = 0; position < bytes; position++) {
         uint8_t now = NAME_CLASS[(unsigned char)name[position]];
-        if (position >= EV_MAX_NAME_BYTES || !class_follows(before, now)) return 0;
+        if (!class_follows(before, now)) return 0;
         words += now == NAME_DOT;
         before = now;
-        position++;
     }
-    return position == 0 || before == NAME_DOT ? 0 : words;
+    return words;
 }
 
 size_t evcat_first_word_bytes(const char *name) {
@@ -74,6 +72,8 @@ size_t evcat_first_word_bytes(const char *name) {
 }
 
 bool evcat_same_name(const char *left, const char *right) {
+    size_t bytes;
     if (left == NULL || right == NULL || left[0] != right[0]) return false;
-    return strncmp(left, right, EV_MAX_NAME_BYTES + 1u) == 0;
+    bytes = evcat_name_bytes(left);
+    return bytes == evcat_name_bytes(right) && memcmp(left, right, bytes) == 0;
 }
