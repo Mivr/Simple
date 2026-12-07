@@ -1,0 +1,23 @@
+case unpayable
+at 1796041800
+# banktool_request/each_unpayable_invoice_is_refused_before_anything_is_submitted
+call token:caller01 bank.request_payment {"beneficiary_id":"3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d","amount":100,"reason":"Ice for the bar","due_date":"2026-12-05","invoice_ids":[1]}
+call token:caller01 bank.request_payment {"beneficiary_id":"3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d","amount":100,"reason":"Ice for the bar","due_date":"2026-12-05","invoice_ids":[2]}
+call token:caller01 bank.request_payment {"beneficiary_id":"3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d","amount":100,"reason":"Ice for the bar","due_date":"2026-12-05","invoice_ids":[4]}
+call token:caller01 bank.request_payment {"beneficiary_id":"3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d","amount":100,"reason":"Ice for the bar","due_date":"2026-12-05","invoice_ids":[5]}
+call token:caller01 bank.request_payment {"beneficiary_id":"3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d","amount":100,"reason":"Ice for the bar","due_date":"2026-12-05","invoice_ids":[6]}
+call token:caller01 bank.request_payment {"beneficiary_id":"3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d","amount":100,"reason":"Ice for the bar","due_date":"2026-12-05","invoice_ids":[7]}
+call token:caller01 bank.request_payment {"beneficiary_id":"3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d","amount":100,"reason":"Ice for the bar","due_date":"2026-12-05","invoice_ids":[7]}
+call token:caller02 bank.mark_paid {"request_id":1}
+call token:caller01 bank.request_payment {"beneficiary_id":"3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d","amount":100,"reason":"Ice for the bar","due_date":"2026-12-05","invoice_ids":[7]}
+# expect Refused: invoice 1 is not a read invoice that can be paid (not read yet, not an invoice, or a credit note); no
+# expect Refused: invoice 2 is not a read invoice that can be paid (not read yet, not an invoice, or a credit note); no
+# expect Refused: invoice 4 has no valid IBAN; correct it with correct_invoice first. Nothing changed.
+# banktool_request/the_second_of_two_invoices_failing_refuses_both
+call token:caller01 bank.request_payment {"beneficiary_id":"3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d","amount":100,"reason":"Ice for the bar","due_date":"2026-12-05","invoice_ids":[3,6]}
+call token:caller01 bank.request_payment {"beneficiary_id":"3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d","amount":100,"reason":"Ice for the bar","due_date":"2026-12-05","invoice_ids":[3,5]}
+call token:caller01 bank.request_payment {"beneficiary_id":"3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d","amount":100,"reason":"Ice for the bar","due_date":"2026-12-05","invoice_ids":[5,1]}
+call token:caller01 bank.list_requests {"status":"all"}
+# expect Refused: invoice 6 is already paid; nothing changed.
+# expect Refused: invoice 5 names IBAN BG15XMPL98765432109876, not BG95EXMP12341012345678; nothing changed.
+# expect Refused: invoice 1 is not a read invoice that can be paid (not read yet, not an invoice, or a credit note); no

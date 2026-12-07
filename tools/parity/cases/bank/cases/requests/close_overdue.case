@@ -1,0 +1,10 @@
+case close-overdue
+at 1796041800
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":40,"reason":"Ice for Friday","due_date":"2026-11-30"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":40,"reason":"Ice for Friday","due_date":"2026-11-30"}
+at 1796075940
+# banktool_close/an_open_request_turns_overdue_after_its_due_day
+call token:caller01 bank.list_requests {}
+at 1796076060
+call token:caller01 bank.list_requests {}
+# expect 2 open payment requests.
