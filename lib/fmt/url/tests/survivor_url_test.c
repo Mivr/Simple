@@ -170,6 +170,16 @@ static void t_bytes_and_length(ctest_t *t) {
     split_is(t, g_big, HTTP_E_SCHEME);
 }
 
+static void t_a_url_of_8192_bytes_is_split_and_8193_bytes_is_refused(ctest_t *t) {
+    static char url[8193];
+    http_url_t u;
+    memset(url, 'a', sizeof url);
+    memcpy(url, "https://h/", 10);
+    CHECK_EQ_I64(t, http_url_split((core_str_t){url, 8192}, &u), HTTP_OK);
+    CHECK_EQ_U64(t, u.target.len, 8183);
+    CHECK_EQ_I64(t, http_url_split((core_str_t){url, 8193}, &u), HTTP_E_URL);
+}
+
 static void t_ports(ctest_t *t) {
     http_url_t u;
     CHECK_EQ_I64(t, http_url_split(LIT("https://h:1/"), &u), HTTP_OK);
@@ -209,4 +219,5 @@ CTEST_SUITE("http_survivor_url",
             { "labels", t_labels },
             { "scheme", t_scheme },
             { "bytes_and_length", t_bytes_and_length },
+            { "a_url_of_8192_bytes_is_split_and_8193_bytes_is_refused", t_a_url_of_8192_bytes_is_split_and_8193_bytes_is_refused },
             { "ports", t_ports })

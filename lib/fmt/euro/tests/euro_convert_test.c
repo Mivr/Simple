@@ -45,6 +45,13 @@ static void t_halves_round_away_from_zero_in_both_signs(ctest_t *test) {
     CHECK(test, euro_of(-2, EURO_CURRENCY_BGN, -1));
 }
 
+static void t_bgn_amounts_just_either_side_of_a_half_round_to_the_nearest_cent(ctest_t *test) {
+    CHECK(test, euro_of(75541, EURO_CURRENCY_BGN, 38623));
+    CHECK(test, euro_of(-75541, EURO_CURRENCY_BGN, -38623));
+    CHECK(test, euro_of(120042, EURO_CURRENCY_BGN, 61377));
+    CHECK(test, euro_of(-120042, EURO_CURRENCY_BGN, -61377));
+}
+
 static void t_euro_amounts_pass_through_at_the_extremes(ctest_t *test) {
     CHECK(test, euro_of(INT64_MAX, EURO_CURRENCY_EUR, INT64_MAX));
     CHECK(test, euro_of(INT64_MIN, EURO_CURRENCY_EUR, INT64_MIN));
@@ -55,4 +62,6 @@ CTEST_SUITE("euro_convert",
     {"other_currencies_and_a_missing_slot_are_refused", t_other_currencies_and_a_missing_slot_are_refused},
     {"the_fixed_rate_constants_are_the_official_ones", t_the_fixed_rate_constants_are_the_official_ones},
     {"halves_round_away_from_zero_in_both_signs", t_halves_round_away_from_zero_in_both_signs},
+    {"bgn_amounts_just_either_side_of_a_half_round_to_the_nearest_cent",
+     t_bgn_amounts_just_either_side_of_a_half_round_to_the_nearest_cent},
     {"euro_amounts_pass_through_at_the_extremes", t_euro_amounts_pass_through_at_the_extremes})

@@ -2,6 +2,8 @@
 
 #include "lib/fmt/cred/src/cred_internal.h"
 
+enum { HEADER_SIZE_AT = 2, HMAC_OPERANDS = 2, THIRD_BYTE_AT = 2, FOURTH_BYTE_AT = 3 };
+
 bool cred_read_segment(core_str_t bytes, uint64_t offset, cred_segment *segment) {
     const unsigned char *raw = (const unsigned char *)bytes.ptr;
     if (raw == NULL || offset > bytes.len || bytes.len - offset < CRED_HEADER_BYTES) {
@@ -9,7 +11,7 @@ bool cred_read_segment(core_str_t bytes, uint64_t offset, cred_segment *segment)
     }
     segment->kind = raw[offset];
     segment->operands = raw[offset + 1];
-    segment->bytes = (uint16_t)(raw[offset + 2] | (unsigned)raw[offset + 3] << 8);
+    segment->bytes = (uint16_t)(raw[offset + HEADER_SIZE_AT] | (unsigned)raw[offset + HEADER_SIZE_AT + 1] << CRED_BYTE_BITS);
     return true;
 }
 
@@ -27,7 +29,7 @@ bool cred_is_operation(uint8_t kind) {
 
 uint8_t cred_arity(uint8_t kind) {
     if (kind == CRED_HMAC_SHA256) {
-        return 2;
+        return HMAC_OPERANDS;
     }
     if (kind == CRED_GROUP || !cred_is_operation(kind)) {
         return CRED_VARIABLE;
@@ -89,7 +91,8 @@ static cred_rc leaf_rc(core_str_t bytes, uint64_t offset, cred_segment segment, 
 
 static uint32_t read_most(core_str_t payload) {
     const unsigned char *raw = (const unsigned char *)payload.ptr;
-    return (uint32_t)raw[0] | (uint32_t)raw[1] << 8 | (uint32_t)raw[2] << 16 | (uint32_t)raw[3] << 24;
+    return (uint32_t)raw[0] | (uint32_t)raw[1] << CRED_BYTE_BITS | (uint32_t)raw[THIRD_BYTE_AT] << CRED_THIRD_BYTE_SHIFT |
+           (uint32_t)raw[FOURTH_BYTE_AT] << CRED_FOURTH_BYTE_SHIFT;
 }
 
 static cred_rc plain_rc(core_str_t bytes, uint64_t offset, cred_segment segment, cred_role role) {

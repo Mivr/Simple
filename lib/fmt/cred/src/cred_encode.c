@@ -2,7 +2,17 @@
 #include "lib/fmt/cred/src/cred_internal.h"
 #include "lib/fmt/jutf8/jutf8.h"
 
-enum { QUANTUM_BYTES = 3, QUANTUM_SYMBOLS = 4, SIXTET = 63, NIBBLE = 15, FIRST_PLAIN = 0x20 };
+enum {
+    QUANTUM_BYTES = 3,
+    QUANTUM_SYMBOLS = 4,
+    SIXTET = 63,
+    SIXTET_BITS = 6,
+    FIRST_SIXTET_SHIFT = (QUANTUM_SYMBOLS - 1) * SIXTET_BITS,
+    NIBBLE = 15,
+    NIBBLE_BITS = 4,
+    HEX_DIGITS_PER_BYTE = 2,
+    FIRST_PLAIN = 0x20
+};
 
 static const char standard_alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 static const char url_alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -13,11 +23,11 @@ static void put_quantum(const unsigned char *bytes, uint64_t present, bool url, 
     const char *alphabet = url ? url_alphabet : standard_alphabet;
     uint32_t bits = 0;
     for (uint64_t index = 0; index < QUANTUM_BYTES; index++) {
-        bits = bits << 8 | (index < present ? bytes[index] : 0U);
+        bits = bits << CRED_BYTE_BITS | (index < present ? bytes[index] : 0U);
     }
     for (uint64_t index = 0; index < QUANTUM_SYMBOLS; index++) {
         if (index <= present) {
-            core_buf_put_char(sink, alphabet[bits >> (18U - 6U * index) & SIXTET]);
+            core_buf_put_char(sink, alphabet[bits >> (FIRST_SIXTET_SHIFT - SIXTET_BITS * index) & SIXTET]);
         } else if (!url) {
             core_buf_put_char(sink, '=');
         }
@@ -38,32 +48,33 @@ void cred_hex_upper(core_str_t input, core_buf_t *sink) {
     unsigned char value = 0;
     for (uint64_t offset = 0; offset < input.len; offset++) {
         value = bytes[offset];
-        core_buf_put_char(sink, upper_digits[value >> 4]);
+        core_buf_put_char(sink, upper_digits[value >> NIBBLE_BITS]);
         core_buf_put_char(sink, upper_digits[value & NIBBLE]);
     }
     cred_wipe(&value, sizeof value);
 }
 
 static bool decode_pair(unsigned char *bytes, uint64_t index) {
-    int nibbles[2] = {core_parse_hex_nibble((char)bytes[2 * index]), core_parse_hex_nibble((char)bytes[2 * index + 1])};
+    int nibbles[HEX_DIGITS_PER_BYTE] = {core_parse_hex_nibble((char)bytes[HEX_DIGITS_PER_BYTE * index]),
+                                        core_parse_hex_nibble((char)bytes[HEX_DIGITS_PER_BYTE * index + 1])};
     bool digits = nibbles[0] >= 0 && nibbles[1] >= 0;
     if (digits) {
-        bytes[index] = (unsigned char)((unsigned)nibbles[0] << 4 | (unsigned)nibbles[1]);
+        bytes[index] = (unsigned char)((unsigned)nibbles[0] << NIBBLE_BITS | (unsigned)nibbles[1]);
     }
     cred_wipe(nibbles, sizeof nibbles);
     return digits;
 }
 
 bool cred_hex_decode(unsigned char *bytes, uint64_t length, uint64_t *decoded) {
-    if (length % 2 != 0) {
+    if (length % HEX_DIGITS_PER_BYTE != 0) {
         return false;
     }
-    for (uint64_t index = 0; index < length / 2; index++) {
+    for (uint64_t index = 0; index < length / HEX_DIGITS_PER_BYTE; index++) {
         if (!decode_pair(bytes, index)) {
             return false;
         }
     }
-    *decoded = length / 2;
+    *decoded = length / HEX_DIGITS_PER_BYTE;
     return true;
 }
 
@@ -78,7 +89,7 @@ static void put_escaped(unsigned char symbol, core_buf_t *sink) {
         core_buf_put_char(sink, 'u');
         core_buf_put_char(sink, '0');
         core_buf_put_char(sink, '0');
-        core_buf_put_char(sink, lower_digits[symbol >> 4]);
+        core_buf_put_char(sink, lower_digits[symbol >> NIBBLE_BITS]);
         core_buf_put_char(sink, lower_digits[symbol & NIBBLE]);
     }
     cred_wipe(&symbol, sizeof symbol);

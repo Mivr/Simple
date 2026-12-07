@@ -2,7 +2,22 @@
 
 #include "lib/fmt/mcp/src/internal.h"
 
-enum { B64_QUANTUM = 4, B64_BYTES = 3, B64_NOT_A_DIGIT = -1 };
+enum {
+    B64_QUANTUM = 4,
+    B64_BYTES = 3,
+    B64_NOT_A_DIGIT = -1,
+    ALPHABET_LETTERS = 26,
+    B64_DIGITS_FIRST = 2 * ALPHABET_LETTERS,
+    B64_PLUS_VALUE = 62,
+    B64_SLASH_VALUE = 63,
+    B64_LAST_SYMBOL_AT = B64_QUANTUM - 1,
+    B64_THIRD_SYMBOL_AT = B64_LAST_SYMBOL_AT - 1,
+    B64_MAX_PADDING = 2,
+    B64_SEXTET_BITS = 6,
+    BYTE_BITS = 8,
+    FIRST_BYTE_SHIFT = 2 * BYTE_BITS,
+    THIRD_BYTE_AT = 2
+};
 
 static const core_str_t k_b64_open = {"=?base64?", 9};
 static const core_str_t k_b64_close = {"?=", 2};
@@ -20,22 +35,22 @@ static int b64_digit(char ch) {
         return ch - 'A';
     }
     if (ch >= 'a' && ch <= 'z') {
-        return ch - 'a' + 26;
+        return ch - 'a' + ALPHABET_LETTERS;
     }
     if (ch >= '0' && ch <= '9') {
-        return ch - '0' + 52;
+        return ch - '0' + B64_DIGITS_FIRST;
     }
     if (ch == '+') {
-        return 62;
+        return B64_PLUS_VALUE;
     }
-    return ch == '/' ? 63 : B64_NOT_A_DIGIT;
+    return ch == '/' ? B64_SLASH_VALUE : B64_NOT_A_DIGIT;
 }
 
 static size_t b64_padding(const char *q) {
-    if (q[3] != '=') {
+    if (q[B64_LAST_SYMBOL_AT] != '=') {
         return 0;
     }
-    return q[2] == '=' ? 2u : 1u;
+    return q[B64_THIRD_SYMBOL_AT] == '=' ? B64_MAX_PADDING : 1u;
 }
 
 static bool b64_quantum(const char *q, bool last, unsigned char out[B64_BYTES], size_t *n) {
@@ -49,14 +64,14 @@ static bool b64_quantum(const char *q, bool last, unsigned char out[B64_BYTES], 
         if (d == B64_NOT_A_DIGIT) {
             return false;
         }
-        bits = (bits << 6) | (uint32_t)d;
+        bits = (bits << B64_SEXTET_BITS) | (uint32_t)d;
     }
-    if (pad > 0 && (bits & ((1u << (8u * pad)) - 1u)) != 0) {
+    if (pad > 0 && (bits & ((1u << (BYTE_BITS * pad)) - 1u)) != 0) {
         return false;
     }
-    out[0] = (unsigned char)(bits >> 16);
-    out[1] = (unsigned char)(bits >> 8);
-    out[2] = (unsigned char)bits;
+    out[0] = (unsigned char)(bits >> FIRST_BYTE_SHIFT);
+    out[1] = (unsigned char)(bits >> BYTE_BITS);
+    out[THIRD_BYTE_AT] = (unsigned char)bits;
     *n = B64_BYTES - pad;
     return true;
 }

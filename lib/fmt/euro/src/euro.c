@@ -2,8 +2,10 @@
 
 #include <stddef.h>
 
+enum { ROUNDING_HALF = EURO_BGN_PER_EUR_SCALED / 2 };
+
 int64_t euro_input_max(void) {
-    return (INT64_MAX - EURO_BGN_PER_EUR_SCALED / 2) / EURO_BGN_RATE_SCALE;
+    return (INT64_MAX - ROUNDING_HALF) / EURO_BGN_RATE_SCALE;
 }
 
 static bool bgn_in_range(int64_t cents) {
@@ -11,7 +13,7 @@ static bool bgn_in_range(int64_t cents) {
 }
 
 static int64_t bgn_magnitude_to_euro(int64_t magnitude) {
-    return (magnitude * EURO_BGN_RATE_SCALE + EURO_BGN_PER_EUR_SCALED / 2) / EURO_BGN_PER_EUR_SCALED;
+    return (magnitude * EURO_BGN_RATE_SCALE + ROUNDING_HALF) / EURO_BGN_PER_EUR_SCALED;
 }
 
 bool euro_from_cents(int64_t cents, uint16_t currency, int64_t *euro_cents) {

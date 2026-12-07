@@ -416,10 +416,20 @@ static void t_line_limit_cr_at_boundary(ctest_t *t) {
     check_msg(t, 0, HTTP_E_LINE_TOO_LONG);
 }
 
+static void t_a_header_line_of_8192_bytes_is_read_and_8193_bytes_is_too_long(ctest_t *t) {
+    build_line(K_HEADER, 8192, true);
+    expect_ok_line(K_HEADER, 8192);
+    check_msg(t, 0, -1);
+    build_line(K_HEADER, 8193, true);
+    check_msg(t, 0, HTTP_E_LINE_TOO_LONG);
+}
+
 CTEST_SUITE("http_parse_limits",
             { "status_line_limit", t_status_line_limit },
             { "header_line_limit", t_header_line_limit },
             { "chunk_line_limit", t_chunk_line_limit },
             { "trailer_line_limit", t_trailer_line_limit },
             { "line_limit_is_early", t_line_limit_is_early },
-            { "line_limit_cr_at_boundary", t_line_limit_cr_at_boundary })
+            { "line_limit_cr_at_boundary", t_line_limit_cr_at_boundary },
+            { "a_header_line_of_8192_bytes_is_read_and_8193_bytes_is_too_long",
+              t_a_header_line_of_8192_bytes_is_read_and_8193_bytes_is_too_long })

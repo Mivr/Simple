@@ -16,7 +16,7 @@ static bool target_ok(core_str_t t) {
     rest = (core_str_t){t.ptr + 1, t.len - 1}; /* the '/' just checked needs no range test */
     for (i = 0; i < rest.len; i++) {
         unsigned char c = (unsigned char)rest.ptr[i];
-        if (c < 0x21u || c > 0x7Eu) {
+        if (c < HTTP_VISIBLE_FIRST || c > HTTP_VISIBLE_LAST) {
             return false;
         }
     }
@@ -25,7 +25,7 @@ static bool target_ok(core_str_t t) {
 
 static bool version_ok(core_str_t v) {
     size_t i;
-    if (v.len < 1 || v.len > 64) {
+    if (v.len < 1 || v.len > HTTP_REQ_MAX_NAME) {
         return false;
     }
     for (i = 0; i < v.len; i++) {
@@ -55,7 +55,7 @@ http_status_t http_request_write(core_buf_t *out, const http_url_t *url, core_st
     core_buf_put_str(out, url->target);
     core_buf_put_str(out, LIT(" HTTP/1.1\r\nHost: "));
     core_buf_put_str(out, url->host);
-    if (url->port != 443) {
+    if (url->port != HTTPS_DEFAULT_PORT) {
         core_buf_put_char(out, ':');
         core_buf_put_u64(out, url->port);
     }

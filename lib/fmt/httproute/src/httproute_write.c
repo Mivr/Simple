@@ -2,7 +2,7 @@
 #include "lib/fmt/httproute/src/httproute_internal.h"
 #include "lib/fmt/httpsrv/httpsrv.h"
 
-enum { ALLOW_ROOM = 64 };
+enum { ALLOW_ROOM = 64, LIST_SEPARATOR_LENGTH = sizeof ", " - 1 };
 
 static const char allow_name[] = "Allow";
 static const char content_type_name[] = "Content-Type";
@@ -14,7 +14,7 @@ static void put_allow(core_buf_t *allow, uint8_t allow_verbs) {
             continue;
         }
         if (core_buf_len(allow) > 0) {
-            core_buf_put(allow, ", ", 2);
+            core_buf_put(allow, ", ", LIST_SEPARATOR_LENGTH);
         }
         core_buf_put_str(allow, httproute_verb_name(verb));
     }

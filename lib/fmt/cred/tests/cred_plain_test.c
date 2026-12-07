@@ -96,6 +96,13 @@ static void t_a_number_of_more_than_20_digits_or_64_bits_is_refused(ctest_t *tes
     CHECK(test, number_is(7));
 }
 
+static void t_a_string_number_with_a_colon_after_its_digits_is_refused(ctest_t *test) {
+    CHECK(test, read_one(CRED_PLAIN_NUMBER, LIFE_MOST, "{\"field\":\"3:\"}") == CRED_OK);
+    CHECK(test, refused());
+    CHECK(test, read_one(CRED_PLAIN_NUMBER, LIFE_MOST, "{\"field\":\"39\"}") == CRED_OK);
+    CHECK(test, number_is(39));
+}
+
 static void t_status_is_read_as_number_and_as_string(ctest_t *test) {
     CHECK(test, read_one(CRED_PLAIN_TEXT, 8, "{\"field\":1}") == CRED_OK);
     CHECK(test, text_is(CRED_PLAIN_GIVEN, "1"));
@@ -348,6 +355,7 @@ static void t_a_fifth_plain_rule_is_malformed(ctest_t *test) {
 
 CTEST_SUITE("cred_plain", {"expires_in_is_read_as_number_and_as_string", t_expires_in_is_read_as_number_and_as_string},
             {"a_number_outside_its_rule_is_refused", t_a_number_outside_its_rule_is_refused},
+            {"a_string_number_with_a_colon_after_its_digits_is_refused", t_a_string_number_with_a_colon_after_its_digits_is_refused},
             {"a_number_of_twenty_digits_must_fit_64_bits", t_a_number_of_twenty_digits_must_fit_64_bits},
             {"a_number_of_more_than_20_digits_or_64_bits_is_refused",
              t_a_number_of_more_than_20_digits_or_64_bits_is_refused},
