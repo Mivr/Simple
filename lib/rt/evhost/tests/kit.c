@@ -50,7 +50,7 @@ static const kit_lock_object *lock_owner;
 static const char FILE_NAME[] = "events";
 static const char LOCK_KEY[] = "events.lock";
 
-typedef struct {
+typedef struct kit_world {
     evhost host;
     kit_driver outlet;
     kit_tear tearing;
