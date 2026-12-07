@@ -18,9 +18,17 @@ typedef enum {
     EVSTEP_INVALID
 } evstep_rc;
 
-enum { EVSTEP_BLOB_WINDOWS = 2 };
+enum { EVSTEP_BLOB_WINDOWS = 2, EVSTEP_PAGE_BYTES = 4096 };
 
 typedef const unsigned char *(*evstep_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);
+
+typedef struct {
+    const unsigned char *source;
+    uint64_t first_word;
+    uint64_t sum;
+    uint64_t seal;
+    unsigned char copy[EVSTEP_PAGE_BYTES];
+} evstep_page;
 
 typedef struct {
     const evplan *plan;
@@ -29,6 +37,8 @@ typedef struct {
     bool check_states;
     evstep_blob_fn blobs;
     void *blob_context;
+    evstep_page *pages;
+    uint32_t page_count;
 } evstep_engine;
 
 typedef struct {
