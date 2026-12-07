@@ -27,7 +27,7 @@ static void t_md5_takes_32_hex_digits_of_either_case(ctest_t *test) {
         {"{}", ARGS_FAILED, "md5: required.", NULL},
     };
     static const kit_table table = {argcode_md5, &field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 static void t_md5_answers_the_books_text_with_the_books_field(ctest_t *test) {
@@ -39,7 +39,7 @@ static void t_md5_answers_the_books_text_with_the_books_field(ctest_t *test) {
         {"{}", ARGS_ABSENT, "", NULL},
     };
     static const kit_table table = {argcode_md5, &field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 static void t_vat_takes_4_to_14_starting_with_two_letters(ctest_t *test) {
@@ -58,7 +58,7 @@ static void t_vat_takes_4_to_14_starting_with_two_letters(ctest_t *test) {
         {"{\"supplier_vat_number\":1234}", ARGS_FAILED, vat_text, NULL},
     };
     static const kit_table table = {argcode_vat, &field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 static void t_bic_takes_8_or_11_starting_with_four_letters(ctest_t *test) {
@@ -77,7 +77,7 @@ static void t_bic_takes_8_or_11_starting_with_four_letters(ctest_t *test) {
         {"{\"bic\":null}", ARGS_FAILED, bic_text, NULL},
     };
     static const kit_table table = {argcode_bic, &field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 static void t_vat_and_bic_with_low_0_take_an_empty_code_as_a_clear(ctest_t *test) {
@@ -88,8 +88,8 @@ static void t_vat_and_bic_with_low_0_take_an_empty_code_as_a_clear(ctest_t *test
     static const kit_row bic_rows[] = {{"{\"bic\":\"\"}", ARGS_GIVEN, "", ""}, {"{\"bic\":\"-\"}", ARGS_FAILED, bic_text, NULL}};
     static const kit_table vat_table = {argcode_vat, &vat_field, vat_rows, 2};
     static const kit_table bic_table = {argcode_bic, &bic_field, bic_rows, 2};
-    CHECK_EQ_STR(test, kit_rows(&vat_table), "");
-    CHECK_EQ_STR(test, kit_rows(&bic_table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&vat_table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&bic_table), "");
 }
 
 static void t_device_code_takes_1_to_16_letters_and_digits_upper_cased(ctest_t *test) {
@@ -109,7 +109,7 @@ static void t_device_code_takes_1_to_16_letters_and_digits_upper_cased(ctest_t *
         {"{}", ARGS_FAILED, "serial: required.", NULL},
     };
     static const kit_table table = {argcode_device_code, &field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 static void t_device_code_with_low_0_takes_an_empty_fiscal_memory(ctest_t *test) {
@@ -122,7 +122,7 @@ static void t_device_code_with_low_0_takes_an_empty_fiscal_memory(ctest_t *test)
         {"{}", ARGS_ABSENT, "", NULL},
     };
     static const kit_table table = {argcode_device_code, &field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 CTEST_SUITE("argcode_codes", {"md5_takes_32_hex_digits_of_either_case", t_md5_takes_32_hex_digits_of_either_case},

@@ -78,8 +78,8 @@ typedef struct count_totals {
     uint64_t starts;
 } count_totals;
 
-extern const ev_entry desk_ask_entry;
-extern const ev_entry desk_reply_entry;
+extern const ev_entry evreplay_desk_ask_entry;
+extern const ev_entry evreplay_desk_reply_entry;
 extern const ev_entry count_add_entry;
 extern const ev_entry count_added_entry;
 extern const ev_entry mark_note_entry;

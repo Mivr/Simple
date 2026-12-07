@@ -55,7 +55,7 @@ static void t_a_cell_that_does_not_fit_is_not_written_and_overflow_is_sticky(cte
 static void t_a_literal_of_the_longest_length_is_one_cell(ctest_t *test) {
     rows builder = build_filling(BUILD_BYTES);
     rows_begin(&builder, 0);
-    rows_literal(&builder, kit_repeat('q', LENGTH_MAX));
+    rows_literal(&builder, rows_kit_repeat('q', LENGTH_MAX));
     CHECK(test, !builder.overflow);
     CHECK_EQ_U64(test, builder.used, 3 + 3 + LENGTH_MAX);
     CHECK_EQ_U64(test, build_storage[4], 0xFF);
@@ -65,7 +65,7 @@ static void t_a_literal_of_the_longest_length_is_one_cell(ctest_t *test) {
 static void t_a_literal_longer_than_a_cell_overflows(ctest_t *test) {
     rows builder = build_filling(BUILD_BYTES);
     rows_begin(&builder, 0);
-    rows_literal(&builder, kit_repeat('q', LENGTH_MAX + 1));
+    rows_literal(&builder, rows_kit_repeat('q', LENGTH_MAX + 1));
     CHECK(test, builder.overflow);
     CHECK_EQ_U64(test, builder.used, 3);
 }
@@ -73,7 +73,7 @@ static void t_a_literal_longer_than_a_cell_overflows(ctest_t *test) {
 static void t_a_text_longer_than_a_cell_overflows(ctest_t *test) {
     rows builder = build_filling(BUILD_BYTES);
     rows_begin(&builder, 0);
-    rows_text(&builder, 1, (core_str_t){kit_repeat('t', LENGTH_MAX + 1), LENGTH_MAX + 1});
+    rows_text(&builder, 1, (core_str_t){rows_kit_repeat('t', LENGTH_MAX + 1), LENGTH_MAX + 1});
     CHECK(test, builder.overflow);
     CHECK_EQ_U64(test, builder.used, 3);
 }
@@ -117,7 +117,7 @@ static void t_a_null_builder_is_ignored(ctest_t *test) {
 static void t_the_counting_capacity_is_the_tail_maximum(ctest_t *test) {
     rows builder = build_counting();
     rows_begin(&builder, 0);
-    rows_literal(&builder, kit_repeat('m', ROWS_TAIL_MAX - 6));
+    rows_literal(&builder, rows_kit_repeat('m', ROWS_TAIL_MAX - 6));
     CHECK(test, !builder.overflow);
     CHECK_EQ_U64(test, builder.used, ROWS_TAIL_MAX);
     rows_literal(&builder, NULL);

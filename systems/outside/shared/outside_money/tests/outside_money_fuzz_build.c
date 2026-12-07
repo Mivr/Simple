@@ -6,7 +6,7 @@
 static const uint32_t numbers[8] = {0, 1, 2, 3, 4, 5, 6, UINT32_MAX};
 static const uint32_t groups[8] = {0, BENCH_HOT, BENCH_SOFT, BENCH_NEW_GROUP, 0x80000000u, 0x80000001u, 0x80000002u, UINT32_MAX};
 
-int64_t fuzz_extreme(uint8_t selector) {
+int64_t outside_money_fuzz_extreme(uint8_t selector) {
     static const int64_t extremes[14] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, 1830000000, 1830003600, 1829913600,
                                          INT64_MAX - 1, INT64_MAX, 7200, 86399, 946684800, 3155760000};
     int64_t end = eutime_night_start_utc(MONEY_NIGHT_MAX + 1, OUTSIDE_MONEY_UTC_OFFSET_S);
@@ -103,7 +103,7 @@ static uint32_t build_pos(uint16_t kind, const uint8_t *record, unsigned char *p
     return build_texts(kind == OUTSIDE_FOREIGN_POS_CHANGE_NAMED ? kind : OUTSIDE_FOREIGN_POS_CHANGE_FAILED, record, payload);
 }
 
-fuzz_record fuzz_build(const uint8_t *record, unsigned char *payload) {
+fuzz_record outside_money_fuzz_build(const uint8_t *record, unsigned char *payload) {
     fuzz_record built = {.kind = outside_money_bench_kind(record[0])};
     memset(payload, 0, FUZZ_PAYLOAD_BYTES);
     if (built.kind >= OUTSIDE_FOREIGN_POS_ITEM_SET) built.length = build_item(built.kind, record, payload);

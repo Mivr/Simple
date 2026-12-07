@@ -28,7 +28,7 @@ static void put_row(const model_row *row) {
 }
 
 core_str_t model_page_body(model_page *page) {
-    fx_reset();
+    viva_parse_fx_reset();
     if (page->envelope == MODEL_ENVELOPE_OBJECT) fx_put("{'items':");
     fx_put("[");
     for (uint32_t index = 0; index < page->count; index++) {
@@ -43,7 +43,7 @@ core_str_t model_page_body(model_page *page) {
 
 static void expect_txn(const model_row *row, bank_wallet_txn *txn) {
     memset(txn, 0, sizeof *txn);
-    fx_id(fx_numbered_uuid("5e6f7a8b-9c0d-4e1f-a2b3-", row->number), txn->txn_id);
+    viva_parse_fx_id(fx_numbered_uuid("5e6f7a8b-9c0d-4e1f-a2b3-", row->number), txn->txn_id);
     txn->created_utc = CREATED_UTC;
     txn->amount_cents = row->cents;
     txn->balance_after_cents = BALANCE_AFTER;

@@ -52,21 +52,21 @@ static void put_digits(model *out, int64_t value, int width) {
         digits[index] = (char)('0' + value % 10);
         value /= 10;
     }
-    model_put(out, digits, (size_t)width);
+    sync_view_model_put(out, digits, (size_t)width);
 }
 
-void model_put_time(model *out, int64_t utc) {
+void sync_view_model_put_time(model *out, int64_t utc) {
     int64_t seconds = shown_of(utc);
     int64_t local = seconds + offset_of(seconds);
     int64_t year, month, day;
     civil_from_days(local / DAY, &year, &month, &day);
     put_digits(out, year, 4);
-    model_put_text(out, "-");
+    sync_view_model_put_text(out, "-");
     put_digits(out, month, 2);
-    model_put_text(out, "-");
+    sync_view_model_put_text(out, "-");
     put_digits(out, day, 2);
-    model_put_text(out, " ");
+    sync_view_model_put_text(out, " ");
     put_digits(out, local % DAY / HOUR, 2);
-    model_put_text(out, ":");
+    sync_view_model_put_text(out, ":");
     put_digits(out, local % HOUR / 60, 2);
 }

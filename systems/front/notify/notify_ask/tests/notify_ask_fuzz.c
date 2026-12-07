@@ -50,7 +50,7 @@ static void fold_opened(uint64_t *state) {
     if (pick_of(state, 2) == 0) opened.night = (int32_t)pick_of(state, 30000);
     memcpy(record, &opened, sizeof opened);
     memcpy(record + sizeof opened, "Stored!!", TITLE_BYTES);
-    (void)ask_bench_fold(NOTIFY_OPENED, record, (uint32_t)(sizeof opened + pick_of(state, TITLE_BYTES + 2u)),
+    (void)notify_ask_bench_fold(NOTIFY_OPENED, record, (uint32_t)(sizeof opened + pick_of(state, TITLE_BYTES + 2u)),
                          extreme_of(state));
 }
 
@@ -60,24 +60,24 @@ static void fold_done(uint64_t *state) {
                         .person = (uint32_t)next_random(state), .note_bytes = (uint16_t)pick_of(state, 4)};
     memcpy(record, &done, sizeof done);
     memcpy(record + sizeof done, "note", 4);
-    (void)ask_bench_fold(NOTIFY_DONE, record, (uint32_t)(sizeof done + pick_of(state, 6)), extreme_of(state));
+    (void)notify_ask_bench_fold(NOTIFY_DONE, record, (uint32_t)(sizeof done + pick_of(state, 6)), extreme_of(state));
 }
 
 static void fold_counted(uint64_t *state) {
     unsigned char record[RECORD_BYTES];
     for (size_t place = 0; place < sizeof record; place++) record[place] = (unsigned char)next_random(state);
     if (pick_of(state, 2) == 0) {
-        (void)ask_bench_fold(NOTIFY_REJECTED, record, NOTIFY_REJECTED_BYTES, extreme_of(state));
+        (void)notify_ask_bench_fold(NOTIFY_REJECTED, record, NOTIFY_REJECTED_BYTES, extreme_of(state));
         return;
     }
-    (void)ask_bench_fold(NOTIFY_REFUSED, record, NOTIFY_REFUSED_BYTES, extreme_of(state));
+    (void)notify_ask_bench_fold(NOTIFY_REFUSED, record, NOTIFY_REFUSED_BYTES, extreme_of(state));
 }
 
 static void prepare(const uint8_t *data) {
     uint64_t state = 0;
     uint8_t stored = (uint8_t)(data[15] % (STORED_MAX + 1u));
     memcpy(&state, data + 24, sizeof state);
-    require(ask_bench_open());
+    require(notify_ask_bench_open());
     for (uint8_t record = 0; record < stored; record++) {
         uint64_t choice = pick_of(&state, 4);
         if (choice < 2u) fold_opened(&state);
@@ -118,7 +118,7 @@ static void expect_broken(const call_request *prefix) {
 
 static void expect_spoiled(uint8_t how, const model_call *call, const call_request *prefix) {
     uint32_t listed = how == SPOIL_UNBOUND ? NOTIFY_CAP : ask_bench_list()->n_records;
-    model_expect_of(call, prefix, listed, &want);
+    notify_ask_model_expect_of(call, prefix, listed, &want);
     if (how == SPOIL_TOOL || how == SPOIL_LENGTH || how == SPOIL_SCRATCH) expect_broken(prefix);
     if (how == SPOIL_UNBOUND && !refused_for_arguments()) expect_broken(prefix);
 }
@@ -128,11 +128,11 @@ static void run_structured(const uint8_t *data) {
     bench_scene scene = ask_bench_scene("");
     call_request prefix;
     uint8_t how = data[11] % 4u == 0u ? (uint8_t)(data[11] / 4u % SPOILS) : SPOIL_NONE;
-    model_choose(&call, data[1], data + 2);
+    notify_ask_model_choose(&call, data[1], data + 2);
     scene.tail = (const unsigned char *)json;
-    scene.tail_bytes = model_json(&call, json, sizeof json);
+    scene.tail_bytes = notify_ask_model_json(&call, json, sizeof json);
     scene.time_us = extremes[data[12] % (sizeof extremes / sizeof extremes[0])];
-    prefix = ask_bench_call(call.tool, scene.tail_bytes);
+    prefix = notify_ask_bench_call(call.tool, scene.tail_bytes);
     spoil(how, &prefix, &scene);
     ask_bench_run(&scene, &prefix, &sink);
     require(sink.invalid == 0u && sink.commits == sink.reserves);
@@ -201,7 +201,7 @@ static void run_raw(const uint8_t *data, const uint8_t *rest, size_t size) {
     bench_scene scene;
     call_request call;
     scene_of(data, rest, size, &scene);
-    call = ask_bench_call((uint16_t)(data[1] % 4u), scene.tail_bytes);
+    call = notify_ask_bench_call((uint16_t)(data[1] % 4u), scene.tail_bytes);
     if ((data[0] & 4u) != 0u) memcpy(&call, data + 16, 16);
     if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[2] | (data[3] << 8));
     if ((data[0] & 0x10u) != 0u) call.address = (call_address){.system = data[8], .slot = data[9]};

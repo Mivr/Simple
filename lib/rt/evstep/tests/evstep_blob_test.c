@@ -213,7 +213,7 @@ static blob_ask ask_of(uint16_t reads, unsigned char seed) {
 }
 
 static lab_kit *open_with(uint32_t slots, bool check_states) {
-    lab_kit *kit = kit_open(&blob_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&blob_application, EVWIRE_STRICT);
     memset(&store, 0, sizeof store);
     memset(&seen, 0, sizeof seen);
     store.slots = slots;

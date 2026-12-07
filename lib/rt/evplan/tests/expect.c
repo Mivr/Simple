@@ -11,7 +11,7 @@ void expect_result(ctest_t *test, const ev_application *application, evwire_mode
     CHECK(test, box_guards_hold());
 }
 
-void expect_wiring_passes(ctest_t *test, const ev_application *application, evwire_mode mode) {
+void evplan_expect_wiring_passes(ctest_t *test, const ev_application *application, evwire_mode mode) {
     evwire_args args = {.application = application, .mode = mode};
     CHECK_EQ_I64(test, evreach_check(&args, NULL), EVWIRE_OK);
 }

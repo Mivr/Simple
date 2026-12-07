@@ -21,7 +21,7 @@ typedef struct holiday_list {
 static bool listed(const holiday_list *list, int32_t day) {
     size_t index;
     for (index = 0; index < list->count; index++) {
-        if (bench_day(list->days[index]) == day) return true;
+        if (contracts_bench_day(list->days[index]) == day) return true;
     }
     return false;
 }
@@ -30,7 +30,7 @@ static size_t holidays_in(const char *first, const char *last, const holiday_lis
     int32_t day;
     size_t found = 0;
     *disagree = 0;
-    for (day = bench_day(first); day <= bench_day(last); day++) {
+    for (day = contracts_bench_day(first); day <= contracts_bench_day(last); day++) {
         bool holiday = contracts_public_holiday(day);
         if (holiday) found++;
         if (holiday != listed(list, day)) (*disagree)++;
@@ -53,14 +53,14 @@ static void t_the_2027_holidays_are_the_published_ones(ctest_t *test) {
 }
 
 static void t_a_holiday_on_a_weekend_moves_to_the_next_free_working_day(ctest_t *test) {
-    CHECK(test, contracts_public_holiday(bench_day("2026-05-25")));
-    CHECK(test, contracts_public_holiday(bench_day("2026-12-28")));
-    CHECK(test, !contracts_public_holiday(bench_day("2026-12-27")));
-    CHECK(test, contracts_public_holiday(bench_day("2027-05-04")));
-    CHECK(test, !contracts_public_holiday(bench_day("2027-05-05")));
-    CHECK(test, contracts_public_holiday(bench_day("2027-12-27")));
-    CHECK(test, contracts_public_holiday(bench_day("2027-12-28")));
-    CHECK(test, !contracts_public_holiday(bench_day("2027-12-29")));
+    CHECK(test, contracts_public_holiday(contracts_bench_day("2026-05-25")));
+    CHECK(test, contracts_public_holiday(contracts_bench_day("2026-12-28")));
+    CHECK(test, !contracts_public_holiday(contracts_bench_day("2026-12-27")));
+    CHECK(test, contracts_public_holiday(contracts_bench_day("2027-05-04")));
+    CHECK(test, !contracts_public_holiday(contracts_bench_day("2027-05-05")));
+    CHECK(test, contracts_public_holiday(contracts_bench_day("2027-12-27")));
+    CHECK(test, contracts_public_holiday(contracts_bench_day("2027-12-28")));
+    CHECK(test, !contracts_public_holiday(contracts_bench_day("2027-12-29")));
     CHECK(test, !contracts_public_holiday(5));
 }
 
@@ -135,39 +135,39 @@ static void t_a_shift_over_a_day_or_backwards_has_no_minutes(ctest_t *test) {
 
 static void t_the_norm_counts_working_days_without_holidays(ctest_t *test) {
     staff_contract contract = bench_summarised(BENCH_BEN, "2026-10-15", "2026-11");
-    CHECK_EQ_I64(test, contracts_norm_minutes(&contract, bench_day("2026-11-01"), bench_day("2026-11-30")), 21 * 240);
-    CHECK_EQ_I64(test, contracts_norm_minutes(&contract, bench_day("2026-12-01"), bench_day("2026-12-31")), 20 * 240);
+    CHECK_EQ_I64(test, contracts_norm_minutes(&contract, contracts_bench_day("2026-11-01"), contracts_bench_day("2026-11-30")), 21 * 240);
+    CHECK_EQ_I64(test, contracts_norm_minutes(&contract, contracts_bench_day("2026-12-01"), contracts_bench_day("2026-12-31")), 20 * 240);
 }
 
 static void t_the_norm_of_a_contract_starting_mid_period_counts_from_its_start(ctest_t *test) {
     staff_contract contract = bench_summarised(BENCH_BEN, "2026-11-16", "2026-11");
-    CHECK_EQ_I64(test, contracts_norm_minutes(&contract, bench_day("2026-11-01"), bench_day("2026-11-30")), 11 * 240);
-    contract.end_day = bench_day("2026-11-20");
-    CHECK_EQ_I64(test, contracts_norm_minutes(&contract, bench_day("2026-11-01"), bench_day("2026-11-30")), 5 * 240);
+    CHECK_EQ_I64(test, contracts_norm_minutes(&contract, contracts_bench_day("2026-11-01"), contracts_bench_day("2026-11-30")), 11 * 240);
+    contract.end_day = contracts_bench_day("2026-11-20");
+    CHECK_EQ_I64(test, contracts_norm_minutes(&contract, contracts_bench_day("2026-11-01"), contracts_bench_day("2026-11-30")), 5 * 240);
 }
 
 static void t_a_reference_period_follows_every_reference_months(ctest_t *test) {
     staff_contract contract = bench_summarised(BENCH_BEN, "2026-10-15", "2026-11");
     contracts_range range = {0, 0};
-    CHECK(test, contracts_period(&contract, bench_day("2026-11-17"), &range));
-    CHECK_EQ_I64(test, range.from_day, bench_day("2026-11-01"));
-    CHECK_EQ_I64(test, range.to_day, bench_day("2026-11-30"));
+    CHECK(test, contracts_period(&contract, contracts_bench_day("2026-11-17"), &range));
+    CHECK_EQ_I64(test, range.from_day, contracts_bench_day("2026-11-01"));
+    CHECK_EQ_I64(test, range.to_day, contracts_bench_day("2026-11-30"));
     contract.reference_months = 3;
-    CHECK(test, contracts_period(&contract, bench_day("2027-02-10"), &range));
-    CHECK_EQ_I64(test, range.from_day, bench_day("2027-02-01"));
-    CHECK_EQ_I64(test, range.to_day, bench_day("2027-04-30"));
+    CHECK(test, contracts_period(&contract, contracts_bench_day("2027-02-10"), &range));
+    CHECK_EQ_I64(test, range.from_day, contracts_bench_day("2027-02-01"));
+    CHECK_EQ_I64(test, range.to_day, contracts_bench_day("2027-04-30"));
 }
 
 static void t_without_summarised_time_the_period_is_the_week(ctest_t *test) {
     staff_contract contract = bench_contract(BENCH_BEN, STAFF_KIND_PART_TIME, "2026-10-15", 240);
     staff_contract later = bench_summarised(BENCH_BEN, "2026-10-15", "2026-11");
     contracts_range range = {0, 0};
-    CHECK(test, contracts_period(&contract, bench_day("2026-12-31"), &range));
-    CHECK_EQ_I64(test, range.from_day, bench_day("2026-12-28"));
-    CHECK_EQ_I64(test, range.to_day, bench_day("2027-01-03"));
-    CHECK(test, contracts_period(&later, bench_day("2026-10-20"), &range));
-    CHECK_EQ_I64(test, range.from_day, bench_day("2026-10-19"));
-    CHECK_EQ_I64(test, range.to_day, bench_day("2026-10-25"));
+    CHECK(test, contracts_period(&contract, contracts_bench_day("2026-12-31"), &range));
+    CHECK_EQ_I64(test, range.from_day, contracts_bench_day("2026-12-28"));
+    CHECK_EQ_I64(test, range.to_day, contracts_bench_day("2027-01-03"));
+    CHECK(test, contracts_period(&later, contracts_bench_day("2026-10-20"), &range));
+    CHECK_EQ_I64(test, range.from_day, contracts_bench_day("2026-10-19"));
+    CHECK_EQ_I64(test, range.to_day, contracts_bench_day("2026-10-25"));
 }
 
 CTEST_SUITE("contracts_time",

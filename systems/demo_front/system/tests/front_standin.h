@@ -15,6 +15,6 @@ enum {
     STANDIN_FOREIGN_VERDICT = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1
 };
 
-extern const ev_system rig_standin_system;
+extern const ev_system demo_front_rig_standin_system;
 
 #endif

@@ -63,7 +63,7 @@ static const ev_kind_ref inputs[] = {
     {RESERVATIONS_FAIL, &reservations_fail_entry}, {RESERVATIONS_CLOCK_TICK, &clock_tick_entry},
 };
 
-bool view_bench_open(void) {
+bool reserve_view_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 2,
                             .module = "reservations.view", .area = area, .area_bytes = sizeof area,
                             .scratch = scratch, .scratch_bytes = sizeof scratch, .system_number = 1};
@@ -75,7 +75,7 @@ bool view_bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-const evtest *view_bench_get(void) {
+const evtest *reserve_view_bench_get(void) {
     return &kit.bench;
 }
 
@@ -130,7 +130,7 @@ const char *view_bench_event_text(unsigned number) {
     return uuid_text(identity);
 }
 
-const char *view_bench_repeat(const char *unit, size_t times) {
+const char *reserve_view_bench_repeat(const char *unit, size_t times) {
     char *scrap = scraps[next_scrap];
     size_t length = strlen(unit);
     size_t used = 0;
@@ -189,7 +189,7 @@ static void stage_person(uint32_t number, const char *name, const char *email) {
     people_staged.n_people = number;
 }
 
-bool view_bench_person(uint32_t number, const char *name) {
+bool reserve_view_bench_person(uint32_t number, const char *name) {
     if (number < 1 || number > PEOPLE_CAP) return false;
     stage_person(number, name, "");
     dirty = true;
@@ -204,8 +204,8 @@ bool view_bench_staff(void) {
     return true;
 }
 
-bool view_bench_standard(void) {
-    return view_bench_open() && view_bench_staff() &&
+bool reserve_view_bench_standard(void) {
+    return reserve_view_bench_open() && view_bench_staff() &&
            view_bench_event(VB_WINTER, VB_OPENING, VB_OPENING + 6 * VB_HOUR, "Winter Opening") &&
            view_bench_event(VB_AFTER, VB_LATE, VB_LATE + 4 * VB_HOUR, "Late Set") &&
            view_bench_event(VB_GONE, VB_PAST, VB_PAST + 6 * VB_HOUR, "Autumn Close");
@@ -218,7 +218,7 @@ static bool publish(void) {
            evtest_kit_preset(&kit, "venue.people", &people_staged, sizeof people_staged) == EVTEST_OK;
 }
 
-reservations_answered view_bench_answered(uint16_t tool, uint8_t outcome, unsigned resv) {
+reservations_answered reserve_view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t resv) {
     reservations_answered answered = {.call = {.ticket = {.conn = 0x1122334455667788u, .person = VB_MIRA, .tool = tool,
                                                          .caller = CALL_CALLER_PERSON},
                                               .starts = 0x0102030405060708u, .address = {.system = 1, .slot = 2}},
@@ -254,7 +254,7 @@ static bool render_payload(const unsigned char *payload, uint32_t bytes, core_st
     return true;
 }
 
-bool view_bench_rendered(core_str_t *text, bool *is_error) {
+bool reserve_view_bench_rendered(core_str_t *text, bool *is_error) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (evtest_output_count(&kit.bench) != 1u) return false;
@@ -266,16 +266,16 @@ static bool reply_matches(const view_bench_reply *reply) {
     core_str_t shown;
     bool is_error = false;
     core_str_t wanted = core_str_from_cstr(reply->text);
-    if (!view_bench_rendered(&shown, &is_error)) return false;
+    if (!reserve_view_bench_rendered(&shown, &is_error)) return false;
     if (is_error != reply->is_error || shown.len != wanted.len) return false;
     return wanted.len == 0u || memcmp(shown.ptr, wanted.ptr, wanted.len) == 0;
 }
 
-bool view_bench_reply_is(const reservations_answered *answered, const char *tail, const view_bench_reply *reply) {
+bool reserve_view_bench_reply_is(const reservations_answered *answered, const char *tail, const view_bench_reply *reply) {
     return view_bench_deliver(answered, tail, false) == EVTEST_OK && reply_matches(reply);
 }
 
-bool view_bench_stored_reply_is(const reservations_answered *answered, const char *tail, const view_bench_reply *reply) {
+bool reserve_view_bench_stored_reply_is(const reservations_answered *answered, const char *tail, const view_bench_reply *reply) {
     return view_bench_deliver(answered, tail, true) == EVTEST_OK && reply_matches(reply);
 }
 
@@ -310,11 +310,11 @@ bool view_bench_has_each(const char *const *parts) {
 
 bool view_bench_shows(const reservations_answered *answered, bool *is_error) {
     core_str_t text;
-    return view_bench_deliver(answered, "", false) == EVTEST_OK && view_bench_rendered(&text, is_error);
+    return view_bench_deliver(answered, "", false) == EVTEST_OK && reserve_view_bench_rendered(&text, is_error);
 }
 
 bool view_bench_get_of(unsigned resv) {
-    reservations_answered answered = view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, resv);
+    reservations_answered answered = reserve_view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, resv);
     bool is_error = true;
     return view_bench_shows(&answered, &is_error) && !is_error;
 }
@@ -340,7 +340,7 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return run->with_scratch ? scratch : NULL;
 }
 
-bool view_bench_direct_is(const reservations_answered *answered, const char *tail, uint32_t tail_bytes,
+bool reserve_view_bench_direct_is(const reservations_answered *answered, const char *tail, uint32_t tail_bytes,
                           view_bench_direct_run *run) {
     const ev_view_read reads[3] = {{.state = &book_state.book, .bytes = sizeof(resv_book)},
                                    {.state = &calendar_staged, .bytes = sizeof calendar_staged},
@@ -365,7 +365,7 @@ bool view_bench_direct_reply(const view_bench_direct_run *run, const view_bench_
     return wanted.len == 0u || memcmp(shown.ptr, wanted.ptr, wanted.len) == 0;
 }
 
-bool view_bench_direct_text(const view_bench_direct_run *run, core_str_t *text, bool *is_error) {
+bool reserve_view_bench_direct_text(const view_bench_direct_run *run, core_str_t *text, bool *is_error) {
     return render_payload(run->bytes, run->reserved_bytes, text, is_error);
 }
 

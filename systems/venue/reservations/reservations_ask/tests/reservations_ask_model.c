@@ -30,7 +30,7 @@ static size_t model_put_value(char *json, size_t used, size_t capacity, const mo
     return used;
 }
 
-bool model_given(const model_pick *pick) {
+bool reserve_ask_model_given(const model_pick *pick) {
     return pick->json != NULL || pick->repeat > 0u;
 }
 
@@ -43,7 +43,7 @@ static size_t model_put_member(const model_out *out, size_t used, const model_ca
     const model_pick *pick = call->chosen[index];
     char *json = out->json;
     size_t capacity = out->capacity;
-    if (!model_given(pick)) return used;
+    if (!reserve_ask_model_given(pick)) return used;
     if (used > 1u) used = model_put(json, used, capacity, ",");
     used = model_put(json, used, capacity, "\"");
     used = model_put(json, used, capacity, call->members[index].name);
@@ -51,7 +51,7 @@ static size_t model_put_member(const model_out *out, size_t used, const model_ca
     return model_put_value(json, used, capacity, pick);
 }
 
-uint32_t model_json(const model_call *call, char *json, size_t capacity) {
+uint32_t reserve_ask_model_json(const model_call *call, char *json, size_t capacity) {
     model_out out = {json, capacity};
     size_t used = model_put(json, 0, capacity, "{");
     if (call->unknown_at == 1u) used = model_put(json, used, capacity, "\"zz\":1");
@@ -65,8 +65,8 @@ uint32_t model_json(const model_call *call, char *json, size_t capacity) {
 }
 
 static const char *model_target_text(const model_call *call) {
-    bool by_event = model_given(call->chosen[0]);
-    bool by_night = model_given(call->chosen[1]);
+    bool by_event = reserve_ask_model_given(call->chosen[0]);
+    bool by_night = reserve_ask_model_given(call->chosen[1]);
     if (by_event && by_night) return "give event_id or date, not both";
     if (!by_event && !by_night) return "give event_id or date";
     if (call->tool != RESERVATIONS_TOOL_BOOK) return NULL;
@@ -78,7 +78,7 @@ static const char *model_cross_text(const model_call *call, size_t index) {
     if (target_tool && index == 1u) return model_target_text(call);
     if (call->tool != RESERVATIONS_TOOL_UPDATE || index != 4u) return NULL;
     for (size_t member = 1; member <= 4u; member++) {
-        if (model_given(call->chosen[member])) return NULL;
+        if (reserve_ask_model_given(call->chosen[member])) return NULL;
     }
     return "give at least one of table, party_size, arrival, notes";
 }
@@ -121,7 +121,7 @@ void model_id(uint8_t identity[RESERVATIONS_ID_BYTES], bool event, uint8_t last)
 
 static uint64_t model_total(const model_call *call, model_count_fn count, bool with_cancelled) {
     int64_t night = call->chosen[1]->number;
-    if (model_given(call->chosen[0])) return count((unsigned)call->chosen[0]->number, with_cancelled);
+    if (reserve_ask_model_given(call->chosen[0])) return count((unsigned)call->chosen[0]->number, with_cancelled);
     if (night == MODEL_NIGHT_BUSY) return count(MODEL_EVENT_WINTER, with_cancelled) + count(MODEL_EVENT_AFTER, with_cancelled);
     if (night == MODEL_NIGHT_QUIET) return count(MODEL_EVENT_QUIET, with_cancelled);
     return 0;
@@ -139,7 +139,7 @@ static void model_list(const model_call *call, model_count_fn count, reservation
         model_answer(want, answered, text);
         return;
     }
-    answered->target = model_given(call->chosen[0]) ? RESERVATIONS_TARGET_EVENT : RESERVATIONS_TARGET_NIGHT;
+    answered->target = reserve_ask_model_given(call->chosen[0]) ? RESERVATIONS_TARGET_EVENT : RESERVATIONS_TARGET_NIGHT;
     if (answered->target == RESERVATIONS_TARGET_EVENT) model_id(answered->event, true, (uint8_t)call->chosen[0]->number);
     if (answered->target == RESERVATIONS_TARGET_NIGHT) answered->night = (int32_t)call->chosen[1]->number;
     answered->include_cancelled = with_cancelled ? 1u : 0u;
@@ -149,7 +149,7 @@ static void model_list(const model_call *call, model_count_fn count, reservation
 }
 
 uint8_t model_book_event(const model_call *call) {
-    if (model_given(call->chosen[0])) return (uint8_t)call->chosen[0]->number;
+    if (reserve_ask_model_given(call->chosen[0])) return (uint8_t)call->chosen[0]->number;
     return MODEL_EVENT_QUIET;
 }
 
@@ -184,7 +184,7 @@ typedef void (*model_finish_fn)(const model_call *call, model_count_fn count, re
 static const model_finish_fn model_finishers[RESERVATIONS_TOOL_COUNT] = {model_list,    model_get,     model_request,
                                                                          model_request, model_request, model_request};
 
-void model_expect_of(const model_call *call, const call_request *prefix, model_count_fn count, model_expect *want) {
+void reserve_ask_model_expect_of(const model_call *call, const call_request *prefix, model_count_fn count, model_expect *want) {
     model_verdict verdict = model_judge(call);
     reservations_answered answered;
     memset(&answered, 0, sizeof answered);

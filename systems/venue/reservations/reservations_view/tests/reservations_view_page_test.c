@@ -28,7 +28,7 @@ static bool put_many(unsigned event, unsigned first, unsigned count, const char 
 
 static bool listed(const reservations_answered *answered, bool *is_error) {
     core_str_t text;
-    return view_bench_deliver(answered, "", false) == EVTEST_OK && view_bench_rendered(&text, is_error);
+    return view_bench_deliver(answered, "", false) == EVTEST_OK && reserve_view_bench_rendered(&text, is_error);
 }
 
 static bool page_at(uint32_t offset, bool *is_error) {
@@ -57,7 +57,7 @@ static bool an_offset_past_the_end_is_an_error(void) {
 }
 
 static void t_more_than_a_page_of_one_event_ends_with_the_offset_to_use(ctest_t *test) {
-    CHECK(test, view_bench_standard());
+    CHECK(test, reserve_view_bench_standard());
     CHECK(test, put_many(VB_WINTER, 0, MANY, "Guest Example"));
     CHECK(test, first_page_is_cut());
     CHECK(test, second_page_is_the_rest());
@@ -66,7 +66,7 @@ static void t_more_than_a_page_of_one_event_ends_with_the_offset_to_use(ctest_t 
 
 static bool crowded_night(void) {
     memset(long_name, 'x', LONG_NAME);
-    if (!view_bench_standard()) return false;
+    if (!reserve_view_bench_standard()) return false;
     for (unsigned event = 0; event < CROWD_EVENTS; event++) {
         int64_t start = VB_OPENING + 14 * VB_DAY + (int64_t)event * 30 * VB_MINUTE;
         if (!view_bench_event(0x80 + event, start, start + VB_HOUR, "Crowded")) return false;

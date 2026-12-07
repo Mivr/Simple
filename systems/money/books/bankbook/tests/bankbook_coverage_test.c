@@ -10,7 +10,7 @@ static bankbook_coverage coverage;
 static bool fresh_account(const char *opened, int32_t closed_day) {
     books_set_account account = bench_account("main-bank", BENCH_EUR, bench_day(opened));
     account.closed_day = closed_day;
-    return bench_open() && bench_put_account(&account) == BENCH_ACCEPTED;
+    return bankbook_bench_open() && bench_put_account(&account) == BENCH_ACCEPTED;
 }
 
 static bool add(const char *from, const char *until, int64_t opening, int64_t closing) {
@@ -24,7 +24,7 @@ static bool october(void) {
 }
 
 static void t_a_complete_month_is_ok(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, bankbook_bench_open());
     CHECK(test, bench_october());
     CHECK(test, october());
     CHECK_EQ_U64(test, coverage.needed_from, bench_day("2026-10-01"));
@@ -82,7 +82,7 @@ static void t_an_incomplete_statement_and_one_without_a_file(ctest_t *test) {
     static books_line_put extra;
     books_submit_statement no_file = bench_statement(1, bench_day("2026-11-01"), bench_day("2026-11-30"), (bench_balance){0, 0});
     bench_line(&extra, bench_day("2026-10-30"), 700, 9);
-    CHECK(test, bench_open());
+    CHECK(test, bankbook_bench_open());
     CHECK(test, bench_october());
     CHECK_EQ_U64(test, bench_put_line(1, &extra), BENCH_ACCEPTED);
     CHECK(test, october());

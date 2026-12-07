@@ -99,7 +99,7 @@ typedef struct pair_knobs {
 
 extern pair_knobs pair_knob;
 
-extern const ev_entry desk_ask_entry;
+extern const ev_entry evhost_desk_ask_entry;
 extern const ev_entry desk_reply_entry;
 extern const ev_entry desk_effect_entry;
 extern const ev_entry desk_order_entry;

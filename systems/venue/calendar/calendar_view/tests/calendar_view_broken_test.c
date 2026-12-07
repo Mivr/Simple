@@ -16,13 +16,13 @@ static bool broken_is(const calendar_answered *answered, const char *tail) {
 
 static bool seeded(void) {
     return vb_standard() && vb_series(1, "Monthly Example") && vb_published(1, 1796414400, 1796443200, "Example Night") &&
-           vb_publish() == EVTEST_OK;
+           calendar_view_vb_publish() == EVTEST_OK;
 }
 
 static void t_an_unknown_outcome_is_broken(ctest_t *test) {
     CHECK(test, seeded());
     for (uint32_t outcome = 0; outcome <= UINT8_MAX; outcome++) {
-        calendar_answered answered = vb_answered(CALENDAR_VIEW_TOOL_UPCOMING, (uint8_t)outcome);
+        calendar_answered answered = calendar_view_vb_answered(CALENDAR_VIEW_TOOL_UPCOMING, (uint8_t)outcome);
         answered.limit = 5;
         if (outcome >= CALENDAR_OUTCOME_UPCOMING && outcome <= CALENDAR_OUTCOME_FOUND_RANGE) continue;
         CHECK(test, broken_is(&answered, ""));
@@ -30,10 +30,10 @@ static void t_an_unknown_outcome_is_broken(ctest_t *test) {
 }
 
 static void t_an_unknown_tool_is_broken(ctest_t *test) {
-    calendar_answered limit = vb_answered(CALL_TOOL_MAX, CALENDAR_OUTCOME_UPCOMING);
+    calendar_answered limit = calendar_view_vb_answered(CALL_TOOL_MAX, CALENDAR_OUTCOME_UPCOMING);
     CHECK(test, seeded());
     for (uint16_t tool = CALENDAR_TOOLS; tool < CALENDAR_TOOLS + 3u; tool++) {
-        calendar_answered answered = vb_answered(tool, CALENDAR_OUTCOME_SERIES);
+        calendar_answered answered = calendar_view_vb_answered(tool, CALENDAR_OUTCOME_SERIES);
         CHECK(test, broken_is(&answered, ""));
         answered.outcome = CALENDAR_OUTCOME_BAD_ARGUMENTS;
         CHECK(test, broken_is(&answered, "limit must be an integer from 1 to 50"));
@@ -94,7 +94,7 @@ static void t_sixty_two_nights_are_shown_and_sixty_three_are_not(ctest_t *test) 
 }
 
 static void t_a_broken_answer_says_its_own_text_whatever_it_carries(ctest_t *test) {
-    calendar_answered answered = vb_answered(CALENDAR_VIEW_TOOL_FIND, CALENDAR_OUTCOME_BROKEN);
+    calendar_answered answered = calendar_view_vb_answered(CALENDAR_VIEW_TOOL_FIND, CALENDAR_OUTCOME_BROKEN);
     CHECK(test, seeded());
     CHECK(test, broken_is(&answered, "something else"));
     CHECK(test, broken_is(&answered, ""));
@@ -103,13 +103,13 @@ static void t_a_broken_answer_says_its_own_text_whatever_it_carries(ctest_t *tes
 static bool direct_is_broken(const calendar_answered *answered, const char *tail, uint32_t tail_bytes) {
     core_str_t text;
     bool is_error = false;
-    vb_direct(answered, tail, tail_bytes, &run);
-    return vb_direct_text(&run, &text, &is_error) && is_error && text.len == strlen(unavailable) &&
+    calendar_view_vb_direct(answered, tail, tail_bytes, &run);
+    return calendar_view_vb_direct_text(&run, &text, &is_error) && is_error && text.len == strlen(unavailable) &&
            memcmp(text.ptr, unavailable, text.len) == 0;
 }
 
 static void t_a_text_length_unlike_the_tail_is_broken(ctest_t *test) {
-    calendar_answered answered = vb_answered(CALENDAR_VIEW_TOOL_SERIES, CALENDAR_OUTCOME_SERIES);
+    calendar_answered answered = calendar_view_vb_answered(CALENDAR_VIEW_TOOL_SERIES, CALENDAR_OUTCOME_SERIES);
     CHECK(test, seeded());
     answered.text_bytes = 3;
     memset(&run, 0, sizeof run);
@@ -122,7 +122,7 @@ static void t_a_text_length_unlike_the_tail_is_broken(ctest_t *test) {
 }
 
 static calendar_answered answered_for(uint16_t tool) {
-    calendar_answered answered = vb_answered(tool, CALENDAR_OUTCOME_SERIES);
+    calendar_answered answered = calendar_view_vb_answered(tool, CALENDAR_OUTCOME_SERIES);
     if (tool == CALENDAR_VIEW_TOOL_UPCOMING) answered = vb_upcoming(3, 0);
     if (tool == CALENDAR_VIEW_TOOL_FIND) answered = vb_date("2026-12-04");
     return answered;

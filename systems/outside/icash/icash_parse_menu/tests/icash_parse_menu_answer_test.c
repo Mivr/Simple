@@ -17,14 +17,14 @@ static bool done_is(const bench_parsed *parsed, const icash_done *expected) {
 }
 
 static bench_parsed answer(uint16_t operation, const char *json) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     arg.item_id = CHANGE;
     arg.rev = REV;
-    return bench_parse(operation, &arg, json);
+    return menu_bench_parse(operation, &arg, json);
 }
 
 static bench_parsed http(uint16_t operation, uint16_t status, const char *json) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     return bench_parse_body(operation, &arg, status, json);
 }
 
@@ -32,27 +32,27 @@ static bool judged(uint16_t operation, const char *json, uint8_t outcome, uint8_
     bench_parsed parsed = answer(operation, json);
     icash_done expected = done_with(answer_code);
     return parsed.ended && parsed.outcome == outcome && done_is(&parsed, &expected) && parsed.commands == 0 &&
-           bench_count() == 0;
+           menu_bench_count() == 0;
 }
 
 static bench_parsed login(uint32_t captured, const char *status, const char *message) {
     bench_parsed failed;
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     uint64_t go_seq;
     outcall_answered answered;
     memset(&failed, 0, sizeof failed);
-    if (!bench_reset()) return failed;
-    go_seq = bench_go(ICASH_OP_LOGIN, &arg);
-    answered = bench_answered(go_seq);
+    if (!menu_bench_reset()) return failed;
+    go_seq = menu_bench_go(ICASH_OP_LOGIN, &arg);
+    answered = menu_bench_answered(go_seq);
     answered.captured = captured;
     if (go_seq == 0 || bench_answer_plain(&answered, status, message) != EVTEST_OK) return failed;
-    return bench_walk();
+    return menu_bench_walk();
 }
 
 static bool login_fails(uint32_t captured, const char *status, const char *message, uint8_t answer_code) {
     bench_parsed parsed = login(captured, status, message);
     icash_done expected = done_with(answer_code);
-    return parsed.ended && done_is(&parsed, &expected) && parsed.commands == 0 && bench_count() == 0;
+    return parsed.ended && done_is(&parsed, &expected) && parsed.commands == 0 && menu_bench_count() == 0;
 }
 
 static void t_a_429_without_a_body_is_limited_and_keeps_the_session(ctest_t *test) {
@@ -222,16 +222,16 @@ static void t_an_add_without_a_new_id_or_a_refused_command_is_malformed(ctest_t 
 }
 
 static void t_an_answer_for_another_operation_is_not_claimed(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     uint64_t go_seq;
     outcall_answered answered;
-    CHECK(test, bench_reset());
-    go_seq = bench_go(ICASH_OP_OPEN, &arg);
-    answered = bench_answered(go_seq);
+    CHECK(test, menu_bench_reset());
+    go_seq = menu_bench_go(ICASH_OP_OPEN, &arg);
+    answered = menu_bench_answered(go_seq);
     CHECK(test, go_seq != 0);
     CHECK_EQ_U64(test, bench_answer_inline(&answered, "{'status':1,'data':{'Data':[]}}"), EVTEST_OK);
     CHECK_EQ_U64(test, bench_records(), 0);
-    answered = bench_answered(go_seq + 100u);
+    answered = menu_bench_answered(go_seq + 100u);
     CHECK_EQ_U64(test, bench_answer_inline(&answered, "{'status':1}"), EVTEST_OK);
     CHECK_EQ_U64(test, bench_records(), 0);
 }

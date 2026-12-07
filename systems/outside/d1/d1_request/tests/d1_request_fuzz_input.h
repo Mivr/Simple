@@ -24,10 +24,10 @@ typedef struct fuzz_fold {
 } fuzz_fold;
 
 void fuzz_input_init(void);
-uint8_t fuzz_byte(fuzz_input *input);
+uint8_t d1_request_fuzz_byte(fuzz_input *input);
 uint16_t fuzz_u16(fuzz_input *input);
-const uint8_t *fuzz_id(uint8_t pick);
-int64_t fuzz_time(uint8_t pick);
+const uint8_t *d1_request_fuzz_id(uint8_t pick);
+int64_t d1_request_fuzz_time(uint8_t pick);
 void fuzz_read_fold(fuzz_input *input, fuzz_fold *fold);
 uint32_t fuzz_fold_payload(const fuzz_fold *fold, unsigned char *room, uint32_t cap);
 

@@ -24,34 +24,34 @@ typedef struct bench_cents {
     int32_t tip;
 } bench_cents;
 
-bool bench_open(void);
-evtest_kit *bench_kit(void);
+bool sales_shared_bench_open(void);
+evtest_kit *sales_shared_bench_kit(void);
 const money_sales_shared_sales *bench_sales(void);
 money_sales_shared_sales *bench_sales_to_change(void);
-void bench_refusing(bool value);
-bool bench_refold(void);
-bool bench_preset(const money_sales_shared_sales *state);
+void sales_shared_bench_refusing(bool value);
+bool sales_shared_bench_refold(void);
+bool sales_shared_bench_preset(const money_sales_shared_sales *state);
 
-evtest_rc bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
+evtest_rc sales_shared_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 void bench_direct_into(money_sales_shared_sales *state, uint16_t kind, const void *bytes, uint32_t length);
-void bench_direct(uint16_t kind, const void *bytes, uint32_t length);
-evtest_rc bench_step(uint16_t kind, const void *bytes, uint32_t length);
+void sales_shared_bench_direct(uint16_t kind, const void *bytes, uint32_t length);
+evtest_rc sales_shared_bench_step(uint16_t kind, const void *bytes, uint32_t length);
 evtest_rc bench_put(const money_sales_receipt *receipt);
 evtest_rc bench_put_step(const money_sales_receipt *receipt);
 evtest_rc bench_totals(int32_t night, int64_t bar, int64_t door);
 evtest_rc bench_dropped(int32_t night);
-evtest_rc bench_mark(int64_t up_to_utc);
-evtest_rc bench_rejected(uint32_t receipt, int32_t night, uint8_t reason);
+evtest_rc sales_shared_bench_mark(int64_t up_to_utc);
+evtest_rc sales_shared_bench_rejected(uint32_t receipt, int32_t night, uint8_t reason);
 
-int64_t bench_start(int32_t night);
+int64_t sales_shared_bench_start(int32_t night);
 money_sales_night_totals bench_totals_of(int32_t night, int64_t bar, int64_t door);
 money_sales_receipt bench_receipt(const bench_given_receipt *given);
-money_sales_receipt bench_sale(uint32_t receipt, int32_t night);
-money_sales_receipt bench_sale_at(uint32_t receipt, int32_t night, uint8_t reg, int64_t after_start_s);
+money_sales_receipt sales_shared_bench_sale(uint32_t receipt, int32_t night);
+money_sales_receipt sales_shared_bench_sale_at(uint32_t receipt, int32_t night, uint8_t reg, int64_t after_start_s);
 void bench_amounts(money_sales_receipt *receipt, const bench_cents *cents);
-evtest_rc bench_fill_nights(int32_t first, uint32_t count);
+evtest_rc sales_shared_bench_fill_nights(int32_t first, uint32_t count);
 evtest_rc bench_put_receipts(uint32_t first, uint32_t count);
 evtest_rc bench_put_one_per_night(uint32_t count);
-bool bench_income_balances(const money_sales_shared_night *night);
+bool sales_shared_bench_income_balances(const money_sales_shared_night *night);
 
 #endif

@@ -6,8 +6,8 @@
 #include "systems/money/books/view_pnl/tests/view_pnl_bench.h"
 
 static bool silent(uint16_t tool, uint8_t outcome) {
-    books_answered answered = vp_answered(tool, outcome);
-    return vp_deliver(&answered, "", 0, false) == EVTEST_OK && vp_outputs() == 0u;
+    books_answered answered = view_pnl_vp_answered(tool, outcome);
+    return view_pnl_vp_deliver(&answered, "", 0, false) == EVTEST_OK && vp_outputs() == 0u;
 }
 
 static void t_a_tool_outside_sixteen_and_seventeen_gets_no_reply(ctest_t *test) {
@@ -21,30 +21,30 @@ static void t_a_tool_outside_sixteen_and_seventeen_gets_no_reply(ctest_t *test) 
 }
 
 static void t_a_text_outcome_prints_its_text_as_an_error(ctest_t *test) {
-    books_answered answered = vp_answered(VIEW_PNL_TOOL_PNL, BOOKS_OUTCOME_BAD_ARGUMENTS);
+    books_answered answered = view_pnl_vp_answered(VIEW_PNL_TOOL_PNL, BOOKS_OUTCOME_BAD_ARGUMENTS);
     CHECK(test, vp_open());
     CHECK(test, vp_error_is(&answered, "view: give accounting, real or both.", "view: give accounting, real or both.\n"));
-    answered = vp_answered(VIEW_PNL_TOOL_CLASS, BOOKS_OUTCOME_BAD_ARGUMENTS);
+    answered = view_pnl_vp_answered(VIEW_PNL_TOOL_CLASS, BOOKS_OUTCOME_BAD_ARGUMENTS);
     CHECK(test, vp_error_is(&answered, "eik: give 9 or 13 digits of a valid EIK.", "eik: give 9 or 13 digits of a valid EIK.\n"));
-    answered = vp_answered(VIEW_PNL_TOOL_CLASS, BOOKS_OUTCOME_BROKEN);
+    answered = view_pnl_vp_answered(VIEW_PNL_TOOL_CLASS, BOOKS_OUTCOME_BROKEN);
     CHECK(test, vp_error_is(&answered, "the books are broken", "the books are broken\n"));
 }
 
 static void t_a_text_outcome_without_a_text_is_not_available(ctest_t *test) {
     CHECK(test, vp_open());
     for (uint16_t tool = VIEW_PNL_TOOL_CLASS; tool <= VIEW_PNL_TOOL_PNL; tool++) {
-        books_answered answered = vp_answered(tool, BOOKS_OUTCOME_BROKEN);
+        books_answered answered = view_pnl_vp_answered(tool, BOOKS_OUTCOME_BROKEN);
         CHECK(test, vp_broken_reply(&answered, "", false));
-        answered = vp_answered(tool, BOOKS_OUTCOME_BAD_ARGUMENTS);
+        answered = view_pnl_vp_answered(tool, BOOKS_OUTCOME_BAD_ARGUMENTS);
         CHECK(test, vp_broken_reply(&answered, "", true));
     }
 }
 
 static void t_an_outcome_that_does_not_fit_the_tool_is_not_available(ctest_t *test) {
-    books_answered answered = vp_answered(VIEW_PNL_TOOL_PNL, BOOKS_OUTCOME_DONE);
+    books_answered answered = view_pnl_vp_answered(VIEW_PNL_TOOL_PNL, BOOKS_OUTCOME_DONE);
     CHECK(test, vp_open());
     CHECK(test, vp_broken_reply(&answered, "", false));
-    answered = vp_answered(VIEW_PNL_TOOL_PNL, BOOKS_OUTCOME_REFUSED);
+    answered = view_pnl_vp_answered(VIEW_PNL_TOOL_PNL, BOOKS_OUTCOME_REFUSED);
     CHECK(test, vp_broken_reply(&answered, "", false));
     answered = vp_class_answer(BOOKS_OUTCOME_READ, 1);
     CHECK(test, vp_broken_reply(&answered, "204000028", false));
@@ -109,7 +109,7 @@ static void t_a_text_length_that_is_not_the_tail_is_not_available(ctest_t *test)
     CHECK(test, vp_open());
     answered.text_bytes = 3;
     CHECK(test, direct_broken(&answered, &given));
-    answered = vp_answered(VIEW_PNL_TOOL_PNL, BOOKS_OUTCOME_BAD_ARGUMENTS);
+    answered = view_pnl_vp_answered(VIEW_PNL_TOOL_PNL, BOOKS_OUTCOME_BAD_ARGUMENTS);
     answered.text_bytes = 2;
     given.tail = (const unsigned char *)"abc";
     given.tail_bytes = 3;

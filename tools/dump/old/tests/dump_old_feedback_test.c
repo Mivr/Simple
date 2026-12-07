@@ -13,17 +13,17 @@ static dump_old_rc print_feedback(void) {
 }
 
 static void t_an_empty_feedback_book_dumps_its_counts_only(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     CHECK_EQ_I64(test, print_feedback(), DUMP_OLD_OK);
-    CHECK_EQ_U64(test, fx_line_count(), 1);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 1);
     CHECK_EQ_STR(test, fx_line(0), "feedback.counts requests=0 comments=0 changes=0 rejected=0");
 }
 
 static void t_a_request_line_holds_every_stored_field(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_request_open(1, 3, "Dark mode", "Please add a dark mode.");
     print_feedback();
-    CHECK_EQ_U64(test, fx_line_count(), 2);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 2);
     CHECK_EQ_STR(test, fx_line(0),
                  "feedback.request id=1 kind=1 status=1 prev_status=0 author=3 changed_by=3 duplicate_of=0 "
                  "created=1796000001 changed=1796000001 edited=0 commented=0 comments=0 title_complete=1 "
@@ -31,7 +31,7 @@ static void t_a_request_line_holds_every_stored_field(ctest_t *test) {
 }
 
 static void t_requests_print_in_the_order_of_their_number(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_request_open(1, 3, "First idea", "");
     fx_request_open(2, 4, "Second idea", "");
     fx_request_open(3, 3, "Third idea", "");
@@ -43,7 +43,7 @@ static void t_requests_print_in_the_order_of_their_number(ctest_t *test) {
 }
 
 static void t_a_status_change_moves_the_request_and_is_listed(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_request_open(1, 3, "Dark mode", "");
     fx_request_status(1, REQUESTS_STATUS_NEW, REQUESTS_STATUS_PLANNED, "next month");
     print_feedback();
@@ -53,7 +53,7 @@ static void t_a_status_change_moves_the_request_and_is_listed(ctest_t *test) {
 }
 
 static void t_a_comment_is_listed_with_its_text(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_request_open(1, 3, "Dark mode", "");
     fx_request_comment(1, 1, "Yes please");
     print_feedback();
@@ -64,7 +64,7 @@ static void t_a_comment_is_listed_with_its_text(ctest_t *test) {
 }
 
 static void t_a_retitled_request_keeps_one_history_entry(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_request_open(1, 3, "Dark mode", "");
     fx_request_retitle(1, 3, "Night mode");
     print_feedback();
@@ -75,7 +75,7 @@ static void t_a_retitled_request_keeps_one_history_entry(ctest_t *test) {
 }
 
 static void t_a_cut_title_prints_as_incomplete_and_empty(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_cut_texts(true);
     fx_request_open(1, 3, long_title, "Body text");
     print_feedback();
@@ -85,19 +85,19 @@ static void t_a_cut_title_prints_as_incomplete_and_empty(ctest_t *test) {
 }
 
 static void t_a_rejected_fact_is_counted_not_listed(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_feedback_rejected(0);
     fx_feedback_rejected(0);
     print_feedback();
-    CHECK_EQ_U64(test, fx_line_count(), 1);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 1);
     CHECK_EQ_STR(test, fx_line(0), "feedback.counts requests=0 comments=0 changes=0 rejected=2");
 }
 
 static void t_a_missing_feedback_slice_fails_the_dump(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_forget_slice(REQUESTS_SLICE_HISTORY);
     CHECK_EQ_I64(test, print_feedback(), DUMP_OLD_SLICE);
-    CHECK_EQ_U64(test, fx_line_count(), 0);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 0);
 }
 
 CTEST_SUITE("dump_old_feedback",

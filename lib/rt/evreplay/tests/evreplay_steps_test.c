@@ -50,15 +50,15 @@ static void reader_on_ask(const ev_view *view, const ev_head *head, const unsign
     ev_commit(out);
 }
 
-static const ev_entry *const reader_entries[] = {&desk_ask_entry, &desk_reply_entry};
+static const ev_entry *const reader_entries[] = {&evreplay_desk_ask_entry, &evreplay_desk_reply_entry};
 
 static const ev_catalog reader_catalog = {.name = "front.desk", .scope = 1, .entries = reader_entries,
                                           .entry_count = 2};
 
-static const ev_emit reader_emits[] = {{.kind = DESK_REPLY, .most = 1, .entry = &desk_reply_entry}};
+static const ev_emit reader_emits[] = {{.kind = DESK_REPLY, .most = 1, .entry = &evreplay_desk_reply_entry}};
 
 static const ev_handler reader_handlers[] = {
-    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &desk_ask_entry, .handle = reader_on_ask,
+    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &evreplay_desk_ask_entry, .handle = reader_on_ask,
      .emits = reader_emits, .emit_count = 1},
 };
 
@@ -70,9 +70,9 @@ static const ev_subsystem reader_subsystems[] = {
     {.name = "desk", .catalog = &reader_catalog, .instances = reader_instances, .instance_count = 1},
 };
 
-static const ev_kind_ref reader_inputs[] = {{.kind = DESK_ASK, .entry = &desk_ask_entry}};
+static const ev_kind_ref reader_inputs[] = {{.kind = DESK_ASK, .entry = &evreplay_desk_ask_entry}};
 
-static const ev_kind_ref reader_outlets[] = {{.kind = DESK_REPLY, .entry = &desk_reply_entry}};
+static const ev_kind_ref reader_outlets[] = {{.kind = DESK_REPLY, .entry = &evreplay_desk_reply_entry}};
 
 static const ev_system reader_system = {.name = "front", .subsystems = reader_subsystems, .subsystem_count = 1,
                                         .inputs = reader_inputs, .input_count = 1, .outlets = reader_outlets,
@@ -102,7 +102,7 @@ static int64_t stored_time(rawfile_type type, uint16_t system, uint16_t kind, ui
 
 static void t_refused_steps_replay_the_same(ctest_t *test) {
     host_setup setup = kit_setup(&replay_app);
-    evreplay_config config = kit_config(&replay_app);
+    evreplay_config config = evreplay_kit_config(&replay_app);
     static kit_ask asks[5];
     asks[0] = kit_ask_of(1, 10, ASK_REFUSE);
     asks[1] = kit_ask_of(2, 20, ASK_FORWARD);
@@ -115,7 +115,7 @@ static void t_refused_steps_replay_the_same(ctest_t *test) {
     CHECK_EQ_U64(test, model.book.refused, 3);
     CHECK_EQ_U64(test, model.totals.refused, 1);
     CHECK_EQ_U64(test, model.book.asks, 5);
-    CHECK(test, kit_states_match(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
 }
 
 static bool refused_then_forwarded(void) {
@@ -135,7 +135,7 @@ static uint64_t front_add_serial(void) {
 }
 
 static evreplay_rc replay_of_the_app(void) {
-    evreplay_config config = kit_config(&replay_app);
+    evreplay_config config = evreplay_kit_config(&replay_app);
     return replay_kit_replay(&config, &report);
 }
 
@@ -147,7 +147,7 @@ static void t_refold_after_a_refusal_rebuilds_state(ctest_t *test) {
 
 static void t_stamps_going_back_in_time_replay_the_same(ctest_t *test) {
     host_setup setup = kit_setup(&replay_app);
-    evreplay_config config = kit_config(&replay_app);
+    evreplay_config config = evreplay_kit_config(&replay_app);
     static kit_ask asks[4];
     asks[0] = kit_ask_of(1, 10, ASK_FORWARD);
     asks[1] = kit_ask_of(2, 20, ASK_FORWARD);
@@ -158,7 +158,7 @@ static void t_stamps_going_back_in_time_replay_the_same(ctest_t *test) {
     CHECK(test, stored_time(RAWFILE_EVENT, FRONT + 1u, DESK_ASK, 1) < stored_time(RAWFILE_EVENT, FRONT + 1u, DESK_ASK, 0));
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
     CHECK(test, kit_model_fold(&model));
-    CHECK(test, kit_states_match(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
     setup.time_unknown = true;
     CHECK(test, run_asks(&setup, asks, 4));
     CHECK_EQ_I64(test, stored_time(RAWFILE_EVENT, FRONT + 1u, DESK_ASK, 0), INT64_MIN);
@@ -167,7 +167,7 @@ static void t_stamps_going_back_in_time_replay_the_same(ctest_t *test) {
 
 static void t_routed_step_carries_the_origin_stamp_and_replays(ctest_t *test) {
     host_setup setup = kit_setup(&replay_app);
-    evreplay_config config = kit_config(&replay_app);
+    evreplay_config config = evreplay_kit_config(&replay_app);
     kit_ask asks[1];
     asks[0] = kit_ask_of(1, 10, ASK_FORWARD);
     setup.clock_step = 100000;
@@ -193,7 +193,7 @@ static bool blob_file(void) {
 }
 
 static void check_blob_replays(ctest_t *test, uint64_t reply_offset) {
-    evreplay_config config = kit_config(&replay_app);
+    evreplay_config config = evreplay_kit_config(&replay_app);
     config.blobs = kit_blob_window;
     config.blob_context = kit_blob_bytes();
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
@@ -274,7 +274,7 @@ static void t_replay_refuses_a_third_window_as_the_host_did(ctest_t *test) {
     CHECK_EQ_I64(test, reply_total(1), window_total(5) + window_total(6));
     CHECK_EQ_I64(test, reply_total(2), INT64_MIN);
     check_refusal(test);
-    config = kit_config(&reader_application);
+    config = evreplay_kit_config(&reader_application);
     config.blobs = turn_blob;
     config.blob_context = &turns;
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);

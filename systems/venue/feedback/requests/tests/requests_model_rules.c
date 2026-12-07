@@ -10,7 +10,7 @@ static model_problem problem_of(uint8_t reason, uint8_t field) {
 
 static model_problem text_problem(const unsigned char *bytes, uint32_t count, uint8_t field) {
     bool breaks = field == FEEDBACK_FIELD_BODY || field == FEEDBACK_FIELD_COMMENT;
-    return model_text_ok(bytes, count, breaks) ? problem_of(0, 0) : problem_of(FEEDBACK_REJECT_BAD_TEXT, field);
+    return requests_model_text_ok(bytes, count, breaks) ? problem_of(0, 0) : problem_of(FEEDBACK_REJECT_BAD_TEXT, field);
 }
 
 static bool all_zero(const uint8_t *bytes, uint32_t count) {

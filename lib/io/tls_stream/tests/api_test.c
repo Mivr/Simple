@@ -10,8 +10,8 @@ static tls_stream_t g_s;
 
 static tls_stream_config_t good(void)
 {
-    kit_reset();
-    return kit_config(kit_ca_root());
+    tls_stream_kit_reset();
+    return tls_stream_kit_config(kit_ca_root());
 }
 
 static void expect_rejected(ctest_t *t, tls_stream_config_t bad)
@@ -155,7 +155,7 @@ static void t_object_that_failed_init_is_unusable(ctest_t *t)
 
 static void t_zeroed_object_is_unusable(ctest_t *t)
 {
-    kit_reset();
+    tls_stream_kit_reset();
     memset(&g_s, 0, sizeof g_s);
     all_port_calls_are_arg(t, tls_stream_port(&g_s));
     CHECK(t, tls_stream_version(&g_s) == NULL);
@@ -163,15 +163,15 @@ static void t_zeroed_object_is_unusable(ctest_t *t)
 
 static void t_null_object_port_is_arg(ctest_t *t)
 {
-    kit_reset();
+    tls_stream_kit_reset();
     all_port_calls_are_arg(t, tls_stream_port(NULL));
 }
 
 static void t_deinit_makes_the_object_unusable(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK(t, kit_init(&g_s, kit_ca_root())); /* control: usable before */
+    tls_stream_kit_reset();
+    CHECK(t, tls_stream_kit_init(&g_s, kit_ca_root())); /* control: usable before */
     p = tls_stream_port(&g_s);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_E_CLOSED);
     tls_stream_deinit(&g_s);
@@ -182,11 +182,11 @@ static void t_deinit_makes_the_object_unusable(ctest_t *t)
 
 static void t_accessors_are_null_safe(ctest_t *t)
 {
-    kit_reset();
+    tls_stream_kit_reset();
     CHECK(t, tls_stream_version(NULL) == NULL);
     CHECK_EQ_U64(t, tls_stream_heap_used(NULL), 0);
     CHECK_EQ_U64(t, tls_stream_heap_peak(NULL), 0);
-    CHECK(t, kit_init(&g_s, kit_ca_root()));
+    CHECK(t, tls_stream_kit_init(&g_s, kit_ca_root()));
     CHECK(t, tls_stream_version(&g_s) == NULL); /* not open */
     CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
     CHECK_EQ_U64(t, tls_stream_heap_peak(&g_s), 0);
@@ -196,8 +196,8 @@ static void t_accessors_are_null_safe(ctest_t *t)
 static void t_deinit_while_open_closes_the_connection(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, 0), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, 0}), PORTS_STREAM_OK);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 0);
     tls_stream_deinit(&g_s);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 1);

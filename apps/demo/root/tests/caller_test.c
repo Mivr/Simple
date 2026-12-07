@@ -8,7 +8,7 @@
 enum { TALLY_NUMBER = KIT_TALLY + 1 };
 
 static uint32_t parallel_call(uint64_t at_ms) {
-    return kit_post(at_ms, NULL, "caller02", kit_tool_body("show", "\"counter\":64"));
+    return demo_root_kit_post(at_ms, NULL, "caller02", kit_tool_body("show", "\"counter\":64"));
 }
 
 static bool shown(uint32_t client) {

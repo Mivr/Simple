@@ -12,8 +12,8 @@ static uint32_t step_of(const clock_tick *tick) {
 
 static bool given_up_holds(const d1_sync_sync *sync, uint32_t step) {
     d1_ended ended, want;
-    if (fuzz_left_after(sync, D1_SYNC_COUNT_CALL, step) != 0) return fuzz_outputs() == 0;
-    if (fuzz_outputs() != 1 || !fuzz_output(D1_ENDED, &ended, sizeof ended)) return false;
+    if (d1_sync_fuzz_left_after(sync, D1_SYNC_COUNT_CALL, step) != 0) return d1_sync_fuzz_outputs() == 0;
+    if (d1_sync_fuzz_outputs() != 1 || !d1_sync_fuzz_output(D1_ENDED, &ended, sizeof ended)) return false;
     memset(&want, 0, sizeof want);
     want.call = sync->call;
     want.operation = sync->operation;
@@ -23,8 +23,8 @@ static bool given_up_holds(const d1_sync_sync *sync, uint32_t step) {
 
 static bool may_call(const d1_sync_sync *sync, uint32_t step, int64_t time_us) {
     if (time_us < MICROS || sync->not_configured != 0) return false;
-    if (fuzz_left_after(sync, D1_SYNC_COUNT_RETRY, step) != 0) return false;
-    return fuzz_left_after(sync, D1_SYNC_COUNT_HOLD, step) <= HOLD_TOP;
+    if (d1_sync_fuzz_left_after(sync, D1_SYNC_COUNT_RETRY, step) != 0) return false;
+    return d1_sync_fuzz_left_after(sync, D1_SYNC_COUNT_HOLD, step) <= HOLD_TOP;
 }
 
 static bool want_holds(const d1_started *started, const outcall_want *want) {
@@ -39,21 +39,21 @@ static bool change_choice_holds(const d1_sync_sync *sync, const d1_started *star
     memcpy(&change, started->arg, sizeof change);
     if (sync->configured == 0 || !fuzz_host_waiting() || change.change == 0) return false;
     if (change.change != sync->push_change) return started->operation == D1_OP_CHECK && change.rounds == 0;
-    if (fuzz_left_after(sync, D1_SYNC_COUNT_PUSH, step) != 0 || change.rounds != sync->push_rounds) return false;
+    if (d1_sync_fuzz_left_after(sync, D1_SYNC_COUNT_PUSH, step) != 0 || change.rounds != sync->push_rounds) return false;
     return started->operation == (sync->push_phase == D1_SYNC_PHASE_PUSH ? D1_OP_PUSH : D1_OP_CHECK);
 }
 
 static bool choice_holds(const d1_sync_sync *sync, const d1_started *started, uint32_t step) {
     uint8_t stream = fuzz_stream_of(started->operation);
     if (stream >= D1_SYNC_STREAMS) return change_choice_holds(sync, started, step);
-    return sync->stream[stream].going != D1_SYNC_GOING_NO || fuzz_left_after(sync, D1_SYNC_COUNT_DUE + stream, step) == 0;
+    return sync->stream[stream].going != D1_SYNC_GOING_NO || d1_sync_fuzz_left_after(sync, D1_SYNC_COUNT_DUE + stream, step) == 0;
 }
 
 static bool started_holds(const d1_sync_sync *sync, uint32_t step) {
     d1_started started;
     outcall_want want;
-    if (!fuzz_output(D1_STARTED, &started, sizeof started)) return false;
-    if (!fuzz_output(D1_OUTCALL_WANT, &want, sizeof want) || !fuzz_known(started.operation)) return false;
+    if (!d1_sync_fuzz_output(D1_STARTED, &started, sizeof started)) return false;
+    if (!d1_sync_fuzz_output(D1_OUTCALL_WANT, &want, sizeof want) || !d1_sync_fuzz_known(started.operation)) return false;
     if (started.call != (sync->call == UINT32_MAX ? 1u : sync->call + 1u) || started.reserved != 0) return false;
     return want_holds(&started, &want) && choice_holds(sync, &started, step);
 }
@@ -65,13 +65,13 @@ static bool tick_outputs_hold(const d1_sync_sync *sync, const fuzz_record *recor
     bool callable;
     memcpy(&tick, record->payload, sizeof tick);
     step = step_of(&tick);
-    if (fuzz_known(sync->operation)) return given_up_holds(sync, step);
+    if (d1_sync_fuzz_known(sync->operation)) return given_up_holds(sync, step);
     callable = may_call(sync, step, record->time_us);
-    if (callable && fuzz_left_after(sync, D1_SYNC_COUNT_DUE + D1_SYNC_STREAM_RESV_CHANGED, step) == 0) {
-        if (fuzz_outputs() == 0) return false;
+    if (callable && d1_sync_fuzz_left_after(sync, D1_SYNC_COUNT_DUE + D1_SYNC_STREAM_RESV_CHANGED, step) == 0) {
+        if (d1_sync_fuzz_outputs() == 0) return false;
     }
-    if (fuzz_outputs() == 0) return true;
-    return callable && fuzz_kinds(order, 2) && started_holds(sync, step);
+    if (d1_sync_fuzz_outputs() == 0) return true;
+    return callable && d1_sync_fuzz_kinds(order, 2) && started_holds(sync, step);
 }
 
 static bool ended_matches(const d1_sync_sync *sync, const outcall_done *done, const d1_ended *ended) {
@@ -108,11 +108,11 @@ static bool forward_holds(const d1_sync_sync *sync, const outcall_done *done, ui
         length++;
     }
     memcpy(want.reason, result.reserved_tail, length);
-    return fuzz_output(kind, &outcome, sizeof outcome) && memcmp(&outcome, &want, sizeof want) == 0;
+    return d1_sync_fuzz_output(kind, &outcome, sizeof outcome) && memcmp(&outcome, &want, sizeof want) == 0;
 }
 
 static bool answers(const d1_sync_sync *sync, const outcall_done *done) {
-    if (!fuzz_known(sync->operation) || done->service != D1_SYNC_SERVICE) return false;
+    if (!d1_sync_fuzz_known(sync->operation) || done->service != D1_SYNC_SERVICE) return false;
     return done->call == sync->call && done->operation == sync->operation;
 }
 
@@ -121,13 +121,13 @@ static bool done_outputs_hold(const d1_sync_sync *sync, const fuzz_record *recor
     d1_ended ended;
     uint16_t kind;
     memcpy(&done, record->payload, sizeof done);
-    if (!answers(sync, &done)) return fuzz_outputs() == 0;
+    if (!answers(sync, &done)) return d1_sync_fuzz_outputs() == 0;
     kind = forwarded_kind(sync, &done);
-    if (fuzz_outputs() != (kind == EV_NO_KIND ? 1u : 2u) || fuzz_output_kind(fuzz_outputs() - 1u) != D1_ENDED) {
+    if (d1_sync_fuzz_outputs() != (kind == EV_NO_KIND ? 1u : 2u) || d1_sync_fuzz_output_kind(d1_sync_fuzz_outputs() - 1u) != D1_ENDED) {
         return false;
     }
     if (kind != EV_NO_KIND && !forward_holds(sync, &done, kind)) return false;
-    return fuzz_output(D1_ENDED, &ended, sizeof ended) && ended_matches(sync, &done, &ended);
+    return d1_sync_fuzz_output(D1_ENDED, &ended, sizeof ended) && ended_matches(sync, &done, &ended);
 }
 
 static const d1_sync_sent *booked(const d1_sync_sync *sync, uint64_t seq) {
@@ -143,12 +143,12 @@ static bool refused_outputs_hold(const d1_sync_sync *sync, const fuzz_record *re
     const d1_sync_sent *found;
     memcpy(&refusal, record->payload, sizeof refusal);
     found = booked(sync, refusal.origin_seq);
-    if (refusal.origin_seq == 0 || refusal.origin_system != BENCH_SYSTEM || found == NULL) return fuzz_outputs() == 0;
-    if (fuzz_outputs() != 1 || !fuzz_output(D1_UNSURE, &unsure, sizeof unsure)) return false;
+    if (refusal.origin_seq == 0 || refusal.origin_system != BENCH_SYSTEM || found == NULL) return d1_sync_fuzz_outputs() == 0;
+    if (d1_sync_fuzz_outputs() != 1 || !d1_sync_fuzz_output(D1_UNSURE, &unsure, sizeof unsure)) return false;
     return unsure.change == found->change && unsure.reserved == 0;
 }
 
-bool fuzz_outputs_hold(const d1_sync_sync *sync, uint16_t kind, const fuzz_record *record) {
+bool d1_sync_fuzz_outputs_hold(const d1_sync_sync *sync, uint16_t kind, const fuzz_record *record) {
     if (kind == D1_CLOCK_TICK) return tick_outputs_hold(sync, record);
     if (kind == D1_OUTCALL_DONE) return done_outputs_hold(sync, record);
     return refused_outputs_hold(sync, record);

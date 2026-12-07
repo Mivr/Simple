@@ -74,7 +74,7 @@ const char *kit_text_of(rows_fill_fn fill, const void *subject) {
     return answer->text;
 }
 
-char *kit_repeat(char byte, size_t count) {
+char *rows_kit_repeat(char byte, size_t count) {
     size_t length = count < KIT_REPEAT_BYTES ? count : KIT_REPEAT_BYTES;
     memset(kit_repeat_storage, byte, length);
     kit_repeat_storage[length] = '\0';

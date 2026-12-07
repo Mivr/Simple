@@ -44,9 +44,9 @@ typedef struct vm_night {
 
 enum { VM_IMPORTED, VM_FINAL, VM_FINAL_EMPTY, VM_NOT_STARTED, VM_NOTHING_TAKEN, VM_RUNNING };
 
-void vm_compute(vm_result *result, const vm_input *input);
+void view_money_vm_compute(vm_result *result, const vm_input *input);
 
-void vm_put(vm_result *result, const char *literal);
+void view_money_vm_put(vm_result *result, const char *literal);
 void vm_put_bytes(vm_result *result, const char *bytes, size_t length);
 void vm_put_u64(vm_result *result, uint64_t value);
 void vm_put_cents(vm_result *result, int64_t cents);
@@ -68,6 +68,6 @@ bool vm_listed(const vm_night *view);
 size_t vm_shown_bytes(const vm_result *result);
 
 void vm_get(vm_result *result, const vm_input *input);
-void vm_list(vm_result *result, const vm_input *input);
+void view_money_vm_list(vm_result *result, const vm_input *input);
 
 #endif

@@ -11,7 +11,7 @@
 
 enum { FX_FIRST_NIGHT = 1796000000, FX_FIRST_DAY = 20787, FX_FIRST_MONTH = 20727, FX_SYNC_ROWS = 4 };
 
-void fx_reset(void);
+void dump_old_fx_reset(void);
 bool fx_fact(uint16_t type, const void *payload, size_t size);
 void fx_brand(uint8_t brand, const char *name, const char *url);
 void fx_event(unsigned number, int64_t start, const char *name, const char *slug);
@@ -28,7 +28,7 @@ void fx_reservation(unsigned number, unsigned event, const char *table, uint8_t 
 void fx_reservation_text(unsigned number, uint8_t field, const char *text);
 void fx_cancel_reservation(unsigned number, int64_t when);
 void fx_request_texts(uint8_t mask);
-void fx_request(unsigned change, unsigned reservation, uint8_t kind, uint8_t fields);
+void dump_old_fx_request(unsigned change, unsigned reservation, uint8_t kind, uint8_t fields);
 void fx_fail_change(unsigned change, const char *reason);
 void fx_apply_change(unsigned change);
 void fx_reservations_rejected(unsigned number);
@@ -123,7 +123,7 @@ void fx_forget_slice(uint8_t slice);
 size_t fx_facts(void);
 
 void fx_clear_lines(void);
-size_t fx_line_count(void);
+size_t dump_old_fx_line_count(void);
 const char *fx_line(size_t index);
 bool fx_has(const char *line);
 size_t fx_count(const char *prefix);
@@ -131,9 +131,9 @@ bool fx_ordered(const char *first, const char *second);
 void fx_refuse_after(size_t lines);
 
 bool fx_write_log(ports_kfs_t files);
-void fx_start(void);
+void dump_old_fx_start(void);
 bool fx_seal(void);
-dump_old_rc fx_run(unsigned families);
+dump_old_rc dump_old_fx_run(unsigned families);
 size_t fx_log_image(unsigned char *into, size_t capacity);
 const dump_old_report *fx_report(void);
 #endif

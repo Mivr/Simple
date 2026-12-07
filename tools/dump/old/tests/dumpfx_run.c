@@ -16,8 +16,8 @@ static ports_kfs_t directory(void) {
     return simfs_port(&sim_state);
 }
 
-void fx_start(void) {
-    fx_reset();
+void dump_old_fx_start(void) {
+    dump_old_fx_reset();
     memset(&report_state, 0, sizeof report_state);
     simfs_init(&sim_state, store_state, simfs_storage_bytes(FILES, DATA), FILES, DATA);
 }
@@ -26,7 +26,7 @@ bool fx_seal(void) {
     return fx_write_log(directory());
 }
 
-dump_old_rc fx_run(unsigned families) {
+dump_old_rc dump_old_fx_run(unsigned families) {
     dump_old_config config = {&hub_state, memory_state, sizeof memory_state, directory(), fx_sink(), &writer_state};
     fx_clear_lines();
     dump_old_families(&writer_state, families);

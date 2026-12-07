@@ -8,7 +8,7 @@ static char kit_slots[KIT_SLOTS][KIT_SLOT_BYTES];
 static unsigned char kit_area[KIT_AREA_BYTES];
 static unsigned char kit_read_copy[DECLARE_WIRE_MAX];
 
-const char *kit_filled(uint8_t slot, char fill, size_t count) {
+const char *view_declare_kit_filled(uint8_t slot, char fill, size_t count) {
     if (slot >= KIT_SLOTS || count >= KIT_SLOT_BYTES) return "";
     memset(kit_slots[slot], fill, count);
     kit_slots[slot][count] = '\0';

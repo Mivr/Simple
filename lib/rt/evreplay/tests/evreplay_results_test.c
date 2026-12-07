@@ -12,7 +12,7 @@ enum { RECORD_CAUSE_AT = 32, PAYLOAD_AT = 48, MARK_RESERVED_AT = PAYLOAD_AT + 10
 static evreplay_report report;
 
 static evreplay_rc replay_clean(void) {
-    evreplay_config config = kit_config(&replay_app);
+    evreplay_config config = evreplay_kit_config(&replay_app);
     return replay_kit_replay(&config, &report);
 }
 
@@ -37,32 +37,32 @@ static bool header_file(uint32_t group_max) {
 static void t_arg_for_null_and_bad_configuration(ctest_t *test) {
     evreplay_config config;
     CHECK(test, kit_clean_file());
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     CHECK_EQ_I64(test, evreplay_run(NULL, &config, &report), EVREPLAY_ARG);
     CHECK_EQ_I64(test, report.result, EVREPLAY_ARG);
     CHECK_EQ_I64(test, evreplay_run(kit_replayed(), NULL, &report), EVREPLAY_ARG);
     CHECK_EQ_I64(test, evreplay_run(kit_replayed(), NULL, NULL), EVREPLAY_ARG);
     config.memory = kit_memory() + 4;
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_ARG);
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     config.guard = NULL;
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_ARG);
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     config.file_name = core_str_from_cstr("a-name-that-is-longer-than-fifty-five-bytes-of-file-name-text");
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_ARG);
     config.file_name = core_str_from_cstr("");
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_ARG);
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     config.scratch = kit_memory() + 1;
     config.scratch_bytes = 8;
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_ARG);
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     config.window_bytes = 100;
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_ARG);
 }
 
 static void t_arg_for_a_file_whose_groups_exceed_group_bytes(ctest_t *test) {
-    evreplay_config config = kit_config(&replay_app);
+    evreplay_config config = evreplay_kit_config(&replay_app);
     CHECK(test, replay_kit_start());
     CHECK(test, header_file(KIT_GROUP_BYTES + 8u));
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_ARG);
@@ -74,10 +74,10 @@ static void t_arg_for_a_file_whose_groups_exceed_group_bytes(ctest_t *test) {
 static void t_memory_below_need_is_memory(ctest_t *test) {
     evreplay_config config;
     CHECK(test, kit_clean_file());
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     config.memory_bytes = evreplay_memory_bytes(&config) - 8u;
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_MEMORY);
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     config.tables.kind_cap = 2;
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_MEMORY);
 }
@@ -85,13 +85,13 @@ static void t_memory_below_need_is_memory(ctest_t *test) {
 static void t_wiring_failure_is_wiring(ctest_t *test) {
     evreplay_config config;
     CHECK(test, kit_clean_file());
-    config = kit_config(&replay_app_broken);
+    config = evreplay_kit_config(&replay_app_broken);
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_WIRING);
     CHECK_EQ_I64(test, report.wiring.finding, EVWIRE_ROUTE);
 }
 
 static void t_missing_file_is_missing(ctest_t *test) {
-    evreplay_config config = kit_config(&replay_app);
+    evreplay_config config = evreplay_kit_config(&replay_app);
     CHECK(test, replay_kit_start());
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_MISSING);
     CHECK_EQ_U64(test, replay_kit_file_size(), 0);
@@ -100,14 +100,14 @@ static void t_missing_file_is_missing(ctest_t *test) {
 static void t_poisoned_guard_is_poisoned(ctest_t *test) {
     evreplay_config config;
     CHECK(test, kit_clean_file());
-    config = kit_config(&replay_app);
-    kit_guard()->poisoned = true;
+    config = evreplay_kit_config(&replay_app);
+    evreplay_kit_guard()->poisoned = true;
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_POISONED);
 }
 
 static const unsigned char *vanishing_window(void *context, const unsigned char *hash, uint32_t *bytes) {
     ports_kfs_t port = kit_port();
-    (void)port.ops->remove(port.ctx, kit_name());
+    (void)port.ops->remove(port.ctx, evreplay_kit_name());
     return kit_blob_window(context, hash, bytes);
 }
 
@@ -127,11 +127,11 @@ static bool blob_then_more(void) {
 static void t_read_failure_is_io(ctest_t *test) {
     evreplay_config config;
     CHECK(test, kit_clean_file());
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     config.files = simfs_port(NULL);
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_IO);
     CHECK(test, blob_then_more());
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     config.blobs = kit_blob_window;
     config.blob_context = kit_blob_bytes();
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);

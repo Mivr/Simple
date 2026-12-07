@@ -75,8 +75,8 @@ static void apply_record(const uint8_t *record) {
     memset(payload, 0, sizeof payload);
     length = build(kind, record, payload);
     require(outside_status_bench_fold_at(kind, payload, length, time_us) == EVTEST_OK);
-    model_apply(&model, kind, payload, time_us);
-    require(model_matches(&model, outside_status_bench_state()));
+    outside_status_model_apply(&model, kind, payload, time_us);
+    require(outside_status_model_matches(&model, outside_status_bench_state()));
 }
 
 static void check_lines(void) {
@@ -100,6 +100,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     for (size_t index = 0; index < count; index++) apply_record(data + HEADER_BYTES + index * RECORD_BYTES);
     check_lines();
     require(evtest_kit_refold(outside_status_bench_kit()) == EVTEST_OK);
-    require(model_matches(&model, outside_status_bench_state()));
+    require(outside_status_model_matches(&model, outside_status_bench_state()));
     return 0;
 }

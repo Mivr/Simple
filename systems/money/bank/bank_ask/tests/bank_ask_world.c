@@ -18,15 +18,15 @@ static wallet_book world_wallet;
 static int64_t now_us;
 static _Alignas(16) unsigned char direct_scratch_area[sizeof(bank_ask_scratch)];
 
-money_bank_bank *bench_bank(void) {
+money_bank_bank *bank_ask_bench_bank(void) {
     return &world_bank;
 }
 
-money_invoices_slice *bench_invoices(void) {
+money_invoices_slice *bank_ask_bench_invoices(void) {
     return &world_invoices;
 }
 
-money_ledger_shared_ledger *bench_ledger(void) {
+money_ledger_shared_ledger *bank_ask_bench_ledger(void) {
     return &world_ledger;
 }
 
@@ -38,11 +38,11 @@ void bench_set_now(int64_t time_us) {
     now_us = time_us;
 }
 
-int64_t bench_now(void) {
+int64_t bank_ask_bench_now(void) {
     return now_us;
 }
 
-int32_t bench_day(const char *date) {
+int32_t bank_ask_bench_day(const char *date) {
     int32_t day = 0;
     if (!eutime_day_from_text(core_str_from_cstr(date), &day)) return 0;
     return day;
@@ -50,19 +50,19 @@ int32_t bench_day(const char *date) {
 
 int64_t bench_local_us(const char *date, int32_t hour, int32_t minute) {
     int32_t second = hour * HOUR_SECONDS + minute * MINUTE_SECONDS;
-    return eutime_local_to_utc(bench_day(date), second, BANK_ASK_UTC_OFFSET_S) * MICROSECONDS;
+    return eutime_local_to_utc(bank_ask_bench_day(date), second, BANK_ASK_UTC_OFFSET_S) * MICROSECONDS;
 }
 
-bool bench_account(const char *account_id, uint8_t account[BANK_ID_BYTES]) {
+bool bank_ask_bench_account(const char *account_id, uint8_t account[BANK_ID_BYTES]) {
     return wallet_id_from_text(core_str_from_cstr(account_id), account);
 }
 
-bool bench_payee(const char *account_id, const char *iban, uint8_t flags) {
+bool bank_ask_bench_payee(const char *account_id, const char *iban, uint8_t flags) {
     wallet_payee *payee = &world_wallet.payees[world_wallet.n_payees];
     size_t length = strlen(iban);
     if (world_wallet.n_payees >= WALLET_PAYEES_CAP || length > BANK_IBAN_MAX) return false;
     memset(payee, 0, sizeof *payee);
-    if (!bench_account(account_id, payee->account)) return false;
+    if (!bank_ask_bench_account(account_id, payee->account)) return false;
     memcpy(payee->iban, iban, length);
     payee->iban_len = (uint8_t)length;
     payee->flags = flags;
@@ -94,7 +94,7 @@ void bench_invoice_of(uint32_t invoice, const char *iban, uint8_t kind, uint8_t 
     record->iban = bench_iban_entry(iban);
 }
 
-void bench_invoice(uint32_t invoice, const char *iban) {
+void bank_ask_bench_invoice(uint32_t invoice, const char *iban) {
     bench_invoice_of(invoice, iban, INVOICES_KIND_INVOICE, 0);
 }
 
@@ -105,19 +105,19 @@ void bench_unread(uint32_t invoice) {
     record->reader_state = INVOICES_NEW;
 }
 
-void bench_link(uint32_t invoice, uint8_t paid_by, uint32_t reference) {
+void bank_ask_bench_link(uint32_t invoice, uint8_t paid_by, uint32_t reference) {
     world_invoices.records[invoice - 1u].paid_by = paid_by;
     world_invoices.records[invoice - 1u].paid_ref = reference;
 }
 
-void bench_entry(uint32_t entry, bool voided) {
+void bank_ask_bench_entry(uint32_t entry, bool voided) {
     if (world_ledger.n_entries < entry) world_ledger.n_entries = entry;
     memset(&world_ledger.entries[entry - 1u], 0, sizeof world_ledger.entries[0]);
     world_ledger.entries[entry - 1u].amount_cents = -BENCH_HUNDRED;
     world_ledger.entries[entry - 1u].flags = voided ? LEDGER_SHARED_FLAG_VOIDED : 0;
 }
 
-void bench_request(uint32_t request, uint8_t status, int32_t paid_day) {
+void bank_ask_bench_request(uint32_t request, uint8_t status, int32_t paid_day) {
     money_bank_request *record = &world_bank.request[request - 1u];
     if (world_bank.n_requests < request) world_bank.n_requests = request;
     memset(record, 0, sizeof *record);
@@ -148,7 +148,7 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return direct_scratch_area;
 }
 
-void bench_direct(const bench_scene *scene, const call_request *call, bench_book *book) {
+void bank_ask_bench_direct(const bench_scene *scene, const call_request *call, bench_book *book) {
     const ev_view_read reads[4] = {{.state = &world_bank, .bytes = sizeof world_bank},
                                    {.state = &world_invoices, .bytes = sizeof world_invoices},
                                    {.state = &world_ledger, .bytes = sizeof world_ledger},

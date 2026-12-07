@@ -20,7 +20,7 @@ static const char eik_text[] = "123456789";
 static const char supplier_text[] = "Invented Drinks Ltd";
 static const char number_text[] = "0000004711";
 
-uint32_t world_cash(const char *night, uint8_t direction, int32_t amount) {
+uint32_t monthcheck_world_cash(const char *night, uint8_t direction, int32_t amount) {
     money_ledger_entry_added entry;
     const money_ledger_shared_ledger *ledger = &world_now()->ledger.ledger;
     memset(&entry, 0, sizeof entry);
@@ -49,7 +49,7 @@ bool world_count(const char *night) {
     return ledger->n_counts == count.count;
 }
 
-uint32_t world_invoice(const world_invoice_spec *spec) {
+uint32_t monthcheck_world_invoice(const world_invoice_spec *spec) {
     money_invoices_slice *slice = &world_now()->invoices.invoices;
     money_invoices_record *record;
     if (slice->n_records >= MONEY_INVOICES_CAP) return 0;

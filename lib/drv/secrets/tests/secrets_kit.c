@@ -112,21 +112,21 @@ core_str_t kit_taken_for(const char *name, const char *host) {
     return secrets_taken_for_host(&kit_secrets, kit_view(name), kit_view(host));
 }
 
-secrets_rc kit_take(const char *name, const char *host, const char *value) {
+secrets_rc secrets_kit_take(const char *name, const char *host, const char *value) {
     return secrets_take(&kit_secrets, kit_view(name), kit_view(host), kit_view(value));
 }
 
-core_str_t kit_walk(const char *host, uint16_t position) {
+core_str_t secrets_kit_walk(const char *host, uint16_t position) {
     return secrets_for_host_at(&kit_secrets, kit_view(host), position);
 }
 
 bool kit_walk_is(const char *host, const char *const *values) {
     uint16_t position = 0;
     while (values[position] != NULL) {
-        if (!kit_is(kit_walk(host, position), values[position])) {
+        if (!kit_is(secrets_kit_walk(host, position), values[position])) {
             return false;
         }
         position++;
     }
-    return kit_empty(kit_walk(host, position));
+    return kit_empty(secrets_kit_walk(host, position));
 }

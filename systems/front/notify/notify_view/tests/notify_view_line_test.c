@@ -106,7 +106,7 @@ static void t_a_done_line_names_who_when_and_the_note(ctest_t *test) {
     CHECK_EQ_STR(test, only_line(), expected);
     CHECK_EQ_U64(test, raise_kind(NOTIFY_KIND_INVOICE_UNPAID, 2), 2);
     CHECK(test, view_bench_close(2, 77, view_bench_local("2026-12-06", 9, 6), paid_note));
-    CHECK_EQ_U64(test, alerts_note(view_bench_list(), 2).len, 26);
+    CHECK_EQ_U64(test, alerts_note(notify_view_bench_list(), 2).len, 26);
     strcpy(expected, "2 | done | invoice unpaid | for invoice 2 | night - | amount - | A title | raised 2026-12-05 12:00 | ");
     strcat(expected, "done by person 77 2026-12-06 09:06 | note: ");
     strcat(expected, paid_note);

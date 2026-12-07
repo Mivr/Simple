@@ -41,14 +41,14 @@ enum { MODEL_SALE_ON = 0, MODEL_SALE_RETIRED = 1, MODEL_SALE_OFF = 2 };
 
 void model_expect(uint16_t kind, const unsigned char *payload, const items_menu *menu, model_outputs *out);
 
-void model_push(model_outputs *out, uint16_t kind, const void *payload, uint32_t bytes);
+void changes_model_push(model_outputs *out, uint16_t kind, const void *payload, uint32_t bytes);
 void model_rejection(const model_scene *scene, const pos_rejected *rejected);
 
-size_t model_length(const char *text, size_t bytes);
+size_t changes_model_length(const char *text, size_t bytes);
 bool model_valid_text(const char *text, size_t bytes);
 bool model_request_name_ok(const char *name);
 bool model_same_name(const char *left, const char *right, size_t bytes);
-bool model_zero(const void *bytes, size_t count);
+bool changes_model_zero(const void *bytes, size_t count);
 bool model_inv_same(const char *left, const char *right);
 
 int model_item_slot(const items_menu *menu, uint32_t key);
@@ -66,7 +66,7 @@ void model_category_name(const items_menu *menu, int slot, char *name);
 int model_evictable_group(const items_menu *menu);
 bool model_category_order(const items_menu *menu, int slot, int32_t *order);
 
-void model_add(const model_scene *scene, const pos_request_add *add);
+void changes_model_add(const model_scene *scene, const pos_request_add *add);
 void model_change(const model_scene *scene, const pos_request_change *request);
 void model_category_add(const model_scene *scene, const pos_request_category_add *add);
 void model_category_change(const model_scene *scene, const pos_request_category_change *request);

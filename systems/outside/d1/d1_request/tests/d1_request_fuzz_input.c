@@ -27,21 +27,21 @@ static char big[BIG_TEXT];
 void fuzz_input_init(void) {
     static bool ready;
     if (ready) return;
-    for (size_t index = 0; index < ID_POOL; index++) fx_id(id_texts[index], ids[index]);
+    for (size_t index = 0; index < ID_POOL; index++) d1_request_fx_id(id_texts[index], ids[index]);
     memset(big, 'W', sizeof big);
     ready = true;
 }
 
-uint8_t fuzz_byte(fuzz_input *input) { return input->place < input->size ? input->data[input->place++] : 0; }
+uint8_t d1_request_fuzz_byte(fuzz_input *input) { return input->place < input->size ? input->data[input->place++] : 0; }
 
 uint16_t fuzz_u16(fuzz_input *input) {
-    uint16_t low = fuzz_byte(input);
-    return (uint16_t)(low | (uint16_t)fuzz_byte(input) << 8);
+    uint16_t low = d1_request_fuzz_byte(input);
+    return (uint16_t)(low | (uint16_t)d1_request_fuzz_byte(input) << 8);
 }
 
-const uint8_t *fuzz_id(uint8_t pick) { return ids[pick % ID_POOL]; }
+const uint8_t *d1_request_fuzz_id(uint8_t pick) { return ids[pick % ID_POOL]; }
 
-int64_t fuzz_time(uint8_t pick) { return times[pick % TIME_POOL]; }
+int64_t d1_request_fuzz_time(uint8_t pick) { return times[pick % TIME_POOL]; }
 
 static core_str_t text_of(uint8_t pick) {
     static char control[RESERVATIONS_NOTES_MAX];
@@ -57,19 +57,19 @@ static core_str_t text_of(uint8_t pick) {
 }
 
 static void requested_fields(fuzz_input *input, reservations_requested *request) {
-    uint8_t kind = fuzz_byte(input);
-    uint8_t arrival = fuzz_byte(input);
-    const char *table = tables[fuzz_byte(input) % TABLE_POOL];
-    request->change = 1u + fuzz_byte(input) % CHANGES;
+    uint8_t kind = d1_request_fuzz_byte(input);
+    uint8_t arrival = d1_request_fuzz_byte(input);
+    const char *table = tables[d1_request_fuzz_byte(input) % TABLE_POOL];
+    request->change = 1u + d1_request_fuzz_byte(input) % CHANGES;
     request->kind = (kind & 0x80) != 0 ? kind : (uint8_t)(1u + kind % KINDS);
-    request->fields = fuzz_byte(input);
-    request->texts = fuzz_byte(input);
-    request->party = fuzz_byte(input);
+    request->fields = d1_request_fuzz_byte(input);
+    request->texts = d1_request_fuzz_byte(input);
+    request->party = d1_request_fuzz_byte(input);
     request->arrival_min = (arrival & 0x80) != 0 ? fuzz_u16(input) : arrivals[arrival % ARRIVAL_POOL];
     memcpy(request->table, table, strlen(table));
-    memcpy(request->lang, langs[fuzz_byte(input) % LANG_POOL], RESERVATIONS_LANG_BYTES);
-    memcpy(request->resv, fuzz_id(fuzz_byte(input)), D1_ID_BYTES);
-    memcpy(request->event, fuzz_id(fuzz_byte(input)), D1_ID_BYTES);
+    memcpy(request->lang, langs[d1_request_fuzz_byte(input) % LANG_POOL], RESERVATIONS_LANG_BYTES);
+    memcpy(request->resv, d1_request_fuzz_id(d1_request_fuzz_byte(input)), D1_ID_BYTES);
+    memcpy(request->event, d1_request_fuzz_id(d1_request_fuzz_byte(input)), D1_ID_BYTES);
 }
 
 static void read_requested(fuzz_input *input, fuzz_fold *fold) {
@@ -77,31 +77,31 @@ static void read_requested(fuzz_input *input, fuzz_fold *fold) {
     requested_fields(input, &fold->request);
     fold->raw_texts = (fold->request.texts & 0x80) != 0;
     fold->request.texts = fold->raw_texts ? (uint8_t)(fold->request.texts & 0x7F) : 0;
-    for (size_t field = 0; field < BENCH_TEXT_FIELDS; field++) fold->texts[field] = text_of(fuzz_byte(input));
-    fold->time_us = fuzz_time(fuzz_byte(input));
+    for (size_t field = 0; field < BENCH_TEXT_FIELDS; field++) fold->texts[field] = text_of(d1_request_fuzz_byte(input));
+    fold->time_us = d1_request_fuzz_time(d1_request_fuzz_byte(input));
 }
 
 static void read_core(fuzz_input *input, fuzz_fold *fold) {
     memset(&fold->core, 0, sizeof fold->core);
-    memcpy(fold->core.reservation, fuzz_id(fuzz_byte(input)), D1_ID_BYTES);
-    memcpy(fold->core.event, fuzz_id(fuzz_byte(input)), D1_ID_BYTES);
-    fold->core.status = fuzz_byte(input);
-    fold->core.party = fuzz_byte(input);
+    memcpy(fold->core.reservation, d1_request_fuzz_id(d1_request_fuzz_byte(input)), D1_ID_BYTES);
+    memcpy(fold->core.event, d1_request_fuzz_id(d1_request_fuzz_byte(input)), D1_ID_BYTES);
+    fold->core.status = d1_request_fuzz_byte(input);
+    fold->core.party = d1_request_fuzz_byte(input);
     fold->core.arrival_min = fuzz_u16(input);
-    fold->core.created_utc = fuzz_time(fuzz_byte(input));
-    fold->time_us = fuzz_time(fuzz_byte(input));
+    fold->core.created_utc = d1_request_fuzz_time(d1_request_fuzz_byte(input));
+    fold->time_us = d1_request_fuzz_time(d1_request_fuzz_byte(input));
 }
 
 static void read_outcome(fuzz_input *input, fuzz_fold *fold) {
     memset(&fold->outcome, 0, sizeof fold->outcome);
-    fold->outcome.change = 1u + fuzz_byte(input) % CHANGES;
-    fold->outcome.applies = fuzz_byte(input) & 1u;
-    memcpy(fold->outcome.resv, fuzz_id(fuzz_byte(input)), D1_ID_BYTES);
-    fold->time_us = fuzz_time(fuzz_byte(input));
+    fold->outcome.change = 1u + d1_request_fuzz_byte(input) % CHANGES;
+    fold->outcome.applies = d1_request_fuzz_byte(input) & 1u;
+    memcpy(fold->outcome.resv, d1_request_fuzz_id(d1_request_fuzz_byte(input)), D1_ID_BYTES);
+    fold->time_us = d1_request_fuzz_time(d1_request_fuzz_byte(input));
 }
 
 void fuzz_read_fold(fuzz_input *input, fuzz_fold *fold) {
-    uint8_t kind = fuzz_byte(input) % FOLD_KINDS;
+    uint8_t kind = d1_request_fuzz_byte(input) % FOLD_KINDS;
     if (kind == 0) {
         fold->kind = OUTSIDE_FOREIGN_RESERVATIONS_SET;
         read_core(input, fold);
@@ -109,7 +109,7 @@ void fuzz_read_fold(fuzz_input *input, fuzz_fold *fold) {
         fold->kind = OUTSIDE_FOREIGN_RESERVATIONS_REQUESTED;
         read_requested(input, fold);
     } else {
-        fold->kind = (fuzz_byte(input) & 1u) != 0 ? OUTSIDE_FOREIGN_RESERVATIONS_APPLIED : OUTSIDE_FOREIGN_RESERVATIONS_FAILED;
+        fold->kind = (d1_request_fuzz_byte(input) & 1u) != 0 ? OUTSIDE_FOREIGN_RESERVATIONS_APPLIED : OUTSIDE_FOREIGN_RESERVATIONS_FAILED;
         read_outcome(input, fold);
     }
 }

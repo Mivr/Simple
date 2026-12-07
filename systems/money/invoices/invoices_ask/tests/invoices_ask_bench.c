@@ -60,7 +60,7 @@ bool ask_bench_start(void) {
     return opened;
 }
 
-evtest_kit *ask_bench_kit(void) {
+evtest_kit *invoices_ask_bench_kit(void) {
     return &kit;
 }
 
@@ -94,7 +94,7 @@ void ask_bench_entries_held(uint32_t count) {
     ask_bench_ledger()->n_entries = count;
 }
 
-const char *ask_bench_repeat(const char *piece, uint32_t times) {
+const char *invoices_ask_bench_repeat(const char *piece, uint32_t times) {
     size_t length = strlen(piece);
     size_t used = 0;
     for (uint32_t index = 0; index < times && used + length < sizeof repeated; index++) {
@@ -105,7 +105,7 @@ const char *ask_bench_repeat(const char *piece, uint32_t times) {
     return repeated;
 }
 
-call_request ask_bench_call(uint16_t tool, uint32_t args_bytes) {
+call_request invoices_ask_bench_call(uint16_t tool, uint32_t args_bytes) {
     call_request call = {.ticket = {.conn = 0x2233445566778899u, .person = 0x0a0b0c0du, .tool = tool,
                                     .caller = CALL_CALLER_PERSON},
                          .starts = 0x1112131415161718u, .address = {.system = ASK_BENCH_SYSTEM, .slot = ASK_BENCH_SLOT},
@@ -123,7 +123,7 @@ static bool preset(void) {
     return true;
 }
 
-evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored) {
+evtest_rc invoices_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored) {
     evtest_event event = {.kind = INVOICES_CALL_ASKED, .len = CALL_REQUEST_BYTES + tail_bytes, .payload = sent,
                           .time_us = 1780000000000000, .stored = stored};
     if (tail_bytes > ASK_BENCH_TAIL_MAX) return EVTEST_ARG;
@@ -133,13 +133,13 @@ evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t ta
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc ask_bench_ask(uint16_t tool, const char *arguments) {
+evtest_rc invoices_ask_bench_ask(uint16_t tool, const char *arguments) {
     uint32_t length = (uint32_t)strlen(arguments);
-    call_request call = ask_bench_call(tool, length);
-    return ask_bench_send(&call, arguments, length, false);
+    call_request call = invoices_ask_bench_call(tool, length);
+    return invoices_ask_bench_send(&call, arguments, length, false);
 }
 
-uint32_t ask_bench_outputs(void) {
+uint32_t invoices_ask_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
@@ -157,7 +157,7 @@ static uint32_t part_length(const char *text) {
     return (uint32_t)length;
 }
 
-bool ask_bench_only(const ask_bench_record *record) {
+bool invoices_ask_bench_only(const ask_bench_record *record) {
     uint32_t used = record->fixed_bytes;
     evtest_expect want = {.kind = record->kind, .payload = expected};
     if (used > sizeof expected) return false;
@@ -174,12 +174,12 @@ bool ask_bench_only(const ask_bench_record *record) {
 }
 
 bool ask_bench_record_is(uint16_t tool, const char *arguments, const ask_bench_record *record) {
-    if (ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    return ask_bench_only(record);
+    if (invoices_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
+    return invoices_ask_bench_only(record);
 }
 
 static bool closing_is(uint16_t tool, const char *arguments, uint8_t outcome, const char *text) {
-    call_request call = ask_bench_call(tool, (uint32_t)strlen(arguments));
+    call_request call = invoices_ask_bench_call(tool, (uint32_t)strlen(arguments));
     invoices_answered_files filed = {.call = call, .outcome = outcome, .text_bytes = (uint16_t)part_length(text)};
     invoices_answered_list listed = {.call = call, .outcome = outcome, .text_bytes = (uint16_t)part_length(text)};
     ask_bench_record record = {INVOICES_ANSWERED_FILES, &filed, sizeof filed, {text, NULL, NULL, NULL}};
@@ -187,10 +187,10 @@ static bool closing_is(uint16_t tool, const char *arguments, uint8_t outcome, co
     return ask_bench_record_is(tool, arguments, &record);
 }
 
-bool ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
+bool invoices_ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
     return closing_is(tool, arguments, INVOICES_OUTCOME_BAD_ARGUMENTS, text);
 }
 
-bool ask_bench_broken(uint16_t tool, const char *arguments) {
+bool invoices_ask_bench_broken(uint16_t tool, const char *arguments) {
     return closing_is(tool, arguments, INVOICES_OUTCOME_BROKEN, internal_failure);
 }

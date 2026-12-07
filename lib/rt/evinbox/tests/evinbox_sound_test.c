@@ -15,7 +15,7 @@ static kit_storage *storage;
 static void open_inbox(ctest_t *test) {
     kit_shape shape = {.inbox_bytes = CAP, .inbox_inputs = INPUTS, .text_max = 64};
     storage = kit_storage_open(CAP);
-    CHECK(test, kit_open(&inbox, storage, &shape));
+    CHECK(test, evinbox_kit_open(&inbox, storage, &shape));
 }
 
 static void open_three(ctest_t *test) {
@@ -33,7 +33,7 @@ static void expect_unsound(ctest_t *test) {
     CHECK(test, !evinbox_sound(&inbox));
     CHECK(test, !evinbox_peek(&inbox, &entry));
     CHECK_EQ_U64(test, entry.kind, 9);
-    CHECK(test, kit_guards_hold(storage, CAP));
+    CHECK(test, evinbox_kit_guards_hold(storage, CAP));
 }
 
 static void t_an_empty_inbox_is_sound(ctest_t *test) {
@@ -74,7 +74,7 @@ static void t_a_wrapped_inbox_is_sound_and_stays_sound_while_it_drains(ctest_t *
         evinbox_take(&inbox);
         CHECK(test, evinbox_sound(&inbox));
     }
-    CHECK(test, kit_all_zero(storage->bytes, CAP));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes, CAP));
 }
 
 static void t_a_first_that_is_unaligned_or_past_cap_is_unsound(ctest_t *test) {

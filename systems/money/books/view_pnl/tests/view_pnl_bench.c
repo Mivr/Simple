@@ -107,7 +107,7 @@ bool vp_open(void) {
     return opened;
 }
 
-evtest_kit *vp_kit(void) {
+evtest_kit *view_pnl_vp_kit(void) {
     return &kit;
 }
 
@@ -159,7 +159,7 @@ monthcheck_inputs vp_inputs(void) {
                                .venue = vp_venue()};
 }
 
-books_answered vp_answered(uint16_t tool, uint8_t outcome) {
+books_answered view_pnl_vp_answered(uint16_t tool, uint8_t outcome) {
     books_answered answered;
     memset(&answered, 0, sizeof answered);
     answered.call = (call_request){.ticket = {.conn = 0x2233445566778899u, .person = 0x0a0b0c0du, .tool = tool,
@@ -170,7 +170,7 @@ books_answered vp_answered(uint16_t tool, uint8_t outcome) {
 }
 
 books_answered vp_pnl(const char *month, uint8_t view) {
-    books_answered answered = vp_answered(VIEW_PNL_TOOL_PNL, BOOKS_OUTCOME_READ);
+    books_answered answered = view_pnl_vp_answered(VIEW_PNL_TOOL_PNL, BOOKS_OUTCOME_READ);
     answered.month_day = vp_day(month);
     answered.month_given = 1;
     answered.view = view;
@@ -178,7 +178,7 @@ books_answered vp_pnl(const char *month, uint8_t view) {
 }
 
 books_answered vp_class_answer(uint8_t outcome, uint8_t class_kind) {
-    books_answered answered = vp_answered(VIEW_PNL_TOOL_CLASS, outcome);
+    books_answered answered = view_pnl_vp_answered(VIEW_PNL_TOOL_CLASS, outcome);
     answered.supplier_class = class_kind;
     return answered;
 }
@@ -203,7 +203,7 @@ static evtest_rc publish(void) {
     return result;
 }
 
-evtest_rc vp_deliver(const books_answered *answered, const void *tail, uint32_t tail_bytes, bool stored) {
+evtest_rc view_pnl_vp_deliver(const books_answered *answered, const void *tail, uint32_t tail_bytes, bool stored) {
     books_answered fixed = *answered;
     evtest_event event = {.kind = BOOKS_ANSWERED_PNL, .payload = sent, .time_us = (int64_t)1796112000 * MICROSECONDS,
                           .stored = stored};
@@ -237,7 +237,7 @@ uint32_t vp_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-bool vp_rendered(core_str_t *text, bool *is_error) {
+bool view_pnl_vp_rendered(core_str_t *text, bool *is_error) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (evtest_output_count(&kit.bench) != 1u) return false;
@@ -258,11 +258,11 @@ bool vp_overflowed(void) {
 const char *vp_text(const books_answered *answered, const char *tail, bool *is_error) {
     core_str_t text;
     uint32_t length = tail == NULL ? 0u : (uint32_t)strlen(tail);
-    if (vp_deliver(answered, tail, length, false) != EVTEST_OK || !vp_rendered(&text, is_error)) return "(no reply)";
+    if (view_pnl_vp_deliver(answered, tail, length, false) != EVTEST_OK || !view_pnl_vp_rendered(&text, is_error)) return "(no reply)";
     return rendered;
 }
 
-const char *vp_says(const books_answered *answered, const char *tail) {
+const char *view_pnl_vp_says(const books_answered *answered, const char *tail) {
     bool is_error = true;
     return vp_text(answered, tail, &is_error);
 }
@@ -277,7 +277,7 @@ bool vp_broken_reply(const books_answered *answered, const char *tail, bool stor
     core_str_t text;
     bool is_error = false;
     uint32_t length = tail == NULL ? 0u : (uint32_t)strlen(tail);
-    if (vp_deliver(answered, tail, length, stored) != EVTEST_OK || !vp_rendered(&text, &is_error)) return false;
+    if (view_pnl_vp_deliver(answered, tail, length, stored) != EVTEST_OK || !view_pnl_vp_rendered(&text, &is_error)) return false;
     return is_error && strcmp(rendered, vp_not_available) == 0;
 }
 

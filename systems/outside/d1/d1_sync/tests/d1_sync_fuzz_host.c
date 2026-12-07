@@ -31,20 +31,20 @@ static void need(bool holds) {
 }
 
 static bool seed_venue(void) {
-    bool all = bench_event(BENCH_EVENT_TAG) && bench_series(BENCH_SERIES_TAG);
-    for (uint8_t tag = 1; tag <= HOST_MIRRORS; tag++) all = bench_mirror(tag, BENCH_NOW - 900, BENCH_PARTY) && all;
+    bool all = d1_sync_bench_event(BENCH_EVENT_TAG) && d1_sync_bench_series(BENCH_SERIES_TAG);
+    for (uint8_t tag = 1; tag <= HOST_MIRRORS; tag++) all = d1_sync_bench_mirror(tag, BENCH_NOW - 900, BENCH_PARTY) && all;
     return bench_request_notes(3, 1, "Invented: by the window") && all;
 }
 
 static void build_worlds(void) {
-    need(bench_reset());
+    need(d1_sync_bench_reset());
     worlds_venue[0] = *bench_venue();
     need(seed_venue());
     worlds_venue[1] = *bench_venue();
     worlds_built = true;
 }
 
-void fuzz_host_world(uint8_t choice) {
+void d1_sync_fuzz_host_world(uint8_t choice) {
     if (!worlds_built) build_worlds();
     world = choice % HOST_WORLDS;
 }
@@ -108,7 +108,7 @@ static bool accepted(const ev_handler *row, const fuzz_record *record, bool stor
     return stored || evcat_values(row->entry, record->payload, record->length) == EVCAT_VALID;
 }
 
-bool fuzz_host_deliver(const d1_sync_sync *sync, uint16_t kind, const fuzz_record *record, bool stored) {
+bool d1_sync_fuzz_host_deliver(const d1_sync_sync *sync, uint16_t kind, const fuzz_record *record, bool stored) {
     static const uint16_t slots[] = {BENCH_RUN_WANTED};
     const ev_handler *row = handler_of(kind);
     ev_view_read reads[] = {{.state = sync, .bytes = sizeof *sync},
@@ -129,22 +129,22 @@ bool fuzz_host_deliver(const d1_sync_sync *sync, uint16_t kind, const fuzz_recor
     return true;
 }
 
-uint32_t fuzz_outputs(void) {
+uint32_t d1_sync_fuzz_outputs(void) {
     return output_count;
 }
 
-uint16_t fuzz_output_kind(uint32_t index) {
+uint16_t d1_sync_fuzz_output_kind(uint32_t index) {
     return index < output_count ? outputs[index].head.kind : (uint16_t)EV_NO_KIND;
 }
 
-bool fuzz_output_at(uint32_t index, ev_head *head, const unsigned char **payload) {
+bool d1_sync_fuzz_output_at(uint32_t index, ev_head *head, const unsigned char **payload) {
     if (index >= output_count) return false;
     *head = outputs[index].head;
     *payload = outputs[index].payload;
     return true;
 }
 
-bool fuzz_output(uint16_t kind, void *into, uint32_t length) {
+bool d1_sync_fuzz_output(uint16_t kind, void *into, uint32_t length) {
     for (uint32_t index = 0; index < output_count; index++) {
         if (outputs[index].head.kind != kind) continue;
         if (outputs[index].head.len != length) return false;
@@ -154,7 +154,7 @@ bool fuzz_output(uint16_t kind, void *into, uint32_t length) {
     return false;
 }
 
-bool fuzz_kinds(const uint16_t *kinds, uint32_t count) {
+bool d1_sync_fuzz_kinds(const uint16_t *kinds, uint32_t count) {
     if (output_count != count) return false;
     for (uint32_t index = 0; index < count; index++) {
         if (outputs[index].head.kind != kinds[index]) return false;

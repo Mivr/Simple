@@ -156,7 +156,7 @@ static void read_all(const resv_book *book, const uint8_t *seed) {
     resv_tally tally;
     uint8_t identity[16];
     resv_filter filter = {.with_cancelled = seed[3] % 2u == 0u};
-    fuzz_id(seed[1], identity);
+    resv_fuzz_id(seed[1], identity);
     bench_event_id(filter.event, 1u + seed[2] % 3u);
     (void)resv_view(book, identity, &rows[0]);
     for (uint8_t field = 0; field <= RESV_TEXT_FIELDS + 1u; field++) require(resv_view_text(book, identity, field).len <= 1024);
@@ -174,37 +174,37 @@ static void read_all(const resv_book *book, const uint8_t *seed) {
 }
 
 static void check_all(const uint8_t *seed, bool read) {
-    const resv_book *book = bench_book();
+    const resv_book *book = resv_bench_book();
     check_model(book);
     check_pool(book);
     if (read) read_all(book, seed);
 }
 
 static void fold_stored(const uint8_t *seed) {
-    fuzz_record record = fuzz_fold_record(seed);
-    evtest_event event = {.kind = record.kind, .len = record.len, .payload = fuzz_payload, .stored = true};
+    fuzz_record record = resv_fuzz_fold_record(seed);
+    evtest_event event = {.kind = record.kind, .len = record.len, .payload = resv_fuzz_payload, .stored = true};
     evtest_rc result;
-    event.time_us = fuzz_time(seed[9], fuzz_u64(seed + 8));
-    result = evtest_kit_fold(bench_kit(), &event);
+    event.time_us = resv_fuzz_time(seed[9], resv_fuzz_u64(seed + 8));
+    result = evtest_kit_fold(resv_bench_kit(), &event);
     require(result == EVTEST_OK || result == EVTEST_INVALID);
-    if (result == EVTEST_OK) model_fold(record.kind, fuzz_payload, record.len);
+    if (result == EVTEST_OK) model_fold(record.kind, resv_fuzz_payload, record.len);
 }
 
 static void fold_outputs(void) {
-    for (uint32_t index = 0; index < evtest_output_count(&bench_kit()->bench); index++) {
+    for (uint32_t index = 0; index < evtest_output_count(&resv_bench_kit()->bench); index++) {
         ev_head head;
         const unsigned char *payload = NULL;
-        require(evtest_output(&bench_kit()->bench, index, &head, &payload) && payload != NULL);
+        require(evtest_output(&resv_bench_kit()->bench, index, &head, &payload) && payload != NULL);
         model_fold(head.kind, payload, head.len);
     }
 }
 
 static void deliver(const uint8_t *seed) {
-    fuzz_record record = fuzz_step_record(seed);
-    evtest_event event = {.kind = record.kind, .len = record.len, .payload = fuzz_payload, .stored = seed[0] >= 128};
+    fuzz_record record = resv_fuzz_step_record(seed);
+    evtest_event event = {.kind = record.kind, .len = record.len, .payload = resv_fuzz_payload, .stored = seed[0] >= 128};
     evtest_rc result;
-    event.time_us = fuzz_time(seed[9], fuzz_u64(seed + 8));
-    result = evtest_kit_step(bench_kit(), &event);
+    event.time_us = resv_fuzz_time(seed[9], resv_fuzz_u64(seed + 8));
+    result = evtest_kit_step(resv_bench_kit(), &event);
     require(result == EVTEST_OK || result == EVTEST_INVALID);
     if (result == EVTEST_OK) fold_outputs();
 }
@@ -213,8 +213,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t count = size / FUZZ_OP_BYTES;
     size_t stored = size == 0 ? 0 : data[0] % (STORED_MAX + 1u);
     memset(&expected, 0, sizeof expected);
-    for (uint8_t slot = 0; slot < FUZZ_IDS; slot++) fuzz_id(slot, known_ids[slot]);
-    require(bench_reset());
+    for (uint8_t slot = 0; slot < FUZZ_IDS; slot++) resv_fuzz_id(slot, known_ids[slot]);
+    require(resv_bench_reset());
     if (count > stored + STEP_MAX) count = stored + STEP_MAX;
     for (size_t index = 0; index < count; index++) {
         const uint8_t *seed = data + index * FUZZ_OP_BYTES;
@@ -222,9 +222,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         else deliver(seed);
         check_all(seed, index + 1u == count || index % 8u == 7u);
     }
-    check_pool_tail(bench_book());
-    memcpy(&before, bench_book(), sizeof before);
-    require(bench_refold());
-    require(memcmp(&before, bench_book(), sizeof before) == 0);
+    check_pool_tail(resv_bench_book());
+    memcpy(&before, resv_bench_book(), sizeof before);
+    require(resv_bench_refold());
+    require(memcmp(&before, resv_bench_book(), sizeof before) == 0);
     return 0;
 }

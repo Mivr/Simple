@@ -54,9 +54,9 @@ static void put_first(const model_case *current, model_text *out, const model_id
         return;
     }
     model_put_text(out, "; showing ");
-    model_put_number(out, (uint64_t)answered->position + 1u);
+    feedback_view_model_put_number(out, (uint64_t)answered->position + 1u);
     model_put_text(out, "-");
-    model_put_number(out, (uint64_t)answered->position + shown);
+    feedback_view_model_put_number(out, (uint64_t)answered->position + shown);
     model_put_text(out, ", latest status change first.\n");
 }
 
@@ -73,6 +73,6 @@ void model_list(const model_case *current, model_text *out) {
     if (shown == 0 || next >= ids.count) return;
     model_put_counted(out, ids.count - next, "more request", "more requests");
     model_put_text(out, " not shown; call list_requests with offset ");
-    model_put_number(out, next);
+    feedback_view_model_put_number(out, next);
     model_put_text(out, ids.count - next == 1 ? " and the same filters to see it.\n" : " and the same filters to see them.\n");
 }

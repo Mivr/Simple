@@ -16,7 +16,7 @@ static char expected[1024];
 static bool seeded(void) {
     view_bench_row ana = view_bench_ana();
     view_bench_row ben = view_bench_ben();
-    return view_bench_standard() && view_bench_put(&ana) && view_bench_put(&ben);
+    return reserve_view_bench_standard() && view_bench_put(&ana) && view_bench_put(&ben);
 }
 
 static bool party_five(void) {
@@ -27,7 +27,7 @@ static bool party_five(void) {
 
 static bool listed(const reservations_answered *answered, bool *is_error) {
     core_str_t text;
-    return view_bench_deliver(answered, "", false) == EVTEST_OK && view_bench_rendered(&text, is_error);
+    return view_bench_deliver(answered, "", false) == EVTEST_OK && reserve_view_bench_rendered(&text, is_error);
 }
 
 static void t_one_event_lists_each_reservation_with_its_sync_mark(ctest_t *test) {
@@ -143,7 +143,7 @@ static void t_a_list_without_a_target_is_not_available(ctest_t *test) {
     view_bench_reply reply = {.is_error = true, .text = "the reservations are not available\n"};
     answered.target = RESERVATIONS_TARGET_NONE;
     CHECK(test, seeded());
-    CHECK(test, view_bench_stored_reply_is(&answered, "", &reply));
+    CHECK(test, reserve_view_bench_stored_reply_is(&answered, "", &reply));
 }
 
 CTEST_SUITE("reservations_view_list",

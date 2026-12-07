@@ -37,7 +37,7 @@ void build_log_opened(uint32_t corr, const build_opened *spec) {
     memcpy(old.title, spec->title, strlen(spec->title));
     old.night = spec->night;
     old.kind = spec->kind;
-    kit_log(OLD_NOTIFY_OPENED, corr, &old, sizeof old);
+    convert_front_kit_log(OLD_NOTIFY_OPENED, corr, &old, sizeof old);
 }
 
 void build_log_done(uint32_t corr, uint32_t notification, uint16_t note_len, int64_t when) {
@@ -47,7 +47,7 @@ void build_log_done(uint32_t corr, uint32_t notification, uint16_t note_len, int
     old.person = BUILD_PERSON;
     old.done_utc = when;
     old.note_len = note_len;
-    kit_log(OLD_NOTIFY_DONE, corr, &old, sizeof old);
+    convert_front_kit_log(OLD_NOTIFY_DONE, corr, &old, sizeof old);
 }
 
 void build_log_part(uint32_t corr, uint32_t notification, const char *note, uint8_t part) {
@@ -57,7 +57,7 @@ void build_log_part(uint32_t corr, uint32_t notification, const char *note, uint
     memset(made.owner, 0, sizeof made.owner);
     store(made.owner, notification);
     made.field = OLD_NOTIFY_NOTE_FIELD;
-    kit_log(OLD_NOTIFY_NOTE_SET, corr, &made, sizeof made);
+    convert_front_kit_log(OLD_NOTIFY_NOTE_SET, corr, &made, sizeof made);
 }
 
 void build_log_note(uint32_t corr, uint32_t notification, const char *note) {
@@ -72,5 +72,5 @@ void build_log_rejected(uint32_t corr, uint32_t notification, uint16_t command, 
     old.notification = notification;
     old.command = command;
     old.reason = reason;
-    kit_log(OLD_NOTIFY_REJECTED, corr, &old, sizeof old);
+    convert_front_kit_log(OLD_NOTIFY_REJECTED, corr, &old, sizeof old);
 }

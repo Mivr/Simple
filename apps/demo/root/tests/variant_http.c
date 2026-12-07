@@ -38,7 +38,7 @@ static void refuse_with_an_undeclared_kind(const ev_view *view, const ev_head *h
 }
 
 static void system_init(void) {
-    const ev_subsystem *serving = &front_system.subsystems[0];
+    const ev_subsystem *serving = &demo_front_system.subsystems[0];
     memcpy(variant_handlers, http_module.handlers, sizeof variant_handlers);
     for (uint16_t index = 0; index < http_module.handler_count && index < 2; index++) {
         if (variant_handlers[index].entry == &http_refused_entry) variant_handlers[index].handle = refuse_with_an_undeclared_kind;
@@ -49,7 +49,7 @@ static void system_init(void) {
     variant_instances[VARIANT_HTTP_INSTANCE].module = &variant_http;
     variant_subsystem = *serving;
     variant_subsystem.instances = variant_instances;
-    variant_system = front_system;
+    variant_system = demo_front_system;
     variant_system.subsystems = &variant_subsystem;
 }
 

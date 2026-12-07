@@ -56,7 +56,7 @@ static void set_text(uint8_t row_kind, uint8_t index, const char *text) {
 static void check_at_cap(ctest_t *test, uint8_t row_kind, uint8_t index) {
     uint16_t cap = caps[row_kind - 1][index];
     uint32_t expected = HEADER + cap + text_counts[row_kind - 1] - 1;
-    set_text(row_kind, index, kit_filled(0, 'a', cap));
+    set_text(row_kind, index, view_declare_kit_filled(0, 'a', cap));
     CHECK_EQ_U64(test, declare_wire_bytes(&table, kit_ref(row_kind, 0)), expected);
     CHECK(test, kit_round_trip(&table, kit_ref(row_kind, 0)));
     CHECK_EQ_U64(test, declare_table_check(&table), DECLARE_FINE);
@@ -64,7 +64,7 @@ static void check_at_cap(ctest_t *test, uint8_t row_kind, uint8_t index) {
 
 static void check_past_cap(ctest_t *test, uint8_t row_kind, uint8_t index) {
     bool intact = false;
-    set_text(row_kind, index, kit_filled(0, 'a', caps[row_kind - 1][index] + 1u));
+    set_text(row_kind, index, view_declare_kit_filled(0, 'a', caps[row_kind - 1][index] + 1u));
     CHECK_EQ_U64(test, declare_wire_bytes(&table, kit_ref(row_kind, 0)), 0);
     CHECK_EQ_U64(test, kit_write_guarded(&table, kit_ref(row_kind, 0), DECLARE_WIRE_MAX, &intact), 0);
     CHECK(test, intact);
@@ -85,9 +85,9 @@ static void t_every_string_one_byte_past_its_cap_is_refused(ctest_t *test) {
 
 static void t_tool_at_every_cap_is_24784_bytes(ctest_t *test) {
     reset_rows();
-    tool = (declare_tool){.name = kit_filled(0, 'n', ENDPOINTS_NAME_MAX), .title = kit_filled(1, 't', ENDPOINTS_TITLE_MAX),
-                          .description = kit_filled(2, 'd', ENDPOINTS_DESCRIPTION_MAX),
-                          .schema = kit_filled(3, 's', ENDPOINTS_SCHEMA_MAX), .annotations = DECLARE_READ_ONLY};
+    tool = (declare_tool){.name = view_declare_kit_filled(0, 'n', ENDPOINTS_NAME_MAX), .title = view_declare_kit_filled(1, 't', ENDPOINTS_TITLE_MAX),
+                          .description = view_declare_kit_filled(2, 'd', ENDPOINTS_DESCRIPTION_MAX),
+                          .schema = view_declare_kit_filled(3, 's', ENDPOINTS_SCHEMA_MAX), .annotations = DECLARE_READ_ONLY};
     CHECK_EQ_U64(test, declare_wire_bytes(&table, kit_ref(DECLARE_TOOL, 0)), 24784);
     CHECK(test, kit_round_trip(&table, kit_ref(DECLARE_TOOL, 0)));
     CHECK_EQ_U64(test, declare_table_check(&table), DECLARE_FINE);
@@ -95,11 +95,11 @@ static void t_tool_at_every_cap_is_24784_bytes(ctest_t *test) {
 
 static void t_server_at_every_cap_is_8686_bytes(ctest_t *test) {
     reset_rows();
-    server = (declare_server){.name = kit_filled(0, 'n', ENDPOINTS_NAME_MAX),
-                              .version = kit_filled(1, 'v', ENDPOINTS_VERSION_MAX),
-                              .instructions = kit_filled(2, 'i', ENDPOINTS_INSTRUCTIONS_MAX),
-                              .service_email = kit_filled(3, 'e', ENDPOINTS_EMAIL_MAX),
-                              .service_name = kit_filled(4, 's', ENDPOINTS_SERVICE_MAX), .has_directory = 1};
+    server = (declare_server){.name = view_declare_kit_filled(0, 'n', ENDPOINTS_NAME_MAX),
+                              .version = view_declare_kit_filled(1, 'v', ENDPOINTS_VERSION_MAX),
+                              .instructions = view_declare_kit_filled(2, 'i', ENDPOINTS_INSTRUCTIONS_MAX),
+                              .service_email = view_declare_kit_filled(3, 'e', ENDPOINTS_EMAIL_MAX),
+                              .service_name = view_declare_kit_filled(4, 's', ENDPOINTS_SERVICE_MAX), .has_directory = 1};
     CHECK_EQ_U64(test, declare_wire_bytes(&table, kit_ref(DECLARE_SERVER, 0)), 8686);
     CHECK(test, kit_round_trip(&table, kit_ref(DECLARE_SERVER, 0)));
 }

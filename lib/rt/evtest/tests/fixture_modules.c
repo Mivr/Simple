@@ -54,17 +54,17 @@ static void counter_fold_added(void *state, const ev_head *head, const unsigned 
 }
 
 static const ev_emit counter_emits[] = {
-    {.kind = COUNTS_ADDED, .most = 1, .entry = &counts_added_entry},
-    {.kind = COUNTS_REFUSED, .most = 1, .entry = &counts_refused_entry},
+    {.kind = COUNTS_ADDED, .most = 1, .entry = &evtest_counts_added_entry},
+    {.kind = COUNTS_REFUSED, .most = 1, .entry = &evtest_counts_refused_entry},
 };
 
 static const ev_handler counter_handlers[] = {
-    {.kind = COUNTS_ADD, .least = sizeof(counts_add), .entry = &counts_add_entry, .handle = counter_on_add,
+    {.kind = COUNTS_ADD, .least = sizeof(counts_add), .entry = &evtest_counts_add_entry, .handle = counter_on_add,
      .emits = counter_emits, .emit_count = 2},
 };
 
 static const ev_fold counter_folds[] = {
-    {.kind = COUNTS_ADDED, .least = sizeof(counts_added), .entry = &counts_added_entry, .fold = counter_fold_added},
+    {.kind = COUNTS_ADDED, .least = sizeof(counts_added), .entry = &evtest_counts_added_entry, .fold = counter_fold_added},
 };
 
 static const ev_selector counter_selectors[] = {
@@ -105,10 +105,10 @@ static void loop_on_added(const ev_view *view, const ev_head *head, const unsign
     (void)out;
 }
 
-static const ev_emit loop_emits[] = {{.kind = COUNTS_ADDED, .most = 1, .entry = &counts_added_entry}};
+static const ev_emit loop_emits[] = {{.kind = COUNTS_ADDED, .most = 1, .entry = &evtest_counts_added_entry}};
 
 static const ev_handler loop_handlers[] = {
-    {.kind = COUNTS_ADDED, .least = sizeof(counts_added), .entry = &counts_added_entry, .handle = loop_on_added,
+    {.kind = COUNTS_ADDED, .least = sizeof(counts_added), .entry = &evtest_counts_added_entry, .handle = loop_on_added,
      .emits = loop_emits, .emit_count = 1},
 };
 

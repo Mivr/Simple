@@ -16,7 +16,7 @@ static uint32_t bill(const char *eik, const char *issued, const char *supplier) 
 static void t_a_class_set_for_an_unknown_supplier_says_so(ctest_t *test) {
     books_answered answered = vp_class_answer(BOOKS_OUTCOME_DONE, BOOKS_CLASS_STOCK);
     CHECK(test, vp_open());
-    CHECK_EQ_STR(test, vp_says(&answered, "204000028"),
+    CHECK_EQ_STR(test, view_pnl_vp_says(&answered, "204000028"),
                  "Set 204000028 (no invoice yet) to stock.\n"
                  "Invoices of this supplier: 0; closed months affected: none.\n");
 }
@@ -25,7 +25,7 @@ static void t_a_supplier_without_a_name_reads_no_name_read(ctest_t *test) {
     books_answered answered = vp_class_answer(BOOKS_OUTCOME_DONE, BOOKS_CLASS_UTILITIES);
     CHECK(test, vp_open());
     CHECK_EQ_U64(test, bill("204000028", "2026-11-10", NULL), 1);
-    CHECK_EQ_STR(test, vp_says(&answered, "204000028"),
+    CHECK_EQ_STR(test, view_pnl_vp_says(&answered, "204000028"),
                  "Set 204000028 (no name read) to utilities.\n"
                  "Invoices of this supplier: 1; closed months affected: none.\n");
 }
@@ -37,7 +37,7 @@ static void t_the_latest_invoice_names_the_supplier(ctest_t *test) {
     CHECK_EQ_U64(test, bill("204000028", "2026-11-12", "New Name Ltd"), 2);
     CHECK_EQ_U64(test, bill("204000028", "2026-11-11", "Middle Name Ltd"), 3);
     CHECK_EQ_U64(test, bill("204000035", "2026-11-30", "Other Ltd"), 4);
-    CHECK_EQ_STR(test, vp_says(&answered, "204000028"),
+    CHECK_EQ_STR(test, view_pnl_vp_says(&answered, "204000028"),
                  "Set 204000028 (New Name Ltd) to rent.\n"
                  "Invoices of this supplier: 3; closed months affected: none.\n");
 }
@@ -47,7 +47,7 @@ static void t_an_equal_issued_day_takes_the_later_invoice(ctest_t *test) {
     CHECK(test, vp_open());
     CHECK_EQ_U64(test, bill("204000028", "2026-11-10", "First Ltd"), 1);
     CHECK_EQ_U64(test, bill("204000028", "2026-11-10", "Second Ltd"), 2);
-    CHECK_EQ_STR(test, vp_says(&answered, "204000028"),
+    CHECK_EQ_STR(test, view_pnl_vp_says(&answered, "204000028"),
                  "Set 204000028 (Second Ltd) to marketing.\n"
                  "Invoices of this supplier: 2; closed months affected: none.\n");
 }
@@ -61,7 +61,7 @@ static void t_closed_months_of_the_supplier_are_listed_once(ctest_t *test) {
     CHECK_EQ_U64(test, bill("204000035", "2026-09-09", "Other Ltd"), 4);
     CHECK(test, vp_close("2026-10-01", OCTOBER_CLOSE_S, false));
     CHECK(test, vp_close("2026-11-01", NOVEMBER_CLOSE_S, false));
-    CHECK_EQ_STR(test, vp_says(&answered, "204000028"),
+    CHECK_EQ_STR(test, view_pnl_vp_says(&answered, "204000028"),
                  "Set 204000028 (Example Supplier Ltd) to services.\n"
                  "Invoices of this supplier: 3; closed months affected: 2026-10, 2026-11.\n");
 }
@@ -72,7 +72,7 @@ static void t_an_open_month_is_not_affected(ctest_t *test) {
     CHECK_EQ_U64(test, bill("204000028", "2026-10-10", "Example Supplier Ltd"), 1);
     CHECK_EQ_U64(test, bill("204000028", "2026-11-09", "Example Supplier Ltd"), 2);
     CHECK(test, vp_close("2026-10-01", OCTOBER_CLOSE_S, false));
-    CHECK_EQ_STR(test, vp_says(&answered, "204000028"),
+    CHECK_EQ_STR(test, view_pnl_vp_says(&answered, "204000028"),
                  "Set 204000028 (Example Supplier Ltd) to equipment.\n"
                  "Invoices of this supplier: 2; closed months affected: 2026-10.\n");
 }
@@ -81,7 +81,7 @@ static void t_a_removed_class_is_worded_as_removed(ctest_t *test) {
     books_answered answered = vp_class_answer(BOOKS_OUTCOME_DONE, BOOKS_CLASS_NONE);
     CHECK(test, vp_open());
     CHECK_EQ_U64(test, bill("2040000280001", "2026-11-09", "Example Supplier Ltd"), 1);
-    CHECK_EQ_STR(test, vp_says(&answered, "2040000280001"),
+    CHECK_EQ_STR(test, view_pnl_vp_says(&answered, "2040000280001"),
                  "Removed the class of 2040000280001 (Example Supplier Ltd).\n"
                  "Invoices of this supplier: 1; closed months affected: none.\n");
 }
@@ -94,7 +94,7 @@ static void t_an_unchanged_class_is_not_an_error(ctest_t *test) {
     CHECK_EQ_STR(test, vp_text(&answered, "204000074", &is_error), "Unchanged: 204000074 (Card Fees Ltd) is already fees.\n");
     CHECK(test, !is_error);
     answered = vp_class_answer(BOOKS_OUTCOME_UNCHANGED, BOOKS_CLASS_NONE);
-    CHECK_EQ_STR(test, vp_says(&answered, "204000099"), "Unchanged: 204000099 (no invoice yet) is already without a class.\n");
+    CHECK_EQ_STR(test, view_pnl_vp_says(&answered, "204000099"), "Unchanged: 204000099 (no invoice yet) is already without a class.\n");
 }
 
 static void t_a_refused_class_gives_the_old_words(ctest_t *test) {

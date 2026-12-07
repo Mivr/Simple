@@ -47,7 +47,7 @@ static const ev_kind_ref inputs[] = {
 
 static const char internal_failure[] = "the reservations are not available";
 
-bool ask_bench_open(void) {
+bool reserve_ask_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 1,
                             .module = "reservations.ask", .area = area, .area_bytes = sizeof area, .scratch = scratch,
                             .scratch_bytes = sizeof scratch, .system_number = 1};
@@ -56,10 +56,10 @@ bool ask_bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool ask_bench_reset(void) {
+bool reserve_ask_bench_reset(void) {
     static bool opened;
     if (!opened || evtest_kit_spoiled(&kit)) {
-        opened = ask_bench_open();
+        opened = reserve_ask_bench_open();
         return opened;
     }
     kit.journal_used = 0;
@@ -71,14 +71,14 @@ evtest_kit *ask_bench_kit(void) {
     return &kit;
 }
 
-call_request ask_bench_call(uint16_t tool, uint32_t args_bytes) {
+call_request reserve_ask_bench_call(uint16_t tool, uint32_t args_bytes) {
     call_request call = {.ticket = {.conn = 0x1122334455667788u, .person = 0x01020304u, .tool = tool,
                                     .caller = CALL_CALLER_PERSON},
                          .starts = 0x0102030405060708u, .address = {.system = 1, .slot = 3}, .args_bytes = args_bytes};
     return call;
 }
 
-evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored) {
+evtest_rc reserve_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored) {
     evtest_event event = {.kind = RESERVATIONS_CALL_ASKED, .len = CALL_REQUEST_BYTES + tail_bytes, .payload = sent,
                           .time_us = 1000, .stored = stored};
     if (tail_bytes > ASK_BENCH_TAIL_MAX) return EVTEST_ARG;
@@ -90,8 +90,8 @@ evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t ta
 
 evtest_rc ask_bench_ask(uint16_t tool, const char *arguments) {
     uint32_t length = (uint32_t)strlen(arguments);
-    call_request call = ask_bench_call(tool, length);
-    return ask_bench_send(&call, arguments, length, false);
+    call_request call = reserve_ask_bench_call(tool, length);
+    return reserve_ask_bench_send(&call, arguments, length, false);
 }
 
 uint32_t ask_bench_outputs(void) {
@@ -125,7 +125,7 @@ bool ask_bench_answered_is(uint16_t tool, const char *arguments, const reservati
     evtest_expect want = {.kind = RESERVATIONS_ANSWERED, .len = RESERVATIONS_ANSWERED_BYTES + length,
                           .payload = expected};
     if (ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = ask_bench_call(tool, (uint32_t)strlen(arguments));
+    fixed.call = reserve_ask_bench_call(tool, (uint32_t)strlen(arguments));
     fixed.text_bytes = (uint16_t)length;
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
@@ -133,12 +133,12 @@ bool ask_bench_answered_is(uint16_t tool, const char *arguments, const reservati
     return evtest_only_output(&kit.bench, &want);
 }
 
-bool ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
+bool reserve_ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
     reservations_answered answered = {.outcome = RESERVATIONS_OUTCOME_BAD_ARGUMENTS};
     return ask_bench_answered_is(tool, arguments, &answered, text);
 }
 
-bool ask_bench_broken(uint16_t tool, const char *arguments) {
+bool reserve_ask_bench_broken(uint16_t tool, const char *arguments) {
     reservations_answered answered = {.outcome = RESERVATIONS_OUTCOME_REFUSED};
     return ask_bench_answered_is(tool, arguments, &answered, internal_failure);
 }
@@ -147,8 +147,8 @@ bool ask_bench_late(uint16_t tool, const char *arguments, const reservations_ans
     return ask_bench_answered_is(tool, arguments, answered, "");
 }
 
-bool ask_bench_request_is(uint16_t tool, const char *arguments, const ask_bench_request *request) {
-    call_request call = ask_bench_call(tool, (uint32_t)strlen(arguments));
+bool reserve_ask_bench_request_is(uint16_t tool, const char *arguments, const ask_bench_request *request) {
+    call_request call = reserve_ask_bench_call(tool, (uint32_t)strlen(arguments));
     uint32_t tail_bytes = request->tail == NULL ? 0u : (uint32_t)strlen(request->tail);
     evtest_expect want = {.kind = request->kind, .len = request->fixed_bytes + tail_bytes, .payload = expected};
     if (ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
@@ -180,7 +180,7 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return direct_scratch_area;
 }
 
-void ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
+void reserve_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
     const ev_view_read reads[2] = {
         {.state = scene->book == NULL ? &empty_book : scene->book, .bytes = sizeof empty_book},
         {.state = scene->calendar == NULL ? &empty_calendar : scene->calendar, .bytes = sizeof empty_calendar}};

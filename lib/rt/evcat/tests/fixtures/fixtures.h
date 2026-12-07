@@ -82,18 +82,18 @@ _Static_assert(sizeof(desk_waiting) == 8, "desk.waiting is 8 bytes");
 _Static_assert(sizeof(desk_answer) == 24, "desk.answer is 24 bytes");
 _Static_assert(sizeof(probe_nested) == 32, "probe.nested is 32 bytes");
 
-extern const ev_entry counts_add_entry;
-extern const ev_entry counts_added_entry;
-extern const ev_entry counts_refused_entry;
-extern const ev_entry roll_present_entry;
-extern const ev_entry desk_ask_entry;
-extern const ev_entry desk_waiting_entry;
-extern const ev_entry desk_answer_entry;
+extern const ev_entry evcat_counts_add_entry;
+extern const ev_entry evcat_counts_added_entry;
+extern const ev_entry evcat_counts_refused_entry;
+extern const ev_entry evcat_roll_present_entry;
+extern const ev_entry evcat_desk_ask_entry;
+extern const ev_entry evcat_desk_waiting_entry;
+extern const ev_entry evcat_desk_answer_entry;
 extern const ev_entry probe_nested_entry;
 
-extern const ev_catalog counts_catalog;
-extern const ev_catalog roll_library;
-extern const ev_catalog desk_catalog;
-extern const ev_catalog kiosk_foreign_catalog;
+extern const ev_catalog evcat_counts_catalog;
+extern const ev_catalog evcat_roll_library;
+extern const ev_catalog evcat_desk_catalog;
+extern const ev_catalog evcat_kiosk_foreign_catalog;
 
 #endif

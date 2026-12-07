@@ -13,7 +13,7 @@ void fuzz_forget_checked(void) {
 
 enum { FIRST_DAY = 10957, LAST_DAY = 47481, HOUR_S = 3600, DAY_LIMIT_S = 86400 };
 
-void fuzz_require(bool holds) {
+void contracts_fuzz_require(bool holds) {
     if (!holds) __builtin_trap();
 }
 
@@ -374,6 +374,6 @@ static bool lists_match(const contracts_book *book) {
 }
 
 bool fuzz_model_matches(void) {
-    const contracts_book *book = bench_book();
+    const contracts_book *book = contracts_bench_book();
     return counts_match(book) && tables_match(book) && lists_match(book);
 }

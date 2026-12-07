@@ -32,7 +32,7 @@ static void t_same_on_a_clean_file(ctest_t *test) {
     evreplay_report report;
     static kit_model model;
     CHECK(test, kit_clean_file());
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
     CHECK_EQ_I64(test, report.result, EVREPLAY_SAME);
     CHECK_EQ_U64(test, report.steps, count_inputs());
@@ -43,7 +43,7 @@ static void t_same_on_a_clean_file(ctest_t *test) {
     CHECK_EQ_U64(test, report.offset, 0);
     CHECK_EQ_U64(test, report.byte, 0);
     CHECK(test, kit_model_fold(&model));
-    CHECK(test, kit_states_match(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
     CHECK_EQ_U64(test, evreplay_next_seq(kit_replayed(), FRONT), host_next_seq(FRONT));
     CHECK_EQ_U64(test, evreplay_next_seq(kit_replayed(), TALLY), host_next_seq(TALLY));
 }
@@ -52,21 +52,21 @@ static void t_final_states_equal_an_independent_fold(ctest_t *test) {
     evreplay_config config;
     static kit_model model;
     CHECK(test, kit_clean_file());
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     CHECK_EQ_I64(test, replay_kit_replay(&config, NULL), EVREPLAY_SAME);
     CHECK(test, kit_model_fold(&model));
     CHECK(test, model.book.refused >= 2);
     CHECK(test, model.book.marks >= 2);
     CHECK(test, model.totals.refused >= 1);
     CHECK(test, model.book.replies > 0);
-    CHECK(test, kit_states_match(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
 }
 
 static void t_group_area_zeroed_before_the_first_step_and_after_each_group(ctest_t *test) {
     evreplay_config config;
     evreplay_report report;
     CHECK(test, kit_clean_file());
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     memset(kit_memory(), 0xA5, KIT_MEMORY_BYTES);
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
     CHECK(test, report.steps > 4);
@@ -77,22 +77,22 @@ static void t_group_area_zeroed_before_the_first_step_and_after_each_group(ctest
 }
 
 static void t_memory_bytes_counts_two_slots_and_windows(ctest_t *test) {
-    evreplay_config config = kit_config(&replay_app);
+    evreplay_config config = evreplay_kit_config(&replay_app);
     CHECK_EQ_U64(test, evreplay_memory_bytes(&config), KIT_MEMORY_BYTES);
     CHECK_EQ_U64(test, evreplay_memory_bytes(NULL), 0);
     config.group_bytes = RAWFILE_MIN_GROUP_BYTES - 1u;
     CHECK_EQ_U64(test, evreplay_memory_bytes(&config), 0);
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     config.group_bytes = RAWFILE_MAX_GROUP_BYTES + 1u;
     CHECK_EQ_U64(test, evreplay_memory_bytes(&config), 0);
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     config.window_bytes = RAWFILE_MIN_WINDOW_BYTES - 8u;
     CHECK_EQ_U64(test, evreplay_memory_bytes(&config), 0);
     config.window_bytes = RAWFILE_MIN_WINDOW_BYTES + 4u;
     CHECK_EQ_U64(test, evreplay_memory_bytes(&config), 0);
-    config = kit_config(NULL);
+    config = evreplay_kit_config(NULL);
     CHECK_EQ_U64(test, evreplay_memory_bytes(&config), 0);
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     config.group_bytes = RAWFILE_MIN_GROUP_BYTES + 1u;
     CHECK_EQ_U64(test, evreplay_memory_bytes(&config), 2u * (RAWFILE_MIN_GROUP_BYTES + 48u) + 3u * KIT_WINDOW_BYTES);
 }
@@ -105,7 +105,7 @@ static void t_accessors_answer_only_after_same(ctest_t *test) {
     CHECK(test, evreplay_state(NULL, FRONT, 0, &bytes) == NULL);
     CHECK_EQ_U64(test, bytes, 0);
     CHECK(test, kit_clean_file());
-    config = kit_config(&replay_app);
+    config = evreplay_kit_config(&replay_app);
     CHECK_EQ_I64(test, replay_kit_replay(&config, NULL), EVREPLAY_SAME);
     CHECK(test, evreplay_selector(kit_replayed(), FRONT, "desk.book") != EVPLAN_NONE);
     CHECK_EQ_U64(test, evreplay_selector(kit_replayed(), FRONT, "desk.none"), EVPLAN_NONE);

@@ -10,8 +10,8 @@
 enum { STEP_SOCKET, STEP_REUSE, STEP_BIND, STEP_LISTEN, STEP_GSN, STEPS };
 
 static void start(ctest_t *t, plis_t *p) {
-    kit_reset();
-    CHECK(t, plis_init(p, &k_sys, &k_token));
+    posix_listen_kit_reset();
+    CHECK(t, plis_init(p, &posix_listen_k_sys, &k_token));
 }
 
 static void start_listening(ctest_t *t, plis_t *p) {
@@ -37,7 +37,7 @@ static const int KINDS[STEPS] = {K_SOCKET, K_REUSE, K_BIND, K_LISTEN, K_GSN};
 
 /* A copy of the kit table with function number `i` (0..10) set to NULL. */
 static plis_sys_t table_without(int i) {
-    plis_sys_t s = k_sys;
+    plis_sys_t s = posix_listen_k_sys;
     switch (i) {
     case 0: s.socket = NULL; break;
     case 1: s.reuse_addr = NULL; break;
@@ -55,9 +55,9 @@ static plis_sys_t table_without(int i) {
 }
 
 static void t_init_rules(ctest_t *t) {
-    kit_reset();
+    posix_listen_kit_reset();
     plis_t p;
-    CHECK(t, !plis_init(NULL, &k_sys, &k_token));
+    CHECK(t, !plis_init(NULL, &posix_listen_k_sys, &k_token));
     memset(&p, 0xA5, sizeof p);
     plis_t before = p;
     CHECK(t, !plis_init(&p, NULL, &k_token));
@@ -68,12 +68,12 @@ static void t_init_rules(ctest_t *t) {
         CHECK_EQ_MEM(t, &p, sizeof p, &before, sizeof before);
     }
     KIT_NOSEQ(t);
-    CHECK(t, plis_init(&p, &k_sys, &k_token)); /* control: the full table is accepted, ctx may be anything */
+    CHECK(t, plis_init(&p, &posix_listen_k_sys, &k_token)); /* control: the full table is accepted, ctx may be anything */
     CHECK(t, !plis_is_listening(&p));
     for (uint32_t c = 0; c <= PLIS_MAX_CONN; c++) {
         CHECK(t, !plis_conn_open(&p, c));
     }
-    CHECK(t, plis_init(&p, &k_sys, NULL));
+    CHECK(t, plis_init(&p, &posix_listen_k_sys, NULL));
     KIT_NOSEQ(t);
     CHECK(t, sizeof(plis_t) <= 128u);
 }
@@ -124,7 +124,7 @@ static void t_listen_reads_the_port_back(ctest_t *t) {
     for (size_t i = 0; i < sizeof ports / sizeof ports[0]; i++) {
         plis_t p;
         start(t, &p);
-        kit_set(&K.gsn, &ports[i], 1);
+        posix_listen_kit_set(&K.gsn, &ports[i], 1);
         uint16_t port = 0;
         CHECK_EQ_I64(t, plis_listen(&p, &port), PLIS_OK);
         CHECK_EQ_U64(t, port, ports[i]);
@@ -138,7 +138,7 @@ static void t_listen_failure_at_each_step_closes_once(ctest_t *t) {
             plis_t p;
             start(t, &p);
             int64_t v = -errs[e];
-            kit_set(script_of(step), &v, 1);
+            posix_listen_kit_set(script_of(step), &v, 1);
             uint16_t port = 0;
             CHECK_EQ_I64(t, plis_listen(&p, &port), PLIS_NET);
             CHECK_EQ_U64(t, port, 0);
@@ -148,14 +148,14 @@ static void t_listen_failure_at_each_step_closes_once(ctest_t *t) {
             for (int k = 0; k <= step; k++) {
                 CHECK_EQ_I64(t, K.ev[k].kind, KINDS[k]);
             }
-            CHECK_EQ_U64(t, kit_count(K_CLOSE), step == STEP_SOCKET ? 0u : 1u);
+            CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE), step == STEP_SOCKET ? 0u : 1u);
             if (step == STEP_SOCKET) {
-                CHECK(t, kit_matches(KINDS, 1u));
+                CHECK(t, posix_listen_kit_matches(KINDS, 1u));
             } else {
                 CHECK_EQ_I64(t, K.ev[step + 1].kind, K_CLOSE);
                 CHECK_EQ_I64(t, K.ev[step + 1].a, K_LFD);
             }
-            kit_reset(); /* control: the same object listens once the seam works */
+            posix_listen_kit_reset(); /* control: the same object listens once the seam works */
             CHECK_EQ_I64(t, plis_listen(&p, &port), PLIS_OK);
             CHECK_EQ_U64(t, port, K_PORT);
             CHECK(t, plis_is_listening(&p));
@@ -320,7 +320,7 @@ static void t_listen_fixed_port_is_bound_and_returned(ctest_t *t) {
     CHECK_EQ_U64(t, K.bind_ip[0], 127);
     CHECK_EQ_U64(t, K.bind_ip[3], 1);
     CHECK(t, plis_is_listening(&p));
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE), 0);
 }
 
 static void t_listen_port_zero_still_lets_the_kernel_pick(ctest_t *t) {
@@ -344,7 +344,7 @@ static void t_listen_port_in_use_is_its_own_error(ctest_t *t) {
     CHECK_EQ_I64(t, K.ev[2].b, 8080);
     CHECK_EQ_I64(t, K.ev[3].a, K_LFD);
     CHECK(t, !plis_conn_open(&p, 0));
-    kit_reset(); /* the object is reusable: the same call succeeds once the port is free */
+    posix_listen_kit_reset(); /* the object is reusable: the same call succeeds once the port is free */
     KIT_SET(gsn, 8080);
     CHECK_EQ_I64(t, plis_listen(&p, &port), PLIS_OK);
     CHECK_EQ_U64(t, port, 8080);
@@ -361,13 +361,13 @@ static void t_listen_fixed_port_other_failures_are_net(ctest_t *t) {
     CHECK_EQ_U64(t, port, 80);
     CHECK(t, !plis_is_listening(&p));
     KIT_SEQ(t, K_SOCKET, K_REUSE, K_BIND, K_CLOSE);
-    kit_reset();
+    posix_listen_kit_reset();
     KIT_SET(gsn, 8081); /* the OS reports a port other than the requested one */
     port = 8080;
     CHECK_EQ_I64(t, plis_listen(&p, &port), PLIS_NET);
     CHECK_EQ_U64(t, port, 8080);
     CHECK(t, !plis_is_listening(&p));
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 1);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE), 1);
 }
 
 CTEST_SUITE("posix_listen_listen",

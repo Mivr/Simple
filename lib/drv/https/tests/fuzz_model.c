@@ -119,7 +119,7 @@ void fz_prepare(void) {
     fx_transport_set(fz_transport());
     fx_on_answer = answer_seen;
     fz_require(fx_start_with(credentials_of(BINDINGS_ALL)));
-    fx_save();
+    https_fx_save();
 }
 
 void fz_begin(uint16_t bindings) {
@@ -129,7 +129,7 @@ void fz_begin(uint16_t bindings) {
     for (uint8_t secret = 0; secret < FZ_SECRETS; secret++) {
         fz_state.bound[secret] = (uint8_t)(bindings >> (HOST_BITS * secret) & 7u);
     }
-    fx_restore();
+    https_fx_restore();
     load(bindings);
     memset(&fz_wire, 0, sizeof fz_wire);
 }
@@ -203,7 +203,7 @@ uint8_t fz_runs(const unsigned char *bytes, size_t len, uint8_t secrets_mask) {
 uint8_t fz_echoes(const unsigned char *bytes, size_t len) {
     uint8_t found = 0;
     for (uint8_t secret = 0; secret < FZ_SECRETS && len > 0; secret++) {
-        if (fx_holds_run(bytes, len, fx_text(FZ_SECRET_VALUES[secret]))) found = (uint8_t)(found | 1u << secret);
+        if (fx_holds_run(bytes, len, https_fx_text(FZ_SECRET_VALUES[secret]))) found = (uint8_t)(found | 1u << secret);
     }
     return found;
 }
@@ -239,7 +239,7 @@ void fz_end(void) {
     for (uint32_t index = 0; index < fz_state.expected_count; index++) fz_require(fz_state.expected[index].arrived != 0);
     for (uint8_t secret = 0; secret < FZ_SECRETS; secret++) {
         if ((fz_state.echoed >> secret & 1u) != 0) continue;
-        fz_require(!fx_stored_holds(fx_text(FZ_SECRET_VALUES[secret])));
+        fz_require(!fx_stored_holds(https_fx_text(FZ_SECRET_VALUES[secret])));
     }
     fz_require(fx_driver.count == fz_state.count && fx_index_zero() && fx_work_zero());
 }

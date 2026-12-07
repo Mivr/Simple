@@ -147,7 +147,7 @@ static model_raise raise_of(const model_world *world, uint32_t invoice) {
     return raise;
 }
 
-model_raise model_tick(const model_world *world, int64_t time_us) {
+model_raise watch_model_tick(const model_world *world, int64_t time_us) {
     model_raise none;
     int64_t now_s;
     int32_t today;
@@ -163,7 +163,7 @@ model_raise model_tick(const model_world *world, int64_t time_us) {
     return none;
 }
 
-model_raise model_refusal(const model_world *world, const ev_step_refused *refusal) {
+model_raise watch_model_refusal(const model_world *world, const ev_step_refused *refusal) {
     model_raise answer;
     memset(&answer, 0, sizeof answer);
     if (refusal->origin_seq == 0 || refusal->origin_system != world->system) return answer;

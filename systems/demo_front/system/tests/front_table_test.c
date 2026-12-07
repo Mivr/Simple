@@ -10,7 +10,7 @@
 enum { WIRE_ROOM = 32768 };
 
 static const declare_table *initial_table(void) {
-    const declare_state *initial = front_system.subsystems[0].instances[5].initial;
+    const declare_state *initial = demo_front_system.subsystems[0].instances[5].initial;
     return initial == NULL ? NULL : &initial->table;
 }
 
@@ -81,9 +81,9 @@ static void t_the_initial_table_equals_demo_front_table(ctest_t *test) {
 }
 
 static void t_front_and_standin_tables_pass_together(ctest_t *test) {
-    const declare_table *tables[] = {&demo_front_table, &rig_standin_table};
+    const declare_table *tables[] = {&demo_front_table, &demo_front_rig_standin_table};
     declare_clash clash;
-    CHECK_EQ_U64(test, declare_table_check(&rig_standin_table), DECLARE_FINE);
+    CHECK_EQ_U64(test, declare_table_check(&demo_front_rig_standin_table), DECLARE_FINE);
     CHECK_EQ_U64(test, declare_tables_check(tables, 2, &clash), DECLARE_FINE);
 }
 

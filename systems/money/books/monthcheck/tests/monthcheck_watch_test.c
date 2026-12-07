@@ -22,8 +22,8 @@ static bool troubled_world(void) {
            world_statement(&(world_statement_spec){.account = 2, .from = "2026-10-01", .until = "2026-10-31",
                                                    .file = 6}) == 2 &&
            world_device(BOOKS_REGISTER_DOOR, BOOKS_MIRROR_POS, "2026-01-01") == 2 &&
-           world_line(2, 2, "2026-11-25", -3000) == 3 && world_cash("2026-11-26", LEDGER_SHARED_OUT, 450) == 3 &&
-           world_close("2026-10-01", october_close) && world_cash("2026-10-20", LEDGER_SHARED_IN, 700) == 4;
+           monthcheck_world_line(2, 2, "2026-11-25", -3000) == 3 && monthcheck_world_cash("2026-11-26", LEDGER_SHARED_OUT, 450) == 3 &&
+           world_close("2026-10-01", october_close) && monthcheck_world_cash("2026-10-20", LEDGER_SHARED_IN, 700) == 4;
 }
 
 static void check_raise(ctest_t *test, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES], const char *title) {
@@ -108,7 +108,7 @@ static void t_a_month_closed_again_is_a_new_subject(ctest_t *test) {
     CHECK_EQ_U64(test, tick("2026-12-01", WORLD_NOON + 120), 0);
     CHECK(test, world_close("2026-10-01", world_utc("2026-12-01", WORLD_NOON + 180)));
     CHECK_EQ_U64(test, tick("2026-12-01", WORLD_NOON + 240), 0);
-    CHECK(test, world_cash("2026-10-21", LEDGER_SHARED_IN, 300) == 5);
+    CHECK(test, monthcheck_world_cash("2026-10-21", LEDGER_SHARED_IN, 300) == 5);
     CHECK_EQ_U64(test, tick("2026-12-01", WORLD_NOON + 300), 1);
     CHECK_EQ_U64(test, raise.kind, BOOKS_NOTIFY_CLOSED_CHANGED);
     CHECK_EQ_U64(test, raise.subject[4], 2);

@@ -23,7 +23,7 @@ static void open_below_the_push_mark(ctest_t *test) {
 static void widen_the_ask_entry(void) {
     const evplan_kind *kind = evplan_kind_of(&kit_host.plan, FRONT, DESK_ASK);
     evplan_kind *row = (evplan_kind *)(uintptr_t)kind;
-    wide_entry = desk_ask_entry;
+    wide_entry = evhost_desk_ask_entry;
     wide_entry.tail_max_bytes = EV_MAX_PAYLOAD_BYTES;
     row->entry = &wide_entry;
 }

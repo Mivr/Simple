@@ -15,7 +15,7 @@ static unsigned char g_buf[16];
 
 /* An open connection (fd K_FD) with the connect events cleared from the log. */
 static void start_open(ctest_t *t) {
-    kit_reset();
+    posix_net_kit_reset();
     CHECK(t, pnet_init(&P, &k_sys, &k_token));
     CHECK_EQ_I64(t, pnet_connect(&P, kit_str("h"), 80, PORTS_NO_DEADLINE), PNET_OK);
     K.nev = 0;
@@ -23,7 +23,7 @@ static void start_open(ctest_t *t) {
 }
 
 static void start_closed(ctest_t *t) {
-    kit_reset();
+    posix_net_kit_reset();
     CHECK(t, pnet_init(&P, &k_sys, &k_token));
 }
 
@@ -48,7 +48,7 @@ static void t_any_positive_poll_result_is_ready(ctest_t *t) {
     CHECK_EQ_I64(t, pnet_wait(&P, PNET_POLL_IN, DEAD(10)), PNET_OK);
     CHECK_EQ_I64(t, pnet_wait(&P, PNET_POLL_OUT, DEAD(10)), PNET_OK);
     CHECK_EQ_I64(t, pnet_wait(&P, PNET_POLL_IN, PORTS_NO_DEADLINE), PNET_OK);
-    CHECK_EQ_U64(t, kit_count(K_POLL), 3);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_POLL), 3);
 }
 
 static void t_no_deadline_polls_forever_and_reads_no_clock(ctest_t *t) {
@@ -92,7 +92,7 @@ static void t_passed_or_equal_deadline_means_no_poll(ctest_t *t) {
     CHECK_EQ_I64(t, pnet_wait(&P, PNET_POLL_IN, K_T0 + 1u), PNET_OK); /* one ms left is still a poll */
     KIT_SEQ(t, K_NOW, K_POLL);
     CHECK_EQ_I64(t, K.ev[1].c, 1);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 0);
 }
 
 static void t_timeout_is_the_time_left_clamped_to_the_poll_maximum(ctest_t *t) {
@@ -164,7 +164,7 @@ static void t_other_poll_errors_are_net_and_do_not_close(ctest_t *t) {
     KIT_SET(poll, -ENOMEM);
     CHECK_EQ_I64(t, pnet_wait(&P, PNET_POLL_OUT, DEAD(5)), PNET_E_NET);
     CHECK(t, pnet_is_open(&P));
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 0);
 }
 
 static void t_events_must_be_exactly_in_or_out(ctest_t *t) {
@@ -219,7 +219,7 @@ static void t_wait_changes_nothing_and_io_still_works(ctest_t *t) {
     CHECK(t, pnet_is_open(&P));
     CHECK_EQ_I64(t, pnet_fd(&P), K_FD);
     CHECK_EQ_I64(t, pnet_wait(&P, PNET_POLL_IN, PORTS_NO_DEADLINE), PNET_OK);
-    CHECK_EQ_U64(t, kit_count(K_SEND) + kit_count(K_RECV) + kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_SEND) + posix_net_kit_count(K_RECV) + posix_net_kit_count(K_CLOSE), 0);
     size_t n = 0;
     KIT_SET(recv, 4);
     CHECK_EQ_I64(t, pnet_recv(&P, g_buf, sizeof g_buf, &n, PORTS_NO_DEADLINE), PNET_OK);

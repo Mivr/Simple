@@ -4,7 +4,7 @@
 #include "systems/money/books/bankbook/tests/bankbook_bench.h"
 
 static bool october(void) {
-    return bench_open() && bench_october();
+    return bankbook_bench_open() && bench_october();
 }
 
 static bool duplicate_line_added(void) {
@@ -57,11 +57,11 @@ static void t_a_void_in_a_closed_month_is_refused(ctest_t *test) {
     bankbook_voiding voiding = {.target = 2, .what = BOOKS_VOID_STATEMENT, .reason = 1, .person = BENCH_PERSON};
     CHECK(test, october());
     CHECK_EQ_U64(test, bench_put_statement(&spanning), BENCH_ACCEPTED);
-    CHECK(test, bench_close_month(bench_day("2026-11-01")));
+    CHECK(test, bankbook_bench_close_month(bench_day("2026-11-01")));
     CHECK_EQ_U64(test, bench_void(BOOKS_VOID_STATEMENT, 2, BOOKS_VOID_DUPLICATE), BOOKS_BANKBOOK_REJECT_CLOSED);
     CHECK_EQ_U64(test, bankbook_void_day(bench_book(), &voiding), bench_day("2026-11-01"));
     CHECK_EQ_U64(test, bench_void(BOOKS_VOID_LINE, 3, BOOKS_VOID_DUPLICATE), BENCH_ACCEPTED);
-    CHECK(test, bench_close_month(bench_day("2026-10-01")));
+    CHECK(test, bankbook_bench_close_month(bench_day("2026-10-01")));
     CHECK_EQ_U64(test, bench_void(BOOKS_VOID_LINE, 2, BOOKS_VOID_DUPLICATE), BOOKS_BANKBOOK_REJECT_CLOSED);
     voiding.what = BOOKS_VOID_LINE;
     CHECK_EQ_U64(test, bankbook_void_day(bench_book(), &voiding), bench_day("2026-10-10"));
@@ -92,14 +92,14 @@ static void t_a_voided_fact_the_fold_cannot_place_changes_nothing(ctest_t *test)
     record.kind = BOOKS_BANKBOOK_VOIDED;
     record.length = sizeof voided;
     memcpy(record.bytes, &voided, sizeof voided);
-    CHECK_EQ_U64(test, bench_fold(&record, true), EVTEST_OK);
+    CHECK_EQ_U64(test, bankbook_bench_fold(&record, true), EVTEST_OK);
     voided.what = BOOKS_VOID_STATEMENT;
     memcpy(record.bytes, &voided, sizeof voided);
-    CHECK_EQ_U64(test, bench_fold(&record, true), EVTEST_OK);
+    CHECK_EQ_U64(test, bankbook_bench_fold(&record, true), EVTEST_OK);
     voided.what = 7;
     voided.target = 1;
     memcpy(record.bytes, &voided, sizeof voided);
-    CHECK_EQ_U64(test, bench_fold(&record, true), EVTEST_OK);
+    CHECK_EQ_U64(test, bankbook_bench_fold(&record, true), EVTEST_OK);
     CHECK(test, memcmp(&before, bench_book(), sizeof before) == 0);
 }
 

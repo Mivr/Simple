@@ -6,11 +6,11 @@
 static const direct_setup full = {.scratch_bytes = sizeof(icash_request_scratch), .reads = 2};
 
 static bool go_with(uint16_t operation, const icash_request_session *image, const direct_setup *setup) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     outcall_go outgoing = bench_go_of(operation, &arg);
-    direct_open();
+    icash_request_direct_open();
     if (image != NULL) *direct_session() = *image;
-    return direct_go(&outgoing, setup);
+    return icash_request_direct_go(&outgoing, setup);
 }
 
 static icash_request_session open_at(int64_t last_nonce) {
@@ -30,8 +30,8 @@ static void t_nonce_on_a_stored_nonce_past_the_limit_is_refused(ctest_t *test) {
     CHECK(test, icash_request_next_nonce(INT64_MIN, BENCH_NOW, &nonce));
     CHECK_EQ_I64(test, nonce, BENCH_NOW);
     CHECK(test, !icash_request_next_nonce(0, 0, &nonce));
-    CHECK(test, go_with(ICASH_OP_ITEMS, &image, &full) && direct_refused());
-    CHECK(test, go_with(ICASH_OP_LOGIN, &image, &full) && direct_refused());
+    CHECK(test, go_with(ICASH_OP_ITEMS, &image, &full) && icash_request_direct_refused());
+    CHECK(test, go_with(ICASH_OP_LOGIN, &image, &full) && icash_request_direct_refused());
 }
 
 static void t_bump_on_a_stored_nonce_past_the_limit_saturates(ctest_t *test) {
@@ -40,7 +40,7 @@ static void t_bump_on_a_stored_nonce_past_the_limit_saturates(ctest_t *test) {
     CHECK_EQ_I64(test, icash_request_bumped_nonce(INT64_MAX - ICASH_REQUEST_NONCE_BUMP_S), INT64_MAX);
     CHECK_EQ_I64(test, icash_request_bumped_nonce(INT64_MAX - ICASH_REQUEST_NONCE_BUMP_S + 1), INT64_MAX);
     CHECK_EQ_I64(test, icash_request_bumped_nonce(INT64_MIN), INT64_MIN + ICASH_REQUEST_NONCE_BUMP_S);
-    direct_open();
+    icash_request_direct_open();
     *direct_session() = image;
     direct_fold_session(ICASH_OUTCALL_DONE, &done, sizeof done);
     CHECK_EQ_I64(test, direct_session()->last_nonce, INT64_MAX);
@@ -90,7 +90,7 @@ static bool items_go_with_open(const direct_setup *setup) {
 
 static bool items_sent_with_full(void) {
     bench_sent sent;
-    return items_go_with_open(&full) && direct_sent(&sent);
+    return items_go_with_open(&full) && icash_request_direct_sent(&sent);
 }
 
 static void t_a_missing_read_or_a_short_scratch_is_refused(ctest_t *test) {
@@ -98,9 +98,9 @@ static void t_a_missing_read_or_a_short_scratch_is_refused(ctest_t *test) {
     direct_setup no_reads = {.scratch_bytes = sizeof(icash_request_scratch), .reads = 0};
     direct_setup short_scratch = {.scratch_bytes = icash_request_module.scratch_bytes - 1, .reads = 2};
     direct_setup no_room = {.scratch_bytes = sizeof(icash_request_scratch), .reads = 2, .no_room = true};
-    CHECK(test, items_go_with_open(&no_money) && direct_refused());
-    CHECK(test, items_go_with_open(&no_reads) && direct_refused());
-    CHECK(test, items_go_with_open(&short_scratch) && direct_refused());
+    CHECK(test, items_go_with_open(&no_money) && icash_request_direct_refused());
+    CHECK(test, items_go_with_open(&no_reads) && icash_request_direct_refused());
+    CHECK(test, items_go_with_open(&short_scratch) && icash_request_direct_refused());
     CHECK(test, items_go_with_open(&no_room));
     CHECK_EQ_U64(test, direct_outputs(), 0);
     CHECK(test, items_sent_with_full());
@@ -108,16 +108,16 @@ static void t_a_missing_read_or_a_short_scratch_is_refused(ctest_t *test) {
 
 static void t_a_stored_budget_past_the_limit_is_capped(ctest_t *test) {
     icash_request_session image = open_at(0);
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     outcall_go outgoing = bench_go_of(ICASH_OP_ITEMS, &arg);
     bench_sent sent;
     outgoing.budget_ms = UINT32_MAX;
-    direct_open();
+    icash_request_direct_open();
     *direct_session() = image;
-    CHECK(test, direct_go(&outgoing, &full) && direct_sent(&sent));
+    CHECK(test, icash_request_direct_go(&outgoing, &full) && icash_request_direct_sent(&sent));
     CHECK_EQ_U64(test, sent.fixed.budget_ms, OUTCALL_BUDGET_MAX_MS);
     outgoing.budget_ms = OUTCALL_BUDGET_MAX_MS;
-    CHECK(test, direct_go(&outgoing, &full) && direct_sent(&sent));
+    CHECK(test, icash_request_direct_go(&outgoing, &full) && icash_request_direct_sent(&sent));
     CHECK_EQ_U64(test, sent.fixed.budget_ms, OUTCALL_BUDGET_MAX_MS);
 }
 
@@ -125,7 +125,7 @@ static void t_stored_fold_of_extreme_records_stays_in_range(ctest_t *test) {
     icash_request_session image = open_at(INT64_MIN);
     outcall_done done = bench_done_of(UINT32_MAX, ICASH_OP_LOGIN, UINT8_MAX, ICASH_ANSWER_BAD_SIGNATURE);
     outcall_want want = {.call = UINT32_MAX, .service = ICASH_REQUEST_SERVICE, .operation = ICASH_OP_LOGIN};
-    direct_open();
+    icash_request_direct_open();
     *direct_session() = image;
     direct_fold_session(ICASH_OUTCALL_WANT, &want, sizeof want);
     direct_fold_session(ICASH_OUTCALL_DONE, &done, sizeof done);

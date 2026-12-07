@@ -23,7 +23,7 @@ typedef struct fuzz_extent {
     uint32_t ledger_pool;
 } fuzz_extent;
 
-uint64_t fuzz_next(fuzz_random *random);
+uint64_t view_list_fuzz_next(fuzz_random *random);
 uint32_t fuzz_below(fuzz_random *random, uint32_t limit);
 uint32_t fuzz_skewed(fuzz_random *random, uint32_t rare, uint32_t wide, uint32_t narrow);
 void fuzz_world_clear(const fuzz_extent *extent);

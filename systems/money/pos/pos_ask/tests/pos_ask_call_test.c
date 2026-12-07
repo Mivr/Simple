@@ -11,7 +11,7 @@ static const char internal_failure[] = "the catalog is not available";
 static ask_bench_book book;
 
 static void open_menu(ctest_t *test) {
-    CHECK(test, ask_bench_reset());
+    CHECK(test, pos_ask_bench_reset());
     CHECK(test, ask_bench_menu_of_old_fixture());
 }
 
@@ -19,7 +19,7 @@ static void direct(const call_request *call, const char *arguments, uint32_t scr
     ask_bench_scene scene = {.tail = (const unsigned char *)arguments, .tail_bytes = (uint32_t)strlen(arguments),
                              .scratch_bytes = scratch_bytes, .menu = ask_bench_menu()};
     book.without_state = without_state;
-    ask_bench_direct(&scene, call, &book);
+    pos_ask_bench_direct(&scene, call, &book);
 }
 
 static bool direct_broken(uint16_t kind) {
@@ -32,7 +32,7 @@ static bool direct_broken(uint16_t kind) {
 static void t_every_tool_says_when_the_catalog_is_not_available(ctest_t *test) {
     open_menu(test);
     for (uint16_t tool = 0; tool < POS_TOOLS; tool++) {
-        call_request call = ask_bench_call(tool, 2);
+        call_request call = pos_ask_bench_call(tool, 2);
         bool categories = tool == POS_TOOL_LIST_CATEGORIES || tool >= POS_TOOL_ADD_CATEGORY;
         direct(&call, "{}", sizeof(pos_ask_scratch), true);
         CHECK(test, direct_broken(categories ? POS_ANSWERED_CATEGORIES : POS_ANSWERED_PRODUCTS));
@@ -40,7 +40,7 @@ static void t_every_tool_says_when_the_catalog_is_not_available(ctest_t *test) {
 }
 
 static void t_a_missing_or_small_scratch_is_broken(ctest_t *test) {
-    call_request call = ask_bench_call(POS_TOOL_LIST_PRODUCTS, 2);
+    call_request call = pos_ask_bench_call(POS_TOOL_LIST_PRODUCTS, 2);
     open_menu(test);
     direct(&call, "{}", 0, false);
     CHECK(test, direct_broken(POS_ANSWERED_PRODUCTS));
@@ -53,12 +53,12 @@ static void t_a_missing_or_small_scratch_is_broken(ctest_t *test) {
 
 static void t_a_tool_past_the_table_is_broken(ctest_t *test) {
     open_menu(test);
-    CHECK(test, ask_bench_broken(POS_TOOLS, "{}"));
-    CHECK(test, ask_bench_broken(CALL_TOOL_MAX, "{}"));
+    CHECK(test, pos_ask_bench_broken(POS_TOOLS, "{}"));
+    CHECK(test, pos_ask_bench_broken(CALL_TOOL_MAX, "{}"));
 }
 
 static void t_a_tail_unlike_args_bytes_is_broken(ctest_t *test) {
-    call_request call = ask_bench_call(POS_TOOL_UPDATE_CATEGORY, 5);
+    call_request call = pos_ask_bench_call(POS_TOOL_UPDATE_CATEGORY, 5);
     open_menu(test);
     direct(&call, "{}", sizeof(pos_ask_scratch), false);
     CHECK(test, direct_broken(POS_ANSWERED_CATEGORIES));
@@ -71,15 +71,15 @@ static void t_a_tail_unlike_args_bytes_is_broken(ctest_t *test) {
 
 static void t_a_tail_that_is_not_json_is_broken(ctest_t *test) {
     open_menu(test);
-    CHECK(test, ask_bench_broken(POS_TOOL_ADD_PRODUCT, "{\"name\":"));
-    CHECK(test, ask_bench_broken(POS_TOOL_LIST_CATEGORIES, "{\"a\":1,\"a\":2}"));
-    CHECK(test, ask_bench_broken(POS_TOOL_LIST_PRODUCTS, "\xff"));
-    CHECK(test, ask_bench_broken(POS_TOOL_LIST_PRODUCTS, ""));
+    CHECK(test, pos_ask_bench_broken(POS_TOOL_ADD_PRODUCT, "{\"name\":"));
+    CHECK(test, pos_ask_bench_broken(POS_TOOL_LIST_CATEGORIES, "{\"a\":1,\"a\":2}"));
+    CHECK(test, pos_ask_bench_broken(POS_TOOL_LIST_PRODUCTS, "\xff"));
+    CHECK(test, pos_ask_bench_broken(POS_TOOL_LIST_PRODUCTS, ""));
 }
 
 static void t_an_envelope_outside_the_ranges_is_dropped(ctest_t *test) {
     call_request bad[6];
-    for (size_t index = 0; index < 6; index++) bad[index] = ask_bench_call(POS_TOOL_LIST_PRODUCTS, 2);
+    for (size_t index = 0; index < 6; index++) bad[index] = pos_ask_bench_call(POS_TOOL_LIST_PRODUCTS, 2);
     bad[0].ticket.tool = CALL_TOOL_MAX + 1u;
     bad[1].ticket.caller = 0;
     bad[2].ticket.reserved = 1;
@@ -94,7 +94,7 @@ static void t_an_envelope_outside_the_ranges_is_dropped(ctest_t *test) {
 }
 
 static void t_every_answer_copies_the_call_prefix_whole(ctest_t *test) {
-    call_request call = ask_bench_call(POS_TOOL_LIST_CATEGORIES, 2);
+    call_request call = pos_ask_bench_call(POS_TOOL_LIST_CATEGORIES, 2);
     call.ticket.caller = CALL_CALLER_LOGGED;
     call.ticket.person = 0;
     call.address = (call_address){.system = CALL_SYSTEM_MAX, .slot = CALL_SLOT_MAX};
@@ -109,12 +109,12 @@ static void t_every_answer_copies_the_call_prefix_whole(ctest_t *test) {
 }
 
 static void t_a_stored_call_is_answered_as_a_live_one(ctest_t *test) {
-    pos_request_change change = {.call = ask_bench_call(POS_TOOL_REMOVE_PRODUCT, 17), .key = 1,
+    pos_request_change change = {.call = pos_ask_bench_call(POS_TOOL_REMOVE_PRODUCT, 17), .key = 1,
                                  .mask = POS_FIELD_SALES, .forbid = 1};
     evtest_expect expect = {.kind = POS_REQUEST_CHANGE, .len = sizeof change, .payload = &change};
     open_menu(test);
-    CHECK(test, ask_bench_send(&change.call, "{\"product_id\":17}", 17, true) == EVTEST_OK);
-    CHECK(test, evtest_only_output(&ask_bench_kit()->bench, &expect));
+    CHECK(test, pos_ask_bench_send(&change.call, "{\"product_id\":17}", 17, true) == EVTEST_OK);
+    CHECK(test, evtest_only_output(&pos_ask_bench_kit()->bench, &expect));
 }
 
 static bool every_emit_is_at_most_one(void) {

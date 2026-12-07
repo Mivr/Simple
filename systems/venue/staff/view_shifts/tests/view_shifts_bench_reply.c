@@ -230,7 +230,7 @@ bool vb_series_with_defaults(unsigned count) {
     for (unsigned number = 0; number < count; number++) {
         (void)snprintf(series, sizeof series, "e5000000-0000-4000-8000-0000000000%02u", number);
         (void)snprintf(name, sizeof name, "Invented Series %02u", number);
-        if (!vb_series(series, name) || !vb_defaults(series, lines, 12, vb_local("2026-12-01", 12, 0))) return false;
+        if (!view_shifts_vb_series(series, name) || !vb_defaults(series, lines, 12, vb_local("2026-12-01", 12, 0))) return false;
     }
     return true;
 }

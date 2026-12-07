@@ -28,15 +28,15 @@ bool view_bench_open(void) {
     memset(&list_state, 0, sizeof list_state);
     memset(&people_state, 0, sizeof people_state);
     bulk_subjects = VB_BULK_FIRST;
-    return view_bench_person(VB_ANA, "Ana Petrova") && view_bench_person(VB_BORIS, "Boris Kolev") &&
-           view_bench_person(VB_VERA, "\xD0\x92\xD0\xB5\xD1\x80\xD0\xB0 \xD0\x98\xD0\xB2\xD0\xB0\xD0\xBD\xD0\xBE\xD0\xB2\xD0\xB0");
+    return notify_view_bench_person(VB_ANA, "Ana Petrova") && notify_view_bench_person(VB_BORIS, "Boris Kolev") &&
+           notify_view_bench_person(VB_VERA, "\xD0\x92\xD0\xB5\xD1\x80\xD0\xB0 \xD0\x98\xD0\xB2\xD0\xB0\xD0\xBD\xD0\xBE\xD0\xB2\xD0\xB0");
 }
 
 alerts_list *view_bench_list_mut(void) {
     return &list_state;
 }
 
-const alerts_list *view_bench_list(void) {
+const alerts_list *notify_view_bench_list(void) {
     return &list_state;
 }
 
@@ -44,7 +44,7 @@ front_people_people *view_bench_people_mut(void) {
     return &people_state;
 }
 
-bool view_bench_person(uint32_t number, const char *name) {
+bool notify_view_bench_person(uint32_t number, const char *name) {
     front_people_person *record;
     size_t length = strlen(name);
     if (number < 1 || number > PEOPLE_CAP || length > PEOPLE_NAME_MAX) return false;
@@ -237,13 +237,13 @@ bool view_bench_run_text(const view_bench_run *run, core_str_t *text, bool *is_e
     return true;
 }
 
-bool view_bench_shows(const notify_answered *answered, core_str_t *text, bool *is_error) {
+bool notify_view_bench_shows(const notify_answered *answered, core_str_t *text, bool *is_error) {
     static view_bench_run run;
     run.reads = 2;
     return view_bench_run_is(answered, "", 0, &run) && view_bench_run_text(&run, text, is_error);
 }
 
-bool view_bench_says(const notify_answered *answered, const char *tail, const view_bench_reply *reply) {
+bool notify_view_bench_says(const notify_answered *answered, const char *tail, const view_bench_reply *reply) {
     static view_bench_run run;
     core_str_t shown;
     core_str_t wanted = core_str_from_cstr(reply->text);
@@ -258,14 +258,14 @@ bool view_bench_says(const notify_answered *answered, const char *tail, const vi
 const char *view_bench_ok(const notify_answered *answered) {
     core_str_t text;
     bool is_error = false;
-    if (!view_bench_shows(answered, &text, &is_error)) return "(no reply)";
+    if (!notify_view_bench_shows(answered, &text, &is_error)) return "(no reply)";
     return is_error ? "(error)" : (const char *)rendered_bytes;
 }
 
 const char *view_bench_error(const notify_answered *answered) {
     core_str_t text;
     bool is_error = false;
-    if (!view_bench_shows(answered, &text, &is_error)) return "(no reply)";
+    if (!notify_view_bench_shows(answered, &text, &is_error)) return "(no reply)";
     return is_error ? (const char *)rendered_bytes : "(not an error)";
 }
 
@@ -294,7 +294,7 @@ size_t view_bench_lines(const char *text) {
     return lines;
 }
 
-const char *view_bench_repeat(const char *unit, size_t times) {
+const char *notify_view_bench_repeat(const char *unit, size_t times) {
     char *scrap = scraps[next_scrap];
     size_t length = strlen(unit);
     size_t used = 0;

@@ -27,7 +27,7 @@ icash_done bench_done(uint8_t answer, uint8_t flags, uint32_t rows) {
     return done;
 }
 
-bool bench_started(uint32_t call, uint16_t operation, const icash_arg *arg) {
+bool icash_sync_bench_started(uint32_t call, uint16_t operation, const icash_arg *arg) {
     icash_started started;
     memset(&started, 0, sizeof started);
     started.call = call;
@@ -38,14 +38,14 @@ bool bench_started(uint32_t call, uint16_t operation, const icash_arg *arg) {
 
 bool bench_in_flight(uint16_t operation, const icash_arg *arg) {
     uint32_t call = bench_sync()->call;
-    return bench_started(call == UINT32_MAX ? 1u : call + 1u, operation, arg);
+    return icash_sync_bench_started(call == UINT32_MAX ? 1u : call + 1u, operation, arg);
 }
 
-bool bench_ended(const icash_ended *ended) {
+bool icash_sync_bench_ended(const icash_ended *ended) {
     return folded(ICASH_ENDED, ended, sizeof *ended);
 }
 
-icash_ended bench_ending(uint8_t note, uint8_t outcome, const icash_done *done) {
+icash_ended icash_sync_bench_ending(uint8_t note, uint8_t outcome, const icash_done *done) {
     icash_ended ended;
     memset(&ended, 0, sizeof ended);
     ended.call = bench_sync()->call;
@@ -57,19 +57,19 @@ icash_ended bench_ending(uint8_t note, uint8_t outcome, const icash_done *done) 
 }
 
 bool bench_finish(const icash_done *done, uint8_t outcome) {
-    icash_ended ended = bench_ending(ICASH_NOTE_NONE, outcome, done);
-    return bench_ended(&ended);
+    icash_ended ended = icash_sync_bench_ending(ICASH_NOTE_NONE, outcome, done);
+    return icash_sync_bench_ended(&ended);
 }
 
-bool bench_limited(uint16_t retry_after_s) {
+bool icash_sync_bench_limited(uint16_t retry_after_s) {
     icash_done done = bench_done(ICASH_ANSWER_HTTP_ERROR, 0, 0);
-    icash_ended ended = bench_ending(ICASH_NOTE_NONE, OUTCALL_OUTCOME_LIMITED, &done);
+    icash_ended ended = icash_sync_bench_ending(ICASH_NOTE_NONE, OUTCALL_OUTCOME_LIMITED, &done);
     ended.http_status = HTTP_TOO_MANY;
     ended.retry_after_s = retry_after_s;
-    return bench_ended(&ended);
+    return icash_sync_bench_ended(&ended);
 }
 
-outcall_done bench_outcall_done(uint8_t outcome, const icash_done *done) {
+outcall_done icash_sync_bench_outcall_done(uint8_t outcome, const icash_done *done) {
     outcall_done answer;
     memset(&answer, 0, sizeof answer);
     answer.call = bench_sync()->call;
@@ -81,14 +81,14 @@ outcall_done bench_outcall_done(uint8_t outcome, const icash_done *done) {
     return answer;
 }
 
-evtest_rc bench_answer(uint8_t outcome, const icash_done *done) {
-    outcall_done answer = bench_outcall_done(outcome, done);
-    return bench_step(ICASH_OUTCALL_DONE, &answer, sizeof answer, false);
+evtest_rc icash_sync_bench_answer(uint8_t outcome, const icash_done *done) {
+    outcall_done answer = icash_sync_bench_outcall_done(outcome, done);
+    return icash_sync_bench_step(ICASH_OUTCALL_DONE, &answer, sizeof answer, false);
 }
 
-bool bench_tick(uint32_t missed) {
+bool icash_sync_bench_tick(uint32_t missed) {
     clock_tick tick = {.missed = missed};
-    return bench_step(ICASH_CLOCK_TICK, &tick, sizeof tick, false) == EVTEST_OK;
+    return icash_sync_bench_step(ICASH_CLOCK_TICK, &tick, sizeof tick, false) == EVTEST_OK;
 }
 
 evtest_rc bench_tick_deliver(uint32_t missed) {
@@ -116,14 +116,14 @@ bool bench_queued(uint8_t listing, const uint32_t *ids, uint8_t count, uint8_t o
     return folded(ICASH_QUEUED, &queued, sizeof queued);
 }
 
-bool bench_run_wanted(uint8_t adapter) {
+bool icash_sync_bench_run_wanted(uint8_t adapter) {
     sync_run_wanted wanted;
     memset(&wanted, 0, sizeof wanted);
     wanted.adapter = adapter;
     return folded(BENCH_RUN_WANTED, &wanted, sizeof wanted);
 }
 
-bool bench_pull_again(uint16_t operation, const icash_arg *arg) {
+bool icash_sync_bench_pull_again(uint16_t operation, const icash_arg *arg) {
     icash_pull_again again;
     memset(&again, 0, sizeof again);
     again.operation = operation;
@@ -140,7 +140,7 @@ bool bench_refusal_text(uint32_t call, const char *reason) {
     return folded(ICASH_REFUSAL_TEXT, &text, sizeof text);
 }
 
-bool bench_unsure(uint32_t change, uint16_t operation) {
+bool icash_sync_bench_unsure(uint32_t change, uint16_t operation) {
     icash_unsure unsure = {.change = change, .operation = operation};
     return folded(ICASH_UNSURE, &unsure, sizeof unsure);
 }
@@ -157,7 +157,7 @@ bool bench_quiet(void) {
     return bench_preset(&image);
 }
 
-icash_started bench_chosen(void) {
+icash_started icash_sync_bench_chosen(void) {
     icash_started started;
     memset(&started, 0, sizeof started);
     if (!bench_output(ICASH_STARTED, &started, sizeof started)) started.operation = 0;

@@ -14,7 +14,7 @@ static void month_words(model_buffer *buffer, const books_answered *answered, co
 
 static void early_words(model_buffer *buffer, const books_answered *answered) {
     month_words(buffer, answered, " can be closed from ");
-    model_date(buffer, answered->ready_day);
+    view_status_model_date(buffer, answered->ready_day);
 }
 
 static void closed_words(model_buffer *buffer, const books_answered *answered, uint8_t object) {
@@ -62,7 +62,7 @@ static void words(model_buffer *buffer, const books_answered *answered, uint8_t 
     }
 }
 
-void model_refusal(model_buffer *buffer, const books_answered *answered, uint8_t object) {
+void view_status_model_refusal(model_buffer *buffer, const books_answered *answered, uint8_t object) {
     bool full_stop = answered->reason == BOOKS_MONTHEND_REJECT_CLOSED ||
                      (answered->reason == BOOKS_MONTHEND_REJECT_NOT_CLOSED && object == 0u);
     model_text(buffer, "Refused: ");

@@ -27,7 +27,7 @@ static void fold_record(const kit_record *record) {
 
 void new_invoices_load(int count) {
     memset(&fresh, 0, sizeof fresh);
-    for (int index = 0; index < count; index++) fold_record(&kit_records[index]);
+    for (int index = 0; index < count; index++) fold_record(&convert_books_kit_records[index]);
 }
 
 static uint64_t hashed(core_str_t text) {

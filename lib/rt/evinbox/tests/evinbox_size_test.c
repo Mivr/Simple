@@ -15,13 +15,13 @@ static kit_storage *storage;
 static void open_large(ctest_t *test, uint32_t bytes, uint32_t inputs) {
     kit_shape shape = {.inbox_bytes = bytes, .inbox_inputs = inputs, .text_max = KIT_BULK_TEXT};
     storage = kit_storage_open(bytes);
-    CHECK(test, kit_open(&inbox, storage, &shape));
+    CHECK(test, evinbox_kit_open(&inbox, storage, &shape));
 }
 
 static void open_zero(ctest_t *test, uint32_t bytes, uint32_t inputs) {
     kit_shape shape = {.inbox_bytes = bytes, .inbox_inputs = inputs, .text_max = 8};
     storage = kit_storage_open(bytes);
-    CHECK(test, kit_open(&inbox, storage, &shape));
+    CHECK(test, evinbox_kit_open(&inbox, storage, &shape));
 }
 
 static void t_an_input_of_the_largest_size_the_event_cap_allows(ctest_t *test) {
@@ -32,7 +32,7 @@ static void t_an_input_of_the_largest_size_the_event_cap_allows(ctest_t *test) {
     CHECK(test, evinbox_peek(&inbox, &entry));
     CHECK_EQ_U64(test, entry.len, EV_MAX_PAYLOAD_BYTES);
     CHECK(test, kit_front_is_note(&inbox, KIT_BULK_TEXT, 'm'));
-    CHECK(test, kit_guards_hold(storage, LARGEST_ENTRY));
+    CHECK(test, evinbox_kit_guards_hold(storage, LARGEST_ENTRY));
 }
 
 static void t_a_second_largest_input_is_full_when_only_one_fits(ctest_t *test) {
@@ -43,7 +43,7 @@ static void t_a_second_largest_input_is_full_when_only_one_fits(ctest_t *test) {
     CHECK(test, kit_unchanged(&inbox));
     CHECK_EQ_I64(test, kit_push_tick(&inbox, 1), EVINBOX_FULL);
     evinbox_take(&inbox);
-    CHECK(test, kit_all_zero(storage->bytes, LARGEST_ENTRY));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes, LARGEST_ENTRY));
     CHECK_EQ_I64(test, kit_push_note(&inbox, KIT_BULK_TEXT, 'n'), EVINBOX_OK);
 }
 
@@ -58,7 +58,7 @@ static void t_largest_inputs_wrap_and_keep_their_order(ctest_t *test) {
     CHECK(test, kit_front_is_note(&inbox, KIT_BULK_TEXT, 'b'));
     evinbox_take(&inbox);
     CHECK(test, kit_front_is_note(&inbox, KIT_BULK_TEXT, 'c'));
-    CHECK(test, kit_guards_hold(storage, 2 * LARGEST_ENTRY));
+    CHECK(test, evinbox_kit_guards_hold(storage, 2 * LARGEST_ENTRY));
 }
 
 static void t_an_input_of_zero_payload_bytes(ctest_t *test) {
@@ -72,7 +72,7 @@ static void t_an_input_of_zero_payload_bytes(ctest_t *test) {
     CHECK_EQ_U64(test, peeked.len, 0);
     CHECK(test, peeked.payload != NULL);
     evinbox_take(&inbox);
-    CHECK(test, kit_all_zero(storage->bytes, 64));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes, 64));
 }
 
 static void t_zero_payload_inputs_with_a_payload_pointer_and_in_a_row(ctest_t *test) {

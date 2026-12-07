@@ -385,7 +385,7 @@ bool vm_rendered(core_str_t *text, bool *is_error) {
     return vm_render_payload(payload, head.len, text, is_error);
 }
 
-const char *vm_text(const books_answered *answered, bool *is_error) {
+const char *match_vm_text(const books_answered *answered, bool *is_error) {
     core_str_t text;
     if (vm_deliver(answered, "", 0, false) != EVTEST_OK || !vm_rendered(&text, is_error)) return "(no reply)";
     return rendered;
@@ -393,7 +393,7 @@ const char *vm_text(const books_answered *answered, bool *is_error) {
 
 const char *vm_says(const books_answered *answered) {
     bool is_error = true;
-    return vm_text(answered, &is_error);
+    return match_vm_text(answered, &is_error);
 }
 
 bool vm_error_is(const books_answered *answered, const char *tail, const char *expected) {

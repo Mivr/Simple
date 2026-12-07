@@ -16,8 +16,8 @@ static void log_fixture(void) {
     for (uint32_t index = 0; index < FIXTURE_RECORDS; index++) {
         uint16_t type = 0;
         uint32_t bytes = fixture_record(index, &type, payload);
-        uint32_t corr = kit_log_called(PERSON, BASE + (int64_t)index * STEP);
-        kit_log(type, corr, payload, bytes);
+        uint32_t corr = convert_money_kit_log_called(PERSON, BASE + (int64_t)index * STEP);
+        convert_money_kit_log(type, corr, payload, bytes);
     }
 }
 
@@ -48,16 +48,16 @@ static void check_night(ctest_t *test, const fixture_night *expected, const kit_
 static void t_night_figures_after_the_last_fact(ctest_t *test) {
     convert_report report;
     int found = -1;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_money_kit_reset());
     log_fixture();
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
-    CHECK(test, kit_read() > 0);
-    CHECK_EQ_I64(test, kit_count(MONEY_SALES_NIGHT_FIGURES), FIXTURE_NIGHTS);
+    CHECK_EQ_I64(test, convert_money_kit_convert(&report), CONVERT_OK);
+    CHECK(test, convert_money_kit_read() > 0);
+    CHECK_EQ_I64(test, convert_money_kit_count(MONEY_SALES_NIGHT_FIGURES), FIXTURE_NIGHTS);
     for (uint32_t index = 0; index < FIXTURE_NIGHTS; index++) {
-        found = kit_find(MONEY_SALES_NIGHT_FIGURES, found + 1);
-        CHECK(test, found > kit_find(MONEY_SALES_TAKEN_UP_TO, 0));
+        found = convert_money_kit_find(MONEY_SALES_NIGHT_FIGURES, found + 1);
+        CHECK(test, found > convert_money_kit_find(MONEY_SALES_TAKEN_UP_TO, 0));
         if (found < 0) return;
-        check_night(test, fixture_expected(index), &kit_records[found]);
+        check_night(test, fixture_expected(index), &convert_money_kit_records[found]);
     }
 }
 
@@ -65,22 +65,22 @@ static void t_figures_form_their_own_last_group(ctest_t *test) {
     convert_report report;
     int first;
     int last;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_money_kit_reset());
     log_fixture();
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
-    CHECK(test, kit_read() > 0);
-    first = kit_find(MONEY_SALES_NIGHT_FIGURES, 0);
-    last = kit_find(MONEY_SALES_TAKEN_UP_TO, 0);
+    CHECK_EQ_I64(test, convert_money_kit_convert(&report), CONVERT_OK);
+    CHECK(test, convert_money_kit_read() > 0);
+    first = convert_money_kit_find(MONEY_SALES_NIGHT_FIGURES, 0);
+    last = convert_money_kit_find(MONEY_SALES_TAKEN_UP_TO, 0);
     CHECK(test, first >= 0 && last >= 0);
     if (first < 0 || last < 0) return;
-    CHECK(test, kit_records[first].group > kit_records[last].group);
-    CHECK_EQ_U64(test, kit_records[first].head.cause, 0);
+    CHECK(test, convert_money_kit_records[first].group > convert_money_kit_records[last].group);
+    CHECK_EQ_U64(test, convert_money_kit_records[first].head.cause, 0);
 }
 
 static void t_a_log_without_sales_writes_no_figures(ctest_t *test) {
     old_forecast_night_id_t old = {FIXTURE_NIGHT, 0};
     CHECK(test, kit_one(OLD_FORECAST_CLEARED, &old, sizeof old, MONEY_FORECAST_CLEARED) >= 0);
-    CHECK_EQ_I64(test, kit_count(MONEY_SALES_NIGHT_FIGURES), 0);
+    CHECK_EQ_I64(test, convert_money_kit_count(MONEY_SALES_NIGHT_FIGURES), 0);
 }
 
 CTEST_SUITE("money_convert_figures", {"night_figures_after_the_last_fact", t_night_figures_after_the_last_fact},

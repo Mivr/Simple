@@ -7,18 +7,18 @@
 static const unsigned two[] = {1, 2};
 
 static bool start(void) {
-    return bench_open() && bench_pull(two, 2) == 2;
+    return wallet_bench_open() && bench_pull(two, 2) == 2;
 }
 
 static uint8_t refused_with(bank_wallet_name name) {
-    if (bench_put_name_of(&name) != 1 || bench_kind(0) != BANK_WALLET_REJECTED) return 0;
-    return bench_reason();
+    if (bench_put_name_of(&name) != 1 || wallet_bench_kind(0) != BANK_WALLET_REJECTED) return 0;
+    return wallet_bench_reason();
 }
 
 static bool direct_refused(const bank_wallet_name *name, uint8_t reason) {
     direct_call call = {.kind = BANK_WALLET_PUT_BENEFICIARY_NAME, .payload = name, .payload_bytes = sizeof *name,
-                        .book = bench_book()};
-    return direct_only_rejected(direct_run(&call), BANK_WALLET_COMMAND_PUT_BENEFICIARY_NAME, reason);
+                        .book = wallet_bench_book()};
+    return direct_only_rejected(wallet_direct_run(&call), BANK_WALLET_COMMAND_PUT_BENEFICIARY_NAME, reason);
 }
 
 static bank_wallet_name ice(void) {
@@ -45,7 +45,7 @@ static void t_flags_above_cut_a_long_len_or_reserved_is_bad_field(ctest_t *test)
     name = ice();
     name.reserved = 1;
     CHECK(test, direct_refused(&name, BANK_WALLET_REJECT_BAD_FIELD));
-    CHECK_EQ_I64(test, bench_send(BANK_WALLET_PUT_BENEFICIARY_NAME, &name, sizeof name), EVTEST_INVALID);
+    CHECK_EQ_I64(test, wallet_bench_send(BANK_WALLET_PUT_BENEFICIARY_NAME, &name, sizeof name), EVTEST_INVALID);
 }
 
 static void t_bytes_after_len_or_a_control_byte_is_bad_field(ctest_t *test) {
@@ -66,7 +66,7 @@ static void t_a_name_for_an_unknown_id_is_unknown_after_the_field_checks(ctest_t
     bank_wallet_rejected rejected;
     CHECK(test, start());
     CHECK_EQ_U64(test, refused_with(name), BANK_WALLET_REJECT_UNKNOWN);
-    rejected = bench_rejected();
+    rejected = wallet_bench_rejected();
     CHECK_EQ_MEM(test, rejected.record, sizeof rejected.record, name.account, sizeof name.account);
     CHECK_EQ_U64(test, rejected.command, BANK_WALLET_COMMAND_PUT_BENEFICIARY_NAME);
     name.field = 7;
@@ -78,14 +78,14 @@ static void t_both_names_are_set_and_the_same_again_gives_nothing(ctest_t *test)
     const wallet_payee *payee;
     CHECK(test, start());
     CHECK_EQ_U64(test, bench_put_name_of(&given), 1);
-    CHECK_EQ_U64(test, bench_kind(0), BANK_WALLET_BENEFICIARY_NAMED);
+    CHECK_EQ_U64(test, wallet_bench_kind(0), BANK_WALLET_BENEFICIARY_NAMED);
     CHECK_EQ_U64(test, bench_put_name(1, BANK_NAME_FRIENDLY, "Ice supplier"), 1);
     CHECK_EQ_U64(test, bench_put_name_of(&given), 0);
     CHECK_EQ_U64(test, bench_put_name(1, BANK_NAME_FRIENDLY, "Ice supplier"), 0);
     payee = bench_payee(1);
-    CHECK(test, bench_is(wallet_payee_name(payee), "Example Ice Ltd"));
-    CHECK(test, bench_is(wallet_payee_friendly(payee), "Ice supplier"));
-    CHECK(test, bench_is(wallet_payee_name(bench_payee(2)), ""));
+    CHECK(test, wallet_bench_is(wallet_payee_name(payee), "Example Ice Ltd"));
+    CHECK(test, wallet_bench_is(wallet_payee_friendly(payee), "Ice supplier"));
+    CHECK(test, wallet_bench_is(wallet_payee_name(bench_payee(2)), ""));
     CHECK_EQ_U64(test, payee->flags, 0);
 }
 
@@ -96,10 +96,10 @@ static void t_a_changed_text_replaces_the_old_one_whole(ctest_t *test) {
     CHECK_EQ_U64(test, bench_put_name_of(&given), 1);
     CHECK_EQ_U64(test, bench_put_name(1, BANK_NAME_BENEFICIARY, "Ice Co"), 1);
     payee = bench_payee(1);
-    CHECK(test, bench_is(wallet_payee_name(payee), "Ice Co"));
+    CHECK(test, wallet_bench_is(wallet_payee_name(payee), "Ice Co"));
     CHECK(test, wallet_payee_name(payee).ptr[6] == 0 && payee->name[10] == 0);
     CHECK_EQ_U64(test, bench_put_name(1, BANK_NAME_BENEFICIARY, ""), 1);
-    CHECK(test, bench_is(wallet_payee_name(payee), ""));
+    CHECK(test, wallet_bench_is(wallet_payee_name(payee), ""));
     CHECK(test, bench_refold_same());
 }
 
@@ -124,7 +124,7 @@ static void t_utf8_text_and_a_gone_beneficiary_are_accepted(ctest_t *test) {
     CHECK(test, start());
     CHECK_EQ_U64(test, bench_pull(NULL, 0), 2);
     CHECK_EQ_U64(test, bench_put_name(2, BANK_NAME_BENEFICIARY, cyrillic), 1);
-    CHECK(test, bench_is(wallet_payee_name(bench_payee(2)), cyrillic));
+    CHECK(test, wallet_bench_is(wallet_payee_name(bench_payee(2)), cyrillic));
     CHECK_EQ_U64(test, bench_payee(2)->flags, BANK_BENEFICIARY_GONE);
 }
 
@@ -138,7 +138,7 @@ static void t_a_returning_beneficiary_keeps_its_names_and_cut_flags(ctest_t *tes
     CHECK_EQ_U64(test, bench_pull(two, 2), 2);
     payee = bench_payee(1);
     CHECK_EQ_U64(test, payee->flags, BANK_BENEFICIARY_FRIENDLY_CUT);
-    CHECK(test, bench_is(wallet_payee_friendly(payee), "Ice suppl"));
+    CHECK(test, wallet_bench_is(wallet_payee_friendly(payee), "Ice suppl"));
     CHECK(test, bench_refold_same());
 }
 

@@ -30,7 +30,7 @@ void bench_link_invoice(money_invoices_slice *slice, uint32_t invoice, uint8_t p
     slice->records[invoice - 1u].paid_ref = paid_ref;
 }
 
-void bench_put_entry(money_ledger_shared_ledger *ledger, uint32_t entry, bool voided) {
+void payreq_bench_put_entry(money_ledger_shared_ledger *ledger, uint32_t entry, bool voided) {
     if (ledger->n_entries < entry) ledger->n_entries = entry;
     memset(&ledger->entries[entry - 1u], 0, sizeof ledger->entries[0]);
     ledger->entries[entry - 1u].amount_cents = BENCH_AMOUNT;
@@ -44,7 +44,7 @@ void bench_put_request(money_bank_bank *bank, uint32_t request, uint8_t status) 
     record->request = request;
     record->status = status;
     record->amount_cents = BENCH_AMOUNT;
-    record->due_day = bench_today();
+    record->due_day = payreq_bench_today();
 }
 
 void bench_put_viva(money_bank_bank *bank, int32_t night, int64_t amount_cents) {

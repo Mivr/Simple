@@ -27,9 +27,9 @@ static void t_open_makes_a_bench_with_empty_state(ctest_t *test) {
 }
 
 static void t_open_finds_the_module_named_in_the_config(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_U64(test, bench.instance, 1);
-    CHECK(test, fixture_open(&bench, "fixture.clock"));
+    CHECK(test, evtest_fixture_open(&bench, "fixture.clock"));
     CHECK_EQ_U64(test, bench.instance, 2);
 }
 
@@ -43,17 +43,17 @@ static void t_open_zeroes_the_area(ctest_t *test) {
 static void t_open_copies_initial_content_and_zeroes_the_rest(ctest_t *test) {
     uint32_t bytes = 0;
     const fixture_clock_state *clock;
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     clock = evtest_state(&bench, "fixture.starts", &bytes);
     CHECK(test, clock != NULL && bytes == sizeof *clock);
     if (clock != NULL) CHECK_EQ_U64(test, clock->starts, FIXTURE_CLOCK_START);
 }
 
 static void t_open_again_starts_from_empty_state(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, fixture_fold_added(&bench, 1, 5), EVTEST_OK);
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 1, 1), EVTEST_OK);
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_U64(test, fixture_state(&bench)->changes, 0);
     CHECK_EQ_U64(test, evtest_output_count(&bench), 0);
     CHECK_EQ_U64(test, evtest_next_seq(&bench), 1);
@@ -152,7 +152,7 @@ static void t_wiring_failure_without_a_report_pointer(ctest_t *test) {
 
 static void t_a_failed_open_leaves_the_bench_unusable(ctest_t *test) {
     evtest_config config = fixture_config("counts.counter");
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 1, 1), EVTEST_OK);
     config.system_name = NULL;
     CHECK_EQ_I64(test, open_with(&config), EVTEST_ARG);
@@ -208,7 +208,7 @@ static void t_overlapping_state_objects_are_a_wiring_failure(ctest_t *test) {
 }
 
 static void t_strict_only_rules_do_not_apply_to_a_bench(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_U64(test, bench.plan.mode, EVWIRE_BENCH);
     CHECK_EQ_U64(test, bench.application.system_count, 1);
     CHECK_EQ_STR(test, bench.system.name, "fixture");
@@ -216,7 +216,7 @@ static void t_strict_only_rules_do_not_apply_to_a_bench(ctest_t *test) {
 
 static void t_the_foreign_catalog_adds_its_kinds(ctest_t *test) {
     evtest_config config = fixture_config("counts.counter");
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK(test, evplan_kind_of(&bench.plan, 0, FIXTURE_SIGNAL) != NULL);
     config.foreign = NULL;
     CHECK_EQ_I64(test, open_with(&config), EVTEST_OK);

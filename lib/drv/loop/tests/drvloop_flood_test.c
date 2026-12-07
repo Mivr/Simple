@@ -22,7 +22,7 @@ static void check_every_second_once(ctest_t *test, const tock_state *state) {
 }
 
 static void t_a_tick_reaches_a_flooded_inbox_by_the_second_turn(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     CHECK(test, fx_open());
     fake_flood_and_spin(0, TOCK);
     watch_start();
@@ -34,7 +34,7 @@ static void t_a_tick_reaches_a_flooded_inbox_by_the_second_turn(ctest_t *test) {
 }
 
 static void t_a_held_tick_goes_in_before_a_take_refills_the_inbox(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.ticks[0] = (drv_tick){.system = LONE, .kind = LONE_TICK};
     fx_ring_to(1);
     CHECK(test, fx_open());
@@ -44,7 +44,7 @@ static void t_a_held_tick_goes_in_before_a_take_refills_the_inbox(ctest_t *test)
     fake_script(&fake_drivers[1], LONE, ACT_LEFT, 1);
     CHECK_EQ_I64(test, watch_turn(0), DRVLOOP_OK);
     CHECK(test, fx_loop.work_left);
-    CHECK_EQ_I64(test, evinbox_count(&fx_host.inboxes[LONE]), LONE_INBOX_INPUTS);
+    CHECK_EQ_I64(test, evinbox_count(&loop_fx_host.inboxes[LONE]), LONE_INBOX_INPUTS);
     fx_advance(1000);
     watch_start();
     CHECK_EQ_I64(test, watch_turn(0), DRVLOOP_OK);
@@ -56,18 +56,18 @@ static void t_a_held_tick_goes_in_before_a_take_refills_the_inbox(ctest_t *test)
 }
 
 static void t_an_inbox_of_one_takes_a_held_input_only_in_a_turn_with_no_tick(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.ticks[0] = (drv_tick){.system = LONE, .kind = LONE_TICK};
     CHECK(test, fx_open());
     fake_drivers[1].flood = true;
     fake_drivers[1].flood_system = LONE;
-    CHECK_EQ_I64(test, fx_turns(FLOOD_TURNS, 1000), DRVLOOP_OK);
+    CHECK_EQ_I64(test, loop_fx_turns(FLOOD_TURNS, 1000), DRVLOOP_OK);
     CHECK_EQ_U64(test, fixture_lone.asks, 0);
     CHECK_EQ_U64(test, fixture_lone.seconds, FLOOD_TURNS);
     CHECK(test, drv_inlet_holding(&fake_drivers[1].inlet));
-    CHECK_EQ_I64(test, fx_turns(1, 0), DRVLOOP_OK);
+    CHECK_EQ_I64(test, loop_fx_turns(1, 0), DRVLOOP_OK);
     CHECK_EQ_U64(test, fixture_lone.asks, 0);
-    CHECK_EQ_I64(test, fx_turns(1, 0), DRVLOOP_OK);
+    CHECK_EQ_I64(test, loop_fx_turns(1, 0), DRVLOOP_OK);
     CHECK_EQ_U64(test, fixture_lone.asks, 1);
     CHECK_EQ_U64(test, fixture_lone.seconds, FLOOD_TURNS + 1u);
 }

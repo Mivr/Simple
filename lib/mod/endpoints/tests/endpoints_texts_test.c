@@ -90,8 +90,8 @@ static uint8_t send_club_tool(uint32_t number) {
     uint32_t schema = 100 + number * 53 % 660;
     (void)snprintf(tool_name, sizeof tool_name, "tool_%03u", (unsigned)number);
     (void)snprintf(tool_title, sizeof tool_title, "Title of tool number %u", (unsigned)number);
-    tool.description = rows_text(0, 'd', description);
-    tool.schema = rows_text(1, 's', schema);
+    tool.description = endpoints_rows_text(0, 'd', description);
+    tool.schema = endpoints_rows_text(1, 's', schema);
     club_bytes += strlen(tool_name) + strlen(tool_title) + description + schema;
     if (!rows_tool(&record, rows_address((uint16_t)(1 + number % CLUB_SUBSYSTEMS / 5), (uint16_t)(1 + number % 5)),
                    (uint16_t)(number / CLUB_SUBSYSTEMS), &tool))
@@ -104,7 +104,7 @@ static uint8_t send_club_action(uint32_t number) {
     (void)snprintf(family_name, sizeof family_name, "family_%02u", (unsigned)(number % CLUB_FAMILIES));
     (void)snprintf(action_name, sizeof action_name, "act_%03u", (unsigned)number);
     (void)snprintf(tool_name, sizeof tool_name, "tool_%03u", (unsigned)number);
-    action.summary = rows_text(2, 'm', 40 + number % 50);
+    action.summary = endpoints_rows_text(2, 'm', 40 + number % 50);
     club_bytes += strlen(family_name) + strlen(action_name) + strlen(tool_name) + 40 + number % 50;
     if (!rows_action(&record, (uint16_t)number, &action)) return 0;
     return twin_send(&record);
@@ -113,14 +113,14 @@ static uint8_t send_club_action(uint32_t number) {
 static uint8_t send_club_family(uint32_t number) {
     declare_family family = {.name = family_name, .title = "Family", .order = (uint16_t)(CLUB_FAMILIES - number)};
     (void)snprintf(family_name, sizeof family_name, "family_%02u", (unsigned)number);
-    family.summary = rows_text(3, 'f', CLUB_SUMMARY);
+    family.summary = endpoints_rows_text(3, 'f', CLUB_SUMMARY);
     club_bytes += strlen(family_name) + 6 + CLUB_SUMMARY;
     if (!rows_family(&record, (uint16_t)number, &family)) return 0;
     return twin_send(&record);
 }
 
 static uint8_t send_club_front(void) {
-    declare_server server = {.name = "invented-venue", .version = "0.2.0", .instructions = rows_text(4, 'i', 441),
+    declare_server server = {.name = "invented-venue", .version = "0.2.0", .instructions = endpoints_rows_text(4, 'i', 441),
                              .service_email = "reader@example.org", .service_name = "Reader", .has_directory = 1};
     declare_endpoint endpoint = {.path = "/mcp", .verbs = 1, .serve = 1};
     club_bytes += 14 + 5 + 441 + 18 + 6;

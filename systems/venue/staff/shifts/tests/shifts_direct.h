@@ -28,6 +28,6 @@ typedef struct direct_call {
     int64_t time_us;
 } direct_call;
 
-void direct_run(const direct_call *call, direct_sink *sink);
+void shifts_direct_run(const direct_call *call, direct_sink *sink);
 
 #endif

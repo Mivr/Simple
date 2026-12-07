@@ -4,8 +4,8 @@
 #include "systems/venue/staff/ask_labour/tests/ask_labour_bench.h"
 
 static staff_answered_report span(const char *first, const char *last) {
-    staff_answered_report report = {.from_day = first == NULL ? 0 : bench_day(first),
-                                    .to_day = last == NULL ? 0 : bench_day(last)};
+    staff_answered_report report = {.from_day = first == NULL ? 0 : ask_labour_bench_day(first),
+                                    .to_day = last == NULL ? 0 : ask_labour_bench_day(last)};
     return report;
 }
 
@@ -13,7 +13,7 @@ static void t_a_report_defaults_to_the_month_of_the_step(ctest_t *test) {
     staff_answered_report wanted = span("2026-12-01", "2026-12-31");
     CHECK(test, bench_world("2026-12-01", 10));
     CHECK(test, bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{}", &wanted));
-    bench_set_now("2026-11-30", 23);
+    ask_labour_bench_set_now("2026-11-30", 23);
     wanted = span("2026-11-01", "2026-11-30");
     CHECK(test, bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{}", &wanted));
 }
@@ -71,14 +71,14 @@ static void t_coverage_forms_are_checked(ctest_t *test) {
 }
 
 static void t_an_export_carries_month_part_and_offset(ctest_t *test) {
-    staff_answered_records wanted = {.outcome = STAFF_OUTCOME_READ, .month_day = bench_month("2026-11"),
+    staff_answered_records wanted = {.outcome = STAFF_OUTCOME_READ, .month_day = ask_labour_bench_month("2026-11"),
                                      .part = STAFF_PART_HOURS, .offset = 2};
     CHECK(test, bench_world("2026-12-01", 10));
-    CHECK(test, bench_records(STAFF_TOOL_EXPORT_SCHEDULE, "{\"month\":\"2026-11\",\"part\":\"hours\",\"offset\":2}",
+    CHECK(test, ask_labour_bench_records(STAFF_TOOL_EXPORT_SCHEDULE, "{\"month\":\"2026-11\",\"part\":\"hours\",\"offset\":2}",
                               &wanted));
     wanted.part = STAFF_PART_SCHEDULE;
     wanted.offset = 0;
-    CHECK(test, bench_records(STAFF_TOOL_EXPORT_SCHEDULE, "{\"month\":\"2026-11\",\"part\":\"schedule\"}", &wanted));
+    CHECK(test, ask_labour_bench_records(STAFF_TOOL_EXPORT_SCHEDULE, "{\"month\":\"2026-11\",\"part\":\"schedule\"}", &wanted));
     CHECK(test, labour_bench_refused(STAFF_TOOL_EXPORT_SCHEDULE, "{\"month\":\"2026-11\"}", "part: required."));
     CHECK(test, labour_bench_refused(STAFF_TOOL_EXPORT_SCHEDULE, "{\"part\":\"hours\"}", "month: required."));
 }
@@ -86,7 +86,7 @@ static void t_an_export_carries_month_part_and_offset(ctest_t *test) {
 static void t_listing_contracts_takes_no_arguments(ctest_t *test) {
     staff_answered_records wanted = {.outcome = STAFF_OUTCOME_READ};
     CHECK(test, bench_world("2026-12-01", 10));
-    CHECK(test, bench_records(STAFF_TOOL_LIST_CONTRACTS, "{}", &wanted));
+    CHECK(test, ask_labour_bench_records(STAFF_TOOL_LIST_CONTRACTS, "{}", &wanted));
     CHECK(test, labour_bench_refused(STAFF_TOOL_LIST_CONTRACTS, "{\"person\":2}", "unknown argument: person."));
 }
 

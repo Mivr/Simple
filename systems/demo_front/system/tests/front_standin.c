@@ -12,7 +12,7 @@
 #include "systems/demo_front/system/tests/front_rig.h"
 #include "systems/demo_front/system/tests/front_standin.h"
 
-const char rig_standin_text[] = "The stand-in answers.\n";
+const char demo_front_rig_standin_text[] = "The stand-in answers.\n";
 static const char refuse_word[] = "refuse";
 static const char member_email[] = "member@example.test";
 
@@ -32,7 +32,7 @@ static const declare_tool standin_tools[RIG_TOOLS] = {
      .annotations = DECLARE_READ_ONLY},
 };
 
-const declare_table rig_standin_table = {.tools = standin_tools, .tool_count = RIG_TOOLS};
+const declare_table demo_front_rig_standin_table = {.tools = standin_tools, .tool_count = RIG_TOOLS};
 
 static const declare_state standin_declare_initial = {
     .table = {.tools = standin_tools, .tool_count = RIG_TOOLS},
@@ -41,7 +41,7 @@ static const declare_state standin_declare_initial = {
 static void fill_text(rows *builder, const void *subject) {
     (void)subject;
     rows_begin(builder, 1);
-    rows_literal(builder, rig_standin_text);
+    rows_literal(builder, demo_front_rig_standin_text);
 }
 
 static bool has_word(const unsigned char *tail, uint32_t bytes) {
@@ -127,5 +127,5 @@ static const ev_entry *const foreign_entries[] = {&call_request_2_entry, &endpoi
 static const ev_catalog standin_foreign = {.name = "standin.foreign", .scope = EV_SCOPE_FOREIGN,
                                            .entries = foreign_entries, .entry_count = 2};
 
-const ev_system rig_standin_system = {.name = "standin", .subsystems = standin_subsystems, .subsystem_count = 1,
+const ev_system demo_front_rig_standin_system = {.name = "standin", .subsystems = standin_subsystems, .subsystem_count = 1,
                                       .foreign = &standin_foreign, .step_bytes = 524288};

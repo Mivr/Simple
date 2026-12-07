@@ -76,7 +76,7 @@ static bool open_kit(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool ask_bench_start(void) {
+bool ask_match_ask_bench_start(void) {
     static bool opened;
     memset(&book_image, 0, sizeof book_image);
     memset(&matches_image, 0, sizeof matches_image);
@@ -90,11 +90,11 @@ bool ask_bench_start(void) {
     return opened;
 }
 
-evtest_kit *ask_bench_kit(void) {
+evtest_kit *ask_match_ask_bench_kit(void) {
     return &kit;
 }
 
-ask_bench_images ask_bench_world(void) {
+ask_bench_images ask_match_ask_bench_world(void) {
     ask_bench_images images = {&book_image, &matches_image, &ledger_image, &invoices_image, &bank_image, &venue_image};
     images_dirty = true;
     return images;
@@ -143,7 +143,7 @@ void ask_bench_link(uint32_t invoice, uint32_t request) {
     images_dirty = true;
 }
 
-call_request ask_bench_call(uint16_t tool, uint32_t args_bytes) {
+call_request ask_match_ask_bench_call(uint16_t tool, uint32_t args_bytes) {
     call_request call = {.ticket = {.conn = 0x2233445566778899u, .person = 0x0a0b0c0du, .tool = tool,
                                     .caller = CALL_CALLER_PERSON},
                          .starts = 0x1112131415161718u, .address = {.system = ASK_BENCH_SYSTEM, .slot = ASK_BENCH_SLOT},
@@ -151,7 +151,7 @@ call_request ask_bench_call(uint16_t tool, uint32_t args_bytes) {
     return call;
 }
 
-void ask_bench_time(int64_t time_us) {
+void ask_match_ask_bench_time(int64_t time_us) {
     ask_time_us = time_us;
 }
 
@@ -173,7 +173,7 @@ static bool preset(void) {
     return true;
 }
 
-evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes) {
+evtest_rc ask_match_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes) {
     evtest_event event = {.kind = BOOKS_CALL_ASKED, .len = CALL_REQUEST_BYTES + tail_bytes, .payload = sent,
                           .time_us = ask_time_us};
     if (tail_bytes > ASK_BENCH_TAIL_MAX) return EVTEST_ARG;
@@ -183,17 +183,17 @@ evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t ta
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc ask_bench_ask(uint16_t tool, const char *arguments) {
+evtest_rc ask_match_ask_bench_ask(uint16_t tool, const char *arguments) {
     uint32_t length = (uint32_t)strlen(arguments);
-    call_request call = ask_bench_call(tool, length);
-    return ask_bench_send(&call, arguments, length);
+    call_request call = ask_match_ask_bench_call(tool, length);
+    return ask_match_ask_bench_send(&call, arguments, length);
 }
 
-uint32_t ask_bench_outputs(void) {
+uint32_t ask_match_ask_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-bool ask_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes) {
+bool ask_match_ask_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes) {
     ev_head head;
     if (!evtest_output(&kit.bench, index, &head, payload)) return false;
     *kind = head.kind;

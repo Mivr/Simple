@@ -40,7 +40,7 @@ static void read_name(model_state *state, bool required, model_values *values) {
     const model_pick *pick = state->call->name;
     if (pick->shape == MODEL_ABSENT && required) fail(state, "name is required");
     if (pick->shape == MODEL_ABSENT) return;
-    values->named = model_name_of(pick, &values->name, &values->name_bytes);
+    values->named = pos_ask_model_name_of(pick, &values->name, &values->name_bytes);
     if (!values->named) fail(state, name_rule);
 }
 
@@ -256,7 +256,7 @@ static void remove_category(model_state *state, const call_request *prefix, mode
     read_category(state, true, &values);
     uint32_t group = find_category(state, values.category);
     if (refused(state, prefix, want)) return;
-    model_removal removal = model_remove(state->menu, group);
+    model_removal removal = pos_ask_model_remove(state->menu, group);
     answered.group = group;
     answered.reason = removal.reason;
     discard.group = group;
@@ -270,7 +270,7 @@ static const model_tool model_tools[POS_TOOLS] = {list_products, list_categories
                                                   sales,         get_change,      add_category, update_category,
                                                   remove_category};
 
-void model_expect_of(const model_call *call, const call_request *prefix, const items_menu *menu, model_expect *want) {
+void pos_ask_model_expect_of(const model_call *call, const call_request *prefix, const items_menu *menu, model_expect *want) {
     model_state state = {.call = call, .menu = menu, .text = NULL};
     memset(want, 0, sizeof *want);
     if (call->unknown) fail(&state, model_unknown_text(call->tool));

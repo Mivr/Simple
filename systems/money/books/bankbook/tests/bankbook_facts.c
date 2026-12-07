@@ -10,10 +10,10 @@ static bool bench_fold_fact(uint16_t kind, const void *payload, uint32_t length)
     fact_record.kind = kind;
     fact_record.length = length;
     memcpy(fact_record.bytes, payload, length);
-    return bench_fold(&fact_record, true) == EVTEST_OK;
+    return bankbook_bench_fold(&fact_record, true) == EVTEST_OK;
 }
 
-bool bench_close_month(int32_t month_first) {
+bool bankbook_bench_close_month(int32_t month_first) {
     books_monthend_closed closed;
     memset(&closed, 0, sizeof closed);
     closed.month_day = month_first;
@@ -44,7 +44,7 @@ bool bench_fold_text(uint32_t line, uint8_t field, const char *text) {
     fact_record.length = (uint32_t)(sizeof made + made.text_bytes);
     memcpy(fact_record.bytes, &made, sizeof made);
     memcpy(fact_record.bytes + sizeof made, text, made.text_bytes);
-    return bench_fold(&fact_record, true) == EVTEST_OK;
+    return bankbook_bench_fold(&fact_record, true) == EVTEST_OK;
 }
 
 bool bench_fold_line(const books_bankbook_line_set *line, const char *texts) {
@@ -53,7 +53,7 @@ bool bench_fold_line(const books_bankbook_line_set *line, const char *texts) {
     fact_record.length = (uint32_t)(sizeof *line + length);
     memcpy(fact_record.bytes, line, sizeof *line);
     if (length > 0u) memcpy(fact_record.bytes + sizeof *line, texts, length);
-    return bench_fold(&fact_record, true) == EVTEST_OK;
+    return bankbook_bench_fold(&fact_record, true) == EVTEST_OK;
 }
 
 static bool october_lines(void) {

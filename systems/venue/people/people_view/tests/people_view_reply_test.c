@@ -6,14 +6,14 @@
 #include "systems/venue/people/people_view/tests/people_view_bench.h"
 
 static bool one_reply_for(uint16_t tool, uint8_t outcome, uint8_t reason) {
-    people_answered answered = view_bench_answered(tool, outcome, 1);
+    people_answered answered = people_view_bench_answered(tool, outcome, 1);
     ev_head head;
     const unsigned char *payload = NULL;
     call_reply fixed;
     answered.reason = reason;
-    if (view_bench_deliver(&answered, "x", true) != EVTEST_OK) return false;
-    if (evtest_output_count(view_bench_get()) != 1u) return false;
-    if (!evtest_output(view_bench_get(), 0, &head, &payload) || head.kind != PEOPLE_CALL_REPLY) return false;
+    if (people_view_bench_deliver(&answered, "x", true) != EVTEST_OK) return false;
+    if (evtest_output_count(people_view_bench_get()) != 1u) return false;
+    if (!evtest_output(people_view_bench_get(), 0, &head, &payload) || head.kind != PEOPLE_CALL_REPLY) return false;
     memcpy(&fixed, payload, sizeof fixed);
     return fixed.conn == view_bench_conn() && fixed.overflow == 0u && fixed.bytes == head.len - CALL_REPLY_BYTES;
 }
@@ -35,21 +35,21 @@ static void t_every_refusal_reason_gets_one_reply(ctest_t *test) {
 }
 
 static void t_changed_answers_are_not_errors(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_UPDATE, PEOPLE_OUTCOME_CHANGED, 1);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_UPDATE, PEOPLE_OUTCOME_CHANGED, 1);
     core_str_t text;
     bool is_error = true;
     CHECK(test, view_bench_seed_pair());
-    CHECK_EQ_I64(test, view_bench_deliver(&answered, "", false), EVTEST_OK);
+    CHECK_EQ_I64(test, people_view_bench_deliver(&answered, "", false), EVTEST_OK);
     CHECK(test, view_bench_rendered(&text, &is_error) && !is_error);
     answered.outcome = PEOPLE_OUTCOME_UNCHANGED;
-    CHECK_EQ_I64(test, view_bench_deliver(&answered, "", false), EVTEST_OK);
+    CHECK_EQ_I64(test, people_view_bench_deliver(&answered, "", false), EVTEST_OK);
     CHECK(test, view_bench_rendered(&text, &is_error) && !is_error);
 }
 
 static void t_a_reply_is_made_for_an_empty_people_list(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
     view_bench_reply reply = {.is_error = false, .text = "Active people: 0.\n"};
-    CHECK(test, view_bench_open());
+    CHECK(test, people_view_bench_open());
     CHECK(test, view_bench_reply_is(&answered, "", &reply));
 }
 

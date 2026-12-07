@@ -19,7 +19,7 @@ static uint64_t chained_digest(digest_seen *seen, uint32_t *converted) {
         convert_report report;
         int count;
         fuzz_valid_bytes(seed, bytes, sizeof bytes);
-        if (!kit_reset()) return 0;
+        if (!convert_books_kit_reset()) return 0;
         digest_prelude();
         fuzz_generate(bytes, sizeof bytes);
         if (kit_direct_convert(&report) != CONVERT_OK) continue;

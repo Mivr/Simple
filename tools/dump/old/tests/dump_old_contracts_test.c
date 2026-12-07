@@ -21,14 +21,14 @@ static void approve_month(int32_t month, uint32_t rows, int64_t decided) {
 }
 
 static void t_an_empty_book_dumps_its_counts_only(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     CHECK_EQ_I64(test, print_contracts(), DUMP_OLD_OK);
-    CHECK_EQ_U64(test, fx_line_count(), 1);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 1);
     CHECK_EQ_STR(test, fx_line(0), counts_empty);
 }
 
 static void t_a_contract_line_holds_every_stored_field(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_contract(1, CONTRACTS_FULL_TIME, 4);
     print_contracts();
     CHECK_EQ_STR(test, fx_line(0), "contracts.contract id=1 kind=2 reference_months=0 person=4 start_day=20687 end_day=0 "
@@ -38,7 +38,7 @@ static void t_a_contract_line_holds_every_stored_field(ctest_t *test) {
 }
 
 static void t_contracts_print_by_number(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_contract(1, CONTRACTS_FULL_TIME, 4);
     fx_contract(2, CONTRACTS_FULL_TIME, 5);
     print_contracts();
@@ -47,7 +47,7 @@ static void t_contracts_print_by_number(ctest_t *test) {
 }
 
 static void t_roles_print_by_position_and_none_is_kept(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_role(3, CONTRACTS_ROLE_DOOR);
     fx_role(1, CONTRACTS_ROLE_BAR);
     fx_role(1, CONTRACTS_ROLE_NONE);
@@ -57,7 +57,7 @@ static void t_roles_print_by_position_and_none_is_kept(ctest_t *test) {
 }
 
 static void t_an_approval_prints_with_its_rows_and_local_day(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     approve_month(MONTH_DECEMBER, 2, FX_FIRST_NIGHT);
     print_contracts();
     CHECK_EQ_STR(test, fx_line(0), "contracts.approval month=20788 person=1 shifts=2 minutes=900 hash=1311768467294899695 "
@@ -70,7 +70,7 @@ static void t_an_approval_prints_with_its_rows_and_local_day(ctest_t *test) {
 }
 
 static void t_a_late_approval_is_flagged(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     approve_month(MONTH_NOVEMBER, 1, FX_FIRST_NIGHT);
     print_contracts();
     CHECK_EQ_U64(test, fx_count("contracts.approval month=20758 person=1 shifts=1 minutes=450 "), 1);
@@ -78,7 +78,7 @@ static void t_a_late_approval_is_flagged(ctest_t *test) {
 }
 
 static void t_approvals_print_by_month_with_their_own_rows(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     approve_month(MONTH_DECEMBER, 1, FX_FIRST_NIGHT);
     approve_month(MONTH_NOVEMBER, 2, FX_FIRST_NIGHT);
     print_contracts();
@@ -88,7 +88,7 @@ static void t_approvals_print_by_month_with_their_own_rows(ctest_t *test) {
 }
 
 static void t_staged_rows_print_until_an_approval_takes_them(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_planned(MONTH_DECEMBER, 0, 2);
     fx_planned(MONTH_DECEMBER, 1, 2);
     print_contracts();
@@ -98,19 +98,19 @@ static void t_staged_rows_print_until_an_approval_takes_them(ctest_t *test) {
 }
 
 static void t_rejected_facts_are_counted_not_listed(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_contracts_rejected(1);
     fx_approval(MONTH_DECEMBER, 1, FX_FIRST_NIGHT);
     print_contracts();
-    CHECK_EQ_U64(test, fx_line_count(), 1);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 1);
     CHECK_EQ_STR(test, fx_line(0), "contracts.counts contracts=0 approvals=0 rows=0 rejected=2 approvals_made=0 staged=0 staging_month=0");
 }
 
 static void t_a_missing_contracts_slice_fails_the_dump(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_forget_slice(CLUB_SLICE_STAFF + 1);
     CHECK_EQ_I64(test, print_contracts(), DUMP_OLD_SLICE);
-    CHECK_EQ_U64(test, fx_line_count(), 0);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 0);
 }
 
 CTEST_SUITE("dump_old_contracts", {"an_empty_book_dumps_its_counts_only", t_an_empty_book_dumps_its_counts_only},

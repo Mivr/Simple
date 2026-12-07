@@ -23,7 +23,7 @@ static const ev_handler *direct_find(uint16_t kind) {
     return NULL;
 }
 
-const direct_sink *direct_run(const direct_call *call) {
+const direct_sink *wallet_direct_run(const direct_call *call) {
     static direct_sink sink;
     ev_view_read reads[1] = {{.state = call->book, .bytes = sizeof(wallet_book)}};
     ev_view view = {.reads = reads, .read_count = call->book == NULL ? 0u : 1u};

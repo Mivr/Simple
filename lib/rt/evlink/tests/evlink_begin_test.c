@@ -14,7 +14,7 @@ static _Alignas(8) unsigned char g_windows[2 * (uint32_t)KIT_WINDOW_BYTES + 8];
 
 static uint64_t pair_file_with_notes(ctest_t *test) {
     CHECK(test, link_kit_start());
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_pair_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 2), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 2), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_deliver(&g_host, BETA, 8), RAWFILE_OK);
@@ -23,14 +23,14 @@ static uint64_t pair_file_with_notes(ctest_t *test) {
 
 static void t_known_route_keeps_its_since(ctest_t *test) {
     pair_file_with_notes(test);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_pair_application)), EVLINK_OK);
     CHECK(test, g_host.links.routes[0].known);
     CHECK_EQ_U64(test, g_host.links.routes[0].since, 64);
 }
 
 static void t_new_route_starts_at_end_of_file(ctest_t *test) {
     uint64_t end = pair_file_with_notes(test);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(1, &pair_marked_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &pair_marked_application)), EVLINK_OK);
     CHECK_EQ_U64(test, g_host.links.route_count, 2);
     CHECK_EQ_U64(test, g_host.links.routes[0].since, 64);
     CHECK(test, !g_host.links.routes[1].known);
@@ -39,7 +39,7 @@ static void t_new_route_starts_at_end_of_file(ctest_t *test) {
 
 static void t_new_target_starts_at_end_of_file(ctest_t *test) {
     uint64_t end = pair_file_with_notes(test);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(1, &trio_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &trio_application)), EVLINK_OK);
     CHECK(test, g_host.links.targets[GAMMA].known);
     CHECK_EQ_U64(test, g_host.links.targets[GAMMA].next, end);
     CHECK_EQ_U64(test, g_host.links.routes[1].since, end);
@@ -48,7 +48,7 @@ static void t_new_target_starts_at_end_of_file(ctest_t *test) {
 
 static void t_backfill_route_into_new_system_starts_at_first_record(ctest_t *test) {
     pair_file_with_notes(test);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(1, &trio_backfill_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &evlink_trio_backfill_application)), EVLINK_OK);
     CHECK_EQ_U64(test, g_host.links.routes[1].since, 64);
     CHECK_EQ_U64(test, g_host.links.targets[GAMMA].next, 64);
 }
@@ -60,9 +60,9 @@ static void t_backfill_route_into_new_system_starts_after_import(ctest_t *test) 
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 3), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_end_import(&g_host, 2), RAWFILE_OK);
     imported = rawfile_synced_end(&g_host.file);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_pair_application)), EVLINK_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 2), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(1, &trio_backfill_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &evlink_trio_backfill_application)), EVLINK_OK);
     CHECK_EQ_U64(test, evlink_import_end(&g_host.links), imported);
     CHECK(test, imported < rawfile_synced_end(&g_host.file));
     CHECK_EQ_U64(test, g_host.links.routes[0].since, imported);
@@ -75,16 +75,16 @@ static void t_backfill_route_into_known_system_is_refused(ctest_t *test) {
     uint64_t size;
     pair_file_with_notes(test);
     size = link_kit_file_size();
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(1, &pair_mark_backfill_application)), EVLINK_BACKFILL);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &pair_mark_backfill_application)), EVLINK_BACKFILL);
     CHECK_EQ_U64(test, link_kit_file_size(), size);
 }
 
 static void t_backfill_route_into_known_system_is_kept_once_listed(ctest_t *test) {
     CHECK(test, link_kit_start());
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_mark_backfill_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &pair_mark_backfill_application)), EVLINK_OK);
     CHECK_EQ_U64(test, g_host.links.routes[1].since, 64);
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 1), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_mark_backfill_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &pair_mark_backfill_application)), EVLINK_OK);
     CHECK(test, g_host.links.routes[1].known);
     CHECK_EQ_U64(test, g_host.links.routes[1].since, 64);
 }
@@ -92,22 +92,22 @@ static void t_backfill_route_into_known_system_is_kept_once_listed(ctest_t *test
 static void t_begin_grows_starts_by_one(ctest_t *test) {
     const evplan *plan;
     CHECK(test, link_kit_start());
-    plan = kit_plan(0, &pair_application);
-    CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
+    plan = kit_plan(0, &evlink_pair_application);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, plan), EVLINK_OK);
     CHECK_EQ_U64(test, evlink_starts(&g_host.links), 1);
-    CHECK_EQ_U64(test, kit_walk(&g_host, plan, false), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_walk(&g_host, plan, false), EVLINK_OK);
     CHECK_EQ_U64(test, evlink_starts(&g_host.links), 1);
     CHECK_EQ_U64(test, kit_write_open(&g_host), EVLINK_OK);
     CHECK_EQ_U64(test, evlink_starts(&g_host.links), 2);
-    CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, plan), EVLINK_OK);
     CHECK_EQ_U64(test, evlink_starts(&g_host.links), 3);
 }
 
 static void t_begin_in_replay_mode_is_arg(ctest_t *test) {
     const evplan *plan;
     CHECK(test, link_kit_start());
-    plan = kit_plan(0, &pair_application);
-    CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
+    plan = kit_plan(0, &evlink_pair_application);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, plan), EVLINK_OK);
     CHECK_EQ_U64(test, link_kit_replay(&g_host, plan), EVLINK_OK);
     CHECK_EQ_U64(test, evlink_begin(&g_host.links), EVLINK_ARG);
     CHECK_EQ_U64(test, evlink_begin(NULL), EVLINK_ARG);
@@ -120,7 +120,7 @@ static void t_unfinished_import_refuses_begin(ctest_t *test) {
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 2), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_emit(&g_host, BETA, BETA_TICK, 1), RAWFILE_OK);
     size = link_kit_file_size();
-    CHECK_EQ_U64(test, kit_open(&g_host, kit_plan(0, &pair_application)), EVLINK_IMPORT);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_pair_application)), EVLINK_IMPORT);
     CHECK_EQ_U64(test, link_kit_file_size(), size);
     CHECK_EQ_U64(test, evlink_import_end(&g_host.links), 0);
 }
@@ -129,7 +129,7 @@ static void t_init_refuses_null_arguments(ctest_t *test) {
     const evplan *plan;
     evlink_args args;
     CHECK(test, link_kit_start());
-    plan = kit_plan(0, &pair_application);
+    plan = kit_plan(0, &evlink_pair_application);
     args = (evlink_args){plan, &g_closed, g_windows, KIT_WINDOW_BYTES, false};
     CHECK(test, evlink_init(&g_links, &args));
     CHECK(test, !evlink_init(NULL, &args));
@@ -146,7 +146,7 @@ static void t_init_refuses_unusable_windows(ctest_t *test) {
     const evplan *plan;
     evlink_args args;
     CHECK(test, link_kit_start());
-    plan = kit_plan(0, &pair_application);
+    plan = kit_plan(0, &evlink_pair_application);
     args = (evlink_args){plan, &g_closed, g_windows + 4, KIT_WINDOW_BYTES, false};
     CHECK(test, !evlink_init(&g_links, &args));
     args = (evlink_args){plan, &g_closed, g_windows, KIT_WINDOW_BYTES - 8, false};

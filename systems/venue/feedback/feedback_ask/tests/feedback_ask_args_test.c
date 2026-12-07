@@ -10,10 +10,10 @@ static void t_arguments_must_be_an_object_when_a_tool_needs_one(ctest_t *test) {
     CHECK(test, ask_bench_one_request());
     for (uint16_t tool = 0; tool < FEEDBACK_TOOLS; tool++) {
         if (tool == FEEDBACK_TOOL_LIST_REQUESTS) continue;
-        CHECK(test, ask_bench_broken(tool, ""));
-        CHECK(test, ask_bench_broken(tool, "[]"));
+        CHECK(test, feedback_ask_bench_broken(tool, ""));
+        CHECK(test, feedback_ask_bench_broken(tool, "[]"));
     }
-    CHECK(test, ask_bench_broken(FEEDBACK_TOOL_LIST_REQUESTS, "\"open\""));
+    CHECK(test, feedback_ask_bench_broken(FEEDBACK_TOOL_LIST_REQUESTS, "\"open\""));
     CHECK(test, ask_bench_read_is(FEEDBACK_TOOL_LIST_REQUESTS, "{}", &listed));
 }
 

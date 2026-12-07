@@ -29,7 +29,7 @@ kit_catalog *kit_catalog_of(const char *name, uint16_t scope, const ev_entry *en
 const ev_entry *kit_wrap_parts_entry(void);
 const ev_entry *kit_wrap_records_entry(void);
 const ev_entry *kit_wide_entry(void);
-const uint8_t *kit_text(const char *text);
+const uint8_t *evcat_kit_text(const char *text);
 size_t kit_len(const char *text);
 
 #endif

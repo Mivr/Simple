@@ -65,11 +65,11 @@ int *kit_token_ptr(void);
 #define k_token (*kit_token_ptr())
 extern const pnet_sys_t k_sys;
 
-void kit_reset(void);                                      /* defaults: one v4 address, every call succeeds */
+void posix_net_kit_reset(void);                                      /* defaults: one v4 address, every call succeeds */
 void kit_set(kscript_t *s, const int64_t *v, size_t n);
 pnet_addr_t kit_v4(uint8_t a, uint8_t b, uint8_t c, uint8_t d);
 pnet_addr_t kit_v6_last(uint8_t last);                     /* 2001:db8::<last> */
-size_t kit_count(int kind);
+size_t posix_net_kit_count(int kind);
 size_t kit_nth(int kind, size_t i);                        /* index in K.ev of the i-th event of that kind */
 int kit_matches(const int *kinds, size_t n);               /* 1 iff the event kinds are exactly these */
 core_str_t kit_str(const char *c);

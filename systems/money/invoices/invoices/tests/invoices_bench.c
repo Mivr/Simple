@@ -55,7 +55,7 @@ static const ev_kind_ref inputs[] = {
 
 static void bench_reset(bool direct) {
     direct_mode = direct;
-    request_time_us = bench_time_of(BENCH_DAY);
+    request_time_us = invoices_bench_time_of(BENCH_DAY);
     memset(&sink, 0, sizeof sink);
     if (images_dirty) {
         memset(&invoices_image, 0, sizeof invoices_image);
@@ -63,10 +63,10 @@ static void bench_reset(bool direct) {
         memset(&bank_image, 0, sizeof bank_image);
     }
     images_dirty = false;
-    direct_reset();
+    invoices_direct_reset();
 }
 
-bool bench_open(void) {
+bool invoices_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .shared = shared, .shared_count = 3,
                             .module = "invoices.invoices", .area = area, .area_bytes = sizeof area,
                             .system_number = BENCH_SYSTEM};
@@ -81,11 +81,11 @@ bool bench_open_direct(void) {
     return true;
 }
 
-bool bench_direct(void) {
+bool invoices_bench_direct(void) {
     return direct_mode;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *invoices_bench_kit(void) {
     return &kit;
 }
 
@@ -94,12 +94,12 @@ const money_invoices_slice *bench_invoices(void) {
     return evtest_state(&kit.bench, "money.invoices", NULL);
 }
 
-const money_ledger_shared_ledger *bench_ledger(void) {
+const money_ledger_shared_ledger *invoices_bench_ledger(void) {
     if (direct_mode) return direct_ledger_entries();
     return evtest_state(&kit.bench, "money.ledger_shared", NULL);
 }
 
-const money_bank_bank *bench_bank(void) {
+const money_bank_bank *invoices_bench_bank(void) {
     if (direct_mode) return direct_bank_requests();
     return evtest_state(&kit.bench, "money.bank", NULL);
 }
@@ -121,8 +121,8 @@ money_bank_bank *bench_bank_image(void) {
 
 bool bench_push(void) {
     if (direct_mode) {
-        memcpy(direct_ledger(), &ledger_image.ledger, sizeof ledger_image.ledger);
-        memcpy(direct_bank(), &bank_image.bank, sizeof bank_image.bank);
+        memcpy(invoices_direct_ledger(), &ledger_image.ledger, sizeof ledger_image.ledger);
+        memcpy(invoices_direct_bank(), &bank_image.bank, sizeof bank_image.bank);
         return true;
     }
     if (evtest_kit_preset(&kit, "money.ledger_shared", &ledger_image.ledger, sizeof ledger_image.ledger) != EVTEST_OK) {
@@ -139,23 +139,23 @@ bool bench_push_invoices(void) {
     return evtest_kit_preset(&kit, "money.invoices", &invoices_image.invoices, sizeof invoices_image.invoices) == EVTEST_OK;
 }
 
-void bench_at(int64_t time_us) {
+void invoices_bench_at(int64_t time_us) {
     request_time_us = time_us;
 }
 
-int64_t bench_time_of(int32_t day) {
+int64_t invoices_bench_time_of(int32_t day) {
     return ((int64_t)day * BENCH_DAY_SECONDS + BENCH_DAY_SECONDS / 2) * BENCH_MICROS;
 }
 
 static evtest_rc direct_step(const bench_record *record) {
-    direct_handle(record, request_time_us, &sink);
+    invoices_direct_handle(record, request_time_us, &sink);
     for (uint32_t index = 0; index < sink.commits && index < BENCH_RECORDS; index++) {
-        if (!direct_fold(&sink.record[index], request_time_us)) return EVTEST_OUTPUT;
+        if (!invoices_direct_fold(&sink.record[index], request_time_us)) return EVTEST_OUTPUT;
     }
     return EVTEST_OK;
 }
 
-evtest_rc bench_send(const bench_record *record) {
+evtest_rc invoices_bench_send(const bench_record *record) {
     evtest_event event = {.kind = record->kind, .len = record->length, .payload = record->bytes,
                           .time_us = request_time_us, .stored = true};
     if (direct_mode) return direct_step(record);
@@ -163,22 +163,22 @@ evtest_rc bench_send(const bench_record *record) {
     return evtest_kit_step(&kit, &event);
 }
 
-evtest_rc bench_fold(const bench_record *record) {
+evtest_rc invoices_bench_fold(const bench_record *record) {
     evtest_event event = {.kind = record->kind, .len = record->length, .payload = record->bytes,
                           .time_us = request_time_us, .stored = true};
-    if (direct_mode) return direct_fold(record, request_time_us) ? EVTEST_OK : EVTEST_ARG;
+    if (direct_mode) return invoices_direct_fold(record, request_time_us) ? EVTEST_OK : EVTEST_ARG;
     return evtest_kit_fold(&kit, &event);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t invoices_bench_outputs(void) {
     return direct_mode ? sink.commits : evtest_output_count(&kit.bench);
 }
 
-bool bench_output_at(uint32_t index, bench_record *record) {
+bool invoices_bench_output_at(uint32_t index, bench_record *record) {
     ev_head head;
     const unsigned char *payload = NULL;
     memset(record, 0, sizeof *record);
-    if (index >= bench_outputs() || index >= BENCH_RECORDS) return false;
+    if (index >= invoices_bench_outputs() || index >= BENCH_RECORDS) return false;
     if (direct_mode) {
         *record = sink.record[index];
         return true;
@@ -190,6 +190,6 @@ bool bench_output_at(uint32_t index, bench_record *record) {
     return true;
 }
 
-bool bench_caused_by_the_request(void) {
+bool invoices_bench_caused_by_the_request(void) {
     return evtest_outputs_caused_by(&kit.bench, last_cause, request_time_us);
 }

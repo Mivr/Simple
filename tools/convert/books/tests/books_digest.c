@@ -82,5 +82,5 @@ void digest_prelude(void) {
     memcpy(device.label, "lbl", 3);
     memcpy(device.serial, "SN01", 4);
     device.mirror = 1;
-    kit_log(OLD_FISCAL_DEVICE_SET, 1, &device, sizeof device);
+    convert_books_kit_log(OLD_FISCAL_DEVICE_SET, 1, &device, sizeof device);
 }

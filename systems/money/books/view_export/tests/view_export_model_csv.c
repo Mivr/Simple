@@ -12,8 +12,8 @@ void model_csv_start(model_csv *csv, model_text *out, const model_state *state, 
 }
 
 void model_csv_head(model_csv *csv, const char *names) {
-    model_put(csv->out, names);
-    model_put(csv->out, "\n");
+    view_export_model_put(csv->out, names);
+    view_export_model_put(csv->out, "\n");
 }
 
 void model_csv_begin(model_csv *csv) {
@@ -23,7 +23,7 @@ void model_csv_begin(model_csv *csv) {
 void model_csv_end(model_csv *csv) {
     uint32_t index = csv->index++;
     csv->rows_done++;
-    model_put(csv->out, "\n");
+    view_export_model_put(csv->out, "\n");
     if (!csv->paging || index < csv->offset) {
         csv->out->used = csv->mark;
         return;
@@ -39,9 +39,9 @@ void model_csv_end(model_csv *csv) {
 void model_csv_finish(model_csv *csv) {
     if (csv->not_shown == 0u) return;
     model_put_number(csv->out, csv->not_shown);
-    model_put(csv->out, " more rows not shown; call again with offset ");
+    view_export_model_put(csv->out, " more rows not shown; call again with offset ");
     model_put_number(csv->out, (uint64_t)csv->offset + csv->shown);
-    model_put(csv->out, ".\n");
+    view_export_model_put(csv->out, ".\n");
 }
 
 static bool needs_quotes(core_str_t value) {
@@ -57,12 +57,12 @@ void model_csv_quoted(model_csv *csv, core_str_t value) {
         model_put_str(csv->out, value);
         return;
     }
-    model_put(csv->out, "\"");
+    view_export_model_put(csv->out, "\"");
     for (size_t place = 0; place < value.len; place++) {
         model_put_str(csv->out, (core_str_t){value.ptr + place, 1});
-        if (value.ptr[place] == '"') model_put(csv->out, "\"");
+        if (value.ptr[place] == '"') view_export_model_put(csv->out, "\"");
     }
-    model_put(csv->out, "\"");
+    view_export_model_put(csv->out, "\"");
 }
 
 void model_csv_date(model_csv *csv, int32_t day) {
@@ -70,7 +70,7 @@ void model_csv_date(model_csv *csv, int32_t day) {
 }
 
 void model_csv_cents(model_csv *csv, int64_t cents) {
-    model_put_cents(csv->out, cents);
+    view_export_model_put_cents(csv->out, cents);
 }
 
 void model_csv_number(model_csv *csv, uint64_t value) {
@@ -78,14 +78,14 @@ void model_csv_number(model_csv *csv, uint64_t value) {
 }
 
 void model_csv_next(model_csv *csv) {
-    model_put(csv->out, ";");
+    view_export_model_put(csv->out, ";");
 }
 
 void model_csv_empty(model_csv *csv, size_t count) {
     for (size_t place = 0; place < count; place++) model_csv_next(csv);
 }
 
-model_csv model_counted(const model_state *state, int32_t month, model_part part) {
+model_csv view_export_model_counted(const model_state *state, int32_t month, model_part part) {
     model_text out = {.text = counting_bytes, .cap = MODEL_TEXT_BYTES};
     model_csv csv;
     model_csv_start(&csv, &out, state, month);

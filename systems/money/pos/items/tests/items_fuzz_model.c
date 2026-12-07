@@ -10,7 +10,7 @@ static uint32_t count_down(uint32_t count) {
     return count == 0 ? 0 : count - 1u;
 }
 
-void fuzz_model_reset(fuzz_model *model) {
+void items_fuzz_model_reset(fuzz_model *model) {
     memset(model, 0, sizeof *model);
     model->exact = true;
 }
@@ -122,21 +122,21 @@ static uint8_t sale_of(const fuzz_item *item) {
 
 static void check_item(const fuzz_item *item, const items_menu *menu) {
     items_view view;
-    fuzz_require(items_item_view(menu, item->key, &view));
-    fuzz_require(view.pos_id == item->pos_id && view.sale == sale_of(item));
+    items_fuzz_require(items_item_view(menu, item->key, &view));
+    items_fuzz_require(view.pos_id == item->pos_id && view.sale == sale_of(item));
 }
 
 void fuzz_model_check(const fuzz_model *model, const items_menu *menu) {
     items_group_info info;
     if (!model->exact) return;
-    fuzz_require(menu->n_items == model->n_items && menu->n_groups == model->n_groups);
-    fuzz_require(menu->n_unapplied == model->n_unapplied && menu->n_rejected == model->n_rejected);
-    fuzz_require(menu->next_key == model->next_key && menu->n_changes == 0);
+    items_fuzz_require(menu->n_items == model->n_items && menu->n_groups == model->n_groups);
+    items_fuzz_require(menu->n_unapplied == model->n_unapplied && menu->n_rejected == model->n_rejected);
+    items_fuzz_require(menu->next_key == model->next_key && menu->n_changes == 0);
     for (uint32_t index = 0; index < POS_ITEMS_CAP; index++) {
         if (model->items[index].key != 0) check_item(&model->items[index], menu);
     }
     for (uint32_t index = 0; index < POS_GROUPS_CAP; index++) {
-        if (model->groups[index] != 0) fuzz_require(items_group_describe(menu, model->groups[index], &info));
+        if (model->groups[index] != 0) items_fuzz_require(items_group_describe(menu, model->groups[index], &info));
     }
 }
 
@@ -145,7 +145,7 @@ void fuzz_counts_check(const items_menu *menu) {
     for (uint32_t slot = 0; slot < POS_ITEMS_CAP; slot++) items += menu->items[slot].key != 0 ? 1u : 0u;
     for (uint32_t slot = 0; slot < POS_GROUPS_CAP; slot++) groups += menu->groups[slot].group != 0 ? 1u : 0u;
     for (uint32_t slot = 0; slot < POS_CHANGES_CAP; slot++) changes += menu->changes[slot].change != 0 ? 1u : 0u;
-    fuzz_require(items == menu->n_items && groups == menu->n_groups && changes == menu->n_changes);
+    items_fuzz_require(items == menu->n_items && groups == menu->n_groups && changes == menu->n_changes);
 }
 
 static uint32_t next_gone(const fuzz_model *model, uint32_t above, uint32_t through) {

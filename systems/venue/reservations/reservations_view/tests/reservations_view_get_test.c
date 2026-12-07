@@ -23,13 +23,13 @@ static const char ana_head[] =
 
 static bool seeded(void) {
     view_bench_row ana = view_bench_ana();
-    return view_bench_standard() && view_bench_put(&ana);
+    return reserve_view_bench_standard() && view_bench_put(&ana);
 }
 
 static bool seen(unsigned resv, bool *is_error) {
-    reservations_answered answered = view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, resv);
+    reservations_answered answered = reserve_view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, resv);
     core_str_t text;
-    return view_bench_deliver(&answered, "", false) == EVTEST_OK && view_bench_rendered(&text, is_error);
+    return view_bench_deliver(&answered, "", false) == EVTEST_OK && reserve_view_bench_rendered(&text, is_error);
 }
 
 static bool get(unsigned resv) {
@@ -92,7 +92,7 @@ static void t_an_event_missing_from_the_calendar_is_named_so(ctest_t *test) {
     lost.party = 2;
     view_bench_row draft = view_bench_row_of(6, VB_DRAFT, "bar-3", 1385);
     draft.party = 3;
-    CHECK(test, view_bench_standard());
+    CHECK(test, reserve_view_bench_standard());
     CHECK(test, view_bench_put(&lost));
     CHECK(test, view_bench_draft(VB_DRAFT));
     CHECK(test, view_bench_put(&draft));
@@ -110,7 +110,7 @@ static void t_a_cancelled_reservation_shows_when_and_why(ctest_t *test) {
     gone.cancelled_utc = VB_CREATED + VB_HOUR;
     gone.text[4] = "Guest called to cancel";
     unknown_time.status = RESERVATIONS_STATUS_CANCELLED;
-    CHECK(test, view_bench_standard());
+    CHECK(test, reserve_view_bench_standard());
     CHECK(test, view_bench_put(&gone));
     CHECK(test, view_bench_put(&unknown_time));
     CHECK(test, get(1));
@@ -150,7 +150,7 @@ static void t_control_bytes_in_texts_print_as_spaces(ctest_t *test) {
     view_bench_row odd = view_bench_ana();
     odd.table = "a\tb";
     odd.text[3] = "first line\nsecond\tline";
-    CHECK(test, view_bench_standard());
+    CHECK(test, reserve_view_bench_standard());
     CHECK(test, view_bench_put(&odd));
     CHECK(test, get(1));
     CHECK(test, view_bench_has("table: a b\n"));
@@ -162,7 +162,7 @@ static void t_reading_writes_nothing_to_the_log(ctest_t *test) {
     bool is_error = true;
     CHECK(test, seeded());
     CHECK(test, seen(1, &is_error));
-    CHECK_EQ_U64(test, evtest_output_count(view_bench_get()), before + 1);
+    CHECK_EQ_U64(test, evtest_output_count(reserve_view_bench_get()), before + 1);
     CHECK_EQ_U64(test, view_bench_book()->last_change, 0);
 }
 

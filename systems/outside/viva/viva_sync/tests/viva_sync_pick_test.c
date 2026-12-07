@@ -10,11 +10,11 @@ enum { NOON = BENCH_NOON, HOUR = BENCH_HOUR, DAY = BENCH_DAY, EVENING = BENCH_EV
 static viva_sync_sync image;
 
 static void take(void) {
-    image = *bench_sync();
+    image = *viva_sync_bench_sync();
 }
 
 static bool put(void) {
-    return bench_preset(&image);
+    return viva_sync_bench_preset(&image);
 }
 
 static void lists_quiet(void) {
@@ -31,22 +31,22 @@ static void all_quiet(void) {
 }
 
 static bool open_at(int64_t now) {
-    if (!bench_reset()) return false;
-    bench_at(now);
+    if (!viva_sync_bench_reset()) return false;
+    viva_sync_bench_at(now);
     return true;
 }
 
 static bool tick_started(viva_started *started) {
-    bench_at(bench_now() + 1);
+    viva_sync_bench_at(bench_now() + 1);
     if (!bench_tick(0)) return false;
     *started = bench_chosen();
     return started->operation != VIVA_OP_NONE;
 }
 
 static bool next_ok(viva_started *started) {
-    viva_done done = bench_done(VIVA_ANSWER_DATA, VIVA_DONE_LIST_COMPLETE, 0);
+    viva_done done = viva_sync_bench_done(VIVA_ANSWER_DATA, VIVA_DONE_LIST_COMPLETE, 0);
     viva_done_token token = bench_token(BENCH_LIFE_S);
-    if (bench_answer(OUTCALL_OUTCOME_OK, bench_sync()->operation == VIVA_OP_TOKEN ? (const void *)&token
+    if (bench_answer(OUTCALL_OUTCOME_OK, viva_sync_bench_sync()->operation == VIVA_OP_TOKEN ? (const void *)&token
                                                                                   : (const void *)&done) != EVTEST_OK) {
         return false;
     }
@@ -125,7 +125,7 @@ static void t_the_last_window_of_a_pass_carries_the_new_mark(ctest_t *test) {
 static void t_a_transaction_pull_runs_before_the_lists(ctest_t *test) {
     viva_started started;
     viva_arg arg;
-    CHECK(test, open_at(NOON) && bench_wallet(BENCH_WALLET, 1));
+    CHECK(test, open_at(NOON) && viva_sync_bench_wallet(BENCH_WALLET, 1));
     take();
     image.account_active = 1;
     image.account_from_utc = NOON - DAY;
@@ -248,7 +248,7 @@ static void t_the_transaction_pull_starts_a_day_before_the_newest(ctest_t *test)
     CHECK_EQ_U64(test, started.operation, VIVA_OP_ACCOUNT_TXNS);
     CHECK_EQ_I64(test, arg.from_utc, 0);
     CHECK_EQ_U64(test, arg.wallet, 0);
-    CHECK(test, bench_wallet(BENCH_WALLET, 1) && bench_txn(1, NOON - HOUR) && bench_pick_in(1, &started));
+    CHECK(test, viva_sync_bench_wallet(BENCH_WALLET, 1) && viva_sync_bench_txn(1, NOON - HOUR) && bench_pick_in(1, &started));
     memcpy(&arg, started.arg, sizeof arg);
     CHECK_EQ_I64(test, arg.from_utc, NOON - HOUR - VIVA_SYNC_ACCOUNT_OVERLAP_S);
     CHECK_EQ_U64(test, arg.wallet, BENCH_WALLET);
@@ -323,9 +323,9 @@ static void t_a_back_off_holds_every_call(ctest_t *test) {
 static uint32_t null_picks(const viva_sync_world *world, const viva_sync_clock *clock) {
     viva_started started;
     uint32_t picks = viva_sync_pick(NULL, world, clock, &started) ? 1u : 0u;
-    picks += viva_sync_pick(bench_sync(), NULL, clock, &started) ? 1u : 0u;
-    picks += viva_sync_pick(bench_sync(), world, NULL, &started) ? 1u : 0u;
-    return picks + (viva_sync_pick(bench_sync(), world, clock, NULL) ? 1u : 0u);
+    picks += viva_sync_pick(viva_sync_bench_sync(), NULL, clock, &started) ? 1u : 0u;
+    picks += viva_sync_pick(viva_sync_bench_sync(), world, NULL, &started) ? 1u : 0u;
+    return picks + (viva_sync_pick(viva_sync_bench_sync(), world, clock, NULL) ? 1u : 0u);
 }
 
 static void t_bad_arguments_pick_nothing(ctest_t *test) {
@@ -333,14 +333,14 @@ static void t_bad_arguments_pick_nothing(ctest_t *test) {
     viva_sync_world world = {.money = NULL, .venue = NULL, .now_utc = NOON};
     viva_sync_clock clock = {.now_utc = NOON, .step_s = 1};
     CHECK(test, open_at(NOON));
-    CHECK(test, !viva_sync_pick(bench_sync(), &world, &clock, &started));
-    world.money = bench_money();
-    CHECK(test, viva_sync_pick(bench_sync(), &world, &clock, &started));
+    CHECK(test, !viva_sync_pick(viva_sync_bench_sync(), &world, &clock, &started));
+    world.money = viva_sync_bench_money();
+    CHECK(test, viva_sync_pick(viva_sync_bench_sync(), &world, &clock, &started));
     CHECK_EQ_U64(test, null_picks(&world, &clock), 0);
     clock.now_utc = 0;
-    CHECK(test, !viva_sync_pick(bench_sync(), &world, &clock, &started));
+    CHECK(test, !viva_sync_pick(viva_sync_bench_sync(), &world, &clock, &started));
     clock.now_utc = -NOON;
-    CHECK(test, !viva_sync_pick(bench_sync(), &world, &clock, &started));
+    CHECK(test, !viva_sync_pick(viva_sync_bench_sync(), &world, &clock, &started));
     CHECK(test, bench_call(VIVA_OP_WALLETS));
     CHECK(test, !bench_pick_in(100, &started));
 }
@@ -365,11 +365,11 @@ static void t_no_window_is_longer_than_a_day(ctest_t *test) {
     CHECK(test, put());
     while (calls < 200 && bench_pick_in(VIVA_SYNC_SPACING_S, &started)) {
         fine = window_fine(&started) && fine;
-        bench_at(bench_now() + VIVA_SYNC_SPACING_S);
+        viva_sync_bench_at(bench_now() + VIVA_SYNC_SPACING_S);
         calls++;
     }
     CHECK(test, fine);
-    CHECK_EQ_I64(test, outside_money_card_taken_up_to(bench_money()), NOON - DAY);
+    CHECK_EQ_I64(test, outside_money_card_taken_up_to(viva_sync_bench_money()), NOON - DAY);
     CHECK_EQ_U64(test, calls, 30);
 }
 

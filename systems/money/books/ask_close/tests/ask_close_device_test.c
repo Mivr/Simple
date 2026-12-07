@@ -24,7 +24,7 @@ static bool sends_report(const char *arguments, const books_monthend_submit_fisc
 static bool refuses(uint16_t tool, const char *arguments, const books_answered *fields, const char *tail) {
     books_answered answered = *fields;
     answered.outcome = BOOKS_OUTCOME_REFUSED;
-    return ask_bench_answers(tool, arguments, &answered, tail) && ask_bench_outputs() == 1u;
+    return ask_bench_answers(tool, arguments, &answered, tail) && ask_close_ask_bench_outputs() == 1u;
 }
 
 static books_answered device_refusal(uint8_t device, uint8_t refusal, uint32_t subject) {
@@ -45,10 +45,10 @@ static void put_text(char *field, uint8_t *length, const char *text) {
 static void t_a_device_changes_only_what_may_change(ctest_t *test) {
     books_monthend_set_device request = ask_bench_change_of(1, BOOKS_DEVICE_GIVEN_LABEL);
     books_answered fixed = device_refusal(1, 0, 0);
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     put_text(request.label, &request.label_len, "bar-main");
     CHECK(test, sends_device("{\"device\":\"bar-a\",\"label\":\"bar-main\"}", &request));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_SET_DEVICE, "{\"device\":\"1\",\"serial\":\"QB999\"}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_SET_DEVICE, "{\"device\":\"1\",\"serial\":\"QB999\"}",
                                   "device: give label, pos_register, from_date or to_date to change."));
     fixed.reason = BOOKS_FISCAL_REJECT_FIXED;
     CHECK(test, refuses(ASK_CLOSE_SET_DEVICE, "{\"device\":\"1\",\"label\":\"bar-main\",\"serial\":\"qb999\"}", &fixed,
@@ -68,7 +68,7 @@ static void t_a_device_changes_only_what_may_change(ctest_t *test) {
 
 static void t_held_codes_may_be_given_again(ctest_t *test) {
     books_monthend_set_device request = ask_bench_change_of(1, BOOKS_DEVICE_GIVEN_FROM);
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     request.from_day = ASK_BENCH_GATE_FROM;
     request.vendor = BOOKS_VENDOR_DAISY;
     request.mirror = BOOKS_MIRROR_POS;
@@ -80,16 +80,16 @@ static void t_held_codes_may_be_given_again(ctest_t *test) {
     request = ask_bench_change_of(1, BOOKS_DEVICE_GIVEN_POS_REGISTER);
     request.pos_register = 9;
     CHECK(test, sends_device("{\"device\":\"1\",\"pos_register\":9}", &request));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_SET_DEVICE, "{\"device\":\"2\",\"pos_register\":9}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_SET_DEVICE, "{\"device\":\"2\",\"pos_register\":9}",
                                   "pos_register: not with mirror none."));
 }
 
 static void t_a_new_device_needs_its_fields_and_a_free_serial(ctest_t *test) {
     books_answered taken = device_refusal(0, ASK_CLOSE_REFUSAL_SERIAL_TAKEN, 2);
-    CHECK(test, ask_bench_seeded());
-    CHECK(test, ask_bench_refused(ASK_CLOSE_SET_DEVICE, "{\"label\":\"bar-9\"}", "vendor: required."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_SET_DEVICE, "{\"vendor\":\"daisy\"}", "label: required."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_SET_DEVICE, "{\"label\":\"bar-9\",\"vendor\":\"daisy\",\"register\":\"bar\","
+    CHECK(test, ask_close_ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_SET_DEVICE, "{\"label\":\"bar-9\"}", "vendor: required."));
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_SET_DEVICE, "{\"vendor\":\"daisy\"}", "label: required."));
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_SET_DEVICE, "{\"label\":\"bar-9\",\"vendor\":\"daisy\",\"register\":\"bar\","
                                                         "\"mirror\":\"none\",\"serial\":\"Q1\"}",
                                   "from_date: required."));
     CHECK(test, refuses(ASK_CLOSE_SET_DEVICE, "{\"label\":\"bar-9\",\"vendor\":\"daisy\",\"register\":\"bar\","
@@ -103,7 +103,7 @@ static void t_a_new_device_needs_its_fields_and_a_free_serial(ctest_t *test) {
 
 static void t_a_serial_is_free_after_its_last_day(ctest_t *test) {
     books_monthend_set_device request = ask_bench_change_of(0, BOOKS_DEVICE_GIVEN_LABEL | BOOKS_DEVICE_GIVEN_FROM);
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     ask_bench_world().fiscal->devices[1].to_day = ASK_BENCH_DECEMBER - 1;
     request.vendor = BOOKS_VENDOR_DATECS;
     request.register_kind = BOOKS_REGISTER_DOOR;
@@ -127,7 +127,7 @@ static void t_a_serial_is_free_after_its_last_day(ctest_t *test) {
 
 static void t_a_serial_is_free_before_its_first_day(ctest_t *test) {
     books_monthend_set_device request = ask_bench_change_of(0, BOOKS_DEVICE_GIVEN_LABEL | BOOKS_DEVICE_GIVEN_FROM);
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     request.given |= BOOKS_DEVICE_GIVEN_TO;
     request.vendor = BOOKS_VENDOR_DATECS;
     request.register_kind = BOOKS_REGISTER_DOOR;
@@ -149,13 +149,13 @@ static void t_reports_refuse_with_the_contract_words(ctest_t *test) {
     printed.report = BOOKS_REPORT_PAYMENTS;
     printed.report_source = BOOKS_REPORT_ZSUM;
     printed.month_day = ASK_BENCH_NOVEMBER;
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     CHECK(test, refuses(ASK_CLOSE_REPORT, zsum_on_bar, &printed, NULL));
 }
 
 static void t_a_printed_report_carries_its_figures(ctest_t *test) {
     books_monthend_submit_fiscal_report request = ask_bench_report_of(1, BOOKS_REPORT_PAYMENTS, ASK_BENCH_NOVEMBER);
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     request.file = ASK_BENCH_FILES;
     request.amounts[0] = 10000;
     request.amounts[3] = 10010;
@@ -168,7 +168,7 @@ static void t_a_printed_report_carries_its_figures(ctest_t *test) {
 
 static void t_a_summed_vat_report_carries_its_rates(ctest_t *test) {
     books_monthend_submit_fiscal_report request = ask_bench_report_of(2, BOOKS_REPORT_VAT, ASK_BENCH_OCTOBER);
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     request.source = BOOKS_REPORT_ZSUM;
     request.currency = ASK_CLOSE_LEV;
     request.amounts[1] = 123450;
@@ -190,7 +190,7 @@ static void t_a_summed_vat_report_carries_its_rates(ctest_t *test) {
 
 static void t_report_counters_reach_their_limits(ctest_t *test) {
     books_monthend_submit_fiscal_report request = ask_bench_report_of(2, BOOKS_REPORT_PAYMENTS, ASK_BENCH_NOVEMBER);
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     request.first_z = UINT32_MAX;
     request.last_z = UINT32_MAX;
     request.z_count = 1;
@@ -205,9 +205,9 @@ static void t_report_counters_reach_their_limits(ctest_t *test) {
     CHECK(test, sends_report("{\"device\":\"2\",\"kind\":\"payments\",\"last_z\":0,\"z_count\":255,\"first_z\":0,"
                              "\"review\":[]}",
                              &request));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"2\",\"kind\":\"payments\",\"last_z\":5,\"z_count\":7}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"2\",\"kind\":\"payments\",\"last_z\":5,\"z_count\":7}",
                                   "z_count: give at most last_z - first_z + 1."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"2\",\"kind\":\"payments\",\"figures\":{\"cash\":100000000.01}}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"2\",\"kind\":\"payments\",\"figures\":{\"cash\":100000000.01}}",
                                   "figures.cash: give an amount with at most two decimals, at most 100000000 in size."));
 }
 

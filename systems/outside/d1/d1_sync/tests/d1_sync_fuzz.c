@@ -122,7 +122,7 @@ static void fold_row(const ev_fold *row, const fuzz_record *record) {
     ev_head head = {.len = record->length, .kind = row->kind, .seq = record->seq, .time_us = record->time_us};
     before = sync_state;
     row->fold(&sync_state, &head, record->payload);
-    require(fuzz_fold_holds(&before, &sync_state, row->entry, record));
+    require(d1_sync_fuzz_fold_holds(&before, &sync_state, row->entry, record));
 }
 
 static void fold_stored(fuzz_reader *reader) {
@@ -131,7 +131,7 @@ static void fold_stored(fuzz_reader *reader) {
     fuzz_record record = {.payload = payload, .length = row->least};
     take(reader, payload, row->least);
     widen(reader, payload, row->least);
-    fuzz_tie(&sync_state, row->entry, payload, take_byte(reader));
+    d1_sync_fuzz_tie(&sync_state, row->entry, payload, take_byte(reader));
     record.time_us = time_of(reader);
     record.seq = ++next_seq;
     fold_row(row, &record);
@@ -147,11 +147,11 @@ static const ev_fold *row_of(uint16_t kind) {
 
 static void fold_outputs(void) {
     static _Alignas(8) unsigned char copy[FUZZ_PAYLOAD_BYTES];
-    for (uint32_t index = 0; index < fuzz_outputs(); index++) {
+    for (uint32_t index = 0; index < d1_sync_fuzz_outputs(); index++) {
         ev_head head = {0};
         const unsigned char *bytes = NULL;
         const ev_fold *row;
-        require(fuzz_output_at(index, &head, &bytes) && head.len <= sizeof copy);
+        require(d1_sync_fuzz_output_at(index, &head, &bytes) && head.len <= sizeof copy);
         row = row_of(head.kind);
         if (row == NULL) continue;
         memcpy(copy, bytes, head.len);
@@ -172,13 +172,13 @@ static void deliver_final(uint8_t choice, uint8_t tie, fuzz_record *record) {
     static const uint16_t kinds[] = {D1_CLOCK_TICK, D1_OUTCALL_DONE, EV_KIND_STEP_REFUSED};
     static const ev_entry *const entries[] = {&clock_tick_entry, &outcall_done_entry, &ev_rt_step_refused_entry};
     uint32_t pick = choice % FINAL_KINDS;
-    fuzz_tie(&sync_state, entries[pick], final_payload, tie);
+    d1_sync_fuzz_tie(&sync_state, entries[pick], final_payload, tie);
     record->seq = ++next_seq;
-    fuzz_host_world((uint8_t)(choice >> 2));
+    d1_sync_fuzz_host_world((uint8_t)(choice >> 2));
     before = sync_state;
-    if (!fuzz_host_deliver(&sync_state, kinds[pick], record, (choice & 0x80u) != 0)) return;
+    if (!d1_sync_fuzz_host_deliver(&sync_state, kinds[pick], record, (choice & 0x80u) != 0)) return;
     require(memcmp(&before, &sync_state, sizeof sync_state) == 0);
-    require(fuzz_outputs_hold(&sync_state, kinds[pick], record));
+    require(d1_sync_fuzz_outputs_hold(&sync_state, kinds[pick], record));
     if (row_of(kinds[pick]) != NULL) fold_row(row_of(kinds[pick]), record);
     fold_outputs();
 }

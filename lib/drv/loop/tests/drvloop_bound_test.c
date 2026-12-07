@@ -17,7 +17,7 @@ static void spin_from(uint8_t number, uint16_t system) {
 }
 
 static void t_a_turn_stops_after_64_steps_and_the_next_starts_at_once(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     CHECK(test, fx_open());
     spin_from(0, TOCK);
     fake_drivers[1].flood = true;
@@ -40,7 +40,7 @@ static void t_a_turn_stops_after_64_steps_and_the_next_starts_at_once(ctest_t *t
 }
 
 static void t_with_one_step_groups_a_turn_runs_exactly_64_steps(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.tick_count = 0;
     fx_settings.group_steps = 1;
     CHECK(test, fx_open());
@@ -60,7 +60,7 @@ static void t_with_one_step_groups_a_turn_runs_exactly_64_steps(ctest_t *test) {
 }
 
 static void t_two_spinning_systems_both_make_progress(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fx_ring_to(1);
     CHECK(test, fx_open());
     spin_from(0, TOCK);
@@ -99,7 +99,7 @@ static uint32_t windows_kept(uint32_t *waiting_seen) {
 
 static void t_every_waiting_system_takes_a_step_within_32_steps(ctest_t *test) {
     uint32_t waiting_seen = 0;
-    fx_reset();
+    loop_fx_reset();
     fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = ECHO, .kind = ECHO_TICK};
     fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = LONE, .kind = LONE_TICK};
     fx_ring_to(1);
@@ -110,7 +110,7 @@ static void t_every_waiting_system_takes_a_step_within_32_steps(ctest_t *test) {
     spin_from(0, TOCK);
     spin_from(1, LONE);
     step_log_count = 0;
-    CHECK_EQ_I64(test, fx_turns(LOG_TURNS, 1000), DRVLOOP_OK);
+    CHECK_EQ_I64(test, loop_fx_turns(LOG_TURNS, 1000), DRVLOOP_OK);
     CHECK(test, step_log_count > LOG_TURNS * DRVLOOP_RUN_STEPS / 2u);
     CHECK(test, step_log_count < STEP_LOG);
     CHECK_EQ_U64(test, windows_kept(&waiting_seen), waiting_seen);
@@ -120,17 +120,17 @@ static void t_every_waiting_system_takes_a_step_within_32_steps(ctest_t *test) {
 }
 
 static uint64_t flooded_run(unsigned char *file) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = LONE, .kind = LONE_TICK};
     fx_ring_to(1);
     if (!fx_open()) return 0;
     fake_flood_and_spin(0, TOCK);
     fake_flood_and_spin(1, LONE);
-    (void)fx_turns(LOG_TURNS, 700);
+    (void)loop_fx_turns(LOG_TURNS, 700);
     fx_space_left(SPACE_LEFT);
-    (void)fx_turns(3, 1000);
+    (void)loop_fx_turns(3, 1000);
     fx_space_back();
-    (void)fx_turns(LOG_TURNS, 1300);
+    (void)loop_fx_turns(LOG_TURNS, 1300);
     return fx_file(file, FIXTURE_FILE_BYTES);
 }
 

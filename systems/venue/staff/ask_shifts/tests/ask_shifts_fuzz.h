@@ -23,7 +23,7 @@ typedef struct fuzz_delivered {
     uint32_t spare;
 } fuzz_delivered;
 
-void fuzz_require(bool holds);
+void ask_shifts_fuzz_require(bool holds);
 void fuzz_prepare(const uint8_t *data);
 shifts_reader fuzz_reader(void);
 bool fuzz_deliver(const call_request *call, const fuzz_sending *send, fuzz_delivered *seen);

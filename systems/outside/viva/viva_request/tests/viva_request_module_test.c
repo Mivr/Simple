@@ -41,32 +41,32 @@ static void t_constants_are_the_old_builders_and_viva_parses(ctest_t *test) {
 
 static void t_the_module_opens_in_the_bench_beside_viva_parse(ctest_t *test) {
     uint32_t bytes = 0;
-    CHECK(test, bench_open());
-    CHECK(test, evtest_state(&bench_kit()->bench, "viva.config", &bytes) == bench_config());
+    CHECK(test, viva_request_bench_open());
+    CHECK(test, evtest_state(&viva_request_bench_kit()->bench, "viva.config", &bytes) == viva_request_bench_config());
     CHECK_EQ_U64(test, bytes, sizeof(viva_parse_config));
 }
 
 static void t_a_go_gives_exactly_one_output_and_folds_nothing(ctest_t *test) {
-    viva_arg arg = bench_arg(BENCH_WINTER_NOW);
+    viva_arg arg = viva_request_bench_arg(BENCH_WINTER_NOW);
     viva_parse_config before;
-    CHECK(test, bench_open());
-    before = *bench_config();
+    CHECK(test, viva_request_bench_open());
+    before = *viva_request_bench_config();
     for (uint16_t operation = 0; operation <= VIVA_OP_TOKEN + 1; operation++) {
-        CHECK(test, bench_go(operation, &arg) == EVTEST_OK);
-        CHECK_EQ_U64(test, bench_outputs(), 1);
+        CHECK(test, viva_request_bench_go(operation, &arg) == EVTEST_OK);
+        CHECK_EQ_U64(test, viva_request_bench_outputs(), 1);
     }
-    CHECK(test, memcmp(&before, bench_config(), sizeof before) == 0);
+    CHECK(test, memcmp(&before, viva_request_bench_config(), sizeof before) == 0);
 }
 
 static void t_the_start_day_is_the_one_viva_parse_reads(ctest_t *test) {
     viva_parse_config config;
     int64_t start = 0;
-    CHECK(test, bench_open());
+    CHECK(test, viva_request_bench_open());
     memset(&config, 0, sizeof config);
     config.start_set = 1;
     config.start_day = BENCH_OCTOBER_FIRST;
     bench_set_config(&config);
-    CHECK(test, viva_request_start_utc(bench_config(), BENCH_WINTER_NOW, &start));
+    CHECK(test, viva_request_start_utc(viva_request_bench_config(), BENCH_WINTER_NOW, &start));
     CHECK_EQ_I64(test, start, 1790845200);
 }
 

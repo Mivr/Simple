@@ -57,7 +57,7 @@ static void purchase(const model_state *state, uint32_t invoice, model_figures *
     int64_t euro = 0;
     uint8_t class_kind;
     uint32_t known = figures->eiks < MODEL_SEEN_CAP ? figures->eiks : MODEL_SEEN_CAP;
-    if (!model_euro(record, false, &euro)) {
+    if (!view_pnl_model_euro(record, false, &euro)) {
         figures->not_counted++;
         return;
     }

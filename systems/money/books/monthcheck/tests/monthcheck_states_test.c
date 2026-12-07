@@ -63,7 +63,7 @@ static void t_target_days_are_days_of_the_next_month(ctest_t *test) {
 static void t_a_month_before_the_first_account_is_before_the_books(ctest_t *test) {
     monthcheck_inputs inputs;
     CHECK(test, world_clean_month());
-    inputs = world_inputs();
+    inputs = monthcheck_world_inputs();
     CHECK_EQ_I64(test, monthcheck_first_month(&inputs), world_day("2026-10-01"));
     CHECK(test, world_check("2026-09-01", "2026-12-08", &list));
     for (uint8_t kind = BOOKS_ITEM_STATEMENTS; kind <= BOOKS_ITEM_PACKAGE_SENT; kind++) {
@@ -77,7 +77,7 @@ static void t_a_month_before_the_first_account_is_before_the_books(ctest_t *test
 
 static bool check_without(monthcheck_inputs *inputs) {
     bool checked = monthcheck_check(inputs, world_day("2026-11-01"), world_day("2026-12-08"), &list);
-    *inputs = world_inputs();
+    *inputs = monthcheck_world_inputs();
     return checked;
 }
 
@@ -85,7 +85,7 @@ static void t_a_missing_slice_makes_its_items_unknown(ctest_t *test) {
     monthcheck_inputs inputs;
     books_month_figures figures;
     CHECK(test, world_clean_month());
-    inputs = world_inputs();
+    inputs = monthcheck_world_inputs();
     inputs.recon = NULL;
     CHECK(test, !monthcheck_figures(&inputs, world_day("2026-11-01"), &figures));
     CHECK(test, check_without(&inputs));
@@ -109,7 +109,7 @@ static void t_a_day_that_is_not_a_month_first_is_refused(ctest_t *test) {
     monthcheck_inputs inputs;
     books_month_figures figures;
     CHECK(test, world_clean_month());
-    inputs = world_inputs();
+    inputs = monthcheck_world_inputs();
     CHECK(test, !monthcheck_check(&inputs, world_day("2026-11-05"), world_day("2026-12-08"), &list));
     CHECK(test, !monthcheck_check(NULL, world_day("2026-11-01"), world_day("2026-12-08"), &list));
     CHECK(test, !monthcheck_check(&inputs, world_day("2026-11-01"), world_day("2026-12-08"), NULL));

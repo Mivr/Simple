@@ -45,7 +45,7 @@ void model_book_request(const model_call *call, model_expect *want) {
     model_table(request.table, call->chosen[2]);
     request.party = (uint8_t)call->chosen[3]->number;
     request.arrival_min = (uint16_t)call->chosen[4]->number;
-    memcpy(request.lang, model_given(call->chosen[9]) ? model_value(call->chosen[9]).ptr : "en", 2);
+    memcpy(request.lang, reserve_ask_model_given(call->chosen[9]) ? model_value(call->chosen[9]).ptr : "en", 2);
     request.name_bytes = (uint16_t)model_value(call->chosen[5]).len;
     request.phone_bytes = (uint16_t)model_value(call->chosen[6]).len;
     request.email_bytes = (uint16_t)model_value(call->chosen[7]).len;
@@ -61,7 +61,7 @@ static uint8_t model_fields(const model_call *call) {
                                     RESERVATIONS_CHANGE_NOTES};
     uint8_t fields = 0;
     for (size_t member = 1; member <= 4u; member++) {
-        if (model_given(call->chosen[member])) fields = (uint8_t)(fields | bits[member - 1u]);
+        if (reserve_ask_model_given(call->chosen[member])) fields = (uint8_t)(fields | bits[member - 1u]);
     }
     return fields;
 }
@@ -72,7 +72,7 @@ static void model_update(const model_call *call, model_expect *want) {
     memset(&request, 0, sizeof request);
     model_id(request.reservation, false, 1);
     request.fields = model_fields(call);
-    if (model_given(call->chosen[1])) model_table(request.table, call->chosen[1]);
+    if (reserve_ask_model_given(call->chosen[1])) model_table(request.table, call->chosen[1]);
     request.party = (uint8_t)call->chosen[2]->number;
     request.arrival_min = (uint16_t)call->chosen[3]->number;
     request.notes_bytes = (uint16_t)model_value(call->chosen[4]).len;

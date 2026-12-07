@@ -27,8 +27,8 @@ typedef struct view_bench_reply {
 } view_bench_reply;
 
 uint64_t view_bench_conn(void);
-bool view_bench_open(void);
-evtest *view_bench_get(void);
+bool people_view_bench_open(void);
+evtest *people_view_bench_get(void);
 void view_bench_person(uint32_t number, const char *name, const char *email, bool active);
 void view_bench_people(uint32_t count);
 void view_bench_stored_count(uint32_t count);
@@ -37,8 +37,8 @@ evtest_rc view_bench_publish(void);
 bool view_bench_seed_three(void);
 bool view_bench_seed_pair(void);
 bool view_bench_seed_full(void);
-people_answered view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t person);
-evtest_rc view_bench_deliver(const people_answered *answered, const char *text, bool stored);
+people_answered people_view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t person);
+evtest_rc people_view_bench_deliver(const people_answered *answered, const char *text, bool stored);
 evtest_rc view_bench_deliver_bytes(const people_answered *answered, const unsigned char *text, uint32_t length);
 bool view_bench_rendered(core_str_t *text, bool *is_error);
 bool view_bench_only_reply(const view_bench_reply *reply);

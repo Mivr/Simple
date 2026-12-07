@@ -45,7 +45,7 @@ static bool hash_line(const ev_entry *entry, size_t index, char *line, size_t ca
 
 static void check_listed(ctest_t *test, const ev_entry *library_entry, size_t index) {
     char line[EVCAT_LOCK_LINE_BYTES];
-    const ev_entry *listed = evcat_entry(&mcp_catalog, (uint16_t)(MCP_SCOPE * EV_SCOPE_KINDS + index));
+    const ev_entry *listed = evcat_entry(&demo_mcp_catalog, (uint16_t)(MCP_SCOPE * EV_SCOPE_KINDS + index));
     CHECK(test, listed == library_entry);
     if (listed == NULL) return;
     CHECK_EQ_STR(test, listed->name, library_entry->name);
@@ -63,13 +63,13 @@ static void t_libraries_are_listed_in_order_with_the_wake_last(ctest_t *test) {
             if (libraries[library]->entries[entry] != &clock_wake_entry)
                 check_listed(test, libraries[library]->entries[entry], index++);
     check_listed(test, &clock_wake_entry, index++);
-    CHECK_EQ_U64(test, index, mcp_catalog.entry_count);
+    CHECK_EQ_U64(test, index, demo_mcp_catalog.entry_count);
 }
 
 static void t_the_listed_libraries_are_the_libraries_themselves(ctest_t *test) {
-    CHECK_EQ_U64(test, mcp_catalog.library_count, 10);
+    CHECK_EQ_U64(test, demo_mcp_catalog.library_count, 10);
     for (size_t library = 0; library < 10; library++) {
-        CHECK(test, mcp_catalog.libraries[library] == libraries[library]);
+        CHECK(test, demo_mcp_catalog.libraries[library] == libraries[library]);
         CHECK_EQ_I64(test, libraries[library]->scope, EV_SCOPE_LIBRARY);
     }
 }
@@ -81,7 +81,7 @@ static void t_the_library_sizes_add_up_to_the_catalog_entries(ctest_t *test) {
         CHECK_EQ_U64(test, libraries[library]->entry_count, sizes[library]);
         total += libraries[library]->entry_count;
     }
-    CHECK_EQ_U64(test, total, mcp_catalog.entry_count);
+    CHECK_EQ_U64(test, total, demo_mcp_catalog.entry_count);
 }
 
 CTEST_SUITE("mcp_table",

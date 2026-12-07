@@ -6,7 +6,7 @@
 
 enum { DATE_TEXT = 16, CLOSE_FIRST = 1, POOL_PRESET = 8 };
 
-void fuzz_require(bool holds) {
+void recon_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
@@ -47,12 +47,12 @@ static bool build_documents(void) {
         const fuzz_invoice *invoice = &fuzz_invoices[index];
         if (world_invoice(invoice->kind, invoice->gross_cents, invoice->currency) != index + 1u) return false;
         if (invoice->read != 0) continue;
-        world_invoices()->records[index].verdict = MONEY_INVOICES_VERDICT_NONE;
-        world_invoices()->records[index].reader_state = INVOICES_NEW;
+        recon_world_invoices()->records[index].verdict = MONEY_INVOICES_VERDICT_NONE;
+        recon_world_invoices()->records[index].reader_state = INVOICES_NEW;
     }
     for (uint32_t index = 0; index < FUZZ_REQUESTS; index++) {
         const fuzz_request *request = &fuzz_requests[index];
-        if (world_request(request->amount_cents, request->status) != index + 1u) return false;
+        if (recon_world_request(request->amount_cents, request->status) != index + 1u) return false;
         if (request->linked != 0) world_link(1, index + 1u);
     }
     return true;
@@ -67,7 +67,7 @@ static bool fixture_agrees(void) {
         if (facts.has_euro != 0 && facts.euro_cents != fuzz_lines[index].euro_cents) return false;
     }
     for (uint32_t index = 0; index < FUZZ_INVOICES; index++) {
-        if (money_invoices_gross_cents(world_invoices(), index + 1u) != fuzz_invoices[index].signed_gross) return false;
+        if (money_invoices_gross_cents(recon_world_invoices(), index + 1u) != fuzz_invoices[index].signed_gross) return false;
     }
     return true;
 }
@@ -77,7 +77,7 @@ static void close_months(uint8_t flags, model_view *view) {
     for (uint32_t index = 0; index < FUZZ_CLOSED_MAX; index++) {
         int32_t month = fuzz_days(fuzz_closable[index]);
         if ((flags & (CLOSE_FIRST << index)) == 0) continue;
-        fuzz_require(recon_closed_add(world_closed(), month));
+        recon_fuzz_require(recon_closed_add(world_closed(), month));
         view->closed[view->closed_count++] = month;
     }
 }
@@ -96,41 +96,41 @@ bool fuzz_build_world(uint8_t flags, model_view *view) {
 static void compare_text(const model_match *expected, uint32_t match, uint8_t field) {
     core_str_t text = recon_text(world_book(), match, field);
     uint8_t state = expected->text_state[field - 1u];
-    fuzz_require(recon_text_missing(world_book(), match, field) == (state == MODEL_TEXT_MISSING));
+    recon_fuzz_require(recon_text_missing(world_book(), match, field) == (state == MODEL_TEXT_MISSING));
     if (state != MODEL_TEXT_STORED) {
-        fuzz_require(text.len == 0);
+        recon_fuzz_require(text.len == 0);
         return;
     }
-    fuzz_require(text.len == expected->text_length[field - 1u]);
-    fuzz_require(memcmp(text.ptr, expected->text[field - 1u], text.len) == 0);
+    recon_fuzz_require(text.len == expected->text_length[field - 1u]);
+    recon_fuzz_require(memcmp(text.ptr, expected->text[field - 1u], text.len) == 0);
 }
 
 static void compare_match(const model_book *model, uint32_t match) {
     const model_match *expected = model_match_of(model, match);
     const recon_match *actual = recon_match_of(world_book(), match);
-    fuzz_require(actual != NULL && expected != NULL);
-    fuzz_require(actual->sum_cents == expected->sum && actual->n_members == expected->members);
-    fuzz_require(actual->month_day == expected->month && actual->opened_by == expected->person);
-    fuzz_require(((actual->flags & RECON_MATCH_DISSOLVED) != 0) == expected->dissolved);
-    fuzz_require(((actual->flags & RECON_MATCH_BALANCED) != 0) == (expected->sum == 0));
-    fuzz_require(actual->dissolved_by == expected->dissolved_by);
-    fuzz_require(recon_month_unbalanced(world_book(), expected->month) ==
+    recon_fuzz_require(actual != NULL && expected != NULL);
+    recon_fuzz_require(actual->sum_cents == expected->sum && actual->n_members == expected->members);
+    recon_fuzz_require(actual->month_day == expected->month && actual->opened_by == expected->person);
+    recon_fuzz_require(((actual->flags & RECON_MATCH_DISSOLVED) != 0) == expected->dissolved);
+    recon_fuzz_require(((actual->flags & RECON_MATCH_BALANCED) != 0) == (expected->sum == 0));
+    recon_fuzz_require(actual->dissolved_by == expected->dissolved_by);
+    recon_fuzz_require(recon_month_unbalanced(world_book(), expected->month) ==
                  model_month_unbalanced(model, expected->month));
     compare_text(expected, match, BOOKS_RECON_TEXT_NOTE);
     compare_text(expected, match, BOOKS_RECON_TEXT_DISSOLVE);
 }
 
 static void compare_member(const model_member *expected, const recon_member *actual) {
-    fuzz_require(actual->match == expected->match && actual->ref == expected->ref);
-    fuzz_require(actual->night == expected->night && actual->payee == expected->payee);
-    fuzz_require(actual->decided_by == expected->person && actual->amount_cents == expected->amount);
-    fuzz_require(actual->kind == expected->kind && actual->reason == expected->reason);
-    fuzz_require(actual->undocumented == expected->undocumented);
+    recon_fuzz_require(actual->match == expected->match && actual->ref == expected->ref);
+    recon_fuzz_require(actual->night == expected->night && actual->payee == expected->payee);
+    recon_fuzz_require(actual->decided_by == expected->person && actual->amount_cents == expected->amount);
+    recon_fuzz_require(actual->kind == expected->kind && actual->reason == expected->reason);
+    recon_fuzz_require(actual->undocumented == expected->undocumented);
 }
 
 static void compare_subject(const model_book *model, uint8_t kind, uint32_t ref) {
-    fuzz_require(recon_allocated_of(world_book(), kind, ref) == model_allocated(model, kind, ref));
-    fuzz_require(recon_unbalanced_of(world_book(), kind, ref) == model_unbalanced(model, kind, ref));
+    recon_fuzz_require(recon_allocated_of(world_book(), kind, ref) == model_allocated(model, kind, ref));
+    recon_fuzz_require(recon_unbalanced_of(world_book(), kind, ref) == model_unbalanced(model, kind, ref));
 }
 
 static void compare_money(const model_book *model) {
@@ -141,7 +141,7 @@ static void compare_money(const model_book *model) {
                        model_unbalanced(model, BOOKS_MEMBER_LINE, line) == 0;
         if (fixture->has_euro == 0) matched = false;
         if (fixture->voided != 0) matched = true;
-        fuzz_require(recon_line_matched(world_book(), &facts) == matched);
+        recon_fuzz_require(recon_line_matched(world_book(), &facts) == matched);
     }
     for (uint32_t entry = 1; entry <= FUZZ_ENTRIES; entry++) {
         const fuzz_entry *fixture = &fuzz_entries[entry - 1u];
@@ -149,15 +149,15 @@ static void compare_money(const model_book *model) {
                                                                         : fixture->amount_cents;
         bool matched = fixture->voided != 0 || (model_allocated(model, BOOKS_MEMBER_CASH, entry) == signed_amount &&
                                                 model_unbalanced(model, BOOKS_MEMBER_CASH, entry) == 0);
-        fuzz_require(recon_cash_matched(world_book(), world_reads()->ledger, entry) == matched);
+        recon_fuzz_require(recon_cash_matched(world_book(), world_reads()->ledger, entry) == matched);
     }
 }
 
 void fuzz_compare(const model_book *model) {
     const recon_matches *book = world_book();
-    fuzz_require(book->n_matches == model->n_matches && book->n_members == model->n_members);
-    fuzz_require(book->n_rejected == model->n_rejected && book->n_refused == model->n_refused);
-    fuzz_require(book->pool_used == model->pool_used);
+    recon_fuzz_require(book->n_matches == model->n_matches && book->n_members == model->n_members);
+    recon_fuzz_require(book->n_rejected == model->n_rejected && book->n_refused == model->n_refused);
+    recon_fuzz_require(book->pool_used == model->pool_used);
     for (uint32_t match = 1; match <= model->n_matches; match++) compare_match(model, match);
     for (uint32_t index = 0; index < model->n_members; index++) {
         compare_member(&model->members[index], &book->members[index]);
@@ -169,5 +169,5 @@ void fuzz_compare(const model_book *model) {
         for (uint32_t ref = 1; ref <= FUZZ_LINES; ref++) compare_subject(model, kind, ref);
     }
     compare_money(model);
-    fuzz_require(world_transit_agrees());
+    recon_fuzz_require(world_transit_agrees());
 }

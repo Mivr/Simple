@@ -13,18 +13,18 @@ static char first_text[256];
 static char second_text[256];
 
 static void started(ctest_t *test) {
-    kit_reset();
+    socket_kit_reset();
     CHECK(test, kit_start());
 }
 
 static net_conn *partial(const char *text, uint32_t len) {
-    net_conn *conn = net_arrive(kit_now());
-    net_give_at(conn, kit_now(), text, len - CUT);
+    net_conn *conn = net_arrive(socket_kit_now());
+    net_give_at(conn, socket_kit_now(), text, len - CUT);
     return conn;
 }
 
 static void turn_until(uint64_t moment) {
-    for (uint32_t turn = 0; turn < TURNS_MOST && kit_now() < moment; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < TURNS_MOST && socket_kit_now() < moment; turn++) (void)kit_turn();
 }
 
 static void go_low(ctest_t *test) {
@@ -34,12 +34,12 @@ static void go_low(ctest_t *test) {
 
 static void low_space_for(ctest_t *test, uint64_t millis) {
     go_low(test);
-    turn_until(kit_now() + millis);
+    turn_until(socket_kit_now() + millis);
 }
 
 static void a_mid_read_slot_survives_a_held_input_past_the_request_deadline(ctest_t *test) {
-    uint32_t first_len = kit_request('A', PART, first_text, sizeof first_text);
-    uint32_t second_len = kit_request('A', PART + 1u, second_text, sizeof second_text);
+    uint32_t first_len = socket_kit_request('A', PART, first_text, sizeof first_text);
+    uint32_t second_len = socket_kit_request('A', PART + 1u, second_text, sizeof second_text);
     net_conn *held;
     net_conn *frozen;
     started(test);
@@ -48,9 +48,9 @@ static void a_mid_read_slot_survives_a_held_input_past_the_request_deadline(ctes
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK(test, held->accepted && frozen->accepted);
     go_low(test);
-    net_give_at(held, kit_now(), first_text + first_len - CUT, CUT);
-    net_give_at(frozen, kit_now() + SECOND_MS, second_text + second_len - CUT, CUT);
-    turn_until(kit_now() + 3u * SOCK_REQUEST_MS / 2u);
+    net_give_at(held, socket_kit_now(), first_text + first_len - CUT, CUT);
+    net_give_at(frozen, socket_kit_now() + SECOND_MS, second_text + second_len - CUT, CUT);
+    turn_until(socket_kit_now() + 3u * SOCK_REQUEST_MS / 2u);
     CHECK(test, drv_inlet_holding(&kit_sock.inlet));
     CHECK(test, !frozen->closed);
     CHECK_EQ_U64(test, frozen->in_taken, second_len - CUT);
@@ -63,7 +63,7 @@ static void a_mid_read_slot_survives_a_held_input_past_the_request_deadline(ctes
 }
 
 static void a_slot_mid_read_still_ends_at_its_deadline_when_it_may_read(ctest_t *test) {
-    uint32_t len = kit_request('A', PART, first_text, sizeof first_text);
+    uint32_t len = socket_kit_request('A', PART, first_text, sizeof first_text);
     net_conn *conn;
     started(test);
     conn = partial(first_text, len);
@@ -86,7 +86,7 @@ static net_conn *waiting(ctest_t *test, char plan) {
 static void a_waiting_slot_survives_low_space_longer_than_its_hold(ctest_t *test) {
     net_conn *conn = waiting(test, 'S');
     low_space_for(test, LOW_SPACE_MS);
-    CHECK(test, kit_now() - conn->accepted_ms > SOCK_HOLD_MS);
+    CHECK(test, socket_kit_now() - conn->accepted_ms > SOCK_HOLD_MS);
     CHECK(test, !conn->closed);
     CHECK_EQ_U64(test, kit_front.closed, 0);
     kit_set_free_bytes(UINT64_MAX);
@@ -99,11 +99,11 @@ static void a_waiting_slot_survives_low_space_longer_than_its_hold(ctest_t *test
 
 static void the_hold_counts_again_once_space_returns(ctest_t *test) {
     net_conn *conn = waiting(test, 'S');
-    uint64_t low_from = kit_now();
+    uint64_t low_from = socket_kit_now();
     uint64_t low_for;
     low_space_for(test, LOW_SPACE_MS);
     kit_set_free_bytes(UINT64_MAX);
-    low_for = kit_now() - low_from;
+    low_for = socket_kit_now() - low_from;
     turn_until(conn->accepted_ms + low_for + SOCK_HOLD_MS + SECOND_MS);
     CHECK(test, conn->closed);
     CHECK(test, conn->closed_ms - conn->accepted_ms >= low_for + SOCK_HOLD_MS - SECOND_MS);
@@ -127,8 +127,8 @@ static void a_sending_slot_without_its_last_part_survives_low_space(ctest_t *tes
 static void a_refused_front_step_on_a_refused_request_gets_the_bare_500(ctest_t *test) {
     net_conn *conn;
     started(test);
-    conn = kit_client(kit_now(), kit_built, kit_post("/broken", "", "{}", 2));
-    net_end_at(conn, kit_now() + PART);
+    conn = kit_client(socket_kit_now(), kit_built, kit_post("/broken", "", "{}", 2));
+    net_end_at(conn, socket_kit_now() + PART);
     for (uint32_t turn = 0; turn < 20 && !conn->closed; turn++) (void)kit_turn();
     CHECK(test, kit_reply_is(conn, (const unsigned char *)failed, sizeof failed - 1u));
     CHECK_EQ_U64(test, kit_turns(1), 1);
@@ -145,17 +145,17 @@ static void the_refused_outlet_is_learned_once_and_short_is_not_learned(ctest_t 
     memset(&record, 0, sizeof record);
     record.conn = kit_conn_of(1);
     kit_sock.connections[0].request_seq = 0;
-    CHECK(test, kit_deliver(KIND_REFUSED, true, &record, sizeof record));
+    CHECK(test, socket_kit_deliver(KIND_REFUSED, true, &record, sizeof record));
     CHECK_EQ_U64(test, kit_sock.connections[0].request_seq, 0);
-    CHECK(test, kit_deliver(KIND_REFUSED, false, &record, sizeof record - 1u));
+    CHECK(test, socket_kit_deliver(KIND_REFUSED, false, &record, sizeof record - 1u));
     CHECK_EQ_U64(test, kit_sock.connections[0].request_seq, 0);
-    CHECK(test, kit_deliver(KIND_REFUSED, false, &record, sizeof record));
+    CHECK(test, socket_kit_deliver(KIND_REFUSED, false, &record, sizeof record));
     learned = kit_sock.connections[0].request_seq;
     CHECK(test, learned != 0);
-    CHECK(test, kit_deliver(KIND_REFUSED, false, &record, sizeof record));
+    CHECK(test, socket_kit_deliver(KIND_REFUSED, false, &record, sizeof record));
     CHECK_EQ_U64(test, kit_sock.connections[0].request_seq, learned);
     record.conn = kit_conn_of(2);
-    CHECK(test, kit_deliver(KIND_REFUSED, false, &record, sizeof record));
+    CHECK(test, socket_kit_deliver(KIND_REFUSED, false, &record, sizeof record));
     CHECK_EQ_U64(test, kit_sock.connections[1].request_seq, 0);
 }
 

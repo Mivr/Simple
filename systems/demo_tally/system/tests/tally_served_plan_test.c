@@ -11,7 +11,7 @@ static served_bench bench;
 
 static bool build_pair(void) {
     served_bench_describe(&bench);
-    return served_bench_build(&bench, &bench.pair, EVWIRE_BENCH) == EVPLAN_OK;
+    return tally_served_bench_build(&bench, &bench.pair, EVWIRE_BENCH) == EVPLAN_OK;
 }
 
 static void t_declare_rows_own_address_matches_the_plan(ctest_t *test) {

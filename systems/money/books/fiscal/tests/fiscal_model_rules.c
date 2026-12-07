@@ -6,7 +6,7 @@
 
 enum { TEXT_CODE = 0, TEXT_LABEL = 1, FILE_MAX = 8192, RATE_LIMIT = 2500 };
 
-bool model_zero(const void *bytes, uint32_t length) {
+bool fiscal_model_zero(const void *bytes, uint32_t length) {
     const unsigned char *cursor = bytes;
     for (uint32_t index = 0; index < length; index++) {
         if (cursor[index] != 0) return false;
@@ -26,7 +26,7 @@ static bool text_fits(const char *text, uint32_t length, uint32_t least, uint32_
     for (uint32_t position = 0; position < length; position++) {
         if (!letter_fits(text[position], style, position)) return false;
     }
-    return model_zero(text + length, BOOKS_SERIAL_MAX - length);
+    return fiscal_model_zero(text + length, BOOKS_SERIAL_MAX - length);
 }
 
 static bool device_kinds_fine(const books_fiscal_device_set *device) {
@@ -41,7 +41,7 @@ static bool device_shape_fine(const books_fiscal_device_set *device) {
     if (!text_fits(device->serial, device->serial_len, 1, TEXT_CODE)) return false;
     if (!text_fits(device->memory, device->memory_len, 0, TEXT_CODE)) return false;
     if (!text_fits(device->label, device->label_len, 1, TEXT_LABEL)) return false;
-    return model_zero(device->reserved, sizeof device->reserved);
+    return fiscal_model_zero(device->reserved, sizeof device->reserved);
 }
 
 uint8_t model_device_fault(const books_fiscal_device_set *device) {
@@ -112,7 +112,7 @@ static bool device_request_in_ranges(const books_monthend_set_device *request) {
     if (!model_call_fine(&request->call) || !device_request_sizes(request)) return false;
     if (request->device > BOOKS_DEVICES_MAX || request->register_kind > 3 || request->vendor > 3) return false;
     if (request->mirror > 2 || request->given > BOOKS_DEVICE_GIVEN_ALL) return false;
-    return model_zero(request->reserved, sizeof request->reserved);
+    return fiscal_model_zero(request->reserved, sizeof request->reserved);
 }
 
 static bool report_request_names(const books_monthend_submit_fiscal_report *request) {
@@ -128,10 +128,10 @@ static bool report_request_in_ranges(const books_monthend_submit_fiscal_report *
     for (uint32_t group = 0; group < BOOKS_RATES; group++) {
         if (request->rates[group] > RATE_LIMIT) return false;
     }
-    return model_zero(request->reserved, sizeof request->reserved);
+    return fiscal_model_zero(request->reserved, sizeof request->reserved);
 }
 
-bool model_in_ranges(uint16_t kind, const unsigned char *bytes) {
+bool fiscal_model_in_ranges(uint16_t kind, const unsigned char *bytes) {
     books_monthend_set_device device;
     books_monthend_submit_fiscal_report report;
     if (kind == BOOKS_MONTHEND_SET_DEVICE) {

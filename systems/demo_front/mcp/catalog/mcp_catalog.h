@@ -59,6 +59,6 @@ enum {
     MCP_ENTRY_COUNT = 47
 };
 
-extern const ev_catalog mcp_catalog;
+extern const ev_catalog demo_mcp_catalog;
 
 #endif

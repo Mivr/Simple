@@ -71,7 +71,7 @@ static void t_the_host_comparison_is_the_lookups(ctest_t *test) {
         {view_of(long_host, CREDFILE_HOST_MAX + 1), 0},                                 {view_of(long_host, LONG_HOST), 0},
     };
     CHECK_EQ_I64(test, load_long_host_file(), SECRETS_OK);
-    CHECK_EQ_I64(test, kit_take("access_token", "Api.Example.com", "fake-token-0001"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "Api.Example.com", "fake-token-0001"), SECRETS_OK);
     for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
         CHECK(test, walks(cases[index].host, cases[index].count));
     }
@@ -85,7 +85,7 @@ static void t_a_take_or_a_load_changes_the_list(ctest_t *test) {
     static const char *const reloaded[] = {"fake-omega-6", NULL};
     CHECK_EQ_I64(test, kit_load(fixture), SECRETS_OK);
     CHECK(test, kit_walk_is("api.example.com", loaded));
-    CHECK_EQ_I64(test, kit_take("access_token", "api.example.com", "fake-token-0001"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "api.example.com", "fake-token-0001"), SECRETS_OK);
     CHECK(test, kit_walk_is("api.example.com", taken));
     CHECK_EQ_I64(test, kit_load("OMEGA=fake-omega-6\nOMEGA_HOSTS=api.example.com\n"), SECRETS_OK);
     CHECK(test, kit_walk_is("api.example.com", reloaded));
@@ -95,9 +95,9 @@ static void t_a_replaced_taken_value_is_walked_with_its_new_value(ctest_t *test)
     static const char *const replaced[] = {"fake-alpha-secret-1", "fake-beta-secret-2", "fake-token-new-0003",
                                            "fake-session-0002", NULL};
     CHECK_EQ_I64(test, kit_load(fixture), SECRETS_OK);
-    CHECK_EQ_I64(test, kit_take("access_token", "api.example.com", "fake-token-old-0001"), SECRETS_OK);
-    CHECK_EQ_I64(test, kit_take("session", "api.example.com", "fake-session-0002"), SECRETS_OK);
-    CHECK_EQ_I64(test, kit_take("access_token", "API.example.com", "fake-token-new-0003"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "api.example.com", "fake-token-old-0001"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("session", "api.example.com", "fake-session-0002"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "API.example.com", "fake-token-new-0003"), SECRETS_OK);
     CHECK(test, kit_walk_is("api.example.com", replaced));
     CHECK(test, !kit_store_holds("fake-token-old"));
 }
@@ -106,11 +106,11 @@ static void t_nothing_is_walked_after_a_forget_or_a_failed_load(ctest_t *test) {
     static const char *const none[] = {NULL};
     CHECK(test, kit_walk_is("api.example.com", none));
     CHECK_EQ_I64(test, kit_load(fixture), SECRETS_OK);
-    CHECK_EQ_I64(test, kit_take("access_token", "api.example.com", "fake-token-0001"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "api.example.com", "fake-token-0001"), SECRETS_OK);
     secrets_forget(kit_store());
     CHECK(test, kit_walk_is("api.example.com", none));
     CHECK_EQ_I64(test, kit_load(fixture), SECRETS_OK);
-    CHECK_EQ_I64(test, kit_take("access_token", "api.example.com", "fake-token-0001"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "api.example.com", "fake-token-0001"), SECRETS_OK);
     CHECK_EQ_I64(test, kit_load("ALPHA_KEY=fake-alpha-secret-1\r\n"), SECRETS_E_FILE);
     CHECK(test, kit_walk_is("api.example.com", none) && kit_store_zero());
     CHECK_EQ_I64(test, kit_load_named(kit_view("missing-file")), SECRETS_E_FILE);
@@ -135,7 +135,7 @@ static bool full_walk_holds(size_t position, const char *lead) {
     char value[VALUE_ROOM];
     size_t number = position < FULL_CONFIGURED ? position : position - FULL_CONFIGURED;
     int written = snprintf(value, sizeof value, "%s%02zu", lead, number);
-    return written > 0 && kit_is(kit_walk("full.example", (uint16_t)position), value);
+    return written > 0 && kit_is(secrets_kit_walk("full.example", (uint16_t)position), value);
 }
 
 static void t_a_host_holds_at_most_32_secrets(ctest_t *test) {
@@ -145,14 +145,14 @@ static void t_a_host_holds_at_most_32_secrets(ctest_t *test) {
         char name[VALUE_ROOM];
         (void)snprintf(name, sizeof name, "rule_%zu", slot);
         (void)snprintf(value, sizeof value, "fake-taken-%02zu", slot);
-        CHECK_EQ_I64(test, kit_take(name, "full.example", value), SECRETS_OK);
+        CHECK_EQ_I64(test, secrets_kit_take(name, "full.example", value), SECRETS_OK);
     }
-    CHECK_EQ_I64(test, kit_take("rule_9", "full.example", "fake-ninth"), SECRETS_E_FULL);
+    CHECK_EQ_I64(test, secrets_kit_take("rule_9", "full.example", "fake-ninth"), SECRETS_E_FULL);
     for (size_t position = 0; position < FULL_HELD; position++) {
         CHECK(test, full_walk_holds(position, position < FULL_CONFIGURED ? "fake-full-value-" : "fake-taken-"));
     }
     CHECK_EQ_U64(test, FULL_HELD, 32);
-    CHECK(test, kit_empty(kit_walk("full.example", FULL_HELD)));
+    CHECK(test, kit_empty(secrets_kit_walk("full.example", FULL_HELD)));
 }
 
 CTEST_SUITE("secrets_walk_change", {"the_host_comparison_is_the_lookups", t_the_host_comparison_is_the_lookups},

@@ -177,7 +177,7 @@ bool pair_open(uint8_t front, uint8_t table) {
 }
 
 static uint32_t pack(const pair_state *state) {
-    bench_http http = bench_call(7, "member@example.test", pair_bodies[state->body % PAIR_BODIES]);
+    bench_http http = mcpserve_bench_call(7, "member@example.test", pair_bodies[state->body % PAIR_BODIES]);
     http.path = pair_paths[state->path % PAIR_PATHS];
     http.verb = pair_verbs[state->verb % PAIR_VERBS];
     return bench_pack(&http, pair_room, sizeof pair_room);

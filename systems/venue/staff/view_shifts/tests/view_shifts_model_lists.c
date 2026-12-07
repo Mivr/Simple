@@ -59,10 +59,10 @@ static void event_list(vm_model *model, int32_t first, int32_t last, bool one_ni
     size_t total = shifts_events_between(&reader, &span, model->events, VIEW_SHIFTS_EVENTS_CAP);
     vm_count(model, total, "event", "events");
     vm_text(model, one_night ? " on " : " from ");
-    vm_day(model, first);
+    view_shifts_vm_day(model, first);
     if (!one_night) {
         vm_text(model, " to ");
-        vm_day(model, last);
+        view_shifts_vm_day(model, last);
     }
     blocks(model, total < VIEW_SHIFTS_EVENTS_CAP ? total : VIEW_SHIFTS_EVENTS_CAP, total);
 }
@@ -119,11 +119,11 @@ static void person_title(vm_model *model, size_t count, const person_query *quer
     vm_who(model, query->person);
     if (!query->upcoming) {
         vm_text(model, query->one_night ? " on " : " from ");
-        vm_day(model, query->first_night);
+        view_shifts_vm_day(model, query->first_night);
     }
     if (!query->upcoming && !query->one_night) {
         vm_text(model, " to ");
-        vm_day(model, query->last_night);
+        view_shifts_vm_day(model, query->last_night);
     }
     vm_text(model, ".\n");
 }

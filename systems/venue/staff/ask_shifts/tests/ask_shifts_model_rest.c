@@ -37,7 +37,7 @@ static void select_series(model_run *run, model_selection *selection) {
     if (!model_given(run, MEMBER_SERIES)) {
         series_of_event(run, selection);
     } else if (model_format(run, MEMBER_SERIES)) {
-        (void)model_uuid(model_pick_of(run, MEMBER_SERIES)->ident, selection->series);
+        (void)ask_shifts_model_uuid(model_pick_of(run, MEMBER_SERIES)->ident, selection->series);
     }
 }
 
@@ -56,7 +56,7 @@ static void list_defaults(model_run *run) {
     answered.target = selection.chosen ? STAFF_TARGET_EVENT : STAFF_TARGET_NONE;
     memcpy(answered.series, selection.series, STAFF_ID_BYTES);
     memcpy(answered.event, selection.event, STAFF_ID_BYTES);
-    model_answer(run, &answered);
+    ask_shifts_model_answer(run, &answered);
 }
 
 static bool line_fail(model_run *run, size_t index, const char *rest) {
@@ -183,7 +183,7 @@ static void unchanged(model_run *run, uint8_t position) {
     memset(&answered, 0, sizeof answered);
     answered.outcome = STAFF_OUTCOME_UNCHANGED;
     answered.position = position;
-    model_answer(run, &answered);
+    ask_shifts_model_answer(run, &answered);
 }
 
 static void position_record(const model_run *run, const model_position_args *args, staff_put_position *put) {

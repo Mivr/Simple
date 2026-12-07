@@ -140,13 +140,13 @@ static void book_on_refused(void *state, const ev_head *head, const unsigned cha
 
 static const ev_emit ask_emits[] = {
     {.kind = FRONT_ADD, .most = 1, .entry = &count_add_entry},
-    {.kind = DESK_REPLY, .most = 1, .entry = &desk_reply_entry},
+    {.kind = DESK_REPLY, .most = 1, .entry = &evreplay_desk_reply_entry},
 };
 
-static const ev_emit added_emits[] = {{.kind = DESK_REPLY, .most = 1, .entry = &desk_reply_entry}};
+static const ev_emit added_emits[] = {{.kind = DESK_REPLY, .most = 1, .entry = &evreplay_desk_reply_entry}};
 
 static const ev_handler clerk_handlers[] = {
-    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &desk_ask_entry, .handle = clerk_on_ask,
+    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &evreplay_desk_ask_entry, .handle = clerk_on_ask,
      .emits = ask_emits, .emit_count = 2},
     {.kind = FRONT_ADDED, .least = sizeof(count_added), .entry = &count_added_entry, .handle = clerk_on_added,
      .emits = added_emits, .emit_count = 1},
@@ -155,7 +155,7 @@ static const ev_handler clerk_handlers[] = {
 };
 
 static const ev_handler skewed_handlers[] = {
-    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &desk_ask_entry, .handle = clerk_on_ask,
+    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &evreplay_desk_ask_entry, .handle = clerk_on_ask,
      .emits = ask_emits, .emit_count = 2},
     {.kind = FRONT_ADDED, .least = sizeof(count_added), .entry = &count_added_entry, .handle = skewed_on_added,
      .emits = added_emits, .emit_count = 1},
@@ -164,8 +164,8 @@ static const ev_handler skewed_handlers[] = {
 };
 
 static const ev_fold book_folds[] = {
-    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &desk_ask_entry, .fold = book_on_ask},
-    {.kind = DESK_REPLY, .least = sizeof(desk_reply), .entry = &desk_reply_entry, .fold = book_on_reply},
+    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &evreplay_desk_ask_entry, .fold = book_on_ask},
+    {.kind = DESK_REPLY, .least = sizeof(desk_reply), .entry = &evreplay_desk_reply_entry, .fold = book_on_reply},
     {.kind = FRONT_ADDED, .least = sizeof(count_added), .entry = &count_added_entry, .fold = book_on_added},
     {.kind = FRONT_MARK, .least = sizeof(mark_note), .entry = &mark_note_entry, .fold = book_on_mark},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = book_on_started},
@@ -179,7 +179,7 @@ static const ev_selector book_selectors[] = {
 
 static const ev_read book_reads[] = {{.selector = "desk.book", .bytes = sizeof(desk_book)}};
 
-const ev_module desk_clerk_module = {.name = "desk.clerk", .handlers = clerk_handlers, .handler_count = 3,
+const ev_module evreplay_desk_clerk_module = {.name = "desk.clerk", .handlers = clerk_handlers, .handler_count = 3,
                                      .reads = book_reads, .read_count = 1, .selectors = book_selectors,
                                      .selector_count = 1, .state_bytes = sizeof(desk_book)};
 
