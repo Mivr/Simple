@@ -104,11 +104,11 @@ c_embed(name = "golden_budget", src = "data/golden/budget.old", symbol = "bocase
 c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "bocase_golden_empty", max_bytes = 8388608)
 c_embed(name = "golden_sweep_full_accounts", src = "data/golden/sweep_full_accounts.old", symbol = "bocase_golden_sweep_full_accounts", max_bytes = 8388608)
 c_embed(name = "golden_sweep_full_set_account", src = "data/golden/sweep_full_set_account.old", symbol = "bocase_golden_sweep_full_set_account", max_bytes = 8388608)
-c_embed(name = "golden_sweep_full_submit_statement", src = "data/golden/sweep_full_submit_statement.old", symbol = "bocase_golden_sweep_full_submit_statement", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_statement", src = "data/golden/sweep_full_statement.old", symbol = "bocase_golden_sweep_full_statement", max_bytes = 8388608)
 c_embed(name = "golden_sweep_full_submit_lines", src = "data/golden/sweep_full_submit_lines.old", symbol = "bocase_golden_sweep_full_submit_lines", max_bytes = 8388608)
 c_embed(name = "golden_sweep_full_lines", src = "data/golden/sweep_full_lines.old", symbol = "bocase_golden_sweep_full_lines", max_bytes = 8388608)
 c_embed(name = "golden_sweep_full_suggest", src = "data/golden/sweep_full_suggest.old", symbol = "bocase_golden_sweep_full_suggest", max_bytes = 8388608)
-c_embed(name = "golden_sweep_full_apply_suggestions", src = "data/golden/sweep_full_apply_suggestions.old", symbol = "bocase_golden_sweep_full_apply_suggestions", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_apply", src = "data/golden/sweep_full_apply.old", symbol = "bocase_golden_sweep_full_apply", max_bytes = 8388608)
 c_embed(name = "golden_sweep_full_match", src = "data/golden/sweep_full_match.old", symbol = "bocase_golden_sweep_full_match", max_bytes = 8388608)
 c_embed(name = "golden_sweep_full_unmatch", src = "data/golden/sweep_full_unmatch.old", symbol = "bocase_golden_sweep_full_unmatch", max_bytes = 8388608)
 c_embed(name = "golden_sweep_full_void", src = "data/golden/sweep_full_void.old", symbol = "bocase_golden_sweep_full_void", max_bytes = 8388608)
@@ -230,11 +230,11 @@ c_library(
         ":golden_empty",
         ":golden_sweep_full_accounts",
         ":golden_sweep_full_set_account",
-        ":golden_sweep_full_submit_statement",
+        ":golden_sweep_full_statement",
         ":golden_sweep_full_submit_lines",
         ":golden_sweep_full_lines",
         ":golden_sweep_full_suggest",
-        ":golden_sweep_full_apply_suggestions",
+        ":golden_sweep_full_apply",
         ":golden_sweep_full_match",
         ":golden_sweep_full_unmatch",
         ":golden_sweep_full_void",
@@ -377,16 +377,16 @@ c_test(name = "books_old_sweep_full_accounts_test", srcs = ["tests/books_old_swe
 c_test(name = "books_new_sweep_full_accounts_test", srcs = ["tests/books_new_sweep_full_accounts_test.c"], deps = [":new_check"])
 c_test(name = "books_old_sweep_full_set_account_test", srcs = ["tests/books_old_sweep_full_set_account_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_set_account_test", srcs = ["tests/books_new_sweep_full_set_account_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_full_submit_statement_test", srcs = ["tests/books_old_sweep_full_submit_statement_test.c"], deps = [":old_check"])
-c_test(name = "books_new_sweep_full_submit_statement_test", srcs = ["tests/books_new_sweep_full_submit_statement_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_full_statement_test", srcs = ["tests/books_old_sweep_full_statement_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_full_statement_test", srcs = ["tests/books_new_sweep_full_statement_test.c"], deps = [":new_check"])
 c_test(name = "books_old_sweep_full_submit_lines_test", srcs = ["tests/books_old_sweep_full_submit_lines_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_submit_lines_test", srcs = ["tests/books_new_sweep_full_submit_lines_test.c"], deps = [":new_check"])
 c_test(name = "books_old_sweep_full_lines_test", srcs = ["tests/books_old_sweep_full_lines_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_lines_test", srcs = ["tests/books_new_sweep_full_lines_test.c"], deps = [":new_check"])
 c_test(name = "books_old_sweep_full_suggest_test", srcs = ["tests/books_old_sweep_full_suggest_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_suggest_test", srcs = ["tests/books_new_sweep_full_suggest_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_full_apply_suggestions_test", srcs = ["tests/books_old_sweep_full_apply_suggestions_test.c"], deps = [":old_check"])
-c_test(name = "books_new_sweep_full_apply_suggestions_test", srcs = ["tests/books_new_sweep_full_apply_suggestions_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_full_apply_test", srcs = ["tests/books_old_sweep_full_apply_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_full_apply_test", srcs = ["tests/books_new_sweep_full_apply_test.c"], deps = [":new_check"])
 c_test(name = "books_old_sweep_full_match_test", srcs = ["tests/books_old_sweep_full_match_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_match_test", srcs = ["tests/books_new_sweep_full_match_test.c"], deps = [":new_check"])
 c_test(name = "books_old_sweep_full_unmatch_test", srcs = ["tests/books_old_sweep_full_unmatch_test.c"], deps = [":old_check"])

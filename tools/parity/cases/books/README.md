@@ -44,7 +44,7 @@ clock. Most cases build their world by calls on `empty` (accounts, statements, l
 
 ## Groups (`cases/<directory>/<name>.case`, id `<name with dashes>-<seed>`)
 
-`account`, `statement_a/b`, `lines`, `coverage`, `examples`, `args_a/b/c` (argument tables of every action, in order), `match_args`, `matching_a/b`, `suggest_a/b`,
+`account`, `statement_a/b`, `lines`, `coverage`, `examples`, `args_a/b` (argument tables of every action, in order), `match_args`, `matching_a/b`, `suggest_a/b`,
 `unmatch_a/b`, `budget`, `empty` (`notes_unreachable`, `close_refused`, `tools_and_initialize`) and the sweeps: `sweep_<seed>_a/_b` for `empty`, `typical`,
 `story`, and one group per action for `full` (each under 5 s in the sanitizer build).
 

@@ -20,11 +20,11 @@
 #include "tools/parity/cases/books/golden_empty.h"
 #include "tools/parity/cases/books/golden_sweep_full_accounts.h"
 #include "tools/parity/cases/books/golden_sweep_full_set_account.h"
-#include "tools/parity/cases/books/golden_sweep_full_submit_statement.h"
+#include "tools/parity/cases/books/golden_sweep_full_statement.h"
 #include "tools/parity/cases/books/golden_sweep_full_submit_lines.h"
 #include "tools/parity/cases/books/golden_sweep_full_lines.h"
 #include "tools/parity/cases/books/golden_sweep_full_suggest.h"
-#include "tools/parity/cases/books/golden_sweep_full_apply_suggestions.h"
+#include "tools/parity/cases/books/golden_sweep_full_apply.h"
 #include "tools/parity/cases/books/golden_sweep_full_match.h"
 #include "tools/parity/cases/books/golden_sweep_full_unmatch.h"
 #include "tools/parity/cases/books/golden_sweep_full_void.h"
@@ -61,11 +61,11 @@ static const golden_row rows[] = {
     {"empty", bocase_golden_empty, &bocase_golden_empty_len},
     {"sweep_full_accounts", bocase_golden_sweep_full_accounts, &bocase_golden_sweep_full_accounts_len},
     {"sweep_full_set_account", bocase_golden_sweep_full_set_account, &bocase_golden_sweep_full_set_account_len},
-    {"sweep_full_submit_statement", bocase_golden_sweep_full_submit_statement, &bocase_golden_sweep_full_submit_statement_len},
+    {"sweep_full_statement", bocase_golden_sweep_full_statement, &bocase_golden_sweep_full_statement_len},
     {"sweep_full_submit_lines", bocase_golden_sweep_full_submit_lines, &bocase_golden_sweep_full_submit_lines_len},
     {"sweep_full_lines", bocase_golden_sweep_full_lines, &bocase_golden_sweep_full_lines_len},
     {"sweep_full_suggest", bocase_golden_sweep_full_suggest, &bocase_golden_sweep_full_suggest_len},
-    {"sweep_full_apply_suggestions", bocase_golden_sweep_full_apply_suggestions, &bocase_golden_sweep_full_apply_suggestions_len},
+    {"sweep_full_apply", bocase_golden_sweep_full_apply, &bocase_golden_sweep_full_apply_len},
     {"sweep_full_match", bocase_golden_sweep_full_match, &bocase_golden_sweep_full_match_len},
     {"sweep_full_unmatch", bocase_golden_sweep_full_unmatch, &bocase_golden_sweep_full_unmatch_len},
     {"sweep_full_void", bocase_golden_sweep_full_void, &bocase_golden_sweep_full_void_len},
