@@ -18,4 +18,8 @@ case conformance-money-typical
 16 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
 17 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
 == conformance-money-typical dump
-=302
+=299
+-1
++money.forecast night=29385 has=0 source=2 made=1796119200 low=0 expected=130000 high=0 bar=0 door=0
++money.forecast_counts nights=1 rejected=0
+=14

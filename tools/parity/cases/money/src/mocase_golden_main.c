@@ -47,7 +47,7 @@ static bool make_base(mocase_seed seed) {
     if (mocase_seed_log(seed, &log) && golden_old_replace_log(&work.golden, (const unsigned char *)log.ptr, log.len) != GOLDEN_OLD_OK) {
         return false;
     }
-    work.golden.families = DUMP_OLD_VENUE | DUMP_OLD_NOTIFY;
+    work.golden.families = DUMP_OLD_VENUE | DUMP_OLD_NOTIFY | DUMP_OLD_MONEY;
     return golden_old_dump(&work.golden) == GOLDEN_OLD_OK;
 }
 

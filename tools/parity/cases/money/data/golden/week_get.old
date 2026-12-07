@@ -10,13 +10,13 @@ case get-final-week
 8 0 Night 2025-03-14 (Friday): final, from imported night totals (bar and door only, no tips).\nEvents: none in the calendar.\nIncome 980.00 EUR (gross, VAT included): bar 700.00, door 280.00.\nForecast: none.\n
 9 0 Night 2026-11-30 (Monday): final, from imported night totals (bar and door only, no tips).\nEvents: none in the calendar.\nIncome 980.00 EUR (gross, VAT included): bar 700.00, door 280.00.\nForecast: none.\n
 == get-final-week dump
-=330
+=670
 == get-started-week transcript
 case get-started-week
 1 0 Night 2026-12-07 (Monday): not started; it starts 2026-12-07 12:00.\nEvents: Vinyl Monday (event c7d94e21-0b6a-4f58-a3e2-91f05d8b6c4a).\nNo income recorded.\nForecast 600.00 EUR, made 2026-12-01 11:30 by import.\n
 2 0 Night 2026-12-07 (Monday): not final, receipts taken in up to 2026-12-06 12:00; the night ends 2026-12-08 12:00.\nEvents: Vinyl Monday (event c7d94e21-0b6a-4f58-a3e2-91f05d8b6c4a).\nNo income recorded.\nForecast 600.00 EUR, made 2026-12-01 11:30 by import.\nDifference to expected so far: -600.00 EUR (-100.0%).\n
 == get-started-week dump
-=330
+=670
 == get-past-week transcript
 case get-past-week
 1 0 Night 2026-12-02 (Wednesday): final, no receipts.\nEvents: none in the calendar.\nNo income recorded.\nForecast: none.\n
@@ -24,7 +24,7 @@ case get-past-week
 3 0 Night 2026-12-12 (Saturday): not started; it starts 2026-12-12 12:00.\nEvents: Afternoon Tea Dance (event 00000000-0000-4000-8000-000000000001, cancelled), (no name) (event 00000000-0000-4000-8000-000000000002), Late Room (event 00000000-0000-4000-8000-000000000003).\nNo income recorded.\nForecast 1300.00 EUR, made 2026-12-01 11:30 by import.\n
 4 0 Night 2026-12-08 (Tuesday): not final, receipts taken in up to 2026-12-06 12:00; the night ends 2026-12-09 12:00.\nEvents: One (event 00000000-0000-4000-8000-000000000011), Two (event 00000000-0000-4000-8000-000000000012, cancelled), Three (event 00000000-0000-4000-8000-000000000013), Four (event 00000000-0000-4000-8000-000000000014), Five (event 00000000-0000-4000-8000-000000000015), Six (event 00000000-0000-4000-8000-000000000016).\nIncome so far 10.00 EUR (gross, VAT included; tips not included): bar 0.00, door 10.00, other 0.00.\nPaid 10.00 EUR: cash 10.00, card 0.00, other 0.00; this includes tips 0.00.\nTips 0.00 EUR: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\nReceipts 1, refunds 0, voided 0.\nForecast: none.\n
 == get-past-week dump
-=330
+=670
 == get-text-week transcript
 case get-text-week
 1 0 Night 2026-11-20 (Friday): final.\nEvents: none in the calendar.\nIncome -15.05 EUR (gross, VAT included; tips not included): bar -15.05, door 0.00, other 0.00.\nPaid -15.05 EUR: cash -15.05, card 0.00, other 0.00; this includes tips 0.00.\nTips 0.00 EUR: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\nReceipts 1, refunds 1, voided 0.\nForecast 100.00 EUR, made 2026-11-10 09:05 by hand.\nDifference to expected: -115.05 EUR (-115.1%).\n
@@ -38,4 +38,4 @@ case get-text-week
 9 0 1 night from 2026-11-27 to 2026-11-27 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n2026-11-27 Fri | final | income 42.00 = bar 42.00 + door 0.00 + other 0.00 | cash 42.00, card 0.00, other 0.00 | tips 0.00 | receipts 1, voided 0 | forecast 0.00, diff +42.00 (n/a) | no events\nTotals over 1 night: income 42.00 = bar 42.00 + door 0.00 + other 0.00 | cash 42.00, card 0.00, other 0.00 | tips 0.00 | receipts 1, voided 0 | forecast 0.00 vs income 42.00, diff +42.00 (n/a) over 1 night with a forecast.\nTips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n
 10 0 Night 2027-07-10 (Saturday): not started; it starts 2027-07-10 12:00.\nEvents: none in the calendar.\nNo income recorded.\nForecast 500.00 EUR, made 2027-07-06 13:00 by import.\n
 == get-text-week dump
-=330
+=670

@@ -4,6 +4,7 @@
 #include "apps/club/app/club_app.h"
 #include "lib/io/posix_fs/posix_fs.h"
 #include "tools/dump/new/dump_new.h"
+#include "tools/dump/new/money/dump_money.h"
 
 enum { EXIT_FAILED = 1, EXIT_USAGE = 2, DIRECTORY_MODE = 0700, KEY_ROOM = 64, REPLAY_BYTES = 9437184 };
 
@@ -65,7 +66,8 @@ static dump_new_config settings(const char *name) {
     config.window_bytes = club_host.window_bytes;
     config.sink = (dump_new_sink){NULL, print_line};
     config.work = &work;
-    config.families = DUMP_NEW_VENUE | DUMP_NEW_NOTIFY;
+    config.families = DUMP_NEW_VENUE | DUMP_NEW_NOTIFY | DUMP_NEW_MONEY;
+    config.money = dump_money_print;
     return config;
 }
 

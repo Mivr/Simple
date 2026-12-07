@@ -18,7 +18,7 @@ case args-get-week
 16 1 event_id: not a UUID.\n
 17 1 event_id: not a UUID.\n
 == args-get-week dump
-=330
+=670
 == args-list-week transcript
 case args-list-week
 1 1 from_date: required.\n
@@ -38,7 +38,7 @@ case args-list-week
 15 1 offset: give a whole number from 0 to 62.\n
 16 1 offset: give a whole number from 0 to 62.\n
 == args-list-week dump
-=330
+=670
 == args-set-week transcript
 case args-set-week
 1 1 date: required.\n
@@ -49,7 +49,7 @@ case args-set-week
 6 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
 7 0 Night 2026-12-20 (Sunday): not started; it starts 2026-12-20 12:00.\nEvents: none in the calendar.\nNo income recorded.\nForecast: none.\n
 == args-set-week dump
-=330
+=670
 == args-all-week transcript
 case args-all-week
 1 1 unknown argument: extra.\n
@@ -69,4 +69,9 @@ case args-all-week
 15 0 1 night from 2026-12-04 to 2026-12-04 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n2026-12-04 Fri | final | income 1320.50 = bar 1010.50 + door 310.00 + other 0.00 | cash 400.00, card 958.10, other 0.00 | tips 37.60 | receipts 118, voided 2 | forecast 1200.00, diff +120.50 (+10.0%) | events: Friday Session\nTotals over 1 night: income 1320.50 = bar 1010.50 + door 310.00 + other 0.00 | cash 400.00, card 958.10, other 0.00 | tips 37.60 | receipts 118, voided 2 | forecast 1200.00 vs income 1320.50, diff +120.50 (+10.0%) over 1 night with a forecast.\nTips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n
 16 0 Set.\nForecast for night 2026-12-21 (Monday): 100.00 EUR, made 2026-12-06 13:00 by hand, gross (VAT included).\n
 == args-all-week dump
-=330
+=654
++money.forecast night=20808 has=0 source=2 made=1796554800 low=0 expected=10000 high=0 bar=0 door=0
+=1
+-1
++money.forecast_counts nights=14 rejected=0
+=14

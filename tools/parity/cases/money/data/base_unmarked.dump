@@ -324,6 +324,346 @@ notify.record id=15 kind=1539 state=1 raised=1796097600 done=0 amount=0 night=20
 notify.record id=16 kind=1539 state=1 raised=1796097600 done=0 amount=0 night=20794 done_by=0 subject=3a510000000000000000000000000000 title="Staffing 2026-12-07" note=""
 notify.record id=17 kind=1539 state=1 raised=1796097600 done=0 amount=0 night=20795 done_by=0 subject=3b510000000000000000000000000000 title="Staffing 2026-12-08" note=""
 notify.counts records=17 open=17 rejected=0 ignored=0
+money.sales_night night=20161 source=2 totals_dropped=0 receipts=0 refunds=0 voided=0 open=0 refused=0 bar=70000 door=28000 other_register=0 cash=0 card=0 other_payment=0 tip=0 open_cents=0
+money.sales_night night=20777 source=1 totals_dropped=0 receipts=1 refunds=1 voided=0 open=0 refused=0 bar=-1505 door=0 other_register=0 cash=-1505 card=0 other_payment=0 tip=0 open_cents=0
+money.sales_split night=20777 register=1 part=0 cash=-1505 card=0 other=0 tip=0 refund=2505
+money.sales_hour night=20777 register=1 hour=6 receipts=1 cents=-1505
+money.sales_night night=20778 source=1 totals_dropped=0 receipts=3 refunds=0 voided=0 open=0 refused=0 bar=0 door=30000000 other_register=0 cash=0 card=30000000 other_payment=0 tip=0 open_cents=0
+money.sales_split night=20778 register=0 part=0 cash=0 card=30000000 other=0 tip=0 refund=0
+money.sales_hour night=20778 register=0 hour=6 receipts=3 cents=30000000
+money.sales_night night=20779 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=2001 door=0 other_register=0 cash=2001 card=0 other_payment=0 tip=0 open_cents=0
+money.sales_split night=20779 register=1 part=0 cash=2001 card=0 other=0 tip=0 refund=0
+money.sales_hour night=20779 register=1 hour=6 receipts=1 cents=2001
+money.sales_night night=20780 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=1999 door=0 other_register=0 cash=1999 card=0 other_payment=0 tip=0 open_cents=0
+money.sales_split night=20780 register=1 part=0 cash=1999 card=0 other=0 tip=0 refund=0
+money.sales_hour night=20780 register=1 hour=6 receipts=1 cents=1999
+money.sales_night night=20781 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=2000 door=0 other_register=0 cash=2000 card=0 other_payment=0 tip=0 open_cents=0
+money.sales_split night=20781 register=1 part=0 cash=2000 card=0 other=0 tip=0 refund=0
+money.sales_hour night=20781 register=1 hour=6 receipts=1 cents=2000
+money.sales_night night=20782 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=2003 door=0 other_register=0 cash=2003 card=0 other_payment=0 tip=0 open_cents=0
+money.sales_split night=20782 register=1 part=0 cash=2003 card=0 other=0 tip=0 refund=0
+money.sales_hour night=20782 register=1 hour=6 receipts=1 cents=2003
+money.sales_night night=20784 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=4200 door=0 other_register=0 cash=4200 card=0 other_payment=0 tip=0 open_cents=0
+money.sales_split night=20784 register=1 part=0 cash=4200 card=0 other=0 tip=0 refund=0
+money.sales_hour night=20784 register=1 hour=6 receipts=1 cents=4200
+money.sales_night night=20787 source=2 totals_dropped=0 receipts=0 refunds=0 voided=0 open=0 refused=0 bar=70000 door=28000 other_register=0 cash=0 card=0 other_payment=0 tip=0 open_cents=0
+money.sales_night night=20788 source=1 totals_dropped=0 receipts=2 refunds=0 voided=0 open=0 refused=0 bar=0 door=2000 other_register=0 cash=2000 card=0 other_payment=0 tip=0 open_cents=0
+money.sales_split night=20788 register=0 part=0 cash=2000 card=0 other=0 tip=0 refund=0
+money.sales_hour night=20788 register=0 hour=6 receipts=2 cents=2000
+money.sales_night night=20790 source=1 totals_dropped=1 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=0 door=0 other_register=2500 cash=0 card=0 other_payment=2500 tip=0 open_cents=0
+money.sales_night night=20791 source=1 totals_dropped=0 receipts=118 refunds=0 voided=2 open=0 refused=0 bar=101050 door=31000 other_register=0 cash=40000 card=95810 other_payment=0 tip=3760 open_cents=0
+money.sales_split night=20791 register=0 part=0 cash=31000 card=0 other=0 tip=0 refund=0
+money.sales_hour night=20791 register=0 hour=6 receipts=31 cents=31000
+money.sales_split night=20791 register=1 part=0 cash=9000 card=95810 other=0 tip=3760 refund=0
+money.sales_hour night=20791 register=1 hour=6 receipts=87 cents=101050
+money.sales_night night=20792 source=1 totals_dropped=0 receipts=131 refunds=0 voided=3 open=2 refused=0 bar=118040 door=34000 other_register=0 cash=41000 card=115320 other_payment=0 tip=4280 open_cents=1850
+money.sales_split night=20792 register=0 part=0 cash=34000 card=0 other=0 tip=0 refund=0
+money.sales_hour night=20792 register=0 hour=6 receipts=20 cents=34000
+money.sales_split night=20792 register=1 part=0 cash=7000 card=115320 other=0 tip=4280 refund=0
+money.sales_hour night=20792 register=1 hour=6 receipts=111 cents=118040
+money.sales_night night=20793 source=1 totals_dropped=0 receipts=2 refunds=0 voided=0 open=0 refused=0 bar=0 door=2000 other_register=0 cash=2000 card=0 other_payment=0 tip=0 open_cents=0
+money.sales_split night=20793 register=0 part=0 cash=2000 card=0 other=0 tip=0 refund=0
+money.sales_hour night=20793 register=0 hour=6 receipts=2 cents=2000
+money.sales_night night=20795 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=0 door=1000 other_register=0 cash=1000 card=0 other_payment=0 tip=0 open_cents=0
+money.sales_split night=20795 register=0 part=0 cash=1000 card=0 other=0 tip=0 refund=0
+money.sales_hour night=20795 register=0 hour=6 receipts=1 cents=1000
+money.sales_receipt receipt=1000 night=20791 complete=1796401000 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1001 night=20791 complete=1796401001 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1002 night=20791 complete=1796401002 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1003 night=20791 complete=1796401003 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1004 night=20791 complete=1796401004 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1005 night=20791 complete=1796401005 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1006 night=20791 complete=1796401006 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1007 night=20791 complete=1796401007 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1008 night=20791 complete=1796401008 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1009 night=20791 complete=1796401009 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1010 night=20791 complete=1796401010 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1011 night=20791 complete=1796401011 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1012 night=20791 complete=1796401012 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1013 night=20791 complete=1796401013 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1014 night=20791 complete=1796401014 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1015 night=20791 complete=1796401015 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1016 night=20791 complete=1796401016 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1017 night=20791 complete=1796401017 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1018 night=20791 complete=1796401018 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1019 night=20791 complete=1796401019 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1020 night=20791 complete=1796401020 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1021 night=20791 complete=1796401021 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1022 night=20791 complete=1796401022 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1023 night=20791 complete=1796401023 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1024 night=20791 complete=1796401024 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1025 night=20791 complete=1796401025 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1026 night=20791 complete=1796401026 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1027 night=20791 complete=1796401027 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1028 night=20791 complete=1796401028 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1029 night=20791 complete=1796401029 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1030 night=20791 complete=1796401030 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=1100 night=20791 complete=1796401100 cash=9000 card=0 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1200 night=20791 complete=1796401200 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1201 night=20791 complete=1796401201 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1202 night=20791 complete=1796401202 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1203 night=20791 complete=1796401203 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1204 night=20791 complete=1796401204 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1205 night=20791 complete=1796401205 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1206 night=20791 complete=1796401206 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1207 night=20791 complete=1796401207 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1208 night=20791 complete=1796401208 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1209 night=20791 complete=1796401209 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1210 night=20791 complete=1796401210 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1211 night=20791 complete=1796401211 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1212 night=20791 complete=1796401212 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1213 night=20791 complete=1796401213 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1214 night=20791 complete=1796401214 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1215 night=20791 complete=1796401215 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1216 night=20791 complete=1796401216 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1217 night=20791 complete=1796401217 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1218 night=20791 complete=1796401218 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1219 night=20791 complete=1796401219 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1220 night=20791 complete=1796401220 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1221 night=20791 complete=1796401221 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1222 night=20791 complete=1796401222 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1223 night=20791 complete=1796401223 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1224 night=20791 complete=1796401224 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1225 night=20791 complete=1796401225 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1226 night=20791 complete=1796401226 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1227 night=20791 complete=1796401227 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1228 night=20791 complete=1796401228 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1229 night=20791 complete=1796401229 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1230 night=20791 complete=1796401230 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1231 night=20791 complete=1796401231 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1232 night=20791 complete=1796401232 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1233 night=20791 complete=1796401233 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1234 night=20791 complete=1796401234 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1235 night=20791 complete=1796401235 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1236 night=20791 complete=1796401236 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1237 night=20791 complete=1796401237 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1238 night=20791 complete=1796401238 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1239 night=20791 complete=1796401239 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1240 night=20791 complete=1796401240 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1241 night=20791 complete=1796401241 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1242 night=20791 complete=1796401242 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1243 night=20791 complete=1796401243 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1244 night=20791 complete=1796401244 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1245 night=20791 complete=1796401245 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1246 night=20791 complete=1796401246 cash=0 card=1114 other=0 tip=80 register=2 status=2 kind=1
+money.sales_receipt receipt=1300 night=20791 complete=1796401300 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1301 night=20791 complete=1796401301 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1302 night=20791 complete=1796401302 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1303 night=20791 complete=1796401303 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1304 night=20791 complete=1796401304 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1305 night=20791 complete=1796401305 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1306 night=20791 complete=1796401306 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1307 night=20791 complete=1796401307 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1308 night=20791 complete=1796401308 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1309 night=20791 complete=1796401309 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1310 night=20791 complete=1796401310 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1311 night=20791 complete=1796401311 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1312 night=20791 complete=1796401312 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1313 night=20791 complete=1796401313 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1314 night=20791 complete=1796401314 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1315 night=20791 complete=1796401315 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1316 night=20791 complete=1796401316 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1317 night=20791 complete=1796401317 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1318 night=20791 complete=1796401318 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1319 night=20791 complete=1796401319 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1320 night=20791 complete=1796401320 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1321 night=20791 complete=1796401321 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1322 night=20791 complete=1796401322 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1323 night=20791 complete=1796401323 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1324 night=20791 complete=1796401324 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1325 night=20791 complete=1796401325 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1326 night=20791 complete=1796401326 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1327 night=20791 complete=1796401327 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1328 night=20791 complete=1796401328 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1329 night=20791 complete=1796401329 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1330 night=20791 complete=1796401330 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1331 night=20791 complete=1796401331 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1332 night=20791 complete=1796401332 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1333 night=20791 complete=1796401333 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1334 night=20791 complete=1796401334 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1335 night=20791 complete=1796401335 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1336 night=20791 complete=1796401336 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1337 night=20791 complete=1796401337 cash=0 card=1114 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1400 night=20791 complete=1796401400 cash=0 card=1120 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=1500 night=20791 complete=0 cash=0 card=0 other=0 tip=0 register=2 status=3 kind=1
+money.sales_receipt receipt=1501 night=20791 complete=0 cash=0 card=0 other=0 tip=0 register=2 status=3 kind=1
+money.sales_receipt receipt=2000 night=20792 complete=1796488400 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2001 night=20792 complete=1796488401 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2002 night=20792 complete=1796488402 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2003 night=20792 complete=1796488403 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2004 night=20792 complete=1796488404 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2005 night=20792 complete=1796488405 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2006 night=20792 complete=1796488406 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2007 night=20792 complete=1796488407 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2008 night=20792 complete=1796488408 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2009 night=20792 complete=1796488409 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2010 night=20792 complete=1796488410 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2011 night=20792 complete=1796488411 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2012 night=20792 complete=1796488412 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2013 night=20792 complete=1796488413 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2014 night=20792 complete=1796488414 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2015 night=20792 complete=1796488415 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2016 night=20792 complete=1796488416 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2017 night=20792 complete=1796488417 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2018 night=20792 complete=1796488418 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2019 night=20792 complete=1796488419 cash=1700 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=2100 night=20792 complete=1796488500 cash=7000 card=0 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=2200 night=20792 complete=1796488600 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2201 night=20792 complete=1796488601 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2202 night=20792 complete=1796488602 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2203 night=20792 complete=1796488603 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2204 night=20792 complete=1796488604 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2205 night=20792 complete=1796488605 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2206 night=20792 complete=1796488606 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2207 night=20792 complete=1796488607 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2208 night=20792 complete=1796488608 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2209 night=20792 complete=1796488609 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2210 night=20792 complete=1796488610 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2211 night=20792 complete=1796488611 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2212 night=20792 complete=1796488612 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2213 night=20792 complete=1796488613 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2214 night=20792 complete=1796488614 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2215 night=20792 complete=1796488615 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2216 night=20792 complete=1796488616 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2217 night=20792 complete=1796488617 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2218 night=20792 complete=1796488618 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2219 night=20792 complete=1796488619 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2220 night=20792 complete=1796488620 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2221 night=20792 complete=1796488621 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2222 night=20792 complete=1796488622 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2223 night=20792 complete=1796488623 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2224 night=20792 complete=1796488624 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2225 night=20792 complete=1796488625 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2226 night=20792 complete=1796488626 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2227 night=20792 complete=1796488627 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2228 night=20792 complete=1796488628 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2229 night=20792 complete=1796488629 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2230 night=20792 complete=1796488630 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2231 night=20792 complete=1796488631 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2232 night=20792 complete=1796488632 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2233 night=20792 complete=1796488633 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2234 night=20792 complete=1796488634 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2235 night=20792 complete=1796488635 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2236 night=20792 complete=1796488636 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2237 night=20792 complete=1796488637 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2238 night=20792 complete=1796488638 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2239 night=20792 complete=1796488639 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2240 night=20792 complete=1796488640 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2241 night=20792 complete=1796488641 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2242 night=20792 complete=1796488642 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2243 night=20792 complete=1796488643 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2244 night=20792 complete=1796488644 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2245 night=20792 complete=1796488645 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2246 night=20792 complete=1796488646 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2247 night=20792 complete=1796488647 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2248 night=20792 complete=1796488648 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2249 night=20792 complete=1796488649 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2250 night=20792 complete=1796488650 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2251 night=20792 complete=1796488651 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2252 night=20792 complete=1796488652 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2253 night=20792 complete=1796488653 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2254 night=20792 complete=1796488654 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2255 night=20792 complete=1796488655 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2256 night=20792 complete=1796488656 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2257 night=20792 complete=1796488657 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2258 night=20792 complete=1796488658 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2259 night=20792 complete=1796488659 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2260 night=20792 complete=1796488660 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2261 night=20792 complete=1796488661 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2262 night=20792 complete=1796488662 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2263 night=20792 complete=1796488663 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2264 night=20792 complete=1796488664 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2265 night=20792 complete=1796488665 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2266 night=20792 complete=1796488666 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2267 night=20792 complete=1796488667 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2268 night=20792 complete=1796488668 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2269 night=20792 complete=1796488669 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2270 night=20792 complete=1796488670 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2271 night=20792 complete=1796488671 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2272 night=20792 complete=1796488672 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2273 night=20792 complete=1796488673 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2274 night=20792 complete=1796488674 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2275 night=20792 complete=1796488675 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2276 night=20792 complete=1796488676 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2277 night=20792 complete=1796488677 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2278 night=20792 complete=1796488678 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2279 night=20792 complete=1796488679 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2280 night=20792 complete=1796488680 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2281 night=20792 complete=1796488681 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2282 night=20792 complete=1796488682 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2283 night=20792 complete=1796488683 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2284 night=20792 complete=1796488684 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2285 night=20792 complete=1796488685 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2286 night=20792 complete=1796488686 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2287 night=20792 complete=1796488687 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2288 night=20792 complete=1796488688 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2289 night=20792 complete=1796488689 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2290 night=20792 complete=1796488690 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2291 night=20792 complete=1796488691 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2292 night=20792 complete=1796488692 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2293 night=20792 complete=1796488693 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2294 night=20792 complete=1796488694 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2295 night=20792 complete=1796488695 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2296 night=20792 complete=1796488696 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2297 night=20792 complete=1796488697 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2298 night=20792 complete=1796488698 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2299 night=20792 complete=1796488699 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2300 night=20792 complete=1796488700 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2301 night=20792 complete=1796488701 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2302 night=20792 complete=1796488702 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2303 night=20792 complete=1796488703 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2304 night=20792 complete=1796488704 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2305 night=20792 complete=1796488705 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2306 night=20792 complete=1796488706 cash=0 card=1048 other=0 tip=40 register=2 status=2 kind=1
+money.sales_receipt receipt=2400 night=20792 complete=1796488800 cash=0 card=1061 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=2401 night=20792 complete=1796488801 cash=0 card=1061 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=2500 night=20792 complete=1796488900 cash=0 card=1062 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=2600 night=20792 complete=0 cash=0 card=0 other=0 tip=0 register=2 status=3 kind=1
+money.sales_receipt receipt=2601 night=20792 complete=0 cash=0 card=0 other=0 tip=0 register=2 status=3 kind=1
+money.sales_receipt receipt=2602 night=20792 complete=0 cash=0 card=0 other=0 tip=0 register=2 status=3 kind=1
+money.sales_receipt receipt=2700 night=20792 complete=0 cash=0 card=1000 other=0 tip=0 register=2 status=1 kind=1
+money.sales_receipt receipt=2701 night=20792 complete=0 cash=0 card=850 other=0 tip=0 register=2 status=1 kind=1
+money.sales_receipt receipt=3000 night=20790 complete=1796316600 cash=0 card=0 other=2500 tip=0 register=3 status=2 kind=1
+money.sales_receipt receipt=3100 night=20788 complete=1796143900 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=3101 night=20788 complete=1796143901 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=3200 night=20793 complete=1796576000 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=3201 night=20793 complete=1796576001 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=3300 night=20795 complete=1796748900 cash=1000 card=0 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=4100 night=20777 complete=1795190900 cash=1000 card=0 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=4101 night=20777 complete=1795190901 cash=2505 card=0 other=0 tip=0 register=2 status=2 kind=2
+money.sales_receipt receipt=4200 night=20778 complete=1795277400 cash=0 card=10000000 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=4201 night=20778 complete=1795277401 cash=0 card=10000000 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=4202 night=20778 complete=1795277402 cash=0 card=10000000 other=0 tip=0 register=1 status=2 kind=1
+money.sales_receipt receipt=4300 night=20779 complete=1795363900 cash=2001 card=0 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=4400 night=20780 complete=1795450400 cash=1999 card=0 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=4500 night=20781 complete=1795536900 cash=2000 card=0 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=4600 night=20782 complete=1795623400 cash=2003 card=0 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=4700 night=20784 complete=1795796300 cash=4200 card=0 other=0 tip=0 register=2 status=2 kind=1
+money.sales_counts nights=15 kept=272 taken_up_to=0 frozen_up_to=0 rejected=0
+money.forecast night=20777 has=0 source=2 made=1794294300 low=0 expected=10000 high=0 bar=0 door=0
+money.forecast night=20778 has=0 source=1 made=1794294300 low=0 expected=100000000 high=0 bar=0 door=0
+money.forecast night=20779 has=0 source=1 made=1794294300 low=0 expected=2000 high=0 bar=0 door=0
+money.forecast night=20780 has=0 source=1 made=1794294300 low=0 expected=2000 high=0 bar=0 door=0
+money.forecast night=20781 has=0 source=1 made=1794294300 low=0 expected=2000 high=0 bar=0 door=0
+money.forecast night=20782 has=0 source=1 made=1794294300 low=0 expected=2000 high=0 bar=0 door=0
+money.forecast night=20783 has=0 source=1 made=1794294300 low=0 expected=2000 high=0 bar=0 door=0
+money.forecast night=20784 has=15 source=1 made=1794294300 low=0 expected=0 high=0 bar=0 door=0
+money.forecast night=20791 has=0 source=1 made=1796117400 low=0 expected=120000 high=0 bar=0 door=0
+money.forecast night=20792 has=15 source=1 made=1796117400 low=110000 expected=140000 high=170000 bar=105000 door=35000
+money.forecast night=20794 has=0 source=1 made=1796117400 low=0 expected=60000 high=0 bar=0 door=0
+money.forecast night=20799 has=0 source=1 made=1796117400 low=0 expected=130000 high=0 bar=0 door=0
+money.forecast night=21009 has=0 source=1 made=1814868000 low=0 expected=50000 high=0 bar=0 door=0
+money.forecast_counts nights=13 rejected=0
+cash.counts entries=0 counts=0 voids=0 rejected=0 texts_refused=0
+pos.counts items=0 groups=0 changes=0 rejected=0 unapplied=0 next_key=0 next_change=0 category_next_key=0 category_next_change=0 category_changes=0
+bank.card_counts nights=0 kept=0 taken_up_to=0 newest=0 frozen_up_to=0 rejected=0
+bank.wallet_counts wallets=0 payees=0 txns=0 newest_txn=0 rejected=0
+bank.request_counts requests=0 rejected=0 refused=0
+invoices.counts records=0 ibans=0 rejected=0 texts_refused=0
+books.bank_counts accounts=0 statements=0 lines=0 rejected=0 refused=0
+books.recon_counts matches=0 members=0 rejected=0 refused=0 months=0
+books.fiscal_counts devices=0 reports=0 rejected=0
+monthend.counts months=0 marks=0 classes=0 rejected=0
 sync.icash initial=1
 sync.d1 initial=1
 sync.access initial=1

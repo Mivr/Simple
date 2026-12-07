@@ -22,7 +22,7 @@ static int fail(const char *what, int code) {
 }
 
 static int dump_directory(void) {
-    dump_old_families(&writer, DUMP_OLD_VENUE | DUMP_OLD_NOTIFY);
+    dump_old_families(&writer, DUMP_OLD_VENUE | DUMP_OLD_NOTIFY | DUMP_OLD_MONEY);
     dump_old_config config = {&hub, memory, sizeof memory, posix_fs_port(&directory), {NULL, print_line}, &writer};
     dump_old_report report;
     int code = dump_old_run(&config, &report) == DUMP_OLD_OK ? 0 : fail("the old log could not be dumped", EXIT_FAILED);

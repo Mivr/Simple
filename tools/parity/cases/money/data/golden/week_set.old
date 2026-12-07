@@ -8,7 +8,13 @@ case set-first-and-replace-week
 6 0 Night 2026-12-09 (Wednesday): not started; it starts 2026-12-09 12:00.\nEvents: none in the calendar.\nNo income recorded.\nForecast 1500.50 EUR, made 2026-12-02 18:03 by hand.\n
 7 0 Set.\nForecast for night 2026-12-10 (Thursday): 900.00 EUR, made 2026-12-02 18:03 by hand, gross (VAT included).\n
 == set-first-and-replace-week dump
-=330
+=653
++money.forecast night=20796 has=0 source=2 made=1796227391 low=0 expected=150050 high=0 bar=0 door=0
++money.forecast night=20797 has=0 source=2 made=1796227391 low=0 expected=90000 high=0 bar=0 door=0
+=2
+-1
++money.forecast_counts nights=15 rejected=0
+=14
 == set-import-and-refusal-week transcript
 case set-import-and-refusal-week
 1 0 Set; it replaces the forecast made 2026-12-01 11:30 by import (expected 1300.00 EUR).\nForecast for night 2026-12-12 (Saturday): 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
@@ -18,7 +24,18 @@ case set-import-and-refusal-week
 5 1 Refused: the stored forecast of 2026-12-12 was made later (2026-12-02 16:03) than this call; nothing changed.\nForecast for night 2026-12-12 (Saturday): 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
 6 0 Night 2026-12-12 (Saturday): not started; it starts 2026-12-12 12:00.\nEvents: Afternoon Tea Dance (event 00000000-0000-4000-8000-000000000001, cancelled), (no name) (event 00000000-0000-4000-8000-000000000002), Late Room (event 00000000-0000-4000-8000-000000000003).\nNo income recorded.\nForecast 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand.\n
 == set-import-and-refusal-week dump
-=330
+=650
+-1
++money.forecast night=20791 has=0 source=2 made=1796220191 low=0 expected=120000 high=0 bar=0 door=0
+-1
++money.forecast night=20792 has=15 source=2 made=1796220191 low=110000 expected=140000 high=170000 bar=105000 door=35000
+=1
+-1
++money.forecast night=20799 has=13 source=2 made=1796220191 low=120000 expected=145000 high=0 bar=110000 door=35000
+=1
+-1
++money.forecast_counts nights=13 rejected=1
+=14
 == set-amounts-week transcript
 case set-amounts-week
 1 0 Set.\nForecast for night 2026-12-13 (Sunday): 1450.00 EUR, made 2026-12-02 16:03 by hand, gross (VAT included).\n
@@ -42,4 +59,16 @@ case set-amounts-week
 19 0 Set.\nForecast for night 2026-12-20 (Sunday): 100.00 EUR (bar 60.00, door 40.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
 20 0 Night 2026-12-20 (Sunday): not started; it starts 2026-12-20 12:00.\nEvents: none in the calendar.\nNo income recorded.\nForecast 100.00 EUR (bar 60.00, door 40.00), made 2026-12-02 16:03 by hand.\n
 == set-amounts-week dump
-=330
+=654
++money.forecast night=20800 has=0 source=2 made=1796220191 low=0 expected=145000 high=0 bar=0 door=0
++money.forecast night=20801 has=0 source=2 made=1796220191 low=0 expected=145050 high=0 bar=0 door=0
++money.forecast night=20802 has=0 source=2 made=1796220191 low=0 expected=145050 high=0 bar=0 door=0
++money.forecast night=20803 has=0 source=2 made=1796220191 low=0 expected=7 high=0 bar=0 door=0
++money.forecast night=20804 has=0 source=2 made=1796220191 low=0 expected=0 high=0 bar=0 door=0
++money.forecast night=20805 has=0 source=2 made=1796220191 low=0 expected=100000000 high=0 bar=0 door=0
++money.forecast night=20806 has=2 source=2 made=1796220191 low=0 expected=100000000 high=100000000 bar=0 door=0
++money.forecast night=20807 has=12 source=2 made=1796220191 low=0 expected=10000 high=0 bar=6000 door=4000
+=1
+-1
++money.forecast_counts nights=21 rejected=0
+=14

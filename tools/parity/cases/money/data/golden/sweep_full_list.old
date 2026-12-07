@@ -37,4 +37,4 @@ case sweep-money-list-full-list
 35 0 0 nights from 2026-01-05 to 2026-01-05 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n
 36 1 offset: give a whole number from 0 to 62.\n
 == sweep-money-list-full-list dump
-=2161
+=2173

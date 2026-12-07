@@ -606,6 +606,328 @@ shifts.counts events=0 series=0 notes=0 rejected=0 unapplied=0
 contracts.counts contracts=0 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
 notify.record id=1 kind=4099 state=1 raised=1750000000 done=0 amount=0 night=0 done_by=0 subject=f14e0000000000000000000000000000 title="Unmatched money 2025-05" note=""
 notify.counts records=1 open=1 rejected=0 ignored=0
+money.sales_night night=20819 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20819 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20819 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20820 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20820 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20820 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20821 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20821 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20821 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20822 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20822 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20822 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20823 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20823 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20823 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20824 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20824 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20824 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20825 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20825 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20825 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20826 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20826 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20826 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20827 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20827 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20827 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20828 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20828 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20828 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20829 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20829 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20829 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20830 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20830 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20830 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20831 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20831 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20831 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20832 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20832 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20832 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20833 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20833 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20833 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20834 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20834 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20834 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20835 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20835 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20835 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20836 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20836 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20836 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20837 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20837 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20837 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20838 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20838 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20838 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20839 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20839 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20839 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20840 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20840 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20840 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20841 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20841 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20841 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20842 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20842 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20842 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20843 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20843 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20843 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20844 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20844 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20844 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20845 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20845 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20845 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20846 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20846 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20846 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20847 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20847 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20847 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20848 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20848 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20848 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20849 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20849 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20849 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20850 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20850 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20850 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20851 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20851 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20851 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20852 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20852 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20852 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20853 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20853 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20853 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20854 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20854 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20854 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20855 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20855 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20855 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20856 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20856 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20856 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20857 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20857 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20857 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20858 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20858 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20858 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20859 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20859 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20859 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20860 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20860 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20860 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20861 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20861 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20861 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20862 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20862 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20862 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20863 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20863 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20863 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20864 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20864 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20864 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20865 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20865 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20865 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20866 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20866 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20866 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20867 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20867 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20867 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20868 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20868 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20868 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20869 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20869 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20869 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20870 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20870 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20870 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20871 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20871 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20871 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20872 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20872 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20872 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20873 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20873 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20873 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20874 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20874 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20874 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20875 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20875 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20875 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20876 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20876 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20876 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20877 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20877 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20877 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20878 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20878 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20878 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20879 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20879 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20879 register=1 hour=6 receipts=1 cents=6990
+money.sales_night night=20880 source=1 totals_dropped=0 receipts=1 refunds=0 voided=0 open=0 refused=0 bar=6990 door=0 other_register=0 cash=1234 card=5678 other_payment=90 tip=12 open_cents=0
+money.sales_split night=20880 register=1 part=0 cash=1234 card=5678 other=90 tip=12 refund=0
+money.sales_hour night=20880 register=1 hour=6 receipts=1 cents=6990
+money.sales_receipt receipt=1 night=20819 complete=1798819201 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=11 night=20820 complete=1798905611 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=21 night=20821 complete=1798992021 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=31 night=20822 complete=1799078431 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=41 night=20823 complete=1799164841 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=51 night=20824 complete=1799251251 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=61 night=20825 complete=1799337661 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=71 night=20826 complete=1799424071 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=81 night=20827 complete=1799510481 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=91 night=20828 complete=1799596891 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=101 night=20829 complete=1799683301 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=111 night=20830 complete=1799769711 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=121 night=20831 complete=1799856121 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=131 night=20832 complete=1799942531 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=141 night=20833 complete=1800028941 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=151 night=20834 complete=1800115351 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=161 night=20835 complete=1800201761 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=171 night=20836 complete=1800288171 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=181 night=20837 complete=1800374581 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=191 night=20838 complete=1800460991 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=201 night=20839 complete=1800547401 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=211 night=20840 complete=1800633811 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=221 night=20841 complete=1800720221 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=231 night=20842 complete=1800806631 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=241 night=20843 complete=1800893041 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=251 night=20844 complete=1800979451 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=261 night=20845 complete=1801065861 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=271 night=20846 complete=1801152271 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=281 night=20847 complete=1801238681 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=291 night=20848 complete=1801325091 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=301 night=20849 complete=1801411501 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=311 night=20850 complete=1801497911 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=321 night=20851 complete=1801584321 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=331 night=20852 complete=1801670731 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=341 night=20853 complete=1801757141 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=351 night=20854 complete=1801843551 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=361 night=20855 complete=1801929961 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=371 night=20856 complete=1802016371 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=381 night=20857 complete=1802102781 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=391 night=20858 complete=1802189191 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=401 night=20859 complete=1802275601 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=411 night=20860 complete=1802362011 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=421 night=20861 complete=1802448421 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=431 night=20862 complete=1802534831 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=441 night=20863 complete=1802621241 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=451 night=20864 complete=1802707651 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=461 night=20865 complete=1802794061 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=471 night=20866 complete=1802880471 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=481 night=20867 complete=1802966881 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=491 night=20868 complete=1803053291 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=501 night=20869 complete=1803139701 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=511 night=20870 complete=1803226111 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=521 night=20871 complete=1803312521 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=531 night=20872 complete=1803398931 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=541 night=20873 complete=1803485341 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=551 night=20874 complete=1803571751 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=561 night=20875 complete=1803658161 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=571 night=20876 complete=1803744571 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=581 night=20877 complete=1803830981 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=591 night=20878 complete=1803917391 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=601 night=20879 complete=1804003801 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_receipt receipt=611 night=20880 complete=1804090211 cash=1234 card=5678 other=90 tip=12 register=2 status=2 kind=1
+money.sales_counts nights=62 kept=62 taken_up_to=1804154400 frozen_up_to=0 rejected=0
+money.forecast night=20819 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20820 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20821 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20822 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20823 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20824 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20825 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20826 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20827 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20828 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20829 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20830 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20831 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20832 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20833 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20834 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20835 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20836 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20837 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20838 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20839 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20840 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20841 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20842 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20843 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20844 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20845 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20846 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20847 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20848 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20849 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20850 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20851 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20852 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20853 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20854 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20855 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20856 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20857 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20858 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20859 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20860 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20861 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20862 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20863 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20864 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20865 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20866 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20867 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20868 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20869 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20870 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20871 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20872 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20873 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20874 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20875 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20876 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20877 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20878 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20879 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast night=20880 has=0 source=1 made=1796108400 low=0 expected=5000 high=0 bar=0 door=0
+money.forecast_counts nights=62 rejected=0
+cash.counts entries=0 counts=0 voids=0 rejected=0 texts_refused=0
+pos.counts items=0 groups=0 changes=0 rejected=0 unapplied=0 next_key=0 next_change=0 category_next_key=0 category_next_change=0 category_changes=0
+bank.card_counts nights=0 kept=0 taken_up_to=0 newest=0 frozen_up_to=0 rejected=0
+bank.wallet_counts wallets=0 payees=0 txns=0 newest_txn=0 rejected=0
+bank.request_counts requests=0 rejected=0 refused=0
+invoices.counts records=0 ibans=0 rejected=0 texts_refused=0
+books.bank_counts accounts=0 statements=0 lines=0 rejected=0 refused=0
+books.recon_counts matches=0 members=0 rejected=0 refused=0 months=0
+books.fiscal_counts devices=0 reports=0 rejected=0
+monthend.counts months=0 marks=0 classes=0 rejected=0
 sync.icash initial=1
 sync.d1 initial=1
 sync.access initial=1

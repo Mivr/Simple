@@ -59,7 +59,7 @@ static void t_every_base_dump_is_the_old_dump_of_its_seed(ctest_t *test) {
         if (mocase_seed_log((mocase_seed)seed, &log)) {
             CHECK_EQ_I64(test, golden_old_replace_log(&work.golden, (const unsigned char *)log.ptr, log.len), GOLDEN_OLD_OK);
         }
-        work.golden.families = DUMP_OLD_VENUE | DUMP_OLD_NOTIFY;
+        work.golden.families = DUMP_OLD_VENUE | DUMP_OLD_NOTIFY | DUMP_OLD_MONEY;
         CHECK_EQ_I64(test, golden_old_dump(&work.golden), GOLDEN_OLD_OK);
         CHECK(test, mocase_seed_base((mocase_seed)seed, &base));
         CHECK_EQ_U64(test, work.golden.length, base.len);

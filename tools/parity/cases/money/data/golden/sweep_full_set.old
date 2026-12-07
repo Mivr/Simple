@@ -63,4 +63,8 @@ case sweep-money-set_forecast-full-set
 61 1 bar, door: together must not be above expected.\n
 62 1 door: give euro as a number from 0 to 1000000 with at most two decimals.\n
 == sweep-money-set_forecast-full-set dump
-=2161
+=2158
+-1
++money.forecast night=20458 has=8 source=2 made=1796119200 low=0 expected=100 high=0 bar=0 door=0
++money.forecast_counts nights=1 rejected=0
+=14

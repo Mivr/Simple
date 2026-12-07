@@ -29,7 +29,7 @@ case sweep-money-get-empty
 -1
 +people.person id=1 active=1 name="caller01" email="caller01@example.org"
 +people.counts people=1 rejected=0
-=9
+=21
 == sweep-money-list-empty transcript
 case sweep-money-list-empty
 1 1 from_date: required.\n
@@ -73,7 +73,7 @@ case sweep-money-list-empty
 -1
 +people.person id=1 active=1 name="caller01" email="caller01@example.org"
 +people.counts people=1 rejected=0
-=9
+=21
 == sweep-money-set_forecast-empty transcript
 case sweep-money-set_forecast-empty
 1 1 date: required.\n
@@ -143,4 +143,8 @@ case sweep-money-set_forecast-empty
 -1
 +people.person id=1 active=1 name="caller01" email="caller01@example.org"
 +people.counts people=1 rejected=0
-=9
+=6
+-1
++money.forecast night=20458 has=8 source=2 made=1796119200 low=0 expected=100 high=0 bar=0 door=0
++money.forecast_counts nights=1 rejected=0
+=14

@@ -10,13 +10,11 @@ credentials; callers are the fixture emails of `tools/parity/keys` (`caller01`, 
 
 The old and new sides cannot be one program, so the old side's answer is committed: `data/golden/<group>.old` holds, per case, `== <id> transcript` and the old transcript,
 then `== <id> dump` and the old dump as a **delta against the old dump of the seed** (`data/base_<seed>.dump`; lines `=n` keep n lines of the base, `-n` drop n, `+text` adds
-one). The dumps hold the Venue and notification families (`DUMP_OLD_VENUE | DUMP_OLD_NOTIFY` on the old side, `DUMP_NEW_VENUE | DUMP_NEW_NOTIFY` on the new one); lines only the new
+one). The dumps hold the Venue, notification and Money families (`DUMP_OLD_VENUE | DUMP_OLD_NOTIFY | DUMP_OLD_MONEY` on the old side, `DUMP_NEW_VENUE | DUMP_NEW_NOTIFY | DUMP_NEW_MONEY` on the new one); lines only the new
 side has (`labour.*`, `money.venue_*`, `front.person`, `front.people_counts`) and the `initial` lines are left out of both.
 
-**What the dumps do not hold: Money's own state.** The new dump has no Money family yet (T651d, `tools/dump/new`, is not merged: the 30 Money selectors are "not compared yet"), so a
-forecast that `set_forecast` stores is compared only through the replies of the calls that read it back (`get`, `list`, the next `set_forecast`), which every set case does. When
-T651d lands, the old side's `DUMP_OLD_MONEY` family can be added to the two `families` assignments (`mocase_old.c`, `mocase_new.c`, `mocase_golden_main.c`, the two dump
-programs, `money_old_seeds_test.c`) and the goldens and bases written again.
+**Money's own state is compared too** (T651d): the old `DUMP_OLD_MONEY` family and the new `DUMP_NEW_MONEY` family (printed by `dump_money_print`, set in `config.money`) are in
+both dumps, so a forecast that `set_forecast` stores is compared line by line (`money.forecast`, `money.forecast_counts`) as well as through the replies that read it back.
 
 - `money_old_<group>_test` links the old runner and old dump, regenerates every case of the group and requires the committed transcript and dump byte for byte.
   `money_old_seeds_test` proves the seeds and each `data/base_*.dump`.
