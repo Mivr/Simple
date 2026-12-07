@@ -238,7 +238,7 @@ static void t_an_empty_type_skips_only_its_row(ctest_t *test) {
     static sale_text rows[2];
     viva_arg arg = bench_window_arg();
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     rows[0] = row_with(ROW_TYPE, "{}");
     rows[1] = good_row();
     parsed = parse_rows(&arg, rows, 2);
@@ -253,7 +253,7 @@ static void t_a_nested_value_last_in_the_type_is_stepped_over(ctest_t *test) {
     static sale_text rows[2];
     viva_arg arg = bench_window_arg();
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     rows[0] = row_with(ROW_TYPE, "{'TransactionTypeId':7,'Name':{'Text':['Card','Charge']}}");
     rows[1] = good_row();
     parsed = parse_rows(&arg, rows, 2);

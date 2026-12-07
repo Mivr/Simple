@@ -10,7 +10,7 @@ static const char CONNECT_HOST[] = TLS_PEER_HOST;
 static const char CONNECT_ANSWER[] = "HTTP/1.1 204 No Content\r\n\r\n";
 
 static bool connect_ready(uint8_t octet) {
-    kit_reset();
+    httpsx_kit_reset();
     kit_dns(core_str_from_cstr(CONNECT_HOST), &octet, 1u);
     kit_answer_cstr(CONNECT_ANSWER, KIT_END_HANG);
     return kit_init(kit_x());
