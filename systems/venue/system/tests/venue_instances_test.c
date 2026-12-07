@@ -161,7 +161,7 @@ static void t_the_budgets_are_4_8s(ctest_t *test) {
     CHECK(test, venue_system.foreign == &venue_foreign);
     CHECK_EQ_U64(test, venue_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, venue_system.inbox_bytes, 4096);
-    CHECK_EQ_U64(test, venue_system.inbox_inputs, 4);
+    CHECK_EQ_U64(test, venue_system.inbox_inputs, 5);
 }
 
 static uint32_t largest_scratch(const ev_subsystem *subsystem, uint32_t largest) {

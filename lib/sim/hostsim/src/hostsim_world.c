@@ -43,13 +43,14 @@ static bool open_place(void *context, uint8_t place, const char *path, ports_kfs
     return true;
 }
 
-static void say(void *context, bool error, core_str_t line) {
+static void say(void *context, const root_said *said) {
     hostsim *sim = context;
     hostsim_line *kept;
+    core_str_t line = said->line;
     size_t len = line.len < HOSTSIM_LINE_BYTES - 1u ? line.len : HOSTSIM_LINE_BYTES - 1u;
     if (sim->line_count >= HOSTSIM_LINES) return;
     kept = &sim->lines[sim->line_count++];
-    kept->error = error;
+    kept->error = said->error;
     kept->said_ms = hostsim_now_of(sim);
     memset(kept->text, 0, sizeof kept->text);
     if (len > 0) memcpy(kept->text, line.ptr, len);

@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "rootsetup",
+    srcs = [
+        "src/rootsetup_access.c",
+        "src/rootsetup_args.c",
+        "src/rootsetup_console.c",
+        "src/rootsetup_say.c",
+    ],
+    headers = ["rootsetup.h"],
+    deps = [
+        "//lib/fmt/keyset:keyset",
+        "//lib/mod/io/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/clock:clock",
+        "//lib/drv/https:https",
+        "//lib/drv/loop:loop",
+        "//lib/drv/rootslots:rootslots",
+        "//lib/drv/secrets:secrets",
+        "//lib/drv/socket:socket",
+        "//lib/edge/access:access",
+        "//lib/edge/tokencheck:tokencheck",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)

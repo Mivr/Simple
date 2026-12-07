@@ -244,7 +244,7 @@ static void t_the_step_bounds_are_pinned_and_below_the_budgets(ctest_t *test) {
 static void t_the_budgets_are_the_phase_4_ones(ctest_t *test) {
     CHECK_EQ_U64(test, venue_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, front_system.step_bytes, 2097152);
-    CHECK_EQ_U64(test, venue_system.inbox_inputs, 4);
+    CHECK_EQ_U64(test, venue_system.inbox_inputs, 5);
     CHECK_EQ_U64(test, front_system.inbox_inputs, 4);
     CHECK_EQ_U64(test, venue_system.inbox_bytes, 4096);
     CHECK_EQ_U64(test, front_system.inbox_bytes, 131072);

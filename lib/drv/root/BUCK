@@ -3,18 +3,11 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "root",
     srcs = [
-        "src/root_access.c",
-        "src/root_args.c",
-        "src/root_drivers.c",
         "src/root_flock.c",
         "src/root_main.c",
-        "src/root_open.c",
         "src/root_run.c",
-        "src/root_say.c",
-        "src/root_settle.c",
         "src/root_start.c",
         "src/root_transport.c",
-        "src/root_wiring.c",
     ],
     headers = [
         "root.h",
@@ -22,15 +15,9 @@ c_library(
         "src/root_production.h",
     ],
     deps = [
-        "//lib/fmt/keyset:keyset",
         "//lib/io/posix_clock:posix_clock",
         "//lib/io/posix_fs:posix_fs",
         "//lib/io/posix_rand:posix_rand",
-        "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/endpoints/catalog:catalog",
-        "//lib/mod/http/catalog:catalog",
-        "//lib/mod/io/catalog:catalog",
-        "//lib/mod/outcall/catalog:catalog",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -38,6 +25,9 @@ c_library(
         "//lib/drv/blobs:blobs",
         "//lib/drv/https:https",
         "//lib/drv/loop:loop",
+        "//lib/drv/rootserve:rootserve",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/drv/rootslots:rootslots",
         "//lib/drv/secrets:secrets",
         "//lib/drv/socket:socket",
         "//lib/edge/access:access",
@@ -79,6 +69,17 @@ c_library(
     ],
 )
 
+c_library(
+    name = "root_beat_kit",
+    srcs = ["tests/fixture_beat.c"],
+    headers = ["tests/fixture_beat.h"],
+    deps = ["//lib/mod/http/catalog:catalog"],
+    exported_deps = [
+        ":root_kit",
+        "//lib/mod/clock/catalog:catalog",
+    ],
+)
+
 _DEPS = [
     ":root",
     ":root_kit",
@@ -97,6 +98,28 @@ c_test(name = "root_console_test", srcs = ["tests/root_console_test.c"], deps = 
 c_test(name = "root_lock_test", srcs = ["tests/root_lock_test.c"], deps = _DEPS)
 c_test(name = "root_transport_test", srcs = ["tests/root_transport_test.c"], deps = _DEPS)
 c_test(name = "root_main_test", srcs = ["tests/root_main_test.c"], deps = [":root"])
+c_test(name = "root_clock_test", srcs = ["tests/root_clock_test.c"], deps = _DEPS + [":root_beat_kit"])
+c_test(
+    name = "root_store_test",
+    srcs = ["tests/root_store_test.c"],
+    deps = [
+        ":root",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+)
+c_fuzz(
+    name = "root_wiring_fuzz",
+    srcs = ["tests/root_wiring_fuzz.c"],
+    deps = [
+        ":root",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+)
 c_fuzz(
     name = "root_args_fuzz",
     srcs = ["tests/root_args_fuzz.c"],
