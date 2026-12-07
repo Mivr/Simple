@@ -151,7 +151,7 @@ static void t_the_list_without_old_lines_holds_no_key_of_a_compared_selector(cte
     }
 }
 
-typedef struct {
+typedef struct system_tally {
     size_t by_system[CLUB_SYSTEMS];
     size_t not_compared[CLUB_SYSTEMS];
     size_t named_wrongly;

@@ -103,7 +103,7 @@ static void t_every_converted_record_passes_layout_and_values(ctest_t *test) {
     CHECK_EQ_I64(test, checked, 7);
 }
 
-typedef struct {
+typedef struct delivery {
     uint16_t system;
     const ev_entry *entry;
 } delivery;
