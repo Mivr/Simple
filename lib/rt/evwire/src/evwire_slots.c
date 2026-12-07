@@ -28,7 +28,8 @@ static evwire_finding selector_part(evwire_walk *walk, uint16_t selector) {
     return EVWIRE_OK;
 }
 
-static evwire_finding instance_shape(evwire_walk *walk) {
+static evwire_finding instance_shape(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const ev_module *module = walk->module;
     if (walk->instance_decl->state_bytes != module->state_bytes) {
         return malformed(walk, EVWIRE_NONE, walk->instance_decl->state_bytes, module->state_bytes);
@@ -140,10 +141,11 @@ static evwire_finding slots_resolve(evwire_walk *walk) {
     return EVWIRE_OK;
 }
 
-static evwire_finding instance_slots(evwire_walk *walk) {
+static evwire_finding instance_slots(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     evwire_finding finding;
     walk->row_rule = slot_row;
-    finding = evwire_instance_rows(walk);
+    finding = evwire_instance_rows(visit);
     for (uint16_t bind = 0; finding == EVWIRE_OK && bind < walk->instance_decl->bind_count; bind++) {
         finding = bind_holds(walk, bind);
     }

@@ -50,29 +50,30 @@ bool evreach_route_fail(evreach_walk *walk, uint16_t system, uint16_t kind, uint
     return evreach_fail(walk, EVWIRE_ROUTE, kind, route);
 }
 
-static bool instances_of(evreach_walk *walk, uint16_t system, uint16_t subsystem, evreach_rule rule) {
+static bool instances_of(evreach_walk *walk, uint16_t system, uint16_t subsystem, evreach_visitor visitor) {
+    const evreach_visit visit = {.walk = walk};
     for (uint16_t instance = 0; instance < EV_MAX_INSTANCES; instance++) {
         walk->place = (evwire_place){system, subsystem, instance};
         walk->instance_decl = evwire_instance(walk->application, &walk->place);
         if (walk->instance_decl == NULL) return false;
         walk->module = walk->instance_decl->module;
-        if (rule(walk)) return true;
+        if (visitor(&visit)) return true;
     }
     return false;
 }
 
-bool evreach_system_instances(evreach_walk *walk, uint16_t system, evreach_rule rule) {
+bool evreach_system_instances(evreach_walk *walk, uint16_t system, evreach_visitor visitor) {
     uint16_t subsystems = evreach_subsystem_count(evreach_system(walk->application, system));
     for (uint16_t subsystem = 0; subsystem < subsystems; subsystem++) {
-        if (instances_of(walk, system, subsystem, rule)) return true;
+        if (instances_of(walk, system, subsystem, visitor)) return true;
     }
-    return instances_of(walk, system, EVWIRE_NONE, rule);
+    return instances_of(walk, system, EVWIRE_NONE, visitor);
 }
 
-bool evreach_each_instance(evreach_walk *walk, evreach_rule rule) {
+bool evreach_each_instance(evreach_walk *walk, evreach_visitor visitor) {
     uint16_t systems = evreach_system_count(walk->application);
     for (uint16_t system = 0; system < systems; system++) {
-        if (evreach_system_instances(walk, system, rule)) return true;
+        if (evreach_system_instances(walk, system, visitor)) return true;
     }
     return false;
 }
@@ -106,7 +107,8 @@ static bool fold_rows(evreach_walk *walk, const ev_selector *selector, uint16_t 
     return false;
 }
 
-bool evreach_instance_rows(evreach_walk *walk) {
+bool evreach_instance_rows(const evreach_visit *visit) {
+    evreach_walk *walk = visit->walk;
     uint16_t number;
     uint16_t selectors;
     if (walk->module == NULL || walk->row_rule == NULL) return false;
@@ -124,7 +126,8 @@ bool evreach_each_row(evreach_walk *walk, evreach_row_rule rule) {
     return evreach_each_instance(walk, evreach_instance_rows);
 }
 
-static bool instance_reads(evreach_walk *walk) {
+static bool instance_reads(const evreach_visit *visit) {
+    evreach_walk *walk = visit->walk;
     uint16_t reads = evreach_read_count(walk->module);
     if (walk->read_rule == NULL) return false;
     for (uint16_t read = 0; read < reads; read++) {

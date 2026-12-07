@@ -16,10 +16,6 @@ static const char *const sale_keys[SALE_KEYS] = {"TransactionId", "InsDate",    
 
 static const char *const type_keys[TYPE_KEYS] = {"TransactionTypeId"};
 
-static void type_start(viva_parse_walker *walker) {
-    (void)walker;
-}
-
 static int type_field(viva_parse_walker *walker, uint8_t key, jpull_kind_t kind) {
     uint64_t value;
     if (key == TYPE_ID && viva_parse_value_u64(&walker->reader, kind, TYPE_ID_MOST, &value)) {
@@ -33,13 +29,17 @@ static void type_end(viva_parse_walker *walker, bool repeated) {
     if (repeated) walker->sale.bad = true;
 }
 
-static const viva_parse_rows type_rows = {type_keys, TYPE_KEYS, type_start, type_field, type_end};
-
 static int take_type(viva_parse_walker *walker, jpull_kind_t kind) {
-    bool repeated = false;
+    viva_parse_member member = {.seen = 0, .key = 0, .kind = JP_END, .repeated = false};
+    int32_t next = VIVA_PARSE_MEMBER_VALUE;
     if (kind != JP_BEGIN_OBJ) return VIVA_PARSE_TAKE_SKIP;
-    if (!viva_parse_object(walker, &type_rows, &repeated)) return VIVA_PARSE_TAKE_FAIL;
-    type_rows.row_end(walker, repeated);
+    while (next == VIVA_PARSE_MEMBER_VALUE) {
+        next = viva_parse_member_next(walker, type_keys, TYPE_KEYS, &member);
+        if (next != VIVA_PARSE_MEMBER_VALUE) continue;
+        if (!viva_parse_member_taken(walker, &member, type_field(walker, member.key, member.kind))) return VIVA_PARSE_TAKE_FAIL;
+    }
+    if (next != VIVA_PARSE_MEMBER_END) return VIVA_PARSE_TAKE_FAIL;
+    type_end(walker, member.repeated);
     return VIVA_PARSE_TAKE_DONE;
 }
 

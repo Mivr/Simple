@@ -85,67 +85,70 @@ static void enter_instance(evwire_walk *walk, const ev_instance *instances, uint
     walk->number = walk->number == EVWIRE_NONE ? 0 : (uint16_t)(walk->number + 1u);
 }
 
-evwire_finding evwire_each_system(evwire_walk *walk, evwire_rule rule) {
+evwire_finding evwire_each_system(evwire_walk *walk, evwire_visitor visitor) {
+    const evwire_visit visit = {.walk = walk};
     for (uint16_t system = 0; system < walk->application->system_count; system++) {
         evwire_finding finding;
         evwire_enter_system(walk, system);
-        finding = rule(walk);
+        finding = visitor(&visit);
         if (finding != EVWIRE_OK) return finding;
     }
     evwire_leave_system(walk);
     return EVWIRE_OK;
 }
 
-static evwire_finding system_subsystems(evwire_walk *walk, evwire_rule rule) {
+static evwire_finding system_subsystems(evwire_walk *walk, evwire_visitor visitor) {
+    const evwire_visit visit = {.walk = walk};
     for (uint16_t subsystem = 0; subsystem < walk->system_decl->subsystem_count; subsystem++) {
         evwire_finding finding;
         evwire_enter_subsystem(walk, subsystem);
-        finding = rule(walk);
+        finding = visitor(&visit);
         if (finding != EVWIRE_OK) return finding;
     }
     return EVWIRE_OK;
 }
 
-evwire_finding evwire_each_subsystem(evwire_walk *walk, evwire_rule rule) {
+evwire_finding evwire_each_subsystem(evwire_walk *walk, evwire_visitor visitor) {
     for (uint16_t system = 0; system < walk->application->system_count; system++) {
         evwire_finding finding;
         evwire_enter_system(walk, system);
-        finding = system_subsystems(walk, rule);
+        finding = system_subsystems(walk, visitor);
         if (finding != EVWIRE_OK) return finding;
     }
     evwire_leave_system(walk);
     return EVWIRE_OK;
 }
 
-static evwire_finding instances_of(evwire_walk *walk, const ev_instance *instances, uint16_t count, evwire_rule rule) {
+static evwire_finding instances_of(evwire_walk *walk, const ev_instance *instances, uint16_t count, evwire_visitor visitor) {
+    const evwire_visit visit = {.walk = walk};
     for (uint16_t instance = 0; instance < count; instance++) {
         evwire_finding finding;
         enter_instance(walk, instances, instance);
-        finding = rule(walk);
+        finding = visitor(&visit);
         if (finding != EVWIRE_OK) return finding;
     }
     return EVWIRE_OK;
 }
 
-static evwire_finding system_instances(evwire_walk *walk, evwire_rule rule) {
+static evwire_finding system_instances(evwire_walk *walk, evwire_visitor visitor) {
     const ev_system *system = walk->system_decl;
     walk->number = EVWIRE_NONE;
     for (uint16_t subsystem = 0; subsystem < system->subsystem_count; subsystem++) {
         const ev_subsystem *declared = &system->subsystems[subsystem];
         evwire_finding finding;
         evwire_enter_subsystem(walk, subsystem);
-        finding = instances_of(walk, declared->instances, declared->instance_count, rule);
+        finding = instances_of(walk, declared->instances, declared->instance_count, visitor);
         if (finding != EVWIRE_OK) return finding;
     }
     evwire_enter_subsystem(walk, EVWIRE_NONE);
-    return instances_of(walk, system->shared, system->shared_count, rule);
+    return instances_of(walk, system->shared, system->shared_count, visitor);
 }
 
-evwire_finding evwire_each_instance(evwire_walk *walk, evwire_rule rule) {
+evwire_finding evwire_each_instance(evwire_walk *walk, evwire_visitor visitor) {
     for (uint16_t system = 0; system < walk->application->system_count; system++) {
         evwire_finding finding;
         evwire_enter_system(walk, system);
-        finding = system_instances(walk, rule);
+        finding = system_instances(walk, visitor);
         if (finding != EVWIRE_OK) return finding;
     }
     evwire_leave_system(walk);
@@ -183,7 +186,8 @@ static evwire_finding selector_rows(evwire_walk *walk) {
     return EVWIRE_OK;
 }
 
-evwire_finding evwire_instance_rows(evwire_walk *walk) {
+evwire_finding evwire_instance_rows(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     evwire_finding finding;
     if (walk->module == NULL || walk->row_rule == NULL) return EVWIRE_OK;
     finding = handler_rows(walk);

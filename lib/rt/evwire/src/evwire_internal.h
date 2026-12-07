@@ -34,7 +34,12 @@ typedef struct evwire_detail {
 
 typedef struct evwire_walk evwire_walk;
 
+typedef struct evwire_visit {
+    evwire_walk *walk;
+} evwire_visit;
+
 typedef evwire_finding (*evwire_rule)(evwire_walk *walk);
+typedef evwire_finding (*evwire_visitor)(const evwire_visit *visit);
 typedef evwire_finding (*evwire_row_rule)(evwire_walk *walk, const evwire_row *row);
 typedef evwire_finding (*evwire_ref_rule)(evwire_walk *walk, const ev_kind_ref *ref, uint16_t index);
 typedef evwire_finding (*evwire_route_rule)(evwire_walk *walk, const ev_route *route, uint16_t index);
@@ -66,11 +71,11 @@ void evwire_enter_system(evwire_walk *walk, uint16_t system);
 void evwire_enter_subsystem(evwire_walk *walk, uint16_t subsystem);
 void evwire_leave_system(evwire_walk *walk);
 
-evwire_finding evwire_each_system(evwire_walk *walk, evwire_rule rule);
-evwire_finding evwire_each_subsystem(evwire_walk *walk, evwire_rule rule);
-evwire_finding evwire_each_instance(evwire_walk *walk, evwire_rule rule);
+evwire_finding evwire_each_system(evwire_walk *walk, evwire_visitor visitor);
+evwire_finding evwire_each_subsystem(evwire_walk *walk, evwire_visitor visitor);
+evwire_finding evwire_each_instance(evwire_walk *walk, evwire_visitor visitor);
 evwire_finding evwire_each_row(evwire_walk *walk, evwire_row_rule rule);
-evwire_finding evwire_instance_rows(evwire_walk *walk);
+evwire_finding evwire_instance_rows(const evwire_visit *visit);
 evwire_finding evwire_each_ref(evwire_walk *walk, evwire_ref_rule rule);
 evwire_finding evwire_each_route(evwire_walk *walk, evwire_route_rule rule);
 evwire_finding evwire_route_fail(evwire_walk *walk, evwire_finding finding, uint16_t system, uint16_t kind);
