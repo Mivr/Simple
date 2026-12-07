@@ -31,13 +31,13 @@ static void require(bool holds) {
 static void fold_stored(fuzz_random *random) {
     static _Alignas(8) unsigned char payload[PAYLOAD_CAP];
     const ev_selector *selector = &money_invoices_module.selectors[0];
-    const ev_fold *fold = &selector->folds[fuzz_below(random, selector->fold_count)];
+    const ev_fold *fold = &selector->folds[view_files_fuzz_below(random, selector->fold_count)];
     uint32_t bytes = fold->entry->fixed_bytes;
     ev_head head = {.kind = fold->kind, .seq = 1, .time_us = 1, .len = bytes};
     require(bytes <= sizeof payload);
     memset(payload, 0, bytes);
     for (uint32_t offset = 0; offset + 4u <= bytes; offset += 4u) {
-        uint32_t value = fuzz_below(random, 3) == 0 ? (uint32_t)fuzz_next(random) : fuzz_below(random, 20);
+        uint32_t value = view_files_fuzz_below(random, 3) == 0 ? (uint32_t)view_files_fuzz_next(random) : view_files_fuzz_below(random, 20);
         memcpy(payload + offset, &value, sizeof value);
     }
     if (evcat_layout(fold->entry, payload, bytes) == EVCAT_VALID) fold->fold(vfb_invoices(), &head, payload);
@@ -45,35 +45,36 @@ static void fold_stored(fuzz_random *random) {
 
 static uint32_t pick_invoice(fuzz_random *random, const fuzz_extent *extent) {
     const uint32_t picks[] = {0, 1, 2, 3, extent->records, extent->records + 1u, 8192u, UINT32_MAX};
-    return fuzz_below(random, 3) == 0 ? picks[fuzz_below(random, sizeof picks / sizeof picks[0])] : 1u + fuzz_below(random, extent->records + 1u);
+    return view_files_fuzz_below(random, 3) == 0 ? picks[view_files_fuzz_below(random, sizeof picks / sizeof picks[0])]
+            : 1u + view_files_fuzz_below(random, extent->records + 1u);
 }
 
 static uint8_t stray(fuzz_random *random, uint8_t usual, uint32_t wide) {
-    return fuzz_below(random, 8) == 0 ? (uint8_t)fuzz_below(random, wide) : usual;
+    return view_files_fuzz_below(random, 8) == 0 ? (uint8_t)view_files_fuzz_below(random, wide) : usual;
 }
 
 static void fill_numbers(fuzz_random *random, invoices_answered_files *answered, const fuzz_extent *extent) {
     uint16_t tool = answered->call.ticket.tool;
-    answered->invoice = tool == 1u && fuzz_below(random, 8) != 0 ? 0u : pick_invoice(random, extent);
-    answered->offset = fuzz_below(random, 4) == 0 ? (uint32_t)fuzz_next(random) : fuzz_below(random, 4);
-    answered->include_unreadable = stray(random, (uint8_t)(tool == 1u ? fuzz_below(random, 2) : 0u), 4);
-    answered->result = stray(random, (uint8_t)(tool == 1u ? 0u : 1u + fuzz_below(random, 2)), 4);
-    answered->reading_state = stray(random, (uint8_t)(tool == 2u ? 2u + fuzz_below(random, 4) : 0u), 8);
+    answered->invoice = tool == 1u && view_files_fuzz_below(random, 8) != 0 ? 0u : pick_invoice(random, extent);
+    answered->offset = view_files_fuzz_below(random, 4) == 0 ? (uint32_t)view_files_fuzz_next(random) : view_files_fuzz_below(random, 4);
+    answered->include_unreadable = stray(random, (uint8_t)(tool == 1u ? view_files_fuzz_below(random, 2) : 0u), 4);
+    answered->result = stray(random, (uint8_t)(tool == 1u ? 0u : 1u + view_files_fuzz_below(random, 2)), 4);
+    answered->reading_state = stray(random, (uint8_t)(tool == 2u ? 2u + view_files_fuzz_below(random, 4) : 0u), 8);
 }
 
 static void fill_reasons(fuzz_random *random, invoices_answered_files *answered) {
-    bool quiet = answered->call.ticket.tool == 1u && fuzz_below(random, 8) != 0;
-    uint32_t wide = fuzz_below(random, 4) == 0 ? 256u : 8u;
-    answered->refusal = quiet ? 0u : (uint8_t)fuzz_skewed(random, 8, 256, 19);
-    answered->flags = quiet ? 0u : (uint8_t)fuzz_below(random, wide);
+    bool quiet = answered->call.ticket.tool == 1u && view_files_fuzz_below(random, 8) != 0;
+    uint32_t wide = view_files_fuzz_below(random, 4) == 0 ? 256u : 8u;
+    answered->refusal = quiet ? 0u : (uint8_t)view_files_fuzz_skewed(random, 8, 256, 19);
+    answered->flags = quiet ? 0u : (uint8_t)view_files_fuzz_below(random, wide);
 }
 
 static invoices_answered_files make_answered(fuzz_random *random, const fuzz_extent *extent) {
-    uint16_t tool = (uint16_t)(fuzz_below(random, 10) == 0 ? fuzz_below(random, 14) : fuzz_below(random, 3));
-    uint8_t outcome = (uint8_t)(tool == 1u ? 1u : 2u + fuzz_below(random, 2));
+    uint16_t tool = (uint16_t)(view_files_fuzz_below(random, 10) == 0 ? view_files_fuzz_below(random, 14) : view_files_fuzz_below(random, 3));
+    uint8_t outcome = (uint8_t)(tool == 1u ? 1u : 2u + view_files_fuzz_below(random, 2));
     invoices_answered_files answered = vfb_answered(tool, outcome);
-    if (fuzz_below(random, 6) == 0) outcome = (uint8_t)fuzz_below(random, 8);
-    if (fuzz_below(random, 12) == 0) outcome = INVOICES_OUTCOME_BAD_ARGUMENTS;
+    if (view_files_fuzz_below(random, 6) == 0) outcome = (uint8_t)view_files_fuzz_below(random, 8);
+    if (view_files_fuzz_below(random, 12) == 0) outcome = INVOICES_OUTCOME_BAD_ARGUMENTS;
     answered.outcome = outcome;
     fill_numbers(random, &answered, extent);
     fill_reasons(random, &answered);
@@ -81,8 +82,8 @@ static invoices_answered_files make_answered(fuzz_random *random, const fuzz_ext
 }
 
 static uint32_t skew_tail(fuzz_random *random, uint32_t total) {
-    if (fuzz_below(random, 16) != 0) return total;
-    return total == 0 || fuzz_below(random, 2) == 0 ? total + 1u : total - 1u;
+    if (view_files_fuzz_below(random, 16) != 0) return total;
+    return total == 0 || view_files_fuzz_below(random, 2) == 0 ? total + 1u : total - 1u;
 }
 
 static size_t put_part(const char *part, size_t used) {
@@ -92,11 +93,11 @@ static size_t put_part(const char *part, size_t used) {
 }
 
 static uint32_t fill_tail(fuzz_random *random, invoices_answered_files *answered) {
-    const char *argument = argument_texts[fuzz_below(random, sizeof argument_texts / sizeof argument_texts[0])];
-    const char *path = paths[fuzz_below(random, sizeof paths / sizeof paths[0])];
-    const char *drive = drives[fuzz_below(random, sizeof drives / sizeof drives[0])];
-    bool arguments = answered->outcome == INVOICES_OUTCOME_BAD_ARGUMENTS || fuzz_below(random, 20) == 0;
-    bool files = (answered->call.ticket.tool == 0u && answered->outcome != INVOICES_OUTCOME_BAD_ARGUMENTS) || fuzz_below(random, 20) == 0;
+    const char *argument = argument_texts[view_files_fuzz_below(random, sizeof argument_texts / sizeof argument_texts[0])];
+    const char *path = paths[view_files_fuzz_below(random, sizeof paths / sizeof paths[0])];
+    const char *drive = drives[view_files_fuzz_below(random, sizeof drives / sizeof drives[0])];
+    bool arguments = answered->outcome == INVOICES_OUTCOME_BAD_ARGUMENTS || view_files_fuzz_below(random, 20) == 0;
+    bool files = (answered->call.ticket.tool == 0u && answered->outcome != INVOICES_OUTCOME_BAD_ARGUMENTS) || view_files_fuzz_below(random, 20) == 0;
     size_t text_bytes = arguments ? put_part(argument, 0) : 0u;
     size_t path_bytes = files ? put_part(path, text_bytes) : 0u;
     size_t drive_bytes = files ? put_part(drive, text_bytes + path_bytes) : 0u;
@@ -123,8 +124,8 @@ static int64_t run_direct(const invoices_answered_files *answered, uint32_t tail
     fmodel_call call = {.world = &world, .answered = answered, .tail = tail, .tail_bytes = tail_bytes};
     core_str_t shown = {NULL, 0};
     bool is_error = false;
-    int64_t now_us = fuzz_world_now(random);
-    uint32_t missing = fuzz_below(random, 24) == 0 ? 1u + fuzz_below(random, 4) : 0u;
+    int64_t now_us = view_files_fuzz_world_now(random);
+    uint32_t missing = view_files_fuzz_below(random, 24) == 0 ? 1u + view_files_fuzz_below(random, 4) : 0u;
     world.today = today_of(now_us);
     expected.len = 0;
     vfb_set_time_us(now_us);
@@ -166,14 +167,14 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
     memcpy(&random.state, data, SEED_BYTES);
     for (size_t position = SEED_BYTES; position < size && position < SEED_BYTES + 8u; position++) random.state = random.state * 31u + data[position];
-    extent = fuzz_world_records(&random);
-    folds = fuzz_below(&random, STORED_MAX + 1u);
+    extent = view_files_fuzz_world_records(&random);
+    folds = view_files_fuzz_below(&random, STORED_MAX + 1u);
     for (uint32_t folded = 0; folded < folds; folded++) fold_stored(&random);
-    fuzz_world_extremes(&random, &extent);
+    view_files_fuzz_world_extremes(&random, &extent);
     answered = make_answered(&random, &extent);
     tail_bytes = fill_tail(&random, &answered);
     now_us = run_direct(&answered, tail_bytes, &random);
-    if (fuzz_below(&random, 64) == 0) run_kit(&answered, tail_bytes, now_us);
-    fuzz_world_clear(&extent);
+    if (view_files_fuzz_below(&random, 64) == 0) run_kit(&answered, tail_bytes, now_us);
+    view_files_fuzz_world_clear(&extent);
     return 0;
 }

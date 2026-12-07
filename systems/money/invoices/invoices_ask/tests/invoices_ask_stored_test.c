@@ -16,7 +16,7 @@ static void t_stored_counts_past_the_caps_reach_only_the_last_slot(ctest_t *test
     CHECK(test, held(UINT32_MAX, UINT32_MAX));
     CHECK(test, ask_bench_sends_unlink("{\"invoice_id\":8192}", 8192));
     CHECK(test, ask_bench_sends_link("{\"invoice_id\":8192,\"cash_entry_id\":6144}", &cash, NULL));
-    CHECK(test, ask_bench_refused(INVOICES_ASK_UNLINK, "{\"invoice_id\":8193}",
+    CHECK(test, invoices_ask_bench_refused(INVOICES_ASK_UNLINK, "{\"invoice_id\":8193}",
                                   "invoice_id: give a whole number from 1 to 8192."));
     CHECK(test, held(MONEY_INVOICES_CAP + 1u, LEDGER_SHARED_ENTRIES_CAP + 1u));
     CHECK(test, ask_bench_sends_link("{\"invoice_id\":8192,\"cash_entry_id\":6144}", &cash, NULL));
@@ -24,12 +24,12 @@ static void t_stored_counts_past_the_caps_reach_only_the_last_slot(ctest_t *test
 
 static void t_stored_counts_below_the_id_refuse_it(ctest_t *test) {
     CHECK(test, held(8191, 6143));
-    CHECK(test, ask_bench_refused(INVOICES_ASK_UNLINK, "{\"invoice_id\":8192}", "invoice_id: no invoice 8192."));
-    CHECK(test, ask_bench_refused(INVOICES_ASK_LINK, "{\"invoice_id\":8191,\"cash_entry_id\":6144}",
+    CHECK(test, invoices_ask_bench_refused(INVOICES_ASK_UNLINK, "{\"invoice_id\":8192}", "invoice_id: no invoice 8192."));
+    CHECK(test, invoices_ask_bench_refused(INVOICES_ASK_LINK, "{\"invoice_id\":8191,\"cash_entry_id\":6144}",
                                   "cash_entry_id: no entry 6144 in the cash ledger."));
     CHECK(test, held(0, 0));
-    CHECK(test, ask_bench_refused(INVOICES_ASK_MARK, "{\"invoice_id\":1,\"reason\":\"r\"}", "invoice_id: no invoice 1."));
-    CHECK(test, ask_bench_refused(INVOICES_ASK_LINK, "{\"invoice_id\":1,\"cash_entry_id\":1}", "invoice_id: no invoice 1."));
+    CHECK(test, invoices_ask_bench_refused(INVOICES_ASK_MARK, "{\"invoice_id\":1,\"reason\":\"r\"}", "invoice_id: no invoice 1."));
+    CHECK(test, invoices_ask_bench_refused(INVOICES_ASK_LINK, "{\"invoice_id\":1,\"cash_entry_id\":1}", "invoice_id: no invoice 1."));
 }
 
 static void t_a_checksum_names_the_first_invoice_held_with_it(ctest_t *test) {

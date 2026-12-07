@@ -15,14 +15,14 @@ static dump_old_rc print_calendar(void) {
 }
 
 static void t_an_empty_calendar_dumps_its_counts_only(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     print_calendar();
-    CHECK_EQ_U64(test, fx_line_count(), 1);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 1);
     CHECK_EQ_STR(test, fx_line(0), "calendar.counts events=0 series=0 rejected=0");
 }
 
 static void t_one_line_per_event_in_the_order_of_the_event_id(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_event(7, FX_FIRST_NIGHT + 7, "Seventh Night", "seventh-night");
     fx_event(2, FX_FIRST_NIGHT + 2, "Second Night", "second-night");
     fx_event(5, FX_FIRST_NIGHT + 5, "Fifth Night", "fifth-night");
@@ -30,11 +30,11 @@ static void t_one_line_per_event_in_the_order_of_the_event_id(ctest_t *test) {
     CHECK_EQ_U64(test, fx_count("calendar.event "), 3);
     CHECK(test, fx_ordered(event_two, event_five));
     CHECK(test, fx_ordered(event_five, event_seven));
-    CHECK_EQ_STR(test, fx_line(fx_line_count() - 1u), "calendar.counts events=3 series=0 rejected=0");
+    CHECK_EQ_STR(test, fx_line(dump_old_fx_line_count() - 1u), "calendar.counts events=3 series=0 rejected=0");
 }
 
 static void t_an_event_line_holds_every_stored_field(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_event(2, 1796000000, "Second Night", "second-night");
     print_calendar();
     CHECK(test, fx_has("calendar.event id=a5000000000000000000000000000002 start=1796000000 end=1796003600 brand=1 "
@@ -42,7 +42,7 @@ static void t_an_event_line_holds_every_stored_field(ctest_t *test) {
 }
 
 static void t_an_event_of_a_series_names_the_series(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_event(2, 1796000000, "Second Night", "second-night");
     fx_series(9, "Friday Series");
     fx_event_series(2, 9);
@@ -54,7 +54,7 @@ static void t_an_event_of_a_series_names_the_series(ctest_t *test) {
 }
 
 static void t_a_removed_event_is_not_printed_and_the_count_follows(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_event(1, FX_FIRST_NIGHT, "First Night", "first-night");
     fx_event(2, FX_FIRST_NIGHT + 1, "Second Night", "second-night");
     fx_remove_event(1);
@@ -64,7 +64,7 @@ static void t_a_removed_event_is_not_printed_and_the_count_follows(ctest_t *test
 }
 
 static void t_brands_print_by_number_and_unset_ones_are_skipped(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_brand(3, "Third Brand", "https://events.example/c/");
     fx_brand(1, "First Brand", "https://events.example/a/");
     print_calendar();
@@ -74,32 +74,32 @@ static void t_brands_print_by_number_and_unset_ones_are_skipped(ctest_t *test) {
 }
 
 static void t_a_rejected_fact_is_counted_not_listed(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_calendar_rejected(4);
     fx_calendar_rejected(4);
     print_calendar();
-    CHECK_EQ_U64(test, fx_line_count(), 1);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 1);
     CHECK_EQ_STR(test, fx_line(0), "calendar.counts events=0 series=0 rejected=2");
 }
 
 static void t_the_same_facts_dump_to_the_same_lines(ctest_t *test) {
     size_t first;
-    fx_reset();
+    dump_old_fx_reset();
     fx_event(3, FX_FIRST_NIGHT, "Third Night", "third-night");
     fx_event(1, FX_FIRST_NIGHT, "First Night", "first-night");
     print_calendar();
-    first = fx_line_count();
+    first = dump_old_fx_line_count();
     CHECK_EQ_U64(test, first, 3);
     fx_clear_lines();
     print_calendar();
-    CHECK_EQ_U64(test, fx_line_count(), first);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), first);
 }
 
 static void t_a_missing_calendar_slice_fails_the_dump(ctest_t *test) {
-    fx_reset();
+    dump_old_fx_reset();
     fx_forget_slice(CLUB_SLICE_CALENDAR);
     CHECK_EQ_I64(test, print_calendar(), DUMP_OLD_SLICE);
-    CHECK_EQ_U64(test, fx_line_count(), 0);
+    CHECK_EQ_U64(test, dump_old_fx_line_count(), 0);
 }
 
 CTEST_SUITE("dump_old_calendar", {"an_empty_calendar_dumps_its_counts_only", t_an_empty_calendar_dumps_its_counts_only},

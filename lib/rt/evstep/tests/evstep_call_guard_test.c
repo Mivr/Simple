@@ -19,7 +19,7 @@ typedef struct call_plan {
 static kit_walk walk;
 
 static lab_kit *call_open(const call_plan *plan, evstep_call_args *call) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_go order = expect_order(plan->act, plan->arg);
     kit_go(kit, &order, NULL);
     kit->engine.check_states = plan->check_states;

@@ -10,7 +10,7 @@ static const char k_body[] = "{\"pin\":\"4417\"}";
 
 static bool ready(const char *answer)
 {
-    kit_reset();
+    httpsx_kit_reset();
     kit_dns_cstr(k_host, 1u);
     kit_answer_cstr(answer, KIT_END_HANG);
     return kit_init(kit_x());
@@ -118,7 +118,7 @@ static void t_head_too_large_for_the_buffer_is_refused_and_wiped(ctest_t *t)
     httpsx_request_t rq = post();
     httpsx_config_t c;
     CHECK(t, ready(""));
-    c = kit_config();
+    c = httpsx_kit_config();
     c.out_cap = 120u;
     CHECK(t, httpsx_init(kit_x(), &c));
     CHECK_EQ_U64(t, kit_exchange(&rq, 64u, &rs), HTTPSX_E_REQUEST);

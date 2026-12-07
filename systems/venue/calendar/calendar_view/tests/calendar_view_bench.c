@@ -57,7 +57,7 @@ bool vb_reset(void) {
     return true;
 }
 
-const evtest *vb_get(void) {
+const evtest *calendar_view_vb_get(void) {
     return &kit.bench;
 }
 
@@ -65,7 +65,7 @@ venue_calendar_calendar *vb_staged(void) {
     return &staged;
 }
 
-evtest_rc vb_publish(void) {
+evtest_rc calendar_view_vb_publish(void) {
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
     return evtest_kit_preset(&kit, "venue.calendar", &staged, sizeof staged);
@@ -79,7 +79,7 @@ void vb_set_time_us(int64_t time_us) {
     now_us = time_us;
 }
 
-int32_t vb_day(const char *text) {
+int32_t calendar_view_vb_day(const char *text) {
     int32_t day = 0;
     return eutime_day_from_text(core_str_from_cstr(text), &day) ? day : -1;
 }
@@ -169,7 +169,7 @@ bool vb_standard(void) {
     return vb_open() && vb_brand(1, "Party Hall", "https://events.example/e/") && vb_brand(2, "Garden Stage", "");
 }
 
-calendar_answered vb_answered(uint16_t tool, uint8_t outcome) {
+calendar_answered calendar_view_vb_answered(uint16_t tool, uint8_t outcome) {
     calendar_answered answered = {.call = {.ticket = {.conn = 0x1122334455667788u, .person = 0x01020304u, .tool = tool,
                                                      .caller = CALL_CALLER_PERSON},
                                           .starts = 0x0102030405060708u, .address = {.system = 1, .slot = 1}},
@@ -178,16 +178,16 @@ calendar_answered vb_answered(uint16_t tool, uint8_t outcome) {
 }
 
 calendar_answered vb_upcoming(uint8_t limit, uint8_t brand) {
-    calendar_answered answered = vb_answered(CALENDAR_VIEW_TOOL_UPCOMING, CALENDAR_OUTCOME_UPCOMING);
+    calendar_answered answered = calendar_view_vb_answered(CALENDAR_VIEW_TOOL_UPCOMING, CALENDAR_OUTCOME_UPCOMING);
     answered.limit = limit;
     answered.brand = brand;
     return answered;
 }
 
 calendar_answered vb_find(const char *from_date, const char *to_date) {
-    calendar_answered answered = vb_answered(CALENDAR_VIEW_TOOL_FIND, CALENDAR_OUTCOME_FOUND_RANGE);
-    answered.first_night = vb_day(from_date);
-    answered.last_night = vb_day(to_date);
+    calendar_answered answered = calendar_view_vb_answered(CALENDAR_VIEW_TOOL_FIND, CALENDAR_OUTCOME_FOUND_RANGE);
+    answered.first_night = calendar_view_vb_day(from_date);
+    answered.last_night = calendar_view_vb_day(to_date);
     return answered;
 }
 
@@ -198,10 +198,10 @@ calendar_answered vb_date(const char *date) {
 }
 
 calendar_answered vb_list_series(void) {
-    return vb_answered(CALENDAR_VIEW_TOOL_SERIES, CALENDAR_OUTCOME_SERIES);
+    return calendar_view_vb_answered(CALENDAR_VIEW_TOOL_SERIES, CALENDAR_OUTCOME_SERIES);
 }
 
-evtest_rc vb_deliver_bytes(const calendar_answered *answered, const unsigned char *tail, uint32_t length) {
+evtest_rc calendar_view_vb_deliver_bytes(const calendar_answered *answered, const unsigned char *tail, uint32_t length) {
     calendar_answered fixed = *answered;
     evtest_event event = {.kind = CALENDAR_ANSWERED, .len = CALENDAR_ANSWERED_BYTES + length, .payload = sent,
                           .time_us = now_us, .stored = true};
@@ -213,7 +213,7 @@ evtest_rc vb_deliver_bytes(const calendar_answered *answered, const unsigned cha
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc vb_deliver(const calendar_answered *answered, const char *tail, bool stored) {
+evtest_rc calendar_view_vb_deliver(const calendar_answered *answered, const char *tail, bool stored) {
     uint32_t length = (uint32_t)strlen(tail);
     calendar_answered fixed = *answered;
     evtest_event event = {.kind = CALENDAR_ANSWERED, .len = CALENDAR_ANSWERED_BYTES + length, .payload = sent,
@@ -239,7 +239,7 @@ static bool render_payload(const unsigned char *payload, uint32_t bytes, core_st
     return true;
 }
 
-bool vb_rendered(core_str_t *text, bool *is_error) {
+bool calendar_view_vb_rendered(core_str_t *text, bool *is_error) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (evtest_output_count(&kit.bench) != 1u) return false;
@@ -250,18 +250,18 @@ bool vb_rendered(core_str_t *text, bool *is_error) {
 bool vb_shows(const calendar_answered *answered) {
     core_str_t text;
     bool is_error = false;
-    if (vb_deliver(answered, "", false) != EVTEST_OK) return false;
-    return vb_rendered(&text, &is_error);
+    if (calendar_view_vb_deliver(answered, "", false) != EVTEST_OK) return false;
+    return calendar_view_vb_rendered(&text, &is_error);
 }
 
 bool vb_shows_stored(const calendar_answered *answered) {
     core_str_t text;
     bool is_error = false;
-    if (vb_deliver(answered, "", true) != EVTEST_OK) return false;
-    return vb_rendered(&text, &is_error);
+    if (calendar_view_vb_deliver(answered, "", true) != EVTEST_OK) return false;
+    return calendar_view_vb_rendered(&text, &is_error);
 }
 
-const char *vb_text(void) {
+const char *calendar_view_vb_text(void) {
     return rendered;
 }
 
@@ -272,13 +272,13 @@ size_t vb_text_bytes(void) {
 bool vb_is_error(void) {
     core_str_t text;
     bool is_error = false;
-    return vb_rendered(&text, &is_error) && is_error;
+    return calendar_view_vb_rendered(&text, &is_error) && is_error;
 }
 
 bool vb_text_is(const char *expected) {
     core_str_t text;
     bool is_error = false;
-    if (!vb_rendered(&text, &is_error)) return false;
+    if (!calendar_view_vb_rendered(&text, &is_error)) return false;
     return text.len == strlen(expected) && memcmp(text.ptr, expected, text.len) == 0;
 }
 
@@ -294,7 +294,7 @@ static bool reply_via(const calendar_answered *answered, const char *tail, const
     core_str_t shown;
     bool is_error = false;
     core_str_t wanted = core_str_from_cstr(reply->text);
-    if (vb_deliver(answered, tail, stored) != EVTEST_OK || !vb_rendered(&shown, &is_error)) return false;
+    if (calendar_view_vb_deliver(answered, tail, stored) != EVTEST_OK || !calendar_view_vb_rendered(&shown, &is_error)) return false;
     if (is_error != reply->is_error || shown.len != wanted.len) return false;
     return wanted.len == 0u || memcmp(shown.ptr, wanted.ptr, wanted.len) == 0;
 }
@@ -347,7 +347,7 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return direct_scratch_area;
 }
 
-void vb_direct(const calendar_answered *answered, const char *tail, uint32_t tail_bytes, vb_direct_run *run) {
+void calendar_view_vb_direct(const calendar_answered *answered, const char *tail, uint32_t tail_bytes, vb_direct_run *run) {
     ev_view_read read = {.state = &staged, .bytes = sizeof staged};
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = &read,
                     .read_count = run->without_state ? 0u : 1u};
@@ -366,7 +366,7 @@ void vb_direct(const calendar_answered *answered, const char *tail, uint32_t tai
     calendar_view_module.handlers[0].handle(&view, &head, payload, &out);
 }
 
-bool vb_direct_text(const vb_direct_run *run, core_str_t *text, bool *is_error) {
+bool calendar_view_vb_direct_text(const vb_direct_run *run, core_str_t *text, bool *is_error) {
     return run->reserves == 1u && run->commits == 1u && run->reserved_kind == CALENDAR_CALL_REPLY &&
            render_payload(run->bytes, run->reserved_bytes, text, is_error);
 }

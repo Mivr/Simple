@@ -11,7 +11,7 @@ static const char *const unrecorded = "the change could not be recorded";
 static const char *const unavailable = "the list of people is not available";
 
 static bool broken_is(uint16_t tool, uint8_t outcome, const char *tail, const char *text) {
-    people_answered answered = view_bench_answered(tool, outcome, 1);
+    people_answered answered = people_view_bench_answered(tool, outcome, 1);
     view_bench_reply reply = {.is_error = true, .text = text};
     answered.reason = 1;
     return view_bench_stored_reply_is(&answered, tail, &reply);
@@ -49,28 +49,28 @@ static void t_an_add_that_changed_nothing_is_not_recorded(ctest_t *test) {
 }
 
 static void t_an_add_without_a_person_is_not_recorded(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_ADD, PEOPLE_OUTCOME_CHANGED, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_ADD, PEOPLE_OUTCOME_CHANGED, 0);
     view_bench_reply reply = {.is_error = true, .text = unrecorded};
     CHECK(test, view_bench_seed_pair());
     CHECK(test, view_bench_stored_reply_is(&answered, "", &reply));
 }
 
 static void t_a_refusal_with_reason_zero_says_its_own_text(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_ADD, PEOPLE_OUTCOME_REFUSED, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_ADD, PEOPLE_OUTCOME_REFUSED, 0);
     view_bench_reply reply = {.is_error = true, .text = "the change could not be recorded here"};
     CHECK(test, view_bench_seed_pair());
     CHECK(test, view_bench_reply_is(&answered, "the change could not be recorded here", &reply));
 }
 
 static void t_a_refusal_with_reason_zero_and_no_text_is_broken(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_REMOVE, PEOPLE_OUTCOME_REFUSED, 1);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_REMOVE, PEOPLE_OUTCOME_REFUSED, 1);
     view_bench_reply reply = {.is_error = true, .text = unrecorded};
     CHECK(test, view_bench_seed_pair());
     CHECK(test, view_bench_reply_is(&answered, "", &reply));
 }
 
 static bool direct_is_broken(uint8_t outcome, const char *tail, uint16_t text_bytes) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_UPDATE, outcome, 1);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_UPDATE, outcome, 1);
     view_bench_reply reply = {.is_error = true, .text = unrecorded};
     answered.text_bytes = text_bytes;
     view_bench_direct(&answered, tail, (uint32_t)strlen(tail), &book);
@@ -89,24 +89,24 @@ static void t_a_text_length_unlike_the_tail_is_broken_for_every_outcome(ctest_t 
 }
 
 static void t_a_stored_count_past_the_array_lists_only_the_array(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
     core_str_t text;
     bool is_error = true;
     answered.include_removed = 1;
-    CHECK(test, view_bench_open());
+    CHECK(test, people_view_bench_open());
     view_bench_people(PEOPLE_CAP);
     view_bench_stored_count(UINT32_MAX);
     CHECK_EQ_I64(test, view_bench_publish(), EVTEST_OK);
-    CHECK_EQ_I64(test, view_bench_deliver(&answered, "", false), EVTEST_OK);
+    CHECK_EQ_I64(test, people_view_bench_deliver(&answered, "", false), EVTEST_OK);
     CHECK(test, view_bench_rendered(&text, &is_error));
     CHECK(test, strncmp(text.ptr, "People: 128 (128 active, 0 removed).\n", 37) == 0);
     CHECK(test, strstr(text.ptr, "person 129") == NULL);
 }
 
 static void t_a_stored_count_below_the_records_hides_the_rest(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
     view_bench_reply reply = {.is_error = false, .text = "Active people: 1.\nperson 1: P1; no email; active\n"};
-    CHECK(test, view_bench_open());
+    CHECK(test, people_view_bench_open());
     view_bench_people(3);
     view_bench_stored_count(1);
     CHECK_EQ_I64(test, view_bench_publish(), EVTEST_OK);

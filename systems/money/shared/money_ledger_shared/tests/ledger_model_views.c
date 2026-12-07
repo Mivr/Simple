@@ -33,7 +33,7 @@ static money_ledger_shared_count_view view_of_count(const model *held, uint32_t 
     memset(&view, 0, sizeof view);
     view.count = count;
     view.previous = previous == UINT32_MAX ? 0 : count_number(held->order[previous]);
-    view.book_cents = model_balance_before(held, slot);
+    view.book_cents = ledger_shared_model_balance_before(held, slot);
     view.difference_cents = (int64_t)held->counts[count - 1u].counted_cents - view.book_cents;
     for (uint32_t index = first; index < slot; index++) {
         uint16_t line = held->order[index];
@@ -80,8 +80,8 @@ static void model_totals(const model *held, int32_t from_night, int32_t to_night
     memset(totals, 0, sizeof *totals);
     totals->from_night = from_night;
     totals->to_night = to_night;
-    totals->opening_cents = from_night == INT32_MIN ? 0 : model_balance_after(held, from_night - 1);
-    totals->closing_cents = model_balance_after(held, to_night);
+    totals->opening_cents = from_night == INT32_MIN ? 0 : ledger_shared_model_balance_after(held, from_night - 1);
+    totals->closing_cents = ledger_shared_model_balance_after(held, to_night);
     for (uint32_t index = 0; index < held->n_entries; index++) {
         const model_entry *entry = &held->entries[index];
         if (entry->night < from_night || entry->night > to_night) continue;

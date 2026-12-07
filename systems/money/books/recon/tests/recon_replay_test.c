@@ -33,7 +33,7 @@ static void matches(void) {
     add(2, BOOKS_MEMBER_INVOICE, 1, 24580);
     add(0, BOOKS_MEMBER_LINE, 3, 4000);
     refund.text_missing = 1;
-    refund.night = world_day("2026-11-02");
+    refund.night = recon_world_day("2026-11-02");
     world_fold_member(&refund, NULL);
     world_fold_text(3, BOOKS_RECON_TEXT_NOTE, note_text);
     world_fold_text(3, BOOKS_RECON_TEXT_NOTE, note_text);
@@ -48,7 +48,7 @@ static void matches(void) {
 static bool scenario(void) {
     if (!world()) return false;
     matches();
-    if (!world_close_month("2026-10-01")) return false;
+    if (!recon_world_close_month("2026-10-01")) return false;
     add(0, BOOKS_MEMBER_LINE, 2, -100);
     world_log_stop();
     return true;
@@ -80,7 +80,7 @@ static void t_the_scenario_logs_one_fact_per_accepted_or_refused_command(ctest_t
     CHECK_EQ_U64(test, world_book()->n_refused, 0);
     CHECK_EQ_U64(test, recon_text(world_book(), 3, BOOKS_RECON_TEXT_NOTE).len, strlen(note_text));
     CHECK_EQ_I64(test, recon_invoice_allocated(world_book(), 1), 24580);
-    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), world_day("2026-10-01")), 0);
+    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), recon_world_day("2026-10-01")), 0);
 }
 
 static void t_replaying_the_log_into_a_zero_slice_gives_the_same_bytes(ctest_t *test) {
@@ -105,7 +105,7 @@ static void t_a_fact_the_fold_cannot_place_is_counted(ctest_t *test) {
     books_recon_member_added reason_first = world_reason(1, BOOKS_REASON_FEE, 1);
     books_recon_dissolved unknown = world_dissolving(9, "x").dissolved;
     world_setup();
-    skipped.night = world_day("2026-10-05");
+    skipped.night = recon_world_day("2026-10-05");
     world_fold_member(&skipped, NULL);
     world_fold_member(&reason_first, NULL);
     world_fold_dissolved(&unknown, "x");

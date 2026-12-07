@@ -34,7 +34,7 @@ const unsigned char *kit_log_bytes(uint64_t *size) {
     return log_image;
 }
 
-void kit_log_raw(const kit_old *old) {
+void convert_money_kit_log_raw(const kit_old *old) {
     unsigned char *record = log_image + log_size;
     if (log_size + RECORD_BYTES > sizeof log_image || old->bytes > CONVERT_OLD_PAYLOAD_BYTES) return;
     memset(record, 0, RECORD_BYTES);
@@ -50,12 +50,12 @@ void kit_log_raw(const kit_old *old) {
     log_next_seq++;
 }
 
-void kit_log(uint16_t type, uint32_t corr, const void *payload, uint32_t bytes) {
+void convert_money_kit_log(uint16_t type, uint32_t corr, const void *payload, uint32_t bytes) {
     kit_old old = {type, KIT_VERSION, corr, payload, bytes};
-    kit_log_raw(&old);
+    convert_money_kit_log_raw(&old);
 }
 
-uint32_t kit_log_called(uint32_t person, int64_t now) {
+uint32_t convert_money_kit_log_called(uint32_t person, int64_t now) {
     unsigned char payload[16];
     uint32_t corr = (uint32_t)log_next_seq;
     memset(payload, 0, sizeof payload);
@@ -63,7 +63,7 @@ uint32_t kit_log_called(uint32_t person, int64_t now) {
     store(payload + 4, 2, 2);
     store(payload + 6, 1, 2);
     store(payload + 8, (uint64_t)now, 8);
-    kit_log(CONVERT_OLD_CALLED, corr, payload, sizeof payload);
+    convert_money_kit_log(CONVERT_OLD_CALLED, corr, payload, sizeof payload);
     return corr;
 }
 
@@ -76,7 +76,7 @@ uint32_t kit_log_text(const kit_text *text) {
         if (!textparts_make(whole, index, &part)) return logged;
         store(part.owner, text->owner, 4);
         part.field = text->field;
-        kit_log(text->type, text->corr, &part, sizeof part);
+        convert_money_kit_log(text->type, text->corr, &part, sizeof part);
         logged++;
     }
     return logged;

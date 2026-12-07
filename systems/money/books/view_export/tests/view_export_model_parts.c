@@ -4,23 +4,23 @@
 
 static void put_rate(model_csv *csv, uint16_t rate) {
     model_csv_number(csv, rate / 100u);
-    model_put(csv->out, ".");
+    view_export_model_put(csv->out, ".");
     model_csv_number(csv, rate % 100u / 10u);
     model_csv_number(csv, rate % 10u);
 }
 
 static void put_device_head(model_csv *csv, const books_fiscal_device_set *record, const books_fiscal_report_set *report) {
-    model_put(csv->out, model_register_word(record->register_kind));
+    view_export_model_put(csv->out, model_register_word(record->register_kind));
     model_csv_next(csv);
     model_put_device(csv->out, csv->state, report->device);
     model_csv_next(csv);
-    model_put(csv->out, model_vendor_word(record->vendor));
+    view_export_model_put(csv->out, model_vendor_word(record->vendor));
     model_csv_next(csv);
     model_put_str(csv->out, (core_str_t){record->serial, record->serial_len < BOOKS_SERIAL_MAX ? record->serial_len : BOOKS_SERIAL_MAX});
     model_csv_next(csv);
-    model_put(csv->out, model_kind_word(report->kind));
+    view_export_model_put(csv->out, model_kind_word(report->kind));
     model_csv_next(csv);
-    model_put(csv->out, report->source == BOOKS_REPORT_ZSUM ? "zsum" : "printed");
+    view_export_model_put(csv->out, report->source == BOOKS_REPORT_ZSUM ? "zsum" : "printed");
     model_csv_next(csv);
     model_csv_quoted(csv, words_currency_code(report->currency));
     model_csv_next(csv);
@@ -91,11 +91,11 @@ static void put_paid(model_csv *csv, uint32_t invoice, const money_invoices_reco
         const recon_member *money = NULL;
         if (recon_members_of(csv->state->matches, found[place], &money, 1) == 0u) continue;
         if (money->kind != BOOKS_MEMBER_LINE && money->kind != BOOKS_MEMBER_CASH) continue;
-        model_put(csv->out, money->kind == BOOKS_MEMBER_LINE ? "bank;" : "cash;");
+        view_export_model_put(csv->out, money->kind == BOOKS_MEMBER_LINE ? "bank;" : "cash;");
         model_csv_number(csv, money->ref);
         return;
     }
-    model_put(csv->out, record->paid_by < 4u ? words[record->paid_by] : "");
+    view_export_model_put(csv->out, record->paid_by < 4u ? words[record->paid_by] : "");
     model_csv_next(csv);
     if (record->paid_by == INVOICES_PAID_BY_REQUEST || record->paid_by == INVOICES_PAID_BY_LEDGER) model_csv_number(csv, record->paid_ref);
 }
@@ -117,7 +117,7 @@ static void put_texts(model_csv *csv, uint32_t invoice, const money_invoices_rec
     model_csv_next(csv);
     model_csv_quoted(csv, money_invoices_text_of(invoices, invoice, INVOICES_FIELD_VAT_NO));
     model_csv_next(csv);
-    model_put(csv->out, record->kind < 5u ? kinds[record->kind] : "");
+    view_export_model_put(csv->out, record->kind < 5u ? kinds[record->kind] : "");
     model_csv_next(csv);
 }
 
@@ -158,7 +158,7 @@ void model_purchases(model_csv *csv) {
         put_amounts(csv, record);
         put_paid(csv, invoice, record);
         model_csv_next(csv);
-        if (class_kind != BOOKS_CLASS_NONE && class_kind <= BOOKS_CLASS_MAX) model_put(csv->out, classes[class_kind]);
+        if (class_kind != BOOKS_CLASS_NONE && class_kind <= BOOKS_CLASS_MAX) view_export_model_put(csv->out, classes[class_kind]);
         model_csv_end(csv);
     }
 }

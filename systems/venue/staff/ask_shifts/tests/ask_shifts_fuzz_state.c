@@ -31,7 +31,7 @@ static bench_book book;
 static _Alignas(8) unsigned char folded[FOLD_CAP];
 static bool opened;
 
-void fuzz_require(bool holds) {
+void ask_shifts_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
@@ -147,14 +147,14 @@ static void fold_stored(uint64_t *state) {
 
 static const void *kit_state(const char *selector) {
     uint32_t bytes = 0;
-    const void *found = evtest_state(&bench_kit()->bench, selector, &bytes);
-    fuzz_require(found != NULL);
+    const void *found = evtest_state(&ask_shifts_bench_kit()->bench, selector, &bytes);
+    ask_shifts_fuzz_require(found != NULL);
     return found;
 }
 
 static void open_once(void) {
     if (opened) return;
-    fuzz_require(bench_scene());
+    ask_shifts_fuzz_require(ask_shifts_bench_scene());
     memcpy(&base_roster.roster, kit_state("staff.roster"), sizeof base_roster.roster);
     memcpy(&base_calendar, kit_state("venue.calendar"), sizeof base_calendar);
     memcpy(&base_people, kit_state("venue.people"), sizeof base_people);
@@ -178,20 +178,20 @@ shifts_reader fuzz_reader(void) {
 }
 
 static void kit_ready(void) {
-    evtest_kit *kit = bench_kit();
-    if (evtest_kit_spoiled(kit)) fuzz_require(bench_open());
+    evtest_kit *kit = ask_shifts_bench_kit();
+    if (evtest_kit_spoiled(kit)) ask_shifts_fuzz_require(ask_shifts_bench_open());
     kit->journal_used = 0;
     kit->bench.next_seq = 1;
-    fuzz_require(evtest_kit_preset(kit, "venue.people", &base_people, sizeof base_people) == EVTEST_OK);
+    ask_shifts_fuzz_require(evtest_kit_preset(kit, "venue.people", &base_people, sizeof base_people) == EVTEST_OK);
 }
 
 static bool through_kit(const call_request *call, const fuzz_sending *send, fuzz_delivered *seen) {
     kit_ready();
-    fuzz_require(evtest_kit_preset(bench_kit(), "staff.roster", &work.roster, sizeof work.roster) == EVTEST_OK);
-    fuzz_require(evtest_kit_preset(bench_kit(), "venue.calendar", &calendar, sizeof calendar) == EVTEST_OK);
-    if (bench_send(call, send->tail, send->tail_bytes, (send->flags & 2u) != 0u) != EVTEST_OK) return false;
-    seen->count = bench_outputs();
-    if (seen->count > 0u) fuzz_require(bench_output(0, &seen->kind, &seen->payload, &seen->bytes));
+    ask_shifts_fuzz_require(evtest_kit_preset(ask_shifts_bench_kit(), "staff.roster", &work.roster, sizeof work.roster) == EVTEST_OK);
+    ask_shifts_fuzz_require(evtest_kit_preset(ask_shifts_bench_kit(), "venue.calendar", &calendar, sizeof calendar) == EVTEST_OK);
+    if (ask_shifts_bench_send(call, send->tail, send->tail_bytes, (send->flags & 2u) != 0u) != EVTEST_OK) return false;
+    seen->count = ask_shifts_bench_outputs();
+    if (seen->count > 0u) ask_shifts_fuzz_require(ask_shifts_bench_output(0, &seen->kind, &seen->payload, &seen->bytes));
     return true;
 }
 
@@ -201,7 +201,7 @@ static void directly(const call_request *call, const fuzz_sending *send, fuzz_de
                                .calendar = &calendar, .people = &base_people};
     book.without_state = false;
     bench_direct(&scene, call, &book);
-    fuzz_require(book.commits == book.reserves);
+    ask_shifts_fuzz_require(book.commits == book.reserves);
     seen->count = book.commits;
     seen->kind = book.reserved_kind;
     seen->payload = book.bytes;

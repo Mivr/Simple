@@ -29,10 +29,10 @@ static void arm(kit_op_t op, uint32_t nth, int err)
 static void measure(ctest_t *t, bool tls12)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     memcpy(g_counts.connect_phase, kit()->calls, sizeof g_counts.connect_phase);
-    CHECK(t, kit_exchange(p, 100, 100, 100));
+    CHECK(t, tls_stream_kit_exchange(p, 100, 100, 100));
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     memcpy(g_counts.whole, kit()->calls, sizeof g_counts.whole);
     kit_done(&g_s);
@@ -47,9 +47,9 @@ static void handshake_dies_at(ctest_t *t, bool tls12, kit_op_t op, int err)
     measure(t, tls12);
     for (k = 1; k <= g_counts.connect_phase[op]; k++) {
         ports_stream_t p;
-        kit_reset();
+        tls_stream_kit_reset();
         arm(op, k, err);
-        CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_E_NET);
+        CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_E_NET);
         CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], op == KIT_OP_CONNECT ? 0U : 1U);
         CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
         CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_E_CLOSED);
@@ -68,10 +68,10 @@ static void session_survives(ctest_t *t, bool tls12, kit_op_t op, int err)
     measure(t, tls12);
     for (k = 1; k <= g_counts.whole[op]; k++) {
         ports_stream_t p;
-        kit_reset();
+        tls_stream_kit_reset();
         arm(op, k, err);
-        CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
-        CHECK(t, kit_exchange(p, 100, 100, 100));
+        CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
+        CHECK(t, tls_stream_kit_exchange(p, 100, 100, 100));
         CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
         CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
         if (err == EAGAIN) {
@@ -94,9 +94,9 @@ static void t_eagain_on_any_recv_waits_and_retries_tls12(ctest_t *t) { session_s
 static void t_eintr_on_transport_connect_is_retried(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     arm(KIT_OP_CONNECT, 1, EINTR);
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CONNECT], 2);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 1);
@@ -106,10 +106,10 @@ static void t_eintr_on_transport_connect_is_retried(ctest_t *t)
 static void t_eintr_on_wait_is_retried(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     arm(KIT_OP_RECV, 1, EAGAIN);
     kit()->wait_eintr_first = true;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_WAIT], 2); /* EINTR, then the retry that succeeded */
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
@@ -119,9 +119,9 @@ static void after_handshake_dies(ctest_t *t, bool tls12, kit_op_t op)
 {
     ports_stream_t p;
     size_t n = 9;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
-    CHECK(t, kit_exchange(p, 10, 10, 10)); /* control: healthy until now */
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
+    CHECK(t, tls_stream_kit_exchange(p, 10, 10, 10)); /* control: healthy until now */
     arm(op, kit()->calls[op] + 1U, ECONNRESET);
     if (op == KIT_OP_SEND) {
         CHECK_EQ_I64(t, p.ops->write(p.ctx, g_buf, 8), PORTS_STREAM_E_NET);
@@ -148,8 +148,8 @@ static void t_reset_during_read_breaks_the_stream_tls12(ctest_t *t) { after_hand
 static void t_close_with_a_dead_transport_still_releases_everything(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     arm(KIT_OP_SEND, kit()->calls[KIT_OP_SEND] + 1U, EPIPE); /* the close_notify cannot be sent */
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);          /* best effort: close still succeeds */
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 1);

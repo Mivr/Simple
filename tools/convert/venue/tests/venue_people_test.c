@@ -36,7 +36,7 @@ static bool converted(ctest_t *test) {
 }
 
 static const venue_people_people *folded(ctest_t *test) {
-    const venue_people_people *people = kit_state("venue.people");
+    const venue_people_people *people = convert_venue_kit_state("venue.people");
     CHECK(test, people != NULL);
     return people;
 }
@@ -45,8 +45,8 @@ static void check_tail(ctest_t *test, int index, uint32_t fixed, const char *tai
     size_t length = strlen(tail);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    CHECK_EQ_U64(test, kit_records[index].bytes, fixed + length);
-    CHECK_EQ_MEM(test, kit_records[index].copy + fixed, length, tail, length);
+    CHECK_EQ_U64(test, convert_venue_kit_records[index].bytes, fixed + length);
+    CHECK_EQ_MEM(test, convert_venue_kit_records[index].copy + fixed, length, tail, length);
 }
 
 static void text_is(ctest_t *test, core_str_t text, const char *expected) {
@@ -58,13 +58,13 @@ static void text_is(ctest_t *test, core_str_t text, const char *expected) {
 static void t_added_becomes_added_with_name(ctest_t *test) {
     people_added event;
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_text(OLD_PEOPLE_ADDED, 0, 1, "Ana");
     CHECK(test, converted(test));
     index = kit_find(PEOPLE_ADDED, 0);
     check_tail(test, index, sizeof event, "Ana");
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, event.person, 1);
     CHECK_EQ_U64(test, event.name_bytes, 3);
     CHECK_EQ_U64(test, event.email_bytes, 0);
@@ -73,20 +73,20 @@ static void t_added_becomes_added_with_name(ctest_t *test) {
 static void t_named_becomes_named(ctest_t *test) {
     people_named event;
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_text(OLD_PEOPLE_ADDED, 0, 1, "Ana");
     log_text(OLD_PEOPLE_NAMED, 0, 1, "Ana Lee");
     CHECK(test, converted(test));
     index = kit_find(PEOPLE_NAMED, 0);
     check_tail(test, index, sizeof event, "Ana Lee");
-    if (index >= 0) memcpy(&event, kit_records[index].copy, sizeof event);
+    if (index >= 0) memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, index >= 0 ? event.name_bytes : 0, 7);
     text_is(test, venue_people_name(folded(test), 1), "Ana Lee");
 }
 
 static void t_email_set_becomes_email_set(ctest_t *test) {
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_text(OLD_PEOPLE_ADDED, 0, 1, "Ana");
     log_text(OLD_PEOPLE_NAMED, 0, 1, "Ana Lee");
     log_text(OLD_PEOPLE_EMAIL_SET, 0, 1, "ana@example.com");
@@ -99,7 +99,7 @@ static void t_email_set_becomes_email_set(ctest_t *test) {
 static void t_removed_becomes_removed(ctest_t *test) {
     old_people_ref_t old = {1, 0};
     const venue_people_people *people;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_text(OLD_PEOPLE_ADDED, 0, 1, "Ana");
     kit_log(OLD_PEOPLE_REMOVED, 0, &old, sizeof old);
     CHECK(test, converted(test));
@@ -112,14 +112,14 @@ static void t_removed_becomes_removed(ctest_t *test) {
 static uint8_t request_of(int index) {
     people_rejected event;
     if (index < 0) return 0;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     return event.request;
 }
 
 static void t_rejected_maps_its_command_to_the_request(ctest_t *test) {
     uint32_t corr;
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     corr = kit_log_called(CALLER, NOW);
     log_rejected(corr, OLD_PEOPLE_ADD, 3);
     log_rejected(corr, OLD_PEOPLE_RENAME, 6);
@@ -140,24 +140,24 @@ static void t_rejected_maps_its_command_to_the_request(ctest_t *test) {
 static void t_sign_in_rejects_map_to_caller(ctest_t *test) {
     people_rejected event;
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_rejected(0, OLD_PEOPLE_ADD, 1);
     CHECK(test, converted(test));
     index = kit_find(PEOPLE_REJECTED, 0);
     CHECK_EQ_U64(test, request_of(index), PEOPLE_REQUEST_CALLER);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, event.person, 2);
     CHECK_EQ_U64(test, event.holder, 1);
     CHECK_EQ_U64(test, event.reason, 1);
-    CHECK_EQ_U64(test, kit_records[index].head.cause, 0);
+    CHECK_EQ_U64(test, convert_venue_kit_records[index].head.cause, 0);
 }
 
 static void t_an_added_then_email_set_folds_as_the_old(ctest_t *test) {
     const venue_people_people *people;
     people_added event;
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_text(OLD_PEOPLE_ADDED, 0, 1, "Ana");
     log_text(OLD_PEOPLE_EMAIL_SET, 0, 1, "old@example.com");
     log_text(OLD_PEOPLE_ADDED, 0, 1, "Ana Again");
@@ -175,7 +175,7 @@ static void t_an_added_then_email_set_folds_as_the_old(ctest_t *test) {
 
 static void t_an_added_alone_keeps_the_email_as_the_old(ctest_t *test) {
     const venue_people_people *people;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_text(OLD_PEOPLE_ADDED, 0, 1, "Ana");
     log_text(OLD_PEOPLE_EMAIL_SET, 0, 1, "kept@example.com");
     log_text(OLD_PEOPLE_ADDED, 0, 1, "Ana Again");
@@ -189,7 +189,7 @@ static void t_an_added_alone_keeps_the_email_as_the_old(ctest_t *test) {
 }
 
 static void t_an_unplaceable_added_is_not_joined(ctest_t *test) {
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_text(OLD_PEOPLE_ADDED, 0, 3, "Far");
     log_text(OLD_PEOPLE_EMAIL_SET, 0, 3, "far@example.com");
     CHECK(test, converted(test));
@@ -202,7 +202,7 @@ static void t_called_becomes_people_imported_call(ctest_t *test) {
     people_imported_call call;
     uint32_t corr;
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     corr = kit_log_called(CALLER, NOW);
     log_text(OLD_PEOPLE_ADDED, corr, 1, "Ana");
     log_text(OLD_PEOPLE_EMAIL_SET, corr, 1, "ana@example.com");
@@ -210,11 +210,11 @@ static void t_called_becomes_people_imported_call(ctest_t *test) {
     index = kit_find(PEOPLE_IMPORTED_CALL, 0);
     CHECK(test, index >= 0 && index < kit_find(PEOPLE_ADDED, 0));
     if (index < 0) return;
-    memcpy(&call, kit_records[index].copy, sizeof call);
+    memcpy(&call, convert_venue_kit_records[index].copy, sizeof call);
     CHECK_EQ_U64(test, call.person, CALLER);
-    CHECK_EQ_I64(test, kit_records[index].head.time_us, (int64_t)NOW * 1000000);
-    CHECK_EQ_U64(test, kit_records[kit_find(PEOPLE_ADDED, 0)].head.cause, kit_records[index].head.seq);
-    CHECK_EQ_I64(test, kit_records[kit_find(PEOPLE_ADDED, 0)].head.time_us, (int64_t)NOW * 1000000);
+    CHECK_EQ_I64(test, convert_venue_kit_records[index].head.time_us, (int64_t)NOW * 1000000);
+    CHECK_EQ_U64(test, convert_venue_kit_records[kit_find(PEOPLE_ADDED, 0)].head.cause, convert_venue_kit_records[index].head.seq);
+    CHECK_EQ_I64(test, convert_venue_kit_records[kit_find(PEOPLE_ADDED, 0)].head.time_us, (int64_t)NOW * 1000000);
 }
 
 CTEST_SUITE("venue_people", {"added_becomes_added_with_name", t_added_becomes_added_with_name},

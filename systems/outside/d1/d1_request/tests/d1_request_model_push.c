@@ -148,7 +148,7 @@ static void email_params(model_request *out, const outside_venue_outbound *outbo
         return;
     }
     memcpy(room, "manual+", 7);
-    len = 7 + model_uuid(outbound->request.resv, room + 7);
+    len = 7 + d1_request_model_uuid(outbound->request.resv, room + 7);
     memcpy(room + len, "@booking.invalid", 16);
     model_param_string(out, (core_str_t){room, len + 16});
     model_param_string(out, (core_str_t){room, len + 16});
@@ -159,7 +159,7 @@ static void token_param(model_request *out, const uint8_t resv[D1_ID_BYTES]) {
     uint8_t mac[MAC_BYTES];
     char uuid[D1_REQUEST_UUID_TEXT_BYTES];
     char token[TOKEN_TEXT];
-    size_t len = model_uuid(resv, uuid);
+    size_t len = d1_request_model_uuid(resv, uuid);
     if (!hmac_hex_decode(fx_manage_key, strlen(fx_manage_key), key) ||
         !hmac_sha256(key, sizeof key, (const uint8_t *)uuid, len, mac)) {
         out->broken = true;
@@ -189,7 +189,7 @@ static bool book_params(model_request *out, const outside_venue_outbound *outbou
     return true;
 }
 
-bool model_push(model_request *out, const outside_venue_outbound *outbound) {
+bool d1_request_model_push(model_request *out, const outside_venue_outbound *outbound) {
     switch (outbound->request.kind) {
     case RESERVATIONS_KIND_UPDATE: return update_params(out, outbound);
     case RESERVATIONS_KIND_CANCEL: return cancel_params(out, outbound);

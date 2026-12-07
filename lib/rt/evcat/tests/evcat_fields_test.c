@@ -34,7 +34,7 @@ static void t_ok_reports_no_field(ctest_t *test) {
 
 static void t_field_name_grammar(ctest_t *test) {
     static const char *const bad_names[] = {"", "Ticket", "1ticket", "ticket.", "call..scope", "tick-et", NULL};
-    kit_entry *copy = kit_entry_copy(0, &counts_add_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_add_entry);
     for (size_t index = 0; index < sizeof bad_names / sizeof bad_names[0]; index++) {
         copy->fields[2].name = bad_names[index];
         check_at(test, copy, EVCAT_FIELD_NAME, fixed_at(2));
@@ -45,7 +45,7 @@ static void t_field_name_grammar(ctest_t *test) {
 }
 
 static void t_field_twice_within_one_part(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_add_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->fields[2].name = "ticket";
     check_at(test, copy, EVCAT_FIELD_TWICE, fixed_at(2));
     copy = kit_entry_copy(0, &probe_nested_entry);
@@ -54,18 +54,18 @@ static void t_field_twice_within_one_part(ctest_t *test) {
 }
 
 static void t_scalar_outside_enum_or_zero_count(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_add_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->fields[1].scalar = (ev_scalar)0;
     check_at(test, copy, EVCAT_SCALAR, fixed_at(1));
     copy->fields[1].scalar = (ev_scalar)(EV_CHAR + 1);
     check_at(test, copy, EVCAT_SCALAR, fixed_at(1));
-    copy = kit_entry_copy(0, &counts_add_entry);
+    copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->fields[4].count = 0;
     check_at(test, copy, EVCAT_SCALAR, fixed_at(4));
 }
 
 static void t_alignment_of_each_offset(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_add_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->fields[3].offset = 17;
     check_at(test, copy, EVCAT_ALIGNMENT, fixed_at(3));
     copy = kit_entry_copy(0, &probe_nested_entry);
@@ -74,14 +74,14 @@ static void t_alignment_of_each_offset(ctest_t *test) {
 }
 
 static void t_padding_gap_overlap_and_coverage(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_add_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->fields[4].count = 5;
     check_at(test, copy, EVCAT_PADDING, fixed_at(EVCAT_NO_INDEX));
     copy->fields[4].count = 6;
     copy->fields[1].offset = 12;
     copy->fields[2].offset = 8;
     check_at(test, copy, EVCAT_PADDING, fixed_at(1));
-    copy = kit_entry_copy(0, &counts_added_entry);
+    copy = kit_entry_copy(0, &evcat_counts_added_entry);
     copy->entry.fixed_bytes = 0;
     check_at(test, copy, EVCAT_PADDING, fixed_at(EVCAT_NO_INDEX));
     copy->entry.field_count = 0;
@@ -93,7 +93,7 @@ static void t_padding_gap_overlap_and_coverage(ctest_t *test) {
 }
 
 static void t_fixed_too_large(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_added_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_added_entry);
     copy->fields[3].count = 1 + (EV_MAX_FIXED_BYTES - 24) / 4 + 2;
     copy->entry.fixed_bytes = 20 + 4 * copy->fields[3].count;
     check_at(test, copy, EVCAT_FIXED_TOO_LARGE, fixed_at(EVCAT_NO_INDEX));
@@ -103,13 +103,13 @@ static void t_fixed_too_large(ctest_t *test) {
 }
 
 static void t_role_part_and_count_need_small_unsigned_scalars(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_add_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->fields[2].role = EV_TAIL_PART;
     check_at(test, copy, EVCAT_ROLE, fixed_at(2));
     copy->fields[2].role = EV_PLAIN;
     copy->fields[0].role = EV_TAIL_PART;
     check_at(test, copy, EVCAT_ROLE, fixed_at(0));
-    copy = kit_entry_copy(0, &counts_add_entry);
+    copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->fields[4].role = EV_TAIL_PART;
     check_at(test, copy, EVCAT_ROLE, fixed_at(4));
     copy = kit_entry_copy(0, &probe_nested_entry);
@@ -122,7 +122,7 @@ static void t_role_part_and_count_need_small_unsigned_scalars(ctest_t *test) {
 }
 
 static void t_role_reserved_signed_char_tail_and_unknown(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_add_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->fields[2].role = EV_RESERVED;
     check_at(test, copy, EVCAT_ROLE, fixed_at(2));
     copy = kit_entry_copy(0, &probe_nested_entry);
@@ -133,13 +133,13 @@ static void t_role_reserved_signed_char_tail_and_unknown(ctest_t *test) {
     copy->tail_fields[0].scalar = EV_U32;
     copy->tail_fields[0].count = 2;
     check_at(test, copy, EVCAT_ROLE, tail_at(0));
-    copy = kit_entry_copy(0, &counts_added_entry);
+    copy = kit_entry_copy(0, &evcat_counts_added_entry);
     copy->fields[0].role = (ev_role)(EV_TAIL_COUNT + 1);
     check_at(test, copy, EVCAT_ROLE, fixed_at(0));
 }
 
 static void t_range_order_scalar_bounds_and_char(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_add_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_add_entry);
     copy->fields[1].low = 5;
     copy->fields[1].high = 4;
     check_at(test, copy, EVCAT_RANGE, fixed_at(1));
@@ -174,7 +174,7 @@ static void t_range_char_and_tail_records(ctest_t *test) {
 }
 
 static void t_unsigned_64_bounds_lie_in_signed_range(ctest_t *test) {
-    kit_entry *copy = kit_entry_copy(0, &counts_added_entry);
+    kit_entry *copy = kit_entry_copy(0, &evcat_counts_added_entry);
     copy->fields[0].bounded = true;
     copy->fields[0].low = 0;
     copy->fields[0].high = INT64_MAX;

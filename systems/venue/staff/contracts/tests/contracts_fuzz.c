@@ -68,19 +68,19 @@ static void fold_stored(const uint8_t *seed) {
 static void check_facts(void) {
     const bench_output *seen;
     uint32_t wanted = fuzz_wanted.fact_count + (fuzz_wanted.dropped ? 0u : 1u);
-    fuzz_require(bench_count() == (fuzz_wanted.dropped ? 0u : wanted));
+    contracts_fuzz_require(contracts_bench_count() == (fuzz_wanted.dropped ? 0u : wanted));
     for (uint32_t index = 0; index < fuzz_wanted.fact_count; index++) {
-        seen = bench_output_at(index);
-        fuzz_require(seen != NULL && seen->kind == fuzz_wanted.fact[index].kind);
-        fuzz_require(seen->len == fuzz_wanted.fact[index].len);
-        fuzz_require(memcmp(seen->bytes, fuzz_wanted.fact[index].bytes, seen->len) == 0);
+        seen = contracts_bench_output_at(index);
+        contracts_fuzz_require(seen != NULL && seen->kind == fuzz_wanted.fact[index].kind);
+        contracts_fuzz_require(seen->len == fuzz_wanted.fact[index].len);
+        contracts_fuzz_require(memcmp(seen->bytes, fuzz_wanted.fact[index].bytes, seen->len) == 0);
     }
 }
 
 static void check_answer(void) {
-    const bench_output *seen = bench_output_at(fuzz_wanted.fact_count);
-    fuzz_require(seen != NULL && seen->kind == STAFF_ANSWERED_RECORDS && seen->len == sizeof fuzz_wanted.answer);
-    fuzz_require(memcmp(seen->bytes, &fuzz_wanted.answer, sizeof fuzz_wanted.answer) == 0);
+    const bench_output *seen = contracts_bench_output_at(fuzz_wanted.fact_count);
+    contracts_fuzz_require(seen != NULL && seen->kind == STAFF_ANSWERED_RECORDS && seen->len == sizeof fuzz_wanted.answer);
+    contracts_fuzz_require(memcmp(seen->bytes, &fuzz_wanted.answer, sizeof fuzz_wanted.answer) == 0);
 }
 
 static void settle(int64_t time_us) {
@@ -90,23 +90,23 @@ static void settle(int64_t time_us) {
     for (uint32_t index = 0; index < fuzz_wanted.fact_count; index++) {
         fuzz_model_fold(fact[index].kind, fact[index].bytes, fact[index].len, time_us);
     }
-    fuzz_require(fuzz_model_matches());
+    contracts_fuzz_require(fuzz_model_matches());
 }
 
 static void step_put(const uint8_t *seed) {
     staff_put_contract request = fuzz_put_request(seed);
     bench_payload payload = {&request, sizeof request, NULL, 0};
     fuzz_decide_put(&request);
-    fuzz_require(bench_send_full(STAFF_CONTRACTS_PUT, &payload, bench_seconds(BENCH_NOW)) == EVTEST_OK);
-    settle(bench_seconds(BENCH_NOW));
+    contracts_fuzz_require(bench_send_full(STAFF_CONTRACTS_PUT, &payload, contracts_bench_seconds(BENCH_NOW)) == EVTEST_OK);
+    settle(contracts_bench_seconds(BENCH_NOW));
 }
 
 static void step_role(const uint8_t *seed) {
     staff_put_role request = fuzz_role_request(seed);
     bench_payload payload = {&request, sizeof request, NULL, 0};
     fuzz_decide_role(&request);
-    fuzz_require(bench_send_full(STAFF_CONTRACTS_PUT_ROLE, &payload, bench_seconds(BENCH_NOW)) == EVTEST_OK);
-    settle(bench_seconds(BENCH_NOW));
+    contracts_fuzz_require(bench_send_full(STAFF_CONTRACTS_PUT_ROLE, &payload, contracts_bench_seconds(BENCH_NOW)) == EVTEST_OK);
+    settle(contracts_bench_seconds(BENCH_NOW));
 }
 
 static uint32_t decided_approve(const uint8_t *seed, staff_approve *request, int64_t *time_us) {
@@ -122,7 +122,7 @@ static void step_approve(const uint8_t *seed) {
     int64_t time_us = 0;
     uint32_t tail_bytes = decided_approve(seed, &request, &time_us);
     bench_payload payload = {&request, sizeof request, tail_rows, tail_bytes};
-    fuzz_require(bench_send_full(STAFF_CONTRACTS_APPROVE, &payload, time_us) == EVTEST_OK);
+    contracts_fuzz_require(bench_send_full(STAFF_CONTRACTS_APPROVE, &payload, time_us) == EVTEST_OK);
     settle(time_us);
 }
 
@@ -141,7 +141,7 @@ static void run(const uint8_t *data, size_t count, size_t stored) {
         const uint8_t *seed = data + FUZZ_SETUP_BYTES + index * FUZZ_OP_BYTES;
         if (index < stored) {
             fold_stored(seed);
-            fuzz_require(fuzz_model_matches());
+            contracts_fuzz_require(fuzz_model_matches());
         } else {
             step(seed);
         }
@@ -156,7 +156,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     count = (size - FUZZ_SETUP_BYTES) / FUZZ_OP_BYTES;
     stored = data[0] % (STORED_MAX + 1u);
     if (!ready) ready = bench_scene();
-    fuzz_require(ready);
+    contracts_fuzz_require(ready);
     bench_clear_book();
     fuzz_model_reset();
     if (size > 2 && data[1] % 16u == 0) fill_near_full(data[2]);

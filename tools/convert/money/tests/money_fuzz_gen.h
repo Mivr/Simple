@@ -18,8 +18,8 @@ typedef struct fuzz_model {
     uint16_t declared[FUZZ_ENTRIES + 1];
 } fuzz_model;
 
-extern fuzz_model fuzz_generated;
+extern fuzz_model convert_money_fuzz_generated;
 
-void fuzz_generate(const uint8_t *data, size_t size);
+void convert_money_fuzz_generate(const uint8_t *data, size_t size);
 
 #endif

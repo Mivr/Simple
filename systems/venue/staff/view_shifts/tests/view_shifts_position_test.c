@@ -22,7 +22,7 @@ static void t_positions_are_listed_by_id(ctest_t *test) {
                         "  3 | security | no pay\n"
                         "  4 | door | EUR 60.00\n"
                         "  5 | dj | EUR 90.00\n"));
-    CHECK(test, vb_open() && vb_publish());
+    CHECK(test, view_shifts_vb_open() && vb_publish());
     CHECK(test, vb_says(&answered, "", "0 positions.\n"));
 }
 

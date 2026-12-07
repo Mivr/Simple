@@ -27,9 +27,9 @@ enum {
     IDLE_LIMIT = 400
 };
 
-const char rig_call_body[] = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"counter\","
+const char demo_front_rig_call_body[] = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"counter\","
                              "\"arguments\":{\"action\":\"show\",\"counter\":3}}}";
-const char rig_refuse_body[] = "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"counter\","
+const char demo_front_rig_refuse_body[] = "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"counter\","
                                "\"arguments\":{\"action\":\"show\",\"counter\":3,\"note\":\"refuse\"}}}";
 
 static const ev_catalog *const filler_libraries[] = {&clock_library};
@@ -40,7 +40,7 @@ static const ev_subsystem filler_subsystems[] = {{.name = "idle", .catalog = &fi
 static const ev_system filler_system = {.name = "filler", .subsystems = filler_subsystems, .subsystem_count = 1,
                                         .step_bytes = 4096};
 
-static const ev_system *const rig_systems[RIG_SYSTEMS] = {&filler_system, &rig_standin_system, &front_system};
+static const ev_system *const rig_systems[RIG_SYSTEMS] = {&filler_system, &demo_front_rig_standin_system, &demo_front_system};
 
 static const ev_route rig_routes[] = {
     {.from = RIG_FRONT, .from_kind = MCP_CALL_REQUEST_2, .into = RIG_STANDIN, .into_kind = STANDIN_FOREIGN_REQUEST,
@@ -55,7 +55,7 @@ static const ev_route rig_routes[] = {
      .entry = &caller_known_entry},
 };
 
-const ev_application rig_application = {.name = "rig", .systems = rig_systems, .system_count = RIG_SYSTEMS,
+const ev_application demo_front_rig_application = {.name = "rig", .systems = rig_systems, .system_count = RIG_SYSTEMS,
                                          .routes = rig_routes, .route_count = sizeof rig_routes / sizeof rig_routes[0]};
 
 typedef struct rig_lock {
@@ -123,7 +123,7 @@ static bool deliver(void *context, const evhost_delivery *delivery) {
 static evhost_config make_config(void) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = &rig_application;
+    config.application = &demo_front_rig_application;
     config.files = simfs_port(&files);
     config.file_name = (core_str_t){.ptr = file_name, .len = sizeof file_name - 1u};
     config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = &lock_state};
@@ -136,16 +136,16 @@ static evhost_config make_config(void) {
     config.memory = (evhost_memory){.bytes = memory, .size = sizeof memory};
     config.scratch = scratch;
     config.scratch_bytes = sizeof scratch;
-    config.group_bytes = front_system.step_bytes;
+    config.group_bytes = demo_front_system.step_bytes;
     config.window_bytes = RAWFILE_MIN_WINDOW_BYTES;
     config.block_bytes = BLOCK_BYTES;
     config.group_steps = GROUP_STEPS;
     config.refusal_limit = REFUSAL_LIMIT;
-    config.reserve_bytes = (uint64_t)front_system.inbox_inputs * front_system.step_bytes;
+    config.reserve_bytes = (uint64_t)demo_front_system.inbox_inputs * demo_front_system.step_bytes;
     return config;
 }
 
-evhost_rc rig_run_idle(void) {
+evhost_rc demo_front_rig_run_idle(void) {
     evhost_rc result = EVHOST_OK;
     for (uint32_t count = 0; count < IDLE_LIMIT && result == EVHOST_OK; count++) {
         result = evhost_run(&host, NULL);
@@ -154,7 +154,7 @@ evhost_rc rig_run_idle(void) {
     return result == EVHOST_IDLE ? EVHOST_OK : result;
 }
 
-bool rig_open(void) {
+bool demo_front_rig_open(void) {
     evhost_config config = make_config();
     memset(&host, 0, sizeof host);
     memset(&lock_state, 0, sizeof lock_state);
@@ -166,14 +166,14 @@ bool rig_open(void) {
     simclock_wall_set(&clock_sim, 1700000000, 0);
     simrng_seed(&random_sim, 5);
     if (evhost_open(&host, &config, NULL) != EVHOST_OK) return false;
-    return rig_run_idle() == EVHOST_OK;
+    return demo_front_rig_run_idle() == EVHOST_OK;
 }
 
-void rig_close(void) {
+void demo_front_rig_close(void) {
     evhost_close(&host);
 }
 
-evhost *rig_host(void) {
+evhost *demo_front_rig_host(void) {
     return &host;
 }
 
@@ -202,7 +202,7 @@ static uint32_t pack_call(unsigned char *payload, uint64_t conn, const char *bod
     return used + fixed.body_bytes;
 }
 
-evhost_rc rig_push_call(uint64_t conn, const char *body) {
+evhost_rc demo_front_rig_push_call(uint64_t conn, const char *body) {
     static _Alignas(8) unsigned char payload[BODY_ROOM];
     uint32_t length = 0;
     evhost_input input;
@@ -212,13 +212,13 @@ evhost_rc rig_push_call(uint64_t conn, const char *body) {
     return evhost_push(&host, &input);
 }
 
-evhost_rc rig_push_tick(void) {
+evhost_rc demo_front_rig_push_tick(void) {
     clock_tick tick = {.missed = 0, .reserved = 0};
     evhost_input input = {.system = RIG_FRONT, .kind = MCP_CLOCK_TICK, .len = sizeof tick, .payload = &tick};
     return evhost_push(&host, &input);
 }
 
-uint32_t rig_parts_of(uint64_t conn, uint32_t *last_count) {
+uint32_t demo_front_rig_parts_of(uint64_t conn, uint32_t *last_count) {
     uint32_t found = 0;
     uint32_t last = 0;
     for (uint32_t index = 0; index < part_count; index++) {
@@ -230,7 +230,7 @@ uint32_t rig_parts_of(uint64_t conn, uint32_t *last_count) {
     return found;
 }
 
-uint32_t rig_answer_of(uint64_t conn, char *text, uint32_t room) {
+uint32_t demo_front_rig_answer_of(uint64_t conn, char *text, uint32_t room) {
     uint32_t used = 0;
     for (uint32_t index = 0; index < part_count; index++) {
         if (parts[index].conn != conn || parts[index].bytes > room - used) continue;
@@ -240,15 +240,15 @@ uint32_t rig_answer_of(uint64_t conn, char *text, uint32_t room) {
     return used;
 }
 
-const void *rig_state(uint16_t system, const char *selector) {
+const void *demo_front_rig_state(uint16_t system, const char *selector) {
     uint16_t index = evhost_selector(&host, system, selector);
     uint32_t bytes = 0;
     if (index == EVHOST_NONE) return NULL;
     return evhost_state(&host, system, index, &bytes);
 }
 
-uint32_t rig_open_calls(void) {
-    const mcpserve_calls *calls = rig_state(RIG_FRONT, "mcpserve.calls");
+uint32_t demo_front_rig_open_calls(void) {
+    const mcpserve_calls *calls = demo_front_rig_state(RIG_FRONT, "mcpserve.calls");
     uint32_t used = 0;
     for (uint32_t index = 0; calls != NULL && index < MCPSERVE_CALLS_MAX; index++) used += calls->calls[index].used == 1u;
     return used;

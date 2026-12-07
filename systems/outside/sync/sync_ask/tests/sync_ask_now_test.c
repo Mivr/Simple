@@ -16,7 +16,7 @@ static void check_unknown_name(ctest_t *test, const char *arguments, const char 
     strcat(text, shown);
     strcat(text, "\"");
     strcat(text, names_text);
-    CHECK(test, ask_bench_refused(SYNC_TOOL_NOW, arguments, text));
+    CHECK(test, sync_ask_bench_refused(SYNC_TOOL_NOW, arguments, text));
 }
 
 static void t_one_system_named_in_another_case(ctest_t *test) {
@@ -29,7 +29,7 @@ static void t_one_system_named_in_another_case(ctest_t *test) {
 
 static void t_all_systems_in_registry_order(ctest_t *test) {
     CHECK(test, ask_bench_open());
-    CHECK_EQ_I64(test, ask_bench_ask(SYNC_TOOL_NOW, "{}"), EVTEST_OK);
+    CHECK_EQ_I64(test, sync_ask_bench_ask(SYNC_TOOL_NOW, "{}"), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(ask_bench_get()), 5);
     CHECK(test, ask_bench_wanted_is(0, SYNC_ADAPTER_ICASH));
     CHECK(test, ask_bench_fetch_is(1));
@@ -56,7 +56,7 @@ static void t_system_must_be_a_string(ctest_t *test) {
                                             "{\"system\":-1.5e3}"};
     CHECK(test, ask_bench_open());
     for (size_t index = 0; index < sizeof arguments / sizeof arguments[0]; index++) {
-        CHECK(test, ask_bench_refused(SYNC_TOOL_NOW, arguments[index], type_text));
+        CHECK(test, sync_ask_bench_refused(SYNC_TOOL_NOW, arguments[index], type_text));
     }
 }
 
@@ -87,11 +87,11 @@ static void t_a_name_that_differs_by_more_than_case_is_unknown(ctest_t *test) {
 
 static void t_another_key_is_refused_first(ctest_t *test) {
     CHECK(test, ask_bench_open());
-    CHECK(test, ask_bench_refused(SYNC_TOOL_NOW, "{\"systems\":\"pos\"}",
+    CHECK(test, sync_ask_bench_refused(SYNC_TOOL_NOW, "{\"systems\":\"pos\"}",
                                   "Bad argument systems: sync_now takes only system."));
-    CHECK(test, ask_bench_refused(SYNC_TOOL_NOW, "{\"force\":true,\"system\":\"pos\"}",
+    CHECK(test, sync_ask_bench_refused(SYNC_TOOL_NOW, "{\"force\":true,\"system\":\"pos\"}",
                                   "Bad argument force: sync_now takes only system."));
-    CHECK(test, ask_bench_refused(SYNC_TOOL_NOW, "{\"system\":\"pos\",\"force\":true}",
+    CHECK(test, sync_ask_bench_refused(SYNC_TOOL_NOW, "{\"system\":\"pos\",\"force\":true}",
                                   "Bad argument force: sync_now takes only system."));
 }
 
@@ -103,14 +103,14 @@ static void t_unbound_fails_before_submitting(ctest_t *test) {
     ask_bench_direct(&scene, &call, &book);
     CHECK(test, ask_bench_book_broken(&book, &call));
     CHECK(test, ask_bench_open());
-    CHECK(test, ask_bench_refused(SYNC_TOOL_NOW, arguments, type_text));
+    CHECK(test, sync_ask_bench_refused(SYNC_TOOL_NOW, arguments, type_text));
 }
 
 static void t_bad_call_arguments_return_false(ctest_t *test) {
     static const char *const tails[] = {"[\"till\"]", "\"till\"", "null", "[]", "7"};
     CHECK(test, ask_bench_open());
     for (size_t index = 0; index < sizeof tails / sizeof tails[0]; index++) {
-        CHECK(test, ask_bench_broken(SYNC_TOOL_NOW, tails[index]));
+        CHECK(test, sync_ask_bench_broken(SYNC_TOOL_NOW, tails[index]));
     }
 }
 

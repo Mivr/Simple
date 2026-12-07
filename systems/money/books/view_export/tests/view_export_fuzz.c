@@ -22,7 +22,7 @@ typedef struct fuzz_call {
 
 static uint8_t pick_outcome(fuzz_cursor *source) {
     uint32_t choice = fuzz_pick(source, 24);
-    if (choice == 0u) return fuzz_byte(source);
+    if (choice == 0u) return view_export_fuzz_byte(source);
     if (choice < 3u) return BOOKS_OUTCOME_BAD_ARGUMENTS;
     if (choice < 4u) return BOOKS_OUTCOME_BROKEN;
     if (choice < 7u) return BOOKS_OUTCOME_REFUSED;
@@ -98,7 +98,7 @@ static void check_direct(const fuzz_call *call) {
                            .without_scratch = call->without_scratch};
     model_state state = state_of(call);
     model_call asked = {.answered = &call->answered, .tail = call->tail, .tail_bytes = call->tail_bytes};
-    model_reply expected = model_answered(&state, &asked);
+    model_reply expected = view_export_model_answered(&state, &asked);
     core_str_t text;
     bool is_error = false;
     export_direct_run(&call->answered, &given, &capture);
@@ -119,7 +119,7 @@ static void check_kit(fuzz_call *call) {
     bool is_error = false;
     call->answered.text_bytes = (uint16_t)call->tail_bytes;
     state = state_of(call);
-    expected = model_answered(&state, &asked);
+    expected = view_export_model_answered(&state, &asked);
     if (export_deliver(&call->answered, call->tail, call->tail_bytes) != EVTEST_OK) return;
     if (expected.silent) {
         require(export_outputs() == 0u);
@@ -132,10 +132,10 @@ static void check_kit(fuzz_call *call) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static uint32_t runs;
     static fuzz_call call;
-    fuzz_cursor source = fuzz_start(data, size);
+    fuzz_cursor source = view_export_fuzz_start(data, size);
     runs++;
     if (!export_open()) abort();
-    fuzz_seed_world(&source);
+    view_export_fuzz_seed_world(&source);
     make_call(&source, &call);
     if (runs % KIT_EVERY == 0u && whole(&call)) {
         check_kit(&call);

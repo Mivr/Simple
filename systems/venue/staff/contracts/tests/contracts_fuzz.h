@@ -96,7 +96,7 @@ typedef struct fuzz_expect {
 extern fuzz_model fuzz_state;
 extern fuzz_expect fuzz_wanted;
 
-void fuzz_require(bool holds);
+void contracts_fuzz_require(bool holds);
 void fuzz_model_reset(void);
 void fuzz_forget_checked(void);
 void fuzz_model_fold(uint16_t kind, const unsigned char *bytes, uint32_t len, int64_t time_us);
@@ -112,7 +112,7 @@ bool fuzz_call_ok(const call_request *call);
 void fuzz_decide_approve(const staff_approve *request, const fuzz_tail *tail, int64_t time_us);
 
 int32_t fuzz_pick_day(uint8_t selector);
-uint32_t fuzz_pick_person(uint8_t selector);
+uint32_t contracts_fuzz_pick_person(uint8_t selector);
 uint8_t fuzz_pick_position(uint8_t selector);
 int64_t fuzz_pick_time(uint8_t selector);
 int64_t fuzz_stored_time(uint8_t selector);

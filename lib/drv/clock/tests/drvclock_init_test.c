@@ -15,7 +15,7 @@ static drvclock_config good_config(uint16_t count) {
                                          .tick_kind = (uint16_t)(scope * EV_SCOPE_KINDS),
                                          .wake_kind = (uint16_t)(scope * EV_SCOPE_KINDS + 1u)};
     }
-    return (drvclock_config){.host = &kit_host, .mono = kit_mono_port(), .bindings = rows, .binding_count = count,
+    return (drvclock_config){.host = &clock_kit_host, .mono = kit_mono_port(), .bindings = rows, .binding_count = count,
                              .mode = DRVCLOCK_ASKED};
 }
 
@@ -125,7 +125,7 @@ static void t_the_inlet_is_the_drivers_own_tick_buffer(ctest_t *test) {
     CHECK(test, drvclock_init(&subject, &config));
     port = drvclock_driver(&subject);
     CHECK(test, port.inlet == &subject.inlet);
-    CHECK(test, subject.inlet.host == &kit_host);
+    CHECK(test, subject.inlet.host == &clock_kit_host);
     CHECK(test, subject.inlet.bytes == subject.held);
     CHECK_EQ_U64(test, subject.inlet.capacity, CLOCK_TICK_BYTES);
     CHECK_EQ_U64(test, sizeof(drvclock), 496);
@@ -162,7 +162,7 @@ static void t_the_accessors_answer_0_outside_the_bindings(ctest_t *test) {
 
 static void t_a_delivery_to_a_driver_never_initialised_is_refused(ctest_t *test) {
     drv port;
-    evhost_delivery refusal = kit_refusal(0, 5, 0);
+    evhost_delivery refusal = clock_kit_refusal(0, 5, 0);
     memset(&subject, 0, sizeof subject);
     port = drvclock_driver(&subject);
     CHECK(test, !port.take(port.self, &refusal));

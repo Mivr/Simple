@@ -12,7 +12,7 @@ static core_str_t part_at(const unsigned char *tail, uint64_t *offset, uint64_t 
     return part;
 }
 
-bool bench_parts_of(const unsigned char *tail, uint32_t length, const outcall_request *fixed, bench_parts *parts) {
+bool d1_request_bench_parts_of(const unsigned char *tail, uint32_t length, const outcall_request *fixed, bench_parts *parts) {
     uint64_t offset = 0;
     uint64_t sum = (uint64_t)fixed->method_bytes + fixed->host_bytes + fixed->path_bytes + fixed->type_bytes +
                    fixed->auth_bytes + fixed->capture_bytes + fixed->body_bytes;
@@ -50,7 +50,7 @@ static char *room_of(uint32_t most, size_t *cap) {
     return body_room;
 }
 
-cred_rc bench_fill(core_str_t template_bytes, uint32_t most, const bench_secrets *secrets, core_str_t *out) {
+cred_rc d1_request_bench_fill(core_str_t template_bytes, uint32_t most, const bench_secrets *secrets, core_str_t *out) {
     cred_source source = {.lookup = lookup, .context = secrets};
     static cred_filled filled;
     core_buf_t buf;

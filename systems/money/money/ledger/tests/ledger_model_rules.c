@@ -36,7 +36,7 @@ uint32_t model_text_free(const money_ledger_shared_ledger *ledger) {
     return LEDGER_SHARED_TEXT_POOL - ledger->pool_used;
 }
 
-const money_ledger_shared_record *model_entry(const money_ledger_shared_ledger *ledger, uint32_t entry) {
+const money_ledger_shared_record *ledger_model_entry(const money_ledger_shared_ledger *ledger, uint32_t entry) {
     if (entry == 0u || entry > ledger->n_entries || entry > LEDGER_SHARED_ENTRIES_CAP) return NULL;
     return &ledger->entries[entry - 1u];
 }
@@ -62,7 +62,7 @@ int64_t model_balance(const money_ledger_shared_ledger *ledger) {
 
 static const money_ledger_shared_void *model_void_of(const money_ledger_shared_ledger *ledger, uint32_t entry) {
     uint32_t used = ledger->n_voids > LEDGER_SHARED_VOIDS_CAP ? LEDGER_SHARED_VOIDS_CAP : ledger->n_voids;
-    if (model_entry(ledger, entry) == NULL) return NULL;
+    if (ledger_model_entry(ledger, entry) == NULL) return NULL;
     for (uint32_t slot = 0; slot < used; slot++) {
         if (ledger->voids[slot].entry == entry) return &ledger->voids[slot];
     }
@@ -100,7 +100,7 @@ static uint8_t model_add_values(const model_run *run, const money_ledger_add *ad
 static uint8_t model_replacing(const money_ledger_shared_ledger *ledger, uint32_t replaces) {
     const money_ledger_shared_void *voided = model_void_of(ledger, replaces);
     if (replaces == 0u) return MODEL_VALID;
-    if (model_entry(ledger, replaces) == NULL) return LEDGER_REASON_UNKNOWN;
+    if (ledger_model_entry(ledger, replaces) == NULL) return LEDGER_REASON_UNKNOWN;
     if (voided == NULL) return LEDGER_REASON_NOT_VOIDED;
     return voided->replaced_by == 0u ? MODEL_VALID : LEDGER_REASON_ALREADY_REPLACED;
 }
@@ -132,7 +132,7 @@ static bool model_void_shape(const model_run *run, const money_ledger_void *void
 
 uint8_t model_void_problem(const model_run *run, const money_ledger_void *voiding) {
     const money_ledger_shared_ledger *ledger = run->ledger;
-    const money_ledger_shared_record *record = model_entry(ledger, voiding->entry);
+    const money_ledger_shared_record *record = ledger_model_entry(ledger, voiding->entry);
     if (!model_void_shape(run, voiding)) return LEDGER_REASON_BAD_FIELD;
     if (record == NULL) return LEDGER_REASON_UNKNOWN;
     if ((record->flags & LEDGER_SHARED_FLAG_VOIDED) != 0u) return LEDGER_REASON_ALREADY_VOIDED;

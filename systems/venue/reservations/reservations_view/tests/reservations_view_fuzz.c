@@ -33,9 +33,9 @@ static void put_extreme(unsigned resv, uint8_t status, int64_t cancelled, int64_
     row.status = status;
     row.cancelled_utc = cancelled;
     row.updated_utc = updated;
-    row.text[0] = view_bench_repeat("\xD0\xAF", RESERVATIONS_NAME_MAX / 2);
+    row.text[0] = reserve_view_bench_repeat("\xD0\xAF", RESERVATIONS_NAME_MAX / 2);
     row.text[1] = "\x01\x02 phone";
-    row.text[3] = view_bench_repeat("\xFF", RESERVATIONS_NOTES_MAX);
+    row.text[3] = reserve_view_bench_repeat("\xFF", RESERVATIONS_NOTES_MAX);
     row.text[4] = "why\n";
     (void)view_bench_put(&row);
 }
@@ -79,7 +79,7 @@ static void seed_state(void) {
     static bool seeded;
     if (seeded) return;
     seeded = true;
-    require(view_bench_standard());
+    require(reserve_view_bench_standard());
     require(view_bench_event(0x70, 0, INT64_MAX, "Open End"));
     require(view_bench_event(0x71, INT64_MIN, INT64_MIN + 1, "Low"));
     require(view_bench_event(0x72, VB_OPENING, VB_OPENING, "Empty\xFF"));
@@ -92,7 +92,7 @@ static void start_case(fuzz_case *current, const uint8_t *data, size_t size) {
     size_t rest = size - HEADER_BYTES;
     reservations_answered *answered = &current->answered;
     memset(current, 0, sizeof *current);
-    *answered = view_bench_answered(data[0] % 8u, data[1], reservations[data[2] % LISTS]);
+    *answered = reserve_view_bench_answered(data[0] % 8u, data[1], reservations[data[2] % LISTS]);
     if ((data[3] & 7u) == 0u) answered->call.ticket.tool = data[4];
     answered->reason = data[5];
     answered->field = data[6];
@@ -161,8 +161,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     start_case(&current, data, size);
     run.reads = 3;
     run.with_scratch = true;
-    require(view_bench_direct_is(&current.answered, (const char *)current.tail, current.tail_bytes, &run));
-    require(view_bench_direct_text(&run, &text, &is_error));
+    require(reserve_view_bench_direct_is(&current.answered, (const char *)current.tail, current.tail_bytes, &run));
+    require(reserve_view_bench_direct_text(&run, &text, &is_error));
     require(reply_agrees(&current, text, is_error));
     return 0;
 }

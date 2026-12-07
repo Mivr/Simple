@@ -29,14 +29,14 @@ static void expect_output(ctest_t *test, uint32_t index, uint16_t kind, const vo
 
 static void t_deliver_calls_the_handler_and_keeps_its_output(ctest_t *test) {
     counts_added expected = {.ticket = 7, .counter = 3, .total = 25};
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 3, 25), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(&bench), 1);
     expect_output(test, 0, COUNTS_ADDED, &expected);
 }
 
 static void t_deliver_folds_nothing(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 3, 25), EVTEST_OK);
     CHECK_EQ_U64(test, fixture_state(&bench)->changes, 0);
     CHECK_EQ_I64(test, fixture_state(&bench)->total[2], 0);
@@ -44,14 +44,14 @@ static void t_deliver_folds_nothing(ctest_t *test) {
 
 static void t_deliver_handler_sees_folded_state(ctest_t *test) {
     counts_added expected = {.ticket = 7, .counter = 3, .total = 15};
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, fixture_fold_added(&bench, 3, 40), EVTEST_OK);
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 3, -25), EVTEST_OK);
     expect_output(test, 0, COUNTS_ADDED, &expected);
 }
 
 static void t_deliver_to_a_handler_with_no_output_leaves_none(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_NONE, 0), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(&bench), 0);
     CHECK_EQ_I64(test, evtest_refusal(&bench), EV_REFUSED_NONE);
@@ -59,9 +59,9 @@ static void t_deliver_to_a_handler_with_no_output_leaves_none(ctest_t *test) {
 
 static void t_not_handled_by_the_named_module(ctest_t *test) {
     counts_poke poke = {.act = POKE_NONE, .arg = 0, .reserved = 0};
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, deliver_raw(COUNTS_POKE, &poke, sizeof poke, false), EVTEST_NOT_HANDLED);
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 1, 1), EVTEST_NOT_HANDLED);
 }
 
@@ -70,7 +70,7 @@ static void t_not_handled_kinds_that_the_system_knows(ctest_t *test) {
     fixture_signal signal = {.value = 4};
     ev_started started = {.starts = 1};
     counts_added added = {.ticket = 1, .counter = 1, .total = 1};
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, deliver_raw(COUNTS_NOTE, &note, sizeof note, false), EVTEST_NOT_HANDLED);
     CHECK_EQ_I64(test, deliver_raw(FIXTURE_SIGNAL, &signal, sizeof signal, false), EVTEST_NOT_HANDLED);
     CHECK_EQ_I64(test, deliver_raw(EV_KIND_STARTED, &started, sizeof started, false), EVTEST_NOT_HANDLED);
@@ -79,7 +79,7 @@ static void t_not_handled_kinds_that_the_system_knows(ctest_t *test) {
 
 static void t_not_handled_changes_nothing(ctest_t *test) {
     counts_note note = {.serial = 1, .text_bytes = 0, .reserved = 0};
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 3, 25), EVTEST_OK);
     CHECK_EQ_I64(test, deliver_raw(COUNTS_NOTE, &note, sizeof note, false), EVTEST_NOT_HANDLED);
     CHECK_EQ_U64(test, evtest_output_count(&bench), 1);
@@ -88,7 +88,7 @@ static void t_not_handled_changes_nothing(ctest_t *test) {
 
 static void t_unknown_kind_is_its_own_result(ctest_t *test) {
     counts_add add = {.ticket = 1, .counter = 1, .amount = 1, .reserved = 0};
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, deliver_raw(COUNTS_POKE + 1, &add, sizeof add, false), EVTEST_UNKNOWN_KIND);
     CHECK_EQ_I64(test, deliver_raw(2 * EV_SCOPE_KINDS, &add, sizeof add, false), EVTEST_UNKNOWN_KIND);
     CHECK_EQ_I64(test, deliver_raw(EV_NO_KIND, NULL, 0, false), EVTEST_UNKNOWN_KIND);
@@ -97,7 +97,7 @@ static void t_unknown_kind_is_its_own_result(ctest_t *test) {
 
 static void t_invalid_event_layout_and_values(ctest_t *test) {
     counts_add add = {.ticket = 1, .counter = 1, .amount = 1, .reserved = 0};
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, deliver_raw(COUNTS_ADD, &add, sizeof add - 1, false), EVTEST_INVALID);
     CHECK_EQ_I64(test, deliver_raw(COUNTS_ADD, &add, EV_MAX_PAYLOAD_BYTES + 1, false), EVTEST_INVALID);
     add.reserved = 1;
@@ -109,7 +109,7 @@ static void t_invalid_event_layout_and_values(ctest_t *test) {
 }
 
 static void t_invalid_event_changes_nothing(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 3, 25), EVTEST_OK);
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 0, 1), EVTEST_INVALID);
     CHECK_EQ_U64(test, evtest_output_count(&bench), 1);
@@ -119,7 +119,7 @@ static void t_invalid_event_changes_nothing(ctest_t *test) {
 static void t_stored_skips_the_value_check_only(ctest_t *test) {
     counts_refused expected = {.ticket = 7, .counter = 0, .reason = REFUSED_UNKNOWN, .reserved = 0};
     counts_add add = {.ticket = 7, .counter = 0, .amount = 1, .reserved = 0};
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, deliver_raw(COUNTS_ADD, &add, sizeof add, true), EVTEST_OK);
     expect_output(test, 0, COUNTS_REFUSED, &expected);
 }
@@ -127,7 +127,7 @@ static void t_stored_skips_the_value_check_only(ctest_t *test) {
 static void t_stored_still_checks_layout(ctest_t *test) {
     counts_add add = {.ticket = 7, .counter = 0, .amount = 1, .reserved = 5};
     unsigned char longer[sizeof add + 8] = {0};
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, deliver_raw(COUNTS_ADD, &add, sizeof add, true), EVTEST_INVALID);
     add.reserved = 0;
     CHECK_EQ_I64(test, deliver_raw(COUNTS_ADD, &add, sizeof add - 4, true), EVTEST_INVALID);
@@ -138,21 +138,21 @@ static void t_stored_still_checks_layout(ctest_t *test) {
 
 static void t_stored_still_checks_the_handler_row_and_the_outputs(ctest_t *test) {
     counts_add add = {.ticket = 7, .counter = 99, .amount = 5000, .reserved = 0};
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, deliver_raw(COUNTS_ADD, &add, sizeof add, true), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(&bench), 1);
     CHECK_EQ_I64(test, deliver_raw(COUNTS_ADD, &add, sizeof add, false), EVTEST_INVALID);
 }
 
 static void t_refusal_is_reported_with_its_reason(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_UNDECLARED, 0), EVTEST_REFUSED);
     CHECK_EQ_I64(test, evtest_refusal(&bench), EV_REFUSED_UNDECLARED_EMIT);
     CHECK_EQ_U64(test, evtest_output_count(&bench), 0);
 }
 
 static void t_every_refusal_of_a_misbehaving_handler_has_its_reason(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_BAD_VALUE, 0), EVTEST_REFUSED);
     CHECK_EQ_I64(test, evtest_refusal(&bench), EV_REFUSED_INVALID_EMIT);
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_OPEN, 0), EVTEST_REFUSED);
@@ -162,7 +162,7 @@ static void t_every_refusal_of_a_misbehaving_handler_has_its_reason(ctest_t *tes
 }
 
 static void t_a_write_past_the_reservation_is_refused(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_STRAY, 0), EVTEST_REFUSED);
     CHECK_EQ_I64(test, evtest_refusal(&bench), EV_REFUSED_INVALID_EMIT);
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_STRAY, 200), EVTEST_REFUSED);
@@ -171,7 +171,7 @@ static void t_a_write_past_the_reservation_is_refused(ctest_t *test) {
 
 static void t_refusal_leaves_the_state_as_it_was(ctest_t *test) {
     static counts_totals before;
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_fold_added(&bench, 9, 123), EVTEST_OK);
     memcpy(&before, fixture_state(&bench), sizeof before);
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_UNDECLARED, 0), EVTEST_REFUSED);
@@ -179,7 +179,7 @@ static void t_refusal_leaves_the_state_as_it_was(ctest_t *test) {
 }
 
 static void t_refusal_zeroes_the_area_and_drops_earlier_outputs(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_THREE, 1), EVTEST_OK);
     CHECK_EQ_U64(test, evtest_output_count(&bench), 3);
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_OPEN, 1), EVTEST_REFUSED);
@@ -190,7 +190,7 @@ static void t_refusal_zeroes_the_area_and_drops_earlier_outputs(ctest_t *test) {
 }
 
 static void t_refused_delivery_still_takes_its_number(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.rogue"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.rogue"));
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_UNDECLARED, 0), EVTEST_REFUSED);
     CHECK_EQ_U64(test, evtest_next_seq(&bench), 2);
     CHECK_EQ_I64(test, fixture_deliver_poke(&bench, POKE_NONE, 0), EVTEST_OK);
@@ -199,7 +199,7 @@ static void t_refused_delivery_still_takes_its_number(ctest_t *test) {
 
 static void t_deliver_arguments(ctest_t *test) {
     evtest_event event = {.kind = COUNTS_ADD, .len = sizeof(counts_add), .payload = NULL};
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, evtest_deliver(NULL, &event), EVTEST_ARG);
     CHECK_EQ_I64(test, evtest_deliver(&bench, NULL), EVTEST_ARG);
     CHECK_EQ_I64(test, evtest_deliver(&bench, &event), EVTEST_ARG);
@@ -207,7 +207,7 @@ static void t_deliver_arguments(ctest_t *test) {
 }
 
 static void t_deliver_numbers_stop_before_they_could_wrap(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     bench.next_seq = UINT64_MAX - EV_MAX_STEP_BYTES;
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 1, 1), EVTEST_OK);
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 1, 1), EVTEST_ARG);

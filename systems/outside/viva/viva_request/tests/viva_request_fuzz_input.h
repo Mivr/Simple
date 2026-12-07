@@ -13,9 +13,9 @@ typedef struct fuzz_input {
     size_t place;
 } fuzz_input;
 
-uint8_t fuzz_byte(fuzz_input *input);
-uint16_t fuzz_u16(fuzz_input *input);
-uint64_t fuzz_u64(fuzz_input *input);
+uint8_t viva_request_fuzz_byte(fuzz_input *input);
+uint16_t viva_request_fuzz_u16(fuzz_input *input);
+uint64_t viva_request_fuzz_u64(fuzz_input *input);
 int64_t fuzz_moment(fuzz_input *input, int64_t near);
 viva_parse_config fuzz_config(fuzz_input *input);
 viva_arg fuzz_arg(fuzz_input *input);

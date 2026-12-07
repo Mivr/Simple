@@ -26,37 +26,37 @@ static void frozen_at_the_bottom(money_bank_bank *state) {
 }
 
 static void t_put_sale_on_a_stored_count_past_the_limit_is_refused_full(ctest_t *test) {
-    bank_cardpay_sale sale = bench_sale(1, NIGHT, 900);
-    CHECK(test, bench_open());
+    bank_cardpay_sale sale = cardpay_bench_sale(1, NIGHT, 900);
+    CHECK(test, cardpay_bench_open());
     preset_with(count_past_the_array);
-    CHECK(test, bench_preset(&image));
-    CHECK(test, bench_refused_with(bench_put_sale(&sale), BANK_CARDPAY_REJECT_FULL));
+    CHECK(test, cardpay_bench_preset(&image));
+    CHECK(test, cardpay_bench_refused_with(cardpay_bench_put_sale(&sale), BANK_CARDPAY_REJECT_FULL));
 }
 
 static void t_a_stored_frozen_night_at_either_end_decides_too_old_as_given(ctest_t *test) {
-    bank_cardpay_sale sale = bench_sale(1, NIGHT, 900);
-    CHECK(test, bench_open());
+    bank_cardpay_sale sale = cardpay_bench_sale(1, NIGHT, 900);
+    CHECK(test, cardpay_bench_open());
     preset_with(frozen_at_the_top);
-    CHECK(test, bench_preset(&image));
-    CHECK(test, bench_refused_with(bench_put_sale(&sale), BANK_CARDPAY_REJECT_TOO_OLD));
+    CHECK(test, cardpay_bench_preset(&image));
+    CHECK(test, cardpay_bench_refused_with(cardpay_bench_put_sale(&sale), BANK_CARDPAY_REJECT_TOO_OLD));
     preset_with(frozen_at_the_bottom);
-    CHECK(test, bench_preset(&image));
-    CHECK_EQ_U64(test, bench_put_sale(&sale), 1);
-    CHECK_EQ_U64(test, bench_kind(0), BANK_CARDPAY_SALE_SET);
+    CHECK(test, cardpay_bench_preset(&image));
+    CHECK_EQ_U64(test, cardpay_bench_put_sale(&sale), 1);
+    CHECK_EQ_U64(test, cardpay_bench_kind(0), BANK_CARDPAY_SALE_SET);
 }
 
 static void t_a_stored_kept_sale_of_extreme_fields_is_replaced_by_a_valid_put(ctest_t *test) {
-    bank_cardpay_sale sale = bench_sale(1, NIGHT, 900);
-    CHECK(test, bench_open());
+    bank_cardpay_sale sale = cardpay_bench_sale(1, NIGHT, 900);
+    CHECK(test, cardpay_bench_open());
     memset(&image, 0, sizeof image);
     image.kept[MONEY_BANK_KEPT_CAP - 1u] = sale;
     image.kept[MONEY_BANK_KEPT_CAP - 1u].ins_utc = INT64_MAX;
     image.kept[MONEY_BANK_KEPT_CAP - 1u].night = INT32_MIN;
     image.kept[MONEY_BANK_KEPT_CAP - 1u].amount_cents = INT32_MIN;
     image.frozen_up_to_night = INT32_MAX;
-    CHECK(test, bench_preset(&image));
-    CHECK_EQ_U64(test, bench_put_sale(&sale), 1);
-    CHECK_EQ_U64(test, bench_kind(0), BANK_CARDPAY_SALE_SET);
+    CHECK(test, cardpay_bench_preset(&image));
+    CHECK_EQ_U64(test, cardpay_bench_put_sale(&sale), 1);
+    CHECK_EQ_U64(test, cardpay_bench_kind(0), BANK_CARDPAY_SALE_SET);
 }
 
 static void stored_nights(int64_t viva_cents, int64_t fiscal_cents) {
@@ -100,7 +100,7 @@ static void t_gap_on_a_stored_amount_past_the_limit_saturates(ctest_t *test) {
 }
 
 static void stored_pair_at_the_extremes(int64_t ins_utc, int64_t complete_utc) {
-    bank_cardpay_sale sale = bench_sale(1, NIGHT, 500);
+    bank_cardpay_sale sale = cardpay_bench_sale(1, NIGHT, 500);
     money_sales_shared_kept *kept = &direct_sales()->kept[0];
     stored_nights(0, 0);
     sale.ins_utc = ins_utc;
@@ -139,7 +139,7 @@ static void t_stored_receipt_counts_past_their_limits_mark_the_list_truncated(ct
 static void t_stored_left_amounts_at_the_limits_sum_without_overflow(ctest_t *test) {
     stored_nights(0, 0);
     for (uint32_t index = 0; index < CARDPAY_NIGHT_SALES_MAX; index++) {
-        bank_cardpay_sale sale = bench_sale(index + 1u, NIGHT, INT32_MIN);
+        bank_cardpay_sale sale = cardpay_bench_sale(index + 1u, NIGHT, INT32_MIN);
         direct_bank()->kept[index] = sale;
     }
     CHECK(test, cardpay_match_night(direct_bank(), direct_sales(), NIGHT, &match_out));

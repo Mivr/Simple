@@ -11,27 +11,27 @@ static const view_bench_reply not_recorded = {.is_error = true, .text = "the cha
 static view_bench_direct_run run;
 
 static bool stored_is(const reservations_answered *answered, const view_bench_reply *reply) {
-    return view_bench_stored_reply_is(answered, "", reply);
+    return reserve_view_bench_stored_reply_is(answered, "", reply);
 }
 
 static bool direct_is(const reservations_answered *answered, uint32_t tail_bytes, const view_bench_reply *reply) {
     run.reads = 3;
     run.with_scratch = true;
-    return view_bench_direct_is(answered, "", tail_bytes, &run) && view_bench_direct_reply(&run, reply);
+    return reserve_view_bench_direct_is(answered, "", tail_bytes, &run) && view_bench_direct_reply(&run, reply);
 }
 
 static void t_a_request_that_cannot_be_submitted_is_not_recorded(ctest_t *test) {
-    reservations_answered answered = view_bench_answered(RESERVATIONS_TOOL_CANCEL, RESERVATIONS_OUTCOME_READ, 1);
-    CHECK(test, view_bench_seed_pair());
+    reservations_answered answered = reserve_view_bench_answered(RESERVATIONS_TOOL_CANCEL, RESERVATIONS_OUTCOME_READ, 1);
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK(test, stored_is(&answered, &not_recorded));
     CHECK_EQ_U64(test, view_bench_book()->last_change, 0);
 }
 
 static void t_a_text_length_unlike_the_tail_is_not_available(ctest_t *test) {
-    reservations_answered get = view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, 1);
+    reservations_answered get = reserve_view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, 1);
     reservations_answered update = view_bench_requested(RESERVATIONS_TOOL_UPDATE, 1, 1);
-    reservations_answered bad = view_bench_answered(RESERVATIONS_TOOL_BOOK, RESERVATIONS_OUTCOME_BAD_ARGUMENTS, 0);
-    CHECK(test, view_bench_seed_pair());
+    reservations_answered bad = reserve_view_bench_answered(RESERVATIONS_TOOL_BOOK, RESERVATIONS_OUTCOME_BAD_ARGUMENTS, 0);
+    CHECK(test, reserve_view_bench_seed_pair());
     get.text_bytes = 5;
     update.text_bytes = 5;
     bad.text_bytes = 5;
@@ -42,16 +42,16 @@ static void t_a_text_length_unlike_the_tail_is_not_available(ctest_t *test) {
 
 static void t_a_tool_above_the_last_is_not_recorded(ctest_t *test) {
     reservations_answered answered = view_bench_requested(RESERVATIONS_TOOL_COUNT, 1, 1);
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK(test, stored_is(&answered, &not_recorded));
 }
 
 static void t_an_outcome_the_tool_cannot_give_is_not_shown(ctest_t *test) {
     reservations_answered list = view_bench_requested(RESERVATIONS_TOOL_LIST, 1, 1);
     reservations_answered get = view_bench_refused(RESERVATIONS_TOOL_GET, 1, RESERVATIONS_REJECT_FULL);
-    reservations_answered write = view_bench_answered(RESERVATIONS_TOOL_UPDATE, RESERVATIONS_OUTCOME_READ, 1);
+    reservations_answered write = reserve_view_bench_answered(RESERVATIONS_TOOL_UPDATE, RESERVATIONS_OUTCOME_READ, 1);
     reservations_answered silent = view_bench_refused(RESERVATIONS_TOOL_UPDATE, 1, 0);
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK(test, stored_is(&list, &not_available));
     CHECK(test, stored_is(&get, &not_available));
     CHECK(test, stored_is(&write, &not_recorded));
@@ -59,31 +59,31 @@ static void t_an_outcome_the_tool_cannot_give_is_not_shown(ctest_t *test) {
 }
 
 static void t_a_reservation_that_is_not_held_is_not_shown(ctest_t *test) {
-    reservations_answered get = view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, 90);
+    reservations_answered get = reserve_view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, 90);
     reservations_answered requested = view_bench_requested(RESERVATIONS_TOOL_UPDATE, 90, 1);
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK(test, stored_is(&get, &not_available));
     CHECK(test, stored_is(&requested, &not_recorded));
 }
 
 static void t_a_missing_selector_or_scratch_is_not_available(ctest_t *test) {
     reservations_answered list = view_bench_list_event(VB_WINTER, false, 0);
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     run.with_scratch = true;
     for (uint32_t reads = 0; reads < 3; reads++) {
         run.reads = reads;
-        CHECK(test, view_bench_direct_is(&list, "", 0, &run));
+        CHECK(test, reserve_view_bench_direct_is(&list, "", 0, &run));
         CHECK(test, view_bench_direct_reply(&run, &not_available));
     }
     run.reads = 3;
     run.with_scratch = false;
-    CHECK(test, view_bench_direct_is(&list, "", 0, &run));
+    CHECK(test, reserve_view_bench_direct_is(&list, "", 0, &run));
     CHECK(test, view_bench_direct_reply(&run, &not_available));
 }
 
 static void t_a_list_target_of_none_is_not_available(ctest_t *test) {
     reservations_answered list = view_bench_list_event(VB_WINTER, false, 0);
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     list.target = RESERVATIONS_TARGET_NONE;
     CHECK(test, stored_is(&list, &not_available));
 }
@@ -93,18 +93,18 @@ static void t_stored_nights_and_offsets_at_the_limits_give_an_answer(ctest_t *te
     reservations_answered low = view_bench_list_night(INT32_MIN, 0);
     reservations_answered far = view_bench_list_night(20808, UINT32_MAX);
     bool is_error = false;
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK(test, view_bench_deliver(&high, "", true) == EVTEST_OK);
     CHECK(test, view_bench_deliver(&low, "", true) == EVTEST_OK);
     CHECK(test, view_bench_deliver(&far, "", true) == EVTEST_OK);
-    CHECK(test, view_bench_rendered(&(core_str_t){0}, &is_error));
+    CHECK(test, reserve_view_bench_rendered(&(core_str_t){0}, &is_error));
     CHECK(test, is_error);
     CHECK(test, view_bench_starts("offset: expected an integer from 0 to 0\n"));
 }
 
 static void t_stored_times_at_the_limits_print_inside_the_calendar(ctest_t *test) {
     view_bench_row odd = view_bench_ana();
-    CHECK(test, view_bench_standard());
+    CHECK(test, reserve_view_bench_standard());
     odd.status = RESERVATIONS_STATUS_CANCELLED;
     odd.cancelled_utc = INT64_MAX;
     odd.updated_utc = INT64_MIN;

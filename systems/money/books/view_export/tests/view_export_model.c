@@ -23,27 +23,27 @@ void model_put_str(model_text *out, core_str_t text) {
     out->used += length;
 }
 
-void model_put(model_text *out, const char *text) {
+void view_export_model_put(model_text *out, const char *text) {
     model_put_str(out, core_str_from_cstr(text));
 }
 
 void model_put_number(model_text *out, uint64_t value) {
     char shown[24];
     (void)snprintf(shown, sizeof shown, "%llu", (unsigned long long)value);
-    model_put(out, shown);
+    view_export_model_put(out, shown);
 }
 
-void model_put_cents(model_text *out, int64_t cents) {
+void view_export_model_put_cents(model_text *out, int64_t cents) {
     char shown[40];
     uint64_t magnitude = cents < 0 ? (uint64_t)0 - (uint64_t)cents : (uint64_t)cents;
     (void)snprintf(shown, sizeof shown, "%s%llu.%02u", cents < 0 ? "-" : "", (unsigned long long)(magnitude / 100u),
                    (unsigned)(magnitude % 100u));
-    model_put(out, shown);
+    view_export_model_put(out, shown);
 }
 
-void model_put_euro(model_text *out, int64_t cents) {
-    model_put_cents(out, cents);
-    model_put(out, " EUR");
+void view_export_model_put_euro(model_text *out, int64_t cents) {
+    view_export_model_put_cents(out, cents);
+    view_export_model_put(out, " EUR");
 }
 
 static int32_t held_day(int64_t day) {
@@ -57,7 +57,7 @@ void model_put_day(model_text *out, int64_t day) {
     model_put_str(out, (core_str_t){shown, length});
 }
 
-void model_put_month(model_text *out, int64_t day) {
+void view_export_model_put_month(model_text *out, int64_t day) {
     char shown[16];
     size_t length = eutime_month_to_text(eutime_month_first(held_day(day)), shown, sizeof shown);
     model_put_str(out, (core_str_t){shown, length});
@@ -70,13 +70,13 @@ void model_put_clock(model_text *out, int64_t utc) {
     int64_t second = (local % SECONDS_DAY + SECONDS_DAY) % SECONDS_DAY;
     char shown[8];
     (void)snprintf(shown, sizeof shown, "%02d:%02d", (int)(second / SECONDS_HOUR), (int)(second % SECONDS_HOUR / SECONDS_MINUTE));
-    model_put(out, shown);
+    view_export_model_put(out, shown);
 }
 
-void model_put_count(model_text *out, uint64_t count, const char *one, const char *many) {
+void view_export_model_put_count(model_text *out, uint64_t count, const char *one, const char *many) {
     model_put_number(out, count);
-    model_put(out, " ");
-    model_put(out, count == 1u ? one : many);
+    view_export_model_put(out, " ");
+    view_export_model_put(out, count == 1u ? one : many);
 }
 
 void model_put_account(model_text *out, const model_state *state, uint32_t account) {
@@ -86,7 +86,7 @@ void model_put_account(model_text *out, const model_state *state, uint32_t accou
         model_put_str(out, label);
         return;
     }
-    model_put(out, "account ");
+    view_export_model_put(out, "account ");
     model_put_number(out, account);
 }
 
@@ -96,7 +96,7 @@ void model_put_device(model_text *out, const model_state *state, uint8_t device)
         model_put_str(out, label);
         return;
     }
-    model_put(out, "device ");
+    view_export_model_put(out, "device ");
     model_put_number(out, device);
 }
 
@@ -114,10 +114,10 @@ const char *model_vendor_word(uint8_t vendor) {
     return vendor < 4u ? words[vendor] : "other";
 }
 
-void model_put_person(model_text *out, const model_state *state, uint32_t person) {
+void view_export_model_put_person(model_text *out, const model_state *state, uint32_t person) {
     core_str_t name;
     if (person == 0u) {
-        model_put(out, "nobody");
+        view_export_model_put(out, "nobody");
         return;
     }
     name = money_venue_person_name(state->venue, person);
@@ -125,7 +125,7 @@ void model_put_person(model_text *out, const model_state *state, uint32_t person
         model_put_str(out, name);
         return;
     }
-    model_put(out, "person ");
+    view_export_model_put(out, "person ");
     model_put_number(out, person);
 }
 
@@ -135,7 +135,7 @@ static model_reply reply_of(model_text *out, bool is_error) {
 
 static model_reply broken(void) {
     model_text out = {.text = reply_bytes, .cap = MODEL_TEXT_BYTES};
-    model_put(&out, broken_text);
+    view_export_model_put(&out, broken_text);
     return reply_of(&out, true);
 }
 
@@ -143,15 +143,15 @@ static model_reply echoed(const model_call *call) {
     model_text out = {.text = reply_bytes, .cap = MODEL_TEXT_BYTES};
     if (call->tail_bytes == 0u) return broken();
     model_put_str(&out, (core_str_t){(const char *)call->tail, call->tail_bytes});
-    model_put(&out, "\n");
+    view_export_model_put(&out, "\n");
     return reply_of(&out, true);
 }
 
 static model_reply refused(int32_t month) {
     model_text out = {.text = reply_bytes, .cap = MODEL_TEXT_BYTES};
-    model_put(&out, "Refused: ");
-    model_put_month(&out, month);
-    model_put(&out, " is not closed; close it first.\n");
+    view_export_model_put(&out, "Refused: ");
+    view_export_model_put_month(&out, month);
+    view_export_model_put(&out, " is not closed; close it first.\n");
     return reply_of(&out, true);
 }
 
@@ -181,7 +181,7 @@ static model_reply read_answer(const model_state *state, const books_answered *a
     return exported(state, answered);
 }
 
-model_reply model_answered(const model_state *state, const model_call *call) {
+model_reply view_export_model_answered(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     uint8_t outcome = answered->outcome;
     if (answered->call.ticket.tool != VIEW_EXPORT_TOOL) return (model_reply){.silent = true};

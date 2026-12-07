@@ -120,7 +120,7 @@ static const ev_fold *fold_row_of(uint16_t kind) {
 static void fold_both(const ev_fold *row, const unsigned char *bytes, uint32_t length, uint64_t seq) {
     ev_head head = {.len = length, .kind = row->kind, .seq = seq};
     row->fold(&state, &head, bytes);
-    model_fold(&model, row->kind, bytes, seq);
+    receipts_model_fold(&model, row->kind, bytes, seq);
     fuzz_abort_unless(memcmp(&state, &model, sizeof state) == 0);
 }
 
@@ -154,21 +154,21 @@ static void fold_stored(fuzz_reader *reader) {
 }
 
 static void fold_outputs(void) {
-    for (uint32_t index = 0; index < fuzz_outputs(); index++) {
+    for (uint32_t index = 0; index < receipts_fuzz_outputs(); index++) {
         const fuzz_output *made = fuzz_output_at(index);
         const ev_fold *row = fold_row_of(made->head.kind);
         if (row == NULL) continue;
         memcpy(copy, made->payload, made->head.len);
         fold_both(row, copy, made->head.len, made->head.seq);
     }
-    if (fuzz_outputs() > 0) next_seq = fuzz_output_at(fuzz_outputs() - 1u)->head.seq;
+    if (receipts_fuzz_outputs() > 0) next_seq = fuzz_output_at(receipts_fuzz_outputs() - 1u)->head.seq;
 }
 
 static bool deliver(uint16_t kind, const unsigned char *bytes, uint32_t length, bool stored) {
     uint32_t tail_bytes = kind == ICASH_OUTCALL_ANSWERED ? length - (uint32_t)sizeof(outcall_answered) : 0u;
     fuzz_record record = {.payload = bytes, .length = length, .tail_bytes = tail_bytes, .seq = ++next_seq,
                           .time_us = (int64_t)BENCH_NOW * MICROS};
-    return fuzz_host_deliver(&states, kind, &record, stored);
+    return receipts_fuzz_host_deliver(&states, kind, &record, stored);
 }
 
 static icash_parse_slice walk_slice;
@@ -178,7 +178,7 @@ static void walk_on(void) {
     for (uint32_t turn = 0; turn < WALK_TICKS && state.walk.open != 0; turn++) {
         if (!deliver(ICASH_CLOCK_TICK, (const unsigned char *)&tick, sizeof tick, false)) return;
         fuzz_abort_unless(model_tick_holds(&state));
-        if (fuzz_outputs() == 0) return;
+        if (receipts_fuzz_outputs() == 0) return;
         memcpy(&walk_slice, fuzz_output_at(0)->payload, sizeof walk_slice);
         if (!deliver(ICASH_PARSE_SLICE, (const unsigned char *)&walk_slice, sizeof walk_slice, false)) return;
         fuzz_abort_unless(model_slice_holds(&state, &walk_slice));
@@ -253,14 +253,14 @@ static void final_tick(fuzz_reader *reader, bool stored) {
 static void kit_agrees(uint16_t kind, uint32_t length, bool stored) {
     evtest_event event = {.kind = kind, .len = length, .payload = final_bytes, .time_us = (int64_t)BENCH_NOW * MICROS,
                           .stored = stored};
-    const evtest *bench = &bench_kit()->bench;
-    fuzz_abort_unless(bench_reset());
+    const evtest *bench = &receipts_bench_kit()->bench;
+    fuzz_abort_unless(receipts_bench_reset());
     bench_set_tills(&tills);
-    fuzz_abort_unless(evtest_kit_preset(bench_kit(), "icash.receipts", &state, sizeof state) == EVTEST_OK);
-    bench_set_blob(shared_hash, body, body_length);
-    fuzz_abort_unless(evtest_kit_deliver(bench_kit(), &event) == EVTEST_OK);
-    fuzz_abort_unless(evtest_output_count(bench) == fuzz_outputs());
-    for (uint32_t index = 0; index < fuzz_outputs(); index++) {
+    fuzz_abort_unless(evtest_kit_preset(receipts_bench_kit(), "icash.receipts", &state, sizeof state) == EVTEST_OK);
+    receipts_bench_set_blob(shared_hash, body, body_length);
+    fuzz_abort_unless(evtest_kit_deliver(receipts_bench_kit(), &event) == EVTEST_OK);
+    fuzz_abort_unless(evtest_output_count(bench) == receipts_fuzz_outputs());
+    for (uint32_t index = 0; index < receipts_fuzz_outputs(); index++) {
         ev_head head = {0};
         const unsigned char *bytes = NULL;
         const fuzz_output *made = fuzz_output_at(index);
@@ -355,7 +355,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     make_body(&reader, choice);
     for (uint32_t index = 0; index < stored; index++) fold_stored(&reader);
     run_final(&reader, choice, stored_final);
-    if ((choice % FINAL_KINDS) == 0 && (extra >> 4) % KIT_EVERY == 0 && fuzz_outputs() > 0) {
+    if ((choice % FINAL_KINDS) == 0 && (extra >> 4) % KIT_EVERY == 0 && receipts_fuzz_outputs() > 0) {
         kit_agrees(ICASH_OUTCALL_ANSWERED, (uint32_t)sizeof(outcall_answered) + final_tail, stored_final);
     }
     fold_outputs();

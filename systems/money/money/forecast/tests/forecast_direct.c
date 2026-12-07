@@ -16,7 +16,7 @@ static void direct_commit(ev_out *out) {
     sink->commits++;
 }
 
-void direct_put(const money_forecast_put *put, const forecast_nights *nights, int64_t time_us, direct_sink *sink) {
+void forecast_direct_put(const money_forecast_put *put, const forecast_nights *nights, int64_t time_us, direct_sink *sink) {
     ev_view_read reads[1] = {{.state = nights, .bytes = sizeof(forecast_nights)}};
     ev_view view = {.reads = reads, .read_count = 1};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = sink};

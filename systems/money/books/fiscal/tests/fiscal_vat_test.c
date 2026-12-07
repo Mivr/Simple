@@ -87,24 +87,24 @@ static void t_only_a_sound_vat_report_is_judged(ctest_t *test) {
 }
 
 static bool put_card(uint32_t receipt, const char *night, uint8_t reg, int32_t card) {
-    money_sales_receipt sale = bench_sale(receipt, bench_day(night), reg, card);
+    money_sales_receipt sale = fiscal_bench_sale(receipt, fiscal_bench_day(night), reg, card);
     return bench_put_sale(&sale);
 }
 
 static bool put_cash(uint32_t receipt, const char *night, uint8_t kind, int64_t after_start_s) {
-    money_sales_receipt sale = bench_sale(receipt, bench_day(night), MONEY_REG_BAR, 0);
+    money_sales_receipt sale = fiscal_bench_sale(receipt, fiscal_bench_day(night), MONEY_REG_BAR, 0);
     sale.kind = kind;
     sale.cash_cents = kind == MONEY_RECEIPT_SALE ? 2000 : 1000;
-    bench_sale_at(&sale, after_start_s);
+    fiscal_bench_sale_at(&sale, after_start_s);
     return bench_put_sale(&sale);
 }
 
 static bool november_receipts(void) {
-    money_sales_receipt tipped = bench_sale(1, bench_day("2026-11-30"), MONEY_REG_BAR, 10000);
-    money_sales_receipt late = bench_sale(2, bench_day("2026-11-30"), MONEY_REG_BAR, 4000);
+    money_sales_receipt tipped = fiscal_bench_sale(1, fiscal_bench_day("2026-11-30"), MONEY_REG_BAR, 10000);
+    money_sales_receipt late = fiscal_bench_sale(2, fiscal_bench_day("2026-11-30"), MONEY_REG_BAR, 4000);
     bench_sales_reset();
     tipped.tip_cents = 500;
-    bench_sale_at(&late, BENCH_AFTER_MIDNIGHT_S);
+    fiscal_bench_sale_at(&late, BENCH_AFTER_MIDNIGHT_S);
     return bench_put_sale(&tipped) && bench_put_sale(&late) &&
            put_cash(3, "2026-10-31", MONEY_RECEIPT_SALE, BENCH_AFTER_MIDNIGHT_S) &&
            put_cash(4, "2026-11-10", MONEY_RECEIPT_REFUND, BENCH_EVENING_S) &&
@@ -114,7 +114,7 @@ static bool november_receipts(void) {
 static void t_expected_figures_follow_the_calendar_month(ctest_t *test) {
     fiscal_expected expected;
     CHECK(test, november_receipts());
-    CHECK(test, fiscal_expected_of(bench_sales(), BOOKS_REGISTER_BAR, bench_month("2026-11"), &expected));
+    CHECK(test, fiscal_expected_of(fiscal_bench_sales(), BOOKS_REGISTER_BAR, bench_month("2026-11"), &expected));
     CHECK_EQ_I64(test, expected.cash_cents, 1000);
     CHECK_EQ_I64(test, expected.card_cents, 10000);
     CHECK_EQ_I64(test, expected.other_cents, 0);
@@ -131,10 +131,10 @@ static void t_expected_figures_follow_the_calendar_month(ctest_t *test) {
 static void t_expected_figures_are_per_register(ctest_t *test) {
     fiscal_expected expected;
     CHECK(test, november_receipts());
-    CHECK(test, fiscal_expected_of(bench_sales(), BOOKS_REGISTER_DOOR, bench_month("2026-11"), &expected));
+    CHECK(test, fiscal_expected_of(fiscal_bench_sales(), BOOKS_REGISTER_DOOR, bench_month("2026-11"), &expected));
     CHECK_EQ_I64(test, expected.card_cents, 3000);
     CHECK_EQ_I64(test, expected.total_cents, 3000);
-    CHECK(test, fiscal_expected_of(bench_sales(), BOOKS_REGISTER_BAR, bench_month("2026-12"), &expected));
+    CHECK(test, fiscal_expected_of(fiscal_bench_sales(), BOOKS_REGISTER_BAR, bench_month("2026-12"), &expected));
     CHECK_EQ_I64(test, expected.card_cents, 4000);
 }
 
@@ -143,11 +143,11 @@ static void t_expected_figures_need_door_or_bar_and_a_month(ctest_t *test) {
     int32_t november = bench_month("2026-11");
     CHECK(test, november_receipts());
     expected.cash_cents = 77;
-    CHECK(test, !fiscal_expected_of(bench_sales(), BOOKS_REGISTER_OTHER, november, &expected));
+    CHECK(test, !fiscal_expected_of(fiscal_bench_sales(), BOOKS_REGISTER_OTHER, november, &expected));
     CHECK_EQ_I64(test, expected.cash_cents, 0);
-    CHECK(test, !fiscal_expected_of(bench_sales(), BOOKS_REGISTER_BAR, november + 1, &expected));
-    CHECK(test, !fiscal_expected_of(bench_sales(), BOOKS_REGISTER_BAR, 0, &expected));
-    CHECK(test, !fiscal_expected_of(bench_sales(), BOOKS_REGISTER_BAR, november, NULL));
+    CHECK(test, !fiscal_expected_of(fiscal_bench_sales(), BOOKS_REGISTER_BAR, november + 1, &expected));
+    CHECK(test, !fiscal_expected_of(fiscal_bench_sales(), BOOKS_REGISTER_BAR, 0, &expected));
+    CHECK(test, !fiscal_expected_of(fiscal_bench_sales(), BOOKS_REGISTER_BAR, november, NULL));
     CHECK(test, !fiscal_expected_of(NULL, BOOKS_REGISTER_BAR, november, &expected));
 }
 

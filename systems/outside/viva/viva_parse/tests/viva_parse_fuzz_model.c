@@ -7,7 +7,7 @@ enum { SLOTS = 4, HOUR = 3600, ARG = 56, HASH = 32 };
 
 static const uint8_t driver_map[10] = {0, 2, 2, 3, 5, 4, 8, 7, 5, 9};
 
-void fuzz_require(bool holds) {
+void viva_parse_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
@@ -151,7 +151,7 @@ static void fold_records(viva_parse_walk *walk, uint16_t kind, const void *paylo
     if (kind == VIVA_PARSE_SLICE && same_slice(walk, payload)) walk->step_first = seq + 1u;
 }
 
-void model_fold(viva_parse_walk *walk, uint16_t kind, const void *payload, uint64_t seq) {
+void viva_parse_model_fold(viva_parse_walk *walk, uint16_t kind, const void *payload, uint64_t seq) {
     if (kind == VIVA_OUTCALL_GO) fold_go(walk, payload, seq);
     if (kind == VIVA_OUTCALL_ANSWERED) fold_answered(walk, payload, seq);
     if (kind == VIVA_OUTCALL_DONE) fold_done(walk, payload);
@@ -163,7 +163,7 @@ static bool open_range(const viva_parse_range *range, uint64_t seq) {
     return range->held != 0 && range->answered == 0 && seq >= range->first_seq && seq <= range->last_seq;
 }
 
-bool model_refusal(const viva_parse_walk *walk, uint64_t origin_seq, viva_pull_again *again) {
+bool viva_parse_model_refusal(const viva_parse_walk *walk, uint64_t origin_seq, viva_pull_again *again) {
     const viva_parse_range *range = NULL;
     if (origin_seq == 0) return false;
     if (open_range(&walk->current, origin_seq)) range = &walk->current;

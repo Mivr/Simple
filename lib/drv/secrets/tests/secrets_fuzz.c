@@ -89,14 +89,14 @@ static void check_walk(core_str_t host) {
     size_t walked = 0;
     while (walked <= HELD_PER_HOST) {
         core_str_t want = model_for_host_at(host, walked);
-        fuzz_require(same_place(secrets_for_host_at(&fuzz_store, host, (uint16_t)walked), want));
+        secrets_fuzz_require(same_place(secrets_for_host_at(&fuzz_store, host, (uint16_t)walked), want));
         if (want.ptr == NULL) {
             break;
         }
         walked++;
     }
-    fuzz_require(walked <= HELD_PER_HOST);
-    fuzz_require(secrets_for_host_at(&fuzz_store, host, UINT16_MAX).ptr == NULL);
+    secrets_fuzz_require(walked <= HELD_PER_HOST);
+    secrets_fuzz_require(secrets_for_host_at(&fuzz_store, host, UINT16_MAX).ptr == NULL);
 }
 
 static bool store_zero(void) {
@@ -214,22 +214,22 @@ static void build_pools(void) {
 }
 
 static void check_pair(core_str_t name, core_str_t host) {
-    fuzz_require(same(secrets_for_host(&fuzz_store, name, host), model_for_host(name, host)));
-    fuzz_require(same(secrets_taken(&fuzz_store, name, host), model_taken(name, host)));
-    fuzz_require(same(secrets_taken_for_host(&fuzz_store, name, host), model_taken_for(name, host)));
+    secrets_fuzz_require(same(secrets_for_host(&fuzz_store, name, host), model_for_host(name, host)));
+    secrets_fuzz_require(same(secrets_taken(&fuzz_store, name, host), model_taken(name, host)));
+    secrets_fuzz_require(same(secrets_taken_for_host(&fuzz_store, name, host), model_taken_for(name, host)));
 }
 
 static void check_passage_hosts(core_str_t name) {
     for (size_t index = 0; index < pools.passage_count; index++) {
         core_str_t host = pools.passage_hosts[index];
         check_walk(host);
-        fuzz_require(same(secrets_taken_for_host(&fuzz_store, name, host), model_taken_for(name, host)));
+        secrets_fuzz_require(same(secrets_taken_for_host(&fuzz_store, name, host), model_taken_for(name, host)));
     }
 }
 
 static void check_name_everywhere(core_str_t name) {
     for (size_t host = 0; host < pools.host_count && host < NAME_HOSTS; host++) {
-        fuzz_require(same(secrets_taken_for_host(&fuzz_store, name, pools.hosts[host]), model_taken_for(name, pools.hosts[host])));
+        secrets_fuzz_require(same(secrets_taken_for_host(&fuzz_store, name, pools.hosts[host]), model_taken_for(name, pools.hosts[host])));
     }
 }
 
@@ -238,7 +238,7 @@ static void check_pairs(void) {
         check_walk(pools.hosts[host]);
     }
     for (size_t name = 0; name < pools.name_count && name < PAIR_NAMES; name++) {
-        fuzz_require(same(secrets_local(&fuzz_store, pools.names[name]), model_local(pools.names[name])));
+        secrets_fuzz_require(same(secrets_local(&fuzz_store, pools.names[name]), secrets_model_local(pools.names[name])));
         for (size_t host = 0; host < pools.host_count && host < PAIR_HOSTS; host++) {
             check_pair(pools.names[name], pools.hosts[host]);
         }
@@ -259,20 +259,20 @@ static void load_and_check(core_str_t file) {
     core_buf_t why;
     ports_kfs_t dir = simfs_port(&fuzz_disk);
     secrets_rc result;
-    fuzz_require(core_buf_init(&why, why_memory, sizeof why_memory));
-    fuzz_require(dir.ops->replace(dir.ctx, core_str_from_cstr(file_name), file.ptr, file.len, 0600) == PORTS_KFS_OK);
+    secrets_fuzz_require(core_buf_init(&why, why_memory, sizeof why_memory));
+    secrets_fuzz_require(dir.ops->replace(dir.ctx, core_str_from_cstr(file_name), file.ptr, file.len, 0600) == PORTS_KFS_OK);
     result = secrets_load(&fuzz_store, dir, core_str_from_cstr(file_name), &why);
-    model_clear();
+    secrets_model_clear();
     loaded_file = (core_str_t){NULL, 0};
-    fuzz_require(why_well_formed(core_buf_str(&why), result) && !core_buf_overflow(&why));
+    secrets_fuzz_require(why_well_formed(core_buf_str(&why), result) && !core_buf_overflow(&why));
     if (result != SECRETS_OK) {
-        fuzz_require(result == SECRETS_E_FILE && store_zero());
+        secrets_fuzz_require(result == SECRETS_E_FILE && store_zero());
     } else {
         model_parse(file);
         model_check_passages();
         loaded_file = file;
-        fuzz_require(fuzz_store.index.count == model_view()->count && zero_from(fuzz_store.bytes, file.len, CREDFILE_BYTES));
-        fuzz_require(zero_from(fuzz_store.slots, 0, sizeof fuzz_store.slots));
+        secrets_fuzz_require(fuzz_store.index.count == model_view()->count && zero_from(fuzz_store.bytes, file.len, CREDFILE_BYTES));
+        secrets_fuzz_require(zero_from(fuzz_store.slots, 0, sizeof fuzz_store.slots));
     }
     build_pools();
 }
@@ -284,7 +284,7 @@ static core_str_t value_of(const unsigned char *operation) {
 }
 
 static void check_take(core_str_t name, core_str_t host, core_str_t value) {
-    fuzz_require(secrets_take(&fuzz_store, name, host, value) == model_take(name, host, value));
+    secrets_fuzz_require(secrets_take(&fuzz_store, name, host, value) == secrets_model_take(name, host, value));
     check_pair(name, host);
     check_walk(host);
     check_name_everywhere(name);
@@ -319,11 +319,11 @@ static size_t walk_length(const secrets *store, core_str_t host) {
 }
 
 static void compare_orders(core_str_t asked) {
-    fuzz_require(walk_length(&fuzz_store, asked) == walk_length(&mirror_store, asked));
+    secrets_fuzz_require(walk_length(&fuzz_store, asked) == walk_length(&mirror_store, asked));
     for (size_t name = 0; name < pools.name_count && name < PAIR_NAMES; name++) {
         core_str_t mine = secrets_taken_for_host(&fuzz_store, pools.names[name], asked);
         core_str_t theirs = secrets_taken_for_host(&mirror_store, pools.names[name], asked);
-        fuzz_require(core_str_eq(mine, theirs) && (mine.ptr == NULL) == (theirs.ptr == NULL));
+        secrets_fuzz_require(core_str_eq(mine, theirs) && (mine.ptr == NULL) == (theirs.ptr == NULL));
     }
 }
 
@@ -331,7 +331,7 @@ static void check_order(void) {
     if (loaded_file.ptr == NULL) {
         return;
     }
-    fuzz_require(mirrored());
+    secrets_fuzz_require(mirrored());
     for (size_t host = 0; host < pools.host_count && host < PAIR_HOSTS; host++) {
         compare_orders(pools.hosts[host]);
     }
@@ -346,15 +346,15 @@ static void check_take_from_store(core_str_t name, core_str_t host) {
     inside = inside.len > 0 ? inside : secrets_local(&fuzz_store, name);
     inside = inside.len > 0 ? inside : secrets_for_host(&fuzz_store, name, host);
     if (inside.len > 0) {
-        fuzz_require(secrets_take(&fuzz_store, name, host, inside) == SECRETS_E_ARG);
+        secrets_fuzz_require(secrets_take(&fuzz_store, name, host, inside) == SECRETS_E_ARG);
     }
     check_pair(name, host);
 }
 
 static void forget_and_check(void) {
     secrets_forget(&fuzz_store);
-    fuzz_require(store_zero());
-    model_clear();
+    secrets_fuzz_require(store_zero());
+    secrets_model_clear();
     loaded_file = (core_str_t){NULL, 0};
 }
 
@@ -368,7 +368,7 @@ static void run_operation(core_str_t file, const unsigned char *operation) {
         check_walk(host);
         break;
     case 2:
-        fuzz_require(same(secrets_local(&fuzz_store, name), model_local(name)));
+        secrets_fuzz_require(same(secrets_local(&fuzz_store, name), secrets_model_local(name)));
         break;
     case 3:
     case 4:
@@ -435,7 +435,7 @@ static void run_passage_scenario(void) {
                                            {"ses", "c.example"},     {"V_KEY", "d.example"},   {"id", "LOGIN.Example"},
                                            {"id", "api.example"},    {"cut", "c.example"}};
     load_and_check((core_str_t){file, sizeof file - 1u});
-    fuzz_require(pools.passage_count == 5);
+    secrets_fuzz_require(pools.passage_count == 5);
     for (size_t index = 0; index < sizeof takes / sizeof takes[0]; index++) {
         check_take(core_str_from_cstr(takes[index][0]), core_str_from_cstr(takes[index][1]), (core_str_t){value_room + index, 12u + index});
     }
@@ -460,7 +460,7 @@ static void start_once(void) {
     for (size_t index = 0; index < VALUE_ROOM; index++) {
         value_room[index] = (char)('!' + index % 94u);
     }
-    fuzz_require(simfs_init(&fuzz_disk, disk_memory, sizeof disk_memory, DISK_FILES, DISK_DATA));
+    secrets_fuzz_require(simfs_init(&fuzz_disk, disk_memory, sizeof disk_memory, DISK_FILES, DISK_DATA));
     for (size_t index = 0; index < sizeof seeds / sizeof seeds[0]; index++) {
         run_seed_text(seeds[index]);
     }

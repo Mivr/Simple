@@ -20,7 +20,7 @@ static drvloop_config with_drivers(uint8_t count) {
 
 static void t_eight_drivers_fit_and_nine_are_refused(ctest_t *test) {
     drvloop_config config;
-    fx_reset();
+    loop_fx_reset();
     config = with_drivers(DRVLOOP_DRIVERS);
     CHECK(test, drvloop_init(&fx_loop, &config));
     config = with_drivers(DRVLOOP_DRIVERS + 1);
@@ -41,7 +41,7 @@ static drvloop_config with_bindings(uint16_t count) {
 
 static void t_one_hundred_twenty_eight_bindings_fit_and_one_more_is_refused(ctest_t *test) {
     drvloop_config config;
-    fx_reset();
+    loop_fx_reset();
     config = with_bindings(DRVLOOP_BINDINGS);
     CHECK(test, drvloop_init(&fx_loop, &config));
     config = with_bindings(DRVLOOP_BINDINGS + 1);
@@ -61,7 +61,7 @@ static drvloop_config with_ticks(uint16_t count) {
 
 static void t_sixteen_tick_bindings_fit_and_seventeen_are_refused(ctest_t *test) {
     drvloop_config config;
-    fx_reset();
+    loop_fx_reset();
     config = with_ticks(DRVLOOP_TICKS);
     CHECK(test, drvloop_init(&fx_loop, &config));
     config = with_ticks(DRVLOOP_TICKS + 1);
@@ -74,7 +74,7 @@ static bool init_with(drvloop_config config) {
 
 static void t_a_bad_port_or_table_is_refused(ctest_t *test) {
     drvloop_config config;
-    fx_reset();
+    loop_fx_reset();
     CHECK(test, !drvloop_init(NULL, NULL));
     CHECK(test, !drvloop_init(&fx_loop, NULL));
     config = fx_loop_config();
@@ -97,7 +97,7 @@ static void t_a_bad_port_or_table_is_refused(ctest_t *test) {
 static void t_a_driver_without_every_function_is_refused(ctest_t *test) {
     drvloop_config config;
     drv broken[1];
-    fx_reset();
+    loop_fx_reset();
     config = fx_loop_config();
     config.drivers = broken;
     config.driver_count = 1;
@@ -120,19 +120,19 @@ static void t_a_driver_without_every_function_is_refused(ctest_t *test) {
 
 static void t_a_binding_to_a_missing_driver_or_system_is_refused(ctest_t *test) {
     drvloop_config config;
-    fx_reset();
+    loop_fx_reset();
     fx_settings.bindings[0].driver = FIXTURE_DRIVERS;
     config = fx_loop_config();
     CHECK(test, !init_with(config));
-    fx_reset();
+    loop_fx_reset();
     fx_settings.bindings[0].system = EV_MAX_SYSTEMS;
     config = fx_loop_config();
     CHECK(test, !init_with(config));
-    fx_reset();
+    loop_fx_reset();
     fx_settings.bindings[0].system = EV_MAX_SYSTEMS - 1;
     config = fx_loop_config();
     CHECK(test, init_with(config));
-    fx_reset();
+    loop_fx_reset();
     fx_settings.ticks[0].system = EV_MAX_SYSTEMS;
     config = fx_loop_config();
     CHECK(test, !init_with(config));
@@ -140,16 +140,16 @@ static void t_a_binding_to_a_missing_driver_or_system_is_refused(ctest_t *test) 
 
 static void t_a_binding_or_tick_given_twice_is_refused(ctest_t *test) {
     drvloop_config config;
-    fx_reset();
+    loop_fx_reset();
     fx_settings.bindings[fx_settings.binding_count++] = fx_settings.bindings[0];
     config = fx_loop_config();
     CHECK(test, !init_with(config));
-    fx_reset();
+    loop_fx_reset();
     fx_settings.bindings[fx_settings.binding_count] = fx_settings.bindings[0];
     fx_settings.bindings[fx_settings.binding_count++].driver = 1;
     config = fx_loop_config();
     CHECK(test, init_with(config));
-    fx_reset();
+    loop_fx_reset();
     fx_settings.ticks[fx_settings.tick_count++] = fx_settings.ticks[0];
     config = fx_loop_config();
     CHECK(test, !init_with(config));
@@ -157,7 +157,7 @@ static void t_a_binding_or_tick_given_twice_is_refused(ctest_t *test) {
 
 static void t_an_empty_loop_is_valid(ctest_t *test) {
     drvloop_config config;
-    fx_reset();
+    loop_fx_reset();
     config = fx_loop_config();
     config.driver_count = 0;
     config.binding_count = 0;

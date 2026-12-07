@@ -56,102 +56,102 @@ static const stored_record absent_records[] = {
 };
 
 static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctest_t *test) {
-    CHECK(test, bench_open());
-    fill_everything(bench_image());
-    CHECK(test, bench_preset_image());
-    memcpy(&before, bench_menu(), sizeof before);
+    CHECK(test, items_bench_open());
+    fill_everything(items_bench_image());
+    CHECK(test, items_bench_preset_image());
+    memcpy(&before, items_bench_menu(), sizeof before);
     for (uint32_t index = 0; index < sizeof absent_records / sizeof absent_records[0]; index++) {
         const stored_record *record = &absent_records[index];
-        CHECK(test, bench_fold(record->kind, record->payload, record->bytes));
+        CHECK(test, items_bench_fold(record->kind, record->payload, record->bytes));
     }
-    CHECK_EQ_MEM(test, bench_menu(), sizeof before, &before, sizeof before);
+    CHECK_EQ_MEM(test, items_bench_menu(), sizeof before, &before, sizeof before);
 }
 
 static void t_an_item_set_with_values_out_of_range_counts_unapplied(ctest_t *test) {
     pos_item_set set = {.key = 1, .pos_id = 40, .n_groups = POS_ITEM_GROUPS + 1u, .groups = {1, 2, 3, 4}};
-    CHECK(test, bench_open());
-    memcpy(&before, bench_menu(), sizeof before);
-    CHECK(test, bench_fold(POS_ITEM_SET, &set, sizeof set));
+    CHECK(test, items_bench_open());
+    memcpy(&before, items_bench_menu(), sizeof before);
+    CHECK(test, items_bench_fold(POS_ITEM_SET, &set, sizeof set));
     set.n_groups = 1;
     set.status = POS_STATUS_DELETED + 1u;
-    CHECK(test, bench_fold(POS_ITEM_SET, &set, sizeof set));
+    CHECK(test, items_bench_fold(POS_ITEM_SET, &set, sizeof set));
     set.status = 0;
     set.forbid = 2;
-    CHECK(test, bench_fold(POS_ITEM_SET, &set, sizeof set));
-    CHECK_EQ_U64(test, bench_menu()->n_unapplied, 3);
-    CHECK_EQ_U64(test, bench_menu()->n_items, 0);
-    CHECK_EQ_U64(test, bench_menu()->items[0].key, 0);
+    CHECK(test, items_bench_fold(POS_ITEM_SET, &set, sizeof set));
+    CHECK_EQ_U64(test, items_bench_menu()->n_unapplied, 3);
+    CHECK_EQ_U64(test, items_bench_menu()->n_items, 0);
+    CHECK_EQ_U64(test, items_bench_menu()->items[0].key, 0);
 }
 
 static void t_put_on_a_stored_key_counter_past_the_limit_is_refused_full(ctest_t *test) {
     static pos_put_item put;
     put = bench_item(40, 40, 300, 0);
-    CHECK(test, bench_open());
-    bench_image()->next_key = UINT32_MAX;
-    bench_image()->n_items = UINT32_MAX;
-    CHECK(test, bench_preset_image());
+    CHECK(test, items_bench_open());
+    items_bench_image()->next_key = UINT32_MAX;
+    items_bench_image()->n_items = UINT32_MAX;
+    CHECK(test, items_bench_preset_image());
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
-    CHECK_EQ_U64(test, bench_rejected(0).reason, POS_REJECT_ITEMS_FULL);
-    bench_image()->next_key = UINT32_MAX - 1u;
-    CHECK(test, bench_preset_image());
+    CHECK_EQ_U64(test, items_bench_outputs(), 1);
+    CHECK_EQ_U64(test, items_bench_rejected(0).reason, POS_REJECT_ITEMS_FULL);
+    items_bench_image()->next_key = UINT32_MAX - 1u;
+    CHECK(test, items_bench_preset_image());
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_kind(0), POS_ITEM_SET);
+    CHECK_EQ_U64(test, items_bench_kind(0), POS_ITEM_SET);
     CHECK_EQ_U64(test, bench_item_set(0).key, UINT32_MAX - 1u);
-    CHECK_EQ_U64(test, bench_menu()->n_items, UINT32_MAX);
-    CHECK_EQ_U64(test, bench_menu()->next_key, UINT32_MAX);
+    CHECK_EQ_U64(test, items_bench_menu()->n_items, UINT32_MAX);
+    CHECK_EQ_U64(test, items_bench_menu()->next_key, UINT32_MAX);
 }
 
 static void t_stored_counts_saturate_and_never_wrap(ctest_t *test) {
     pos_rejected rejected = {.command = POS_COMMAND_PUT_ITEM, .reason = POS_REJECT_BAD_COMMAND};
     pos_key dropped = {.key = 1};
-    CHECK(test, bench_open());
-    bench_image()->items[0] = (items_item){.key = 1, .pos_id = 1, .flags = POS_FLAG_PULLED};
-    bench_image()->n_rejected = UINT32_MAX;
-    bench_image()->n_unapplied = UINT32_MAX;
-    CHECK(test, bench_preset_image());
-    CHECK(test, bench_fold(POS_REJECTED, &rejected, sizeof rejected));
+    CHECK(test, items_bench_open());
+    items_bench_image()->items[0] = (items_item){.key = 1, .pos_id = 1, .flags = POS_FLAG_PULLED};
+    items_bench_image()->n_rejected = UINT32_MAX;
+    items_bench_image()->n_unapplied = UINT32_MAX;
+    CHECK(test, items_bench_preset_image());
+    CHECK(test, items_bench_fold(POS_REJECTED, &rejected, sizeof rejected));
     CHECK(test, bench_change_named(ABSENT, "Друго"));
-    CHECK(test, bench_fold(POS_ITEM_DROPPED, &dropped, sizeof dropped));
-    CHECK_EQ_U64(test, bench_menu()->n_rejected, UINT32_MAX);
-    CHECK_EQ_U64(test, bench_menu()->n_unapplied, UINT32_MAX);
-    CHECK_EQ_U64(test, bench_menu()->n_items, 0);
-    CHECK_EQ_U64(test, bench_menu()->items[0].key, 0);
+    CHECK(test, items_bench_fold(POS_ITEM_DROPPED, &dropped, sizeof dropped));
+    CHECK_EQ_U64(test, items_bench_menu()->n_rejected, UINT32_MAX);
+    CHECK_EQ_U64(test, items_bench_menu()->n_unapplied, UINT32_MAX);
+    CHECK_EQ_U64(test, items_bench_menu()->n_items, 0);
+    CHECK_EQ_U64(test, items_bench_menu()->items[0].key, 0);
 }
 
 static void t_a_stored_group_count_past_four_is_read_as_four(ctest_t *test) {
     items_view view;
     uint32_t keys[2];
     items_query query = {.group = 9};
-    CHECK(test, bench_open());
-    bench_image()->items[0] = (items_item){.key = 1, .pos_id = 1, .groups = {5, 6, 7, 8}, .n_groups = 255,
+    CHECK(test, items_bench_open());
+    items_bench_image()->items[0] = (items_item){.key = 1, .pos_id = 1, .groups = {5, 6, 7, 8}, .n_groups = 255,
                                            .flags = POS_FLAG_PULLED};
-    bench_image()->reserved = 9;
-    CHECK(test, bench_preset_image());
-    CHECK(test, items_item_view(bench_menu(), 1, &view));
+    items_bench_image()->reserved = 9;
+    CHECK(test, items_bench_preset_image());
+    CHECK(test, items_item_view(items_bench_menu(), 1, &view));
     CHECK_EQ_U64(test, view.n_groups, POS_ITEM_GROUPS);
-    CHECK_EQ_U64(test, items_list(bench_menu(), &query, keys, 2), 0);
+    CHECK_EQ_U64(test, items_list(items_bench_menu(), &query, keys, 2), 0);
     query.group = 8;
-    CHECK_EQ_U64(test, items_list(bench_menu(), &query, keys, 2), 1);
+    CHECK_EQ_U64(test, items_list(items_bench_menu(), &query, keys, 2), 1);
 }
 
 static void t_the_gone_run_ends_at_the_highest_stored_pos_id(ctest_t *test) {
     static pos_put_item put;
-    CHECK(test, bench_open());
+    CHECK(test, items_bench_open());
     for (uint32_t slot = 0; slot < 8; slot++) {
-        bench_image()->items[slot] = (items_item){.key = slot + 1u, .pos_id = UINT32_MAX - slot,
+        items_bench_image()->items[slot] = (items_item){.key = slot + 1u, .pos_id = UINT32_MAX - slot,
                                                   .flags = POS_FLAG_PULLED};
     }
-    CHECK(test, bench_preset_image());
+    CHECK(test, items_bench_preset_image());
     CHECK_EQ_I64(test, bench_pull_complete(UINT32_MAX - 2u, 1), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 2);
+    CHECK_EQ_U64(test, items_bench_outputs(), 2);
     CHECK_EQ_U64(test, bench_key_of(0), 2);
     CHECK_EQ_U64(test, bench_key_of(1), 1);
     put = bench_item(UINT32_MAX, 0, 300, 0);
     CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), ITEMS_GONE_PER_PUT + 1u);
+    CHECK_EQ_U64(test, items_bench_outputs(), ITEMS_GONE_PER_PUT + 1u);
     CHECK_EQ_U64(test, bench_key_of(0), 8);
-    CHECK_EQ_U64(test, bench_kind(ITEMS_GONE_PER_PUT), POS_ITEM_SET);
+    CHECK_EQ_U64(test, items_bench_kind(ITEMS_GONE_PER_PUT), POS_ITEM_SET);
 }
 
 CTEST_SUITE("items_stored",

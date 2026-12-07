@@ -37,13 +37,13 @@ extern const ev_entry post_letter_entry;
 extern const ev_entry lookalike_wake_entry;
 
 extern const ev_catalog work_clock_library;
-extern const ev_catalog calendar_catalog;
+extern const ev_catalog evwire_calendar_catalog;
 extern const ev_catalog calendar_plain_catalog;
-extern const ev_catalog staff_catalog;
+extern const ev_catalog evwire_staff_catalog;
 extern const ev_catalog lookalike_catalog;
 extern const ev_catalog post_catalog;
 
-extern const ev_module shifts_module;
+extern const ev_module evwire_shifts_module;
 extern const ev_application clockwork_application;
 
 #endif

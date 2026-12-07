@@ -30,8 +30,8 @@ static bool kit_takes(uint16_t kind, const void *fixed, uint32_t fixed_len, ev_b
     if (!kit_run) return true;
     memcpy(payload, fixed, fixed_len);
     if (tail.len > 0) memcpy(payload + fixed_len, tail.bytes, tail.len);
-    result = bench_fold(kind, payload, fixed_len + tail.len);
-    fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
+    result = recon_bench_fold(kind, payload, fixed_len + tail.len);
+    recon_fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
     return result == EVTEST_OK;
 }
 
@@ -39,20 +39,20 @@ static void fold_member(const books_recon_member_added *member, const char *text
     model_text tail = {.bytes = text, .length = length};
     if (!kit_takes(BOOKS_RECON_MEMBER_ADDED, member, sizeof *member, bytes_of(text, length))) return;
     recon_matches_on_member_added(world_book(), &fold_head, member, bytes_of(text, length));
-    fuzz_require(model_fold_member(&model, member, tail));
+    recon_fuzz_require(model_fold_member(&model, member, tail));
 }
 
 static void fold_dissolved(const books_recon_dissolved *dissolved, const char *text, uint32_t length) {
     model_text tail = {.bytes = text, .length = length};
     if (!kit_takes(BOOKS_RECON_DISSOLVED, dissolved, sizeof *dissolved, bytes_of(text, length))) return;
     recon_matches_on_dissolved(world_book(), &fold_head, dissolved, bytes_of(text, length));
-    fuzz_require(model_fold_dissolved(&model, dissolved, tail));
+    recon_fuzz_require(model_fold_dissolved(&model, dissolved, tail));
 }
 
 static void fold_rejected(const books_recon_rejected *rejected) {
     if (!kit_takes(BOOKS_RECON_REJECTED, rejected, sizeof *rejected, bytes_of(NULL, 0))) return;
     recon_matches_on_rejected(world_book(), &fold_head, rejected);
-    model_fold_rejected(&model);
+    recon_model_fold_rejected(&model);
 }
 
 static void fold_stored(const uint8_t *seed) {
@@ -69,7 +69,7 @@ static void fold_stored(const uint8_t *seed) {
         return;
     }
     recon_matches_on_text_set(world_book(), &fold_head, &record.text_set, bytes_of(record.tail, record.tail_length));
-    fuzz_require(model_fold_text(&model, &record.text_set, tail));
+    recon_fuzz_require(model_fold_text(&model, &record.text_set, tail));
 }
 
 static void flush_step(void) {
@@ -88,7 +88,7 @@ static void deliver_dissolve(const fuzz_input *input) {
     books_recon_rejected rejected;
     flush_step();
     problem = recon_dissolve_check(world_reads(), &dissolving);
-    fuzz_require(problem == model_check_dissolve(&view, input));
+    recon_fuzz_require(problem == model_check_dissolve(&view, input));
     if (problem == RECON_VALID) {
         fold_dissolved(&input->dissolved, input->text, input->dissolved.reason_len);
         return;
@@ -105,16 +105,16 @@ static void deliver_member(const fuzz_input *input) {
     uint8_t problem;
     if (input->member.kind == BOOKS_MEMBER_LINE) candidate.line = world_line_facts(input->member.ref);
     problem = recon_member_check(world_reads(), &draft, &candidate, &fact);
-    fuzz_require(problem == model_check_member(&view, input, &expected));
+    recon_fuzz_require(problem == model_check_member(&view, input, &expected));
     if (problem != RECON_VALID) {
         rejected = recon_rejected_member(&input->member, problem);
         fold_rejected(&rejected);
         return;
     }
-    fuzz_require(memcmp(&fact, &expected, sizeof fact) == 0 && draft.count < MODEL_PENDING);
+    recon_fuzz_require(memcmp(&fact, &expected, sizeof fact) == 0 && draft.count < MODEL_PENDING);
     memcpy(notes[draft.count], input->text, fact.note_len);
-    fuzz_require(model_step_add(&step, &model, &fact));
-    fuzz_require(recon_draft_add(&draft, world_book(), &fact));
+    recon_fuzz_require(model_step_add(&step, &model, &fact));
+    recon_fuzz_require(recon_draft_add(&draft, world_book(), &fact));
 }
 
 static void deliver(const uint8_t *seed) {
@@ -128,9 +128,9 @@ static bool kit_reset(void) {
     static bool opened;
     static uint32_t base_used;
     static uint64_t base_seq;
-    evtest_kit *kit = bench_kit();
+    evtest_kit *kit = recon_bench_kit();
     if (!opened || evtest_kit_spoiled(kit)) {
-        if (bench_open() != EVTEST_OK) return false;
+        if (recon_bench_open() != EVTEST_OK) return false;
         base_used = kit->journal_used;
         base_seq = kit->bench.next_seq;
         opened = true;
@@ -146,13 +146,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t stored = size == 0 ? 0 : data[0] % (STORED_MAX + 1u);
     uint8_t flags = size < HEADER_BYTES ? 0 : data[1];
     kit_run = runs_seen++ % KIT_ONE_IN == 0 && (flags & POOL_PRESET) == 0;
-    fuzz_require(fuzz_build_world(flags, &view));
-    model_reset(&model, world_book()->pool_used);
+    recon_fuzz_require(fuzz_build_world(flags, &view));
+    recon_model_reset(&model, world_book()->pool_used);
     memset(&step, 0, sizeof step);
     recon_draft_clear(&draft);
     view.book = &model;
     view.step = &step;
-    if (kit_run) fuzz_require(kit_reset());
+    if (kit_run) recon_fuzz_require(kit_reset());
     if (count > stored + INPUT_MAX) count = stored + INPUT_MAX;
     for (size_t index = 0; index < count; index++) {
         const uint8_t *seed = data + HEADER_BYTES + index * FUZZ_SEED_BYTES;
@@ -161,6 +161,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
     flush_step();
     fuzz_compare(&model);
-    if (kit_run) fuzz_require(memcmp(bench_book(), world_book(), sizeof(recon_matches)) == 0);
+    if (kit_run) recon_fuzz_require(memcmp(recon_bench_book(), world_book(), sizeof(recon_matches)) == 0);
     return 0;
 }

@@ -12,7 +12,7 @@ static uint8_t put(const books_set_account *request) {
 }
 
 static uint8_t fresh_put(const books_set_account *request) {
-    if (!bench_open()) return BENCH_ODD;
+    if (!bankbook_bench_open()) return BENCH_ODD;
     return put(request);
 }
 
@@ -46,7 +46,7 @@ static void t_the_label_and_the_closed_day_can_change(ctest_t *test) {
 
 static void t_a_change_names_only_the_given_fields(ctest_t *test) {
     books_set_account request = main_bank();
-    books_set_account change = bench_change(1, BOOKS_ACCOUNT_GIVEN_CLOSED);
+    books_set_account change = bankbook_bench_change(1, BOOKS_ACCOUNT_GIVEN_CLOSED);
     CHECK_EQ_U64(test, fresh_put(&request), BENCH_ACCEPTED);
     change.closed_day = bench_day("2026-11-30");
     bench_label(&change, "ignored-bank");
@@ -87,12 +87,12 @@ static void t_kind_currency_and_iban_are_fixed(ctest_t *test) {
 
 static void t_a_closed_day_before_a_held_line_is_refused(ctest_t *test) {
     books_set_account request = main_bank();
-    CHECK(test, bench_open());
+    CHECK(test, bankbook_bench_open());
     CHECK(test, bench_october());
     request.account = 1;
     request.closed_day = bench_day("2026-10-15");
     CHECK_EQ_U64(test, put(&request), BOOKS_BANKBOOK_REJECT_HAS_LINES);
-    CHECK_EQ_U64(test, bench_answered().from_day, bench_day("2026-10-16"));
+    CHECK_EQ_U64(test, bankbook_bench_answered().from_day, bench_day("2026-10-16"));
     request.closed_day = bench_day("2026-10-31");
     CHECK_EQ_U64(test, put(&request), BENCH_ACCEPTED);
     request.opened_day = bench_day("2026-10-02");
@@ -102,13 +102,13 @@ static void t_a_closed_day_before_a_held_line_is_refused(ctest_t *test) {
 static void t_a_closed_day_before_a_held_statement_is_refused(ctest_t *test) {
     books_set_account request = main_bank();
     books_submit_statement empty = bench_statement(1, bench_day("2026-11-01"), bench_day("2026-11-30"), (bench_balance){122500, 122500});
-    CHECK(test, bench_open());
+    CHECK(test, bankbook_bench_open());
     CHECK(test, bench_october());
     CHECK_EQ_U64(test, bench_put_statement(&empty), BENCH_ACCEPTED);
     request.account = 1;
     request.closed_day = bench_day("2026-11-29");
     CHECK_EQ_U64(test, put(&request), BOOKS_BANKBOOK_REJECT_HAS_LINES);
-    CHECK_EQ_U64(test, bench_answered().from_day, bench_day("2026-11-30"));
+    CHECK_EQ_U64(test, bankbook_bench_answered().from_day, bench_day("2026-11-30"));
     request.closed_day = bench_day("2026-11-30");
     CHECK_EQ_U64(test, put(&request), BENCH_ACCEPTED);
 }
@@ -169,7 +169,7 @@ static void t_bad_fields_are_refused(ctest_t *test) {
         label_has_a_capital, label_has_bytes_past_its_length, label_is_empty, iban_has_a_small_letter,
         iban_is_short,
     };
-    CHECK(test, bench_open());
+    CHECK(test, bankbook_bench_open());
     for (size_t index = 0; index < sizeof spoils / sizeof spoils[0]; index++) {
         CHECK_EQ_U64(test, put_broken(spoils[index]), BOOKS_BANKBOOK_REJECT_BAD_FIELD);
     }
@@ -178,10 +178,10 @@ static void t_bad_fields_are_refused(ctest_t *test) {
 }
 
 static void t_reserved_bytes_are_refused_by_the_wire_and_the_handler(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, bankbook_bench_open());
     CHECK_EQ_U64(test, put_broken(reserved_byte), BENCH_ODD);
     CHECK_EQ_U64(test, put_broken(reserved_tail), BENCH_ODD);
-    CHECK(test, bench_open_direct());
+    CHECK(test, bankbook_bench_open_direct());
     CHECK_EQ_U64(test, put_broken(reserved_byte), BOOKS_BANKBOOK_REJECT_BAD_FIELD);
     CHECK_EQ_U64(test, put_broken(reserved_tail), BOOKS_BANKBOOK_REJECT_BAD_FIELD);
     CHECK_EQ_U64(test, bench_book()->n_accounts, 0);
@@ -201,8 +201,8 @@ static void t_bad_days_are_refused(ctest_t *test) {
 }
 
 static void check_unknown_account_refused(ctest_t *test) {
-    books_bankbook_rejected rejected = bench_rejected();
-    books_answered answered = bench_answered();
+    books_bankbook_rejected rejected = bankbook_bench_rejected();
+    books_answered answered = bankbook_bench_answered();
     CHECK_EQ_U64(test, rejected.subject, 3);
     CHECK_EQ_U64(test, rejected.request, BOOKS_REQUEST_SET_ACCOUNT);
     CHECK_EQ_U64(test, rejected.day, 0);
@@ -230,16 +230,16 @@ static void t_the_answer_names_the_call_and_the_account(ctest_t *test) {
     request.call.ticket.conn = 77;
     request.call.starts = 123456;
     CHECK_EQ_U64(test, fresh_put(&request), BENCH_ACCEPTED);
-    answered = bench_answered();
+    answered = bankbook_bench_answered();
     CHECK_EQ_U64(test, answered.call.ticket.conn, 77);
     CHECK_EQ_U64(test, answered.call.starts, 123456);
     CHECK_EQ_U64(test, answered.outcome, BOOKS_OUTCOME_DONE);
     CHECK_EQ_U64(test, answered.account, 1);
     CHECK_EQ_U64(test, answered.subject, 1);
     CHECK_EQ_U64(test, answered.added, 1);
-    CHECK_EQ_U64(test, bench_kind(0), BOOKS_BANKBOOK_ACCOUNT_SET);
-    CHECK_EQ_U64(test, bench_kind(1), BOOKS_ANSWERED_LINES);
-    CHECK(test, bench_caused_by_the_request());
+    CHECK_EQ_U64(test, bankbook_bench_kind(0), BOOKS_BANKBOOK_ACCOUNT_SET);
+    CHECK_EQ_U64(test, bankbook_bench_kind(1), BOOKS_ANSWERED_LINES);
+    CHECK(test, bankbook_bench_caused_by_the_request());
 }
 
 CTEST_SUITE("bankbook_account",

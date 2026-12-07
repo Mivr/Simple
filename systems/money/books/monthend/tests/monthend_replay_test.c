@@ -62,7 +62,7 @@ static void marks_of(int32_t month) {
 
 static bool scenario(void) {
     int32_t september = world_month("2026-09"), october = world_month("2026-10");
-    if (!bench_open()) return false;
+    if (!monthend_bench_open()) return false;
     logged = 0;
     marks_of(october);
     marks_of(september);
@@ -94,14 +94,14 @@ static void t_the_scenario_logs_one_fact_per_accepted_or_refused_command(ctest_t
 
 static void t_replaying_the_log_into_a_zero_slice_gives_the_same_bytes(ctest_t *test) {
     CHECK(test, scenario());
-    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_refold(monthend_bench_kit()), EVTEST_OK);
     CHECK_EQ_MEM(test, bench_months(), sizeof live, &live, sizeof live);
 }
 
 static void t_replaying_twice_gives_the_same_bytes_again(ctest_t *test) {
     CHECK(test, scenario());
-    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
-    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_refold(monthend_bench_kit()), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_refold(monthend_bench_kit()), EVTEST_OK);
     CHECK_EQ_MEM(test, bench_months(), sizeof live, &live, sizeof live);
 }
 

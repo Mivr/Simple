@@ -72,14 +72,14 @@ static void start_case(model_case *current, const uint8_t *data, size_t size) {
 static bool reply_agrees(const model_case *current, const unsigned char *payload, uint32_t bytes) {
     static model expected;
     view_bench_reply reply = {0};
-    model_reply(&expected, current);
+    sync_view_model_reply(&expected, current);
     reply.is_error = expected.is_error;
-    return view_bench_payload_sized(payload, bytes, &reply, (core_str_t){.ptr = expected.text, .len = expected.used});
+    return sync_view_bench_payload_sized(payload, bytes, &reply, (core_str_t){.ptr = expected.text, .len = expected.used});
 }
 
 static void check_direct(const model_case *current) {
     static view_bench_book book;
-    view_bench_direct(&current->answered, (const char *)current->tail, current->tail_bytes, &book);
+    sync_view_bench_direct(&current->answered, (const char *)current->tail, current->tail_bytes, &book);
     require(book.reserves == 1u && book.commits == 1u && book.reserved_kind == SYNC_CALL_REPLY);
     require(reply_agrees(current, book.bytes, book.reserved_bytes));
 }
@@ -90,9 +90,9 @@ static void check_kit(const model_case *current) {
     require(view_bench_publish_status() == EVTEST_OK);
     require(view_bench_publish_venue() == EVTEST_OK);
     require(view_bench_publish_money() == EVTEST_OK);
-    require(view_bench_deliver_bytes(&current->answered, current->tail, current->tail_bytes) == EVTEST_OK);
-    require(evtest_output_count(view_bench_get()) == 1u);
-    require(evtest_output(view_bench_get(), 0, &head, &payload) && head.kind == SYNC_CALL_REPLY);
+    require(sync_view_bench_deliver_bytes(&current->answered, current->tail, current->tail_bytes) == EVTEST_OK);
+    require(evtest_output_count(sync_view_bench_get()) == 1u);
+    require(evtest_output(sync_view_bench_get(), 0, &head, &payload) && head.kind == SYNC_CALL_REPLY);
     require(reply_agrees(current, payload, head.len));
 }
 
@@ -106,7 +106,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     stage(padded);
     check_direct(&current);
     if (current.agree && current.tail_bytes <= SYNC_ANSWERED_TEXT_MAX && padded[6] == KIT_BYTE && (padded[7] & KIT_MASK) == 0u) {
-        require(view_bench_open());
+        require(sync_view_bench_open());
         stage(padded);
         check_kit(&current);
     }

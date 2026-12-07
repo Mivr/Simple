@@ -30,14 +30,14 @@ static evhost_config variant_host;
 static root_config variant_config;
 
 static void system_init(void) {
-    const ev_subsystem *serving = &front_system.subsystems[0];
+    const ev_subsystem *serving = &demo_front_system.subsystems[0];
     memcpy(variant_instances, serving->instances, sizeof variant_instances);
     memcpy(&variant_rows, variant_instances[VARIANT_ROWS_INSTANCE].initial, sizeof variant_rows);
     variant_rows.table.endpoints = variant_endpoints;
     variant_instances[VARIANT_ROWS_INSTANCE].initial = &variant_rows;
     variant_subsystem = *serving;
     variant_subsystem.instances = variant_instances;
-    variant_system = front_system;
+    variant_system = demo_front_system;
     variant_system.subsystems = &variant_subsystem;
 }
 

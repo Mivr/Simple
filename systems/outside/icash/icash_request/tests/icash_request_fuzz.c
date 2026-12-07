@@ -21,7 +21,7 @@ static void require(bool holds) {
 }
 
 static void model_seed(const icash_request_session *raw) {
-    model_open(&model);
+    icash_request_model_open(&model);
     model.nonce = raw->last_nonce;
     model.login_call = raw->login_call;
     model.open = raw->session == 1;
@@ -70,11 +70,11 @@ static bool same(core_str_t text, const char *want, size_t len) { return text.le
 static void check_send(const outcall_go *outgoing) {
     char path[64] = "/clientapi/v1/";
     uint32_t budget = outgoing->budget_ms > OUTCALL_BUDGET_MAX_MS ? (uint32_t)OUTCALL_BUDGET_MAX_MS : outgoing->budget_ms;
-    if (!model_build(&model, direct_money(), outgoing, &expected)) {
-        require(direct_refused());
+    if (!icash_request_model_build(&model, icash_request_direct_money(), outgoing, &expected)) {
+        require(icash_request_direct_refused());
         return;
     }
-    require(direct_sent(&sent));
+    require(icash_request_direct_sent(&sent));
     strcat(path, expected.method_name);
     require(same(sent.path, path, strlen(path)) && same(sent.body, expected.body, expected.len));
     require(sent.fixed.to_blob == (expected.blob ? 1u : 0u) && (sent.fixed.capture_bytes > 0) == expected.capture);
@@ -84,7 +84,7 @@ static void check_send(const outcall_go *outgoing) {
 
 static void check_go(const outcall_go *outgoing) {
     model_kind kind = model_kind_of(&model, outgoing);
-    if (kind == MODEL_REFUSE) require(direct_refused());
+    if (kind == MODEL_REFUSE) require(icash_request_direct_refused());
     if (kind == MODEL_REPORT) check_report();
     if (kind == MODEL_ASK) check_ask(outgoing);
     if (kind == MODEL_SEND) check_send(outgoing);
@@ -92,29 +92,29 @@ static void check_go(const outcall_go *outgoing) {
 
 static void run_direct(fuzz_input *input, size_t fact_count, size_t record_count) {
     outcall_go outgoing;
-    direct_open();
+    icash_request_direct_open();
     for (size_t index = 0; index < fact_count; index++) direct_fold_money(facts[index].kind, facts[index].payload, facts[index].length);
     fuzz_raw_session(input, direct_session());
     model_seed(direct_session());
     for (size_t index = 0; index < record_count; index++) {
         direct_fold_session(records[index].kind, records[index].payload, records[index].length);
-        model_fold(&model, records[index].kind, records[index].payload);
-        require(model_same(&model, direct_session()));
+        icash_request_model_fold(&model, records[index].kind, records[index].payload);
+        require(icash_request_model_same(&model, direct_session()));
     }
-    outgoing = fuzz_go(input, false);
-    require(direct_go(&outgoing, &full));
+    outgoing = icash_request_fuzz_go(input, false);
+    require(icash_request_direct_go(&outgoing, &full));
     check_go(&outgoing);
     direct_fold_session(ICASH_OUTCALL_GO, &outgoing, sizeof outgoing);
-    model_fold(&model, ICASH_OUTCALL_GO, &outgoing);
-    require(model_same(&model, direct_session()));
+    icash_request_model_fold(&model, ICASH_OUTCALL_GO, &outgoing);
+    require(icash_request_model_same(&model, direct_session()));
 }
 
 static void fold_outputs(void) {
     ev_head head;
     const unsigned char *payload;
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
-        require(bench_output(index, &head, &payload));
-        model_fold(&model, head.kind, payload);
+    for (uint32_t index = 0; index < icash_request_bench_outputs(); index++) {
+        require(icash_request_bench_output(index, &head, &payload));
+        icash_request_model_fold(&model, head.kind, payload);
     }
 }
 
@@ -123,30 +123,30 @@ static void run_kit(fuzz_input *input, size_t fact_count, size_t record_count) {
     outcall_go outgoing;
     model_kind kind;
     bool refusal;
-    require(bench_open());
-    for (size_t index = 0; index < fact_count; index++) (void)bench_fold(facts[index].kind, facts[index].payload, facts[index].length);
+    require(icash_request_bench_open());
+    for (size_t index = 0; index < fact_count; index++) (void)icash_request_bench_fold(facts[index].kind, facts[index].payload, facts[index].length);
     fuzz_raw_session(input, &raw);
-    require(bench_preset(&raw));
+    require(icash_request_bench_preset(&raw));
     model_seed(&raw);
     for (size_t index = 0; index < record_count; index++) {
         if (records[index].kind == EV_KIND_STARTED) continue;
-        require(bench_fold(records[index].kind, records[index].payload, records[index].length) == EVTEST_OK);
-        model_fold(&model, records[index].kind, records[index].payload);
+        require(icash_request_bench_fold(records[index].kind, records[index].payload, records[index].length) == EVTEST_OK);
+        icash_request_model_fold(&model, records[index].kind, records[index].payload);
     }
-    require(model_same(&model, bench_session()));
-    outgoing = fuzz_go(input, true);
+    require(icash_request_model_same(&model, bench_session()));
+    outgoing = icash_request_fuzz_go(input, true);
     kind = model_kind_of(&model, &outgoing);
-    refusal = kind == MODEL_REFUSE || (kind == MODEL_SEND && !model_build(&model, bench_money(), &outgoing, &expected));
-    require(bench_step_go(&outgoing) == EVTEST_OK && refusal == bench_refused());
-    model_fold(&model, ICASH_OUTCALL_GO, &outgoing);
+    refusal = kind == MODEL_REFUSE || (kind == MODEL_SEND && !icash_request_model_build(&model, icash_request_bench_money(), &outgoing, &expected));
+    require(icash_request_bench_step_go(&outgoing) == EVTEST_OK && refusal == icash_request_bench_refused());
+    icash_request_model_fold(&model, ICASH_OUTCALL_GO, &outgoing);
     fold_outputs();
-    require(model_same(&model, bench_session()));
+    require(icash_request_model_same(&model, bench_session()));
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_input input = {.data = data, .size = size, .place = 0};
-    uint8_t head = fuzz_byte(&input);
-    uint8_t shape = fuzz_byte(&input);
+    uint8_t head = icash_request_fuzz_byte(&input);
+    uint8_t shape = icash_request_fuzz_byte(&input);
     size_t fact_count = (shape & SCENARIO_MARK) != 0 ? fuzz_scenario(&input, facts) : 0;
     size_t record_count = head & RECORDS_MASK;
     if (record_count > RECORDS_MAX) record_count = RECORDS_MAX;

@@ -39,7 +39,7 @@ static void t_a_step_opens_matches_and_adds_to_them(ctest_t *test) {
     CHECK_EQ_U64(test, step(1, BOOKS_MEMBER_INVOICE, 1, 24580), BOOKS_RECON_REJECT_UNKNOWN);
     CHECK_EQ_U64(test, step(0, BOOKS_MEMBER_LINE, 1, -24580), WORLD_ACCEPTED);
     CHECK_EQ_U64(test, draft.member[0].match, 1);
-    CHECK_EQ_I64(test, draft.member[0].night, world_day("2026-10-05"));
+    CHECK_EQ_I64(test, draft.member[0].night, recon_world_day("2026-10-05"));
     CHECK_EQ_U64(test, step(1, BOOKS_MEMBER_INVOICE, 1, 24580), WORLD_ACCEPTED);
     CHECK_EQ_U64(test, step(0, BOOKS_MEMBER_LINE, 2, -300), WORLD_ACCEPTED);
     CHECK_EQ_U64(test, draft.member[2].match, 2);
@@ -148,13 +148,13 @@ static void t_a_step_folded_in_order_gives_the_checked_book(ctest_t *test) {
     fold_step();
     CHECK_EQ_U64(test, world_book()->n_matches, 2);
     CHECK_EQ_U64(test, world_book()->n_rejected, 0);
-    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), world_day("2026-10-01")), 1);
+    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), recon_world_day("2026-10-01")), 1);
     CHECK_EQ_U64(test, step(1, BOOKS_MEMBER_INVOICE, 1, 1), BOOKS_RECON_REJECT_TWICE);
     CHECK_EQ_U64(test, step(2, BOOKS_MEMBER_INVOICE, 1, 1), BOOKS_RECON_REJECT_OVER);
 }
 
 static void close_every_month(ctest_t *test, recon_closed *closed) {
-    for (int32_t day = world_day("2000-01-01"); eutime_month_first(day) != 0; day = eutime_month_next(day)) {
+    for (int32_t day = recon_world_day("2000-01-01"); eutime_month_first(day) != 0; day = eutime_month_next(day)) {
         CHECK(test, recon_closed_add(closed, day));
     }
 }
@@ -162,17 +162,17 @@ static void close_every_month(ctest_t *test, recon_closed *closed) {
 static void t_the_closed_list_keeps_each_month_once(ctest_t *test) {
     recon_closed *closed = world_closed();
     begin();
-    CHECK(test, recon_closed_add(closed, world_day("2026-10-17")));
-    CHECK(test, recon_closed_add(closed, world_day("2026-10-01")));
+    CHECK(test, recon_closed_add(closed, recon_world_day("2026-10-17")));
+    CHECK(test, recon_closed_add(closed, recon_world_day("2026-10-01")));
     CHECK_EQ_U64(test, closed->count, 1);
-    CHECK(test, recon_closed_has(closed, world_day("2026-10-31")));
-    CHECK(test, !recon_closed_has(closed, world_day("2026-11-01")));
+    CHECK(test, recon_closed_has(closed, recon_world_day("2026-10-31")));
+    CHECK(test, !recon_closed_has(closed, recon_world_day("2026-11-01")));
     CHECK(test, !recon_closed_add(closed, 0));
-    CHECK(test, !recon_closed_has(NULL, world_day("2026-10-01")));
+    CHECK(test, !recon_closed_has(NULL, recon_world_day("2026-10-01")));
     close_every_month(test, closed);
     CHECK_EQ_U64(test, closed->count, RECON_CLOSED_CAP);
-    CHECK(test, recon_closed_add(closed, world_day("2099-12-31")));
-    CHECK(test, !recon_closed_add(closed, world_day("2100-01-01")));
+    CHECK(test, recon_closed_add(closed, recon_world_day("2099-12-31")));
+    CHECK(test, !recon_closed_add(closed, recon_world_day("2100-01-01")));
     CHECK_EQ_U64(test, closed->count, RECON_CLOSED_CAP);
     recon_closed_clear(closed);
     CHECK_EQ_U64(test, closed->count, 0);

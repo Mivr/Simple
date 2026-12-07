@@ -21,7 +21,7 @@ static int64_t model_seconds(int64_t time_us) {
     return time_us == INT64_MIN ? 0 : time_us / MODEL_MICROS;
 }
 
-bool model_call_holds(const call_request *call) {
+bool forecast_model_call_holds(const call_request *call) {
     bool ticket = call->ticket.tool <= 159u && call->ticket.reserved == 0u && call->ticket.caller >= 1u &&
                   call->ticket.caller <= 3u;
     bool address = call->address.system >= 1u && call->address.system <= 16u && call->address.slot >= 1u &&
@@ -157,10 +157,10 @@ static void model_decide(const forecast_nights *state, const model_request *requ
     push_answer(output, request->put, &answer);
 }
 
-void model_put(const forecast_nights *state, const model_request *request, model_output *output) {
+void forecast_model_put(const forecast_nights *state, const model_request *request, model_output *output) {
     uint8_t problem;
     output->count = 0;
-    if (!model_call_holds(&request->put->call)) return;
+    if (!forecast_model_call_holds(&request->put->call)) return;
     problem = model_problem(request);
     if (problem != 0u) {
         model_refuse(output, request->put, problem);

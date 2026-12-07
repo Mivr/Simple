@@ -50,15 +50,15 @@ typedef struct model_removal {
 
 extern const char *const model_group_names[MODEL_NAMES];
 
-void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t model_json(const model_call *call, char *json, size_t capacity);
-void model_expect_of(const model_call *call, const call_request *prefix, const items_menu *menu, model_expect *want);
+void pos_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
+uint32_t pos_ask_model_json(const model_call *call, char *json, size_t capacity);
+void pos_ask_model_expect_of(const model_call *call, const call_request *prefix, const items_menu *menu, model_expect *want);
 
 const char *model_unknown_text(uint16_t tool);
-bool model_name_of(const model_pick *pick, const char **text, size_t *length);
+bool pos_ask_model_name_of(const model_pick *pick, const char **text, size_t *length);
 bool model_search_of(const model_pick *pick, const char **text, size_t *length);
 uint32_t model_category(const items_menu *menu, const char *text);
 uint32_t model_product(const items_menu *menu, uint64_t number);
-model_removal model_remove(const items_menu *menu, uint32_t group);
+model_removal pos_ask_model_remove(const items_menu *menu, uint32_t group);
 
 #endif

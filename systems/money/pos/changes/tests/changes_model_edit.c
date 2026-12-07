@@ -10,7 +10,7 @@ typedef struct model_edit {
 
 static bool stray(const pos_request_change *request) {
     unsigned mask = request->mask;
-    if ((mask & POS_FIELD_NAME) == 0 && !model_zero(request->name, sizeof request->name)) return true;
+    if ((mask & POS_FIELD_NAME) == 0 && !changes_model_zero(request->name, sizeof request->name)) return true;
     if ((mask & POS_FIELD_PRICE) == 0 && request->price_cents != 0) return true;
     if ((mask & POS_FIELD_GROUP) == 0 && request->group != 0) return true;
     return (mask & POS_FIELD_SALES) == 0 && request->forbid != 0;
@@ -18,7 +18,7 @@ static bool stray(const pos_request_change *request) {
 
 static bool bad_command(const pos_request_change *request) {
     if (request->mask == 0 || (request->mask & ~(unsigned)POS_FIELDS_ALL) != 0 || request->forbid > 1) return true;
-    return !model_zero(request->reserved, sizeof request->reserved) || stray(request);
+    return !changes_model_zero(request->reserved, sizeof request->reserved) || stray(request);
 }
 
 static bool same_as_shown(const items_menu *menu, const model_edit *edit) {
@@ -111,12 +111,12 @@ static void emit_merged(const model_scene *scene, const model_edit *edit, pos_an
     set = (pos_change_set){.change = merged.change, .rev = merged.rev, .key = merged.key, .price_cents = merged.price_cents,
                            .group = merged.group, .tax_group = merged.tax_group, .unit = merged.unit, .kind = merged.kind,
                            .mask = merged.mask, .forbid = merged.forbid};
-    model_push(scene->out, POS_CHANGE_SET, &set, sizeof set);
+    changes_model_push(scene->out, POS_CHANGE_SET, &set, sizeof set);
     answered->outcome = POS_OUTCOME_CHANGED;
     if ((edit->request.mask & POS_FIELD_NAME) == 0) return;
     named.change = merged.change;
     memcpy(named.name, merged.name, sizeof named.name);
-    model_push(scene->out, POS_CHANGE_NAMED, &named, sizeof named);
+    changes_model_push(scene->out, POS_CHANGE_NAMED, &named, sizeof named);
 }
 
 static void refuse_change(const model_scene *scene, const model_edit *edit, unsigned problem, pos_answered_products *answered) {
@@ -134,7 +134,7 @@ static void change_run(const model_scene *scene, model_edit *edit, pos_answered_
     edit->change = model_change_of_key(menu, edit->request.key);
     problem = edit_gate(menu, edit);
     if (problem == 0 && discards(menu, edit)) {
-        model_push(scene->out, POS_ITEM_DROPPED, &(pos_key){.key = edit->request.key}, sizeof(pos_key));
+        changes_model_push(scene->out, POS_ITEM_DROPPED, &(pos_key){.key = edit->request.key}, sizeof(pos_key));
         answered->outcome = POS_OUTCOME_DROPPED;
         return;
     }
@@ -148,5 +148,5 @@ void model_change(const model_scene *scene, const pos_request_change *request) {
     pos_answered_products answered = {.call = *scene->call, .key = request->key, .group = request->group};
     edit.request = *request;
     change_run(scene, &edit, &answered);
-    model_push(scene->out, POS_ANSWERED_PRODUCTS, &answered, sizeof answered);
+    changes_model_push(scene->out, POS_ANSWERED_PRODUCTS, &answered, sizeof answered);
 }

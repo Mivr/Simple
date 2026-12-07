@@ -51,7 +51,7 @@ static bool named_reason(vm_model *model, const vm_refusal *refusal) {
     return true;
 }
 
-void vm_reason(vm_model *model, const vm_refusal *refusal) {
+void view_shifts_vm_reason(vm_model *model, const vm_refusal *refusal) {
     uint8_t reason = refusal->reason;
     if (named_reason(model, refusal)) return;
     if (reason == 12u) {
@@ -71,7 +71,7 @@ static void refused(vm_model *model) {
     vm_refusal refusal = {.person = answered->person, .reason = answered->reason, .position = answered->position,
                           .slot = answered->slot};
     vm_text(model, "Refused: ");
-    vm_reason(model, &refusal);
+    view_shifts_vm_reason(model, &refusal);
     vm_text(model, "\n");
 }
 
@@ -84,7 +84,7 @@ static void note_line(vm_model *model) {
     if (outcome > 4u) vm_text(model, "Note not set: the change could not be recorded.\n");
     if (outcome != 4u) return;
     vm_text(model, "Note refused: ");
-    vm_reason(model, &refusal);
+    view_shifts_vm_reason(model, &refusal);
     vm_text(model, "\n");
 }
 
@@ -100,7 +100,7 @@ static void overlap_line(vm_model *model, const shifts_person_shift *item) {
     vm_text(model, " at ");
     vm_ename(model, &item->event);
     vm_text(model, " on ");
-    vm_day(model, eutime_night(item->event.start_utc, VENUE_CALENDAR_UTC_OFFSET_S));
+    view_shifts_vm_day(model, eutime_night(item->event.start_utc, VENUE_CALENDAR_UTC_OFFSET_S));
     vm_text(model, " (event ");
     vm_uuid(model, item->event.identity);
     vm_text(model, ").\n");
@@ -242,7 +242,7 @@ static size_t kept_count(vm_model *model, const shifts_event *event) {
 
 static void kept_line(vm_model *model, const shifts_event *event, const shifts_shift *shift) {
     vm_text(model, "  ");
-    vm_day(model, eutime_night(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S));
+    view_shifts_vm_day(model, eutime_night(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S));
     vm_text(model, " | ");
     vm_ename(model, event);
     vm_text(model, " | event ");

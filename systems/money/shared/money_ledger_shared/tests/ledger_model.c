@@ -16,7 +16,7 @@ static int64_t seconds_of(int64_t time_us) {
     return time_us == INT64_MIN ? 0 : time_us / MODEL_MICROS;
 }
 
-int32_t model_line_night(const model *held, uint16_t line) {
+int32_t ledger_shared_model_line_night(const model *held, uint16_t line) {
     if ((line & MODEL_COUNT_LINE) != 0) return held->counts[line & ~MODEL_COUNT_LINE].night;
     return held->entries[line].night;
 }
@@ -26,7 +26,7 @@ static uint32_t night_end(const model *held, int32_t night) {
     uint32_t high = held->n_lines;
     while (low < high) {
         uint32_t middle = (low + high) / 2u;
-        if (model_line_night(held, held->order[middle]) <= night) low = middle + 1u;
+        if (ledger_shared_model_line_night(held, held->order[middle]) <= night) low = middle + 1u;
         else high = middle;
     }
     return low;
@@ -43,7 +43,7 @@ static uint32_t first_count_slot_of_night(const model *held, int32_t night, uint
     uint32_t found = UINT32_MAX;
     for (uint32_t slot = end; slot > 0; slot--) {
         uint16_t line = held->order[slot - 1u];
-        if (model_line_night(held, line) != night) break;
+        if (ledger_shared_model_line_night(held, line) != night) break;
         if ((line & MODEL_COUNT_LINE) != 0) found = slot - 1u;
     }
     return found;

@@ -20,13 +20,13 @@ bool model_call_holds(const call_request *call) {
     return ticket && address && call->args_bytes <= 65472u;
 }
 
-size_t model_length(const char *text, size_t capacity) {
+size_t monthend_model_length(const char *text, size_t capacity) {
     size_t length = 0;
     while (length < capacity && text[length] != 0) length++;
     return length;
 }
 
-bool model_zero(const void *bytes, size_t count) {
+bool monthend_model_zero(const void *bytes, size_t count) {
     const unsigned char *byte = bytes;
     for (size_t index = 0; index < count; index++) {
         if (byte[index] != 0u) return false;
@@ -35,9 +35,9 @@ bool model_zero(const void *bytes, size_t count) {
 }
 
 static bool model_text(const char *text, size_t capacity, size_t least, size_t most) {
-    size_t length = model_length(text, capacity);
+    size_t length = monthend_model_length(text, capacity);
     size_t index = 0;
-    if (length < least || length > most || !model_zero(text + length, capacity - length)) return false;
+    if (length < least || length > most || !monthend_model_zero(text + length, capacity - length)) return false;
     while (index < length) {
         unsigned char byte = (unsigned char)text[index];
         size_t step = json_utf8_seq_len((const unsigned char *)text + index, length - index);
@@ -102,8 +102,8 @@ static bool model_digit_holds(const char *digits, const unsigned *first, const u
 }
 
 static bool model_eik(const char *eik) {
-    size_t length = model_length(eik, 13u);
-    if ((length != 9u && length != 13u) || !model_zero(eik + length, 13u - length)) return false;
+    size_t length = monthend_model_length(eik, 13u);
+    if ((length != 9u && length != 13u) || !monthend_model_zero(eik + length, 13u - length)) return false;
     for (size_t index = 0; index < length; index++) {
         if (eik[index] < '0' || eik[index] > '9') return false;
     }

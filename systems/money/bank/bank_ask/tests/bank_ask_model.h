@@ -94,18 +94,18 @@ typedef struct model_text {
     bool failed;
 } model_text;
 
-extern const model_time model_times[MODEL_TIMES];
+extern const model_time bank_ask_model_times[MODEL_TIMES];
 
-void model_choose(model_call *call, const model_world *world, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t model_json(const model_call *call, char *json, size_t capacity);
-void model_expect_of(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want);
-void model_day_text(int64_t day, char *text, size_t capacity);
-void model_fail(model_text *text, const char *message);
+void bank_ask_model_choose(model_call *call, const model_world *world, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
+uint32_t bank_ask_model_json(const model_call *call, char *json, size_t capacity);
+void bank_ask_model_expect_of(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want);
+void bank_ask_model_day_text(int64_t day, char *text, size_t capacity);
+void bank_ask_model_fail(model_text *text, const char *message);
 void model_fail_day(model_text *text, const char *before, int64_t day, const char *after);
 void model_fail_number(model_text *text, const char *before, uint64_t number, const char *after);
-void model_put(model_expect *want, uint16_t kind, const void *fixed, size_t fixed_bytes);
+void bank_ask_model_put(model_expect *want, uint16_t kind, const void *fixed, size_t fixed_bytes);
 void model_unknown(model_text *text, const model_call *call);
-void model_append(model_expect *want, const char *text, size_t length);
+void bank_ask_model_append(model_expect *want, const char *text, size_t length);
 void model_put_requests(model_expect *want, const call_request *prefix, bank_answered_requests *answered,
                         const model_text *text);
 void model_request_payment(const model_call *call, const call_request *prefix, const model_world *world,

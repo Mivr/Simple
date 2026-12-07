@@ -62,37 +62,37 @@ static bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_preset(void) {
-    if (evtest_kit_preset(&kit, "money.bank", bench_bank(), sizeof(money_bank_bank)) != EVTEST_OK) return false;
-    if (evtest_kit_preset(&kit, "money.invoices", bench_invoices(), sizeof(money_invoices_slice)) != EVTEST_OK) {
+bool bank_ask_bench_preset(void) {
+    if (evtest_kit_preset(&kit, "money.bank", bank_ask_bench_bank(), sizeof(money_bank_bank)) != EVTEST_OK) return false;
+    if (evtest_kit_preset(&kit, "money.invoices", bank_ask_bench_invoices(), sizeof(money_invoices_slice)) != EVTEST_OK) {
         return false;
     }
-    if (evtest_kit_preset(&kit, "money.ledger_shared", bench_ledger(), sizeof(money_ledger_shared_ledger)) !=
+    if (evtest_kit_preset(&kit, "money.ledger_shared", bank_ask_bench_ledger(), sizeof(money_ledger_shared_ledger)) !=
         EVTEST_OK) {
         return false;
     }
     return evtest_kit_preset(&kit, "bank.wallet", bench_wallet(), sizeof(wallet_book)) == EVTEST_OK;
 }
 
-bool bench_reset(void) {
+bool bank_ask_bench_reset(void) {
     static bool opened;
-    memset(bench_bank(), 0, sizeof(money_bank_bank));
-    memset(bench_invoices(), 0, sizeof(money_invoices_slice));
-    memset(bench_ledger(), 0, sizeof(money_ledger_shared_ledger));
+    memset(bank_ask_bench_bank(), 0, sizeof(money_bank_bank));
+    memset(bank_ask_bench_invoices(), 0, sizeof(money_invoices_slice));
+    memset(bank_ask_bench_ledger(), 0, sizeof(money_ledger_shared_ledger));
     memset(bench_wallet(), 0, sizeof(wallet_book));
     bench_set_now(bench_local_us("2026-11-30", 14, 30));
     if (!opened || evtest_kit_spoiled(&kit)) opened = bench_open();
     if (!opened) return false;
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
-    return bench_preset();
+    return bank_ask_bench_preset();
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *bank_ask_bench_kit(void) {
     return &kit;
 }
 
-call_request bench_call(uint16_t tool, uint32_t args_bytes) {
+call_request bank_ask_bench_call(uint16_t tool, uint32_t args_bytes) {
     call_request call = {.ticket = {.conn = 0x1122334455667788u, .person = BENCH_PERSON, .tool = tool,
                                     .caller = CALL_CALLER_PERSON},
                          .starts = 0x0102030405060708u, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT},
@@ -100,9 +100,9 @@ call_request bench_call(uint16_t tool, uint32_t args_bytes) {
     return call;
 }
 
-evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes) {
+evtest_rc bank_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes) {
     evtest_event event = {.kind = BANK_CALL_ASKED, .len = CALL_REQUEST_BYTES + tail_bytes, .payload = sent,
-                          .time_us = bench_now(), .stored = false};
+                          .time_us = bank_ask_bench_now(), .stored = false};
     if (tail_bytes > BENCH_TAIL_MAX) return EVTEST_ARG;
     memset(sent, 0, CALL_REQUEST_BYTES);
     memcpy(sent, call, sizeof *call);
@@ -110,17 +110,17 @@ evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_b
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc bench_ask(uint16_t tool, const char *arguments) {
+evtest_rc bank_ask_bench_ask(uint16_t tool, const char *arguments) {
     uint32_t length = (uint32_t)strlen(arguments);
-    call_request call = bench_call(tool, length);
-    return bench_send(&call, arguments, length);
+    call_request call = bank_ask_bench_call(tool, length);
+    return bank_ask_bench_send(&call, arguments, length);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t bank_ask_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-uint16_t bench_output_kind(uint32_t index) {
+uint16_t bank_ask_bench_output_kind(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (!evtest_output(&kit.bench, index, &head, &payload)) return EV_NO_KIND;
@@ -139,16 +139,16 @@ static bool bench_only(uint16_t kind, const void *fixed, uint32_t fixed_bytes, c
 static bool bench_card_text(uint16_t tool, const char *arguments, const bank_answered_card *answered,
                             const char *text) {
     bank_answered_card fixed = *answered;
-    if (bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = bench_call(tool, (uint32_t)strlen(arguments));
+    if (bank_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
+    fixed.call = bank_ask_bench_call(tool, (uint32_t)strlen(arguments));
     fixed.text_bytes = (uint16_t)strlen(text);
     return bench_only(BANK_ANSWERED_CARD, &fixed, sizeof fixed, text);
 }
 
 bool bench_requests_is(uint16_t tool, const char *arguments, const bank_answered_requests *answered, const char *text) {
     bank_answered_requests fixed = *answered;
-    if (bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = bench_call(tool, (uint32_t)strlen(arguments));
+    if (bank_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
+    fixed.call = bank_ask_bench_call(tool, (uint32_t)strlen(arguments));
     fixed.text_bytes = (uint16_t)strlen(text);
     return bench_only(BANK_ANSWERED_REQUESTS, &fixed, sizeof fixed, text);
 }
@@ -168,18 +168,18 @@ static bool bench_closing(uint16_t tool, const char *arguments, uint8_t outcome,
     return bench_requests_is(tool, arguments, &requests, text);
 }
 
-bool bench_refused(uint16_t tool, const char *arguments, const char *text) {
+bool bank_ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
     return bench_closing(tool, arguments, BANK_OUTCOME_BAD_ARGUMENTS, text);
 }
 
-bool bench_broken(uint16_t tool, const char *arguments) {
+bool bank_ask_bench_broken(uint16_t tool, const char *arguments) {
     return bench_closing(tool, arguments, BANK_OUTCOME_BROKEN, internal_failure);
 }
 
 bool bench_request_is(const char *arguments, const bank_payreq_request *request, const char *reason) {
     bank_payreq_request fixed = *request;
-    if (bench_ask(BANK_ASK_TOOL_REQUEST_PAYMENT, arguments) != EVTEST_OK) return false;
-    fixed.call = bench_call(BANK_ASK_TOOL_REQUEST_PAYMENT, (uint32_t)strlen(arguments));
+    if (bank_ask_bench_ask(BANK_ASK_TOOL_REQUEST_PAYMENT, arguments) != EVTEST_OK) return false;
+    fixed.call = bank_ask_bench_call(BANK_ASK_TOOL_REQUEST_PAYMENT, (uint32_t)strlen(arguments));
     fixed.reason_len = (uint16_t)strlen(reason);
     return bench_only(BANK_PAYREQ_REQUEST, &fixed, sizeof fixed, reason);
 }
@@ -187,8 +187,8 @@ bool bench_request_is(const char *arguments, const bank_payreq_request *request,
 bool bench_mark_is(const char *arguments, uint32_t request, int32_t paid_day) {
     bank_payreq_mark_paid paid;
     memset(&paid, 0, sizeof paid);
-    if (bench_ask(BANK_ASK_TOOL_MARK_PAID, arguments) != EVTEST_OK) return false;
-    paid.call = bench_call(BANK_ASK_TOOL_MARK_PAID, (uint32_t)strlen(arguments));
+    if (bank_ask_bench_ask(BANK_ASK_TOOL_MARK_PAID, arguments) != EVTEST_OK) return false;
+    paid.call = bank_ask_bench_call(BANK_ASK_TOOL_MARK_PAID, (uint32_t)strlen(arguments));
     paid.request = request;
     paid.paid_day = paid_day;
     return bench_only(BANK_PAYREQ_MARK_PAID, &paid, sizeof paid, "");
@@ -197,8 +197,8 @@ bool bench_mark_is(const char *arguments, uint32_t request, int32_t paid_day) {
 bool bench_cancel_is(const char *arguments, uint32_t request) {
     bank_payreq_cancel cancel;
     memset(&cancel, 0, sizeof cancel);
-    if (bench_ask(BANK_ASK_TOOL_CANCEL_REQUEST, arguments) != EVTEST_OK) return false;
-    cancel.call = bench_call(BANK_ASK_TOOL_CANCEL_REQUEST, (uint32_t)strlen(arguments));
+    if (bank_ask_bench_ask(BANK_ASK_TOOL_CANCEL_REQUEST, arguments) != EVTEST_OK) return false;
+    cancel.call = bank_ask_bench_call(BANK_ASK_TOOL_CANCEL_REQUEST, (uint32_t)strlen(arguments));
     cancel.request = request;
     return bench_only(BANK_PAYREQ_CANCEL, &cancel, sizeof cancel, "");
 }

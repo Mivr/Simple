@@ -30,7 +30,7 @@ static void t_a_verdict_it_does_not_know_leaves_the_row_unaccepted(ctest_t *test
         CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 0)->accepted, 0);
         CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 0)->seen, 1);
         CHECK(test, bench_silent(BEYOND_TICKS));
-        CHECK_EQ_I64(test, bench_start(2), EVTEST_OK);
+        CHECK_EQ_I64(test, declare_bench_start(2), EVTEST_OK);
         CHECK_EQ_U64(test, bench_sent(), TOOLS);
         CHECK(test, bench_row_matches(0, DECLARE_TOOL, 0));
     }
@@ -48,7 +48,7 @@ static void t_a_verdict_that_refuses_is_not_sent_again_before_a_start(ctest_t *t
 static void t_an_accepted_row_is_not_sent_after_a_start(ctest_t *test) {
     CHECK(test, bench_begin(BENCH_SMALL));
     accept_all(test);
-    CHECK_EQ_I64(test, bench_start(2), EVTEST_OK);
+    CHECK_EQ_I64(test, declare_bench_start(2), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sent(), 0);
     CHECK(test, bench_silent(BEYOND_TICKS));
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 0)->accepted, 1);
@@ -59,7 +59,7 @@ static void t_a_row_not_accepted_is_sent_again_after_every_start(ctest_t *test) 
     CHECK_EQ_U64(test, bench_sent(), TOOLS);
     CHECK_EQ_I64(test, bench_verdict(DECLARE_TOOL, 1, ENDPOINTS_ACCEPTED), EVTEST_OK);
     for (uint64_t starts = 2; starts <= 4; starts++) {
-        CHECK_EQ_I64(test, bench_start(starts), EVTEST_OK);
+        CHECK_EQ_I64(test, declare_bench_start(starts), EVTEST_OK);
         CHECK_EQ_U64(test, bench_sent(), 2);
         CHECK(test, bench_row_is(0, DECLARE_TOOL, 0));
         CHECK(test, bench_row_is(1, DECLARE_TOOL, 2));
@@ -71,8 +71,8 @@ static void t_an_accepted_row_whose_hash_changed_is_sent_again(ctest_t *test) {
     accept_all(test);
     memcpy(&edited, bench_progress(), sizeof edited);
     edited.rows[1].hash[0] = (uint8_t)(edited.rows[1].hash[0] ^ 1u);
-    CHECK_EQ_I64(test, evtest_kit_preset(bench_kit(), "declare.progress", &edited, sizeof edited), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_start(2), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_preset(declare_bench_kit(), "declare.progress", &edited, sizeof edited), EVTEST_OK);
+    CHECK_EQ_I64(test, declare_bench_start(2), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sent(), 1);
     CHECK(test, bench_row_matches(0, DECLARE_TOOL, 1));
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 1)->accepted, 0);
@@ -82,7 +82,7 @@ static void t_the_start_clears_every_wait_and_keeps_what_was_accepted(ctest_t *t
     CHECK(test, bench_begin(BENCH_SMALL));
     CHECK_EQ_I64(test, bench_verdict(DECLARE_TOOL, 0, ENDPOINTS_ACCEPTED), EVTEST_OK);
     CHECK_EQ_I64(test, bench_verdict(DECLARE_TOOL, 1, ENDPOINTS_NAME_TAKEN), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_start(2), EVTEST_OK);
+    CHECK_EQ_I64(test, declare_bench_start(2), EVTEST_OK);
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 0)->seen, 0);
     CHECK_EQ_U64(test, bench_wait(DECLARE_TOOL, 1)->accepted, 0);
     CHECK_EQ_U64(test, bench_waiting(), 2);

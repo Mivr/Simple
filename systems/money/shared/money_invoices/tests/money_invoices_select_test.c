@@ -21,7 +21,7 @@ static evtest_rc correct_kind(uint32_t invoice, uint8_t kind) {
 
 static void t_records_are_found_by_id_and_checksum(ctest_t *test) {
     uint8_t checksum[INVOICES_CHECKSUM_BYTES];
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(11, bench_today(), 0), 1);
     CHECK_EQ_U64(test, bench_invoice(12, bench_today(), 0), 2);
     CHECK(test, money_invoices_record_of(bench_slice(), 2) == &bench_slice()->records[1]);
@@ -42,14 +42,14 @@ static void t_records_are_found_by_id_and_checksum(ctest_t *test) {
 
 static void t_the_effective_state_puts_the_person_first(ctest_t *test) {
     invoices_corrected net = bench_correction(1, 0);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     CHECK_EQ_U64(test, money_invoices_state_of(bench_slice(), 1), INVOICES_NEW);
-    CHECK_EQ_I64(test, bench_outcome(1, INVOICES_UNREADABLE, "scan"), EVTEST_OK);
+    CHECK_EQ_I64(test, money_invoices_bench_outcome(1, INVOICES_UNREADABLE, "scan"), EVTEST_OK);
     CHECK_EQ_U64(test, money_invoices_state_of(bench_slice(), 1), INVOICES_UNREADABLE);
     CHECK_EQ_I64(test, correct_with(1, bench_bit(MONEY_INVOICES_FIELD_NET), &net), EVTEST_OK);
     CHECK_EQ_U64(test, money_invoices_state_of(bench_slice(), 1), INVOICES_READ);
-    CHECK_EQ_I64(test, bench_mark(1, "twice"), EVTEST_OK);
+    CHECK_EQ_I64(test, money_invoices_bench_mark(1, "twice"), EVTEST_OK);
     CHECK_EQ_U64(test, money_invoices_state_of(bench_slice(), 1), INVOICES_NOT_INVOICE);
     CHECK_EQ_U64(test, money_invoices_state_of(bench_slice(), 2), 0);
     CHECK_EQ_U64(test, money_invoices_state_of(NULL, 1), 0);
@@ -57,7 +57,7 @@ static void t_the_effective_state_puts_the_person_first(ctest_t *test) {
 
 static void t_the_gross_in_euro_needs_a_read_record_and_a_euro_amount(ctest_t *test) {
     invoices_corrected values = bench_correction(1, 0);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_today(), 0), 1);
     CHECK_EQ_I64(test, money_invoices_gross_cents(bench_slice(), 1), BENCH_GROSS);
     values.currency = MONEY_INVOICES_CURRENCY_BGN;
@@ -82,9 +82,9 @@ static void t_codes_and_the_payable_iban(ctest_t *test) {
     invoices_corrected correction = bench_correction(1, bench_bit(INVOICES_FIELD_IBAN));
     bench_words wrong = {NULL, NULL, NULL, NULL, NULL, NULL, "BG31XMPL96611012345679"};
     bench_words none = bench_words_none();
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_today(), 0), 1);
-    CHECK(test, bench_is(money_invoices_iban_of(bench_slice(), 1), bench_iban));
+    CHECK(test, bench_is(money_invoices_iban_of(bench_slice(), 1), money_invoices_bench_iban));
     CHECK(test, bench_is(money_invoices_code(bench_slice(), 1, INVOICES_FIELD_EIK), bench_eik));
     CHECK(test, bench_is(money_invoices_code(bench_slice(), 1, INVOICES_FIELD_BIC), bench_bic));
     CHECK_EQ_U64(test, money_invoices_code(bench_slice(), 1, INVOICES_FIELD_SUPPLIER).len, 0);
@@ -99,7 +99,7 @@ static void t_codes_and_the_payable_iban(ctest_t *test) {
 
 static void t_dates_fall_back_to_the_found_day(ctest_t *test) {
     int32_t found = bench_found_day();
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_today() - 30, bench_today() - 5), 1);
     CHECK_EQ_U64(test, bench_invoice(2, bench_today() - 30, 0), 2);
     CHECK_EQ_I64(test, bench_add_file(3, 3), EVTEST_OK);
@@ -115,7 +115,7 @@ static void t_dates_fall_back_to_the_found_day(ctest_t *test) {
 
 static void t_the_pay_state_follows_each_link_and_status(ctest_t *test) {
     money_invoices_link link = {.request_status = MONEY_INVOICES_REQUEST_UNKNOWN, .entry_live = 0};
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_today(), 0), 1);
     CHECK_EQ_U64(test, money_invoices_pay_state(bench_slice(), 1, &link), INVOICES_PAY_UNPAID);
     CHECK_EQ_I64(test, bench_pay(1, INVOICES_PAID_BY_REQUEST, 1, NULL), EVTEST_OK);
@@ -135,7 +135,7 @@ static void t_the_pay_state_follows_each_link_and_status(ctest_t *test) {
 static void t_cash_elsewhere_and_the_document_count_as_paid(ctest_t *test) {
     money_invoices_link link = {.request_status = MONEY_INVOICES_REQUEST_UNKNOWN, .entry_live = 1};
     invoices_corrected printed = bench_correction(2, 0);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_today(), 0), 1);
     CHECK_EQ_U64(test, bench_invoice(2, bench_today(), 0), 2);
     CHECK_EQ_U64(test, bench_invoice(3, bench_today(), 0), 3);
@@ -155,7 +155,7 @@ static void t_cash_elsewhere_and_the_document_count_as_paid(ctest_t *test) {
 
 static void t_credit_notes_and_records_not_read_are_not_payable(ctest_t *test) {
     money_invoices_link link = {.request_status = MONEY_INVOICES_REQUEST_UNKNOWN, .entry_live = 0};
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_today(), 0), 1);
     CHECK_EQ_I64(test, bench_add_file(2, 2), EVTEST_OK);
     CHECK_EQ_I64(test, correct_kind(1, INVOICES_KIND_CREDIT_NOTE), EVTEST_OK);
@@ -167,7 +167,7 @@ static void t_credit_notes_and_records_not_read_are_not_payable(ctest_t *test) {
 
 static void t_a_link_is_live_by_the_status_of_its_kind(ctest_t *test) {
     money_invoices_link link = {.request_status = MONEY_INVOICES_REQUEST_REQUESTED, .entry_live = 0};
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_today(), 0), 1);
     CHECK(test, !money_invoices_link_live(bench_slice(), 1, &link));
     CHECK_EQ_I64(test, bench_pay(1, INVOICES_PAID_BY_REQUEST, 5, NULL), EVTEST_OK);

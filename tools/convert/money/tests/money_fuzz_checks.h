@@ -9,7 +9,7 @@
 
 enum { FUZZ_LETTERS = 26 };
 
-void fuzz_require(bool holds);
+void convert_money_fuzz_require(bool holds);
 bool fuzz_full_path(const uint8_t *data, size_t size);
 void fuzz_check_result(convert_rc result, const convert_report *report, bool raw_used, bool must_stop);
 void fuzz_check_pools(bool raw_used);

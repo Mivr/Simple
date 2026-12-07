@@ -65,27 +65,27 @@ typedef struct model_expect {
 
 enum { MODEL_LINES_SLOT = 2, MODEL_ARRAY = 2, MODEL_TOOL_BATCH = 3 };
 
-extern const model_tool model_tools[MODEL_TOOLS];
+extern const model_tool ask_lines_model_tools[MODEL_TOOLS];
 extern const model_slot model_line_slots[MODEL_SLOTS];
 
 int32_t model_day(const char *text);
 void model_hex(const char *hex, uint8_t *bytes, size_t count);
-void model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t model_json(const model_call *call, char *json, size_t capacity);
-void model_expect_of(const model_call *call, const call_request *prefix, model_expect *want);
+void ask_lines_model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]);
+uint32_t ask_lines_model_json(const model_call *call, char *json, size_t capacity);
+void ask_lines_model_expect_of(const model_call *call, const call_request *prefix, model_expect *want);
 
-void model_fail(model_run *run, const char *text);
+void ask_lines_model_fail(model_run *run, const char *text);
 bool model_walk(model_run *run, const model_pick *const *picks, uint8_t from, uint8_t upto);
-bool model_given(const model_pick *pick);
-void model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
-void model_append(model_expect *want, const void *bytes, size_t length);
-void model_answer(const model_run *run, model_expect *want, const books_answered *answered);
+bool ask_lines_model_given(const model_pick *pick);
+void ask_lines_model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
+void ask_lines_model_append(model_expect *want, const void *bytes, size_t length);
+void ask_lines_model_answer(const model_run *run, model_expect *want, const books_answered *answered);
 void model_refused(const model_run *run, model_expect *want);
 
-void model_set_account(model_run *run, model_expect *want);
-void model_statement(model_run *run, model_expect *want);
+void ask_lines_model_set_account(model_run *run, model_expect *want);
+void ask_lines_model_statement(model_run *run, model_expect *want);
 void model_lines_batch(model_run *run, model_expect *want);
-void model_range(model_run *run, model_expect *want);
-void model_accounts(model_run *run, model_expect *want);
+void ask_lines_model_range(model_run *run, model_expect *want);
+void ask_lines_model_accounts(model_run *run, model_expect *want);
 
 #endif

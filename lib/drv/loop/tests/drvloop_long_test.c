@@ -9,7 +9,7 @@ enum { LONG_TURNS = 700, DRAIN_TURNS = 64, SPACE_LEFT = 100, BEFORE_CRASH = 100,
 static const uint64_t STEPS_MS[] = {250, 900, 1000, 1700, 3100, 7000, 400, 9000};
 
 static bool open_flooded(void) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = ECHO, .kind = ECHO_TICK};
     fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = LONE, .kind = LONE_TICK};
     fx_ring_to(1);

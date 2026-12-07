@@ -219,12 +219,12 @@ static void t_a_masked_text_with_any_other_rule_is_refused_at_build_time(ctest_t
 
 static void t_a_masked_text_of_65535_bytes_fits_and_one_more_overflows(ctest_t *test) {
     rows builder = {.bytes = masked_storage, .capacity = MASKED_STORAGE};
-    core_str_t tabs = {kit_repeat('\t', MASKED_LENGTH_MAX), MASKED_LENGTH_MAX};
+    core_str_t tabs = {rows_kit_repeat('\t', MASKED_LENGTH_MAX), MASKED_LENGTH_MAX};
     rows_text_masked(&builder, 1, tabs, ROWS_MASK_SPACE);
     CHECK(test, !builder.overflow);
     CHECK_EQ_U64(test, builder.used, 3 + 5 + MASKED_LENGTH_MAX);
     builder = (rows){.bytes = masked_storage, .capacity = MASKED_STORAGE};
-    tabs = (core_str_t){kit_repeat('s', MASKED_LENGTH_MAX + 1), MASKED_LENGTH_MAX + 1};
+    tabs = (core_str_t){rows_kit_repeat('s', MASKED_LENGTH_MAX + 1), MASKED_LENGTH_MAX + 1};
     rows_text_masked(&builder, 1, tabs, ROWS_MASK_SPACE);
     CHECK(test, builder.overflow);
     CHECK_EQ_U64(test, builder.used, 3);
@@ -233,7 +233,7 @@ static void t_a_masked_text_of_65535_bytes_fits_and_one_more_overflows(ctest_t *
 
 static void t_masked_text_counts_to_the_text_cap(ctest_t *test) {
     rows builder = {.bytes = masked_storage, .capacity = MASKED_STORAGE};
-    core_str_t lines = {kit_repeat('\n', ROWS_TEXT_MAX - 1), ROWS_TEXT_MAX - 1};
+    core_str_t lines = {rows_kit_repeat('\n', ROWS_TEXT_MAX - 1), ROWS_TEXT_MAX - 1};
     rows_text_masked(&builder, 1, lines, ROWS_MASK_QUESTION);
     CHECK_EQ_U64(test, kit_render(masked_storage, builder.used), ROWS_RENDERED);
     CHECK_EQ_U64(test, kit_rendered_length(), ROWS_TEXT_MAX - 1);

@@ -19,11 +19,11 @@ static const int64_t balances[] = {0, 100, -500, 10000000001};
 
 static bench_record fact;
 
-void fuzz_require(bool holds) {
+void bankbook_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
-int32_t fuzz_day(uint8_t choice) {
+int32_t bankbook_fuzz_day(uint8_t choice) {
     static int32_t days[FUZZ_DAYS];
     if (days[0] == 0) {
         for (uint32_t index = 0; index + 1u < FUZZ_DAYS; index++) days[index] = bench_day(day_texts[index]);
@@ -40,7 +40,7 @@ static void fold_stored_fact(uint16_t kind, const void *payload, uint32_t length
     fact.kind = kind;
     fact.length = length;
     memcpy(fact.bytes, payload, length);
-    fuzz_require(bench_fold(&fact, true) == EVTEST_OK);
+    bankbook_fuzz_require(bankbook_bench_fold(&fact, true) == EVTEST_OK);
 }
 
 static void stored_account(model_book *model) {
@@ -76,7 +76,7 @@ static void stored_line(model_book *model) {
     model_store_line(model, &kept);
 }
 
-void fuzz_stored(model_book *model, uint8_t choice) {
+void bankbook_fuzz_stored(model_book *model, uint8_t choice) {
     if ((choice & STORED_ACCOUNT) == 0u) return;
     stored_account(model);
     if ((choice & STORED_STATEMENT) == 0u) return;
@@ -94,46 +94,46 @@ void fuzz_account(model_book *model, const fuzz_op *step) {
     model_account_side side = {.label = byte_at(step, 2) % MODEL_LABELS, .iban = byte_at(step, 8) % MODEL_IBANS};
     uint8_t closed = byte_at(step, 6) % (FUZZ_DAYS + 1u);
     memset(&request, 0, sizeof request);
-    request.call = bench_call();
+    request.call = bankbook_bench_call();
     request.account = requested_accounts[byte_at(step, 1) % sizeof requested_accounts];
     request.kind = account_kinds[byte_at(step, 3) % sizeof account_kinds];
     request.currency = currencies[byte_at(step, 4) % (sizeof currencies / sizeof currencies[0])];
-    request.opened_day = fuzz_day(byte_at(step, 5));
-    request.closed_day = closed == FUZZ_DAYS ? 0 : fuzz_day(closed);
+    request.opened_day = bankbook_fuzz_day(byte_at(step, 5));
+    request.closed_day = closed == FUZZ_DAYS ? 0 : bankbook_fuzz_day(closed);
     request.given = byte_at(step, 7) & BOOKS_ACCOUNT_GIVEN_ALL;
     request.iban_len = (uint8_t)strlen(ibans[side.iban]);
     memcpy(request.iban, ibans[side.iban], request.iban_len);
     bench_label(&request, labels[side.label]);
-    fuzz_require(bench_put_account(&request) == expected_code(model_put_account(model, &request, &side)));
+    bankbook_fuzz_require(bench_put_account(&request) == expected_code(bankbook_model_put_account(model, &request, &side)));
 }
 
 void fuzz_statement(model_book *model, const fuzz_op *step) {
     static books_submit_statement request;
     uint8_t pick = byte_at(step, 1);
     memset(&request, 0, sizeof request);
-    request.call = bench_call();
+    request.call = bankbook_bench_call();
     request.statement = pick % 4u == 0u ? 0u : (uint16_t)(pick % (model->n_statements + 2u));
     request.account = byte_at(step, 2) % 5u;
     request.source = sources[byte_at(step, 3) % sizeof sources];
-    request.from_day = fuzz_day(byte_at(step, 4));
-    request.to_day = fuzz_day(byte_at(step, 5));
+    request.from_day = bankbook_fuzz_day(byte_at(step, 4));
+    request.to_day = bankbook_fuzz_day(byte_at(step, 5));
     request.opening_cents = balances[byte_at(step, 6) % 4u];
     request.closing_cents = balances[byte_at(step, 7) % 4u];
     request.n_lines = byte_at(step, 8) % 4u;
     request.file = byte_at(step, 9) % 3u;
-    fuzz_require(bench_put_statement(&request) == expected_code(model_put_statement(model, &request)));
+    bankbook_fuzz_require(bench_put_statement(&request) == expected_code(model_put_statement(model, &request)));
 }
 
-void fuzz_month(model_book *model, const fuzz_op *step) {
+void bankbook_fuzz_month(model_book *model, const fuzz_op *step) {
     static const char *const months[] = {"2026-09-01", "2026-10-01", "2026-11-01", "2026-10-10"};
     int32_t month = bench_day(months[byte_at(step, 1) % 4u]);
     if ((byte_at(step, 2) & 1u) == 0u) {
-        fuzz_require(bench_close_month(month));
-        model_close(model, month);
+        bankbook_fuzz_require(bankbook_bench_close_month(month));
+        bankbook_model_close(model, month);
         return;
     }
-    fuzz_require(bench_reopen_month(month));
-    model_reopen(model, month);
+    bankbook_fuzz_require(bench_reopen_month(month));
+    bankbook_model_reopen(model, month);
 }
 
 void fuzz_void(model_book *model, const fuzz_op *step) {
@@ -142,14 +142,14 @@ void fuzz_void(model_book *model, const fuzz_op *step) {
     uint32_t known = what == BOOKS_VOID_LINE ? model->n_lines : model->n_statements;
     uint32_t target = byte_at(step, 2) % (known + 2u);
     uint8_t reason = reasons[byte_at(step, 3) % 4u];
-    uint8_t expected = model_void(model, what, target, reason);
+    uint8_t expected = bankbook_model_void(model, what, target, reason);
     uint8_t made = bench_void(what, target, reason);
-    fuzz_require(made == (expected == BANKBOOK_VALID ? BENCH_ACCEPTED : expected));
+    bankbook_fuzz_require(made == (expected == BANKBOOK_VALID ? BENCH_ACCEPTED : expected));
 }
 
 void fuzz_same_counts(const model_book *model) {
     const bankbook_book *book = bench_book();
-    fuzz_require(book->n_accounts == model->n_accounts && book->n_statements == model->n_statements);
-    fuzz_require(book->n_lines == model->n_lines && book->n_rejected == model->n_rejected);
-    fuzz_require(book->pool_used == model->pool_used && book->n_closed == model->n_closed);
+    bankbook_fuzz_require(book->n_accounts == model->n_accounts && book->n_statements == model->n_statements);
+    bankbook_fuzz_require(book->n_lines == model->n_lines && book->n_rejected == model->n_rejected);
+    bankbook_fuzz_require(book->pool_used == model->pool_used && book->n_closed == model->n_closed);
 }

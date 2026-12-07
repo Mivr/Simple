@@ -132,7 +132,7 @@ static const ev_emit ask_emits[] = {
 static const ev_emit reply_emits[] = {{.kind = DESK_REPLY, .most = 1, .entry = &desk_reply_entry}};
 
 static const ev_handler clerk_handlers[] = {
-    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &desk_ask_entry, .handle = clerk_on_ask,
+    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &evhost_desk_ask_entry, .handle = clerk_on_ask,
      .emits = ask_emits, .emit_count = 3},
     {.kind = FRONT_DONE, .least = sizeof(pair_note), .entry = &work_done_entry, .handle = clerk_on_done,
      .emits = reply_emits, .emit_count = 1},
@@ -141,7 +141,7 @@ static const ev_handler clerk_handlers[] = {
 };
 
 static const ev_fold tally_folds[] = {
-    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &desk_ask_entry, .fold = tally_fold},
+    {.kind = DESK_ASK, .least = sizeof(desk_ask), .entry = &evhost_desk_ask_entry, .fold = tally_fold},
     {.kind = FRONT_DONE, .least = sizeof(pair_note), .entry = &work_done_entry, .fold = tally_fold},
     {.kind = DESK_EFFECT, .least = sizeof(pair_note), .entry = &desk_effect_entry, .fold = tally_fold},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = tally_fold},

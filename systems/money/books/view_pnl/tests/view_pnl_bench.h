@@ -59,7 +59,7 @@ typedef struct vp_report_seed {
 
 bool vp_open(void);
 void vp_seed_reset(void);
-evtest_kit *vp_kit(void);
+evtest_kit *view_pnl_vp_kit(void);
 monthend_months *vp_months(void);
 bankbook_book *vp_book(void);
 recon_matches *vp_matches(void);
@@ -83,16 +83,16 @@ bool vp_receipt(const char *night, uint8_t reg, int32_t cash, int32_t card);
 bool vp_shift(const char *night, uint32_t person, int32_t pay);
 bool vp_bank_night(const char *night, int64_t amount_cents, int64_t other_cents);
 
-books_answered vp_answered(uint16_t tool, uint8_t outcome);
+books_answered view_pnl_vp_answered(uint16_t tool, uint8_t outcome);
 books_answered vp_pnl(const char *month, uint8_t view);
 books_answered vp_class_answer(uint8_t outcome, uint8_t class_kind);
 
-evtest_rc vp_deliver(const books_answered *answered, const void *tail, uint32_t tail_bytes, bool stored);
-bool vp_rendered(core_str_t *text, bool *is_error);
+evtest_rc view_pnl_vp_deliver(const books_answered *answered, const void *tail, uint32_t tail_bytes, bool stored);
+bool view_pnl_vp_rendered(core_str_t *text, bool *is_error);
 bool vp_render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error);
 uint32_t vp_outputs(void);
 const char *vp_text(const books_answered *answered, const char *tail, bool *is_error);
-const char *vp_says(const books_answered *answered, const char *tail);
+const char *view_pnl_vp_says(const books_answered *answered, const char *tail);
 bool vp_error_is(const books_answered *answered, const char *tail, const char *expected);
 bool vp_broken_reply(const books_answered *answered, const char *tail, bool stored);
 void vp_direct_run(const books_answered *answered, const vp_direct *given, vp_capture *capture);

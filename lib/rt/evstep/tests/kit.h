@@ -53,8 +53,8 @@ typedef struct kit_walk {
 
 extern const int64_t kit_time;
 
-lab_kit *kit_open(const ev_application *application, evwire_mode mode);
-void kit_reset(lab_kit *kit);
+lab_kit *evstep_kit_open(const ev_application *application, evwire_mode mode);
+void evstep_kit_reset(lab_kit *kit);
 void kit_go(lab_kit *kit, const probe_go *order, const unsigned char *tail);
 void kit_started(lab_kit *kit, uint64_t starts);
 void kit_routed(lab_kit *kit, uint64_t value, uint64_t origin_seq);

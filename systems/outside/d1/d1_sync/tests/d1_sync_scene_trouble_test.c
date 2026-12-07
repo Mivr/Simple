@@ -20,7 +20,7 @@ static uint16_t trouble_retry_after;
 static uint32_t trouble_times;
 
 static bool cold_start(void) {
-    if (!scene_open()) return false;
+    if (!d1_sync_scene_open()) return false;
     scene_run(BENCH_NOW, WARM, NULL);
     return scene_count() == 5;
 }
@@ -90,7 +90,7 @@ static void t_missing_configuration_stops_every_call(ctest_t *test) {
     trouble_status = 0;
     trouble_retry_after = 0;
     trouble_times = 2;
-    CHECK(test, scene_open());
+    CHECK(test, d1_sync_scene_open());
     scene_run(BENCH_NOW, BENCH_NOW + HOUR, answer_trouble);
     CHECK_EQ_U64(test, scene_count(), 1);
     CHECK_EQ_U64(test, scene_state()->not_configured, 1);
@@ -101,7 +101,7 @@ static void t_missing_configuration_stops_every_call(ctest_t *test) {
     scene_run(BENCH_NOW + HOUR + 60, BENCH_NOW + HOUR + 120, answer_trouble);
     CHECK_EQ_U64(test, scene_count(), 2);
     wake(BENCH_NOW + HOUR + 120);
-    scene_tick(BENCH_NOW + HOUR + 120, 0, answer_trouble);
+    d1_sync_scene_tick(BENCH_NOW + HOUR + 120, 0, answer_trouble);
     CHECK_EQ_U64(test, scene_count(), 3);
     CHECK_EQ_U64(test, scene_state()->not_configured, 0);
     CHECK_EQ_U64(test, scene_state()->configured, 1);
@@ -111,10 +111,10 @@ static void t_a_storm_of_sync_now_keeps_one_call_and_the_bucket(ctest_t *test) {
     CHECK(test, cold_start());
     for (int64_t now = WARM; now < STORM_END; now++) {
         for (uint32_t round = 0; round < 4; round++) wake(now);
-        scene_tick(now, 0, NULL);
+        d1_sync_scene_tick(now, 0, NULL);
     }
-    CHECK_EQ_U64(test, scene_most_in_window(D1_SYNC_OPERATION_NONE, 1), 1);
-    CHECK(test, scene_most_in_window(D1_SYNC_OPERATION_NONE, 300) <= 70);
+    CHECK_EQ_U64(test, d1_sync_scene_most_in_window(D1_SYNC_OPERATION_NONE, 1), 1);
+    CHECK(test, d1_sync_scene_most_in_window(D1_SYNC_OPERATION_NONE, 300) <= 70);
     CHECK(test, scene_between(D1_SYNC_OPERATION_NONE, STORM_END - 300, STORM_END) >= 45);
     CHECK_EQ_U64(test, scene_state()->operation, D1_SYNC_OPERATION_NONE);
 }
@@ -122,7 +122,7 @@ static void t_a_storm_of_sync_now_keeps_one_call_and_the_bucket(ctest_t *test) {
 static void t_a_day_of_pulls_stays_under_the_api_limit(ctest_t *test) {
     CHECK(test, cold_start());
     scene_run(WARM, BENCH_NOW + DAY, NULL);
-    CHECK(test, scene_most_in_window(D1_SYNC_OPERATION_NONE, 300) <= 70);
+    CHECK(test, d1_sync_scene_most_in_window(D1_SYNC_OPERATION_NONE, 300) <= 70);
     CHECK(test, scene_count() > 1400);
     CHECK(test, scene_count() < SCENE_CALLS_CAP);
 }

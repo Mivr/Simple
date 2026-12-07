@@ -6,11 +6,11 @@
 enum { NEW_EVENT = 9000, SERIES_CAP = VENUE_CALENDAR_SERIES_CAP };
 
 static bool fill_series(unsigned count) {
-    return bench_open() && bench_fill_series(count);
+    return cal_bench_open() && bench_fill_series(count);
 }
 
 static bool fill_events(unsigned count) {
-    return bench_open() && bench_seed_brand(1) && bench_fill_events(count);
+    return cal_bench_open() && bench_seed_brand(1) && cal_bench_fill_events(count);
 }
 
 static bool full_for(const uint8_t *identity) {
@@ -20,7 +20,7 @@ static bool full_for(const uint8_t *identity) {
 static void t_the_64th_series_is_accepted(ctest_t *test) {
     CHECK(test, fill_series(SERIES_CAP - 1));
     CHECK_EQ_I64(test, bench_put_series(SERIES_CAP, "Last Room"), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_SERIES_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_SERIES_SET));
     CHECK_EQ_U64(test, bench_calendar()->n_series, SERIES_CAP);
     CHECK_EQ_U64(test, bench_calendar()->n_rejected, 0);
 }
@@ -38,7 +38,7 @@ static void t_the_65th_series_is_full(ctest_t *test) {
 static void t_a_known_series_updates_on_a_full_table(ctest_t *test) {
     CHECK(test, fill_series(SERIES_CAP));
     CHECK_EQ_I64(test, bench_put_series(9, "Renamed Series"), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_SERIES_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_SERIES_SET));
     CHECK_EQ_STR(test, bench_calendar()->series[8].name, "Renamed Series");
 }
 
@@ -54,24 +54,24 @@ static void t_bad_data_on_a_full_table_reports_the_data(ctest_t *test) {
 static void t_a_series_gap_frees_room(ctest_t *test) {
     CHECK(test, fill_series(SERIES_CAP));
     CHECK_EQ_I64(test, bench_series_gap(5, 7, 0), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_SERIES_REMOVED));
+    CHECK(test, cal_bench_only_kind(CALENDAR_SERIES_REMOVED));
     CHECK_EQ_U64(test, bench_calendar()->n_series, SERIES_CAP - 1);
     CHECK_EQ_I64(test, bench_put_series(SERIES_CAP + 1, "Late Arrival"), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_SERIES_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_SERIES_SET));
     CHECK_EQ_U64(test, bench_calendar()->n_series, SERIES_CAP);
     CHECK_EQ_STR(test, bench_calendar()->series[5].name, "Late Arrival");
 }
 
 static void t_put_event_series_for_a_new_event_on_a_full_calendar_is_full(ctest_t *test) {
     uint8_t identity[16];
-    bench_id(identity, NEW_EVENT);
+    cal_bench_id(identity, NEW_EVENT);
     CHECK(test, fill_events(VENUE_CALENDAR_EVENTS_CAP));
     CHECK_EQ_I64(test, bench_put_event_series(NEW_EVENT, 7), EVTEST_OK);
     CHECK(test, full_for(identity));
     CHECK_EQ_I64(test, bench_put_event_series(NEW_EVENT, 0), EVTEST_OK);
     CHECK_EQ_U64(test, bench_outputs(), 0);
     CHECK_EQ_I64(test, bench_put_event_series(4, 7), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SERIES_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SERIES_SET));
     CHECK_EQ_U64(test, bench_calendar()->n_events, VENUE_CALENDAR_EVENTS_CAP);
     CHECK_EQ_U64(test, bench_calendar()->n_rejected, 1);
 }
@@ -79,10 +79,10 @@ static void t_put_event_series_for_a_new_event_on_a_full_calendar_is_full(ctest_
 static void t_an_event_gap_frees_room_for_a_new_event(ctest_t *test) {
     CHECK(test, fill_events(VENUE_CALENDAR_EVENTS_CAP));
     CHECK_EQ_I64(test, bench_event_gap(VENUE_CALENDAR_EVENTS_CAP - 2, 0, CALENDAR_GAP_TO_HIGHEST), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_REMOVED));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_REMOVED));
     CHECK_EQ_U64(test, bench_calendar()->n_events, VENUE_CALENDAR_EVENTS_CAP - 1);
     CHECK_EQ_I64(test, bench_put_event_series(NEW_EVENT, 7), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SERIES_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SERIES_SET));
     CHECK(test, bench_entry(NEW_EVENT) != NULL);
 }
 

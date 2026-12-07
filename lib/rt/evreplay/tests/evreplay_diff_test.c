@@ -11,7 +11,7 @@ enum { PAYLOAD_AT = 48, TOTAL_AT = PAYLOAD_AT + 8 };
 static evreplay_report report;
 
 static evreplay_rc replay_with(const ev_application *application) {
-    evreplay_config config = kit_config(application);
+    evreplay_config config = evreplay_kit_config(application);
     return replay_kit_replay(&config, &report);
 }
 

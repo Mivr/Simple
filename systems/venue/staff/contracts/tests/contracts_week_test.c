@@ -8,7 +8,7 @@ static contracts_finding g_found[BENCH_FINDINGS_CAP];
 
 static bool summarised_from(uint32_t person, const char *period_month) {
     staff_contract contract = bench_summarised(person, "2026-09-01", period_month);
-    return bench_put(&contract);
+    return contracts_bench_put(&contract);
 }
 
 typedef struct shift_window {
@@ -54,9 +54,9 @@ static void t_a_week_across_the_new_year_sums_both_years(ctest_t *test) {
     count = bench_findings("2026-12-28", "2027-01-03", g_found);
     long_week = of_person(count, CONTRACTS_RULE_WEEK_TOO_LONG, BENCH_BEN);
     CHECK(test, long_week != NULL);
-    CHECK_EQ_I64(test, long_week->night, bench_day("2027-01-03"));
+    CHECK_EQ_I64(test, long_week->night, contracts_bench_day("2027-01-03"));
     CHECK_EQ_I64(test, long_week->value, WEEK_DAYS * 484);
-    CHECK_EQ_I64(test, eutime_week_monday(long_week->night), bench_day("2026-12-28"));
+    CHECK_EQ_I64(test, eutime_week_monday(long_week->night), contracts_bench_day("2026-12-28"));
     CHECK_EQ_U64(test, bench_count_rule(g_found, count, CONTRACTS_RULE_WEEK_TOO_LONG), 1);
     CHECK_EQ_U64(test, bench_count_rule(g_found, count, CONTRACTS_RULE_WEEKLY_REST_SHORT), 1);
 }
@@ -82,7 +82,7 @@ static void t_a_shift_of_the_week_before_shortens_the_weekly_rest(ctest_t *test)
     rest = of_person(count, CONTRACTS_RULE_WEEKLY_REST_SHORT, BENCH_BEN);
     CHECK(test, rest != NULL);
     CHECK_EQ_I64(test, rest->value, 35 * 60);
-    CHECK_EQ_I64(test, rest->night, bench_day("2026-11-15"));
+    CHECK_EQ_I64(test, rest->night, contracts_bench_day("2026-11-15"));
     CHECK(test, of_person(count, CONTRACTS_RULE_WEEKLY_REST_SHORT, BENCH_CAI) == NULL);
 }
 
@@ -109,18 +109,18 @@ static void t_the_spring_clock_change_takes_an_hour_from_the_weekly_rest(ctest_t
     rest = of_person(count, CONTRACTS_RULE_WEEKLY_REST_SHORT, BENCH_BEN);
     CHECK(test, rest != NULL);
     CHECK_EQ_I64(test, rest->value, 34 * 60 + 30);
-    CHECK_EQ_I64(test, rest->night, bench_day("2027-03-28"));
+    CHECK_EQ_I64(test, rest->night, contracts_bench_day("2027-03-28"));
 }
 
 static void t_a_full_time_night_on_the_autumn_change_is_too_long_by_an_hour(ctest_t *test) {
     staff_contract contract = bench_contract(BENCH_DIA, STAFF_KIND_FULL_TIME, "2026-09-01", 480);
     size_t count;
-    CHECK(test, bench_scene() && bench_put(&contract));
+    CHECK(test, bench_scene() && contracts_bench_put(&contract));
     CHECK(test, shift_between(1, bench_at("2026-10-17", 22, 0), bench_at("2026-10-18", 6, 0)));
     CHECK(test, shift_between(2, bench_at("2026-10-24", 22, 0), bench_at("2026-10-25", 6, 0)));
     count = bench_findings("2026-10-12", "2026-10-25", g_found);
     CHECK_EQ_U64(test, bench_count_rule(g_found, count, CONTRACTS_RULE_SHIFT_TOO_LONG), 1);
-    CHECK_EQ_I64(test, of_person(count, CONTRACTS_RULE_SHIFT_TOO_LONG, BENCH_DIA)->night, bench_day("2026-10-24"));
+    CHECK_EQ_I64(test, of_person(count, CONTRACTS_RULE_SHIFT_TOO_LONG, BENCH_DIA)->night, contracts_bench_day("2026-10-24"));
     CHECK_EQ_I64(test, of_person(count, CONTRACTS_RULE_SHIFT_TOO_LONG, BENCH_DIA)->value, 510);
 }
 

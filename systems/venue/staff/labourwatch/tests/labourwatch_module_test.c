@@ -15,14 +15,14 @@ static const ev_handler *row_of(uint16_t kind) {
 static const evplan_instance *opened_instance(void) {
     evwire_report report;
     memset(&report, 0, sizeof report);
-    if (direct_open(&report) != EVPLAN_OK || report.finding != EVWIRE_OK) return NULL;
+    if (labourwatch_direct_open(&report) != EVPLAN_OK || report.finding != EVWIRE_OK) return NULL;
     return direct_instance();
 }
 
 static void t_the_module_wires_into_venue_beside_its_reads(ctest_t *test) {
     evwire_report report;
     memset(&report, 0, sizeof report);
-    CHECK_EQ_U64(test, direct_open(&report), EVPLAN_OK);
+    CHECK_EQ_U64(test, labourwatch_direct_open(&report), EVPLAN_OK);
     CHECK_EQ_U64(test, report.finding, EVWIRE_OK);
     CHECK(test, direct_instance() != NULL);
 }
@@ -83,9 +83,9 @@ static void t_the_state_is_one_raise_book(ctest_t *test) {
 }
 
 static void t_the_kit_wires_the_bench_subsystem(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, labourwatch_bench_open());
     CHECK(test, bench_raises() != NULL);
-    CHECK(test, bench_book() != NULL);
+    CHECK(test, labourwatch_bench_book() != NULL);
     CHECK_EQ_U64(test, bench_raises()->n_raised, 0);
 }
 

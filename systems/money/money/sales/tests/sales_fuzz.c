@@ -195,7 +195,7 @@ static void build_image(reader *input) {
 static void fold_stored(reader *input, uint16_t kind, const void *bytes, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = INT64_MIN, .stored = true};
     if (input->kit) {
-        require(evtest_kit_fold(bench_kit(), &event) == EVTEST_OK);
+        require(evtest_kit_fold(sales_bench_kit(), &event) == EVTEST_OK);
     } else {
         direct_fold(&actual, kind, bytes, length);
     }
@@ -205,7 +205,7 @@ static void stored_fact(reader *input) {
     static const int64_t totals[] = {0, 5, 100000000, 100000001, -1, INT64_MIN, INT64_MAX};
     uint8_t kind = next_byte(input) % 5u;
     money_sales_receipt receipt = pick_receipt(input);
-    money_sales_night_totals night_totals = bench_totals_of(receipt.night, totals[next_byte(input) % 7u], totals[next_byte(input) % 7u]);
+    money_sales_night_totals night_totals = sales_bench_totals_of(receipt.night, totals[next_byte(input) % 7u], totals[next_byte(input) % 7u]);
     money_sales_mark mark = {.up_to_utc = pick_mark(input)};
     money_sales_rejected rejected = {.receipt = receipt.receipt, .night = receipt.night, .command = 1, .reason = next_byte(input)};
     receipt.reserved[0] = 0;
@@ -223,9 +223,9 @@ static void stored_fact(reader *input) {
 static void compare_kit_outputs(void) {
     ev_head head;
     const unsigned char *payload = NULL;
-    require(evtest_output_count(&bench_kit()->bench) == predicted.commits);
+    require(evtest_output_count(&sales_bench_kit()->bench) == predicted.commits);
     for (uint32_t index = 0; index < predicted.commits; index++) {
-        require(evtest_output(&bench_kit()->bench, index, &head, &payload));
+        require(evtest_output(&sales_bench_kit()->bench, index, &head, &payload));
         require(head.kind == predicted.kinds[index] && head.len == predicted.lengths[index]);
         require(memcmp(payload, predicted.bytes[index], head.len) == 0);
     }
@@ -234,10 +234,10 @@ static void compare_kit_outputs(void) {
 static void run_kit(const money_sales_receipt *receipt, bool mark_step, int64_t up_to_utc) {
     if (mark_step) {
         fmodel_mark(bench_part(), up_to_utc, &predicted, &after);
-        require(bench_mark(up_to_utc) == EVTEST_OK);
+        require(sales_bench_mark(up_to_utc) == EVTEST_OK);
     } else {
-        fmodel_put(bench_part(), receipt, &predicted, &after);
-        require(bench_put(receipt) == EVTEST_OK);
+        sales_fmodel_put(bench_part(), receipt, &predicted, &after);
+        require(sales_bench_put(receipt) == EVTEST_OK);
     }
     compare_kit_outputs();
     require(memcmp(bench_part(), &after, sizeof after) == 0);
@@ -248,7 +248,7 @@ static void run_direct(const money_sales_receipt *receipt, bool mark_step, int64
         fmodel_mark(&actual, up_to_utc, &predicted, &after);
         direct_mark(&actual, up_to_utc, &sink);
     } else {
-        fmodel_put(&actual, receipt, &predicted, &after);
+        sales_fmodel_put(&actual, receipt, &predicted, &after);
         direct_put(&actual, receipt, &sink);
     }
     require(fmodel_same_outputs(&predicted, &sink));
@@ -273,8 +273,8 @@ static void start(reader *input) {
     build_image(input);
     input->building = false;
     if (input->kit) {
-        require(bench_open());
-        require(bench_preset(&image));
+        require(sales_bench_open());
+        require(sales_bench_preset(&image));
     } else {
         memcpy(&actual, &image, sizeof actual);
     }
@@ -300,7 +300,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     for (uint32_t index = 0; index < puts; index++) run_one(&input);
     if (input.kit) {
         memcpy(&after, bench_part(), sizeof after);
-        require(evtest_kit_refold(bench_kit()) == EVTEST_OK);
+        require(evtest_kit_refold(sales_bench_kit()) == EVTEST_OK);
         require(memcmp(bench_part(), &after, sizeof after) == 0);
     }
     return 0;

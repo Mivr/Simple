@@ -115,7 +115,7 @@ void model_calendar_apply(outside_venue_calendar *model, uint16_t kind, const un
     if (kind == OUTSIDE_FOREIGN_CALENDAR_SERIES_REMOVED) apply_series_removal(model, payload);
 }
 
-size_t model_between(const outside_venue_calendar *model, int64_t from_utc, int64_t to_utc) {
+size_t outside_venue_model_between(const outside_venue_calendar *model, int64_t from_utc, int64_t to_utc) {
     size_t count = 0;
     for (unsigned slot = 0; slot < EVENTS && from_utc < to_utc; slot++) {
         const calendar_event_set *core = &model->events[slot].core;
@@ -127,7 +127,7 @@ size_t model_between(const outside_venue_calendar *model, int64_t from_utc, int6
     return count;
 }
 
-size_t model_series_count(const outside_venue_calendar *model) {
+size_t outside_venue_model_series_count(const outside_venue_calendar *model) {
     size_t count = 0;
     for (unsigned slot = 0; slot < SERIES; slot++) count += memcmp(model->series[slot].series_id, zero_id, ID_BYTES) != 0;
     return count;

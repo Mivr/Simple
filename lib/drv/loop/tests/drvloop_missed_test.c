@@ -26,7 +26,7 @@ static void check_one_tick_each(ctest_t *test, uint64_t ticks, uint64_t seconds,
 }
 
 static void t_a_stall_of_an_hour_pushes_one_tick_with_missed_3599(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     tick_every_system();
     CHECK(test, fx_open());
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
@@ -40,7 +40,7 @@ static void t_one_tick_per_binding_per_turn(ctest_t *test) {
     static const uint64_t steps[] = {2500, 7000, 1000, 999, 1, 60000};
     uint64_t seconds = 1;
     uint64_t ticks = 1;
-    fx_reset();
+    loop_fx_reset();
     tick_every_system();
     CHECK(test, fx_open());
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
@@ -62,7 +62,7 @@ static uint32_t held_missed(void) {
 }
 
 static void t_a_held_tick_takes_the_seconds_that_pass_while_it_waits(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     CHECK(test, fx_open());
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
     fx_space_left(SPACE_LEFT);
@@ -75,14 +75,14 @@ static void t_a_held_tick_takes_the_seconds_that_pass_while_it_waits(ctest_t *te
         CHECK_EQ_U64(test, fx_loop.missed[0], 0);
     }
     fx_space_back();
-    CHECK_EQ_I64(test, fx_turns(2, 0), DRVLOOP_OK);
+    CHECK_EQ_I64(test, loop_fx_turns(2, 0), DRVLOOP_OK);
     CHECK_EQ_U64(test, fixture_tock.ticks, 2);
     CHECK_EQ_U64(test, fixture_tock.last_missed, HELD_TURNS - 1u);
     CHECK_EQ_U64(test, fixture_tock.seconds, 1u + HELD_TURNS);
 }
 
 static void t_missed_stops_at_the_top_of_its_type(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     CHECK(test, fx_open());
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
     fx_advance(TOP_SECONDS * 1000u);
@@ -121,11 +121,11 @@ static void t_the_loop_needs_no_wall_clock(ctest_t *test) {
     config.tick_count = full.tick_count;
     CHECK(test, drvloop_init(&fx_loop, &config));
     CHECK(test, fx_reopen());
-    CHECK_EQ_I64(test, fx_turns(3, 1000), DRVLOOP_OK);
+    CHECK_EQ_I64(test, loop_fx_turns(3, 1000), DRVLOOP_OK);
     CHECK_EQ_U64(test, fixture_tock.ticks, 3);
     CHECK_EQ_I64(test, fixture_tock.last_time_us, INT64_MIN);
     simclock_wall_set(&fx_wall, FIXTURE_WALL_SECONDS, 0);
-    CHECK_EQ_I64(test, fx_turns(1, 1000), DRVLOOP_OK);
+    CHECK_EQ_I64(test, loop_fx_turns(1, 1000), DRVLOOP_OK);
     CHECK_EQ_I64(test, fixture_tock.last_time_us, (int64_t)FIXTURE_WALL_SECONDS * 1000000);
 }
 

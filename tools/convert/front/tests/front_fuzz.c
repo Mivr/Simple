@@ -58,7 +58,7 @@ static uint32_t corr_of(const chunk *part) {
 
 static void put(uint16_t type, uint8_t version, uint32_t corr, const uint8_t *payload) {
     kit_old old = {type, version, corr, payload, CONVERT_OLD_PAYLOAD_BYTES};
-    kit_log_raw(&old);
+    convert_front_kit_log_raw(&old);
     model_feed(type, version, corr, payload);
 }
 
@@ -173,7 +173,7 @@ static void structured(const chunk *part) {
     if (which == 2) rejected(part);
     if (which == 3) stray_part(part);
     if (which == 6) {
-        current_corr = kit_log_called(part->first, (int64_t)NOW + part->second);
+        current_corr = convert_front_kit_log_called(part->first, (int64_t)NOW + part->second);
         model_call(current_corr);
     }
     if (which == 7) done(part);
@@ -182,10 +182,10 @@ static void structured(const chunk *part) {
 static void build(const uint8_t *data, size_t size) {
     size_t count = size / CHUNK < MAX_RECORDS ? size / CHUNK : MAX_RECORDS;
     current_corr = 0;
-    model_reset();
+    convert_front_model_reset();
     if (size > 1 && data[0] % 4u == 0) {
-        kit_front.pool_used = ALERTS_NOTE_POOL - data[1] % 200u;
-        model_preset_pool(kit_front.pool_used);
+        convert_front_kit_front.pool_used = ALERTS_NOTE_POOL - data[1] % 200u;
+        model_preset_pool(convert_front_kit_front.pool_used);
     }
     for (size_t index = 0; index < count; index++) {
         const uint8_t *bytes = data + index * CHUNK;
@@ -211,13 +211,13 @@ static void same_event(const kit_record *record, const model_event *event) {
 static void check_events(void) {
     uint32_t next = 0;
     for (int index = 0; index < KIT_RECORDS; index++) {
-        const kit_record *record = &kit_records[index];
+        const kit_record *record = &convert_front_kit_records[index];
         if (record->type != RAWFILE_EVENT || record->system != 1u || record->head.kind == NOTIFY_IMPORTED_CALL) continue;
-        require(next < model_count());
+        require(next < convert_front_model_count());
         same_event(record, model_event_at(next));
         next++;
     }
-    require(next == model_count());
+    require(next == convert_front_model_count());
 }
 
 static const char *class_of(convert_rc result, const convert_report *report) {
@@ -251,17 +251,17 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static const kit_choice choice = {&front_fuzz_app, RAWFILE_MIN_GROUP_BYTES, RAWFILE_MIN_WINDOW_BYTES, 0};
     bool full = full_path(data, size);
     convert_rc result;
-    kit_use(&choice);
-    require(kit_reset());
+    convert_front_kit_use(&choice);
+    require(convert_front_kit_reset());
     build(data, size);
-    result = full ? kit_convert(&report) : kit_direct_convert(&front_fuzz_app, &report);
+    result = full ? convert_front_kit_convert(&report) : convert_front_kit_direct_convert(&front_fuzz_app, &report);
     require(expected(result));
     require((result == CONVERT_OK) == !model_faulty());
     if (result != CONVERT_OK) {
         require(strcmp(class_of(result, &report), model_field()) == 0);
         return 0;
     }
-    require((full ? kit_read() : kit_direct_read()) >= 0 && report.deliveries == 0);
+    require((full ? convert_front_kit_read() : convert_front_kit_direct_read()) >= 0 && report.deliveries == 0);
     check_events();
     return 0;
 }

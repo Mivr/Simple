@@ -8,15 +8,15 @@ enum { PARTY = RESERVATIONS_CHANGE_PARTY, TABLE = RESERVATIONS_CHANGE_TABLE, ARR
 
 static uint8_t refused_update(const bench_update *update) {
     if (bench_update_request(update) != EVTEST_OK) return BENCH_NO_OUTPUT;
-    return bench_reason();
+    return resv_change_bench_reason();
 }
 
 static void t_an_update_without_fields_is_bad_field(ctest_t *test) {
     CHECK(test, bench_open_night());
     CHECK_EQ_U64(test, refused_update(&(bench_update){.reservation = 1, .fields = 0}), RESERVATIONS_REJECT_BAD_FIELD);
-    CHECK_EQ_U64(test, bench_outputs(), 2);
-    CHECK_EQ_U64(test, bench_kind(0), RESERVATIONS_REJECTED);
-    CHECK_EQ_U64(test, bench_kind(1), RESERVATIONS_ANSWERED);
+    CHECK_EQ_U64(test, resv_change_bench_outputs(), 2);
+    CHECK_EQ_U64(test, resv_change_bench_kind(0), RESERVATIONS_REJECTED);
+    CHECK_EQ_U64(test, resv_change_bench_kind(1), RESERVATIONS_ANSWERED);
 }
 
 static void t_an_update_field_outside_the_updatable_ones_is_bad_field(ctest_t *test) {
@@ -27,7 +27,7 @@ static void t_an_update_field_outside_the_updatable_ones_is_bad_field(ctest_t *t
         bench_update update = {.reservation = 1, .fields = fields[index], .party = 3};
         CHECK_EQ_U64(test, refused_update(&update), RESERVATIONS_REJECT_BAD_FIELD);
     }
-    CHECK_EQ_U64(test, bench_book()->n_rejected, sizeof fields);
+    CHECK_EQ_U64(test, resv_change_bench_book()->n_rejected, sizeof fields);
 }
 
 static void t_a_value_without_its_field_is_bad_field(ctest_t *test) {
@@ -54,11 +54,11 @@ static void t_a_request_without_an_admission_time_is_bad_field(ctest_t *test) {
     const int64_t times[] = {INT64_MIN, 0, -5, 999999, INT64_MIN + 1};
     CHECK(test, bench_open_night());
     for (size_t index = 0; index < sizeof times / sizeof times[0]; index++) {
-        bench_set_time(times[index]);
+        resv_change_bench_set_time(times[index]);
         CHECK_EQ_U64(test, refused_update(&(bench_update){.reservation = 1, .fields = PARTY, .party = 3}),
                      RESERVATIONS_REJECT_BAD_FIELD);
     }
-    bench_set_time(bench_seconds(1));
+    resv_change_bench_set_time(resv_change_bench_seconds(1));
     CHECK_EQ_U64(test, refused_update(&(bench_update){.reservation = 1, .fields = PARTY, .party = 3}), 0);
 }
 
@@ -67,27 +67,27 @@ static void t_a_zero_reservation_is_bad_field_for_every_kind(ctest_t *test) {
     CHECK_EQ_U64(test, refused_update(&(bench_update){.reservation = 0, .fields = PARTY, .party = 3}),
                  RESERVATIONS_REJECT_BAD_FIELD);
     CHECK_EQ_I64(test, bench_cancel_request(0, "guest called"), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_reason(), RESERVATIONS_REJECT_BAD_FIELD);
+    CHECK_EQ_U64(test, resv_change_bench_reason(), RESERVATIONS_REJECT_BAD_FIELD);
     CHECK_EQ_I64(test, bench_reinstate_request(0), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_reason(), RESERVATIONS_REJECT_BAD_FIELD);
+    CHECK_EQ_U64(test, resv_change_bench_reason(), RESERVATIONS_REJECT_BAD_FIELD);
 }
 
 static void t_a_cancel_without_a_reason_is_bad_field(ctest_t *test) {
     CHECK(test, bench_open_night());
     CHECK_EQ_I64(test, bench_cancel_request(1, NULL), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_reason(), RESERVATIONS_REJECT_BAD_FIELD);
+    CHECK_EQ_U64(test, resv_change_bench_reason(), RESERVATIONS_REJECT_BAD_FIELD);
     CHECK_EQ_I64(test, bench_cancel_request(1, "guest called"), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_reason(), 0);
+    CHECK_EQ_U64(test, resv_change_bench_reason(), 0);
 }
 
 static void t_a_booking_without_a_name_is_bad_field(ctest_t *test) {
     bench_booking booking = {.event = 1, .table = "booth-9", .party = 3, .phone = "+000 000 0101", .email = "a@example.com"};
     CHECK(test, bench_open_night());
     CHECK_EQ_I64(test, bench_book_request(&booking), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_reason(), RESERVATIONS_REJECT_BAD_FIELD);
+    CHECK_EQ_U64(test, resv_change_bench_reason(), RESERVATIONS_REJECT_BAD_FIELD);
     booking.name = "Mira Example";
     CHECK_EQ_I64(test, bench_book_request(&booking), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_reason(), 0);
+    CHECK_EQ_U64(test, resv_change_bench_reason(), 0);
 }
 
 static void t_a_booking_with_a_bad_language_is_bad_field(ctest_t *test) {
@@ -97,22 +97,22 @@ static void t_a_booking_with_a_bad_language_is_bad_field(ctest_t *test) {
     for (size_t index = 0; index < sizeof langs / sizeof langs[0]; index++) {
         booking.lang = langs[index];
         CHECK_EQ_I64(test, bench_book_request(&booking), EVTEST_OK);
-        CHECK_EQ_U64(test, bench_reason(), RESERVATIONS_REJECT_BAD_FIELD);
+        CHECK_EQ_U64(test, resv_change_bench_reason(), RESERVATIONS_REJECT_BAD_FIELD);
     }
     booking.lang = "bg";
     CHECK_EQ_I64(test, bench_book_request(&booking), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_reason(), 0);
+    CHECK_EQ_U64(test, resv_change_bench_reason(), 0);
 }
 
 static uint8_t direct_reason(const char *tail, uint32_t tail_bytes) {
     static direct_sink sink;
-    reservations_book book = {.call = bench_call(RESERVATIONS_TOOL_BOOK), .party = 3, .arrival_min = 1290, .name_bytes = 5};
+    reservations_book book = {.call = resv_change_bench_call(RESERVATIONS_TOOL_BOOK), .party = 3, .arrival_min = 1290, .name_bytes = 5};
     direct_call call = {.kind = RESERVATIONS_BOOK, .payload = &book, .payload_bytes = sizeof book,
-                        .tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .time_us = bench_seconds(BENCH_NOW)};
-    bench_event_id(book.event, 1);
+                        .tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .time_us = resv_change_bench_seconds(BENCH_NOW)};
+    resv_change_bench_event_id(book.event, 1);
     bench_table(book.table, "booth-9");
     memcpy(book.lang, "en", 2);
-    direct_run(&call, &sink);
+    resv_change_direct_run(&call, &sink);
     if (sink.commits == 0) return BENCH_NO_OUTPUT;
     return sink.bytes[sink.commits - 1][offsetof(reservations_answered, outcome)] == RESERVATIONS_OUTCOME_REFUSED
                ? sink.bytes[sink.commits - 1][offsetof(reservations_answered, reason)]
@@ -129,9 +129,9 @@ static void t_a_tail_that_is_not_the_declared_lengths_is_bad_field(ctest_t *test
 }
 
 static void t_the_layout_check_stops_a_tail_that_is_not_the_lengths(ctest_t *test) {
-    reservations_book book = {.call = bench_call(RESERVATIONS_TOOL_BOOK), .party = 3, .arrival_min = 1290, .name_bytes = 5};
+    reservations_book book = {.call = resv_change_bench_call(RESERVATIONS_TOOL_BOOK), .party = 3, .arrival_min = 1290, .name_bytes = 5};
     CHECK(test, bench_open_night());
-    bench_event_id(book.event, 1);
+    resv_change_bench_event_id(book.event, 1);
     bench_table(book.table, "booth-9");
     memcpy(book.lang, "en", 2);
     CHECK_EQ_I64(test, bench_send_payload(RESERVATIONS_BOOK, &book, sizeof book, "abc"), EVTEST_INVALID);
@@ -142,11 +142,11 @@ static void t_a_malformed_request_is_bad_field_before_any_other_check(ctest_t *t
     reservations_rejected rejected;
     CHECK(test, bench_open_night());
     CHECK_EQ_U64(test, refused_update(&(bench_update){.reservation = 77, .fields = 0}), RESERVATIONS_REJECT_BAD_FIELD);
-    rejected = bench_rejected(0);
+    rejected = resv_change_bench_rejected(0);
     CHECK_EQ_U64(test, rejected.command, RESERVATIONS_COMMAND_REQUEST);
     CHECK_EQ_U64(test, rejected.change, 0);
     CHECK_EQ_U64(test, rejected.field, 0);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 1);
+    CHECK_EQ_U64(test, resv_change_bench_book()->n_rejected, 1);
     CHECK_EQ_U64(test, bench_last_change(), 0);
 }
 

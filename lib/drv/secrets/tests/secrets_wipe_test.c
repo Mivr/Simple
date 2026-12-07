@@ -35,7 +35,7 @@ static bool no_first_value_in_why(void) {
 }
 
 static bool first_file_loaded_with_a_session(void) {
-    return kit_load(first_file) == SECRETS_OK && kit_take("data.session_id", "pos.example.com", "fake-wipe-session-44") ==
+    return kit_load(first_file) == SECRETS_OK && secrets_kit_take("data.session_id", "pos.example.com", "fake-wipe-session-44") ==
                                                      SECRETS_OK && kit_store_holds("fake-wipe-session-44");
 }
 
@@ -90,7 +90,7 @@ static void t_a_reload_leaves_no_secret_of_the_first_file(ctest_t *test) {
 
 static void t_forget_at_shutdown_leaves_the_whole_store_zero(ctest_t *test) {
     CHECK(test, first_file_loaded_with_a_session());
-    CHECK_EQ_I64(test, kit_take("access_token", "api.example.com", "fake-wipe-token-66"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "api.example.com", "fake-wipe-token-66"), SECRETS_OK);
     secrets_forget(kit_store());
     CHECK(test, kit_store_zero() && no_first_value_held());
     CHECK(test, !kit_store_holds("fake-wipe-session-44") && !kit_store_holds("fake-wipe-token-66"));
@@ -100,7 +100,7 @@ static void t_replacing_a_taken_value_zeroes_the_old_bytes(ctest_t *test) {
     const secrets_slot *slot = &kit_store()->slots[0];
     static const unsigned char zero[SECRETS_VALUE_MAX];
     CHECK(test, first_file_loaded_with_a_session());
-    CHECK_EQ_I64(test, kit_take("data.session_id", "pos.example.com", "fake-new-77"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("data.session_id", "pos.example.com", "fake-new-77"), SECRETS_OK);
     CHECK(test, !kit_store_holds("fake-wipe-session-44") && !kit_store_holds("session-44"));
     CHECK(test, kit_is(kit_taken("data.session_id", "pos.example.com"), "fake-new-77"));
     CHECK_EQ_U64(test, slot->value_len, 11);

@@ -5,31 +5,31 @@
 uint8_t world_mark_outcome(const world_mark *mark) {
     bench_request request = {.kind = BOOKS_MONTHEND_CONFIRM, .length = sizeof mark->request,
                              .payload = &mark->request, .seconds = mark->seconds};
-    return bench_outcome(&request);
+    return monthend_bench_outcome(&request);
 }
 
 uint8_t world_reopen_outcome(const world_reopen *reopen) {
     bench_request request = {.kind = BOOKS_MONTHEND_REOPEN, .length = sizeof reopen->request,
                              .payload = &reopen->request, .seconds = reopen->seconds};
-    return bench_outcome(&request);
+    return monthend_bench_outcome(&request);
 }
 
 uint8_t world_class_outcome(const world_class *entry) {
     bench_request request = {.kind = BOOKS_MONTHEND_SET_SUPPLIER_CLASS, .length = sizeof entry->request,
                              .payload = &entry->request, .seconds = entry->seconds};
-    return bench_outcome(&request);
+    return monthend_bench_outcome(&request);
 }
 
 uint8_t world_close_outcome(const world_close *closing) {
     uint8_t decision = monthend_close_check(bench_months(), &closing->fact, closing->seconds);
     books_monthend_rejected rejected;
     if (decision == MONTHEND_EMIT) {
-        if (!bench_fold(BOOKS_MONTHEND_CLOSED, &closing->fact, sizeof closing->fact, closing->seconds)) return BENCH_ODD;
+        if (!monthend_bench_fold(BOOKS_MONTHEND_CLOSED, &closing->fact, sizeof closing->fact, closing->seconds)) return BENCH_ODD;
         return BENCH_ACCEPTED;
     }
     if (decision < 1u || decision > BOOKS_MONTHEND_REJECT_MAX) return BENCH_ODD;
     rejected = monthend_rejected_of(BOOKS_REQUEST_MONTHEND_CLOSE, closing->fact.month_day, decision, 0);
-    if (!bench_fold(BOOKS_MONTHEND_REJECTED, &rejected, sizeof rejected, closing->seconds)) return BENCH_ODD;
+    if (!monthend_bench_fold(BOOKS_MONTHEND_REJECTED, &rejected, sizeof rejected, closing->seconds)) return BENCH_ODD;
     return decision;
 }
 

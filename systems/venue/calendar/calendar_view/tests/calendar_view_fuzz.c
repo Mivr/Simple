@@ -131,7 +131,7 @@ static void answered_from(fuzz_case *current, reader *source) {
     uint8_t pick = take(source);
     calendar_answered *answered = &current->answered;
     memset(answered, 0, sizeof *answered);
-    *answered = vb_answered((uint16_t)(shape % 4u), (uint8_t)((shape >> 2) % 8u));
+    *answered = calendar_view_vb_answered((uint16_t)(shape % 4u), (uint8_t)((shape >> 2) % 8u));
     if ((shape & 0x40u) != 0u) answered->call.ticket.tool = take(source);
     if ((shape & 0x80u) != 0u) answered->outcome = take(source);
     answered->limit = (pick & 1u) != 0u ? (uint8_t)(take(source) % 56u) : (uint8_t)(1u + take(source) % 50u);
@@ -180,7 +180,7 @@ static void check_direct(const fuzz_case *current) {
     vm_input input = {.answered = &current->answered, .calendar = vb_staged(), .time_us = current->time_us,
                       .tail = current->tail, .tail_bytes = current->tail_bytes, .complete = true};
     vb_set_time_us(current->time_us);
-    vb_direct(&current->answered, (const char *)current->tail, current->tail_bytes, &run);
+    calendar_view_vb_direct(&current->answered, (const char *)current->tail, current->tail_bytes, &run);
     vm_compute(&expected, &input);
     require(run.reserves == 1u && run.commits == 1u && run.reserved_kind == CALENDAR_CALL_REPLY);
     require(reply_agrees(&expected, run.bytes, run.reserved_bytes));
@@ -192,11 +192,11 @@ static void check_kit(const fuzz_case *current) {
     const unsigned char *payload = NULL;
     vm_input input = {.answered = &current->answered, .calendar = vb_staged(), .time_us = current->time_us,
                       .tail = current->tail, .tail_bytes = current->tail_bytes, .complete = true};
-    require(vb_publish() == EVTEST_OK);
+    require(calendar_view_vb_publish() == EVTEST_OK);
     vb_set_time_us(current->time_us);
-    require(vb_deliver_bytes(&current->answered, current->tail, current->tail_bytes) == EVTEST_OK);
-    require(evtest_output_count(vb_get()) == 1u);
-    require(evtest_output(vb_get(), 0, &head, &payload) && head.kind == CALENDAR_CALL_REPLY);
+    require(calendar_view_vb_deliver_bytes(&current->answered, current->tail, current->tail_bytes) == EVTEST_OK);
+    require(evtest_output_count(calendar_view_vb_get()) == 1u);
+    require(evtest_output(calendar_view_vb_get(), 0, &head, &payload) && head.kind == CALENDAR_CALL_REPLY);
     vm_compute(&expected, &input);
     require(reply_agrees(&expected, payload, head.len));
 }

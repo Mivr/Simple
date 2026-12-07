@@ -7,7 +7,7 @@
 static void open_listed_menu(ctest_t *test) {
     static const uint32_t listed[] = {ASK_BENCH_COCKTAILS, ASK_BENCH_HOT, ASK_BENCH_SOFT, ASK_BENCH_DOOR,
                                       ASK_BENCH_SPECIALS};
-    CHECK(test, ask_bench_reset());
+    CHECK(test, pos_ask_bench_reset());
     CHECK(test, ask_bench_menu_of_old_fixture());
     for (size_t index = 0; index < sizeof listed / sizeof listed[0]; index++) {
         CHECK(test, ask_bench_category_listed(listed[index]));
@@ -28,7 +28,7 @@ static void t_removing_lists_retired_and_deleted_products_but_not_gone_ones(ctes
     pos_key gone = {.key = 7};
     open_listed_menu(test);
     CHECK(test, not_removable("{\"category\":\"Soft drinks\"}", ASK_BENCH_SOFT, POS_REMOVE_HOLDING));
-    CHECK(test, ask_bench_fold(POS_ITEM_GONE, &gone, sizeof gone));
+    CHECK(test, pos_ask_bench_fold(POS_ITEM_GONE, &gone, sizeof gone));
     CHECK(test, not_removable("{\"category\":\"12\"}", ASK_BENCH_DOOR, POS_REMOVE_EMPTY));
 }
 

@@ -13,7 +13,7 @@ static recon_closed closed;
 static rules_inputs inputs = {.book = &book_state.book, .matches = &matches_state.matches, .ledger = &ledger,
                               .invoices = &invoices, .bank = &bank, .draft = NULL};
 
-void world_reset(void) {
+void rules_world_reset(void) {
     memset(&book_state, 0, sizeof book_state);
     memset(&matches_state, 0, sizeof matches_state);
     memset(&ledger, 0, sizeof ledger);
@@ -32,7 +32,7 @@ void world_use_draft(bool used) {
     inputs.draft = used ? &draft : NULL;
 }
 
-bankbook_book *world_book(void) {
+bankbook_book *rules_world_book(void) {
     return &book_state.book;
 }
 
@@ -56,17 +56,17 @@ recon_draft *world_draft(void) {
     return &draft;
 }
 
-recon_closed *world_closed(void) {
+recon_closed *rules_world_closed(void) {
     return &closed;
 }
 
-int32_t world_day(const char *text) {
+int32_t rules_world_day(const char *text) {
     int32_t day = 0;
     if (!eutime_day_from_text(core_str_from_cstr(text), &day)) return 0;
     return day;
 }
 
-uint8_t world_account(const char *label, uint8_t kind, uint16_t currency) {
+uint8_t rules_world_account(const char *label, uint8_t kind, uint16_t currency) {
     books_bankbook_account_set *account;
     size_t length = strlen(label);
     if (book_state.book.n_accounts >= BOOKS_ACCOUNTS_MAX || length > BOOKS_LABEL_MAX) return 0;
@@ -75,13 +75,13 @@ uint8_t world_account(const char *label, uint8_t kind, uint16_t currency) {
     account->account = (uint8_t)book_state.book.n_accounts;
     account->kind = kind;
     account->currency = currency;
-    account->opened_day = world_day("2025-01-01");
+    account->opened_day = rules_world_day("2025-01-01");
     account->label_len = (uint8_t)length;
     memcpy(account->label, label, length);
     return account->account;
 }
 
-uint32_t world_line(uint8_t account, const char *day, int64_t cents, uint8_t kind) {
+uint32_t rules_world_line(uint8_t account, const char *day, int64_t cents, uint8_t kind) {
     bankbook_line *held;
     if (book_state.book.n_lines >= BOOKS_LINES_MAX) return 0;
     held = &book_state.book.lines[book_state.book.n_lines++];
@@ -90,7 +90,7 @@ uint32_t world_line(uint8_t account, const char *day, int64_t cents, uint8_t kin
     held->line.statement = account;
     held->line.account = account;
     held->line.kind = kind;
-    held->line.booked_day = world_day(day);
+    held->line.booked_day = rules_world_day(day);
     held->line.amount_cents = cents;
     held->line.balance_cents = BANKBOOK_NO_BALANCE;
     held->line.rows = 1;
@@ -123,23 +123,23 @@ bool world_line_texts(uint32_t line, const char *name, const char *reference, co
 bool world_card_night(uint32_t line, const char *night, uint16_t rows) {
     if (line == 0 || line > book_state.book.n_lines) return false;
     book_state.book.lines[line - 1u].line.flags = BOOKS_LINE_AGGREGATE;
-    book_state.book.lines[line - 1u].line.value_day = world_day(night);
+    book_state.book.lines[line - 1u].line.value_day = rules_world_day(night);
     book_state.book.lines[line - 1u].line.rows = rows;
     return true;
 }
 
-bool world_void_line(uint32_t line) {
+bool rules_world_void_line(uint32_t line) {
     if (line == 0 || line > book_state.book.n_lines) return false;
     book_state.book.lines[line - 1u].line.void_reason = BOOKS_VOID_DUPLICATE;
     return true;
 }
 
-uint32_t world_cash(const char *night, int32_t signed_cents, uint8_t kind, uint8_t category) {
+uint32_t rules_world_cash(const char *night, int32_t signed_cents, uint8_t kind, uint8_t category) {
     money_ledger_shared_record *entry;
     if (ledger.n_entries >= LEDGER_SHARED_ENTRIES_CAP || signed_cents == 0 || signed_cents == INT32_MIN) return 0;
     entry = &ledger.entries[ledger.n_entries++];
     memset(entry, 0, sizeof *entry);
-    entry->night = world_day(night);
+    entry->night = rules_world_day(night);
     entry->amount_cents = signed_cents < 0 ? -signed_cents : signed_cents;
     entry->direction = signed_cents < 0 ? LEDGER_SHARED_OUT : LEDGER_SHARED_IN;
     entry->kind = kind;
@@ -148,7 +148,7 @@ uint32_t world_cash(const char *night, int32_t signed_cents, uint8_t kind, uint8
     return ledger.n_entries;
 }
 
-bool world_void_cash(uint32_t entry) {
+bool rules_world_void_cash(uint32_t entry) {
     if (entry == 0 || entry > ledger.n_entries) return false;
     ledger.entries[entry - 1u].flags = (uint8_t)(ledger.entries[entry - 1u].flags | LEDGER_SHARED_FLAG_VOIDED);
     return true;

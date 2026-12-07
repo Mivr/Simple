@@ -43,7 +43,7 @@ bool direct_sale(const bank_cardpay_sale *sale) {
     return direct_fold_bank(BANK_CARDPAY_SALE_SET, sale, sizeof *sale);
 }
 
-bool direct_mark(int64_t up_to_utc) {
+bool cardpay_direct_mark(int64_t up_to_utc) {
     bank_cardpay_mark mark = {.up_to_utc = up_to_utc};
     return direct_fold_bank(BANK_CARDPAY_TAKEN_UP_TO, &mark, sizeof mark);
 }
@@ -97,7 +97,7 @@ static const ev_handler *handler_of(uint16_t kind) {
     return NULL;
 }
 
-const direct_sink *direct_run(uint16_t kind, const void *payload, uint32_t bytes, const money_bank_bank *bank) {
+const direct_sink *cardpay_direct_run(uint16_t kind, const void *payload, uint32_t bytes, const money_bank_bank *bank) {
     static direct_sink sink;
     ev_view_read reads[1] = {{.state = bank, .bytes = sizeof(money_bank_bank)}};
     ev_view view = {.reads = reads, .read_count = bank == NULL ? 0u : 1u};
@@ -109,7 +109,7 @@ const direct_sink *direct_run(uint16_t kind, const void *payload, uint32_t bytes
     return &sink;
 }
 
-bool direct_only_rejected(const direct_sink *sink, uint8_t command, uint8_t reason) {
+bool cardpay_direct_only_rejected(const direct_sink *sink, uint8_t command, uint8_t reason) {
     bank_cardpay_rejected rejected;
     if (sink->reserves != 1 || sink->commits != 1 || sink->kinds[0] != BANK_CARDPAY_REJECTED) return false;
     if (sink->lengths[0] != sizeof rejected) return false;

@@ -25,14 +25,14 @@ static void apply_record(const uint8_t *record, bool direct) {
     fuzz_record built;
     int64_t time_us = record[0] % 3u == 0u ? fuzz_extreme(record[1]) : BENCH_NOW * 1000000;
     memset(payload, 0, sizeof payload);
-    built = fuzz_build(record, direct, payload);
+    built = outside_venue_fuzz_build(record, direct, payload);
     model_set_time(time_us);
     if (direct) {
         outside_venue_bench_fold_direct_at(built.kind, payload, built.length, time_us);
         apply_model(&built);
     } else {
         evtest_rc result = outside_venue_bench_fold_at(built.kind, payload, built.length, time_us);
-        fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
+        outside_venue_fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
         if (result == EVTEST_OK) apply_model(&built);
     }
     fuzz_check_state(&model);
@@ -131,13 +131,13 @@ static void seat_state(const uint8_t *data) {
     if ((data[0] & 32u) != 0) seat_pool(&model.book, data);
     if ((data[0] & 118u) == 0) return;
     copy_model_to_image();
-    fuzz_require(outside_venue_bench_preset_state(&image) == EVTEST_OK);
+    outside_venue_fuzz_require(outside_venue_bench_preset_state(&image) == EVTEST_OK);
 }
 
 static size_t start_case(const uint8_t *data, size_t size) {
     size_t count = data[1] % (STORED_MAX + 1u);
     if (count > (size - HEADER_BYTES) / RECORD_BYTES) count = (size - HEADER_BYTES) / RECORD_BYTES;
-    fuzz_require(outside_venue_bench_reset());
+    outside_venue_fuzz_require(outside_venue_bench_reset());
     seat_state(data);
     for (size_t index = 0; index < count; index++) apply_record(data + HEADER_BYTES + index * RECORD_BYTES, false);
     return HEADER_BYTES + count * RECORD_BYTES;
@@ -149,9 +149,9 @@ static void run_case(const uint8_t *data, size_t size) {
     size_t rest = size - offset < sizeof tail ? size - offset : sizeof tail;
     memcpy(tail, data + offset, rest);
     apply_record(tail, (data[0] & 8u) != 0);
-    fuzz_check_reads(&model, tail + RECORD_BYTES);
+    outside_venue_fuzz_check_reads(&model, tail + RECORD_BYTES);
     if ((data[0] & 8u) == 0 && (data[0] & 118u) == 0) {
-        fuzz_require(evtest_kit_refold(outside_venue_bench_kit()) == EVTEST_OK);
+        outside_venue_fuzz_require(evtest_kit_refold(outside_venue_bench_kit()) == EVTEST_OK);
         fuzz_check_state(&model);
     }
 }

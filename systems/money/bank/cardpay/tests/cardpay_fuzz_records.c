@@ -6,8 +6,8 @@ enum { NIGHT = BENCH_NIGHT, PICKS = 8, HALF_FULL = MONEY_BANK_NIGHTS_CAP / 2 };
 
 static int64_t pick_time(uint8_t selector) {
     int64_t evening = bench_evening(NIGHT);
-    int64_t picks[PICKS] = {INT64_MIN, INT64_MAX, 0, -1, bench_start(NIGHT + 1), bench_start(BANK_DAY_MAX + 1),
-                            bench_start(BANK_DAY_MAX + 1) - 1, evening - CARDPAY_MATCH_FAR_S};
+    int64_t picks[PICKS] = {INT64_MIN, INT64_MAX, 0, -1, cardpay_bench_start(NIGHT + 1), cardpay_bench_start(BANK_DAY_MAX + 1),
+                            cardpay_bench_start(BANK_DAY_MAX + 1) - 1, evening - CARDPAY_MATCH_FAR_S};
     if (selector < 3 * PICKS) return evening + (int64_t)(selector % PICKS) * CARDPAY_TAKEN_STEP_S / 2;
     return picks[selector % PICKS];
 }
@@ -19,7 +19,7 @@ static int32_t pick_amount(uint8_t selector) {
     return picks[selector % PICKS];
 }
 
-int32_t fuzz_night(uint8_t selector) {
+int32_t cardpay_fuzz_night(uint8_t selector) {
     int32_t picks[PICKS] = {INT32_MIN, INT32_MAX, BANK_DAY_MIN - 1, BANK_DAY_MAX + 1, BANK_DAY_MIN, BANK_DAY_MAX,
                             NIGHT - 1, 0};
     if (selector < 3 * PICKS) return NIGHT;
@@ -29,7 +29,7 @@ int32_t fuzz_night(uint8_t selector) {
 static int32_t night_of(uint8_t selector, int32_t computed) {
     if (selector < 3 * PICKS) return computed;
     if (selector < 4 * PICKS) return NIGHT;
-    return fuzz_night(selector);
+    return cardpay_fuzz_night(selector);
 }
 
 static bank_cardpay_sale sale_of(const uint8_t *seed) {
@@ -55,8 +55,8 @@ static void put(fuzz_record *record, uint16_t kind, const void *bytes, uint32_t 
 static void stored_rejected(const uint8_t *seed, fuzz_record *record) {
     bank_cardpay_rejected rejected;
     memset(&rejected, 0, sizeof rejected);
-    bench_id(rejected.sale, seed[1] % FUZZ_IDS + 1u);
-    rejected.night = fuzz_night(seed[4]);
+    cardpay_bench_id(rejected.sale, seed[1] % FUZZ_IDS + 1u);
+    rejected.night = cardpay_fuzz_night(seed[4]);
     rejected.command = (uint16_t)(seed[2] % 4u);
     rejected.reason = (uint8_t)(seed[3] % 8u);
     put(record, BANK_CARDPAY_REJECTED, &rejected, sizeof rejected);
@@ -72,7 +72,7 @@ static void stored_receipt(const uint8_t *seed, fuzz_record *record) {
     record->for_bank = false;
 }
 
-void fuzz_stored(const uint8_t *seed, fuzz_record *record) {
+void cardpay_fuzz_stored(const uint8_t *seed, fuzz_record *record) {
     uint8_t pick = seed[0] % 5u;
     bank_cardpay_sale sale = sale_of(seed);
     bank_cardpay_mark mark = {.up_to_utc = pick_time(seed[2])};
@@ -87,7 +87,7 @@ void fuzz_stored(const uint8_t *seed, fuzz_record *record) {
     record->for_bank = false;
 }
 
-void fuzz_input(const uint8_t *seed, fuzz_record *record) {
+void cardpay_fuzz_input(const uint8_t *seed, fuzz_record *record) {
     bank_cardpay_sale sale = sale_of(seed);
     bank_cardpay_mark mark = {.up_to_utc = pick_time(seed[2])};
     record->for_bank = true;
@@ -140,7 +140,7 @@ static void extreme_times(money_bank_bank *bank, money_sales_shared_sales *sales
     kept->kind = MONEY_RECEIPT_SALE;
 }
 
-void fuzz_prelude(money_bank_bank *bank, money_sales_shared_sales *sales, uint8_t selector) {
+void cardpay_fuzz_prelude(money_bank_bank *bank, money_sales_shared_sales *sales, uint8_t selector) {
     uint8_t pick = selector % FUZZ_PRELUDES;
     if (pick == 1) bank->n_nights = UINT32_MAX;
     if (pick == 2) fill_nights(bank);

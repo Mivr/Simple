@@ -81,16 +81,16 @@ typedef struct model_value {
     uint8_t reserved[3];
 } model_value;
 
-void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t model_json(const model_call *call, char *json, size_t capacity);
-void model_expect_of(const model_call *call, const call_request *prefix, const requests_book *book,
+void feedback_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
+uint32_t feedback_ask_model_json(const model_call *call, char *json, size_t capacity);
+void feedback_ask_model_expect_of(const model_call *call, const call_request *prefix, const requests_book *book,
                      model_expect *want);
 
-void model_fail(model_verdict *verdict, const char *text);
-void model_text(model_verdict *verdict, const model_pick *pick, const model_text_rule *rule, model_value *value);
-uint32_t model_id(model_verdict *verdict, const model_pick *pick, const char *name, const requests_book *book);
-bool model_exists(const requests_book *book, uint32_t request);
-size_t model_matches(const requests_book *book, uint32_t author, uint16_t statuses, uint8_t kind);
+void feedback_ask_model_fail(model_verdict *verdict, const char *text);
+void feedback_ask_model_text(model_verdict *verdict, const model_pick *pick, const model_text_rule *rule, model_value *value);
+uint32_t feedback_ask_model_id(model_verdict *verdict, const model_pick *pick, const char *name, const requests_book *book);
+bool feedback_ask_model_exists(const requests_book *book, uint32_t request);
+size_t feedback_ask_model_matches(const requests_book *book, uint32_t author, uint16_t statuses, uint8_t kind);
 size_t model_comments(const requests_book *book, uint32_t request);
 int64_t model_range(model_verdict *verdict, const model_pick *pick, const model_bounds *bounds);
 

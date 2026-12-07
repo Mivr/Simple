@@ -19,7 +19,7 @@ typedef struct model_night {
     int32_t night;
 } model_night;
 
-void model_decide(const money_bank_bank *bank, const fuzz_record *input, model_result *result);
+void cardpay_model_decide(const money_bank_bank *bank, const fuzz_record *input, model_result *result);
 int64_t model_minus(int64_t left, int64_t right);
 bool model_match_agrees(const model_night *night, const cardpay_match *match);
 bool model_gap_agrees(const model_night *night, bool raised, int64_t gap);

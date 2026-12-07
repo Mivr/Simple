@@ -33,11 +33,11 @@ static bool status_is(const char *wanted) {
     sync_answered answered = view_bench_answered(SYNC_TOOL_STATUS, SYNC_OUTCOME_STATUS, 0);
     view_bench_reply reply = {.is_error = false, .text = wanted};
     if (view_bench_publish_status() != EVTEST_OK) return false;
-    return view_bench_reply_is(&answered, "", &reply);
+    return sync_view_bench_reply_is(&answered, "", &reply);
 }
 
 static void t_never_synced_says_never_and_none(ctest_t *test) {
-    CHECK(test, view_bench_open());
+    CHECK(test, sync_view_bench_open());
     begin_expected();
     add_idle("pos");
     add_idle("access");
@@ -47,7 +47,7 @@ static void t_never_synced_says_never_and_none(ctest_t *test) {
 }
 
 static void t_contract_example_in_local_time(ctest_t *test) {
-    CHECK(test, view_bench_open());
+    CHECK(test, sync_view_bench_open());
     adapter(OUTSIDE_STATUS_ICASH)->last_ok_s = december_five_20_00_utc;
     adapter(OUTSIDE_STATUS_ACCESS)->last_failure_s = december_five_19_58_10_utc;
     adapter(OUTSIDE_STATUS_ACCESS)->last_outcome = OUTCALL_OUTCOME_UNAUTHORIZED;
@@ -61,7 +61,7 @@ static void t_contract_example_in_local_time(ctest_t *test) {
 }
 
 static void t_summer_time_is_three_hours_ahead(ctest_t *test) {
-    CHECK(test, view_bench_open());
+    CHECK(test, sync_view_bench_open());
     adapter(OUTSIDE_STATUS_VIVA)->last_ok_s = july_four_18_30_utc;
     CHECK(test, status_is("4 outside systems.\n"
                           "pos: last successful pull never; last failure none; waiting changes 0; failed changes 0; idle.\n"
@@ -72,7 +72,7 @@ static void t_summer_time_is_three_hours_ahead(ctest_t *test) {
 }
 
 static void t_times_outside_the_calendar_are_held_at_its_ends(ctest_t *test) {
-    CHECK(test, view_bench_open());
+    CHECK(test, sync_view_bench_open());
     adapter(OUTSIDE_STATUS_D1)->last_ok_s = INT64_MAX;
     adapter(OUTSIDE_STATUS_D1)->last_failure_s = -5;
     adapter(OUTSIDE_STATUS_D1)->last_outcome = OUTCALL_OUTCOME_TIMEOUT;
@@ -102,7 +102,7 @@ static bool outcome_words_are(uint8_t outcome, const char *words) {
 }
 
 static void t_every_outcome_has_its_words(ctest_t *test) {
-    CHECK(test, view_bench_open());
+    CHECK(test, sync_view_bench_open());
     CHECK(test, outcome_words_are(OUTCALL_OUTCOME_REFUSED, "refused by the outside system"));
     CHECK(test, outcome_words_are(OUTCALL_OUTCOME_UNREACHABLE, "could not reach the outside system"));
     CHECK(test, outcome_words_are(OUTCALL_OUTCOME_TIMEOUT, "timed out"));
@@ -114,7 +114,7 @@ static void t_every_outcome_has_its_words(ctest_t *test) {
 }
 
 static void t_unknown_outcomes_show_their_number(ctest_t *test) {
-    CHECK(test, view_bench_open());
+    CHECK(test, sync_view_bench_open());
     CHECK(test, outcome_words_are(OUTCALL_OUTCOME_OK, "unknown outcome 0"));
     CHECK(test, outcome_words_are(OUTCALL_OUTCOME_UNKNOWN, "unknown outcome 9"));
     CHECK(test, outcome_words_are(OUTCALL_OUTCOME_LOST, "unknown outcome 10"));
@@ -122,7 +122,7 @@ static void t_unknown_outcomes_show_their_number(ctest_t *test) {
 }
 
 static void t_not_configured_without_a_time_is_still_said(ctest_t *test) {
-    CHECK(test, view_bench_open());
+    CHECK(test, sync_view_bench_open());
     adapter(OUTSIDE_STATUS_ICASH)->last_outcome = OUTCALL_OUTCOME_NOT_CONFIGURED;
     CHECK(test, status_is("4 outside systems.\n"
                           "pos: last successful pull never; last failure not configured; waiting changes 0; failed changes 0; "
@@ -133,7 +133,7 @@ static void t_not_configured_without_a_time_is_still_said(ctest_t *test) {
 }
 
 static void t_another_outcome_without_a_time_is_no_failure(ctest_t *test) {
-    CHECK(test, view_bench_open());
+    CHECK(test, sync_view_bench_open());
     adapter(OUTSIDE_STATUS_ICASH)->last_outcome = OUTCALL_OUTCOME_TIMEOUT;
     begin_expected();
     add_idle("pos");
@@ -144,7 +144,7 @@ static void t_another_outcome_without_a_time_is_no_failure(ctest_t *test) {
 }
 
 static void t_skipped_records_are_shown_when_not_zero(ctest_t *test) {
-    CHECK(test, view_bench_open());
+    CHECK(test, sync_view_bench_open());
     adapter(OUTSIDE_STATUS_VIVA)->last_ok_s = december_five_20_00_utc;
     adapter(OUTSIDE_STATUS_VIVA)->skipped = 65535;
     adapter(OUTSIDE_STATUS_D1)->skipped = 1;
@@ -161,9 +161,9 @@ static void t_the_four_systems_are_listed_in_registry_order(ctest_t *test) {
     core_str_t shown;
     bool is_error = true;
     sync_answered answered = view_bench_answered(SYNC_TOOL_STATUS, SYNC_OUTCOME_STATUS, 0);
-    CHECK(test, view_bench_open());
-    CHECK_EQ_I64(test, view_bench_deliver(&answered, "", false), EVTEST_OK);
-    CHECK(test, view_bench_rendered(&shown, &is_error));
+    CHECK(test, sync_view_bench_open());
+    CHECK_EQ_I64(test, sync_view_bench_deliver(&answered, "", false), EVTEST_OK);
+    CHECK(test, sync_view_bench_rendered(&shown, &is_error));
     CHECK(test, strstr(shown.ptr, "pos: ") < strstr(shown.ptr, "access: "));
     CHECK(test, strstr(shown.ptr, "access: ") < strstr(shown.ptr, "website: "));
     CHECK(test, strstr(shown.ptr, "website: ") < strstr(shown.ptr, "viva: "));
@@ -172,12 +172,12 @@ static void t_the_four_systems_are_listed_in_registry_order(ctest_t *test) {
 
 static void t_a_status_read_changes_no_state(ctest_t *test) {
     sync_answered answered = view_bench_answered(SYNC_TOOL_STATUS, SYNC_OUTCOME_STATUS, 0);
-    CHECK(test, view_bench_open());
+    CHECK(test, sync_view_bench_open());
     adapter(OUTSIDE_STATUS_ICASH)->last_ok_s = december_five_20_00_utc;
     CHECK_EQ_I64(test, view_bench_publish_status(), EVTEST_OK);
-    CHECK_EQ_I64(test, view_bench_deliver(&answered, "", false), EVTEST_OK);
-    CHECK_EQ_I64(test, view_bench_deliver(&answered, "", false), EVTEST_OK);
-    CHECK_EQ_I64(test, outside_status_adapter_of(evtest_state(view_bench_get(), "outside.status", NULL), 0)->last_ok_s,
+    CHECK_EQ_I64(test, sync_view_bench_deliver(&answered, "", false), EVTEST_OK);
+    CHECK_EQ_I64(test, sync_view_bench_deliver(&answered, "", false), EVTEST_OK);
+    CHECK_EQ_I64(test, outside_status_adapter_of(evtest_state(sync_view_bench_get(), "outside.status", NULL), 0)->last_ok_s,
                  december_five_20_00_utc);
 }
 

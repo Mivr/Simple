@@ -46,22 +46,22 @@ typedef struct bench_answer {
     unsigned series;
 } bench_answer;
 
-bool bench_open(void);
-bool bench_reset(void);
-evtest_kit *bench_kit(void);
+bool shifts_bench_open(void);
+bool shifts_bench_reset(void);
+evtest_kit *shifts_bench_kit(void);
 const shifts_roster *bench_roster(void);
 shifts_roster *bench_roster_to_change(void);
-const venue_calendar_calendar *bench_calendar(void);
-shifts_reader bench_reader(void);
+const venue_calendar_calendar *shifts_bench_calendar(void);
+shifts_reader shifts_bench_reader(void);
 void bench_refusing(bool refusing);
-int64_t bench_seconds(int64_t seconds);
-void bench_id(uint8_t identity[STAFF_ID_BYTES], unsigned number);
-void bench_series_id(uint8_t identity[STAFF_ID_BYTES], unsigned number);
-int64_t bench_start(unsigned night);
+int64_t shifts_bench_seconds(int64_t seconds);
+void shifts_bench_id(uint8_t identity[STAFF_ID_BYTES], uint32_t number);
+void shifts_bench_series_id(uint8_t identity[STAFF_ID_BYTES], uint32_t number);
+int64_t shifts_bench_start(uint32_t night);
 
-bool bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
-void bench_fold_into(shifts_roster *roster, uint16_t kind, const void *payload, uint32_t bytes);
-bool bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
+bool shifts_bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
+void shifts_bench_fold_into(shifts_roster *roster, uint16_t kind, const void *payload, uint32_t bytes);
+bool shifts_bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
 bool bench_position(uint8_t number, const char *name, int32_t pay_cents);
 bool bench_positions(void);
 bool bench_defaults(unsigned series, const shifts_line *lines, unsigned count, int64_t since_s);
@@ -73,30 +73,30 @@ bool bench_note(unsigned event, uint8_t position, uint8_t slot, const char *text
 bool bench_frozen(unsigned event, unsigned series, int64_t start, int64_t end);
 
 bool bench_event(unsigned number, int64_t start, int64_t end);
-bool bench_draft(unsigned number);
+bool shifts_bench_draft(uint32_t number);
 bool bench_series(unsigned number);
 bool bench_link(unsigned event, unsigned series);
 bool bench_drop_event(unsigned number);
 bool bench_commit_calendar(void);
-bool bench_scene(void);
+bool shifts_bench_scene(void);
 
 evtest_rc bench_put_position(uint8_t number, const char *name, int32_t pay_cents, bool step);
 evtest_rc bench_put_defaults(unsigned series, const shifts_line *lines, unsigned count, bool step);
-evtest_rc bench_tick(int64_t seconds);
+evtest_rc shifts_bench_tick(int64_t seconds);
 evtest_rc bench_tick_us(int64_t time_us);
-evtest_rc bench_send(uint16_t kind, const bench_payload *payload);
-call_request bench_call(uint16_t tool);
+evtest_rc shifts_bench_send(uint16_t kind, const bench_payload *payload);
+call_request shifts_bench_call(uint16_t tool);
 
-uint32_t bench_count(void);
-uint16_t bench_kind(uint32_t index);
+uint32_t shifts_bench_count(void);
+uint16_t shifts_bench_kind(uint32_t index);
 bool bench_is_position_set(uint32_t index, uint8_t number, const char *name, int32_t pay_cents);
 bool bench_is_defaults_set(uint32_t index, unsigned series, const shifts_line *lines, unsigned count);
 bool bench_is_rejected(uint32_t index, uint8_t command, uint8_t reason);
 bool bench_is_answered(uint32_t index, const bench_answer *answer);
 bool bench_is_frozen(uint32_t index, unsigned event, unsigned series, int64_t start);
-const shifts_entry *bench_entry(unsigned event);
+const shifts_entry *shifts_bench_entry(uint32_t event);
 bool bench_event_of(unsigned event, shifts_event *found);
-size_t bench_view(unsigned event, shifts_shift *shifts, size_t cap);
-unsigned bench_code(const shifts_shift *shift);
+size_t shifts_bench_view(uint32_t event, shifts_shift *shifts, size_t cap);
+uint32_t shifts_bench_code(const shifts_shift *shift);
 
 #endif

@@ -66,11 +66,11 @@ static void t_the_fold_owns_the_sync_selector_and_takes_eleven_kinds(ctest_t *te
 }
 
 static void t_the_wiring_opens_in_the_bench_with_its_neighbours(ctest_t *test) {
-    CHECK(test, bench_reset());
-    CHECK(test, bench_sync() != NULL);
-    CHECK(test, bench_money() != NULL);
-    CHECK(test, bench_venue() != NULL);
-    CHECK_EQ_U64(test, bench_sync()->call, 0);
+    CHECK(test, viva_sync_bench_reset());
+    CHECK(test, viva_sync_bench_sync() != NULL);
+    CHECK(test, viva_sync_bench_money() != NULL);
+    CHECK(test, viva_sync_bench_venue() != NULL);
+    CHECK_EQ_U64(test, viva_sync_bench_sync()->call, 0);
 }
 
 CTEST_SUITE("viva_sync_layout",

@@ -43,10 +43,10 @@ static void bench_reset(bool direct) {
     memset(&image, 0, sizeof image);
     sink.reserves = 0;
     sink.commits = 0;
-    direct_reset();
+    bankbook_direct_reset();
 }
 
-bool bench_open(void) {
+bool bankbook_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .module = "books.bankbook", .area = area,
                             .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch,
                             .system_number = BENCH_SYSTEM};
@@ -56,52 +56,52 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_open_direct(void) {
+bool bankbook_bench_open_direct(void) {
     bench_reset(true);
     return true;
 }
 
-bool bench_direct(void) {
+bool bankbook_bench_direct(void) {
     return direct_mode;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *bankbook_bench_kit(void) {
     return &kit;
 }
 
 const bankbook_book *bench_book(void) {
-    return direct_mode ? direct_book() : &instance_state.book;
+    return direct_mode ? bankbook_direct_book() : &instance_state.book;
 }
 
-bankbook_book *bench_image(void) {
+bankbook_book *bankbook_bench_image(void) {
     return &image.book;
 }
 
-bool bench_preset_image(void) {
+bool bankbook_bench_preset_image(void) {
     if (direct_mode) {
-        memcpy(direct_book(), &image.book, sizeof image.book);
+        memcpy(bankbook_direct_book(), &image.book, sizeof image.book);
         return true;
     }
     return evtest_kit_preset(&kit, "books.book", &image.book, sizeof image.book) == EVTEST_OK;
 }
 
-void bench_at(int64_t time_us) {
+void bankbook_bench_at(int64_t time_us) {
     request_time_us = time_us;
 }
 
-int64_t bench_time(void) {
+int64_t bankbook_bench_time(void) {
     return request_time_us;
 }
 
 static evtest_rc bench_direct_step(const bench_record *record) {
-    direct_handle(record, request_time_us, &sink);
+    bankbook_direct_handle(record, request_time_us, &sink);
     for (uint32_t index = 0; index < sink.commits && index < BENCH_RECORDS; index++) {
-        if (!direct_fold(&sink.record[index], request_time_us)) return EVTEST_OUTPUT;
+        if (!bankbook_direct_fold(&sink.record[index], request_time_us)) return EVTEST_OUTPUT;
     }
     return EVTEST_OK;
 }
 
-evtest_rc bench_send(const bench_record *record) {
+evtest_rc bankbook_bench_send(const bench_record *record) {
     evtest_event event = {.kind = record->kind, .len = record->length, .payload = record->bytes,
                           .time_us = request_time_us, .stored = true};
     if (direct_mode) return bench_direct_step(record);
@@ -109,23 +109,23 @@ evtest_rc bench_send(const bench_record *record) {
     return evtest_kit_step(&kit, &event);
 }
 
-evtest_rc bench_fold(const bench_record *record, bool stored) {
+evtest_rc bankbook_bench_fold(const bench_record *record, bool stored) {
     evtest_event event = {.kind = record->kind, .len = record->length, .payload = record->bytes,
                           .time_us = request_time_us, .stored = stored};
-    if (direct_mode) return direct_fold(record, request_time_us) ? EVTEST_OK : EVTEST_ARG;
+    if (direct_mode) return bankbook_direct_fold(record, request_time_us) ? EVTEST_OK : EVTEST_ARG;
     return evtest_kit_fold(&kit, &event);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t bankbook_bench_outputs(void) {
     return direct_mode ? sink.commits : evtest_output_count(&kit.bench);
 }
 
-bool bench_output_at(uint32_t index, bench_record *record) {
+bool bankbook_bench_output_at(uint32_t index, bench_record *record) {
     ev_head head;
     const unsigned char *payload = NULL;
     record->kind = EV_NO_KIND;
     record->length = 0;
-    if (index >= bench_outputs() || index >= BENCH_RECORDS) return false;
+    if (index >= bankbook_bench_outputs() || index >= BENCH_RECORDS) return false;
     if (direct_mode) {
         *record = sink.record[index];
         return true;
@@ -137,28 +137,28 @@ bool bench_output_at(uint32_t index, bench_record *record) {
     return true;
 }
 
-uint16_t bench_kind(uint32_t index) {
+uint16_t bankbook_bench_kind(uint32_t index) {
     static bench_record record;
-    return bench_output_at(index, &record) ? record.kind : EV_NO_KIND;
+    return bankbook_bench_output_at(index, &record) ? record.kind : EV_NO_KIND;
 }
 
-uint32_t bench_count_of(uint16_t kind) {
+uint32_t bankbook_bench_count_of(uint16_t kind) {
     uint32_t count = 0;
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
-        if (bench_kind(index) == kind) count++;
+    for (uint32_t index = 0; index < bankbook_bench_outputs(); index++) {
+        if (bankbook_bench_kind(index) == kind) count++;
     }
     return count;
 }
 
 bool bench_last_of(uint16_t kind, bench_record *record) {
-    for (uint32_t index = bench_outputs(); index > 0u; index--) {
-        if (bench_kind(index - 1u) == kind) return bench_output_at(index - 1u, record);
+    for (uint32_t index = bankbook_bench_outputs(); index > 0u; index--) {
+        if (bankbook_bench_kind(index - 1u) == kind) return bankbook_bench_output_at(index - 1u, record);
     }
     record->kind = EV_NO_KIND;
     record->length = 0;
     return false;
 }
 
-bool bench_caused_by_the_request(void) {
+bool bankbook_bench_caused_by_the_request(void) {
     return evtest_outputs_caused_by(&kit.bench, last_cause, request_time_us);
 }

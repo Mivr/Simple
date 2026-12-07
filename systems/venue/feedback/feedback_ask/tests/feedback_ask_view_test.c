@@ -76,9 +76,9 @@ static bool view_open(void) {
 
 static bool asked(uint16_t tool, const char *arguments, ask_output *seen) {
     const unsigned char *payload = NULL;
-    if (ask_bench_ask(tool, arguments) != EVTEST_OK || ask_bench_outputs() != 1u) return false;
-    if (!ask_bench_output_payload(0, &payload, &seen->bytes) || seen->bytes > sizeof view_sent) return false;
-    seen->kind = ask_bench_output_kind(0);
+    if (feedback_ask_bench_ask(tool, arguments) != EVTEST_OK || feedback_ask_bench_outputs() != 1u) return false;
+    if (!feedback_ask_bench_output_payload(0, &payload, &seen->bytes) || seen->bytes > sizeof view_sent) return false;
+    seen->kind = feedback_ask_bench_output_kind(0);
     memcpy(view_sent, payload, seen->bytes);
     return true;
 }
@@ -118,7 +118,7 @@ static bool replied(const char *text, bool is_error) {
     core_buf_t buffer;
     if (!output_found(FEEDBACK_CALL_REPLY, &payload, &bytes) || bytes < CALL_REPLY_BYTES) return false;
     memcpy(&fixed, payload, sizeof fixed);
-    if (fixed.conn != ask_bench_call(0, 0).ticket.conn || fixed.is_error != (is_error ? 1u : 0u)) return false;
+    if (fixed.conn != feedback_ask_bench_call(0, 0).ticket.conn || fixed.is_error != (is_error ? 1u : 0u)) return false;
     if (fixed.bytes != bytes - CALL_REPLY_BYTES || !core_buf_init(&buffer, rendered, ROWS_TEXT_MAX)) return false;
     if (rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer) != ROWS_RENDERED) return false;
     return core_str_eq(core_buf_str(&buffer), core_str_from_cstr(text));

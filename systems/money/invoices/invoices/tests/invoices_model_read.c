@@ -95,7 +95,7 @@ static uint8_t model_reading_standing(const money_invoices_slice *slice, const i
 
 uint8_t model_values_problem(const int32_t *days, const int32_t *cents) {
     for (uint32_t index = 0; index < 3; index++) {
-        if (!model_day_ok(days[index])) return INVOICES_REJECT_BAD_DATE;
+        if (!invoices_model_day_ok(days[index])) return INVOICES_REJECT_BAD_DATE;
     }
     for (uint32_t index = 0; index < 3; index++) {
         if (!model_cents_ok(cents[index])) return INVOICES_REJECT_BAD_AMOUNT;
@@ -149,8 +149,8 @@ static void model_reading_fact(const model_run *run, const invoices_submit_readi
         made.iban_len = reading->iban_len;
         memcpy(made.iban, reading->iban, reading->iban_len);
     }
-    model_put(run->output, INVOICES_READING_SET, &made, sizeof made);
-    for (uint32_t index = 0; index < 4; index++) model_put_text(run->output, parts->part[index]);
+    invoices_model_put(run->output, INVOICES_READING_SET, &made, sizeof made);
+    for (uint32_t index = 0; index < 4; index++) invoices_model_put_text(run->output, parts->part[index]);
 }
 
 static uint8_t model_same_flags(const model_run *run, const invoices_submit_reading *reading) {
@@ -200,5 +200,5 @@ void model_reading(const model_run *run) {
     answer.outcome = INVOICES_OUTCOME_DONE;
     answer.result = INVOICES_RESULT_DONE;
     model_reading_outputs(run, &reading, &parts, &answer);
-    model_put(run->output, INVOICES_ANSWERED_FILES, &answer, sizeof answer);
+    invoices_model_put(run->output, INVOICES_ANSWERED_FILES, &answer, sizeof answer);
 }

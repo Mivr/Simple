@@ -8,12 +8,12 @@ static model_slot model_slots[SECRETS_TAKEN];
 
 const model_file *model_view(void) { return &model; }
 
-void model_clear(void) {
+void secrets_model_clear(void) {
     memset(&model, 0, sizeof model);
     memset(model_slots, 0, sizeof model_slots);
 }
 
-void fuzz_require(bool holds) {
+void secrets_fuzz_require(bool holds) {
     if (!holds) {
         abort();
     }
@@ -53,7 +53,7 @@ static void model_take_line(core_str_t line) {
         return;
     }
     equals = memchr(line.ptr, '=', line.len);
-    fuzz_require(equals != NULL && model.count < CREDFILE_KEYS);
+    secrets_fuzz_require(equals != NULL && model.count < CREDFILE_KEYS);
     key_len = (size_t)(equals - line.ptr);
     model.lines[model.count].key = (core_str_t){line.ptr, key_len};
     model.lines[model.count].value = (core_str_t){equals + 1, line.len - key_len - 1u};
@@ -111,7 +111,7 @@ core_str_t model_for_host(core_str_t name, core_str_t host) {
     return model_value(name);
 }
 
-core_str_t model_local(core_str_t name) { return model_hosts_line(name) >= 0 ? nothing() : model_value(name); }
+core_str_t secrets_model_local(core_str_t name) { return model_hosts_line(name) >= 0 ? nothing() : model_value(name); }
 
 static bool printable(core_str_t text) {
     for (size_t index = 0; index < text.len; index++) {
@@ -153,18 +153,7 @@ static size_t model_free_slot(void) {
     return SECRETS_TAKEN;
 }
 
-secrets_rc model_take(core_str_t name, core_str_t host, core_str_t value) {
-    secrets_rc result = model_take_check(name, host, value);
-    size_t position = model_slot_of(name, host);
-    model_slot *slot;
-    if (result != SECRETS_OK) {
-        return result;
-    }
-    position = position == SECRETS_TAKEN ? model_free_slot() : position;
-    if (position == SECRETS_TAKEN) {
-        return SECRETS_E_FULL;
-    }
-    slot = &model_slots[position];
+static void model_fill(model_slot *slot, core_str_t name, core_str_t host, core_str_t value) {
     memcpy(slot->name, name.ptr, name.len);
     memcpy(slot->host, host.ptr, host.len);
     memcpy(slot->value, value.ptr, value.len);
@@ -172,6 +161,19 @@ secrets_rc model_take(core_str_t name, core_str_t host, core_str_t value) {
     slot->host_len = host.len;
     slot->value_len = value.len;
     slot->used = true;
+}
+
+secrets_rc secrets_model_take(core_str_t name, core_str_t host, core_str_t value) {
+    secrets_rc result = model_take_check(name, host, value);
+    size_t position = model_slot_of(name, host);
+    if (result != SECRETS_OK) {
+        return result;
+    }
+    position = position == SECRETS_TAKEN ? model_free_slot() : position;
+    if (position == SECRETS_TAKEN) {
+        return SECRETS_E_FULL;
+    }
+    model_fill(&model_slots[position], name, host, value);
     return SECRETS_OK;
 }
 
@@ -262,9 +264,9 @@ void model_check_passages(void) {
         if (!model_is_passage(model.lines[index].key)) {
             continue;
         }
-        fuzz_require(!passes_to(model.lines[index].value, piece_at(model.lines[index].value, 0)));
+        secrets_fuzz_require(!passes_to(model.lines[index].value, piece_at(model.lines[index].value, 0)));
         for (size_t later = index + 1u; later < model.count; later++) {
-            fuzz_require(!model_is_passage(model.lines[later].key) || apart(model.lines[index].value, model.lines[later].value));
+            secrets_fuzz_require(!model_is_passage(model.lines[later].key) || apart(model.lines[index].value, model.lines[later].value));
         }
     }
 }

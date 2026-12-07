@@ -21,10 +21,13 @@ static bool is_input(const evplan_kind *row, const evstep_input *input) {
     return (row->flags & EVPLAN_ROUTED_IN) != 0 || input->head.kind == EV_KIND_STEP_REFUSED;
 }
 
-static uint64_t input_bytes(const evstep_input *input) {
-    rawfile_type type = input->origin == NULL ? RAWFILE_EVENT : RAWFILE_RECEIVED;
-    return rawfile_event_bytes(type, input->head.len);
-}
+typedef struct run_call {
+    const evstep_engine *engine;
+    const evstep_input *input;
+    evstep_area *area;
+    evstep_result *result;
+    bool by_reference;
+} run_call;
 
 uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, bool routed) {
     uint32_t step_bytes = evplan_step_bytes(plan, system);
@@ -33,8 +36,10 @@ uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, 
     return step_bytes - bound < EV_STEP_REFUSAL_BYTES ? step_bytes : (uint32_t)bound + EV_STEP_REFUSAL_BYTES;
 }
 
-static evstep_rc run_checks(const evstep_engine *engine, const evstep_input *input, const evstep_area *area,
-                            uint32_t *reservation) {
+static evstep_rc run_checks(const run_call *call, uint32_t *reservation) {
+    const evstep_engine *engine = call->engine;
+    const evstep_input *input = call->input;
+    const evstep_area *area = call->area;
     const evplan_kind *row;
     if (!arguments_hold(engine, input, area)) return EVSTEP_ARG;
     *reservation = evstep_reservation(engine->plan, input->system, input->head.kind, input->origin != NULL);
@@ -42,7 +47,9 @@ static evstep_rc run_checks(const evstep_engine *engine, const evstep_input *inp
     row = evplan_kind_of(engine->plan, input->system, input->head.kind);
     if (row == NULL || !is_input(row, input)) return EVSTEP_NOT_INPUT;
     if (!evstep_valid(row->entry, input->payload, input->head.len, input->stored)) return EVSTEP_INVALID;
-    if (input_bytes(input) + EV_STEP_REFUSAL_BYTES > *reservation) return EVSTEP_NO_ROOM;
+    if ((uint64_t)evstep_running_bytes(input, call->by_reference) + EV_STEP_REFUSAL_BYTES > *reservation) {
+        return EVSTEP_NO_ROOM;
+    }
     if (engine->check_states && !evstep_area_clear(area)) return EVSTEP_ARG;
     return EVSTEP_DONE;
 }
@@ -86,27 +93,51 @@ static bool start_input(evstep_work *work, const evstep_input *input) {
     work->input_seq = input->head.seq;
     work->time_us = input->head.time_us;
     size = evstep_put_input(work, input);
+    work->running = input->origin == NULL ? 0 : size;
     work->end = work->start + size;
     work->next_seq = input->head.seq + 1u;
     work->records = 1;
     return size != 0;
 }
 
-evstep_rc evstep_run(const evstep_engine *engine, const evstep_input *input, evstep_area *area,
-                     evstep_result *result) {
+static void end_step(evstep_work *work, const evstep_input *input) {
+    if (work->fault.reason == EV_REFUSED_NONE && work->running > 0 && !evstep_running_holds(work)) {
+        evstep_refuse(work, EV_REFUSED_SEAL_BROKEN, EV_NO_KIND);
+    }
+    if (work->fault.reason != EV_REFUSED_NONE) {
+        evstep_refusal_record(work, input);
+        return;
+    }
+    if (work->by_reference && work->running > 0) evstep_compact(work, input);
+}
+
+static evstep_rc run_step(const run_call *call) {
     evstep_work work;
     evstep_rc checked;
     uint32_t reservation = 0;
-    if (engine == NULL || input == NULL || area == NULL || result == NULL) return EVSTEP_ARG;
-    checked = run_checks(engine, input, area, &reservation);
+    if (call->engine == NULL || call->input == NULL || call->area == NULL || call->result == NULL) return EVSTEP_ARG;
+    checked = run_checks(call, &reservation);
     if (checked != EVSTEP_DONE) return checked;
-    evstep_begin(&work, engine, area, input->system);
+    evstep_begin(&work, call->engine, call->area, call->input->system);
+    work.by_reference = call->by_reference;
     evstep_limit(&work, reservation);
-    evstep_guard_open(&work, area->used, NULL, 0);
-    if (!start_input(&work, input)) return EVSTEP_ARG;
+    evstep_guard_open(&work, call->area->used, NULL, 0);
+    if (!start_input(&work, call->input)) return EVSTEP_ARG;
     evstep_process(&work);
-    if (work.fault.reason != EV_REFUSED_NONE) evstep_refusal_record(&work, input);
-    area->used = work.end;
-    evstep_result_of(&work, result);
+    end_step(&work, call->input);
+    call->area->used = work.end;
+    evstep_result_of(&work, call->result);
     return work.fault.reason == EV_REFUSED_NONE ? EVSTEP_DONE : EVSTEP_REFUSED;
+}
+
+evstep_rc evstep_run(const evstep_engine *engine, const evstep_input *input, evstep_area *area,
+                     evstep_result *result) {
+    run_call call = {.engine = engine, .input = input, .area = area, .result = result, .by_reference = false};
+    return run_step(&call);
+}
+
+evstep_rc evstep_run_by_reference(const evstep_engine *engine, const evstep_input *input, evstep_area *area,
+                                  evstep_result *result) {
+    run_call call = {.engine = engine, .input = input, .area = area, .result = result, .by_reference = true};
+    return run_step(&call);
 }

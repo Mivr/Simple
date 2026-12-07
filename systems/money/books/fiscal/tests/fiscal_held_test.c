@@ -14,7 +14,7 @@ static bool open_books(void) {
     bench_spec door_spec = {"door-1", "XD000201", BOOKS_REGISTER_DOOR, BOOKS_MIRROR_NONE, bench_month("2026-02")};
     books_fiscal_device_set bar = bench_device(&bar_spec);
     books_fiscal_device_set door = bench_device(&door_spec);
-    if (!bench_open_direct()) return false;
+    if (!fiscal_bench_open_direct()) return false;
     return bench_add_device(&bar) && bench_add_device(&door);
 }
 
@@ -27,16 +27,16 @@ static bool put(uint8_t source, uint16_t currency) {
 
 static size_t held_of(uint8_t device, uint8_t kind, const books_fiscal_report_set **held, size_t cap) {
     fiscal_key key = {.month_day = november(), .device = device, .kind = kind};
-    return fiscal_reports_held(bench_book(), &key, held, cap);
+    return fiscal_reports_held(fiscal_bench_book(), &key, held, cap);
 }
 
 static void t_a_device_label_is_its_label_bytes(ctest_t *test) {
     core_str_t label;
     CHECK(test, open_books());
-    label = fiscal_device_label(bench_book(), BAR);
+    label = fiscal_device_label(fiscal_bench_book(), BAR);
     CHECK_EQ_MEM(test, label.ptr, label.len, "bar-1", 5);
-    CHECK_EQ_U64(test, fiscal_device_label(bench_book(), DOOR).len, 6);
-    CHECK(test, fiscal_device_label(bench_book(), MISSING).ptr == NULL);
+    CHECK_EQ_U64(test, fiscal_device_label(fiscal_bench_book(), DOOR).len, 6);
+    CHECK(test, fiscal_device_label(fiscal_bench_book(), MISSING).ptr == NULL);
     CHECK(test, fiscal_device_label(NULL, BAR).ptr == NULL);
 }
 
@@ -82,7 +82,7 @@ static void t_reports_held_keep_to_the_kind_device_and_cap(ctest_t *test) {
     CHECK_EQ_U64(test, held_of(DOOR, BOOKS_REPORT_PAYMENTS, held, 1), 1);
     CHECK(test, held[0] != NULL && held[0]->source == BOOKS_REPORT_PRINTED);
     CHECK_EQ_U64(test, held_of(DOOR, BOOKS_REPORT_PAYMENTS, held, 0), 0);
-    CHECK_EQ_U64(test, fiscal_reports_held(bench_book(), NULL, held, HELD_CAP), 0);
+    CHECK_EQ_U64(test, fiscal_reports_held(fiscal_bench_book(), NULL, held, HELD_CAP), 0);
     CHECK_EQ_U64(test, fiscal_reports_held(NULL, &(fiscal_key){.device = BAR}, held, HELD_CAP), 0);
 }
 

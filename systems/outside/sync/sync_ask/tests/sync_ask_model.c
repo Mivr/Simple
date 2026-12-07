@@ -40,7 +40,7 @@ const model_piece model_values[] = {
 
 const size_t model_value_count = sizeof model_values / sizeof model_values[0];
 
-void model_json(const model_call *call, char *json, size_t capacity) {
+void sync_ask_model_json(const model_call *call, char *json, size_t capacity) {
     size_t length = 0;
     snprintf(json, capacity, "{");
     for (uint8_t index = 0; index < call->count; index++) {

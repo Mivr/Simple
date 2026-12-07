@@ -109,11 +109,24 @@ static void model_reject(model_output *out, const notify_raise *raise, uint8_t r
     model_push(out, NOTIFY_REJECTED, &rejected, sizeof rejected);
 }
 
-void model_clear(model_list *list) {
+void alerts_model_clear(model_list *list) {
     memset(list, 0, sizeof *list);
 }
 
-void model_raise(const model_list *list, const model_raise_in *input, model_output *out) {
+static bool model_raise_allowed(const model_list *list, const model_raise_in *input, model_output *out) {
+    const notify_raise *raise = input->raise;
+    if (!model_fields_ok(raise, input->title, input->title_bytes)) {
+        model_reject(out, raise, NOTIFY_REJECT_BAD_FIELD);
+        return false;
+    }
+    if (model_find(list, raise->kind, raise->subject) == NULL && list->count >= NOTIFY_CAP) {
+        model_reject(out, raise, NOTIFY_REJECT_LIST_FULL);
+        return false;
+    }
+    return true;
+}
+
+void alerts_model_raise(const model_list *list, const model_raise_in *input, model_output *out) {
     const notify_raise *raise = input->raise;
     const model_entry *existing;
     notify_opened opened = {.kind = raise->kind, .title_bytes = (uint16_t)input->title_bytes, .night = raise->night,
@@ -121,15 +134,8 @@ void model_raise(const model_list *list, const model_raise_in *input, model_outp
     out->count = 0;
     if (raise->kind < NOTIFY_KIND_FIRST || raise->kind > NOTIFY_KIND_LAST) return;
     memcpy(opened.subject, raise->subject, sizeof opened.subject);
-    if (!model_fields_ok(raise, input->title, input->title_bytes)) {
-        model_reject(out, raise, NOTIFY_REJECT_BAD_FIELD);
-        return;
-    }
+    if (!model_raise_allowed(list, input, out)) return;
     existing = model_find(list, raise->kind, raise->subject);
-    if (existing == NULL && list->count >= NOTIFY_CAP) {
-        model_reject(out, raise, NOTIFY_REJECT_LIST_FULL);
-        return;
-    }
     if (existing != NULL) {
         opened.title_bytes = existing->title_bytes;
         opened.night = existing->night;
@@ -163,7 +169,7 @@ static void model_answer(model_output *out, const model_mark_in *input, uint8_t 
     model_push(out, NOTIFY_ANSWERED, &answered, sizeof answered);
 }
 
-void model_mark(const model_list *list, const model_mark_in *input, model_output *out) {
+void alerts_model_mark(const model_list *list, const model_mark_in *input, model_output *out) {
     uint8_t problem = model_mark_problem(list, input);
     notify_done done = {.notification = input->mark->notification, .person = input->mark->call.ticket.person,
                         .note_bytes = (uint16_t)input->note_bytes};
@@ -246,7 +252,7 @@ static void model_fold_done(model_list *list, const model_record *record, int64_
     model_keep_note(list, entry, record);
 }
 
-void model_fold(model_list *list, const model_record *record, int64_t time_us) {
+void alerts_model_fold(model_list *list, const model_record *record, int64_t time_us) {
     if (record->kind == NOTIFY_OPENED) model_fold_opened(list, record, time_us);
     if (record->kind == NOTIFY_DONE) model_fold_done(list, record, time_us);
     if (record->kind == NOTIFY_REJECTED) model_bump(&list->rejected);
@@ -274,7 +280,7 @@ static bool model_same_entry(const model_entry *entry, const alerts_list *actual
     return model_same_text(alerts_note(actual, notification), entry->note, entry->note_bytes);
 }
 
-bool model_same(const model_list *list, const alerts_list *actual) {
+bool alerts_model_same(const model_list *list, const alerts_list *actual) {
     if (list->count != actual->n_records || list->open != actual->n_open || list->rejected != actual->n_rejected) return false;
     if (list->refused != actual->n_refused || list->ignored != actual->n_ignored || list->note_used != actual->note_used) {
         return false;

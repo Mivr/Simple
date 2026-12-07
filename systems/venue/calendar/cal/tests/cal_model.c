@@ -86,7 +86,7 @@ static bool utf8_ok(const unsigned char *bytes, size_t count) {
     return true;
 }
 
-bool model_text_ok(const unsigned char *bytes, size_t count) {
+bool cal_model_text_ok(const unsigned char *bytes, size_t count) {
     size_t first = 0;
     while (first < count && bytes[first] != 0) first++;
     return all_zero(bytes + first, count - first) && utf8_ok(bytes, first);
@@ -162,7 +162,7 @@ static void decide_text(const venue_calendar_calendar *state, const model_input 
     int slot;
     memcpy(&head, input->fixed, sizeof head);
     shaped = head.text_bytes <= TEXT && input->tail_bytes == head.text_bytes;
-    if (!shaped || !model_text_ok(input->tail, input->tail_bytes)) {
+    if (!shaped || !cal_model_text_ok(input->tail, input->tail_bytes)) {
         reject(result, head.event_id, CALENDAR_REJECTED_BAD_TEXT);
         return;
     }
@@ -194,8 +194,8 @@ static uint8_t brand_problem(const calendar_put_brand *head, const model_input *
                   input->tail_bytes == (uint32_t)head->name_bytes + head->url_bytes;
     if (head->brand < 1 || head->brand > 8) return CALENDAR_REJECTED_BAD_BRAND;
     if (!all_zero(head->reserved, sizeof head->reserved) || !shaped) return CALENDAR_REJECTED_BAD_TEXT;
-    if (!model_text_ok(input->tail, head->name_bytes)) return CALENDAR_REJECTED_BAD_TEXT;
-    if (!model_text_ok(input->tail + head->name_bytes, head->url_bytes)) return CALENDAR_REJECTED_BAD_TEXT;
+    if (!cal_model_text_ok(input->tail, head->name_bytes)) return CALENDAR_REJECTED_BAD_TEXT;
+    if (!cal_model_text_ok(input->tail + head->name_bytes, head->url_bytes)) return CALENDAR_REJECTED_BAD_TEXT;
     return 0;
 }
 
@@ -238,7 +238,7 @@ static void decide_series(const venue_calendar_calendar *state, const model_inpu
     slot = series_index(state, head.series_id);
     if (memcmp(head.series_id, nothing, ID_BYTES) == 0) {
         reject(result, head.series_id, CALENDAR_REJECTED_BAD_SERIES);
-    } else if (head.name_bytes > TEXT || input->tail_bytes != head.name_bytes || !model_text_ok(input->tail, input->tail_bytes)) {
+    } else if (head.name_bytes > TEXT || input->tail_bytes != head.name_bytes || !cal_model_text_ok(input->tail, input->tail_bytes)) {
         reject(result, head.series_id, CALENDAR_REJECTED_BAD_TEXT);
     } else if (slot < 0 && state->n_series >= VENUE_CALENDAR_SERIES_CAP) {
         reject(result, head.series_id, CALENDAR_REJECTED_FULL);

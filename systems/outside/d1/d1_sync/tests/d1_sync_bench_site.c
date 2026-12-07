@@ -37,10 +37,10 @@ static void changed_page(const scene_call *call, d1_ended *ended) {
         key_ms = scene_world()->row_ms[tag];
         key_tag = tag;
         done.rows++;
-        (void)bench_mirror((uint8_t)tag, key_ms / 1000, BENCH_PARTY);
+        (void)d1_sync_bench_mirror((uint8_t)tag, key_ms / 1000, BENCH_PARTY);
     }
     done.last_ms = key_ms;
-    if (done.rows > 0) bench_id((uint8_t)key_tag, done.last_id);
+    if (done.rows > 0) d1_sync_bench_id((uint8_t)key_tag, done.last_id);
     memcpy(ended->done, &done, sizeof done);
 }
 
@@ -52,7 +52,7 @@ static void all_page(const scene_call *call, d1_ended *ended) {
     start = (uint32_t)arg.page * D1_SYNC_RESV_PAGE;
     rows = rows > start ? rows - start : 0u;
     done = bench_page_done(D1_DONE_ROWS, (uint16_t)(rows < D1_SYNC_RESV_PAGE ? rows : D1_SYNC_RESV_PAGE), 1);
-    bench_id((uint8_t)(start + done.rows), done.last_row);
+    d1_sync_bench_id((uint8_t)(start + done.rows), done.last_row);
     memcpy(ended->done, &done, sizeof done);
 }
 
@@ -108,7 +108,7 @@ void scene_site_answer(const scene_call *call, d1_ended *ended) {
     if (call->operation == D1_OP_CHECK || call->operation == D1_OP_PUSH) change_call(call, ended);
 }
 
-void scene_settle(const scene_call *call, const d1_ended *ended) {
+void d1_sync_scene_settle(const scene_call *call, const d1_ended *ended) {
     reservations_outcome outcome;
     d1_done_change done;
     memcpy(&done, ended->done, sizeof done);

@@ -9,7 +9,7 @@ static char title[FEEDBACK_TITLE_MAX + 2];
 static char body[FEEDBACK_BODY_MAX + 2];
 
 static bool start(void) {
-    return bench_open() && bench_seed_request(BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Lamps", "Dim.") == 1;
+    return requests_bench_open() && bench_seed_request(BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Lamps", "Dim.") == 1;
 }
 
 static bool open_refused(uint32_t person, uint8_t kind, const char *text, uint8_t reason) {
@@ -31,22 +31,22 @@ static void t_open_emits_opened_with_the_next_id(ctest_t *test) {
     CHECK_EQ_MEM(test, bench_payload(0) + sizeof opened, FEEDBACK_TITLE_MAX, title, FEEDBACK_TITLE_MAX);
     CHECK_EQ_MEM(test, bench_payload(0) + sizeof opened + FEEDBACK_TITLE_MAX, FEEDBACK_BODY_MAX, body, FEEDBACK_BODY_MAX);
     CHECK(test, bench_changed_as(FEEDBACK_TOOL_REQUEST_FEATURE, 2));
-    CHECK_EQ_U64(test, bench_book()->n_requests, 2);
+    CHECK_EQ_U64(test, requests_bench_book()->n_requests, 2);
 }
 
 static void t_title_and_body_in_one_request(ctest_t *test) {
     const requests_entry *entry;
-    CHECK(test, bench_open());
+    CHECK(test, requests_bench_open());
     CHECK_EQ_I64(test, bench_open_request(BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Warmer lamps", "Dim them at night.\nPlease."),
                  EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 2);
-    entry = requests_get(bench_book(), 1);
+    CHECK_EQ_U64(test, requests_bench_outputs(), 2);
+    entry = requests_get(requests_bench_book(), 1);
     CHECK(test, entry != NULL);
     CHECK_EQ_U64(test, entry->author, BENCH_MIRA);
     CHECK_EQ_U64(test, entry->status, FEEDBACK_STATUS_NEW);
-    CHECK(test, bench_text_is(requests_title(bench_book(), 1), "Warmer lamps"));
-    CHECK(test, bench_text_is(requests_body(bench_book(), 1), "Dim them at night.\nPlease."));
-    CHECK(test, requests_title_complete(bench_book(), 1) && requests_body_complete(bench_book(), 1));
+    CHECK(test, requests_bench_text_is(requests_title(requests_bench_book(), 1), "Warmer lamps"));
+    CHECK(test, requests_bench_text_is(requests_body(requests_bench_book(), 1), "Dim them at night.\nPlease."));
+    CHECK(test, requests_title_complete(requests_bench_book(), 1) && requests_body_complete(requests_bench_book(), 1));
 }
 
 static void t_open_malformed(ctest_t *test) {
@@ -57,8 +57,8 @@ static void t_open_malformed(ctest_t *test) {
     CHECK(test, open_refused(BENCH_TEO, FEEDBACK_KIND_BUG, "Door", FEEDBACK_REJECT_MALFORMED));
     bench_set_time(INT64_MIN);
     CHECK(test, open_refused(BENCH_TEO, FEEDBACK_KIND_BUG, "Door", FEEDBACK_REJECT_MALFORMED));
-    CHECK_EQ_U64(test, bench_book()->n_requests, 1);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 3);
+    CHECK_EQ_U64(test, requests_bench_book()->n_requests, 1);
+    CHECK_EQ_U64(test, requests_bench_book()->n_rejected, 3);
 }
 
 static void t_open_nobody(ctest_t *test) {
@@ -80,7 +80,7 @@ static void t_open_bad_length(ctest_t *test) {
     CHECK(test, open_refused(BENCH_TEO, FEEDBACK_KIND_FEATURE, title, FEEDBACK_REJECT_BAD_LENGTH));
     title[FEEDBACK_TITLE_MAX] = '\0';
     CHECK_EQ_I64(test, bench_open_request(BENCH_TEO, FEEDBACK_KIND_FEATURE, "Door", body), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_kind(0), FEEDBACK_REJECTED);
+    CHECK_EQ_U64(test, requests_bench_kind(0), FEEDBACK_REJECTED);
     body[FEEDBACK_BODY_MAX] = '\0';
     CHECK_EQ_I64(test, bench_open_request(BENCH_TEO, FEEDBACK_KIND_FEATURE, title, body), EVTEST_OK);
     CHECK(test, bench_only_kind(FEEDBACK_OPENED));
@@ -88,7 +88,7 @@ static void t_open_bad_length(ctest_t *test) {
 
 static void t_open_full(ctest_t *test) {
     CHECK(test, start());
-    memcpy(bench_image(), bench_book(), sizeof *bench_book());
+    memcpy(bench_image(), requests_bench_book(), sizeof *requests_bench_book());
     bench_image()->n_requests = FEEDBACK_CAP;
     CHECK(test, bench_preset_image());
     CHECK(test, open_refused(BENCH_TEO, FEEDBACK_KIND_FEATURE, "Door", FEEDBACK_REJECT_FULL));
@@ -96,7 +96,7 @@ static void t_open_full(ctest_t *test) {
 
 static void t_open_checks_run_in_the_listed_order(ctest_t *test) {
     CHECK(test, start());
-    memcpy(bench_image(), bench_book(), sizeof *bench_book());
+    memcpy(bench_image(), requests_bench_book(), sizeof *requests_bench_book());
     bench_image()->n_requests = FEEDBACK_CAP;
     CHECK(test, bench_preset_image());
     bench_set_time(0);
@@ -125,7 +125,7 @@ static void t_open_bad_text(ctest_t *test) {
     CHECK(test, open_text_refused("overlong \xc0\xaf", "", FEEDBACK_FIELD_TITLE));
     CHECK_EQ_I64(test, bench_open_request(BENCH_TEO, FEEDBACK_KIND_BUG, "\xd0\x9d\xd0\xb5", "a\tb\nc"), EVTEST_OK);
     CHECK(test, bench_only_kind(FEEDBACK_OPENED));
-    CHECK(test, bench_text_is(requests_body(bench_book(), 2), "a\tb\nc"));
+    CHECK(test, requests_bench_text_is(requests_body(requests_bench_book(), 2), "a\tb\nc"));
 }
 
 CTEST_SUITE("requests_open",

@@ -6,9 +6,9 @@
 static rules_plan plan;
 
 static bool fee_world(int64_t cents) {
-    world_reset();
-    if (world_account("bank-a", BOOKS_ACCOUNT_BANK, WORLD_EUR) != 1) return false;
-    return world_line(1, "2026-11-16", cents, WORLD_KIND_FEE) == 1;
+    rules_world_reset();
+    if (rules_world_account("bank-a", BOOKS_ACCOUNT_BANK, WORLD_EUR) != 1) return false;
+    return rules_world_line(1, "2026-11-16", cents, WORLD_KIND_FEE) == 1;
 }
 
 static void line_and_reason(uint8_t reason) {
@@ -89,9 +89,9 @@ static void t_a_given_reason_takes_the_sign_of_its_reason(ctest_t *test) {
 }
 
 static void t_invoices_and_cash_sign_a_given_amount_their_way(ctest_t *test) {
-    world_reset();
-    CHECK_EQ_U64(test, world_cash("2026-11-20", -3000, LEDGER_SHARED_KIND_EXPENSE, LEDGER_SHARED_CATEGORY_SUPPLIES), 1);
-    CHECK_EQ_U64(test, world_invoice(1000, INVOICES_KIND_CREDIT_NOTE, "CN-1", NULL), 1);
+    rules_world_reset();
+    CHECK_EQ_U64(test, rules_world_cash("2026-11-20", -3000, LEDGER_SHARED_KIND_EXPENSE, LEDGER_SHARED_CATEGORY_SUPPLIES), 1);
+    CHECK_EQ_U64(test, rules_world_invoice(1000, INVOICES_KIND_CREDIT_NOTE, "CN-1", NULL), 1);
     CHECK_EQ_U64(test, world_request(700, "BG95EXMP12341012345678", "2026-11-10"), 1);
     rules_plan_clear(&plan);
     CHECK(test, rules_plan_add(&plan, BOOKS_MEMBER_CASH, 1));
@@ -110,12 +110,12 @@ static void t_invoices_and_cash_sign_a_given_amount_their_way(ctest_t *test) {
 
 static void t_a_request_with_invoices_is_carried_by_its_invoices(ctest_t *test) {
     static const char iban[] = "BG95EXMP12341012345678";
-    world_reset();
-    CHECK_EQ_U64(test, world_account("bank-a", BOOKS_ACCOUNT_BANK, WORLD_EUR), 1);
-    CHECK_EQ_U64(test, world_line(1, "2026-11-18", -2500, WORLD_KIND_TRANSFER_OUT), 1);
+    rules_world_reset();
+    CHECK_EQ_U64(test, rules_world_account("bank-a", BOOKS_ACCOUNT_BANK, WORLD_EUR), 1);
+    CHECK_EQ_U64(test, rules_world_line(1, "2026-11-18", -2500, WORLD_KIND_TRANSFER_OUT), 1);
     CHECK(test, world_line_texts(1, "Crew", "Advance", iban));
     CHECK_EQ_U64(test, world_request(2500, iban, "2026-11-10"), 1);
-    CHECK_EQ_U64(test, world_invoice(2500, INVOICES_KIND_INVOICE, "C-1", NULL), 1);
+    CHECK_EQ_U64(test, rules_world_invoice(2500, INVOICES_KIND_INVOICE, "C-1", NULL), 1);
     CHECK(test, world_link_request(1, 1));
     CHECK_EQ_STR(test, world_plan(1, BOOKS_FROM_BANK), "line 1 -2500, invoice 1 2500, request 1 0");
     CHECK_EQ_U64(test, world_commit(1, BOOKS_FROM_BANK), 1);
@@ -125,7 +125,7 @@ static void t_a_request_with_invoices_is_carried_by_its_invoices(ctest_t *test) 
 static void t_an_unbalanced_plan_shows_its_difference(ctest_t *test) {
     int64_t money = 0, explained = 0;
     CHECK(test, fee_world(-1000));
-    CHECK_EQ_U64(test, world_invoice(400, INVOICES_KIND_INVOICE, "U-1", NULL), 1);
+    CHECK_EQ_U64(test, rules_world_invoice(400, INVOICES_KIND_INVOICE, "U-1", NULL), 1);
     rules_plan_clear(&plan);
     CHECK(test, rules_plan_add(&plan, BOOKS_MEMBER_LINE, 1));
     CHECK(test, rules_plan_add(&plan, BOOKS_MEMBER_INVOICE, 1));

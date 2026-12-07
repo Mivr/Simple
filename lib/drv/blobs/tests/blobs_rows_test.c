@@ -20,7 +20,7 @@ static bool init_with(blobs_kinds first, blobs_kinds second) {
     fx_kinds[0] = first;
     fx_kinds[1] = second;
     fx_kind_count = 2;
-    config = fx_config();
+    config = blobs_fx_config();
     return blobs_init(&fx_store, &config);
 }
 

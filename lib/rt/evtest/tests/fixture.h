@@ -91,9 +91,9 @@ typedef struct fixture_clock_state {
     uint64_t starts;
 } fixture_clock_state;
 
-extern const ev_entry counts_add_entry;
-extern const ev_entry counts_added_entry;
-extern const ev_entry counts_refused_entry;
+extern const ev_entry evtest_counts_add_entry;
+extern const ev_entry evtest_counts_added_entry;
+extern const ev_entry evtest_counts_refused_entry;
 extern const ev_entry counts_note_entry;
 extern const ev_entry counts_poke_entry;
 extern const ev_entry fixture_signal_entry;
@@ -118,7 +118,7 @@ evtest_config fixture_config(const char *module);
 evtest_rc fixture_deliver_add(evtest *bench, uint32_t counter, int32_t amount);
 evtest_rc fixture_fold_added(evtest *bench, uint32_t counter, int64_t total);
 evtest_rc fixture_deliver_poke(evtest *bench, uint16_t act, uint16_t arg);
-bool fixture_open(evtest *bench, const char *module);
+bool evtest_fixture_open(evtest *bench, const char *module);
 const counts_totals *fixture_state(const evtest *bench);
 bool fixture_area_zero_from(const evtest *bench, uint32_t offset);
 

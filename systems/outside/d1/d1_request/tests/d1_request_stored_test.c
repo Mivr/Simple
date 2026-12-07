@@ -9,13 +9,13 @@ static const int64_t at_us = 1796497200000000;
 
 static const direct_setup full = {.scratch_bytes = sizeof(d1_request_scratch)};
 
-static bool go_refused(const outcall_go *outgoing) { return direct_go(outgoing, &full) && direct_refused(); }
+static bool go_refused(const outcall_go *outgoing) { return d1_request_direct_go(outgoing, &full) && direct_refused(); }
 
-static bool go_sent(const outcall_go *outgoing, bench_sent *sent) { return direct_go(outgoing, &full) && direct_sent(sent); }
+static bool go_sent(const outcall_go *outgoing, bench_sent *sent) { return d1_request_direct_go(outgoing, &full) && d1_request_direct_sent(sent); }
 
 static uint32_t stored(uint8_t kind, uint8_t fields, const core_str_t texts[BENCH_TEXT_FIELDS], int64_t time_us) {
     reservations_requested request = fx_request(kind, fx_resv_a, fields);
-    direct_open();
+    d1_request_direct_open();
     direct_mirror(fx_resv_a, RESERVATIONS_STATUS_ACTIVE);
     request.change = CHANGE;
     request.party = 2;
@@ -29,7 +29,7 @@ static outcall_go changed_go(int64_t from_ms) {
     d1_arg_changed arg;
     memset(&arg, 0, sizeof arg);
     arg.from_ms = from_ms;
-    return bench_go_of(D1_OP_RESV_CHANGED, &arg);
+    return d1_request_bench_go_of(D1_OP_RESV_CHANGED, &arg);
 }
 
 static void t_a_changed_key_outside_the_years_builds_nothing(ctest_t *test) {
@@ -37,7 +37,7 @@ static void t_a_changed_key_outside_the_years_builds_nothing(ctest_t *test) {
     const int64_t before[3] = {INT64_MIN, -1, 0};
     outcall_go outgoing;
     static bench_sent sent;
-    direct_open();
+    d1_request_direct_open();
     for (size_t place = 0; place < 3; place++) {
         outgoing = changed_go(extremes[place]);
         CHECK(test, go_refused(&outgoing));
@@ -61,7 +61,7 @@ static void t_a_stored_arrival_above_1799_builds_nothing(ctest_t *test) {
         CHECK(test, stored(kinds[place], fields[place], NULL, at_us) == CHANGE);
         outgoing = direct_change_go(D1_OP_PUSH, CHANGE);
         CHECK(test, go_sent(&outgoing, &sent) && fx_contains(sent.body.ptr, sent.body.len, "\"29:59\""));
-        direct_open();
+        d1_request_direct_open();
         request.change = CHANGE;
         request.arrival_min = UINT16_MAX;
         CHECK(test, direct_request(&request, NULL, at_us));
@@ -119,14 +119,15 @@ static void t_invalid_utf8_in_a_stored_text_builds_nothing(ctest_t *test) {
         texts[field] = bad;
         CHECK(test, stored(RESERVATIONS_KIND_BOOK, RESERVATIONS_CHANGE_FIELDS_ALL, texts, at_us) == CHANGE);
         outgoing = direct_change_go(D1_OP_PUSH, CHANGE);
-        CHECK(test, field == RESERVATIONS_FIELD_REASON - 1 ? direct_go(&outgoing, &full) && direct_outputs() == 1 : go_refused(&outgoing));
+        CHECK(test, field == RESERVATIONS_FIELD_REASON - 1 ? d1_request_direct_go(&outgoing, &full) && d1_request_direct_outputs() == 1
+                : go_refused(&outgoing));
     }
 }
 
 static void t_invalid_utf8_in_a_stored_table_or_lang_builds_nothing(ctest_t *test) {
     reservations_requested request = fx_request(RESERVATIONS_KIND_BOOK, fx_resv_a, RESERVATIONS_CHANGE_FIELDS_ALL);
     outcall_go outgoing;
-    direct_open();
+    d1_request_direct_open();
     request.change = CHANGE;
     memcpy(request.lang, "\xff\xfe", 2);
     CHECK(test, direct_request(&request, NULL, at_us));
@@ -144,9 +145,9 @@ static void t_a_budget_above_the_maximum_is_capped(ctest_t *test) {
     outcall_go outgoing;
     static bench_sent sent;
     memset(&page, 0, sizeof page);
-    outgoing = bench_go_of(D1_OP_EVENTS, &page);
+    outgoing = d1_request_bench_go_of(D1_OP_EVENTS, &page);
     outgoing.budget_ms = UINT32_MAX;
-    direct_open();
+    d1_request_direct_open();
     CHECK(test, go_sent(&outgoing, &sent));
     CHECK_EQ_U64(test, sent.fixed.budget_ms, OUTCALL_BUDGET_MAX_MS);
     outgoing.budget_ms = OUTCALL_BUDGET_MAX_MS;

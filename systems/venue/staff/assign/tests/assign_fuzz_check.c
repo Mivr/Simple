@@ -21,46 +21,46 @@ fuzz_expect fuzz_model(const shifts_roster *before, const fuzz_record *record) {
 
 static staff_answered_shifts answer_at(uint32_t index) {
     staff_answered_shifts answered;
-    fuzz_require(fuzz_out_kind(index) == STAFF_ANSWERED_SHIFTS);
-    memcpy(&answered, fuzz_out_payload(index), sizeof answered);
+    assign_fuzz_require(assign_fuzz_out_kind(index) == STAFF_ANSWERED_SHIFTS);
+    memcpy(&answered, assign_fuzz_out_payload(index), sizeof answered);
     return answered;
 }
 
 static staff_shift_refusal refusal_at(uint32_t index) {
     staff_shift_refusal refusal;
-    fuzz_require(fuzz_out_kind(index) == STAFF_SHIFTS_REJECTED);
-    memcpy(&refusal, fuzz_out_payload(index), sizeof refusal);
+    assign_fuzz_require(assign_fuzz_out_kind(index) == STAFF_SHIFTS_REJECTED);
+    memcpy(&refusal, assign_fuzz_out_payload(index), sizeof refusal);
     return refusal;
 }
 
 static void check_refusal(const fuzz_expect *expect, uint16_t command) {
     staff_shift_refusal refusal;
     staff_answered_shifts answered;
-    fuzz_require(fuzz_out_count() == 2);
+    assign_fuzz_require(assign_fuzz_out_count() == 2);
     refusal = refusal_at(0);
     answered = answer_at(1);
-    fuzz_require(refusal.command == command && refusal.reason == expect->reason);
-    fuzz_require(answered.outcome == STAFF_OUTCOME_REFUSED && answered.reason == expect->reason);
-    fuzz_require(answered.position == refusal.position && answered.slot == refusal.slot && answered.person == refusal.person);
-    if (!expect->place_free) fuzz_require(refusal.position == expect->position && refusal.slot == expect->slot);
-    if (expect->reason != STAFF_SHIFT_REASON_MALFORMED) fuzz_require(refusal.person == expect->person);
+    assign_fuzz_require(refusal.command == command && refusal.reason == expect->reason);
+    assign_fuzz_require(answered.outcome == STAFF_OUTCOME_REFUSED && answered.reason == expect->reason);
+    assign_fuzz_require(answered.position == refusal.position && answered.slot == refusal.slot && answered.person == refusal.person);
+    if (!expect->place_free) assign_fuzz_require(refusal.position == expect->position && refusal.slot == expect->slot);
+    if (expect->reason != STAFF_SHIFT_REASON_MALFORMED) assign_fuzz_require(refusal.person == expect->person);
 }
 
 static uint32_t check_row(const fuzz_expect *expect, uint32_t index) {
     staff_shift_row row;
     if (!expect->row_emitted) return index;
-    fuzz_require(fuzz_out_kind(index) == STAFF_SHIFTS_ROW_SET);
-    memcpy(&row, fuzz_out_payload(index), sizeof row);
-    fuzz_require(memcmp(&row, &expect->row, sizeof row) == 0);
+    assign_fuzz_require(assign_fuzz_out_kind(index) == STAFF_SHIFTS_ROW_SET);
+    memcpy(&row, assign_fuzz_out_payload(index), sizeof row);
+    assign_fuzz_require(memcmp(&row, &expect->row, sizeof row) == 0);
     return index + 1u;
 }
 
 static uint32_t check_drop(const fuzz_expect *expect, uint32_t index) {
     staff_row_drop drop;
     if (!expect->dropped) return index;
-    fuzz_require(fuzz_out_kind(index) == STAFF_SHIFTS_ROW_DROPPED);
-    memcpy(&drop, fuzz_out_payload(index), sizeof drop);
-    fuzz_require(drop.position == expect->position && drop.slot == expect->slot);
+    assign_fuzz_require(assign_fuzz_out_kind(index) == STAFF_SHIFTS_ROW_DROPPED);
+    memcpy(&drop, assign_fuzz_out_payload(index), sizeof drop);
+    assign_fuzz_require(drop.position == expect->position && drop.slot == expect->slot);
     return index + 1u;
 }
 
@@ -68,42 +68,42 @@ static uint32_t check_note(const fuzz_expect *expect, uint32_t index) {
     staff_note note;
     staff_shift_refusal refusal;
     if (expect->note_emitted) {
-        fuzz_require(fuzz_out_kind(index) == STAFF_SHIFTS_NOTE_SET);
-        memcpy(&note, fuzz_out_payload(index), sizeof note);
-        fuzz_require(note.position == expect->position && note.slot == expect->slot);
+        assign_fuzz_require(assign_fuzz_out_kind(index) == STAFF_SHIFTS_NOTE_SET);
+        memcpy(&note, assign_fuzz_out_payload(index), sizeof note);
+        assign_fuzz_require(note.position == expect->position && note.slot == expect->slot);
         return index + 1u;
     }
     if (expect->note_outcome != STAFF_NOTE_REFUSED) return index;
     refusal = refusal_at(index);
-    fuzz_require(refusal.command == STAFF_SHIFT_COMMAND_PUT_NOTE && refusal.reason == expect->note_reason);
-    fuzz_require(refusal.position == expect->position && refusal.slot == expect->slot);
+    assign_fuzz_require(refusal.command == STAFF_SHIFT_COMMAND_PUT_NOTE && refusal.reason == expect->note_reason);
+    assign_fuzz_require(refusal.position == expect->position && refusal.slot == expect->slot);
     return index + 1u;
 }
 
 static void check_changed(const fuzz_expect *expect) {
     staff_answered_shifts answered;
     uint32_t index = check_note(expect, check_drop(expect, check_row(expect, 0)));
-    fuzz_require(fuzz_out_count() == index + 1u);
+    assign_fuzz_require(assign_fuzz_out_count() == index + 1u);
     answered = answer_at(index);
-    fuzz_require(answered.outcome == expect->outcome && answered.reason == 0);
-    fuzz_require(answered.position == expect->position && answered.slot == expect->slot);
-    fuzz_require(answered.note_outcome == expect->note_outcome && answered.note_reason == expect->note_reason);
+    assign_fuzz_require(answered.outcome == expect->outcome && answered.reason == 0);
+    assign_fuzz_require(answered.position == expect->position && answered.slot == expect->slot);
+    assign_fuzz_require(answered.note_outcome == expect->note_outcome && answered.note_reason == expect->note_reason);
     if (expect->outcome != STAFF_OUTCOME_UNCHANGED || expect->row_emitted == false) {
-        fuzz_require(answered.person == expect->person);
+        assign_fuzz_require(answered.person == expect->person);
     }
 }
 
 static void check_state(const shifts_roster *before, const fuzz_expect *expect, bool folded) {
-    const shifts_roster *after = bench_roster();
+    const shifts_roster *after = assign_bench_roster();
     if (!folded) {
-        fuzz_require(memcmp(before, after, sizeof *before) == 0);
+        assign_fuzz_require(memcmp(before, after, sizeof *before) == 0);
         return;
     }
-    fuzz_require(after->n_unapplied == before->n_unapplied);
+    assign_fuzz_require(after->n_unapplied == before->n_unapplied);
     if (expect->reason != 0 || expect->note_outcome == STAFF_NOTE_REFUSED) {
-        fuzz_require(after->n_rejected == (before->n_rejected < UINT32_MAX ? before->n_rejected + 1u : UINT32_MAX));
+        assign_fuzz_require(after->n_rejected == (before->n_rejected < UINT32_MAX ? before->n_rejected + 1u : UINT32_MAX));
     } else {
-        fuzz_require(after->n_rejected == before->n_rejected);
+        assign_fuzz_require(after->n_rejected == before->n_rejected);
     }
 }
 
@@ -113,7 +113,7 @@ void fuzz_check(const shifts_roster *before, const fuzz_record *record, bool fol
     uint16_t command = keyed ? (record->kind == STAFF_SHIFTS_UNASSIGN ? STAFF_SHIFT_COMMAND_UNASSIGN : STAFF_SHIFT_COMMAND_REMOVE)
                              : (record->kind == STAFF_SHIFTS_ASSIGN ? STAFF_SHIFT_COMMAND_ASSIGN : STAFF_SHIFT_COMMAND_ADD);
     if (!expect.answers) {
-        fuzz_require(fuzz_out_count() == 0);
+        assign_fuzz_require(assign_fuzz_out_count() == 0);
         check_state(before, &expect, folded);
         return;
     }

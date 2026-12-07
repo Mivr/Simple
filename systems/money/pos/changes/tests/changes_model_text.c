@@ -2,13 +2,13 @@
 
 #include "systems/money/pos/changes/tests/changes_model.h"
 
-size_t model_length(const char *text, size_t bytes) {
+size_t changes_model_length(const char *text, size_t bytes) {
     size_t length = 0;
     while (length < bytes && text[length] != 0) length++;
     return length;
 }
 
-bool model_zero(const void *bytes, size_t count) {
+bool changes_model_zero(const void *bytes, size_t count) {
     const unsigned char *cursor = bytes;
     for (size_t index = 0; index < count; index++) {
         if (cursor[index] != 0) return false;
@@ -40,9 +40,9 @@ static size_t sequence_length(const unsigned char *cursor, size_t left) {
 }
 
 bool model_valid_text(const char *text, size_t bytes) {
-    size_t length = model_length(text, bytes);
+    size_t length = changes_model_length(text, bytes);
     size_t position = 0;
-    if (!model_zero(text + length, bytes - length)) return false;
+    if (!changes_model_zero(text + length, bytes - length)) return false;
     while (position < length) {
         size_t step = sequence_length((const unsigned char *)text + position, length - position);
         if (step == 0) return false;
@@ -52,7 +52,7 @@ bool model_valid_text(const char *text, size_t bytes) {
 }
 
 bool model_request_name_ok(const char *name) {
-    size_t length = model_length(name, POS_NAME_BYTES);
+    size_t length = changes_model_length(name, POS_NAME_BYTES);
     if (!model_valid_text(name, POS_NAME_BYTES) || length == 0) return false;
     if (name[0] == 0x20 || name[length - 1u] == 0x20) return false;
     for (size_t index = 0; index < length; index++) {
@@ -78,7 +78,7 @@ static uint32_t folded(uint32_t point) {
 }
 
 bool model_same_name(const char *left, const char *right, size_t bytes) {
-    size_t first = model_length(left, bytes), second = model_length(right, bytes);
+    size_t first = changes_model_length(left, bytes), second = changes_model_length(right, bytes);
     size_t from = 0, until = 0, step_left, step_right;
     while (from < first && until < second) {
         uint32_t one = folded(decode((const unsigned char *)left + from, &step_left));

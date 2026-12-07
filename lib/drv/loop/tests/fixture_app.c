@@ -126,7 +126,7 @@ static void log_step(const void *state, const ev_head *head) {
     record = &step_log[step_log_count++];
     record->system = system;
     for (uint16_t other = 0; other < FIXTURE_SYSTEMS; other++) {
-        uint32_t count = evinbox_count(&fx_host.inboxes[other]);
+        uint32_t count = evinbox_count(&loop_fx_host.inboxes[other]);
         record->waiting[other] = count > UINT8_MAX ? UINT8_MAX : (uint8_t)count;
     }
 }
@@ -322,10 +322,10 @@ static const ev_system lone_system = {
 
 static const ev_system *const fixture_systems[] = {&tock_system, &calm_system, &echo_system, &lone_system};
 
-const ev_application fixture_application = {.name = "loop", .systems = fixture_systems,
+const ev_application loop_fixture_application = {.name = "loop", .systems = fixture_systems,
                                             .system_count = FIXTURE_SYSTEMS};
 
-void fixture_reset_states(void) {
+void loop_fixture_reset_states(void) {
     memset(&fixture_tock, 0, sizeof fixture_tock);
     memset(&fixture_calm, 0, sizeof fixture_calm);
     memset(&fixture_echo, 0, sizeof fixture_echo);

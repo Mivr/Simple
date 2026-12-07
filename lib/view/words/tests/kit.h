@@ -28,7 +28,7 @@ const char *kit_end(void);
 size_t kit_cells_bytes(void);
 const unsigned char *kit_cells(void);
 
-bool kit_same(kit_writer model, kit_writer library, const kit_input *input);
+bool words_kit_same(kit_writer model, kit_writer library, const kit_input *input);
 uint64_t kit_next(uint64_t *state);
 const int64_t *kit_days(size_t *count);
 const int64_t *kit_instants(size_t *count);

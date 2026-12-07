@@ -87,7 +87,7 @@ static void t_a_mime_type_of_255_bytes_is_taken_and_256_refused(ctest_t *test) {
     CHECK(test, ask_bench_sends_file(with_mime(mime), &request, "p", "D1"));
     memset(mime, 'm', 256);
     mime[256] = 0;
-    CHECK(test, ask_bench_refused(INVOICES_ASK_SUBMIT_FILE, with_mime(mime),
+    CHECK(test, invoices_ask_bench_refused(INVOICES_ASK_SUBMIT_FILE, with_mime(mime),
                                   "mime_type: give the MIME type as text, at most 255 bytes."));
 }
 
@@ -130,7 +130,7 @@ static void t_unlink_and_mark_name_their_invoice(ctest_t *test) {
     CHECK(test, opened());
     CHECK(test, ask_bench_sends_unlink("{\"invoice_id\":2}", 2));
     CHECK(test, ask_bench_sends_mark("{\"invoice_id\":3,\"reason\":\"a statement\"}", 3, "a statement"));
-    CHECK(test, ask_bench_refused(INVOICES_ASK_MARK, "{\"invoice_id\":3,\"reason\":\"a\\tb\"}",
+    CHECK(test, invoices_ask_bench_refused(INVOICES_ASK_MARK, "{\"invoice_id\":3,\"reason\":\"a\\tb\"}",
                                   "reason: give 1 to 160 bytes of text without line breaks."));
 }
 
@@ -141,7 +141,7 @@ static void t_a_link_is_to_a_cash_entry_or_elsewhere(ctest_t *test) {
     CHECK(test, ask_bench_sends_link("{\"invoice_id\":1,\"cash_entry_id\":4}", &cash, NULL));
     CHECK(test, ask_bench_sends_link("{\"invoice_id\":2,\"paid_elsewhere\":\"by card at the till\"}", &elsewhere,
                                      "by card at the till"));
-    CHECK(test, ask_bench_refused(INVOICES_ASK_LINK, "{\"invoice_id\":1,\"cash_entry_id\":5}",
+    CHECK(test, invoices_ask_bench_refused(INVOICES_ASK_LINK, "{\"invoice_id\":1,\"cash_entry_id\":5}",
                                   "cash_entry_id: no entry 5 in the cash ledger."));
 }
 

@@ -50,7 +50,7 @@ void model_keep(model_item *item, const model_candidate *found, uint32_t *seen) 
     (*seen)++;
 }
 
-bool model_find(const model_world *world, model_item *item) {
+bool rules_model_find(const model_world *world, model_item *item) {
     item->count = 0;
     if (item->source == BOOKS_FROM_CASH) return model_cash_rules(world, item);
     return model_bank_rules(world, item) || model_document_rules(world, item);
@@ -72,7 +72,7 @@ void model_tally(const model_world *world, const model_range *range, uint32_t *i
     for (uint32_t place = 0; place < count; place++) {
         item.item = refs[place];
         item.source = range->source == BOOKS_FROM_CASH ? BOOKS_FROM_CASH : BOOKS_FROM_BANK;
-        if (model_find(world, &item) && model_certain(&item)) (*certain)++;
+        if (rules_model_find(world, &item) && model_certain(&item)) (*certain)++;
     }
 }
 

@@ -132,7 +132,7 @@ static void t_the_watch_raises_no_unmatched_money_without_an_account(ctest_t *te
     CHECK_EQ_U64(test, tick("2026-12-10"), 0);
     CHECK_EQ_U64(test, tick("2026-12-11"), 1);
     CHECK_EQ_U64(test, raise.kind, BOOKS_NOTIFY_MONTH_OPEN);
-    CHECK(test, world_cash("2026-11-20", LEDGER_SHARED_OUT, 300) == 1);
+    CHECK(test, monthcheck_world_cash("2026-11-20", LEDGER_SHARED_OUT, 300) == 1);
     CHECK_EQ_U64(test, tick("2026-12-12"), 1);
     CHECK_EQ_U64(test, raise.kind, BOOKS_NOTIFY_UNMATCHED);
 }

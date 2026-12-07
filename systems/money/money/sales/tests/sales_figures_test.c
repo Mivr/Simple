@@ -18,7 +18,7 @@ static sales_figures again;
 static money_sales_shared_sales before;
 
 static void copy_published(void) {
-    for (uint32_t index = 0; index < bench_count(); index++) {
+    for (uint32_t index = 0; index < sales_bench_count(); index++) {
         if (!bench_figures_at(index, &figures) || figures.fixed.night < FIRST || figures.fixed.night >= FIRST + COPY_NIGHTS) continue;
         copy[figures.fixed.night - FIRST].held = true;
         copy[figures.fixed.night - FIRST].figures = figures;
@@ -38,13 +38,13 @@ static bool copy_follows_the_part(void) {
 }
 
 static bool step_put(const money_sales_receipt *receipt) {
-    if (bench_put(receipt) != EVTEST_OK) return false;
+    if (sales_bench_put(receipt) != EVTEST_OK) return false;
     copy_published();
     return copy_follows_the_part();
 }
 
 static bool step_mark(int64_t up_to_utc) {
-    if (bench_mark(up_to_utc) != EVTEST_OK) return false;
+    if (sales_bench_mark(up_to_utc) != EVTEST_OK) return false;
     copy_published();
     return copy_follows_the_part();
 }
@@ -70,7 +70,7 @@ static void t_night_figures_follow_each_changed_night(ctest_t *test) {
     money_sales_receipt bar = sale_at(2, BENCH_NIGHT, MONEY_REG_BAR, 5);
     money_sales_receipt open = bench_in_state(3, MONEY_RECEIPT_OPEN);
     copied_night *next = &copy[BENCH_NEXT_NIGHT - FIRST];
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     memset(copy, 0, sizeof copy);
     CHECK_EQ_I64(test, bench_store_totals(BENCH_NEXT_NIGHT, 70000, 28000), EVTEST_OK);
     next->held = sales_night_figures_of(bench_part(), BENCH_NEXT_NIGHT, &next->figures);
@@ -89,9 +89,9 @@ static void t_night_figures_follow_each_changed_night(ctest_t *test) {
 static void t_the_figures_hold_door_hours_then_bar_hours(ctest_t *test) {
     money_sales_receipt door = sale_at(1, BENCH_NIGHT, MONEY_REG_DOOR, 2);
     money_sales_receipt bar = sale_at(2, BENCH_NIGHT, MONEY_REG_BAR, 5);
-    CHECK(test, bench_open());
-    CHECK_EQ_I64(test, bench_put(&door), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_put(&bar), EVTEST_OK);
+    CHECK(test, sales_bench_open());
+    CHECK_EQ_I64(test, sales_bench_put(&door), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_bench_put(&bar), EVTEST_OK);
     CHECK(test, bench_figures_at(1, &figures));
     CHECK_EQ_I64(test, figures.fixed.night, BENCH_NIGHT);
     CHECK_EQ_U64(test, figures.fixed.source, MONEY_SOURCE_RECEIPTS);
@@ -108,25 +108,25 @@ static void t_a_receipt_that_changes_no_figure_publishes_nothing_more(ctest_t *t
     money_sales_receipt sale = bench_sale(1, BENCH_NIGHT);
     money_sales_receipt open = bench_in_state(2, MONEY_RECEIPT_OPEN);
     money_sales_receipt other = sale_at(3, BENCH_NIGHT, MONEY_REG_OTHER, 4);
-    CHECK(test, bench_open());
-    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_put(&open), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(), 1);
-    CHECK_EQ_I64(test, bench_put(&other), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(), 1);
+    CHECK(test, sales_bench_open());
+    CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_bench_put(&open), EVTEST_OK);
+    CHECK_EQ_U64(test, sales_bench_count(), 1);
+    CHECK_EQ_I64(test, sales_bench_put(&other), EVTEST_OK);
+    CHECK_EQ_U64(test, sales_bench_count(), 1);
     open.status = MONEY_RECEIPT_VOID;
-    CHECK_EQ_I64(test, bench_put(&open), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(), 1);
-    CHECK_EQ_U64(test, bench_kind(0), MONEY_SALES_RECEIPT_SET);
+    CHECK_EQ_I64(test, sales_bench_put(&open), EVTEST_OK);
+    CHECK_EQ_U64(test, sales_bench_count(), 1);
+    CHECK_EQ_U64(test, sales_bench_kind(0), MONEY_SALES_RECEIPT_SET);
 }
 
 static void t_a_receipt_moved_between_nights_publishes_both_nights(ctest_t *test) {
     money_sales_receipt sale = bench_sale(1, BENCH_NIGHT);
-    CHECK(test, bench_open());
-    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
+    CHECK(test, sales_bench_open());
+    CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
     sale = bench_sale(1, BENCH_NEXT_NIGHT);
-    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(), 3);
+    CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
+    CHECK_EQ_U64(test, sales_bench_count(), 3);
     CHECK(test, bench_figures_at(1, &figures) && figures.fixed.night == BENCH_NIGHT);
     CHECK(test, bench_figures_follow(1, BENCH_NIGHT));
     CHECK(test, bench_figures_at(2, &figures) && figures.fixed.night == BENCH_NEXT_NIGHT);
@@ -134,7 +134,7 @@ static void t_a_receipt_moved_between_nights_publishes_both_nights(ctest_t *test
 }
 
 static void t_figures_of_a_night_without_a_record_follow_the_mark(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     CHECK(test, sales_night_figures_of(bench_part(), BENCH_NIGHT, &figures));
     CHECK_EQ_I64(test, figures.fixed.night, BENCH_NIGHT);
     CHECK_EQ_U64(test, figures.fixed.source, MONEY_SOURCE_NONE);
@@ -149,7 +149,7 @@ static void t_figures_of_a_night_without_a_record_follow_the_mark(ctest_t *test)
 }
 
 static void t_figures_of_a_night_outside_the_range_are_refused(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     memset(&figures, 0xAB, sizeof figures);
     CHECK(test, !sales_night_figures_of(bench_part(), MONEY_NIGHT_MIN - 1, &figures));
     CHECK_EQ_U64(test, figures.fixed.hours, 0);
@@ -161,7 +161,7 @@ static void t_figures_of_a_night_outside_the_range_are_refused(ctest_t *test) {
 }
 
 static void t_a_totals_night_is_final_whatever_the_mark(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     CHECK_EQ_I64(test, bench_store_totals(BENCH_NIGHT, 5, 6), EVTEST_OK);
     CHECK(test, sales_night_figures_of(bench_part(), BENCH_NIGHT, &figures));
     CHECK_EQ_U64(test, figures.fixed.source, MONEY_SOURCE_TOTALS);
@@ -170,8 +170,8 @@ static void t_a_totals_night_is_final_whatever_the_mark(ctest_t *test) {
 
 static void t_figures_of_one_part_and_night_are_the_same_bytes(ctest_t *test) {
     money_sales_receipt sale = sale_at(1, BENCH_NIGHT, MONEY_REG_DOOR, 7);
-    CHECK(test, bench_open());
-    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
+    CHECK(test, sales_bench_open());
+    CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
     memcpy(&before, bench_part(), sizeof before);
     CHECK(test, sales_night_figures_of(&before, BENCH_NIGHT, &figures));
     CHECK(test, sales_night_figures_of(&before, BENCH_NIGHT, &again));
@@ -182,14 +182,14 @@ static void t_figures_of_one_part_and_night_are_the_same_bytes(ctest_t *test) {
 
 static void t_a_refused_step_publishes_nothing_and_changes_nothing(ctest_t *test) {
     money_sales_receipt sale = bench_sale(1, BENCH_NIGHT);
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     memcpy(&before, bench_part(), sizeof before);
-    bench_refusing(true);
-    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_REFUSED);
+    sales_bench_refusing(true);
+    CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_REFUSED);
     CHECK_EQ_MEM(test, bench_part(), sizeof before, &before, sizeof before);
-    bench_refusing(false);
-    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(), 2);
+    sales_bench_refusing(false);
+    CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
+    CHECK_EQ_U64(test, sales_bench_count(), 2);
     CHECK(test, bench_figures_follow(1, BENCH_NIGHT));
 }
 

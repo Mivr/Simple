@@ -14,8 +14,8 @@ static bool open_books(bool direct) {
     bench_spec door_spec = {"door-1", "XD000201", BOOKS_REGISTER_DOOR, BOOKS_MIRROR_NONE, bench_month("2026-02")};
     books_fiscal_device_set bar = bench_device(&bar_spec);
     books_fiscal_device_set door = bench_device(&door_spec);
-    door.to_day = bench_day("2026-11-30");
-    if (!(direct ? bench_open_direct() : bench_open())) return false;
+    door.to_day = fiscal_bench_day("2026-11-30");
+    if (!(direct ? fiscal_bench_open_direct() : fiscal_bench_open())) return false;
     return bench_add_device(&bar) && bench_add_device(&door);
 }
 
@@ -36,7 +36,7 @@ static uint8_t outcome_of(const books_fiscal_report_set *report) {
 static const books_fiscal_report_set *held(uint8_t device, uint8_t kind, uint16_t currency, uint8_t source) {
     fiscal_key key = bench_key(device, kind, november(), source);
     key.currency = currency;
-    return bench_report(&key);
+    return fiscal_bench_report(&key);
 }
 
 static void t_a_valid_report_is_recorded(ctest_t *test) {
@@ -48,7 +48,7 @@ static void t_a_valid_report_is_recorded(ctest_t *test) {
     CHECK_EQ_U64(test, outcome_of(&vat), BENCH_ACCEPTED);
     kept = held(BAR, BOOKS_REPORT_PAYMENTS, FISCAL_EURO, BOOKS_REPORT_PRINTED);
     CHECK(test, kept != NULL && memcmp(kept, &payments, sizeof payments) == 0);
-    CHECK_EQ_U64(test, bench_book()->n_reports, 2);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_reports, 2);
     CHECK(test, held(BAR, BOOKS_REPORT_VAT, FISCAL_EURO, BOOKS_REPORT_PRINTED) == NULL);
 }
 
@@ -72,7 +72,7 @@ static void t_identity_fields_outside_their_sets_are_bad(ctest_t *test) {
     expect_bad_field(test, &report);
     report.currency = 1000;
     expect_bad_field(test, &report);
-    CHECK_EQ_U64(test, bench_book()->n_reports, 0);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_reports, 0);
 }
 
 static void t_flags_review_and_rates_must_fit_the_kind(ctest_t *test) {
@@ -184,7 +184,7 @@ static void t_a_closed_month_refuses_reports_until_reopened(ctest_t *test) {
     CHECK(test, bench_close_month(november()));
     CHECK_EQ_U64(test, outcome_of(&report), BOOKS_FISCAL_REJECT_CLOSED);
     CHECK_EQ_U64(test, outcome_of(&october), BENCH_ACCEPTED);
-    CHECK(test, bench_reopen_month(november()));
+    CHECK(test, fiscal_bench_reopen_month(november()));
     CHECK_EQ_U64(test, outcome_of(&report), BENCH_ACCEPTED);
 }
 
@@ -206,7 +206,7 @@ static void t_a_report_with_new_figures_replaces_the_held_one(ctest_t *test) {
     report.review = 2;
     CHECK_EQ_U64(test, outcome_of(&report), BENCH_ACCEPTED);
     kept = held(BAR, BOOKS_REPORT_PAYMENTS, FISCAL_EURO, BOOKS_REPORT_PRINTED);
-    CHECK_EQ_U64(test, bench_book()->n_reports, 1);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_reports, 1);
     CHECK_EQ_I64(test, kept->amounts[FISCAL_PAY_CARD], CARD + 1500);
     CHECK_EQ_U64(test, kept->review, 2);
 }
@@ -221,7 +221,7 @@ static void t_a_checked_report_is_replaced_only_by_a_checked_one(ctest_t *test) 
     CHECK_EQ_U64(test, outcome_of(&reader), BOOKS_FISCAL_REJECT_PERSON_DECIDED);
     reader.flags = BOOKS_REPORT_CHECKED;
     CHECK_EQ_U64(test, outcome_of(&reader), BENCH_ACCEPTED);
-    CHECK_EQ_I64(test, bench_book()->reports[0].amounts[FISCAL_PAY_CASH], 1);
+    CHECK_EQ_I64(test, fiscal_bench_book()->reports[0].amounts[FISCAL_PAY_CASH], 1);
 }
 
 static void t_each_source_and_currency_keeps_its_own_report(ctest_t *test) {
@@ -234,12 +234,12 @@ static void t_each_source_and_currency_keeps_its_own_report(ctest_t *test) {
     leva.currency = BENCH_LEVA;
     CHECK(test, bench_put_report(&summed) && bench_put_report(&printed));
     CHECK(test, bench_put_report(&leva));
-    CHECK_EQ_U64(test, bench_book()->n_reports, 3);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_reports, 3);
     CHECK(test, held(DOOR, BOOKS_REPORT_VAT, FISCAL_EURO, BOOKS_REPORT_PRINTED)->file == 1501);
     CHECK(test, held(DOOR, BOOKS_REPORT_VAT, BENCH_LEVA, BOOKS_REPORT_ZSUM) != NULL);
-    CHECK_EQ_U64(test, bench_book()->reports[0].currency, BENCH_LEVA);
-    CHECK_EQ_U64(test, bench_book()->reports[1].source, BOOKS_REPORT_PRINTED);
-    CHECK_EQ_U64(test, bench_book()->reports[2].source, BOOKS_REPORT_ZSUM);
+    CHECK_EQ_U64(test, fiscal_bench_book()->reports[0].currency, BENCH_LEVA);
+    CHECK_EQ_U64(test, fiscal_bench_book()->reports[1].source, BOOKS_REPORT_PRINTED);
+    CHECK_EQ_U64(test, fiscal_bench_book()->reports[2].source, BOOKS_REPORT_ZSUM);
 }
 
 static void t_reports_are_kept_by_month_device_kind_currency_and_source(ctest_t *test) {
@@ -251,10 +251,10 @@ static void t_reports_are_kept_by_month_device_kind_currency_and_source(ctest_t 
     earlier.month_day = bench_month("2026-10");
     CHECK(test, bench_put_report(&later) && bench_put_report(&vat));
     CHECK(test, bench_put_report(&payments) && bench_put_report(&earlier));
-    CHECK_EQ_I64(test, bench_book()->reports[0].month_day, bench_month("2026-10"));
-    CHECK_EQ_U64(test, bench_book()->reports[1].kind, BOOKS_REPORT_PAYMENTS);
-    CHECK_EQ_U64(test, bench_book()->reports[2].kind, BOOKS_REPORT_VAT);
-    CHECK_EQ_U64(test, bench_book()->reports[3].device, DOOR);
+    CHECK_EQ_I64(test, fiscal_bench_book()->reports[0].month_day, bench_month("2026-10"));
+    CHECK_EQ_U64(test, fiscal_bench_book()->reports[1].kind, BOOKS_REPORT_PAYMENTS);
+    CHECK_EQ_U64(test, fiscal_bench_book()->reports[2].kind, BOOKS_REPORT_VAT);
+    CHECK_EQ_U64(test, fiscal_bench_book()->reports[3].device, DOOR);
 }
 
 static void t_a_refusal_names_the_report_key(ctest_t *test) {
@@ -263,14 +263,14 @@ static void t_a_refusal_names_the_report_key(ctest_t *test) {
     CHECK(test, open_books(false));
     report.month_day = bench_month("2026-12");
     CHECK_EQ_U64(test, outcome_of(&report), BOOKS_FISCAL_REJECT_NOT_ACTIVE);
-    rejected = bench_rejected();
+    rejected = fiscal_bench_rejected();
     CHECK_EQ_U64(test, rejected.request, BOOKS_REQUEST_MONTHEND_SUBMIT_FISCAL_REPORT);
     CHECK_EQ_I64(test, rejected.month_day, bench_month("2026-12"));
     CHECK_EQ_U64(test, rejected.device, DOOR);
     CHECK_EQ_U64(test, rejected.kind, BOOKS_REPORT_VAT);
     CHECK_EQ_U64(test, rejected.source, BOOKS_REPORT_ZSUM);
     CHECK_EQ_U64(test, rejected.reason, BOOKS_FISCAL_REJECT_NOT_ACTIVE);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 1);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_rejected, 1);
 }
 
 CTEST_SUITE("fiscal_report",

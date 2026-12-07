@@ -45,30 +45,30 @@ void rqm_list(const rqm_state *state, const bank_answered_requests *answered) {
     size_t shown;
     collect(state, answered, &found);
     if (found.matched == 0u) {
-        model_put("No ");
-        model_put(noun_many[answered->status]);
+        view_card_model_put("No ");
+        view_card_model_put(noun_many[answered->status]);
     } else {
         model_count(found.matched, noun_one[answered->status], noun_many[answered->status]);
     }
-    model_put(".\n");
+    view_card_model_put(".\n");
     shown = fit(state, &found);
     if ((size_t)answered->offset + shown >= found.matched) return;
     model_u64(found.matched - answered->offset - shown);
-    model_put(" more not shown; call again with offset ");
+    view_card_model_put(" more not shown; call again with offset ");
     model_u64((uint64_t)answered->offset + shown);
-    model_put(".\n");
+    view_card_model_put(".\n");
 }
 
 void rqm_one(const rqm_state *state, const bank_answered_requests *answered) {
     const money_bank_request *record = &state->bank->request[answered->request - 1u];
-    model_put("Request ");
+    view_card_model_put("Request ");
     model_u64(answered->request);
-    model_put(": ");
+    view_card_model_put(": ");
     rqm_state_words(state, record);
-    model_put(".\n");
+    view_card_model_put(".\n");
     rqm_request_line(state, record);
     if (record->status != MONEY_BANK_REQUESTED) return;
-    model_put("Pay it in the Viva app:\n");
+    view_card_model_put("Pay it in the Viva app:\n");
     rqm_block(state, rqm_iban(record), record->amount_cents, rqm_reason(state, answered->request));
 }
 
@@ -87,59 +87,59 @@ static void invoice_lines(const rqm_state *state, const bank_answered_requests *
     int64_t sum = 0;
     if (answered->invoice_count == 0u) return;
     for (uint32_t index = 0; index < answered->invoice_count; index++) {
-        sum = model_add(sum, money_invoices_gross_cents(state->invoices, answered->invoices[index]));
+        sum = view_card_model_add(sum, money_invoices_gross_cents(state->invoices, answered->invoices[index]));
     }
-    model_put("Invoices: ");
+    view_card_model_put("Invoices: ");
     for (uint32_t index = 0; index < answered->invoice_count; index++) {
-        if (index > 0u) model_put(", ");
+        if (index > 0u) view_card_model_put(", ");
         model_u64(answered->invoices[index]);
     }
-    model_put(" (together ");
-    model_eur(sum);
-    model_put(").\n");
+    view_card_model_put(" (together ");
+    view_card_model_eur(sum);
+    view_card_model_put(").\n");
     if (sum == answered->amount_cents) return;
-    model_put("Warning: the invoices add up to ");
-    model_eur(sum);
-    model_put(", the request is ");
-    model_eur(answered->amount_cents);
-    model_put(".\n");
+    view_card_model_put("Warning: the invoices add up to ");
+    view_card_model_eur(sum);
+    view_card_model_put(", the request is ");
+    view_card_model_eur(answered->amount_cents);
+    view_card_model_put(".\n");
 }
 
 static void warnings(const bank_answered_requests *answered) {
     for (uint32_t index = 0; index < answered->invoice_count; index++) {
         if (answered->link_reasons[index] == 0u) continue;
-        model_put("Warning: invoice ");
+        view_card_model_put("Warning: invoice ");
         model_u64(answered->invoices[index]);
-        model_put(" was not linked: ");
-        model_put(link_words(answered->link_reasons[index]));
-        model_put(".\n");
+        view_card_model_put(" was not linked: ");
+        view_card_model_put(link_words(answered->link_reasons[index]));
+        view_card_model_put(".\n");
     }
 }
 
 void rqm_requested(const rqm_state *state, const bank_answered_requests *answered, core_str_t tail) {
     core_str_t iban = {answered->iban, answered->iban_len};
-    model_put("Requested payment ");
+    view_card_model_put("Requested payment ");
     model_u64(answered->request);
-    model_put("; not paid yet. Pay it in the Viva app:\n");
+    view_card_model_put("; not paid yet. Pay it in the Viva app:\n");
     rqm_block(state, iban, answered->amount_cents, tail);
-    model_put("Due ");
+    view_card_model_put("Due ");
     model_date(answered->due_day);
-    model_put(".\n");
+    view_card_model_put(".\n");
     invoice_lines(state, answered);
     warnings(answered);
-    model_put("When it is paid, call mark_payment_paid with request_id ");
+    view_card_model_put("When it is paid, call mark_payment_paid with request_id ");
     model_u64(answered->request);
-    model_put(".\n");
+    view_card_model_put(".\n");
 }
 
 void rqm_closed(const rqm_state *state, const bank_answered_requests *answered) {
     bool paid = answered->call.ticket.tool == VIEW_REQUESTS_TOOL_MARK_PAID;
-    model_put(paid ? "Marked request " : "Cancelled request ");
+    view_card_model_put(paid ? "Marked request " : "Cancelled request ");
     model_u64(answered->request);
     if (paid) {
-        model_put(" paid on ");
+        view_card_model_put(" paid on ");
         model_date(answered->paid_day);
     }
-    model_put(".\n");
+    view_card_model_put(".\n");
     rqm_request_line(state, &state->bank->request[answered->request - 1u]);
 }

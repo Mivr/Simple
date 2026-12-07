@@ -5,7 +5,7 @@
 static void vm_unused(vm_model *model, const char *field, uint32_t value) {
     vm_words(model, "no product on the POS uses ");
     vm_words(model, field);
-    vm_number(model, value);
+    view_products_vm_number(model, value);
     vm_words(model, "; list_categories shows the values in use.");
 }
 
@@ -77,6 +77,6 @@ void vm_refusal(vm_model *model) {
     vm_words(model, "Refused: ");
     if (vm_known(model, reason) || vm_known_more(model, reason)) return;
     vm_words(model, "the catalog did not accept the request (reason ");
-    vm_number(model, reason);
+    view_products_vm_number(model, reason);
     vm_words(model, ").");
 }

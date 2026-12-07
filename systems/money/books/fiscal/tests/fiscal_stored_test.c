@@ -44,8 +44,8 @@ static void build_image(int64_t printed, int64_t summed) {
 }
 
 static bool stored_sales(int64_t sum, int64_t tip) {
-    money_sales_receipt sale = bench_sale(1, bench_day("2026-11-07"), MONEY_REG_BAR, SMALL);
-    money_sales_shared_sales *sales = bench_sales();
+    money_sales_receipt sale = fiscal_bench_sale(1, fiscal_bench_day("2026-11-07"), MONEY_REG_BAR, SMALL);
+    money_sales_shared_sales *sales = fiscal_bench_sales();
     if (!bench_put_sale(&sale) || sales->n_nights != 1) return false;
     for (size_t lane = 0; lane < MONEY_SALES_SHARED_LANES; lane++) {
         for (size_t part = 0; part < MONEY_SALES_SHARED_PARTS; part++) {
@@ -61,17 +61,17 @@ static bool stored_sales(int64_t sum, int64_t tip) {
 
 static bool open_stored(int64_t printed, int64_t summed, int64_t sum) {
     build_image(printed, summed);
-    return bench_open_direct() && bench_preset(&image) && stored_sales(sum, sum == INT64_MAX ? INT64_MIN : INT64_MAX);
+    return fiscal_bench_open_direct() && fiscal_bench_preset(&image) && stored_sales(sum, sum == INT64_MAX ? INT64_MIN : INT64_MAX);
 }
 
 static bool compare_bar(void) {
     fiscal_month month = {.month_day = november(), .register_kind = BOOKS_REGISTER_BAR};
-    return fiscal_compare_of(bench_book(), bench_sales(), &month, &compared);
+    return fiscal_compare_of(fiscal_bench_book(), fiscal_bench_sales(), &month, &compared);
 }
 
 static bool month_of_bar(void) {
     fiscal_month month = {.month_day = november(), .register_kind = BOOKS_REGISTER_BAR};
-    return fiscal_register_month_of(bench_book(), bench_sales(), &month, &month_figures);
+    return fiscal_register_month_of(fiscal_bench_book(), fiscal_bench_sales(), &month, &month_figures);
 }
 
 static void t_compare_on_a_stored_amount_past_the_limit_saturates(ctest_t *test) {
@@ -99,12 +99,12 @@ static void t_month_on_a_stored_amount_past_the_limit_saturates(ctest_t *test) {
 
 static void t_check_on_a_stored_amount_past_the_limit_saturates(ctest_t *test) {
     CHECK(test, open_stored(INT64_MAX, INT64_MIN, 0));
-    CHECK(test, fiscal_device_check_of(bench_book(), JOURNAL, november(), &device_check));
+    CHECK(test, fiscal_device_check_of(fiscal_bench_book(), JOURNAL, november(), &device_check));
     CHECK_EQ_I64(test, device_check.payments_difference[FISCAL_PAY_CARD], INT64_MAX);
     CHECK_EQ_U64(test, device_check.printed_agrees, 0);
     CHECK_EQ_U64(test, device_check.in_order, 0);
     CHECK(test, open_stored(INT64_MIN, INT64_MAX, 0));
-    CHECK(test, fiscal_device_check_of(bench_book(), JOURNAL, november(), &device_check));
+    CHECK(test, fiscal_device_check_of(fiscal_bench_book(), JOURNAL, november(), &device_check));
     CHECK_EQ_I64(test, device_check.payments_difference[FISCAL_PAY_CARD], INT64_MIN);
     CHECK_EQ_U64(test, device_check.printed_agrees, 0);
     CHECK_EQ_U64(test, device_check.in_order, 0);
@@ -113,11 +113,11 @@ static void t_check_on_a_stored_amount_past_the_limit_saturates(ctest_t *test) {
 static void t_expected_on_a_stored_sales_sum_past_the_limit_saturates(ctest_t *test) {
     fiscal_expected expected;
     CHECK(test, open_stored(0, 0, INT64_MAX));
-    CHECK(test, fiscal_expected_of(bench_sales(), BOOKS_REGISTER_BAR, november(), &expected));
+    CHECK(test, fiscal_expected_of(fiscal_bench_sales(), BOOKS_REGISTER_BAR, november(), &expected));
     CHECK_EQ_I64(test, expected.total_cents, INT64_MAX);
     CHECK_EQ_I64(test, expected.turnover_cents[FISCAL_GROUP_B], INT64_MAX);
     CHECK(test, open_stored(0, 0, INT64_MIN));
-    CHECK(test, fiscal_expected_of(bench_sales(), BOOKS_REGISTER_BAR, november(), &expected));
+    CHECK(test, fiscal_expected_of(fiscal_bench_sales(), BOOKS_REGISTER_BAR, november(), &expected));
     CHECK_EQ_I64(test, expected.total_cents, INT64_MIN);
     CHECK_EQ_I64(test, expected.turnover_cents[FISCAL_GROUP_B], INT64_MIN);
 }
@@ -132,10 +132,10 @@ static void fill_with_counts_past_the_limit(void) {
 static void t_add_device_on_a_stored_count_past_the_limit_is_refused_full(ctest_t *test) {
     books_fiscal_device_set device = device_of(0, "XB000109", BOOKS_MIRROR_POS);
     fill_with_counts_past_the_limit();
-    CHECK(test, bench_open() && bench_preset(&image));
+    CHECK(test, fiscal_bench_open() && fiscal_bench_preset(&image));
     CHECK_EQ_U64(test, bench_device_outcome(&device), BOOKS_FISCAL_REJECT_FULL);
-    CHECK_EQ_U64(test, bench_book()->n_devices, UINT32_MAX);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, UINT32_MAX);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_devices, UINT32_MAX);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_rejected, UINT32_MAX);
     device.device = TILL;
     CHECK_EQ_U64(test, bench_device_outcome(&device), BOOKS_FISCAL_REJECT_FIXED);
 }
@@ -143,10 +143,10 @@ static void t_add_device_on_a_stored_count_past_the_limit_is_refused_full(ctest_
 static void t_submit_on_a_stored_count_past_the_limit_is_refused_full(ctest_t *test) {
     books_fiscal_report_set report = bench_payments(bench_at_month(TILL, bench_month("2026-12"), 1), 100, 200);
     fill_with_counts_past_the_limit();
-    CHECK(test, bench_open() && bench_preset(&image));
+    CHECK(test, fiscal_bench_open() && fiscal_bench_preset(&image));
     CHECK_EQ_U64(test, bench_report_outcome(&report), BOOKS_FISCAL_REJECT_FULL);
-    CHECK_EQ_U64(test, bench_book()->n_reports, UINT32_MAX);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, UINT32_MAX);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_reports, UINT32_MAX);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_rejected, UINT32_MAX);
 }
 
 static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctest_t *test) {
@@ -155,12 +155,12 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     books_fiscal_report_set report = stored(TILL, BOOKS_REPORT_VAT, BOOKS_REPORT_ZSUM, 0);
     fill_with_counts_past_the_limit();
     report.month_day = bench_month("2026-12");
-    CHECK(test, bench_open_direct() && bench_preset(&image));
-    CHECK(test, bench_fold(BOOKS_FISCAL_DEVICE_SET, &ninth, sizeof ninth));
-    CHECK(test, bench_fold(BOOKS_FISCAL_DEVICE_SET, &last, sizeof last));
-    CHECK(test, bench_fold(BOOKS_FISCAL_REPORT_SET, &report, sizeof report));
-    CHECK(test, bench_close_month(INT32_MIN) && bench_reopen_month(INT32_MAX));
-    CHECK_EQ_MEM(test, bench_book(), sizeof image, &image, sizeof image);
+    CHECK(test, fiscal_bench_open_direct() && fiscal_bench_preset(&image));
+    CHECK(test, fiscal_bench_fold(BOOKS_FISCAL_DEVICE_SET, &ninth, sizeof ninth));
+    CHECK(test, fiscal_bench_fold(BOOKS_FISCAL_DEVICE_SET, &last, sizeof last));
+    CHECK(test, fiscal_bench_fold(BOOKS_FISCAL_REPORT_SET, &report, sizeof report));
+    CHECK(test, bench_close_month(INT32_MIN) && fiscal_bench_reopen_month(INT32_MAX));
+    CHECK_EQ_MEM(test, fiscal_bench_book(), sizeof image, &image, sizeof image);
 }
 
 CTEST_SUITE("fiscal_stored",

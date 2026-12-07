@@ -12,7 +12,7 @@ static const char night_error[] = ": give a night as YYYY-MM-DD between 2000-01-
 static bench_book book;
 
 static void check_error(ctest_t *test, uint16_t tool, const char *arguments, const char *message) {
-    CHECK(test, bench_refused(tool, arguments, message));
+    CHECK(test, ask_money_bench_refused(tool, arguments, message));
     CHECK(test, strchr(message, '\n') == NULL);
 }
 
@@ -68,10 +68,10 @@ static void t_every_tool_names_an_unknown_argument(ctest_t *test) {
 }
 
 static void t_an_unknown_key_keeps_its_control_bytes(ctest_t *test) {
-    CHECK(test, bench_reset());
-    CHECK(test, bench_refused(GET, "{\"a\\u0001b\":1}", "unknown argument: a\x01" "b."));
-    CHECK(test, bench_refused(LIST, "{\"line\\u0007\":1,\"to_date\":1}", "unknown argument: line\x07."));
-    CHECK(test, bench_refused(SET, "{\"date\":1,\"\\u007f\":1}", "unknown argument: \x7f."));
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_refused(GET, "{\"a\\u0001b\":1}", "unknown argument: a\x01" "b."));
+    CHECK(test, ask_money_bench_refused(LIST, "{\"line\\u0007\":1,\"to_date\":1}", "unknown argument: line\x07."));
+    CHECK(test, ask_money_bench_refused(SET, "{\"date\":1,\"\\u007f\":1}", "unknown argument: \x7f."));
 }
 
 static void t_arguments_that_are_not_an_object_are_refused(ctest_t *test) {
@@ -96,7 +96,7 @@ static void t_list_needs_both_dates_in_order(ctest_t *test) {
 
 static void t_list_offset_is_a_whole_number_up_to_the_range_limit(ctest_t *test) {
     static const char message[] = "offset: give a whole number from 0 to 62.";
-    int32_t night = bench_night("2026-12-05");
+    int32_t night = ask_money_bench_night("2026-12-05");
     CHECK(test, bench_example());
     check_error(test, LIST, "{\"from_date\":\"2026-12-05\",\"to_date\":\"2026-12-05\",\"offset\":-1}", message);
     check_error(test, LIST, "{\"from_date\":\"2026-12-05\",\"to_date\":\"2026-12-05\",\"offset\":63}", message);
@@ -120,13 +120,13 @@ static void t_set_needs_date_and_expected(ctest_t *test) {
 
 static void t_bind_needs_every_slice_and_a_call(ctest_t *test) {
     static const char arguments[] = "{\"date\":\"2026-12-05\"}";
-    call_request call = bench_call(GET, sizeof arguments - 1u);
+    call_request call = ask_money_bench_call(GET, sizeof arguments - 1u);
     bench_scene scene = {.tail = (const unsigned char *)arguments, .tail_bytes = sizeof arguments - 1u,
                          .scratch_bytes = sizeof(ask_money_scratch), .venue = NULL};
     money_answered_money answered;
     CHECK(test, bench_example());
     book.without_state = true;
-    bench_direct(&scene, &call, &book);
+    ask_money_bench_direct(&scene, &call, &book);
     CHECK_EQ_U64(test, book.commits, 1);
     CHECK_EQ_U64(test, book.reserved_kind, MONEY_ANSWERED_MONEY);
     memcpy(&answered, book.bytes, sizeof answered);
@@ -134,7 +134,7 @@ static void t_bind_needs_every_slice_and_a_call(ctest_t *test) {
     CHECK(test, book.reserved_bytes == sizeof answered + 32u);
     CHECK(test, memcmp(book.bytes + sizeof answered, "the money data is not available.", 32) == 0);
     book.without_state = false;
-    bench_direct(&scene, &call, &book);
+    ask_money_bench_direct(&scene, &call, &book);
     memcpy(&answered, book.bytes, sizeof answered);
     CHECK_EQ_U64(test, answered.outcome, MONEY_OUTCOME_READ);
     CHECK(test, bench_broken(GET, ""));

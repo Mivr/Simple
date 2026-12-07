@@ -114,9 +114,9 @@ static void t_full_smallest_and_largest_records_are_never_refused(ctest_t *test)
     static const uint16_t lens[2] = {0, sizeof(probe_first) + FIRST_NOTE_MAX};
     for (uint32_t index = 0; index < 2; index++) {
         uint32_t record = EV_RECORD_EVENT_OVERHEAD + (lens[index] == 0 ? sizeof(probe_second) : lens[index]);
-        lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+        lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
         fill_runs(test, kit, lens[index], 56u + record);
-        kit = kit_open(&lab_application, EVWIRE_STRICT);
+        kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
         kit->area.used = KIT_AREA_BYTES - LAB_STEP_BYTES;
         fill_runs(test, kit, lens[index], KIT_AREA_BYTES - LAB_STEP_BYTES + 56u + record);
     }
@@ -124,19 +124,19 @@ static void t_full_smallest_and_largest_records_are_never_refused(ctest_t *test)
 
 static void t_full_budget_in_a_nearly_full_area_is_never_refused(ctest_t *test) {
     uint16_t len = TIGHT_STEP_BYTES - EV_STEP_REFUSAL_BYTES - 56u - EV_RECORD_EVENT_OVERHEAD;
-    lab_kit *kit = kit_open(&tight_application, EVWIRE_BENCH);
+    lab_kit *kit = evstep_kit_open(&tight_application, EVWIRE_BENCH);
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     kit->area.used = KIT_AREA_BYTES - TIGHT_STEP_BYTES;
     fill_runs(test, kit, len, KIT_AREA_BYTES - EV_STEP_REFUSAL_BYTES);
-    kit = kit_open(&tight_application, EVWIRE_BENCH);
+    kit = evstep_kit_open(&tight_application, EVWIRE_BENCH);
     kit->area.cap = KIT_AREA_BYTES - 3u;
     kit->area.used = KIT_AREA_BYTES - 8u - TIGHT_STEP_BYTES;
     fill_runs(test, kit, len, KIT_AREA_BYTES - 8u - EV_STEP_REFUSAL_BYTES);
-    fill_runs(test, kit_open(&tight_application, EVWIRE_BENCH), 0, 56u + EV_RECORD_EVENT_OVERHEAD + 8u);
+    fill_runs(test, evstep_kit_open(&tight_application, EVWIRE_BENCH), 0, 56u + EV_RECORD_EVENT_OVERHEAD + 8u);
 }
 
 static lab_kit *dirty_area(uint32_t used, uint32_t dirty_at) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_go order = expect_order(GO_DECLARED, 0);
     kit_go(kit, &order, NULL);
     kit->area.used = used;

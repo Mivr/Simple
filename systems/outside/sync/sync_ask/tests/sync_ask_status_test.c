@@ -24,18 +24,18 @@ static void t_status_submits_nothing(ctest_t *test) {
 
 static void t_any_argument_is_refused_by_name(ctest_t *test) {
     CHECK(test, ask_bench_open());
-    CHECK(test, ask_bench_refused(SYNC_TOOL_STATUS, "{\"system\":\"till\",\"x\":1}",
+    CHECK(test, sync_ask_bench_refused(SYNC_TOOL_STATUS, "{\"system\":\"till\",\"x\":1}",
                                   "Bad argument system: get_sync_status takes no arguments."));
-    CHECK(test, ask_bench_refused(SYNC_TOOL_STATUS, "{\"x\":1,\"system\":\"till\"}",
+    CHECK(test, sync_ask_bench_refused(SYNC_TOOL_STATUS, "{\"x\":1,\"system\":\"till\"}",
                                   "Bad argument x: get_sync_status takes no arguments."));
-    CHECK(test, ask_bench_refused(SYNC_TOOL_STATUS, "{\"system\":3}",
+    CHECK(test, sync_ask_bench_refused(SYNC_TOOL_STATUS, "{\"system\":3}",
                                   "Bad argument system: get_sync_status takes no arguments."));
-    CHECK(test, ask_bench_refused(SYNC_TOOL_STATUS, "{\"\":null}", "Bad argument : get_sync_status takes no arguments."));
+    CHECK(test, sync_ask_bench_refused(SYNC_TOOL_STATUS, "{\"\":null}", "Bad argument : get_sync_status takes no arguments."));
 }
 
 static void t_a_long_argument_name_is_cut_on_a_character(ctest_t *test) {
     CHECK(test, ask_bench_open());
-    CHECK(test, ask_bench_refused(SYNC_TOOL_STATUS,
+    CHECK(test, sync_ask_bench_refused(SYNC_TOOL_STATUS,
                                   "{\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xc3\xa9zzz\":0}",
                                   "Bad argument aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: "
                                   "get_sync_status takes no arguments."));
@@ -55,7 +55,7 @@ static void t_bad_call_arguments_return_false(ctest_t *test) {
     static const char *const tails[] = {"[]", "7", "null", "\"{}\"", "false"};
     CHECK(test, ask_bench_open());
     for (size_t index = 0; index < sizeof tails / sizeof tails[0]; index++) {
-        CHECK(test, ask_bench_broken(SYNC_TOOL_STATUS, tails[index]));
+        CHECK(test, sync_ask_bench_broken(SYNC_TOOL_STATUS, tails[index]));
     }
 }
 

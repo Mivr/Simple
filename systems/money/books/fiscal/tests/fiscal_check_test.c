@@ -13,7 +13,7 @@ static bool reset(void) {
     books_fiscal_device_set door = bench_device(&door_spec);
     books_fiscal_device_set bar = bench_device(&bar_spec);
     memset(&device_check, 0, sizeof device_check);
-    return bench_open() && bench_add_device(&door) && bench_add_device(&bar);
+    return fiscal_bench_open() && bench_add_device(&door) && bench_add_device(&bar);
 }
 
 static bench_where zsum_of(uint8_t device, const char *month) {
@@ -33,7 +33,7 @@ static bool put_sums(const char *month, uint32_t first_z, uint32_t last_z, uint8
 }
 
 static bool check(uint8_t device, const char *month) {
-    return fiscal_device_check_of(bench_book(), device, bench_month(month), &device_check);
+    return fiscal_device_check_of(fiscal_bench_book(), device, bench_month(month), &device_check);
 }
 
 static void t_both_z_sums_held_make_a_journal_device_ok(ctest_t *test) {
@@ -177,7 +177,7 @@ static void t_a_month_printed_in_leva_is_checked_on_its_own_figures(ctest_t *tes
     books_fiscal_report_set vat = bench_vat(zsum_of(DOOR, "2025-11"), 0, TURNOVER);
     bench_spec door_spec = {"door-1", "XD000201", BOOKS_REGISTER_DOOR, BOOKS_MIRROR_NONE, bench_month("2025-02")};
     books_fiscal_device_set door = bench_device(&door_spec);
-    CHECK(test, bench_open() && bench_add_device(&door));
+    CHECK(test, fiscal_bench_open() && bench_add_device(&door));
     payments.currency = BENCH_LEVA;
     vat.currency = BENCH_LEVA;
     CHECK(test, bench_put_report(&payments) && bench_put_report(&vat));
@@ -189,9 +189,9 @@ static void t_bad_input_gives_false_and_a_zero_answer(ctest_t *test) {
     CHECK(test, reset());
     CHECK(test, !check(3, "2026-11"));
     CHECK(test, !check(0, "2026-11"));
-    CHECK(test, !fiscal_device_check_of(bench_book(), DOOR, bench_month("2026-11") + 3, &device_check));
+    CHECK(test, !fiscal_device_check_of(fiscal_bench_book(), DOOR, bench_month("2026-11") + 3, &device_check));
     CHECK_EQ_U64(test, device_check.device, 0);
-    CHECK(test, !fiscal_device_check_of(bench_book(), DOOR, bench_month("2026-11"), NULL));
+    CHECK(test, !fiscal_device_check_of(fiscal_bench_book(), DOOR, bench_month("2026-11"), NULL));
     CHECK(test, !fiscal_device_check_of(NULL, DOOR, bench_month("2026-11"), &device_check));
 }
 

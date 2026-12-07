@@ -43,10 +43,10 @@ typedef struct model_expect {
 extern const char *const model_brand_names[MODEL_BRAND_NAMES];
 extern const char *const model_series_names[MODEL_SERIES_NAMES];
 
-void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t model_json(const model_call *call, char *json, size_t capacity);
-void model_expect_of(const model_call *call, const call_request *prefix, const venue_calendar_calendar *calendar,
+void calendar_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
+uint32_t calendar_ask_model_json(const model_call *call, char *json, size_t capacity);
+void calendar_ask_model_expect_of(const model_call *call, const call_request *prefix, const venue_calendar_calendar *calendar,
                      model_expect *want);
-bool model_uuid(const char *text, uint8_t identity[16]);
+bool calendar_ask_model_uuid(const char *text, uint8_t identity[16]);
 
 #endif

@@ -15,7 +15,7 @@ static bool account_with_lines(int64_t first, int64_t second) {
     return world_account("2026-10-01", NULL) == 1 &&
            world_statement(&(world_statement_spec){.account = 1, .from = "2026-10-01", .until = "2026-11-30",
                                                    .lines = 2, .file = 5}) == 1 &&
-           world_line(1, 1, "2026-11-05", first) == 1 && world_line(1, 1, "2026-11-06", second) == 2;
+           monthcheck_world_line(1, 1, "2026-11-05", first) == 1 && monthcheck_world_line(1, 1, "2026-11-06", second) == 2;
 }
 
 static bool account_with_balance(int64_t opening, int64_t closing) {
@@ -90,7 +90,7 @@ static void t_total_on_a_stored_fiscal_report_past_the_limit_saturates_low(ctest
 static void t_the_unmatched_raise_on_a_stored_amount_past_the_limit_is_refused(ctest_t *test) {
     world_raise raise;
     CHECK(test, account_with_lines(INT64_MAX, 7));
-    CHECK(test, world_cash("2026-11-20", LEDGER_SHARED_OUT, 300) == 1);
+    CHECK(test, monthcheck_world_cash("2026-11-20", LEDGER_SHARED_OUT, 300) == 1);
     CHECK_EQ_U64(test, world_tick(world_utc("2026-12-09", WORLD_NOON), &raise), 1);
     CHECK_EQ_U64(test, raise.kind, BOOKS_NOTIFY_STATEMENT_MISSING);
     CHECK_EQ_U64(test, world_tick(world_utc("2026-12-09", WORLD_NOON + 1), &raise), 0);

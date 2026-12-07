@@ -36,19 +36,19 @@ static bool no_blobs(void *context, uint8_t place, const char *path, ports_kfs_t
 
 static void t_an_unopened_data_directory_is_refused(ctest_t *test) {
     CHECK(test, kit_ready(NULL));
-    kit_sim.world.open = no_data;
+    clubd_kit_sim.world.open = no_data;
     check_refused(test, "cannot open the data directory: /srv/clubd");
 }
 
 static void t_an_unopened_blob_directory_is_refused(ctest_t *test) {
     CHECK(test, kit_ready(NULL));
-    kit_sim.world.open = no_blobs;
+    clubd_kit_sim.world.open = no_blobs;
     check_refused(test, "cannot open the blob directory: /srv/clubd/blobs");
 }
 
 static void t_a_held_lock_says_another_server_runs(ctest_t *test) {
     CHECK(test, kit_ready(NULL));
-    kit_sim.lock_busy = true;
+    clubd_kit_sim.lock_busy = true;
     check_refused(test, "another server is already running on /srv/clubd/events.raw.lock");
     CHECK(test, !kit_data_has("events.raw"));
 }
@@ -61,7 +61,7 @@ static void t_a_poisoned_file_is_refused(ctest_t *test) {
 
 static void t_a_port_in_use_is_refused(ctest_t *test) {
     CHECK(test, kit_ready(NULL));
-    kit_sim.port_in_use = true;
+    clubd_kit_sim.port_in_use = true;
     check_refused(test, "cannot listen on 127.0.0.1: the port is in use");
 }
 
@@ -86,7 +86,7 @@ static void t_a_torn_end_is_cut_and_said(ctest_t *test) {
     ports_kfs_t files;
     CHECK(test, kit_ready(NULL));
     CHECK_EQ_I64(test, kit_run_serve(serve_words, 6), ROOT_EXIT_OK);
-    files = hostsim_files(&kit_sim, HOSTSIM_PLACE_DATA);
+    files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA);
     CHECK_EQ_I64(test, files.ops->append_sync(files.ctx, core_str_from_cstr("events.raw"), "abc", 3), PORTS_KFS_OK);
     CHECK_EQ_I64(test, kit_run_serve(serve_words, 6), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, kit_said("clubd: cut 3 bytes from the end of events.raw at offset"), 1);

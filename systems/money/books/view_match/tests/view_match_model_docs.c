@@ -3,43 +3,43 @@
 static const char *const request_words[] = {"unknown", "requested", "paid", "cancelled"};
 
 static void invoice_text(core_str_t value, const char *missing) {
-    if (value.len == 0u) model_put(missing); else model_put_bytes(value.ptr, value.len);
+    if (value.len == 0u) match_model_put(missing); else model_put_bytes(value.ptr, value.len);
 }
 
 static void invoice_line(const model_state *state, uint32_t invoice) {
     const money_invoices_record *record = money_invoices_record_of(state->invoices, invoice);
-    int64_t open = model_subtract(money_invoices_gross_cents(state->invoices, invoice),
+    int64_t open = match_model_subtract(money_invoices_gross_cents(state->invoices, invoice),
                                   recon_invoice_allocated(state->matches, invoice));
-    model_put("Invoice ");
-    model_u64(invoice);
-    model_put(" | ");
+    match_model_put("Invoice ");
+    match_model_u64(invoice);
+    match_model_put(" | ");
     invoice_text(money_invoices_text_of(state->invoices, invoice, INVOICES_FIELD_SUPPLIER), "(supplier not read)");
-    model_put(" | ");
+    match_model_put(" | ");
     invoice_text(money_invoices_text_of(state->invoices, invoice, INVOICES_FIELD_NUMBER), "none");
-    model_put(" | ");
-    if (record == NULL || record->gross_cents == 0) model_put("gross not read");
-    else model_money(record->gross_cents, record->currency);
-    model_put(" | now ");
+    match_model_put(" | ");
+    if (record == NULL || record->gross_cents == 0) match_model_put("gross not read");
+    else match_model_money(record->gross_cents, record->currency);
+    match_model_put(" | now ");
     model_eur(open);
-    model_put(" open\n");
+    match_model_put(" open\n");
 }
 
 static void request_line(const model_state *state, uint32_t request) {
     const money_bank_request *record = money_bank_request_of(state->bank, request);
     money_bank_request_status status = money_bank_request_state(state->bank, request, NULL);
-    model_put("Request ");
-    model_u64(request);
-    model_put(" | ");
+    match_model_put("Request ");
+    match_model_u64(request);
+    match_model_put(" | ");
     model_eur(record == NULL ? 0 : record->amount_cents);
-    model_put(" | ");
-    model_put(request_words[status <= MONEY_BANK_CANCELLED ? status : 0]);
-    model_put("\n");
+    match_model_put(" | ");
+    match_model_put(request_words[status <= MONEY_BANK_CANCELLED ? status : 0]);
+    match_model_put("\n");
 }
 
 static void person(const model_state *state, uint32_t who) {
     core_str_t name;
     if (who == 0u) {
-        model_put("nobody");
+        match_model_put("nobody");
         return;
     }
     name = money_venue_person_name(state->venue, who);
@@ -47,8 +47,8 @@ static void person(const model_state *state, uint32_t who) {
         model_put_bytes(name.ptr, name.len);
         return;
     }
-    model_put("person ");
-    model_u64(who);
+    match_model_put("person ");
+    match_model_u64(who);
 }
 
 void model_why_words(const model_state *state, const model_why *why) {
@@ -56,25 +56,25 @@ void model_why_words(const model_state *state, const model_why *why) {
     model_put_bytes(reason.ptr, reason.len);
     if (why->undocumented != 0u) {
         core_str_t class_name = recon_undocumented_name(why->undocumented);
-        model_put(" ");
+        match_model_put(" ");
         model_put_bytes(class_name.ptr, class_name.len);
     }
     if (why->night != 0) {
-        model_put(" night ");
-        model_date(why->night);
+        match_model_put(" night ");
+        match_model_date(why->night);
     }
     if (why->payee == 0u) return;
-    model_put(" payee ");
+    match_model_put(" payee ");
     person(state, why->payee);
 }
 
 void model_reason_line(const model_state *state, const recon_member *member) {
     model_why why = {member->reason, member->undocumented, member->night, member->payee};
-    model_put("Reason ");
+    match_model_put("Reason ");
     model_why_words(state, &why);
-    model_put(" ");
+    match_model_put(" ");
     model_eur(member->amount_cents);
-    model_put("\n");
+    match_model_put("\n");
 }
 
 void model_documents(const model_state *state, const recon_member *const *members, size_t count) {
@@ -108,19 +108,19 @@ void model_note(const rules_plan *plan, uint32_t member, uint8_t note, uint32_t 
     if (member >= plan->count || member >= RULES_PLAN_MAX) return;
     ref = plan->members[member].ref;
     if (note == PLANNER_NOTE_BANK) {
-        model_put("Invoice ");
-        model_u64(ref);
-        model_put(" is now marked paid by bank (it had no payment link).\n");
+        match_model_put("Invoice ");
+        match_model_u64(ref);
+        match_model_put(" is now marked paid by bank (it had no payment link).\n");
     } else if (note == PLANNER_NOTE_CASH) {
-        model_put("Invoice ");
-        model_u64(ref);
-        model_put(" is now linked to cash entry ");
-        model_u64(first_cash(plan));
-        model_put(".\n");
+        match_model_put("Invoice ");
+        match_model_u64(ref);
+        match_model_put(" is now linked to cash entry ");
+        match_model_u64(first_cash(plan));
+        match_model_put(".\n");
     } else if (note == PLANNER_NOTE_PAID) {
-        model_put("Request ");
-        model_u64(ref);
-        model_put(" is now marked paid.\n");
+        match_model_put("Request ");
+        match_model_u64(ref);
+        match_model_put(" is now marked paid.\n");
     }
 }
 
@@ -128,36 +128,36 @@ void model_warning(const rules_plan *plan, uint32_t member, uint8_t note, uint8_
     bool invoice;
     if (member >= plan->count || member >= RULES_PLAN_MAX || note != PLANNER_NOTE_WARNED) return;
     invoice = plan->members[member].kind == BOOKS_MEMBER_INVOICE;
-    model_put(invoice ? "Warning: invoice " : "Warning: request ");
-    model_u64(plan->members[member].ref);
-    model_put(invoice ? " was not linked (reason " : " was not marked paid (reason ");
-    model_u64(code);
-    model_put(").\n");
+    match_model_put(invoice ? "Warning: invoice " : "Warning: request ");
+    match_model_u64(plan->members[member].ref);
+    match_model_put(invoice ? " was not linked (reason " : " was not marked paid (reason ");
+    match_model_u64(code);
+    match_model_put(").\n");
 }
 
 void model_removed(const rules_plan *plan, uint32_t member, uint8_t note, uint32_t match) {
     if (member >= plan->count || member >= RULES_PLAN_MAX) return;
     if (note != PLANNER_NOTE_CASH && note != PLANNER_NOTE_REMOVED) return;
-    model_put("Removed the payment link of invoice ");
-    model_u64(plan->members[member].ref);
+    match_model_put("Removed the payment link of invoice ");
+    match_model_u64(plan->members[member].ref);
     if (note == PLANNER_NOTE_REMOVED) {
-        model_put(" (paid by bank, match ");
+        match_model_put(" (paid by bank, match ");
     } else {
-        model_put(" (cash entry ");
-        model_u64(first_cash(plan));
-        model_put(", match ");
+        match_model_put(" (cash entry ");
+        match_model_u64(first_cash(plan));
+        match_model_put(", match ");
     }
-    model_u64(match);
-    model_put(").\n");
+    match_model_u64(match);
+    match_model_put(").\n");
 }
 
 void model_removal_warning(const rules_plan *plan, uint32_t member, uint8_t note, uint8_t code) {
     if (member >= plan->count || member >= RULES_PLAN_MAX || note != PLANNER_NOTE_WARNED) return;
-    model_put("Warning: the payment link of invoice ");
-    model_u64(plan->members[member].ref);
-    model_put(" was not removed (reason ");
-    model_u64(code);
-    model_put(").\n");
+    match_model_put("Warning: the payment link of invoice ");
+    match_model_u64(plan->members[member].ref);
+    match_model_put(" was not removed (reason ");
+    match_model_u64(code);
+    match_model_put(").\n");
 }
 
 void model_plan_of(rules_plan *plan, const recon_member *const *members, size_t count) {

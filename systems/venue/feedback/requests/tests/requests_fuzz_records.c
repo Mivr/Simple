@@ -12,13 +12,13 @@ uint8_t fuzz_byte(reader *input) {
     return (uint8_t)(input->mix >> 24);
 }
 
-uint32_t fuzz_u32(reader *input) {
+uint32_t requests_fuzz_u32(reader *input) {
     uint32_t value = 0;
     for (uint32_t index = 0; index < 4u; index++) value |= (uint32_t)fuzz_byte(input) << (8u * index);
     return value;
 }
 
-int64_t fuzz_time(reader *input) {
+int64_t requests_fuzz_time(reader *input) {
     uint8_t pick = fuzz_byte(input) % 8u;
     if (pick == 5) return 0;
     if (pick == 6) return INT64_MIN;
@@ -48,7 +48,7 @@ static void valid_text(reader *input, unsigned char *out, uint32_t *length) {
     *length = sizeof breaks;
 }
 
-uint32_t fuzz_text(reader *input, unsigned char *out, uint32_t limit) {
+uint32_t requests_fuzz_text(reader *input, unsigned char *out, uint32_t limit) {
     uint8_t variant = fuzz_byte(input) % 10u;
     uint32_t length = 0;
     if (variant <= 1) return 0;
@@ -79,7 +79,7 @@ void fuzz_prelude(reader *input, uint32_t counts[3], uint64_t pools[2]) {
 
 uint32_t fuzz_pick_request(reader *input, uint32_t count) {
     uint8_t pick = fuzz_byte(input) % 10u;
-    uint32_t raw = fuzz_u32(input);
+    uint32_t raw = requests_fuzz_u32(input);
     if (pick == 0) return count < UINT32_MAX ? count + 1u : count;
     if (pick <= 3) return count;
     if (pick == 4) return 1;
@@ -97,8 +97,8 @@ uint32_t fuzz_pick_person(reader *input) {
 static call_request pick_call(reader *input) {
     call_request call = {.address = {.system = 1, .slot = 5}};
     uint8_t spoil;
-    call.starts = fuzz_u32(input);
-    call.ticket.conn = fuzz_u32(input);
+    call.starts = requests_fuzz_u32(input);
+    call.ticket.conn = requests_fuzz_u32(input);
     call.ticket.person = fuzz_pick_person(input);
     call.ticket.tool = fuzz_byte(input) % 8u;
     call.ticket.caller = CALL_CALLER_PERSON;
@@ -119,7 +119,7 @@ uint8_t fuzz_status(reader *input) {
 
 uint32_t fuzz_declared(reader *input, uint32_t actual) {
     uint8_t pick = fuzz_byte(input) % 16u;
-    uint32_t raw = fuzz_u32(input);
+    uint32_t raw = requests_fuzz_u32(input);
     return pick == 0 ? raw % 5000u : actual;
 }
 
@@ -135,8 +135,8 @@ static void request_open(reader *input, unsigned char *buffer, fuzz_message *mes
     uint32_t title;
     uint32_t body;
     event.kind = (uint8_t)(fuzz_byte(input) % 4u);
-    title = fuzz_text(input, buffer, FEEDBACK_TITLE_MAX);
-    body = fuzz_text(input, buffer + title, FEEDBACK_BODY_MAX);
+    title = requests_fuzz_text(input, buffer, FEEDBACK_TITLE_MAX);
+    body = requests_fuzz_text(input, buffer + title, FEEDBACK_BODY_MAX);
     event.title_bytes = (uint16_t)fuzz_declared(input, title);
     event.body_bytes = (uint16_t)fuzz_declared(input, body);
     event.reserved[1] = fuzz_byte(input) % 32u == 0 ? 1u : 0u;
@@ -150,8 +150,8 @@ static void request_edit(reader *input, const model_state *model, unsigned char 
     uint32_t body;
     event.request = fuzz_pick_request(input, model->n_requests);
     event.edits = (uint8_t)(fuzz_byte(input) % 5u);
-    title = fuzz_text(input, buffer, FEEDBACK_TITLE_MAX);
-    body = fuzz_text(input, buffer + title, FEEDBACK_BODY_MAX);
+    title = requests_fuzz_text(input, buffer, FEEDBACK_TITLE_MAX);
+    body = requests_fuzz_text(input, buffer + title, FEEDBACK_BODY_MAX);
     event.title_bytes = (uint16_t)fuzz_declared(input, title);
     event.body_bytes = (uint16_t)fuzz_declared(input, body);
     event.reserved[2] = fuzz_byte(input) % 32u == 0 ? 1u : 0u;
@@ -164,7 +164,7 @@ static void request_status(reader *input, const model_state *model, unsigned cha
     uint32_t note;
     event.request = fuzz_pick_request(input, model->n_requests);
     event.status = fuzz_status(input);
-    note = fuzz_text(input, buffer, FEEDBACK_NOTE_MAX);
+    note = requests_fuzz_text(input, buffer, FEEDBACK_NOTE_MAX);
     event.duplicate_of = fuzz_byte(input) % 3u == 0 ? fuzz_pick_request(input, model->n_requests) : 0u;
     event.note_bytes = (uint16_t)fuzz_declared(input, note);
     event.reserved[3] = fuzz_byte(input) % 32u == 0 ? 1u : 0u;
@@ -176,7 +176,7 @@ static void request_comment(reader *input, const model_state *model, unsigned ch
     feedback_comment event = {.call = pick_call(input)};
     uint32_t text;
     event.request = fuzz_pick_request(input, model->n_requests);
-    text = fuzz_text(input, buffer, FEEDBACK_COMMENT_MAX);
+    text = requests_fuzz_text(input, buffer, FEEDBACK_COMMENT_MAX);
     event.text_bytes = (uint16_t)fuzz_declared(input, text);
     event.reserved = fuzz_byte(input) % 32u == 0 ? 1u : 0u;
     memcpy(message->store, &event, sizeof event);
@@ -186,7 +186,7 @@ static void request_comment(reader *input, const model_state *model, unsigned ch
 void fuzz_request(reader *input, const model_state *model, unsigned char *buffer, fuzz_message *message) {
     uint8_t pick = fuzz_byte(input) % 4u;
     memset(message->store, 0, sizeof message->store);
-    message->time_us = fuzz_time(input);
+    message->time_us = requests_fuzz_time(input);
     message->tail = buffer;
     if (pick == 0) request_open(input, buffer, message);
     if (pick == 1) request_edit(input, model, buffer, message);

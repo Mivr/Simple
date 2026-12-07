@@ -36,7 +36,7 @@ bool ask_bench_series(unsigned number, const char *name) {
     return ask_bench_fold(CALENDAR_SERIES_SET, buffer, (uint32_t)(sizeof fixed + length), false) == EVTEST_OK;
 }
 
-bool ask_bench_event(unsigned number, unsigned series) {
+bool calendar_ask_bench_event(uint32_t number, uint32_t series) {
     calendar_event_set core = {.start_utc = ASK_BENCH_START, .end_utc = ASK_BENCH_END, .brand = 1, .status = 1};
     calendar_put_event_series link;
     event_id(core.event_id, number);
@@ -46,8 +46,8 @@ bool ask_bench_event(unsigned number, unsigned series) {
     return ask_bench_fold(CALENDAR_EVENT_SERIES_SET, &link, sizeof link, false) == EVTEST_OK;
 }
 
-bool ask_bench_standard(void) {
-    return ask_bench_open() && ask_bench_brand(1, "Party Hall") && ask_bench_brand(2, "Garden Stage") &&
+bool calendar_ask_bench_standard(void) {
+    return calendar_ask_bench_open() && ask_bench_brand(1, "Party Hall") && ask_bench_brand(2, "Garden Stage") &&
            ask_bench_series(1, "Twin") && ask_bench_series(2, "twin") && ask_bench_series(3, "Monthly Example") &&
-           ask_bench_event(1, 3);
+           calendar_ask_bench_event(1, 3);
 }

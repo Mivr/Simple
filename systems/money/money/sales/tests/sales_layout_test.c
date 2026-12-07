@@ -184,7 +184,7 @@ static void t_module_declares_two_handlers_one_read_and_no_fold(ctest_t *test) {
 }
 
 static void t_module_wiring_validates_in_its_subsystem(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     CHECK(test, bench_part() != NULL);
     CHECK_EQ_U64(test, bench_part()->n_nights, 0);
 }

@@ -13,7 +13,7 @@ enum { FULL_ONE_IN = 8, REQUEST_SPREAD = 3 };
 
 static const char POOL_SUFFIX[] = "_pool_bytes";
 
-void fuzz_require(bool holds) {
+void convert_money_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
@@ -44,26 +44,26 @@ static bool pool_stop(const convert_report *report) {
 }
 
 void fuzz_check_result(convert_rc result, const convert_report *report, bool raw_used, bool must_stop) {
-    fuzz_require(expected(result));
+    convert_money_fuzz_require(expected(result));
     if (result == CONVERT_MAPPING && report->field != NULL && capacity_of(report->field) != UINT64_MAX) {
-        fuzz_require(pool_stop(report));
+        convert_money_fuzz_require(pool_stop(report));
     }
     if (raw_used) return;
     if (must_stop) {
-        fuzz_require(result == CONVERT_MAPPING);
+        convert_money_fuzz_require(result == CONVERT_MAPPING);
         return;
     }
-    fuzz_require(result == CONVERT_OK || (result == CONVERT_MAPPING && pool_stop(report)));
+    convert_money_fuzz_require(result == CONVERT_OK || (result == CONVERT_MAPPING && pool_stop(report)));
 }
 
 void fuzz_check_pools(bool raw_used) {
-    fuzz_require(kit_money.ledger.ledger.pool_used <= LEDGER_SHARED_TEXT_POOL);
-    fuzz_require(kit_money.bank.bank.reasons_used <= MONEY_BANK_REASON_POOL_BYTES);
-    fuzz_require(kit_money.reasons.reasons.used <= PAYREQ_REASON_POOL_BYTES);
+    convert_money_fuzz_require(convert_money_kit_money.ledger.ledger.pool_used <= LEDGER_SHARED_TEXT_POOL);
+    convert_money_fuzz_require(convert_money_kit_money.bank.bank.reasons_used <= MONEY_BANK_REASON_POOL_BYTES);
+    convert_money_fuzz_require(convert_money_kit_money.reasons.reasons.used <= PAYREQ_REASON_POOL_BYTES);
     if (raw_used) return;
-    fuzz_require(kit_money.ledger.ledger.n_texts_refused == 0);
-    fuzz_require(kit_money.bank.bank.n_reason_refused == 0);
-    fuzz_require(kit_money.reasons.reasons.n_refused == 0);
+    convert_money_fuzz_require(convert_money_kit_money.ledger.ledger.n_texts_refused == 0);
+    convert_money_fuzz_require(convert_money_kit_money.bank.bank.n_reason_refused == 0);
+    convert_money_fuzz_require(convert_money_kit_money.reasons.reasons.n_refused == 0);
 }
 
 static bool letters(const unsigned char *bytes, uint32_t length, uint32_t owner, char base) {
@@ -77,43 +77,43 @@ static void check_entry(const kit_record *record, const uint16_t *declared, uint
     money_ledger_entry_added event;
     const unsigned char *tail = record->copy + sizeof event;
     memcpy(&event, record->copy, sizeof event);
-    fuzz_require(record->bytes == sizeof event + event.counterparty_bytes + event.note_bytes);
-    fuzz_require(event.text_missing == 0 || event.note_bytes == 0);
+    convert_money_fuzz_require(record->bytes == sizeof event + event.counterparty_bytes + event.note_bytes);
+    convert_money_fuzz_require(event.text_missing == 0 || event.note_bytes == 0);
     if (raw_used || event.entry == 0 || event.entry > entries) return;
-    fuzz_require(letters(tail, event.counterparty_bytes, event.entry, 'A'));
-    fuzz_require(letters(tail + event.counterparty_bytes, event.note_bytes, event.entry, 'a'));
-    fuzz_require(event.text_missing == (declared[event.entry] != event.note_bytes ? 1 : 0));
-    fuzz_require(event.text_missing != 0 || event.note_bytes == declared[event.entry]);
+    convert_money_fuzz_require(letters(tail, event.counterparty_bytes, event.entry, 'A'));
+    convert_money_fuzz_require(letters(tail + event.counterparty_bytes, event.note_bytes, event.entry, 'a'));
+    convert_money_fuzz_require(event.text_missing == (declared[event.entry] != event.note_bytes ? 1 : 0));
+    convert_money_fuzz_require(event.text_missing != 0 || event.note_bytes == declared[event.entry]);
 }
 
 static void check_count(const kit_record *record, bool raw_used) {
     money_ledger_count_recorded event;
     memcpy(&event, record->copy, sizeof event);
-    fuzz_require(record->bytes == sizeof event + event.note_bytes);
-    fuzz_require(event.text_missing == 0 || event.note_bytes == 0);
-    if (!raw_used) fuzz_require(letters(record->copy + sizeof event, event.note_bytes, event.count, 'a'));
+    convert_money_fuzz_require(record->bytes == sizeof event + event.note_bytes);
+    convert_money_fuzz_require(event.text_missing == 0 || event.note_bytes == 0);
+    if (!raw_used) convert_money_fuzz_require(letters(record->copy + sizeof event, event.note_bytes, event.count, 'a'));
 }
 
 static void check_void(const kit_record *record, bool raw_used) {
     money_ledger_entry_voided event;
     memcpy(&event, record->copy, sizeof event);
-    fuzz_require(record->bytes == sizeof event + event.reason_bytes);
-    if (!raw_used) fuzz_require(letters(record->copy + sizeof event, event.reason_bytes, event.entry, 'a'));
+    convert_money_fuzz_require(record->bytes == sizeof event + event.reason_bytes);
+    if (!raw_used) convert_money_fuzz_require(letters(record->copy + sizeof event, event.reason_bytes, event.entry, 'a'));
 }
 
 static void check_request(const kit_record *record, bool raw_used) {
     bank_payreq_added event;
     memcpy(&event, record->copy, sizeof event);
-    fuzz_require(record->bytes == sizeof event + event.reason_len);
-    fuzz_require(event.text_missing == (event.reason_len == 0 ? 1 : 0));
-    if (!raw_used) fuzz_require(letters(record->copy + sizeof event, event.reason_len, event.request * REQUEST_SPREAD, 'a'));
+    convert_money_fuzz_require(record->bytes == sizeof event + event.reason_len);
+    convert_money_fuzz_require(event.text_missing == (event.reason_len == 0 ? 1 : 0));
+    if (!raw_used) convert_money_fuzz_require(letters(record->copy + sizeof event, event.reason_len, event.request * REQUEST_SPREAD, 'a'));
 }
 
 static void check_reason(const kit_record *record, bool raw_used) {
     bank_payreq_reason_set event;
     memcpy(&event, record->copy, sizeof event);
-    fuzz_require(record->bytes == sizeof event + event.text_bytes);
-    if (!raw_used) fuzz_require(letters(record->copy + sizeof event, event.text_bytes, event.request * REQUEST_SPREAD, 'a'));
+    convert_money_fuzz_require(record->bytes == sizeof event + event.text_bytes);
+    if (!raw_used) convert_money_fuzz_require(letters(record->copy + sizeof event, event.text_bytes, event.request * REQUEST_SPREAD, 'a'));
 }
 
 static void check_one(const kit_record *record, const uint16_t *declared, uint32_t entries, bool raw_used) {
@@ -126,5 +126,5 @@ static void check_one(const kit_record *record, const uint16_t *declared, uint32
 }
 
 void fuzz_check_records(const uint16_t *declared, uint32_t entries, bool raw_used) {
-    for (uint32_t index = 0; index < KIT_RECORDS; index++) check_one(&kit_records[index], declared, entries, raw_used);
+    for (uint32_t index = 0; index < KIT_RECORDS; index++) check_one(&convert_money_kit_records[index], declared, entries, raw_used);
 }

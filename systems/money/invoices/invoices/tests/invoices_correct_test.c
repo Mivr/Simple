@@ -19,9 +19,9 @@ static bench_record found;
 
 static void expect_correction_refused(ctest_t *test, const bench_correction *correction, uint8_t reason) {
     CHECK_EQ_U64(test, bench_send_correction(correction), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 2);
+    CHECK_EQ_U64(test, invoices_bench_outputs(), 2);
     CHECK_EQ_U64(test, bench_refusal(), reason);
-    CHECK_EQ_U64(test, bench_rejected().command, INVOICES_COMMAND_CORRECT);
+    CHECK_EQ_U64(test, invoices_bench_rejected().command, INVOICES_COMMAND_CORRECT);
     CHECK_EQ_U64(test, bench_list_answer().outcome, INVOICES_OUTCOME_REFUSED);
     CHECK_EQ_U64(test, bench_list_answer().refusal, reason);
     CHECK_EQ_U64(test, bench_list_answer().given, correction->correct.fields);
@@ -38,11 +38,11 @@ static void t_a_number_field_is_set_and_cleared(ctest_t *test) {
     bench_correction correction = bench_correction_of(1, GROSS);
     const money_invoices_record *record;
     invoices_corrected made;
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     CHECK_EQ_U64(test, bench_add_read(1), 1);
     correction.correct.gross_cents = 15000;
     expect_corrected(test, &correction);
-    CHECK(test, bench_find(INVOICES_CORRECTED, 0, &found));
+    CHECK(test, invoices_bench_find(INVOICES_CORRECTED, 0, &found));
     memcpy(&made, found.bytes, sizeof made);
     CHECK_EQ_U64(test, made.person, BENCH_PERSON);
     CHECK_EQ_U64(test, made.fields, GROSS);
@@ -58,7 +58,7 @@ static void t_a_number_field_is_set_and_cleared(ctest_t *test) {
 
 static void t_a_text_field_is_set_and_cleared(ctest_t *test) {
     bench_correction correction = bench_correction_of(1, SUPPLIER | VAT_NO);
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     CHECK_EQ_U64(test, bench_add_read(1), 1);
     correction.supplier = "Velvet Supplies Group";
     correction.vat_no = "BG999999999";
@@ -75,7 +75,7 @@ static void t_a_text_field_is_set_and_cleared(ctest_t *test) {
 
 static void t_a_code_field_is_expected_with_its_bit_and_cleared_without(ctest_t *test) {
     bench_correction correction = bench_correction_of(1, EIK);
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     CHECK_EQ_U64(test, bench_add_read(1), 1);
     correction.correct.eik_len = 13;
     memcpy(correction.correct.eik, "2012345670001", 13);
@@ -92,7 +92,7 @@ static void t_a_code_field_is_expected_with_its_bit_and_cleared_without(ctest_t 
 
 static void t_paid_on_document_sets_its_flag_and_keeps_claude(ctest_t *test) {
     bench_correction correction = bench_correction_of(1, PRINTED);
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     CHECK_EQ_U64(test, bench_add_read(1), 1);
     correction.correct.flags = INVOICES_FLAG_PRINTED_PAID;
     expect_corrected(test, &correction);
@@ -107,8 +107,8 @@ static void t_paid_on_document_sets_its_flag_and_keeps_claude(ctest_t *test) {
 static void t_a_correction_clears_exactly_its_review_bits(ctest_t *test) {
     bench_reading reading = bench_read_of(1);
     bench_correction correction = bench_correction_of(1, GROSS);
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     reading.reading.review = GROSS | ISSUED;
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
     correction.correct.gross_cents = 12000;
@@ -118,13 +118,13 @@ static void t_a_correction_clears_exactly_its_review_bits(ctest_t *test) {
 
 static void t_equal_numbers_on_a_corrected_record_change_nothing(ctest_t *test) {
     bench_correction correction = bench_correction_of(1, GROSS | KIND);
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     CHECK_EQ_U64(test, bench_add_read(1), 1);
     correction.correct.gross_cents = 15000;
     correction.correct.kind = INVOICES_KIND_INVOICE;
     expect_corrected(test, &correction);
     CHECK_EQ_U64(test, bench_send_correction(&correction), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_U64(test, invoices_bench_outputs(), 1);
     CHECK_EQ_U64(test, bench_list_answer().result, INVOICES_RESULT_UNCHANGED);
     CHECK_EQ_U64(test, bench_list_answer().given, GROSS | KIND);
     correction.correct.fields = SUPPLIER;
@@ -136,8 +136,8 @@ static void t_equal_numbers_on_a_corrected_record_change_nothing(ctest_t *test) 
 
 static void t_a_correction_flips_a_record_marked_not_an_invoice(ctest_t *test) {
     bench_correction correction = bench_correction_of(1, GROSS);
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     CHECK_EQ_U64(test, bench_send_mark(1, "looked like a quote"), EVTEST_OK);
     correction.correct.gross_cents = 900;
     expect_corrected(test, &correction);
@@ -148,8 +148,8 @@ static void t_a_correction_flips_a_record_marked_not_an_invoice(ctest_t *test) {
 
 static void t_the_kind_defaults_to_invoice(ctest_t *test) {
     bench_correction correction = bench_correction_of(1, GROSS);
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     correction.correct.gross_cents = 900;
     expect_corrected(test, &correction);
     CHECK_EQ_U64(test, money_invoices_record_of(bench_invoices(), 1)->kind, INVOICES_KIND_INVOICE);
@@ -158,7 +158,7 @@ static void t_the_kind_defaults_to_invoice(ctest_t *test) {
 static void t_payment_fields_are_locked_by_an_active_request(ctest_t *test) {
     invoices_set_payment set = {.invoice = 1, .person = BENCH_PERSON, .paid_by = INVOICES_PAID_BY_REQUEST};
     bench_correction correction = bench_correction_of(1, GROSS);
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     CHECK_EQ_U64(test, bench_add_read(1), 1);
     set.reference = bench_bank_request(MONEY_BANK_REQUESTED);
     CHECK_EQ_U64(test, bench_send_set(&set, ""), EVTEST_OK);
@@ -200,7 +200,7 @@ static void t_a_correction_refuses_bad_fields(ctest_t *test) {
     correction = bench_correction_of(1, GROSS);
     correction.supplier = "not given";
     expect_correction_refused(test, &correction, INVOICES_REJECT_BAD_FIELD);
-    bench_at(INT64_MIN);
+    invoices_bench_at(INT64_MIN);
     correction = bench_correction_of(1, GROSS);
     expect_correction_refused(test, &correction, INVOICES_REJECT_BAD_FIELD);
 }
@@ -229,7 +229,7 @@ static void t_a_correction_refuses_bad_values(ctest_t *test) {
 
 static void t_dates_amounts_unknown_in_check_order(ctest_t *test) {
     bench_correction correction = bench_correction_of(1, ISSUED | GROSS);
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     CHECK_EQ_U64(test, bench_add_read(1), 1);
     correction.correct.issued_day = INVOICES_DAY_MAX + 1;
     correction.correct.gross_cents = INVOICES_AMOUNT_MAX_CENTS + 1;

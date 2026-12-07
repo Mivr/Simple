@@ -8,7 +8,7 @@ static const char *const valid_ibans[] = {
     "BG92PRQX40017766554433", "DE26700222004400556677", "NL62TSTB0123987654", "MT55PRQX99001234567890ABCDEFGHIJKL",
 };
 
-int64_t model_seconds(int64_t time_us) {
+int64_t money_bank_model_seconds(int64_t time_us) {
     return time_us == INT64_MIN ? 0 : time_us / 1000000;
 }
 
@@ -49,10 +49,10 @@ static bool same_request(const model_request *known, const bank_payreq_added *ad
 
 static void record_added(model *wanted, const model_fact *fact, const bank_payreq_added *added) {
     model_request *record = &wanted->request[added->request - 1u];
-    uint32_t used = model_used(wanted->pool_used, MODEL_POOL);
+    uint32_t used = money_bank_model_used(wanted->pool_used, MODEL_POOL);
     memset(record, 0, sizeof *record);
     record->requested_by = added->requested_by;
-    record->requested_at = model_seconds(fact->time_us);
+    record->requested_at = money_bank_model_seconds(fact->time_us);
     record->amount = added->amount_cents;
     record->due_day = added->due_day;
     record->status = 1;
@@ -62,7 +62,7 @@ static void record_added(model *wanted, const model_fact *fact, const bank_payre
     if (added->reason_len == 0) return;
     if (used + added->reason_len > MODEL_POOL) {
         record->text_missing = 1;
-        model_count(&wanted->n_reason_refused);
+        money_bank_model_count(&wanted->n_reason_refused);
         return;
     }
     record->reason_len = added->reason_len;
@@ -75,15 +75,15 @@ static void repeat_added(model *wanted, const model_request *known, const model_
     bool agrees = known->text_missing != 0 ||
                   (known->reason_len == added->reason_len &&
                    memcmp(known->reason, fact->bytes + sizeof *added, added->reason_len) == 0);
-    if (!agrees) model_count(&wanted->n_reason_refused);
+    if (!agrees) money_bank_model_count(&wanted->n_reason_refused);
 }
 
 void model_apply_added(model *wanted, const model_fact *fact) {
     bank_payreq_added added;
-    uint32_t used = model_used(wanted->n_requests, MODEL_REQUESTS);
+    uint32_t used = money_bank_model_used(wanted->n_requests, MODEL_REQUESTS);
     memcpy(&added, fact->bytes, sizeof added);
     if (!added_ok(&added, fact->length - (uint32_t)sizeof added)) {
-        model_count(&wanted->n_request_rejected);
+        money_bank_model_count(&wanted->n_request_rejected);
         return;
     }
     if (added.request <= used && same_request(&wanted->request[added.request - 1u], &added)) {
@@ -91,7 +91,7 @@ void model_apply_added(model *wanted, const model_fact *fact) {
         return;
     }
     if (added.request != used + 1u) {
-        model_count(&wanted->n_request_rejected);
+        money_bank_model_count(&wanted->n_request_rejected);
         return;
     }
     record_added(wanted, fact, &added);
@@ -119,19 +119,19 @@ static bool paid_again(const model_request *record, const bank_payreq_payment_ma
 }
 
 static model_request *request_known(model *wanted, uint32_t request) {
-    uint32_t used = model_used(wanted->n_requests, MODEL_REQUESTS);
+    uint32_t used = money_bank_model_used(wanted->n_requests, MODEL_REQUESTS);
     return request >= 1 && request <= used ? &wanted->request[request - 1u] : NULL;
 }
 
 void model_apply_paid(model *wanted, const bank_payreq_payment_marked *paid, int64_t seconds) {
     model_request *record = request_known(wanted, paid->request);
     if (!paid_ok(paid)) {
-        model_count(&wanted->n_request_rejected);
+        money_bank_model_count(&wanted->n_request_rejected);
         return;
     }
     if (paid_again(record, paid)) return;
     if (record == NULL || record->status != 1) {
-        model_count(&wanted->n_request_rejected);
+        money_bank_model_count(&wanted->n_request_rejected);
         return;
     }
     record->status = 2;
@@ -145,12 +145,12 @@ void model_apply_paid(model *wanted, const bank_payreq_payment_marked *paid, int
 void model_apply_cancelled(model *wanted, const bank_payreq_cancel_recorded *cancelled, int64_t seconds) {
     model_request *record = request_known(wanted, cancelled->request);
     if (cancelled->cancelled_by == 0) {
-        model_count(&wanted->n_request_rejected);
+        money_bank_model_count(&wanted->n_request_rejected);
         return;
     }
     if (record != NULL && record->status == 3 && record->closed_by == cancelled->cancelled_by) return;
     if (record == NULL || record->status != 1) {
-        model_count(&wanted->n_request_rejected);
+        money_bank_model_count(&wanted->n_request_rejected);
         return;
     }
     record->status = 3;
@@ -181,16 +181,16 @@ static void apply_payreq(model *wanted, const model_fact *fact) {
         model_apply_added(wanted, fact);
     } else if (fact->kind == BANK_PAYREQ_PAYMENT_MARKED) {
         memcpy(&paid, fact->bytes, sizeof paid);
-        model_apply_paid(wanted, &paid, model_seconds(fact->time_us));
+        model_apply_paid(wanted, &paid, money_bank_model_seconds(fact->time_us));
     } else if (fact->kind == BANK_PAYREQ_CANCEL_RECORDED) {
         memcpy(&cancelled, fact->bytes, sizeof cancelled);
-        model_apply_cancelled(wanted, &cancelled, model_seconds(fact->time_us));
+        model_apply_cancelled(wanted, &cancelled, money_bank_model_seconds(fact->time_us));
     } else {
-        model_count(&wanted->n_request_rejected);
+        money_bank_model_count(&wanted->n_request_rejected);
     }
 }
 
-void model_apply(model *wanted, const model_fact *fact) {
+void money_bank_model_apply(model *wanted, const model_fact *fact) {
     bool cardpay = fact->kind == BANK_CARDPAY_SALE_SET || fact->kind == BANK_CARDPAY_TAKEN_UP_TO ||
                    fact->kind == BANK_CARDPAY_REJECTED;
     if (cardpay) apply_cardpay(wanted, fact);

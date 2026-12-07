@@ -53,7 +53,7 @@ static bool open_kit(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_start(void) {
+bool ask_lines_bench_start(void) {
     static bool opened;
     memset(&book_image, 0, sizeof book_image);
     memset(&invoices_image, 0, sizeof invoices_image);
@@ -62,16 +62,16 @@ bool bench_start(void) {
     return opened;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *ask_lines_bench_kit(void) {
     return &kit;
 }
 
-bankbook_book *bench_book(void) {
+bankbook_book *ask_lines_bench_book(void) {
     images_dirty = true;
     return &book_image;
 }
 
-money_invoices_slice *bench_invoices(void) {
+money_invoices_slice *ask_lines_bench_invoices(void) {
     images_dirty = true;
     return &invoices_image;
 }
@@ -84,14 +84,14 @@ money_invoices_slice *bench_invoices_aside(void) {
     return &invoices_image;
 }
 
-int32_t bench_day(const char *text) {
+int32_t ask_lines_bench_day(const char *text) {
     int32_t day = 0;
     if (text == NULL || !eutime_day_from_text(core_str_from_cstr(text), &day)) return 0;
     return day;
 }
 
-uint8_t bench_account(const bench_account_seed *seed) {
-    bankbook_book *book = bench_book();
+uint8_t ask_lines_bench_account(const bench_account_seed *seed) {
+    bankbook_book *book = ask_lines_bench_book();
     books_bankbook_account_set *held = NULL;
     size_t label = strlen(seed->label), iban = seed->iban == NULL ? 0 : strlen(seed->iban);
     if (book->n_accounts >= BOOKS_ACCOUNTS_MAX || label > BOOKS_LABEL_MAX || iban > BOOKS_IBAN_MAX) return 0;
@@ -109,8 +109,8 @@ uint8_t bench_account(const bench_account_seed *seed) {
     return held->account;
 }
 
-uint16_t bench_statement(uint8_t account, const char *from, const char *until) {
-    bankbook_book *book = bench_book();
+uint16_t ask_lines_bench_statement(uint8_t account, const char *from, const char *until) {
+    bankbook_book *book = ask_lines_bench_book();
     books_bankbook_statement_set *held = NULL;
     if (book->n_statements >= BOOKS_STATEMENTS_MAX) return 0;
     held = &book->statements[book->n_statements];
@@ -118,17 +118,17 @@ uint16_t bench_statement(uint8_t account, const char *from, const char *until) {
     held->statement = (uint16_t)(book->n_statements + 1u);
     held->account = account;
     held->source = BOOKS_STATEMENT_TYPED;
-    held->from_day = bench_day(from);
-    held->to_day = bench_day(until);
+    held->from_day = ask_lines_bench_day(from);
+    held->to_day = ask_lines_bench_day(until);
     book->n_statements++;
     return held->statement;
 }
 
-void bench_files(uint32_t count) {
-    bench_invoices()->n_records = count;
+void ask_lines_bench_files(uint32_t count) {
+    ask_lines_bench_invoices()->n_records = count;
 }
 
-call_request bench_call(uint16_t tool, uint32_t args_bytes) {
+call_request ask_lines_bench_call(uint16_t tool, uint32_t args_bytes) {
     call_request call = {.ticket = {.conn = 0x2233445566778899u, .person = 0x0a0b0c0du, .tool = tool,
                                     .caller = CALL_CALLER_PERSON},
                          .starts = 0x1112131415161718u, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT},
@@ -146,7 +146,7 @@ static bool preset(void) {
     return true;
 }
 
-evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, int64_t time_us) {
+evtest_rc ask_lines_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, int64_t time_us) {
     evtest_event event = {.kind = BOOKS_CALL_ASKED, .len = CALL_REQUEST_BYTES + tail_bytes, .payload = sent,
                           .time_us = time_us, .stored = false};
     if (tail_bytes > BENCH_TAIL_MAX) return EVTEST_ARG;
@@ -156,17 +156,17 @@ evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_b
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc bench_ask(uint16_t tool, const char *arguments) {
+evtest_rc ask_lines_bench_ask(uint16_t tool, const char *arguments) {
     uint32_t length = (uint32_t)strlen(arguments);
-    call_request call = bench_call(tool, length);
-    return bench_send(&call, arguments, length, BENCH_TIME_US);
+    call_request call = ask_lines_bench_call(tool, length);
+    return ask_lines_bench_send(&call, arguments, length, BENCH_TIME_US);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t ask_lines_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-bool bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes) {
+bool ask_lines_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes) {
     ev_head head;
     if (!evtest_output(&kit.bench, index, &head, payload)) return false;
     *kind = head.kind;
@@ -190,20 +190,20 @@ bool bench_only(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const ch
     return evtest_only_output(&kit.bench, &want);
 }
 
-bool bench_answered(uint16_t tool, const char *arguments, const books_answered *answered, const char *text) {
+bool ask_lines_bench_answered(uint16_t tool, const char *arguments, const books_answered *answered, const char *text) {
     books_answered fixed = *answered;
-    fixed.call = bench_call(tool, (uint32_t)strlen(arguments));
+    fixed.call = ask_lines_bench_call(tool, (uint32_t)strlen(arguments));
     fixed.text_bytes = (uint16_t)text_length(text);
-    if (bench_ask(tool, arguments) != EVTEST_OK) return false;
+    if (ask_lines_bench_ask(tool, arguments) != EVTEST_OK) return false;
     return bench_only(BOOKS_ANSWERED_LINES, &fixed, sizeof fixed, text);
 }
 
-bool bench_refused(uint16_t tool, const char *arguments, const char *text) {
+bool ask_lines_bench_refused(uint16_t tool, const char *arguments, const char *text) {
     books_answered answered = {.outcome = BOOKS_OUTCOME_BAD_ARGUMENTS};
-    return bench_answered(tool, arguments, &answered, text);
+    return ask_lines_bench_answered(tool, arguments, &answered, text);
 }
 
-bool bench_broken(uint16_t tool, const char *arguments) {
+bool ask_lines_bench_broken(uint16_t tool, const char *arguments) {
     books_answered answered = {.outcome = BOOKS_OUTCOME_BROKEN};
-    return bench_answered(tool, arguments, &answered, "the bank books are not available.");
+    return ask_lines_bench_answered(tool, arguments, &answered, "the bank books are not available.");
 }

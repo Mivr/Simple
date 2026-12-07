@@ -34,7 +34,7 @@ static const char *with(size_t slot, const char *first, const char *second, cons
 }
 
 static void check_case(ctest_t *test, const arg_case *one) {
-    CHECK(test, ask_bench_refused(one->tool, one->args, one->answer));
+    CHECK(test, reserve_ask_bench_refused(one->tool, one->args, one->answer));
 }
 
 static void check_cases(ctest_t *test, const arg_case *cases, size_t count) {
@@ -70,7 +70,7 @@ static void t_a_long_unknown_argument_is_cut_on_a_character(ctest_t *test) {
     strcat(arguments, "\":1}");
     strcat(answer, "...\n");
     CHECK(test, ask_bench_standard());
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_GET, arguments, answer));
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_GET, arguments, answer));
 }
 
 static void t_reservation_ids_are_checked_by_every_tool(ctest_t *test) {
@@ -137,7 +137,7 @@ static void check_limit(ctest_t *test, const text_limit *row) {
     CHECK_EQ_I64(test, ask_bench_ask(row->tool, text_call(json, row->tool, row->key, row->limit)), EVTEST_OK);
     CHECK_EQ_U64(test, ask_bench_outputs(), 1);
     CHECK(test, ask_bench_output_kind(0) != RESERVATIONS_ANSWERED);
-    CHECK(test, ask_bench_refused(row->tool, text_call(json, row->tool, row->key, row->limit + 1u), row->answer));
+    CHECK(test, reserve_ask_bench_refused(row->tool, text_call(json, row->tool, row->key, row->limit + 1u), row->answer));
 }
 
 static void t_text_limits_take_the_limit_and_refuse_one_byte_more(ctest_t *test) {

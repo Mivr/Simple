@@ -22,7 +22,7 @@ static void check_every_second_once(ctest_t *test, const tock_state *state) {
 }
 
 static void t_ticks_reach_two_flooded_systems_by_the_second_turn(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = LONE, .kind = LONE_TICK};
     fx_ring_to(1);
     CHECK(test, fx_open());
@@ -36,7 +36,7 @@ static void t_ticks_reach_two_flooded_systems_by_the_second_turn(ctest_t *test) 
 }
 
 static void t_turns_under_a_second_apart_give_ticks_with_missed_0(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     CHECK(test, fx_open());
     fake_flood_and_spin(0, TOCK);
     watch_start();

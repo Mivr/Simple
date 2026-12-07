@@ -119,12 +119,12 @@ static bool reply_right(const pinned_case *item, const net_conn *conn) {
 
 static bool run_case(const pinned_case *item) {
     net_conn *conn;
-    kit_reset();
+    socket_kit_reset();
     if (!kit_start()) return false;
     kit_wall_synced = !item->unsynced;
     kit_override = (const unsigned char *)answer;
     kit_override_len = sizeof answer - 1u;
-    conn = schedule(item, kit_now());
+    conn = schedule(item, socket_kit_now());
     for (uint32_t turn = 0; turn < TURNS_MAX && !conn->closed; turn++) (void)kit_turn();
     return conn->closed && conn->closed_ms - conn->accepted_ms == item->after && reply_right(item, conn);
 }
@@ -140,14 +140,14 @@ static void a_request_split_at_every_byte_gets_the_same_answer(ctest_t *test) {
     uint32_t right = 0;
     for (uint32_t cut = 1; cut < len; cut++) {
         net_conn *conn;
-        kit_reset();
+        socket_kit_reset();
         CHECK(test, kit_start());
         kit_override = (const unsigned char *)answer;
         kit_override_len = sizeof answer - 1u;
-        conn = net_arrive(kit_now());
+        conn = net_arrive(socket_kit_now());
         len = kit_initialize();
-        net_give_at(conn, kit_now(), kit_built, cut);
-        net_give_at(conn, kit_now() + SPLIT_LATER_MS, kit_built + cut, len - cut);
+        net_give_at(conn, socket_kit_now(), kit_built, cut);
+        net_give_at(conn, socket_kit_now() + SPLIT_LATER_MS, kit_built + cut, len - cut);
         for (uint32_t turn = 0; turn < TURNS_MAX && !conn->closed; turn++) (void)kit_turn();
         right += kit_reply_is(conn, (const unsigned char *)answer, sizeof answer - 1u) && kit_front.received == 1 ? 1u : 0u;
     }

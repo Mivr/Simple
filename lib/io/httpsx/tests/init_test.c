@@ -11,14 +11,14 @@ static char g_ua[HTTPSX_PRODUCT_MAX + 2];
 
 static bool init_with(const httpsx_config_t *c)
 {
-    kit_reset();
+    httpsx_kit_reset();
     return httpsx_init(kit_x(), c);
 }
 
 static httpsx_config_t base(void)
 {
-    kit_reset();
-    return kit_config();
+    httpsx_kit_reset();
+    return httpsx_kit_config();
 }
 
 static void t_the_kit_config_is_accepted(ctest_t *t)

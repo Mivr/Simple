@@ -24,7 +24,7 @@ typedef struct direct_call {
     const items_menu *menu;
 } direct_call;
 
-void direct_run(const direct_call *call, direct_sink *sink);
+void changes_direct_run(const direct_call *call, direct_sink *sink);
 pos_rejected direct_rejected(const direct_sink *sink, uint32_t index);
 uint16_t direct_kind(const direct_sink *sink, uint32_t index);
 

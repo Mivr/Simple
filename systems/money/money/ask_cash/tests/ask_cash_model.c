@@ -31,18 +31,18 @@ void model_start(model_line *line) {
     line->bytes[0] = '\0';
 }
 
-void model_put_bytes(model_line *line, const char *bytes, size_t length) {
+void ask_cash_model_put_bytes(model_line *line, const char *bytes, size_t length) {
     if (length == 0u || line->used + length >= sizeof line->bytes) return;
     memcpy(line->bytes + line->used, bytes, length);
     line->used += length;
     line->bytes[line->used] = '\0';
 }
 
-void model_put(model_line *line, const char *text) {
-    model_put_bytes(line, text, strlen(text));
+void ask_cash_model_put(model_line *line, const char *text) {
+    ask_cash_model_put_bytes(line, text, strlen(text));
 }
 
-void model_put_u64(model_line *line, uint64_t value) {
+void ask_cash_model_put_u64(model_line *line, uint64_t value) {
     char digits[24];
     size_t place = sizeof digits - 1u;
     digits[place] = '\0';
@@ -50,21 +50,21 @@ void model_put_u64(model_line *line, uint64_t value) {
         digits[--place] = (char)('0' + value % 10u);
         value /= 10u;
     } while (value != 0u);
-    model_put(line, digits + place);
+    ask_cash_model_put(line, digits + place);
 }
 
-void model_put_date(model_line *line, int64_t day) {
+void ask_cash_model_put_date(model_line *line, int64_t day) {
     char text[16] = {0};
     int32_t clamped = day < FIRST_DAY ? FIRST_DAY : (day > LAST_DAY ? LAST_DAY : (int32_t)day);
-    model_put_bytes(line, text, eutime_day_to_text(clamped, text, sizeof text));
+    ask_cash_model_put_bytes(line, text, eutime_day_to_text(clamped, text, sizeof text));
 }
 
-void model_put_cents(model_line *line, int64_t cents) {
+void ask_cash_model_put_cents(model_line *line, int64_t cents) {
     uint64_t magnitude = cents < 0 ? 0u - (uint64_t)cents : (uint64_t)cents;
     char fraction[4] = {'.', (char)('0' + magnitude % 100u / 10u), (char)('0' + magnitude % 10u), '\0'};
-    if (cents < 0) model_put(line, "-");
-    model_put_u64(line, magnitude / 100u);
-    model_put(line, fraction);
+    if (cents < 0) ask_cash_model_put(line, "-");
+    ask_cash_model_put_u64(line, magnitude / 100u);
+    ask_cash_model_put(line, fraction);
 }
 
 void model_put_local_time(model_line *line, int64_t utc) {
@@ -74,24 +74,24 @@ void model_put_local_time(model_line *line, int64_t utc) {
     int64_t second = local % DAY_SECONDS;
     char clock[6] = {(char)('0' + second / 36000), (char)('0' + second / 3600 % 10), ':',
                      (char)('0' + second % 3600 / 600), (char)('0' + second % 600 / 60), '\0'};
-    model_put_date(line, local / DAY_SECONDS);
-    model_put(line, " ");
-    model_put(line, clock);
+    ask_cash_model_put_date(line, local / DAY_SECONDS);
+    ask_cash_model_put(line, " ");
+    ask_cash_model_put(line, clock);
 }
 
 const model_pick *model_value(const model_run *run, uint8_t key) {
     return run->call->values[key];
 }
 
-void model_fail(model_run *run, const char *text) {
+void ask_cash_model_fail(model_run *run, const char *text) {
     if (run->failed) return;
     run->failed = true;
     model_start(&run->failure);
-    model_put(&run->failure, text);
+    ask_cash_model_put(&run->failure, text);
 }
 
 void model_fail_line(model_run *run, const model_line *line) {
-    model_fail(run, line->bytes);
+    ask_cash_model_fail(run, line->bytes);
 }
 
 void model_emit(model_run *run, uint16_t kind, const void *fixed, size_t fixed_bytes) {
@@ -106,7 +106,7 @@ void model_emit_tail(model_run *run, const char *bytes, size_t length) {
     run->want->bytes += (uint32_t)length;
 }
 
-void model_refuse(model_run *run) {
+void ask_cash_model_refuse(model_run *run) {
     money_answered_cash_books books = {.call = *run->prefix, .text_bytes = (uint16_t)run->failure.used,
                                        .outcome = MONEY_BOOKS_BAD_ARGUMENTS};
     money_answered_cash_write write = {.call = *run->prefix, .text_bytes = (uint16_t)run->failure.used,
@@ -132,8 +132,8 @@ bool model_flag(model_run *run, uint8_t key, bool fallback) {
     if (pick->shape == MODEL_GOOD) return pick->number != 0;
     if (pick->shape == MODEL_ABSENT) return fallback;
     model_start(&line);
-    model_put(&line, key == KEY_SETTLE ? "book_difference" : "before_count");
-    model_put(&line, ": give true or false.");
+    ask_cash_model_put(&line, key == KEY_SETTLE ? "book_difference" : "before_count");
+    ask_cash_model_put(&line, ": give true or false.");
     model_fail_line(run, &line);
     return fallback;
 }
@@ -141,14 +141,14 @@ bool model_flag(model_run *run, uint8_t key, bool fallback) {
 int32_t model_write_night(model_run *run, const char *missing, bool *given) {
     const model_pick *pick = model_value(run, KEY_DATE);
     *given = pick->shape == MODEL_GOOD;
-    if (pick->shape == MODEL_ABSENT && missing != NULL) model_fail(run, missing);
-    if (pick->shape == MODEL_WRONG) model_fail(run, run->late.bytes);
+    if (pick->shape == MODEL_ABSENT && missing != NULL) ask_cash_model_fail(run, missing);
+    if (pick->shape == MODEL_WRONG) ask_cash_model_fail(run, run->late.bytes);
     return *given ? (int32_t)pick->number : 0;
 }
 
 bool model_write_night_ok(model_run *run, int32_t night) {
     if (night >= MONEY_NIGHT_MIN && night <= MONEY_NIGHT_MAX && night <= run->tonight) return true;
-    model_fail(run, run->late.bytes);
+    ask_cash_model_fail(run, run->late.bytes);
     return false;
 }
 
@@ -167,7 +167,7 @@ bool model_word(model_run *run, uint8_t key, uint8_t *value) {
         *value = index;
         return true;
     }
-    model_fail(run, word_refusals[set]);
+    ask_cash_model_fail(run, word_refusals[set]);
     return false;
 }
 
@@ -179,11 +179,11 @@ static void listing_night(model_run *run, uint8_t key, const char *missing, int3
     const model_pick *pick = model_value(run, key);
     static model_line line;
     if (pick->shape == MODEL_GOOD) *night = (int32_t)pick->number;
-    if (pick->shape == MODEL_ABSENT && missing != NULL) model_fail(run, missing);
+    if (pick->shape == MODEL_ABSENT && missing != NULL) ask_cash_model_fail(run, missing);
     if (pick->shape != MODEL_WRONG) return;
     model_start(&line);
-    model_put(&line, key == KEY_FROM ? "from_date" : (key == KEY_TO ? "to_date" : "date"));
-    model_put(&line, listing_rule);
+    ask_cash_model_put(&line, key == KEY_FROM ? "from_date" : (key == KEY_TO ? "to_date" : "date"));
+    ask_cash_model_put(&line, listing_rule);
     model_fail_line(run, &line);
 }
 
@@ -194,12 +194,12 @@ static int32_t clamp_night(int64_t night) {
 
 static void range_fits(model_run *run, int32_t first, int32_t last) {
     static model_line line;
-    if (last < first) model_fail(run, "to_date: must not be before from_date.");
+    if (last < first) ask_cash_model_fail(run, "to_date: must not be before from_date.");
     if (last < first || (int64_t)last - first + 1 <= RANGE_MOST) return;
     model_start(&line);
-    model_put(&line, "from_date, to_date: the range holds ");
-    model_put_u64(&line, (uint64_t)((int64_t)last - first + 1));
-    model_put(&line, " nights; at most 366.");
+    ask_cash_model_put(&line, "from_date, to_date: the range holds ");
+    ask_cash_model_put_u64(&line, (uint64_t)((int64_t)last - first + 1));
+    ask_cash_model_put(&line, " nights; at most 366.");
     model_fail_line(run, &line);
 }
 
@@ -224,9 +224,9 @@ static void offset(model_run *run, int64_t most, money_answered_cash_books *answ
         return;
     }
     model_start(&line);
-    model_put(&line, "offset: give a whole number from 0 to ");
-    model_put_u64(&line, (uint64_t)most);
-    model_put(&line, ".");
+    ask_cash_model_put(&line, "offset: give a whole number from 0 to ");
+    ask_cash_model_put_u64(&line, (uint64_t)most);
+    ask_cash_model_put(&line, ".");
     model_fail_line(run, &line);
 }
 
@@ -248,14 +248,14 @@ static void ranged(model_run *run, uint16_t tool, money_answered_cash_books *ans
 static void books(model_run *run) {
     money_answered_cash_books answered = {.call = *run->prefix, .outcome = MONEY_BOOKS_READ};
     uint16_t tool = run->call->tool;
-    if (run->call->unknown) model_fail(run, "unknown argument: x.");
+    if (run->call->unknown) ask_cash_model_fail(run, "unknown argument: x.");
     if (tool == MONEY_TOOL_GET_CASH_BALANCE) {
         listing_night(run, KEY_DATE, NULL, &answered.night);
         answered.night_given = model_value(run, KEY_DATE)->shape == MODEL_GOOD ? 1u : 0u;
     } else {
         ranged(run, tool, &answered);
     }
-    if (run->failed) model_refuse(run);
+    if (run->failed) ask_cash_model_refuse(run);
     else model_emit(run, MONEY_ANSWERED_CASH_BOOKS, &answered, sizeof answered);
 }
 
@@ -263,12 +263,12 @@ static void begin(model_run *run) {
     int64_t now = run->world->time_us == INT64_MIN ? 0 : run->world->time_us / 1000000;
     run->tonight = eutime_night(now, UTC_OFFSET);
     model_start(&run->late);
-    model_put(&run->late, "date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, ");
-    model_put_date(&run->late, run->tonight);
-    model_put(&run->late, ".");
+    ask_cash_model_put(&run->late, "date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, ");
+    ask_cash_model_put_date(&run->late, run->tonight);
+    ask_cash_model_put(&run->late, ".");
 }
 
-void model_expect_of(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want) {
+void ask_cash_model_expect_of(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want) {
     static model_run run;
     memset(&run, 0, sizeof run);
     run.call = call;
@@ -278,8 +278,8 @@ void model_expect_of(const model_call *call, const call_request *prefix, const m
     memset(want, 0, sizeof *want);
     begin(&run);
     if (call->tool < MONEY_TOOL_ADD_CASH_ENTRY) books(&run);
-    else if (call->tool == MONEY_TOOL_ADD_CASH_ENTRY) model_add(&run);
+    else if (call->tool == MONEY_TOOL_ADD_CASH_ENTRY) ask_cash_model_add(&run);
     else if (call->tool == MONEY_TOOL_VOID_CASH_ENTRY) model_void(&run);
-    else if (call->tool == MONEY_TOOL_RECORD_CASH_COUNT) model_count(&run);
+    else if (call->tool == MONEY_TOOL_RECORD_CASH_COUNT) ask_cash_model_count(&run);
     else model_till(&run);
 }

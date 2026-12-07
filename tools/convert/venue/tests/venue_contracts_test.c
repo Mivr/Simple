@@ -9,7 +9,7 @@
 enum { MONTH = 20000 };
 
 static void start(ctest_t *test) {
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     st_use();
 }
 
@@ -42,8 +42,8 @@ static void t_contract_set_keeps_its_first_forty_bytes(ctest_t *test) {
     index = kit_find(STAFF_CONTRACTS_CONTRACT_SET, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    CHECK_EQ_U64(test, kit_records[index].bytes, sizeof(staff_contract));
-    CHECK_EQ_MEM(test, kit_records[index].copy, sizeof(staff_contract), &old, sizeof(staff_contract));
+    CHECK_EQ_U64(test, convert_venue_kit_records[index].bytes, sizeof(staff_contract));
+    CHECK_EQ_MEM(test, convert_venue_kit_records[index].copy, sizeof(staff_contract), &old, sizeof(staff_contract));
 }
 
 static void t_contract_set_with_bytes_past_the_new_layout_stops(ctest_t *test) {
@@ -62,7 +62,7 @@ static void t_role_set_keeps_its_layout(ctest_t *test) {
     CHECK(test, st_converted());
     index = kit_find(STAFF_CONTRACTS_ROLE_SET, 0);
     CHECK(test, index >= 0);
-    if (index >= 0) CHECK_EQ_MEM(test, kit_records[index].copy, sizeof old, &old, sizeof old);
+    if (index >= 0) CHECK_EQ_MEM(test, convert_venue_kit_records[index].copy, sizeof old, &old, sizeof old);
 }
 
 static void t_approved_reorders_and_takes_decided_utc_as_its_time(ctest_t *test) {
@@ -75,14 +75,14 @@ static void t_approved_reorders_and_takes_decided_utc_as_its_time(ctest_t *test)
     index = kit_find(STAFF_CONTRACTS_APPROVED, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, event.hash, old.hash);
     CHECK_EQ_I64(test, event.month_day, MONTH);
     CHECK_EQ_U64(test, event.person, 4);
     CHECK_EQ_U64(test, event.shifts, 12);
     CHECK_EQ_U64(test, event.minutes, 5400);
     CHECK_EQ_U64(test, event.late, 1);
-    CHECK_EQ_I64(test, kit_records[index].head.time_us, (int64_t)ST_DECIDED * 1000000);
+    CHECK_EQ_I64(test, convert_venue_kit_records[index].head.time_us, (int64_t)ST_DECIDED * 1000000);
 }
 
 static void t_rejected_maps_its_four_commands(ctest_t *test) {
@@ -98,7 +98,7 @@ static void t_rejected_maps_its_four_commands(ctest_t *test) {
         index = kit_find(STAFF_CONTRACTS_REJECTED, index + 1);
         CHECK(test, index >= 0);
         if (index < 0) return;
-        memcpy(&event, kit_records[index].copy, sizeof event);
+        memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
         CHECK_EQ_U64(test, event.command, command + 1u);
         CHECK_EQ_U64(test, event.subject, MONTH);
         CHECK_EQ_U64(test, event.reason, STAFF_CONTRACT_REASON_FULL);
@@ -122,11 +122,11 @@ static void t_planned_set_of_two_rows_becomes_a_batch_of_two(ctest_t *test) {
     index = kit_find(STAFF_CONTRACTS_PLANNED_SET, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_I64(test, event.month_day, MONTH);
     CHECK_EQ_U64(test, event.index, 4);
     CHECK_EQ_U64(test, event.row_count, 2);
-    CHECK_EQ_U64(test, kit_records[index].bytes, sizeof event + 2 * sizeof(staff_schedule_row));
+    CHECK_EQ_U64(test, convert_venue_kit_records[index].bytes, sizeof event + 2 * sizeof(staff_schedule_row));
     CHECK_EQ_I64(test, kit_count(STAFF_CONTRACTS_PLANNED_SET), 1);
 }
 
@@ -155,7 +155,7 @@ static void t_planned_set_of_one_row_becomes_a_batch_of_one(ctest_t *test) {
     CHECK(test, st_converted());
     index = kit_find(STAFF_CONTRACTS_PLANNED_SET, 0);
     CHECK(test, index >= 0);
-    if (index >= 0) CHECK_EQ_U64(test, kit_records[index].bytes, sizeof(staff_planned) + sizeof(staff_schedule_row));
+    if (index >= 0) CHECK_EQ_U64(test, convert_venue_kit_records[index].bytes, sizeof(staff_planned) + sizeof(staff_schedule_row));
 }
 
 static void t_a_row_past_the_count_stops(ctest_t *test) {
