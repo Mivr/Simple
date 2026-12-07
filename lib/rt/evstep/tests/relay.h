@@ -68,6 +68,7 @@ typedef struct {
 typedef struct {
     const unsigned char *handled;
     const unsigned char *folded;
+    unsigned char *area;
     uint32_t calls;
 } relay_seen;
 

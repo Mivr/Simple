@@ -43,11 +43,10 @@ uint32_t evstep_put_input(evstep_work *work, const evstep_input *input) {
 static uint32_t put_reference(evstep_work *work, const evstep_input *input) {
     unsigned char *place = work->area->bytes + work->start;
     uint32_t origin_crc = input->origin->crc;
-    uint32_t after_crc = EVSTEP_REFERENCE_CRC_AT + (uint32_t)sizeof origin_crc;
     if (put_frame(work, input, work->area->cap - work->start) == 0) return 0;
     store_size(place, RAWFILE_REFERENCE_BYTES);
     memcpy(place + EVSTEP_REFERENCE_CRC_AT, &origin_crc, sizeof origin_crc);
-    memset(place + after_crc, 0, RAWFILE_REFERENCE_BYTES - after_crc);
+    memset(place + EVSTEP_REFERENCE_TAIL_AT, 0, RAWFILE_REFERENCE_BYTES - EVSTEP_REFERENCE_TAIL_AT);
     return rawfile_seal(place, RAWFILE_REFERENCE_BYTES) ? RAWFILE_REFERENCE_BYTES : 0;
 }
 

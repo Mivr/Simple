@@ -37,9 +37,9 @@ static void require(bool holds) {
 
 static routed_input input_of(const uint8_t *bytes) {
     routed_input input = {.empty = (bytes[0] & 0x80u) != 0};
-    input.order = (relay_order){.value = bytes[4] | (uint64_t)bytes[5] << 8, .act = (uint16_t)(bytes[0] % 5u),
-                                .outs = (uint16_t)(bytes[1] % 6u), .words = (uint16_t)(bytes[2] % 18u),
-                                .tail_bytes = (uint16_t)(bytes[3] % (RELAY_TAIL_MAX + 1u))};
+    input.order = (relay_order){.value = bytes[4] | (uint64_t)bytes[5] << 8, .act = bytes[0] % 5u,
+                                .outs = bytes[1] % 6u, .words = bytes[2] % 18u,
+                                .tail_bytes = bytes[3] % (RELAY_TAIL_MAX + 1u)};
     return input;
 }
 

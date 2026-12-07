@@ -7,7 +7,7 @@
 
 #include "lib/rt/evstep/src/evstep_internal.h"
 
-enum { WORD_BYTES = 8, PREFIX_BYTES = 64, FLIP_BIT = 0x01 };
+enum { WORD_BYTES = 8, PREFIX_BYTES = 64, FLIP_BIT = 0x01, HOLD_FIXED = sizeof(hold_out), ORDER_FIXED = sizeof(relay_order) };
 
 static relay_kit the_relay;
 static hold_tally hold_state;
@@ -57,7 +57,7 @@ static const ev_catalog send_catalog = {.name = "source.send", .scope = 1, .entr
 
 static unsigned char *reserve_out(ev_out *out, uint64_t value, uint16_t index, uint16_t words) {
     hold_out head = {.value = value, .index = index, .count = words, .reserved = 0};
-    unsigned char *bytes = ev_reserve(out, HOLD_OUT, (uint32_t)sizeof head + (uint32_t)words * WORD_BYTES);
+    unsigned char *bytes = ev_reserve(out, HOLD_OUT, HOLD_FIXED + (uint32_t)words * WORD_BYTES);
     if (bytes == NULL) return NULL;
     memcpy(bytes, &head, sizeof head);
     return bytes + sizeof head;
@@ -86,7 +86,7 @@ static void peek_past(ev_out *out, const ev_head *head, const unsigned char *pay
 }
 
 static void write_input(const ev_head *head, const unsigned char *payload, uint64_t value, bool reseal) {
-    unsigned char *bytes = (unsigned char *)(uintptr_t)payload;
+    unsigned char *bytes = relay_last.area + (payload - relay_last.area);
     unsigned char *record = bytes - PREFIX_BYTES;
     uint32_t size;
     bytes[value % head->len] ^= FLIP_BIT;
@@ -219,6 +219,7 @@ void relay_reset(relay_kit *kit, bool check_states) {
     memset(kit->arena, RELAY_GUARD, sizeof kit->arena);
     memset(kit->arena + RELAY_GUARD_BYTES, 0, RELAY_AREA_BYTES);
     memset(&relay_last, 0, sizeof relay_last);
+    relay_last.area = kit->arena + RELAY_GUARD_BYTES;
     evplan_clear_states(&kit->plan, RELAY_SYSTEM);
     evplan_clear_states(&kit->plan, SOURCE_SYSTEM);
     kit->engine = (evstep_engine){.plan = &kit->plan, .check_states = check_states};
@@ -249,7 +250,7 @@ void relay_order_input(relay_kit *kit, const relay_order *order, const unsigned 
     memset(kit->payload, 0, sizeof kit->payload);
     memcpy(kit->payload, order, sizeof *order);
     if (tail != NULL && order->tail_bytes > 0) memcpy(kit->payload + sizeof *order, tail, order->tail_bytes);
-    set_routed(kit, RELAY_ORDER, (uint32_t)sizeof *order + order->tail_bytes);
+    set_routed(kit, RELAY_ORDER, ORDER_FIXED + (uint32_t)order->tail_bytes);
 }
 
 void relay_empty_input(relay_kit *kit) {
@@ -286,7 +287,7 @@ uint32_t relay_running_bytes(const relay_kit *kit, bool by_reference) {
 }
 
 static void put_le(unsigned char *bytes, uint64_t value, uint32_t count) {
-    for (uint32_t index = 0; index < count; index++) bytes[index] = (unsigned char)(value >> (8u * index));
+    memcpy(bytes, &value, count);
 }
 
 void relay_reference(const relay_kit *kit, unsigned char *place) {

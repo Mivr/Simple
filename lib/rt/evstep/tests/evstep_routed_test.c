@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/rt/evstep/tests/relay.h"
 
-enum { REFUSAL_BYTES = EV_STEP_REFUSAL_BYTES, REFERENCE = RAWFILE_REFERENCE_BYTES, ORDER_VALUE = 0x51 };
+enum { REFUSAL_BYTES = EV_STEP_REFUSAL_BYTES, REFERENCE = RAWFILE_REFERENCE_BYTES, ORDER_VALUE = 0x51, PEEK_PAD = 3 };
 
 typedef struct {
     relay_order order;
@@ -114,15 +114,15 @@ static void t_a_routed_step_is_stored_as_its_reference_and_outputs(ctest_t *test
     }
 }
 
-static void expect_refusal(ctest_t *test, const relay_shot *shot, uint32_t at, ev_step_refused *refusal) {
+static void expect_refusal(ctest_t *test, const relay_shot *shot, uint32_t offset, ev_step_refused *refusal) {
     rawfile_record record;
-    CHECK(test, rawfile_parse(shot->bytes + at, shot->used - at, at, &record));
+    CHECK(test, rawfile_parse(shot->bytes + offset, shot->used - offset, offset, &record));
     CHECK_EQ_U64(test, record.type, RAWFILE_EVENT);
     CHECK_EQ_U64(test, record.head.kind, EV_KIND_STEP_REFUSED);
     CHECK_EQ_U64(test, record.head.seq, RELAY_SEQ + 1u);
     CHECK_EQ_U64(test, record.head.cause, RELAY_SEQ);
     CHECK_EQ_U64(test, record.size, REFUSAL_BYTES);
-    CHECK_EQ_U64(test, shot->used, at + REFUSAL_BYTES);
+    CHECK_EQ_U64(test, shot->used, offset + REFUSAL_BYTES);
     memcpy(refusal, record.payload, sizeof *refusal);
     CHECK_EQ_U64(test, refusal->origin_seq, RELAY_ORIGIN_SEQ);
     CHECK_EQ_U64(test, refusal->origin_system, SOURCE_SYSTEM + 1u);
@@ -159,13 +159,13 @@ static void t_a_resealed_input_write_without_the_flag_is_not_seen_live(ctest_t *
     CHECK(test, memcmp(full_shot.bytes + 64, &routed.order, sizeof routed.order) != 0);
 }
 
-static void expect_peek(ctest_t *test, const relay_shot *shot, uint32_t first, uint32_t copy_at, uint32_t pad) {
+static void expect_peek(ctest_t *test, const relay_shot *shot, uint32_t first, uint32_t copy_at) {
     _Alignas(8) unsigned char output[64];
     memcpy(output, shot->bytes + first, sizeof output);
     memset(output, 0, 4);
     memset(output + 24, 0, 8);
-    for (uint32_t index = 0; index < pad; index++) CHECK_EQ_U64(test, shot->bytes[copy_at + index], 0);
-    CHECK_EQ_MEM(test, shot->bytes + copy_at + pad, sizeof output, output, sizeof output);
+    for (uint32_t index = 0; index < PEEK_PAD; index++) CHECK_EQ_U64(test, shot->bytes[copy_at + index], 0);
+    CHECK_EQ_MEM(test, shot->bytes + copy_at + PEEK_PAD, sizeof output, output, sizeof output);
 }
 
 static void t_a_read_past_the_input_copy_sees_its_padding_then_the_outputs(ctest_t *test) {
@@ -174,12 +174,12 @@ static void t_a_read_past_the_input_copy_sees_its_padding_then_the_outputs(ctest
     expect_stored_by_reference(test, &routed);
     CHECK_EQ_I64(test, reference_shot.result, EVSTEP_DONE);
     CHECK_EQ_U64(test, reference_shot.step.records, 3);
-    expect_peek(test, &reference_shot, REFERENCE, copy_at, 3);
-    expect_peek(test, &full_shot, 88, 88u + 64u + 64u, 3);
+    expect_peek(test, &reference_shot, REFERENCE, copy_at);
+    expect_peek(test, &full_shot, 88, 88u + 64u + 64u);
     CHECK_EQ_MEM(test, reference_shot.bytes + copy_at, 128, full_shot.bytes + 88u + 128u, 128);
     routed.check_states = false;
     expect_stored_by_reference(test, &routed);
-    expect_peek(test, &reference_shot, REFERENCE, copy_at, 3);
+    expect_peek(test, &reference_shot, REFERENCE, copy_at);
 }
 
 static void t_a_refused_routed_step_is_its_reference_and_the_refusal(ctest_t *test) {
