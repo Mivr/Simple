@@ -1,0 +1,86 @@
+== sweep-cash-summary-full transcript
+case sweep-cash-summary-full
+1 1 from_date: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Cash ledger from 2026-01-05 to 2026-01-05 (1 night). Amounts in EUR.\nBook balance before 2026-01-05: 0.00; after 2026-01-05: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 from_date: required.\n
+8 1 to_date: required.\n
+9 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+18 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+19 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+20 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+21 1 offset: give a whole number from 0 to 366.\n
+22 1 offset: give a whole number from 0 to 366.\n
+23 1 offset: give a whole number from 0 to 366.\n
+24 1 offset: give a whole number from 0 to 366.\n
+25 1 offset: give a whole number from 0 to 366.\n
+26 1 offset: give a whole number from 0 to 366.\n
+27 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+28 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+29 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+30 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+31 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+32 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+33 1 offset: give a whole number from 0 to 366.\n
+34 0 Cash ledger from 2026-01-05 to 2026-01-05 (1 night). Amounts in EUR.\nBook balance before 2026-01-05: 0.00; after 2026-01-05: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+35 1 offset: give a whole number from 0 to 366.\n
+36 1 offset: give a whole number from 0 to 366.\n
+37 0 No lines in the cash ledger from 2026-01-01 to 2026-12-31. Book balance after 2026-12-31: 0.00 EUR.\n
+38 0 No counts from 2026-01-01 to 2026-12-31.\n
+39 0 The cash ledger is empty: no entries and no counts.\n
+40 0 Cash ledger from 2026-11-01 to 2026-11-30 (30 nights). Amounts in EUR.\nBook balance before 2026-11-01: 0.00; after 2026-11-30: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+== sweep-cash-summary-full dump
+=2173
+== sweep-cash-counts-full transcript
+case sweep-cash-counts-full
+1 0 No counts from 2025-12-01 to 2026-12-01.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 No counts from 2025-12-01 to 2026-12-01.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+8 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+9 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+18 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+19 1 offset: give a whole number from 0 to 512.\n
+20 1 offset: give a whole number from 0 to 512.\n
+21 1 offset: give a whole number from 0 to 512.\n
+22 1 offset: give a whole number from 0 to 512.\n
+23 1 offset: give a whole number from 0 to 512.\n
+24 1 offset: give a whole number from 0 to 512.\n
+25 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+26 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+27 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+28 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+29 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+30 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+31 1 offset: give a whole number from 0 to 512.\n
+32 0 No counts from 2025-12-01 to 2026-12-01.\n
+33 1 offset: give a whole number from 0 to 512.\n
+34 1 offset: give a whole number from 0 to 512.\n
+35 0 No lines in the cash ledger from 2026-01-01 to 2026-12-31. Book balance after 2026-12-31: 0.00 EUR.\n
+36 0 No counts from 2026-01-01 to 2026-12-31.\n
+37 0 The cash ledger is empty: no entries and no counts.\n
+38 0 Cash ledger from 2026-11-01 to 2026-11-30 (30 nights). Amounts in EUR.\nBook balance before 2026-11-01: 0.00; after 2026-11-30: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+== sweep-cash-counts-full dump
+=2173

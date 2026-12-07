@@ -1,0 +1,33 @@
+case before-count-and-voids
+at 1796119200
+call token:caller01 cash.add {"direction":"in","amount":300,"counterparty":"Float","note":"opening float","kind":"opening","date":"2026-11-10"}
+call token:caller01 cash.add {"direction":"out","amount":20,"counterparty":"Ice Works","note":"ice","date":"2026-11-11"}
+call token:caller01 cash.count {"date":"2026-11-12","total":280}
+call token:caller01 cash.add {"direction":"out","amount":10,"counterparty":"Forgotten","note":"a forgotten payout","date":"2026-11-11"}
+call token:caller01 cash.add {"direction":"out","amount":10,"counterparty":"Forgotten","note":"a forgotten payout","date":"2026-11-11","before_count":false}
+call token:caller01 cash.add {"direction":"out","amount":10,"counterparty":"Forgotten","note":"a forgotten payout","date":"2026-11-11","before_count":true}
+call token:caller01 cash.add {"direction":"out","amount":5,"counterparty":"Late","note":"a late payout","date":"2026-11-12","before_count":true}
+call token:caller01 cash.add {"direction":"out","amount":5,"counterparty":"Late","note":"a payout after the count","date":"2026-11-13","before_count":true}
+call token:caller01 cash.count {"date":"2026-11-14","total":260}
+call token:caller01 cash.add {"direction":"out","amount":1,"counterparty":"Early","note":"before two counts","date":"2026-11-10","before_count":true}
+call token:caller01 cash.void {"entry_id":3,"reason":"paid twice"}
+call token:caller01 cash.void {"entry_id":3,"reason":"paid twice","before_count":true}
+call token:caller01 cash.void {"entry_id":3,"reason":"voided again"}
+call token:caller01 cash.void {"entry_id":99,"reason":"no such entry"}
+call token:caller01 cash.void {"entry_id":4,"reason":"after the count"}
+call token:caller01 cash.void {"entry_id":2,"reason":"ice was a gift","before_count":true}
+call token:caller01 cash.add {"replaces_entry_id":2}
+call token:caller01 cash.add {"replaces_entry_id":3,"amount":9.5}
+call token:caller01 cash.add {"replaces_entry_id":3,"amount":9.5,"before_count":true}
+call token:caller01 cash.add {"replaces_entry_id":3}
+call token:caller01 cash.add {"replaces_entry_id":1}
+call token:caller01 cash.add {"replaces_entry_id":2,"direction":"in","before_count":true}
+call token:caller01 cash.add {"replaces_entry_id":2,"before_count":true,"note":"entered again","counterparty":"Ice Gift"}
+call token:caller02 cash.void {"entry_id":1,"reason":"opening voided","before_count":true}
+call token:caller02 cash.void {"entry_id":5,"reason":"Грешка в сумата, въведена два пъти"}
+call token:caller02 cash.add {"direction":"in","amount":5,"counterparty":"Back","note":"a correction entry","kind":"correction"}
+call token:caller02 cash.void {"entry_id":8,"reason":"a correction voided","before_count":true}
+call token:caller01 cash.list {"from_date":"2026-11-01","to_date":"2026-12-01"}
+call token:caller01 cash.counts {"from_date":"2026-11-01","to_date":"2026-12-01"}
+call token:caller01 cash.balance {}
+call token:caller01 cash.summary {"from_date":"2026-11-01","to_date":"2026-11-30"}
