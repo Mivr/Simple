@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -18,15 +19,26 @@ static int write_dump(void) {
     return 0;
 }
 
+typedef struct golden_name {
+    const char *name;
+    golden_old_log kind;
+} golden_name;
+
+static const golden_name names[] = {{"empty", GOLDEN_OLD_EMPTY}, {"rich", GOLDEN_OLD_RICH},     {"seed", GOLDEN_OLD_SEED},
+                                    {"venue", GOLDEN_OLD_VENUE}, {"notify", GOLDEN_OLD_NOTIFY}, {"money", GOLDEN_OLD_MONEY}};
+
+static bool kind_of(const char *name, golden_old_log *kind) {
+    for (size_t index = 0; index < sizeof names / sizeof names[0]; index++) {
+        if (strcmp(name, names[index].name) != 0) continue;
+        *kind = names[index].kind;
+        return true;
+    }
+    return false;
+}
+
 int main(int count, char **arguments) {
     golden_old_log kind;
-    if (count != 2) return fail("usage: golden_old empty|rich|seed|venue|notify", EXIT_USAGE);
-    if (strcmp(arguments[1], "empty") == 0) kind = GOLDEN_OLD_EMPTY;
-    else if (strcmp(arguments[1], "rich") == 0) kind = GOLDEN_OLD_RICH;
-    else if (strcmp(arguments[1], "seed") == 0) kind = GOLDEN_OLD_SEED;
-    else if (strcmp(arguments[1], "venue") == 0) kind = GOLDEN_OLD_VENUE;
-    else if (strcmp(arguments[1], "notify") == 0) kind = GOLDEN_OLD_NOTIFY;
-    else return fail("usage: golden_old empty|rich|seed|venue|notify", EXIT_USAGE);
+    if (count != 2 || !kind_of(arguments[1], &kind)) return fail("usage: golden_old empty|rich|seed|venue|notify|money", EXIT_USAGE);
     if (golden_old_make_log(&work, kind) != GOLDEN_OLD_OK) return fail("the old log could not be made", EXIT_FAILED);
     if (golden_old_dump(&work) != GOLDEN_OLD_OK) return fail("the old dump failed", EXIT_FAILED);
     return write_dump();

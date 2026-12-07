@@ -1,0 +1,37 @@
+case tools-and-initialize
+at 1796119200
+# ledgertool_meta/the_toolset_is_cash_with_eight_tools_in_order adapted: one family tool of eight actions, compared byte for byte by the listing check
+tools/list token:caller01
+# expect {"name":"cash","title":"Cash ledger"
+# expect "enum":["list","balance","summary","counts","add","void","count","book_till"]
+# ledgertool_meta/read_tools_say_they_change_nothing_and_writes_say_where adapted: one annotation set for the family, the description says the changes are immediate
+tools/list -
+# expect Amounts in euro. Changes are immediate.
+# expect "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}
+# ledgertool_meta/every_schema_is_a_closed_json_object
+tools/list token:caller05
+# expect "required":["action"],"additionalProperties":false}
+# ledgertool_meta/descriptions_state_the_limits_of_the_constants
+tools/list token:caller06
+# expect "description":"add: Euro, at most two decimals, for example 45.50. Required unless replaces_entry_id is given."
+# expect "description":"list, counts: Last night, YYYY-MM-DD, at most 365 days after from_date; default the current night.
+# expect "description":"void: Why it is voided; 1 to 52 bytes."
+# ledgertool_meta/schema_limits_are_the_constants
+tools/list token:caller02
+# expect "offset":{"type":"integer","minimum":0,"maximum":6656
+# expect "amount":{"type":"number","minimum":0.01,"maximum":20000
+# expect "entry_id":{"type":"integer","minimum":1,"maximum":6144
+# expect "total":{"type":"number","minimum":0,"maximum":100000
+# ledgertool_meta/the_pieces_schema_lists_every_denomination
+tools/list token:caller03
+# expect "pieces":{"type":"object","properties":{"500":{"type":"integer","minimum":0,"maximum":9999},"200":{"type":"integer","minimum":0,"maximum":9999},"100":{"type":"integer","minimum":0,"maximum":9999}
+# expect "5":{"type":"integer","minimum":0,"maximum":9999},"2":{"type":"integer","minimum":0,"maximum":9999},"1":{"type":"integer","minimum":0,"maximum":9999}},"additionalProperties":false
+# ledgertool_meta/schema_text_limits_match_the_argument_checks
+tools/list token:caller04
+# expect Who paid or was paid, or where the cash went; 1 to 32 bytes.
+# expect add: What it was for; 1 to 768 bytes.
+# ledgertool_fake/bind_needs_every_slice_and_a_caller unreachable: calls the toolset function bind directly
+# ledgertool_fake/a_tool_without_text_or_flag_storage_fails unreachable: calls the tool function without a text buffer
+initialize token:caller01
+initialize -
+call token:caller01 cash.list {}

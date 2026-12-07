@@ -1,0 +1,36 @@
+== args-payee-story transcript
+case args-payee-story
+1 1 give either beneficiary_id or iban.\n
+2 1 give either beneficiary_id or iban.\n
+3 1 give either beneficiary_id or iban.\n
+4 1 beneficiary_id: give a beneficiary_id from get_wallet.\n
+5 1 amount: required.\n
+6 1 beneficiary_id: give a beneficiary_id from get_wallet.\n
+7 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+8 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+9 1 amount: required.\n
+10 1 amount: required.\n
+== args-payee-story dump
+=300
+== args-amount-story transcript
+case args-amount-story
+1 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+2 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+3 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+4 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+5 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+6 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+7 1 amount: give euro from 0.01 to 100000 with at most two decimals.\n
+8 1 reason: required.\n
+9 1 reason: give 1 to 140 bytes of text without line breaks (about 70 Cyrillic or 140 Latin letters).\n
+10 1 reason: give 1 to 140 bytes of text without line breaks (about 70 Cyrillic or 140 Latin letters).\n
+11 1 due_date: required.\n
+12 1 reason: give 1 to 140 bytes of text without line breaks (about 70 Cyrillic or 140 Latin letters).\n
+13 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 1.00 EUR\n  Reason: rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\nDue 2026-12-05.\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+14 1 due_date: give a date from today to 2027-12-01.\n
+15 1 due_date: give a date from today to 2027-12-01.\n
+16 1 due_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 0 Requested payment 2; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 1.00 EUR\n  Reason: a\nDue 2027-12-01.\nWhen it is paid, call mark_payment_paid with request_id 2.\n
+18 0 Requested payment 3; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 1.00 EUR\n  Reason: a\nDue 2026-11-30.\nWhen it is paid, call mark_payment_paid with request_id 3.\n
+== args-amount-story dump
+=300

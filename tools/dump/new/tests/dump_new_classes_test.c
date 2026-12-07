@@ -3,13 +3,18 @@
 #include "apps/club/app/club_app.h"
 #include "apps/demo/app/demo_app.h"
 #include "ctest/ctest.h"
+#include "tools/dump/new/golden/money_dump.h"
+#include "tools/dump/new/golden/notify_dump.h"
+#include "tools/dump/new/golden/rich_dump.h"
+#include "tools/dump/new/golden/seed_dump.h"
+#include "tools/dump/new/golden/venue_dump.h"
 #include "tools/dump/new/tests/dumpkit.h"
 
 enum {
-    COMPARED_IN_CLUB = 7,
-    DERIVED_IN_CLUB = 3,
+    COMPARED_IN_CLUB = 19,
+    DERIVED_IN_CLUB = 7,
     STARTING_IN_CLUB = 50,
-    NOT_COMPARED_IN_CLUB = 30,
+    NOT_COMPARED_IN_CLUB = 14,
     SELECTORS_IN_CLUB = 90,
     VENUE_SELECTORS = 24,
     FRONT_SELECTORS = 12,
@@ -132,12 +137,49 @@ static void t_every_compared_and_derived_row_has_a_printer(ctest_t *test) {
     CHECK(test, strcmp(dump_new_row_of("front.people")->printed, "front.people_counts") == 0);
 }
 
+typedef struct golden_text {
+    const unsigned char *bytes;
+    size_t length;
+} golden_text;
+
+static bool key_at(golden_text golden, size_t start, const char *key, size_t length) {
+    if (start + length >= golden.length || memcmp(golden.bytes + start, key, length) != 0) return false;
+    return golden.bytes[start + length] == ' ' || golden.bytes[start + length] == '\n';
+}
+
+static bool key_in_golden(const char *key, golden_text golden) {
+    size_t length = strlen(key);
+    bool line_start = true;
+    for (size_t start = 0; start < golden.length; start++) {
+        if (line_start && key_at(golden, start, key, length)) return true;
+        line_start = golden.bytes[start] == '\n';
+    }
+    return false;
+}
+
+static bool key_of_an_old_dump(const char *key) {
+    const golden_text goldens[] = {{golden_money_dump, golden_money_dump_len}, {golden_notify_dump, golden_notify_dump_len},
+                                   {golden_rich_dump, golden_rich_dump_len}, {golden_seed_dump, golden_seed_dump_len},
+                                   {golden_venue_dump, golden_venue_dump_len}};
+    for (size_t golden = 0; golden < sizeof goldens / sizeof goldens[0]; golden++) {
+        if (key_in_golden(key, goldens[golden])) return true;
+    }
+    return false;
+}
+
 static bool key_of_a_compared_selector(const char *key) {
     for (size_t row = 0; row < dump_new_row_count; row++) {
         const char *printed = dump_new_rows[row].printed;
-        size_t family = printed == NULL ? 0 : strcspn(printed, ".");
         if (dump_new_rows[row].kind != DUMP_NEW_COMPARED || printed == NULL) continue;
-        if (strcmp(key, printed) == 0 || strncmp(key, printed, family + 1u) == 0) return true;
+        if (strcmp(key, printed) == 0) return true;
+    }
+    return key_of_an_old_dump(key);
+}
+
+static bool key_of_a_known_family(const char *key) {
+    static const char *const families[] = {"labour.", "money.venue_", "front.", "payreq.", "watch.", "monthcheck.", "money_venue."};
+    for (size_t family = 0; family < sizeof families / sizeof families[0]; family++) {
+        if (strncmp(key, families[family], strlen(families[family])) == 0) return true;
     }
     return false;
 }
@@ -146,9 +188,11 @@ static void t_the_list_without_old_lines_holds_no_key_of_a_compared_selector(cte
     CHECK(test, dump_new_no_old_key_count > 0);
     for (size_t key = 0; key < dump_new_no_old_key_count; key++) {
         CHECK(test, !key_of_a_compared_selector(dump_new_no_old_keys[key]));
-        CHECK(test, strncmp(dump_new_no_old_keys[key], "labour.", 7) == 0 || strncmp(dump_new_no_old_keys[key], "money.venue_", 12) == 0 ||
-                       strncmp(dump_new_no_old_keys[key], "front.", 6) == 0);
+        CHECK(test, key_of_a_known_family(dump_new_no_old_keys[key]));
     }
+    CHECK(test, key_of_a_compared_selector("money.sales_night"));
+    CHECK(test, key_of_a_compared_selector("monthend.counts"));
+    CHECK(test, !key_of_a_compared_selector("money.sales"));
 }
 
 typedef struct system_tally {
@@ -184,7 +228,8 @@ static void t_the_not_compared_yet_class_is_empty_for_venue_notify_and_front(cte
     CHECK_EQ_U64(test, found.by_system[CLUB_OUTSIDE], OUTSIDE_SELECTORS);
     CHECK_EQ_U64(test, found.not_compared[CLUB_VENUE], 0);
     CHECK_EQ_U64(test, found.not_compared[CLUB_FRONT], 0);
-    CHECK_EQ_U64(test, found.not_compared[CLUB_MONEY] + found.not_compared[CLUB_OUTSIDE], NOT_COMPARED_IN_CLUB);
+    CHECK_EQ_U64(test, found.not_compared[CLUB_MONEY], 0);
+    CHECK_EQ_U64(test, found.not_compared[CLUB_OUTSIDE], NOT_COMPARED_IN_CLUB);
     CHECK_EQ_U64(test, found.named_wrongly, 0);
     CHECK(test, dump_new_row_of("notify.list")->kind == DUMP_NEW_COMPARED);
 }
@@ -194,7 +239,7 @@ static void t_only_a_row_not_compared_yet_names_the_task_that_compares_it(ctest_
         bool waiting = dump_new_rows[row].kind == DUMP_NEW_NOT_COMPARED_YET;
         CHECK(test, (dump_new_rows[row].compared_by != NULL) == waiting);
     }
-    CHECK(test, strcmp(dump_new_row_of("books.book")->compared_by, "T651d") == 0);
+    CHECK(test, dump_new_row_of("books.book")->compared_by == NULL);
     CHECK(test, strcmp(dump_new_row_of("icash.receipts")->compared_by, "T677a") == 0);
     CHECK(test, strcmp(dump_new_row_of("outside.status")->compared_by, "T677d") == 0);
 }
