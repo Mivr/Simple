@@ -32,7 +32,7 @@ typedef enum {
     EVREPLAY_DIFFERENT
 } evreplay_rc;
 
-typedef struct evreplay_config {
+typedef struct {
     const ev_application *application;
     ports_kfs_t files;
     core_str_t file_name;
@@ -49,7 +49,9 @@ typedef struct evreplay_config {
     bool fold_only;
 } evreplay_config;
 
-typedef struct evreplay_report {
+enum { EVREPLAY_PAGES = 256 };
+
+typedef struct {
     evreplay_rc result;
     evwire_report wiring;
     evlink_rc links;
@@ -65,7 +67,7 @@ typedef struct evreplay_report {
     uint32_t byte;
 } evreplay_report;
 
-typedef struct evreplay {
+typedef struct {
     evreplay_config config;
     evplan plan;
     rawfile file;
@@ -81,6 +83,7 @@ typedef struct evreplay {
     evreplay_report report;
     bool unrouted_step;
     uint8_t unrouted_reserved[7];
+    evstep_page pages[EVREPLAY_PAGES];
 } evreplay;
 
 size_t evreplay_memory_bytes(const evreplay_config *config);

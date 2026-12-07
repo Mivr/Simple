@@ -154,12 +154,16 @@ static void reset_counters(void) {
     fx_store_loaded_while_running = false;
 }
 
-void fx_reset(void) {
-    memset(&room, 0, sizeof room);
-    memset(&fx_memory, 0, sizeof fx_memory);
+static void reset_files(void) {
     (void)simfs_init(&fx_data_fs, data_storage, sizeof data_storage, DATA_FILES, DATA_BYTES);
     (void)simfs_init(&fx_blob_fs, blob_storage, sizeof blob_storage, BLOB_FILES, BLOB_BYTES);
     (void)simfs_init(&fx_secret_fs, secret_storage, sizeof secret_storage, SECRET_FILES, SECRET_BYTES);
+}
+
+void root_fx_reset(void) {
+    memset(&room, 0, sizeof room);
+    memset(&fx_memory, 0, sizeof fx_memory);
+    reset_files();
     simclock_init(&fx_clock, FX_CLOCK_START_MS);
     simclock_wall_set(&fx_clock, FX_WALL_SECONDS, 0);
     simrng_seed(&rng, RANDOM_SEED);
@@ -182,7 +186,7 @@ bool fx_write_credentials(const char *text) {
     return files.ops->replace(files.ctx, name, text, strlen(text), 0600) == PORTS_KFS_OK;
 }
 
-int fx_run_words(const char *const *words, int count) {
+int32_t fx_run_words(const char *const *words, int32_t count) {
     int kept = count < WORDS_MOST ? count : WORDS_MOST;
     root_words given = {.count = kept, .words = word_list};
     for (int index = 0; index < kept; index++) {
@@ -197,7 +201,7 @@ int fx_run_words(const char *const *words, int count) {
     return root_run(&fx_world, &fx_memory, &fx_config, &given);
 }
 
-int fx_serve(uint32_t turns) {
+int32_t fx_serve(uint32_t turns) {
     fx_turns_left = turns;
     return fx_run_words(SERVE_WORDS, (int)(sizeof SERVE_WORDS / sizeof SERVE_WORDS[0]));
 }

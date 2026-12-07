@@ -121,7 +121,7 @@ Steps and captures as `tools/parity/case`; a request or substituted arguments 2 
 waiting, 128 KiB each; a transcript 8 MiB in the program.
 
 The `simfs` data area of the test kits (`tests/newkit.c`, `tools/parity/cases/people`, `tools/parity/cases/reservations`) is
-`PARITY_NEW_KIT_DATA`, 58,818,904 bytes: the club application's push mark `P` (42,041,688, as `club_host_test` pins it; with
+`PARITY_NEW_KIT_DATA`, 63,013,208 bytes: the club application's push mark `P` (46,235,992, as `club_host_test` pins it; with
 less free space the host takes no request, host 7.3) plus `PARITY_NEW_FILE_ROOM`, 16 MiB for the files of a case: its event
 file (the largest, `changes_full` on the full seed, 4,129,648 bytes), one cut side file (at most a group and its head,
 4,194,392 bytes) and the converter's temporary and moved copies of the seed (2 × 481,240 bytes), 9,286,520 bytes in all.

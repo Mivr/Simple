@@ -1,0 +1,20 @@
+case paging
+at 1796119200
+# alerttool_paging/a_long_list_stops_within_the_budget_and_names_the_next_offset
+call token:caller01 notifications.list {}
+capture OFFSET "offset " " to see them"
+# expect 401 open notifications, newest first.\n401 | open | invoice unpaid | for invoice 1399 |
+# expect 206 more notifications not shown; call again with offset 195 to see them.\n
+# alerttool_paging/offsets_continue_exactly_until_the_last_line
+call token:caller01 notifications.list {"offset":$OFFSET}
+capture OFFSET2 "offset " " to see them"
+call token:caller01 notifications.list {"offset":$OFFSET2}
+# expect 10 more notifications not shown; call again with offset 391 to see them.\n
+# expect 1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+# alerttool_paging/one_line_left_is_counted_in_the_singular
+call token:caller01 notifications.list {"offset":201}
+call token:caller01 notifications.list {"offset":202}
+call token:caller01 notifications.list {"offset":203}
+# expect 3 more notifications not shown; call again with offset 398 to see them.\n
+# expect 2 more notifications not shown; call again with offset 399 to see them.\n
+# expect 1 more notification not shown; call again with offset 400 to see them.\n

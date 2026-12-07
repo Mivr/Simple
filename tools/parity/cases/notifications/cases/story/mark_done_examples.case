@@ -1,0 +1,9 @@
+case mark-done-examples
+at 1796119200
+# alerttool_examples/the_mark_done_example_is_exact_and_records_the_note
+call token:caller02 notifications.mark_done {"notification_id":12,"note":"paid by transfer on 2026-12-04"}
+# expect Done: notification 12.\n12 | done | schedule not approved | for month 2026-12 | night - | amount - | Schedule 2026-12 not approved | raised 2026-11-26 07:30 | done by Caller 02 2026-12-01 12:00 | note: paid by transfer on 2026-12-04\n25 open notifications left.\n
+# alerttool_examples/the_repeated_mark_done_example_is_exact_and_submits_nothing
+call token:caller03 notifications.mark_done {"notification_id":12,"note":"paid by transfer on 2026-12-04"}
+call token:caller01 notifications.list {"status":"done","from_date":"2026-11-26","to_date":"2026-11-26"}
+# expect Unchanged: notification 12 was already done by Caller 02 2026-12-01 12:00.\n12 | done | schedule not approved | for month 2026-12 | night - | amount - | Schedule 2026-12 not approved | raised 2026-11-26 07:30 | done by Caller 02 2026-12-01 12:00 | note: paid by transfer on 2026-12-04\nThe note was not saved: a done notification keeps what it has.\n25 open notifications left.\n

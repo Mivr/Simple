@@ -85,7 +85,7 @@ static bool access_zero(void) {
 }
 
 static void run_case(ctest_t *test, const exit_case *item) {
-    fx_reset();
+    root_fx_reset();
     loaded_at_check = false;
     faults_armed = 0;
     fx_config.check = recording_check;
@@ -105,7 +105,7 @@ static void t_the_store_is_zero_at_every_exit(ctest_t *test) {
 }
 
 static void t_a_host_failure_exits_3_and_a_restart_replays(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     faults_armed = 0;
     fx_on_turn = fsync_fails;
     CHECK_EQ_I64(test, fx_serve(SERVE_TURNS), ROOT_EXIT_HOST);
@@ -126,7 +126,7 @@ static void refuse_a_push(uint32_t turn) {
 }
 
 static void t_a_refused_push_reports_its_cause(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     faults_armed = 0;
     fx_on_turn = refuse_a_push;
     CHECK_EQ_I64(test, fx_serve(SERVE_TURNS), ROOT_EXIT_HOST);
@@ -136,7 +136,7 @@ static void t_a_refused_push_reports_its_cause(ctest_t *test) {
 }
 
 static void t_a_stop_before_the_listen_exits_0(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     CHECK_EQ_I64(test, fx_serve(0), ROOT_EXIT_OK);
     CHECK(test, !fx_said("serving"));
     CHECK_EQ_U64(test, fx_turns, 1);
@@ -145,7 +145,7 @@ static void t_a_stop_before_the_listen_exits_0(ctest_t *test) {
 }
 
 static void t_the_store_holds_the_access_values_while_serving(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
     CHECK(test, fx_store_loaded_while_running);
     CHECK(test, fx_store_zero());

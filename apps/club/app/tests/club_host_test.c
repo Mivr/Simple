@@ -12,7 +12,7 @@
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { MARK_F = 10576176, MARK_S = 14778712, MARK_D = 27262976, MARK_P = 42041688 };
+enum { MARK_F = 10576176, MARK_S = 14778712, MARK_D = 31457280, MARK_P = 46235992 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -112,8 +112,8 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
     CHECK_EQ_U64(test, MARK_F - 9502944u, 1073232);
     CHECK_EQ_U64(test, MARK_S - 13705480u, 1073232);
-    CHECK_EQ_U64(test, MARK_D - 20971520u, 6291456);
-    CHECK_EQ_U64(test, MARK_P - 34677000u, 7364688);
+    CHECK_EQ_U64(test, MARK_D - 20971520u, 10485760);
+    CHECK_EQ_U64(test, MARK_P - 34677000u, 11558992);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {

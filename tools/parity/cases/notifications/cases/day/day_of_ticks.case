@@ -1,0 +1,57 @@
+case day-of-ticks
+at 1796119200
+# alerttool_paging/the_header_counts_by_status
+call token:caller01 notifications.list {"status":"all"}
+# expect 32 notifications, newest first.\n
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+at +3600
+ticks 5
+call token:caller01 notifications.list {"status":"all"}
+# expect 32 notifications, newest first.\n
+call token:caller01 notifications.list {}
+# expect 26 open notifications, newest first.\n

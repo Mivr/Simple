@@ -1,0 +1,7 @@
+case nothing-raised-yet
+at 1796119200
+call token:caller01 notifications.list {}
+call token:caller01 notifications.list {"status":"all"}
+call token:caller01 list_notifications {"status":"done"}
+call token:caller01 notifications.mark_done {"notification_id":1}
+call token:caller02 mark_notification_done {"notification_id":1,"note":"nothing to do"}

@@ -18,20 +18,30 @@ typedef enum {
     EVSTEP_INVALID
 } evstep_rc;
 
-enum { EVSTEP_BLOB_WINDOWS = 2 };
+enum { EVSTEP_BLOB_WINDOWS = 2, EVSTEP_PAGE_BYTES = 4096 };
 
 typedef const unsigned char *(*evstep_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);
 
-typedef struct evstep_engine {
+typedef struct {
+    const unsigned char *source;
+    uint64_t first_word;
+    uint64_t sum;
+    uint64_t seal;
+    unsigned char copy[EVSTEP_PAGE_BYTES];
+} evstep_page;
+
+typedef struct {
     const evplan *plan;
     void *scratch;
     uint32_t scratch_bytes;
     bool check_states;
     evstep_blob_fn blobs;
     void *blob_context;
+    evstep_page *pages;
+    uint32_t page_count;
 } evstep_engine;
 
-typedef struct evstep_input {
+typedef struct {
     uint16_t system;
     bool stored;
     const rawfile_origin *origin;
@@ -39,13 +49,13 @@ typedef struct evstep_input {
     const unsigned char *payload;
 } evstep_input;
 
-typedef struct evstep_area {
+typedef struct {
     unsigned char *bytes;
     uint32_t used;
     uint32_t cap;
 } evstep_area;
 
-typedef struct evstep_result {
+typedef struct {
     uint64_t next_seq;
     uint32_t start;
     uint32_t bytes;
@@ -57,7 +67,7 @@ typedef struct evstep_result {
     uint64_t at_seq;
 } evstep_result;
 
-typedef struct evstep_call_args {
+typedef struct {
     uint16_t system;
     uint16_t instance;
     ev_head head;

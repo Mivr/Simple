@@ -20,7 +20,8 @@ enum {
     KIT_SCRATCH_FILL = 0xAA,
     KIT_INPUT_BYTES = 512,
     KIT_SEQ = 41,
-    KIT_RECORDS = 64
+    KIT_RECORDS = 64,
+    KIT_PAGES = 8
 };
 
 typedef struct lab_kit {
@@ -42,6 +43,7 @@ typedef struct lab_kit {
     _Alignas(8) unsigned char arena[KIT_GUARD_BYTES + KIT_AREA_BYTES + KIT_GUARD_BYTES];
     _Alignas(8) unsigned char scratch[KIT_GUARD_BYTES + KIT_SCRATCH_BYTES + KIT_GUARD_BYTES];
     _Alignas(8) unsigned char payload[KIT_INPUT_BYTES];
+    evstep_page pages[KIT_PAGES];
 } lab_kit;
 
 typedef struct kit_walk {

@@ -18,7 +18,8 @@ static https_outcome call(const char *host, const char *path, https_reply *reply
                        .path = core_str_from_cstr(path)};
     https_exchange exchange = {.wire = &wire, .deadline_ms = hostsim_now(&fix_sim) + BUDGET_MS, .answer = room,
                                .capacity = sizeof room};
-    return fix_sim.world.transport.exchange(fix_sim.world.transport.context, &exchange, reply);
+    root_asked asked = {.exchange = &exchange, .reply = reply};
+    return fix_sim.world.transport.exchange(fix_sim.world.transport.context, &asked);
 }
 
 static hostsim_answer plain(void) {

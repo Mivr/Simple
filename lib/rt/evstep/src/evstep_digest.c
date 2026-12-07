@@ -92,7 +92,7 @@ static uint64_t lifted_part(const unsigned char *bytes, uint32_t count, uint64_t
     return sum;
 }
 
-static uint64_t lifted_blocks(const unsigned char *bytes, uint32_t count, uint64_t first_word) {
+uint64_t evstep_lifted_blocks(const unsigned char *bytes, uint32_t count, uint64_t first_word) {
     uint64_t sum = 0;
     uint32_t index = 0;
     for (; count - index >= EVSTEP_ZERO_BLOCK; index += EVSTEP_ZERO_BLOCK) {
@@ -108,7 +108,7 @@ uint64_t evstep_lifted_sum(const unsigned char *bytes, uint32_t count, uint64_t 
     uint32_t index = 0;
     for (; count - index >= EVSTEP_ZERO_PAGE; index += EVSTEP_ZERO_PAGE) {
         if (memcmp(bytes + index, zero_page, EVSTEP_ZERO_PAGE) == 0) continue;
-        sum += lifted_blocks(bytes + index, EVSTEP_ZERO_PAGE, first_word + index / sizeof(uint64_t));
+        sum += evstep_lifted_blocks(bytes + index, EVSTEP_ZERO_PAGE, first_word + index / sizeof(uint64_t));
     }
-    return sum + lifted_blocks(bytes + index, count - index, first_word + index / sizeof(uint64_t));
+    return sum + evstep_lifted_blocks(bytes + index, count - index, first_word + index / sizeof(uint64_t));
 }

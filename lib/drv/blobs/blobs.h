@@ -27,6 +27,8 @@ typedef struct blobs_kinds {
     uint16_t part_kind;
     uint16_t close_kind;
     uint16_t stored_kind;
+    bool stored_only;
+    uint8_t reserved;
 } blobs_kinds;
 
 typedef struct blobs_windows {

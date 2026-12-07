@@ -55,18 +55,39 @@ static void prepare_memory(evstep_work *work) {
     if (work->turn.scratch_bytes > 0) memset(work->engine->scratch, 0, work->turn.scratch_bytes);
 }
 
+static void open_turn(evstep_work *work, evstep_blob_call *call, const ev_head *head, const unsigned char *payload) {
+    uint64_t before;
+    if (!work->engine->check_states) {
+        open_view(work, call, head, payload);
+        return;
+    }
+    before = evstep_view_terms(work);
+    open_view(work, call, head, payload);
+    evstep_view_moved(work, before);
+    work->guard.plan = evstep_plan_now(work);
+}
+
+static void close_turn_view(evstep_work *work) {
+    uint64_t before;
+    if (!work->engine->check_states) {
+        close_view(&work->turn.instance->view);
+        return;
+    }
+    work->guard.plan_changed = evstep_plan_digest(work) != work->guard.plan;
+    before = evstep_view_terms(work);
+    close_view(&work->turn.instance->view);
+    evstep_view_moved(work, before);
+}
+
 void evstep_handle(evstep_work *work, const evplan_ref *ref, const ev_head *head, const unsigned char *payload) {
     evstep_blob_call call;
     ev_head copy;
-    bool checking = work->engine->check_states;
     if (!turn_opens(work, ref, head)) return;
     prepare_memory(work);
-    open_view(work, &call, head, payload);
-    if (checking) work->guard.plan = evstep_plan_digest(work);
+    open_turn(work, &call, head, payload);
     memcpy(&copy, head, sizeof copy);
     work->turn.handler->handle(&work->turn.instance->view, &copy, payload, &work->out);
-    if (checking) work->guard.plan_changed = evstep_plan_digest(work) != work->guard.plan;
-    close_view(&work->turn.instance->view);
+    close_turn_view(work);
     evstep_close_turn(work);
     work->turn.active = false;
 }

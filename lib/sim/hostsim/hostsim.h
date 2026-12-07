@@ -157,7 +157,7 @@ typedef struct hostsim {
     uint32_t turns;
     uint32_t starts;
     uint32_t stop_after;
-    int code;
+    int32_t code;
     bool running;
     bool stop_asked;
     bool stop_once;
@@ -172,11 +172,11 @@ typedef struct hostsim {
 } hostsim;
 
 bool hostsim_init(hostsim *sim, const hostsim_config *config);
-int hostsim_start(hostsim *sim);
-int hostsim_turn(hostsim *sim);
-int hostsim_run_for(hostsim *sim, uint64_t millis);
-int hostsim_quiesce(hostsim *sim);
-int hostsim_stop(hostsim *sim);
+int32_t hostsim_start(hostsim *sim);
+int32_t hostsim_turn(hostsim *sim);
+int32_t hostsim_run_for(hostsim *sim, uint64_t millis);
+int32_t hostsim_quiesce(hostsim *sim);
+int32_t hostsim_stop(hostsim *sim);
 void hostsim_crash(hostsim *sim);
 bool hostsim_running(const hostsim *sim);
 void hostsim_advance(hostsim *sim, uint64_t millis);

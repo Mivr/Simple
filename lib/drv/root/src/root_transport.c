@@ -26,8 +26,10 @@ static https_outcome outcome_of(httpsx_rc_t result) {
     return HTTPS_BAD_ANSWER;
 }
 
-static https_outcome exchange(void *context, const https_exchange *call, https_reply *reply) {
+static https_outcome exchange(void *context, const root_asked *asked) {
     root_httpsx *transport = context;
+    const https_exchange *call = asked->exchange;
+    https_reply *reply = asked->reply;
     const https_wire *wire = call->wire;
     httpsx_request_t request = {wire->method, wire->host, wire->path, wire->content_type, wire->authorization, wire->body};
     httpsx_response_t response = {0, 0, 0};
@@ -69,6 +71,6 @@ bool root_httpsx_init(root_httpsx *transport, const pnet_sys_t *net, ports_clock
     return httpsx_init(&transport->client, &config);
 }
 
-https_transport root_httpsx_transport(root_httpsx *transport) {
-    return (https_transport){.context = transport, .exchange = exchange};
+root_exchanger root_httpsx_transport(root_httpsx *transport) {
+    return (root_exchanger){.context = transport, .exchange = exchange};
 }

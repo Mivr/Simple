@@ -39,11 +39,21 @@ the previous wait and nothing came due: a server that spins shows up there.
 
 ## Quiescence
 
-After a turn the host is calm when no driver has work now (`idle_ms` above 0 and not busy), the loop left no work,
+After a turn the host is calm when no driver has work now (`idle_ms` above 0 and not busy; for the clock in slot 0
+in dense mode, see below), the loop left no work,
 the issuer is not held and no client that has arrived is still open. `hostsim_quiesce` returns when the host stayed
 calm for 2,000 ms of simulated time, so at least one `clock.tick` step ran with nothing else to do: a want of
 `outcall.queue` that waits for its tick is not taken for quiet. Ticks keep coming while it runs; a client scripted for a
 later time is not waited for.
+
+The clock driver (`lib/drv/clock`, slot 0 since P723) is due at every whole second in dense mode, so its `idle_ms` is
+0 at each second; the loop's own ticks, which it replaces, were never a driver and never counted. In dense mode
+quiescence therefore does not read the clock's `idle_ms`: the clock keeps the host from being calm only while one of
+its bindings has a due second (`drvclock_due`, set by a `clock.wake` or a refusal to the clock) at or before the next
+second of the clock. A wake due further ahead does not count until then. Any other mode reads `idle_ms` as for every
+driver. `hostsim_quiet_test` proves the quiescence points (code, simulated time, turns) of four fixture, three J1 and
+three club quiescences equal those measured before the clock driver (P723 step 1), and that a wake due every second
+keeps the host from being quiet (`HOSTSIM_NOT_QUIET`).
 
 ## Clients
 
@@ -101,7 +111,12 @@ On a fixture application of their own (`tests/fixture_app.c`): Front with `outca
 `hostsim_listener_test` (the wait with nothing to watch, readiness, refused clients, no spin), `hostsim_https_test`,
 `hostsim_keys_test`, `hostsim_life_test` (quiescence, lock, port, stop, crash and restart, a real-file port, a stall,
 the comparison with `root_run`), `hostsim_crash_test` (a `DIE` at every write point of a call: one answer or none,
-replay `SAME`), `hostsim_space_test` (low space holds requests; they are served in order when room returns).
+replay `SAME`), `hostsim_space_test` (low space holds requests; they are served in order when room returns),
+`hostsim_quiet_test` (quiescence under the dense clock equals quiescence before it, on this fixture, J1 and one club
+start; a pending wake, a far wake and a refusal to the clock, on `tests/wake.c`: one system that posts `clock.wake`),
+`hostsim_cadence_test` (the club after a quiescence at a whole second `W`: ten seconds of `hostsim_run_for` give each
+of the six clock bindings ten ticks stamped `W + 1` to `W + 10`, `at_s` one apart, `missed` and `asked_s` 0; it needs
+Venue's inbox of five inputs, ruling CG1).
 
 The key fetch of section 8 (ruling AR2), on the same fixture and the fixture's keys:
 

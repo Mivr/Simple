@@ -22,7 +22,7 @@ enum {
     CLOCK_START_MS = 5000
 };
 
-typedef struct host_room {
+typedef struct {
     evplan_kind kinds[TABLE_KINDS];
     evplan_ref refs[TABLE_REFS];
     evplan_instance instances[TABLE_INSTANCES];
@@ -48,7 +48,7 @@ static rawfile_guard guard;
 static bool lock_taken;
 static uint64_t delivery_seq;
 
-typedef struct host_saved {
+typedef struct {
     evhost host;
     fx_outlet_count outlets;
     simfs_t files;
@@ -305,9 +305,7 @@ static void take_state(host_saved *into) {
     memcpy(into->scribe, fx_scribe, sizeof fx_scribe);
     into->ledger = fx_ledger;
     into->bad_answers = fx_bad_answers;
-    for (uint32_t index = 0; index < FIXTURE_STORED_KEPT; index++) {
-        memcpy(into->stored_hashes[index], fx_stored_hashes[index], sizeof fx_stored_hashes[index]);
-    }
+    for (uint32_t index = 0; index < FIXTURE_STORED_KEPT; index++) memcpy(into->stored_hashes[index], fx_stored_hashes[index], IO_HASH_BYTES);
     into->stored_count = fx_stored_count;
     into->window_next = fx_windows.next;
     into->delivery_seq = delivery_seq;
@@ -325,9 +323,7 @@ static void put_state(const host_saved *from) {
     memcpy(fx_scribe, from->scribe, sizeof fx_scribe);
     fx_ledger = from->ledger;
     fx_bad_answers = from->bad_answers;
-    for (uint32_t index = 0; index < FIXTURE_STORED_KEPT; index++) {
-        memcpy(fx_stored_hashes[index], from->stored_hashes[index], sizeof fx_stored_hashes[index]);
-    }
+    for (uint32_t index = 0; index < FIXTURE_STORED_KEPT; index++) memcpy(fx_stored_hashes[index], from->stored_hashes[index], IO_HASH_BYTES);
     fx_stored_count = from->stored_count;
     fx_windows.next = from->window_next;
     delivery_seq = from->delivery_seq;

@@ -7,13 +7,13 @@
 
 enum { READER_MEMORY_BYTES = 1024 * 1024, READER_STEP_BYTES = EV_MAX_EVENT_BYTES + 4096, READER_TABLE = 16 };
 
-typedef struct reader_ask_record {
+typedef struct {
     uint32_t reads;
     uint32_t reserved;
     unsigned char hashes[READER_HASHES][IO_HASH_BYTES];
 } reader_ask_record;
 
-typedef struct reader_seen_record {
+typedef struct {
     uint32_t index;
     uint32_t bytes;
     unsigned char sample[READER_SAMPLE];
@@ -247,7 +247,7 @@ bool reader_put_three(void) {
 bool reader_ask(uint32_t reads) {
     reader_ask_record ask = {.reads = reads};
     evhost_input input = {.system = INK, .kind = READER_ASK, .len = sizeof ask, .payload = &ask};
-    for (uint32_t index = 0; index < READER_HASHES; index++) memcpy(ask.hashes[index], reader_hashes[index], sizeof ask.hashes[index]);
+    for (uint32_t index = 0; index < READER_HASHES; index++) memcpy(ask.hashes[index], reader_hashes[index], IO_HASH_BYTES);
     return evhost_push(&fx_host, &input) == EVHOST_OK && fx_run();
 }
 

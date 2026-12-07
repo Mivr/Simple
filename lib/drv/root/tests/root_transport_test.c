@@ -82,7 +82,7 @@ static uint64_t net_now(void *context) {
 
 static pnet_sys_t scripted;
 
-static https_transport begin(void) {
+static root_exchanger begin(void) {
     memset(&script, 0, sizeof script);
     script.socket = FIRST_HANDLE;
     scripted = pnet_sys_libc;
@@ -97,21 +97,22 @@ static https_transport begin(void) {
     simclock_init(&clock_now, START_MS);
     simclock_wall_set(&clock_now, WALL_SECONDS, 0);
     if (!root_httpsx_init(&transport, &scripted, simclock_port(&clock_now), simclock_wall_port(&clock_now))) {
-        return (https_transport){NULL, NULL};
+        return (root_exchanger){NULL, NULL};
     }
     return root_httpsx_transport(&transport);
 }
 
-static https_outcome exchange_with(https_transport port, const char *path, uint64_t deadline_ms, https_reply *reply) {
+static https_outcome exchange_with(root_exchanger port, const char *path, uint64_t deadline_ms, https_reply *reply) {
     https_wire wire = {.method = core_str_from_cstr("GET"), .host = core_str_from_cstr("192.0.2.7"),
                        .path = core_str_from_cstr(path)};
     https_exchange call = {.wire = &wire, .deadline_ms = deadline_ms, .answer = answer, .capacity = sizeof answer};
+    root_asked asked = {.exchange = &call, .reply = reply};
     memset(reply, 0x5A, sizeof *reply);
-    return port.exchange(port.context, &call, reply);
+    return port.exchange(port.context, &asked);
 }
 
 static void t_a_failed_socket_exchanged_nothing(ctest_t *test) {
-    https_transport port = begin();
+    root_exchanger port = begin();
     https_reply reply;
     CHECK(test, port.exchange != NULL);
     script.socket = -EMFILE;
@@ -122,7 +123,7 @@ static void t_a_failed_socket_exchanged_nothing(ctest_t *test) {
 }
 
 static void t_a_refused_connect_counts_as_exchanged(ctest_t *test) {
-    https_transport port = begin();
+    root_exchanger port = begin();
     https_reply reply;
     script.connect = -ECONNREFUSED;
     CHECK_EQ_I64(test, exchange_with(port, "/keys", START_MS + BUDGET_MS, &reply), HTTPS_UNREACHABLE);
@@ -131,7 +132,7 @@ static void t_a_refused_connect_counts_as_exchanged(ctest_t *test) {
 }
 
 static void t_a_handshake_cut_short_counts_as_exchanged(ctest_t *test) {
-    https_transport port = begin();
+    root_exchanger port = begin();
     https_reply reply;
     https_outcome outcome;
     script.recv = 0;
@@ -145,7 +146,7 @@ static void t_a_handshake_cut_short_counts_as_exchanged(ctest_t *test) {
 }
 
 static void t_a_passed_deadline_touches_nothing(ctest_t *test) {
-    https_transport port = begin();
+    root_exchanger port = begin();
     https_reply reply;
     CHECK_EQ_I64(test, exchange_with(port, "/keys", START_MS, &reply), HTTPS_TIMEOUT);
     CHECK_EQ_U64(test, reply.exchanged, 0);
@@ -153,7 +154,7 @@ static void t_a_passed_deadline_touches_nothing(ctest_t *test) {
 }
 
 static void t_a_request_httpsx_refuses_is_a_bad_answer(ctest_t *test) {
-    https_transport port = begin();
+    root_exchanger port = begin();
     https_reply reply;
     CHECK_EQ_I64(test, exchange_with(port, "keys", START_MS + BUDGET_MS, &reply), HTTPS_BAD_ANSWER);
     CHECK_EQ_U64(test, reply.exchanged, 0);

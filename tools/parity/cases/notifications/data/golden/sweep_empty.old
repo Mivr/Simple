@@ -1,0 +1,86 @@
+== sweep-notifications-list-empty transcript
+case sweep-notifications-list-empty
+1 0 0 open notifications.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 0 open notifications.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 status: give open, done or all.\n
+8 1 status: give open, done or all.\n
+9 1 status: give open, done or all.\n
+10 1 status: give open, done or all.\n
+11 1 status: give open, done or all.\n
+12 1 status: give open, done or all.\n
+13 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+18 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+19 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+20 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+21 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+22 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+23 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+24 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+25 1 offset: give a whole number from 0 to 2048.\n
+26 1 offset: give a whole number from 0 to 2048.\n
+27 1 offset: give a whole number from 0 to 2048.\n
+28 1 offset: give a whole number from 0 to 2048.\n
+29 1 offset: give a whole number from 0 to 2048.\n
+30 1 offset: give a whole number from 0 to 2048.\n
+31 1 status: give open, done or all.\n
+32 1 status: give open, done or all.\n
+33 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+34 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+35 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+36 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+37 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+38 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+39 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+40 1 status: give open, done or all.\n
+41 1 offset: give a whole number from 0 to 2048.\n
+42 0 0 open notifications.\n
+43 0 0 open notifications.\n
+44 1 offset: give a whole number from 0 to 2048.\n
+== sweep-notifications-list-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=9
+== sweep-notifications-mark_done-empty transcript
+case sweep-notifications-mark_done-empty
+1 1 notification_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 notification_id: no notification 1.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 notification_id: required.\n
+8 1 notification_id: give a whole number from 1 to 2048.\n
+9 1 notification_id: give a whole number from 1 to 2048.\n
+10 1 notification_id: give a whole number from 1 to 2048.\n
+11 1 notification_id: give a whole number from 1 to 2048.\n
+12 1 notification_id: give a whole number from 1 to 2048.\n
+13 1 notification_id: give a whole number from 1 to 2048.\n
+14 1 notification_id: no notification 1.\n
+15 1 notification_id: no notification 1.\n
+16 1 notification_id: no notification 1.\n
+17 1 notification_id: no notification 1.\n
+18 1 notification_id: no notification 1.\n
+19 1 notification_id: no notification 1.\n
+20 1 notification_id: no notification 1.\n
+21 1 notification_id: no notification 1.\n
+22 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+23 1 notification_id: give a whole number from 1 to 2048.\n
+24 1 notification_id: no notification 1.\n
+25 1 notification_id: no notification 2048.\n
+26 1 notification_id: give a whole number from 1 to 2048.\n
+== sweep-notifications-mark_done-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=9

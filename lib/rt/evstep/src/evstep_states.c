@@ -43,7 +43,9 @@ static bool split_word(const owned_span *span, uint32_t index, uint64_t *whole, 
 }
 
 static uint64_t part_sum(const evstep_tally *tally, const unsigned char *bytes, uint32_t count, uint64_t first_word) {
-    return tally->lifted ? evstep_lifted_sum(bytes, count, first_word) : evstep_word_sum(bytes, count, first_word);
+    if (!tally->lifted) return evstep_word_sum(bytes, count, first_word);
+    if (tally->cache.pages == NULL || tally->cache.count == 0) return evstep_lifted_sum(bytes, count, first_word);
+    return evstep_cached_sum(&tally->cache, bytes, count, first_word);
 }
 
 static uint64_t part_term(const evstep_tally *tally, uint64_t word, uint64_t position) {

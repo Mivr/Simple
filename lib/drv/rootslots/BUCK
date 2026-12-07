@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "rootslots",
+    srcs = [
+        "src/rootslots_drivers.c",
+        "src/rootslots_outlets.c",
+        "src/rootslots_wire.c",
+    ],
+    headers = [
+        "rootslots.h",
+        "src/rootslots_internal.h",
+    ],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/clock:clock",
+        "//lib/drv/https:https",
+        "//lib/drv/loop:loop",
+        "//lib/drv/socket:socket",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)

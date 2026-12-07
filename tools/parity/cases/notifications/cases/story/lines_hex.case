@@ -1,0 +1,26 @@
+case lines-hex
+at 1796119200
+# alerttool_subject/an_account_or_device_zero_is_shown_in_hex
+call token:caller01 notifications.list {"status":"all","from_date":"2026-11-05","to_date":"2026-11-05"}
+# expect 17 | open | fiscal reports missing | for subject 00165100000000000000000000000000 |
+# expect 16 | open | statement missing | for subject 00165100000000000000000000000000 |
+# alerttool_subject/a_day_that_is_not_a_month_start_is_shown_in_hex
+call token:caller01 notifications.list {"status":"all","from_date":"2026-11-05","to_date":"2026-11-05"}
+# expect 18 | open | unmatched money | for subject 05510000000000000000000000000000 |
+# alerttool_subject/bytes_past_the_layout_are_shown_in_hex
+call token:caller01 notifications.list {"status":"all","from_date":"2026-11-05","to_date":"2026-11-05"}
+# expect 23 | open | unmatched money | for subject f7500000000000000000000001000000 |
+# alerttool_subject/a_closed_month_without_a_close_is_shown_in_hex
+call token:caller01 notifications.list {"status":"all","from_date":"2026-11-05","to_date":"2026-11-05"}
+# expect 19 | open | closed month changed | for subject d9500000000000000000000000000000 |
+# alerttool_subject/a_finding_without_person_monday_or_rule_is_shown_in_hex
+call token:caller01 notifications.list {"status":"all","from_date":"2026-11-05","to_date":"2026-11-05"}
+# expect 21 | open | labour rule broken | for subject 070000002c5100000000000000000000 |
+# expect 20 | open | labour rule broken | for subject 070000002e5100000300000000000000 |
+# alerttool_subject/a_night_outside_the_century_is_shown_in_hex
+call token:caller01 notifications.list {"status":"all","from_date":"2026-11-05","to_date":"2026-11-05"}
+# expect 22 | open | staffing rule failed | for subject 01000000000000000000000000000000 |
+# alerttool_line/a_subject_that_is_not_a_number_is_shown_in_hex
+call token:caller01 notifications.list {"status":"all","from_date":"2026-11-05","to_date":"2026-11-05"}
+# expect 14 | open | invoice unpaid | for subject 1f0000000000000001000000000000ab |
+# expect 15 | open | payment overdue | for subject 00000000050000000000000000000000 |

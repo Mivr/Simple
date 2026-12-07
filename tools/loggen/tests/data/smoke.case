@@ -1,0 +1,71 @@
+case loggen-7-normal-0001
+at 1799900000
+at 1799900000
+call token:caller08 people.update {"person":30,"name":"Alpha Nimbus","email":"u30x0@example.org"}
+call token:caller13 people.remove {"person":100}
+call token:caller03 reservations.book {"event_id":"00000100-0000-0000-0000-000000000000","table":"Z1","party_size":3,"arrival":"19:30","guest_name":"Bravo Garnet","phone":"+3590001","email":"g1@example.org","notes":"Bravo","language":"en"}
+capture BOOKED "Reservation " ":"
+call token:caller12 reservations.book {"event_id":"01000100-0000-0000-0000-000000000000","table":"Z2","party_size":4,"arrival":"20:00","guest_name":"Cedar Kestrel","phone":"+3590002","email":"g2@example.org","notes":"Cedar","language":"en"}
+call token:caller11 reservations.book {"event_id":"02000100-0000-0000-0000-000000000000","table":"Z3","party_size":5,"arrival":"20:30","guest_name":"Delta Juniper","phone":"+3590003","email":"g3@example.org","notes":"Delta","language":"en"}
+call token:caller02 reservations.update {"reservation_id":"$BOOKED","table":"Y0","party_size":2}
+call token:caller07 reservations.cancel {"reservation_id":"$BOOKED","reason":"Alpha"}
+call token:caller15 reservations.reinstate {"reservation_id":"$BOOKED"}
+call token:caller02 reservations.update {"reservation_id":"01000200-0000-0000-0000-000000000000","notes":"Alpha 0"}
+call token:caller01 feedback.request {"title":"Alpha Nimbus wish 0","body":"Alpha Bravo"}
+call token:caller01 feedback.report {"title":"Alpha Nimbus fault 0","body":"Cedar Alpha"}
+call token:caller01 feedback.comment {"id":"R-1","text":"Cedar note 2"}
+call token:caller01 feedback.edit {"id":"R-2","title":"Cedar Kestrel edit 2"}
+call token:caller01 feedback.set_status {"id":"R-1","status":"in_progress","note":"Cedar"}
+ticks 600
+at 1799986400
+call token:caller07 people.update {"person":31,"name":"Bravo Garnet","email":"u31x1@example.org"}
+call token:caller09 people.remove {"person":101}
+call token:caller16 reservations.book {"event_id":"01000100-0000-0000-0000-000000000000","table":"Z4","party_size":6,"arrival":"21:00","guest_name":"Ember Bravo","phone":"+3590004","email":"g4@example.org","notes":"Ember","language":"en"}
+capture BOOKED "Reservation " ":"
+call token:caller08 reservations.book {"event_id":"02000100-0000-0000-0000-000000000000","table":"Z5","party_size":2,"arrival":"21:30","guest_name":"Fable Kestrel","phone":"+3590005","email":"g5@example.org","notes":"Fable","language":"en"}
+call token:caller06 reservations.book {"event_id":"03000100-0000-0000-0000-000000000000","table":"Z6","party_size":3,"arrival":"22:00","guest_name":"Garnet Alpha","phone":"+3590006","email":"g6@example.org","notes":"Garnet","language":"en"}
+call token:caller09 reservations.update {"reservation_id":"$BOOKED","table":"Y1","party_size":3}
+call token:caller16 reservations.cancel {"reservation_id":"$BOOKED","reason":"Bravo"}
+call token:caller14 reservations.reinstate {"reservation_id":"$BOOKED"}
+call token:caller14 reservations.update {"reservation_id":"08000200-0000-0000-0000-000000000000","notes":"Bravo 1"}
+call token:caller01 feedback.request {"title":"Bravo Garnet wish 1","body":"Bravo Cedar"}
+call token:caller01 feedback.report {"title":"Bravo Garnet fault 1","body":"Delta Bravo"}
+call token:caller01 feedback.comment {"id":"R-3","text":"Ember note 4"}
+call token:caller01 feedback.edit {"id":"R-4","title":"Ember Bravo edit 4"}
+call token:caller01 feedback.set_status {"id":"R-3","status":"confirmed","note":"Ember"}
+ticks 600
+at 1800072800
+call token:caller08 people.update {"person":32,"name":"Cedar Kestrel","email":"u32x2@example.org"}
+call token:caller14 people.remove {"person":102}
+call token:caller09 reservations.book {"event_id":"02000100-0000-0000-0000-000000000000","table":"Z7","party_size":4,"arrival":"22:30","guest_name":"Harbor Orchid","phone":"+3590007","email":"g7@example.org","notes":"Harbor","language":"en"}
+capture BOOKED "Reservation " ":"
+call token:caller13 reservations.book {"event_id":"03000100-0000-0000-0000-000000000000","table":"Z8","party_size":5,"arrival":"19:00","guest_name":"Indigo Harbor","phone":"+3590008","email":"g8@example.org","notes":"Indigo","language":"en"}
+call token:caller09 reservations.book {"event_id":"04000100-0000-0000-0000-000000000000","table":"Z9","party_size":6,"arrival":"19:30","guest_name":"Juniper Delta","phone":"+3590009","email":"g9@example.org","notes":"Juniper","language":"en"}
+call token:caller03 reservations.update {"reservation_id":"$BOOKED","table":"Y2","party_size":4}
+call token:caller02 reservations.cancel {"reservation_id":"$BOOKED","reason":"Cedar"}
+call token:caller12 reservations.reinstate {"reservation_id":"$BOOKED"}
+call token:caller01 reservations.update {"reservation_id":"0f000200-0000-0000-0000-000000000000","notes":"Cedar 2"}
+call token:caller01 feedback.request {"title":"Cedar Kestrel wish 2","body":"Cedar Delta"}
+call token:caller01 feedback.report {"title":"Cedar Kestrel fault 2","body":"Ember Cedar"}
+call token:caller01 feedback.comment {"id":"R-5","text":"Garnet note 6"}
+call token:caller01 feedback.edit {"id":"R-6","title":"Garnet Alpha edit 6"}
+call token:caller01 feedback.set_status {"id":"R-5","status":"planned","note":"Garnet"}
+ticks 600
+at 1800159200
+call token:caller01 people.update {"person":33,"name":"Delta Juniper","email":"u33x3@example.org"}
+call token:caller13 people.add {"name":"Delta Juniper","email":"p3@example.org"}
+call token:caller03 people.remove {"person":103}
+call token:caller07 reservations.book {"event_id":"03000100-0000-0000-0000-000000000000","table":"Z10","party_size":2,"arrival":"20:00","guest_name":"Kestrel Kestrel","phone":"+35900010","email":"g10@example.org","notes":"Kestrel","language":"en"}
+capture BOOKED "Reservation " ":"
+call token:caller16 reservations.book {"event_id":"04000100-0000-0000-0000-000000000000","table":"Z11","party_size":3,"arrival":"20:30","guest_name":"Lantern Delta","phone":"+35900011","email":"g11@example.org","notes":"Lantern","language":"en"}
+call token:caller15 reservations.book {"event_id":"05000100-0000-0000-0000-000000000000","table":"Z12","party_size":4,"arrival":"21:00","guest_name":"Meadow Delta","phone":"+35900012","email":"g12@example.org","notes":"Meadow","language":"en"}
+call token:caller07 reservations.update {"reservation_id":"$BOOKED","table":"Y3","party_size":5}
+call token:caller09 reservations.cancel {"reservation_id":"$BOOKED","reason":"Delta"}
+call token:caller11 reservations.reinstate {"reservation_id":"$BOOKED"}
+call token:caller03 reservations.update {"reservation_id":"16000200-0000-0000-0000-000000000000","notes":"Delta 3"}
+call token:caller01 feedback.request {"title":"Delta Juniper wish 3","body":"Delta Ember"}
+call token:caller01 feedback.report {"title":"Delta Juniper fault 3","body":"Fable Delta"}
+call token:caller01 feedback.comment {"id":"R-7","text":"Indigo note 8"}
+call token:caller01 feedback.edit {"id":"R-8","title":"Indigo Harbor edit 8"}
+call token:caller01 feedback.set_status {"id":"R-7","status":"implemented","note":"Indigo"}
+ticks 600

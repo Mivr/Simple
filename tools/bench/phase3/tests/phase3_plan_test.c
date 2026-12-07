@@ -37,14 +37,14 @@ static uint32_t lines_starting(core_str_t text, const char *word) {
 
 static void t_the_plan_gives_the_pinned_step_bounds(ctest_t *test) {
     core_str_t text = printed();
-    CHECK(test, has_line(text, "system 1 venue step_bytes 4194304 inbox_inputs 4 bound 2329936"));
+    CHECK(test, has_line(text, "system 1 venue step_bytes 4194304 inbox_inputs 5 bound 2329936"));
     CHECK(test, has_line(text, "system 4 front step_bytes 2097152 inbox_inputs 4 bound 1916000"));
     CHECK_EQ_U64(test, lines_starting(text, "system "), CLUB_SYSTEMS);
 }
 
 static void t_the_marks_are_the_computed_ones(ctest_t *test) {
     phase3_marks marks = phase3_marks_of();
-    CHECK(test, has_line(printed(), "marks floor 10576176 step 14778712 drain 27262976 push 42041688"));
+    CHECK(test, has_line(printed(), "marks floor 10576176 step 14778712 drain 31457280 push 46235992"));
     CHECK_EQ_U64(test, marks.push, marks.step + marks.drain);
 }
 
