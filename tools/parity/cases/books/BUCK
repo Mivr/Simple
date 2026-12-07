@@ -1,0 +1,173 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_binary(
+    name = "cases_dump_old",
+    srcs = ["src/cases_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_new",
+    srcs = ["src/cases_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+        "//tools/dump/new/money:money",
+    ],
+)
+
+c_embed(name = "case_smoke", src = "cases/smoke/smoke.case", symbol = "bocase_case_smoke", max_bytes = 262144)
+c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "bocase_base_empty", max_bytes = 4194304)
+c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "bocase_base_typical", max_bytes = 4194304)
+c_embed(name = "base_full", src = "data/base_full.dump", symbol = "bocase_base_full", max_bytes = 4194304)
+c_embed(name = "base_story", src = "data/base_story.dump", symbol = "bocase_base_story", max_bytes = 4194304)
+c_embed(name = "seed_story", src = "data/seed_story.dlog", symbol = "bocase_seed_story", max_bytes = 4194304)
+c_embed(name = "script_story", src = "data/script_story.case", symbol = "bocase_script_story", max_bytes = 1048576)
+c_embed(name = "golden_smoke", src = "data/golden/smoke.old", symbol = "bocase_golden_smoke", max_bytes = 8388608)
+c_embed(name = "booktool_names", src = "data/booktool_names.txt", symbol = "bocase_booktool_names", max_bytes = 16384)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/bocase_apply.c",
+        "src/bocase_bundle.c",
+        "src/bocase_cases.c",
+        "src/bocase_delta.c",
+        "src/bocase_seeds.c",
+        "src/bocase_text.c",
+    ],
+    headers = [
+        "bocase_bundle.h",
+        "bocase_cases.h",
+    ],
+    deps = [
+        ":case_smoke",
+        ":base_empty",
+        ":base_typical",
+        ":base_full",
+        ":base_story",
+        ":seed_story",
+        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/bocase_goldens.c"],
+    headers = ["bocase_goldens.h"],
+    deps = [
+        ":golden_smoke",
+        ":cases",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/bocase_coverage.c"],
+    headers = ["bocase_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/bocase_old.c"],
+    headers = ["bocase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "bocase_golden_old", srcs = ["src/bocase_golden_main.c"], deps = [":old_side"])
+
+c_binary(name = "bocase_try_old", srcs = ["src/bocase_try_old_main.c"], deps = [":old_side"])
+
+c_binary(name = "bocase_seed_old", srcs = ["src/bocase_seed_old_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/bocase_convert.c",
+        "src/bocase_new.c",
+    ],
+    headers = ["bocase_new.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/convert/books:books",
+        "//tools/convert/front:front",
+        "//tools/convert/front:old",
+        "//tools/convert/money:money",
+        "//tools/convert/venue:venue",
+        "//tools/dump/new/money:money",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_binary(name = "bocase_try_new", srcs = ["src/bocase_try_new_main.c"], deps = [":new_side"])
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/bocase_report.c"],
+    headers = ["tests/bocase_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/bocase_old_check.c"],
+    headers = ["tests/bocase_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/bocase_new_check.c"],
+    headers = ["tests/bocase_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_test(name = "books_old_smoke_test", srcs = ["tests/books_old_smoke_test.c"], deps = [":old_check"])
+c_test(name = "books_new_smoke_test", srcs = ["tests/books_new_smoke_test.c"], deps = [":new_check"])
+c_test(name = "books_bundle_test", srcs = ["tests/books_bundle_test.c"], deps = [":cases"])
+c_test(name = "books_cases_test", srcs = ["tests/books_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+c_test(
+    name = "books_old_seeds_test",
+    srcs = ["tests/books_old_seeds_test.c"],
+    deps = [
+        ":old_side",
+        ":script_story",
+    ],
+)
+c_test(name = "books_coverage_test", srcs = ["tests/books_coverage_test.c"], deps = [":coverage", ":booktool_names"])
