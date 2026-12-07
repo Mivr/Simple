@@ -115,8 +115,8 @@ setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 
 `tests/mutate.sh` applies each mutant to `src/`, builds the tests (release) and the fuzz, runs the repeatable fuzz, and restores
 `src/` with `git checkout` (`git status` is clean for `src/` at its end). Every mutant fails a directed test and stops the
-fuzz (standard command, `-seed=1 -runs=200000`), at runs 2,241, 429, 851, 1,038, 439, 1,339 and 456 in the order of the
-table. Before ruling CJ4 this was not true of the second: the fuzz never stopped "EIK or BIC announced, never arrived"
+fuzz (standard command, `-seed=1 -runs=200000`), after ruling CJ6 at runs 1,930, 429, 503, 1,315, 439, 601, 789 and 456
+in the order of the table. Before ruling CJ4 this was not true of the second: the fuzz never stopped "EIK or BIC announced, never arrived"
 in 200,000 runs. The generator never set a reading's `codes`, so no reading announced an EIK or a BIC, and a raw record
 reaches that stop only with the code bits set, every other field valid and no code text, which random bytes do not
 find. The generator now announces codes and sometimes leaves their text out or sends it in a refused shape
@@ -158,6 +158,9 @@ announced code in the old shape (ruling CJ6); the digest is unchanged and the in
   old app's problems are 68 (missing, incomplete); `DEUTDEFF` and `DEUTDEFF500` arrive, problems 4 on both sides, views
   equal; EIK `abcd`, `1234567890` and `12121212a` stop with `eik_never_arrived` (old problems 68); `121212121` arrives
   (4 on both sides).
+  Over the 200,000 standard runs of `books_fuzz` (`-seed=1`), a check build that folds every converted output with the old
+  `invoices` library and the new `money_invoices` (the views of `books_invoices_direct_test`) compared 121,637 invoices
+  in 77,448 converted runs and found none that differ.
 - Recon notes: only the member with `note_len` above 0 receives the note.
 - A text cut off inside a group (fewer parts than declared) is not an error: the record is written with the text missing. Only
   a lone text cut at the end of the log stops.
