@@ -58,6 +58,7 @@ dump_new_rc dump_new_print(dump_new_writer *writer, const ev_application *applic
     print_venue(writer);
     print_notify(writer);
     print_money(writer);
+    if ((writer->families & DUMP_NEW_OUTSIDE) != 0) dump_new_viva(writer);
     dump_new_sync(writer);
     dump_new_starting_empty(writer, application);
     report->lines = writer->lines;

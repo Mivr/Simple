@@ -54,6 +54,14 @@ static golden_old_rc notify_log(golden_old_work *work) {
     return golden_old_replace_log(work, fixture_image(&bytes), bytes);
 }
 
+static golden_old_rc viva_log(golden_old_work *work) {
+    size_t bytes = 0;
+    dump_fixture_start();
+    fixture_viva_raises(GOLDEN_OLD_VIVA_NIGHTS);
+    work->families = DUMP_OLD_NOTIFY;
+    return golden_old_replace_log(work, fixture_image(&bytes), bytes);
+}
+
 static golden_old_rc money_log(golden_old_work *work) {
     size_t bytes = 0;
     dump_fixture_start();
@@ -99,6 +107,7 @@ golden_old_rc golden_old_make_log(golden_old_work *work, golden_old_log kind) {
     if (kind == GOLDEN_OLD_VENUE) return venue_log(work);
     if (kind == GOLDEN_OLD_NOTIFY) return notify_log(work);
     if (kind == GOLDEN_OLD_MONEY) return money_log(work);
+    if (kind == GOLDEN_OLD_VIVA) return viva_log(work);
     if (kind == GOLDEN_OLD_RAW_SEED) return raw_seed_log(work);
     return kind == GOLDEN_OLD_SEED ? seed_log(work) : GOLDEN_OLD_ARG;
 }

@@ -14,7 +14,7 @@
 
 enum { DUMP_NEW_LINE_BYTES = 8192, DUMP_NEW_SYNC_ROWS = 4, DUMP_NEW_QUALIFIED_BYTES = 112 };
 
-enum { DUMP_NEW_PHASE3 = 0, DUMP_NEW_VENUE = 1, DUMP_NEW_NOTIFY = 2, DUMP_NEW_MONEY = 4 };
+enum { DUMP_NEW_PHASE3 = 0, DUMP_NEW_VENUE = 1, DUMP_NEW_NOTIFY = 2, DUMP_NEW_MONEY = 4, DUMP_NEW_OUTSIDE = 8 };
 
 typedef enum {
     DUMP_NEW_OK = 0,
@@ -128,6 +128,7 @@ void dump_new_feedback(dump_new_writer *writer);
 void dump_new_shifts(dump_new_writer *writer);
 void dump_new_contracts(dump_new_writer *writer);
 void dump_new_labour(dump_new_writer *writer);
+void dump_new_viva(dump_new_writer *writer);
 void dump_new_notify(dump_new_writer *writer);
 void dump_new_front_people(dump_new_writer *writer);
 void dump_new_money(dump_new_writer *writer);
