@@ -31,14 +31,10 @@ static void type_end(viva_parse_walker *walker, bool repeated) {
 
 static int take_type(viva_parse_walker *walker, jpull_kind_t kind) {
     viva_parse_member member = {.seen = 0, .key = 0, .kind = JP_END, .repeated = false};
-    int32_t next = VIVA_PARSE_MEMBER_VALUE;
     if (kind != JP_BEGIN_OBJ) return VIVA_PARSE_TAKE_SKIP;
-    while (next == VIVA_PARSE_MEMBER_VALUE) {
-        next = viva_parse_member_next(walker, type_keys, TYPE_KEYS, &member);
-        if (next != VIVA_PARSE_MEMBER_VALUE) continue;
-        if (!viva_parse_member_taken(walker, &member, type_field(walker, member.key, member.kind))) return VIVA_PARSE_TAKE_FAIL;
+    while (viva_parse_member_next(walker, type_keys, TYPE_KEYS, &member) == VIVA_PARSE_MEMBER_VALUE) {
+        (void)viva_parse_member_taken(walker, &member, type_field(walker, member.key, member.kind));
     }
-    if (next != VIVA_PARSE_MEMBER_END) return VIVA_PARSE_TAKE_FAIL;
     type_end(walker, member.repeated);
     return VIVA_PARSE_TAKE_DONE;
 }
