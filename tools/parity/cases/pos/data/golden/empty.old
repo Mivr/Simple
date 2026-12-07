@@ -1,0 +1,15 @@
+== empty-menu-typical transcript
+case empty-menu-typical
+1 0 0 products. The POS menu has not been read yet.
+2 0 0 categories. The POS menu has not been read yet.
+3 0 0 changes: nothing is waiting for the POS.
+4 1 unknown product_id; list_products shows the ids
+5 1 unknown category; list_categories shows them
+6 0 Requested; not yet on the POS.\nnew-1 | First | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty
+7 0 1 category.\nnew-1 | First | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty
+8 0 Requested; not yet on the POS.\nnew-1 | First | 0 on sale, 0 retired | no defaults | order 5 | no stand | change waiting | empty
+9 1 Refused: category new-1 (First) is still waiting to be added to the POS and cannot be withdrawn now; once it is on the POS, a person can delete it in the POS back office (Стоки, Артикулни групи).\nnew-1 | First | 0 on sale, 0 retired | no defaults | order 5 | no stand | change waiting | empty
+10 1 Refused: no signed-in caller. This server answers tool calls only for requests that pass its sign-in proxy.
+11 1 http 403
+== empty-menu-typical dump
+=302

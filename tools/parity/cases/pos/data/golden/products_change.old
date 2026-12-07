@@ -1,0 +1,42 @@
+== change-products-menu transcript
+case change-products-menu
+1 0 Requested; not yet on the POS.\n101 | Lager 0.5 l | 4.50 EUR | Beer | on sale | change waiting
+2 0 Requested; not yet on the POS.\n101 | Lager 0.5 l | 4.60 EUR | Beer | on sale | change waiting
+3 1 unknown category; list_categories shows them
+4 0 Requested; not yet on the POS.\n101 | Lager 0.5 l | 4.60 EUR | Long drinks | on sale | change waiting
+5 0 Requested; not yet on the POS.\n102 | Dark lager 0.5 l | 5.60 EUR | Beer | on sale | change waiting
+6 0 Unchanged; the product already reads so.\n102 | Dark lager 0.5 l | 5.60 EUR | Beer | on sale | change waiting
+7 0 Requested; not yet on the POS.\nnew-20 | Pale ale half litre | 3.90 EUR | Beer | on sale | change waiting
+8 0 Requested; not yet on the POS.\nnew-20 | Pale ale half litre | 3.90 EUR | Seasonal | on sale | change waiting
+9 1 Refused: 107 is deleted on the POS and cannot be changed here.
+10 1 Refused: 108 is gone from the POS and cannot be changed here.
+11 0 Requested; not yet on the POS.\n110 | Imperial stout aged in oak barrels for ten mo | 6.50 EUR | Beer | on sale | change waiting | name shortened
+12 0 Requested; not yet on the POS.\n110 | Imperial stout | 6.50 EUR | Beer | on sale | change waiting
+13 1 unknown product_id; list_products shows the ids
+14 0 Requested; not yet on the POS.\n104 | Cola | 3.20 EUR | Soft drinks | on sale | change waiting
+15 0 Requested; not yet on the POS.\n113 | БИРА светла | 5.60 EUR | Пиво | on sale | change waiting
+16 1 Refused: 102 in Beer already has that name.\n102 | Dark lager 0.5 l | 5.60 EUR | Beer | on sale | change waiting
+17 0 Requested; not yet on the POS.\n101 | dark LAGER 0.5 L | 4.60 EUR | Long drinks | on sale | change waiting
+18 0 Requested; not yet on the POS.\n105 | Still water | 2.00 EUR | Soft drinks | retired | change waiting
+19 0 Unchanged; the product already reads so.\n105 | Still water | 2.00 EUR | Soft drinks | retired | change waiting
+20 0 Requested; not yet on the POS.\n105 | Still water | 2.00 EUR | Soft drinks | on sale | change waiting
+21 0 Unchanged; the product already reads so.\n105 | Still water | 2.00 EUR | Soft drinks | on sale | change waiting
+22 0 Unchanged; the product already reads so.\n101 | dark LAGER 0.5 L | 4.60 EUR | Long drinks | on sale | change waiting
+23 0 Requested; not yet on the POS.\n117 | Old cider | 4.00 EUR | Beer | on sale | change waiting
+24 0 Unchanged; the product already reads so.\n117 | Old cider | 4.00 EUR | Beer | on sale | change waiting
+25 0 Requested; not yet on the POS.\nnew-20 | Pale ale half litre | 3.90 EUR | Seasonal | retired | change waiting
+26 0 Removed; the POS had refused to add it, so it never reached the POS.
+27 0 Requested; not yet on the POS.\n106 | Old special | 11.00 EUR | Long drinks | retired | change waiting
+28 1 Refused: 107 is deleted on the POS and cannot be changed here.
+29 1 Refused: 107 is deleted on the POS and cannot be changed here.
+30 1 Refused: 108 is gone from the POS and cannot be changed here.
+31 1 unknown product_id; list_products shows the ids
+32 0 10 changes: 10 waiting, 0 failed.\nCategory changes: 2 waiting, 3 failed; list_categories shows them.\n102 | waiting | name "Dark lager 0.5 l", price 5.60 EUR\n104 | waiting | price 3.20 EUR\nnew-20 | waiting | add with name "Pale ale half litre", category Seasonal, price 3.90 EUR, tax group 2, unit 1, inventory number CLUB-20, off sale\n106 | waiting | off sale\nnew-22 | waiting | add with name "Brunch juice", category Brunch, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-22\n101 | waiting | name "dark LAGER 0.5 L", category Long drinks, price 4.60 EUR\n110 | waiting | name "Imperial stout", price 6.50 EUR\n113 | waiting | name "БИРА светла"\n105 | waiting | back on sale\n117 | waiting | back on sale
+33 0 105: change waiting.\nRequested: back on sale.\n105 | Still water | 2.00 EUR | Soft drinks | on sale | change waiting
+34 0 19 products.\n102 | Dark lager 0.5 l | 5.60 EUR | Beer | on sale | change waiting\n110 | Imperial stout | 6.50 EUR | Beer | on sale | change waiting\n117 | Old cider | 4.00 EUR | Beer | on sale | change waiting\n112 | Shandy | 7.00 EUR | Beer, Soft drinks | on sale | on the POS\n107 | Wheat beer | 4.80 EUR | Beer | deleted on the POS | -\nnew-22 | Brunch juice | 3.00 EUR | Brunch | on sale | change waiting\n103 | Mojito | 9.00 EUR | Long drinks | on sale | on the POS\n114 | Negroni | 13.00 EUR | Long drinks | on sale | on the POS\n106 | Old special | 11.00 EUR | Long drinks | retired | change waiting\n115 | Spritz | 8.00 EUR | Long drinks | on sale | on the POS\n101 | dark LAGER 0.5 L | 4.60 EUR | Long drinks | on sale | change waiting\nnew-20 | Pale ale half litre | 3.90 EUR | Seasonal | retired | change waiting\n104 | Cola | 3.20 EUR | Soft drinks | on sale | change waiting\n109 | Deposit return | -1.50 EUR | Soft drinks | on sale | on the POS\n108 | Lemonade | 3.50 EUR | Soft drinks | gone from the POS | -\n105 | Still water | 2.00 EUR | Soft drinks | on sale | change waiting\n116 | Tonic | 2.50 EUR | Soft drinks | on sale | on the POS\n113 | БИРА светла | 5.60 EUR | Пиво | on sale | change waiting\n111 | Loose item | 1.50 EUR | no category | on sale | on the POS
+35 0 8 categories.\n1 | Beer | 4 on sale, 0 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 10 | stand Main bar | on the POS\nnew-2 | Brunch | 1 on sale, 0 retired | no defaults | order 80 | no stand | last change failed: name already used on the POS\nnew-3 | Dessert | 0 on sale, 0 retired | no defaults | order 90 | no stand | last change failed: Group name refused | empty\n2 | Long drinks | 4 on sale, 1 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal | 0 on sale, 1 retired | no defaults | order 70 | no stand | change waiting\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 40 | stand Door | last change failed: no reason given | empty\n3 | Soft drinks | 5 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\n5 | Пиво | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
+36 0 
+37 0 10 changes: 10 waiting, 0 failed.\nCategory changes: 2 waiting, 3 failed; list_categories shows them.\nnew-22 | waiting | add with name "Brunch juice", category Brunch, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-22\n101 | waiting | name "dark LAGER 0.5 L", category Long drinks, price 4.60 EUR\n110 | waiting | name "Imperial stout", price 6.50 EUR\n113 | waiting | name "БИРА светла"\n105 | waiting | back on sale\n117 | waiting | back on sale
+38 1 unknown category; list_categories shows them
+== change-products-menu dump
+=302

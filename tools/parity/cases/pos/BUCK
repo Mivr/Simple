@@ -1,0 +1,265 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "menu",
+    srcs = ["src/pscase_menu.c"],
+    headers = ["pscase_menu.h"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "facts",
+    srcs = ["src/pscase_facts.c"],
+    headers = ["pscase_facts.h"],
+    deps = [
+        ":menu",
+        "//lib/rt/dlog:dlog",
+        "//systems/club/pos/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+)
+
+c_binary(
+    name = "cases_seed_facts",
+    srcs = ["src/cases_seed_facts_main.c"],
+    deps = [
+        ":facts",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_old",
+    srcs = ["src/cases_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_new",
+    srcs = ["src/cases_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+    ],
+)
+
+c_embed(name = "case_empty_menu", src = "cases/empty/empty_menu.case", symbol = "pscase_case_empty_menu", max_bytes = 262144)
+c_embed(name = "case_notes_unreachable", src = "cases/empty/notes_unreachable.case", symbol = "pscase_case_notes_unreachable", max_bytes = 262144)
+c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initialize.case", symbol = "pscase_case_tools_and_initialize", max_bytes = 262144)
+c_embed(name = "case_menu_reads", src = "cases/lists/menu_reads.case", symbol = "pscase_case_menu_reads", max_bytes = 262144)
+c_embed(name = "case_add_products", src = "cases/products/add_products.case", symbol = "pscase_case_add_products", max_bytes = 262144)
+c_embed(name = "case_change_products", src = "cases/products/change_products.case", symbol = "pscase_case_change_products", max_bytes = 262144)
+c_embed(name = "case_category_writes", src = "cases/categories/category_writes.case", symbol = "pscase_case_category_writes", max_bytes = 262144)
+c_embed(name = "case_product_args", src = "cases/args/product_args.case", symbol = "pscase_case_product_args", max_bytes = 262144)
+c_embed(name = "case_category_args", src = "cases/args/category_args.case", symbol = "pscase_case_category_args", max_bytes = 262144)
+c_embed(name = "case_paging", src = "cases/bulk/paging.case", symbol = "pscase_case_paging", max_bytes = 262144)
+c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "pscase_base_empty", max_bytes = 4194304)
+c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "pscase_base_typical", max_bytes = 4194304)
+c_embed(name = "base_full", src = "data/base_full.dump", symbol = "pscase_base_full", max_bytes = 4194304)
+c_embed(name = "base_menu", src = "data/base_menu.dump", symbol = "pscase_base_menu", max_bytes = 4194304)
+c_embed(name = "base_bulk", src = "data/base_bulk.dump", symbol = "pscase_base_bulk", max_bytes = 4194304)
+c_embed(name = "seed_menu", src = "data/seed_menu.dlog", symbol = "pscase_seed_menu", max_bytes = 4194304)
+c_embed(name = "seed_bulk", src = "data/seed_bulk.dlog", symbol = "pscase_seed_bulk", max_bytes = 4194304)
+c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "pscase_golden_empty", max_bytes = 8388608)
+c_embed(name = "golden_notes", src = "data/golden/notes.old", symbol = "pscase_golden_notes", max_bytes = 8388608)
+c_embed(name = "golden_tools", src = "data/golden/tools.old", symbol = "pscase_golden_tools", max_bytes = 8388608)
+c_embed(name = "golden_reads", src = "data/golden/reads.old", symbol = "pscase_golden_reads", max_bytes = 8388608)
+c_embed(name = "golden_products_add", src = "data/golden/products_add.old", symbol = "pscase_golden_products_add", max_bytes = 8388608)
+c_embed(name = "golden_products_change", src = "data/golden/products_change.old", symbol = "pscase_golden_products_change", max_bytes = 8388608)
+c_embed(name = "golden_categories", src = "data/golden/categories.old", symbol = "pscase_golden_categories", max_bytes = 8388608)
+c_embed(name = "golden_args_products", src = "data/golden/args_products.old", symbol = "pscase_golden_args_products", max_bytes = 8388608)
+c_embed(name = "golden_args_categories", src = "data/golden/args_categories.old", symbol = "pscase_golden_args_categories", max_bytes = 8388608)
+c_embed(name = "golden_bulk", src = "data/golden/bulk.old", symbol = "pscase_golden_bulk", max_bytes = 8388608)
+c_embed(name = "golden_sweep_typical", src = "data/golden/sweep_typical.old", symbol = "pscase_golden_sweep_typical", max_bytes = 8388608)
+c_embed(name = "golden_sweep_menu", src = "data/golden/sweep_menu.old", symbol = "pscase_golden_sweep_menu", max_bytes = 8388608)
+c_embed(name = "oldtool_names", src = "data/postool_names.txt", symbol = "pscase_postool_names", max_bytes = 16384)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/pscase_apply.c",
+        "src/pscase_bundle.c",
+        "src/pscase_cases.c",
+        "src/pscase_delta.c",
+        "src/pscase_seeds.c",
+        "src/pscase_text.c",
+    ],
+    headers = [
+        "pscase_bundle.h",
+        "pscase_cases.h",
+    ],
+    deps = [
+        ":case_empty_menu",
+        ":case_notes_unreachable",
+        ":case_tools_and_initialize",
+        ":case_menu_reads",
+        ":case_add_products",
+        ":case_change_products",
+        ":case_category_writes",
+        ":case_product_args",
+        ":case_category_args",
+        ":case_paging",
+        ":base_empty",
+        ":base_typical",
+        ":base_full",
+        ":base_menu",
+        ":base_bulk",
+        ":seed_menu",
+        ":seed_bulk",
+        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/pscase_goldens.c"],
+    headers = ["pscase_goldens.h"],
+    deps = [
+        ":golden_empty",
+        ":golden_notes",
+        ":golden_tools",
+        ":golden_reads",
+        ":golden_products_add",
+        ":golden_products_change",
+        ":golden_categories",
+        ":golden_args_products",
+        ":golden_args_categories",
+        ":golden_bulk",
+        ":golden_sweep_typical",
+        ":golden_sweep_menu",
+        ":cases",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/pscase_coverage.c"],
+    headers = ["pscase_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/pscase_old.c"],
+    headers = ["pscase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "pscase_golden_old", srcs = ["src/pscase_golden_main.c"], deps = [":old_side"])
+
+c_binary(name = "pscase_try_old", srcs = ["src/pscase_try_old_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/pscase_convert.c",
+        "src/pscase_new.c",
+    ],
+    headers = ["pscase_new.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/convert/front:front",
+        "//tools/convert/front:old",
+        "//tools/convert/venue:venue",
+        "//tools/convert/money:money",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_binary(name = "pscase_try_new", srcs = ["src/pscase_try_new_main.c"], deps = [":new_side"])
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/pscase_report.c"],
+    headers = ["tests/pscase_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/pscase_old_check.c"],
+    headers = ["tests/pscase_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/pscase_new_check.c"],
+    headers = ["tests/pscase_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+
+c_test(name = "pos_old_empty_test", srcs = ["tests/pos_old_empty_test.c"], deps = [":old_check"])
+c_test(name = "pos_new_empty_test", srcs = ["tests/pos_new_empty_test.c"], deps = [":new_check"])
+c_test(name = "pos_old_notes_test", srcs = ["tests/pos_old_notes_test.c"], deps = [":old_check"])
+c_test(name = "pos_new_notes_test", srcs = ["tests/pos_new_notes_test.c"], deps = [":new_check"])
+c_test(name = "pos_old_tools_test", srcs = ["tests/pos_old_tools_test.c"], deps = [":old_check"])
+c_test(name = "pos_new_tools_test", srcs = ["tests/pos_new_tools_test.c"], deps = [":new_check"])
+c_test(name = "pos_old_reads_test", srcs = ["tests/pos_old_reads_test.c"], deps = [":old_check"])
+c_test(name = "pos_new_reads_test", srcs = ["tests/pos_new_reads_test.c"], deps = [":new_check"])
+c_test(name = "pos_old_products_add_test", srcs = ["tests/pos_old_products_add_test.c"], deps = [":old_check"])
+c_test(name = "pos_new_products_add_test", srcs = ["tests/pos_new_products_add_test.c"], deps = [":new_check"])
+c_test(name = "pos_old_products_change_test", srcs = ["tests/pos_old_products_change_test.c"], deps = [":old_check"])
+c_test(name = "pos_new_products_change_test", srcs = ["tests/pos_new_products_change_test.c"], deps = [":new_check"])
+c_test(name = "pos_old_categories_test", srcs = ["tests/pos_old_categories_test.c"], deps = [":old_check"])
+c_test(name = "pos_new_categories_test", srcs = ["tests/pos_new_categories_test.c"], deps = [":new_check"])
+c_test(name = "pos_old_args_products_test", srcs = ["tests/pos_old_args_products_test.c"], deps = [":old_check"])
+c_test(name = "pos_new_args_products_test", srcs = ["tests/pos_new_args_products_test.c"], deps = [":new_check"])
+c_test(name = "pos_old_args_categories_test", srcs = ["tests/pos_old_args_categories_test.c"], deps = [":old_check"])
+c_test(name = "pos_new_args_categories_test", srcs = ["tests/pos_new_args_categories_test.c"], deps = [":new_check"])
+c_test(name = "pos_old_bulk_test", srcs = ["tests/pos_old_bulk_test.c"], deps = [":old_check"])
+c_test(name = "pos_new_bulk_test", srcs = ["tests/pos_new_bulk_test.c"], deps = [":new_check"])
+c_test(name = "pos_old_sweep_typical_test", srcs = ["tests/pos_old_sweep_typical_test.c"], deps = [":old_check"])
+c_test(name = "pos_new_sweep_typical_test", srcs = ["tests/pos_new_sweep_typical_test.c"], deps = [":new_check"])
+c_test(name = "pos_old_sweep_menu_test", srcs = ["tests/pos_old_sweep_menu_test.c"], deps = [":old_check"])
+c_test(name = "pos_new_sweep_menu_test", srcs = ["tests/pos_new_sweep_menu_test.c"], deps = [":new_check"])
+c_test(name = "pos_bundle_test", srcs = ["tests/pos_bundle_test.c"], deps = [":cases"])
+c_test(name = "pos_cases_test", srcs = ["tests/pos_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+c_test(
+    name = "pos_old_seeds_test",
+    srcs = ["tests/pos_old_seeds_test.c"],
+    deps = [
+        ":facts",
+        ":old_side",
+    ],
+)
+c_test(name = "pos_coverage_test", srcs = ["tests/pos_coverage_test.c"], deps = [":coverage", ":oldtool_names"])
