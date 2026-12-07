@@ -10,10 +10,20 @@ static bool application_sound(const ev_application *application, uint16_t front)
            application->systems[front] != NULL;
 }
 
+static bool settings_sound(const root_config *config) {
+    if (config->setting_count == 0) return true;
+    if (config->settings == NULL || config->setting_count > ROOT_SETTINGS) return false;
+    for (uint16_t index = 0; index < config->setting_count; index++) {
+        if (config->settings[index].make == NULL || config->settings[index].selector == NULL) return false;
+    }
+    return true;
+}
+
 static bool config_sound(const root_config *config) {
     if (config == NULL || config->program == NULL || config->program[0] == '\0' || config->host == NULL) return false;
     if (!application_sound(config->host->application, config->front)) return false;
     if (config->binding_count > 0 && config->bindings == NULL) return false;
+    if (!settings_sound(config)) return false;
     return config->keys_selector != NULL && config->endpoints_selector != NULL;
 }
 
@@ -48,12 +58,19 @@ int32_t root_access_check(root_job *job) {
     return root_access_take(&crew);
 }
 
+static int32_t settings_check(root_job *job) {
+    root_crew crew = root_crew_of(job);
+    job->memory->settings = job->config->settings;
+    job->memory->setting_count = job->config->setting_count;
+    return root_settings_check(&crew);
+}
+
 int32_t root_start_check(root_job *job) {
     root_crew crew = root_crew_of(job);
     char *problem = job->memory->problem;
-    if (job->config->check == NULL) return ROOT_GOING;
+    if (job->config->check == NULL) return settings_check(job);
     memset(problem, 0, ROOT_PROBLEM_BYTES);
-    if (job->config->check(job->config->check_context, problem, ROOT_PROBLEM_BYTES)) return ROOT_GOING;
+    if (job->config->check(job->config->check_context, problem, ROOT_PROBLEM_BYTES)) return settings_check(job);
     problem[ROOT_PROBLEM_BYTES - 1u] = '\0';
     return root_fail_on(&crew, "the tool table is invalid: ", core_str_from_cstr(problem));
 }

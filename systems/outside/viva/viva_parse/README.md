@@ -18,7 +18,7 @@ requests are `viva_request`'s, the token and the pass plan `viva_sync`'s. The pa
 | Selector | Folds | Content |
 |---|---|---|
 | `viva.walk` | `outcall.go`, `answered`, `result`, `done`, `viva.parse_next`, `viva.parse_slice`, `viva.pull_again`, `rt.started` | the go table, the call being read, the open walk, its slice count and two put ranges |
-| `viva.config` | none (constant, from the instance `initial`, D49) | up to 16 till terminals and the configured start day |
+| `viva.config` | `viva.config_set` (T679a: replaces the whole config; initial from the instance, D49) | up to 16 till terminals and the configured start day |
 
 Puts: `bank.cardpay.put_sale`, `put_taken_up_to`, `bank.wallet.put_balance`, `put_beneficiary`,
 `put_beneficiary_name`, `put_txn`. At most 64 of a kind in one step (two marks). The scratch is the walker
@@ -119,6 +119,7 @@ way.
 | `viva_parse.h` | constants, config, state and the module |
 | `src/viva_parse_on.c`, `run.c`, `slice.c` | handlers, first checks, slices, results and continuations |
 | `src/viva_parse_fold.c` | folds of `viva.walk` |
+| `src/viva_parse_config.c` | the fold of `viva.config_set` into `viva.config` |
 | `src/viva_parse_verdict.c`, `survey.c`, `window.c` | status, envelope, token and window rules |
 | `src/viva_parse_read.c`, `rows.c` | the JSON reader and the row walk |
 | `src/viva_parse_sales.c`, `wallets.c`, `payees.c` | the rows of each operation |
@@ -126,4 +127,4 @@ way.
 | `src/viva_parse_glue.c`, `glue.h` | declarations, thunks and emits in the evborders templates |
 | `tests/viva_parse_bench.c`, `bench_records.c`, `bench_doc.c` | the evtest kit bench (plain and with the outcall queue), its record log and invented fixtures |
 | `tests/*_test.c` | one suite per behaviour family |
-| `tests/viva_parse_fuzz*.c` | the fuzz: a plain C model of transaction pages (whole walks, moved offsets, lifted slice counts, a second answer) and of the walk folds, with up to 12 extreme stored records folded before a final answer, tick, slice or refusal, and continuations shaped from their call with one field spoiled, starts and lifted slice counts |
+| `tests/viva_parse_fuzz*.c` | the fuzz: a plain C model of transaction pages (whole walks, moved offsets, lifted slice counts, a second answer) and of the walk folds, with a `viva.config_set` of fuzz bytes and up to 12 extreme stored records folded before a final answer, tick, slice or refusal, and continuations shaped from their call with one field spoiled, starts and lifted slice counts |

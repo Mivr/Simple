@@ -110,6 +110,12 @@ _Static_assert(sizeof(icash_parse_receipts_receipts) == 624, "the selector icash
 _Static_assert(offsetof(icash_parse_receipts_tills, tip_bytes) == 208, "the tip lengths follow the tip items");
 _Static_assert(sizeof(icash_parse_receipts_tills) == 224, "the selector icash.tills is 224 bytes");
 _Static_assert(offsetof(icash_parse_receipts_state, tills) == 624, "the tills follow the receipts");
+_Static_assert(sizeof(icash_parse_receipts_tills) == sizeof(icash_tills_set), "the tills are the value of icash.tills_set");
+_Static_assert(ICASH_PARSE_RECEIPTS_MAP_IDS == ICASH_TILLS_IDS, "the tills hold every id of icash.tills_set");
+_Static_assert(ICASH_PARSE_RECEIPTS_TIP_ITEMS == ICASH_TILLS_TIPS, "the tills hold every tip of icash.tills_set");
+_Static_assert(ICASH_PARSE_RECEIPTS_TIP_BYTES == ICASH_TILLS_TIP_BYTES, "a tip of the tills is a tip of icash.tills_set");
+
+void icash_parse_receipts_tills_from(const icash_tills_set *event, icash_parse_receipts_tills *tills);
 
 extern const ev_module icash_parse_receipts_module;
 

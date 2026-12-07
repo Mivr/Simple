@@ -26,10 +26,11 @@ enum {
     ICASH_QUEUED = ICASH_SCOPE * EV_SCOPE_KINDS + 14,
     ICASH_REFUSAL_TEXT = ICASH_SCOPE * EV_SCOPE_KINDS + 15,
     ICASH_PARSE_SLICE = ICASH_SCOPE * EV_SCOPE_KINDS + 16,
-    ICASH_CLOCK_WAKE = ICASH_SCOPE * EV_SCOPE_KINDS + 17
+    ICASH_CLOCK_WAKE = ICASH_SCOPE * EV_SCOPE_KINDS + 17,
+    ICASH_TILLS_SET = ICASH_SCOPE * EV_SCOPE_KINDS + 18
 };
 
-enum { ICASH_ENTRY_COUNT = 18, ICASH_OWN_COUNT = 5, ICASH_LIBRARY_COUNT = 3, ICASH_APPENDED_COUNT = 5 };
+enum { ICASH_ENTRY_COUNT = 19, ICASH_OWN_COUNT = 5, ICASH_LIBRARY_COUNT = 3, ICASH_APPENDED_COUNT = 6 };
 
 enum {
     ICASH_ARG_BYTES = OUTCALL_ARG_BYTES,
@@ -43,8 +44,11 @@ enum {
     ICASH_LISTED_BYTES = 72,
     ICASH_QUEUED_BYTES = 72,
     ICASH_REFUSAL_TEXT_BYTES = 68,
-    ICASH_PARSE_SLICE_BYTES = 56
+    ICASH_PARSE_SLICE_BYTES = 56,
+    ICASH_TILLS_SET_BYTES = 224
 };
+
+enum { ICASH_TILLS_IDS = 8, ICASH_TILLS_TIPS = 4, ICASH_TILLS_TIP_BYTES = 20, ICASH_TILLS_RESERVED_BYTES = 7 };
 
 enum { ICASH_LISTED_IDS = 16, ICASH_REASON_BYTES = 64 };
 
@@ -200,6 +204,21 @@ typedef struct icash_parse_slice {
     uint8_t reserved[ICASH_PARSE_SLICE_RESERVED_BYTES];
 } icash_parse_slice;
 
+typedef struct icash_tills_set {
+    uint32_t door[ICASH_TILLS_IDS];
+    uint32_t bar[ICASH_TILLS_IDS];
+    uint32_t cash[ICASH_TILLS_IDS];
+    uint32_t card[ICASH_TILLS_IDS];
+    char tip[ICASH_TILLS_TIPS * ICASH_TILLS_TIP_BYTES];
+    uint8_t tip_bytes[ICASH_TILLS_TIPS];
+    uint8_t door_count;
+    uint8_t bar_count;
+    uint8_t cash_count;
+    uint8_t card_count;
+    uint8_t tip_count;
+    uint8_t reserved[ICASH_TILLS_RESERVED_BYTES];
+} icash_tills_set;
+
 _Static_assert(sizeof(icash_arg) == ICASH_ARG_BYTES, "icash_arg is 56 bytes");
 _Static_assert(offsetof(icash_arg, from_utc) == 8, "icash_arg.from_utc is at 8");
 _Static_assert(offsetof(icash_arg, mark_utc) == 16, "icash_arg.mark_utc is at 16");
@@ -270,6 +289,12 @@ _Static_assert(offsetof(icash_parse_slice, offset) == 40, "icash_parse_slice.off
 _Static_assert(offsetof(icash_parse_slice, rows) == 44, "icash_parse_slice.rows is at 44");
 _Static_assert(offsetof(icash_parse_slice, phase) == 48, "icash_parse_slice.phase is at 48");
 _Static_assert(offsetof(icash_parse_slice, reserved) == 49, "icash_parse_slice.reserved is at 49");
+_Static_assert(sizeof(icash_tills_set) == ICASH_TILLS_SET_BYTES, "icash.tills_set is 224 bytes");
+_Static_assert(offsetof(icash_tills_set, tip) == 128, "icash_tills_set.tip is at 128");
+_Static_assert(offsetof(icash_tills_set, tip_bytes) == 208, "icash_tills_set.tip_bytes is at 208");
+_Static_assert(offsetof(icash_tills_set, door_count) == 212, "icash_tills_set.door_count is at 212");
+_Static_assert(offsetof(icash_tills_set, tip_count) == 216, "icash_tills_set.tip_count is at 216");
+_Static_assert(offsetof(icash_tills_set, reserved) == 217, "icash_tills_set.reserved is at 217");
 
 extern const ev_entry icash_started_entry;
 extern const ev_entry icash_ended_entry;
@@ -280,6 +305,7 @@ extern const ev_entry icash_listed_entry;
 extern const ev_entry icash_queued_entry;
 extern const ev_entry icash_refusal_text_entry;
 extern const ev_entry icash_parse_slice_entry;
+extern const ev_entry icash_tills_set_entry;
 extern const ev_catalog icash_catalog;
 
 #endif

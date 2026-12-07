@@ -17,6 +17,7 @@ uint32_t direct_most_windows(void);
 const unsigned char *direct_record(uint16_t kind, uint32_t nth, uint32_t *length, uint64_t *seq);
 bool direct_result(outcall_result *result);
 const d1_parse_walk *direct_walk(void);
+const d1_parse_brands *direct_brands(void);
 uint64_t d1_parse_direct_go(uint16_t operation, const void *arg);
 bool direct_answer_blob(core_str_t body);
 bool direct_answer_inline(uint16_t status, core_str_t body);

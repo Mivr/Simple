@@ -96,6 +96,9 @@ _Static_assert(sizeof(viva_parse_book) == 80, "a book is 80 bytes");
 _Static_assert(sizeof(viva_parse_range) == 80, "a range is 80 bytes");
 _Static_assert(sizeof(viva_parse_walk) == 664, "the walk is 664 bytes");
 _Static_assert(sizeof(viva_parse_config) == 72, "the config is 72 bytes");
+_Static_assert(VIVA_PARSE_TERMINALS_MAX == VIVA_CONFIG_TERMINALS, "the config holds every terminal of viva.config_set");
+
+void viva_parse_config_from(const viva_config_set *event, viva_parse_config *config);
 
 extern const ev_module viva_parse_module;
 

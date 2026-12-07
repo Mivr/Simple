@@ -94,9 +94,24 @@ static void seed_range(fuzz_reader *reader, icash_parse_receipts_range *range) {
     take(reader, range->arg, 8);
 }
 
+static void fold_wild_tills(fuzz_reader *reader) {
+    const ev_selector *selector = &icash_parse_receipts_module.selectors[1];
+    static unsigned char record[sizeof(icash_tills_set)];
+    static icash_tills_set wild;
+    ev_head head = {.len = sizeof record, .kind = ICASH_TILLS_SET, .seq = 1};
+    take(reader, record, sizeof record);
+    memset(record + offsetof(icash_tills_set, reserved), 0, ICASH_TILLS_RESERVED_BYTES);
+    memcpy(&wild, record, sizeof wild);
+    fuzz_abort_unless(selector->fold_count == 1 && selector->folds[0].kind == ICASH_TILLS_SET);
+    selector->folds[0].fold(&tills, &head, record);
+    fuzz_abort_unless(memcmp(tills.door, wild.door, sizeof wild.door) == 0 && tills.tip_count == wild.tip_count);
+    fuzz_abort_unless(memcmp(tills.tip, wild.tip, sizeof wild.tip) == 0 && tills.card_count == wild.card_count);
+    fuzz_abort_unless(memcmp(&tills, record, sizeof tills) == 0);
+}
+
 static void seed_tills(fuzz_reader *reader, bool wild) {
     tills = bench_default_tills();
-    if (wild) take(reader, &tills, sizeof tills);
+    if (wild) fold_wild_tills(reader);
 }
 
 static void seed(fuzz_reader *reader) {

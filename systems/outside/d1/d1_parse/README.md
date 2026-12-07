@@ -17,7 +17,7 @@ token are `d1_request`'s templates (D47). The old `d1sync` and `d1wire` parsing 
 | Selector | Folds | Content |
 |---|---|---|
 | `d1.walk` | `outcall.go`, `answered`, `result`, `done`, `d1.parse_next`, `d1.parse_slice`, `d1.pull_again`, `ev.started` | the go table, the call being read, the open walk and two put ranges |
-| `d1.brands` | none (constant, from the instance `initial`, D49) | up to 8 brands: outside id, brand number, name, page address |
+| `d1.brands` | `d1.brands_set` (T679a: replaces every brand, count cut to the records held and to 8) | up to 8 brands: outside id, brand number, name, page address |
 
 Puts: `calendar.put_event`, `put_name`, `put_slug`, `put_brand`, `put_event_series`, `put_series`, `drop_event_gap`,
 `drop_series_gap`, `reservations.put`, `put_cancelled`, `drop`. The scratch is the walker (`d1_parse_scratch`, 20 KiB).
@@ -71,9 +71,10 @@ other modules (ticks and anything else numbered then); a refusal of one of those
 | `d1_parse.h` | constants, brands, state and the module |
 | `src/d1_parse_on.c`, `run.c` | handlers, slices, results and continuations |
 | `src/d1_parse_fold.c` | folds of `d1.walk` |
+| `src/d1_parse_brands.c` | the fold of `d1.brands_set` into `d1.brands` |
 | `src/d1_parse_setup.c`, `walk.c`, `rows.c`, `fields.c`, `resv.c`, `finish.c`, `error.c`, `issue.c`, `emit.c` | the JSON walk, rows, records and verdicts |
 | `src/d1_parse_text.c`, `time.c` | text and local time rules |
 | `src/d1_parse_glue.c`, `glue.h` | declarations, thunks and emits in the evborders templates |
 | `tests/d1_parse_bench.c` | the evtest kit bench; `d1_parse_direct.c` a direct harness with the blob rule and the slice cascade; `d1_parse_fx.c` invented fixtures |
 | `tests/*_test.c` | one suite per behaviour family |
-| `tests/d1_parse_model.c`, `fuzz.c`, `fuzz_raw.c` | the fuzz: a plain C model of a series page (whole walks, skipped ahead, moved offsets, a second answer), reservation rows with broken columns, raw bodies and extreme stored folds |
+| `tests/d1_parse_model.c`, `fuzz.c`, `fuzz_raw.c` | the fuzz: a plain C model of a series page (whole walks, skipped ahead, moved offsets, a second answer), reservation rows with broken columns, raw bodies and extreme stored folds, a `d1.brands_set` with a count past its records among them |

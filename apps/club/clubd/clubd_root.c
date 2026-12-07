@@ -1,6 +1,7 @@
 #include "apps/club/clubd/clubd_root.h"
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/venue/club_venue.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 
 const root_config clubd_root_config = {
@@ -14,4 +15,6 @@ const root_config clubd_root_config = {
     .issuer_kind = MCP_SIGNIN_ISSUER,
     .keys_selector = "signin.keys",
     .endpoints_selector = "endpoints.table",
+    .settings = club_settings,
+    .setting_count = CLUB_SETTINGS,
 };

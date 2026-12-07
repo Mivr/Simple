@@ -145,6 +145,14 @@ produced again with `tools/evlock.py write`. `tests/d1_wake_test.c` checks both 
 this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
 folds the wake yet.
 
+## `d1.brands_set`
+
+`d1.brands_set` (`D1_BRANDS_SET` 8207, index 15) is appended after `clock.wake` by T679a, so no kind listed before it
+moves and the lock grows by one line. It is internal and consumed: the club's start posts it when the brands in the
+host's credentials file differ from the folded `d1.brands`. Its 8 fixed bytes hold the count (0..8, `EV_TAIL_COUNT`) and
+7 reserved bytes; the tail holds that many records of 96 bytes (`d1_brand_row`: the outside id, the brand number 1..8,
+the name length 1..28, the address length 1..40, the name and the address), at most 768 bytes.
+
 ## Files
 
 | File | Content |

@@ -293,6 +293,22 @@ static void fold_after(const evtest_event *event, uint64_t seq) {
     viva_parse_fuzz_require(memcmp(bench_walk(), &model, sizeof model) == 0);
 }
 
+static void fold_wild_config(fuzz_reader *reader) {
+    static viva_config_set config;
+    static viva_parse_config model_config;
+    const viva_parse_config *held;
+    take(reader, &config, sizeof config);
+    memset(config.reserved, 0, sizeof config.reserved);
+    viva_parse_fuzz_require(viva_parse_bench_fold(VIVA_CONFIG_SET, &config, sizeof config, true) == EVTEST_OK);
+    memset(&model_config, 0, sizeof model_config);
+    memcpy(model_config.terminals, config.terminals, sizeof model_config.terminals);
+    model_config.start_day = config.start_day;
+    model_config.terminal_count = config.terminal_count;
+    model_config.start_set = config.start_set;
+    held = evtest_state(&viva_parse_bench_kit()->bench, "viva.config", NULL);
+    viva_parse_fuzz_require(held != NULL && memcmp(held, &model_config, sizeof model_config) == 0);
+}
+
 static void deliver_final(fuzz_reader *reader, uint32_t final, bool stored) {
     evtest_event event = {.kind = final_kinds[final], .payload = final_bytes, .time_us = (int64_t)BENCH_NOW * MICROS,
                           .stored = stored};
@@ -301,6 +317,7 @@ static void deliver_final(fuzz_reader *reader, uint32_t final, bool stored) {
     viva_parse_fuzz_require(viva_parse_bench_open());
     viva_parse_fuzz_require(evtest_kit_preset(viva_parse_bench_kit(), "viva.walk", &state, sizeof state) == EVTEST_OK);
     bench_set_blob(shared_hash, small_body);
+    fold_wild_config(reader);
     seq = evtest_next_seq(&viva_parse_bench_kit()->bench);
     if (evtest_kit_deliver(viva_parse_bench_kit(), &event) != EVTEST_OK) return;
     check_outputs(final);

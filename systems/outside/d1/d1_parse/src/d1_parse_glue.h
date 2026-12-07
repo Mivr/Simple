@@ -42,5 +42,6 @@ void d1_parse_walk_on_result(d1_parse_walk *state, const ev_head *head, const ou
 void d1_parse_walk_on_pull_again(d1_parse_walk *state, const ev_head *head, const d1_pull_again *event);
 void d1_parse_walk_on_started(d1_parse_walk *state, const ev_head *head, const ev_started *event);
 void d1_parse_walk_on_parse_slice(d1_parse_walk *state, const ev_head *head, const d1_parse_slice *event);
+void d1_parse_brands_on_brands_set(d1_parse_brands *state, const ev_head *head, const d1_brands_set *event, ev_bytes tail);
 
 #endif

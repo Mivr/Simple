@@ -44,5 +44,7 @@ void icash_parse_receipts_receipts_on_put_taken_up_to(icash_parse_receipts_recei
                                                       const money_sales_mark *event);
 void icash_parse_receipts_receipts_on_rt_started(icash_parse_receipts_receipts *state, const ev_head *head,
                                                  const ev_started *event);
+void icash_parse_receipts_tills_on_tills_set(icash_parse_receipts_tills *state, const ev_head *head,
+                                              const icash_tills_set *event);
 
 #endif

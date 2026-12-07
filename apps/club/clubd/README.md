@@ -4,7 +4,8 @@
 (`apps/demo/root`): `main.c` is one call, `root_main(&clubd_root_config, count, words)`. `clubd_root.h` declares the
 configuration and `clubd_root.c` defines it with the club application (`apps/club/app`, T605f): the template
 `club_host`, the bindings `club_bindings`, the start check `club_check`, program `clubd`, front system `CLUB_FRONT`,
-issuer kind `MCP_SIGNIN_ISSUER`, the selectors `signin.keys` and `endpoints.table`. Targets: `root` (the
+issuer kind `MCP_SIGNIN_ISSUER`, the selectors `signin.keys` and `endpoints.table`, and the venue settings
+`club_settings` (`apps/club/venue`, T679a: the iCash map, Viva tills and D1 brands from the credentials file). Targets: `root` (the
 configuration), `clubd` (the binary), `kit` (the test kit).
 
 ```

@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include "apps/club/app/tests/club_sim.h"
+#include "apps/club/venue/club_venue.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 
 enum { BATCH = 16, BODY_BYTES = 1024, FIELD_BYTES = 160 };
@@ -25,7 +26,9 @@ const root_config *club_sim_root(uint16_t group_steps) {
                            .front = CLUB_FRONT,
                            .issuer_kind = MCP_SIGNIN_ISSUER,
                            .keys_selector = "signin.keys",
-                           .endpoints_selector = "endpoints.table"};
+                           .endpoints_selector = "endpoints.table",
+                           .settings = club_settings,
+                           .setting_count = CLUB_SETTINGS};
     return &chosen;
 }
 

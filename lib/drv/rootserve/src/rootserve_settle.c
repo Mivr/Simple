@@ -25,7 +25,8 @@ static int32_t push_issuer(const root_crew *crew, uint16_t issuer_kind) {
 
 static bool settled(const root_memory *memory) {
     if (memory->counter.exchanges >= ROOT_START_EXCHANGES) return true;
-    return drvloop_wait_ms(&memory->loop) > 0 && !drv_inlet_holding(&memory->issuer_inlet);
+    if (drv_inlet_holding(&memory->issuer_inlet) || root_settings_holding(memory)) return false;
+    return drvloop_wait_ms(&memory->loop) > 0;
 }
 
 static int32_t run_to_idle(const root_crew *crew) {
@@ -61,6 +62,7 @@ static int32_t check_endpoints(const root_crew *crew) {
 
 int32_t root_settle(const root_crew *crew, uint16_t issuer_kind) {
     int32_t code = push_issuer(crew, issuer_kind);
+    if (code == ROOT_GOING) code = root_settings_push(crew);
     if (code == ROOT_GOING) code = run_to_idle(crew);
     if (code == ROOT_GOING) code = check_endpoints(crew);
     return code;

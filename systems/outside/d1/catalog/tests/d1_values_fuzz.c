@@ -9,10 +9,11 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { BUFFER_BYTES = 512, OWN_ENTRIES = 6 };
+enum { BUFFER_BYTES = 1024, OWN_ENTRIES = 7 };
 
 static const ev_entry *const entries[OWN_ENTRIES] = {&d1_started_entry, &d1_ended_entry, &d1_parse_next_entry,
-                                                      &d1_pull_again_entry, &d1_unsure_entry, &d1_parse_slice_entry};
+                                                      &d1_pull_again_entry, &d1_unsure_entry, &d1_parse_slice_entry,
+                                                      &d1_brands_set_entry};
 
 static unsigned char buffer[BUFFER_BYTES];
 
@@ -68,9 +69,30 @@ static bool model_parse_slice(uint32_t length) {
            zeroes(slice.reserved, sizeof slice.reserved);
 }
 
+static bool model_brand_row(const unsigned char *bytes) {
+    d1_brand_row row;
+    memcpy(&row, bytes, sizeof row);
+    return row.brand >= 1 && row.brand <= 8 && row.name_bytes >= 1 && row.name_bytes <= 28 && row.url_bytes >= 1 &&
+           row.url_bytes <= 40 && zeroes(row.reserved, sizeof row.reserved) &&
+           zeroes(row.reserved_tail, sizeof row.reserved_tail);
+}
+
+static bool model_brands_set(uint32_t length) {
+    d1_brands_set fixed;
+    if (length < sizeof fixed) return false;
+    memcpy(&fixed, buffer, sizeof fixed);
+    if (fixed.count > 8 || length != sizeof fixed + 96u * fixed.count || !zeroes(fixed.reserved, sizeof fixed.reserved)) {
+        return false;
+    }
+    for (uint32_t index = 0; index < fixed.count; index++)
+        if (!model_brand_row(buffer + sizeof fixed + 96u * index)) return false;
+    return true;
+}
+
 static bool model(size_t which, uint32_t length) {
     static bool (*const models[OWN_ENTRIES])(uint32_t) = {model_started, model_ended, model_parse_next,
-                                                           model_pull_again, model_unsure, model_parse_slice};
+                                                           model_pull_again, model_unsure, model_parse_slice,
+                                                           model_brands_set};
     return models[which](length);
 }
 
@@ -107,6 +129,9 @@ static uint32_t shape(const ev_entry *entry, const uint8_t *data, size_t size) {
         value = pick(selector, field->low, field->high, (int64_t)selector * 977 + index);
         put(field, value);
         if (field->role == EV_TAIL_PART && value >= 0 && value <= field->high) tail += (uint32_t)value;
+        if (field->role == EV_TAIL_COUNT && value >= 0 && value <= field->high) {
+            tail += (uint32_t)value * entry->tail_record_bytes;
+        }
     }
     return entry->fixed_bytes + tail;
 }

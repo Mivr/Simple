@@ -8,7 +8,7 @@ c_library(
         "src/rootsetup_console.c",
         "src/rootsetup_say.c",
     ],
-    headers = ["rootsetup.h"],
+    headers = ["rootsetting.h", "rootsetup.h"],
     deps = [
         "//lib/fmt/keyset:keyset",
         "//lib/mod/io/catalog:catalog",

@@ -151,6 +151,14 @@ produced again with `tools/evlock.py write`. `tests/viva_wake_test.c` checks bot
 this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
 folds the wake yet.
 
+## `viva.config_set`
+
+`viva.config_set` (`VIVA_CONFIG_SET` 12304, index 16) is appended after `clock.wake` by T679a, so no kind listed before
+it moves and the lock grows by one line. It is internal and consumed: the club's start posts it when the till terminals
+and the sales start day in the host's credentials file differ from the folded `viva.config`. It is 72 bytes: 16
+terminal ids, the start day (`int32_t`, days since 1970-01-01), the terminal count (0..16), `start_set` (0..1) and 2
+reserved bytes.
+
 ## Files
 
 | File | Content |

@@ -23,10 +23,11 @@ enum {
     D1_OUTCALL_REQUEST = D1_SCOPE * EV_SCOPE_KINDS + 11,
     D1_OUTCALL_ANSWERED = D1_SCOPE * EV_SCOPE_KINDS + 12,
     D1_PARSE_SLICE = D1_SCOPE * EV_SCOPE_KINDS + 13,
-    D1_CLOCK_WAKE = D1_SCOPE * EV_SCOPE_KINDS + 14
+    D1_CLOCK_WAKE = D1_SCOPE * EV_SCOPE_KINDS + 14,
+    D1_BRANDS_SET = D1_SCOPE * EV_SCOPE_KINDS + 15
 };
 
-enum { D1_ENTRY_COUNT = 15, D1_OWN_COUNT = 5, D1_LIBRARY_COUNT = 3, D1_APPENDED_COUNT = 2 };
+enum { D1_ENTRY_COUNT = 16, D1_OWN_COUNT = 5, D1_LIBRARY_COUNT = 3, D1_APPENDED_COUNT = 3 };
 
 enum {
     D1_ARG_BYTES = OUTCALL_ARG_BYTES,
@@ -37,7 +38,9 @@ enum {
     D1_PARSE_NEXT_BYTES = 160,
     D1_PULL_AGAIN_BYTES = 64,
     D1_UNSURE_BYTES = 8,
-    D1_PARSE_SLICE_BYTES = 56
+    D1_PARSE_SLICE_BYTES = 56,
+    D1_BRANDS_SET_BYTES = 8,
+    D1_BRAND_ROW_BYTES = 96
 };
 
 enum {
@@ -77,7 +80,14 @@ enum {
     D1_DONE_CHANGE_RESERVED_BYTES = 3,
     D1_DONE_CHANGE_TAIL_BYTES = 40,
     D1_PULL_AGAIN_RESERVED_BYTES = 6,
-    D1_PARSE_SLICE_RESERVED_BYTES = 7
+    D1_PARSE_SLICE_RESERVED_BYTES = 7,
+    D1_BRANDS_SET_RESERVED_BYTES = 7,
+    D1_BRAND_ROW_RESERVED_BYTES = 5,
+    D1_BRAND_ROW_TAIL_BYTES = 4,
+    D1_BRANDS_MAX = 8,
+    D1_BRAND_NAME_MAX = 28,
+    D1_BRAND_URL_MAX = 40,
+    D1_BRANDS_TAIL_MAX = D1_BRANDS_MAX * D1_BRAND_ROW_BYTES
 };
 
 typedef struct d1_arg_page {
@@ -206,6 +216,22 @@ typedef struct d1_parse_slice {
     uint8_t reserved[D1_PARSE_SLICE_RESERVED_BYTES];
 } d1_parse_slice;
 
+typedef struct d1_brands_set {
+    uint8_t count;
+    uint8_t reserved[D1_BRANDS_SET_RESERVED_BYTES];
+} d1_brands_set;
+
+typedef struct d1_brand_row {
+    uint8_t outside[D1_ID_BYTES];
+    uint8_t brand;
+    uint8_t name_bytes;
+    uint8_t url_bytes;
+    uint8_t reserved[D1_BRAND_ROW_RESERVED_BYTES];
+    char name[D1_BRAND_NAME_MAX];
+    char url[D1_BRAND_URL_MAX];
+    uint8_t reserved_tail[D1_BRAND_ROW_TAIL_BYTES];
+} d1_brand_row;
+
 _Static_assert(sizeof(d1_arg_page) == D1_ARG_BYTES, "d1_arg_page is 56 bytes");
 _Static_assert(offsetof(d1_arg_page, after_issued) == 16, "d1_arg_page.after_issued is at 16");
 _Static_assert(offsetof(d1_arg_page, page) == 32, "d1_arg_page.page is at 32");
@@ -275,6 +301,13 @@ _Static_assert(offsetof(d1_parse_slice, offset) == 40, "d1_parse_slice.offset is
 _Static_assert(offsetof(d1_parse_slice, rows) == 44, "d1_parse_slice.rows is at 44");
 _Static_assert(offsetof(d1_parse_slice, phase) == 48, "d1_parse_slice.phase is at 48");
 _Static_assert(offsetof(d1_parse_slice, reserved) == 49, "d1_parse_slice.reserved is at 49");
+_Static_assert(sizeof(d1_brands_set) == D1_BRANDS_SET_BYTES, "d1.brands_set is 8 bytes before its records");
+_Static_assert(sizeof(d1_brand_row) == D1_BRAND_ROW_BYTES, "a brand record is 96 bytes");
+_Static_assert(offsetof(d1_brand_row, brand) == 16, "d1_brand_row.brand is at 16");
+_Static_assert(offsetof(d1_brand_row, reserved) == 19, "d1_brand_row.reserved is at 19");
+_Static_assert(offsetof(d1_brand_row, name) == 24, "d1_brand_row.name is at 24");
+_Static_assert(offsetof(d1_brand_row, url) == 52, "d1_brand_row.url is at 52");
+_Static_assert(offsetof(d1_brand_row, reserved_tail) == 92, "d1_brand_row.reserved_tail is at 92");
 
 extern const ev_entry d1_started_entry;
 extern const ev_entry d1_ended_entry;
@@ -282,6 +315,7 @@ extern const ev_entry d1_parse_next_entry;
 extern const ev_entry d1_pull_again_entry;
 extern const ev_entry d1_unsure_entry;
 extern const ev_entry d1_parse_slice_entry;
+extern const ev_entry d1_brands_set_entry;
 extern const ev_catalog d1_catalog;
 
 #endif

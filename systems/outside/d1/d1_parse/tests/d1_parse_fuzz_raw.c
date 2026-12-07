@@ -24,6 +24,17 @@ static const broken_value broken[BROKEN] = {
     {FX_COL_PARTY, "3.5"}, {FX_COL_ARRIVAL, "\"9:15\""}, {FX_COL_STATUS, "\"pending\""}, {FX_COL_NAME, "42"},
     {FX_COL_LANG, "{\"code\":\"en\"}"}};
 
+static void fold_brands_counted(uint8_t count) {
+    static _Alignas(8) unsigned char record[sizeof(d1_brands_set) + D1_BRANDS_TAIL_MAX];
+    static d1_parse_brands defaults;
+    d1_brands_set fixed = {.count = count};
+    bench_default_brands(&defaults);
+    memcpy(record, &fixed, sizeof fixed);
+    memcpy(record + sizeof fixed, defaults.brand, sizeof defaults.brand[0] * defaults.count);
+    require(d1_parse_direct_fold(D1_BRANDS_SET, record, (uint32_t)(sizeof fixed + sizeof defaults.brand[0] * defaults.count)) != 0);
+    require(memcmp(direct_brands(), &defaults, sizeof defaults) == 0);
+}
+
 static void fold_extremes(void) {
     static outcall_go request;
     static d1_parse_next next;
@@ -134,6 +145,7 @@ void fuzz_raw_case(const uint8_t *data, size_t size) {
     uint64_t go_seq;
     require(d1_parse_direct_open());
     if (extreme) fold_extremes();
+    if (extreme) fold_brands_counted((uint8_t)(2u + data[2] % 254u));
     if (extreme) refuse_extremes(data[2]);
     go_seq = d1_parse_direct_go(operation, arg);
     if (walking) open_walk(go_seq, arg, data[2]);
