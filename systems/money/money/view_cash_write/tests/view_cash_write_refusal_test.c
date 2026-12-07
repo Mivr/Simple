@@ -128,6 +128,25 @@ static void t_a_void_refusal_skips_counts_of_nights_before_the_entry(ctest_t *te
                          "difference. Give before_count true if that is intended. Nothing changed.\n", true));
 }
 
+static void t_a_line_past_night_47481_never_enters_the_book(ctest_t *test) {
+    money_answered_cash_write answered = refused(VOID, LEDGER_REASON_BEFORE_COUNT);
+    cwb_entry shop = cwb_plain("2099-12-30", LEDGER_SHARED_OUT, 500);
+    cwb_entry late = cwb_plain("2100-01-01", LEDGER_SHARED_OUT, 500);
+    answered.subject = 1;
+    CHECK_EQ_I64(test, cwb_day("2099-12-31"), 47481);
+    CHECK_EQ_I64(test, cwb_day("2100-01-01"), 47482);
+    CHECK(test, cwb_open() && cwb_stage_entry(&shop) == 1u);
+    CHECK_EQ_U64(test, cwb_stage_count("2100-01-01", 0, false), 0);
+    CHECK_EQ_U64(test, cwb_stage_entry(&late), 0);
+    CHECK_EQ_U64(test, cwb_stage_count("2099-12-31", 0, false), 1);
+    CHECK_EQ_U64(test, cwb_staged()->n_entries, 1);
+    CHECK_EQ_U64(test, cwb_staged()->n_counts, 1);
+    CHECK(test, cwb_publish());
+    CHECK(test, cwb_says(&answered, "",
+                         "Refused: entry 1 lies before count 1 of 2099-12-31; voiding it changes that count's "
+                         "difference. Give before_count true if that is intended. Nothing changed.\n", true));
+}
+
 static void t_the_other_void_refusals_have_their_words(ctest_t *test) {
     money_answered_cash_write answered = refused(VOID, LEDGER_REASON_FULL);
     CHECK(test, cwb_open());
@@ -195,6 +214,7 @@ CTEST_SUITE("view_cash_write_refusal",
             {"a_void_refusal_names_who_voided_and_when", t_a_void_refusal_names_who_voided_and_when},
             {"a_void_before_a_count_names_the_count_after_it", t_a_void_before_a_count_names_the_count_after_it},
             {"a_void_refusal_skips_counts_of_nights_before_the_entry", t_a_void_refusal_skips_counts_of_nights_before_the_entry},
+            {"a_line_past_night_47481_never_enters_the_book", t_a_line_past_night_47481_never_enters_the_book},
             {"the_other_void_refusals_have_their_words", t_the_other_void_refusals_have_their_words},
             {"a_count_refusal_names_the_last_night_with_a_line", t_a_count_refusal_names_the_last_night_with_a_line},
             {"a_count_refused_for_room_says_which_table_is_full", t_a_count_refused_for_room_says_which_table_is_full},

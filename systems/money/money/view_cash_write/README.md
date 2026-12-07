@@ -122,6 +122,14 @@ The count a `BEFORE_COUNT` refusal of a void names is the first count after the 
 entry's night up to night 47,481, as `ledgertool_count_after_entry` read it through `ledger_lines`: a count of an earlier night that
 a stored book holds after the entry is skipped (`a_void_refusal_skips_counts_of_nights_before_the_entry`).
 
+No line of the book has a night outside 10,957 to 47,481, so the walks need no upper bound of their own and the model of the counts
+that moved (`tests/view_cash_write_model_moved.c`) has none: the book is only what the fold of `money.ledger_shared` made of stored
+records (ruling T1), and that fold drops an entry or a count whose night lies outside the range (`entry_fact_ok` and `count_fact_ok`
+in `systems/money/shared/money_ledger_shared/src/money_ledger_shared_fold.c`, pinned there by
+`the_night_range_is_closed_at_both_ends`). Here `a_line_past_night_47481_never_enters_the_book` folds an entry and a count of night
+47,482 and one count of 47,481: only the last is held, and a void refusal names it. The fuzz folds counts and entries of nights 47,482
+and `INT32_MAX` among its extremes.
+
 `tests/corpus/` holds inputs that once failed; replay one with `<bin> -runs=1 tests/corpus/<file>` (never pass the directory as a
 corpus: libFuzzer writes new inputs into it). The repeatable run is
 `setarch -R <bin> -seed=1 -runs=200000 -reload=0 -artifact_prefix=/data/simple-cache/<task>/`.
