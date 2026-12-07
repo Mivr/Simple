@@ -21,7 +21,7 @@ static bool is_input(const evplan_kind *row, const evstep_input *input) {
     return (row->flags & EVPLAN_ROUTED_IN) != 0 || input->head.kind == EV_KIND_STEP_REFUSED;
 }
 
-typedef struct {
+typedef struct run_call {
     const evstep_engine *engine;
     const evstep_input *input;
     evstep_area *area;

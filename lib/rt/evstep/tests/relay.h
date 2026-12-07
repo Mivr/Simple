@@ -45,7 +45,7 @@ enum {
 
 typedef enum { RELAY_QUIET = 0, RELAY_WRITE, RELAY_RESEAL, RELAY_PEEK, RELAY_ACT_COUNT } relay_act;
 
-typedef struct {
+typedef struct relay_order {
     uint64_t value;
     uint16_t act;
     uint16_t outs;
@@ -53,28 +53,28 @@ typedef struct {
     uint16_t tail_bytes;
 } relay_order;
 
-typedef struct {
+typedef struct hold_out {
     uint64_t value;
     uint16_t index;
     uint16_t count;
     uint32_t reserved;
 } hold_out;
 
-typedef struct {
+typedef struct hold_tally {
     uint64_t empties;
     uint64_t orders;
     uint64_t outs;
     uint64_t last;
 } hold_tally;
 
-typedef struct {
+typedef struct relay_seen {
     const unsigned char *handled;
     const unsigned char *folded;
     unsigned char *area;
     uint32_t calls;
 } relay_seen;
 
-typedef struct {
+typedef struct relay_kit {
     evplan plan;
     evplan_kind kinds[RELAY_KINDS];
     evplan_ref refs[RELAY_REFS];

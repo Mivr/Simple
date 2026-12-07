@@ -8,7 +8,7 @@
 
 enum { REFUSAL_BYTES = EV_STEP_REFUSAL_BYTES, REFERENCE = RAWFILE_REFERENCE_BYTES, ORDER_VALUE = 0x51, PEEK_PAD = 3 };
 
-typedef struct {
+typedef struct relay_case {
     relay_order order;
     bool empty;
     bool check_states;
@@ -16,7 +16,7 @@ typedef struct {
     uint32_t crc;
 } relay_case;
 
-typedef struct {
+typedef struct relay_shot {
     evstep_rc result;
     evstep_result step;
     uint32_t used;

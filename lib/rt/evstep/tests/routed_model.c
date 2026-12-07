@@ -10,19 +10,19 @@ enum { ROUTED_STEPS = 3, STEP_BYTES = 6, HEAD_BYTES = 1 + ROUTED_STEPS * STEP_BY
 
 enum { STALE_AT = 64, STALE_BYTES = 8, STALE = 0xEE };
 
-typedef struct {
+typedef struct routed_input {
     relay_order order;
     bool empty;
 } routed_input;
 
-typedef struct {
+typedef struct routed_case {
     bool check_states;
     uint32_t start;
     routed_input inputs[ROUTED_STEPS];
     unsigned char tail[RELAY_TAIL_MAX];
 } routed_case;
 
-typedef struct {
+typedef struct routed_outcome {
     evstep_rc result;
     evstep_result step;
     uint32_t full;

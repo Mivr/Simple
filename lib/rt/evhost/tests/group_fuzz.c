@@ -35,7 +35,7 @@ typedef struct fuzz_rule {
 
 static const uint16_t ACT_CHOICES[ACTS] = {ACT_ORDER, ACT_REPLY, ACT_QUIET};
 
-typedef struct {
+typedef struct fuzz_world {
     evhost_config config;
     uint64_t room;
     uint16_t group_steps;
