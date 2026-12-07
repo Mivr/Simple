@@ -55,25 +55,22 @@ static uint32_t queued_total(void) {
 }
 
 static ports_kfs_err_t watched_remove(void *context, core_str_t name) {
-    ports_kfs_t inner = simfs_port(&fx_blob_fs);
     watch(name);
     if (part_form(name)) {
         fx_staging_removed = (fx_moment){.steps = simfs_steps(&fx_blob_fs), .fsyncs = simfs_fsyncs(&fx_blob_fs),
                                          .queued = queued_total(), .removals = fx_staging_removed.removals + 1u};
     }
-    return inner.ops->remove(context, name);
+    return simfs_remove(context, name);
 }
 
 static ports_kfs_err_t watched_append(void *context, core_str_t name, const void *bytes, size_t count) {
-    ports_kfs_t inner = simfs_port(&fx_blob_fs);
     watch(name);
-    return inner.ops->append_sync(context, name, bytes, count);
+    return simfs_append_sync(context, name, bytes, count);
 }
 
 static ports_kfs_err_t watched_truncate(void *context, core_str_t name, uint64_t size) {
-    ports_kfs_t inner = simfs_port(&fx_blob_fs);
     watch(name);
-    return inner.ops->truncate(context, name, size);
+    return simfs_truncate(context, name, size);
 }
 
 void fx_files_reset(void) {

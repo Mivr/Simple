@@ -51,7 +51,8 @@ static evwire_finding group_twice(evwire_walk *walk, row_at make, uint16_t group
     return EVWIRE_OK;
 }
 
-static evwire_finding instance_twice(evwire_walk *walk) {
+static evwire_finding instance_twice(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const ev_module *module = walk->module;
     evwire_finding finding = group_twice(walk, handler_at, 0, module->handler_count);
     for (uint16_t handler = 0; finding == EVWIRE_OK && handler < module->handler_count; handler++) {

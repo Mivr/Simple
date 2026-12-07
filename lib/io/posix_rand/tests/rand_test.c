@@ -31,7 +31,7 @@ typedef struct fake_t {
 
 static uint8_t pat(size_t i) { return (uint8_t)(i * 37u + 11u); }
 
-static int64_t fake_get(void *ctx, void *buf, size_t len) {
+static int64_t fake_get(void *ctx, uint8_t *buf, size_t len) {
     fake_t *f = ctx;
     size_t k = f->calls++;
     if (k < MAXCALLS) {

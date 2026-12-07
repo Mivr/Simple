@@ -15,6 +15,7 @@
 enum { VIVA_PARSE_STRING_BYTES = 4096, VIVA_PARSE_JSON_DEPTH = 16, VIVA_PARSE_IBAN_RAW_MAX = 64, VIVA_PARSE_ID_BYTES = 16 };
 
 enum { VIVA_PARSE_TAKE_SKIP, VIVA_PARSE_TAKE_DONE, VIVA_PARSE_TAKE_FAIL };
+enum { VIVA_PARSE_MEMBER_VALUE, VIVA_PARSE_MEMBER_END, VIVA_PARSE_MEMBER_BROKEN };
 
 enum { VIVA_PARSE_SHAPE_NONE, VIVA_PARSE_SHAPE_OBJECT, VIVA_PARSE_SHAPE_ARRAY, VIVA_PARSE_SHAPE_OTHER };
 
@@ -88,6 +89,13 @@ typedef struct viva_parse_payees {
 
 typedef struct viva_parse_walker viva_parse_walker;
 
+typedef struct viva_parse_member {
+    uint32_t seen;
+    uint8_t key;
+    jpull_kind_t kind;
+    bool repeated;
+} viva_parse_member;
+
 typedef struct viva_parse_rows {
     const char *const *keys;
     uint8_t key_count;
@@ -152,6 +160,9 @@ bool viva_parse_value_string(const viva_parse_reader *reader, jpull_kind_t kind,
 bool viva_parse_value_currency(const viva_parse_reader *reader, jpull_kind_t kind, uint16_t *currency);
 uint32_t viva_parse_body_offset(const viva_parse_reader *reader);
 
+int32_t viva_parse_member_next(viva_parse_walker *walker, const char *const *keys, uint8_t key_count,
+                               viva_parse_member *member);
+bool viva_parse_member_taken(viva_parse_walker *walker, const viva_parse_member *member, int32_t take);
 bool viva_parse_object(viva_parse_walker *walker, const viva_parse_rows *rows, bool *repeated);
 int viva_parse_rows_read(viva_parse_walker *walker, const viva_parse_rows *rows);
 void viva_parse_count_row(viva_parse_walker *walker);

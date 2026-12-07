@@ -91,12 +91,11 @@ static void tear_fire(void) {
 }
 
 static ports_kfs_err_t tear_append(void *context, core_str_t name, const void *bytes, size_t count) {
-    ports_kfs_t base = simfs_port(context);
     exit_tearing.appends++;
     exit_tearing.fsyncs_at_append[0] = exit_tearing.fsyncs_at_append[1];
     exit_tearing.fsyncs_at_append[1] = simfs_fsyncs(&exit_fs);
     if (exit_tearing.appends == exit_tearing.arm_at) tear_fire();
-    return base.ops->append_sync(base.ctx, name, bytes, count);
+    return simfs_append_sync(context, name, bytes, count);
 }
 
 void exit_tear_arm(uint32_t append_number, simfs_fault_t first, simfs_fault_t second) {

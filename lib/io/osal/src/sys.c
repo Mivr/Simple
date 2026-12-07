@@ -84,14 +84,14 @@ static int s_rt_prio_set_fifo(void *ctx, int prio) {
     return pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
 }
 
-static int s_nice_get(void *ctx, int *nice) {
+static int s_nice_get(void *ctx, osal_nice *nice) {
     (void)ctx;
     errno = 0;
     int v = getpriority(PRIO_PROCESS, 0);
     if (v == -1 && errno != 0) {
         return errno;
     }
-    *nice = v;
+    nice->value = v;
     return 0;
 }
 

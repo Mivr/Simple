@@ -53,10 +53,18 @@ To run every write point, take K = `simfs_steps` of a clean run and repeat the a
   disarms every fault and returns true. It returns false for NULL or an uninitialised simfs.
 - **Init.** `simfs_init` starts over and clears the dead state with everything else.
 
+## Named calls
+
+`simfs_read_all`, `simfs_append_sync`, `simfs_truncate`, `simfs_remove` and `simfs_free_bytes` are the table's
+calls by name (task T704b, ruling CB2): the same steps, faults and results as the table entry, for a test wrapper that
+forwards to the simulation directly instead of through a pointer of the wrapper's own type. `simfs_read_all` takes
+its buffer, capacity and byte count in a `simfs_read` and refuses a NULL one with `E_ARG`.
+
 ## Tests
 
 | File | Proves |
 |---|---|
 | `tests/simfs_die_crash_test.c` | `DIE` k and `CRASH` k leave the same files, modes and bytes, and the same step and fsync counts, for every k of `replace` (existing and new name), `append_sync` (existing file and creating one), `truncate` and `remove` |
 | `tests/simfs_die_test.c` | dead calls fail with no effect and no step; arming rules; `NONE`; revive; init; `DIE` 2 after a torn append |
+| `tests/simfs_named_test.c` | each named call does what its table entry does |
 | the other files under `tests/` | the behaviour specified in `simfs.h`, unchanged by `DIE` |

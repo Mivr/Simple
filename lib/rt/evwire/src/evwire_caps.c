@@ -28,7 +28,8 @@ static evwire_finding application_caps(evwire_walk *walk) {
     return first_over(walk, pairs, sizeof pairs / sizeof pairs[0], EVWIRE_NONE);
 }
 
-static evwire_finding system_caps(evwire_walk *walk) {
+static evwire_finding system_caps(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const ev_system *system = walk->system_decl;
     const cap_pair pairs[] = {
         {system->subsystem_count, EV_MAX_SUBSYSTEMS},
@@ -39,7 +40,8 @@ static evwire_finding system_caps(evwire_walk *walk) {
     return first_over(walk, pairs, sizeof pairs / sizeof pairs[0], EVWIRE_NONE);
 }
 
-static evwire_finding subsystem_caps(evwire_walk *walk) {
+static evwire_finding subsystem_caps(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const cap_pair pairs[] = {{walk->subsystem_decl->instance_count, EV_MAX_INSTANCES}};
     return first_over(walk, pairs, sizeof pairs / sizeof pairs[0], EVWIRE_NONE);
 }
@@ -54,7 +56,8 @@ static evwire_finding selector_caps(evwire_walk *walk) {
     return EVWIRE_OK;
 }
 
-static evwire_finding instance_caps(evwire_walk *walk) {
+static evwire_finding instance_caps(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const ev_module *module = walk->module;
     const cap_pair pairs[] = {
         {walk->instance_decl->bind_count, EV_MAX_BINDS},

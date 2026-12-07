@@ -6,12 +6,12 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/demo_tally/counts/catalog/counts_catalog.h"
 
-typedef struct {
+typedef struct counter_totals {
     int64_t total[COUNTS_COUNTERS];
     uint64_t changes;
 } counter_totals;
 
-typedef struct {
+typedef struct counter_state {
     counter_totals totals;
 } counter_state;
 

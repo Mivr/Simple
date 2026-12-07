@@ -57,6 +57,8 @@ c_test(name = "deadline_test", srcs = ["tests/deadline_test.c"] + _TEST_SRCS, de
 
 c_test(name = "memo_test", srcs = ["tests/memo_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
+c_test(name = "connect_test", srcs = ["tests/connect_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
 c_test(name = "request_test", srcs = ["tests/request_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
 c_test(name = "init_test", srcs = ["tests/init_test.c"] + _TEST_SRCS, deps = _TEST_DEPS + [

@@ -8,7 +8,8 @@ static evwire_finding twice(evwire_walk *walk, uint16_t other) {
     return evwire_fail(walk, EVWIRE_NAME_TWICE, EVWIRE_NONE, other);
 }
 
-static evwire_finding system_twice(evwire_walk *walk) {
+static evwire_finding system_twice(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     for (uint16_t earlier = 0; earlier < walk->system; earlier++) {
         if (evwire_same_name(walk->application->systems[earlier]->name, walk->system_decl->name)) {
             return twice(walk, earlier);
@@ -17,7 +18,8 @@ static evwire_finding system_twice(evwire_walk *walk) {
     return EVWIRE_OK;
 }
 
-static evwire_finding subsystem_twice(evwire_walk *walk) {
+static evwire_finding subsystem_twice(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     for (uint16_t earlier = 0; earlier < walk->subsystem; earlier++) {
         if (evwire_same_name(walk->system_decl->subsystems[earlier].name, walk->subsystem_decl->name)) {
             return twice(walk, earlier);
@@ -74,7 +76,8 @@ static evwire_finding selectors_twice(evwire_walk *walk) {
     return EVWIRE_OK;
 }
 
-static evwire_finding instance_twice(evwire_walk *walk) {
+static evwire_finding instance_twice(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     evwire_finding finding = module_twice(walk);
     if (finding != EVWIRE_OK) return finding;
     return selectors_twice(walk);
@@ -87,7 +90,8 @@ evwire_finding evwire_find_name_twice(evwire_walk *walk) {
     return finding;
 }
 
-static evwire_finding module_clash(evwire_walk *walk) {
+static evwire_finding module_clash(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     for (uint16_t earlier = 0; earlier < walk->number; earlier++) {
         const ev_module *module = evwire_numbered(walk->system_decl, earlier)->module;
         if (module != walk->module && evwire_same_name(module->name, walk->module->name)) {
