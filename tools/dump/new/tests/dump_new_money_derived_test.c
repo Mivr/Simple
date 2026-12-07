@@ -91,23 +91,23 @@ static void t_raised_sets_equal_notify_raised_of_the_old_dump(ctest_t *test) {
     }
 }
 
-static void rekey(const char *line, const char *from, const char *to) {
+static void rekey(const char *line, const char *from, const char *into) {
     size_t skip = strlen(from);
-    snprintf(expected, sizeof expected, "%s%s", to, strncmp(line, from, skip) == 0 ? line + skip : "");
+    snprintf(expected, sizeof expected, "%s%s", into, strncmp(line, from, skip) == 0 ? line + skip : "");
 }
 
-static void rename_field(const char *from, const char *to) {
+static void rename_field(const char *from, const char *into) {
     char *field = strstr(expected, from);
     if (field == NULL) return;
     snprintf(rest, sizeof rest, "%s", field + strlen(from));
-    snprintf(field, sizeof expected - (size_t)(field - expected), "%s%s", to, rest);
+    snprintf(field, sizeof expected - (size_t)(field - expected), "%s%s", into, rest);
 }
 
-static size_t copied_lines(const unsigned char *golden, size_t length, const char *from, const char *to) {
+static size_t copied_lines(const unsigned char *golden, size_t length, const char *from, const char *into) {
     size_t copied = 0;
     for (size_t index = 0; index < dumpkit_derived_count(); index++) {
         if (strncmp(dumpkit_derived_line(index), from, strlen(from)) != 0) continue;
-        rekey(dumpkit_derived_line(index), from, to);
+        rekey(dumpkit_derived_line(index), from, into);
         rename_field(" lane=", " register=");
         if (golden_has(golden, length, expected)) copied++;
     }
