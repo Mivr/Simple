@@ -99,11 +99,15 @@ evhost_rc kit_ask_tail(uint64_t value, uint16_t act, const unsigned char *tail, 
 evhost_rc kit_job(uint64_t value);
 evhost_rc kit_drain(uint32_t *groups);
 uint32_t kit_walk(void);
+uint32_t kit_walk_on(rawfile_cursor *cursor, uint32_t count);
+bool kit_keep_world(void);
+bool kit_bring_world(void);
 uint64_t kit_file_size(void);
 bool kit_read_file(unsigned char *into, uint64_t cap, uint64_t *size);
 bool kit_write_file(const unsigned char *bytes, uint64_t size);
 void kit_fold_model(uint32_t count, kit_model *model);
 bool kit_states_match(void);
+bool kit_states_match_count(uint32_t count);
 bool kit_in_file(uint32_t count, uint16_t system, uint64_t seq);
 uint32_t kit_count_kind(uint32_t count, uint16_t system, uint16_t kind);
 bool kit_lock_held(void);

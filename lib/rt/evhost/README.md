@@ -397,9 +397,10 @@ and `pair` fixtures: Venue's `hall.bulk` and Front's `desk.ask` or Back's `work.
 `open_reports_the_saved_cut`, `open_fails_unsaved_and_releases_the_lock`, `a_disk_filled_by_others_gives_unsaved`,
 `the_floor_leaves_room_for_one_saved_cut`, `replay_never_reads_the_side_file`; it reads `<file>.cut` with its own
 reader), the fuzz kit `group_fuzz_kit` (`tests/group_fuzz.c`, for the apps' group-size fuzzers: the `pair_demo` application
-with a given group size, rounds of up to 64 pushed asks (96 in all, enough for 65 ready at once) and one to three runs; in each round's runs no
+with a given group size, rounds of up to 64 pushed asks (65 in all, enough for 65 ready at once) and one to three runs; in each round's runs no
 group has more steps than the bound, and no group under the bound with room left is followed by one that takes an
-input or a routed record older than it; reopens and the end check the states against the fold), and the fuzz target
+input or a routed record older than it; one reopen at most and the end check the states against the fold; its cost
+and bounds are in "The group-size fuzz kit (P753b)" below), and the fuzz target
 `evhost_fuzz`, which picks the `pair` or the roomier `pair_roomy` application and 1 to 16
 steps a group per input (so steps of different bounds share groups), and
 mixes pushes of valid and random inputs, runs, reopens, wall-clock changes, a dying disk, cheating steps and a
@@ -471,6 +472,56 @@ it). The unmutated binary passes that run.
 | a payload over 64 bytes held | `a_marked_input_too_large_to_hold_is_ready_at_once` | killed |
 | no extra step in `evhost_drain_bytes` | `the_reserve_counts_the_held_entry` and 2 more | killed |
 | the inbox before the slot | `an_input_behind_a_waiting_close_keeps_order` and 1 more | killed |
+
+### The group-size fuzz kit (P753b)
+
+`club_group_fuzz` and `served_group_fuzz` both run `group_fuzz_one`. Where an input's time went before (flat `perf`,
+the release fuzz build): a fresh `evhost_open` per input (12%), an independent read-only open of the whole event file
+before and after every batch and at every reopen (27%), the reopens' replays (19%), and the steps themselves (the rest;
+`rawfile_crc32c` alone was about a third of all time, one comparison hook per byte). What the kit does now:
+
+- **The open world is built once per process.** The first input resets the kit and opens the host; `kit_keep_world`
+  keeps the host, its plan tables and the used prefix of its memory (`evhost_memory_bytes`), the event file's bytes
+  (the only file), the clock, the random source, the guard, the lock, the outlet, the tear counters and the pair
+  states. Every input starts with `kit_bring_world`: the simulated disk is reset, the kept file written back and the
+  rest restored. An open is deterministic (fixed clock, seed and empty disk), so this is the world a fresh open makes:
+  20,000 inputs run both ways gave the same event file, states, appends and deliveries. Each input also checks the
+  brought states against the fold of the file.
+- **Records are read once.** A batch's check reads only the records committed since the last read, with a
+  `rawfile_cursor` on the host's own file (`kit_walk_on`: every record CRC-checked, groups from the COMMIT records). A
+  reopen checks the states against the fold of what was read. The end of every input still opens the whole file
+  read-only with its own reader (`kit_walk`), requires the same record count, and checks the states against its fold.
+- **Two bounds.** 65 asks in all instead of 96: a group of 65 steps needs 65 entries ready at once, and an ask is one
+  entry at a time (in the inbox, then as Back's routed order, then as Front's routed done), so 65 asks are just enough
+  (for example 60 routed orders and five asks, the input that kills the 65 and 4096 mutants below). At most one
+  reopen per input: the first round whose reopen byte is odd reopens, the later rounds' bytes are read and ignored; a
+  second reopen replays the same kind of file again, only longer (a replay costs about half a millisecond).
+
+Measured with `taskset -c <core> setarch -R <bin> -seed=1 -runs=200000 -reload=0 -artifact_prefix=<scratch>/`, the
+release fuzz build, three runs of each binary at once on separate cores of a shared machine, the median:
+
+| Target | Before (`25806a0b`): seconds, runs/s | After: seconds, runs/s | Runs each (seconds) |
+|---|---|---|---|
+| `club_group_fuzz` | 1,094 s, 182 | 512 s, 390 (2.1 times) | before 729, 1,094, 1,097; after 363, 512, 517 |
+| `served_group_fuzz` | 1,095 s, 182 | 529 s, 377 (2.1 times) | before 735, 1,095, 1,095; after 333, 529, 529 |
+
+The load average was 26 to 46 and the spread comes from the cores, not the binaries: each core pair (one before, one
+after) gave 2.0 to 2.2 times. The 4 times the task asked for is not reached without losing a check; the rest of the
+time is in the steps, below.
+
+Mutants (P753's, each applied to both `CLUB_GROUP_STEPS` and `SERVED_GROUP_STEPS`, then the command above until the
+first crash; the unmutated binaries pass every crash input):
+
+| Group size | `club_group_fuzz` | `served_group_fuzz` | Crash input (base64) |
+|---|---|---|---|
+| 63 | killed at run 1,343 | killed at run 1,343 | `WUCHgw==` |
+| 65 | killed at run 1,776 | killed at run 1,776 | `/////1t/` |
+| 8 | killed at run 32 | killed at run 32 | `ZIv/ZA==` |
+| 4096 | killed at run 1,776 | killed at run 1,776 | `/////1t/` |
+
+What is left is mostly the steps: `rawfile_crc32c` is about 37% of the time (sealing, the commit's check, delivery,
+both link cursors and the reads above each pass over every record), record decoding about 15%. A further large cut
+needs product code (a CRC loop that does not compare once per byte), not the kit.
 
 ## Measured: the reservation by start kind (P714)
 

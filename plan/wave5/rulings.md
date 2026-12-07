@@ -1913,3 +1913,36 @@ identically, is the same class as a stray write into a stored digest and is writ
 remaining pages as today, the live host does not use it (`check_states` stays off there), evreplay and the test kits
 do, and memory marks move by value (BL8). It is one separable commit, which the owner may revisit in the performance
 review.
+
+**CD6.** (T690a, 2026-12-07) The 10 s ctest limit stays. Runner-run fill shards stay ctests only where a shard takes
+at most 2 s alone in san; caps above that (invoices 8,192: 8,193 submit-file calls at about 0.43 ms each in san) are
+pinned at the generator level by count (`fill_chain_reaches_<cap>_by_count`), with the runner-level proof measured
+once in release and recorded in the loggen README, and re-run by T691a on the fill chain.
+
+**CE4.** The debt ratchet credits a `duplicate-definition` whose locations are a subset of a baseline key's locations
+for the same name. **CE5.** It also credits one when none of its location files nor their packages' BUCK files changed
+since DEBTCHECK_BASE: the full baseline missed cross-batch duplicates (debt.sh judges duplicates within batches of 40
+targets; 42 names were absent). T710a removes the class (unique external names tree-wide); reported to the gate, whose
+#585 measures every definition of a duplicated name.
+
+## CG. Venue's inbox (P723, lead, 2026-12-07)
+
+**CG1.** `VENUE_INBOX_INPUTS` goes from 4 to 5: Venue binds five `clock.tick`s (calendar, people, reservations, staff,
+feedback); 4 starved feedback, then rotated staff and feedback to a 2 s cadence. This overrides D37's 4 and W6 for
+Venue. Budgets move by value with it: D 27,262,976 to 31,457,280 and P 42,041,688 to 46,235,992, with
+`phase3_plan_test` and `PARITY_NEW_PUSH_MARK` moving together (BL8). P751 re-examines the value when dense ticks become
+wakes. **CG2.** `hostsim_cadence_test` pins ten ticks W+1 to W+10 per binding, missed 0. **CG3.** Fuzz seeds that kill
+mutants are committed so kills do not depend on memory layout; they go in the target's `corpus` list only, never in the
+gate's `fuzz-regressions.json`, which holds fixed crashes (the gate's rule).
+
+## CH. The club with Money and Outside (T650c, lead, 2026-12-07)
+
+T650c's paths widen to five targets broken by the club holding Money and Outside. **CH1.** hostsim quiet: root cause
+first (which module produces work on every idle tick; record kinds per second over 60 idle seconds); work by design
+stops for a ruling, a defect is fixed in its module with a test. **CH2.** The cadence test pins its bindings by value
+(15), each with ten ticks W+1 to W+10 and missed 0, on the configured disk; a short binding stops for a ruling, as Venue
+did under CG. **CH3.** Converter delivery counts are repinned only after each extra delivery's route is listed and found
+in the wiring. **CH4.** `books_invoices_direct_test` must not link the new club app (old and new wallet symbols clash):
+the dependency is cut, and the old club's symbols are never renamed. **CH5.** The phase-3 verifying replay (4.5 s in
+san) is measured and a change proposed for the lead's ruling. Fresh-start syncs (18 to 44 with Money and Outside) are
+explained per system for the performance lane.

@@ -6,6 +6,7 @@
 
 #include "lib/rt/evstep/src/evstep_internal.h"
 #include "lib/rt/evstep/tests/kit.h"
+#include "lib/rt/evstep/tests/routed_model.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -347,5 +348,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     evstep_kit_reset(fuzz_kit);
     fold_raw(fuzz_kit, &fuzz);
     guard_sequence(fuzz_kit, &fuzz);
+    routed_model_run(data, size);
     return 0;
 }
