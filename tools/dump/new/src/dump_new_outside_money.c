@@ -93,6 +93,18 @@ static uint32_t bounded(uint32_t count, uint32_t capacity) {
     return count < capacity ? count : capacity;
 }
 
+static void print_wallet(dump_new_writer *writer, const bank_wallet_balance *balance) {
+    dump_new_begin(writer, "outside_money.wallet");
+    dump_new_unsigned(writer, "wallet", balance->wallet);
+    dump_new_signed(writer, "amount", balance->amount_cents);
+    dump_new_signed(writer, "available", balance->available_cents);
+    dump_new_signed(writer, "overdraft", balance->overdraft_cents);
+    dump_new_signed(writer, "changed", balance->changed_utc);
+    dump_new_unsigned(writer, "currency", balance->currency);
+    dump_new_unsigned(writer, "primary", balance->primary);
+    dump_new_end(writer);
+}
+
 static void print_sales(dump_new_writer *writer, const outside_money_money *money) {
     uint32_t kept = bounded(money->sales.n_kept, OUTSIDE_MONEY_KEPT_CAP);
     uint32_t sales_nights = bounded(money->sales.n_nights, OUTSIDE_MONEY_SALES_NIGHTS_CAP);
@@ -101,18 +113,7 @@ static void print_sales(dump_new_writer *writer, const outside_money_money *mone
     for (uint32_t index = 0; index < kept; index++) print_receipt(writer, &money->sales.kept[index]);
     for (uint32_t index = 0; index < sales_nights; index++) print_night(writer, "outside_money.sales_night", money->sales.nights[index]);
     for (uint32_t index = 0; index < card_nights; index++) print_night(writer, "outside_money.card_night", money->card.nights[index]);
-    for (uint32_t index = 0; index < wallets; index++) {
-        const bank_wallet_balance *balance = &money->wallet.wallets[index];
-        dump_new_begin(writer, "outside_money.wallet");
-        dump_new_unsigned(writer, "wallet", balance->wallet);
-        dump_new_signed(writer, "amount", balance->amount_cents);
-        dump_new_signed(writer, "available", balance->available_cents);
-        dump_new_signed(writer, "overdraft", balance->overdraft_cents);
-        dump_new_signed(writer, "changed", balance->changed_utc);
-        dump_new_unsigned(writer, "currency", balance->currency);
-        dump_new_unsigned(writer, "primary", balance->primary);
-        dump_new_end(writer);
-    }
+    for (uint32_t index = 0; index < wallets; index++) print_wallet(writer, &money->wallet.wallets[index]);
 }
 
 static void print_counts(dump_new_writer *writer, const outside_money_money *money) {

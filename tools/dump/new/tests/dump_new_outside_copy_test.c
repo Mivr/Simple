@@ -163,10 +163,15 @@ static const char *golden_starting(golden_text golden, const char *key) {
     return "";
 }
 
-static void check_counts(ctest_t *test, golden_text golden, const char *copy_key, const count_pair *pairs, size_t count) {
+typedef struct counts_case {
+    golden_text golden;
+    const char *copy_key;
+} counts_case;
+
+static void check_counts(ctest_t *test, counts_case where, const count_pair *pairs, size_t count) {
     for (size_t index = 0; index < count; index++) {
-        CHECK(test, value_of(derived_starting(copy_key), pairs[index].copy_field, copy_value));
-        CHECK(test, value_of(golden_starting(golden, pairs[index].owner), pairs[index].owner_field, owner_value));
+        CHECK(test, value_of(derived_starting(where.copy_key), pairs[index].copy_field, copy_value));
+        CHECK(test, value_of(golden_starting(where.golden, pairs[index].owner), pairs[index].owner_field, owner_value));
         CHECK_EQ_STR(test, copy_value, owner_value);
     }
 }
@@ -183,7 +188,7 @@ static void t_the_venue_copy_counts_equal_the_old_counts(ctest_t *test) {
     CHECK(test, dumpkit_prepare_rich());
     dumpkit_set_families(DUMP_NEW_OUTSIDE);
     CHECK_EQ_I64(test, dumpkit_dump_new(&report), DUMP_NEW_OK);
-    check_counts(test, golden, "outside_venue.counts ", pairs, sizeof pairs / sizeof pairs[0]);
+    check_counts(test, (counts_case){golden, "outside_venue.counts "}, pairs, sizeof pairs / sizeof pairs[0]);
 }
 
 static void t_the_money_copy_counts_equal_the_old_counts(ctest_t *test) {
@@ -200,7 +205,7 @@ static void t_the_money_copy_counts_equal_the_old_counts(ctest_t *test) {
     CHECK(test, dumpkit_prepare_money());
     dumpkit_set_families(DUMP_NEW_OUTSIDE);
     CHECK_EQ_I64(test, dumpkit_dump_new(&report), DUMP_NEW_OK);
-    check_counts(test, golden, "outside_money.counts ", pairs, sizeof pairs / sizeof pairs[0]);
+    check_counts(test, (counts_case){golden, "outside_money.counts "}, pairs, sizeof pairs / sizeof pairs[0]);
 }
 
 CTEST_SUITE("dump_new_outside_copy",
