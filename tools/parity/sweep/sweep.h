@@ -20,7 +20,7 @@ typedef enum {
     SWEEP_E_FULL
 } sweep_rc;
 
-typedef struct {
+typedef struct sweep_list_t {
     const json_value_t *tools;
     size_t tool_count;
 } sweep_list_t;

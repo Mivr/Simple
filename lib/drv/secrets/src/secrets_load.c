@@ -5,7 +5,7 @@ enum { ECHO_ANY_MIN = 8, ECHO_HEX_MIN = 10, ECHO_DIGITS_MIN = 12 };
 static const char short_lead[] = "the secret ";
 static const char short_tail[] = " is shorter than the echo check's minimum; answers are not searched for it\n";
 
-typedef struct {
+typedef struct secrets_reading {
     ports_kfs_t dir;
     core_str_t file;
     core_buf_t *why;

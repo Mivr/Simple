@@ -8,7 +8,7 @@
 #define BUFSZ 256u
 
 /* A 64-aligned buffer so that offsets and addresses are predictable. */
-typedef struct {
+typedef struct abuf_t {
     _Alignas(64) unsigned char b[BUFSZ];
 } abuf_t;
 

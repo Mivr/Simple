@@ -14,7 +14,7 @@ static const ask_cash_tool ask_cash_tools[ASK_CASH_TOOLS] = {ask_cash_list, ask_
 
 static const char ask_cash_internal_failure[] = "the cash ledger is not available.";
 
-typedef struct {
+typedef struct ask_cash_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

@@ -31,7 +31,7 @@ enum {
 
 static const int64_t SCENE_TIME_US = 1796400000000000;
 
-typedef struct {
+typedef struct scene_why {
     uint8_t reason;
     uint8_t undocumented;
     uint8_t each;
@@ -64,7 +64,7 @@ bool scene_link(uint32_t invoice, uint8_t paid_by, uint32_t reference);
 uint32_t scene_request(int32_t cents, const char *iban, const char *requested_day);
 bool scene_request_status(uint32_t request, uint8_t status);
 
-bool scene_fold(uint16_t kind, const void *payload, uint32_t bytes);
+bool planner_scene_fold(uint16_t kind, const void *payload, uint32_t bytes);
 bool scene_close_month(const char *month_first);
 bool scene_void(uint8_t what, uint32_t target, uint8_t reason);
 bool scene_void_cash(uint32_t entry);
@@ -83,7 +83,7 @@ bool direct_find(uint16_t kind, uint32_t nth, void *out, size_t bytes);
 bool direct_sound(void);
 const books_answered *direct_answer(void);
 core_str_t direct_answer_text(void);
-bool direct_fold_outputs(void);
+bool planner_direct_fold_outputs(void);
 
 call_request direct_call(void);
 const books_answered *direct_apply(const char *month_first, uint8_t account);

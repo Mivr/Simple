@@ -21,7 +21,7 @@ static const args_field reservations_ask_reason_field = {.name = "reason", .miss
                                                          .wrong = "reason: 1 to 128 bytes", .bad = NULL, .low = 1,
                                                          .high = RESERVATIONS_REASON_MAX};
 
-typedef struct {
+typedef struct reservations_ask_changed {
     args_rc table_given;
     args_rc notes_given;
     core_str_t table;

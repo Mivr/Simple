@@ -8,7 +8,7 @@
 #include "lib/rt/evstep/tests/kit.h"
 
 static lab_kit *run_act(uint16_t act, uint16_t arg, evstep_rc expected, ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     CHECK_EQ_I64(test, kit_act(kit, act, arg), expected);
     return kit;
@@ -80,7 +80,7 @@ static void t_second_commit_of_one_reserve_is_refused(ctest_t *test) {
 }
 
 static lab_kit *run_tight(uint16_t arg, evstep_rc expected, ctest_t *test) {
-    lab_kit *kit = kit_open(&tight_application, EVWIRE_BENCH);
+    lab_kit *kit = evstep_kit_open(&tight_application, EVWIRE_BENCH);
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     CHECK_EQ_I64(test, kit_act(kit, GO_SIZED, arg), expected);
     return kit;
@@ -100,7 +100,7 @@ static void t_reserve_up_to_the_budget_twin_runs(ctest_t *test) {
 static void t_refusal_after_the_first_stops_every_emit(ctest_t *test) {
     static const unsigned char script[] = {2, 1, 9, 9, 3, 0, 0, 0, 2, 3, 12};
     probe_go order = {.act = GO_SCRIPT, .arg = 0, .script_bytes = sizeof script, .reserved = 0};
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     kit_go(kit, &order, script);
     CHECK_EQ_I64(test, kit_run(kit), EVSTEP_REFUSED);
     expect(test, kit, EV_REFUSED_UNDECLARED_EMIT, PROBE_STRAY);
@@ -109,7 +109,7 @@ static void t_refusal_after_the_first_stops_every_emit(ctest_t *test) {
 static void t_refusal_in_a_later_record_names_that_record(ctest_t *test) {
     static const unsigned char script[] = {0, 1, 2, 1, 2, 3, 12};
     probe_go order = {.act = GO_SCRIPT, .arg = 0, .script_bytes = sizeof script, .reserved = 0};
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     ev_step_refused want = expect_want(EV_REFUSED_UNDECLARED_EMIT, PROBE_FIRST, PROBE_STRAY);
     want.at_seq = KIT_SEQ + 1u;
     kit_go(kit, &order, script);

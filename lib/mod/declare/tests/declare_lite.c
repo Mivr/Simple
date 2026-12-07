@@ -4,7 +4,7 @@
 
 enum { OUT_MAX = 16, OUT_BYTES = 8 * (DECLARE_ROW_BYTES + DECLARE_WIRE_MAX) };
 
-typedef struct {
+typedef struct lite_record {
     uint16_t kind;
     uint16_t committed;
     uint32_t offset;
@@ -43,7 +43,7 @@ static void *lite_scratch(ev_out *out, uint32_t *bytes) {
 
 void lite_open(bench_set set, call_address own) {
     memset(&state, 0, sizeof state);
-    state.table = *bench_table(set);
+    state.table = *declare_bench_table(set);
     state.progress.own = own;
     current_set = set;
     record_count = 0;
@@ -155,7 +155,7 @@ bool lite_sent_row(uint32_t nth, declare_row *row) {
 
 bool lite_expected(uint8_t row_kind, uint16_t row, bench_wire *wire) {
     declare_ref ref = {.row_kind = row_kind, .reserved = 0, .row = row};
-    wire->bytes = declare_wire_write(bench_table(current_set), ref, wire->bytes_of, sizeof wire->bytes_of);
+    wire->bytes = declare_wire_write(declare_bench_table(current_set), ref, wire->bytes_of, sizeof wire->bytes_of);
     if (wire->bytes == 0u) return false;
     declare_wire_hash(wire->bytes_of, wire->bytes, wire->hash);
     return true;

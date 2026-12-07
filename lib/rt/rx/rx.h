@@ -130,12 +130,12 @@
 typedef enum { RX_VERSIONS_BY_CONTENT = 0, RX_VERSIONS_BY_CALL = 1 } rx_versions_t;
 
 /* Caller memory of one slice (slice index = position in the array given to rx_init). */
-typedef struct {
+typedef struct rx_slice_t {
     void *mem;
     size_t size;
 } rx_slice_t;
 
-typedef struct {
+typedef struct rx_config_t {
     const rx_wiring_t *wiring;
     const rx_slice_t *slices; /* wiring->n_slices entries */
     uint8_t n_slices;
@@ -151,14 +151,14 @@ typedef struct {
 } rx_config_t;
 
 /* The result of one instant: effects in emission order and the fault flags. */
-typedef struct {
+typedef struct rx_effects_t {
     ev_t ev[RX_EFFECTS_CAP];
     uint8_t n;
     uint8_t flags;
 } rx_effects_t;
 
 /* Treat as opaque; use only through the functions below. */
-typedef struct {
+typedef struct rx_t {
     const rx_wiring_t *w_;
     const rx_slice_t *sl_;
     rx_index_t ix_;

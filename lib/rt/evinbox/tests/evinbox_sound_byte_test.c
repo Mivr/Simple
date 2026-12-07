@@ -9,12 +9,12 @@
 
 enum { CAP = 128, INPUTS = 8, BYTE_VALUES = 256, SHAPES = 4 };
 
-typedef struct {
+typedef struct control_field {
     size_t offset;
     size_t size;
 } control_field;
 
-typedef struct {
+typedef struct byte_tally {
     uint32_t cases;
     uint32_t sound;
     uint32_t outside;
@@ -35,7 +35,7 @@ static byte_tally tally;
 
 static bool build_shape(unsigned char *bytes, uint32_t shape) {
     kit_shape limits = {.inbox_bytes = CAP, .inbox_inputs = INPUTS, .text_max = 64};
-    const evplan *plan = kit_plan(&limits);
+    const evplan *plan = evinbox_kit_plan(&limits);
     if (plan == NULL || !evinbox_init(&inbox, plan, 0, bytes)) return false;
     for (uint32_t value = 0; shape >= 1 && value < 3; value++) (void)kit_push_tick(&inbox, value);
     if (shape >= 2) evinbox_take(&inbox);
@@ -109,7 +109,7 @@ static void t_every_single_byte_change_writes_nothing_past_the_guards(ctest_t *t
         storage = kit_storage_open(CAP);
         CHECK(test, build_shape(storage->bytes, shape));
         every_change(storage->bytes);
-        CHECK(test, kit_guards_hold(storage, CAP));
+        CHECK(test, evinbox_kit_guards_hold(storage, CAP));
     }
     CHECK_EQ_U64(test, tally.outside, 0);
     CHECK_EQ_U64(test, tally.endless, 0);

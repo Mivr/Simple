@@ -5,7 +5,7 @@
 
 static const words_noun view_match_item_noun = {"item", "items"};
 
-typedef struct {
+typedef struct view_match_page {
     uint64_t seen;
     uint64_t shown;
     bool cut;

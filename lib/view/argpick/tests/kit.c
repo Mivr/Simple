@@ -25,7 +25,7 @@ static core_buf_t kit_report;
 static core_buf_t kit_shown_buffer;
 static args_reader kit_reader_state;
 
-args_reader *kit_open(const char *json) {
+args_reader *argpick_kit_open(const char *json) {
     core_str_t tail = core_str_from_cstr(json);
     if (!core_arena_init(&kit_arena, kit_arena_storage, sizeof kit_arena_storage)) return NULL;
     if (!core_buf_init(&kit_buffer, kit_text_storage, sizeof kit_text_storage)) return NULL;
@@ -34,13 +34,13 @@ args_reader *kit_open(const char *json) {
 }
 
 args_reader *kit_open_full(const char *json) {
-    args_reader *reader = kit_open(json);
+    args_reader *reader = argpick_kit_open(json);
     size_t room = core_arena_capacity(&kit_arena) - core_arena_used(&kit_arena);
     if (reader == NULL || (room > 0 && core_arena_alloc(&kit_arena, room, 1) == NULL)) return NULL;
     return reader;
 }
 
-const char *kit_text(void) {
+const char *argpick_kit_text(void) {
     return core_buf_cstr(&kit_buffer);
 }
 
@@ -137,14 +137,14 @@ static void kit_show(kit_kind kind, const void *value) {
     }
 }
 
-const char *kit_shown(kit_kind kind, args_rc result, const void *value) {
+const char *argpick_kit_shown(kit_kind kind, args_rc result, const void *value) {
     if (!core_buf_init(&kit_shown_buffer, kit_shown_storage, sizeof kit_shown_storage)) return "kit: no room";
     (void)result;
     kit_show(kind, value);
     return core_buf_cstr(&kit_shown_buffer);
 }
 
-typedef union {
+typedef union kit_value {
     args_ref ref;
     argpick_choice choice;
     argpick_map map;
@@ -206,18 +206,18 @@ static void kit_mismatch(const char *json, const char *what, const char *found) 
     core_buf_put_str(&kit_report, core_str_from_cstr(found));
 }
 
-const char *kit_run(const kit_table *table, const kit_row *row) {
+const char *argpick_kit_run(const kit_table *table, const kit_row *row) {
     kit_value value;
-    args_reader *reader = kit_open(row->json);
+    args_reader *reader = argpick_kit_open(row->json);
     args_rc result = ARGS_FAILED;
     const char *shown = NULL;
     const char *expected = row->value != NULL ? row->value : "untouched";
     kit_prepare(table, &value);
     if (reader == NULL) kit_mismatch(row->json, "opening", "");
     if (reader != NULL) result = kit_call(reader, table, &value);
-    shown = kit_shown(table->kind, result, &value);
-    if (result != row->result) kit_mismatch(row->json, "the result", kit_text());
-    if (strcmp(kit_text(), row->text) != 0) kit_mismatch(row->json, "the text", kit_text());
+    shown = argpick_kit_shown(table->kind, result, &value);
+    if (result != row->result) kit_mismatch(row->json, "the result", argpick_kit_text());
+    if (strcmp(argpick_kit_text(), row->text) != 0) kit_mismatch(row->json, "the text", argpick_kit_text());
     if ((result == ARGS_FAILED) != args_failing(reader)) kit_mismatch(row->json, "failing", "");
     if (strcmp(shown, expected) != 0) kit_mismatch(row->json, "the value", shown);
     return shown;
@@ -225,7 +225,7 @@ const char *kit_run(const kit_table *table, const kit_row *row) {
 
 const char *kit_rows(const kit_table *table) {
     if (!core_buf_init(&kit_report, kit_report_storage, sizeof kit_report_storage)) return "kit: no report";
-    for (size_t index = 0; index < table->count; index++) (void)kit_run(table, &table->rows[index]);
+    for (size_t index = 0; index < table->count; index++) (void)argpick_kit_run(table, &table->rows[index]);
     return core_buf_cstr(&kit_report);
 }
 

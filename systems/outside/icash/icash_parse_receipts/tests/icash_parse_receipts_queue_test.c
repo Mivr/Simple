@@ -7,15 +7,15 @@
 enum { FULL_PAGE = 100, LONGEST_WALK = 832, FIRST_ID = 201, ANSWER_AFTER_S = 20, LOST_AFTER_S = 35 };
 
 static bool tick_at(int64_t now_s) {
-    bench_at(now_s);
-    return bench_tick() == EVTEST_OK;
+    receipts_bench_at(now_s);
+    return receipts_bench_tick() == EVTEST_OK;
 }
 
 static bool sent_go(uint64_t *go_seq) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = receipts_bench_arg();
     uint32_t index;
-    if (!bench_reset_queued() || bench_want(ICASH_OP_OPEN, &arg) != EVTEST_OK || !tick_at(BENCH_NOW + 1)) return false;
-    index = bench_find(ICASH_OUTCALL_GO, 0);
+    if (!bench_reset_queued() || receipts_bench_want(ICASH_OP_OPEN, &arg) != EVTEST_OK || !tick_at(BENCH_NOW + 1)) return false;
+    index = receipts_bench_find(ICASH_OUTCALL_GO, 0);
     if (index == BENCH_NO_INDEX) return false;
     *go_seq = bench_record_at(index)->seq;
     return true;
@@ -24,12 +24,12 @@ static bool sent_go(uint64_t *go_seq) {
 static bool quiet_until(int64_t until_s) {
     bool quiet = true;
     for (int64_t now_s = BENCH_NOW + 2; now_s < until_s; now_s++) quiet = tick_at(now_s) && quiet;
-    return quiet && bench_find(ICASH_OUTCALL_DONE, 0) == BENCH_NO_INDEX;
+    return quiet && receipts_bench_find(ICASH_OUTCALL_DONE, 0) == BENCH_NO_INDEX;
 }
 
 static int64_t done_at(int64_t from_s) {
     for (int64_t now_s = from_s; now_s <= BENCH_NOW + 1 + LOST_AFTER_S + 2; now_s++) {
-        if (bench_find(ICASH_OUTCALL_DONE, 0) != BENCH_NO_INDEX) return now_s - 1;
+        if (receipts_bench_find(ICASH_OUTCALL_DONE, 0) != BENCH_NO_INDEX) return now_s - 1;
         if (!tick_at(now_s)) return -1;
     }
     return -1;
@@ -42,12 +42,12 @@ static int64_t answered_after_most(uint32_t rows, outcall_done *done) {
     outcall_answered answered;
     snprintf(total, sizeof total, "%u", (unsigned)rows);
     if (!sent_go(&go_seq) || !quiet_until(answered_s)) return -1;
-    bench_at(answered_s);
-    answered = bench_answered(go_seq);
-    if (bench_answer_blob(&answered, bench_open_page(FIRST_ID, rows, total)) != EVTEST_OK) return -1;
+    receipts_bench_at(answered_s);
+    answered = receipts_bench_answered(go_seq);
+    if (receipts_bench_answer_blob(&answered, bench_open_page(FIRST_ID, rows, total)) != EVTEST_OK) return -1;
     ended_s = done_at(answered_s + 1);
-    if (ended_s < 0 || !bench_output(ICASH_OUTCALL_DONE, done, sizeof *done)) return -1;
-    if (bench_find(ICASH_OUTCALL_DONE, 1) != BENCH_NO_INDEX) return -1;
+    if (ended_s < 0 || !receipts_bench_output(ICASH_OUTCALL_DONE, done, sizeof *done)) return -1;
+    if (receipts_bench_find(ICASH_OUTCALL_DONE, 1) != BENCH_NO_INDEX) return -1;
     return ended_s - answered_s;
 }
 

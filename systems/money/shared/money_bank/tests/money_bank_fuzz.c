@@ -35,14 +35,14 @@ static void prepare(const uint8_t *data, size_t size) {
         memset(&image, 0, sizeof image);
         return;
     }
-    model_preset(&expected, data[0], read_u32(data + 2));
+    money_bank_model_preset(&expected, data[0], read_u32(data + 2));
     model_export(&expected, &image);
 }
 
 static void apply_direct(const uint8_t *record) {
     fuzz_event_build(record, expected.n_requests, &fact);
     require(money_bank_bench_direct_fold_at(fact.kind, fact.bytes, fact.length, fact.time_us));
-    model_apply(&expected, &fact);
+    money_bank_model_apply(&expected, &fact);
 }
 
 static void apply_kit(const uint8_t *record) {
@@ -51,7 +51,7 @@ static void apply_kit(const uint8_t *record) {
     result = evtest_kit_fold(money_bank_bench_kit(), &(evtest_event){.kind = fact.kind, .len = fact.length,
                              .payload = fact.bytes, .time_us = fact.time_us, .stored = true});
     require(result == EVTEST_OK || result == EVTEST_INVALID);
-    if (result == EVTEST_OK) model_apply(&expected, &fact);
+    if (result == EVTEST_OK) money_bank_model_apply(&expected, &fact);
 }
 
 static size_t operations(size_t size) {

@@ -22,29 +22,29 @@ enum {
     KIT_GUARD_BYTE = 0xA5
 };
 
-typedef struct {
+typedef struct kit_shape {
     uint32_t inbox_bytes;
     uint32_t inbox_inputs;
     uint32_t text_max;
 } kit_shape;
 
-typedef struct {
+typedef struct kit_storage {
     unsigned char before[KIT_STORAGE_GUARD];
     _Alignas(8) unsigned char bytes[KIT_PAYLOAD_CAP * 2 + 64];
     unsigned char after[KIT_STORAGE_GUARD];
 } kit_storage;
 
-const evplan *kit_plan(const kit_shape *shape);
+const evplan *evinbox_kit_plan(const kit_shape *shape);
 kit_storage *kit_storage_open(uint32_t used_bytes);
-bool kit_guards_hold(const kit_storage *storage, uint32_t used_bytes);
+bool evinbox_kit_guards_hold(const kit_storage *storage, uint32_t used_bytes);
 uint32_t kit_note(unsigned char *payload, uint32_t text_bytes, unsigned char letter);
 uint32_t kit_tick(unsigned char *payload, uint32_t value);
 evinbox_rc kit_push_note(evinbox *inbox, uint32_t text_bytes, unsigned char letter);
 evinbox_rc kit_push_tick(evinbox *inbox, uint32_t value);
-bool kit_open(evinbox *inbox, kit_storage *storage, const kit_shape *shape);
+bool evinbox_kit_open(evinbox *inbox, kit_storage *storage, const kit_shape *shape);
 void kit_snapshot(const evinbox *inbox);
 bool kit_unchanged(const evinbox *inbox);
-bool kit_all_zero(const unsigned char *bytes, uint32_t length);
+bool evinbox_kit_all_zero(const unsigned char *bytes, uint32_t length);
 bool kit_front_is_note(const evinbox *inbox, uint32_t text_bytes, unsigned char letter);
 
 #endif

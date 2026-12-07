@@ -12,7 +12,7 @@
 
 /* ---- transcript recorder (duplicated in each parser test file: tests have no shared header) ------------ */
 #define TR_CAP 16384u
-typedef struct {
+typedef struct tr_t {
     char b[TR_CAP];
     size_t n;
     char body[TR_CAP];
@@ -220,7 +220,7 @@ static void tr_expect(ctest_t *t, const tr_t *r, const char *prefix, int code) {
 #define TE "Transfer-Encoding: chunked\r\n"
 #define H_TE H_("transfer-encoding", "chunked")
 
-typedef struct {
+typedef struct msg_t {
     const char *in;
     size_t len;
     const char *want;

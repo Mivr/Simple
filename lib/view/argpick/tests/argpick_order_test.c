@@ -14,7 +14,7 @@ static const argpick_ids ids_setup = {.least = 0, .most = 4};
 static const argpick_list list_setup = {.words = &table, .most = 4};
 static const argpick_walk walk_setup = {.keys = &table, .most = 4};
 
-typedef struct {
+typedef struct order_reader {
     kit_kind kind;
     kit_reader read;
     const void *setup;
@@ -46,7 +46,7 @@ static const order_reader readers[READERS] = {
 
 static const args_field any_field = {.name = "v", .missing = "m", .wrong = "w", .bad = "b", .low = 1, .high = 16};
 
-typedef union {
+typedef union order_value {
     args_ref ref;
     argpick_choice choice;
     argpick_map map;
@@ -82,11 +82,11 @@ static args_rc call(const order_reader *entry, args_reader *reader, const args_f
 static void t_every_reader_passes_and_writes_no_text(ctest_t *test) {
     for (size_t index = 0; index < READERS; index++) {
         order_value value;
-        args_reader *reader = kit_open(readers[index].passing);
+        args_reader *reader = argpick_kit_open(readers[index].passing);
         prepare(&readers[index], &value);
         CHECK_EQ_U64(test, call(&readers[index], reader, &any_field, &value), ARGS_GIVEN);
         CHECK(test, !args_failing(reader));
-        CHECK_EQ_STR(test, kit_text(), "");
+        CHECK_EQ_STR(test, argpick_kit_text(), "");
     }
 }
 
@@ -94,23 +94,23 @@ static void t_every_reader_does_nothing_once_the_reader_failed(ctest_t *test) {
     for (size_t index = 0; index < READERS; index++) {
         order_value value;
         order_value before;
-        args_reader *reader = kit_open(readers[index].passing);
+        args_reader *reader = argpick_kit_open(readers[index].passing);
         prepare(&readers[index], &value);
         before = value;
         args_fail(reader, "first");
         CHECK_EQ_U64(test, call(&readers[index], reader, &any_field, &value), ARGS_FAILED);
         CHECK(test, memcmp(&value, &before, sizeof value) == 0);
-        CHECK_EQ_STR(test, kit_text(), "first");
+        CHECK_EQ_STR(test, argpick_kit_text(), "first");
     }
 }
 
 static void check_silent_failure(ctest_t *test, const order_reader *entry, const args_field *field, bool with_value) {
     order_value value;
-    args_reader *reader = kit_open(entry->passing);
+    args_reader *reader = argpick_kit_open(entry->passing);
     prepare(entry, &value);
     CHECK_EQ_U64(test, call(entry, reader, field, with_value ? &value : NULL), ARGS_FAILED);
     CHECK(test, args_failing(reader));
-    CHECK_EQ_STR(test, kit_text(), "");
+    CHECK_EQ_STR(test, argpick_kit_text(), "");
 }
 
 static void t_every_reader_fails_without_text_for_a_missing_pointer(ctest_t *test) {
@@ -128,11 +128,11 @@ static void t_every_reader_fails_without_text_for_a_missing_pointer(ctest_t *tes
 static void t_every_table_reader_fails_without_text_for_a_missing_table(ctest_t *test) {
     for (size_t index = 0; index < READERS; index++) {
         order_value value;
-        args_reader *reader = kit_open(readers[index].passing);
+        args_reader *reader = argpick_kit_open(readers[index].passing);
         if (readers[index].kind == KIT_REF || readers[index].kind == KIT_IDS) continue;
         memset(&value, 0, sizeof value);
         CHECK_EQ_U64(test, call(&readers[index], reader, &any_field, &value), ARGS_FAILED);
-        CHECK_EQ_STR(test, kit_text(), "");
+        CHECK_EQ_STR(test, argpick_kit_text(), "");
     }
 }
 
@@ -141,10 +141,10 @@ static void t_every_reader_answers_missing_and_absent_from_the_field(ctest_t *te
     for (size_t index = 0; index < READERS; index++) {
         order_value value;
         prepare(&readers[index], &value);
-        CHECK_EQ_U64(test, call(&readers[index], kit_open("{}"), &any_field, &value), ARGS_FAILED);
-        CHECK_EQ_STR(test, kit_text(), "m");
-        CHECK_EQ_U64(test, call(&readers[index], kit_open("{\"w\":1}"), &optional, &value), ARGS_ABSENT);
-        CHECK_EQ_STR(test, kit_text(), "");
+        CHECK_EQ_U64(test, call(&readers[index], argpick_kit_open("{}"), &any_field, &value), ARGS_FAILED);
+        CHECK_EQ_STR(test, argpick_kit_text(), "m");
+        CHECK_EQ_U64(test, call(&readers[index], argpick_kit_open("{\"w\":1}"), &optional, &value), ARGS_ABSENT);
+        CHECK_EQ_STR(test, argpick_kit_text(), "");
     }
 }
 
@@ -152,8 +152,8 @@ static void t_every_reader_answers_a_wrong_type_with_wrong(ctest_t *test) {
     for (size_t index = 0; index < READERS; index++) {
         order_value value;
         prepare(&readers[index], &value);
-        CHECK_EQ_U64(test, call(&readers[index], kit_open("{\"v\":true}"), &any_field, &value), ARGS_FAILED);
-        CHECK_EQ_STR(test, kit_text(), "w");
+        CHECK_EQ_U64(test, call(&readers[index], argpick_kit_open("{\"v\":true}"), &any_field, &value), ARGS_FAILED);
+        CHECK_EQ_STR(test, argpick_kit_text(), "w");
     }
 }
 

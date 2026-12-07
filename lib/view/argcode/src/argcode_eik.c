@@ -2,7 +2,7 @@
 
 enum { EIK_MODULUS = 11, EIK_RETRY = 10, EIK_BRANCH_AT = 8, EIK_FIRST_WEIGHTS = 8, EIK_BRANCH_WEIGHTS = 4 };
 
-typedef struct {
+typedef struct argcode_weights {
     const uint8_t *first;
     const uint8_t *second;
     size_t count;

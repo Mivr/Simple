@@ -5,7 +5,7 @@
 
 enum { WANTED_CAP = 8 };
 
-typedef struct {
+typedef struct wanted_event {
     uint8_t identity[STAFF_ID_BYTES];
     int64_t start_utc;
 } wanted_event;
@@ -97,7 +97,7 @@ static void insert_wanted(size_t count, const wanted_event *found) {
 }
 
 static size_t collect(const shifts_roster *before, const venue_calendar_span *span) {
-    const venue_calendar_calendar *calendar = bench_calendar();
+    const venue_calendar_calendar *calendar = shifts_bench_calendar();
     size_t count = 0;
     for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP && count < WANTED_CAP; index++) {
         wanted_event found;

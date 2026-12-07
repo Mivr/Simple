@@ -12,7 +12,7 @@
 #include "systems/venue/reservations/resv/resv.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-typedef struct {
+typedef struct reservations_ask_run {
     const call_request *call;
     args_reader *reader;
     const resv_book *book;
@@ -20,14 +20,14 @@ typedef struct {
     ev_out *out;
 } reservations_ask_run;
 
-typedef struct {
+typedef struct reservations_ask_target {
     uint8_t event[RESERVATIONS_ID_BYTES];
     int32_t night;
     uint8_t target;
     uint8_t reserved[3];
 } reservations_ask_target;
 
-typedef struct {
+typedef struct reservations_ask_values {
     args_rc party_given;
     args_rc arrival_given;
     int64_t party;

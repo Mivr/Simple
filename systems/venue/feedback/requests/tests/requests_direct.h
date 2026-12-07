@@ -8,7 +8,7 @@
 
 enum { DIRECT_RECORDS = 8, DIRECT_RECORD_BYTES = 4400 };
 
-typedef struct {
+typedef struct direct_sink {
     uint16_t kinds[DIRECT_RECORDS];
     uint32_t lengths[DIRECT_RECORDS];
     unsigned char bytes[DIRECT_RECORDS][DIRECT_RECORD_BYTES];
@@ -16,7 +16,7 @@ typedef struct {
     uint32_t commits;
 } direct_sink;
 
-typedef struct {
+typedef struct direct_call {
     uint16_t kind;
     const void *payload;
     uint32_t payload_bytes;
@@ -26,7 +26,7 @@ typedef struct {
     int64_t time_us;
 } direct_call;
 
-void direct_run(const direct_call *call, direct_sink *sink);
-void direct_fold(requests_book *book, const direct_call *call);
+void requests_direct_run(const direct_call *call, direct_sink *sink);
+void requests_direct_fold(requests_book *book, const direct_call *call);
 
 #endif

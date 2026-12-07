@@ -10,7 +10,7 @@ enum { RVCASE_COVERAGE_NAMES = 128 };
 
 typedef enum { RVCASE_BY_NOTHING = 0, RVCASE_BY_MODULE = 1, RVCASE_BY_CASE = 2, RVCASE_BY_NOTE = 3 } rvcase_settler;
 
-typedef struct {
+typedef struct rvcase_coverage {
     size_t names;
     size_t cases;
     size_t blocks;

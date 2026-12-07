@@ -22,7 +22,7 @@
 
 enum { ROW_FILES = 16, GOLDEN_FILES = 32, GOLDEN_DATA = 2097152, GOLDEN_STORE = GOLDEN_DATA + 65536, READ_BYTES = 262144 };
 
-typedef struct {
+typedef struct row_file {
     const char *name;
     const unsigned char *bytes;
     const size_t *length;

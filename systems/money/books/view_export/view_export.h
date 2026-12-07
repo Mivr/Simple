@@ -44,7 +44,7 @@ enum {
     VIEW_EXPORT_CURRENCY_BGN = 975
 };
 
-typedef struct {
+typedef struct view_export_scratch {
     char explained[VIEW_EXPORT_EXPLAINED_BYTES];
     uint32_t matches[RECON_MATCH_MEMBERS_MAX];
     const recon_member *members[RECON_MATCH_MEMBERS_MAX];

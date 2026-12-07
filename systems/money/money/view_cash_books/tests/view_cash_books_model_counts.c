@@ -16,7 +16,7 @@ static uint32_t previous_slot(const money_ledger_shared_ledger *ledger, uint32_t
     return NO_SLOT;
 }
 
-typedef struct {
+typedef struct window_sums {
     int64_t in_cents;
     int64_t out_cents;
     uint32_t entries;
@@ -58,45 +58,45 @@ static size_t put_since(const money_ledger_shared_ledger *ledger, uint32_t slot,
 
 static void check_count(const model_state *state, uint32_t slot, const char *line, const char *stop) {
     uint32_t count = (uint32_t)state->ledger->order[slot] - ENTRY_SLOTS;
-    size_t used = model_date(want, 0, state->ledger->counts[count].night);
+    size_t used = view_cash_books_model_date(want, 0, state->ledger->counts[count].night);
     int64_t book = model_balance_before(state->ledger, slot);
     int64_t difference = (int64_t)state->ledger->counts[count].counted_cents - book;
     size_t since;
     used = model_put(want, used, " count %u: counted ", count + 1u);
     used = model_cents(want, used, state->ledger->counts[count].counted_cents);
-    model_require((size_t)(stop - line) >= used && memcmp(line, want, used) == 0);
+    view_cash_books_model_require((size_t)(stop - line) >= used && memcmp(line, want, used) == 0);
     used = model_put(want, 0, " | book ");
     used = model_cents(want, used, book);
     used = model_put(want, used, " | difference %s", difference < 0 ? "" : "+");
     used = model_cents(want, used, difference);
     want[used] = 0;
-    model_require(strstr(line, want) != NULL);
+    view_cash_books_model_require(strstr(line, want) != NULL);
     since = put_since(state->ledger, slot, want);
-    model_require((size_t)(stop - line) >= since && memcmp(stop - since, want, since) == 0);
+    view_cash_books_model_require((size_t)(stop - line) >= since && memcmp(stop - since, want, since) == 0);
 }
 
 static size_t put_header(const money_answered_cash_books *answered) {
     size_t used = model_put(expected, 0, "%u count%s from ", model_chosen.matched, model_chosen.matched == 1u ? "" : "s");
-    used = model_date(expected, used, answered->first_night);
+    used = view_cash_books_model_date(expected, used, answered->first_night);
     used = model_put(expected, used, " to ");
-    used = model_date(expected, used, answered->last_night);
+    used = view_cash_books_model_date(expected, used, answered->last_night);
     return model_put(expected, used, ". Amounts in EUR.\n");
 }
 
 static void check_empty(const money_answered_cash_books *answered, core_str_t text) {
     size_t used = model_put(expected, 0, "No counts from ");
-    used = model_date(expected, used, answered->first_night);
+    used = view_cash_books_model_date(expected, used, answered->first_night);
     used = model_put(expected, used, " to ");
-    used = model_date(expected, used, answered->last_night);
+    used = view_cash_books_model_date(expected, used, answered->last_night);
     used = model_put(expected, used, ".\n");
-    model_require(text.len == used && memcmp(text.ptr, expected, used) == 0);
+    view_cash_books_model_require(text.len == used && memcmp(text.ptr, expected, used) == 0);
 }
 
 static bool starts_a_line(const char *cursor, const char *end) {
     return end - cursor > 8 && cursor[0] >= '0' && cursor[0] <= '9' && cursor[4] == '-' && cursor[7] == '-';
 }
 
-typedef struct {
+typedef struct parsed {
     uint32_t shown;
     size_t end;
 } parsed;
@@ -107,7 +107,7 @@ static parsed check_lines(const model_state *state, const money_answered_cash_bo
     uint32_t shown = 0;
     while (starts_a_line(cursor, end)) {
         const char *stop = memchr(cursor, '\n', (size_t)(end - cursor));
-        model_require(stop != NULL && answered->offset + (uint64_t)shown < model_chosen.matched);
+        view_cash_books_model_require(stop != NULL && answered->offset + (uint64_t)shown < model_chosen.matched);
         check_count(state, model_chosen.slots[answered->offset + shown], cursor, stop);
         shown++;
         cursor = stop + 1;
@@ -121,11 +121,11 @@ static void check_cut(const money_answered_cash_books *answered, core_str_t text
     size_t used = model_put(expected, 0, "%llu more %s not shown; call again with offset %llu to see them.\n", (unsigned long long)left,
                             left == 1u ? "count" : "counts", (unsigned long long)next);
     if (left == 0) {
-        model_require(start == text.len);
-        model_require(answered->offset >= model_chosen.matched || shown == model_chosen.matched - answered->offset);
+        view_cash_books_model_require(start == text.len);
+        view_cash_books_model_require(answered->offset >= model_chosen.matched || shown == model_chosen.matched - answered->offset);
         return;
     }
-    model_require(text.len - start == used && memcmp(text.ptr + start, expected, used) == 0);
+    view_cash_books_model_require(text.len - start == used && memcmp(text.ptr + start, expected, used) == 0);
 }
 
 void model_check_counts(const model_state *state, const money_answered_cash_books *answered, core_str_t text) {
@@ -137,7 +137,7 @@ void model_check_counts(const model_state *state, const money_answered_cash_book
         return;
     }
     head = put_header(answered);
-    model_require(text.len >= head && memcmp(text.ptr, expected, head) == 0);
+    view_cash_books_model_require(text.len >= head && memcmp(text.ptr, expected, head) == 0);
     lines = check_lines(state, answered, text, head);
     check_cut(answered, text, lines.end, lines.shown);
 }

@@ -13,7 +13,7 @@ enum { CLUB_VENUE = 0, CLUB_MONEY = 1, CLUB_OUTSIDE = 2, CLUB_FRONT = 3, CLUB_SY
 
 enum { CLUB_PLAN_KINDS = 504, CLUB_PLAN_REFS = 779, CLUB_PLAN_INSTANCES = 123, CLUB_ROUTES = 129, CLUB_TABLES = 12, CLUB_BINDINGS = 24 };
 
-typedef struct {
+typedef struct club_list {
     const declare_table *const *tables;
     uint16_t count;
     uint16_t reserved[3];

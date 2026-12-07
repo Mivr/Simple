@@ -24,7 +24,7 @@ enum {
     KIT_PAGES = 8
 };
 
-typedef struct {
+typedef struct lab_kit {
     evplan plan;
     evplan_kind kinds[KIT_KINDS];
     evplan_ref refs[KIT_REFS];
@@ -46,15 +46,15 @@ typedef struct {
     evstep_page pages[KIT_PAGES];
 } lab_kit;
 
-typedef struct {
+typedef struct kit_walk {
     uint32_t count;
     rawfile_record records[KIT_RECORDS];
 } kit_walk;
 
 extern const int64_t kit_time;
 
-lab_kit *kit_open(const ev_application *application, evwire_mode mode);
-void kit_reset(lab_kit *kit);
+lab_kit *evstep_kit_open(const ev_application *application, evwire_mode mode);
+void evstep_kit_reset(lab_kit *kit);
 void kit_go(lab_kit *kit, const probe_go *order, const unsigned char *tail);
 void kit_started(lab_kit *kit, uint64_t starts);
 void kit_routed(lab_kit *kit, uint64_t value, uint64_t origin_seq);

@@ -6,7 +6,7 @@
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/cred/tests/credidx.h"
 
-typedef struct {
+typedef struct echo_case {
     const char *value;
     const char *text;
     bool found;

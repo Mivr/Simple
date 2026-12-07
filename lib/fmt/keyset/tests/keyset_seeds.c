@@ -11,7 +11,7 @@ enum { COPY_ROOM = 8192, OVERSIZED_BYTES = 520, OVERLONG_BYTES = 800, PATTERN_ST
 
 typedef core_str_t (*seed_builder_t)(void);
 
-typedef struct {
+typedef struct seed_t {
     seed_builder_t build;
     keyset_doc_rc_t expected;
 } seed_t;

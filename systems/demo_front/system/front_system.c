@@ -53,7 +53,7 @@ static const ev_instance front_instances[FRONT_INSTANCES] = {
 };
 
 static const ev_subsystem front_subsystems[] = {
-    {.name = "mcp", .catalog = &mcp_catalog, .instances = front_instances, .instance_count = FRONT_INSTANCES},
+    {.name = "mcp", .catalog = &demo_mcp_catalog, .instances = front_instances, .instance_count = FRONT_INSTANCES},
 };
 
 static const ev_kind_ref front_inputs[] = {
@@ -69,7 +69,7 @@ static const ev_kind_ref front_outlets[] = {
     {MCP_HTTP_REFUSED, &http_refused_entry},
 };
 
-const ev_system front_system = {
+const ev_system demo_front_system = {
     .name = "demo_front",
     .subsystems = front_subsystems,
     .subsystem_count = sizeof front_subsystems / sizeof front_subsystems[0],

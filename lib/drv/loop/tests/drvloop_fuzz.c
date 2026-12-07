@@ -8,13 +8,13 @@
 
 enum { OPERATIONS_MAX = 40, DRAIN_TURNS = 32, SPACE_LEFT = 100, LOW_TURNS_MOST = 3, DELIVERY_BUDGET = 128 };
 
-typedef struct {
+typedef struct fuzz_bytes {
     const uint8_t *data;
     size_t size;
     size_t position;
 } fuzz_bytes;
 
-typedef struct {
+typedef struct fuzz_model {
     uint32_t budget[FIXTURE_DRIVERS];
     bool started;
     bool first_holds;
@@ -261,7 +261,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_bytes bytes = {.data = data, .size = size, .position = 0};
     memset(&model, 0, sizeof model);
     for (uint8_t number = 0; number < FIXTURE_DRIVERS; number++) model.budget[number] = DELIVERY_BUDGET;
-    fx_reset();
+    loop_fx_reset();
     model.first_holds = (next_byte(&bytes) & 1u) != 0;
     fake_drivers[0].offer_first = model.first_holds;
     fake_drivers[1].offer_first = true;

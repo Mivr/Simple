@@ -6,14 +6,14 @@ enum { SLOT_SUPPLIER = 0, SLOT_VAT_NO = 1, SLOT_NUMBER = 2, SLOT_PATH = 3, SLOT_
 
 static const int64_t modified_most = 4102444799LL;
 
-typedef struct {
+typedef struct model_file_texts {
     model_text path;
     model_text drive_id;
     bool split;
 } model_file_texts;
 
 static uint32_t model_known(const money_invoices_slice *slice, const uint8_t *checksum) {
-    for (uint32_t invoice = 1; invoice <= model_used(slice); invoice++) {
+    for (uint32_t invoice = 1; invoice <= invoices_model_used(slice); invoice++) {
         if (memcmp(slice->records[invoice - 1].checksum, checksum, 16) == 0) return invoice;
     }
     return 0;
@@ -30,7 +30,7 @@ static uint8_t model_file_problem(const model_run *run, const invoices_submit_fi
     const money_invoices_slice *slice = run->world->invoices;
     if (!texts->split || !model_file_shape(file, texts, run->seconds)) return INVOICES_REJECT_BAD_FIELD;
     if (model_known(slice, file->checksum) != 0) return MODEL_SAME;
-    if (model_used(slice) >= 8192) return INVOICES_REJECT_FULL;
+    if (invoices_model_used(slice) >= 8192) return INVOICES_REJECT_FULL;
     if (model_free(slice) < (uint32_t)file->path_len + file->drive_id_len) return INVOICES_REJECT_TEXTS_FULL;
     return MODEL_VALID;
 }
@@ -40,12 +40,12 @@ static void model_files_answer(model_output *output, const invoices_answered_fil
     model_text none = {.bytes = NULL, .length = 0};
     made.path_len = (uint16_t)(texts->split ? texts->path.length : 0);
     made.drive_id_len = (uint16_t)(texts->split ? texts->drive_id.length : 0);
-    model_put(output, INVOICES_ANSWERED_FILES, &made, sizeof made);
-    model_put_text(output, texts->split ? texts->path : none);
-    model_put_text(output, texts->split ? texts->drive_id : none);
+    invoices_model_put(output, INVOICES_ANSWERED_FILES, &made, sizeof made);
+    invoices_model_put_text(output, texts->split ? texts->path : none);
+    invoices_model_put_text(output, texts->split ? texts->drive_id : none);
 }
 
-typedef struct {
+typedef struct model_topping {
     uint32_t invoice;
     uint32_t room;
 } model_topping;
@@ -61,8 +61,8 @@ static bool model_top_up(const model_run *run, model_topping *topping, uint8_t s
     set.invoice = invoice;
     set.text_bytes = (uint16_t)text.length;
     set.field = slot == SLOT_PATH ? INVOICES_FIELD_PATH : INVOICES_FIELD_DRIVE_ID;
-    model_put(run->output, INVOICES_TEXT_SET, &set, sizeof set);
-    model_put_text(run->output, text);
+    invoices_model_put(run->output, INVOICES_TEXT_SET, &set, sizeof set);
+    invoices_model_put_text(run->output, text);
     return true;
 }
 
@@ -85,16 +85,16 @@ static uint8_t model_top_ups(const model_run *run, uint32_t invoice, const model
 static void model_file_added(const model_run *run, const invoices_submit_file *file, const model_file_texts *texts) {
     invoices_file_added added;
     memset(&added, 0, sizeof added);
-    added.invoice = model_used(run->world->invoices) + 1;
+    added.invoice = invoices_model_used(run->world->invoices) + 1;
     added.size = file->size;
     added.modified_utc = file->modified_utc;
     memcpy(added.checksum, file->checksum, 16);
     added.path_len = file->path_len;
     added.drive_id_len = file->drive_id_len;
     added.mime = file->mime;
-    model_put(run->output, INVOICES_FILE_ADDED, &added, sizeof added);
-    model_put_text(run->output, texts->path);
-    model_put_text(run->output, texts->drive_id);
+    invoices_model_put(run->output, INVOICES_FILE_ADDED, &added, sizeof added);
+    invoices_model_put_text(run->output, texts->path);
+    invoices_model_put_text(run->output, texts->drive_id);
 }
 
 static model_file_texts model_file_split(const bench_record *request, const invoices_submit_file *file) {
@@ -130,7 +130,7 @@ void model_file(const model_run *run) {
     answer.outcome = INVOICES_OUTCOME_DONE;
     answer.result = problem == MODEL_SAME ? INVOICES_RESULT_UNCHANGED : INVOICES_RESULT_DONE;
     if (problem == MODEL_VALID) {
-        answer.invoice = model_used(run->world->invoices) + 1;
+        answer.invoice = invoices_model_used(run->world->invoices) + 1;
         model_file_added(run, &file, &texts);
     } else if (problem == MODEL_SAME) {
         answer.invoice = model_known(run->world->invoices, file.checksum);

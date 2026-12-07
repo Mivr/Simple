@@ -37,7 +37,7 @@ typedef enum {
     EVCAT_LIBRARY
 } evcat_rc;
 
-typedef struct {
+typedef struct evcat_report {
     evcat_rc result;
     uint16_t entry;
     uint16_t field;
@@ -65,7 +65,7 @@ typedef enum {
     EVCAT_LOCK_STALE
 } evcat_lock_rc;
 
-typedef struct {
+typedef struct evcat_lock_report {
     evcat_lock_rc result;
     uint32_t line;
     uint16_t entry;

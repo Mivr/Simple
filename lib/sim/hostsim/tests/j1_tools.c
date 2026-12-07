@@ -13,7 +13,7 @@
 
 enum { ECHO_KEY_SYSTEM = 1, ECHO_KEY_SLOT = 2, ECHO_KEY_TOOL = 3, TOOL_STEP_BYTES = 524288 };
 
-typedef struct {
+typedef struct echo_subject {
     uint16_t system;
     uint16_t slot;
     uint16_t tool;

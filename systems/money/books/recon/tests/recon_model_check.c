@@ -7,7 +7,7 @@ enum { DRAFT_CAP = 1024, MATCH_ID_CAP = 16384, MEMBER_CAP = 40960, SUBJECT_MATCH
 
 static const int64_t AMOUNT_EDGE = 10000000000;
 
-typedef struct {
+typedef struct model_subject_view {
     bool exists;
     bool usable;
     bool bounded;
@@ -198,11 +198,11 @@ static int32_t month_of(const model_view *view, uint32_t match) {
 static bool held_already(const model_view *view, const books_recon_member_added *member) {
     for (uint32_t position = 0; position < view->book->n_members; position++) {
         const model_member *held = &view->book->members[position];
-        if (held->match == member->match && model_same(held, member)) return true;
+        if (held->match == member->match && recon_model_same(held, member)) return true;
     }
     for (uint32_t position = 0; position < view->step->count; position++) {
         const model_member *held = &view->step->members[position];
-        if (held->match == member->match && model_same(held, member)) return true;
+        if (held->match == member->match && recon_model_same(held, member)) return true;
     }
     return false;
 }

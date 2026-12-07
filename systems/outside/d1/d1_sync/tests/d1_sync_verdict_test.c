@@ -10,7 +10,7 @@ enum { LAST_TAG = 9, UPTO_TAG = 77, FAR_DUE = 5000 };
 static d1_sync_sync image;
 
 static const d1_sync_sync *state(void) {
-    return bench_sync();
+    return d1_sync_bench_sync();
 }
 
 static const d1_sync_stream *stream(uint8_t which) {
@@ -35,15 +35,15 @@ static bool page_rows(uint16_t operation, uint16_t page, uint16_t rows, uint16_t
 static bool with_due(uint8_t which, uint32_t seconds) {
     image = *state();
     image.left_s[D1_SYNC_COUNT_DUE + which] = seconds;
-    return bench_preset(&image);
+    return d1_sync_bench_preset(&image);
 }
 
 static void t_a_full_page_asks_for_the_next_page(ctest_t *test) {
     d1_arg_page next;
     uint8_t last[D1_ID_BYTES];
-    CHECK(test, bench_reset() && page_rows(D1_OP_EVENTS, 0, D1_SYNC_EVENTS_PAGE, 2));
+    CHECK(test, d1_sync_bench_reset() && page_rows(D1_OP_EVENTS, 0, D1_SYNC_EVENTS_PAGE, 2));
     memcpy(&next, stream(D1_SYNC_STREAM_EVENTS)->next, sizeof next);
-    bench_id(LAST_TAG, last);
+    d1_sync_bench_id(LAST_TAG, last);
     CHECK_EQ_U64(test, stream(D1_SYNC_STREAM_EVENTS)->going, D1_SYNC_GOING_PAGES);
     CHECK_EQ_U64(test, stream(D1_SYNC_STREAM_EVENTS)->pages, 1);
     CHECK_EQ_U64(test, stream(D1_SYNC_STREAM_EVENTS)->skipped, 2);
@@ -54,7 +54,7 @@ static void t_a_full_page_asks_for_the_next_page(ctest_t *test) {
 }
 
 static void t_a_short_page_completes_the_pull(ctest_t *test) {
-    CHECK(test, bench_reset() && page_rows(D1_OP_SERIES, 0, D1_SYNC_SERIES_PAGE, 1));
+    CHECK(test, d1_sync_bench_reset() && page_rows(D1_OP_SERIES, 0, D1_SYNC_SERIES_PAGE, 1));
     CHECK(test, page_rows(D1_OP_SERIES, 1, 7, 3));
     CHECK_EQ_U64(test, stream(D1_SYNC_STREAM_SERIES)->going, D1_SYNC_GOING_NO);
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_SERIES), D1_SYNC_CALENDAR_PERIOD_S);
@@ -66,7 +66,7 @@ static void t_a_short_page_completes_the_pull(ctest_t *test) {
 
 static bool completes_after(uint16_t operation, uint8_t which, uint16_t limit, uint16_t pages_max) {
     uint16_t page;
-    if (!bench_reset()) return false;
+    if (!d1_sync_bench_reset()) return false;
     for (page = 0; page + 1u < pages_max; page++) {
         if (!page_rows(operation, page, limit, 0) || stream(which)->going == D1_SYNC_GOING_NO) return false;
     }
@@ -83,7 +83,7 @@ static void t_a_pull_stops_at_its_page_limit(ctest_t *test) {
 static void t_an_empty_listing_refused_completes_the_pull(ctest_t *test) {
     d1_arg_page arg = bench_page_arg(0, D1_PAGE_GAPS_OK);
     d1_done_page done = bench_page_done(D1_DONE_EMPTY_REFUSED, 0, 1);
-    CHECK(test, bench_reset() && bench_open_call(D1_OP_EVENTS, &arg) && ended_ok(&done));
+    CHECK(test, d1_sync_bench_reset() && bench_open_call(D1_OP_EVENTS, &arg) && ended_ok(&done));
     CHECK_EQ_U64(test, stream(D1_SYNC_STREAM_EVENTS)->going, D1_SYNC_GOING_NO);
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_EVENTS), D1_SYNC_CALENDAR_PERIOD_S);
     CHECK_EQ_U64(test, state()->streak, 0);
@@ -95,7 +95,7 @@ static void t_no_verdict_is_a_failure(ctest_t *test) {
     d1_done_page done = bench_page_done(D1_DONE_NONE, 0, 1);
     d1_arg_change change_arg = bench_change_arg(BENCH_CHANGE, 0);
     d1_done_change change = bench_change_done(D1_DONE_NONE, BENCH_CHANGE);
-    CHECK(test, bench_reset() && bench_open_call(D1_OP_RESV_ALL, &arg) && ended_ok(&done));
+    CHECK(test, d1_sync_bench_reset() && bench_open_call(D1_OP_RESV_ALL, &arg) && ended_ok(&done));
     CHECK_EQ_U64(test, state()->streak, 1);
     CHECK_EQ_U64(test, state()->left_s[D1_SYNC_COUNT_RETRY], D1_SYNC_RETRY_FIRST_S);
     CHECK_EQ_U64(test, stream(D1_SYNC_STREAM_RESV_ALL)->going, D1_SYNC_GOING_NO);
@@ -113,8 +113,8 @@ static bool changed_rows(int64_t from_ms, uint16_t page, d1_done_changed done) {
 static void t_changed_rows_move_the_cursor_forward_only(ctest_t *test) {
     d1_arg_changed next;
     uint8_t identity[D1_ID_BYTES];
-    CHECK(test, bench_reset() && changed_rows(5000, 0, bench_changed_done(D1_SYNC_RESV_PAGE, 9000, 4)));
-    bench_id(4, identity);
+    CHECK(test, d1_sync_bench_reset() && changed_rows(5000, 0, bench_changed_done(D1_SYNC_RESV_PAGE, 9000, 4)));
+    d1_sync_bench_id(4, identity);
     CHECK_EQ_I64(test, state()->cursor_ms, 9000);
     CHECK(test, memcmp(state()->cursor_id, identity, sizeof identity) == 0);
     memcpy(&next, stream(D1_SYNC_STREAM_RESV_CHANGED)->next, sizeof next);
@@ -126,31 +126,31 @@ static void t_changed_rows_move_the_cursor_forward_only(ctest_t *test) {
     CHECK_EQ_U64(test, stream(D1_SYNC_STREAM_RESV_CHANGED)->going, D1_SYNC_GOING_NO);
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_RESV_CHANGED), D1_SYNC_RESV_PERIOD_S);
     CHECK(test, changed_rows(9000, 0, bench_changed_done(1, 9000, 6)));
-    bench_id(6, identity);
+    d1_sync_bench_id(6, identity);
     CHECK(test, memcmp(state()->cursor_id, identity, sizeof identity) == 0);
     CHECK(test, changed_rows(9000, 0, bench_changed_done(0, 0, 0)));
     CHECK_EQ_I64(test, state()->cursor_ms, 9000);
 }
 
 static void t_a_whole_table_pull_completes_the_reconcile(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, d1_sync_bench_reset());
     image = *state();
     image.stream[D1_SYNC_STREAM_RESV_ALL].skipped = 2;
     image.left_s[D1_SYNC_COUNT_DUE + D1_SYNC_STREAM_RESV_ALL] = FAR_DUE;
     image.left_s[D1_SYNC_COUNT_DUE + D1_SYNC_STREAM_RESV_MISSING] = FAR_DUE;
-    CHECK(test, bench_preset(&image) && changed_rows(0, 0, bench_changed_done(D1_SYNC_RESV_PAGE, 9000, 4)));
+    CHECK(test, d1_sync_bench_preset(&image) && changed_rows(0, 0, bench_changed_done(D1_SYNC_RESV_PAGE, 9000, 4)));
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_RESV_ALL), FAR_DUE);
     CHECK(test, changed_rows(9000, 1, bench_changed_done(2, 9500, 5)));
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_RESV_ALL), D1_SYNC_RECONCILE_PERIOD_S);
     CHECK_EQ_U64(test, stream(D1_SYNC_STREAM_RESV_ALL)->skipped_last, 2);
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_RESV_MISSING), 0);
-    CHECK(test, bench_reset() && with_due(D1_SYNC_STREAM_RESV_ALL, FAR_DUE));
+    CHECK(test, d1_sync_bench_reset() && with_due(D1_SYNC_STREAM_RESV_ALL, FAR_DUE));
     CHECK(test, changed_rows(5000, 0, bench_changed_done(2, 9500, 5)));
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_RESV_ALL), FAR_DUE);
 }
 
 static void t_completing_the_reconcile_makes_the_missing_check_due(ctest_t *test) {
-    CHECK(test, bench_reset() && with_due(D1_SYNC_STREAM_RESV_MISSING, FAR_DUE));
+    CHECK(test, d1_sync_bench_reset() && with_due(D1_SYNC_STREAM_RESV_MISSING, FAR_DUE));
     CHECK(test, page_rows(D1_OP_RESV_ALL, 0, 4, 0));
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_RESV_MISSING), 0);
     CHECK_EQ_U64(test, due(D1_SYNC_STREAM_RESV_ALL), D1_SYNC_RECONCILE_PERIOD_S);
@@ -163,7 +163,7 @@ static bool missing_page(uint8_t from_lowest, uint16_t count) {
     memset(&done, 0, sizeof done);
     arg.from_lowest = from_lowest;
     arg.count = count;
-    bench_id(UPTO_TAG, arg.upto);
+    d1_sync_bench_id(UPTO_TAG, arg.upto);
     done.verdict = D1_DONE_ROWS;
     return bench_open_call(D1_OP_RESV_MISSING, &arg) && ended_ok(&done);
 }
@@ -171,9 +171,9 @@ static bool missing_page(uint8_t from_lowest, uint16_t count) {
 static void t_a_full_missing_range_continues_after_its_last_id(ctest_t *test) {
     d1_arg_missing next;
     uint8_t upto[D1_ID_BYTES];
-    CHECK(test, bench_reset() && missing_page(1, D1_SYNC_MISSING_PAGE));
+    CHECK(test, d1_sync_bench_reset() && missing_page(1, D1_SYNC_MISSING_PAGE));
     memcpy(&next, stream(D1_SYNC_STREAM_RESV_MISSING)->next, sizeof next);
-    bench_id(UPTO_TAG, upto);
+    d1_sync_bench_id(UPTO_TAG, upto);
     CHECK_EQ_U64(test, stream(D1_SYNC_STREAM_RESV_MISSING)->going, D1_SYNC_GOING_PAGES);
     CHECK_EQ_U64(test, next.from_lowest, 0);
     CHECK(test, memcmp(next.after, upto, sizeof upto) == 0);
@@ -198,17 +198,17 @@ static void t_a_settled_check_or_write_clears_the_push(ctest_t *test) {
     static const uint8_t verdicts[] = {D1_DONE_APPLIED, D1_DONE_FAILED};
     for (uint32_t operation = 0; operation < 2; operation++) {
         for (uint32_t verdict = 0; verdict < 2; verdict++) {
-            CHECK(test, bench_reset() && change_answer(operations[operation], 1, verdicts[verdict]));
+            CHECK(test, d1_sync_bench_reset() && change_answer(operations[operation], 1, verdicts[verdict]));
             CHECK(test, push_settled());
         }
     }
 }
 
 static void t_a_check_not_applied_writes_now_or_after_a_wait(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, d1_sync_bench_reset());
     image = *state();
     image.streak = 2;
-    CHECK(test, bench_preset(&image) && change_answer(D1_OP_CHECK, 0, D1_DONE_NOT_APPLIED));
+    CHECK(test, d1_sync_bench_preset(&image) && change_answer(D1_OP_CHECK, 0, D1_DONE_NOT_APPLIED));
     CHECK_EQ_U64(test, state()->push_phase, D1_SYNC_PHASE_PUSH);
     CHECK_EQ_U64(test, state()->left_s[D1_SYNC_COUNT_PUSH], 0);
     CHECK_EQ_U64(test, state()->streak, 2);
@@ -217,7 +217,7 @@ static void t_a_check_not_applied_writes_now_or_after_a_wait(ctest_t *test) {
 }
 
 static void t_an_unsure_write_is_checked_at_once_with_one_more_round(ctest_t *test) {
-    CHECK(test, bench_reset() && change_answer(D1_OP_PUSH, 1, D1_DONE_UNSURE));
+    CHECK(test, d1_sync_bench_reset() && change_answer(D1_OP_PUSH, 1, D1_DONE_UNSURE));
     CHECK_EQ_U64(test, state()->push_phase, D1_SYNC_PHASE_CHECK);
     CHECK_EQ_U64(test, state()->push_rounds, 2);
     CHECK_EQ_U64(test, state()->left_s[D1_SYNC_COUNT_PUSH], 0);

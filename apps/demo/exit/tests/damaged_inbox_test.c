@@ -8,7 +8,7 @@ enum { FILE_COPY_BYTES = 256 * 1024, EXTRA_REQUEST = 250 };
 
 typedef void (*inbox_damage_fn)(evinbox *inbox);
 
-typedef struct {
+typedef struct stop {
     evhost_rc result;
     bool open;
     bool lock_free;

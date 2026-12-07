@@ -3,7 +3,7 @@
 
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 
-typedef struct {
+typedef struct freeze_run {
     const shifts_reader *reader;
     ev_out *out;
     uint32_t free_entries;

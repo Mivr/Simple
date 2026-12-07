@@ -21,7 +21,7 @@ enum {
 
 static const uint32_t micro_scale[MICRO_DIGITS_MAX + 1] = {1000000, 100000, 10000, 1000, 100, 10, 1};
 
-typedef struct {
+typedef struct receipts_decimal {
     bool negative;
     uint64_t whole;
     uint32_t micro;

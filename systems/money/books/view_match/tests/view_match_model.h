@@ -18,7 +18,7 @@
 
 enum { MODEL_TEXT_BYTES = 262144, MODEL_BUDGET = 24000, MODEL_RESERVE = 128, MODEL_EACH = 2 };
 
-typedef struct {
+typedef struct model_state {
     const bankbook_book *book;
     const recon_matches *matches;
     const money_ledger_shared_ledger *ledger;
@@ -29,21 +29,21 @@ typedef struct {
     uint8_t reserved[7];
 } model_state;
 
-typedef struct {
+typedef struct model_reply {
     bool silent;
     bool is_error;
     uint8_t reserved[6];
     core_str_t text;
 } model_reply;
 
-typedef struct {
+typedef struct model_call {
     const books_answered *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t reserved;
 } model_call;
 
-typedef struct {
+typedef struct model_failure {
     uint8_t kind;
     uint8_t reject;
     uint8_t member_kind;
@@ -59,33 +59,33 @@ typedef struct {
     int64_t open;
 } model_failure;
 
-typedef struct {
+typedef struct model_why {
     uint8_t reason;
     uint8_t undocumented;
     int32_t night;
     uint32_t payee;
 } model_why;
 
-model_reply model_answered(const model_state *state, const model_call *call);
+model_reply match_model_answered(const model_state *state, const model_call *call);
 
-void model_reset(void);
-void model_put(const char *literal);
+void match_model_reset(void);
+void match_model_put(const char *literal);
 void model_put_bytes(const void *bytes, size_t length);
-void model_u64(uint64_t value);
-void model_cents(int64_t cents);
-void model_date(int64_t day);
-void model_month(int64_t day);
-void model_money(int64_t cents, uint16_t currency);
+void match_model_u64(uint64_t value);
+void match_model_cents(int64_t cents);
+void match_model_date(int64_t day);
+void match_model_month(int64_t day);
+void match_model_money(int64_t cents, uint16_t currency);
 void model_eur(int64_t cents);
-void model_count(uint64_t count, const char *one, const char *many);
-size_t model_length(void);
-void model_truncate(size_t length);
-const char *model_chars(void);
-int64_t model_add(int64_t first, int64_t second);
-int64_t model_subtract(int64_t first, int64_t second);
+void match_model_count(uint64_t count, const char *one, const char *many);
+size_t match_model_length(void);
+void match_model_truncate(size_t length);
+const char *match_model_chars(void);
+int64_t match_model_add(int64_t first, int64_t second);
+int64_t match_model_subtract(int64_t first, int64_t second);
 int64_t model_magnitude(int64_t value);
 void model_label(const bankbook_book *book, uint32_t account);
-uint16_t model_currency(const bankbook_book *book, uint32_t account);
+uint16_t match_model_currency(const bankbook_book *book, uint32_t account);
 void model_of_label(const bankbook_book *book, uint32_t account);
 
 void model_item(uint8_t kind, uint32_t ref);
@@ -103,10 +103,10 @@ void model_removal_warning(const rules_plan *plan, uint32_t member, uint8_t note
 void model_plan_of(rules_plan *plan, const recon_member *const *members, size_t count);
 size_t model_members(const model_state *state, uint32_t match, const recon_member **members);
 
-void model_refusal(const model_failure *failure);
+void match_model_refusal(const model_failure *failure);
 void model_failure_words(const model_failure *failure);
 void model_failure_of(const model_state *state, const books_answered *answered, model_failure *failure);
-void model_apply(const model_state *state, const model_call *call);
+void match_model_apply(const model_state *state, const model_call *call);
 void model_apply_closed(const books_answered *answered);
 void model_matched(const model_state *state, const model_call *call);
 void model_each(const model_state *state, const books_answered *answered);

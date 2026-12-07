@@ -18,11 +18,11 @@ enum {
     RIG_RUNS = 4096
 };
 
-typedef struct {
+typedef struct rig_lock {
     bool held;
 } rig_lock;
 
-typedef struct {
+typedef struct rig_room {
     evplan_kind kinds[RIG_KINDS];
     evplan_ref refs[RIG_REFS];
     evplan_instance instances[RIG_INSTANCES];
@@ -37,7 +37,7 @@ simfs_t exit_fs;
 simclock_t exit_clock;
 rawfile_guard exit_guard;
 
-typedef struct {
+typedef struct rig_snapshot {
     simfs_t files;
     simclock_t clock;
     simrng_t random;

@@ -4,7 +4,7 @@
 
 typedef void (*model_run)(const model_scene *scene, const unsigned char *payload);
 
-typedef struct {
+typedef struct model_row {
     uint16_t kind;
     uint16_t command;
     model_run run;
@@ -14,7 +14,7 @@ typedef struct {
 static void run_add(const model_scene *scene, const unsigned char *payload) {
     pos_request_add event;
     memcpy(&event, payload, sizeof event);
-    model_add(scene, &event);
+    changes_model_add(scene, &event);
 }
 
 static void run_change(const model_scene *scene, const unsigned char *payload) {

@@ -8,7 +8,7 @@
 
 enum { MODES = 3, CHUNK = 6, KINDS_OF_RECORD = 8, BAD_VERSION = 6, AMOUNT_DIVISOR = 16, WHEN_STEP = 100000, HUGE_WHEN = 0x80 };
 
-typedef struct {
+typedef struct build_state {
     uint32_t corr;
     bool out_of_range;
     bool resealed;
@@ -52,7 +52,7 @@ static void add_record(build_state *state, const uint8_t *chunk) {
         state->out_of_range = true;
     }
     if (type == CONVERT_OLD_CALLED) {
-        state->corr = (uint32_t)kit_log_called(chunk[5], old.note.when / WHEN_STEP);
+        state->corr = (uint32_t)convert_frame_kit_log_called(chunk[5], old.note.when / WHEN_STEP);
         return;
     }
     kit_log_old(&old);
@@ -126,7 +126,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static convert_config config;
     uint64_t steps;
     convert_rc result;
-    if (size == 0 || !kit_reset()) return 0;
+    if (size == 0 || !convert_frame_kit_reset()) return 0;
     memset(&built, 0, sizeof built);
     kit_map.figures = (data[0] & 4u) != 0;
     if (data[0] % MODES == 0) raw_log(data + 1, size - 1u, false);
@@ -136,7 +136,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     stored_size = kit_log_size();
     memcpy(stored, kit_log_image(), (size_t)stored_size);
     steps = simfs_steps(&kit_old_fs);
-    config = kit_config();
+    config = convert_frame_kit_config();
     result = kit_convert_with(&config, &report);
     check_old_unchanged(steps);
     check_outcome(result, &report);

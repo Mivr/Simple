@@ -148,7 +148,7 @@ static void t_a_draft_event_of_the_series_does_not_follow_the_set(ctest_t *test)
 static void t_an_event_after_the_year_does_not_follow_the_set(ctest_t *test) {
     staff_answered_shifts set = set_of(STAFF_OUTCOME_UNCHANGED, VB_VELVET);
     vb_event_spec late = {VB_SUN, "2028-01-06", 18, 0, 240, "Far Sunday", VB_VELVET, 0};
-    CHECK(test, vb_scene() && vb_event(&late) && vb_publish());
+    CHECK(test, vb_scene() && view_shifts_vb_event(&late) && vb_publish());
     CHECK(test, vb_contains(&set, "\n2 planned events of this series follow it.\n"));
 }
 

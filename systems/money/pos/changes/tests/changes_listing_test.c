@@ -4,7 +4,7 @@
 #include "systems/money/pos/changes/tests/changes_bench.h"
 
 static void check_bad_put(ctest_t *test, const pos_put_category *put) {
-    CHECK_EQ_U64(test, bench_put_category(put), 1);
+    CHECK_EQ_U64(test, changes_bench_put_category(put), 1);
     CHECK_EQ_U64(test, bench_kind(0), POS_REJECTED);
     CHECK_EQ_U64(test, bench_reason(0), POS_REJECT_BAD_COMMAND);
     CHECK_EQ_U64(test, bench_rejected(0).other, put->group);
@@ -25,7 +25,7 @@ static void t_category_put_rejects_bad_commands(ctest_t *test) {
     put.stand = 0;
     put.flags = POS_CATEGORY_FLAG_LISTED;
     check_bad_put(test, &put);
-    bench_copy(put.stand_name, sizeof put.stand_name, "Бар");
+    changes_bench_copy(put.stand_name, sizeof put.stand_name, "Бар");
     put.flags = 0;
     check_bad_put(test, &put);
     put.stand = BENCH_STAND;
@@ -46,7 +46,7 @@ static void t_category_put_with_a_reserved_byte_is_bad_command(ctest_t *test) {
 static void t_put_of_an_unknown_group_is_refused_after_its_gone_facts(ctest_t *test) {
     pos_put_category put = bench_listing(8, BENCH_COCKTAILS, 3);
     CHECK(test, bench_open_menu());
-    CHECK_EQ_U64(test, bench_put_category(&put), 2);
+    CHECK_EQ_U64(test, changes_bench_put_category(&put), 2);
     CHECK_EQ_U64(test, bench_group_of(0), BENCH_HOT);
     CHECK_EQ_U64(test, bench_reason(1), POS_REJECT_UNKNOWN_GROUP);
     CHECK_EQ_U64(test, bench_rejected(1).other, 8);
@@ -62,16 +62,16 @@ static void t_category_put_lists_once_and_then_yields_nothing(ctest_t *test) {
     CHECK(test, bench_category(BENCH_SOFT)->order_known);
     CHECK_EQ_U64(test, bench_list_count(), 0);
     put.order = -2;
-    CHECK_EQ_U64(test, bench_put_category(&put), 1);
+    CHECK_EQ_U64(test, changes_bench_put_category(&put), 1);
     CHECK_EQ_I64(test, bench_listing_fact(0)->order, -2);
     put.stand = BENCH_STAND;
     put.flags = (uint8_t)flags;
-    bench_copy(put.stand_name, sizeof put.stand_name, "Бар 1");
-    CHECK_EQ_U64(test, bench_put_category(&put), 1);
+    changes_bench_copy(put.stand_name, sizeof put.stand_name, "Бар 1");
+    CHECK_EQ_U64(test, changes_bench_put_category(&put), 1);
     CHECK_EQ_U64(test, bench_listing_fact(0)->flags, flags);
-    CHECK_EQ_U64(test, bench_put_category(&put), 0);
+    CHECK_EQ_U64(test, changes_bench_put_category(&put), 0);
     put.stand_name[0] = 'b';
-    CHECK_EQ_U64(test, bench_put_category(&put), 1);
+    CHECK_EQ_U64(test, changes_bench_put_category(&put), 1);
 }
 
 static void name_groups(uint32_t first, uint32_t last) {
@@ -80,30 +80,30 @@ static void name_groups(uint32_t first, uint32_t last) {
 
 static void t_a_gap_in_the_list_marks_at_most_six_categories_gone(ctest_t *test) {
     pos_put_category put = bench_listing(10, 1, 0);
-    CHECK(test, bench_open());
+    CHECK(test, changes_bench_open());
     name_groups(1, 10);
-    CHECK_EQ_U64(test, bench_put_category(&put), 7);
+    CHECK_EQ_U64(test, changes_bench_put_category(&put), 7);
     for (unsigned index = 0; index < 6; index++) CHECK_EQ_U64(test, bench_group_of(index), 2 + index);
     CHECK_EQ_U64(test, bench_kind(6), POS_CATEGORY_SET);
     CHECK_EQ_U64(test, bench_category(7)->flags, POS_CATEGORY_FLAG_GONE);
     CHECK_EQ_U64(test, bench_category(8)->flags, 0);
-    CHECK_EQ_U64(test, bench_put_category(&put), 2);
+    CHECK_EQ_U64(test, changes_bench_put_category(&put), 2);
     CHECK_EQ_U64(test, bench_group_of(1), 9);
 }
 
 static void t_a_previous_id_at_or_above_the_put_marks_nothing(ctest_t *test) {
     pos_put_category put = bench_listing(3, 9, 0);
-    CHECK(test, bench_open());
+    CHECK(test, changes_bench_open());
     name_groups(1, 10);
-    CHECK_EQ_U64(test, bench_put_category(&put), 1);
+    CHECK_EQ_U64(test, changes_bench_put_category(&put), 1);
     CHECK_EQ_U64(test, bench_kind(0), POS_CATEGORY_SET);
     put = bench_listing(4, 4, 0);
-    CHECK_EQ_U64(test, bench_put_category(&put), 1);
+    CHECK_EQ_U64(test, changes_bench_put_category(&put), 1);
     CHECK_EQ_U64(test, bench_kind(0), POS_CATEGORY_SET);
 }
 
 static void t_complete_marks_at_most_eight_above_the_last_never_a_local(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, changes_bench_open());
     name_groups(1, 10);
     (void)bench_category_add("Ядки");
     CHECK_EQ_U64(test, bench_complete(1, 0), 0);
@@ -132,7 +132,7 @@ static void t_a_waiting_update_fails_when_the_list_shows_extras(ctest_t *test) {
     CHECK(test, bench_list_menu());
     CHECK_EQ_U64(test, bench_category_change(&rename), 1);
     put.flags = POS_CATEGORY_FLAG_EXTRAS;
-    CHECK_EQ_U64(test, bench_put_category(&put), 2);
+    CHECK_EQ_U64(test, changes_bench_put_category(&put), 2);
     CHECK_EQ_U64(test, bench_kind(0), POS_CATEGORY_SET);
     CHECK_EQ_U64(test, bench_failed_fact(1)->change, 1);
     CHECK_EQ_STR(test, bench_failed_fact(1)->reason, "it now has POS settings a change from here would erase");
@@ -142,13 +142,13 @@ static void t_a_waiting_update_fails_when_the_list_shows_extras(ctest_t *test) {
 
 static unsigned put_cut_name(uint32_t group, const char *name) {
     pos_group put = {.group = group, .flags = POS_FLAG_NAME_CUT};
-    bench_copy(put.name, sizeof put.name, name);
+    changes_bench_copy(put.name, sizeof put.name, name);
     return bench_step(POS_PUT_CATEGORY_NAME, &put, sizeof put) == EVTEST_OK ? bench_facts() : UINT32_MAX;
 }
 
 static unsigned relist(uint32_t group, uint32_t prev_group, int32_t order) {
     pos_put_category put = bench_listing(group, prev_group, order);
-    return bench_put_category(&put);
+    return changes_bench_put_category(&put);
 }
 
 static void t_a_waiting_update_fails_on_a_cut_name_without_a_rename(ctest_t *test) {

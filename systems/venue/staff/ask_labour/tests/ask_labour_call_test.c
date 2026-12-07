@@ -27,34 +27,34 @@ static bench_scene_state scene_of(const char *arguments) {
 }
 
 static void t_missing_state_scratch_or_tail_answers_the_failure(ctest_t *test) {
-    call_request call = bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
+    call_request call = labour_bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
     bench_scene_state scene = scene_of(no_arguments);
     book.without_state = true;
-    bench_direct(&scene, &call, &book);
+    labour_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
     book.without_state = false;
     scene.scratch_bytes = 0;
-    bench_direct(&scene, &call, &book);
+    labour_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
     scene.scratch_bytes = sizeof(ask_labour_scratch) - 1u;
-    bench_direct(&scene, &call, &book);
+    labour_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
     scene = scene_of(no_arguments);
     scene.tail_bytes = 1;
-    bench_direct(&scene, &call, &book);
+    labour_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
     call.args_bytes = 1;
     scene = scene_of(no_arguments);
-    bench_direct(&scene, &call, &book);
+    labour_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
 }
 
 static void t_with_state_and_scratch_the_direct_call_reads(ctest_t *test) {
-    call_request call = bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
+    call_request call = labour_bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
     bench_scene_state scene = scene_of(no_arguments);
     staff_answered_records answered;
     book.without_state = false;
-    bench_direct(&scene, &call, &book);
+    labour_bench_direct(&scene, &call, &book);
     CHECK_EQ_U64(test, book.commits, 1);
     CHECK_EQ_U64(test, book.reserved_kind, STAFF_ANSWERED_RECORDS);
     CHECK_EQ_U64(test, book.reserved_bytes, sizeof answered);
@@ -66,7 +66,7 @@ static bool direct_month_required(const bench_scene_state *scene, const call_req
     static const char required[] = "month: required.";
     staff_answered_report answered;
     book.without_state = false;
-    bench_direct(scene, call, &book);
+    labour_bench_direct(scene, call, &book);
     if (book.commits != 1u || book.reserved_kind != STAFF_ANSWERED_REPORT) return false;
     if (book.reserved_bytes != sizeof answered + strlen(required)) return false;
     memcpy(&answered, book.bytes, sizeof answered);
@@ -75,7 +75,7 @@ static bool direct_month_required(const bench_scene_state *scene, const call_req
 }
 
 static void t_a_step_time_outside_the_calendar_needs_a_month(ctest_t *test) {
-    call_request call = bench_call(STAFF_TOOL_GET_LABOUR_REPORT, 2);
+    call_request call = labour_bench_call(STAFF_TOOL_GET_LABOUR_REPORT, 2);
     bench_scene_state scene = scene_of(no_arguments);
     staff_answered_report answered;
     scene.time_us = INT64_MIN;
@@ -84,25 +84,25 @@ static void t_a_step_time_outside_the_calendar_needs_a_month(ctest_t *test) {
     CHECK(test, direct_month_required(&scene, &call));
     scene.time_us = 0;
     CHECK(test, direct_month_required(&scene, &call));
-    scene.time_us = bench_at("2026-11-30", 23, 0) * 1000000;
-    bench_direct(&scene, &call, &book);
+    scene.time_us = ask_labour_bench_at("2026-11-30", 23, 0) * 1000000;
+    labour_bench_direct(&scene, &call, &book);
     memcpy(&answered, book.bytes, sizeof answered);
-    CHECK_EQ_I64(test, answered.from_day, bench_day("2026-11-01"));
-    CHECK_EQ_I64(test, answered.to_day, bench_day("2026-11-30"));
+    CHECK_EQ_I64(test, answered.from_day, ask_labour_bench_day("2026-11-01"));
+    CHECK_EQ_I64(test, answered.to_day, ask_labour_bench_day("2026-11-30"));
 }
 
 static bool dropped_directly(const call_request *call) {
     bench_scene_state scene = scene_of(no_arguments);
     book.without_state = false;
-    bench_direct(&scene, call, &book);
+    labour_bench_direct(&scene, call, &book);
     return book.reserves == 0u;
 }
 
 static void t_a_ticket_outside_its_ranges_is_dropped(ctest_t *test) {
-    call_request call = bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
+    call_request call = labour_bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
     call.ticket.tool = CALL_TOOL_MAX + 1u;
     CHECK(test, dropped_directly(&call));
-    call = bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
+    call = labour_bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
     call.ticket.caller = 0;
     CHECK(test, dropped_directly(&call));
     call.ticket.caller = CALL_CALLER_LOGGED + 1u;
@@ -114,37 +114,37 @@ static void t_a_ticket_outside_its_ranges_is_dropped(ctest_t *test) {
 }
 
 static void t_an_address_outside_its_ranges_is_dropped(ctest_t *test) {
-    call_request call = bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
+    call_request call = labour_bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
     call.address.system = 0;
     CHECK(test, dropped_directly(&call));
     call.address.system = CALL_SYSTEM_MAX + 1u;
     CHECK(test, dropped_directly(&call));
-    call = bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
+    call = labour_bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
     call.address.slot = CALL_SLOT_MAX + 1u;
     CHECK(test, dropped_directly(&call));
     call.address.slot = 0;
     CHECK(test, dropped_directly(&call));
-    call = bench_call(STAFF_TOOL_LIST_CONTRACTS, CALL_ARGS_MAX + 1u);
+    call = labour_bench_call(STAFF_TOOL_LIST_CONTRACTS, CALL_ARGS_MAX + 1u);
     CHECK(test, dropped_directly(&call));
 }
 
 static void t_the_shift_tools_and_tools_past_the_labour_tools_are_silent(ctest_t *test) {
     CHECK(test, bench_world("2026-12-01", 10));
-    for (uint16_t tool = 0; tool < ASK_LABOUR_FIRST; tool++) CHECK(test, bench_silent(tool, no_arguments));
+    for (uint16_t tool = 0; tool < ASK_LABOUR_FIRST; tool++) CHECK(test, labour_bench_silent(tool, no_arguments));
     for (uint16_t tool = ASK_LABOUR_FIRST + ASK_LABOUR_TOOLS; tool <= CALL_TOOL_MAX; tool++) {
-        CHECK(test, bench_silent(tool, no_arguments));
+        CHECK(test, labour_bench_silent(tool, no_arguments));
     }
 }
 
 static void t_a_stored_call_is_answered_with_its_prefix(ctest_t *test) {
-    call_request call = bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
+    call_request call = labour_bench_call(STAFF_TOOL_LIST_CONTRACTS, 2);
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
     uint16_t kind = 0;
     CHECK(test, bench_world("2026-12-01", 10));
-    CHECK_EQ_I64(test, bench_send(&call, no_arguments, 2, true), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
-    CHECK(test, bench_output(0, &kind, &payload, &bytes));
+    CHECK_EQ_I64(test, labour_bench_send(&call, no_arguments, 2, true), EVTEST_OK);
+    CHECK_EQ_U64(test, labour_bench_outputs(), 1);
+    CHECK(test, labour_bench_output(0, &kind, &payload, &bytes));
     CHECK(test, payload != NULL && bytes >= sizeof call && memcmp(payload, &call, sizeof call) == 0);
 }
 
@@ -166,9 +166,9 @@ static void t_every_tool_answers_with_one_record(ctest_t *test) {
     uint16_t kind = 0;
     CHECK(test, bench_world("2026-12-01", 10));
     for (uint16_t index = 0; index < ASK_LABOUR_TOOLS; index++) {
-        CHECK_EQ_I64(test, bench_ask((uint16_t)(ASK_LABOUR_FIRST + index), one_of_each[index]), EVTEST_OK);
-        CHECK_EQ_U64(test, bench_outputs(), 1);
-        CHECK(test, bench_output(0, &kind, &payload, &bytes));
+        CHECK_EQ_I64(test, labour_bench_ask((uint16_t)(ASK_LABOUR_FIRST + index), one_of_each[index]), EVTEST_OK);
+        CHECK_EQ_U64(test, labour_bench_outputs(), 1);
+        CHECK(test, labour_bench_output(0, &kind, &payload, &bytes));
         CHECK_EQ_U64(test, kind, kinds[index]);
     }
 }

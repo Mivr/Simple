@@ -13,7 +13,7 @@ enum { CWB_ANA = 1, CWB_BORIS = 2, CWB_VERA = 3, CWB_NAMELESS = 4 };
 
 enum { CWB_TEXT_MAX = 8192, CWB_DIRECT_BYTES = 16384, CWB_NO_TIME = INT32_MIN };
 
-typedef struct {
+typedef struct cwb_entry {
     const char *date;
     uint8_t direction;
     uint8_t kind;
@@ -29,13 +29,13 @@ typedef struct {
     const char *note;
 } cwb_entry;
 
-typedef struct {
+typedef struct cwb_receipt {
     uint8_t kind;
     int32_t cash_cents;
     int32_t card_cents;
 } cwb_receipt;
 
-typedef struct {
+typedef struct cwb_direct_spec {
     const money_answered_cash_write *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
@@ -46,7 +46,7 @@ typedef struct {
     const money_venue_venue *venue;
 } cwb_direct_spec;
 
-typedef struct {
+typedef struct cwb_direct_run {
     unsigned char bytes[CWB_DIRECT_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;

@@ -15,7 +15,7 @@
 #define TLS_OBJ_MAGIC 0x544c5331u
 
 /* The arena handed in by the caller: a chain of blocks, each led by a 16-byte header. */
-typedef struct {
+typedef struct tls_heap_t {
     unsigned char *base; /* 16-byte aligned */
     size_t size;         /* a multiple of 16 */
     size_t used;         /* bytes in allocated blocks, headers included */
@@ -24,7 +24,7 @@ typedef struct {
 } tls_heap_t;
 
 /* The object that lives inside tls_stream_t. A zeroed object (magic 0) is "unusable". */
-typedef struct {
+typedef struct tls_obj_t {
     uint32_t magic;
     bool open;        /* connected: the handshake completed and teardown() has not run */
     bool tconn;       /* the transport is connected and must be closed once */

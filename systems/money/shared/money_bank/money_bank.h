@@ -36,7 +36,7 @@ typedef enum {
 
 typedef enum { MONEY_BANK_LIST_ALL = 0, MONEY_BANK_LIST_COUNTED_TILL = 1 } money_bank_sale_which;
 
-typedef struct {
+typedef struct money_bank_night {
     int32_t night;
     uint32_t sales;
     uint32_t other_sales;
@@ -50,7 +50,7 @@ typedef struct {
     int64_t not_counted_cents;
 } money_bank_night;
 
-typedef struct {
+typedef struct money_bank_request {
     uint32_t request;
     uint32_t requested_by;
     int64_t requested_utc;
@@ -70,7 +70,7 @@ typedef struct {
     uint32_t reserved;
 } money_bank_request;
 
-typedef struct {
+typedef struct money_bank_bank {
     money_bank_night night[MONEY_BANK_NIGHTS_CAP];
     bank_cardpay_sale kept[MONEY_BANK_KEPT_CAP];
     money_bank_request request[MONEY_BANK_REQUESTS_CAP];
@@ -89,22 +89,22 @@ typedef struct {
     uint32_t reserved;
 } money_bank_bank;
 
-typedef struct {
+typedef struct money_bank_state {
     money_bank_bank bank;
 } money_bank_state;
 
-typedef struct {
+typedef struct money_bank_span {
     int32_t from_night;
     int32_t to_night;
 } money_bank_span;
 
-typedef struct {
+typedef struct money_bank_sale_list {
     const bank_cardpay_sale **out;
     size_t cap;
     size_t found;
 } money_bank_sale_list;
 
-typedef struct {
+typedef struct money_bank_request_page {
     uint8_t status;
     size_t skip;
     const money_bank_request **out;

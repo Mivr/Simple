@@ -8,33 +8,33 @@ enum { MINUTE_S = 60, EVENT_MARK = 0xE7, BRAND = 1 };
 static venue_calendar_calendar calendar_image;
 static venue_people_people people_image;
 
-venue_calendar_calendar *bench_calendar_image(void) {
+venue_calendar_calendar *labour_bench_calendar_image(void) {
     return &calendar_image;
 }
 
-venue_people_people *bench_people_image(void) {
+venue_people_people *labour_bench_people_image(void) {
     return &people_image;
 }
 
-int32_t bench_day(const char *text) {
+int32_t ask_labour_bench_day(const char *text) {
     int32_t day = 0;
     if (!eutime_day_from_text(core_str_from_cstr(text), &day)) return 0;
     return day;
 }
 
-int32_t bench_month(const char *text) {
+int32_t ask_labour_bench_month(const char *text) {
     int32_t month_first = 0;
     if (!eutime_month_from_text(core_str_from_cstr(text), &month_first)) return 0;
     return month_first;
 }
 
-int64_t bench_at(const char *date, int hour, int minute) {
-    return eutime_local_to_utc(bench_day(date), hour * BENCH_HOUR + minute * MINUTE_S, CONTRACTS_UTC_OFFSET_S);
+int64_t ask_labour_bench_at(const char *date, int32_t hour, int32_t minute) {
+    return eutime_local_to_utc(ask_labour_bench_day(date), hour * BENCH_HOUR + minute * MINUTE_S, CONTRACTS_UTC_OFFSET_S);
 }
 
-bool bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
-    evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = bench_now_us(), .stored = true};
-    return evtest_kit_fold(bench_kit(), &event) == EVTEST_OK;
+bool labour_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+    evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = ask_labour_bench_now_us(), .stored = true};
+    return evtest_kit_fold(labour_bench_kit(), &event) == EVTEST_OK;
 }
 
 bool bench_person(uint32_t number, const char *name, const char *email) {
@@ -48,18 +48,18 @@ bool bench_person(uint32_t number, const char *name, const char *email) {
     person->active = 1;
     memcpy(person->name, name, strlen(name));
     memcpy(person->email, email, strlen(email));
-    return evtest_kit_preset(bench_kit(), "venue.people", &people_image, sizeof people_image) == EVTEST_OK;
+    return evtest_kit_preset(labour_bench_kit(), "venue.people", &people_image, sizeof people_image) == EVTEST_OK;
 }
 
-bool bench_position(uint8_t number, const char *name) {
+bool labour_bench_position(uint8_t number, const char *name) {
     staff_position position = {.position = number, .pay_cents = 5000};
     if (strlen(name) > sizeof position.name) return false;
     memcpy(position.name, name, strlen(name));
-    return bench_fold(STAFF_SHIFTS_POSITION_SET, &position, sizeof position);
+    return labour_bench_fold(STAFF_SHIFTS_POSITION_SET, &position, sizeof position);
 }
 
 staff_contract bench_contract_of(uint32_t person, uint8_t kind, const char *start, uint16_t daily_minutes) {
-    staff_contract contract = {.kind = kind, .person = person, .start_day = bench_day(start),
+    staff_contract contract = {.kind = kind, .person = person, .start_day = ask_labour_bench_day(start),
                                .daily_minutes = daily_minutes};
     return contract;
 }
@@ -70,14 +70,14 @@ staff_contract bench_employed(uint32_t person, const char *start, const char *pe
     contract.medical_day = contract.start_day;
     contract.break_minutes = BENCH_BREAK;
     contract.reference_months = 1;
-    contract.period_start_day = bench_month(period_month);
+    contract.period_start_day = ask_labour_bench_month(period_month);
     return contract;
 }
 
-bool bench_contract(const staff_contract *contract) {
+bool ask_labour_bench_contract(const staff_contract *contract) {
     staff_contract fact = *contract;
     if (fact.contract == 0u) fact.contract = (uint16_t)(bench_book_state()->n_contracts + 1u);
-    return bench_fold(STAFF_CONTRACTS_CONTRACT_SET, &fact, sizeof fact) &&
+    return labour_bench_fold(STAFF_CONTRACTS_CONTRACT_SET, &fact, sizeof fact) &&
            bench_book_state()->n_contracts >= fact.contract;
 }
 
@@ -118,7 +118,7 @@ static bool place_event(unsigned number, int64_t start, int64_t end) {
 }
 
 static uint8_t next_slot(const uint8_t identity[STAFF_ID_BYTES], uint8_t position) {
-    const shifts_roster *roster = bench_reader().roster;
+    const shifts_roster *roster = ask_labour_bench_reader().roster;
     uint8_t taken = 0;
     for (uint32_t index = 0; index < SHIFTS_EVENTS_CAP; index++) {
         const shifts_entry *entry = &roster->event[index];
@@ -135,15 +135,15 @@ static bool fold_row(const bench_shift_spec *spec) {
                            .flags = STAFF_ROW_ADDED | STAFF_ROW_TIMES_FIXED, .pay_cents = STAFF_PAY_NONE};
     event_id(row.event, spec->event);
     row.slot = next_slot(row.event, spec->position);
-    return bench_fold(STAFF_SHIFTS_ROW_SET, &row, sizeof row);
+    return labour_bench_fold(STAFF_SHIFTS_ROW_SET, &row, sizeof row);
 }
 
 bool bench_shifts(const bench_shift_spec *specs, unsigned count) {
     for (unsigned index = 0; index < count; index++) {
-        int64_t start = bench_at(specs[index].night, specs[index].hour, 0);
+        int64_t start = ask_labour_bench_at(specs[index].night, specs[index].hour, 0);
         if (!place_event(specs[index].event, start, start + (int64_t)specs[index].minutes * MINUTE_S)) return false;
     }
-    if (evtest_kit_preset(bench_kit(), "venue.calendar", &calendar_image, sizeof calendar_image) != EVTEST_OK) {
+    if (evtest_kit_preset(labour_bench_kit(), "venue.calendar", &calendar_image, sizeof calendar_image) != EVTEST_OK) {
         return false;
     }
     for (unsigned index = 0; index < count; index++) {
@@ -152,15 +152,15 @@ bool bench_shifts(const bench_shift_spec *specs, unsigned count) {
     return true;
 }
 
-bool bench_shift(const bench_shift_spec *spec) {
+bool ask_labour_bench_shift(const bench_shift_spec *spec) {
     return bench_shifts(spec, 1);
 }
 
 bool bench_world(const char *date, int hour) {
-    if (!bench_open()) return false;
-    bench_set_now(date, hour);
-    if (!bench_position(BENCH_BAR, "Bar") || !bench_position(BENCH_DOOR, "Door") ||
-        !bench_position(BENCH_BOOTH, "Booth")) {
+    if (!labour_bench_open()) return false;
+    ask_labour_bench_set_now(date, hour);
+    if (!labour_bench_position(BENCH_BAR, "Bar") || !labour_bench_position(BENCH_DOOR, "Door") ||
+        !labour_bench_position(BENCH_BOOTH, "Booth")) {
         return false;
     }
     return bench_person(BENCH_ANA, "Ana Petrova", "ana@example.test") &&
@@ -168,8 +168,8 @@ bool bench_world(const char *date, int hour) {
            bench_person(BENCH_CAI, "Cai Sample", "cai@example.test");
 }
 
-staff_schedule_row bench_row(unsigned event, const char *night, int hour, int minutes) {
-    staff_schedule_row row = {.start_utc = bench_at(night, hour, 0), .position = BENCH_BAR, .slot = 1,
+staff_schedule_row labour_bench_row(uint32_t event, const char *night, int32_t hour, int32_t minutes) {
+    staff_schedule_row row = {.start_utc = ask_labour_bench_at(night, hour, 0), .position = BENCH_BAR, .slot = 1,
                               .event_first = (uint32_t)EVENT_MARK | ((uint32_t)(event & 0xFFFFu) << 8)};
     row.end_utc = row.start_utc + (int64_t)minutes * MINUTE_S;
     return row;
@@ -180,7 +180,7 @@ static uint64_t mix(uint64_t hash, uint64_t value, int bytes) {
     return hash;
 }
 
-uint64_t bench_hash(const staff_schedule_row *rows, uint16_t count) {
+uint64_t ask_labour_bench_hash(const staff_schedule_row *rows, uint16_t count) {
     uint64_t hash = 14695981039346656037u;
     for (uint16_t index = 0; index < count; index++) {
         hash = mix(hash, (uint64_t)rows[index].start_utc, 8);

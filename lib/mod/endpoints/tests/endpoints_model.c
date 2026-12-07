@@ -7,7 +7,7 @@
 endpoints_model model_table;
 char model_pool[MODEL_POOL_BYTES];
 
-typedef struct {
+typedef struct model_case {
     const bench_record *record;
     declare_view view;
     model_row *target;
@@ -15,7 +15,7 @@ typedef struct {
     bool fresh;
 } model_case;
 
-void model_reset(call_address own) {
+void endpoints_model_reset(call_address own) {
     memset(&model_table, 0, sizeof model_table);
     model_table.own = own;
 }
@@ -26,7 +26,7 @@ uint16_t model_cap(uint8_t row_kind) {
     return row_kind < 6 ? caps[row_kind] : 0;
 }
 
-uint8_t model_count(uint8_t row_kind) {
+uint8_t endpoints_model_count(uint8_t row_kind) {
     static const uint8_t counts[6] = {0, 4, 3, 4, 5, 0};
     return row_kind < 6 ? counts[row_kind] : 0;
 }
@@ -44,7 +44,7 @@ core_str_t model_text_of(model_text text) {
     return (core_str_t){text.bytes == 0 ? NULL : model_pool + text.offset, text.bytes};
 }
 
-uint32_t model_run(const model_row *row) {
+uint32_t endpoints_model_run(const model_row *row) {
     uint32_t total = 0;
     for (int index = 0; index < MODEL_TEXTS; index++) total += row->texts[index].bytes;
     return total;
@@ -52,7 +52,7 @@ uint32_t model_run(const model_row *row) {
 
 uint32_t model_list_share(uint8_t row_kind, const model_row *row) {
     if (row_kind == DECLARE_TOOL) return row->texts[3].bytes;
-    return row_kind == DECLARE_FAMILY || row_kind == DECLARE_ACTION ? model_run(row) : 0;
+    return row_kind == DECLARE_FAMILY || row_kind == DECLARE_ACTION ? endpoints_model_run(row) : 0;
 }
 
 static uint64_t model_sum(bool list_only) {
@@ -60,7 +60,7 @@ static uint64_t model_sum(bool list_only) {
     for (uint8_t row_kind = DECLARE_TOOL; row_kind <= DECLARE_SERVER; row_kind++) {
         for (uint16_t slot = 0; slot < model_cap(row_kind); slot++) {
             const model_row *row = model_slot(row_kind, slot);
-            if (row->accepted) total += list_only ? model_list_share(row_kind, row) : model_run(row);
+            if (row->accepted) total += list_only ? model_list_share(row_kind, row) : endpoints_model_run(row);
         }
     }
     return total;
@@ -146,7 +146,7 @@ static uint32_t view_run(const model_case *current, bool list_only) {
     uint32_t total = 0;
     if (current->retired || (row_kind == DECLARE_SERVER && list_only)) return 0;
     if (row_kind == DECLARE_TOOL && list_only) return (uint32_t)current->view.texts[3].len;
-    for (int index = 0; index < model_count(row_kind); index++) total += (uint32_t)current->view.texts[index].len;
+    for (int index = 0; index < endpoints_model_count(row_kind); index++) total += (uint32_t)current->view.texts[index].len;
     return total;
 }
 
@@ -157,7 +157,7 @@ static bool room_left(const model_case *current) {
     if (current->target == NULL) return false;
     if (row_kind == DECLARE_ENDPOINT) return true;
     if (current->target->accepted) {
-        text_after -= model_run(current->target);
+        text_after -= endpoints_model_run(current->target);
         list_after -= model_list_share(row_kind, current->target);
     }
     return text_after <= ENDPOINTS_TEXT_MAX && list_after <= ENDPOINTS_LIST_MAX;
@@ -176,7 +176,7 @@ static bool pool_put(model_text *text, core_str_t value) {
 static void store(model_case *current) {
     model_row *row = current->target;
     const declare_row *head = &current->record->row;
-    uint8_t count = head->row_kind == DECLARE_ENDPOINT ? 1 : model_count(head->row_kind);
+    uint8_t count = head->row_kind == DECLARE_ENDPOINT ? 1 : endpoints_model_count(head->row_kind);
     memset(row->texts, 0, sizeof row->texts);
     for (int index = 0; index < count && !current->retired; index++) (void)pool_put(&row->texts[index], current->view.texts[index]);
     row->stamp = ++model_table.stamp;

@@ -16,13 +16,13 @@ typedef enum {
     CALLER_ADMIT_SERVICE
 } caller_admit_kind;
 
-typedef struct {
+typedef struct caller_parts {
     core_str_t kid;
     core_str_t email;
     core_str_t claim;
 } caller_parts;
 
-typedef struct {
+typedef struct caller_admission {
     uint8_t kind;
     uint8_t reader;
     uint8_t reserved[6];

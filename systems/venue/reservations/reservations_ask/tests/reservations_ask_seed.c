@@ -90,7 +90,7 @@ evtest_rc ask_bench_booking(unsigned resv, unsigned event, uint32_t change) {
 }
 
 bool ask_bench_standard(void) {
-    if (!ask_bench_open()) return false;
+    if (!reserve_ask_bench_open()) return false;
     ask_bench_event(ASK_BENCH_WINTER, ASK_BENCH_OPENING, ASK_BENCH_OPENING + 6 * ASK_BENCH_HOUR);
     ask_bench_event(ASK_BENCH_AFTER, ASK_BENCH_LATE, ASK_BENCH_LATE + 2 * ASK_BENCH_HOUR);
     ask_bench_event(ASK_BENCH_GONE, ASK_BENCH_PAST, ASK_BENCH_PAST + 4 * ASK_BENCH_HOUR);

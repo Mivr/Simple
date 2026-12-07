@@ -17,20 +17,20 @@ static bool model_near(int32_t day, int32_t booked) {
 }
 
 static void model_line_fit(model_run *run, const model_pick *const *picks) {
-    bool has_value = model_given(picks[LINE_VALUE]), has_night = model_given(picks[LINE_NIGHT]);
+    bool has_value = ask_lines_model_given(picks[LINE_VALUE]), has_night = ask_lines_model_given(picks[LINE_NIGHT]);
     int32_t booked = model_day(picks[LINE_BOOKED]->text);
-    if (has_value && has_night) model_fail(run, "night: give either value_date or night.");
-    if (picks[LINE_ROWS]->number > 1 && !has_night) model_fail(run, "night: required when rows is above 1.");
+    if (has_value && has_night) ask_lines_model_fail(run, "night: give either value_date or night.");
+    if (picks[LINE_ROWS]->number > 1 && !has_night) ask_lines_model_fail(run, "night: required when rows is above 1.");
     if (has_value && !model_near(model_day(picks[LINE_VALUE]->text), booked)) {
-        model_fail(run, "value_date: give a day at most 7 days from booked_date.");
+        ask_lines_model_fail(run, "value_date: give a day at most 7 days from booked_date.");
     }
     if (has_night && !model_near(model_day(picks[LINE_NIGHT]->text), booked)) {
-        model_fail(run, "night: give a day at most 7 days from booked_date.");
+        ask_lines_model_fail(run, "night: give a day at most 7 days from booked_date.");
     }
 }
 
 static void model_line_text(const model_pick *pick, char *room, uint8_t *length) {
-    if (!model_given(pick)) return;
+    if (!ask_lines_model_given(pick)) return;
     *length = (uint8_t)strlen(pick->text);
     memcpy(room, pick->text, *length);
 }
@@ -38,12 +38,12 @@ static void model_line_text(const model_pick *pick, char *room, uint8_t *length)
 static void model_line_days(const model_pick *const *picks, books_line_put *line) {
     int32_t value = model_day(picks[LINE_VALUE]->text);
     line->booked_day = model_day(picks[LINE_BOOKED]->text);
-    if (model_given(picks[LINE_NIGHT])) {
+    if (ask_lines_model_given(picks[LINE_NIGHT])) {
         line->flags |= BOOKS_LINE_AGGREGATE;
         line->value_day = model_day(picks[LINE_NIGHT]->text);
         return;
     }
-    if (model_given(picks[LINE_VALUE]) && value != line->booked_day) line->value_day = value;
+    if (ask_lines_model_given(picks[LINE_VALUE]) && value != line->booked_day) line->value_day = value;
 }
 
 static void model_line_put(const model_pick *const *picks, books_line_put *line) {
@@ -77,7 +77,7 @@ void model_lines_batch(model_run *run, model_expect *want) {
     books_submit_lines batch;
     int64_t account = top[BATCH_ACCOUNT]->number;
     if (model_walk(run, top, 0, BATCH_LINES) && account != 0 && account != 1) {
-        model_fail(run, "account: statement 1 belongs to pay-old.");
+        ask_lines_model_fail(run, "account: statement 1 belongs to pay-old.");
     }
     if (model_walk(run, top, BATCH_LINES, BATCH_SLOTS)) model_read_lines(run);
     if (run->failed) {
@@ -89,6 +89,6 @@ void model_lines_batch(model_run *run, model_expect *want) {
     batch.statement = 1;
     batch.account = (uint8_t)account;
     batch.line_count = run->call->line_count;
-    model_put(want, BOOKS_SUBMIT_LINES, &batch, sizeof batch);
-    model_append(want, model_lines, run->call->line_count * sizeof model_lines[0]);
+    ask_lines_model_put(want, BOOKS_SUBMIT_LINES, &batch, sizeof batch);
+    ask_lines_model_append(want, model_lines, run->call->line_count * sizeof model_lines[0]);
 }

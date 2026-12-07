@@ -33,7 +33,7 @@ _Static_assert(sizeof(invoices_mark_not_invoice) == INVOICES_ASK_FIXED_MARK_NOT_
 _Static_assert(sizeof(invoices_answered_files) == INVOICES_ASK_FIXED_ANSWERED_FILES, "the fixed part of answered_files");
 _Static_assert(sizeof(invoices_answered_list) == INVOICES_ASK_FIXED_ANSWERED_LIST, "the fixed part of answered_list");
 
-typedef struct {
+typedef struct invoices_ask_run {
     const call_request *call;
     args_reader *reader;
     const money_invoices_slice *invoices;
@@ -41,7 +41,7 @@ typedef struct {
     ev_out *out;
 } invoices_ask_run;
 
-typedef struct {
+typedef struct invoices_ask_values {
     core_str_t words[INVOICES_ASK_WORDS];
     int32_t days[INVOICES_ASK_DAYS];
     int32_t cents[INVOICES_ASK_AMOUNTS];

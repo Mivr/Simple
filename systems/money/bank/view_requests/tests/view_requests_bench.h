@@ -26,7 +26,7 @@ extern const char rqb_ice_iban[];
 extern const char rqb_sound_iban[];
 extern const char rqb_other_iban[];
 
-typedef struct {
+typedef struct rqb_book {
     unsigned char bytes[RQB_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -34,7 +34,7 @@ typedef struct {
     uint32_t commits;
 } rqb_book;
 
-typedef struct {
+typedef struct rqb_new {
     uint32_t person;
     uint32_t reserved;
     const char *iban;
@@ -44,7 +44,7 @@ typedef struct {
     uint32_t reserved_more;
 } rqb_new;
 
-typedef struct {
+typedef struct rqb_direct {
     const char *tail;
     uint32_t tail_bytes;
     bool without_scratch;

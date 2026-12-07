@@ -15,7 +15,7 @@ enum {
     ONLY_FLAG = 0x01
 };
 
-typedef struct {
+typedef struct fuzz_match {
     uint8_t row;
     bool is_close;
 } fuzz_match;
@@ -123,7 +123,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     prepared = true;
     offset = take_rows(data, size);
     valid = model_valid();
-    config = fx_config();
+    config = blobs_fx_config();
     require(blobs_init(&fx_store, &config) == valid);
     for (; offset + PUSH_BYTES <= size; offset += PUSH_BYTES) {
         compare_push(valid, (uint16_t)(data[offset] % 2u), pick(POOL, sizeof POOL / sizeof POOL[0], data[offset + 1u]));

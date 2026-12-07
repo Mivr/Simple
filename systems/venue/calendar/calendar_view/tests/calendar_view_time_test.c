@@ -14,7 +14,7 @@ static bool shows_times(int64_t start, int64_t end, const char *iso_start, const
     strcat(want_end, iso_end);
     strcat(want_end, "\"");
     if (!vb_open() || !vb_brand(1, "Invented Brand", "") || !vb_published(1, start, end, "Time check")) return false;
-    if (vb_publish() != EVTEST_OK || !vb_shows(&answered)) return false;
+    if (calendar_view_vb_publish() != EVTEST_OK || !vb_shows(&answered)) return false;
     return !vb_is_error() && vb_has(want_start) && vb_has(want_end);
 }
 
@@ -23,7 +23,7 @@ static bool shows_now(int64_t now, const char *iso) {
     char want[48] = "\"now_utc\":\"";
     strcat(want, iso);
     strcat(want, "\"");
-    if (!vb_open() || vb_publish() != EVTEST_OK) return false;
+    if (!vb_open() || calendar_view_vb_publish() != EVTEST_OK) return false;
     vb_set_now(now);
     return vb_shows(&answered) && vb_has(want);
 }
@@ -74,7 +74,7 @@ static void t_times_after_year_9999_show_as_the_last_second(ctest_t *test) {
 
 static bool two_upcoming_staged(void) {
     return vb_open() && vb_brand(1, "Party Hall", "") && vb_published(1, 100, 900, "Early") &&
-           vb_published(2, 1000, 2000, "Late") && vb_publish() == EVTEST_OK;
+           vb_published(2, 1000, 2000, "Late") && calendar_view_vb_publish() == EVTEST_OK;
 }
 
 static void t_the_call_is_admitted_at_the_time_of_its_step(ctest_t *test) {
@@ -93,7 +93,7 @@ static void t_the_call_is_admitted_at_the_time_of_its_step(ctest_t *test) {
 static void t_an_unknown_admission_time_counts_from_the_epoch(ctest_t *test) {
     calendar_answered answered = vb_upcoming(20, 0);
     CHECK(test, vb_open() && vb_brand(1, "Party Hall", "") && vb_published(1, 0, 5, "Old one"));
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     vb_set_time_us(INT64_MIN);
     CHECK(test, vb_shows(&answered) && !vb_is_error());
     CHECK(test, vb_has("\"now_utc\":\"1970-01-01T00:00:00Z\",\"count\":1,"));

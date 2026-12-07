@@ -17,7 +17,7 @@ static const char *const admission_texts[EDGEKIT_TEXTS] = {
     "Refused: this sign-in email is reserved for a service.",
 };
 
-typedef struct {
+typedef struct edgekit_cursor {
     const unsigned char *bytes;
     uint32_t len;
     uint32_t offset;

@@ -7,7 +7,7 @@
 
 enum { OFFSET_S = 7200, NIGHTS = 1024, RING = 4096, ROWS = 160, LAST_REJECT_NIGHT_REASON = 5 };
 
-typedef struct {
+typedef struct model_night {
     int32_t night;
     uint8_t source;
     uint8_t dropped;
@@ -16,7 +16,7 @@ typedef struct {
     int64_t door_total;
 } model_night;
 
-typedef struct {
+typedef struct model_row {
     bool used;
     money_sales_receipt receipt;
 } model_row;
@@ -38,7 +38,7 @@ static void count_rejected(void) {
     if (model.n_rejected < UINT32_MAX) model.n_rejected++;
 }
 
-void model_reset(void) {
+void sales_shared_model_reset(void) {
     memset(&model, 0, sizeof model);
 }
 
@@ -305,7 +305,7 @@ static void build_night(money_sales_shared_night *record, const model_night *met
     }
 }
 
-void model_build(money_sales_shared_sales *expected) {
+void sales_shared_model_build(money_sales_shared_sales *expected) {
     memset(expected, 0, sizeof *expected);
     for (uint32_t index = 0; index < model.used_nights; index++) build_night(&expected->nights[index], &model.night[index]);
     memcpy(expected->kept, model.ring, sizeof model.ring);

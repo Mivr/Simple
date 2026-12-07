@@ -3,7 +3,7 @@
 
 #include "systems/money/books/view_lines/tests/view_lines_model.h"
 
-typedef struct {
+typedef struct sort_row {
     uint32_t number;
     int32_t day;
     uint32_t account;
@@ -11,7 +11,7 @@ typedef struct {
     uint32_t seq;
 } sort_row;
 
-typedef struct {
+typedef struct totals {
     size_t count;
     size_t listed_count;
     size_t open_count;
@@ -119,11 +119,11 @@ static void count_row(totals *sum, uint32_t number) {
     if (listed(number)) sum->listed_count++;
     if (voided(number)) return;
     sum->count++;
-    if (amount > 0) sum->in_cents = model_add(sum->in_cents, amount);
-    if (amount < 0) sum->out_cents = model_add(sum->out_cents, amount);
+    if (amount > 0) sum->in_cents = view_lines_model_add(sum->in_cents, amount);
+    if (amount < 0) sum->out_cents = view_lines_model_add(sum->out_cents, amount);
     if (settled(number)) return;
     sum->open_count++;
-    sum->open_cents = model_add(sum->open_cents, model_magnitude(model_subtract(amount, allocated_of(number))));
+    sum->open_cents = view_lines_model_add(sum->open_cents, view_lines_model_magnitude(model_subtract(amount, allocated_of(number))));
 }
 
 static totals sums(size_t count) {
@@ -133,29 +133,29 @@ static totals sums(size_t count) {
 }
 
 static void head(const totals *sum) {
-    model_put(bank() ? "Bank lines " : "Cash entries ");
+    view_lines_model_put(bank() ? "Bank lines " : "Cash entries ");
     if (query->month_day != 0) {
-        model_month(query->month_day);
+        view_lines_model_month(query->month_day);
     } else {
-        model_date(query->from_day);
-        model_put(" to ");
-        model_date(query->to_day);
+        view_lines_model_date(query->from_day);
+        view_lines_model_put(" to ");
+        view_lines_model_date(query->to_day);
     }
     if (query->account != 0u) {
-        model_put(" of ");
+        view_lines_model_put(" of ");
         model_account_label(current->book, query->account);
     }
-    model_put(": ");
-    model_count(sum->count, bank() ? "line" : "entry", bank() ? "lines" : "entries");
-    model_put(", in ");
-    model_eur(sum->in_cents);
-    model_put(", out ");
-    model_eur(sum->out_cents);
-    model_put(bank() ? "; unmatched " : "; unexplained ");
-    model_u64(sum->open_count);
-    model_put(", ");
-    model_eur(sum->open_cents);
-    model_put(".\n");
+    view_lines_model_put(": ");
+    view_lines_model_count(sum->count, bank() ? "line" : "entry", bank() ? "lines" : "entries");
+    view_lines_model_put(", in ");
+    view_lines_model_eur(sum->in_cents);
+    view_lines_model_put(", out ");
+    view_lines_model_eur(sum->out_cents);
+    view_lines_model_put(bank() ? "; unmatched " : "; unexplained ");
+    view_lines_model_u64(sum->open_count);
+    view_lines_model_put(", ");
+    view_lines_model_eur(sum->open_cents);
+    view_lines_model_put(".\n");
 }
 
 static bool holds_subject(const recon_member *member, uint32_t number) {
@@ -189,12 +189,12 @@ static size_t matches_of(uint32_t number, uint32_t *found) {
 }
 
 static void put_ids(const uint32_t *found, size_t count) {
-    model_put("(match ");
+    view_lines_model_put("(match ");
     for (size_t place = 0; place < count; place++) {
-        if (place > 0u) model_put(", ");
-        model_u64(found[place]);
+        if (place > 0u) view_lines_model_put(", ");
+        view_lines_model_u64(found[place]);
     }
-    model_put(")");
+    view_lines_model_put(")");
 }
 
 static uint32_t first_unbalanced(const uint32_t *found, size_t count) {
@@ -207,17 +207,17 @@ static uint32_t first_unbalanced(const uint32_t *found, size_t count) {
 static void held_state(uint32_t number, const uint32_t *found, size_t count) {
     uint32_t unbalanced = first_unbalanced(found, count);
     if (settled(number)) {
-        model_put(count == 1u && model_in_transit(current->matches, found[0]) ? "in transit " : "matched ");
+        view_lines_model_put(count == 1u && model_in_transit(current->matches, found[0]) ? "in transit " : "matched ");
         put_ids(found, count);
     } else if (unbalanced != 0u) {
-        model_put("in unbalanced match ");
-        model_u64(unbalanced);
+        view_lines_model_put("in unbalanced match ");
+        view_lines_model_u64(unbalanced);
     } else {
-        model_put("partly matched ");
-        model_cents(model_magnitude(allocated_of(number)));
-        model_put(" of ");
-        model_eur(model_magnitude(amount_of(number)));
-        model_put(" ");
+        view_lines_model_put("partly matched ");
+        view_lines_model_cents(view_lines_model_magnitude(allocated_of(number)));
+        view_lines_model_put(" of ");
+        view_lines_model_eur(view_lines_model_magnitude(amount_of(number)));
+        view_lines_model_put(" ");
         put_ids(found, count);
     }
 }
@@ -225,90 +225,90 @@ static void held_state(uint32_t number, const uint32_t *found, size_t count) {
 static void state_text(uint32_t number) {
     static uint32_t found[RECON_SUBJECT_MATCHES_MAX];
     size_t count = matches_of(number, found);
-    if (count == 0u) model_put("unmatched");
+    if (count == 0u) view_lines_model_put("unmatched");
     else held_state(number, found, count);
 }
 
 static void put_text_part(core_str_t text) {
     if (text.len == 0u) return;
-    model_put(" | ");
-    model_put_bytes(text.ptr, text.len);
+    view_lines_model_put(" | ");
+    view_lines_model_put_bytes(text.ptr, text.len);
 }
 
 static void void_word(uint8_t reason) {
     static const char *const words[] = {"", "duplicate", "wrong_import", "other"};
-    model_put("voided (");
+    view_lines_model_put("voided (");
     if (reason < 4u) {
-        model_put(words[reason]);
+        view_lines_model_put(words[reason]);
     } else {
-        model_put("reason ");
-        model_u64(reason);
+        view_lines_model_put("reason ");
+        view_lines_model_u64(reason);
     }
-    model_put(")");
+    view_lines_model_put(")");
 }
 
 static void aggregate(const books_bankbook_line_set *line) {
     if ((line->flags & BOOKS_LINE_AGGREGATE) == 0u) return;
-    model_put(" | sum of ");
-    model_u64(line->rows);
-    model_put(" rows");
+    view_lines_model_put(" | sum of ");
+    view_lines_model_u64(line->rows);
+    view_lines_model_put(" rows");
     if (line->value_day == 0) return;
-    model_put(" | night ");
-    model_date(line->value_day);
+    view_lines_model_put(" | night ");
+    view_lines_model_date(line->value_day);
 }
 
 static void bank_line(uint32_t number) {
     const books_bankbook_line_set *line = line_of(number);
     core_str_t kind = bankbook_kind_name(line->kind);
-    model_put("Line ");
-    model_u64(number);
-    model_put(" | ");
-    model_date(line->booked_day);
-    model_put(" | ");
+    view_lines_model_put("Line ");
+    view_lines_model_u64(number);
+    view_lines_model_put(" | ");
+    view_lines_model_date(line->booked_day);
+    view_lines_model_put(" | ");
     model_account_label(current->book, line->account);
-    model_put(" | ");
+    view_lines_model_put(" | ");
     model_money(line->amount_cents, model_currency(current->book, line->account));
-    model_put(" | ");
-    model_put_bytes(kind.ptr, kind.len);
+    view_lines_model_put(" | ");
+    view_lines_model_put_bytes(kind.ptr, kind.len);
     put_text_part(bankbook_text(current->book, number, BOOKS_TEXT_NAME));
     put_text_part(bankbook_text(current->book, number, BOOKS_TEXT_REFERENCE));
     put_text_part(bankbook_text(current->book, number, BOOKS_TEXT_PARTY_ACCOUNT));
-    model_put(" | ");
+    view_lines_model_put(" | ");
     if (line->void_reason == 0u) state_text(number);
     else void_word(line->void_reason);
     aggregate(line);
-    model_put("\n");
+    view_lines_model_put("\n");
 }
 
 static void cash_line(uint32_t number) {
     const money_ledger_shared_record *entry = entry_of(number);
     core_str_t who = money_ledger_shared_counterparty(current->ledger, number);
     core_str_t category = money_ledger_shared_category_name(entry->category);
-    model_put("Cash ");
-    model_u64(number);
-    model_put(" | night ");
-    model_date(entry->night);
-    model_put(entry->direction == LEDGER_SHARED_IN ? " | in " : " | out ");
-    model_eur(entry->amount_cents);
-    model_put(" | ");
-    model_put_bytes(category.ptr, category.len);
-    model_put(" | ");
-    if (who.len == 0u) model_put("(none)");
-    else model_put_bytes(who.ptr, who.len);
-    model_put(" | ");
-    if ((entry->flags & LEDGER_SHARED_FLAG_VOIDED) != 0u) model_put("voided");
+    view_lines_model_put("Cash ");
+    view_lines_model_u64(number);
+    view_lines_model_put(" | night ");
+    view_lines_model_date(entry->night);
+    view_lines_model_put(entry->direction == LEDGER_SHARED_IN ? " | in " : " | out ");
+    view_lines_model_eur(entry->amount_cents);
+    view_lines_model_put(" | ");
+    view_lines_model_put_bytes(category.ptr, category.len);
+    view_lines_model_put(" | ");
+    if (who.len == 0u) view_lines_model_put("(none)");
+    else view_lines_model_put_bytes(who.ptr, who.len);
+    view_lines_model_put(" | ");
+    if ((entry->flags & LEDGER_SHARED_FLAG_VOIDED) != 0u) view_lines_model_put("voided");
     else state_text(number);
-    model_put("\n");
+    view_lines_model_put("\n");
 }
 
-typedef struct {
+typedef struct paging {
     size_t skipped;
     size_t shown;
     bool cut;
 } paging;
 
 static void page_row(uint32_t number, paging *page) {
-    size_t before = model_length();
+    size_t before = view_lines_model_length();
     if (!listed(number)) return;
     if (page->skipped < query->offset) {
         page->skipped++;
@@ -316,25 +316,25 @@ static void page_row(uint32_t number, paging *page) {
     }
     if (bank()) bank_line(number);
     else cash_line(number);
-    page->cut = model_length() > MODEL_BUDGET - MODEL_RESERVE;
-    if (page->cut) model_truncate(before);
+    page->cut = view_lines_model_length() > MODEL_BUDGET - MODEL_RESERVE;
+    if (page->cut) view_lines_model_truncate(before);
     else page->shown++;
 }
 
 static void tail_lines(const totals *sum, const paging *page) {
     uint64_t consumed = (uint64_t)query->offset + page->shown;
     if (page->shown == 0u && !page->cut && query->status != BOOKS_STATUS_ALL) {
-        model_put(query->status == BOOKS_STATUS_MATCHED ? "No matched " : "No unmatched ");
-        model_put(bank() ? "lines.\n" : "entries.\n");
+        view_lines_model_put(query->status == BOOKS_STATUS_MATCHED ? "No matched " : "No unmatched ");
+        view_lines_model_put(bank() ? "lines.\n" : "entries.\n");
     }
     if (!page->cut) return;
-    model_u64(sum->listed_count > consumed ? sum->listed_count - consumed : 0u);
-    model_put(" more not shown; call again with offset ");
-    model_u64(consumed);
-    model_put(".\n");
+    view_lines_model_u64(sum->listed_count > consumed ? sum->listed_count - consumed : 0u);
+    view_lines_model_put(" more not shown; call again with offset ");
+    view_lines_model_u64(consumed);
+    view_lines_model_put(".\n");
 }
 
-void model_lines(const model_state *state, const books_answered *answered) {
+void view_lines_model_lines(const model_state *state, const books_answered *answered) {
     paging page = {0, 0, false};
     totals sum;
     size_t count;

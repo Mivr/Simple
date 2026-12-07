@@ -32,8 +32,8 @@ typedef enum {
     KIT_OP_COUNT
 } kit_op_t;
 
-typedef struct {
-    /* ---- inputs (set after kit_reset(), before the call they affect) ---- */
+typedef struct kit_t {
+    /* ---- inputs (set after tls_stream_kit_reset(), before the call they affect) ---- */
     uint64_t wall_s;          /* the wall clock; 0 = unknown */
     kit_op_t fail_op;         /* inject `fail_err` into the fail_nth-th call (1-based, 0 = off) of this op */
     uint32_t fail_nth;
@@ -69,20 +69,26 @@ typedef struct {
 
 kit_t *kit(void);
 /* Zero everything, stop the peer, clock = KIT_T0, wall = KIT_TIME_VALID, no limits, no faults. */
-void kit_reset(void);
+void tls_stream_kit_reset(void);
 
 /* manual monotonic clock */
-ports_clock_t kit_clock(void);
-uint64_t kit_now(void);
+ports_clock_t tls_stream_kit_clock(void);
+uint64_t tls_stream_kit_now(void);
 void kit_clock_advance(uint64_t ms);
 
 /* The adapter's config over the kit transport, kit clock, kit wall clock and the static arena. */
-tls_stream_config_t kit_config(core_str_t ca_pem);
-bool kit_init(tls_stream_t *s, core_str_t ca_pem);
+tls_stream_config_t tls_stream_kit_config(core_str_t ca_pem);
+bool tls_stream_kit_init(tls_stream_t *s, core_str_t ca_pem);
 /* Start the peer (identity = tls_peer_identity_t), init `s` with `ca_pem`, take the port and connect to
  * `host`:KIT_PORT with `deadline`. Returns connect's result. Does NOT reset the kit. */
-ports_stream_err_t kit_open(tls_stream_t *s, ports_stream_t *p, int identity, bool tls12_only, core_str_t ca_pem,
-                     const char *host, uint64_t deadline);
+typedef struct kit_dial {
+    int32_t identity;
+    bool tls12_only;
+    core_str_t ca_pem;
+    const char *host;
+    uint64_t deadline;
+} kit_dial;
+ports_stream_err_t tls_stream_kit_open(tls_stream_t *s, ports_stream_t *p, kit_dial dial);
 /* deinit `s` and stop the peer. */
 void kit_done(tls_stream_t *s);
 
@@ -127,7 +133,7 @@ void kit_peer_ingest(const void *data, size_t len);
 /* One request/response exchange: write() `req_len` bytes (pattern seed 1); the peer must have received exactly
  * them; the peer then sends `resp_len` bytes (seed 2) and they are read back with read() calls of capacity
  * `cap`. True iff every call returned PORTS_STREAM_OK with 1 <= n <= cap and every byte matches. */
-bool kit_exchange(ports_stream_t p, size_t req_len, size_t resp_len, size_t cap);
+bool tls_stream_kit_exchange(ports_stream_t p, size_t req_len, size_t resp_len, size_t cap);
 
 /* Deterministic test payload: byte i of stream `seed` */
 void kit_fill(unsigned char *buf, size_t len, unsigned seed);

@@ -16,7 +16,7 @@ static ev_step_refused refused_of(const evstep_result *result) {
     return refused;
 }
 
-typedef struct {
+typedef struct evtest_numbers {
     uint32_t outputs;
     uint64_t next_seq;
 } evtest_numbers;

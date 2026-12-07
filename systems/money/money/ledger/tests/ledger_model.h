@@ -8,12 +8,12 @@
 
 enum { MODEL_VALID = 0 };
 
-typedef struct {
+typedef struct model_output {
     uint32_t count;
     bench_record record[BENCH_RECORDS];
 } model_output;
 
-typedef struct {
+typedef struct model_run {
     const money_ledger_shared_ledger *ledger;
     int64_t seconds;
     const unsigned char *tail;
@@ -28,7 +28,7 @@ bool model_night_ok(int32_t night, int64_t seconds);
 bool model_printable(const unsigned char *text, uint32_t bytes);
 bool model_utf8(const unsigned char *text, uint32_t bytes);
 uint32_t model_text_free(const money_ledger_shared_ledger *ledger);
-const money_ledger_shared_record *model_entry(const money_ledger_shared_ledger *ledger, uint32_t entry);
+const money_ledger_shared_record *ledger_model_entry(const money_ledger_shared_ledger *ledger, uint32_t entry);
 int64_t model_balance(const money_ledger_shared_ledger *ledger);
 
 uint8_t model_add_problem(const model_run *run, const money_ledger_add *add);

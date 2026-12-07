@@ -33,7 +33,7 @@ static bool finish_page(uint8_t flags, uint32_t rows, uint32_t total) {
 static bool list_ends(uint32_t offset, uint32_t rows, uint32_t total) {
     image = *state();
     image.operation = ICASH_SYNC_OPERATION_NONE;
-    bench_at(BENCH_EVENING + 1);
+    icash_sync_bench_at(BENCH_EVENING + 1);
     return bench_preset(&image) && start(ICASH_OP_GROUPS, offset) && finish_page(ICASH_DONE_END, rows, total);
 }
 
@@ -61,7 +61,7 @@ static void t_a_complete_list_marks_the_groups_listed_and_turns_to_items(ctest_t
     image.sort_off = 1;
     image.groups_before_push = 1;
     CHECK(test, bench_preset(&image) && start(ICASH_OP_GROUPS, 0));
-    bench_at(BENCH_EVENING + 1);
+    icash_sync_bench_at(BENCH_EVENING + 1);
     CHECK(test, finish_page(ICASH_DONE_END, 20, 20));
     CHECK_EQ_U64(test, state()->groups_listed, 1);
     CHECK_EQ_U64(test, state()->groups_before_push, 0);
@@ -132,7 +132,7 @@ static void t_the_group_list_stops_after_two_hundred_rows(ctest_t *test) {
 static bool fail_groups(uint8_t outcome, uint8_t answer) {
     icash_done done = bench_done(answer, 0, 0);
     if (!bench_reset() || !start(ICASH_OP_GROUPS, 0) || !finish_page(0, 100, 300)) return false;
-    bench_at(BENCH_EVENING + 10);
+    icash_sync_bench_at(BENCH_EVENING + 10);
     return start(ICASH_OP_GROUPS, 100) && bench_finish(&done, outcome);
 }
 
@@ -175,7 +175,7 @@ static void t_a_category_write_that_succeeds_wants_a_pull(ctest_t *test) {
     CHECK_EQ_I64(test, state()->last_ok_utc, BENCH_EVENING);
     image = *state();
     image.pull_wanted = 0;
-    bench_at(BENCH_EVENING + 1);
+    icash_sync_bench_at(BENCH_EVENING + 1);
     CHECK(test, bench_preset(&image) && start(ICASH_OP_GROUP_UPDATE, 0));
     CHECK(test, bench_finish(&refused, OUTCALL_OUTCOME_REFUSED));
     CHECK_EQ_U64(test, state()->pull_wanted, 1);
@@ -189,9 +189,9 @@ static bool end_category_write(uint16_t operation, uint8_t note, uint8_t outcome
     image = *state();
     image.groups_listed = 1;
     if (!bench_preset(&image) || !start(operation, 0)) return false;
-    ended = bench_ending(note, outcome, NULL);
-    bench_at(BENCH_EVENING + 5);
-    return bench_ended(&ended);
+    ended = icash_sync_bench_ending(note, outcome, NULL);
+    icash_sync_bench_at(BENCH_EVENING + 5);
+    return icash_sync_bench_ended(&ended);
 }
 
 static bool waits_for_a_list(uint8_t outcome) {
@@ -242,12 +242,12 @@ static void t_every_new_row_applied_twice_is_once(ctest_t *test) {
     icash_ended ended;
     memcpy(started.arg, &arg, sizeof started.arg);
     CHECK(test, bench_reset() && twice_is_once(ICASH_STARTED, &started, sizeof started));
-    ended = bench_ending(ICASH_NOTE_NONE, OUTCALL_OUTCOME_OK, &done);
+    ended = icash_sync_bench_ending(ICASH_NOTE_NONE, OUTCALL_OUTCOME_OK, &done);
     CHECK(test, twice_is_once(ICASH_ENDED, &ended, sizeof ended));
     started.call = 2;
     started.operation = ICASH_OP_GROUP_ADD;
     CHECK(test, twice_is_once(ICASH_STARTED, &started, sizeof started));
-    ended = bench_ending(ICASH_NOTE_NONE, OUTCALL_OUTCOME_TIMEOUT, NULL);
+    ended = icash_sync_bench_ending(ICASH_NOTE_NONE, OUTCALL_OUTCOME_TIMEOUT, NULL);
     CHECK(test, twice_is_once(ICASH_ENDED, &ended, sizeof ended));
 }
 

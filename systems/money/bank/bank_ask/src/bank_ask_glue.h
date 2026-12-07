@@ -21,14 +21,14 @@ enum {
     BANK_ASK_REQUEST_BYTES = sizeof(bank_payreq_request)
 };
 
-typedef struct {
+typedef struct bank_ask_books {
     const money_bank_bank *bank;
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
     const wallet_book *wallet;
 } bank_ask_books;
 
-typedef struct {
+typedef struct bank_ask_run {
     const call_request *call;
     args_reader *reader;
     const bank_ask_books *books;
@@ -37,7 +37,7 @@ typedef struct {
     int32_t tonight;
 } bank_ask_run;
 
-typedef struct {
+typedef struct bank_ask_asking {
     bank_payreq_request request;
     core_str_t reason;
     const wallet_payee *payee;

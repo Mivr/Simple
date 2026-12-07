@@ -9,7 +9,7 @@
 
 enum { CASEKIT_WHY_BYTES = 1024, CASEKIT_OUT_BYTES = 65536 };
 
-typedef struct {
+typedef struct casekit_sides {
     const char *old_transcript;
     const char *new_transcript;
     const char *old_dump;

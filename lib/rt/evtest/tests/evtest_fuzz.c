@@ -66,7 +66,7 @@ static void run_case(const uint8_t *data, size_t size) {
     static const char *const modules[] = {"counts.counter", "counts.rogue"};
     evtest_event event = fuzz_event(data, size);
     uint64_t before;
-    require(fixture_open(&fuzz_bench, modules[(data[2] >> 1) % 2u]));
+    require(evtest_fixture_open(&fuzz_bench, modules[(data[2] >> 1) % 2u]));
     for (uint32_t round = 0; round < 3; round++) {
         before = evtest_next_seq(&fuzz_bench);
         if ((data[2] & 0x80u) != 0) check_fold(evtest_fold(&fuzz_bench, &event), before);

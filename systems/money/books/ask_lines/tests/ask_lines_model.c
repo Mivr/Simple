@@ -127,7 +127,7 @@ static const model_slot batch_slots[] = {
     {"lines", lines_picks, sizeof lines_picks / sizeof lines_picks[0], 2, {0}},
 };
 
-const model_tool model_tools[MODEL_TOOLS] = {
+const model_tool ask_lines_model_tools[MODEL_TOOLS] = {
     {accounts_slots, 1, {0}}, {account_slots, 7, {0}}, {statement_slots, 11, {0}}, {batch_slots, 3, {0}},
     {range_slots, 7, {0}}};
 
@@ -197,8 +197,8 @@ static const model_pick *model_pick_of(const model_slot *slot, uint8_t selector,
     return &slot->picks[selector % slot->count];
 }
 
-void model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
-    const model_tool *shape = &model_tools[tool % MODEL_TOOLS];
+void ask_lines_model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
+    const model_tool *shape = &ask_lines_model_tools[tool % MODEL_TOOLS];
     memset(call, 0, sizeof *call);
     call->tool = (uint16_t)(tool % MODEL_TOOLS);
     call->unknown = (selectors[0] & 7u) == 0u;
@@ -214,11 +214,11 @@ void model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_
     }
 }
 
-bool model_given(const model_pick *pick) {
+bool ask_lines_model_given(const model_pick *pick) {
     return pick->json != NULL && pick->wrong == NULL;
 }
 
-void model_fail(model_run *run, const char *text) {
+void ask_lines_model_fail(model_run *run, const char *text) {
     if (run->failed) return;
     run->failed = true;
     (void)snprintf(run->text, sizeof run->text, "%s%s", run->naming, text);
@@ -226,43 +226,43 @@ void model_fail(model_run *run, const char *text) {
 
 bool model_walk(model_run *run, const model_pick *const *picks, uint8_t from, uint8_t upto) {
     for (uint8_t slot = from; slot < upto; slot++) {
-        if (picks[slot]->wrong != NULL) model_fail(run, picks[slot]->wrong);
+        if (picks[slot]->wrong != NULL) ask_lines_model_fail(run, picks[slot]->wrong);
     }
     return !run->failed;
 }
 
-void model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
+void ask_lines_model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
     want->kind = kind;
     want->bytes = fixed_bytes;
     memcpy(want->payload, fixed, fixed_bytes);
 }
 
-void model_append(model_expect *want, const void *bytes, size_t length) {
+void ask_lines_model_append(model_expect *want, const void *bytes, size_t length) {
     if (length == 0u || want->bytes + length > sizeof want->payload) return;
     memcpy(want->payload + want->bytes, bytes, length);
     want->bytes += (uint32_t)length;
 }
 
-void model_answer(const model_run *run, model_expect *want, const books_answered *answered) {
+void ask_lines_model_answer(const model_run *run, model_expect *want, const books_answered *answered) {
     books_answered fixed = *answered;
     size_t length = answered->outcome == BOOKS_OUTCOME_READ ? 0u : strlen(run->text);
     fixed.call = *run->prefix;
     fixed.text_bytes = (uint16_t)length;
-    model_put(want, BOOKS_ANSWERED_LINES, &fixed, sizeof fixed);
-    model_append(want, run->text, length);
+    ask_lines_model_put(want, BOOKS_ANSWERED_LINES, &fixed, sizeof fixed);
+    ask_lines_model_append(want, run->text, length);
 }
 
 void model_refused(const model_run *run, model_expect *want) {
     books_answered answered = {.outcome = BOOKS_OUTCOME_BAD_ARGUMENTS};
-    model_answer(run, want, &answered);
+    ask_lines_model_answer(run, want, &answered);
 }
 
-void model_expect_of(const model_call *call, const call_request *prefix, model_expect *want) {
+void ask_lines_model_expect_of(const model_call *call, const call_request *prefix, model_expect *want) {
     static void (*const tools[MODEL_TOOLS])(model_run *, model_expect *) = {
-        model_accounts, model_set_account, model_statement, model_lines_batch, model_range};
+        ask_lines_model_accounts, ask_lines_model_set_account, ask_lines_model_statement, model_lines_batch, ask_lines_model_range};
     model_run run = {.call = call, .prefix = prefix, .naming = ""};
     memset(want, 0, sizeof *want);
-    if (call->unknown) model_fail(&run, "unknown argument: zzz.");
+    if (call->unknown) ask_lines_model_fail(&run, "unknown argument: zzz.");
     tools[call->tool](&run, want);
 }
 
@@ -298,9 +298,9 @@ static void model_array(const model_call *call, char *json, size_t *used) {
     model_write(json, MODEL_JSON_CAP, used, "]");
 }
 
-uint32_t model_json(const model_call *call, char *json, size_t capacity) {
+uint32_t ask_lines_model_json(const model_call *call, char *json, size_t capacity) {
     static model_slot slots[MODEL_SLOTS + 1];
-    const model_tool *shape = &model_tools[call->tool];
+    const model_tool *shape = &ask_lines_model_tools[call->tool];
     size_t used = 0;
     if (capacity < MODEL_JSON_CAP) return 0;
     memset(slots, 0, sizeof slots);

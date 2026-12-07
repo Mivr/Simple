@@ -7,7 +7,7 @@
 #include "tools/convert/venue/tests/venue_feedback_kit.h"
 
 static void start(ctest_t *test) {
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     fb_use();
 }
 

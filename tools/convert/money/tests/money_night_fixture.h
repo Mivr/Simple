@@ -16,14 +16,14 @@ enum {
     FIXTURE_PAYLOAD_BYTES = 72
 };
 
-typedef struct {
+typedef struct fixture_cell {
     uint8_t lane;
     uint8_t hour;
     uint16_t receipts;
     int32_t cents;
 } fixture_cell;
 
-typedef struct {
+typedef struct fixture_night {
     int32_t night;
     uint8_t source;
     uint8_t final;

@@ -14,7 +14,7 @@
 #include "tools/parity/cases/notifications/golden_day.h"
 #include "tools/parity/cases/notifications/golden_held.h"
 
-typedef struct {
+typedef struct golden_row {
     const char *group;
     const unsigned char *bytes;
     const size_t *length;

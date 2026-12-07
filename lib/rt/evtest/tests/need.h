@@ -41,7 +41,7 @@ enum {
     NEED_MODE_FOLD_DROPS
 };
 
-typedef struct {
+typedef struct need_state {
     uint32_t due_s;
     uint32_t wake_s;
     uint32_t owed;
@@ -52,14 +52,14 @@ typedef struct {
     uint32_t spare;
 } need_state;
 
-typedef struct {
+typedef struct need_set {
     uint32_t due_s;
     uint32_t owed;
     uint32_t data_time;
     uint32_t refuse;
 } need_set;
 
-typedef struct {
+typedef struct need_work {
     uint32_t count;
     uint32_t reserved;
 } need_work;

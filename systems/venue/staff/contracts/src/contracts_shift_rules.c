@@ -3,7 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
-typedef struct {
+typedef struct shift_pass {
     const contracts_walk *walk;
     bool has_previous;
     int64_t previous_end_utc;

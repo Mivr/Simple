@@ -37,42 +37,42 @@ static bool running(const outside_money_money *money, const outside_venue_venue 
 }
 
 static int32_t night_of_a_failure_at(int64_t now) {
-    if (!bench_reset()) return INT32_MIN;
-    bench_at(now);
-    if (!bench_call(VIVA_OP_WALLETS) || !bench_finish(NULL, OUTCALL_OUTCOME_UNREACHABLE)) return INT32_MIN;
-    return bench_sync()->failing_night;
+    if (!viva_sync_bench_reset()) return INT32_MIN;
+    viva_sync_bench_at(now);
+    if (!bench_call(VIVA_OP_WALLETS) || !viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_UNREACHABLE)) return INT32_MIN;
+    return viva_sync_bench_sync()->failing_night;
 }
 
 static void t_a_recent_sale_means_running(ctest_t *test) {
-    CHECK(test, bench_reset());
-    CHECK(test, !running(bench_money(), bench_venue(), NOON));
-    CHECK(test, bench_sale(1, NOON));
-    CHECK(test, running(bench_money(), bench_venue(), NOON + VIVA_SYNC_ACTIVE_S - 1));
-    CHECK(test, !running(bench_money(), bench_venue(), NOON + VIVA_SYNC_ACTIVE_S));
-    CHECK(test, running(bench_money(), NULL, NOON + 1));
-    CHECK(test, !running(NULL, bench_venue(), NOON + 1));
+    CHECK(test, viva_sync_bench_reset());
+    CHECK(test, !running(viva_sync_bench_money(), viva_sync_bench_venue(), NOON));
+    CHECK(test, viva_sync_bench_sale(1, NOON));
+    CHECK(test, running(viva_sync_bench_money(), viva_sync_bench_venue(), NOON + VIVA_SYNC_ACTIVE_S - 1));
+    CHECK(test, !running(viva_sync_bench_money(), viva_sync_bench_venue(), NOON + VIVA_SYNC_ACTIVE_S));
+    CHECK(test, running(viva_sync_bench_money(), NULL, NOON + 1));
+    CHECK(test, !running(NULL, viva_sync_bench_venue(), NOON + 1));
     CHECK(test, !viva_sync_running(NULL, NOON + 1));
-    CHECK(test, !running(bench_money(), bench_venue(), 0));
+    CHECK(test, !running(viva_sync_bench_money(), viva_sync_bench_venue(), 0));
 }
 
 static void t_a_published_event_runs_from_an_hour_before_to_an_hour_after(ctest_t *test) {
     int64_t start = NOON + 10 * HOUR;
     int64_t end = NOON + 16 * HOUR;
-    CHECK(test, bench_reset() && bench_cal_event(1, start, end, BENCH_CAL_PUBLISHED));
-    CHECK(test, !running(bench_money(), bench_venue(), start - VIVA_SYNC_EVENT_LEAD_S - 1));
-    CHECK(test, running(bench_money(), bench_venue(), start - VIVA_SYNC_EVENT_LEAD_S));
-    CHECK(test, running(bench_money(), bench_venue(), start + HOUR));
-    CHECK(test, running(NULL, bench_venue(), end + VIVA_SYNC_EVENT_TAIL_S - 1));
-    CHECK(test, !running(bench_money(), bench_venue(), end + VIVA_SYNC_EVENT_TAIL_S));
+    CHECK(test, viva_sync_bench_reset() && bench_cal_event(1, start, end, BENCH_CAL_PUBLISHED));
+    CHECK(test, !running(viva_sync_bench_money(), viva_sync_bench_venue(), start - VIVA_SYNC_EVENT_LEAD_S - 1));
+    CHECK(test, running(viva_sync_bench_money(), viva_sync_bench_venue(), start - VIVA_SYNC_EVENT_LEAD_S));
+    CHECK(test, running(viva_sync_bench_money(), viva_sync_bench_venue(), start + HOUR));
+    CHECK(test, running(NULL, viva_sync_bench_venue(), end + VIVA_SYNC_EVENT_TAIL_S - 1));
+    CHECK(test, !running(viva_sync_bench_money(), viva_sync_bench_venue(), end + VIVA_SYNC_EVENT_TAIL_S));
 }
 
 static void t_only_published_or_completed_events_run(ctest_t *test) {
     int64_t start = NOON + 10 * HOUR;
-    CHECK(test, bench_reset());
+    CHECK(test, viva_sync_bench_reset());
     (void)bench_cal_event(1, start, start + 6 * HOUR, BENCH_CAL_DRAFT);
-    CHECK(test, !running(bench_money(), bench_venue(), start + HOUR));
+    CHECK(test, !running(viva_sync_bench_money(), viva_sync_bench_venue(), start + HOUR));
     CHECK(test, bench_cal_event(1, start, start + 6 * HOUR, BENCH_CAL_COMPLETED));
-    CHECK(test, running(bench_money(), bench_venue(), start + HOUR));
+    CHECK(test, running(viva_sync_bench_money(), viva_sync_bench_venue(), start + HOUR));
 }
 
 static void t_the_pass_mark_is_the_end_of_the_last_night_settled_six_hours(ctest_t *test) {
@@ -99,8 +99,8 @@ static void t_the_pass_mark_follows_summer_time(ctest_t *test) {
 }
 
 static void t_failing_is_due_a_day_after_the_episode_began(ctest_t *test) {
-    CHECK(test, bench_reset());
-    image = *bench_sync();
+    CHECK(test, viva_sync_bench_reset());
+    image = *viva_sync_bench_sync();
     CHECK(test, !viva_sync_failing_due(&image));
     image.failing = 1;
     image.night_known = 1;

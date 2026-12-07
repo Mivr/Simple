@@ -58,7 +58,7 @@ static core_arena_t g_a2;
 static char g_out1[1u << 15];
 static char g_out2[1u << 15];
 
-typedef struct {
+typedef struct valid_t {
     const char *in;
     const char *canon;   /* compact serialisation of the parsed DOM */
 } valid_t;
@@ -68,7 +68,7 @@ static bool write_to(const json_value_t *v, char *dst, size_t cap, core_buf_t *b
 }
 
 /* Compares two DOMs structurally without recursion (static explicit stack). */
-typedef struct {
+typedef struct pair_t {
     const json_value_t *a;
     const json_value_t *b;
     size_t i;

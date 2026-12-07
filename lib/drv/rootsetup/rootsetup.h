@@ -41,12 +41,12 @@ enum {
 
 enum { ROOT_PLACE_DATA = 1, ROOT_PLACE_BLOBS, ROOT_PLACE_CREDENTIALS };
 
-typedef struct {
+typedef struct root_words {
     int32_t count;
     char **words;
 } root_words;
 
-typedef struct {
+typedef struct root_args {
     const char *dir;
     core_str_t credentials;
     uint16_t port;
@@ -61,7 +61,7 @@ typedef struct root_said {
     uint8_t reserved[7];
 } root_said;
 
-typedef struct {
+typedef struct root_world {
     void *context;
     bool (*open)(void *context, uint8_t place, const char *path, ports_kfs_t *files);
     void (*say)(void *context, const root_said *said);
@@ -74,11 +74,11 @@ typedef struct {
     root_exchanger transport;
 } root_world;
 
-typedef struct {
+typedef struct root_console {
     const root_world *world;
 } root_console;
 
-typedef struct {
+typedef struct root_access {
     char issuer[EDGETOKEN_ISSUER_MAX];
     char audience[EDGETOKEN_AUDIENCE_MAX];
     char reader[EDGETOKEN_CLIENT_ID_BYTES];
@@ -93,7 +93,7 @@ typedef struct {
 
 struct root_memory;
 
-typedef struct {
+typedef struct root_crew {
     const root_world *world;
     struct root_memory *memory;
     const char *program;

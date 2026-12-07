@@ -13,7 +13,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { TAIL_CAP = 150, PEOPLE_MAX = 6, REQUESTS_MAX = 24, HEAVY_EVERY = 211, HEAVY_COUNT = 70, POKE_MAX = 10 };
 
-typedef struct {
+typedef struct cursor {
     const uint8_t *data;
     size_t size;
     size_t index;

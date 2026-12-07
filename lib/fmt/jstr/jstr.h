@@ -22,7 +22,7 @@ typedef enum {
 } jstr_err_t;
 
 /* The input bytes s[0..n). */
-typedef struct {
+typedef struct jstr_span_t {
     const unsigned char *s;
     size_t n;
 } jstr_span_t;
@@ -30,7 +30,7 @@ typedef struct {
 /* The outputs of jstr_decode. On success `end` is the offset past the closing quote and `out_len` the decoded length
  * (escapes count as the UTF-8 bytes they decode to); `err` is untouched. On failure only `err` is written (the offset
  * described at jstr_err_t); `end` and `out_len` are untouched. */
-typedef struct {
+typedef struct jstr_result_t {
     size_t end;
     size_t out_len;
     size_t err;

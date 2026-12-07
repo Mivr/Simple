@@ -8,7 +8,7 @@
 
 enum { DIRECT_GO_SEQ = 900, DIRECT_OUT_BYTES = 65536 };
 
-typedef struct {
+typedef struct direct_setup {
     uint32_t scratch_bytes;
     bool no_config;
     bool no_room;
@@ -19,9 +19,9 @@ typedef struct {
 direct_setup direct_default(void);
 void direct_set_config(const viva_parse_config *config);
 bool direct_go(const outcall_go *outgoing, const direct_setup *setup);
-uint32_t direct_outputs(void);
-const unsigned char *direct_output(uint16_t *kind, uint32_t *length);
-bool direct_refused(void);
+uint32_t viva_request_direct_outputs(void);
+const unsigned char *viva_request_direct_output(uint16_t *kind, uint32_t *length);
+bool viva_request_direct_refused(void);
 bool direct_sent(bench_sent *sent);
 
 #endif

@@ -8,16 +8,16 @@
 
 /* The scripted fixture (tests/rxfx.c; read the comment there). Types 1-8 session, 9-12 durable, 13-16 ephemeral. */
 #define FX_MAXTR 4096u
-typedef struct {
+typedef struct fx_slice_t {
     uint32_t id, mode;
     uint64_t count, sum;
 } fx_slice_t;
-typedef struct {
+typedef struct fx_fold_t {
     uint8_t slice;
     uint16_t in[6];
     uint8_t n_in;
 } fx_fold_t;
-typedef struct {
+typedef struct fx_react_t {
     uint16_t in[6];
     uint8_t n_in;
     uint8_t reads[18];
@@ -30,7 +30,7 @@ typedef struct {
     uint16_t out[10];
     uint8_t n_out;
 } fx_react_t;
-typedef struct {
+typedef struct fx_tr_t {
     char kind;
     uint8_t id, cap, n0;
     uint16_t type;

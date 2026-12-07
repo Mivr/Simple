@@ -20,7 +20,7 @@ enum {
     MODEL_TEXT_MISSING = 2
 };
 
-typedef struct {
+typedef struct model_match {
     int64_t sum;
     int32_t month;
     uint32_t members;
@@ -32,7 +32,7 @@ typedef struct {
     char text[2][MODEL_TEXT_MAX];
 } model_match;
 
-typedef struct {
+typedef struct model_member {
     uint32_t match;
     uint32_t ref;
     int32_t night;
@@ -45,13 +45,13 @@ typedef struct {
     uint8_t note_len;
 } model_member;
 
-typedef struct {
+typedef struct model_subject {
     uint32_t ref;
     uint8_t kind;
     int64_t sum;
 } model_subject;
 
-typedef struct {
+typedef struct model_book {
     model_match matches[MODEL_MATCHES];
     model_member members[MODEL_MEMBERS];
     model_subject subjects[MODEL_SUBJECTS];
@@ -63,35 +63,35 @@ typedef struct {
     uint32_t n_refused;
 } model_book;
 
-typedef struct {
+typedef struct model_step {
     model_member members[MODEL_PENDING];
     uint32_t count;
     uint32_t opened;
 } model_step;
 
-typedef struct {
+typedef struct model_view {
     const model_book *book;
     const model_step *step;
     int32_t closed[FUZZ_CLOSED_MAX];
     uint32_t closed_count;
 } model_view;
 
-typedef struct {
+typedef struct model_text {
     const char *bytes;
     uint32_t length;
 } model_text;
 
-void model_reset(model_book *book, uint32_t pool_used);
+void recon_model_reset(model_book *book, uint32_t pool_used);
 bool model_fold_member(model_book *book, const books_recon_member_added *member, model_text tail);
 bool model_fold_dissolved(model_book *book, const books_recon_dissolved *dissolved, model_text tail);
 bool model_fold_text(model_book *book, const books_recon_text_set *text_set, model_text tail);
-void model_fold_rejected(model_book *book);
+void recon_model_fold_rejected(model_book *book);
 
 const model_match *model_match_of(const model_book *book, uint32_t match);
 int64_t model_allocated(const model_book *book, uint8_t kind, uint32_t ref);
 uint32_t model_unbalanced(const model_book *book, uint8_t kind, uint32_t ref);
 uint32_t model_month_unbalanced(const model_book *book, int32_t month);
-bool model_same(const model_member *held, const books_recon_member_added *member);
+bool recon_model_same(const model_member *held, const books_recon_member_added *member);
 int64_t model_add_saturated(int64_t base, int64_t amount);
 bool model_add_checked(int64_t base, int64_t amount, int64_t *sum);
 

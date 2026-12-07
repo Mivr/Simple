@@ -67,13 +67,13 @@ enum { ICASH_SYNC_OPERATION_NONE = 0, ICASH_SYNC_PHASE_GROUPS = 0, ICASH_SYNC_PH
 
 enum { ICASH_SYNC_FETCHED_SKIPPED = 0 };
 
-typedef struct {
+typedef struct icash_sync_fetched {
     uint32_t receipt;
     uint8_t status;
     uint8_t reserved[3];
 } icash_sync_fetched;
 
-typedef struct {
+typedef struct icash_sync_sent {
     uint64_t seq;
     uint32_t change;
     uint16_t operation;
@@ -81,7 +81,7 @@ typedef struct {
     uint8_t reserved;
 } icash_sync_sent;
 
-typedef struct {
+typedef struct icash_sync_sync {
     icash_arg arg;
     int64_t last_ok_utc;
     int64_t last_failure_utc;
@@ -141,17 +141,17 @@ typedef struct {
     icash_sync_fetched fetched[ICASH_SYNC_FETCHED_CAP];
 } icash_sync_sync;
 
-typedef struct {
+typedef struct icash_sync_state {
     icash_sync_sync sync;
 } icash_sync_state;
 
-typedef struct {
+typedef struct icash_sync_clock {
     int64_t now_utc;
     uint32_t step_s;
     uint32_t reserved;
 } icash_sync_clock;
 
-typedef struct {
+typedef struct icash_sync_world {
     const outside_money_money *money;
     const outside_venue_venue *venue;
 } icash_sync_world;

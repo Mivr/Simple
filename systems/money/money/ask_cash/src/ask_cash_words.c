@@ -5,7 +5,7 @@
 
 typedef bool (*ask_cash_match)(core_str_t word, uint8_t *value);
 
-typedef struct {
+typedef struct ask_cash_words {
     const char *name;
     const char *refusal;
     ask_cash_match match;

@@ -5,14 +5,14 @@
 #include "ctest/ctest.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_bench.h"
 
-typedef struct {
+typedef struct case_t {
     uint16_t tool;
     const char *arguments;
     const char *text;
 } case_t;
 
 static void check_cases(ctest_t *test, const case_t *cases, size_t count) {
-    CHECK(test, bench_scene());
+    CHECK(test, ask_shifts_bench_scene());
     for (size_t index = 0; index < count; index++) {
         bool held = bench_refused(cases[index].tool, cases[index].arguments, cases[index].text);
         CHECK(test, held);
@@ -241,7 +241,7 @@ static void t_an_unbound_context_has_no_staff_data(ctest_t *test) {
     bench_scene_state scene = {.tail = (const unsigned char *)"{}", .tail_bytes = 2,
                                .scratch_bytes = sizeof(ask_shifts_scratch)};
     for (uint16_t tool = 0; tool < ASK_SHIFTS_TOOLS; tool++) {
-        call_request call = bench_call(tool, 2);
+        call_request call = ask_shifts_bench_call(tool, 2);
         book.without_state = true;
         bench_direct(&scene, &call, &book);
         CHECK_EQ_U64(test, book.commits, 1);

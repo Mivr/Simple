@@ -25,7 +25,7 @@ enum {
     SEED_ROOM_BYTES = 1048576
 };
 
-typedef struct {
+typedef struct line_store {
     char text[STORE_TEXT];
     size_t offsets[STORE_LINES];
     size_t count;
@@ -211,12 +211,12 @@ static bool convert_fixture(void) {
 }
 
 bool dumpkit_prepare_empty(void) {
-    fixture_start();
+    dump_fixture_start();
     return convert_fixture();
 }
 
 bool dumpkit_prepare_venue(void) {
-    fixture_start();
+    dump_fixture_start();
     fixture_people();
     fixture_feedback();
     fixture_shifts();
@@ -228,7 +228,7 @@ bool dumpkit_prepare_venue(void) {
 }
 
 bool dumpkit_prepare_notify(void) {
-    fixture_start();
+    dump_fixture_start();
     fixture_people();
     fixture_notifications();
     fixture_notify_states();
@@ -238,7 +238,7 @@ bool dumpkit_prepare_notify(void) {
 }
 
 bool dumpkit_prepare_rich(void) {
-    fixture_start();
+    dump_fixture_start();
     fixture_calendar();
     fixture_people();
     fixture_reservations();

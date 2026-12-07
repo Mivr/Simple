@@ -1,6 +1,6 @@
 #include "lib/fmt/credfile/src/credfile_internal.h"
 
-typedef struct {
+typedef struct credfile_text {
     const char *lead;
     const char *tail;
 } credfile_text;

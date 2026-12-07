@@ -193,7 +193,7 @@ static void t_immediate_timeout_runs_nothing(ctest_t *t) {
 }
 
 #define NW 12u
-typedef struct { ports_os_err_t rc; uint64_t clk; } wv_t;
+typedef struct wv_t { ports_os_err_t rc; uint64_t clk; } wv_t;
 static wv_t g_wv[NW];
 
 static uint64_t lw_step(void *ctx, uint64_t now) {
@@ -241,7 +241,7 @@ static void t_latency_upper_bound_drawn(ctest_t *t) {
     }
 }
 
-typedef struct { ports_os_prio_ask_t ask; ports_os_err_t rc; } pa_t;
+typedef struct pa_t { ports_os_prio_ask_t ask; ports_os_err_t rc; } pa_t;
 static uint64_t prio_step(void *ctx, uint64_t now) {
     pa_t *p = ctx;
     ports_osal_t os = simhost_osal(&g_h);

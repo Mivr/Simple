@@ -10,7 +10,7 @@
 
 enum { ORACLE_ARENA_BYTES = 262144, ORACLE_TEXT_BYTES = 8192 };
 
-typedef struct {
+typedef struct oracle_said {
     const char *text;
     bool is_error;
 } oracle_said;

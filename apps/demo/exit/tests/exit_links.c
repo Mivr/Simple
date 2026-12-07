@@ -6,7 +6,7 @@
 
 enum { LINK_SYSTEMS = 2 };
 
-typedef struct {
+typedef struct routed_record {
     uint32_t index;
     uint16_t kind;
 } routed_record;

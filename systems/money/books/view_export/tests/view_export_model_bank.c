@@ -34,7 +34,7 @@ static void put_matches(model_csv *csv, uint32_t line_id) {
     size_t count = recon_matches_of(csv->state->matches, (recon_ref){.ref = line_id, .kind = BOOKS_MEMBER_LINE}, found,
                                     VIEW_EXPORT_LINE_MATCHES);
     for (size_t place = 0; place < count; place++) {
-        if (place > 0u) model_put(csv->out, " ");
+        if (place > 0u) view_export_model_put(csv->out, " ");
         model_csv_number(csv, found[place]);
     }
 }

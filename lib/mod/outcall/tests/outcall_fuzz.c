@@ -11,7 +11,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { PRELUDE_MAX = 12, PRELUDE_BYTES = 16, OP_BYTES = 8, OPS_MAX = 64, DRAIN_TICKS = 400, SECOND = 1000000 };
 
-typedef struct {
+typedef struct fuzz_run {
     int64_t clock;
     int64_t when;
     uint64_t starts;

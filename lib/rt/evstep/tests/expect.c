@@ -58,7 +58,7 @@ probe_go expect_order(uint16_t act, uint16_t arg) {
 }
 
 lab_kit *expect_cheat(ctest_t *test, probe_go order, bool check_states, evstep_rc expected) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     kit->engine.check_states = check_states;
     kit_go(kit, &order, NULL);

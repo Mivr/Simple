@@ -9,7 +9,7 @@
 
 enum { SIDE_HEAD_BYTES = 48, SIDE_RECORDS_MAX = 96, SIDE_IMAGE_BYTES = 1024 * 1024 };
 
-typedef struct {
+typedef struct side_record {
     uint64_t start;
     uint64_t offset;
     uint64_t length;
@@ -18,7 +18,7 @@ typedef struct {
     uint32_t group_max;
 } side_record;
 
-typedef struct {
+typedef struct side_walk {
     side_record records[SIDE_RECORDS_MAX];
     uint32_t count;
     uint64_t skipped;

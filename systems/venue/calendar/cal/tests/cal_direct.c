@@ -23,7 +23,7 @@ static const ev_handler *direct_find(uint16_t kind) {
     return NULL;
 }
 
-const direct_sink *direct_run(const direct_call *call) {
+const direct_sink *cal_direct_run(const direct_call *call) {
     static direct_sink sink;
     ev_view_read reads[1] = {{.state = call->calendar, .bytes = sizeof(venue_calendar_calendar)}};
     ev_view view = {.reads = reads, .read_count = call->calendar == NULL ? 0u : 1u, .tail = call->tail,

@@ -9,7 +9,7 @@ enum { NIGHT = BENCH_NIGHT, LISTED = 8, FACT_BYTES = 40 };
 
 static const money_sales_shared_kept *listed[LISTED];
 
-typedef struct {
+typedef struct timed_receipt {
     uint32_t receipt;
     int32_t night;
     uint8_t status;
@@ -21,13 +21,13 @@ static void put_at(const timed_receipt *timed) {
     bench_given_receipt given = {.receipt = timed->receipt, .night = timed->night, .status = timed->status,
                                  .kind = timed->kind, .reg = MONEY_REG_BAR};
     money_sales_receipt fact = bench_receipt(&given);
-    if (timed->status == MONEY_RECEIPT_COMPLETE) fact.complete_utc = bench_start(timed->night) + timed->after_start_s;
+    if (timed->status == MONEY_RECEIPT_COMPLETE) fact.complete_utc = sales_shared_bench_start(timed->night) + timed->after_start_s;
     if (timed->status != MONEY_RECEIPT_COMPLETE) fact.complete_utc = timed->after_start_s;
     (void)bench_put(&fact);
 }
 
 static void put_a_mixed_night(void) {
-    bench_open();
+    sales_shared_bench_open();
     memset(listed, 0, sizeof listed);
     put_at(&(timed_receipt){40, NIGHT, MONEY_RECEIPT_COMPLETE, MONEY_RECEIPT_SALE, 30000});
     put_at(&(timed_receipt){12, NIGHT, MONEY_RECEIPT_COMPLETE, MONEY_RECEIPT_SALE, 7200});
@@ -45,8 +45,8 @@ static void t_a_night_lists_its_complete_receipts_by_time_then_id(ctest_t *test)
     CHECK_EQ_U64(test, listed[1]->receipt, 18);
     CHECK_EQ_U64(test, listed[2]->receipt, 25);
     CHECK_EQ_U64(test, listed[3]->receipt, 40);
-    CHECK_EQ_I64(test, listed[0]->complete_utc, bench_start(NIGHT) + 7200);
-    CHECK_EQ_I64(test, listed[3]->complete_utc, bench_start(NIGHT) + 30000);
+    CHECK_EQ_I64(test, listed[0]->complete_utc, sales_shared_bench_start(NIGHT) + 7200);
+    CHECK_EQ_I64(test, listed[3]->complete_utc, sales_shared_bench_start(NIGHT) + 30000);
     CHECK_EQ_U64(test, listed[2]->kind, MONEY_RECEIPT_REFUND);
     CHECK_EQ_I64(test, listed[1]->card_cents, 3400);
     CHECK_EQ_I64(test, listed[1]->tip_cents, 150);
@@ -54,7 +54,7 @@ static void t_a_night_lists_its_complete_receipts_by_time_then_id(ctest_t *test)
 }
 
 static void t_two_receipts_of_one_time_list_by_id(ctest_t *test) {
-    bench_open();
+    sales_shared_bench_open();
     put_at(&(timed_receipt){30, NIGHT, MONEY_RECEIPT_COMPLETE, MONEY_RECEIPT_SALE, 5000});
     put_at(&(timed_receipt){20, NIGHT, MONEY_RECEIPT_COMPLETE, MONEY_RECEIPT_SALE, 5000});
     CHECK_EQ_U64(test, money_sales_shared_night_receipts(bench_sales(), NIGHT, listed, LISTED), 2);
@@ -75,7 +75,7 @@ static void t_the_list_keeps_the_earliest_receipts_up_to_cap(ctest_t *test) {
 }
 
 static void t_a_night_without_complete_receipts_lists_nothing(ctest_t *test) {
-    bench_open();
+    sales_shared_bench_open();
     memset(listed, 0, sizeof listed);
     CHECK_EQ_U64(test, money_sales_shared_night_receipts(bench_sales(), NIGHT, listed, LISTED), 0);
     put_a_mixed_night();
@@ -100,12 +100,12 @@ static void t_bad_input_lists_nothing(ctest_t *test) {
 }
 
 static void t_only_a_complete_receipt_keeps_its_time(ctest_t *test) {
-    bench_open();
-    put_at(&(timed_receipt){5, NIGHT, MONEY_RECEIPT_OPEN, MONEY_RECEIPT_SALE, bench_start(NIGHT) + 600});
+    sales_shared_bench_open();
+    put_at(&(timed_receipt){5, NIGHT, MONEY_RECEIPT_OPEN, MONEY_RECEIPT_SALE, sales_shared_bench_start(NIGHT) + 600});
     CHECK_EQ_I64(test, money_sales_shared_receipt(bench_sales(), 5)->complete_utc, 0);
     put_at(&(timed_receipt){5, NIGHT, MONEY_RECEIPT_COMPLETE, MONEY_RECEIPT_SALE, 4000});
-    CHECK_EQ_I64(test, money_sales_shared_receipt(bench_sales(), 5)->complete_utc, bench_start(NIGHT) + 4000);
-    put_at(&(timed_receipt){5, NIGHT, MONEY_RECEIPT_VOID, MONEY_RECEIPT_SALE, bench_start(NIGHT) + 600});
+    CHECK_EQ_I64(test, money_sales_shared_receipt(bench_sales(), 5)->complete_utc, sales_shared_bench_start(NIGHT) + 4000);
+    put_at(&(timed_receipt){5, NIGHT, MONEY_RECEIPT_VOID, MONEY_RECEIPT_SALE, sales_shared_bench_start(NIGHT) + 600});
     CHECK_EQ_I64(test, money_sales_shared_receipt(bench_sales(), 5)->complete_utc, 0);
 }
 
@@ -130,13 +130,13 @@ static void encode_logged_receipt(uint8_t *fact, int64_t complete_utc) {
 static void t_a_logged_receipt_fact_replays_into_the_kept_record(ctest_t *test) {
     uint8_t fact[FACT_BYTES];
     const money_sales_shared_kept *kept;
-    bench_open();
-    encode_logged_receipt(fact, bench_start(NIGHT) + 12345);
-    CHECK_EQ_I64(test, bench_fold(MONEY_SALES_RECEIPT_SET, fact, sizeof fact, true), EVTEST_OK);
+    sales_shared_bench_open();
+    encode_logged_receipt(fact, sales_shared_bench_start(NIGHT) + 12345);
+    CHECK_EQ_I64(test, sales_shared_bench_fold(MONEY_SALES_RECEIPT_SET, fact, sizeof fact, true), EVTEST_OK);
     kept = money_sales_shared_receipt(bench_sales(), 4242);
     CHECK(test, kept != NULL);
     CHECK_EQ_I64(test, kept->night, NIGHT);
-    CHECK_EQ_I64(test, kept->complete_utc, bench_start(NIGHT) + 12345);
+    CHECK_EQ_I64(test, kept->complete_utc, sales_shared_bench_start(NIGHT) + 12345);
     CHECK_EQ_I64(test, kept->cash_cents, 500);
     CHECK_EQ_I64(test, kept->card_cents, 2600);
     CHECK_EQ_I64(test, kept->other_cents, 100);

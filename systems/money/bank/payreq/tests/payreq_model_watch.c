@@ -118,7 +118,7 @@ static model_raise card_gap(const model_world *world, int64_t now_s) {
     return raise;
 }
 
-model_raise model_tick(const model_world *world, int64_t time_us) {
+model_raise payreq_model_tick(const model_world *world, int64_t time_us) {
     model_raise none;
     model_raise raise;
     int64_t now_s = 0;
@@ -128,7 +128,7 @@ model_raise model_tick(const model_world *world, int64_t time_us) {
     return raise.raised ? raise : card_gap(world, now_s);
 }
 
-model_raise model_refusal(const model_world *world, const ev_step_refused *refusal) {
+model_raise payreq_model_refusal(const model_world *world, const ev_step_refused *refusal) {
     model_raise raise;
     memset(&raise, 0, sizeof raise);
     if (refusal->origin_seq == 0 || refusal->origin_system != world->system) return raise;

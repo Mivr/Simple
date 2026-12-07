@@ -12,7 +12,7 @@
 #define STORE_MAX 512u
 #define SENT 0x6Bu
 
-typedef struct {
+typedef struct rig_t {
     uint8_t buf[G + 1 + STORE_MAX + G]; /* +1: an odd start offset is used to test unaligned storage */
     ring_t r;
     uint32_t bytes;

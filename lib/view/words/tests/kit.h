@@ -9,7 +9,7 @@
 
 enum { KIT_KEY = 9, KIT_BASE_OFFSET_S = 7200, KIT_INPUTS_MAX = 262144 };
 
-typedef struct {
+typedef struct kit_input {
     int64_t number;
     uint64_t count;
     uint16_t currency;
@@ -28,7 +28,7 @@ const char *kit_end(void);
 size_t kit_cells_bytes(void);
 const unsigned char *kit_cells(void);
 
-bool kit_same(kit_writer model, kit_writer library, const kit_input *input);
+bool words_kit_same(kit_writer model, kit_writer library, const kit_input *input);
 uint64_t kit_next(uint64_t *state);
 const int64_t *kit_days(size_t *count);
 const int64_t *kit_instants(size_t *count);

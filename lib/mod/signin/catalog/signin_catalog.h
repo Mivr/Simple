@@ -29,22 +29,22 @@ enum { SIGNIN_LIMITER_BYTES = 16, SIGNIN_LIMITER_RESERVED_BYTES = 3 };
 
 enum { SIGNIN_PACE_BYTES = 328, SIGNIN_PACE_RESERVED_BYTES = 2, SIGNIN_PACE_PAD_BYTES = 11 };
 
-typedef struct {
+typedef struct signin_issuer {
     uint16_t host_bytes;
     uint8_t reserved[SIGNIN_ISSUER_RESERVED_BYTES];
 } signin_issuer;
 
-typedef struct {
+typedef struct signin_keys_wanted {
     uint8_t reason;
     uint8_t reserved[SIGNIN_REASON_RESERVED_BYTES];
 } signin_keys_wanted;
 
-typedef struct {
+typedef struct signin_fetch_now {
     uint8_t reason;
     uint8_t reserved[SIGNIN_REASON_RESERVED_BYTES];
 } signin_fetch_now;
 
-typedef struct {
+typedef struct signin_fetch_status {
     uint32_t call;
     uint8_t phase;
     uint8_t reason;
@@ -56,13 +56,13 @@ typedef struct {
     uint32_t retry_after_s;
 } signin_fetch_status;
 
-typedef struct {
+typedef struct signin_keys_fetched {
     uint16_t issuer_bytes;
     uint16_t reserved;
     uint32_t keys_bytes;
 } signin_keys_fetched;
 
-typedef struct {
+typedef struct signin_store {
     uint16_t issuer_bytes;
     uint8_t age_known;
     uint8_t reserved[SIGNIN_STORE_RESERVED_BYTES];
@@ -72,7 +72,7 @@ typedef struct {
     keyset_store_t store;
 } signin_store;
 
-typedef struct {
+typedef struct signin_pace {
     uint32_t start_age_s;
     uint32_t ok_age_s;
     uint32_t failure_age_s;
@@ -97,7 +97,7 @@ typedef struct {
     uint64_t go_seq;
 } signin_pace;
 
-typedef struct {
+typedef struct signin_limiter {
     uint32_t window_left_s;
     uint32_t lines;
     uint32_t suppressed;

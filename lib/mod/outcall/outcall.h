@@ -22,7 +22,7 @@ enum {
     OUTCALL_QUEUE_US_PER_S = 1000000
 };
 
-typedef struct {
+typedef struct outcall_slot {
     outcall_want want;
     uint64_t go_seq;
     uint32_t lost_left_s;
@@ -34,13 +34,13 @@ typedef struct {
     uint8_t reserved[4];
 } outcall_slot;
 
-typedef struct {
+typedef struct outcall_service {
     uint32_t hold_left_s;
     uint8_t fresh;
     uint8_t reserved[3];
 } outcall_service;
 
-typedef struct {
+typedef struct outcall_calls {
     uint64_t starts;
     uint32_t count;
     uint32_t refused;
@@ -50,14 +50,14 @@ typedef struct {
     outcall_slot slots[OUTCALL_QUEUE_SLOTS];
 } outcall_calls;
 
-typedef struct {
+typedef struct outcall_blobs {
     uint16_t system;
     uint8_t reserved[6];
     uint32_t by_outcome[OUTCALL_BLOB_OUTCOMES];
     uint32_t reserved_tail;
 } outcall_blobs;
 
-typedef struct {
+typedef struct outcall_state {
     outcall_calls calls;
     outcall_blobs blobs;
 } outcall_state;

@@ -4,7 +4,7 @@
 
 enum { KIND_AT = 16, LENGTHS_AT = 18, CHANGE_BYTES = 4 };
 
-typedef struct {
+typedef struct pool_plan {
     uint32_t used;
     uint16_t lengths[OUTSIDE_VENUE_TEXT_FIELDS];
     bool exists;

@@ -19,7 +19,7 @@ typedef enum {
     SHCASE_OLD_DUMP
 } shcase_old_rc;
 
-typedef struct {
+typedef struct shcase_old_work {
     golden_old_work golden;
     case_file file;
     core_buf_t text;

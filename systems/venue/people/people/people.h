@@ -10,13 +10,13 @@
 
 enum { PEOPLE_BATCH = 64, PEOPLE_ADD_TEXT_MAX = 68, PEOPLE_SEED_BYTES = 8 };
 
-typedef struct {
+typedef struct people_seed {
     uint32_t next;
     uint8_t done;
     uint8_t reserved[3];
 } people_seed;
 
-typedef struct {
+typedef struct people_state {
     people_seed seed;
 } people_state;
 

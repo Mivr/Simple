@@ -13,19 +13,19 @@ static const char broken_body[] = "{\"jsonrpc\":\"2.0\",\"id\":";
 static const menu_oracle_mode admitted = {1, {0}, NULL};
 
 static void open_bench(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, mcpserve_bench_open());
 }
 
 static bench_http request_of(uint64_t conn, const char *body) {
-    bench_http http = bench_call(conn, "someone@example.test", body);
+    bench_http http = mcpserve_bench_call(conn, "someone@example.test", body);
     return http;
 }
 
 static void check_as_today(ctest_t *test, const bench_http *http) {
     CHECK_EQ_I64(test, bench_step_http(http), EVTEST_OK);
-    CHECK(test, bench_count(BENCH_SEND) >= 1u);
+    CHECK(test, mcpserve_bench_count(BENCH_SEND) >= 1u);
     CHECK(test, bench_same_answer(http->conn, http, &admitted));
-    CHECK_EQ_U64(test, bench_count(BENCH_PENDING), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_PENDING), 0);
     CHECK_EQ_U64(test, bench_used(), 0);
 }
 
@@ -77,10 +77,10 @@ static void t_an_empty_method_header_answers_as_today(ctest_t *test) {
 static void check_bare_500(ctest_t *test, uint64_t conn) {
     static const char bare[] = "HTTP/1.1 500 Internal Server Error\r\n";
     char answer[256];
-    uint32_t bytes = bench_answer(conn, answer, sizeof answer);
+    uint32_t bytes = mcpserve_bench_answer(conn, answer, sizeof answer);
     CHECK(test, bytes > sizeof bare - 1u);
     CHECK_EQ_MEM(test, answer, sizeof bare - 1u, bare, sizeof bare - 1u);
-    CHECK_EQ_U64(test, bench_count(BENCH_SEND), 1);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_SEND), 1);
 }
 
 static void t_a_part_without_its_bit_is_refused(ctest_t *test) {
@@ -115,7 +115,7 @@ static void t_a_stored_header_value_past_the_bits_is_refused(ctest_t *test) {
     http.headers = 8;
     event.len = bench_pack(&http, packed, sizeof packed);
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_INVALID);
-    CHECK_EQ_I64(test, evtest_kit_step(bench_kit(), &event), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_step(mcpserve_bench_kit(), &event), EVTEST_OK);
     check_bare_500(test, 18);
     CHECK_EQ_U64(test, bench_calls()->damaged, 1);
 }

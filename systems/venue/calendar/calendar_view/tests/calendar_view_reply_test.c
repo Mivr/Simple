@@ -8,21 +8,21 @@
 enum { DEC_04_2200 = 1796414400, DEC_05_0600 = 1796443200, NOON_DEC_4 = 1796378400 };
 
 static bool one_reply_for(uint16_t tool, uint8_t outcome) {
-    calendar_answered answered = vb_answered(tool, outcome);
+    calendar_answered answered = calendar_view_vb_answered(tool, outcome);
     ev_head head;
     const unsigned char *payload = NULL;
     call_reply fixed;
     answered.limit = 3;
-    answered.first_night = answered.last_night = vb_day("2026-12-04");
-    if (vb_deliver(&answered, "x", true) != EVTEST_OK) return false;
-    if (evtest_output_count(vb_get()) != 1u) return false;
-    if (!evtest_output(vb_get(), 0, &head, &payload) || head.kind != CALENDAR_CALL_REPLY) return false;
+    answered.first_night = answered.last_night = calendar_view_vb_day("2026-12-04");
+    if (calendar_view_vb_deliver(&answered, "x", true) != EVTEST_OK) return false;
+    if (evtest_output_count(calendar_view_vb_get()) != 1u) return false;
+    if (!evtest_output(calendar_view_vb_get(), 0, &head, &payload) || head.kind != CALENDAR_CALL_REPLY) return false;
     memcpy(&fixed, payload, sizeof fixed);
     return fixed.conn == 0x1122334455667788u && fixed.overflow == 0u && fixed.bytes == head.len - CALL_REPLY_BYTES;
 }
 
 static void t_every_answer_gets_one_reply_for_its_conn(ctest_t *test) {
-    CHECK(test, vb_standard() && vb_publish() == EVTEST_OK);
+    CHECK(test, vb_standard() && calendar_view_vb_publish() == EVTEST_OK);
     for (uint16_t tool = 0; tool <= CALENDAR_TOOLS; tool++) {
         for (uint16_t outcome = 0; outcome <= UINT8_MAX; outcome++) CHECK(test, one_reply_for(tool, (uint8_t)outcome));
     }
@@ -31,7 +31,7 @@ static void t_every_answer_gets_one_reply_for_its_conn(ctest_t *test) {
 static bool two_events_staged(void) {
     return vb_standard() && vb_series(1, "Monthly Example") && vb_published(1, DEC_04_2200, DEC_05_0600, "Example Night") &&
            vb_link(1, 1) && vb_published(2, DEC_04_2200 + 3600, DEC_05_0600 + 3600, "Second Example") &&
-           vb_publish() == EVTEST_OK;
+           calendar_view_vb_publish() == EVTEST_OK;
 }
 
 static bool series_line_is(const char *upcoming) {
@@ -57,11 +57,11 @@ static void t_a_new_call_time_changes_upcoming_events_and_list_series(ctest_t *t
 static void t_a_read_is_not_an_error_and_an_argument_text_is(ctest_t *test) {
     calendar_answered find = vb_date("2026-12-04");
     calendar_answered series = vb_list_series();
-    calendar_answered bad = vb_answered(CALENDAR_VIEW_TOOL_FIND, CALENDAR_OUTCOME_BAD_ARGUMENTS);
-    CHECK(test, vb_standard() && vb_publish() == EVTEST_OK);
+    calendar_answered bad = calendar_view_vb_answered(CALENDAR_VIEW_TOOL_FIND, CALENDAR_OUTCOME_BAD_ARGUMENTS);
+    CHECK(test, vb_standard() && calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, vb_shows(&find) && !vb_is_error());
     CHECK(test, vb_shows(&series) && !vb_is_error());
-    CHECK(test, vb_deliver(&bad, "unknown series", false) == EVTEST_OK && vb_is_error());
+    CHECK(test, calendar_view_vb_deliver(&bad, "unknown series", false) == EVTEST_OK && vb_is_error());
 }
 
 static void t_the_module_reads_one_selector_and_emits_one_kind(ctest_t *test) {
@@ -96,23 +96,23 @@ static bool overflow_reply(void) {
     ev_head head;
     const unsigned char *payload = NULL;
     call_reply fixed;
-    if (evtest_output_count(vb_get()) != 1u) return false;
-    if (!evtest_output(vb_get(), 0, &head, &payload) || head.kind != CALENDAR_CALL_REPLY) return false;
+    if (evtest_output_count(calendar_view_vb_get()) != 1u) return false;
+    if (!evtest_output(calendar_view_vb_get(), 0, &head, &payload) || head.kind != CALENDAR_CALL_REPLY) return false;
     memcpy(&fixed, payload, sizeof fixed);
     return fixed.overflow == 1u && fixed.bytes == 0u && head.len == CALL_REPLY_BYTES;
 }
 
 static void t_a_reply_over_the_text_cap_is_flagged_as_overflow(ctest_t *test) {
     calendar_answered answered = vb_upcoming(50, 0);
-    CHECK(test, stage_long_names(50) && vb_publish() == EVTEST_OK);
-    CHECK(test, vb_deliver(&answered, "", false) == EVTEST_OK && overflow_reply());
+    CHECK(test, stage_long_names(50) && calendar_view_vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_deliver(&answered, "", false) == EVTEST_OK && overflow_reply());
 }
 
 static void t_an_invalid_text_after_an_overflowing_prefix_is_still_an_overflow(ctest_t *test) {
     calendar_answered answered = vb_upcoming(50, 0);
     CHECK(test, stage_long_names(50));
     memcpy(vb_staged()->events[49].name, "\xFF", 2);
-    CHECK(test, vb_publish() == EVTEST_OK && vb_deliver(&answered, "", false) == EVTEST_OK && overflow_reply());
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK && calendar_view_vb_deliver(&answered, "", false) == EVTEST_OK && overflow_reply());
 }
 
 static void t_an_invalid_text_before_the_cap_is_the_error_text(ctest_t *test) {
@@ -120,7 +120,7 @@ static void t_an_invalid_text_before_the_cap_is_the_error_text(ctest_t *test) {
     vb_reply reply = {.is_error = true, .text = "the calendar holds text that is not valid UTF-8"};
     CHECK(test, stage_long_names(50));
     memcpy(vb_staged()->events[3].name, "\xFF", 2);
-    CHECK(test, vb_publish() == EVTEST_OK && vb_reply_is(&answered, "", &reply));
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK && vb_reply_is(&answered, "", &reply));
 }
 
 static bool renders_too_long(void) {
@@ -129,8 +129,8 @@ static bool renders_too_long(void) {
     call_reply fixed;
     static char text[ROWS_TEXT_MAX + 1];
     core_buf_t buffer;
-    if (evtest_output_count(vb_get()) != 1u) return false;
-    if (!evtest_output(vb_get(), 0, &head, &payload) || head.kind != CALENDAR_CALL_REPLY) return false;
+    if (evtest_output_count(calendar_view_vb_get()) != 1u) return false;
+    if (!evtest_output(calendar_view_vb_get(), 0, &head, &payload) || head.kind != CALENDAR_CALL_REPLY) return false;
     memcpy(&fixed, payload, sizeof fixed);
     if (fixed.overflow != 0u || !core_buf_init(&buffer, text, ROWS_TEXT_MAX)) return false;
     return rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer) == ROWS_TOO_LONG;
@@ -138,10 +138,10 @@ static bool renders_too_long(void) {
 
 static void t_an_invalid_text_after_a_prefix_past_the_cap_is_a_text_too_long(ctest_t *test) {
     calendar_answered answered = vb_upcoming(50, 0);
-    CHECK(test, stage_long_names(30) && vb_publish() == EVTEST_OK);
-    CHECK(test, vb_deliver(&answered, "", false) == EVTEST_OK && renders_too_long());
+    CHECK(test, stage_long_names(30) && calendar_view_vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_deliver(&answered, "", false) == EVTEST_OK && renders_too_long());
     memcpy(vb_staged()->events[29].name, "\xFF", 2);
-    CHECK(test, vb_publish() == EVTEST_OK && vb_deliver(&answered, "", false) == EVTEST_OK && renders_too_long());
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK && calendar_view_vb_deliver(&answered, "", false) == EVTEST_OK && renders_too_long());
 }
 
 CTEST_SUITE("calendar_view_reply",

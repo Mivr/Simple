@@ -8,12 +8,12 @@
 
 enum { FUZZ_OP_BYTES = 16, FUZZ_IDS = 8, FUZZ_CHANGES = 8, FUZZ_PAYLOAD_CAP = 2048, FUZZ_FOLD_KINDS = 7, FUZZ_EVENTS = 6 };
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t len;
 } fuzz_record;
 
-typedef struct {
+typedef struct fuzz_ask {
     uint16_t kind;
     uint8_t resv[16];
     uint8_t event[16];
@@ -28,7 +28,7 @@ typedef struct {
     bool call_holds;
 } fuzz_ask;
 
-typedef struct {
+typedef struct fuzz_decision {
     uint8_t reason;
     uint8_t field;
     uint32_t forget;
@@ -36,14 +36,14 @@ typedef struct {
     uint8_t table[16];
 } fuzz_decision;
 
-extern _Alignas(8) unsigned char fuzz_payload[FUZZ_PAYLOAD_CAP];
-extern const uint32_t fuzz_changes[FUZZ_CHANGES];
+extern _Alignas(8) unsigned char resv_change_fuzz_payload[FUZZ_PAYLOAD_CAP];
+extern const uint32_t resv_change_fuzz_changes[FUZZ_CHANGES];
 
 void fuzz_id(uint8_t index, uint8_t identity[16]);
-int64_t fuzz_time(uint8_t selector, uint64_t raw);
-uint64_t fuzz_u64(const uint8_t *bytes);
-fuzz_record fuzz_fold_record(const uint8_t *seed);
-fuzz_record fuzz_step_record(const uint8_t *seed, fuzz_ask *ask);
+int64_t resv_change_fuzz_time(uint8_t selector, uint64_t raw);
+uint64_t resv_change_fuzz_u64(const uint8_t *bytes);
+fuzz_record resv_change_fuzz_fold_record(const uint8_t *seed);
+fuzz_record resv_change_fuzz_step_record(const uint8_t *seed, fuzz_ask *ask);
 fuzz_decision fuzz_decide(const fuzz_ask *ask, const resv_book *book, const venue_calendar_calendar *calendar);
 
 #endif

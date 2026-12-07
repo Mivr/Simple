@@ -13,7 +13,7 @@
 #include "tools/parity/cases/people/golden_sweep_update.h"
 #include "tools/parity/cases/people/golden_sweep_remove.h"
 
-typedef struct {
+typedef struct golden_row {
     const char *group;
     const unsigned char *bytes;
     const size_t *length;

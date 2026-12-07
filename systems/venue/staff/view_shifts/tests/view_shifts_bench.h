@@ -25,7 +25,7 @@ static const char VB_LOUNGE[] = "3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99";
 static const char VB_SUN[] = "0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00";
 static const char VB_FRI2[] = "7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10";
 
-typedef struct {
+typedef struct vb_event_spec {
     const char *event;
     const char *date;
     int32_t hour;
@@ -36,7 +36,7 @@ typedef struct {
     uint8_t status;
 } vb_event_spec;
 
-typedef struct {
+typedef struct vb_row_spec {
     const char *event;
     uint8_t position;
     uint8_t slot;
@@ -44,7 +44,7 @@ typedef struct {
     uint32_t person;
 } vb_row_spec;
 
-typedef struct {
+typedef struct vb_direct_run {
     unsigned char bytes[VB_DIRECT_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -53,7 +53,7 @@ typedef struct {
     bool with_scratch;
 } vb_direct_run;
 
-bool vb_open(void);
+bool view_shifts_vb_open(void);
 bool vb_fresh(void);
 void vb_fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
 void vb_direct_time(int64_t now_utc);
@@ -71,8 +71,8 @@ void vb_id(uint8_t identity[16], const char *text);
 void vb_person(uint32_t number, const char *name, const char *email, bool active);
 bool vb_position(uint8_t number, const char *name, int32_t pay_cents);
 bool vb_defaults(const char *series, const shifts_line *lines, unsigned count, int64_t since_utc);
-bool vb_series(const char *series, const char *name);
-bool vb_event(const vb_event_spec *event);
+bool view_shifts_vb_series(const char *series, const char *name);
+bool view_shifts_vb_event(const vb_event_spec *event);
 bool vb_drop_event(const char *event);
 bool vb_row(const vb_row_spec *row);
 bool vb_row_timed(const vb_row_spec *row, int16_t start_offset, int16_t end_offset, int32_t pay_cents);

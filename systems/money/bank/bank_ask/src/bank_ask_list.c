@@ -5,7 +5,7 @@
 
 static const char *const bank_ask_list_names[] = {"status", "request_id", "offset"};
 
-typedef struct {
+typedef struct bank_ask_status_word {
     const char *word;
     uint8_t status;
 } bank_ask_status_word;

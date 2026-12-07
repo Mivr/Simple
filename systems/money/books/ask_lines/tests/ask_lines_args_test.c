@@ -13,7 +13,7 @@ enum {
     LINES = ASK_LINES_TOOL_SUBMIT_LINES
 };
 
-typedef struct {
+typedef struct refusal_row {
     uint16_t tool;
     const char *arguments;
     const char *expected;
@@ -156,7 +156,7 @@ static const refusal_row lines_rows[] = {
      "lines[0].seq: required.\n"},
 };
 
-typedef struct {
+typedef struct state_refusal_row {
     const char *arguments;
     uint8_t reason;
     uint8_t refusal;
@@ -181,23 +181,23 @@ static bool state_refusal_holds(const state_refusal_row *row) {
     books_answered answered = {.outcome = BOOKS_OUTCOME_REFUSED, .reason = row->reason, .refusal = row->refusal,
                                .subject = row->subject, .account = row->account,
                                .added = (uint8_t)(row->account == 0u ? 1u : 0u)};
-    return bench_answered(SET, row->arguments, &answered, row->label);
+    return ask_lines_bench_answered(SET, row->arguments, &answered, row->label);
 }
 
 static bool world(void) {
     bench_account_seed pay = {"pay-old", "LT123500010001234567", BOOKS_ACCOUNT_PAYMENT_INSTITUTION, 0, BENCH_EUR,
-                              bench_day("2025-03-01")};
-    bench_account_seed wallet = {"wallet-eur", NULL, BOOKS_ACCOUNT_ACQUIRER_WALLET, 0, BENCH_EUR, bench_day("2025-06-01")};
-    if (!bench_start() || bench_account(&pay) != 1 || bench_account(&wallet) != 2) return false;
-    bench_files(5);
-    return bench_statement(1, "2026-11-01", "2026-11-30") == 1;
+                              ask_lines_bench_day("2025-03-01")};
+    bench_account_seed wallet = {"wallet-eur", NULL, BOOKS_ACCOUNT_ACQUIRER_WALLET, 0, BENCH_EUR, ask_lines_bench_day("2025-06-01")};
+    if (!ask_lines_bench_start() || ask_lines_bench_account(&pay) != 1 || ask_lines_bench_account(&wallet) != 2) return false;
+    ask_lines_bench_files(5);
+    return ask_lines_bench_statement(1, "2026-11-01", "2026-11-30") == 1;
 }
 
 static void check_rows(ctest_t *test, const refusal_row *rows, size_t count) {
     for (size_t position = 0; position < count; position++) {
         const refusal_row *row = &rows[position];
-        bool held = row->expected == NULL ? bench_broken(row->tool, row->arguments)
-                                          : bench_refused(row->tool, row->arguments, row->expected);
+        bool held = row->expected == NULL ? ask_lines_bench_broken(row->tool, row->arguments)
+                                          : ask_lines_bench_refused(row->tool, row->arguments, row->expected);
         if (!held) fprintf(stderr, "row %zu: %s\n", position, row->arguments);
         CHECK(test, held);
     }
@@ -206,13 +206,13 @@ static void check_rows(ctest_t *test, const refusal_row *rows, size_t count) {
 static bool line_refused(const char *extra, const char *field, const char *words) {
     snprintf(built, sizeof built, "{\"statement_id\":1,\"lines\":[%s%s}]}", first_line, extra);
     snprintf(wanted, sizeof wanted, "lines[0].%s%s", field, words);
-    return bench_refused(LINES, built, wanted);
+    return ask_lines_bench_refused(LINES, built, wanted);
 }
 
 static void t_errors_common_to_every_tool(ctest_t *test) {
     CHECK(test, world());
     check_rows(test, common_rows, sizeof common_rows / sizeof common_rows[0]);
-    CHECK(test, bench_refused(ACCOUNTS,
+    CHECK(test, ask_lines_bench_refused(ACCOUNTS,
                               "{\"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghij\xc3\xa9\xc3\xa9\":1}",
                               "unknown argument: abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghij\xc3\xa9.\n"));
 }
@@ -253,7 +253,7 @@ static void check_late_line_fields(ctest_t *test) {
 
 static void t_line_field_errors_name_the_line(ctest_t *test) {
     CHECK(test, world());
-    CHECK(test, bench_refused(LINES,
+    CHECK(test, ask_lines_bench_refused(LINES,
                               "{\"statement_id\":1,\"lines\":[{\"booked_date\":\"2026-11-03\",\"amount\":1.5,"
                               "\"bank_ref\":\"77\",\"seq\":0}]}",
                               "lines[0].seq: give a whole number from 1 to 65535.\n"));
@@ -273,7 +273,7 @@ static void t_line_combinations_come_after_the_fields(ctest_t *test) {
     CHECK(test, line_refused(",\"value_date\":\"2026-11-11\"", "value_date", ": give a day at most 7 days from booked_date.\n"));
     CHECK(test, line_refused(",\"night\":\"2026-10-26\"", "night", ": give a day at most 7 days from booked_date.\n"));
     snprintf(built, sizeof built, "{\"statement_id\":1,\"lines\":[%s},%s,\"rows\":2}]}", first_line, first_line);
-    CHECK(test, bench_refused(LINES, built, "lines[1].night: required when rows is above 1.\n"));
+    CHECK(test, ask_lines_bench_refused(LINES, built, "lines[1].night: required when rows is above 1.\n"));
 }
 
 static void t_more_than_fifty_lines_are_refused(ctest_t *test) {
@@ -284,7 +284,7 @@ static void t_more_than_fifty_lines_are_refused(ctest_t *test) {
         used += (size_t)snprintf(built + used, sizeof built - used, "%s%s}", position == 0 ? "" : ",", first_line);
     }
     snprintf(built + used, sizeof built - used, "]}");
-    CHECK(test, bench_refused(LINES, built, "lines: give 1 to 50 lines.\n"));
+    CHECK(test, ask_lines_bench_refused(LINES, built, "lines: give 1 to 50 lines.\n"));
 }
 
 CTEST_SUITE("ask_lines_args", {"errors_common_to_every_tool", t_errors_common_to_every_tool},

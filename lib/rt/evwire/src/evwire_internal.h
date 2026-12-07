@@ -11,7 +11,7 @@
 
 typedef enum { EVWIRE_ROW_HANDLER = 0, EVWIRE_ROW_EMIT, EVWIRE_ROW_FOLD } evwire_row_form;
 
-typedef struct {
+typedef struct evwire_row {
     evwire_row_form form;
     uint16_t kind;
     uint16_t number;
@@ -25,7 +25,7 @@ typedef struct {
     const ev_fold *fold_row;
 } evwire_row;
 
-typedef struct {
+typedef struct evwire_detail {
     uint16_t kind;
     uint16_t other;
     uint64_t bytes;

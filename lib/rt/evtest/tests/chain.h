@@ -41,33 +41,33 @@ enum { CHAIN_WAKE_TRAP = 5 };
 
 enum { CHAIN_INSTANCE_LEFT = 0, CHAIN_INSTANCE_RIGHT, CHAIN_INSTANCE_RELAY, CHAIN_INSTANCE_BOOK, CHAIN_INSTANCE_EYE };
 
-typedef struct {
+typedef struct chain_go {
     uint16_t act;
     uint16_t arg;
     uint32_t reserved;
 } chain_go;
 
-typedef struct {
+typedef struct chain_hop {
     uint32_t from;
     uint32_t depth;
 } chain_hop;
 
 enum { CHAIN_UNSET_BYTES = 99, CHAIN_LOOK_HASHES = 3, CHAIN_LOOK_TAIL_MAX = CHAIN_LOOK_HASHES * EV_BLOB_HASH_BYTES };
 
-typedef struct {
+typedef struct chain_look {
     uint8_t hash[EV_BLOB_HASH_BYTES];
     uint32_t tail_bytes;
     uint32_t chain;
 } chain_look;
 
-typedef struct {
+typedef struct chain_seen {
     uint32_t named_bytes;
     uint32_t other_bytes;
     uint32_t found;
     uint32_t last;
 } chain_seen;
 
-typedef struct {
+typedef struct chain_line {
     uint16_t kind;
     uint16_t from;
     uint32_t reserved;
@@ -75,30 +75,30 @@ typedef struct {
     uint64_t cause;
 } chain_line;
 
-typedef struct {
+typedef struct chain_log {
     uint32_t count;
     uint32_t dropped;
     chain_line lines[CHAIN_LOG_LINES];
 } chain_log;
 
-typedef struct {
+typedef struct chain_tally {
     uint64_t folds;
     uint64_t weight;
     uint64_t refusals;
     uint64_t last_cause;
 } chain_tally;
 
-typedef struct {
+typedef struct chain_book_state {
     chain_log log;
     chain_tally tally;
 } chain_book_state;
 
-typedef struct {
+typedef struct chain_window {
     const unsigned char *blob;
     uint32_t blob_bytes;
 } chain_window;
 
-typedef struct {
+typedef struct chain_reads {
     const unsigned char *window[CHAIN_LOOK_HASHES];
     uint32_t bytes[CHAIN_LOOK_HASHES];
     const ev_view *view;

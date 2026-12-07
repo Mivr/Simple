@@ -19,7 +19,7 @@
 #include "tools/parity/cases/shifts/golden_sweep_full_e.h"
 #include "tools/parity/cases/shifts/golden_orphan.h"
 
-typedef struct {
+typedef struct golden_row {
     const char *group;
     const unsigned char *bytes;
     const size_t *length;

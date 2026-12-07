@@ -16,7 +16,7 @@
 
 enum { ASK_CASH_LATE_BYTES = 128, ASK_CASH_LINE_BYTES = 256 };
 
-typedef struct {
+typedef struct ask_cash_run {
     const call_request *call;
     args_reader *reader;
     core_buf_t *text;
@@ -28,7 +28,7 @@ typedef struct {
     char late[ASK_CASH_LATE_BYTES];
 } ask_cash_run;
 
-typedef struct {
+typedef struct ask_cash_draft {
     money_ledger_add request;
     core_str_t counterparty;
     core_str_t note;

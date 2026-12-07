@@ -15,7 +15,7 @@ enum { TAIL_CAP = 160, KIT_EVERY = 64, RESULTS_MAX = 50 };
 
 static const char *const days[] = {"2026-10-28", "2026-11-01", "2026-11-03", "2026-11-15", "2026-11-30", "2026-12-01"};
 
-typedef struct {
+typedef struct fuzz_call {
     books_answered answered;
     books_answered_batch batch;
     bool is_batch;
@@ -30,88 +30,89 @@ typedef struct {
 } fuzz_call;
 
 static uint16_t pick_tool(fuzz_cursor *source) {
-    uint8_t pick = fuzz_byte(source) % 16u;
-    if (pick < 10u) return (uint16_t)fuzz_pick(source, 5);
-    if (pick < 14u) return (uint16_t)(5u + fuzz_pick(source, 18));
-    return (uint16_t)(fuzz_word(source) % 160u);
+    uint8_t pick = view_lines_fuzz_byte(source) % 16u;
+    if (pick < 10u) return (uint16_t)view_lines_fuzz_pick(source, 5);
+    if (pick < 14u) return (uint16_t)(5u + view_lines_fuzz_pick(source, 18));
+    return (uint16_t)(view_lines_fuzz_word(source) % 160u);
 }
 
 static uint8_t pick_outcome(fuzz_cursor *source, uint16_t tool) {
-    uint8_t pick = fuzz_byte(source) % 16u;
-    if (pick == 0u) return fuzz_byte(source);
-    if (pick == 1u) return (uint8_t)(1u + fuzz_pick(source, 6));
+    uint8_t pick = view_lines_fuzz_byte(source) % 16u;
+    if (pick == 0u) return view_lines_fuzz_byte(source);
+    if (pick == 1u) return (uint8_t)(1u + view_lines_fuzz_pick(source, 6));
     if (tool == 0u || tool == 4u) return BOOKS_OUTCOME_READ;
-    return (uint8_t)(BOOKS_OUTCOME_DONE + fuzz_pick(source, 3));
+    return (uint8_t)(BOOKS_OUTCOME_DONE + view_lines_fuzz_pick(source, 3));
 }
 
 static void answered_days(fuzz_cursor *source, books_answered *answered) {
-    int32_t first = lines_day(days[fuzz_pick(source, 6)]);
-    answered->from_day = fuzz_byte(source) % 8u == 0 ? (int32_t)fuzz_word(source) % 90000 : first;
-    answered->to_day = fuzz_byte(source) % 8u == 0 ? (int32_t)fuzz_word(source) % 90000 : first + (int32_t)fuzz_pick(source, 70);
-    answered->month_day = fuzz_byte(source) % 2u == 0 ? lines_day("2026-11-01") : 0;
-    if (fuzz_byte(source) % 8u == 0) answered->month_day = (int32_t)fuzz_word(source) % 90000;
-    answered->month_given = (uint8_t)fuzz_pick(source, 2);
+    int32_t first = lines_day(days[view_lines_fuzz_pick(source, 6)]);
+    answered->from_day = view_lines_fuzz_byte(source) % 8u == 0 ? (int32_t)view_lines_fuzz_word(source) % 90000 : first;
+    answered->to_day = view_lines_fuzz_byte(source) % 8u == 0 ? (int32_t)view_lines_fuzz_word(source) % 90000
+            : first + (int32_t)view_lines_fuzz_pick(source, 70);
+    answered->month_day = view_lines_fuzz_byte(source) % 2u == 0 ? lines_day("2026-11-01") : 0;
+    if (view_lines_fuzz_byte(source) % 8u == 0) answered->month_day = (int32_t)view_lines_fuzz_word(source) % 90000;
+    answered->month_given = (uint8_t)view_lines_fuzz_pick(source, 2);
 }
 
 static void answered_fields(fuzz_cursor *source, books_answered *answered) {
-    answered->account = fuzz_byte(source) % 4u == 0 ? (uint8_t)fuzz_pick(source, 20) : (uint8_t)fuzz_pick(source, 3);
-    answered->subject = fuzz_byte(source) % 4u == 0 ? fuzz_word(source) % 2000u : fuzz_pick(source, 8);
-    answered->reason = fuzz_byte(source) % 4u == 0 ? (uint8_t)fuzz_pick(source, 20) : (uint8_t)fuzz_pick(source, 15);
-    answered->refusal = fuzz_byte(source) % 6u == 0 ? 1u : 0u;
-    answered->added = (uint8_t)fuzz_pick(source, 2);
-    answered->offset = fuzz_byte(source) % 4u == 0 ? fuzz_word(source) % 1100u : fuzz_pick(source, 3);
-    answered->source = fuzz_byte(source) % 12u == 0 ? fuzz_byte(source) : (uint8_t)(1u + fuzz_pick(source, 2));
-    answered->status = fuzz_byte(source) % 12u == 0 ? fuzz_byte(source) : (uint8_t)(1u + fuzz_pick(source, 3));
+    answered->account = view_lines_fuzz_byte(source) % 4u == 0 ? (uint8_t)view_lines_fuzz_pick(source, 20) : (uint8_t)view_lines_fuzz_pick(source, 3);
+    answered->subject = view_lines_fuzz_byte(source) % 4u == 0 ? view_lines_fuzz_word(source) % 2000u : view_lines_fuzz_pick(source, 8);
+    answered->reason = view_lines_fuzz_byte(source) % 4u == 0 ? (uint8_t)view_lines_fuzz_pick(source, 20) : (uint8_t)view_lines_fuzz_pick(source, 15);
+    answered->refusal = view_lines_fuzz_byte(source) % 6u == 0 ? 1u : 0u;
+    answered->added = (uint8_t)view_lines_fuzz_pick(source, 2);
+    answered->offset = view_lines_fuzz_byte(source) % 4u == 0 ? view_lines_fuzz_word(source) % 1100u : view_lines_fuzz_pick(source, 3);
+    answered->source = view_lines_fuzz_byte(source) % 12u == 0 ? view_lines_fuzz_byte(source) : (uint8_t)(1u + view_lines_fuzz_pick(source, 2));
+    answered->status = view_lines_fuzz_byte(source) % 12u == 0 ? view_lines_fuzz_byte(source) : (uint8_t)(1u + view_lines_fuzz_pick(source, 3));
     answered_days(source, answered);
 }
 
 static void make_tail(fuzz_cursor *source, fuzz_call *call) {
-    for (uint32_t place = 0; place < call->tail_bytes; place++) call->tail[place] = (unsigned char)('a' + (place + fuzz_byte(source)) % 26u);
+    for (uint32_t place = 0; place < call->tail_bytes; place++) call->tail[place] = (unsigned char)('a' + (place + view_lines_fuzz_byte(source)) % 26u);
 }
 
 static uint8_t batch_outcome(fuzz_cursor *source) {
-    if (fuzz_byte(source) % 10u == 0) return (uint8_t)fuzz_pick(source, 8);
-    return (uint8_t)(BOOKS_OUTCOME_DONE + fuzz_pick(source, 3));
+    if (view_lines_fuzz_byte(source) % 10u == 0) return (uint8_t)view_lines_fuzz_pick(source, 8);
+    return (uint8_t)(BOOKS_OUTCOME_DONE + view_lines_fuzz_pick(source, 3));
 }
 
 static void batch_results(fuzz_cursor *source, fuzz_call *call) {
     for (uint32_t place = 0; place < call->tail_bytes / sizeof(books_line_result); place++) {
-        books_line_result result = lines_result((uint8_t)(1u + fuzz_pick(source, 3)), days[fuzz_pick(source, 6)],
-                                                fuzz_wide(source), (uint8_t)fuzz_pick(source, 16));
-        result.stopped_field = fuzz_byte(source) % 4u == 0 ? (uint8_t)fuzz_pick(source, 6) : 0u;
-        result.stopped_reason = (uint8_t)fuzz_pick(source, 16);
+        books_line_result result = lines_result((uint8_t)(1u + view_lines_fuzz_pick(source, 3)), days[view_lines_fuzz_pick(source, 6)],
+                                                view_lines_fuzz_wide(source), (uint8_t)view_lines_fuzz_pick(source, 16));
+        result.stopped_field = view_lines_fuzz_byte(source) % 4u == 0 ? (uint8_t)view_lines_fuzz_pick(source, 6) : 0u;
+        result.stopped_reason = (uint8_t)view_lines_fuzz_pick(source, 16);
         memcpy(call->tail + place * sizeof result, &result, sizeof result);
         call->results[place] = result;
     }
 }
 
 static void make_batch(fuzz_cursor *source, fuzz_call *call) {
-    uint16_t count = fuzz_byte(source) % 16u == 0 ? (uint16_t)fuzz_pick(source, 60) : (uint16_t)(1u + fuzz_pick(source, 4));
-    uint16_t tool = fuzz_byte(source) % 12u == 0 ? (uint16_t)fuzz_pick(source, 24) : 3u;
+    uint16_t count = view_lines_fuzz_byte(source) % 16u == 0 ? (uint16_t)view_lines_fuzz_pick(source, 60) : (uint16_t)(1u + view_lines_fuzz_pick(source, 4));
+    uint16_t tool = view_lines_fuzz_byte(source) % 12u == 0 ? (uint16_t)view_lines_fuzz_pick(source, 24) : 3u;
     books_answered base = lines_answered(tool, BOOKS_OUTCOME_DONE);
-    call->batch = lines_batch_answered((uint16_t)fuzz_pick(source, 8), count, batch_outcome(source));
+    call->batch = lines_batch_answered((uint16_t)view_lines_fuzz_pick(source, 8), count, batch_outcome(source));
     call->batch.call = base.call;
-    call->tail_bytes = count <= RESULTS_MAX && fuzz_byte(source) % 16u != 0 ? count * (uint32_t)sizeof(books_line_result) : 0u;
+    call->tail_bytes = count <= RESULTS_MAX && view_lines_fuzz_byte(source) % 16u != 0 ? count * (uint32_t)sizeof(books_line_result) : 0u;
     batch_results(source, call);
 }
 
 static void make_call(fuzz_cursor *source, fuzz_call *call) {
     uint16_t tool = pick_tool(source);
     memset(call, 0, sizeof *call);
-    call->is_batch = fuzz_byte(source) % 6u == 0;
-    call->without_book = fuzz_byte(source) % 32u == 0;
-    call->without_matches = fuzz_byte(source) % 32u == 0;
-    call->without_ledger = fuzz_byte(source) % 32u == 0;
-    call->without_scratch = fuzz_byte(source) % 32u == 0;
+    call->is_batch = view_lines_fuzz_byte(source) % 6u == 0;
+    call->without_book = view_lines_fuzz_byte(source) % 32u == 0;
+    call->without_matches = view_lines_fuzz_byte(source) % 32u == 0;
+    call->without_ledger = view_lines_fuzz_byte(source) % 32u == 0;
+    call->without_scratch = view_lines_fuzz_byte(source) % 32u == 0;
     if (call->is_batch) {
         make_batch(source, call);
         return;
     }
     call->answered = lines_answered(tool, pick_outcome(source, tool));
     answered_fields(source, &call->answered);
-    call->tail_bytes = fuzz_byte(source) % 4u == 0 ? 1u + fuzz_byte(source) % TAIL_CAP : 0u;
+    call->tail_bytes = view_lines_fuzz_byte(source) % 4u == 0 ? 1u + view_lines_fuzz_byte(source) % TAIL_CAP : 0u;
     make_tail(source, call);
-    call->answered.text_bytes = (uint16_t)(fuzz_byte(source) % 24u == 0 ? fuzz_pick(source, TAIL_CAP) : call->tail_bytes);
+    call->answered.text_bytes = (uint16_t)(view_lines_fuzz_byte(source) % 24u == 0 ? view_lines_fuzz_pick(source, TAIL_CAP) : call->tail_bytes);
 }
 
 static void require(bool holds, const char *what) {
@@ -140,7 +141,7 @@ static model_reply expected_of(const fuzz_call *call) {
     model_state state = state_of(call);
     model_call asked = {.answered = &call->answered, .tail = call->tail, .tail_bytes = call->tail_bytes};
     if (call->is_batch) return model_batch(&state, &call->batch, call->tail, call->tail_bytes);
-    return model_answered(&state, &asked);
+    return view_lines_model_answered(&state, &asked);
 }
 
 static void check_direct(const fuzz_call *call) {
@@ -190,13 +191,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static uint32_t runs;
     static fuzz_call call;
     static fuzz_call kit_call;
-    fuzz_cursor source = fuzz_start(data, size);
+    fuzz_cursor source = view_lines_fuzz_start(data, size);
     runs++;
     if (!lines_open()) abort();
     fuzz_seed_book(&source, runs);
     fuzz_seed_cash(&source);
     fuzz_seed_matches(&source);
-    fuzz_poke(&source);
+    view_lines_fuzz_poke(&source);
     make_call(&source, &call);
     kit_call = call;
     kit_call.answered.text_bytes = (uint16_t)call.tail_bytes;

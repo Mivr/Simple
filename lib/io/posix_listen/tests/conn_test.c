@@ -11,8 +11,8 @@
 #define FD0 20
 
 static void start_listening(ctest_t *t, plis_t *p) {
-    kit_reset();
-    CHECK(t, plis_init(p, &k_sys, &k_token));
+    posix_listen_kit_reset();
+    CHECK(t, plis_init(p, &posix_listen_k_sys, &k_token));
     uint16_t port = 0;
     CHECK_EQ_I64(t, plis_listen(p, &port), PLIS_OK);
     K.nev = 0;
@@ -61,7 +61,7 @@ static void t_accept_again_cases(ctest_t *t) {
         plis_t p;
         start_listening(t, &p);
         int64_t v = -errs[e];
-        kit_set(&K.accept, &v, 1);
+        posix_listen_kit_set(&K.accept, &v, 1);
         uint32_t c = 77;
         CHECK_EQ_I64(t, plis_accept(&p, &c), PLIS_AGAIN);
         CHECK_EQ_U64(t, c, 77);
@@ -80,7 +80,7 @@ static void t_accept_failure_is_net(ctest_t *t) {
         plis_t p;
         start_listening(t, &p);
         int64_t v = -errs[e];
-        kit_set(&K.accept, &v, 1);
+        posix_listen_kit_set(&K.accept, &v, 1);
         uint32_t c = 77;
         CHECK_EQ_I64(t, plis_accept(&p, &c), PLIS_NET);
         CHECK_EQ_U64(t, c, 77);
@@ -107,14 +107,14 @@ static void t_accept_with_a_full_table_makes_no_call(ctest_t *t) {
     CHECK_EQ_I64(t, plis_accept(&p, &c), PLIS_OK);
     CHECK_EQ_U64(t, c, 2);
     CHECK_EQ_I64(t, plis_accept(&p, &c), PLIS_AGAIN);
-    CHECK_EQ_U64(t, kit_count(K_ACCEPT), 1);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 1);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_ACCEPT), 1);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE), 1);
 }
 
 static void t_accept_arguments_and_state(ctest_t *t) {
     plis_t p;
-    kit_reset();
-    CHECK(t, plis_init(&p, &k_sys, &k_token));
+    posix_listen_kit_reset();
+    CHECK(t, plis_init(&p, &posix_listen_k_sys, &k_token));
     uint32_t c = 77;
     CHECK_EQ_I64(t, plis_accept(&p, &c), PLIS_ARG); /* not listening */
     KIT_NOSEQ(t);
@@ -149,7 +149,7 @@ static void t_recv_returns_the_bytes_once(ctest_t *t) {
     CHECK_EQ_I64(t, plis_recv(&p, 0, b, sizeof b, &n), PLIS_OK);
     CHECK_EQ_U64(t, n, 3);
     CHECK_EQ_I64(t, K.ev[1].a, FD0);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE), 0);
     CHECK_EQ_I64(t, K.bad_ctx, 0);
 }
 
@@ -165,8 +165,8 @@ static void t_recv_zero_is_end_of_stream_and_stays_open(ctest_t *t) {
     n = 99;
     CHECK_EQ_I64(t, plis_recv(&p, 0, b, sizeof b, &n), PLIS_OK); /* the seam is asked again */
     CHECK_EQ_U64(t, n, 0);
-    CHECK_EQ_U64(t, kit_count(K_RECV), 2);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_RECV), 2);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE), 0);
 }
 
 static void t_recv_again_and_net_leave_outputs_and_connection(ctest_t *t) {
@@ -177,20 +177,20 @@ static void t_recv_again_and_net_leave_outputs_and_connection(ctest_t *t) {
     unsigned char b[8];
     for (size_t i = 0; i < sizeof again / sizeof again[0]; i++) {
         int64_t v = -again[i];
-        kit_set(&K.recv, &v, 1);
+        posix_listen_kit_set(&K.recv, &v, 1);
         size_t n = 99;
         CHECK_EQ_I64(t, plis_recv(&p, 0, b, sizeof b, &n), PLIS_AGAIN);
         CHECK_EQ_U64(t, n, 99);
     }
     for (size_t i = 0; i < sizeof net / sizeof net[0]; i++) {
         int64_t v = -net[i];
-        kit_set(&K.recv, &v, 1);
+        posix_listen_kit_set(&K.recv, &v, 1);
         size_t n = 99;
         CHECK_EQ_I64(t, plis_recv(&p, 0, b, sizeof b, &n), PLIS_NET);
         CHECK_EQ_U64(t, n, 99);
         CHECK(t, plis_conn_open(&p, 0)); /* recv never closes */
     }
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE), 0);
     KIT_SET(recv, 2); /* control */
     size_t n = 99;
     CHECK_EQ_I64(t, plis_recv(&p, 0, b, sizeof b, &n), PLIS_OK);
@@ -215,7 +215,7 @@ static void t_recv_arguments(ctest_t *t) {
     CHECK_EQ_I64(t, K.ev[0].b, 1);
     CHECK_EQ_I64(t, plis_close_conn(&p, 0), PLIS_OK);
     CHECK_EQ_I64(t, plis_recv(&p, 0, b, sizeof b, &n), PLIS_ARG); /* closed handle */
-    CHECK_EQ_U64(t, kit_count(K_RECV), 1);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_RECV), 1);
 }
 
 /* ---- send ---------------------------------------------------------------------------------------------- */
@@ -237,7 +237,7 @@ static void t_send_short_counts_are_reported(ctest_t *t) {
     CHECK_EQ_I64(t, plis_send(&p, 0, "z", 1, &n), PLIS_OK);
     CHECK_EQ_U64(t, n, 1);
     CHECK_EQ_I64(t, K.ev[2].a, FD0);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE), 0);
     CHECK_EQ_I64(t, K.bad_ctx, 0);
 }
 
@@ -247,20 +247,20 @@ static void t_send_again_and_net_leave_outputs_and_connection(ctest_t *t) {
     plis_t p;
     start_with(t, &p, 1);
     for (size_t i = 0; i < sizeof again / sizeof again[0]; i++) {
-        kit_set(&K.send, &again[i], 1);
+        posix_listen_kit_set(&K.send, &again[i], 1);
         size_t n = 99;
         CHECK_EQ_I64(t, plis_send(&p, 0, "abc", 3, &n), PLIS_AGAIN);
         CHECK_EQ_U64(t, n, 99);
     }
     for (size_t i = 0; i < sizeof net / sizeof net[0]; i++) {
-        kit_set(&K.send, &net[i], 1);
+        posix_listen_kit_set(&K.send, &net[i], 1);
         size_t n = 99;
         CHECK_EQ_I64(t, plis_send(&p, 0, "abc", 3, &n), PLIS_NET);
         CHECK_EQ_U64(t, n, 99);
         CHECK(t, plis_conn_open(&p, 0)); /* send never closes */
     }
     CHECK_EQ_U64(t, K.nsent, 0);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE), 0);
     KIT_SET(send, 3); /* control */
     size_t n = 99;
     CHECK_EQ_I64(t, plis_send(&p, 0, "abc", 3, &n), PLIS_OK);
@@ -284,7 +284,7 @@ static void t_send_arguments(ctest_t *t) {
     CHECK_EQ_U64(t, n, 1);
     CHECK_EQ_I64(t, plis_close_conn(&p, 0), PLIS_OK);
     CHECK_EQ_I64(t, plis_send(&p, 0, "a", 1, &n), PLIS_ARG); /* closed handle */
-    CHECK_EQ_U64(t, kit_count(K_SEND), 1);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_SEND), 1);
 }
 
 /* ---- close_conn ---------------------------------------------------------------------------------------- */
@@ -307,7 +307,7 @@ static void t_close_conn_closes_once_and_frees_the_slot(ctest_t *t) {
     KIT_NOSEQ(t);
     CHECK_EQ_I64(t, plis_close_conn(&p, 0), PLIS_OK); /* control: the others still close */
     CHECK_EQ_I64(t, plis_close_conn(&p, 2), PLIS_OK);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 2);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE), 2);
     CHECK_EQ_I64(t, K.ev[0].a, FD0);
     CHECK_EQ_I64(t, K.ev[1].a, FD0 + 2);
 }
@@ -333,9 +333,9 @@ static void t_wait_results_map_the_seam_answer(ctest_t *t) {
 
 static void t_wait_arguments_make_no_seam_call(ctest_t *t) {
     plis_t p;
-    kit_reset();
+    posix_listen_kit_reset();
     CHECK_EQ_I64(t, plis_wait(NULL, 10), PLIS_ARG);
-    CHECK(t, plis_init(&p, &k_sys, &k_token));
+    CHECK(t, plis_init(&p, &posix_listen_k_sys, &k_token));
     CHECK_EQ_I64(t, plis_wait(&p, 10), PLIS_ARG); /* not listening */
     uint16_t port = 0;
     CHECK_EQ_I64(t, plis_listen(&p, &port), PLIS_OK);
@@ -385,7 +385,7 @@ static void t_wait_passes_the_timeout_through_and_changes_nothing(ctest_t *t) {
     }
     K.nev = 0;
     CHECK(t, plis_is_listening(&p) && plis_conn_open(&p, 0) && plis_conn_open(&p, 1) && !plis_conn_open(&p, 2));
-    CHECK_EQ_U64(t, kit_count(K_CLOSE) + kit_count(K_ACCEPT) + kit_count(K_RECV) + kit_count(K_SEND), 0);
+    CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE) + posix_listen_kit_count(K_ACCEPT) + posix_listen_kit_count(K_RECV) + posix_listen_kit_count(K_SEND), 0);
 }
 
 CTEST_SUITE("posix_listen_conn",

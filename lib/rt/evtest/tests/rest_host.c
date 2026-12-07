@@ -24,7 +24,7 @@ enum {
     WALK_BYTES = 2 * RAWFILE_MAX_RECORD_BYTES + 4 * 65536
 };
 
-typedef struct {
+typedef struct host_walk {
     rest_record *records;
     uint32_t cap;
     uint32_t count;

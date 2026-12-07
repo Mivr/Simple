@@ -44,7 +44,7 @@
 
 typedef enum { EV_DURABLE = 1, EV_SESSION = 2, EV_EPHEMERAL = 3 } ev_class_t;
 
-typedef struct {
+typedef struct ev_hdr_t {
     uint16_t type;
     uint8_t ver;
     uint8_t flags;
@@ -53,7 +53,7 @@ typedef struct {
     uint64_t mono_ms;
 } ev_hdr_t; /* 24 bytes */
 
-typedef struct {
+typedef struct ev_t {
     ev_hdr_t h;
     union {
         uint8_t b[EV_PAYLOAD_BYTES];
@@ -61,7 +61,7 @@ typedef struct {
     } p;
 } ev_t; /* 96 bytes */
 
-typedef struct {
+typedef struct ev_type_t {
     uint16_t id;      /* non-zero, unique in a table */
     uint8_t ver;      /* payload layout version */
     uint8_t cls;      /* an ev_class_t value */

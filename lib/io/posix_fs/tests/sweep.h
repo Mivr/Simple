@@ -13,7 +13,7 @@
 
 #include "lib/io/posix_fs/tests/kit.h"
 
-typedef struct {
+typedef struct sw_expect_t {
     ports_kfs_err_t status;
     bool cont;         /* the run is indistinguishable from the clean run */
     const char *tail;  /* otherwise: the log is clean_log[0..k) followed by tail */

@@ -39,7 +39,7 @@ enum {
     FX_PORT = 8080
 };
 
-typedef struct {
+typedef struct fx_book {
     uint64_t ticks;
     uint64_t seconds;
     uint64_t issuers;
@@ -48,13 +48,13 @@ typedef struct {
     uint64_t others;
 } fx_book;
 
-typedef struct {
+typedef struct fx_state {
     endpoints_state table;
     signin_store keys;
     fx_book book;
 } fx_state;
 
-typedef struct {
+typedef struct fx_line {
     bool error;
     uint64_t said_ms;
     char text[FX_LINE_BYTES];
@@ -70,7 +70,7 @@ extern fx_state fx_front;
 extern fx_state fx_initial;
 extern simclock_t fx_clock;
 extern simfs_t fx_data_fs;
-extern simfs_t fx_blob_fs;
+extern simfs_t drv_root_fx_blob_fs;
 extern simfs_t fx_secret_fs;
 extern uint32_t fx_requests;
 extern uint32_t fx_exchanges;

@@ -22,7 +22,7 @@ enum {
     ASK_CASH_MICROSECONDS = 1000000
 };
 
-typedef struct {
+typedef struct ask_cash_scratch {
     _Alignas(16) unsigned char arena[ASK_CASH_ARENA_BYTES];
     char text[ASK_CASH_TEXT_BYTES];
 } ask_cash_scratch;

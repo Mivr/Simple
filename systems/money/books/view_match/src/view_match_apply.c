@@ -11,7 +11,7 @@ static const words_noun view_match_suggestion_noun = {"more certain suggestion",
 
 enum { PASS_MADE = 0, PASS_NOT_MADE = 1, PASS_NOTES = 2, PASS_WARNINGS = 3, PASSES = 4 };
 
-typedef struct {
+typedef struct view_match_applied {
     uint32_t made;
     uint32_t failed;
 } view_match_applied;

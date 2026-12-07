@@ -11,7 +11,7 @@
 
 enum { REQUESTS_NO_PROBLEM = 0, REQUESTS_MICROSECONDS = 1000000, REQUESTS_STATUS_LAST = FEEDBACK_STATUS_WITHDRAWN };
 
-typedef struct {
+typedef struct requests_ask {
     const call_request *call;
     const requests_book *book;
     core_str_t first;
@@ -22,7 +22,7 @@ typedef struct {
     uint8_t split;
 } requests_ask;
 
-typedef struct {
+typedef struct requests_problem {
     uint8_t reason;
     uint8_t field;
 } requests_problem;

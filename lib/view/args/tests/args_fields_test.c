@@ -24,10 +24,10 @@ static const args_field signed_split_field = {.name = "delta", .wrong = "delta: 
                                               .bad = "delta: give -5 to 5.", .low = -5, .high = 5};
 
 static const char *u64_answer(const char *json, const args_field *field, uint64_t *value) {
-    args_reader *reader = kit_open(json);
+    args_reader *reader = args_kit_open(json);
     args_rc result = args_u64(reader, field, value);
     if ((result == ARGS_FAILED) != args_failing(reader)) return "kit: result and failing disagree";
-    return kit_text();
+    return args_kit_text();
 }
 
 static void t_u64_required_person_as_people_reads_it(ctest_t *test) {
@@ -66,76 +66,76 @@ static void t_u64_with_a_negative_high_accepts_nothing(ctest_t *test) {
 }
 
 static void t_bool_optional_keeps_its_default_when_absent(ctest_t *test) {
-    args_reader *reader = kit_open("{}");
+    args_reader *reader = args_kit_open("{}");
     bool removed = false;
     CHECK_EQ_U64(test, args_bool(reader, &removed_field, &removed), ARGS_ABSENT);
     CHECK(test, !removed && !args_failing(reader));
-    reader = kit_open("{\"include_removed\":true}");
+    reader = args_kit_open("{\"include_removed\":true}");
     CHECK_EQ_U64(test, args_bool(reader, &removed_field, &removed), ARGS_GIVEN);
     CHECK(test, removed);
-    reader = kit_open("{\"include_removed\":\"yes\"}");
+    reader = args_kit_open("{\"include_removed\":\"yes\"}");
     CHECK_EQ_U64(test, args_bool(reader, &removed_field, &removed), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "include_removed must be true or false");
-    reader = kit_open("{\"include_removed\":null}");
+    CHECK_EQ_STR(test, args_kit_text(), "include_removed must be true or false");
+    reader = args_kit_open("{\"include_removed\":null}");
     CHECK_EQ_U64(test, args_bool(reader, &removed_field, &removed), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "include_removed must be true or false");
+    CHECK_EQ_STR(test, args_kit_text(), "include_removed must be true or false");
     CHECK(test, removed);
 }
 
 static void t_i64_reads_signed_literals_within_the_range(ctest_t *test) {
-    args_reader *reader = kit_open("{\"offset\":-0,\"limit\":50}");
+    args_reader *reader = args_kit_open("{\"offset\":-0,\"limit\":50}");
     int64_t offset = 9;
     int64_t limit = 20;
     CHECK_EQ_U64(test, args_i64(reader, &offset_field, &offset), ARGS_GIVEN);
     CHECK_EQ_I64(test, offset, 0);
     CHECK_EQ_U64(test, args_i64(reader, &limit_field, &limit), ARGS_GIVEN);
     CHECK_EQ_I64(test, limit, 50);
-    reader = kit_open("{\"offset\":-1}");
+    reader = args_kit_open("{\"offset\":-1}");
     CHECK_EQ_U64(test, args_i64(reader, &offset_field, &offset), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "offset: expected an integer of 0 or more");
-    reader = kit_open("{\"limit\":51}");
+    CHECK_EQ_STR(test, args_kit_text(), "offset: expected an integer of 0 or more");
+    reader = args_kit_open("{\"limit\":51}");
     CHECK_EQ_U64(test, args_i64(reader, &limit_field, &limit), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "limit must be an integer from 1 to 50");
+    CHECK_EQ_STR(test, args_kit_text(), "limit must be an integer from 1 to 50");
     CHECK_EQ_I64(test, limit, 50);
 }
 
 static void t_i64_full_range_takes_any_64_bit_integer(ctest_t *test) {
-    args_reader *reader = kit_open("{\"party_size\":-9223372036854775808}");
+    args_reader *reader = args_kit_open("{\"party_size\":-9223372036854775808}");
     int64_t party = 0;
     CHECK_EQ_U64(test, args_i64(reader, &party_field, &party), ARGS_GIVEN);
     CHECK_EQ_I64(test, party, INT64_MIN);
-    reader = kit_open("{\"party_size\":9223372036854775808}");
+    reader = args_kit_open("{\"party_size\":9223372036854775808}");
     CHECK_EQ_U64(test, args_i64(reader, &party_field, &party), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "party_size: an integer from 2 to 6");
-    reader = kit_open("{}");
+    CHECK_EQ_STR(test, args_kit_text(), "party_size: an integer from 2 to 6");
+    reader = args_kit_open("{}");
     CHECK_EQ_U64(test, args_i64(reader, &party_field, &party), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "party_size: an integer from 2 to 6");
+    CHECK_EQ_STR(test, args_kit_text(), "party_size: an integer from 2 to 6");
 }
 
 static void t_i64_bad_text_for_a_number_outside_the_format(ctest_t *test) {
-    args_reader *reader = kit_open("{\"delta\":-6}");
+    args_reader *reader = args_kit_open("{\"delta\":-6}");
     int64_t delta = 0;
     CHECK_EQ_U64(test, args_i64(reader, &signed_split_field, &delta), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "delta: give -5 to 5.");
-    reader = kit_open("{\"delta\":\"-1\"}");
+    CHECK_EQ_STR(test, args_kit_text(), "delta: give -5 to 5.");
+    reader = args_kit_open("{\"delta\":\"-1\"}");
     CHECK_EQ_U64(test, args_i64(reader, &signed_split_field, &delta), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "delta: give a number.");
-    reader = kit_open("{\"delta\":-5}");
+    CHECK_EQ_STR(test, args_kit_text(), "delta: give a number.");
+    reader = args_kit_open("{\"delta\":-5}");
     CHECK_EQ_U64(test, args_i64(reader, &signed_split_field, &delta), ARGS_GIVEN);
     CHECK_EQ_I64(test, delta, -5);
 }
 
 static void t_string_reads_any_string_untrimmed(ctest_t *test) {
-    args_reader *reader = kit_open("{\"category\":\" Beer \\u0000\"}");
+    args_reader *reader = args_kit_open("{\"category\":\" Beer \\u0000\"}");
     core_str_t category = {NULL, 0};
     CHECK_EQ_U64(test, args_string(reader, &category_field, &category), ARGS_GIVEN);
     CHECK_EQ_MEM(test, category.ptr, category.len, " Beer \0", 7);
-    reader = kit_open("{\"category\":\"\"}");
+    reader = args_kit_open("{\"category\":\"\"}");
     CHECK_EQ_U64(test, args_string(reader, &category_field, &category), ARGS_GIVEN);
     CHECK_EQ_U64(test, category.len, 0);
-    reader = kit_open("{\"category\":5}");
+    reader = args_kit_open("{\"category\":5}");
     CHECK_EQ_U64(test, args_string(reader, &category_field, &category), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "category must be a string");
+    CHECK_EQ_STR(test, args_kit_text(), "category must be a string");
 }
 
 CTEST_SUITE("args_fields", {"u64_required_person_as_people_reads_it", t_u64_required_person_as_people_reads_it},

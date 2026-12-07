@@ -13,7 +13,7 @@
 
 enum { RESV_CHANGE_IDENTITY_BYTES = 16 };
 
-typedef struct {
+typedef struct resv_change_ask {
     const call_request *call;
     resv_request request;
     uint16_t lengths[RESV_TEXT_FIELDS];
@@ -21,12 +21,12 @@ typedef struct {
     uint32_t tail_bytes;
 } resv_change_ask;
 
-typedef struct {
+typedef struct resv_change_world {
     const resv_book *book;
     const venue_calendar_calendar *calendar;
 } resv_change_world;
 
-typedef struct {
+typedef struct resv_change_plan {
     resv_view_row row;
     uint8_t event[RESV_CHANGE_IDENTITY_BYTES];
     uint8_t table[RESV_CHANGE_IDENTITY_BYTES];

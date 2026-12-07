@@ -31,7 +31,7 @@ void crash_expect_sound(ctest_t *test, const exit_crash_findings *found) {
     CHECK_EQ_U64(test, found->links.route_counts_off, 0);
 }
 
-typedef struct {
+typedef struct step_range {
     uint64_t first;
     uint64_t last;
 } step_range;

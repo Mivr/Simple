@@ -19,7 +19,7 @@ enum {
     INVOICES_ASK_FIRST_LIST = INVOICES_ASK_LIST
 };
 
-typedef struct {
+typedef struct invoices_ask_scratch {
     _Alignas(16) unsigned char arena[INVOICES_ASK_ARENA_BYTES];
     char text[INVOICES_ASK_TEXT_BYTES];
 } invoices_ask_scratch;

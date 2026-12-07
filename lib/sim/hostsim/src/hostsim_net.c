@@ -6,7 +6,7 @@
 
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 
-typedef struct {
+typedef struct hostsim_watchset {
     const int *handles;
     size_t count;
     bool write;

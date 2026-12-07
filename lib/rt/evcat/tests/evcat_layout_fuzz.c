@@ -11,7 +11,7 @@
 
 enum { PAYLOAD_CAP = 512, ENTRIES = 13, SEEDS = 6, SEED_BYTES = 64, HEADER_BYTES = 3 };
 
-typedef struct {
+typedef struct payload_seed {
     uint8_t entry;
     uint8_t len;
     uint8_t bytes[SEED_BYTES];
@@ -36,9 +36,9 @@ static void require(bool holds) {
 
 static const ev_entry *pick_entry(uint8_t choice) {
     const ev_entry *entries[ENTRIES] = {
-        &ev_rt_step_refused_entry, &ev_rt_started_entry, &counts_add_entry,    &counts_added_entry,
-        &counts_refused_entry,     &roll_present_entry,  &desk_ask_entry,      &desk_waiting_entry,
-        &desk_answer_entry,        &probe_nested_entry,  kit_wrap_parts_entry(), kit_wrap_records_entry(),
+        &ev_rt_step_refused_entry, &ev_rt_started_entry, &evcat_counts_add_entry,    &evcat_counts_added_entry,
+        &evcat_counts_refused_entry,     &evcat_roll_present_entry,  &evcat_desk_ask_entry,      &evcat_desk_waiting_entry,
+        &evcat_desk_answer_entry,        &probe_nested_entry,  kit_wrap_parts_entry(), kit_wrap_records_entry(),
         kit_wide_entry(),
     };
     return entries[choice % ENTRIES];

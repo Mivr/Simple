@@ -3,7 +3,7 @@
 
 static char explained[MODEL_EXPLAIN_BYTES];
 
-typedef struct {
+typedef struct model_explaining {
     model_text text;
     const model_state *state;
     recon_ref subject;

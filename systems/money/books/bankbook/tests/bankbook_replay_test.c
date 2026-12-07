@@ -5,7 +5,7 @@
 
 enum { LOG_CAP = 64, FACT_BYTES = 512 };
 
-typedef struct {
+typedef struct logged_fact {
     uint16_t kind;
     uint32_t length;
     _Alignas(8) unsigned char bytes[FACT_BYTES];
@@ -21,8 +21,8 @@ static bankbook_book replayed;
 static bench_record record;
 
 static void keep_outputs(void) {
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
-        if (!bench_output_at(index, &record) || logged >= LOG_CAP || record.length > FACT_BYTES) continue;
+    for (uint32_t index = 0; index < bankbook_bench_outputs(); index++) {
+        if (!bankbook_bench_output_at(index, &record) || logged >= LOG_CAP || record.length > FACT_BYTES) continue;
         if (record.kind == BOOKS_ANSWERED_LINES || record.kind == BOOKS_ANSWERED_BATCH) continue;
         facts[logged].kind = record.kind;
         facts[logged].length = record.length;
@@ -42,7 +42,7 @@ static void keep_fact(uint16_t kind, const void *payload, uint32_t length) {
 static void accounts(void) {
     books_set_account main_bank = bench_account("main-bank", BENCH_EUR, bench_day("2026-01-01"));
     books_set_account leva_bank = bench_account("leva-bank", BENCH_BGN, bench_day("2026-02-01"));
-    books_set_account closing = bench_change(2, BOOKS_ACCOUNT_GIVEN_CLOSED);
+    books_set_account closing = bankbook_bench_change(2, BOOKS_ACCOUNT_GIVEN_CLOSED);
     closing.closed_day = bench_day("2026-12-31");
     (void)bench_put_account(&main_bank);
     keep_outputs();
@@ -104,7 +104,7 @@ static void texts_voids_and_months(void) {
     keep_fact(BOOKS_BANKBOOK_TEXT_SET, text_fact, (uint32_t)(sizeof text + text.text_bytes));
     (void)bench_void(BOOKS_VOID_STATEMENT, 2, BOOKS_VOID_WRONG_IMPORT);
     keep_fact(BOOKS_BANKBOOK_VOIDED, &voided, sizeof voided);
-    (void)bench_close_month(closed.month_day);
+    (void)bankbook_bench_close_month(closed.month_day);
     keep_fact(BOOKS_MONTHEND_CLOSED, &closed, sizeof closed);
 }
 
@@ -122,18 +122,18 @@ static void scenario(void) {
 
 static void replay(unsigned times) {
     bench_record *fact = &record;
-    (void)bench_open_direct();
+    (void)bankbook_bench_open_direct();
     for (uint32_t position = 0; position < logged; position++) {
         unsigned applied = facts[position].kind == BOOKS_BANKBOOK_REJECTED ? 1u : times;
         fact->kind = facts[position].kind;
         fact->length = facts[position].length;
         memcpy(fact->bytes, facts[position].bytes, fact->length);
-        for (unsigned time = 0; time < applied; time++) (void)bench_fold(fact, true);
+        for (unsigned time = 0; time < applied; time++) (void)bankbook_bench_fold(fact, true);
     }
 }
 
 static void t_the_scenario_logs_one_fact_per_change_or_refusal(ctest_t *test) {
-    CHECK(test, bench_open_direct());
+    CHECK(test, bankbook_bench_open_direct());
     scenario();
     CHECK_EQ_U64(test, logged, 15);
     CHECK_EQ_U64(test, bench_book()->n_accounts, 2);
@@ -149,7 +149,7 @@ static void t_the_scenario_logs_one_fact_per_change_or_refusal(ctest_t *test) {
 }
 
 static void t_replaying_the_log_into_a_zero_state_gives_the_same_bytes(ctest_t *test) {
-    CHECK(test, bench_open_direct());
+    CHECK(test, bankbook_bench_open_direct());
     scenario();
     memcpy(&live, bench_book(), sizeof live);
     replay(1);
@@ -157,7 +157,7 @@ static void t_replaying_the_log_into_a_zero_state_gives_the_same_bytes(ctest_t *
 }
 
 static void t_every_state_fact_applied_twice_equals_once(ctest_t *test) {
-    CHECK(test, bench_open_direct());
+    CHECK(test, bankbook_bench_open_direct());
     scenario();
     replay(1);
     memcpy(&replayed, bench_book(), sizeof replayed);
@@ -168,13 +168,13 @@ static void t_every_state_fact_applied_twice_equals_once(ctest_t *test) {
 }
 
 static void t_refold_gives_the_same_state(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, bankbook_bench_open());
     scenario();
     CHECK_EQ_U64(test, bench_book()->n_lines, 3);
     memcpy(&live, bench_book(), sizeof live);
-    CHECK_EQ_U64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK_EQ_U64(test, evtest_kit_refold(bankbook_bench_kit()), EVTEST_OK);
     CHECK(test, memcmp(bench_book(), &live, sizeof live) == 0);
-    CHECK(test, !evtest_kit_spoiled(bench_kit()));
+    CHECK(test, !evtest_kit_spoiled(bankbook_bench_kit()));
 }
 
 CTEST_SUITE("bankbook_replay",

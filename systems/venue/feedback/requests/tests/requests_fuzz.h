@@ -8,14 +8,14 @@
 
 enum { FUZZ_SENT_BYTES = 4700, FUZZ_STORE_BYTES = 96 };
 
-typedef struct {
+typedef struct reader {
     const uint8_t *data;
     size_t size;
     size_t place;
     uint32_t mix;
 } reader;
 
-typedef struct {
+typedef struct fuzz_message {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;
@@ -26,9 +26,9 @@ typedef struct {
 } fuzz_message;
 
 uint8_t fuzz_byte(reader *input);
-uint32_t fuzz_u32(reader *input);
-int64_t fuzz_time(reader *input);
-uint32_t fuzz_text(reader *input, unsigned char *out, uint32_t limit);
+uint32_t requests_fuzz_u32(reader *input);
+int64_t requests_fuzz_time(reader *input);
+uint32_t requests_fuzz_text(reader *input, unsigned char *out, uint32_t limit);
 uint32_t fuzz_pick_request(reader *input, uint32_t count);
 uint8_t fuzz_status(reader *input);
 uint32_t fuzz_pick_person(reader *input);

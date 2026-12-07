@@ -53,18 +53,18 @@ enum {
     STATE_FLIP = 0x01
 };
 
-typedef struct {
+typedef struct desk_ask {
     uint64_t value;
     uint16_t act;
     uint16_t tail_bytes;
     uint32_t reserved;
 } desk_ask;
 
-typedef struct {
+typedef struct pair_note {
     uint64_t value;
 } pair_note;
 
-typedef struct {
+typedef struct desk_tally {
     uint64_t asks;
     uint64_t ask_sum;
     uint64_t dones;
@@ -73,7 +73,7 @@ typedef struct {
     uint64_t refusals;
 } desk_tally;
 
-typedef struct {
+typedef struct work_sum {
     uint64_t orders;
     uint64_t order_sum;
     uint64_t jobs;
@@ -82,12 +82,12 @@ typedef struct {
     uint64_t refusals;
 } work_sum;
 
-typedef struct {
+typedef struct audit_seen {
     uint64_t orders;
     uint64_t order_sum;
 } audit_seen;
 
-typedef struct {
+typedef struct pair_knobs {
     bool started_reply;
     bool started_refuse;
     uint16_t started_cheat;
@@ -99,7 +99,7 @@ typedef struct {
 
 extern pair_knobs pair_knob;
 
-extern const ev_entry desk_ask_entry;
+extern const ev_entry evhost_desk_ask_entry;
 extern const ev_entry desk_reply_entry;
 extern const ev_entry desk_effect_entry;
 extern const ev_entry desk_order_entry;

@@ -1,6 +1,6 @@
 #include "lib/view/argnum/src/argnum_internal.h"
 
-typedef struct {
+typedef struct argnum_amount_rule {
     size_t unit_digits;
     argnum_types types;
     bool minus_allowed;

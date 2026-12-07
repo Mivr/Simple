@@ -39,7 +39,7 @@ static void push(direct_sink *sink, uint16_t kind, const void *bytes, uint32_t l
     sink->reserves++;
 }
 
-typedef struct {
+typedef struct prediction {
     direct_sink *sink;
     money_sales_shared_sales *after;
 } prediction;
@@ -148,7 +148,7 @@ static void refuse(const prediction *made, const money_sales_rejected *rejected)
     push_and_fold(made, MONEY_SALES_REJECTED, rejected, sizeof *rejected);
 }
 
-void fmodel_put(const money_sales_shared_sales *part, const money_sales_receipt *receipt, direct_sink *predicted,
+void sales_fmodel_put(const money_sales_shared_sales *part, const money_sales_receipt *receipt, direct_sink *predicted,
                 money_sales_shared_sales *after) {
     money_sales_receipt fact = *receipt;
     const money_sales_shared_kept *kept = find_kept(part, receipt->receipt);

@@ -12,7 +12,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { HEADER_BYTES = 56, TAIL_CAP = 400, RAW_CAP = 300 };
 
-typedef struct {
+typedef struct fuzz_case {
     call_request call;
     unsigned char tail[TAIL_CAP];
     uint32_t tail_bytes;
@@ -182,8 +182,8 @@ static void check_output(const fuzz_case *current) {
     const unsigned char *payload = NULL;
     bool refused = true;
     const char *text = NULL;
-    require(evtest_output_count(ask_bench_get()) == 1);
-    require(evtest_output(ask_bench_get(), 0, &head, &payload));
+    require(evtest_output_count(counts_ask_bench_get()) == 1);
+    require(evtest_output(counts_ask_bench_get(), 0, &head, &payload));
     if (current->call.ticket.tool >= COUNTS_TOOL_COUNT) {
         require(head.kind == COUNTS_ANSWERED);
         check_answered(current, &head, payload, NULL);
@@ -196,13 +196,13 @@ static void check_output(const fuzz_case *current) {
 }
 
 static void run_case(const fuzz_case *current) {
-    evtest_rc result = ask_bench_send(&current->call, current->tail, current->tail_bytes, current->stored);
+    evtest_rc result = counts_ask_bench_send(&current->call, current->tail, current->tail_bytes, current->stored);
     bool values = values_hold(&current->call);
     bool valid = layout_holds(current) && (current->stored || values);
     require(result == (valid ? EVTEST_OK : EVTEST_INVALID));
     if (!valid) return;
     if (!values) {
-        require(evtest_output_count(ask_bench_get()) == 0);
+        require(evtest_output_count(counts_ask_bench_get()) == 0);
         return;
     }
     check_output(current);
@@ -211,7 +211,7 @@ static void run_case(const fuzz_case *current) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_case current;
     if (size < HEADER_BYTES) return 0;
-    require(ask_bench_open());
+    require(counts_ask_bench_open());
     start_case(&current, data, size);
     run_case(&current);
     return 0;

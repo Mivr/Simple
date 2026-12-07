@@ -30,7 +30,7 @@ enum {
     DEFAULT_BINDINGS = 6
 };
 
-typedef struct {
+typedef struct host_room {
     evplan_kind kinds[TABLE_KINDS];
     evplan_ref refs[TABLE_REFS];
     evplan_instance instances[TABLE_INSTANCES];
@@ -44,7 +44,7 @@ root_config fx_config;
 root_binding fx_bindings[FX_BINDINGS];
 simclock_t fx_clock;
 simfs_t fx_data_fs;
-simfs_t fx_blob_fs;
+simfs_t drv_root_fx_blob_fs;
 simfs_t fx_secret_fs;
 uint8_t fx_refused_place;
 char fx_credentials_dir[FX_LINE_BYTES];
@@ -78,7 +78,7 @@ static bool open_place(void *context, uint8_t place, const char *path, ports_kfs
     }
     if (place == fx_refused_place) return false;
     if (place == ROOT_PLACE_DATA) *files = simfs_port(&fx_data_fs);
-    if (place == ROOT_PLACE_BLOBS) *files = simfs_port(&fx_blob_fs);
+    if (place == ROOT_PLACE_BLOBS) *files = simfs_port(&drv_root_fx_blob_fs);
     if (place == ROOT_PLACE_CREDENTIALS) *files = simfs_port(&fx_secret_fs);
     return place >= ROOT_PLACE_DATA && place <= ROOT_PLACE_CREDENTIALS;
 }
@@ -156,7 +156,7 @@ static void reset_counters(void) {
 
 static void reset_files(void) {
     (void)simfs_init(&fx_data_fs, data_storage, sizeof data_storage, DATA_FILES, DATA_BYTES);
-    (void)simfs_init(&fx_blob_fs, blob_storage, sizeof blob_storage, BLOB_FILES, BLOB_BYTES);
+    (void)simfs_init(&drv_root_fx_blob_fs, blob_storage, sizeof blob_storage, BLOB_FILES, BLOB_BYTES);
     (void)simfs_init(&fx_secret_fs, secret_storage, sizeof secret_storage, SECRET_FILES, SECRET_BYTES);
 }
 

@@ -32,11 +32,11 @@ static void prepare(void) {
     require(link_kit_start());
     g_plan = kit_plan(0, &trio_application);
     require(g_plan != NULL);
-    require(kit_open(&g_host, g_plan) == EVLINK_OK);
+    require(evlink_kit_open(&g_host, g_plan) == EVLINK_OK);
     require(kit_emit(&g_host, ALPHA, ALPHA_NOTE, 3) == RAWFILE_OK);
     require(kit_emit(&g_host, GAMMA, GAMMA_NOTE, 2) == RAWFILE_OK);
     require(kit_deliver(&g_host, BETA, 2) == RAWFILE_OK);
-    require(kit_open(&g_host, g_plan) == EVLINK_OK);
+    require(evlink_kit_open(&g_host, g_plan) == EVLINK_OK);
     g_valid_bytes = evlink_body(&g_host.links, g_valid, BODY_CAP);
     require(g_valid_bytes > 0);
     g_ready = true;

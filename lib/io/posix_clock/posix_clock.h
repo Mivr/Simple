@@ -53,7 +53,7 @@
 /* The clock named in a seam call. */
 enum { POSIX_CLOCK_MONOTONIC = 0, POSIX_CLOCK_REALTIME = 1 };
 
-typedef struct {
+typedef struct posix_clock_sys_t {
     int64_t (*gettime)(void *ctx, int clock_id, int64_t *sec, int64_t *nsec);
 } posix_clock_sys_t;
 
@@ -61,7 +61,7 @@ typedef struct {
 extern const posix_clock_sys_t posix_clock_sys_libc;
 
 /* Caller-provided storage. Treat the fields as opaque; use only the functions. */
-typedef struct {
+typedef struct posix_clock_t {
     const posix_clock_sys_t *sys;
     void *sys_ctx;
     uint64_t last_ms;

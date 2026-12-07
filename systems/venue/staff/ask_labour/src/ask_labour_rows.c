@@ -7,7 +7,7 @@
 
 enum { ASK_LABOUR_FIRST_BYTES = 4, ASK_LABOUR_BITS_PER_BYTE = 8 };
 
-typedef struct {
+typedef struct ask_labour_collect {
     const ask_labour_run *run;
     ask_labour_rows *rows;
     int32_t month;

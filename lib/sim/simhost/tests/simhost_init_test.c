@@ -13,7 +13,7 @@ simhost_log_entry_t *fx_log(void);
 uint64_t fx_now(void);
 bool fx_init(uint64_t seed, uint64_t start_ms, uint16_t cap, uint32_t log_cap);
 uint64_t fx_fnv(const simhost_log_entry_t *e, uint32_t n);
-typedef struct {
+typedef struct script_t {
     const uint64_t *rets;
     uint32_t n, calls;
     uint64_t seen[16];

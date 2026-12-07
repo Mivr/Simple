@@ -48,7 +48,7 @@ static void put_day(vm_result *out, int64_t day) {
     char text[16];
     size_t clamped = (size_t)(day < 0 ? 0 : (day > LAST_DAY ? LAST_DAY : day));
     size_t length = eutime_day_to_text((int32_t)clamped, text, sizeof text);
-    vm_put(out, text, length);
+    calendar_view_vm_put(out, text, length);
 }
 
 static void clock_of(int64_t utc, int64_t *day, int64_t *minute) {
@@ -69,13 +69,13 @@ static void put_span(vm_result *out, int64_t start, int64_t end) {
     clock_of(start, &start_day, &start_minute);
     clock_of(end, &end_day, &end_minute);
     (void)snprintf(text, sizeof text, "%02d:%02d-", (int)(start_minute / 60), (int)(start_minute % 60));
-    vm_text(out, text);
+    calendar_view_vm_text(out, text);
     if (end_day != start_day && end_day != start_day + 1) {
         put_day(out, end_day);
-        vm_text(out, " ");
+        calendar_view_vm_text(out, " ");
     }
     (void)snprintf(text, sizeof text, "%02d:%02d", (int)(end_minute / 60), (int)(end_minute % 60));
-    vm_text(out, text);
+    calendar_view_vm_text(out, text);
 }
 
 static void put_series(vm_result *out, const vm_input *input, const uint8_t series[16], bool *invalid) {
@@ -85,53 +85,53 @@ static void put_series(vm_result *out, const vm_input *input, const uint8_t seri
         if (found == NULL && memcmp(input->calendar->series[index].series_id, series, 16) == 0) found = &input->calendar->series[index];
     }
     if (memcmp(series, zero, 16) == 0) {
-        vm_text(out, "none");
+        calendar_view_vm_text(out, "none");
     } else if (found == NULL || vm_length(found->name, sizeof found->name) == 0) {
-        vm_uuid(out, series);
+        calendar_view_vm_uuid(out, series);
     } else {
         vm_plain(out, found->name, vm_length(found->name, sizeof found->name), invalid);
-        vm_text(out, " (");
-        vm_uuid(out, series);
-        vm_text(out, ")");
+        calendar_view_vm_text(out, " (");
+        calendar_view_vm_uuid(out, series);
+        calendar_view_vm_text(out, ")");
     }
 }
 
 static bool put_line(vm_result *out, const vm_input *input, const venue_calendar_entry *entry) {
     bool invalid = false;
     put_day(out, eutime_night(entry->core.start_utc, UTC_OFFSET));
-    vm_text(out, " ");
+    calendar_view_vm_text(out, " ");
     put_span(out, entry->core.start_utc, entry->core.end_utc);
-    vm_text(out, " ");
+    calendar_view_vm_text(out, " ");
     vm_plain(out, entry->name, vm_length(entry->name, sizeof entry->name), &invalid);
-    vm_text(out, " | series: ");
+    calendar_view_vm_text(out, " | series: ");
     if (!invalid) put_series(out, input, entry->series, &invalid);
-    vm_text(out, " | status: ");
-    vm_text(out, entry->core.status < 5 ? words[entry->core.status] : "unknown");
-    vm_text(out, " | id: ");
-    vm_uuid(out, entry->core.event_id);
-    vm_text(out, "\n");
+    calendar_view_vm_text(out, " | status: ");
+    calendar_view_vm_text(out, entry->core.status < 5 ? words[entry->core.status] : "unknown");
+    calendar_view_vm_text(out, " | id: ");
+    calendar_view_vm_uuid(out, entry->core.event_id);
+    calendar_view_vm_text(out, "\n");
     return !invalid;
 }
 
 static void put_head(vm_result *out, const calendar_answered *answered, size_t total) {
     bool range = answered->outcome == CALENDAR_OUTCOME_FOUND_RANGE;
-    vm_number(out, total);
-    vm_text(out, total == 1 ? " event" : " events");
-    vm_text(out, range ? " on the nights " : " on the night of ");
+    calendar_view_vm_number(out, total);
+    calendar_view_vm_text(out, total == 1 ? " event" : " events");
+    calendar_view_vm_text(out, range ? " on the nights " : " on the night of ");
     put_day(out, answered->first_night);
     if (range) {
-        vm_text(out, " to ");
+        calendar_view_vm_text(out, " to ");
         put_day(out, answered->last_night);
     }
-    vm_text(out, " (local time)");
+    calendar_view_vm_text(out, " (local time)");
     if (answered->offset > 0) {
-        vm_text(out, "; showing from offset ");
-        vm_number(out, (uint64_t)answered->offset);
+        calendar_view_vm_text(out, "; showing from offset ");
+        calendar_view_vm_number(out, (uint64_t)answered->offset);
     }
-    vm_text(out, ".\n");
+    calendar_view_vm_text(out, ".\n");
 }
 
-typedef struct {
+typedef struct listing {
     const venue_calendar_entry **items;
     size_t total;
     size_t shown;
@@ -163,11 +163,11 @@ void vm_find(vm_result *out, const vm_input *input) {
         return;
     }
     if (offset + list.shown < list.total) {
-        vm_number(out, list.total - offset - list.shown);
-        vm_text(out, list.total - offset - list.shown == 1 ? " more event" : " more events");
-        vm_text(out, " not shown; call find_events again with offset ");
-        vm_number(out, offset + list.shown);
-        vm_text(out, ".\n");
+        calendar_view_vm_number(out, list.total - offset - list.shown);
+        calendar_view_vm_text(out, list.total - offset - list.shown == 1 ? " more event" : " more events");
+        calendar_view_vm_text(out, " not shown; call find_events again with offset ");
+        calendar_view_vm_number(out, offset + list.shown);
+        calendar_view_vm_text(out, ".\n");
     }
 }
 
@@ -201,11 +201,11 @@ static bool series_before(const venue_calendar_series_entry *left, const venue_c
 static bool put_series_line(vm_result *out, const vm_input *input, const venue_calendar_series_entry *series, int64_t now) {
     bool invalid = false;
     vm_plain(out, series->name, vm_length(series->name, sizeof series->name), &invalid);
-    vm_text(out, " | upcoming: ");
-    vm_number(out, upcoming_of(input->calendar, series->series_id, now));
-    vm_text(out, " | id: ");
-    vm_uuid(out, series->series_id);
-    vm_text(out, "\n");
+    calendar_view_vm_text(out, " | upcoming: ");
+    calendar_view_vm_number(out, upcoming_of(input->calendar, series->series_id, now));
+    calendar_view_vm_text(out, " | id: ");
+    calendar_view_vm_uuid(out, series->series_id);
+    calendar_view_vm_text(out, "\n");
     return !invalid;
 }
 
@@ -231,8 +231,8 @@ void vm_series(vm_result *out, const vm_input *input) {
     static const venue_calendar_series_entry *done[64];
     int64_t now = input->time_us == INT64_MIN ? 0 : input->time_us / 1000000;
     size_t total = series_count(input->calendar);
-    vm_number(out, total);
-    vm_text(out, " series.\n");
+    calendar_view_vm_number(out, total);
+    calendar_view_vm_text(out, " series.\n");
     for (size_t count = 0; count < total; count++) {
         done[count] = next_series(input->calendar, done, count);
         if (!put_series_line(out, input, done[count], now)) {

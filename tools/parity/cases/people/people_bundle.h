@@ -7,7 +7,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 
-typedef struct {
+typedef struct people_block {
     core_str_t transcript;
     core_str_t dump;
 } people_block;

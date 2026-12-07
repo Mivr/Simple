@@ -5,7 +5,7 @@
 
 typedef enum { STEP_MORE = 0, STEP_DONE, STEP_FAILED } step_t;
 
-typedef struct {
+typedef struct verdict_t {
     step_t step;
     httpsx_rc_t rc;
 } verdict_t;

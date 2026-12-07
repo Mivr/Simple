@@ -15,7 +15,7 @@
 #include "tools/parity/cases/calendar/golden_sweep_find.h"
 #include "tools/parity/cases/calendar/golden_sweep_series.h"
 
-typedef struct {
+typedef struct golden_row {
     const char *group;
     const unsigned char *bytes;
     const size_t *length;

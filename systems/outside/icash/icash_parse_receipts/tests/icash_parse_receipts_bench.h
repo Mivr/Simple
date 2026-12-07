@@ -27,7 +27,7 @@ enum {
     BENCH_LATER = 1764964800
 };
 
-typedef struct {
+typedef struct bench_record {
     uint64_t seq;
     uint16_t kind;
     uint16_t reserved;
@@ -35,7 +35,7 @@ typedef struct {
     unsigned char bytes[BENCH_RECORD_BYTES];
 } bench_record;
 
-typedef struct {
+typedef struct bench_parsed {
     uint32_t commands;
     uint32_t steps;
     uint32_t retry_after_s;
@@ -46,7 +46,7 @@ typedef struct {
     icash_done done;
 } bench_parsed;
 
-typedef struct {
+typedef struct bench_row {
     const char *status;
     const char *type;
     const char *complete;
@@ -55,56 +55,56 @@ typedef struct {
     const char *payed;
 } bench_row;
 
-typedef struct {
+typedef struct bench_sort {
     uint8_t status;
     uint8_t kind;
     uint8_t reg;
 } bench_sort;
 
-typedef struct {
+typedef struct bench_chunk {
     uint8_t listing;
     uint32_t prev_id;
     uint8_t flags;
 } bench_chunk;
 
-bool bench_reset(void);
+bool receipts_bench_reset(void);
 bool bench_reset_queued(void);
-evtest_kit *bench_kit(void);
+evtest_kit *receipts_bench_kit(void);
 const icash_parse_receipts_receipts *bench_receipts(void);
 icash_parse_receipts_tills bench_default_tills(void);
 void bench_set_tills(const icash_parse_receipts_tills *tills);
-void bench_at(int64_t now_s);
-int64_t bench_now(void);
-void bench_refusing(bool enabled);
-void bench_blob_missing(bool missing);
-uint32_t bench_blob_reads(void);
-uint32_t bench_blob_reads_most(void);
-void bench_set_blob(const unsigned char *hash, const unsigned char *bytes, uint32_t length);
+void receipts_bench_at(int64_t now_s);
+int64_t receipts_bench_now(void);
+void receipts_bench_refusing(bool enabled);
+void receipts_bench_blob_missing(bool missing);
+uint32_t receipts_bench_blob_reads(void);
+uint32_t receipts_bench_blob_reads_most(void);
+void receipts_bench_set_blob(const unsigned char *hash, const unsigned char *bytes, uint32_t length);
 
-icash_arg bench_arg(void);
-uint64_t bench_go(uint16_t operation, const icash_arg *arg);
-outcall_answered bench_answered(uint64_t go_seq);
-evtest_rc bench_answer_blob(const outcall_answered *answered, const char *json);
-evtest_rc bench_answer_inline(const outcall_answered *answered, const char *json);
-evtest_rc bench_tick(void);
-evtest_rc bench_want(uint16_t operation, const icash_arg *arg);
-evtest_rc bench_refused(uint64_t origin_seq, uint16_t origin_system);
-bench_parsed bench_walk(void);
-bench_parsed bench_parse(uint16_t operation, const icash_arg *arg, const char *json);
-bench_parsed bench_parse_body(uint16_t operation, const icash_arg *arg, uint16_t status, const char *json);
+icash_arg receipts_bench_arg(void);
+uint64_t receipts_bench_go(uint16_t operation, const icash_arg *arg);
+outcall_answered receipts_bench_answered(uint64_t go_seq);
+evtest_rc receipts_bench_answer_blob(const outcall_answered *answered, const char *json);
+evtest_rc receipts_bench_answer_inline(const outcall_answered *answered, const char *json);
+evtest_rc receipts_bench_tick(void);
+evtest_rc receipts_bench_want(uint16_t operation, const icash_arg *arg);
+evtest_rc receipts_bench_refused(uint64_t origin_seq, uint16_t origin_system);
+bench_parsed receipts_bench_walk(void);
+bench_parsed receipts_bench_parse(uint16_t operation, const icash_arg *arg, const char *json);
+bench_parsed receipts_bench_parse_body(uint16_t operation, const icash_arg *arg, uint16_t status, const char *json);
 
-void bench_clear(void);
+void receipts_bench_clear(void);
 void bench_keep_outputs(void);
-uint32_t bench_records(void);
+uint32_t receipts_bench_records(void);
 const bench_record *bench_record_at(uint32_t index);
-uint32_t bench_find(uint16_t kind, uint32_t nth);
-bool bench_output(uint16_t kind, void *into, uint32_t length);
-uint32_t bench_count(void);
-uint32_t bench_count_of(uint16_t kind);
+uint32_t receipts_bench_find(uint16_t kind, uint32_t nth);
+bool receipts_bench_output(uint16_t kind, void *into, uint32_t length);
+uint32_t receipts_bench_count(void);
+uint32_t receipts_bench_count_of(uint16_t kind);
 uint16_t bench_command_kind(uint32_t index);
-bool bench_command_is(uint32_t index, uint16_t kind, const void *payload, uint32_t length);
+bool receipts_bench_command_is(uint32_t index, uint16_t kind, const void *payload, uint32_t length);
 bool bench_nth_is(uint16_t kind, uint32_t nth, const void *payload, uint32_t length);
-bool bench_step_outputs(const uint16_t *kinds, uint32_t count);
+bool receipts_bench_step_outputs(const uint16_t *kinds, uint32_t count);
 
 void bench_doc_begin(void);
 void bench_doc_put(const char *text);
@@ -117,7 +117,7 @@ const char *bench_list_end(const char *total);
 bench_parsed bench_list_finish(uint16_t operation, const icash_arg *arg, const char *total);
 const char *bench_open_page(uint32_t first, uint32_t rows, const char *total);
 
-money_sales_receipt bench_receipt(uint32_t receipt, int64_t night_utc, bench_sort sort);
-icash_listed bench_listed(bench_chunk chunk, uint32_t first, uint8_t count);
+money_sales_receipt receipts_bench_receipt(uint32_t receipt, int64_t night_utc, bench_sort sort);
+icash_listed receipts_bench_listed(bench_chunk chunk, uint32_t first, uint8_t count);
 
 #endif

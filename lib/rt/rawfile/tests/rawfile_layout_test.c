@@ -144,7 +144,7 @@ static void t_header_layout_is_byte_exact(ctest_t *test) {
     CHECK(test, !all_zero(value, 0, 8));
 }
 
-typedef struct {
+typedef struct commit_want {
     uint32_t group_bytes;
     uint32_t records;
     uint64_t number;

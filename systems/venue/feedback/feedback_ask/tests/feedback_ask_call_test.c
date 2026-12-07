@@ -28,11 +28,11 @@ static bool direct_broken(const ask_bench_book *seen, const call_request *call) 
 }
 
 static bool broken_directly(uint16_t tool, const char *arguments, bool without_state, uint32_t scratch_bytes) {
-    call_request call = ask_bench_call(tool, (uint32_t)strlen(arguments));
+    call_request call = feedback_ask_bench_call(tool, (uint32_t)strlen(arguments));
     ask_bench_scene scene = {.tail = (const unsigned char *)arguments, .tail_bytes = (uint32_t)strlen(arguments),
                              .scratch_bytes = scratch_bytes, .book = ask_bench_book_state()};
     book.without_state = without_state;
-    ask_bench_direct(&scene, &call, &book);
+    feedback_ask_bench_direct(&scene, &call, &book);
     book.without_state = false;
     return direct_broken(&book, &call);
 }
@@ -54,41 +54,41 @@ static void t_no_scratch_or_a_small_one_is_broken(ctest_t *test) {
 
 static void t_a_tail_unlike_its_length_is_broken(ctest_t *test) {
     static const char arguments[] = "{}";
-    call_request call = ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, sizeof arguments);
+    call_request call = feedback_ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, sizeof arguments);
     ask_bench_scene scene = {.tail = (const unsigned char *)arguments, .tail_bytes = sizeof arguments - 1u,
                              .scratch_bytes = sizeof(feedback_ask_scratch), .book = ask_bench_book_state()};
     CHECK(test, ask_bench_reset());
-    ask_bench_direct(&scene, &call, &book);
+    feedback_ask_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
 }
 
 static void t_invalid_json_and_duplicate_keys_are_broken(ctest_t *test) {
     CHECK(test, ask_bench_one_request());
-    CHECK(test, ask_bench_broken(FEEDBACK_TOOL_GET_REQUEST, "{"));
-    CHECK(test, ask_bench_broken(FEEDBACK_TOOL_GET_REQUEST, "{\"id\":1,\"id\":1}"));
-    CHECK(test, ask_bench_broken(FEEDBACK_TOOL_REQUEST_FEATURE, "{\"title\":\"\xff\"}"));
-    CHECK(test, ask_bench_broken(FEEDBACK_TOOL_LIST_REQUESTS, "7"));
+    CHECK(test, feedback_ask_bench_broken(FEEDBACK_TOOL_GET_REQUEST, "{"));
+    CHECK(test, feedback_ask_bench_broken(FEEDBACK_TOOL_GET_REQUEST, "{\"id\":1,\"id\":1}"));
+    CHECK(test, feedback_ask_bench_broken(FEEDBACK_TOOL_REQUEST_FEATURE, "{\"title\":\"\xff\"}"));
+    CHECK(test, feedback_ask_bench_broken(FEEDBACK_TOOL_LIST_REQUESTS, "7"));
 }
 
 static void t_a_tool_past_the_eight_is_broken(ctest_t *test) {
     CHECK(test, ask_bench_one_request());
-    CHECK(test, ask_bench_broken(FEEDBACK_TOOLS, "{}"));
-    CHECK(test, ask_bench_broken(CALL_TOOL_MAX, "{}"));
+    CHECK(test, feedback_ask_bench_broken(FEEDBACK_TOOLS, "{}"));
+    CHECK(test, feedback_ask_bench_broken(CALL_TOOL_MAX, "{}"));
 }
 
 static bool dropped_directly(const call_request *call) {
     ask_bench_scene scene = {.tail = (const unsigned char *)"{}", .tail_bytes = 2,
                              .scratch_bytes = sizeof(feedback_ask_scratch), .book = ask_bench_book_state()};
     book.without_state = false;
-    ask_bench_direct(&scene, call, &book);
+    feedback_ask_bench_direct(&scene, call, &book);
     return book.reserves == 0u;
 }
 
 static void t_a_ticket_outside_its_ranges_is_dropped(ctest_t *test) {
-    call_request call = ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, 2);
+    call_request call = feedback_ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, 2);
     call.ticket.tool = CALL_TOOL_MAX + 1u;
     CHECK(test, dropped_directly(&call));
-    call = ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, 2);
+    call = feedback_ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, 2);
     call.ticket.caller = 0;
     CHECK(test, dropped_directly(&call));
     call.ticket.caller = CALL_CALLER_LOGGED + 1u;
@@ -100,30 +100,30 @@ static void t_a_ticket_outside_its_ranges_is_dropped(ctest_t *test) {
 }
 
 static void t_an_address_outside_its_ranges_is_dropped(ctest_t *test) {
-    call_request call = ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, 2);
+    call_request call = feedback_ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, 2);
     call.address.system = 0;
     CHECK(test, dropped_directly(&call));
     call.address.system = CALL_SYSTEM_MAX + 1u;
     CHECK(test, dropped_directly(&call));
-    call = ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, 2);
+    call = feedback_ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, 2);
     call.address.slot = CALL_SLOT_MAX + 1u;
     CHECK(test, dropped_directly(&call));
     call.address.slot = 0;
     CHECK(test, dropped_directly(&call));
-    call = ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, CALL_ARGS_MAX + 1u);
+    call = feedback_ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, CALL_ARGS_MAX + 1u);
     CHECK(test, dropped_directly(&call));
 }
 
 static void t_a_stored_call_is_answered_with_its_prefix(ctest_t *test) {
-    call_request call = ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, 2);
+    call_request call = feedback_ask_bench_call(FEEDBACK_TOOL_LIST_REQUESTS, 2);
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
     call.ticket.caller = CALL_CALLER_READER;
     call.address.system = CALL_SYSTEM_MAX;
     CHECK(test, ask_bench_reset());
-    CHECK_EQ_I64(test, ask_bench_send(&call, "{}", 2, true), EVTEST_OK);
-    CHECK_EQ_U64(test, ask_bench_outputs(), 1);
-    CHECK(test, ask_bench_output_payload(0, &payload, &bytes));
+    CHECK_EQ_I64(test, feedback_ask_bench_send(&call, "{}", 2, true), EVTEST_OK);
+    CHECK_EQ_U64(test, feedback_ask_bench_outputs(), 1);
+    CHECK(test, feedback_ask_bench_output_payload(0, &payload, &bytes));
     CHECK(test, payload != NULL && bytes == FEEDBACK_ANSWERED_BYTES && memcmp(payload, &call, sizeof call) == 0);
 }
 
@@ -132,11 +132,11 @@ static void t_every_tool_sends_one_record_with_the_call_prefix(ctest_t *test) {
     uint32_t bytes = 0;
     CHECK(test, ask_bench_one_request());
     for (uint16_t tool = 0; tool < FEEDBACK_TOOLS; tool++) {
-        call_request call = ask_bench_call(tool, (uint32_t)strlen(good_arguments[tool]));
-        CHECK_EQ_I64(test, ask_bench_ask(tool, good_arguments[tool]), EVTEST_OK);
-        CHECK_EQ_U64(test, ask_bench_outputs(), 1);
-        CHECK_EQ_U64(test, ask_bench_output_kind(0), sent_kinds[tool]);
-        CHECK(test, ask_bench_output_payload(0, &payload, &bytes));
+        call_request call = feedback_ask_bench_call(tool, (uint32_t)strlen(good_arguments[tool]));
+        CHECK_EQ_I64(test, feedback_ask_bench_ask(tool, good_arguments[tool]), EVTEST_OK);
+        CHECK_EQ_U64(test, feedback_ask_bench_outputs(), 1);
+        CHECK_EQ_U64(test, feedback_ask_bench_output_kind(0), sent_kinds[tool]);
+        CHECK(test, feedback_ask_bench_output_payload(0, &payload, &bytes));
         CHECK(test, payload != NULL && bytes >= sizeof call && memcmp(payload, &call, sizeof call) == 0);
     }
 }
@@ -144,9 +144,9 @@ static void t_every_tool_sends_one_record_with_the_call_prefix(ctest_t *test) {
 static void t_every_tool_answers_a_bad_argument_with_one_record(ctest_t *test) {
     CHECK(test, ask_bench_one_request());
     for (uint16_t tool = 0; tool < FEEDBACK_TOOLS; tool++) {
-        CHECK_EQ_I64(test, ask_bench_ask(tool, "{\"zz\":1}"), EVTEST_OK);
-        CHECK_EQ_U64(test, ask_bench_outputs(), 1);
-        CHECK_EQ_U64(test, ask_bench_output_kind(0), FEEDBACK_ANSWERED);
+        CHECK_EQ_I64(test, feedback_ask_bench_ask(tool, "{\"zz\":1}"), EVTEST_OK);
+        CHECK_EQ_U64(test, feedback_ask_bench_outputs(), 1);
+        CHECK_EQ_U64(test, feedback_ask_bench_output_kind(0), FEEDBACK_ANSWERED);
     }
 }
 

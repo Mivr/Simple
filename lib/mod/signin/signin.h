@@ -9,11 +9,11 @@
 
 enum { SIGNIN_LIMITER_LINES = 10, SIGNIN_LIMITER_WINDOW_S = 60, SIGNIN_LINE_MAX = 1024 };
 
-typedef struct {
+typedef struct signin_scratch {
     char line[SIGNIN_LINE_MAX];
 } signin_scratch;
 
-typedef struct {
+typedef struct signin_state {
     signin_store keys;
     signin_limiter limiter;
 } signin_state;

@@ -73,20 +73,20 @@ enum {
 
 enum { VIVA_SYNC_OPERATION_NONE = 0 };
 
-typedef struct {
+typedef struct viva_sync_asked {
     uint32_t call;
     uint16_t operation;
     uint8_t used;
     uint8_t reserved;
 } viva_sync_asked;
 
-typedef struct {
+typedef struct viva_sync_pending {
     uint64_t seq;
     int32_t night;
     uint32_t used;
 } viva_sync_pending;
 
-typedef struct {
+typedef struct viva_sync_sync {
     viva_arg arg;
     int64_t pass_started_utc;
     int64_t pass_from_utc;
@@ -123,17 +123,17 @@ typedef struct {
     int32_t raised[VIVA_SYNC_RAISED_CAP];
 } viva_sync_sync;
 
-typedef struct {
+typedef struct viva_sync_state {
     viva_sync_sync sync;
 } viva_sync_state;
 
-typedef struct {
+typedef struct viva_sync_clock {
     int64_t now_utc;
     uint32_t step_s;
     uint32_t reserved;
 } viva_sync_clock;
 
-typedef struct {
+typedef struct viva_sync_world {
     const outside_money_money *money;
     const outside_venue_venue *venue;
     int64_t now_utc;

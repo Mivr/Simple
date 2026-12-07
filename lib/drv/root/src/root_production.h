@@ -9,12 +9,12 @@
 #include "lib/io/httpsx/httpsx.h"
 #include "lib/io/posix_net/posix_net.h"
 
-typedef struct {
+typedef struct root_flock {
     int32_t descriptor;
     char path[ROOT_PATH_BYTES];
 } root_flock;
 
-typedef struct {
+typedef struct root_httpsx {
     httpsx_t client;
     pnet_sys_t shim;
     const pnet_sys_t *net;

@@ -27,7 +27,7 @@ kit_t *kit(void)
     return &g_kit;
 }
 
-void kit_reset(void)
+void tls_stream_kit_reset(void)
 {
     kit_peer_stop();
     kit_peer_data_clear();
@@ -40,13 +40,13 @@ void kit_reset(void)
     g_now = KIT_T0;
 }
 
-ports_clock_t kit_clock(void)
+ports_clock_t tls_stream_kit_clock(void)
 {
     ports_clock_t c = {&k_clock_ops, NULL};
     return c;
 }
 
-uint64_t kit_now(void)
+uint64_t tls_stream_kit_now(void)
 {
     return g_now;
 }
@@ -232,12 +232,12 @@ static uint64_t wall(void *ctx)
     return g_kit.wall_s;
 }
 
-tls_stream_config_t kit_config(core_str_t ca_pem)
+tls_stream_config_t tls_stream_kit_config(core_str_t ca_pem)
 {
     tls_stream_config_t c;
     memset(&c, 0, sizeof c);
     c.transport.ops = &k_ops;
-    c.clock = kit_clock();
+    c.clock = tls_stream_kit_clock();
     c.wall.unix_seconds = wall;
     c.ca_pem = ca_pem;
     c.heap = g_heap;
@@ -245,20 +245,19 @@ tls_stream_config_t kit_config(core_str_t ca_pem)
     return c;
 }
 
-bool kit_init(tls_stream_t *s, core_str_t ca_pem)
+bool tls_stream_kit_init(tls_stream_t *s, core_str_t ca_pem)
 {
-    tls_stream_config_t c = kit_config(ca_pem);
+    tls_stream_config_t c = tls_stream_kit_config(ca_pem);
     return tls_stream_init(s, &c);
 }
 
-ports_stream_err_t kit_open(tls_stream_t *s, ports_stream_t *p, int identity, bool tls12_only, core_str_t ca_pem,
-                     const char *host, uint64_t deadline)
+ports_stream_err_t tls_stream_kit_open(tls_stream_t *s, ports_stream_t *p, kit_dial dial)
 {
-    if (kit_peer_start(identity, tls12_only) != 0 || !kit_init(s, ca_pem)) {
+    if (kit_peer_start(dial.identity, dial.tls12_only) != 0 || !tls_stream_kit_init(s, dial.ca_pem)) {
         return PORTS_STREAM_E_ARG;
     }
     *p = tls_stream_port(s);
-    return p->ops->connect(p->ctx, core_str_from_cstr(host), (uint16_t) KIT_PORT, deadline);
+    return p->ops->connect(p->ctx, core_str_from_cstr(dial.host), (uint16_t) KIT_PORT, dial.deadline);
 }
 
 void kit_done(tls_stream_t *s)

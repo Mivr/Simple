@@ -9,7 +9,7 @@
 
 enum { CRASH_TAIL = 500 };
 
-typedef struct {
+typedef struct wide_tally {
     hall_count hall;
     door_count door;
     uint32_t received;

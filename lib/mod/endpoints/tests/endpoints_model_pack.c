@@ -2,7 +2,7 @@
 
 #include "lib/mod/endpoints/tests/endpoints_model.h"
 
-typedef struct {
+typedef struct pack_spans {
     endpoints_text spans[MODEL_TEXTS];
 } pack_spans;
 
@@ -25,7 +25,7 @@ static bool next_run(uint64_t after, uint8_t *row_kind, uint16_t *slot) {
     for (uint8_t kind = DECLARE_TOOL; kind <= DECLARE_SERVER; kind++) {
         for (uint16_t index = 0; index < model_cap(kind); index++) {
             const model_row *row = model_slot(kind, index);
-            if (!row->accepted || model_run(row) == 0 || row->stamp <= after || row->stamp >= best) continue;
+            if (!row->accepted || endpoints_model_run(row) == 0 || row->stamp <= after || row->stamp >= best) continue;
             best = row->stamp;
             *row_kind = kind;
             *slot = index;
@@ -38,7 +38,7 @@ static void pack_texts(endpoints_state *state) {
     uint64_t after = 0;
     uint8_t row_kind = 0;
     uint16_t slot = 0;
-    memset(pack_places, 0, sizeof pack_places);
+    for (size_t kind = 0; kind < sizeof pack_places / sizeof pack_places[0]; kind++) memset(pack_places[kind], 0, sizeof pack_places[kind]);
     while (next_run(after, &row_kind, &slot)) {
         pack_run(state, row_kind, slot);
         after = model_slot(row_kind, slot)->stamp;

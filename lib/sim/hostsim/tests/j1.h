@@ -35,7 +35,7 @@ enum {
 
 enum { J1_ALPHA = 0, J1_BETA = 1, J1_FRONT = 2, J1_SYSTEMS = 3, J1_TOOL_SLOT = 1, J1_BINDINGS = 8, J1_ROUTES = 8 };
 
-typedef struct {
+typedef struct j1_echo_book {
     uint64_t asked;
     uint16_t last_system;
     uint16_t last_slot;

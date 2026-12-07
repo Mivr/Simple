@@ -3,7 +3,7 @@
 #include "lib/fmt/cred/src/cred_index.h"
 #include "lib/fmt/cred/src/cred_internal.h"
 
-typedef struct {
+typedef struct cred_search_state {
     cred_window stored;
     cred_window decoded;
     cred_unit unit;

@@ -13,13 +13,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { TAIL_CAP = 200, MIN_BYTES = 8, RECORDS_MAX = 12, FAR_SLOT = 400, KIT_EVERY = 64 };
 
-typedef struct {
+typedef struct reader {
     const uint8_t *data;
     size_t size;
     size_t position;
 } reader;
 
-typedef struct {
+typedef struct fuzz_case {
     money_answered_money answered;
     unsigned char tail[TAIL_CAP];
     uint32_t tail_bytes;
@@ -193,7 +193,7 @@ static void expected_for(vm_result *expected, const fuzz_case *current) {
     vm_input input = {.answered = &current->answered, .sales = vmb_sales(), .venue = vmb_venue(),
                       .forecasts = vmb_forecasts(), .time_us = current->time_us, .tail = current->tail,
                       .tail_bytes = current->tail_bytes};
-    vm_compute(expected, &input);
+    view_money_vm_compute(expected, &input);
 }
 
 static void check_direct(const fuzz_case *current) {

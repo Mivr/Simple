@@ -20,7 +20,7 @@ enum {
     CARDPAY_MATCH_BYTES = 20592
 };
 
-typedef struct {
+typedef struct cardpay_match {
     int32_t night;
     uint8_t viva_final;
     uint8_t fiscal_final;

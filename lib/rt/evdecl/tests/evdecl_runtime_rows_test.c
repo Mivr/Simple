@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "lib/rt/evdecl/evdecl.h"
 
-typedef struct {
+typedef struct expected_field {
     const char *name;
     ev_scalar scalar;
     ev_role role;

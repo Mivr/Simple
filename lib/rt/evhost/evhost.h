@@ -46,7 +46,7 @@ typedef enum {
     EVHOST_UNSAVED
 } evhost_rc;
 
-typedef struct {
+typedef struct evhost_delivery {
     uint16_t system;
     bool again;
     ev_head head;
@@ -57,22 +57,22 @@ typedef bool (*evhost_deliver_fn)(void *context, const evhost_delivery *delivery
 
 typedef const unsigned char *(*evhost_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);
 
-typedef struct {
+typedef struct evhost_outlet {
     void *context;
     evhost_deliver_fn deliver;
 } evhost_outlet;
 
-typedef struct {
+typedef struct evhost_memory {
     unsigned char *bytes;
     size_t size;
 } evhost_memory;
 
-typedef struct {
+typedef struct evhost_wait_kind {
     uint16_t system;
     uint16_t kind;
 } evhost_wait_kind;
 
-typedef struct {
+typedef struct evhost_config {
     const ev_application *application;
     ports_kfs_t files;
     core_str_t file_name;
@@ -97,7 +97,7 @@ typedef struct {
     uint16_t wait_kind_count;
 } evhost_config;
 
-typedef struct {
+typedef struct evhost_report {
     evhost_rc result;
     evwire_report wiring;
     rawfile_rc file;
@@ -113,14 +113,14 @@ typedef struct {
     uint64_t saved_at;
 } evhost_report;
 
-typedef struct {
+typedef struct evhost_input {
     uint16_t system;
     uint16_t kind;
     uint32_t len;
     const void *payload;
 } evhost_input;
 
-typedef struct {
+typedef struct evhost_ran {
     uint32_t steps;
     uint32_t records;
     uint32_t bytes;
@@ -128,7 +128,7 @@ typedef struct {
     uint32_t outlets;
 } evhost_ran;
 
-typedef struct {
+typedef struct evhost_waits {
     int64_t stamp_us;
     unsigned char bytes[EVHOST_WAIT_BYTES];
     uint32_t len;
@@ -137,7 +137,7 @@ typedef struct {
     bool due;
 } evhost_waits;
 
-typedef struct {
+typedef struct evhost {
     evhost_config config;
     evplan plan;
     rawfile file;
@@ -177,7 +177,7 @@ uint64_t evhost_synced_end(const evhost *host);
 uint16_t evhost_selector(const evhost *host, uint16_t system, const char *name);
 const void *evhost_state(const evhost *host, uint16_t system, uint16_t selector, uint32_t *bytes);
 
-typedef struct {
+typedef struct evhost_space {
     uint64_t free_bytes;
     uint64_t step_mark;
     uint64_t push_mark;

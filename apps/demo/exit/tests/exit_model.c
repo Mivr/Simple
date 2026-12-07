@@ -9,7 +9,7 @@
 
 enum { MODEL_REQUESTS = 256, MODEL_SYSTEMS = 2, MODEL_ROSTER = 16 };
 
-typedef struct {
+typedef struct desk_model {
     bool seen[MODEL_REQUESTS];
     int64_t totals[COUNTS_COUNTERS];
     uint64_t changes;
@@ -125,7 +125,7 @@ void exit_fold(uint32_t count, exit_states *states) {
     }
 }
 
-typedef struct {
+typedef struct state_part {
     uint16_t system;
     const char *name;
     void *into;

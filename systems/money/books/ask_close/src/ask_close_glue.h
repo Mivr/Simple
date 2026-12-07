@@ -15,27 +15,27 @@
 
 enum { ASK_CLOSE_ANSWERED_BYTES = sizeof(books_answered) };
 
-typedef struct {
+typedef struct ask_close_inputs {
     const monthend_months *months;
     const bankbook_book *book;
     const fiscal_book *fiscal;
     const money_invoices_slice *invoices;
 } ask_close_inputs;
 
-typedef struct {
+typedef struct ask_close_run {
     const call_request *call;
     args_reader *reader;
     const ask_close_inputs *reads;
     ev_out *out;
 } ask_close_run;
 
-typedef struct {
+typedef struct ask_close_month {
     int32_t month_day;
     uint8_t given;
     uint8_t reserved[3];
 } ask_close_month;
 
-typedef struct {
+typedef struct ask_close_device_wanted {
     books_monthend_set_device request;
     uint8_t serial_given;
     uint8_t memory_given;

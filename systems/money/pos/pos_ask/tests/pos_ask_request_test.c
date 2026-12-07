@@ -6,11 +6,11 @@
 #include "systems/money/pos/pos_ask/tests/pos_ask_bench.h"
 
 static void open_menu(ctest_t *test) {
-    CHECK(test, ask_bench_reset());
+    CHECK(test, pos_ask_bench_reset());
     CHECK(test, ask_bench_menu_of_old_fixture());
 }
 
-typedef struct {
+typedef struct arg_case {
     uint16_t tool;
     const char *args;
     const char *answer;
@@ -37,7 +37,7 @@ static void t_search_include_retired_and_offset_are_checked(ctest_t *test) {
     };
     open_menu(test);
     for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
-        CHECK(test, ask_bench_refused(cases[index].tool, cases[index].args, cases[index].answer));
+        CHECK(test, pos_ask_bench_refused(cases[index].tool, cases[index].args, cases[index].answer));
     }
 }
 
@@ -48,9 +48,9 @@ static void t_tax_group_and_unit_are_positive_integers(ctest_t *test) {
     open_menu(test);
     for (size_t index = 0; index < sizeof refused / sizeof refused[0]; index++) {
         (void)snprintf(args, sizeof args, "%s\"tax_group\":%s}", base, refused[index]);
-        CHECK(test, ask_bench_refused(POS_TOOL_ADD_PRODUCT, args, "tax_group must be a positive integer"));
+        CHECK(test, pos_ask_bench_refused(POS_TOOL_ADD_PRODUCT, args, "tax_group must be a positive integer"));
         (void)snprintf(args, sizeof args, "%s\"unit\":%s}", base, refused[index]);
-        CHECK(test, ask_bench_refused(POS_TOOL_ADD_PRODUCT, args, "unit must be a positive integer"));
+        CHECK(test, pos_ask_bench_refused(POS_TOOL_ADD_PRODUCT, args, "unit must be a positive integer"));
     }
 }
 

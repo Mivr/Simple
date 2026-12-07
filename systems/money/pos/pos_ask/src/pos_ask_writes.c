@@ -30,7 +30,7 @@ static const args_field pos_ask_unit_field = {.name = "unit", .missing = NULL,
                                               .wrong = "unit must be a positive integer", .bad = NULL, .low = 1,
                                               .high = UINT32_MAX};
 
-typedef struct {
+typedef struct pos_ask_adding {
     pos_ask_product_fields fields;
     uint64_t tax_group;
     uint64_t unit;

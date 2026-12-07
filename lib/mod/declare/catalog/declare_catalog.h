@@ -11,7 +11,7 @@ enum { DECLARE_ROW_BYTES = 48, DECLARE_WIRE_MAX = 32768, DECLARE_HASH_BYTES = 32
 
 enum { DECLARE_TOOL = 1, DECLARE_FAMILY = 2, DECLARE_ACTION = 3, DECLARE_SERVER = 4, DECLARE_ENDPOINT = 5 };
 
-typedef struct {
+typedef struct declare_row {
     call_address address;
     uint8_t row_kind;
     uint8_t reserved;

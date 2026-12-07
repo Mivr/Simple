@@ -17,13 +17,13 @@ enum { DECLARE_HAS_ORDER = 1, DECLARE_HAS_ANNOTATIONS = 2, DECLARE_HAS_DIRECTORY
 
 enum { DECLARE_WRITE_FLAGS = DECLARE_DESTRUCTIVE | DECLARE_IDEMPOTENT, DECLARE_DIRECTORY_ALL = 1 };
 
-typedef struct {
+typedef struct declare_kind {
     uint8_t text_count;
     uint8_t fields;
     uint16_t caps[DECLARE_TEXTS];
 } declare_kind;
 
-typedef struct {
+typedef struct declare_gathered {
     const char *texts[DECLARE_TEXTS];
     declare_view view;
     bool reserved_clear;

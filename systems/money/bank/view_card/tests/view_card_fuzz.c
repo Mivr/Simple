@@ -12,13 +12,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { TAIL_CAP = 120, PAIRS_MAX = 40, LONE_MAX = 30, POKE_MAX = 12, KIT_EVERY = 64, BULK_EVERY = 256, BULK_MAX = 1100 };
 
-typedef struct {
+typedef struct cursor {
     const uint8_t *data;
     size_t size;
     size_t index;
 } cursor;
 
-typedef struct {
+typedef struct fuzz_call {
     bank_answered_card answered;
     const uint8_t *tail;
     uint32_t tail_bytes;
@@ -228,7 +228,7 @@ static bool is_wording(const fuzz_call *call) {
 
 static bool is_readable(const fuzz_call *call) {
     bool known = call->answered.call.ticket.tool <= 1u;
-    return known && call->answered.outcome == BANK_OUTCOME_READ && call->tail_bytes == 0 && model_valid_read(&call->answered);
+    return known && call->answered.outcome == BANK_OUTCOME_READ && call->tail_bytes == 0 && view_card_model_valid_read(&call->answered);
 }
 
 static int32_t tonight_of(int64_t time_us) {

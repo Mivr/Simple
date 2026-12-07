@@ -13,7 +13,7 @@ static const ask_shifts_fn ask_shifts_tools[ASK_SHIFTS_TOOLS] = {
 
 static const char ask_shifts_internal_failure[] = "the staff data is not available";
 
-typedef struct {
+typedef struct ask_shifts_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

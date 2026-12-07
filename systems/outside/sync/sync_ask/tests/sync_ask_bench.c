@@ -51,13 +51,13 @@ evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t ta
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc ask_bench_ask(uint16_t tool, const char *arguments) {
+evtest_rc sync_ask_bench_ask(uint16_t tool, const char *arguments) {
     uint32_t length = (uint32_t)strlen(arguments);
     call_request call = ask_bench_call(tool, length);
     return ask_bench_send(&call, arguments, length, false);
 }
 
-bool ask_bench_answered_is(uint32_t index, const sync_answered *answered, const char *text) {
+bool sync_ask_bench_answered_is(uint32_t index, const sync_answered *answered, const char *text) {
     sync_answered fixed = *answered;
     uint32_t length = (uint32_t)strlen(text);
     evtest_expect want = {.kind = SYNC_ANSWERED, .len = SYNC_ANSWERED_BYTES + length, .payload = expected};
@@ -81,20 +81,20 @@ bool ask_bench_fetch_is(uint32_t index) {
 }
 
 bool ask_bench_only_answered(const sync_answered *answered, const char *text) {
-    return evtest_output_count(&kit.bench) == 1u && ask_bench_answered_is(0, answered, text);
+    return evtest_output_count(&kit.bench) == 1u && sync_ask_bench_answered_is(0, answered, text);
 }
 
 static bool ask_bench_answered(uint16_t tool, const char *arguments, uint8_t outcome, const char *text) {
     sync_answered answered = {.call = ask_bench_call(tool, (uint32_t)strlen(arguments)), .outcome = outcome};
-    if (ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
+    if (sync_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
     return ask_bench_only_answered(&answered, text);
 }
 
-bool ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
+bool sync_ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
     return ask_bench_answered(tool, arguments, SYNC_OUTCOME_BAD_ARGUMENTS, text);
 }
 
-bool ask_bench_broken(uint16_t tool, const char *arguments) {
+bool sync_ask_bench_broken(uint16_t tool, const char *arguments) {
     return ask_bench_answered(tool, arguments, SYNC_OUTCOME_BAD_ARGUMENTS, ask_bench_internal_failure);
 }
 
@@ -115,11 +115,11 @@ bool ask_bench_requests_of(const call_request *call, uint8_t systems) {
         if (!ask_bench_request_is(index, bit)) return false;
         index++;
     }
-    return evtest_output_count(&kit.bench) == index + 1u && ask_bench_answered_is(index, &answered, "");
+    return evtest_output_count(&kit.bench) == index + 1u && sync_ask_bench_answered_is(index, &answered, "");
 }
 
 bool ask_bench_requested(const char *arguments, uint8_t systems) {
     call_request call = ask_bench_call(SYNC_TOOL_NOW, (uint32_t)strlen(arguments));
-    if (ask_bench_ask(SYNC_TOOL_NOW, arguments) != EVTEST_OK) return false;
+    if (sync_ask_bench_ask(SYNC_TOOL_NOW, arguments) != EVTEST_OK) return false;
     return ask_bench_requests_of(&call, systems);
 }

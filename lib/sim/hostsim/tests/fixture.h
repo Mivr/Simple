@@ -48,7 +48,7 @@ enum {
     FIX_BINDINGS = 5
 };
 
-typedef struct {
+typedef struct fix_book {
     uint64_t received;
     uint64_t signed_in;
     uint64_t refused;
@@ -59,7 +59,7 @@ typedef struct {
     uint64_t starts;
 } fix_book;
 
-typedef struct {
+typedef struct fix_desk {
     endpoints_state table;
     fix_book book;
 } fix_desk;

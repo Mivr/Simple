@@ -11,7 +11,7 @@ const char *const model_names[4] = {"\"A\"", "\" Тест \"", "\"\"", "null"};
 static const char *const kept_names[4] = {"A", "Тест", "", ""};
 const char model_prefix[] = "3a3a3a3a-0000-4000-8000-00000000";
 
-typedef struct {
+typedef struct model_walk {
     uint8_t flags;
     bool has_prev, last_good;
     uint8_t prev[16], last_row[16], after_issued[16];

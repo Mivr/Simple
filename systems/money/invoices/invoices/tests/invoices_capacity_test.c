@@ -9,11 +9,11 @@ enum { SUPPLIER = 1u << (INVOICES_FIELD_SUPPLIER - 1), IBAN = 1u << (INVOICES_FI
 static bench_record found;
 
 static void t_the_last_record_is_accepted_and_one_more_is_full(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     bench_invoices_image()->n_records = INVOICES_ID_MAX - 1u;
     CHECK(test, bench_push_invoices());
-    CHECK_EQ_U64(test, bench_add_file(1), INVOICES_ID_MAX);
-    CHECK_EQ_U64(test, bench_add_file(2), 0);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), INVOICES_ID_MAX);
+    CHECK_EQ_U64(test, invoices_bench_add_file(2), 0);
     CHECK_EQ_U64(test, bench_refusal(), INVOICES_REJECT_FULL);
     CHECK_EQ_U64(test, bench_files_answer().refusal, INVOICES_REJECT_FULL);
     CHECK_EQ_U64(test, money_invoices_count(bench_invoices()), INVOICES_ID_MAX);
@@ -21,15 +21,15 @@ static void t_the_last_record_is_accepted_and_one_more_is_full(ctest_t *test) {
 
 static void t_the_last_pool_bytes_take_a_file_and_one_less_does_not(ctest_t *test) {
     bench_file file = bench_file_of(1);
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     CHECK_EQ_U64(test, strlen(file.path) + strlen(file.drive_id), FILE_TEXT);
     bench_invoices_image()->text_used = MONEY_INVOICES_POOL_BYTES - FILE_TEXT + 1u;
     CHECK(test, bench_push_invoices());
-    CHECK_EQ_U64(test, bench_add_file(1), 0);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 0);
     CHECK_EQ_U64(test, bench_refusal(), INVOICES_REJECT_TEXTS_FULL);
     bench_invoices_image()->text_used = MONEY_INVOICES_POOL_BYTES - FILE_TEXT;
     CHECK(test, bench_push_invoices());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     CHECK_EQ_U64(test, bench_invoices()->text_used, MONEY_INVOICES_POOL_BYTES);
     CHECK_EQ_U64(test, bench_invoices()->n_refused, 0);
 }
@@ -40,7 +40,7 @@ static void t_every_text_declaring_command_needs_its_pool_bytes(ctest_t *test) {
     invoices_link_payment link = bench_link_of(1, INVOICES_PAID_ELSEWHERE, 0, 4);
     CHECK(test, bench_open_direct());
     CHECK_EQ_U64(test, bench_add_read(1), 1);
-    CHECK_EQ_U64(test, bench_add_file(2), 2);
+    CHECK_EQ_U64(test, invoices_bench_add_file(2), 2);
     direct_invoices()->text_used = MONEY_INVOICES_POOL_BYTES;
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
     CHECK_EQ_U64(test, bench_refusal(), INVOICES_REJECT_TEXTS_FULL);
@@ -95,15 +95,15 @@ static uint8_t answer_result(void) {
 static void t_the_last_iban_entry_is_taken_and_one_more_is_dropped(ctest_t *test) {
     static invoices_reading_set made;
     CHECK(test, bench_open_direct());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
-    CHECK_EQ_U64(test, bench_add_file(2), 2);
-    CHECK_EQ_U64(test, bench_add_file(3), 3);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(2), 2);
+    CHECK_EQ_U64(test, invoices_bench_add_file(3), 3);
     direct_invoices()->n_ibans = MONEY_INVOICES_IBANS_CAP - 1u;
     read_with_iban(1, "BG00TSTB00000000000001");
     CHECK_EQ_U64(test, answer_flags(), 0);
     CHECK_EQ_U64(test, bench_invoices()->n_ibans, MONEY_INVOICES_IBANS_CAP);
     read_with_iban(2, "BG00TSTB00000000000002");
-    CHECK(test, bench_find(INVOICES_READING_SET, 0, &found));
+    CHECK(test, invoices_bench_find(INVOICES_READING_SET, 0, &found));
     memcpy(&made, found.bytes, sizeof made);
     CHECK_EQ_U64(test, made.iban_len, 0);
     CHECK_EQ_U64(test, made.text_missing, INVOICES_MISSING_IBAN);

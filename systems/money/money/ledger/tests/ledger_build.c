@@ -5,11 +5,11 @@
 
 static uint32_t person = BENCH_PERSON;
 
-void bench_person(uint32_t value) {
+void ledger_bench_person(uint32_t value) {
     person = value;
 }
 
-call_request bench_call(uint16_t tool) {
+call_request ledger_bench_call(uint16_t tool) {
     call_request call = {.starts = 1, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}};
     call.ticket = (call_ticket){.conn = 0x1122334455667788u, .person = person, .tool = tool, .caller = CALL_CALLER_PERSON};
     return call;
@@ -18,7 +18,7 @@ call_request bench_call(uint16_t tool) {
 bench_entry bench_typed(uint8_t direction, uint8_t kind, uint8_t category, int32_t amount_cents) {
     bench_entry entry;
     memset(&entry, 0, sizeof entry);
-    entry.add.call = bench_call(MONEY_TOOL_ADD_CASH_ENTRY);
+    entry.add.call = ledger_bench_call(MONEY_TOOL_ADD_CASH_ENTRY);
     entry.add.night = BENCH_NIGHT;
     entry.add.amount_cents = amount_cents;
     entry.add.direction = direction;
@@ -41,7 +41,7 @@ bench_entry bench_cash(uint8_t direction, int32_t amount_cents, int32_t night) {
 bench_void bench_voiding(uint32_t entry, const char *reason) {
     bench_void voiding;
     memset(&voiding, 0, sizeof voiding);
-    voiding.voiding.call = bench_call(MONEY_TOOL_VOID_CASH_ENTRY);
+    voiding.voiding.call = ledger_bench_call(MONEY_TOOL_VOID_CASH_ENTRY);
     voiding.voiding.entry = entry;
     voiding.reason = reason;
     return voiding;
@@ -50,7 +50,7 @@ bench_void bench_voiding(uint32_t entry, const char *reason) {
 bench_count bench_counting(int32_t night, int32_t counted_cents, bool settle) {
     bench_count count;
     memset(&count, 0, sizeof count);
-    count.count.call = bench_call(MONEY_TOOL_RECORD_CASH_COUNT);
+    count.count.call = ledger_bench_call(MONEY_TOOL_RECORD_CASH_COUNT);
     count.count.night = night;
     count.count.counted_cents = counted_cents;
     count.count.flags = settle ? LEDGER_SHARED_COUNT_SETTLE : 0;
@@ -102,19 +102,19 @@ void bench_count_record(const bench_count *count, bench_record *record) {
 evtest_rc bench_send_entry(const bench_entry *entry) {
     static bench_record record;
     bench_entry_record(entry, &record);
-    return bench_send(&record);
+    return ledger_bench_send(&record);
 }
 
 evtest_rc bench_send_void(const bench_void *voiding) {
     static bench_record record;
     bench_void_record(voiding, &record);
-    return bench_send(&record);
+    return ledger_bench_send(&record);
 }
 
 evtest_rc bench_send_count(const bench_count *count) {
     static bench_record record;
     bench_count_record(count, &record);
-    return bench_send(&record);
+    return ledger_bench_send(&record);
 }
 
 static void payload_at(uint32_t index, void *payload, uint32_t bytes) {
@@ -123,44 +123,44 @@ static void payload_at(uint32_t index, void *payload, uint32_t bytes) {
     if (bench_output_at(index, &record) && record.length >= bytes) memcpy(payload, record.bytes, bytes);
 }
 
-money_answered_cash_write bench_answered(void) {
+money_answered_cash_write ledger_bench_answered(void) {
     money_answered_cash_write answered;
-    uint32_t count = bench_outputs();
+    uint32_t count = ledger_bench_outputs();
     payload_at(count == 0u ? BENCH_RECORDS : count - 1u, &answered, sizeof answered);
-    if (count == 0u || bench_kind(count - 1u) != MONEY_ANSWERED_CASH_WRITE) memset(&answered, 0, sizeof answered);
+    if (count == 0u || ledger_bench_kind(count - 1u) != MONEY_ANSWERED_CASH_WRITE) memset(&answered, 0, sizeof answered);
     return answered;
 }
 
-money_ledger_rejected bench_rejected(void) {
+money_ledger_rejected ledger_bench_rejected(void) {
     money_ledger_rejected rejected;
     payload_at(0, &rejected, sizeof rejected);
-    if (bench_kind(0) != MONEY_LEDGER_REJECTED) memset(&rejected, 0, sizeof rejected);
+    if (ledger_bench_kind(0) != MONEY_LEDGER_REJECTED) memset(&rejected, 0, sizeof rejected);
     return rejected;
 }
 
 money_ledger_entry_added bench_added_at(uint32_t index) {
     money_ledger_entry_added added;
     payload_at(index, &added, sizeof added);
-    if (bench_kind(index) != MONEY_LEDGER_ENTRY_ADDED) memset(&added, 0, sizeof added);
+    if (ledger_bench_kind(index) != MONEY_LEDGER_ENTRY_ADDED) memset(&added, 0, sizeof added);
     return added;
 }
 
 money_ledger_count_recorded bench_counted(void) {
     money_ledger_count_recorded counted;
     payload_at(0, &counted, sizeof counted);
-    if (bench_kind(0) != MONEY_LEDGER_COUNT_RECORDED) memset(&counted, 0, sizeof counted);
+    if (ledger_bench_kind(0) != MONEY_LEDGER_COUNT_RECORDED) memset(&counted, 0, sizeof counted);
     return counted;
 }
 
 money_ledger_entry_voided bench_voided(void) {
     money_ledger_entry_voided voided;
     payload_at(0, &voided, sizeof voided);
-    if (bench_kind(0) != MONEY_LEDGER_ENTRY_VOIDED) memset(&voided, 0, sizeof voided);
+    if (ledger_bench_kind(0) != MONEY_LEDGER_ENTRY_VOIDED) memset(&voided, 0, sizeof voided);
     return voided;
 }
 
 static uint32_t changed_subject(evtest_rc sent) {
-    money_answered_cash_write answered = bench_answered();
+    money_answered_cash_write answered = ledger_bench_answered();
     if (sent != EVTEST_OK || answered.outcome != MONEY_WRITE_CHANGED) return 0;
     return answered.subject;
 }
@@ -190,7 +190,7 @@ uint32_t bench_void_entry(uint32_t entry, uint8_t flags) {
 }
 
 uint8_t bench_last_reason(void) {
-    money_answered_cash_write answered = bench_answered();
+    money_answered_cash_write answered = ledger_bench_answered();
     return answered.outcome == MONEY_WRITE_REFUSED ? answered.reason : 0u;
 }
 
@@ -219,7 +219,7 @@ const char *bench_repeat(const char *unit, uint32_t times) {
     return text;
 }
 
-bool bench_text_is(core_str_t text, const char *expected) {
+bool ledger_bench_text_is(core_str_t text, const char *expected) {
     size_t length = strlen(expected);
     return text.len == length && (length == 0 || memcmp(text.ptr, expected, length) == 0);
 }

@@ -22,7 +22,7 @@ enum {
     CLOCK_START_MS = 5000
 };
 
-typedef struct {
+typedef struct host_room {
     evplan_kind kinds[TABLE_KINDS];
     evplan_ref refs[TABLE_REFS];
     evplan_instance instances[TABLE_INSTANCES];
@@ -35,7 +35,7 @@ blobs_windows fx_windows;
 evhost fx_host;
 fx_outlet_count fx_outlets;
 simfs_t fx_event_fs;
-simclock_t fx_clock;
+simclock_t blobs_fx_clock;
 blobs_kinds fx_kinds[BLOBS_KINDS];
 bool fx_check_states = true;
 uint16_t fx_kind_count;
@@ -48,7 +48,7 @@ static rawfile_guard guard;
 static bool lock_taken;
 static uint64_t delivery_seq;
 
-typedef struct {
+typedef struct host_saved {
     evhost host;
     fx_outlet_count outlets;
     simfs_t files;
@@ -111,8 +111,8 @@ void fx_reset(void) {
     memset(&room, 0, sizeof room);
     (void)simfs_init(&fx_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES);
     fx_files_reset();
-    simclock_init(&fx_clock, CLOCK_START_MS);
-    simclock_wall_set(&fx_clock, FIXTURE_WALL_SECONDS, 0);
+    simclock_init(&blobs_fx_clock, CLOCK_START_MS);
+    simclock_wall_set(&blobs_fx_clock, FIXTURE_WALL_SECONDS, 0);
     simrng_seed(&rng, RANDOM_SEED);
     default_kinds();
     fx_died();
@@ -129,7 +129,7 @@ void fx_died(void) {
     fixture_reset_states();
 }
 
-blobs_config fx_config(void) {
+blobs_config blobs_fx_config(void) {
     blobs_config config;
     memset(&config, 0, sizeof config);
     config.host = &fx_host;
@@ -171,7 +171,7 @@ static evhost_config host_config(void) {
     config.file_name = (core_str_t){.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
     config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
     config.lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
-    config.wall = simclock_wall_port(&fx_clock);
+    config.wall = simclock_wall_port(&blobs_fx_clock);
     config.random = simrng_port(&rng);
     config.outlet = (evhost_outlet){.context = NULL, .deliver = outlet_deliver};
     config.guard = &guard;
@@ -190,7 +190,7 @@ static evhost_config host_config(void) {
 }
 
 bool fx_start(void) {
-    blobs_config config = fx_config();
+    blobs_config config = blobs_fx_config();
     evhost_config hosting = host_config();
     if (!blobs_init(&fx_store, &config)) return false;
     evhost_set_blobs(&fx_host, blobs_window, &fx_store);
@@ -299,7 +299,7 @@ static void take_state(host_saved *into) {
     into->host = fx_host;
     into->outlets = fx_outlets;
     into->files = fx_event_fs;
-    into->clock = fx_clock;
+    into->clock = blobs_fx_clock;
     into->rng = rng;
     into->guard = guard;
     memcpy(into->scribe, fx_scribe, sizeof fx_scribe);
@@ -317,7 +317,7 @@ static void put_state(const host_saved *from) {
     fx_host = from->host;
     fx_outlets = from->outlets;
     fx_event_fs = from->files;
-    fx_clock = from->clock;
+    blobs_fx_clock = from->clock;
     rng = from->rng;
     guard = from->guard;
     memcpy(fx_scribe, from->scribe, sizeof fx_scribe);

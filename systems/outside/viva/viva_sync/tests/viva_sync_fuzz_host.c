@@ -8,12 +8,12 @@
 
 enum { HOST_OUTPUTS = 8, HOST_BYTES = 128, HOST_WORLDS = 3, HOUR = 3600, DAY = 86400 };
 
-typedef struct {
+typedef struct host_output {
     ev_head head;
     _Alignas(8) unsigned char payload[HOST_BYTES];
 } host_output;
 
-typedef struct {
+typedef struct host_turn {
     ev_out out;
     const ev_handler *row;
     uint32_t pending;
@@ -34,22 +34,22 @@ static void need(bool holds) {
 
 static bool seed_world(void) {
     bool all = bench_mark(BENCH_NOON - 2 * DAY);
-    all = bench_sale(1, BENCH_EVENING - HOUR) && all;
-    all = bench_wallet(BENCH_WALLET, 1) && all;
-    all = bench_txn(1, BENCH_NOON) && all;
+    all = viva_sync_bench_sale(1, BENCH_EVENING - HOUR) && all;
+    all = viva_sync_bench_wallet(BENCH_WALLET, 1) && all;
+    all = viva_sync_bench_txn(1, BENCH_NOON) && all;
     return bench_cal_event(1, BENCH_EVENING, BENCH_EVENING + 6 * HOUR, BENCH_CAL_PUBLISHED) && all;
 }
 
 static void build_worlds(void) {
-    need(bench_reset());
-    worlds_money[0] = *bench_money();
-    worlds_venue[0] = *bench_venue();
+    need(viva_sync_bench_reset());
+    worlds_money[0] = *viva_sync_bench_money();
+    worlds_venue[0] = *viva_sync_bench_venue();
     need(seed_world());
-    worlds_money[1] = *bench_money();
-    worlds_venue[1] = *bench_venue();
+    worlds_money[1] = *viva_sync_bench_money();
+    worlds_venue[1] = *viva_sync_bench_venue();
     need(bench_mark(BENCH_EVENING - HOUR));
-    worlds_money[2] = *bench_money();
-    worlds_venue[2] = *bench_venue();
+    worlds_money[2] = *viva_sync_bench_money();
+    worlds_venue[2] = *viva_sync_bench_venue();
     worlds_built = true;
 }
 
@@ -150,7 +150,7 @@ uint16_t fuzz_output_kind(uint32_t index) {
     return index < output_count ? outputs[index].head.kind : (uint16_t)EV_NO_KIND;
 }
 
-bool fuzz_output_at(uint32_t index, ev_head *head, const unsigned char **payload) {
+bool viva_sync_fuzz_output_at(uint32_t index, ev_head *head, const unsigned char **payload) {
     if (index >= output_count) return false;
     *head = outputs[index].head;
     *payload = outputs[index].payload;

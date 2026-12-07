@@ -3,7 +3,7 @@
 
 #include "systems/venue/staff/view_report/src/view_report_glue.h"
 
-typedef struct {
+typedef struct tally {
     uint32_t nights;
     uint32_t failing;
     uint32_t incomplete;

@@ -17,7 +17,7 @@ enum {
     HTTP_ROUTE_UNSYNCED = 503
 };
 
-typedef struct {
+typedef struct http_route_answer {
     uint16_t status;
     uint8_t allow;
     uint8_t retry;

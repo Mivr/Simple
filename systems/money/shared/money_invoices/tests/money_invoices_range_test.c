@@ -12,7 +12,7 @@ static bool counted_file(const invoices_file_added *file, const bench_tail *tail
 static void t_a_file_with_a_bad_id_is_only_counted(ctest_t *test) {
     invoices_file_added file = bench_file(0, 1);
     bench_tail tail = bench_tail_of(bench_path, bench_drive_id, NULL, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK(test, counted_file(&file, &tail));
     file.invoice = 2;
     CHECK(test, counted_file(&file, &tail));
@@ -28,7 +28,7 @@ static void t_a_file_whose_texts_do_not_fit_its_tail_is_only_counted(ctest_t *te
     bench_tail whole = bench_tail_of(bench_path, bench_drive_id, NULL, NULL);
     bench_tail shorter = bench_tail_of(bench_path, NULL, NULL, NULL);
     bench_tail longer = bench_tail_of(bench_path, bench_drive_id, "x", NULL);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK(test, counted_file(&file, &shorter));
     CHECK(test, counted_file(&file, &longer));
     file.path_len = INVOICES_PATH_MAX + 1;
@@ -47,7 +47,7 @@ static void t_a_reading_whose_texts_do_not_fit_its_tail_is_only_counted(ctest_t 
     invoices_reading_set reading = bench_reading(1, bench_today(), 0);
     bench_words words = bench_words_all();
     bench_tail tail = bench_reading_tail(&words);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     bench_fill_reading(&reading, &words);
     reading.supplier_len++;
@@ -69,7 +69,7 @@ static void t_a_reading_whose_texts_do_not_fit_its_tail_is_only_counted(ctest_t 
 static void t_a_reading_with_a_code_length_past_its_array_is_only_counted(ctest_t *test) {
     invoices_reading_set reading = bench_reading(1, bench_today(), 0);
     bench_tail none = bench_tail_of(NULL, NULL, NULL, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     reading.eik_len = INVOICES_EIK_MAX + 1;
     CHECK(test, counted_reading(&reading, &none));
@@ -92,7 +92,7 @@ static void t_a_correction_that_does_not_fit_its_tail_is_only_counted(ctest_t *t
     invoices_corrected correction = bench_correction(1, bench_bit(INVOICES_FIELD_SUPPLIER));
     bench_words words = {bench_supplier, NULL, NULL, NULL, NULL, NULL, NULL};
     bench_tail tail = bench_correction_tail(&words);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_today(), 0), 1);
     bench_fill_correction(&correction, &words);
     correction.supplier_len++;
@@ -115,7 +115,7 @@ static void t_a_mark_and_a_payment_that_do_not_fit_their_tail_are_only_counted(c
     invoices_marked marked = bench_marked(1, "note");
     invoices_payment_set payment = bench_payment(1, INVOICES_PAID_ELSEWHERE, 0);
     bench_tail note = bench_tail_of("note", NULL, NULL, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     marked.note_len = 5;
     CHECK(test, bench_only_counted(INVOICES_MARKED, &marked, sizeof marked, &note));
@@ -130,7 +130,7 @@ static void t_a_mark_and_a_payment_that_do_not_fit_their_tail_are_only_counted(c
 static void t_a_text_set_with_no_slot_or_a_bad_length_or_owner_is_only_counted(ctest_t *test) {
     invoices_text_set made = bench_text_set(1, INVOICES_FIELD_EIK, "x");
     bench_tail one = bench_tail_of("x", NULL, NULL, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     CHECK(test, bench_only_counted(INVOICES_TEXT_SET, &made, sizeof made, &one));
     made = bench_text_set(1, INVOICES_FIELD_NUMBER, "x");
@@ -150,7 +150,7 @@ static void t_a_text_set_longer_than_its_field_allows_is_only_counted(ctest_t *t
     bench_tail tail;
     memset(text, 'a', sizeof text - 1u);
     text[sizeof text - 1u] = 0;
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     made = bench_text_set(1, INVOICES_FIELD_NUMBER, text);
     tail = bench_tail_of(text, NULL, NULL, NULL);
@@ -172,7 +172,7 @@ static void t_the_facts_of_an_unknown_invoice_are_only_counted(ctest_t *test) {
     invoices_marked marked = bench_marked(7, NULL);
     invoices_payment_set payment = bench_payment(7, INVOICES_PAID_BY_REQUEST, 1);
     bench_tail none = bench_tail_of(NULL, NULL, NULL, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK(test, counted_reading(&reading, &none));
     CHECK(test, counted_correction(&correction, &none));
     CHECK(test, bench_only_counted(INVOICES_MARKED, &marked, sizeof marked, &none));

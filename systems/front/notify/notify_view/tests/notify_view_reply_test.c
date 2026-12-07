@@ -46,9 +46,9 @@ static void t_changed_and_read_answers_are_not_errors(ctest_t *test) {
     core_str_t text;
     bool is_error = true;
     CHECK(test, seeded());
-    CHECK(test, view_bench_shows(&changed, &text, &is_error) && !is_error);
-    CHECK(test, view_bench_shows(&unchanged, &text, &is_error) && !is_error);
-    CHECK(test, view_bench_shows(&list, &text, &is_error) && !is_error);
+    CHECK(test, notify_view_bench_shows(&changed, &text, &is_error) && !is_error);
+    CHECK(test, notify_view_bench_shows(&unchanged, &text, &is_error) && !is_error);
+    CHECK(test, notify_view_bench_shows(&list, &text, &is_error) && !is_error);
 }
 
 static void t_refusals_and_argument_errors_are_errors(ctest_t *test) {
@@ -58,7 +58,7 @@ static void t_refusals_and_argument_errors_are_errors(ctest_t *test) {
     CHECK(test, seeded());
     CHECK_EQ_STR(test, view_bench_error(&refusal), "Refused: the change is not valid (reason 2); nothing changed.\n");
     bad.text_bytes = 26;
-    CHECK(test, view_bench_says(&bad, "notification_id: required.", &reply));
+    CHECK(test, notify_view_bench_says(&bad, "notification_id: required.", &reply));
 }
 
 static void t_a_refused_reservation_emits_nothing_and_commits_nothing(ctest_t *test) {

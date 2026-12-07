@@ -4,7 +4,7 @@
 
 #include "systems/outside/shared/outside_status/tests/outside_status_model.h"
 
-typedef struct {
+typedef struct model_verdict {
     bool succeeded;
     bool failed;
     uint8_t outcome;
@@ -129,7 +129,7 @@ static void model_end(model_status *model, uint16_t kind, const unsigned char *b
     }
 }
 
-void model_apply(model_status *model, uint16_t kind, const unsigned char *bytes, int64_t time_us) {
+void outside_status_model_apply(model_status *model, uint16_t kind, const unsigned char *bytes, int64_t time_us) {
     signin_fetch_status status;
     uint32_t call;
     if (kind == EV_KIND_STARTED) {
@@ -145,7 +145,7 @@ void model_apply(model_status *model, uint16_t kind, const unsigned char *bytes,
     }
 }
 
-bool model_matches(const model_status *model, const outside_status_status *state) {
+bool outside_status_model_matches(const model_status *model, const outside_status_status *state) {
     for (unsigned index = 0; index < OUTSIDE_STATUS_ADAPTERS; index++) {
         const model_adapter *expected = &model->adapters[index];
         const outside_status_adapter *found = &state->adapters[index];

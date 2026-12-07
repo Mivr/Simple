@@ -22,7 +22,7 @@ static const char *const WORDS[BULK_SUBSYSTEMS] = {"one", "two", "three", "four"
 static const char *const CATALOG_NAMES[BULK_SUBSYSTEMS] = {"wide.one", "wide.two", "wide.three",
                                                            "wide.four", "wide.five", "wide.six"};
 static const ev_field mark_fields[] = {{.name = "value", .scalar = EV_U64, .offset = 0, .count = 1}};
-static const ev_catalog *const listed_roll[] = {&roll_library};
+static const ev_catalog *const listed_roll[] = {&evwire_roll_library};
 
 static const char *numbered(char *buffer, const char *prefix, uint32_t number, uint32_t digits) {
     size_t used = strlen(prefix);
@@ -105,7 +105,7 @@ static void wide_catalogs(void) {
         memcpy(mark_names[index] + used, ".mark", sizeof ".mark");
         mark_entry(&wide.marks[index], mark_names[index]);
         wide.listed[index][0] = &wide.marks[index];
-        wide.listed[index][1] = &roll_present_entry;
+        wide.listed[index][1] = &evwire_roll_present_entry;
         wide.catalogs[index] = (ev_catalog){.name = CATALOG_NAMES[index], .scope = (uint16_t)(index + 1),
                                             .entries = wide.listed[index], .entry_count = 2,
                                             .libraries = listed_roll, .library_count = 1};
@@ -114,7 +114,7 @@ static void wide_catalogs(void) {
 }
 
 static void wide_instances(void) {
-    wide.instances[0] = (ev_instance){.module = &roll_module, .state = wide_roll_state,
+    wide.instances[0] = (ev_instance){.module = &evwire_roll_module, .state = wide_roll_state,
                                       .state_bytes = ROLL_LABEL_BYTES};
     wide.instances[1] = (ev_instance){.module = &roll_quiet_module};
     for (uint16_t index = 0; index < BULK_PLAIN; index++) {

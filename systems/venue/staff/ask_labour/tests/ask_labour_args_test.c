@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/venue/staff/ask_labour/tests/ask_labour_bench.h"
 
-typedef struct {
+typedef struct case_t {
     uint16_t tool;
     const char *arguments;
     const char *text;
@@ -20,7 +20,7 @@ static bool world(void) {
 static void run_cases(ctest_t *test, const case_t *cases, size_t count) {
     CHECK(test, world());
     for (size_t index = 0; index < count; index++) {
-        CHECK(test, bench_refused(cases[index].tool, cases[index].arguments, cases[index].text));
+        CHECK(test, labour_bench_refused(cases[index].tool, cases[index].arguments, cases[index].text));
     }
 }
 
@@ -34,8 +34,8 @@ static void t_the_shape_of_the_arguments_comes_first(ctest_t *test) {
         {STAFF_TOOL_EXPORT_SCHEDULE, "{\"part\":\"hours\",\"x\":1}", "unknown argument: x."},
     };
     run_cases(test, cases, sizeof cases / sizeof cases[0]);
-    CHECK(test, bench_broken(STAFF_TOOL_LIST_CONTRACTS, "[1]"));
-    CHECK(test, bench_broken(STAFF_TOOL_APPROVE_SCHEDULE, "\"2026-11\""));
+    CHECK(test, labour_bench_broken(STAFF_TOOL_LIST_CONTRACTS, "[1]"));
+    CHECK(test, labour_bench_broken(STAFF_TOOL_APPROVE_SCHEDULE, "\"2026-11\""));
 }
 
 static void t_set_contract_checks_each_argument_in_schema_order(ctest_t *test) {
@@ -168,8 +168,8 @@ static void t_approve_and_export_arguments(ctest_t *test) {
 }
 
 static void t_a_range_of_thirty_one_nights_and_four_months_is_accepted(ctest_t *test) {
-    staff_answered_report nights = {.from_day = bench_day("2026-11-01"), .to_day = bench_day("2026-12-01")};
-    staff_answered_report months = {.from_day = bench_day("2026-11-01"), .to_day = bench_day("2027-02-28")};
+    staff_answered_report nights = {.from_day = ask_labour_bench_day("2026-11-01"), .to_day = ask_labour_bench_day("2026-12-01")};
+    staff_answered_report months = {.from_day = ask_labour_bench_day("2026-11-01"), .to_day = ask_labour_bench_day("2027-02-28")};
     CHECK(test, world());
     CHECK(test, bench_report(STAFF_TOOL_GET_STAFF_COVERAGE, "{\"from_date\":\"2026-11-01\",\"to_date\":\"2026-12-01\"}",
                              &nights));

@@ -9,7 +9,7 @@ enum { ROW_NONE, ROW_ACTIVE, ROW_CANCELLED, ROW_INVALID, ROW_OTHER };
 
 static const char notes[] = "Тиха маса в ъгъла";
 
-typedef struct {
+typedef struct cell {
     uint8_t row;
     uint8_t verdict;
     const char *reason;
@@ -68,7 +68,7 @@ static bool reason_is(const d1_done_change *done, const char *reason) {
 }
 
 static void run_cells(ctest_t *test, uint8_t kind, const cell *cells, size_t count) {
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     for (size_t place = 0; place < count; place++) {
         d1_done_change done;
         CHECK_EQ_U64(test, check(kind, 0, answer_with(cells[place].row), &done), OUTCALL_OUTCOME_OK);
@@ -117,7 +117,7 @@ static void t_check_judges_every_cell_of_a_booking(ctest_t *test) {
 
 static void t_not_applied_after_five_rounds_fails(ctest_t *test) {
     d1_done_change done;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     CHECK_EQ_U64(test, check(RESERVATIONS_KIND_CANCEL, D1_PARSE_PUSH_ROUNDS_MAX - 1, answer_with(ROW_ACTIVE), &done),
                  OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, done.verdict, D1_DONE_NOT_APPLIED);
@@ -129,20 +129,20 @@ static void t_not_applied_after_five_rounds_fails(ctest_t *test) {
 
 static void t_a_verdict_waits_for_a_complete_successful_document(ctest_t *test) {
     d1_done_change done;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     row_room = fx_resv_row(fx_quoted(fx_resv_one));
     fx_doc_start();
     fx_open_rows();
     fx_put_row(&row_room);
-    fx_put("],\"success\":true");
-    CHECK_EQ_U64(test, check(RESERVATIONS_KIND_REINSTATE, 0, fx_doc(), &done), OUTCALL_OUTCOME_BAD_ANSWER);
+    d1_parse_fx_put("],\"success\":true");
+    CHECK_EQ_U64(test, check(RESERVATIONS_KIND_REINSTATE, 0, d1_parse_fx_doc(), &done), OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 1);
     CHECK_EQ_U64(test, done.verdict, D1_DONE_NONE);
     fx_doc_start();
     fx_open_rows();
     fx_put_row(&row_room);
     fx_close_rows(",\"success\":false", NULL);
-    CHECK_EQ_U64(test, check(RESERVATIONS_KIND_REINSTATE, 0, fx_doc(), &done), OUTCALL_OUTCOME_BAD_ANSWER);
+    CHECK_EQ_U64(test, check(RESERVATIONS_KIND_REINSTATE, 0, d1_parse_fx_doc(), &done), OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, done.verdict, D1_DONE_NONE);
 }
 

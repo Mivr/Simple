@@ -8,19 +8,19 @@
 #include "lib/base/ports/ports.h"
 #include "lib/io/posix_clock/posix_clock.h"
 
-typedef struct {
+typedef struct reading_t {
     int64_t sec;
     int64_t nsec;
     int64_t rc; /* 0 = reading valid, else returned as the error */
 } reading_t;
 
-typedef struct {
+typedef struct chan_t {
     const reading_t *script;
     size_t n;
     size_t calls;
 } chan_t;
 
-typedef struct {
+typedef struct fake_t {
     chan_t ch[2]; /* indexed by clock id */
     size_t total;
     int bad_id; /* count of calls with an id that is neither clock */
@@ -276,7 +276,7 @@ static void t_two_clocks_are_independent(ctest_t *t) {
 
 /* ---- wall ---------------------------------------------------------------------------------------------- */
 
-typedef struct {
+typedef struct wcase_t {
     int64_t sec;
     int64_t nsec;
     int64_t offset_ms;

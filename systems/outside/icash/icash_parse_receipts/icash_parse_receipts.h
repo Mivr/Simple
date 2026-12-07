@@ -35,7 +35,7 @@ enum {
     ICASH_PARSE_RECEIPTS_DRIVER_AGAIN = 9
 };
 
-typedef struct {
+typedef struct icash_parse_receipts_go {
     uint64_t go_seq;
     uint32_t call;
     uint16_t operation;
@@ -44,7 +44,7 @@ typedef struct {
     uint8_t arg[ICASH_ARG_BYTES];
 } icash_parse_receipts_go;
 
-typedef struct {
+typedef struct icash_parse_receipts_range {
     uint64_t low_seq;
     uint64_t high_seq;
     uint16_t operation;
@@ -54,7 +54,7 @@ typedef struct {
     uint8_t arg[ICASH_ARG_BYTES];
 } icash_parse_receipts_range;
 
-typedef struct {
+typedef struct icash_parse_receipts_walk {
     uint64_t go_seq;
     uint32_t call;
     uint32_t offset;
@@ -69,7 +69,7 @@ typedef struct {
     uint8_t done[ICASH_DONE_BYTES];
 } icash_parse_receipts_walk;
 
-typedef struct {
+typedef struct icash_parse_receipts_receipts {
     icash_parse_receipts_go gos[ICASH_PARSE_RECEIPTS_GOS];
     uint32_t go_next;
     uint32_t reserved;
@@ -78,7 +78,7 @@ typedef struct {
     icash_parse_receipts_range last;
 } icash_parse_receipts_receipts;
 
-typedef struct {
+typedef struct icash_parse_receipts_tills {
     uint32_t door[ICASH_PARSE_RECEIPTS_MAP_IDS];
     uint32_t bar[ICASH_PARSE_RECEIPTS_MAP_IDS];
     uint32_t cash[ICASH_PARSE_RECEIPTS_MAP_IDS];
@@ -93,12 +93,12 @@ typedef struct {
     uint8_t reserved[7];
 } icash_parse_receipts_tills;
 
-typedef struct {
+typedef struct icash_parse_receipts_state {
     icash_parse_receipts_receipts receipts;
     icash_parse_receipts_tills tills;
 } icash_parse_receipts_state;
 
-typedef struct {
+typedef struct icash_parse_receipts_scratch {
     _Alignas(16) unsigned char bytes[ICASH_PARSE_RECEIPTS_SCRATCH_BYTES];
 } icash_parse_receipts_scratch;
 

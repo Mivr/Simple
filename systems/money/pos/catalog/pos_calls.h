@@ -6,7 +6,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/money/pos/catalog/pos_limits.h"
 
-typedef struct {
+typedef struct pos_request_add {
     call_request call;
     int32_t price_cents;
     uint32_t group;
@@ -15,7 +15,7 @@ typedef struct {
     char name[POS_NAME_BYTES];
 } pos_request_add;
 
-typedef struct {
+typedef struct pos_request_change {
     call_request call;
     uint32_t key;
     int32_t price_cents;
@@ -26,7 +26,7 @@ typedef struct {
     char name[POS_NAME_BYTES];
 } pos_request_change;
 
-typedef struct {
+typedef struct pos_request_category_add {
     call_request call;
     uint32_t order;
     uint8_t mask;
@@ -34,7 +34,7 @@ typedef struct {
     char name[POS_NAME_BYTES];
 } pos_request_category_add;
 
-typedef struct {
+typedef struct pos_request_category_change {
     call_request call;
     uint32_t group;
     uint16_t order;
@@ -43,13 +43,13 @@ typedef struct {
     char name[POS_NAME_BYTES];
 } pos_request_category_change;
 
-typedef struct {
+typedef struct pos_request_category_discard {
     call_request call;
     uint32_t group;
     uint32_t reserved;
 } pos_request_category_discard;
 
-typedef struct {
+typedef struct pos_answered_products {
     call_request call;
     uint32_t key;
     uint32_t other;
@@ -64,7 +64,7 @@ typedef struct {
     uint8_t reserved[3];
 } pos_answered_products;
 
-typedef struct {
+typedef struct pos_answered_categories {
     call_request call;
     uint32_t group;
     uint32_t other;

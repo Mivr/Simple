@@ -26,7 +26,7 @@ static bool world_fold_member(const books_recon_member_added *fact) {
 
 static recon_reads world_recon_reads(void) {
     recon_reads reads = {.book = world_matches(), .ledger = world_ledger(), .invoices = world_invoices(),
-                         .bank = world_bank(), .closed = world_closed()};
+                         .bank = world_bank(), .closed = rules_world_closed()};
     return reads;
 }
 
@@ -56,7 +56,7 @@ static books_recon_member_added world_member_of(uint32_t match, uint8_t kind, ui
     return member;
 }
 
-uint8_t world_add(uint32_t match, uint8_t kind, uint32_t ref, int64_t cents) {
+uint8_t rules_world_add(uint32_t match, uint8_t kind, uint32_t ref, int64_t cents) {
     books_recon_member_added member = world_member_of(match, kind, ref, cents);
     return world_add_member(&member);
 }

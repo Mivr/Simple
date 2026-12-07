@@ -15,7 +15,7 @@ static const kit_day_reader month_readers[] = {argday_month, argday_month_starte
 static const kit_minutes_reader minute_readers[] = {argday_clock_hm, argday_arrival};
 
 static bool day_reader_stays_silent(kit_day_reader read, const args_field *field, bool fail_first) {
-    args_reader *reader = kit_open(valid);
+    args_reader *reader = argday_kit_open(valid);
     int32_t value = 5;
     if (reader == NULL) return false;
     reader->today = 20772;
@@ -26,7 +26,7 @@ static bool day_reader_stays_silent(kit_day_reader read, const args_field *field
 }
 
 static bool minute_reader_stays_silent(kit_minutes_reader read, bool fail_first) {
-    args_reader *reader = kit_open(valid);
+    args_reader *reader = argday_kit_open(valid);
     uint16_t value = 5;
     if (reader == NULL) return false;
     if (fail_first) args_fail(reader, "first");
@@ -38,22 +38,22 @@ static bool minute_reader_stays_silent(kit_minutes_reader read, bool fail_first)
 static void t_every_reader_does_nothing_once_the_reader_failed(ctest_t *test) {
     for (size_t index = 0; index < 2; index++) {
         CHECK(test, day_reader_stays_silent(day_readers[index], &date_field, true));
-        CHECK_EQ_STR(test, kit_text(), "first");
+        CHECK_EQ_STR(test, argday_kit_text(), "first");
         CHECK(test, day_reader_stays_silent(month_readers[index], &month_field, true));
-        CHECK_EQ_STR(test, kit_text(), "first");
+        CHECK_EQ_STR(test, argday_kit_text(), "first");
         CHECK(test, minute_reader_stays_silent(minute_readers[index], true));
-        CHECK_EQ_STR(test, kit_text(), "first");
+        CHECK_EQ_STR(test, argday_kit_text(), "first");
     }
 }
 
 static void t_a_missing_value_pointer_fails_with_no_text(ctest_t *test) {
     for (size_t index = 0; index < 2; index++) {
         CHECK(test, day_reader_stays_silent(day_readers[index], &date_field, false));
-        CHECK_EQ_STR(test, kit_text(), "");
+        CHECK_EQ_STR(test, argday_kit_text(), "");
         CHECK(test, day_reader_stays_silent(month_readers[index], &month_field, false));
-        CHECK_EQ_STR(test, kit_text(), "");
+        CHECK_EQ_STR(test, argday_kit_text(), "");
         CHECK(test, minute_reader_stays_silent(minute_readers[index], false));
-        CHECK_EQ_STR(test, kit_text(), "");
+        CHECK_EQ_STR(test, argday_kit_text(), "");
     }
 }
 
@@ -75,19 +75,19 @@ static void t_a_missing_field_or_reader_fails_with_no_text(ctest_t *test) {
 }
 
 static void t_readers_in_sequence_keep_the_first_failure(ctest_t *test) {
-    args_reader *reader = kit_open("{\"date\":\"2026-02-30\",\"month\":\"2026-13\",\"time\":\"24:00\"}");
+    args_reader *reader = argday_kit_open("{\"date\":\"2026-02-30\",\"month\":\"2026-13\",\"time\":\"24:00\"}");
     int32_t day = 5;
     uint16_t minutes = 5;
     CHECK_EQ_U64(test, argday_clock_hm(reader, &time_field, &minutes), ARGS_FAILED);
     CHECK_EQ_U64(test, argday_day_1970(reader, &date_field, &day), ARGS_FAILED);
     CHECK_EQ_U64(test, argday_month(reader, &month_field, &day), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "time: wrong.");
-    reader = kit_open(valid);
+    CHECK_EQ_STR(test, argday_kit_text(), "time: wrong.");
+    reader = argday_kit_open(valid);
     CHECK_EQ_U64(test, argday_day_2000(reader, &date_field, &day), ARGS_GIVEN);
     CHECK_EQ_U64(test, argday_month(reader, &month_field, &day), ARGS_GIVEN);
     CHECK_EQ_U64(test, argday_arrival(reader, &time_field, &minutes), ARGS_GIVEN);
     CHECK_EQ_U64(test, argday_month_started(reader, &month_field, &day), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "month: wrong.");
+    CHECK_EQ_STR(test, argday_kit_text(), "month: wrong.");
     CHECK_EQ_I64(test, day, 20758);
     CHECK_EQ_U64(test, minutes, 1290);
 }

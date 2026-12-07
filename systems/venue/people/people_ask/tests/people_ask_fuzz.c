@@ -14,13 +14,13 @@ enum { HEADER_BYTES = 48, TAIL_CAP = 1024, RAW_CAP = 600 };
 
 enum { VERDICT_GOOD = 0, VERDICT_MISSING, VERDICT_WRONG, VERDICT_LENGTH, VERDICT_BAD };
 
-typedef struct {
+typedef struct candidate {
     const char *json;
     uint8_t verdict;
     const char *value;
 } candidate;
 
-typedef struct {
+typedef struct fuzz_case {
     call_request call;
     unsigned char tail[TAIL_CAP];
     uint32_t tail_bytes;
@@ -161,7 +161,7 @@ static bool layout_holds(const fuzz_case *current) {
     return current->call.args_bytes == current->tail_bytes && current->call.ticket.reserved == 0u;
 }
 
-typedef struct {
+typedef struct expectation {
     uint16_t kind;
     const char *text;
     people_answered answered;
@@ -281,7 +281,7 @@ static void expect_case(const fuzz_case *current, expectation *want) {
     if (tool == PEOPLE_TOOL_REMOVE) expect_remove(current, want);
 }
 
-typedef struct {
+typedef struct record_parts {
     const void *fixed;
     uint32_t fixed_bytes;
     const char *first;
@@ -414,8 +414,8 @@ static void check_raw_request(const fuzz_case *current, const ev_head *head, con
 static void check_output(const fuzz_case *current) {
     ev_head head;
     const unsigned char *payload = NULL;
-    require(evtest_output_count(ask_bench_get()) == 1);
-    require(evtest_output(ask_bench_get(), 0, &head, &payload));
+    require(evtest_output_count(people_ask_bench_get()) == 1);
+    require(evtest_output(people_ask_bench_get(), 0, &head, &payload));
     if (current->structured) {
         check_structured(current, &head, payload);
         return;
@@ -425,13 +425,13 @@ static void check_output(const fuzz_case *current) {
 }
 
 static void run_case(const fuzz_case *current) {
-    evtest_rc result = ask_bench_send(&current->call, current->tail, current->tail_bytes, current->stored);
+    evtest_rc result = people_ask_bench_send(&current->call, current->tail, current->tail_bytes, current->stored);
     bool values = values_hold(&current->call);
     bool valid = layout_holds(current) && (current->stored || values);
     require(result == (valid ? EVTEST_OK : EVTEST_INVALID));
     if (!valid) return;
     if (!values) {
-        require(evtest_output_count(ask_bench_get()) == 0);
+        require(evtest_output_count(people_ask_bench_get()) == 0);
         return;
     }
     check_output(current);
@@ -440,7 +440,7 @@ static void run_case(const fuzz_case *current) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_case current;
     if (size < HEADER_BYTES) return 0;
-    require(ask_bench_open());
+    require(people_ask_bench_open());
     start_case(&current, data, size);
     run_case(&current);
     return 0;

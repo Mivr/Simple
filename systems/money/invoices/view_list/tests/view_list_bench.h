@@ -25,12 +25,12 @@ enum {
     VLB_MINUTE_S = 60
 };
 
-typedef struct {
+typedef struct vlb_reply {
     bool is_error;
     const char *text;
 } vlb_reply;
 
-typedef struct {
+typedef struct vlb_file {
     uint32_t seed;
     const char *path;
     const char *drive_id;
@@ -40,7 +40,7 @@ typedef struct {
     uint8_t mime;
 } vlb_file;
 
-typedef struct {
+typedef struct vlb_reading {
     uint32_t invoice;
     const char *supplier;
     const char *number;
@@ -64,7 +64,7 @@ typedef struct {
     uint8_t confidence[INVOICES_FIELDS];
 } vlb_reading;
 
-typedef struct {
+typedef struct vlb_correction {
     uint32_t invoice;
     uint32_t person;
     uint16_t fields;
@@ -79,7 +79,7 @@ typedef struct {
     uint8_t text_missing;
 } vlb_correction;
 
-typedef struct {
+typedef struct vlb_cash_entry {
     int32_t night;
     int32_t cents;
     uint8_t direction;
@@ -87,7 +87,7 @@ typedef struct {
     const char *counterparty;
 } vlb_cash_entry;
 
-typedef struct {
+typedef struct vlb_direct_run {
     unsigned char bytes[VLB_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;

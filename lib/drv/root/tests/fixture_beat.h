@@ -19,19 +19,19 @@ enum {
 
 enum { BEAT_TICKS_KEPT = 64, BEAT_ANSWER_BYTES = 1024, BEAT_DEFAULT_BINDINGS = 7 };
 
-typedef struct {
+typedef struct beat_log {
     uint32_t count;
     uint32_t others;
     clock_tick ticks[BEAT_TICKS_KEPT];
 } beat_log;
 
-typedef struct {
+typedef struct beat_answer {
     uint32_t len;
     uint32_t reserved;
     char text[BEAT_ANSWER_BYTES];
 } beat_answer;
 
-typedef struct {
+typedef struct beat_state {
     endpoints_state table;
     signin_store keys;
     beat_log log;

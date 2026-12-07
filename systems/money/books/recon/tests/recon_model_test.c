@@ -7,14 +7,14 @@
 enum { OPERATIONS = 400, CHECK_EVERY = 25, MODEL_CAP = OPERATIONS + 1, LINES = 8, ENTRIES = 6, INVOICES = 4 };
 enum { REQUESTS = 2, KINDS = 5, PERCENT = 100, NEW_MATCH_PERCENT = 25, DISSOLVE_PERCENT = 12, WRONG_PERCENT = 8 };
 
-typedef struct {
+typedef struct model_member {
     uint32_t match;
     uint32_t ref;
     int64_t amount;
     uint8_t kind;
 } model_member;
 
-typedef struct {
+typedef struct model_book {
     model_member members[MODEL_CAP];
     bool dissolved[MODEL_CAP];
     int32_t month[MODEL_CAP];
@@ -58,8 +58,8 @@ static bool build_world(void) {
     world_invoice(INVOICES_KIND_INVOICE, invoice_amounts[1], WORLD_EUR);
     world_invoice(INVOICES_KIND_CREDIT_NOTE, invoice_amounts[2], WORLD_EUR);
     world_invoice(INVOICES_KIND_INVOICE, invoice_amounts[3], WORLD_BGN);
-    world_request(30000, MONEY_BANK_REQUESTED);
-    world_request(60000, MONEY_BANK_PAID);
+    recon_world_request(30000, MONEY_BANK_REQUESTED);
+    recon_world_request(60000, MONEY_BANK_PAID);
     world_link(2, 2);
     return true;
 }
@@ -79,7 +79,7 @@ static int64_t signed_bound(uint8_t kind, uint32_t ref) {
     switch (kind) {
     case BOOKS_MEMBER_LINE: return world_line_facts(ref).has_euro != 0 ? world_line_facts(ref).euro_cents : 0;
     case BOOKS_MEMBER_CASH: return entry->direction == LEDGER_SHARED_OUT ? -(int64_t)entry->amount_cents : entry->amount_cents;
-    case BOOKS_MEMBER_INVOICE: return money_invoices_gross_cents(world_invoices(), ref);
+    case BOOKS_MEMBER_INVOICE: return money_invoices_gross_cents(recon_world_invoices(), ref);
     case BOOKS_MEMBER_REQUEST: return ref == 2 ? 0 : money_bank_request_of(world_reads()->bank, ref)->amount_cents;
     default: return (int64_t)(below(5000) + 1u);
     }
@@ -191,11 +191,11 @@ static bool months_agree(void) {
     uint32_t october = 0, november = 0;
     for (uint32_t match = 1; match <= model.n_matches; match++) {
         if (!live_unbalanced(match)) continue;
-        if (model.month[match] == world_day("2026-10-01")) october++;
-        if (model.month[match] == world_day("2026-11-01")) november++;
+        if (model.month[match] == recon_world_day("2026-10-01")) october++;
+        if (model.month[match] == recon_world_day("2026-11-01")) november++;
     }
-    return october == recon_month_unbalanced(world_book(), world_day("2026-10-01")) &&
-           november == recon_month_unbalanced(world_book(), world_day("2026-11-01"));
+    return october == recon_month_unbalanced(world_book(), recon_world_day("2026-10-01")) &&
+           november == recon_month_unbalanced(world_book(), recon_world_day("2026-11-01"));
 }
 
 static bool model_agrees(void) {

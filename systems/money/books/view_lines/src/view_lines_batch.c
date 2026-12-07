@@ -9,7 +9,7 @@ enum { TEXT_NAMES = 4 };
 static const char *const view_lines_text_names[TEXT_NAMES] = {"", "name", "reference", "party account"};
 static const words_noun view_lines_line_noun = {"line", "lines"};
 
-typedef struct {
+typedef struct view_lines_tally {
     size_t recorded;
     size_t held;
     size_t refused;
@@ -98,7 +98,7 @@ static void view_lines_put_head(rows *builder, const view_lines_batch_subject *s
     rows_literal(builder, " refused.\n");
 }
 
-typedef struct {
+typedef struct view_lines_closing {
     const books_bankbook_statement_set *held;
     uint32_t lines;
     int64_t sum;

@@ -25,7 +25,7 @@ static const char RB_LOUNGE[] = "3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99";
 static const char RB_SUN[] = "0d9e7a52-1c3b-4f6d-8e2a-5b4c3d2e1f00";
 static const char RB_FRI2[] = "7e1d2c3b-4a59-4687-9a6b-5c4d3e2f1a10";
 
-typedef struct {
+typedef struct rb_event_spec {
     const char *event;
     const char *date;
     int32_t hour;
@@ -36,7 +36,7 @@ typedef struct {
     uint8_t status;
 } rb_event_spec;
 
-typedef struct {
+typedef struct rb_row_spec {
     const char *event;
     uint8_t position;
     uint8_t slot;
@@ -44,7 +44,7 @@ typedef struct {
     uint32_t person;
 } rb_row_spec;
 
-typedef struct {
+typedef struct rb_direct_run {
     unsigned char bytes[RB_DIRECT_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;

@@ -15,7 +15,7 @@
 #include "systems/demo_tally/foreign/tally_foreign.h"
 #include "systems/demo_tally/system/tally_system.h"
 
-static const ev_system *const demo_served_systems[] = {&kiosk_system, &tally_served_system, &front_system};
+static const ev_system *const demo_served_systems[] = {&kiosk_system, &tally_served_system, &demo_front_system};
 
 static const ev_route demo_served_routes[DEMO_SERVED_ROUTES] = {
     {.from = DEMO_SERVED_KIOSK, .from_kind = KIOSK_FOREIGN_COUNTS_ADD, .into = DEMO_SERVED_TALLY,

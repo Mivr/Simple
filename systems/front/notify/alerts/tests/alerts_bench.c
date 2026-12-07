@@ -188,7 +188,7 @@ uint32_t alerts_bench_count(void) {
     return evtest_output_count(&kit.bench);
 }
 
-typedef struct {
+typedef struct expectation {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;

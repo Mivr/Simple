@@ -15,7 +15,7 @@ typedef enum { NTCASE_FROM_FILE = 1, NTCASE_FROM_SWEEP = 2 } ntcase_origin;
 
 typedef enum { NTCASE_COMPARE_STEPS = 1, NTCASE_COMPARE_TOOLS_LIST = 2 } ntcase_compare;
 
-typedef struct {
+typedef struct ntcase_def {
     const char *group;
     ntcase_seed seed;
     ntcase_origin origin;

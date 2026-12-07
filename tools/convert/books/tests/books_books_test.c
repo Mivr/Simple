@@ -21,25 +21,25 @@ static const build_texts LINE = {NAME, REFERENCE, NULL, NULL, NULL, NULL, PARTY}
 
 static bool run_ok(ctest_t *test) {
     convert_report report;
-    convert_rc result = kit_convert(&report);
+    convert_rc result = convert_books_kit_convert(&report);
     CHECK_EQ_I64(test, result, CONVERT_OK);
     if (result != CONVERT_OK) {
         CHECK_EQ_STR(test, report.field, "none");
         return false;
     }
-    return kit_read() > 0;
+    return convert_books_kit_read() > 0;
 }
 
-typedef struct {
+typedef struct same_kind {
     uint16_t type;
     uint16_t kind;
 } same_kind;
 
 static void same_after(ctest_t *test, const same_kind *pair, const void *old, uint32_t bytes) {
-    int index = kit_one(pair->type, old, bytes, pair->kind);
+    int index = convert_books_kit_one(pair->type, old, bytes, pair->kind);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    CHECK_EQ_I64(test, kit_records[index].bytes, bytes);
+    CHECK_EQ_I64(test, convert_books_kit_records[index].bytes, bytes);
     CHECK_EQ_MEM(test, kit_payload(pair->kind, 0), bytes, old, bytes);
 }
 
@@ -72,7 +72,7 @@ static void t_statement_set_keeps_every_amount(ctest_t *test) {
 static void t_line_set_joins_three_texts_and_keeps_amounts(ctest_t *test) {
     books_bankbook_line_set event;
     const unsigned char *payload;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_books_kit_reset());
     build_line(0, 9, &LINE);
     if (!run_ok(test)) return;
     payload = kit_payload(BOOKS_BANKBOOK_LINE_SET, 0);
@@ -96,7 +96,7 @@ static void t_line_amounts_are_not_wrapped(ctest_t *test) {
     old.seq = 1;
     old.amount_cents = BIG;
     old.balance_cents = -BIG;
-    CHECK(test, kit_one(OLD_BANKBOOK_LINE_SET, &old, sizeof old, BOOKS_BANKBOOK_LINE_SET) >= 0);
+    CHECK(test, convert_books_kit_one(OLD_BANKBOOK_LINE_SET, &old, sizeof old, BOOKS_BANKBOOK_LINE_SET) >= 0);
     memcpy(&event, kit_payload(BOOKS_BANKBOOK_LINE_SET, 0), sizeof event);
     CHECK_EQ_I64(test, event.amount_cents, BIG);
     CHECK_EQ_I64(test, event.balance_cents, -BIG);
@@ -121,18 +121,18 @@ static void log_cut_line(uint32_t line, uint8_t name_len) {
     old.rows = 1;
     old.seq = 1;
     old.name_len = name_len;
-    kit_log(OLD_BANKBOOK_LINE_SET, 1, &old, sizeof old);
-    (void)kit_log_text(&cut);
+    convert_books_kit_log(OLD_BANKBOOK_LINE_SET, 1, &old, sizeof old);
+    (void)convert_books_kit_log_text(&cut);
 }
 
 static void t_bankbook_text_set_alone_is_one_text_event(ctest_t *test) {
     books_bankbook_text_set event;
     kit_text whole = {OLD_BANKBOOK_TEXT_SET, 2, 1, OLD_BANKBOOK_TEXT_NAME, NULL, 255};
-    CHECK(test, kit_reset());
+    CHECK(test, convert_books_kit_reset());
     build_base();
     log_cut_line(1, 100);
     whole.text = long_of(100, 'n');
-    CHECK(test, kit_log_text(&whole) > 0);
+    CHECK(test, convert_books_kit_log_text(&whole) > 0);
     if (!run_ok(test)) return;
     memcpy(&event, kit_payload(BOOKS_BANKBOOK_TEXT_SET, 0), sizeof event);
     CHECK_EQ_U64(test, event.line, 1);
@@ -141,10 +141,10 @@ static void t_bankbook_text_set_alone_is_one_text_event(ctest_t *test) {
 
 static void t_bankbook_rejected_maps_each_command(ctest_t *test) {
     static const uint16_t REQUESTS[] = {1, 2, 3, 3, 7};
-    CHECK(test, kit_reset());
+    CHECK(test, convert_books_kit_reset());
     for (uint16_t command = 0x1000; command <= 0x1004; command++) {
         old_bankbook_rejected_t old = {4, BUILD_DAY, command, 5, 6, 0};
-        kit_log(OLD_BANKBOOK_REJECTED, 0, &old, sizeof old);
+        convert_books_kit_log(OLD_BANKBOOK_REJECTED, 0, &old, sizeof old);
     }
     if (!run_ok(test)) return;
     for (int index = 0; index < 5; index++) {
@@ -158,23 +158,23 @@ static void t_bankbook_rejected_maps_each_command(ctest_t *test) {
 static void t_bankbook_voided_moves_its_time_to_the_head(ctest_t *test) {
     old_bankbook_void_t old = {7, 1, 2, 0, 5, 0, BUILD_STAMP};
     books_bankbook_voided event;
-    int index = kit_one(OLD_BANKBOOK_VOIDED, &old, sizeof old, BOOKS_BANKBOOK_VOIDED);
+    int index = convert_books_kit_one(OLD_BANKBOOK_VOIDED, &old, sizeof old, BOOKS_BANKBOOK_VOIDED);
     CHECK(test, index >= 0);
     memcpy(&event, kit_payload(BOOKS_BANKBOOK_VOIDED, 0), sizeof event);
     CHECK_EQ_U64(test, event.target, 7);
     CHECK_EQ_U64(test, event.person, 5);
-    CHECK_EQ_I64(test, kit_records[index].head.time_us, (int64_t)BUILD_STAMP * MICROS);
+    CHECK_EQ_I64(test, convert_books_kit_records[index].head.time_us, (int64_t)BUILD_STAMP * MICROS);
 }
 
 static void t_member_with_a_note_gets_it_after_its_group(ctest_t *test) {
     books_recon_member_added event;
     const unsigned char *payload;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_books_kit_reset());
     build_member(1, 4, NULL);
     build_member(1, 4, NOTE);
     build_text(&(build_slot){OLD_RECON_TEXT_SET, 1, 4, OLD_RECON_TEXT_NOTE}, NOTE);
     if (!run_ok(test)) return;
-    CHECK_EQ_I64(test, kit_count(BOOKS_RECON_MEMBER_ADDED), 2);
+    CHECK_EQ_I64(test, convert_books_kit_count(BOOKS_RECON_MEMBER_ADDED), 2);
     memcpy(&event, kit_payload(BOOKS_RECON_MEMBER_ADDED, 0), sizeof event);
     CHECK_EQ_I64(test, event.amount_cents, 5000);
     CHECK_EQ_U64(test, event.note_len, 0);
@@ -193,7 +193,7 @@ static void t_member_amount_is_not_wrapped(ctest_t *test) {
     old.kind = 1;
     old.amount_cents = -BIG;
     old.decided_utc = BUILD_STAMP;
-    CHECK(test, kit_one(OLD_RECON_MEMBER_ADDED, &old, sizeof old, BOOKS_RECON_MEMBER_ADDED) >= 0);
+    CHECK(test, convert_books_kit_one(OLD_RECON_MEMBER_ADDED, &old, sizeof old, BOOKS_RECON_MEMBER_ADDED) >= 0);
     memcpy(&event, kit_payload(BOOKS_RECON_MEMBER_ADDED, 0), sizeof event);
     CHECK_EQ_I64(test, event.amount_cents, -BIG);
 }
@@ -201,7 +201,7 @@ static void t_member_amount_is_not_wrapped(ctest_t *test) {
 static void t_dissolved_carries_its_reason(ctest_t *test) {
     books_recon_dissolved event;
     const unsigned char *payload;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_books_kit_reset());
     build_dissolve(0, 4, NOTE);
     if (!run_ok(test)) return;
     payload = kit_payload(BOOKS_RECON_DISSOLVED, 0);
@@ -216,7 +216,7 @@ static void t_recon_text_set_alone_is_one_text_event(ctest_t *test) {
     old_recon_member_t old;
     kit_text cut = {OLD_RECON_TEXT_SET, 1, 1, OLD_RECON_TEXT_NOTE, long_of(100, 'r'), 1};
     kit_text whole = {OLD_RECON_TEXT_SET, 2, 1, OLD_RECON_TEXT_NOTE, long_of(100, 'r'), 255};
-    CHECK(test, kit_reset());
+    CHECK(test, convert_books_kit_reset());
     memset(&old, 0, sizeof old);
     old.match = 1;
     old.kind = 1;
@@ -225,9 +225,9 @@ static void t_recon_text_set_alone_is_one_text_event(ctest_t *test) {
     old.night = BUILD_NIGHT;
     old.note_len = 100;
     old.decided_utc = BUILD_STAMP;
-    kit_log(OLD_RECON_MEMBER_ADDED, 1, &old, sizeof old);
-    CHECK(test, kit_log_text(&cut) > 0);
-    CHECK(test, kit_log_text(&whole) > 0);
+    convert_books_kit_log(OLD_RECON_MEMBER_ADDED, 1, &old, sizeof old);
+    CHECK(test, convert_books_kit_log_text(&cut) > 0);
+    CHECK(test, convert_books_kit_log_text(&whole) > 0);
     if (!run_ok(test)) return;
     memcpy(&event, kit_payload(BOOKS_RECON_TEXT_SET, 0), sizeof event);
     CHECK_EQ_U64(test, event.match, 1);
@@ -237,11 +237,11 @@ static void t_recon_text_set_alone_is_one_text_event(ctest_t *test) {
 static void t_recon_rejected_maps_each_command(ctest_t *test) {
     static const uint16_t REQUESTS[] = {5, 6, 5, 6};
     static const uint8_t KINDS[] = {0, 0, 1, 2};
-    CHECK(test, kit_reset());
+    CHECK(test, convert_books_kit_reset());
     for (int index = 0; index < 4; index++) {
         uint16_t command = (uint16_t)(index < 2 ? 0x1010 + index : 0x1012);
         old_recon_rejected_t old = {4, 5, command, 3, KINDS[index], 0};
-        kit_log(OLD_RECON_REJECTED, 0, &old, sizeof old);
+        convert_books_kit_log(OLD_RECON_REJECTED, 0, &old, sizeof old);
     }
     if (!run_ok(test)) return;
     for (int index = 0; index < 4; index++) {
@@ -278,10 +278,10 @@ static void t_fiscal_report_keeps_every_amount(ctest_t *test) {
 }
 
 static void t_fiscal_rejected_maps_each_command(ctest_t *test) {
-    CHECK(test, kit_reset());
+    CHECK(test, convert_books_kit_reset());
     for (uint16_t command = 0x1020; command <= 0x1021; command++) {
         old_fiscal_rejected_t old = {BUILD_DAY, command, 1, 2, 3, 4, {0}};
-        kit_log(OLD_FISCAL_REJECTED, 0, &old, sizeof old);
+        convert_books_kit_log(OLD_FISCAL_REJECTED, 0, &old, sizeof old);
     }
     if (!run_ok(test)) return;
     for (int index = 0; index < 2; index++) {
@@ -302,12 +302,12 @@ static void t_month_marked_moves_its_time_to_the_head(ctest_t *test) {
     old.person = 5;
     old.decided_utc = BUILD_STAMP;
     memcpy(old.note, "checked", 7);
-    index = kit_one(OLD_MONTHEND_MARKED, &old, sizeof old, BOOKS_MONTHEND_MARKED);
+    index = convert_books_kit_one(OLD_MONTHEND_MARKED, &old, sizeof old, BOOKS_MONTHEND_MARKED);
     CHECK(test, index >= 0);
     memcpy(&event, kit_payload(BOOKS_MONTHEND_MARKED, 0), sizeof event);
     CHECK_EQ_I64(test, event.month_day, BUILD_DAY);
     CHECK_EQ_STR(test, event.note, "checked");
-    CHECK_EQ_I64(test, kit_records[index].head.time_us, (int64_t)BUILD_STAMP * MICROS);
+    CHECK_EQ_I64(test, convert_books_kit_records[index].head.time_us, (int64_t)BUILD_STAMP * MICROS);
 }
 
 static void t_month_closed_keeps_every_figure(ctest_t *test) {
@@ -320,7 +320,7 @@ static void t_month_closed_keeps_every_figure(ctest_t *test) {
     memcpy(figures, &old.figures, sizeof figures);
     for (int index = 0; index < 7; index++) figures[index] = (index % 2 ? -BIG : BIG) + (int64_t)index;
     memcpy(&old.figures, figures, sizeof figures);
-    CHECK(test, kit_one(OLD_MONTHEND_CLOSED, &old, sizeof old, BOOKS_MONTHEND_CLOSED) >= 0);
+    CHECK(test, convert_books_kit_one(OLD_MONTHEND_CLOSED, &old, sizeof old, BOOKS_MONTHEND_CLOSED) >= 0);
     memcpy(&event, kit_payload(BOOKS_MONTHEND_CLOSED, 0), sizeof event);
     CHECK_EQ_MEM(test, &event.figures, sizeof figures, figures, sizeof figures);
 }
@@ -333,7 +333,7 @@ static void t_month_reopened_carries_its_note(ctest_t *test) {
     old.person = 5;
     old.decided_utc = BUILD_STAMP;
     memcpy(old.note, "reopened", 8);
-    CHECK(test, kit_one(OLD_MONTHEND_REOPENED, &old, sizeof old, BOOKS_MONTHEND_REOPENED) >= 0);
+    CHECK(test, convert_books_kit_one(OLD_MONTHEND_REOPENED, &old, sizeof old, BOOKS_MONTHEND_REOPENED) >= 0);
     memcpy(&event, kit_payload(BOOKS_MONTHEND_REOPENED, 0), sizeof event);
     CHECK_EQ_STR(test, event.note, "reopened");
     CHECK_EQ_U64(test, event.person, 5);
@@ -350,10 +350,10 @@ static void t_month_class_set_is_copied(ctest_t *test) {
 
 static void t_month_rejected_maps_each_command(ctest_t *test) {
     static const uint16_t REQUESTS[] = {8, 12, 13, 11};
-    CHECK(test, kit_reset());
+    CHECK(test, convert_books_kit_reset());
     for (uint16_t command = 0x1030; command <= 0x1033; command++) {
         old_monthend_rejected_t old = {BUILD_DAY, command, 2, 3, {0}};
-        kit_log(OLD_MONTHEND_REJECTED, 0, &old, sizeof old);
+        convert_books_kit_log(OLD_MONTHEND_REJECTED, 0, &old, sizeof old);
     }
     if (!run_ok(test)) return;
     for (int index = 0; index < 4; index++) {
@@ -375,9 +375,9 @@ static void t_a_cut_line_text_is_text_missing(ctest_t *test) {
     old.rows = 1;
     old.seq = 1;
     old.name_len = 100;
-    CHECK(test, kit_reset());
-    kit_log(OLD_BANKBOOK_LINE_SET, 0, &old, sizeof old);
-    CHECK_EQ_U64(test, kit_log_text(&text), 1);
+    CHECK(test, convert_books_kit_reset());
+    convert_books_kit_log(OLD_BANKBOOK_LINE_SET, 0, &old, sizeof old);
+    CHECK_EQ_U64(test, convert_books_kit_log_text(&text), 1);
     if (!run_ok(test)) return;
     memcpy(&event, kit_payload(BOOKS_BANKBOOK_LINE_SET, 0), sizeof event);
     CHECK_EQ_U64(test, event.name_len, 0);
@@ -386,10 +386,10 @@ static void t_a_cut_line_text_is_text_missing(ctest_t *test) {
 
 static void t_a_recon_note_in_a_later_group_stops(ctest_t *test) {
     convert_report report;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_books_kit_reset());
     build_member(1, 4, NOTE);
     build_text(&(build_slot){OLD_RECON_TEXT_SET, 2, 4, OLD_RECON_TEXT_NOTE}, NOTE);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
+    CHECK_EQ_I64(test, convert_books_kit_convert(&report), CONVERT_MAPPING);
     CHECK(test, report.field != NULL);
 }
 

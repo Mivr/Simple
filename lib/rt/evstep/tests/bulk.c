@@ -19,11 +19,11 @@ enum {
     FILL_SEED = 0x3B
 };
 
-typedef struct {
+typedef struct bulk_go {
     uint64_t value;
 } bulk_go;
 
-typedef struct {
+typedef struct bulk_edit {
     unsigned char *target;
     unsigned char mask;
     bool armed;
@@ -207,12 +207,12 @@ static void fill_state(const bulk_state *state) {
 lab_kit *bulk_open(const bulk_layout *layout) {
     open_layout = layout;
     memset(edits, 0, sizeof edits);
-    return kit_open(layout->application, EVWIRE_STRICT);
+    return evstep_kit_open(layout->application, EVWIRE_STRICT);
 }
 
 void bulk_prepare(lab_kit *kit, uint64_t seq) {
     bulk_go order = {.value = seq};
-    kit_reset(kit);
+    evstep_kit_reset(kit);
     for (uint32_t state = 0; state < BULK_STATES; state++) fill_state(&open_layout->states[state]);
     memset(edits, 0, sizeof edits);
     memset(kit->payload, 0, sizeof kit->payload);

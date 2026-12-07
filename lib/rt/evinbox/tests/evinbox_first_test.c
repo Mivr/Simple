@@ -7,7 +7,7 @@
 #include "lib/rt/evinbox/evinbox.h"
 #include "lib/rt/evinbox/tests/kit.h"
 
-typedef struct {
+typedef struct combination {
     bool filled;
     bool link_ready;
     bool inbox_next;
@@ -26,7 +26,7 @@ static kit_storage *storage;
 static void open_first(ctest_t *test) {
     kit_shape shape = {.inbox_bytes = 256, .inbox_inputs = 16, .text_max = 64};
     storage = kit_storage_open(256);
-    CHECK(test, kit_open(&inbox, storage, &shape));
+    CHECK(test, evinbox_kit_open(&inbox, storage, &shape));
 }
 
 static void t_first_for_each_combination_of_content_link_and_inbox_next(ctest_t *test) {

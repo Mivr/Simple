@@ -14,7 +14,7 @@ enum { MODEL_ABSENT = 0, MODEL_GOOD, MODEL_WRONG, MODEL_TEXT };
 
 enum { MODEL_UPCOMING = 0, MODEL_FIND = 1, MODEL_SERIES = 2 };
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *text;
     int64_t number;
@@ -22,7 +22,7 @@ typedef struct {
     uint8_t reserved[7];
 } model_pick;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     bool unknown;
     bool unknown_first;
@@ -35,7 +35,7 @@ typedef struct {
     const model_pick *offset;
 } model_call;
 
-typedef struct {
+typedef struct model_expect {
     uint32_t bytes;
     unsigned char payload[CALENDAR_ANSWERED_BYTES + MODEL_TEXT_CAP];
 } model_expect;
@@ -43,10 +43,10 @@ typedef struct {
 extern const char *const model_brand_names[MODEL_BRAND_NAMES];
 extern const char *const model_series_names[MODEL_SERIES_NAMES];
 
-void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t model_json(const model_call *call, char *json, size_t capacity);
-void model_expect_of(const model_call *call, const call_request *prefix, const venue_calendar_calendar *calendar,
+void calendar_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
+uint32_t calendar_ask_model_json(const model_call *call, char *json, size_t capacity);
+void calendar_ask_model_expect_of(const model_call *call, const call_request *prefix, const venue_calendar_calendar *calendar,
                      model_expect *want);
-bool model_uuid(const char *text, uint8_t identity[16]);
+bool calendar_ask_model_uuid(const char *text, uint8_t identity[16]);
 
 #endif

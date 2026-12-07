@@ -35,7 +35,7 @@ enum {
     MODEL_ROLE_REASON
 };
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *text;
     int64_t number;
@@ -43,7 +43,7 @@ typedef struct {
     uint8_t reserved[7];
 } model_pick;
 
-typedef struct {
+typedef struct model_slot {
     const char *name;
     const char *missing;
     const model_pick *picks;
@@ -52,7 +52,7 @@ typedef struct {
     uint8_t reserved[6];
 } model_slot;
 
-typedef struct {
+typedef struct model_tool {
     const model_slot *head;
     uint8_t head_count;
     uint8_t values;
@@ -61,7 +61,7 @@ typedef struct {
     uint8_t reserved[7];
 } model_tool;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     bool unknown;
     bool unknown_first;
@@ -70,14 +70,14 @@ typedef struct {
     const model_pick *picks[MODEL_SLOTS];
 } model_call;
 
-typedef struct {
+typedef struct model_state {
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
 } model_state;
 
 enum { MODEL_TEXT_CAP = 256, MODEL_WORDS = 6 };
 
-typedef struct {
+typedef struct model_run {
     const model_call *call;
     const model_state *state;
     const call_request *prefix;
@@ -94,7 +94,7 @@ typedef struct {
     char text[MODEL_TEXT_CAP];
 } model_run;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint16_t reserved;
     uint32_t bytes;
@@ -105,12 +105,12 @@ extern const model_tool model_tools[MODEL_TOOLS];
 
 uint8_t model_slot_count(uint16_t tool);
 const model_slot *model_slot_at(uint16_t tool, uint8_t index);
-void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t model_json(const model_call *call, char *json, size_t capacity);
-void model_expect_of(const model_call *call, const call_request *prefix, const model_state *state, model_expect *want);
-void model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
-void model_append(model_expect *want, const char *text, size_t length);
-uint32_t model_used(uint32_t count, uint32_t cap);
-void model_answer(const model_run *run, model_expect *want);
+void invoices_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
+uint32_t invoices_ask_model_json(const model_call *call, char *json, size_t capacity);
+void invoices_ask_model_expect_of(const model_call *call, const call_request *prefix, const model_state *state, model_expect *want);
+void invoices_ask_model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
+void invoices_ask_model_append(model_expect *want, const char *text, size_t length);
+uint32_t invoices_ask_model_used(uint32_t count, uint32_t cap);
+void invoices_ask_model_answer(const model_run *run, model_expect *want);
 
 #endif

@@ -18,7 +18,7 @@ enum {
     BENCH_NO_REASON = 0
 };
 
-typedef struct {
+typedef struct bench_raise {
     uint16_t kind;
     uint32_t number;
     int32_t night;
@@ -26,13 +26,13 @@ typedef struct {
     const char *title;
 } bench_raise;
 
-typedef struct {
+typedef struct bench_mark {
     uint32_t notification;
     uint32_t person;
     const char *note;
 } bench_mark;
 
-typedef struct {
+typedef struct bench_answer {
     uint32_t notification;
     uint32_t person;
     uint8_t outcome;

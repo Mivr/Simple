@@ -19,7 +19,7 @@ typedef enum { CREDFILE_OK = 0, CREDFILE_E_ARG, CREDFILE_E_TOO_LARGE, CREDFILE_E
 
 typedef enum { CREDFILE_SECRET = 0, CREDFILE_HOST_LINE = 1, CREDFILE_PASSAGE = 2 } credfile_kind;
 
-typedef struct {
+typedef struct credfile_entry {
     uint16_t key_at;
     uint16_t value_at;
     uint16_t value_len;
@@ -29,14 +29,14 @@ typedef struct {
     uint8_t reserved[2];
 } credfile_entry;
 
-typedef struct {
+typedef struct credfile {
     const char *bytes;
     uint32_t count;
     uint32_t reserved;
     credfile_entry entry[CREDFILE_KEYS];
 } credfile;
 
-typedef struct {
+typedef struct credfile_hosts {
     uint32_t count;
     core_str_t host[CREDFILE_HOSTS];
 } credfile_hosts;

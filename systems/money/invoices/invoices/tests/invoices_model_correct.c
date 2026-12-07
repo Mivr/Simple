@@ -65,7 +65,7 @@ static uint8_t model_correct_standing(const model_world *world, const invoices_c
     const money_invoices_record *record = model_record(world->invoices, correct->invoice);
     uint8_t status;
     if (record == NULL) return INVOICES_REJECT_UNKNOWN;
-    status = record->paid_by == INVOICES_PAID_BY_REQUEST ? model_request_status(world->bank, record->paid_ref) : 0;
+    status = record->paid_by == INVOICES_PAID_BY_REQUEST ? invoices_model_request_status(world->bank, record->paid_ref) : 0;
     if ((correct->fields & PAYMENT_FIELDS) != 0 && (status == 1 || status == 2)) return INVOICES_REJECT_REQUEST_ACTIVE;
     if (model_nothing_new(record, correct)) return MODEL_SAME;
     return model_free(world->invoices) < model_correct_need(world->invoices, correct) ? INVOICES_REJECT_TEXTS_FULL : MODEL_VALID;
@@ -117,8 +117,8 @@ static uint8_t model_correct_fact(const model_run *run, const invoices_correct *
         made.iban_len = correct->iban_len;
         memcpy(made.iban, correct->iban, correct->iban_len);
     }
-    model_put(run->output, INVOICES_CORRECTED, &made, sizeof made);
-    for (uint32_t index = 0; index < 3; index++) model_put_text(run->output, parts->part[index]);
+    invoices_model_put(run->output, INVOICES_CORRECTED, &made, sizeof made);
+    for (uint32_t index = 0; index < 3; index++) invoices_model_put_text(run->output, parts->part[index]);
     return flags;
 }
 
@@ -156,5 +156,5 @@ void model_correct(const model_run *run) {
     answer.outcome = INVOICES_OUTCOME_DONE;
     answer.result = INVOICES_RESULT_DONE;
     model_correct_outputs(run, &correct, &parts, &answer);
-    model_put(run->output, INVOICES_ANSWERED_LIST, &answer, sizeof answer);
+    invoices_model_put(run->output, INVOICES_ANSWERED_LIST, &answer, sizeof answer);
 }

@@ -16,7 +16,7 @@ static const evplan *trio_file(ctest_t *test) {
     const evplan *plan;
     CHECK(test, link_kit_start());
     plan = kit_plan(0, &trio_application);
-    CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, plan), EVLINK_OK);
     return plan;
 }
 
@@ -57,7 +57,7 @@ static void t_many_to_one_routes_deliver_into_one_kind(ctest_t *test) {
     expect_peek(test, BETA, 0, BETA_NOTE);
     expect_peek(test, BETA, 1, BETA_NOTE);
     expect_end(test, BETA);
-    CHECK_EQ_U64(test, kit_records(g_records, RECORDS_CAP), 3);
+    CHECK_EQ_U64(test, evlink_kit_records(g_records, RECORDS_CAP), 3);
     CHECK(test, !evlink_routed(&g_host.links, NULL, BETA, &kind));
 }
 
@@ -103,7 +103,7 @@ static void t_position_after_received_moves_past_origin(ctest_t *test) {
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 3), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_deliver(&g_host, BETA, 2), RAWFILE_OK);
     second = &g_host.events[1];
-    CHECK_EQ_U64(test, kit_walk(&g_host, plan, false), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_walk(&g_host, plan, false), EVLINK_OK);
     CHECK_EQ_U64(test, g_host.links.targets[BETA].next, second->offset + 48u + ((second->len + 7u) & ~7u));
     CHECK_EQ_U64(test, kit_write_open(&g_host), EVLINK_OK);
     expect_peek(test, BETA, 2, BETA_NOTE);
@@ -178,7 +178,7 @@ static void t_peek_before_begin_is_arg_and_take_without_peek_does_nothing(ctest_
     const evplan *plan = trio_file(test);
     evlink_delivery delivery;
     CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
-    CHECK_EQ_U64(test, kit_walk(&g_host, plan, false), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_walk(&g_host, plan, false), EVLINK_OK);
     g_host.links.targets[GAMMA].known = false;
     CHECK_EQ_U64(test, evlink_peek(&g_host.links, GAMMA, &delivery), EVLINK_ARG);
     evlink_take(&g_host.links, BETA);

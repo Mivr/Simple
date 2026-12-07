@@ -14,7 +14,7 @@ bool model_counts_match(const model *held, const money_ledger_shared_ledger *sta
 bool model_totals_match(const model *held, const money_ledger_shared_ledger *state, int32_t from_night, int32_t to_night);
 bool model_lookups_match(const model *held, const money_ledger_shared_ledger *state);
 bool model_text_selectors_match(const model *held, const money_ledger_shared_ledger *state);
-int64_t model_balance_before(const model *held, uint32_t slot);
-int64_t model_balance_after(const model *held, int32_t night);
+int64_t ledger_shared_model_balance_before(const model *held, uint32_t slot);
+int64_t ledger_shared_model_balance_after(const model *held, int32_t night);
 
 #endif

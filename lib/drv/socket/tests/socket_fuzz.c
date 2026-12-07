@@ -19,13 +19,13 @@ enum {
     STATE_MOST = SOCK_PHASE_NOTICE + HTTP_CLOSED_UNKNOWN - 1
 };
 
-typedef struct {
+typedef struct fuzz_bytes {
     const uint8_t *data;
     size_t size;
     size_t position;
 } fuzz_bytes;
 
-typedef struct {
+typedef struct fuzz_story {
     char plan[NET_CONNS];
     uint32_t size[NET_CONNS];
     bool touched[FIXTURE_CONNS];
@@ -69,7 +69,7 @@ static uint32_t build_request(fuzz_bytes *bytes, uint32_t index) {
     }
     story.plan[index] = plans[(shape >> 3) % PLANS];
     story.size[index] = 1u + (uint32_t)next_byte(bytes) * ((shape & 0x80u) != 0 ? 263u : 16u);
-    return kit_request(story.plan[index], story.size[index], kit_built, KIT_REQUEST_MAX);
+    return socket_kit_request(story.plan[index], story.size[index], kit_built, KIT_REQUEST_MAX);
 }
 
 static void arrive(fuzz_bytes *bytes) {
@@ -79,7 +79,7 @@ static void arrive(fuzz_bytes *bytes) {
     net_conn *conn;
     if (kit_net_count >= ARRIVALS_MOST) return;
     len = build_request(bytes, kit_net_count);
-    moment = kit_now() + next_byte(bytes) % 4u * 700u;
+    moment = socket_kit_now() + next_byte(bytes) % 4u * 700u;
     conn = net_arrive(moment);
     require(conn != NULL);
     cut = (uint32_t)((uint64_t)len * next_byte(bytes) / 256u);
@@ -89,10 +89,10 @@ static void arrive(fuzz_bytes *bytes) {
 
 static void peer(fuzz_bytes *bytes) {
     uint8_t shape = next_byte(bytes);
-    uint64_t moment = kit_now() + (uint64_t)next_byte(bytes) * 40u;
+    uint64_t moment = socket_kit_now() + (uint64_t)next_byte(bytes) * 40u;
     net_conn *conn;
     if (kit_net_count == 0) return;
-    conn = &kit_net[(shape >> 2) % kit_net_count];
+    conn = &socket_kit_net[(shape >> 2) % kit_net_count];
     switch (shape & 3u) {
     case 0: net_end_at(conn, moment); break;
     case 1: net_reset_at(conn, moment); break;
@@ -134,7 +134,7 @@ static void refuse_directly(fuzz_bytes *bytes) {
     refused.at_seq = cause;
     if ((shape & 1u) != 0 && slot->conn != 0) story.touched[(slot->conn & 0xFFFFFFFFu) % FIXTURE_CONNS] = true;
     if ((shape & 0x80u) != 0) {
-        require(kit_deliver(EV_KIND_STEP_REFUSED, true, &refused, sizeof refused));
+        require(socket_kit_deliver(EV_KIND_STEP_REFUSED, true, &refused, sizeof refused));
         return;
     }
     require(kit_deliver_caused(EV_KIND_STEP_REFUSED, cause, &refused, (shape & 0x40u) != 0 ? 8u : sizeof refused));
@@ -147,7 +147,7 @@ static void receive_directly(fuzz_bytes *bytes) {
     memset(&record, 0, sizeof record);
     record.conn = kit_conn_of(1u + shape % DIRECT_CONNS);
     story.touched[1u + shape % DIRECT_CONNS] = true;
-    require(kit_deliver(kind, (shape & 0x80u) != 0, &record, (shape & 0x40u) != 0 ? 8u : len));
+    require(socket_kit_deliver(kind, (shape & 0x80u) != 0, &record, (shape & 0x40u) != 0 ? 8u : len));
 }
 
 static void loop_turn(fuzz_bytes *bytes) {
@@ -164,7 +164,7 @@ static void driver_turn(fuzz_bytes *bytes) {
 
 static void run_host(fuzz_bytes *bytes) {
     (void)bytes;
-    story.failed = story.failed || !kit_run();
+    story.failed = story.failed || !socket_kit_run();
 }
 
 static void toggle_busy(fuzz_bytes *bytes) {
@@ -178,7 +178,7 @@ static void set_space(fuzz_bytes *bytes) {
 }
 
 static void advance(fuzz_bytes *bytes) {
-    kit_advance((uint64_t)next_byte(bytes) * 60u);
+    socket_kit_advance((uint64_t)next_byte(bytes) * 60u);
 }
 
 static void restart(fuzz_bytes *bytes) {
@@ -222,7 +222,7 @@ static void check_slots(void) {
 
 static void check_net(void) {
     for (uint32_t index = 0; index < kit_net_count; index++) {
-        const net_conn *conn = &kit_net[index];
+        const net_conn *conn = &socket_kit_net[index];
         require(conn->closes <= 1u);
         require(conn->out_len == 0 || conn->accepted);
         require(!conn->closed || conn->accepted);
@@ -230,7 +230,7 @@ static void check_net(void) {
 }
 
 static void check_counter(uint32_t counter) {
-    const net_conn *conn = &kit_net[counter - 1u];
+    const net_conn *conn = &socket_kit_net[counter - 1u];
     uint32_t pushed = kit_front.received_of[counter] + kit_front.refused_of[counter];
     require(pushed <= 1u && kit_front.closed_of[counter] <= pushed);
     if (pushed != 0) require(conn->accepted);
@@ -260,8 +260,8 @@ static void check(void) {
 
 static bool settled(void) {
     for (uint32_t index = 0; index < kit_net_count; index++) {
-        const net_conn *conn = &kit_net[index];
-        if (conn->arrive_ms <= kit_now() && !conn->closed) return false;
+        const net_conn *conn = &socket_kit_net[index];
+        if (conn->arrive_ms <= socket_kit_now() && !conn->closed) return false;
     }
     for (uint32_t index = 0; index < SOCK_CONNECTIONS; index++) {
         if (kit_sock.connections[index].conn != 0) return false;
@@ -276,7 +276,7 @@ static void send_late_parts(void) {
         require(kit_send_part(kit_conn_of(counter), (kit_span){0, 0, 1}, 1));
         require(kit_send_part(kit_conn_of(counter), (kit_span){1, 0, 1}, 0));
     }
-    require(kit_run());
+    require(socket_kit_run());
     require(kit_sock.dropped == dropped + 2u * kit_sock.counter || kit_sock.dropped == UINT32_MAX);
     require(kit_front.closed == closed);
 }
@@ -315,13 +315,13 @@ static void settle(void) {
     kit_busy = false;
     kit_set_free_bytes(UINT64_MAX);
     for (uint32_t turn = 0; turn < SETTLE_TURNS && !story.failed && !settled(); turn++) settle_turn();
-    if (story.failed || !evhost_is_open(&kit_host)) return;
+    if (story.failed || !evhost_is_open(&socket_kit_host)) return;
     check_settled();
 }
 
 static void prepare(void) {
     kit_check_states = false;
-    kit_reset();
+    socket_kit_reset();
     require(kit_start());
     kit_save();
     prepared = true;

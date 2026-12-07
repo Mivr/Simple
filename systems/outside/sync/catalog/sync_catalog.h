@@ -45,12 +45,12 @@ enum {
 
 enum { SYNC_OUTCOME_STATUS = 1, SYNC_OUTCOME_REQUESTED = 2, SYNC_OUTCOME_BAD_ARGUMENTS = 3 };
 
-typedef struct {
+typedef struct sync_run_wanted {
     uint8_t adapter;
     uint8_t reserved[SYNC_RUN_WANTED_RESERVED_BYTES];
 } sync_run_wanted;
 
-typedef struct {
+typedef struct sync_answered {
     call_request call;
     uint16_t text_bytes;
     uint8_t outcome;

@@ -7,7 +7,7 @@
 
 typedef enum { KIT_REF = 0, KIT_CHOICE, KIT_MAP, KIT_IDS, KIT_LIST, KIT_WALK } kit_kind;
 
-typedef union {
+typedef struct kit_reader {
     args_rc (*ref)(args_reader *reader, const args_field *field, args_ref *value);
     args_rc (*choice)(args_reader *reader, const args_field *field, argpick_choice *value);
     args_rc (*map)(args_reader *reader, const args_field *field, argpick_map *value);
@@ -16,14 +16,14 @@ typedef union {
     args_rc (*walk)(args_reader *reader, const args_field *field, argpick_walk *value);
 } kit_reader;
 
-typedef struct {
+typedef struct kit_row {
     const char *json;
     args_rc result;
     const char *text;
     const char *value;
 } kit_row;
 
-typedef struct {
+typedef struct kit_table {
     kit_kind kind;
     kit_reader read;
     const args_field *field;
@@ -32,11 +32,11 @@ typedef struct {
     size_t count;
 } kit_table;
 
-args_reader *kit_open(const char *json);
+args_reader *argpick_kit_open(const char *json);
 args_reader *kit_open_full(const char *json);
-const char *kit_text(void);
-const char *kit_shown(kit_kind kind, args_rc result, const void *value);
-const char *kit_run(const kit_table *table, const kit_row *row);
+const char *argpick_kit_text(void);
+const char *argpick_kit_shown(kit_kind kind, args_rc result, const void *value);
+const char *argpick_kit_run(const kit_table *table, const kit_row *row);
 const char *kit_rows(const kit_table *table);
 const char *kit_long_json(const char *head, const char *item, size_t count, const char *tail);
 

@@ -34,10 +34,10 @@ void fk_watch(const void *p, size_t n);
 #define GUARD 16u
 #define GB 0xC3u
 
-typedef struct {
+typedef struct buf2_t {
     unsigned char pre[GUARD], b[2 * SIZE + 2], post[GUARD];
 } buf2_t;
-typedef struct {
+typedef struct out_t {
     unsigned char pre[GUARD], b[SIZE], post[GUARD];
 } out_t;
 
@@ -262,7 +262,7 @@ static void t_no_copy_under_lock(ctest_t *t) {
     CLEAN(t);
 }
 
-typedef struct {
+typedef struct rig_t {
     ctest_t *t;
     uint64_t cur;
     unsigned npub;

@@ -10,7 +10,7 @@
 
 enum { AREA_BYTES = 4096, SCOPE_BASE = 4096, FOREIGN_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS };
 
-typedef struct {
+typedef struct ring_note {
     uint64_t serial;
 } ring_note;
 

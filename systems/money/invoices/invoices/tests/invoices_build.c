@@ -5,7 +5,7 @@
 static const char bench_path[] = "Invoices/inbox/scan-0042.pdf";
 static const char bench_drive_id[] = "DriveFile_Alpha-01";
 
-call_request bench_call(uint32_t person) {
+call_request invoices_bench_call(uint32_t person) {
     call_request call = {.starts = 1, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}};
     call.ticket = (call_ticket){.conn = 0x1122334455667788u, .person = person, .tool = BENCH_TOOL, .caller = CALL_CALLER_PERSON};
     return call;
@@ -15,7 +15,7 @@ static uint32_t text_length(const char *text) {
     return text == NULL ? 0u : (uint32_t)strlen(text);
 }
 
-void bench_pack(const bench_parts *parts, bench_record *record) {
+void invoices_bench_pack(const bench_parts *parts, bench_record *record) {
     uint32_t used = parts->fixed_bytes;
     memset(record, 0, sizeof *record);
     record->kind = parts->kind;
@@ -32,14 +32,14 @@ void bench_pack(const bench_parts *parts, bench_record *record) {
 
 evtest_rc bench_send_parts(const bench_parts *parts) {
     static bench_record record;
-    bench_pack(parts, &record);
-    return bench_send(&record);
+    invoices_bench_pack(parts, &record);
+    return invoices_bench_send(&record);
 }
 
 bench_file bench_file_of(uint32_t number) {
     bench_file file;
     memset(&file, 0, sizeof file);
-    file.file.call = bench_call(BENCH_READER);
+    file.file.call = invoices_bench_call(BENCH_READER);
     file.file.modified_utc = 1780000000 + (int64_t)number;
     file.file.size = 1000u + number;
     file.file.mime = INVOICES_MIME_PDF;
@@ -54,7 +54,7 @@ bench_file bench_file_of(uint32_t number) {
 bench_reading bench_read_of(uint32_t invoice) {
     bench_reading made;
     memset(&made, 0, sizeof made);
-    made.reading.call = bench_call(BENCH_READER);
+    made.reading.call = invoices_bench_call(BENCH_READER);
     made.reading.invoice = invoice;
     made.reading.issued_day = BENCH_DAY - 5;
     made.reading.tax_day = BENCH_DAY - 5;
@@ -84,7 +84,7 @@ bench_reading bench_read_of(uint32_t invoice) {
 bench_reading bench_other_of(uint32_t invoice, uint8_t outcome, const char *note) {
     bench_reading made;
     memset(&made, 0, sizeof made);
-    made.reading.call = bench_call(BENCH_READER);
+    made.reading.call = invoices_bench_call(BENCH_READER);
     made.reading.invoice = invoice;
     made.reading.outcome = outcome;
     made.supplier = "";
@@ -97,7 +97,7 @@ bench_reading bench_other_of(uint32_t invoice, uint8_t outcome, const char *note
 bench_correction bench_correction_of(uint32_t invoice, uint16_t fields) {
     bench_correction made;
     memset(&made, 0, sizeof made);
-    made.correct.call = bench_call(BENCH_PERSON);
+    made.correct.call = invoices_bench_call(BENCH_PERSON);
     made.correct.invoice = invoice;
     made.correct.fields = fields;
     made.supplier = "";
@@ -109,7 +109,7 @@ bench_correction bench_correction_of(uint32_t invoice, uint16_t fields) {
 invoices_link_payment bench_link_of(uint32_t invoice, uint8_t paid_by, uint32_t entry, uint16_t note_len) {
     invoices_link_payment link;
     memset(&link, 0, sizeof link);
-    link.call = bench_call(BENCH_PERSON);
+    link.call = invoices_bench_call(BENCH_PERSON);
     link.invoice = invoice;
     link.entry = entry;
     link.paid_by = paid_by;
@@ -153,13 +153,13 @@ evtest_rc bench_send_link(const invoices_link_payment *link, const char *note) {
 }
 
 evtest_rc bench_send_unlink(uint32_t invoice) {
-    invoices_unlink_payment unlink = {.call = bench_call(BENCH_PERSON), .invoice = invoice};
+    invoices_unlink_payment unlink = {.call = invoices_bench_call(BENCH_PERSON), .invoice = invoice};
     bench_parts parts = {.kind = INVOICES_UNLINK_PAYMENT, .fixed = &unlink, .fixed_bytes = sizeof unlink};
     return bench_send_parts(&parts);
 }
 
 evtest_rc bench_send_mark(uint32_t invoice, const char *note) {
-    invoices_mark_not_invoice mark = {.call = bench_call(BENCH_PERSON), .invoice = invoice,
+    invoices_mark_not_invoice mark = {.call = invoices_bench_call(BENCH_PERSON), .invoice = invoice,
                                       .note_len = (uint16_t)text_length(note)};
     bench_parts parts = {.kind = INVOICES_MARK_NOT_INVOICE, .fixed = &mark, .fixed_bytes = sizeof mark, .texts = {note}};
     return bench_send_parts(&parts);
@@ -170,7 +170,7 @@ evtest_rc bench_send_set(const invoices_set_payment *set, const char *note) {
     return bench_send_parts(&parts);
 }
 
-const char *bench_repeat(const char *unit, uint32_t times) {
+const char *invoices_bench_repeat(const char *unit, uint32_t times) {
     static char text[BENCH_RECORD_BYTES];
     size_t used = 0;
     size_t length = strlen(unit);

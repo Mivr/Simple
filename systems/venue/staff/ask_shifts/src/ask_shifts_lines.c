@@ -9,7 +9,7 @@ static const char *const ask_shifts_line_keys[] = {"position", "count", "start_o
 static const char ask_shifts_line_shape[] =
     " must be an object with position, count, start_offset_min and end_offset_min";
 
-typedef struct {
+typedef struct ask_shifts_number {
     const char *key;
     int64_t fallback;
     int64_t low;
@@ -77,7 +77,7 @@ static bool ask_shifts_line_position(const ask_shifts_run *run, size_t index, co
     return false;
 }
 
-typedef struct {
+typedef struct ask_shifts_line_read {
     const ask_shifts_run *run;
     size_t index;
     const json_value_t *item;

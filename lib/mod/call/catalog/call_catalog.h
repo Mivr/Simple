@@ -18,12 +18,12 @@ enum {
 
 enum { CALL_CALLER_PERSON = 1, CALL_CALLER_READER = 2, CALL_CALLER_LOGGED = 3 };
 
-typedef struct {
+typedef struct call_address {
     uint16_t system;
     uint16_t slot;
 } call_address;
 
-typedef struct {
+typedef struct call_ticket {
     uint64_t conn;
     uint32_t person;
     uint16_t tool;
@@ -31,14 +31,14 @@ typedef struct {
     uint8_t reserved;
 } call_ticket;
 
-typedef struct {
+typedef struct call_request {
     call_ticket ticket;
     uint64_t starts;
     call_address address;
     uint32_t args_bytes;
 } call_request;
 
-typedef struct {
+typedef struct call_reply {
     uint64_t conn;
     uint8_t is_error;
     uint8_t overflow;

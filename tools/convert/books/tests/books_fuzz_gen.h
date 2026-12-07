@@ -7,7 +7,7 @@
 
 enum { FUZZ_OPS = 40, FUZZ_CHUNK = 6, FUZZ_KINDS = 32 };
 
-typedef struct {
+typedef struct fuzz_model {
     uint32_t counts[FUZZ_KINDS];
     uint64_t amounts;
     uint32_t cut;

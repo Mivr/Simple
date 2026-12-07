@@ -10,7 +10,7 @@
 
 enum { NIGHT = 20100, RECEIPT = 41, STAMP = 1736600000, NOW = 1736700000, PERSON = 5 };
 
-typedef struct {
+typedef struct kind_pair {
     uint16_t type;
     uint16_t kind;
 } kind_pair;
@@ -18,7 +18,7 @@ typedef struct {
 static const kit_record *one_record(ctest_t *test, kind_pair pair, const void *payload, uint32_t bytes) {
     int found = kit_one(pair.type, payload, bytes, pair.kind);
     CHECK(test, found >= 0);
-    return found < 0 ? &kit_records[0] : &kit_records[found];
+    return found < 0 ? &convert_money_kit_records[0] : &convert_money_kit_records[found];
 }
 
 static old_sales_receipt_t receipt(void) {
@@ -64,7 +64,7 @@ static void t_taken_up_to_keeps_its_mark(ctest_t *test) {
     const kit_record *record = one_record(test, (kind_pair){OLD_SALES_TAKEN_UP_TO, MONEY_SALES_TAKEN_UP_TO}, &old, sizeof old);
     CHECK_EQ_U64(test, record->bytes, sizeof(money_sales_mark));
     CHECK_EQ_MEM(test, record->copy, sizeof old, &old, sizeof old);
-    CHECK_EQ_I64(test, kit_count(MONEY_SALES_NIGHT_FIGURES), 0);
+    CHECK_EQ_I64(test, convert_money_kit_count(MONEY_SALES_NIGHT_FIGURES), 0);
 }
 
 static void t_sales_rejected_maps_each_command(ctest_t *test) {
@@ -83,9 +83,9 @@ static void t_sales_rejected_maps_each_command(ctest_t *test) {
 static void t_a_rejection_of_an_unknown_command_stops(ctest_t *test) {
     old_sales_rejected_t old = {RECEIPT, NIGHT, OLD_SALES_PUT_RECEIPT + 3u, MONEY_SALES_REJECT_FULL, {0}};
     convert_report report;
-    CHECK(test, kit_reset());
-    kit_log(OLD_SALES_REJECTED, 0, &old, sizeof old);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
+    CHECK(test, convert_money_kit_reset());
+    convert_money_kit_log(OLD_SALES_REJECTED, 0, &old, sizeof old);
+    CHECK_EQ_I64(test, convert_money_kit_convert(&report), CONVERT_MAPPING);
     CHECK_EQ_U64(test, report.kind, MONEY_SALES_REJECTED);
     CHECK_EQ_STR(test, report.field, "command");
     CHECK_EQ_U64(test, report.value, OLD_SALES_PUT_RECEIPT + 3u);
@@ -132,16 +132,16 @@ static void t_a_called_receipt_takes_the_call_time(ctest_t *test) {
     convert_report report;
     uint32_t corr;
     int found;
-    CHECK(test, kit_reset());
-    corr = kit_log_called(PERSON, NOW);
-    kit_log(OLD_SALES_RECEIPT_SET, corr, &old, sizeof old);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
-    CHECK(test, kit_read() > 0);
-    found = kit_find(MONEY_SALES_RECEIPT_SET, 0);
-    CHECK(test, found >= 0 && kit_find(MONEY_IMPORTED_CALL, 0) >= 0);
+    CHECK(test, convert_money_kit_reset());
+    corr = convert_money_kit_log_called(PERSON, NOW);
+    convert_money_kit_log(OLD_SALES_RECEIPT_SET, corr, &old, sizeof old);
+    CHECK_EQ_I64(test, convert_money_kit_convert(&report), CONVERT_OK);
+    CHECK(test, convert_money_kit_read() > 0);
+    found = convert_money_kit_find(MONEY_SALES_RECEIPT_SET, 0);
+    CHECK(test, found >= 0 && convert_money_kit_find(MONEY_IMPORTED_CALL, 0) >= 0);
     if (found < 0) return;
-    CHECK_EQ_I64(test, kit_records[found].head.time_us, (int64_t)NOW * 1000000);
-    CHECK(test, kit_records[found].head.cause != 0);
+    CHECK_EQ_I64(test, convert_money_kit_records[found].head.time_us, (int64_t)NOW * 1000000);
+    CHECK(test, convert_money_kit_records[found].head.cause != 0);
 }
 
 CTEST_SUITE("money_convert_sales", {"receipt_set_keeps_its_bytes", t_receipt_set_keeps_its_bytes},

@@ -12,13 +12,13 @@
 
 enum { SAME_AREA_BYTES = 131072, SAME_SCRATCH_BYTES = 4096, SAME_SEQ = 1 };
 
-typedef struct {
+typedef struct start_case {
     uint16_t system;
     uint16_t kind;
     bool routed;
 } start_case;
 
-typedef struct {
+typedef struct same_tally {
     uint32_t cases;
     uint32_t mismatches;
     uint32_t bounded;

@@ -2,7 +2,7 @@
 
 #include "systems/venue/people/people/tests/people_model.h"
 
-typedef struct {
+typedef struct verdict {
     uint32_t person;
     uint32_t holder;
     uint8_t request;
@@ -22,7 +22,7 @@ static void answer(model_output *output, const model_case *input, const verdict 
                                 .text_bytes = taken ? (uint16_t)input->second.bytes : 0u, .outcome = result->outcome,
                                 .reason = result->reason, .name_given = input->name_given,
                                 .email_given = input->email_given};
-    (void)model_push(output, PEOPLE_ANSWERED, &answered, sizeof answered);
+    (void)people_model_push(output, PEOPLE_ANSWERED, &answered, sizeof answered);
     if (taken) model_append(output, &input->second);
 }
 
@@ -31,7 +31,7 @@ static void refuse(model_output *output, const model_case *input, const verdict 
                                 .reason = result->reason};
     verdict refused = *result;
     refused.outcome = PEOPLE_OUTCOME_REFUSED;
-    (void)model_push(output, PEOPLE_REJECTED, &rejected, sizeof rejected);
+    (void)people_model_push(output, PEOPLE_REJECTED, &rejected, sizeof rejected);
     answer(output, input, &refused);
 }
 
@@ -55,12 +55,12 @@ static void push_added(model_output *output, uint32_t person, const model_span *
         memcpy(shown.text, email->text, shown.bytes);
     }
     added.name_bytes = (uint16_t)shown.bytes;
-    (void)model_push(output, PEOPLE_ADDED, &added, sizeof added);
+    (void)people_model_push(output, PEOPLE_ADDED, &added, sizeof added);
     model_append(output, &shown);
     model_append(output, email);
 }
 
-void model_add(const model_case *input, model_output *output) {
+void people_model_add(const model_case *input, model_output *output) {
     verdict result = {.request = PEOPLE_REQUEST_ADD, .reason = PEOPLE_REJECT_BAD_COMMAND};
     if (!call_ok(&input->call)) return;
     if (input->first.bytes <= PEOPLE_NAME_MAX && input->second.bytes <= PEOPLE_EMAIL_MAX) {
@@ -89,7 +89,7 @@ static bool email_step(const model_case *input, model_output *output, verdict *r
     people_email_set set = {.person = input->person, .email_bytes = (uint16_t)input->second.bytes};
     result->reason = email_problem(input, &result->holder);
     if (result->reason != 0 || model_same(&stored, &input->second)) return false;
-    (void)model_push(output, PEOPLE_EMAIL_SET, &set, sizeof set);
+    (void)people_model_push(output, PEOPLE_EMAIL_SET, &set, sizeof set);
     model_append(output, &input->second);
     return true;
 }
@@ -99,7 +99,7 @@ static bool name_step(const model_case *input, model_output *output, verdict *re
     people_named named = {.person = input->person, .name_bytes = (uint16_t)input->first.bytes};
     if (!model_name_ok(&input->first)) result->reason = PEOPLE_REJECT_BAD_NAME;
     if (result->reason != 0 || model_same(&stored, &input->first)) return false;
-    (void)model_push(output, PEOPLE_NAMED, &named, sizeof named);
+    (void)people_model_push(output, PEOPLE_NAMED, &named, sizeof named);
     model_append(output, &input->first);
     return true;
 }
@@ -140,7 +140,7 @@ void model_remove(const model_case *input, model_output *output) {
     }
     result.outcome = PEOPLE_OUTCOME_UNCHANGED;
     if (model_active(input->people, input->person)) {
-        (void)model_push(output, PEOPLE_REMOVED, &removed, sizeof removed);
+        (void)people_model_push(output, PEOPLE_REMOVED, &removed, sizeof removed);
         result.outcome = PEOPLE_OUTCOME_CHANGED;
     }
     answer(output, input, &result);

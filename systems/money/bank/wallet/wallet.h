@@ -20,7 +20,7 @@ enum {
     WALLET_BOOK_BYTES = 316320
 };
 
-typedef struct {
+typedef struct wallet_payee {
     uint8_t account[BANK_ID_BYTES];
     char iban[BANK_IBAN_MAX];
     uint8_t iban_len;
@@ -33,7 +33,7 @@ typedef struct {
     uint8_t reserved[4];
 } wallet_payee;
 
-typedef struct {
+typedef struct wallet_book {
     bank_wallet_balance wallets[WALLET_WALLETS_CAP];
     wallet_payee payees[WALLET_PAYEES_CAP];
     bank_wallet_txn txns[WALLET_TXNS_CAP];
@@ -46,11 +46,11 @@ typedef struct {
     uint32_t reserved;
 } wallet_book;
 
-typedef struct {
+typedef struct wallet_state {
     wallet_book book;
 } wallet_state;
 
-typedef struct {
+typedef struct wallet_range {
     int64_t from_utc;
     int64_t to_utc;
 } wallet_range;

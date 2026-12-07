@@ -36,8 +36,8 @@ static void t_an_entry_is_added_with_the_next_id_and_its_fields_unchanged(ctest_
     entry.add.till = LEDGER_SHARED_TILL_BAR;
     entry.note = "twelve bytes";
     CHECK_EQ_I64(test, bench_send_entry(&entry), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 2);
-    CHECK_EQ_U64(test, bench_kind(0), MONEY_LEDGER_ENTRY_ADDED);
+    CHECK_EQ_U64(test, ledger_bench_outputs(), 2);
+    CHECK_EQ_U64(test, ledger_bench_kind(0), MONEY_LEDGER_ENTRY_ADDED);
     CHECK(test, bench_caused_by_the_request());
     added = bench_added_at(0);
     CHECK_EQ_U64(test, added.entry, 1);
@@ -59,7 +59,7 @@ static void t_every_bad_field_is_refused_bad_field(ctest_t *test) {
     bench_entry nul = bench_cash(LEDGER_SHARED_IN, 1000, NIGHT);
     static bench_record record;
     nul.counterparty = "x";
-    CHECK(test, bench_open_direct());
+    CHECK(test, ledger_bench_open_direct());
     for (uint32_t slot = 0; slot < count; slot++) {
         bench_entry entry = bench_cash(LEDGER_SHARED_IN, 1000, NIGHT);
         bad_fields[slot](&entry);
@@ -67,9 +67,9 @@ static void t_every_bad_field_is_refused_bad_field(ctest_t *test) {
     }
     bench_entry_record(&nul, &record);
     record.bytes[sizeof(money_ledger_add)] = 0;
-    CHECK_EQ_I64(test, bench_send(&record), EVTEST_OK);
+    CHECK_EQ_I64(test, ledger_bench_send(&record), EVTEST_OK);
     CHECK_EQ_U64(test, bench_last_reason(), LEDGER_REASON_BAD_FIELD);
-    bench_at(0);
+    ledger_bench_at(0);
     CHECK_EQ_U64(test, bench_add_cash(LEDGER_SHARED_IN, 1000, NIGHT), 0);
     CHECK_EQ_U64(test, bench_last_reason(), LEDGER_REASON_BAD_FIELD);
     CHECK_EQ_U64(test, bench_ledger()->n_entries, 0);
@@ -82,8 +82,8 @@ static void t_a_rejection_carries_the_command_and_what_it_named(ctest_t *test) {
     CHECK(test, bench_open());
     entry.add.replaces = 9;
     CHECK_EQ_I64(test, bench_send_entry(&entry), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 2);
-    rejected = bench_rejected();
+    CHECK_EQ_U64(test, ledger_bench_outputs(), 2);
+    rejected = ledger_bench_rejected();
     CHECK_EQ_U64(test, rejected.reason, LEDGER_REASON_BAD_AMOUNT);
     CHECK_EQ_U64(test, rejected.command, MONEY_LEDGER_COMMAND_ADD_ENTRY);
     CHECK_EQ_U64(test, rejected.subject, 9);
@@ -100,7 +100,7 @@ static void t_nights_out_of_range_or_in_the_future_are_refused(ctest_t *test) {
     bench_entry ahead = bench_cash(LEDGER_SHARED_IN, 1000, NIGHT + 1);
     bench_entry first = bench_cash(LEDGER_SHARED_IN, 1000, LEDGER_SHARED_NIGHT_MIN);
     CHECK(test, bench_open());
-    bench_at(bench_time_of(NIGHT));
+    ledger_bench_at(bench_time_of(NIGHT));
     CHECK_EQ_U64(test, bench_entry_refusal(&early), LEDGER_REASON_BAD_NIGHT);
     CHECK_EQ_U64(test, bench_entry_refusal(&late), LEDGER_REASON_BAD_NIGHT);
     CHECK_EQ_U64(test, bench_entry_refusal(&ahead), LEDGER_REASON_BAD_NIGHT);
@@ -132,7 +132,7 @@ static void t_a_replacement_needs_a_voided_entry_not_yet_replaced(ctest_t *test)
     CHECK_EQ_U64(test, bench_void_entry(1, 0), 1);
     CHECK_EQ_U64(test, money_ledger_shared_void_of(bench_ledger(), 1)->replaced_by, 0);
     CHECK_EQ_U64(test, bench_add(&again), 2);
-    CHECK_EQ_U64(test, bench_answered().replaces, 1);
+    CHECK_EQ_U64(test, ledger_bench_answered().replaces, 1);
     CHECK_EQ_U64(test, money_ledger_shared_void_of(bench_ledger(), 1)->replaced_by, 2);
     CHECK_EQ_U64(test, money_ledger_shared_replaced_entry(bench_ledger(), 2), 1);
     CHECK_EQ_U64(test, money_ledger_shared_replaced_entry(bench_ledger(), 1), 0);
@@ -152,7 +152,7 @@ static void t_an_opening_goes_only_into_an_empty_ledger(ctest_t *test) {
 
 static void t_the_first_failure_wins(ctest_t *test) {
     bench_entry entry = bench_cash(LEDGER_SHARED_IN, 0, LEDGER_SHARED_NIGHT_MAX + 1);
-    CHECK(test, bench_open_direct());
+    CHECK(test, ledger_bench_open_direct());
     entry.add.reserved[0] = 1;
     CHECK_EQ_U64(test, bench_entry_refusal(&entry), LEDGER_REASON_BAD_FIELD);
     entry.add.reserved[0] = 0;
@@ -162,7 +162,7 @@ static void t_the_first_failure_wins(ctest_t *test) {
     CHECK_EQ_U64(test, bench_entry_refusal(&entry), LEDGER_REASON_BAD_AMOUNT);
     entry.add.amount_cents = 100;
     entry.add.kind = LEDGER_SHARED_KIND_OPENING;
-    bench_at(bench_time_of(NIGHT + 1));
+    ledger_bench_at(bench_time_of(NIGHT + 1));
     CHECK_EQ_U64(test, bench_record_cash(NIGHT + 1, 0, false), 1);
     CHECK_EQ_U64(test, bench_entry_refusal(&entry), LEDGER_REASON_UNKNOWN);
     entry.add.replaces = 0;
@@ -177,16 +177,16 @@ static void t_other_types_versions_and_null_arguments_produce_nothing(ctest_t *t
     CHECK(test, bench_open());
     bench_entry_record(&entry, &record);
     record.kind = MONEY_LEDGER_ENTRY_ADDED;
-    CHECK(test, bench_send(&record) != EVTEST_OK);
+    CHECK(test, ledger_bench_send(&record) != EVTEST_OK);
     CHECK_EQ_U64(test, bench_ledger()->n_entries + bench_ledger()->n_rejected, 0);
-    CHECK(test, bench_open_direct());
+    CHECK(test, ledger_bench_open_direct());
     entry.add.call.ticket.tool = CALL_TOOL_MAX + 1;
     CHECK_EQ_I64(test, bench_send_entry(&entry), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, ledger_bench_outputs(), 0);
     entry.add.call.ticket.tool = MONEY_TOOL_ADD_CASH_ENTRY;
     entry.add.call.address.system = 0;
     CHECK_EQ_I64(test, bench_send_entry(&entry), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, ledger_bench_outputs(), 0);
     entry.add.call.address.system = BENCH_SYSTEM;
     CHECK_EQ_U64(test, bench_add(&entry), 1);
 }

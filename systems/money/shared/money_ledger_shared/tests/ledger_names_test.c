@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/shared/money_ledger_shared/tests/ledger_scene.h"
 
-typedef struct {
+typedef struct allowed_row {
     uint8_t direction;
     uint8_t kind;
     uint8_t category;

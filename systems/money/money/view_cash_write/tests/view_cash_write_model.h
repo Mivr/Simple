@@ -9,7 +9,7 @@
 
 enum { CWM_TEXT_MAX = 40000, CWM_LINE_MAX = 512, CWM_MOVED_MAX = 8192 };
 
-typedef struct {
+typedef struct cwm_input {
     const money_answered_cash_write *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
@@ -19,7 +19,7 @@ typedef struct {
     bool state_held;
 } cwm_input;
 
-typedef struct {
+typedef struct cwm_expect {
     char text[CWM_TEXT_MAX];
     size_t length;
     bool is_error;

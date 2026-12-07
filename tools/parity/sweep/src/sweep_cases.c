@@ -28,7 +28,7 @@ void sweep_missing_cases(sweep_job *job) {
     }
 }
 
-typedef struct {
+typedef struct wrong_kind {
     const char *kind;
     const char *sample;
 } wrong_kind;

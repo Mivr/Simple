@@ -24,7 +24,7 @@ static const args_field ask_shifts_name_field = {.name = "name", .missing = NULL
 _Static_assert(SHIFTS_NAME_BYTES == 24 && SHIFTS_POSITIONS_CAP == 32, "the set_position texts say 24 and 32");
 _Static_assert(SHIFTS_NAME_BYTES == STAFF_NAME_BYTES, "the request carries the whole name field");
 
-typedef struct {
+typedef struct ask_shifts_position_args {
     uint8_t number;
     bool pay_given;
     int32_t pay_cents;

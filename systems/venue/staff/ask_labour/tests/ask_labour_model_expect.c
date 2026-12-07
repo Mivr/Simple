@@ -8,7 +8,7 @@ static const char person_wrong[] = "person: give a person id or email from peopl
 static const char offset_wrong[] = "offset: give a whole number from 0 to 8192.";
 static const char position_wrong[] = "position: give a position name from shifts list_positions.";
 
-typedef struct {
+typedef struct model_judge {
     model_expect *want;
     const call_request *prefix;
     bool report;
@@ -17,7 +17,7 @@ typedef struct {
 
 static void fail_when(model_judge *judge, bool failing, const char *text) {
     if (judge->failed || !failing) return;
-    model_text(judge->want, judge->prefix, judge->report, text);
+    ask_labour_model_text(judge->want, judge->prefix, judge->report, text);
     judge->failed = true;
 }
 
@@ -46,7 +46,7 @@ static int32_t months_between(int32_t first, int32_t last) {
 
 static void expect_report_tool(const model_call *call, model_judge *judge) {
     const uint8_t *picks = call->picks;
-    int32_t first = model_month_text(picks[0]) == NULL ? model_month_first(call->today) : model_month_value(picks[0]);
+    int32_t first = model_month_text(picks[0]) == NULL ? ask_labour_model_month_first(call->today) : model_month_value(picks[0]);
     int32_t last = model_month_text(picks[1]) == NULL ? first : model_month_value(picks[1]);
     staff_answered_report answered = {.call = *judge->prefix, .outcome = STAFF_OUTCOME_READ, .from_day = first,
                                       .to_day = model_month_next(last) - 1};
@@ -138,7 +138,7 @@ static void expect_role_tool(const model_call *call, model_judge *judge) {
     memcpy(judge->want->payload, &put, sizeof put);
 }
 
-void model_expect_of(const model_call *call, const call_request *prefix, model_expect *want) {
+void labour_model_expect_of(const model_call *call, const call_request *prefix, model_expect *want) {
     bool report = call->tool == STAFF_TOOL_GET_LABOUR_REPORT || call->tool == STAFF_TOOL_GET_STAFF_COVERAGE;
     model_judge judge = {.want = want, .prefix = prefix, .report = report};
     staff_answered_records listed = {.call = *prefix, .outcome = STAFF_OUTCOME_READ};

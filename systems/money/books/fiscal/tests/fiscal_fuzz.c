@@ -10,7 +10,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { HEADER_BYTES = 2, STORED_MAX = 12, INPUT_MAX = 3, KIT_ONE_IN = 8, SINK_RECORDS = 4, QUERY_SHIFT = 2 };
 
-typedef struct {
+typedef struct fuzz_sink {
     uint32_t reserves;
     uint32_t commits;
     uint16_t kinds[SINK_RECORDS];
@@ -86,9 +86,9 @@ static bool kit_reset(void) {
     static bool opened;
     static uint32_t base_used;
     static uint64_t base_seq;
-    evtest_kit *kit = bench_kit();
+    evtest_kit *kit = fiscal_bench_kit();
     if (!opened || evtest_kit_spoiled(kit)) {
-        if (!bench_open()) return false;
+        if (!fiscal_bench_open()) return false;
         base_used = kit->journal_used;
         base_seq = kit->bench.next_seq;
         opened = true;
@@ -101,41 +101,41 @@ static bool kit_reset(void) {
 static void deliver_kit(const fuzz_record *input) {
     static bench_record record;
     kit_steps++;
-    require(kit_reset() && bench_preset(&module_book));
-    require(bench_send(input->kind, input->bytes, input->length) == EVTEST_OK);
-    require(bench_outputs() == expected.count);
+    require(kit_reset() && fiscal_bench_preset(&module_book));
+    require(fiscal_bench_send(input->kind, input->bytes, input->length) == EVTEST_OK);
+    require(fiscal_bench_outputs() == expected.count);
     for (uint32_t index = 0; index < expected.count; index++) {
-        require(bench_output_at(index, &record));
+        require(fiscal_bench_output_at(index, &record));
         require_output(index, record.kind, record.length, record.bytes);
     }
-    memcpy(&module_book, bench_book(), sizeof module_book);
+    memcpy(&module_book, fiscal_bench_book(), sizeof module_book);
 }
 
 static void deliver(const uint8_t *seed) {
     fuzz_record input;
     fuzz_input(seed, &input);
-    model_decide(&model_book, input.kind, input.bytes, &expected);
+    fiscal_model_decide(&model_book, input.kind, input.bytes, &expected);
     if (seed[FUZZ_SEED_BYTES - 1] % KIT_ONE_IN == 0 && kit_steps * KIT_ONE_IN <= runs_seen &&
-        model_in_ranges(input.kind, input.bytes)) {
+        fiscal_model_in_ranges(input.kind, input.bytes)) {
         deliver_kit(&input);
     } else {
         deliver_direct(&input);
     }
     for (uint32_t index = 0; index < expected.count; index++) {
-        model_fold(&model_book, expected.kinds[index], expected.bytes[index]);
+        fiscal_model_fold(&model_book, expected.kinds[index], expected.bytes[index]);
     }
 }
 
 static void fold_stored(const uint8_t *seed) {
     fuzz_record record;
-    fuzz_stored(seed, &record);
+    fiscal_fuzz_stored(seed, &record);
     module_fold(record.kind, record.bytes, record.length);
-    model_fold(&model_book, record.kind, record.bytes);
+    fiscal_model_fold(&model_book, record.kind, record.bytes);
 }
 
 static void extreme_sales(fuzz_draw *draw) {
-    money_sales_receipt sale = bench_sale(1, bench_day("2026-11-07"), MONEY_REG_BAR, 4000);
-    money_sales_shared_sales *sales = bench_sales();
+    money_sales_receipt sale = fiscal_bench_sale(1, fiscal_bench_day("2026-11-07"), MONEY_REG_BAR, 4000);
+    money_sales_shared_sales *sales = fiscal_bench_sales();
     bench_sales_reset();
     require(bench_put_sale(&sale) && sales->n_nights == 1);
     for (size_t lane = 0; lane < MONEY_SALES_SHARED_LANES; lane++) {
@@ -160,10 +160,10 @@ static void query(const uint8_t *data, size_t size) {
     if (size < HEADER_BYTES + FUZZ_SEED_BYTES || (data[1] >> QUERY_SHIFT) % 4u != 0) return;
     draw = fuzz_start(data + size - FUZZ_SEED_BYTES);
     extreme_sales(&draw);
-    month = (fiscal_month){.month_day = fuzz_month(&draw), .register_kind = (uint8_t)fuzz_pick(&draw, 5)};
+    month = (fiscal_month){.month_day = fiscal_fuzz_month(&draw), .register_kind = (uint8_t)fiscal_fuzz_pick(&draw, 5)};
     sound = model_first_of_month(month.month_day) && month.register_kind >= 1 && month.register_kind <= 3;
-    require(fiscal_compare_of(&module_book, bench_sales(), &month, &compared) == sound);
-    require(fiscal_register_month_of(&module_book, bench_sales(), &month, &figures) == sound);
+    require(fiscal_compare_of(&module_book, fiscal_bench_sales(), &month, &compared) == sound);
+    require(fiscal_register_month_of(&module_book, fiscal_bench_sales(), &month, &figures) == sound);
     if (!sound) require(fiscal_register_groups_vat(&module_book, &month) == 0);
     if (sound) (void)fiscal_register_groups_vat(&module_book, &month);
     for (uint8_t device = 1; device <= FISCAL_DEVICES_CAP; device++) {
@@ -177,8 +177,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     runs_seen++;
     memset(&module_book, 0, sizeof module_book);
     memset(&model_book, 0, sizeof model_book);
-    if (size >= HEADER_BYTES) fuzz_prelude(&module_book, data[1]);
-    if (size >= HEADER_BYTES) fuzz_prelude(&model_book, data[1]);
+    if (size >= HEADER_BYTES) fiscal_fuzz_prelude(&module_book, data[1]);
+    if (size >= HEADER_BYTES) fiscal_fuzz_prelude(&model_book, data[1]);
     if (count > stored + INPUT_MAX) count = stored + INPUT_MAX;
     for (size_t index = 0; index < count; index++) {
         const uint8_t *seed = data + HEADER_BYTES + index * FUZZ_SEED_BYTES;

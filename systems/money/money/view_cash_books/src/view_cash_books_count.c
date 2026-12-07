@@ -5,7 +5,7 @@
 
 enum { CENTS_PER_EURO = 100 };
 
-typedef struct {
+typedef struct view_cash_books_counted {
     const view_cash_books_subject *subject;
     const money_ledger_shared_count *count;
     const money_ledger_shared_count_view *figures;

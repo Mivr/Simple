@@ -19,7 +19,7 @@ enum {
     BENCH_CONFIDENCE = 90
 };
 
-typedef struct {
+typedef struct bench_words {
     const char *supplier;
     const char *number;
     const char *vat_no;
@@ -29,19 +29,19 @@ typedef struct {
     const char *iban;
 } bench_words;
 
-typedef struct {
+typedef struct bench_tail {
     const unsigned char *bytes;
     uint32_t length;
 } bench_tail;
 
-typedef struct {
+typedef struct bench_fact {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;
     const bench_tail *tail;
 } bench_fact;
 
-typedef struct {
+typedef struct bench_raw {
     uint16_t kind;
     uint32_t length;
     int64_t time_us;
@@ -54,26 +54,26 @@ extern const char bench_number[];
 extern const char bench_eik[];
 extern const char bench_eik_other[];
 extern const char bench_vat_no[];
-extern const char bench_iban[];
+extern const char money_invoices_bench_iban[];
 extern const char bench_iban_other[];
 extern const char bench_bic[];
 extern const char bench_path[];
 extern const char bench_drive_id[];
 
-bool bench_open(void);
-evtest_kit *bench_kit(void);
+bool money_invoices_bench_open(void);
+evtest_kit *money_invoices_bench_kit(void);
 const money_invoices_slice *bench_slice(void);
 money_invoices_slice *bench_slice_to_change(void);
-void bench_refusing(bool value);
-bool bench_refold(void);
-bool bench_preset(const money_invoices_slice *state);
-void bench_time(int64_t seconds);
+void money_invoices_bench_refusing(bool value);
+bool money_invoices_bench_refold(void);
+bool money_invoices_bench_preset(const money_invoices_slice *state);
+void money_invoices_bench_time(int64_t seconds);
 void bench_time_unknown(void);
 bool bench_only_counted(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const bench_tail *tail);
 int32_t bench_today(void);
 int32_t bench_found_day(void);
 uint32_t bench_logged(void);
-void bench_replay_into(money_invoices_slice *state);
+void money_invoices_bench_replay_into(money_invoices_slice *state);
 evtest_rc bench_fold_raw(uint16_t kind, const unsigned char *bytes, uint32_t length, int64_t time_us);
 void bench_direct_raw_into(money_invoices_slice *state, const bench_raw *raw);
 bool bench_is(core_str_t text, const char *expected);
@@ -99,10 +99,10 @@ invoices_rejected bench_rejection(uint32_t invoice);
 evtest_rc bench_add_file(uint32_t invoice, uint32_t seed);
 evtest_rc bench_read(const invoices_reading_set *reading, const bench_words *words);
 evtest_rc bench_correct(const invoices_corrected *correction, const bench_words *words);
-evtest_rc bench_outcome(uint32_t invoice, uint8_t outcome, const char *note);
-evtest_rc bench_mark(uint32_t invoice, const char *note);
+evtest_rc money_invoices_bench_outcome(uint32_t invoice, uint8_t outcome, const char *note);
+evtest_rc money_invoices_bench_mark(uint32_t invoice, const char *note);
 evtest_rc bench_pay(uint32_t invoice, uint8_t paid_by, uint32_t reference, const char *note);
-evtest_rc bench_text(uint32_t invoice, uint8_t field, const char *text);
+evtest_rc money_invoices_bench_text(uint32_t invoice, uint8_t field, const char *text);
 evtest_rc bench_reject(uint32_t invoice);
 uint32_t bench_invoice(uint32_t seed, int32_t issued_day, int32_t due_day);
 uint32_t bench_invoice_worded(uint32_t seed, const invoices_reading_set *reading, const bench_words *words);

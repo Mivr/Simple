@@ -14,14 +14,14 @@ enum {
     PAYLOAD_ROOM = 65536
 };
 
-typedef struct {
+typedef struct bench_entry {
     uint32_t person;
     uint16_t email_bytes;
     char email[DIRECTORY_EMAIL];
     uint8_t reserved[2];
 } bench_entry;
 
-typedef struct {
+typedef struct bench_directory {
     uint32_t count;
     uint32_t full;
     uint32_t ignored;
@@ -206,15 +206,15 @@ bool bench_open_with(const endpoints_state *table) {
     return evtest_kit_start(&kit, 1, bench_t0) == EVTEST_OK;
 }
 
-bool bench_reset(void) {
+bool mcpserve_bench_reset(void) {
     ev_started started = {1};
-    if (evtest_kit_spoiled(&kit)) return bench_open();
+    if (evtest_kit_spoiled(&kit)) return mcpserve_bench_open();
     refusing = 0;
     storing = false;
     bench_now = bench_t0;
     kit.journal_used = 0;
     if (evtest_kit_refold(&kit) != EVTEST_OK) return false;
-    return bench_fold(EV_KIND_STARTED, &started, sizeof started) == EVTEST_OK;
+    return mcpserve_bench_fold(EV_KIND_STARTED, &started, sizeof started) == EVTEST_OK;
 }
 
 const ev_catalog *bench_catalog_of(void) {
@@ -225,16 +225,16 @@ bool bench_front(const declare_table *table) {
     return evtest_kit_preset(&kit, "declare.table", table, sizeof *table) == EVTEST_OK;
 }
 
-bool bench_open(void) {
+bool mcpserve_bench_open(void) {
     menu_default(&table_initial);
     return bench_open_with(&table_initial);
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *mcpserve_bench_kit(void) {
     return &kit;
 }
 
-endpoints_state *bench_table(void) {
+endpoints_state *mcpserve_bench_table(void) {
     return &table_initial;
 }
 
@@ -242,15 +242,15 @@ const mcpserve_calls *bench_calls(void) {
     return evtest_state(&kit.bench, "mcpserve.calls", NULL);
 }
 
-void bench_refuse(uint32_t kinds) {
+void mcpserve_bench_refuse(uint32_t kinds) {
     refusing = kinds;
 }
 
-void bench_store(bool stored) {
+void mcpserve_bench_store(bool stored) {
     storing = stored;
 }
 
-int64_t bench_time(void) {
+int64_t mcpserve_bench_time(void) {
     return bench_now;
 }
 
@@ -293,7 +293,7 @@ uint32_t bench_pack(const bench_http *http, unsigned char *payload, uint32_t roo
     return used + body;
 }
 
-bench_http bench_call(uint64_t conn, const char *email, const char *body) {
+bench_http mcpserve_bench_call(uint64_t conn, const char *email, const char *body) {
     bench_http http;
     memset(&http, 0, sizeof http);
     http.conn = conn;
@@ -318,7 +318,7 @@ evtest_rc bench_step_http(const bench_http *http) {
     return bench_step_at(BENCH_RECEIVED, payload_room, length, bench_now);
 }
 
-evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t length) {
+evtest_rc mcpserve_bench_fold(uint16_t kind, const void *payload, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = bench_now, .stored = false};
     return evtest_kit_fold(&kit, &event);
 }
@@ -347,23 +347,23 @@ evtest_rc bench_caller_refused(uint64_t conn, uint8_t reason, const char *email)
     return bench_step_at(BENCH_CALLER_REFUSED, payload_room, length, bench_now);
 }
 
-evtest_rc bench_tick(uint32_t missed, int64_t time_us) {
+evtest_rc mcpserve_bench_tick(uint32_t missed, int64_t time_us) {
     clock_tick tick = {.missed = missed, .reserved = 0};
     return bench_step_at(BENCH_TICK, &tick, sizeof tick, time_us);
 }
 
 evtest_rc bench_send_last(uint64_t conn) {
     http_send send = {conn, 0, 0, 0, 1, {0, 0, 0}};
-    return bench_fold(BENCH_SEND, &send, sizeof send);
+    return mcpserve_bench_fold(BENCH_SEND, &send, sizeof send);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t mcpserve_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
 bool bench_nth(uint16_t kind, uint32_t nth, bench_record *record) {
     uint32_t seen = 0;
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
+    for (uint32_t index = 0; index < mcpserve_bench_outputs(); index++) {
         if (!evtest_output(&kit.bench, index, &record->head, &record->payload)) return false;
         if (record->head.kind != kind) continue;
         if (seen == nth) {
@@ -375,14 +375,14 @@ bool bench_nth(uint16_t kind, uint32_t nth, bench_record *record) {
     return false;
 }
 
-uint32_t bench_count(uint16_t kind) {
+uint32_t mcpserve_bench_count(uint16_t kind) {
     bench_record record;
     uint32_t count = 0;
     while (bench_nth(kind, count, &record)) count++;
     return count;
 }
 
-uint32_t bench_answer(uint64_t conn, char *answer, uint32_t room) {
+uint32_t mcpserve_bench_answer(uint64_t conn, char *answer, uint32_t room) {
     bench_record record;
     uint32_t used = 0;
     for (uint32_t nth = 0; bench_nth(BENCH_SEND, nth, &record); nth++) {
@@ -428,14 +428,14 @@ static char ours[BENCH_ANSWER_ROOM];
 static char theirs[BENCH_ANSWER_ROOM];
 
 bool bench_same_answer(uint64_t conn, const bench_http *http, const menu_oracle_mode *mode) {
-    uint32_t our_bytes = bench_answer(conn, ours, sizeof ours);
+    uint32_t our_bytes = mcpserve_bench_answer(conn, ours, sizeof ours);
     uint32_t their_bytes = bench_oracle(http, mode, theirs, sizeof theirs);
     return our_bytes > 0u && our_bytes == their_bytes && memcmp(ours, theirs, our_bytes) == 0;
 }
 
 bool bench_envelope(uint32_t nth, call_request *request, core_str_t *args) {
     uint32_t seen = 0;
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
+    for (uint32_t index = 0; index < mcpserve_bench_outputs(); index++) {
         ev_head head;
         const unsigned char *payload = NULL;
         if (!evtest_output(&kit.bench, index, &head, &payload)) return false;

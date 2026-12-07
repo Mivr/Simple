@@ -83,7 +83,7 @@ static void t_the_fold_owns_the_sync_selector_and_takes_nine_kinds(ctest_t *test
     CHECK(test, strcmp(d1_sync_module.selectors[0].name, "d1.sync") == 0);
     CHECK_EQ_U64(test, d1_sync_module.selectors[0].fold_count, 9);
     CHECK_EQ_U64(test, d1_sync_module.state_bytes, sizeof(d1_sync_state));
-    CHECK(test, bench_reset() && bench_sync() != NULL && bench_venue() != NULL);
+    CHECK(test, d1_sync_bench_reset() && d1_sync_bench_sync() != NULL && bench_venue() != NULL);
 }
 
 static void shape(int state) {
@@ -98,29 +98,29 @@ static void shape(int state) {
 static bool enter(int state) {
     d1_arg_page page = bench_page_arg(0, D1_PAGE_GAPS_OK);
     d1_arg_change change = bench_change_arg(BENCH_CHANGE, 0);
-    if (!bench_reset() || (state == STATE_QUIET && !bench_quiet())) return false;
+    if (!d1_sync_bench_reset() || (state == STATE_QUIET && !d1_sync_bench_quiet())) return false;
     if ((state == STATE_FLYING || state == STATE_FLYING_TWO_MINUTES) && !bench_open_call(D1_OP_EVENTS, &page)) {
         return false;
     }
     if (state == STATE_PUSHING && !bench_open_call(D1_OP_PUSH, &change)) return false;
-    image = *bench_sync();
+    image = *d1_sync_bench_sync();
     shape(state);
-    return bench_preset(&image);
+    return d1_sync_bench_preset(&image);
 }
 
 static evtest_rc feed(int input) {
     d1_done_change applied = bench_change_done(D1_DONE_APPLIED, BENCH_CHANGE);
-    outcall_done done = bench_outcall_done(OUTCALL_OUTCOME_OK, &applied);
+    outcall_done done = d1_sync_bench_outcall_done(OUTCALL_OUTCOME_OK, &applied);
     ev_step_refused refusal = {.at_seq = 40, .origin_seq = BOOKED_SEQ, .reason = EV_REFUSED_UNDECLARED_EMIT,
                                .kind = OUTSIDE_FOREIGN_RESERVATIONS_APPLY, .origin_system = BENCH_SYSTEM};
-    bench_at(input == INPUT_TICK_WITHOUT_TIME ? 0 : BENCH_NOW);
-    if (input == INPUT_TICK_WITHOUT_TIME || input == INPUT_TICK) return bench_tick_deliver(0);
+    d1_sync_bench_at(input == INPUT_TICK_WITHOUT_TIME ? 0 : BENCH_NOW);
+    if (input == INPUT_TICK_WITHOUT_TIME || input == INPUT_TICK) return d1_sync_bench_tick_deliver(0);
     if (input == INPUT_DONE_OTHER_CALL) done.call++;
     if (input == INPUT_DONE || input == INPUT_DONE_OTHER_CALL) {
-        return bench_deliver(D1_OUTCALL_DONE, &done, sizeof done, false);
+        return d1_sync_bench_deliver(D1_OUTCALL_DONE, &done, sizeof done, false);
     }
     if (input == INPUT_REFUSAL_OTHER_SYSTEM) refusal.origin_system = BENCH_SYSTEM + 1;
-    return bench_deliver(EV_KIND_STEP_REFUSED, &refusal, sizeof refusal, false);
+    return d1_sync_bench_deliver(EV_KIND_STEP_REFUSED, &refusal, sizeof refusal, false);
 }
 
 static void t_every_cell_of_the_table_emits_what_it_should(ctest_t *test) {
@@ -128,7 +128,7 @@ static void t_every_cell_of_the_table_emits_what_it_should(ctest_t *test) {
     for (int state = 0; state < STATES; state++) {
         for (int input = 0; input < INPUTS; input++) {
             all = enter(state) && feed(input) == EVTEST_OK && all;
-            all = all && bench_outputs() == expected_counts[state][input];
+            all = all && d1_sync_bench_outputs() == expected_counts[state][input];
         }
     }
     CHECK(test, all);
@@ -138,7 +138,7 @@ static void t_no_cell_emits_more_than_two(ctest_t *test) {
     uint32_t most = 0;
     for (int state = 0; state < STATES; state++) {
         for (int input = 0; input < INPUTS; input++) {
-            if (enter(state) && feed(input) == EVTEST_OK && bench_outputs() > most) most = bench_outputs();
+            if (enter(state) && feed(input) == EVTEST_OK && d1_sync_bench_outputs() > most) most = d1_sync_bench_outputs();
         }
     }
     CHECK_EQ_U64(test, most, 2);
@@ -152,13 +152,13 @@ static void t_change_arg_copies_the_change_and_hashes_the_notes(ctest_t *test) {
                                                .fields = RESERVATIONS_CHANGE_TABLE | RESERVATIONS_CHANGE_NOTES,
                                                .texts = RESERVATIONS_TEXT_BIT_NOTES, .arrival_min = BENCH_ARRIVAL};
     memcpy(outbound.request.table, "C7", 2);
-    bench_id(4, outbound.request.resv);
+    d1_sync_bench_id(4, outbound.request.resv);
     outbound.text[RESERVATIONS_FIELD_NOTES - 1] = (core_str_t){.ptr = "foobar", .len = 6};
     want = (d1_arg_change){.change = 12, .rounds = 4, .kind = RESERVATIONS_KIND_UPDATE, .party = 3,
                            .fields = RESERVATIONS_CHANGE_TABLE | RESERVATIONS_CHANGE_NOTES,
                            .texts = RESERVATIONS_TEXT_BIT_NOTES, .arrival_min = BENCH_ARRIVAL,
                            .notes_hash = notes_hash_of_foobar};
-    bench_id(4, want.resv);
+    d1_sync_bench_id(4, want.resv);
     memcpy(want.table, "C7", 2);
     memset(&arg, 0xEE, sizeof arg);
     CHECK(test, d1_sync_change_arg(&outbound, 4, &arg));
@@ -170,13 +170,13 @@ static void t_change_arg_copies_the_change_and_hashes_the_notes(ctest_t *test) {
 static void t_pick_refuses_null_arguments(ctest_t *test) {
     d1_sync_clock clock = {.now_utc = BENCH_NOW, .step_s = 1};
     d1_started chosen;
-    CHECK(test, bench_reset());
-    CHECK(test, d1_sync_pick(bench_sync(), bench_venue(), &clock, &chosen));
+    CHECK(test, d1_sync_bench_reset());
+    CHECK(test, d1_sync_pick(d1_sync_bench_sync(), bench_venue(), &clock, &chosen));
     CHECK_EQ_U64(test, chosen.operation, D1_OP_RESV_CHANGED);
     CHECK(test, !d1_sync_pick(NULL, bench_venue(), &clock, &chosen));
-    CHECK(test, !d1_sync_pick(bench_sync(), bench_venue(), NULL, &chosen));
-    CHECK(test, !d1_sync_pick(bench_sync(), bench_venue(), &clock, NULL));
-    CHECK(test, !d1_sync_pick(bench_sync(), NULL, &clock, &chosen));
+    CHECK(test, !d1_sync_pick(d1_sync_bench_sync(), bench_venue(), NULL, &chosen));
+    CHECK(test, !d1_sync_pick(d1_sync_bench_sync(), bench_venue(), &clock, NULL));
+    CHECK(test, !d1_sync_pick(d1_sync_bench_sync(), NULL, &clock, &chosen));
 }
 
 CTEST_SUITE("d1_sync_layout", {"selector_sizes_and_offsets_are_pinned", t_selector_sizes_and_offsets_are_pinned},

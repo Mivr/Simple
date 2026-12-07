@@ -11,11 +11,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { HEADER_BYTES = 40, TAIL_CAP = 160, POOL = 8, EVENTS = 6 };
 
-typedef struct {
+typedef struct prng {
     uint64_t state;
 } prng;
 
-typedef struct {
+typedef struct fuzz_case {
     staff_answered_shifts answered;
     unsigned char tail[TAIL_CAP];
     uint32_t tail_bytes;
@@ -61,14 +61,14 @@ static void build_positions(prng *source) {
 }
 
 static void build_calendar(prng *source) {
-    (void)vb_series(ids[4], names[draw(source, POOL)]);
-    (void)vb_series(ids[5], names[draw(source, POOL)]);
+    (void)view_shifts_vb_series(ids[4], names[draw(source, POOL)]);
+    (void)view_shifts_vb_series(ids[5], names[draw(source, POOL)]);
     for (unsigned index = 0; index < 4u; index++) {
         vb_event_spec event = {ids[index], "2026-12-04", 22, 0, 420, names[draw(source, POOL)], draw(source, 2) == 0u ? ids[4] : NULL,
                                (uint8_t)(1u + draw(source, 3))};
         event.series = draw(source, 3) == 0u ? ids[5] : event.series;
         event.hour = (int32_t)(draw(source, 5) * 3u + 8u);
-        if (draw(source, 5) != 0u && vb_event(&event)) vb_calendar()->events[0].core.brand = (uint8_t)(draw(source, 8) == 0u ? 0u : 1u);
+        if (draw(source, 5) != 0u && view_shifts_vb_event(&event)) vb_calendar()->events[0].core.brand = (uint8_t)(draw(source, 8) == 0u ? 0u : 1u);
     }
     if (draw(source, 8) == 0u) vb_calendar()->n_events = 100000u;
 }

@@ -23,7 +23,7 @@ enum {
 static const uint64_t http_bench_conn = 0x0000000700000003u;
 static const int64_t http_bench_time = 1764965000000000;
 
-typedef struct {
+typedef struct http_bench_request {
     uint16_t path_bytes;
     uint8_t verb;
     bool stored;

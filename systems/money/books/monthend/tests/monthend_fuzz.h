@@ -8,7 +8,7 @@
 
 enum { FUZZ_SEED_BYTES = 16, FUZZ_STORED_MAX = 12, FUZZ_REQUESTS_MAX = 6, FUZZ_POOL_MONTHS = 14 };
 
-typedef union {
+typedef union fuzz_payload {
     books_monthend_marked marked;
     books_monthend_closed closed;
     books_monthend_reopened reopened;
@@ -19,7 +19,7 @@ typedef union {
     books_monthend_reopen reopen;
 } fuzz_payload;
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t length;
     int64_t time_us;
@@ -27,11 +27,11 @@ typedef struct {
     fuzz_payload body;
 } fuzz_record;
 
-void fuzz_require(bool holds);
+void monthend_fuzz_require(bool holds);
 void fuzz_pools(void);
 int32_t fuzz_pool_month(uint32_t index);
-void fuzz_read_stored(const uint8_t *seed, fuzz_record *record);
+void monthend_fuzz_read_stored(const uint8_t *seed, fuzz_record *record);
 void fuzz_read_request(const uint8_t *seed, fuzz_record *record);
-void fuzz_preset(uint8_t flags, monthend_months *state);
+void monthend_fuzz_preset(uint8_t flags, monthend_months *state);
 
 #endif

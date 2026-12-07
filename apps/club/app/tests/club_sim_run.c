@@ -7,7 +7,7 @@
 
 enum { STATES = 512, SELECTORS = 128 };
 
-typedef struct {
+typedef struct sim_states {
     uint32_t digests[STATES];
     uint32_t count;
     bool overflow;

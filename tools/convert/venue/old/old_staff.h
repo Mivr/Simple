@@ -37,21 +37,21 @@ enum {
     OLD_CONTRACTS_PLANNED_SET = 0x0654
 };
 
-typedef struct {
+typedef struct old_shifts_line_t {
     uint8_t position;
     uint8_t count;
     int16_t start_offset;
     int16_t end_offset;
 } old_shifts_line_t;
 
-typedef struct {
+typedef struct old_shifts_position_t {
     uint8_t position;
     uint8_t reserved[3];
     int32_t pay_cents;
     char name[OLD_STAFF_NAME_BYTES];
 } old_shifts_position_t;
 
-typedef struct {
+typedef struct old_shifts_stage_t {
     uint8_t series[OLD_STAFF_ID_BYTES];
     uint8_t first;
     uint8_t count;
@@ -61,14 +61,14 @@ typedef struct {
     uint8_t reserved2[4];
 } old_shifts_stage_t;
 
-typedef struct {
+typedef struct old_shifts_commit_t {
     uint8_t series[OLD_STAFF_ID_BYTES];
     int64_t since_utc;
     uint8_t total;
     uint8_t reserved[7];
 } old_shifts_commit_t;
 
-typedef struct {
+typedef struct old_shifts_row_t {
     uint8_t position;
     uint8_t slot;
     uint8_t flags;
@@ -79,19 +79,19 @@ typedef struct {
     int32_t pay_cents;
 } old_shifts_row_t;
 
-typedef struct {
+typedef struct old_shifts_row_set_t {
     uint8_t event[OLD_STAFF_ID_BYTES];
     old_shifts_row_t row;
 } old_shifts_row_set_t;
 
-typedef struct {
+typedef struct old_shifts_key_t {
     uint8_t event[OLD_STAFF_ID_BYTES];
     uint8_t position;
     uint8_t slot;
     uint8_t reserved[2];
 } old_shifts_key_t;
 
-typedef struct {
+typedef struct old_shifts_note_t {
     uint8_t event[OLD_STAFF_ID_BYTES];
     uint8_t position;
     uint8_t slot;
@@ -99,14 +99,14 @@ typedef struct {
     char text[OLD_STAFF_NOTE_BYTES];
 } old_shifts_note_t;
 
-typedef struct {
+typedef struct old_shifts_frozen_t {
     uint8_t event[OLD_STAFF_ID_BYTES];
     uint8_t series[OLD_STAFF_ID_BYTES];
     int64_t start_utc;
     int64_t end_utc;
 } old_shifts_frozen_t;
 
-typedef struct {
+typedef struct old_shifts_rejected_t {
     uint8_t subject[OLD_STAFF_ID_BYTES];
     uint16_t command;
     uint8_t reason;
@@ -116,7 +116,7 @@ typedef struct {
     uint32_t person;
 } old_shifts_rejected_t;
 
-typedef struct {
+typedef struct old_contracts_contract_t {
     uint16_t contract;
     uint8_t kind;
     uint8_t reference_months;
@@ -133,13 +133,13 @@ typedef struct {
     uint8_t reserved[39];
 } old_contracts_contract_t;
 
-typedef struct {
+typedef struct old_contracts_role_t {
     uint8_t position;
     uint8_t role;
     uint8_t reserved[6];
 } old_contracts_role_t;
 
-typedef struct {
+typedef struct old_contracts_approval_t {
     int32_t month_day;
     uint32_t person;
     int64_t decided_utc;
@@ -150,7 +150,7 @@ typedef struct {
     uint8_t reserved[7];
 } old_contracts_approval_t;
 
-typedef struct {
+typedef struct old_contracts_row_t {
     int64_t start_utc;
     int64_t end_utc;
     uint32_t person;
@@ -161,7 +161,7 @@ typedef struct {
     uint32_t reserved2;
 } old_contracts_row_t;
 
-typedef struct {
+typedef struct old_contracts_planned_t {
     int32_t month_day;
     uint16_t index;
     uint8_t count;
@@ -169,7 +169,7 @@ typedef struct {
     old_contracts_row_t rows[OLD_STAFF_PLANNED_ROWS];
 } old_contracts_planned_t;
 
-typedef struct {
+typedef struct old_contracts_rejected_t {
     uint32_t subject;
     uint16_t command;
     uint8_t reason;

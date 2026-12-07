@@ -6,7 +6,7 @@
 
 static const int64_t invoices_modified_max = 4102444799LL;
 
-typedef struct {
+typedef struct invoices_topping {
     const money_invoices_slice *slice;
     uint32_t invoice;
     uint8_t flags;

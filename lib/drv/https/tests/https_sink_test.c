@@ -9,7 +9,7 @@
 
 enum { SAID_BYTES = 256 };
 
-typedef struct {
+typedef struct said {
     uint32_t calls;
     bool error;
     char text[SAID_BYTES];
@@ -26,8 +26,8 @@ static void remember(void *context, bool error, core_str_t line) {
 
 static bool start_with_sink(https_sink sink) {
     https_config config;
-    if (!fx_start()) return false;
-    config = fx_config();
+    if (!https_fx_start()) return false;
+    config = https_fx_config();
     config.sink = sink;
     return https_init(&fx_driver, &config);
 }

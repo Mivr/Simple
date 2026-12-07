@@ -2,7 +2,7 @@
 
 #include "systems/money/pos/changes/src/changes_part.h"
 
-typedef struct {
+typedef struct changes_edit {
     pos_request_change request;
     uint32_t item;
     const items_change *change;

@@ -8,7 +8,7 @@
 
 enum { ARENA_ALIGN = 16, ARENA_HEADER = 16, MBEDTLS_HIGH_LEVEL_MASK = 0x7F80 };
 
-typedef struct {
+typedef struct arena_t {
     uint8_t *base;
     size_t cap;
     size_t used;

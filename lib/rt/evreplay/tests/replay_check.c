@@ -17,13 +17,13 @@ static const unsigned char blob_hash[EV_BLOB_HASH_BYTES] = {
     0x31, 0x42, 0x53, 0x64, 0x75, 0x86, 0x97, 0xA8, 0xB9, 0xCA, 0xDB, 0xEC, 0xFD, 0x0E, 0x1F, 0x20,
     0x32, 0x43, 0x54, 0x65, 0x76, 0x87, 0x98, 0xA9, 0xBA, 0xCB, 0xDC, 0xED, 0xFE, 0x0F, 0x10, 0x21};
 
-evreplay_config kit_config(const ev_application *application) {
+evreplay_config evreplay_kit_config(const ev_application *application) {
     evreplay_config config;
     memset(&config, 0, sizeof config);
     guard.poisoned = false;
     config.application = application;
     config.files = kit_port();
-    config.file_name = kit_name();
+    config.file_name = evreplay_kit_name();
     config.guard = &guard;
     config.tables = (evplan_tables){kinds, KIT_KINDS, refs, KIT_REFS, instances, KIT_INSTANCES};
     config.memory = memory;
@@ -45,7 +45,7 @@ unsigned char *kit_memory(void) {
     return memory;
 }
 
-rawfile_guard *kit_guard(void) {
+rawfile_guard *evreplay_kit_guard(void) {
     return &guard;
 }
 
@@ -146,7 +146,7 @@ bool kit_model_fold(kit_model *model) {
     model->next_seq[1] = 1;
     memset(&args, 0, sizeof args);
     args.files = kit_port();
-    args.name = kit_name();
+    args.name = evreplay_kit_name();
     args.guard = &fresh;
     args.read_only = true;
     args.buffer = buffer;
@@ -162,7 +162,7 @@ static bool state_equals(uint16_t system, const char *name, const void *expected
     return state != NULL && size == bytes && memcmp(state, expected, bytes) == 0;
 }
 
-bool kit_states_match(const kit_model *model) {
+bool evreplay_kit_states_match(const kit_model *model) {
     if (!state_equals(FRONT, "desk.book", &model->book, sizeof model->book)) return false;
     if (!state_equals(TALLY, "count.totals", &model->totals, sizeof model->totals)) return false;
     if (evreplay_next_seq(&replay, FRONT) != model->next_seq[0]) return false;

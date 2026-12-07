@@ -3,7 +3,7 @@
 
 enum { WALK = 32 };
 
-typedef struct {
+typedef struct shape {
     int64_t transfer;
     int32_t month;
     uint32_t money;

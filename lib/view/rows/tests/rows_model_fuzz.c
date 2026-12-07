@@ -23,25 +23,25 @@ enum {
 
 enum { MODEL_SPACED = 6, MODEL_PAD = 7, MODEL_RIGHT = 8, MODEL_MARK = 9, MODEL_REPEAT = 10, MODEL_MASKED = 11 };
 
-typedef struct {
+typedef struct model_input {
     const uint8_t *data;
     size_t size;
 } model_input;
 
-typedef struct {
+typedef struct model_reader {
     const model_input *input;
     size_t position;
     uint32_t repeated;
 } model_reader;
 
-typedef struct {
+typedef struct model_expectation {
     core_buf_t *text;
     size_t column;
     size_t mark_length;
     size_t mark_column;
 } model_expectation;
 
-typedef struct {
+typedef struct model_writer {
     rows *builder;
     rows mark;
 } model_writer;

@@ -9,7 +9,7 @@
 
 enum { LEDGER_VALID = 0, LEDGER_US_PER_SECOND = 1000000 };
 
-typedef struct {
+typedef struct ledger_request {
     const call_request *call;
     uint16_t command;
     uint8_t flags;
@@ -20,12 +20,12 @@ typedef struct {
     int32_t counted_cents;
 } ledger_request;
 
-typedef struct {
+typedef struct ledger_texts {
     ev_bytes first;
     ev_bytes second;
 } ledger_texts;
 
-typedef struct {
+typedef struct ledger_settlement {
     int64_t difference;
     bool settles;
     bool sized;

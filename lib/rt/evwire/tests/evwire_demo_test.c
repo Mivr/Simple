@@ -22,8 +22,8 @@ static const char *const FINDING_NAMES[FINDINGS] = {
 static ev_catalog wider_desk;
 
 static void t_worked_application_of_section_4_passes(ctest_t *test) {
-    evwire_args args = {.application = &demo_application, .mode = EVWIRE_STRICT};
-    expect_passes(test, &demo_application);
+    evwire_args args = {.application = &evwire_demo_application, .mode = EVWIRE_STRICT};
+    expect_passes(test, &evwire_demo_application);
     CHECK_EQ_I64(test, evwire_check(&args, NULL), EVWIRE_OK);
     expect_passes(test, &kit_demo()->application);
 }
@@ -33,7 +33,7 @@ static void t_generic_module_in_two_subsystems_passes(ctest_t *test) {
 }
 
 static void t_report_fully_written_on_pass(ctest_t *test) {
-    evwire_args args = {.application = &demo_application, .mode = EVWIRE_STRICT};
+    evwire_args args = {.application = &evwire_demo_application, .mode = EVWIRE_STRICT};
     evwire_report report;
     memset(&report, 0x5A, sizeof report);
     CHECK_EQ_I64(test, evwire_check(&args, &report), EVWIRE_OK);
@@ -52,7 +52,7 @@ static void t_arg_for_missing_args_application_or_mode(ctest_t *test) {
     CHECK_EQ_U64(test, report.system & report.subsystem & report.instance & report.kind & report.other, NONE);
     CHECK_EQ_U64(test, report.bytes + report.limit, 0);
     CHECK_EQ_I64(test, evwire_check(&args, &report), EVWIRE_ARG);
-    args.application = &demo_application;
+    args.application = &evwire_demo_application;
     args.mode = (evwire_mode)7;
     CHECK_EQ_I64(test, evwire_check(&args, &report), EVWIRE_ARG);
     CHECK_EQ_I64(test, evwire_check(NULL, NULL), EVWIRE_ARG);
@@ -77,15 +77,15 @@ static void t_finding_values_equal_their_numbers(ctest_t *test) {
 }
 
 static void t_kind_entry_per_scope(ctest_t *test) {
-    const ev_application *demo = &demo_application;
+    const ev_application *demo = &evwire_demo_application;
     CHECK(test, evwire_kind_entry(demo, DEMO_KIOSK, EV_KIND_STARTED) == &ev_rt_started_entry);
-    CHECK(test, evwire_kind_entry(demo, DEMO_KIOSK, DESK_ANSWER) == &desk_answer_entry);
-    CHECK(test, evwire_kind_entry(demo, DEMO_TALLY, COUNTS_ADD) == &counts_add_entry);
-    CHECK(test, evwire_kind_entry(demo, DEMO_KIOSK, FOREIGN_COUNTS_REFUSED) == &counts_refused_entry);
+    CHECK(test, evwire_kind_entry(demo, DEMO_KIOSK, DESK_ANSWER) == &evwire_desk_answer_entry);
+    CHECK(test, evwire_kind_entry(demo, DEMO_TALLY, COUNTS_ADD) == &evwire_counts_add_entry);
+    CHECK(test, evwire_kind_entry(demo, DEMO_KIOSK, FOREIGN_COUNTS_REFUSED) == &evwire_counts_refused_entry);
 }
 
 static void t_kind_entry_null_for_kinds_without_entry(ctest_t *test) {
-    const ev_application *demo = &demo_application;
+    const ev_application *demo = &evwire_demo_application;
     CHECK(test, evwire_kind_entry(demo, DEMO_TALLY, FOREIGN_COUNTS_ADD) == NULL);
     CHECK(test, evwire_kind_entry(demo, DEMO_KIOSK, SLOT_FIRST) == NULL);
     CHECK(test, evwire_kind_entry(demo, DEMO_KIOSK, DESK_ROLL_PRESENT + 1) == NULL);
@@ -99,12 +99,12 @@ static void t_instance_by_place(ctest_t *test) {
     const evwire_place roll = {.system = DEMO_TALLY, .subsystem = 0, .instance = 1};
     const evwire_place shared = {.system = 0, .subsystem = NONE, .instance = 0};
     const evwire_place outside[] = {{2, 0, 0}, {0, 1, 0}, {0, 0, 2}, {0, NONE, 0}};
-    CHECK(test, evwire_instance(&demo_application, &roll)->module == &roll_module);
+    CHECK(test, evwire_instance(&evwire_demo_application, &roll)->module == &evwire_roll_module);
     CHECK(test, evwire_instance(&money_application, &shared)->module == &money_sales_book_module);
     for (size_t index = 0; index < sizeof outside / sizeof outside[0]; index++) {
-        CHECK(test, evwire_instance(&demo_application, &outside[index]) == NULL);
+        CHECK(test, evwire_instance(&evwire_demo_application, &outside[index]) == NULL);
     }
-    CHECK(test, evwire_instance(&demo_application, NULL) == NULL);
+    CHECK(test, evwire_instance(&evwire_demo_application, NULL) == NULL);
     CHECK(test, evwire_instance(NULL, &roll) == NULL);
 }
 
@@ -112,10 +112,10 @@ static void t_slot_kind_of_each_demo_instance(ctest_t *test) {
     const evwire_place desk = {.system = DEMO_KIOSK, .subsystem = 0, .instance = 0};
     const evwire_place tally_roll = {.system = DEMO_TALLY, .subsystem = 0, .instance = 1};
     const evwire_place shared = {.system = 0, .subsystem = NONE, .instance = 0};
-    CHECK_EQ_U64(test, evwire_slot_kind(&demo_application, &desk, 0), FOREIGN_COUNTS_ADD);
-    CHECK_EQ_U64(test, evwire_slot_kind(&demo_application, &desk, 2), FOREIGN_COUNTS_REFUSED);
-    CHECK_EQ_U64(test, evwire_slot_kind(&demo_application, &desk, 3), EV_NO_KIND);
-    CHECK_EQ_U64(test, evwire_slot_kind(&demo_application, &tally_roll, 0), COUNTS_ROLL_PRESENT);
+    CHECK_EQ_U64(test, evwire_slot_kind(&evwire_demo_application, &desk, 0), FOREIGN_COUNTS_ADD);
+    CHECK_EQ_U64(test, evwire_slot_kind(&evwire_demo_application, &desk, 2), FOREIGN_COUNTS_REFUSED);
+    CHECK_EQ_U64(test, evwire_slot_kind(&evwire_demo_application, &desk, 3), EV_NO_KIND);
+    CHECK_EQ_U64(test, evwire_slot_kind(&evwire_demo_application, &tally_roll, 0), COUNTS_ROLL_PRESENT);
     CHECK_EQ_U64(test, evwire_slot_kind(&money_application, &shared, 0), EV_NO_KIND);
     CHECK_EQ_U64(test, evwire_slot_kind(NULL, &desk, 0), EV_NO_KIND);
 }
@@ -123,10 +123,10 @@ static void t_slot_kind_of_each_demo_instance(ctest_t *test) {
 static void t_slot_resolution_order_bind_own_foreign(ctest_t *test) {
     const evwire_place desk = {.system = DEMO_KIOSK, .subsystem = 0, .instance = 0};
     kit_app *kit = kit_demo();
-    const ev_entry *entries[] = {&desk_ask_entry, &desk_waiting_entry, &desk_answer_entry, &roll_present_entry,
-                                 &counts_add_entry};
+    const ev_entry *entries[] = {&evwire_desk_ask_entry, &evwire_desk_waiting_entry, &evwire_desk_answer_entry, &evwire_roll_present_entry,
+                                 &evwire_counts_add_entry};
     CHECK_EQ_U64(test, evwire_slot_kind(&kit->application, &desk, 0), FOREIGN_COUNTS_ADD);
-    wider_desk = desk_catalog;
+    wider_desk = evwire_desk_catalog;
     wider_desk.entries = entries;
     wider_desk.entry_count = 5;
     kit_subsystem(kit, DEMO_KIOSK, 0)->catalog = &wider_desk;
@@ -147,7 +147,7 @@ static void t_order_two_faults_first_reported(ctest_t *test) {
     expect_found(test, &kit->application, &arg);
     kit_module_named(kit, "counts.counter")->handlers[0].handle = fix_handle;
     expect_found(test, &kit->application, &runtime);
-    kit->routes[3] = demo_application.routes[3];
+    kit->routes[3] = evwire_demo_application.routes[3];
     expect_passes(test, &kit->application);
 }
 

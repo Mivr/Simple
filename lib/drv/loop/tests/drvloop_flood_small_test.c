@@ -22,7 +22,7 @@ static void check_every_second_once(ctest_t *test, const tock_state *state) {
 }
 
 static void t_a_tick_reaches_the_smallest_flooded_inbox_by_the_second_turn(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.ticks[0] = (drv_tick){.system = LONE, .kind = LONE_TICK};
     fx_ring_to(1);
     CHECK(test, fx_open());

@@ -55,7 +55,7 @@ static const ev_kind_ref inputs[] = {
     {FEEDBACK_COMMENT, &feedback_comment_entry},
 };
 
-bool view_bench_open(void) {
+bool feedback_view_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 1,
                             .module = "feedback.view", .area = area, .area_bytes = sizeof area, .system_number = 1};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
@@ -78,11 +78,11 @@ void view_bench_time_unknown(void) {
     delivery_us = INT64_MIN;
 }
 
-const requests_book *view_bench_book(void) {
+const requests_book *feedback_view_bench_book(void) {
     return &book_state.book;
 }
 
-const venue_people_people *view_bench_people(void) {
+const venue_people_people *feedback_view_bench_people(void) {
     return &people_staged;
 }
 
@@ -90,7 +90,7 @@ requests_book *view_bench_book_mut(void) {
     return &book_state.book;
 }
 
-bool view_bench_person(uint32_t number, const char *name) {
+bool feedback_view_bench_person(uint32_t number, const char *name) {
     venue_people_person *record;
     if (number < 1 || number > PEOPLE_CAP) return false;
     record = &people_staged.person[number - 1u];
@@ -103,7 +103,7 @@ bool view_bench_person(uint32_t number, const char *name) {
     return true;
 }
 
-void view_bench_stored_people_count(uint32_t count) {
+void feedback_view_bench_stored_people_count(uint32_t count) {
     people_staged.n_people = count;
     dirty = true;
 }
@@ -113,15 +113,15 @@ void view_bench_name_byte(uint32_t number, unsigned value) {
 }
 
 bool view_bench_standard(void) {
-    return view_bench_open() && view_bench_person(VB_MIRA, "Mira Dobreva") && view_bench_person(VB_TEO, "Teo Lazarov") &&
-           view_bench_person(VB_DARA, "\xD0\x94\xD0\xB0\xD1\x80\xD0\xB0 \xD0\x9F\xD0\xB5\xD1\x82\xD0\xBA\xD0\xBE\xD0\xB2\xD0\xB0");
+    return feedback_view_bench_open() && feedback_view_bench_person(VB_MIRA, "Mira Dobreva") && feedback_view_bench_person(VB_TEO, "Teo Lazarov") &&
+           feedback_view_bench_person(VB_DARA, "\xD0\x94\xD0\xB0\xD1\x80\xD0\xB0 \xD0\x9F\xD0\xB5\xD1\x82\xD0\xBA\xD0\xBE\xD0\xB2\xD0\xB0");
 }
 
 static uint32_t span_bytes(const char *text) {
     return text == NULL ? 0u : (uint32_t)strlen(text);
 }
 
-typedef struct {
+typedef struct fold_text {
     const char *first;
     const char *second;
     int64_t when;
@@ -139,7 +139,7 @@ static bool fold_record(uint16_t kind, const void *fixed, uint32_t fixed_bytes, 
     return evtest_kit_fold(&kit, &event) == EVTEST_OK;
 }
 
-uint32_t view_bench_request(const view_bench_new *request) {
+uint32_t feedback_view_bench_request(const view_bench_new *request) {
     uint32_t number = book_state.book.n_requests + 1u;
     feedback_opened opened = {.request = number, .author = request->author, .kind = request->kind,
                               .missing = request->missing, .title_bytes = (uint16_t)span_bytes(request->title),
@@ -150,12 +150,12 @@ uint32_t view_bench_request(const view_bench_new *request) {
 
 uint32_t view_bench_feature(uint32_t author, int64_t when, const char *title) {
     view_bench_new request = {.author = author, .kind = FEEDBACK_KIND_FEATURE, .when = when, .title = title};
-    return view_bench_request(&request);
+    return feedback_view_bench_request(&request);
 }
 
 uint32_t view_bench_bug(uint32_t author, int64_t when, const char *title) {
     view_bench_new request = {.author = author, .kind = FEEDBACK_KIND_BUG, .when = when, .title = title};
-    return view_bench_request(&request);
+    return feedback_view_bench_request(&request);
 }
 
 static bool comment_record(uint32_t author, uint32_t request, uint8_t missing, const fold_text *text) {
@@ -196,7 +196,7 @@ bool view_bench_standard_pair(void) {
            view_bench_bug(VB_TEO, VB_NOW - 2 * VB_DAY, "Lights stay on") == 2;
 }
 
-feedback_answered view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t request) {
+feedback_answered feedback_view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t request) {
     feedback_answered answered = {.call = {.ticket = {.conn = view_conn, .person = VB_MIRA, .tool = tool,
                                                       .caller = CALL_CALLER_PERSON},
                                            .starts = 0x0102030405060708u, .address = {.system = 1, .slot = 5}},
@@ -204,14 +204,14 @@ feedback_answered view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t r
     return answered;
 }
 
-feedback_answered view_bench_refused(uint16_t tool, uint8_t reason, uint32_t request) {
-    feedback_answered answered = view_bench_answered(tool, FEEDBACK_OUTCOME_REFUSED, request);
+feedback_answered feedback_view_bench_refused(uint16_t tool, uint8_t reason, uint32_t request) {
+    feedback_answered answered = feedback_view_bench_answered(tool, FEEDBACK_OUTCOME_REFUSED, request);
     answered.reason = reason;
     return answered;
 }
 
 feedback_answered view_bench_list(uint8_t word, uint8_t kind, uint32_t position) {
-    feedback_answered answered = view_bench_answered(FEEDBACK_TOOL_LIST_REQUESTS, FEEDBACK_OUTCOME_READ, 0);
+    feedback_answered answered = feedback_view_bench_answered(FEEDBACK_TOOL_LIST_REQUESTS, FEEDBACK_OUTCOME_READ, 0);
     answered.word = word;
     answered.kind = kind;
     answered.position = position;
@@ -219,7 +219,7 @@ feedback_answered view_bench_list(uint8_t word, uint8_t kind, uint32_t position)
 }
 
 feedback_answered view_bench_get(uint32_t request, uint32_t position) {
-    feedback_answered answered = view_bench_answered(FEEDBACK_TOOL_GET_REQUEST, FEEDBACK_OUTCOME_READ, request);
+    feedback_answered answered = feedback_view_bench_answered(FEEDBACK_TOOL_GET_REQUEST, FEEDBACK_OUTCOME_READ, request);
     answered.position = position;
     return answered;
 }
@@ -230,7 +230,7 @@ static bool publish(void) {
     return evtest_kit_preset(&kit, "venue.people", &people_staged, sizeof people_staged) == EVTEST_OK;
 }
 
-evtest_rc view_bench_deliver(const feedback_answered *answered, const char *tail, bool stored) {
+evtest_rc feedback_view_bench_deliver(const feedback_answered *answered, const char *tail, bool stored) {
     uint32_t length = (uint32_t)strlen(tail);
     feedback_answered fixed = *answered;
     evtest_event event = {.kind = FEEDBACK_ANSWERED, .len = FEEDBACK_ANSWERED_BYTES + length, .payload = sent,
@@ -257,7 +257,7 @@ static bool render_payload(const unsigned char *payload, uint32_t bytes, core_st
     return true;
 }
 
-bool view_bench_rendered(core_str_t *text, bool *is_error) {
+bool feedback_view_bench_rendered(core_str_t *text, bool *is_error) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (evtest_output_count(&kit.bench) != 1u) return false;
@@ -269,44 +269,44 @@ static bool reply_matches(const view_bench_reply *reply) {
     core_str_t shown;
     bool is_error = false;
     core_str_t wanted = core_str_from_cstr(reply->text);
-    if (!view_bench_rendered(&shown, &is_error)) return false;
+    if (!feedback_view_bench_rendered(&shown, &is_error)) return false;
     if (is_error != reply->is_error || shown.len != wanted.len) return false;
     return wanted.len == 0u || memcmp(shown.ptr, wanted.ptr, wanted.len) == 0;
 }
 
-bool view_bench_reply_is(const feedback_answered *answered, const char *tail, const view_bench_reply *reply) {
-    return view_bench_deliver(answered, tail, false) == EVTEST_OK && reply_matches(reply);
+bool feedback_view_bench_reply_is(const feedback_answered *answered, const char *tail, const view_bench_reply *reply) {
+    return feedback_view_bench_deliver(answered, tail, false) == EVTEST_OK && reply_matches(reply);
 }
 
 bool view_bench_says(const feedback_answered *answered, const char *text) {
     view_bench_reply reply = {.is_error = false, .text = text};
-    return view_bench_reply_is(answered, "", &reply);
+    return feedback_view_bench_reply_is(answered, "", &reply);
 }
 
 bool view_bench_fails(const feedback_answered *answered, const char *text) {
     view_bench_reply reply = {.is_error = true, .text = text};
-    return view_bench_reply_is(answered, "", &reply);
+    return feedback_view_bench_reply_is(answered, "", &reply);
 }
 
-bool view_bench_shows(const feedback_answered *answered, bool *is_error) {
+bool feedback_view_bench_shows(const feedback_answered *answered, bool *is_error) {
     core_str_t text;
-    return view_bench_deliver(answered, "", false) == EVTEST_OK && view_bench_rendered(&text, is_error);
+    return feedback_view_bench_deliver(answered, "", false) == EVTEST_OK && feedback_view_bench_rendered(&text, is_error);
 }
 
 bool view_bench_show(const feedback_answered *answered) {
     bool is_error = false;
-    return view_bench_shows(answered, &is_error);
+    return feedback_view_bench_shows(answered, &is_error);
 }
 
-const char *view_bench_text(void) {
+const char *feedback_view_bench_text(void) {
     return rendered;
 }
 
-bool view_bench_has(const char *part) {
+bool feedback_view_bench_has(const char *part) {
     return strstr(rendered, part) != NULL;
 }
 
-bool view_bench_starts(const char *part) {
+bool feedback_view_bench_starts(const char *part) {
     return strncmp(rendered, part, strlen(part)) == 0;
 }
 
@@ -394,7 +394,7 @@ bool view_bench_direct_text(const view_bench_direct_run *run, core_str_t *text, 
     return render_payload(run->bytes, run->reserved_bytes, text, is_error);
 }
 
-bool view_bench_direct_reply(const view_bench_direct_run *run, const view_bench_reply *reply) {
+bool feedback_view_bench_direct_reply(const view_bench_direct_run *run, const view_bench_reply *reply) {
     core_str_t shown;
     bool is_error = false;
     core_str_t wanted = core_str_from_cstr(reply->text);
@@ -407,5 +407,5 @@ bool view_bench_direct_says(const feedback_answered *answered, const char *text,
     static view_bench_direct_run run;
     view_bench_reply reply = {.is_error = is_error, .text = text};
     run.reads = 2;
-    return view_bench_direct_is(answered, "", 0, &run) && view_bench_direct_reply(&run, &reply);
+    return view_bench_direct_is(answered, "", 0, &run) && feedback_view_bench_direct_reply(&run, &reply);
 }

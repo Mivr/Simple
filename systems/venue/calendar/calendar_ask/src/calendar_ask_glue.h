@@ -12,7 +12,7 @@
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-typedef struct {
+typedef struct calendar_ask_run {
     const call_request *call;
     args_reader *reader;
     const venue_calendar_calendar *calendar;

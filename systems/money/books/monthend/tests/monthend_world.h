@@ -15,22 +15,22 @@ enum {
     WORLD_DECIDED_ON = 10
 };
 
-typedef struct {
+typedef struct world_mark {
     books_monthend_confirm request;
     int64_t seconds;
 } world_mark;
 
-typedef struct {
+typedef struct world_close {
     books_monthend_closed fact;
     int64_t seconds;
 } world_close;
 
-typedef struct {
+typedef struct world_reopen {
     books_monthend_reopen request;
     int64_t seconds;
 } world_reopen;
 
-typedef struct {
+typedef struct world_class {
     books_monthend_set_supplier_class request;
     int64_t seconds;
 } world_class;

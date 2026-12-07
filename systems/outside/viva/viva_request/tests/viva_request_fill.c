@@ -20,7 +20,7 @@ static char path_room[BENCH_PATH_ROOM];
 static char auth_room[BENCH_AUTH_ROOM];
 static char body_room[BENCH_BODY_ROOM];
 
-const bench_secrets *bench_default_secrets(void) { return &default_secrets; }
+const bench_secrets *viva_request_bench_default_secrets(void) { return &default_secrets; }
 
 static core_str_t part_at(const unsigned char *tail, uint64_t *offset, uint64_t len) {
     core_str_t part = {.ptr = (const char *)tail + *offset, .len = (size_t)len};
@@ -65,7 +65,7 @@ static char *room_of(uint32_t most, size_t *cap) {
     return body_room;
 }
 
-cred_rc bench_fill(core_str_t template_bytes, uint32_t most, const bench_secrets *secrets, core_str_t *out) {
+cred_rc viva_request_bench_fill(core_str_t template_bytes, uint32_t most, const bench_secrets *secrets, core_str_t *out) {
     cred_source source = {.lookup = lookup, .context = secrets};
     static cred_filled filled;
     core_buf_t buf;
@@ -83,13 +83,13 @@ cred_rc bench_fill(core_str_t template_bytes, uint32_t most, const bench_secrets
 }
 
 bool bench_fill_sent(bench_sent *sent) {
-    const bench_secrets *secrets = bench_default_secrets();
-    if (bench_fill(sent->parts.path, CRED_PATH_MAX, secrets, &sent->path) != CRED_OK) return false;
-    if (bench_fill(sent->parts.auth, CRED_AUTHORIZATION_MAX, secrets, &sent->auth) != CRED_OK) return false;
-    return bench_fill(sent->parts.body, CRED_BODY_MAX, secrets, &sent->body) == CRED_OK;
+    const bench_secrets *secrets = viva_request_bench_default_secrets();
+    if (viva_request_bench_fill(sent->parts.path, CRED_PATH_MAX, secrets, &sent->path) != CRED_OK) return false;
+    if (viva_request_bench_fill(sent->parts.auth, CRED_AUTHORIZATION_MAX, secrets, &sent->auth) != CRED_OK) return false;
+    return viva_request_bench_fill(sent->parts.body, CRED_BODY_MAX, secrets, &sent->body) == CRED_OK;
 }
 
-bool bench_is(core_str_t text, const char *want) {
+bool viva_request_bench_is(core_str_t text, const char *want) {
     return text.len == strlen(want) && (text.len == 0 || memcmp(text.ptr, want, text.len) == 0);
 }
 
@@ -104,7 +104,7 @@ bool bench_holds(const void *bytes, size_t count, const char *needle) {
 }
 
 bool bench_sent_is(const bench_sent *sent, const bench_expected *expected) {
-    if (!bench_is(sent->parts.method, expected->method) || !bench_is(sent->parts.host, expected->host)) return false;
-    if (!bench_is(sent->path, expected->path) || !bench_is(sent->parts.type, expected->type)) return false;
-    return bench_is(sent->auth, expected->auth) && bench_is(sent->body, expected->body);
+    if (!viva_request_bench_is(sent->parts.method, expected->method) || !viva_request_bench_is(sent->parts.host, expected->host)) return false;
+    if (!viva_request_bench_is(sent->path, expected->path) || !viva_request_bench_is(sent->parts.type, expected->type)) return false;
+    return viva_request_bench_is(sent->auth, expected->auth) && viva_request_bench_is(sent->body, expected->body);
 }

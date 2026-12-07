@@ -19,7 +19,7 @@ enum {
     GARBAGE_BYTES = 777
 };
 
-typedef struct {
+typedef struct kit_tear_seen {
     uint64_t synced;
     uint64_t size;
 } kit_tear_seen;

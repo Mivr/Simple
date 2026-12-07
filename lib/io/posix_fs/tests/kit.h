@@ -33,7 +33,7 @@
 #define KF_TRACE 16u /* calls whose name arguments are recorded */
 #define KF_ARG 72u   /* room for a name argument: a temp name is at most 69 bytes */
 
-typedef struct {
+typedef struct kf_ino_t {
     bool used;
     int nlink;
     int refs;
@@ -43,13 +43,13 @@ typedef struct {
     bool synced; /* data and mode fsynced since the last change */
 } kf_ino_t;
 
-typedef struct {
+typedef struct kf_dent_t {
     bool used;
     char name[96];
     int ino;
 } kf_dent_t;
 
-typedef struct {
+typedef struct kf_fd_t {
     bool used;
     int ino;
     posix_fs_open_kind_t kind;
@@ -120,7 +120,7 @@ void kf_trace(const kf_t *f, char *out, size_t cap);
 void kf_log_reset(kf_t *f);          /* clears the log and the call counter (not the scripted faults) */
 
 /* ---- rig ---- */
-typedef struct {
+typedef struct kit_rig_t {
     kf_t kf;
     posix_fs_t fs;
     ports_kfs_t port;

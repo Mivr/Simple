@@ -59,7 +59,7 @@ static void parts(uint16_t type, uint8_t field, uint32_t number, const char *wor
     }
 }
 
-typedef struct {
+typedef struct request_words {
     const char *title;
     const char *body;
 } request_words;

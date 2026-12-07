@@ -6,12 +6,12 @@
 
 static void t_no_listed_kind_moves(ctest_t *test) {
     listing_text before = {mcp_before_wake, mcp_before_wake_len};
-    CHECK_EQ_STR(test, listing_kinds_moved(&mcp_catalog, before), "");
+    CHECK_EQ_STR(test, listing_kinds_moved(&demo_mcp_catalog, before), "");
 }
 
 static void t_every_listing_lock_is_produced_again(ctest_t *test) {
     listing_text lock = {mcp_lock, mcp_lock_len};
-    CHECK_EQ_STR(test, listing_lock_stale(&mcp_catalog, lock, MCP_CLOCK_WAKE), "");
+    CHECK_EQ_STR(test, listing_lock_stale(&demo_mcp_catalog, lock, MCP_CLOCK_WAKE), "");
 }
 
 CTEST_SUITE("mcp_wake",

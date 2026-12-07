@@ -10,12 +10,12 @@
 
 enum { VALUE_CAP = 4096 };
 
-typedef struct {
+typedef struct golden_value {
     char bytes[VALUE_CAP];
     size_t length;
 } golden_value;
 
-typedef struct {
+typedef struct golden_tally {
     uint16_t first;
     size_t tools;
     size_t fields;

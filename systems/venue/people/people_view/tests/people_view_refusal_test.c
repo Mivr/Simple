@@ -7,14 +7,14 @@
 #include "systems/venue/people/people_view/tests/people_view_bench.h"
 
 static bool refused(uint16_t tool, uint8_t reason, uint32_t person, const char *text) {
-    people_answered answered = view_bench_answered(tool, PEOPLE_OUTCOME_REFUSED, person);
+    people_answered answered = people_view_bench_answered(tool, PEOPLE_OUTCOME_REFUSED, person);
     view_bench_reply reply = {.is_error = true, .text = text};
     answered.reason = reason;
     if (reason > PEOPLE_REJECT_REMOVED) return view_bench_stored_reply_is(&answered, "", &reply);
     return view_bench_reply_is(&answered, "", &reply);
 }
 
-typedef struct {
+typedef struct taken_case {
     uint16_t tool;
     uint32_t person;
     uint32_t holder;
@@ -23,7 +23,7 @@ typedef struct {
 } taken_case;
 
 static bool taken(const taken_case *current) {
-    people_answered answered = view_bench_answered(current->tool, PEOPLE_OUTCOME_REFUSED, current->person);
+    people_answered answered = people_view_bench_answered(current->tool, PEOPLE_OUTCOME_REFUSED, current->person);
     view_bench_reply reply = {.is_error = true, .text = current->text};
     answered.reason = PEOPLE_REJECT_EMAIL_TAKEN;
     answered.holder = current->holder;
@@ -97,7 +97,7 @@ static void t_a_taken_email_of_the_longest_kind_is_named_whole(ctest_t *test) {
     char expected[256];
     memset(email, 'e', PEOPLE_EMAIL_MAX);
     email[PEOPLE_EMAIL_MAX] = 0;
-    CHECK(test, view_bench_open());
+    CHECK(test, people_view_bench_open());
     view_bench_person(1, "Ana Example", email, true);
     CHECK_EQ_I64(test, view_bench_publish(), EVTEST_OK);
     (void)snprintf(expected, sizeof expected, "Refused: the email %s already belongs to person 1.\nperson 1: Ana Example; email %s; active\n",

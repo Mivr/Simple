@@ -14,7 +14,7 @@
 
 enum { MODEL_TEXT_BYTES = 60000, MODEL_BUDGET = 24000, MODEL_RESERVE = 128, MODEL_NIGHTS_MAX = 62, MODEL_TXNS_SHOWN = 50 };
 
-typedef struct {
+typedef struct model_state {
     const money_bank_bank *bank;
     const money_sales_shared_sales *sales;
     const wallet_book *wallet;
@@ -22,26 +22,26 @@ typedef struct {
     uint32_t reserved;
 } model_state;
 
-bool model_valid_read(const bank_answered_card *answered);
+bool view_card_model_valid_read(const bank_answered_card *answered);
 core_str_t model_read(const model_state *state, const bank_answered_card *answered);
 
-void model_reset(void);
-void model_put(const char *literal);
+void view_card_model_reset(void);
+void view_card_model_put(const char *literal);
 void model_u64(uint64_t value);
 void model_two(uint64_t value);
-void model_put_bytes(const void *bytes, size_t length);
+void view_card_model_put_bytes(const void *bytes, size_t length);
 size_t model_length(void);
 void model_truncate(size_t length);
-const char *model_chars(void);
-void model_cents(int64_t cents);
-void model_eur(int64_t cents);
+const char *view_card_model_chars(void);
+void view_card_model_cents(int64_t cents);
+void view_card_model_eur(int64_t cents);
 void model_date(int64_t day);
 void model_time(int64_t utc);
 void model_weekday(int32_t night, bool full);
 void model_uuid(const uint8_t bytes[BANK_ID_BYTES]);
-int64_t model_add(int64_t first, int64_t second);
-int64_t model_subtract(int64_t first, int64_t second);
-int64_t model_negate(int64_t value);
+int64_t view_card_model_add(int64_t first, int64_t second);
+int64_t view_card_model_subtract(int64_t first, int64_t second);
+int64_t view_card_model_negate(int64_t value);
 size_t model_limit(size_t start);
 void model_count(uint64_t count, const char *one, const char *many);
 

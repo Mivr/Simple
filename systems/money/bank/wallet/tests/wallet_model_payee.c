@@ -47,9 +47,9 @@ static void put_one(const wallet_book *book, const bank_wallet_beneficiary *bene
 }
 
 void model_decide_beneficiary(const wallet_book *book, const bank_wallet_beneficiary *beneficiary, model_result *result) {
-    bool end = model_zero(beneficiary->account, BANK_ID_BYTES);
+    bool end = wallet_model_zero(beneficiary->account, BANK_ID_BYTES);
     uint8_t problem = model_beneficiary_problem(beneficiary, BANK_BENEFICIARY_ARCHIVED);
-    if (end) problem = model_zero(beneficiary->reserved, sizeof beneficiary->reserved) ? 0 : BANK_WALLET_REJECT_BAD_FIELD;
+    if (end) problem = wallet_model_zero(beneficiary->reserved, sizeof beneficiary->reserved) ? 0 : BANK_WALLET_REJECT_BAD_FIELD;
     if (problem != 0) {
         model_add_rejected(result, beneficiary->account, BANK_WALLET_COMMAND_PUT_BENEFICIARY, problem);
         return;

@@ -16,14 +16,14 @@ enum {
     OLD_FIXTURE_VERSION = 1
 };
 
-typedef struct {
+typedef struct fixture_old_note {
     uint64_t key;
     int32_t amount;
     uint32_t mark;
     int64_t when;
 } fixture_old_note;
 
-typedef struct {
+typedef struct fixture_map_state {
     bool held;
     bool figures;
     bool ignore_failures;

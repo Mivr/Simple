@@ -8,7 +8,7 @@
 #include "lib/base/core/str.h"
 #include "systems/money/bank/view_requests/view_requests.h"
 
-typedef struct {
+typedef struct rqm_state {
     const money_bank_bank *bank;
     const money_invoices_slice *invoices;
     const money_venue_venue *venue;
@@ -18,7 +18,7 @@ typedef struct {
     uint32_t reserved;
 } rqm_state;
 
-typedef struct {
+typedef struct rqm_reply {
     core_str_t text;
     bool is_error;
     uint8_t reserved[7];

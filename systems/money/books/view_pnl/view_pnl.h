@@ -41,7 +41,7 @@ enum {
     VIEW_PNL_CLASS_SLOTS = MONTHEND_CLASSES + 1
 };
 
-typedef struct {
+typedef struct view_pnl_scratch {
     uint32_t seen[VIEW_PNL_SEEN_CAP];
 } view_pnl_scratch;
 

@@ -22,13 +22,13 @@ enum {
     RNG_SEED = 17
 };
 
-typedef struct {
+typedef struct read_state {
     int count;
     bool overflow;
 } read_state;
 
-money_convert kit_money;
-kit_record kit_records[KIT_RECORDS];
+money_convert convert_money_kit_money;
+kit_record convert_money_kit_records[KIT_RECORDS];
 
 static convert kit_frame;
 static evreplay kit_replay;
@@ -46,7 +46,7 @@ static const ev_application *chosen_application = &money_test_app;
 static const char OLD_NAME[] = "old.log";
 static const char OUT_NAME[] = "events";
 
-void kit_use(const ev_application *application) {
+void convert_money_kit_use(const ev_application *application) {
     chosen_application = application;
 }
 
@@ -55,13 +55,13 @@ static core_str_t name_of(const char *text) {
     return name;
 }
 
-bool kit_reset(void) {
+bool convert_money_kit_reset(void) {
     bool ready = simfs_init(&old_fs, old_storage, sizeof old_storage, OLD_FILES, OLD_DATA_BYTES);
     ready = simfs_init(&new_fs, new_storage, sizeof new_storage, NEW_FILES, NEW_DATA_BYTES) && ready;
     simrng_seed(&rng, RNG_SEED);
-    money_convert_reset(&kit_money);
-    mappings[0] = money_convert_mapping(&kit_money);
-    memset(kit_records, 0, sizeof kit_records);
+    money_convert_reset(&convert_money_kit_money);
+    mappings[0] = money_convert_mapping(&convert_money_kit_money);
+    memset(convert_money_kit_records, 0, sizeof convert_money_kit_records);
     kit_log_reset();
     return ready;
 }
@@ -97,7 +97,7 @@ static convert_config config_of(void) {
     return config;
 }
 
-convert_rc kit_convert(convert_report *report) {
+convert_rc convert_money_kit_convert(convert_report *report) {
     convert_config config = config_of();
     ports_kfs_t files = simfs_port(&old_fs);
     uint64_t log_size = 0;
@@ -127,12 +127,12 @@ static bool visit_copy(void *context, const rawfile_record *record) {
         state->overflow = true;
         return true;
     }
-    copy_record(&kit_records[state->count], record);
+    copy_record(&convert_money_kit_records[state->count], record);
     state->count++;
     return true;
 }
 
-int kit_read(void) {
+int convert_money_kit_read(void) {
     rawfile_open_args args;
     rawfile_opened opened;
     rawfile file;
@@ -152,27 +152,27 @@ int kit_read(void) {
     return state.count;
 }
 
-int kit_find(uint16_t kind, int from) {
+int convert_money_kit_find(uint16_t kind, int from) {
     for (int index = from < 0 ? 0 : from; index < KIT_RECORDS; index++) {
-        const kit_record *record = &kit_records[index];
+        const kit_record *record = &convert_money_kit_records[index];
         if (record->type == RAWFILE_EVENT && record->system == KIT_MONEY + 1u && record->head.kind == kind) return index;
     }
     return -1;
 }
 
-int kit_count(uint16_t kind) {
+int convert_money_kit_count(uint16_t kind) {
     int count = 0;
-    for (int index = kit_find(kind, 0); index >= 0; index = kit_find(kind, index + 1)) count++;
+    for (int index = convert_money_kit_find(kind, 0); index >= 0; index = convert_money_kit_find(kind, index + 1)) count++;
     return count;
 }
 
-const unsigned char *kit_payload(uint16_t kind, int nth) {
-    int index = kit_find(kind, 0);
-    for (int seen = 0; seen < nth && index >= 0; seen++) index = kit_find(kind, index + 1);
-    return index < 0 ? NULL : kit_records[index].copy;
+const unsigned char *convert_money_kit_payload(uint16_t kind, int nth) {
+    int index = convert_money_kit_find(kind, 0);
+    for (int seen = 0; seen < nth && index >= 0; seen++) index = convert_money_kit_find(kind, index + 1);
+    return index < 0 ? NULL : convert_money_kit_records[index].copy;
 }
 
-const void *kit_state(const char *selector) {
+const void *convert_money_kit_state(const char *selector) {
     evreplay_config config;
     evreplay_report report;
     rawfile_guard fresh = {false};
@@ -196,12 +196,12 @@ const void *kit_state(const char *selector) {
 
 static bool kit_converted(void) {
     convert_report report;
-    return kit_convert(&report) == CONVERT_OK;
+    return convert_money_kit_convert(&report) == CONVERT_OK;
 }
 
 int kit_one(uint16_t type, const void *payload, uint32_t bytes, uint16_t kind) {
-    if (!kit_reset()) return -1;
-    kit_log(type, 0, payload, bytes);
-    if (!kit_converted() || kit_read() <= 0) return -1;
-    return kit_find(kind, 0);
+    if (!convert_money_kit_reset()) return -1;
+    convert_money_kit_log(type, 0, payload, bytes);
+    if (!kit_converted() || convert_money_kit_read() <= 0) return -1;
+    return convert_money_kit_find(kind, 0);
 }

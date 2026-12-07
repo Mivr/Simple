@@ -14,7 +14,7 @@ simhost_log_entry_t *fx_log(void);
 uint64_t fx_now(void);
 bool fx_init(uint64_t seed, uint64_t start_ms, uint16_t cap, uint32_t log_cap);
 uint64_t fx_fnv(const simhost_log_entry_t *e, uint32_t n);
-typedef struct {
+typedef struct script_t {
     const uint64_t *rets;
     uint32_t n, calls;
     uint64_t seen[16];
@@ -141,7 +141,7 @@ static void t_mutex_owner_across_steps(ctest_t *t) {
     CHECK_EQ_U64(t, os.ops->mutex_unlock(os.ctx, &g_mu), OK);
 }
 
-typedef struct { uint32_t ran; uint64_t now; uint16_t cur; ports_thread_t *self; ports_os_err_t self_join; } tb_t;
+typedef struct tb_t { uint32_t ran; uint64_t now; uint16_t cur; ports_thread_t *self; ports_os_err_t self_join; } tb_t;
 
 static void body(void *arg) {
     tb_t *b = arg;

@@ -9,7 +9,7 @@ enum { FAULT_TURN = 3, SERVE_TURNS = 40 };
 
 typedef void (*setup_fn)(void);
 
-typedef struct {
+typedef struct exit_case {
     const char *name;
     setup_fn setup;
     int code;

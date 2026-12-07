@@ -13,7 +13,7 @@
 
 enum { FMODEL_CAP = 70000, FMODEL_BUDGET = 24000 };
 
-typedef struct {
+typedef struct fmodel_world {
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
     const money_bank_bank *bank;
@@ -23,12 +23,12 @@ typedef struct {
     uint32_t reserved;
 } fmodel_world;
 
-typedef struct {
+typedef struct fmodel_text {
     char bytes[FMODEL_CAP];
     size_t len;
 } fmodel_text;
 
-typedef struct {
+typedef struct fmodel_call {
     const fmodel_world *world;
     const invoices_answered_files *answered;
     const unsigned char *tail;

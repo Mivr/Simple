@@ -32,7 +32,7 @@ typedef enum {
     PEOPLE_NEW_DUMP
 } people_new_rc;
 
-typedef struct {
+typedef struct people_new_work {
     parity_new_runner runner;
     simfs_t files;
     simfs_t old_files;

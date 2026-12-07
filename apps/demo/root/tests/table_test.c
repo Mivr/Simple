@@ -9,7 +9,7 @@
 
 enum { ROWS = 14, STATE_ROWS = 5, SETUP = 6 };
 
-typedef struct {
+typedef struct table_row {
     const char *action;
     const char *arguments;
     const char *text;

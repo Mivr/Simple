@@ -11,13 +11,13 @@ enum { WALL_START = 1790000000, CASE_SECONDS = 10, TRACE_TICKS = 32 };
 
 static const int64_t MICROS = 1000000;
 
-typedef struct {
+typedef struct tick_trace {
     uint32_t count;
     int64_t stamps[TRACE_TICKS];
     clock_tick ticks[TRACE_TICKS];
 } tick_trace;
 
-typedef struct {
+typedef struct cadence_seen {
     const drvclock *clock_driver;
     tick_trace traces[DRVCLOCK_BINDINGS];
 } cadence_seen;

@@ -6,7 +6,7 @@ enum { ANY_KIND = 0, CLIENT_FIRST = 400, CLIENT_LAST = 499, CODE_DIGITS_MAX = 10
 
 static const int64_t code_max = 999999999;
 
-typedef struct {
+typedef struct error_row {
     const char *pattern;
     uint8_t kind;
     uint8_t verdict;

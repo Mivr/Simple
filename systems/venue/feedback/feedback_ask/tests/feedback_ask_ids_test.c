@@ -46,7 +46,7 @@ static void t_a_stored_count_past_the_list_reads_only_the_list(ctest_t *test) {
     memset(&book, 0, sizeof book);
     book.n_requests = UINT32_MAX;
     CHECK(test, ask_bench_reset());
-    CHECK(test, evtest_kit_preset(ask_bench_kit(), "feedback.book", &book, sizeof book) == EVTEST_OK);
+    CHECK(test, evtest_kit_preset(feedback_ask_bench_kit(), "feedback.book", &book, sizeof book) == EVTEST_OK);
     CHECK(test, ask_bench_read_is(FEEDBACK_TOOL_GET_REQUEST, "{\"id\":1024}", &shown));
     CHECK(test, ask_bench_refused(FEEDBACK_TOOL_GET_REQUEST, "{\"id\":1025}", "id: there is no request R-1025\n"));
     CHECK(test, ask_bench_refused(FEEDBACK_TOOL_LIST_REQUESTS, "{\"offset\":1024}",

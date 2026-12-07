@@ -16,13 +16,13 @@ int32_t bench_month(const char *text) {
     return month_first;
 }
 
-int32_t bench_day(const char *text) {
+int32_t fiscal_bench_day(const char *text) {
     int32_t day = 0;
     if (!eutime_day_from_text(core_str_from_cstr(text), &day)) return 0;
     return day;
 }
 
-void bench_text(char *field, size_t capacity, uint8_t *length, const char *text) {
+void fiscal_bench_text(char *field, size_t capacity, uint8_t *length, const char *text) {
     size_t size = strlen(text);
     if (size > capacity) size = capacity;
     memset(field, 0, capacity);
@@ -38,9 +38,9 @@ books_fiscal_device_set bench_device(const bench_spec *spec) {
     device.pos_register = spec->mirror == BOOKS_MIRROR_POS ? BENCH_POS_REGISTER : 0;
     device.vendor = spec->mirror == BOOKS_MIRROR_POS ? BOOKS_VENDOR_DAISY : BOOKS_VENDOR_DATECS;
     device.from_day = spec->from_day;
-    bench_text(device.label, sizeof device.label, &device.label_len, spec->label);
-    bench_text(device.serial, sizeof device.serial, &device.serial_len, spec->serial);
-    bench_text(device.memory, sizeof device.memory, &device.memory_len, memory_text);
+    fiscal_bench_text(device.label, sizeof device.label, &device.label_len, spec->label);
+    fiscal_bench_text(device.serial, sizeof device.serial, &device.serial_len, spec->serial);
+    fiscal_bench_text(device.memory, sizeof device.memory, &device.memory_len, memory_text);
     return device;
 }
 
@@ -92,11 +92,11 @@ fiscal_key bench_key(uint8_t device, uint8_t kind, int32_t month_day, uint8_t so
     return key;
 }
 
-const books_fiscal_report_set *bench_report(const fiscal_key *key) {
-    return fiscal_report(bench_book(), key);
+const books_fiscal_report_set *fiscal_bench_report(const fiscal_key *key) {
+    return fiscal_report(fiscal_bench_book(), key);
 }
 
-call_request bench_call(void) {
+call_request fiscal_bench_call(void) {
     call_request call = {.ticket = {.conn = 7, .person = BENCH_PERSON, .tool = BENCH_TOOL,
                                     .caller = CALL_CALLER_PERSON},
                          .starts = 1, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}};
@@ -106,7 +106,7 @@ call_request bench_call(void) {
 books_monthend_set_device bench_set_request(const books_fiscal_device_set *device) {
     books_monthend_set_device request;
     memset(&request, 0, sizeof request);
-    request.call = bench_call();
+    request.call = fiscal_bench_call();
     request.device = device->device;
     request.register_kind = device->register_kind;
     request.pos_register = device->pos_register;
@@ -128,7 +128,7 @@ books_monthend_set_device bench_set_request(const books_fiscal_device_set *devic
 books_monthend_submit_fiscal_report bench_submit_request(const books_fiscal_report_set *report) {
     books_monthend_submit_fiscal_report request;
     memset(&request, 0, sizeof request);
-    request.call = bench_call();
+    request.call = fiscal_bench_call();
     request.device = report->device;
     request.kind = report->kind;
     request.currency = report->currency;
@@ -147,12 +147,12 @@ books_monthend_submit_fiscal_report bench_submit_request(const books_fiscal_repo
 }
 
 static uint8_t outcome_after(evtest_rc sent, uint16_t fact) {
-    books_answered answered = bench_answered();
-    uint32_t outputs = bench_outputs();
+    books_answered answered = fiscal_bench_answered();
+    uint32_t outputs = fiscal_bench_outputs();
     if (sent != EVTEST_OK) return BENCH_STEP_FAILED;
     if (answered.outcome == BOOKS_OUTCOME_UNCHANGED && outputs == 1) return BENCH_NOTHING;
-    if (answered.outcome == BOOKS_OUTCOME_DONE && outputs == 2 && bench_kind(0) == fact) return BENCH_ACCEPTED;
-    if (answered.outcome == BOOKS_OUTCOME_REFUSED && outputs == 2 && bench_rejected().reason == answered.reason) {
+    if (answered.outcome == BOOKS_OUTCOME_DONE && outputs == 2 && fiscal_bench_kind(0) == fact) return BENCH_ACCEPTED;
+    if (answered.outcome == BOOKS_OUTCOME_REFUSED && outputs == 2 && fiscal_bench_rejected().reason == answered.reason) {
         return answered.reason;
     }
     return BENCH_ODD;
@@ -160,13 +160,13 @@ static uint8_t outcome_after(evtest_rc sent, uint16_t fact) {
 
 uint8_t bench_device_outcome(const books_fiscal_device_set *device) {
     books_monthend_set_device request = bench_set_request(device);
-    evtest_rc sent = bench_send(BOOKS_MONTHEND_SET_DEVICE, &request, sizeof request);
+    evtest_rc sent = fiscal_bench_send(BOOKS_MONTHEND_SET_DEVICE, &request, sizeof request);
     return outcome_after(sent, BOOKS_FISCAL_DEVICE_SET);
 }
 
 uint8_t bench_report_outcome(const books_fiscal_report_set *report) {
     books_monthend_submit_fiscal_report request = bench_submit_request(report);
-    evtest_rc sent = bench_send(BOOKS_MONTHEND_SUBMIT_FISCAL_REPORT, &request, sizeof request);
+    evtest_rc sent = fiscal_bench_send(BOOKS_MONTHEND_SUBMIT_FISCAL_REPORT, &request, sizeof request);
     return outcome_after(sent, BOOKS_FISCAL_REPORT_SET);
 }
 
@@ -183,19 +183,19 @@ bool bench_close_month(int32_t month_first) {
     memset(&closed, 0, sizeof closed);
     closed.month_day = month_first;
     closed.person = BENCH_PERSON;
-    return bench_fold(BOOKS_MONTHEND_CLOSED, &closed, sizeof closed);
+    return fiscal_bench_fold(BOOKS_MONTHEND_CLOSED, &closed, sizeof closed);
 }
 
-bool bench_reopen_month(int32_t month_first) {
+bool fiscal_bench_reopen_month(int32_t month_first) {
     books_monthend_reopened reopened;
     memset(&reopened, 0, sizeof reopened);
     reopened.month_day = month_first;
     reopened.person = BENCH_PERSON;
     memcpy(reopened.note, reopen_note, sizeof reopen_note - 1u);
-    return bench_fold(BOOKS_MONTHEND_REOPENED, &reopened, sizeof reopened);
+    return fiscal_bench_fold(BOOKS_MONTHEND_REOPENED, &reopened, sizeof reopened);
 }
 
-money_sales_shared_sales *bench_sales(void) {
+money_sales_shared_sales *fiscal_bench_sales(void) {
     return &sales_state.sales;
 }
 
@@ -203,7 +203,7 @@ void bench_sales_reset(void) {
     memset(&sales_state, 0, sizeof sales_state);
 }
 
-money_sales_receipt bench_sale(uint32_t receipt, int32_t night, uint8_t reg, int32_t card_cents) {
+money_sales_receipt fiscal_bench_sale(uint32_t receipt, int32_t night, uint8_t reg, int32_t card_cents) {
     money_sales_receipt sale;
     memset(&sale, 0, sizeof sale);
     sale.receipt = receipt;
@@ -216,7 +216,7 @@ money_sales_receipt bench_sale(uint32_t receipt, int32_t night, uint8_t reg, int
     return sale;
 }
 
-void bench_sale_at(money_sales_receipt *sale, int64_t after_start_s) {
+void fiscal_bench_sale_at(money_sales_receipt *sale, int64_t after_start_s) {
     sale->complete_utc = eutime_night_start_utc(sale->night, FISCAL_UTC_OFFSET_S) + after_start_s;
 }
 

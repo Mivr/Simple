@@ -5,7 +5,7 @@
 
 static const char only_read[] = ": give reading fields only with outcome read.";
 
-uint32_t model_used(uint32_t count, uint32_t cap) {
+uint32_t invoices_ask_model_used(uint32_t count, uint32_t cap) {
     return count < cap ? count : cap;
 }
 
@@ -28,10 +28,10 @@ static bool good(const model_pick *pick) {
 static void check_exists(model_run *run, const model_slot *slot, const model_pick *pick) {
     uint32_t number = (uint32_t)pick->number;
     if (!run->call->bound) return;
-    if (slot->role == MODEL_ROLE_INVOICE && number > model_used(run->state->invoices->n_records, MONEY_INVOICES_CAP)) {
+    if (slot->role == MODEL_ROLE_INVOICE && number > invoices_ask_model_used(run->state->invoices->n_records, MONEY_INVOICES_CAP)) {
         fail_number(run, "invoice_id: no invoice ", pick->number, ".");
     }
-    if (slot->role == MODEL_ROLE_ENTRY && number > model_used(run->state->ledger->n_entries, LEDGER_SHARED_ENTRIES_CAP)) {
+    if (slot->role == MODEL_ROLE_ENTRY && number > invoices_ask_model_used(run->state->ledger->n_entries, LEDGER_SHARED_ENTRIES_CAP)) {
         fail_number(run, "cash_entry_id: no entry ", pick->number, " in the cash ledger.");
     }
 }
@@ -122,14 +122,14 @@ static void cross_rules(model_run *run, uint8_t index) {
     rules[run->call->tool](run, index);
 }
 
-void model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
+void invoices_ask_model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
     memset(want, 0, sizeof *want);
     want->kind = kind;
     memcpy(want->payload, fixed, fixed_bytes);
     want->bytes = fixed_bytes;
 }
 
-void model_append(model_expect *want, const char *text, size_t length) {
+void invoices_ask_model_append(model_expect *want, const char *text, size_t length) {
     if (text == NULL || length == 0u || want->bytes + length > sizeof want->payload) return;
     memcpy(want->payload + want->bytes, text, length);
     want->bytes += (uint32_t)length;
@@ -138,12 +138,12 @@ void model_append(model_expect *want, const char *text, size_t length) {
 static void closing(const model_run *run, uint8_t outcome, const char *text, model_expect *want) {
     invoices_answered_files filed = {.call = *run->prefix, .outcome = outcome, .text_bytes = (uint16_t)strlen(text)};
     invoices_answered_list listed = {.call = *run->prefix, .outcome = outcome, .text_bytes = (uint16_t)strlen(text)};
-    if (run->call->tool >= MODEL_TOOL_LIST) model_put(want, INVOICES_ANSWERED_LIST, &listed, sizeof listed);
-    else model_put(want, INVOICES_ANSWERED_FILES, &filed, sizeof filed);
-    model_append(want, text, strlen(text));
+    if (run->call->tool >= MODEL_TOOL_LIST) invoices_ask_model_put(want, INVOICES_ANSWERED_LIST, &listed, sizeof listed);
+    else invoices_ask_model_put(want, INVOICES_ANSWERED_FILES, &filed, sizeof filed);
+    invoices_ask_model_append(want, text, strlen(text));
 }
 
-void model_expect_of(const model_call *call, const call_request *prefix, const model_state *state, model_expect *want) {
+void invoices_ask_model_expect_of(const model_call *call, const call_request *prefix, const model_state *state, model_expect *want) {
     static model_run run;
     memset(&run, 0, sizeof run);
     run.call = call;
@@ -157,5 +157,5 @@ void model_expect_of(const model_call *call, const call_request *prefix, const m
     }
     if (run.failed) closing(&run, INVOICES_OUTCOME_BAD_ARGUMENTS, run.text, want);
     else if (!call->bound) closing(&run, INVOICES_OUTCOME_BROKEN, "the invoice list is not available.", want);
-    else model_answer(&run, want);
+    else invoices_ask_model_answer(&run, want);
 }

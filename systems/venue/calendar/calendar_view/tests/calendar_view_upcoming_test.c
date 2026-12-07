@@ -19,7 +19,7 @@ static bool add_many(unsigned count) {
         if (entry == NULL) return false;
         memcpy(entry->slug, "filler", 6);
     }
-    return vb_publish() == EVTEST_OK;
+    return calendar_view_vb_publish() == EVTEST_OK;
 }
 
 static bool count_is(uint8_t limit, uint8_t brand, const char *count) {
@@ -33,7 +33,7 @@ static bool shows_json(uint8_t limit, uint8_t brand, const char *json) {
 }
 
 static bool in_order(const char *const *parts, size_t count) {
-    const char *cursor = vb_text();
+    const char *cursor = calendar_view_vb_text();
     for (size_t index = 0; index < count; index++) {
         const char *found = strstr(cursor, parts[index]);
         if (found == NULL) return false;
@@ -44,7 +44,7 @@ static bool in_order(const char *const *parts, size_t count) {
 
 static void t_empty_calendar_gives_zero_events(ctest_t *test) {
     CHECK(test, setup());
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     vb_set_now(1796500800);
     CHECK(test, shows_json(20, 0, "{\"now_utc\":\"2026-12-05T20:00:00Z\",\"count\":0,\"events\":[]}"));
 }
@@ -59,7 +59,7 @@ static void t_default_limit_is_twenty(ctest_t *test) {
 static void t_limit_one_returns_the_first_event(ctest_t *test) {
     CHECK(test, setup());
     CHECK(test, vb_published(1, 2000, 3000, "Later") && vb_published(2, 1000, 3000, "Earlier"));
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, count_is(1, 0, "\"count\":1,\"events\":[{\"name\":\"Earlier\","));
     CHECK(test, !vb_has("Later"));
 }
@@ -84,7 +84,7 @@ static void t_events_come_in_cal_upcoming_order(ctest_t *test) {
     CHECK(test, vb_published(0x0104, 100, 900, "A"));
     vb_event(7, 50, 900, "First")->core.brand = 2;
     vb_event(8, 400, 900, "Last")->core.brand = 2;
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, count_is(20, 0, "\"count\":5,"));
     CHECK(test, in_order(names, sizeof names / sizeof names[0]));
 }
@@ -93,7 +93,7 @@ static void t_past_event_is_excluded_and_one_ending_now_is_included(ctest_t *tes
     CHECK(test, setup());
     CHECK(test, vb_published(1, 100, 499, "Over") && vb_published(2, 100, 500, "Ends now"));
     CHECK(test, vb_published(3, 600, 700, "Ahead"));
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     vb_set_now(500);
     CHECK(test, count_is(20, 0, "\"count\":2,\"events\":[{\"name\":\"Ends now\","));
     CHECK(test, vb_has(",{\"name\":\"Ahead\",") && !vb_has("Over"));
@@ -103,7 +103,7 @@ static void t_only_published_events_are_listed(ctest_t *test) {
     CHECK(test, setup());
     vb_event(1, 100, 900, "Draft")->core.status = 0;
     CHECK(test, vb_published(2, 100, 900, "Public"));
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, count_is(20, 0, "\"count\":1,"));
     CHECK(test, vb_has("Public") && !vb_has("Draft"));
 }
@@ -112,7 +112,7 @@ static void t_brand_filter_ignores_letter_case(ctest_t *test) {
     CHECK(test, setup());
     CHECK(test, vb_published(1, 100, 900, "Party one"));
     vb_event(2, 200, 900, "Quiet one")->core.brand = 2;
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, count_is(20, 1, "\"count\":1,\"events\":[{\"name\":\"Party one\","));
     CHECK(test, count_is(20, 2, "\"count\":1,\"events\":[{\"name\":\"Quiet one\","));
 }
@@ -121,7 +121,7 @@ static void t_brand_filter_matches_a_co_organizer(ctest_t *test) {
     CHECK(test, setup());
     vb_event(1, 100, 900, "Shared night")->core.extra_brands = 2;
     CHECK(test, vb_published(2, 200, 900, "Party only"));
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, count_is(20, 2, "\"count\":1,\"events\":[{\"name\":\"Shared night\","));
     CHECK(test, vb_has("\"brand\":\"Party Hall\""));
 }
@@ -130,7 +130,7 @@ static void t_brand_filter_and_limit_work_together(ctest_t *test) {
     CHECK(test, setup());
     CHECK(test, add_many(10));
     vb_event(100, 10, 5000, "Quiet one")->core.brand = 2;
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, count_is(4, 1, "\"count\":4,"));
     CHECK(test, !vb_has("Quiet one"));
 }
@@ -143,7 +143,7 @@ static void t_every_field_of_an_event_is_reported(ctest_t *test) {
     entry->core.kind = 2;
     entry->core.flags = 1;
     memcpy(entry->slug, "spring", 6);
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     vb_set_now(VB_NOON_DEC_4);
     CHECK(test, shows_json(20, 0,
                            "{\"now_utc\":\"2026-12-04T10:00:00Z\",\"count\":1,\"events\":[{\"name\":\"Spring social\","
@@ -158,17 +158,17 @@ static void t_kind_values_are_none_party_social_education(ctest_t *test) {
     CHECK(test, setup());
     for (unsigned kind = 0; kind < 4; kind++) vb_event(kind + 1, 100 + (int64_t)kind, 900, "Kind check")->core.kind = (uint8_t)kind;
     vb_event(5, 104, 900, "Kind check")->core.kind = 200;
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, count_is(20, 0, "\"count\":5,"));
     CHECK(test, in_order(words, 4));
-    CHECK(test, strstr(strstr(vb_text(), words[3]) + 1, "\"kind\":\"none\"") != NULL);
+    CHECK(test, strstr(strstr(calendar_view_vb_text(), words[3]) + 1, "\"kind\":\"none\"") != NULL);
 }
 
 static void t_sold_out_is_a_boolean_in_both_states(ctest_t *test) {
     CHECK(test, setup());
     vb_event(1, 100, 900, "Full")->core.flags = 1;
     CHECK(test, vb_published(2, 200, 900, "Open"));
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, count_is(20, 0, "\"name\":\"Full\""));
     CHECK(test, vb_has("\"kind\":\"party\",\"sold_out\":true}"));
     CHECK(test, vb_has("\"kind\":\"party\",\"sold_out\":false}"));
@@ -180,7 +180,7 @@ static void t_url_is_omitted_without_slug_or_without_url_base(ctest_t *test) {
     CHECK(test, vb_published(2, 200, 900, "B"));
     memcpy(vb_event(3, 300, 900, "C")->slug, "slug-c", 6);
     vb_staged()->events[2].core.brand = 2;
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, count_is(20, 0, "\"name\":\"A\",\"start_utc\":\"1970-01-01T00:01:40Z\""));
     CHECK(test, vb_has("\"sold_out\":false,\"url\":\"https://events.example/e/slug-a\"}"));
     CHECK(test, vb_has("\"name\":\"B\",\"start_utc\":\"1970-01-01T00:03:20Z\",\"end_utc\":\"1970-01-01T00:15:00Z\","
@@ -192,7 +192,7 @@ static void t_event_of_an_unset_brand_has_an_empty_brand_and_no_url(ctest_t *tes
     CHECK(test, setup());
     memcpy(vb_event(1, 100, 900, "Orphan")->slug, "slug", 4);
     vb_staged()->events[0].core.brand = 5;
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, count_is(20, 0, "\"brand\":\"\",\"kind\":\"party\",\"sold_out\":false}]}"));
     CHECK(test, !vb_has("url"));
 }
@@ -208,7 +208,7 @@ static void t_a_full_url_base_and_slug_fit(ctest_t *test) {
     entry = vb_event(1, 100, 900, "Wide");
     entry->core.brand = 3;
     memset(entry->slug, 's', sizeof entry->slug);
-    CHECK(test, vb_publish() == EVTEST_OK);
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     memset(want + 7, 'b', 40);
     memset(want + 47, 's', 56);
     memcpy(want + 103, "\"}]}", 5);

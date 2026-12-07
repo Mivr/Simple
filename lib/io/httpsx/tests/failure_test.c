@@ -9,7 +9,7 @@ static const char k_ok[] = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}";
 
 static bool ready(kit_conn_t how, kit_identity_t id)
 {
-    kit_reset();
+    httpsx_kit_reset();
     kit_dns_cstr(k_host, 1u);
     kit_addr(1u, how, id);
     kit_answer_cstr(k_ok, KIT_END_HANG);
@@ -120,7 +120,7 @@ static void t_vendored_bundle_is_the_default_and_fits_the_arena(ctest_t *t)
     httpsx_response_t rs;
     httpsx_config_t c;
     CHECK(t, ready(KIT_ACCEPT, KIT_ID_VALID));
-    c = kit_config();
+    c = httpsx_kit_config();
     c.ca_pem.ptr = NULL;
     c.ca_pem.len = 0;
     CHECK(t, httpsx_init(kit_x(), &c));
@@ -142,7 +142,7 @@ static void t_every_address_is_tried_before_unreachable(ctest_t *t)
     static const uint8_t addrs[] = {2u, 3u, 4u};
     httpsx_response_t rs;
     CHECK(t, ready(KIT_REFUSE, KIT_ID_VALID));
-    kit_reset();
+    httpsx_kit_reset();
     kit_dns(core_str_from_cstr("api.test.invalid"), addrs, 3u);
     kit_addr(2u, KIT_REFUSE, KIT_ID_VALID);
     kit_addr(3u, KIT_REFUSE, KIT_ID_VALID);

@@ -21,12 +21,12 @@ enum {
     VB_CONN = 0x11223344
 };
 
-typedef struct {
+typedef struct view_bench_reply {
     bool is_error;
     const char *text;
 } view_bench_reply;
 
-typedef struct {
+typedef struct view_bench_raise {
     uint16_t kind;
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
     int32_t night;
@@ -35,7 +35,7 @@ typedef struct {
     const char *title;
 } view_bench_raise;
 
-typedef struct {
+typedef struct view_bench_run {
     unsigned char bytes[VB_DIRECT_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -48,9 +48,9 @@ typedef struct {
 bool view_bench_open(void);
 void view_bench_adopt(const alerts_list *list, const front_people_people *people);
 alerts_list *view_bench_list_mut(void);
-const alerts_list *view_bench_list(void);
+const alerts_list *notify_view_bench_list(void);
 front_people_people *view_bench_people_mut(void);
-bool view_bench_person(uint32_t number, const char *name);
+bool notify_view_bench_person(uint32_t number, const char *name);
 
 int32_t view_bench_day(const char *date);
 int64_t view_bench_local(const char *date, int32_t hour, int32_t minute);
@@ -70,13 +70,13 @@ notify_answered view_bench_refusal(uint8_t reason, uint32_t notification);
 
 bool view_bench_run_is(const notify_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_run *run);
 bool view_bench_run_text(const view_bench_run *run, core_str_t *text, bool *is_error);
-bool view_bench_shows(const notify_answered *answered, core_str_t *text, bool *is_error);
-bool view_bench_says(const notify_answered *answered, const char *tail, const view_bench_reply *reply);
+bool notify_view_bench_shows(const notify_answered *answered, core_str_t *text, bool *is_error);
+bool notify_view_bench_says(const notify_answered *answered, const char *tail, const view_bench_reply *reply);
 const char *view_bench_ok(const notify_answered *answered);
 const char *view_bench_error(const notify_answered *answered);
 size_t view_bench_text_len(void);
 const char *view_bench_line(const char *text, size_t line);
 size_t view_bench_lines(const char *text);
-const char *view_bench_repeat(const char *unit, size_t times);
+const char *notify_view_bench_repeat(const char *unit, size_t times);
 
 #endif

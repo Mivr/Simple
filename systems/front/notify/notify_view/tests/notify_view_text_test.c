@@ -14,7 +14,7 @@ static bool contains(const char *text, const char *needle, size_t length) {
 
 static bool seeded(void) {
     view_bench_raise raise = view_bench_numbered(NOTIFY_KIND_INVOICE_UNPAID, 31, view_bench_local("2026-12-03", 9, 15), "aXz");
-    return view_bench_open() && view_bench_person(VB_ANA, "aXz") && view_bench_raise_one(&raise) == 1 &&
+    return view_bench_open() && notify_view_bench_person(VB_ANA, "aXz") && view_bench_raise_one(&raise) == 1 &&
            view_bench_close(1, VB_ANA, view_bench_local("2026-12-04", 9, 15), "aXz");
 }
 
@@ -63,14 +63,14 @@ static void t_an_argument_error_is_shown_as_given_with_one_line_end(ctest_t *tes
     view_bench_reply empty = {.is_error = true, .text = "\n"};
     CHECK(test, seeded());
     bad.text_bytes = 26;
-    CHECK(test, view_bench_says(&bad, "notification_id: required.", &plain));
+    CHECK(test, notify_view_bench_says(&bad, "notification_id: required.", &plain));
     bad.text_bytes = 27;
-    CHECK(test, view_bench_says(&bad, "notification_id: required.\n", &plain));
+    CHECK(test, notify_view_bench_says(&bad, "notification_id: required.\n", &plain));
     bad.call.ticket.tool = NOTIFY_VIEW_TOOL_LIST_NOTIFICATIONS;
     bad.text_bytes = 43;
-    CHECK(test, view_bench_says(&bad, "offset: give a whole number from 0 to 2048.", &ended));
+    CHECK(test, notify_view_bench_says(&bad, "offset: give a whole number from 0 to 2048.", &ended));
     bad.text_bytes = 0;
-    CHECK(test, view_bench_says(&bad, "", &empty));
+    CHECK(test, notify_view_bench_says(&bad, "", &empty));
 }
 
 static void t_an_argument_error_with_every_byte_value_is_shown_as_given(ctest_t *test) {
@@ -95,9 +95,9 @@ static void t_a_refusal_with_the_internal_failure_text_shows_it_as_given(ctest_t
     view_bench_reply shown = {.is_error = true, .text = "the module failed\n"};
     CHECK(test, seeded());
     refusal.text_bytes = 17;
-    CHECK(test, view_bench_says(&refusal, "the module failed", &shown));
+    CHECK(test, notify_view_bench_says(&refusal, "the module failed", &shown));
     refusal.text_bytes = 18;
-    CHECK(test, view_bench_says(&refusal, "the module failed\n", &shown));
+    CHECK(test, notify_view_bench_says(&refusal, "the module failed\n", &shown));
 }
 
 CTEST_SUITE("notify_view_text",

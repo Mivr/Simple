@@ -3,7 +3,7 @@
 
 #include "systems/money/money/view_cash_books/src/view_cash_books_glue.h"
 
-typedef struct {
+typedef struct view_cash_books_tally {
     uint64_t matched;
     int64_t differences;
     uint32_t exact;

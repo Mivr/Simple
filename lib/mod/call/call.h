@@ -8,11 +8,11 @@
 
 enum { CALL_UNWRAP_COUNT = 16 };
 
-typedef struct {
+typedef struct call_starts {
     uint64_t value;
 } call_starts;
 
-typedef struct {
+typedef struct call_state {
     call_starts starts;
 } call_state;
 

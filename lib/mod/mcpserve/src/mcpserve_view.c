@@ -7,7 +7,7 @@
 
 enum { TOOL_KEY_SLOTS = 8, TOOL_KEY_ROWS = 256, FAMILY_KEY_SLOTS = 32, BITS = 8, TOOL_BYTES = ENDPOINTS_TOOLS_MAX / BITS };
 
-typedef struct {
+typedef struct view_build {
     const endpoints_state *table;
     mcpwrap_server *server;
     uint16_t tools;

@@ -23,7 +23,7 @@ enum {
     MODEL_ITEMS = 12
 };
 
-typedef struct {
+typedef struct model_line {
     int64_t cents;
     int64_t allocated;
     int32_t day;
@@ -38,7 +38,7 @@ typedef struct {
     uint8_t party;
 } model_line;
 
-typedef struct {
+typedef struct model_entry {
     int64_t allocated;
     int32_t night;
     int32_t amount;
@@ -49,7 +49,7 @@ typedef struct {
     uint8_t unbalanced;
 } model_entry;
 
-typedef struct {
+typedef struct model_invoice {
     int64_t allocated;
     int32_t gross;
     int32_t day;
@@ -60,7 +60,7 @@ typedef struct {
     uint8_t link;
 } model_invoice;
 
-typedef struct {
+typedef struct model_request {
     int64_t allocated;
     int64_t utc;
     int32_t amount;
@@ -70,13 +70,13 @@ typedef struct {
     uint8_t matched;
 } model_request;
 
-typedef struct {
+typedef struct model_drafted {
     int64_t cents;
     uint32_t ref;
     uint8_t kind;
 } model_drafted;
 
-typedef struct {
+typedef struct model_world {
     model_line lines[MODEL_LINES];
     model_entry entries[MODEL_ENTRIES];
     model_invoice invoices[MODEL_INVOICES];
@@ -91,7 +91,7 @@ typedef struct {
     bool draft_used;
 } model_world;
 
-typedef struct {
+typedef struct model_candidate {
     int32_t night;
     uint32_t refs[MODEL_KEPT];
     uint8_t rule;
@@ -103,21 +103,21 @@ typedef struct {
     uint8_t ref_count;
 } model_candidate;
 
-typedef struct {
+typedef struct model_item {
     model_candidate candidates[MODEL_KEPT];
     uint32_t item;
     uint32_t count;
     uint8_t source;
 } model_item;
 
-typedef struct {
+typedef struct model_range {
     int32_t from_day;
     int32_t to_day;
     uint8_t account;
     uint8_t source;
 } model_range;
 
-typedef struct {
+typedef struct model_plan {
     uint32_t refs[MODEL_MEMBERS];
     int64_t cents[MODEL_MEMBERS];
     uint8_t kinds[MODEL_MEMBERS];
@@ -132,8 +132,8 @@ extern const char *const model_numbers[MODEL_NUMBERS];
 int64_t model_open(const model_world *world, uint8_t kind, uint32_t ref);
 bool model_settled(const model_world *world, uint8_t kind, uint32_t ref);
 uint32_t model_items(const model_world *world, const model_range *range, uint32_t *out);
-bool model_find(const model_world *world, model_item *item);
-bool model_add(int64_t left, int64_t right, int64_t *sum);
+bool rules_model_find(const model_world *world, model_item *item);
+bool rules_model_add(int64_t left, int64_t right, int64_t *sum);
 size_t model_linked(const model_world *world, uint8_t link, uint32_t ref, uint32_t *out);
 bool model_invoice_open(const model_world *world, uint32_t invoice, int64_t *open);
 int64_t model_gross(const model_invoice *invoice);
@@ -142,7 +142,7 @@ bool model_document_rules(const model_world *world, model_item *item);
 bool model_cash_rules(const model_world *world, model_item *item);
 void model_keep(model_item *item, const model_candidate *found, uint32_t *seen);
 int32_t model_applied(const model_item *item);
-void model_plan_of(const model_world *world, const model_item *item, const model_candidate *chosen, model_plan *plan);
+void rules_model_plan_of(const model_world *world, const model_item *item, const model_candidate *chosen, model_plan *plan);
 void model_tally(const model_world *world, const model_range *range, uint32_t *items, uint32_t *certain);
 
 #endif

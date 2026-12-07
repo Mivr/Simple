@@ -85,34 +85,34 @@ static const ev_field probe_record_fields[] = {
     {.name = "value", .scalar = EV_I64, .offset = offsetof(probe_record, value), .count = 1},
 };
 
-const ev_entry counts_add_entry = {
+const ev_entry evcat_counts_add_entry = {
     .name = "counts.add", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(counts_add),
     .fields = counts_add_fields, .field_count = sizeof counts_add_fields / sizeof counts_add_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = 32};
 
-const ev_entry counts_added_entry = {
+const ev_entry evcat_counts_added_entry = {
     .name = "counts.added", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(counts_added),
     .fields = counts_added_fields, .field_count = sizeof counts_added_fields / sizeof counts_added_fields[0]};
 
-const ev_entry counts_refused_entry = {
+const ev_entry evcat_counts_refused_entry = {
     .name = "counts.refused", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(counts_refused),
     .fields = counts_refused_fields, .field_count = sizeof counts_refused_fields / sizeof counts_refused_fields[0]};
 
-const ev_entry roll_present_entry = {
+const ev_entry evcat_roll_present_entry = {
     .name = "roll.present", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(roll_present),
     .fields = roll_present_fields, .field_count = sizeof roll_present_fields / sizeof roll_present_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = 32};
 
-const ev_entry desk_ask_entry = {
+const ev_entry evcat_desk_ask_entry = {
     .name = "desk.ask", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(desk_ask),
     .fields = desk_ask_fields, .field_count = sizeof desk_ask_fields / sizeof desk_ask_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = 32};
 
-const ev_entry desk_waiting_entry = {
+const ev_entry evcat_desk_waiting_entry = {
     .name = "desk.waiting", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(desk_waiting),
     .fields = desk_waiting_fields, .field_count = sizeof desk_waiting_fields / sizeof desk_waiting_fields[0]};
 
-const ev_entry desk_answer_entry = {
+const ev_entry evcat_desk_answer_entry = {
     .name = "desk.answer", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(desk_answer),
     .fields = desk_answer_fields, .field_count = sizeof desk_answer_fields / sizeof desk_answer_fields[0]};
 
@@ -122,25 +122,25 @@ const ev_entry probe_nested_entry = {
     .tail = EV_TAIL_RECORDS, .tail_max_bytes = 64, .tail_record_bytes = sizeof(probe_record),
     .tail_fields = probe_record_fields, .tail_field_count = 1};
 
-static const ev_entry *const roll_entries[] = {&roll_present_entry};
+static const ev_entry *const roll_entries[] = {&evcat_roll_present_entry};
 
-const ev_catalog roll_library = {.name = "roll", .scope = EV_SCOPE_LIBRARY, .entries = roll_entries, .entry_count = 1};
+const ev_catalog evcat_roll_library = {.name = "roll", .scope = EV_SCOPE_LIBRARY, .entries = roll_entries, .entry_count = 1};
 
-static const ev_catalog *const listed_roll[] = {&roll_library};
+static const ev_catalog *const listed_roll[] = {&evcat_roll_library};
 
 static const ev_entry *const counts_entries[] = {
-    &counts_add_entry, &counts_added_entry, &counts_refused_entry, &roll_present_entry};
+    &evcat_counts_add_entry, &evcat_counts_added_entry, &evcat_counts_refused_entry, &evcat_roll_present_entry};
 
-const ev_catalog counts_catalog = {.name = "tally.counts", .scope = 1, .entries = counts_entries, .entry_count = 4,
+const ev_catalog evcat_counts_catalog = {.name = "tally.counts", .scope = 1, .entries = counts_entries, .entry_count = 4,
                                    .libraries = listed_roll, .library_count = 1};
 
 static const ev_entry *const desk_entries[] = {
-    &desk_ask_entry, &desk_waiting_entry, &desk_answer_entry, &roll_present_entry};
+    &evcat_desk_ask_entry, &evcat_desk_waiting_entry, &evcat_desk_answer_entry, &evcat_roll_present_entry};
 
-const ev_catalog desk_catalog = {.name = "kiosk.desk", .scope = 1, .entries = desk_entries, .entry_count = 4,
+const ev_catalog evcat_desk_catalog = {.name = "kiosk.desk", .scope = 1, .entries = desk_entries, .entry_count = 4,
                                  .libraries = listed_roll, .library_count = 1};
 
-static const ev_entry *const foreign_entries[] = {&counts_add_entry, &counts_added_entry, &counts_refused_entry};
+static const ev_entry *const foreign_entries[] = {&evcat_counts_add_entry, &evcat_counts_added_entry, &evcat_counts_refused_entry};
 
-const ev_catalog kiosk_foreign_catalog = {.name = "kiosk.foreign", .scope = EV_SCOPE_FOREIGN,
+const ev_catalog evcat_kiosk_foreign_catalog = {.name = "kiosk.foreign", .scope = EV_SCOPE_FOREIGN,
                                           .entries = foreign_entries, .entry_count = 3};

@@ -48,7 +48,7 @@ enum {
     VIEW_CASH_WRITE_REASON_TEXTS_FULL = 13
 };
 
-typedef struct {
+typedef struct view_cash_write_scratch {
     money_ledger_shared_view rows[VIEW_CASH_WRITE_PAGE_LINES];
     money_ledger_shared_count_view counts[VIEW_CASH_WRITE_COUNTS_COMPARED];
     uint8_t follows[VIEW_CASH_WRITE_COUNTS_COMPARED];

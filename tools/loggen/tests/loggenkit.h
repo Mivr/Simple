@@ -9,7 +9,7 @@
 
 enum { LOGGENKIT_WATCHES = 6 };
 
-typedef struct {
+typedef struct loggenkit_summary {
     uint32_t files;
     uint32_t steps;
     uint32_t refused;

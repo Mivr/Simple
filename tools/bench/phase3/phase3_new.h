@@ -28,14 +28,14 @@ enum {
 
 typedef enum { PHASE3_VERIFY = 0, PHASE3_FOLD_ONLY, PHASE3_REFOLD } phase3_pass;
 
-typedef struct {
+typedef struct phase3_marks {
     uint64_t floor;
     uint64_t step;
     uint64_t drain;
     uint64_t push;
 } phase3_marks;
 
-typedef struct {
+typedef struct phase3_plan_room {
     evplan plan;
     evwire_report wiring;
     _Alignas(8) evplan_kind kinds[CLUB_PLAN_KINDS];
@@ -43,7 +43,7 @@ typedef struct {
     _Alignas(8) evplan_instance instances[CLUB_PLAN_INSTANCES];
 } phase3_plan_room;
 
-typedef struct {
+typedef struct phase3_replay_room {
     simfs_t files;
     rawfile_guard guard;
     evreplay replay;

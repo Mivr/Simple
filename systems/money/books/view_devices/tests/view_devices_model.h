@@ -13,38 +13,38 @@
 
 enum { MODEL_TEXT_BYTES = 65536, MODEL_TOOL_LIST = 12, MODEL_TOOL_SET = 13, MODEL_TOOL_REPORT = 14 };
 
-typedef struct {
+typedef struct model_state {
     const fiscal_book *fiscal;
     const monthend_months *months;
     const money_sales_shared_sales *sales;
 } model_state;
 
-typedef struct {
+typedef struct model_reply {
     bool is_error;
     uint8_t reserved[6];
     core_str_t text;
 } model_reply;
 
-typedef struct {
+typedef struct model_call {
     const books_answered *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t reserved;
 } model_call;
 
-model_reply model_answered(const model_state *state, const model_call *call);
+model_reply devices_model_answered(const model_state *state, const model_call *call);
 
-void model_reset(void);
-void model_put(const char *literal);
-void model_put_bytes(const void *bytes, size_t length);
-void model_u64(uint64_t value);
-void model_cents(int64_t cents);
+void devices_model_reset(void);
+void devices_model_put(const char *literal);
+void devices_model_put_bytes(const void *bytes, size_t length);
+void devices_model_u64(uint64_t value);
+void devices_model_cents(int64_t cents);
 void model_rate(uint16_t rate);
-void model_date(int64_t day);
-void model_month(int64_t day);
-size_t model_length(void);
-const char *model_chars(void);
-int64_t model_magnitude(int64_t value);
+void devices_model_date(int64_t day);
+void devices_model_month(int64_t day);
+size_t devices_model_length(void);
+const char *devices_model_chars(void);
+int64_t devices_model_magnitude(int64_t value);
 size_t model_held(size_t length, size_t most);
 
 void model_device_label(const model_state *state, uint8_t device);
@@ -52,8 +52,8 @@ void model_device_line(const model_state *state, uint8_t device);
 void model_both_held(const model_state *state, uint8_t device, int32_t month);
 bool model_in_use(const model_state *state, uint8_t register_kind, int32_t month);
 void model_register_block(const model_state *state, uint8_t register_kind, int32_t month);
-void model_list(const model_state *state, const books_answered *answered);
-void model_set(const model_state *state, const model_call *call);
+void devices_model_list(const model_state *state, const books_answered *answered);
+void devices_model_set(const model_state *state, const model_call *call);
 void model_report(const model_state *state, const books_answered *answered);
 void model_month_tool(const model_state *state, const books_answered *answered);
 const char *model_kind(uint8_t kind);

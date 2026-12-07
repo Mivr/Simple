@@ -12,7 +12,7 @@
 
 enum { VM_TEXT_MAX = 40000, VM_EVENTS = 8, VM_OFFSET_S = 7200 };
 
-typedef struct {
+typedef struct vm_input {
     const money_answered_money *answered;
     const money_sales_shared_sales *sales;
     const money_venue_venue *venue;
@@ -22,13 +22,13 @@ typedef struct {
     uint32_t tail_bytes;
 } vm_input;
 
-typedef struct {
+typedef struct vm_result {
     char text[VM_TEXT_MAX];
     size_t used;
     bool is_error;
 } vm_result;
 
-typedef struct {
+typedef struct vm_night {
     int32_t night;
     int state;
     bool final;
@@ -44,9 +44,9 @@ typedef struct {
 
 enum { VM_IMPORTED, VM_FINAL, VM_FINAL_EMPTY, VM_NOT_STARTED, VM_NOTHING_TAKEN, VM_RUNNING };
 
-void vm_compute(vm_result *result, const vm_input *input);
+void view_money_vm_compute(vm_result *result, const vm_input *input);
 
-void vm_put(vm_result *result, const char *literal);
+void view_money_vm_put(vm_result *result, const char *literal);
 void vm_put_bytes(vm_result *result, const char *bytes, size_t length);
 void vm_put_u64(vm_result *result, uint64_t value);
 void vm_put_cents(vm_result *result, int64_t cents);
@@ -68,6 +68,6 @@ bool vm_listed(const vm_night *view);
 size_t vm_shown_bytes(const vm_result *result);
 
 void vm_get(vm_result *result, const vm_input *input);
-void vm_list(vm_result *result, const vm_input *input);
+void view_money_vm_list(vm_result *result, const vm_input *input);
 
 #endif

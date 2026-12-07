@@ -9,7 +9,7 @@
 
 enum { KIT_GUARD_BYTES = 64, KIT_GUARD = 0xA5 };
 
-typedef struct {
+typedef struct kit_answer {
     call_reply fixed;
     uint32_t prepared;
     bool agreed;
@@ -26,6 +26,6 @@ const unsigned char *kit_tail(void);
 rows_render_rc kit_render(const unsigned char *tail, uint32_t bytes);
 const char *kit_rendered(void);
 size_t kit_rendered_length(void);
-char *kit_repeat(char byte, size_t count);
+char *rows_kit_repeat(char byte, size_t count);
 
 #endif

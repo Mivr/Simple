@@ -51,7 +51,7 @@ enum {
     FX_COLS
 };
 
-typedef struct {
+typedef struct fx_row {
     const char *value[FX_COLS];
     const char *tail;
 } fx_row;
@@ -63,47 +63,47 @@ extern const char fx_event_two[];
 extern const char fx_resv_one[];
 extern const char fx_resv_two[];
 
-bool bench_open(void);
-evtest_kit *bench_kit(void);
+bool d1_parse_bench_open(void);
+evtest_kit *d1_parse_bench_kit(void);
 void bench_set_brands(const d1_parse_brands *brands);
 void bench_default_brands(d1_parse_brands *brands);
-const d1_parse_walk *bench_walk(void);
-uint64_t bench_go(uint16_t operation, const void *arg);
+const d1_parse_walk *d1_parse_bench_walk(void);
+uint64_t d1_parse_bench_go(uint16_t operation, const void *arg);
 uint64_t bench_last_go(void);
-outcall_answered bench_answered_of(uint16_t status);
-evtest_rc bench_answered(const outcall_answered *fixed, core_str_t body);
-evtest_rc bench_answer(uint16_t status, core_str_t body);
-evtest_rc bench_answer_blob(uint16_t status, core_str_t body);
-evtest_rc bench_tick(void);
+outcall_answered d1_parse_bench_answered_of(uint16_t status);
+evtest_rc d1_parse_bench_answered(const outcall_answered *fixed, core_str_t body);
+evtest_rc d1_parse_bench_answer(uint16_t status, core_str_t body);
+evtest_rc d1_parse_bench_answer_blob(uint16_t status, core_str_t body);
+evtest_rc d1_parse_bench_tick(void);
 uint32_t bench_ticks_until_result(uint32_t most);
-evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t length, bool stored);
-evtest_rc bench_deliver(uint16_t kind, const void *payload, uint32_t length);
-evtest_rc bench_refusal(uint64_t origin_seq, uint16_t origin_system);
-void bench_forget(void);
+evtest_rc d1_parse_bench_fold(uint16_t kind, const void *payload, uint32_t length, bool stored);
+evtest_rc d1_parse_bench_deliver(uint16_t kind, const void *payload, uint32_t length);
+evtest_rc d1_parse_bench_refusal(uint64_t origin_seq, uint16_t origin_system);
+void d1_parse_bench_forget(void);
 uint32_t bench_count(uint16_t kind);
 uint32_t bench_total(void);
-uint32_t bench_step_outputs(void);
-const unsigned char *bench_record(uint16_t kind, uint32_t nth, uint32_t *length, uint64_t *seq);
+uint32_t d1_parse_bench_step_outputs(void);
+const unsigned char *d1_parse_bench_record(uint16_t kind, uint32_t nth, uint32_t *length, uint64_t *seq);
 bool bench_result(outcall_result *result);
-typedef struct {
+typedef struct bench_expect {
     uint16_t kind;
     uint32_t fixed_bytes;
     const void *fixed;
     core_str_t tail;
 } bench_expect;
 
-bool bench_is(uint32_t index, const bench_expect *expected);
-uint8_t bench_call(uint16_t operation, const void *arg, uint16_t status, core_str_t body);
+bool d1_parse_bench_is(uint32_t index, const bench_expect *expected);
+uint8_t d1_parse_bench_call(uint16_t operation, const void *arg, uint16_t status, core_str_t body);
 uint8_t bench_call_done(uint16_t operation, const void *arg, core_str_t body, void *done);
 uint8_t bench_walk_call(uint16_t operation, const void *arg, core_str_t body, void *done);
 
 void fx_id(const char *uuid, uint8_t ident[16]);
 void fx_doc_start(void);
-void fx_put(const char *text);
+void d1_parse_fx_put(const char *text);
 void fx_put_row(const fx_row *row);
 void fx_open_rows(void);
 void fx_close_rows(const char *result_tail, const char *top_tail);
-core_str_t fx_doc(void);
+core_str_t d1_parse_fx_doc(void);
 core_str_t fx_answer(const fx_row *rows, size_t count);
 core_str_t fx_text(const char *text);
 fx_row fx_resv_row(const char *id_json);
@@ -113,7 +113,7 @@ fx_row fx_series_row(const char *id_json, const char *name_json);
 const char *fx_quoted(const char *text);
 const char *fx_repeat(const char *unit, size_t times);
 const char *fx_numbered_id(const char *prefix, size_t number);
-bool fx_contains(const void *bytes, size_t count, const char *needle);
-void fx_reset(void);
+bool d1_parse_fx_contains(const void *bytes, size_t count, const char *needle);
+void d1_parse_fx_reset(void);
 
 #endif

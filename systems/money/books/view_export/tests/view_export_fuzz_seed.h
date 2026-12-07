@@ -4,23 +4,23 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct {
+typedef struct fuzz_cursor {
     const uint8_t *data;
     size_t size;
     size_t index;
     uint64_t state;
 } fuzz_cursor;
 
-fuzz_cursor fuzz_start(const uint8_t *data, size_t size);
-uint8_t fuzz_byte(fuzz_cursor *source);
+fuzz_cursor view_export_fuzz_start(const uint8_t *data, size_t size);
+uint8_t view_export_fuzz_byte(fuzz_cursor *source);
 uint32_t fuzz_pick(fuzz_cursor *source, size_t count);
 int64_t fuzz_modest(fuzz_cursor *source);
 const char *fuzz_month(fuzz_cursor *source);
 const char *fuzz_night(fuzz_cursor *source);
-const char *fuzz_name(fuzz_cursor *source);
-void fuzz_seed_world(fuzz_cursor *source);
+const char *view_export_fuzz_name(fuzz_cursor *source);
+void view_export_fuzz_seed_world(fuzz_cursor *source);
 void fuzz_seed_money(fuzz_cursor *source);
-void fuzz_seed_matches(fuzz_cursor *source);
+void view_export_fuzz_seed_matches(fuzz_cursor *source);
 void fuzz_seed_fiscal(fuzz_cursor *source);
 void fuzz_seed_months(fuzz_cursor *source);
 

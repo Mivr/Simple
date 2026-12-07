@@ -39,7 +39,7 @@
 #define RING_MAX_BYTES ((uint32_t)1 << 31)
 
 /* Treat as opaque; use only through the functions below. head_ - tail_ (mod 2^32) is the length. */
-typedef struct {
+typedef struct ring_t {
     unsigned char *buf_;
     uint32_t mask_, elem_, head_, tail_;
 } ring_t;

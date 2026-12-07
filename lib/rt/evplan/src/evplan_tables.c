@@ -61,7 +61,7 @@ static void mark(evplan_work *work, uint16_t system, uint16_t kind, uint16_t fla
     row->flags = (uint16_t)(row->flags | flag);
 }
 
-typedef struct {
+typedef struct evplan_marks {
     const ev_kind_ref *refs;
     uint16_t count;
     uint16_t flag;

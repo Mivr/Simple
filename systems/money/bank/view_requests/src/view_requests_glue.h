@@ -11,7 +11,7 @@
 #include "lib/view/words/words.h"
 #include "systems/money/bank/view_requests/view_requests.h"
 
-typedef struct {
+typedef struct view_requests_subject {
     const bank_answered_requests *answered;
     const money_bank_bank *bank;
     const money_invoices_slice *invoices;
@@ -24,19 +24,19 @@ typedef struct {
     uint32_t reserved;
 } view_requests_subject;
 
-typedef struct {
+typedef struct view_requests_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];
 } view_requests_plan;
 
-typedef struct {
+typedef struct view_requests_pay {
     core_str_t iban;
     core_str_t reason;
     int64_t cents;
 } view_requests_pay;
 
-typedef struct {
+typedef struct view_requests_noun {
     const char *one;
     const char *many;
 } view_requests_noun;

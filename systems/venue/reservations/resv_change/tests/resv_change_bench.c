@@ -56,43 +56,43 @@ static const ev_kind_ref inputs[] = {
     {RESERVATIONS_APPLY, &reservations_apply_entry},   {RESERVATIONS_FAIL, &reservations_fail_entry},
 };
 
-bool bench_open(void) {
+bool resv_change_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 1,
                             .module = "reservations.change", .area = area, .area_bytes = sizeof area,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
                                .inputs = inputs, .input_count = sizeof inputs / sizeof inputs[0]};
     refusing = false;
-    step_time_us = bench_seconds(BENCH_NOW);
+    step_time_us = resv_change_bench_seconds(BENCH_NOW);
     memset(&calendar_image, 0, sizeof calendar_image);
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *resv_change_bench_kit(void) {
     return &kit;
 }
 
-const resv_book *bench_book(void) {
+const resv_book *resv_change_bench_book(void) {
     return &book_state.book;
 }
 
-const venue_calendar_calendar *bench_calendar(void) {
+const venue_calendar_calendar *resv_change_bench_calendar(void) {
     return &calendar_state.calendar;
 }
 
-void bench_refusing(bool value) {
+void resv_change_bench_refusing(bool value) {
     refusing = value;
 }
 
-void bench_set_time(int64_t time_us) {
+void resv_change_bench_set_time(int64_t time_us) {
     step_time_us = time_us;
 }
 
-int64_t bench_seconds(int64_t seconds) {
+int64_t resv_change_bench_seconds(int64_t seconds) {
     return seconds * MICROSECONDS;
 }
 
-void bench_id(uint8_t identity[16], unsigned number) {
+void resv_change_bench_id(uint8_t identity[16], uint32_t number) {
     static const uint8_t base[16] = {0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0x4d, 0x2a,
                                      0x9f, 0x15, 0x88, 0x09, 0x4f, 0x3c, 0x00, 0x00};
     memcpy(identity, base, sizeof base);
@@ -100,7 +100,7 @@ void bench_id(uint8_t identity[16], unsigned number) {
     identity[15] = (uint8_t)number;
 }
 
-void bench_event_id(uint8_t identity[16], unsigned number) {
+void resv_change_bench_event_id(uint8_t identity[16], uint32_t number) {
     memset(identity, 0, 16);
     identity[0] = 0x6f;
     identity[6] = 0x4c;
@@ -114,8 +114,8 @@ void bench_table(char table[16], const char *text) {
     if (length > 0) memcpy(table, text, length < 16 ? length : 16);
 }
 
-bool bench_fold_stored(uint16_t kind, const void *payload, uint32_t length) {
-    evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = bench_seconds(BENCH_NOW), .stored = true};
+bool resv_change_bench_fold_stored(uint16_t kind, const void *payload, uint32_t length) {
+    evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = resv_change_bench_seconds(BENCH_NOW), .stored = true};
     return evtest_kit_fold(&kit, &event) == EVTEST_OK;
 }
 
@@ -130,21 +130,21 @@ static bool place_event(const calendar_event_set *core) {
 
 bool bench_add_event(unsigned number, int64_t start, int64_t end) {
     calendar_event_set core = {.start_utc = start, .end_utc = end, .brand = 1, .status = 1, .kind = 1};
-    bench_event_id(core.event_id, number);
+    resv_change_bench_event_id(core.event_id, number);
     return place_event(&core);
 }
 
 bool bench_add_draft_event(unsigned number) {
     calendar_event_set core = {.start_utc = BENCH_EVENT_START, .end_utc = BENCH_EVENT_END, .brand = 0};
-    bench_event_id(core.event_id, number);
+    resv_change_bench_event_id(core.event_id, number);
     return place_event(&core);
 }
 
 static reservations_core core_of(unsigned reservation, unsigned event, const char *table, uint8_t status) {
     reservations_core core;
     memset(&core, 0, sizeof core);
-    bench_id(core.reservation, reservation);
-    bench_event_id(core.event, event);
+    resv_change_bench_id(core.reservation, reservation);
+    resv_change_bench_event_id(core.event, event);
     bench_table(core.table, table);
     core.created_utc = BENCH_NOW - 7200;
     core.updated_utc = BENCH_NOW - 3600;
@@ -158,33 +158,33 @@ static reservations_core core_of(unsigned reservation, unsigned event, const cha
 
 bool bench_seed_with_status(unsigned reservation, unsigned event, uint8_t status) {
     reservations_core core = core_of(reservation, event, "booth-1", status);
-    return bench_fold_stored(RESERVATIONS_SET, &core, sizeof core);
+    return resv_change_bench_fold_stored(RESERVATIONS_SET, &core, sizeof core);
 }
 
-bool bench_seed_row(unsigned reservation, unsigned event, const char *table) {
+bool resv_change_bench_seed_row(uint32_t reservation, uint32_t event, const char *table) {
     reservations_core core = core_of(reservation, event, table, RESERVATIONS_STATUS_ACTIVE);
-    return bench_fold_stored(RESERVATIONS_SET, &core, sizeof core);
+    return resv_change_bench_fold_stored(RESERVATIONS_SET, &core, sizeof core);
 }
 
 bool bench_seed_cancelled(unsigned reservation, unsigned event, const char *table) {
     reservations_core core = core_of(reservation, event, table, RESERVATIONS_STATUS_CANCELLED);
-    return bench_fold_stored(RESERVATIONS_SET, &core, sizeof core);
+    return resv_change_bench_fold_stored(RESERVATIONS_SET, &core, sizeof core);
 }
 
 bool bench_open_night(void) {
-    return bench_open() && bench_add_event(1, BENCH_EVENT_START, BENCH_EVENT_END) && bench_seed_row(1, 1, "booth-1");
+    return resv_change_bench_open() && bench_add_event(1, BENCH_EVENT_START, BENCH_EVENT_END) && resv_change_bench_seed_row(1, 1, "booth-1");
 }
 
 bool bench_seed_many(unsigned first, unsigned last) {
     for (unsigned reservation = first; reservation <= last; reservation++) {
         char table[16];
         (void)snprintf(table, sizeof table, "seat-%u", reservation);
-        if (!bench_seed_row(reservation, 1, table)) return false;
+        if (!resv_change_bench_seed_row(reservation, 1, table)) return false;
     }
     return true;
 }
 
-call_request bench_call(uint16_t tool) {
+call_request resv_change_bench_call(uint16_t tool) {
     call_request call = {.starts = 1, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}};
     call.ticket = (call_ticket){.conn = 0x1122334455667788u, .person = BENCH_PERSON, .tool = tool,
                                 .caller = CALL_CALLER_PERSON};
@@ -204,7 +204,7 @@ evtest_rc bench_send_payload(uint16_t kind, const void *fixed, uint32_t fixed_by
 
 static void target_id(uint8_t identity[16], unsigned number) {
     if (number == 0) memset(identity, 0, 16);
-    else bench_id(identity, number);
+    else resv_change_bench_id(identity, number);
 }
 
 static uint16_t length_of(const char *text) {
@@ -220,19 +220,19 @@ static const char *book_tail(const bench_booking *booking) {
 }
 
 evtest_rc bench_book_request(const bench_booking *booking) {
-    reservations_book request = {.call = bench_call(RESERVATIONS_TOOL_BOOK), .party = booking->party,
+    reservations_book request = {.call = resv_change_bench_call(RESERVATIONS_TOOL_BOOK), .party = booking->party,
                                  .arrival_min = booking->arrival == 0 ? ARRIVAL_DEFAULT : booking->arrival,
                                  .name_bytes = length_of(booking->name), .phone_bytes = length_of(booking->phone),
                                  .email_bytes = length_of(booking->email), .notes_bytes = length_of(booking->notes)};
     const char *lang = booking->lang == NULL ? "en" : booking->lang;
-    bench_event_id(request.event, booking->event);
+    resv_change_bench_event_id(request.event, booking->event);
     bench_table(request.table, booking->table);
     memcpy(request.lang, lang, sizeof request.lang);
     return bench_send_payload(RESERVATIONS_BOOK, &request, sizeof request, book_tail(booking));
 }
 
 evtest_rc bench_update_request(const bench_update *update) {
-    reservations_update request = {.call = bench_call(RESERVATIONS_TOOL_UPDATE), .party = update->party,
+    reservations_update request = {.call = resv_change_bench_call(RESERVATIONS_TOOL_UPDATE), .party = update->party,
                                    .arrival_min = update->arrival, .fields = update->fields,
                                    .notes_bytes = length_of(update->notes)};
     target_id(request.reservation, update->reservation);
@@ -241,19 +241,19 @@ evtest_rc bench_update_request(const bench_update *update) {
 }
 
 evtest_rc bench_cancel_identity(const uint8_t identity[16], const char *reason) {
-    reservations_cancel request = {.call = bench_call(RESERVATIONS_TOOL_CANCEL), .reason_bytes = length_of(reason)};
+    reservations_cancel request = {.call = resv_change_bench_call(RESERVATIONS_TOOL_CANCEL), .reason_bytes = length_of(reason)};
     memcpy(request.reservation, identity, sizeof request.reservation);
     return bench_send_payload(RESERVATIONS_CANCEL, &request, sizeof request, reason);
 }
 
 evtest_rc bench_cancel_request(unsigned reservation, const char *reason) {
-    reservations_cancel request = {.call = bench_call(RESERVATIONS_TOOL_CANCEL), .reason_bytes = length_of(reason)};
+    reservations_cancel request = {.call = resv_change_bench_call(RESERVATIONS_TOOL_CANCEL), .reason_bytes = length_of(reason)};
     target_id(request.reservation, reservation);
     return bench_send_payload(RESERVATIONS_CANCEL, &request, sizeof request, reason);
 }
 
 evtest_rc bench_reinstate_request(unsigned reservation) {
-    reservations_reinstate request = {.call = bench_call(RESERVATIONS_TOOL_REINSTATE)};
+    reservations_reinstate request = {.call = resv_change_bench_call(RESERVATIONS_TOOL_REINSTATE)};
     target_id(request.reservation, reservation);
     return bench_send_payload(RESERVATIONS_REINSTATE, &request, sizeof request, NULL);
 }
@@ -266,29 +266,29 @@ static evtest_rc send_outcome(uint16_t kind, uint32_t change, const char *reason
     return bench_send_payload(kind, &outcome, sizeof outcome, NULL);
 }
 
-evtest_rc bench_apply(uint32_t change) {
+evtest_rc resv_change_bench_apply(uint32_t change) {
     return send_outcome(RESERVATIONS_APPLY, change, NULL);
 }
 
-evtest_rc bench_fail(uint32_t change, const char *reason) {
+evtest_rc resv_change_bench_fail(uint32_t change, const char *reason) {
     return send_outcome(RESERVATIONS_FAIL, change, reason);
 }
 
 const resv_record *bench_mirror_identity(const uint8_t identity[16]) {
     for (size_t index = 0; index < RESV_RECORDS_CAP; index++) {
-        const resv_record *record = &bench_book()->records[index];
+        const resv_record *record = &resv_change_bench_book()->records[index];
         if (record->flags != 0 && memcmp(record->core.reservation, identity, 16) == 0) return record;
     }
     return NULL;
 }
 
-const resv_record *bench_mirror(unsigned reservation) {
+const resv_record *resv_change_bench_mirror(uint32_t reservation) {
     uint8_t identity[16];
-    bench_id(identity, reservation);
+    resv_change_bench_id(identity, reservation);
     return bench_mirror_identity(identity);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t resv_change_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
@@ -298,7 +298,7 @@ static const unsigned char *output_of(uint32_t index, ev_head *head) {
     return payload;
 }
 
-uint16_t bench_kind(uint32_t index) {
+uint16_t resv_change_bench_kind(uint32_t index) {
     ev_head head;
     return output_of(index, &head) == NULL ? EV_NO_KIND : head.kind;
 }
@@ -321,7 +321,7 @@ reservations_answered bench_answered(uint32_t index) {
     return answered;
 }
 
-reservations_rejected bench_rejected(uint32_t index) {
+reservations_rejected resv_change_bench_rejected(uint32_t index) {
     ev_head head;
     reservations_rejected rejected;
     const unsigned char *payload = output_of(index, &head);
@@ -351,11 +351,11 @@ const unsigned char *bench_tail(uint32_t index) {
 }
 
 uint32_t bench_last_change(void) {
-    return bench_book()->last_change;
+    return resv_change_bench_book()->last_change;
 }
 
-uint8_t bench_reason(void) {
-    uint32_t last = bench_outputs();
+uint8_t resv_change_bench_reason(void) {
+    uint32_t last = resv_change_bench_outputs();
     reservations_answered answered;
     if (last == 0) return BENCH_NO_OUTPUT;
     answered = bench_answered(last - 1u);

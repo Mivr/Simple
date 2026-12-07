@@ -7,14 +7,14 @@
 enum { ST_CLOSED = 0, ST_OPEN, ST_BROKEN };
 
 /* Per-connection state; zeroed at every successful connect. */
-typedef struct {
+typedef struct conn_t {
     uint64_t deadline, produced, rx, tx, hold_until, late_until;
     uint32_t cut_k, cut_d, late_d, sw_k;
     uint8_t cut_kind;
     bool has_late, has_sw;
 } conn_t;
 
-typedef struct {
+typedef struct impl_t {
     simclock_t *clk;
     const simnet_peer_ops_t *ops;
     void *peer;
@@ -31,7 +31,7 @@ typedef struct {
 _Static_assert(sizeof(impl_t) <= SIMNET_STATE_BYTES, "simnet state too large");
 
 /* Connect-phase faults taken from the armed list. */
-typedef struct {
+typedef struct plan_t {
     bool refuse, stall, has_delay;
     uint32_t delay_ms;
 } plan_t;

@@ -22,8 +22,8 @@ static bool start(uint16_t operation) {
 static uint64_t seq_of(uint16_t kind) {
     ev_head head = {0};
     const unsigned char *payload = NULL;
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
-        if (evtest_output(&bench_kit()->bench, index, &head, &payload) && head.kind == kind) return head.seq;
+    for (uint32_t index = 0; index < icash_sync_bench_outputs(); index++) {
+        if (evtest_output(&icash_sync_bench_kit()->bench, index, &head, &payload) && head.kind == kind) return head.seq;
     }
     return 0;
 }
@@ -31,7 +31,7 @@ static uint64_t seq_of(uint16_t kind) {
 static uint64_t forward(uint16_t operation, uint8_t outcome, uint8_t answer, uint16_t kind) {
     icash_done done = bench_done(answer, 0, 0);
     done.pos_id = NEW_GROUP;
-    if (!start(operation) || bench_answer(outcome, &done) != EVTEST_OK) return 0;
+    if (!start(operation) || icash_sync_bench_answer(outcome, &done) != EVTEST_OK) return 0;
     return seq_of(kind);
 }
 
@@ -39,12 +39,12 @@ static evtest_rc route_back(uint64_t origin_seq, uint16_t origin_system) {
     ev_step_refused refusal = {.at_seq = 40, .origin_seq = origin_seq, .reason = EV_REFUSED_UNDECLARED_EMIT,
                                .module = 0, .kind = OUTSIDE_FOREIGN_POS_CHANGE_DONE, .emit_kind = 9,
                                .origin_system = origin_system};
-    return bench_step(EV_KIND_STEP_REFUSED, &refusal, sizeof refusal, false);
+    return icash_sync_bench_step(EV_KIND_STEP_REFUSED, &refusal, sizeof refusal, false);
 }
 
 static bool unsure_is(uint32_t change, uint16_t operation) {
     icash_unsure unsure = {.change = change, .operation = operation};
-    return evtest_only_output(&bench_kit()->bench, &(evtest_expect){ICASH_UNSURE, sizeof unsure, &unsure});
+    return evtest_only_output(&icash_sync_bench_kit()->bench, &(evtest_expect){ICASH_UNSURE, sizeof unsure, &unsure});
 }
 
 static void t_the_book_remembers_the_seq_of_its_own_pos_change_done(ctest_t *test) {
@@ -112,21 +112,21 @@ static void t_a_second_refusal_for_the_same_forward_answers_nothing(ctest_t *tes
     CHECK(test, bench_reset());
     seq = forward(ICASH_OP_ADD, OUTCALL_OUTCOME_OK, ICASH_ANSWER_CHANGE_DONE, OUTSIDE_FOREIGN_POS_CHANGE_DONE);
     CHECK_EQ_I64(test, route_back(seq, BENCH_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_U64(test, icash_sync_bench_outputs(), 1);
     CHECK_EQ_I64(test, route_back(seq, BENCH_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, icash_sync_bench_outputs(), 0);
 }
 
 static void t_a_refusal_for_a_request_never_forwarded_answers_nothing(ctest_t *test) {
     uint64_t seq;
     CHECK(test, bench_reset());
     CHECK_EQ_I64(test, route_back(7, BENCH_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, icash_sync_bench_outputs(), 0);
     seq = forward(ICASH_OP_ADD, OUTCALL_OUTCOME_OK, ICASH_ANSWER_CHANGE_DONE, OUTSIDE_FOREIGN_POS_CHANGE_DONE);
     CHECK_EQ_I64(test, route_back(seq + 1u, BENCH_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, icash_sync_bench_outputs(), 0);
     CHECK_EQ_I64(test, route_back(0, BENCH_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, icash_sync_bench_outputs(), 0);
 }
 
 static void t_a_refusal_from_another_system_number_answers_nothing(ctest_t *test) {
@@ -134,7 +134,7 @@ static void t_a_refusal_from_another_system_number_answers_nothing(ctest_t *test
     CHECK(test, bench_reset());
     seq = forward(ICASH_OP_ADD, OUTCALL_OUTCOME_OK, ICASH_ANSWER_CHANGE_DONE, OUTSIDE_FOREIGN_POS_CHANGE_DONE);
     CHECK_EQ_I64(test, route_back(seq, OTHER_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, icash_sync_bench_outputs(), 0);
     CHECK_EQ_U64(test, state()->book[0].open, 1);
     CHECK_EQ_U64(test, state()->pull_before_push, 0);
 }
@@ -144,7 +144,7 @@ static void t_a_refusal_routed_back_forwards_nothing(ctest_t *test) {
     CHECK(test, bench_reset());
     seq = forward(ICASH_OP_ADD, OUTCALL_OUTCOME_OK, ICASH_ANSWER_CHANGE_DONE, OUTSIDE_FOREIGN_POS_CHANGE_DONE);
     CHECK_EQ_I64(test, route_back(seq, BENCH_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_U64(test, icash_sync_bench_outputs(), 1);
     CHECK_EQ_U64(test, seq_of(OUTSIDE_FOREIGN_POS_CHANGE_DONE), 0);
     CHECK_EQ_U64(test, seq_of(ICASH_UNSURE) != 0, 1);
 }
@@ -161,7 +161,7 @@ static void t_the_book_keeps_the_last_eight_forwards(ctest_t *test) {
     CHECK(test, all);
     CHECK_EQ_U64(test, state()->book_next, 1);
     CHECK_EQ_I64(test, route_back(first, BENCH_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, icash_sync_bench_outputs(), 0);
     CHECK_EQ_I64(test, route_back(last, BENCH_SYSTEM), EVTEST_OK);
     CHECK(test, unsure_is(BENCH_CHANGE, ICASH_OP_UPDATE));
 }
@@ -169,7 +169,7 @@ static void t_the_book_keeps_the_last_eight_forwards(ctest_t *test) {
 static bool refused_reason(char *reason) {
     pos_failure failure;
     icash_done done = bench_done(ICASH_ANSWER_CHANGE_REFUSED, 0, 0);
-    if (bench_answer(OUTCALL_OUTCOME_REFUSED, &done) != EVTEST_OK) return false;
+    if (icash_sync_bench_answer(OUTCALL_OUTCOME_REFUSED, &done) != EVTEST_OK) return false;
     if (!bench_output(OUTSIDE_FOREIGN_POS_CHANGE_REFUSED, &failure, sizeof failure)) return false;
     memcpy(reason, failure.reason, sizeof failure.reason);
     return failure.change == BENCH_CHANGE && failure.rev == BENCH_REV;

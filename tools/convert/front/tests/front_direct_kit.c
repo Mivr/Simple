@@ -32,7 +32,7 @@ static void prepare(const ev_application *application) {
         frame.area_bytes = AREA_BYTES;
         ready = true;
     }
-    row = front_convert_mapping(&kit_front);
+    row = front_convert_mapping(&convert_front_kit_front);
     memset(area, 0, frame.group_used);
     frame.group_used = 0;
     frame.failure = CONVERT_OK;
@@ -93,9 +93,9 @@ static convert_rc one(const convert_old *old) {
     return result != CONVERT_OK ? result : frame.failure;
 }
 
-convert_rc kit_direct_convert(const ev_application *application, convert_report *report) {
+convert_rc convert_front_kit_direct_convert(const ev_application *application, convert_report *report) {
     uint64_t size = 0;
-    const unsigned char *log = kit_log_bytes(&size);
+    const unsigned char *log = convert_front_kit_log_bytes(&size);
     convert_rc result = CONVERT_OK;
     prepare(application);
     for (uint64_t place = LOG_HEADER; place + RECORD_BYTES <= size && result == CONVERT_OK; place += RECORD_BYTES) {
@@ -119,14 +119,14 @@ static void copy_record(kit_record *into, const rawfile_record *record) {
     if (bytes != NULL) memcpy(into->copy, bytes, count < KIT_COPY_BYTES ? count : KIT_COPY_BYTES);
 }
 
-int kit_direct_read(void) {
+int convert_front_kit_direct_read(void) {
     uint32_t position = 0;
     int count = 0;
-    memset(kit_records, 0, sizeof kit_records);
+    memset(convert_front_kit_records, 0, sizeof convert_front_kit_records);
     while (position < frame.group_used) {
         rawfile_record record;
         if (count >= KIT_RECORDS || !rawfile_parse(area + position, frame.group_used - position, 0, &record)) return -1;
-        copy_record(&kit_records[count], &record);
+        copy_record(&convert_front_kit_records[count], &record);
         count++;
         position += record.size;
     }

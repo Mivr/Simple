@@ -46,37 +46,37 @@ typedef enum {
     KEYSET_NET_NOT_CONFIGURED
 } keyset_outcome_t;
 
-typedef struct {
+typedef struct keyset_key_t {
     uint8_t kid_len;
     uint8_t reserved[7];
     char kid[KEYSET_KID_BYTES];
     rs256_key_t key;
 } keyset_key_t;
 
-typedef struct {
+typedef struct keyset_store_t {
     uint32_t n_keys;
     uint32_t reserved;
     int64_t fetched_utc;
     keyset_key_t key[KEYSET_KEYS_CAP];
 } keyset_store_t;
 
-typedef struct {
+typedef struct keyset_session_t {
     keyset_store_t store;
 } keyset_session_t;
 
-typedef struct {
+typedef struct keyset_doc_stats_t {
     uint8_t usable;
     uint8_t skipped;
     uint8_t dropped;
     uint8_t reserved;
 } keyset_doc_stats_t;
 
-typedef struct {
+typedef struct keyset_fetch_arg_t {
     int64_t started_utc;
     uint8_t reserved[KEYSET_ARG_BYTES - 8];
 } keyset_fetch_arg_t;
 
-typedef struct {
+typedef struct keyset_done_t {
     uint8_t n_keys;
     uint8_t n_skipped;
     uint8_t n_dropped;
@@ -84,17 +84,17 @@ typedef struct {
     uint8_t reserved[KEYSET_DONE_ARG_BYTES - 4];
 } keyset_done_t;
 
-typedef struct {
+typedef struct keyset_scratch_t {
     void *bytes;
     size_t cap;
 } keyset_scratch_t;
 
-typedef struct {
+typedef struct keyset_config_t {
     void *ctx;
     core_str_t (*get)(void *ctx, core_str_t key);
 } keyset_config_t;
 
-typedef struct {
+typedef struct keyset_request_t {
     core_str_t method;
     core_str_t host;
     core_str_t path;
@@ -103,13 +103,13 @@ typedef struct {
     core_str_t body;
 } keyset_request_t;
 
-typedef struct {
+typedef struct keyset_wanted_t {
     uint16_t operation;
     uint8_t reserved[6];
     uint8_t arg[KEYSET_ARG_BYTES];
 } keyset_wanted_t;
 
-typedef struct {
+typedef struct keyset_answer_t {
     const keyset_wanted_t *wanted;
     core_str_t body;
     uint16_t http_status;

@@ -22,7 +22,7 @@ static const uint16_t known_kinds[KINDS] = {NOTIFY_KIND_LABOUR_FINDING, NOTIFY_K
                                             NOTIFY_KIND_FISCAL_MISSING, NOTIFY_KIND_UNMATCHED, NOTIFY_KIND_MONTH_OPEN,
                                             NOTIFY_KIND_CLOSED_CHANGED};
 
-typedef struct {
+typedef struct fuzz_case {
     notify_answered answered;
     unsigned char tail[TAIL_CAP];
     uint32_t tail_bytes;
@@ -62,9 +62,9 @@ static void shape_subject(uint8_t *subject, uint16_t kind, uint32_t number) {
 
 static void seed_people(void) {
     require(view_bench_open());
-    require(view_bench_person(4, view_bench_repeat("\xD0\x96", PEOPLE_NAME_MAX / 2)));
-    require(view_bench_person(5, ""));
-    require(view_bench_person(6, "a\xFFz"));
+    require(notify_view_bench_person(4, notify_view_bench_repeat("\xD0\x96", PEOPLE_NAME_MAX / 2)));
+    require(notify_view_bench_person(5, ""));
+    require(notify_view_bench_person(6, "a\xFFz"));
 }
 
 static void seed_one(uint32_t number) {
@@ -77,7 +77,7 @@ static void seed_one(uint32_t number) {
 }
 
 static void seed_done(uint32_t notification) {
-    const char *note = notification % 6u == 0u ? "" : view_bench_repeat("\xD1\x89x\n", notification % 40u);
+    const char *note = notification % 6u == 0u ? "" : notify_view_bench_repeat("\xD1\x89x\n", notification % 40u);
     int64_t when = view_bench_local("2026-11-20", 10, 0) + (int64_t)notification * 4321;
     require(view_bench_close(notification, notification % 8u, when, note));
 }
@@ -159,7 +159,7 @@ static void agree(const fuzz_case *current) {
     static model_text wanted;
     static alerts_list saved;
     model_case input = {.answered = &current->answered, .tail = current->tail, .tail_bytes = current->tail_bytes,
-                        .list = current->reads >= 1u ? view_bench_list() : NULL,
+                        .list = current->reads >= 1u ? notify_view_bench_list() : NULL,
                         .people = current->reads >= 2u ? view_bench_people_mut() : NULL};
     core_str_t text;
     bool is_error = false;
@@ -167,8 +167,8 @@ static void agree(const fuzz_case *current) {
     vary_list(current, &saved);
     require(view_bench_run_is(&current->answered, (const char *)current->tail, current->tail_bytes, &run));
     require(view_bench_run_text(&run, &text, &is_error));
-    model_reply(&input, &wanted);
-    require(model_matches(&wanted, (const unsigned char *)text.ptr, text.len, is_error));
+    notify_view_model_reply(&input, &wanted);
+    require(notify_view_model_matches(&wanted, (const unsigned char *)text.ptr, text.len, is_error));
     restore_list(&saved);
 }
 

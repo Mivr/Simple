@@ -23,7 +23,7 @@ static void t_the_limits_have_their_contract_values(ctest_t *test) {
 }
 
 static void t_the_module_wires_into_its_subsystem(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, forecast_bench_open());
     CHECK(test, bench_nights() != NULL);
     CHECK_EQ_U64(test, forecast_stored(bench_nights()), 0);
 }

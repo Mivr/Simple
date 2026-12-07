@@ -19,7 +19,7 @@ void counts_view_fill_full(rows *builder, const void *subject);
 void counts_view_fill_bad_arguments(rows *builder, const void *subject);
 void counts_view_fill_broken(rows *builder, const void *subject);
 
-typedef struct {
+typedef struct counts_view_subject {
     const counts_answered *answered;
     core_str_t text;
 } counts_view_subject;

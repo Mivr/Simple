@@ -57,12 +57,12 @@ typedef enum {
     EDGETOKEN_IDENTITY_SERVICE = 2
 } edgetoken_identity_t;
 
-typedef struct {
+typedef struct edgetoken_config_t {
     core_str_t issuer;
     core_str_t audience;
 } edgetoken_config_t;
 
-typedef struct {
+typedef struct edgetoken_result_t {
     int64_t exp_utc;
     int64_t nbf_utc;
     uint16_t email_len;
@@ -75,7 +75,7 @@ typedef struct {
     char client_id[EDGETOKEN_CLIENT_ID_BYTES];
 } edgetoken_result_t;
 
-typedef struct {
+typedef struct edgetoken_input_t {
     core_str_t token;
     const signin_store *keys;
     const edgetoken_config_t *config;

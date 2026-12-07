@@ -21,7 +21,7 @@ enum {
     FILE_CAP = 65536
 };
 
-typedef struct {
+typedef struct probe_seen {
     bool answered;
     bool again;
     evhost_space space;

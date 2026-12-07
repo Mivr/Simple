@@ -3,7 +3,7 @@
 
 #include "systems/venue/feedback/feedback_view/src/feedback_view_glue.h"
 
-typedef struct {
+typedef struct feedback_view_word {
     const char *word;
     uint8_t status;
     uint8_t open;

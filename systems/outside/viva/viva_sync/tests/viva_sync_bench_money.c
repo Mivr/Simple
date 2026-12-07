@@ -8,7 +8,7 @@
 enum { SALE_CENTS = 1250, EVENT_MARK = 0x5A, SALE_MARK = 0x51, TXN_MARK = 0x54, ID_LAST = 15 };
 
 static bool folded(uint16_t kind, const void *bytes, uint32_t length) {
-    return bench_fold(kind, bytes, length, false) == EVTEST_OK;
+    return viva_sync_bench_fold(kind, bytes, length, false) == EVTEST_OK;
 }
 
 static void put_number(uint8_t *identity, uint8_t mark, uint32_t number) {
@@ -29,7 +29,7 @@ bool bench_mark(int64_t up_to_utc) {
     return folded(OUTSIDE_FOREIGN_BANK_CARDPAY_TAKEN_UP_TO, &mark, sizeof mark);
 }
 
-bool bench_sale(uint32_t number, int64_t ins_utc) {
+bool viva_sync_bench_sale(uint32_t number, int64_t ins_utc) {
     bank_cardpay_sale sale;
     memset(&sale, 0, sizeof sale);
     put_number(sale.sale_id, SALE_MARK, number);
@@ -40,7 +40,7 @@ bool bench_sale(uint32_t number, int64_t ins_utc) {
     return folded(OUTSIDE_FOREIGN_BANK_CARDPAY_SALE_SET, &sale, sizeof sale);
 }
 
-bool bench_wallet(uint64_t wallet, uint8_t primary) {
+bool viva_sync_bench_wallet(uint64_t wallet, uint8_t primary) {
     bank_wallet_balance balance;
     memset(&balance, 0, sizeof balance);
     balance.wallet = wallet;
@@ -50,7 +50,7 @@ bool bench_wallet(uint64_t wallet, uint8_t primary) {
     return folded(OUTSIDE_FOREIGN_BANK_WALLET_BALANCE_SET, &balance, sizeof balance);
 }
 
-bool bench_txn(uint32_t number, int64_t created_utc) {
+bool viva_sync_bench_txn(uint32_t number, int64_t created_utc) {
     bank_wallet_txn txn;
     memset(&txn, 0, sizeof txn);
     put_number(txn.txn_id, TXN_MARK, number);

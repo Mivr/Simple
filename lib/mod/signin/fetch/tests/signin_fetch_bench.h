@@ -38,7 +38,7 @@ enum {
     SIGNIN_FETCH_BENCH_FETCHED_BYTES = 2888
 };
 
-typedef struct {
+typedef struct signin_fetch_bench_ledger {
     uint32_t started;
     uint32_t ended;
     uint32_t wants;

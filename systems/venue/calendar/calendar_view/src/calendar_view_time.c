@@ -16,13 +16,13 @@ static const int64_t last_second_of_9999 = 253402300799;
 static const int64_t last_local_second = (int64_t)(LAST_DAY + 1) * SECONDS_DAY - 1;
 static const int64_t days_from_year_0_to_1970 = 719468;
 
-typedef struct {
+typedef struct calendar_view_civil {
     int64_t year;
     int64_t month;
     int64_t day;
 } calendar_view_civil;
 
-typedef struct {
+typedef struct calendar_view_clock {
     int32_t day;
     int32_t minute;
 } calendar_view_clock;

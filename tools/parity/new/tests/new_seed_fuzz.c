@@ -25,12 +25,12 @@ enum {
     LISTED = 0x0B40
 };
 
-typedef struct {
+typedef struct span {
     const unsigned char *bytes;
     size_t len;
 } span;
 
-typedef struct {
+typedef struct walk {
     span old_log;
     span new_log;
     size_t old_at;

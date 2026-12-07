@@ -18,7 +18,7 @@ enum {
     NIGHTS = 9
 };
 
-typedef struct {
+typedef struct fact_copy {
     uint16_t kind;
     uint32_t length;
     unsigned char bytes[FACT_BYTES];

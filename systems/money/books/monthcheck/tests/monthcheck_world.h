@@ -30,7 +30,7 @@ enum {
     WORLD_TO_MONTHS = 7
 };
 
-typedef struct {
+typedef struct world_states {
     monthcheck_state mine;
     recon_state recon;
     fiscal_state fiscal;
@@ -45,7 +45,7 @@ typedef struct {
     uint32_t refused;
 } world_states;
 
-typedef struct {
+typedef struct world_statement_spec {
     uint8_t account;
     const char *from;
     const char *until;
@@ -55,7 +55,7 @@ typedef struct {
     uint32_t file;
 } world_statement_spec;
 
-typedef struct {
+typedef struct world_invoice_spec {
     uint8_t state;
     uint8_t kind;
     int32_t gross;
@@ -64,7 +64,7 @@ typedef struct {
     const char *seen_day;
 } world_invoice_spec;
 
-typedef struct {
+typedef struct world_report_spec {
     uint8_t device;
     uint8_t kind;
     uint8_t source;
@@ -73,7 +73,7 @@ typedef struct {
     uint32_t file;
 } world_report_spec;
 
-typedef struct {
+typedef struct world_mark_spec {
     const char *month;
     uint8_t item;
     uint8_t action;
@@ -82,7 +82,7 @@ typedef struct {
     int64_t decided_s;
 } world_mark_spec;
 
-typedef struct {
+typedef struct world_shift_spec {
     const char *night;
     uint8_t slot;
     uint8_t flags;
@@ -90,14 +90,14 @@ typedef struct {
     int32_t pay;
 } world_shift_spec;
 
-typedef struct {
+typedef struct world_raise {
     uint16_t kind;
     uint8_t subject[BOOKS_SUBJECT_BYTES];
     char title[WORLD_TITLE_BYTES + 1];
     int64_t amount_cents;
 } world_raise;
 
-typedef struct {
+typedef struct world_output {
     uint16_t kind;
     uint32_t length;
     _Alignas(8) unsigned char bytes[WORLD_OUTPUT_BYTES];
@@ -108,7 +108,7 @@ int64_t world_utc(const char *day, int32_t second_of_day);
 void world_use(uint32_t index);
 world_states *world_now(void);
 void world_reset(void);
-monthcheck_inputs world_inputs(void);
+monthcheck_inputs monthcheck_world_inputs(void);
 bool world_fold(uint8_t target, uint16_t kind, const void *payload, uint32_t length);
 void world_time(int64_t time_s);
 void world_clock_us(int64_t time_us);
@@ -125,18 +125,18 @@ bool world_deliver(const world_output *output);
 
 uint8_t world_account(const char *opened, const char *closed);
 uint16_t world_statement(const world_statement_spec *spec);
-uint32_t world_line(uint8_t account, uint16_t statement, const char *day, int64_t amount);
+uint32_t monthcheck_world_line(uint8_t account, uint16_t statement, const char *day, int64_t amount);
 uint32_t world_match(uint8_t kind, uint32_t ref, int64_t amount, const char *money_day);
-bool world_reason(uint32_t match, uint8_t reason, uint8_t undocumented, int64_t amount);
+bool monthcheck_world_reason(uint32_t match, uint8_t reason, uint8_t undocumented, int64_t amount);
 uint8_t world_device(uint8_t register_kind, uint8_t mirror, const char *from);
 bool world_report(const world_report_spec *spec);
 bool world_mark(const world_mark_spec *spec);
 bool world_close(const char *month, int64_t decided_s);
 bool world_reopen(const char *month, int64_t decided_s);
 
-uint32_t world_cash(const char *night, uint8_t direction, int32_t amount);
+uint32_t monthcheck_world_cash(const char *night, uint8_t direction, int32_t amount);
 bool world_count(const char *night);
-uint32_t world_invoice(const world_invoice_spec *spec);
+uint32_t monthcheck_world_invoice(const world_invoice_spec *spec);
 bool world_invoice_texts(uint32_t invoice);
 bool world_receipt(const char *night, uint8_t reg, int32_t cash, int32_t card);
 bool world_shift(const world_shift_spec *spec);

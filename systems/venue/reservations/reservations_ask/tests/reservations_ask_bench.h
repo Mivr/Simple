@@ -25,7 +25,7 @@ enum {
     ASK_BENCH_QUIET = 0x63
 };
 
-typedef struct {
+typedef struct ask_bench_book {
     unsigned char bytes[ASK_BENCH_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -35,7 +35,7 @@ typedef struct {
     bool without_state;
 } ask_bench_book;
 
-typedef struct {
+typedef struct ask_bench_scene {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;
@@ -43,15 +43,15 @@ typedef struct {
     const venue_calendar_calendar *calendar;
 } ask_bench_scene;
 
-typedef struct {
+typedef struct ask_bench_request {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;
     const char *tail;
 } ask_bench_request;
 
-bool ask_bench_open(void);
-bool ask_bench_reset(void);
+bool reserve_ask_bench_open(void);
+bool reserve_ask_bench_reset(void);
 evtest_kit *ask_bench_kit(void);
 void ask_bench_resv_id(uint8_t identity[16], unsigned number);
 void ask_bench_event_id(uint8_t identity[16], unsigned number);
@@ -64,18 +64,18 @@ evtest_rc ask_bench_booking(unsigned resv, unsigned event, uint32_t change);
 bool ask_bench_standard(void);
 bool ask_bench_seeded(void);
 
-call_request ask_bench_call(uint16_t tool, uint32_t args_bytes);
-evtest_rc ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
+call_request reserve_ask_bench_call(uint16_t tool, uint32_t args_bytes);
+evtest_rc reserve_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
 evtest_rc ask_bench_ask(uint16_t tool, const char *arguments);
 bool ask_bench_answered_is(uint16_t tool, const char *arguments, const reservations_answered *answered,
                            const char *text);
-bool ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
-bool ask_bench_broken(uint16_t tool, const char *arguments);
+bool reserve_ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
+bool reserve_ask_bench_broken(uint16_t tool, const char *arguments);
 bool ask_bench_late(uint16_t tool, const char *arguments, const reservations_answered *answered);
-bool ask_bench_request_is(uint16_t tool, const char *arguments, const ask_bench_request *request);
+bool reserve_ask_bench_request_is(uint16_t tool, const char *arguments, const ask_bench_request *request);
 uint32_t ask_bench_outputs(void);
 uint16_t ask_bench_output_kind(uint32_t index);
 bool ask_bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes);
-void ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book);
+void reserve_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book);
 
 #endif

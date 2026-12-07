@@ -4,14 +4,14 @@
 
 #include "systems/money/money/ask_money/tests/ask_money_model.h"
 
-typedef struct {
+typedef struct model_result {
     money_answered_money answered;
     money_forecast_put put;
     char text[MODEL_TEXT_CAP];
     bool failed;
 } model_result;
 
-typedef struct {
+typedef struct model_time {
     int64_t start_utc;
     int32_t night;
 } model_time;
@@ -189,7 +189,7 @@ static void write_success(const model_call *call, model_result *result, const ca
     want->bytes = sizeof result->answered;
 }
 
-void model_expect_of(const model_call *call, const call_request *prefix, const money_venue_venue *venue,
+void ask_money_model_expect_of(const model_call *call, const call_request *prefix, const money_venue_venue *venue,
                      model_expect *want) {
     static model_result result;
     memset(&result, 0, sizeof result);

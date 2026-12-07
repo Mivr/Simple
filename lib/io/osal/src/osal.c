@@ -12,11 +12,11 @@ _Static_assert(OSAL_TID_SIZE < PORTS_THREAD_SIZE, "thread handle holds the id an
 _Static_assert(sizeof(osal_sys_t) % sizeof(uintptr_t) == 0, "osal_sys_t is a table of pointers");
 _Static_assert(sizeof(void (*)(void)) == sizeof(uintptr_t), "function pointers are address-sized");
 
-typedef struct {
+typedef struct tid_slot_t {
     _Alignas(16) unsigned char b[OSAL_TID_SIZE];
 } tid_slot_t;
 
-typedef struct {
+typedef struct thread_rec_t {
     void (*fn)(void *);
     void *arg;
 } thread_rec_t;

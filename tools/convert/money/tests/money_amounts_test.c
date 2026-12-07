@@ -16,7 +16,7 @@ enum { NIGHT = 20100, STAMP = 1736600000, CLERK = 3, PLAIN = 1234567 };
 
 typedef void (*base_fn)(unsigned char *payload);
 
-typedef struct {
+typedef struct amount_row {
     uint16_t old_type;
     uint16_t kind;
     uint8_t old_at;
@@ -172,10 +172,10 @@ static convert_rc convert_value(const amount_row *row, int64_t value, convert_re
     kit_text text = {OLD_PAYREQ_REASON_SET, 0, 1, OLD_PAYREQ_FIELD_REASON, REASON, 255};
     row->base(payload);
     put(payload + row->old_at, value, row->width);
-    if (!kit_reset()) return CONVERT_ARG;
-    kit_log(row->old_type, 0, payload, CONVERT_OLD_PAYLOAD_BYTES);
+    if (!convert_money_kit_reset()) return CONVERT_ARG;
+    convert_money_kit_log(row->old_type, 0, payload, CONVERT_OLD_PAYLOAD_BYTES);
     if (row->old_type == OLD_PAYREQ_ADDED) kit_log_text(&text);
-    return kit_convert(report);
+    return convert_money_kit_convert(report);
 }
 
 static void exact(ctest_t *test, const amount_row *row, int64_t value) {
@@ -183,12 +183,12 @@ static void exact(ctest_t *test, const amount_row *row, int64_t value) {
     unsigned char expected[8];
     int found;
     CHECK_EQ_I64(test, convert_value(row, value, &report), CONVERT_OK);
-    CHECK(test, kit_read() > 0);
-    found = kit_find(row->kind, 0);
+    CHECK(test, convert_money_kit_read() > 0);
+    found = convert_money_kit_find(row->kind, 0);
     CHECK(test, found >= 0);
     if (found < 0) return;
     put(expected, value, row->width);
-    CHECK_EQ_MEM(test, kit_records[found].copy + row->new_at, row->width, expected, row->width);
+    CHECK_EQ_MEM(test, convert_money_kit_records[found].copy + row->new_at, row->width, expected, row->width);
 }
 
 static void refused(ctest_t *test, const amount_row *row, int64_t value) {

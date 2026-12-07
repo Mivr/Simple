@@ -19,7 +19,7 @@ enum {
     KIT_ROWS = 4
 };
 
-typedef struct {
+typedef struct kit_module {
     ev_module module;
     ev_handler handlers[KIT_ROWS];
     ev_emit emits[KIT_ROWS][KIT_ROWS];
@@ -30,7 +30,7 @@ typedef struct {
     const ev_module *source;
 } kit_module;
 
-typedef struct {
+typedef struct kit_system_copy {
     ev_system system;
     ev_subsystem subsystems[KIT_SUBSYSTEMS];
     ev_instance instances[KIT_SUBSYSTEMS][KIT_INSTANCES];
@@ -41,7 +41,7 @@ typedef struct {
     ev_kind_ref outlets[KIT_REFS];
 } kit_system_copy;
 
-typedef struct {
+typedef struct kit_app {
     ev_application application;
     const ev_system *systems[KIT_SYSTEMS];
     kit_system_copy copies[KIT_SYSTEMS];
@@ -50,14 +50,14 @@ typedef struct {
     uint16_t module_count;
 } kit_app;
 
-kit_app *kit_copy(const ev_application *source);
-kit_app *kit_demo(void);
-kit_app *kit_fleet(void);
-kit_app *kit_ledger(void);
-kit_module *kit_module_named(kit_app *kit, const char *name);
-ev_system *kit_system(kit_app *kit, uint16_t system);
-ev_subsystem *kit_subsystem(kit_app *kit, uint16_t system, uint16_t subsystem);
-ev_instance *kit_instance(kit_app *kit, const evwire_place *place);
-ev_bind *kit_binds(kit_app *kit, const evwire_place *place);
+kit_app *evplan_kit_copy(const ev_application *source);
+kit_app *evplan_kit_demo(void);
+kit_app *evplan_kit_fleet(void);
+kit_app *evplan_kit_ledger(void);
+kit_module *evplan_kit_module_named(kit_app *kit, const char *name);
+ev_system *evplan_kit_system(kit_app *kit, uint16_t system);
+ev_subsystem *evplan_kit_subsystem(kit_app *kit, uint16_t system, uint16_t subsystem);
+ev_instance *evplan_kit_instance(kit_app *kit, const evwire_place *place);
+ev_bind *evplan_kit_binds(kit_app *kit, const evwire_place *place);
 
 #endif

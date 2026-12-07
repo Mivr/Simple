@@ -11,7 +11,7 @@
 
 enum { HTTP_DIRECT_ROOM = HTTP_SEND_BYTES + 512, HTTP_DIRECT_RECEIVED = 0, HTTP_DIRECT_REFUSED = 1 };
 
-typedef struct {
+typedef struct http_direct_book {
     unsigned char bytes[HTTP_DIRECT_ROOM];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -23,7 +23,7 @@ typedef struct {
     uint32_t scratch_bytes;
 } http_direct_book;
 
-typedef struct {
+typedef struct http_direct_scene {
     const endpoints_state *table;
     uint32_t read_bytes;
     const declare_table *front;

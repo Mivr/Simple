@@ -13,7 +13,7 @@
 
 enum { MODEL_CAP = 70000, MODEL_BUDGET = 24000, MODEL_GROUPS = 512 };
 
-typedef struct {
+typedef struct model_world {
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
     const money_bank_bank *bank;
@@ -23,19 +23,19 @@ typedef struct {
     uint32_t reserved;
 } model_world;
 
-typedef struct {
+typedef struct model_text {
     char bytes[MODEL_CAP];
     size_t len;
 } model_text;
 
-typedef struct {
+typedef struct model_group {
     uint32_t first;
     uint32_t invoices;
     uint32_t requested;
     int64_t euro_cents;
 } model_group;
 
-typedef struct {
+typedef struct model_call {
     const model_world *world;
     const invoices_answered_list *answered;
     const unsigned char *tail;
@@ -43,11 +43,11 @@ typedef struct {
     bool bound;
 } model_call;
 
-void model_put(model_text *text, const char *literal);
-void model_put_bytes(model_text *text, const void *bytes, size_t count);
-void model_put_str(model_text *text, core_str_t value);
+void view_list_model_put(model_text *text, const char *literal);
+void view_list_model_put_bytes(model_text *text, const void *bytes, size_t count);
+void view_list_model_put_str(model_text *text, core_str_t value);
 void model_put_u64(model_text *text, uint64_t value);
-void model_put_cents(model_text *text, int64_t cents);
+void view_list_model_put_cents(model_text *text, int64_t cents);
 void model_put_euro(model_text *text, int64_t cents);
 void model_put_date(model_text *text, int64_t day);
 void model_put_time(model_text *text, int64_t utc);
@@ -78,10 +78,10 @@ void model_put_cash_entry(model_text *text, const model_world *world, uint32_t e
 void model_put_cash_candidates(model_text *text, const model_world *world, uint32_t invoice);
 int64_t model_linked_euro(const model_world *world, uint32_t entry);
 
-bool model_list(const model_call *call, model_text *text);
-bool model_get(const model_call *call, model_text *text);
-bool model_change(const model_call *call, model_text *text, bool *is_error);
-bool model_reply(const model_call *call, model_text *text, bool *is_error);
+bool view_list_model_list(const model_call *call, model_text *text);
+bool view_list_model_get(const model_call *call, model_text *text);
+bool view_list_model_change(const model_call *call, model_text *text, bool *is_error);
+bool view_list_model_reply(const model_call *call, model_text *text, bool *is_error);
 bool model_broken_text(model_text *text);
 
 #endif

@@ -12,7 +12,7 @@ enum { KIND_BASE = EV_SCOPE_SLOT * EV_SCOPE_KINDS, SLOT_ROW = 0, SLOT_TICK = 1 }
 
 static bool refusing;
 
-void fixture_refuse(bool flag) {
+void declare_fixture_refuse(bool flag) {
     refusing = flag;
 }
 
@@ -29,7 +29,7 @@ static const ev_handler refuser_handlers[] = {
     {.kind = KIND_BASE + SLOT_ROW, .least = sizeof(declare_row), .entry = &declare_row_entry, .handle = refuser_row},
 };
 
-const ev_module fixture_refuser_module = {.name = "declare.refuser", .handlers = refuser_handlers, .handler_count = 1,
+const ev_module declare_fixture_refuser_module = {.name = "declare.refuser", .handlers = refuser_handlers, .handler_count = 1,
                                           .slots = refuser_slots, .slot_count = 2};
 
 static uint8_t answering;
@@ -163,7 +163,7 @@ static void fill_huge(void) {
     }
 }
 
-const declare_table *bench_table(bench_set set) {
+const declare_table *declare_bench_table(bench_set set) {
     static bool filled;
     if (!filled) {
         fill_many();

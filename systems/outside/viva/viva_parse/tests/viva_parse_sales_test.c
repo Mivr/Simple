@@ -6,14 +6,14 @@
 
 enum { INS_UTC = 1795903160, MARK_UTC = 1795946400 };
 
-typedef struct {
+typedef struct field {
     const char *key;
     const char *value;
 } field;
 
 enum { ROW_ID, ROW_INS, ROW_STATUS, ROW_TYPE, ROW_AMOUNT, ROW_TIP, ROW_COMMISSION, ROW_CURRENCY, ROW_TERMINAL, ROW_PARENT, ROW_FIELDS };
 
-typedef struct {
+typedef struct sale_text {
     field fields[ROW_FIELDS];
     const char *extra;
 } sale_text;
@@ -58,7 +58,7 @@ static void add_row(const sale_text *row, bool first) {
 }
 
 static bench_parsed parse_rows(const viva_arg *arg, const sale_text *rows, size_t count) {
-    fx_reset();
+    viva_parse_fx_reset();
     fx_sales_open();
     for (size_t index = 0; index < count; index++) add_row(&rows[index], index == 0);
     fx_sales_close();
@@ -76,7 +76,7 @@ static void t_a_card_charge_becomes_a_put_sale(ctest_t *test) {
     sale_text row = good_row();
     bench_parsed parsed;
     bank_cardpay_sale sale;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     parsed = parse_rows(&arg, &row, 1);
     sale = sale_at(0);
     CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
@@ -100,7 +100,7 @@ static void t_a_card_charge_counts_one_row_in_its_window(ctest_t *test) {
     viva_arg arg = bench_window_arg();
     sale_text row = good_row();
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     parsed = parse_rows(&arg, &row, 1);
     CHECK_EQ_I64(test, parsed.done.newest_utc, INS_UTC);
     CHECK_EQ_U64(test, parsed.done.rows, 1);
@@ -116,7 +116,7 @@ static void t_every_status_letter_is_mapped(ctest_t *test) {
     static const uint8_t codes[] = {1, 2, 3, 4, 5, 6, 6, 7};
     static sale_text rows[8];
     viva_arg arg = bench_window_arg();
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     for (size_t index = 0; index < 8; index++) rows[index] = row_with(ROW_STATUS, letters[index]);
     CHECK_EQ_U64(test, parse_rows(&arg, rows, 8).commands, 8);
     for (uint32_t index = 0; index < 8; index++) CHECK_EQ_U64(test, sale_at(index).status, codes[index]);
@@ -138,7 +138,7 @@ static void check_the_three_tip_sales(ctest_t *test) {
 static void t_tips_null_tips_and_numbers_as_strings_are_read(ctest_t *test) {
     static sale_text rows[3];
     viva_arg arg = bench_window_arg();
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     rows[0] = row_with(ROW_AMOUNT, "8.8");
     rows[1] = row_with(ROW_TIP, "null");
     rows[2] = row_with(ROW_AMOUNT, "'12.50'");
@@ -155,7 +155,7 @@ static void t_a_refund_with_a_parent_carries_the_parent_flag(ctest_t *test) {
     viva_arg arg = bench_window_arg();
     sale_text row = row_with(ROW_PARENT, "'0a0b0c0d-0e0f-4011-8213-141516171819'");
     bank_cardpay_sale sale;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     row.fields[ROW_AMOUNT].value = "-3.0";
     row.fields[ROW_TYPE].value = "{'TransactionTypeId':7}";
     CHECK_EQ_U64(test, parse_rows(&arg, &row, 1).commands, 1);
@@ -169,7 +169,7 @@ static void t_another_currency_is_skipped_and_counted(ctest_t *test) {
     static sale_text rows[2];
     viva_arg arg = bench_window_arg();
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     rows[0] = row_with(ROW_CURRENCY, "'975'");
     rows[1] = good_row();
     parsed = parse_rows(&arg, rows, 2);
@@ -210,7 +210,7 @@ static void t_invalid_rows_are_skipped_and_counted(ctest_t *test) {
     static sale_text rows[BAD + 2];
     viva_arg arg = bench_window_arg();
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     for (size_t index = 0; index < BAD; index++) rows[index] = row_with(bad[index].which, bad[index].value);
     rows[BAD] = good_row();
     rows[BAD].extra = ",'StatusId':'F'";
@@ -226,7 +226,7 @@ static void t_invalid_rows_are_skipped_and_counted(ctest_t *test) {
 static void t_a_row_that_is_not_an_object_is_skipped(ctest_t *test) {
     viva_arg arg = bench_window_arg();
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     parsed = bench_parse(VIVA_OP_SALES, &arg, 200, fx_json("{'Success':true,'Transactions':[1,'x',null,[]]}"));
     CHECK_EQ_U64(test, parsed.done.answer, VIVA_ANSWER_DATA);
     CHECK_EQ_U64(test, parsed.done.rows, 4);
@@ -246,7 +246,7 @@ static void t_the_till_flag_follows_the_terminal_list(ctest_t *test) {
     static sale_text rows[3];
     static viva_parse_config config;
     viva_arg arg = bench_window_arg();
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     rows[0] = good_row();
     rows[1] = row_with(ROW_TERMINAL, "16000099");
     rows[2] = row_with(ROW_TERMINAL, "null");
@@ -258,7 +258,7 @@ static void t_the_till_flag_follows_the_terminal_list(ctest_t *test) {
     config.terminal_count = 2;
     config.terminals[0] = 16000002;
     config.terminals[1] = 16000001;
-    bench_set_config(&config);
+    viva_parse_bench_set_config(&config);
     CHECK_EQ_U64(test, parse_rows(&arg, rows, 3).commands, 3);
     CHECK_EQ_U64(test, flags_at(0), BANK_SALE_TILL);
     CHECK_EQ_U64(test, flags_at(1), 0);
@@ -274,11 +274,11 @@ static int64_t mark_at(uint32_t nth) {
 static void t_the_configured_start_comes_first_and_the_pass_mark_last(ctest_t *test) {
     static sale_text rows[2];
     viva_parse_config config;
-    viva_arg arg = bench_arg();
+    viva_arg arg = viva_parse_bench_arg();
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     bench_start_config(&config);
-    bench_set_config(&config);
+    viva_parse_bench_set_config(&config);
     rows[0] = good_row();
     rows[1] = row_with(ROW_ID, "'bad'");
     arg.flags = VIVA_ARG_FIRST_WINDOW | VIVA_ARG_LAST_WINDOW;
@@ -300,7 +300,7 @@ static void t_no_mark_without_the_last_window_flag_or_a_mark(ctest_t *test) {
     viva_arg arg = bench_window_arg();
     sale_text row = good_row();
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     arg.mark_utc = MARK_UTC;
     arg.flags = VIVA_ARG_FIRST_WINDOW;
     parsed = parse_rows(&arg, &row, 1);

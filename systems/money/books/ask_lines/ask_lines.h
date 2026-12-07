@@ -30,7 +30,7 @@ enum {
 
 static const int64_t ASK_LINES_BALANCE_MAX_CENTS = 10000000000;
 
-typedef struct {
+typedef struct ask_lines_scratch {
     _Alignas(16) unsigned char arena[ASK_LINES_ARENA_BYTES];
     books_line_put lines[BOOKS_SUBMIT_LINES_MAX];
     char text[ASK_LINES_TEXT_BYTES];

@@ -37,13 +37,13 @@
 /* Valid capacities: 1..DSET_MAX_CAP. Valid ids for a set of capacity cap: 0..cap-1. */
 #define DSET_MAX_CAP ((uint16_t)65535)
 
-typedef struct {
+typedef struct dset_slot_t {
     uint64_t at;
     uint16_t id;
 } dset_slot_t;
 
 /* Treat as opaque; use only through the functions below. */
-typedef struct {
+typedef struct dset_t {
     dset_slot_t *h_;
     uint16_t *pos_;
     uint16_t cap_, len_;

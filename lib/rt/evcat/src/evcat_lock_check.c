@@ -7,7 +7,7 @@
 
 enum { FIRST_LINE = 1, FIRST_TOKENS = 4, ENTRY_TOKENS = 3, RANGE_TOKENS = 5, HEAD_TOKENS = 3 };
 
-typedef struct {
+typedef struct lock_walk {
     const ev_catalog *catalog;
     evcat_lock_report *report;
     uint32_t next_entry;

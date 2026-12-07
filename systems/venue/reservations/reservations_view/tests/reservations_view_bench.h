@@ -29,7 +29,7 @@ enum {
     VB_TEXT_MAX = 2048
 };
 
-typedef struct {
+typedef struct view_bench_row {
     unsigned resv;
     unsigned event;
     const char *table;
@@ -42,7 +42,7 @@ typedef struct {
     const char *text[RESV_TEXT_FIELDS];
 } view_bench_row;
 
-typedef struct {
+typedef struct view_bench_change {
     unsigned resv;
     uint8_t kind;
     uint8_t fields;
@@ -56,14 +56,14 @@ typedef struct {
     const char *text[RESV_TEXT_FIELDS];
 } view_bench_change;
 
-typedef struct {
+typedef struct view_bench_reply {
     bool is_error;
     const char *text;
 } view_bench_reply;
 
 enum { VB_DIRECT_BYTES = 70000 };
 
-typedef struct {
+typedef struct view_bench_direct_run {
     unsigned char bytes[VB_DIRECT_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -73,17 +73,17 @@ typedef struct {
     bool with_scratch;
 } view_bench_direct_run;
 
-bool view_bench_open(void);
-bool view_bench_standard(void);
+bool reserve_view_bench_open(void);
+bool reserve_view_bench_standard(void);
 bool view_bench_staff(void);
-bool view_bench_person(uint32_t number, const char *name);
+bool reserve_view_bench_person(uint32_t number, const char *name);
 bool view_bench_event(unsigned number, int64_t start_utc, int64_t end_utc, const char *name);
 bool view_bench_draft(unsigned number);
 void view_bench_event_id(uint8_t identity[16], unsigned number);
 void view_bench_resv_id(uint8_t identity[16], unsigned number);
 const char *view_bench_resv_text(unsigned number);
 const char *view_bench_event_text(unsigned number);
-const char *view_bench_repeat(const char *unit, size_t times);
+const char *reserve_view_bench_repeat(const char *unit, size_t times);
 
 view_bench_row view_bench_row_of(unsigned resv, unsigned event, const char *table, uint16_t arrival);
 view_bench_row view_bench_ana(void);
@@ -95,20 +95,20 @@ uint32_t view_bench_request(const view_bench_change *change);
 bool view_bench_apply(uint32_t change);
 bool view_bench_fail(uint32_t change, const char *reason);
 const resv_book *view_bench_book(void);
-const evtest *view_bench_get(void);
+const evtest *reserve_view_bench_get(void);
 evtest_rc view_bench_fold(uint16_t kind, const void *payload, uint32_t length, int64_t at_utc);
 
-reservations_answered view_bench_answered(uint16_t tool, uint8_t outcome, unsigned resv);
+reservations_answered reserve_view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t resv);
 evtest_rc view_bench_deliver(const reservations_answered *answered, const char *tail, bool stored);
-bool view_bench_rendered(core_str_t *text, bool *is_error);
-bool view_bench_reply_is(const reservations_answered *answered, const char *tail, const view_bench_reply *reply);
-bool view_bench_stored_reply_is(const reservations_answered *answered, const char *tail, const view_bench_reply *reply);
+bool reserve_view_bench_rendered(core_str_t *text, bool *is_error);
+bool reserve_view_bench_reply_is(const reservations_answered *answered, const char *tail, const view_bench_reply *reply);
+bool reserve_view_bench_stored_reply_is(const reservations_answered *answered, const char *tail, const view_bench_reply *reply);
 bool view_bench_shows(const reservations_answered *answered, bool *is_error);
-bool view_bench_seed_pair(void);
+bool reserve_view_bench_seed_pair(void);
 bool view_bench_get_of(unsigned resv);
-bool view_bench_direct_is(const reservations_answered *answered, const char *tail, uint32_t tail_bytes,
+bool reserve_view_bench_direct_is(const reservations_answered *answered, const char *tail, uint32_t tail_bytes,
                           view_bench_direct_run *run);
-bool view_bench_direct_text(const view_bench_direct_run *run, core_str_t *text, bool *is_error);
+bool reserve_view_bench_direct_text(const view_bench_direct_run *run, core_str_t *text, bool *is_error);
 void view_bench_stored_people_count(uint32_t count);
 bool view_bench_direct_reply(const view_bench_direct_run *run, const view_bench_reply *reply);
 bool view_bench_has(const char *part);

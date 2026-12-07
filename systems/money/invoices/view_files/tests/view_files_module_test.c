@@ -8,7 +8,7 @@
 
 enum { REPLY_BYTES = 70000, TOOLS = 9, OUTCOMES = 5 };
 
-typedef struct {
+typedef struct counting_run {
     unsigned char bytes[REPLY_BYTES];
     uint32_t commits;
     uint32_t reserves;

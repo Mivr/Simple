@@ -108,28 +108,18 @@ static void clear(model_call *call) {
     call->door = &absent;
 }
 
-void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
+static void choose_list(model_call *call, const uint8_t selectors[MODEL_SELECTORS]) {
     size_t night_count = sizeof nights / sizeof nights[0];
-    clear(call);
-    call->tool = (uint16_t)(tool % 3u);
-    call->unknown_first = (selectors[0] & 0x80u) != 0u;
-    if (selectors[0] % 16u < 4u) call->unknown = &unknown_keys[selectors[0] % 16u];
-    call->date = pick(nights, night_count, selectors[1]);
-    if (call->tool == MODEL_GET) {
-        call->event = pick(events, sizeof events / sizeof events[0], selectors[2]);
-        if ((selectors[11] & 1u) != 0u) call->date = &absent;
-        return;
+    call->date = &absent;
+    call->from = pick(nights, night_count, selectors[3]);
+    call->until = pick(nights, night_count, selectors[4]);
+    if (selectors[11] % 2u == 0u && call->from->shape == MODEL_GOOD) {
+        call->until = ranged_of(call->from->number + range_steps[selectors[4] % 6u]);
     }
-    if (call->tool == MODEL_LIST) {
-        call->date = &absent;
-        call->from = pick(nights, night_count, selectors[3]);
-        call->until = pick(nights, night_count, selectors[4]);
-        if (selectors[11] % 2u == 0u && call->from->shape == MODEL_GOOD) {
-            call->until = ranged_of(call->from->number + range_steps[selectors[4] % 6u]);
-        }
-        call->offset = pick(offsets, sizeof offsets / sizeof offsets[0], selectors[5]);
-        return;
-    }
+    call->offset = pick(offsets, sizeof offsets / sizeof offsets[0], selectors[5]);
+}
+
+static void choose_expected(model_call *call, const uint8_t selectors[MODEL_SELECTORS]) {
     call->expected = euro(selectors[6]);
     call->low = euro(selectors[7]);
     call->high = euro(selectors[8]);
@@ -137,7 +127,25 @@ void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL
     call->door = euro(selectors[10]);
 }
 
-typedef struct {
+void ask_money_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
+    clear(call);
+    call->tool = (uint16_t)(tool % 3u);
+    call->unknown_first = (selectors[0] & 0x80u) != 0u;
+    if (selectors[0] % 16u < 4u) call->unknown = &unknown_keys[selectors[0] % 16u];
+    call->date = pick(nights, sizeof nights / sizeof nights[0], selectors[1]);
+    if (call->tool == MODEL_GET) {
+        call->event = pick(events, sizeof events / sizeof events[0], selectors[2]);
+        if ((selectors[11] & 1u) != 0u) call->date = &absent;
+        return;
+    }
+    if (call->tool == MODEL_LIST) {
+        choose_list(call, selectors);
+        return;
+    }
+    choose_expected(call, selectors);
+}
+
+typedef struct model_writer {
     char *json;
     size_t capacity;
     size_t used;
@@ -168,7 +176,7 @@ static void unknown_member(model_writer *writer, const model_call *call, bool fi
     if (call->unknown != NULL && call->unknown_first == first) member_text(writer, call->unknown->json, "1");
 }
 
-uint32_t model_json(const model_call *call, char *json, size_t capacity) {
+uint32_t ask_money_model_json(const model_call *call, char *json, size_t capacity) {
     model_writer writer = {json, capacity, 0, true};
     put(&writer, "{");
     unknown_member(&writer, call, true);

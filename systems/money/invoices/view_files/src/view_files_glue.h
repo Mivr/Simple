@@ -15,7 +15,7 @@
 #include "systems/money/shared/money_ledger_shared/money_ledger_shared.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 
-typedef struct {
+typedef struct view_files_subject {
     const invoices_answered_files *answered;
     invoices_lines_world world;
     core_str_t text;
@@ -23,7 +23,7 @@ typedef struct {
     core_str_t drive_id;
 } view_files_subject;
 
-typedef struct {
+typedef struct view_files_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];

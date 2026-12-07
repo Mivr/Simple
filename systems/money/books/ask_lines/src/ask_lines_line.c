@@ -10,7 +10,7 @@
 
 enum { ASK_LINES_PREFIX_BYTES = 24, ASK_LINES_UTF8_TOP = 0xC0, ASK_LINES_UTF8_FOLLOW = 0x80 };
 
-typedef struct {
+typedef struct ask_lines_line_work {
     args_reader *reader;
     books_line_put *line;
     ask_lines_naming *naming;

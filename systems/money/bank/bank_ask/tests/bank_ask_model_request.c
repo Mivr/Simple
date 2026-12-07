@@ -4,14 +4,14 @@
 
 enum { HEX_PAIRS = 16, IBAN_SHORTEST = 15, IBAN_LONGEST = 34, IBAN_HEAD = 4 };
 
-typedef struct {
+typedef struct model_asking {
     bank_payreq_request request;
     const char *reason;
     const wallet_payee *payee;
     model_text text;
 } model_asking;
 
-typedef struct {
+typedef struct model_refusal {
     bank_answered_requests answered;
     model_text named;
 } model_refusal;
@@ -49,27 +49,27 @@ static void beneficiary(const model_call *call, const model_world *world, model_
     bool by_id = call->payee->shape != MODEL_ABSENT;
     bool by_iban = call->iban->shape != MODEL_ABSENT;
     if (by_id == by_iban) {
-        model_fail(&asking->text, "give either beneficiary_id or iban.");
+        bank_ask_model_fail(&asking->text, "give either beneficiary_id or iban.");
     } else if (by_iban && call->iban->shape == MODEL_WRONG) {
-        model_fail(&asking->text, "iban: give 15 to 34 letters and digits starting with a country code and two "
+        bank_ask_model_fail(&asking->text, "iban: give 15 to 34 letters and digits starting with a country code and two "
                                   "digits; spaces are removed.");
     } else if (by_iban) {
         keep_iban(&asking->request, call->iban->text, strlen(call->iban->text));
     } else if (call->payee->shape == MODEL_GOOD) {
         asking->payee = payee_of(world->wallet, call->payee->text);
     }
-    if (by_id && !by_iban && asking->payee == NULL) model_fail(&asking->text, payee_text);
+    if (by_id && !by_iban && asking->payee == NULL) bank_ask_model_fail(&asking->text, payee_text);
     if (asking->payee != NULL) keep_iban(&asking->request, asking->payee->iban, asking->payee->iban_len);
 }
 
 static void amount_reason(const model_call *call, model_asking *asking) {
-    if (call->amount->shape == MODEL_ABSENT) model_fail(&asking->text, "amount: required.");
+    if (call->amount->shape == MODEL_ABSENT) bank_ask_model_fail(&asking->text, "amount: required.");
     if (call->amount->shape == MODEL_WRONG) {
-        model_fail(&asking->text, "amount: give euro from 0.01 to 100000 with at most two decimals.");
+        bank_ask_model_fail(&asking->text, "amount: give euro from 0.01 to 100000 with at most two decimals.");
     }
-    if (call->reason->shape == MODEL_ABSENT) model_fail(&asking->text, "reason: required.");
+    if (call->reason->shape == MODEL_ABSENT) bank_ask_model_fail(&asking->text, "reason: required.");
     if (call->reason->shape == MODEL_WRONG) {
-        model_fail(&asking->text, "reason: give 1 to 140 bytes of text without line breaks (about 70 Cyrillic or 140 "
+        bank_ask_model_fail(&asking->text, "reason: give 1 to 140 bytes of text without line breaks (about 70 Cyrillic or 140 "
                                   "Latin letters).");
     }
     asking->request.amount_cents = (int32_t)call->amount->number;
@@ -79,9 +79,9 @@ static void amount_reason(const model_call *call, model_asking *asking) {
 static void due(const model_call *call, const model_world *world, model_asking *asking) {
     const model_pick *date = &call->dates[MODEL_DUE];
     int64_t last = (int64_t)world->today + 366;
-    if (date->shape == MODEL_ABSENT) model_fail(&asking->text, "due_date: required.");
+    if (date->shape == MODEL_ABSENT) bank_ask_model_fail(&asking->text, "due_date: required.");
     if (date->shape == MODEL_WRONG) {
-        model_fail(&asking->text, "due_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.");
+        bank_ask_model_fail(&asking->text, "due_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.");
     }
     if (date->shape != MODEL_GOOD) return;
     asking->request.due_day = (int32_t)date->number;
@@ -96,7 +96,7 @@ static uint32_t invoices_used(const money_invoices_slice *slice) {
 
 static void invoices(const model_call *call, const model_world *world, model_asking *asking) {
     const model_ids *ids = &call->invoices;
-    if (ids->shape == MODEL_WRONG) model_fail(&asking->text, "invoice_ids: give 1 to 16 different invoice ids.");
+    if (ids->shape == MODEL_WRONG) bank_ask_model_fail(&asking->text, "invoice_ids: give 1 to 16 different invoice ids.");
     if (ids->shape != MODEL_GOOD || asking->text.failed) return;
     for (uint8_t index = 0; index < ids->count; index++) {
         if (ids->ids[index] > invoices_used(world->invoices)) {
@@ -253,6 +253,6 @@ void model_request_payment(const model_call *call, const call_request *prefix, c
         return;
     }
     asked.request.reason_len = (uint16_t)strlen(asked.reason);
-    model_put(want, BANK_PAYREQ_REQUEST, &asked.request, sizeof asked.request);
-    model_append(want, asked.reason, asked.request.reason_len);
+    bank_ask_model_put(want, BANK_PAYREQ_REQUEST, &asked.request, sizeof asked.request);
+    bank_ask_model_append(want, asked.reason, asked.request.reason_len);
 }

@@ -50,7 +50,7 @@ uint64_t link_kit_file_size(void) {
     return err == PORTS_KFS_OK || err == PORTS_KFS_E_TOO_BIG ? size : UINT64_MAX;
 }
 
-bool kit_read(uint64_t offset, unsigned char *into, uint32_t count) {
+bool evlink_kit_read(uint64_t offset, unsigned char *into, uint32_t count) {
     ports_kfs_t port = simfs_port(&g_fs);
     size_t got = 0;
     return port.ops->read_at(port.ctx, kit_name(), offset, into, count, &got) == PORTS_KFS_OK && got == count;
@@ -131,7 +131,7 @@ static void kit_reset(kit_host *host, bool replay, bool bare) {
     for (system = 0; system < EV_MAX_SYSTEMS; system++) host->next_seq[system] = 1;
 }
 
-evlink_rc kit_walk(kit_host *host, const evplan *plan, bool replay) {
+evlink_rc evlink_kit_walk(kit_host *host, const evplan *plan, bool replay) {
     evlink_args links_args = {plan, &host->file, g_windows[replay ? 1 : 0], KIT_WINDOW_BYTES, replay};
     rawfile_open_args args = kit_args(&host->guard, kit_visit, host, replay);
     rawfile_opened opened;
@@ -154,14 +154,14 @@ evlink_rc kit_write_open(kit_host *host) {
     return kit_group_commit(host) == RAWFILE_OK ? EVLINK_OK : EVLINK_IO;
 }
 
-evlink_rc kit_open(kit_host *host, const evplan *plan) {
-    evlink_rc result = kit_walk(host, plan, false);
+evlink_rc evlink_kit_open(kit_host *host, const evplan *plan) {
+    evlink_rc result = evlink_kit_walk(host, plan, false);
     if (result != EVLINK_OK) return result;
     return kit_write_open(host);
 }
 
 evlink_rc link_kit_replay(kit_host *host, const evplan *plan) {
-    return kit_walk(host, plan, true);
+    return evlink_kit_walk(host, plan, true);
 }
 
 rawfile_rc kit_create_import(kit_host *host) {
@@ -186,7 +186,7 @@ rawfile_rc kit_end_import(kit_host *host, uint16_t systems) {
     return kit_group_commit(host);
 }
 
-typedef struct {
+typedef struct kit_collect {
     kit_record *records;
     uint32_t cap;
     uint32_t count;
@@ -207,7 +207,7 @@ static bool collect_visit(void *context, const rawfile_record *record) {
     return true;
 }
 
-uint32_t kit_records(kit_record *records, uint32_t cap) {
+uint32_t evlink_kit_records(kit_record *records, uint32_t cap) {
     static rawfile file;
     rawfile_guard guard = {false};
     kit_collect collect = {records, cap, 0};

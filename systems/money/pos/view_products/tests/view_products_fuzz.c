@@ -24,7 +24,7 @@ static const uint32_t key_pool[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 17, 999, 0x800
 static const uint32_t group_pool[] = {0, 5, 7, 9, 12, 15, 77, 99, 0x80000000u, 0x80000001u, 0x80000002u, UINT32_MAX};
 static const uint32_t offset_pool[] = {0, 1, 2, 3, 5, 6, 7, 100, 255, 256, 400, 511, 512};
 
-typedef struct {
+typedef struct fuzz_case {
     pos_answered_products answered;
     unsigned char tail[TAIL_CAP];
     uint32_t tail_bytes;
@@ -175,7 +175,7 @@ static void start_case(fuzz_case *current, const uint8_t *data, size_t size) {
 static bool text_agrees(const fuzz_case *current, core_str_t shown, bool is_error, bool scratch) {
     vm_input input = {.answered = &current->answered, .tail = current->tail, .tail_bytes = current->tail_bytes, .menu = &work,
                       .scratch = scratch};
-    vm_render(&model, &input);
+    view_products_vm_render(&model, &input);
     if (model.is_error != is_error || model.used != shown.len) return false;
     return model.used == 0u || memcmp(model.text, shown.ptr, model.used) == 0;
 }

@@ -26,14 +26,14 @@ enum {
     MODEL_PAGE = 64
 };
 
-typedef struct {
+typedef struct model_text {
     uint32_t offset;
     uint16_t note_len;
     uint8_t counterparty_len;
     uint8_t state;
 } model_text;
 
-typedef struct {
+typedef struct model_entry {
     int32_t night;
     int32_t amount_cents;
     uint32_t recorded_by;
@@ -47,7 +47,7 @@ typedef struct {
     model_text text;
 } model_entry;
 
-typedef struct {
+typedef struct model_count {
     int32_t night;
     int32_t counted_cents;
     uint32_t recorded_by;
@@ -62,7 +62,7 @@ typedef struct {
     model_text text;
 } model_count;
 
-typedef struct {
+typedef struct model_void {
     uint32_t entry;
     uint32_t voided_by;
     int64_t voided_utc;
@@ -71,7 +71,7 @@ typedef struct {
     model_text text;
 } model_void;
 
-typedef struct {
+typedef struct model {
     model_entry entries[MODEL_ENTRIES];
     model_count counts[MODEL_COUNTS];
     model_void voids[MODEL_VOIDS];
@@ -86,7 +86,7 @@ typedef struct {
     uint8_t pool[MODEL_POOL];
 } model;
 
-typedef struct {
+typedef struct model_input {
     int64_t time_us;
     const uint8_t *tail;
     uint32_t tail_length;
@@ -99,7 +99,7 @@ void model_count_fact(model *held, const model_input *input, const money_ledger_
 void model_rejected_fact(model *held);
 bool model_fact(model *held, uint16_t kind, const model_input *whole);
 
-int32_t model_line_night(const model *held, uint16_t line);
-int64_t model_signed(const model_entry *entry);
+int32_t ledger_shared_model_line_night(const model *held, uint16_t line);
+int64_t ledger_shared_model_signed(const model_entry *entry);
 
 #endif

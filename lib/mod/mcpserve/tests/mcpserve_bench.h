@@ -41,7 +41,7 @@ enum { BENCH_MODE_ENFORCE = 1, BENCH_MODE_LOG = 2, BENCH_IDENTITY_EMAIL = 1, BEN
 
 enum { BENCH_ANSWER_ROOM = 270000, BENCH_SECOND = 1000000 };
 
-typedef struct {
+typedef struct bench_http {
     uint64_t conn;
     caller_check check;
     const char *path;
@@ -59,7 +59,7 @@ typedef struct {
     uint8_t reserved;
 } bench_http;
 
-typedef struct {
+typedef struct bench_record {
     uint16_t kind;
     uint8_t reserved[6];
     ev_head head;
@@ -68,30 +68,30 @@ typedef struct {
 
 extern const int64_t bench_t0;
 
-bool bench_open(void);
-bool bench_reset(void);
+bool mcpserve_bench_open(void);
+bool mcpserve_bench_reset(void);
 bool bench_open_with(const endpoints_state *table);
 bool bench_front(const declare_table *table);
 const ev_catalog *bench_catalog_of(void);
-evtest_kit *bench_kit(void);
-endpoints_state *bench_table(void);
+evtest_kit *mcpserve_bench_kit(void);
+endpoints_state *mcpserve_bench_table(void);
 const mcpserve_calls *bench_calls(void);
-void bench_refuse(uint32_t kinds);
-void bench_store(bool stored);
-int64_t bench_time(void);
-bench_http bench_call(uint64_t conn, const char *email, const char *body);
+void mcpserve_bench_refuse(uint32_t kinds);
+void mcpserve_bench_store(bool stored);
+int64_t mcpserve_bench_time(void);
+bench_http mcpserve_bench_call(uint64_t conn, const char *email, const char *body);
 uint32_t bench_pack(const bench_http *http, unsigned char *payload, uint32_t room);
 evtest_rc bench_step_http(const bench_http *http);
 evtest_rc bench_step_at(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
-evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t length);
+evtest_rc mcpserve_bench_fold(uint16_t kind, const void *payload, uint32_t length);
 evtest_rc bench_known(uint64_t conn, uint32_t person, const char *email);
 evtest_rc bench_caller_refused(uint64_t conn, uint8_t reason, const char *email);
-evtest_rc bench_tick(uint32_t missed, int64_t time_us);
+evtest_rc mcpserve_bench_tick(uint32_t missed, int64_t time_us);
 evtest_rc bench_send_last(uint64_t conn);
-uint32_t bench_count(uint16_t kind);
+uint32_t mcpserve_bench_count(uint16_t kind);
 bool bench_nth(uint16_t kind, uint32_t nth, bench_record *record);
-uint32_t bench_outputs(void);
-uint32_t bench_answer(uint64_t conn, char *answer, uint32_t room);
+uint32_t mcpserve_bench_outputs(void);
+uint32_t mcpserve_bench_answer(uint64_t conn, char *answer, uint32_t room);
 const mcpserve_call *bench_call_of(uint64_t conn);
 uint32_t bench_used(void);
 uint32_t bench_oracle(const bench_http *http, const menu_oracle_mode *mode, char *answer, uint32_t room);

@@ -21,7 +21,7 @@ static void t_wallet_id_takes_a_uuid_32_hex_digits_or_a_decimal(ctest_t *test) {
         {"{}", ARGS_ABSENT, "", NULL, 0},
     };
     static const kit_table table = {argtext_wallet_id, &wallet_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_wallet_id_refuses_zero_lead_long_decimals_and_bad_hex(ctest_t *test) {
@@ -37,7 +37,7 @@ static void t_wallet_id_refuses_zero_lead_long_decimals_and_bad_hex(ctest_t *tes
         {"{\"beneficiary_id\":7}", ARGS_FAILED, wallet_bad, NULL, 0},
     };
     static const kit_table table = {argtext_wallet_id, &wallet_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_wallet_id_valid_checks_a_plain_text(ctest_t *test) {
@@ -66,7 +66,7 @@ static void t_bank_ref_takes_any_printable_text_of_1_to_36_bytes(ctest_t *test) 
         {"{}", ARGS_FAILED, "lines[0].bank_ref: required.", NULL, 0},
     };
     static const kit_table table = {argtext_bank_ref, &ref_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_wallet_id_and_bank_ref_differ_on_free_text(ctest_t *test) {
@@ -76,8 +76,8 @@ static void t_wallet_id_and_bank_ref_differ_on_free_text(ctest_t *test) {
     static const kit_row ref_rows[] = {{"{\"bank_ref\":\"Ref 1\"}", ARGS_GIVEN, "", "Ref 1", 0}};
     static const kit_table wallet_table = {argtext_wallet_id, &wallet_as_ref, wallet_rows, 2};
     static const kit_table ref_table = {argtext_bank_ref, &ref_field, ref_rows, 1};
-    CHECK_EQ_STR(test, kit_rows(&wallet_table), "");
-    CHECK_EQ_STR(test, kit_rows(&ref_table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&wallet_table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&ref_table), "");
 }
 
 CTEST_SUITE("argtext_refs",

@@ -25,7 +25,7 @@ enum {
     CLUB_MEMORY_BYTES = CLUB_HOST_BYTES > CLUB_REPLAY_BYTES ? CLUB_HOST_BYTES : CLUB_REPLAY_BYTES
 };
 
-typedef union {
+typedef union club_scratch {
     mcpserve_scratch serve;
     reply_scratch reply;
     declare_scratch declare;

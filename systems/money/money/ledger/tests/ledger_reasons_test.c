@@ -79,14 +79,14 @@ static uint8_t full_on_count(void) {
         preset.order[slot] = (uint16_t)(LEDGER_SHARED_ORDER_COUNT_BASE + slot);
     }
     preset.n_counts = LEDGER_SHARED_COUNTS_CAP;
-    if (!bench_preset(&preset)) return 0;
+    if (!ledger_bench_preset(&preset)) return 0;
     return bench_record_cash(NIGHT, 0, false) == 0 ? bench_last_reason() : 0u;
 }
 
 static uint8_t texts_full_on_void(void) {
     bench_fill(&preset, 1, 100);
     preset.pool_used = LEDGER_SHARED_TEXT_POOL;
-    if (!bench_preset(&preset)) return 0;
+    if (!ledger_bench_preset(&preset)) return 0;
     (void)bench_void_entry(1, 0);
     return bench_last_reason();
 }
@@ -109,7 +109,7 @@ static void t_each_of_the_fifteen_reasons_is_given_where_the_contract_says(ctest
     for (uint32_t index = 0; index < REACHED; index++) {
         CHECK(test, bench_open());
         CHECK_EQ_U64(test, scenarios[index](), expected[index]);
-        CHECK_EQ_U64(test, bench_rejected().reason, expected[index]);
+        CHECK_EQ_U64(test, ledger_bench_rejected().reason, expected[index]);
     }
     CHECK_EQ_U64(test, LEDGER_REASON_TEXT_DONE, 15);
     CHECK_EQ_U64(test, LEDGER_REASON_IMPORT_CHANGED, 11);

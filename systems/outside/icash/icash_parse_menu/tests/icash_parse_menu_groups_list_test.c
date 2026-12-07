@@ -6,7 +6,7 @@
 
 enum { THIRTY = 30, FULL_PAGE = 100, AT_LIMIT = 6, OVER_LIMIT = 7, WITH_STAND = 10, WITH_COMMENT = 11, TEXT_BYTES = 96 };
 
-typedef struct {
+typedef struct spec_t {
     char group_id[16];
     char quoted[TEXT_BYTES];
     char plain[TEXT_BYTES];
@@ -60,7 +60,7 @@ static bool listed_as_row(uint32_t command, uint32_t index, uint32_t prev) {
     pos_group name;
     pos_put_category put = bench_put_category(group_id, prev, order_at(index), 0);
     name_at(index, group_id);
-    name = bench_put_group(group_id, g_spec.plain, index == OVER_LIMIT ? POS_FLAG_NAME_CUT : 0);
+    name = menu_bench_put_group(group_id, g_spec.plain, index == OVER_LIMIT ? POS_FLAG_NAME_CUT : 0);
     if (index == WITH_STAND || index == WITH_COMMENT) put.flags = POS_CATEGORY_FLAG_EXTRAS;
     if (index == WITH_STAND) put.stand = 2;
     if (index == WITH_STAND) memcpy(put.stand_name, "Бар до входа", strlen("Бар до входа"));
@@ -107,7 +107,7 @@ static bool rows_listed(uint32_t first, uint32_t count, uint32_t prev) {
 }
 
 static void t_thirty_groups_with_cyrillic_names_fit_one_page(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_parsed parsed = page_of(0, THIRTY, "30", &arg);
     icash_done done = page_done(THIRTY, THIRTY, id_at(THIRTY - 1u), ICASH_DONE_END);
     CHECK(test, done_is(&parsed, &done));
@@ -117,7 +117,7 @@ static void t_thirty_groups_with_cyrillic_names_fit_one_page(ctest_t *test) {
 }
 
 static void t_two_pages_chain_the_previous_id_and_the_count(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_parsed parsed = page_of(0, FULL_PAGE, "130", &arg);
     icash_done done = page_done(FULL_PAGE, 130, id_at(FULL_PAGE - 1u), 0);
     CHECK(test, done_is(&parsed, &done));
@@ -135,12 +135,12 @@ static void t_two_pages_chain_the_previous_id_and_the_count(ctest_t *test) {
 }
 
 static void t_a_full_page_is_the_last_only_when_the_total_says_so(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     CHECK_EQ_U64(test, page_of(0, FULL_PAGE, "100", &arg).done.flags, ICASH_DONE_END);
     CHECK(test, completed_at(2u * FULL_PAGE, id_at(FULL_PAGE - 1u), FULL_PAGE));
     CHECK_EQ_U64(test, page_of(0, FULL_PAGE, "250", &arg).done.flags, 0);
     CHECK_EQ_U64(test, page_of(0, FULL_PAGE, NULL, &arg).done.flags, 0);
-    CHECK_EQ_U64(test, bench_count(), 2u * FULL_PAGE);
+    CHECK_EQ_U64(test, menu_bench_count(), 2u * FULL_PAGE);
     arg.offset = 200;
     CHECK_EQ_U64(test, page_of(0, FULL_PAGE, "300", &arg).done.flags, ICASH_DONE_END);
 }
@@ -157,14 +157,14 @@ static bench_parsed ids_page(const char *const *ids, size_t count, const char *t
 }
 
 static bool put_at(uint32_t index, uint32_t group, uint32_t prev) {
-    pos_group name = bench_put_group(group, "Бира", 0);
+    pos_group name = menu_bench_put_group(group, "Бира", 0);
     pos_put_category put = bench_put_category(group, prev, 1, 0);
     return bench_listed_at(index, &name, &put);
 }
 
 static void t_unsorted_rows_turn_gone_detection_off(ctest_t *test) {
     static const char *const ids[] = {"5", "9", "7", "12"};
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_parsed parsed = ids_page(ids, 4, "4", &arg);
     CHECK_EQ_U64(test, parsed.done.flags, ICASH_DONE_END | ICASH_DONE_UNSORTED);
     CHECK_EQ_U64(test, parsed.done.last_id, 12);
@@ -174,7 +174,7 @@ static void t_unsorted_rows_turn_gone_detection_off(ctest_t *test) {
 
 static void t_an_unsorted_earlier_page_or_a_bad_previous_id_stays_unsorted(ctest_t *test) {
     static const char *const ids[] = {"5", "9"};
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_parsed parsed;
     arg.prev_id = 3;
     arg.count = 4;
@@ -191,7 +191,7 @@ static void t_an_unsorted_earlier_page_or_a_bad_previous_id_stays_unsorted(ctest
 
 static void t_an_invalid_row_is_still_the_previous_id_of_the_next(ctest_t *test) {
     static const char *const ids[] = {"5", "8", "11"};
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_parsed parsed = ids_page(ids, 3, "3", &arg);
     CHECK_EQ_U64(test, parsed.done.skipped, 1);
     CHECK_EQ_U64(test, parsed.done.put, 2);
@@ -199,7 +199,7 @@ static void t_an_invalid_row_is_still_the_previous_id_of_the_next(ctest_t *test)
 }
 
 static void t_an_empty_page_at_the_total_completes_with_the_count_so_far(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_parsed parsed = ids_page(NULL, 0, "0", &arg);
     CHECK_EQ_U64(test, parsed.done.flags, ICASH_DONE_END);
     CHECK(test, parsed.commands == 1 && completed_at(0, 0, 0));
@@ -212,23 +212,23 @@ static void t_an_empty_page_at_the_total_completes_with_the_count_so_far(ctest_t
 }
 
 static void t_a_group_list_without_its_array_or_broken_issues_nothing(ctest_t *test) {
-    icash_arg arg = bench_arg();
-    CHECK_EQ_U64(test, bench_parse(ICASH_OP_GROUPS, &arg, "{'status':1,'data':{}}").done.answer,
+    icash_arg arg = menu_bench_arg();
+    CHECK_EQ_U64(test, menu_bench_parse(ICASH_OP_GROUPS, &arg, "{'status':1,'data':{}}").done.answer,
                  ICASH_ANSWER_MALFORMED);
-    CHECK_EQ_U64(test, bench_parse(ICASH_OP_GROUPS, &arg, "{'status':1,'data':{'Data':{}}}").outcome,
+    CHECK_EQ_U64(test, menu_bench_parse(ICASH_OP_GROUPS, &arg, "{'status':1,'data':{'Data':{}}}").outcome,
                  OUTCALL_OUTCOME_BAD_ANSWER);
-    CHECK_EQ_U64(test, bench_parse(ICASH_OP_GROUPS, &arg,
+    CHECK_EQ_U64(test, menu_bench_parse(ICASH_OP_GROUPS, &arg,
                                   "{'status':1,'data':{'Data':[{'SaleItemGroupID':5,'SaleItemGroupName':'Бира',"
                                   "'SaleItemGroupStandID':null,'SaleItemGroupOrder':1}],}}")
                         .commands,
                  0);
-    CHECK_EQ_U64(test, bench_count(), 0);
+    CHECK_EQ_U64(test, menu_bench_count(), 0);
 }
 
 static void t_a_refused_sort_on_the_group_list_is_an_api_error(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_parsed parsed;
-    parsed = bench_parse(ICASH_OP_GROUPS, &arg, "{'status':0,'error_message':'sort must be in list: x'}");
+    parsed = menu_bench_parse(ICASH_OP_GROUPS, &arg, "{'status':0,'error_message':'sort must be in list: x'}");
     CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_REFUSED);
     CHECK_EQ_U64(test, parsed.done.answer, ICASH_ANSWER_API_ERROR);
     CHECK_EQ_U64(test, parsed.commands, 0);

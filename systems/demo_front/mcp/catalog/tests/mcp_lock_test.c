@@ -7,12 +7,12 @@
 
 static void t_mcp_catalog_layout_holds(ctest_t *test) {
     evcat_report report;
-    CHECK_EQ_I64(test, evcat_check(&mcp_catalog, &report), EVCAT_OK);
+    CHECK_EQ_I64(test, evcat_check(&demo_mcp_catalog, &report), EVCAT_OK);
 }
 
 static void t_mcp_lock_matches_catalog(ctest_t *test) {
     evcat_lock_report report;
-    evcat_lock_rc result = evcat_lock_check(&mcp_catalog, mcp_lock, mcp_lock_len, &report);
+    evcat_lock_rc result = evcat_lock_check(&demo_mcp_catalog, mcp_lock, mcp_lock_len, &report);
     CHECK_EQ_STR(test, report.expected, "");
     CHECK_EQ_I64(test, result, EVCAT_LOCK_OK);
 }

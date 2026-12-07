@@ -2,26 +2,26 @@
 
 #include "systems/money/pos/changes/tests/changes_bench.h"
 
-uint32_t bench_outputs(void) {
-    return evtest_output_count(&bench_kit()->bench);
+uint32_t changes_bench_outputs(void) {
+    return evtest_output_count(&changes_bench_kit()->bench);
 }
 
-const unsigned char *bench_payload(uint32_t index) {
+const unsigned char *changes_bench_payload(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
-    if (!evtest_output(&bench_kit()->bench, index, &head, &payload)) return NULL;
+    if (!evtest_output(&changes_bench_kit()->bench, index, &head, &payload)) return NULL;
     return payload;
 }
 
 uint16_t bench_kind(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
-    if (!evtest_output(&bench_kit()->bench, index, &head, &payload)) return BENCH_NO_KIND;
+    if (!evtest_output(&changes_bench_kit()->bench, index, &head, &payload)) return BENCH_NO_KIND;
     return head.kind;
 }
 
 uint32_t bench_facts(void) {
-    uint32_t count = bench_outputs();
+    uint32_t count = changes_bench_outputs();
     if (count == 0) return 0;
     uint16_t last = bench_kind(count - 1u);
     return last == POS_ANSWERED_PRODUCTS || last == POS_ANSWERED_CATEGORIES ? count - 1u : count;
@@ -29,7 +29,7 @@ uint32_t bench_facts(void) {
 
 static void copy_fact(uint32_t index, uint16_t kind, void *fact, size_t bytes) {
     memset(fact, 0xFF, bytes);
-    if (bench_kind(index) == kind) memcpy(fact, bench_payload(index), bytes);
+    if (bench_kind(index) == kind) memcpy(fact, changes_bench_payload(index), bytes);
 }
 
 pos_rejected bench_rejected(uint32_t index) {
@@ -44,14 +44,14 @@ uint8_t bench_reason(uint32_t index) {
 
 const pos_answered_products *bench_answered_products(void) {
     static pos_answered_products answered;
-    uint32_t last = bench_outputs() == 0 ? 0 : bench_outputs() - 1u;
+    uint32_t last = changes_bench_outputs() == 0 ? 0 : changes_bench_outputs() - 1u;
     copy_fact(last, POS_ANSWERED_PRODUCTS, &answered, sizeof answered);
     return &answered;
 }
 
 const pos_answered_categories *bench_answered_categories(void) {
     static pos_answered_categories answered;
-    uint32_t last = bench_outputs() == 0 ? 0 : bench_outputs() - 1u;
+    uint32_t last = changes_bench_outputs() == 0 ? 0 : changes_bench_outputs() - 1u;
     copy_fact(last, POS_ANSWERED_CATEGORIES, &answered, sizeof answered);
     return &answered;
 }
@@ -103,21 +103,21 @@ uint32_t bench_group_of(uint32_t index) {
     pos_group_id fact = {.group = UINT32_MAX};
     uint16_t kind = bench_kind(index);
     bool known = kind == POS_CATEGORY_GONE || kind == POS_CATEGORY_DROPPED || kind == POS_GROUP_DROPPED;
-    if (known) memcpy(&fact, bench_payload(index), sizeof fact);
+    if (known) memcpy(&fact, changes_bench_payload(index), sizeof fact);
     return fact.group;
 }
 
 bool bench_named(uint32_t key, const char *name) {
-    return bench_is(bench_view(key)->name, name);
+    return changes_bench_is(bench_view(key)->name, name);
 }
 
 bool bench_inv_is(uint32_t key, const char *inv) {
-    return bench_is(bench_view(key)->inv, inv);
+    return changes_bench_is(bench_view(key)->inv, inv);
 }
 
 bool bench_category_named(uint32_t group, const char *name) {
     const items_category_info *info = bench_category(group);
-    return info->group != UINT32_MAX && bench_is(info->name, name);
+    return info->group != UINT32_MAX && changes_bench_is(info->name, name);
 }
 
 bool bench_failed_is(uint32_t index, uint32_t change, const char *reason) {

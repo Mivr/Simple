@@ -18,11 +18,11 @@ enum {
 
 _Static_assert(sizeof(books_answered) == FISCAL_ANSWERED_BYTES, "books.answered_devices is 120 bytes");
 
-typedef struct {
+typedef struct fiscal_held {
     const books_fiscal_report_set *report[FISCAL_KINDS][FISCAL_SOURCES];
 } fiscal_held;
 
-typedef struct {
+typedef struct fiscal_asked {
     const call_request *call;
     int32_t month_day;
     uint8_t device;

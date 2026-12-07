@@ -6,7 +6,7 @@
 
 #include "systems/outside/icash/icash_sync/src/icash_sync_glue.h"
 
-typedef struct {
+typedef struct icash_sync_plan {
     icash_arg arg;
     uint16_t operation;
     uint8_t reserved[6];

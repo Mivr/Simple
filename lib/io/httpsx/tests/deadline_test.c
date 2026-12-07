@@ -8,7 +8,7 @@ static const char k_host[] = TLS_PEER_HOST;
 
 static bool ready(kit_conn_t how, const char *answer, kit_end_t end)
 {
-    kit_reset();
+    httpsx_kit_reset();
     kit_dns_cstr(k_host, 1u);
     kit_addr(1u, how, KIT_ID_VALID);
     kit_answer_cstr(answer, end);

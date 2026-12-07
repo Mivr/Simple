@@ -28,7 +28,7 @@ typedef enum {
     GOLDEN_OLD_TEXT_FULL
 } golden_old_rc;
 
-typedef struct {
+typedef struct golden_old_work {
     simfs_t files;
     parity_old_runner runner;
     hub_t hub;

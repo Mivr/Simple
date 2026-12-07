@@ -11,7 +11,7 @@ static int32_t october(void) {
 }
 
 static uint8_t fresh(world_mark mark) {
-    if (!bench_open()) return BENCH_ODD;
+    if (!monthend_bench_open()) return BENCH_ODD;
     return world_mark_outcome(&mark);
 }
 
@@ -43,8 +43,8 @@ static void t_a_confirmation_is_marked_and_held_live(ctest_t *test) {
     const monthend_mark_row *held;
     uint32_t length = 0;
     CHECK_EQ_U64(test, fresh(mark), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bench_kind(0), BOOKS_MONTHEND_MARKED);
-    CHECK_EQ_MEM(test, bench_payload(0, &length), sizeof fact, &fact, sizeof fact);
+    CHECK_EQ_U64(test, monthend_bench_kind(0), BOOKS_MONTHEND_MARKED);
+    CHECK_EQ_MEM(test, monthend_bench_payload(0, &length), sizeof fact, &fact, sizeof fact);
     held = world_held(october(), BOOKS_ITEM_PAPER_INVOICES_SCANNED, 0, 0);
     CHECK(test, held != NULL);
     CHECK_EQ_U64(test, held->person, WORLD_PERSON);
@@ -106,8 +106,8 @@ static void t_a_withdraw_without_a_mark_is_not_marked(ctest_t *test) {
     books_monthend_rejected rejected;
     uint32_t length = 0;
     CHECK_EQ_U64(test, fresh(withdraw), BOOKS_MONTHEND_REJECT_NOT_MARKED);
-    CHECK_EQ_U64(test, bench_kind(0), BOOKS_MONTHEND_REJECTED);
-    memcpy(&rejected, bench_payload(0, &length), sizeof rejected);
+    CHECK_EQ_U64(test, monthend_bench_kind(0), BOOKS_MONTHEND_REJECTED);
+    memcpy(&rejected, monthend_bench_payload(0, &length), sizeof rejected);
     CHECK_EQ_I64(test, rejected.month_day, october());
     CHECK_EQ_U64(test, rejected.request, BOOKS_REQUEST_MONTHEND_CONFIRM);
     CHECK_EQ_U64(test, rejected.item, BOOKS_ITEM_UNDOCUMENTED_REVIEWED);

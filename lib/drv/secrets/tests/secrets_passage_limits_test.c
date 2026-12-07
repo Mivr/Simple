@@ -6,7 +6,7 @@
 
 enum { LINES = 12, TAKERS = 8, OTHER_KEYS = SECRETS_KEYS - LINES, ANSWER_ROOM = 32, ORDER_NAMES = 4, ORDER_HOSTS = 8 };
 
-typedef struct {
+typedef struct order_answer {
     char bytes[ANSWER_ROOM];
     size_t len;
     bool held;
@@ -51,10 +51,10 @@ static bool walk_as_before(const char *host) {
     uint16_t position = 0;
     size_t slot = 0;
     size_t own = 0;
-    while (kit_walk(host, position).ptr != NULL && kit_walk(host, position).ptr < kit_store()->bytes + CREDFILE_BYTES) {
+    while (secrets_kit_walk(host, position).ptr != NULL && secrets_kit_walk(host, position).ptr < kit_store()->bytes + CREDFILE_BYTES) {
         position++;
     }
-    for (core_str_t view = kit_walk(host, position); view.ptr != NULL; view = kit_walk(host, ++position)) {
+    for (core_str_t view = secrets_kit_walk(host, position); view.ptr != NULL; view = secrets_kit_walk(host, ++position)) {
         if (!walked_slot(view, &slot) || !own_slot(host, slot)) {
             return false;
         }
@@ -88,11 +88,11 @@ static void t_a_file_without_passages_behaves_as_before(ctest_t *test) {
         CHECK(test, lookups_as_before());
         for (size_t index = 0; index < TAKERS; index++) {
             const char *host = merged_hosts[index % 4u];
-            CHECK_EQ_I64(test, kit_take(merged_names[index % 5u], host, index % 2u ? "fake-odd-value-01" : "fake-even-2"),
+            CHECK_EQ_I64(test, secrets_kit_take(merged_names[index % 5u], host, index % 2u ? "fake-odd-value-01" : "fake-even-2"),
                          SECRETS_OK);
         }
         CHECK(test, lookups_as_before());
-        CHECK_EQ_I64(test, kit_take("access_token", "API.Example.Com", "fake-replaced-03"), SECRETS_OK);
+        CHECK_EQ_I64(test, secrets_kit_take("access_token", "API.Example.Com", "fake-replaced-03"), SECRETS_OK);
         CHECK(test, lookups_as_before());
     }
 }
@@ -101,21 +101,21 @@ static void t_a_passage_names_its_taking_host_exactly(ctest_t *test) {
     static const char *const near[] = {"login.example.", "x.login.example", "login.exampl", "login.example:443", "ogin.example"};
     CHECK_EQ_I64(test, kit_load("VENDOR_TAKEN_HOSTS=login.example,api.example\n"), SECRETS_OK);
     for (size_t index = 0; index < sizeof near / sizeof near[0]; index++) {
-        CHECK_EQ_I64(test, kit_take("access_token", near[index], "fake-near-value-1"), SECRETS_OK);
+        CHECK_EQ_I64(test, secrets_kit_take("access_token", near[index], "fake-near-value-1"), SECRETS_OK);
     }
     CHECK(test, kit_empty(kit_taken_for("access_token", "api.example")));
-    CHECK(test, kit_empty(kit_walk("api.example", 0)));
-    CHECK_EQ_I64(test, kit_take("access_token", "LOGIN.Example", "fake-upper-value-2"), SECRETS_OK);
+    CHECK(test, kit_empty(secrets_kit_walk("api.example", 0)));
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "LOGIN.Example", "fake-upper-value-2"), SECRETS_OK);
     CHECK(test, kit_is(kit_taken_for("access_token", "api.example"), "fake-upper-value-2"));
     CHECK(test, kit_is(kit_taken_for("access_token", "Api.EXAMPLE"), "fake-upper-value-2"));
-    CHECK(test, kit_is(kit_walk("api.example", 0), "fake-upper-value-2") && kit_empty(kit_walk("api.example", 1)));
+    CHECK(test, kit_is(secrets_kit_walk("api.example", 0), "fake-upper-value-2") && kit_empty(secrets_kit_walk("api.example", 1)));
 }
 
 static void t_a_passage_to_the_taking_host_itself_changes_nothing(ctest_t *test) {
     static const char *const once[] = {"fake-self-value-1", NULL};
     static const char *const none[] = {NULL};
     CHECK_EQ_I64(test, kit_load("SELF_TAKEN_HOSTS=login.example\n"), SECRETS_OK);
-    CHECK_EQ_I64(test, kit_take("access_token", "login.example", "fake-self-value-1"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "login.example", "fake-self-value-1"), SECRETS_OK);
     CHECK(test, kit_is(kit_taken_for("access_token", "login.example"), "fake-self-value-1"));
     CHECK(test, kit_is(kit_taken_for("access_token", "LOGIN.example"), "fake-self-value-1"));
     CHECK(test, kit_empty(kit_taken_for("access_token", "api.example")));
@@ -123,7 +123,7 @@ static void t_a_passage_to_the_taking_host_itself_changes_nothing(ctest_t *test)
     CHECK_EQ_I64(test, kit_load("SELF_TAKEN_HOSTS=login.example,login.example\n"), SECRETS_E_FILE);
     CHECK(test, kit_why_is("the credentials file is invalid at line 1: SELF_TAKEN_HOSTS names a host twice"));
     CHECK_EQ_I64(test, kit_load("SELF_TAKEN_HOSTS=login.example,api.example\n"), SECRETS_OK);
-    CHECK_EQ_I64(test, kit_take("access_token", "login.example", "fake-self-value-1"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "login.example", "fake-self-value-1"), SECRETS_OK);
     CHECK(test, kit_walk_is("login.example", once) && kit_walk_is("api.example", once));
 }
 
@@ -173,10 +173,10 @@ static void fill_takers(void) {
 static bool taker_reaches(size_t taker) {
     for (size_t position = 0; position < SECRETS_HOSTS; position++) {
         const char *host = hosts_room[taker][position];
-        if (!kit_is(kit_taken_for(name_room, host), value_room[taker]) || !kit_is(kit_walk(host, 0), value_room[taker])) {
+        if (!kit_is(kit_taken_for(name_room, host), value_room[taker]) || !kit_is(secrets_kit_walk(host, 0), value_room[taker])) {
             return false;
         }
-        if (!kit_empty(kit_walk(host, 1))) {
+        if (!kit_empty(secrets_kit_walk(host, 1))) {
             return false;
         }
     }
@@ -185,11 +185,11 @@ static bool taker_reaches(size_t taker) {
 
 static bool every_taker_kept(void) {
     for (size_t taker = 0; taker < TAKERS; taker++) {
-        if (kit_take(name_room, hosts_room[taker][0], value_room[taker]) != SECRETS_OK) {
+        if (secrets_kit_take(name_room, hosts_room[taker][0], value_room[taker]) != SECRETS_OK) {
             return false;
         }
     }
-    return kit_take(name_room, hosts_room[TAKERS][0], "fake-ninth-value") == SECRETS_E_FULL;
+    return secrets_kit_take(name_room, hosts_room[TAKERS][0], "fake-ninth-value") == SECRETS_E_FULL;
 }
 
 static bool every_taker_reaches_its_hosts(void) {
@@ -199,7 +199,7 @@ static bool every_taker_reaches_its_hosts(void) {
         }
     }
     for (size_t line = TAKERS; line < LINES; line++) {
-        if (!kit_empty(kit_taken_for(name_room, hosts_room[line][1])) || !kit_empty(kit_walk(hosts_room[line][3], 0))) {
+        if (!kit_empty(kit_taken_for(name_room, hosts_room[line][1])) || !kit_empty(secrets_kit_walk(hosts_room[line][3], 0))) {
             return false;
         }
     }
@@ -240,7 +240,7 @@ static bool taken_in_order(bool reversed) {
     }
     for (size_t step = 0; step < TAKERS; step++) {
         const char *const *take = order_takes[reversed ? TAKERS - 1u - step : step];
-        if (kit_take(take[0], take[1], take[2]) != SECRETS_OK) {
+        if (secrets_kit_take(take[0], take[1], take[2]) != SECRETS_OK) {
             return false;
         }
     }
@@ -285,7 +285,7 @@ static bool same_answers(void) {
 static bool same_walks(bool first) {
     for (size_t host = 0; host < ORDER_HOSTS; host++) {
         size_t count = 0;
-        for (core_str_t view = kit_walk(order_hosts[host], 0); view.ptr != NULL; view = kit_walk(order_hosts[host], (uint16_t)count)) {
+        for (core_str_t view = secrets_kit_walk(order_hosts[host], 0); view.ptr != NULL; view = secrets_kit_walk(order_hosts[host], (uint16_t)count)) {
             if (!among_answers(host, view)) {
                 return false;
             }
@@ -307,7 +307,7 @@ static bool answer_is(size_t name, size_t host, const char *want) {
     return answer->held && core_str_eq((core_str_t){answer->bytes, answer->len}, kit_view(want));
 }
 
-typedef struct {
+typedef struct order_expected {
     size_t name;
     size_t host;
     const char *want;

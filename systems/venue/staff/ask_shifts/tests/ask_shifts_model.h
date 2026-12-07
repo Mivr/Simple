@@ -32,7 +32,7 @@ typedef enum {
     MEMBER_COUNT
 } model_member;
 
-typedef struct {
+typedef struct model_line {
     const char *name;
     int64_t count;
     int64_t start;
@@ -43,7 +43,7 @@ typedef struct {
     bool extra_key;
 } model_line;
 
-typedef struct {
+typedef struct model_pick {
     const char *json;
     const char *text;
     const char *lookup;
@@ -54,7 +54,7 @@ typedef struct {
     bool null_value;
 } model_pick;
 
-typedef struct {
+typedef struct model_call {
     uint16_t tool;
     bool unknown;
     bool reversed;
@@ -62,13 +62,13 @@ typedef struct {
     const model_pick *chosen[MEMBER_COUNT];
 } model_call;
 
-typedef struct {
+typedef struct model_expect {
     uint16_t kind;
     uint32_t bytes;
     unsigned char payload[MODEL_PAYLOAD_CAP];
 } model_expect;
 
-typedef struct {
+typedef struct model_run {
     const model_call *call;
     shifts_reader reader;
     const call_request *prefix;
@@ -90,12 +90,12 @@ const model_pick *model_pick_of(const model_run *run, model_member member);
 void model_fail(model_run *run, const char *text);
 void model_fail_join(model_run *run, const char *before, const char *middle, const char *after);
 bool model_format(model_run *run, model_member member);
-bool model_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]);
-void model_answer(model_run *run, const staff_answered_shifts *answered);
+bool ask_shifts_model_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]);
+void ask_shifts_model_answer(model_run *run, const staff_answered_shifts *answered);
 void model_refuse(model_run *run);
 bool model_event(model_run *run, shifts_event *event);
 bool model_position(model_run *run, bool required, uint8_t *position);
-bool model_person(model_run *run, bool required, uint32_t *person);
+bool ask_shifts_model_person(model_run *run, bool required, uint32_t *person);
 bool model_offset(model_run *run, uint32_t *offset);
 void model_who(model_run *run, char *out, size_t capacity, uint32_t person);
 void model_position_name(model_run *run, char *out, size_t capacity, uint8_t position);

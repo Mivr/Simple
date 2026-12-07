@@ -6,7 +6,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/money/bank/catalog/bank_limits.h"
 
-typedef struct {
+typedef struct bank_payreq_request {
     call_request call;
     int32_t amount_cents;
     int32_t due_day;
@@ -18,19 +18,19 @@ typedef struct {
     uint32_t invoices[BANK_INVOICES_MAX];
 } bank_payreq_request;
 
-typedef struct {
+typedef struct bank_payreq_mark_paid {
     call_request call;
     uint32_t request;
     int32_t paid_day;
 } bank_payreq_mark_paid;
 
-typedef struct {
+typedef struct bank_payreq_cancel {
     call_request call;
     uint32_t request;
     uint32_t reserved;
 } bank_payreq_cancel;
 
-typedef struct {
+typedef struct bank_answered_card {
     call_request call;
     int32_t night;
     int32_t from_day;
@@ -43,7 +43,7 @@ typedef struct {
     uint8_t reserved[3];
 } bank_answered_card;
 
-typedef struct {
+typedef struct bank_answered_requests {
     call_request call;
     int32_t amount_cents;
     int32_t due_day;
@@ -66,7 +66,7 @@ typedef struct {
     uint8_t reserved[2];
 } bank_answered_requests;
 
-typedef struct {
+typedef struct bank_raise_refused {
     uint8_t subject[BANK_SUBJECT_BYTES];
     uint16_t kind;
     uint8_t reserved[6];

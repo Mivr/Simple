@@ -41,7 +41,7 @@ enum {
     VIEW_CASH_BOOKS_LAST_TOOL = MONEY_TOOL_LIST_CASH_COUNTS
 };
 
-typedef struct {
+typedef struct view_cash_books_scratch {
     money_ledger_shared_view views[VIEW_CASH_BOOKS_PAGE_LINES];
     money_ledger_shared_count_view counts[VIEW_CASH_BOOKS_COUNTS_COMPARED];
     money_ledger_shared_totals totals;

@@ -16,7 +16,7 @@
  * Text bytes outside 0x20..0x7e and the characters \ < > are written as \xHH. Harness problems print as
  * INITFAIL, STUCK (NEED_MORE with nothing left to feed), FEEDFAIL, KINDMISMATCH, ERRMISMATCH, LOOP, OVF. */
 #define TR_CAP (1u << 16)
-typedef struct {
+typedef struct cfg_t {
     size_t cap;              /* scratch capacity */
     const jpull_limits_t *lim;
     const size_t *cuts;      /* ascending chunk boundaries; the remainder after the last cut is the last chunk */

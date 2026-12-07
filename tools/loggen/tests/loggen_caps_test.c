@@ -5,7 +5,7 @@
 
 enum { EXCLUDED = 24 };
 
-typedef struct {
+typedef struct excluded_cap {
     const char *name;
     uint32_t value;
     const char *source;

@@ -7,7 +7,7 @@
 #include "tools/parity/cases/people/people_cases.h"
 #include "tools/parity/cases/people/people_goldens.h"
 
-typedef struct {
+typedef struct scan_state {
     people_coverage *result;
     core_str_t names;
     core_str_t transcript;

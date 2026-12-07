@@ -5,7 +5,7 @@
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/people/people_ask/src/people_ask_glue.h"
 
-typedef struct {
+typedef struct people_ask_texts {
     core_str_t name;
     core_str_t email;
 } people_ask_texts;

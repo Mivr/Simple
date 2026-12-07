@@ -1,6 +1,6 @@
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
-typedef struct {
+typedef struct collect_state {
     contracts_finding *out;
     size_t cap;
     size_t count;

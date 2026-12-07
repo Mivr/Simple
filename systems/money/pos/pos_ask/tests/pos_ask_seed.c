@@ -12,12 +12,12 @@ void ask_bench_copy(char *field, uint32_t bytes, const char *text) {
 
 static bool step(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = SEED_TIME_US, .stored = true};
-    return evtest_kit_step(ask_bench_kit(), &event) == EVTEST_OK;
+    return evtest_kit_step(pos_ask_bench_kit(), &event) == EVTEST_OK;
 }
 
-bool ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+bool pos_ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = SEED_TIME_US, .stored = true};
-    return evtest_kit_fold(ask_bench_kit(), &event) == EVTEST_OK;
+    return evtest_kit_fold(pos_ask_bench_kit(), &event) == EVTEST_OK;
 }
 
 bool ask_bench_group(uint32_t group, const char *name) {
@@ -56,7 +56,7 @@ bool ask_bench_retired(uint32_t pos_id, int32_t price_cents, uint32_t group, con
     return put_named(&put, name);
 }
 
-typedef struct {
+typedef struct seed_item {
     uint32_t pos_id;
     int32_t price_cents;
     uint32_t group;
@@ -89,21 +89,21 @@ bool ask_bench_category_add(uint32_t change, uint32_t key, const char *name) {
     pos_category_change_set set = {.change = change, .rev = 1, .group = POS_GROUP_LOCAL + key,
                                    .kind = POS_CHANGE_ADD, .mask = POS_CATEGORY_FIELD_NAME};
     ask_bench_copy(set.name, sizeof set.name, name);
-    return ask_bench_fold(POS_CATEGORY_CHANGE_SET, &set, sizeof set);
+    return pos_ask_bench_fold(POS_CATEGORY_CHANGE_SET, &set, sizeof set);
 }
 
 bool ask_bench_category_failed(uint32_t change, const char *reason) {
     pos_failure failed = {.change = change, .rev = 1};
     ask_bench_copy(failed.reason, sizeof failed.reason, reason);
-    return ask_bench_fold(POS_CATEGORY_FAILED, &failed, sizeof failed);
+    return pos_ask_bench_fold(POS_CATEGORY_FAILED, &failed, sizeof failed);
 }
 
 bool ask_bench_category_listed(uint32_t group) {
     pos_category_set set = {.group = group, .order = 3};
-    return ask_bench_fold(POS_CATEGORY_SET, &set, sizeof set);
+    return pos_ask_bench_fold(POS_CATEGORY_SET, &set, sizeof set);
 }
 
 bool ask_bench_category_gone(uint32_t group) {
     pos_group_id gone = {.group = group};
-    return ask_bench_fold(POS_CATEGORY_GONE, &gone, sizeof gone);
+    return pos_ask_bench_fold(POS_CATEGORY_GONE, &gone, sizeof gone);
 }

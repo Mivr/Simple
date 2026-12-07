@@ -7,7 +7,7 @@ enum { TAG_BYTES_MAX = 16, PARTY_FIRST = 2, PARTY_SPAN = 5 };
 
 typedef void (*kind_fn)(core_buf_t *out, uint64_t seed, uint64_t value);
 
-typedef struct {
+typedef struct kind_row {
     const char *name;
     kind_fn put;
 } kind_row;

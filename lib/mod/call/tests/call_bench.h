@@ -14,7 +14,7 @@ enum {
     CALL_BENCH_REPLY_INDEX = 1
 };
 
-typedef struct {
+typedef struct call_bench_book {
     unsigned char bytes[CALL_REQUEST_BYTES + CALL_ARGS_MAX + 16];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -23,7 +23,7 @@ typedef struct {
     bool refuse;
 } call_bench_book;
 
-typedef struct {
+typedef struct call_bench_scene {
     uint16_t system;
     uint16_t scope;
     uint64_t own_starts;

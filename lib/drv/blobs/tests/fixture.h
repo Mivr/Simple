@@ -35,7 +35,7 @@ enum {
     RECORD_BYTES = IO_BLOB_PART_BYTES + IO_BLOB_PART_MAX
 };
 
-typedef struct {
+typedef struct fixture_write {
     uint64_t starts;
     uint64_t stream;
     uint64_t seed;
@@ -43,7 +43,7 @@ typedef struct {
     uint32_t part_bytes;
 } fixture_write;
 
-typedef struct {
+typedef struct fixture_seen {
     uint64_t stream;
     uint64_t bytes;
     uint64_t sum;
@@ -51,7 +51,7 @@ typedef struct {
     uint32_t reserved;
 } fixture_seen;
 
-typedef struct {
+typedef struct scribe_state {
     uint64_t starts;
     uint64_t writes;
     uint64_t waiting_stream;
@@ -65,19 +65,19 @@ typedef struct {
     fixture_seen last_seen;
 } scribe_state;
 
-typedef struct {
+typedef struct ledger_state {
     uint64_t answers;
     io_blob_stored last_stored;
 } ledger_state;
 
-typedef struct {
+typedef struct fx_moment {
     uint64_t steps;
     uint64_t fsyncs;
     uint32_t queued;
     uint32_t removals;
 } fx_moment;
 
-typedef struct {
+typedef struct fx_record {
     uint16_t system;
     uint16_t kind;
     bool again;
@@ -85,12 +85,12 @@ typedef struct {
     _Alignas(8) unsigned char bytes[RECORD_BYTES];
 } fx_record;
 
-typedef struct {
+typedef struct fx_outlet_count {
     uint32_t delivered;
     uint32_t again;
 } fx_outlet_count;
 
-typedef struct {
+typedef struct fx_census {
     uint32_t finals;
     uint32_t stagings;
     uint32_t unsound;
@@ -109,7 +109,7 @@ extern evhost fx_host;
 extern fx_outlet_count fx_outlets;
 extern simfs_t fx_blob_fs;
 extern simfs_t fx_event_fs;
-extern simclock_t fx_clock;
+extern simclock_t blobs_fx_clock;
 extern blobs_kinds fx_kinds[BLOBS_KINDS];
 extern uint16_t fx_kind_count;
 extern uint64_t fx_keep_free;
@@ -129,7 +129,7 @@ void fx_save(void);
 void fx_restore(void);
 bool fx_same(void);
 ports_kfs_t fx_blob_port(void);
-blobs_config fx_config(void);
+blobs_config blobs_fx_config(void);
 bool fx_start(void);
 bool fx_restart(void);
 void fx_died(void);

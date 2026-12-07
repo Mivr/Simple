@@ -43,12 +43,12 @@ typedef enum {
     PARITY_OLD_E_SEED
 } parity_old_rc;
 
-typedef struct {
+typedef struct parity_old_bodies {
     void *context;
     bool (*read)(void *context, core_str_t path, core_buf_t *into);
 } parity_old_bodies;
 
-typedef struct {
+typedef struct parity_old_counts {
     uint32_t exchanges;
     uint32_t key_fetches;
     uint32_t scripted;
@@ -57,7 +57,7 @@ typedef struct {
     uint32_t ticks;
 } parity_old_counts;
 
-typedef struct {
+typedef struct parity_old_runner {
     app_t app;
     simclock_t clock;
     simfs_t credentials;

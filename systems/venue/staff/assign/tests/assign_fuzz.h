@@ -10,13 +10,13 @@
 
 enum { FUZZ_OP_BYTES = 16, FUZZ_PAYLOAD_CAP = 512, FUZZ_EVENTS = 4, FUZZ_NOTE_MAX = 60 };
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t len;
     uint32_t fixed_bytes;
 } fuzz_record;
 
-typedef struct {
+typedef struct fuzz_expect {
     uint8_t reason;
     uint8_t position;
     uint8_t slot;
@@ -34,15 +34,15 @@ typedef struct {
 
 extern _Alignas(8) unsigned char fuzz_payload[FUZZ_PAYLOAD_CAP];
 
-void fuzz_require(bool holds);
-void fuzz_outputs_of_kit(void);
-void fuzz_outputs_of_sink(const direct_sink *sink);
-uint32_t fuzz_out_count(void);
-uint16_t fuzz_out_kind(uint32_t index);
-const unsigned char *fuzz_out_payload(uint32_t index);
-uint64_t fuzz_u64(const uint8_t *bytes);
-void fuzz_event_id(uint8_t index, uint8_t identity[STAFF_ID_BYTES]);
-fuzz_record fuzz_fold_record(const uint8_t *seed);
+void assign_fuzz_require(bool holds);
+void assign_fuzz_outputs_of_kit(void);
+void assign_fuzz_outputs_of_sink(const direct_sink *sink);
+uint32_t assign_fuzz_out_count(void);
+uint16_t assign_fuzz_out_kind(uint32_t index);
+const unsigned char *assign_fuzz_out_payload(uint32_t index);
+uint64_t assign_fuzz_u64(const uint8_t *bytes);
+void assign_fuzz_event_id(uint8_t index, uint8_t identity[STAFF_ID_BYTES]);
+fuzz_record assign_fuzz_fold_record(const uint8_t *seed);
 fuzz_record fuzz_request_record(const uint8_t *seed);
 void fuzz_setup(const uint8_t *seed);
 

@@ -43,7 +43,7 @@ enum {
     VIVA_PARSE_DRIVER_AGAIN = 9
 };
 
-typedef struct {
+typedef struct viva_parse_book {
     uint64_t go_seq;
     uint32_t call;
     uint32_t retry_after_s;
@@ -53,7 +53,7 @@ typedef struct {
     uint8_t arg[VIVA_ARG_BYTES];
 } viva_parse_book;
 
-typedef struct {
+typedef struct viva_parse_range {
     uint64_t first_seq;
     uint64_t last_seq;
     uint16_t operation;
@@ -63,7 +63,7 @@ typedef struct {
     uint8_t arg[VIVA_ARG_BYTES];
 } viva_parse_range;
 
-typedef struct {
+typedef struct viva_parse_walk {
     viva_parse_book calls[VIVA_PARSE_CALLS];
     uint64_t active;
     uint64_t step_first;
@@ -75,7 +75,7 @@ typedef struct {
     viva_parse_range ended;
 } viva_parse_walk;
 
-typedef struct {
+typedef struct viva_parse_config {
     uint32_t terminals[VIVA_PARSE_TERMINALS_MAX];
     int32_t start_day;
     uint8_t terminal_count;
@@ -83,11 +83,11 @@ typedef struct {
     uint8_t reserved[2];
 } viva_parse_config;
 
-typedef struct {
+typedef struct viva_parse_scratch {
     _Alignas(16) unsigned char bytes[VIVA_PARSE_SCRATCH_BYTES];
 } viva_parse_scratch;
 
-typedef struct {
+typedef struct viva_parse_state {
     viva_parse_walk walk;
     viva_parse_config config;
 } viva_parse_state;

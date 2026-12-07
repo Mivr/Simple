@@ -8,7 +8,7 @@ void eufx_date_text(char *out, int32_t year, int32_t month, int32_t day);
 int64_t eufx_at(int32_t day, int64_t second_of_day);
 int32_t eufx_weekday_from_sunday(int32_t day);
 
-typedef struct {
+typedef struct season_t {
     const char *march_sunday;
     int64_t summer_from;
     const char *october_sunday;

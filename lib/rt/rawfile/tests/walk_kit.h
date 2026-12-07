@@ -8,7 +8,7 @@
 
 enum { WALK_KIT_RECORDS = 16384, WALK_KIT_SET_ASIDE = 2 };
 
-typedef struct {
+typedef struct walk_kit_record {
     uint64_t offset;
     uint64_t group;
     uint64_t cause;
@@ -20,19 +20,19 @@ typedef struct {
     rawfile_type type;
 } walk_kit_record;
 
-typedef struct {
+typedef struct walk_kit_file {
     walk_kit_record records[WALK_KIT_RECORDS];
     uint32_t count;
     bool overflow;
 } walk_kit_file;
 
-typedef struct {
+typedef struct walk_kit_rule {
     uint32_t bound;
     uint64_t room;
     uint16_t set_aside[WALK_KIT_SET_ASIDE];
 } walk_kit_rule;
 
-typedef struct {
+typedef struct walk_kit_groups {
     uint32_t groups;
     uint32_t most_steps;
     uint32_t over_bound;

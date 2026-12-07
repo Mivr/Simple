@@ -15,7 +15,7 @@ simhost_log_entry_t *fx_log(void);
 uint64_t fx_now(void);
 bool fx_init(uint64_t seed, uint64_t start_ms, uint16_t cap, uint32_t log_cap);
 uint64_t fx_fnv(const simhost_log_entry_t *e, uint32_t n);
-typedef struct {
+typedef struct script_t {
     const uint64_t *rets;
     uint32_t n, calls;
     uint64_t seen[16];
@@ -42,7 +42,7 @@ static bool setup(uint64_t seed, uint64_t start) {
     return os.ops->mutex_init(os.ctx, &g_mu, false, NULL) == OK && os.ops->cond_init(os.ctx, &g_cv) == OK;
 }
 
-typedef struct {
+typedef struct w_t {
     uint64_t deadline; /* absolute, 0 = none */
     ports_os_err_t rc, unlock_rc;
     uint64_t started, clk;
@@ -65,7 +65,7 @@ static uint64_t waiter_step(void *ctx, uint64_t now) {
     return SIMHOST_SLEEP;
 }
 
-typedef struct {
+typedef struct s_t {
     bool broadcast, with_mutex, leave_locked;
     ports_os_err_t lock_rc, sig_rc, destroy_rc;
     uint16_t cur;

@@ -18,7 +18,7 @@ enum {
     KIT_REFUSAL_BYTES = 32
 };
 
-typedef struct {
+typedef struct kit_event {
     uint16_t system;
     uint16_t kind;
     uint32_t len;
@@ -26,7 +26,7 @@ typedef struct {
     uint64_t offset;
 } kit_event;
 
-typedef struct {
+typedef struct kit_host {
     rawfile file;
     rawfile_guard guard;
     evlink links;
@@ -41,7 +41,7 @@ typedef struct {
     uint32_t delivered;
 } kit_host;
 
-typedef struct {
+typedef struct kit_received {
     uint16_t target;
     uint16_t kind;
     rawfile_origin origin;
@@ -50,7 +50,7 @@ typedef struct {
     unsigned char payload[KIT_PAYLOAD_MAX];
 } kit_received;
 
-typedef struct {
+typedef struct kit_record {
     rawfile_type type;
     uint16_t system;
     uint16_t kind;
@@ -64,7 +64,7 @@ typedef struct {
 
 typedef enum { KIT_OPEN = 1, KIT_EMIT, KIT_DELIVER, KIT_REFUSE, KIT_DRAIN } kit_operation;
 
-typedef struct {
+typedef struct kit_step {
     kit_operation operation;
     uint16_t system;
     uint16_t kind;
@@ -74,14 +74,14 @@ typedef struct {
 bool link_kit_start(void);
 simfs_t *link_kit_fs(void);
 uint64_t link_kit_file_size(void);
-bool kit_read(uint64_t offset, unsigned char *into, uint32_t count);
+bool evlink_kit_read(uint64_t offset, unsigned char *into, uint32_t count);
 bool kit_flip_file_byte(uint64_t offset);
 bool kit_truncate_file(uint64_t size);
 const evplan *kit_plan(uint16_t slot, const ev_application *application);
 
-evlink_rc kit_walk(kit_host *host, const evplan *plan, bool replay);
+evlink_rc evlink_kit_walk(kit_host *host, const evplan *plan, bool replay);
 evlink_rc kit_write_open(kit_host *host);
-evlink_rc kit_open(kit_host *host, const evplan *plan);
+evlink_rc evlink_kit_open(kit_host *host, const evplan *plan);
 evlink_rc link_kit_replay(kit_host *host, const evplan *plan);
 rawfile_rc kit_create_import(kit_host *host);
 rawfile_rc kit_end_import(kit_host *host, uint16_t systems);
@@ -96,13 +96,13 @@ rawfile_rc kit_group_commit(kit_host *host);
 rawfile_rc kit_emit(kit_host *host, uint16_t system, uint16_t kind, uint32_t count);
 rawfile_rc kit_refuse(kit_host *host, uint16_t system, uint16_t origin_number);
 rawfile_rc kit_deliver(kit_host *host, uint16_t target, uint32_t most);
-rawfile_rc kit_drain(kit_host *host);
-bool kit_run(kit_host *host, const evplan *plan, const kit_step *steps, uint32_t count);
+rawfile_rc evlink_kit_drain(kit_host *host);
+bool evlink_kit_run(kit_host *host, const evplan *plan, const kit_step *steps, uint32_t count);
 
-void kit_payload(uint16_t system, uint64_t seq, unsigned char *payload, uint32_t len);
+void evlink_kit_payload(uint16_t system, uint64_t seq, unsigned char *payload, uint32_t len);
 uint32_t kit_event_len(uint64_t seq);
 int64_t kit_event_time(uint16_t system, uint64_t seq);
 kit_received kit_received_of(const kit_host *host, uint32_t event, uint16_t target, uint16_t kind);
-uint32_t kit_records(kit_record *records, uint32_t cap);
+uint32_t evlink_kit_records(kit_record *records, uint32_t cap);
 
 #endif

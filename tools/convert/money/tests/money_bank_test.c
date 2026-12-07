@@ -12,7 +12,7 @@ enum { NIGHT = 20100, STAMP = 1736600000, WALLET = 7 };
 
 static const char IBAN[] = "XX00TEST0000000000000001";
 
-typedef struct {
+typedef struct kind_pair {
     uint16_t type;
     uint16_t kind;
 } kind_pair;
@@ -20,7 +20,7 @@ typedef struct {
 static const kit_record *one_record(ctest_t *test, kind_pair pair, const void *payload, uint32_t bytes) {
     int found = kit_one(pair.type, payload, bytes, pair.kind);
     CHECK(test, found >= 0);
-    return found < 0 ? &kit_records[0] : &kit_records[found];
+    return found < 0 ? &convert_money_kit_records[0] : &convert_money_kit_records[found];
 }
 
 static void identity(uint8_t *bytes, uint8_t seed) {

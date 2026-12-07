@@ -21,7 +21,7 @@ static const ev_field forked_fields[] = {
     {.name = "amount", .scalar = EV_U64, .offset = offsetof(pair_note, value), .count = 1},
 };
 
-const ev_entry desk_ask_entry = {.name = "desk.ask", .border = EV_INTERNAL, .use = EV_CONSUMED,
+const ev_entry evhost_desk_ask_entry = {.name = "desk.ask", .border = EV_INTERNAL, .use = EV_CONSUMED,
                                  .fixed_bytes = sizeof(desk_ask), .fields = ask_fields, .field_count = 4,
                                  .tail = EV_TAIL_TEXT, .tail_max_bytes = ASK_TAIL_MAX};
 
@@ -50,9 +50,9 @@ const ev_entry work_done_entry = {.name = "work.done", .border = EV_EXTERNAL, .u
 const ev_entry log_mark_entry = {.name = "log.mark", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY,
                                  .fixed_bytes = sizeof(pair_note), .fields = note_fields, .field_count = 1};
 
-static const ev_entry *const desk_entries[] = {&desk_ask_entry, &desk_reply_entry, &desk_effect_entry,
+static const ev_entry *const desk_entries[] = {&evhost_desk_ask_entry, &desk_reply_entry, &desk_effect_entry,
                                                &desk_order_entry, &desk_memo_entry};
-static const ev_entry *const forked_entries[] = {&desk_ask_entry, &desk_reply_entry, &desk_effect_entry,
+static const ev_entry *const forked_entries[] = {&evhost_desk_ask_entry, &desk_reply_entry, &desk_effect_entry,
                                                  &desk_order_entry, &desk_forked_entry};
 static const ev_entry *const done_entries[] = {&work_done_entry};
 static const ev_entry *const work_entries[] = {&work_job_entry, &work_done_entry};

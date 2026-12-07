@@ -4,7 +4,7 @@
 
 enum { CONTINUATION_TURNS = 8, SEED_ARG_BYTES = 2, STORED_MAX = 12, FINALS = 4, PAYLOAD_BYTES = 192, SMALL_SEQ = 8, SMALL_ROWS = 3, MICROS = 1000000 };
 
-typedef struct {
+typedef struct fuzz_reader {
     const uint8_t *data;
     size_t size;
     size_t offset;
@@ -159,8 +159,8 @@ static void fold_stored(fuzz_reader *reader) {
     }
     if (row->kind == VIVA_PARSE_NEXT) shape_next(reader, payload);
     row->fold(&state, &head, payload);
-    model_fold(&model, row->kind, payload, head.seq);
-    fuzz_require(memcmp(&state, &model, sizeof state) == 0);
+    viva_parse_model_fold(&model, row->kind, payload, head.seq);
+    viva_parse_fuzz_require(memcmp(&state, &model, sizeof state) == 0);
 }
 
 static uint32_t answered_body(fuzz_reader *reader, outcall_answered *answered) {
@@ -231,7 +231,7 @@ static uint32_t final_event(fuzz_reader *reader, uint32_t final) {
 static uint16_t output_kind(uint32_t index) {
     ev_head head = {0};
     const unsigned char *bytes = NULL;
-    fuzz_require(evtest_output(&bench_kit()->bench, index, &head, &bytes));
+    viva_parse_fuzz_require(evtest_output(&viva_parse_bench_kit()->bench, index, &head, &bytes));
     return head.kind;
 }
 
@@ -244,11 +244,11 @@ static void check_answer(uint32_t outputs) {
     const outcall_answered *answered = (const outcall_answered *)(const void *)final_bytes;
     uint16_t operation = 0;
     if (!model_claims(&state, answered->go_seq, &operation)) {
-        fuzz_require(outputs == 0);
+        viva_parse_fuzz_require(outputs == 0);
         return;
     }
-    fuzz_require(ends_the_step(outputs));
-    if (answered->outcome != 0 || operation == VIVA_OP_TOKEN) fuzz_require(outputs == 1);
+    viva_parse_fuzz_require(ends_the_step(outputs));
+    if (answered->outcome != 0 || operation == VIVA_OP_TOKEN) viva_parse_fuzz_require(outputs == 1);
 }
 
 static void check_refusal(uint32_t outputs) {
@@ -256,41 +256,41 @@ static void check_refusal(uint32_t outputs) {
     viva_pull_again again;
     ev_head head = {0};
     const unsigned char *bytes = NULL;
-    bool pulls = refused->origin_system == BENCH_SYSTEM && model_refusal(&state, refused->origin_seq, &again);
-    fuzz_require(outputs == (pulls ? 1u : 0u));
+    bool pulls = refused->origin_system == BENCH_SYSTEM && viva_parse_model_refusal(&state, refused->origin_seq, &again);
+    viva_parse_fuzz_require(outputs == (pulls ? 1u : 0u));
     if (!pulls) return;
-    fuzz_require(evtest_output(&bench_kit()->bench, 0, &head, &bytes) && head.kind == VIVA_PULL_AGAIN);
-    fuzz_require(memcmp(bytes, &again, sizeof again) == 0);
+    viva_parse_fuzz_require(evtest_output(&viva_parse_bench_kit()->bench, 0, &head, &bytes) && head.kind == VIVA_PULL_AGAIN);
+    viva_parse_fuzz_require(memcmp(bytes, &again, sizeof again) == 0);
 }
 
 static void check_slice(uint32_t outputs) {
     const viva_parse_slice *slice = (const viva_parse_slice *)(const void *)final_bytes;
     if (outputs == 0) return;
-    fuzz_require(state.walking != 0);
-    fuzz_require(slice->go_seq == state.next.go_seq && ends_the_step(outputs));
-    if (state.slices >= VIVA_PARSE_SLICES_MAX - 1) fuzz_require(output_kind(outputs - 1u) == VIVA_OUTCALL_RESULT);
+    viva_parse_fuzz_require(state.walking != 0);
+    viva_parse_fuzz_require(slice->go_seq == state.next.go_seq && ends_the_step(outputs));
+    if (state.slices >= VIVA_PARSE_SLICES_MAX - 1) viva_parse_fuzz_require(output_kind(outputs - 1u) == VIVA_OUTCALL_RESULT);
 }
 
 static void check_outputs(uint32_t final) {
-    uint32_t outputs = evtest_output_count(&bench_kit()->bench);
+    uint32_t outputs = evtest_output_count(&viva_parse_bench_kit()->bench);
     if (final == 0) check_answer(outputs);
-    if (final == 1) fuzz_require(outputs == (state.walking != 0 ? 1u : 0u));
+    if (final == 1) viva_parse_fuzz_require(outputs == (state.walking != 0 ? 1u : 0u));
     if (final == 2) check_slice(outputs);
     if (final == 3) check_refusal(outputs);
 }
 
 static void fold_after(const evtest_event *event, uint64_t seq) {
-    uint32_t outputs = evtest_output_count(&bench_kit()->bench);
-    model_fold(&model, event->kind, event->payload, seq);
+    uint32_t outputs = evtest_output_count(&viva_parse_bench_kit()->bench);
+    viva_parse_model_fold(&model, event->kind, event->payload, seq);
     for (uint32_t index = 0; index < outputs; index++) {
         ev_head head = {0};
         const unsigned char *bytes = NULL;
-        fuzz_require(evtest_output(&bench_kit()->bench, index, &head, &bytes));
+        viva_parse_fuzz_require(evtest_output(&viva_parse_bench_kit()->bench, index, &head, &bytes));
         memcpy(payload, bytes, head.len < sizeof payload ? head.len : sizeof payload);
-        if (head.len <= sizeof payload) model_fold(&model, head.kind, payload, head.seq);
+        if (head.len <= sizeof payload) viva_parse_model_fold(&model, head.kind, payload, head.seq);
     }
-    fuzz_require(evtest_kit_fold_delivery(bench_kit(), event) == EVTEST_OK);
-    fuzz_require(memcmp(bench_walk(), &model, sizeof model) == 0);
+    viva_parse_fuzz_require(evtest_kit_fold_delivery(viva_parse_bench_kit(), event) == EVTEST_OK);
+    viva_parse_fuzz_require(memcmp(bench_walk(), &model, sizeof model) == 0);
 }
 
 static void deliver_final(fuzz_reader *reader, uint32_t final, bool stored) {
@@ -298,11 +298,11 @@ static void deliver_final(fuzz_reader *reader, uint32_t final, bool stored) {
                           .stored = stored};
     uint64_t seq;
     event.len = final_event(reader, final);
-    fuzz_require(bench_open());
-    fuzz_require(evtest_kit_preset(bench_kit(), "viva.walk", &state, sizeof state) == EVTEST_OK);
+    viva_parse_fuzz_require(viva_parse_bench_open());
+    viva_parse_fuzz_require(evtest_kit_preset(viva_parse_bench_kit(), "viva.walk", &state, sizeof state) == EVTEST_OK);
     bench_set_blob(shared_hash, small_body);
-    seq = evtest_next_seq(&bench_kit()->bench);
-    if (evtest_kit_deliver(bench_kit(), &event) != EVTEST_OK) return;
+    seq = evtest_next_seq(&viva_parse_bench_kit()->bench);
+    if (evtest_kit_deliver(viva_parse_bench_kit(), &event) != EVTEST_OK) return;
     check_outputs(final);
     fold_after(&event, seq);
 }
@@ -315,8 +315,8 @@ static void fold_both(uint16_t kind) {
         if (row->kind != kind) continue;
         next_seq++;
         row->fold(&state, &head, payload);
-        model_fold(&model, kind, payload, head.seq);
-        fuzz_require(memcmp(&state, &model, sizeof state) == 0);
+        viva_parse_model_fold(&model, kind, payload, head.seq);
+        viva_parse_fuzz_require(memcmp(&state, &model, sizeof state) == 0);
     }
 }
 

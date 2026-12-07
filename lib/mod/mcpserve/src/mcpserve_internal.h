@@ -23,7 +23,7 @@ enum {
 enum { MCPSERVE_PART_ID = 0, MCPSERVE_PART_VERSION, MCPSERVE_PART_METHOD, MCPSERVE_PART_NAME, MCPSERVE_PART_EMAIL,
        MCPSERVE_PART_ARGS };
 
-typedef struct {
+typedef struct mcpserve_work {
     const ev_view *view;
     ev_out *out;
     const ev_head *head;
@@ -39,7 +39,7 @@ typedef struct {
     uint64_t conn;
 } mcpserve_work;
 
-typedef struct {
+typedef struct mcpserve_parts {
     core_str_t path;
     core_str_t kid;
     core_str_t email;
@@ -50,11 +50,11 @@ typedef struct {
     core_str_t body;
 } mcpserve_parts;
 
-typedef struct {
+typedef struct mcpserve_stored {
     core_str_t parts[MCPSERVE_STORED_PARTS];
 } mcpserve_stored;
 
-typedef struct {
+typedef struct mcpserve_dispatch {
     uint64_t conn;
     uint32_t person;
     uint16_t tool;
@@ -93,7 +93,7 @@ bool mcpserve_pending_sound(const mcpserve_pending *event, uint32_t tail_bytes);
 uint32_t mcpserve_parked_next(const mcpserve_calls *calls, uint64_t after_seq);
 bool mcpserve_parked_email(const mcpserve_call *call, core_str_t *email);
 
-typedef struct {
+typedef struct mcpserve_taking {
     const http_received *event;
     const mcpserve_parts *parts;
     const mcp_in_t *request;

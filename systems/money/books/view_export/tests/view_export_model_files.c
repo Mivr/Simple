@@ -24,7 +24,7 @@ void model_put_extension(model_text *out, const model_state *state, uint32_t fil
     size_t dot = path.ptr == NULL ? 0u : extension_start(path);
     uint8_t mime = record == NULL ? 0u : record->mime;
     if (dot == 0u) {
-        model_put(out, mime < 6u ? by_type[mime] : "bin");
+        view_export_model_put(out, mime < 6u ? by_type[mime] : "bin");
         return;
     }
     for (size_t place = dot; place < path.len; place++) {
@@ -43,22 +43,22 @@ core_str_t model_eik(const money_invoices_record *record) {
 void model_put_target(model_text *out, const model_state *state, uint32_t invoice) {
     const money_invoices_record *record = money_invoices_record_of(state->invoices, invoice);
     core_str_t number = money_invoices_text_of(state->invoices, invoice, INVOICES_FIELD_NUMBER);
-    model_put(out, "03-purchases/");
+    view_export_model_put(out, "03-purchases/");
     model_put_day(out, record->issued_day);
-    model_put(out, "-");
+    view_export_model_put(out, "-");
     model_put_str(out, model_eik(record));
-    model_put(out, "-");
+    view_export_model_put(out, "-");
     for (size_t place = 0; place < number.len; place++) {
         if (letter_or_digit(number.ptr[place]) || number.ptr[place] == '-') model_put_str(out, (core_str_t){number.ptr + place, 1});
     }
-    model_put(out, ".");
+    view_export_model_put(out, ".");
     model_put_extension(out, state, invoice);
 }
 
 static void file_head(model_csv *csv, const char *part, uint32_t file) {
     const money_invoices_slice *invoices = csv->state->invoices;
     model_csv_begin(csv);
-    model_put(csv->out, part);
+    view_export_model_put(csv->out, part);
     model_csv_next(csv);
     model_csv_number(csv, file);
     model_csv_next(csv);
@@ -71,14 +71,14 @@ static void file_head(model_csv *csv, const char *part, uint32_t file) {
 static void statement_file(model_csv *csv, const books_bankbook_statement_set *held, uint32_t file, bool source) {
     if (file == 0u) return;
     file_head(csv, "bank", file);
-    model_put(csv->out, "01-bank/");
+    view_export_model_put(csv->out, "01-bank/");
     model_put_account(csv->out, csv->state, held->account);
-    model_put(csv->out, "-");
-    model_put_month(csv->out, csv->month);
-    model_put(csv->out, "-s");
+    view_export_model_put(csv->out, "-");
+    view_export_model_put_month(csv->out, csv->month);
+    view_export_model_put(csv->out, "-s");
     model_put_number(csv->out, held->statement);
-    if (source) model_put(csv->out, "-source");
-    model_put(csv->out, ".");
+    if (source) view_export_model_put(csv->out, "-source");
+    view_export_model_put(csv->out, ".");
     model_put_extension(csv->out, csv->state, file);
     model_csv_end(csv);
 }
@@ -97,13 +97,13 @@ static void account_files(model_csv *csv, uint8_t account) {
 
 static void report_file(model_csv *csv, const books_fiscal_report_set *report) {
     file_head(csv, "fiscal", report->file);
-    model_put(csv->out, "02-fiscal/");
+    view_export_model_put(csv->out, "02-fiscal/");
     model_put_device(csv->out, csv->state, report->device);
-    model_put(csv->out, "-");
-    model_put(csv->out, model_kind_word(report->kind));
-    model_put(csv->out, "-");
-    model_put_month(csv->out, csv->month);
-    model_put(csv->out, ".");
+    view_export_model_put(csv->out, "-");
+    view_export_model_put(csv->out, model_kind_word(report->kind));
+    view_export_model_put(csv->out, "-");
+    view_export_model_put_month(csv->out, csv->month);
+    view_export_model_put(csv->out, ".");
     model_put_extension(csv->out, csv->state, report->file);
     model_csv_end(csv);
 }

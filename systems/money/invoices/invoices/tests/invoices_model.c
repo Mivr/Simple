@@ -4,7 +4,7 @@
 
 static const int64_t model_micros = 1000000;
 
-typedef struct {
+typedef struct model_command {
     uint16_t kind;
     uint32_t least;
     void (*rule)(const model_run *run);
@@ -16,11 +16,11 @@ static const model_command model_commands[] = {
     {INVOICES_CORRECT, sizeof(invoices_correct), model_correct},
     {INVOICES_LINK_PAYMENT, sizeof(invoices_link_payment), model_link},
     {INVOICES_UNLINK_PAYMENT, sizeof(invoices_unlink_payment), model_unlink},
-    {INVOICES_MARK_NOT_INVOICE, sizeof(invoices_mark_not_invoice), model_mark},
+    {INVOICES_MARK_NOT_INVOICE, sizeof(invoices_mark_not_invoice), invoices_model_mark},
     {INVOICES_SET_PAYMENT, sizeof(invoices_set_payment), model_set},
 };
 
-void model_handle(const model_world *world, const bench_record *request, int64_t time_us, model_output *output) {
+void invoices_model_handle(const model_world *world, const bench_record *request, int64_t time_us, model_output *output) {
     model_run run = {.world = world, .request = request, .output = output};
     run.seconds = time_us == INT64_MIN ? 0 : time_us / model_micros;
     memset(output, 0, sizeof *output);
@@ -55,7 +55,7 @@ bool model_tail_is(const bench_record *request, uint32_t fixed, uint32_t total) 
     return request->length - fixed == total;
 }
 
-bool model_day_ok(int32_t day) {
+bool invoices_model_day_ok(int32_t day) {
     return day == 0 || (day >= 10957 && day <= 47481);
 }
 
@@ -67,7 +67,7 @@ uint32_t model_clamp(uint32_t value, uint32_t most) {
     return value > most ? 0u : value;
 }
 
-void model_put(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
+void invoices_model_put(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
     bench_record *record;
     if (output->count >= BENCH_RECORDS) return;
     record = &output->record[output->count++];
@@ -76,7 +76,7 @@ void model_put(model_output *output, uint16_t kind, const void *fixed, uint32_t 
     memcpy(record->bytes, fixed, fixed_bytes);
 }
 
-void model_put_text(model_output *output, model_text text) {
+void invoices_model_put_text(model_output *output, model_text text) {
     bench_record *record = &output->record[output->count - 1u];
     if (text.length > 0u) memcpy(record->bytes + record->length, text.bytes, text.length);
     record->length += text.length;
@@ -88,7 +88,7 @@ void model_reject(model_output *output, uint32_t invoice, uint32_t reference, ui
     rejected.invoice = invoice;
     rejected.reference = reference;
     rejected.command = command;
-    model_put(output, INVOICES_REJECTED, &rejected, sizeof rejected);
+    invoices_model_put(output, INVOICES_REJECTED, &rejected, sizeof rejected);
 }
 
 void model_reason(model_output *output, uint8_t reason) {

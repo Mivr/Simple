@@ -15,13 +15,13 @@ static bool setup(void) {
 
 static bool upcoming_has(const char *part) {
     calendar_answered answered = vb_upcoming(20, 0);
-    return vb_publish() == EVTEST_OK && vb_shows(&answered) && !vb_is_error() && vb_has(part);
+    return calendar_view_vb_publish() == EVTEST_OK && vb_shows(&answered) && !vb_is_error() && vb_has(part);
 }
 
 static void t_quotes_backslashes_and_newlines_are_escaped(ctest_t *test) {
     CHECK(test, setup() && vb_published(1, 100, 900, "Say \"hi\" \\ back\nline\ttab"));
     CHECK(test, upcoming_has("Say \\\"hi\\\" \\\\ back\\u000aline\\u0009tab"));
-    CHECK(test, strchr(vb_text(), '\n') == NULL);
+    CHECK(test, strchr(calendar_view_vb_text(), '\n') == NULL);
 }
 
 static void t_non_ascii_names_pass_through_as_utf8(ctest_t *test) {
@@ -75,7 +75,7 @@ static void t_the_brand_filter_matches_non_ascii_names_byte_for_byte(ctest_t *te
     calendar_answered answered = vb_upcoming(20, 2);
     CHECK(test, setup() && vb_brand(2, "Caf\xC3\xA9", ""));
     vb_event(1, 100, 900, "x")->core.brand = 2;
-    CHECK(test, vb_publish() == EVTEST_OK && vb_shows(&answered) && !vb_is_error());
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK && vb_shows(&answered) && !vb_is_error());
     CHECK(test, vb_has("\"count\":1,\"events\":[{\"name\":\"x\",") && vb_has("\"brand\":\"Caf\xC3\xA9\""));
     answered.brand = 3;
     CHECK(test, vb_shows(&answered) && vb_has("\"count\":0,"));
@@ -96,7 +96,7 @@ static void t_a_full_28_byte_brand_name_is_matched_whole(ctest_t *test) {
 static void t_invalid_utf8_in_the_slice_is_a_tool_error(ctest_t *test) {
     calendar_answered answered = vb_upcoming(20, 0);
     vb_reply reply = {.is_error = true, .text = invalid_text};
-    CHECK(test, setup() && vb_published(1, 100, 900, "Bad \xFF byte") && vb_publish() == EVTEST_OK);
+    CHECK(test, setup() && vb_published(1, 100, 900, "Bad \xFF byte") && calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, vb_reply_is(&answered, "", &reply));
 }
 
@@ -105,10 +105,10 @@ static void t_invalid_utf8_in_a_brand_or_a_url_is_a_tool_error(ctest_t *test) {
     vb_reply reply = {.is_error = true, .text = invalid_text};
     CHECK(test, setup() && vb_brand(2, "Bad \xC3", ""));
     vb_event(1, 100, 900, "Fine")->core.brand = 2;
-    CHECK(test, vb_publish() == EVTEST_OK && vb_reply_is(&answered, "", &reply));
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK && vb_reply_is(&answered, "", &reply));
     CHECK(test, setup() && vb_brand(1, "Party Hall", "https://x/\xE2\x82"));
     memcpy(vb_event(1, 100, 900, "Fine")->slug, "slug", 4);
-    CHECK(test, vb_publish() == EVTEST_OK && vb_reply_is(&answered, "", &reply));
+    CHECK(test, calendar_view_vb_publish() == EVTEST_OK && vb_reply_is(&answered, "", &reply));
 }
 
 static void t_a_url_is_checked_as_one_string(ctest_t *test) {

@@ -61,7 +61,7 @@
 #define ELOG_MAX_CAP ((uint32_t)1 << 20)
 
 /* Treat as opaque; use only through the functions below. */
-typedef struct {
+typedef struct elog_t {
     ring_t r_;
     uint64_t next_seq_, dropped_[4];
 } elog_t;
@@ -70,7 +70,7 @@ typedef struct {
  * called. Treat as opaque. It stays valid only while the log is not appended to or re-initialised: using it after
  * an elog_append or elog_init on its log is a caller error (not detected; the result is unspecified, but no
  * memory outside the log's storage is touched). Pointers it returned likewise stay valid until the next append. */
-typedef struct {
+typedef struct elog_it_t {
     const elog_t *l_;
     uint64_t seq_, end_;
 } elog_it_t;

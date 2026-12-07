@@ -174,7 +174,7 @@ typedef enum {
     POSIX_FS_OPEN_APPEND
 } posix_fs_open_kind_t;
 
-typedef struct {
+typedef struct posix_fs_sys_t {
     int64_t (*open_dir)(void *ctx, const char *path);
     int64_t (*mkdir)(void *ctx, const char *path, unsigned mode);
     int64_t (*openat)(void *ctx, int dir_fd, const char *name, posix_fs_open_kind_t kind);
@@ -199,7 +199,7 @@ typedef struct {
 extern const posix_fs_sys_t posix_fs_sys_libc;
 
 /* Caller-provided storage; treat the fields as opaque. */
-typedef struct {
+typedef struct posix_fs_t {
     const posix_fs_sys_t *sys;
     void *sys_ctx;
     int dir_fd;

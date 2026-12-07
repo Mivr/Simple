@@ -23,7 +23,7 @@ enum {
     FUZZ_TAIL_MAX = 8192
 };
 
-typedef struct {
+typedef struct fuzz_row {
     int64_t start;
     int64_t end;
     uint32_t person;
@@ -32,7 +32,7 @@ typedef struct {
     uint8_t slot;
 } fuzz_row;
 
-typedef struct {
+typedef struct fuzz_contract {
     uint16_t number;
     uint8_t kind;
     uint8_t reference;
@@ -48,7 +48,7 @@ typedef struct {
     uint8_t position;
 } fuzz_contract;
 
-typedef struct {
+typedef struct fuzz_approval {
     int32_t month;
     uint32_t person;
     uint32_t shifts;
@@ -58,7 +58,7 @@ typedef struct {
     int32_t day;
 } fuzz_approval;
 
-typedef struct {
+typedef struct fuzz_model {
     fuzz_contract contract[FUZZ_CONTRACTS];
     uint32_t n_contracts;
     uint8_t role[FUZZ_ROLES + 1];
@@ -73,18 +73,18 @@ typedef struct {
     uint32_t n_made;
 } fuzz_model;
 
-typedef struct {
+typedef struct fuzz_fact {
     uint16_t kind;
     uint32_t len;
     unsigned char bytes[FUZZ_FACT_BYTES];
 } fuzz_fact;
 
-typedef struct {
+typedef struct fuzz_tail {
     const staff_schedule_row *rows;
     uint32_t count;
 } fuzz_tail;
 
-typedef struct {
+typedef struct fuzz_expect {
     bool dropped;
     uint8_t outcome;
     uint8_t reason;
@@ -96,7 +96,7 @@ typedef struct {
 extern fuzz_model fuzz_state;
 extern fuzz_expect fuzz_wanted;
 
-void fuzz_require(bool holds);
+void contracts_fuzz_require(bool holds);
 void fuzz_model_reset(void);
 void fuzz_forget_checked(void);
 void fuzz_model_fold(uint16_t kind, const unsigned char *bytes, uint32_t len, int64_t time_us);
@@ -112,7 +112,7 @@ bool fuzz_call_ok(const call_request *call);
 void fuzz_decide_approve(const staff_approve *request, const fuzz_tail *tail, int64_t time_us);
 
 int32_t fuzz_pick_day(uint8_t selector);
-uint32_t fuzz_pick_person(uint8_t selector);
+uint32_t contracts_fuzz_pick_person(uint8_t selector);
 uint8_t fuzz_pick_position(uint8_t selector);
 int64_t fuzz_pick_time(uint8_t selector);
 int64_t fuzz_stored_time(uint8_t selector);

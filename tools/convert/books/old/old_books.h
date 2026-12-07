@@ -73,7 +73,7 @@ enum {
     OLD_MONTHEND_REJECTED = 0x1074
 };
 
-typedef struct {
+typedef struct old_bankbook_account_t {
     uint8_t account;
     uint8_t kind;
     uint16_t currency;
@@ -87,7 +87,7 @@ typedef struct {
     uint8_t reserved2[2];
 } old_bankbook_account_t;
 
-typedef struct {
+typedef struct old_bankbook_statement_t {
     uint16_t statement;
     uint8_t account;
     uint8_t source;
@@ -103,7 +103,7 @@ typedef struct {
     uint8_t reserved[7];
 } old_bankbook_statement_t;
 
-typedef struct {
+typedef struct old_bankbook_line_t {
     uint32_t line;
     uint16_t statement;
     uint8_t account;
@@ -124,7 +124,7 @@ typedef struct {
     uint8_t reserved[13];
 } old_bankbook_line_t;
 
-typedef struct {
+typedef struct old_bankbook_void_t {
     uint32_t target;
     uint8_t what;
     uint8_t reason;
@@ -134,7 +134,7 @@ typedef struct {
     int64_t decided_utc;
 } old_bankbook_void_t;
 
-typedef struct {
+typedef struct old_bankbook_rejected_t {
     uint32_t subject;
     int32_t day;
     uint16_t command;
@@ -143,7 +143,7 @@ typedef struct {
     uint32_t reserved;
 } old_bankbook_rejected_t;
 
-typedef struct {
+typedef struct old_recon_member_t {
     uint32_t match;
     uint8_t kind;
     uint8_t reason;
@@ -158,7 +158,7 @@ typedef struct {
     uint8_t reserved[32];
 } old_recon_member_t;
 
-typedef struct {
+typedef struct old_recon_dissolve_t {
     uint32_t match;
     uint32_t person;
     int64_t decided_utc;
@@ -166,7 +166,7 @@ typedef struct {
     uint8_t reserved[7];
 } old_recon_dissolve_t;
 
-typedef struct {
+typedef struct old_recon_rejected_t {
     uint32_t match;
     uint32_t ref;
     uint16_t command;
@@ -175,7 +175,7 @@ typedef struct {
     uint32_t reserved;
 } old_recon_rejected_t;
 
-typedef struct {
+typedef struct old_fiscal_device_t {
     uint8_t device;
     uint8_t register_kind;
     uint16_t pos_register;
@@ -192,7 +192,7 @@ typedef struct {
     uint8_t reserved[7];
 } old_fiscal_device_t;
 
-typedef struct {
+typedef struct old_fiscal_report_t {
     uint8_t device;
     uint8_t kind;
     uint16_t currency;
@@ -208,7 +208,7 @@ typedef struct {
     uint16_t rates[OLD_FISCAL_RATES];
 } old_fiscal_report_t;
 
-typedef struct {
+typedef struct old_fiscal_rejected_t {
     int32_t month_day;
     uint16_t command;
     uint8_t device;
@@ -218,7 +218,7 @@ typedef struct {
     uint8_t reserved[6];
 } old_fiscal_rejected_t;
 
-typedef struct {
+typedef struct old_monthend_mark_t {
     int32_t month_day;
     uint8_t item;
     uint8_t action;
@@ -230,7 +230,7 @@ typedef struct {
     char note[OLD_MONTHEND_NOTE_BYTES];
 } old_monthend_mark_t;
 
-typedef struct {
+typedef struct old_monthend_figures_t {
     int64_t bank_net_cents;
     int64_t cash_net_cents;
     int64_t invoices_euro_cents;
@@ -240,21 +240,21 @@ typedef struct {
     int64_t shift_pay_cents;
 } old_monthend_figures_t;
 
-typedef struct {
+typedef struct old_monthend_close_t {
     int32_t month_day;
     uint32_t person;
     int64_t decided_utc;
     old_monthend_figures_t figures;
 } old_monthend_close_t;
 
-typedef struct {
+typedef struct old_monthend_reopen_t {
     int32_t month_day;
     uint32_t person;
     int64_t decided_utc;
     char note[OLD_MONTHEND_REOPEN_NOTE_BYTES];
 } old_monthend_reopen_t;
 
-typedef struct {
+typedef struct old_monthend_class_t {
     char eik[OLD_MONTHEND_EIK_BYTES];
     uint8_t class_kind;
     uint16_t reserved;
@@ -262,7 +262,7 @@ typedef struct {
     uint32_t reserved2;
 } old_monthend_class_t;
 
-typedef struct {
+typedef struct old_monthend_rejected_t {
     int32_t month_day;
     uint16_t command;
     uint8_t reason;

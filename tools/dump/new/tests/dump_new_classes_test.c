@@ -19,7 +19,7 @@ enum {
     FRONT_PRINTABLE = 2
 };
 
-typedef struct {
+typedef struct tally {
     size_t by_class[DUMP_NEW_NOT_COMPARED_YET + 1];
     size_t seen[64];
     size_t total;
@@ -63,7 +63,7 @@ static void t_every_selector_is_classified(ctest_t *test) {
     CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_NOT_COMPARED_YET], NOT_COMPARED_IN_CLUB);
 }
 
-typedef struct {
+typedef struct venue_tally {
     size_t venue;
     size_t classed;
     size_t printable;

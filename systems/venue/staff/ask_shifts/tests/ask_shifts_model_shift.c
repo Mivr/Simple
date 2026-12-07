@@ -6,7 +6,7 @@
 
 enum { NOON = 720, MINUTE = 60, DAY_MINUTES = 1440, NAME_TEXT = 96, NOTES_FULL = 512 };
 
-typedef struct {
+typedef struct model_shift {
     shifts_event event;
     uint32_t person;
     uint8_t position;
@@ -194,7 +194,7 @@ static void assign(model_run *run, model_shift *shift) {
     model_event(run, &shift->event);
     model_position(run, true, &shift->position);
     if (!run->failed) slot_of(run, &shift->slot);
-    model_person(run, true, &shift->person);
+    ask_shifts_model_person(run, true, &shift->person);
     if (!run->failed) extras(run, shift);
     if (run->failed) return;
     count = look(run, shift);
@@ -225,7 +225,7 @@ static void unassign_key(model_run *run, model_shift *shift, bool by_key) {
 static void unassign(model_run *run, model_shift *shift) {
     bool by_key = model_given(run, MEMBER_POSITION) || model_given(run, MEMBER_SLOT);
     model_event(run, &shift->event);
-    model_person(run, false, &shift->person);
+    ask_shifts_model_person(run, false, &shift->person);
     model_position(run, false, &shift->position);
     if (!run->failed) slot_of(run, &shift->slot);
     if (run->failed) return;
@@ -237,7 +237,7 @@ static void add(model_run *run, model_shift *shift) {
     const shifts_series *defaults = NULL;
     model_event(run, &shift->event);
     model_position(run, true, &shift->position);
-    model_person(run, false, &shift->person);
+    ask_shifts_model_person(run, false, &shift->person);
     if (!run->failed) extras(run, shift);
     if (run->failed) return;
     defaults = shifts_defaults_of(run->reader.roster, shift->event.series);

@@ -11,7 +11,7 @@
 #include "lib/view/words/words.h"
 #include "systems/money/books/view_pnl/view_pnl.h"
 
-typedef struct {
+typedef struct view_pnl_inputs {
     const monthend_months *months;
     const bankbook_book *book;
     const recon_matches *matches;
@@ -24,7 +24,7 @@ typedef struct {
     view_pnl_scratch *scratch;
 } view_pnl_inputs;
 
-typedef struct {
+typedef struct view_pnl_figures {
     int64_t sales;
     int64_t tips;
     int64_t purchases[VIEW_PNL_CLASS_SLOTS];
@@ -41,14 +41,14 @@ typedef struct {
     uint8_t reserved[5];
 } view_pnl_figures;
 
-typedef struct {
+typedef struct view_pnl_subject {
     const books_answered *answered;
     view_pnl_inputs reads;
     core_str_t text;
     view_pnl_figures figures;
 } view_pnl_subject;
 
-typedef struct {
+typedef struct view_pnl_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t silent;

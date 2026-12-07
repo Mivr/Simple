@@ -2,12 +2,12 @@
 
 #include "tools/dump/new/dump_new.h"
 
-typedef struct {
+typedef struct printing {
     dump_new_writer *writer;
     const ev_application *application;
 } printing;
 
-typedef struct {
+typedef struct classifying {
     const evreplay *replay;
     dump_new_report *report;
 } classifying;

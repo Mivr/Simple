@@ -8,13 +8,13 @@
 
 enum { BASES = 5, BASE_MAX = 16384, MAX_CHANGES = 4, RAW_FILE = 0x80 };
 
-typedef struct {
+typedef struct fuzz_input {
     const uint8_t *bytes;
     size_t size;
     size_t next;
 } fuzz_input;
 
-typedef struct {
+typedef struct fuzz_base {
     unsigned char bytes[BASE_MAX];
     uint64_t size;
     kit_model model;
@@ -143,7 +143,7 @@ static uint32_t mutate(fuzz_input *input) {
 }
 
 static evreplay_rc replay_checked(const ev_application *application, bool fold_only) {
-    evreplay_config config = kit_config(application);
+    evreplay_config config = evreplay_kit_config(application);
     evreplay_report report;
     uint64_t steps = simfs_steps(replay_kit_fs());
     uint64_t size_before = 0;
@@ -185,7 +185,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         replay_checked(base_apps[index], true);
         return 0;
     }
-    require(replay_checked(base_apps[index], false) == EVREPLAY_SAME && kit_states_match(&base->model));
-    require(replay_checked(base_apps[index], true) == EVREPLAY_SAME && kit_states_match(&base->model));
+    require(replay_checked(base_apps[index], false) == EVREPLAY_SAME && evreplay_kit_states_match(&base->model));
+    require(replay_checked(base_apps[index], true) == EVREPLAY_SAME && evreplay_kit_states_match(&base->model));
     return 0;
 }

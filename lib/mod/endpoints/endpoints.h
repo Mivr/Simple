@@ -9,14 +9,14 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/declare/declare.h"
 
-typedef struct {
+typedef struct endpoints_input {
     const declare_row *row;
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t reserved;
 } endpoints_input;
 
-typedef struct {
+typedef struct endpoints_decision {
     declare_row row;
     declare_view view;
     uint32_t generation;

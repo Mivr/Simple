@@ -16,7 +16,7 @@ static const int64_t extremes[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, 179594640
 static const uint32_t extreme_ids[] = {0, 1, 2, 3, 1024, 1025, 4096, 4097, UINT32_MAX - 1, UINT32_MAX};
 static const char internal_failure[] = "the requests are not available";
 
-typedef struct {
+typedef struct delivered {
     uint32_t count;
     uint16_t kind;
     uint16_t reserved;
@@ -25,13 +25,13 @@ typedef struct {
     uint32_t spare;
 } delivered;
 
-typedef struct {
+typedef struct sending {
     const unsigned char *tail;
     uint32_t bytes;
     uint32_t spare;
 } sending;
 
-typedef struct {
+typedef struct scene_state {
     uint64_t random;
     bool through_kit;
     uint8_t reserved[7];
@@ -78,7 +78,7 @@ static void fold_both(scene_state *scene, uint16_t kind, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = record, .time_us = time_us, .stored = true};
     require(fold != NULL);
     fold->fold(&local.book, &head, record);
-    if (scene->through_kit) require(evtest_kit_fold(ask_bench_kit(), &event) == EVTEST_OK);
+    if (scene->through_kit) require(evtest_kit_fold(feedback_ask_bench_kit(), &event) == EVTEST_OK);
 }
 
 static uint32_t put_text(uint64_t *state, uint32_t offset, uint16_t *declared) {
@@ -146,7 +146,7 @@ static void preset_extremes(scene_state *scene) {
         local.book.comment[pick_of(&scene->random, FEEDBACK_COMMENTS_CAP)].request = some_id(&scene->random, 1);
     }
     if (scene->through_kit) {
-        require(evtest_kit_preset(ask_bench_kit(), "feedback.book", &local.book, sizeof local.book) == EVTEST_OK);
+        require(evtest_kit_preset(feedback_ask_bench_kit(), "feedback.book", &local.book, sizeof local.book) == EVTEST_OK);
     }
 }
 
@@ -170,10 +170,10 @@ static void prepare(const uint8_t *data, size_t size, scene_state *scene) {
 }
 
 static bool through_kit(const call_request *call, const sending *send, delivered *seen) {
-    if (ask_bench_send(call, send->tail, send->bytes, (call->ticket.conn & 1u) != 0u) != EVTEST_OK) return false;
-    seen->count = ask_bench_outputs();
-    seen->kind = ask_bench_output_kind(0);
-    if (seen->count > 0u) require(ask_bench_output_payload(0, &seen->payload, &seen->bytes));
+    if (feedback_ask_bench_send(call, send->tail, send->bytes, (call->ticket.conn & 1u) != 0u) != EVTEST_OK) return false;
+    seen->count = feedback_ask_bench_outputs();
+    seen->kind = feedback_ask_bench_output_kind(0);
+    if (seen->count > 0u) require(feedback_ask_bench_output_payload(0, &seen->payload, &seen->bytes));
     return true;
 }
 
@@ -181,7 +181,7 @@ static void directly(const call_request *call, const sending *send, delivered *s
     ask_bench_scene scene = {.tail = send->tail, .tail_bytes = send->bytes, .scratch_bytes = sizeof(feedback_ask_scratch),
                              .book = &local.book};
     direct_book.without_state = false;
-    ask_bench_direct(&scene, call, &direct_book);
+    feedback_ask_bench_direct(&scene, call, &direct_book);
     require(direct_book.commits == direct_book.reserves);
     seen->count = direct_book.commits;
     seen->kind = direct_book.reserved_kind;
@@ -201,13 +201,13 @@ static void run_structured(const uint8_t *data, const scene_state *scene) {
     call_request prefix;
     delivered seen;
     uint32_t length = 0;
-    model_choose(&call, data[1], data + 2);
-    length = model_json(&call, json, sizeof json);
+    feedback_ask_model_choose(&call, data[1], data + 2);
+    length = feedback_ask_model_json(&call, json, sizeof json);
     ask_bench_as(call.person);
-    prefix = ask_bench_call(call.tool, length);
+    prefix = feedback_ask_bench_call(call.tool, length);
     prefix.ticket.conn ^= data[18];
     require(deliver(scene, &prefix, &(sending){.tail = (const unsigned char *)json, .bytes = length}, &seen));
-    model_expect_of(&call, &prefix, &local.book, &want);
+    feedback_ask_model_expect_of(&call, &prefix, &local.book, &want);
     require(seen.count == 1u && seen.kind == want.kind);
     require(seen.bytes == want.bytes && memcmp(seen.payload, want.payload, want.bytes) == 0);
 }
@@ -231,7 +231,7 @@ static void run_raw(const uint8_t *data, size_t size, const scene_state *scene) 
     delivered seen;
     sending send = {.tail = data + HEADER_BYTES,
                     .bytes = (uint32_t)(size - HEADER_BYTES < RAW_CAP ? size - HEADER_BYTES : RAW_CAP)};
-    call_request call = ask_bench_call((uint16_t)(data[1] % 10u), send.bytes);
+    call_request call = feedback_ask_bench_call((uint16_t)(data[1] % 10u), send.bytes);
     if ((data[0] & 4u) != 0u) memcpy(&call, data + 32, 16);
     if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[2] | (data[3] << 8));
     if (!deliver(scene, &call, &send, &seen)) return;

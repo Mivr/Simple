@@ -129,14 +129,14 @@ typedef enum {
     FIRST_ACT_COUNT
 } probe_first_act;
 
-typedef struct {
+typedef struct probe_go {
     uint16_t act;
     uint16_t arg;
     uint16_t script_bytes;
     uint16_t reserved;
 } probe_go;
 
-typedef struct {
+typedef struct probe_first {
     uint32_t index;
     uint32_t seen;
     uint16_t act;
@@ -144,17 +144,17 @@ typedef struct {
     uint32_t reserved;
 } probe_first;
 
-typedef struct {
+typedef struct probe_second {
     uint32_t index;
     uint16_t seen;
     uint16_t reserved;
 } probe_second;
 
-typedef struct {
+typedef struct probe_stray {
     uint64_t value;
 } probe_stray;
 
-typedef struct {
+typedef struct echo_ping {
     uint64_t starts;
     uint16_t system;
     uint16_t base;
@@ -162,21 +162,21 @@ typedef struct {
     uint16_t reserved;
 } echo_ping;
 
-typedef struct {
+typedef struct desk_note {
     uint64_t value;
 } desk_note;
 
-typedef struct {
+typedef struct probe_seen {
     uint32_t count;
     uint32_t reserved;
     uint64_t seqs[SEEN_LOG];
 } probe_seen;
 
-typedef struct {
+typedef struct desk_kept {
     uint64_t notes;
 } desk_kept;
 
-typedef struct {
+typedef struct lab_memory {
     const unsigned char *handled;
     uint32_t handled_len;
     const unsigned char *input_payload;
@@ -215,7 +215,7 @@ extern const ev_system wide_system;
 extern const ev_system post_system;
 extern const ev_application lab_application;
 extern const ev_application tight_application;
-extern const ev_application wide_application;
+extern const ev_application evstep_wide_application;
 
 extern const unsigned char lab_blob_hash[EV_BLOB_HASH_BYTES];
 extern const unsigned char lab_other_hash[EV_BLOB_HASH_BYTES];

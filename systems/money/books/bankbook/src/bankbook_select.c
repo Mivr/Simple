@@ -50,7 +50,7 @@ static bool bankbook_statement_before(const bankbook_book *book, uint16_t left, 
     return left_from < right_from || (left_from == right_from && left < right);
 }
 
-typedef struct {
+typedef struct bankbook_sorted {
     uint16_t *statements;
     size_t count;
     size_t cap;

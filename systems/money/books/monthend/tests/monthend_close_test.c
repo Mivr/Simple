@@ -11,7 +11,7 @@ static int32_t october(void) {
 }
 
 static uint8_t fresh(world_close closing) {
-    if (!bench_open()) return BENCH_ODD;
+    if (!monthend_bench_open()) return BENCH_ODD;
     return world_close_outcome(&closing);
 }
 
@@ -149,7 +149,7 @@ static void t_the_close_opens_at_midnight_of_the_eighth_in_summer(ctest_t *test)
 }
 
 static void t_reopen_errors(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, monthend_bench_open());
     CHECK_EQ_U64(test, reopen(october(), k_why), BOOKS_MONTHEND_REJECT_NOT_CLOSED);
     CHECK(test, world_close_month(october()));
     CHECK_EQ_U64(test, reopen(october(), NULL), BOOKS_MONTHEND_REJECT_BAD_FIELD);

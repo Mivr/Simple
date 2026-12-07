@@ -6,7 +6,7 @@ enum { COUNT_MOST = 10000000, ENTRY_MOST_CENTS = 2000000, NOTE_MOST = 768, DENOM
 
 static const int64_t denomination_cents[DENOMINATIONS] = {50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100};
 
-typedef struct {
+typedef struct model_counted {
     bool pieces;
     bool coins;
     bool total;
@@ -17,7 +17,7 @@ static void pieces_of(model_run *run, money_ledger_count *request, model_counted
     const model_pick *pick = model_value(run, KEY_PIECES);
     if (pick->shape == MODEL_ABSENT) return;
     if (pick->shape == MODEL_WRONG) {
-        model_fail(run, "pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole "
+        ask_cash_model_fail(run, "pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole "
                         "number of pieces from 0 to 9999.");
         return;
     }
@@ -32,7 +32,7 @@ static bool euro_of(model_run *run, uint8_t key, int64_t *cents) {
         *cents = pick->number;
         return true;
     }
-    model_fail(run, key == KEY_COINS ? "coins: give euro as a number from 0 to 100000 with at most two decimals."
+    ask_cash_model_fail(run, key == KEY_COINS ? "coins: give euro as a number from 0 to 100000 with at most two decimals."
                                      : "total: give euro as a number from 0 to 100000 with at most two decimals.");
     return false;
 }
@@ -41,18 +41,18 @@ static const char *count_note(model_run *run) {
     const model_pick *pick = model_value(run, KEY_NOTE);
     if (pick->shape == MODEL_ABSENT) return "";
     if (pick->shape == MODEL_GOOD && model_text_fits(pick->text, 0, NOTE_MOST)) return pick->text;
-    model_fail(run, "note: give at most 768 bytes of text without line breaks.");
+    ask_cash_model_fail(run, "note: give at most 768 bytes of text without line breaks.");
     return "";
 }
 
 static void mismatch(model_run *run, int64_t total, int64_t sum) {
     static model_line line;
     model_start(&line);
-    model_put(&line, "total: ");
-    model_put_cents(&line, total);
-    model_put(&line, " does not match the pieces and coins, which make ");
-    model_put_cents(&line, sum);
-    model_put(&line, ".");
+    ask_cash_model_put(&line, "total: ");
+    ask_cash_model_put_cents(&line, total);
+    ask_cash_model_put(&line, " does not match the pieces and coins, which make ");
+    ask_cash_model_put_cents(&line, sum);
+    ask_cash_model_put(&line, ".");
     model_fail_line(run, &line);
 }
 
@@ -66,11 +66,11 @@ static void settle(model_run *run, money_ledger_count *request, const model_coun
     int64_t sum = sum_of(request);
     if (run->failed) return;
     if (!counted->pieces && !counted->coins && !counted->total) {
-        model_fail(run, "give pieces, coins or total.");
+        ask_cash_model_fail(run, "give pieces, coins or total.");
     } else if (!counted->pieces && !counted->coins) {
         request->counted_cents = (int32_t)counted->total_cents;
     } else if (sum > COUNT_MOST) {
-        model_fail(run, "pieces, coins: together above 100000.00.");
+        ask_cash_model_fail(run, "pieces, coins: together above 100000.00.");
     } else if (counted->total && counted->total_cents != sum) {
         mismatch(run, counted->total_cents, sum);
     } else {
@@ -79,27 +79,35 @@ static void settle(model_run *run, money_ledger_count *request, const model_coun
     }
 }
 
-void model_count(model_run *run) {
+static void count_night(model_run *run, money_ledger_count *request) {
+    bool given = false;
+    request->night = model_write_night(run, NULL, &given);
+    if (!given && model_value(run, KEY_DATE)->shape == MODEL_ABSENT) request->night = run->tonight;
+    (void)model_write_night_ok(run, request->night);
+}
+
+static void count_euros(model_run *run, money_ledger_count *request, model_counted *counted) {
+    int64_t coins = 0;
+    pieces_of(run, request, counted);
+    counted->coins = euro_of(run, KEY_COINS, &coins);
+    request->coins_cents = (int32_t)coins;
+    counted->total = euro_of(run, KEY_TOTAL, &counted->total_cents);
+}
+
+void ask_cash_model_count(model_run *run) {
     money_ledger_count request = {.call = *run->prefix};
     model_counted counted = {false, false, false, 0};
-    int64_t coins = 0;
-    bool given = false;
     const char *note = "";
-    if (run->call->unknown) model_fail(run, "unknown argument: x.");
-    request.night = model_write_night(run, NULL, &given);
-    if (!given && model_value(run, KEY_DATE)->shape == MODEL_ABSENT) request.night = run->tonight;
-    (void)model_write_night_ok(run, request.night);
-    pieces_of(run, &request, &counted);
-    counted.coins = euro_of(run, KEY_COINS, &coins);
-    request.coins_cents = (int32_t)coins;
-    counted.total = euro_of(run, KEY_TOTAL, &counted.total_cents);
+    if (run->call->unknown) ask_cash_model_fail(run, "unknown argument: x.");
+    count_night(run, &request);
+    count_euros(run, &request, &counted);
     bool settles = model_flag(run, KEY_SETTLE, true);
     note = count_note(run);
     settle(run, &request, &counted);
     request.flags = (uint8_t)(request.flags | (settles ? 2u : 0u));
     request.note_bytes = (uint16_t)strlen(note);
     if (run->failed) {
-        model_refuse(run);
+        ask_cash_model_refuse(run);
         return;
     }
     model_emit(run, MONEY_LEDGER_COUNT, &request, sizeof request);
@@ -107,9 +115,9 @@ void model_count(model_run *run) {
 }
 
 static void night_text(model_line *line, const char *before, int32_t night, const char *after) {
-    model_put(line, before);
-    model_put_date(line, night);
-    model_put(line, after);
+    ask_cash_model_put(line, before);
+    ask_cash_model_put_date(line, night);
+    ask_cash_model_put(line, after);
 }
 
 static uint8_t refused_night(const money_sales_shared_night *record, int32_t night, model_line *line) {
@@ -125,10 +133,10 @@ static uint8_t refused_night(const money_sales_shared_night *record, int32_t nig
     }
     if (record->cash_cents > 0) return 0;
     night_text(line, "Nothing booked: the POS receipts of night ", night, " have no cash to book (cash ");
-    model_put_cents(line, record->cash_cents);
-    model_put(line, ", card ");
-    model_put_cents(line, record->card_cents);
-    model_put(line, ").");
+    ask_cash_model_put_cents(line, record->cash_cents);
+    ask_cash_model_put(line, ", card ");
+    ask_cash_model_put_cents(line, record->card_cents);
+    ask_cash_model_put(line, ").");
     return MONEY_TILL_NO_CASH;
 }
 
@@ -139,30 +147,30 @@ static uint8_t refused_booking(const model_run *run, int32_t night, uint32_t boo
     if (reason != 0u) return reason;
     if (booked != 0u) {
         night_text(line, "Refused: the till cash of night ", night, " is already booked as entry ");
-        model_put_u64(line, booked);
-        model_put(line, " (in ");
-        model_put_cents(line, entry == NULL ? 0 : entry->amount_cents);
-        model_put(line, "); void that entry first to book it again. Nothing changed.");
+        ask_cash_model_put_u64(line, booked);
+        ask_cash_model_put(line, " (in ");
+        ask_cash_model_put_cents(line, entry == NULL ? 0 : entry->amount_cents);
+        ask_cash_model_put(line, "); void that entry first to book it again. Nothing changed.");
         return MONEY_TILL_ALREADY_BOOKED;
     }
     if (record->cash_cents <= ENTRY_MOST_CENTS) return 0;
     night_text(line, "Refused: the POS cash of night ", night, " (");
-    model_put_cents(line, record->cash_cents);
-    model_put(line, ") is more than one entry may hold (20000.00); add it with add_cash_entry in parts. Nothing changed.");
+    ask_cash_model_put_cents(line, record->cash_cents);
+    ask_cash_model_put(line, ") is more than one entry may hold (20000.00); add it with add_cash_entry in parts. Nothing changed.");
     return MONEY_TILL_TOO_MUCH;
 }
 
 static void book_note(const model_run *run, int32_t night, model_line *line) {
     const money_sales_shared_night *record = money_sales_shared_night_of(run->world->sales, night);
     uint64_t receipts = (uint64_t)record->receipts + record->refunds;
-    model_put(line, "Cash of ");
-    model_put_u64(line, receipts);
-    model_put(line, receipts == 1u ? " POS receipt" : " POS receipts");
+    ask_cash_model_put(line, "Cash of ");
+    ask_cash_model_put_u64(line, receipts);
+    ask_cash_model_put(line, receipts == 1u ? " POS receipt" : " POS receipts");
     night_text(line, " of night ", night, ", refunds subtracted, tips recorded at the POS included.");
     if (money_sales_shared_night_final(run->world->sales, night)) return;
-    model_put(line, " Night not final: receipts taken in up to ");
+    ask_cash_model_put(line, " Night not final: receipts taken in up to ");
     model_put_local_time(line, money_sales_shared_taken_up_to(run->world->sales));
-    model_put(line, ".");
+    ask_cash_model_put(line, ".");
 }
 
 static void till_answer(model_run *run, int32_t night, bool before) {
@@ -190,12 +198,12 @@ static void till_answer(model_run *run, int32_t night, bool before) {
 void model_till(model_run *run) {
     bool given = false;
     int32_t night = 0;
-    if (run->call->unknown) model_fail(run, "unknown argument: x.");
+    if (run->call->unknown) ask_cash_model_fail(run, "unknown argument: x.");
     night = model_write_night(run, "date: required.", &given);
     if (given) (void)model_write_night_ok(run, night);
     bool before = model_flag(run, KEY_BEFORE, false);
     if (run->failed) {
-        model_refuse(run);
+        ask_cash_model_refuse(run);
         return;
     }
     till_answer(run, night, before);

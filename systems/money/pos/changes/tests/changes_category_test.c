@@ -95,7 +95,7 @@ static void t_change_refuses_bad_commands(ctest_t *test) {
     CHECK_EQ_U64(test, change_reason(&request), POS_REJECT_BAD_COMMAND);
     request = bench_category_reorder(BENCH_COCKTAILS, 4);
     request.mask = POS_CATEGORY_FIELD_NAME;
-    bench_copy(request.name, sizeof request.name, "Миксове");
+    changes_bench_copy(request.name, sizeof request.name, "Миксове");
     CHECK_EQ_U64(test, change_reason(&request), POS_REJECT_BAD_COMMAND);
     CHECK_EQ_U64(test, bench_rejected(0).other, BENCH_COCKTAILS);
 }
@@ -128,12 +128,12 @@ static void t_change_refuses_unknown_and_gone_categories_before_bad_values(ctest
 static void list_with_extras(uint32_t group, uint32_t prev_group) {
     pos_put_category put = bench_listing(group, prev_group, 0);
     put.flags = POS_CATEGORY_FLAG_EXTRAS;
-    (void)bench_put_category(&put);
+    (void)changes_bench_put_category(&put);
 }
 
 static void put_cut_name(uint32_t group, const char *name) {
     pos_group put = {.group = group, .flags = POS_FLAG_NAME_CUT};
-    bench_copy(put.name, sizeof put.name, name);
+    changes_bench_copy(put.name, sizeof put.name, name);
     (void)bench_step(POS_PUT_CATEGORY_NAME, &put, sizeof put);
 }
 
@@ -186,9 +186,9 @@ static void t_change_refuses_a_name_another_category_holds(ctest_t *test) {
 static void t_a_full_change_counter_is_changes_full(ctest_t *test) {
     pos_request_category_change request = bench_category_reorder(BENCH_HOT, 4);
     CHECK(test, bench_open_listed());
-    memcpy(bench_image(), bench_menu(), sizeof(items_menu));
-    bench_image()->categories.next_change = UINT32_MAX;
-    CHECK(test, bench_preset_image());
+    memcpy(changes_bench_image(), bench_menu(), sizeof(items_menu));
+    changes_bench_image()->categories.next_change = UINT32_MAX;
+    CHECK(test, changes_bench_preset_image());
     CHECK_EQ_U64(test, change_reason(&request), POS_REJECT_CHANGES_FULL);
     CHECK_EQ_U64(test, add_reason("Ядки", POS_CATEGORY_FIELD_NAME, 0), POS_REJECT_GROUPS_FULL);
 }

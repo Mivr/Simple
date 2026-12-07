@@ -9,19 +9,19 @@
 
 enum { CAP = 512, LIMIT = 16, TEXT = 64, MODEL_PAYLOAD = 80, FIELD_BYTES = 22, ENTRY_BYTES_DAMAGED = 10 };
 
-typedef struct {
+typedef struct waiting {
     uint16_t kind;
     uint32_t len;
     unsigned char payload[MODEL_PAYLOAD];
 } waiting;
 
-typedef struct {
+typedef struct model {
     waiting items[LIMIT];
     uint32_t head;
     uint32_t count;
 } model;
 
-typedef struct {
+typedef struct fuzz_state {
     evinbox inbox;
     model queue;
     kit_storage *storage;
@@ -149,7 +149,7 @@ static void damaged_step(evinbox *inbox, const uint8_t *chunk) {
         return;
     }
     evinbox_clear(inbox);
-    if (sound) require(kit_all_zero(damaged_storage, CAP));
+    if (sound) require(evinbox_kit_all_zero(damaged_storage, CAP));
 }
 
 static bool is_damage(const uint8_t *chunk) {
@@ -172,8 +172,8 @@ static size_t one_operation(const uint8_t *data, size_t size, size_t offset) {
     }
     do_step(&state.inbox, &state.queue, chunk);
     agree(&state.inbox, &state.queue);
-    require(kit_guards_hold(state.storage, CAP));
-    if (state.queue.count == 0) require(kit_all_zero(state.storage->bytes, CAP));
+    require(evinbox_kit_guards_hold(state.storage, CAP));
+    if (state.queue.count == 0) require(evinbox_kit_all_zero(state.storage->bytes, CAP));
     return offset;
 }
 
@@ -182,7 +182,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t offset = 0;
     memset(&state, 0, sizeof state);
     state.storage = kit_storage_open(CAP);
-    require(kit_open(&state.inbox, state.storage, &shape));
+    require(evinbox_kit_open(&state.inbox, state.storage, &shape));
     while (offset + 2 <= size) offset = one_operation(data, size, offset);
     return 0;
 }

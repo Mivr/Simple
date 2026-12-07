@@ -11,7 +11,7 @@
 
 typedef enum { OLD_ASK_CALL = 1, OLD_ASK_TOOLS_LIST = 2, OLD_ASK_INITIALIZE = 3 } old_ask_kind;
 
-typedef struct {
+typedef struct old_ask {
     old_ask_kind kind;
     uint8_t credential;
     core_str_t who;

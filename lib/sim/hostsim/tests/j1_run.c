@@ -23,7 +23,7 @@ enum {
     BODY_BYTES = 512
 };
 
-typedef union {
+typedef union j1_scratch {
     mcpserve_scratch serve;
     reply_scratch reply;
     declare_scratch declare;
@@ -32,7 +32,7 @@ typedef union {
     http_route_scratch route;
 } j1_scratch;
 
-typedef struct {
+typedef struct j1_room {
     evplan_kind kinds[PLAN_KINDS];
     evplan_ref refs[PLAN_REFS];
     evplan_instance instances[PLAN_INSTANCES];
@@ -105,7 +105,7 @@ uint32_t j1_call(const char *family, const char *token_name) {
     return hostsim_post(&j1_sim, hostsim_now(&j1_sim), &request);
 }
 
-typedef struct {
+typedef struct j1_count {
     uint16_t system;
     uint16_t kind;
     uint32_t count;

@@ -16,13 +16,13 @@ enum {
     SCENE_PAGE = 16
 };
 
-typedef struct {
+typedef struct ledger_scene_fact {
     uint16_t kind;
     uint32_t length;
     unsigned char bytes[SCENE_FACT_BYTES];
 } ledger_scene_fact;
 
-typedef struct {
+typedef struct ledger_scene_entry {
     uint8_t direction;
     uint8_t kind;
     uint8_t category;
@@ -37,7 +37,7 @@ typedef struct {
     const char *note;
 } ledger_scene_entry;
 
-typedef struct {
+typedef struct ledger_scene_count {
     int32_t night;
     int32_t counted_cents;
     uint32_t correction_entry;

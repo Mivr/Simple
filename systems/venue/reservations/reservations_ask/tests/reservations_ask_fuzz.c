@@ -21,7 +21,7 @@ static const uint32_t changes[] = {0, 1, 2, 255, 256, UINT32_MAX};
 static const unsigned events[EVENT_CHOICES] = {0x5f, 0x60, 0x63, 0x71, 0xa0};
 static const char internal_failure[] = "the reservations are not available";
 
-typedef struct {
+typedef struct delivered {
     uint32_t count;
     uint16_t kind;
     uint16_t reserved;
@@ -30,7 +30,7 @@ typedef struct {
     uint32_t spare;
 } delivered;
 
-typedef struct {
+typedef struct sending {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint8_t flags;
@@ -144,7 +144,7 @@ static uint64_t seed_of(const uint8_t *data) {
 static void prepare(const uint8_t *data) {
     uint64_t state = seed_of(data);
     uint8_t stored = (uint8_t)(data[15] % (STORED_MAX + 1u));
-    require(ask_bench_reset());
+    require(reserve_ask_bench_reset());
     memset(&built, 0, sizeof built);
     fold_seed_record();
     for (uint8_t record = 0; record < stored; record++) {
@@ -249,7 +249,7 @@ static void check_request(const call_request *call, uint16_t kind, const unsigne
 }
 
 static bool through_kit(const call_request *call, const sending *send, delivered *seen) {
-    evtest_rc sent = ask_bench_send(call, send->tail, send->tail_bytes, (send->flags & 2u) != 0u);
+    evtest_rc sent = reserve_ask_bench_send(call, send->tail, send->tail_bytes, (send->flags & 2u) != 0u);
     if (sent != EVTEST_OK) return false;
     seen->count = ask_bench_outputs();
     seen->kind = ask_bench_output_kind(0);
@@ -263,7 +263,7 @@ static void directly(const call_request *call, const sending *send, delivered *s
                              .book = state_of("reservations.book", sizeof(resv_book)),
                              .calendar = state_of("venue.calendar", sizeof(venue_calendar_calendar))};
     direct_book.without_state = false;
-    ask_bench_direct(&scene, call, &direct_book);
+    reserve_ask_bench_direct(&scene, call, &direct_book);
     require(direct_book.commits == direct_book.reserves);
     seen->count = direct_book.commits;
     seen->kind = direct_book.reserved_kind;
@@ -290,13 +290,13 @@ static void run_structured(const uint8_t *data) {
     call_request prefix;
     delivered seen;
     sending send = {.tail = (const unsigned char *)json, .flags = data[0]};
-    model_choose(&call, data[1], data + 2, data[12]);
-    send.tail_bytes = model_json(&call, json, sizeof json);
-    prefix = ask_bench_call(call.tool, send.tail_bytes);
+    reserve_ask_model_choose(&call, data[1], data + 2, data[12]);
+    send.tail_bytes = reserve_ask_model_json(&call, json, sizeof json);
+    prefix = reserve_ask_bench_call(call.tool, send.tail_bytes);
     require(deliver(&prefix, &send, &seen));
     check_output(&prefix, &seen);
     memset(&want, 0, sizeof want);
-    model_expect_of(&call, &prefix, count_event, &want);
+    reserve_ask_model_expect_of(&call, &prefix, count_event, &want);
     require(seen.kind == want.kind && seen.bytes == want.bytes);
     require(memcmp(seen.payload, want.payload, want.bytes) == 0);
 }
@@ -313,7 +313,7 @@ static void run_raw(const uint8_t *data, size_t size) {
     sending send = {.tail = data + HEADER_BYTES, .flags = data[0]};
     call_request call;
     send.tail_bytes = (uint32_t)(size - HEADER_BYTES < RAW_CAP ? size - HEADER_BYTES : RAW_CAP);
-    call = ask_bench_call((uint16_t)(data[1] % 8u), send.tail_bytes);
+    call = reserve_ask_bench_call((uint16_t)(data[1] % 8u), send.tail_bytes);
     if ((data[0] & 4u) != 0u) memcpy(&call, data + 16, 16);
     if ((data[0] & 8u) != 0u) call.ticket.tool = (uint16_t)(data[2] | (data[3] << 8));
     if (!deliver(&call, &send, &seen)) return;

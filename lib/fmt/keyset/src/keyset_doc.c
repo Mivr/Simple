@@ -22,7 +22,7 @@ typedef enum { MEMBER_KID, MEMBER_KTY, MEMBER_ALG, MEMBER_USE, MEMBER_N, MEMBER_
 
 typedef enum { PLACE_ROOT, PLACE_TOP, PLACE_KEYS, PLACE_JWK, PLACE_AFTER } place_t;
 
-typedef struct {
+typedef struct jwk_t {
     uint8_t seen;
     uint8_t good;
     uint8_t kid_len;
@@ -30,7 +30,7 @@ typedef struct {
     size_t exponent_len;
 } jwk_t;
 
-typedef struct {
+typedef struct walk_t {
     jpull_t parser;
     uint8_t *scratch;
     keyset_store_t *out;

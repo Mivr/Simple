@@ -5,7 +5,7 @@
 #include "lib/mod/signin/src/signin_glue.h"
 #include "lib/mod/signin/src/signin_rules.h"
 
-typedef struct {
+typedef struct signin_request {
     caller_check check;
     core_str_t kid;
 } signin_request;

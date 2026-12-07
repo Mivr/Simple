@@ -5,7 +5,7 @@
 
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
-typedef struct {
+typedef struct fiscal_verdict {
     bool complete;
     bool rates_ok;
     bool outside_ok;

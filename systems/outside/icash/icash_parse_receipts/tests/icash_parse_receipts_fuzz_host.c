@@ -6,7 +6,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_fuzz.h"
 
-typedef struct {
+typedef struct host_turn {
     ev_out out;
     const ev_handler *row;
     uint32_t pending;
@@ -114,7 +114,7 @@ static void stamp(const fuzz_record *record) {
     }
 }
 
-bool fuzz_host_deliver(const fuzz_states *states, uint16_t kind, const fuzz_record *record, bool stored) {
+bool receipts_fuzz_host_deliver(const fuzz_states *states, uint16_t kind, const fuzz_record *record, bool stored) {
     const ev_handler *row = handler_of(kind);
     ev_view_read reads[] = {{.state = states->receipts, .bytes = sizeof *states->receipts},
                             {.state = states->tills, .bytes = sizeof *states->tills}};
@@ -135,7 +135,7 @@ bool fuzz_host_deliver(const fuzz_states *states, uint16_t kind, const fuzz_reco
     return true;
 }
 
-uint32_t fuzz_outputs(void) {
+uint32_t receipts_fuzz_outputs(void) {
     return output_count;
 }
 

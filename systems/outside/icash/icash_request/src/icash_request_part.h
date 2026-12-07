@@ -28,7 +28,7 @@ typedef enum {
     ICASH_REQUEST_PLAN_ASK
 } icash_request_plan;
 
-typedef struct {
+typedef struct icash_request_work {
     core_buf_t fields;
     core_buf_t body;
     core_buf_t path;

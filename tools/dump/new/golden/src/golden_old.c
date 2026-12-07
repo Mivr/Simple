@@ -25,7 +25,7 @@ golden_old_rc golden_old_replace_log(golden_old_work *work, const unsigned char 
 
 static golden_old_rc rich_log(golden_old_work *work) {
     size_t bytes = 0;
-    fixture_start();
+    dump_fixture_start();
     fixture_calendar();
     fixture_people();
     fixture_reservations();
@@ -35,7 +35,7 @@ static golden_old_rc rich_log(golden_old_work *work) {
 
 static golden_old_rc venue_log(golden_old_work *work) {
     size_t bytes = 0;
-    fixture_start();
+    dump_fixture_start();
     fixture_people();
     fixture_feedback();
     fixture_shifts();
@@ -46,7 +46,7 @@ static golden_old_rc venue_log(golden_old_work *work) {
 
 static golden_old_rc notify_log(golden_old_work *work) {
     size_t bytes = 0;
-    fixture_start();
+    dump_fixture_start();
     fixture_people();
     fixture_notifications();
     fixture_notify_states();
@@ -56,7 +56,7 @@ static golden_old_rc notify_log(golden_old_work *work) {
 
 static golden_old_rc empty_log(golden_old_work *work) {
     size_t bytes = 0;
-    fixture_start();
+    dump_fixture_start();
     return golden_old_replace_log(work, fixture_image(&bytes), bytes);
 }
 

@@ -36,21 +36,21 @@ enum { SHIFTS_STATE_PLANNED = 1, SHIFTS_STATE_STARTED = 2, SHIFTS_STATE_ORPHAN =
 
 enum { SHIFTS_ENTRY_FREE = 0, SHIFTS_ENTRY_OPEN = 1, SHIFTS_ENTRY_FROZEN = 2 };
 
-typedef struct {
+typedef struct shifts_position {
     uint8_t number;
     uint8_t reserved[3];
     int32_t pay_cents;
     char name[SHIFTS_NAME_BYTES];
 } shifts_position;
 
-typedef struct {
+typedef struct shifts_line {
     uint8_t position;
     uint8_t count;
     int16_t start_offset;
     int16_t end_offset;
 } shifts_line;
 
-typedef struct {
+typedef struct shifts_series {
     uint8_t series[STAFF_ID_BYTES];
     int64_t since_utc;
     uint8_t n_lines;
@@ -59,7 +59,7 @@ typedef struct {
     shifts_line line[SHIFTS_LINES_CAP];
 } shifts_series;
 
-typedef struct {
+typedef struct shifts_row {
     uint8_t position;
     uint8_t slot;
     uint8_t flags;
@@ -70,7 +70,7 @@ typedef struct {
     int32_t pay_cents;
 } shifts_row;
 
-typedef struct {
+typedef struct shifts_entry {
     uint8_t identity[STAFF_ID_BYTES];
     int64_t start_utc;
     int64_t end_utc;
@@ -80,7 +80,7 @@ typedef struct {
     shifts_row row[SHIFTS_PER_EVENT];
 } shifts_entry;
 
-typedef struct {
+typedef struct shifts_note {
     uint8_t event[STAFF_ID_BYTES];
     uint8_t position;
     uint8_t slot;
@@ -88,7 +88,7 @@ typedef struct {
     char text[SHIFTS_NOTE_BYTES];
 } shifts_note;
 
-typedef struct {
+typedef struct shifts_roster {
     shifts_position position[SHIFTS_POSITIONS_CAP];
     shifts_series series[SHIFTS_SERIES_CAP];
     shifts_entry event[SHIFTS_EVENTS_CAP];
@@ -101,7 +101,7 @@ typedef struct {
     uint32_t reserved;
 } shifts_roster;
 
-typedef struct {
+typedef struct shifts_state {
     shifts_roster roster;
 } shifts_state;
 
@@ -123,12 +123,12 @@ _Static_assert(sizeof(shifts_state) == sizeof(shifts_roster), "one selector, one
 _Static_assert(SHIFTS_LINES_CAP == STAFF_LINES_MAX, "the lines of a set are the catalog's");
 _Static_assert(SHIFTS_NOTE_BYTES == STAFF_NOTE_MAX, "a note is the catalog's length");
 
-typedef struct {
+typedef struct shifts_reader {
     const shifts_roster *roster;
     const venue_calendar_calendar *calendar;
 } shifts_reader;
 
-typedef struct {
+typedef struct shifts_event {
     uint8_t identity[STAFF_ID_BYTES];
     uint8_t series[STAFF_ID_BYTES];
     int64_t start_utc;
@@ -138,7 +138,7 @@ typedef struct {
     uint8_t reserved[7];
 } shifts_event;
 
-typedef struct {
+typedef struct shifts_shift {
     uint8_t position;
     uint8_t slot;
     uint8_t source;
@@ -151,18 +151,18 @@ typedef struct {
     int16_t end_offset;
 } shifts_shift;
 
-typedef struct {
+typedef struct shifts_person_shift {
     shifts_event event;
     shifts_shift shift;
 } shifts_person_shift;
 
-typedef struct {
+typedef struct shifts_query {
     uint32_t person;
     int64_t from_utc;
     int64_t to_utc;
 } shifts_query;
 
-typedef struct {
+typedef struct shifts_item {
     uint8_t position;
     uint8_t slot;
     uint8_t source;
@@ -173,7 +173,7 @@ typedef struct {
     int32_t pay_cents;
 } shifts_item;
 
-typedef struct {
+typedef struct shifts_scope {
     const shifts_roster *roster;
     const shifts_entry *entry;
     const shifts_series *defaults;
@@ -182,14 +182,14 @@ typedef struct {
     uint8_t state;
 } shifts_scope;
 
-typedef struct {
+typedef struct shifts_walk {
     shifts_scope scope;
     uint8_t row;
     uint8_t head;
     uint8_t taken;
 } shifts_walk;
 
-typedef struct {
+typedef struct shifts_place {
     uint8_t position;
     uint8_t slot;
 } shifts_place;

@@ -15,7 +15,7 @@
 
 enum { VMB_HOUR_S = 3600, VMB_MINUTE_S = 60, VMB_TEXT_MAX = 4096, VMB_BOOK_BYTES = 70000 };
 
-typedef struct {
+typedef struct vmb_figures {
     int64_t bar;
     int64_t door;
     int64_t other_register;
@@ -31,12 +31,12 @@ typedef struct {
     int64_t open_cents;
 } vmb_figures;
 
-typedef struct {
+typedef struct vmb_reply {
     bool is_error;
     const char *text;
 } vmb_reply;
 
-typedef struct {
+typedef struct vmb_direct_run {
     unsigned char bytes[VMB_BOOK_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;

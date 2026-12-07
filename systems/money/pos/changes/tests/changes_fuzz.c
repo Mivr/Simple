@@ -6,7 +6,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-typedef struct {
+typedef struct fuzz_outputs {
     uint32_t count;
     uint16_t kinds[MODEL_RECORDS];
     uint32_t lengths[MODEL_RECORDS];
@@ -32,15 +32,15 @@ static void fold(uint16_t kind, const unsigned char *bytes, uint32_t length) {
 static void fold_stored(const uint8_t *record) {
     fuzz_input input;
     const ev_entry *entry;
-    if (!fuzz_stored(record, payload, &input)) return;
+    if (!changes_fuzz_stored(record, payload, &input)) return;
     entry = evcat_entry(&pos_catalog, input.kind);
-    fuzz_require(entry != NULL);
+    changes_fuzz_require(entry != NULL);
     if (evcat_layout(entry, payload, input.bytes) == EVCAT_VALID) fold(input.kind, payload, input.bytes);
 }
 
 static void prepare(unsigned variant) {
     if (!seeded[variant]) {
-        fuzz_require(bench_open());
+        changes_fuzz_require(changes_bench_open());
         fuzz_seed(&bases[variant], variant);
         seeded[variant] = true;
     }
@@ -49,7 +49,7 @@ static void prepare(unsigned variant) {
 
 static void through_direct(const fuzz_input *input) {
     direct_call call = {.kind = input->kind, .payload = payload, .payload_bytes = input->bytes, .menu = &work};
-    direct_run(&call, &sink);
+    changes_direct_run(&call, &sink);
     seen.count = sink.commits;
     for (uint32_t index = 0; index < sink.commits && index < MODEL_RECORDS; index++) {
         seen.kinds[index] = sink.kinds[index];
@@ -60,13 +60,13 @@ static void through_direct(const fuzz_input *input) {
 
 static bool through_kit(const fuzz_input *input) {
     ev_head head;
-    fuzz_require(bench_open());
-    memcpy(bench_image(), &work, sizeof work);
-    fuzz_require(bench_preset_image());
+    changes_fuzz_require(changes_bench_open());
+    memcpy(changes_bench_image(), &work, sizeof work);
+    changes_fuzz_require(changes_bench_preset_image());
     if (bench_step(input->kind, payload, input->bytes) != EVTEST_OK) return false;
-    seen.count = bench_outputs();
+    seen.count = changes_bench_outputs();
     for (uint32_t index = 0; index < seen.count && index < MODEL_RECORDS; index++) {
-        fuzz_require(evtest_output(&bench_kit()->bench, index, &head, &seen.payloads[index]));
+        changes_fuzz_require(evtest_output(&changes_bench_kit()->bench, index, &head, &seen.payloads[index]));
         seen.kinds[index] = head.kind;
         seen.lengths[index] = head.len;
     }
@@ -78,31 +78,31 @@ static void check_shape(const fuzz_input *input) {
     for (uint32_t index = 0; index < changes_module.handler_count; index++) {
         if (changes_module.handlers[index].kind == input->kind) handler = &changes_module.handlers[index];
     }
-    fuzz_require(handler != NULL && seen.count <= MODEL_RECORDS);
+    changes_fuzz_require(handler != NULL && seen.count <= MODEL_RECORDS);
     for (uint32_t index = 0; index < seen.count; index++) {
         const ev_entry *entry = evcat_entry(&pos_catalog, seen.kinds[index]);
         uint32_t same = 0;
-        fuzz_require(entry != NULL);
-        fuzz_require(evcat_layout(entry, seen.payloads[index], seen.lengths[index]) == EVCAT_VALID);
-        fuzz_require(evcat_values(entry, seen.payloads[index], seen.lengths[index]) == EVCAT_VALID);
+        changes_fuzz_require(entry != NULL);
+        changes_fuzz_require(evcat_layout(entry, seen.payloads[index], seen.lengths[index]) == EVCAT_VALID);
+        changes_fuzz_require(evcat_values(entry, seen.payloads[index], seen.lengths[index]) == EVCAT_VALID);
         for (uint32_t other = 0; other < seen.count; other++) same += seen.kinds[other] == seen.kinds[index] ? 1u : 0u;
         for (uint32_t emit = 0; emit < handler->emit_count; emit++) {
-            if (handler->emits[emit].kind == seen.kinds[index]) fuzz_require(same <= handler->emits[emit].most);
+            if (handler->emits[emit].kind == seen.kinds[index]) changes_fuzz_require(same <= handler->emits[emit].most);
         }
     }
 }
 
 static void check_model(void) {
-    fuzz_require(seen.count == want.count);
+    changes_fuzz_require(seen.count == want.count);
     for (uint32_t index = 0; index < want.count; index++) {
-        fuzz_require(seen.kinds[index] == want.records[index].kind && seen.lengths[index] == want.records[index].bytes);
-        fuzz_require(memcmp(seen.payloads[index], want.records[index].data, want.records[index].bytes) == 0);
+        changes_fuzz_require(seen.kinds[index] == want.records[index].kind && seen.lengths[index] == want.records[index].bytes);
+        changes_fuzz_require(memcmp(seen.payloads[index], want.records[index].data, want.records[index].bytes) == 0);
     }
 }
 
 static void deliver(const uint8_t *record, bool kit) {
     fuzz_input input;
-    fuzz_require(fuzz_delivered(record, payload, &input));
+    changes_fuzz_require(fuzz_delivered(record, payload, &input));
     model_expect(input.kind, payload, &work, &want);
     memset(&seen, 0, sizeof seen);
     if (kit) {

@@ -28,14 +28,14 @@ enum {
 
 typedef enum { PAYREQ_REASON_NONE = 0, PAYREQ_REASON_HELD = 1, PAYREQ_REASON_MISSING = 2 } payreq_reason_hold;
 
-typedef struct {
+typedef struct payreq_pending {
     uint64_t seq;
     uint32_t subject;
     uint16_t kind;
     uint16_t used;
 } payreq_pending;
 
-typedef struct {
+typedef struct payreq_raises {
     uint64_t requests[PAYREQ_REQUEST_WORDS];
     uint64_t nights[PAYREQ_NIGHT_WORDS];
     payreq_pending pending[PAYREQ_PENDING_CAP];
@@ -43,21 +43,21 @@ typedef struct {
     uint32_t n_pending_full;
 } payreq_raises;
 
-typedef struct {
+typedef struct payreq_reason_slot {
     uint32_t offset;
     uint16_t len;
     uint8_t held;
     uint8_t reserved;
 } payreq_reason_slot;
 
-typedef struct {
+typedef struct payreq_reasons {
     payreq_reason_slot slot[PAYREQ_REQUESTS_CAP];
     char pool[PAYREQ_REASON_POOL_BYTES];
     uint32_t used;
     uint32_t n_refused;
 } payreq_reasons;
 
-typedef struct {
+typedef struct payreq_state {
     payreq_raises raises;
     payreq_reasons reasons;
 } payreq_state;

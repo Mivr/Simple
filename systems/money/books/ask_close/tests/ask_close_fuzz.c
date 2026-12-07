@@ -23,7 +23,7 @@ enum {
 
 static const char close_failure[] = "the month-end tools are not available.";
 
-typedef struct {
+typedef struct delivered {
     uint32_t count;
     uint16_t kind;
     uint16_t reserved;
@@ -32,13 +32,13 @@ typedef struct {
     uint32_t spare;
 } delivered;
 
-typedef struct {
+typedef struct sending {
     ask_bench_scene scene;
     bool through_kit;
     uint8_t reserved[7];
 } sending;
 
-typedef struct {
+typedef struct kept_state {
     books_bankbook_account_set accounts[STORED_ACCOUNTS];
     books_fiscal_device_set devices[STORED_DEVICES];
     monthend_month_row first_month;
@@ -121,16 +121,16 @@ static void spoil_stored(const uint8_t *data) {
 }
 
 static bool through_kit(const call_request *call, const sending *send, delivered *seen) {
-    if (ask_bench_send(call, send->scene.tail, send->scene.tail_bytes) != EVTEST_OK) return false;
-    seen->count = ask_bench_outputs();
-    if (seen->count > 0u) require(ask_bench_output(0, &seen->kind, &seen->payload, &seen->bytes));
+    if (ask_close_ask_bench_send(call, send->scene.tail, send->scene.tail_bytes) != EVTEST_OK) return false;
+    seen->count = ask_close_ask_bench_outputs();
+    if (seen->count > 0u) require(ask_close_ask_bench_output(0, &seen->kind, &seen->payload, &seen->bytes));
     return true;
 }
 
 static bool deliver(const call_request *call, const sending *send, delivered *seen) {
     memset(seen, 0, sizeof *seen);
     if (send->through_kit) return through_kit(call, send, seen);
-    ask_bench_direct(&send->scene, call, &captured);
+    ask_close_ask_bench_direct(&send->scene, call, &captured);
     require(captured.commits == captured.reserves);
     seen->count = captured.commits;
     seen->kind = captured.reserved_kind;
@@ -172,9 +172,9 @@ static void run_structured(const uint8_t *data, bool kit) {
     sending send = {.scene = {.tail = (const unsigned char *)json, .scratch_bytes = sizeof(ask_close_scratch),
                               .time_us = ASK_BENCH_TIME_US, .reads = ASK_BENCH_READS},
                     .through_kit = kit};
-    model_choose(&call, data[1], data + SELECTORS_AT);
-    send.scene.tail_bytes = model_json(&call, json, sizeof json);
-    prefix = ask_bench_call(call.tool, send.scene.tail_bytes);
+    ask_close_model_choose(&call, data[1], data + SELECTORS_AT);
+    send.scene.tail_bytes = ask_close_model_json(&call, json, sizeof json);
+    prefix = ask_close_ask_bench_call(call.tool, send.scene.tail_bytes);
     if (!kit) broken = spoil_call(data, &prefix, &send);
     if (!deliver(&prefix, &send, &seen)) return;
     check_record(&seen, &prefix);
@@ -182,7 +182,7 @@ static void run_structured(const uint8_t *data, bool kit) {
         check_broken(&seen, call.tool);
         return;
     }
-    model_expect_of(&call, &prefix, &want);
+    ask_close_model_expect_of(&call, &prefix, &want);
     require(seen.kind == want.kind && seen.bytes == want.bytes && memcmp(seen.payload, want.payload, want.bytes) == 0);
 }
 
@@ -194,7 +194,7 @@ static bool envelope_holds(const call_request *call) {
 }
 
 static call_request raw_call(const uint8_t *data, uint32_t tail_bytes) {
-    call_request call = ask_bench_call((uint16_t)(data[1] % (BOOKS_TOOLS + 2u)), tail_bytes);
+    call_request call = ask_close_ask_bench_call((uint16_t)(data[1] % (BOOKS_TOOLS + 2u)), tail_bytes);
     if ((data[0] & 4u) != 0u) memcpy(&call, data + 16, 16);
     if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[2] | (data[3] << 8));
     return call;
@@ -207,9 +207,9 @@ static void raw_tail(const uint8_t *data, size_t size, sending *send) {
         send->scene.tail_bytes = (uint32_t)(size - HEADER_BYTES < RAW_CAP ? size - HEADER_BYTES : RAW_CAP);
         return;
     }
-    model_choose(&call, data[1], data + SELECTORS_AT);
+    ask_close_model_choose(&call, data[1], data + SELECTORS_AT);
     send->scene.tail = (const unsigned char *)json;
-    send->scene.tail_bytes = model_json(&call, json, sizeof json);
+    send->scene.tail_bytes = ask_close_model_json(&call, json, sizeof json);
 }
 
 static void run_raw(const uint8_t *data, size_t size, bool kit) {
@@ -242,7 +242,7 @@ static void run_one(const uint8_t *data, size_t size) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (!seeded) {
-        require(ask_bench_seeded());
+        require(ask_close_ask_bench_seeded());
         keep_state();
         seeded = true;
     }

@@ -40,11 +40,11 @@
 /* now_ms(): milliseconds since an arbitrary origin. Never decreases. Never returns 0 (the origin is chosen so
  *   the first reading is >= 1), so 0 stays free to mean PORTS_NO_DEADLINE. Cannot fail. Wraps after 2^64 ms
  *   (not a concern). Thread-safe: any thread may call it concurrently on the same ctx. */
-typedef struct {
+typedef struct ports_clock_ops_t {
     uint64_t (*now_ms)(void *ctx);
 } ports_clock_ops_t;
 
-typedef struct {
+typedef struct ports_clock_t {
     const ports_clock_ops_t *ops;
     void *ctx;
 } ports_clock_t;
@@ -59,7 +59,7 @@ typedef enum {
 
 /* UTC time since 1970-01-01T00:00:00Z. `sec` may be negative only for a host clock set before 1970 (an
  * adapter may report that as UNSYNCED instead). `ms` is 0..999. */
-typedef struct {
+typedef struct ports_wall_time_t {
     int64_t sec;
     uint16_t ms;
 } ports_wall_time_t;
@@ -68,11 +68,11 @@ typedef struct {
  *   times as unknown and must not stamp records with a guess. Not monotonic: it may jump in either direction
  *   (NTP, operator, configured offset); never use it for deadlines or intervals. Non-blocking.
  *   Thread-safe on one ctx. */
-typedef struct {
+typedef struct ports_wall_ops_t {
     ports_wall_err_t (*now_utc)(void *ctx, ports_wall_time_t *out);
 } ports_wall_ops_t;
 
-typedef struct {
+typedef struct ports_wall_t {
     const ports_wall_ops_t *ops;
     void *ctx;
 } ports_wall_t;
@@ -106,14 +106,14 @@ typedef enum {
  *   contents are unspecified beyond what was not written (treat buf as partial).
  * close(): open -> OK and not open afterwards (always, even if the peer reset); not open -> E_CLOSED
  *   (harmless). Releases every resource. */
-typedef struct {
+typedef struct ports_stream_ops_t {
     ports_stream_err_t (*connect)(void *ctx, core_str_t host, uint16_t port, uint64_t deadline_ms);
     ports_stream_err_t (*write)(void *ctx, const void *buf, size_t len);
     ports_stream_err_t (*read)(void *ctx, void *buf, size_t cap, size_t *n);
     ports_stream_err_t (*close)(void *ctx);
 } ports_stream_ops_t;
 
-typedef struct {
+typedef struct ports_stream_t {
     const ports_stream_ops_t *ops;
     void *ctx;
 } ports_stream_t;
@@ -140,7 +140,7 @@ typedef enum {
 
 /* One directory entry as returned by list. `name` is NUL-terminated and `name_len` excludes the NUL.
  * `size` is the content size in bytes at list time. */
-typedef struct {
+typedef struct ports_kfs_dirent_t {
     char name[PORTS_KFS_NAME_MAX + 1u];
     uint8_t name_len;
     uint64_t size;
@@ -190,7 +190,7 @@ typedef struct {
  * free_bytes(&out): bytes available to this process on the filesystem holding the directory (what a write
  *   could use, not the raw free count). Advisory: another writer or the OS may take it. Blocking: every
  *   function here may block on disk; none has a deadline. */
-typedef struct {
+typedef struct ports_kfs_ops_t {
     ports_kfs_err_t (*read_all)(void *ctx, core_str_t name, void *buf, size_t cap, size_t *n);
     ports_kfs_err_t (*read_at)(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *n);
     ports_kfs_err_t (*truncate)(void *ctx, core_str_t name, uint64_t size);
@@ -202,7 +202,7 @@ typedef struct {
     ports_kfs_err_t (*free_bytes)(void *ctx, uint64_t *out);
 } ports_kfs_ops_t;
 
-typedef struct {
+typedef struct ports_kfs_t {
     const ports_kfs_ops_t *ops;
     void *ctx;
 } ports_kfs_t;
@@ -219,11 +219,11 @@ typedef enum {
  *   may be partly written and MUST NOT be used (outputs partial). May block until entropy is available (no
  *   deadline; real adapters block only at early boot). Deterministic fakes (seeded) are allowed in tests and
  *   simulation but never in production wiring. Thread-safe on one ctx is NOT promised. */
-typedef struct {
+typedef struct ports_random_ops_t {
     ports_random_err_t (*fill)(void *ctx, void *buf, size_t len);
 } ports_random_ops_t;
 
-typedef struct {
+typedef struct ports_random_t {
     const ports_random_ops_t *ops;
     void *ctx;
 } ports_random_t;
@@ -252,13 +252,13 @@ typedef enum {
  *   stays held until release (a driver holds it for its whole life). Never fails to release on OK.
  * held(): true iff this object currently holds the lock. Cannot fail.
  * Thread-safety: one thread at a time per lock object. */
-typedef struct {
+typedef struct ports_lock_ops_t {
     ports_lock_err_t (*acquire)(void *ctx, core_str_t key, uint64_t deadline_ms);
     ports_lock_err_t (*release)(void *ctx);
     bool (*held)(void *ctx);
 } ports_lock_ops_t;
 
-typedef struct {
+typedef struct ports_lock_t {
     const ports_lock_ops_t *ops;
     void *ctx;
 } ports_lock_t;
@@ -274,15 +274,15 @@ typedef struct {
 #define PORTS_COND_SIZE 64u
 #define PORTS_THREAD_SIZE 32u
 
-typedef struct {
+typedef struct ports_mutex_t {
     _Alignas(16) unsigned char opaque_[PORTS_MUTEX_SIZE];
 } ports_mutex_t;
 
-typedef struct {
+typedef struct ports_cond_t {
     _Alignas(16) unsigned char opaque_[PORTS_COND_SIZE];
 } ports_cond_t;
 
-typedef struct {
+typedef struct ports_thread_t {
     _Alignas(16) unsigned char opaque_[PORTS_THREAD_SIZE];
 } ports_thread_t;
 
@@ -310,7 +310,7 @@ typedef enum {
     PORTS_OS_PRIO_QOS_UI
 } ports_os_prio_kind_t;
 
-typedef struct {
+typedef struct ports_os_prio_ask_t {
     ports_os_prio_kind_t kind;
     int32_t value;
 } ports_os_prio_ask_t;
@@ -356,7 +356,7 @@ typedef void (*ports_thread_fn_t)(void *arg);
  *   Callers log the result and continue; it is never fatal. Call once at startup, before threads start.
  * Thread-safety: the table functions are thread-safe in the sense that different objects may be used from
  *   different threads at once; one mutex or cond object may be used by many threads as described. */
-typedef struct {
+typedef struct ports_osal_ops_t {
     ports_os_err_t (*thread_start)(void *ctx, ports_thread_t *t, void *stack, size_t stack_size,
                                    ports_thread_fn_t fn, void *arg);
     ports_os_err_t (*thread_join)(void *ctx, ports_thread_t *t);
@@ -376,7 +376,7 @@ typedef struct {
 
 /* The seam value: ops plus ctx (the real table has ctx == NULL). `osal_port()` returns a pointer to a
  * const instance of this; mbox keeps that pointer. */
-typedef struct {
+typedef struct ports_osal_t {
     const ports_osal_ops_t *ops;
     void *ctx;
 } ports_osal_t;

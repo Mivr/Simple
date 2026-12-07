@@ -2,7 +2,7 @@
 
 enum { NAME_SEPARATOR_BYTES = 2, GROUP_FRAME_BYTES = 4 };
 
-typedef struct {
+typedef struct merge_t {
     const mcp_family_t *family;
     const json_value_t *const *schemas;
     json_writer_t *writer;

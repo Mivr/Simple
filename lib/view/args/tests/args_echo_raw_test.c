@@ -41,11 +41,11 @@ static void t_raw_keeps_control_bytes_and_an_empty_key(ctest_t *test) {
 }
 
 static void t_sync_run_null_system_is_a_wrong_type(ctest_t *test) {
-    args_reader *reader = kit_open("{\"system\":null}");
+    args_reader *reader = args_kit_open("{\"system\":null}");
     core_str_t system = {NULL, 0};
     CHECK(test, args_known(reader, &sync_run_keys));
     CHECK_EQ_U64(test, args_string(reader, &sync_system_field, &system), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "Bad argument system: it must be a string.");
+    CHECK_EQ_STR(test, args_kit_text(), "Bad argument system: it must be a string.");
     CHECK(test, system.ptr == NULL);
 }
 
@@ -55,12 +55,12 @@ static bool sync_run_leading_system_is_wrong(const args_reader *reader) {
 }
 
 static const char *sync_run_answer(const char *json) {
-    args_reader *reader = kit_open(json);
+    args_reader *reader = args_kit_open(json);
     core_str_t system = {NULL, 0};
     if (sync_run_leading_system_is_wrong(reader)) (void)args_string(reader, &sync_system_field, &system);
     (void)args_known(reader, &sync_run_keys);
     (void)args_string(reader, &sync_system_field, &system);
-    return kit_text();
+    return args_kit_text();
 }
 
 static void t_sync_run_order_of_key_and_value_is_expressible(ctest_t *test) {
@@ -72,13 +72,13 @@ static void t_sync_run_order_of_key_and_value_is_expressible(ctest_t *test) {
 }
 
 static void t_sync_value_echo_is_cut_to_64_bytes(ctest_t *test) {
-    args_reader *reader = kit_open(kit_object("system", kit_join(kit_join("\"", kit_repeat("b", 68)), "\"")));
+    args_reader *reader = args_kit_open(kit_object("system", kit_join(kit_join("\"", kit_repeat("b", 68)), "\"")));
     core_str_t system = {NULL, 0};
     CHECK_EQ_U64(test, args_string(reader, &sync_system_field, &system), ARGS_GIVEN);
     args_fail(reader, "Bad argument system: no outside system is named \"");
     args_put_shown(reader->text, system, ARGS_ECHO_RAW);
     core_buf_put_str(reader->text, core_str_from_cstr("\"; the names are shop, till, doors."));
-    CHECK_EQ_STR(test, kit_text(),
+    CHECK_EQ_STR(test, args_kit_text(),
                  kit_join(kit_join("Bad argument system: no outside system is named \"", kit_repeat("b", 64)),
                           "\"; the names are shop, till, doors."));
 }

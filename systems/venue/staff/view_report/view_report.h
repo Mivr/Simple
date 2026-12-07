@@ -36,7 +36,7 @@ enum {
     VIEW_REPORT_BUFFERS = 2
 };
 
-typedef struct {
+typedef struct view_report_scratch {
     contracts_finding finding[VIEW_REPORT_FINDINGS_CAP];
     contracts_night_cover cover;
     contracts_print print;

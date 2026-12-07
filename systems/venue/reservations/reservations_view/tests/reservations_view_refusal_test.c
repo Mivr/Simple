@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/venue/reservations/reservations_view/tests/reservations_view_bench.h"
 
-typedef struct {
+typedef struct refusal_line {
     uint8_t reason;
     const char *line;
 } refusal_line;
@@ -38,7 +38,7 @@ static bool shows(uint16_t tool, uint8_t reason, uint8_t field) {
 }
 
 static void t_every_refusal_reason_has_its_old_line(ctest_t *test) {
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     for (size_t index = 0; index < sizeof lines / sizeof lines[0]; index++) {
         CHECK(test, shows(RESERVATIONS_TOOL_UPDATE, lines[index].reason, 0));
         CHECK(test, view_bench_starts(lines[index].line));
@@ -47,7 +47,7 @@ static void t_every_refusal_reason_has_its_old_line(ctest_t *test) {
 }
 
 static void t_a_refused_booking_shows_the_line_only(ctest_t *test) {
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     for (size_t index = 0; index < sizeof lines / sizeof lines[0]; index++) {
         CHECK(test, shows(RESERVATIONS_TOOL_BOOK, lines[index].reason, 0));
         CHECK_EQ_STR(test, view_bench_text(), lines[index].line);
@@ -56,7 +56,7 @@ static void t_a_refused_booking_shows_the_line_only(ctest_t *test) {
 
 static void t_a_refused_text_part_names_the_field_and_the_code(ctest_t *test) {
     char expected[256];
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON; field++) {
         (void)strcpy(expected, "Refused: the ");
         (void)strcat(expected, words[field - 1]);
@@ -70,13 +70,13 @@ static void t_a_refused_text_part_names_the_field_and_the_code(ctest_t *test) {
 }
 
 static void t_a_text_refusal_without_a_field_keeps_the_plain_line(ctest_t *test) {
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK(test, shows(RESERVATIONS_TOOL_UPDATE, RESERVATIONS_REJECT_TEXTS_FULL, 0));
     CHECK(test, view_bench_starts("Refused: no room left for texts.\n"));
 }
 
 static void t_a_taken_table_without_a_table_names_the_current_one(ctest_t *test) {
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK(test, shows(RESERVATIONS_TOOL_UPDATE, RESERVATIONS_REJECT_TABLE_TAKEN, 0));
     CHECK(test, view_bench_starts("Refused: table booth-1 is taken at this event.\n"));
     CHECK(test, shows(RESERVATIONS_TOOL_BOOK, RESERVATIONS_REJECT_TABLE_TAKEN, 0));
@@ -86,19 +86,19 @@ static void t_a_taken_table_without_a_table_names_the_current_one(ctest_t *test)
 static void t_a_refusal_for_a_reservation_not_held_has_no_block(ctest_t *test) {
     reservations_answered answered = view_bench_refused(RESERVATIONS_TOOL_CANCEL, 90, RESERVATIONS_REJECT_NOT_ACTIVE);
     bool is_error = false;
-    CHECK(test, view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_seed_pair());
     CHECK(test, view_bench_shows(&answered, &is_error));
     CHECK(test, is_error);
     CHECK_EQ_STR(test, view_bench_text(), "Refused: the reservation is cancelled.\n");
 }
 
 static void t_arguments_that_failed_are_written_as_the_tail_and_a_line_end(ctest_t *test) {
-    reservations_answered answered = view_bench_answered(RESERVATIONS_TOOL_UPDATE, RESERVATIONS_OUTCOME_BAD_ARGUMENTS, 0);
+    reservations_answered answered = reserve_view_bench_answered(RESERVATIONS_TOOL_UPDATE, RESERVATIONS_OUTCOME_BAD_ARGUMENTS, 0);
     view_bench_reply reply = {.is_error = true, .text = "table: 1 to 16 bytes\n"};
-    CHECK(test, view_bench_seed_pair());
-    CHECK(test, view_bench_reply_is(&answered, "table: 1 to 16 bytes", &reply));
+    CHECK(test, reserve_view_bench_seed_pair());
+    CHECK(test, reserve_view_bench_reply_is(&answered, "table: 1 to 16 bytes", &reply));
     reply.text = "\n";
-    CHECK(test, view_bench_reply_is(&answered, "", &reply));
+    CHECK(test, reserve_view_bench_reply_is(&answered, "", &reply));
 }
 
 CTEST_SUITE("reservations_view_refusal",

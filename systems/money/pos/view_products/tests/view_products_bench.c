@@ -26,7 +26,7 @@ static const ev_kind_ref inputs[] = {
     {POS_PULL_COMPLETE, &pos_pull_complete_entry},
 };
 
-bool vp_open(void) {
+bool view_products_vp_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .module = "pos.view_products", .area = area,
                             .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch,
                             .system_number = VP_SYSTEM};
@@ -38,7 +38,7 @@ bool vp_open(void) {
 bool vp_reset(void) {
     static bool opened;
     if (!opened || evtest_kit_spoiled(&kit)) {
-        opened = vp_open();
+        opened = view_products_vp_open();
         return opened;
     }
     kit.journal_used = 0;

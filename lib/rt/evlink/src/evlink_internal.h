@@ -29,20 +29,20 @@ enum {
     EVLINK_REFUSAL_ORIGIN_AT = 24
 };
 
-typedef struct {
+typedef struct evlink_reader {
     const unsigned char *bytes;
     uint32_t size;
     uint32_t position;
     bool broken;
 } evlink_reader;
 
-typedef struct {
+typedef struct evlink_writer {
     unsigned char *bytes;
     uint32_t cap;
     uint32_t position;
 } evlink_writer;
 
-typedef struct {
+typedef struct evlink_listed {
     uint16_t index;
     uint16_t catalogs;
     uint16_t outlets;
@@ -52,7 +52,7 @@ typedef struct {
     const unsigned char *outlet_bytes;
 } evlink_listed;
 
-typedef struct {
+typedef struct evlink_open_head {
     uint16_t systems;
     uint16_t routes;
     uint64_t start;

@@ -5,7 +5,7 @@
 
 enum { TEXT_FIRST = 0x20, TEXT_DEL = 0x7F };
 
-typedef struct {
+typedef struct utf8_shape {
     size_t length;
     uint8_t low;
     uint8_t high;

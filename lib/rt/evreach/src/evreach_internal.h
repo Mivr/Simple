@@ -9,7 +9,7 @@
 
 typedef enum { EVREACH_HANDLER = 0, EVREACH_EMIT, EVREACH_FOLD } evreach_form;
 
-typedef struct {
+typedef struct evreach_row {
     evreach_form form;
     uint16_t kind;
     uint16_t number;
@@ -36,7 +36,7 @@ struct evreach_walk {
     bool found;
 };
 
-typedef struct {
+typedef struct evreach_detail {
     uint16_t kind;
     uint16_t other;
     uint64_t bytes;

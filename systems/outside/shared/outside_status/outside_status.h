@@ -23,7 +23,7 @@ enum {
     OUTSIDE_STATUS_SKIPPED_MAX = 65535
 };
 
-typedef struct {
+typedef struct outside_status_adapter {
     int64_t last_ok_s;
     int64_t last_failure_s;
     int64_t started_s;
@@ -33,15 +33,15 @@ typedef struct {
     uint8_t reserved[7];
 } outside_status_adapter;
 
-typedef struct {
+typedef struct outside_status_status {
     outside_status_adapter adapters[OUTSIDE_STATUS_ADAPTERS];
 } outside_status_status;
 
-typedef struct {
+typedef struct outside_status_state {
     outside_status_status status;
 } outside_status_state;
 
-typedef struct {
+typedef struct outside_status_line {
     int64_t last_ok_utc;
     int64_t last_failure_utc;
     uint8_t last_outcome;

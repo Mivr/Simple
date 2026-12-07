@@ -56,7 +56,7 @@ enum {
     HTTP_CLOSED_UNKNOWN = 5
 };
 
-typedef struct {
+typedef struct caller_check {
     uint8_t present;
     uint8_t checked;
     uint8_t verdict;
@@ -69,7 +69,7 @@ typedef struct {
     int64_t nbf_utc;
 } caller_check;
 
-typedef struct {
+typedef struct http_received {
     uint64_t conn;
     caller_check check;
     uint16_t path_bytes;
@@ -85,7 +85,7 @@ typedef struct {
     uint32_t reserved_body;
 } http_received;
 
-typedef struct {
+typedef struct http_refused {
     uint64_t conn;
     caller_check check;
     uint16_t path_bytes;
@@ -98,14 +98,14 @@ typedef struct {
     uint32_t body_bytes;
 } http_refused;
 
-typedef struct {
+typedef struct http_closed {
     uint64_t conn;
     uint32_t sent;
     uint8_t reason;
     uint8_t reserved[HTTP_CLOSED_RESERVED_BYTES];
 } http_closed;
 
-typedef struct {
+typedef struct http_send {
     uint64_t conn;
     uint32_t offset;
     uint32_t total;

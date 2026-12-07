@@ -2,7 +2,7 @@
 
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 
-typedef struct {
+typedef struct scan_page {
     const venue_calendar_entry *got[SHIFTS_SCAN_PAGE];
     size_t count;
 } scan_page;

@@ -10,7 +10,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct {
+typedef struct core_str_t {
     const char *ptr;
     size_t len;
 } core_str_t;

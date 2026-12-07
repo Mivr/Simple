@@ -162,12 +162,12 @@
 #define PNET_V4 4u
 #define PNET_V6 6u
 
-typedef struct {
+typedef struct pnet_addr_t {
     uint8_t family; /* PNET_V4 or PNET_V6 */
     uint8_t ip[16]; /* network byte order; a v4 address uses ip[0..3] */
 } pnet_addr_t;
 
-typedef struct {
+typedef struct pnet_sys_t {
     int64_t (*resolve)(void *ctx, const char *host, pnet_addr_t *out, size_t cap, size_t *n);
     int64_t (*socket)(void *ctx, uint8_t family);
     int64_t (*connect)(void *ctx, int fd, const pnet_addr_t *addr, uint16_t port);
@@ -193,7 +193,7 @@ typedef enum {
 } pnet_rc_t;
 
 /* Caller-provided storage (<= 64 bytes). Treat the fields as opaque; use only the functions. */
-typedef struct {
+typedef struct pnet_t {
     const pnet_sys_t *sys;
     void *sys_ctx;
     uint64_t deadline_ms; /* the stream port's remembered deadline */

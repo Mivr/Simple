@@ -8,19 +8,19 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-typedef struct {
+typedef struct reader {
     const uint8_t *data;
     size_t size;
     size_t position;
 } reader;
 
-typedef struct {
+typedef struct place {
     uint16_t number;
     uint16_t system;
     uint16_t scope;
 } place;
 
-typedef struct {
+typedef struct envelope {
     call_request request;
     uint32_t tail_bytes;
     bool stored;

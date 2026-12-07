@@ -2,24 +2,24 @@
 
 #include <string.h>
 
-void vm_put(vm_model *model, const char *bytes, size_t length) {
+void view_products_vm_put(vm_model *model, const char *bytes, size_t length) {
     if (model->used + length > sizeof model->text) return;
     if (length > 0u) memcpy(model->text + model->used, bytes, length);
     model->used += length;
 }
 
 void vm_words(vm_model *model, const char *words) {
-    vm_put(model, words, strlen(words));
+    view_products_vm_put(model, words, strlen(words));
 }
 
-void vm_number(vm_model *model, uint64_t value) {
+void view_products_vm_number(vm_model *model, uint64_t value) {
     char digits[24];
     size_t count = 0;
     do {
         digits[count++] = (char)('0' + value % 10u);
         value /= 10u;
     } while (value != 0u);
-    while (count > 0u) vm_put(model, &digits[--count], 1);
+    while (count > 0u) view_products_vm_put(model, &digits[--count], 1);
 }
 
 void vm_amount(vm_model *model, int32_t cents) {
@@ -28,36 +28,36 @@ void vm_amount(vm_model *model, int32_t cents) {
         vm_words(model, "-");
         magnitude = -magnitude;
     }
-    vm_number(model, (uint64_t)(magnitude / 100));
+    view_products_vm_number(model, (uint64_t)(magnitude / 100));
     vm_words(model, ".");
-    vm_number(model, (uint64_t)(magnitude % 100 / 10));
-    vm_number(model, (uint64_t)(magnitude % 10));
+    view_products_vm_number(model, (uint64_t)(magnitude % 100 / 10));
+    view_products_vm_number(model, (uint64_t)(magnitude % 10));
 }
 
 void vm_user(vm_model *model, core_str_t text) {
     for (size_t index = 0; index < text.len; index++) {
         unsigned char byte = (unsigned char)text.ptr[index];
         char shown = (byte < 0x20u || byte == 0x7Fu) ? ' ' : (char)byte;
-        vm_put(model, &shown, 1);
+        view_products_vm_put(model, &shown, 1);
     }
 }
 
 void vm_product_id(vm_model *model, uint32_t pos_id, uint32_t key) {
     if (pos_id != 0u) {
-        vm_number(model, pos_id);
+        view_products_vm_number(model, pos_id);
         return;
     }
     vm_words(model, "new-");
-    vm_number(model, key);
+    view_products_vm_number(model, key);
 }
 
 void vm_category_id(vm_model *model, uint32_t group) {
     if (group < 0x80000000u) {
-        vm_number(model, group);
+        view_products_vm_number(model, group);
         return;
     }
     vm_words(model, "new-");
-    vm_number(model, group - 0x80000000u);
+    view_products_vm_number(model, group - 0x80000000u);
 }
 
 void vm_group(vm_model *model, uint32_t group) {
@@ -67,7 +67,7 @@ void vm_group(vm_model *model, uint32_t group) {
         return;
     }
     vm_words(model, "group ");
-    vm_number(model, group);
+    view_products_vm_number(model, group);
 }
 
 void vm_reason(vm_model *model, core_str_t reason) {
@@ -141,9 +141,9 @@ static void vm_addition(vm_model *model, const items_change_info *change) {
     vm_words(model, ", price ");
     vm_price_of(model, change);
     vm_words(model, ", tax group ");
-    vm_number(model, change->tax_group);
+    view_products_vm_number(model, change->tax_group);
     vm_words(model, ", unit ");
-    vm_number(model, change->unit);
+    view_products_vm_number(model, change->unit);
     vm_words(model, ", inventory number ");
     vm_user(model, change->inv);
     if (change->forbid != 0u) vm_words(model, ", off sale");
@@ -180,7 +180,7 @@ void vm_requested(vm_model *model, const items_change_info *change) {
     }
 }
 
-bool vm_fits(const vm_model *model, size_t left_after) {
+bool view_products_vm_fits(const vm_model *model, size_t left_after) {
     size_t limit = left_after > 0u ? VM_BUDGET - VM_RESERVE : VM_BUDGET;
     return model->used <= limit;
 }

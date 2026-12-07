@@ -15,14 +15,14 @@ typedef void (*mutation)(kit_app *kit, const uint8_t *chunk);
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 static const ev_entry *const ENTRIES[] = {
-    NULL, &counts_add_entry, &counts_added_entry, &roll_present_entry, &desk_ask_entry, &desk_answer_entry,
+    NULL, &evwire_counts_add_entry, &evwire_counts_added_entry, &evwire_roll_present_entry, &evwire_desk_ask_entry, &evwire_desk_answer_entry,
     &money_sale_entry, &bank_note_entry, &ev_rt_started_entry, &ev_rt_step_refused_entry,
     &work_wake_entry, &work_tick_entry, &calendar_event_entry, &staff_roster_entry, &lookalike_wake_entry,
 };
 
 static const ev_catalog *const CATALOGS[] = {
-    NULL, &counts_catalog, &desk_catalog, &kiosk_foreign_catalog, &roll_library, &money_catalog, &bank_catalog,
-    &ev_rt_catalog, &work_clock_library, &calendar_catalog, &staff_catalog, &lookalike_catalog, &post_catalog,
+    NULL, &evwire_counts_catalog, &evwire_desk_catalog, &kiosk_foreign_catalog, &evwire_roll_library, &evwire_money_catalog, &evwire_bank_catalog,
+    &ev_rt_catalog, &work_clock_library, &evwire_calendar_catalog, &evwire_staff_catalog, &lookalike_catalog, &post_catalog,
 };
 
 static const uint16_t SCOPES[] = {EV_SCOPE_RUNTIME, 1, 2, 3, EV_SCOPE_FOREIGN, EV_SCOPE_SLOT};

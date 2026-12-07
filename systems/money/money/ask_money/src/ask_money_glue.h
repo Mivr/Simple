@@ -10,7 +10,7 @@
 #include "systems/money/money/catalog/money_catalog.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 
-typedef struct {
+typedef struct ask_money_run {
     const call_request *call;
     args_reader *reader;
     const money_venue_venue *venue;

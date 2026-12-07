@@ -4,7 +4,7 @@
 
 enum { AREA_BYTES = 8388608, RECORDS_MAX = 16384, WINDOWS_MAX = 2, SYSTEM = 3, HASH_MARK = 0x6B };
 
-typedef struct {
+typedef struct record {
     uint16_t kind;
     uint32_t length;
     uint32_t offset;
@@ -34,7 +34,7 @@ static const unsigned char *handled;
 static uint32_t handled_bytes;
 static unsigned char blob_hash[OUTCALL_HASH_BYTES];
 
-bool direct_open(void) {
+bool d1_parse_direct_open(void) {
     memset(&state, 0, sizeof state);
     bench_default_brands(&state.brands);
     next_seq = 1;
@@ -65,7 +65,7 @@ static void fold_one(const ev_head *head, const unsigned char *payload) {
     }
 }
 
-uint64_t direct_fold(uint16_t kind, const void *payload, uint32_t length) {
+uint64_t d1_parse_direct_fold(uint16_t kind, const void *payload, uint32_t length) {
     ev_head head = {.len = length, .kind = kind, .seq = next_seq++};
     fold_one(&head, payload);
     return head.seq;
@@ -184,13 +184,13 @@ static bool cascade(uint32_t first) {
     return true;
 }
 
-uint32_t direct_count(uint16_t kind) {
+uint32_t d1_parse_direct_count(uint16_t kind) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < record_count; index++) found += records[index].kind == kind ? 1u : 0u;
     return found;
 }
 
-uint32_t direct_total(void) { return record_count; }
+uint32_t d1_parse_direct_total(void) { return record_count; }
 
 uint32_t direct_most_windows(void) { return most_windows; }
 
@@ -213,7 +213,7 @@ const unsigned char *direct_record(uint16_t kind, uint32_t nth, uint32_t *length
 }
 
 bool direct_result(outcall_result *result) {
-    uint32_t count = direct_count(D1_OUTCALL_RESULT);
+    uint32_t count = d1_parse_direct_count(D1_OUTCALL_RESULT);
     const unsigned char *bytes = count == 0 ? NULL : direct_record(D1_OUTCALL_RESULT, count - 1, NULL, NULL);
     if (bytes == NULL) return false;
     if (result != NULL) memcpy(result, bytes, sizeof *result);
@@ -222,7 +222,7 @@ bool direct_result(outcall_result *result) {
 
 const d1_parse_walk *direct_walk(void) { return &state.walk; }
 
-uint64_t direct_go(uint16_t operation, const void *arg) {
+uint64_t d1_parse_direct_go(uint16_t operation, const void *arg) {
     outcall_go request;
     memset(&request, 0, sizeof request);
     request.call = BENCH_CALL;
@@ -230,7 +230,7 @@ uint64_t direct_go(uint16_t operation, const void *arg) {
     request.operation = operation;
     request.attempt = 1;
     memcpy(request.arg, arg, sizeof request.arg);
-    go_seq = direct_fold(D1_OUTCALL_GO, &request, sizeof request);
+    go_seq = d1_parse_direct_fold(D1_OUTCALL_GO, &request, sizeof request);
     return go_seq;
 }
 
@@ -247,7 +247,7 @@ outcall_answered direct_answered_of(void) {
     return answered;
 }
 
-bool direct_answered(const outcall_answered *answered, core_str_t body) {
+bool d1_parse_direct_answered(const outcall_answered *answered, core_str_t body) {
     direct_blob(body, answered->blob_hash);
     return direct_step(D1_OUTCALL_ANSWERED, answered, sizeof *answered);
 }
@@ -265,7 +265,7 @@ bool direct_answer_inline(uint16_t status, core_str_t body) {
 
 bool direct_answer_blob(core_str_t body) {
     outcall_answered answered = direct_answered_of();
-    return direct_answered(&answered, body);
+    return d1_parse_direct_answered(&answered, body);
 }
 
 bool direct_tick(void) {
@@ -281,7 +281,7 @@ uint32_t direct_ticks(void) { return ticks; }
 uint8_t direct_walk_call(uint16_t operation, const void *arg, core_str_t body, void *done) {
     outcall_result result;
     direct_forget();
-    if (direct_go(operation, arg) == 0 || !direct_answer_blob(body)) return UINT8_MAX;
+    if (d1_parse_direct_go(operation, arg) == 0 || !direct_answer_blob(body)) return UINT8_MAX;
     for (uint32_t tick = 0; tick <= D1_PARSE_SLICES_MAX && !direct_result(NULL); tick++) {
         if (!direct_tick()) return UINT8_MAX;
     }

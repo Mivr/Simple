@@ -5,20 +5,20 @@
 static const char not_available[] = "the bank books are not available.\n";
 
 static model_reply finished(bool is_error) {
-    return (model_reply){.is_error = is_error, .text = {model_chars(), model_length()}};
+    return (model_reply){.is_error = is_error, .text = {match_model_chars(), match_model_length()}};
 }
 
 static model_reply broken(void) {
-    model_reset();
-    model_put(not_available);
+    match_model_reset();
+    match_model_put(not_available);
     return finished(true);
 }
 
 static model_reply text_reply(const model_call *call) {
     if (call->tail_bytes == 0u) return broken();
-    model_reset();
+    match_model_reset();
     model_put_bytes(call->tail, call->tail_bytes);
-    model_put("\n");
+    match_model_put("\n");
     return finished(true);
 }
 
@@ -47,13 +47,13 @@ static bool apply_lines_hold(const model_state *state, const model_call *call) {
 static model_reply apply_reply(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     if (answered->outcome == BOOKS_OUTCOME_REFUSED && call->tail_bytes == 0u && answered->refusal == PLANNER_FAIL_CLOSED) {
-        model_reset();
+        match_model_reset();
         model_apply_closed(answered);
         return finished(true);
     }
     if (answered->outcome != BOOKS_OUTCOME_DONE || !apply_lines_hold(state, call)) return broken();
-    model_reset();
-    model_apply(state, call);
+    match_model_reset();
+    match_model_apply(state, call);
     return finished(false);
 }
 
@@ -83,12 +83,12 @@ static model_reply match_done(const model_state *state, const model_call *call) 
     const books_answered *answered = call->answered;
     if (answered->status == 1u) {
         if (call->tail_bytes != 0u || !each_holds(state, answered)) return broken();
-        model_reset();
+        match_model_reset();
         model_each(state, answered);
         return finished(false);
     }
     if (!notes_hold(state, call)) return broken();
-    model_reset();
+    match_model_reset();
     model_matched(state, call);
     return finished(false);
 }
@@ -96,7 +96,7 @@ static model_reply match_done(const model_state *state, const model_call *call) 
 static model_reply match_reply(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     if (answered->outcome == BOOKS_OUTCOME_REFUSED && call->tail_bytes == 0u && answered->status <= 1u) {
-        model_reset();
+        match_model_reset();
         model_match_refused(state, answered);
         return finished(true);
     }
@@ -107,12 +107,12 @@ static model_reply match_reply(const model_state *state, const model_call *call)
 static model_reply unmatch_reply(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     if (answered->outcome == BOOKS_OUTCOME_REFUSED && call->tail_bytes == 0u) {
-        model_reset();
+        match_model_reset();
         model_unmatch_refused(state, answered);
         return finished(true);
     }
     if (answered->outcome != BOOKS_OUTCOME_DONE || !notes_hold(state, call)) return broken();
-    model_reset();
+    match_model_reset();
     model_dissolved(state, call);
     return finished(false);
 }
@@ -128,19 +128,19 @@ static model_reply void_reply(const model_state *state, const model_call *call) 
     const books_answered *answered = call->answered;
     if (call->tail_bytes != 0u) return broken();
     if (answered->outcome == BOOKS_OUTCOME_REFUSED) {
-        model_reset();
+        match_model_reset();
         model_void_refused(answered);
         return finished(true);
     }
     if (answered->outcome != BOOKS_OUTCOME_DONE || !void_holds(state, answered)) return broken();
-    model_reset();
+    match_model_reset();
     model_voided(state, answered);
     return finished(false);
 }
 
 static model_reply suggest_reply(const model_state *state, const model_call *call) {
     if (call->answered->outcome != BOOKS_OUTCOME_READ || call->tail_bytes != 0u || !query_ok(call->answered)) return broken();
-    model_reset();
+    match_model_reset();
     model_suggest(state, call->answered);
     return finished(false);
 }
@@ -155,7 +155,7 @@ static model_reply by_tool(const model_state *state, const model_call *call) {
     }
 }
 
-model_reply model_answered(const model_state *state, const model_call *call) {
+model_reply match_model_answered(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     uint16_t tool = answered->call.ticket.tool;
     bool text = answered->outcome == BOOKS_OUTCOME_BAD_ARGUMENTS || answered->outcome == BOOKS_OUTCOME_BROKEN;

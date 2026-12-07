@@ -10,7 +10,7 @@ enum { CALENDAR_ASK_UPCOMING = 0, CALENDAR_ASK_FIND = 1, CALENDAR_ASK_SERIES = 2
 
 enum { CALENDAR_ASK_LIMIT_DEFAULT = 20, CALENDAR_ASK_LIMIT_LEAST = 1, CALENDAR_ASK_NIGHTS_MAX = 62 };
 
-typedef struct {
+typedef struct calendar_ask_scratch {
     _Alignas(16) unsigned char arena[CALENDAR_ASK_ARENA_BYTES];
     char text[CALENDAR_ASK_TEXT_BYTES];
 } calendar_ask_scratch;

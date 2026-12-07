@@ -5,7 +5,7 @@
 static bool add_bad(const pos_request_category_add *add) {
     unsigned mask = add->mask;
     if ((mask & POS_CATEGORY_FIELD_NAME) == 0 || (mask & ~(unsigned)POS_CATEGORY_FIELDS_ALL) != 0) return true;
-    return !model_zero(add->reserved, sizeof add->reserved) || ((mask & POS_CATEGORY_FIELD_ORDER) == 0 && add->order != 0);
+    return !changes_model_zero(add->reserved, sizeof add->reserved) || ((mask & POS_CATEGORY_FIELD_ORDER) == 0 && add->order != 0);
 }
 
 static unsigned add_problem(const items_menu *menu, const pos_request_category_add *add, uint32_t *other, int *evict) {
@@ -29,7 +29,7 @@ static void answer_categories(const model_scene *scene, pos_answered_categories 
         answered->outcome = problem == POS_REJECT_NO_CHANGE ? POS_OUTCOME_UNCHANGED : POS_OUTCOME_REFUSED;
         answered->reason = (uint8_t)problem;
     }
-    model_push(scene->out, POS_ANSWERED_CATEGORIES, answered, sizeof *answered);
+    changes_model_push(scene->out, POS_ANSWERED_CATEGORIES, answered, sizeof *answered);
 }
 
 void model_category_add(const model_scene *scene, const pos_request_category_add *add) {
@@ -44,16 +44,16 @@ void model_category_add(const model_scene *scene, const pos_request_category_add
     if (problem != 0) {
         model_rejection(scene, &(pos_rejected){.reason = (uint8_t)problem, .other = other});
     } else {
-        if (evict != MODEL_NONE) model_push(scene->out, POS_GROUP_DROPPED, &(pos_group_id){.group = menu->groups[evict].group}, sizeof(pos_group_id));
+        if (evict != MODEL_NONE) changes_model_push(scene->out, POS_GROUP_DROPPED, &(pos_group_id){.group = menu->groups[evict].group}, sizeof(pos_group_id));
         memcpy(set.name, add->name, sizeof set.name);
-        model_push(scene->out, POS_CATEGORY_CHANGE_SET, &set, sizeof set);
+        changes_model_push(scene->out, POS_CATEGORY_CHANGE_SET, &set, sizeof set);
         answered.outcome = POS_OUTCOME_CHANGED;
         answered.group = set.group;
     }
     answer_categories(scene, &answered, problem, other);
 }
 
-typedef struct {
+typedef struct model_category_edit {
     pos_request_category_change request;
     int slot;
 } model_category_edit;
@@ -61,7 +61,7 @@ typedef struct {
 static bool change_bad(const pos_request_category_change *request) {
     unsigned mask = request->mask;
     if (mask == 0 || (mask & ~(unsigned)POS_CATEGORY_FIELDS_ALL) != 0 || request->reserved != 0) return true;
-    if ((mask & POS_CATEGORY_FIELD_NAME) == 0 && !model_zero(request->name, sizeof request->name)) return true;
+    if ((mask & POS_CATEGORY_FIELD_NAME) == 0 && !changes_model_zero(request->name, sizeof request->name)) return true;
     return (mask & POS_CATEGORY_FIELD_ORDER) == 0 && request->order != 0;
 }
 
@@ -125,7 +125,7 @@ static void emit_category_change(const model_scene *scene, const model_category_
     if (open) memcpy(set.name, entry->want_name, sizeof set.name);
     if ((edit->request.mask & POS_CATEGORY_FIELD_NAME) != 0) memcpy(set.name, edit->request.name, sizeof set.name);
     if ((edit->request.mask & POS_CATEGORY_FIELD_ORDER) != 0) set.order = edit->request.order;
-    model_push(scene->out, POS_CATEGORY_CHANGE_SET, &set, sizeof set);
+    changes_model_push(scene->out, POS_CATEGORY_CHANGE_SET, &set, sizeof set);
 }
 
 void model_category_change(const model_scene *scene, const pos_request_category_change *request) {
@@ -177,7 +177,7 @@ void model_category_discard(const model_scene *scene, const pos_request_category
                                  .change = slot == MODEL_NONE ? 0 : menu->categories.entries[slot].change};
         model_rejection(scene, &rejected);
     } else {
-        model_push(scene->out, POS_CATEGORY_DROPPED, &(pos_group_id){.group = discard->group}, sizeof(pos_group_id));
+        changes_model_push(scene->out, POS_CATEGORY_DROPPED, &(pos_group_id){.group = discard->group}, sizeof(pos_group_id));
         answered.outcome = POS_OUTCOME_DROPPED;
     }
     answer_categories(scene, &answered, problem, problem != 0 ? discard->group : 0u);

@@ -9,7 +9,7 @@ static money_ledger_shared_ledger filled;
 
 static bool fill_entries(uint32_t entries, int32_t amount_cents) {
     bench_fill(&filled, entries, amount_cents);
-    return bench_preset(&filled);
+    return ledger_bench_preset(&filled);
 }
 
 static bool fill_counts(uint32_t counts) {
@@ -20,7 +20,7 @@ static bool fill_counts(uint32_t counts) {
         filled.order[slot] = (uint16_t)(LEDGER_SHARED_ORDER_COUNT_BASE + slot);
     }
     filled.n_counts = counts;
-    return bench_preset(&filled);
+    return ledger_bench_preset(&filled);
 }
 
 static uint32_t text_free(void) {
@@ -63,7 +63,7 @@ static void t_count_512_is_accepted_and_513_refused_full(ctest_t *test) {
 
 static void t_void_512_is_accepted_and_513_refused_full(ctest_t *test) {
     bool all = true;
-    CHECK(test, bench_open_direct());
+    CHECK(test, ledger_bench_open_direct());
     CHECK(test, fill_entries(LEDGER_SHARED_VOIDS_CAP + 1u, 100));
     for (uint32_t slot = 1; slot <= LEDGER_SHARED_VOIDS_CAP; slot++) all = all && bench_void_entry(slot, 0) == slot;
     CHECK(test, all);
@@ -79,7 +79,7 @@ static void t_the_last_pool_byte_is_used_and_one_more_is_refused(ctest_t *test) 
     CHECK(test, bench_open());
     bench_fill(&filled, 0, 0);
     filled.pool_used = LEDGER_SHARED_TEXT_POOL - LEDGER_SHARED_COUNTERPARTY_MAX - 100u;
-    CHECK(test, bench_preset(&filled));
+    CHECK(test, ledger_bench_preset(&filled));
     entry.counterparty = "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC";
     entry.note = bench_repeat("n", 100);
     CHECK_EQ_U64(test, strlen(entry.counterparty), LEDGER_SHARED_COUNTERPARTY_MAX);

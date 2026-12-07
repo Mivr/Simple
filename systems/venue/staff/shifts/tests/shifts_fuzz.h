@@ -10,12 +10,12 @@
 
 enum { FUZZ_OP_BYTES = 16, FUZZ_PAYLOAD_CAP = 512, FUZZ_EVENTS = 4, FUZZ_SERIES = 4, FUZZ_REQUESTS = 3 };
 
-typedef struct {
+typedef struct fuzz_record {
     uint16_t kind;
     uint32_t len;
 } fuzz_record;
 
-extern _Alignas(8) unsigned char fuzz_payload[FUZZ_PAYLOAD_CAP];
+extern _Alignas(8) unsigned char shifts_fuzz_payload[FUZZ_PAYLOAD_CAP];
 
 void fuzz_require(bool holds);
 void fuzz_outputs_of_kit(void);

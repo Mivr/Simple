@@ -21,13 +21,13 @@ enum { MODEL_VALID, MODEL_BAD_ID, MODEL_NAME_NUMBER, MODEL_NO_NAME, MODEL_NOT_OB
 
 enum { MODEL_ENVELOPE_GOOD, MODEL_ENVELOPE_FAILED, MODEL_ENVELOPE_CUT };
 
-typedef struct {
+typedef struct model_row {
     uint8_t shape;
     uint8_t name;
     uint16_t number;
 } model_row;
 
-typedef struct {
+typedef struct model_page {
     uint16_t count;
     uint8_t envelope;
     bool blob;
@@ -35,7 +35,7 @@ typedef struct {
     model_row rows[MODEL_ROWS_MAX];
 } model_page;
 
-typedef struct {
+typedef struct model_record {
     uint16_t kind;
     uint8_t fixed_bytes;
     uint8_t tail_bytes;
@@ -43,7 +43,7 @@ typedef struct {
     char tail[MODEL_TAIL_MAX];
 } model_record;
 
-typedef struct {
+typedef struct model_result {
     uint8_t outcome;
     uint32_t commands;
     uint8_t done[D1_DONE_BYTES];

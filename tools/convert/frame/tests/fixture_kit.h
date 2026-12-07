@@ -24,7 +24,7 @@ enum {
     KIT_FILE_MAX = 1048576
 };
 
-typedef struct {
+typedef struct kit_record {
     rawfile_type type;
     uint16_t system;
     uint64_t offset;
@@ -35,7 +35,7 @@ typedef struct {
     unsigned char copy[KIT_COPY_BYTES];
 } kit_record;
 
-typedef struct {
+typedef struct kit_old {
     uint16_t type;
     uint8_t version;
     uint32_t corr;
@@ -44,18 +44,18 @@ typedef struct {
 
 extern convert kit_frame;
 extern fixture_map_state kit_map;
-extern kit_record kit_records[KIT_RECORDS];
+extern kit_record convert_frame_kit_records[KIT_RECORDS];
 extern simfs_t kit_old_fs;
 extern simfs_t kit_new_fs;
 
-bool kit_reset(void);
+bool convert_frame_kit_reset(void);
 core_str_t kit_name(const char *text);
 core_str_t kit_old_name(void);
 core_str_t kit_out_name(void);
 
 void kit_log_start(uint64_t first_seq);
-uint64_t kit_log_called(uint32_t person, int64_t now);
-void kit_log_raw(const unsigned char *payload, uint16_t type, uint8_t version, uint32_t corr);
+uint64_t convert_frame_kit_log_called(uint32_t person, int64_t now);
+void convert_frame_kit_log_raw(const unsigned char *payload, uint16_t type, uint8_t version, uint32_t corr);
 void kit_log_old(const kit_old *old);
 void kit_log_note(uint16_t type, uint32_t corr, int32_t amount, int64_t when);
 unsigned char *kit_log_image(void);
@@ -63,12 +63,12 @@ uint64_t kit_log_size(void);
 void kit_log_resize(uint64_t size);
 bool kit_log_store(void);
 
-convert_config kit_config(void);
-convert_rc kit_convert(convert_report *report);
+convert_config convert_frame_kit_config(void);
+convert_rc convert_frame_kit_convert(convert_report *report);
 convert_rc kit_convert_with(const convert_config *config, convert_report *report);
 
-int kit_read(core_str_t name);
-int kit_find(rawfile_type type, uint16_t system, uint16_t kind, int from);
+int convert_frame_kit_read(core_str_t name);
+int convert_frame_kit_find(rawfile_type type, uint16_t system, uint16_t kind, int from);
 bool kit_file(simfs_t *store, core_str_t name, unsigned char *into, uint64_t *size);
 bool kit_exists(simfs_t *store, core_str_t name);
 evhost_rc kit_host_open(core_str_t name);

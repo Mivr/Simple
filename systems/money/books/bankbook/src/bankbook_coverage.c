@@ -5,7 +5,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/bankbook/src/bankbook_part.h"
 
-typedef struct {
+typedef struct bankbook_findings {
     uint16_t broken;
     uint16_t incomplete;
     uint16_t no_file;

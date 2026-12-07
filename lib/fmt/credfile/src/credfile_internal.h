@@ -25,7 +25,7 @@ typedef enum {
     CREDFILE_WHY_COUNT
 } credfile_why;
 
-typedef struct {
+typedef struct credfile_place {
     uint64_t number;
     core_str_t key;
 } credfile_place;

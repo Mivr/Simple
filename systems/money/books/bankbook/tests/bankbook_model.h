@@ -19,7 +19,7 @@ enum {
     MODEL_TEXT_STOPPED = 2
 };
 
-typedef struct {
+typedef struct model_account {
     uint8_t kind;
     uint16_t currency;
     int32_t opened_day;
@@ -28,7 +28,7 @@ typedef struct {
     uint8_t iban;
 } model_account;
 
-typedef struct {
+typedef struct model_statement {
     uint8_t account;
     uint8_t source;
     int32_t from_day;
@@ -40,7 +40,7 @@ typedef struct {
     uint8_t void_reason;
 } model_statement;
 
-typedef struct {
+typedef struct model_line {
     uint16_t statement;
     uint8_t account;
     uint8_t kind;
@@ -56,7 +56,7 @@ typedef struct {
     uint8_t void_reason;
 } model_line;
 
-typedef struct {
+typedef struct model_book {
     model_account accounts[BOOKS_ACCOUNTS_MAX];
     model_statement statements[MODEL_STATEMENTS];
     model_line lines[MODEL_LINES];
@@ -69,39 +69,39 @@ typedef struct {
     uint32_t pool_used;
 } model_book;
 
-typedef struct {
+typedef struct model_account_side {
     uint8_t label;
     uint8_t iban;
 } model_account_side;
 
-typedef struct {
+typedef struct model_texts {
     uint8_t lengths[BANKBOOK_TEXTS];
     uint8_t classes[BANKBOOK_TEXTS];
 } model_texts;
 
-typedef struct {
+typedef struct model_answer {
     uint8_t outcome;
     uint8_t reason;
 } model_answer;
 
-typedef struct {
+typedef struct model_batch {
     const books_line_put *lines;
     const model_texts *texts;
     uint8_t count;
     uint16_t statement;
 } model_batch;
 
-void model_reset(model_book *book);
+void bankbook_model_reset(model_book *book);
 bool model_day_ok(int32_t day);
-bool model_active(const model_account *account, int32_t day);
+bool bankbook_model_active(const model_account *account, int32_t day);
 bool model_month_closed(const model_book *book, int32_t day);
 int32_t model_closed_in(const model_book *book, int32_t from_day, int32_t to_day);
-model_answer model_put_account(model_book *book, const books_set_account *request, const model_account_side *side);
+model_answer bankbook_model_put_account(model_book *book, const books_set_account *request, const model_account_side *side);
 model_answer model_put_statement(model_book *book, const books_submit_statement *request);
 uint8_t model_put_lines(model_book *book, const model_batch *batch, books_line_result *results);
-void model_close(model_book *book, int32_t month);
-void model_reopen(model_book *book, int32_t month);
-uint8_t model_void(model_book *book, uint8_t what, uint32_t target, uint8_t reason);
+void bankbook_model_close(model_book *book, int32_t month);
+void bankbook_model_reopen(model_book *book, int32_t month);
+uint8_t bankbook_model_void(model_book *book, uint8_t what, uint32_t target, uint8_t reason);
 void model_store_account(model_book *book, const model_account *account);
 void model_store_statement(model_book *book, const model_statement *statement);
 void model_store_line(model_book *book, const model_line *line);

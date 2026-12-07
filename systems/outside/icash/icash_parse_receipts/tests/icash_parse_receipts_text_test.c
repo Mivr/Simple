@@ -32,7 +32,7 @@ static bool local_refused(const char *literal) {
     return !icash_parse_receipts_local_utc(text(literal), &utc) && utc == 77;
 }
 
-typedef struct {
+typedef struct number_case {
     const char *literal;
     int64_t value;
 } number_case;

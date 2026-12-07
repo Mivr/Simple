@@ -12,7 +12,7 @@ static bool figures_of(const char *month) {
 }
 
 static uint32_t invoice(uint8_t kind, int32_t gross, uint16_t currency, const char *tax_day) {
-    return world_invoice(&(world_invoice_spec){.state = INVOICES_READ, .kind = kind, .gross = gross,
+    return monthcheck_world_invoice(&(world_invoice_spec){.state = INVOICES_READ, .kind = kind, .gross = gross,
                                                .currency = currency, .tax_day = tax_day,
                                                .seen_day = tax_day == NULL ? "2026-11-07" : tax_day});
 }
@@ -23,19 +23,19 @@ static bool worked_invoices(void) {
            invoice(INVOICES_KIND_INVOICE, 19558, WORLD_BGN, NULL) == 3 &&
            invoice(INVOICES_KIND_INVOICE, 7000, WORLD_EUR, "2026-10-28") == 4 &&
            invoice(INVOICES_KIND_PROFORMA, 9900, WORLD_EUR, "2026-11-08") == 5 &&
-           world_invoice(&(world_invoice_spec){.state = INVOICES_NEW, .seen_day = "2026-11-11"}) == 6;
+           monthcheck_world_invoice(&(world_invoice_spec){.state = INVOICES_NEW, .seen_day = "2026-11-11"}) == 6;
 }
 
 static bool matched_line(const char *day, int64_t amount, uint8_t reason) {
-    uint32_t line = world_line(1, 1, day, amount);
+    uint32_t line = monthcheck_world_line(1, 1, day, amount);
     uint32_t match = world_match(BOOKS_MEMBER_LINE, line, amount, day);
-    return match != 0 && world_reason(match, reason, 0, -amount);
+    return match != 0 && monthcheck_world_reason(match, reason, 0, -amount);
 }
 
 static bool matched_cash(const char *night, int32_t amount, uint8_t undocumented) {
-    uint32_t entry = world_cash(night, LEDGER_SHARED_OUT, amount);
+    uint32_t entry = monthcheck_world_cash(night, LEDGER_SHARED_OUT, amount);
     uint32_t match = world_match(BOOKS_MEMBER_CASH, entry, -amount, night);
-    return match != 0 && world_reason(match, BOOKS_REASON_UNDOCUMENTED, undocumented, amount);
+    return match != 0 && monthcheck_world_reason(match, BOOKS_REASON_UNDOCUMENTED, undocumented, amount);
 }
 
 static bool worked_money(void) {

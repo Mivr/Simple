@@ -13,7 +13,7 @@
 
 enum { CALENDAR_VIEW_ISO_BYTES = 20, CALENDAR_VIEW_UUID_BYTES = 36 };
 
-typedef struct {
+typedef struct calendar_view_subject {
     const calendar_answered *answered;
     const venue_calendar_calendar *calendar;
     calendar_view_scratch *scratch;
@@ -22,7 +22,7 @@ typedef struct {
     bool *invalid;
 } calendar_view_subject;
 
-typedef struct {
+typedef struct calendar_view_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];

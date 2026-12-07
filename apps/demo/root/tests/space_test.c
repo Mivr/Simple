@@ -11,7 +11,7 @@ static const char ADD_SECOND[] = "\"counter\":7,\"amount\":3";
 
 enum { CUT = 24, LOW_SPACE_MS = 15000, FIRST_REST_MS = 100, SECOND_REST_MS = 1000 };
 
-typedef struct {
+typedef struct split_call {
     char text[2 * KIT_BODY_BYTES];
     uint32_t len;
     uint32_t client;
@@ -60,7 +60,7 @@ static void hold_two(ctest_t *test, uint32_t *first, uint32_t *second) {
     *first = kit_tool(hostsim_now(&kit_sim), "add", ADD_FIRST);
     *second = kit_tool(hostsim_now(&kit_sim) + 500u, "add", ADD_SECOND);
     CHECK_EQ_I64(test, hostsim_run_for(&kit_sim, 5000), HOSTSIM_RUNNING);
-    CHECK_EQ_U64(test, kit_said("demo: low disk space: "), 1);
+    CHECK_EQ_U64(test, demo_root_kit_said("demo: low disk space: "), 1);
     CHECK_EQ_U64(test, hostsim_answer_of(&kit_sim, *first).len, 0);
     CHECK_EQ_U64(test, hostsim_answer_of(&kit_sim, *second).len, 0);
     CHECK_EQ_I64(test, kit_total(7), 0);
@@ -73,7 +73,7 @@ static void t_low_space_takes_no_request_and_loses_none(ctest_t *test) {
     hold_two(test, &first, &second);
     hostsim_room_back(&kit_sim);
     CHECK(test, kit_quiet());
-    CHECK_EQ_U64(test, kit_said("demo: disk space recovered"), 1);
+    CHECK_EQ_U64(test, demo_root_kit_said("demo: disk space recovered"), 1);
     CHECK(test, kit_tool_answered(first, "add", ADD_FIRST, "Counter 7 is now 2 (changed by 2).\n"));
     CHECK(test, kit_tool_answered(second, "add", ADD_SECOND, "Counter 7 is now 5 (changed by 3).\n"));
     CHECK(test, hostsim_client_of(&kit_sim, first)->closed_ms <= hostsim_client_of(&kit_sim, second)->closed_ms);
@@ -97,7 +97,7 @@ static void t_a_request_mid_read_at_the_onset_of_low_space_is_answered(ctest_t *
     CHECK(test, kit_serving(&demo_root_config));
     straddle_the_onset(test);
     CHECK_EQ_I64(test, hostsim_run_for(&kit_sim, LOW_SPACE_MS), HOSTSIM_RUNNING);
-    CHECK_EQ_U64(test, kit_said("demo: low disk space: "), 1);
+    CHECK_EQ_U64(test, demo_root_kit_said("demo: low disk space: "), 1);
     CHECK(test, accepted(&first_call) && accepted(&second_call));
     CHECK_EQ_U64(test, hostsim_answer_of(&kit_sim, second_call.client).len, 0);
     CHECK_EQ_I64(test, kit_total(7), 0);

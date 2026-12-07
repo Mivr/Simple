@@ -6,7 +6,7 @@
 #include "lib/view/argpick/argpick.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
 
-typedef struct {
+typedef struct ask_lines_currency_row {
     const char *code;
     uint16_t number;
 } ask_lines_currency_row;

@@ -6,7 +6,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evhost/src/evhost_internal.h"
 
-typedef struct {
+typedef struct evhost_walk {
     evhost *host;
     evhost_report *report;
     evhost_rc result;

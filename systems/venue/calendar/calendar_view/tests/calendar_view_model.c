@@ -7,7 +7,7 @@
 
 static const char unavailable[] = "the calendar is not available";
 
-void vm_put(vm_result *out, const char *bytes, size_t length) {
+void calendar_view_vm_put(vm_result *out, const char *bytes, size_t length) {
     if (out->used + length >= VM_CAP) {
         out->used = VM_CAP - 1;
         return;
@@ -16,18 +16,18 @@ void vm_put(vm_result *out, const char *bytes, size_t length) {
     out->used += length;
 }
 
-void vm_text(vm_result *out, const char *text) {
-    vm_put(out, text, strlen(text));
+void calendar_view_vm_text(vm_result *out, const char *text) {
+    calendar_view_vm_put(out, text, strlen(text));
 }
 
-void vm_number(vm_result *out, uint64_t value) {
+void calendar_view_vm_number(vm_result *out, uint64_t value) {
     char digits[24];
     size_t length = 0;
     do {
         digits[length++] = (char)('0' + value % 10u);
         value /= 10u;
     } while (value > 0u);
-    while (length > 0u) vm_put(out, &digits[--length], 1);
+    while (length > 0u) calendar_view_vm_put(out, &digits[--length], 1);
 }
 
 size_t vm_length(const char *field, size_t capacity) {
@@ -71,7 +71,7 @@ bool vm_valid_utf8(const char *bytes, size_t length) {
 
 void vm_plain(vm_result *out, const char *bytes, size_t length, bool *invalid) {
     if (length == 0) {
-        vm_text(out, "(no name)");
+        calendar_view_vm_text(out, "(no name)");
         return;
     }
     if (!vm_valid_utf8(bytes, length)) {
@@ -81,16 +81,16 @@ void vm_plain(vm_result *out, const char *bytes, size_t length, bool *invalid) {
     for (size_t index = 0; index < length; index++) {
         unsigned char byte = (unsigned char)bytes[index];
         char shown = (byte < 0x20 || byte == 0x7f) ? ' ' : (char)byte;
-        vm_put(out, &shown, 1);
+        calendar_view_vm_put(out, &shown, 1);
     }
 }
 
-void vm_uuid(vm_result *out, const uint8_t identity[16]) {
+void calendar_view_vm_uuid(vm_result *out, const uint8_t identity[16]) {
     char text[40];
     (void)snprintf(text, sizeof text, "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x", identity[0],
                    identity[1], identity[2], identity[3], identity[4], identity[5], identity[6], identity[7], identity[8],
                    identity[9], identity[10], identity[11], identity[12], identity[13], identity[14], identity[15]);
-    vm_text(out, text);
+    calendar_view_vm_text(out, text);
 }
 
 static bool leap(int64_t year) {
@@ -122,7 +122,7 @@ void vm_iso(char out[20], int64_t seconds) {
 void vm_fail(vm_result *out, const char *text) {
     out->used = 0;
     out->is_error = true;
-    vm_text(out, text);
+    calendar_view_vm_text(out, text);
 }
 
 static bool holds(const calendar_answered *answered) {
@@ -141,7 +141,7 @@ void vm_compute(vm_result *out, const vm_input *input) {
         vm_fail(out, unavailable);
     } else if (answered->outcome == CALENDAR_OUTCOME_BAD_ARGUMENTS) {
         out->is_error = true;
-        vm_put(out, (const char *)input->tail, input->tail_bytes);
+        calendar_view_vm_put(out, (const char *)input->tail, input->tail_bytes);
     } else if (!holds(answered)) {
         vm_fail(out, unavailable);
     } else if (answered->outcome == CALENDAR_OUTCOME_UPCOMING) {

@@ -26,7 +26,7 @@ enum {
     VIEW_REQUESTS_MICROSECONDS = 1000000
 };
 
-typedef struct {
+typedef struct view_requests_scratch {
     const money_bank_request *page[VIEW_REQUESTS_PAGE];
 } view_requests_scratch;
 

@@ -118,18 +118,18 @@ static void t_checks_refuse_missing_reads(ctest_t *test) {
 }
 
 static bool opened(ctest_t *test) {
-    evtest_rc result = bench_open();
+    evtest_rc result = recon_bench_open();
     CHECK_EQ_U64(test, result, EVTEST_OK);
-    CHECK(test, bench_book() != NULL);
-    return result == EVTEST_OK && bench_book() != NULL;
+    CHECK(test, recon_bench_book() != NULL);
+    return result == EVTEST_OK && recon_bench_book() != NULL;
 }
 
 static void t_the_module_opens_in_the_kit(ctest_t *test) {
     uint32_t bytes = 0;
     if (!opened(test)) return;
-    CHECK(test, evtest_state(&bench_kit()->bench, "books.matches", &bytes) == bench_book());
+    CHECK(test, evtest_state(&recon_bench_kit()->bench, "books.matches", &bytes) == recon_bench_book());
     CHECK_EQ_U64(test, bytes, sizeof(recon_matches));
-    CHECK_EQ_U64(test, bench_book()->n_matches, 0);
+    CHECK_EQ_U64(test, recon_bench_book()->n_matches, 0);
 }
 
 static bool logged_book(void) {
@@ -150,9 +150,9 @@ static void t_facts_folded_through_the_kit_equal_direct_folds(ctest_t *test) {
     CHECK(test, world_log_count() >= 4);
     if (!opened(test)) return;
     CHECK(test, bench_fold_log());
-    CHECK(test, memcmp(bench_book(), world_book(), sizeof(recon_matches)) == 0);
-    CHECK_EQ_U64(test, bench_book()->n_members, 2);
-    CHECK(test, (recon_match_of(bench_book(), 1)->flags & RECON_MATCH_DISSOLVED) != 0);
+    CHECK(test, memcmp(recon_bench_book(), world_book(), sizeof(recon_matches)) == 0);
+    CHECK_EQ_U64(test, recon_bench_book()->n_members, 2);
+    CHECK(test, (recon_match_of(recon_bench_book(), 1)->flags & RECON_MATCH_DISSOLVED) != 0);
 }
 
 static void t_refold_gives_the_same_state(ctest_t *test) {
@@ -160,16 +160,16 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
     world_log_stop();
     if (!opened(test)) return;
     CHECK(test, bench_fold_log());
-    CHECK(test, bench_refold_same());
-    CHECK_EQ_U64(test, bench_book()->n_rejected, world_book()->n_rejected);
+    CHECK(test, recon_bench_refold_same());
+    CHECK_EQ_U64(test, recon_bench_book()->n_rejected, world_book()->n_rejected);
 }
 
 static void t_a_short_fact_is_refused_by_the_kit(ctest_t *test) {
     books_recon_member_added member = world_member(1, BOOKS_MEMBER_LINE, 1, -100);
     if (!opened(test)) return;
-    CHECK(test, bench_fold(BOOKS_RECON_MEMBER_ADDED, &member, 8) != EVTEST_OK);
-    CHECK_EQ_U64(test, bench_book()->n_members, 0);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 0);
+    CHECK(test, recon_bench_fold(BOOKS_RECON_MEMBER_ADDED, &member, 8) != EVTEST_OK);
+    CHECK_EQ_U64(test, recon_bench_book()->n_members, 0);
+    CHECK_EQ_U64(test, recon_bench_book()->n_rejected, 0);
 }
 
 CTEST_SUITE("recon_module",

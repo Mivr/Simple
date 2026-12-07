@@ -29,7 +29,7 @@ enum {
 
 typedef bool (*notify_view_subject_writer)(rows *builder, core_str_t words, const uint8_t *subject);
 
-typedef struct {
+typedef struct notify_view_layout {
     uint16_t kind;
     size_t used_bytes;
     notify_view_subject_writer write;

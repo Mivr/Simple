@@ -3,7 +3,7 @@
 
 #include "systems/money/shared/money_venue/src/money_venue_part.h"
 
-typedef struct {
+typedef struct range_state {
     const money_venue_venue *state;
     money_venue_span span;
     money_venue_shifts_event *out;

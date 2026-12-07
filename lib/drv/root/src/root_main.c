@@ -11,7 +11,7 @@
 
 enum { STANDARD_OUT = 1, STANDARD_ERROR = 2, DIRECTORY_MODE = 0700 };
 
-typedef struct {
+typedef struct root_production {
     root_memory memory;
     root_world world;
     posix_fs_t data;

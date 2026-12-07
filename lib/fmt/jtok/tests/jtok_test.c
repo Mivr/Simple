@@ -65,7 +65,7 @@ static void t_byte_is(ctest_t *t) {
     CHECK(t, !jtok_byte_is(s, 0, 0, 'a'));
 }
 
-typedef struct {
+typedef struct lit_case_t {
     const char *text; /* the whole input; the literal's first letter is at 0 */
     size_t n;         /* bytes visible */
     const char *rest;

@@ -5,7 +5,7 @@
 #include "lib/rt/rawfile/rawfile.h"
 #include "lib/rt/rawfile/tests/rawfile_fixture.h"
 
-typedef struct {
+typedef struct inner_reader {
     rawfile *file;
     uint64_t seen_end;
     uint32_t cursor_records;

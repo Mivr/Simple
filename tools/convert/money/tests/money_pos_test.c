@@ -11,13 +11,13 @@
 
 enum { POKES = 6, KEY = 11, GROUP = 3, CHANGE = 5 };
 
-typedef struct {
+typedef struct poke {
     uint8_t offset;
     uint8_t bytes;
     uint32_t value;
 } poke;
 
-typedef struct {
+typedef struct pos_case {
     uint16_t old_type;
     uint16_t kind;
     uint8_t bytes;
@@ -65,9 +65,9 @@ static void check_case(ctest_t *test, uint32_t index) {
     found = kit_one(row->old_type, payload, row->bytes, row->kind);
     CHECK(test, found >= 0);
     if (found < 0) return;
-    CHECK_EQ_U64(test, kit_records[found].bytes, row->bytes);
-    CHECK_EQ_MEM(test, kit_records[found].copy, row->bytes, payload, row->bytes);
-    CHECK_EQ_U64(test, kit_records[found].head.kind, POS_ITEM_SET + (row->old_type - OLD_POS_ITEM_SET));
+    CHECK_EQ_U64(test, convert_money_kit_records[found].bytes, row->bytes);
+    CHECK_EQ_MEM(test, convert_money_kit_records[found].copy, row->bytes, payload, row->bytes);
+    CHECK_EQ_U64(test, convert_money_kit_records[found].head.kind, POS_ITEM_SET + (row->old_type - OLD_POS_ITEM_SET));
 }
 
 static void t_item_set_is_copied(ctest_t *test) { check_case(test, 0); }
@@ -93,9 +93,9 @@ static void t_a_set_reserved_byte_stops(ctest_t *test) {
     convert_report report;
     fill(&CASES[2], payload);
     payload[4] = 1;
-    CHECK(test, kit_reset());
-    kit_log(OLD_POS_ITEM_GONE, 0, payload, CASES[2].bytes);
-    CHECK(test, kit_convert(&report) != CONVERT_OK);
+    CHECK(test, convert_money_kit_reset());
+    convert_money_kit_log(OLD_POS_ITEM_GONE, 0, payload, CASES[2].bytes);
+    CHECK(test, convert_money_kit_convert(&report) != CONVERT_OK);
 }
 
 CTEST_SUITE("money_convert_pos", {"item_set_is_copied", t_item_set_is_copied}, {"item_named_is_copied", t_item_named_is_copied},

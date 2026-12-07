@@ -10,7 +10,7 @@
 
 #define MARK ((size_t)0x1234)
 
-typedef struct {
+typedef struct lim_t {
     jstr_err_t e;
     size_t end, len, err;
 } lim_t;

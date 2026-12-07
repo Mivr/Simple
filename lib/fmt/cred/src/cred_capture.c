@@ -3,7 +3,7 @@
 #include "lib/fmt/cred/src/cred_scan.h"
 #include "lib/fmt/jpull/jpull.h"
 
-typedef struct {
+typedef struct cred_scan {
     jpull_t parser;
     core_str_t body;
     cred_ruleset *set;
@@ -12,7 +12,7 @@ typedef struct {
     uint32_t active;
 } cred_scan;
 
-typedef struct {
+typedef struct cred_key_hits {
     uint32_t direct;
     uint32_t parents;
     uint32_t escaped;

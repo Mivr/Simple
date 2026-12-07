@@ -5,7 +5,7 @@
 
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
-typedef struct {
+typedef struct fiscal_mirrored {
     int64_t sums[FISCAL_KINDS][BOOKS_AMOUNTS];
     bool complete[FISCAL_KINDS];
     unsigned devices;

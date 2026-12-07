@@ -21,7 +21,7 @@ enum { BENCH_TAIL_MAX = 8192, BENCH_PAYLOAD_MAX = 8192, BENCH_PERSON = 1 };
 
 typedef enum { BENCH_VELVET = 0, BENCH_QUIET, BENCH_FRI, BENCH_LOUNGE, BENCH_SUN, BENCH_FRI2, BENCH_NAMES } bench_name;
 
-typedef struct {
+typedef struct bench_event_spec {
     const char *uuid;
     const char *date;
     int32_t minute;
@@ -30,7 +30,7 @@ typedef struct {
     const char *series;
 } bench_event_spec;
 
-typedef struct {
+typedef struct bench_request {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;
@@ -38,7 +38,7 @@ typedef struct {
     uint32_t tail_bytes;
 } bench_request;
 
-typedef struct {
+typedef struct bench_book {
     unsigned char bytes[BENCH_PAYLOAD_MAX];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -48,7 +48,7 @@ typedef struct {
     bool without_state;
 } bench_book;
 
-typedef struct {
+typedef struct bench_scene_state {
     const unsigned char *tail;
     uint32_t tail_bytes;
     uint32_t scratch_bytes;
@@ -61,34 +61,34 @@ const char *bench_uuid_of(bench_name name);
 bool bench_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]);
 int64_t bench_local(const char *date, int32_t minute);
 
-bool bench_open(void);
-evtest_kit *bench_kit(void);
+bool ask_shifts_bench_open(void);
+evtest_kit *ask_shifts_bench_kit(void);
 venue_calendar_calendar *bench_calendar_image(void);
 venue_people_people *bench_people_image(void);
-bool bench_event(const bench_event_spec *spec);
+bool ask_shifts_bench_event(const bench_event_spec *spec);
 bool bench_commit(void);
-bool bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
-bool bench_position(uint8_t number, const char *name, int32_t pay_cents);
-bool bench_defaults(const char *series, const staff_default_line *lines, uint16_t count);
-bool bench_row(const char *event, const staff_shift_row *row);
-bool bench_note(const char *event, uint8_t position, uint8_t slot, const char *text);
-bool bench_scene(void);
+bool ask_shifts_bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
+bool ask_shifts_bench_position(uint8_t number, const char *name, int32_t pay_cents);
+bool ask_shifts_bench_defaults(const char *series, const staff_default_line *lines, uint16_t count);
+bool ask_shifts_bench_row(const char *event, const staff_shift_row *row);
+bool ask_shifts_bench_note(const char *event, uint8_t position, uint8_t slot, const char *text);
+bool ask_shifts_bench_scene(void);
 
-call_request bench_call(uint16_t tool, uint32_t args_bytes);
-evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
-evtest_rc bench_ask(uint16_t tool, const char *arguments);
-bool bench_answered(uint16_t tool, const char *arguments, const staff_answered_shifts *answered, const char *text);
+call_request ask_shifts_bench_call(uint16_t tool, uint32_t args_bytes);
+evtest_rc ask_shifts_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
+evtest_rc ask_shifts_bench_ask(uint16_t tool, const char *arguments);
+bool ask_shifts_bench_answered(uint16_t tool, const char *arguments, const staff_answered_shifts *answered, const char *text);
 bool bench_refused(uint16_t tool, const char *arguments, const char *text);
-bool bench_broken(uint16_t tool, const char *arguments);
-bool bench_read(uint16_t tool, const char *arguments, const staff_answered_shifts *answered);
-bool bench_requested(uint16_t tool, const char *arguments, const bench_request *request);
-bool bench_silent(uint16_t tool, const char *arguments);
-uint32_t bench_outputs(void);
-bool bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes);
+bool ask_shifts_bench_broken(uint16_t tool, const char *arguments);
+bool ask_shifts_bench_read(uint16_t tool, const char *arguments, const staff_answered_shifts *answered);
+bool ask_shifts_bench_requested(uint16_t tool, const char *arguments, const bench_request *request);
+bool ask_shifts_bench_silent(uint16_t tool, const char *arguments);
+uint32_t ask_shifts_bench_outputs(void);
+bool ask_shifts_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes);
 void bench_direct(const bench_scene_state *scene, const call_request *call, bench_book *book);
 
-staff_put_shift bench_put(uint16_t tool, const char *event, uint8_t position, uint8_t slot);
-staff_shift_key bench_key(uint16_t tool, const char *event, uint8_t position, uint8_t slot);
+staff_put_shift ask_shifts_bench_put(uint16_t tool, const char *event, uint8_t position, uint8_t slot);
+staff_shift_key ask_shifts_bench_key(uint16_t tool, const char *event, uint8_t position, uint8_t slot);
 bool bench_put_is(uint16_t tool, const char *arguments, const staff_put_shift *put, const char *note);
 bool bench_key_is(uint16_t tool, const char *arguments, const staff_shift_key *key);
 

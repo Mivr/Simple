@@ -83,7 +83,7 @@ static void clear(model_call *call) {
     call->offset = &absent;
 }
 
-void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
+void calendar_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     clear(call);
     call->tool = (uint16_t)(tool % 3u);
     call->unknown = selectors[0] % 5u == 0u;
@@ -102,7 +102,7 @@ void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL
     call->offset = pick(offsets, sizeof offsets / sizeof offsets[0], selectors[7]);
 }
 
-typedef struct {
+typedef struct model_writer {
     char *json;
     size_t capacity;
     size_t used;
@@ -129,7 +129,7 @@ static void member(model_writer *writer, const char *name, const model_pick *val
 
 static const model_pick unknown_value = {"1", NULL, 0, MODEL_GOOD, {0}};
 
-uint32_t model_json(const model_call *call, char *json, size_t capacity) {
+uint32_t calendar_ask_model_json(const model_call *call, char *json, size_t capacity) {
     model_writer writer = {json, capacity, 0, true};
     put(&writer, "{");
     if (call->unknown && call->unknown_first) member(&writer, "x", &unknown_value);

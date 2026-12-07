@@ -25,19 +25,19 @@ enum {
     LABOURWATCH_RAISES_BYTES = 42000
 };
 
-typedef struct {
+typedef struct labourwatch_pair {
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
     uint16_t kind;
     uint16_t reserved;
 } labourwatch_pair;
 
-typedef struct {
+typedef struct labourwatch_pending {
     uint64_t seq;
     labourwatch_pair pair;
     uint32_t used;
 } labourwatch_pending;
 
-typedef struct {
+typedef struct labourwatch_raises {
     labourwatch_pair raised[LABOURWATCH_RAISED_CAP];
     labourwatch_pending pending[LABOURWATCH_PENDING_CAP];
     uint32_t n_raised;
@@ -46,7 +46,7 @@ typedef struct {
     uint32_t n_ignored;
 } labourwatch_raises;
 
-typedef struct {
+typedef struct labourwatch_state {
     labourwatch_raises raises;
 } labourwatch_state;
 

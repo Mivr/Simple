@@ -114,7 +114,7 @@ static void fold_started(icash_parse_menu_menu *state) {
     state->go_next = 0;
 }
 
-void model_fold(icash_parse_menu_menu *state, uint16_t kind, const unsigned char *payload, uint64_t seq) {
+void menu_model_fold(icash_parse_menu_menu *state, uint16_t kind, const unsigned char *payload, uint64_t seq) {
     outcall_go sent;
     icash_parse_next next;
     outcall_result result;
@@ -158,20 +158,20 @@ static bool result_holds(const fuzz_output *last, uint64_t go_seq, uint16_t stat
 
 static uint32_t count_of(uint16_t kind, uint32_t count) {
     uint32_t seen = 0;
-    for (uint32_t index = 0; index < count; index++) seen += fuzz_output_at(index)->head.kind == kind ? 1u : 0u;
+    for (uint32_t index = 0; index < count; index++) seen += menu_fuzz_output_at(index)->head.kind == kind ? 1u : 0u;
     return seen;
 }
 
 static bool puts_before(uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
-        const fuzz_output *made = fuzz_output_at(index);
+        const fuzz_output *made = menu_fuzz_output_at(index);
         if (!is_put(made->head.kind) || count_of(made->head.kind, count) > ICASH_PARSE_MENU_EMITS_MAX) return false;
     }
     return true;
 }
 
 static bool puts_end_well(uint32_t count, uint32_t slices) {
-    const fuzz_output *last = fuzz_output_at(count - 1u);
+    const fuzz_output *last = menu_fuzz_output_at(count - 1u);
     outcall_result result;
     icash_done done;
     if (count < 2 || last->head.kind != ICASH_OUTCALL_RESULT || slices >= ICASH_PARSE_MENU_SLICES_MAX - 1u) return true;
@@ -191,8 +191,8 @@ static bool answer_kind_holds(const fuzz_output *last, uint16_t operation) {
 }
 
 static bool refusal_first(const icash_parse_menu_go *sent, uint32_t count) {
-    const fuzz_output *last = fuzz_output_at(count - 1u);
-    const fuzz_output *first = fuzz_output_at(0);
+    const fuzz_output *last = menu_fuzz_output_at(count - 1u);
+    const fuzz_output *first = menu_fuzz_output_at(0);
     outcall_result result;
     icash_done done;
     icash_refusal_text text;
@@ -212,7 +212,7 @@ static bool next_holds(const icash_parse_menu_go *sent, const outcall_answered *
 }
 
 static bool body_answer_holds(const icash_parse_menu_go *sent, const outcall_answered *answered, uint32_t count) {
-    const fuzz_output *last = fuzz_output_at(count - 1u);
+    const fuzz_output *last = menu_fuzz_output_at(count - 1u);
     if (!listing(sent->operation)) return refusal_first(sent, count) && result_holds(last, answered->go_seq, 200);
     if (!puts_before(count - 1u) || (answered->in_blob != 0 && !puts_end_well(count, 0))) return false;
     if (last->head.kind != ICASH_PARSE_NEXT) return result_holds(last, answered->go_seq, 200);
@@ -220,7 +220,7 @@ static bool body_answer_holds(const icash_parse_menu_go *sent, const outcall_ans
 }
 
 static bool plain_answer_holds(const icash_parse_menu_go *sent, const outcall_answered *answered, uint32_t count) {
-    const fuzz_output *last = fuzz_output_at(count - 1u);
+    const fuzz_output *last = menu_fuzz_output_at(count - 1u);
     outcall_result result;
     memcpy(&result, last->payload, sizeof result);
     if (answered->outcome != 0) {
@@ -232,13 +232,13 @@ static bool plain_answer_holds(const icash_parse_menu_go *sent, const outcall_an
     return body_answer_holds(sent, answered, count);
 }
 
-bool model_answer_holds(const icash_parse_menu_menu *state, const outcall_answered *answered) {
+bool menu_model_answer_holds(const icash_parse_menu_menu *state, const outcall_answered *answered) {
     const icash_parse_menu_go *sent = claim(state, answered->go_seq);
-    uint32_t count = fuzz_outputs();
+    uint32_t count = menu_fuzz_outputs();
     const fuzz_output *last;
     if (sent == NULL) return count == 0;
     if (count == 0) return false;
-    last = fuzz_output_at(count - 1u);
+    last = menu_fuzz_output_at(count - 1u);
     if (last->head.kind == ICASH_OUTCALL_RESULT && !answer_kind_holds(last, sent->operation)) return false;
     return plain_answer_holds(sent, answered, count);
 }
@@ -247,11 +247,11 @@ static bool walk_fits(const icash_parse_menu_walk *walk) {
     return walk->open != 0 && walk->offset <= 1048576u && walk->rows <= 1048576u && walk->phase <= 7u;
 }
 
-bool model_tick_holds(const icash_parse_menu_menu *state) {
-    const fuzz_output *made = fuzz_output_at(0);
+bool menu_model_tick_holds(const icash_parse_menu_menu *state) {
+    const fuzz_output *made = menu_fuzz_output_at(0);
     icash_parse_slice slice;
-    if (!walk_fits(&state->walk)) return fuzz_outputs() == 0;
-    if (fuzz_outputs() != 1 || made->head.kind != ICASH_PARSE_SLICE) return false;
+    if (!walk_fits(&state->walk)) return menu_fuzz_outputs() == 0;
+    if (menu_fuzz_outputs() != 1 || made->head.kind != ICASH_PARSE_SLICE) return false;
     memcpy(&slice, made->payload, sizeof slice);
     return slice.go_seq == state->walk.go_seq && slice.offset == state->walk.offset &&
            slice.rows == state->walk.rows && slice.phase == state->walk.phase &&
@@ -263,10 +263,10 @@ static bool slice_of(const icash_parse_menu_walk *walk, const icash_parse_slice 
     return slice->rows == walk->rows && slice->phase == walk->phase && memcmp(slice->hash, walk->hash, 32) == 0;
 }
 
-bool model_slice_holds(const icash_parse_menu_menu *state, const icash_parse_slice *slice) {
+bool menu_model_slice_holds(const icash_parse_menu_menu *state, const icash_parse_slice *slice) {
     const icash_parse_menu_walk *walk = &state->walk;
-    uint32_t count = fuzz_outputs();
-    const fuzz_output *last = fuzz_output_at(count == 0 ? 0 : count - 1u);
+    uint32_t count = menu_fuzz_outputs();
+    const fuzz_output *last = menu_fuzz_output_at(count == 0 ? 0 : count - 1u);
     if (!slice_of(walk, slice)) return count == 0;
     if (count == 0 || !puts_before(count - 1u) || !puts_end_well(count, walk->slices)) return false;
     return last->head.kind == ICASH_PARSE_NEXT || result_holds(last, walk->go_seq, 200);
@@ -282,14 +282,14 @@ static const icash_parse_menu_range *range_at(const icash_parse_menu_menu *state
     return NULL;
 }
 
-bool model_refusal_holds(const icash_parse_menu_menu *state, const ev_step_refused *refused, uint16_t system) {
+bool menu_model_refusal_holds(const icash_parse_menu_menu *state, const ev_step_refused *refused, uint16_t system) {
     const icash_parse_menu_range *range = range_at(state, refused->origin_seq);
-    const fuzz_output *made = fuzz_output_at(0);
+    const fuzz_output *made = menu_fuzz_output_at(0);
     icash_pull_again again;
     bool answers = refused->origin_seq != 0 && refused->origin_system == system && range != NULL &&
                    range->again == 0 && listing(range->operation);
-    if (!answers) return fuzz_outputs() == 0;
-    if (fuzz_outputs() != 1 || made->head.kind != ICASH_PULL_AGAIN) return false;
+    if (!answers) return menu_fuzz_outputs() == 0;
+    if (menu_fuzz_outputs() != 1 || made->head.kind != ICASH_PULL_AGAIN) return false;
     memcpy(&again, made->payload, sizeof again);
     return again.operation == range->operation && memcmp(again.arg, range->arg, 56) == 0;
 }

@@ -134,7 +134,7 @@ static void t_ticket_is_echoed_in_full(ctest_t *test) {
     CHECK(test, evtest_only_output(counter_bench_get(), &(evtest_expect){COUNTS_ADDED, sizeof expected, &expected}));
 }
 
-typedef struct {
+typedef struct stored_case {
     int64_t held;
     int32_t amount;
 } stored_case;

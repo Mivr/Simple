@@ -15,7 +15,7 @@
 #define POOL 2048u
 
 /* One fixture: the wiring tables and the pools behind their lists. Static, because frames stay small. */
-typedef struct {
+typedef struct fx_t {
     ev_type_t types[MT];
     rx_fold_desc_t folds[MF];
     rx_reactor_desc_t rs[MR];
@@ -138,7 +138,7 @@ static void expect(ctest_t *t, const fx_t *f, rxwire_err_t code, rxwire_report_t
 #define RR 40u
 #define SS 4u
 
-typedef struct {
+typedef struct spec_t {
     uint16_t nt;
     uint16_t id[TT];
     uint8_t cls[TT];

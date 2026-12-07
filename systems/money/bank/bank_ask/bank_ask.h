@@ -28,7 +28,7 @@ enum {
     BANK_ASK_MICROSECONDS = 1000000
 };
 
-typedef struct {
+typedef struct bank_ask_scratch {
     _Alignas(16) unsigned char arena[BANK_ASK_ARENA_BYTES];
     char text[BANK_ASK_TEXT_BYTES];
 } bank_ask_scratch;

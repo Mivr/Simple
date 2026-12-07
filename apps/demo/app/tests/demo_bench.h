@@ -12,7 +12,7 @@
 
 enum { DEMO_BENCH_SYSTEMS = 2, DEMO_BENCH_ROUTES = 4 };
 
-typedef struct {
+typedef struct demo_bench {
     const ev_system *systems[DEMO_BENCH_SYSTEMS];
     ev_route routes[DEMO_BENCH_ROUTES];
     ev_application application;

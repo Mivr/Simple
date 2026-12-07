@@ -22,21 +22,21 @@ enum {
 
 static const uint64_t ARGPICK_CATEGORY_KEY = 4294967296u;
 
-typedef struct {
+typedef struct args_ref {
     uint64_t number;
     core_str_t name;
     uint8_t by_name;
     uint8_t reserved[7];
 } args_ref;
 
-typedef struct {
+typedef struct argpick_choice {
     const args_keys *words;
     const char *closing;
     uint8_t choice;
     uint8_t reserved[7];
 } argpick_choice;
 
-typedef struct {
+typedef struct argpick_pair {
     core_str_t key;
     int64_t amount;
     uint32_t number;
@@ -44,7 +44,7 @@ typedef struct {
     uint8_t reserved[3];
 } argpick_pair;
 
-typedef struct {
+typedef struct argpick_map {
     const args_keys *keys;
     const char *amount_text;
     const char *rate_text;
@@ -54,7 +54,7 @@ typedef struct {
     uint8_t reserved[3];
 } argpick_map;
 
-typedef struct {
+typedef struct argpick_ids {
     uint32_t least;
     uint32_t most;
     const uint32_t *ids;
@@ -62,7 +62,7 @@ typedef struct {
     uint8_t reserved[4];
 } argpick_ids;
 
-typedef struct {
+typedef struct argpick_walk {
     const args_keys *keys;
     const char *record_text;
     const json_value_t *record;
@@ -72,7 +72,7 @@ typedef struct {
     uint32_t count;
 } argpick_walk;
 
-typedef struct {
+typedef struct argpick_list {
     const args_keys *words;
     const uint8_t *chosen;
     uint32_t most;

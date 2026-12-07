@@ -7,7 +7,7 @@
 
 enum { WINDOW_BYTES = 40 };
 
-typedef struct {
+typedef struct blob_store {
     unsigned char window[WINDOW_BYTES];
     const ev_view *seen_view;
     const unsigned char *seen_hash;

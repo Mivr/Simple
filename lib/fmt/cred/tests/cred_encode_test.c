@@ -5,7 +5,7 @@
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/cred/tests/credfx.h"
 
-typedef struct {
+typedef struct vector {
     const char *input;
     const char *output;
 } vector;

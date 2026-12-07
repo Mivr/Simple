@@ -9,11 +9,11 @@
 
 enum { VF_TAIL_CAP = 160 };
 
-typedef struct {
+typedef struct vf_source {
     uint64_t state;
 } vf_source;
 
-typedef struct {
+typedef struct vf_case {
     staff_answered_report answered;
     unsigned char tail[VF_TAIL_CAP];
     uint32_t tail_bytes;

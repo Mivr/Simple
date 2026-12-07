@@ -6,7 +6,7 @@
 
 enum { ENTRY_SLOTS = 6144, NIGHTS_SLOTS = 1024, BUDGET = 24000, RESERVE = 128 };
 
-typedef struct {
+typedef struct flow_sums {
     int64_t in_cents;
     int64_t out_cents;
     uint32_t in_entries;
@@ -18,7 +18,7 @@ typedef struct {
     uint32_t entries[3][7][11];
 } flow_sums;
 
-typedef struct {
+typedef struct night_view {
     bool listed;
     bool imported;
     bool final;
@@ -76,16 +76,16 @@ static size_t put_head(size_t used, const money_answered_cash_books *answered, c
     int64_t opening = model_balance_after(state->ledger, (int64_t)answered->first_night - 1);
     int64_t closing = model_balance_after(state->ledger, answered->last_night);
     used = model_put(expected, used, "Cash ledger from ");
-    used = model_date(expected, used, answered->first_night);
+    used = view_cash_books_model_date(expected, used, answered->first_night);
     used = model_put(expected, used, " to ");
-    used = model_date(expected, used, answered->last_night);
+    used = view_cash_books_model_date(expected, used, answered->last_night);
     used = put_count(model_put(expected, used, " ("), (uint64_t)nights, "night", "nights");
     used = model_put(expected, used, "). Amounts in EUR.\nBook balance before ");
-    used = model_date(expected, used, answered->first_night);
+    used = view_cash_books_model_date(expected, used, answered->first_night);
     used = model_put(expected, used, ": ");
     used = model_cents(expected, used, opening);
     used = model_put(expected, used, "; after ");
-    used = model_date(expected, used, answered->last_night);
+    used = view_cash_books_model_date(expected, used, answered->last_night);
     used = model_put(expected, used, ": ");
     used = model_cents(expected, used, closing);
     used = model_put(expected, used, "; change %s", closing - opening < 0 ? "" : "+");
@@ -122,7 +122,7 @@ static size_t put_cells(size_t used) {
     return used;
 }
 
-typedef struct {
+typedef struct count_tally {
     uint32_t bands[4];
     uint32_t booked;
     uint32_t matched;
@@ -208,7 +208,7 @@ static night_view view_of(const model_state *state, int64_t night) {
 
 static size_t put_night(size_t used, int64_t night, const night_view *figures) {
     int64_t difference = figures->booked_cents - figures->pos_cents;
-    used = model_date(expected, used, night);
+    used = view_cash_books_model_date(expected, used, night);
     used = model_put(expected, used, " %s", weekdays[((night % 7) + 7) % 7]);
     if (figures->imported) {
         used = model_put(expected, used, " | POS cash not known (imported night totals) | booked ");
@@ -222,7 +222,7 @@ static size_t put_night(size_t used, int64_t night, const night_view *figures) {
     return model_put(expected, model_cents(expected, used, difference), "\n");
 }
 
-typedef struct {
+typedef struct till_totals {
     uint32_t listed;
     uint32_t pos_nights;
     uint32_t not_booked;
@@ -263,7 +263,7 @@ static till_totals gather_till(const model_state *state, const money_answered_ca
     return sums;
 }
 
-typedef struct {
+typedef struct till_page {
     size_t used;
     uint32_t shown;
 } till_page;
@@ -314,5 +314,5 @@ void model_check_summary(const model_state *state, const money_answered_cash_boo
     }
     used = put_counts(state, answered, used);
     used = put_till(state, answered, used);
-    model_require(text.len == used && memcmp(text.ptr, expected, used) == 0);
+    view_cash_books_model_require(text.len == used && memcmp(text.ptr, expected, used) == 0);
 }

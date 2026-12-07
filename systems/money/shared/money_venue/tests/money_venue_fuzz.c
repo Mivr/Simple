@@ -15,7 +15,7 @@ static _Alignas(8) unsigned char payload[PAYLOAD_BYTES];
 
 static void apply_model(const fuzz_record *record) {
     if (record->kind >= MONEY_FOREIGN_CALENDAR_EVENT_SET && record->kind <= MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET) {
-        model_calendar_apply(&model.calendar, record->kind, payload, record->length);
+        money_venue_model_calendar_apply(&model.calendar, record->kind, payload, record->length);
     } else if (record->kind >= MONEY_FOREIGN_PEOPLE_ADDED && record->kind <= MONEY_FOREIGN_PEOPLE_REMOVED) {
         model_people_apply(&model.people, record->kind, payload, record->length);
     } else {
@@ -25,23 +25,23 @@ static void apply_model(const fuzz_record *record) {
 
 static void require_state_equals_model(void) {
     const money_venue_venue *state = money_venue_bench_state();
-    fuzz_require(memcmp(&state->calendar, &model.calendar, sizeof model.calendar) == 0);
-    fuzz_require(memcmp(&state->people, &model.people, sizeof model.people) == 0);
-    fuzz_require(memcmp(&state->roster, &model.roster, sizeof model.roster) == 0);
+    money_venue_fuzz_require(memcmp(&state->calendar, &model.calendar, sizeof model.calendar) == 0);
+    money_venue_fuzz_require(memcmp(&state->people, &model.people, sizeof model.people) == 0);
+    money_venue_fuzz_require(memcmp(&state->roster, &model.roster, sizeof model.roster) == 0);
 }
 
 static void apply_record(const uint8_t *record, bool direct) {
     fuzz_record built;
-    int64_t time_us = record[0] % 3u == 0u ? fuzz_extreme(record[1]) : BENCH_NOW * 1000000;
+    int64_t time_us = record[0] % 3u == 0u ? money_venue_fuzz_extreme(record[1]) : BENCH_NOW * 1000000;
     memset(payload, 0, sizeof payload);
-    built = fuzz_build(record, direct, payload);
-    model_set_time(time_us);
+    built = money_venue_fuzz_build(record, direct, payload);
+    money_venue_model_set_time(time_us);
     if (direct) {
         money_venue_bench_fold_direct_at(built.kind, payload, built.length, time_us);
         apply_model(&built);
     } else {
         evtest_rc result = money_venue_bench_fold_at(built.kind, payload, built.length, time_us);
-        fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
+        money_venue_fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
         if (result == EVTEST_OK) apply_model(&built);
     }
     require_state_equals_model();
@@ -95,13 +95,13 @@ static void seat_state(const uint8_t *data) {
     if ((data[0] & 32u) != 0) model.people.n_people = (data[1] & 64u) != 0 ? UINT32_MAX : data[1] % 130u;
     if ((data[0] & 54u) == 0) return;
     image = model;
-    fuzz_require(money_venue_bench_preset_state(&image) == EVTEST_OK);
+    money_venue_fuzz_require(money_venue_bench_preset_state(&image) == EVTEST_OK);
 }
 
 static size_t start_case(const uint8_t *data, size_t size) {
     size_t count = data[1] % (STORED_MAX + 1u);
     if (count > (size - HEADER_BYTES) / RECORD_BYTES) count = (size - HEADER_BYTES) / RECORD_BYTES;
-    fuzz_require(money_venue_bench_reset());
+    money_venue_fuzz_require(money_venue_bench_reset());
     seat_state(data);
     for (size_t index = 0; index < count; index++) apply_record(data + HEADER_BYTES + index * RECORD_BYTES, false);
     return HEADER_BYTES + count * RECORD_BYTES;
@@ -113,9 +113,9 @@ static void run_case(const uint8_t *data, size_t size) {
     size_t rest = size - offset < sizeof tail ? size - offset : sizeof tail;
     memcpy(tail, data + offset, rest);
     apply_record(tail, (data[0] & 8u) != 0);
-    fuzz_check_reads(&model, tail + RECORD_BYTES);
+    money_venue_fuzz_check_reads(&model, tail + RECORD_BYTES);
     if ((data[0] & 8u) == 0 && (data[0] & 54u) == 0) {
-        fuzz_require(evtest_kit_refold(money_venue_bench_kit()) == EVTEST_OK);
+        money_venue_fuzz_require(evtest_kit_refold(money_venue_bench_kit()) == EVTEST_OK);
         require_state_equals_model();
     }
 }

@@ -12,7 +12,7 @@ static void t_file_added_appends_in_order_and_counts_a_gap(ctest_t *test) {
     invoices_file_added gap = bench_file(3, 3);
     bench_tail tail = bench_tail_of(bench_path, bench_drive_id, NULL, NULL);
     const money_invoices_record *record;
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK(test, bench_twice_same(INVOICES_FILE_ADDED, &first, sizeof first, &tail));
     CHECK_EQ_U64(test, bench_slice()->n_records, 1);
     record = money_invoices_record_of(bench_slice(), 1);
@@ -30,7 +30,7 @@ static void t_file_added_appends_in_order_and_counts_a_gap(ctest_t *test) {
 static void t_a_known_file_added_again_changes_nothing(ctest_t *test) {
     invoices_file_added again = bench_file(1, 9);
     bench_tail tail = bench_tail_of(bench_path, bench_drive_id, NULL, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     memcpy(&kept, bench_slice(), sizeof kept);
     CHECK_EQ_I64(test, bench_fold_tail(INVOICES_FILE_ADDED, &again, sizeof again, &tail), EVTEST_OK);
@@ -42,7 +42,7 @@ static void t_a_reading_replaces_values_and_its_codes(ctest_t *test) {
     bench_words words = bench_words_all();
     bench_tail tail = bench_reading_tail(&words);
     const money_invoices_record *record;
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     reading.review = 3;
     bench_fill_reading(&reading, &words);
@@ -65,7 +65,7 @@ static void t_a_reading_without_a_code_clears_the_one_it_had(ctest_t *test) {
     invoices_reading_set reading = bench_reading(1, bench_today(), 0);
     bench_words words = bench_words_all();
     bench_words bare = bench_words_none();
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_today(), 0), 1);
     CHECK_EQ_I64(test, bench_read(&reading, &bare), EVTEST_OK);
     CHECK_EQ_U64(test, money_invoices_code(bench_slice(), 1, INVOICES_FIELD_EIK).len, 0);
@@ -73,7 +73,7 @@ static void t_a_reading_without_a_code_clears_the_one_it_had(ctest_t *test) {
     CHECK_EQ_U64(test, money_invoices_code(bench_slice(), 1, INVOICES_FIELD_IBAN).len, 0);
     CHECK_EQ_U64(test, money_invoices_text_of(bench_slice(), 1, INVOICES_FIELD_SUPPLIER).len, 0);
     CHECK_EQ_I64(test, bench_read(&reading, &words), EVTEST_OK);
-    CHECK(test, bench_is(money_invoices_code(bench_slice(), 1, INVOICES_FIELD_IBAN), bench_iban));
+    CHECK(test, bench_is(money_invoices_code(bench_slice(), 1, INVOICES_FIELD_IBAN), money_invoices_bench_iban));
     CHECK_EQ_U64(test, bench_slice()->n_ibans, 1);
 }
 
@@ -85,7 +85,7 @@ static void t_a_correction_applies_the_person_layer(ctest_t *test) {
     bench_words words = bench_words_all();
     bench_words given = {NULL, NULL, NULL, NULL, bench_eik_other, NULL, NULL};
     const money_invoices_record *record;
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     reading.flags = INVOICES_FLAG_CLAUDE;
     reading.review = (uint16_t)(bench_bit(MONEY_INVOICES_FIELD_NET) | bench_bit(MONEY_INVOICES_FIELD_VAT));
     CHECK_EQ_U64(test, bench_invoice_worded(1, &reading, &words), 1);
@@ -110,7 +110,7 @@ static void t_a_correction_applied_twice_gives_the_same_bytes(ctest_t *test) {
                                                                      bench_bit(MONEY_INVOICES_FIELD_GROSS)));
     bench_words given = {bench_supplier_cyrillic, NULL, NULL, NULL, NULL, NULL, NULL};
     bench_tail tail = bench_correction_tail(&given);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_today(), 0), 1);
     correction.gross_cents = 51000;
     bench_fill_correction(&correction, &given);
@@ -124,7 +124,7 @@ static void t_marks_and_payments_fold(ctest_t *test) {
     invoices_payment_set payment = bench_payment(1, INVOICES_PAID_BY_LEDGER, 4);
     bench_tail note = bench_tail_of("scanned", NULL, NULL, NULL);
     bench_tail none = bench_tail_of(NULL, NULL, NULL, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     CHECK(test, bench_twice_same(INVOICES_MARKED, &marked, sizeof marked, &note));
     CHECK_EQ_U64(test, money_invoices_record_of(bench_slice(), 1)->verdict, MONEY_INVOICES_VERDICT_NOT_INVOICE);
@@ -142,7 +142,7 @@ static void t_marks_and_payments_fold(ctest_t *test) {
 }
 
 static void t_rejections_count_and_saturate(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_reject(1), EVTEST_OK);
     CHECK_EQ_U64(test, bench_slice()->n_rejected, 1);
     bench_slice_to_change()->n_rejected = UINT32_MAX;
@@ -153,7 +153,7 @@ static void t_rejections_count_and_saturate(ctest_t *test) {
 static void t_text_set_replaces_one_text_of_an_invoice(ctest_t *test) {
     invoices_text_set made = bench_text_set(1, INVOICES_FIELD_READER_NOTE, "a payroll list");
     bench_tail tail = bench_tail_of("a payroll list", NULL, NULL, NULL);
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     CHECK(test, bench_twice_same(INVOICES_TEXT_SET, &made, sizeof made, &tail));
     CHECK(test, bench_is(money_invoices_text_of(bench_slice(), 1, INVOICES_FIELD_READER_NOTE), "a payroll list"));
@@ -164,7 +164,7 @@ static void t_text_set_replaces_one_text_of_an_invoice(ctest_t *test) {
 static void t_kinds_the_module_does_not_fold_change_nothing(ctest_t *test) {
     invoices_rejected other = bench_rejection(1);
     bench_tail none = {.bytes = NULL, .length = 0};
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     bench_direct_tail(INVOICES_SUBMIT_FILE, &other, sizeof other, &none);
     bench_direct_tail(INVOICES_CALL_ASKED, &other, sizeof other, &none);
     memset(&kept, 0, sizeof kept);
@@ -175,7 +175,7 @@ static void t_a_correction_makes_a_record_without_a_kind_an_invoice(ctest_t *tes
     invoices_corrected net = bench_correction(1, bench_bit(MONEY_INVOICES_FIELD_NET));
     invoices_corrected none = bench_correction(2, bench_bit(MONEY_INVOICES_FIELD_KIND));
     bench_words bare = bench_words_none();
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     CHECK_EQ_I64(test, bench_add_file(2, 2), EVTEST_OK);
     CHECK_EQ_U64(test, money_invoices_record_of(bench_slice(), 1)->kind, 0);
@@ -189,7 +189,7 @@ static void t_a_correction_keeps_the_kind_a_reading_gave(ctest_t *test) {
     invoices_reading_set reading = bench_reading(1, bench_today(), 0);
     invoices_corrected net = bench_correction(1, bench_bit(MONEY_INVOICES_FIELD_NET));
     bench_words bare = bench_words_none();
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     reading.kind = INVOICES_KIND_PROFORMA;
     CHECK_EQ_I64(test, bench_read(&reading, &bare), EVTEST_OK);
@@ -205,7 +205,7 @@ static void t_each_missing_bit_of_a_reading_lands_on_its_own_text(ctest_t *test)
                                           MONEY_INVOICES_MISSING_IBAN};
     invoices_reading_set reading = bench_reading(1, bench_today(), 0);
     bench_words bare = bench_words_none();
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 1), EVTEST_OK);
     for (uint32_t index = 0; index < 5; index++) {
         reading.text_missing = given[index];
@@ -218,13 +218,13 @@ static void t_each_missing_bit_of_a_reading_lands_on_its_own_text(ctest_t *test)
 }
 
 static void t_refold_gives_the_same_state(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_today(), 0), 1);
     CHECK_EQ_U64(test, bench_invoice(2, bench_today() - 3, bench_today() + 3), 2);
-    CHECK_EQ_I64(test, bench_mark(2, "twice"), EVTEST_OK);
+    CHECK_EQ_I64(test, money_invoices_bench_mark(2, "twice"), EVTEST_OK);
     CHECK_EQ_I64(test, bench_pay(1, INVOICES_PAID_ELSEWHERE, 0, "owner card"), EVTEST_OK);
     memcpy(&kept, bench_slice(), sizeof kept);
-    CHECK(test, bench_refold());
+    CHECK(test, money_invoices_bench_refold());
     CHECK_EQ_MEM(test, bench_slice(), sizeof kept, &kept, sizeof kept);
 }
 

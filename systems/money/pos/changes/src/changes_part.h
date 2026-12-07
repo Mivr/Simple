@@ -21,14 +21,14 @@ enum {
     CHANGES_CATEGORIES_BYTES = sizeof(pos_answered_categories)
 };
 
-typedef struct {
+typedef struct changes_reply {
     const items_menu *menu;
     const call_request *call;
     uint16_t command;
     ev_out *out;
 } changes_reply;
 
-typedef struct {
+typedef struct changes_answer {
     uint8_t outcome;
     uint8_t reason;
     uint32_t key;
@@ -38,7 +38,7 @@ typedef struct {
     uint32_t unit;
 } changes_answer;
 
-typedef struct {
+typedef struct changes_wanted {
     uint32_t key;
     uint8_t sale;
     uint8_t n_groups;

@@ -4,7 +4,7 @@ enum { DECIMAL_BASE = 10, RATE_TEXT_MIN = 4, RATE_TEXT_MAX = 5, RATE_POINT_FROM_
 
 typedef bool (*argnum_small_parse)(core_str_t text, uint64_t *number);
 
-typedef struct {
+typedef struct argnum_small_rule {
     argnum_types types;
     argnum_small_parse parse;
 } argnum_small_rule;

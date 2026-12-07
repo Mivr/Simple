@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/pos/pos_ask/tests/pos_ask_bench.h"
 
-typedef struct {
+typedef struct arg_case {
     uint16_t tool;
     const char *args;
     const char *answer;
@@ -21,21 +21,21 @@ static const char add_list[] =
 
 static void check_cases(ctest_t *test, const arg_case *cases, size_t count) {
     for (size_t index = 0; index < count; index++) {
-        CHECK(test, ask_bench_refused(cases[index].tool, cases[index].args, cases[index].answer));
+        CHECK(test, pos_ask_bench_refused(cases[index].tool, cases[index].args, cases[index].answer));
     }
 }
 
 static void open_menu(ctest_t *test) {
-    CHECK(test, ask_bench_reset());
+    CHECK(test, pos_ask_bench_reset());
     CHECK(test, ask_bench_menu_of_old_fixture());
 }
 
 static void t_arguments_that_are_not_an_object_are_refused(ctest_t *test) {
     open_menu(test);
     for (uint16_t tool = 0; tool < POS_TOOLS; tool++) {
-        CHECK(test, ask_bench_broken(tool, "[]"));
-        CHECK(test, ask_bench_broken(tool, "null"));
-        CHECK(test, ask_bench_broken(tool, "\"product_id\""));
+        CHECK(test, pos_ask_bench_broken(tool, "[]"));
+        CHECK(test, pos_ask_bench_broken(tool, "null"));
+        CHECK(test, pos_ask_bench_broken(tool, "\"product_id\""));
     }
 }
 
@@ -45,7 +45,7 @@ static void t_missing_arguments_are_an_empty_object(ctest_t *test) {
     open_menu(test);
     CHECK(test, ask_bench_categories_is(POS_TOOL_LIST_CATEGORIES, "{}", &categories, NULL));
     CHECK(test, ask_bench_products_is(POS_TOOL_LIST_PRODUCTS, "{}", &products, NULL));
-    CHECK(test, ask_bench_refused(POS_TOOL_ADD_PRODUCT, "{}", "name is required"));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_ADD_PRODUCT, "{}", "name is required"));
 }
 
 static void t_an_unknown_argument_lists_the_arguments_in_schema_order(ctest_t *test) {
@@ -65,7 +65,7 @@ static void t_an_unknown_argument_lists_the_arguments_in_schema_order(ctest_t *t
 
 static void t_the_unknown_argument_check_comes_before_any_value_check(ctest_t *test) {
     open_menu(test);
-    CHECK(test, ask_bench_refused(POS_TOOL_ADD_PRODUCT, "{\"name\":\"\",\"colour\":1}", add_list));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_ADD_PRODUCT, "{\"name\":\"\",\"colour\":1}", add_list));
 }
 
 static void t_required_arguments_are_named_when_missing(ctest_t *test) {

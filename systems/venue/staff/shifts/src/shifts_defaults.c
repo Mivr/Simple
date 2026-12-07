@@ -3,7 +3,7 @@
 
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 
-typedef struct {
+typedef struct defaults_run {
     const shifts_roster *roster;
     const venue_calendar_calendar *calendar;
     const staff_put_defaults *event;

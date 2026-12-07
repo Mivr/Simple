@@ -18,7 +18,7 @@ enum {
     FX_SEED = 7
 };
 
-typedef struct {
+typedef struct fx_room {
     evplan_kind kinds[FX_KINDS];
     evplan_ref refs[FX_REFS];
     evplan_instance instances[FX_INSTANCES];
@@ -28,7 +28,7 @@ typedef struct {
 
 fixture_settings fx_settings;
 drvloop fx_loop;
-evhost fx_host;
+evhost loop_fx_host;
 simfs_t fx_fs;
 simclock_t fx_wall;
 evhost_rc fx_opened;
@@ -100,23 +100,23 @@ void fx_reset_unsynced(void) {
     simrng_seed(&rng, FX_SEED);
     guard.poisoned = false;
     lock_taken = false;
-    memset(&fx_host, 0, sizeof fx_host);
+    memset(&loop_fx_host, 0, sizeof loop_fx_host);
     memset(&fx_loop, 0, sizeof fx_loop);
     fx_opened = EVHOST_NOT_OPEN;
-    fixture_reset_states();
+    loop_fixture_reset_states();
     fake_reset();
     default_settings();
 }
 
-void fx_reset(void) {
+void loop_fx_reset(void) {
     fx_reset_unsynced();
     simclock_wall_set(&fx_wall, FIXTURE_WALL_SECONDS, 0);
 }
 
 static uint64_t drain_bound(void) {
     uint64_t bound = 0;
-    for (uint16_t system = 0; system < fixture_application.system_count; system++) {
-        const ev_system *declared = fixture_application.systems[system];
+    for (uint16_t system = 0; system < loop_fixture_application.system_count; system++) {
+        const ev_system *declared = loop_fixture_application.systems[system];
         bound += (uint64_t)declared->inbox_inputs * declared->step_bytes;
     }
     return bound;
@@ -125,7 +125,7 @@ static uint64_t drain_bound(void) {
 static evhost_config host_config(void) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = &fixture_application;
+    config.application = &loop_fixture_application;
     config.files = simfs_port(&fx_fs);
     config.file_name = file_name();
     config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
@@ -153,7 +153,7 @@ drvloop_config fx_loop_config(void) {
     drvloop_config config;
     memset(&config, 0, sizeof config);
     for (uint8_t index = 0; index < FIXTURE_DRIVERS; index++) drivers[index] = fake_port(&fake_drivers[index]);
-    config.host = &fx_host;
+    config.host = &loop_fx_host;
     config.mono = (ports_clock_t){.ops = &mono_ops, .ctx = NULL};
     config.drivers = drivers;
     config.bindings = fx_settings.bindings;
@@ -166,8 +166,8 @@ drvloop_config fx_loop_config(void) {
 
 bool fx_reopen(void) {
     evhost_config config = host_config();
-    for (uint8_t index = 0; index < FIXTURE_DRIVERS; index++) fake_drivers[index].inlet.host = &fx_host;
-    fx_opened = evhost_open(&fx_host, &config, NULL);
+    for (uint8_t index = 0; index < FIXTURE_DRIVERS; index++) fake_drivers[index].inlet.host = &loop_fx_host;
+    fx_opened = evhost_open(&loop_fx_host, &config, NULL);
     return fx_opened == EVHOST_OK;
 }
 
@@ -180,9 +180,9 @@ bool fx_open(void) {
 void fx_process_died(void) {
     lock_taken = false;
     guard.poisoned = false;
-    memset(&fx_host, 0, sizeof fx_host);
+    memset(&loop_fx_host, 0, sizeof loop_fx_host);
     memset(&fx_loop, 0, sizeof fx_loop);
-    fixture_reset_states();
+    loop_fixture_reset_states();
 }
 
 void fx_advance(uint64_t milliseconds) {
@@ -209,7 +209,7 @@ evhost_input fx_input(uint16_t system, uint32_t act, uint64_t value, fixture_ask
 evhost_rc fx_push(uint16_t system, uint32_t act, uint64_t value) {
     fixture_ask ask;
     evhost_input input = fx_input(system, act, value, &ask);
-    return evhost_push(&fx_host, &input);
+    return evhost_push(&loop_fx_host, &input);
 }
 
 uint64_t fx_file(unsigned char *into, uint64_t cap) {
@@ -235,7 +235,7 @@ void fx_space_back(void) {
     (void)simfs_fault(&fx_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0});
 }
 
-drvloop_rc fx_turns(uint32_t count, uint64_t step_ms) {
+drvloop_rc loop_fx_turns(uint32_t count, uint64_t step_ms) {
     drvloop_rc code = DRVLOOP_OK;
     for (uint32_t index = 0; index < count && (code == DRVLOOP_OK || code == DRVLOOP_LOW_SPACE); index++) {
         code = drvloop_turn(&fx_loop);

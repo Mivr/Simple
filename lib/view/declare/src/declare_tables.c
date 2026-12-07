@@ -2,7 +2,7 @@
 
 #include "lib/view/declare/src/declare_internal.h"
 
-typedef struct {
+typedef struct declare_set {
     const declare_table *const *tables;
     uint16_t count;
 } declare_set;

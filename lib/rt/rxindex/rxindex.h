@@ -31,11 +31,11 @@
 #include "lib/rt/rxwire/rxwire.h"
 
 /* The dispatch index: sealed, filled by rxwire_index. */
-typedef struct {
+typedef struct rx_index_t {
     const void *base_;
 } rx_index_t;
 
-typedef struct {
+typedef struct rx_consumers_t {
     const uint16_t *folds;
     uint16_t n_folds;
     const uint16_t *reactors;

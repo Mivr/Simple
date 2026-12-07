@@ -32,7 +32,7 @@ typedef enum {
     SHCASE_NEW_DUMP
 } shcase_new_rc;
 
-typedef struct {
+typedef struct shcase_new_work {
     parity_new_runner runner;
     simfs_t files;
     simfs_t old_files;

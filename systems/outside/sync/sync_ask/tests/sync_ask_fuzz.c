@@ -12,7 +12,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { HEADER_BYTES = 48, CALL_AT = 16, RAW_CAP = 600, SYSTEM_BITS = 4 };
 
-typedef struct {
+typedef struct fuzz_case {
     call_request call;
     unsigned char tail[MODEL_JSON_CAP];
     uint32_t tail_bytes;
@@ -37,7 +37,7 @@ static void start_model(fuzz_case *current, const uint8_t *data) {
         current->model.members[index].key = &model_keys[data[3 + 2 * index] % model_key_count];
         current->model.members[index].value = &model_values[data[4 + 2 * index] % model_value_count];
     }
-    model_json(&current->model, (char *)current->tail, sizeof current->tail);
+    sync_ask_model_json(&current->model, (char *)current->tail, sizeof current->tail);
     current->tail_bytes = (uint32_t)strlen((const char *)current->tail);
 }
 
@@ -54,7 +54,7 @@ static void shape_call(fuzz_case *current, const uint8_t *data, bool forced) {
     if ((data[0] & 0x80u) == 0u || forced) current->call.args_bytes = current->tail_bytes;
 }
 
-typedef struct {
+typedef struct skew {
     size_t offset;
     size_t bytes;
     uint32_t value;
@@ -148,7 +148,7 @@ static void check_structured(const fuzz_case *current) {
     answered = (sync_answered){.call = current->call, .outcome = want.outcome, .systems = want.systems};
     if (want.outcome == 2u) requests = check_requests(want.systems);
     require(evtest_output_count(ask_bench_get()) == requests + 1u);
-    require(ask_bench_answered_is(requests, &answered, want.text));
+    require(sync_ask_bench_answered_is(requests, &answered, want.text));
 }
 
 static bool text_is_known(const unsigned char *text, uint32_t bytes) {

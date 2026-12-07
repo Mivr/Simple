@@ -26,7 +26,7 @@ static money_invoices_slice image;
 
 static const uint32_t slot_max[SLOT_COUNT] = {120, 14, 32, 255, 64, 160, 160};
 
-void model_start(const money_invoices_slice *preset) {
+void money_invoices_model_start(const money_invoices_slice *preset) {
     memcpy(&image, preset, sizeof image);
 }
 
@@ -404,7 +404,7 @@ static bool fixed_fits(const model_fact *fact) {
     }
 }
 
-void model_apply(const model_fact *fact) {
+void money_invoices_model_apply(const model_fact *fact) {
     if (!fixed_fits(fact)) return;
     switch (fact->kind) {
     case INVOICES_FILE_ADDED: file_added(fact); break;
@@ -435,7 +435,7 @@ int32_t model_due_day(uint32_t invoice) {
     return due > INT32_MAX ? INT32_MAX : (int32_t)due;
 }
 
-int64_t model_gross(uint32_t invoice) {
+int64_t money_invoices_model_gross(uint32_t invoice) {
     const money_invoices_record *record = find(invoice);
     int64_t euro = 0;
     if (model_state(invoice) != 2 || !euro_from_cents(record->gross_cents, record->currency, &euro)) return 0;
@@ -448,7 +448,7 @@ static bool link_is_live(const money_invoices_record *record, const money_invoic
     return record->paid_by == 3;
 }
 
-uint8_t model_pay_state(uint32_t invoice, const money_invoices_link *link) {
+uint8_t money_invoices_model_pay_state(uint32_t invoice, const money_invoices_link *link) {
     const money_invoices_record *record = find(invoice);
     if (model_state(invoice) != 2 || record->kind == 2) return 0;
     if (link_is_live(record, link)) {
@@ -463,7 +463,7 @@ bool model_should_notify(uint32_t invoice, int32_t today, const money_invoices_l
     if (model_state(invoice) != 2 || (record->kind != 1 && record->kind != 3)) return false;
     if (due == 0 || today <= due) return false;
     if (due < eutime_local_day(record->seen_utc, 7200) || (int64_t)today > (int64_t)due + 60) return false;
-    return model_pay_state(invoice, link) == 1;
+    return money_invoices_model_pay_state(invoice, link) == 1;
 }
 
 bool model_totals_differ(uint32_t invoice) {

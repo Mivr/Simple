@@ -30,7 +30,7 @@ enum {
     EVENT_SPAN = 4096
 };
 
-typedef struct {
+typedef struct fuzz_reader {
     const uint8_t *data;
     size_t size;
     size_t offset;
@@ -196,7 +196,7 @@ static void fold_outputs(void) {
         ev_head head = {0};
         const unsigned char *bytes = NULL;
         const ev_fold *row;
-        require(fuzz_output_at(index, &head, &bytes) && head.len <= sizeof copy);
+        require(viva_sync_fuzz_output_at(index, &head, &bytes) && head.len <= sizeof copy);
         row = row_of(head.kind);
         if (row == NULL) continue;
         memcpy(copy, bytes, head.len);

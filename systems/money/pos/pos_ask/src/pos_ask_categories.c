@@ -51,7 +51,7 @@ void pos_ask_add_category(const pos_ask_run *run) {
     (void)pos_ask_emit_pos_request_category_add(run->out, &request);
 }
 
-typedef struct {
+typedef struct pos_ask_category_fields {
     args_ref category;
     core_str_t name;
     uint64_t order;

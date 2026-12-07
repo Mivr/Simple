@@ -20,7 +20,7 @@ enum {
     WORDS_BASE_LIMIT_S = 64800
 };
 
-typedef struct {
+typedef struct words_noun {
     const char *one;
     const char *many;
 } words_noun;

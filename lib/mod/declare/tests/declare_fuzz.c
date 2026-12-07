@@ -10,7 +10,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { PRELUDE_MAX = 4, PRELUDE_BYTES = 8, OP_BYTES = 6, OPS_MAX = 24, SETS = 8, PICKS = 8, DELIVER_EVERY = 2 };
 
-typedef struct {
+typedef struct fuzz_row {
     uint8_t row_kind;
     uint16_t row;
 } fuzz_row;
@@ -60,7 +60,7 @@ static uint32_t model(bool starting, uint32_t missed) {
     const uint8_t order[] = {DECLARE_ENDPOINT, DECLARE_SERVER, DECLARE_TOOL, DECLARE_FAMILY, DECLARE_ACTION};
     for (uint32_t nth = 0; nth < sizeof order; nth++) {
         uint8_t kind = order[nth];
-        uint32_t count = table_rows(bench_table(lite_set()), kind);
+        uint32_t count = table_rows(declare_bench_table(lite_set()), kind);
         for (uint32_t row = 0; row < count && found < DECLARE_SEND_MAX; row++) {
             if (!model_sends(kind, (uint16_t)row, starting, missed)) continue;
             expected[found++] = (fuzz_row){kind, (uint16_t)row};

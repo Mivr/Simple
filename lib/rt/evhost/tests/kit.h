@@ -22,7 +22,7 @@ enum {
     KIT_UNKNOWN_BASE = 5000
 };
 
-typedef struct {
+typedef struct kit_record {
     rawfile_type type;
     uint16_t system;
     uint16_t kind;
@@ -36,7 +36,7 @@ typedef struct {
     rawfile_origin origin;
 } kit_record;
 
-typedef struct {
+typedef struct kit_seen {
     uint16_t system;
     bool again;
     uint16_t kind;
@@ -54,7 +54,7 @@ typedef struct {
     bool states_folded;
 } kit_seen;
 
-typedef struct {
+typedef struct kit_driver {
     kit_seen seen[KIT_SEEN];
     uint32_t count;
     uint32_t refuse_at;
@@ -68,14 +68,14 @@ typedef struct {
     uint32_t unknowns;
 } kit_driver;
 
-typedef struct {
+typedef struct kit_model {
     desk_tally front;
     work_sum back;
     audit_seen audit;
     uint64_t next_seq[EV_MAX_SYSTEMS];
 } kit_model;
 
-typedef struct {
+typedef struct kit_tear {
     uint32_t appends;
     uint64_t free_claimed;
 } kit_tear;
@@ -99,11 +99,15 @@ evhost_rc kit_ask_tail(uint64_t value, uint16_t act, const unsigned char *tail, 
 evhost_rc kit_job(uint64_t value);
 evhost_rc kit_drain(uint32_t *groups);
 uint32_t kit_walk(void);
+uint32_t kit_walk_on(rawfile_cursor *cursor, uint32_t count);
+bool kit_keep_world(void);
+bool kit_bring_world(void);
 uint64_t kit_file_size(void);
 bool kit_read_file(unsigned char *into, uint64_t cap, uint64_t *size);
 bool kit_write_file(const unsigned char *bytes, uint64_t size);
 void kit_fold_model(uint32_t count, kit_model *model);
 bool kit_states_match(void);
+bool kit_states_match_count(uint32_t count);
 bool kit_in_file(uint32_t count, uint16_t system, uint64_t seq);
 uint32_t kit_count_kind(uint32_t count, uint16_t system, uint16_t kind);
 bool kit_lock_held(void);

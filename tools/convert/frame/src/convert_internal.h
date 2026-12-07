@@ -27,7 +27,7 @@ enum {
     CONVERT_SEQ_BYTES = 8
 };
 
-typedef struct {
+typedef struct convert_item {
     uint16_t system;
     uint16_t kind;
     const ev_entry *entry;

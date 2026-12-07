@@ -4,7 +4,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_report/src/view_report_glue.h"
 
-typedef struct {
+typedef struct walk_state {
     view_report_run *run;
     uint32_t person;
     int32_t monday;

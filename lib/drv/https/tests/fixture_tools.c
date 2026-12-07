@@ -49,7 +49,7 @@ const char *fx_lines_end(void) {
     return lines;
 }
 
-void fx_say(void *context, bool error, core_str_t line) {
+void https_fx_say(void *context, bool error, core_str_t line) {
     (void)context;
     (void)error;
     if (!lines_open || line.len + 1u > sizeof lines - 1u - lines_used) return;

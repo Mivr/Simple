@@ -9,13 +9,13 @@
 
 enum { BENCH_RUNS = 3, BENCH_MAX_ASKS = 10000000 };
 
-typedef struct {
+typedef struct bench_args {
     const char *directory;
     uint32_t asks;
     uint16_t group_steps;
 } bench_args;
 
-typedef struct {
+typedef struct bench_result {
     demo_load_tally tally;
     int64_t spent_ns;
     uint64_t bytes;

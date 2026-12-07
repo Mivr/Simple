@@ -94,7 +94,7 @@ static void t_daily_hours_reads_every_quarter_in_every_spelling(ctest_t *test) {
 static void t_a_nested_member_is_read_through_a_reader_on_its_object(ctest_t *test) {
     static const args_field cash_field = {.name = "cash", .wrong = "figures.cash: bad", .low = -10000000000,
                                           .high = 10000000000};
-    args_reader *outer = kit_open("{\"figures\":{\"rate_b\":\"20.00\",\"cash\":-12.5,\"card\":1}}");
+    args_reader *outer = argnum_kit_open("{\"figures\":{\"rate_b\":\"20.00\",\"cash\":-12.5,\"card\":1}}");
     args_reader inner = {.root = args_value(outer, "figures"), .arena = outer->arena, .text = outer->text};
     uint16_t rate = 0;
     int64_t cash = 0;
@@ -104,7 +104,7 @@ static void t_a_nested_member_is_read_through_a_reader_on_its_object(ctest_t *te
     CHECK_EQ_I64(test, cash, -1250);
     CHECK_EQ_U64(test, argnum_vat_rate(&inner, &(args_field){.name = "card", .wrong = rate_text}, &rate), ARGS_FAILED);
     CHECK(test, args_failing(&inner) && !args_failing(outer));
-    CHECK_EQ_STR(test, kit_text(), rate_text);
+    CHECK_EQ_STR(test, argnum_kit_text(), rate_text);
     CHECK_EQ_U64(test, rate, 2000);
 }
 

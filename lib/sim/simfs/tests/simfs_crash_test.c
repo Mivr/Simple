@@ -129,7 +129,7 @@ static bool arm(simfs_fault_kind_t k, uint64_t arg) {
 #define NOPS 5u
 #define MAXK 4u
 
-typedef struct {
+typedef struct scen_t {
     uint32_t steps;
     const char *state[MAXK]; /* snapshot after a crash following step k+1 */
     uint32_t fsyncs[MAXK];   /* fsync steps among the first k+1 */

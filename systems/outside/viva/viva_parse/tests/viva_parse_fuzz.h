@@ -9,7 +9,7 @@
 
 enum { MODEL_ROWS_MAX = 900, MODEL_TEXTS = 4, FUZZ_OUTPUTS = 80, FUZZ_RECORD_BYTES = 160 };
 
-typedef struct {
+typedef struct fuzz_output {
     ev_head head;
     _Alignas(8) unsigned char payload[FUZZ_RECORD_BYTES];
 } fuzz_output;
@@ -18,7 +18,7 @@ enum { MODEL_VALID, MODEL_BAD_ID, MODEL_NOT_OBJECT, MODEL_NO_WALLET, MODEL_REPEA
 
 enum { MODEL_ENVELOPE_GOOD, MODEL_ENVELOPE_CUT, MODEL_ENVELOPE_OBJECT, MODEL_ENVELOPES };
 
-typedef struct {
+typedef struct model_row {
     uint8_t shape;
     uint8_t text;
     uint8_t wallet;
@@ -26,7 +26,7 @@ typedef struct {
     uint32_t number;
 } model_row;
 
-typedef struct {
+typedef struct model_page {
     model_row rows[MODEL_ROWS_MAX];
     uint32_t starts[MODEL_ROWS_MAX];
     uint32_t count;
@@ -34,7 +34,7 @@ typedef struct {
     bool blob;
 } model_page;
 
-typedef struct {
+typedef struct model_result {
     uint8_t outcome;
     uint32_t commands;
     uint32_t put_count;
@@ -42,13 +42,13 @@ typedef struct {
     bank_wallet_txn puts[MODEL_ROWS_MAX];
 } model_result;
 
-void fuzz_require(bool holds);
+void viva_parse_fuzz_require(bool holds);
 core_str_t model_page_body(model_page *page);
 void model_page_expect(const model_page *page, model_result *expected);
 
-void model_fold(viva_parse_walk *walk, uint16_t kind, const void *payload, uint64_t seq);
+void viva_parse_model_fold(viva_parse_walk *walk, uint16_t kind, const void *payload, uint64_t seq);
 bool model_claims(const viva_parse_walk *walk, uint64_t go_seq, uint16_t *operation);
-bool model_refusal(const viva_parse_walk *walk, uint64_t origin_seq, viva_pull_again *again);
+bool viva_parse_model_refusal(const viva_parse_walk *walk, uint64_t origin_seq, viva_pull_again *again);
 uint8_t model_driver_outcome(uint8_t outcome);
 void fuzz_state_case(const uint8_t *data, size_t size);
 

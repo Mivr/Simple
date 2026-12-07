@@ -39,7 +39,7 @@ struct json_member {
 };
 
 /* Parser state of parse.c. */
-typedef struct {
+typedef struct json_parser_t {
     const unsigned char *s;
     size_t n;
     size_t i;

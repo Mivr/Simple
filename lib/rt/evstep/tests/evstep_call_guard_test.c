@@ -9,7 +9,7 @@
 
 enum { CALL_SEQ = 100, EARLIER_BYTES = EV_RECORD_EVENT_OVERHEAD + sizeof(probe_go) };
 
-typedef struct {
+typedef struct call_plan {
     uint16_t act;
     uint16_t arg;
     bool check_states;
@@ -19,7 +19,7 @@ typedef struct {
 static kit_walk walk;
 
 static lab_kit *call_open(const call_plan *plan, evstep_call_args *call) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_go order = expect_order(plan->act, plan->arg);
     kit_go(kit, &order, NULL);
     kit->engine.check_states = plan->check_states;

@@ -10,7 +10,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { OP_BYTES = 8, OP_MAX = 64, OPS = 4, TEXT_MAX = 72, PAYLOAD_CAP = 160, PRESET_CHOICES = 6 };
 
-typedef struct {
+typedef struct model_person {
     uint32_t number;
     bool active;
     uint8_t name_len;
@@ -19,13 +19,13 @@ typedef struct {
     char email[PEOPLE_EMAIL_MAX];
 } model_person;
 
-typedef struct {
+typedef struct model {
     model_person person[PEOPLE_CAP];
     uint32_t n_people;
     uint32_t n_rejected;
 } model;
 
-typedef struct {
+typedef struct operation {
     uint32_t person;
     uint16_t name_bytes;
     uint16_t email_bytes;

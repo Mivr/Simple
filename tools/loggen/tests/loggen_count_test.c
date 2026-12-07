@@ -1,7 +1,7 @@
 #include "ctest/ctest.h"
 #include "tools/loggen/tests/fillkit.h"
 
-typedef struct {
+typedef struct count_pin {
     uint32_t shard;
     const char *form;
     uint32_t calls;

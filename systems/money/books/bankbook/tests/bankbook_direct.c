@@ -8,12 +8,12 @@ static bankbook_state direct_state;
 static _Alignas(16) unsigned char direct_scratch[DIRECT_SCRATCH_BYTES];
 static uint64_t direct_seq;
 
-void direct_reset(void) {
+void bankbook_direct_reset(void) {
     memset(&direct_state, 0, sizeof direct_state);
     direct_seq = 1;
 }
 
-bankbook_book *direct_book(void) {
+bankbook_book *bankbook_direct_book(void) {
     return &direct_state.book;
 }
 
@@ -51,7 +51,7 @@ static const ev_handler *direct_handler(uint16_t kind) {
     return NULL;
 }
 
-void direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink) {
+void bankbook_direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink) {
     const ev_handler *handler = direct_handler(request->kind);
     uint32_t fixed = handler == NULL ? 0u : handler->least;
     ev_view_read reads[1] = {{.state = &direct_state.book, .bytes = sizeof direct_state.book}};
@@ -87,7 +87,7 @@ static const ev_fold *direct_folder(uint16_t kind) {
     return NULL;
 }
 
-bool direct_fold(const bench_record *record, int64_t time_us) {
+bool bankbook_direct_fold(const bench_record *record, int64_t time_us) {
     const ev_fold *fold = direct_folder(record->kind);
     ev_head head = {.len = record->length, .kind = record->kind, .seq = direct_seq++, .time_us = time_us};
     if (fold == NULL) return record->kind == BOOKS_ANSWERED_LINES || record->kind == BOOKS_ANSWERED_BATCH;

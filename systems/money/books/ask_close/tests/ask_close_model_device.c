@@ -123,7 +123,7 @@ static void item_said(model_run *run, const char *item, const char *rest) {
     memcpy(text + used, item, strlen(item));
     used += strlen(item);
     memcpy(text + used, rest, strlen(rest) + 1u);
-    model_fail(run, text);
+    ask_close_model_fail(run, text);
 }
 
 static void mark_rules(model_run *run, uint8_t item, uint8_t action) {
@@ -134,24 +134,24 @@ static void mark_rules(model_run *run, uint8_t item, uint8_t action) {
 }
 
 static void subject_rules(model_run *run, uint8_t item, bool waiver_side) {
-    if (model_given(run, CONFIRM_ACCOUNT) && (item != BOOKS_ITEM_STATEMENTS || !waiver_side)) {
-        model_fail(run, "account: only to waive statements.");
+    if (ask_close_model_given(run, CONFIRM_ACCOUNT) && (item != BOOKS_ITEM_STATEMENTS || !waiver_side)) {
+        ask_close_model_fail(run, "account: only to waive statements.");
     }
-    if (model_given(run, CONFIRM_DEVICE) && (item != BOOKS_ITEM_FISCAL || !waiver_side)) {
-        model_fail(run, "device: only to waive fiscal.");
+    if (ask_close_model_given(run, CONFIRM_DEVICE) && (item != BOOKS_ITEM_FISCAL || !waiver_side)) {
+        ask_close_model_fail(run, "device: only to waive fiscal.");
     }
-    if (model_given(run, CONFIRM_KIND) && !model_given(run, CONFIRM_DEVICE)) model_fail(run, "kind: only with device.");
+    if (ask_close_model_given(run, CONFIRM_KIND) && !ask_close_model_given(run, CONFIRM_DEVICE)) ask_close_model_fail(run, "kind: only with device.");
 }
 
 static void confirm_rules(model_run *run) {
     uint8_t item = number_of(run, CONFIRM_ITEM), action = number_of(run, CONFIRM_MARK);
     mark_rules(run, item, action);
     subject_rules(run, item, action != BOOKS_MARK_CONFIRM);
-    if (action == BOOKS_MARK_WAIVE && !model_given(run, CONFIRM_NOTE)) model_fail(run, "note: required to waive.");
-    if (action == BOOKS_MARK_WITHDRAW && model_given(run, CONFIRM_NOTE)) model_fail(run, "note: not with withdraw.");
+    if (action == BOOKS_MARK_WAIVE && !ask_close_model_given(run, CONFIRM_NOTE)) ask_close_model_fail(run, "note: required to waive.");
+    if (action == BOOKS_MARK_WITHDRAW && ask_close_model_given(run, CONFIRM_NOTE)) ask_close_model_fail(run, "note: not with withdraw.");
 }
 
-void model_confirm(model_run *run) {
+void ask_close_model_confirm(model_run *run) {
     books_monthend_confirm request;
     const char *note = model_picked(run, CONFIRM_NOTE)->text;
     memset(&request, 0, sizeof request);
@@ -159,14 +159,14 @@ void model_confirm(model_run *run) {
     confirm_rules(run);
     if (run->failed) return;
     request.call = *run->prefix;
-    request.month_day = model_given(run, CONFIRM_MONTH) ? 20727 : MODEL_LAST_MONTH;
+    request.month_day = ask_close_model_given(run, CONFIRM_MONTH) ? 20727 : MODEL_LAST_MONTH;
     request.item = number_of(run, CONFIRM_ITEM);
     request.action = number_of(run, CONFIRM_MARK);
-    request.subject = model_given(run, CONFIRM_ACCOUNT) ? number_of(run, CONFIRM_ACCOUNT) : number_of(run, CONFIRM_DEVICE);
+    request.subject = ask_close_model_given(run, CONFIRM_ACCOUNT) ? number_of(run, CONFIRM_ACCOUNT) : number_of(run, CONFIRM_DEVICE);
     request.report = number_of(run, CONFIRM_KIND);
     request.note_len = (uint8_t)(note == NULL ? 0u : strlen(note));
     if (note != NULL) memcpy(request.note, note, request.note_len);
-    model_put(run->want, BOOKS_MONTHEND_CONFIRM, &request, sizeof request);
+    ask_close_model_put(run->want, BOOKS_MONTHEND_CONFIRM, &request, sizeof request);
 }
 
 static void copy_text(char *field, uint8_t *length, const char *text) {
@@ -186,11 +186,11 @@ static void device_request(const model_run *run, books_monthend_set_device *requ
     request->pos_register = (uint16_t)model_picked(run, DEVICE_POS)->number;
     request->from_day = (int32_t)model_picked(run, DEVICE_FROM)->number;
     request->to_day = (int32_t)model_picked(run, DEVICE_TO)->number;
-    if (model_given(run, DEVICE_LABEL)) copy_text(request->label, &request->label_len, model_picked(run, DEVICE_LABEL)->text);
-    if (model_given(run, DEVICE_SERIAL)) copy_text(request->serial, &request->serial_len, model_picked(run, DEVICE_SERIAL)->text);
-    if (model_given(run, DEVICE_MEMORY)) copy_text(request->memory, &request->memory_len, model_picked(run, DEVICE_MEMORY)->text);
+    if (ask_close_model_given(run, DEVICE_LABEL)) copy_text(request->label, &request->label_len, model_picked(run, DEVICE_LABEL)->text);
+    if (ask_close_model_given(run, DEVICE_SERIAL)) copy_text(request->serial, &request->serial_len, model_picked(run, DEVICE_SERIAL)->text);
+    if (ask_close_model_given(run, DEVICE_MEMORY)) copy_text(request->memory, &request->memory_len, model_picked(run, DEVICE_MEMORY)->text);
     for (uint8_t slot = 0; slot < DEVICE_SLOTS; slot++) {
-        if (model_given(run, slot)) request->given |= bits[slot];
+        if (ask_close_model_given(run, slot)) request->given |= bits[slot];
     }
 }
 
@@ -199,14 +199,14 @@ static void addition_rules(model_run *run, const books_monthend_set_device *requ
                                            "mirror: required.", "serial: required.", "from_date: required."};
     static const uint8_t slots[] = {DEVICE_LABEL, DEVICE_VENDOR, DEVICE_REGISTER, DEVICE_MIRROR, DEVICE_SERIAL,
                                     DEVICE_FROM};
-    bool has_pos = model_given(run, DEVICE_POS);
+    bool has_pos = ask_close_model_given(run, DEVICE_POS);
     for (uint8_t place = 0; place < 6u; place++) {
-        if (!model_given(run, slots[place])) model_fail(run, required[place]);
+        if (!ask_close_model_given(run, slots[place])) ask_close_model_fail(run, required[place]);
     }
-    if (request->mirror == BOOKS_MIRROR_POS && !has_pos) model_fail(run, "pos_register: required with mirror pos.");
-    if (request->mirror == BOOKS_MIRROR_NONE && has_pos) model_fail(run, "pos_register: not with mirror none.");
+    if (request->mirror == BOOKS_MIRROR_POS && !has_pos) ask_close_model_fail(run, "pos_register: required with mirror pos.");
+    if (request->mirror == BOOKS_MIRROR_NONE && has_pos) ask_close_model_fail(run, "pos_register: not with mirror none.");
     if (request->mirror == BOOKS_MIRROR_POS && request->register_kind == BOOKS_REGISTER_OTHER) {
-        model_fail(run, "mirror: pos only for register door or bar.");
+        ask_close_model_fail(run, "mirror: pos only for register door or bar.");
     }
 }
 
@@ -214,8 +214,8 @@ static bool fixed_changed(const model_run *run, const books_monthend_set_device 
     if (request->vendor != 0u && request->vendor != held->vendor) return true;
     if (request->register_kind != 0u && request->register_kind != held->register_kind) return true;
     if (request->mirror != 0u && request->mirror != held->mirror) return true;
-    if (model_given(run, DEVICE_SERIAL) && strcmp(model_picked(run, DEVICE_SERIAL)->text, held->serial) != 0) return true;
-    return model_given(run, DEVICE_MEMORY) && strcmp(model_picked(run, DEVICE_MEMORY)->text, held->memory) != 0;
+    if (ask_close_model_given(run, DEVICE_SERIAL) && strcmp(model_picked(run, DEVICE_SERIAL)->text, held->serial) != 0) return true;
+    return ask_close_model_given(run, DEVICE_MEMORY) && strcmp(model_picked(run, DEVICE_MEMORY)->text, held->memory) != 0;
 }
 
 static void device_answer(model_run *run, books_answered *answered, const char *tail) {
@@ -229,7 +229,7 @@ static bool change_rules(model_run *run, const books_monthend_set_device *reques
     const model_till *held = &model_tills[request->device - 1u];
     books_answered answered;
     if (request->given == 0u) {
-        model_fail(run, "device: give label, pos_register, from_date or to_date to change.");
+        ask_close_model_fail(run, "device: give label, pos_register, from_date or to_date to change.");
         return true;
     }
     if (fixed_changed(run, request, held)) {
@@ -239,11 +239,11 @@ static bool change_rules(model_run *run, const books_monthend_set_device *reques
         device_answer(run, &answered, NULL);
         return false;
     }
-    if (model_given(run, DEVICE_POS) && held->mirror != BOOKS_MIRROR_POS) model_fail(run, "pos_register: not with mirror none.");
+    if (ask_close_model_given(run, DEVICE_POS) && held->mirror != BOOKS_MIRROR_POS) ask_close_model_fail(run, "pos_register: not with mirror none.");
     return true;
 }
 
-typedef struct {
+typedef struct model_record {
     const char *label;
     const char *serial;
     int32_t from_day;
@@ -256,10 +256,10 @@ static model_record merged(const model_run *run, const books_monthend_set_device
         const model_till *held = &model_tills[request->device - 1u];
         record = (model_record){held->label, held->serial, held->from_day, held->to_day};
     }
-    if (model_given(run, DEVICE_LABEL)) record.label = model_picked(run, DEVICE_LABEL)->text;
-    if (model_given(run, DEVICE_SERIAL)) record.serial = model_picked(run, DEVICE_SERIAL)->text;
-    if (model_given(run, DEVICE_FROM)) record.from_day = request->from_day;
-    if (model_given(run, DEVICE_TO)) record.to_day = request->to_day;
+    if (ask_close_model_given(run, DEVICE_LABEL)) record.label = model_picked(run, DEVICE_LABEL)->text;
+    if (ask_close_model_given(run, DEVICE_SERIAL)) record.serial = model_picked(run, DEVICE_SERIAL)->text;
+    if (ask_close_model_given(run, DEVICE_FROM)) record.from_day = request->from_day;
+    if (ask_close_model_given(run, DEVICE_TO)) record.to_day = request->to_day;
     return record;
 }
 
@@ -295,12 +295,12 @@ static bool clash_free(model_run *run, const books_monthend_set_device *request)
     return false;
 }
 
-void model_device(model_run *run) {
+void ask_close_model_device(model_run *run) {
     books_monthend_set_device request;
     if (!model_formats(run, 0, DEVICE_SLOTS)) return;
     device_request(run, &request);
     if (request.device == 0u) addition_rules(run, &request);
     if (request.device != 0u && !change_rules(run, &request)) return;
     if (run->failed || !clash_free(run, &request)) return;
-    model_put(run->want, BOOKS_MONTHEND_SET_DEVICE, &request, sizeof request);
+    ask_close_model_put(run->want, BOOKS_MONTHEND_SET_DEVICE, &request, sizeof request);
 }

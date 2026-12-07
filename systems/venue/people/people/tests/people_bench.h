@@ -12,7 +12,7 @@
 
 enum { BENCH_TEXT_MAX = 400, BENCH_SYSTEM = 1, BENCH_SLOT = 2 };
 
-typedef struct {
+typedef struct bench_result {
     uint32_t person;
     uint32_t holder;
     uint16_t tool;
@@ -22,14 +22,14 @@ typedef struct {
     uint8_t email_given;
 } bench_result;
 
-typedef struct {
+typedef struct bench_rejection {
     uint32_t person;
     uint32_t holder;
     uint8_t request;
     uint8_t reason;
 } bench_rejection;
 
-typedef struct {
+typedef struct bench_payload {
     uint16_t kind;
     const void *fixed;
     uint32_t fixed_bytes;

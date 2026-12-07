@@ -8,18 +8,18 @@
 
 enum { MODEL_OUTPUTS = 4, MODEL_BYTES = 400, MODEL_NOTE = 160, MODEL_TITLE = 32 };
 
-typedef struct {
+typedef struct model_record {
     uint16_t kind;
     uint32_t length;
     unsigned char bytes[MODEL_BYTES];
 } model_record;
 
-typedef struct {
+typedef struct model_output {
     uint32_t count;
     model_record record[MODEL_OUTPUTS];
 } model_output;
 
-typedef struct {
+typedef struct model_entry {
     uint16_t kind;
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
     char title[MODEL_TITLE];
@@ -34,7 +34,7 @@ typedef struct {
     uint16_t note_bytes;
 } model_entry;
 
-typedef struct {
+typedef struct model_list {
     model_entry entry[NOTIFY_CAP];
     uint32_t count;
     uint32_t open;
@@ -45,22 +45,22 @@ typedef struct {
     uint32_t touched;
 } model_list;
 
-typedef struct {
+typedef struct model_raise_in {
     const notify_raise *raise;
     const char *title;
     uint32_t title_bytes;
 } model_raise_in;
 
-typedef struct {
+typedef struct model_mark_in {
     const notify_mark_done *mark;
     const char *note;
     uint32_t note_bytes;
 } model_mark_in;
 
-void model_clear(model_list *list);
-void model_raise(const model_list *list, const model_raise_in *input, model_output *out);
-void model_mark(const model_list *list, const model_mark_in *input, model_output *out);
-void model_fold(model_list *list, const model_record *record, int64_t time_us);
-bool model_same(const model_list *list, const alerts_list *actual);
+void alerts_model_clear(model_list *list);
+void alerts_model_raise(const model_list *list, const model_raise_in *input, model_output *out);
+void alerts_model_mark(const model_list *list, const model_mark_in *input, model_output *out);
+void alerts_model_fold(model_list *list, const model_record *record, int64_t time_us);
+bool alerts_model_same(const model_list *list, const alerts_list *actual);
 
 #endif

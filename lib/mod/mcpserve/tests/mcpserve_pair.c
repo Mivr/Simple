@@ -6,7 +6,7 @@
 
 enum { PAIR_AREA = 524288, PAIR_JOURNAL = 2097152, PAIR_STEP = 524288, PAIR_ROOM = 65536, PAIR_DIRECTORY = 18448, PAIR_KITS = 2 };
 
-typedef struct {
+typedef struct pair_directory {
     unsigned char bytes[PAIR_DIRECTORY];
 } pair_directory;
 
@@ -87,7 +87,7 @@ static void table_of(uint8_t table) {
 
 enum { DIRECT_RESERVE = 524288, DIRECT_SLOTS = 64 };
 
-typedef struct {
+typedef struct direct_book {
     uint32_t reserves;
     uint32_t commits;
 } direct_book;
@@ -177,7 +177,7 @@ bool pair_open(uint8_t front, uint8_t table) {
 }
 
 static uint32_t pack(const pair_state *state) {
-    bench_http http = bench_call(7, "member@example.test", pair_bodies[state->body % PAIR_BODIES]);
+    bench_http http = mcpserve_bench_call(7, "member@example.test", pair_bodies[state->body % PAIR_BODIES]);
     http.path = pair_paths[state->path % PAIR_PATHS];
     http.verb = pair_verbs[state->verb % PAIR_VERBS];
     return bench_pack(&http, pair_room, sizeof pair_room);

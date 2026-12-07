@@ -10,7 +10,7 @@ static const notify_ask_fn notify_ask_tools[NOTIFY_ASK_TOOLS] = {notify_ask_list
 
 static const char notify_ask_internal_failure[] = "notifications are not available.";
 
-typedef struct {
+typedef struct notify_ask_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

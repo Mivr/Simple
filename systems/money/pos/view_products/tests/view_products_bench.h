@@ -26,7 +26,7 @@ enum {
     VP_DIRECT_BYTES = 70000
 };
 
-typedef struct {
+typedef struct vp_direct_run {
     unsigned char bytes[VP_DIRECT_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -36,7 +36,7 @@ typedef struct {
     bool reserved_flag;
 } vp_direct_run;
 
-typedef struct {
+typedef struct vp_direct_input {
     const pos_answered_products *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
@@ -44,7 +44,7 @@ typedef struct {
     bool with_scratch;
 } vp_direct_input;
 
-typedef struct {
+typedef struct vp_change_spec {
     uint32_t change;
     uint32_t rev;
     uint32_t key;
@@ -56,7 +56,7 @@ typedef struct {
     const char *name;
 } vp_change_spec;
 
-bool vp_open(void);
+bool view_products_vp_open(void);
 bool vp_reset(void);
 evtest_kit *vp_kit(void);
 const items_menu *vp_image(void);

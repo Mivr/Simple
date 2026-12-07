@@ -5,7 +5,7 @@
 
 enum { CASES = 2048, ANSWERS = 11, TOKEN_FORMS = 4, STATUS_LINE_BYTES = 12 };
 
-typedef struct {
+typedef struct pinned_answer {
     uint16_t status;
     const char *bytes;
 } pinned_answer;

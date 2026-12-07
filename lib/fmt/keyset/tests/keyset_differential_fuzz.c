@@ -10,13 +10,13 @@
 
 enum { ARENA_ROOM = sizeof(keyset_store_t) + KEYSET_SCRATCH_BYTES + 64, STARTED_UTC = 1764964800, FILL = 0x5A, MODULUS_SHIFT = 2 };
 
-typedef struct {
+typedef struct keyset_side_t {
     keyset_store_t store;
     keyset_doc_stats_t stats;
     _Alignas(16) uint8_t scratch[KEYSET_SCRATCH_BYTES];
 } keyset_side_t;
 
-typedef struct {
+typedef struct keywire_side_t {
     keywire_store_t store;
     keywire_doc_stats_t stats;
     _Alignas(16) uint8_t scratch[KEYWIRE_SCRATCH_BYTES];

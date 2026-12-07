@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include "systems/money/bank/catalog/bank_limits.h"
 
-typedef struct {
+typedef struct bank_cardpay_sale {
     uint8_t sale_id[BANK_ID_BYTES];
     int64_t ins_utc;
     int32_t night;
@@ -19,11 +19,11 @@ typedef struct {
     uint8_t reserved;
 } bank_cardpay_sale;
 
-typedef struct {
+typedef struct bank_cardpay_mark {
     int64_t up_to_utc;
 } bank_cardpay_mark;
 
-typedef struct {
+typedef struct bank_cardpay_rejected {
     uint8_t sale[BANK_ID_BYTES];
     int32_t night;
     uint16_t command;
@@ -31,7 +31,7 @@ typedef struct {
     uint8_t reserved;
 } bank_cardpay_rejected;
 
-typedef struct {
+typedef struct bank_wallet_balance {
     uint64_t wallet;
     int64_t amount_cents;
     int64_t available_cents;
@@ -42,7 +42,7 @@ typedef struct {
     uint8_t reserved[5];
 } bank_wallet_balance;
 
-typedef struct {
+typedef struct bank_wallet_beneficiary {
     uint8_t account[BANK_ID_BYTES];
     uint8_t prev_account[BANK_ID_BYTES];
     char iban[BANK_IBAN_MAX];
@@ -52,7 +52,7 @@ typedef struct {
     uint8_t reserved[2];
 } bank_wallet_beneficiary;
 
-typedef struct {
+typedef struct bank_wallet_name {
     uint8_t account[BANK_ID_BYTES];
     uint8_t field;
     uint8_t flags;
@@ -61,7 +61,7 @@ typedef struct {
     char text[BANK_NAME_MAX];
 } bank_wallet_name;
 
-typedef struct {
+typedef struct bank_wallet_txn {
     uint8_t txn_id[BANK_ID_BYTES];
     int64_t created_utc;
     int64_t amount_cents;
@@ -73,7 +73,7 @@ typedef struct {
     char text[BANK_TXN_TEXT_MAX];
 } bank_wallet_txn;
 
-typedef struct {
+typedef struct bank_wallet_rejected {
     uint8_t record[BANK_ID_BYTES];
     uint16_t command;
     uint8_t reason;
@@ -81,7 +81,7 @@ typedef struct {
     uint32_t reserved2;
 } bank_wallet_rejected;
 
-typedef struct {
+typedef struct bank_payreq_added {
     uint32_t request;
     uint32_t requested_by;
     int32_t amount_cents;
@@ -93,13 +93,13 @@ typedef struct {
     uint8_t reserved[2];
 } bank_payreq_added;
 
-typedef struct {
+typedef struct bank_payreq_reason_set {
     uint32_t request;
     uint16_t text_bytes;
     uint16_t reserved;
 } bank_payreq_reason_set;
 
-typedef struct {
+typedef struct bank_payreq_payment_marked {
     uint32_t request;
     uint32_t marked_by;
     int32_t paid_day;
@@ -108,12 +108,12 @@ typedef struct {
     uint8_t txn[BANK_ID_BYTES];
 } bank_payreq_payment_marked;
 
-typedef struct {
+typedef struct bank_payreq_cancel_recorded {
     uint32_t request;
     uint32_t cancelled_by;
 } bank_payreq_cancel_recorded;
 
-typedef struct {
+typedef struct bank_payreq_rejected {
     uint32_t request;
     uint16_t command;
     uint8_t reason;

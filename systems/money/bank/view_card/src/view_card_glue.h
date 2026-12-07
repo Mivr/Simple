@@ -12,7 +12,7 @@
 #include "systems/money/bank/bank_lines/bank_lines.h"
 #include "systems/money/bank/view_card/view_card.h"
 
-typedef struct {
+typedef struct view_card_subject {
     const bank_answered_card *answered;
     const money_bank_bank *bank;
     const money_sales_shared_sales *sales;
@@ -23,33 +23,33 @@ typedef struct {
     uint32_t reserved;
 } view_card_subject;
 
-typedef struct {
+typedef struct view_card_plan {
     rows_fill_fn fill;
     uint8_t is_error;
     uint8_t reserved[7];
 } view_card_plan;
 
-typedef struct {
+typedef struct view_card_pair {
     const money_bank_night *viva;
     const money_sales_shared_night *fiscal;
     int64_t viva_cents;
     int64_t fiscal_cents;
 } view_card_pair;
 
-typedef struct {
+typedef struct view_card_walk {
     size_t viva_count;
     size_t fiscal_count;
     size_t viva_at;
     size_t fiscal_at;
 } view_card_walk;
 
-typedef struct {
+typedef struct view_card_totals {
     size_t nights;
     int64_t viva_cents;
     int64_t fiscal_cents;
 } view_card_totals;
 
-typedef struct {
+typedef struct view_card_page {
     uint32_t first;
     uint32_t listed;
     uint32_t suggestions_bytes;

@@ -22,11 +22,11 @@ static bool direct_broken(const bench_book *seen, const call_request *call) {
 }
 
 static bool broken_directly(uint16_t tool, const char *arguments, bool without_state, uint32_t scratch_bytes) {
-    call_request call = bench_call(tool, (uint32_t)strlen(arguments));
+    call_request call = ask_money_bench_call(tool, (uint32_t)strlen(arguments));
     bench_scene scene = {.tail = (const unsigned char *)arguments, .tail_bytes = (uint32_t)strlen(arguments),
                          .scratch_bytes = scratch_bytes};
     book.without_state = without_state;
-    bench_direct(&scene, &call, &book);
+    ask_money_bench_direct(&scene, &call, &book);
     book.without_state = false;
     return direct_broken(&book, &call);
 }
@@ -46,22 +46,22 @@ static void t_no_scratch_or_a_small_one_is_broken(ctest_t *test) {
 
 static void t_a_tail_unlike_its_length_is_broken(ctest_t *test) {
     static const char arguments[] = "{}";
-    call_request call = bench_call(LIST, sizeof arguments);
+    call_request call = ask_money_bench_call(LIST, sizeof arguments);
     bench_scene scene = {.tail = (const unsigned char *)arguments, .tail_bytes = sizeof arguments - 1u,
                          .scratch_bytes = sizeof(ask_money_scratch)};
-    bench_direct(&scene, &call, &book);
+    ask_money_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
 }
 
 static void t_a_tail_longer_than_its_length_is_broken(ctest_t *test) {
     static const char arguments[] = "{\"date\":\"2026-12-04\"}";
-    call_request call = bench_call(GET, sizeof arguments - 2u);
+    call_request call = ask_money_bench_call(GET, sizeof arguments - 2u);
     bench_scene scene = {.tail = (const unsigned char *)arguments, .tail_bytes = sizeof arguments - 1u,
                          .scratch_bytes = sizeof(ask_money_scratch)};
-    bench_direct(&scene, &call, &book);
+    ask_money_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
     call.args_bytes = 0;
-    bench_direct(&scene, &call, &book);
+    ask_money_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
 }
 
@@ -83,10 +83,10 @@ static void t_a_tool_past_the_cash_tools_is_broken(ctest_t *test) {
 static void t_the_cash_tools_are_left_to_their_own_ask(ctest_t *test) {
     CHECK(test, bench_example());
     for (uint16_t tool = MONEY_TOOLS_OF_MONEY; tool < MONEY_TOOLS; tool++) {
-        CHECK_EQ_I64(test, bench_ask(tool, "{}"), EVTEST_OK);
-        CHECK_EQ_U64(test, bench_outputs(), 0);
-        CHECK_EQ_I64(test, bench_ask(tool, "["), EVTEST_OK);
-        CHECK_EQ_U64(test, bench_outputs(), 0);
+        CHECK_EQ_I64(test, ask_money_bench_ask(tool, "{}"), EVTEST_OK);
+        CHECK_EQ_U64(test, ask_money_bench_outputs(), 0);
+        CHECK_EQ_I64(test, ask_money_bench_ask(tool, "["), EVTEST_OK);
+        CHECK_EQ_U64(test, ask_money_bench_outputs(), 0);
     }
 }
 
@@ -94,15 +94,15 @@ static bool dropped_directly(const call_request *call) {
     bench_scene scene = {.tail = (const unsigned char *)"{}", .tail_bytes = 2,
                          .scratch_bytes = sizeof(ask_money_scratch)};
     book.without_state = false;
-    bench_direct(&scene, call, &book);
+    ask_money_bench_direct(&scene, call, &book);
     return book.reserves == 0u;
 }
 
 static void t_a_ticket_outside_its_ranges_is_dropped(ctest_t *test) {
-    call_request call = bench_call(LIST, 2);
+    call_request call = ask_money_bench_call(LIST, 2);
     call.ticket.tool = CALL_TOOL_MAX + 1u;
     CHECK(test, dropped_directly(&call));
-    call = bench_call(LIST, 2);
+    call = ask_money_bench_call(LIST, 2);
     call.ticket.caller = 0;
     CHECK(test, dropped_directly(&call));
     call.ticket.caller = CALL_CALLER_LOGGED + 1u;
@@ -114,32 +114,32 @@ static void t_a_ticket_outside_its_ranges_is_dropped(ctest_t *test) {
 }
 
 static void t_an_address_outside_its_ranges_is_dropped(ctest_t *test) {
-    call_request call = bench_call(LIST, 2);
+    call_request call = ask_money_bench_call(LIST, 2);
     call.address.system = 0;
     CHECK(test, dropped_directly(&call));
     call.address.system = CALL_SYSTEM_MAX + 1u;
     CHECK(test, dropped_directly(&call));
-    call = bench_call(LIST, 2);
+    call = ask_money_bench_call(LIST, 2);
     call.address.slot = CALL_SLOT_MAX + 1u;
     CHECK(test, dropped_directly(&call));
     call.address.slot = 0;
     CHECK(test, dropped_directly(&call));
-    call = bench_call(LIST, CALL_ARGS_MAX + 1u);
+    call = ask_money_bench_call(LIST, CALL_ARGS_MAX + 1u);
     CHECK(test, dropped_directly(&call));
     call.args_bytes = CALL_ARGS_MAX;
     CHECK(test, !dropped_directly(&call));
 }
 
 static void t_a_stored_call_is_answered_with_its_prefix(ctest_t *test) {
-    call_request call = bench_call(GET, 2);
+    call_request call = ask_money_bench_call(GET, 2);
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
     call.ticket.caller = CALL_CALLER_READER;
     call.address.system = CALL_SYSTEM_MAX;
     call.address.slot = CALL_SLOT_MAX;
     CHECK(test, bench_example());
-    CHECK_EQ_I64(test, bench_send(&call, "{}", 2, true), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_I64(test, ask_money_bench_send(&call, "{}", 2, true), EVTEST_OK);
+    CHECK_EQ_U64(test, ask_money_bench_outputs(), 1);
     CHECK(test, bench_output_payload(0, &payload, &bytes));
     CHECK(test, payload != NULL && bytes == MONEY_ANSWERED_MONEY_BYTES + 29u);
     CHECK(test, memcmp(payload, &call, sizeof call) == 0);
@@ -154,12 +154,12 @@ static void t_every_tool_answers_with_one_record(ctest_t *test) {
                                                          MONEY_FORECAST_PUT};
     CHECK(test, bench_example());
     for (uint16_t tool = 0; tool < MONEY_TOOLS_OF_MONEY; tool++) {
-        CHECK_EQ_I64(test, bench_ask(tool, arguments[tool]), EVTEST_OK);
-        CHECK_EQ_U64(test, bench_outputs(), 1);
-        CHECK_EQ_U64(test, bench_output_kind(0), kinds[tool]);
-        CHECK_EQ_I64(test, bench_ask(tool, "{\"x\":1}"), EVTEST_OK);
-        CHECK_EQ_U64(test, bench_outputs(), 1);
-        CHECK_EQ_U64(test, bench_output_kind(0), MONEY_ANSWERED_MONEY);
+        CHECK_EQ_I64(test, ask_money_bench_ask(tool, arguments[tool]), EVTEST_OK);
+        CHECK_EQ_U64(test, ask_money_bench_outputs(), 1);
+        CHECK_EQ_U64(test, ask_money_bench_output_kind(0), kinds[tool]);
+        CHECK_EQ_I64(test, ask_money_bench_ask(tool, "{\"x\":1}"), EVTEST_OK);
+        CHECK_EQ_U64(test, ask_money_bench_outputs(), 1);
+        CHECK_EQ_U64(test, ask_money_bench_output_kind(0), MONEY_ANSWERED_MONEY);
     }
 }
 

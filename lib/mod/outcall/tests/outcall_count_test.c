@@ -8,7 +8,7 @@
 static const int64_t second = 1000000;
 static const int64_t hour = 3600000000;
 
-typedef struct {
+typedef struct count_seen {
     uint32_t lost_tick;
     uint32_t go_tick;
 } count_seen;

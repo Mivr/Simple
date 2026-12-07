@@ -8,14 +8,14 @@
 #include "systems/venue/foreign/venue_foreign.h"
 #include "systems/venue/shared/venue_money/venue_money.h"
 
-typedef struct {
+typedef struct venue_money_bench_given_figures {
     int32_t night;
     uint8_t source;
     uint8_t final;
     uint16_t seed;
 } venue_money_bench_given_figures;
 
-typedef struct {
+typedef struct venue_money_bench_given_device {
     uint8_t device;
     uint8_t register_kind;
     uint8_t mirror;

@@ -2,7 +2,7 @@
 
 #include "tools/dump/new/dump_new.h"
 
-typedef struct {
+typedef struct walker {
     const evreplay *replay;
     const ev_application *application;
     dump_new_visit_fn visit;

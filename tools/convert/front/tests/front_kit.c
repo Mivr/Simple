@@ -24,13 +24,13 @@ enum {
     RNG_SEED = 17
 };
 
-typedef struct {
+typedef struct read_state {
     int count;
     bool overflow;
 } read_state;
 
-front_convert kit_front;
-kit_record kit_records[KIT_RECORDS];
+front_convert convert_front_kit_front;
+kit_record convert_front_kit_records[KIT_RECORDS];
 
 static convert kit_frame;
 static evreplay kit_replay;
@@ -55,7 +55,7 @@ static uint16_t chosen_system = CLUB_FRONT;
 static const char OLD_NAME[] = "old.log";
 static const char OUT_NAME[] = "events";
 
-void kit_use(const kit_choice *choice) {
+void convert_front_kit_use(const kit_choice *choice) {
     chosen_application = choice->application;
     chosen_group = choice->group_bytes;
     chosen_window = choice->window_bytes;
@@ -94,23 +94,23 @@ static void log_start(void) {
     log_next_seq = 1;
 }
 
-const unsigned char *kit_log_bytes(uint64_t *size) {
+const unsigned char *convert_front_kit_log_bytes(uint64_t *size) {
     *size = log_size;
     return log_image;
 }
 
-bool kit_reset(void) {
+bool convert_front_kit_reset(void) {
     bool ready = simfs_init(&old_fs, old_storage, sizeof old_storage, OLD_FILES, OLD_DATA_BYTES);
     ready = simfs_init(&new_fs, new_storage, sizeof new_storage, NEW_FILES, NEW_DATA_BYTES) && ready;
     simrng_seed(&rng, RNG_SEED);
-    front_convert_reset(&kit_front, chosen_system);
-    mappings[0] = front_convert_mapping(&kit_front);
-    memset(kit_records, 0, sizeof kit_records);
+    front_convert_reset(&convert_front_kit_front, chosen_system);
+    mappings[0] = front_convert_mapping(&convert_front_kit_front);
+    memset(convert_front_kit_records, 0, sizeof convert_front_kit_records);
     log_start();
     return ready;
 }
 
-void kit_log_raw(const kit_old *old) {
+void convert_front_kit_log_raw(const kit_old *old) {
     unsigned char *record = log_image + log_size;
     if (log_size + RECORD_BYTES > sizeof log_image || old->bytes > CONVERT_OLD_PAYLOAD_BYTES) return;
     memset(record, 0, RECORD_BYTES);
@@ -126,12 +126,12 @@ void kit_log_raw(const kit_old *old) {
     log_next_seq++;
 }
 
-void kit_log(uint16_t type, uint32_t corr, const void *payload, uint32_t bytes) {
+void convert_front_kit_log(uint16_t type, uint32_t corr, const void *payload, uint32_t bytes) {
     kit_old old = {type, KIT_VERSION, corr, payload, bytes};
-    kit_log_raw(&old);
+    convert_front_kit_log_raw(&old);
 }
 
-uint32_t kit_log_called(uint32_t person, int64_t now) {
+uint32_t convert_front_kit_log_called(uint32_t person, int64_t now) {
     unsigned char payload[16];
     uint32_t corr = (uint32_t)log_next_seq;
     memset(payload, 0, sizeof payload);
@@ -139,7 +139,7 @@ uint32_t kit_log_called(uint32_t person, int64_t now) {
     store(payload + 4, 2, 2);
     store(payload + 6, 1, 2);
     store(payload + 8, (uint64_t)now, 8);
-    kit_log(CONVERT_OLD_CALLED, corr, payload, sizeof payload);
+    convert_front_kit_log(CONVERT_OLD_CALLED, corr, payload, sizeof payload);
     return corr;
 }
 
@@ -174,7 +174,7 @@ static convert_config config_of(void) {
     return config;
 }
 
-convert_rc kit_convert(convert_report *report) {
+convert_rc convert_front_kit_convert(convert_report *report) {
     convert_config config = config_of();
     ports_kfs_t files = simfs_port(&old_fs);
     if (files.ops->replace(files.ctx, name_of(OLD_NAME), log_image, (size_t)log_size, 0600) != PORTS_KFS_OK) {
@@ -202,12 +202,12 @@ static bool visit_copy(void *context, const rawfile_record *record) {
         state->overflow = true;
         return true;
     }
-    copy_record(&kit_records[state->count], record);
+    copy_record(&convert_front_kit_records[state->count], record);
     state->count++;
     return true;
 }
 
-int kit_read(void) {
+int convert_front_kit_read(void) {
     rawfile_open_args args;
     rawfile_opened opened;
     rawfile file;
@@ -227,21 +227,21 @@ int kit_read(void) {
     return state.count;
 }
 
-int kit_find(rawfile_type type, uint16_t system, uint16_t kind, int from) {
+int convert_front_kit_find(rawfile_type type, uint16_t system, uint16_t kind, int from) {
     for (int index = from < 0 ? 0 : from; index < KIT_RECORDS; index++) {
-        const kit_record *record = &kit_records[index];
+        const kit_record *record = &convert_front_kit_records[index];
         if (record->type == type && record->system == system + 1u && record->head.kind == kind) return index;
     }
     return -1;
 }
 
-int kit_count(rawfile_type type, uint16_t system, uint16_t kind) {
+int convert_front_kit_count(rawfile_type type, uint16_t system, uint16_t kind) {
     int count = 0;
-    for (int index = kit_find(type, system, kind, 0); index >= 0; index = kit_find(type, system, kind, index + 1)) count++;
+    for (int index = convert_front_kit_find(type, system, kind, 0); index >= 0; index = convert_front_kit_find(type, system, kind, index + 1)) count++;
     return count;
 }
 
-const void *kit_state(uint16_t system, const char *selector) {
+const void *convert_front_kit_state(uint16_t system, const char *selector) {
     evreplay_config config;
     evreplay_report report;
     rawfile_guard fresh = {false};
@@ -263,7 +263,7 @@ const void *kit_state(uint16_t system, const char *selector) {
     return evreplay_state(&kit_replay, system, evreplay_selector(&kit_replay, system, selector), &bytes);
 }
 
-void kit_identity(uint8_t *identity, uint8_t seed) {
+void convert_front_kit_identity(uint8_t *identity, uint8_t seed) {
     memset(identity, 0, 16);
     for (uint8_t index = 0; index < 16; index++) identity[index] = (uint8_t)(seed + index * 7u);
 }

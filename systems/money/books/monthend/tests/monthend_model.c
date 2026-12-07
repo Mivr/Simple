@@ -7,7 +7,7 @@ enum {
     STATE_CLOSED = 2, ACTION_WITHDRAW = 3, PACKAGE_SENT = 9, DONE = 2, UNCHANGED = 3, REFUSED = 4
 };
 
-typedef struct {
+typedef struct model_asked {
     uint16_t request;
     uint16_t kind;
     int32_t month_day;
@@ -137,8 +137,8 @@ static void model_confirm(const monthend_months *state, const books_monthend_con
                          event->note, model_shown(event->note_len, sizeof event->note), &event->call};
     books_answered answered;
     uint8_t decision = BAD_FIELD;
-    bool shaped = model_zero(event->reserved, sizeof event->reserved) && event->note_len <= sizeof event->note &&
-                  model_length(event->note, sizeof event->note) == event->note_len;
+    bool shaped = monthend_model_zero(event->reserved, sizeof event->reserved) && event->note_len <= sizeof event->note &&
+                  monthend_model_length(event->note, sizeof event->note) == event->note_len;
     memset(&answered, 0, sizeof answered);
     if (shaped) decision = model_mark_decision(state, &mark, seconds);
     answered.checklist_item = model_capped(event->item, 9u);
@@ -163,7 +163,7 @@ static void model_class(const monthend_months *state, const books_monthend_set_s
     entry.person = event->call.ticket.person;
     memset(&answered, 0, sizeof answered);
     answered.supplier_class = model_capped(event->supplier_class, 9u);
-    if (event->reserved == 0u && model_length(event->eik, sizeof event->eik) == event->eik_len) {
+    if (event->reserved == 0u && monthend_model_length(event->eik, sizeof event->eik) == event->eik_len) {
         decision = model_class_decision(state, &entry);
     }
     if (decision == MODEL_VALID) model_add(output, BOOKS_MONTHEND_CLASS_SET, &entry, sizeof entry);
@@ -190,8 +190,8 @@ static void model_reopen(const monthend_months *state, const books_monthend_reop
     reopen.month_day = event->month_day;
     reopen.person = event->call.ticket.person;
     memcpy(reopen.note, event->reason, sizeof reopen.note);
-    if (model_zero(event->reserved, sizeof event->reserved) &&
-        model_length(event->reason, sizeof event->reason) == event->reason_len) {
+    if (monthend_model_zero(event->reserved, sizeof event->reserved) &&
+        monthend_model_length(event->reason, sizeof event->reason) == event->reason_len) {
         decision = model_reopen_decision(state, &reopen, seconds);
     }
     memset(&answered, 0, sizeof answered);

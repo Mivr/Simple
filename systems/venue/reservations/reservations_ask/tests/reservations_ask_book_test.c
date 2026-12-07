@@ -24,7 +24,7 @@ static reservations_book booking_of(unsigned event, const char *table, uint8_t p
 static bool booked(const char *arguments, const reservations_book *request, const char *tail) {
     ask_bench_request expected = {.kind = RESERVATIONS_BOOK, .fixed = request, .fixed_bytes = sizeof *request,
                                   .tail = tail};
-    return ask_bench_request_is(RESERVATIONS_TOOL_BOOK, arguments, &expected);
+    return reserve_ask_bench_request_is(RESERVATIONS_TOOL_BOOK, arguments, &expected);
 }
 
 static bool refused_late(const char *arguments, unsigned event, uint8_t reason) {
@@ -49,7 +49,7 @@ static void t_a_booking_gets_its_id_at_once_and_waits(ctest_t *test) {
 static void t_a_night_with_one_event_can_be_booked_by_date(ctest_t *test) {
     reservations_book request = booking_of(ASK_BENCH_QUIET, "booth-1", 3, 1395);
     request.name_bytes = 13;
-    CHECK(test, ask_bench_open());
+    CHECK(test, reserve_ask_bench_open());
     ask_bench_event(ASK_BENCH_WINTER, ASK_BENCH_OPENING, ASK_BENCH_OPENING + 6 * ASK_BENCH_HOUR);
     ask_bench_event(ASK_BENCH_QUIET, ASK_BENCH_OPENING + 7 * ASK_BENCH_DAY, ASK_BENCH_OPENING + 8 * ASK_BENCH_DAY);
     CHECK_EQ_I64(test, ask_bench_publish_calendar(), EVTEST_OK);
@@ -60,18 +60,18 @@ static void t_a_night_with_one_event_can_be_booked_by_date(ctest_t *test) {
 
 static void t_a_night_with_two_events_or_none_names_the_date(ctest_t *test) {
     CHECK(test, ask_bench_seeded());
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_BOOK,
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK,
                                   "{\"date\":\"2026-12-05\",\"table\":\"booth-4\",\"party_size\":3,\"arrival\":\"23:15\","
                                   "\"guest_name\":\"Cleo Invented\"}",
                                   "date: 2026-12-05 has 2 events; give event_id\n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_BOOK,
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK,
                                   "{\"date\":\"2026-12-20\",\"table\":\"booth-4\",\"party_size\":3,\"arrival\":\"23:15\","
                                   "\"guest_name\":\"Cleo Invented\"}",
                                   "date: no event on 2026-12-20\n"));
 }
 
 static void t_a_draft_on_the_night_is_not_counted(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, reserve_ask_bench_open());
     ask_bench_event(ASK_BENCH_WINTER, ASK_BENCH_OPENING, ASK_BENCH_OPENING + 6 * ASK_BENCH_HOUR);
     ask_bench_draft(ASK_BENCH_DRAFT);
     CHECK_EQ_I64(test, ask_bench_publish_calendar(), EVTEST_OK);
@@ -81,12 +81,12 @@ static void t_a_draft_on_the_night_is_not_counted(ctest_t *test) {
 }
 
 static void t_a_ninth_event_of_a_night_is_not_seen(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, reserve_ask_bench_open());
     for (unsigned index = 0; index < 9; index++) {
         ask_bench_event(0x80u + index, ASK_BENCH_OPENING + (int64_t)index * 60, ASK_BENCH_OPENING + 7200);
     }
     CHECK_EQ_I64(test, ask_bench_publish_calendar(), EVTEST_OK);
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_BOOK,
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK,
                                   "{\"date\":\"2026-12-05\",\"table\":\"b\",\"party_size\":3,\"arrival\":\"23:15\","
                                   "\"guest_name\":\"C\"}",
                                   "date: 2026-12-05 has 8 events; give event_id\n"));
@@ -130,13 +130,13 @@ static void t_party_and_arrival_past_their_ends_are_refused(ctest_t *test) {
                              RESERVATIONS_REJECT_BAD_PARTY));
     CHECK(test, refused_late(party_call(json, "3", "24:00"), ASK_BENCH_WINTER, RESERVATIONS_REJECT_BAD_ARRIVAL));
     CHECK(test, refused_late(party_call(json, "3", "99:59"), ASK_BENCH_WINTER, RESERVATIONS_REJECT_BAD_ARRIVAL));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_BOOK, party_call(json, "9223372036854775808", "00:00"),
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK, party_call(json, "9223372036854775808", "00:00"),
                                   "party_size: an integer from 2 to 6\n"));
 }
 
 static void t_late_rules_run_after_every_other_field(ctest_t *test) {
     CHECK(test, ask_bench_standard());
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_BOOK,
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK,
                                   "{\"event_id\":\"6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\",\"table\":\"b\",\"party_size\":9,"
                                   "\"arrival\":\"25:00\",\"guest_name\":\"C\",\"language\":\"EN\"}",
                                   "language: two lowercase letters such as en\n"));
@@ -144,14 +144,14 @@ static void t_late_rules_run_after_every_other_field(ctest_t *test) {
 
 static void t_event_lookup_runs_before_other_fields(ctest_t *test) {
     CHECK(test, ask_bench_standard());
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_BOOK,
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK,
                                   "{\"event_id\":\"6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e70\",\"table\":\"\",\"party_size\":\"x\"}",
                                   "event_id: no event with this id\n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_BOOK, "{\"date\":\"2026-12-20\",\"table\":7}",
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK, "{\"date\":\"2026-12-20\",\"table\":7}",
                                   "date: no event on 2026-12-20\n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_BOOK, "{\"date\":\"2026-12-05\"}",
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK, "{\"date\":\"2026-12-05\"}",
                                   "date: 2026-12-05 has 2 events; give event_id\n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_BOOK,
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK,
                                   "{\"event_id\":\"6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\",\"table\":\"\"}",
                                   "table: 1 to 16 bytes\n"));
 }
@@ -195,13 +195,13 @@ static void t_empty_phone_email_and_notes_are_not_sent(ctest_t *test) {
 
 static void t_a_text_of_one_to_max_bytes_names_its_field_and_limit(ctest_t *test) {
     CHECK(test, ask_bench_seeded());
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_BOOK, "{\"event_id\":\"6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\"}",
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK, "{\"event_id\":\"6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\"}",
                                   "table: 1 to 16 bytes\n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_BOOK,
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK,
                                   "{\"event_id\":\"6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\",\"table\":\"b\",\"party_size\":3,"
                                   "\"arrival\":\"23:15\",\"guest_name\":\"\"}",
                                   "guest_name: 1 to 128 bytes\n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_CANCEL,
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_CANCEL,
                                   "{\"reservation_id\":\"2b7e1516-28ae-4d2a-9f15-88094f3c4a01\",\"reason\":null}",
                                   "reason: 1 to 128 bytes\n"));
 }

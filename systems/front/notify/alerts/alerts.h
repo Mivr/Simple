@@ -19,7 +19,7 @@ enum {
     ALERTS_STATE_DONE = 2
 };
 
-typedef struct {
+typedef struct alerts_record {
     int64_t raised_utc;
     int64_t done_utc;
     int64_t amount_cents;
@@ -35,7 +35,7 @@ typedef struct {
     uint8_t reserved[6];
 } alerts_record;
 
-typedef struct {
+typedef struct alerts_list {
     alerts_record records[NOTIFY_CAP];
     uint16_t index[ALERTS_INDEX_SLOTS];
     char pool[ALERTS_NOTE_POOL];
@@ -47,18 +47,18 @@ typedef struct {
     uint32_t note_used;
 } alerts_list;
 
-typedef struct {
+typedef struct alerts_state {
     alerts_list list;
 } alerts_state;
 
-typedef struct {
+typedef struct alerts_filter {
     int32_t from_day;
     int32_t to_day;
     uint8_t show;
     uint8_t reserved[3];
 } alerts_filter;
 
-typedef struct {
+typedef struct alerts_page {
     uint32_t *ids;
     size_t cap;
     size_t skip;

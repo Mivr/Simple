@@ -7,7 +7,7 @@
 
 typedef enum { SOURCE_NONE = 0, SOURCE_INBOX, SOURCE_LINK } host_source;
 
-typedef struct {
+typedef struct host_copy {
     unsigned char bytes[KIT_PAYLOAD_MAX];
     rawfile_origin origin;
 } host_copy;

@@ -161,7 +161,7 @@ static void model_fold_class(monthend_months *state, const books_monthend_class_
     }
 }
 
-void model_fold(monthend_months *state, const model_input *input) {
+void monthend_model_fold(monthend_months *state, const model_input *input) {
     int64_t seconds = model_seconds(input->time_us);
     if (input->kind == BOOKS_MONTHEND_MARKED) model_fold_marked(state, input->payload, seconds);
     if (input->kind == BOOKS_MONTHEND_CLOSED) model_fold_closed(state, input->payload, seconds);

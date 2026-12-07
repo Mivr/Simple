@@ -16,7 +16,7 @@ static const char plain_file[] = "VENDOR_KEY=fake-vendor-key-01\n"
 static const char token[] = "fake-token-value-0001";
 
 static bool loaded_and_taken(const char *file) {
-    return kit_load(file) == SECRETS_OK && kit_take("access_token", "login.example", token) == SECRETS_OK;
+    return kit_load(file) == SECRETS_OK && secrets_kit_take("access_token", "login.example", token) == SECRETS_OK;
 }
 
 static void t_a_taken_value_reaches_a_host_the_file_names(ctest_t *test) {
@@ -67,7 +67,7 @@ static void t_the_passage_is_one_way_from_the_taking_host(ctest_t *test) {
     static const char *const at_login[] = {"fake-vendor-key-01", NULL};
     static const char *const at_api[] = {"fake-api-token-0002", NULL};
     CHECK_EQ_I64(test, kit_load(passage_file), SECRETS_OK);
-    CHECK_EQ_I64(test, kit_take("access_token", "api.example", "fake-api-token-0002"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "api.example", "fake-api-token-0002"), SECRETS_OK);
     CHECK(test, kit_empty(kit_taken_for("access_token", "login.example")));
     CHECK(test, kit_is(kit_taken_for("access_token", "api.example"), "fake-api-token-0002"));
     CHECK(test, kit_walk_is("login.example", at_login));
@@ -100,7 +100,7 @@ static void t_a_configured_secret_gains_no_host_by_a_passage(ctest_t *test) {
     CHECK(test, configured_stays_bound());
     CHECK(test, configured_never_taken());
     CHECK(test, passage_names_are_no_secrets());
-    CHECK_EQ_I64(test, kit_take("VENDOR_KEY", "login.example", "fake-taken-under-a-file-name"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("VENDOR_KEY", "login.example", "fake-taken-under-a-file-name"), SECRETS_OK);
     CHECK(test, kit_is(kit_taken_for("VENDOR_KEY", "api.example"), "fake-taken-under-a-file-name"));
     CHECK(test, configured_stays_bound());
 }
@@ -108,7 +108,7 @@ static void t_a_configured_secret_gains_no_host_by_a_passage(ctest_t *test) {
 static bool passed(void) { return kit_is(kit_taken_for("access_token", "api.example"), token); }
 
 static bool nothing_passed(void) {
-    return kit_empty(kit_taken_for("access_token", "api.example")) && kit_empty(kit_walk("api.example", 0));
+    return kit_empty(kit_taken_for("access_token", "api.example")) && kit_empty(secrets_kit_walk("api.example", 0));
 }
 
 static bool a_reload_drops_them(void) {
@@ -158,8 +158,8 @@ static void t_the_echo_search_covers_a_value_filled_at_the_second_host(ctest_t *
     CHECK(test, kit_walk_is("api.example", at_api));
     CHECK(test, kit_walk_is("API.EXAMPLE", at_api));
     CHECK(test, kit_walk_is("other.example", nowhere));
-    CHECK(test, kit_walk("api.example", 0).ptr == kit_taken_for("access_token", "api.example").ptr);
-    CHECK(test, kit_empty(kit_walk("api.example", UINT16_MAX)));
+    CHECK(test, secrets_kit_walk("api.example", 0).ptr == kit_taken_for("access_token", "api.example").ptr);
+    CHECK(test, kit_empty(secrets_kit_walk("api.example", UINT16_MAX)));
     CHECK(test, loaded_and_taken(plain_file));
     CHECK(test, kit_walk_is("api.example", nowhere));
 }
@@ -168,22 +168,22 @@ static void t_the_value_taken_at_the_asked_host_comes_first(ctest_t *test) {
     static const char *const at_api[] = {"fake-own-token-0003", NULL};
     static const char *const both[] = {"fake-own-token-0003", "fake-other-name-0004", NULL};
     CHECK(test, loaded_and_taken(passage_file));
-    CHECK_EQ_I64(test, kit_take("access_token", "api.example", "fake-own-token-0003"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "api.example", "fake-own-token-0003"), SECRETS_OK);
     CHECK(test, kit_is(kit_taken_for("access_token", "api.example"), "fake-own-token-0003"));
     CHECK(test, kit_is(kit_taken_for("access_token", "login.example"), token));
     CHECK(test, kit_walk_is("api.example", at_api));
-    CHECK_EQ_I64(test, kit_take("session", "login.example", "fake-other-name-0004"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("session", "login.example", "fake-other-name-0004"), SECRETS_OK);
     CHECK(test, kit_walk_is("api.example", both));
 }
 
 static void t_passages_do_not_chain(ctest_t *test) {
     CHECK_EQ_I64(test, kit_load("A_TAKEN_HOSTS=one.example,two.example\nB_TAKEN_HOSTS=two.example,three.example\n"),
                  SECRETS_OK);
-    CHECK_EQ_I64(test, kit_take("access_token", "one.example", "fake-chain-value-1"), SECRETS_OK);
+    CHECK_EQ_I64(test, secrets_kit_take("access_token", "one.example", "fake-chain-value-1"), SECRETS_OK);
     CHECK(test, kit_is(kit_taken_for("access_token", "two.example"), "fake-chain-value-1"));
     CHECK(test, kit_empty(kit_taken_for("access_token", "three.example")));
-    CHECK(test, kit_empty(kit_walk("three.example", 0)));
-    CHECK_EQ_I64(test, kit_take("session", "two.example", "fake-chain-value-2"), SECRETS_OK);
+    CHECK(test, kit_empty(secrets_kit_walk("three.example", 0)));
+    CHECK_EQ_I64(test, secrets_kit_take("session", "two.example", "fake-chain-value-2"), SECRETS_OK);
     CHECK(test, kit_is(kit_taken_for("session", "three.example"), "fake-chain-value-2"));
     CHECK(test, kit_empty(kit_taken_for("session", "one.example")));
 }

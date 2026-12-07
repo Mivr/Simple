@@ -280,7 +280,7 @@ static const model_pick *pick_for(const model_slot *slot, uint8_t selector) {
     return mood < 5u ? NULL : &slot->picks[which];
 }
 
-void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
+void invoices_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     memset(call, 0, sizeof *call);
     call->tool = (uint16_t)(tool % MODEL_TOOLS);
     call->bound = true;
@@ -291,7 +291,7 @@ void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL
     call->unknown_first = (selectors[MODEL_SELECTORS - 2u] & 1u) != 0u;
 }
 
-typedef struct {
+typedef struct json_out {
     char *json;
     size_t used;
     size_t capacity;
@@ -312,7 +312,7 @@ static void put_member(json_out *out, const model_slot *slot, const model_pick *
     put_text(out, pick->json);
 }
 
-uint32_t model_json(const model_call *call, char *json, size_t capacity) {
+uint32_t invoices_ask_model_json(const model_call *call, char *json, size_t capacity) {
     static const model_slot unknown = {"zz_extra", NULL, NULL, 0, MODEL_ROLE_PLAIN, {0}};
     static const model_pick one = {"1", NULL, 1, MODEL_GOOD, {0}};
     json_out out = {.json = json, .used = 0, .capacity = capacity};

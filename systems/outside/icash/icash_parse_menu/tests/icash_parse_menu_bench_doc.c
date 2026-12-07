@@ -16,13 +16,13 @@ static const char *const bulmar_keys[4] = {
     "SaleItemGroupBulmarDebitSubSmetka",
 };
 
-void bench_doc_begin(void) {
+void menu_bench_doc_begin(void) {
     doc_length = 0;
     doc[0] = 0;
     first = true;
 }
 
-void bench_doc_put(const char *text) {
+void menu_bench_doc_put(const char *text) {
     size_t length = strlen(text);
     if (length > sizeof doc - 1u - doc_length) length = sizeof doc - 1u - doc_length;
     memcpy(doc + doc_length, text, length);
@@ -30,33 +30,33 @@ void bench_doc_put(const char *text) {
     doc[doc_length] = 0;
 }
 
-const char *bench_doc(void) {
+const char *menu_bench_doc(void) {
     return doc;
 }
 
 static void field(const char *key, const char *value) {
     if (key == NULL || value == NULL) return;
-    bench_doc_put(first ? "'" : ",'");
+    menu_bench_doc_put(first ? "'" : ",'");
     first = false;
-    bench_doc_put(key);
-    bench_doc_put("':");
-    bench_doc_put(value);
+    menu_bench_doc_put(key);
+    menu_bench_doc_put("':");
+    menu_bench_doc_put(value);
 }
 
 static void list_begin(const char *total) {
-    bench_doc_begin();
-    bench_doc_put("{'status':1,'data':{");
+    menu_bench_doc_begin();
+    menu_bench_doc_put("{'status':1,'data':{");
     if (total != NULL) {
-        bench_doc_put("'TotalRecords':");
-        bench_doc_put(total);
-        bench_doc_put(",");
+        menu_bench_doc_put("'TotalRecords':");
+        menu_bench_doc_put(total);
+        menu_bench_doc_put(",");
     }
-    bench_doc_put("'Data':[");
+    menu_bench_doc_put("'Data':[");
     first = true;
 }
 
 static void separate(void) {
-    if (!first) bench_doc_put(",");
+    if (!first) menu_bench_doc_put(",");
 }
 
 bench_item bench_item_row(const char *pos_id) {
@@ -70,7 +70,7 @@ void bench_items_begin(const char *total) {
 
 void bench_items_add(const bench_item *row) {
     separate();
-    bench_doc_put("{");
+    menu_bench_doc_put("{");
     first = true;
     field("SaleItemID", row->pos_id);
     field("SaleItemStatus", row->status);
@@ -82,13 +82,13 @@ void bench_items_add(const bench_item *row) {
     field("SaleItemGroupID", row->groups);
     field("SaleItemGroupName", row->names);
     field("SaleItemName", row->name);
-    bench_doc_put("}");
+    menu_bench_doc_put("}");
     first = false;
 }
 
 bench_parsed bench_items_finish(const icash_arg *arg) {
-    bench_doc_put("]}}");
-    return bench_parse(ICASH_OP_ITEMS, arg, doc);
+    menu_bench_doc_put("]}}");
+    return menu_bench_parse(ICASH_OP_ITEMS, arg, doc);
 }
 
 bench_group bench_group_row(const char *group_id, const char *name, const char *order) {
@@ -102,7 +102,7 @@ void bench_groups_begin(const char *total) {
 
 void bench_groups_add(const bench_group *row) {
     separate();
-    bench_doc_put("{");
+    menu_bench_doc_put("{");
     first = true;
     field("SaleItemGroupID", row->group_id);
     field("SaleItemGroupName", row->name);
@@ -115,19 +115,19 @@ void bench_groups_add(const bench_group *row) {
     field("SaleItemGroupCreateUserID", "7");
     field("SaleItemGroupCreateDate", "'2025-03-14 19:05:00'");
     field(row->extra_key, row->extra_value);
-    bench_doc_put("}");
+    menu_bench_doc_put("}");
     first = false;
 }
 
 void bench_groups_element(const char *element) {
     separate();
-    bench_doc_put(element);
+    menu_bench_doc_put(element);
     first = false;
 }
 
 bench_parsed bench_groups_finish(const icash_arg *arg) {
-    bench_doc_put("]}}");
-    return bench_parse(ICASH_OP_GROUPS, arg, doc);
+    menu_bench_doc_put("]}}");
+    return menu_bench_parse(ICASH_OP_GROUPS, arg, doc);
 }
 
 static void page_row(uint32_t pos_id, uint32_t groups) {
@@ -154,6 +154,6 @@ const char *bench_page(uint32_t rows, uint32_t groups) {
     snprintf(total, sizeof total, "%u", (unsigned)rows);
     bench_items_begin(total);
     for (uint32_t index = 0; index < rows; index++) page_row(index + 1u, groups);
-    bench_doc_put("]}}");
+    menu_bench_doc_put("]}}");
     return doc;
 }

@@ -10,8 +10,8 @@
 
 enum { DIRECT_RAISE_SLOT = EV_SCOPE_SLOT * EV_SCOPE_KINDS };
 
-evplan_rc direct_open(evwire_report *report);
-void direct_reset(void);
+evplan_rc labourwatch_direct_open(evwire_report *report);
+void labourwatch_direct_reset(void);
 const evplan_instance *direct_instance(void);
 labourwatch_raises *direct_raises(void);
 contracts_book *direct_book(void);
@@ -20,12 +20,12 @@ venue_calendar_calendar *direct_calendar(void);
 venue_money_money *direct_money(void);
 venue_people_people *direct_people(void);
 
-bool direct_fold(const ev_module *module, uint16_t kind, const void *payload, uint32_t bytes);
+bool labourwatch_direct_fold(const ev_module *module, uint16_t kind, const void *payload, uint32_t bytes);
 bool direct_fold_seq(uint16_t kind, const void *payload, uint32_t bytes, uint64_t seq);
-bool direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
-uint32_t direct_count(uint16_t kind);
-uint32_t direct_total(void);
+bool labourwatch_direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
+uint32_t labourwatch_direct_count(uint16_t kind);
+uint32_t labourwatch_direct_total(void);
 bool direct_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned char **payload);
-bool direct_sound(void);
+bool labourwatch_direct_sound(void);
 
 #endif

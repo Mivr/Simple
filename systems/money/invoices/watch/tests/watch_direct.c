@@ -20,7 +20,7 @@ enum {
     NO_EMIT = -1
 };
 
-typedef struct {
+typedef struct direct_event {
     ev_head head;
     uint32_t offset;
     bool committed;
@@ -137,7 +137,7 @@ static const evplan_instance *find_watch(void) {
     return NULL;
 }
 
-void direct_reset(void) {
+void watch_direct_reset(void) {
     memset(&watch_instance_state, 0, sizeof watch_instance_state);
     memset(&invoices_state, 0, sizeof invoices_state);
     memset(&bank_state, 0, sizeof bank_state);
@@ -146,17 +146,17 @@ void direct_reset(void) {
     sink_reset(NULL);
 }
 
-evplan_rc direct_open(evwire_report *report) {
+evplan_rc watch_direct_open(evwire_report *report) {
     evplan_args args = {.application = &application, .mode = EVWIRE_BENCH,
                         .tables = {kinds, KINDS, refs, REFS, instances, INSTANCES}};
     evplan_rc result;
-    direct_reset();
+    watch_direct_reset();
     result = evplan_build(&plan, &args, report);
     watch_row = result == EVPLAN_OK ? find_watch() : NULL;
     return result;
 }
 
-const evplan_instance *direct_instance(void) {
+const evplan_instance *watch_direct_instance(void) {
     return watch_row;
 }
 
@@ -164,15 +164,15 @@ watch_state *direct_watch(void) {
     return &watch_instance_state;
 }
 
-money_invoices_slice *direct_invoices(void) {
+money_invoices_slice *watch_direct_invoices(void) {
     return &invoices_state.invoices;
 }
 
-money_bank_bank *direct_bank(void) {
+money_bank_bank *watch_direct_bank(void) {
     return &bank_state.bank;
 }
 
-money_ledger_shared_ledger *direct_ledger(void) {
+money_ledger_shared_ledger *watch_direct_ledger(void) {
     return &ledger_state.ledger;
 }
 
@@ -183,7 +183,7 @@ static const ev_handler *handler_row(uint16_t kind) {
     return NULL;
 }
 
-bool direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
+bool watch_direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     const ev_handler *row = handler_row(kind);
     ev_out out = {.reserve = sink_reserve, .commit = sink_commit, .scratch = sink_scratch, .host = NULL};
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = time_us};
@@ -198,12 +198,12 @@ bool direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t t
     return true;
 }
 
-bool direct_tick(int64_t time_us) {
+bool watch_direct_tick(int64_t time_us) {
     clock_tick tick = {.missed = 0, .reserved = 0};
-    return direct_handle(INVOICES_CLOCK_TICK, &tick, sizeof tick, time_us);
+    return watch_direct_handle(INVOICES_CLOCK_TICK, &tick, sizeof tick, time_us);
 }
 
-uint32_t direct_count(uint16_t kind) {
+uint32_t watch_direct_count(uint16_t kind) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < event_count; index++) {
         if (events[index].committed && events[index].head.kind == kind) found++;
@@ -211,7 +211,7 @@ uint32_t direct_count(uint16_t kind) {
     return found;
 }
 
-bool direct_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned char **payload) {
+bool watch_direct_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned char **payload) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < event_count; index++) {
         if (!events[index].committed || events[index].head.kind != kind) continue;
@@ -223,11 +223,11 @@ bool direct_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned ch
     return false;
 }
 
-bool direct_sound(void) {
+bool watch_direct_sound(void) {
     return sink_sound && (event_count == 0 || events[event_count - 1u].committed);
 }
 
-uint32_t direct_total(void) {
+uint32_t watch_direct_total(void) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < event_count; index++) {
         if (events[index].committed) found++;
@@ -235,6 +235,6 @@ uint32_t direct_total(void) {
     return found;
 }
 
-void direct_drop_reads(bool dropped) {
+void watch_direct_drop_reads(bool dropped) {
     reads_dropped = dropped;
 }

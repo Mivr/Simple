@@ -12,7 +12,7 @@
 
 enum { K_RESOLVE = 1, K_SOCKET, K_CONNECT, K_SOERR, K_POLL, K_SEND, K_RECV, K_CLOSE, K_NOW };
 
-typedef struct {
+typedef struct kev_t {
     int kind;
     int64_t a; /* RESOLVE: cap; SOCKET: family; CONNECT/SOERR/SEND/RECV/CLOSE: fd; POLL: fd */
     int64_t b; /* CONNECT: port; POLL: events; SEND: len; RECV: cap */
@@ -27,13 +27,13 @@ typedef struct {
 #define K_TOKEN_PORT 4433u
 
 /* A script: entry i answers call i; the last entry answers every later call. */
-typedef struct {
+typedef struct kscript_t {
     int64_t v[K_SCRIPT_MAX];
     size_t n;
     size_t calls;
 } kscript_t;
 
-typedef struct {
+typedef struct kit_t {
     kev_t ev[K_EV_MAX];
     size_t nev;
     uint64_t t;
@@ -65,11 +65,11 @@ int *kit_token_ptr(void);
 #define k_token (*kit_token_ptr())
 extern const pnet_sys_t k_sys;
 
-void kit_reset(void);                                      /* defaults: one v4 address, every call succeeds */
+void posix_net_kit_reset(void);                                      /* defaults: one v4 address, every call succeeds */
 void kit_set(kscript_t *s, const int64_t *v, size_t n);
 pnet_addr_t kit_v4(uint8_t a, uint8_t b, uint8_t c, uint8_t d);
 pnet_addr_t kit_v6_last(uint8_t last);                     /* 2001:db8::<last> */
-size_t kit_count(int kind);
+size_t posix_net_kit_count(int kind);
 size_t kit_nth(int kind, size_t i);                        /* index in K.ev of the i-th event of that kind */
 int kit_matches(const int *kinds, size_t n);               /* 1 iff the event kinds are exactly these */
 core_str_t kit_str(const char *c);

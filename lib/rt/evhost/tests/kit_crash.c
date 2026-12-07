@@ -5,7 +5,7 @@
 
 #include "lib/rt/evhost/tests/crash.h"
 
-typedef struct {
+typedef struct crash_input {
     uint16_t system;
     uint16_t act;
     uint64_t value;

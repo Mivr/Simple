@@ -19,7 +19,7 @@ static char path_room[BENCH_PATH_ROOM];
 static char body_room[BENCH_BODY_ROOM];
 static char expected_room[BENCH_EXPECTED_ROOM];
 
-const bench_secrets *bench_default_secrets(void) { return &default_secrets; }
+const bench_secrets *icash_request_bench_default_secrets(void) { return &default_secrets; }
 
 static core_str_t part_at(const unsigned char *tail, uint64_t *offset, uint64_t len) {
     core_str_t part = {.ptr = (const char *)tail + *offset, .len = (size_t)len};
@@ -27,7 +27,7 @@ static core_str_t part_at(const unsigned char *tail, uint64_t *offset, uint64_t 
     return part;
 }
 
-bool bench_parts_of(const unsigned char *tail, uint32_t length, const outcall_request *fixed, bench_parts *parts) {
+bool icash_request_bench_parts_of(const unsigned char *tail, uint32_t length, const outcall_request *fixed, bench_parts *parts) {
     uint64_t offset = 0;
     uint64_t sum = (uint64_t)fixed->method_bytes + fixed->host_bytes + fixed->path_bytes + fixed->type_bytes +
                    fixed->auth_bytes + fixed->capture_bytes + fixed->body_bytes;
@@ -51,7 +51,7 @@ static core_str_t lookup(const void *context, core_str_t name, bool taken) {
     return (core_str_t){NULL, 0};
 }
 
-cred_rc bench_fill(core_str_t template_bytes, uint32_t most, const bench_secrets *secrets, core_str_t *out) {
+cred_rc icash_request_bench_fill(core_str_t template_bytes, uint32_t most, const bench_secrets *secrets, core_str_t *out) {
     cred_source source = {.lookup = lookup, .context = secrets};
     static cred_filled filled;
     core_buf_t buf;
@@ -69,20 +69,20 @@ cred_rc bench_fill(core_str_t template_bytes, uint32_t most, const bench_secrets
 }
 
 static bool fill_sent(bench_sent *sent) {
-    const bench_secrets *secrets = bench_default_secrets();
-    if (bench_fill(sent->parts.path, CRED_PATH_MAX, secrets, &sent->path) != CRED_OK) return false;
-    return bench_fill(sent->parts.body, CRED_BODY_MAX, secrets, &sent->body) == CRED_OK;
+    const bench_secrets *secrets = icash_request_bench_default_secrets();
+    if (icash_request_bench_fill(sent->parts.path, CRED_PATH_MAX, secrets, &sent->path) != CRED_OK) return false;
+    return icash_request_bench_fill(sent->parts.body, CRED_BODY_MAX, secrets, &sent->body) == CRED_OK;
 }
 
-bool bench_sent_of(bench_sent *sent) {
+bool icash_request_bench_sent_of(bench_sent *sent) {
     ev_head head;
     const unsigned char *payload = NULL;
     memset(sent, 0, sizeof *sent);
-    if (bench_outputs() != 1 || !bench_output(0, &head, &payload) || head.kind != ICASH_OUTCALL_REQUEST) return false;
+    if (icash_request_bench_outputs() != 1 || !icash_request_bench_output(0, &head, &payload) || head.kind != ICASH_OUTCALL_REQUEST) return false;
     if (head.len < sizeof sent->fixed) return false;
     memcpy(&sent->fixed, payload, sizeof sent->fixed);
-    if (sent->fixed.go_seq != bench_go_seq()) return false;
-    if (!bench_parts_of(payload + sizeof sent->fixed, head.len - (uint32_t)sizeof sent->fixed, &sent->fixed,
+    if (sent->fixed.go_seq != icash_request_bench_go_seq()) return false;
+    if (!icash_request_bench_parts_of(payload + sizeof sent->fixed, head.len - (uint32_t)sizeof sent->fixed, &sent->fixed,
                         &sent->parts)) {
         return false;
     }
@@ -90,10 +90,10 @@ bool bench_sent_of(bench_sent *sent) {
 }
 
 bool bench_built(uint16_t operation, const icash_arg *arg, bench_sent *sent) {
-    return bench_go(operation, arg) == EVTEST_OK && bench_sent_of(sent);
+    return icash_request_bench_go(operation, arg) == EVTEST_OK && icash_request_bench_sent_of(sent);
 }
 
-bool bench_is(core_str_t text, const char *want) {
+bool icash_request_bench_is(core_str_t text, const char *want) {
     return text.len == strlen(want) && memcmp(text.ptr, want, text.len) == 0;
 }
 
@@ -104,7 +104,7 @@ bool bench_built_as(uint16_t operation, const icash_arg *arg, const char *method
     strncat(path, "/clientapi/v1/", sizeof path - 1u);
     strncat(path, method_name, sizeof path - strlen(path) - 1u);
     if (!bench_session_open() || !bench_built(operation, arg, &sent)) return false;
-    return bench_is(sent.path, path) && bench_is(sent.body, body);
+    return icash_request_bench_is(sent.path, path) && icash_request_bench_is(sent.body, body);
 }
 
 const char *bench_joined(const char *const *parts) {

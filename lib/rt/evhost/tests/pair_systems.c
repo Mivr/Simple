@@ -37,7 +37,7 @@ static const ev_subsystem audit_subsystems[] = {
     {.name = "log", .catalog = &audit_log_catalog, .instances = log_instances, .instance_count = 1},
 };
 
-static const ev_kind_ref front_inputs[] = {{.kind = DESK_ASK, .entry = &desk_ask_entry}};
+static const ev_kind_ref front_inputs[] = {{.kind = DESK_ASK, .entry = &evhost_desk_ask_entry}};
 static const ev_kind_ref front_outlets[] = {
     {.kind = DESK_REPLY, .entry = &desk_reply_entry},
     {.kind = DESK_EFFECT, .entry = &desk_effect_entry},

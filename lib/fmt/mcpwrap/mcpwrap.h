@@ -19,7 +19,7 @@ enum {
 
 typedef enum { MCPWRAP_ANSWERED = 0, MCPWRAP_CALL, MCPWRAP_FAILED } mcpwrap_rc;
 
-typedef struct {
+typedef struct mcpwrap_out {
     core_arena_t *arena;
     core_buf_t *text;
     core_buf_t *body;
@@ -32,7 +32,7 @@ typedef struct {
     uint16_t action;
 } mcpwrap_out;
 
-typedef struct {
+typedef struct mcpwrap_work {
     uint8_t phase;
     uint8_t is_error;
     uint8_t captured;
@@ -42,7 +42,7 @@ typedef struct {
     mcpwrap_out *out;
 } mcpwrap_work;
 
-typedef struct {
+typedef struct mcpwrap_server {
     mcp_server_t server;
     mcp_toolset_t toolsets[MCPWRAP_TOOLSETS];
     mcp_tool_t tools[MCPWRAP_TOOLS];
@@ -51,7 +51,7 @@ typedef struct {
     mcpwrap_work work;
 } mcpwrap_server;
 
-typedef struct {
+typedef struct mcpwrap_reply {
     mcp_in_t headers;
     core_str_t id_text;
     uint16_t family;

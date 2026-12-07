@@ -9,7 +9,7 @@
 
 enum { ARENA_MAX = 1 << 16, TEXT_MAX = 4096, BODY_MAX = 1 << 15, BACK_MAX = 1 << 17 };
 
-typedef struct {
+typedef struct fx_ctx_t {
     unsigned calls;
     bool saw_own_ctx;
 } fx_ctx_t;

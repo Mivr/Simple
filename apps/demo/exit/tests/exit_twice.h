@@ -8,7 +8,7 @@
 
 enum { EXIT_SECOND_POINTS = 16 };
 
-typedef struct {
+typedef struct exit_twice_findings {
     exit_crash_findings middle;
     exit_crash_findings last;
     bool second_fired;

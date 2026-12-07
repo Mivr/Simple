@@ -16,7 +16,9 @@ static void store_night(venue_money_night *record, const money_sales_night_figur
     record->night = event->night;
     record->source = event->source;
     record->final = event->final;
-    memcpy(record->hours, tail.bytes, sizeof record->hours);
+    for (size_t lane = 0; lane < VENUE_MONEY_LANES; lane++) {
+        memcpy(record->hours[lane], tail.bytes + lane * sizeof record->hours[lane], sizeof record->hours[lane]);
+    }
 }
 
 static venue_money_night *slot_for(venue_money_money *state, int32_t night) {

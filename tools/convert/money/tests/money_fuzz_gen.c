@@ -31,7 +31,7 @@ enum {
     TEXT_MAX = 800
 };
 
-typedef struct {
+typedef struct chunk {
     uint8_t operation;
     uint8_t flags;
     uint8_t first;
@@ -55,7 +55,7 @@ static const uint16_t STORED[] = {
 enum { RAW_OPS = sizeof STORED / sizeof STORED[0] };
 
 static const char IBAN[] = "GB82WEST12345698765432";
-fuzz_model fuzz_generated;
+fuzz_model convert_money_fuzz_generated;
 static char text_room[TEXT_MAX];
 
 static char letter(uint32_t owner, uint32_t index, char base) {
@@ -74,8 +74,8 @@ static void log_parts(const kit_text *shape, core_str_t text) {
         if (!textparts_make(text, index, &part)) return;
         for (uint32_t byte = 0; byte < 4; byte++) part.owner[byte] = (uint8_t)(shape->owner >> (8u * byte));
         part.field = (uint8_t)shape->field;
-        kit_log(shape->type, fuzz_generated.corr, &part, sizeof part);
-        if (index + 1u == count && (part.n_parts & 1u) == 0) kit_log(shape->type, fuzz_generated.corr, &part, sizeof part);
+        convert_money_kit_log(shape->type, convert_money_fuzz_generated.corr, &part, sizeof part);
+        if (index + 1u == count && (part.n_parts & 1u) == 0) convert_money_kit_log(shape->type, convert_money_fuzz_generated.corr, &part, sizeof part);
     }
 }
 
@@ -84,13 +84,14 @@ static uint32_t cut_parts(const chunk *part) {
 }
 
 static void raw(const chunk *part) {
-    kit_old record = {STORED[part->operation], (part->second & 0x0Fu) == 0 ? 2 : 1, fuzz_generated.corr, part->payload, CONVERT_OLD_PAYLOAD_BYTES};
-    fuzz_generated.raw_used = true;
-    kit_log_raw(&record);
+    kit_old record = {STORED[part->operation], (part->second & 0x0Fu) == 0 ? 2 : 1, convert_money_fuzz_generated.corr, part->payload,
+                      CONVERT_OLD_PAYLOAD_BYTES};
+    convert_money_fuzz_generated.raw_used = true;
+    convert_money_kit_log_raw(&record);
 }
 
 static void shaped_call(const chunk *part) {
-    fuzz_generated.corr = kit_log_called(part->first + 1u, STAMP + (int64_t)part->second * 60);
+    convert_money_fuzz_generated.corr = convert_money_kit_log_called(part->first + 1u, STAMP + (int64_t)part->second * 60);
 }
 
 static void shaped_receipt(const chunk *part) {
@@ -105,7 +106,7 @@ static void shaped_receipt(const chunk *part) {
     old.reg = (uint8_t)(1u + part->flags % 3u);
     old.status = (uint8_t)(1u + part->payload[4] % 3u);
     old.kind = (uint8_t)(1u + part->payload[5] % 2u);
-    kit_log(OLD_SALES_RECEIPT_SET, fuzz_generated.corr, &old, sizeof old);
+    convert_money_kit_log(OLD_SALES_RECEIPT_SET, convert_money_fuzz_generated.corr, &old, sizeof old);
 }
 
 static void shaped_totals(const chunk *part) {
@@ -113,10 +114,10 @@ static void shaped_totals(const chunk *part) {
     uint16_t type = (part->second & 1u) != 0 ? OLD_SALES_NIGHT_TOTALS_DROPPED : OLD_SALES_NIGHT_TOTALS_SET;
     old_sales_taken_up_to_t mark = {STAMP + (int64_t)part->payload[2] * 3600};
     if ((part->second & 2u) != 0) {
-        kit_log(OLD_SALES_TAKEN_UP_TO, fuzz_generated.corr, &mark, sizeof mark);
+        convert_money_kit_log(OLD_SALES_TAKEN_UP_TO, convert_money_fuzz_generated.corr, &mark, sizeof mark);
         return;
     }
-    kit_log(type, fuzz_generated.corr, &old, sizeof old);
+    convert_money_kit_log(type, convert_money_fuzz_generated.corr, &old, sizeof old);
 }
 
 static void shaped_entry(const chunk *part) {
@@ -125,8 +126,8 @@ static void shaped_entry(const chunk *part) {
     uint16_t declared = (uint16_t)((part->first % 5u) * 70u + part->second % 3u);
     kit_text shape = {OLD_LEDGER_TEXT_SET, 0, 0, OLD_LEDGER_TEXT_ENTRY_NOTE, NULL, cut_parts(part)};
     core_str_t text;
-    if (fuzz_generated.entries >= ENTRIES) return;
-    entry = ++fuzz_generated.entries;
+    if (convert_money_fuzz_generated.entries >= ENTRIES) return;
+    entry = ++convert_money_fuzz_generated.entries;
     memset(&old, 0, sizeof old);
     old.entry = entry;
     old.night = NIGHT;
@@ -138,8 +139,8 @@ static void shaped_entry(const chunk *part) {
     old.category = 2;
     old.note_len = declared;
     memcpy(old.counterparty, text_for(entry, part->flags % 33u, 'A').ptr, part->flags % 33u);
-    fuzz_generated.declared[entry] = declared;
-    kit_log(OLD_LEDGER_ENTRY_ADDED, fuzz_generated.corr, &old, sizeof old);
+    convert_money_fuzz_generated.declared[entry] = declared;
+    convert_money_kit_log(OLD_LEDGER_ENTRY_ADDED, convert_money_fuzz_generated.corr, &old, sizeof old);
     text = text_for(entry, declared - (part->second % 3u == 1u ? 1u : 0u), 'a');
     shape.owner = entry;
     if (declared > 1) log_parts(&shape, text);
@@ -149,39 +150,39 @@ static void shaped_count(const chunk *part) {
     old_ledger_count_t old;
     uint16_t declared = (uint16_t)(part->first % 4u * 40u);
     kit_text shape = {OLD_LEDGER_TEXT_SET, 0, 0, OLD_LEDGER_TEXT_COUNT_NOTE, NULL, cut_parts(part)};
-    if (fuzz_generated.counts >= ENTRIES) return;
+    if (convert_money_fuzz_generated.counts >= ENTRIES) return;
     memset(&old, 0, sizeof old);
-    old.count = ++fuzz_generated.counts;
+    old.count = ++convert_money_fuzz_generated.counts;
     old.night = NIGHT;
     old.counted_cents = part->payload[0] * 100;
     old.recorded_by = CLERK;
     old.counted_utc = STAMP;
     old.book_cents = part->payload[1] * 100;
     old.note_len = declared;
-    kit_log(OLD_LEDGER_COUNT_RECORDED, fuzz_generated.corr, &old, sizeof old);
+    convert_money_kit_log(OLD_LEDGER_COUNT_RECORDED, convert_money_fuzz_generated.corr, &old, sizeof old);
     shape.owner = old.count;
     if (declared > 0) log_parts(&shape, text_for(old.count, declared, 'a'));
 }
 
 static void shaped_void(const chunk *part) {
     old_ledger_void_t old;
-    if (fuzz_generated.entries == 0 || fuzz_generated.voids >= ENTRIES) return;
+    if (convert_money_fuzz_generated.entries == 0 || convert_money_fuzz_generated.voids >= ENTRIES) return;
     memset(&old, 0, sizeof old);
-    old.entry = 1u + part->first % fuzz_generated.entries;
+    old.entry = 1u + part->first % convert_money_fuzz_generated.entries;
     old.voided_by = CLERK;
     old.voided_utc = STAMP;
-    old.number = (uint16_t)++fuzz_generated.voids;
+    old.number = (uint16_t)++convert_money_fuzz_generated.voids;
     old.reason_len = (uint8_t)(1u + part->second % OLD_LEDGER_REASON_BYTES);
     memcpy(old.reason, text_for(old.entry, old.reason_len, 'a').ptr, old.reason_len);
-    kit_log(OLD_LEDGER_ENTRY_VOIDED, fuzz_generated.corr, &old, sizeof old);
+    convert_money_kit_log(OLD_LEDGER_ENTRY_VOIDED, convert_money_fuzz_generated.corr, &old, sizeof old);
 }
 
 static void shaped_request(const chunk *part) {
     old_payreq_request_t old;
     kit_text shape = {OLD_PAYREQ_REASON_SET, 0, 0, OLD_PAYREQ_FIELD_REASON, NULL, cut_parts(part)};
-    if (fuzz_generated.requests >= REQUESTS) return;
+    if (convert_money_fuzz_generated.requests >= REQUESTS) return;
     memset(&old, 0, sizeof old);
-    old.request = ++fuzz_generated.requests;
+    old.request = ++convert_money_fuzz_generated.requests;
     old.requested_by = CLERK;
     old.requested_utc = STAMP;
     old.amount_cents = 1 + part->payload[0];
@@ -189,8 +190,8 @@ static void shaped_request(const chunk *part) {
     old.reason_len = (uint16_t)(1u + part->first % BANK_REASON_MAX);
     old.iban_len = sizeof IBAN - 1u;
     memcpy(old.iban, IBAN, sizeof IBAN - 1u);
-    kit_log(OLD_PAYREQ_ADDED, fuzz_generated.corr, &old, sizeof old);
-    if ((part->second & 4u) != 0) fuzz_generated.corr = kit_log_called(CLERK, STAMP);
+    convert_money_kit_log(OLD_PAYREQ_ADDED, convert_money_fuzz_generated.corr, &old, sizeof old);
+    if ((part->second & 4u) != 0) convert_money_fuzz_generated.corr = convert_money_kit_log_called(CLERK, STAMP);
     shape.owner = old.request;
     log_parts(&shape, text_for(old.request * 3u, old.reason_len, 'a'));
 }
@@ -199,39 +200,39 @@ static void shaped_rejected(const chunk *part) {
     old_ledger_rejected_t old = {part->first, NIGHT, (uint16_t)(OLD_LEDGER_ADD_ENTRY + part->second % 6u), 1, 0, 0};
     old_payreq_rejected_t request = {part->first + 1u, (uint16_t)(OLD_PAYREQ_REQUEST + part->second % 4u), 1, {0}};
     if ((part->flags & 1u) != 0) {
-        kit_log(OLD_PAYREQ_REJECTED, fuzz_generated.corr, &request, sizeof request);
+        convert_money_kit_log(OLD_PAYREQ_REJECTED, convert_money_fuzz_generated.corr, &request, sizeof request);
         return;
     }
-    kit_log(OLD_LEDGER_REJECTED, fuzz_generated.corr, &old, sizeof old);
+    convert_money_kit_log(OLD_LEDGER_REJECTED, convert_money_fuzz_generated.corr, &old, sizeof old);
 }
 
 static void shaped_pos(const chunk *part) {
     old_pos_key_t old = {part->first + 1u, 0};
-    kit_log((part->second & 1u) != 0 ? OLD_POS_ITEM_GONE : OLD_POS_ITEM_DROPPED, fuzz_generated.corr, &old, sizeof old);
+    convert_money_kit_log((part->second & 1u) != 0 ? OLD_POS_ITEM_GONE : OLD_POS_ITEM_DROPPED, convert_money_fuzz_generated.corr, &old, sizeof old);
 }
 
 static void broken_request(void) {
     old_payreq_request_t old;
     memset(&old, 0, sizeof old);
-    old.request = ++fuzz_generated.requests;
+    old.request = ++convert_money_fuzz_generated.requests;
     old.requested_by = CLERK;
     old.requested_utc = STAMP;
     old.amount_cents = 1;
     old.due_day = NIGHT;
     old.iban_len = sizeof IBAN - 1u;
     memcpy(old.iban, IBAN, sizeof IBAN - 1u);
-    kit_log(OLD_PAYREQ_ADDED, fuzz_generated.corr, &old, sizeof old);
+    convert_money_kit_log(OLD_PAYREQ_ADDED, convert_money_fuzz_generated.corr, &old, sizeof old);
 }
 
 static void shaped_broken(const chunk *part) {
     uint8_t payload[CONVERT_OLD_PAYLOAD_BYTES] = {0};
     old_ledger_rejected_t old = {part->first, NIGHT, (uint16_t)(OLD_LEDGER_ADD_ENTRY + 6u + part->second % 2u), 1, 0, 0};
     old_forecast_night_id_t night = {NIGHT, 0};
-    fuzz_generated.must_stop = true;
+    convert_money_fuzz_generated.must_stop = true;
     memcpy(payload, &night, sizeof night);
     payload[sizeof night + part->second % (sizeof payload - sizeof night)] = (uint8_t)(1u + part->flags % 255u);
-    if (part->first % 3u == 0) kit_log(OLD_FORECAST_CLEARED, fuzz_generated.corr, payload, sizeof payload);
-    if (part->first % 3u == 1) kit_log(OLD_LEDGER_REJECTED, fuzz_generated.corr, &old, sizeof old);
+    if (part->first % 3u == 0) convert_money_kit_log(OLD_FORECAST_CLEARED, convert_money_fuzz_generated.corr, payload, sizeof payload);
+    if (part->first % 3u == 1) convert_money_kit_log(OLD_LEDGER_REJECTED, convert_money_fuzz_generated.corr, &old, sizeof old);
     if (part->first % 3u == 2) broken_request();
 }
 
@@ -244,7 +245,7 @@ static void shaped(const chunk *part) {
 
 static void build(const uint8_t *data, size_t size) {
     size_t count = size / CHUNK < MAX_RECORDS ? size / CHUNK : MAX_RECORDS;
-    memset(&fuzz_generated, 0, sizeof fuzz_generated);
+    memset(&convert_money_fuzz_generated, 0, sizeof convert_money_fuzz_generated);
     for (size_t index = 0; index < count; index++) {
         const uint8_t *bytes = data + index * CHUNK;
         uint8_t payload[CONVERT_OLD_PAYLOAD_BYTES];
@@ -260,6 +261,6 @@ static void build(const uint8_t *data, size_t size) {
 }
 
 
-void fuzz_generate(const uint8_t *data, size_t size) {
+void convert_money_fuzz_generate(const uint8_t *data, size_t size) {
     build(data, size);
 }

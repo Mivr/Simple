@@ -6,7 +6,7 @@
 
 enum { NUMBER_DIGITS = 3, DECIMAL = 10, MONTH_TEXT_BYTES = 7 };
 
-typedef struct {
+typedef struct monthcheck_title {
     char text[NOTIFY_TITLE_MAX];
     uint32_t len;
 } monthcheck_title;

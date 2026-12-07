@@ -58,14 +58,14 @@ static const model_slot void_slots[] = {
 
 extern const model_slot model_match_slots[MODEL_SLOTS];
 
-const model_tool model_tools[MODEL_TOOLS] = {{suggest_slots, 4, {0}},
+const model_tool ask_match_model_tools[MODEL_TOOLS] = {{suggest_slots, 4, {0}},
                                              {apply_slots, 2, {0}},
                                              {model_match_slots, MODEL_SLOTS, {0}},
                                              {unmatch_slots, 2, {0}},
                                              {void_slots, 3, {0}}};
 
-void model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
-    const model_tool *chosen = &model_tools[tool % MODEL_TOOLS];
+void ask_match_model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
+    const model_tool *chosen = &ask_match_model_tools[tool % MODEL_TOOLS];
     memset(call, 0, sizeof *call);
     call->tool = (uint16_t)(MODEL_FIRST_TOOL + tool % MODEL_TOOLS);
     call->unknown = selectors[0] % 16u == 0u;
@@ -74,8 +74,8 @@ void model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_
     }
 }
 
-uint32_t model_json(const model_call *call, char *json, size_t capacity) {
-    const model_tool *tool = &model_tools[call->tool - MODEL_FIRST_TOOL];
+uint32_t ask_match_model_json(const model_call *call, char *json, size_t capacity) {
+    const model_tool *tool = &ask_match_model_tools[call->tool - MODEL_FIRST_TOOL];
     size_t used = 0;
     bool first = !call->unknown;
     used += (size_t)snprintf(json, capacity, "{%s", call->unknown ? "\"bogus\":1" : "");
@@ -89,43 +89,43 @@ uint32_t model_json(const model_call *call, char *json, size_t capacity) {
     return used < capacity ? (uint32_t)used : 0u;
 }
 
-bool model_given(const model_pick *pick) {
+bool ask_match_model_given(const model_pick *pick) {
     return pick->json != NULL;
 }
 
-void model_fail(model_run *run, const char *text) {
+void ask_match_model_fail(model_run *run, const char *text) {
     if (run->failed) return;
     run->failed = true;
     (void)snprintf(run->text, sizeof run->text, "%s", text);
 }
 
-bool model_formats(model_run *run, uint8_t from, uint8_t upto) {
+bool ask_match_model_formats(model_run *run, uint8_t from, uint8_t upto) {
     for (uint8_t slot = from; slot < upto && !run->failed; slot++) {
-        if (run->call->picks[slot]->wrong != NULL) model_fail(run, run->call->picks[slot]->wrong);
+        if (run->call->picks[slot]->wrong != NULL) ask_match_model_fail(run, run->call->picks[slot]->wrong);
     }
     return !run->failed;
 }
 
-void model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
+void ask_match_model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
     want->kind = kind;
     want->bytes = fixed_bytes;
     memcpy(want->payload, fixed, fixed_bytes);
 }
 
-void model_append(model_expect *want, const void *bytes, size_t length) {
+void ask_match_model_append(model_expect *want, const void *bytes, size_t length) {
     if (want->bytes + length > sizeof want->payload) return;
     if (length > 0u) memcpy(want->payload + want->bytes, bytes, length);
     want->bytes += (uint32_t)length;
 }
 
-void model_refused(const model_run *run) {
+void ask_match_model_refused(const model_run *run) {
     books_answered answered;
     memset(&answered, 0, sizeof answered);
     answered.call = *run->prefix;
     answered.outcome = BOOKS_OUTCOME_BAD_ARGUMENTS;
     answered.text_bytes = (uint16_t)strlen(run->text);
-    model_put(run->want, BOOKS_ANSWERED_MATCH, &answered, sizeof answered);
-    model_append(run->want, run->text, strlen(run->text));
+    ask_match_model_put(run->want, BOOKS_ANSWERED_MATCH, &answered, sizeof answered);
+    ask_match_model_append(run->want, run->text, strlen(run->text));
 }
 
 static int32_t model_month_last(int32_t first) {
@@ -136,61 +136,61 @@ static void model_suggest(model_run *run) {
     books_suggest request;
     memset(&request, 0, sizeof request);
     request.call = *run->prefix;
-    if (!model_formats(run, 0, 4)) return;
+    if (!ask_match_model_formats(run, 0, 4)) return;
     request.account = (uint8_t)run->call->picks[1]->number;
     request.source = (uint8_t)run->call->picks[2]->number;
     request.offset = (uint32_t)run->call->picks[3]->number;
-    if (request.account != 0u && request.source == BOOKS_FROM_CASH) model_fail(run, "account: not with source cash.");
+    if (request.account != 0u && request.source == BOOKS_FROM_CASH) ask_match_model_fail(run, "account: not with source cash.");
     if (run->failed) return;
-    request.from_day = model_given(run->call->picks[0]) ? (int32_t)run->call->picks[0]->number : 20758;
+    request.from_day = ask_match_model_given(run->call->picks[0]) ? (int32_t)run->call->picks[0]->number : 20758;
     request.to_day = model_month_last(request.from_day);
     request.month_given = 1;
-    model_put(run->want, BOOKS_SUGGEST, &request, sizeof request);
+    ask_match_model_put(run->want, BOOKS_SUGGEST, &request, sizeof request);
 }
 
 static void model_apply(model_run *run) {
     books_apply_suggestions request;
     memset(&request, 0, sizeof request);
     request.call = *run->prefix;
-    if (!model_formats(run, 0, 2)) return;
+    if (!ask_match_model_formats(run, 0, 2)) return;
     request.month_day = (int32_t)run->call->picks[0]->number;
     request.account = (uint8_t)run->call->picks[1]->number;
-    model_put(run->want, BOOKS_APPLY_SUGGESTIONS, &request, sizeof request);
+    ask_match_model_put(run->want, BOOKS_APPLY_SUGGESTIONS, &request, sizeof request);
 }
 
 static void model_unmatch(model_run *run) {
     books_unmatch request;
     memset(&request, 0, sizeof request);
     request.call = *run->prefix;
-    if (!model_formats(run, 0, 2)) return;
+    if (!ask_match_model_formats(run, 0, 2)) return;
     request.match = (uint32_t)run->call->picks[0]->number;
     request.why_len = (uint16_t)run->call->picks[1]->number;
-    model_put(run->want, BOOKS_UNMATCH, &request, sizeof request);
-    model_append(run->want, "wrong line", request.why_len);
+    ask_match_model_put(run->want, BOOKS_UNMATCH, &request, sizeof request);
+    ask_match_model_append(run->want, "wrong line", request.why_len);
 }
 
 static void model_void_target(model_run *run, books_void *request) {
     const model_pick *line = run->call->picks[0];
     const model_pick *statement = run->call->picks[1];
-    if (model_given(line) == model_given(statement)) {
-        model_fail(run, "give either line_id or statement_id.");
+    if (ask_match_model_given(line) == ask_match_model_given(statement)) {
+        ask_match_model_fail(run, "give either line_id or statement_id.");
         return;
     }
-    request->what = model_given(line) ? BOOKS_VOID_LINE : BOOKS_VOID_STATEMENT;
-    request->target = (uint32_t)(model_given(line) ? line->number : statement->number);
-    if (model_given(line) && line->missing != NULL) model_fail(run, line->missing);
-    if (model_given(statement) && statement->missing != NULL) model_fail(run, statement->missing);
+    request->what = ask_match_model_given(line) ? BOOKS_VOID_LINE : BOOKS_VOID_STATEMENT;
+    request->target = (uint32_t)(ask_match_model_given(line) ? line->number : statement->number);
+    if (ask_match_model_given(line) && line->missing != NULL) ask_match_model_fail(run, line->missing);
+    if (ask_match_model_given(statement) && statement->missing != NULL) ask_match_model_fail(run, statement->missing);
 }
 
 static void model_void(model_run *run) {
     books_void request;
     memset(&request, 0, sizeof request);
     request.call = *run->prefix;
-    if (!model_formats(run, 0, 3)) return;
+    if (!ask_match_model_formats(run, 0, 3)) return;
     request.reason = (uint8_t)run->call->picks[2]->number;
     model_void_target(run, &request);
     if (run->failed) return;
-    model_put(run->want, BOOKS_VOID, &request, sizeof request);
+    ask_match_model_put(run->want, BOOKS_VOID, &request, sizeof request);
 }
 
 typedef void (*model_tool_run)(model_run *run);
@@ -198,14 +198,14 @@ typedef void (*model_tool_run)(model_run *run);
 static const model_tool_run model_runs[MODEL_TOOLS] = {model_suggest, model_apply, model_match, model_unmatch,
                                                        model_void};
 
-void model_expect_of(const model_call *call, const call_request *prefix, model_expect *want) {
+void ask_match_model_expect_of(const model_call *call, const call_request *prefix, model_expect *want) {
     model_run run;
     memset(&run, 0, sizeof run);
     memset(want, 0, sizeof *want);
     run.call = call;
     run.prefix = prefix;
     run.want = want;
-    if (call->unknown) model_fail(&run, "unknown argument: bogus.");
+    if (call->unknown) ask_match_model_fail(&run, "unknown argument: bogus.");
     if (!run.failed) model_runs[call->tool - MODEL_FIRST_TOOL](&run);
-    if (run.failed) model_refused(&run);
+    if (run.failed) ask_match_model_refused(&run);
 }

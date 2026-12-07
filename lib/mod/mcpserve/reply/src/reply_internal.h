@@ -20,7 +20,7 @@ enum {
 
 enum { REPLY_PART_ID = 0, REPLY_PART_VERSION, REPLY_PART_METHOD, REPLY_PART_NAME, REPLY_PART_EMAIL, REPLY_PART_ARGS };
 
-typedef struct {
+typedef struct reply_work {
     const ev_view *view;
     ev_out *out;
     reply_scratch *scratch;
@@ -34,11 +34,11 @@ typedef struct {
     uint64_t conn;
 } reply_work;
 
-typedef struct {
+typedef struct reply_stored {
     core_str_t parts[REPLY_STORED_PARTS];
 } reply_stored;
 
-typedef struct {
+typedef struct reply_verdict {
     core_str_t text;
     uint8_t is_error;
     uint8_t failed;

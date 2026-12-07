@@ -11,7 +11,7 @@
 
 enum { MEMBERS_BENCH_EMAIL_TEXT = 320 };
 
-typedef struct {
+typedef struct members_bench_book {
     unsigned char bytes[512];
     uint32_t reserves;
     uint32_t commits;

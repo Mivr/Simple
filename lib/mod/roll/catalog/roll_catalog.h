@@ -8,7 +8,7 @@
 
 enum { ROLL_PRESENT_BYTES = 16, ROLL_PRESENT_SYSTEM_MAX = 16, ROLL_PRESENT_LABEL_MAX = 32 };
 
-typedef struct {
+typedef struct roll_present {
     uint64_t starts;
     uint16_t system;
     uint16_t base;

@@ -51,14 +51,14 @@ typedef enum {
     RAWFILE_UNSAVED
 } rawfile_rc;
 
-typedef struct {
+typedef struct rawfile_origin {
     uint16_t system;
     uint64_t seq;
     uint64_t offset;
     uint32_t crc;
 } rawfile_origin;
 
-typedef struct {
+typedef struct rawfile_record {
     rawfile_type type;
     uint16_t system;
     uint32_t size;
@@ -73,7 +73,7 @@ typedef struct {
     const unsigned char *bytes;
 } rawfile_record;
 
-typedef struct {
+typedef struct rawfile_event {
     uint16_t system;
     const rawfile_origin *origin;
     ev_head head;
@@ -81,11 +81,11 @@ typedef struct {
 
 typedef bool (*rawfile_visit_fn)(void *context, const rawfile_record *record);
 
-typedef struct {
+typedef struct rawfile_guard {
     bool poisoned;
 } rawfile_guard;
 
-typedef struct {
+typedef struct rawfile_open_args {
     ports_kfs_t files;
     ports_random_t random;
     core_str_t name;
@@ -99,7 +99,7 @@ typedef struct {
     void *context;
 } rawfile_open_args;
 
-typedef struct {
+typedef struct rawfile_opened {
     uint64_t records;
     uint64_t groups;
     uint64_t end;
@@ -115,7 +115,7 @@ enum {
     RAWFILE_FIRST_GROUP_MAX = RAWFILE_FRAME_BYTES + RAWFILE_MAX_BODY_BYTES + RAWFILE_COMMIT_BYTES
 };
 
-typedef struct {
+typedef struct rawfile {
     ports_kfs_t files;
     core_str_t name;
     rawfile_guard *guard;
@@ -127,7 +127,7 @@ typedef struct {
     bool open;
 } rawfile;
 
-typedef struct {
+typedef struct rawfile_cursor {
     unsigned char *window;
     uint32_t window_cap;
     uint32_t window_bytes;

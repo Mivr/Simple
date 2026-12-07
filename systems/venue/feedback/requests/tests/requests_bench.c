@@ -27,7 +27,7 @@ static const ev_kind_ref inputs[] = {
     {FEEDBACK_COMMENT, &feedback_comment_entry},
 };
 
-bool bench_open(void) {
+bool requests_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .module = "feedback.requests",
                             .area = area, .area_bytes = sizeof area, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
@@ -37,11 +37,11 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *requests_bench_kit(void) {
     return &kit;
 }
 
-const requests_book *bench_book(void) {
+const requests_book *requests_bench_book(void) {
     return &instance_state.book;
 }
 
@@ -65,7 +65,7 @@ int64_t bench_seconds(int64_t seconds) {
     return seconds * MICROSECONDS;
 }
 
-call_request bench_call(uint32_t person, uint16_t tool) {
+call_request requests_bench_call(uint32_t person, uint16_t tool) {
     call_request call = {.starts = 1, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}};
     call.ticket = (call_ticket){.conn = 0x1122334455667788u, .person = person, .tool = tool, .caller = CALL_CALLER_PERSON};
     return call;
@@ -83,19 +83,19 @@ static uint32_t pack(const bench_message *message) {
     return total;
 }
 
-evtest_rc bench_step(const bench_message *message) {
+evtest_rc requests_bench_step(const bench_message *message) {
     evtest_event event = {.kind = message->kind, .len = pack(message), .payload = sent, .time_us = step_time_us,
                           .stored = true};
     return evtest_kit_step(&kit, &event);
 }
 
-evtest_rc bench_deliver(const bench_message *message) {
+evtest_rc requests_bench_deliver(const bench_message *message) {
     evtest_event event = {.kind = message->kind, .len = pack(message), .payload = sent, .time_us = step_time_us,
                           .stored = true};
     return evtest_kit_deliver(&kit, &event);
 }
 
-bool bench_fold_stored(const bench_message *message) {
+bool requests_bench_fold_stored(const bench_message *message) {
     evtest_event event = {.kind = message->kind, .len = pack(message), .payload = sent, .time_us = step_time_us,
                           .stored = true};
     return evtest_kit_fold(&kit, &event) == EVTEST_OK;
@@ -106,58 +106,58 @@ static bench_span span_of(const char *text) {
 }
 
 evtest_rc bench_open_request(uint32_t person, uint8_t kind, const char *title, const char *body) {
-    feedback_open request = {.call = bench_call(person, FEEDBACK_TOOL_REQUEST_FEATURE), .kind = kind,
+    feedback_open request = {.call = requests_bench_call(person, FEEDBACK_TOOL_REQUEST_FEATURE), .kind = kind,
                              .title_bytes = (uint16_t)span_of(title).count, .body_bytes = (uint16_t)span_of(body).count};
     bench_message message = {FEEDBACK_OPEN, &request, sizeof request, span_of(title), span_of(body)};
-    return bench_step(&message);
+    return requests_bench_step(&message);
 }
 
 evtest_rc bench_edit_request(const bench_edit *change) {
-    feedback_edit edit = {.call = bench_call(change->person, FEEDBACK_TOOL_EDIT_REQUEST), .request = change->request,
+    feedback_edit edit = {.call = requests_bench_call(change->person, FEEDBACK_TOOL_EDIT_REQUEST), .request = change->request,
                           .edits = change->edits, .title_bytes = (uint16_t)span_of(change->title).count,
                           .body_bytes = (uint16_t)span_of(change->body).count};
     bench_message message = {FEEDBACK_EDIT, &edit, sizeof edit, span_of(change->title), span_of(change->body)};
-    return bench_step(&message);
+    return requests_bench_step(&message);
 }
 
 evtest_rc bench_status_request(const bench_status *change) {
-    feedback_set_status set = {.call = bench_call(change->person, FEEDBACK_TOOL_SET_REQUEST_STATUS),
+    feedback_set_status set = {.call = requests_bench_call(change->person, FEEDBACK_TOOL_SET_REQUEST_STATUS),
                                .request = change->request, .duplicate_of = change->duplicate_of,
                                .note_bytes = (uint16_t)span_of(change->note).count, .status = change->status};
     bench_message message = {FEEDBACK_SET_STATUS, &set, sizeof set, span_of(change->note), {NULL, 0}};
-    return bench_step(&message);
+    return requests_bench_step(&message);
 }
 
 evtest_rc bench_comment_request(uint32_t person, uint32_t request, const char *text) {
-    feedback_comment comment = {.call = bench_call(person, FEEDBACK_TOOL_COMMENT_ON_REQUEST), .request = request,
+    feedback_comment comment = {.call = requests_bench_call(person, FEEDBACK_TOOL_COMMENT_ON_REQUEST), .request = request,
                                 .text_bytes = (uint16_t)span_of(text).count};
     bench_message message = {FEEDBACK_COMMENT, &comment, sizeof comment, span_of(text), {NULL, 0}};
-    return bench_step(&message);
+    return requests_bench_step(&message);
 }
 
 uint32_t bench_seed_request(uint32_t author, uint8_t kind, const char *title, const char *body) {
-    uint32_t request = bench_book()->n_requests + 1u;
+    uint32_t request = requests_bench_book()->n_requests + 1u;
     feedback_opened opened = {.request = request, .author = author, .kind = kind,
                               .title_bytes = (uint16_t)span_of(title).count, .body_bytes = (uint16_t)span_of(body).count};
     bench_message message = {FEEDBACK_OPENED, &opened, sizeof opened, span_of(title), span_of(body)};
-    return bench_fold_stored(&message) ? request : 0u;
+    return requests_bench_fold_stored(&message) ? request : 0u;
 }
 
 uint32_t bench_seed_comment(uint32_t request, uint32_t author, const char *text) {
-    uint32_t comment = bench_book()->n_comments + 1u;
+    uint32_t comment = requests_bench_book()->n_comments + 1u;
     feedback_commented commented = {.comment = comment, .request = request, .author = author,
                                     .text_bytes = (uint16_t)span_of(text).count};
     bench_message message = {FEEDBACK_COMMENTED, &commented, sizeof commented, span_of(text), {NULL, 0}};
-    return bench_fold_stored(&message) ? comment : 0u;
+    return requests_bench_fold_stored(&message) ? comment : 0u;
 }
 
 bool bench_seed_status(const bench_status *change) {
-    const requests_entry *entry = requests_get(bench_book(), change->request);
+    const requests_entry *entry = requests_get(requests_bench_book(), change->request);
     feedback_status_set changed = {.request = change->request, .changer = change->person,
                                    .duplicate_of = change->duplicate_of, .note_bytes = (uint16_t)span_of(change->note).count,
                                    .status = change->status, .from_status = entry == NULL ? 1u : entry->status};
     bench_message message = {FEEDBACK_STATUS_SET, &changed, sizeof changed, span_of(change->note), {NULL, 0}};
-    return bench_fold_stored(&message);
+    return requests_bench_fold_stored(&message);
 }
 
 bool bench_seed_edit(const bench_edit *change) {
@@ -165,10 +165,10 @@ bool bench_seed_edit(const bench_edit *change) {
                               .title_bytes = (uint16_t)span_of(change->title).count,
                               .body_bytes = (uint16_t)span_of(change->body).count};
     bench_message message = {FEEDBACK_EDITED, &edited, sizeof edited, span_of(change->title), span_of(change->body)};
-    return bench_fold_stored(&message);
+    return requests_bench_fold_stored(&message);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t requests_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
@@ -178,12 +178,12 @@ static const unsigned char *output_of(uint32_t index, ev_head *head) {
     return payload;
 }
 
-uint16_t bench_kind(uint32_t index) {
+uint16_t requests_bench_kind(uint32_t index) {
     ev_head head;
     return output_of(index, &head) == NULL ? BENCH_NO_KIND : head.kind;
 }
 
-int64_t bench_time(uint32_t index) {
+int64_t requests_bench_time(uint32_t index) {
     ev_head head;
     return output_of(index, &head) == NULL ? INT64_MIN : head.time_us;
 }
@@ -199,19 +199,19 @@ uint32_t bench_length(uint32_t index) {
 }
 
 bool bench_only_kind(uint16_t kind) {
-    return bench_outputs() == 2 && bench_kind(0) == kind && bench_kind(1) == FEEDBACK_ANSWERED;
+    return requests_bench_outputs() == 2 && requests_bench_kind(0) == kind && requests_bench_kind(1) == FEEDBACK_ANSWERED;
 }
 
 bool bench_answered_as(uint32_t index, uint16_t tool, uint8_t outcome, uint32_t request) {
     feedback_answered answered;
     const unsigned char *payload = bench_payload(index);
-    if (payload == NULL || bench_kind(index) != FEEDBACK_ANSWERED || bench_length(index) != sizeof answered) return false;
+    if (payload == NULL || requests_bench_kind(index) != FEEDBACK_ANSWERED || bench_length(index) != sizeof answered) return false;
     memcpy(&answered, payload, sizeof answered);
     return answered.call.ticket.tool == tool && answered.outcome == outcome && answered.request == request;
 }
 
 bool bench_changed_as(uint16_t tool, uint32_t request) {
-    return bench_answered_as(bench_outputs() - 1u, tool, FEEDBACK_OUTCOME_CHANGED, request);
+    return bench_answered_as(requests_bench_outputs() - 1u, tool, FEEDBACK_OUTCOME_CHANGED, request);
 }
 
 static bool refusal_matches(const feedback_rejected *rejected, const bench_refusal *refusal) {
@@ -222,7 +222,7 @@ static bool refusal_matches(const feedback_rejected *rejected, const bench_refus
 bool bench_refused_as(const bench_refusal *refusal) {
     feedback_rejected rejected;
     feedback_answered answered;
-    if (bench_outputs() != 2 || bench_kind(0) != FEEDBACK_REJECTED || bench_kind(1) != FEEDBACK_ANSWERED) return false;
+    if (requests_bench_outputs() != 2 || requests_bench_kind(0) != FEEDBACK_REJECTED || requests_bench_kind(1) != FEEDBACK_ANSWERED) return false;
     memcpy(&rejected, bench_payload(0), sizeof rejected);
     memcpy(&answered, bench_payload(1), sizeof answered);
     if (!refusal_matches(&rejected, refusal)) return false;
@@ -230,7 +230,7 @@ bool bench_refused_as(const bench_refusal *refusal) {
            answered.request == refusal->subject && answered.call.ticket.tool == refusal->tool;
 }
 
-bool bench_text_is(core_str_t text, const char *expected) {
+bool requests_bench_text_is(core_str_t text, const char *expected) {
     size_t length = strlen(expected);
     return text.len == length && (length == 0 || memcmp(text.ptr, expected, length) == 0);
 }

@@ -17,7 +17,7 @@ simhost_log_entry_t *fx_log(void);
 uint64_t fx_now(void);
 bool fx_init(uint64_t seed, uint64_t start_ms, uint16_t cap, uint32_t log_cap);
 uint64_t fx_fnv(const simhost_log_entry_t *e, uint32_t n);
-typedef struct {
+typedef struct script_t {
     const uint64_t *rets;
     uint32_t n, calls;
     uint64_t seen[16];
@@ -49,7 +49,7 @@ static bool mb_setup(uint64_t seed, uint64_t start, uint32_t lat_hi) {
     return mbox_init(&g_mb, &g_os, cfg, (uint8_t)NPROD) == MBOX_OK;
 }
 
-typedef struct {
+typedef struct prod_t {
     uint32_t id, next;
     simrng_t rng;
     mbox_rc_t last_rc;
@@ -76,7 +76,7 @@ static uint64_t prod_step(void *ctx, uint64_t now) {
     return now + 1u + simrng_below(&p->rng, 5);
 }
 
-typedef struct {
+typedef struct cons_t {
     uint32_t next[NPROD], total, batches;
     bool order_ok, lane_order_ok, bad_event;
     mbox_rc_t end_rc;
@@ -295,7 +295,7 @@ static void t_full_lane_never_blocks(ctest_t *t) {
     mbox_destroy(&g_mb);
 }
 
-typedef struct { uint64_t v; } snap_t;
+typedef struct snap_t { uint64_t v; } snap_t;
 static mbox_latest_t g_lt;
 static unsigned char g_lbuf[2 * sizeof(snap_t)];
 static uint64_t g_counter;

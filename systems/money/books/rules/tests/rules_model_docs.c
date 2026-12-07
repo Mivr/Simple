@@ -5,7 +5,7 @@
 #include "systems/money/books/rules/tests/rules_model.h"
 #include "systems/money/invoices/catalog/invoices_limits.h"
 
-typedef struct {
+typedef struct model_oldest {
     uint32_t ids[MODEL_OLDEST];
     int32_t days[MODEL_OLDEST];
     uint32_t count;
@@ -59,7 +59,7 @@ static void model_oldest_add(const model_world *world, model_oldest *oldest, uin
     if (oldest->count < MODEL_OLDEST) oldest->count++;
 }
 
-typedef struct {
+typedef struct model_picks {
     uint32_t picks[MODEL_KEPT];
     uint32_t size;
     int64_t target;
@@ -68,7 +68,7 @@ typedef struct {
 static bool model_picks_sum(const model_world *world, const model_oldest *oldest, const model_picks *chosen) {
     int64_t sum = 0, open = 0;
     for (uint32_t place = 0; place < chosen->size; place++) {
-        if (!model_invoice_open(world, oldest->ids[chosen->picks[place]], &open) || !model_add(sum, open, &sum)) return false;
+        if (!model_invoice_open(world, oldest->ids[chosen->picks[place]], &open) || !rules_model_add(sum, open, &sum)) return false;
     }
     return sum == chosen->target;
 }

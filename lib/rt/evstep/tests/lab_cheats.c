@@ -6,7 +6,7 @@
 #include "lib/rt/evstep/tests/lab.h"
 #include "lib/rt/rawfile/rawfile.h"
 
-typedef struct {
+typedef struct cheat_call {
     const ev_view *view;
     const probe_go *event;
     ev_out *out;

@@ -1,7 +1,7 @@
 #include "lib/fmt/euro/euro.h"
 #include "systems/money/books/view_status/tests/view_status_model.h"
 
-typedef struct {
+typedef struct currency_row {
     uint16_t number;
     const char *name;
 } currency_row;
@@ -19,7 +19,7 @@ static const char *currency_name(uint16_t number) {
 
 static void model_money(model_buffer *buffer, int64_t cents, uint16_t currency) {
     int64_t euro = 0;
-    model_cents(buffer, cents);
+    view_status_model_cents(buffer, cents);
     model_text(buffer, " ");
     model_text(buffer, currency_name(currency));
     if (currency == 978u) return;
@@ -39,7 +39,7 @@ static uint16_t account_currency(const model_state *state, uint32_t subject) {
 
 static void model_dated(model_buffer *buffer, const monthcheck_item *item, const char *before, const char *after) {
     model_text(buffer, before);
-    model_date(buffer, item->day);
+    view_status_model_date(buffer, item->day);
     model_text(buffer, after);
 }
 

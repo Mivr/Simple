@@ -4,7 +4,7 @@
 
 enum { LINE_BYTES = 3, FIRST_LINE_BYTE = 3, STEP_DAYS = 35, SPREAD = 192, SEEDS = 6, NAMES = 4, OTHERS = 3 };
 
-typedef struct {
+typedef struct fuzz_text {
     const char *text;
     uint8_t kind;
 } fuzz_text;
@@ -41,7 +41,7 @@ static int32_t booked_of(const model_book *model, uint16_t statement, uint8_t ch
     const model_statement *held = statement >= 1u && statement <= model->n_statements
                                       ? &model->statements[statement - 1u]
                                       : NULL;
-    if (held == NULL || choice >= SPREAD || !model_day_ok(held->from_day)) return fuzz_day(choice);
+    if (held == NULL || choice >= SPREAD || !model_day_ok(held->from_day)) return bankbook_fuzz_day(choice);
     return held->from_day + (int32_t)(choice % STEP_DAYS);
 }
 
@@ -75,15 +75,15 @@ static void build_line(const model_book *model, uint16_t statement, const uint8_
 
 static void require_results(uint8_t count) {
     for (uint32_t index = 0; index < count; index++) {
-        books_line_result made = bench_result(index);
-        fuzz_require(made.outcome == expected[index].outcome && made.reason == expected[index].reason);
-        fuzz_require(made.line == expected[index].line && made.stopped_field == expected[index].stopped_field);
-        fuzz_require(made.amount_cents == expected[index].amount_cents);
-        fuzz_require(made.booked_day == expected[index].booked_day);
+        books_line_result made = bankbook_bench_result(index);
+        bankbook_fuzz_require(made.outcome == expected[index].outcome && made.reason == expected[index].reason);
+        bankbook_fuzz_require(made.line == expected[index].line && made.stopped_field == expected[index].stopped_field);
+        bankbook_fuzz_require(made.amount_cents == expected[index].amount_cents);
+        bankbook_fuzz_require(made.booked_day == expected[index].booked_day);
     }
 }
 
-void fuzz_lines(model_book *model, const fuzz_op *step) {
+void bankbook_fuzz_lines(model_book *model, const fuzz_op *step) {
     uint8_t pick = byte_at(step, 1);
     uint16_t statement = pick == UINT8_MAX ? 0u : (uint16_t)(1u + pick % (model->n_statements + 1u));
     uint8_t count = (uint8_t)(byte_at(step, 2) % MODEL_BATCH + 1u);
@@ -97,7 +97,7 @@ void fuzz_lines(model_book *model, const fuzz_op *step) {
         build_line(model, statement, bytes, index);
     }
     outcome = model_put_lines(model, &batch, expected);
-    fuzz_require(bench_put_lines(statement, puts, count) == (outcome == BENCH_NOTHING ? BENCH_ODD : outcome));
-    if (outcome == BENCH_NOTHING) fuzz_require(bench_outputs() == 0u);
+    bankbook_fuzz_require(bench_put_lines(statement, puts, count) == (outcome == BENCH_NOTHING ? BENCH_ODD : outcome));
+    if (outcome == BENCH_NOTHING) bankbook_fuzz_require(bankbook_bench_outputs() == 0u);
     if (outcome != BENCH_NOTHING) require_results(count);
 }

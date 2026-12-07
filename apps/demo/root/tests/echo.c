@@ -27,7 +27,7 @@ static char credentials[CREDENTIALS_BYTES];
 static char body[BLOB_BODY_BYTES + 1];
 static unsigned char file_bytes[FILE_BYTES];
 
-typedef struct {
+typedef struct echo_walk {
     uint32_t answered;
     uint32_t refused;
     uint32_t stored;
@@ -131,12 +131,12 @@ static bool file_holds_a_secret(void) {
 void echo_check(ctest_t *test, const char *echo, echo_size size) {
     echo_walk walk = {0, 0, 0};
     CHECK(test, echoed_run(echo, size));
-    CHECK(test, kit_records(sort, &walk));
+    CHECK(test, demo_root_kit_records(sort, &walk));
     CHECK(test, walk.answered >= 1 && walk.refused == walk.answered);
     CHECK_EQ_U64(test, walk.stored, 0);
     CHECK_EQ_U64(test, blob_files(), 0);
     CHECK(test, !file_holds_a_secret());
-    CHECK(test, kit_said(ECHO_TOKEN) == 0 && kit_said(ECHO_HEX) == 0);
+    CHECK(test, demo_root_kit_said(ECHO_TOKEN) == 0 && demo_root_kit_said(ECHO_HEX) == 0);
     CHECK(test, kit_keys() == NULL);
     CHECK(test, kit_replays_same());
 }

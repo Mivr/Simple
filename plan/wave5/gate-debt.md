@@ -113,6 +113,42 @@ signs a suppression per line at registration.
   unchanged file into another target is a BUCK change and still fails. T710a (unique test-kit names tree-wide) removes
   these duplicates at the root.
 
+## Notes from T704a (2026-12-06)
+
+- **Tags.** `tools/tagtypedefs.py lib apps systems tools` gives every untagged struct and union typedef its own name
+  as tag; it is idempotent, refuses a name the tree uses as another type's tag, reports pointer-only or array-only
+  aggregate typedefs and array typedefs, never reads `gate/`, `systems/club/` or `tools/tests/fixtures/`, and
+  `--check` exits 1 while one is left (re-run it after merging other branches). Tagged: 3,749, of which `evcontract.h`
+  3 (`ev_head`, `ev_bytes`, `ev_view_read`, ruling BZ1; no test pins the header's bytes: sha256 `6e22c9ae…ef3e`
+  becomes `64467120…993a`; section 3.1 of runtime.md takes the same tags, ruling CB1; the tool fixture copy keeps the
+  untagged text), lib 1,311, apps 67, systems 2,012, tools 356 (24 of them added by wave5 up to f297bcbb). Refused 0;
+  no array typedef and no pointer-or-array typedef in the tree. Enum typedefs stay untagged: at f297bcbb the 262 enum
+  tags changed no indirect-call count (43 and 95 with and without them) but re-spelled 50 `unchecked-narrowing-cast`
+  findings (`x` to `enum x`), new keys to `tools/debtcheck.sh`. 237 names are typedef'd in more than one file (test
+  kits): each copy has the same tag, which the gate reads as one type across the target, adding edges, never removing
+  one. To pass the debt check, ask_labour's 23 test helpers became `labour_*` and venue_calendar's 8 `calendar_*`:
+  judged in one run with ask_shifts, resv and resv_change, their same-named helpers were 31 `duplicate-definition`
+  keys the baseline holds with other location sets.
+- **The fallbacks were not the tags.** Every `indirect-untyped-fallback` of f8db1b62 came from a conversion the
+  scanner could not type, and one untyped conversion makes every pointer call of its target untyped. The causes:
+  14 `memset`/`memcpy`/`memcmp` of a two-dimensional array (the decayed pointer to an array is a type the scanner
+  cannot read; each now goes row by row, one in product code, `venue_money_fold.c`), one `&` of an array
+  (`edgetoken_closed_test.c`), the argpick test kit and fuzz holding six reader types in a union (now a struct), and
+  `posix_fs.c` copying its seam table into `void (*[18])(void)` (now checks the 18 entries by name). No function
+  pointer cast and no `va_arg` was found outside club.
+- **Measured** (debt.sh on task/T704a, against the lead's f8db1b62 run): `indirect-untyped-fallback` 140 → 43, all
+  43 in `systems/club`; `indirect-cycle-possible` 284 → 95 (club 24 → 24; outside club 260 → 71). Every other rule
+  is unchanged but `union-not-allowed` 95 → 94 and one `plain-char-arithmetic` from T618c. The 71 left, by cause:
+  - a walker whose visitor type is the rule-table type (`evwire_rule` and the per-system rule are both
+    `evwire_finding (evwire_walk *)`): evwire 25, evreach 5; view_report `view_report_each_shift` 1, viva_parse
+    `field_of` 1. Fix: give the visitor a distinct tagged first parameter (a signature change, for the lead).
+  - a decorator of a port that calls the port it wraps (same type by design): rawfile fixture `tear_*` 8, httpsx
+    `memo_*` 9, blobs kit 4, evhost kit 3, root 4 (`counted`, `hold_held`, `https_say`, `shim_connect`), demo
+    exit 2, demo root 1, socket kit 1, osal `op_thread_nice` 1, posix_rand `fill_inst`/`fill_real` 2. A wrapper
+    cannot differ from what it wraps; these need the cycle accepted or the inner call made direct.
+  - callbacks handed to libc (`signal`, `pthread_create`): 2, untyped by the gate's design.
+  - a call into a module outside the graded target (`outside_venue_record_ids` from d1_request and d1_sync): 2.
+
 ## T703a: the compile errors under the gate's current flags (2026-12-06)
 
 Re-measured on wave5 09ca84e7 with the gate submodule at gate main 55303333 (`//...`, every mode the toolchains cell defines:

@@ -9,7 +9,7 @@
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evwire/evwire.h"
 
-typedef struct {
+typedef struct served_bench {
     evplan plan;
     evwire_report report;
     _Alignas(8) evplan_kind kinds[DEMO_SERVED_PLAN_KINDS];
@@ -17,7 +17,7 @@ typedef struct {
     _Alignas(8) evplan_instance instances[DEMO_SERVED_PLAN_INSTANCES];
 } served_bench;
 
-typedef struct {
+typedef struct served_rows {
     uint16_t system;
     const declare_state *state;
 } served_rows;

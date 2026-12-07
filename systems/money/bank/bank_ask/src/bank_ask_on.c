@@ -13,7 +13,7 @@ static const bank_ask_tool bank_ask_tools[BANK_TOOLS] = {bank_ask_card_income,  
 
 static const char bank_ask_internal_failure[] = "the bank tools are not available.";
 
-typedef struct {
+typedef struct bank_ask_work {
     core_arena_t arena;
     core_buf_t text;
     args_reader reader;

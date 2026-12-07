@@ -18,18 +18,18 @@ enum {
     OLD_PEOPLE_REJECTED = 0x0244
 };
 
-typedef struct {
+typedef struct old_people_text_t {
     uint32_t person;
     uint8_t reserved[4];
     char text[OLD_PEOPLE_TEXT_BYTES];
 } old_people_text_t;
 
-typedef struct {
+typedef struct old_people_ref_t {
     uint32_t person;
     uint32_t reserved;
 } old_people_ref_t;
 
-typedef struct {
+typedef struct old_people_rejected_t {
     uint32_t person;
     uint32_t holder;
     uint16_t command;

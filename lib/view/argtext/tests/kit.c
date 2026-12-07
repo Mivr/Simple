@@ -16,7 +16,7 @@ static args_reader kit_reader;
 static const char kit_untouched[] = "untouched";
 static const uint64_t kit_untouched_number = 777;
 
-args_reader *kit_open(const char *json) {
+args_reader *argtext_kit_open(const char *json) {
     core_str_t tail = core_str_from_cstr(json);
     if (!core_arena_init(&kit_arena, kit_arena_storage, sizeof kit_arena_storage)) return NULL;
     if (!core_buf_init(&kit_buffer, kit_text_storage, sizeof kit_text_storage)) return NULL;
@@ -65,7 +65,7 @@ static bool kit_same_value(const kit_row *row, core_str_t value) {
 }
 
 static void kit_row_check(const kit_table *table, const kit_row *row) {
-    args_reader *reader = kit_open(row->json);
+    args_reader *reader = argtext_kit_open(row->json);
     core_str_t value = core_str_from_cstr(kit_untouched);
     args_rc result = table->read(reader, table->field, &value);
     if (reader == NULL) kit_mismatch(row->json, "opening");
@@ -75,14 +75,14 @@ static void kit_row_check(const kit_table *table, const kit_row *row) {
     if (!kit_same_value(row, value)) kit_mismatch(row->json, "the value");
 }
 
-const char *kit_rows(const kit_table *table) {
+const char *argtext_kit_rows(const kit_table *table) {
     if (!kit_report_start()) return "kit: no report";
     for (size_t index = 0; index < table->count; index++) kit_row_check(table, &table->rows[index]);
     return core_buf_cstr(&kit_report);
 }
 
 static void kit_number_row_check(const kit_number_table *table, const kit_number_row *row) {
-    args_reader *reader = kit_open(row->json);
+    args_reader *reader = argtext_kit_open(row->json);
     uint64_t value = kit_untouched_number;
     args_rc result = table->read(reader, table->field, &value);
     if (reader == NULL) kit_mismatch(row->json, "opening");

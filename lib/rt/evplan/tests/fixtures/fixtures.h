@@ -52,7 +52,7 @@ enum { COUNTER_STATE_BYTES = 520, DESK_BOOK_BYTES = 72, DESK_ROSTER_BYTES = 128,
 
 enum { DESK_STATE_BYTES = DESK_BOOK_BYTES + DESK_ROSTER_BYTES, SMALL_STATE_BYTES = 16, MEMO_STATE_BYTES = 8 };
 
-typedef struct {
+typedef struct counts_add {
     uint64_t ticket;
     uint32_t counter;
     int32_t amount;
@@ -60,21 +60,21 @@ typedef struct {
     uint8_t reserved[6];
 } counts_add;
 
-typedef struct {
+typedef struct counts_added {
     uint64_t ticket;
     int64_t total;
     uint32_t counter;
     uint32_t reserved;
 } counts_added;
 
-typedef struct {
+typedef struct counts_refused {
     uint64_t ticket;
     uint32_t counter;
     uint16_t reason;
     uint16_t reserved;
 } counts_refused;
 
-typedef struct {
+typedef struct roll_present {
     uint64_t starts;
     uint16_t system;
     uint16_t base;
@@ -82,7 +82,7 @@ typedef struct {
     uint16_t reserved;
 } roll_present;
 
-typedef struct {
+typedef struct desk_ask {
     uint32_t request;
     uint32_t counter;
     int32_t amount;
@@ -90,12 +90,12 @@ typedef struct {
     uint8_t reserved[2];
 } desk_ask;
 
-typedef struct {
+typedef struct desk_waiting {
     uint32_t request;
     uint32_t reserved;
 } desk_waiting;
 
-typedef struct {
+typedef struct desk_answer {
     int64_t total;
     uint32_t counter;
     uint32_t request;
@@ -103,70 +103,70 @@ typedef struct {
     uint8_t reserved[6];
 } desk_answer;
 
-typedef struct {
+typedef struct fix_mark {
     uint64_t value;
 } fix_mark;
 
-typedef struct {
+typedef struct chain_link {
     uint32_t text_bytes;
     uint32_t reserved;
 } chain_link;
 
-extern const ev_entry counts_add_entry;
-extern const ev_entry counts_added_entry;
-extern const ev_entry counts_refused_entry;
-extern const ev_entry roll_present_entry;
-extern const ev_entry desk_ask_entry;
-extern const ev_entry desk_waiting_entry;
-extern const ev_entry desk_answer_entry;
-extern const ev_entry money_sale_entry;
-extern const ev_entry money_note_entry;
-extern const ev_entry bank_paid_entry;
-extern const ev_entry bank_slip_entry;
-extern const ev_entry bank_stub_entry;
+extern const ev_entry evplan_counts_add_entry;
+extern const ev_entry evplan_counts_added_entry;
+extern const ev_entry evplan_counts_refused_entry;
+extern const ev_entry evplan_roll_present_entry;
+extern const ev_entry evplan_desk_ask_entry;
+extern const ev_entry evplan_desk_waiting_entry;
+extern const ev_entry evplan_desk_answer_entry;
+extern const ev_entry evplan_money_sale_entry;
+extern const ev_entry evplan_money_note_entry;
+extern const ev_entry evplan_bank_paid_entry;
+extern const ev_entry evplan_bank_slip_entry;
+extern const ev_entry evplan_bank_stub_entry;
 extern const ev_entry counts_noted_entry;
 extern const ev_entry chain_entries[CHAIN_KINDS];
 
-extern const ev_catalog roll_library;
-extern const ev_catalog counts_catalog;
-extern const ev_catalog desk_catalog;
-extern const ev_catalog kiosk_foreign_catalog;
-extern const ev_catalog stock_catalog;
-extern const ev_catalog money_catalog;
-extern const ev_catalog bank_catalog;
+extern const ev_catalog evplan_roll_library;
+extern const ev_catalog evplan_counts_catalog;
+extern const ev_catalog evplan_desk_catalog;
+extern const ev_catalog evplan_kiosk_foreign_catalog;
+extern const ev_catalog evplan_stock_catalog;
+extern const ev_catalog evplan_money_catalog;
+extern const ev_catalog evplan_bank_catalog;
 extern const ev_catalog counts_noted_catalog;
 extern const ev_entry counts_blank_entry;
 extern const ev_catalog counts_blank_catalog;
 extern const ev_catalog kiosk_foreign_blank_catalog;
 extern const ev_catalog kiosk_foreign_noted_catalog;
-extern const ev_catalog chain_catalog;
+extern const ev_catalog evplan_chain_catalog;
 
-extern const ev_module counter_module;
-extern const ev_module desk_module;
-extern const ev_module roll_module;
-extern const ev_module stock_roster_module;
-extern const ev_module kiosk_copy_module;
-extern const ev_module money_sales_module;
-extern const ev_module bank_teller_module;
-extern const ev_module money_totals_module;
-extern const ev_module roll_memo_module;
+extern const ev_module evplan_counter_module;
+extern const ev_module evplan_desk_module;
+extern const ev_module evplan_roll_module;
+extern const ev_module evplan_stock_roster_module;
+extern const ev_module evplan_kiosk_copy_module;
+extern const ev_module evplan_money_sales_module;
+extern const ev_module evplan_bank_teller_module;
+extern const ev_module evplan_money_totals_module;
+extern const ev_module evplan_roll_memo_module;
 extern const ev_module money_roster_module;
 extern const ev_module bank_relay_module;
-extern const ev_module chain_relay_module;
+extern const ev_module evplan_chain_relay_module;
 
-extern const ev_instance kiosk_copy_instance;
-extern const ev_system kiosk_system;
-extern const ev_system tally_system;
-extern const ev_system depot_system;
-extern const ev_system money_system;
-extern const ev_application demo_application;
-extern const ev_application fleet_application;
-extern const ev_application ledger_application;
-extern const ev_application wide_application;
+extern const ev_instance evplan_kiosk_copy_instance;
+extern const ev_system evplan_kiosk_system;
+extern const ev_system evplan_tally_system;
+extern const ev_system evplan_depot_system;
+extern const ev_system evplan_money_system;
+extern const ev_application evplan_demo_application;
+extern const ev_application evplan_fleet_application;
+extern const ev_application evplan_ledger_application;
+extern const ev_application evplan_wide_application;
 extern const ev_application chain_application;
 extern const unsigned char wide_sales_initial[SMALL_STATE_BYTES];
 
-void fix_handle(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out);
-void fix_fold(void *state, const ev_head *head, const unsigned char *payload);
+void evplan_fix_handle(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out);
+void evplan_fix_fold(void *state, const ev_head *head, const unsigned char *payload);
 
 #endif

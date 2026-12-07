@@ -4,7 +4,7 @@
 
 enum { ENTRY_MOST = 6144, AMOUNT_MOST = 2000000, KINDS = 7 };
 
-typedef struct {
+typedef struct model_draft {
     money_ledger_add request;
     const char *counterparty;
     size_t counterparty_len;
@@ -16,7 +16,7 @@ typedef struct {
     bool before;
 } model_draft;
 
-typedef struct {
+typedef struct model_text_rule {
     uint8_t key;
     const char *missing;
     const char *rule;
@@ -24,7 +24,7 @@ typedef struct {
     size_t high;
 } model_text_rule;
 
-typedef struct {
+typedef struct model_kind_rule {
     uint8_t direction;
     uint8_t count;
     uint8_t categories[6];
@@ -61,11 +61,11 @@ static const char amount_rule[] =
 static bool text_of(model_run *run, const model_text_rule *rule, bool needed, const char **text) {
     const model_pick *pick = model_value(run, rule->key);
     if (pick->shape == MODEL_ABSENT) {
-        if (needed) model_fail(run, rule->missing);
+        if (needed) ask_cash_model_fail(run, rule->missing);
         return false;
     }
     if (pick->shape == MODEL_WRONG || !model_text_fits(pick->text, rule->low, rule->high)) {
-        model_fail(run, rule->rule);
+        ask_cash_model_fail(run, rule->rule);
         return false;
     }
     *text = pick->text;
@@ -77,15 +77,15 @@ static bool entry_id(model_run *run, uint8_t key, bool needed, uint32_t *entry) 
     const char *name = key == KEY_REPLACES ? "replaces_entry_id" : "entry_id";
     static model_line line;
     model_start(&line);
-    model_put(&line, name);
-    if (pick->shape == MODEL_ABSENT && needed) model_put(&line, ": required.");
+    ask_cash_model_put(&line, name);
+    if (pick->shape == MODEL_ABSENT && needed) ask_cash_model_put(&line, ": required.");
     else if (pick->shape == MODEL_ABSENT) return false;
     else if (pick->shape == MODEL_WRONG || pick->number < 1 || pick->number > ENTRY_MOST) {
-        model_put(&line, ": give a whole number from 1 to 6144.");
+        ask_cash_model_put(&line, ": give a whole number from 1 to 6144.");
     } else if (money_ledger_shared_entry(run->world->ledger, (uint32_t)pick->number) == NULL) {
-        model_put(&line, ": no entry ");
-        model_put_u64(&line, (uint64_t)pick->number);
-        model_put(&line, " in the cash ledger.");
+        ask_cash_model_put(&line, ": no entry ");
+        ask_cash_model_put_u64(&line, (uint64_t)pick->number);
+        ask_cash_model_put(&line, " in the cash ledger.");
     } else {
         *entry = (uint32_t)pick->number;
         return true;
@@ -114,13 +114,13 @@ static void copy_replaced(model_run *run, uint32_t replaces, model_draft *draft)
 
 static void amount_of(model_run *run, model_draft *draft, bool needed) {
     const model_pick *pick = model_value(run, KEY_AMOUNT);
-    if (pick->shape == MODEL_ABSENT && needed) model_fail(run, "amount: required.");
+    if (pick->shape == MODEL_ABSENT && needed) ask_cash_model_fail(run, "amount: required.");
     if (pick->shape == MODEL_ABSENT) return;
     if (pick->shape == MODEL_GOOD && pick->number >= 1 && pick->number <= AMOUNT_MOST) {
         draft->request.amount_cents = (int32_t)pick->number;
         return;
     }
-    model_fail(run, amount_rule);
+    ask_cash_model_fail(run, amount_rule);
 }
 
 static void texts_of(model_run *run, model_draft *draft, bool needed) {
@@ -140,7 +140,7 @@ static void fields(model_run *run, model_draft *draft) {
     bool given = false;
     if (!model_word(run, KEY_DIRECTION, &draft->request.direction) && needed &&
         model_value(run, KEY_DIRECTION)->shape == MODEL_ABSENT) {
-        model_fail(run, "direction: required.");
+        ask_cash_model_fail(run, "direction: required.");
     }
     amount_of(run, draft, needed);
     texts_of(run, draft, needed);
@@ -174,14 +174,14 @@ static void category_text(model_run *run, const money_ledger_add *request) {
     const model_kind_rule *rule = &kind_rules[request->kind];
     static model_line line;
     model_start(&line);
-    model_put(&line, "category: an entry of kind ");
-    model_put(&line, model_kind_name(request->kind));
-    model_put(&line, " takes ");
+    ask_cash_model_put(&line, "category: an entry of kind ");
+    ask_cash_model_put(&line, model_kind_name(request->kind));
+    ask_cash_model_put(&line, " takes ");
     for (uint8_t index = 0; index < rule->count; index++) {
-        if (index > 0u) model_put(&line, index + 1u == rule->count ? " or " : ", ");
-        model_put(&line, category_names[rule->categories[index]]);
+        if (index > 0u) ask_cash_model_put(&line, index + 1u == rule->count ? " or " : ", ");
+        ask_cash_model_put(&line, category_names[rule->categories[index]]);
     }
-    model_put(&line, ".");
+    ask_cash_model_put(&line, ".");
     model_fail_line(run, &line);
 }
 
@@ -190,21 +190,21 @@ static bool direction_fits(model_run *run, const money_ledger_add *request) {
     static model_line line;
     if (fixed == 0u || fixed == request->direction) return true;
     model_start(&line);
-    model_put(&line, "direction: an entry of kind ");
-    model_put(&line, model_kind_name(request->kind));
-    model_put(&line, fixed == 2u ? " is always out." : " is always in.");
+    ask_cash_model_put(&line, "direction: an entry of kind ");
+    ask_cash_model_put(&line, model_kind_name(request->kind));
+    ask_cash_model_put(&line, fixed == 2u ? " is always out." : " is always in.");
     model_fail_line(run, &line);
     return false;
 }
 
 static bool kind_fits(model_run *run, const money_ledger_add *request) {
     if (request->kind >= KINDS) {
-        model_fail(run, "kind: not a known kind.");
+        ask_cash_model_fail(run, "kind: not a known kind.");
         return false;
     }
     if (!direction_fits(run, request)) return false;
     if (request->kind == 4u && request->category == 0u) {
-        model_fail(run, "category: required for kind transfer: owner_transfer, staff_advance or pass_through.");
+        ask_cash_model_fail(run, "category: required for kind transfer: owner_transfer, staff_advance or pass_through.");
         return false;
     }
     if (category_allowed(request)) return true;
@@ -219,7 +219,7 @@ static void combination(model_run *run, model_draft *draft) {
     if (!draft->has_category) request->category = default_category(request->kind);
     if (!kind_fits(run, request)) return;
     if (request->till != 0u && request->kind != 1u) {
-        model_fail(run, "till: only an income entry comes from a till.");
+        ask_cash_model_fail(run, "till: only an income entry comes from a till.");
         return;
     }
     if (!draft->has_night) request->night = run->tonight;
@@ -237,28 +237,28 @@ static void send_add(model_run *run, const model_draft *draft) {
     model_emit_tail(run, draft->note, draft->note_len);
 }
 
-void model_add(model_run *run) {
+void ask_cash_model_add(model_run *run) {
     model_draft draft;
     uint32_t replaces = 0;
     memset(&draft, 0, sizeof draft);
-    if (run->call->unknown) model_fail(run, "unknown argument: x.");
+    if (run->call->unknown) ask_cash_model_fail(run, "unknown argument: x.");
     if (entry_id(run, KEY_REPLACES, false, &replaces) && !run->failed) copy_replaced(run, replaces, &draft);
     fields(run, &draft);
     combination(run, &draft);
-    if (run->failed) model_refuse(run);
+    if (run->failed) ask_cash_model_refuse(run);
     else send_add(run, &draft);
 }
 
 void model_void(model_run *run) {
     money_ledger_void request = {.call = *run->prefix};
     const char *reason = "";
-    if (run->call->unknown) model_fail(run, "unknown argument: x.");
+    if (run->call->unknown) ask_cash_model_fail(run, "unknown argument: x.");
     (void)entry_id(run, KEY_ENTRY, true, &request.entry);
     (void)text_of(run, &reason_rule, true, &reason);
     request.flags = model_flag(run, KEY_BEFORE, false) ? 2u : 0u;
     request.reason_bytes = (uint8_t)strlen(reason);
     if (run->failed) {
-        model_refuse(run);
+        ask_cash_model_refuse(run);
         return;
     }
     model_emit(run, MONEY_LEDGER_VOID, &request, sizeof request);

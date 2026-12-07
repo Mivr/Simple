@@ -9,7 +9,7 @@
 
 enum { LONGEST = 200, SHIFTS = 8, WORD = 8, SPANS = 7 };
 
-typedef struct {
+typedef struct owned_case {
     uint16_t state;
     uint32_t offset;
     uint32_t bytes;

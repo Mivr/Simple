@@ -21,7 +21,7 @@ enum {
 
 extern const char lines_not_available[];
 
-typedef struct {
+typedef struct lines_capture {
     unsigned char bytes[LINES_CAPTURE_BYTES];
     uint32_t reserved_bytes;
     uint16_t reserved_kind;
@@ -30,7 +30,7 @@ typedef struct {
     uint32_t commits;
 } lines_capture;
 
-typedef struct {
+typedef struct lines_direct {
     const unsigned char *tail;
     uint32_t tail_bytes;
     bool without_scratch;
@@ -39,7 +39,7 @@ typedef struct {
     bool without_ledger;
 } lines_direct;
 
-typedef struct {
+typedef struct lines_account_seed {
     const char *label;
     const char *iban;
     uint8_t kind;
@@ -49,7 +49,7 @@ typedef struct {
     const char *closed;
 } lines_account_seed;
 
-typedef struct {
+typedef struct lines_statement_seed {
     uint8_t account;
     const char *from;
     const char *until;
@@ -59,7 +59,7 @@ typedef struct {
     uint32_t file;
 } lines_statement_seed;
 
-typedef struct {
+typedef struct lines_line_seed {
     uint16_t statement;
     const char *booked;
     int64_t amount_cents;
@@ -70,7 +70,7 @@ typedef struct {
     const char *party_account;
 } lines_line_seed;
 
-typedef struct {
+typedef struct lines_entry_seed {
     const char *night;
     uint8_t direction;
     int32_t amount_cents;

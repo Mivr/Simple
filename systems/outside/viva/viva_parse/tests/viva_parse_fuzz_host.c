@@ -3,7 +3,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/outside/viva/viva_parse/tests/viva_parse_fuzz.h"
 
-typedef struct {
+typedef struct host_turn {
     ev_out out;
     const ev_handler *row;
     uint32_t pending;
@@ -62,8 +62,8 @@ static uint32_t emitted_of(uint16_t kind) {
 static unsigned char *host_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     host_turn *turn = (host_turn *)(void *)out;
     uint16_t place = emit_place(turn->row, kind);
-    fuzz_require(!turn->reserved && place != EV_NO_KIND && output_count < FUZZ_OUTPUTS);
-    fuzz_require(len <= FUZZ_RECORD_BYTES && emitted_of(kind) < turn->row->emits[place].most);
+    viva_parse_fuzz_require(!turn->reserved && place != EV_NO_KIND && output_count < FUZZ_OUTPUTS);
+    viva_parse_fuzz_require(len <= FUZZ_RECORD_BYTES && emitted_of(kind) < turn->row->emits[place].most);
     memset(&outputs[output_count], 0, sizeof outputs[output_count]);
     outputs[output_count].head.kind = kind;
     outputs[output_count].head.len = len;
@@ -76,9 +76,9 @@ static void host_commit(ev_out *out) {
     host_turn *turn = (host_turn *)(void *)out;
     const ev_entry *entry = turn->row->emits[turn->pending].entry;
     fuzz_output *made = &outputs[output_count];
-    fuzz_require(turn->reserved);
-    fuzz_require(evcat_layout(entry, made->payload, made->head.len) == EVCAT_VALID);
-    fuzz_require(evcat_values(entry, made->payload, made->head.len) == EVCAT_VALID);
+    viva_parse_fuzz_require(turn->reserved);
+    viva_parse_fuzz_require(evcat_layout(entry, made->payload, made->head.len) == EVCAT_VALID);
+    viva_parse_fuzz_require(evcat_values(entry, made->payload, made->head.len) == EVCAT_VALID);
     turn->reserved = false;
     output_count++;
 }
@@ -100,7 +100,7 @@ static bool named(const unsigned char *hash) {
 static const unsigned char *host_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes) {
     (void)view;
     *bytes = 0;
-    fuzz_require(blob_reads < 1);
+    viva_parse_fuzz_require(blob_reads < 1);
     if (!named(hash) || blob_body.ptr == NULL || memcmp(hash, blob_hash, sizeof blob_hash) != 0) return NULL;
     blob_reads++;
     *bytes = (uint32_t)blob_body.len;
@@ -111,7 +111,7 @@ static const ev_handler *handler_of(uint16_t kind) {
     for (uint16_t index = 0; index < viva_parse_module.handler_count; index++) {
         if (viva_parse_module.handlers[index].kind == kind) return &viva_parse_module.handlers[index];
     }
-    fuzz_require(false);
+    viva_parse_fuzz_require(false);
     return NULL;
 }
 
@@ -137,13 +137,13 @@ static void handle(const ev_handler *row, const unsigned char *payload, uint32_t
                     .tail_bytes = tail_bytes, .system = BENCH_SYSTEM};
     host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch}, .row = row};
     ev_head head = {.len = length, .kind = row->kind, .seq = handled_seq};
-    fuzz_require(evcat_layout(row->entry, payload, length) == EVCAT_VALID);
+    viva_parse_fuzz_require(evcat_layout(row->entry, payload, length) == EVCAT_VALID);
     output_count = 0;
     blob_reads = 0;
     handled = payload;
     handled_bytes = fixed;
     row->handle(&view, &head, payload, &turn.out);
-    fuzz_require(!turn.reserved);
+    viva_parse_fuzz_require(!turn.reserved);
 }
 
 static void fold_outputs(void) {
@@ -162,7 +162,7 @@ void host_deliver(uint16_t kind, const unsigned char *payload, uint32_t length, 
 
 void host_follow(uint32_t index) {
     static fuzz_output record;
-    fuzz_require(index < output_count);
+    viva_parse_fuzz_require(index < output_count);
     record = outputs[index];
     handled_seq = record.head.seq;
     handle(handler_of(record.head.kind), record.payload, record.head.len, 0);

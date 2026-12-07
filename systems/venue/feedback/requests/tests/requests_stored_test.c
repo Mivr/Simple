@@ -8,12 +8,12 @@
 static requests_book before;
 
 static bool start(void) {
-    return bench_open() && bench_seed_request(BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Lamps", "Dim.") == 1;
+    return requests_bench_open() && bench_seed_request(BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Lamps", "Dim.") == 1;
 }
 
 static bool preset_counts(uint32_t requests, uint32_t comments, uint32_t changes) {
     requests_book *image = bench_image();
-    memcpy(image, bench_book(), sizeof *image);
+    memcpy(image, requests_bench_book(), sizeof *image);
     image->n_requests = requests;
     image->n_comments = comments;
     image->n_changes = changes;
@@ -21,7 +21,7 @@ static bool preset_counts(uint32_t requests, uint32_t comments, uint32_t changes
 }
 
 static uint8_t reason_of_last(void) {
-    if (bench_kind(0) == FEEDBACK_REJECTED) return bench_payload(0)[offsetof(feedback_rejected, reason)];
+    if (requests_bench_kind(0) == FEEDBACK_REJECTED) return bench_payload(0)[offsetof(feedback_rejected, reason)];
     return 0;
 }
 
@@ -38,10 +38,10 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     };
     CHECK(test, start());
     CHECK(test, preset_counts(FEEDBACK_CAP, 0, 0));
-    memcpy(&before, bench_book(), sizeof before);
-    for (uint32_t index = 0; index < 4; index++) CHECK(test, bench_fold_stored(&messages[index]));
+    memcpy(&before, requests_bench_book(), sizeof before);
+    for (uint32_t index = 0; index < 4; index++) CHECK(test, requests_bench_fold_stored(&messages[index]));
     before.n_unapplied += 4;
-    CHECK_EQ_MEM(test, bench_book(), sizeof before, &before, sizeof before);
+    CHECK_EQ_MEM(test, requests_bench_book(), sizeof before, &before, sizeof before);
 }
 
 static void t_open_on_a_stored_count_past_the_limit_is_refused_full(ctest_t *test) {
@@ -78,29 +78,29 @@ static void t_a_change_on_a_stored_history_count_past_the_limit_is_refused(ctest
 static void t_a_stored_request_count_past_the_array_reads_as_the_array(ctest_t *test) {
     CHECK(test, start());
     CHECK(test, preset_counts(UINT32_MAX, UINT32_MAX, UINT32_MAX));
-    CHECK(test, requests_get(bench_book(), FEEDBACK_CAP) != NULL);
-    CHECK(test, requests_get(bench_book(), FEEDBACK_CAP + 1u) == NULL);
-    CHECK(test, requests_get(bench_book(), UINT32_MAX) == NULL);
+    CHECK(test, requests_get(requests_bench_book(), FEEDBACK_CAP) != NULL);
+    CHECK(test, requests_get(requests_bench_book(), FEEDBACK_CAP + 1u) == NULL);
+    CHECK(test, requests_get(requests_bench_book(), UINT32_MAX) == NULL);
     requests_page page = {0, 2, 0};
     uint32_t ids[2] = {0, 0};
     const requests_comment_entry *comments[2] = {NULL, NULL};
     const requests_change *changes[2] = {NULL, NULL};
-    CHECK_EQ_U64(test, requests_list(bench_book(), NULL, ids, &page), 2);
+    CHECK_EQ_U64(test, requests_list(requests_bench_book(), NULL, ids, &page), 2);
     page = (requests_page){0, 2, 0};
-    CHECK_EQ_U64(test, requests_comments_of(bench_book(), 1, comments, &page), 0);
+    CHECK_EQ_U64(test, requests_comments_of(requests_bench_book(), 1, comments, &page), 0);
     page = (requests_page){0, 2, 0};
-    CHECK_EQ_U64(test, requests_changes(bench_book(), 1, changes, &page), 0);
+    CHECK_EQ_U64(test, requests_changes(requests_bench_book(), 1, changes, &page), 0);
 }
 
 static void t_a_stored_pool_past_its_end_refuses_texts_and_hides_them(ctest_t *test) {
     requests_book *image = bench_image();
     CHECK(test, start());
-    memcpy(image, bench_book(), sizeof *image);
+    memcpy(image, requests_bench_book(), sizeof *image);
     image->body_used = UINT32_MAX;
     image->comment_used = UINT32_MAX;
     image->request[0].body_at = UINT32_MAX - 2u;
     CHECK(test, bench_preset_image());
-    CHECK(test, !requests_body_complete(bench_book(), 1));
+    CHECK(test, !requests_body_complete(requests_bench_book(), 1));
     CHECK_EQ_I64(test, bench_open_request(BENCH_TEO, FEEDBACK_KIND_BUG, "Door", "four"), EVTEST_OK);
     CHECK_EQ_U64(test, reason_of_last(), FEEDBACK_REJECT_FULL);
     CHECK_EQ_I64(test, bench_comment_request(BENCH_TEO, 1, "four"), EVTEST_OK);
@@ -111,12 +111,12 @@ static void t_a_stored_status_outside_its_range_still_gives_a_valid_fact(ctest_t
     bench_status change = {BENCH_TEO, 1, 0, FEEDBACK_STATUS_PLANNED, NULL};
     requests_book *image = bench_image();
     CHECK(test, start());
-    memcpy(image, bench_book(), sizeof *image);
+    memcpy(image, requests_bench_book(), sizeof *image);
     image->request[0].status = 200;
     CHECK(test, bench_preset_image());
     CHECK_EQ_I64(test, bench_status_request(&change), EVTEST_OK);
     CHECK(test, bench_only_kind(FEEDBACK_STATUS_SET));
-    CHECK_EQ_U64(test, bench_book()->request[0].prev_status, FEEDBACK_STATUS_NEW);
+    CHECK_EQ_U64(test, requests_bench_book()->request[0].prev_status, FEEDBACK_STATUS_NEW);
 }
 
 static void t_refold_gives_the_same_state(ctest_t *test) {
@@ -128,52 +128,52 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
     CHECK_EQ_I64(test, bench_status_request(&planned), EVTEST_OK);
     CHECK_EQ_I64(test, bench_edit_request(&retitle), EVTEST_OK);
     CHECK_EQ_I64(test, bench_open_request(0, FEEDBACK_KIND_BUG, "Door", ""), EVTEST_OK);
-    memcpy(&before, bench_book(), sizeof before);
-    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
-    CHECK_EQ_MEM(test, bench_book(), sizeof before, &before, sizeof before);
+    memcpy(&before, requests_bench_book(), sizeof before);
+    CHECK_EQ_I64(test, evtest_kit_refold(requests_bench_kit()), EVTEST_OK);
+    CHECK_EQ_MEM(test, requests_bench_book(), sizeof before, &before, sizeof before);
 }
 
 static void t_the_session_leaves_the_expected_state(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, requests_bench_open());
     CHECK_EQ_I64(test, bench_open_request(BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Lamps", "Dim."), EVTEST_OK);
     CHECK_EQ_I64(test, bench_open_request(BENCH_TEO, FEEDBACK_KIND_BUG, "Door", ""), EVTEST_OK);
     CHECK_EQ_I64(test, bench_comment_request(BENCH_TEO, 1, "Agreed"), EVTEST_OK);
     CHECK_EQ_I64(test, bench_comment_request(BENCH_MIRA, 1, "Thanks"), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_book()->n_requests, 2);
-    CHECK_EQ_U64(test, bench_book()->n_comments, 2);
-    CHECK_EQ_U64(test, bench_book()->request[0].n_comments, 2);
-    CHECK_EQ_U64(test, bench_book()->comment_used, 12);
-    CHECK_EQ_U64(test, bench_book()->body_used, 4);
+    CHECK_EQ_U64(test, requests_bench_book()->n_requests, 2);
+    CHECK_EQ_U64(test, requests_bench_book()->n_comments, 2);
+    CHECK_EQ_U64(test, requests_bench_book()->request[0].n_comments, 2);
+    CHECK_EQ_U64(test, requests_bench_book()->comment_used, 12);
+    CHECK_EQ_U64(test, requests_bench_book()->body_used, 4);
 }
 
 static void t_creation_facts_applied_twice_leave_the_state_unchanged(ctest_t *test) {
     feedback_opened opened = {.request = 1, .author = BENCH_MIRA, .title_bytes = 5, .body_bytes = 4, .kind = 1};
     bench_message message = {FEEDBACK_OPENED, &opened, sizeof opened, {"Lamps", 5}, {"Dim.", 4}};
     CHECK(test, start());
-    memcpy(&before, bench_book(), sizeof before);
-    CHECK(test, bench_fold_stored(&message));
+    memcpy(&before, requests_bench_book(), sizeof before);
+    CHECK(test, requests_bench_fold_stored(&message));
     before.n_unapplied++;
-    CHECK_EQ_MEM(test, bench_book(), sizeof before, &before, sizeof before);
+    CHECK_EQ_MEM(test, requests_bench_book(), sizeof before, &before, sizeof before);
 }
 
 static void t_every_request_ends_with_answered(ctest_t *test) {
     CHECK(test, start());
     CHECK_EQ_I64(test, bench_open_request(BENCH_TEO, FEEDBACK_KIND_BUG, "Door", ""), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_kind(bench_outputs() - 1u), FEEDBACK_ANSWERED);
+    CHECK_EQ_U64(test, requests_bench_kind(requests_bench_outputs() - 1u), FEEDBACK_ANSWERED);
     CHECK_EQ_I64(test, bench_open_request(0, FEEDBACK_KIND_BUG, "Door", ""), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_kind(bench_outputs() - 1u), FEEDBACK_ANSWERED);
+    CHECK_EQ_U64(test, requests_bench_kind(requests_bench_outputs() - 1u), FEEDBACK_ANSWERED);
     CHECK_EQ_I64(test, bench_comment_request(BENCH_TEO, 9, "Agree"), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_kind(bench_outputs() - 1u), FEEDBACK_ANSWERED);
+    CHECK_EQ_U64(test, requests_bench_kind(requests_bench_outputs() - 1u), FEEDBACK_ANSWERED);
     CHECK_EQ_I64(test, bench_comment_request(BENCH_TEO, 1, "Agree"), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_kind(bench_outputs() - 1u), FEEDBACK_ANSWERED);
+    CHECK_EQ_U64(test, requests_bench_kind(requests_bench_outputs() - 1u), FEEDBACK_ANSWERED);
 }
 
 static void t_only_one_answer_is_given_to_a_request(ctest_t *test) {
     uint32_t answers = 0;
     CHECK(test, start());
     CHECK_EQ_I64(test, bench_open_request(BENCH_TEO, FEEDBACK_KIND_BUG, "Door", ""), EVTEST_OK);
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
-        if (bench_kind(index) == FEEDBACK_ANSWERED) answers++;
+    for (uint32_t index = 0; index < requests_bench_outputs(); index++) {
+        if (requests_bench_kind(index) == FEEDBACK_ANSWERED) answers++;
     }
     CHECK_EQ_U64(test, answers, 1);
 }
@@ -183,14 +183,14 @@ static void t_the_answer_copies_the_call_whole(ctest_t *test) {
     CHECK_EQ_I64(test, bench_open_request(BENCH_TEO, FEEDBACK_KIND_BUG, "Door", ""), EVTEST_OK);
     CHECK(test, bench_answered_as(1, FEEDBACK_TOOL_REQUEST_FEATURE, FEEDBACK_OUTCOME_CHANGED, 2));
     CHECK(test, !bench_answered_as(1, FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_OUTCOME_CHANGED, 2));
-    CHECK_EQ_U64(test, bench_time(1), bench_step_time());
+    CHECK_EQ_U64(test, requests_bench_time(1), bench_step_time());
 }
 
 static void t_a_step_of_one_request_leaves_the_kit_unspoiled(ctest_t *test) {
     CHECK(test, start());
     CHECK_EQ_I64(test, bench_open_request(BENCH_TEO, FEEDBACK_KIND_BUG, "Door", ""), EVTEST_OK);
-    CHECK(test, !evtest_kit_spoiled(bench_kit()));
-    CHECK_EQ_U64(test, bench_book()->n_requests, 2);
+    CHECK(test, !evtest_kit_spoiled(requests_bench_kit()));
+    CHECK_EQ_U64(test, requests_bench_book()->n_requests, 2);
 }
 
 CTEST_SUITE("requests_stored",

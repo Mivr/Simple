@@ -19,7 +19,7 @@ enum {
     MICROS = 1000000
 };
 
-typedef struct {
+typedef struct model_state {
     uint32_t count;
     bool fault;
     const char *field;
@@ -262,7 +262,7 @@ static uint32_t size_of_type(uint16_t type) {
     return type == TYPE_REJECTED ? 8 : 0;
 }
 
-void model_reset(void) {
+void convert_front_model_reset(void) {
     memset(&state, 0, sizeof state);
     state.field = "";
 }
@@ -314,7 +314,7 @@ const char *model_field(void) {
     return state.field;
 }
 
-uint32_t model_count(void) {
+uint32_t convert_front_model_count(void) {
     return state.count;
 }
 

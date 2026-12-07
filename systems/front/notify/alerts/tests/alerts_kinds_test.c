@@ -13,7 +13,7 @@ enum {
 };
 
 
-typedef struct {
+typedef struct kind_case {
     uint16_t kind;
     const char *words;
     const char *subject_words;

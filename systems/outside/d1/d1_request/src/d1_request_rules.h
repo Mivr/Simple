@@ -26,7 +26,7 @@ enum {
     D1_REQUEST_NO_TOKEN = 0
 };
 
-typedef struct {
+typedef struct d1_request_work {
     json_writer_t writer;
     core_buf_t json;
     core_buf_t list;

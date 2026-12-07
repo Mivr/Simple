@@ -25,7 +25,7 @@ enum {
     OUTSIDE_MONEY_STATE_BYTES = 248784
 };
 
-typedef struct {
+typedef struct outside_money_item {
     uint32_t key;
     uint32_t pos_id;
     uint8_t flags;
@@ -33,7 +33,7 @@ typedef struct {
     char inv[POS_INV_BYTES];
 } outside_money_item;
 
-typedef struct {
+typedef struct outside_money_change {
     uint32_t change;
     uint32_t rev;
     uint32_t key;
@@ -49,7 +49,7 @@ typedef struct {
     char reason[POS_REASON_BYTES];
 } outside_money_change;
 
-typedef struct {
+typedef struct outside_money_category {
     uint32_t key;
     int32_t order;
     uint32_t stand;
@@ -66,7 +66,7 @@ typedef struct {
     char reason[POS_REASON_BYTES];
 } outside_money_category;
 
-typedef struct {
+typedef struct outside_money_pos {
     outside_money_item items[POS_ITEMS_CAP];
     pos_group groups[POS_GROUPS_CAP];
     outside_money_category categories[POS_GROUPS_CAP];
@@ -77,7 +77,7 @@ typedef struct {
     uint32_t n_unapplied;
 } outside_money_pos;
 
-typedef struct {
+typedef struct outside_money_sales {
     money_sales_receipt kept[OUTSIDE_MONEY_KEPT_CAP];
     int32_t nights[OUTSIDE_MONEY_SALES_NIGHTS_CAP];
     int64_t taken_up_to_utc;
@@ -87,7 +87,7 @@ typedef struct {
     uint32_t n_rejected;
 } outside_money_sales;
 
-typedef struct {
+typedef struct outside_money_card {
     int32_t nights[OUTSIDE_MONEY_CARD_NIGHTS_CAP];
     int64_t taken_up_to_utc;
     int64_t newest_utc;
@@ -95,21 +95,21 @@ typedef struct {
     uint32_t n_rejected;
 } outside_money_card;
 
-typedef struct {
+typedef struct outside_money_wallet {
     bank_wallet_balance wallets[OUTSIDE_MONEY_WALLETS_CAP];
     int64_t newest_txn_utc;
     uint32_t n_wallets;
     uint32_t n_rejected;
 } outside_money_wallet;
 
-typedef struct {
+typedef struct outside_money_money {
     outside_money_pos pos;
     outside_money_sales sales;
     outside_money_card card;
     outside_money_wallet wallet;
 } outside_money_money;
 
-typedef struct {
+typedef struct outside_money_state {
     outside_money_money money;
 } outside_money_state;
 
@@ -128,7 +128,7 @@ _Static_assert(offsetof(outside_money_money, sales) == OUTSIDE_MONEY_POS_BYTES, 
 _Static_assert(sizeof(outside_money_money) == OUTSIDE_MONEY_STATE_BYTES, "the selector is 248,784 bytes");
 _Static_assert(sizeof(outside_money_state) == OUTSIDE_MONEY_STATE_BYTES, "the module state is the selector");
 
-typedef struct {
+typedef struct outside_money_change_info {
     uint32_t change;
     uint32_t rev;
     uint32_t key;
@@ -146,7 +146,7 @@ typedef struct {
     core_str_t reason;
 } outside_money_change_info;
 
-typedef struct {
+typedef struct outside_money_push {
     uint32_t change;
     uint32_t rev;
     uint32_t group;

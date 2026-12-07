@@ -142,7 +142,7 @@ enum {
     FEEDBACK_WORD_WITHDRAWN = 12
 };
 
-typedef struct {
+typedef struct feedback_open {
     call_request call;
     uint16_t title_bytes;
     uint16_t body_bytes;
@@ -150,7 +150,7 @@ typedef struct {
     uint8_t reserved[FEEDBACK_OPEN_RESERVED_BYTES];
 } feedback_open;
 
-typedef struct {
+typedef struct feedback_edit {
     call_request call;
     uint32_t request;
     uint16_t title_bytes;
@@ -159,7 +159,7 @@ typedef struct {
     uint8_t reserved[FEEDBACK_EDIT_RESERVED_BYTES];
 } feedback_edit;
 
-typedef struct {
+typedef struct feedback_set_status {
     call_request call;
     uint32_t request;
     uint32_t duplicate_of;
@@ -168,14 +168,14 @@ typedef struct {
     uint8_t reserved[FEEDBACK_SET_STATUS_RESERVED_BYTES];
 } feedback_set_status;
 
-typedef struct {
+typedef struct feedback_comment {
     call_request call;
     uint32_t request;
     uint16_t text_bytes;
     uint16_t reserved;
 } feedback_comment;
 
-typedef struct {
+typedef struct feedback_opened {
     uint32_t request;
     uint32_t author;
     uint16_t title_bytes;
@@ -185,7 +185,7 @@ typedef struct {
     uint16_t reserved;
 } feedback_opened;
 
-typedef struct {
+typedef struct feedback_edited {
     uint32_t request;
     uint32_t editor;
     uint16_t title_bytes;
@@ -195,7 +195,7 @@ typedef struct {
     uint16_t reserved;
 } feedback_edited;
 
-typedef struct {
+typedef struct feedback_status_set {
     uint32_t request;
     uint32_t changer;
     uint32_t duplicate_of;
@@ -204,7 +204,7 @@ typedef struct {
     uint8_t from_status;
 } feedback_status_set;
 
-typedef struct {
+typedef struct feedback_commented {
     uint32_t comment;
     uint32_t request;
     uint32_t author;
@@ -213,7 +213,7 @@ typedef struct {
     uint8_t reserved;
 } feedback_commented;
 
-typedef struct {
+typedef struct feedback_rejected {
     uint32_t subject;
     uint8_t command;
     uint8_t reason;
@@ -221,7 +221,7 @@ typedef struct {
     uint8_t reserved;
 } feedback_rejected;
 
-typedef struct {
+typedef struct feedback_answered {
     call_request call;
     uint32_t request;
     uint32_t position;

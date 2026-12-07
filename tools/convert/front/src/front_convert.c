@@ -5,7 +5,7 @@
 
 #include "tools/convert/front/src/front_convert_internal.h"
 
-typedef struct {
+typedef struct front_convert_row {
     uint16_t old_type;
     uint16_t old_bytes;
 } front_convert_row;

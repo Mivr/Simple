@@ -11,7 +11,7 @@
 
 enum { RM_TEXT_CAP = 200000, RM_ROW_CAP = 4096, RM_LIMIT = 23872, RM_FINDINGS = 512 };
 
-typedef struct {
+typedef struct rm_input {
     const staff_answered_records *answered;
     const unsigned char *tail;
     uint32_t tail_bytes;
@@ -22,20 +22,20 @@ typedef struct {
     int64_t now;
 } rm_input;
 
-typedef struct {
+typedef struct rm_buf {
     char *text;
     size_t used;
     size_t cap;
 } rm_buf;
 
-typedef struct {
+typedef struct rm_model {
     char text[RM_TEXT_CAP];
     size_t used;
     bool is_error;
     rm_input input;
 } rm_model;
 
-typedef struct {
+typedef struct rm_page {
     size_t offset;
     size_t index;
     size_t shown;

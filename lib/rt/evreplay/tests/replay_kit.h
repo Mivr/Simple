@@ -39,7 +39,7 @@ typedef enum {
     FAULT_SAME_GROUP
 } host_fault;
 
-typedef struct {
+typedef struct kit_ask {
     uint64_t key;
     int32_t amount;
     uint16_t mode;
@@ -47,7 +47,7 @@ typedef struct {
     unsigned char note[NOTE_MAX];
 } kit_ask;
 
-typedef struct {
+typedef struct host_setup {
     const ev_application *application;
     host_fault fault;
     bool fault_fired;
@@ -59,14 +59,14 @@ typedef struct {
     void *blob_context;
 } host_setup;
 
-typedef struct {
+typedef struct kit_wanted {
     rawfile_type type;
     uint16_t system;
     uint16_t kind;
     uint32_t nth;
 } kit_wanted;
 
-typedef struct {
+typedef struct kit_model {
     desk_book book;
     count_totals totals;
     uint64_t next_seq[2];
@@ -75,7 +75,7 @@ typedef struct {
 bool replay_kit_start(void);
 simfs_t *replay_kit_fs(void);
 ports_kfs_t kit_port(void);
-core_str_t kit_name(void);
+core_str_t evreplay_kit_name(void);
 uint64_t replay_kit_file_size(void);
 bool kit_file_bytes(unsigned char *into, uint64_t cap, uint64_t *size);
 bool kit_file_replace(const unsigned char *bytes, uint64_t size);
@@ -112,13 +112,13 @@ const unsigned char *kit_blob_hash(void);
 const unsigned char *kit_blob_window(void *context, const unsigned char *hash, uint32_t *bytes);
 unsigned char *kit_blob_bytes(void);
 
-evreplay_config kit_config(const ev_application *application);
+evreplay_config evreplay_kit_config(const ev_application *application);
 evreplay_rc replay_kit_replay(const evreplay_config *config, evreplay_report *report);
 evreplay *kit_replayed(void);
 unsigned char *kit_memory(void);
-rawfile_guard *kit_guard(void);
+rawfile_guard *evreplay_kit_guard(void);
 bool kit_model_fold(kit_model *model);
-bool kit_states_match(const kit_model *model);
+bool evreplay_kit_states_match(const kit_model *model);
 bool kit_seal_change(uint64_t offset, unsigned char mask);
 bool kit_raw_change(uint64_t offset, unsigned char mask);
 bool kit_record_at(uint64_t wanted, uint32_t index, rawfile_record *record, uint64_t *count);

@@ -7,7 +7,7 @@
 
 enum { PART = FIXTURE_PART_BYTES, KEPT_STREAM = 1, STREAM = 2, NEXT_STREAM = 3, SEED = 8 };
 
-typedef struct {
+typedef struct fault {
     simfs_fault_kind_t kind;
     uint64_t arg;
 } fault;

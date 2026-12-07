@@ -242,7 +242,7 @@ static void t_header_count(ctest_t *t) {
     CHECK_EQ_U64(t, g_p.header_count, 1);
 }
 
-typedef struct {
+typedef struct cl_row_t {
     const char *value;
     size_t n;
     http_status_t st;
@@ -434,7 +434,7 @@ static void t_trailers(ctest_t *t) {
     CHECK_EQ_U64(t, g_p.content_length, 9);   /* a trailer never changes the head's framing */
 }
 
-typedef struct {
+typedef struct end_row_t {
     int status;
     unsigned flags;
     uint64_t cl;

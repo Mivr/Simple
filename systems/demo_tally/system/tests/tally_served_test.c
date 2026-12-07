@@ -23,7 +23,7 @@ static const ev_instance *declare_instance(void) {
 
 static void t_tally_served_builds_in_bench_mode(ctest_t *test) {
     served_bench_describe(&bench);
-    CHECK_EQ_U64(test, served_bench_build(&bench, &bench.alone, EVWIRE_BENCH), EVPLAN_OK);
+    CHECK_EQ_U64(test, tally_served_bench_build(&bench, &bench.alone, EVWIRE_BENCH), EVPLAN_OK);
     CHECK(test, bench.plan.built);
 }
 

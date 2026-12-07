@@ -112,7 +112,7 @@ static const char *const reason_names[REASON_NAMES] = {
 
 static const uint8_t list_kinds[4] = {BOOKS_MEMBER_LINE, BOOKS_MEMBER_CASH, BOOKS_MEMBER_INVOICE, BOOKS_MEMBER_REQUEST};
 
-typedef struct {
+typedef struct model_plan {
     books_match request;
     books_match_member members[MODEL_MEMBERS];
     uint32_t count;
@@ -121,19 +121,19 @@ typedef struct {
 } model_plan;
 
 static uint32_t listed(const model_run *run, uint8_t slot) {
-    return model_given(run->call->picks[slot]) ? run->call->picks[slot]->count : 0u;
+    return ask_match_model_given(run->call->picks[slot]) ? run->call->picks[slot]->count : 0u;
 }
 
 static void money_given(model_run *run) {
     if (listed(run, SLOT_LINES) == 0u && listed(run, SLOT_CASH) == 0u) {
-        model_fail(run, "line_ids: give line_ids or cash_ids.");
+        ask_match_model_fail(run, "line_ids: give line_ids or cash_ids.");
     }
 }
 
 static void all_exist(model_run *run) {
     for (uint8_t slot = SLOT_LINES; slot <= SLOT_REQUESTS && !run->failed; slot++) {
         const model_pick *pick = run->call->picks[slot];
-        if (model_given(pick) && pick->missing != NULL) model_fail(run, pick->missing);
+        if (ask_match_model_given(pick) && pick->missing != NULL) ask_match_model_fail(run, pick->missing);
     }
 }
 
@@ -175,7 +175,7 @@ static void build(model_run *run, model_plan *plan) {
     for (uint32_t index = 0; index < listed(run, SLOT_REQUESTS); index++) add_linked(plan, requests->first + index);
     add_list(run, plan, SLOT_REQUESTS);
     if (plan->request.reason != 0u && plan->count >= PLAN_MOST) plan->full = true;
-    if (plan->full) model_fail(run, "line_ids: a match holds at most 32 items.");
+    if (plan->full) ask_match_model_fail(run, "line_ids: a match holds at most 32 items.");
 }
 
 static bool shift_pay(const books_match *request) {
@@ -191,18 +191,18 @@ static void note_rule(model_run *run, const books_match *request) {
     char text[MODEL_TEXT_CAP];
     if (request->note_len == 0u || note_allowed(request->reason)) return;
     if (request->reason == 0u) {
-        model_fail(run, "note: not without a reason.");
+        ask_match_model_fail(run, "note: not without a reason.");
         return;
     }
     (void)snprintf(text, sizeof text, "note: not with reason %s.", reason_names[request->reason % REASON_NAMES]);
-    model_fail(run, text);
+    ask_match_model_fail(run, text);
 }
 
 static bool class_rule(model_run *run, const books_match *request) {
     if (request->undocumented != 0u && request->reason != BOOKS_REASON_UNDOCUMENTED) {
-        model_fail(run, "class: only with reason undocumented.");
+        ask_match_model_fail(run, "class: only with reason undocumented.");
     } else if (request->reason == BOOKS_REASON_UNDOCUMENTED && request->undocumented == 0u) {
-        model_fail(run, "class: required with reason undocumented.");
+        ask_match_model_fail(run, "class: required with reason undocumented.");
     }
     return !run->failed;
 }
@@ -210,9 +210,9 @@ static bool class_rule(model_run *run, const books_match *request) {
 static void why_rules(model_run *run, const books_match *request) {
     if (!class_rule(run, request)) return;
     if (request->night != 0 && request->reason != BOOKS_REASON_CARD_INCOME && !shift_pay(request)) {
-        model_fail(run, "night: only with card_income or shift_pay.");
+        ask_match_model_fail(run, "night: only with card_income or shift_pay.");
     } else if (request->payee != 0u && request->reason != BOOKS_REASON_SALARY && !shift_pay(request)) {
-        model_fail(run, "payee: only with shift_pay or salary.");
+        ask_match_model_fail(run, "payee: only with shift_pay or salary.");
     } else {
         note_rule(run, request);
     }
@@ -221,13 +221,13 @@ static void why_rules(model_run *run, const books_match *request) {
 static void each_rule(model_run *run, const books_match *request) {
     bool documents = listed(run, SLOT_INVOICES) > 0u || listed(run, SLOT_REQUESTS) > 0u;
     if (request->each == 0u || (request->reason != 0u && !documents)) return;
-    model_fail(run, "each: give a reason and no invoice or request with each.");
+    ask_match_model_fail(run, "each: give a reason and no invoice or request with each.");
 }
 
 static void amounts_named(model_run *run, model_plan *plan) {
     const model_pick *amounts = run->call->picks[SLOT_AMOUNTS];
     char text[MODEL_TEXT_CAP];
-    for (uint32_t index = 0; model_given(amounts) && index < amounts->count && !run->failed; index++) {
+    for (uint32_t index = 0; ask_match_model_given(amounts) && index < amounts->count && !run->failed; index++) {
         const model_pair *pair = &amounts->pairs[index];
         books_match_member *member = planned(plan, pair->kind, pair->ref);
         if (pair->kind == BOOKS_MEMBER_REASON && plan->request.reason != 0u) {
@@ -241,7 +241,7 @@ static void amounts_named(model_run *run, model_plan *plan) {
             continue;
         }
         (void)snprintf(text, sizeof text, "amounts: %s is not an item of this match.", pair->key);
-        model_fail(run, text);
+        ask_match_model_fail(run, text);
     }
 }
 
@@ -261,7 +261,7 @@ void model_match(model_run *run) {
     model_plan *plan = &plan_space;
     memset(plan, 0, sizeof *plan);
     plan->request.call = *run->prefix;
-    if (!model_formats(run, 0, MODEL_SLOTS)) return;
+    if (!ask_match_model_formats(run, 0, MODEL_SLOTS)) return;
     why_fields(run, &plan->request);
     money_given(run);
     if (!run->failed) all_exist(run);
@@ -271,6 +271,6 @@ void model_match(model_run *run) {
     if (!run->failed) amounts_named(run, plan);
     if (run->failed) return;
     plan->request.member_count = (uint8_t)plan->count;
-    model_put(run->want, BOOKS_MATCH, &plan->request, sizeof plan->request);
-    model_append(run->want, plan->members, plan->count * sizeof plan->members[0]);
+    ask_match_model_put(run->want, BOOKS_MATCH, &plan->request, sizeof plan->request);
+    ask_match_model_append(run->want, plan->members, plan->count * sizeof plan->members[0]);
 }

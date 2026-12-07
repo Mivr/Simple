@@ -7,26 +7,26 @@ static void product_requests(void) {
     static pos_request_add inside;
     static pos_request_change reprice;
     static pos_request_change rename;
-    add = bench_add("Боза", 300, BENCH_SOFT);
-    inside = bench_add("Бадеми", 450, BENCH_FIRST_LOCAL);
+    add = changes_bench_add("Боза", 300, BENCH_SOFT);
+    inside = changes_bench_add("Бадеми", 450, BENCH_FIRST_LOCAL);
     reprice = bench_reprice(2, 220);
     rename = bench_rename(3, "Лимонада домашна");
     inside.tax_group = BENCH_TAX;
     inside.unit = BENCH_UNIT;
-    fuzz_require(bench_request_add(&add) != UINT32_MAX);
-    fuzz_require(bench_request(&reprice) != UINT32_MAX);
-    fuzz_require(bench_request(&rename) != UINT32_MAX);
-    fuzz_require(bench_refused(3, 1, "Name is too long") != UINT32_MAX);
-    fuzz_require(bench_category_add("Ядки") != UINT32_MAX);
-    fuzz_require(bench_request_add(&inside) != UINT32_MAX);
+    changes_fuzz_require(bench_request_add(&add) != UINT32_MAX);
+    changes_fuzz_require(bench_request(&reprice) != UINT32_MAX);
+    changes_fuzz_require(bench_request(&rename) != UINT32_MAX);
+    changes_fuzz_require(changes_bench_refused(3, 1, "Name is too long") != UINT32_MAX);
+    changes_fuzz_require(bench_category_add("Ядки") != UINT32_MAX);
+    changes_fuzz_require(bench_request_add(&inside) != UINT32_MAX);
 }
 
 static void apply(void) {
     static pos_request_category_change heading;
     heading = bench_category_rename(BENCH_HOT, "Топли");
     product_requests();
-    fuzz_require(bench_category_refused(1, 1, "Server error") != UINT32_MAX);
-    fuzz_require(bench_category_change(&heading) != UINT32_MAX);
+    changes_fuzz_require(bench_category_refused(1, 1, "Server error") != UINT32_MAX);
+    changes_fuzz_require(bench_category_change(&heading) != UINT32_MAX);
 }
 
 static void fill_items(uint32_t count) {
@@ -39,7 +39,7 @@ static void fill_items(uint32_t count) {
 static void fill_changes(void) {
     fill_items(POS_CHANGES_CAP + 1u);
     for (uint32_t change = 1; change <= POS_CHANGES_CAP; change++) {
-        items_change *waiting = &bench_image()->changes[change - 1u];
+        items_change *waiting = &changes_bench_image()->changes[change - 1u];
         waiting->change = change;
         waiting->rev = 1;
         waiting->key = change + 1u;
@@ -48,23 +48,23 @@ static void fill_changes(void) {
         waiting->state = POS_STATE_WAITING;
         waiting->mask = POS_FIELD_PRICE;
     }
-    bench_image()->n_changes = POS_CHANGES_CAP;
-    bench_image()->next_change = POS_CHANGES_CAP + 1u;
+    changes_bench_image()->n_changes = POS_CHANGES_CAP;
+    changes_bench_image()->next_change = POS_CHANGES_CAP + 1u;
 }
 
 static void fill_groups(void) {
     items_category_entry *entry;
     bench_image_fill_groups(POS_GROUPS_CAP, 20, 30);
     bench_image_category_gone(30);
-    entry = &bench_image()->categories.entries[19];
+    entry = &changes_bench_image()->categories.entries[19];
     entry->change = 1;
     entry->rev = 1;
     entry->kind = POS_CHANGE_UPDATE;
     entry->state = POS_STATE_WAITING;
     entry->mask = POS_CATEGORY_FIELD_NAME;
-    bench_copy(entry->want_name, sizeof entry->want_name, "Сирена");
-    bench_image()->categories.n_changes = 1;
-    bench_image()->categories.next_change = 2;
+    changes_bench_copy(entry->want_name, sizeof entry->want_name, "Сирена");
+    changes_bench_image()->categories.n_changes = 1;
+    changes_bench_image()->categories.next_change = 2;
 }
 
 static void worn_revs(items_menu *menu) {
@@ -78,7 +78,7 @@ static void worn_revs(items_menu *menu) {
 
 void fuzz_seed(items_menu *menu, unsigned variant) {
     if (variant % FUZZ_VARIANTS == 0 || variant % FUZZ_VARIANTS == 4u) {
-        fuzz_require(bench_open_listed());
+        changes_fuzz_require(bench_open_listed());
         apply();
         memcpy(menu, bench_menu(), sizeof *menu);
         if (variant % FUZZ_VARIANTS == 4u) worn_revs(menu);
@@ -92,5 +92,5 @@ void fuzz_seed(items_menu *menu, unsigned variant) {
     } else {
         fill_changes();
     }
-    memcpy(menu, bench_image(), sizeof *menu);
+    memcpy(menu, changes_bench_image(), sizeof *menu);
 }

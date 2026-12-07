@@ -5,7 +5,7 @@
 
 enum { PERIODS_MAX = 1300 };
 
-typedef struct {
+typedef struct period_span {
     int32_t first_day;
     int32_t last_day;
     contracts_range norm;

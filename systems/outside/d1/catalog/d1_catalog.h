@@ -80,7 +80,7 @@ enum {
     D1_PARSE_SLICE_RESERVED_BYTES = 7
 };
 
-typedef struct {
+typedef struct d1_arg_page {
     uint8_t after_row[D1_ID_BYTES];
     uint8_t after_issued[D1_ID_BYTES];
     uint16_t page;
@@ -88,14 +88,14 @@ typedef struct {
     uint8_t reserved[D1_ARG_PAGE_RESERVED_BYTES];
 } d1_arg_page;
 
-typedef struct {
+typedef struct d1_arg_changed {
     int64_t from_ms;
     uint8_t from_id[D1_ID_BYTES];
     uint16_t page;
     uint8_t reserved[D1_ARG_CHANGED_RESERVED_BYTES];
 } d1_arg_changed;
 
-typedef struct {
+typedef struct d1_arg_missing {
     uint8_t after[D1_ID_BYTES];
     uint8_t upto[D1_ID_BYTES];
     uint16_t count;
@@ -103,7 +103,7 @@ typedef struct {
     uint8_t reserved[D1_ARG_MISSING_RESERVED_BYTES];
 } d1_arg_missing;
 
-typedef struct {
+typedef struct d1_arg_change {
     uint32_t change;
     uint8_t rounds;
     uint8_t kind;
@@ -117,7 +117,7 @@ typedef struct {
     uint8_t reserved[D1_ARG_CHANGE_RESERVED_BYTES];
 } d1_arg_change;
 
-typedef struct {
+typedef struct d1_done_page {
     uint8_t verdict;
     uint8_t flags;
     uint16_t rows;
@@ -128,7 +128,7 @@ typedef struct {
     uint8_t reserved_tail[D1_DONE_PAGE_RESERVED_BYTES];
 } d1_done_page;
 
-typedef struct {
+typedef struct d1_done_changed {
     uint8_t verdict;
     uint8_t reserved;
     uint16_t rows;
@@ -139,7 +139,7 @@ typedef struct {
     uint8_t reserved_tail[D1_DONE_CHANGED_RESERVED_BYTES];
 } d1_done_changed;
 
-typedef struct {
+typedef struct d1_done_missing {
     uint8_t verdict;
     uint8_t refused;
     uint16_t rows;
@@ -148,21 +148,21 @@ typedef struct {
     uint8_t reserved_tail[D1_DONE_MISSING_RESERVED_BYTES];
 } d1_done_missing;
 
-typedef struct {
+typedef struct d1_done_change {
     uint8_t verdict;
     uint8_t reserved[D1_DONE_CHANGE_RESERVED_BYTES];
     uint32_t change;
     uint8_t reserved_tail[D1_DONE_CHANGE_TAIL_BYTES];
 } d1_done_change;
 
-typedef struct {
+typedef struct d1_started {
     uint32_t call;
     uint16_t operation;
     uint16_t reserved;
     uint8_t arg[D1_ARG_BYTES];
 } d1_started;
 
-typedef struct {
+typedef struct d1_ended {
     uint32_t call;
     uint16_t operation;
     uint8_t reserved;
@@ -173,7 +173,7 @@ typedef struct {
     uint8_t done[D1_DONE_BYTES];
 } d1_ended;
 
-typedef struct {
+typedef struct d1_parse_next {
     uint64_t go_seq;
     uint32_t call;
     uint16_t operation;
@@ -186,18 +186,18 @@ typedef struct {
     uint8_t done[D1_DONE_BYTES];
 } d1_parse_next;
 
-typedef struct {
+typedef struct d1_pull_again {
     uint16_t operation;
     uint8_t reserved[D1_PULL_AGAIN_RESERVED_BYTES];
     uint8_t arg[D1_ARG_BYTES];
 } d1_pull_again;
 
-typedef struct {
+typedef struct d1_unsure {
     uint32_t change;
     uint32_t reserved;
 } d1_unsure;
 
-typedef struct {
+typedef struct d1_parse_slice {
     uint64_t go_seq;
     uint8_t hash[D1_HASH_BYTES];
     uint32_t offset;

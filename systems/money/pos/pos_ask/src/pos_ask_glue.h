@@ -14,14 +14,14 @@
 
 enum { POS_ASK_PRODUCTS_BYTES = sizeof(pos_answered_products), POS_ASK_CATEGORIES_BYTES = sizeof(pos_answered_categories) };
 
-typedef struct {
+typedef struct pos_ask_run {
     const call_request *call;
     args_reader *reader;
     const items_menu *menu;
     ev_out *out;
 } pos_ask_run;
 
-typedef struct {
+typedef struct pos_ask_product_fields {
     args_rc name_given;
     args_rc category_given;
     args_rc eur_given;

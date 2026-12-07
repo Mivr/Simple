@@ -3,7 +3,7 @@
 
 #include "systems/money/money/view_cash_books/src/view_cash_books_glue.h"
 
-typedef struct {
+typedef struct view_cash_books_entry {
     const view_cash_books_subject *subject;
     const money_ledger_shared_record *record;
     uint32_t entry;

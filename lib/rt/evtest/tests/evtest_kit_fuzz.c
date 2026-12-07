@@ -26,7 +26,7 @@ enum {
     SMALL_JOURNAL_BYTES = CHAIN_STEP_BYTES + 96
 };
 
-typedef struct {
+typedef struct fuzz_op {
     uint8_t code;
     uint8_t flags;
     uint32_t len;

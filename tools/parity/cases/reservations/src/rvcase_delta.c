@@ -2,7 +2,7 @@
 
 #include "tools/parity/cases/reservations/rvcase_bundle.h"
 
-typedef struct {
+typedef struct line_set {
     core_str_t line[RVCASE_DELTA_LINES];
     size_t count;
 } line_set;

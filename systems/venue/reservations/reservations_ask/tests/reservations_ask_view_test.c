@@ -7,7 +7,7 @@
 
 enum { EVENTS_SEEN = 8 };
 
-typedef struct {
+typedef struct answer_seen {
     reservations_answered fixed;
     const unsigned char *text;
     uint32_t text_bytes;

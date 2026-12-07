@@ -23,7 +23,7 @@ core_str_t secrets_for_host_at(const secrets *store, core_str_t host, uint16_t p
 core_str_t secrets_taken_for_host(const secrets *store, core_str_t name, core_str_t host);
 void secrets_forget(secrets *store);
 
-typedef struct {
+typedef struct secrets_slot {
     uint16_t name_len;
     uint16_t host_len;
     uint16_t value_len;

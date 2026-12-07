@@ -16,15 +16,15 @@ static void fold_extreme_reading(uint32_t invoice) {
                                  .method = UINT8_MAX, .flags = UINT8_MAX};
     bench_parts parts = {.kind = INVOICES_READING_SET, .fixed = &made, .fixed_bytes = sizeof made};
     memset(made.confidence, UINT8_MAX, sizeof made.confidence);
-    bench_pack(&parts, &record);
-    (void)bench_fold(&record);
+    invoices_bench_pack(&parts, &record);
+    (void)invoices_bench_fold(&record);
 }
 
 static void t_a_huge_record_count_is_full_and_bounded(ctest_t *test) {
     bench_reading reading = bench_read_of(INVOICES_ID_MAX);
     CHECK(test, bench_open_direct());
     direct_invoices()->n_records = UINT32_MAX;
-    CHECK_EQ_U64(test, bench_add_file(1), 0);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 0);
     CHECK_EQ_U64(test, bench_refusal(), INVOICES_REJECT_FULL);
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count_of(INVOICES_READING_SET), 1);
@@ -32,13 +32,13 @@ static void t_a_huge_record_count_is_full_and_bounded(ctest_t *test) {
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
     CHECK_EQ_U64(test, bench_refusal(), INVOICES_REJECT_UNKNOWN);
     CHECK_EQ_U64(test, bench_files_answer().invoice, 0);
-    CHECK_EQ_U64(test, bench_rejected().invoice, INVOICES_ID_MAX + 1u);
+    CHECK_EQ_U64(test, invoices_bench_rejected().invoice, INVOICES_ID_MAX + 1u);
 }
 
 static void t_a_text_pool_past_its_end_gives_no_room(ctest_t *test) {
     CHECK(test, bench_open_direct());
     direct_invoices()->text_used = UINT32_MAX;
-    CHECK_EQ_U64(test, bench_add_file(1), 0);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 0);
     CHECK_EQ_U64(test, bench_refusal(), INVOICES_REJECT_TEXTS_FULL);
 }
 
@@ -61,7 +61,7 @@ static void t_garbled_text_references_give_no_slot_room(ctest_t *test) {
 
 static void t_a_huge_iban_count_is_bounded(ctest_t *test) {
     CHECK(test, bench_open_direct());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     direct_invoices()->n_ibans = UINT32_MAX;
     CHECK_EQ_U64(test, bench_add_read(2), 2);
     CHECK_EQ_U64(test, bench_files_answer().flags, INVOICES_FILES_IBANS_FULL);
@@ -115,9 +115,9 @@ static void t_extreme_stored_readings_fold_before_requests(ctest_t *test) {
     static bench_reading reading;
     correction = bench_correction_of(1, GROSS);
     reading = bench_read_of(2);
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
-    CHECK_EQ_U64(test, bench_add_file(2), 2);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(2), 2);
     fold_extreme_reading(1);
     fold_extreme_reading(2);
     correction.correct.gross_cents = INVOICES_AMOUNT_MAX_CENTS;

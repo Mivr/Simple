@@ -117,7 +117,7 @@ static bool arm(simfs_fault_kind_t k, uint64_t arg) {
 
 static const char *const k_names[NN] = {"a", "b", "c", "dd", "e.x", "f"};
 
-typedef struct {
+typedef struct ref_t {
     bool present[NN];
     size_t len[NN];
     char d[NN][MAXLEN];

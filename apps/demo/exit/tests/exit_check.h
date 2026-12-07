@@ -6,7 +6,7 @@
 
 #include "apps/demo/exit/tests/exit.h"
 
-typedef struct {
+typedef struct exit_answer_check {
     uint32_t asks;
     uint32_t answers;
     uint32_t not_once;
@@ -14,7 +14,7 @@ typedef struct {
     uint32_t orphans;
 } exit_answer_check;
 
-typedef struct {
+typedef struct exit_delivery_check {
     uint32_t deliveries;
     uint32_t outlets;
     uint32_t missing;
@@ -26,7 +26,7 @@ typedef struct {
     uint32_t effects_twice;
 } exit_delivery_check;
 
-typedef struct {
+typedef struct exit_link_check {
     uint32_t routed;
     uint32_t received;
     uint32_t mismatched;
@@ -34,7 +34,7 @@ typedef struct {
     uint32_t route_counts_off;
 } exit_link_check;
 
-typedef struct {
+typedef struct exit_stamp_check {
     uint32_t routed_steps;
     uint32_t stamp_mismatches;
     uint32_t answers_checked;

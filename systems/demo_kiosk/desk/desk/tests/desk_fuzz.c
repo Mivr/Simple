@@ -12,7 +12,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 enum { HEADER_BYTES = 2, PRESET_BYTES = 12, PRESET_MAX = 12, PAYLOAD_CAP = 80, CHOICES = 10, SEQUENCE_MAX = 48,
        SEQUENCE_REQUESTS = 8, BENCH_SYSTEM = 1, ROUTED_WRONG = 6, ROUTED_RIGHT = 7 };
 
-typedef struct {
+typedef struct fuzz_case {
     desk_book book;
     desk_roster roster;
     bool stored;
@@ -371,7 +371,7 @@ static void run_case(const uint8_t *data, size_t size) {
     else fold_payload(&current, folded[(choice - 4u) % 5u], payload, length);
 }
 
-typedef struct {
+typedef struct sequence_model {
     bool forwarded[SEQUENCE_REQUESTS];
     bool answered[SEQUENCE_REQUESTS];
     uint64_t sent[SEQUENCE_REQUESTS];

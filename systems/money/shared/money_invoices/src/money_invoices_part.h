@@ -7,18 +7,18 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/money/shared/money_invoices/money_invoices.h"
 
-typedef struct {
+typedef struct money_invoices_cursor {
     const unsigned char *bytes;
     uint32_t left;
 } money_invoices_cursor;
 
-typedef struct {
+typedef struct money_invoices_given_code {
     uint8_t field;
     uint8_t length;
     const char *text;
 } money_invoices_given_code;
 
-typedef struct {
+typedef struct money_invoices_lengths {
     uint16_t supplier;
     uint16_t number;
     uint16_t vat_no;

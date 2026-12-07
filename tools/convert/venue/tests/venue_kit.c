@@ -24,13 +24,13 @@ enum {
     RNG_SEED = 17
 };
 
-typedef struct {
+typedef struct read_state {
     int count;
     bool overflow;
 } read_state;
 
 venue_convert kit_venue;
-kit_record kit_records[KIT_RECORDS];
+kit_record convert_venue_kit_records[KIT_RECORDS];
 
 static convert kit_frame;
 static evreplay kit_replay;
@@ -92,18 +92,18 @@ static void log_start(void) {
     log_next_seq = 1;
 }
 
-const unsigned char *kit_log_bytes(uint64_t *size) {
+const unsigned char *convert_venue_kit_log_bytes(uint64_t *size) {
     *size = log_size;
     return log_image;
 }
 
-bool kit_reset(void) {
+bool convert_venue_kit_reset(void) {
     bool ready = simfs_init(&old_fs, old_storage, sizeof old_storage, OLD_FILES, OLD_DATA_BYTES);
     ready = simfs_init(&new_fs, new_storage, sizeof new_storage, NEW_FILES, NEW_DATA_BYTES) && ready;
     simrng_seed(&rng, RNG_SEED);
     venue_convert_reset(&kit_venue);
     mappings[0] = venue_convert_mapping(&kit_venue);
-    memset(kit_records, 0, sizeof kit_records);
+    memset(convert_venue_kit_records, 0, sizeof convert_venue_kit_records);
     log_start();
     return ready;
 }
@@ -200,7 +200,7 @@ static bool visit_copy(void *context, const rawfile_record *record) {
         state->overflow = true;
         return true;
     }
-    copy_record(&kit_records[state->count], record);
+    copy_record(&convert_venue_kit_records[state->count], record);
     state->count++;
     return true;
 }
@@ -227,7 +227,7 @@ int kit_read(void) {
 
 int kit_find(uint16_t kind, int from) {
     for (int index = from < 0 ? 0 : from; index < KIT_RECORDS; index++) {
-        const kit_record *record = &kit_records[index];
+        const kit_record *record = &convert_venue_kit_records[index];
         if (record->type == RAWFILE_EVENT && record->system == CLUB_VENUE + 1u && record->head.kind == kind) return index;
     }
     return -1;
@@ -239,7 +239,7 @@ int kit_count(uint16_t kind) {
     return count;
 }
 
-const void *kit_state(const char *selector) {
+const void *convert_venue_kit_state(const char *selector) {
     evreplay_config config;
     evreplay_report report;
     rawfile_guard fresh = {false};

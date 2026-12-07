@@ -6,12 +6,12 @@
 #include "systems/venue/feedback/feedback_view/tests/feedback_view_bench.h"
 
 static bool one_reply_for(uint16_t tool, uint8_t outcome, uint8_t reason) {
-    feedback_answered answered = view_bench_answered(tool, outcome, 1);
+    feedback_answered answered = feedback_view_bench_answered(tool, outcome, 1);
     ev_head head;
     const unsigned char *payload = NULL;
     call_reply fixed;
     answered.reason = reason;
-    if (view_bench_deliver(&answered, "x", true) != EVTEST_OK) return false;
+    if (feedback_view_bench_deliver(&answered, "x", true) != EVTEST_OK) return false;
     if (evtest_output_count(&view_bench_kit()->bench) != 1u) return false;
     if (!evtest_output(&view_bench_kit()->bench, 0, &head, &payload) || head.kind != FEEDBACK_CALL_REPLY) return false;
     memcpy(&fixed, payload, sizeof fixed);
@@ -35,22 +35,22 @@ static void t_every_refusal_reason_gets_one_reply(ctest_t *test) {
 }
 
 static void t_changed_and_read_answers_are_not_errors(ctest_t *test) {
-    feedback_answered changed = view_bench_answered(FEEDBACK_TOOL_WITHDRAW_REQUEST, FEEDBACK_OUTCOME_CHANGED, 1);
+    feedback_answered changed = feedback_view_bench_answered(FEEDBACK_TOOL_WITHDRAW_REQUEST, FEEDBACK_OUTCOME_CHANGED, 1);
     feedback_answered list = view_bench_list(FEEDBACK_WORD_ANY, 0, 0);
     feedback_answered get = view_bench_get(2, 0);
     bool is_error = true;
     CHECK(test, view_bench_standard_pair());
-    CHECK(test, view_bench_shows(&changed, &is_error) && !is_error);
-    CHECK(test, view_bench_shows(&list, &is_error) && !is_error);
-    CHECK(test, view_bench_shows(&get, &is_error) && !is_error);
+    CHECK(test, feedback_view_bench_shows(&changed, &is_error) && !is_error);
+    CHECK(test, feedback_view_bench_shows(&list, &is_error) && !is_error);
+    CHECK(test, feedback_view_bench_shows(&get, &is_error) && !is_error);
 }
 
 static void t_a_stored_answer_is_replied_to_as_a_live_one(ctest_t *test) {
     feedback_answered list = view_bench_list(FEEDBACK_WORD_ANY, 0, 0);
     view_bench_reply reply = {.is_error = false, .text = "0 requests match status=any kind=any author=anyone.\n"};
     CHECK(test, view_bench_standard());
-    CHECK(test, view_bench_deliver(&list, "", true) == EVTEST_OK);
-    CHECK(test, view_bench_reply_is(&list, "", &reply));
+    CHECK(test, feedback_view_bench_deliver(&list, "", true) == EVTEST_OK);
+    CHECK(test, feedback_view_bench_reply_is(&list, "", &reply));
 }
 
 static void t_the_module_reads_two_selectors_and_emits_one_kind(ctest_t *test) {

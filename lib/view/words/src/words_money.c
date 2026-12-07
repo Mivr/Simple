@@ -4,7 +4,7 @@
 
 enum { CODE_ROWS = 13, CENTS_PER_UNIT = 100, DECIMAL = 10, DIGITS_MOST = 20 };
 
-typedef struct {
+typedef struct words_currency_row {
     uint16_t number;
     char code[4];
 } words_currency_row;

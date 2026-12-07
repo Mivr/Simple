@@ -37,11 +37,11 @@ static bench_parsed page(uint16_t operation, uint32_t rows, const char *total, c
     put("'Data':[");
     for (index = 0; index < rows; index++) put_row(operation, arg->offset + index + 1u, index == 0);
     put("]}}");
-    return bench_parse(operation, arg, g_doc);
+    return menu_bench_parse(operation, arg, g_doc);
 }
 
 static icash_arg window_at(uint32_t offset) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     arg.offset = offset;
     arg.prev_id = offset;
     arg.count = offset;
@@ -51,7 +51,7 @@ static icash_arg window_at(uint32_t offset) {
 static bool completed_at(uint16_t operation, uint32_t index, uint32_t last, uint32_t count) {
     uint32_t expected[2] = {last, count};
     uint16_t type = operation == ICASH_OP_ITEMS ? OUTSIDE_FOREIGN_POS_PULL_COMPLETE : OUTSIDE_FOREIGN_POS_CATEGORIES_COMPLETE;
-    return index + 1u == bench_count() && bench_command_is(index, type, expected, sizeof expected);
+    return index + 1u == menu_bench_count() && bench_command_is(index, type, expected, sizeof expected);
 }
 
 static bool continued(const bench_parsed *parsed, uint32_t rows, uint32_t last_id) {
@@ -60,7 +60,7 @@ static bool continued(const bench_parsed *parsed, uint32_t rows, uint32_t last_i
            parsed->commands == 2u * rows;
 }
 
-typedef struct {
+typedef struct page_end {
     uint32_t rows;
     uint32_t last;
     uint32_t count;

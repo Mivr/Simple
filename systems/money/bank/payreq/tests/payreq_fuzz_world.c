@@ -24,7 +24,7 @@ static int32_t tonight_of(int64_t time_us) {
 }
 
 static int64_t taken_up_to(fuzz_reader *input, int64_t time_us) {
-    uint8_t choice = fuzz_byte(input) % 5u;
+    uint8_t choice = payreq_fuzz_byte(input) % 5u;
     if (choice == 0u) return INT64_MIN;
     if (choice == 1u) return INT64_MAX;
     if (choice == 2u) return fuzz_i64(input);
@@ -32,20 +32,20 @@ static int64_t taken_up_to(fuzz_reader *input, int64_t time_us) {
 }
 
 static int32_t night_near(fuzz_reader *input, int64_t time_us) {
-    uint8_t choice = fuzz_byte(input);
+    uint8_t choice = payreq_fuzz_byte(input);
     if (choice == 0u) return INT32_MIN;
     if (choice == 1u) return BANK_DAY_MAX + 1;
     return tonight_of(time_us) - (int32_t)(choice % NIGHT_SPREAD);
 }
 
 static void place_request(fuzz_reader *input, int64_t time_us) {
-    money_bank_bank *bank = direct_bank();
-    uint32_t request = fuzz_byte(input) % 4u == 0u ? BANK_REQUESTS_MAX : fuzz_byte(input) % SMALL_IDS + 1u;
+    money_bank_bank *bank = payreq_direct_bank();
+    uint32_t request = payreq_fuzz_byte(input) % 4u == 0u ? BANK_REQUESTS_MAX : payreq_fuzz_byte(input) % SMALL_IDS + 1u;
     money_bank_request *record = &bank->request[request - 1u];
     record->request = request;
-    record->status = fuzz_byte(input) % 5u;
-    record->due_day = fuzz_day(input, time_us);
-    record->amount_cents = (int32_t)fuzz_cents(input);
+    record->status = payreq_fuzz_byte(input) % 5u;
+    record->due_day = payreq_fuzz_day(input, time_us);
+    record->amount_cents = (int32_t)payreq_fuzz_cents(input);
     bank->n_requests = larger(bank->n_requests, request);
 }
 
@@ -53,70 +53,70 @@ static void place_counts(fuzz_reader *input) {
     static const uint32_t requests[] = {0, BANK_REQUESTS_MAX - 1u, BANK_REQUESTS_MAX, UINT32_MAX};
     static const uint32_t pools[] = {MONEY_BANK_REASON_POOL_BYTES - 20u, MONEY_BANK_REASON_POOL_BYTES - 1u,
                                      MONEY_BANK_REASON_POOL_BYTES, UINT32_MAX};
-    money_bank_bank *bank = direct_bank();
-    bank->n_requests = fuzz_byte(input) % 2u == 0u ? fuzz_byte(input) % SMALL_IDS : requests[fuzz_byte(input) % 4u];
-    bank->reasons_used = pools[fuzz_byte(input) % 4u];
-    if (fuzz_byte(input) % 2u == 0u) bank->n_nights = UINT32_MAX;
-    if (fuzz_byte(input) % 2u == 0u) direct_sales()->n_nights = UINT32_MAX;
+    money_bank_bank *bank = payreq_direct_bank();
+    bank->n_requests = payreq_fuzz_byte(input) % 2u == 0u ? payreq_fuzz_byte(input) % SMALL_IDS : requests[payreq_fuzz_byte(input) % 4u];
+    bank->reasons_used = pools[payreq_fuzz_byte(input) % 4u];
+    if (payreq_fuzz_byte(input) % 2u == 0u) bank->n_nights = UINT32_MAX;
+    if (payreq_fuzz_byte(input) % 2u == 0u) payreq_direct_sales()->n_nights = UINT32_MAX;
 }
 
 static void place_viva(fuzz_reader *input, int64_t time_us) {
-    money_bank_bank *bank = direct_bank();
+    money_bank_bank *bank = payreq_direct_bank();
     uint32_t position = bank->n_nights < MONEY_BANK_NIGHTS_CAP ? bank->n_nights : 0u;
     memset(&bank->night[position], 0, sizeof bank->night[position]);
     bank->night[position].night = night_near(input, time_us);
-    bank->night[position].amount_cents = fuzz_cents(input);
+    bank->night[position].amount_cents = payreq_fuzz_cents(input);
     if (bank->n_nights < MONEY_BANK_NIGHTS_CAP) bank->n_nights++;
     bank->taken_up_to_utc = taken_up_to(input, time_us);
 }
 
 static void place_fiscal(fuzz_reader *input, int64_t time_us) {
-    money_sales_shared_sales *sales = direct_sales();
+    money_sales_shared_sales *sales = payreq_direct_sales();
     uint32_t position = sales->n_nights < MONEY_SALES_SHARED_NIGHTS_CAP ? sales->n_nights : 0u;
     memset(&sales->nights[position], 0, sizeof sales->nights[position]);
     sales->nights[position].night = night_near(input, time_us);
-    sales->nights[position].card_cents = fuzz_cents(input);
-    sales->nights[position].source = fuzz_byte(input) % 3u;
+    sales->nights[position].card_cents = payreq_fuzz_cents(input);
+    sales->nights[position].source = payreq_fuzz_byte(input) % 3u;
     if (sales->n_nights < MONEY_SALES_SHARED_NIGHTS_CAP) sales->n_nights++;
     sales->taken_up_to_utc = taken_up_to(input, time_us);
 }
 
 static void place_invoice(fuzz_reader *input) {
-    money_invoices_slice *slice = direct_invoices();
-    uint32_t invoice = fuzz_byte(input) % 4u == 0u ? INVOICES_ID_MAX : fuzz_byte(input) % SMALL_IDS + 1u;
+    money_invoices_slice *slice = payreq_direct_invoices();
+    uint32_t invoice = payreq_fuzz_byte(input) % 4u == 0u ? INVOICES_ID_MAX : payreq_fuzz_byte(input) % SMALL_IDS + 1u;
     money_invoices_record *record = &slice->records[invoice - 1u];
-    record->verdict = fuzz_byte(input) % 3u;
-    record->corrected = fuzz_byte(input) % 2u;
-    record->reader_state = fuzz_byte(input) % 6u;
-    record->kind = fuzz_byte(input) % 5u;
-    record->paid_by = fuzz_byte(input) % 5u;
+    record->verdict = payreq_fuzz_byte(input) % 3u;
+    record->corrected = payreq_fuzz_byte(input) % 2u;
+    record->reader_state = payreq_fuzz_byte(input) % 6u;
+    record->kind = payreq_fuzz_byte(input) % 5u;
+    record->paid_by = payreq_fuzz_byte(input) % 5u;
     record->paid_ref = fuzz_request_id(input);
-    slice->n_records = fuzz_byte(input) % 8u == 0u ? UINT32_MAX : larger(slice->n_records, invoice);
+    slice->n_records = payreq_fuzz_byte(input) % 8u == 0u ? UINT32_MAX : larger(slice->n_records, invoice);
 }
 
 static void place_entry(fuzz_reader *input) {
     money_ledger_shared_ledger *ledger = direct_ledger();
-    uint32_t entry = fuzz_byte(input) % SMALL_IDS + 1u;
-    ledger->entries[entry - 1u].flags = fuzz_byte(input) % 2u == 0u ? LEDGER_SHARED_FLAG_VOIDED : 0u;
-    ledger->n_entries = fuzz_byte(input) % 8u == 0u ? UINT32_MAX : larger(ledger->n_entries, entry);
+    uint32_t entry = payreq_fuzz_byte(input) % SMALL_IDS + 1u;
+    ledger->entries[entry - 1u].flags = payreq_fuzz_byte(input) % 2u == 0u ? LEDGER_SHARED_FLAG_VOIDED : 0u;
+    ledger->n_entries = payreq_fuzz_byte(input) % 8u == 0u ? UINT32_MAX : larger(ledger->n_entries, entry);
 }
 
 static void place_raises(fuzz_reader *input) {
     payreq_raises *raises = &direct_payreq()->raises;
-    uint8_t slot = fuzz_byte(input) % PAYREQ_PENDING_CAP;
+    uint8_t slot = payreq_fuzz_byte(input) % PAYREQ_PENDING_CAP;
     uint8_t subject[BANK_SUBJECT_BYTES];
     uint16_t kind = fuzz_notify_kind(input);
-    fuzz_subject(input, kind, subject);
+    payreq_fuzz_subject(input, kind, subject);
     raises->pending[slot].kind = kind;
     memcpy(&raises->pending[slot].subject, subject, sizeof raises->pending[slot].subject);
-    raises->pending[slot].seq = fuzz_byte(input) % 4u != 3u ? fuzz_byte(input) % 4u + 1u : (uint64_t)fuzz_i64(input);
-    raises->pending[slot].used = fuzz_byte(input) % 4u == 3u ? 0u : 1u;
-    raises->requests[fuzz_byte(input) % PAYREQ_REQUEST_WORDS] |= (uint64_t)1 << (fuzz_byte(input) % WORD);
-    raises->nights[fuzz_byte(input) % PAYREQ_NIGHT_WORDS] |= (uint64_t)1 << (fuzz_byte(input) % WORD);
+    raises->pending[slot].seq = payreq_fuzz_byte(input) % 4u != 3u ? payreq_fuzz_byte(input) % 4u + 1u : (uint64_t)fuzz_i64(input);
+    raises->pending[slot].used = payreq_fuzz_byte(input) % 4u == 3u ? 0u : 1u;
+    raises->requests[payreq_fuzz_byte(input) % PAYREQ_REQUEST_WORDS] |= (uint64_t)1 << (payreq_fuzz_byte(input) % WORD);
+    raises->nights[payreq_fuzz_byte(input) % PAYREQ_NIGHT_WORDS] |= (uint64_t)1 << (payreq_fuzz_byte(input) % WORD);
 }
 
-void fuzz_place(fuzz_reader *input, int64_t time_us) {
-    switch (fuzz_byte(input) % PLACES) {
+void payreq_fuzz_place(fuzz_reader *input, int64_t time_us) {
+    switch (payreq_fuzz_byte(input) % PLACES) {
     case 0: place_request(input, time_us); break;
     case 1: place_counts(input); break;
     case 2: place_viva(input, time_us); break;
@@ -129,7 +129,7 @@ void fuzz_place(fuzz_reader *input, int64_t time_us) {
 }
 
 static void make_call(fuzz_reader *input, call_request *call) {
-    uint8_t choice = fuzz_byte(input) % 24u;
+    uint8_t choice = payreq_fuzz_byte(input) % 24u;
     if (choice == 18u) call->ticket.caller = 0;
     if (choice == 19u) call->address.slot = CALL_SLOT_MAX + 1u;
     if (choice == 20u) call->address.system = 0;
@@ -139,17 +139,17 @@ static void make_call(fuzz_reader *input, call_request *call) {
 }
 
 static void make_iban(fuzz_reader *input, bank_payreq_request *request) {
-    uint8_t choice = fuzz_byte(input) % 16u;
+    uint8_t choice = payreq_fuzz_byte(input) % 16u;
     const char *iban = ibans[choice < 10u ? choice % 4u : choice % IBANS];
     size_t length = strlen(iban);
     memcpy(request->iban, iban, length);
     request->iban_len = (uint8_t)length;
-    if (fuzz_byte(input) % 8u == 7u) request->iban_len = fuzz_byte(input);
-    if (fuzz_byte(input) % 8u == 7u) request->iban[BANK_IBAN_MAX - 1u] = 'Z';
+    if (payreq_fuzz_byte(input) % 8u == 7u) request->iban_len = payreq_fuzz_byte(input);
+    if (payreq_fuzz_byte(input) % 8u == 7u) request->iban[BANK_IBAN_MAX - 1u] = 'Z';
 }
 
 static void make_invoices(fuzz_reader *input, bank_payreq_request *request) {
-    uint8_t count = fuzz_byte(input) % (BANK_INVOICES_MAX + 2u);
+    uint8_t count = payreq_fuzz_byte(input) % (BANK_INVOICES_MAX + 2u);
     request->invoice_count = count;
     for (uint32_t index = 0; index < count && index < BANK_INVOICES_MAX; index++) {
         request->invoices[index] = fuzz_invoice_id(input);
@@ -159,30 +159,30 @@ static void make_invoices(fuzz_reader *input, bank_payreq_request *request) {
 void fuzz_make_ask(fuzz_reader *input, int64_t time_us, fuzz_ask *ask) {
     bank_payreq_request *request = &ask->request;
     memset(ask, 0, sizeof *ask);
-    int32_t amount = fuzz_byte(input) % 4u == 3u ? (int32_t)fuzz_cents(input) : (int32_t)(fuzz_u32(input) % 99999u) + 1;
-    *request = bench_request(amount, fuzz_day(input, time_us), "");
+    int32_t amount = payreq_fuzz_byte(input) % 4u == 3u ? (int32_t)payreq_fuzz_cents(input) : (int32_t)(fuzz_u32(input) % 99999u) + 1;
+    *request = payreq_bench_request(amount, payreq_fuzz_day(input, time_us), "");
     make_iban(input, request);
     make_invoices(input, request);
     make_call(input, &request->call);
     ask->tail_bytes = fuzz_text(input, ask->text);
     request->reason_len = (uint16_t)ask->tail_bytes;
-    if (fuzz_byte(input) % 8u == 7u) request->reason_len = (uint16_t)(fuzz_byte(input) % (BANK_REASON_MAX + 2u));
-    if (fuzz_byte(input) % 8u == 7u) request->call.ticket.person = 0;
-    if (fuzz_byte(input) % 8u == 7u) request->reserved[fuzz_byte(input) % 2u] = 1;
+    if (payreq_fuzz_byte(input) % 8u == 7u) request->reason_len = (uint16_t)(payreq_fuzz_byte(input) % (BANK_REASON_MAX + 2u));
+    if (payreq_fuzz_byte(input) % 8u == 7u) request->call.ticket.person = 0;
+    if (payreq_fuzz_byte(input) % 8u == 7u) request->reserved[payreq_fuzz_byte(input) % 2u] = 1;
 }
 
 bank_payreq_mark_paid fuzz_mark(fuzz_reader *input, int64_t time_us) {
-    bank_payreq_mark_paid paid = {.call = bench_call(), .request = fuzz_request_id(input)};
-    paid.paid_day = fuzz_day(input, time_us);
+    bank_payreq_mark_paid paid = {.call = payreq_bench_call(), .request = fuzz_request_id(input)};
+    paid.paid_day = payreq_fuzz_day(input, time_us);
     make_call(input, &paid.call);
-    if (fuzz_byte(input) % 8u == 7u) paid.call.ticket.person = 0;
+    if (payreq_fuzz_byte(input) % 8u == 7u) paid.call.ticket.person = 0;
     return paid;
 }
 
 bank_payreq_cancel fuzz_cancel(fuzz_reader *input) {
-    bank_payreq_cancel cancel = {.call = bench_call(), .request = fuzz_request_id(input)};
+    bank_payreq_cancel cancel = {.call = payreq_bench_call(), .request = fuzz_request_id(input)};
     make_call(input, &cancel.call);
-    if (fuzz_byte(input) % 8u == 7u) cancel.call.ticket.person = 0;
-    if (fuzz_byte(input) % 8u == 7u) cancel.reserved = fuzz_u32(input);
+    if (payreq_fuzz_byte(input) % 8u == 7u) cancel.call.ticket.person = 0;
+    if (payreq_fuzz_byte(input) % 8u == 7u) cancel.reserved = fuzz_u32(input);
     return cancel;
 }

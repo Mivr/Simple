@@ -15,7 +15,7 @@ typedef enum { RVCASE_FROM_FILE = 1, RVCASE_FROM_SWEEP = 2 } rvcase_origin;
 
 typedef enum { RVCASE_COMPARE_STEPS = 1, RVCASE_COMPARE_TOOLS_LIST = 2 } rvcase_compare;
 
-typedef struct {
+typedef struct rvcase_def {
     const char *group;
     rvcase_seed seed;
     rvcase_origin origin;

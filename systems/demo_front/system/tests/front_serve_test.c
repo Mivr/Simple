@@ -18,36 +18,36 @@ static bool holds(uint32_t length, const char *needle) {
 static void t_serve_and_reply_answer_a_call(ctest_t *test) {
     uint32_t last = 0;
     uint32_t length = 0;
-    CHECK(test, rig_open());
-    CHECK_EQ_I64(test, rig_push_call(CALL_CONN, rig_call_body), EVHOST_OK);
-    CHECK_EQ_I64(test, rig_run_idle(), EVHOST_OK);
-    CHECK(test, rig_parts_of(CALL_CONN, &last) > 0u);
+    CHECK(test, demo_front_rig_open());
+    CHECK_EQ_I64(test, demo_front_rig_push_call(CALL_CONN, demo_front_rig_call_body), EVHOST_OK);
+    CHECK_EQ_I64(test, demo_front_rig_run_idle(), EVHOST_OK);
+    CHECK(test, demo_front_rig_parts_of(CALL_CONN, &last) > 0u);
     CHECK_EQ_U64(test, last, 1);
-    length = rig_answer_of(CALL_CONN, answer, sizeof answer);
+    length = demo_front_rig_answer_of(CALL_CONN, answer, sizeof answer);
     CHECK(test, holds(length, "HTTP/1.1 200"));
-    CHECK(test, holds(length, rig_standin_text) || holds(length, "The stand-in answers."));
-    CHECK_EQ_U64(test, rig_open_calls(), 0);
-    rig_close();
+    CHECK(test, holds(length, demo_front_rig_standin_text) || holds(length, "The stand-in answers."));
+    CHECK_EQ_U64(test, demo_front_rig_open_calls(), 0);
+    demo_front_rig_close();
 }
 
 static void t_a_refusal_routed_back_is_answered_once(ctest_t *test) {
     uint32_t last = 0;
     uint32_t length = 0;
-    CHECK(test, rig_open());
-    CHECK_EQ_I64(test, rig_push_call(REFUSED_CONN, rig_refuse_body), EVHOST_OK);
-    CHECK_EQ_I64(test, rig_run_idle(), EVHOST_OK);
-    CHECK_EQ_U64(test, rig_parts_of(REFUSED_CONN, &last), 0);
-    CHECK_EQ_U64(test, rig_open_calls(), 1);
+    CHECK(test, demo_front_rig_open());
+    CHECK_EQ_I64(test, demo_front_rig_push_call(REFUSED_CONN, demo_front_rig_refuse_body), EVHOST_OK);
+    CHECK_EQ_I64(test, demo_front_rig_run_idle(), EVHOST_OK);
+    CHECK_EQ_U64(test, demo_front_rig_parts_of(REFUSED_CONN, &last), 0);
+    CHECK_EQ_U64(test, demo_front_rig_open_calls(), 1);
     for (uint32_t tick = 0; tick < 3; tick++) {
-        CHECK_EQ_I64(test, rig_push_tick(), EVHOST_OK);
-        CHECK_EQ_I64(test, rig_run_idle(), EVHOST_OK);
+        CHECK_EQ_I64(test, demo_front_rig_push_tick(), EVHOST_OK);
+        CHECK_EQ_I64(test, demo_front_rig_run_idle(), EVHOST_OK);
     }
-    CHECK(test, rig_parts_of(REFUSED_CONN, &last) > 0u);
+    CHECK(test, demo_front_rig_parts_of(REFUSED_CONN, &last) > 0u);
     CHECK_EQ_U64(test, last, 1);
-    length = rig_answer_of(REFUSED_CONN, answer, sizeof answer);
+    length = demo_front_rig_answer_of(REFUSED_CONN, answer, sizeof answer);
     CHECK(test, !holds(length, "The stand-in answers."));
-    CHECK_EQ_U64(test, rig_open_calls(), 0);
-    rig_close();
+    CHECK_EQ_U64(test, demo_front_rig_open_calls(), 0);
+    demo_front_rig_close();
 }
 
 CTEST_SUITE("front_serve",

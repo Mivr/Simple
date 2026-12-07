@@ -7,7 +7,7 @@
 
 #define SENT 'Z'
 
-typedef struct {
+typedef struct store_t {
     char guard_lo[8];
     char s[64];
     char guard_hi[8];
@@ -347,7 +347,7 @@ static void t_dot_segment_cursor_usage(ctest_t *t) {
 
 /* ---- model-checked random put/truncate sequences ---- */
 
-typedef struct {
+typedef struct model_t {
     char c[64];
     size_t len, cap;
     bool overflow;

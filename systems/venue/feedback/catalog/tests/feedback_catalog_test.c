@@ -12,7 +12,7 @@
 #include "systems/venue/feedback/catalog/feedback_catalog.h"
 #include "systems/venue/feedback/catalog/feedback_lock.h"
 
-typedef struct {
+typedef struct expected_kind {
     uint16_t kind;
     uint16_t number;
     const ev_entry *entry;

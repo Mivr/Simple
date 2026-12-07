@@ -68,7 +68,7 @@ static void apply_removal(money_venue_calendar *model, const unsigned char *payl
     if (model->n_events > 0) model->n_events -= 1;
 }
 
-void model_calendar_apply(money_venue_calendar *model, uint16_t kind, const unsigned char *payload, uint32_t length) {
+void money_venue_model_calendar_apply(money_venue_calendar *model, uint16_t kind, const unsigned char *payload, uint32_t length) {
     if (kind == MONEY_FOREIGN_CALENDAR_EVENT_SET || kind == MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET) {
         apply_event_fact(model, kind, payload);
     }
@@ -77,7 +77,7 @@ void model_calendar_apply(money_venue_calendar *model, uint16_t kind, const unsi
     if (kind == MONEY_FOREIGN_CALENDAR_EVENT_REMOVED) apply_removal(model, payload);
 }
 
-size_t model_between(const money_venue_calendar *model, int64_t from_utc, int64_t to_utc) {
+size_t money_venue_model_between(const money_venue_calendar *model, int64_t from_utc, int64_t to_utc) {
     size_t count = 0;
     for (unsigned slot = 0; slot < 512 && from_utc < to_utc; slot++) {
         const calendar_event_set *core = &model->events[slot].core;

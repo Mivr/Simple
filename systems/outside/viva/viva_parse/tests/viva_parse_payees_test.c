@@ -51,14 +51,14 @@ static bool chained(const uint8_t *first, const uint8_t *second, const uint8_t *
 }
 
 static bench_parsed parse_payees(core_str_t json) {
-    viva_arg arg = bench_arg();
+    viva_arg arg = viva_parse_bench_arg();
     return bench_parse(VIVA_OP_BENEFICIARIES, &arg, 200, json);
 }
 
 static void t_unsorted_rows_come_out_sorted_with_the_prev_chain_and_an_end(ctest_t *test) {
     uint8_t first[BANK_ID_BYTES], second[BANK_ID_BYTES], third[BANK_ID_BYTES];
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     parsed = parse_payees(fx_json(
         "[{'BankAccountId':'a0000000-0000-4000-8000-000000000003','Iban':'BG45ZZZZ00005555555555',"
         "'BeneficiaryName':'Third Ltd','FriendlyName':null,'CurrencyCode':null,'IsArchived':true},"
@@ -66,9 +66,9 @@ static void t_unsorted_rows_come_out_sorted_with_the_prev_chain_and_an_end(ctest
         "'BeneficiaryName':'First Ltd','FriendlyName':'first','CurrencyCode':'978','IsArchived':false},"
         "{'BankAccountId':'a0000000000040008000000000000002','Iban':'BG37ZZZZ00009876543210',"
         "'BankId':'X','VerificationRetries':0}]"));
-    fx_id("a0000000-0000-4000-8000-000000000001", first);
-    fx_id("a0000000-0000-4000-8000-000000000002", second);
-    fx_id("a0000000-0000-4000-8000-000000000003", third);
+    viva_parse_fx_id("a0000000-0000-4000-8000-000000000001", first);
+    viva_parse_fx_id("a0000000-0000-4000-8000-000000000002", second);
+    viva_parse_fx_id("a0000000-0000-4000-8000-000000000003", third);
     CHECK_EQ_U64(test, parsed.done.answer, VIVA_ANSWER_DATA);
     CHECK_EQ_U64(test, parsed.commands, 10);
     CHECK_EQ_U64(test, parsed.done.flags, VIVA_DONE_LIST_COMPLETE);
@@ -78,7 +78,7 @@ static void t_unsorted_rows_come_out_sorted_with_the_prev_chain_and_an_end(ctest
 
 static void t_both_names_follow_each_beneficiary(ctest_t *test) {
     bank_wallet_name name, friendly;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     CHECK_EQ_U64(test,
                  parse_payees(fx_json("[{'BankAccountId':42,'Iban':'BG32ZZZZ00001234567890',"
                                       "'BeneficiaryName':'Tab\\there','FriendlyName':null}]"))
@@ -98,8 +98,8 @@ static void t_both_names_follow_each_beneficiary(ctest_t *test) {
 
 static void t_a_long_cyrillic_name_is_cut_on_a_character_boundary(ctest_t *test) {
     bank_wallet_name name;
-    CHECK(test, bench_open());
-    fx_reset();
+    CHECK(test, viva_parse_bench_open());
+    viva_parse_fx_reset();
     fx_put("[{'BankAccountId':'77','Iban':'BG32ZZZZ00001234567890','BeneficiaryName':'");
     fx_put(cyrillic_name);
     fx_put("'}]");
@@ -112,7 +112,7 @@ static void t_a_long_cyrillic_name_is_cut_on_a_character_boundary(ctest_t *test)
 
 static void t_a_duplicate_id_is_skipped_and_ends_nothing(ctest_t *test) {
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     parsed = parse_payees(fx_json("[{'BankAccountId':5,'Iban':'BG32ZZZZ00001234567890'},"
                                   "{'BankAccountId':'5','Iban':'BG37ZZZZ00009876543210'}]"));
     CHECK_EQ_U64(test, parsed.commands, 3);
@@ -130,10 +130,10 @@ static void t_one_invalid_row_withholds_the_end_marker(ctest_t *test) {
         "{'BankAccountId':6,'Iban':'BG37ZZZZ00009876543210','CurrencyCode':'EUR'}",
         "{'BankAccountId':6,'Iban':'BG37ZZZZ00009876543210','BeneficiaryName':5}",
         "{'BankAccountId':1.5,'Iban':'BG37ZZZZ00009876543210'}", "7"};
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     for (size_t index = 0; index < sizeof bad_rows / sizeof bad_rows[0]; index++) {
         bench_parsed parsed;
-        fx_reset();
+        viva_parse_fx_reset();
         fx_put("[{'BankAccountId':5,'Iban':'BG32ZZZZ00001234567890'},");
         fx_put(bad_rows[index]);
         fx_put("]");
@@ -152,10 +152,10 @@ static bool previous_unknown(uint32_t index, uint8_t number) {
 static void t_a_skipped_row_leaves_every_previous_unknown(ctest_t *test) {
     static const char *const bad_rows[] = {"{'BankAccountId':6,'Iban':'BG33ZZZZ00001234567890'}",
                                            "{'Iban':'BG37ZZZZ00009876543210'}", "{'BankAccountId':6}", "7"};
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     for (size_t index = 0; index < sizeof bad_rows / sizeof bad_rows[0]; index++) {
         bench_parsed parsed;
-        fx_reset();
+        viva_parse_fx_reset();
         fx_put("[{'BankAccountId':8,'Iban':'BG45ZZZZ00005555555555'},");
         fx_put(bad_rows[index]);
         fx_put(",{'BankAccountId':5,'Iban':'BG32ZZZZ00001234567890'}]");
@@ -170,20 +170,20 @@ static void t_a_skipped_row_leaves_every_previous_unknown(ctest_t *test) {
 
 static void t_more_than_128_rows_skip_the_rest_and_end_nothing(ctest_t *test) {
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     parsed = parse_payees(fx_payee_page(VIVA_PARSE_PAYEES_MAX + 1));
     CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, parsed.done.rows, VIVA_PARSE_PAYEES_MAX + 1);
     CHECK_EQ_U64(test, parsed.done.skipped, 1);
     CHECK_EQ_U64(test, parsed.commands, 3 * VIVA_PARSE_PAYEES_MAX);
-    CHECK_EQ_U64(test, bench_total(), 3 * VIVA_PARSE_PAYEES_MAX + 2 * (parsed.steps - 1) + 1);
+    CHECK_EQ_U64(test, viva_parse_bench_total(), 3 * VIVA_PARSE_PAYEES_MAX + 2 * (parsed.steps - 1) + 1);
     CHECK_EQ_U64(test, parsed.done.flags, 0);
     CHECK_EQ_U64(test, parsed.steps, VIVA_PARSE_PAYEES_MAX / VIVA_PARSE_PAYEES_SLICE);
 }
 
 static void t_an_empty_list_is_a_complete_list(ctest_t *test) {
     bench_parsed parsed;
-    CHECK(test, bench_open());
+    CHECK(test, viva_parse_bench_open());
     parsed = parse_payees(fx_json("[]"));
     CHECK_EQ_U64(test, parsed.commands, 1);
     CHECK_EQ_U64(test, parsed.done.flags, VIVA_DONE_LIST_COMPLETE);

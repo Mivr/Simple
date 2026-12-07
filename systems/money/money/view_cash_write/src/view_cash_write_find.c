@@ -4,20 +4,20 @@
 
 #include "systems/money/money/view_cash_write/src/view_cash_write_glue.h"
 
-typedef struct {
+typedef struct view_cash_write_walk {
     uint32_t entry;
     uint32_t held;
     bool seen;
     bool more;
 } view_cash_write_walk;
 
-typedef struct {
+typedef struct view_cash_write_seek {
     uint32_t entry;
     money_ledger_shared_view *row;
     bool found;
 } view_cash_write_seek;
 
-typedef struct {
+typedef struct view_cash_write_after {
     uint32_t entry;
     uint32_t count;
     bool seen;

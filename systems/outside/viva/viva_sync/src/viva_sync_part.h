@@ -6,14 +6,14 @@
 
 #include "systems/outside/viva/viva_sync/src/viva_sync_glue.h"
 
-typedef struct {
+typedef struct viva_sync_view {
     const viva_sync_sync *sync;
     const viva_sync_world *world;
     const viva_sync_clock *clock;
     int64_t mark;
 } viva_sync_view;
 
-typedef struct {
+typedef struct viva_sync_plan {
     uint16_t operation;
     uint16_t reserved[3];
     viva_arg arg;

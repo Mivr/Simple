@@ -123,7 +123,7 @@ static const ev_route trio_backfill_routes[] = {
     {ALPHA, ALPHA_NOTE, GAMMA, GAMMA_NOTE, &src_note_entry, true},
 };
 
-const ev_application pair_application = {.name = "pair", .systems = pair_systems, .system_count = 2,
+const ev_application evlink_pair_application = {.name = "pair", .systems = pair_systems, .system_count = 2,
                                          .routes = pair_routes, .route_count = 1};
 const ev_application pair_marked_application = {.name = "pair", .systems = pair_systems, .system_count = 2,
                                                 .routes = marked_routes, .route_count = 2};
@@ -133,8 +133,8 @@ const ev_application pair_noted_application = {.name = "pair", .systems = noted_
                                                .routes = pair_routes, .route_count = 1};
 const ev_application pair_grown_application = {.name = "pair", .systems = grown_systems, .system_count = 2,
                                                .routes = pair_routes, .route_count = 1};
-const ev_application pair_forked_application = {.name = "pair", .systems = forked_systems, .system_count = 2};
-const ev_application pair_renamed_application = {.name = "pair", .systems = renamed_systems, .system_count = 2,
+const ev_application evlink_pair_forked_application = {.name = "pair", .systems = forked_systems, .system_count = 2};
+const ev_application evlink_pair_renamed_application = {.name = "pair", .systems = renamed_systems, .system_count = 2,
                                                  .routes = pair_routes, .route_count = 1};
 const ev_application pair_bare_application = {.name = "pair", .systems = bare_systems, .system_count = 2};
 const ev_application solo_application = {.name = "solo", .systems = solo_systems, .system_count = 1};
@@ -142,7 +142,7 @@ const ev_application trio_application = {.name = "trio", .systems = trio_systems
                                          .routes = trio_routes, .route_count = 3};
 const ev_application trio_less_application = {.name = "trio", .systems = trio_systems, .system_count = 3,
                                               .routes = trio_less_routes, .route_count = 2};
-const ev_application trio_backfill_application = {.name = "trio", .systems = trio_systems, .system_count = 3,
+const ev_application evlink_trio_backfill_application = {.name = "trio", .systems = trio_systems, .system_count = 3,
                                                   .routes = trio_backfill_routes, .route_count = 2};
 const ev_application trio_alone_application = {.name = "trio", .systems = trio_systems, .system_count = 3,
                                               .routes = trio_alone_routes, .route_count = 1};

@@ -52,13 +52,13 @@ enum {
     VIEW_MATCH_VOID_REASONS = 3
 };
 
-typedef struct {
+typedef struct view_match_pick {
     rules_item item;
     rules_plan plan;
     planner_outcome outcome;
 } view_match_pick;
 
-typedef struct {
+typedef struct view_match_scratch {
     view_match_pick pick;
     rules_plan plan;
     uint32_t matches[RECON_SUBJECT_MATCHES_MAX];

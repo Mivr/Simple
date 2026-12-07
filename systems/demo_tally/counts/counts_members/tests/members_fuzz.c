@@ -10,13 +10,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { HEADER_BYTES = 2, RECORD_BYTES = 12, RECORD_MAX = 8, LENGTH_KINDS = 11, EMAIL_CAP = CALLER_EMAIL_MAX };
 
-typedef struct {
+typedef struct fuzz_fixed {
     uint16_t kind;
     uint32_t fixed_bytes;
     const void *fixed;
 } fuzz_fixed;
 
-typedef struct {
+typedef struct fuzz_case {
     counts_members_book model;
     unsigned char email[EMAIL_CAP];
     uint32_t length;

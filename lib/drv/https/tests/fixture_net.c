@@ -8,7 +8,7 @@
 fx_script fx_next;
 fx_seen fx_wire;
 
-typedef struct {
+typedef struct wire_copy {
     char method[OUTCALL_METHOD_MAX];
     char host[OUTCALL_HOST_MAX];
     char path[2 * CRED_PATH_MAX];
@@ -30,7 +30,7 @@ static void see(const https_exchange *exchange) {
     const https_wire *wire = exchange->wire;
     fx_wire.exchanges++;
     fx_wire.deadline_ms = exchange->deadline_ms;
-    fx_wire.started_ms = simclock_port(&fx_clock).ops->now_ms(&fx_clock);
+    fx_wire.started_ms = simclock_port(&https_fx_clock).ops->now_ms(&https_fx_clock);
     fx_wire.capacity = exchange->capacity;
     fx_wire.index_keys = fx_driver.index.mixed + fx_driver.index.digits;
     fx_wire.index_state = fx_driver.index.state;
@@ -46,7 +46,7 @@ static https_outcome scripted(void *context, const https_exchange *exchange, htt
     const fx_script *script = context;
     size_t len = script->body_len < exchange->capacity ? script->body_len : exchange->capacity;
     see(exchange);
-    simclock_advance(&fx_clock, script->advance_ms);
+    simclock_advance(&https_fx_clock, script->advance_ms);
     if (script->body != NULL && len > 0) memcpy(exchange->answer, script->body, len);
     reply->status = script->status;
     reply->exchanged = script->exchanged;
@@ -59,12 +59,12 @@ void fx_transport_set(https_transport transport) {
     chosen = transport;
 }
 
-https_transport fx_transport(void) {
+https_transport https_fx_transport(void) {
     if (chosen.exchange != NULL) return chosen;
     return (https_transport){.context = &fx_next, .exchange = scripted};
 }
 
-core_str_t fx_text(const char *text) {
+core_str_t https_fx_text(const char *text) {
     return core_str_from_cstr(text);
 }
 
@@ -88,9 +88,9 @@ static uint32_t put_part(unsigned char *into, uint32_t offset, core_str_t part) 
     return offset + (uint32_t)part.len;
 }
 
-uint32_t fx_request(const fx_call *call, unsigned char *into) {
+uint32_t https_fx_request(const fx_call *call, unsigned char *into) {
     outcall_request fixed = {.go_seq = call->go_seq, .budget_ms = call->budget_ms, .answer_max = call->answer_max,
-                             .to_blob = call->to_blob, .starts = fx_starts()};
+                             .to_blob = call->to_blob, .starts = https_fx_starts()};
     uint32_t offset = OUTCALL_REQUEST_BYTES;
     fixed.method_bytes = (uint16_t)call->method.len;
     fixed.host_bytes = (uint16_t)call->host.len;
@@ -111,7 +111,7 @@ uint32_t fx_request(const fx_call *call, unsigned char *into) {
 
 bool fx_take(uint16_t kind, const fx_call *call, bool again) {
     static unsigned char payload[FX_PAYLOAD_BYTES];
-    uint32_t len = fx_request(call, payload);
+    uint32_t len = https_fx_request(call, payload);
     return fx_take_bytes(kind, payload, len, again);
 }
 
@@ -120,15 +120,15 @@ fx_call fx_get(const char *host, uint64_t go_seq) {
     fx_call call;
     memset(&call, 0, sizeof call);
     call.go_seq = go_seq;
-    call.method = fx_text("GET");
-    call.host = fx_text(host);
+    call.method = https_fx_text("GET");
+    call.host = https_fx_text(host);
     call.path = fx_literal(&path, "/v1/items");
     return call;
 }
 
-bool fx_serve(const fx_call *call, const fx_script *script) {
+bool https_fx_serve(const fx_call *call, const fx_script *script) {
     fx_next = *script;
     if (!fx_take(FIRST_REQUEST, call, false)) return false;
-    fx_turn();
-    return fx_run();
+    https_fx_turn();
+    return https_fx_run();
 }

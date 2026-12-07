@@ -13,16 +13,16 @@ static const char autumn_noon[] = "a1000000-0000-4000-8000-000000000004";
 
 static bool with_event(const char *uuid, const char *date, int32_t minute, int32_t minutes_long) {
     bench_event_spec spec = {uuid, date, minute, minutes_long, "Time Night", NULL};
-    return bench_scene() && bench_event(&spec) && bench_commit();
+    return ask_shifts_bench_scene() && ask_shifts_bench_event(&spec) && bench_commit();
 }
 
-typedef struct {
+typedef struct offsets_t {
     int16_t start;
     int16_t end;
 } offsets_t;
 
 static staff_put_shift timed(uint16_t tool, const char *event, uint8_t position, offsets_t offsets) {
-    staff_put_shift put = bench_put(tool, event, position, tool == STAFF_TOOL_ADD_SHIFT ? 0u : 1u);
+    staff_put_shift put = ask_shifts_bench_put(tool, event, position, tool == STAFF_TOOL_ADD_SHIFT ? 0u : 1u);
     put.fix = STAFF_FIX_TIMES;
     put.start_offset = offsets.start;
     put.end_offset = offsets.end;
@@ -33,7 +33,7 @@ static void t_an_evening_time_is_on_the_night_and_a_morning_time_the_day_after(c
     const char *fri = bench_uuid_of(BENCH_FRI);
     staff_put_shift put = timed(STAFF_TOOL_ASSIGN_SHIFT, fri, BENCH_BARMAN, (offsets_t){-120, 390});
     put.person = BENCH_ALEX;
-    CHECK(test, bench_scene());
+    CHECK(test, ask_shifts_bench_scene());
     CHECK(test, bench_put_is(STAFF_TOOL_ASSIGN_SHIFT,
                              "{\"event_id\":\"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\",\"position\":\"barman\","
                              "\"person\":1,\"start_time\":\"20:00\",\"end_time\":\"11:30\"}",
@@ -90,12 +90,12 @@ static void t_a_start_time_past_a_day_from_the_start_is_refused(ctest_t *test) {
 
 static void t_add_takes_the_times_of_the_position_in_the_defaults(ctest_t *test) {
     staff_put_shift put = timed(STAFF_TOOL_ADD_SHIFT, bench_uuid_of(BENCH_FRI), BENCH_HOST, (offsets_t){-30, 60});
-    CHECK(test, bench_scene());
+    CHECK(test, ask_shifts_bench_scene());
     CHECK(test, bench_put_is(STAFF_TOOL_ADD_SHIFT,
                              "{\"event_id\":\"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\",\"position\":\"host\","
                              "\"end_time\":\"06:00\"}",
                              &put, NULL));
-    put = bench_put(STAFF_TOOL_ADD_SHIFT, bench_uuid_of(BENCH_FRI), BENCH_DJ, 0);
+    put = ask_shifts_bench_put(STAFF_TOOL_ADD_SHIFT, bench_uuid_of(BENCH_FRI), BENCH_DJ, 0);
     CHECK(test, bench_put_is(STAFF_TOOL_ADD_SHIFT,
                              "{\"event_id\":\"6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\",\"position\":\"dj\"}", &put, NULL));
 }

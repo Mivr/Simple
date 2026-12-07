@@ -10,7 +10,7 @@
 
 enum { MODEL_TEXT_BYTES = 512, MODEL_LOCAL_BYTES = 19, MODEL_ZONED_BYTES = 25 };
 
-typedef struct {
+typedef struct model_request {
     const char *method;
     const char *host;
     const char *type;
@@ -22,7 +22,7 @@ typedef struct {
     uint8_t reserved[6];
 } model_request;
 
-typedef struct {
+typedef struct model_window {
     int64_t from_utc;
     int64_t to_utc;
 } model_window;

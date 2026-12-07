@@ -7,7 +7,7 @@ static const int64_t extremes[16] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, 1796378
                                      1796464800, 1774774800, 1792922400, INT64_MAX - 1, INT64_MAX, 7200, 86399,
                                      3155760000};
 
-int64_t fuzz_extreme(uint8_t selector) {
+int64_t money_venue_fuzz_extreme(uint8_t selector) {
     return extremes[selector % 16u];
 }
 
@@ -21,7 +21,7 @@ static uint32_t amount(const uint8_t *record, uint8_t declared, uint32_t cap, bo
 }
 
 static uint32_t build_calendar(uint16_t kind, const uint8_t *record, bool direct, unsigned char *payload) {
-    calendar_event_set core = {.start_utc = fuzz_extreme(record[2]), .end_utc = fuzz_extreme(record[3]), .brand = record[4],
+    calendar_event_set core = {.start_utc = money_venue_fuzz_extreme(record[2]), .end_utc = money_venue_fuzz_extreme(record[3]), .brand = record[4],
                                .extra_brands = record[5], .status = record[6], .kind = record[7]};
     calendar_put_name head = {.text_bytes = record[2] % 60u};
     calendar_put_event_series link;
@@ -97,7 +97,7 @@ static uint32_t build_roster(uint16_t kind, const uint8_t *record, bool direct, 
                            .start_offset = (int16_t)(record[6] * 20 - 1500), .end_offset = (int16_t)(record[7] * 20 - 1500),
                            .pay_cents = (int32_t)(record[7] * 50) - 50};
     staff_row_drop drop = {.position = row.position, .slot = row.slot};
-    staff_frozen frozen = {.start_utc = fuzz_extreme(record[3]), .end_utc = fuzz_extreme(record[4])};
+    staff_frozen frozen = {.start_utc = money_venue_fuzz_extreme(record[3]), .end_utc = money_venue_fuzz_extreme(record[4])};
     event_identity(row.event, record[1]);
     memcpy(drop.event, row.event, 16);
     memcpy(frozen.event, row.event, 16);
@@ -119,7 +119,7 @@ static const uint16_t fuzz_kinds[BENCH_FACT_COUNT] = {
     MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, MONEY_FOREIGN_STAFF_SHIFTS_DEFAULTS_SET, MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET,
     MONEY_FOREIGN_STAFF_SHIFTS_ROW_DROPPED, MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN};
 
-fuzz_record fuzz_build(const uint8_t *record, bool direct, unsigned char *payload) {
+fuzz_record money_venue_fuzz_build(const uint8_t *record, bool direct, unsigned char *payload) {
     fuzz_record built = {.kind = fuzz_kinds[record[0] % BENCH_FACT_COUNT]};
     if (record[0] % BENCH_FACT_COUNT < 5) built.length = build_calendar(built.kind, record, direct, payload);
     else if (record[0] % BENCH_FACT_COUNT < 9) built.length = build_people(built.kind, record, direct, payload);

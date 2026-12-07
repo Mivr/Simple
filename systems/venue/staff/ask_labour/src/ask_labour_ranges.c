@@ -15,7 +15,7 @@ static const args_keys ask_labour_coverage_keys = {.names = ask_labour_coverage_
                                                    .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ",
                                                    .after = "."};
 
-typedef struct {
+typedef struct ask_labour_nights {
     int32_t date;
     int32_t from_day;
     int32_t to_day;

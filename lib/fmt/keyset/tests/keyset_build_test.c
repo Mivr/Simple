@@ -11,7 +11,7 @@ enum { SCRATCH_ROOM = 16384, ASKED_ROOM = 8, OTHER_OP = 2, HTTP_TOO_MANY = 429, 
 static const char team_issuer[] = "https://club-team.example.com";
 static const char team_host[] = "club-team.example.com";
 
-typedef struct {
+typedef struct fake_config_t {
     const char *issuer;
     core_str_t asked[ASKED_ROOM];
     size_t n_asked;

@@ -17,7 +17,7 @@ static const char initialize_body[] =
     "\"capabilities\":{},\"clientInfo\":{\"name\":\"parity\",\"version\":\"1\"}}}";
 static const char action_head[] = "{\"action\":\"";
 
-typedef struct {
+typedef struct body_parts {
     core_str_t part[BODY_PARTS];
     size_t count;
 } body_parts;

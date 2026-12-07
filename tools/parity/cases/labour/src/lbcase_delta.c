@@ -2,7 +2,7 @@
 
 #include "tools/parity/cases/labour/lbcase_bundle.h"
 
-typedef struct {
+typedef struct line_set {
     core_str_t line[LBCASE_DELTA_LINES];
     size_t count;
 } line_set;

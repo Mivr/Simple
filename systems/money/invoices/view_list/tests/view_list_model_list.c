@@ -5,14 +5,14 @@
 #include "lib/fmt/euro/euro.h"
 #include "systems/money/invoices/view_list/tests/view_list_model.h"
 
-typedef struct {
+typedef struct list_filter {
     uint8_t status;
     int32_t from_day;
     int32_t to_day;
     core_str_t supplier;
 } list_filter;
 
-typedef struct {
+typedef struct list_totals {
     int64_t euro_cents;
     uint32_t invoices;
     uint32_t other;
@@ -112,79 +112,79 @@ static void gather(const model_world *world, const list_filter *filter, list_tot
 
 static void put_group(model_text *text, const model_world *world, const model_group *group) {
     model_put_or(text, model_slot_text(world, group->first, 1), false, "(supplier not read)");
-    model_put(text, " | EIK ");
+    view_list_model_put(text, " | EIK ");
     model_put_or(text, money_invoices_code(world->invoices, group->first, 2), false, "none");
-    model_put(text, " | IBAN ");
+    view_list_model_put(text, " | IBAN ");
     model_put_or(text, money_invoices_code(world->invoices, group->first, 4), false, "none");
-    model_put(text, " | ");
+    view_list_model_put(text, " | ");
     model_put_count(text, group->invoices, "invoice", "invoices");
-    model_put(text, " | ");
+    view_list_model_put(text, " | ");
     model_put_euro(text, group->euro_cents);
     if (group->requested > 0) {
-        model_put(text, " | ");
+        view_list_model_put(text, " | ");
         model_put_count(text, group->requested, "payment requested", "payments requested");
     }
-    model_put(text, "\n");
+    view_list_model_put(text, "\n");
 }
 
 static void put_unpaid_groups(model_text *text, const model_world *world, const list_totals *totals) {
-    model_put(text, "To pay, by supplier and IBAN (");
+    view_list_model_put(text, "To pay, by supplier and IBAN (");
     model_put_count(text, totals->groups, "group", "groups");
-    model_put(text, "):\n");
+    view_list_model_put(text, "):\n");
     for (uint32_t position = 0; position < totals->groups && position < 30u; position++) put_group(text, world, &totals->table[position]);
     if (totals->groups > 30u) {
         model_put_count(text, totals->groups - 30u, "more group not shown.", "more groups not shown.");
-        model_put(text, "\n");
+        view_list_model_put(text, "\n");
     }
-    model_put(text, "Total unpaid: ");
+    view_list_model_put(text, "Total unpaid: ");
 }
 
 static void put_unpaid_notes(model_text *text, const list_totals *totals) {
     if (totals->other > 0) {
-        model_put(text, "; ");
+        view_list_model_put(text, "; ");
         model_put_u64(text, totals->other);
-        model_put(text, " in other currencies not summed");
+        view_list_model_put(text, " in other currencies not summed");
     }
     if (totals->duplicates > 0) {
-        model_put(text, "; ");
+        view_list_model_put(text, "; ");
         model_put_count(text, totals->duplicates, "possible duplicate not summed", "possible duplicates not summed");
     }
 }
 
 static void put_totals(model_text *text, const model_world *world, const list_filter *filter, const list_totals *totals) {
     if (totals->matched == 0 || (filter->status != INVOICES_LIST_UNPAID && filter->status != INVOICES_LIST_PAID)) return;
-    if (filter->status == INVOICES_LIST_PAID) model_put(text, "Total paid: ");
+    if (filter->status == INVOICES_LIST_PAID) view_list_model_put(text, "Total paid: ");
     else put_unpaid_groups(text, world, totals);
     model_put_euro(text, totals->euro_cents);
-    model_put(text, " in ");
+    view_list_model_put(text, " in ");
     model_put_count(text, totals->invoices, "invoice", "invoices");
     if (filter->status == INVOICES_LIST_UNPAID) put_unpaid_notes(text, totals);
-    model_put(text, ".\n");
+    view_list_model_put(text, ".\n");
 }
 
 static void put_header(model_text *text, const list_filter *filter, uint32_t matched) {
     static const char *const ones[] = {"", "unpaid invoice", "paid invoice", "file", "invoice with problems"};
     static const char *const manys[] = {"", "unpaid invoices", "paid invoices", "files", "invoices with problems"};
     if (matched == 0) {
-        model_put(text, "No ");
-        model_put(text, manys[filter->status]);
+        view_list_model_put(text, "No ");
+        view_list_model_put(text, manys[filter->status]);
     } else {
         model_put_count(text, matched, ones[filter->status], manys[filter->status]);
     }
     if (filter->from_day != 0) {
-        model_put(text, " from ");
+        view_list_model_put(text, " from ");
         model_put_date(text, filter->from_day);
     }
     if (filter->to_day != 0) {
-        model_put(text, " to ");
+        view_list_model_put(text, " to ");
         model_put_date(text, filter->to_day);
     }
     if (filter->supplier.len > 0) {
-        model_put(text, " of supplier \"");
-        model_put_str(text, filter->supplier);
-        model_put(text, "\"");
+        view_list_model_put(text, " of supplier \"");
+        view_list_model_put_str(text, filter->supplier);
+        view_list_model_put(text, "\"");
     }
-    model_put(text, ".\n");
+    view_list_model_put(text, ".\n");
 }
 
 static size_t measure(const model_world *world, const list_filter *filter, const list_totals *totals) {
@@ -201,7 +201,7 @@ static size_t warning_length(const model_world *world) {
     return scratch.len;
 }
 
-typedef struct {
+typedef struct list_run {
     const model_call *call;
     list_filter filter;
     const list_totals *totals;
@@ -231,7 +231,18 @@ static uint64_t put_page(model_text *text, const list_run *run) {
     return shown;
 }
 
-bool model_list(const model_call *call, model_text *text) {
+static void put_more(model_text *text, const list_run *run, uint64_t shown) {
+    const invoices_answered_list *answered = run->call->answered;
+    bool files = run->filter.status == INVOICES_LIST_ALL;
+    if (answered->offset + shown >= run->totals->matched) return;
+    model_put_count(text, run->totals->matched - answered->offset - shown, files ? "more file" : "more invoice",
+                    files ? "more files" : "more invoices");
+    view_list_model_put(text, " not shown; call again with offset ");
+    model_put_u64(text, answered->offset + shown);
+    view_list_model_put(text, " to see them.\n");
+}
+
+bool view_list_model_list(const model_call *call, model_text *text) {
     static list_totals totals;
     const invoices_answered_list *answered = call->answered;
     list_run run = {.call = call, .totals = &totals,
@@ -241,14 +252,7 @@ bool model_list(const model_call *call, model_text *text) {
     gather(call->world, &run.filter, &totals);
     put_header(text, &run.filter, totals.matched);
     shown = put_page(text, &run);
-    if (answered->offset + shown < totals.matched) {
-        bool files = run.filter.status == INVOICES_LIST_ALL;
-        model_put_count(text, totals.matched - answered->offset - shown, files ? "more file" : "more invoice",
-                        files ? "more files" : "more invoices");
-        model_put(text, " not shown; call again with offset ");
-        model_put_u64(text, answered->offset + shown);
-        model_put(text, " to see them.\n");
-    }
+    put_more(text, &run, shown);
     put_totals(text, call->world, &run.filter, &totals);
     model_put_warning(text, call->world);
     return true;

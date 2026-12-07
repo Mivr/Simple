@@ -15,7 +15,7 @@ enum { PNL_REGISTERS = 3, PNL_SOURCES = 4, PNL_FISCAL = 1, PNL_ZSUMS = 2 };
 
 enum { PNL_VIEW_ACCOUNTING = 0, PNL_VIEW_REAL = 1, PNL_VIEW_BOTH = 2 };
 
-typedef struct {
+typedef struct pnl_subject {
     const char *month;
     uint8_t view;
     int64_t sales;

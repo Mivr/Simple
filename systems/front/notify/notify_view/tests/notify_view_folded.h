@@ -7,7 +7,7 @@
 #include "systems/front/notify/alerts/alerts.h"
 #include "systems/front/shared/front_people/front_people.h"
 
-typedef struct {
+typedef struct folded_raise {
     uint16_t kind;
     uint32_t number;
     int32_t night;
@@ -16,7 +16,7 @@ typedef struct {
     const char *title;
 } folded_raise;
 
-typedef struct {
+typedef struct folded_done {
     uint32_t notification;
     uint32_t person;
     int64_t done_utc;
