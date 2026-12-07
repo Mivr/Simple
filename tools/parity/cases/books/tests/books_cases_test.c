@@ -4,16 +4,22 @@
 #include "tools/parity/case/case.h"
 #include "tools/parity/cases/books/bocase_cases.h"
 
-enum { WHY_BYTES = 512, ACTIONS = 6, PEOPLE = 6 };
+enum { WHY_BYTES = 512, ACTIONS = 10, PEOPLE = 6, SETUPS = 9 };
 
 static case_file file;
 static char text_room[BOCASE_TEXT_BYTES];
 static char other_room[BOCASE_TEXT_BYTES];
 static char why_room[WHY_BYTES];
 
-static const char *const actions[ACTIONS] = {"card_income", "wallet", "request_payment", "list_requests", "mark_paid", "cancel_request"};
-static const char *const old_tools[ACTIONS] = {"get_card_income", "get_wallet", "request_payment",
-                                                "list_payment_requests", "mark_payment_paid", "cancel_payment_request"};
+static const char *const actions[ACTIONS] = {"accounts", "set_account", "submit_statement", "submit_lines", "lines",
+                                              "suggest", "apply_suggestions", "match", "unmatch", "void"};
+static const char *const old_tools[ACTIONS] = {"list_bank_accounts", "set_bank_account", "submit_bank_statement", "submit_bank_lines",
+                                                "list_bank_lines", "suggest_matches", "apply_certain_matches", "match_money",
+                                                "dissolve_match", "void_bank_entry"};
+static const char *const setups[SETUPS] = {"submit_file", "submit_reading", "link_payment", "get", "add", "void", "request_payment",
+                                            "list_requests", "cancel_request"};
+static const char *const setup_families[SETUPS] = {"invoices", "invoices", "invoices", "invoices", "cash", "cash", "bank", "bank", "bank"};
+static const char *const month_actions[5] = {"confirm", "close", "status", "reopen", "export"};
 static const char *const people[PEOPLE] = {"caller01", "caller02", "caller03", "caller04", "caller05", "caller06"};
 
 static bool read_def(size_t index, char *room, core_buf_t *text) {
@@ -58,11 +64,19 @@ static void t_case_ids_are_distinct(ctest_t *test) {
     }
 }
 
+static bool is_setup(const case_step *step) {
+    for (size_t index = 0; index < SETUPS; index++) {
+        if (text_is(step->call.family, setup_families[index]) && text_is(step->call.action, setups[index])) return true;
+    }
+    return text_is(step->call.family, "monthend") && text_in(step->call.action, month_actions, 5);
+}
+
 static bool sound_name(const case_step *step) {
     bool by_action = step->call.form == CASE_FORM_ACTION && text_is(step->call.family, "books") &&
                      text_in(step->call.action, actions, ACTIONS);
+    bool by_setup = step->call.form == CASE_FORM_ACTION && is_setup(step);
     bool by_tool = step->call.form == CASE_FORM_OLD_TOOL && text_in(step->call.tool, old_tools, ACTIONS);
-    return by_action || by_tool;
+    return by_action || by_setup || by_tool;
 }
 
 static bool sound_call(const case_step *step) {
@@ -71,7 +85,7 @@ static bool sound_call(const case_step *step) {
     return sound_name(step);
 }
 
-static void t_every_call_is_a_bank_call_by_a_fixture_caller(ctest_t *test) {
+static void t_every_call_is_a_books_or_setup_call_by_a_fixture_caller(ctest_t *test) {
     core_buf_t text;
     for (size_t index = 0; index < bocase_case_count; index++) {
         CHECK(test, read_def(index, text_room, &text));
@@ -137,7 +151,7 @@ static void t_every_seed_has_its_base_and_the_logs_of_the_stored_seeds(ctest_t *
 
 CTEST_SUITE("books_cases", {"every_case_is_a_case", t_every_case_is_a_case},
             {"case_ids_are_distinct", t_case_ids_are_distinct},
-            {"every_call_is_a_bank_call_by_a_fixture_caller", t_every_call_is_a_bank_call_by_a_fixture_caller},
+            {"every_call_is_a_books_or_setup_call_by_a_fixture_caller", t_every_call_is_a_books_or_setup_call_by_a_fixture_caller},
             {"no_case_holds_a_host_a_token_or_an_address_outside_example", t_no_case_holds_a_host_a_token_or_an_address_outside_example},
             {"the_cases_call_every_action_by_both_names", t_the_cases_call_every_action_by_both_names},
             {"every_seed_has_its_base_and_the_logs_of_the_stored_seeds", t_every_seed_has_its_base_and_the_logs_of_the_stored_seeds})

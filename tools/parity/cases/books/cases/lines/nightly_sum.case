@@ -1,0 +1,13 @@
+case nightly-sum
+at 1796112000
+call token:caller01 books.set_account {"label":"wallet","kind":"acquirer_wallet","currency":"EUR","opened_date":"2025-06-01"}
+call token:caller01 books.set_account {"label":"leva","kind":"bank","currency":"BGN","opened_date":"2025-06-01"}
+call token:caller01 books.submit_statement {"account":"wallet","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0.1,"line_count":3}
+call token:caller01 books.submit_statement {"account":"leva","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0,"line_count":0}
+# booktool_lines/a_nightly_sum_keeps_its_night_and_rows
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-06","amount":2,"bank_ref":"agg|wallet|2026-11-05|0","seq":1,"rows":12,"night":"2026-11-05","kind":"card_settlement"},{"booked_date":"2026-11-06","amount":1,"bank_ref":"21","seq":2,"value_date":"2026-11-06"},{"booked_date":"2026-11-06","amount":1,"bank_ref":"22","seq":3,"night":null}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-06","amount":2,"bank_ref":"agg|wallet|2026-11-05|0","seq":1,"rows":12,"night":"2026-11-05","kind":"card_settlement"},{"booked_date":"2026-11-06","amount":1,"bank_ref":"21","seq":2,"value_date":"2026-11-06"},{"booked_date":"2026-11-06","amount":1,"bank_ref":"22","seq":3,"value_date":"2026-11-09"}]}
+call token:caller01 books.lines {"month":"2026-11"}
+# expect lines[2].night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+# expect Statement 1 of wallet: 3 recorded, 0 already held, 0 refused.
+# expect 2026-11-05

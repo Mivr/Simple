@@ -1,0 +1,8 @@
+case gap-from-first-day
+at 1797588000
+call token:caller01 books.set_account {"label":"main","kind":"bank","currency":"EUR","opened_date":"2026-01-01","iban":"BG80BNBG96611020345678"}
+# booktool_coverage/a_month_without_statements_has_a_gap_from_its_first_day
+call token:caller01 books.accounts {"month":"2026-11"}
+# expect Accounts: 1.\n
+# expect Account 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n
+# expect   2026-11: no statement from 2026-11-01\n

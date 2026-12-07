@@ -1,0 +1,10 @@
+case long-texts
+at 1796112000
+call token:caller01 books.set_account {"label":"wallet","kind":"acquirer_wallet","currency":"EUR","opened_date":"2025-06-01"}
+call token:caller01 books.set_account {"label":"leva","kind":"bank","currency":"BGN","opened_date":"2025-06-01"}
+call token:caller01 books.submit_statement {"account":"wallet","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0.1,"line_count":3}
+call token:caller01 books.submit_statement {"account":"leva","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0,"line_count":0}
+# booktool_lines/long_texts_are_cut_on_a_character_boundary
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-03","amount":2,"bank_ref":"9","seq":1,"name":"rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrré","reference":"rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"}]}
+call token:caller01 books.lines {"month":"2026-11"}
+# expect Statement 1 of wallet: 1 recorded, 0 already held, 0 refused.

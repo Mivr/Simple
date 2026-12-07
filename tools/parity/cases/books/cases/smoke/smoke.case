@@ -1,3 +1,0 @@
-case smoke
-at 1796041800
-call token:caller01 list_bank_accounts {}

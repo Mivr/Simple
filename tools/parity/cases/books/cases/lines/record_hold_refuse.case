@@ -1,0 +1,18 @@
+case record-hold-refuse
+at 1796112000
+call token:caller01 books.set_account {"label":"wallet","kind":"acquirer_wallet","currency":"EUR","opened_date":"2025-06-01"}
+call token:caller01 books.set_account {"label":"leva","kind":"bank","currency":"BGN","opened_date":"2025-06-01"}
+call token:caller01 books.submit_statement {"account":"wallet","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0.1,"line_count":3}
+call token:caller01 books.submit_statement {"account":"leva","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0,"line_count":0}
+# booktool_lines/lines_are_recorded_held_and_refused_in_one_call
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-03","amount":4.00,"bank_ref":"1001","seq":1,"kind":"transfer_in","name":"Вера Иванова","reference":"Rent share","party_account":"bg80 bnbg 9661 1020 3456 78","balance_after":4,"subtype":3}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-04","amount":5.00,"bank_ref":"1002","seq":2},{"booked_date":"2026-11-03","amount":4.00,"bank_ref":"1001","seq":1,"kind":"transfer_in","name":"Вера Иванова","reference":"Rent share","party_account":"bg80 bnbg 9661 1020 3456 78","balance_after":4,"subtype":3},{"booked_date":"2026-12-02","amount":1.00,"bank_ref":"1003","seq":3}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-30","amount":1.00,"bank_ref":"1004","seq":3}]}
+call token:caller01 books.lines {"month":"2026-11","account":"wallet"}
+# expect Statement 1 of wallet: 1 recorded, 0 already held, 0 refused.\n
+# expect Вера Иванова
+# expect Rent share
+# expect BG80BNBG96611020345678
+# expect Statement 1 of wallet: 1 recorded, 1 already held, 1 refused.\n
+# expect - line 2 (2026-12-02 1.00 EUR): a date is outside its limits (the days of the statement, at most 
+# expect 400 days, value_date within 7 days)\n

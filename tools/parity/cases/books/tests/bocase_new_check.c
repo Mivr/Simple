@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "tools/parity/case/casecmp.h"
+#include "tools/parity/accepted/books.h"
 #include "tools/parity/cases/books/bocase_goldens.h"
 #include "tools/parity/cases/books/bocase_new.h"
 
@@ -20,7 +21,7 @@ static casecmp_verdict compare(core_str_t case_id, const bocase_block *golden, c
     casecmp_counts counts;
     core_buf_t report;
     core_buf_t why;
-    core_str_t entries = core_str_from_cstr("");
+    core_str_t entries = {(const char *)parity_accepted_books, parity_accepted_books_len};
     casecmp_verdict verdict;
     if (!core_buf_init(&report, report_room, sizeof report_room) || !core_buf_init(&why, why_room, sizeof why_room)) {
         return CASECMP_E_ARG;

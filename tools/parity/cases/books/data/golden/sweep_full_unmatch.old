@@ -1,0 +1,35 @@
+== sweep-books-unmatch-full transcript
+case sweep-books-unmatch-full
+1 1 match_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 match_id: no match 1.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 match_id: required.\n
+8 1 match_id: no match 1.\n
+9 1 match_id: give a whole number from 1 to 16384.\n
+10 1 match_id: give a whole number from 1 to 16384.\n
+11 1 match_id: give a whole number from 1 to 16384.\n
+12 1 match_id: give a whole number from 1 to 16384.\n
+13 1 match_id: give a whole number from 1 to 16384.\n
+14 1 match_id: give a whole number from 1 to 16384.\n
+15 1 match_id: no match 1.\n
+16 1 match_id: no match 1.\n
+17 1 match_id: no match 1.\n
+18 1 match_id: no match 1.\n
+19 1 match_id: no match 1.\n
+20 1 match_id: no match 1.\n
+21 1 match_id: no match 1.\n
+22 1 match_id: no match 1.\n
+23 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+24 1 match_id: give a whole number from 1 to 16384.\n
+25 1 match_id: no match 1.\n
+26 1 match_id: no match 16384.\n
+27 1 match_id: give a whole number from 1 to 16384.\n
+28 1 match_id: no match 1.\n
+29 1 match_id: no match 1.\n
+30 1 match_id: no match 1.\n
+31 1 match_id: no match 1.\n
+== sweep-books-unmatch-full dump
+=2171

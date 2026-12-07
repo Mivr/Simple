@@ -20,7 +20,7 @@ static size_t settled_by(unsigned char kind) {
 
 static void t_every_old_booktool_case_is_settled(ctest_t *test) {
     CHECK(test, bocase_coverage_scan(&coverage, names()));
-    CHECK_EQ_U64(test, coverage.names, 54);
+    CHECK_EQ_U64(test, coverage.names, 72);
     CHECK_EQ_U64(test, coverage.unknown_names, 0);
     for (size_t index = 0; index < coverage.names; index++) {
         core_str_t name = bocase_coverage_name(names(), index);
@@ -34,9 +34,9 @@ static void t_every_old_booktool_case_is_settled(ctest_t *test) {
 
 static void t_the_three_kinds_of_settling_are_counted(ctest_t *test) {
     CHECK(test, bocase_coverage_scan(&coverage, names()));
-    CHECK_EQ_U64(test, settled_by(BOCASE_BY_MODULE), 3);
-    CHECK_EQ_U64(test, settled_by(BOCASE_BY_CASE), 45);
-    CHECK_EQ_U64(test, settled_by(BOCASE_BY_NOTE), 6);
+    CHECK_EQ_U64(test, settled_by(BOCASE_BY_MODULE), 0);
+    CHECK_EQ_U64(test, settled_by(BOCASE_BY_CASE), 61);
+    CHECK_EQ_U64(test, settled_by(BOCASE_BY_NOTE), 11);
 }
 
 static void t_every_expected_string_occurs_in_the_golden_replies_of_its_block(ctest_t *test) {

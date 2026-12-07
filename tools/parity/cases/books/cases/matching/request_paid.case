@@ -1,0 +1,19 @@
+case request-paid
+at 1796889600
+call token:caller01 books.set_account {"label":"bank-main","kind":"bank","currency":"EUR","opened_date":"2025-01-01","iban":"BG51EXMP96611020345678"}
+call token:caller01 books.set_account {"label":"wallet-eur","kind":"acquirer_wallet","currency":"EUR","opened_date":"2025-01-01"}
+call token:caller01 books.set_account {"label":"bank-leva","kind":"bank","currency":"BGN","opened_date":"2025-01-01"}
+call token:caller01 books.submit_statement {"account":"bank-main","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"wallet-eur","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"bank-leva","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+# booktool_match/a_completed_match_marks_its_request_paid
+call token:caller01 books.submit_lines {"statement_id":2,"lines":[{"booked_date":"2026-11-08","amount":-50,"bank_ref":"77","seq":78,"kind":"fee"}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-09","amount":-25,"bank_ref":"78","seq":79,"kind":"fee"}]}
+call token:caller01 bank.request_payment {"iban":"BG51EXMP96611020345678","amount":50,"reason":"Test","due_date":"2026-11-10"}
+call token:caller01 bank.request_payment {"iban":"BG51EXMP96611020345678","amount":25,"reason":"Test","due_date":"2026-11-10"}
+call token:caller01 books.match {"line_ids":[1],"request_ids":[1]}
+call token:caller01 books.match {"line_ids":[2],"request_ids":[2]}
+call token:caller01 bank.list_requests {"status":"all"}
+# expect Statement 2 of wallet-eur: 1 recorded, 0 already held, 0 refused.
+# expect Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.
+# expect due_date: give a date from today to 2027-12-11.

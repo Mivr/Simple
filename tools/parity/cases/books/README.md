@@ -1,80 +1,63 @@
-# tools/parity/cases/books: the bank parity cases (T652d)
+# tools/parity/cases/books: the books parity cases (T652f)
 
-The bank cases of the parity proof of `plan/wave5/port.md` section 6 (6.1 to 6.4, rulings AI4, BA1, BB1, BB2), in the form of `tools/parity/cases/notifications`
-(T636a): every test of the old `banktool` ported to cases, settled by a module test or noted unreachable, the sweeps of the six `bank` actions, and the state
-compared after every case. No case touches the network, a deployed server, its log or its credentials; callers are the fixture emails of `tools/parity/keys`
-(`caller01`, `caller02`). The package has no accepted difference: no entry is needed in `tools/parity/accepted`.
+The books cases of the parity proof of `plan/wave5/port.md` section 6, in the form of `tools/parity/cases/bank` (T652d): every test of the old `booktool`
+(10 actions: `accounts`, `set_account`, `submit_statement`, `submit_lines`, `lines`, `suggest`, `apply_suggestions`, `match`, `unmatch`, `void`; old tool names
+`list_bank_accounts` ... `void_bank_entry`) ported to cases or noted unreachable, the sweeps of the ten actions, and the state compared after every case. No case
+touches the network, a deployed server, its log or its credentials; callers are the fixture emails of `tools/parity/keys`. All names, hosts, IBANs and amounts
+are invented (`example` domains, `BG..EXMP..` IBANs).
 
-## How a case is judged (BB2)
+## How a case is judged
 
-The old side's answer is committed: `data/golden/<group>.old` holds, per case, `== <id> transcript` and the old transcript, then `== <id> dump` and the old dump as a
-delta against the old dump of the seed (`data/base_<seed>.dump`; `=n` keeps n lines of the base, `-n` drops n, `+text` adds one).
+The old side's answer is committed: `data/golden/<group>.old` holds, per case, `== <id> transcript` and the old transcript, then `== <id> dump` and the old dump
+as a delta against the old dump of the seed (`data/base_<seed>.dump`; `=n` keeps n lines of the base, `-n` drops n, `+text` adds one).
 
-- `bank_old_<group>_test` links the old runner and old dump, regenerates every case of the group and requires the committed transcript and dump byte for byte.
-  `bank_old_seeds_test` proves the seeds and each base dump.
-- `bank_new_<group>_test` links the new runner and dump, converts the same seed with the Venue, Front, Money and Books mappings (`ntcase`-style `bocase_convert.c`),
-  runs the case and passes the old golden and the new result through `casecmp_run` with an empty list of accepted differences.
-- To write the goldens again: build `bocase_golden_old`; `bocase_golden_old base <seed>` writes a base dump (write the bases first and build again, the program
-  embeds them), `bocase_golden_old group <group>` a group's bundle. `bocase_try_old <case> <seed>` and `bocase_try_new <case> <seed>` run one case file by hand.
-  `cases_seed_facts <typical log> <output directory> story|bare|many` writes a seed log (the typical seed is the first 600 records of the phase 3 seed).
+- `books_old_<group>_test` regenerates every case of the group on the old runner and requires the committed transcript and dump byte for byte;
+  `books_old_seeds_test` proves the seeds and each base dump.
+- `books_new_<group>_test` converts the same seed with the Venue, Front, Money and Books mappings, runs the case on the new host and passes the old golden and
+  the new result through `casecmp_run` with the entries of `tools/parity/accepted/books.txt`.
+- To write the goldens again: build `bocase_golden_old`; `bocase_golden_old base <seed>` writes a base dump (write the bases first and build again, the
+  program embeds them), `bocase_golden_old group <group>` a group's bundle. `bocase_try_old <case> <seed>` and `bocase_try_new <case> <seed>` run one case
+  file by hand. `bocase_seed_old <case> <seed>` builds the story seed by running `data/script_story.case` on the old application.
   `coverage.py <repository root>` checks the `module` claims below.
 
-## What the dumps compare (a limit, not an accepted difference)
+## What the dumps compare
 
-The dumps hold the Venue family only (`DUMP_OLD_VENUE`, `DUMP_NEW_VENUE`). Two reasons, both found by running the cases:
-
-- The new dump prints no Money state yet: `dump_new_rows` marks the bank, invoices and sales selectors "not compared yet, compared by T651d". The old Money
-  families (`DUMP_OLD_MONEY`) exist since T651c, so the bank state (card nights, wallet, payment requests) is NOT compared line for line by this kit. The
-  transcripts hold every reply; a wrong stored fact that no reply prints would pass. When T651d lands, add the Money families to the four places that name
-  `DUMP_*_VENUE` (`bocase_old.c`, `bocase_new.c`, `bocase_golden_main.c`, `bank_old_seeds_test.c`), write the bases and goldens again.
-- The notify family is left out: the new host settles two simulated seconds of ticks after every step, the old runner ticks once, so the Money and Venue watchers
-  raise their findings in a different second and order (`Card gap`, `Staffing`, `Month not closed`, `Unmatched money`) on the two sides. The set of notifications
-  is the same after a few ticks (checked by hand with `ticks`), only their numbers, order and raise second differ; this is the documented host and runner
-  tick difference of the notifications kit's `held` case (port.md 6.4 row 3), not a bank difference.
+The Venue and Money families on both sides (`DUMP_OLD_VENUE | DUMP_OLD_MONEY`, `DUMP_NEW_VENUE | DUMP_NEW_MONEY`), so the books, cash, invoices, bank and
+monthend state is compared line for line after every case. The notify family is left out: the new host settles two simulated seconds of ticks after every step,
+the old runner ticks once, so findings are raised in a different second and order (the documented tick difference of the notifications kit).
 
 Every transcript line of every case is equal on both sides.
 
+## Accepted difference (ruling CL)
+
+`tools/parity/accepted/books.txt`, reason "refused close is stored as monthend.rejected (owner module refuses; CL)": a `monthend.close` the old tool refused
+before submitting is stored by the new owner module as one `monthend.rejected`, so only the dump line `monthend.counts` differs (`rejected=0` against
+`rejected=1`). Verified (CL1): no reply differs, and `monthend.status`, `monthend.reopen` and `monthend.export` after the refused close print the same text on
+both sides (case `close_refused`); the entry accepts exactly that line. Two cases refuse a close: `close_refused`, `nothing_recorded`.
+
 ## Seeds
 
-`empty`, `typical` (first 600 records of the phase 3 seed) and `full` are the phase 3 seeds. Three more are committed as data and proven by `bank_old_seeds_test`,
-all written with the old types of `systems/club/{bank,money,invoices}` (`bocase_facts*.c`):
-
-- `story` (`data/seed_story.dlog`): the typical seed plus 2,046 facts: a week of card nights with receipts and the Viva and receipt read marks (final nights, a not
-  final Sunday with a tipped, an "other source" and a refunded payment), a night of 71 paired payments, a summer and a winter night, a night of 1,025 payments
-  (paging) and a night of 200 payments with 600 receipts; two wallets, four beneficiaries (one archived, one with equal names, one gone) and three wallet transactions;
-  ten invoices (unread, credit note, payable, no IBAN, other IBAN, printed paid, four payable).
-- `bare` (`data/seed_bare.dlog`): the typical seed plus one receipt and no Viva read (a side never read).
-- `many` (`data/seed_many.dlog`): the typical seed plus 128 beneficiaries (the cap).
-
-The case clock is 2026-11-30 14:30 local (`at 1796041800`), the old test fixtures' time, the sweeps included. Cases use absolute `at` lines only (`at +n` is not
-a step, and `bocase_coverage.c` counts it as one). A jump of days makes the old server refuse sign-ins (key age), so the overdue case moves by hours.
+`empty`, `typical` (first 600 records of the phase 3 seed) and `full` are the phase 3 seeds. `story` (`data/seed_story.dlog`) is the typical seed after
+`data/script_story.case` (rule matches, an unmatch, a void and a closed month on invented books), built on the old application and proven by
+`books_old_seeds_test`. The case clock is 2026-12-10 (`T1210`) or 2026-12-01; a jump of days inside a case makes the old server refuse sign-ins, so cases keep one
+clock. Most cases build their world by calls on `empty` (accounts, statements, lines, cash, invoices, requests, a closed month), as the old tests did.
 
 ## Groups (`cases/<directory>/<name>.case`, id `<name with dashes>-<seed>`)
 
-- `empty`: `nothing_read`, `notes_unreachable`, `tools_and_initialize` (tools/list and initialize, compared by the listing check)
-- `bare`: `side_never_read`
-- `sweep_<seed>_a`, `sweep_<seed>_b` for the seeds `empty`, `typical`, `story` (three actions each), `sweep_full_a`, `_b`, `_c` (two each): the six actions (`card_income`, `wallet`, `request_payment`, `list_requests`, `mark_paid`, `cancel_request`) from the golden `tools/list`
-- `card` (story): `week_list`, `nights`; `card_paging` (story): `paging` (captured offsets)
-- `wallet` (story): `flags`, `transactions`, `blocks`; `many` (many): `many_payees`
-- `requests_close_a` (story): `example`, `close_mark`, `close_refused`; `requests_close_b`: `close_cancel`, `close_one`, `close_overdue`, `close_filters`
-- `requests_long_a`: `close_long` (60 requests); `requests_long_b`: `close_budget` (300 requests)
-- `requests_invoices` (story): `unpayable`, `links`, `gone`, `reason_parts`
-- `args_a`: `args_common`, `args_read`; `args_b`: `args_payee`, `args_amount`; `args_c`: `args_invoices`, `args_close`
+`account`, `statement_a/b`, `lines`, `coverage`, `examples`, `args_a/b/c` (argument tables of every action, in order), `match_args`, `matching_a/b`, `suggest_a/b`,
+`unmatch_a/b`, `budget`, `empty` (`notes_unreachable`, `close_refused`, `tools_and_initialize`) and the sweeps: `sweep_<seed>_a/_b` for `empty`, `typical`,
+`story`, and one group per action for `full` (each under 5 s in the sanitizer build).
 
-The groups are cut so that each test target stays well under 5 s in the sanitizer build (the full sweep of one action costs about 1.7 s on the new side).
+## Coverage of the 72 old test entries (71 distinct names)
 
-Every target stays under 5 s in the sanitizer build.
+`data/booktool_names.txt` settles every name as `case` (61, a `# booktool_<suite>/<name>` block with `# expect` strings that must occur in the golden replies of
+its block; `books_coverage_test`) or `unreachable` (11, with the reason in the block). No name is settled by a module claim alone.
 
-## Coverage of the old `banktool` tests (BB1)
+Unreachable: sink rejections and failed submits of the account, statement, line and match tools (the old tests forge a failing sink), the bind and
+answer-buffer tests of the toolset table (they call C functions of the old application directly), the missing recon slice.
 
-`data/banktool_names.txt` lists the 54 old tests with how each is settled: `module` (a new test of the same name under `systems/money/bank/*/tests` holds every
-expected string, checked by `coverage.py`), `case` (a block `# banktool_<suite>/<name>` with `# expect` lines in a case, whose strings occur in the golden reply;
-`#` matches digits, `~` a run of characters without a backslash) or `unreachable` (a note in the block). **54 old tests: 3 module, 45 case, 6 unreachable.**
+## Differences found
 
-- module: `banktool_card/a_night_older_than_the_kept_window_shows_totals_only` (12,000 facts), `banktool_request/dead_links_are_accepted_and_relinked` (needs a cash entry), `banktool_request/a_full_list_is_refused_before_submitting` (2,048 requests)
-- unreachable: `every_tool_says_when_a_slice_is_missing`, `bind_needs_a_context_an_environment_and_a_caller` (the application binds every slice), and four tests that forge a refused or failed submit (`rejections_and_failures_are_reported`, `a_refused_link_is_a_warning_and_the_next_is_tried`, `rejections_and_failures_of_the_request_are_reported`, `a_reason_part_lost_is_a_warning`)
-- the case expectations are the first lines of the golden replies of the block, not the old test's own strings (the worlds differ from the old fixtures: the seeds are facts, the old tests built them with commands)
-
-## Notes on the seeds
-
-A beneficiary that left the Viva list is a `beneficiary_set` fact with the `GONE` flag, not the end marker: the end marker is a command and is never stored.
+- `books.apply_suggestions` makes at most 32 matches a call on the new side (planner README, ruling BP); the old made at most 200. Minimal case: 40 fee lines of
+  one month, then `books.apply_suggestions`: old "40 matches made", new "32 matches made". Wrong side: the new (package `systems/money/books/planner`) unless
+  BP is a ruling that stands. The old test `apply_makes_at_most_two_hundred_matches` is therefore noted unreachable and no case holds it.

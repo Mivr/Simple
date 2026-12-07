@@ -1,0 +1,6 @@
+# Accepted differences of the books cases (plan/wave5/port.md 6.4): ruling CL.
+# A refused close is stored as monthend.rejected (owner module refuses; CL): the dump line only, no reply differs.
+
+case close-refused-empty dump monthend.counts
+old monthend.counts months=0 marks=0 classes=0 rejected=0
+new monthend.counts months=0 marks=0 classes=0 rejected=1
