@@ -46,7 +46,6 @@ static uint32_t put_reference(evstep_work *work, const evstep_input *input) {
     if (put_frame(work, input, work->area->cap - work->start) == 0) return 0;
     store_size(place, RAWFILE_REFERENCE_BYTES);
     memcpy(place + EVSTEP_REFERENCE_CRC_AT, &origin_crc, sizeof origin_crc);
-    memset(place + EVSTEP_REFERENCE_TAIL_AT, 0, RAWFILE_REFERENCE_BYTES - EVSTEP_REFERENCE_TAIL_AT);
     return rawfile_seal(place, RAWFILE_REFERENCE_BYTES) ? RAWFILE_REFERENCE_BYTES : 0;
 }
 

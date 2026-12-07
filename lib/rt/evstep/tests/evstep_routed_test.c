@@ -208,6 +208,12 @@ static void t_a_routed_empty_input_moves_its_outputs_up_8_in_its_room(ctest_t *t
         CHECK_EQ_U64(test, reference_shot.used, 1024u + REFERENCE + EMPTY_OUTS * 72u);
         CHECK_EQ_U64(test, full_shot.used + 8u, reference_shot.used);
     }
+    kit = prepare(&routed);
+    kit->engine.check_states = false;
+    memset(kit->area.bytes + 1024u + 64u, 0xEE, 16);
+    CHECK_EQ_I64(test, relay_run(kit, true), EVSTEP_DONE);
+    relay_reference(kit, expected);
+    CHECK_EQ_MEM(test, kit->area.bytes + 1024, REFERENCE, expected, REFERENCE);
     for (uint32_t room = EMPTY_RESERVATION - 1u; room <= EMPTY_RESERVATION; room++) {
         kit = prepare(&routed);
         kit->area.cap = kit->area.used + room;
