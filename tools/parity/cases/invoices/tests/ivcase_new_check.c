@@ -122,11 +122,8 @@ static size_t count_of(core_str_t text, const char *word) {
     return count;
 }
 
-void ivcase_new_check_held(ctest_t *test, const char *group, const char *old_line, const char *new_line) {
-    core_str_t bundle;
-    core_str_t report = {report_room, 0};
-    quiet = true;
-    CHECK(test, ivcase_golden_of(group, &bundle));
+static bool run_group_differing(ctest_t *test, const char *group, core_str_t bundle) {
+    bool all = true;
     for (size_t index = 0; index < ivcase_case_count; index++) {
         core_str_t case_id;
         ivcase_block golden;
@@ -134,12 +131,25 @@ void ivcase_new_check_held(ctest_t *test, const char *group, const char *old_lin
         if (strcmp(ivcase_cases[index].group, group) != 0) continue;
         CHECK(test, run_case(&ivcase_cases[index], bundle, &case_id, &golden));
         fresh = ivcase_new_block(&work);
-        CHECK(test, compare(case_id, &golden, &fresh) != CASECMP_PASS);
+        all = all && compare(case_id, &golden, &fresh) != CASECMP_PASS;
     }
+    return all;
+}
+
+static size_t expected_steps(const char *old_line) {
+    return strncmp(old_line, "old: ", 5) == 0 && old_line[5] >= '0' && old_line[5] <= '9' ? 1u : 0u;
+}
+
+void ivcase_new_check_held(ctest_t *test, const char *group, const char *old_line, const char *new_line) {
+    core_str_t bundle;
+    core_str_t report = {report_room, 0};
+    quiet = true;
+    CHECK(test, ivcase_golden_of(group, &bundle));
+    CHECK(test, run_group_differing(test, group, bundle));
     quiet = false;
     report.len = strlen(report_room);
     CHECK_EQ_U64(test, count_of(report, "differs"), 1);
-    CHECK_EQ_U64(test, count_of(report, "step "), strncmp(old_line, "old: ", 5) == 0 && old_line[5] >= '0' && old_line[5] <= '9' ? 1 : 0);
+    CHECK_EQ_U64(test, count_of(report, "step "), expected_steps(old_line));
     CHECK(test, core_str_find(report, core_str_from_cstr(old_line)) != CORE_NPOS);
     CHECK(test, core_str_find(report, core_str_from_cstr(new_line)) != CORE_NPOS);
 }

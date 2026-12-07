@@ -48,9 +48,7 @@ typedef struct contexts {
     books_convert books;
 } contexts;
 
-static bool convert_both(parity_new_runner *runner, contexts *parts) {
-    convert_config config;
-    convert_mapping mappings[MAPPINGS];
+static void set_mappings(parity_new_runner *runner, contexts *parts, convert_mapping *mappings) {
     venue_convert_reset(&runner->seeder.venue);
     front_convert_reset(&parts->front, FRONT_CONVERT_SYSTEM);
     money_convert_reset(&parts->money);
@@ -59,6 +57,12 @@ static bool convert_both(parity_new_runner *runner, contexts *parts) {
     mappings[1] = front_convert_mapping(&parts->front);
     mappings[2] = money_convert_mapping(&parts->money);
     mappings[3] = books_convert_mapping(&parts->books);
+}
+
+static bool convert_both(parity_new_runner *runner, contexts *parts) {
+    convert_config config;
+    convert_mapping mappings[MAPPINGS];
+    set_mappings(runner, parts, mappings);
     config_of(runner, &config);
     simrng_seed(&runner->seeder.random, SEED_RANDOM);
     config.random = simrng_port(&runner->seeder.random);
