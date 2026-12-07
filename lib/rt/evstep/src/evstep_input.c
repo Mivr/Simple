@@ -57,10 +57,7 @@ uint32_t evstep_put_stored(evstep_work *work, const evstep_input *input) {
 bool evstep_running_holds(const evstep_work *work) {
     const unsigned char *place = work->area->bytes + work->start;
     uint32_t sealed;
-    uint32_t size;
     memcpy(&sealed, place, sizeof sealed);
-    memcpy(&size, place + EVSTEP_SIZE_AT, sizeof size);
-    if (size != work->running) return false;
     return rawfile_crc32c(place + EVSTEP_SIZE_AT, work->running - EVSTEP_SIZE_AT) == sealed;
 }
 

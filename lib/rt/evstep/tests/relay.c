@@ -110,7 +110,8 @@ static void hold_on_order(const ev_view *view, const ev_head *head, const unsign
 }
 
 static void hold_on_empty(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    relay_order order = {.value = head->seq, .act = RELAY_QUIET, .outs = EMPTY_OUTS, .words = 1, .tail_bytes = 0};
+    relay_order order = {.value = head->seq, .act = RELAY_QUIET, .outs = EMPTY_OUTS, .words = HOLD_WORDS_MOST,
+                          .tail_bytes = 0};
     (void)view;
     relay_last.handled = payload;
     relay_last.calls++;
@@ -215,6 +216,14 @@ static const ev_route relay_routes[] = {
 const ev_application relay_application = {.name = "relay", .systems = relay_systems, .system_count = 2,
                                           .routes = relay_routes, .route_count = 2};
 
+static const ev_system tight_relay_system = {.name = "relay", .subsystems = relay_subsystems, .subsystem_count = 1,
+                                             .foreign = &relay_foreign_catalog, .step_bytes = RELAY_TIGHT_BYTES};
+
+static const ev_system *const tight_relay_systems[] = {&tight_relay_system, &source_system};
+
+static const ev_application tight_relay_application = {.name = "tight_relay", .systems = tight_relay_systems,
+                                                       .system_count = 2, .routes = relay_routes, .route_count = 2};
+
 void relay_reset(relay_kit *kit, bool check_states) {
     memset(kit->arena, RELAY_GUARD, sizeof kit->arena);
     memset(kit->arena + RELAY_GUARD_BYTES, 0, RELAY_AREA_BYTES);
@@ -226,8 +235,8 @@ void relay_reset(relay_kit *kit, bool check_states) {
     kit->area = (evstep_area){.bytes = kit->arena + RELAY_GUARD_BYTES, .used = 0, .cap = RELAY_AREA_BYTES};
 }
 
-relay_kit *relay_open(void) {
-    evplan_args args = {.application = &relay_application, .mode = EVWIRE_STRICT};
+static relay_kit *open_with(const ev_application *application, evwire_mode mode) {
+    evplan_args args = {.application = application, .mode = mode};
     memset(&the_relay, 0, sizeof the_relay);
     args.tables = (evplan_tables){.kinds = the_relay.kinds, .kind_cap = RELAY_KINDS, .refs = the_relay.refs,
                                   .ref_cap = RELAY_REFS, .instances = the_relay.instances,
@@ -235,6 +244,14 @@ relay_kit *relay_open(void) {
     the_relay.built = evplan_build(&the_relay.plan, &args, &the_relay.report);
     relay_reset(&the_relay, true);
     return &the_relay;
+}
+
+relay_kit *relay_open(void) {
+    return open_with(&relay_application, EVWIRE_STRICT);
+}
+
+relay_kit *relay_open_tight(void) {
+    return open_with(&tight_relay_application, EVWIRE_BENCH);
 }
 
 static void set_routed(relay_kit *kit, uint16_t kind, uint32_t len) {
@@ -251,6 +268,13 @@ void relay_order_input(relay_kit *kit, const relay_order *order, const unsigned 
     memcpy(kit->payload, order, sizeof *order);
     if (tail != NULL && order->tail_bytes > 0) memcpy(kit->payload + sizeof *order, tail, order->tail_bytes);
     set_routed(kit, RELAY_ORDER, ORDER_FIXED + (uint32_t)order->tail_bytes);
+}
+
+void relay_driver_input(relay_kit *kit, const relay_order *order, const unsigned char *tail) {
+    relay_order_input(kit, order, tail);
+    kit->input.system = SOURCE_SYSTEM;
+    kit->input.origin = NULL;
+    kit->input.head.kind = SOURCE_ORDER;
 }
 
 void relay_empty_input(relay_kit *kit) {

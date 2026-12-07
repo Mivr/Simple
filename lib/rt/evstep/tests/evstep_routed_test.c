@@ -205,7 +205,7 @@ static void t_a_routed_empty_input_moves_its_outputs_up_8_in_its_room(ctest_t *t
         routed.check_states = mode == 1;
         expect_stored_by_reference(test, &routed);
         CHECK_EQ_I64(test, reference_shot.result, EVSTEP_DONE);
-        CHECK_EQ_U64(test, reference_shot.used, 1024u + REFERENCE + EMPTY_OUTS * 72u);
+        CHECK_EQ_U64(test, reference_shot.used, 1024u + REFERENCE + EMPTY_OUTS * EMPTY_OUT_BYTES);
         CHECK_EQ_U64(test, full_shot.used + 8u, reference_shot.used);
     }
     kit = prepare(&routed);
@@ -218,7 +218,7 @@ static void t_a_routed_empty_input_moves_its_outputs_up_8_in_its_room(ctest_t *t
         kit = prepare(&routed);
         kit->area.cap = kit->area.used + room;
         CHECK_EQ_I64(test, relay_run(kit, true), room < EMPTY_RESERVATION ? EVSTEP_NO_ROOM : EVSTEP_DONE);
-        CHECK(test, room < EMPTY_RESERVATION || kit->area.used == 1024u + REFERENCE + EMPTY_OUTS * 72u);
+        CHECK(test, room < EMPTY_RESERVATION || kit->area.used == 1024u + REFERENCE + EMPTY_OUTS * EMPTY_OUT_BYTES);
         CHECK(test, relay_zero_from(kit, kit->area.used) && relay_guards_hold(kit));
     }
 }
@@ -266,6 +266,19 @@ static void t_the_reference_carries_the_origins_crc(ctest_t *test) {
     }
 }
 
+static void t_a_routed_input_past_a_bench_step_is_no_room(ctest_t *test) {
+    relay_kit *kit = relay_open_tight();
+    CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
+    relay_reset(kit, false);
+    relay_empty_input(kit);
+    CHECK_EQ_I64(test, relay_run(kit, true), EVSTEP_NO_ROOM);
+    CHECK_EQ_U64(test, kit->area.used, 0);
+    CHECK(test, relay_zero_from(kit, 0) && relay_guards_hold(kit));
+    CHECK_EQ_I64(test, relay_run(kit, false), EVSTEP_REFUSED);
+    CHECK_EQ_U64(test, kit->area.used, 64u + REFUSAL_BYTES);
+    CHECK_EQ_I64(test, kit->result.reason, EV_REFUSED_OVER_BUDGET);
+}
+
 CTEST_SUITE("evstep_routed", {"a_routed_input_runs_on_a_copy_in_the_area", t_a_routed_input_runs_on_a_copy_in_the_area},
             {"a_routed_step_is_stored_as_its_reference_and_outputs",
              t_a_routed_step_is_stored_as_its_reference_and_outputs},
@@ -280,4 +293,5 @@ CTEST_SUITE("evstep_routed", {"a_routed_input_runs_on_a_copy_in_the_area", t_a_r
             {"a_routed_empty_input_moves_its_outputs_up_8_in_its_room",
              t_a_routed_empty_input_moves_its_outputs_up_8_in_its_room},
             {"the_reservation_of_a_routed_kind_is_unchanged", t_the_reservation_of_a_routed_kind_is_unchanged},
-            {"the_reference_carries_the_origins_crc", t_the_reference_carries_the_origins_crc})
+            {"the_reference_carries_the_origins_crc", t_the_reference_carries_the_origins_crc},
+            {"a_routed_input_past_a_bench_step_is_no_room", t_a_routed_input_past_a_bench_step_is_no_room})

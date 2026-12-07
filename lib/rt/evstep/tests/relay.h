@@ -38,7 +38,9 @@ enum {
     RELAY_ORIGIN_SEQ = 12,
     RELAY_ORIGIN_OFFSET = 4096,
     ORDER_RESERVATION = 1128,
-    EMPTY_RESERVATION = 536
+    EMPTY_RESERVATION = 536,
+    EMPTY_OUT_BYTES = 192,
+    RELAY_TIGHT_BYTES = 148
 };
 
 typedef enum { RELAY_QUIET = 0, RELAY_WRITE, RELAY_RESEAL, RELAY_PEEK, RELAY_ACT_COUNT } relay_act;
@@ -94,9 +96,11 @@ extern const int64_t relay_time;
 extern const uint32_t relay_origin_crc;
 
 relay_kit *relay_open(void);
+relay_kit *relay_open_tight(void);
 void relay_reset(relay_kit *kit, bool check_states);
 void relay_order_input(relay_kit *kit, const relay_order *order, const unsigned char *tail);
 void relay_empty_input(relay_kit *kit);
+void relay_driver_input(relay_kit *kit, const relay_order *order, const unsigned char *tail);
 evstep_rc relay_run(relay_kit *kit, bool by_reference);
 bool relay_guards_hold(const relay_kit *kit);
 bool relay_zero_from(const relay_kit *kit, uint32_t offset);

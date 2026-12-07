@@ -8,6 +8,8 @@
 
 enum { ROUTED_STEPS = 3, STEP_BYTES = 6, HEAD_BYTES = 1 + ROUTED_STEPS * STEP_BYTES, SEQ_APART = 64 };
 
+enum { STALE_AT = 64, STALE_BYTES = 8, STALE = 0xEE };
+
 typedef struct {
     relay_order order;
     bool empty;
@@ -78,6 +80,7 @@ static void check_outcome(const relay_kit *kit, const routed_input *input, bool 
 
 static void set_input(relay_kit *kit, const routed_case *routed, uint32_t step) {
     const routed_input *input = &routed->inputs[step];
+    if (!routed->check_states) memset(kit->area.bytes + kit->area.used + STALE_AT, STALE, STALE_BYTES);
     if (input->empty) relay_empty_input(kit);
     else relay_order_input(kit, &input->order, routed->tail);
     kit->input.head.seq = RELAY_SEQ + (uint64_t)step * SEQ_APART;
@@ -122,6 +125,27 @@ static void run_by_reference(const routed_case *routed) {
     }
 }
 
+static void run_driver(const routed_case *routed) {
+    static _Alignas(8) unsigned char full_step[RELAY_PAYLOAD_BYTES];
+    evstep_rc results[2];
+    for (uint32_t form = 0; form < 2; form++) {
+        relay_reset(model_kit, routed->check_states);
+        relay_driver_input(model_kit, &routed->inputs[0].order, routed->tail);
+        results[form] = relay_run(model_kit, form == 1);
+        require(results[form] == EVSTEP_DONE && model_kit->area.used <= sizeof full_step);
+        if (form == 0) memcpy(full_step, model_kit->area.bytes, model_kit->area.used);
+    }
+    require(memcmp(full_step, model_kit->area.bytes, model_kit->area.used) == 0);
+}
+
+static void run_tight(void) {
+    model_kit = relay_open_tight();
+    require(model_kit->built == EVPLAN_OK);
+    relay_empty_input(model_kit);
+    require(relay_run(model_kit, true) == EVSTEP_NO_ROOM && model_kit->area.used == 0);
+    model_kit = relay_open();
+}
+
 void routed_model_run(const uint8_t *data, size_t size) {
     static routed_case routed;
     if (model_kit == NULL) model_kit = relay_open();
@@ -129,4 +153,6 @@ void routed_model_run(const uint8_t *data, size_t size) {
     case_of(data, size, &routed);
     run_full(&routed);
     run_by_reference(&routed);
+    run_driver(&routed);
+    if ((routed.start & 0x40u) != 0) run_tight();
 }
