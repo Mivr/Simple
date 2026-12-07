@@ -251,6 +251,7 @@ c_library(
         "//tools/convert/front:old",
         "//tools/convert/money:money",
         "//tools/convert/venue:venue",
+        "//tools/dump/new/money:money",
     ],
     exported_deps = [
         ":cases",

@@ -44,7 +44,7 @@ case sweep-bank-card_income-story
 42 1 offset: give a whole number from 0 to 1024.\n
 43 1 offset: give a whole number from 0 to 1024.\n
 == sweep-bank-card_income-story dump
-=300
+=2352
 == sweep-bank-wallet-story transcript
 case sweep-bank-wallet-story
 1 0 Viva wallet: 2 wallets, 2 saved beneficiaries.\nWallet 100000000001 (primary, EUR): balance -12.50 EUR, available 487.50 EUR, overdraft 500.00 EUR; as of 2026-11-30 14:05.\nWallet 100000000002 (currency 975): balance 0.00, available 0.00; as of 2026-11-30 14:05.\nSaved beneficiaries:\n- beneficiary_id e5b18c32-6f70-4b2c-8d3e-4f5a6b7c8d9e | Example Lights Ltd | Example Lights Ltd | IBAN BG50TEST00012345678901\n- beneficiary_id 3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d | Ice supplier | Example Ice Ltd | IBAN BG95EXMP12341012345678\nWallet transactions 2026-11-20 to 2026-11-30: 3.\n- 2026-11-29 10:00 -12.50 EUR | balance after 1000.00 EUR | type 2/3 | Card fees | id 03000000-0000-0000-0000-000000000000\n- 2026-11-25 23:30 -12.50 EUR | balance after 1000.00 EUR | type 2/3 | - | id 02000000-0000-0000-0000-000000000000\n- 2026-11-20 09:00 +2500.00 EUR | balance after 1000.00 EUR | type 2/3 | Payout | id 01000000-0000-0000-0000-000000000000\n
@@ -78,7 +78,7 @@ case sweep-bank-wallet-story
 29 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
 30 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
 == sweep-bank-wallet-story dump
-=300
+=2352
 == sweep-bank-request_payment-story transcript
 case sweep-bank-request_payment-story
 1 1 give either beneficiary_id or iban.\n
@@ -145,4 +145,4 @@ case sweep-bank-request_payment-story
 62 1 give either beneficiary_id or iban.\n
 63 1 give either beneficiary_id or iban.\n
 == sweep-bank-request_payment-story dump
-=300
+=2352

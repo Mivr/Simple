@@ -183,4 +183,12 @@ case product-args-menu
 181 0 101: no change waiting.\n101 | Lager half litre | 4.50 EUR | Beer | on sale | on the POS
 182 1 product_id must be an id from list_products, for example 17 or new-231
 == product-args-menu dump
-=302
+=321
++pos.item key=23 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-23" name=""
++pos.item key=24 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-24" name=""
+=24
+-1
++pos.change change=7 rev=1 key=23 price=100000 group=1 tax_group=3 unit=2 kind=1 state=1 mask=15 forbid=0 name="X" reason=""
++pos.change change=8 rev=1 key=24 price=1 group=1 tax_group=3 unit=2 kind=1 state=1 mask=15 forbid=0 name="\xc3\xa9\xc3\xa9\xc3\xa9" reason=""
++pos.counts items=22 groups=9 changes=8 rejected=5 unapplied=0 next_key=25 next_change=9 category_next_key=4 category_next_change=6 category_changes=5
+=12

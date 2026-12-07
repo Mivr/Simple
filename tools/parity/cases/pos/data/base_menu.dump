@@ -296,6 +296,62 @@ shifts.counts events=0 series=0 notes=0 rejected=0 unapplied=0
 contracts.counts contracts=0 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
 notify.record id=1 kind=4099 state=1 raised=1750000000 done=0 amount=0 night=0 done_by=0 subject=f14e0000000000000000000000000000 title="Unmatched money 2025-05" note=""
 notify.counts records=1 open=1 rejected=0 ignored=0
+money.sales_counts nights=0 kept=0 taken_up_to=0 frozen_up_to=0 rejected=0
+money.forecast_counts nights=0 rejected=0
+cash.counts entries=0 counts=0 voids=0 rejected=0 texts_refused=0
+pos.item key=1 pos_id=101 price=450 tax_group=2 unit=1 group_1=1 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="ITEM-0001" name="Lager half litre"
+pos.item key=2 pos_id=102 price=520 tax_group=2 unit=1 group_1=1 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="ITEM-0002" name="Dark lager half litre"
+pos.item key=3 pos_id=103 price=900 tax_group=3 unit=2 group_1=2 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="ITEM-0003" name="Mojito"
+pos.item key=4 pos_id=104 price=300 tax_group=2 unit=1 group_1=3 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="ITEM-0004" name="Cola"
+pos.item key=5 pos_id=105 price=200 tax_group=2 unit=1 group_1=3 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="ITEM-0005" name="Still water"
+pos.item key=6 pos_id=106 price=1100 tax_group=3 unit=2 group_1=2 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=1 flags=16 last=0 inv="ITEM-0006" name="Old special"
+pos.item key=7 pos_id=107 price=480 tax_group=2 unit=1 group_1=1 group_2=0 group_3=0 group_4=0 n_groups=1 status=1 forbid=0 flags=16 last=0 inv="ITEM-0007" name="Wheat beer"
+pos.item key=8 pos_id=108 price=350 tax_group=2 unit=1 group_1=3 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=24 last=0 inv="ITEM-0008" name="Lemonade"
+pos.item key=9 pos_id=109 price=-150 tax_group=2 unit=1 group_1=3 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="ITEM-0009" name="Deposit return"
+pos.item key=10 pos_id=110 price=620 tax_group=2 unit=1 group_1=1 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=17 last=0 inv="ITEM-0010" name="Imperial stout aged in oak barrels for ten mo"
+pos.item key=11 pos_id=111 price=150 tax_group=2 unit=1 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=16 last=0 inv="ITEM-0011" name="Loose item"
+pos.item key=12 pos_id=112 price=700 tax_group=3 unit=2 group_1=1 group_2=3 group_3=0 group_4=0 n_groups=2 status=0 forbid=0 flags=16 last=0 inv="ITEM-0012" name="Shandy"
+pos.item key=13 pos_id=113 price=560 tax_group=2 unit=1 group_1=5 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="ITEM-0013" name="\xd0\x91\xd0\xb8\xd1\x80\xd0\xb0 \xd0\xa1\xd0\xb2\xd0\xb5\xd1\x82\xd0\xbb\xd0\xb0"
+pos.item key=14 pos_id=114 price=1300 tax_group=3 unit=2 group_1=2 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=2 inv="ITEM-0014" name="Negroni"
+pos.item key=15 pos_id=115 price=800 tax_group=3 unit=2 group_1=2 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="ITEM-0015" name="Spritz"
+pos.item key=16 pos_id=116 price=250 tax_group=2 unit=1 group_1=3 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=20 last=0 inv="ITEM-0016" name="Tonic"
+pos.item key=17 pos_id=117 price=400 tax_group=2 unit=1 group_1=1 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=1 flags=16 last=0 inv="ITEM-0017" name="Old cider"
+pos.item key=20 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-20" name=""
+pos.item key=21 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-21" name=""
+pos.item key=22 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-22" name=""
+pos.group group=1 flags=0 name="Beer"
+pos.category group=1 key=0 order=10 stand=2 change=0 rev=0 want_order=0 flags=1 kind=0 state=0 mask=0 stand_name="Main bar" want_name="" reason=""
+pos.group group=2 flags=0 name="Cocktails"
+pos.category group=2 key=0 order=20 stand=2 change=1 rev=1 want_order=25 flags=1 kind=2 state=1 mask=3 stand_name="Main bar" want_name="Long drinks" reason=""
+pos.group group=3 flags=0 name="Soft drinks"
+pos.category group=3 key=0 order=30 stand=3 change=0 rev=0 want_order=0 flags=1 kind=0 state=0 mask=0 stand_name="Side bar" want_name="" reason=""
+pos.group group=4 flags=0 name="Snacks"
+pos.category group=4 key=0 order=40 stand=4 change=4 rev=1 want_order=45 flags=1 kind=2 state=2 mask=2 stand_name="Door" want_name="" reason=""
+pos.group group=5 flags=0 name="\xd0\x9f\xd0\xb8\xd0\xb2\xd0\xbe"
+pos.category group=5 key=0 order=50 stand=2 change=0 rev=0 want_order=0 flags=1 kind=0 state=0 mask=0 stand_name="Main bar" want_name="" reason=""
+pos.group group=6 flags=0 name="Wine"
+pos.category group=6 key=0 order=60 stand=3 change=0 rev=0 want_order=0 flags=3 kind=0 state=0 mask=0 stand_name="Side bar" want_name="" reason=""
+pos.group group=2147483649 flags=0 name=""
+pos.category group=2147483649 key=1 order=0 stand=0 change=2 rev=1 want_order=70 flags=16 kind=1 state=1 mask=3 stand_name="" want_name="Seasonal" reason=""
+pos.group group=2147483650 flags=0 name=""
+pos.category group=2147483650 key=2 order=0 stand=0 change=3 rev=1 want_order=80 flags=16 kind=1 state=2 mask=3 stand_name="" want_name="Brunch" reason="name already used on the POS"
+pos.group group=2147483651 flags=0 name=""
+pos.category group=2147483651 key=3 order=0 stand=0 change=5 rev=1 want_order=90 flags=16 kind=1 state=2 mask=3 stand_name="" want_name="Dessert" reason="Group name refused"
+pos.change change=1 rev=1 key=2 price=540 group=0 tax_group=0 unit=0 kind=2 state=1 mask=3 forbid=0 name="Dark lager 0.5 l" reason=""
+pos.change change=2 rev=1 key=4 price=320 group=0 tax_group=0 unit=0 kind=2 state=2 mask=2 forbid=0 name="" reason="price rejected by the register"
+pos.change change=3 rev=1 key=20 price=380 group=1 tax_group=2 unit=1 kind=1 state=1 mask=15 forbid=0 name="Pale ale half litre" reason=""
+pos.change change=4 rev=1 key=21 price=500 group=3 tax_group=2 unit=1 kind=1 state=2 mask=15 forbid=0 name="Ginger beer" reason=""
+pos.change change=5 rev=1 key=6 price=0 group=0 tax_group=0 unit=0 kind=2 state=1 mask=8 forbid=0 name="" reason=""
+pos.change change=6 rev=1 key=22 price=300 group=2147483650 tax_group=2 unit=1 kind=1 state=1 mask=15 forbid=0 name="Brunch juice" reason=""
+pos.counts items=20 groups=9 changes=6 rejected=2 unapplied=0 next_key=23 next_change=7 category_next_key=4 category_next_change=6 category_changes=5
+bank.card_counts nights=0 kept=0 taken_up_to=0 newest=0 frozen_up_to=0 rejected=0
+bank.wallet_counts wallets=0 payees=0 txns=0 newest_txn=0 rejected=0
+bank.request_counts requests=0 rejected=0 refused=0
+invoices.counts records=0 ibans=0 rejected=0 texts_refused=0
+books.bank_counts accounts=0 statements=0 lines=0 rejected=0 refused=0
+books.recon_counts matches=0 members=0 rejected=0 refused=0 months=0
+books.fiscal_counts devices=0 reports=0 rejected=0
+monthend.counts months=0 marks=0 classes=0 rejected=0
 sync.icash initial=1
 sync.d1 initial=1
 sync.access initial=1

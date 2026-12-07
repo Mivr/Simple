@@ -180,8 +180,9 @@ c_library(
         "//apps/club/app:app",
         "//tools/convert/front:front",
         "//tools/convert/front:old",
-        "//tools/convert/venue:venue",
         "//tools/convert/money:money",
+        "//tools/convert/venue:venue",
+        "//tools/dump/new/money:money",
     ],
     exported_deps = [
         ":cases",

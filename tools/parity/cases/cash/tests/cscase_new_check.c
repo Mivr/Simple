@@ -14,38 +14,9 @@ static casecmp_accepted accepted;
 static char report_room[REPORT_BYTES];
 static char why_room[WHY_BYTES];
 static char dump_room[CSCASE_DUMP_BYTES];
-static char filtered_room[CSCASE_DUMP_BYTES];
-
-static const char *const unprinted_prefixes[] = {"cash.", "money.", "pos.", "bank.", "invoices.", "books.", "monthend."};
-
-static bool unprinted(core_str_t line) {
-    for (size_t index = 0; index < sizeof unprinted_prefixes / sizeof unprinted_prefixes[0]; index++) {
-        if (core_str_starts_with(line, core_str_from_cstr(unprinted_prefixes[index]))) {
-            return true;
-        }
-    }
-    return false;
-}
-
-static core_str_t printed_lines(core_str_t dump) {
-    core_buf_t room;
-    core_str_t rest = dump;
-    if (!core_buf_init(&room, filtered_room, sizeof filtered_room)) {
-        return (core_str_t){NULL, 0};
-    }
-    while (rest.len > 0) {
-        size_t newline = core_str_find(rest, core_str_from_cstr("\n"));
-        size_t length = newline == CORE_NPOS ? rest.len : newline + 1u;
-        if (!unprinted((core_str_t){rest.ptr, length})) {
-            core_buf_put(&room, rest.ptr, length);
-        }
-        rest = (core_str_t){rest.ptr + length, rest.len - length};
-    }
-    return core_buf_str(&room);
-}
 
 static casecmp_verdict compare(core_str_t case_id, const cscase_block *golden, const cscase_block *fresh) {
-    casecmp_input input = {case_id, {golden->transcript, fresh->transcript}, {printed_lines(golden->dump), fresh->dump}};
+    casecmp_input input = {case_id, {golden->transcript, fresh->transcript}, {golden->dump, fresh->dump}};
     casecmp_counts counts;
     core_buf_t report;
     core_buf_t why;
