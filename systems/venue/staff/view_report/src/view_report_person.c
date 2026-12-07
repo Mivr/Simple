@@ -92,8 +92,7 @@ static void put_shift_line(walk_state *walk, const view_report_item *shift) {
     view_report_page_end(walk->run);
 }
 
-static void take_shift(void *context, const view_report_item *shift) {
-    walk_state *walk = context;
+static void take_shift(walk_state *walk, const view_report_item *shift) {
     const view_report_range *range = &walk->run->range;
     bool shown = shift->night >= range->from_day && shift->night <= range->to_day &&
                  contracts_declared(walk->run->subject->book, walk->person, shift->night);
@@ -107,9 +106,14 @@ static void take_shift(void *context, const view_report_item *shift) {
 
 static void put_weeks(view_report_run *run, uint32_t person) {
     walk_state walk = {.run = run, .person = person};
-    view_report_scan scan = {.subject = run->subject, .person = person, .visit = take_shift, .context = &walk, .buffer = 0};
+    view_report_scan scan = {.subject = run->subject, .person = person, .visit = NULL, .context = NULL, .buffer = 0};
+    view_report_item shift;
+    size_t count;
     scan.window.to_utc = view_report_night_start(run->range.to_day + VIEW_REPORT_LOOK_AFTER_DAYS);
-    view_report_each_shift(&scan);
+    count = view_report_shift_load(&scan);
+    for (size_t index = 0; index < count; index++) {
+        if (view_report_shift_take(&scan, index, &shift)) take_shift(&walk, &shift);
+    }
     if (walk.monday != 0) put_week_line(&walk);
 }
 

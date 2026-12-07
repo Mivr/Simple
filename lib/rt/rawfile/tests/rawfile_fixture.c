@@ -180,9 +180,8 @@ bool fixture_write_at(uint64_t offset, const unsigned char *bytes, uint32_t coun
     return fixture_replace_raw(g_raw, (uint32_t)size);
 }
 
-static ports_kfs_t tear_inner(void *ctx) {
-    return ((tear_state *)ctx)->inner;
-}
+static ports_kfs_ops_t tear_ops;
+static tear_state *tear_active;
 
 static bool tear_refuses(const tear_state *tear, core_str_t name) {
     if (tear->refusal == PORTS_KFS_OK || name.len != tear->refused.len) return false;
@@ -190,57 +189,22 @@ static bool tear_refuses(const tear_state *tear, core_str_t name) {
 }
 
 static ports_kfs_err_t tear_read_all(void *ctx, core_str_t name, void *buf, size_t cap, size_t *bytes) {
-    ports_kfs_t inner = tear_inner(ctx);
-    if (tear_refuses(ctx, name)) return ((tear_state *)ctx)->refusal;
-    return inner.ops->read_all(inner.ctx, name, buf, cap, bytes);
-}
-
-static ports_kfs_err_t tear_read_at(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *bytes) {
-    ports_kfs_t inner = tear_inner(ctx);
-    return inner.ops->read_at(inner.ctx, name, offset, buf, cap, bytes);
-}
-
-static ports_kfs_err_t tear_truncate(void *ctx, core_str_t name, uint64_t size) {
-    ports_kfs_t inner = tear_inner(ctx);
-    return inner.ops->truncate(inner.ctx, name, size);
-}
-
-static ports_kfs_err_t tear_replace(void *ctx, core_str_t name, const void *bytes, size_t count, uint16_t mode) {
-    ports_kfs_t inner = tear_inner(ctx);
-    return inner.ops->replace(inner.ctx, name, bytes, count, mode);
+    simfs_read read = {.buffer = buf, .capacity = cap, .bytes = bytes};
+    if (tear_refuses(tear_active, name)) return tear_active->refusal;
+    return simfs_read_all(ctx, name, &read);
 }
 
 static ports_kfs_err_t tear_append_sync(void *ctx, core_str_t name, const void *bytes, size_t count) {
-    tear_state *tear = ctx;
+    tear_state *tear = tear_active;
     tear->appends++;
     if (tear->appends == tear->arm_before) {
         if (!simfs_fault(tear->simulated, &tear->first)) return PORTS_KFS_E_ARG;
         if (tear->second.kind != SIMFS_FAULT_NONE && !simfs_fault(tear->simulated, &tear->second)) return PORTS_KFS_E_ARG;
     }
-    return tear->inner.ops->append_sync(tear->inner.ctx, name, bytes, count);
+    return simfs_append_sync(ctx, name, bytes, count);
 }
-
-static ports_kfs_err_t tear_list(void *ctx, core_str_t after, ports_kfs_dirent_t *out, uint32_t cap, uint32_t *count,
-                                 bool *more) {
-    ports_kfs_t inner = tear_inner(ctx);
-    return inner.ops->list(inner.ctx, after, out, cap, count, more);
-}
-
-static ports_kfs_err_t tear_remove(void *ctx, core_str_t name) {
-    ports_kfs_t inner = tear_inner(ctx);
-    return inner.ops->remove(inner.ctx, name);
-}
-
-static ports_kfs_err_t tear_free_bytes(void *ctx, uint64_t *out) {
-    ports_kfs_t inner = tear_inner(ctx);
-    return inner.ops->free_bytes(inner.ctx, out);
-}
-
-static const ports_kfs_ops_t tear_ops = {tear_read_all, tear_read_at,  tear_truncate,   tear_replace,
-                                         tear_append_sync, tear_list, tear_remove, tear_free_bytes};
 
 ports_kfs_t tear_port(tear_state *tear, uint32_t arm_before, simfs_fault_t first, simfs_fault_t second) {
-    ports_kfs_t port = {&tear_ops, tear};
     tear->simulated = &g_fs;
     tear->inner = fixture_port();
     tear->appends = 0;
@@ -249,5 +213,9 @@ ports_kfs_t tear_port(tear_state *tear, uint32_t arm_before, simfs_fault_t first
     tear->second = second;
     tear->refused = core_str_from_cstr("");
     tear->refusal = PORTS_KFS_OK;
-    return port;
+    tear_active = tear;
+    tear_ops = *tear->inner.ops;
+    tear_ops.read_all = tear_read_all;
+    tear_ops.append_sync = tear_append_sync;
+    return (ports_kfs_t){&tear_ops, tear->inner.ctx};
 }

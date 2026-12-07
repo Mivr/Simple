@@ -70,8 +70,18 @@ static parity_new_rc boot(parity_new_runner *runner) {
     return rest_until_declared(runner);
 }
 
+size_t parity_new_disk_bytes(void) {
+    uint64_t mark = hostsim_push_mark(&clubd_root_config);
+    if (mark == 0 || mark > PARITY_NEW_KIT_DATA - PARITY_NEW_FILE_ROOM) return 0;
+    return (size_t)(mark + PARITY_NEW_FILE_ROOM);
+}
+
 parity_new_rc new_start(parity_new_runner *runner, int64_t now) {
-    hostsim_config config = {.root = &clubd_root_config, .data = runner->files};
+    return new_start_on(runner, &clubd_root_config, now);
+}
+
+parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, int64_t now) {
+    hostsim_config config = {.root = root, .data = runner->files};
     parity_new_rc result;
     if (!hostsim_init(&runner->sim, &config)) {
         return PARITY_NEW_E_OPEN;

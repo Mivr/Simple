@@ -5,7 +5,7 @@
 
 #include "lib/io/posix_rand/posix_rand.h"
 
-static int64_t sys_get(void *ctx, void *buf, size_t len) {
+static int64_t sys_get(void *ctx, uint8_t *buf, size_t len) {
     (void)ctx;
     ssize_t r = getrandom(buf, len, 0);
     if (r < 0) {

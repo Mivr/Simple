@@ -22,7 +22,8 @@ int64_t bench_now_ns(void) {
 }
 
 static int64_t counted_fsync(void *context, int descriptor) {
-    int64_t result = posix_fs_sys_libc.fsync(context, descriptor);
+    int64_t result = posix_fs_libc_fsync(descriptor);
+    (void)context;
     bench_watched.fsyncs++;
     bench_watched.synced_ns = bench_now_ns();
     bench_watched.fresh = true;

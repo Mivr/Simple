@@ -18,7 +18,33 @@ enum {
     LAST_DAY_OF_2099 = 47481,
     FIRST_MONTH_YEAR = 2000,
     LAST_MONTH_YEAR = 2099,
-    MONTH_TEXT_BYTES = 7
+    MONTH_TEXT_BYTES = 7,
+    FEBRUARY = 2,
+    MARCH = 3,
+    OCTOBER = 10,
+    MONTHS_PER_YEAR = 12,
+    MONTHS_FROM_MARCH_TO_DECEMBER = MONTHS_PER_YEAR - FEBRUARY,
+    MARCH_BASED_JANUARY = MONTHS_PER_YEAR - MARCH,
+    DAYS_IN_LONG_MONTH = 31,
+    DAYS_IN_LEAP_FEBRUARY = 29,
+    YEARS_PER_LEAP_CYCLE = 4,
+    YEARS_PER_CENTURY = 100,
+    YEARS_PER_ERA = 400,
+    DAYS_PER_COMMON_YEAR = 365,
+    DAYS_PER_FOUR_COMMON_YEARS = YEARS_PER_LEAP_CYCLE * DAYS_PER_COMMON_YEAR,
+    DAYS_PER_COMMON_CENTURY = 36524,
+    LAST_DAY_OF_ERA = DAYS_PER_ERA - 1,
+    DAYS_PER_MONTH_CYCLE = 153,
+    MONTHS_PER_CYCLE = 5,
+    MONTH_CYCLE_ROUNDING = 2,
+    DECIMAL_BASE = 10,
+    YEAR_DIGITS = 4,
+    MONTH_DIGITS = 2,
+    DAY_DIGITS = 2,
+    MONTH_DASH_AT = YEAR_DIGITS,
+    MONTH_AT = MONTH_DASH_AT + 1,
+    DAY_DASH_AT = MONTH_AT + MONTH_DIGITS,
+    DAY_AT = DAY_DASH_AT + 1
 };
 
 static const int64_t LAST_UTC = ((int64_t)LAST_DAY + 1) * SECONDS_PER_DAY - 1;
@@ -56,12 +82,13 @@ static int32_t clamp_base(int32_t base) {
 }
 
 static int32_t day_from_civil(civil_t c) {
-    int32_t y = c.month <= 2 ? c.year - 1 : c.year;
-    int32_t era = y / 400;
-    int32_t year_of_era = y - era * 400;
-    int32_t shifted_month = c.month > 2 ? c.month - 3 : c.month + 9;
-    int32_t day_of_year = (153 * shifted_month + 2) / 5 + c.day - 1;
-    int32_t day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    int32_t y = c.month <= FEBRUARY ? c.year - 1 : c.year;
+    int32_t era = y / YEARS_PER_ERA;
+    int32_t year_of_era = y - era * YEARS_PER_ERA;
+    int32_t shifted_month = c.month > FEBRUARY ? c.month - MARCH : c.month + MARCH_BASED_JANUARY;
+    int32_t day_of_year = (DAYS_PER_MONTH_CYCLE * shifted_month + MONTH_CYCLE_ROUNDING) / MONTHS_PER_CYCLE + c.day - 1;
+    int32_t day_of_era =
+        year_of_era * DAYS_PER_COMMON_YEAR + year_of_era / YEARS_PER_LEAP_CYCLE - year_of_era / YEARS_PER_CENTURY + day_of_year;
     return era * DAYS_PER_ERA + day_of_era - DAYS_FROM_YEAR_ZERO_TO_1970;
 }
 
@@ -69,18 +96,18 @@ static civil_t civil_from_day(int32_t day) {
     int32_t z = day + DAYS_FROM_YEAR_ZERO_TO_1970;
     int32_t era = z / DAYS_PER_ERA;
     int32_t doe = z - era * DAYS_PER_ERA;
-    int32_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    int32_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    int32_t mp = (5 * doy + 2) / 153;
+    int32_t yoe = (doe - doe / DAYS_PER_FOUR_COMMON_YEARS + doe / DAYS_PER_COMMON_CENTURY - doe / LAST_DAY_OF_ERA) / DAYS_PER_COMMON_YEAR;
+    int32_t doy = doe - (DAYS_PER_COMMON_YEAR * yoe + yoe / YEARS_PER_LEAP_CYCLE - yoe / YEARS_PER_CENTURY);
+    int32_t mp = (MONTHS_PER_CYCLE * doy + MONTH_CYCLE_ROUNDING) / DAYS_PER_MONTH_CYCLE;
     civil_t c;
-    c.day = doy - (153 * mp + 2) / 5 + 1;
-    c.month = mp < 10 ? mp + 3 : mp - 9;
-    c.year = yoe + era * 400 + (c.month <= 2 ? 1 : 0);
+    c.day = doy - (DAYS_PER_MONTH_CYCLE * mp + MONTH_CYCLE_ROUNDING) / MONTHS_PER_CYCLE + 1;
+    c.month = mp < MONTHS_FROM_MARCH_TO_DECEMBER ? mp + MARCH : mp - MARCH_BASED_JANUARY;
+    c.year = yoe + era * YEARS_PER_ERA + (c.month <= FEBRUARY ? 1 : 0);
     return c;
 }
 
 static int64_t last_sunday_transition_utc(int32_t year, int32_t month) {
-    civil_t last = {year, month, 31};
+    civil_t last = {year, month, DAYS_IN_LONG_MONTH};
     int32_t day = day_from_civil(last);
     int32_t weekday = (day + EPOCH_WEEKDAY_FROM_SUNDAY) % DAYS_PER_WEEK;
     return (int64_t)(day - weekday) * SECONDS_PER_DAY + TRANSITION_UTC_S;
@@ -89,7 +116,7 @@ static int64_t last_sunday_transition_utc(int32_t year, int32_t month) {
 static bool summer_in_force(int64_t utc) {
     int64_t at = clamp_utc(utc);
     int32_t year = civil_from_day((int32_t)(at / SECONDS_PER_DAY)).year;
-    return at >= last_sunday_transition_utc(year, 3) && at < last_sunday_transition_utc(year, 10);
+    return at >= last_sunday_transition_utc(year, MARCH) && at < last_sunday_transition_utc(year, OCTOBER);
 }
 
 int32_t eutime_offset_s(int64_t utc, int32_t base_offset_s) {
@@ -123,12 +150,12 @@ int64_t eutime_local_to_utc(int32_t day, int32_t second_of_day, int32_t base_off
 }
 
 static bool is_leap(int32_t year) {
-    return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    return (year % YEARS_PER_LEAP_CYCLE == 0 && year % YEARS_PER_CENTURY != 0) || year % YEARS_PER_ERA == 0;
 }
 
 static int32_t days_in_month(int32_t year, int32_t month) {
-    static const int32_t lengths[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    return month == 2 && is_leap(year) ? 29 : lengths[month - 1];
+    static const int32_t lengths[MONTHS_PER_YEAR] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    return month == FEBRUARY && is_leap(year) ? DAYS_IN_LEAP_FEBRUARY : lengths[month - 1];
 }
 
 static bool read_digits(const char *p, size_t n, int32_t *value) {
@@ -138,21 +165,22 @@ static bool read_digits(const char *p, size_t n, int32_t *value) {
         if (p[i] < '0' || p[i] > '9') {
             return false;
         }
-        v = v * 10 + (p[i] - '0');
+        v = v * DECIMAL_BASE + (p[i] - '0');
     }
     *value = v;
     return true;
 }
 
 static bool read_civil(const char *p, civil_t *c) {
-    if (p[4] != '-' || p[7] != '-') {
+    if (p[MONTH_DASH_AT] != '-' || p[DAY_DASH_AT] != '-') {
         return false;
     }
-    return read_digits(p, 4, &c->year) && read_digits(p + 5, 2, &c->month) && read_digits(p + 8, 2, &c->day);
+    return read_digits(p, YEAR_DIGITS, &c->year) && read_digits(p + MONTH_AT, MONTH_DIGITS, &c->month) &&
+           read_digits(p + DAY_AT, DAY_DIGITS, &c->day);
 }
 
 static bool civil_supported(civil_t c) {
-    if (c.year < FIRST_YEAR || c.year > LAST_YEAR || c.month < 1 || c.month > 12) {
+    if (c.year < FIRST_YEAR || c.year > LAST_YEAR || c.month < 1 || c.month > MONTHS_PER_YEAR) {
         return false;
     }
     return c.day >= 1 && c.day <= days_in_month(c.year, c.month);
@@ -174,8 +202,8 @@ static void write_digits(char *out, size_t n, int32_t value) {
     int32_t v = value;
     size_t i;
     for (i = n; i > 0; i--) {
-        out[i - 1] = (char)('0' + v % 10);
-        v /= 10;
+        out[i - 1] = (char)('0' + v % DECIMAL_BASE);
+        v /= DECIMAL_BASE;
     }
 }
 
@@ -185,11 +213,11 @@ size_t eutime_day_to_text(int32_t day, char *out, size_t cap) {
         return 0;
     }
     c = civil_from_day(day);
-    write_digits(out, 4, c.year);
-    out[4] = '-';
-    write_digits(out + 5, 2, c.month);
-    out[7] = '-';
-    write_digits(out + 8, 2, c.day);
+    write_digits(out, YEAR_DIGITS, c.year);
+    out[MONTH_DASH_AT] = '-';
+    write_digits(out + MONTH_AT, MONTH_DIGITS, c.month);
+    out[DAY_DASH_AT] = '-';
+    write_digits(out + DAY_AT, DAY_DIGITS, c.day);
     return EUTIME_DAY_TEXT_BYTES;
 }
 
@@ -237,13 +265,13 @@ int32_t eutime_week_monday(int32_t day) {
 
 bool eutime_month_from_text(core_str_t text, int32_t *month_first) {
     civil_t month = {0, 0, 1};
-    if (month_first == NULL || text.ptr == NULL || text.len != MONTH_TEXT_BYTES || text.ptr[4] != '-') {
+    if (month_first == NULL || text.ptr == NULL || text.len != MONTH_TEXT_BYTES || text.ptr[MONTH_DASH_AT] != '-') {
         return false;
     }
-    if (!read_digits(text.ptr, 4, &month.year) || !read_digits(text.ptr + 5, 2, &month.month)) {
+    if (!read_digits(text.ptr, YEAR_DIGITS, &month.year) || !read_digits(text.ptr + MONTH_AT, MONTH_DIGITS, &month.month)) {
         return false;
     }
-    if (month.year < FIRST_MONTH_YEAR || month.year > LAST_MONTH_YEAR || month.month < 1 || month.month > 12) {
+    if (month.year < FIRST_MONTH_YEAR || month.year > LAST_MONTH_YEAR || month.month < 1 || month.month > MONTHS_PER_YEAR) {
         return false;
     }
     *month_first = day_from_civil(month);
@@ -256,8 +284,8 @@ size_t eutime_month_to_text(int32_t month_first, char *out, size_t cap) {
         return 0;
     }
     month = civil_from_day(month_first);
-    write_digits(out, 4, month.year);
-    out[4] = '-';
-    write_digits(out + 5, 2, month.month);
+    write_digits(out, YEAR_DIGITS, month.year);
+    out[MONTH_DASH_AT] = '-';
+    write_digits(out + MONTH_AT, MONTH_DIGITS, month.month);
     return MONTH_TEXT_BYTES;
 }

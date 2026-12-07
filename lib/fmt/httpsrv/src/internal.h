@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/fmt/httpdef/httpdef.h"
 #include "lib/fmt/httpsrv/httpsrv.h"
 
 typedef struct hs_parse_t {

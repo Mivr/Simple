@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/drv/blobs/src/blobs_internal.h"
 #include "lib/drv/blobs/tests/fixture.h"
 #include "lib/sim/simrng/simrng.h"
 
@@ -146,12 +147,11 @@ drv fx_port(void) {
 }
 
 static bool outlet_deliver(void *context, const evhost_delivery *delivery) {
-    drv port = fx_port();
     (void)context;
     fx_outlets.delivered++;
     fx_outlets.again += delivery->again ? 1u : 0u;
     if (delivery->head.kind != KIND_PART && delivery->head.kind != KIND_CLOSE) return true;
-    return port.take(port.self, delivery);
+    return blobs_take(&fx_store, delivery);
 }
 
 static uint64_t drain_bound(void) {

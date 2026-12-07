@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -43,10 +42,8 @@ static const uint32_t fuzz_values[] = {0, 1, 2, 3, 59, 60, 61, 3599, 3600, 3601,
 static const uint32_t fuzz_counts[] = {0, 1, 2, UINT32_MAX};
 static const uint32_t fuzz_seconds[] = {0, 1, 2, 7, 3600, UINT32_MAX};
 
-static void require(bool holds, uint32_t site) {
-    if (holds) return;
-    fprintf(stderr, "need fuzz: check %u failed\n", (unsigned)site);
-    abort();
+static void require(bool holds) {
+    if (!holds) abort();
 }
 
 static uint32_t pick(const uint32_t *table, size_t count, uint8_t index) {
@@ -106,27 +103,27 @@ static bool judged_op(const fuzz_op *command) {
 static void check_wake(const fuzz_op *command, const evtest_need *need) {
     evtest_wake_record wake = {0};
     uint32_t after_s = is_set(command) && !need->data_time ? 1u : need->seconds;
-    require(evtest_wake(&fuzz_kit.bench, 0, &wake), 9);
-    require(wake.after_s == after_s, 10);
-    require(wake.from_s == (command->code == OP_TICK ? fuzz_at_s : 0u), 11);
+    require(evtest_wake(&fuzz_kit.bench, 0, &wake));
+    require(wake.after_s == after_s);
+    require(wake.from_s == (command->code == OP_TICK ? fuzz_at_s : 0u));
 }
 
 static void check_outputs(void) {
     ev_head head;
     uint32_t count = evtest_output_count(&fuzz_kit.bench);
     uint32_t raw = fuzz_kit.bench.outputs;
-    require(count + evtest_wake_count(&fuzz_kit.bench) == raw, 12);
+    require(count + evtest_wake_count(&fuzz_kit.bench) == raw);
     for (uint32_t index = 0; index < count; index++) {
-        require(evtest_output(&fuzz_kit.bench, index, &head, NULL) && head.kind != NEED_WAKE, 13);
+        require(evtest_output(&fuzz_kit.bench, index, &head, NULL) && head.kind != NEED_WAKE);
     }
-    require(!evtest_output(&fuzz_kit.bench, count, NULL, NULL), 14);
+    require(!evtest_output(&fuzz_kit.bench, count, NULL, NULL));
 }
 
 static void check_idle(const fuzz_op *command) {
     need_state shape = shape_of(&fuzz_kit);
     bool idle = fuzz_before_need.seconds == 1 && evtest_output_count(&fuzz_kit.bench) == 0;
     if (command->code != OP_TICK) return;
-    require(!idle || memcmp(&shape, &fuzz_before, sizeof shape) != 0, 15);
+    require(!idle || memcmp(&shape, &fuzz_before, sizeof shape) != 0);
 }
 
 static void check_model(const fuzz_op *command) {
@@ -134,10 +131,10 @@ static void check_model(const fuzz_op *command) {
     evtest_need need = need_of(state, known_of(command));
     uint32_t wakes = evtest_wake_count(&fuzz_kit.bench);
     if (fuzz_excused) return;
-    require(wakes <= 1, 1);
-    if (!is_set(command)) require(wakes == (need.seconds != 0 ? 1u : 0u), 2);
-    if (need.seconds != 0) require(state->wake_s != 0 && state->wake_s <= need.seconds, 3);
-    if (wakes != 0) require(need.seconds != 0, 4);
+    require(wakes <= 1);
+    if (!is_set(command)) require(wakes == (need.seconds != 0 ? 1u : 0u));
+    if (need.seconds != 0) require(state->wake_s != 0 && state->wake_s <= need.seconds);
+    if (wakes != 0) require(need.seconds != 0);
     if (wakes != 0) check_wake(command, &need);
 }
 
@@ -152,7 +149,7 @@ static void check_missing(const fuzz_op *command) {
     evtest_need need = need_of(need_state_of(&fuzz_kit), known_of(command));
     bool wanted = !is_set(command) || fuzz_pending == 0 || need.seconds < fuzz_pending;
     if (fuzz_excused || evtest_wake_count(&fuzz_kit.bench) != 0 || need.seconds == 0 || !wanted) return;
-    require(evtest_kit_need_fault(&fuzz_kit) == EVTEST_NEED_WAKE_MISSING, 17);
+    require(evtest_kit_need_fault(&fuzz_kit) == EVTEST_NEED_WAKE_MISSING);
 }
 
 static bool known_result(evtest_rc result) {
@@ -177,18 +174,18 @@ static void settle(const fuzz_op *command, evtest_rc result) {
 }
 
 static void judge_step(const fuzz_op *command, evtest_rc result) {
-    if (need_mode == NEED_MODE_RIGHT && judged_op(command)) require(result != EVTEST_NEED, 7);
+    if (need_mode == NEED_MODE_RIGHT && judged_op(command)) require(result != EVTEST_NEED);
     settle(command, result);
-    if (judged_op(command) && fuzz_excused) require(result != EVTEST_NEED, 16);
+    if (judged_op(command) && fuzz_excused) require(result != EVTEST_NEED);
     if (result == EVTEST_OK) check_accepted(command);
     if (result == EVTEST_NEED && judged_op(command)) check_missing(command);
 }
 
 static void follow(const fuzz_op *command, evtest_rc result) {
-    require(known_result(result), 5);
+    require(known_result(result));
     if (evtest_kit_spoiled(&fuzz_kit)) fuzz_alive = false;
     if (command->code == OP_PRESET) return;
-    require((result == EVTEST_NEED) == (evtest_kit_need_fault(&fuzz_kit) != EVTEST_NEED_OK), 6);
+    require((result == EVTEST_NEED) == (evtest_kit_need_fault(&fuzz_kit) != EVTEST_NEED_OK));
     if (!fuzz_alive || !hooked(result)) return;
     judge_step(command, result);
 }
@@ -212,7 +209,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint32_t ops = 0;
     memset(&fuzz_kit, 0, sizeof fuzz_kit);
     memset(&fuzz_last, 0, sizeof fuzz_last);
-    require(need_open(&fuzz_kit), 8);
+    require(need_open(&fuzz_kit));
     fuzz_alive = true;
     fuzz_excused = false;
     fuzz_refusal = shape_of(&fuzz_kit);

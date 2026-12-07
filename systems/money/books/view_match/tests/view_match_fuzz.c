@@ -124,9 +124,8 @@ static void make_call(fuzz_cursor *source, fuzz_call *call) {
     call->without_scratch = match_fuzz_pick(source, 48) == 0u;
 }
 
-static void require(bool holds, const char *what) {
+static void require(bool holds) {
     if (holds) return;
-    fprintf(stderr, "fuzz check failed: %s\n", what);
     abort();
 }
 
@@ -138,18 +137,8 @@ static model_state state_of(const fuzz_call *call) {
     return state;
 }
 
-static void report(const fuzz_call *call, const model_reply *expected, core_str_t got, bool is_error) {
-    fprintf(stderr, "tool %u outcome %u tail %u text %u\nexpected(%d,%zu): %.*s\ngot(%d,%zu): %.*s\n",
-            call->answered.call.ticket.tool, call->answered.outcome, call->tail_bytes, call->answered.text_bytes,
-            expected->is_error, expected->text.len, (int)expected->text.len, expected->text.ptr, is_error, got.len,
-            (int)got.len, got.ptr);
-    abort();
-}
-
-static void compare(const fuzz_call *call, core_str_t text, bool is_error, const model_reply *expected) {
-    if (is_error != expected->is_error || text.len != expected->text.len || memcmp(text.ptr, expected->text.ptr, text.len) != 0) {
-        report(call, expected, text, is_error);
-    }
+static void compare(core_str_t text, bool is_error, const model_reply *expected) {
+    if (is_error != expected->is_error || text.len != expected->text.len || memcmp(text.ptr, expected->text.ptr, text.len) != 0) abort();
 }
 
 static void check_direct(const fuzz_call *call) {
@@ -164,12 +153,12 @@ static void check_direct(const fuzz_call *call) {
     bool is_error = false;
     vm_direct_run(&call->answered, &given, &capture);
     if (expected.silent) {
-        require(capture.reserves == 0u && capture.commits == 0u, "a silent call replied");
+        require(capture.reserves == 0u && capture.commits == 0u);
         return;
     }
-    require(capture.commits == 1u && capture.reserved_kind == BOOKS_CALL_REPLY, "one reply expected");
-    require(vm_render_payload(capture.bytes, capture.reserved_bytes, &text, &is_error), "the reply does not render");
-    compare(call, text, is_error, &expected);
+    require(capture.commits == 1u && capture.reserved_kind == BOOKS_CALL_REPLY);
+    require(vm_render_payload(capture.bytes, capture.reserved_bytes, &text, &is_error));
+    compare(text, is_error, &expected);
 }
 
 static bool check_kit(const fuzz_call *call) {
@@ -181,11 +170,11 @@ static bool check_kit(const fuzz_call *call) {
     if (vm_deliver(&call->answered, call->tail, call->tail_bytes, true) != EVTEST_OK) return false;
     expected = match_model_answered(&state, &asked);
     if (expected.silent) {
-        require(vm_outputs() == 0u, "a silent kit call replied");
+        require(vm_outputs() == 0u);
         return true;
     }
-    require(vm_rendered(&text, &is_error), "the kit reply does not render");
-    compare(call, text, is_error, &expected);
+    require(vm_rendered(&text, &is_error));
+    compare(text, is_error, &expected);
     return true;
 }
 

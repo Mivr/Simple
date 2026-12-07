@@ -56,7 +56,7 @@ c_library(
     srcs = ["tests/books_app.c", "tests/books_bound.c", "tests/books_direct.c", "tests/books_kit.c"],
     headers = ["tests/books_app.h", "tests/books_kit.h"],
     deps = [
-        "//apps/club/app:app",
+        "//lib/rt/evplan:evplan",
         "//lib/rt/evreplay:evreplay",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",

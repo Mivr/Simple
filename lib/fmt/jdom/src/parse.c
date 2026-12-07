@@ -10,8 +10,16 @@ typedef struct json_member member_t;
 
 static const char g_empty[1] = {0};
 
+enum {
+    DEFAULT_MAX_STRING = 1 << 20,
+    DEFAULT_MAX_ELEMENTS = 1048576,
+    TRUE_REST_LENGTH = sizeof "rue" - 1,
+    FALSE_REST_LENGTH = sizeof "alse" - 1,
+    NULL_REST_LENGTH = sizeof "ull" - 1
+};
+
 json_limits_t json_limits_default(void) {
-    json_limits_t l = {JSON_MAX_DEPTH, JSON_MAX_INPUT, (size_t)1 << 20, 1048576};
+    json_limits_t l = {JSON_MAX_DEPTH, JSON_MAX_INPUT, DEFAULT_MAX_STRING, DEFAULT_MAX_ELEMENTS};
     return l;
 }
 
@@ -96,10 +104,10 @@ static json_err_t scalar(json_parser_t *p, json_value_t *v) {
     switch (v->type) {
     case JSON_STRING: return read_str(p, &v->u.s);
     case JSON_NUMBER: return read_number(p, &v->u.s);
-    case JSON_NULL: return literal(p, "ull", 3);
+    case JSON_NULL: return literal(p, "ull", NULL_REST_LENGTH);
     default:
         v->b = p->s[p->i] == 't';
-        return v->b ? literal(p, "rue", 3) : literal(p, "alse", 4);
+        return v->b ? literal(p, "rue", TRUE_REST_LENGTH) : literal(p, "alse", FALSE_REST_LENGTH);
     }
 }
 

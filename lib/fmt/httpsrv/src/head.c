@@ -2,6 +2,15 @@
 
 #include "lib/fmt/httpsrv/src/internal.h"
 
+enum {
+    PROTOCOL_PREFIX_LENGTH = sizeof "HTTP/" - 1,
+    MAJOR_VERSION_AT = PROTOCOL_PREFIX_LENGTH,
+    VERSION_DOT_AT = MAJOR_VERSION_AT + 1,
+    MINOR_VERSION_AT = VERSION_DOT_AT + 1,
+    VERSION_LENGTH = MINOR_VERSION_AT + 1,
+    DECIMAL_BASE = 10
+};
+
 static const struct {
     const char *name;
     httpsrv_method_t method;
@@ -24,14 +33,14 @@ static bool is_digit(char c) {
 }
 
 static httpsrv_rc_t version_of(core_str_t v, uint8_t *minor) {
-    if (v.len != 8 || memcmp(v.ptr, "HTTP/", 5) != 0 || !is_digit(v.ptr[5]) || v.ptr[6] != '.' ||
-        !is_digit(v.ptr[7])) {
+    if (v.len != VERSION_LENGTH || memcmp(v.ptr, "HTTP/", PROTOCOL_PREFIX_LENGTH) != 0 ||
+        !is_digit(v.ptr[MAJOR_VERSION_AT]) || v.ptr[VERSION_DOT_AT] != '.' || !is_digit(v.ptr[MINOR_VERSION_AT])) {
         return HTTPSRV_BAD_REQUEST;
     }
-    if (v.ptr[5] != '1' || (v.ptr[7] != '0' && v.ptr[7] != '1')) {
+    if (v.ptr[MAJOR_VERSION_AT] != '1' || (v.ptr[MINOR_VERSION_AT] != '0' && v.ptr[MINOR_VERSION_AT] != '1')) {
         return HTTPSRV_VERSION;
     }
-    *minor = (uint8_t)(v.ptr[7] - '0');
+    *minor = (uint8_t)(v.ptr[MINOR_VERSION_AT] - '0');
     return HTTPSRV_DONE;
 }
 
@@ -70,10 +79,10 @@ static httpsrv_rc_t content_length(hs_parse_t *p, core_str_t v) {
             return HTTPSRV_BAD_REQUEST;
         }
         uint64_t digit = (uint64_t)(v.ptr[i] - '0');
-        if (n > (UINT64_MAX - digit) / 10u) {
+        if (n > (UINT64_MAX - digit) / DECIMAL_BASE) {
             return HTTPSRV_BAD_REQUEST;
         }
-        n = n * 10u + digit;
+        n = n * DECIMAL_BASE + digit;
     }
     if (p->has_length && n != p->content_length) {
         return HTTPSRV_BAD_REQUEST;
@@ -90,7 +99,7 @@ static void transfer_codings(hs_parse_t *p, core_str_t v) {
     while (hs_next_element(v, &at, &coding)) {
         if (!hs_is_named(coding, "chunked")) {
             p->has_other_coding = true;
-        } else if (p->n_chunked < 2) {
+        } else if (p->n_chunked <= 1) {
             p->n_chunked++;
         }
     }

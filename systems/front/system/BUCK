@@ -43,14 +43,22 @@ c_library(
     srcs = ["tests/golden_rows.c"],
     headers = ["tests/golden_rows.h"],
     exported_deps = [
+        "//tools/parity/golden:rows_bank",
+        "//tools/parity/golden:rows_books",
         "//tools/parity/golden:rows_calendar",
+        "//tools/parity/golden:rows_cash",
         "//tools/parity/golden:rows_feedback",
+        "//tools/parity/golden:rows_invoices",
         "//tools/parity/golden:rows_labour",
+        "//tools/parity/golden:rows_money",
+        "//tools/parity/golden:rows_monthend",
         "//tools/parity/golden:rows_notifications",
         "//tools/parity/golden:rows_people",
+        "//tools/parity/golden:rows_pos",
         "//tools/parity/golden:rows_reservations",
         "//tools/parity/golden:rows_server",
         "//tools/parity/golden:rows_shifts",
+        "//tools/parity/golden:rows_sync",
     ],
 )
 
@@ -67,14 +75,6 @@ c_test(
         ":golden",
         ":table",
         "//lib/fmt/httproute:httproute",
-        "//tools/parity/golden:rows_bank",
-        "//tools/parity/golden:rows_books",
-        "//tools/parity/golden:rows_cash",
-        "//tools/parity/golden:rows_invoices",
-        "//tools/parity/golden:rows_money",
-        "//tools/parity/golden:rows_monthend",
-        "//tools/parity/golden:rows_pos",
-        "//tools/parity/golden:rows_sync",
     ],
 )
 

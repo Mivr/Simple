@@ -30,7 +30,7 @@ static bool seed_files(rvcase_new_work *work, core_str_t log) {
 
 static rvcase_new_rc open_files(rvcase_new_work *work, rvcase_seed seed) {
     core_str_t log;
-    if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, RVCASE_NEW_FILES, RVCASE_NEW_DATA_BYTES)) {
+    if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, RVCASE_NEW_FILES, parity_new_disk_bytes())) {
         return RVCASE_NEW_FILES_FAILED;
     }
     parity_new_prepare(&work->runner, simfs_port(&work->files), (parity_new_bodies){NULL, NULL});

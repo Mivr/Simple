@@ -57,8 +57,10 @@ ends `initial=1` (the converted seed has no `rt.started`, so even `call.starts` 
 
 `dump_new_walk` visits every selector of every instance of every system of the application (shared instances included).
 `dump_new_classify` stops with `DUMP_NEW_UNCLASSIFIED` on one that is in no row of `dump_new_rows`
-(`every_selector_is_classified`); no row may be unused (`every_class_row_names_a_selector_of_the_application`). The money (2) and
-outside (3) placeholders have no selector (ruling AZ1). The club application has 36 selectors (20 before Venue's other three subsystems and Front's `notify`):
+(`every_selector_is_classified`); no row may be unused (`every_class_row_names_a_selector_of_the_application`). The club
+application has 90 selectors: Venue 24, Money 31, Outside 23, Front 12 (36 before Money and Outside replaced their placeholders, T650c).
+Of Money's and Outside's 54, the 24 of shared modules (`declare.*` and `call.starts` of each Money subsystem and of Outside `sync`,
+`outcall.*` of `icash`, `d1`, `viva`) are rows already there; the other 30 are in the fourth class, not compared yet:
 
 | Selector | Where | Class | Printed as |
 |---|---|---|---|
@@ -79,6 +81,16 @@ outside (3) placeholders have no selector (ruling AZ1). The club application has
 | `venue.money` | Venue, shared | derived (7.3: a copy of another system's facts) | `money.venue_*` (T617c) |
 | `notify.list` | Front `notify/alerts` | compared (7.3: the `notify` states) | `notify.*` (T635c) |
 | `front.people` | Front, shared | derived (7.3: a copy of another system's facts) | `front.*` (T635c) |
+| `money.forecast`, `pos.menu`, `bank.wallet`, `bank.payreq_raises`, `bank.payreq_reasons`, `invoices.watch_raises`, `books.book`, `books.matches`, `books.fiscal`, `books.months`, `books.monthcheck_raises`, `money.sales_shared`, `money.ledger_shared`, `money.bank`, `money.invoices`, `money.venue` | Money (16) | not compared yet, compared by T651d | none |
+| `icash.sync`, `icash.session`, `icash.menu`, `icash.receipts`, `icash.tills` | Outside `icash` | not compared yet, compared by T677a | none |
+| `d1.sync`, `d1.walk`, `d1.brands` | Outside `d1` | not compared yet, compared by T677b | none |
+| `viva.sync`, `viva.walk`, `viva.config` | Outside `viva` | not compared yet, compared by T677c | none |
+| `outside.venue`, `outside.money`, `outside.status` | Outside, shared (all three read by `sync`'s view) | not compared yet, compared by T677d | none |
+
+A row not compared yet (`DUMP_NEW_NOT_COMPARED_YET`) names, in its fourth field `compared_by`, the task that compares it; it has
+no `printed` line and the dump prints nothing for it, neither a counts line nor an `initial` line. Only those rows name a task
+(`only_a_row_not_compared_yet_names_the_task_that_compares_it`), and the class holds no selector of Venue or Front, so none of
+`notify` (`the_not_compared_yet_class_is_empty_for_venue_notify_and_front`). T651d and T677a–d move their rows to compared.
 
 Each row of `dump_new_rows` has a third field, `printed`: the name of the first line (a counts line) its printer always
 prints, or NULL for a starting-empty selector and for the two Front selectors that have no printer yet. Ruling BN4 named seven
@@ -95,7 +107,7 @@ modules; 7.3 names modules (`caller.directory`, `outcall.queue`), not selectors,
 |---|---|
 | `dump_new_line_test` | the writer (the old writer's cases) |
 | `dump_new_frame_test` | `an_empty_file_dumps_initial_states`, `no_side_file_is_written` (no fsync, same file bytes and names, a torn tail kept and reported), a missing file, too little memory, bad arguments, a refusing sink |
-| `dump_new_classes_test` | `every_selector_is_classified` (36 selectors, 7 compared, 3 derived, 26 starting empty), no stale row, an application with other selectors stops with `DUMP_NEW_UNCLASSIFIED`; `every_venue_selector_is_classified_and_has_a_printer` (24 selectors of the Venue system found by the walk, each in a class, the 8 compared or derived ones each with a printer whose counts line the dump holds); `only_fronts_compared_and_derived_selectors_have_no_printer` (BN4's two that remain) |
+| `dump_new_classes_test` | `every_selector_is_classified` (90 selectors, 7 compared, 3 derived, 50 starting empty, 30 not compared yet), no stale row, an application with other selectors stops with `DUMP_NEW_UNCLASSIFIED`; `every_venue_selector_is_classified_and_has_a_printer` (24 selectors of the Venue system found by the walk, each in a class, the 8 compared or derived ones each with a printer whose counts line the dump holds); `every_front_selector_is_classified_and_has_a_printer` (12 Front selectors); the class not compared yet, empty for Venue, `notify` and Front, each row naming T651d for Money or one of T677a–d for Outside |
 | `dump_new_seed_test` | `old_and_new_dumps_of_the_phase3_seed_are_equal`: the seed log of `tools/parity/old` converted by `tools/convert` (frame and Venue mapping), dumped new, equal line for line to the old dump |
 | `dump_new_venue_test` | `old_and_new_dumps_equal_for_feedback_shifts_and_contracts` (a log of `fixture_feedback`, `fixture_shifts`, `fixture_contracts` and the people, converted by `tools/convert/venue`, dumped new with `DUMP_NEW_VENUE`, equal line for line to `golden/venue.dump`), one pin test per family, a cut text, the families left out by default, an empty log |
 | `dump_new_labour_test` | `labourwatchs_raised_set_is_derived_and_equals_notify_raised`, the derived lines, a pair neither side holds |

@@ -16,7 +16,7 @@
 #include "lib/base/core/str.h"
 
 /* Hard cap. */
-#define JSON_MAX_DEPTH ((size_t)64)
+enum { JSON_MAX_DEPTH = 64 };
 
 /* ---- Streaming writer into a core_buf_t, compact output.
  *   Strings: `"` -> \" , `\` -> \\ , every byte < 0x20 -> \u00xx (lower-case hex, so newline is \u000a),

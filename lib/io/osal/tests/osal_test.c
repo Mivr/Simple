@@ -120,10 +120,10 @@ static int f_rt_set(void *x, int p) {
     F.rt_set = p;
     return rec(OP_RT_SET, NULL, NULL, p, 0);
 }
-static int f_nice_get(void *x, int *p) {
+static int f_nice_get(void *x, osal_nice *p) {
     (void)x;
     int rc = rec(OP_NICE_GET, NULL, NULL, 0, 0);
-    *p = rc != 0 ? 0x7f : F.nice_cur;
+    p->value = rc != 0 ? 0x7f : F.nice_cur;
     return rc;
 }
 static int f_nice_set(void *x, int p) {
@@ -305,9 +305,9 @@ static void t_real_table_is_complete_and_stable(ctest_t *t) {
     CHECK(t, s->rt_prio_get && s->rt_prio_set_fifo && s->nice_get && s->nice_set && s->mlockall);
     CHECK(t, s->stack_prefault);
     CHECK(t, osal_port_over(&O, &osal_sys_libc, NULL).ops == r->ops);
-    int nice = 99; /* the real seam reads the calling thread's nice value */
+    osal_nice nice = {99}; /* the real seam reads the calling thread's nice value */
     CHECK_EQ_I64(t, s->nice_get(NULL, &nice), 0);
-    CHECK(t, nice >= -20 && nice <= 19);
+    CHECK(t, nice.value >= -20 && nice.value <= 19);
 }
 
 /* ---- threads ----------------------------------------------------------------------------------------------- */

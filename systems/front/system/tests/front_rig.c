@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/caller/catalog/caller_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/endpoints/catalog/endpoints_complete.h"
@@ -17,7 +18,7 @@
 #include "systems/front/system/tests/front_standin.h"
 
 enum {
-    DATA_BYTES = 16 * 1024 * 1024,
+    DATA_BYTES = 32 * 1024 * 1024,
     FILES = 8,
     MEMORY_BYTES = 24 * 1024 * 1024,
     SCRATCH_BYTES = 2 * 1024 * 1024,
@@ -46,7 +47,6 @@ static const ev_catalog *const filler_libraries[] = {&clock_library};
 static const ev_entry *const filler_entries[] = {&clock_tick_entry};
 static const ev_catalog filler_catalog = {.name = "filler.idle", .scope = 1, .entries = filler_entries,
                                           .entry_count = 1, .libraries = filler_libraries, .library_count = 1};
-static const ev_subsystem filler_subsystems[] = {{.name = "idle", .catalog = &filler_catalog}};
 static void emit_nothing(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
     (void)head;
@@ -65,24 +65,39 @@ static const ev_emit raiser_emits[] = {
 static const ev_handler raiser_handlers[] = {
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .handle = emit_nothing,
      .emits = raiser_emits, .emit_count = sizeof raiser_emits / sizeof raiser_emits[0]},
+    {.kind = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 3, .least = sizeof(call_request), .entry = &call_request_2_entry,
+     .handle = emit_nothing},
 };
 
-static const ev_module raiser_module = {.name = "people.raiser", .handlers = raiser_handlers, .handler_count = 1};
+static const ev_module raiser_module = {.name = "people.raiser", .handlers = raiser_handlers, .handler_count = 2};
 static const ev_instance raiser_instances[] = {{.module = &raiser_module}};
 
 static const ev_subsystem raiser_subsystems[] = {{.name = "idle", .catalog = &filler_catalog},
                                                  {.name = "people", .catalog = &people_catalog,
                                                   .instances = raiser_instances, .instance_count = 1}};
-static const ev_entry *const raiser_foreign_entries[] = {&notify_raise_entry, &notify_opened_entry, &notify_rejected_entry};
+static const ev_entry *const raiser_foreign_entries[] = {&notify_raise_entry, &notify_opened_entry, &notify_rejected_entry,
+                                                         &call_request_2_entry};
 static const ev_catalog raiser_foreign = {.name = "rig.foreign", .scope = EV_SCOPE_FOREIGN, .entries = raiser_foreign_entries,
                                           .entry_count = sizeof raiser_foreign_entries / sizeof raiser_foreign_entries[0]};
 static const ev_kind_ref raiser_outlets[] = {{EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1, &notify_opened_entry},
                                              {EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2, &notify_rejected_entry}};
 static const ev_system money_system = {.name = "money", .subsystems = raiser_subsystems, .subsystem_count = 2,
                                        .foreign = &raiser_foreign, .outlets = raiser_outlets, .outlet_count = 2,
-                                       .step_bytes = 4096};
-static const ev_system outside_system = {.name = "outside", .subsystems = filler_subsystems, .subsystem_count = 1,
-                                         .step_bytes = 4096};
+                                       .step_bytes = 524288};
+static const ev_entry *const outside_foreign_entries[] = {&call_request_3_entry};
+static const ev_catalog outside_foreign = {.name = "rigout.foreign", .scope = EV_SCOPE_FOREIGN,
+                                           .entries = outside_foreign_entries, .entry_count = 1};
+static const ev_handler receiver_handlers[] = {
+    {.kind = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS, .least = sizeof(call_request), .entry = &call_request_3_entry,
+     .handle = emit_nothing},
+};
+
+static const ev_module receiver_module = {.name = "idle.receiver", .handlers = receiver_handlers, .handler_count = 1};
+static const ev_instance receiver_instances[] = {{.module = &receiver_module}};
+static const ev_subsystem outside_subsystems[] = {{.name = "idle", .catalog = &filler_catalog,
+                                                   .instances = receiver_instances, .instance_count = 1}};
+static const ev_system outside_system = {.name = "outside", .subsystems = outside_subsystems, .subsystem_count = 1,
+                                         .foreign = &outside_foreign, .step_bytes = 524288};
 
 static const ev_system *const rig_systems[RIG_SYSTEMS] = {&rig_standin_system, &money_system, &outside_system,
                                                           &front_system};
@@ -90,6 +105,10 @@ static const ev_system *const rig_systems[RIG_SYSTEMS] = {&rig_standin_system, &
 static const ev_route rig_routes[] = {
     {.from = RIG_FRONT, .from_kind = MCP_CALL_REQUEST_1, .into = RIG_STANDIN, .into_kind = STANDIN_FOREIGN_REQUEST,
      .entry = &call_request_1_entry},
+    {.from = RIG_FRONT, .from_kind = MCP_CALL_REQUEST_2, .into = RIG_MONEY, .into_kind = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 3,
+     .entry = &call_request_2_entry},
+    {.from = RIG_FRONT, .from_kind = MCP_CALL_REQUEST_3, .into = RIG_OUTSIDE, .into_kind = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS,
+     .entry = &call_request_3_entry},
     {.from = RIG_FRONT, .from_kind = MCP_ENDPOINTS_VERDICT, .into = RIG_STANDIN, .into_kind = STANDIN_FOREIGN_VERDICT,
      .entry = &endpoints_verdict_entry},
     {.from = RIG_STANDIN, .from_kind = STANDIN_CALL_REPLY, .into = RIG_FRONT, .into_kind = MCP_CALL_REPLY,

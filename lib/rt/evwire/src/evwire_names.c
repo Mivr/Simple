@@ -71,7 +71,8 @@ static evwire_finding misnamed(evwire_walk *walk, uint16_t other) {
     return evwire_fail(walk, EVWIRE_NAME, EVWIRE_NONE, other);
 }
 
-static evwire_finding system_name(evwire_walk *walk) {
+static evwire_finding system_name(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     if (evwire_name_words(walk->system_decl->name) == 1) return EVWIRE_OK;
     return misnamed(walk, EVWIRE_NONE);
 }
@@ -92,7 +93,8 @@ static uint16_t library_lister(const ev_system *system, const char *name) {
     return EVWIRE_NONE;
 }
 
-static evwire_finding subsystem_name(evwire_walk *walk) {
+static evwire_finding subsystem_name(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const ev_subsystem *subsystem = walk->subsystem_decl;
     const char *catalog_name = subsystem->catalog->name;
     uint16_t lister;
@@ -111,7 +113,8 @@ static bool module_prefix_holds(const evwire_walk *walk, const char *name) {
     return library_named(walk->subsystem_decl->catalog, name);
 }
 
-static evwire_finding instance_names(evwire_walk *walk) {
+static evwire_finding instance_names(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const ev_module *module = walk->module;
     if (evwire_name_words(module->name) < 2 || !module_prefix_holds(walk, module->name)) {
         return misnamed(walk, EVWIRE_NONE);

@@ -55,6 +55,15 @@ expectations replayed on this driver (`a_fraction_of_a_second_repeatedly_ticks_o
 `a_held_tick_takes_the_seconds_that_pass_while_it_waits`, `a_held_first_tick_counts_second_0_too`,
 `the_seconds_while_the_process_was_down_are_not_ticked`, `wakes_and_refusals_add_no_tick_in_dense_mode`).
 
+**What dense mode costs an idle club** (the figure before P751, ruling CI2, T650c at Money's inbox of five inputs). The
+club in `hostsim` on its configured disk (`apps/club/app/tests/club_disk.h`: the push mark plus 16 MiB), started and
+quiet, then left alone; measured over 120 s after 80 s of settling (Front's declaration pacing and the start's
+notifications done), the same in release and san. Per second: 15 `clock.tick` records, one for each of the 15
+bindings (Front 1, Venue 5, Money 5, Outside 4) and nothing else; 960 bytes of records (64 bytes a tick); one group,
+hence 2 fsyncs and 4 disk steps. Over a day that is 1,296,000 ticks, 82,944,000 bytes and 172,800 fsyncs of a club
+that did nothing. With Money's inbox at four inputs (before CI1) it was 14 ticks a second (Money's `invoices` and
+`books` ticked every 2 s with `missed` 1).
+
 ## Held ticks and the front inlet
 
 `drv` has one `inlet`, and the loop offers only slot 0's held input before each `take` (P722). The driver keeps one

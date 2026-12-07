@@ -34,7 +34,7 @@ static bool seed_files(calcase_new_work *work, core_str_t log) {
 
 static calcase_new_rc open_files(calcase_new_work *work, const calcase_case_def *def) {
     core_str_t log;
-    if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, CALCASE_NEW_FILES, CALCASE_NEW_DATA_BYTES)) {
+    if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, CALCASE_NEW_FILES, parity_new_disk_bytes())) {
         return CALCASE_NEW_FILES_FAILED;
     }
     parity_new_prepare(&work->runner, simfs_port(&work->files), (parity_new_bodies){NULL, NULL});

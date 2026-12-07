@@ -24,9 +24,8 @@ enum {
     PARITY_NEW_CONVERT_BYTES = 18874368,
     PARITY_NEW_MOVE_BYTES = 65536,
     PARITY_NEW_SECOND_MS = 1000,
-    PARITY_NEW_PUSH_MARK = 46235992,
     PARITY_NEW_FILE_ROOM = 16777216,
-    PARITY_NEW_KIT_DATA = PARITY_NEW_PUSH_MARK + PARITY_NEW_FILE_ROOM
+    PARITY_NEW_KIT_DATA = 134217728
 };
 
 typedef enum {
@@ -113,5 +112,6 @@ const char *parity_new_rc_text(parity_new_rc result);
 core_str_t parity_new_file_name(void);
 bool parity_new_drop_listed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name);
 core_str_t parity_new_seed_name(void);
+size_t parity_new_disk_bytes(void);
 
 #endif

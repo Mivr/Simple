@@ -109,7 +109,7 @@ static void t_the_budgets_are_measured_not_4_8s(ctest_t *test) {
     CHECK_EQ_U64(test, money_system.step_bytes, MONEY_STEP_BYTES);
     CHECK_EQ_U64(test, MONEY_STEP_BYTES, 4194304);
     CHECK_EQ_U64(test, money_system.inbox_bytes, 4096);
-    CHECK_EQ_U64(test, money_system.inbox_inputs, 4);
+    CHECK_EQ_U64(test, money_system.inbox_inputs, 5);
 }
 
 static uint32_t largest_scratch(const ev_subsystem *subsystem, uint32_t largest) {

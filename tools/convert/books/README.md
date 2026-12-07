@@ -94,12 +94,13 @@ preset; a broken record stops; no module refused a text; every written tail has 
 the generator wrote; the EIK and BIC of a reading carry the characters the generator sent in the old shape; the total tail bytes and the number of `text_missing` bits equal the model's; the wrapping sum of all
 amounts and the sum of the month-rejection requests equal the model's; the counts of every generated kind equal the model's.
 
-Fuzz group (ruling CJ3). The fuzz converts into a group of `KIT_FUZZ_GROUP_BYTES` (256 KiB) instead of the club's 4 MiB,
-so each input clears less memory; the directed tests keep the club group (`the_fuzz_group_is_only_for_the_fuzz`). The
+Fuzz group (ruling CJ3). The fuzz converts into a group of `KIT_FUZZ_GROUP_BYTES` (256 KiB) instead of the kit's own
+4 MiB `GROUP_BYTES` (CH4), so each input clears less memory; the directed tests keep the kit's group
+(`the_fuzz_group_is_only_for_the_fuzz`). The
 bound, in `tests/books_kit.h`: a fuzz output has at most `KIT_FUZZ_EVENTS` (160) events and deliveries, each payload at
 most `KIT_FUZZ_EVENT_BYTES` (1,024 bytes), so it needs at most 160 × `rawfile_event_bytes(RAWFILE_RECEIVED, 1024)` bytes,
 and `the_fuzz_group_holds_its_most_events` checks that this fits the group: no group splits, the output is the one the
-club group gives. Every fuzz run checks the bound (`convert_books_kit_fuzz_fits` in `tests/books_bound.c`: events plus deliveries, and
+kit's 4 MiB group gives. Every fuzz run checks the bound (`convert_books_kit_fuzz_fits` in `tests/books_bound.c`: events plus deliveries, and
 the payload of every written record) and fails past it; `an_output_past_the_bound_is_seen` shows the check refuses one
 event too many and one byte too many, and `an_output_past_the_group_is_refused` that a direct output larger than its
 group stops with `CONVERT_FULL`, which the fuzz never accepts. Largest seen over the 200,000 standard runs and the corpus:

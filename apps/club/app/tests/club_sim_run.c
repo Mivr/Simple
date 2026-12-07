@@ -23,7 +23,7 @@ static sim_states replay_states;
 
 bool club_sim_fresh(const root_config *config) {
     hostsim_config given = {.root = config};
-    if (!hostsim_init(&club_sim_host, &given) || hostsim_serve_keys(&club_sim_host) != 1) return false;
+    if (!club_disk_ready(&given) || !hostsim_init(&club_sim_host, &given) || hostsim_serve_keys(&club_sim_host) != 1) return false;
     return club_sim_again();
 }
 
@@ -37,7 +37,7 @@ bool club_sim_stopped(void) {
 
 bool club_sim_die_at(uint64_t point) {
     simfs_fault_t fault = {.kind = SIMFS_FAULT_DIE, .arg = point};
-    return hostsim_fault(&club_sim_host, HOSTSIM_PLACE_DATA, &fault);
+    return club_disk_fault(&fault);
 }
 
 bool club_sim_walk(walk_kit_file *file) {
@@ -50,16 +50,16 @@ bool club_sim_walk(walk_kit_file *file) {
 
 bool club_sim_walk_left(walk_kit_file *file) {
     if (hostsim_running(&club_sim_host) && !club_sim_stopped()) return false;
-    (void)simfs_revive(&club_sim_host.data_fs);
+    (void)club_disk_revive();
     return club_sim_walk(file);
 }
 
 uint64_t club_sim_points(void) {
-    return simfs_steps(&club_sim_host.data_fs);
+    return club_disk_steps();
 }
 
 uint64_t club_sim_syncs(void) {
-    return simfs_fsyncs(&club_sim_host.data_fs);
+    return club_disk_fsyncs();
 }
 
 static void keep_digest(sim_states *states, const void *bytes, uint32_t size) {

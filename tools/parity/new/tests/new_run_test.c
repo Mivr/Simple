@@ -1,7 +1,11 @@
 #include <string.h>
 
+#include "apps/club/app/club_app.h"
+#include "apps/club/clubd/clubd_root.h"
 #include "ctest/ctest.h"
+#include "lib/sim/simfs/simfs.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "tools/parity/new/src/new_internal.h"
 #include "tools/parity/new/tests/newkit.h"
 
 enum { RECORDS = 64, CASE_TIME = 1750000000, MICROS = 1000000, FILE_ROOM = 1048576 };
@@ -113,7 +117,40 @@ static void t_a_runner_without_files_refuses_the_case(ctest_t *test) {
     CHECK_EQ_I64(test, parity_new_run(newkit_runner(), kept, &spare), PARITY_NEW_E_ARG);
 }
 
+static void t_the_disk_is_the_push_mark_and_the_file_room(ctest_t *test) {
+    uint64_t mark = hostsim_push_mark(&clubd_root_config);
+    CHECK(test, mark > HOSTSIM_DATA_BYTES);
+    CHECK_EQ_U64(test, parity_new_disk_bytes(), mark + PARITY_NEW_FILE_ROOM);
+    CHECK(test, simfs_storage_bytes(8, parity_new_disk_bytes()) <= PARITY_NEW_KIT_DATA + 65536u);
+}
+
+static void t_a_start_on_the_club_root_rests_until_front_is_declared(ctest_t *test) {
+    parity_new_runner *runner = newkit_runner();
+    uint32_t table_bytes = 0;
+    CHECK(test, newkit_fresh_files());
+    newkit_prepare();
+    CHECK_EQ_I64(test, new_start_on(runner, &clubd_root_config, CASE_TIME), PARITY_NEW_OK);
+    CHECK(test, hostsim_state(&runner->sim, CLUB_FRONT, "endpoints.table", &table_bytes) != NULL);
+    CHECK(test, table_bytes > 0u);
+    CHECK_EQ_I64(test, new_stop(runner), PARITY_NEW_OK);
+}
+
+static void t_a_start_on_an_unusable_root_is_refused(ctest_t *test) {
+    root_config hostless = clubd_root_config;
+    root_config unnamed = clubd_root_config;
+    hostless.host = NULL;
+    unnamed.endpoints_selector = NULL;
+    CHECK(test, newkit_fresh_files());
+    newkit_prepare();
+    CHECK_EQ_I64(test, new_start_on(newkit_runner(), NULL, CASE_TIME), PARITY_NEW_E_OPEN);
+    CHECK_EQ_I64(test, new_start_on(newkit_runner(), &hostless, CASE_TIME), PARITY_NEW_E_OPEN);
+    CHECK_EQ_I64(test, new_start_on(newkit_runner(), &unnamed, CASE_TIME), PARITY_NEW_E_OPEN);
+}
+
 CTEST_SUITE("new_run",
+            {"a_start_on_the_club_root_rests_until_front_is_declared", t_a_start_on_the_club_root_rests_until_front_is_declared},
+            {"a_start_on_an_unusable_root_is_refused", t_a_start_on_an_unusable_root_is_refused},
+            {"the_disk_is_the_push_mark_and_the_file_room", t_the_disk_is_the_push_mark_and_the_file_room},
             {"a_case_runs_on_the_new_app", t_a_case_runs_on_the_new_app},
             {"same_case_twice_same_transcript", t_same_case_twice_same_transcript},
             {"keeps_the_new_file", t_keeps_the_new_file},

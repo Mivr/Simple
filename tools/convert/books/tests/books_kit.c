@@ -3,7 +3,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "apps/club/app/club_app.h"
 #include "lib/rt/evreplay/evreplay.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
@@ -19,7 +18,13 @@ enum {
     MEMORY_BYTES = 18874368,
     MOVED_BYTES = 8388608,
     READ_BYTES = 4194304 + RAWFILE_COMMIT_BYTES + 8,
-    RNG_SEED = 17
+    RNG_SEED = 17,
+    GROUP_BYTES = 4194304,
+    WINDOW_BYTES = 73728,
+    PLAN_KINDS = 512,
+    PLAN_REFS = 1024,
+    PLAN_INSTANCES = 32,
+    SCRATCH_BYTES = 1048576
 };
 
 typedef struct read_state {
@@ -42,6 +47,13 @@ static _Alignas(16) unsigned char memory[MEMORY_BYTES];
 static _Alignas(16) unsigned char moved[MOVED_BYTES];
 static _Alignas(16) unsigned char read_buffer[READ_BYTES];
 static uint32_t chosen_group;
+static _Alignas(16) unsigned char scratch[SCRATCH_BYTES];
+static _Alignas(8) evplan_kind plan_kinds[PLAN_KINDS];
+static _Alignas(8) evplan_ref plan_refs[PLAN_REFS];
+static _Alignas(8) evplan_instance plan_instances[PLAN_INSTANCES];
+static const evplan_tables plan_tables = {.kinds = plan_kinds, .kind_cap = PLAN_KINDS, .refs = plan_refs,
+                                          .ref_cap = PLAN_REFS, .instances = plan_instances,
+                                          .instance_cap = PLAN_INSTANCES};
 static const ev_application *chosen_application = &books_test_app;
 
 static const char OLD_NAME[] = "old.log";
@@ -56,7 +68,7 @@ void convert_books_kit_use_group(uint32_t group_bytes) {
 }
 
 uint32_t convert_books_kit_group(void) {
-    return chosen_group != 0 ? chosen_group : club_host.group_bytes;
+    return chosen_group != 0 ? chosen_group : GROUP_BYTES;
 }
 
 static core_str_t name_of(const char *text) {
@@ -98,10 +110,10 @@ static convert_config config_of(void) {
     config.mappings = mappings;
     config.mapping_count = 1;
     config.group_bytes = convert_books_kit_group();
-    config.window_bytes = club_host.window_bytes;
-    config.tables = club_host.tables;
-    config.scratch = club_host.scratch;
-    config.scratch_bytes = club_host.scratch_bytes;
+    config.window_bytes = WINDOW_BYTES;
+    config.tables = plan_tables;
+    config.scratch = scratch;
+    config.scratch_bytes = SCRATCH_BYTES;
     config.memory = memory;
     config.memory_bytes = convert_memory_bytes(&config);
     return config;
@@ -192,13 +204,13 @@ const void *convert_books_kit_state(const char *selector) {
     config.files = simfs_port(&new_fs);
     config.file_name = name_of(OUT_NAME);
     config.guard = &fresh;
-    config.tables = club_host.tables;
+    config.tables = plan_tables;
     config.memory = memory;
     config.memory_bytes = sizeof memory;
-    config.scratch = club_host.scratch;
-    config.scratch_bytes = club_host.scratch_bytes;
+    config.scratch = scratch;
+    config.scratch_bytes = SCRATCH_BYTES;
     config.group_bytes = convert_books_kit_group();
-    config.window_bytes = club_host.window_bytes;
+    config.window_bytes = WINDOW_BYTES;
     config.fold_only = true;
     if (evreplay_run(&kit_replay, &config, &report) != EVREPLAY_SAME) return NULL;
     return evreplay_state(&kit_replay, KIT_BOOKS, evreplay_selector(&kit_replay, KIT_BOOKS, selector), &bytes);

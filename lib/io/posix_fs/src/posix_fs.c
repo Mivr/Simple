@@ -94,6 +94,10 @@ const posix_fs_sys_t posix_fs_sys_libc = {
     sys_fsync, sys_renameat, sys_unlinkat, sys_statvfs, sys_dir_begin, sys_dir_next, sys_dir_end, sys_close,
     posix_fs_sys_pread,
 };
+
+int64_t posix_fs_libc_fsync(int32_t descriptor) {
+    return sys_fsync(NULL, descriptor);
+}
 ports_kfs_err_t posix_fs_map(int64_t r) {
     return (r == -ENOSPC || r == -EDQUOT || r == -EFBIG) ? PORTS_KFS_E_NO_SPACE : PORTS_KFS_E_IO;
 }

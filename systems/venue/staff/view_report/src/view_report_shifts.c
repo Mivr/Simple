@@ -44,15 +44,25 @@ static size_t fetch(const view_report_scan *scan, shifts_person_shift *seen) {
     return count < SHIFTS_EVENTS_CAP ? count : SHIFTS_EVENTS_CAP;
 }
 
-void view_report_each_shift(const view_report_scan *scan) {
+size_t view_report_shift_load(const view_report_scan *scan) {
     shifts_person_shift *seen = scan->subject->scratch->seen[scan->buffer];
     size_t count = fetch(scan, seen);
-    view_report_item item;
     settle_ties(seen, count);
+    return count;
+}
+
+bool view_report_shift_take(const view_report_scan *scan, size_t index, view_report_item *item) {
+    const shifts_person_shift *seen = &scan->subject->scratch->seen[scan->buffer][index];
+    if (seen->shift.start_utc < scan->window.from_utc || seen->shift.start_utc >= scan->window.to_utc) return false;
+    item_of(seen, item);
+    return true;
+}
+
+void view_report_each_shift(const view_report_scan *scan) {
+    size_t count = view_report_shift_load(scan);
+    view_report_item item;
     for (size_t index = 0; index < count; index++) {
-        if (seen[index].shift.start_utc < scan->window.from_utc || seen[index].shift.start_utc >= scan->window.to_utc) continue;
-        item_of(&seen[index], &item);
-        scan->visit(scan->context, &item);
+        if (view_report_shift_take(scan, index, &item)) scan->visit(scan->context, &item);
     }
 }
 

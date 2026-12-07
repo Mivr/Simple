@@ -58,17 +58,17 @@ core_str_t httpsrv_header(const httpsrv_req_t *req, core_str_t name) {
 uint16_t httpsrv_status_of(httpsrv_rc_t rc) {
     switch (rc) {
     case HTTPSRV_BAD_REQUEST:
-        return 400;
+        return HTTP_STATUS_BAD_REQUEST;
     case HTTPSRV_LENGTH_REQUIRED:
-        return 411;
+        return HTTP_STATUS_LENGTH_REQUIRED;
     case HTTPSRV_BODY_TOO_LARGE:
-        return 413;
+        return HTTP_STATUS_CONTENT_TOO_LARGE;
     case HTTPSRV_HEAD_TOO_LARGE:
-        return 431;
+        return HTTP_STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE;
     case HTTPSRV_NOT_IMPLEMENTED:
-        return 501;
+        return HTTP_STATUS_NOT_IMPLEMENTED;
     case HTTPSRV_VERSION:
-        return 505;
+        return HTTP_STATUS_HTTP_VERSION_NOT_SUPPORTED;
     case HTTPSRV_NEED_MORE:
     case HTTPSRV_DONE:
         return 0;

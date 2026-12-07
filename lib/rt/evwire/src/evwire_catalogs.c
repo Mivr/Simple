@@ -12,7 +12,8 @@ static evwire_finding catalog_holds(evwire_walk *walk, const ev_catalog *catalog
     return EVWIRE_CATALOG;
 }
 
-static evwire_finding system_catalogs(evwire_walk *walk) {
+static evwire_finding system_catalogs(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const ev_system *system = walk->system_decl;
     for (uint16_t subsystem = 0; subsystem < system->subsystem_count; subsystem++) {
         evwire_finding finding;
@@ -31,7 +32,8 @@ evwire_finding evwire_find_catalog(evwire_walk *walk) {
     return evwire_each_system(walk, system_catalogs);
 }
 
-static evwire_finding subsystem_scope(evwire_walk *walk) {
+static evwire_finding subsystem_scope(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     uint16_t scope = walk->subsystem_decl->catalog->scope;
     if (scope < EV_SCOPE_FIRST_SUBSYSTEM || scope > EV_SCOPE_LAST_SUBSYSTEM) {
         return evwire_fail(walk, EVWIRE_SCOPE, EVWIRE_NONE, EVWIRE_NONE);
@@ -44,7 +46,8 @@ static evwire_finding subsystem_scope(evwire_walk *walk) {
     return EVWIRE_OK;
 }
 
-static evwire_finding foreign_scope(evwire_walk *walk) {
+static evwire_finding foreign_scope(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const ev_catalog *foreign = walk->system_decl->foreign;
     if (foreign == NULL || foreign->scope == EV_SCOPE_FOREIGN) return EVWIRE_OK;
     return evwire_fail(walk, EVWIRE_SCOPE, EVWIRE_NONE, EVWIRE_NONE);
@@ -99,7 +102,8 @@ static evwire_finding catalog_clash(evwire_walk *walk, uint16_t catalog) {
     return EVWIRE_OK;
 }
 
-static evwire_finding system_clash(evwire_walk *walk) {
+static evwire_finding system_clash(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     for (uint16_t catalog = 0; catalog < catalog_count(walk->system_decl); catalog++) {
         evwire_finding finding = catalog_clash(walk, catalog);
         if (finding != EVWIRE_OK) return finding;
@@ -125,7 +129,8 @@ static bool owned_elsewhere(const ev_application *application, uint16_t system, 
     return false;
 }
 
-static evwire_finding foreign_owned(evwire_walk *walk) {
+static evwire_finding foreign_owned(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const ev_catalog *foreign = walk->system_decl->foreign;
     for (uint16_t index = 0; foreign != NULL && index < foreign->entry_count; index++) {
         const ev_entry *entry = foreign->entries[index];

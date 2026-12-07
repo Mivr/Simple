@@ -37,3 +37,5 @@ c_test(name = "simfs_trunc_test", srcs = ["tests/simfs_trunc_test.c"], deps = ["
 c_test(name = "simfs_die_test", srcs = ["tests/simfs_die_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
 
 c_test(name = "simfs_die_crash_test", srcs = ["tests/simfs_die_crash_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])
+
+c_test(name = "simfs_named_test", srcs = ["tests/simfs_named_test.c"], deps = [":simfs", "//lib/base/ports:ports", "//lib/base/core:core"])

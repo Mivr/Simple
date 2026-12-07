@@ -34,7 +34,7 @@ static bool seed_files(people_new_work *work) {
 }
 
 static people_new_rc open_files(people_new_work *work, const people_case_def *def) {
-    if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, PEOPLE_NEW_FILES, PEOPLE_NEW_DATA_BYTES)) {
+    if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, PEOPLE_NEW_FILES, parity_new_disk_bytes())) {
         return PEOPLE_NEW_FILES_FAILED;
     }
     parity_new_prepare(&work->runner, simfs_port(&work->files), (parity_new_bodies){NULL, NULL});
