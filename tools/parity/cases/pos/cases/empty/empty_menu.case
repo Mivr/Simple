@@ -1,0 +1,13 @@
+case empty-menu
+at 1796119200
+call token:caller01 pos.list_products {}
+call token:caller02 list_categories {}
+call token:caller03 pos.check_changes {}
+call token:caller04 get_product_change {"product_id":"new-1"}
+call token:caller01 pos.add_product {"name":"Test","category":"1","price_cents":100}
+call token:caller01 pos.add_category {"name":"First"}
+call token:caller01 pos.list_categories {}
+call token:caller01 pos.update_category {"category":"new-1","order":5}
+call token:caller01 pos.remove_category {"category":"new-1"}
+call - pos.list_products {}
+call raw:garbage pos.list_categories {}

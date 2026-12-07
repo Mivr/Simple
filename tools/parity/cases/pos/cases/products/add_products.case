@@ -1,0 +1,37 @@
+case add-products
+at 1796119200
+call token:caller01 pos.add_product {"name":"Ginger ale","category":"Soft drinks","price_eur":"3.50"}
+call token:caller01 pos.add_product {"name":"ginger ALE","category":"3","price_cents":350}
+call token:caller02 add_product {"name":"Iced tea","category":"3","price_eur":4.5}
+call token:caller02 add_product {"name":"Craft IPA","category":"beer","price_cents":650}
+# postool_write/an_add_keeps_a_given_tax_group_and_unit
+call token:caller03 pos.add_product {"name":"Rum cola","category":"Long drinks","price_cents":800,"tax_group":3,"unit":2}
+# expect Requested; not yet on the POS.\nnew-26 | Rum cola | 8.00 EUR | Long drinks | on sale | change waiting
+call token:caller03 pos.check_changes {"product_id":"new-26"}
+# expect add with name "Rum cola", category Long drinks, price 8.00 EUR, tax group 3, unit 2, inventory number CLUB-26
+call token:caller03 pos.add_product {"name":"Rum soda","category":"Long drinks","price_cents":800,"tax_group":9}
+call token:caller03 pos.add_product {"name":"Rum tonic","category":"Long drinks","price_cents":800,"unit":9}
+call token:caller04 pos.add_product {"name":"Crisps","category":"Snacks","price_cents":200}
+call token:caller04 pos.add_product {"name":"Crisps","category":"Snacks","price_cents":200,"tax_group":2,"unit":1}
+call token:caller04 pos.add_product {"name":"Summer lemonade","category":"new-1","price_cents":300,"tax_group":2,"unit":1}
+call token:caller05 pos.add_product {"name":"Red wine","category":"6","price_cents":500}
+call token:caller05 pos.add_product {"name":"Red wine","category":"Wine","price_cents":500}
+call token:caller05 pos.add_product {"name":"  Padded name  ","category":"Beer","price_cents":100}
+call token:caller05 pos.add_product {"name":"Name with a break\nin it","category":"Beer","price_cents":100}
+call token:caller05 pos.add_product {"name":"A name of fifty-seven bytes is one byte past the limit","category":"Beer","price_cents":100}
+call token:caller06 pos.add_product {"name":"Dear beer","category":"Beer","price_cents":100001}
+call token:caller06 pos.add_product {"name":"Dear beer","category":"Beer","price_eur":"1000.01"}
+call token:caller06 pos.add_product {"name":"Dear beer","category":"Beer","price_eur":"1000"}
+call token:caller06 pos.add_product {"name":"Free beer","category":"Beer","price_eur":"0.00","price_cents":0}
+call token:caller06 pos.add_product {"name":"Free beer","category":"Beer"}
+call token:caller01 pos.add_product {"name":"БИРА СВЕТЛА","category":"Пиво","price_cents":560}
+call token:caller01 pos.add_product {"name":"Бира тъмна","category":"Пиво","price_cents":600}
+call token:caller01 pos.add_product {"name":"Lager half litre","category":"Beer","price_cents":450}
+call token:caller01 pos.add_product {"name":"Lager half litre","category":"Cocktails","price_cents":450}
+call token:caller02 pos.check_changes {}
+call token:caller02 pos.list_products {"category":"Soft drinks"}
+call token:caller02 pos.list_categories {}
+crash
+call token:caller03 pos.check_changes {"offset":3}
+call token:caller03 pos.list_products {"search":"wine"}
+call token:caller03 pos.list_products {"include_retired":true,"offset":20}
