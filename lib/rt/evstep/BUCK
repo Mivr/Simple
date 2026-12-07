@@ -112,7 +112,30 @@ c_test(name = "evstep_bulk_steps_test", srcs = ["tests/evstep_bulk_steps_test.c"
 
 c_test(name = "evstep_lift_test", srcs = ["tests/evstep_lift_test.c"], deps = [":evstep"])
 
-c_fuzz(name = "evstep_input_fuzz", srcs = ["tests/evstep_input_fuzz.c"], deps = _TEST_DEPS)
+c_library(
+    name = "relay",
+    srcs = ["tests/relay.c"],
+    headers = ["tests/relay.h"],
+    exported_deps = [
+        ":evstep",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/rawfile:rawfile",
+    ],
+)
+
+c_test(name = "evstep_routed_test", srcs = ["tests/evstep_routed_test.c"], deps = [":evstep", ":relay"])
+
+c_library(
+    name = "routed_model",
+    srcs = ["tests/routed_model.c"],
+    headers = ["tests/routed_model.h"],
+    deps = [":evstep"],
+    exported_deps = [":relay"],
+)
+
+c_fuzz(name = "evstep_input_fuzz", srcs = ["tests/evstep_input_fuzz.c"], deps = _TEST_DEPS + [":routed_model"])
 
 c_fuzz(name = "evstep_digest_fuzz", srcs = ["tests/evstep_digest_fuzz.c"], deps = [":evstep"])
 

@@ -20,7 +20,9 @@ enum {
     EVSTEP_TABLE_PART = 1 << 30,
     EVSTEP_ZERO_BLOCK = 32,
     EVSTEP_ZERO_PAGE = EVSTEP_PAGE_BYTES,
-    EVSTEP_PAGE_PROBES = 4
+    EVSTEP_PAGE_PROBES = 4,
+    EVSTEP_SIZE_AT = 4,
+    EVSTEP_REFERENCE_CRC_AT = EVSTEP_RECEIVED_PAYLOAD_AT
 };
 
 typedef struct evstep_work evstep_work;
@@ -113,6 +115,8 @@ struct evstep_work {
     uint32_t start;
     uint32_t end;
     uint64_t limit;
+    uint32_t running;
+    bool by_reference;
     int64_t time_us;
     uint64_t next_seq;
     uint32_t records;
@@ -132,7 +136,13 @@ void evstep_begin(evstep_work *work, const evstep_engine *engine, evstep_area *a
 void evstep_limit(evstep_work *work, uint32_t reservation);
 void evstep_result_of(const evstep_work *work, evstep_result *result);
 
+evstep_rc evstep_run_by_reference(const evstep_engine *engine, const evstep_input *input, evstep_area *area,
+                                  evstep_result *result);
+uint32_t evstep_running_bytes(const evstep_input *input, bool by_reference);
 uint32_t evstep_put_input(evstep_work *work, const evstep_input *input);
+uint32_t evstep_put_stored(evstep_work *work, const evstep_input *input);
+bool evstep_running_holds(const evstep_work *work);
+void evstep_compact(evstep_work *work, const evstep_input *input);
 void evstep_process(evstep_work *work);
 void evstep_handle(evstep_work *work, const evplan_ref *ref, const ev_head *head, const unsigned char *payload);
 const evplan_ref *evstep_ref_at(const evplan *plan, uint32_t first, uint32_t index);
