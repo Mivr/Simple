@@ -75,7 +75,7 @@ static void t_records_of_shifts_tell_the_index_without_the_key(ctest_t *test) {
 
 static void t_records_stop_after_the_last_and_stay_there(ctest_t *test) {
     argpick_walk walk = lines_walk;
-    args_reader *reader = kit_open("{\"lines\":[{\"seq\":1}]}");
+    args_reader *reader = argpick_kit_open("{\"lines\":[{\"seq\":1}]}");
     CHECK_EQ_U64(test, argpick_records(reader, &lines_field, &walk), ARGS_GIVEN);
     CHECK(test, walk.record != NULL && walk.next == 1 && walk.count == 1);
     CHECK_EQ_U64(test, argpick_records(reader, &lines_field, &walk), ARGS_GIVEN);

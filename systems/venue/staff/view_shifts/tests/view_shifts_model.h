@@ -40,7 +40,7 @@ void vm_who(vm_model *model, uint32_t person);
 void vm_pos(vm_model *model, uint8_t position);
 void vm_key(vm_model *model, uint8_t position, uint8_t slot);
 void vm_money(vm_model *model, int32_t cents);
-void vm_day(vm_model *model, int32_t day);
+void view_shifts_vm_day(vm_model *model, int32_t day);
 void vm_hm(vm_model *model, int64_t utc);
 void vm_uuid(vm_model *model, const uint8_t identity[16]);
 void vm_ename(vm_model *model, const shifts_event *event);
@@ -62,7 +62,7 @@ typedef struct vm_refusal {
     uint8_t slot;
 } vm_refusal;
 
-void vm_reason(vm_model *model, const vm_refusal *refusal);
+void view_shifts_vm_reason(vm_model *model, const vm_refusal *refusal);
 void vm_lists(vm_model *model);
 void vm_writes(vm_model *model);
 

@@ -20,7 +20,7 @@ static void run(uint16_t kind, const void *payload, uint32_t payload_bytes, cons
     direct_call call = {.kind = kind, .payload = payload, .payload_bytes = payload_bytes,
                         .tail = (const unsigned char *)tail, .tail_bytes = tail == NULL ? 0u : (uint32_t)strlen(tail),
                         .people = &list, .seed = &seed};
-    direct_run(&call, &sink);
+    people_direct_run(&call, &sink);
 }
 
 static uint8_t answered_reason(uint32_t index) {
@@ -136,14 +136,14 @@ static void t_a_caller_ask_whose_tail_is_not_its_parts_answers_nothing(ctest_t *
 static void t_a_missing_state_answers_nothing(ctest_t *test) {
     people_remove remove = {.call = good_call(), .person = 1};
     direct_call call = {.kind = PEOPLE_REMOVE, .payload = &remove, .payload_bytes = sizeof remove, .seed = &seed};
-    direct_run(&call, &sink);
+    people_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);
     call.kind = PEOPLE_CLOCK_TICK;
     call.people = &list;
     call.seed = NULL;
     call.payload = &(clock_tick){0};
     call.payload_bytes = sizeof(clock_tick);
-    direct_run(&call, &sink);
+    people_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);
 }
 

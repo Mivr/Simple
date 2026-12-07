@@ -49,10 +49,10 @@ static convert_rc run(uint32_t parts) {
     convert_report report;
     old_ledger_entry_t old = entry_of(sizeof NOTE - 1u);
     kit_text text = {OLD_LEDGER_TEXT_SET, 0, ENTRY, OLD_LEDGER_TEXT_ENTRY_NOTE, NOTE, parts};
-    if (!kit_reset()) return CONVERT_ARG;
-    kit_log(OLD_LEDGER_ENTRY_ADDED, 0, &old, sizeof old);
+    if (!convert_money_kit_reset()) return CONVERT_ARG;
+    convert_money_kit_log(OLD_LEDGER_ENTRY_ADDED, 0, &old, sizeof old);
     kit_log_text(&text);
-    return kit_convert(&report);
+    return convert_money_kit_convert(&report);
 }
 
 static void t_entry_added_moves_its_texts_to_the_tail(ctest_t *test) {
@@ -61,9 +61,9 @@ static void t_entry_added_moves_its_texts_to_the_tail(ctest_t *test) {
     int found = kit_one(OLD_LEDGER_ENTRY_ADDED, &old, sizeof old, MONEY_LEDGER_ENTRY_ADDED);
     CHECK(test, found >= 0);
     if (found < 0) return;
-    memcpy(&event, kit_records[found].copy, sizeof event);
-    CHECK_EQ_U64(test, kit_records[found].bytes, sizeof event + sizeof PAYEE - 1u);
-    CHECK_EQ_I64(test, kit_records[found].head.time_us, (int64_t)STAMP * 1000000);
+    memcpy(&event, convert_money_kit_records[found].copy, sizeof event);
+    CHECK_EQ_U64(test, convert_money_kit_records[found].bytes, sizeof event + sizeof PAYEE - 1u);
+    CHECK_EQ_I64(test, convert_money_kit_records[found].head.time_us, (int64_t)STAMP * 1000000);
     CHECK_EQ_U64(test, event.entry, ENTRY);
     CHECK_EQ_I64(test, event.amount_cents, 4520);
     CHECK_EQ_U64(test, event.recorded_by, CLERK);
@@ -71,7 +71,7 @@ static void t_entry_added_moves_its_texts_to_the_tail(ctest_t *test) {
     CHECK_EQ_U64(test, event.counterparty_bytes, sizeof PAYEE - 1u);
     CHECK_EQ_U64(test, event.note_bytes, 0);
     CHECK_EQ_U64(test, event.text_missing, 0);
-    CHECK_EQ_MEM(test, kit_records[found].copy + sizeof event, sizeof PAYEE - 1u, PAYEE, sizeof PAYEE - 1u);
+    CHECK_EQ_MEM(test, convert_money_kit_records[found].copy + sizeof event, sizeof PAYEE - 1u, PAYEE, sizeof PAYEE - 1u);
 }
 
 static void t_text_set_parts_join_the_note(ctest_t *test) {
@@ -79,12 +79,12 @@ static void t_text_set_parts_join_the_note(ctest_t *test) {
     const money_ledger_shared_ledger *ledger;
     core_str_t note;
     CHECK_EQ_I64(test, run(255), CONVERT_OK);
-    CHECK(test, kit_read() > 0);
-    CHECK_EQ_I64(test, kit_count(MONEY_LEDGER_ENTRY_ADDED), 1);
-    memcpy(&event, kit_payload(MONEY_LEDGER_ENTRY_ADDED, 0), sizeof event);
+    CHECK(test, convert_money_kit_read() > 0);
+    CHECK_EQ_I64(test, convert_money_kit_count(MONEY_LEDGER_ENTRY_ADDED), 1);
+    memcpy(&event, convert_money_kit_payload(MONEY_LEDGER_ENTRY_ADDED, 0), sizeof event);
     CHECK_EQ_U64(test, event.note_bytes, sizeof NOTE - 1u);
     CHECK_EQ_U64(test, event.text_missing, 0);
-    ledger = kit_state("money.ledger_shared");
+    ledger = convert_money_kit_state("money.ledger_shared");
     CHECK(test, ledger != NULL);
     if (ledger == NULL) return;
     note = money_ledger_shared_note(ledger, ENTRY);
@@ -97,11 +97,11 @@ static void t_a_cut_note_keeps_text_missing(ctest_t *test) {
     money_ledger_entry_added event;
     const money_ledger_shared_ledger *ledger;
     CHECK_EQ_I64(test, run(1), CONVERT_OK);
-    CHECK(test, kit_read() > 0);
-    memcpy(&event, kit_payload(MONEY_LEDGER_ENTRY_ADDED, 0), sizeof event);
+    CHECK(test, convert_money_kit_read() > 0);
+    memcpy(&event, convert_money_kit_payload(MONEY_LEDGER_ENTRY_ADDED, 0), sizeof event);
     CHECK_EQ_U64(test, event.note_bytes, 0);
     CHECK_EQ_U64(test, event.text_missing, 1);
-    ledger = kit_state("money.ledger_shared");
+    ledger = convert_money_kit_state("money.ledger_shared");
     CHECK(test, ledger != NULL && money_ledger_shared_note_missing(ledger, ENTRY));
 }
 
@@ -110,12 +110,12 @@ static void t_a_whole_note_short_of_note_len_is_missing(ctest_t *test) {
     money_ledger_entry_added event;
     old_ledger_entry_t old = entry_of(sizeof NOTE);
     kit_text text = {OLD_LEDGER_TEXT_SET, 0, ENTRY, OLD_LEDGER_TEXT_ENTRY_NOTE, NOTE, 255};
-    CHECK(test, kit_reset());
-    kit_log(OLD_LEDGER_ENTRY_ADDED, 0, &old, sizeof old);
+    CHECK(test, convert_money_kit_reset());
+    convert_money_kit_log(OLD_LEDGER_ENTRY_ADDED, 0, &old, sizeof old);
     kit_log_text(&text);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
-    CHECK(test, kit_read() > 0);
-    memcpy(&event, kit_payload(MONEY_LEDGER_ENTRY_ADDED, 0), sizeof event);
+    CHECK_EQ_I64(test, convert_money_kit_convert(&report), CONVERT_OK);
+    CHECK(test, convert_money_kit_read() > 0);
+    memcpy(&event, convert_money_kit_payload(MONEY_LEDGER_ENTRY_ADDED, 0), sizeof event);
     CHECK_EQ_U64(test, event.note_bytes, 0);
     CHECK_EQ_U64(test, event.text_missing, 1);
 }
@@ -134,14 +134,14 @@ static void t_entry_voided_carries_its_reason(ctest_t *test) {
     found = kit_one(OLD_LEDGER_ENTRY_VOIDED, &old, sizeof old, MONEY_LEDGER_ENTRY_VOIDED);
     CHECK(test, found >= 0);
     if (found < 0) return;
-    memcpy(&event, kit_records[found].copy, sizeof event);
-    CHECK_EQ_U64(test, kit_records[found].bytes, sizeof event + 11u);
-    CHECK_EQ_I64(test, kit_records[found].head.time_us, (int64_t)(STAMP + 5) * 1000000);
+    memcpy(&event, convert_money_kit_records[found].copy, sizeof event);
+    CHECK_EQ_U64(test, convert_money_kit_records[found].bytes, sizeof event + 11u);
+    CHECK_EQ_I64(test, convert_money_kit_records[found].head.time_us, (int64_t)(STAMP + 5) * 1000000);
     CHECK_EQ_U64(test, event.entry, ENTRY);
     CHECK_EQ_U64(test, event.voided_by, CLERK);
     CHECK_EQ_U64(test, event.number, 1);
     CHECK_EQ_U64(test, event.reason_bytes, 11);
-    CHECK_EQ_MEM(test, kit_records[found].copy + sizeof event, 11, "wrong night", 11);
+    CHECK_EQ_MEM(test, convert_money_kit_records[found].copy + sizeof event, 11, "wrong night", 11);
 }
 
 static void t_count_recorded_joins_its_note(ctest_t *test) {
@@ -149,19 +149,19 @@ static void t_count_recorded_joins_its_note(ctest_t *test) {
     kit_text text = {OLD_LEDGER_TEXT_SET, 0, COUNT, OLD_LEDGER_TEXT_COUNT_NOTE, NOTE, 255};
     money_ledger_count_recorded event;
     convert_report report;
-    CHECK(test, kit_reset());
-    kit_log(OLD_LEDGER_COUNT_RECORDED, 0, &old, sizeof old);
+    CHECK(test, convert_money_kit_reset());
+    convert_money_kit_log(OLD_LEDGER_COUNT_RECORDED, 0, &old, sizeof old);
     kit_log_text(&text);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
-    CHECK(test, kit_read() > 0 && kit_find(MONEY_LEDGER_COUNT_RECORDED, 0) >= 0);
-    memcpy(&event, kit_payload(MONEY_LEDGER_COUNT_RECORDED, 0), sizeof event);
-    CHECK_EQ_I64(test, kit_records[kit_find(MONEY_LEDGER_COUNT_RECORDED, 0)].head.time_us, (int64_t)(STAMP + 60) * 1000000);
+    CHECK_EQ_I64(test, convert_money_kit_convert(&report), CONVERT_OK);
+    CHECK(test, convert_money_kit_read() > 0 && convert_money_kit_find(MONEY_LEDGER_COUNT_RECORDED, 0) >= 0);
+    memcpy(&event, convert_money_kit_payload(MONEY_LEDGER_COUNT_RECORDED, 0), sizeof event);
+    CHECK_EQ_I64(test, convert_money_kit_records[convert_money_kit_find(MONEY_LEDGER_COUNT_RECORDED, 0)].head.time_us, (int64_t)(STAMP + 60) * 1000000);
     CHECK_EQ_I64(test, event.counted_cents, 98765);
     CHECK_EQ_I64(test, event.book_cents, 98000);
     CHECK_EQ_I64(test, event.coins_cents, 765);
     CHECK_EQ_U64(test, event.pieces[8], 9);
     CHECK_EQ_U64(test, event.note_bytes, sizeof NOTE - 1u);
-    CHECK_EQ_MEM(test, kit_payload(MONEY_LEDGER_COUNT_RECORDED, 0) + sizeof event, sizeof NOTE - 1u, NOTE, sizeof NOTE - 1u);
+    CHECK_EQ_MEM(test, convert_money_kit_payload(MONEY_LEDGER_COUNT_RECORDED, 0) + sizeof event, sizeof NOTE - 1u, NOTE, sizeof NOTE - 1u);
 }
 
 static void t_ledger_rejected_maps_each_command(ctest_t *test) {
@@ -171,7 +171,7 @@ static void t_ledger_rejected_maps_each_command(ctest_t *test) {
         int found = kit_one(OLD_LEDGER_REJECTED, &old, sizeof old, MONEY_LEDGER_REJECTED);
         CHECK(test, found >= 0);
         if (found < 0) return;
-        memcpy(&event, kit_records[found].copy, sizeof event);
+        memcpy(&event, convert_money_kit_records[found].copy, sizeof event);
         CHECK_EQ_U64(test, event.command, command + 1u);
         CHECK_EQ_U64(test, event.subject, ENTRY);
         CHECK_EQ_U64(test, event.reason, 4);
@@ -186,14 +186,14 @@ static void t_a_rejection_waits_behind_the_held_entry(ctest_t *test) {
     kit_text text = {OLD_LEDGER_TEXT_SET, 0, ENTRY, OLD_LEDGER_TEXT_ENTRY_NOTE, NOTE, 255};
     convert_report report;
     money_ledger_entry_added added;
-    CHECK(test, kit_reset());
-    kit_log(OLD_LEDGER_ENTRY_ADDED, 0, &old, sizeof old);
-    kit_log(OLD_LEDGER_REJECTED, 0, &rejected, sizeof rejected);
+    CHECK(test, convert_money_kit_reset());
+    convert_money_kit_log(OLD_LEDGER_ENTRY_ADDED, 0, &old, sizeof old);
+    convert_money_kit_log(OLD_LEDGER_REJECTED, 0, &rejected, sizeof rejected);
     kit_log_text(&text);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
-    CHECK(test, kit_read() > 0);
-    CHECK(test, kit_find(MONEY_LEDGER_ENTRY_ADDED, 0) < kit_find(MONEY_LEDGER_REJECTED, 0));
-    memcpy(&added, kit_payload(MONEY_LEDGER_ENTRY_ADDED, 0), sizeof added);
+    CHECK_EQ_I64(test, convert_money_kit_convert(&report), CONVERT_OK);
+    CHECK(test, convert_money_kit_read() > 0);
+    CHECK(test, convert_money_kit_find(MONEY_LEDGER_ENTRY_ADDED, 0) < convert_money_kit_find(MONEY_LEDGER_REJECTED, 0));
+    memcpy(&added, convert_money_kit_payload(MONEY_LEDGER_ENTRY_ADDED, 0), sizeof added);
     CHECK_EQ_U64(test, added.note_bytes, sizeof NOTE - 1u);
 }
 
@@ -202,12 +202,12 @@ static void t_a_note_in_a_later_group_stops(ctest_t *test) {
     kit_text text = {OLD_LEDGER_TEXT_SET, 0, ENTRY, OLD_LEDGER_TEXT_ENTRY_NOTE, NOTE, 255};
     convert_report report;
     uint32_t corr;
-    CHECK(test, kit_reset());
-    corr = kit_log_called(CLERK, NOW);
-    kit_log(OLD_LEDGER_ENTRY_ADDED, corr, &old, sizeof old);
-    text.corr = kit_log_called(CLERK, NOW + 1);
+    CHECK(test, convert_money_kit_reset());
+    corr = convert_money_kit_log_called(CLERK, NOW);
+    convert_money_kit_log(OLD_LEDGER_ENTRY_ADDED, corr, &old, sizeof old);
+    text.corr = convert_money_kit_log_called(CLERK, NOW + 1);
     kit_log_text(&text);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
+    CHECK_EQ_I64(test, convert_money_kit_convert(&report), CONVERT_MAPPING);
     CHECK_EQ_U64(test, report.kind, MONEY_LEDGER_ENTRY_ADDED);
     CHECK_EQ_STR(test, report.field, "text_without_record");
     CHECK_EQ_U64(test, report.value, ENTRY);
@@ -219,9 +219,9 @@ static void t_bytes_after_the_counterparty_stop(ctest_t *test) {
     old.counterparty[sizeof old.counterparty - 1u] = 'x';
     old.counterparty[sizeof PAYEE] = 0;
     old.counterparty[sizeof PAYEE + 2u] = 'y';
-    CHECK(test, kit_reset());
-    kit_log(OLD_LEDGER_ENTRY_ADDED, 0, &old, sizeof old);
-    CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
+    CHECK(test, convert_money_kit_reset());
+    convert_money_kit_log(OLD_LEDGER_ENTRY_ADDED, 0, &old, sizeof old);
+    CHECK_EQ_I64(test, convert_money_kit_convert(&report), CONVERT_MAPPING);
     CHECK_EQ_STR(test, report.field, "counterparty");
     CHECK_EQ_U64(test, report.value, sizeof PAYEE - 1u);
 }

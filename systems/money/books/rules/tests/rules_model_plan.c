@@ -53,7 +53,7 @@ static void model_reason_cents(model_plan *plan) {
     int64_t others = 0;
     bool summed = true;
     for (uint32_t place = 0; place < plan->count; place++) {
-        if (plan->kinds[place] != BOOKS_MEMBER_REASON && summed) summed = model_add(others, plan->cents[place], &others);
+        if (plan->kinds[place] != BOOKS_MEMBER_REASON && summed) summed = rules_model_add(others, plan->cents[place], &others);
     }
     for (uint32_t place = 0; place < plan->count; place++) {
         if (plan->kinds[place] != BOOKS_MEMBER_REASON) continue;
@@ -61,7 +61,7 @@ static void model_reason_cents(model_plan *plan) {
     }
 }
 
-void model_plan_of(const model_world *world, const model_item *item, const model_candidate *chosen, model_plan *plan) {
+void rules_model_plan_of(const model_world *world, const model_item *item, const model_candidate *chosen, model_plan *plan) {
     memset(plan, 0, sizeof *plan);
     plan->fits = true;
     model_money(world, item, chosen, plan);

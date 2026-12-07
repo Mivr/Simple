@@ -14,12 +14,12 @@ static bool model_payment_fields(const model_payment *payment, int64_t seconds) 
 
 static bool model_target_known(const model_world *world, const model_payment *payment) {
     if (payment->paid_by == 2) return model_entry(world->ledger, payment->reference) != NULL;
-    return payment->paid_by != 1 || model_request_status(world->bank, payment->reference) != 0;
+    return payment->paid_by != 1 || invoices_model_request_status(world->bank, payment->reference) != 0;
 }
 
 static bool model_target_usable(const model_world *world, const model_payment *payment) {
     const money_ledger_shared_record *entry = model_entry(world->ledger, payment->reference);
-    if (payment->paid_by == 1) return model_request_status(world->bank, payment->reference) != 3;
+    if (payment->paid_by == 1) return invoices_model_request_status(world->bank, payment->reference) != 3;
     if (payment->paid_by != 2) return true;
     return entry != NULL && (entry->flags & LEDGER_SHARED_FLAG_VOIDED) == 0 && entry->direction == LEDGER_SHARED_OUT;
 }
@@ -27,7 +27,7 @@ static bool model_target_usable(const model_world *world, const model_payment *p
 static uint8_t model_link_problem(const model_world *world, const money_invoices_record *record, const model_payment *payment) {
     uint32_t need = model_need(world->invoices, payment->invoice, SLOT_PERSON_NOTE, payment->note.length);
     if (payment->paid_by != 3 && record->paid_by == payment->paid_by && record->paid_ref == payment->reference) return MODEL_SAME;
-    if (model_state(record) != INVOICES_READ || record->kind == INVOICES_KIND_CREDIT_NOTE) return INVOICES_REJECT_NOT_PAYABLE;
+    if (invoices_model_state(record) != INVOICES_READ || record->kind == INVOICES_KIND_CREDIT_NOTE) return INVOICES_REJECT_NOT_PAYABLE;
     if (!model_target_usable(world, payment)) return INVOICES_REJECT_UNUSABLE;
     if (model_live(world, record)) return INVOICES_REJECT_ALREADY_LINKED;
     return model_free(world->invoices) < need ? INVOICES_REJECT_TEXTS_FULL : MODEL_VALID;
@@ -40,7 +40,7 @@ uint8_t model_payment_problem(const model_world *world, const model_payment *pay
     if (record == NULL || !model_target_known(world, payment)) return INVOICES_REJECT_UNKNOWN;
     if (payment->paid_by != 0) return model_link_problem(world, record, payment);
     if (record->paid_by == 0) return INVOICES_REJECT_NOT_LINKED;
-    status = record->paid_by == 1 ? model_request_status(world->bank, record->paid_ref) : 0;
+    status = record->paid_by == 1 ? invoices_model_request_status(world->bank, record->paid_ref) : 0;
     return status == 1 || status == 2 ? INVOICES_REJECT_REQUEST_ACTIVE : MODEL_VALID;
 }
 
@@ -52,8 +52,8 @@ void model_payment_fact(model_output *output, const model_payment *payment) {
     made.person = payment->person;
     made.note_len = (uint16_t)payment->note.length;
     made.paid_by = payment->paid_by;
-    model_put(output, INVOICES_PAYMENT_SET, &made, sizeof made);
-    model_put_text(output, payment->note);
+    invoices_model_put(output, INVOICES_PAYMENT_SET, &made, sizeof made);
+    invoices_model_put_text(output, payment->note);
 }
 
 static void model_list_answer(const model_run *run, invoices_answered_list *answer, uint8_t problem, uint32_t reference) {
@@ -81,7 +81,7 @@ static void model_finish(const model_run *run, invoices_answered_list *answer, u
     uint32_t invoice = answer->invoice;
     model_list_answer(run, answer, problem, reference);
     answer->invoice = model_clamp(invoice, 8192);
-    model_put(run->output, INVOICES_ANSWERED_LIST, answer, sizeof *answer);
+    invoices_model_put(run->output, INVOICES_ANSWERED_LIST, answer, sizeof *answer);
 }
 
 void model_link(const model_run *run) {
@@ -120,7 +120,7 @@ void model_unlink(const model_run *run) {
     answer = model_answer_of(&unlink.call, unlink.invoice);
     record = model_record(run->world->invoices, unlink.invoice);
     if (problem == MODEL_VALID) {
-        answer.pay_before = model_pay_state(run->world, record);
+        answer.pay_before = invoices_model_pay_state(run->world, record);
         answer.entry = record->paid_by == 2 ? model_clamp(record->paid_ref, 6144) : 0;
         model_payment_fact(run->output, &payment);
     }
@@ -161,24 +161,26 @@ static uint8_t model_mark_problem(const model_run *run, const invoices_mark_not_
     return MODEL_VALID;
 }
 
-void model_mark(const model_run *run) {
+static void model_mark_made(const model_run *run, const invoices_mark_not_invoice *mark, model_text note) {
+    invoices_marked made;
+    memset(&made, 0, sizeof made);
+    made.invoice = mark->invoice;
+    made.person = mark->call.ticket.person;
+    made.note_len = mark->note_len;
+    invoices_model_put(run->output, INVOICES_MARKED, &made, sizeof made);
+    invoices_model_put_text(run->output, note);
+}
+
+void invoices_model_mark(const model_run *run) {
     invoices_mark_not_invoice mark;
     invoices_answered_list answer;
-    invoices_marked made;
     model_text note;
     uint8_t problem = INVOICES_REJECT_BAD_FIELD;
     memcpy(&mark, run->request->bytes, sizeof mark);
     if (!model_call_ok(&mark.call)) return;
     note = model_tail(run->request, sizeof mark, 0, mark.note_len);
     if (mark.note_len <= 160 && model_tail_is(run->request, sizeof mark, mark.note_len)) problem = model_mark_problem(run, &mark, note);
-    if (problem == MODEL_VALID) {
-        memset(&made, 0, sizeof made);
-        made.invoice = mark.invoice;
-        made.person = mark.call.ticket.person;
-        made.note_len = mark.note_len;
-        model_put(run->output, INVOICES_MARKED, &made, sizeof made);
-        model_put_text(run->output, note);
-    }
+    if (problem == MODEL_VALID) model_mark_made(run, &mark, note);
     answer = model_answer_of(&mark.call, mark.invoice);
     model_finish(run, &answer, problem, 0);
 }

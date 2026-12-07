@@ -8,7 +8,7 @@ enum { BYTE_VALUES = 256 };
 
 static caller_admission admit(caller_check check, const char *email, const char *claim) {
     caller_parts parts = kit_parts(email, claim);
-    return caller_admit(&check, &parts, kit_text(kit_service_email));
+    return caller_admit(&check, &parts, caller_kit_text(kit_service_email));
 }
 
 static caller_admission admit_best(caller_check check) {
@@ -17,31 +17,31 @@ static caller_admission admit_best(caller_check check) {
 
 static void t_null_check_is_no_caller(ctest_t *test) {
     caller_parts parts = kit_parts(kit_person_email, kit_person_email);
-    caller_admission admission = caller_admit(NULL, &parts, kit_text(kit_service_email));
+    caller_admission admission = caller_admit(NULL, &parts, caller_kit_text(kit_service_email));
     CHECK_EQ_U64(test, admission.kind, CALLER_ADMIT_NONE);
-    CHECK(test, kit_is(admission.refusal, kit_no_caller));
+    CHECK(test, caller_kit_is(admission.refusal, kit_no_caller));
 }
 
 static void t_null_parts_never_pass(ctest_t *test) {
     caller_check check = kit_check(KIT_MODE_ENFORCE, KIT_OK, KIT_IDENTITY_EMAIL);
-    caller_admission admission = caller_admit(&check, NULL, kit_text(kit_service_email));
+    caller_admission admission = caller_admit(&check, NULL, caller_kit_text(kit_service_email));
     CHECK_EQ_U64(test, admission.kind, CALLER_ADMIT_REFUSED);
-    CHECK(test, kit_is(admission.refusal, kit_no_email));
+    CHECK(test, caller_kit_is(admission.refusal, kit_no_email));
     check = kit_check(KIT_MODE_LOG, KIT_SIGNATURE, KIT_IDENTITY_NONE);
-    admission = caller_admit(&check, NULL, kit_text(kit_service_email));
+    admission = caller_admit(&check, NULL, caller_kit_text(kit_service_email));
     CHECK_EQ_U64(test, admission.kind, CALLER_ADMIT_NONE);
 }
 
 static void t_unreadable_email_never_passes(ctest_t *test) {
     caller_check check = kit_check(KIT_MODE_ENFORCE, KIT_OK, KIT_IDENTITY_EMAIL);
     caller_parts parts = {.email = {NULL, 5}, .claim = {NULL, 5}};
-    caller_admission admission = caller_admit(&check, &parts, kit_text(kit_service_email));
-    CHECK(test, kit_is(admission.refusal, kit_no_email));
+    caller_admission admission = caller_admit(&check, &parts, caller_kit_text(kit_service_email));
+    CHECK(test, caller_kit_is(admission.refusal, kit_no_email));
     check = kit_check(KIT_MODE_LOG, KIT_SIGNATURE, KIT_IDENTITY_NONE);
-    CHECK_EQ_U64(test, caller_admit(&check, &parts, kit_text(kit_service_email)).kind, CALLER_ADMIT_NONE);
+    CHECK_EQ_U64(test, caller_admit(&check, &parts, caller_kit_text(kit_service_email)).kind, CALLER_ADMIT_NONE);
     check = kit_check(KIT_MODE_ENFORCE, KIT_OK, KIT_IDENTITY_READER);
     admission = caller_admit(&check, &parts, (core_str_t){NULL, 5});
-    CHECK(test, kit_is(admission.refusal, kit_other_service));
+    CHECK(test, caller_kit_is(admission.refusal, kit_other_service));
 }
 
 static void t_unreadable_service_email_never_passes_an_email(ctest_t *test) {
@@ -49,7 +49,7 @@ static void t_unreadable_service_email_never_passes_an_email(ctest_t *test) {
     caller_parts parts = kit_parts(kit_person_email, NULL);
     caller_admission admission = caller_admit(&check, &parts, (core_str_t){NULL, 5});
     CHECK_EQ_U64(test, admission.kind, CALLER_ADMIT_REFUSED);
-    CHECK(test, kit_is(admission.refusal, kit_cannot_check));
+    CHECK(test, caller_kit_is(admission.refusal, kit_cannot_check));
     admission = caller_admit(&check, &parts, (core_str_t){NULL, 0});
     CHECK_EQ_U64(test, admission.kind, CALLER_ADMIT_EMAIL);
 }
@@ -73,7 +73,7 @@ static void t_unknown_mode_is_no_caller(ctest_t *test) {
             CHECK_EQ_U64(test, admission.kind, CALLER_ADMIT_EMAIL);
         } else {
             CHECK_EQ_U64(test, admission.kind, CALLER_ADMIT_NONE);
-            CHECK(test, kit_is(admission.refusal, kit_no_caller));
+            CHECK(test, caller_kit_is(admission.refusal, kit_no_caller));
         }
     }
 }
@@ -99,7 +99,7 @@ static void t_class_other_than_the_verdicts_never_passes(ctest_t *test) {
                 continue;
             }
             check.verdict_class = (uint8_t)class;
-            CHECK(test, kit_is(admit_best(check).refusal, kit_cannot_check));
+            CHECK(test, caller_kit_is(admit_best(check).refusal, kit_cannot_check));
             check.mode = KIT_MODE_LOG;
             CHECK_EQ_U64(test, admit_best(check).kind, CALLER_ADMIT_NONE);
         }
@@ -111,7 +111,7 @@ static void t_unknown_identity_never_passes(ctest_t *test) {
         caller_check check = kit_check(KIT_MODE_ENFORCE, KIT_OK, (uint8_t)value);
         caller_admission admission = admit_best(check);
         CHECK_EQ_U64(test, admission.kind, CALLER_ADMIT_REFUSED);
-        CHECK(test, kit_is(admission.refusal, kit_no_email));
+        CHECK(test, caller_kit_is(admission.refusal, kit_no_email));
         check.mode = KIT_MODE_LOG;
         CHECK_EQ_U64(test, admit_best(check).kind, CALLER_ADMIT_NONE);
         check.verdict = KIT_SIGNATURE;

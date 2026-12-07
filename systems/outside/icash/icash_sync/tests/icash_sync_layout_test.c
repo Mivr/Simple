@@ -80,7 +80,7 @@ static void t_the_wiring_opens_in_the_bench_with_its_neighbours(ctest_t *test) {
     CHECK(test, bench_reset());
     CHECK(test, bench_sync() != NULL);
     CHECK(test, bench_money() != NULL);
-    CHECK(test, bench_venue() != NULL);
+    CHECK(test, icash_sync_bench_venue() != NULL);
 }
 
 static void shape(int state) {
@@ -105,8 +105,8 @@ static bool enter(int state) {
 static evtest_rc feed(int input) {
     const uint32_t ids[] = {31};
     icash_listed listed = bench_listed(ICASH_LISTING_COMPLETED, ids, 1, ICASH_LISTED_END);
-    outcall_done done = bench_outcall_done(OUTCALL_OUTCOME_OK, NULL);
-    bench_at(input == INPUT_TICK_WITHOUT_TIME ? 0 : BENCH_EVENING);
+    outcall_done done = icash_sync_bench_outcall_done(OUTCALL_OUTCOME_OK, NULL);
+    icash_sync_bench_at(input == INPUT_TICK_WITHOUT_TIME ? 0 : BENCH_EVENING);
     if (input == INPUT_TICK_WITHOUT_TIME || input == INPUT_TICK) return bench_tick_deliver(0);
     if (input == INPUT_DONE_OTHER_CALL) done.call++;
     if (input == INPUT_DONE || input == INPUT_DONE_OTHER_CALL) {
@@ -121,7 +121,7 @@ static void t_every_cell_of_the_table_emits_what_it_should(ctest_t *test) {
     for (int state = 0; state < STATES; state++) {
         for (int input = 0; input < INPUTS; input++) {
             all = enter(state) && feed(input) == EVTEST_OK && all;
-            all = all && bench_outputs() == expected_counts[state][input];
+            all = all && icash_sync_bench_outputs() == expected_counts[state][input];
         }
     }
     CHECK(test, all);
@@ -131,7 +131,7 @@ static void t_no_cell_emits_more_than_three(ctest_t *test) {
     uint32_t most = 0;
     for (int state = 0; state < STATES; state++) {
         for (int input = 0; input < INPUTS; input++) {
-            if (enter(state) && feed(input) == EVTEST_OK && bench_outputs() > most) most = bench_outputs();
+            if (enter(state) && feed(input) == EVTEST_OK && icash_sync_bench_outputs() > most) most = icash_sync_bench_outputs();
         }
     }
     CHECK_EQ_U64(test, most, 2);

@@ -81,13 +81,13 @@ static void t_month_absent_is_optional_or_missing(ctest_t *test) {
 }
 
 static const char *started_answer(int32_t today, const char *text, int32_t *value) {
-    args_reader *reader = kit_open(kit_member("month", text));
+    args_reader *reader = argday_kit_open(kit_member("month", text));
     if (reader == NULL) return "kit: the arguments did not open";
     reader->today = today;
     if ((argday_month_started(reader, &monthend_month, value) == ARGS_FAILED) != args_failing(reader)) {
         return "kit: result and failing disagree";
     }
-    return kit_text();
+    return argday_kit_text();
 }
 
 static void t_month_started_takes_this_month_and_earlier_ones(ctest_t *test) {

@@ -69,7 +69,7 @@ static uint32_t known_line(const model_book *book, uint8_t account, const books_
 static uint8_t later_problem(line_case *item) {
     const books_line_put *put = item->put;
     uint32_t declared = (uint32_t)put->name_len + put->reference_len + put->party_account_len;
-    if (!model_active(&item->book->accounts[item->account - 1u], put->booked_day)) {
+    if (!bankbook_model_active(&item->book->accounts[item->account - 1u], put->booked_day)) {
         return BOOKS_BANKBOOK_REJECT_NOT_ACTIVE;
     }
     item->known = known_line(item->book, item->account, put);
@@ -175,7 +175,7 @@ static uint8_t void_problem(const model_book *book, uint8_t what, uint32_t targe
     return held_void_problem(book, line, target);
 }
 
-uint8_t model_void(model_book *book, uint8_t what, uint32_t target, uint8_t reason) {
+uint8_t bankbook_model_void(model_book *book, uint8_t what, uint32_t target, uint8_t reason) {
     uint8_t problem = void_problem(book, what, target, reason);
     if (problem != BANKBOOK_VALID) return problem;
     if (what == BOOKS_VOID_LINE) {

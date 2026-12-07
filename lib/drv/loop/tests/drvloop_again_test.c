@@ -6,7 +6,7 @@
 #include "lib/drv/loop/tests/fixture.h"
 
 static bool open_quiet(void) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.tick_count = 0;
     return fx_open();
 }
@@ -51,7 +51,7 @@ static void deliver_then_reopen(ctest_t *test, bool fresh_loop) {
     fake_script(&fake_drivers[0], TOCK, ACT_LEFT, 7);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
     CHECK_EQ_U64(test, fake_drivers[0].seen_count, 1);
-    evhost_close(&fx_host);
+    evhost_close(&loop_fx_host);
     CHECK(test, fresh_loop ? fx_open() : fx_reopen());
 }
 
@@ -117,12 +117,12 @@ static void t_every_crash_point_delivers_each_outlet_with_the_hosts_flag(ctest_t
         fake_script(&fake_drivers[0], TOCK, ACT_BOTH, 1);
         fake_script(&fake_drivers[1], CALM, ACT_BOTH, 2);
         CHECK(test, simfs_fault(&fx_fs, &(simfs_fault_t){SIMFS_FAULT_DIE, step}));
-        (void)fx_turns(2, 1000);
+        (void)loop_fx_turns(2, 1000);
         CHECK(test, simfs_revive(&fx_fs));
         fx_process_died();
         fake_reset();
         CHECK(test, fx_open());
-        CHECK_EQ_I64(test, fx_turns(1, 0), DRVLOOP_OK);
+        CHECK_EQ_I64(test, loop_fx_turns(1, 0), DRVLOOP_OK);
         check_only_redelivered(test);
         redelivered += fake_drivers[0].seen_count > 0 ? 1u : 0u;
     }

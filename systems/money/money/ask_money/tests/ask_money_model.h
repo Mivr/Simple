@@ -53,9 +53,9 @@ typedef struct model_expect {
 
 extern const int64_t model_times[MODEL_TIMES];
 
-void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t model_json(const model_call *call, char *json, size_t capacity);
-void model_expect_of(const model_call *call, const call_request *prefix, const money_venue_venue *venue,
+void ask_money_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
+uint32_t ask_money_model_json(const model_call *call, char *json, size_t capacity);
+void ask_money_model_expect_of(const model_call *call, const call_request *prefix, const money_venue_venue *venue,
                      model_expect *want);
 void model_event_id(uint8_t identity[16], unsigned number);
 int32_t model_night_of(int64_t start_utc);

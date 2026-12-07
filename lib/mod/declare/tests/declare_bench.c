@@ -6,7 +6,7 @@
 
 enum { AREA_BYTES = 524288, JOURNAL_BYTES = 4194304, STEP_BYTES = 524288 };
 
-const int64_t bench_t0 = 1767225600000000;
+const int64_t declare_bench_t0 = 1767225600000000;
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
@@ -29,7 +29,7 @@ static const ev_catalog bench_catalog = {
 static const ev_instance bench_instances[] = {
     {.module = &declare_module, .state = &state, .initial = &initial, .state_bytes = sizeof state},
     {.module = &fixture_table_module},
-    {.module = &fixture_refuser_module},
+    {.module = &declare_fixture_refuser_module},
 };
 
 static const ev_subsystem bench_subsystem = {
@@ -44,7 +44,7 @@ call_address bench_own(void) {
 
 static void fill_initial(bench_set set, call_address own) {
     memset(&initial, 0, sizeof initial);
-    initial.table = *bench_table(set);
+    initial.table = *declare_bench_table(set);
     initial.progress.own = own;
 }
 
@@ -57,12 +57,12 @@ static bool open_new(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_open(bench_set set, call_address own) {
+bool declare_bench_open(bench_set set, call_address own) {
     fill_initial(set, own);
     current_set = set;
-    fixture_refuse(false);
+    declare_fixture_refuse(false);
     fixture_answer(FIXTURE_SILENT);
-    now_us = bench_t0;
+    now_us = declare_bench_t0;
     if (!opened || evtest_kit_spoiled(&kit)) {
         opened = open_new();
         return opened;
@@ -71,7 +71,7 @@ bool bench_open(bench_set set, call_address own) {
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *declare_bench_kit(void) {
     return &kit;
 }
 
@@ -92,43 +92,43 @@ const declare_wait *bench_wait(uint8_t row_kind, uint16_t row) {
 }
 
 void bench_refuse(bool refusing) {
-    fixture_refuse(refusing);
+    declare_fixture_refuse(refusing);
 }
 
 int64_t bench_time(void) {
     return now_us;
 }
 
-evtest_rc bench_start(uint64_t starts) {
+evtest_rc declare_bench_start(uint64_t starts) {
     return evtest_kit_start(&kit, starts, now_us);
 }
 
-evtest_rc bench_tick(uint32_t missed, int64_t time_us) {
+evtest_rc declare_bench_tick(uint32_t missed, int64_t time_us) {
     clock_tick tick = {.missed = missed, .reserved = 0};
     evtest_event event = {.kind = BENCH_TICK, .len = sizeof tick, .payload = &tick, .time_us = time_us, .stored = false};
     now_us = time_us;
     return evtest_kit_step(&kit, &event);
 }
 
-evtest_rc bench_ticks(uint32_t count) {
+evtest_rc declare_bench_ticks(uint32_t count) {
     for (uint32_t tick = 0; tick < count; tick++) {
-        evtest_rc result = bench_tick(0, now_us + BENCH_SECOND);
+        evtest_rc result = declare_bench_tick(0, now_us + BENCH_SECOND);
         if (result != EVTEST_OK || bench_sent() > 0u) return result;
     }
     return EVTEST_OK;
 }
 
-evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t length) {
+evtest_rc declare_bench_fold(uint16_t kind, const void *payload, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = now_us, .stored = false};
     return evtest_kit_fold(&kit, &event);
 }
 
-evtest_rc bench_fold_stored(uint16_t kind, const void *payload, uint32_t length) {
+evtest_rc declare_bench_fold_stored(uint16_t kind, const void *payload, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = now_us, .stored = true};
     return evtest_kit_fold(&kit, &event);
 }
 
-evtest_rc bench_refused(uint64_t origin_seq, uint8_t reason) {
+evtest_rc declare_bench_refused(uint64_t origin_seq, uint8_t reason) {
     ev_step_refused refused;
     evtest_event event = {.kind = EV_KIND_STEP_REFUSED, .len = sizeof refused, .payload = &refused, .time_us = now_us,
                           .stored = true};
@@ -148,7 +148,7 @@ evtest_rc bench_verdict_for(const declare_row *row, uint8_t verdict) {
     answer.row = row->row;
     answer.generation = 1;
     memcpy(answer.hash, row->hash, DECLARE_HASH_BYTES);
-    return bench_fold_stored(BENCH_VERDICT, &answer, sizeof answer);
+    return declare_bench_fold_stored(BENCH_VERDICT, &answer, sizeof answer);
 }
 
 evtest_rc bench_verdict(uint8_t row_kind, uint16_t row, uint8_t verdict) {
@@ -168,16 +168,16 @@ evtest_rc bench_routed_row(const declare_row *row) {
     memset(payload, 0, sizeof payload);
     copy.wire_bytes = BENCH_ROUTED_TAIL;
     memcpy(payload, &copy, sizeof copy);
-    return bench_fold_stored(BENCH_ROW, payload, sizeof payload);
+    return declare_bench_fold_stored(BENCH_ROW, payload, sizeof payload);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t declare_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
 uint32_t bench_sent(void) {
     uint32_t count = 0;
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
+    for (uint32_t index = 0; index < declare_bench_outputs(); index++) {
         ev_head head;
         if (evtest_output(&kit.bench, index, &head, NULL) && head.kind == BENCH_ROW) count++;
     }
@@ -186,7 +186,7 @@ uint32_t bench_sent(void) {
 
 static bool nth_output(uint32_t nth, ev_head *head, const unsigned char **payload) {
     uint32_t seen = 0;
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
+    for (uint32_t index = 0; index < declare_bench_outputs(); index++) {
         if (!evtest_output(&kit.bench, index, head, payload) || head->kind != BENCH_ROW) continue;
         if (seen == nth) return true;
         seen++;
@@ -231,19 +231,19 @@ uint32_t bench_waiting(void) {
 }
 
 bool bench_begin(bench_set set) {
-    return bench_open(set, bench_own()) && bench_start(1) == EVTEST_OK;
+    return declare_bench_open(set, bench_own()) && declare_bench_start(1) == EVTEST_OK;
 }
 
 bool bench_silent(uint32_t count) {
     for (uint32_t tick = 0; tick < count; tick++) {
-        if (bench_tick(0, now_us + BENCH_SECOND) != EVTEST_OK || bench_outputs() > 0u) return false;
+        if (declare_bench_tick(0, now_us + BENCH_SECOND) != EVTEST_OK || declare_bench_outputs() > 0u) return false;
     }
     return true;
 }
 
 bool bench_expected(uint8_t row_kind, uint16_t row, bench_wire *wire) {
     declare_ref ref = {.row_kind = row_kind, .reserved = 0, .row = row};
-    wire->bytes = declare_wire_write(bench_table(current_set), ref, wire->bytes_of, sizeof wire->bytes_of);
+    wire->bytes = declare_wire_write(declare_bench_table(current_set), ref, wire->bytes_of, sizeof wire->bytes_of);
     if (wire->bytes == 0u) return false;
     declare_wire_hash(wire->bytes_of, wire->bytes, wire->hash);
     return true;

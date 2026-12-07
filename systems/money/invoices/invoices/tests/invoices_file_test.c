@@ -9,10 +9,10 @@ static void expect_file_refused(ctest_t *test, const bench_file *file, uint8_t r
     invoices_answered_files answer;
     CHECK_EQ_U64(test, bench_send_file(file), EVTEST_OK);
     answer = bench_files_answer();
-    CHECK_EQ_U64(test, bench_outputs(), 2);
+    CHECK_EQ_U64(test, invoices_bench_outputs(), 2);
     CHECK_EQ_U64(test, bench_refusal(), reason);
-    CHECK_EQ_U64(test, bench_rejected().command, INVOICES_COMMAND_ADD_FILE);
-    CHECK_EQ_U64(test, bench_rejected().invoice, 0);
+    CHECK_EQ_U64(test, invoices_bench_rejected().command, INVOICES_COMMAND_ADD_FILE);
+    CHECK_EQ_U64(test, invoices_bench_rejected().invoice, 0);
     CHECK_EQ_U64(test, answer.outcome, INVOICES_OUTCOME_REFUSED);
     CHECK_EQ_U64(test, answer.refusal, reason);
     CHECK_EQ_U64(test, answer.invoice, 0);
@@ -29,11 +29,11 @@ static void expect_parts_refused(ctest_t *test, const invoices_submit_file *fixe
 static void t_a_new_file_gets_the_next_id_and_keeps_the_rest(ctest_t *test) {
     bench_file file = bench_file_of(1);
     invoices_file_added added;
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     CHECK_EQ_U64(test, bench_send_file(&file), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_kind(0), INVOICES_FILE_ADDED);
-    CHECK_EQ_U64(test, bench_kind(1), INVOICES_ANSWERED_FILES);
-    CHECK(test, bench_find(INVOICES_FILE_ADDED, 0, &found));
+    CHECK_EQ_U64(test, invoices_bench_kind(0), INVOICES_FILE_ADDED);
+    CHECK_EQ_U64(test, invoices_bench_kind(1), INVOICES_ANSWERED_FILES);
+    CHECK(test, invoices_bench_find(INVOICES_FILE_ADDED, 0, &found));
     memcpy(&added, found.bytes, sizeof added);
     CHECK_EQ_U64(test, added.invoice, 1);
     CHECK_EQ_U64(test, added.size, file.file.size);
@@ -43,20 +43,20 @@ static void t_a_new_file_gets_the_next_id_and_keeps_the_rest(ctest_t *test) {
     CHECK_EQ_U64(test, found.length, sizeof added + strlen(file.path) + strlen(file.drive_id));
     CHECK_EQ_U64(test, bench_files_answer().invoice, 1);
     CHECK_EQ_U64(test, bench_files_answer().result, INVOICES_RESULT_DONE);
-    CHECK(test, bench_caused_by_the_request());
+    CHECK(test, invoices_bench_caused_by_the_request());
     CHECK(test, bench_text_is(money_invoices_text_of(bench_invoices(), 1, INVOICES_FIELD_PATH), file.path));
     CHECK(test, bench_text_is(money_invoices_text_of(bench_invoices(), 1, INVOICES_FIELD_DRIVE_ID), file.drive_id));
-    CHECK_EQ_I64(test, bench_invoices()->records[0].seen_utc, bench_time_of(BENCH_DAY) / BENCH_MICROS);
-    CHECK_EQ_U64(test, bench_add_file(2), 2);
+    CHECK_EQ_I64(test, bench_invoices()->records[0].seen_utc, invoices_bench_time_of(BENCH_DAY) / BENCH_MICROS);
+    CHECK_EQ_U64(test, invoices_bench_add_file(2), 2);
     CHECK_EQ_U64(test, money_invoices_state_of(bench_invoices(), 2), INVOICES_NEW);
 }
 
 static void t_the_answer_carries_the_path_and_drive_id(ctest_t *test) {
     bench_file file = bench_file_of(1);
     invoices_answered_files answer;
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     CHECK_EQ_U64(test, bench_send_file(&file), EVTEST_OK);
-    CHECK(test, bench_find(INVOICES_ANSWERED_FILES, 0, &found));
+    CHECK(test, invoices_bench_find(INVOICES_ANSWERED_FILES, 0, &found));
     memcpy(&answer, found.bytes, sizeof answer);
     CHECK_EQ_U64(test, answer.path_len, strlen(file.path));
     CHECK_EQ_U64(test, answer.drive_id_len, strlen(file.drive_id));
@@ -69,11 +69,11 @@ static void t_the_answer_carries_the_path_and_drive_id(ctest_t *test) {
 
 static void t_a_known_checksum_adds_nothing(ctest_t *test) {
     bench_file file = bench_file_of(1);
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     file.path = "Invoices/elsewhere/copy.pdf";
     CHECK_EQ_U64(test, bench_send_file(&file), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_U64(test, invoices_bench_outputs(), 1);
     CHECK_EQ_U64(test, bench_files_answer().outcome, INVOICES_OUTCOME_DONE);
     CHECK_EQ_U64(test, bench_files_answer().result, INVOICES_RESULT_UNCHANGED);
     CHECK_EQ_U64(test, bench_files_answer().invoice, 1);
@@ -108,10 +108,10 @@ static void t_add_file_refuses_bad_numbers(ctest_t *test) {
 
 static void t_add_file_refuses_bad_texts(ctest_t *test) {
     bench_file file = bench_file_of(1);
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     file.path = "";
     expect_file_refused(test, &file, INVOICES_REJECT_BAD_FIELD);
-    file.path = bench_repeat("p", INVOICES_PATH_MAX + 1);
+    file.path = invoices_bench_repeat("p", INVOICES_PATH_MAX + 1);
     expect_file_refused(test, &file, INVOICES_REJECT_BAD_FIELD);
     file.path = "Invoices/tab\there.pdf";
     expect_file_refused(test, &file, INVOICES_REJECT_BAD_FIELD);
@@ -120,7 +120,7 @@ static void t_add_file_refuses_bad_texts(ctest_t *test) {
     file = bench_file_of(1);
     file.drive_id = "";
     expect_file_refused(test, &file, INVOICES_REJECT_BAD_FIELD);
-    file.drive_id = bench_repeat("d", INVOICES_DRIVE_ID_MAX + 1);
+    file.drive_id = invoices_bench_repeat("d", INVOICES_DRIVE_ID_MAX + 1);
     expect_file_refused(test, &file, INVOICES_REJECT_BAD_FIELD);
     file.drive_id = "Drive.File";
     expect_file_refused(test, &file, INVOICES_REJECT_BAD_FIELD);
@@ -142,18 +142,18 @@ static void t_a_tail_that_does_not_match_is_a_bad_field(ctest_t *test) {
 static void t_a_good_path_with_unknown_time_is_a_bad_field(ctest_t *test) {
     bench_file file = bench_file_of(1);
     CHECK(test, bench_open_direct());
-    bench_at(INT64_MIN);
+    invoices_bench_at(INT64_MIN);
     expect_file_refused(test, &file, INVOICES_REJECT_BAD_FIELD);
-    bench_at(0);
+    invoices_bench_at(0);
     expect_file_refused(test, &file, INVOICES_REJECT_BAD_FIELD);
-    bench_at(BENCH_MICROS);
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    invoices_bench_at(BENCH_MICROS);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
 }
 
 static void t_the_first_failure_wins_over_a_known_checksum(ctest_t *test) {
     bench_file file = bench_file_of(1);
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     file.file.size = 0;
     expect_file_refused(test, &file, INVOICES_REJECT_BAD_FIELD);
 }
@@ -163,24 +163,24 @@ static void t_a_call_outside_its_ranges_gets_no_answer(ctest_t *test) {
     CHECK(test, bench_open_direct());
     file.file.call.ticket.caller = 0;
     CHECK_EQ_U64(test, bench_send_file(&file), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, invoices_bench_outputs(), 0);
     file = bench_file_of(1);
     file.file.call.address.slot = CALL_SLOT_MAX + 1;
     CHECK_EQ_U64(test, bench_send_file(&file), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, invoices_bench_outputs(), 0);
     file = bench_file_of(1);
     file.file.call.ticket.reserved = 1;
     CHECK_EQ_U64(test, bench_send_file(&file), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, invoices_bench_outputs(), 0);
 }
 
 static void t_a_mark_makes_a_record_not_an_invoice(ctest_t *test) {
     invoices_marked marked;
     const money_invoices_record *record;
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     CHECK_EQ_U64(test, bench_send_mark(1, "a delivery note"), EVTEST_OK);
-    CHECK(test, bench_find(INVOICES_MARKED, 0, &found));
+    CHECK(test, invoices_bench_find(INVOICES_MARKED, 0, &found));
     memcpy(&marked, found.bytes, sizeof marked);
     CHECK_EQ_U64(test, marked.invoice, 1);
     CHECK_EQ_U64(test, marked.person, BENCH_PERSON);
@@ -197,7 +197,7 @@ static void t_a_mark_makes_a_record_not_an_invoice(ctest_t *test) {
 static void expect_mark_refused(ctest_t *test, uint32_t invoice, const char *note, uint8_t reason) {
     CHECK_EQ_U64(test, bench_send_mark(invoice, note), EVTEST_OK);
     CHECK_EQ_U64(test, bench_refusal(), reason);
-    CHECK_EQ_U64(test, bench_rejected().command, INVOICES_COMMAND_MARK);
+    CHECK_EQ_U64(test, invoices_bench_rejected().command, INVOICES_COMMAND_MARK);
     CHECK_EQ_U64(test, bench_list_answer().outcome, INVOICES_OUTCOME_REFUSED);
     CHECK_EQ_U64(test, bench_list_answer().refusal, reason);
     CHECK_EQ_U64(test, bench_count_of(INVOICES_MARKED), 0);
@@ -208,33 +208,33 @@ static void t_mark_refusals_in_check_order(ctest_t *test) {
     CHECK(test, bench_open_direct());
     CHECK_EQ_U64(test, bench_add_read(1), 1);
     expect_mark_refused(test, 1, "", INVOICES_REJECT_BAD_FIELD);
-    expect_mark_refused(test, 1, bench_repeat("n", INVOICES_NOTE_MAX + 1), INVOICES_REJECT_BAD_FIELD);
+    expect_mark_refused(test, 1, invoices_bench_repeat("n", INVOICES_NOTE_MAX + 1), INVOICES_REJECT_BAD_FIELD);
     expect_mark_refused(test, 1, "bad\x01note", INVOICES_REJECT_BAD_FIELD);
     expect_mark_refused(test, 99, "unknown", INVOICES_REJECT_UNKNOWN);
     CHECK_EQ_U64(test, bench_send_link(&link, "cash"), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count_of(INVOICES_PAYMENT_SET), 1);
     expect_mark_refused(test, 1, "linked", INVOICES_REJECT_LINKED);
-    CHECK_EQ_U64(test, bench_add_file(2), 2);
+    CHECK_EQ_U64(test, invoices_bench_add_file(2), 2);
     CHECK_EQ_U64(test, bench_send_mark(2, "a quote"), EVTEST_OK);
     expect_mark_refused(test, 2, "again", INVOICES_REJECT_ALREADY_MARKED);
 }
 
 static void t_a_mark_needs_a_person_and_a_time(ctest_t *test) {
-    invoices_mark_not_invoice mark = {.call = bench_call(0), .invoice = 1, .note_len = 4};
+    invoices_mark_not_invoice mark = {.call = invoices_bench_call(0), .invoice = 1, .note_len = 4};
     bench_parts parts = {.kind = INVOICES_MARK_NOT_INVOICE, .fixed = &mark, .fixed_bytes = sizeof mark, .texts = {"note"}};
     CHECK(test, bench_open_direct());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     CHECK_EQ_U64(test, bench_send_parts(&parts), EVTEST_OK);
     CHECK_EQ_U64(test, bench_refusal(), INVOICES_REJECT_BAD_FIELD);
-    mark.call = bench_call(BENCH_PERSON);
+    mark.call = invoices_bench_call(BENCH_PERSON);
     mark.reserved[1] = 1;
     CHECK_EQ_U64(test, bench_send_parts(&parts), EVTEST_OK);
     CHECK_EQ_U64(test, bench_refusal(), INVOICES_REJECT_BAD_FIELD);
     mark.reserved[1] = 0;
-    bench_at(INT64_MIN);
+    invoices_bench_at(INT64_MIN);
     CHECK_EQ_U64(test, bench_send_parts(&parts), EVTEST_OK);
     CHECK_EQ_U64(test, bench_refusal(), INVOICES_REJECT_BAD_FIELD);
-    bench_at(bench_time_of(BENCH_DAY));
+    invoices_bench_at(invoices_bench_time_of(BENCH_DAY));
     CHECK_EQ_U64(test, bench_send_parts(&parts), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count_of(INVOICES_MARKED), 1);
 }

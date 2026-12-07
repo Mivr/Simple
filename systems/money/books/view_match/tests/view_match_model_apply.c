@@ -38,7 +38,7 @@ static bool not_made(const pick_t *pick) {
 static void plan_items(const model_state *state, const pick_t *pick) {
     model_why why = {pick->plan.reason, pick->plan.undocumented, pick->plan.night, 0};
     for (uint32_t member = 0; member < pick->plan.count && member < RULES_PLAN_MAX; member++) {
-        if (member > 0u) model_put(", ");
+        if (member > 0u) match_model_put(", ");
         model_listed(state, &pick->plan.members[member], &why);
     }
 }
@@ -53,18 +53,18 @@ static void head_text(const model_state *state, const books_answered *answered, 
         if (made(pick)) made_count++;
         if (not_made(pick)) failed++;
     }
-    model_put(answered->count == 0u ? "No certain suggestions for " : "Applied certain suggestions for ");
-    model_month(answered->month_day);
+    match_model_put(answered->count == 0u ? "No certain suggestions for " : "Applied certain suggestions for ");
+    match_model_month(answered->month_day);
     model_of_label(state->book, answered->account);
     if (answered->count == 0u) {
-        model_put(".\n");
+        match_model_put(".\n");
         return;
     }
-    model_put(": ");
-    model_count(made_count, "match", "matches");
-    model_put(" made, ");
-    model_u64(failed);
-    model_put(" not made.\n");
+    match_model_put(": ");
+    match_model_count(made_count, "match", "matches");
+    match_model_put(" made, ");
+    match_model_u64(failed);
+    match_model_put(" not made.\n");
 }
 
 typedef struct day_facts {
@@ -118,28 +118,28 @@ static void failure_words(const model_state *state, const pick_t *pick) {
 static void rule_text(const model_state *state, const pick_t *pick) {
     rules_inputs inputs = inputs_of(state);
     core_str_t words = rules_words(&inputs, &pick->item, &pick->item.candidates[0]);
-    model_put("R");
-    model_u64(pick->item.candidates[0].rule);
-    model_put(" ");
+    match_model_put("R");
+    match_model_u64(pick->item.candidates[0].rule);
+    match_model_put(" ");
     model_put_bytes(words.ptr, words.len);
 }
 
 static void made_line(const model_state *state, const pick_t *pick) {
-    model_put("Match ");
-    model_u64(pick->outcome.match);
-    model_put(": ");
+    match_model_put("Match ");
+    match_model_u64(pick->outcome.match);
+    match_model_put(": ");
     model_match_items(state, pick->outcome.match);
-    model_put(" (");
+    match_model_put(" (");
     rule_text(state, pick);
-    model_put(")\n");
+    match_model_put(")\n");
 }
 
 static void not_made_line(const model_state *state, const pick_t *pick) {
-    model_put("Not made: ");
+    match_model_put("Not made: ");
     plan_items(state, pick);
-    model_put(": ");
+    match_model_put(": ");
     failure_words(state, pick);
-    model_put(".\n");
+    match_model_put(".\n");
 }
 
 static void pass_pick_text(const model_state *state, const pick_t *pick, int pass) {
@@ -167,31 +167,31 @@ static void still_open(const model_state *state, int32_t month) {
         recon_line facts = rules_line_facts(&inputs, line);
         (void)recon_open_line(state->matches, &facts, &open);
     }
-    model_put("Still unmatched in ");
-    model_month(month);
-    model_put(": ");
-    model_count(open.lines, "bank line", "bank lines");
-    model_put(", ");
+    match_model_put("Still unmatched in ");
+    match_model_month(month);
+    match_model_put(": ");
+    match_model_count(open.lines, "bank line", "bank lines");
+    match_model_put(", ");
     model_eur(open.lines_cents);
-    model_put("; ");
-    model_count(open.entries, "cash entry", "cash entries");
-    model_put(", ");
+    match_model_put("; ");
+    match_model_count(open.entries, "cash entry", "cash entries");
+    match_model_put(", ");
     model_eur(open.entries_cents);
-    model_put(".\n");
+    match_model_put(".\n");
 }
 
-void model_apply(const model_state *state, const model_call *call) {
+void match_model_apply(const model_state *state, const model_call *call) {
     const books_answered *answered = call->answered;
     head_text(state, answered, call);
     for (int pass = 0; pass < 4; pass++) one_pass(state, call, pass);
     still_open(state, answered->month_day);
     if (answered->item >= answered->count) return;
-    model_count((uint64_t)answered->count - answered->item, "more certain suggestion", "more certain suggestions");
-    model_put("; call again for the rest.\n");
+    match_model_count((uint64_t)answered->count - answered->item, "more certain suggestion", "more certain suggestions");
+    match_model_put("; call again for the rest.\n");
 }
 
 void model_apply_closed(const books_answered *answered) {
-    model_put("Refused: ");
-    model_month(answered->month_day);
-    model_put(" is closed; reopen it first. Nothing changed.\n");
+    match_model_put("Refused: ");
+    match_model_month(answered->month_day);
+    match_model_put(" is closed; reopen it first. Nothing changed.\n");
 }

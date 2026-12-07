@@ -36,7 +36,7 @@ static const char *render_cents(int64_t cents) {
 static uint32_t render_literal_of(size_t length) {
     rows builder = render_builder();
     rows_begin(&builder, 0);
-    rows_literal(&builder, kit_repeat('w', length));
+    rows_literal(&builder, rows_kit_repeat('w', length));
     return builder.used;
 }
 

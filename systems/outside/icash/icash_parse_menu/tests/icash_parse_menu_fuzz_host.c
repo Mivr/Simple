@@ -23,11 +23,11 @@ static uint32_t blob_reads;
 static const unsigned char *handled_payload;
 static uint32_t handled_length;
 
-void fuzz_abort_unless(bool holds) {
+void menu_fuzz_abort_unless(bool holds) {
     if (!holds) abort();
 }
 
-void fuzz_set_body(const unsigned char *hash, const unsigned char *body, uint32_t length) {
+void menu_fuzz_set_body(const unsigned char *hash, const unsigned char *body, uint32_t length) {
     memcpy(body_hash, hash, sizeof body_hash);
     body_bytes = body;
     body_length = length;
@@ -49,8 +49,8 @@ static uint32_t emitted_of(uint16_t kind) {
 static unsigned char *host_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     host_turn *turn = (host_turn *)out;
     uint16_t place = emitted(turn->row, kind);
-    fuzz_abort_unless(!turn->reserved && place != EV_NO_KIND && output_count < FUZZ_OUTPUTS);
-    fuzz_abort_unless(len <= FUZZ_RECORD_BYTES && emitted_of(kind) < turn->row->emits[place].most);
+    menu_fuzz_abort_unless(!turn->reserved && place != EV_NO_KIND && output_count < FUZZ_OUTPUTS);
+    menu_fuzz_abort_unless(len <= FUZZ_RECORD_BYTES && emitted_of(kind) < turn->row->emits[place].most);
     memset(&outputs[output_count], 0, sizeof outputs[output_count]);
     outputs[output_count].head.kind = kind;
     outputs[output_count].head.len = len;
@@ -63,9 +63,9 @@ static void host_commit(ev_out *out) {
     host_turn *turn = (host_turn *)out;
     const ev_entry *entry = turn->row->emits[turn->pending].entry;
     fuzz_output *made = &outputs[output_count];
-    fuzz_abort_unless(turn->reserved);
-    fuzz_abort_unless(evcat_layout(entry, made->payload, made->head.len) == EVCAT_VALID);
-    fuzz_abort_unless(evcat_values(entry, made->payload, made->head.len) == EVCAT_VALID);
+    menu_fuzz_abort_unless(turn->reserved);
+    menu_fuzz_abort_unless(evcat_layout(entry, made->payload, made->head.len) == EVCAT_VALID);
+    menu_fuzz_abort_unless(evcat_values(entry, made->payload, made->head.len) == EVCAT_VALID);
     turn->reserved = false;
     output_count++;
 }
@@ -87,7 +87,7 @@ static bool named(const unsigned char *hash) {
 static const unsigned char *host_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes) {
     (void)view;
     *bytes = 0;
-    fuzz_abort_unless(blob_reads < 1);
+    menu_fuzz_abort_unless(blob_reads < 1);
     if (!named(hash) || body_bytes == NULL || memcmp(hash, body_hash, sizeof body_hash) != 0) return NULL;
     blob_reads++;
     *bytes = body_length;
@@ -114,7 +114,7 @@ static void stamp(const fuzz_record *record) {
     }
 }
 
-bool fuzz_host_deliver(const icash_parse_menu_menu *menu, uint16_t kind, const fuzz_record *record, bool stored) {
+bool menu_fuzz_host_deliver(const icash_parse_menu_menu *menu, uint16_t kind, const fuzz_record *record, bool stored) {
     const ev_handler *row = handler_of(kind);
     ev_view_read reads[] = {{.state = menu, .bytes = sizeof *menu}};
     uint32_t fixed = record->length - record->tail_bytes;
@@ -124,21 +124,21 @@ bool fuzz_host_deliver(const icash_parse_menu_menu *menu, uint16_t kind, const f
     ev_head head = {.len = record->length, .kind = kind, .seq = record->seq, .time_us = record->time_us};
     output_count = 0;
     blob_reads = 0;
-    fuzz_abort_unless(row != NULL);
+    menu_fuzz_abort_unless(row != NULL);
     if (!accepted(row, record, stored)) return false;
     handled_payload = record->payload;
     handled_length = fixed;
     row->handle(&view, &head, record->payload, &turn.out);
-    fuzz_abort_unless(!turn.reserved);
+    menu_fuzz_abort_unless(!turn.reserved);
     stamp(record);
     return true;
 }
 
-uint32_t fuzz_outputs(void) {
+uint32_t menu_fuzz_outputs(void) {
     return output_count;
 }
 
-const fuzz_output *fuzz_output_at(uint32_t index) {
+const fuzz_output *menu_fuzz_output_at(uint32_t index) {
     return index < output_count ? &outputs[index] : NULL;
 }
 

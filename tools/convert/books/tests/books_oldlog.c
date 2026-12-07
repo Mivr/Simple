@@ -18,7 +18,7 @@ static void store(unsigned char *bytes, uint64_t value, uint32_t count) {
     for (uint32_t index = 0; index < count; index++) bytes[index] = (unsigned char)(value >> (8u * index));
 }
 
-void kit_log_reset(void) {
+void convert_books_kit_log_reset(void) {
     memset(log_image, 0, HEADER_BYTES);
     memcpy(log_image, "DLOG1", 5);
     store(log_image + 8, 1, 4);
@@ -29,12 +29,12 @@ void kit_log_reset(void) {
     log_next_seq = 1;
 }
 
-const unsigned char *kit_log_bytes(uint64_t *size) {
+const unsigned char *convert_books_kit_log_bytes(uint64_t *size) {
     *size = log_size;
     return log_image;
 }
 
-void kit_log_raw(const kit_old *old) {
+void convert_books_kit_log_raw(const kit_old *old) {
     unsigned char *record = log_image + log_size;
     if (log_size + RECORD_BYTES > sizeof log_image || old->bytes > CONVERT_OLD_PAYLOAD_BYTES) return;
     memset(record, 0, RECORD_BYTES);
@@ -50,12 +50,12 @@ void kit_log_raw(const kit_old *old) {
     log_next_seq++;
 }
 
-void kit_log(uint16_t type, uint32_t corr, const void *payload, uint32_t bytes) {
+void convert_books_kit_log(uint16_t type, uint32_t corr, const void *payload, uint32_t bytes) {
     kit_old old = {type, KIT_VERSION, corr, payload, bytes};
-    kit_log_raw(&old);
+    convert_books_kit_log_raw(&old);
 }
 
-uint32_t kit_log_called(uint32_t person, int64_t now) {
+uint32_t convert_books_kit_log_called(uint32_t person, int64_t now) {
     unsigned char payload[16];
     uint32_t corr = (uint32_t)log_next_seq;
     memset(payload, 0, sizeof payload);
@@ -63,11 +63,11 @@ uint32_t kit_log_called(uint32_t person, int64_t now) {
     store(payload + 4, 2, 2);
     store(payload + 6, 1, 2);
     store(payload + 8, (uint64_t)now, 8);
-    kit_log(CONVERT_OLD_CALLED, corr, payload, sizeof payload);
+    convert_books_kit_log(CONVERT_OLD_CALLED, corr, payload, sizeof payload);
     return corr;
 }
 
-uint32_t kit_log_text(const kit_text *text) {
+uint32_t convert_books_kit_log_text(const kit_text *text) {
     core_str_t whole = {text->text, strlen(text->text)};
     uint32_t count = (uint32_t)textparts_count(whole);
     uint32_t logged = 0;
@@ -76,7 +76,7 @@ uint32_t kit_log_text(const kit_text *text) {
         if (!textparts_make(whole, index, &part)) return logged;
         store(part.owner, text->owner, 4);
         part.field = text->field;
-        kit_log(text->type, text->corr, &part, sizeof part);
+        convert_books_kit_log(text->type, text->corr, &part, sizeof part);
         logged++;
     }
     return logged;

@@ -41,7 +41,7 @@ static uint32_t empty_slot(const payreq_raises *raises) {
     return NO_SLOT;
 }
 
-void model_fold_raise(payreq_raises *raises, uint16_t kind, const uint8_t *subject, uint64_t seq) {
+void payreq_model_fold_raise(payreq_raises *raises, uint16_t kind, const uint8_t *subject, uint64_t seq) {
     uint32_t number = 0;
     uint32_t slot;
     if (!known(raises, kind, subject, &number)) return;
@@ -59,7 +59,7 @@ static void release(payreq_raises *raises, uint16_t kind, uint32_t number) {
     if (slot != NO_SLOT) memset(&raises->pending[slot], 0, sizeof raises->pending[slot]);
 }
 
-void model_fold_opened(payreq_raises *raises, uint16_t kind, const uint8_t *subject) {
+void payreq_model_fold_opened(payreq_raises *raises, uint16_t kind, const uint8_t *subject) {
     uint32_t number = 0;
     uint32_t bit;
     if (!known(raises, kind, subject, &number)) return;
@@ -69,7 +69,7 @@ void model_fold_opened(payreq_raises *raises, uint16_t kind, const uint8_t *subj
     release(raises, kind, number);
 }
 
-void model_fold_release(payreq_raises *raises, uint16_t kind, const uint8_t *subject) {
+void payreq_model_fold_release(payreq_raises *raises, uint16_t kind, const uint8_t *subject) {
     uint32_t number = 0;
     if (known(raises, kind, subject, &number)) release(raises, kind, number);
 }

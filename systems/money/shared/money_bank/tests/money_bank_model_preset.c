@@ -80,7 +80,7 @@ static void preset_counts(model *wanted, uint32_t raw) {
     wanted->kept_next = UINT32_MAX;
 }
 
-void model_preset(model *wanted, uint8_t selector, uint32_t raw) {
+void money_bank_model_preset(model *wanted, uint8_t selector, uint32_t raw) {
     uint8_t choice = selector % 8u;
     if (choice == 1 || choice == 6) preset_nights(wanted, raw);
     if (choice == 2 || choice == 7) preset_ring(wanted, raw);

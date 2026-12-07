@@ -38,10 +38,10 @@ static void texts_of_window(uint32_t window, unsigned char *name, unsigned char 
 }
 
 static void t_user_texts_are_written_as_peopletool_wrote_them(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_LIST, PEOPLE_OUTCOME_READ, 0);
     unsigned char name[WINDOW + 1];
     unsigned char email[WINDOW + 1];
-    CHECK(test, view_bench_open());
+    CHECK(test, people_view_bench_open());
     expect_literal("People: 4 (4 active, 0 removed).\n");
     for (uint32_t window = 0; window < 4; window++) {
         char line[16];
@@ -56,12 +56,12 @@ static void t_user_texts_are_written_as_peopletool_wrote_them(ctest_t *test) {
     }
     answered.include_removed = 1;
     CHECK_EQ_I64(test, view_bench_publish(), EVTEST_OK);
-    CHECK_EQ_I64(test, view_bench_deliver(&answered, "", false), EVTEST_OK);
+    CHECK_EQ_I64(test, people_view_bench_deliver(&answered, "", false), EVTEST_OK);
     CHECK(test, rendered_is_expected(false));
 }
 
 static void t_a_taken_email_is_written_byte_for_byte(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_ADD, PEOPLE_OUTCOME_REFUSED, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_ADD, PEOPLE_OUTCOME_REFUSED, 0);
     unsigned char email[256];
     for (uint32_t value = 0; value < 256u; value++) email[value] = (unsigned char)value;
     answered.reason = PEOPLE_REJECT_EMAIL_TAKEN;
@@ -75,7 +75,7 @@ static void t_a_taken_email_is_written_byte_for_byte(ctest_t *test) {
 }
 
 static void t_an_argument_error_is_written_byte_for_byte(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_ADD, PEOPLE_OUTCOME_BAD_ARGUMENTS, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_ADD, PEOPLE_OUTCOME_BAD_ARGUMENTS, 0);
     unsigned char text[256];
     for (uint32_t value = 0; value < 256u; value++) text[value] = (unsigned char)value;
     CHECK(test, view_bench_seed_pair());
@@ -85,7 +85,7 @@ static void t_an_argument_error_is_written_byte_for_byte(ctest_t *test) {
 }
 
 static void t_the_longest_argument_error_is_written_whole(ctest_t *test) {
-    people_answered answered = view_bench_answered(PEOPLE_TOOL_UPDATE, PEOPLE_OUTCOME_BAD_ARGUMENTS, 0);
+    people_answered answered = people_view_bench_answered(PEOPLE_TOOL_UPDATE, PEOPLE_OUTCOME_BAD_ARGUMENTS, 0);
     static unsigned char text[PEOPLE_ANSWERED_TEXT_MAX];
     memset(text, 'x', sizeof text);
     CHECK(test, view_bench_seed_pair());

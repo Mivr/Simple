@@ -28,8 +28,8 @@ static bool match(void) {
 }
 
 static void both_final(void) {
-    (void)direct_mark(bench_start(NIGHT + 1));
-    (void)direct_sales_mark(bench_start(NIGHT + 1));
+    (void)cardpay_direct_mark(cardpay_bench_start(NIGHT + 1));
+    (void)direct_sales_mark(cardpay_bench_start(NIGHT + 1));
 }
 
 static void t_exact_pairs_pair_one_to_one_in_round_one(ctest_t *test) {

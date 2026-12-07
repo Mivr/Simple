@@ -37,7 +37,7 @@ extern const model_piece model_values[];
 extern const size_t model_value_count;
 extern const char model_internal_failure[];
 
-void model_json(const model_call *call, char *json, size_t capacity);
+void sync_ask_model_json(const model_call *call, char *json, size_t capacity);
 void model_answer_of(const model_call *call, model_answer *answer);
 
 #endif

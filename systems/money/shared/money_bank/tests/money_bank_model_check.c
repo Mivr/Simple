@@ -47,7 +47,7 @@ static void check_reason(const model_request *wanted, const money_bank_bank *sta
 }
 
 static void check_requests(const model *wanted, const money_bank_bank *state) {
-    uint32_t used = model_used(wanted->n_requests, MODEL_REQUESTS);
+    uint32_t used = money_bank_model_used(wanted->n_requests, MODEL_REQUESTS);
     require(money_bank_request_count(state) == used);
     for (uint32_t index = 0; index < used; index++) {
         const money_bank_request *actual = money_bank_request_of(state, index + 1u);
@@ -58,7 +58,7 @@ static void check_requests(const model *wanted, const money_bank_bank *state) {
 }
 
 static void check_nights(const model *wanted, const money_bank_bank *state) {
-    uint32_t used = model_used(wanted->n_nights, MODEL_NIGHTS);
+    uint32_t used = money_bank_model_used(wanted->n_nights, MODEL_NIGHTS);
     for (uint32_t index = 0; index < used; index++) {
         require(money_bank_night_of(state, wanted->night[index].night) != NULL);
         check_night(&wanted->night[index], &state->night[index]);

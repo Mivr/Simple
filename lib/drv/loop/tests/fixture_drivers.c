@@ -75,14 +75,14 @@ static uint8_t holding_mask(void) {
 
 static bool inbox_is_full(uint16_t system) {
     if (system >= FIXTURE_SYSTEMS) return true;
-    return evinbox_count(&fx_host.inboxes[system]) >= fixture_application.systems[system]->inbox_inputs;
+    return evinbox_count(&loop_fx_host.inboxes[system]) >= loop_fixture_application.systems[system]->inbox_inputs;
 }
 
 static void check_first_offer(void) {
     const fake_driver *first = &fake_drivers[0];
     evhost_space space;
     if (!first->offer_first || !first->inlet.holding || (first->spin && first->spin_left > 0)) return;
-    if (!evhost_space_read(&fx_host, &space) || space.free_bytes < space.push_mark) return;
+    if (!evhost_space_read(&loop_fx_host, &space) || space.free_bytes < space.push_mark) return;
     if (!inbox_is_full(first->inlet.held_system)) first_unoffered++;
 }
 

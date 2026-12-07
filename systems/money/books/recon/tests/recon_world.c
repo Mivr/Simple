@@ -32,7 +32,7 @@ const recon_reads *world_reads(void) {
     return &reads;
 }
 
-money_invoices_slice *world_invoices(void) {
+money_invoices_slice *recon_world_invoices(void) {
     return &invoices;
 }
 
@@ -40,7 +40,7 @@ recon_closed *world_closed(void) {
     return &closed;
 }
 
-int32_t world_day(const char *text) {
+int32_t recon_world_day(const char *text) {
     int32_t day = 0;
     if (!eutime_day_from_text(core_str_from_cstr(text), &day)) return 0;
     return day;
@@ -62,7 +62,7 @@ uint32_t world_line(uint8_t account, const char *day, int64_t amount) {
     if (line_count >= WORLD_LINES || account == 0 || account > WORLD_WALLET) return 0;
     line = &lines[line_count++];
     line->amount_cents = amount;
-    line->booked_day = world_day(day);
+    line->booked_day = recon_world_day(day);
     line->currency = account_currency[account];
     return line_count;
 }
@@ -96,7 +96,7 @@ static uint32_t add_entry(const char *night, uint8_t direction, uint8_t kind, in
     if (ledger.n_entries >= LEDGER_SHARED_ENTRIES_CAP) return 0;
     entry = &ledger.entries[ledger.n_entries];
     memset(entry, 0, sizeof *entry);
-    entry->night = world_day(night);
+    entry->night = recon_world_day(night);
     entry->amount_cents = amount;
     entry->recorded_by = WORLD_PERSON;
     entry->direction = direction;
@@ -133,7 +133,7 @@ uint32_t world_invoice(uint8_t kind, int32_t gross, uint16_t currency) {
     return invoices.n_records;
 }
 
-uint32_t world_request(int32_t amount, uint8_t status) {
+uint32_t recon_world_request(int32_t amount, uint8_t status) {
     money_bank_request *record;
     if (bank.n_requests >= MONEY_BANK_REQUESTS_CAP) return 0;
     record = &bank.request[bank.n_requests];
@@ -152,12 +152,12 @@ void world_link(uint32_t invoice, uint32_t request) {
     invoices.records[invoice - 1u].paid_ref = request;
 }
 
-bool world_close_month(const char *month_first) {
-    return recon_closed_add(&closed, world_day(month_first));
+bool recon_world_close_month(const char *month_first) {
+    return recon_closed_add(&closed, recon_world_day(month_first));
 }
 
 bool world_reopen_month(const char *month_first) {
-    int32_t month = world_day(month_first);
+    int32_t month = recon_world_day(month_first);
     for (uint32_t position = 0; position < closed.count; position++) {
         if (closed.month_day[position] != month) continue;
         closed.month_day[position] = closed.month_day[closed.count - 1u];

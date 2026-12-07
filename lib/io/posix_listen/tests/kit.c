@@ -3,12 +3,12 @@
 
 #include "lib/io/posix_listen/tests/kit.h"
 
-kit_t *kit_state(void) {
+kit_t *posix_listen_kit_state(void) {
     static kit_t kit; /* function scope: no file-scope object */
     return &kit;
 }
 
-int *kit_token_ptr(void) {
+int *posix_listen_kit_token_ptr(void) {
     static int token;
     return &token;
 }
@@ -127,16 +127,16 @@ static int64_t f_waitfd(void *ctx, int fd, bool want_write, uint32_t timeout_ms)
     return next(&K.waitfd);
 }
 
-const plis_sys_t k_sys = {f_socket, f_reuse, f_bind, f_listen, f_gsn, f_accept, f_recv, f_send, f_close, f_wait,
+const plis_sys_t posix_listen_k_sys = {f_socket, f_reuse, f_bind, f_listen, f_gsn, f_accept, f_recv, f_send, f_close, f_wait,
                           f_waitfd};
 
-void kit_set(kscript_t *s, const int64_t *v, size_t n) {
+void posix_listen_kit_set(kscript_t *s, const int64_t *v, size_t n) {
     memcpy(s->v, v, n * sizeof *v);
     s->n = n;
     s->calls = 0;
 }
 
-void kit_reset(void) {
+void posix_listen_kit_reset(void) {
     memset(&K, 0, sizeof K);
     static const int64_t lfd[] = {K_LFD};
     static const int64_t zero[] = {0};
@@ -144,20 +144,20 @@ void kit_reset(void) {
     static const int64_t port[] = {K_PORT};
     static const int64_t acc[] = {20, 21, 22, 23, 24, 25, 26, 27};
     static const int64_t big[] = {INT64_MAX};
-    kit_set(&K.sock, lfd, 1);
-    kit_set(&K.reuse, zero, 1);
-    kit_set(&K.bind, zero, 1);
-    kit_set(&K.listen, zero, 1);
-    kit_set(&K.gsn, port, 1);
-    kit_set(&K.accept, acc, sizeof acc / sizeof acc[0]);
-    kit_set(&K.recv, big, 1);
-    kit_set(&K.send, big, 1);
-    kit_set(&K.close, zero, 1);
-    kit_set(&K.wait, one, 1);
-    kit_set(&K.waitfd, one, 1);
+    posix_listen_kit_set(&K.sock, lfd, 1);
+    posix_listen_kit_set(&K.reuse, zero, 1);
+    posix_listen_kit_set(&K.bind, zero, 1);
+    posix_listen_kit_set(&K.listen, zero, 1);
+    posix_listen_kit_set(&K.gsn, port, 1);
+    posix_listen_kit_set(&K.accept, acc, sizeof acc / sizeof acc[0]);
+    posix_listen_kit_set(&K.recv, big, 1);
+    posix_listen_kit_set(&K.send, big, 1);
+    posix_listen_kit_set(&K.close, zero, 1);
+    posix_listen_kit_set(&K.wait, one, 1);
+    posix_listen_kit_set(&K.waitfd, one, 1);
 }
 
-size_t kit_count(int kind) {
+size_t posix_listen_kit_count(int kind) {
     size_t c = 0;
     for (size_t i = 0; i < K.nev; i++) {
         c += K.ev[i].kind == kind;
@@ -165,7 +165,7 @@ size_t kit_count(int kind) {
     return c;
 }
 
-size_t kit_nth(int kind, size_t i) {
+size_t posix_listen_kit_nth(int kind, size_t i) {
     for (size_t j = 0; j < K.nev; j++) {
         if (K.ev[j].kind == kind && i-- == 0) {
             return j;
@@ -174,7 +174,7 @@ size_t kit_nth(int kind, size_t i) {
     return K_EV_MAX;
 }
 
-int kit_matches(const int *kinds, size_t n) {
+int posix_listen_kit_matches(const int *kinds, size_t n) {
     if (n != K.nev) {
         return 0;
     }

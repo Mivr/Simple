@@ -7,30 +7,30 @@
 static void seconds_pass(uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
         kit_advance(1000);
-        (void)kit_turn();
+        (void)clock_kit_turn();
     }
 }
 
 static uint32_t idle_ms(void) {
-    drv port = drvclock_driver(&kit_clock);
+    drv port = drvclock_driver(&clock_kit_clock);
     return port.idle_ms(port.self);
 }
 
 static void t_no_tick_while_the_clock_has_not_passed_the_last(ctest_t *test) {
-    kit_reset();
-    CHECK(test, kit_open());
+    clock_kit_reset();
+    CHECK(test, clock_kit_open());
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 3, 0)));
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
     seconds_pass(3);
-    CHECK_EQ_U64(test, drvclock_last(&kit_clock, BEAT), 3);
+    CHECK_EQ_U64(test, drvclock_last(&clock_kit_clock, BEAT), 3);
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 1, 1)));
-    CHECK_EQ_U64(test, drvclock_due(&kit_clock, BEAT), 2);
+    CHECK_EQ_U64(test, drvclock_due(&clock_kit_clock, BEAT), 2);
     kit_advance(999);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
     CHECK_EQ_U64(test, kit_ticks_of(BEAT), 1);
     CHECK_EQ_U64(test, idle_ms(), 1);
     kit_advance(1);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
     CHECK_EQ_U64(test, kit_ticks_of(BEAT), 2);
     CHECK_EQ_U64(test, kit_tick_at(BEAT, 1)->missed, 0);
     CHECK_EQ_U64(test, kit_tick_at(BEAT, 1)->at_s, 4);
@@ -38,17 +38,17 @@ static void t_no_tick_while_the_clock_has_not_passed_the_last(ctest_t *test) {
 }
 
 static void t_a_clock_read_backwards_ticks_nothing(ctest_t *test) {
-    kit_reset();
-    CHECK(test, kit_open());
+    clock_kit_reset();
+    CHECK(test, clock_kit_open());
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 5, 0)));
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
     seconds_pass(5);
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 1, 0)));
     kit_rewind(4000);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
     CHECK(test, kit_take(kit_wake(BAND, DRUM_WAKE, 1, 0)));
-    CHECK_EQ_U64(test, drvclock_due(&kit_clock, DRUM), 6);
-    CHECK_EQ_U64(test, kit_clock.reading_ms, KIT_MONO_START + 5000);
+    CHECK_EQ_U64(test, drvclock_due(&clock_kit_clock, DRUM), 6);
+    CHECK_EQ_U64(test, clock_kit_clock.reading_ms, KIT_MONO_START + 5000);
     seconds_pass(4);
     CHECK_EQ_U64(test, kit_ticks_of(BEAT), 1);
     CHECK_EQ_U64(test, kit_ticks_of(DRUM), 0);
@@ -60,9 +60,9 @@ static void t_a_clock_read_backwards_ticks_nothing(ctest_t *test) {
 }
 
 static void t_bindings_due_in_one_second_give_one_tick_each(ctest_t *test) {
-    kit_reset();
-    CHECK(test, kit_open());
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    clock_kit_reset();
+    CHECK(test, clock_kit_open());
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
     for (uint32_t after = 1; after <= 3; after++) {
         CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 3, 0)));
         CHECK(test, kit_take(kit_wake(BAND, DRUM_WAKE, 2 + after, 0)));
@@ -79,10 +79,10 @@ static void t_bindings_due_in_one_second_give_one_tick_each(ctest_t *test) {
 }
 
 static void t_idle_ms_waits_for_the_least_due_second(ctest_t *test) {
-    kit_reset();
-    CHECK(test, kit_open());
+    clock_kit_reset();
+    CHECK(test, clock_kit_open());
     CHECK_EQ_U64(test, idle_ms(), 0);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
     CHECK_EQ_U64(test, idle_ms(), UINT32_MAX);
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 9, 0)));
     CHECK(test, kit_take(kit_wake(SOLO, HORN_WAKE, 3, 0)));
@@ -90,18 +90,18 @@ static void t_idle_ms_waits_for_the_least_due_second(ctest_t *test) {
     CHECK_EQ_U64(test, idle_ms(), 1750);
     kit_advance(2000);
     CHECK_EQ_U64(test, idle_ms(), 0);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
     CHECK_EQ_U64(test, idle_ms(), 5750);
     kit_rewind(2000);
     CHECK_EQ_U64(test, idle_ms(), 5750);
 }
 
 static void t_idle_ms_in_dense_mode_is_the_next_whole_second(ctest_t *test) {
-    kit_reset();
+    clock_kit_reset();
     kit_mode(DRVCLOCK_DENSE);
-    CHECK(test, kit_open());
+    CHECK(test, clock_kit_open());
     CHECK_EQ_U64(test, idle_ms(), 0);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
     CHECK_EQ_U64(test, idle_ms(), 1000);
     kit_advance(400);
     CHECK_EQ_U64(test, idle_ms(), 600);
@@ -111,29 +111,29 @@ static void t_idle_ms_in_dense_mode_is_the_next_whole_second(ctest_t *test) {
 }
 
 static void t_a_held_tick_asks_for_a_turn_each_second(ctest_t *test) {
-    kit_reset();
-    CHECK(test, kit_open());
+    clock_kit_reset();
+    CHECK(test, clock_kit_open());
     CHECK(test, kit_take(kit_wake(SOLO, HORN_WAKE, 1, 0)));
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
     kit_advance(1300);
     CHECK_EQ_I64(test, kit_push(SOLO, ACT_QUIET, 0), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_OK);
-    CHECK(test, drvclock_holding(&kit_clock, HORN));
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
+    CHECK(test, drvclock_holding(&clock_kit_clock, HORN));
     CHECK_EQ_U64(test, idle_ms(), 700);
 }
 
 static void t_a_tick_push_that_is_a_defect_closes_the_host(ctest_t *test) {
-    kit_reset();
+    clock_kit_reset();
     kit_mode(DRVCLOCK_DENSE);
-    kit_set.bindings[2] = (drvclock_binding){.system = CALM, .tick_kind = DESK_ASK + 5, .wake_kind = 0};
-    CHECK(test, kit_open());
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_HOST);
-    CHECK(test, kit_clock.stopped);
-    CHECK_EQ_I64(test, kit_clock.inlet.last_rc, EVHOST_NOT_INPUT);
-    CHECK(test, !evhost_is_open(&kit_host));
+    clock_kit_set.bindings[2] = (drvclock_binding){.system = CALM, .tick_kind = DESK_ASK + 5, .wake_kind = 0};
+    CHECK(test, clock_kit_open());
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_HOST);
+    CHECK(test, clock_kit_clock.stopped);
+    CHECK_EQ_I64(test, clock_kit_clock.inlet.last_rc, EVHOST_NOT_INPUT);
+    CHECK(test, !evhost_is_open(&clock_kit_host));
     CHECK_EQ_U64(test, idle_ms(), UINT32_MAX);
     CHECK_EQ_U64(test, kit_tallies[BEAT].ticks, 0);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_HOST);
+    CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_HOST);
 }
 
 CTEST_SUITE("drvclock_turn",

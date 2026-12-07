@@ -34,7 +34,7 @@ static void take_beneficiary(wallet_payee *payee, const bank_wallet_beneficiary 
 static void fold_beneficiary(wallet_book *book, const bank_wallet_beneficiary *beneficiary) {
     uint32_t place = 0;
     uint32_t used = model_used(book->n_payees, WALLET_PAYEES_CAP);
-    if (model_zero(beneficiary->account, BANK_ID_BYTES) || model_beneficiary_problem(beneficiary, 3) != 0) {
+    if (wallet_model_zero(beneficiary->account, BANK_ID_BYTES) || model_beneficiary_problem(beneficiary, 3) != 0) {
         count_rejected(book);
         return;
     }
@@ -85,26 +85,39 @@ static void fold_txn(wallet_book *book, const bank_wallet_txn *txn) {
     if (txn->created_utc > book->newest_txn_utc) book->newest_txn_utc = txn->created_utc;
 }
 
-void model_fold(wallet_book *book, uint16_t kind, const unsigned char *payload) {
-    union {
-        bank_wallet_balance balance;
-        bank_wallet_beneficiary beneficiary;
-        bank_wallet_name name;
-        bank_wallet_txn txn;
-    } record;
-    memset(&record, 0, sizeof record);
+static void fold_balance_bytes(wallet_book *book, const unsigned char *payload) {
+    bank_wallet_balance balance;
+    memcpy(&balance, payload, sizeof balance);
+    fold_balance(book, &balance);
+}
+
+static void fold_beneficiary_bytes(wallet_book *book, const unsigned char *payload) {
+    bank_wallet_beneficiary beneficiary;
+    memcpy(&beneficiary, payload, sizeof beneficiary);
+    fold_beneficiary(book, &beneficiary);
+}
+
+static void fold_name_bytes(wallet_book *book, const unsigned char *payload) {
+    bank_wallet_name name;
+    memcpy(&name, payload, sizeof name);
+    fold_name(book, &name);
+}
+
+static void fold_txn_bytes(wallet_book *book, const unsigned char *payload) {
+    bank_wallet_txn txn;
+    memcpy(&txn, payload, sizeof txn);
+    fold_txn(book, &txn);
+}
+
+void wallet_model_fold(wallet_book *book, uint16_t kind, const unsigned char *payload) {
     if (kind == BANK_WALLET_BALANCE_SET) {
-        memcpy(&record.balance, payload, sizeof record.balance);
-        fold_balance(book, &record.balance);
+        fold_balance_bytes(book, payload);
     } else if (kind == BANK_WALLET_BENEFICIARY_SET) {
-        memcpy(&record.beneficiary, payload, sizeof record.beneficiary);
-        fold_beneficiary(book, &record.beneficiary);
+        fold_beneficiary_bytes(book, payload);
     } else if (kind == BANK_WALLET_BENEFICIARY_NAMED) {
-        memcpy(&record.name, payload, sizeof record.name);
-        fold_name(book, &record.name);
+        fold_name_bytes(book, payload);
     } else if (kind == BANK_WALLET_TXN_SET) {
-        memcpy(&record.txn, payload, sizeof record.txn);
-        fold_txn(book, &record.txn);
+        fold_txn_bytes(book, payload);
     } else if (kind == BANK_WALLET_REJECTED) {
         count_rejected(book);
     }

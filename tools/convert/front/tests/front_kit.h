@@ -36,20 +36,20 @@ typedef struct kit_choice {
     uint16_t system;
 } kit_choice;
 
-extern front_convert kit_front;
-extern kit_record kit_records[KIT_RECORDS];
+extern front_convert convert_front_kit_front;
+extern kit_record convert_front_kit_records[KIT_RECORDS];
 
-void kit_use(const kit_choice *choice);
-bool kit_reset(void);
-const unsigned char *kit_log_bytes(uint64_t *size);
-void kit_log_raw(const kit_old *old);
-void kit_log(uint16_t type, uint32_t corr, const void *payload, uint32_t bytes);
-uint32_t kit_log_called(uint32_t person, int64_t now);
-convert_rc kit_convert(convert_report *report);
-int kit_read(void);
-int kit_find(rawfile_type type, uint16_t system, uint16_t kind, int from);
-int kit_count(rawfile_type type, uint16_t system, uint16_t kind);
-const void *kit_state(uint16_t system, const char *selector);
-void kit_identity(uint8_t *identity, uint8_t seed);
+void convert_front_kit_use(const kit_choice *choice);
+bool convert_front_kit_reset(void);
+const unsigned char *convert_front_kit_log_bytes(uint64_t *size);
+void convert_front_kit_log_raw(const kit_old *old);
+void convert_front_kit_log(uint16_t type, uint32_t corr, const void *payload, uint32_t bytes);
+uint32_t convert_front_kit_log_called(uint32_t person, int64_t now);
+convert_rc convert_front_kit_convert(convert_report *report);
+int convert_front_kit_read(void);
+int convert_front_kit_find(rawfile_type type, uint16_t system, uint16_t kind, int from);
+int convert_front_kit_count(rawfile_type type, uint16_t system, uint16_t kind);
+const void *convert_front_kit_state(uint16_t system, const char *selector);
+void convert_front_kit_identity(uint8_t *identity, uint8_t seed);
 
 #endif

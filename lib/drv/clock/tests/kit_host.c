@@ -27,11 +27,11 @@ typedef struct kit_room {
     _Alignas(8) unsigned char scratch[KIT_SCRATCH_BYTES];
 } kit_room;
 
-kit_settings kit_set;
-drvclock kit_clock;
+kit_settings clock_kit_set;
+drvclock clock_kit_clock;
 drvloop kit_loop;
-evhost kit_host;
-simfs_t kit_fs;
+evhost clock_kit_host;
+simfs_t clock_kit_fs;
 evhost_rc kit_opened;
 
 static _Alignas(16) unsigned char fs_storage[KIT_STORAGE_BYTES];
@@ -88,24 +88,24 @@ static void default_settings(void) {
         {.system = BAND, .tick_kind = DRUM_TICK, .wake_kind = DRUM_WAKE},
         {.system = SOLO, .tick_kind = HORN_TICK, .wake_kind = HORN_WAKE},
     };
-    memset(&kit_set, 0, sizeof kit_set);
-    memcpy(kit_set.bindings, bindings, sizeof bindings);
-    kit_set.binding_count = KIT_BINDINGS;
-    kit_set.mode = DRVCLOCK_ASKED;
-    kit_set.check_states = true;
+    memset(&clock_kit_set, 0, sizeof clock_kit_set);
+    memcpy(clock_kit_set.bindings, bindings, sizeof bindings);
+    clock_kit_set.binding_count = KIT_BINDINGS;
+    clock_kit_set.mode = DRVCLOCK_ASKED;
+    clock_kit_set.check_states = true;
 }
 
-void kit_reset(void) {
-    (void)simfs_init(&kit_fs, fs_storage, sizeof fs_storage, KIT_FILES, KIT_DATA_BYTES);
+void clock_kit_reset(void) {
+    (void)simfs_init(&clock_kit_fs, fs_storage, sizeof fs_storage, KIT_FILES, KIT_DATA_BYTES);
     simclock_init(&wall, KIT_MONO_START);
     simclock_wall_set(&wall, KIT_WALL_SECONDS, 0);
     mono_now = KIT_MONO_START;
     simrng_seed(&rng, KIT_SEED);
     guard.poisoned = false;
     lock_taken = false;
-    memset(&kit_host, 0, sizeof kit_host);
+    memset(&clock_kit_host, 0, sizeof clock_kit_host);
     memset(&kit_loop, 0, sizeof kit_loop);
-    memset(&kit_clock, 0, sizeof kit_clock);
+    memset(&clock_kit_clock, 0, sizeof clock_kit_clock);
     kit_opened = EVHOST_NOT_OPEN;
     kit_reset_states();
     kit_reset_log();
@@ -113,14 +113,14 @@ void kit_reset(void) {
 }
 
 void kit_mode(uint8_t mode) {
-    kit_set.mode = mode;
+    clock_kit_set.mode = mode;
 }
 
 static evhost_config host_config(void) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = &kit_application;
-    config.files = simfs_port(&kit_fs);
+    config.application = &clock_kit_application;
+    config.files = simfs_port(&clock_kit_fs);
     config.file_name = file_name();
     config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
     config.lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
@@ -138,16 +138,16 @@ static evhost_config host_config(void) {
     config.group_steps = KIT_GROUP_STEPS;
     config.refusal_limit = KIT_REFUSAL_LIMIT;
     config.reserve_bytes = (uint64_t)KIT_SYSTEMS * KIT_INBOX_INPUTS * KIT_STEP_BYTES;
-    config.check_states = kit_set.check_states;
+    config.check_states = clock_kit_set.check_states;
     return config;
 }
 
 static uint16_t loop_bindings(void) {
     uint16_t count = 0;
-    for (uint16_t index = 0; index < kit_set.binding_count; index++) {
-        if (kit_set.bindings[index].wake_kind == 0) continue;
-        loop_rows[count++] = (drv_binding){.system = kit_set.bindings[index].system,
-                                           .kind = kit_set.bindings[index].wake_kind, .driver = 0};
+    for (uint16_t index = 0; index < clock_kit_set.binding_count; index++) {
+        if (clock_kit_set.bindings[index].wake_kind == 0) continue;
+        loop_rows[count++] = (drv_binding){.system = clock_kit_set.bindings[index].system,
+                                           .kind = clock_kit_set.bindings[index].wake_kind, .driver = 0};
     }
     for (uint16_t system = 0; system < KIT_SYSTEMS; system++) {
         loop_rows[count++] = (drv_binding){.system = system, .kind = EV_KIND_STEP_REFUSED, .driver = 0};
@@ -156,13 +156,13 @@ static uint16_t loop_bindings(void) {
 }
 
 static bool loop_ready(void) {
-    drvclock_config clock_config = {.host = &kit_host, .mono = kit_mono_port(), .bindings = kit_set.bindings,
-                                    .binding_count = kit_set.binding_count, .mode = kit_set.mode};
+    drvclock_config clock_config = {.host = &clock_kit_host, .mono = kit_mono_port(), .bindings = clock_kit_set.bindings,
+                                    .binding_count = clock_kit_set.binding_count, .mode = clock_kit_set.mode};
     drvloop_config loop_config;
-    if (!drvclock_init(&kit_clock, &clock_config)) return false;
-    loop_drivers[0] = drvclock_driver(&kit_clock);
+    if (!drvclock_init(&clock_kit_clock, &clock_config)) return false;
+    loop_drivers[0] = drvclock_driver(&clock_kit_clock);
     memset(&loop_config, 0, sizeof loop_config);
-    loop_config.host = &kit_host;
+    loop_config.host = &clock_kit_host;
     loop_config.mono = kit_mono_port();
     loop_config.drivers = loop_drivers;
     loop_config.driver_count = 1;
@@ -171,22 +171,22 @@ static bool loop_ready(void) {
     return drvloop_init(&kit_loop, &loop_config);
 }
 
-bool kit_open(void) {
+bool clock_kit_open(void) {
     evhost_config config = host_config();
     if (!loop_ready()) return false;
-    kit_opened = evhost_open(&kit_host, &config, NULL);
+    kit_opened = evhost_open(&clock_kit_host, &config, NULL);
     return kit_opened == EVHOST_OK;
 }
 
-bool kit_restart(void) {
-    (void)simfs_revive(&kit_fs);
+bool clock_kit_restart(void) {
+    (void)simfs_revive(&clock_kit_fs);
     lock_taken = false;
     guard.poisoned = false;
-    memset(&kit_host, 0, sizeof kit_host);
+    memset(&clock_kit_host, 0, sizeof clock_kit_host);
     memset(&kit_loop, 0, sizeof kit_loop);
-    memset(&kit_clock, 0, sizeof kit_clock);
+    memset(&clock_kit_clock, 0, sizeof clock_kit_clock);
     kit_reset_states();
-    return kit_open();
+    return clock_kit_open();
 }
 
 void kit_advance(uint64_t milliseconds) {
@@ -215,14 +215,14 @@ evhost_rc kit_push(uint16_t system, uint32_t act, uint32_t after_s) {
     kit_ask ask = {.after_s = after_s, .act = act, .from_s = 0, .reserved = 0};
     uint16_t kind = system == BAND ? BEAT_ASK : system == SOLO ? HORN_ASK : DESK_ASK;
     evhost_input input = {.system = system, .kind = kind, .len = (uint32_t)sizeof ask, .payload = &ask};
-    return evhost_push(&kit_host, &input);
+    return evhost_push(&clock_kit_host, &input);
 }
 
-drvloop_rc kit_turn(void) {
+drvloop_rc clock_kit_turn(void) {
     return drvloop_turn(&kit_loop);
 }
 
-drvloop_rc kit_turns(uint32_t count, uint64_t step_ms) {
+drvloop_rc clock_kit_turns(uint32_t count, uint64_t step_ms) {
     drvloop_rc code = DRVLOOP_OK;
     for (uint32_t index = 0; index < count && (code == DRVLOOP_OK || code == DRVLOOP_LOW_SPACE); index++) {
         code = drvloop_turn(&kit_loop);
@@ -232,7 +232,7 @@ drvloop_rc kit_turns(uint32_t count, uint64_t step_ms) {
 }
 
 bool kit_take(evhost_delivery delivery) {
-    drv port = drvclock_driver(&kit_clock);
+    drv port = drvclock_driver(&clock_kit_clock);
     return port.take(port.self, &delivery);
 }
 
@@ -249,7 +249,7 @@ evhost_delivery kit_wake(uint16_t system, uint16_t kind, uint32_t after_s, uint3
     return delivery;
 }
 
-evhost_delivery kit_refusal(uint16_t system, uint64_t cause, uint16_t origin_system) {
+evhost_delivery clock_kit_refusal(uint16_t system, uint64_t cause, uint16_t origin_system) {
     evhost_delivery delivery;
     memset(&delivery, 0, sizeof delivery);
     memset(&refusal_space, 0, sizeof refusal_space);
@@ -267,7 +267,7 @@ evhost_delivery kit_refusal(uint16_t system, uint64_t cause, uint16_t origin_sys
 }
 
 static uint64_t file_size(void) {
-    ports_kfs_t files = simfs_port(&kit_fs);
+    ports_kfs_t files = simfs_port(&clock_kit_fs);
     size_t size = 0;
     ports_kfs_err_t result = files.ops->read_all(files.ctx, file_name(), NULL, 0, &size);
     if (result != PORTS_KFS_OK && result != PORTS_KFS_E_TOO_BIG) return 0;
@@ -275,11 +275,11 @@ static uint64_t file_size(void) {
 }
 
 void kit_space_left(uint64_t free_bytes) {
-    (void)simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, file_size() + free_bytes});
+    (void)simfs_fault(&clock_kit_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, file_size() + free_bytes});
 }
 
 void kit_space_back(void) {
-    (void)simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0});
+    (void)simfs_fault(&clock_kit_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0});
 }
 
 uint32_t kit_ticks_of(uint8_t binding) {
@@ -300,6 +300,6 @@ const clock_tick *kit_tick_at(uint8_t binding, uint32_t position) {
 }
 
 uint32_t kit_now_s(void) {
-    if (!kit_clock.started || mono_now <= kit_clock.origin_ms) return 0;
-    return (uint32_t)((mono_now - kit_clock.origin_ms) / DRVCLOCK_SECOND_MS);
+    if (!clock_kit_clock.started || mono_now <= clock_kit_clock.origin_ms) return 0;
+    return (uint32_t)((mono_now - clock_kit_clock.origin_ms) / DRVCLOCK_SECOND_MS);
 }

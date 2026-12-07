@@ -83,18 +83,18 @@ typedef struct model_run {
     char text[MODEL_TEXT_CAP];
 } model_run;
 
-extern const model_tool model_tools[MODEL_TOOLS];
+extern const model_tool ask_match_model_tools[MODEL_TOOLS];
 
-void model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t model_json(const model_call *call, char *json, size_t capacity);
-void model_expect_of(const model_call *call, const call_request *prefix, model_expect *want);
+void ask_match_model_choose(model_call *call, uint8_t tool, const uint8_t selectors[MODEL_SELECTORS]);
+uint32_t ask_match_model_json(const model_call *call, char *json, size_t capacity);
+void ask_match_model_expect_of(const model_call *call, const call_request *prefix, model_expect *want);
 
-bool model_given(const model_pick *pick);
-void model_fail(model_run *run, const char *text);
-bool model_formats(model_run *run, uint8_t from, uint8_t upto);
-void model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
-void model_append(model_expect *want, const void *bytes, size_t length);
-void model_refused(const model_run *run);
+bool ask_match_model_given(const model_pick *pick);
+void ask_match_model_fail(model_run *run, const char *text);
+bool ask_match_model_formats(model_run *run, uint8_t from, uint8_t upto);
+void ask_match_model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
+void ask_match_model_append(model_expect *want, const void *bytes, size_t length);
+void ask_match_model_refused(const model_run *run);
 
 void model_match(model_run *run);
 

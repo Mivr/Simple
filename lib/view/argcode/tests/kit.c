@@ -15,7 +15,7 @@ static args_reader kit_reader_state;
 
 static const char kit_untouched[] = "untouched";
 
-args_reader *kit_open(const char *json) {
+args_reader *argcode_kit_open(const char *json) {
     core_str_t tail = core_str_from_cstr(json);
     if (!core_arena_init(&kit_arena, kit_arena_storage, sizeof kit_arena_storage)) return NULL;
     if (!core_buf_init(&kit_buffer, kit_text_storage, sizeof kit_text_storage)) return NULL;
@@ -23,14 +23,14 @@ args_reader *kit_open(const char *json) {
     return &kit_reader_state;
 }
 
-args_reader *kit_open_full(const char *json) {
-    args_reader *reader = kit_open(json);
+args_reader *argcode_kit_open_full(const char *json) {
+    args_reader *reader = argcode_kit_open(json);
     size_t room = core_arena_capacity(&kit_arena) - core_arena_used(&kit_arena);
     if (reader == NULL || (room > 0 && core_arena_alloc(&kit_arena, room, 1) == NULL)) return NULL;
     return reader;
 }
 
-const char *kit_text(void) {
+const char *argcode_kit_text(void) {
     return core_buf_cstr(&kit_buffer);
 }
 
@@ -44,7 +44,7 @@ static void kit_mismatch(const char *json, const char *what) {
     core_buf_put_str(&kit_report, core_str_from_cstr(": "));
     core_buf_put_str(&kit_report, core_str_from_cstr(what));
     core_buf_put_str(&kit_report, core_str_from_cstr(" differs; text was: "));
-    core_buf_put_str(&kit_report, core_str_from_cstr(kit_text()));
+    core_buf_put_str(&kit_report, core_str_from_cstr(argcode_kit_text()));
 }
 
 static bool kit_same_value(const kit_row *row, core_str_t value) {
@@ -53,17 +53,17 @@ static bool kit_same_value(const kit_row *row, core_str_t value) {
 }
 
 static void kit_row_check(const kit_table *table, const kit_row *row) {
-    args_reader *reader = kit_open(row->json);
+    args_reader *reader = argcode_kit_open(row->json);
     core_str_t value = core_str_from_cstr(kit_untouched);
     args_rc result = table->read(reader, table->field, &value);
     if (reader == NULL) kit_mismatch(row->json, "opening");
     if (result != row->result) kit_mismatch(row->json, "the result");
-    if (strcmp(kit_text(), row->text) != 0) kit_mismatch(row->json, "the text");
+    if (strcmp(argcode_kit_text(), row->text) != 0) kit_mismatch(row->json, "the text");
     if ((result == ARGS_FAILED) != args_failing(reader)) kit_mismatch(row->json, "failing");
     if (!kit_same_value(row, value)) kit_mismatch(row->json, "the value");
 }
 
-const char *kit_rows(const kit_table *table) {
+const char *argcode_kit_rows(const kit_table *table) {
     if (!kit_report_start()) return "kit: no report";
     for (size_t index = 0; index < table->count; index++) kit_row_check(table, &table->rows[index]);
     return core_buf_cstr(&kit_report);
@@ -80,7 +80,7 @@ static core_str_t kit_compacted(core_str_t given) {
 }
 
 static void kit_agree_row(const kit_table *table, const kit_row *row, kit_valid valid, kit_plain plain) {
-    args_reader *reader = kit_open(row->json);
+    args_reader *reader = argcode_kit_open(row->json);
     core_str_t given = {NULL, 0};
     if (reader == NULL || !json_get_str(args_value(reader, table->field->name), &given)) return;
     if (plain == KIT_COMPACTED) given = kit_compacted(given);

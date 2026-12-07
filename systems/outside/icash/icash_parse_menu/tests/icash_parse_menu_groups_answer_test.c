@@ -8,7 +8,7 @@ enum { DRINKS = 9, CHANGE = 4, REV = 2, NEW_ID = 31 };
 static const char made_new[] = "the POS made a new category instead of changing this one";
 
 static icash_arg write_arg(uint32_t group) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     arg.item_id = CHANGE;
     arg.rev = REV;
     arg.group = group;
@@ -17,12 +17,12 @@ static icash_arg write_arg(uint32_t group) {
 
 static bench_parsed add_answer(const char *json) {
     icash_arg arg = write_arg(0);
-    return bench_parse(ICASH_OP_GROUP_ADD, &arg, json);
+    return menu_bench_parse(ICASH_OP_GROUP_ADD, &arg, json);
 }
 
 static bench_parsed update_answer(const char *json) {
     icash_arg arg = write_arg(DRINKS);
-    return bench_parse(ICASH_OP_GROUP_UPDATE, &arg, json);
+    return menu_bench_parse(ICASH_OP_GROUP_UPDATE, &arg, json);
 }
 
 static icash_done done_with(uint8_t answer, uint32_t pos_id) {
@@ -43,11 +43,11 @@ static bool malformed(const bench_parsed *parsed) {
 }
 
 static bool done_issued(void) {
-    return bench_count() == 0 && bench_find(ICASH_REFUSAL_TEXT, 0) == BENCH_NO_INDEX;
+    return menu_bench_count() == 0 && bench_find(ICASH_REFUSAL_TEXT, 0) == BENCH_NO_INDEX;
 }
 
 static bool refusal_issued(const char *reason) {
-    return bench_count() == 0 && bench_refusal_is(BENCH_CALL, reason);
+    return menu_bench_count() == 0 && bench_refusal_is(BENCH_CALL, reason);
 }
 
 static void t_an_add_answered_created_is_done_with_the_new_id(ctest_t *test) {
@@ -137,7 +137,7 @@ static void t_an_update_answer_for_another_id_or_without_mode_is_malformed(ctest
     CHECK(test, malformed(&parsed));
     parsed = update_answer("{'status':1,'data':[]}");
     CHECK(test, malformed(&parsed));
-    parsed = bench_parse(ICASH_OP_GROUP_UPDATE, &arg, "{'status':1,'data':{'SaleItemGroupID':9,'mode':'updated'}}");
+    parsed = menu_bench_parse(ICASH_OP_GROUP_UPDATE, &arg, "{'status':1,'data':{'SaleItemGroupID':9,'mode':'updated'}}");
     CHECK(test, malformed(&parsed));
 }
 

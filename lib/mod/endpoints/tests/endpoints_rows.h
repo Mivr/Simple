@@ -18,7 +18,7 @@ bool rows_endpoint(bench_record *record, uint16_t row, const declare_endpoint *e
 void rows_filled(bench_record *record, uint8_t row_kind, const uint16_t *lengths, char fill);
 void rows_rehash(bench_record *record);
 call_address rows_address(uint16_t system, uint16_t slot);
-const char *rows_text(uint8_t slot, char fill, uint32_t count);
+const char *endpoints_rows_text(uint8_t slot, char fill, uint32_t count);
 void rows_generated(bench_record *record, const uint8_t *bytes);
 
 #endif

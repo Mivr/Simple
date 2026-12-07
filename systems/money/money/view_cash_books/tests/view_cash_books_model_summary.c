@@ -76,16 +76,16 @@ static size_t put_head(size_t used, const money_answered_cash_books *answered, c
     int64_t opening = model_balance_after(state->ledger, (int64_t)answered->first_night - 1);
     int64_t closing = model_balance_after(state->ledger, answered->last_night);
     used = model_put(expected, used, "Cash ledger from ");
-    used = model_date(expected, used, answered->first_night);
+    used = view_cash_books_model_date(expected, used, answered->first_night);
     used = model_put(expected, used, " to ");
-    used = model_date(expected, used, answered->last_night);
+    used = view_cash_books_model_date(expected, used, answered->last_night);
     used = put_count(model_put(expected, used, " ("), (uint64_t)nights, "night", "nights");
     used = model_put(expected, used, "). Amounts in EUR.\nBook balance before ");
-    used = model_date(expected, used, answered->first_night);
+    used = view_cash_books_model_date(expected, used, answered->first_night);
     used = model_put(expected, used, ": ");
     used = model_cents(expected, used, opening);
     used = model_put(expected, used, "; after ");
-    used = model_date(expected, used, answered->last_night);
+    used = view_cash_books_model_date(expected, used, answered->last_night);
     used = model_put(expected, used, ": ");
     used = model_cents(expected, used, closing);
     used = model_put(expected, used, "; change %s", closing - opening < 0 ? "" : "+");
@@ -208,7 +208,7 @@ static night_view view_of(const model_state *state, int64_t night) {
 
 static size_t put_night(size_t used, int64_t night, const night_view *figures) {
     int64_t difference = figures->booked_cents - figures->pos_cents;
-    used = model_date(expected, used, night);
+    used = view_cash_books_model_date(expected, used, night);
     used = model_put(expected, used, " %s", weekdays[((night % 7) + 7) % 7]);
     if (figures->imported) {
         used = model_put(expected, used, " | POS cash not known (imported night totals) | booked ");
@@ -314,5 +314,5 @@ void model_check_summary(const model_state *state, const money_answered_cash_boo
     }
     used = put_counts(state, answered, used);
     used = put_till(state, answered, used);
-    model_require(text.len == used && memcmp(text.ptr, expected, used) == 0);
+    view_cash_books_model_require(text.len == used && memcmp(text.ptr, expected, used) == 0);
 }

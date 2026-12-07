@@ -62,7 +62,7 @@ static venue_calendar_entry *free_entry(void) {
     return NULL;
 }
 
-bool bench_event(const bench_event_spec *spec) {
+bool ask_shifts_bench_event(const bench_event_spec *spec) {
     venue_calendar_entry *entry = free_entry();
     if (entry == NULL || !bench_uuid(spec->uuid, entry->core.event_id)) return false;
     entry->used = 1;
@@ -95,45 +95,45 @@ static void bench_person(uint32_t number, const char *name, const char *email, b
 }
 
 bool bench_commit(void) {
-    evtest_kit *opened = bench_kit();
+    evtest_kit *opened = ask_shifts_bench_kit();
     if (evtest_kit_preset(opened, "venue.calendar", &calendar_image, sizeof calendar_image) != EVTEST_OK) return false;
     return evtest_kit_preset(opened, "venue.people", &people_image, sizeof people_image) == EVTEST_OK;
 }
 
-bool bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+bool ask_shifts_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload,
                           .time_us = bench_local("2026-12-01", 720) * 1000000, .stored = true};
-    return evtest_kit_fold(bench_kit(), &event) == EVTEST_OK;
+    return evtest_kit_fold(ask_shifts_bench_kit(), &event) == EVTEST_OK;
 }
 
-bool bench_position(uint8_t number, const char *name, int32_t pay_cents) {
+bool ask_shifts_bench_position(uint8_t number, const char *name, int32_t pay_cents) {
     staff_position fact = {.position = number, .pay_cents = pay_cents};
     memcpy(fact.name, name, strlen(name) < sizeof fact.name ? strlen(name) : sizeof fact.name);
-    return bench_fold(STAFF_SHIFTS_POSITION_SET, &fact, sizeof fact);
+    return ask_shifts_bench_fold(STAFF_SHIFTS_POSITION_SET, &fact, sizeof fact);
 }
 
-bool bench_defaults(const char *series, const staff_default_line *lines, uint16_t count) {
+bool ask_shifts_bench_defaults(const char *series, const staff_default_line *lines, uint16_t count) {
     staff_defaults fact = {.line_count = count};
     uint32_t tail_bytes = (uint32_t)count * STAFF_DEFAULT_LINE_BYTES;
     if (!bench_uuid(series, fact.series) || sizeof fact + tail_bytes > sizeof folded) return false;
     memset(folded, 0, sizeof folded);
     memcpy(folded, &fact, sizeof fact);
     if (tail_bytes > 0u) memcpy(folded + sizeof fact, lines, tail_bytes);
-    return bench_fold(STAFF_SHIFTS_DEFAULTS_SET, folded, (uint32_t)sizeof fact + tail_bytes);
+    return ask_shifts_bench_fold(STAFF_SHIFTS_DEFAULTS_SET, folded, (uint32_t)sizeof fact + tail_bytes);
 }
 
-bool bench_row(const char *event, const staff_shift_row *row) {
+bool ask_shifts_bench_row(const char *event, const staff_shift_row *row) {
     staff_shift_row fact = *row;
-    return bench_uuid(event, fact.event) && bench_fold(STAFF_SHIFTS_ROW_SET, &fact, sizeof fact);
+    return bench_uuid(event, fact.event) && ask_shifts_bench_fold(STAFF_SHIFTS_ROW_SET, &fact, sizeof fact);
 }
 
-bool bench_note(const char *event, uint8_t position, uint8_t slot, const char *text) {
+bool ask_shifts_bench_note(const char *event, uint8_t position, uint8_t slot, const char *text) {
     staff_note note = {.position = position, .slot = slot, .note_bytes = (uint16_t)strlen(text)};
     if (!bench_uuid(event, note.event) || sizeof note + note.note_bytes > sizeof folded) return false;
     memset(folded, 0, sizeof folded);
     memcpy(folded, &note, sizeof note);
     memcpy(folded + sizeof note, text, note.note_bytes);
-    return bench_fold(STAFF_SHIFTS_NOTE_SET, folded, (uint32_t)sizeof note + note.note_bytes);
+    return ask_shifts_bench_fold(STAFF_SHIFTS_NOTE_SET, folded, (uint32_t)sizeof note + note.note_bytes);
 }
 
 static void scene_people(void) {
@@ -145,9 +145,9 @@ static void scene_people(void) {
 }
 
 static bool scene_positions(void) {
-    return bench_position(BENCH_BARMAN, "barman", 7000) && bench_position(BENCH_HOST, "host", 6500) &&
-           bench_position(BENCH_SECURITY, "security", SHIFTS_NO_PAY) && bench_position(BENCH_DOOR, "door", 6000) &&
-           bench_position(BENCH_DJ, "dj", 9000);
+    return ask_shifts_bench_position(BENCH_BARMAN, "barman", 7000) && ask_shifts_bench_position(BENCH_HOST, "host", 6500) &&
+           ask_shifts_bench_position(BENCH_SECURITY, "security", SHIFTS_NO_PAY) && ask_shifts_bench_position(BENCH_DOOR, "door", 6000) &&
+           ask_shifts_bench_position(BENCH_DJ, "dj", 9000);
 }
 
 static bool scene_calendar(void) {
@@ -159,16 +159,16 @@ static bool scene_calendar(void) {
         {bench_uuid_of(BENCH_FRI2), "2026-12-11", 1320, 420, "Velvet Friday", velvet}};
     if (!bench_series(BENCH_VELVET, "Velvet Nights") || !bench_series(BENCH_QUIET, "Quiet Sundays")) return false;
     for (size_t index = 0; index < sizeof events / sizeof events[0]; index++) {
-        if (!bench_event(&events[index])) return false;
+        if (!ask_shifts_bench_event(&events[index])) return false;
     }
     return true;
 }
 
-bool bench_scene(void) {
+bool ask_shifts_bench_scene(void) {
     static const staff_default_line velvet[] = {
         {BENCH_BARMAN, 2, -60, 60}, {BENCH_HOST, 1, -30, 0}, {BENCH_SECURITY, 1, -15, 0}};
-    if (!bench_open()) return false;
+    if (!ask_shifts_bench_open()) return false;
     scene_people();
     if (!scene_positions() || !scene_calendar()) return false;
-    return bench_defaults(bench_uuid_of(BENCH_VELVET), velvet, 3) && bench_commit();
+    return ask_shifts_bench_defaults(bench_uuid_of(BENCH_VELVET), velvet, 3) && bench_commit();
 }

@@ -18,20 +18,20 @@ static bool session_lost(const outcall_result *result) {
 
 static bool asked_for_a_login(uint32_t call, outcall_want *want) {
     outcall_result result;
-    if (bench_outputs() != 2 || !bench_output_of(ICASH_OUTCALL_WANT, want, sizeof *want)) return false;
-    return bench_result(&result) && login_want_is(want, call) && session_lost(&result);
+    if (icash_request_bench_outputs() != 2 || !bench_output_of(ICASH_OUTCALL_WANT, want, sizeof *want)) return false;
+    return icash_request_bench_result(&result) && login_want_is(want, call) && session_lost(&result);
 }
 
 static bool logged_in(uint32_t call) {
     outcall_done done = bench_done_of(call, ICASH_OP_LOGIN, OUTCALL_OUTCOME_OK, ICASH_ANSWER_LOGGED_IN);
-    return bench_step_done(&done) == EVTEST_OK && bench_outputs() == 0;
+    return bench_step_done(&done) == EVTEST_OK && icash_request_bench_outputs() == 0;
 }
 
 static void t_a_go_without_a_session_asks_for_a_login(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     outcall_want want;
-    CHECK(test, bench_open());
-    CHECK(test, bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK);
+    CHECK(test, icash_request_bench_open());
+    CHECK(test, icash_request_bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK);
     CHECK(test, asked_for_a_login(1, &want));
     CHECK_EQ_U64(test, bench_session()->login_open, 1);
     CHECK_EQ_U64(test, bench_session()->login_call, 1);
@@ -40,58 +40,58 @@ static void t_a_go_without_a_session_asks_for_a_login(ctest_t *test) {
 }
 
 static void t_a_logged_in_done_opens_the_session(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     bench_sent sent;
     outcall_want want;
-    CHECK(test, bench_open() && bench_go(ICASH_OP_OPEN, &arg) == EVTEST_OK && asked_for_a_login(1, &want));
+    CHECK(test, icash_request_bench_open() && icash_request_bench_go(ICASH_OP_OPEN, &arg) == EVTEST_OK && asked_for_a_login(1, &want));
     CHECK(test, bench_built(ICASH_OP_LOGIN, &arg, &sent));
     CHECK(test, logged_in(1));
     CHECK_EQ_U64(test, bench_session()->session, ICASH_REQUEST_SESSION_OPEN);
     CHECK_EQ_U64(test, bench_session()->login_open, 0);
     arg.now_utc = BENCH_NOW + 1;
     CHECK(test, bench_built(ICASH_OP_OPEN, &arg, &sent));
-    CHECK(test, bench_is(sent.path, "/clientapi/v1/operations-list"));
+    CHECK(test, icash_request_bench_is(sent.path, "/clientapi/v1/operations-list"));
 }
 
 static void t_a_second_go_without_a_session_asks_again(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     outcall_want want;
-    CHECK(test, bench_open());
-    CHECK(test, bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK && asked_for_a_login(1, &want));
-    CHECK(test, bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK && asked_for_a_login(2, &want));
+    CHECK(test, icash_request_bench_open());
+    CHECK(test, icash_request_bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK && asked_for_a_login(1, &want));
+    CHECK(test, icash_request_bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK && asked_for_a_login(2, &want));
     CHECK_EQ_U64(test, bench_session()->login_call, 2);
 }
 
 static bool login_failed(uint8_t outcome, uint8_t answer, uint16_t status) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     outcall_want want;
     outcall_done done = bench_done_of(1, ICASH_OP_LOGIN, outcome, answer);
     done.http_status = status;
-    if (!bench_open() || bench_go(ICASH_OP_ITEMS, &arg) != EVTEST_OK || !asked_for_a_login(1, &want)) return false;
-    return bench_step_done(&done) == EVTEST_OK && bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK;
+    if (!icash_request_bench_open() || icash_request_bench_go(ICASH_OP_ITEMS, &arg) != EVTEST_OK || !asked_for_a_login(1, &want)) return false;
+    return bench_step_done(&done) == EVTEST_OK && icash_request_bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK;
 }
 
 static void t_a_failed_login_is_reported_on_the_next_go_once(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     outcall_result result;
     outcall_want want;
     icash_done done;
     CHECK(test, login_failed(OUTCALL_OUTCOME_UNAUTHORIZED, ICASH_ANSWER_ACCESS_DENIED, 200));
-    CHECK_EQ_U64(test, bench_outputs(), 1);
-    CHECK(test, bench_result(&result));
+    CHECK_EQ_U64(test, icash_request_bench_outputs(), 1);
+    CHECK(test, icash_request_bench_result(&result));
     memcpy(&done, result.done_arg, sizeof done);
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_UNAUTHORIZED);
     CHECK_EQ_U64(test, result.http_status, 200);
     CHECK_EQ_U64(test, result.exchanged, 0);
     CHECK_EQ_U64(test, done.answer, ICASH_ANSWER_ACCESS_DENIED);
     CHECK_EQ_U64(test, bench_session()->failed, 0);
-    CHECK(test, bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK && asked_for_a_login(2, &want));
+    CHECK(test, icash_request_bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK && asked_for_a_login(2, &want));
 }
 
 static void t_a_login_answered_ok_without_a_session_is_a_bad_answer(ctest_t *test) {
     outcall_result result;
     CHECK(test, login_failed(OUTCALL_OUTCOME_OK, ICASH_ANSWER_MALFORMED, 200));
-    CHECK(test, bench_result(&result));
+    CHECK(test, icash_request_bench_result(&result));
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, bench_session()->session, ICASH_REQUEST_SESSION_NONE);
 }
@@ -106,7 +106,7 @@ static void t_a_lost_or_unknown_login_is_not_reported(ctest_t *test) {
 
 static bool open_then_done(uint8_t outcome, uint8_t answer) {
     outcall_done done = bench_done_of(BENCH_CALL, ICASH_OP_ITEMS, outcome, answer);
-    return bench_open() && bench_session_open() && bench_step_done(&done) == EVTEST_OK && bench_outputs() == 0;
+    return icash_request_bench_open() && bench_session_open() && bench_step_done(&done) == EVTEST_OK && icash_request_bench_outputs() == 0;
 }
 
 static void t_a_session_lost_answer_ends_the_session(ctest_t *test) {
@@ -129,18 +129,18 @@ static void t_a_restart_ends_the_session(ctest_t *test) {
     image.session = ICASH_REQUEST_SESSION_OPEN;
     image.failed = 1;
     image.last_nonce = BENCH_NOW + 9;
-    CHECK(test, bench_open() && bench_preset(&image));
-    CHECK(test, bench_start() == EVTEST_OK);
+    CHECK(test, icash_request_bench_open() && icash_request_bench_preset(&image));
+    CHECK(test, icash_request_bench_start() == EVTEST_OK);
     CHECK_EQ_U64(test, bench_session()->session, ICASH_REQUEST_SESSION_NONE);
     CHECK_EQ_U64(test, bench_session()->failed, 0);
     CHECK_EQ_I64(test, bench_session()->last_nonce, BENCH_NOW + 9);
 }
 
 static void t_nonce_is_the_tick_second_or_one_past_the_last(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     icash_request_session image;
     bench_sent sent;
-    CHECK(test, bench_open() && bench_session_open());
+    CHECK(test, icash_request_bench_open() && bench_session_open());
     CHECK(test, bench_built(ICASH_OP_OPEN, &arg, &sent));
     CHECK_EQ_I64(test, bench_session()->last_nonce, BENCH_NOW);
     CHECK(test, bench_built(ICASH_OP_OPEN, &arg, &sent));
@@ -149,15 +149,15 @@ static void t_nonce_is_the_tick_second_or_one_past_the_last(ctest_t *test) {
                                                             "03EE807D66F5579A111DA4A4B7ADAB57E2EE&")) != CORE_NPOS);
     image = *bench_session();
     image.last_nonce = BENCH_NOW + 40;
-    CHECK(test, bench_preset(&image) && bench_built(ICASH_OP_OPEN, &arg, &sent));
+    CHECK(test, icash_request_bench_preset(&image) && bench_built(ICASH_OP_OPEN, &arg, &sent));
     CHECK_EQ_I64(test, bench_session()->last_nonce, BENCH_NOW + 41);
 }
 
 static void t_bad_signature_bumps_the_next_nonce_by_an_hour(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     bench_sent sent;
     outcall_done done = bench_done_of(BENCH_CALL, ICASH_OP_OPEN, OUTCALL_OUTCOME_UNAUTHORIZED, ICASH_ANSWER_BAD_SIGNATURE);
-    CHECK(test, bench_open() && bench_session_open());
+    CHECK(test, icash_request_bench_open() && bench_session_open());
     CHECK(test, bench_built(ICASH_OP_OPEN, &arg, &sent));
     CHECK(test, bench_step_done(&done) == EVTEST_OK);
     arg.now_utc = BENCH_NOW + 1;

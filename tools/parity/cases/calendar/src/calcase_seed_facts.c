@@ -24,7 +24,7 @@ static void copy_text(char *into, size_t capacity, const char *from, size_t leng
 void seed_begin(uint8_t event_tag, uint8_t series_tag) {
     event_tag_now = event_tag;
     series_tag_now = series_tag;
-    fixture_start();
+    dump_fixture_start();
 }
 
 const void *seed_image_of(size_t *bytes) {

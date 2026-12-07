@@ -19,9 +19,9 @@ static const char no_caller_text[] =
 static char answer[BENCH_ANSWER_ROOM];
 
 static void open_known(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, mcpserve_bench_open());
     CHECK_EQ_I64(test, bench_known(0, 41, known_email), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_outputs(), 0);
 }
 
 static void check_envelope(ctest_t *test, uint16_t kind, uint32_t person, uint8_t caller) {
@@ -33,7 +33,7 @@ static void check_envelope(ctest_t *test, uint16_t kind, uint32_t person, uint8_
     CHECK_EQ_U64(test, request.ticket.person, person);
     CHECK_EQ_U64(test, request.ticket.caller, caller);
     CHECK_EQ_U64(test, request.starts, 1);
-    CHECK_EQ_U64(test, bench_count(BENCH_SEND), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_SEND), 0);
 }
 
 static void check_args_as_today(ctest_t *test, const bench_http *http) {
@@ -48,7 +48,7 @@ static void check_args_as_today(ctest_t *test, const bench_http *http) {
 }
 
 static void t_a_known_caller_gets_the_envelope(ctest_t *test) {
-    bench_http http = bench_call(21, known_email, add_body);
+    bench_http http = mcpserve_bench_call(21, known_email, add_body);
     call_request request;
     core_str_t args = {NULL, 0};
     open_known(test);
@@ -61,12 +61,12 @@ static void t_a_known_caller_gets_the_envelope(ctest_t *test) {
     CHECK_EQ_U64(test, request.address.slot, 1);
     CHECK_EQ_U64(test, request.args_bytes, args.len);
     check_args_as_today(test, &http);
-    CHECK_EQ_U64(test, bench_count(BENCH_PENDING), 1);
-    CHECK_EQ_U64(test, bench_count(BENCH_ASK), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_PENDING), 1);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_ASK), 0);
 }
 
 static void t_the_book_remembers_the_seq_of_its_own_envelope(ctest_t *test) {
-    bench_http http = bench_call(22, known_email, ping_body);
+    bench_http http = mcpserve_bench_call(22, known_email, ping_body);
     bench_record envelope;
     bench_record pending;
     const mcpserve_call *call = NULL;
@@ -89,7 +89,7 @@ static void t_the_book_remembers_the_seq_of_its_own_envelope(ctest_t *test) {
 }
 
 static void t_the_pending_record_keeps_the_request(ctest_t *test) {
-    bench_http http = bench_call(23, known_email, add_body);
+    bench_http http = mcpserve_bench_call(23, known_email, add_body);
     bench_record pending;
     mcpserve_pending fixed;
     open_known(test);
@@ -109,8 +109,8 @@ static void t_the_pending_record_keeps_the_request(ctest_t *test) {
 }
 
 static void t_a_reader_is_sent_as_the_reader(ctest_t *test) {
-    bench_http http = bench_call(24, NULL, ping_body);
-    CHECK(test, bench_open());
+    bench_http http = mcpserve_bench_call(24, NULL, ping_body);
+    CHECK(test, mcpserve_bench_open());
     CHECK_EQ_I64(test, bench_known(0, 3, "reader@service.test"), EVTEST_OK);
     http.check.identity = BENCH_IDENTITY_READER;
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
@@ -119,7 +119,7 @@ static void t_a_reader_is_sent_as_the_reader(ctest_t *test) {
 }
 
 static void t_a_logged_caller_is_sent_as_logged(ctest_t *test) {
-    bench_http http = bench_call(25, known_email, ping_body);
+    bench_http http = mcpserve_bench_call(25, known_email, ping_body);
     open_known(test);
     http.check.mode = BENCH_MODE_LOG;
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
@@ -128,61 +128,61 @@ static void t_a_logged_caller_is_sent_as_logged(ctest_t *test) {
 
 static void t_a_caller_with_no_sign_in_is_refused_as_today(ctest_t *test) {
     static const menu_oracle_mode refused = {0, {0}, no_caller_text};
-    bench_http http = bench_call(26, known_email, add_body);
+    bench_http http = mcpserve_bench_call(26, known_email, add_body);
     open_known(test);
     http.check.present = 0;
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
     CHECK(test, bench_same_answer(26, &http, &refused));
-    CHECK_EQ_U64(test, bench_count(BENCH_PENDING), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_PENDING), 0);
     CHECK_EQ_U64(test, bench_used(), 0);
 }
 
 static void t_a_forged_caller_gets_a_bare_403(ctest_t *test) {
     static const char forbidden[] = "HTTP/1.1 403 Forbidden\r\n";
-    bench_http http = bench_call(27, known_email, add_body);
+    bench_http http = mcpserve_bench_call(27, known_email, add_body);
     uint32_t bytes = 0;
     open_known(test);
     http.check.verdict = 8;
     http.check.verdict_class = 1;
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
-    bytes = bench_answer(27, answer, sizeof answer);
+    bytes = mcpserve_bench_answer(27, answer, sizeof answer);
     CHECK(test, bytes > sizeof forbidden - 1u);
     CHECK_EQ_MEM(test, answer, sizeof forbidden - 1u, forbidden, sizeof forbidden - 1u);
-    CHECK_EQ_U64(test, bench_count(BENCH_PENDING), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_PENDING), 0);
 }
 
 static void t_an_old_tool_name_is_answered_as_today(ctest_t *test) {
     static const menu_oracle_mode admitted = {1, {0}, NULL};
-    bench_http http = bench_call(28, known_email, old_name_body);
+    bench_http http = mcpserve_bench_call(28, known_email, old_name_body);
     open_known(test);
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
     CHECK(test, bench_same_answer(28, &http, &admitted));
-    CHECK_EQ_U64(test, bench_count(BENCH_PENDING), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_PENDING), 0);
 }
 
 static const menu_oracle_mode failing = {MENU_ORACLE_FAIL, {0}, NULL};
 
 static void t_a_tool_of_an_unbound_system_fails_inside(ctest_t *test) {
-    bench_http http = bench_call(29, known_email, far_body);
+    bench_http http = mcpserve_bench_call(29, known_email, far_body);
     open_known(test);
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
     CHECK(test, bench_same_answer(29, &http, &failing));
-    CHECK_EQ_U64(test, bench_count(BENCH_PENDING), 0);
-    CHECK_EQ_U64(test, bench_count(BENCH_REQUEST_1) + bench_count(BENCH_REQUEST_2), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_PENDING), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_REQUEST_1) + mcpserve_bench_count(BENCH_REQUEST_2), 0);
 }
 
 static void t_a_full_table_fails_inside(ctest_t *test) {
     bench_http last;
     open_known(test);
     for (uint64_t conn = 30; conn < 30u + MCPSERVE_CALLS_MAX; conn++) {
-        bench_http http = bench_call(conn, known_email, ping_body);
+        bench_http http = mcpserve_bench_call(conn, known_email, ping_body);
         CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
-        CHECK_EQ_U64(test, bench_count(BENCH_REQUEST_1), 1);
+        CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_REQUEST_1), 1);
     }
-    last = bench_call(40, known_email, ping_body);
+    last = mcpserve_bench_call(40, known_email, ping_body);
     CHECK_EQ_I64(test, bench_step_http(&last), EVTEST_OK);
     CHECK(test, bench_same_answer(40, &last, &failing));
-    CHECK_EQ_U64(test, bench_count(BENCH_REQUEST_1), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_REQUEST_1), 0);
     CHECK_EQ_U64(test, bench_used(), MCPSERVE_CALLS_MAX);
 }
 

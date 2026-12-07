@@ -10,11 +10,11 @@ enum { PAID = 4600, TIP = 150, INCOME = 4450 };
 static money_sales_shared_night empty;
 
 static bool put(const money_sales_receipt *receipt) {
-    return bench_put(receipt) == EVTEST_OK && bench_count_of(MONEY_SALES_RECEIPT_SET) == 1;
+    return sales_bench_put(receipt) == EVTEST_OK && sales_bench_count_of(MONEY_SALES_RECEIPT_SET) == 1;
 }
 
 static bool put_nothing(const money_sales_receipt *receipt) {
-    return bench_put(receipt) == EVTEST_OK && bench_count() == 0;
+    return sales_bench_put(receipt) == EVTEST_OK && sales_bench_count() == 0;
 }
 
 static const money_sales_shared_night *tonight(void) {
@@ -50,18 +50,18 @@ static bool counts_only_voided(void) {
 static bool moved_into(uint8_t from, uint8_t into) {
     money_sales_receipt first = bench_in_state(11, from);
     money_sales_receipt second = bench_in_state(11, into);
-    return bench_open() && put(&first) && put(&second);
+    return sales_bench_open() && put(&first) && put(&second);
 }
 
 static void t_unknown_receipt_adds_open_complete_or_voided(ctest_t *test) {
     money_sales_receipt open = bench_in_state(11, MONEY_RECEIPT_OPEN);
     money_sales_receipt sale = bench_in_state(11, MONEY_RECEIPT_COMPLETE);
     money_sales_receipt voided = bench_in_state(11, MONEY_RECEIPT_VOID);
-    CHECK(test, bench_open() && put(&open));
+    CHECK(test, sales_bench_open() && put(&open));
     CHECK(test, counts_only_open());
-    CHECK(test, bench_open() && put(&sale));
+    CHECK(test, sales_bench_open() && put(&sale));
     CHECK(test, counts_only_complete());
-    CHECK(test, bench_open() && put(&voided));
+    CHECK(test, sales_bench_open() && put(&voided));
     CHECK(test, counts_only_voided());
 }
 
@@ -69,11 +69,11 @@ static void t_unknown_receipt_of_a_frozen_night_is_too_old_in_every_status(ctest
     static money_sales_shared_sales frozen;
     for (uint8_t status = MONEY_RECEIPT_OPEN; status <= MONEY_RECEIPT_VOID; status++) {
         money_sales_receipt receipt = bench_in_state(11, status);
-        CHECK(test, bench_open());
+        CHECK(test, sales_bench_open());
         memcpy(&frozen, bench_part(), sizeof frozen);
         frozen.frozen_up_to_night = BENCH_NIGHT;
-        CHECK(test, bench_preset(&frozen));
-        CHECK_EQ_I64(test, bench_put(&receipt), EVTEST_OK);
+        CHECK(test, sales_bench_preset(&frozen));
+        CHECK_EQ_I64(test, sales_bench_put(&receipt), EVTEST_OK);
         CHECK(test, bench_refused_with(MONEY_SALES_SHARED_REJECT_TOO_OLD));
         CHECK_EQ_U64(test, bench_part()->n_kept, 0);
     }
@@ -82,10 +82,10 @@ static void t_unknown_receipt_of_a_frozen_night_is_too_old_in_every_status(ctest
 static void t_open_stays_open_unless_changed(ctest_t *test) {
     money_sales_receipt open = bench_in_state(11, MONEY_RECEIPT_OPEN);
     bench_cents hundred = {100, 0, 0, 0};
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     CHECK(test, put(&open));
     CHECK(test, put_nothing(&open));
-    bench_amounts(&open, &hundred);
+    sales_bench_amounts(&open, &hundred);
     CHECK(test, put(&open));
     CHECK_EQ_U64(test, tonight()->open, 1);
     CHECK_EQ_I64(test, tonight()->open_cents, 100);
@@ -108,9 +108,9 @@ static void t_complete_becomes_open_or_void(ctest_t *test) {
 static void t_complete_with_changed_amounts_is_replaced(ctest_t *test) {
     money_sales_receipt sale = bench_in_state(11, MONEY_RECEIPT_COMPLETE);
     bench_cents changed = {0, 2000, 500, 300};
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     CHECK(test, put(&sale));
-    bench_amounts(&sale, &changed);
+    sales_bench_amounts(&sale, &changed);
     CHECK(test, put(&sale));
     CHECK_EQ_U64(test, tonight()->receipts, 1);
     CHECK_EQ_I64(test, tonight()->bar_cents, 2200);
@@ -129,7 +129,7 @@ static void t_void_comes_back_as_open_or_complete(ctest_t *test) {
 
 static void t_void_again_is_nothing_unless_moved(ctest_t *test) {
     money_sales_receipt voided = bench_in_state(11, MONEY_RECEIPT_VOID);
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     CHECK(test, put(&voided));
     CHECK(test, put_nothing(&voided));
     voided.reg = MONEY_REG_DOOR;
@@ -143,7 +143,7 @@ static void t_void_again_is_nothing_unless_moved(ctest_t *test) {
 
 static void t_a_night_move_corrects_both_nights(ctest_t *test) {
     money_sales_receipt sale = bench_in_state(11, MONEY_RECEIPT_COMPLETE);
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     CHECK(test, put(&sale));
     sale = bench_sale(11, BENCH_NEXT_NIGHT);
     CHECK(test, put(&sale));
@@ -155,7 +155,7 @@ static void t_a_night_move_corrects_both_nights(ctest_t *test) {
 
 static void t_a_register_change_moves_income_between_columns(ctest_t *test) {
     money_sales_receipt sale = bench_in_state(11, MONEY_RECEIPT_COMPLETE);
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     CHECK(test, put(&sale));
     sale.reg = MONEY_REG_DOOR;
     CHECK(test, put(&sale));
@@ -172,10 +172,10 @@ static void t_a_refund_counts_apart_and_subtracts(ctest_t *test) {
     money_sales_receipt sale = bench_in_state(11, MONEY_RECEIPT_COMPLETE);
     bench_given given = {.receipt = 12, .night = BENCH_NIGHT, .status = MONEY_RECEIPT_COMPLETE,
                          .kind = MONEY_RECEIPT_REFUND, .reg = MONEY_REG_BAR};
-    money_sales_receipt refund = bench_receipt(&given);
+    money_sales_receipt refund = sales_bench_receipt(&given);
     bench_cents amounts = {200, 300, 0, 0};
-    CHECK(test, bench_open());
-    bench_amounts(&refund, &amounts);
+    CHECK(test, sales_bench_open());
+    sales_bench_amounts(&refund, &amounts);
     CHECK(test, put(&sale));
     CHECK(test, put(&refund));
     CHECK_EQ_U64(test, tonight()->receipts, 1);
@@ -192,7 +192,7 @@ static void t_a_refund_counts_apart_and_subtracts(ctest_t *test) {
 
 static void t_a_kind_change_turns_a_sale_into_a_refund(ctest_t *test) {
     money_sales_receipt sale = bench_in_state(11, MONEY_RECEIPT_COMPLETE);
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     CHECK(test, put(&sale));
     sale.kind = MONEY_RECEIPT_REFUND;
     CHECK(test, put(&sale));
@@ -210,18 +210,18 @@ static void put_mixed_sequence(void) {
     for (uint32_t index = 0; index < 4; index++) {
         bench_given given = {.receipt = 21 + index, .night = BENCH_NIGHT, .status = MONEY_RECEIPT_COMPLETE,
                              .kind = index == 2 ? MONEY_RECEIPT_REFUND : MONEY_RECEIPT_SALE, .reg = registers[index]};
-        receipts[index] = bench_receipt(&given);
-        bench_amounts(&receipts[index], &amounts[index]);
-        (void)bench_put(&receipts[index]);
+        receipts[index] = sales_bench_receipt(&given);
+        sales_bench_amounts(&receipts[index], &amounts[index]);
+        (void)sales_bench_put(&receipts[index]);
     }
-    bench_amounts(&receipts[3], &bigger);
-    (void)bench_put(&receipts[3]);
+    sales_bench_amounts(&receipts[3], &bigger);
+    (void)sales_bench_put(&receipts[3]);
     receipts[0].reg = MONEY_REG_BAR;
-    (void)bench_put(&receipts[0]);
+    (void)sales_bench_put(&receipts[0]);
 }
 
 static void t_tips_are_in_payments_and_not_in_income(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     put_mixed_sequence();
     CHECK(test, bench_income_balances(tonight()));
     CHECK_EQ_I64(test, tonight()->tip_cents, 40 - 50 + 900);

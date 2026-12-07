@@ -92,31 +92,31 @@ bool model_texts_match(const model *held, const money_ledger_shared_ledger *stat
     return true;
 }
 
-int64_t model_signed(const model_entry *entry) {
+int64_t ledger_shared_model_signed(const model_entry *entry) {
     if ((entry->flags & MODEL_VOIDED) != 0) return 0;
     return entry->direction == 2 ? -(int64_t)entry->amount_cents : (int64_t)entry->amount_cents;
 }
 
-int64_t model_balance_before(const model *held, uint32_t slot) {
+int64_t ledger_shared_model_balance_before(const model *held, uint32_t slot) {
     int64_t balance = 0;
     for (uint32_t index = 0; index < slot && index < held->n_lines; index++) {
-        if ((held->order[index] & MODEL_COUNT_LINE) == 0) balance += model_signed(&held->entries[held->order[index]]);
+        if ((held->order[index] & MODEL_COUNT_LINE) == 0) balance += ledger_shared_model_signed(&held->entries[held->order[index]]);
     }
     return balance;
 }
 
-int64_t model_balance_after(const model *held, int32_t night) {
+int64_t ledger_shared_model_balance_after(const model *held, int32_t night) {
     int64_t balance = 0;
     for (uint32_t index = 0; index < held->n_entries; index++) {
-        if (held->entries[index].night <= night) balance += model_signed(&held->entries[index]);
+        if (held->entries[index].night <= night) balance += ledger_shared_model_signed(&held->entries[index]);
     }
     return balance;
 }
 
 static bool balances_match(const model *held, const money_ledger_shared_ledger *state, int32_t night) {
-    if (model_balance_before(held, held->n_lines) != money_ledger_shared_balance(state)) return false;
-    if (model_balance_after(held, night) != money_ledger_shared_balance_after(state, night)) return false;
-    return model_balance_after(held, INT32_MAX) == money_ledger_shared_balance_after(state, INT32_MAX);
+    if (ledger_shared_model_balance_before(held, held->n_lines) != money_ledger_shared_balance(state)) return false;
+    if (ledger_shared_model_balance_after(held, night) != money_ledger_shared_balance_after(state, night)) return false;
+    return ledger_shared_model_balance_after(held, INT32_MAX) == money_ledger_shared_balance_after(state, INT32_MAX);
 }
 
 static bool till_matches(const model *held, const money_ledger_shared_ledger *state, int32_t night) {
@@ -132,7 +132,7 @@ static bool till_matches(const model *held, const money_ledger_shared_ledger *st
 }
 
 static bool last_night_matches(const model *held, const money_ledger_shared_ledger *state) {
-    int32_t wanted = held->n_lines == 0 ? 0 : model_line_night(held, held->order[held->n_lines - 1u]);
+    int32_t wanted = held->n_lines == 0 ? 0 : ledger_shared_model_line_night(held, held->order[held->n_lines - 1u]);
     return wanted == money_ledger_shared_last_night(state);
 }
 
@@ -146,7 +146,7 @@ static bool lines_match(const model *held, const money_ledger_shared_ledger *sta
         uint16_t line = held->order[index];
         bool is_count = (line & MODEL_COUNT_LINE) != 0;
         if ((views[index].count != 0) != is_count) return false;
-        if (views[index].balance_cents != model_balance_before(held, (uint32_t)index + 1u)) return false;
+        if (views[index].balance_cents != ledger_shared_model_balance_before(held, (uint32_t)index + 1u)) return false;
     }
     return true;
 }

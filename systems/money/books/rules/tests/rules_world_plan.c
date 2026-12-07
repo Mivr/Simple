@@ -25,8 +25,8 @@ static void text_number(int64_t number) {
     if (written > 0 && (size_t)written < sizeof text - used) used += (size_t)written;
 }
 
-rules_range world_month(const char *month_first, uint8_t account, uint8_t source) {
-    int32_t first = world_day(month_first);
+rules_range rules_world_month(const char *month_first, uint8_t account, uint8_t source) {
+    int32_t first = rules_world_day(month_first);
     rules_range range = {.from_day = first, .to_day = eutime_month_next(first) - 1, .account = account,
                          .source = source};
     return range;

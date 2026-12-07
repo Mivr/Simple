@@ -8,7 +8,7 @@ enum { OPEN_CAP = 9 };
 static uint32_t open_state[OUTSIDE_MONEY_KEPT_CAP];
 static uint32_t open_model[OUTSIDE_MONEY_KEPT_CAP];
 
-void fuzz_require(bool holds) {
+void outside_money_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
@@ -64,8 +64,8 @@ static void seat_counts(outside_money_money *model, const uint8_t *header) {
     model->pos.n_items = (header[3] & 1u) != 0 ? 0u : top;
     model->pos.n_groups = (header[3] & 2u) != 0 ? 0u : top;
     model->pos.n_changes = (header[3] & 4u) != 0 ? 0u : top;
-    model->sales.taken_up_to_utc = fuzz_extreme(header[3]);
-    model->card.newest_utc = fuzz_extreme(header[2]);
+    model->sales.taken_up_to_utc = outside_money_fuzz_extreme(header[3]);
+    model->card.newest_utc = outside_money_fuzz_extreme(header[2]);
     model->wallet.newest_txn_utc = INT64_MAX;
 }
 
@@ -89,16 +89,16 @@ static bool model_holds(const outside_money_pos *pos, uint32_t change, uint32_t 
 static void check_changes(const outside_money_money *state, const outside_money_money *model, const uint8_t *bytes) {
     outside_money_change_info info;
     uint32_t after = bytes[0] % 4u == 0u ? UINT32_MAX : bytes[0] % 8u;
-    fuzz_require(outside_money_next_waiting(state, after) == model_next_waiting(&model->pos, after));
-    fuzz_require(outside_money_category_next_waiting(state, after) == model_category_next_waiting(&model->pos, after));
-    fuzz_require(outside_money_next_waiting(state, 0) == model_next_waiting(&model->pos, 0));
-    fuzz_require(outside_money_category_next_waiting(state, 0) == model_category_next_waiting(&model->pos, 0));
+    outside_money_fuzz_require(outside_money_next_waiting(state, after) == model_next_waiting(&model->pos, after));
+    outside_money_fuzz_require(outside_money_category_next_waiting(state, after) == model_category_next_waiting(&model->pos, after));
+    outside_money_fuzz_require(outside_money_next_waiting(state, 0) == model_next_waiting(&model->pos, 0));
+    outside_money_fuzz_require(outside_money_category_next_waiting(state, 0) == model_category_next_waiting(&model->pos, 0));
     for (uint32_t change = 1; change <= 6u; change++) {
         uint32_t key = 0;
         bool found = outside_money_change_get(state, change, &info);
-        fuzz_require(found == model_holds(&model->pos, change, &key));
-        fuzz_require(!found || (info.change == change && info.inv.len <= POS_INV_BYTES && info.name.len <= POS_NAME_BYTES));
-        fuzz_require(!found || info.pos_id == model_item_pos_id(&model->pos, key));
+        outside_money_fuzz_require(found == model_holds(&model->pos, change, &key));
+        outside_money_fuzz_require(!found || (info.change == change && info.inv.len <= POS_INV_BYTES && info.name.len <= POS_NAME_BYTES));
+        outside_money_fuzz_require(!found || info.pos_id == model_item_pos_id(&model->pos, key));
     }
 }
 
@@ -110,25 +110,25 @@ static void check_pushes(const outside_money_money *state, const outside_money_m
         for (uint32_t slot = 0; slot < POS_GROUPS_CAP; slot++) {
             held = held || (model->pos.groups[slot].group != 0 && model->pos.categories[slot].change == change);
         }
-        fuzz_require(found == held);
-        fuzz_require(!found || (push.change == change && push.name.len <= POS_NAME_BYTES));
+        outside_money_fuzz_require(found == held);
+        outside_money_fuzz_require(!found || (push.change == change && push.name.len <= POS_NAME_BYTES));
     }
 }
 
 static void check_money(const outside_money_money *state, const outside_money_money *model, const uint8_t *bytes) {
     size_t cap = (bytes[1] & 128u) != 0 ? OUTSIDE_MONEY_KEPT_CAP : 1u + bytes[1] % OPEN_CAP;
     size_t count = outside_money_open_receipts(state, open_state, cap);
-    fuzz_require(count == model_open_receipts(&model->sales, open_model, cap));
-    fuzz_require(count == 0 || memcmp(open_state, open_model, count * sizeof open_state[0]) == 0);
+    outside_money_fuzz_require(count == model_open_receipts(&model->sales, open_model, cap));
+    outside_money_fuzz_require(count == 0 || memcmp(open_state, open_model, count * sizeof open_state[0]) == 0);
     static const uint16_t currencies[3] = {0, BENCH_BGN, BENCH_EUR};
     for (unsigned index = 0; index < 3u; index++) {
         const bank_wallet_balance *primary = outside_money_wallet_primary(state, currencies[index]);
-        fuzz_require((primary == NULL ? 0u : primary->wallet) == model_primary(&model->wallet, currencies[index]));
+        outside_money_fuzz_require((primary == NULL ? 0u : primary->wallet) == model_primary(&model->wallet, currencies[index]));
     }
-    fuzz_require(outside_money_receipt(state, bytes[2] % 8u) == NULL || bytes[2] % 8u != 0u);
+    outside_money_fuzz_require(outside_money_receipt(state, bytes[2] % 8u) == NULL || bytes[2] % 8u != 0u);
 }
 
-void fuzz_check_reads(const outside_money_money *state, const outside_money_money *model, const uint8_t *bytes) {
+void outside_money_fuzz_check_reads(const outside_money_money *state, const outside_money_money *model, const uint8_t *bytes) {
     check_changes(state, model, bytes);
     check_pushes(state, model);
     check_money(state, model, bytes);

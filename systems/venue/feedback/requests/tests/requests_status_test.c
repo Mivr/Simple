@@ -8,7 +8,7 @@
 static char note[FEEDBACK_NOTE_MAX + 2];
 
 static bool start(void) {
-    return bench_open() && bench_seed_request(BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Lamps", "Dim.") == 1 &&
+    return requests_bench_open() && bench_seed_request(BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Lamps", "Dim.") == 1 &&
            bench_seed_request(BENCH_TEO, FEEDBACK_KIND_BUG, "Door", "") == 2;
 }
 
@@ -24,7 +24,7 @@ static bool settled(const bench_status *change) {
 }
 
 static bool changes_full(void) {
-    memcpy(bench_image(), bench_book(), sizeof *bench_book());
+    memcpy(bench_image(), requests_bench_book(), sizeof *requests_bench_book());
     bench_image()->n_changes = FEEDBACK_CHANGES_CAP;
     return bench_preset_image();
 }
@@ -59,7 +59,7 @@ static void t_set_status_malformed(ctest_t *test) {
     bench_set_time(bench_seconds(BENCH_NOW));
     change.duplicate_of = 2;
     CHECK(test, refused(&change, FEEDBACK_REJECT_MALFORMED));
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 2);
+    CHECK_EQ_U64(test, requests_bench_book()->n_rejected, 2);
 }
 
 static void t_set_status_nobody(ctest_t *test) {
@@ -101,13 +101,13 @@ static void t_set_status_bad_text(ctest_t *test) {
 }
 
 static void t_a_note_with_a_zero_byte_is_bad_text(ctest_t *test) {
-    feedback_set_status request = {.call = bench_call(BENCH_TEO, FEEDBACK_TOOL_SET_REQUEST_STATUS), .request = 1,
+    feedback_set_status request = {.call = requests_bench_call(BENCH_TEO, FEEDBACK_TOOL_SET_REQUEST_STATUS), .request = 1,
                                    .note_bytes = 4, .status = FEEDBACK_STATUS_PLANNED};
     bench_message message = {FEEDBACK_SET_STATUS, &request, sizeof request, {"z\0ro", 4}, {NULL, 0}};
     bench_refusal expected = {.command = FEEDBACK_COMMAND_SET_STATUS, .reason = FEEDBACK_REJECT_BAD_TEXT, .subject = 1,
                               .tool = FEEDBACK_TOOL_SET_REQUEST_STATUS};
     CHECK(test, start());
-    CHECK_EQ_I64(test, bench_step(&message), EVTEST_OK);
+    CHECK_EQ_I64(test, requests_bench_step(&message), EVTEST_OK);
     CHECK(test, bench_refused_as(&expected));
 }
 

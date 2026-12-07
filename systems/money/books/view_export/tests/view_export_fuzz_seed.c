@@ -16,13 +16,13 @@ static const char *const refs[] = {NULL, "5120001", "01000000-0000-0000-0000-000
 static const uint16_t currencies[] = {EXPORT_EUR, EXPORT_EUR, EXPORT_BGN, USD};
 static const int64_t amounts[] = {5000, -5000, 100, -100, 0, 24580};
 
-fuzz_cursor fuzz_start(const uint8_t *data, size_t size) {
+fuzz_cursor view_export_fuzz_start(const uint8_t *data, size_t size) {
     fuzz_cursor source = {.data = data, .size = size, .state = 14695981039346656037u};
     for (size_t place = 0; place < size; place++) source.state = (source.state ^ data[place]) * 1099511628211u;
     return source;
 }
 
-uint8_t fuzz_byte(fuzz_cursor *source) {
+uint8_t view_export_fuzz_byte(fuzz_cursor *source) {
     if (source->index < source->size) return source->data[source->index++];
     source->state ^= source->state << 13;
     source->state ^= source->state >> 7;
@@ -31,11 +31,11 @@ uint8_t fuzz_byte(fuzz_cursor *source) {
 }
 
 uint32_t fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(fuzz_byte(source) % count);
+    return (uint32_t)(view_export_fuzz_byte(source) % count);
 }
 
 int64_t fuzz_modest(fuzz_cursor *source) {
-    uint32_t value = (uint32_t)fuzz_byte(source) | (uint32_t)fuzz_byte(source) << 8 | (uint32_t)fuzz_byte(source) << 16;
+    uint32_t value = (uint32_t)view_export_fuzz_byte(source) | (uint32_t)view_export_fuzz_byte(source) << 8 | (uint32_t)view_export_fuzz_byte(source) << 16;
     if (fuzz_pick(source, 3) == 0u) return amounts[fuzz_pick(source, sizeof amounts / sizeof amounts[0])];
     return (int64_t)(value % 2000001u) - 1000000;
 }
@@ -48,7 +48,7 @@ const char *fuzz_night(fuzz_cursor *source) {
     return nights[fuzz_pick(source, NIGHTS)];
 }
 
-const char *fuzz_name(fuzz_cursor *source) {
+const char *view_export_fuzz_name(fuzz_cursor *source) {
     return names[fuzz_pick(source, NAMES)];
 }
 
@@ -78,7 +78,7 @@ static void seed_line(fuzz_cursor *source, const char *booked) {
     export_line_seed seed = {.account = (uint8_t)(1u + fuzz_pick(source, 3)), .kind = (uint8_t)fuzz_pick(source, 16),
                              .rows = (uint16_t)fuzz_pick(source, 3), .booked = booked, .amount_cents = fuzz_modest(source),
                              .balance_cents = fuzz_pick(source, 2) == 0u ? BANKBOOK_NO_BALANCE : fuzz_modest(source),
-                             .name = fuzz_name(source), .party = fuzz_name(source), .reference = fuzz_name(source),
+                             .name = view_export_fuzz_name(source), .party = view_export_fuzz_name(source), .reference = view_export_fuzz_name(source),
                              .ref = refs[fuzz_pick(source, 3)]};
     uint32_t line;
     if (fuzz_pick(source, 4) == 0u) seed.value = fuzz_night(source);
@@ -100,8 +100,8 @@ static void seed_invoice(fuzz_cursor *source) {
     static const char *const eiks[] = {"204000028", "175000011", "", "2040000280001"};
     export_invoice_seed seed = {.issued = fuzz_pick(source, 6) == 0u ? NULL : fuzz_night(source), .due = fuzz_night(source),
                                 .eik = eiks[fuzz_pick(source, 4)], .number = numbers[fuzz_pick(source, 4)],
-                                .supplier = fuzz_name(source), .vat_no = fuzz_name(source), .path = paths[fuzz_pick(source, 7)],
-                                .drive_id = fuzz_name(source), .net_cents = (int32_t)fuzz_modest(source),
+                                .supplier = view_export_fuzz_name(source), .vat_no = view_export_fuzz_name(source), .path = paths[fuzz_pick(source, 7)],
+                                .drive_id = view_export_fuzz_name(source), .net_cents = (int32_t)fuzz_modest(source),
                                 .vat_cents = (int32_t)fuzz_modest(source), .gross_cents = (int32_t)fuzz_modest(source),
                                 .currency = currencies[fuzz_pick(source, 4)], .kind = (uint8_t)fuzz_pick(source, 6),
                                 .mime = (uint8_t)fuzz_pick(source, 8), .paid_by = (uint8_t)fuzz_pick(source, 5),
@@ -117,7 +117,7 @@ static void seed_ledger(fuzz_cursor *source) {
     for (uint32_t place = 0; place < total; place++) {
         export_entry_seed seed = {.night = fuzz_night(source), .direction = (uint8_t)(1u + fuzz_pick(source, 2)),
                                   .kind = (uint8_t)fuzz_pick(source, 8), .category = (uint8_t)fuzz_pick(source, 12),
-                                  .amount_cents = (int32_t)fuzz_modest(source), .counterparty = fuzz_name(source)};
+                                  .amount_cents = (int32_t)fuzz_modest(source), .counterparty = view_export_fuzz_name(source)};
         if (fuzz_pick(source, 8) == 0u) seed.flags = LEDGER_SHARED_FLAG_VOIDED;
         (void)export_entry(&seed);
     }
@@ -134,10 +134,10 @@ void fuzz_seed_money(fuzz_cursor *source) {
     seed_ledger(source);
 }
 
-void fuzz_seed_world(fuzz_cursor *source) {
+void view_export_fuzz_seed_world(fuzz_cursor *source) {
     export_person(EXPORT_PERSON, "Ana Petrova");
     fuzz_seed_money(source);
-    fuzz_seed_matches(source);
+    view_export_fuzz_seed_matches(source);
     fuzz_seed_fiscal(source);
     fuzz_seed_months(source);
 }

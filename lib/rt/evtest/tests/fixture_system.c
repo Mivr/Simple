@@ -42,7 +42,7 @@ evtest_config fixture_config(const char *module) {
     return config;
 }
 
-bool fixture_open(evtest *bench, const char *module) {
+bool evtest_fixture_open(evtest *bench, const char *module) {
     evtest_config config = fixture_config(module);
     evwire_report report;
     return evtest_open(bench, &config, &report) == EVTEST_OK;

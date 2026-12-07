@@ -5,11 +5,11 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/shared/money_bank/tests/money_bank_model.h"
 
-uint32_t model_used(uint32_t count, uint32_t cap) {
+uint32_t money_bank_model_used(uint32_t count, uint32_t cap) {
     return count > cap ? cap : count;
 }
 
-void model_count(uint32_t *counter) {
+void money_bank_model_count(uint32_t *counter) {
     if (*counter != UINT32_MAX) *counter += 1u;
 }
 
@@ -22,7 +22,7 @@ static void sat_add(int64_t *total, int64_t delta) {
 }
 
 static void step(uint32_t *counter, int direction) {
-    if (direction > 0) model_count(counter);
+    if (direction > 0) money_bank_model_count(counter);
     else if (*counter > 0) *counter -= 1u;
 }
 
@@ -73,20 +73,20 @@ static bool sale_ok(const bank_cardpay_sale *sale) {
 }
 
 static uint32_t night_position(const model *wanted, int32_t night) {
-    uint32_t used = model_used(wanted->n_nights, MODEL_NIGHTS);
+    uint32_t used = money_bank_model_used(wanted->n_nights, MODEL_NIGHTS);
     uint32_t position = 0;
     while (position < used && wanted->night[position].night < night) position++;
     return position;
 }
 
 static model_night *night_find(model *wanted, int32_t night) {
-    uint32_t used = model_used(wanted->n_nights, MODEL_NIGHTS);
+    uint32_t used = money_bank_model_used(wanted->n_nights, MODEL_NIGHTS);
     uint32_t position = night_position(wanted, night);
     return position < used && wanted->night[position].night == night ? &wanted->night[position] : NULL;
 }
 
 static model_night *night_slot(model *wanted, int32_t night) {
-    uint32_t used = model_used(wanted->n_nights, MODEL_NIGHTS);
+    uint32_t used = money_bank_model_used(wanted->n_nights, MODEL_NIGHTS);
     uint32_t position = night_position(wanted, night);
     if (position < used && wanted->night[position].night == night) return &wanted->night[position];
     if (used >= MODEL_NIGHTS) return NULL;
@@ -115,7 +115,7 @@ static uint32_t take_ring_slot(model *wanted) {
 }
 
 static bool has_room(const model *wanted, int32_t night) {
-    uint32_t used = model_used(wanted->n_nights, MODEL_NIGHTS);
+    uint32_t used = money_bank_model_used(wanted->n_nights, MODEL_NIGHTS);
     uint32_t position = night_position(wanted, night);
     bool present = position < used && wanted->night[position].night == night;
     return present || used < MODEL_NIGHTS;
@@ -125,7 +125,7 @@ void model_apply_sale(model *wanted, const bank_cardpay_sale *sale) {
     uint32_t slot;
     model_night *night;
     if (!sale_ok(sale) || !has_room(wanted, sale->night)) {
-        model_count(&wanted->n_rejected);
+        money_bank_model_count(&wanted->n_rejected);
         return;
     }
     slot = kept_position(wanted, sale->sale_id);
@@ -143,19 +143,19 @@ void model_apply_sale(model *wanted, const bank_cardpay_sale *sale) {
 void model_apply_mark(model *wanted, const bank_cardpay_mark *mark) {
     int64_t last_end = eutime_night_start_utc(47482, 7200);
     if (mark->up_to_utc <= 0 || mark->up_to_utc >= last_end) {
-        model_count(&wanted->n_rejected);
+        money_bank_model_count(&wanted->n_rejected);
         return;
     }
     if (mark->up_to_utc > wanted->taken_up_to) wanted->taken_up_to = mark->up_to_utc;
 }
 
 void model_apply_rejected(model *wanted, const bank_cardpay_rejected *rejected) {
-    uint32_t used = model_used(wanted->n_nights, MODEL_NIGHTS);
-    model_count(&wanted->n_rejected);
+    uint32_t used = money_bank_model_used(wanted->n_nights, MODEL_NIGHTS);
+    money_bank_model_count(&wanted->n_rejected);
     if (rejected->reason != 5) return;
     for (uint32_t index = 0; index < used; index++) {
         if (wanted->night[index].night != rejected->night) continue;
-        model_count(&wanted->night[index].refused);
+        money_bank_model_count(&wanted->night[index].refused);
         return;
     }
 }

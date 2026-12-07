@@ -216,7 +216,7 @@ static const ev_system calm_system = {
 
 static const ev_system *const kit_systems[] = {&band_system, &solo_system, &calm_system};
 
-const ev_application kit_application = {.name = "clock", .systems = kit_systems, .system_count = KIT_SYSTEMS};
+const ev_application clock_kit_application = {.name = "clock", .systems = kit_systems, .system_count = KIT_SYSTEMS};
 
 void kit_reset_states(void) {
     memset(kit_tallies, 0, sizeof kit_tallies);

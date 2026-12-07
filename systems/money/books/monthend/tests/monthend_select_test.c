@@ -88,7 +88,7 @@ static void t_counters_beyond_capacity_never_read_past_the_arrays(ctest_t *test)
 static void t_the_closed_months_are_listed_in_order_for_the_caller(ctest_t *test) {
     int32_t list[3] = {0, 0, 0};
     world_reopen reopen = world_reopening(world_month("2026-08"), "Reopened for a fee");
-    CHECK(test, bench_open());
+    CHECK(test, monthend_bench_open());
     CHECK(test, world_close_month(world_month("2026-10")) && world_close_month(world_month("2026-08")));
     CHECK(test, world_close_month(world_month("2025-12")) && world_close_month(world_month("2026-01")));
     CHECK_EQ_U64(test, world_reopen_outcome(&reopen), BENCH_ACCEPTED);

@@ -23,11 +23,11 @@ static bool contains(const unsigned char *hay, size_t hl, const char *needle)
 static void ask(ctest_t *t, int identity, const char *host, ports_stream_err_t want, bool tls12)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, identity, tls12, kit_ca_root(), host, KIT_DEADLINE), want);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){identity, tls12, kit_ca_root(), host, KIT_DEADLINE}), want);
     CHECK(t, contains(kit()->sent_first, kit()->sent_first_len, host)); /* SNI carries the asked name */
     if (want == PORTS_STREAM_OK) {
-        CHECK(t, kit_exchange(p, 8, 8, 8));
+        CHECK(t, tls_stream_kit_exchange(p, 8, 8, 8));
         CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     } else {
         CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_E_CLOSED);
@@ -101,8 +101,8 @@ static void t_wrong_host_cert_only_matches_its_own_name(ctest_t *t)
 static void t_sni_is_the_connect_name_not_a_constant(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_WRONG_HOST, false, kit_ca_root(), TLS_PEER_HOST_WRONG, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_WRONG_HOST, false, kit_ca_root(), TLS_PEER_HOST_WRONG, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK(t, contains(kit()->sent_first, kit()->sent_first_len, TLS_PEER_HOST_WRONG));
     CHECK(t, !contains(kit()->sent_first, kit()->sent_first_len, TLS_PEER_HOST));
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
@@ -112,8 +112,8 @@ static void t_sni_is_the_connect_name_not_a_constant(ctest_t *t)
 static void t_host_is_not_cached_between_connects(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     CHECK(t, kit_peer_start(TLS_PEER_EC_VALID, false) == 0);
     CHECK_EQ_I64(t, p.ops->connect(p.ctx, core_str_from_cstr(TLS_PEER_HOST_WRONG), 443, KIT_DEADLINE), PORTS_STREAM_E_TLS);

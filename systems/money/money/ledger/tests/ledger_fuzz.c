@@ -202,7 +202,7 @@ static void pick_request(reader *input) {
 }
 
 static void compare_outputs(void) {
-    require(bench_outputs() == predicted.count);
+    require(ledger_bench_outputs() == predicted.count);
     for (uint32_t index = 0; index < predicted.count; index++) {
         const bench_record *expected = &predicted.record[index];
         require(bench_output_at(index, &seen));
@@ -216,8 +216,8 @@ static void run_request(reader *input) {
     evtest_rc sent;
     pick_request(input);
     model_handle(bench_ledger(), &record, time_us, &predicted);
-    bench_at(time_us);
-    sent = bench_send(&record);
+    ledger_bench_at(time_us);
+    sent = ledger_bench_send(&record);
     if (kit_mode && sent != EVTEST_OK) return;
     require(sent == EVTEST_OK);
     compare_outputs();
@@ -253,8 +253,8 @@ static void stored_fact(reader *input) {
                         pick_u32(input, bench_ledger()->n_voids + 1u, LEDGER_SHARED_VOIDS_CAP), texts.counterparty,
                         &fact_record);
     }
-    bench_at(pick_time(input));
-    (void)bench_fold(&fact_record, stored);
+    ledger_bench_at(pick_time(input));
+    (void)money_ledger_bench_fold(&fact_record, stored);
 }
 
 static uint32_t pick_pool(reader *input) {
@@ -272,12 +272,12 @@ static void preset_counters(reader *input) {
     if ((choice & 8u) != 0u) preset.n_counts = pick_u32(input, LEDGER_SHARED_COUNTS_CAP - 1u, LEDGER_SHARED_COUNTS_CAP);
     if ((choice & 16u) != 0u) preset.n_voids = pick_u32(input, LEDGER_SHARED_VOIDS_CAP - 1u, LEDGER_SHARED_VOIDS_CAP);
     if ((choice & 32u) != 0u) preset.order[next_u32(input) % LEDGER_SHARED_LINES_CAP] = (uint16_t)next_u32(input);
-    require(bench_preset(&preset) || kit_mode);
+    require(ledger_bench_preset(&preset) || kit_mode);
 }
 
 static void refold_case(void) {
     kept = *bench_ledger();
-    require(evtest_kit_refold(bench_kit()) == EVTEST_OK);
+    require(evtest_kit_refold(money_ledger_bench_kit()) == EVTEST_OK);
     require(memcmp(bench_ledger(), &kept, sizeof kept) == 0);
 }
 
@@ -292,7 +292,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t header = next_byte(&input);
     uint32_t stored = next_byte(&input) % (STORED_MAX + 1u);
     kit_mode = input_hash(data, size) % KIT_ONE_IN == 0u;
-    require(kit_mode ? bench_open() : bench_open_direct());
+    require(kit_mode ? bench_open() : ledger_bench_open_direct());
     for (uint32_t index = 0; index < stored; index++) stored_fact(&input);
     if ((header & 0x10u) != 0u) preset_counters(&input);
     for (uint32_t index = 0; index <= (uint32_t)(header >> 6) % REQUESTS_MAX; index++) run_request(&input);

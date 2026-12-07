@@ -26,7 +26,7 @@ static bool allowed_path(core_str_t path) {
         whole[0] = '\0';
         strncat(whole, "/clientapi/v1/", sizeof whole - 1u);
         strncat(whole, allowed_methods[index], sizeof whole - strlen(whole) - 1u);
-        if (bench_is(path, whole)) return true;
+        if (icash_request_bench_is(path, whole)) return true;
     }
     return false;
 }
@@ -72,22 +72,22 @@ static icash_request_session state_of(uint8_t pick) {
 }
 
 static bool counted(uint16_t operation, trap_counts *counts) {
-    bool login = bench_is(sent.path, "/clientapi/v1/login");
+    bool login = icash_request_bench_is(sent.path, "/clientapi/v1/login");
     counts->built++;
     if (!allowed_path(sent.path) || request_names_edit()) return false;
     if (!login && operation == ICASH_OP_GROUPS) counts->group_lists++;
     if (!login && operation == ICASH_OP_GROUP_ADD) counts->group_adds++;
     if (login || operation != ICASH_OP_GROUP_UPDATE) return true;
     counts->group_updates++;
-    return bench_is(sent.path, "/clientapi/v1/add-sale-item-group") && update_fields_follow_ses(sent.body);
+    return icash_request_bench_is(sent.path, "/clientapi/v1/add-sale-item-group") && update_fields_follow_ses(sent.body);
 }
 
 static bool trap_build_ok(uint16_t operation, const icash_arg *arg, uint8_t pick, trap_counts *counts) {
     outcall_go outgoing = bench_go_of(operation, arg);
     *direct_session() = state_of(pick);
-    if (!direct_go(&outgoing, &full)) return false;
+    if (!icash_request_direct_go(&outgoing, &full)) return false;
     if (direct_outputs() == 0 || direct_output_at(0).kind != ICASH_OUTCALL_REQUEST) return true;
-    return direct_sent(&sent) && counted(operation, counts);
+    return icash_request_direct_sent(&sent) && counted(operation, counts);
 }
 
 static bool every_state_ok(uint16_t operation, const icash_arg *arg, trap_counts *counts) {
@@ -99,7 +99,7 @@ static bool every_state_ok(uint16_t operation, const icash_arg *arg, trap_counts
 
 static bool trap_op_ok(uint16_t operation, trap_counts *counts) {
     static const uint32_t groups[GROUP_PICKS] = {0, FX_DRINKS, FX_COFFEE};
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     for (uint32_t identity = 1; identity <= IDS; identity++) {
         for (uint32_t group = 0; group < GROUP_PICKS; group++) {
             arg.item_id = identity;
@@ -115,11 +115,11 @@ static bool open_trap_catalog(void) {
     pos_category_change_set add = fx_category_of(1, POS_GROUP_LOCAL + 1u, 15, POS_CATEGORY_FIELDS_ALL);
     pos_category_change_set rename = fx_category_of(2, FX_DRINKS, 0, POS_CATEGORY_FIELD_NAME);
     pos_change_set price = {.mask = POS_FIELD_PRICE, .price_cents = 280};
-    if (!bench_open() || !fx_group(FX_DRINKS, "Напитки", -3, 0) || !fx_group(FX_COFFEE, "Кафе", 4, 0)) return false;
+    if (!icash_request_bench_open() || !fx_group(FX_DRINKS, "Напитки", -3, 0) || !fx_group(FX_COFFEE, "Кафе", 4, 0)) return false;
     if (!fx_category(&add, POS_CHANGE_ADD, "Шотове") || !fx_category(&rename, POS_CHANGE_UPDATE, "Коктейли")) return false;
     if (fx_add(3, 3, "Мохито", 650) != 3 || !fx_item(52, 52) || fx_update(1, 52, &price, NULL) != 1) return false;
-    direct_open();
-    direct_set_money(bench_money());
+    icash_request_direct_open();
+    direct_set_money(icash_request_bench_money());
     return true;
 }
 

@@ -38,7 +38,7 @@ static bool fold_line(uint32_t line_id, uint8_t name_len, uint8_t reference_len,
 
 static bool fill_accounts(void) {
     char label[BOOKS_LABEL_MAX];
-    if (!bench_open_direct()) return false;
+    if (!bankbook_bench_open_direct()) return false;
     for (uint32_t number = 0; number < BOOKS_ACCOUNTS_MAX; number++) {
         books_set_account account;
         memset(label, 0, sizeof label);
@@ -54,7 +54,7 @@ static void t_the_17th_account_is_full_but_held_accounts_still_change(ctest_t *t
     static books_set_account extra;
     static books_set_account held;
     extra = bench_account("extra-bank", BENCH_EUR, bench_day("2026-01-01"));
-    held = bench_change(BOOKS_ACCOUNTS_MAX, BOOKS_ACCOUNT_GIVEN_CLOSED);
+    held = bankbook_bench_change(BOOKS_ACCOUNTS_MAX, BOOKS_ACCOUNT_GIVEN_CLOSED);
     CHECK(test, fill_accounts());
     CHECK_EQ_U64(test, bench_put_account(&extra), BOOKS_BANKBOOK_REJECT_FULL);
     held.closed_day = bench_day("2026-12-31");
@@ -64,7 +64,7 @@ static void t_the_17th_account_is_full_but_held_accounts_still_change(ctest_t *t
 }
 
 static bool fill_statements(void) {
-    if (!bench_open_direct() || !bench_october()) return false;
+    if (!bankbook_bench_open_direct() || !bench_october()) return false;
     for (uint32_t number = 1; number < BOOKS_STATEMENTS_MAX; number++) {
         books_submit_statement statement =
             bench_statement(2, bench_day("2026-10-01"), bench_day("2026-10-31"), (bench_balance){number, number});
@@ -93,14 +93,14 @@ static void t_the_16385th_line_is_full_but_a_reimport_makes_nothing(ctest_t *tes
     bool folded = true;
     bench_line(&extra, bench_day("2026-10-15"), 100, 9);
     bench_line(&again, bench_day("2026-10-15"), 100, REF_BASE + 500);
-    CHECK(test, bench_open_direct());
+    CHECK(test, bankbook_bench_open_direct());
     CHECK(test, bench_october());
     for (uint32_t line_id = 4; line_id <= BOOKS_LINES_MAX; line_id++) folded = folded && fold_line(line_id, 0, 0, 0);
     CHECK(test, folded);
     CHECK_EQ_U64(test, bench_book()->n_lines, BOOKS_LINES_MAX);
     CHECK_EQ_U64(test, bench_put_line(1, &extra), BOOKS_BANKBOOK_REJECT_FULL);
     CHECK_EQ_U64(test, bench_put_line(1, &again), BENCH_NOTHING);
-    CHECK_EQ_U64(test, bench_result(0).line, 500);
+    CHECK_EQ_U64(test, bankbook_bench_result(0).line, 500);
     CHECK(test, fold_line(BOOKS_LINES_MAX + 1u, 0, 0, 0));
     CHECK_EQ_U64(test, bench_book()->n_lines, BOOKS_LINES_MAX);
     CHECK(test, bankbook_space_of(bench_book(), &space));
@@ -114,7 +114,7 @@ static void t_the_pool_refuses_a_line_whose_texts_do_not_fit(ctest_t *test) {
     uint32_t line_id = 4, left;
     bench_line(&big, bench_day("2026-10-15"), 100, 9);
     bench_line(&small, bench_day("2026-10-15"), 100, 10);
-    CHECK(test, bench_open_direct());
+    CHECK(test, bankbook_bench_open_direct());
     CHECK(test, bench_october());
     while (BANKBOOK_POOL_BYTES - bench_book()->pool_used >= TEXTS_PER_LINE) {
         CHECK(test, fold_line(line_id++, BOOKS_NAME_MAX, BOOKS_REFERENCE_MAX, BOOKS_PARTY_ACCOUNT_MAX));

@@ -3,7 +3,7 @@
 #include "systems/outside/icash/icash_request/tests/icash_request_bench.h"
 
 static bool folded(uint16_t kind, const void *bytes, uint32_t length) {
-    return bench_fold(kind, bytes, length) == EVTEST_OK;
+    return icash_request_bench_fold(kind, bytes, length) == EVTEST_OK;
 }
 
 static void copy_text(char *place, size_t cap, const char *text) {
@@ -147,7 +147,7 @@ bool fx_category_done(uint32_t change, uint32_t group, uint32_t pos_group) {
 }
 
 icash_arg fx_push_arg(uint32_t change, uint32_t rev, uint32_t group) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     arg.item_id = change;
     arg.rev = rev;
     arg.group = group;

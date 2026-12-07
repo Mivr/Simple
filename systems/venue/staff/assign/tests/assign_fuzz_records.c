@@ -7,43 +7,43 @@ _Alignas(8) unsigned char fuzz_payload[FUZZ_PAYLOAD_CAP];
 
 static const direct_sink *current_sink;
 
-void fuzz_outputs_of_kit(void) {
+void assign_fuzz_outputs_of_kit(void) {
     current_sink = NULL;
 }
 
-void fuzz_outputs_of_sink(const direct_sink *sink) {
+void assign_fuzz_outputs_of_sink(const direct_sink *sink) {
     current_sink = sink;
 }
 
-uint32_t fuzz_out_count(void) {
-    if (current_sink == NULL) return bench_count();
+uint32_t assign_fuzz_out_count(void) {
+    if (current_sink == NULL) return assign_bench_count();
     return current_sink->commits < DIRECT_RECORDS ? current_sink->commits : DIRECT_RECORDS;
 }
 
-uint16_t fuzz_out_kind(uint32_t index) {
-    return current_sink == NULL ? bench_kind(index) : current_sink->kinds[index];
+uint16_t assign_fuzz_out_kind(uint32_t index) {
+    return current_sink == NULL ? assign_bench_kind(index) : current_sink->kinds[index];
 }
 
-const unsigned char *fuzz_out_payload(uint32_t index) {
+const unsigned char *assign_fuzz_out_payload(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (current_sink != NULL) return current_sink->bytes[index];
-    fuzz_require(evtest_output(&bench_kit()->bench, index, &head, &payload));
+    assign_fuzz_require(evtest_output(&assign_bench_kit()->bench, index, &head, &payload));
     return payload;
 }
 
-void fuzz_require(bool holds) {
+void assign_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
-uint64_t fuzz_u64(const uint8_t *bytes) {
+uint64_t assign_fuzz_u64(const uint8_t *bytes) {
     uint64_t value;
     memcpy(&value, bytes, sizeof value);
     return value;
 }
 
-void fuzz_event_id(uint8_t index, uint8_t identity[STAFF_ID_BYTES]) {
-    bench_id(identity, 1u + index % FUZZ_EVENTS);
+void assign_fuzz_event_id(uint8_t index, uint8_t identity[STAFF_ID_BYTES]) {
+    assign_bench_id(identity, 1u + index % FUZZ_EVENTS);
 }
 
 static uint8_t position_edge(uint8_t selector) {
@@ -80,14 +80,14 @@ static uint32_t row_set_record(const uint8_t *seed) {
     staff_shift_row row = {.position = position_edge(seed[2]), .slot = slot_edge(seed[3]), .flags = seed[4],
                            .person = person_edge(seed[5]), .start_offset = offset_edge(seed[6]),
                            .end_offset = offset_edge(seed[7]), .pay_cents = pay_edge(seed[8])};
-    fuzz_event_id(seed[1], row.event);
+    assign_fuzz_event_id(seed[1], row.event);
     memcpy(fuzz_payload, &row, sizeof row);
     return sizeof row;
 }
 
 static uint32_t row_dropped_record(const uint8_t *seed) {
     staff_row_drop drop = {.position = position_edge(seed[2]), .slot = slot_edge(seed[3])};
-    fuzz_event_id(seed[1], drop.event);
+    assign_fuzz_event_id(seed[1], drop.event);
     memcpy(fuzz_payload, &drop, sizeof drop);
     return sizeof drop;
 }
@@ -95,17 +95,17 @@ static uint32_t row_dropped_record(const uint8_t *seed) {
 static uint32_t note_set_record(const uint8_t *seed) {
     static const uint16_t sizes[5] = {0, 1, 10, 52, 3};
     staff_note note = {.position = position_edge(seed[2]), .slot = slot_edge(seed[3]), .note_bytes = sizes[seed[4] % 5u]};
-    fuzz_event_id(seed[1], note.event);
+    assign_fuzz_event_id(seed[1], note.event);
     memcpy(fuzz_payload, &note, sizeof note);
     memset(fuzz_payload + sizeof note, 'n', note.note_bytes);
     return (uint32_t)sizeof note + note.note_bytes;
 }
 
 static uint32_t frozen_record(const uint8_t *seed) {
-    staff_frozen fact = {.start_utc = time_edge(seed[2], fuzz_u64(seed + 8)),
-                         .end_utc = time_edge(seed[3], fuzz_u64(seed + 8) + 1u)};
-    fuzz_event_id(seed[1], fact.event);
-    bench_series_id(fact.series, 1u + seed[4] % 2u);
+    staff_frozen fact = {.start_utc = time_edge(seed[2], assign_fuzz_u64(seed + 8)),
+                         .end_utc = time_edge(seed[3], assign_fuzz_u64(seed + 8) + 1u)};
+    assign_fuzz_event_id(seed[1], fact.event);
+    assign_bench_series_id(fact.series, 1u + seed[4] % 2u);
     memcpy(fuzz_payload, &fact, sizeof fact);
     return sizeof fact;
 }
@@ -114,13 +114,13 @@ static uint32_t defaults_record(const uint8_t *seed) {
     shifts_line line = {.position = position_edge(seed[2]), .count = (uint8_t)(1u + seed[3] % 3u),
                         .start_offset = offset_edge(seed[4]), .end_offset = offset_edge(seed[5])};
     staff_defaults fact = {.line_count = 1};
-    bench_series_id(fact.series, 1u + seed[1] % 2u);
+    assign_bench_series_id(fact.series, 1u + seed[1] % 2u);
     memcpy(fuzz_payload, &fact, sizeof fact);
     memcpy(fuzz_payload + sizeof fact, &line, sizeof line);
     return (uint32_t)(sizeof fact + sizeof line);
 }
 
-fuzz_record fuzz_fold_record(const uint8_t *seed) {
+fuzz_record assign_fuzz_fold_record(const uint8_t *seed) {
     static const uint16_t kinds[5] = {STAFF_SHIFTS_ROW_SET, STAFF_SHIFTS_ROW_DROPPED, STAFF_SHIFTS_NOTE_SET,
                                       STAFF_SHIFTS_EVENT_FROZEN, STAFF_SHIFTS_DEFAULTS_SET};
     uint16_t kind = kinds[seed[0] % 5u];
@@ -135,7 +135,7 @@ fuzz_record fuzz_fold_record(const uint8_t *seed) {
 }
 
 static call_request call_of(uint8_t selector, uint16_t tool) {
-    call_request call = bench_call(tool);
+    call_request call = assign_bench_call(tool);
     if (selector % 16u == 0u) call.ticket.tool = CALL_TOOL_MAX + 1;
     if (selector % 16u == 1u) call.address.slot = 0;
     if (selector % 16u == 2u) call.ticket.caller = 0;
@@ -162,7 +162,7 @@ static uint32_t shift_record(const uint8_t *seed, uint16_t kind) {
     uint32_t tail_bytes;
     if (kind == STAFF_SHIFTS_ADD && seed[10] % 4u != 0u) put.slot = 0;
     if (seed[10] % 16u == 1u) put.reserved[seed[11] % 6u] = 1;
-    fuzz_event_id(seed[1], put.event);
+    assign_fuzz_event_id(seed[1], put.event);
     tail_bytes = note_tail(seed, &put);
     memcpy(fuzz_payload, &put, sizeof put);
     return (uint32_t)sizeof put + tail_bytes;
@@ -171,7 +171,7 @@ static uint32_t shift_record(const uint8_t *seed, uint16_t kind) {
 static uint32_t key_record(const uint8_t *seed) {
     staff_shift_key key = {.call = call_of(seed[15], STAFF_TOOL_UNASSIGN_SHIFT), .position = position_edge(seed[2]),
                            .slot = slot_edge(seed[3])};
-    fuzz_event_id(seed[1], key.event);
+    assign_fuzz_event_id(seed[1], key.event);
     if (seed[10] % 16u == 1u) key.reserved[seed[11] % 6u] = 1;
     memcpy(fuzz_payload, &key, sizeof key);
     return sizeof key;
@@ -192,17 +192,17 @@ void fuzz_setup(const uint8_t *seed) {
     int64_t far = seed[9] % 4u == 0u ? INT64_MAX - 10 : BENCH_NOW + BENCH_DAY;
     shifts_line line = {BENCH_BARMAN, 2, -60, 60};
     staff_frozen frozen = {.start_utc = BENCH_NOW - BENCH_DAY, .end_utc = BENCH_NOW - BENCH_DAY + BENCH_HOUR};
-    (void)bench_scene();
-    (void)bench_series(1);
-    (void)bench_defaults(1, &line, 1, BENCH_NOW);
-    (void)bench_event(1, BENCH_NOW + BENCH_DAY, BENCH_NOW + BENCH_DAY + BENCH_HOUR);
-    (void)bench_link(1, 1);
-    (void)bench_event(2, far, far > INT64_MAX - 100 ? INT64_MAX : far + BENCH_HOUR);
-    (void)bench_event(3, frozen.start_utc, frozen.end_utc);
-    (void)bench_link(3, 1);
+    (void)assign_bench_scene();
+    (void)assign_bench_series(1);
+    (void)assign_bench_defaults(1, &line, 1, BENCH_NOW);
+    (void)assign_bench_event(1, BENCH_NOW + BENCH_DAY, BENCH_NOW + BENCH_DAY + BENCH_HOUR);
+    (void)assign_bench_link(1, 1);
+    (void)assign_bench_event(2, far, far > INT64_MAX - 100 ? INT64_MAX : far + BENCH_HOUR);
+    (void)assign_bench_event(3, frozen.start_utc, frozen.end_utc);
+    (void)assign_bench_link(3, 1);
     (void)bench_draft(4);
-    bench_id(frozen.event, 3);
-    bench_series_id(frozen.series, 1);
-    (void)bench_commit_calendar();
-    if (seed[10] % 2u == 0u) (void)bench_fold(STAFF_SHIFTS_EVENT_FROZEN, &frozen, sizeof frozen);
+    assign_bench_id(frozen.event, 3);
+    assign_bench_series_id(frozen.series, 1);
+    (void)assign_bench_commit_calendar();
+    if (seed[10] % 2u == 0u) (void)assign_bench_fold(STAFF_SHIFTS_EVENT_FROZEN, &frozen, sizeof frozen);
 }

@@ -4,13 +4,13 @@
 
 static void push_known(model_output *output, uint64_t conn, uint32_t person, const model_span *email) {
     caller_known known = {.conn = conn, .person = person, .email_bytes = (uint16_t)email->bytes};
-    (void)model_push(output, PEOPLE_CALLER_KNOWN, &known, sizeof known);
+    (void)people_model_push(output, PEOPLE_CALLER_KNOWN, &known, sizeof known);
     model_append(output, email);
 }
 
 static void push_refused(model_output *output, uint64_t conn, const model_span *email, uint8_t reason) {
     caller_refused refused = {.conn = conn, .email_bytes = (uint16_t)email->bytes, .reason = reason};
-    (void)model_push(output, PEOPLE_CALLER_REFUSED, &refused, sizeof refused);
+    (void)people_model_push(output, PEOPLE_CALLER_REFUSED, &refused, sizeof refused);
     model_append(output, email);
 }
 
@@ -43,7 +43,7 @@ static void add_caller(const model_case *input, uint64_t conn, model_output *out
     people_added added = {.person = person, .email_bytes = (uint16_t)input->first.bytes};
     model_span shown = input->second;
     if (reason != 0) {
-        (void)model_push(output, PEOPLE_REJECTED, &rejected, sizeof rejected);
+        (void)people_model_push(output, PEOPLE_REJECTED, &rejected, sizeof rejected);
         push_refused(output, conn, &input->first, CALLER_NOT_ADDED);
         return;
     }
@@ -52,7 +52,7 @@ static void add_caller(const model_case *input, uint64_t conn, model_output *out
         memcpy(shown.text, input->first.text, shown.bytes);
     }
     added.name_bytes = (uint16_t)shown.bytes;
-    (void)model_push(output, PEOPLE_ADDED, &added, sizeof added);
+    (void)people_model_push(output, PEOPLE_ADDED, &added, sizeof added);
     model_append(output, &shown);
     model_append(output, &input->first);
     push_known(output, conn, person, &input->first);
@@ -96,7 +96,7 @@ void model_email_set(const model_case *input, model_output *output) {
         push_known(output, 0, input->person, &input->second);
         return;
     }
-    (void)model_push(output, PEOPLE_CALLER_GONE, &gone, sizeof gone);
+    (void)people_model_push(output, PEOPLE_CALLER_GONE, &gone, sizeof gone);
 }
 
 void model_resend(const model_case *input, uint32_t from, model_output *output) {
@@ -110,5 +110,5 @@ void model_resend(const model_case *input, uint32_t from, model_output *output) 
             push_known(output, 0, index + 1u, &email);
         }
     }
-    (void)model_push(output, PEOPLE_SEED_NEXT, &next, sizeof next);
+    (void)people_model_push(output, PEOPLE_SEED_NEXT, &next, sizeof next);
 }

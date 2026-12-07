@@ -31,7 +31,7 @@ static void t_account_label_takes_1_to_20_starting_with_a_letter(ctest_t *test) 
         {"{}", ARGS_FAILED, "label: required.", NULL},
     };
     static const kit_table table = {argcode_account_label, &account_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 static void t_device_label_takes_1_to_16_starting_with_a_letter(ctest_t *test) {
@@ -46,15 +46,15 @@ static void t_device_label_takes_1_to_16_starting_with_a_letter(ctest_t *test) {
         {"{}", ARGS_ABSENT, "", NULL},
     };
     static const kit_table table = {argcode_device_label, &device_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 static void t_the_two_labels_differ_only_in_length(ctest_t *test) {
     static const char seventeen[] = "{\"label\":\"abcdefghijklmnopq\"}";
     core_str_t value = {NULL, 0};
-    CHECK_EQ_U64(test, argcode_account_label(kit_open(seventeen), &account_field, &value), ARGS_GIVEN);
-    CHECK_EQ_U64(test, argcode_device_label(kit_open(seventeen), &device_field, &value), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), device_text);
+    CHECK_EQ_U64(test, argcode_account_label(argcode_kit_open(seventeen), &account_field, &value), ARGS_GIVEN);
+    CHECK_EQ_U64(test, argcode_device_label(argcode_kit_open(seventeen), &device_field, &value), ARGS_FAILED);
+    CHECK_EQ_STR(test, argcode_kit_text(), device_text);
 }
 
 static void t_currency_takes_one_of_thirteen_upper_case_codes(ctest_t *test) {
@@ -77,7 +77,7 @@ static void t_currency_takes_one_of_thirteen_upper_case_codes(ctest_t *test) {
         {"{}", ARGS_FAILED, "currency: required.", NULL},
     };
     static const kit_table table = {argcode_currency, &currency_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 CTEST_SUITE("argcode_labels",

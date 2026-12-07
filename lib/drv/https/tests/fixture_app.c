@@ -72,13 +72,13 @@ static const ev_system desk_system = {.name = "desk", .subsystems = desk_subsyst
 
 static const ev_system *const fx_systems[] = {&desk_system};
 
-const ev_application fx_application = {.name = "https", .systems = fx_systems, .system_count = 1};
+const ev_application https_fx_application = {.name = "https", .systems = fx_systems, .system_count = 1};
 
 void fx_books_reset(void) {
     memset(fx_books, 0, sizeof fx_books);
 }
 
-const outcall_answered *fx_answer(uint8_t subsystem) {
+const outcall_answered *https_fx_answer(uint8_t subsystem) {
     static outcall_answered fixed;
     memcpy(&fixed, fx_books[subsystem].last.bytes, sizeof fixed);
     return &fixed;
@@ -91,6 +91,6 @@ core_str_t fx_answer_tail(uint8_t subsystem) {
 }
 
 bool fx_answer_is(uint8_t subsystem, uint8_t outcome, uint8_t exchanged) {
-    const outcall_answered *fixed = fx_answer(subsystem);
+    const outcall_answered *fixed = https_fx_answer(subsystem);
     return fx_books[subsystem].answered > 0 && fixed->outcome == outcome && fixed->exchanged == exchanged;
 }

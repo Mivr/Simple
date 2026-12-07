@@ -75,7 +75,7 @@ static int64_t pick_time(reader *input) {
     if (variant == 1u) return 0;
     if (variant == 2u) return -(int64_t)BENCH_MICROS;
     if (variant == 3u) return INT64_MAX;
-    return bench_time_of(BENCH_DAY);
+    return invoices_bench_time_of(BENCH_DAY);
 }
 
 static const char *fill_text(reader *input, uint32_t slot, uint32_t most) {
@@ -139,7 +139,7 @@ static void pick_checksum(reader *input, uint8_t checksum[INVOICES_CHECKSUM_BYTE
 static void pack(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *const *parts) {
     bench_parts packing = {.kind = kind, .fixed = fixed, .fixed_bytes = fixed_bytes};
     for (uint32_t index = 0; index < 4u; index++) packing.texts[index] = parts[index];
-    bench_pack(&packing, &record);
+    invoices_bench_pack(&packing, &record);
 }
 
 static uint16_t length_of(reader *input, const char *text) {
@@ -244,7 +244,7 @@ static void pick_correct(reader *input) {
 }
 
 static uint32_t pick_reference(reader *input, uint8_t paid_by) {
-    uint32_t near = paid_by == INVOICES_PAID_BY_REQUEST ? bench_bank()->n_requests : bench_ledger()->n_entries;
+    uint32_t near = paid_by == INVOICES_PAID_BY_REQUEST ? invoices_bench_bank()->n_requests : invoices_bench_ledger()->n_entries;
     if (next_byte(input) % 3u != 0u && near > 0u && near < 64u) return 1u + next_byte(input) % near;
     return pick_u32(input, near, paid_by == INVOICES_PAID_BY_REQUEST ? MONEY_BANK_REQUESTS_CAP : INVOICES_LEDGER_ENTRY_MAX);
 }
@@ -266,7 +266,7 @@ static void pick_payment(reader *input, uint8_t which) {
 
 static void pick_mark(reader *input) {
     const char *parts[4] = {fill_text(input, 0, INVOICES_NOTE_MAX)};
-    invoices_mark_not_invoice mark = {.call = bench_call(BENCH_PERSON), .invoice = pick_invoice(input)};
+    invoices_mark_not_invoice mark = {.call = invoices_bench_call(BENCH_PERSON), .invoice = pick_invoice(input)};
     mark.reserved[1] = next_byte(input) % 16u == 0u ? 1u : 0u;
     mark.note_len = length_of(input, parts[0]);
     mutate_call(input, &mark.call);
@@ -292,10 +292,10 @@ static void pick_request(reader *input) {
 }
 
 static void compare_outputs(void) {
-    require(bench_outputs() == predicted.count);
+    require(invoices_bench_outputs() == predicted.count);
     for (uint32_t index = 0; index < predicted.count; index++) {
         const bench_record *expected = &predicted.record[index];
-        require(bench_output_at(index, &seen));
+        require(invoices_bench_output_at(index, &seen));
         require(seen.kind == expected->kind && seen.length == expected->length);
         require(memcmp(seen.bytes, expected->bytes, seen.length) == 0);
     }
@@ -310,13 +310,13 @@ static void fit_pool(reader *input) {
 
 static void run_request(reader *input) {
     int64_t time_us = pick_time(input);
-    model_world world = {.invoices = bench_invoices(), .ledger = bench_ledger(), .bank = bench_bank()};
+    model_world world = {.invoices = bench_invoices(), .ledger = invoices_bench_ledger(), .bank = invoices_bench_bank()};
     evtest_rc sent;
     pick_request(input);
     if (!kit_mode && file_need != 0u && next_byte(input) % 4u == 0u) fit_pool(input);
-    model_handle(&world, &record, time_us, &predicted);
-    bench_at(time_us);
-    sent = bench_send(&record);
+    invoices_model_handle(&world, &record, time_us, &predicted);
+    invoices_bench_at(time_us);
+    sent = invoices_bench_send(&record);
     if (kit_mode && sent == EVTEST_INVALID) return;
     require(sent == EVTEST_OK);
     compare_outputs();
@@ -390,8 +390,8 @@ static void stored_fact(reader *input) {
     if (kind == 2u || kind == 3u) stored_reading(input);
     if (kind == 4u) stored_correction(input);
     if (kind >= 5u) stored_small(input, (uint8_t)(kind - 4u - next_byte(input) % 2u));
-    bench_at(pick_time(input));
-    (void)bench_fold(&record);
+    invoices_bench_at(pick_time(input));
+    (void)invoices_bench_fold(&record);
 }
 
 static void preset_shared(reader *input) {
@@ -446,7 +446,7 @@ static void presets(reader *input, uint8_t header) {
 
 static void refold_case(void) {
     memcpy(&kept, bench_invoices(), sizeof kept);
-    require(evtest_kit_refold(bench_kit()) == EVTEST_OK);
+    require(evtest_kit_refold(invoices_bench_kit()) == EVTEST_OK);
     require(memcmp(bench_invoices(), &kept, sizeof kept) == 0);
 }
 
@@ -461,7 +461,7 @@ int invoices_check_input(const uint8_t *data, size_t size) {
     uint8_t header = next_byte(&input);
     uint32_t stored = next_byte(&input) % (STORED_MAX + 1u);
     kit_mode = input_hash(data, size) % KIT_ONE_IN == 0u;
-    require(kit_mode ? bench_open() : bench_open_direct());
+    require(kit_mode ? invoices_bench_open() : bench_open_direct());
     for (uint32_t index = 0; index < stored; index++) stored_fact(&input);
     presets(&input, header);
     for (uint32_t index = 0; index <= (uint32_t)(header >> 6) % REQUESTS_MAX; index++) run_request(&input);

@@ -17,14 +17,14 @@ static const int k_alerts[] = {TLS_PEER_ALERT_UNEXPECTED_MESSAGE, TLS_PEER_ALERT
 
 static ports_stream_err_t connect_after_alert(int alert, bool tls12, ports_stream_t *p)
 {
-    kit_reset();
+    tls_stream_kit_reset();
     if (kit_peer_start(TLS_PEER_EC_VALID, tls12) != 0) {
         return PORTS_STREAM_E_ARG;
     }
     if (alert != 0 && kit_peer_alert(alert) != 0) {
         return PORTS_STREAM_E_ARG;
     }
-    if (!kit_init(&g_s, kit_ca_root())) {
+    if (!tls_stream_kit_init(&g_s, kit_ca_root())) {
         return PORTS_STREAM_E_ARG;
     }
     *p = tls_stream_port(&g_s);
@@ -54,11 +54,11 @@ static void t_alert_instead_of_server_hello_tls12(ctest_t *t) { alert_during_han
 static void alert_then_eof(ctest_t *t, bool tls12)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->eof_when_idle = true; /* the peer alerts, then the connection ends: the alert is the reason */
     CHECK(t, kit_peer_start(TLS_PEER_EC_VALID, tls12) == 0);
     CHECK_EQ_I64(t, kit_peer_alert(TLS_PEER_ALERT_HANDSHAKE_FAILURE), 0);
-    CHECK(t, kit_init(&g_s, kit_ca_root()));
+    CHECK(t, tls_stream_kit_init(&g_s, kit_ca_root()));
     p = tls_stream_port(&g_s);
     CHECK_EQ_I64(t, p.ops->connect(p.ctx, core_str_from_cstr(TLS_PEER_HOST), 443, KIT_DEADLINE), PORTS_STREAM_E_TLS);
     kit_done(&g_s);
@@ -70,8 +70,8 @@ static void t_alert_then_eof_is_tls_not_net_tls12(ctest_t *t) { alert_then_eof(t
 static ports_stream_t established(ctest_t *t, bool tls12)
 {
     ports_stream_t p = {NULL, NULL};
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     return p;
 }
 
@@ -134,11 +134,11 @@ static void t_plain_http_instead_of_tls_is_tls_error(ctest_t *t)
 {
     ports_stream_t p;
     size_t n = 9;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->mute = true; /* nobody answers the hello: a non-TLS server just talks */
     CHECK(t, kit_peer_start(TLS_PEER_EC_VALID, false) == 0);
     kit_inbox_push(k_http, sizeof k_http - 1U);
-    CHECK(t, kit_init(&g_s, kit_ca_root()));
+    CHECK(t, tls_stream_kit_init(&g_s, kit_ca_root()));
     p = tls_stream_port(&g_s);
     CHECK_EQ_I64(t, p.ops->connect(p.ctx, core_str_from_cstr(TLS_PEER_HOST), 443, KIT_DEADLINE), PORTS_STREAM_E_TLS);
     CHECK_EQ_I64(t, p.ops->read(p.ctx, g_buf, sizeof g_buf, &n), PORTS_STREAM_E_CLOSED);

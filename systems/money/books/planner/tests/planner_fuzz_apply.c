@@ -49,7 +49,7 @@ static void apply_attempt(const model_world *model, model_applied *applied, mode
 
 void model_apply_month(const model_world *model, int32_t month, uint8_t account, model_applied *applied) {
     memset(applied, 0, sizeof *applied);
-    applied->closed = model_closed(model, month) ? 1u : 0u;
+    applied->closed = planner_model_closed(model, month) ? 1u : 0u;
     if (applied->closed != 0u) return;
     apply_collect(model, month, account, applied);
     while (applied->processed < applied->count && applied->processed < APPLY_KEPT && applied->processed < APPLY_ATTEMPTS) {
@@ -93,14 +93,14 @@ static void apply_report(const model_applied *expected, uint32_t index) {
     fprintf(stderr, "apply: count %u/%u item %u/%u members %u/%u rejected %u/%u first wrong line %u\n", answered->count,
             expected->count, answered->item, expected->processed, direct_count(BOOKS_RECON_MEMBER_ADDED),
             expected->members, direct_count(BOOKS_RECON_REJECTED), expected->rejected, index);
-    fuzz_require(false);
+    planner_fuzz_require(false);
 }
 
 void fuzz_check_applied(const call_request *call, const model_applied *expected) {
     const books_answered *answered = direct_answer();
     if (expected->closed != 0u) {
-        fuzz_require(answered->outcome == BOOKS_OUTCOME_REFUSED && answered->refusal == PLANNER_FAIL_CLOSED);
-        fuzz_require(direct_total() == 1u);
+        planner_fuzz_require(answered->outcome == BOOKS_OUTCOME_REFUSED && answered->refusal == PLANNER_FAIL_CLOSED);
+        planner_fuzz_require(direct_total() == 1u);
         fuzz_check_sound(BOOKS_APPLY_SUGGESTIONS, call);
         return;
     }

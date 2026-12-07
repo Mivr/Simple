@@ -22,35 +22,35 @@ static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
     CHECK(test, seeded());
     view_bench_now(START - VB_DAY);
     CHECK(test, lists());
-    CHECK(test, view_bench_has("R-1 feature planned since 2026-11-26 (was idea) NEW MOVED: Export sales by weekday"));
+    CHECK(test, feedback_view_bench_has("R-1 feature planned since 2026-11-26 (was idea) NEW MOVED: Export sales by weekday"));
 }
 
 static void t_a_step_of_unknown_time_decides_nothing_that_needs_it(ctest_t *test) {
     CHECK(test, seeded());
     view_bench_time_unknown();
     CHECK(test, lists());
-    CHECK(test, view_bench_has("R-1 feature planned since 2026-11-26 (was idea): Export sales by weekday"));
-    CHECK(test, !view_bench_has("NEW") && !view_bench_has("MOVED"));
+    CHECK(test, feedback_view_bench_has("R-1 feature planned since 2026-11-26 (was idea): Export sales by weekday"));
+    CHECK(test, !feedback_view_bench_has("NEW") && !feedback_view_bench_has("MOVED"));
 }
 
 static void t_a_step_a_week_later_clears_the_marks(ctest_t *test) {
     CHECK(test, seeded());
     view_bench_now(START + VB_WEEK + VB_HOUR);
     CHECK(test, lists());
-    CHECK(test, view_bench_has("MOVED") && !view_bench_has("NEW"));
+    CHECK(test, feedback_view_bench_has("MOVED") && !feedback_view_bench_has("NEW"));
     view_bench_now(START + VB_WEEK + VB_HOUR + 1);
     CHECK(test, lists());
-    CHECK(test, !view_bench_has("MOVED") && !view_bench_has("NEW"));
+    CHECK(test, !feedback_view_bench_has("MOVED") && !feedback_view_bench_has("NEW"));
 }
 
 static void t_the_extreme_step_times_keep_every_mark_decided(ctest_t *test) {
     CHECK(test, seeded());
     view_bench_now(INT64_MAX / 1000000);
     CHECK(test, lists());
-    CHECK(test, !view_bench_has("NEW") && !view_bench_has("MOVED"));
+    CHECK(test, !feedback_view_bench_has("NEW") && !feedback_view_bench_has("MOVED"));
     view_bench_now(INT64_MIN / 1000000 + 1);
     CHECK(test, lists());
-    CHECK(test, view_bench_has("NEW MOVED"));
+    CHECK(test, feedback_view_bench_has("NEW MOVED"));
 }
 
 CTEST_SUITE("feedback_view_time",

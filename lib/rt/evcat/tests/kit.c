@@ -100,7 +100,7 @@ const ev_entry *kit_wide_entry(void) {
     return &wide;
 }
 
-const uint8_t *kit_text(const char *text) {
+const uint8_t *evcat_kit_text(const char *text) {
     return (const uint8_t *)text;
 }
 

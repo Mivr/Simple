@@ -24,40 +24,40 @@ bool bench_identity(const char *uuid, uint8_t identity[16]) {
     return true;
 }
 
-int32_t bench_night(const char *date) {
+int32_t ask_money_bench_night(const char *date) {
     int32_t day = 0;
     if (!eutime_day_from_text(core_str_from_cstr(date), &day)) return INT32_MIN;
     return day;
 }
 
-int64_t bench_local(const char *date, int32_t hour, int32_t minute) {
-    return eutime_local_to_utc(bench_night(date), hour * BENCH_HOUR_S + minute * MINUTE_S, BENCH_UTC_OFFSET_S);
+int64_t ask_money_bench_local(const char *date, int32_t hour, int32_t minute) {
+    return eutime_local_to_utc(ask_money_bench_night(date), hour * BENCH_HOUR_S + minute * MINUTE_S, BENCH_UTC_OFFSET_S);
 }
 
-bool bench_core(const calendar_event_set *core) {
-    return bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_SET, core, sizeof *core, false) == EVTEST_OK;
+bool ask_money_bench_core(const calendar_event_set *core) {
+    return ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_SET, core, sizeof *core, false) == EVTEST_OK;
 }
 
-bool bench_event(const char *uuid, const char *date, int32_t start_hour, int32_t hours) {
+bool ask_money_bench_event(const char *uuid, const char *date, int32_t start_hour, int32_t hours) {
     calendar_event_set core = {.brand = 1, .status = 1, .kind = 1};
     if (!bench_identity(uuid, core.event_id)) return false;
-    core.start_utc = bench_local(date, start_hour, 0);
+    core.start_utc = ask_money_bench_local(date, start_hour, 0);
     core.end_utc = core.start_utc + (int64_t)hours * BENCH_HOUR_S;
-    return bench_core(&core);
+    return ask_money_bench_core(&core);
 }
 
-bool bench_draft(const char *uuid, const char *name) {
+bool ask_money_bench_draft(const char *uuid, const char *name) {
     unsigned char buffer[NAME_BYTES] = {0};
     size_t length = strlen(name);
     calendar_put_name head = {.text_bytes = (uint16_t)length};
     if (!bench_identity(uuid, head.event_id)) return false;
     memcpy(buffer, &head, sizeof head);
     memcpy(buffer + sizeof head, name, length);
-    return bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_NAMED, buffer, (uint32_t)(sizeof head + length), false) == EVTEST_OK;
+    return ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_NAMED, buffer, (uint32_t)(sizeof head + length), false) == EVTEST_OK;
 }
 
 bool bench_example(void) {
-    return bench_reset() && bench_event("3f1e9a52-7c4b-4d2e-9a61-0b5c8d7e2f10", "2026-12-05", 23, 7) &&
-           bench_event("11111111-2222-4333-8444-555555555555", "1999-12-31", 10, 1) &&
-           bench_draft("99999999-2222-4333-8444-555555555555", "Only A Name");
+    return ask_money_bench_reset() && ask_money_bench_event("3f1e9a52-7c4b-4d2e-9a61-0b5c8d7e2f10", "2026-12-05", 23, 7) &&
+           ask_money_bench_event("11111111-2222-4333-8444-555555555555", "1999-12-31", 10, 1) &&
+           ask_money_bench_draft("99999999-2222-4333-8444-555555555555", "Only A Name");
 }

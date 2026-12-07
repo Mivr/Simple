@@ -56,7 +56,7 @@ rawfile_open_args host_file_args(bool import) {
     memset(&args, 0, sizeof args);
     args.files = kit_port();
     args.random = simrng_port(&rng);
-    args.name = kit_name();
+    args.name = evreplay_kit_name();
     args.guard = &host.guard;
     args.group_max = KIT_GROUP_BYTES;
     args.import = import;

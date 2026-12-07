@@ -36,10 +36,10 @@ static bool is_generic(const ev_module *module) {
 
 static void t_front_holds_only_declarations(ctest_t *test) {
     const declare_endpoint *row = &demo_front_endpoints[0];
-    CHECK_EQ_U64(test, front_system.subsystem_count, 1);
-    CHECK_EQ_U64(test, front_system.subsystems[0].instance_count, FRONT_INSTANCES);
-    for (uint16_t index = 0; index < front_system.subsystems[0].instance_count; index++) {
-        CHECK(test, is_generic(front_system.subsystems[0].instances[index].module));
+    CHECK_EQ_U64(test, demo_front_system.subsystem_count, 1);
+    CHECK_EQ_U64(test, demo_front_system.subsystems[0].instance_count, FRONT_INSTANCES);
+    for (uint16_t index = 0; index < demo_front_system.subsystems[0].instance_count; index++) {
+        CHECK(test, is_generic(demo_front_system.subsystems[0].instances[index].module));
     }
     CHECK_EQ_U64(test, demo_front_table.endpoint_count, 1);
     CHECK_EQ_STR(test, row->path, "/mcp");
@@ -58,7 +58,7 @@ static void check_stored(ctest_t *test, uint32_t received, uint32_t refused) {
 static void t_a_get_of_mcp_is_405_from_the_endpoint_row(ctest_t *test) {
     uint32_t client;
     CHECK(test, kit_serving(&demo_root_config));
-    client = kit_get(hostsim_now(&kit_sim), "/mcp");
+    client = demo_root_kit_get(hostsim_now(&kit_sim), "/mcp");
     CHECK(test, kit_quiet());
     CHECK_EQ_U64(test, kit_status_of(client), 405);
     CHECK(test, kit_answer_has(client, "\r\nAllow: POST\r\n"));
@@ -69,7 +69,7 @@ static void t_a_get_of_mcp_is_405_from_the_endpoint_row(ctest_t *test) {
 static void t_a_post_to_another_path_is_404(ctest_t *test) {
     uint32_t client;
     CHECK(test, kit_serving(&demo_root_config));
-    client = kit_post(hostsim_now(&kit_sim), "/other", "caller01", TOOLS_LIST);
+    client = demo_root_kit_post(hostsim_now(&kit_sim), "/other", "caller01", TOOLS_LIST);
     CHECK(test, kit_quiet());
     CHECK_EQ_U64(test, kit_status_of(client), 404);
     CHECK_EQ_U64(test, kit_answers_in(client), 1);
@@ -79,7 +79,7 @@ static void t_a_post_to_another_path_is_404(ctest_t *test) {
 static void t_a_query_string_is_served_as_its_path(ctest_t *test) {
     uint32_t client;
     CHECK(test, kit_serving(&demo_root_config));
-    client = kit_post(hostsim_now(&kit_sim), "/mcp?debug=1", "caller01", TOOLS_LIST);
+    client = demo_root_kit_post(hostsim_now(&kit_sim), "/mcp?debug=1", "caller01", TOOLS_LIST);
     CHECK(test, kit_quiet());
     CHECK(test, kit_answered(client, TOOLS_LIST, "", false));
     check_stored(test, 1, 0);
@@ -89,9 +89,9 @@ static void t_a_front_declaring_other_serves_mcp_there(ctest_t *test) {
     uint32_t served;
     uint32_t refused;
     CHECK(test, kit_serving(variant_front_root()));
-    CHECK_EQ_U64(test, kit_said("serving http://127.0.0.1:8080/other, events replayed 0"), 1);
-    served = kit_post(hostsim_now(&kit_sim), VARIANT_FRONT_PATH, "caller01", TOOLS_LIST);
-    refused = kit_post(hostsim_now(&kit_sim), "/mcp", "caller01", TOOLS_LIST);
+    CHECK_EQ_U64(test, demo_root_kit_said("serving http://127.0.0.1:8080/other, events replayed 0"), 1);
+    served = demo_root_kit_post(hostsim_now(&kit_sim), VARIANT_FRONT_PATH, "caller01", TOOLS_LIST);
+    refused = demo_root_kit_post(hostsim_now(&kit_sim), "/mcp", "caller01", TOOLS_LIST);
     CHECK(test, kit_quiet());
     CHECK(test, kit_answered(served, TOOLS_LIST, "", false));
     CHECK_EQ_U64(test, kit_status_of(refused), 404);

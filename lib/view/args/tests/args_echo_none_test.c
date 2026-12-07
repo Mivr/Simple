@@ -81,14 +81,14 @@ static void t_none_never_shows_the_key_whatever_its_bytes(ctest_t *test) {
 }
 
 static void t_known_keys_pass_and_write_nothing(ctest_t *test) {
-    args_reader *reader = kit_open("{\"person\":2,\"name\":\"Ana Example\",\"email\":\"\"}");
+    args_reader *reader = args_kit_open("{\"person\":2,\"name\":\"Ana Example\",\"email\":\"\"}");
     CHECK(test, reader != NULL);
     CHECK(test, args_known(reader, &people_update_keys));
     CHECK(test, !args_failing(reader));
-    CHECK_EQ_STR(test, kit_text(), "");
-    reader = kit_open("{}");
+    CHECK_EQ_STR(test, args_kit_text(), "");
+    reader = args_kit_open("{}");
     CHECK(test, args_known(reader, &calendar_series_keys));
-    CHECK_EQ_STR(test, kit_text(), "");
+    CHECK_EQ_STR(test, args_kit_text(), "");
 }
 
 CTEST_SUITE("args_echo_none",

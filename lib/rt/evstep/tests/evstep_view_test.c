@@ -33,7 +33,7 @@ static bool view_is_clear(const lab_kit *kit, uint16_t number) {
 }
 
 static void t_scratch_is_zeroed_and_sized_for_every_call(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_second second;
     const unsigned char *scratch = kit->scratch + KIT_GUARD_BYTES;
     CHECK_EQ_I64(test, kit_act(kit, GO_SCRATCH, 0), EVSTEP_DONE);
@@ -51,7 +51,7 @@ static void t_scratch_is_zeroed_and_sized_for_every_call(ctest_t *test) {
 }
 
 static void t_scratch_past_the_module_size_is_untouched_without_the_flag(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     const unsigned char *scratch = kit->scratch + KIT_GUARD_BYTES;
     kit->engine.check_states = false;
     CHECK_EQ_I64(test, kit_act(kit, GO_SCRATCH, 0), EVSTEP_DONE);
@@ -63,7 +63,7 @@ static void t_scratch_past_the_module_size_is_untouched_without_the_flag(ctest_t
 }
 
 static void t_scratch_is_null_for_a_module_that_declares_none(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_second second;
     CHECK_EQ_I64(test, kit_act(kit, GO_FAN, 1), EVSTEP_DONE);
     CHECK(test, kit_walk_area(kit, &walk));
@@ -76,7 +76,7 @@ static void t_scratch_is_null_for_a_module_that_declares_none(ctest_t *test) {
 static void t_tail_is_the_record_tail_during_the_call(ctest_t *test) {
     static const unsigned char script[5] = {'t', 'a', 'i', 'l', 's'};
     probe_go order = {.act = GO_TAIL, .arg = 0, .script_bytes = sizeof script, .reserved = 0};
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_second second;
     kit_go(kit, &order, script);
     CHECK(test, view_is_clear(kit, ACT_INSTANCE));
@@ -89,7 +89,7 @@ static void t_tail_is_the_record_tail_during_the_call(ctest_t *test) {
 }
 
 static void t_tail_is_null_without_one(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_second second;
     kit->engine.blobs = store_blob;
     kit->engine.blob_context = &store;
@@ -112,7 +112,7 @@ static probe_second blob_answer(lab_kit *kit, uint16_t arg) {
 }
 
 static void t_blob_named_in_the_payload_reaches_the_window(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_second second;
     kit->engine.blobs = store_blob;
     kit->engine.blob_context = &store;
@@ -125,7 +125,7 @@ static void t_blob_named_in_the_payload_reaches_the_window(ctest_t *test) {
 }
 
 static void t_blob_not_named_in_the_payload_is_null(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_second second;
     kit->engine.blobs = store_blob;
     kit->engine.blob_context = &store;
@@ -136,7 +136,7 @@ static void t_blob_not_named_in_the_payload_is_null(ctest_t *test) {
 }
 
 static void t_blob_without_a_window_is_null(ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_second second = blob_answer(kit, 0);
     CHECK_EQ_U64(test, second.index, 0);
     CHECK_EQ_U64(test, second.seen, 0);

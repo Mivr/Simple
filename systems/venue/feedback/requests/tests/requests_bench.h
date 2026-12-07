@@ -55,19 +55,19 @@ typedef struct bench_refusal {
     uint16_t tool;
 } bench_refusal;
 
-bool bench_open(void);
-evtest_kit *bench_kit(void);
-const requests_book *bench_book(void);
+bool requests_bench_open(void);
+evtest_kit *requests_bench_kit(void);
+const requests_book *requests_bench_book(void);
 requests_book *bench_image(void);
 bool bench_preset_image(void);
 void bench_set_time(int64_t time_us);
 int64_t bench_step_time(void);
 int64_t bench_seconds(int64_t seconds);
 
-call_request bench_call(uint32_t person, uint16_t tool);
-evtest_rc bench_step(const bench_message *message);
-evtest_rc bench_deliver(const bench_message *message);
-bool bench_fold_stored(const bench_message *message);
+call_request requests_bench_call(uint32_t person, uint16_t tool);
+evtest_rc requests_bench_step(const bench_message *message);
+evtest_rc requests_bench_deliver(const bench_message *message);
+bool requests_bench_fold_stored(const bench_message *message);
 
 evtest_rc bench_open_request(uint32_t person, uint8_t kind, const char *title, const char *body);
 evtest_rc bench_edit_request(const bench_edit *change);
@@ -79,15 +79,15 @@ uint32_t bench_seed_comment(uint32_t request, uint32_t author, const char *text)
 bool bench_seed_status(const bench_status *change);
 bool bench_seed_edit(const bench_edit *change);
 
-uint32_t bench_outputs(void);
-uint16_t bench_kind(uint32_t index);
-int64_t bench_time(uint32_t index);
+uint32_t requests_bench_outputs(void);
+uint16_t requests_bench_kind(uint32_t index);
+int64_t requests_bench_time(uint32_t index);
 const unsigned char *bench_payload(uint32_t index);
 uint32_t bench_length(uint32_t index);
 bool bench_only_kind(uint16_t kind);
 bool bench_refused_as(const bench_refusal *refusal);
 bool bench_changed_as(uint16_t tool, uint32_t request);
 bool bench_answered_as(uint32_t index, uint16_t tool, uint8_t outcome, uint32_t request);
-bool bench_text_is(core_str_t text, const char *expected);
+bool requests_bench_text_is(core_str_t text, const char *expected);
 
 #endif

@@ -74,12 +74,12 @@ static void t_an_empty_spaced_text_is_a_cell_that_renders_nothing(ctest_t *test)
 
 static void t_a_spaced_text_of_65535_bytes_fits_and_one_more_overflows(ctest_t *test) {
     rows builder = {.bytes = spaced_storage, .capacity = SPACED_STORAGE};
-    rows_text_spaced(&builder, 1, (core_str_t){kit_repeat('\t', SPACED_LENGTH_MAX), SPACED_LENGTH_MAX});
+    rows_text_spaced(&builder, 1, (core_str_t){rows_kit_repeat('\t', SPACED_LENGTH_MAX), SPACED_LENGTH_MAX});
     CHECK(test, !builder.overflow);
     CHECK_EQ_U64(test, builder.used, 3 + 4 + SPACED_LENGTH_MAX);
     CHECK_EQ_U64(test, spaced_storage[7], '\t');
     builder = (rows){.bytes = spaced_storage, .capacity = SPACED_STORAGE};
-    rows_text_spaced(&builder, 1, (core_str_t){kit_repeat('s', SPACED_LENGTH_MAX + 1), SPACED_LENGTH_MAX + 1});
+    rows_text_spaced(&builder, 1, (core_str_t){rows_kit_repeat('s', SPACED_LENGTH_MAX + 1), SPACED_LENGTH_MAX + 1});
     CHECK(test, builder.overflow);
     CHECK_EQ_U64(test, builder.used, 3);
 }
@@ -97,7 +97,7 @@ static void t_every_cut_inside_a_spaced_text_is_malformed(ctest_t *test) {
 
 static void t_spaced_text_counts_to_the_text_cap(ctest_t *test) {
     rows builder = {.bytes = spaced_storage, .capacity = SPACED_STORAGE};
-    rows_text_spaced(&builder, 1, (core_str_t){kit_repeat('\n', ROWS_TEXT_MAX - 1), ROWS_TEXT_MAX - 1});
+    rows_text_spaced(&builder, 1, (core_str_t){rows_kit_repeat('\n', ROWS_TEXT_MAX - 1), ROWS_TEXT_MAX - 1});
     CHECK_EQ_U64(test, kit_render(spaced_storage, builder.used), ROWS_RENDERED);
     CHECK_EQ_U64(test, kit_rendered_length(), ROWS_TEXT_MAX - 1);
     CHECK_EQ_U64(test, (unsigned char)kit_rendered()[ROWS_TEXT_MAX - 2], ' ');

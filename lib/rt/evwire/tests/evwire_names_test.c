@@ -46,13 +46,13 @@ static void t_subsystem_named_unlike_its_catalog(ctest_t *test) {
 
 static void t_subsystem_named_like_a_listed_library(ctest_t *test) {
     kit_app *kit = kit_money();
-    renamed_catalog = bank_catalog;
+    renamed_catalog = evwire_bank_catalog;
     renamed_catalog.name = "money.roll";
     kit_subsystem(kit, 0, 1)->name = "roll";
     kit_subsystem(kit, 0, 1)->catalog = &renamed_catalog;
     found(test, kit, (expect_report){EVWIRE_NAME, 0, 1, NONE, NONE, 0});
     kit_subsystem(kit, 0, 1)->name = "bank";
-    kit_subsystem(kit, 0, 1)->catalog = &bank_catalog;
+    kit_subsystem(kit, 0, 1)->catalog = &evwire_bank_catalog;
     expect_passes(test, &kit->application);
 }
 
@@ -70,11 +70,11 @@ static void t_module_names_and_their_prefix(ctest_t *test) {
 
 static void t_generic_module_needs_its_library_listed(ctest_t *test) {
     kit_app *kit = kit_demo();
-    renamed_catalog = counts_catalog;
+    renamed_catalog = evwire_counts_catalog;
     renamed_catalog.library_count = 0;
     kit_subsystem(kit, DEMO_TALLY, 0)->catalog = &renamed_catalog;
     found(test, kit, (expect_report){EVWIRE_NAME, DEMO_TALLY, 0, 1, NONE, NONE});
-    kit_subsystem(kit, DEMO_TALLY, 0)->catalog = &counts_catalog;
+    kit_subsystem(kit, DEMO_TALLY, 0)->catalog = &evwire_counts_catalog;
     expect_passes(test, &kit->application);
     CHECK(test, kit_instance(kit, &TALLY_ROLL)->module == kit_instance(kit, &(evwire_place){0, 0, 1})->module);
 }
@@ -109,7 +109,7 @@ static void t_two_systems_or_two_subsystems_with_one_name(ctest_t *test) {
     kit_system(kit, DEMO_TALLY)->name = "tally";
     expect_passes(test, &kit->application);
     kit = kit_money();
-    renamed_catalog = bank_catalog;
+    renamed_catalog = evwire_bank_catalog;
     renamed_catalog.name = "money.money";
     kit_subsystem(kit, 0, 1)->catalog = &renamed_catalog;
     kit_subsystem(kit, 0, 1)->name = "money";
@@ -122,7 +122,7 @@ static void t_module_twice_in_one_subsystem(ctest_t *test) {
     const ev_instance saved = *roll;
     *roll = *kit_instance(kit, &TALLY_COUNTER);
     found(test, kit, (expect_report){EVWIRE_NAME_TWICE, DEMO_TALLY, 0, 1, NONE, 0});
-    module_copy = counter_module;
+    module_copy = evwire_counter_module;
     roll->module = &module_copy;
     found(test, kit, (expect_report){EVWIRE_NAME_TWICE, DEMO_TALLY, 0, 1, NONE, 0});
     *roll = saved;
@@ -136,7 +136,7 @@ static void t_selector_twice_in_one_subsystem(ctest_t *test) {
     desk->selectors[1].name = "desk.book";
     found(test, kit, (expect_report){EVWIRE_NAME_TWICE, DEMO_KIOSK, 0, 0, NONE, 1});
     desk->selectors[1].name = "desk.roster";
-    module_copy = counter_module;
+    module_copy = evwire_counter_module;
     module_copy.name = "counts.mirror";
     *third = (ev_instance){.module = &module_copy, .state = spare_state, .state_bytes = COUNTER_STATE_BYTES};
     kit_subsystem(kit, DEMO_TALLY, 0)->instance_count = 3;
@@ -161,7 +161,7 @@ static void t_module_name_clash_shared_against_subsystem(ctest_t *test) {
     kit_app *kit = kit_money();
     ev_instance *shared = kit_instance(kit, &MONEY_SHARED);
     const ev_module *book = shared->module;
-    shared->module = &money_sales_shared_module;
+    shared->module = &evwire_money_sales_shared_module;
     found(test, kit, (expect_report){EVWIRE_MODULE_CLASH, 0, NONE, 0, NONE, 0});
     shared->module = book;
     expect_passes(test, &kit->application);
@@ -171,7 +171,7 @@ static void t_module_name_clash_across_subsystems(ctest_t *test) {
     kit_app *kit = kit_money();
     ev_instance *roll = kit_instance(kit, &BANK_ROLL);
     const ev_module *generic = roll->module;
-    module_copy = roll_module;
+    module_copy = evwire_roll_module;
     roll->module = &module_copy;
     found(test, kit, (expect_report){EVWIRE_MODULE_CLASH, 0, 1, 0, NONE, 1});
     roll->module = generic;

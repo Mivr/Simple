@@ -22,7 +22,7 @@ static int hex_digit(char symbol) {
     return -1;
 }
 
-bool model_uuid(const char *text, uint8_t identity[16]) {
+bool calendar_ask_model_uuid(const char *text, uint8_t identity[16]) {
     uint8_t parsed[16];
     size_t place = 0;
     if (strlen(text) != 36u) return false;
@@ -131,7 +131,7 @@ static void series_of(const model_call *call, const venue_calendar_calendar *cal
     if (call->series->shape == MODEL_WRONG) fail(result, "series_id must be a string");
     if (call->series->shape != MODEL_TEXT) return;
     result->answered.series_given = 1;
-    if (model_uuid(call->series->text, result->answered.series_id)) return;
+    if (calendar_ask_model_uuid(call->series->text, result->answered.series_id)) return;
     found = series_named(calendar, call->series->text, result->answered.series_id);
     if (found == 0u) fail(result, "unknown series");
     if (found > 1u) fail(result, "more than one series has that name; give its id");
@@ -152,7 +152,7 @@ static void listing(const model_call *call, model_result *result) {
     if (call->unknown || call->date->shape != MODEL_ABSENT) fail(result, "list_series takes no arguments");
 }
 
-void model_expect_of(const model_call *call, const call_request *prefix, const venue_calendar_calendar *calendar,
+void calendar_ask_model_expect_of(const model_call *call, const call_request *prefix, const venue_calendar_calendar *calendar,
                      model_expect *want) {
     model_result result;
     size_t length = 0;

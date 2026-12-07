@@ -24,9 +24,9 @@ static const int64_t WORLD_SECONDS = 1793966400;
 
 recon_matches *world_book(void);
 const recon_reads *world_reads(void);
-money_invoices_slice *world_invoices(void);
+money_invoices_slice *recon_world_invoices(void);
 recon_closed *world_closed(void);
-int32_t world_day(const char *text);
+int32_t recon_world_day(const char *text);
 void world_setup(void);
 bool world_transit_agrees(void);
 
@@ -38,9 +38,9 @@ uint32_t world_cash(const char *night, uint8_t direction, int32_t amount);
 uint32_t world_correction(const char *night, uint8_t direction, int32_t amount);
 void world_void_cash(uint32_t entry);
 uint32_t world_invoice(uint8_t kind, int32_t gross, uint16_t currency);
-uint32_t world_request(int32_t amount, uint8_t status);
+uint32_t recon_world_request(int32_t amount, uint8_t status);
 void world_link(uint32_t invoice, uint32_t request);
-bool world_close_month(const char *month_first);
+bool recon_world_close_month(const char *month_first);
 bool world_reopen_month(const char *month_first);
 
 books_recon_member_added world_member(uint32_t match, uint8_t kind, uint32_t ref, int64_t amount);

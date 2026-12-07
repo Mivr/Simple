@@ -18,7 +18,7 @@ static const int32_t day_extremes[8] = {INT32_MIN, INT32_MAX, INT32_MAX - 2, INT
 static const uint8_t categories[4] = {LEDGER_SHARED_CATEGORY_SUPPLIES, LEDGER_SHARED_CATEGORY_STAFF_ADVANCE,
                                       LEDGER_SHARED_CATEGORY_PASS_THROUGH, LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION};
 
-void fuzz_require(bool holds) {
+void rules_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 

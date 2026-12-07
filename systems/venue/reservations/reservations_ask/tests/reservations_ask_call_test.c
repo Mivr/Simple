@@ -20,32 +20,32 @@ static bool direct_broken(const ask_bench_book *seen, const call_request *call) 
 
 static void t_missing_slices_and_bind_problems_are_reported(ctest_t *test) {
     static const char arguments[] = "{\"date\":\"2026-12-05\"}";
-    call_request call = ask_bench_call(RESERVATIONS_TOOL_LIST, sizeof arguments - 1u);
+    call_request call = reserve_ask_bench_call(RESERVATIONS_TOOL_LIST, sizeof arguments - 1u);
     ask_bench_scene scene = {.tail = (const unsigned char *)arguments, .tail_bytes = sizeof arguments - 1u,
                              .scratch_bytes = sizeof(reservations_ask_scratch)};
     book.without_state = true;
-    ask_bench_direct(&scene, &call, &book);
+    reserve_ask_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
     book.without_state = false;
     scene.scratch_bytes = 0;
-    ask_bench_direct(&scene, &call, &book);
+    reserve_ask_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
     scene.scratch_bytes = sizeof(reservations_ask_scratch) - 1u;
-    ask_bench_direct(&scene, &call, &book);
+    reserve_ask_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
     scene.tail_bytes = sizeof arguments - 2u;
     scene.scratch_bytes = sizeof(reservations_ask_scratch);
-    ask_bench_direct(&scene, &call, &book);
+    reserve_ask_bench_direct(&scene, &call, &book);
     CHECK(test, direct_broken(&book, &call));
 }
 
 static void t_with_state_and_scratch_the_direct_call_reads(ctest_t *test) {
     static const char arguments[] = "{\"date\":\"2026-12-05\"}";
-    call_request call = ask_bench_call(RESERVATIONS_TOOL_LIST, sizeof arguments - 1u);
+    call_request call = reserve_ask_bench_call(RESERVATIONS_TOOL_LIST, sizeof arguments - 1u);
     ask_bench_scene scene = {.tail = (const unsigned char *)arguments, .tail_bytes = sizeof arguments - 1u,
                              .scratch_bytes = sizeof(reservations_ask_scratch)};
     book.without_state = false;
-    ask_bench_direct(&scene, &call, &book);
+    reserve_ask_bench_direct(&scene, &call, &book);
     CHECK_EQ_U64(test, book.commits, 1);
     CHECK_EQ_U64(test, book.reserved_kind, RESERVATIONS_ANSWERED);
     CHECK_EQ_U64(test, book.reserved_bytes, RESERVATIONS_ANSWERED_BYTES);
@@ -53,32 +53,32 @@ static void t_with_state_and_scratch_the_direct_call_reads(ctest_t *test) {
 
 static void t_arguments_that_are_not_an_object_are_refused(ctest_t *test) {
     CHECK(test, ask_bench_standard());
-    CHECK(test, ask_bench_broken(RESERVATIONS_TOOL_LIST, "[]"));
-    CHECK(test, ask_bench_broken(RESERVATIONS_TOOL_LIST, "null"));
-    CHECK(test, ask_bench_broken(RESERVATIONS_TOOL_GET, "{\"reservation_id\":1,\"reservation_id\":2}"));
-    CHECK(test, ask_bench_broken(RESERVATIONS_TOOL_BOOK, "{"));
-    CHECK(test, ask_bench_broken(RESERVATIONS_TOOL_BOOK, ""));
+    CHECK(test, reserve_ask_bench_broken(RESERVATIONS_TOOL_LIST, "[]"));
+    CHECK(test, reserve_ask_bench_broken(RESERVATIONS_TOOL_LIST, "null"));
+    CHECK(test, reserve_ask_bench_broken(RESERVATIONS_TOOL_GET, "{\"reservation_id\":1,\"reservation_id\":2}"));
+    CHECK(test, reserve_ask_bench_broken(RESERVATIONS_TOOL_BOOK, "{"));
+    CHECK(test, reserve_ask_bench_broken(RESERVATIONS_TOOL_BOOK, ""));
 }
 
 static void t_a_tool_past_the_six_is_broken(ctest_t *test) {
     CHECK(test, ask_bench_standard());
-    CHECK(test, ask_bench_broken(RESERVATIONS_TOOL_COUNT, "{}"));
-    CHECK(test, ask_bench_broken(CALL_TOOL_MAX, "{}"));
+    CHECK(test, reserve_ask_bench_broken(RESERVATIONS_TOOL_COUNT, "{}"));
+    CHECK(test, reserve_ask_bench_broken(CALL_TOOL_MAX, "{}"));
 }
 
 static bool dropped_directly(const call_request *call) {
     ask_bench_scene scene = {.tail = (const unsigned char *)"{}", .tail_bytes = 2,
                              .scratch_bytes = sizeof(reservations_ask_scratch)};
     book.without_state = false;
-    ask_bench_direct(&scene, call, &book);
+    reserve_ask_bench_direct(&scene, call, &book);
     return book.reserves == 0u;
 }
 
 static void t_a_ticket_outside_its_ranges_is_dropped(ctest_t *test) {
-    call_request call = ask_bench_call(RESERVATIONS_TOOL_LIST, 2);
+    call_request call = reserve_ask_bench_call(RESERVATIONS_TOOL_LIST, 2);
     call.ticket.tool = CALL_TOOL_MAX + 1u;
     CHECK(test, dropped_directly(&call));
-    call = ask_bench_call(RESERVATIONS_TOOL_LIST, 2);
+    call = reserve_ask_bench_call(RESERVATIONS_TOOL_LIST, 2);
     call.ticket.caller = 0;
     CHECK(test, dropped_directly(&call));
     call.ticket.caller = CALL_CALLER_LOGGED + 1u;
@@ -90,35 +90,35 @@ static void t_a_ticket_outside_its_ranges_is_dropped(ctest_t *test) {
 }
 
 static void t_an_address_outside_its_ranges_is_dropped(ctest_t *test) {
-    call_request call = ask_bench_call(RESERVATIONS_TOOL_LIST, 2);
+    call_request call = reserve_ask_bench_call(RESERVATIONS_TOOL_LIST, 2);
     call.address.system = 0;
     CHECK(test, dropped_directly(&call));
     call.address.system = CALL_SYSTEM_MAX + 1u;
     CHECK(test, dropped_directly(&call));
-    call = ask_bench_call(RESERVATIONS_TOOL_LIST, 2);
+    call = reserve_ask_bench_call(RESERVATIONS_TOOL_LIST, 2);
     call.address.slot = CALL_SLOT_MAX + 1u;
     CHECK(test, dropped_directly(&call));
     call.address.slot = 0;
     CHECK(test, dropped_directly(&call));
-    call = ask_bench_call(RESERVATIONS_TOOL_LIST, CALL_ARGS_MAX + 1u);
+    call = reserve_ask_bench_call(RESERVATIONS_TOOL_LIST, CALL_ARGS_MAX + 1u);
     CHECK(test, dropped_directly(&call));
 }
 
 static void t_unknown_keys_are_echoed_as_resvtool_echoed_them(ctest_t *test) {
     CHECK(test, ask_bench_standard());
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"\":1}", "unknown argument -\n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"a\\u007fb\":1}", "unknown argument a\x7f" "b\n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_BOOK, "{\"x\\u0001\":1,\"date\":5}", "unknown argument x \n"));
-    CHECK(test, ask_bench_refused(RESERVATIONS_TOOL_CANCEL, "{\"reason\":\"r\",\"action\":\"x\"}",
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"\":1}", "unknown argument -\n"));
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"a\\u007fb\":1}", "unknown argument a\x7f" "b\n"));
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK, "{\"x\\u0001\":1,\"date\":5}", "unknown argument x \n"));
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_CANCEL, "{\"reason\":\"r\",\"action\":\"x\"}",
                                   "unknown argument action\n"));
 }
 
 static void t_a_stored_call_is_answered_with_its_prefix(ctest_t *test) {
-    call_request call = ask_bench_call(RESERVATIONS_TOOL_GET, 2);
+    call_request call = reserve_ask_bench_call(RESERVATIONS_TOOL_GET, 2);
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
     CHECK(test, ask_bench_standard());
-    CHECK_EQ_I64(test, ask_bench_send(&call, "{}", 2, true), EVTEST_OK);
+    CHECK_EQ_I64(test, reserve_ask_bench_send(&call, "{}", 2, true), EVTEST_OK);
     CHECK_EQ_U64(test, ask_bench_outputs(), 1);
     CHECK(test, ask_bench_output_payload(0, &payload, &bytes));
     CHECK(test, payload != NULL && bytes >= sizeof call && memcmp(payload, &call, sizeof call) == 0);

@@ -29,11 +29,11 @@ static void t_a_list_built_by_the_folds_equals_the_one_built_by_hand(ctest_t *te
     CHECK(test, fold_story());
     folded = folded_list();
     CHECK(test, hand_story());
-    CHECK_EQ_U64(test, folded->n_records, view_bench_list()->n_records);
-    CHECK_EQ_U64(test, folded->n_open, view_bench_list()->n_open);
-    CHECK_EQ_U64(test, folded->note_used, view_bench_list()->note_used);
-    CHECK(test, memcmp(folded->records, view_bench_list()->records, 2 * sizeof folded->records[0]) == 0);
-    CHECK(test, memcmp(folded->pool, view_bench_list()->pool, sizeof key_note - 1u) == 0);
+    CHECK_EQ_U64(test, folded->n_records, notify_view_bench_list()->n_records);
+    CHECK_EQ_U64(test, folded->n_open, notify_view_bench_list()->n_open);
+    CHECK_EQ_U64(test, folded->note_used, notify_view_bench_list()->note_used);
+    CHECK(test, memcmp(folded->records, notify_view_bench_list()->records, 2 * sizeof folded->records[0]) == 0);
+    CHECK(test, memcmp(folded->pool, notify_view_bench_list()->pool, sizeof key_note - 1u) == 0);
 }
 
 static void t_the_replies_read_the_same_from_the_folded_list(ctest_t *test) {

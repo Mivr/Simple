@@ -49,31 +49,31 @@ static void t_iban_checked_reads_a_long_text_of_spaces(ctest_t *test) {
     memset(long_json + used, ' ', SPACES);
     used += SPACES;
     memcpy(long_json + used, "de89370400440532013000\"}", 25);
-    CHECK_EQ_U64(test, argcode_iban_checked(kit_open(long_json), &iban_field, &value), ARGS_GIVEN);
+    CHECK_EQ_U64(test, argcode_iban_checked(argcode_kit_open(long_json), &iban_field, &value), ARGS_GIVEN);
     CHECK_EQ_MEM(test, value.ptr, value.len, "DE89370400440532013000", 22);
     long_json[used] = '1';
-    CHECK_EQ_U64(test, argcode_iban_checked(kit_open(long_json), &iban_field, &value), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), bank_text);
+    CHECK_EQ_U64(test, argcode_iban_checked(argcode_kit_open(long_json), &iban_field, &value), ARGS_FAILED);
+    CHECK_EQ_STR(test, argcode_kit_text(), bank_text);
 }
 
 static void t_a_full_arena_fails_without_text_only_when_a_copy_is_needed(ctest_t *test) {
     static const args_field serial = {.name = "serial", .wrong = "w", .low = 1};
     core_str_t value = {NULL, 0};
-    args_reader *reader = kit_open_full("{\"iban\":\"de89370400440532013000\"}");
+    args_reader *reader = argcode_kit_open_full("{\"iban\":\"de89370400440532013000\"}");
     CHECK(test, reader != NULL);
     CHECK_EQ_U64(test, argcode_iban_checked(reader, &iban_field, &value), ARGS_FAILED);
-    CHECK(test, args_failing(reader) && strcmp(kit_text(), "") == 0);
-    reader = kit_open_full("{\"iban\":\"DE89370400440532013000\"}");
+    CHECK(test, args_failing(reader) && strcmp(argcode_kit_text(), "") == 0);
+    reader = argcode_kit_open_full("{\"iban\":\"DE89370400440532013000\"}");
     CHECK_EQ_U64(test, argcode_iban_checked(reader, &iban_field, &value), ARGS_GIVEN);
-    reader = kit_open_full("{\"serial\":\"dt1\"}");
+    reader = argcode_kit_open_full("{\"serial\":\"dt1\"}");
     CHECK_EQ_U64(test, argcode_device_code(reader, &serial, &value), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), "");
+    CHECK_EQ_STR(test, argcode_kit_text(), "");
 }
 
 static void t_a_compacted_value_lives_in_the_reader_arena(ctest_t *test) {
     core_str_t first = {NULL, 0};
     core_str_t second = {NULL, 0};
-    args_reader *reader = kit_open("{\"iban\":\"de89370400440532013000\",\"other\":\"NO9386011117947\"}");
+    args_reader *reader = argcode_kit_open("{\"iban\":\"de89370400440532013000\",\"other\":\"NO9386011117947\"}");
     static const args_field other = {.name = "other", .wrong = bank_text};
     CHECK_EQ_U64(test, argcode_iban_checked(reader, &iban_field, &first), ARGS_GIVEN);
     CHECK_EQ_U64(test, argcode_iban_checked(reader, &other, &second), ARGS_GIVEN);

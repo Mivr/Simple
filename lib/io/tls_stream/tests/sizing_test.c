@@ -23,10 +23,10 @@ static void exact_minimum(ctest_t *t, int identity, bool tls12)
 {
     ports_stream_t p;
     size_t peak;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->heap_size = TLS_STREAM_HEAP_MIN;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, identity, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
-    CHECK(t, kit_exchange(p, 50000, 50000, 5000));
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){identity, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
+    CHECK(t, tls_stream_kit_exchange(p, 50000, 50000, 5000));
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     peak = tls_stream_heap_peak(&g_s);
     CHECK(t, peak > 20000);
@@ -46,12 +46,12 @@ static void bundle_of(ctest_t *t, size_t copies)
 {
     ports_stream_t p;
     core_str_t ca;
-    kit_reset();
+    tls_stream_kit_reset();
     ca = kit_ca_repeated(copies);
     CHECK(t, ca.len > 0);
     kit()->heap_size = TLS_STREAM_HEAP_BYTES(ca.len);
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_CHAIN, false, ca, TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
-    CHECK(t, kit_exchange(p, 3000, 3000, 3000));
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_CHAIN, false, ca, TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
+    CHECK(t, tls_stream_kit_exchange(p, 3000, 3000, 3000));
     CHECK(t, tls_stream_heap_peak(&g_s) <= TLS_STREAM_HEAP_BYTES(ca.len));
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
@@ -65,15 +65,15 @@ static void t_bundle_of_two_hundred_certificates_fits_its_formula(ctest_t *t) { 
 static void t_arena_too_small_for_the_bundle_fails_cleanly(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->heap_size = TLS_STREAM_HEAP_MIN;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_repeated(300), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_E_NET);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_repeated(300), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_E_NET);
     CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_E_CLOSED);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], kit()->calls[KIT_OP_CONNECT]); /* whatever connected was closed */
     /* the same object, the same small arena, a sane bundle: works (the arena was fully given back) */
     tls_stream_deinit(&g_s);
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
 }
@@ -82,9 +82,9 @@ static void t_arena_exhausted_mid_session_object_stays_usable(ctest_t *t)
 {
     ports_stream_t p;
     tls_stream_config_t c;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->heap_size = TLS_STREAM_HEAP_MIN;
-    c = kit_config(kit_ca_root());
+    c = tls_stream_kit_config(kit_ca_root());
     CHECK(t, kit_peer_start(TLS_PEER_EC_VALID, false) == 0);
     CHECK(t, tls_stream_init(&g_s, &c));
     p = tls_stream_port(&g_s);

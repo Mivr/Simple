@@ -6,38 +6,38 @@
 
 static void euro_text(model_text *out, int64_t cents) {
     model_put_cents(out, cents);
-    model_put(out, " EUR");
+    view_pnl_model_put(out, " EUR");
 }
 
 static void vat_note(model_text *out, int64_t vat) {
     if (vat == 0) return;
-    model_put(out, vat > 0 ? "VAT paid to the tax office: " : "VAT refunded by the tax office: ");
+    view_pnl_model_put(out, vat > 0 ? "VAT paid to the tax office: " : "VAT refunded by the tax office: ");
     euro_text(out, vat < 0 ? model_negate(vat) : vat);
-    model_put(out, " (not in the result).\n");
+    view_pnl_model_put(out, " (not in the result).\n");
 }
 
 static bool is_fee_invoice(const model_state *state, uint32_t invoice, int32_t month) {
     const money_invoices_record *record = money_invoices_record_of(state->invoices, invoice);
     int64_t euro = 0;
-    return model_counted(state, invoice, month) && model_euro(record, true, &euro) &&
+    return model_counted(state, invoice, month) && view_pnl_model_euro(record, true, &euro) &&
            model_class_of(state, record) == BOOKS_CLASS_FEES;
 }
 
 static void fee_note(const model_state *state, model_text *out, int32_t month, uint32_t count) {
     const char *separator = " (";
     if (count == 0u) return;
-    model_put(out, "Fee invoices: ");
-    model_put_number(out, count);
+    view_pnl_model_put(out, "Fee invoices: ");
+    view_pnl_model_put_number(out, count);
     for (uint32_t invoice = 1; money_invoices_record_of(state->invoices, invoice) != NULL; invoice++) {
         if (!is_fee_invoice(state, invoice, month)) continue;
-        model_put(out, separator);
-        model_put(out, "invoice ");
-        model_put_number(out, invoice);
-        model_put(out, ", ");
+        view_pnl_model_put(out, separator);
+        view_pnl_model_put(out, "invoice ");
+        view_pnl_model_put_number(out, invoice);
+        view_pnl_model_put(out, ", ");
         euro_text(out, money_invoices_gross_cents(state->invoices, invoice));
         separator = "; ";
     }
-    model_put(out, "), documents of the fee line.\n");
+    view_pnl_model_put(out, "), documents of the fee line.\n");
 }
 
 static void shift_note(const model_state *state, model_text *out, int32_t month, const model_figures *figures) {
@@ -47,15 +47,15 @@ static void shift_note(const model_state *state, model_text *out, int32_t month,
     books_month_figures held;
     int64_t paid = model_negate(figures->undocumented[0]);
     if (!monthcheck_figures(&inputs, month, &held) || (held.shift_pay_cents == 0 && paid == 0)) return;
-    model_put(out, "Shift pay owed by the shifts of ");
+    view_pnl_model_put(out, "Shift pay owed by the shifts of ");
     model_put_month(out, month);
-    model_put(out, ": ");
+    view_pnl_model_put(out, ": ");
     euro_text(out, held.shift_pay_cents);
-    model_put(out, "; paid as shift pay: ");
+    view_pnl_model_put(out, "; paid as shift pay: ");
     euro_text(out, paid);
-    model_put(out, " documented by nothing, ");
+    view_pnl_model_put(out, " documented by nothing, ");
     euro_text(out, model_sub(held.shift_pay_cents, paid));
-    model_put(out, " not yet paid or paid otherwise.\n");
+    view_pnl_model_put(out, " not yet paid or paid otherwise.\n");
 }
 
 static void card_note(const model_state *state, model_text *out, int32_t month) {
@@ -68,29 +68,29 @@ static void card_note(const model_state *state, model_text *out, int32_t month) 
         if (sold != NULL) receipts = model_add(receipts, sold->card_cents);
     }
     if (bank == 0 && receipts == 0) return;
-    model_put(out, "Card income received by the bank: ");
+    view_pnl_model_put(out, "Card income received by the bank: ");
     euro_text(out, bank);
-    model_put(out, "; card payments on the receipts: ");
+    view_pnl_model_put(out, "; card payments on the receipts: ");
     euro_text(out, receipts);
-    model_put(out, ".\n");
+    view_pnl_model_put(out, ".\n");
 }
 
 static void not_counted_note(const model_state *state, model_text *out, int32_t month, uint32_t count) {
     const char *separator = " (invoice ";
     int64_t euro = 0;
     if (count == 0u) return;
-    model_put(out, "Not counted: ");
-    model_put_number(out, count);
-    model_put(out, count == 1u ? " invoice" : " invoices");
-    model_put(out, " without a euro amount");
+    view_pnl_model_put(out, "Not counted: ");
+    view_pnl_model_put_number(out, count);
+    view_pnl_model_put(out, count == 1u ? " invoice" : " invoices");
+    view_pnl_model_put(out, " without a euro amount");
     for (uint32_t invoice = 1; money_invoices_record_of(state->invoices, invoice) != NULL; invoice++) {
         if (!model_counted(state, invoice, month)) continue;
-        if (model_euro(money_invoices_record_of(state->invoices, invoice), false, &euro)) continue;
-        model_put(out, separator);
-        model_put_number(out, invoice);
+        if (view_pnl_model_euro(money_invoices_record_of(state->invoices, invoice), false, &euro)) continue;
+        view_pnl_model_put(out, separator);
+        view_pnl_model_put_number(out, invoice);
         separator = ", ";
     }
-    model_put(out, ").\n");
+    view_pnl_model_put(out, ").\n");
 }
 
 void model_notes(const model_state *state, model_text *out, const books_answered *answered, const model_figures *figures) {
@@ -115,27 +115,27 @@ static void first_line(const model_state *state, model_text *out, int32_t month)
     char shown[16];
     int64_t day;
     size_t length;
-    model_put(out, "Profit and loss ");
+    view_pnl_model_put(out, "Profit and loss ");
     model_put_month(out, month);
     if (!monthend_month_closed(state->months, month) || row == NULL) {
-        model_put(out, " (open; figures can still change).\n");
+        view_pnl_model_put(out, " (open; figures can still change).\n");
         return;
     }
     day = eutime_local_day(row->closed_utc, 7200);
     day = day < 0 ? 0 : (day > VIEW_PNL_LAST_DAY ? VIEW_PNL_LAST_DAY : day);
     length = eutime_day_to_text((int32_t)day, shown, sizeof shown);
     shown[length] = 0;
-    model_put(out, " (closed on ");
-    model_put(out, shown);
-    model_put(out, changed(state, month) ? "; figures changed since).\n" : ").\n");
+    view_pnl_model_put(out, " (closed on ");
+    view_pnl_model_put(out, shown);
+    view_pnl_model_put(out, changed(state, month) ? "; figures changed since).\n" : ").\n");
 }
 
-model_reply model_month(const model_state *state, const books_answered *answered) {
+model_reply view_pnl_model_month(const model_state *state, const books_answered *answered) {
     static model_text out;
     static model_figures figures;
     out = (model_text){model_buffer(), 0};
     first_line(state, &out, answered->month_day);
-    if (answered->view == BOOKS_VIEW_BOTH) model_put(&out, "                                   accounting      real\n");
+    if (answered->view == BOOKS_VIEW_BOTH) view_pnl_model_put(&out, "                                   accounting      real\n");
     model_figures_of(state, answered->month_day, &figures);
     model_rows(&out, answered->view, &figures);
     model_notes(state, &out, answered, &figures);

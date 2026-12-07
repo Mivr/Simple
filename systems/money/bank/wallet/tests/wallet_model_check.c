@@ -2,7 +2,7 @@
 
 #include "systems/money/bank/wallet/tests/wallet_model.h"
 
-bool model_zero(const void *bytes, size_t count) {
+bool wallet_model_zero(const void *bytes, size_t count) {
     const unsigned char *cursor = bytes;
     size_t sum = 0;
     for (size_t index = 0; index < count; index++) sum |= cursor[index];
@@ -45,7 +45,7 @@ static bool amount_ok(int64_t cents) {
 
 uint8_t model_balance_problem(const bank_wallet_balance *balance) {
     bool field_bad = balance->wallet == 0 || balance->currency < 1 || balance->currency > 999;
-    field_bad = field_bad || balance->primary > 1 || !model_zero(balance->reserved, sizeof balance->reserved);
+    field_bad = field_bad || balance->primary > 1 || !wallet_model_zero(balance->reserved, sizeof balance->reserved);
     if (field_bad) return BANK_WALLET_REJECT_BAD_FIELD;
     if (!amount_ok(balance->amount_cents) || !amount_ok(balance->available_cents) || !amount_ok(balance->overdraft_cents)) {
         return BANK_WALLET_REJECT_BAD_AMOUNT;
@@ -56,9 +56,9 @@ uint8_t model_balance_problem(const bank_wallet_balance *balance) {
 uint8_t model_beneficiary_problem(const bank_wallet_beneficiary *beneficiary, uint8_t allowed) {
     size_t length = beneficiary->iban_len;
     if ((beneficiary->flags & ~allowed) != 0 || beneficiary->currency > 999) return BANK_WALLET_REJECT_BAD_FIELD;
-    if (!model_zero(beneficiary->reserved, sizeof beneficiary->reserved)) return BANK_WALLET_REJECT_BAD_FIELD;
+    if (!wallet_model_zero(beneficiary->reserved, sizeof beneficiary->reserved)) return BANK_WALLET_REJECT_BAD_FIELD;
     if (length < BANK_IBAN_MIN || length > BANK_IBAN_MAX) return BANK_WALLET_REJECT_BAD_IBAN;
-    if (!model_zero(beneficiary->iban + length, BANK_IBAN_MAX - length)) return BANK_WALLET_REJECT_BAD_IBAN;
+    if (!wallet_model_zero(beneficiary->iban + length, BANK_IBAN_MAX - length)) return BANK_WALLET_REJECT_BAD_IBAN;
     return model_iban_valid(beneficiary->iban, length) ? 0 : BANK_WALLET_REJECT_BAD_IBAN;
 }
 
@@ -66,7 +66,7 @@ uint8_t model_name_problem(const bank_wallet_name *name) {
     if (name->field < 1 || name->field > 2 || name->flags > 1 || name->len > BANK_NAME_MAX || name->reserved != 0) {
         return BANK_WALLET_REJECT_BAD_FIELD;
     }
-    if (!model_zero(name->text + name->len, BANK_NAME_MAX - name->len)) return BANK_WALLET_REJECT_BAD_FIELD;
+    if (!wallet_model_zero(name->text + name->len, BANK_NAME_MAX - name->len)) return BANK_WALLET_REJECT_BAD_FIELD;
     for (size_t index = 0; index < name->len; index++) {
         if ((unsigned char)name->text[index] < 0x20) return BANK_WALLET_REJECT_BAD_FIELD;
     }
@@ -74,8 +74,8 @@ uint8_t model_name_problem(const bank_wallet_name *name) {
 }
 
 uint8_t model_txn_problem(const bank_wallet_txn *txn) {
-    if (model_zero(txn->txn_id, sizeof txn->txn_id) || txn->text_len > BANK_TXN_TEXT_MAX) return BANK_WALLET_REJECT_BAD_FIELD;
-    if (!model_zero(txn->text + txn->text_len, BANK_TXN_TEXT_MAX - txn->text_len)) return BANK_WALLET_REJECT_BAD_FIELD;
+    if (wallet_model_zero(txn->txn_id, sizeof txn->txn_id) || txn->text_len > BANK_TXN_TEXT_MAX) return BANK_WALLET_REJECT_BAD_FIELD;
+    if (!wallet_model_zero(txn->text + txn->text_len, BANK_TXN_TEXT_MAX - txn->text_len)) return BANK_WALLET_REJECT_BAD_FIELD;
     if (!amount_ok(txn->amount_cents) || !amount_ok(txn->balance_after_cents)) return BANK_WALLET_REJECT_BAD_AMOUNT;
     return txn->created_utc < 1 ? BANK_WALLET_REJECT_BAD_TIME : 0;
 }

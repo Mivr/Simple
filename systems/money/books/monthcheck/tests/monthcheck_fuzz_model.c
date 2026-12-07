@@ -7,7 +7,7 @@ enum { MONTH_BYTES = 4, CLOSES_AT = 4, BYTE_BITS = 8, MICROS = 1000000, LOCAL_OF
 
 static const model_slot empty_slot;
 
-void model_reset(model_book *book) {
+void monthcheck_model_reset(model_book *book) {
     memset(book, 0, sizeof *book);
 }
 
@@ -96,13 +96,13 @@ void model_release(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_
     if (slot != MODEL_SLOTS) book->slots[slot] = empty_slot;
 }
 
-void model_opened(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]) {
+void monthcheck_model_opened(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]) {
     if (!model_books_kind(kind) || !model_pair_valid(kind, subject)) {
         model_release(book, kind, subject);
         return;
     }
     if (!raised(book, kind, subject)) {
-        fuzz_require(book->raised_count < MODEL_RAISED_MAX);
+        monthcheck_fuzz_require(book->raised_count < MODEL_RAISED_MAX);
         book->raised[book->raised_count].kind = kind;
         memcpy(book->raised[book->raised_count].subject, subject, BOOKS_SUBJECT_BYTES);
         book->raised_count++;
@@ -126,12 +126,12 @@ bool model_has_room(const model_book *book) {
     return free_slot(book) != MODEL_SLOTS;
 }
 
-int64_t model_seconds(int64_t time_us) {
+int64_t monthcheck_model_seconds(int64_t time_us) {
     if (time_us == INT64_MIN || time_us < MICROS) return 0;
     return time_us / MICROS;
 }
 
-bool model_call_holds(const call_request *call) {
+bool monthcheck_model_call_holds(const call_request *call) {
     const call_ticket *ticket = &call->ticket;
     bool ticket_holds = ticket->tool <= CALL_TOOL_MAX && ticket->reserved == 0u &&
                         ticket->caller >= CALL_CALLER_PERSON && ticket->caller <= CALL_CALLER_LOGGED;
@@ -172,7 +172,7 @@ static uint8_t late_problem(const monthend_months *months, int32_t month_day, in
 }
 
 model_close model_close_rule(const monthend_months *months, const books_monthend_close *request, int64_t time_us) {
-    int64_t seconds = model_seconds(time_us);
+    int64_t seconds = monthcheck_model_seconds(time_us);
     model_close rule = {.first = first_problem(months, request, seconds), .late = 0u};
     if (rule.first == 0u) rule.late = late_problem(months, request->month_day, seconds);
     return rule;

@@ -37,7 +37,7 @@ uint16_t world_statement(const world_statement_spec *spec) {
     return bank->n_statements == statement.statement ? statement.statement : 0;
 }
 
-uint32_t world_line(uint8_t account, uint16_t statement, const char *day, int64_t amount) {
+uint32_t monthcheck_world_line(uint8_t account, uint16_t statement, const char *day, int64_t amount) {
     books_bankbook_line_set line;
     const bankbook_book *bank = &world_now()->bankbook.book;
     memset(&line, 0, sizeof line);
@@ -66,7 +66,7 @@ uint32_t world_match(uint8_t kind, uint32_t ref, int64_t amount, const char *mon
     return book->n_matches == member.match ? member.match : 0;
 }
 
-bool world_reason(uint32_t match, uint8_t reason, uint8_t undocumented, int64_t amount) {
+bool monthcheck_world_reason(uint32_t match, uint8_t reason, uint8_t undocumented, int64_t amount) {
     books_recon_member_added member;
     const recon_matches *book = &world_now()->recon.matches;
     uint32_t before = book->n_members;

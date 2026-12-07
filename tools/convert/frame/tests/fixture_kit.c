@@ -56,7 +56,7 @@ core_str_t kit_out_name(void) {
     return kit_name(OUT_NAME);
 }
 
-bool kit_reset(void) {
+bool convert_frame_kit_reset(void) {
     bool ready = simfs_init(&kit_old_fs, old_storage, sizeof old_storage, OLD_FILES, OLD_DATA_BYTES);
     ready = simfs_init(&kit_new_fs, new_storage, sizeof new_storage, NEW_FILES, NEW_DATA_BYTES) && ready;
     simrng_seed(&rng, RNG_SEED);
@@ -83,7 +83,7 @@ void kit_log_start(uint64_t first_seq) {
     log_next_seq = first_seq;
 }
 
-void kit_log_raw(const unsigned char *payload, uint16_t type, uint8_t version, uint32_t corr) {
+void convert_frame_kit_log_raw(const unsigned char *payload, uint16_t type, uint8_t version, uint32_t corr) {
     unsigned char *record = log_image + log_size;
     if (log_size + CONVERT_OLD_RECORD_BYTES > sizeof log_image) return;
     memset(record, 0, CONVERT_OLD_RECORD_BYTES);
@@ -99,7 +99,7 @@ void kit_log_raw(const unsigned char *payload, uint16_t type, uint8_t version, u
     log_next_seq++;
 }
 
-uint64_t kit_log_called(uint32_t person, int64_t now) {
+uint64_t convert_frame_kit_log_called(uint32_t person, int64_t now) {
     unsigned char payload[CONVERT_OLD_PAYLOAD_BYTES];
     uint64_t seq = log_next_seq;
     memset(payload, 0, sizeof payload);
@@ -107,7 +107,7 @@ uint64_t kit_log_called(uint32_t person, int64_t now) {
     store(payload + 4, 3, 2);
     store(payload + 6, 9, 2);
     store(payload + 8, (uint64_t)now, 8);
-    kit_log_raw(payload, CONVERT_OLD_CALLED, CONVERT_OLD_CALLED_VERSION, (uint32_t)seq);
+    convert_frame_kit_log_raw(payload, CONVERT_OLD_CALLED, CONVERT_OLD_CALLED_VERSION, (uint32_t)seq);
     return seq;
 }
 
@@ -115,7 +115,7 @@ void kit_log_old(const kit_old *old) {
     unsigned char payload[CONVERT_OLD_PAYLOAD_BYTES];
     memset(payload, 0, sizeof payload);
     memcpy(payload, &old->note, sizeof old->note);
-    kit_log_raw(payload, old->type, old->version, old->corr);
+    convert_frame_kit_log_raw(payload, old->type, old->version, old->corr);
 }
 
 void kit_log_note(uint16_t type, uint32_t corr, int32_t amount, int64_t when) {
@@ -149,7 +149,7 @@ ports_kfs_err_t kit_move(void *context, core_str_t source, core_str_t target) {
     return err;
 }
 
-convert_config kit_config(void) {
+convert_config convert_frame_kit_config(void) {
     convert_config config;
     memset(&config, 0, sizeof config);
     config.application = &fixture_app;
@@ -175,8 +175,8 @@ convert_rc kit_convert_with(const convert_config *config, convert_report *report
     return convert_run(&kit_frame, config, report);
 }
 
-convert_rc kit_convert(convert_report *report) {
-    convert_config config = kit_config();
+convert_rc convert_frame_kit_convert(convert_report *report) {
+    convert_config config = convert_frame_kit_config();
     if (!kit_log_store()) return CONVERT_OLD_IO;
     return kit_convert_with(&config, report);
 }

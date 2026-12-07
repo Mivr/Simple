@@ -7,7 +7,7 @@ enum { ID_BYTES = 16, ROWS = 16, LINES = 12, SERIES = 64, ENTRIES = 704, FREE = 
 
 static int64_t current_time_us;
 
-void model_set_time(int64_t time_us) {
+void money_venue_model_set_time(int64_t time_us) {
     current_time_us = time_us;
 }
 

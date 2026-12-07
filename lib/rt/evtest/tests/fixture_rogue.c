@@ -67,7 +67,7 @@ static void rogue_on_poke(const ev_view *view, const ev_head *head, const unsign
     if (event.act <= POKE_HIGH) acts[event.act](out, event.arg);
 }
 
-static const ev_emit rogue_emits[] = {{.kind = COUNTS_ADDED, .most = 3, .entry = &counts_added_entry}};
+static const ev_emit rogue_emits[] = {{.kind = COUNTS_ADDED, .most = 3, .entry = &evtest_counts_added_entry}};
 
 static const ev_handler rogue_handlers[] = {
     {.kind = COUNTS_POKE, .least = sizeof(counts_poke), .entry = &counts_poke_entry, .handle = rogue_on_poke,

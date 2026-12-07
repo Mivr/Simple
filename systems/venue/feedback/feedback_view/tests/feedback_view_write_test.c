@@ -12,15 +12,15 @@ static const char export_head[] = "R-1 feature idea since 2026-11-27 NEW: Export
 static bool one_request(void) {
     view_bench_new request = {.author = VB_MIRA, .kind = FEEDBACK_KIND_FEATURE, .when = START,
                               .title = "Export sales by weekday", .body = "Per weekday."};
-    return view_bench_standard() && view_bench_request(&request) == 1;
+    return view_bench_standard() && feedback_view_bench_request(&request) == 1;
 }
 
 static feedback_answered commented(void) {
-    return view_bench_answered(FEEDBACK_TOOL_COMMENT_ON_REQUEST, FEEDBACK_OUTCOME_CHANGED, 1);
+    return feedback_view_bench_answered(FEEDBACK_TOOL_COMMENT_ON_REQUEST, FEEDBACK_OUTCOME_CHANGED, 1);
 }
 
 static feedback_answered edited(void) {
-    return view_bench_answered(FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_OUTCOME_CHANGED, 1);
+    return feedback_view_bench_answered(FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_OUTCOME_CHANGED, 1);
 }
 
 static void t_a_comment_is_added_and_answered_with_the_line(ctest_t *test) {
@@ -37,7 +37,7 @@ static void t_a_cyrillic_comment_with_lines_and_tabs_round_trips(ctest_t *test) 
     CHECK(test, view_bench_comment(VB_DARA, 1, VB_NOW,
                                    "\xD0\x92\xD0\xB8\xD0\xB4\xD1\x8F\xD1\x85 \xD0\xB3\xD0\xBE.\n\t\xD0\x92\xD1\x80\n\xD1\x81\xD0\xBB\xD0\xB5\xD0\xB4"));
     CHECK(test, view_bench_show(&answered));
-    CHECK(test, view_bench_has("- 2026-11-29 12:00 \xD0\x94\xD0\xB0\xD1\x80\xD0\xB0 \xD0\x9F\xD0\xB5\xD1\x82\xD0\xBA\xD0\xBE\xD0\xB2\xD0\xB0: "
+    CHECK(test, feedback_view_bench_has("- 2026-11-29 12:00 \xD0\x94\xD0\xB0\xD1\x80\xD0\xB0 \xD0\x9F\xD0\xB5\xD1\x82\xD0\xBA\xD0\xBE\xD0\xB2\xD0\xB0: "
                                "\xD0\x92\xD0\xB8\xD0\xB4\xD1\x8F\xD1\x85 \xD0\xB3\xD0\xBE.\n  \t\xD0\x92\xD1\x80\n  \xD1\x81\xD0\xBB\xD0\xB5\xD0\xB4\n"));
 }
 
@@ -67,13 +67,13 @@ static void t_a_failed_comment_part_answers_not_fully_stored(ctest_t *test) {
 }
 
 static void t_a_failed_comment_record_changes_nothing(ctest_t *test) {
-    feedback_answered answered = view_bench_refused(FEEDBACK_TOOL_COMMENT_ON_REQUEST, 0, 0);
+    feedback_answered answered = feedback_view_bench_refused(FEEDBACK_TOOL_COMMENT_ON_REQUEST, 0, 0);
     CHECK(test, one_request());
     CHECK(test, view_bench_fails(&answered, "the server could not store the change; nothing was changed\n"));
 }
 
 static void t_no_room_for_comments_is_refused_with_the_line(ctest_t *test) {
-    feedback_answered answered = view_bench_refused(FEEDBACK_TOOL_COMMENT_ON_REQUEST, FEEDBACK_REJECT_COMMENTS_FULL, 1);
+    feedback_answered answered = feedback_view_bench_refused(FEEDBACK_TOOL_COMMENT_ON_REQUEST, FEEDBACK_REJECT_COMMENTS_FULL, 1);
     CHECK(test, one_request());
     view_bench_book_mut()->request[0].n_comments = FEEDBACK_COMMENTS_CAP;
     view_bench_book_mut()->request[0].commented_utc = START;
@@ -112,8 +112,8 @@ static void t_an_empty_body_removes_the_body(ctest_t *test) {
     CHECK(test, view_bench_says(&answered, view_bench_join(view_bench_join("Edited R-1 (the body).\n", export_head),
                                                            "2026-11-27 | no comments\n")));
     CHECK(test, view_bench_show(&get));
-    CHECK(test, view_bench_has("\nBody: none\n"));
-    CHECK(test, view_bench_has("- 2026-11-29 12:00 Mira Dobreva: edited the body\n"));
+    CHECK(test, feedback_view_bench_has("\nBody: none\n"));
+    CHECK(test, feedback_view_bench_has("- 2026-11-29 12:00 Mira Dobreva: edited the body\n"));
 }
 
 static void t_an_edit_changes_neither_status_nor_order(ctest_t *test) {
@@ -131,7 +131,7 @@ static void t_an_edit_changes_neither_status_nor_order(ctest_t *test) {
 }
 
 static void t_someone_else_cannot_edit_and_is_told_to_comment(ctest_t *test) {
-    feedback_answered answered = view_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_REJECT_NOT_AUTHOR, 1);
+    feedback_answered answered = feedback_view_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_REJECT_NOT_AUTHOR, 1);
     CHECK(test, one_request());
     CHECK(test, view_bench_fails(&answered, view_bench_join(
         "Refused: only the author of R-1, Mira Dobreva, can edit or withdraw it; you can comment on it instead.\n",
@@ -140,7 +140,7 @@ static void t_someone_else_cannot_edit_and_is_told_to_comment(ctest_t *test) {
 
 static void t_a_finished_request_cannot_be_edited(ctest_t *test) {
     view_bench_move done = {.person = VB_TEO, .request = 1, .status = FEEDBACK_STATUS_DONE, .when = START + VB_HOUR};
-    feedback_answered answered = view_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_REJECT_CLOSED, 1);
+    feedback_answered answered = feedback_view_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_REJECT_CLOSED, 1);
     CHECK(test, one_request() && view_bench_move_to(&done));
     CHECK(test, view_bench_fails(&answered,
                                  "Refused: R-1 is implemented; it can be edited or withdrawn only while it is open.\nR-1 feature "
@@ -150,10 +150,10 @@ static void t_a_finished_request_cannot_be_edited(ctest_t *test) {
 
 static void t_a_withdrawn_request_cannot_be_edited(ctest_t *test) {
     view_bench_move gone = {.person = VB_MIRA, .request = 1, .status = FEEDBACK_STATUS_WITHDRAWN, .when = START + VB_HOUR};
-    feedback_answered answered = view_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_REJECT_CLOSED, 1);
+    feedback_answered answered = feedback_view_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_REJECT_CLOSED, 1);
     CHECK(test, one_request() && view_bench_move_to(&gone));
     CHECK(test, view_bench_show(&answered));
-    CHECK(test, view_bench_starts("Refused: R-1 is withdrawn; it can be edited or withdrawn only while it is open.\n"));
+    CHECK(test, feedback_view_bench_starts("Refused: R-1 is withdrawn; it can be edited or withdrawn only while it is open.\n"));
 }
 
 static void t_a_failed_edit_part_answers_not_fully_stored(ctest_t *test) {
@@ -171,7 +171,7 @@ static void t_a_failed_edit_part_answers_not_fully_stored(ctest_t *test) {
 static void t_a_full_history_refuses_edits_but_not_comments(ctest_t *test) {
     view_bench_move planned = {.person = VB_TEO, .request = 1, .status = FEEDBACK_STATUS_PLANNED, .when = START + VB_HOUR};
     view_bench_move back = {.person = VB_TEO, .request = 1, .status = FEEDBACK_STATUS_NEW, .when = START + VB_HOUR};
-    feedback_answered answered = view_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_REJECT_CHANGES_FULL, 1);
+    feedback_answered answered = feedback_view_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, FEEDBACK_REJECT_CHANGES_FULL, 1);
     CHECK(test, one_request() && view_bench_move_to(&planned) && view_bench_move_to(&back));
     CHECK(test, view_bench_fails(&answered,
                                  "Refused: there is no room for more status changes and edits (4096 in all); nothing was changed. Tell "
@@ -180,7 +180,7 @@ static void t_a_full_history_refuses_edits_but_not_comments(ctest_t *test) {
     CHECK(test, view_bench_comment(VB_TEO, 1, VB_NOW, "Still here."));
     answered = commented();
     CHECK(test, view_bench_show(&answered));
-    CHECK(test, view_bench_starts("Comment added to R-1.\n"));
+    CHECK(test, feedback_view_bench_starts("Comment added to R-1.\n"));
 }
 
 CTEST_SUITE("feedback_view_write",

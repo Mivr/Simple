@@ -86,7 +86,7 @@ static void t_a_cancelled_event_says_so_in_its_header(ctest_t *test) {
     vb_event_spec cancelled = {VB_SUN, "2026-12-06", 18, 0, 240, "Quiet Sunday", NULL, VIEW_SHIFTS_CANCELLED};
     answered.target = STAFF_TARGET_EVENT;
     vb_on_event(&answered, VB_SUN);
-    CHECK(test, vb_scene() && vb_event(&cancelled) && vb_publish());
+    CHECK(test, vb_scene() && view_shifts_vb_event(&cancelled) && vb_publish());
     CHECK(test, vb_says(&answered, "",
                         "1 event, 0 shifts, 0 open.\n"
                         "2026-12-06 Sun 18:00-22:00 | Quiet Sunday (cancelled) | series none | event "

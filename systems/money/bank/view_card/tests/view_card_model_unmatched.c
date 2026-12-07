@@ -23,51 +23,51 @@ static uint32_t skip_unpaired(const cardpay_match *match, uint32_t offset) {
 }
 
 static void put_payment(const bank_cardpay_sale *sale) {
-    model_put("- ");
+    view_card_model_put("- ");
     model_time(sale->ins_utc);
-    model_put(" ");
-    model_eur(sale->amount_cents);
-    model_put(" terminal ");
+    view_card_model_put(" ");
+    view_card_model_eur(sale->amount_cents);
+    view_card_model_put(" terminal ");
     model_u64(sale->terminal);
-    model_put(" payment ");
+    view_card_model_put(" payment ");
     model_uuid(sale->sale_id);
-    model_put("\n");
+    view_card_model_put("\n");
 }
 
 static void put_suggestion(const bank_cardpay_sale *sale) {
-    model_put("- ");
-    model_eur(sale->amount_cents);
-    model_put(" for the payment at ");
+    view_card_model_put("- ");
+    view_card_model_eur(sale->amount_cents);
+    view_card_model_put(" for the payment at ");
     model_time(sale->ins_utc);
-    model_put(": if it was a tip, one tip line of ");
-    model_eur(sale->amount_cents);
-    model_put(" paid by card; if drinks were sold, the drinks at their menu prices, once the owner says what was sold.\n");
+    view_card_model_put(": if it was a tip, one tip line of ");
+    view_card_model_eur(sale->amount_cents);
+    view_card_model_put(" paid by card; if drinks were sold, the drinks at their menu prices, once the owner says what was sold.\n");
 }
 
 static void put_receipt(const money_sales_shared_kept *receipt) {
-    model_put("- ");
+    view_card_model_put("- ");
     model_time(receipt->complete_utc);
-    model_put(" ");
-    model_eur(receipt->card_cents);
-    model_put(" receipt ");
+    view_card_model_put(" ");
+    view_card_model_eur(receipt->card_cents);
+    view_card_model_put(" receipt ");
     model_u64(receipt->receipt);
-    model_put("\n");
+    view_card_model_put("\n");
 }
 
 static void put_heading(const cardpay_match *match) {
-    model_put("Suggested lines to ring up on the bar till (a receipt rung up now carries today's date; night ");
+    view_card_model_put("Suggested lines to ring up on the bar till (a receipt rung up now carries today's date; night ");
     model_date(match->night);
-    model_put(" keeps its own record)");
-    if (match->viva_final == 0 || match->fiscal_final == 0) model_put(" (the night is not final; this may change)");
-    model_put(":\n");
+    view_card_model_put(" keeps its own record)");
+    if (match->viva_final == 0 || match->fiscal_final == 0) view_card_model_put(" (the night is not final; this may change)");
+    view_card_model_put(":\n");
 }
 
 static void put_left(const char *label, uint32_t count, int64_t cents) {
-    model_put(label);
+    view_card_model_put(label);
     model_u64(count);
-    model_put(", ");
-    model_eur(cents);
-    model_put(".\n");
+    view_card_model_put(", ");
+    view_card_model_eur(cents);
+    view_card_model_put(".\n");
 }
 
 static size_t payment_bytes(const bank_cardpay_sale *sale) {
@@ -144,7 +144,7 @@ static void put_receipts(const cardpay_match *match, size_t limit) {
     if (shown >= match->fiscal_left) return;
     model_count(match->fiscal_left - shown, "more receipt without a Viva payment not shown.",
                 "more receipts without a Viva payment not shown.");
-    model_put("\n");
+    view_card_model_put("\n");
 }
 
 void model_unmatched(const cardpay_match *match, uint32_t offset, size_t start) {
@@ -161,8 +161,8 @@ void model_unmatched(const cardpay_match *match, uint32_t offset, size_t start) 
     }
     if ((size_t)offset + held.listed < match->viva_left) {
         model_u64(match->viva_left - offset - held.listed);
-        model_put(" more not shown; call again with offset ");
+        view_card_model_put(" more not shown; call again with offset ");
         model_u64((uint64_t)offset + held.listed);
-        model_put(".\n");
+        view_card_model_put(".\n");
     }
 }

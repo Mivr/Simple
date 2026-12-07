@@ -8,10 +8,10 @@
 enum { LIST = BANK_ASK_TOOL_LIST_REQUESTS, MARK = BANK_ASK_TOOL_MARK_PAID, CANCEL = BANK_ASK_TOOL_CANCEL_REQUEST };
 
 static bool story(void) {
-    if (!bench_reset()) return false;
-    bench_request(1, MONEY_BANK_REQUESTED, 0);
-    bench_request(2, MONEY_BANK_REQUESTED, 0);
-    return bench_preset();
+    if (!bank_ask_bench_reset()) return false;
+    bank_ask_bench_request(1, MONEY_BANK_REQUESTED, 0);
+    bank_ask_bench_request(2, MONEY_BANK_REQUESTED, 0);
+    return bank_ask_bench_preset();
 }
 
 static bank_answered_requests answer_of(uint8_t outcome, uint32_t request) {
@@ -45,16 +45,16 @@ static bool listed_as(const char *arguments, uint8_t status, uint32_t request, u
 static void t_mark_paid_defaults_to_today_and_shows_the_request(ctest_t *test) {
     CHECK(test, story());
     bench_set_now(bench_local_us("2026-11-30", 15, 0));
-    CHECK(test, bench_mark_is("{\"request_id\":1}", 1, bench_day("2026-11-30")));
-    CHECK(test, bench_mark_is("{\"request_id\":2,\"paid_date\":\"2026-11-28\"}", 2, bench_day("2026-11-28")));
+    CHECK(test, bench_mark_is("{\"request_id\":1}", 1, bank_ask_bench_day("2026-11-30")));
+    CHECK(test, bench_mark_is("{\"request_id\":2,\"paid_date\":\"2026-11-28\"}", 2, bank_ask_bench_day("2026-11-28")));
 }
 
 static void t_a_closed_request_is_refused_without_submitting(ctest_t *test) {
-    int32_t paid = bench_day("2026-11-30");
+    int32_t paid = bank_ask_bench_day("2026-11-30");
     CHECK(test, story());
-    bench_request(1, MONEY_BANK_PAID, paid);
-    bench_request(2, MONEY_BANK_CANCELLED, 0);
-    CHECK(test, bench_preset());
+    bank_ask_bench_request(1, MONEY_BANK_PAID, paid);
+    bank_ask_bench_request(2, MONEY_BANK_CANCELLED, 0);
+    CHECK(test, bank_ask_bench_preset());
     CHECK(test, paid_before(MARK, "{\"request_id\":1}", 1, paid));
     CHECK(test, paid_before(CANCEL, "{\"request_id\":1}", 1, paid));
     CHECK(test, cancelled_before(MARK, "{\"request_id\":2}", 2));
@@ -79,7 +79,7 @@ static void t_lists_filter_by_status_with_counted_headers(ctest_t *test) {
     CHECK(test, listed_as("{\"status\":\"paid\"}", BANK_LIST_PAID, 0, 0));
     CHECK(test, listed_as("{\"status\":\"cancelled\"}", BANK_LIST_CANCELLED, 0, 0));
     CHECK(test, listed_as("{\"status\":\"all\"}", BANK_LIST_ALL, 0, 0));
-    CHECK(test, bench_refused(LIST, "{\"status\":\"Open\"}", "status: give open, paid, cancelled or all."));
+    CHECK(test, bank_ask_bench_refused(LIST, "{\"status\":\"Open\"}", "status: give open, paid, cancelled or all."));
 }
 
 static void t_a_long_list_pages_by_fifty(ctest_t *test) {
@@ -90,26 +90,26 @@ static void t_a_long_list_pages_by_fifty(ctest_t *test) {
 
 static void t_with_request_id_status_and_offset_are_still_checked(ctest_t *test) {
     CHECK(test, story());
-    CHECK(test, bench_refused(LIST, "{\"request_id\":1,\"status\":\"x\"}", "status: give open, paid, cancelled or all."));
-    CHECK(test, bench_refused(LIST, "{\"request_id\":1,\"offset\":-1}", "offset: give a whole number from 0 to 2048."));
+    CHECK(test, bank_ask_bench_refused(LIST, "{\"request_id\":1,\"status\":\"x\"}", "status: give open, paid, cancelled or all."));
+    CHECK(test, bank_ask_bench_refused(LIST, "{\"request_id\":1,\"offset\":-1}", "offset: give a whole number from 0 to 2048."));
     CHECK(test, listed_as("{\"request_id\":2,\"offset\":7}", BANK_LIST_OPEN, 2, 7));
 }
 
 static void t_a_request_beyond_the_count_is_not_found(ctest_t *test) {
     CHECK(test, story());
-    CHECK(test, bench_refused(MARK, "{\"request_id\":3}", "request_id: no request 3."));
-    CHECK(test, bench_refused(CANCEL, "{\"request_id\":2048}", "request_id: no request 2048."));
-    CHECK(test, bench_refused(LIST, "{\"request_id\":3}", "request_id: no request 3."));
+    CHECK(test, bank_ask_bench_refused(MARK, "{\"request_id\":3}", "request_id: no request 3."));
+    CHECK(test, bank_ask_bench_refused(CANCEL, "{\"request_id\":2048}", "request_id: no request 2048."));
+    CHECK(test, bank_ask_bench_refused(LIST, "{\"request_id\":3}", "request_id: no request 3."));
 }
 
 static void t_the_paid_date_window_follows_the_call_time(ctest_t *test) {
     CHECK(test, story());
     bench_set_now(bench_local_us("2026-12-01", 0, 30));
-    CHECK(test, bench_mark_is("{\"request_id\":1,\"paid_date\":\"2026-12-01\"}", 1, bench_day("2026-12-01")));
-    CHECK(test, bench_refused(MARK, "{\"request_id\":1,\"paid_date\":\"2025-11-29\"}",
+    CHECK(test, bench_mark_is("{\"request_id\":1,\"paid_date\":\"2026-12-01\"}", 1, bank_ask_bench_day("2026-12-01")));
+    CHECK(test, bank_ask_bench_refused(MARK, "{\"request_id\":1,\"paid_date\":\"2025-11-29\"}",
                               "paid_date: give a date from 2025-11-30 to today."));
     bench_set_now(bench_local_us("2026-11-30", 23, 59));
-    CHECK(test, bench_refused(MARK, "{\"request_id\":1,\"paid_date\":\"2026-12-01\"}",
+    CHECK(test, bank_ask_bench_refused(MARK, "{\"request_id\":1,\"paid_date\":\"2026-12-01\"}",
                               "paid_date: give a date from 2025-11-29 to today."));
 }
 
@@ -120,7 +120,7 @@ static void t_a_default_paid_day_outside_the_days_is_not_valid(ctest_t *test) {
     CHECK(test, story());
     bench_set_now(INT64_MIN);
     CHECK(test, bench_requests_is(MARK, "{\"request_id\":1}", &answered, ""));
-    CHECK(test, bench_refused(MARK, "{\"request_id\":1,\"paid_date\":\"2026-11-30\"}",
+    CHECK(test, bank_ask_bench_refused(MARK, "{\"request_id\":1,\"paid_date\":\"2026-11-30\"}",
                               "paid_date: give a date from 1970-01-01 to today."));
     bench_set_now(bench_local_us("2100-01-01", 12, 0));
     CHECK(test, bench_requests_is(MARK, "{\"request_id\":1}", &answered, ""));

@@ -158,7 +158,7 @@ pnet_addr_t kit_v6_last(uint8_t last) {
     return x;
 }
 
-void kit_reset(void) {
+void posix_net_kit_reset(void) {
     memset(&K, 0, sizeof K);
     K.t = K_T0;
     K.addrs[0] = kit_v4(192, 0, 2, 1);
@@ -175,7 +175,7 @@ void kit_reset(void) {
     kit_set(&K.recv, big, 1);
 }
 
-size_t kit_count(int kind) {
+size_t posix_net_kit_count(int kind) {
     size_t c = 0;
     for (size_t i = 0; i < K.nev; i++) {
         c += K.ev[i].kind == kind;

@@ -20,12 +20,12 @@ uint16_t ask_bench_answer_kind(uint16_t tool) {
 
 bool ask_bench_answers(uint16_t tool, const char *arguments, const books_answered *answered, const char *tail) {
     books_answered fixed = *answered;
-    fixed.call = ask_bench_call(tool, length_of(arguments));
+    fixed.call = ask_close_ask_bench_call(tool, length_of(arguments));
     fixed.text_bytes = (uint16_t)length_of(tail);
-    if (ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
+    if (ask_close_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
     ask_bench_record record = {.fixed = &fixed, .fixed_bytes = sizeof fixed, .tail = tail,
                                .tail_bytes = length_of(tail)};
-    return ask_bench_only(ask_bench_answer_kind(tool), &record);
+    return ask_close_ask_bench_only(ask_bench_answer_kind(tool), &record);
 }
 
 static bool closing_is(uint16_t tool, const char *arguments, uint8_t outcome, const char *text) {
@@ -35,24 +35,24 @@ static bool closing_is(uint16_t tool, const char *arguments, uint8_t outcome, co
     return ask_bench_answers(tool, arguments, &answered, text);
 }
 
-bool ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
+bool ask_close_ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {
     return closing_is(tool, arguments, BOOKS_OUTCOME_BAD_ARGUMENTS, text);
 }
 
-bool ask_bench_broken(uint16_t tool, const char *arguments) {
+bool ask_close_ask_bench_broken(uint16_t tool, const char *arguments) {
     return closing_is(tool, arguments, BOOKS_OUTCOME_BROKEN, close_failure);
 }
 
 bool ask_bench_sends(uint16_t tool, const char *arguments, uint16_t kind, const ask_bench_record *request) {
     static _Alignas(8) unsigned char fixed[ASK_BENCH_BOOK_BYTES];
-    call_request call = ask_bench_call(tool, length_of(arguments));
+    call_request call = ask_close_ask_bench_call(tool, length_of(arguments));
     ask_bench_record record = *request;
     if (request->fixed_bytes > sizeof fixed || request->fixed_bytes < sizeof call) return false;
     memcpy(fixed, request->fixed, request->fixed_bytes);
     memcpy(fixed, &call, sizeof call);
     record.fixed = fixed;
-    if (ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    return ask_bench_only(kind, &record);
+    if (ask_close_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
+    return ask_close_ask_bench_only(kind, &record);
 }
 
 books_monthend_confirm ask_bench_confirm_of(int32_t month_day, uint8_t item, uint8_t action) {
@@ -123,7 +123,7 @@ static void direct_reads(ev_view_read *reads) {
     reads[3] = (ev_view_read){.state = images.invoices, .bytes = sizeof(money_invoices_slice)};
 }
 
-void ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
+void ask_close_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
     ev_view_read reads[ASK_BENCH_READS];
     ev_view view = {.reads = reads, .read_count = scene->reads, .tail = scene->tail, .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch_of};
@@ -137,7 +137,7 @@ void ask_bench_direct(const ask_bench_scene *scene, const call_request *call, as
     ask_close_module.handlers[0].handle(&view, &head, payload, &out);
 }
 
-bool ask_bench_closed_directly(const ask_bench_book *book, const call_request *call, uint8_t outcome,
+bool ask_close_ask_bench_closed_directly(const ask_bench_book *book, const call_request *call, uint8_t outcome,
                                const char *text) {
     uint32_t length = length_of(text);
     if (book->commits != 1u || book->reserves != 1u) return false;

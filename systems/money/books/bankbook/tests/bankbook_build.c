@@ -13,7 +13,7 @@ int32_t bench_day(const char *text) {
     return day;
 }
 
-call_request bench_call(void) {
+call_request bankbook_bench_call(void) {
     call_request call;
     memset(&call, 0, sizeof call);
     call.ticket.conn = CALL_CONN;
@@ -46,7 +46,7 @@ void bench_label(books_set_account *request, const char *label) {
 books_set_account bench_account(const char *label, uint16_t currency, int32_t opened_day) {
     books_set_account request;
     memset(&request, 0, sizeof request);
-    request.call = bench_call();
+    request.call = bankbook_bench_call();
     request.kind = BOOKS_ACCOUNT_BANK;
     request.currency = currency;
     request.opened_day = opened_day;
@@ -57,10 +57,10 @@ books_set_account bench_account(const char *label, uint16_t currency, int32_t op
     return request;
 }
 
-books_set_account bench_change(uint8_t account, uint8_t given) {
+books_set_account bankbook_bench_change(uint8_t account, uint8_t given) {
     books_set_account request;
     memset(&request, 0, sizeof request);
-    request.call = bench_call();
+    request.call = bankbook_bench_call();
     request.account = account;
     request.given = given;
     return request;
@@ -69,7 +69,7 @@ books_set_account bench_change(uint8_t account, uint8_t given) {
 books_submit_statement bench_statement(uint8_t account, int32_t from_day, int32_t to_day, bench_balance balance) {
     books_submit_statement request;
     memset(&request, 0, sizeof request);
-    request.call = bench_call();
+    request.call = bankbook_bench_call();
     request.account = account;
     request.source = BOOKS_STATEMENT_TYPED;
     request.from_day = from_day;

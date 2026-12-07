@@ -7,7 +7,7 @@
 enum { SPACE_LEFT = 100 };
 
 static void t_low_space_is_reported_and_the_next_turn_tries_again(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.tick_count = 0;
     CHECK(test, fx_open());
     fake_script(&fake_drivers[0], TOCK, ACT_LEFT, 4);
@@ -16,7 +16,7 @@ static void t_low_space_is_reported_and_the_next_turn_tries_again(ctest_t *test)
     CHECK_EQ_I64(test, fx_loop.host_rc, EVHOST_LOW_SPACE);
     CHECK(test, fx_loop.low_space);
     CHECK(test, !fx_loop.stopped);
-    CHECK(test, evhost_is_open(&fx_host));
+    CHECK(test, evhost_is_open(&loop_fx_host));
     CHECK_EQ_U64(test, fixture_tock.asks, 0);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_LOW_SPACE);
     CHECK(test, fake_drivers[0].turns[1].low_space);
@@ -32,7 +32,7 @@ static void t_low_space_is_reported_and_the_next_turn_tries_again(ctest_t *test)
 }
 
 static void t_a_driver_push_below_the_push_mark_is_held_not_lost(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.tick_count = 0;
     CHECK(test, fx_open());
     fx_space_left(SPACE_LEFT);
@@ -51,13 +51,13 @@ static void t_a_driver_push_below_the_push_mark_is_held_not_lost(ctest_t *test) 
 }
 
 static void t_ticks_coalesce_while_space_is_low_and_no_second_is_lost(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     CHECK(test, fx_open());
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
     fx_space_left(SPACE_LEFT);
     fx_advance(1000);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_LOW_SPACE);
-    CHECK_EQ_I64(test, fx_turns(4, 1000), DRVLOOP_LOW_SPACE);
+    CHECK_EQ_I64(test, loop_fx_turns(4, 1000), DRVLOOP_LOW_SPACE);
     CHECK(test, fx_loop.tick_inlets[0].holding);
     CHECK_EQ_U64(test, fixture_tock.ticks, 1);
     fx_space_back();
@@ -73,7 +73,7 @@ static void t_ticks_coalesce_while_space_is_low_and_no_second_is_lost(ctest_t *t
 }
 
 static void open_low_with_both_drivers_holding(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.tick_count = 0;
     CHECK(test, fx_open());
     fx_space_left(SPACE_LEFT);
@@ -91,14 +91,14 @@ static void t_low_space_is_seen_in_one_turn_with_nothing_ready(ctest_t *test) {
     open_low_with_both_drivers_holding(test);
     CHECK(test, fx_loop.low_space);
     CHECK_EQ_I64(test, fx_loop.host_rc, EVHOST_IDLE);
-    CHECK(test, evhost_space_read(&fx_host, &space));
+    CHECK(test, evhost_space_read(&loop_fx_host, &space));
     CHECK(test, space.free_bytes < space.push_mark);
     CHECK(test, !fake_drivers[0].turns[0].low_space);
     CHECK(test, fake_drivers[0].turns[1].low_space);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_LOW_SPACE);
     CHECK(test, fake_drivers[0].turns[2].low_space);
     CHECK(test, fake_drivers[1].turns[2].low_space);
-    CHECK(test, evhost_is_open(&fx_host));
+    CHECK(test, evhost_is_open(&loop_fx_host));
     CHECK(test, !fx_loop.stopped);
     CHECK_EQ_U64(test, fixture_tock.asks + fixture_calm.asks, 0);
 }

@@ -9,7 +9,7 @@ static const char ADD_ARGUMENTS[] = "\"action\":\"add\",\"name\":\"Pat Example\"
 static const char LIST_ARGUMENTS[] = "\"action\":\"list\"";
 
 static bool answered_with(uint32_t client, const char *text) {
-    return kit_status_of(client) == 200 && kit_answer_has(client, text);
+    return clubd_kit_status_of(client) == 200 && clubd_kit_answer_has(client, text);
 }
 
 static void t_serves_people_over_mcp_in_simulation(ctest_t *test) {
@@ -18,20 +18,20 @@ static void t_serves_people_over_mcp_in_simulation(ctest_t *test) {
     uint32_t added;
     uint32_t second;
     memset(&report, 0, sizeof report);
-    CHECK(test, kit_serving());
+    CHECK(test, clubd_kit_serving());
     CHECK(test, kit_declared());
-    first = kit_tool(hostsim_now(&kit_sim), "people", LIST_ARGUMENTS);
-    CHECK(test, kit_quiet());
+    first = clubd_kit_tool(hostsim_now(&clubd_kit_sim), "people", LIST_ARGUMENTS);
+    CHECK(test, clubd_kit_quiet());
     CHECK(test, answered_with(first, "caller01@example.org"));
-    added = kit_tool(hostsim_now(&kit_sim), "people", ADD_ARGUMENTS);
-    CHECK(test, kit_quiet());
+    added = clubd_kit_tool(hostsim_now(&clubd_kit_sim), "people", ADD_ARGUMENTS);
+    CHECK(test, clubd_kit_quiet());
     CHECK(test, answered_with(added, "pat@example.org"));
-    second = kit_tool(hostsim_now(&kit_sim), "people", LIST_ARGUMENTS);
-    CHECK(test, kit_quiet());
+    second = clubd_kit_tool(hostsim_now(&clubd_kit_sim), "people", LIST_ARGUMENTS);
+    CHECK(test, clubd_kit_quiet());
     CHECK(test, answered_with(second, "Pat Example"));
     CHECK(test, answered_with(second, "caller01@example.org"));
-    CHECK_EQ_I64(test, hostsim_stop(&kit_sim), ROOT_EXIT_OK);
-    CHECK_EQ_I64(test, hostsim_replay(&kit_sim, &report), EVREPLAY_SAME);
+    CHECK_EQ_I64(test, hostsim_stop(&clubd_kit_sim), ROOT_EXIT_OK);
+    CHECK_EQ_I64(test, hostsim_replay(&clubd_kit_sim, &report), EVREPLAY_SAME);
 }
 
 CTEST_SUITE("clubd_people", {"serves_people_over_mcp_in_simulation", t_serves_people_over_mcp_in_simulation})

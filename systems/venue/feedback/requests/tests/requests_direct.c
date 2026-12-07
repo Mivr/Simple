@@ -23,7 +23,7 @@ static const ev_handler *direct_find(uint16_t kind) {
     return NULL;
 }
 
-void direct_run(const direct_call *call, direct_sink *sink) {
+void requests_direct_run(const direct_call *call, direct_sink *sink) {
     ev_view_read reads[1] = {{.state = call->book, .bytes = sizeof(requests_book)}};
     ev_view view = {.reads = reads, .read_count = call->book == NULL ? 0u : 1u, .tail = call->tail,
                     .tail_bytes = call->tail_bytes};
@@ -34,7 +34,7 @@ void direct_run(const direct_call *call, direct_sink *sink) {
     if (handler != NULL) handler->handle(&view, &head, call->payload, &out);
 }
 
-void direct_fold(requests_book *book, const direct_call *call) {
+void requests_direct_fold(requests_book *book, const direct_call *call) {
     const ev_selector *selector = &requests_module.selectors[0];
     ev_head head = {.len = call->payload_bytes, .kind = call->kind, .seq = 1, .time_us = call->time_us};
     for (uint32_t index = 0; index < selector->fold_count; index++) {

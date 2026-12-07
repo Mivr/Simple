@@ -12,7 +12,7 @@ static core_buf_t kit_buffer;
 static args_reader kit_reader;
 static args_rc kit_result;
 
-args_reader *kit_open(const char *json) {
+args_reader *argday_kit_open(const char *json) {
     core_str_t tail = core_str_from_cstr(json);
     if (!core_arena_init(&kit_arena, kit_arena_storage, sizeof kit_arena_storage)) return NULL;
     if (!core_buf_init(&kit_buffer, kit_text_storage, sizeof kit_text_storage)) return NULL;
@@ -20,7 +20,7 @@ args_reader *kit_open(const char *json) {
     return &kit_reader;
 }
 
-const char *kit_text(void) {
+const char *argday_kit_text(void) {
     return core_buf_cstr(&kit_buffer);
 }
 
@@ -40,17 +40,17 @@ static const char *kit_answer(args_reader *reader) {
     if (reader == NULL) return "kit: the arguments did not open";
     if ((kit_result == ARGS_FAILED) != args_failing(reader)) return "kit: result and failing disagree";
     if (kit_result != ARGS_FAILED && core_buf_len(&kit_buffer) != 0) return "kit: a passing reader wrote";
-    return kit_text();
+    return argday_kit_text();
 }
 
 const char *kit_day(kit_day_reader read, const char *json, const args_field *field, int32_t *value) {
-    args_reader *reader = kit_open(json);
+    args_reader *reader = argday_kit_open(json);
     kit_result = read(reader, field, value);
     return kit_answer(reader);
 }
 
 const char *kit_minutes(kit_minutes_reader read, const char *json, const args_field *field, uint16_t *value) {
-    args_reader *reader = kit_open(json);
+    args_reader *reader = argday_kit_open(json);
     kit_result = read(reader, field, value);
     return kit_answer(reader);
 }

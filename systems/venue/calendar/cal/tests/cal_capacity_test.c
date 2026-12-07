@@ -7,7 +7,7 @@
 enum { NEW_NUMBER = 9000 };
 
 static bool fill_with_events(unsigned count) {
-    return bench_open() && bench_seed_brand(1) && bench_fill_events(count);
+    return cal_bench_open() && bench_seed_brand(1) && cal_bench_fill_events(count);
 }
 
 static bool put_core(unsigned number, int64_t end) {
@@ -21,14 +21,14 @@ static bool put_text(uint16_t kind, unsigned number, const char *text) {
 
 static bool rejected_full(unsigned number) {
     uint8_t identity[16];
-    bench_id(identity, number);
+    cal_bench_id(identity, number);
     return bench_only_rejected(CALENDAR_REJECTED_FULL, identity);
 }
 
 static void t_last_free_slot_is_accepted(ctest_t *test) {
     CHECK(test, fill_with_events(VENUE_CALENDAR_EVENTS_CAP - 1));
     CHECK(test, put_core(NEW_NUMBER, 10));
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
     CHECK_EQ_U64(test, bench_calendar()->n_events, VENUE_CALENDAR_EVENTS_CAP);
     CHECK_EQ_U64(test, bench_calendar()->n_rejected, 0);
 }
@@ -48,7 +48,7 @@ static void t_new_id_on_full_calendar_is_rejected_full(ctest_t *test) {
 
 static void t_full_refuses(ctest_t *test) {
     uint8_t identity[16];
-    bench_id(identity, NEW_NUMBER);
+    cal_bench_id(identity, NEW_NUMBER);
     CHECK(test, fill_with_events(VENUE_CALENDAR_EVENTS_CAP));
     CHECK(test, put_core(NEW_NUMBER, 10));
     CHECK(test, rejected_full(NEW_NUMBER));
@@ -56,7 +56,7 @@ static void t_full_refuses(ctest_t *test) {
     CHECK(test, bench_only_rejected(CALENDAR_REJECTED_FULL, identity));
     CHECK_EQ_I64(test, bench_put_event_series(NEW_NUMBER, 0), EVTEST_OK);
     CHECK_EQ_U64(test, bench_outputs(), 0);
-    CHECK_EQ_I64(test, bench_drop_event(NEW_NUMBER), EVTEST_OK);
+    CHECK_EQ_I64(test, cal_bench_drop_event(NEW_NUMBER), EVTEST_OK);
     CHECK_EQ_U64(test, bench_outputs(), 0);
     CHECK_EQ_U64(test, bench_calendar()->n_events, VENUE_CALENDAR_EVENTS_CAP);
     CHECK_EQ_U64(test, bench_calendar()->n_rejected, 2);
@@ -65,9 +65,9 @@ static void t_full_refuses(ctest_t *test) {
 static void t_known_id_on_full_calendar_still_updates(ctest_t *test) {
     CHECK(test, fill_with_events(VENUE_CALENDAR_EVENTS_CAP));
     CHECK(test, put_core(5, 99));
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
     CHECK(test, put_text(CALENDAR_PUT_NAME, 5, "Five"));
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_NAMED));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_NAMED));
     CHECK_EQ_I64(test, bench_entry(5)->core.end_utc, 99);
 }
 
@@ -80,21 +80,21 @@ static void t_invalid_data_on_full_calendar_reports_the_data(ctest_t *test) {
 
 static void t_drop_frees_a_slot_for_a_new_id(ctest_t *test) {
     CHECK(test, fill_with_events(VENUE_CALENDAR_EVENTS_CAP));
-    CHECK_EQ_I64(test, bench_drop_event(7), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_REMOVED));
+    CHECK_EQ_I64(test, cal_bench_drop_event(7), EVTEST_OK);
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_REMOVED));
     CHECK_EQ_U64(test, bench_calendar()->n_events, VENUE_CALENDAR_EVENTS_CAP - 1);
     CHECK(test, put_core(NEW_NUMBER, 10));
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
     CHECK(test, bench_entry(NEW_NUMBER) != NULL);
 }
 
 static void t_drop_of_unknown_id_emits_nothing(ctest_t *test) {
     CHECK(test, fill_with_events(3));
-    CHECK_EQ_I64(test, bench_drop_event(42), EVTEST_OK);
+    CHECK_EQ_I64(test, cal_bench_drop_event(42), EVTEST_OK);
     CHECK_EQ_U64(test, bench_outputs(), 0);
-    CHECK_EQ_I64(test, bench_drop_event(1), EVTEST_OK);
+    CHECK_EQ_I64(test, cal_bench_drop_event(1), EVTEST_OK);
     CHECK_EQ_U64(test, bench_outputs(), 1);
-    CHECK_EQ_I64(test, bench_drop_event(1), EVTEST_OK);
+    CHECK_EQ_I64(test, cal_bench_drop_event(1), EVTEST_OK);
     CHECK_EQ_U64(test, bench_outputs(), 0);
     CHECK_EQ_U64(test, bench_calendar()->n_events, 2);
 }
@@ -102,7 +102,7 @@ static void t_drop_of_unknown_id_emits_nothing(ctest_t *test) {
 static void t_name_before_core_creates_a_draft_entry(ctest_t *test) {
     CHECK(test, fill_with_events(0));
     CHECK(test, put_text(CALENDAR_PUT_NAME, 8, "Early Name"));
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_NAMED));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_NAMED));
     CHECK_EQ_U64(test, bench_calendar()->n_events, 1);
     CHECK_EQ_U64(test, bench_entry(8)->core.status, 0);
     CHECK(test, put_core(8, 10));
@@ -118,13 +118,13 @@ static void t_facts_unknown_types_and_null_args_emit_nothing(ctest_t *test) {
     CHECK(test, fill_with_events(0));
     memcpy(&fact, &core, sizeof fact);
     CHECK_EQ_I64(test, bench_send_fixed(CALENDAR_EVENT_SET, &fact, sizeof fact), EVTEST_NOT_HANDLED);
-    CHECK_EQ_I64(test, evtest_kit_deliver(bench_kit(), &(evtest_event){.kind = CALENDAR_EVENT_SET, .len = sizeof fact,
+    CHECK_EQ_I64(test, evtest_kit_deliver(cal_bench_kit(), &(evtest_event){.kind = CALENDAR_EVENT_SET, .len = sizeof fact,
                                                                         .payload = &fact}), EVTEST_NOT_HANDLED);
-    sink = direct_run(&without);
+    sink = cal_direct_run(&without);
     CHECK_EQ_U64(test, sink->reserves, 0);
     without.kind = CALENDAR_EVENT_SET;
     without.calendar = bench_calendar();
-    sink = direct_run(&without);
+    sink = cal_direct_run(&without);
     CHECK_EQ_U64(test, sink->reserves, 0);
 }
 

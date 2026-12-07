@@ -41,7 +41,7 @@ static const ev_kind_ref inputs[] = {
     {POS_PULL_COMPLETE, &pos_pull_complete_entry},
 };
 
-bool bench_open(void) {
+bool items_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .module = "pos.items", .area = area,
                             .area_bytes = sizeof area, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
@@ -51,23 +51,23 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *items_bench_kit(void) {
     return &kit;
 }
 
-const items_menu *bench_menu(void) {
+const items_menu *items_bench_menu(void) {
     return &instance_state.menu;
 }
 
-items_menu *bench_image(void) {
+items_menu *items_bench_image(void) {
     return &image.menu;
 }
 
-bool bench_preset_image(void) {
+bool items_bench_preset_image(void) {
     return evtest_kit_preset(&kit, "pos.menu", &image.menu, sizeof image.menu) == EVTEST_OK;
 }
 
-void bench_refusing(bool value) {
+void items_bench_refusing(bool value) {
     refusing = value;
 }
 
@@ -77,7 +77,7 @@ static evtest_rc step(uint16_t kind, const void *payload, uint32_t bytes) {
     return evtest_kit_step(&kit, &event);
 }
 
-bool bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+bool items_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload,
                           .time_us = (int64_t)BENCH_NOW * MICROSECONDS, .stored = true};
     return evtest_kit_fold(&kit, &event) == EVTEST_OK;
@@ -91,7 +91,7 @@ evtest_rc bench_put_name_raw(const pos_put_name *put) {
     return step(POS_PUT_ITEM_NAME, put, sizeof *put);
 }
 
-evtest_rc bench_put_name(uint32_t pos_id, const char *name) {
+evtest_rc items_bench_put_name(uint32_t pos_id, const char *name) {
     pos_put_name put = {.pos_id = pos_id};
     bench_copy(put.name, sizeof put.name, name);
     return bench_put_name_raw(&put);
@@ -129,41 +129,41 @@ pos_put_item bench_item(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cen
     return put;
 }
 
-void bench_pull(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cents, uint32_t group) {
+void items_bench_pull(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cents, uint32_t group) {
     pos_put_item put = bench_item(pos_id, prev_pos_id, price_cents, group);
     (void)bench_put_item(&put);
 }
 
-bool bench_open_menu(void) {
+bool items_bench_open_menu(void) {
     static const char *names[] = {"Gin tonic", "Espresso", "Лимонада", "Мохито"};
     static const uint32_t ids[] = {BENCH_GIN, BENCH_ESPRESSO, BENCH_LEMONADE, BENCH_MOJITO};
     static const int32_t prices[] = {650, 200, 400, 750};
     static const uint32_t groups[] = {BENCH_COCKTAILS, BENCH_HOT, BENCH_SOFT, BENCH_COCKTAILS};
-    bool opened = bench_open() && bench_put_group(BENCH_COCKTAILS, "Коктейли") == EVTEST_OK;
+    bool opened = items_bench_open() && bench_put_group(BENCH_COCKTAILS, "Коктейли") == EVTEST_OK;
     opened = opened && bench_put_group(BENCH_HOT, "Hot drinks") == EVTEST_OK;
     opened = opened && bench_put_group(BENCH_SOFT, "Безалкохолни") == EVTEST_OK;
     for (uint32_t index = 0; index < 4; index++) {
-        bench_pull(ids[index], index == 0 ? 0 : ids[index - 1u], prices[index], groups[index]);
-        opened = opened && bench_put_name(ids[index], names[index]) == EVTEST_OK;
+        items_bench_pull(ids[index], index == 0 ? 0 : ids[index - 1u], prices[index], groups[index]);
+        opened = opened && items_bench_put_name(ids[index], names[index]) == EVTEST_OK;
     }
     return opened && bench_pull_complete(BENCH_MOJITO, 4) == EVTEST_OK;
 }
 
-bool bench_is(core_str_t text, const char *expected) {
+bool items_bench_is(core_str_t text, const char *expected) {
     size_t length = strlen(expected);
     return text.len == length && (length == 0 || memcmp(text.ptr, expected, length) == 0);
 }
 
-items_view bench_view(uint32_t key) {
+items_view items_bench_view(uint32_t key) {
     items_view view;
     memset(&view, 0, sizeof view);
-    if (!items_item_view(bench_menu(), key, &view)) view.key = UINT32_MAX;
+    if (!items_item_view(items_bench_menu(), key, &view)) view.key = UINT32_MAX;
     return view;
 }
 
-items_change_info bench_change(uint32_t key) {
+items_change_info items_bench_change(uint32_t key) {
     items_change_info info;
     memset(&info, 0, sizeof info);
-    (void)items_change_of(bench_menu(), key, &info);
+    (void)items_change_of(items_bench_menu(), key, &info);
     return info;
 }

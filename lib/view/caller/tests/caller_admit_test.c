@@ -7,13 +7,13 @@
 static caller_admission enforce(uint8_t verdict, uint8_t identity, const char *email) {
     caller_check check = kit_check(KIT_MODE_ENFORCE, verdict, identity);
     caller_parts parts = kit_parts(email, NULL);
-    return caller_admit(&check, &parts, kit_text(kit_service_email));
+    return caller_admit(&check, &parts, caller_kit_text(kit_service_email));
 }
 
 static caller_admission logged(uint8_t verdict, uint8_t identity, const char *email, const char *claim) {
     caller_check check = kit_check(KIT_MODE_LOG, verdict, identity);
     caller_parts parts = kit_parts(email, claim);
-    return caller_admit(&check, &parts, kit_text(kit_service_email));
+    return caller_admit(&check, &parts, caller_kit_text(kit_service_email));
 }
 
 static void expect_refused(ctest_t *test, caller_admission admission, uint8_t kind, const char *text) {
@@ -35,22 +35,22 @@ static void t_no_check_is_no_caller(ctest_t *test) {
     caller_check check = kit_check(KIT_MODE_ENFORCE, KIT_OK, KIT_IDENTITY_EMAIL);
     caller_parts parts = kit_parts(kit_person_email, NULL);
     check.checked = 0;
-    expect_refused(test, caller_admit(&check, &parts, kit_text(kit_service_email)), CALLER_ADMIT_NONE, kit_no_caller);
+    expect_refused(test, caller_admit(&check, &parts, caller_kit_text(kit_service_email)), CALLER_ADMIT_NONE, kit_no_caller);
     check.present = 0;
-    expect_refused(test, caller_admit(&check, &parts, kit_text(kit_service_email)), CALLER_ADMIT_NONE, kit_no_caller);
+    expect_refused(test, caller_admit(&check, &parts, caller_kit_text(kit_service_email)), CALLER_ADMIT_NONE, kit_no_caller);
 }
 
 static void t_no_mode_is_no_caller(ctest_t *test) {
     caller_check check = kit_check(0, KIT_OK, KIT_IDENTITY_EMAIL);
     caller_parts parts = kit_parts(kit_person_email, kit_person_email);
-    expect_refused(test, caller_admit(&check, &parts, kit_text(kit_service_email)), CALLER_ADMIT_NONE, kit_no_caller);
+    expect_refused(test, caller_admit(&check, &parts, caller_kit_text(kit_service_email)), CALLER_ADMIT_NONE, kit_no_caller);
 }
 
 static void t_zeroed_block_is_no_caller(ctest_t *test) {
     caller_check check;
     caller_parts parts = kit_parts(kit_person_email, kit_person_email);
     memset(&check, 0, sizeof check);
-    expect_refused(test, caller_admit(&check, &parts, kit_text(kit_service_email)), CALLER_ADMIT_NONE, kit_no_caller);
+    expect_refused(test, caller_admit(&check, &parts, caller_kit_text(kit_service_email)), CALLER_ADMIT_NONE, kit_no_caller);
 }
 
 static void t_enforce_ok_email_admits_the_email(ctest_t *test) {
@@ -76,7 +76,7 @@ static void t_enforce_ok_reader_is_the_service(ctest_t *test) {
 static void t_enforce_ok_reader_without_service_email_is_refused(ctest_t *test) {
     caller_check check = kit_check(KIT_MODE_ENFORCE, KIT_OK, KIT_IDENTITY_READER);
     caller_parts parts = kit_parts(NULL, NULL);
-    expect_refused(test, caller_admit(&check, &parts, kit_text("")), CALLER_ADMIT_REFUSED, kit_other_service);
+    expect_refused(test, caller_admit(&check, &parts, caller_kit_text("")), CALLER_ADMIT_REFUSED, kit_other_service);
 }
 
 static void t_enforce_ok_other_service_is_refused(ctest_t *test) {

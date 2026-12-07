@@ -5,7 +5,7 @@
 #include "lib/drv/socket/tests/fixture.h"
 
 static void started(ctest_t *test) {
-    kit_reset();
+    socket_kit_reset();
     CHECK(test, kit_start());
 }
 

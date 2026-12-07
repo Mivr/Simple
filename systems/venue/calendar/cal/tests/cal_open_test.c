@@ -8,7 +8,7 @@ enum { INPUTS = 10 };
 
 static bool open_with_state(void) {
     calendar_put_event core = bench_core(1, 1000, 2000, 1);
-    return bench_open() && bench_seed_brand(1) && bench_seed_event(&core) && bench_seed_series(1, "Invented Series");
+    return cal_bench_open() && bench_seed_brand(1) && bench_seed_event(&core) && bench_seed_series(1, "Invented Series");
 }
 
 static void t_the_module_handles_the_ten_inputs_and_reads_the_calendar(ctest_t *test) {
@@ -21,7 +21,7 @@ static void t_the_module_handles_the_ten_inputs_and_reads_the_calendar(ctest_t *
 }
 
 static bool answered_by_one(evtest_rc result, uint16_t kind) {
-    return result == EVTEST_OK && bench_only_kind(kind);
+    return result == EVTEST_OK && cal_bench_only_kind(kind);
 }
 
 static void t_every_input_that_changes_something_emits_its_fact_in_the_step(ctest_t *test) {
@@ -40,7 +40,7 @@ static void t_every_removing_input_emits_its_removal_in_the_step(ctest_t *test) 
     CHECK(test, open_with_state());
     CHECK(test, bench_seed_event(&core) && bench_seed_series(2, "Invented Weekly"));
     CHECK(test, answered_by_one(bench_drop_series(2), CALENDAR_SERIES_REMOVED));
-    CHECK(test, answered_by_one(bench_drop_event(2), CALENDAR_EVENT_REMOVED));
+    CHECK(test, answered_by_one(cal_bench_drop_event(2), CALENDAR_EVENT_REMOVED));
     CHECK(test, answered_by_one(bench_event_gap(0, 0, CALENDAR_GAP_FROM_LOWEST | CALENDAR_GAP_TO_HIGHEST), CALENDAR_EVENT_REMOVED));
     CHECK(test, answered_by_one(bench_series_gap(0, 0, CALENDAR_GAP_FROM_LOWEST | CALENDAR_GAP_TO_HIGHEST), CALENDAR_SERIES_REMOVED));
 }
@@ -58,7 +58,7 @@ static void t_every_refusable_input_is_refused_in_its_step(ctest_t *test) {
     CHECK(test, answered_by_one(bench_send_fixed(CALENDAR_DROP_EVENT_GAP, &gap, sizeof gap), CALENDAR_REJECTED));
     CHECK(test, answered_by_one(bench_send_fixed(CALENDAR_DROP_SERIES_GAP, &gap, sizeof gap), CALENDAR_REJECTED));
     CHECK_EQ_U64(test, bench_calendar()->n_rejected, 7);
-    CHECK_EQ_MEM(test, bench_rejected(0).subject, 16, zero, 16);
+    CHECK_EQ_MEM(test, cal_bench_rejected(0).subject, 16, zero, 16);
 }
 
 static void t_a_refused_step_leaves_the_calendar_as_it_was(ctest_t *test) {
@@ -66,13 +66,13 @@ static void t_a_refused_step_leaves_the_calendar_as_it_was(ctest_t *test) {
     calendar_put_event core = bench_core(2, 1000, 2000, 1);
     CHECK(test, open_with_state());
     memcpy(&before, bench_calendar(), sizeof before);
-    bench_refusing(true);
+    cal_bench_refusing(true);
     CHECK_EQ_I64(test, bench_put_event(&core), EVTEST_REFUSED);
     CHECK_EQ_U64(test, bench_outputs(), 1);
     CHECK_EQ_MEM(test, bench_calendar(), sizeof before, &before, sizeof before);
-    bench_refusing(false);
+    cal_bench_refusing(false);
     CHECK_EQ_I64(test, bench_put_event(&core), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
     CHECK(test, bench_entry(2) != NULL);
 }
 
@@ -84,17 +84,17 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
     CHECK_EQ_I64(test, bench_put_text(CALENDAR_PUT_NAME, 2, "Invented Night"), EVTEST_OK);
     CHECK_EQ_I64(test, bench_series_gap(0, 0, CALENDAR_GAP_FROM_LOWEST | CALENDAR_GAP_TO_HIGHEST), EVTEST_OK);
     memcpy(&before, bench_calendar(), sizeof before);
-    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_refold(cal_bench_kit()), EVTEST_OK);
     CHECK_EQ_MEM(test, bench_calendar(), sizeof before, &before, sizeof before);
 }
 
 static void t_a_step_of_unknown_time_is_handled_as_any_other(ctest_t *test) {
     calendar_put_event core = bench_core(2, 1000, 2000, 1);
     CHECK(test, open_with_state());
-    bench_set_time(INT64_MIN);
+    cal_bench_set_time(INT64_MIN);
     CHECK_EQ_I64(test, bench_put_event(&core), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SET));
-    CHECK_EQ_I64(test, bench_time(0), INT64_MIN);
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
+    CHECK_EQ_I64(test, cal_bench_time(0), INT64_MIN);
     CHECK_EQ_I64(test, bench_put_event(&core), EVTEST_OK);
     CHECK_EQ_U64(test, bench_outputs(), 0);
 }
@@ -103,11 +103,11 @@ static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
     calendar_put_event core = bench_core(2, 1000, 2000, 1);
     calendar_put_event again = bench_core(2, 1000, 2500, 1);
     CHECK(test, open_with_state());
-    bench_set_time(5000000);
+    cal_bench_set_time(5000000);
     CHECK_EQ_I64(test, bench_put_event(&core), EVTEST_OK);
-    bench_set_time(1000000);
+    cal_bench_set_time(1000000);
     CHECK_EQ_I64(test, bench_put_event(&again), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
     CHECK_EQ_I64(test, bench_entry(2)->core.end_utc, 2500);
 }
 
@@ -118,7 +118,7 @@ static void t_a_call_without_the_calendar_state_emits_nothing(ctest_t *test) {
     for (uint32_t index = 0; index < cal_module.handler_count; index++) {
         direct_call call = {.kind = cal_module.handlers[index].kind, .payload = zeros,
                             .payload_bytes = cal_module.handlers[index].least};
-        sink = direct_run(&call);
+        sink = cal_direct_run(&call);
         CHECK_EQ_U64(test, sink->reserves, 0);
     }
 }

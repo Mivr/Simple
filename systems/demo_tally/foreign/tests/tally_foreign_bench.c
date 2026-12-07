@@ -6,7 +6,7 @@
 #include "systems/demo_tally/system/tally_system.h"
 
 static void describe_front(tally_foreign_bench *bench) {
-    bench->front_subsystem = (ev_subsystem){.name = "mcp", .catalog = &mcp_catalog};
+    bench->front_subsystem = (ev_subsystem){.name = "mcp", .catalog = &demo_mcp_catalog};
     bench->front = (ev_system){.name = "demo_front", .subsystems = &bench->front_subsystem, .subsystem_count = 1,
                                .step_bytes = 1024};
 }

@@ -13,8 +13,8 @@ static unsigned char g_buf[4096];
 static ports_stream_t up(ctest_t *t, bool tls12)
 {
     ports_stream_t p = {NULL, NULL};
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     return p;
 }
 
@@ -202,8 +202,8 @@ static void truncated_handshake(ctest_t *t, bool tls12, size_t part)
     size_t total;
     size_t k;
     size_t idx = 0;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     total = kit()->delivered_total; /* everything the server sends during a complete handshake */
     CHECK(t, total > 200);
     finish(t, p);
@@ -212,9 +212,9 @@ static void truncated_handshake(ctest_t *t, bool tls12, size_t part)
         if (idx % TRUNC_PARTS != part) {
             continue;
         }
-        kit_reset();
+        tls_stream_kit_reset();
         kit()->inbound_limit = k;
-        CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_E_NET);
+        CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_E_NET);
         CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 1);
         CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
         CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_E_CLOSED);
@@ -223,9 +223,9 @@ static void truncated_handshake(ctest_t *t, bool tls12, size_t part)
     if (part != 0) {
         return;
     }
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->inbound_limit = total + 64U; /* control: a limit beyond the whole handshake changes nothing */
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
 }

@@ -49,7 +49,7 @@ void vm_money(vm_model *model, int32_t cents) {
     vm_text(model, two);
 }
 
-void vm_day(vm_model *model, int32_t day) {
+void view_shifts_vm_day(vm_model *model, int32_t day) {
     char shown[16];
     int32_t clamped = day < 0 ? 0 : (day > VIEW_SHIFTS_NIGHT_MAX ? VIEW_SHIFTS_NIGHT_MAX : day);
     vm_put(model, shown, eutime_day_to_text(clamped, shown, sizeof shown));
@@ -176,7 +176,7 @@ static void header(vm_model *model, const shifts_event *event) {
         vm_text(model, "(no date) | (removed from the calendar) | event ");
     } else {
         int32_t night = eutime_night(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-        vm_day(model, night);
+        view_shifts_vm_day(model, night);
         vm_text(model, " ");
         vm_weekday(model, night);
         vm_text(model, " ");
@@ -236,7 +236,7 @@ void vm_person_line(vm_model *model, const shifts_person_shift *item) {
     if (orphan) {
         vm_text(model, "(no date)");
     } else {
-        vm_day(model, night);
+        view_shifts_vm_day(model, night);
         vm_text(model, " ");
         vm_weekday(model, night);
         vm_text(model, " ");
@@ -291,7 +291,7 @@ void vm_defaults(vm_model *model, const shifts_series *defaults) {
     vm_text(model, ", ");
     vm_count(model, defaults->n_heads, "shift", "shifts");
     vm_text(model, " | since ");
-    vm_day(model, eutime_local_day(defaults->since_utc, VENUE_CALENDAR_UTC_OFFSET_S));
+    view_shifts_vm_day(model, eutime_local_day(defaults->since_utc, VENUE_CALENDAR_UTC_OFFSET_S));
     vm_text(model, "\n");
     for (size_t index = 0; index < defaults->n_lines && index < 12u; index++) default_line(model, &defaults->line[index]);
 }

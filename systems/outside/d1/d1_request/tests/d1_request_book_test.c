@@ -14,7 +14,7 @@ static const char injected_table[] = "B'3;--\"";
 
 static reservations_requested book_request(const char *table) {
     reservations_requested request = fx_request(RESERVATIONS_KIND_BOOK, fx_resv_a, RESERVATIONS_CHANGE_FIELDS_ALL);
-    fx_id(fx_event_a, request.event);
+    d1_request_fx_id(fx_event_a, request.event);
     memcpy(request.table, table, strlen(table));
     request.party = PARTY_TWO;
     request.arrival_min = ARRIVAL_EIGHT;
@@ -119,7 +119,7 @@ static void t_quotes_and_sql_in_a_new_table_and_notes_stay_bound_parameters(ctes
 
 static const char *note_of(const char *unit, size_t times) {
     static char note[BODY_ROOM];
-    const char *made = fx_repeat(unit, times);
+    const char *made = d1_request_fx_repeat(unit, times);
     memcpy(note, made, strlen(made) + 1);
     return note;
 }

@@ -28,36 +28,36 @@ static void require(bool holds) {
 static void page_arg(fuzz_input *input, uint8_t *arg) {
     d1_arg_page page;
     memset(&page, 0, sizeof page);
-    page.page = fuzz_byte(input) % 3u;
-    memcpy(page.after_row, fuzz_id(fuzz_byte(input)), D1_ID_BYTES);
-    page.flags = fuzz_byte(input);
+    page.page = d1_request_fuzz_byte(input) % 3u;
+    memcpy(page.after_row, d1_request_fuzz_id(d1_request_fuzz_byte(input)), D1_ID_BYTES);
+    page.flags = d1_request_fuzz_byte(input);
     memcpy(arg, &page, sizeof page);
 }
 
 static void changed_arg(fuzz_input *input, uint8_t *arg) {
     d1_arg_changed changed;
     memset(&changed, 0, sizeof changed);
-    changed.from_ms = from_ms[fuzz_byte(input) % MS_POOL];
-    changed.page = fuzz_byte(input) % 3u;
-    memcpy(changed.from_id, fuzz_id(fuzz_byte(input)), D1_ID_BYTES);
+    changed.from_ms = from_ms[d1_request_fuzz_byte(input) % MS_POOL];
+    changed.page = d1_request_fuzz_byte(input) % 3u;
+    memcpy(changed.from_id, d1_request_fuzz_id(d1_request_fuzz_byte(input)), D1_ID_BYTES);
     memcpy(arg, &changed, sizeof changed);
 }
 
 static void missing_arg(fuzz_input *input, uint8_t *arg) {
     d1_arg_missing missing;
     memset(&missing, 0, sizeof missing);
-    memcpy(missing.after, fuzz_id(fuzz_byte(input)), D1_ID_BYTES);
-    memcpy(missing.upto, fuzz_id(fuzz_byte(input)), D1_ID_BYTES);
-    missing.from_lowest = fuzz_byte(input) % 3u;
-    missing.count = fuzz_byte(input);
+    memcpy(missing.after, d1_request_fuzz_id(d1_request_fuzz_byte(input)), D1_ID_BYTES);
+    memcpy(missing.upto, d1_request_fuzz_id(d1_request_fuzz_byte(input)), D1_ID_BYTES);
+    missing.from_lowest = d1_request_fuzz_byte(input) % 3u;
+    missing.count = d1_request_fuzz_byte(input);
     memcpy(arg, &missing, sizeof missing);
 }
 
 static void change_arg(fuzz_input *input, const outside_venue_venue *venue, uint8_t *arg) {
     static outside_venue_outbound outbound;
     d1_arg_change change;
-    uint32_t number = 1u + fuzz_byte(input) % 5u;
-    uint8_t rounds = fuzz_byte(input);
+    uint32_t number = 1u + d1_request_fuzz_byte(input) % 5u;
+    uint8_t rounds = d1_request_fuzz_byte(input);
     memset(&change, 0, sizeof change);
     change.change = number;
     change.kind = RESERVATIONS_KIND_UPDATE;
@@ -66,13 +66,13 @@ static void change_arg(fuzz_input *input, const outside_venue_venue *venue, uint
 }
 
 static void spoil_arg(fuzz_input *input, uint8_t *arg) {
-    uint8_t mark = fuzz_byte(input);
-    uint8_t place = fuzz_byte(input);
+    uint8_t mark = d1_request_fuzz_byte(input);
+    uint8_t place = d1_request_fuzz_byte(input);
     if ((mark & 0x80) != 0) arg[place % sizeof(d1_arg_change)] ^= (uint8_t)(mark | 1u);
 }
 
 static uint16_t operation_of(fuzz_input *input) {
-    uint8_t pick = fuzz_byte(input);
+    uint8_t pick = d1_request_fuzz_byte(input);
     if (pick == RAW_OPERATION) return fuzz_u16(input);
     return (uint16_t)(pick % OPERATIONS);
 }
@@ -80,17 +80,17 @@ static uint16_t operation_of(fuzz_input *input) {
 static outcall_go go_of(fuzz_input *input, const outside_venue_venue *venue, bool kit) {
     uint8_t arg[D1_ARG_BYTES] = {0};
     uint16_t operation = operation_of(input);
-    uint8_t service = fuzz_byte(input);
+    uint8_t service = d1_request_fuzz_byte(input);
     outcall_go outgoing;
     if (operation == D1_OP_RESV_CHANGED) changed_arg(input, arg);
     else if (operation == D1_OP_RESV_MISSING) missing_arg(input, arg);
     else if (operation == D1_OP_CHECK || operation == D1_OP_PUSH) change_arg(input, venue, arg);
     else page_arg(input, arg);
     spoil_arg(input, arg);
-    outgoing = bench_go_of(operation, arg);
+    outgoing = d1_request_bench_go_of(operation, arg);
     if ((service & SERVICE_MARK) == SERVICE_MARK) outgoing.service = service & 0x0F;
-    outgoing.budget_ms = budgets[fuzz_byte(input) % BUDGET_POOL];
-    outgoing.starts = fuzz_byte(input);
+    outgoing.budget_ms = budgets[d1_request_fuzz_byte(input) % BUDGET_POOL];
+    outgoing.starts = d1_request_fuzz_byte(input);
     if (kit && outgoing.budget_ms > OUTCALL_BUDGET_MAX_MS) outgoing.budget_ms = OUTCALL_BUDGET_MAX_MS;
     return outgoing;
 }
@@ -115,21 +115,21 @@ static void check_sent(const outcall_go *outgoing) {
 }
 
 static void fold_direct(size_t count) {
-    direct_open();
+    d1_request_direct_open();
     for (size_t index = 0; index < count; index++) {
         uint32_t length = fuzz_fold_payload(&folds[index], fact_room, sizeof fact_room);
-        if (length > 0) direct_fold(folds[index].kind, fact_room, length, folds[index].time_us);
+        if (length > 0) d1_request_direct_fold(folds[index].kind, fact_room, length, folds[index].time_us);
     }
 }
 
 static void fold_kit(size_t count) {
-    require(bench_open());
+    require(d1_request_bench_open());
     for (size_t index = 0; index < count; index++) {
         uint32_t length = fuzz_fold_payload(&folds[index], fact_room, sizeof fact_room);
-        bench_at(folds[index].time_us / MICROS);
-        if (length > 0) (void)bench_fold(folds[index].kind, fact_room, length);
+        d1_request_bench_at(folds[index].time_us / MICROS);
+        if (length > 0) (void)d1_request_bench_fold(folds[index].kind, fact_room, length);
     }
-    bench_at(BENCH_AT_UTC);
+    d1_request_bench_at(BENCH_AT_UTC);
 }
 
 static void run_direct(fuzz_input *input, size_t count) {
@@ -138,33 +138,33 @@ static void run_direct(fuzz_input *input, size_t count) {
     outcall_go outgoing;
     fold_direct(count);
     outgoing = go_of(input, direct_venue(), false);
-    short_scratch = (fuzz_byte(input) & SHORT_MASK) == SHORT_MASK;
+    short_scratch = (d1_request_fuzz_byte(input) & SHORT_MASK) == SHORT_MASK;
     if (short_scratch) setup.scratch_bytes = d1_request_module.scratch_bytes - 1;
-    require(direct_go(&outgoing, &setup));
-    if (short_scratch || !model_build(direct_venue(), &outgoing, &expected)) {
+    require(d1_request_direct_go(&outgoing, &setup));
+    if (short_scratch || !d1_request_model_build(direct_venue(), &outgoing, &expected)) {
         require(direct_refused());
         return;
     }
-    require(direct_sent(&sent));
+    require(d1_request_direct_sent(&sent));
     check_sent(&outgoing);
 }
 
 static void run_kit(fuzz_input *input, size_t count) {
     outcall_go outgoing;
     fold_kit(count);
-    outgoing = go_of(input, bench_venue(), true);
-    require(bench_step_go(&outgoing) == EVTEST_OK);
-    if (!model_build(bench_venue(), &outgoing, &expected)) {
-        require(bench_refused());
+    outgoing = go_of(input, d1_request_bench_venue(), true);
+    require(d1_request_bench_step_go(&outgoing) == EVTEST_OK);
+    if (!d1_request_model_build(d1_request_bench_venue(), &outgoing, &expected)) {
+        require(d1_request_bench_refused());
         return;
     }
-    require(bench_sent_of(&sent));
+    require(d1_request_bench_sent_of(&sent));
     check_sent(&outgoing);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_input input = {.data = data, .size = size, .place = 0};
-    uint8_t head = fuzz_byte(&input);
+    uint8_t head = d1_request_fuzz_byte(&input);
     size_t count = head & FOLDS_MASK;
     fuzz_input_init();
     for (size_t index = 0; index < count; index++) fuzz_read_fold(&input, &folds[index]);

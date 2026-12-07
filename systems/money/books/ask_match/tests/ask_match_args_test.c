@@ -103,7 +103,7 @@ static const refusal_case change_cases[] = {
 };
 
 static bool small_world(void) {
-    if (!ask_bench_start()) return false;
+    if (!ask_match_ask_bench_start()) return false;
     ask_bench_account(1, "bank-main");
     ask_bench_counts(2, 1, 1, 1);
     ask_bench_requests(1, 1);
@@ -113,7 +113,7 @@ static bool small_world(void) {
 
 static void check_cases(ctest_t *test, const refusal_case *cases, size_t count) {
     for (size_t index = 0; index < count; index++) {
-        CHECK(test, ask_bench_refused(cases[index].tool, cases[index].arguments, cases[index].expected));
+        CHECK(test, ask_match_ask_bench_refused(cases[index].tool, cases[index].arguments, cases[index].expected));
     }
 }
 
@@ -134,23 +134,23 @@ static void t_unmatch_and_void_check_arguments(ctest_t *test) {
 
 static void t_unknown_keys_are_cut_and_control_bytes_shown(ctest_t *test) {
     CHECK(test, small_world());
-    CHECK(test, ask_bench_refused(ASK_MATCH_VOID, "{\"line\\u0007\":1}", "unknown argument: line?."));
-    CHECK(test, ask_bench_refused(ASK_MATCH_SUGGEST,
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_VOID, "{\"line\\u0007\":1}", "unknown argument: line?."));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_SUGGEST,
                                   "{\"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghij\xc3\xa9\xc3\xa9\":1}",
                                   "unknown argument: abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghij"
                                   "\xc3\xa9."));
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"amounts\":{\"cash:7\":1,\"x\":2}}",
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"amounts\":{\"cash:7\":1,\"x\":2}}",
                                   "amounts: give euro above 0 with at most two decimals, at most 1000000, for keys "
                                   "line:<id>, cash:<id>, invoice:<id>, request:<id> or reason."));
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"amounts\":{\"invoice:123456789\":1}}",
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"amounts\":{\"invoice:123456789\":1}}",
                                   "amounts: invoice:123456789 is not an item of this match."));
 }
 
 static void t_the_first_unknown_key_wins_before_any_value(ctest_t *test) {
     CHECK(test, small_world());
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1,1],\"bogus\":1}", "unknown argument: bogus."));
-    CHECK(test, ask_bench_refused(ASK_MATCH_APPLY, "{\"zz\":1,\"month\":\"x\"}", "unknown argument: zz."));
-    CHECK(test, ask_bench_refused(ASK_MATCH_UNMATCH, "{\"match_id\":99,\"a\":1}", "unknown argument: a."));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1,1],\"bogus\":1}", "unknown argument: bogus."));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_APPLY, "{\"zz\":1,\"month\":\"x\"}", "unknown argument: zz."));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_UNMATCH, "{\"match_id\":99,\"a\":1}", "unknown argument: a."));
 }
 
 static char built[ARGS_BYTES];
@@ -173,7 +173,7 @@ static const char *full_match(const char *extra) {
 }
 
 static bool full_world(void) {
-    if (!ask_bench_start()) return false;
+    if (!ask_match_ask_bench_start()) return false;
     ask_bench_account(1, "bank-main");
     ask_bench_counts(BOOKS_FULL_LINES, 1, BOOKS_FULL_LINES, BOOKS_FULL_INVOICES);
     ask_bench_requests(2, 1);
@@ -184,21 +184,21 @@ static bool full_world(void) {
 
 static void t_invoice_ids_take_at_most_sixteen_different_ids(ctest_t *test) {
     CHECK(test, full_world());
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, id_list("invoice_ids", 1, 17), invoice_words));
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"invoice_ids\":[3,3]}", invoice_words));
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"invoice_ids\":[0]}", invoice_words));
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"invoice_ids\":[8193]}", invoice_words));
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"invoice_ids\":\"1\"}", invoice_words));
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, id_list("invoice_ids", 1, 16), "line_ids: give line_ids or cash_ids."));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, id_list("invoice_ids", 1, 17), invoice_words));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"invoice_ids\":[3,3]}", invoice_words));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"invoice_ids\":[0]}", invoice_words));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"invoice_ids\":[8193]}", invoice_words));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"invoice_ids\":\"1\"}", invoice_words));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, id_list("invoice_ids", 1, 16), "line_ids: give line_ids or cash_ids."));
 }
 
 static void t_a_match_holds_at_most_thirty_two_items(ctest_t *test) {
     CHECK(test, full_world());
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, full_match(",\"reason\":\"other\""), full_words));
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, full_match(",\"invoice_ids\":[1]"), full_words));
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"request_ids\":[2]}", full_words));
-    CHECK(test, ask_bench_refused(ASK_MATCH_MATCH, full_match(",\"request_ids\":[1]"), full_words));
-    CHECK(test, ask_bench_outputs() == 1u);
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, full_match(",\"reason\":\"other\""), full_words));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, full_match(",\"invoice_ids\":[1]"), full_words));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, "{\"line_ids\":[1],\"request_ids\":[2]}", full_words));
+    CHECK(test, ask_match_ask_bench_refused(ASK_MATCH_MATCH, full_match(",\"request_ids\":[1]"), full_words));
+    CHECK(test, ask_match_ask_bench_outputs() == 1u);
 }
 
 CTEST_SUITE("ask_match_args",

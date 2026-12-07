@@ -47,7 +47,7 @@ static uint32_t pick_count(uint8_t selector) {
 
 static evtest_rc fold_as(uint16_t kind, const void *payload, uint32_t length, bool stored) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = clock_us, .stored = stored};
-    return evtest_kit_fold(bench_kit(), &event);
+    return evtest_kit_fold(mcpserve_bench_kit(), &event);
 }
 
 static uint32_t pack_pending(const uint8_t *bytes) {
@@ -103,9 +103,9 @@ static void check_calls(void) {
 
 static void check_refold(void) {
     memcpy(&before, bench_calls(), sizeof before);
-    require(evtest_kit_refold(bench_kit()) == EVTEST_OK);
+    require(evtest_kit_refold(mcpserve_bench_kit()) == EVTEST_OK);
     require(memcmp(&before, bench_calls(), sizeof before) == 0);
-    require(!evtest_kit_spoiled(bench_kit()));
+    require(!evtest_kit_spoiled(mcpserve_bench_kit()));
 }
 
 static const mcpserve_call *same_call(const mcpserve_call *old) {
@@ -230,7 +230,7 @@ static const char *body_of(const uint8_t *bytes, const uint8_t *rest, size_t res
 }
 
 static uint32_t pack_http(const uint8_t *bytes, const uint8_t *rest, size_t rest_size) {
-    bench_http http = bench_call(conns[bytes[1] % PICKS], emails[bytes[2] % PICKS], body_of(bytes, rest, rest_size));
+    bench_http http = mcpserve_bench_call(conns[bytes[1] % PICKS], emails[bytes[2] % PICKS], body_of(bytes, rest, rest_size));
     if (bytes[4] % 4u == 1u) http.check.identity = BENCH_IDENTITY_READER;
     if (bytes[4] % 4u == 2u) http.check.mode = BENCH_MODE_LOG;
     if (bytes[4] % 4u == 3u) http.check.present = 0;
@@ -277,10 +277,10 @@ static void deliver(const uint8_t *bytes, const uint8_t *rest, size_t rest_size)
     if (kind == BENCH_KNOWN || kind == BENCH_CALLER_REFUSED) event.len = pack_caller(bytes, kind);
     if (kind == BENCH_TICK) event = (evtest_event){.kind = kind, .len = sizeof tick, .payload = &tick, .time_us = clock_us};
     memcpy(&prior, bench_calls(), sizeof prior);
-    result = evtest_kit_deliver(bench_kit(), &event);
+    result = evtest_kit_deliver(mcpserve_bench_kit(), &event);
     require(result == EVTEST_OK);
     check_answers();
-    require(evtest_kit_fold_delivery(bench_kit(), &event) == EVTEST_OK);
+    require(evtest_kit_fold_delivery(mcpserve_bench_kit(), &event) == EVTEST_OK);
     if (kind == BENCH_TICK) check_tick(tick.missed);
 }
 
@@ -293,9 +293,9 @@ static bool delivers(const uint8_t *data, size_t size) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t offset = 1;
     clock_us = bench_t0;
-    require(opened ? bench_reset() : bench_open());
+    require(opened ? mcpserve_bench_reset() : mcpserve_bench_open());
     opened = true;
-    require(bench_fold(BENCH_KNOWN, packed, pack_caller((const uint8_t[]){0, 0, 0, 40}, BENCH_KNOWN)) == EVTEST_OK);
+    require(mcpserve_bench_fold(BENCH_KNOWN, packed, pack_caller((const uint8_t[]){0, 0, 0, 40}, BENCH_KNOWN)) == EVTEST_OK);
     for (uint32_t record = 0; record < PRELUDE_MAX && offset + PRELUDE_BYTES <= size && data[offset] < 96u; record++) {
         prelude(data + offset);
         offset += PRELUDE_BYTES;

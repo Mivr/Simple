@@ -58,7 +58,7 @@ static const ev_kind_ref inputs[] = {
     {STAFF_CONTRACTS_APPROVE, &staff_contracts_approve_entry},
 };
 
-bool bench_open(void) {
+bool contracts_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 2,
                             .module = "staff.contracts", .area = area, .area_bytes = sizeof area,
                             .system_number = BENCH_SYSTEM};
@@ -71,10 +71,10 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_reset(void) {
+bool contracts_bench_reset(void) {
     static bool opened;
     if (!opened) {
-        opened = bench_open();
+        opened = contracts_bench_open();
         return opened;
     }
     kit.journal_used = 0;
@@ -82,15 +82,15 @@ bool bench_reset(void) {
     memset(&people_image, 0, sizeof people_image);
     memset(&money_state, 0, sizeof money_state);
     logged_count = 0;
-    stored_time_us = bench_seconds(BENCH_NOW);
+    stored_time_us = contracts_bench_seconds(BENCH_NOW);
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *contracts_bench_kit(void) {
     return &kit;
 }
 
-const contracts_book *bench_book(void) {
+const contracts_book *contracts_bench_book(void) {
     return &contracts_instance_state.book;
 }
 
@@ -98,15 +98,15 @@ contracts_book *bench_book_to_change(void) {
     return &contracts_instance_state.book;
 }
 
-shifts_reader bench_reader(void) {
+shifts_reader contracts_bench_reader(void) {
     shifts_reader reader = {.roster = &shifts_instance_state.roster, .calendar = &calendar_state.calendar};
     return reader;
 }
 
-contracts_world bench_world(void) {
+contracts_world contracts_bench_world(void) {
     static shifts_reader reader;
     contracts_world world;
-    reader = bench_reader();
+    reader = contracts_bench_reader();
     world.book = &contracts_instance_state.book;
     world.reader = &reader;
     return world;
@@ -116,24 +116,24 @@ venue_money_money *bench_money_to_change(void) {
     return &money_state.money;
 }
 
-int64_t bench_seconds(int64_t seconds) {
+int64_t contracts_bench_seconds(int64_t seconds) {
     return seconds * 1000000;
 }
 
-int32_t bench_day(const char *text) {
+int32_t contracts_bench_day(const char *text) {
     int32_t day = 0;
     if (!eutime_day_from_text(core_str_from_cstr(text), &day)) return 0;
     return day;
 }
 
-int32_t bench_month(const char *text) {
+int32_t contracts_bench_month(const char *text) {
     int32_t month_first = 0;
     if (!eutime_month_from_text(core_str_from_cstr(text), &month_first)) return 0;
     return month_first;
 }
 
 int64_t bench_at(const char *day, int hour, int minute) {
-    return eutime_local_to_utc(bench_day(day), hour * BENCH_HOUR + minute * 60, CONTRACTS_UTC_OFFSET_S);
+    return eutime_local_to_utc(contracts_bench_day(day), hour * BENCH_HOUR + minute * 60, CONTRACTS_UTC_OFFSET_S);
 }
 
 static void log_fact(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
@@ -145,14 +145,14 @@ static void log_fact(uint16_t kind, const void *payload, uint32_t bytes, int64_t
     logged_count++;
 }
 
-bool bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
+bool contracts_bench_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = time_us, .stored = true};
     log_fact(kind, payload, bytes, time_us);
     return evtest_kit_fold(&kit, &event) == EVTEST_OK;
 }
 
-bool bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
-    return bench_fold_at(kind, payload, bytes, bench_seconds(BENCH_NOW));
+bool contracts_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+    return contracts_bench_fold_at(kind, payload, bytes, contracts_bench_seconds(BENCH_NOW));
 }
 
 bool bench_fold_planned(const staff_planned *planned, const staff_schedule_row *rows) {
@@ -160,10 +160,10 @@ bool bench_fold_planned(const staff_planned *planned, const staff_schedule_row *
     memset(sent, 0, sizeof sent);
     memcpy(sent, planned, sizeof *planned);
     memcpy(sent + sizeof *planned, rows, tail_bytes);
-    return bench_fold(STAFF_CONTRACTS_PLANNED_SET, sent, (uint32_t)sizeof *planned + tail_bytes);
+    return contracts_bench_fold(STAFF_CONTRACTS_PLANNED_SET, sent, (uint32_t)sizeof *planned + tail_bytes);
 }
 
-void bench_event_id(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
+void contracts_bench_event_id(uint8_t identity[STAFF_ID_BYTES], uint32_t number) {
     memset(identity, 0, STAFF_ID_BYTES);
     identity[0] = EVENT_MARK;
     identity[1] = (uint8_t)number;
@@ -174,7 +174,7 @@ void bench_event_id(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
 static venue_calendar_entry *calendar_slot(unsigned number) {
     uint8_t identity[STAFF_ID_BYTES];
     venue_calendar_calendar *image = &calendar_image.calendar;
-    bench_event_id(identity, number);
+    contracts_bench_event_id(identity, number);
     for (unsigned index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
         if (image->events[index].used != 0 && memcmp(image->events[index].core.event_id, identity, sizeof identity) == 0) {
             return &image->events[index];
@@ -196,11 +196,11 @@ static bool place_event(unsigned number, int64_t start, int64_t end) {
     entry->core.brand = BRAND;
     entry->core.status = 1;
     entry->core.kind = 1;
-    bench_event_id(entry->core.event_id, number);
+    contracts_bench_event_id(entry->core.event_id, number);
     return true;
 }
 
-bool bench_commit_calendar(void) {
+bool contracts_bench_commit_calendar(void) {
     return evtest_kit_preset(&kit, "venue.calendar", &calendar_image.calendar, sizeof calendar_image.calendar) ==
            EVTEST_OK;
 }
@@ -217,7 +217,7 @@ static bool known_event(unsigned number) {
 static uint8_t next_slot(unsigned event, uint8_t position) {
     uint8_t identity[STAFF_ID_BYTES];
     uint8_t taken = 0;
-    bench_event_id(identity, event);
+    contracts_bench_event_id(identity, event);
     for (uint32_t index = 0; index < SHIFTS_EVENTS_CAP; index++) {
         const shifts_entry *entry = &shifts_instance_state.roster.event[index];
         if (entry->state == SHIFTS_ENTRY_FREE || memcmp(entry->identity, identity, sizeof identity) != 0) continue;
@@ -233,9 +233,9 @@ bool bench_shift_at(unsigned event, int64_t start_utc, int64_t end_utc, const be
                            .flags = STAFF_ROW_ADDED | (who->fixed ? STAFF_ROW_TIMES_FIXED : 0),
                            .pay_cents = STAFF_PAY_NONE};
     if (!known_event(event) && !place_event(event, start_utc, end_utc)) return false;
-    bench_event_id(row.event, event);
+    contracts_bench_event_id(row.event, event);
     row.slot = next_slot(event, who->position);
-    return bench_commit_calendar() && bench_fold(STAFF_SHIFTS_ROW_SET, &row, sizeof row);
+    return contracts_bench_commit_calendar() && contracts_bench_fold(STAFF_SHIFTS_ROW_SET, &row, sizeof row);
 }
 
 bool bench_shift(const bench_shift_spec *spec) {
@@ -247,25 +247,25 @@ static bool scene_positions(void) {
     staff_position bar = {.position = BENCH_BAR, .pay_cents = 5000, .name = "Bar"};
     staff_position door = {.position = BENCH_DOOR, .pay_cents = 5000, .name = "Door"};
     staff_position booth = {.position = BENCH_DJ, .pay_cents = 5000, .name = "Booth"};
-    return bench_fold(STAFF_SHIFTS_POSITION_SET, &bar, sizeof bar) &&
-           bench_fold(STAFF_SHIFTS_POSITION_SET, &door, sizeof door) &&
-           bench_fold(STAFF_SHIFTS_POSITION_SET, &booth, sizeof booth);
+    return contracts_bench_fold(STAFF_SHIFTS_POSITION_SET, &bar, sizeof bar) &&
+           contracts_bench_fold(STAFF_SHIFTS_POSITION_SET, &door, sizeof door) &&
+           contracts_bench_fold(STAFF_SHIFTS_POSITION_SET, &booth, sizeof booth);
 }
 
 bool bench_scene(void) {
     static const char *const names[] = {"Ana Sample", "Ben Sample", "Cai Sample", "Dia Sample", "Eva Sample"};
     venue_people_people *image = &people_image.people;
-    if (!bench_reset() || !scene_positions()) return false;
+    if (!contracts_bench_reset() || !scene_positions()) return false;
     for (uint32_t index = 0; index < sizeof names / sizeof names[0]; index++) {
         venue_people_person *person = &image->person[image->n_people++];
         person->number = index + 1u;
         person->active = 1;
         memcpy(person->name, names[index], strlen(names[index]));
     }
-    return bench_commit_people() && bench_commit_calendar();
+    return bench_commit_people() && contracts_bench_commit_calendar();
 }
 
-call_request bench_call(uint16_t tool) {
+call_request contracts_bench_call(uint16_t tool) {
     call_request call = {.starts = 1, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}};
     call.ticket = (call_ticket){.conn = 0x1122334455667788u, .person = BENCH_DECIDER, .tool = tool,
                                 .caller = CALL_CALLER_PERSON};
@@ -273,7 +273,7 @@ call_request bench_call(uint16_t tool) {
 }
 
 staff_put_contract bench_request_of(const staff_contract *contract) {
-    staff_put_contract request = {.call = bench_call(STAFF_TOOL_SET_CONTRACT), .contract = contract->contract,
+    staff_put_contract request = {.call = contracts_bench_call(STAFF_TOOL_SET_CONTRACT), .contract = contract->contract,
                                   .kind = contract->kind, .reference_months = contract->reference_months,
                                   .person = contract->person, .start_day = contract->start_day,
                                   .end_day = contract->end_day, .daily_minutes = contract->daily_minutes,
@@ -346,7 +346,7 @@ static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
         seen[index].time_us = event->time_us;
         if (fast_fold) {
             (void)fold_head(&contracts_instance_state.book, &fact, seen[index].bytes);
-        } else if (!bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, event->time_us)) {
+        } else if (!contracts_bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, event->time_us)) {
             return EVTEST_INVALID;
         }
     }
@@ -369,20 +369,20 @@ static evtest_rc deliver(uint16_t kind, uint32_t len, int64_t time_us) {
 evtest_rc bench_send_put(const staff_contract *contract) {
     staff_put_contract request = bench_request_of(contract);
     bench_payload payload = {&request, sizeof request, NULL, 0};
-    return bench_send_full(STAFF_CONTRACTS_PUT, &payload, bench_seconds(BENCH_NOW));
+    return bench_send_full(STAFF_CONTRACTS_PUT, &payload, contracts_bench_seconds(BENCH_NOW));
 }
 
 evtest_rc bench_send_role(uint8_t position, uint8_t role) {
-    staff_put_role request = {.call = bench_call(STAFF_TOOL_SET_ROLE), .position = position, .role = role};
+    staff_put_role request = {.call = contracts_bench_call(STAFF_TOOL_SET_ROLE), .position = position, .role = role};
     bench_payload payload = {&request, sizeof request, NULL, 0};
-    return bench_send_full(STAFF_CONTRACTS_PUT_ROLE, &payload, bench_seconds(BENCH_NOW));
+    return bench_send_full(STAFF_CONTRACTS_PUT_ROLE, &payload, contracts_bench_seconds(BENCH_NOW));
 }
 
 evtest_rc bench_send_approve(const bench_approval *approval) {
     bench_payload payload = {&approval->request, sizeof approval->request, approval->rows,
                              (uint32_t)approval->request.row_count * (uint32_t)sizeof(staff_schedule_row)};
     return bench_send_full(STAFF_CONTRACTS_APPROVE, &payload,
-                           approval->time_unknown ? INT64_MIN : bench_seconds(approval->decided_s));
+                           approval->time_unknown ? INT64_MIN : contracts_bench_seconds(approval->decided_s));
 }
 
 bool bench_fold_into(contracts_book *state, uint16_t kind, const void *payload, uint32_t bytes) {
@@ -394,7 +394,7 @@ void bench_set_stored_time(int64_t time_us) {
     stored_time_us = time_us;
 }
 
-uint32_t bench_logged(void) {
+uint32_t contracts_bench_logged(void) {
     return logged_count;
 }
 
@@ -420,7 +420,7 @@ void bench_set_fast(bool fast) {
 
 void bench_clear_book(void) {
     memset(&contracts_instance_state, 0, sizeof contracts_instance_state);
-    stored_time_us = bench_seconds(BENCH_NOW);
+    stored_time_us = contracts_bench_seconds(BENCH_NOW);
     logged_count = 0;
     kit.journal_used = 0;
     seen_count = 0;
@@ -437,7 +437,7 @@ uint32_t bench_output_count(void) {
     return seen_count;
 }
 
-const bench_output *bench_output_at(uint32_t index) {
+const bench_output *contracts_bench_output_at(uint32_t index) {
     return index < seen_count ? &seen[index] : NULL;
 }
 

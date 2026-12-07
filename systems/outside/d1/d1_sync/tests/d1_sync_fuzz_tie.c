@@ -58,7 +58,7 @@ static bool tie_call(const d1_sync_sync *sync, const ev_entry *entry, unsigned c
     return false;
 }
 
-void fuzz_tie(const d1_sync_sync *sync, const ev_entry *entry, unsigned char *payload, uint8_t tie) {
+void d1_sync_fuzz_tie(const d1_sync_sync *sync, const ev_entry *entry, unsigned char *payload, uint8_t tie) {
     if ((tie & 1u) == 0 || tie_call(sync, entry, payload, tie)) return;
     if (entry == &outcall_done_entry) tie_done(sync, payload, tie);
     if (entry == &ev_rt_step_refused_entry) tie_refused(sync, payload, tie);

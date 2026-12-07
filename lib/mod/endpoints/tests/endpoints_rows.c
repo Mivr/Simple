@@ -10,7 +10,7 @@ call_address rows_address(uint16_t system, uint16_t slot) {
     return (call_address){.system = system, .slot = slot};
 }
 
-const char *rows_text(uint8_t slot, char fill, uint32_t count) {
+const char *endpoints_rows_text(uint8_t slot, char fill, uint32_t count) {
     if (slot >= ROWS_TEXT_SLOTS || count >= ROWS_TEXT_BYTES) return "";
     memset(rows_texts[slot], fill, count);
     rows_texts[slot][count] = '\0';
@@ -117,7 +117,7 @@ static declare_server generated_server;
 static declare_endpoint generated_endpoint;
 
 static const char *generated_long(uint8_t flag, uint8_t slot, uint32_t bytes, const char *otherwise) {
-    return flag != 0 ? rows_text(slot, (char)('v' + slot), bytes) : otherwise;
+    return flag != 0 ? endpoints_rows_text(slot, (char)('v' + slot), bytes) : otherwise;
 }
 
 static void generated_rows(const uint8_t *bytes) {

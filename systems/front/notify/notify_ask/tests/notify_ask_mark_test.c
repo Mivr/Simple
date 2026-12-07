@@ -10,7 +10,7 @@ static bench_sink sink;
 static char note[NOTIFY_NOTE_MAX * 2 + 1];
 
 static bool open_two(void) {
-    return ask_bench_open() && ask_bench_raise_many(2);
+    return notify_ask_bench_open() && ask_bench_raise_many(2);
 }
 
 static const char *noted(const char *unit, size_t times) {
@@ -50,16 +50,16 @@ static void t_a_note_is_sent_as_given_untrimmed(ctest_t *test) {
 }
 
 static void t_the_highest_listed_id_is_found(ctest_t *test) {
-    CHECK(test, ask_bench_open() && ask_bench_raise_many(NOTIFY_CAP));
+    CHECK(test, notify_ask_bench_open() && ask_bench_raise_many(NOTIFY_CAP));
     CHECK(test, ask_bench_marked("{\"notification_id\":2048}", NOTIFY_CAP, NULL));
     CHECK(test, ask_bench_marked("{\"notification_id\":1}", 1, NULL));
 }
 
 static void t_a_stored_count_past_the_cap_finds_only_ids_up_to_2048(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, notify_ask_bench_open());
     ask_bench_list()->n_records = UINT32_MAX;
     CHECK(test, ask_bench_marked("{\"notification_id\":2048}", NOTIFY_CAP, NULL));
-    CHECK(test, ask_bench_refused(NOTIFY_ASK_MARK, "{\"notification_id\":2049}",
+    CHECK(test, notify_ask_bench_refused(NOTIFY_ASK_MARK, "{\"notification_id\":2049}",
                                   "notification_id: give a whole number from 1 to 2048."));
     ask_bench_list()->n_records = NOTIFY_CAP + 1u;
     CHECK(test, ask_bench_marked("{\"notification_id\":2048}", NOTIFY_CAP, NULL));
@@ -68,15 +68,15 @@ static void t_a_stored_count_past_the_cap_finds_only_ids_up_to_2048(ctest_t *tes
 static void t_a_stored_count_below_the_id_answers_no_notification(ctest_t *test) {
     CHECK(test, open_two());
     ask_bench_list()->n_records = 0;
-    CHECK(test, ask_bench_refused(NOTIFY_ASK_MARK, "{\"notification_id\":1}", "notification_id: no notification 1."));
+    CHECK(test, notify_ask_bench_refused(NOTIFY_ASK_MARK, "{\"notification_id\":1}", "notification_id: no notification 1."));
     ask_bench_list()->n_records = 1;
     CHECK(test, ask_bench_marked("{\"notification_id\":1}", 1, NULL));
-    CHECK(test, ask_bench_refused(NOTIFY_ASK_MARK, "{\"notification_id\":2}", "notification_id: no notification 2."));
+    CHECK(test, notify_ask_bench_refused(NOTIFY_ASK_MARK, "{\"notification_id\":2}", "notification_id: no notification 2."));
 }
 
 static void t_the_mark_carries_the_whole_call_prefix(ctest_t *test) {
     bench_scene scene = ask_bench_scene("{\"notification_id\":2}");
-    call_request call = ask_bench_call(NOTIFY_ASK_MARK, scene.tail_bytes);
+    call_request call = notify_ask_bench_call(NOTIFY_ASK_MARK, scene.tail_bytes);
     notify_mark_done request;
     call.ticket.caller = CALL_CALLER_LOGGED;
     call.ticket.person = UINT32_MAX;

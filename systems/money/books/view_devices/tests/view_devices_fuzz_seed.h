@@ -11,11 +11,11 @@ typedef struct fuzz_cursor {
     uint64_t state;
 } fuzz_cursor;
 
-fuzz_cursor fuzz_start(const uint8_t *data, size_t size);
-uint8_t fuzz_byte(fuzz_cursor *source);
-uint32_t fuzz_pick(fuzz_cursor *source, size_t count);
-uint32_t fuzz_word(fuzz_cursor *source);
-int64_t fuzz_wide(fuzz_cursor *source);
-void fuzz_seed_world(fuzz_cursor *source);
+fuzz_cursor devices_fuzz_start(const uint8_t *data, size_t size);
+uint8_t devices_fuzz_byte(fuzz_cursor *source);
+uint32_t devices_fuzz_pick(fuzz_cursor *source, size_t count);
+uint32_t devices_fuzz_word(fuzz_cursor *source);
+int64_t devices_fuzz_wide(fuzz_cursor *source);
+void devices_fuzz_seed_world(fuzz_cursor *source);
 
 #endif

@@ -18,7 +18,7 @@ static const char *reprice(const char *field, const char *value) {
 }
 
 static void open_menu(ctest_t *test) {
-    CHECK(test, ask_bench_reset());
+    CHECK(test, pos_ask_bench_reset());
     CHECK(test, ask_bench_menu_of_old_fixture());
 }
 
@@ -28,7 +28,7 @@ static void expect_price(ctest_t *test, const char *field, const char *value, in
 }
 
 static void expect_refused(ctest_t *test, const char *field, const char *value, const char *message) {
-    CHECK(test, ask_bench_refused(POS_TOOL_UPDATE_PRODUCT, reprice(field, value), message));
+    CHECK(test, pos_ask_bench_refused(POS_TOOL_UPDATE_PRODUCT, reprice(field, value), message));
 }
 
 static void t_euro_as_a_number_is_read_from_its_source_text(ctest_t *test) {

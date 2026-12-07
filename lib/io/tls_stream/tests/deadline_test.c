@@ -16,8 +16,8 @@ static unsigned char g_buf[256];
 static ports_stream_t up(ctest_t *t, bool tls12)
 {
     ports_stream_t p = {NULL, NULL};
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, D), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, D}), PORTS_STREAM_OK);
     return p;
 }
 
@@ -38,16 +38,16 @@ static void t_deadline_already_passed_is_timeout_without_io(ctest_t *t)
     when[1] = KIT_T0 - 1U; /* in the past */
     when[2] = 1U;
     for (i = 0; i < 3; i++) {
-        kit_reset();
-        CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, when[i]), PORTS_STREAM_E_TIMEOUT);
+        tls_stream_kit_reset();
+        CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, when[i]}), PORTS_STREAM_E_TIMEOUT);
         CHECK_EQ_U64(t, kit()->calls[KIT_OP_CONNECT], 0);
         CHECK_EQ_U64(t, kit()->calls[KIT_OP_SEND], 0);
         CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 0);
         expect_not_open(t, p);
         kit_done(&g_s);
     }
-    kit_reset(); /* control: one millisecond later is not yet a timeout */
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_T0 + 1U), PORTS_STREAM_OK);
+    tls_stream_kit_reset(); /* control: one millisecond later is not yet a timeout */
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_T0 + 1U}), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
 }
@@ -55,11 +55,11 @@ static void t_deadline_already_passed_is_timeout_without_io(ctest_t *t)
 static void t_transport_connect_timeout_is_timeout(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->fail_op = KIT_OP_CONNECT;
     kit()->fail_nth = 1;
     kit()->fail_err = ETIMEDOUT;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, D), PORTS_STREAM_E_TIMEOUT);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, D}), PORTS_STREAM_E_TIMEOUT);
     CHECK_EQ_U64(t, kit()->connect_deadline, D);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 0); /* it never connected: nothing to close */
     expect_not_open(t, p);
@@ -69,16 +69,16 @@ static void t_transport_connect_timeout_is_timeout(ctest_t *t)
 static void t_deadline_passes_while_the_transport_connects(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->connect_advance_ms = 5000; /* connect() succeeds, but the clock is now exactly at the deadline */
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, D), PORTS_STREAM_E_TIMEOUT);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, D}), PORTS_STREAM_E_TIMEOUT);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_SEND], 0); /* not a byte of ClientHello is sent */
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 1);
     expect_not_open(t, p);
     kit_done(&g_s);
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->connect_advance_ms = 4999; /* control: one millisecond to spare */
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, D), PORTS_STREAM_OK);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, D}), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
 }
@@ -86,11 +86,11 @@ static void t_deadline_passes_while_the_transport_connects(ctest_t *t)
 static void silent_server(ctest_t *t, bool tls12)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->mute = true;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, D), PORTS_STREAM_E_TIMEOUT);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, tls12, kit_ca_root(), TLS_PEER_HOST, D}), PORTS_STREAM_E_TIMEOUT);
     CHECK_EQ_U64(t, kit()->wait_deadline, D); /* the wait was given the same absolute deadline */
-    CHECK(t, kit_now() >= D);
+    CHECK(t, tls_stream_kit_now() >= D);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 1);
     expect_not_open(t, p);
     kit_done(&g_s);
@@ -102,11 +102,11 @@ static void t_silent_server_times_out_in_the_handshake_tls12(ctest_t *t) { silen
 static void t_wait_ready_but_clock_past_deadline_is_timeout(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     kit()->mute = true;
     kit()->wait_ready = true; /* wait() reports "ready" after moving the clock beyond the deadline */
     kit()->wait_advance_ms = 6000;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, D), PORTS_STREAM_E_TIMEOUT);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, D}), PORTS_STREAM_E_TIMEOUT);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_WAIT], 1);
     expect_not_open(t, p);
     kit_done(&g_s);
@@ -115,7 +115,7 @@ static void t_wait_ready_but_clock_past_deadline_is_timeout(ctest_t *t)
 static void t_clock_jump_between_handshake_flights_is_timeout(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     /* the first recv works; the clock then jumps past the deadline while the handshake is still going */
     kit()->first_recv_max = 60;
     kit()->wait_ready = true;
@@ -123,7 +123,7 @@ static void t_clock_jump_between_handshake_flights_is_timeout(ctest_t *t)
     kit()->fail_op = KIT_OP_RECV;
     kit()->fail_nth = 2;
     kit()->fail_err = EAGAIN;
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, D), PORTS_STREAM_E_TIMEOUT);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, D}), PORTS_STREAM_E_TIMEOUT);
     expect_not_open(t, p);
     kit_done(&g_s);
 }
@@ -169,9 +169,9 @@ static void t_one_millisecond_before_the_deadline_is_still_fine(ctest_t *t)
 {
     ports_stream_t p = up(t, false);
     kit_clock_advance(4999);
-    CHECK(t, kit_exchange(p, 20, 20, 20));
+    CHECK(t, tls_stream_kit_exchange(p, 20, 20, 20));
     kit_clock_advance(1);
-    CHECK_EQ_U64(t, kit_now(), D);
+    CHECK_EQ_U64(t, tls_stream_kit_now(), D);
     CHECK_EQ_I64(t, p.ops->write(p.ctx, g_buf, 4), PORTS_STREAM_E_TIMEOUT);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
@@ -219,14 +219,14 @@ static void t_write_blocked_until_the_deadline_is_timeout(ctest_t *t)
 static void t_deadline_zero_never_times_out(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, 0), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, 0}), PORTS_STREAM_OK);
     kit_clock_advance(1000000000000ULL);
-    CHECK(t, kit_exchange(p, 20, 20, 20));
+    CHECK(t, tls_stream_kit_exchange(p, 20, 20, 20));
     kit()->fail_op = KIT_OP_RECV; /* and waits get the 0 = none deadline */
     kit()->fail_nth = kit()->calls[KIT_OP_RECV] + 1U;
     kit()->fail_err = EAGAIN;
-    CHECK(t, kit_exchange(p, 20, 20, 20));
+    CHECK(t, tls_stream_kit_exchange(p, 20, 20, 20));
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_WAIT], 1);
     CHECK_EQ_U64(t, kit()->wait_deadline, 0);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);

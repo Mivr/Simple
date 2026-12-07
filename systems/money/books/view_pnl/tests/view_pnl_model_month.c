@@ -23,8 +23,8 @@ static void figure(model_text *out, int64_t cents, bool applies) {
         model_put_cents(&part, cents);
         shown[part.used] = 0;
     }
-    for (size_t width = strlen(shown); width < FIGURE; width++) model_put(out, " ");
-    model_put(out, shown);
+    for (size_t width = strlen(shown); width < FIGURE; width++) view_pnl_model_put(out, " ");
+    view_pnl_model_put(out, shown);
 }
 
 static void figures_for(model_text *out, uint8_t view, int64_t accounting, int64_t real) {
@@ -33,7 +33,7 @@ static void figures_for(model_text *out, uint8_t view, int64_t accounting, int64
 }
 
 static void line(model_text *out, uint8_t view, const char *label, int64_t cents) {
-    model_put(out, label);
+    view_pnl_model_put(out, label);
     pad_to(out, LABEL);
     figures_for(out, view, cents, cents);
 }
@@ -42,8 +42,8 @@ static void put_sources(model_text *out, uint8_t from) {
     const char *separator = "";
     for (size_t bit = 0; bit < 4u; bit++) {
         if ((from & (1u << bit)) == 0u) continue;
-        model_put(out, separator);
-        model_put(out, sources[bit]);
+        view_pnl_model_put(out, separator);
+        view_pnl_model_put(out, sources[bit]);
         separator = " and ";
     }
 }
@@ -55,13 +55,13 @@ static void sales_row(model_text *out, uint8_t view, const model_figures *figure
     for (size_t place = 0; place < 3u; place++) {
         uint8_t from = figures->from[order[place] - 1u];
         if (from == 0u) continue;
-        model_put(out, separator);
-        model_put(out, registers[order[place] - 1u]);
-        model_put(out, ": ");
+        view_pnl_model_put(out, separator);
+        view_pnl_model_put(out, registers[order[place] - 1u]);
+        view_pnl_model_put(out, ": ");
         put_sources(out, from);
         separator = "; ";
     }
-    model_put(out, separator[0] == ';' ? ")\n" : "\n");
+    view_pnl_model_put(out, separator[0] == ';' ? ")\n" : "\n");
 }
 
 static void purchase_rows(model_text *out, uint8_t view, const model_figures *figures) {
@@ -71,21 +71,21 @@ static void purchase_rows(model_text *out, uint8_t view, const model_figures *fi
         if (kind == BOOKS_CLASS_FEES || figures->purchases[kind] == 0) continue;
         memcpy(label + strlen(label), name.ptr, name.len);
         line(out, view, label, figures->purchases[kind]);
-        model_put(out, "\n");
+        view_pnl_model_put(out, "\n");
     }
     if (figures->purchases[BOOKS_CLASS_NONE] == 0) return;
     {
         char label[64];
         (void)snprintf(label, sizeof label, "Purchases: unclassified (%u EIK%s)", figures->eiks, figures->eiks == 1u ? "" : "s");
         line(out, view, label, figures->purchases[BOOKS_CLASS_NONE]);
-        model_put(out, "\n");
+        view_pnl_model_put(out, "\n");
     }
 }
 
 static void optional_row(model_text *out, uint8_t view, const char *label, int64_t cents) {
     if (cents == 0) return;
     line(out, view, label, cents);
-    model_put(out, "\n");
+    view_pnl_model_put(out, "\n");
 }
 
 static int64_t result_of(const model_figures *figures) {
@@ -103,11 +103,11 @@ static int64_t real_rows(model_text *out, uint8_t view, const model_figures *fig
     for (size_t kind = 0; kind < 3u; kind++) {
         real = model_add(real, figures->undocumented[kind]);
         if (view == BOOKS_VIEW_ACCOUNTING || figures->undocumented[kind] == 0) continue;
-        model_put(out, labels[kind]);
+        view_pnl_model_put(out, labels[kind]);
         pad_to(out, LABEL);
         if (view != BOOKS_VIEW_REAL) figure(out, 0, false);
         figure(out, figures->undocumented[kind], true);
-        model_put(out, "\n");
+        view_pnl_model_put(out, "\n");
     }
     return real;
 }
@@ -118,7 +118,7 @@ void model_rows(model_text *out, uint8_t view, const model_figures *figures) {
     sales_row(out, view, figures);
     if (figures->tips != 0) {
         line(out, view, "Tips collected (group A)", figures->tips);
-        model_put(out, "   (passed to staff; not in the result)\n");
+        view_pnl_model_put(out, "   (passed to staff; not in the result)\n");
     }
     purchase_rows(out, view, figures);
     optional_row(out, view, "Fees", figures->fees);
@@ -126,8 +126,8 @@ void model_rows(model_text *out, uint8_t view, const model_figures *figures) {
     optional_row(out, view, "Contributions", figures->contributions);
     optional_row(out, view, "Other taxes", figures->other_taxes);
     real = real_rows(out, view, figures, result);
-    model_put(out, "Result");
+    view_pnl_model_put(out, "Result");
     pad_to(out, LABEL);
     figures_for(out, view, result, real);
-    model_put(out, "\n");
+    view_pnl_model_put(out, "\n");
 }
