@@ -9,6 +9,10 @@
 #include "lib/base/ports/ports.h"
 #include "lib/rt/rawfile/rawfile.h"
 
+enum { RAWFILE_CRC_SLICES = 8, RAWFILE_CRC_ENTRIES = 256 };
+
+extern const uint32_t rawfile_crc_tables[RAWFILE_CRC_SLICES][RAWFILE_CRC_ENTRIES];
+
 enum {
     RAWFILE_SIZE_AT = 4,
     RAWFILE_SYSTEM_AT = 8,
