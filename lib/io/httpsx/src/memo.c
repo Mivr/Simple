@@ -38,7 +38,9 @@ static void note_reached(httpsx_obj_t *o)
 static int64_t memo_connect(void *ctx, int fd, const pnet_addr_t *addr, uint16_t port)
 {
     httpsx_obj_t *o = obj_of(ctx);
-    int64_t r = under(o)->connect(o->cfg.net_ctx, fd, addr, port);
+    int64_t r;
+    o->connect_began = true;
+    r = under(o)->connect(o->cfg.net_ctx, fd, addr, port);
     o->tried = *addr;
     o->tried_fd = fd;
     if (r == 0) {

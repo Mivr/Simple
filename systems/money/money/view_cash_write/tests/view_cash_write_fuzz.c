@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -21,14 +20,8 @@ static _Alignas(8) unsigned char fact[FACT_BYTES];
 static unsigned char tail[TAIL_CAP];
 static cwm_expect want;
 
-static const money_answered_cash_write *current;
-
-static void require(bool holds, const char *what) {
+static void require(bool holds) {
     if (holds) return;
-    (void)fprintf(stderr, "mismatch: %s (tool %u outcome %u reason %u subject %u night %d)\n", what,
-                  current == NULL ? 0u : (unsigned)current->call.ticket.tool,
-                  current == NULL ? 0u : (unsigned)current->outcome, current == NULL ? 0u : (unsigned)current->reason,
-                  current == NULL ? 0u : (unsigned)current->subject, current == NULL ? 0 : (int)current->night);
     abort();
 }
 
@@ -160,16 +153,16 @@ static money_ledger_shared_ledger templates[3];
 static bool templates_built;
 
 static void build_templates(void) {
-    require(cwb_prepare(), "template prepare");
+    require(cwb_prepare());
     for (size_t index = 0; index < LEDGER_SHARED_ENTRIES_CAP; index++) {
         cwb_entry entry = cwb_plain("2026-12-02", LEDGER_SHARED_IN, 1);
         (void)cwb_stage_entry(&entry);
     }
     memcpy(&templates[0], cwb_staged(), sizeof templates[0]);
-    require(cwb_prepare(), "template prepare");
+    require(cwb_prepare());
     for (size_t index = 0; index < LEDGER_SHARED_COUNTS_CAP; index++) (void)cwb_stage_count("2026-12-06", 0, false);
     memcpy(&templates[1], cwb_staged(), sizeof templates[1]);
-    require(cwb_prepare(), "template prepare");
+    require(cwb_prepare());
     for (size_t index = 0; index < LEDGER_SHARED_VOIDS_CAP + 4u; index++) {
         cwb_entry entry = cwb_plain("2026-12-02", LEDGER_SHARED_IN, 1);
         (void)cwb_stage_entry(&entry);
@@ -183,7 +176,7 @@ static void stage_fill(uint64_t *state) {
     uint64_t choice = pick_of(state, 96);
     if (choice > 2u) return;
     if (!templates_built) build_templates();
-    require(cwb_prepare(), "prepare");
+    require(cwb_prepare());
     memcpy(cwb_staged(), &templates[choice], sizeof templates[choice]);
 }
 
@@ -195,7 +188,7 @@ static void stage_people(uint64_t *state) {
 }
 
 static void stage_all(uint64_t *state) {
-    require(cwb_prepare(), "prepare");
+    require(cwb_prepare());
     stage_fill(state);
     stage_extremes(state);
     stage_ordinary(state);
@@ -247,17 +240,17 @@ static bool moved_follows(core_str_t shown, const cwm_expect *expected) {
 }
 
 static void same_text(core_str_t shown, bool is_error, const cwm_expect *expected) {
-    require(is_error == expected->is_error, "is_error");
+    require(is_error == expected->is_error);
     if (expected->whole) {
-        require(shown.len == expected->length, "whole length");
-        require(expected->length == 0u || memcmp(shown.ptr, expected->text, shown.len) == 0, "whole bytes");
+        require(shown.len == expected->length);
+        require(expected->length == 0u || memcmp(shown.ptr, expected->text, shown.len) == 0);
         return;
     }
-    require(shown.len >= expected->length, "head length");
-    require(memcmp(shown.ptr, expected->text, expected->length) == 0, "head bytes");
-    require(strncmp(shown.ptr + expected->length, expected->entry_prefix, strlen(expected->entry_prefix)) == 0, "line prefix");
-    require(moved_follows(shown, expected), "counts that moved");
-    require(strstr(shown.ptr, expected->balance_line) != NULL, "balance line");
+    require(shown.len >= expected->length);
+    require(memcmp(shown.ptr, expected->text, expected->length) == 0);
+    require(strncmp(shown.ptr + expected->length, expected->entry_prefix, strlen(expected->entry_prefix)) == 0);
+    require(moved_follows(shown, expected));
+    require(strstr(shown.ptr, expected->balance_line) != NULL);
 }
 
 static void run_direct(const money_answered_cash_write *answered, uint32_t length, uint64_t *state) {
@@ -270,7 +263,7 @@ static void run_direct(const money_answered_cash_write *answered, uint32_t lengt
     core_str_t shown;
     bool is_error = false;
     cwm_reply(&input, &want);
-    require(cwb_direct_text(run, &shown, &is_error), "reply rendered");
+    require(cwb_direct_text(run, &shown, &is_error));
     same_text(shown, is_error, &want);
 }
 
@@ -278,10 +271,10 @@ static void run_kit(const money_answered_cash_write *answered, uint32_t length) 
     core_str_t shown;
     bool is_error = false;
     cwm_input input = input_of(answered, length, true);
-    require(cwb_kit_reset() && cwb_publish(), "kit publish");
+    require(cwb_kit_reset() && cwb_publish());
     if (answered->text_bytes != length) return;
-    require(cwb_answer_bytes(answered, tail, length) == EVTEST_OK, "kit deliver");
-    require(cwb_rendered(&shown, &is_error), "kit reply");
+    require(cwb_answer_bytes(answered, tail, length) == EVTEST_OK);
+    require(cwb_rendered(&shown, &is_error));
     cwm_reply(&input, &want);
     same_text(shown, is_error, &want);
 }
@@ -294,7 +287,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     stage_all(&state);
     make_answer(&state, &answered);
     length = make_tail(&state, &answered);
-    current = &answered;
     if (pick_of(&state, KIT_EVERY) == 0u) run_kit(&answered, length);
     else run_direct(&answered, length, &state);
     return 0;

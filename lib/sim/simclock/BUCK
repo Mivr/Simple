@@ -15,3 +15,5 @@ c_test(name = "simclock_mono_test", srcs = ["tests/simclock_mono_test.c"], deps 
 c_test(name = "simclock_wall_test", srcs = ["tests/simclock_wall_test.c"], deps = [":simclock"])
 
 c_test(name = "simclock_port_shape_test", srcs = ["tests/simclock_port_shape_test.c"], deps = [":simclock"])
+
+c_test(name = "simclock_wall_now_test", srcs = ["tests/simclock_wall_now_test.c"], deps = [":simclock"])

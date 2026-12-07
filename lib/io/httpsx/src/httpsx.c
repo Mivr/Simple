@@ -149,6 +149,18 @@ static void wipe(httpsx_obj_t *o)
     memset(&o->parser, 0, sizeof o->parser);
 }
 
+static void clear_outputs(httpsx_obj_t *obj, httpsx_response_t *response)
+{
+    if (response != NULL) {
+        response->status = 0;
+        response->body_len = 0;
+        response->retry_after_s = 0;
+    }
+    if (obj != NULL) {
+        obj->connect_began = false;
+    }
+}
+
 static bool call_ok(const httpsx_request_t *rq, uint64_t deadline_ms, const char *body, size_t cap,
                     const httpsx_response_t *rs)
 {
@@ -161,11 +173,7 @@ httpsx_rc_t httpsx_exchange(httpsx_t *x, const httpsx_request_t *rq, uint64_t de
 {
     httpsx_obj_t *o = obj_of(x);
     httpsx_rc_t rc;
-    if (rs != NULL) {
-        rs->status = 0;
-        rs->body_len = 0;
-        rs->retry_after_s = 0;
-    }
+    clear_outputs(o, rs);
     if (o == NULL || !call_ok(rq, deadline_ms, body, cap, rs)) {
         return HTTPSX_E_REQUEST;
     }
@@ -183,4 +191,10 @@ httpsx_rc_t httpsx_exchange(httpsx_t *x, const httpsx_request_t *rq, uint64_t de
         rs->retry_after_s = httpsx_retry_after_s(o);
     }
     return rc;
+}
+
+bool httpsx_connect_began(httpsx_t *client)
+{
+    const httpsx_obj_t *obj = obj_of(client);
+    return obj != NULL && obj->connect_began;
 }

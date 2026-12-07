@@ -6,8 +6,20 @@
 
 #define LIT(s) ((core_str_t){(s), sizeof(s) - 1})
 
+enum {
+    DNS_LABEL_MAX_LENGTH = 63,
+    DNS_NAME_MAX_LENGTH = 253,
+    HEX_PREFIX_LENGTH = 2,
+    IPV4_OCTETS = 4,
+    IPV4_OCTET_MAX = 255,
+    PORT_MAX = 65535,
+    ASCII_LOWER_CASE_BIT = 0x20,
+    HTTPS_NAME_LENGTH = 5,
+    SCHEME_SEPARATOR_LENGTH = 3
+};
+
 bool http_url_byte_bad(unsigned char c) {
-    return c <= 0x20u || c >= 0x7Fu || c == (unsigned char)'\\';
+    return c < HTTP_VISIBLE_FIRST || c > HTTP_VISIBLE_LAST || c == (unsigned char)'\\';
 }
 
 static bool is_digit(char c) {
@@ -20,7 +32,7 @@ static bool is_alnum(char c) {
 
 static bool label_ok(core_str_t l) {
     size_t i;
-    if (l.len < 1 || l.len > 63 || l.ptr[0] == '-' || l.ptr[l.len - 1] == '-') {
+    if (l.len < 1 || l.len > DNS_LABEL_MAX_LENGTH || l.ptr[0] == '-' || l.ptr[l.len - 1] == '-') {
         return false;
     }
     for (i = 0; i < l.len; i++) {
@@ -48,10 +60,10 @@ static bool numeric_label(core_str_t l) {
     if (all_digits(l)) {
         return true;
     }
-    if (l.len < 3 || l.ptr[0] != '0' || (l.ptr[1] != 'x' && l.ptr[1] != 'X')) {
+    if (l.len < HEX_PREFIX_LENGTH + 1 || l.ptr[0] != '0' || (l.ptr[1] != 'x' && l.ptr[1] != 'X')) {
         return false;
     }
-    for (i = 2; i < l.len; i++) {
+    for (i = HEX_PREFIX_LENGTH; i < l.len; i++) {
         if (core_parse_hex_nibble(l.ptr[i]) < 0) {
             return false;
         }
@@ -62,7 +74,7 @@ static bool numeric_label(core_str_t l) {
 /* A decimal octet 0..255 without a leading zero (the label is non-empty: label_ok has passed). */
 static bool octet_ok(core_str_t l) {
     uint64_t v;
-    return !(l.len > 1 && l.ptr[0] == '0') && core_parse_u64(l, &v) && v <= 255u;
+    return !(l.len > 1 && l.ptr[0] == '0') && core_parse_u64(l, &v) && v <= IPV4_OCTET_MAX;
 }
 
 /* Takes the next dot-separated label off *rest. After the last one, *rest is not used again. */
@@ -106,14 +118,14 @@ bool http_host_valid(core_str_t s) {
     unsigned count;
     core_str_t last_label;
     bool quad_ok;
-    if (s.len == 0 || s.len > 253 || s.ptr == NULL) {
+    if (s.len == 0 || s.len > DNS_NAME_MAX_LENGTH || s.ptr == NULL) {
         return false;
     }
     if (!walk_labels(s, &count, &last_label, &quad_ok)) {
         return false;
     }
     if (numeric_label(last_label)) {
-        return count == 4u && quad_ok;
+        return count == IPV4_OCTETS && quad_ok;
     }
     return true;
 }
@@ -121,7 +133,7 @@ bool http_host_valid(core_str_t s) {
 /* 1 to 5 decimal digits, no leading zero, value 1..65535 (core_parse_u64 rejects empty and non-digits). */
 static http_status_t port_parse(core_str_t p, uint16_t *port) {
     uint64_t v;
-    if (!core_parse_u64(p, &v) || p.ptr[0] == '0' || v > 65535u) {
+    if (!core_parse_u64(p, &v) || p.ptr[0] == '0' || v > PORT_MAX) {
         return HTTP_E_URL;
     }
     *port = (uint16_t)v;
@@ -134,7 +146,7 @@ http_status_t http_authority_parse(core_str_t auth, core_str_t *host, uint16_t *
     const char *colon = memchr(auth.ptr, ':', auth.len);
     core_str_t h = {auth.ptr, colon == NULL ? auth.len : (size_t)(colon - auth.ptr)};
     http_status_t st = HTTP_OK;
-    uint16_t pt = 443;
+    uint16_t pt = HTTPS_DEFAULT_PORT;
     if (!http_host_valid(h)) {
         return HTTP_E_URL;
     }
@@ -149,7 +161,7 @@ http_status_t http_authority_parse(core_str_t auth, core_str_t *host, uint16_t *
     return HTTP_OK;
 }
 
-enum { URL_SCHEME_LEN = 8 }; /* strlen("https://") */
+enum { URL_SCHEME_LEN = HTTPS_NAME_LENGTH + SCHEME_SEPARATOR_LENGTH }; /* strlen("https://") */
 
 static bool scheme_https(core_str_t url) {
     static const char k_letters[] = "https";
@@ -159,11 +171,11 @@ static bool scheme_https(core_str_t url) {
     }
     for (i = 0; i < sizeof k_letters - 1; i++) {
         /* k_letters holds only letters, so OR-ing 0x20 matches exactly each letter's two cases. */
-        if (((unsigned char)url.ptr[i] | 0x20u) != (unsigned char)k_letters[i]) {
+        if (((unsigned char)url.ptr[i] | ASCII_LOWER_CASE_BIT) != (unsigned char)k_letters[i]) {
             return false;
         }
     }
-    return memcmp(url.ptr + 5, "://", 3) == 0;
+    return memcmp(url.ptr + HTTPS_NAME_LENGTH, "://", SCHEME_SEPARATOR_LENGTH) == 0;
 }
 
 static bool url_has_bad_byte(core_str_t url) {

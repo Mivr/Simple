@@ -131,6 +131,10 @@ typedef struct osal_attr_t {
     _Alignas(16) unsigned char opaque_[OSAL_ATTR_SIZE];
 } osal_attr_t;
 
+typedef struct osal_nice {
+    int32_t value;
+} osal_nice;
+
 typedef struct osal_sys_t {
     /* pthread_attr_init / pthread_attr_destroy */
     int (*attr_init)(void *ctx, void *attr);
@@ -167,7 +171,7 @@ typedef struct osal_sys_t {
     int (*rt_prio_get)(void *ctx, int *prio);
     int (*rt_prio_set_fifo)(void *ctx, int prio);
     /* getpriority / setpriority(PRIO_PROCESS, 0, ...) on the calling thread; returns 0 or the errno */
-    int (*nice_get)(void *ctx, int *nice);
+    int (*nice_get)(void *ctx, osal_nice *nice);
     int (*nice_set)(void *ctx, int nice);
     /* mlockall(flags) */
     int (*mlockall)(void *ctx, int flags);

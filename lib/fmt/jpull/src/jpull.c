@@ -3,6 +3,8 @@
  * jpull.h). The whole state lives in the caller's jpull_t. */
 #include "lib/fmt/jpull/jpull.h"
 
+#include <limits.h>
+
 #include "lib/base/core/str.h"
 #include "lib/fmt/jlex/jlex.h"
 #include "lib/fmt/jpnum/jpnum.h"
@@ -54,9 +56,11 @@ static bool is_ws(unsigned char c) { return c == ' ' || c == '\t' || c == '\n' |
 static bool is_digit(unsigned char c) { return c >= '0' && c <= '9'; }
 
 /* Bit of container level `lvl` (0 = outermost) in a two-word set. */
-static bool bit_get(const uint64_t *w, size_t lvl) { return ((w[lvl / 64u] >> (lvl % 64u)) & 1u) != 0; }
-static void bit_set(uint64_t *w, size_t lvl) { w[lvl / 64u] |= (uint64_t)1 << (lvl % 64u); }
-static void bit_clear(uint64_t *w, size_t lvl) { w[lvl / 64u] &= ~((uint64_t)1 << (lvl % 64u)); }
+enum { WORD_BITS = sizeof(uint64_t) * CHAR_BIT };
+
+static bool bit_get(const uint64_t *w, size_t lvl) { return ((w[lvl / WORD_BITS] >> (lvl % WORD_BITS)) & 1u) != 0; }
+static void bit_set(uint64_t *w, size_t lvl) { w[lvl / WORD_BITS] |= (uint64_t)1 << (lvl % WORD_BITS); }
+static void bit_clear(uint64_t *w, size_t lvl) { w[lvl / WORD_BITS] &= ~((uint64_t)1 << (lvl % WORD_BITS)); }
 
 /* The innermost open container has a declared schema (schemas nest like the containers they belong to). */
 static bool top_has_schema(const jp_t *s) { return s->nsch > 0 && s->slvl[s->nsch - 1] == s->depth; }

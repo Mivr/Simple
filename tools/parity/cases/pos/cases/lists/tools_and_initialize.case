@@ -1,0 +1,41 @@
+case tools-and-initialize
+at 1796119200
+# postool_table/the_toolset_holds_ten_tools_in_contract_order
+tools/list token:caller01
+# expect "enum":["list_products","list_categories","add_product","update_product","remove_product","restore_product","check_changes","add_category","update_category","remove_category"]
+# postool_table/schema_properties_are_the_arguments_in_order
+tools/list token:caller02
+# expect - list_products (list_products): Products with price, category and sync state. Arguments: category, search, include_retired, offset.
+# expect - add_product (add_product): Ask the POS to add a product. Arguments: name (required), category (required), price_eur, price_cents, tax_group, unit.
+# expect - update_product (update_product): Ask the POS to change a product's name, category or price. Arguments: product_id (required), name, category, price_eur, price_cents.
+# expect - remove_product (remove_product): Take a product off sale (it stays as retired). Arguments: product_id (required).
+# expect - restore_product (restore_product): Put a retired product back on sale. Arguments: product_id (required).
+# expect - check_changes (get_product_change): Whether changes asked for here reached the POS. Arguments: product_id, offset.
+# postool_category_args/the_category_schemas_list_the_arguments_in_order
+tools/list token:caller03
+# expect - list_categories (list_categories): Menu categories with their counts and defaults. No arguments.
+# expect - add_category (add_category): Ask the POS to add a category. Arguments: name (required), order.
+# expect - update_category (update_category): Ask the POS to rename a category or change its order. Arguments: category (required), name, order.
+# expect - remove_category (remove_category): Say how to delete a category, or drop one not yet on the POS. Arguments: category (required).
+# expect update_category: New order number, from 0 to 9999.
+# postool_table/schema_limits_are_the_catalog_constants
+tools/list token:caller04
+# expect "price_cents":{"type":"integer","minimum":0,"maximum":100000
+# expect "offset":{"type":"integer","minimum":0,"maximum":512
+# postool_table/described_name_and_price_limits_are_the_catalog_constants
+tools/list token:caller05
+# expect add_product: Button label, 1 to 56 bytes (about 28 Cyrillic or 56 Latin letters).
+# expect add_product: Price including VAT in euro, at most two decimals, from 0 to 1000, for example 6.50.
+# expect update_product: New button label, 1 to 56 bytes.
+# postool_table/every_schema_parses_as_a_closed_object
+tools/list token:caller06
+# expect "required":["action"],"additionalProperties":false}
+# postool_table/titles_are_as_the_contract_writes_them unreachable: a tool's own title is not in the family listing; tool_rows_equal_golden compares every row with the golden rows
+# postool_table/read_only_tools_declare_read_only_alone unreachable: the listing shows one annotation set per family; tool_rows_equal_golden compares every tool's flags with the golden rows
+# postool_table/write_tools_declare_their_flags unreachable: the listing shows one annotation set per family; tool_rows_equal_golden compares every tool's flags with the golden rows
+# postool_table/descriptions_say_what_each_tool_does_and_does_not unreachable: a tool's own description is not in the family listing; tool_rows_equal_golden compares it with the golden rows
+# postool_category_args/the_category_descriptions_say_what_happens unreachable: a tool's own description is not in the family listing; tool_rows_equal_golden compares it with the golden rows
+initialize token:caller01
+initialize -
+tools/list raw:garbage
+call token:caller01 pos.list_products {}

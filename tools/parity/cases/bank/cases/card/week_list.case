@@ -1,0 +1,14 @@
+case week-list
+at 1796041800
+# banktool_card/the_last_seven_nights_are_listed_newest_first
+call token:caller01 bank.card_income {}
+call token:caller02 get_card_income {}
+# expect Card income 2026-11-24 to 2026-11-30: 4 nights with card money, Viva 90.00 EUR, receipts 72.00 EUR, difference
+# banktool_card/a_range_lists_each_night_with_a_record
+call token:caller01 bank.card_income {"from_date":"2026-11-24","to_date":"2026-11-30"}
+call token:caller01 bank.card_income {"from_date":"2026-11-26"}
+call token:caller01 bank.card_income {"from_date":"2026-11-02"}
+call token:caller01 bank.card_income {"to_date":"2026-11-28"}
+# expect Card income 2026-11-24 to 2026-11-30: 4 nights with card money, Viva 90.00 EUR, receipts 72.00 EUR, difference
+# expect Card income 2026-11-26 to 2026-11-30: 3 nights with card money, Viva 82.00 EUR, receipts 64.00 EUR, difference
+# expect No card income from 2026-11-02 to 2026-11-08.

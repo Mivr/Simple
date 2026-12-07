@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -15,10 +14,8 @@ enum { HEADER_BYTES = 40 };
 static const uint32_t offset_pool[] = {0, 1, 2, 5, 300, 8192, UINT32_MAX};
 static const int64_t now_pool[] = {0, 1795946400, 1796000000, 1797000000, 1830000000, 9000000000000LL, INT64_MAX / 2000000};
 
-static void require(bool holds, const char *what) {
+static void require(bool holds) {
     if (holds) return;
-    (void)fputs(what, stderr);
-    (void)fputc('\n', stderr);
     abort();
 }
 
@@ -55,8 +52,8 @@ static void check_again(const vf_case *current, const char *first) {
     core_str_t shown;
     bool is_error = false;
     const vr_direct_run *run = vr_direct_bytes(&current->answered, current->tail, current->tail_bytes, VR_DIRECT_RAW);
-    require(vr_direct_text(run, &shown, &is_error), "the second run renders");
-    require(strcmp(first, shown.ptr) == 0, "the second run says the same");
+    require(vr_direct_text(run, &shown, &is_error));
+    require(strcmp(first, shown.ptr) == 0);
 }
 
 static void check_direct(const vf_case *current, bool twice) {
@@ -66,9 +63,9 @@ static void check_direct(const vf_case *current, bool twice) {
     const vr_direct_run *run;
     vr_set_now(current->now);
     run = vr_direct_bytes(&current->answered, current->tail, current->tail_bytes, VR_DIRECT_RAW);
-    require(run->reserves == 1u && run->commits == 1u && run->reserved_kind == STAFF_CALL_REPLY, "one reply is reserved and committed");
-    require(vr_direct_text(run, &shown, &is_error), "the reply renders");
-    require(vf_text_holds(current, shown, is_error), "the text holds");
+    require(run->reserves == 1u && run->commits == 1u && run->reserved_kind == STAFF_CALL_REPLY);
+    require(vr_direct_text(run, &shown, &is_error));
+    require(vf_text_holds(current, shown, is_error));
     memcpy(first, shown.ptr, shown.len + 1u);
     if (twice) check_again(current, first);
 }
@@ -78,14 +75,14 @@ static void check_kit(const vf_case *current) {
     const vr_direct_run *run;
     core_str_t shown;
     bool is_error = false;
-    require(vr_publish(), "the copies are published");
+    require(vr_publish());
     vr_set_now(current->now);
     run = vr_direct_bytes(&current->answered, current->tail, current->tail_bytes, VR_DIRECT_RAW);
-    require(vr_direct_text(run, &shown, &is_error), "the direct reply renders");
+    require(vr_direct_text(run, &shown, &is_error));
     memcpy(direct, shown.ptr, shown.len + 1u);
-    require(vr_deliver_bytes(&current->answered, current->tail, current->tail_bytes) == EVTEST_OK, "the kit delivers");
-    require(vr_rendered(&shown, &is_error), "the kit reply renders");
-    require(strlen(direct) == shown.len && memcmp(direct, shown.ptr, shown.len) == 0, "the kit says what the direct run says");
+    require(vr_deliver_bytes(&current->answered, current->tail, current->tail_bytes) == EVTEST_OK);
+    require(vr_rendered(&shown, &is_error));
+    require(strlen(direct) == shown.len && memcmp(direct, shown.ptr, shown.len) == 0);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -94,11 +91,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (size < HEADER_BYTES) return 0;
     memcpy(&source.state, data + 28, 8);
     source.state |= 1u;
-    require(vr_fresh(), "the bench opens");
+    require(vr_fresh());
     vf_build_state(&source, data[13]);
     start_answered(&current, data);
     start_tail(&current, data, size);
-    require(vr_publish(), "the copies are published");
+    require(vr_publish());
     check_direct(&current, (data[14] & 3u) == 1u);
     if (current.agree && (data[14] & 7u) == 0u) check_kit(&current);
     return 0;

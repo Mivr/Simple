@@ -1,0 +1,158 @@
+== args-reads-ledger transcript
+case args-reads-ledger
+1 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+2 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 unknown argument: bogus.\n
+6 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+7 1 unknown argument: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.\n
+8 1 unknown argument: aжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж.\n
+9 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 to_date: must not be before from_date.\n
+15 1 from_date, to_date: the range holds 367 nights; at most 366.\n
+16 0 10 lines in the cash ledger from 2025-12-01 to 2026-12-01. Amounts in EUR. Book balance before 2025-12-01: 0.00.\n2026-11-20 entry 1: in 500.00 | opening/operations | Opening | balance 500.00 | by Caller 01 2026-11-20 13:00 | note: opening balance from the old book\n2026-11-20 count 1: counted 500.00 | book 500.00 | difference +0.00 (exact) | imported (row 2026-11-20 #3) | note: counted in the paper book\n2026-11-21 entry 2: out 45.00 | expense/supplies | Ice Works | balance 455.00 | by Caller 02 2026-11-21 14:00 | note: ice for the weekend\n2026-11-22 entry 3: in 8.00 | income/operations | Old book | balance 463.00 | imported (row 2026-11-22 #7) | note: from the paper book\n2026-11-23 entry 4: out 0.50 | correction/count_reconciliation | Count 1 | balance 462.50 | by Caller 01 2026-11-24 10:13 | correction of count 2 | note: count difference\n2026-11-23 count 2: counted 462.50 = 4x500 + 2x100 + 1x10 + 3x1 + coins 12.50 | book 462.50 | difference +0.00 (exact) | by Caller 01 2026-11-24 09:56 | the book said 463.00 when counted | difference booked as entry 4 | note: evening count\n2026-11-27 entry 5: in 120.00 | income/operations | till door | Door till | balance 582.50 | by Caller 02 2026-11-28 07:26 | note: door cash Friday\n2026-11-27 entry 6: out 25.00 | transfer/staff_advance | Mila | balance 557.50 | by Caller 03 2026-11-28 07:43 | note: advance for the week\n2026-11-28 entry 7: VOIDED, was out 15.00 | expense/supplies | Taxi Ltd | balance 557.50 | by Caller 03 2026-11-29 07:26 | voided by Caller 02 2026-11-29 22:00: wrong night | note: taxi\n2026-11-28 entry 8: in 80.00 | income/operations | till bar | Bar till | balance 637.50 | by Caller 02 2026-11-29 07:43 | note: bar cash Saturday\nBook balance after 2026-12-01: 637.50.\n
+17 0 No lines in the cash ledger from 2000-01-01 to 2000-12-31. Book balance after 2000-12-31: 0.00 EUR.\n
+18 1 from_date, to_date: the range holds 367 nights; at most 366.\n
+19 1 offset: give a whole number from 0 to 6656.\n
+20 1 offset: give a whole number from 0 to 6656.\n
+21 1 offset: give a whole number from 0 to 6656.\n
+22 0 4 lines in the cash ledger from 2026-11-25 to 2026-12-01. Amounts in EUR. Book balance before 2026-11-25: 462.50.\nBook balance after 2026-12-01: 637.50.\n
+23 1 offset: give a whole number from 0 to 6656.\n
+24 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+25 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+26 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+27 1 category: give one of operations, supplies, materials, delivery_handling, supplier_delivery, transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation.\n
+28 1 direction: give in or out.\n
+29 1 direction: give in or out.\n
+30 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+31 0 Book balance after night 2026-12-02 (Wed): 637.50 EUR.\nLast count: count 2 of 2026-11-23, counted 462.50 EUR by Caller 01 2026-11-24 09:56; the book said 462.50 before it; difference +0.00 EUR (exact). Booked as correction entry 4.\nSince then: in 200.00 EUR in 2 entries, out 25.00 EUR in 1 entry.\n
+32 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+33 1 from_date: required.\n
+34 1 to_date: required.\n
+35 1 from_date: required.\n
+36 1 to_date: must not be before from_date.\n
+37 1 offset: give a whole number from 0 to 366.\n
+38 1 unknown argument: kind.\n
+39 1 offset: give a whole number from 0 to 512.\n
+40 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+41 1 to_date: must not be before from_date.\n
+42 1 from_date, to_date: the range holds 367 nights; at most 366.\n
+43 0 10 lines in the cash ledger from 2026-01-01 to 2026-12-31. Amounts in EUR. Book balance before 2026-01-01: 0.00.\n2026-11-20 entry 1: in 500.00 | opening/operations | Opening | balance 500.00 | by Caller 01 2026-11-20 13:00 | note: opening balance from the old book\n2026-11-20 count 1: counted 500.00 | book 500.00 | difference +0.00 (exact) | imported (row 2026-11-20 #3) | note: counted in the paper book\n2026-11-21 entry 2: out 45.00 | expense/supplies | Ice Works | balance 455.00 | by Caller 02 2026-11-21 14:00 | note: ice for the weekend\n2026-11-22 entry 3: in 8.00 | income/operations | Old book | balance 463.00 | imported (row 2026-11-22 #7) | note: from the paper book\n2026-11-23 entry 4: out 0.50 | correction/count_reconciliation | Count 1 | balance 462.50 | by Caller 01 2026-11-24 10:13 | correction of count 2 | note: count difference\n2026-11-23 count 2: counted 462.50 = 4x500 + 2x100 + 1x10 + 3x1 + coins 12.50 | book 462.50 | difference +0.00 (exact) | by Caller 01 2026-11-24 09:56 | the book said 463.00 when counted | difference booked as entry 4 | note: evening count\n2026-11-27 entry 5: in 120.00 | income/operations | till door | Door till | balance 582.50 | by Caller 02 2026-11-28 07:26 | note: door cash Friday\n2026-11-27 entry 6: out 25.00 | transfer/staff_advance | Mila | balance 557.50 | by Caller 03 2026-11-28 07:43 | note: advance for the week\n2026-11-28 entry 7: VOIDED, was out 15.00 | expense/supplies | Taxi Ltd | balance 557.50 | by Caller 03 2026-11-29 07:26 | voided by Caller 02 2026-11-29 22:00: wrong night | note: taxi\n2026-11-28 entry 8: in 80.00 | income/operations | till bar | Bar till | balance 637.50 | by Caller 02 2026-11-29 07:43 | note: bar cash Saturday\nBook balance after 2026-12-31: 637.50.\n
+44 0 2 counts from 2026-01-01 to 2026-12-31. Amounts in EUR.\n2026-11-20 count 1: counted 500.00 | book 500.00 | difference +0.00 (exact) | imported (row 2026-11-20 #3) | note: counted in the paper book | since the start: in 500.00, out 0.00 in 1 entry\n2026-11-23 count 2: counted 462.50 = 4x500 + 2x100 + 1x10 + 3x1 + coins 12.50 | book 462.50 | difference +0.00 (exact) | by Caller 01 2026-11-24 09:56 | the book said 463.00 when counted | difference booked as entry 4 | note: evening count | since count 1: in 8.00, out 45.50 in 3 entries\n
+45 0 Book balance now: 637.50 EUR; the last line is on night 2026-11-28.\nLast count: count 2 of 2026-11-23, counted 462.50 EUR by Caller 01 2026-11-24 09:56; the book said 462.50 before it; difference +0.00 EUR (exact). Booked as correction entry 4.\nSince then: in 200.00 EUR in 2 entries, out 25.00 EUR in 1 entry.\n
+46 0 Cash ledger from 2026-11-01 to 2026-11-30 (30 nights). Amounts in EUR.\nBook balance before 2026-11-01: 0.00; after 2026-11-30: 637.50; change +637.50.\nIn 708.00 in 4 entries; out 70.50 in 3 entries; 1 voided entry not counted.\nin income/operations 208.00 (3 entries)\nin opening/operations 500.00 (1 entry)\nout expense/supplies 45.00 (1 entry)\nout transfer/staff_advance 25.00 (1 entry)\nout correction/count_reconciliation 0.50 (1 entry)\nTill cash booked: 200.00 in 2 entries.\nCounts: 2: exact 2, till change 0, recheck 0, real gap 0; differences sum +0.00; 1 booked as a correction.\nTill cash against the POS receipts (cash paid on the night's receipts, refunds subtracted, tips recorded at the POS included):\n2026-11-27 Fri | POS cash 195.00 | booked 120.00 | difference -75.00\n2026-11-28 Sat | POS cash 60.00, not final | booked 80.00 | difference +20.00\nPOS cash 255.00 on 2 nights; till cash booked on those nights 200.00; difference -55.00; 0 nights not booked.\n
+== args-reads-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=42
+== args-writes-ledger transcript
+case args-writes-ledger
+1 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+2 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 unknown argument: bogus.\n
+6 1 direction: required.\n
+7 1 amount: required.\n
+8 1 counterparty: required.\n
+9 1 note: required.\n
+10 1 direction: give in or out.\n
+11 1 direction: give in or out.\n
+12 1 amount: give euro as a number from 0.01 to 20000 with at most two decimals, for example 45.50.\n
+13 1 amount: give euro as a number from 0.01 to 20000 with at most two decimals, for example 45.50.\n
+14 1 amount: give euro as a number from 0.01 to 20000 with at most two decimals, for example 45.50.\n
+15 1 amount: give euro as a number from 0.01 to 20000 with at most two decimals, for example 45.50.\n
+16 1 amount: give euro as a number from 0.01 to 20000 with at most two decimals, for example 45.50.\n
+17 1 amount: give euro as a number from 0.01 to 20000 with at most two decimals, for example 45.50.\n
+18 0 Added entry 9.\n2026-12-01 entry 9: in 10.50 | income/operations | X | balance 648.00 | by Caller 01 2026-12-01 12:00 | note: y\nBook balance now: 648.00 EUR.\n
+19 1 amount: give euro as a number from 0.01 to 20000 with at most two decimals, for example 45.50.\n
+20 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+21 1 counterparty: give 1 to 32 bytes of text without line breaks (about 16 Cyrillic or 32 Latin letters).\n
+22 1 note: give 1 to 768 bytes of text without line breaks.\n
+23 1 counterparty: give 1 to 32 bytes of text without line breaks (about 16 Cyrillic or 32 Latin letters).\n
+24 1 till: give door or bar.\n
+25 1 till: give door or bar.\n
+26 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+27 1 category: give one of operations, supplies, materials, delivery_handling, supplier_delivery, transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation.\n
+28 1 before_count: give true or false.\n
+29 1 before_count: give true or false.\n
+30 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+31 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+32 1 replaces_entry_id: give a whole number from 1 to 6144.\n
+33 1 replaces_entry_id: give a whole number from 1 to 6144.\n
+34 1 replaces_entry_id: give a whole number from 1 to 6144.\n
+35 1 replaces_entry_id: no entry 99 in the cash ledger.\n
+36 0 Added entry 10; it replaces voided entry 7.\n2026-11-28 entry 10: out 15.00 | expense/supplies | Taxi Ltd | balance 622.50 | by Caller 01 2026-12-01 12:00 | replaces entry 7 | note: taxi\nBook balance now: 633.00 EUR.\n
+37 1 Refused: entry 7 was already replaced by entry 10. Nothing changed.\n
+38 1 amount: give euro as a number from 0.01 to 20000 with at most two decimals, for example 45.50.\n
+39 1 replaces_entry_id: give a whole number from 1 to 6144.\n
+40 1 entry_id: required.\n
+41 1 reason: required.\n
+42 1 entry_id: required.\n
+43 1 entry_id: give a whole number from 1 to 6144.\n
+44 1 entry_id: give a whole number from 1 to 6144.\n
+45 1 entry_id: give a whole number from 1 to 6144.\n
+46 1 entry_id: give a whole number from 1 to 6144.\n
+47 1 entry_id: give a whole number from 1 to 6144.\n
+48 1 entry_id: no entry 99 in the cash ledger.\n
+49 1 reason: give 1 to 52 bytes of text without line breaks (about 26 Cyrillic or 52 Latin letters).\n
+50 1 reason: give 1 to 52 bytes of text without line breaks (about 26 Cyrillic or 52 Latin letters).\n
+51 1 before_count: give true or false.\n
+52 1 give pieces, coins or total.\n
+53 1 total: give euro as a number from 0 to 100000 with at most two decimals.\n
+54 1 total: give euro as a number from 0 to 100000 with at most two decimals.\n
+55 1 total: give euro as a number from 0 to 100000 with at most two decimals.\n
+56 1 coins: give euro as a number from 0 to 100000 with at most two decimals.\n
+57 1 coins: give euro as a number from 0 to 100000 with at most two decimals.\n
+58 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+59 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+60 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+61 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+62 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+63 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+64 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+65 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+66 1 total: 600.00 does not match the pieces and coins, which make 500.00.\n
+67 0 Recorded count 3.\n2026-12-01 count 3: counted 503.00 = 1x500 + coins 3.00 | book 633.00 | difference -130.00 (over 50.00: a real gap, walk the cash path) | by Caller 01 2026-12-01 12:00 | difference booked as entry 11\nBooked the difference as correction entry 11: out 130.00; the book now follows the count.\nBook balance now: 503.00 EUR.\n
+68 1 book_difference: give true or false.\n
+69 1 note: give at most 768 bytes of text without line breaks.\n
+70 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+71 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+72 1 date: required.\n
+73 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+74 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+75 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+76 1 before_count: give true or false.\n
+77 1 unknown argument: amount.\n
+78 0 Added entry 12.\n2026-12-01 entry 12: in 1.50 | income/operations | Old name | balance 504.50 | by Caller 01 2026-12-01 12:00 | note: added by the old tool name\nBook balance now: 504.50 EUR.\n
+79 1 Refused: entry 2 lies before count 2 of 2026-11-23; voiding it changes that count's difference. Give before_count true if that is intended. Nothing changed.\n
+80 1 Refused: the cash ledger already has lines for a later night (up to 2026-12-01); a count can only go at the end. Nothing changed.\n
+81 1 Refused: the till cash of night 2026-11-27 is already booked as entry 5 (in 120.00); void that entry first to book it again. Nothing changed.\n
+82 0 15 lines in the cash ledger from 2026-01-01 to 2026-12-31. Amounts in EUR. Book balance before 2026-01-01: 0.00.\n2026-11-20 entry 1: in 500.00 | opening/operations | Opening | balance 500.00 | by Caller 01 2026-11-20 13:00 | note: opening balance from the old book\n2026-11-20 count 1: counted 500.00 | book 500.00 | difference +0.00 (exact) | imported (row 2026-11-20 #3) | note: counted in the paper book\n2026-11-21 entry 2: out 45.00 | expense/supplies | Ice Works | balance 455.00 | by Caller 02 2026-11-21 14:00 | note: ice for the weekend\n2026-11-22 entry 3: in 8.00 | income/operations | Old book | balance 463.00 | imported (row 2026-11-22 #7) | note: from the paper book\n2026-11-23 entry 4: out 0.50 | correction/count_reconciliation | Count 1 | balance 462.50 | by Caller 01 2026-11-24 10:13 | correction of count 2 | note: count difference\n2026-11-23 count 2: counted 462.50 = 4x500 + 2x100 + 1x10 + 3x1 + coins 12.50 | book 462.50 | difference +0.00 (exact) | by Caller 01 2026-11-24 09:56 | the book said 463.00 when counted | difference booked as entry 4 | note: evening count\n2026-11-27 entry 5: in 120.00 | income/operations | till door | Door till | balance 582.50 | by Caller 02 2026-11-28 07:26 | note: door cash Friday\n2026-11-27 entry 6: out 25.00 | transfer/staff_advance | Mila | balance 557.50 | by Caller 03 2026-11-28 07:43 | note: advance for the week\n2026-11-28 entry 7: VOIDED, was out 15.00 | expense/supplies | Taxi Ltd | balance 557.50 | by Caller 03 2026-11-29 07:26 | voided by Caller 02 2026-11-29 22:00: wrong night; replaced by entry 10 | note: taxi\n2026-11-28 entry 8: in 80.00 | income/operations | till bar | Bar till | balance 637.50 | by Caller 02 2026-11-29 07:43 | note: bar cash Saturday\n2026-11-28 entry 10: out 15.00 | expense/supplies | Taxi Ltd | balance 622.50 | by Caller 01 2026-12-01 12:00 | replaces entry 7 | note: taxi\n2026-12-01 entry 9: in 10.50 | income/operations | X | balance 633.00 | by Caller 01 2026-12-01 12:00 | note: y\n2026-12-01 count 3: counted 503.00 = 1x500 + coins 3.00 | book 633.00 | difference -130.00 (over 50.00: a real gap, walk the cash path) | by Caller 01 2026-12-01 12:00 | difference booked as entry 11\n2026-12-01 entry 11: out 130.00 | correction/count_reconciliation | (none) | balance 503.00 | by Caller 01 2026-12-01 12:00 | correction of count 3\n2026-12-01 entry 12: in 1.50 | income/operations | Old name | balance 504.50 | by Caller 01 2026-12-01 12:00 | note: added by the old tool name\nBook balance after 2026-12-31: 504.50.\n
+83 0 3 counts from 2026-01-01 to 2026-12-31. Amounts in EUR.\n2026-11-20 count 1: counted 500.00 | book 500.00 | difference +0.00 (exact) | imported (row 2026-11-20 #3) | note: counted in the paper book | since the start: in 500.00, out 0.00 in 1 entry\n2026-11-23 count 2: counted 462.50 = 4x500 + 2x100 + 1x10 + 3x1 + coins 12.50 | book 462.50 | difference +0.00 (exact) | by Caller 01 2026-11-24 09:56 | the book said 463.00 when counted | difference booked as entry 4 | note: evening count | since count 1: in 8.00, out 45.50 in 3 entries\n2026-12-01 count 3: counted 503.00 = 1x500 + coins 3.00 | book 633.00 | difference -130.00 (over 50.00: a real gap, walk the cash path) | by Caller 01 2026-12-01 12:00 | difference booked as entry 11 | since count 2: in 210.50, out 40.00 in 5 entries (1 voided)\n
+84 0 Book balance now: 504.50 EUR; the last line is on night 2026-12-01.\nLast count: count 3 of 2026-12-01, counted 503.00 EUR by Caller 01 2026-12-01 12:00; the book said 633.00 before it; difference -130.00 EUR (over 50.00: a real gap, walk the cash path). Booked as correction entry 11.\nSince then: in 1.50 EUR in 1 entry, out 0.00 EUR in 0 entries.\n
+85 0 Cash ledger from 2026-11-01 to 2026-11-30 (30 nights). Amounts in EUR.\nBook balance before 2026-11-01: 0.00; after 2026-11-30: 622.50; change +622.50.\nIn 708.00 in 4 entries; out 85.50 in 4 entries; 1 voided entry not counted.\nin income/operations 208.00 (3 entries)\nin opening/operations 500.00 (1 entry)\nout expense/supplies 60.00 (2 entries)\nout transfer/staff_advance 25.00 (1 entry)\nout correction/count_reconciliation 0.50 (1 entry)\nTill cash booked: 200.00 in 2 entries.\nCounts: 2: exact 2, till change 0, recheck 0, real gap 0; differences sum +0.00; 1 booked as a correction.\nTill cash against the POS receipts (cash paid on the night's receipts, refunds subtracted, tips recorded at the POS included):\n2026-11-27 Fri | POS cash 195.00 | booked 120.00 | difference -75.00\n2026-11-28 Sat | POS cash 60.00, not final | booked 80.00 | difference +20.00\nPOS cash 255.00 on 2 nights; till cash booked on those nights 200.00; difference -55.00; 0 nights not booked.\n
+== args-writes-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=25
+-1
++cash.entry id=9 night=20788 amount=1050 recorded_by=1 recorded=1796119200 import_key=0 direction=1 kind=1 category=1 till=0 flags=0 counterparty="X" note="y"
++cash.entry id=10 night=20785 amount=1500 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=2 category=2 till=0 flags=0 counterparty="Taxi Ltd" note="taxi"
++cash.entry id=11 night=20788 amount=13000 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=5 category=10 till=0 flags=4 counterparty="" note=""
++cash.entry id=12 night=20788 amount=150 recorded_by=1 recorded=1796119200 import_key=0 direction=1 kind=1 category=1 till=0 flags=0 counterparty="Old name" note="added by the old tool name"
++cash.void entry=7 voided_by=2 voided=1795982400 replaced_by=10 flags=0 reason="wrong night"
+=2
+-1
++cash.count id=3 night=20788 counted=50300 recorded_by=1 counted_at=1796119200 book=63300 import_key=0 correction_entry=11 coins=300 flags=3 pieces_1=1 pieces_2=0 pieces_3=0 pieces_4=0 pieces_5=0 pieces_6=0 pieces_7=0 pieces_8=0 pieces_9=0 note=""
++cash.counts entries=12 counts=3 voids=1 rejected=3 texts_refused=0
+=13

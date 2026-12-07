@@ -43,34 +43,13 @@ exempt = ["systems/club", "gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "li
           "tools/tests/fixtures"]
 
 # Exceptions the lead adds at merge, each for a function whose signature an interface it does not own fixes.
-# The four below implement members of ports_kfs_ops_t (lib/base/ports/ports.h) in a test wrapper.
+# The one below implements a member of ports_kfs_ops_t (lib/base/ports/ports.h) in a test wrapper.
 [[limits.allow]]
 file = "lib/rt/rawfile/tests/rawfile_fixture.c"
 function = "tear_read_all"
 measure = "parameter-count"
 allowed = 5
 reason = "implements ports_kfs_ops_t.read_all"
-
-[[limits.allow]]
-file = "lib/rt/rawfile/tests/rawfile_fixture.c"
-function = "tear_read_at"
-measure = "parameter-count"
-allowed = 6
-reason = "implements ports_kfs_ops_t.read_at"
-
-[[limits.allow]]
-file = "lib/rt/rawfile/tests/rawfile_fixture.c"
-function = "tear_replace"
-measure = "parameter-count"
-allowed = 5
-reason = "implements ports_kfs_ops_t.replace"
-
-[[limits.allow]]
-file = "lib/rt/rawfile/tests/rawfile_fixture.c"
-function = "tear_list"
-measure = "parameter-count"
-allowed = 6
-reason = "implements ports_kfs_ops_t.list"
 
 # The one below implements app_https_t.exchange (systems/club/root/app/app.h) in the old runner's scripted transport.
 [[limits.allow]]

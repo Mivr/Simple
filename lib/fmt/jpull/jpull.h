@@ -136,10 +136,12 @@
 
 #include "lib/base/core/str.h"
 
-#define JPULL_MAX_DEPTH 64u          /* the DEFAULT max_depth (jpull_limits_default); equals JSON_MAX_DEPTH */
-#define JPULL_DEPTH_CAP 128u         /* the largest max_depth jpull_init accepts (129 is refused) */
-#define JPULL_SCHEMA_MAX_KEYS 32u    /* keys per declared object */
-#define JPULL_SCHEMA_NEST 4u         /* schema'd objects open at once (nested declarations) */
+enum {
+    JPULL_MAX_DEPTH = 64,       /* the DEFAULT max_depth (jpull_limits_default); equals JSON_MAX_DEPTH */
+    JPULL_DEPTH_CAP = 128,      /* the largest max_depth jpull_init accepts (129 is refused) */
+    JPULL_SCHEMA_MAX_KEYS = 32, /* keys per declared object */
+    JPULL_SCHEMA_NEST = 4       /* schema'd objects open at once (nested declarations) */
+};
 
 typedef enum {
     JPULL_OK = 0,

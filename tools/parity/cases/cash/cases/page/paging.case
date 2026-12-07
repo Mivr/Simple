@@ -1,0 +1,389 @@
+case paging
+at 1796119200
+call token:caller01 cash.add {"direction":"in","amount":1000,"counterparty":"Float","note":"opening float","kind":"opening","date":"2026-01-01"}
+call token:caller02 cash.add {"direction":"out","amount":8.25,"counterparty":"Supplier 001","note":"delivery number 001 of the paging case","date":"2026-02-03"}
+call token:caller03 cash.add {"direction":"out","amount":15.5,"counterparty":"Supplier 002","note":"delivery number 002 of the paging case","date":"2026-02-04"}
+call token:caller01 cash.add {"direction":"out","amount":22.75,"counterparty":"Supplier 003","note":"delivery number 003 of the paging case","date":"2026-02-05"}
+call token:caller02 cash.add {"direction":"out","amount":29,"counterparty":"Supplier 004","note":"delivery number 004 of the paging case","date":"2026-02-06"}
+call token:caller03 cash.add {"direction":"out","amount":36.25,"counterparty":"Supplier 005","note":"delivery number 005 of the paging case","date":"2026-02-07"}
+call token:caller01 cash.add {"direction":"out","amount":43.5,"counterparty":"Supplier 006","note":"delivery number 006 of the paging case","date":"2026-02-08"}
+call token:caller02 cash.add {"direction":"out","amount":50.75,"counterparty":"Supplier 007","note":"delivery number 007 of the paging case","date":"2026-02-09"}
+call token:caller03 cash.add {"direction":"out","amount":57,"counterparty":"Supplier 008","note":"delivery number 008 of the paging case","date":"2026-02-10"}
+call token:caller01 cash.add {"direction":"out","amount":64.25,"counterparty":"Supplier 009","note":"delivery number 009 of the paging case","date":"2026-02-11"}
+call token:caller02 cash.add {"direction":"out","amount":71.5,"counterparty":"Supplier 010","note":"delivery number 010 of the paging case","date":"2026-02-12"}
+call token:caller03 cash.add {"direction":"out","amount":78.75,"counterparty":"Supplier 011","note":"delivery number 011 of the paging case","date":"2026-02-13"}
+call token:caller01 cash.add {"direction":"out","amount":85,"counterparty":"Supplier 012","note":"delivery number 012 of the paging case","date":"2026-02-14"}
+call token:caller02 cash.add {"direction":"out","amount":2.25,"counterparty":"Supplier 013","note":"delivery number 013 of the paging case","date":"2026-02-15"}
+call token:caller03 cash.add {"direction":"out","amount":9.5,"counterparty":"Supplier 014","note":"delivery number 014 of the paging case","date":"2026-02-16"}
+call token:caller01 cash.add {"direction":"out","amount":16.75,"counterparty":"Supplier 015","note":"delivery number 015 of the paging case","date":"2026-02-17"}
+call token:caller02 cash.add {"direction":"out","amount":23,"counterparty":"Supplier 016","note":"delivery number 016 of the paging case","date":"2026-02-18"}
+call token:caller03 cash.add {"direction":"out","amount":30.25,"counterparty":"Supplier 017","note":"delivery number 017 of the paging case","date":"2026-02-19"}
+call token:caller01 cash.add {"direction":"out","amount":37.5,"counterparty":"Supplier 018","note":"delivery number 018 of the paging case","date":"2026-02-20"}
+call token:caller02 cash.add {"direction":"out","amount":44.75,"counterparty":"Supplier 019","note":"delivery number 019 of the paging case","date":"2026-02-21"}
+call token:caller03 cash.add {"direction":"out","amount":51,"counterparty":"Supplier 020","note":"delivery number 020 of the paging case","date":"2026-02-22"}
+call token:caller01 cash.add {"direction":"out","amount":58.25,"counterparty":"Supplier 021","note":"delivery number 021 of the paging case","date":"2026-02-23"}
+call token:caller02 cash.add {"direction":"out","amount":65.5,"counterparty":"Supplier 022","note":"delivery number 022 of the paging case","date":"2026-02-24"}
+call token:caller03 cash.add {"direction":"out","amount":72.75,"counterparty":"Supplier 023","note":"delivery number 023 of the paging case","date":"2026-02-25"}
+call token:caller01 cash.add {"direction":"out","amount":79,"counterparty":"Supplier 024","note":"delivery number 024 of the paging case","date":"2026-02-26"}
+call token:caller02 cash.add {"direction":"out","amount":86.25,"counterparty":"Supplier 025","note":"delivery number 025 of the paging case","date":"2026-02-27"}
+call token:caller03 cash.add {"direction":"out","amount":3.5,"counterparty":"Supplier 026","note":"delivery number 026 of the paging case","date":"2026-02-28"}
+call token:caller01 cash.add {"direction":"out","amount":10.75,"counterparty":"Supplier 027","note":"delivery number 027 of the paging case","date":"2026-02-29"}
+call token:caller02 cash.add {"direction":"out","amount":17,"counterparty":"Supplier 028","note":"delivery number 028 of the paging case","date":"2026-02-02"}
+call token:caller03 cash.add {"direction":"out","amount":24.25,"counterparty":"Supplier 029","note":"delivery number 029 of the paging case","date":"2026-02-03"}
+call token:caller01 cash.add {"direction":"out","amount":31.5,"counterparty":"Supplier 030","note":"delivery number 030 of the paging case","date":"2026-02-04"}
+call token:caller02 cash.add {"direction":"out","amount":38.75,"counterparty":"Supplier 031","note":"delivery number 031 of the paging case","date":"2026-02-05"}
+call token:caller03 cash.add {"direction":"out","amount":45,"counterparty":"Supplier 032","note":"delivery number 032 of the paging case","date":"2026-02-06"}
+call token:caller01 cash.add {"direction":"out","amount":52.25,"counterparty":"Supplier 033","note":"delivery number 033 of the paging case","date":"2026-02-07"}
+call token:caller02 cash.add {"direction":"out","amount":59.5,"counterparty":"Supplier 034","note":"delivery number 034 of the paging case","date":"2026-02-08"}
+call token:caller03 cash.add {"direction":"out","amount":66.75,"counterparty":"Supplier 035","note":"delivery number 035 of the paging case","date":"2026-02-09"}
+call token:caller01 cash.add {"direction":"out","amount":73,"counterparty":"Supplier 036","note":"delivery number 036 of the paging case","date":"2026-02-10"}
+call token:caller02 cash.add {"direction":"out","amount":80.25,"counterparty":"Supplier 037","note":"delivery number 037 of the paging case","date":"2026-02-11"}
+call token:caller03 cash.add {"direction":"out","amount":87.5,"counterparty":"Supplier 038","note":"delivery number 038 of the paging case","date":"2026-02-12"}
+call token:caller01 cash.add {"direction":"out","amount":4.75,"counterparty":"Supplier 039","note":"delivery number 039 of the paging case","date":"2026-02-13"}
+call token:caller02 cash.add {"direction":"out","amount":11,"counterparty":"Supplier 040","note":"delivery number 040 of the paging case","date":"2026-02-14"}
+call token:caller03 cash.add {"direction":"out","amount":18.25,"counterparty":"Supplier 041","note":"delivery number 041 of the paging case","date":"2026-02-15"}
+call token:caller01 cash.add {"direction":"out","amount":25.5,"counterparty":"Supplier 042","note":"delivery number 042 of the paging case","date":"2026-02-16"}
+call token:caller02 cash.add {"direction":"out","amount":32.75,"counterparty":"Supplier 043","note":"delivery number 043 of the paging case","date":"2026-02-17"}
+call token:caller03 cash.add {"direction":"out","amount":39,"counterparty":"Supplier 044","note":"delivery number 044 of the paging case","date":"2026-02-18"}
+call token:caller01 cash.add {"direction":"out","amount":46.25,"counterparty":"Supplier 045","note":"delivery number 045 of the paging case","date":"2026-02-19"}
+call token:caller02 cash.add {"direction":"out","amount":53.5,"counterparty":"Supplier 046","note":"delivery number 046 of the paging case","date":"2026-02-20"}
+call token:caller03 cash.add {"direction":"out","amount":60.75,"counterparty":"Supplier 047","note":"delivery number 047 of the paging case","date":"2026-02-21"}
+call token:caller01 cash.add {"direction":"out","amount":67,"counterparty":"Supplier 048","note":"delivery number 048 of the paging case","date":"2026-02-22"}
+call token:caller02 cash.add {"direction":"out","amount":74.25,"counterparty":"Supplier 049","note":"delivery number 049 of the paging case","date":"2026-02-23"}
+call token:caller03 cash.add {"direction":"out","amount":81.5,"counterparty":"Supplier 050","note":"delivery number 050 of the paging case","date":"2026-02-24"}
+call token:caller01 cash.add {"direction":"out","amount":88.75,"counterparty":"Supplier 051","note":"delivery number 051 of the paging case","date":"2026-02-25"}
+call token:caller02 cash.add {"direction":"out","amount":5,"counterparty":"Supplier 052","note":"delivery number 052 of the paging case","date":"2026-02-26"}
+call token:caller03 cash.add {"direction":"out","amount":12.25,"counterparty":"Supplier 053","note":"delivery number 053 of the paging case","date":"2026-02-27"}
+call token:caller01 cash.add {"direction":"out","amount":19.5,"counterparty":"Supplier 054","note":"delivery number 054 of the paging case","date":"2026-02-28"}
+call token:caller02 cash.add {"direction":"out","amount":26.75,"counterparty":"Supplier 055","note":"delivery number 055 of the paging case","date":"2026-02-29"}
+call token:caller03 cash.add {"direction":"out","amount":33,"counterparty":"Supplier 056","note":"delivery number 056 of the paging case","date":"2026-02-02"}
+call token:caller01 cash.add {"direction":"out","amount":40.25,"counterparty":"Supplier 057","note":"delivery number 057 of the paging case","date":"2026-02-03"}
+call token:caller02 cash.add {"direction":"out","amount":47.5,"counterparty":"Supplier 058","note":"delivery number 058 of the paging case","date":"2026-02-04"}
+call token:caller03 cash.add {"direction":"out","amount":54.75,"counterparty":"Supplier 059","note":"delivery number 059 of the paging case","date":"2026-02-05"}
+call token:caller01 cash.add {"direction":"out","amount":61,"counterparty":"Supplier 060","note":"delivery number 060 of the paging case","date":"2026-02-06"}
+call token:caller02 cash.add {"direction":"out","amount":68.25,"counterparty":"Supplier 061","note":"delivery number 061 of the paging case","date":"2026-02-07"}
+call token:caller03 cash.add {"direction":"out","amount":75.5,"counterparty":"Supplier 062","note":"delivery number 062 of the paging case","date":"2026-02-08"}
+call token:caller01 cash.add {"direction":"out","amount":82.75,"counterparty":"Supplier 063","note":"delivery number 063 of the paging case","date":"2026-02-09"}
+call token:caller02 cash.add {"direction":"out","amount":89,"counterparty":"Supplier 064","note":"delivery number 064 of the paging case","date":"2026-02-10"}
+call token:caller03 cash.add {"direction":"out","amount":6.25,"counterparty":"Supplier 065","note":"delivery number 065 of the paging case","date":"2026-02-11"}
+call token:caller01 cash.add {"direction":"out","amount":13.5,"counterparty":"Supplier 066","note":"delivery number 066 of the paging case","date":"2026-02-12"}
+call token:caller02 cash.add {"direction":"out","amount":20.75,"counterparty":"Supplier 067","note":"delivery number 067 of the paging case","date":"2026-02-13"}
+call token:caller03 cash.add {"direction":"out","amount":27,"counterparty":"Supplier 068","note":"delivery number 068 of the paging case","date":"2026-02-14"}
+call token:caller01 cash.add {"direction":"out","amount":34.25,"counterparty":"Supplier 069","note":"delivery number 069 of the paging case","date":"2026-02-15"}
+call token:caller02 cash.add {"direction":"out","amount":41.5,"counterparty":"Supplier 070","note":"delivery number 070 of the paging case","date":"2026-02-16"}
+call token:caller03 cash.add {"direction":"out","amount":48.75,"counterparty":"Supplier 071","note":"delivery number 071 of the paging case","date":"2026-02-17"}
+call token:caller01 cash.add {"direction":"out","amount":55,"counterparty":"Supplier 072","note":"delivery number 072 of the paging case","date":"2026-02-18"}
+call token:caller02 cash.add {"direction":"out","amount":62.25,"counterparty":"Supplier 073","note":"delivery number 073 of the paging case","date":"2026-02-19"}
+call token:caller03 cash.add {"direction":"out","amount":69.5,"counterparty":"Supplier 074","note":"delivery number 074 of the paging case","date":"2026-02-20"}
+call token:caller01 cash.add {"direction":"out","amount":76.75,"counterparty":"Supplier 075","note":"delivery number 075 of the paging case","date":"2026-02-21"}
+call token:caller02 cash.add {"direction":"out","amount":83,"counterparty":"Supplier 076","note":"delivery number 076 of the paging case","date":"2026-02-22"}
+call token:caller03 cash.add {"direction":"out","amount":90.25,"counterparty":"Supplier 077","note":"delivery number 077 of the paging case","date":"2026-02-23"}
+call token:caller01 cash.add {"direction":"out","amount":7.5,"counterparty":"Supplier 078","note":"delivery number 078 of the paging case","date":"2026-02-24"}
+call token:caller02 cash.add {"direction":"out","amount":14.75,"counterparty":"Supplier 079","note":"delivery number 079 of the paging case","date":"2026-02-25"}
+call token:caller03 cash.add {"direction":"out","amount":21,"counterparty":"Supplier 080","note":"delivery number 080 of the paging case","date":"2026-02-26"}
+call token:caller01 cash.add {"direction":"out","amount":28.25,"counterparty":"Supplier 081","note":"delivery number 081 of the paging case","date":"2026-02-27"}
+call token:caller02 cash.add {"direction":"out","amount":35.5,"counterparty":"Supplier 082","note":"delivery number 082 of the paging case","date":"2026-02-28"}
+call token:caller03 cash.add {"direction":"out","amount":42.75,"counterparty":"Supplier 083","note":"delivery number 083 of the paging case","date":"2026-02-29"}
+call token:caller01 cash.add {"direction":"out","amount":49,"counterparty":"Supplier 084","note":"delivery number 084 of the paging case","date":"2026-02-02"}
+call token:caller02 cash.add {"direction":"out","amount":56.25,"counterparty":"Supplier 085","note":"delivery number 085 of the paging case","date":"2026-02-03"}
+call token:caller03 cash.add {"direction":"out","amount":63.5,"counterparty":"Supplier 086","note":"delivery number 086 of the paging case","date":"2026-02-04"}
+call token:caller01 cash.add {"direction":"out","amount":70.75,"counterparty":"Supplier 087","note":"delivery number 087 of the paging case","date":"2026-02-05"}
+call token:caller02 cash.add {"direction":"out","amount":77,"counterparty":"Supplier 088","note":"delivery number 088 of the paging case","date":"2026-02-06"}
+call token:caller03 cash.add {"direction":"out","amount":84.25,"counterparty":"Supplier 089","note":"delivery number 089 of the paging case","date":"2026-02-07"}
+call token:caller01 cash.add {"direction":"out","amount":1.5,"counterparty":"Supplier 090","note":"delivery number 090 of the paging case","date":"2026-02-08"}
+call token:caller02 cash.add {"direction":"out","amount":8.75,"counterparty":"Supplier 091","note":"delivery number 091 of the paging case","date":"2026-02-09"}
+call token:caller03 cash.add {"direction":"out","amount":15,"counterparty":"Supplier 092","note":"delivery number 092 of the paging case","date":"2026-02-10"}
+call token:caller01 cash.add {"direction":"out","amount":22.25,"counterparty":"Supplier 093","note":"delivery number 093 of the paging case","date":"2026-02-11"}
+call token:caller02 cash.add {"direction":"out","amount":29.5,"counterparty":"Supplier 094","note":"delivery number 094 of the paging case","date":"2026-02-12"}
+call token:caller03 cash.add {"direction":"out","amount":36.75,"counterparty":"Supplier 095","note":"delivery number 095 of the paging case","date":"2026-02-13"}
+call token:caller01 cash.add {"direction":"out","amount":43,"counterparty":"Supplier 096","note":"delivery number 096 of the paging case","date":"2026-02-14"}
+call token:caller02 cash.add {"direction":"out","amount":50.25,"counterparty":"Supplier 097","note":"delivery number 097 of the paging case","date":"2026-02-15"}
+call token:caller03 cash.add {"direction":"out","amount":57.5,"counterparty":"Supplier 098","note":"delivery number 098 of the paging case","date":"2026-02-16"}
+call token:caller01 cash.add {"direction":"out","amount":64.75,"counterparty":"Supplier 099","note":"delivery number 099 of the paging case","date":"2026-02-17"}
+call token:caller02 cash.add {"direction":"out","amount":71,"counterparty":"Supplier 100","note":"delivery number 100 of the paging case","date":"2026-02-18"}
+call token:caller03 cash.add {"direction":"out","amount":78.25,"counterparty":"Supplier 101","note":"delivery number 101 of the paging case","date":"2026-02-19"}
+call token:caller01 cash.add {"direction":"out","amount":85.5,"counterparty":"Supplier 102","note":"delivery number 102 of the paging case","date":"2026-02-20"}
+call token:caller02 cash.add {"direction":"out","amount":2.75,"counterparty":"Supplier 103","note":"delivery number 103 of the paging case","date":"2026-02-21"}
+call token:caller03 cash.add {"direction":"out","amount":9,"counterparty":"Supplier 104","note":"delivery number 104 of the paging case","date":"2026-02-22"}
+call token:caller01 cash.add {"direction":"out","amount":16.25,"counterparty":"Supplier 105","note":"delivery number 105 of the paging case","date":"2026-02-23"}
+call token:caller02 cash.add {"direction":"out","amount":23.5,"counterparty":"Supplier 106","note":"delivery number 106 of the paging case","date":"2026-02-24"}
+call token:caller03 cash.add {"direction":"out","amount":30.75,"counterparty":"Supplier 107","note":"delivery number 107 of the paging case","date":"2026-02-25"}
+call token:caller01 cash.add {"direction":"out","amount":37,"counterparty":"Supplier 108","note":"delivery number 108 of the paging case","date":"2026-02-26"}
+call token:caller02 cash.add {"direction":"out","amount":44.25,"counterparty":"Supplier 109","note":"delivery number 109 of the paging case","date":"2026-02-27"}
+call token:caller03 cash.add {"direction":"out","amount":51.5,"counterparty":"Supplier 110","note":"delivery number 110 of the paging case","date":"2026-02-28"}
+call token:caller01 cash.add {"direction":"out","amount":58.75,"counterparty":"Supplier 111","note":"delivery number 111 of the paging case","date":"2026-02-29"}
+call token:caller02 cash.add {"direction":"out","amount":65,"counterparty":"Supplier 112","note":"delivery number 112 of the paging case","date":"2026-02-02"}
+call token:caller03 cash.add {"direction":"out","amount":72.25,"counterparty":"Supplier 113","note":"delivery number 113 of the paging case","date":"2026-02-03"}
+call token:caller01 cash.add {"direction":"out","amount":79.5,"counterparty":"Supplier 114","note":"delivery number 114 of the paging case","date":"2026-02-04"}
+call token:caller02 cash.add {"direction":"out","amount":86.75,"counterparty":"Supplier 115","note":"delivery number 115 of the paging case","date":"2026-02-05"}
+call token:caller03 cash.add {"direction":"out","amount":3,"counterparty":"Supplier 116","note":"delivery number 116 of the paging case","date":"2026-02-06"}
+call token:caller01 cash.add {"direction":"out","amount":10.25,"counterparty":"Supplier 117","note":"delivery number 117 of the paging case","date":"2026-02-07"}
+call token:caller02 cash.add {"direction":"out","amount":17.5,"counterparty":"Supplier 118","note":"delivery number 118 of the paging case","date":"2026-02-08"}
+call token:caller03 cash.add {"direction":"out","amount":24.75,"counterparty":"Supplier 119","note":"delivery number 119 of the paging case","date":"2026-02-09"}
+call token:caller01 cash.add {"direction":"out","amount":31,"counterparty":"Supplier 120","note":"delivery number 120 of the paging case","date":"2026-02-10"}
+call token:caller02 cash.add {"direction":"out","amount":38.25,"counterparty":"Supplier 121","note":"delivery number 121 of the paging case","date":"2026-02-11"}
+call token:caller03 cash.add {"direction":"out","amount":45.5,"counterparty":"Supplier 122","note":"delivery number 122 of the paging case","date":"2026-02-12"}
+call token:caller01 cash.add {"direction":"out","amount":52.75,"counterparty":"Supplier 123","note":"delivery number 123 of the paging case","date":"2026-02-13"}
+call token:caller02 cash.add {"direction":"out","amount":59,"counterparty":"Supplier 124","note":"delivery number 124 of the paging case","date":"2026-02-14"}
+call token:caller03 cash.add {"direction":"out","amount":66.25,"counterparty":"Supplier 125","note":"delivery number 125 of the paging case","date":"2026-02-15"}
+call token:caller01 cash.add {"direction":"out","amount":73.5,"counterparty":"Supplier 126","note":"delivery number 126 of the paging case","date":"2026-02-16"}
+call token:caller02 cash.add {"direction":"out","amount":80.75,"counterparty":"Supplier 127","note":"delivery number 127 of the paging case","date":"2026-02-17"}
+call token:caller03 cash.add {"direction":"out","amount":87,"counterparty":"Supplier 128","note":"delivery number 128 of the paging case","date":"2026-02-18"}
+call token:caller01 cash.add {"direction":"out","amount":4.25,"counterparty":"Supplier 129","note":"delivery number 129 of the paging case","date":"2026-02-19"}
+call token:caller02 cash.add {"direction":"out","amount":11.5,"counterparty":"Supplier 130","note":"delivery number 130 of the paging case","date":"2026-02-20"}
+call token:caller03 cash.add {"direction":"out","amount":18.75,"counterparty":"Supplier 131","note":"delivery number 131 of the paging case","date":"2026-02-21"}
+call token:caller01 cash.add {"direction":"out","amount":25,"counterparty":"Supplier 132","note":"delivery number 132 of the paging case","date":"2026-02-22"}
+call token:caller02 cash.add {"direction":"out","amount":32.25,"counterparty":"Supplier 133","note":"delivery number 133 of the paging case","date":"2026-02-23"}
+call token:caller03 cash.add {"direction":"out","amount":39.5,"counterparty":"Supplier 134","note":"delivery number 134 of the paging case","date":"2026-02-24"}
+call token:caller01 cash.add {"direction":"out","amount":46.75,"counterparty":"Supplier 135","note":"delivery number 135 of the paging case","date":"2026-02-25"}
+call token:caller02 cash.add {"direction":"out","amount":53,"counterparty":"Supplier 136","note":"delivery number 136 of the paging case","date":"2026-02-26"}
+call token:caller03 cash.add {"direction":"out","amount":60.25,"counterparty":"Supplier 137","note":"delivery number 137 of the paging case","date":"2026-02-27"}
+call token:caller01 cash.add {"direction":"out","amount":67.5,"counterparty":"Supplier 138","note":"delivery number 138 of the paging case","date":"2026-02-28"}
+call token:caller02 cash.add {"direction":"out","amount":74.75,"counterparty":"Supplier 139","note":"delivery number 139 of the paging case","date":"2026-02-29"}
+call token:caller03 cash.add {"direction":"out","amount":81,"counterparty":"Supplier 140","note":"delivery number 140 of the paging case","date":"2026-02-02"}
+call token:caller01 cash.add {"direction":"out","amount":88.25,"counterparty":"Supplier 141","note":"delivery number 141 of the paging case","date":"2026-02-03"}
+call token:caller02 cash.add {"direction":"out","amount":5.5,"counterparty":"Supplier 142","note":"delivery number 142 of the paging case","date":"2026-02-04"}
+call token:caller03 cash.add {"direction":"out","amount":12.75,"counterparty":"Supplier 143","note":"delivery number 143 of the paging case","date":"2026-02-05"}
+call token:caller01 cash.add {"direction":"out","amount":19,"counterparty":"Supplier 144","note":"delivery number 144 of the paging case","date":"2026-02-06"}
+call token:caller02 cash.add {"direction":"out","amount":26.25,"counterparty":"Supplier 145","note":"delivery number 145 of the paging case","date":"2026-02-07"}
+call token:caller03 cash.add {"direction":"out","amount":33.5,"counterparty":"Supplier 146","note":"delivery number 146 of the paging case","date":"2026-02-08"}
+call token:caller01 cash.add {"direction":"out","amount":40.75,"counterparty":"Supplier 147","note":"delivery number 147 of the paging case","date":"2026-02-09"}
+call token:caller02 cash.add {"direction":"out","amount":47,"counterparty":"Supplier 148","note":"delivery number 148 of the paging case","date":"2026-02-10"}
+call token:caller03 cash.add {"direction":"out","amount":54.25,"counterparty":"Supplier 149","note":"delivery number 149 of the paging case","date":"2026-02-11"}
+call token:caller01 cash.add {"direction":"out","amount":61.5,"counterparty":"Supplier 150","note":"delivery number 150 of the paging case","date":"2026-02-12"}
+call token:caller02 cash.add {"direction":"out","amount":68.75,"counterparty":"Supplier 151","note":"delivery number 151 of the paging case","date":"2026-02-13"}
+call token:caller03 cash.add {"direction":"out","amount":75,"counterparty":"Supplier 152","note":"delivery number 152 of the paging case","date":"2026-02-14"}
+call token:caller01 cash.add {"direction":"out","amount":82.25,"counterparty":"Supplier 153","note":"delivery number 153 of the paging case","date":"2026-02-15"}
+call token:caller02 cash.add {"direction":"out","amount":89.5,"counterparty":"Supplier 154","note":"delivery number 154 of the paging case","date":"2026-02-16"}
+call token:caller03 cash.add {"direction":"out","amount":6.75,"counterparty":"Supplier 155","note":"delivery number 155 of the paging case","date":"2026-02-17"}
+call token:caller01 cash.add {"direction":"out","amount":13,"counterparty":"Supplier 156","note":"delivery number 156 of the paging case","date":"2026-02-18"}
+call token:caller02 cash.add {"direction":"out","amount":20.25,"counterparty":"Supplier 157","note":"delivery number 157 of the paging case","date":"2026-02-19"}
+call token:caller03 cash.add {"direction":"out","amount":27.5,"counterparty":"Supplier 158","note":"delivery number 158 of the paging case","date":"2026-02-20"}
+call token:caller01 cash.add {"direction":"out","amount":34.75,"counterparty":"Supplier 159","note":"delivery number 159 of the paging case","date":"2026-02-21"}
+call token:caller02 cash.add {"direction":"out","amount":41,"counterparty":"Supplier 160","note":"delivery number 160 of the paging case","date":"2026-02-22"}
+call token:caller03 cash.add {"direction":"out","amount":48.25,"counterparty":"Supplier 161","note":"delivery number 161 of the paging case","date":"2026-02-23"}
+call token:caller01 cash.add {"direction":"out","amount":55.5,"counterparty":"Supplier 162","note":"delivery number 162 of the paging case","date":"2026-02-24"}
+call token:caller02 cash.add {"direction":"out","amount":62.75,"counterparty":"Supplier 163","note":"delivery number 163 of the paging case","date":"2026-02-25"}
+call token:caller03 cash.add {"direction":"out","amount":69,"counterparty":"Supplier 164","note":"delivery number 164 of the paging case","date":"2026-02-26"}
+call token:caller01 cash.add {"direction":"out","amount":76.25,"counterparty":"Supplier 165","note":"delivery number 165 of the paging case","date":"2026-02-27"}
+call token:caller02 cash.add {"direction":"out","amount":83.5,"counterparty":"Supplier 166","note":"delivery number 166 of the paging case","date":"2026-02-28"}
+call token:caller03 cash.add {"direction":"out","amount":90.75,"counterparty":"Supplier 167","note":"delivery number 167 of the paging case","date":"2026-02-29"}
+call token:caller01 cash.add {"direction":"out","amount":7,"counterparty":"Supplier 168","note":"delivery number 168 of the paging case","date":"2026-02-02"}
+call token:caller02 cash.add {"direction":"out","amount":14.25,"counterparty":"Supplier 169","note":"delivery number 169 of the paging case","date":"2026-02-03"}
+call token:caller03 cash.add {"direction":"out","amount":21.5,"counterparty":"Supplier 170","note":"delivery number 170 of the paging case","date":"2026-02-04"}
+call token:caller01 cash.add {"direction":"out","amount":28.75,"counterparty":"Supplier 171","note":"delivery number 171 of the paging case","date":"2026-02-05"}
+call token:caller02 cash.add {"direction":"out","amount":35,"counterparty":"Supplier 172","note":"delivery number 172 of the paging case","date":"2026-02-06"}
+call token:caller03 cash.add {"direction":"out","amount":42.25,"counterparty":"Supplier 173","note":"delivery number 173 of the paging case","date":"2026-02-07"}
+call token:caller01 cash.add {"direction":"out","amount":49.5,"counterparty":"Supplier 174","note":"delivery number 174 of the paging case","date":"2026-02-08"}
+call token:caller02 cash.add {"direction":"out","amount":56.75,"counterparty":"Supplier 175","note":"delivery number 175 of the paging case","date":"2026-02-09"}
+call token:caller03 cash.add {"direction":"out","amount":63,"counterparty":"Supplier 176","note":"delivery number 176 of the paging case","date":"2026-02-10"}
+call token:caller01 cash.add {"direction":"out","amount":70.25,"counterparty":"Supplier 177","note":"delivery number 177 of the paging case","date":"2026-02-11"}
+call token:caller02 cash.add {"direction":"out","amount":77.5,"counterparty":"Supplier 178","note":"delivery number 178 of the paging case","date":"2026-02-12"}
+call token:caller03 cash.add {"direction":"out","amount":84.75,"counterparty":"Supplier 179","note":"delivery number 179 of the paging case","date":"2026-02-13"}
+call token:caller01 cash.add {"direction":"out","amount":1,"counterparty":"Supplier 180","note":"delivery number 180 of the paging case","date":"2026-02-14"}
+call token:caller02 cash.add {"direction":"out","amount":8.25,"counterparty":"Supplier 181","note":"delivery number 181 of the paging case","date":"2026-02-15"}
+call token:caller03 cash.add {"direction":"out","amount":15.5,"counterparty":"Supplier 182","note":"delivery number 182 of the paging case","date":"2026-02-16"}
+call token:caller01 cash.add {"direction":"out","amount":22.75,"counterparty":"Supplier 183","note":"delivery number 183 of the paging case","date":"2026-02-17"}
+call token:caller02 cash.add {"direction":"out","amount":29,"counterparty":"Supplier 184","note":"delivery number 184 of the paging case","date":"2026-02-18"}
+call token:caller03 cash.add {"direction":"out","amount":36.25,"counterparty":"Supplier 185","note":"delivery number 185 of the paging case","date":"2026-02-19"}
+call token:caller01 cash.add {"direction":"out","amount":43.5,"counterparty":"Supplier 186","note":"delivery number 186 of the paging case","date":"2026-02-20"}
+call token:caller02 cash.add {"direction":"out","amount":50.75,"counterparty":"Supplier 187","note":"delivery number 187 of the paging case","date":"2026-02-21"}
+call token:caller03 cash.add {"direction":"out","amount":57,"counterparty":"Supplier 188","note":"delivery number 188 of the paging case","date":"2026-02-22"}
+call token:caller01 cash.add {"direction":"out","amount":64.25,"counterparty":"Supplier 189","note":"delivery number 189 of the paging case","date":"2026-02-23"}
+call token:caller02 cash.add {"direction":"out","amount":71.5,"counterparty":"Supplier 190","note":"delivery number 190 of the paging case","date":"2026-02-24"}
+call token:caller03 cash.add {"direction":"out","amount":78.75,"counterparty":"Supplier 191","note":"delivery number 191 of the paging case","date":"2026-02-25"}
+call token:caller01 cash.add {"direction":"out","amount":85,"counterparty":"Supplier 192","note":"delivery number 192 of the paging case","date":"2026-02-26"}
+call token:caller02 cash.add {"direction":"out","amount":2.25,"counterparty":"Supplier 193","note":"delivery number 193 of the paging case","date":"2026-02-27"}
+call token:caller03 cash.add {"direction":"out","amount":9.5,"counterparty":"Supplier 194","note":"delivery number 194 of the paging case","date":"2026-02-28"}
+call token:caller01 cash.add {"direction":"out","amount":16.75,"counterparty":"Supplier 195","note":"delivery number 195 of the paging case","date":"2026-02-29"}
+call token:caller02 cash.add {"direction":"out","amount":23,"counterparty":"Supplier 196","note":"delivery number 196 of the paging case","date":"2026-02-02"}
+call token:caller03 cash.add {"direction":"out","amount":30.25,"counterparty":"Supplier 197","note":"delivery number 197 of the paging case","date":"2026-02-03"}
+call token:caller01 cash.add {"direction":"out","amount":37.5,"counterparty":"Supplier 198","note":"delivery number 198 of the paging case","date":"2026-02-04"}
+call token:caller02 cash.add {"direction":"out","amount":44.75,"counterparty":"Supplier 199","note":"delivery number 199 of the paging case","date":"2026-02-05"}
+call token:caller03 cash.add {"direction":"out","amount":51,"counterparty":"Supplier 200","note":"delivery number 200 of the paging case","date":"2026-02-06"}
+call token:caller01 cash.add {"direction":"out","amount":58.25,"counterparty":"Supplier 201","note":"delivery number 201 of the paging case","date":"2026-02-07"}
+call token:caller02 cash.add {"direction":"out","amount":65.5,"counterparty":"Supplier 202","note":"delivery number 202 of the paging case","date":"2026-02-08"}
+call token:caller03 cash.add {"direction":"out","amount":72.75,"counterparty":"Supplier 203","note":"delivery number 203 of the paging case","date":"2026-02-09"}
+call token:caller01 cash.add {"direction":"out","amount":79,"counterparty":"Supplier 204","note":"delivery number 204 of the paging case","date":"2026-02-10"}
+call token:caller02 cash.add {"direction":"out","amount":86.25,"counterparty":"Supplier 205","note":"delivery number 205 of the paging case","date":"2026-02-11"}
+call token:caller03 cash.add {"direction":"out","amount":3.5,"counterparty":"Supplier 206","note":"delivery number 206 of the paging case","date":"2026-02-12"}
+call token:caller01 cash.add {"direction":"out","amount":10.75,"counterparty":"Supplier 207","note":"delivery number 207 of the paging case","date":"2026-02-13"}
+call token:caller02 cash.add {"direction":"out","amount":17,"counterparty":"Supplier 208","note":"delivery number 208 of the paging case","date":"2026-02-14"}
+call token:caller03 cash.add {"direction":"out","amount":24.25,"counterparty":"Supplier 209","note":"delivery number 209 of the paging case","date":"2026-02-15"}
+call token:caller01 cash.add {"direction":"out","amount":31.5,"counterparty":"Supplier 210","note":"delivery number 210 of the paging case","date":"2026-02-16"}
+call token:caller02 cash.add {"direction":"out","amount":38.75,"counterparty":"Supplier 211","note":"delivery number 211 of the paging case","date":"2026-02-17"}
+call token:caller03 cash.add {"direction":"out","amount":45,"counterparty":"Supplier 212","note":"delivery number 212 of the paging case","date":"2026-02-18"}
+call token:caller01 cash.add {"direction":"out","amount":52.25,"counterparty":"Supplier 213","note":"delivery number 213 of the paging case","date":"2026-02-19"}
+call token:caller02 cash.add {"direction":"out","amount":59.5,"counterparty":"Supplier 214","note":"delivery number 214 of the paging case","date":"2026-02-20"}
+call token:caller03 cash.add {"direction":"out","amount":66.75,"counterparty":"Supplier 215","note":"delivery number 215 of the paging case","date":"2026-02-21"}
+call token:caller01 cash.add {"direction":"out","amount":73,"counterparty":"Supplier 216","note":"delivery number 216 of the paging case","date":"2026-02-22"}
+call token:caller02 cash.add {"direction":"out","amount":80.25,"counterparty":"Supplier 217","note":"delivery number 217 of the paging case","date":"2026-02-23"}
+call token:caller03 cash.add {"direction":"out","amount":87.5,"counterparty":"Supplier 218","note":"delivery number 218 of the paging case","date":"2026-02-24"}
+call token:caller01 cash.add {"direction":"out","amount":4.75,"counterparty":"Supplier 219","note":"delivery number 219 of the paging case","date":"2026-02-25"}
+call token:caller02 cash.add {"direction":"out","amount":11,"counterparty":"Supplier 220","note":"delivery number 220 of the paging case","date":"2026-02-26"}
+call token:caller03 cash.add {"direction":"out","amount":18.25,"counterparty":"Supplier 221","note":"delivery number 221 of the paging case","date":"2026-02-27"}
+call token:caller01 cash.add {"direction":"out","amount":25.5,"counterparty":"Supplier 222","note":"delivery number 222 of the paging case","date":"2026-02-28"}
+call token:caller02 cash.add {"direction":"out","amount":32.75,"counterparty":"Supplier 223","note":"delivery number 223 of the paging case","date":"2026-02-29"}
+call token:caller03 cash.add {"direction":"out","amount":39,"counterparty":"Supplier 224","note":"delivery number 224 of the paging case","date":"2026-02-02"}
+call token:caller01 cash.add {"direction":"out","amount":46.25,"counterparty":"Supplier 225","note":"delivery number 225 of the paging case","date":"2026-02-03"}
+call token:caller02 cash.add {"direction":"out","amount":53.5,"counterparty":"Supplier 226","note":"delivery number 226 of the paging case","date":"2026-02-04"}
+call token:caller03 cash.add {"direction":"out","amount":60.75,"counterparty":"Supplier 227","note":"delivery number 227 of the paging case","date":"2026-02-05"}
+call token:caller01 cash.add {"direction":"out","amount":67,"counterparty":"Supplier 228","note":"delivery number 228 of the paging case","date":"2026-02-06"}
+call token:caller02 cash.add {"direction":"out","amount":74.25,"counterparty":"Supplier 229","note":"delivery number 229 of the paging case","date":"2026-02-07"}
+call token:caller03 cash.add {"direction":"out","amount":81.5,"counterparty":"Supplier 230","note":"delivery number 230 of the paging case","date":"2026-02-08"}
+call token:caller01 cash.add {"direction":"out","amount":88.75,"counterparty":"Supplier 231","note":"delivery number 231 of the paging case","date":"2026-02-09"}
+call token:caller02 cash.add {"direction":"out","amount":5,"counterparty":"Supplier 232","note":"delivery number 232 of the paging case","date":"2026-02-10"}
+call token:caller03 cash.add {"direction":"out","amount":12.25,"counterparty":"Supplier 233","note":"delivery number 233 of the paging case","date":"2026-02-11"}
+call token:caller01 cash.add {"direction":"out","amount":19.5,"counterparty":"Supplier 234","note":"delivery number 234 of the paging case","date":"2026-02-12"}
+call token:caller02 cash.add {"direction":"out","amount":26.75,"counterparty":"Supplier 235","note":"delivery number 235 of the paging case","date":"2026-02-13"}
+call token:caller03 cash.add {"direction":"out","amount":33,"counterparty":"Supplier 236","note":"delivery number 236 of the paging case","date":"2026-02-14"}
+call token:caller01 cash.add {"direction":"out","amount":40.25,"counterparty":"Supplier 237","note":"delivery number 237 of the paging case","date":"2026-02-15"}
+call token:caller02 cash.add {"direction":"out","amount":47.5,"counterparty":"Supplier 238","note":"delivery number 238 of the paging case","date":"2026-02-16"}
+call token:caller03 cash.add {"direction":"out","amount":54.75,"counterparty":"Supplier 239","note":"delivery number 239 of the paging case","date":"2026-02-17"}
+call token:caller01 cash.add {"direction":"out","amount":61,"counterparty":"Supplier 240","note":"delivery number 240 of the paging case","date":"2026-02-18"}
+call token:caller01 cash.list {"from_date":"2026-02-01","to_date":"2026-02-28"}
+call token:caller01 cash.list {"from_date":"2026-02-01","to_date":"2026-02-28","offset":150}
+call token:caller01 cash.list {"from_date":"2026-02-01","to_date":"2026-02-28","offset":240}
+call token:caller01 cash.list {"from_date":"2026-02-01","to_date":"2026-02-28","offset":241}
+call token:caller01 cash.list {"from_date":"2026-02-01","to_date":"2026-02-28","direction":"out","kind":"expense","offset":100}
+call token:caller01 cash.list {"from_date":"2026-01-01","to_date":"2026-12-31","offset":230}
+call token:caller01 cash.list {"from_date":"2026-01-01","to_date":"2026-12-31","offset":241}
+call token:caller01 cash.list {"from_date":"2026-01-01","to_date":"2026-12-31","offset":242}
+call token:caller01 cash.summary {"from_date":"2026-02-01","to_date":"2026-02-28"}
+call token:caller02 cash.count {"date":"2026-03-01","total":0,"note":"count number 000"}
+call token:caller02 cash.count {"date":"2026-03-02","total":0,"note":"count number 001"}
+call token:caller02 cash.count {"date":"2026-03-03","total":0,"note":"count number 002"}
+call token:caller02 cash.count {"date":"2026-03-04","total":0,"note":"count number 003"}
+call token:caller02 cash.count {"date":"2026-03-05","total":0,"note":"count number 004"}
+call token:caller02 cash.count {"date":"2026-03-06","total":0,"note":"count number 005"}
+call token:caller02 cash.count {"date":"2026-03-07","total":0,"note":"count number 006"}
+call token:caller02 cash.count {"date":"2026-03-08","total":0,"note":"count number 007"}
+call token:caller02 cash.count {"date":"2026-03-09","total":0,"note":"count number 008"}
+call token:caller02 cash.count {"date":"2026-03-10","total":0,"note":"count number 009"}
+call token:caller02 cash.count {"date":"2026-03-11","total":0,"note":"count number 010"}
+call token:caller02 cash.count {"date":"2026-03-12","total":0,"note":"count number 011"}
+call token:caller02 cash.count {"date":"2026-03-13","total":0,"note":"count number 012"}
+call token:caller02 cash.count {"date":"2026-03-14","total":0,"note":"count number 013"}
+call token:caller02 cash.count {"date":"2026-03-15","total":0,"note":"count number 014"}
+call token:caller02 cash.count {"date":"2026-03-16","total":0,"note":"count number 015"}
+call token:caller02 cash.count {"date":"2026-03-17","total":0,"note":"count number 016"}
+call token:caller02 cash.count {"date":"2026-03-18","total":0,"note":"count number 017"}
+call token:caller02 cash.count {"date":"2026-03-19","total":0,"note":"count number 018"}
+call token:caller02 cash.count {"date":"2026-03-20","total":0,"note":"count number 019"}
+call token:caller02 cash.count {"date":"2026-03-21","total":0,"note":"count number 020"}
+call token:caller02 cash.count {"date":"2026-03-22","total":0,"note":"count number 021"}
+call token:caller02 cash.count {"date":"2026-03-23","total":0,"note":"count number 022"}
+call token:caller02 cash.count {"date":"2026-03-24","total":0,"note":"count number 023"}
+call token:caller02 cash.count {"date":"2026-03-25","total":0,"note":"count number 024"}
+call token:caller02 cash.count {"date":"2026-03-26","total":0,"note":"count number 025"}
+call token:caller02 cash.count {"date":"2026-03-27","total":0,"note":"count number 026"}
+call token:caller02 cash.count {"date":"2026-03-28","total":0,"note":"count number 027"}
+call token:caller02 cash.count {"date":"2026-03-29","total":0,"note":"count number 028"}
+call token:caller02 cash.count {"date":"2026-03-30","total":0,"note":"count number 029"}
+call token:caller02 cash.count {"date":"2026-03-31","total":0,"note":"count number 030"}
+call token:caller02 cash.count {"date":"2026-04-01","total":0,"note":"count number 031"}
+call token:caller02 cash.count {"date":"2026-04-02","total":0,"note":"count number 032"}
+call token:caller02 cash.count {"date":"2026-04-03","total":0,"note":"count number 033"}
+call token:caller02 cash.count {"date":"2026-04-04","total":0,"note":"count number 034"}
+call token:caller02 cash.count {"date":"2026-04-05","total":0,"note":"count number 035"}
+call token:caller02 cash.count {"date":"2026-04-06","total":0,"note":"count number 036"}
+call token:caller02 cash.count {"date":"2026-04-07","total":0,"note":"count number 037"}
+call token:caller02 cash.count {"date":"2026-04-08","total":0,"note":"count number 038"}
+call token:caller02 cash.count {"date":"2026-04-09","total":0,"note":"count number 039"}
+call token:caller02 cash.count {"date":"2026-04-10","total":0,"note":"count number 040"}
+call token:caller02 cash.count {"date":"2026-04-11","total":0,"note":"count number 041"}
+call token:caller02 cash.count {"date":"2026-04-12","total":0,"note":"count number 042"}
+call token:caller02 cash.count {"date":"2026-04-13","total":0,"note":"count number 043"}
+call token:caller02 cash.count {"date":"2026-04-14","total":0,"note":"count number 044"}
+call token:caller02 cash.count {"date":"2026-04-15","total":0,"note":"count number 045"}
+call token:caller02 cash.count {"date":"2026-04-16","total":0,"note":"count number 046"}
+call token:caller02 cash.count {"date":"2026-04-17","total":0,"note":"count number 047"}
+call token:caller02 cash.count {"date":"2026-04-18","total":0,"note":"count number 048"}
+call token:caller02 cash.count {"date":"2026-04-19","total":0,"note":"count number 049"}
+call token:caller02 cash.count {"date":"2026-04-20","total":0,"note":"count number 050"}
+call token:caller02 cash.count {"date":"2026-04-21","total":0,"note":"count number 051"}
+call token:caller02 cash.count {"date":"2026-04-22","total":0,"note":"count number 052"}
+call token:caller02 cash.count {"date":"2026-04-23","total":0,"note":"count number 053"}
+call token:caller02 cash.count {"date":"2026-04-24","total":0,"note":"count number 054"}
+call token:caller02 cash.count {"date":"2026-04-25","total":0,"note":"count number 055"}
+call token:caller02 cash.count {"date":"2026-04-26","total":0,"note":"count number 056"}
+call token:caller02 cash.count {"date":"2026-04-27","total":0,"note":"count number 057"}
+call token:caller02 cash.count {"date":"2026-04-28","total":0,"note":"count number 058"}
+call token:caller02 cash.count {"date":"2026-04-29","total":0,"note":"count number 059"}
+call token:caller02 cash.count {"date":"2026-04-30","total":0,"note":"count number 060"}
+call token:caller02 cash.count {"date":"2026-05-01","total":0,"note":"count number 061"}
+call token:caller02 cash.count {"date":"2026-05-02","total":0,"note":"count number 062"}
+call token:caller02 cash.count {"date":"2026-05-03","total":0,"note":"count number 063"}
+call token:caller02 cash.count {"date":"2026-05-04","total":0,"note":"count number 064"}
+call token:caller02 cash.count {"date":"2026-05-05","total":0,"note":"count number 065"}
+call token:caller02 cash.count {"date":"2026-05-06","total":0,"note":"count number 066"}
+call token:caller02 cash.count {"date":"2026-05-07","total":0,"note":"count number 067"}
+call token:caller02 cash.count {"date":"2026-05-08","total":0,"note":"count number 068"}
+call token:caller02 cash.count {"date":"2026-05-09","total":0,"note":"count number 069"}
+call token:caller02 cash.count {"date":"2026-05-10","total":0,"note":"count number 070"}
+call token:caller02 cash.count {"date":"2026-05-11","total":0,"note":"count number 071"}
+call token:caller02 cash.count {"date":"2026-05-12","total":0,"note":"count number 072"}
+call token:caller02 cash.count {"date":"2026-05-13","total":0,"note":"count number 073"}
+call token:caller02 cash.count {"date":"2026-05-14","total":0,"note":"count number 074"}
+call token:caller02 cash.count {"date":"2026-05-15","total":0,"note":"count number 075"}
+call token:caller02 cash.count {"date":"2026-05-16","total":0,"note":"count number 076"}
+call token:caller02 cash.count {"date":"2026-05-17","total":0,"note":"count number 077"}
+call token:caller02 cash.count {"date":"2026-05-18","total":0,"note":"count number 078"}
+call token:caller02 cash.count {"date":"2026-05-19","total":0,"note":"count number 079"}
+call token:caller02 cash.count {"date":"2026-05-20","total":0,"note":"count number 080"}
+call token:caller02 cash.count {"date":"2026-05-21","total":0,"note":"count number 081"}
+call token:caller02 cash.count {"date":"2026-05-22","total":0,"note":"count number 082"}
+call token:caller02 cash.count {"date":"2026-05-23","total":0,"note":"count number 083"}
+call token:caller02 cash.count {"date":"2026-05-24","total":0,"note":"count number 084"}
+call token:caller02 cash.count {"date":"2026-05-25","total":0,"note":"count number 085"}
+call token:caller02 cash.count {"date":"2026-05-26","total":0,"note":"count number 086"}
+call token:caller02 cash.count {"date":"2026-05-27","total":0,"note":"count number 087"}
+call token:caller02 cash.count {"date":"2026-05-28","total":0,"note":"count number 088"}
+call token:caller02 cash.count {"date":"2026-05-29","total":0,"note":"count number 089"}
+call token:caller02 cash.count {"date":"2026-05-30","total":0,"note":"count number 090"}
+call token:caller02 cash.count {"date":"2026-05-31","total":0,"note":"count number 091"}
+call token:caller02 cash.count {"date":"2026-06-01","total":0,"note":"count number 092"}
+call token:caller02 cash.count {"date":"2026-06-02","total":0,"note":"count number 093"}
+call token:caller02 cash.count {"date":"2026-06-03","total":0,"note":"count number 094"}
+call token:caller02 cash.count {"date":"2026-06-04","total":0,"note":"count number 095"}
+call token:caller02 cash.count {"date":"2026-06-05","total":0,"note":"count number 096"}
+call token:caller02 cash.count {"date":"2026-06-06","total":0,"note":"count number 097"}
+call token:caller02 cash.count {"date":"2026-06-07","total":0,"note":"count number 098"}
+call token:caller02 cash.count {"date":"2026-06-08","total":0,"note":"count number 099"}
+call token:caller02 cash.count {"date":"2026-06-09","total":0,"note":"count number 100"}
+call token:caller02 cash.count {"date":"2026-06-10","total":0,"note":"count number 101"}
+call token:caller02 cash.count {"date":"2026-06-11","total":0,"note":"count number 102"}
+call token:caller02 cash.count {"date":"2026-06-12","total":0,"note":"count number 103"}
+call token:caller02 cash.count {"date":"2026-06-13","total":0,"note":"count number 104"}
+call token:caller02 cash.count {"date":"2026-06-14","total":0,"note":"count number 105"}
+call token:caller02 cash.count {"date":"2026-06-15","total":0,"note":"count number 106"}
+call token:caller02 cash.count {"date":"2026-06-16","total":0,"note":"count number 107"}
+call token:caller02 cash.count {"date":"2026-06-17","total":0,"note":"count number 108"}
+call token:caller02 cash.count {"date":"2026-06-18","total":0,"note":"count number 109"}
+call token:caller02 cash.count {"date":"2026-06-19","total":0,"note":"count number 110"}
+call token:caller02 cash.count {"date":"2026-06-20","total":0,"note":"count number 111"}
+call token:caller02 cash.count {"date":"2026-06-21","total":0,"note":"count number 112"}
+call token:caller02 cash.count {"date":"2026-06-22","total":0,"note":"count number 113"}
+call token:caller02 cash.count {"date":"2026-06-23","total":0,"note":"count number 114"}
+call token:caller02 cash.count {"date":"2026-06-24","total":0,"note":"count number 115"}
+call token:caller02 cash.count {"date":"2026-06-25","total":0,"note":"count number 116"}
+call token:caller02 cash.count {"date":"2026-06-26","total":0,"note":"count number 117"}
+call token:caller02 cash.count {"date":"2026-06-27","total":0,"note":"count number 118"}
+call token:caller02 cash.count {"date":"2026-06-28","total":0,"note":"count number 119"}
+call token:caller02 cash.count {"date":"2026-06-29","total":0,"note":"count number 120"}
+call token:caller02 cash.count {"date":"2026-06-30","total":0,"note":"count number 121"}
+call token:caller02 cash.count {"date":"2026-07-01","total":0,"note":"count number 122"}
+call token:caller02 cash.count {"date":"2026-07-02","total":0,"note":"count number 123"}
+call token:caller02 cash.count {"date":"2026-07-03","total":0,"note":"count number 124"}
+call token:caller02 cash.count {"date":"2026-07-04","total":0,"note":"count number 125"}
+call token:caller02 cash.count {"date":"2026-07-05","total":0,"note":"count number 126"}
+call token:caller02 cash.count {"date":"2026-07-06","total":0,"note":"count number 127"}
+call token:caller02 cash.count {"date":"2026-07-07","total":0,"note":"count number 128"}
+call token:caller02 cash.count {"date":"2026-07-08","total":0,"note":"count number 129"}
+call token:caller01 cash.counts {"from_date":"2026-03-01","to_date":"2026-12-31"}
+call token:caller01 cash.counts {"from_date":"2026-03-01","to_date":"2026-12-31","offset":100}
+call token:caller01 cash.counts {"from_date":"2026-03-01","to_date":"2026-12-31","offset":129}
+call token:caller01 cash.counts {"from_date":"2026-03-01","to_date":"2026-12-31","offset":130}
+call token:caller01 cash.counts {"from_date":"2026-03-01","to_date":"2026-12-31","offset":131}
+call token:caller01 cash.list {"from_date":"2026-03-01","to_date":"2026-07-31"}
+call token:caller01 cash.balance {}

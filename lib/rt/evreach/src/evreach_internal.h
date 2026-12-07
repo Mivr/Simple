@@ -17,7 +17,12 @@ typedef struct evreach_row {
 
 typedef struct evreach_walk evreach_walk;
 
+typedef struct evreach_visit {
+    evreach_walk *walk;
+} evreach_visit;
+
 typedef bool (*evreach_rule)(evreach_walk *walk);
+typedef bool (*evreach_visitor)(const evreach_visit *visit);
 typedef bool (*evreach_row_rule)(evreach_walk *walk, const evreach_row *row);
 typedef bool (*evreach_read_rule)(evreach_walk *walk, const ev_read *read, uint16_t index);
 typedef bool (*evreach_ref_rule)(evreach_walk *walk, const ev_kind_ref *ref, uint16_t index);
@@ -49,9 +54,9 @@ bool evreach_fail(evreach_walk *walk, evwire_finding finding, uint16_t kind, uin
 bool evreach_fail_detail(evreach_walk *walk, evwire_finding finding, const evreach_detail *detail);
 bool evreach_route_fail(evreach_walk *walk, uint16_t system, uint16_t kind, uint16_t route);
 
-bool evreach_each_instance(evreach_walk *walk, evreach_rule rule);
-bool evreach_system_instances(evreach_walk *walk, uint16_t system, evreach_rule rule);
-bool evreach_instance_rows(evreach_walk *walk);
+bool evreach_each_instance(evreach_walk *walk, evreach_visitor visitor);
+bool evreach_system_instances(evreach_walk *walk, uint16_t system, evreach_visitor visitor);
+bool evreach_instance_rows(const evreach_visit *visit);
 bool evreach_each_row(evreach_walk *walk, evreach_row_rule rule);
 bool evreach_each_read(evreach_walk *walk, evreach_read_rule rule);
 bool evreach_each_input(evreach_walk *walk, evreach_ref_rule rule);

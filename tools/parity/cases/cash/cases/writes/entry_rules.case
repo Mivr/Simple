@@ -1,0 +1,31 @@
+case entry-rules
+at 1796119200
+call token:caller01 cash.add {"direction":"in","amount":100,"counterparty":"Float","note":"opening float","kind":"opening"}
+call token:caller01 cash.add {"direction":"in","amount":50,"counterparty":"Float","note":"second opening","kind":"opening"}
+call token:caller01 cash.add {"direction":"out","amount":15,"counterparty":"Ice Works","note":"ice"}
+call token:caller02 cash.add {"direction":"in","amount":120.5,"counterparty":"Door till","note":"door cash","till":"door"}
+call token:caller02 add_cash_entry {"direction":"in","amount":80.25,"counterparty":"Bar till","note":"bar cash","till":"bar","date":"2026-11-30"}
+call token:caller01 cash.add {"direction":"out","amount":5,"counterparty":"Customer","note":"refund of a ticket","kind":"refund"}
+call token:caller01 cash.add {"direction":"out","amount":40,"counterparty":"Mila","note":"advance","kind":"transfer","category":"staff_advance"}
+call token:caller01 cash.add {"direction":"in","amount":40,"counterparty":"Owner","note":"back from the owner","kind":"transfer","category":"owner_transfer"}
+call token:caller01 cash.add {"direction":"out","amount":12.34,"counterparty":"Parts Ltd","note":"parts","category":"materials"}
+call token:caller01 cash.add {"direction":"out","amount":2.5,"counterparty":"Courier","note":"delivery","category":"delivery_handling"}
+call token:caller01 cash.add {"direction":"out","amount":0.01,"counterparty":"Bank","note":"the smallest amount","category":"supplier_delivery"}
+call token:caller01 cash.add {"direction":"out","amount":20000,"counterparty":"Big","note":"the largest amount","category":"transport_waste"}
+call token:caller01 cash.add {"direction":"in","amount":20000.01,"counterparty":"Big","note":"one cent too much"}
+call token:caller01 cash.add {"direction":"in","amount":10,"counterparty":"Door till","note":"a till on an expense","kind":"expense","till":"door"}
+call token:caller01 cash.add {"direction":"out","amount":10,"counterparty":"Door till","note":"a till on an out entry","till":"bar"}
+call token:caller01 cash.add {"direction":"in","amount":10,"counterparty":"X","note":"income as expense","kind":"expense"}
+call token:caller01 cash.add {"direction":"out","amount":10,"counterparty":"X","note":"expense as income","kind":"income"}
+call token:caller01 cash.add {"direction":"out","amount":10,"counterparty":"X","note":"correction by hand","kind":"correction"}
+call token:caller01 cash.add {"direction":"in","amount":10,"counterparty":"X","note":"in category of an out kind","category":"supplies"}
+call token:caller01 cash.add {"direction":"in","amount":10,"counterparty":"X","note":"a future night","date":"2026-12-05"}
+call token:caller01 cash.add {"direction":"in","amount":10,"counterparty":"X","note":"a night this century","date":"2000-01-01"}
+call token:caller01 cash.add {"direction":"in","amount":10,"counterparty":"X","note":"a night before the century","date":"1999-12-31"}
+call token:caller01 cash.add {"direction":"in","amount":10,"counterparty":"abcdefghijklmnopqrstuvwxyz012345","note":"a counterparty of 32 bytes"}
+call token:caller01 cash.add {"direction":"in","amount":10,"counterparty":"abcdefghijklmnopqrstuvwxyz0123456","note":"a counterparty of 33 bytes"}
+call token:caller03 cash.add {"direction":"in","amount":10,"counterparty":"Кирил Петров","note":"бележка на български"}
+call token:caller01 cash.list {"from_date":"2026-11-25","to_date":"2026-12-01"}
+call token:caller01 cash.balance {}
+call token:caller01 cash.balance {"date":"2026-11-30"}
+call token:caller01 cash.balance {"date":"2026-11-01"}

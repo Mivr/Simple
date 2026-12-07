@@ -17,7 +17,7 @@ enum {
     EV_BLOB_HASH_BYTES = 32
 };
 
-typedef struct {
+typedef struct ev_head {
     uint32_t len;
     uint16_t kind;
     uint16_t reserved;
@@ -26,13 +26,13 @@ typedef struct {
     int64_t time_us;
 } ev_head;
 
-typedef struct {
+typedef struct ev_bytes {
     const unsigned char *bytes;
     uint32_t len;
     uint32_t reserved;
 } ev_bytes;
 
-typedef struct {
+typedef struct ev_view_read {
     const void *state;
     uint32_t bytes;
     uint32_t reserved;

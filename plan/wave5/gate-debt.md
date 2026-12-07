@@ -172,3 +172,37 @@ every mode outside `systems/club`. All fixed, with every merged test expectation
   hidden debt, since the full run measures only one of the two `fx_save` functions; it is split under the limits (ruling 3).
   The mbedTLS config header line is credited by T702b. The duplicate-definition pairs that differ from the baseline's are a
   ratchet artifact, fixed in tools by T702c (ruling 2); nothing is renamed for them.
+
+## Notes from T704b (2026-12-07)
+
+Ruling CB2: the cycles T704a left outside `systems/club`, and `tagtypedefs --check` as the merge check's seventh check.
+
+- **Measured** (debt.sh on `lib apps systems`, exactly as T704a, at 5947d6fa and at task/T704b): `indirect-cycle-possible`
+  92 → 38, outside club 68 → 14 (club 24 → 24); `indirect-untyped-fallback` 43 → 43, all in club. By cause, outside club:
+  walker visitors 32 → 0 (evwire 25, evreach 5, view_report 1, viva_parse 1); wrappers of a port 32 → 10 (rawfile 8,
+  httpsx 9, blobs 4, evhost 3, root 1, demo exit 2, demo root 1, socket 1, osal 1, posix_rand 2; root's `counted`,
+  `hold_held` and `https_say` had already gone with P723's split, so 32 at the base, not 35); callbacks handed to libc
+  2 → 2; calls out of the graded target (d1) 2 → 2. Every other rule is unchanged but `parameter-count` 741 → 738 (the
+  rawfile fixture's three pure forwards are gone) and `pointer-cast` 161 → 159 (their `tear_state` casts).
+- **Walkers.** The visitor of each walker takes a tagged context (`const evwire_visit *`, `const evreach_visit *`), so
+  it no longer has the rule table's type `evwire_finding (evwire_walk *)`. view_report's one nested walk (the person
+  page's shifts, whose visitor sums each week through a second walk) loops in place over `view_report_shift_load` and
+  `view_report_shift_take` and calls `take_shift` directly; viva_parse reads the nested `TransactionType` object with
+  `viva_parse_member_next` and calls `type_field` directly instead of through the row table.
+- **Wrappers.** Where the wrapped port is fixed, the wrapper calls it by name: simfs offers its table calls by name
+  (`simfs_read_all` with a `simfs_read`, `simfs_append_sync`, `simfs_truncate`, `simfs_remove`, `simfs_free_bytes`),
+  simclock `simclock_wall_now`, posix_fs `posix_fs_libc_fsync`; the rawfile, evhost, blobs and exit kits, the socket kit
+  and the exit bench use them; the blobs kit calls `blobs_take`, the demo variant `counts_ask_on_call_asked`. The rawfile
+  tear port now overrides only `read_all` and `append_sync` of simfs's table, like the evhost kit (its three other allow
+  entries in `tools/evscopes.toml` were stale and are removed). root no longer wraps the net's `connect` to learn whether
+  an exchange connected: `httpsx_connect_began` reports it. A seam whose type matched the port op that calls it gets a
+  type of its own: posix_rand's `get` takes `uint8_t *`, osal's `nice_get` an `osal_nice`.
+- **Left, with the reason.** httpsx `memo_*` 9: the memo wraps the configured `pnet_sys_t` and must be a `pnet_sys_t`
+  itself (`pnet_init`); the configured net could take a type of its own only through `httpsx_config_t.net`, which
+  `systems/club/root/clubd` fills with `&pnet_sys_libc` and which this task may not edit (an internal relay table of
+  another type would only hide the cycle). The evhost kit's `kit_deliver` 1: the kit runs `evhost_run` from inside a
+  delivery on purpose (the re-entry is what its tests check), so the cycle is real and evhost's guard is what stops it.
+  `signal`, `pthread_create` and d1's `outside_venue_record_ids` need nothing (CB2).
+- **Seventh check.** `tools/wave5-check.sh` runs `tools/tagtypedefs.py --check lib apps systems tools` last and ends with
+  `wave5-check: 7 of 7 checks passed against <base>`; the sample tree under `tools/tests/fixtures/demo` is tagged so it
+  passes, and an untagged struct or union fails only the seventh check.

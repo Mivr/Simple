@@ -162,6 +162,8 @@ const staff_contract *view_report_contract_in(const view_report_subject *subject
                                               const view_report_range *range);
 int64_t view_report_night_start(int32_t night);
 void view_report_each_shift(const view_report_scan *scan);
+size_t view_report_shift_load(const view_report_scan *scan);
+bool view_report_shift_take(const view_report_scan *scan, size_t index, view_report_item *item);
 bool view_report_shift_minutes(const view_report_subject *subject, const view_report_item *item,
                                contracts_minutes *minutes);
 

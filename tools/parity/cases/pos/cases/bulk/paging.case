@@ -1,0 +1,30 @@
+case paging
+at 1796119200
+call token:caller01 pos.list_products {}
+capture NEXT "offset " " shows"
+call token:caller01 pos.list_products {"offset":$NEXT}
+call token:caller01 pos.list_products {"offset":299}
+call token:caller01 pos.list_products {"offset":300}
+call token:caller01 pos.list_products {"offset":512}
+call token:caller02 pos.list_products {"category":"Category 005 of the bulk menu"}
+call token:caller02 pos.list_products {"search":"product 29"}
+call token:caller02 pos.list_products {"search":"product 2","offset":50}
+call token:caller03 pos.list_categories {}
+call token:caller03 pos.check_changes {}
+call token:caller03 pos.check_changes {"offset":100}
+call token:caller03 pos.check_changes {"offset":129}
+call token:caller03 pos.check_changes {"offset":130}
+call token:caller03 pos.check_changes {"product_id":"5001"}
+call token:caller03 pos.check_changes {"product_id":"5200"}
+# postool_category_refusal/a_full_catalog_refuses_the_sixty_fifth_category
+call token:caller04 pos.add_category {"name":"One too many"}
+# expect Refused: the catalog holds 64 categories, the most it can.
+call token:caller04 pos.list_categories {}
+# expect 64 categories.\n
+call token:caller04 pos.add_product {"name":"Fresh product","category":"Category 064 of the bulk menu","price_cents":100}
+call token:caller04 pos.update_product {"product_id":"5005","price_cents":999,"name":"Product 005 renamed"}
+call token:caller04 pos.remove_product {"product_id":"5006"}
+call token:caller04 pos.list_products {"offset":0,"include_retired":true}
+crash
+call token:caller04 pos.check_changes {"product_id":"5006"}
+call token:caller04 pos.list_products {"search":"fresh"}

@@ -91,7 +91,7 @@ static bool lookup(const cred_index *table, const cred_window *window, uint64_t 
         high = table->digits;
     }
     while (low < high) {
-        uint64_t middle = low + (high - low) / 2;
+        uint64_t middle = low + ((high - low) >> 1);
         *compared += 1;
         if (keys[middle] == window->key) {
             return true;

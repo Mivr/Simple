@@ -57,6 +57,7 @@ c_library(
         "//lib/mod/declare:declare",
         "//lib/mod/http:http",
         "//lib/mod/io/catalog:catalog",
+        "//lib/view/args:args",
         "//systems/demo_front/mcp/catalog:catalog",
         "//systems/demo_front/system:system",
         "//systems/demo_kiosk/system:system",

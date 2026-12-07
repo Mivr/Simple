@@ -1,0 +1,40 @@
+case change-products
+at 1796119200
+call token:caller01 pos.update_product {"product_id":"101","name":"Lager 0.5 l"}
+call token:caller01 pos.update_product {"product_id":"101","price_eur":"4.60"}
+call token:caller01 pos.update_product {"product_id":101,"category":"Cocktails"}
+call token:caller01 pos.update_product {"product_id":"101","name":"Lager 0.5 l","price_cents":460,"category":"Long drinks"}
+call token:caller02 update_product {"product_id":"102","price_cents":560}
+call token:caller02 update_product {"product_id":"102","name":"Dark lager 0.5 l","price_cents":560}
+call token:caller02 update_product {"product_id":"new-20","price_eur":"3.90"}
+call token:caller02 update_product {"product_id":"new-20","category":"new-1"}
+call token:caller03 pos.update_product {"product_id":"107","price_cents":500}
+call token:caller03 pos.update_product {"product_id":"108","price_cents":500}
+call token:caller03 pos.update_product {"product_id":"110","price_cents":650}
+call token:caller03 pos.update_product {"product_id":"110","name":"Imperial stout"}
+call token:caller03 pos.update_product {"product_id":"999","price_cents":1}
+call token:caller03 pos.update_product {"product_id":"104","price_cents":320}
+call token:caller04 pos.update_product {"product_id":"113","name":"БИРА светла"}
+call token:caller04 pos.update_product {"product_id":"101","name":"Dark lager 0.5 l","category":"Beer"}
+call token:caller04 pos.update_product {"product_id":"101","name":"dark LAGER 0.5 L"}
+call token:caller05 pos.remove_product {"product_id":"105"}
+call token:caller05 pos.remove_product {"product_id":"105"}
+call token:caller05 pos.restore_product {"product_id":"105"}
+call token:caller05 pos.restore_product {"product_id":"105"}
+call token:caller05 pos.restore_product {"product_id":"101"}
+call token:caller05 pos.restore_product {"product_id":"117"}
+call token:caller05 pos.restore_product {"product_id":"117"}
+call token:caller05 pos.remove_product {"product_id":"new-20"}
+call token:caller05 pos.remove_product {"product_id":"new-21"}
+call token:caller05 pos.remove_product {"product_id":"106"}
+call token:caller05 pos.remove_product {"product_id":"107"}
+call token:caller05 restore_product {"product_id":"107"}
+call token:caller05 remove_product {"product_id":"108"}
+call token:caller05 pos.remove_product {"product_id":"4294967295"}
+call token:caller06 pos.check_changes {}
+call token:caller06 pos.check_changes {"product_id":"105"}
+call token:caller06 pos.list_products {"include_retired":true}
+call token:caller06 pos.list_categories {}
+crash
+call token:caller06 pos.check_changes {"offset":4}
+call token:caller06 pos.list_products {"category":"Cocktails"}
