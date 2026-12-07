@@ -54,26 +54,30 @@ static bool append_group(appender *target, const pscase_group_row *row) {
     return appended;
 }
 
+static void fill_item(pos_item_set_t *set, pos_item_named_t *named, const pscase_item_row *row) {
+    memset(set, 0, sizeof *set);
+    memset(named, 0, sizeof *named);
+    set->key = row->key;
+    set->pos_id = row->pos_id;
+    set->price_cents = row->price_cents;
+    set->tax_group = row->tax_group;
+    set->unit = row->unit;
+    memcpy(set->groups, row->groups, sizeof set->groups);
+    set->n_groups = row->group_count;
+    set->status = row->status;
+    set->forbid = row->forbid;
+    set->flags = row->flags;
+    put_text(set->inv, sizeof set->inv, row->inventory);
+    named->key = row->key;
+    named->flags = row->name_flags;
+    put_text(named->name, sizeof named->name, row->name);
+}
+
 static bool append_item(appender *target, const pscase_item_row *row) {
     pos_item_set_t set;
     pos_item_named_t named;
     bool appended;
-    memset(&set, 0, sizeof set);
-    memset(&named, 0, sizeof named);
-    set.key = row->key;
-    set.pos_id = row->pos_id;
-    set.price_cents = row->price_cents;
-    set.tax_group = row->tax_group;
-    set.unit = row->unit;
-    memcpy(set.groups, row->groups, sizeof set.groups);
-    set.n_groups = row->group_count;
-    set.status = row->status;
-    set.forbid = row->forbid;
-    set.flags = row->flags;
-    put_text(set.inv, sizeof set.inv, row->inventory);
-    named.key = row->key;
-    named.flags = row->name_flags;
-    put_text(named.name, sizeof named.name, row->name);
+    fill_item(&set, &named, row);
     appended = append_event(target, POS_ITEM_SET, &set, sizeof set) && append_event(target, POS_ITEM_NAMED, &named, sizeof named);
     target->next_corr++;
     return appended;
@@ -108,24 +112,28 @@ static bool append_failure(appender *target, uint16_t type, uint32_t change, con
     return append_event(target, type, &failure, sizeof failure);
 }
 
+static void fill_change(pos_change_set_t *set, pos_change_named_t *named, const pscase_change_row *row) {
+    memset(set, 0, sizeof *set);
+    memset(named, 0, sizeof *named);
+    set->change = row->change;
+    set->rev = 1;
+    set->key = row->key;
+    set->price_cents = row->price_cents;
+    set->group = row->group;
+    set->tax_group = row->tax_group;
+    set->unit = row->unit;
+    set->kind = row->kind;
+    set->mask = row->mask;
+    set->forbid = row->forbid;
+    named->change = row->change;
+    put_text(named->name, sizeof named->name, row->name);
+}
+
 static bool append_change(appender *target, const pscase_change_row *row) {
     pos_change_set_t set;
     pos_change_named_t named;
     bool appended;
-    memset(&set, 0, sizeof set);
-    memset(&named, 0, sizeof named);
-    set.change = row->change;
-    set.rev = 1;
-    set.key = row->key;
-    set.price_cents = row->price_cents;
-    set.group = row->group;
-    set.tax_group = row->tax_group;
-    set.unit = row->unit;
-    set.kind = row->kind;
-    set.mask = row->mask;
-    set.forbid = row->forbid;
-    named.change = row->change;
-    put_text(named.name, sizeof named.name, row->name);
+    fill_change(&set, &named, row);
     appended = append_event(target, POS_CHANGE_SET, &set, sizeof set) && append_event(target, POS_CHANGE_NAMED, &named, sizeof named) &&
                (row->failure == NULL || append_failure(target, POS_CHANGE_FAILED, row->change, row->failure));
     target->next_corr++;
