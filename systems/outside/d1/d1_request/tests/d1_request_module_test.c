@@ -38,8 +38,8 @@ static void t_constants_are_the_contract_values(ctest_t *test) {
 
 static void t_the_module_opens_in_the_bench_beside_outside_venue(ctest_t *test) {
     uint32_t bytes = 0;
-    CHECK(test, bench_open());
-    CHECK(test, evtest_state(&bench_kit()->bench, "outside.venue", &bytes) == bench_venue());
+    CHECK(test, d1_request_bench_open());
+    CHECK(test, evtest_state(&d1_request_bench_kit()->bench, "outside.venue", &bytes) == d1_request_bench_venue());
     CHECK_EQ_U64(test, bytes, sizeof(outside_venue_venue));
 }
 
@@ -47,13 +47,13 @@ static void t_a_go_gives_exactly_one_output_and_folds_nothing(ctest_t *test) {
     d1_arg_page page;
     static outside_venue_venue before;
     memset(&page, 0, sizeof page);
-    CHECK(test, bench_open() && fx_mirror(fx_resv_a, fx_event_a, RESERVATIONS_STATUS_ACTIVE));
-    memcpy(&before, bench_venue(), sizeof before);
-    CHECK(test, bench_go(D1_OP_EVENTS, &page) == EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
-    CHECK(test, bench_go(0, &page) == EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
-    CHECK(test, memcmp(&before, bench_venue(), sizeof before) == 0);
+    CHECK(test, d1_request_bench_open() && fx_mirror(fx_resv_a, fx_event_a, RESERVATIONS_STATUS_ACTIVE));
+    memcpy(&before, d1_request_bench_venue(), sizeof before);
+    CHECK(test, d1_request_bench_go(D1_OP_EVENTS, &page) == EVTEST_OK);
+    CHECK_EQ_U64(test, d1_request_bench_outputs(), 1);
+    CHECK(test, d1_request_bench_go(0, &page) == EVTEST_OK);
+    CHECK_EQ_U64(test, d1_request_bench_outputs(), 1);
+    CHECK(test, memcmp(&before, d1_request_bench_venue(), sizeof before) == 0);
 }
 
 CTEST_SUITE("d1_request_module",

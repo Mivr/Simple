@@ -286,8 +286,8 @@ static void run_structured(const uint8_t *data) {
     cash_bench_scene scene = {.tail = (const unsigned char *)json, .scratch_bytes = sizeof(ask_cash_scratch),
                               .reads = CASH_BENCH_READS, .time_us = time_of(data)};
     model_world world = {.ledger = cash_bench_ledger(), .sales = cash_bench_sales(), .time_us = scene.time_us};
-    model_choose(&call, data[1], data + 8);
-    scene.tail_bytes = model_json(&call, json, sizeof json);
+    ask_cash_model_choose(&call, data[1], data + 8);
+    scene.tail_bytes = ask_cash_model_json(&call, json, sizeof json);
     if ((data[6] & 0xC0u) == 0xC0u) {
         run_longer(data, &call, &scene);
         return;
@@ -295,7 +295,7 @@ static void run_structured(const uint8_t *data) {
     prefix = cash_bench_call(call.tool, scene.tail_bytes);
     require(deliver(&prefix, &scene, (data[0] & 0x70u) == 0u, &seen));
     check_output(&prefix, &seen);
-    model_expect_of(&call, &prefix, &world, &want);
+    ask_cash_model_expect_of(&call, &prefix, &world, &want);
     require(seen.kind == want.kind && seen.bytes == want.bytes && memcmp(seen.payload, want.payload, want.bytes) == 0);
 }
 

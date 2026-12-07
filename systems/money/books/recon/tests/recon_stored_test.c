@@ -14,7 +14,7 @@ static uint8_t add(uint32_t match, uint8_t kind, uint32_t ref, int64_t amount) {
 
 static books_recon_member_added stored_member(uint32_t match, uint8_t kind, uint32_t ref, int64_t amount) {
     books_recon_member_added member = world_member(match, kind, ref, amount);
-    member.night = world_day("2026-10-05");
+    member.night = recon_world_day("2026-10-05");
     return member;
 }
 
@@ -158,10 +158,10 @@ static void t_stored_counts_past_the_arrays_are_read_as_the_arrays(ctest_t *test
     CHECK(test, recon_match_of(world_book(), RECON_MATCHES_CAP) != NULL);
     CHECK(test, recon_match_of(world_book(), RECON_MATCHES_CAP + 1u) == NULL);
     CHECK_EQ_U64(test, recon_matches_of(world_book(), (recon_ref){.ref = 1, .kind = BOOKS_MEMBER_LINE}, ids, 2), 1);
-    CHECK(test, recon_transit(world_book(), world_day("2026-10-01"), &transit));
-    CHECK(test, recon_reason_sum(world_book(), world_day("2026-10-01"), filter, &sum));
-    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), world_day("2026-10-01")), 1);
-    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), world_day("2026-11-01")), 0);
+    CHECK(test, recon_transit(world_book(), recon_world_day("2026-10-01"), &transit));
+    CHECK(test, recon_reason_sum(world_book(), recon_world_day("2026-10-01"), filter, &sum));
+    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), recon_world_day("2026-10-01")), 1);
+    CHECK_EQ_U64(test, recon_month_unbalanced(world_book(), recon_world_day("2026-11-01")), 0);
 }
 
 static void t_a_stored_text_past_the_pool_reads_as_empty(ctest_t *test) {
@@ -183,7 +183,7 @@ static void stored_row(uint32_t index, uint32_t match, uint8_t kind, int64_t amo
 }
 
 static void stored_match(uint32_t match, uint32_t first, uint32_t last) {
-    world_book()->matches[match - 1u] = (recon_match){.month_day = world_day("2026-10-01"),
+    world_book()->matches[match - 1u] = (recon_match){.month_day = recon_world_day("2026-10-01"),
                                                       .n_members = (uint16_t)(last - first + 1u),
                                                       .flags = RECON_MATCH_BALANCED, .first = first, .last = last};
     for (uint32_t index = first; index < last; index++) world_book()->members[index - 1u].next = index + 1u;
@@ -199,9 +199,9 @@ static void t_reason_sum_on_stored_amounts_past_the_limit_is_refused(ctest_t *te
     stored_match(2, 2, 2);
     world_book()->n_matches = 2;
     world_book()->n_members = 2;
-    CHECK(test, !recon_reason_sum(world_book(), world_day("2026-10-01"), filter, &sum));
+    CHECK(test, !recon_reason_sum(world_book(), recon_world_day("2026-10-01"), filter, &sum));
     world_book()->members[1].amount_cents = INT64_MIN;
-    CHECK(test, recon_reason_sum(world_book(), world_day("2026-10-01"), filter, &sum));
+    CHECK(test, recon_reason_sum(world_book(), recon_world_day("2026-10-01"), filter, &sum));
     CHECK_EQ_I64(test, sum, -1);
 }
 
@@ -226,12 +226,12 @@ static void t_transit_on_stored_amounts_past_the_limit_is_refused(ctest_t *test)
     stored_match(4, 9, 10);
     world_book()->n_matches = 4;
     world_book()->n_members = 12;
-    CHECK(test, recon_transit(world_book(), world_day("2026-10-01"), &transit));
+    CHECK(test, recon_transit(world_book(), recon_world_day("2026-10-01"), &transit));
     CHECK_EQ_U64(test, transit.count, 1);
     CHECK_EQ_I64(test, transit.euro_cents, INT64_MAX);
     stored_match(5, 11, 12);
     world_book()->n_matches = 5;
-    CHECK(test, !recon_transit(world_book(), world_day("2026-10-01"), &transit));
+    CHECK(test, !recon_transit(world_book(), recon_world_day("2026-10-01"), &transit));
 }
 
 CTEST_SUITE("recon_stored",

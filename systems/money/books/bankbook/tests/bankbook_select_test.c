@@ -4,7 +4,7 @@
 #include "systems/money/books/bankbook/tests/bankbook_bench.h"
 
 static bool october(void) {
-    return bench_open() && bench_october();
+    return bankbook_bench_open() && bench_october();
 }
 
 static bool leva_lines(void) {
@@ -35,7 +35,7 @@ static void t_accounts_are_found_by_id_and_by_label(ctest_t *test) {
 }
 
 static void t_an_account_is_active_on_some_day_of_a_range(ctest_t *test) {
-    books_set_account closing = bench_change(1, BOOKS_ACCOUNT_GIVEN_CLOSED);
+    books_set_account closing = bankbook_bench_change(1, BOOKS_ACCOUNT_GIVEN_CLOSED);
     CHECK(test, october());
     closing.closed_day = bench_day("2026-11-15");
     CHECK_EQ_U64(test, bench_put_account(&closing), BENCH_ACCEPTED);

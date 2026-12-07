@@ -15,20 +15,20 @@ static void start(void) {
     memset(&menu, 0, sizeof menu);
     bench_copy(group.name, sizeof group.name, "Hot drinks");
     bench_copy(set.inv, sizeof set.inv, "BAR-17");
-    direct_fold(&menu, POS_GROUP_SET, &group, sizeof group);
-    direct_fold(&menu, POS_ITEM_SET, &set, sizeof set);
+    items_direct_fold(&menu, POS_GROUP_SET, &group, sizeof group);
+    items_direct_fold(&menu, POS_ITEM_SET, &set, sizeof set);
 }
 
 static void run(uint16_t kind, const void *payload, uint32_t bytes, const items_menu *view) {
     direct_call call = {.kind = kind, .payload = payload, .payload_bytes = bytes, .menu = view};
-    direct_run(&call, &sink);
+    items_direct_run(&call, &sink);
 }
 
 static void check_refused(ctest_t *test, uint16_t command, uint32_t other) {
     CHECK_EQ_U64(test, sink.commits, 1);
-    CHECK_EQ_U64(test, direct_rejected(&sink, 0).reason, POS_REJECT_BAD_COMMAND);
-    CHECK_EQ_U64(test, direct_rejected(&sink, 0).command, command);
-    CHECK_EQ_U64(test, direct_rejected(&sink, 0).other, other);
+    CHECK_EQ_U64(test, items_direct_rejected(&sink, 0).reason, POS_REJECT_BAD_COMMAND);
+    CHECK_EQ_U64(test, items_direct_rejected(&sink, 0).command, command);
+    CHECK_EQ_U64(test, items_direct_rejected(&sink, 0).other, other);
 }
 
 static void t_a_put_item_with_a_reserved_word_set_is_bad_command(ctest_t *test) {
@@ -39,8 +39,8 @@ static void t_a_put_item_with_a_reserved_word_set_is_bad_command(ctest_t *test) 
     put.reserved = 1;
     run(POS_PUT_ITEM, &put, sizeof put, &menu);
     check_refused(test, POS_COMMAND_PUT_ITEM, 0);
-    CHECK_EQ_U64(test, direct_rejected(&sink, 0).key, 1);
-    CHECK_EQ_U64(test, direct_rejected(&sink, 0).pos_id, BENCH_GIN);
+    CHECK_EQ_U64(test, items_direct_rejected(&sink, 0).key, 1);
+    CHECK_EQ_U64(test, items_direct_rejected(&sink, 0).pos_id, BENCH_GIN);
 }
 
 static void t_a_put_name_with_a_reserved_byte_set_is_bad_command(ctest_t *test) {
@@ -53,7 +53,7 @@ static void t_a_put_name_with_a_reserved_byte_set_is_bad_command(ctest_t *test) 
     put.reserved[1] = 1;
     run(POS_PUT_ITEM_NAME, &put, sizeof put, &menu);
     check_refused(test, POS_COMMAND_PUT_ITEM_NAME, 0);
-    CHECK_EQ_U64(test, direct_rejected(&sink, 0).pos_id, BENCH_GIN);
+    CHECK_EQ_U64(test, items_direct_rejected(&sink, 0).pos_id, BENCH_GIN);
 }
 
 static void t_a_put_group_with_a_reserved_byte_set_is_bad_command(ctest_t *test) {
@@ -70,10 +70,10 @@ static void t_a_put_group_with_a_reserved_byte_set_is_bad_command(ctest_t *test)
 
 static bool short_put_is_refused(const pos_put_item *put) {
     evtest_event event = {.kind = POS_PUT_ITEM, .len = sizeof *put - 4u, .payload = put};
-    if (!bench_open_menu()) return false;
-    memcpy(&before, bench_menu(), sizeof before);
-    bool refused = evtest_kit_step(bench_kit(), &event) != EVTEST_OK;
-    return refused && memcmp(&before, bench_menu(), sizeof before) == 0;
+    if (!items_bench_open_menu()) return false;
+    memcpy(&before, items_bench_menu(), sizeof before);
+    bool refused = evtest_kit_step(items_bench_kit(), &event) != EVTEST_OK;
+    return refused && memcmp(&before, items_bench_menu(), sizeof before) == 0;
 }
 
 static void t_null_arguments_facts_and_wrong_versions_yield_nothing(ctest_t *test) {
@@ -88,8 +88,8 @@ static void t_null_arguments_facts_and_wrong_versions_yield_nothing(ctest_t *tes
     run(POS_ITEM_GONE, &gone, sizeof gone, &menu);
     CHECK_EQ_U64(test, sink.reserves + sink.commits, 0);
     memcpy(&before, &menu, sizeof before);
-    direct_fold(&menu, POS_PUT_ITEM, &put, sizeof put);
-    direct_fold(&menu, POS_PULL_COMPLETE, &done, sizeof done);
+    items_direct_fold(&menu, POS_PUT_ITEM, &put, sizeof put);
+    items_direct_fold(&menu, POS_PULL_COMPLETE, &done, sizeof done);
     CHECK_EQ_MEM(test, &menu, sizeof menu, &before, sizeof before);
     run(POS_PULL_COMPLETE, &done, sizeof done, &menu);
     CHECK_EQ_U64(test, sink.commits, 1);

@@ -54,7 +54,7 @@ static void t_the_texts_live_in_a_pool_smaller_than_the_old_one(ctest_t *test) {
 }
 
 static void t_the_bench_plans_it_as_a_system_scope_instance(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK(test, bench_slice() != NULL);
 }
 

@@ -44,7 +44,7 @@ static const kit_table checked_table = {argcode_iban_checked, &checked_field, ch
                                         sizeof checked_rows / sizeof checked_rows[0]};
 
 static void t_iban_checked_takes_a_valid_iban_without_spaces_and_upper_cased(ctest_t *test) {
-    CHECK_EQ_STR(test, kit_rows(&checked_table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&checked_table), "");
 }
 
 static void t_iban_valid_agrees_with_iban_checked_on_every_row(ctest_t *test) {
@@ -71,7 +71,7 @@ static void t_iban_shape_takes_any_check_digits(ctest_t *test) {
         {"{}", ARGS_ABSENT, "", NULL},
     };
     static const kit_table table = {argcode_iban_shape, &reading_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 static void t_iban_shape_with_low_0_takes_an_empty_code_as_a_clear(ctest_t *test) {
@@ -83,7 +83,7 @@ static void t_iban_shape_with_low_0_takes_an_empty_code_as_a_clear(ctest_t *test
         {"{\"iban\":null}", ARGS_FAILED, bank_text, NULL},
     };
     static const kit_table table = {argcode_iban_shape, &correction_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 static void t_compact_account_takes_15_to_34_letters_and_digits_for_an_iban(ctest_t *test) {
@@ -104,7 +104,7 @@ static void t_compact_account_takes_15_to_34_letters_and_digits_for_an_iban(ctes
         {"{}", ARGS_ABSENT, "", NULL},
     };
     static const kit_table table = {argcode_compact_account, &books_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 static void t_compact_account_takes_1_to_34_for_a_party_account(ctest_t *test) {
@@ -118,7 +118,7 @@ static void t_compact_account_takes_1_to_34_for_a_party_account(ctest_t *test) {
         {"{\"party_account\":7}", ARGS_FAILED, party_text, NULL},
     };
     static const kit_table table = {argcode_compact_account, &party_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argcode_kit_rows(&table), "");
 }
 
 static void t_the_three_iban_readers_differ_where_todays_copies_differ(ctest_t *test) {
@@ -126,16 +126,16 @@ static void t_the_three_iban_readers_differ_where_todays_copies_differ(ctest_t *
     static const char no_country[] = "{\"iban\":\"12345678901234567\"}";
     static const char long_raw[] = "{\"iban\":\"DE89 3704 0044 0532 0130 00                     \"}";
     core_str_t value = {NULL, 0};
-    CHECK_EQ_U64(test, argcode_iban_checked(kit_open(bad_check), &checked_field, &value), ARGS_FAILED);
-    CHECK_EQ_U64(test, argcode_iban_shape(kit_open(bad_check), &reading_field, &value), ARGS_GIVEN);
-    CHECK_EQ_U64(test, argcode_compact_account(kit_open(bad_check), &books_field, &value), ARGS_GIVEN);
-    CHECK_EQ_U64(test, argcode_iban_checked(kit_open(no_country), &checked_field, &value), ARGS_FAILED);
-    CHECK_EQ_U64(test, argcode_iban_shape(kit_open(no_country), &reading_field, &value), ARGS_FAILED);
-    CHECK_EQ_U64(test, argcode_compact_account(kit_open(no_country), &books_field, &value), ARGS_GIVEN);
-    CHECK_EQ_U64(test, argcode_iban_checked(kit_open(long_raw), &checked_field, &value), ARGS_GIVEN);
-    CHECK_EQ_U64(test, argcode_iban_shape(kit_open(long_raw), &reading_field, &value), ARGS_GIVEN);
-    CHECK_EQ_U64(test, argcode_compact_account(kit_open(long_raw), &books_field, &value), ARGS_FAILED);
-    CHECK_EQ_STR(test, kit_text(), books_text);
+    CHECK_EQ_U64(test, argcode_iban_checked(argcode_kit_open(bad_check), &checked_field, &value), ARGS_FAILED);
+    CHECK_EQ_U64(test, argcode_iban_shape(argcode_kit_open(bad_check), &reading_field, &value), ARGS_GIVEN);
+    CHECK_EQ_U64(test, argcode_compact_account(argcode_kit_open(bad_check), &books_field, &value), ARGS_GIVEN);
+    CHECK_EQ_U64(test, argcode_iban_checked(argcode_kit_open(no_country), &checked_field, &value), ARGS_FAILED);
+    CHECK_EQ_U64(test, argcode_iban_shape(argcode_kit_open(no_country), &reading_field, &value), ARGS_FAILED);
+    CHECK_EQ_U64(test, argcode_compact_account(argcode_kit_open(no_country), &books_field, &value), ARGS_GIVEN);
+    CHECK_EQ_U64(test, argcode_iban_checked(argcode_kit_open(long_raw), &checked_field, &value), ARGS_GIVEN);
+    CHECK_EQ_U64(test, argcode_iban_shape(argcode_kit_open(long_raw), &reading_field, &value), ARGS_GIVEN);
+    CHECK_EQ_U64(test, argcode_compact_account(argcode_kit_open(long_raw), &books_field, &value), ARGS_FAILED);
+    CHECK_EQ_STR(test, argcode_kit_text(), books_text);
 }
 
 CTEST_SUITE("argcode_iban",

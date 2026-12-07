@@ -34,7 +34,7 @@ static money_sales_receipt door_sale_at(uint32_t receipt, int32_t hour) {
 static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctest_t *test) {
     money_sales_receipt outside = bench_sale(77, INT32_MAX);
     money_sales_receipt held = bench_sale(78, BENCH_NIGHT);
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     CHECK(test, bench_fill_nights(BENCH_NIGHT, MONEY_SALES_SHARED_NIGHTS_CAP));
     CHECK_EQ_I64(test, bench_store_receipt(&outside), EVTEST_OK);
     CHECK_EQ_I64(test, bench_store_totals(INT32_MIN, 1, 1), EVTEST_OK);
@@ -42,10 +42,10 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     CHECK_EQ_U64(test, bench_part()->n_nights, MONEY_SALES_SHARED_NIGHTS_CAP);
     outside.night = BENCH_NIGHT - 1;
     outside.complete_utc = bench_start(BENCH_NIGHT - 1) + 60;
-    CHECK_EQ_I64(test, bench_put(&outside), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_bench_put(&outside), EVTEST_OK);
     CHECK(test, bench_refused_with(MONEY_SALES_REJECT_FULL));
-    CHECK_EQ_I64(test, bench_put(&held), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(), 3);
+    CHECK_EQ_I64(test, sales_bench_put(&held), EVTEST_OK);
+    CHECK_EQ_U64(test, sales_bench_count(), 3);
     CHECK(test, bench_figures_follow(2, BENCH_NIGHT));
 }
 
@@ -55,11 +55,11 @@ static void t_a_put_on_a_stored_count_past_the_array_is_refused_full(ctest_t *te
     start_image();
     for (int32_t index = 0; index < MONEY_SALES_SHARED_NIGHTS_CAP; index++) (void)add_night(BENCH_NIGHT - 500 + index, 1);
     image.n_nights = UINT32_MAX;
-    CHECK(test, bench_open() && bench_preset(&image));
-    CHECK_EQ_I64(test, bench_put(&fresh), EVTEST_OK);
+    CHECK(test, sales_bench_open() && sales_bench_preset(&image));
+    CHECK_EQ_I64(test, sales_bench_put(&fresh), EVTEST_OK);
     CHECK(test, bench_refused_with(MONEY_SALES_REJECT_FULL));
-    CHECK_EQ_I64(test, bench_put(&held), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_kind(0), MONEY_SALES_RECEIPT_SET);
+    CHECK_EQ_I64(test, sales_bench_put(&held), EVTEST_OK);
+    CHECK_EQ_U64(test, sales_bench_kind(0), MONEY_SALES_RECEIPT_SET);
     direct_mark(bench_part(), bench_start(MONEY_NIGHT_MAX), &sink);
     CHECK(test, direct_outputs_valid(&sink));
     CHECK_EQ_U64(test, direct_count_of(&sink, MONEY_SALES_NIGHT_FIGURES), SALES_FIGURES_PER_MARK);
@@ -93,8 +93,8 @@ static void t_a_sale_on_a_stored_hour_past_the_limit_wraps_as_the_fold(ctest_t *
     night = add_night(BENCH_NIGHT, MONEY_SOURCE_RECEIPTS);
     night->hours[MONEY_SALES_SHARED_LANE_DOOR][4] = (money_sales_hour){.receipts = UINT16_MAX, .cents = INT32_MAX};
     night->hours[MONEY_SALES_SHARED_LANE_BAR][4] = (money_sales_hour){.receipts = 3, .reserved = 9, .cents = INT32_MIN};
-    CHECK(test, bench_open() && bench_preset(&image));
-    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
+    CHECK(test, sales_bench_open() && sales_bench_preset(&image));
+    CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
     CHECK(test, bench_figures_at(1, &figures));
     CHECK_EQ_U64(test, figures.hours[4].receipts, UINT16_MAX);
     CHECK_EQ_I64(test, figures.hours[4].cents, (int32_t)((uint32_t)INT32_MAX + 4450u));
@@ -112,9 +112,9 @@ static void t_a_withdrawal_of_a_stored_kept_record_at_the_limits_is_checked(ctes
                                       .card_cents = INT32_MAX, .other_cents = INT32_MAX, .tip_cents = INT32_MIN,
                                       .reg = MONEY_REG_DOOR, .status = MONEY_RECEIPT_COMPLETE, .kind = 7};
     image.n_kept = 1;
-    CHECK(test, bench_open() && bench_preset(&image));
-    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(), 2);
+    CHECK(test, sales_bench_open() && sales_bench_preset(&image));
+    CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
+    CHECK_EQ_U64(test, sales_bench_count(), 2);
     CHECK(test, bench_figures_follow(1, BENCH_NIGHT));
     CHECK(test, bench_figures_at(1, &figures));
     CHECK_EQ_U64(test, figures.hours[LAST_SECOND_HOUR].receipts, 1);
@@ -129,8 +129,8 @@ static void t_a_stored_complete_record_without_a_time_withdraws_nothing(ctest_t 
     image.kept[0] = (money_sales_shared_kept){.receipt = 9, .night = BENCH_NIGHT, .cash_cents = 5000, .reg = MONEY_REG_DOOR,
                                               .status = MONEY_RECEIPT_COMPLETE, .kind = MONEY_RECEIPT_SALE};
     image.n_kept = 1;
-    CHECK(test, bench_open() && bench_preset(&image));
-    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
+    CHECK(test, sales_bench_open() && sales_bench_preset(&image));
+    CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
     CHECK(test, bench_figures_follow(1, BENCH_NIGHT));
     CHECK(test, bench_figures_at(1, &figures));
     CHECK_EQ_U64(test, figures.hours[0].receipts, 1);
@@ -146,9 +146,9 @@ static void t_stored_totals_past_the_range_are_dropped_within_it(ctest_t *test) 
     night = add_night(BENCH_NIGHT, MONEY_SOURCE_TOTALS);
     night->bar_cents = INT64_MAX;
     night->door_cents = INT64_MIN;
-    CHECK(test, bench_open() && bench_preset(&image));
-    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
-    CHECK(test, bench_output(0, &dropped, sizeof dropped));
+    CHECK(test, sales_bench_open() && sales_bench_preset(&image));
+    CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
+    CHECK(test, sales_bench_output(0, &dropped, sizeof dropped));
     CHECK_EQ_I64(test, dropped.bar_cents, MONEY_NIGHT_MAX_CENTS);
     CHECK_EQ_I64(test, dropped.door_cents, 0);
     CHECK(test, bench_figures_follow(2, BENCH_NIGHT));
@@ -163,9 +163,9 @@ static void t_a_stored_source_outside_the_range_is_published_as_none(ctest_t *te
     CHECK(test, sales_night_figures_of(&image, BENCH_NIGHT, &figures));
     CHECK_EQ_U64(test, figures.fixed.source, MONEY_SOURCE_NONE);
     CHECK_EQ_U64(test, figures.hours[0].reserved, 0);
-    CHECK(test, bench_open() && bench_preset(&image));
-    CHECK_EQ_I64(test, bench_mark(bench_start(BENCH_NIGHT + 1)), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(), 2);
+    CHECK(test, sales_bench_open() && sales_bench_preset(&image));
+    CHECK_EQ_I64(test, sales_bench_mark(bench_start(BENCH_NIGHT + 1)), EVTEST_OK);
+    CHECK_EQ_U64(test, sales_bench_count(), 2);
     CHECK(test, bench_figures_at(1, &figures) && figures.fixed.final == 1 && figures.fixed.source == 0);
 }
 
@@ -209,24 +209,24 @@ static void t_a_kept_record_of_a_night_out_of_range_is_withdrawn_from_none(ctest
 static void t_refold_gives_the_same_state(ctest_t *test) {
     money_sales_receipt sale = bench_sale(1, BENCH_NIGHT);
     money_sales_receipt moved = bench_sale(1, BENCH_NEXT_NIGHT);
-    CHECK(test, bench_open());
+    CHECK(test, sales_bench_open());
     CHECK_EQ_I64(test, bench_store_totals(BENCH_NEXT_NIGHT, 9, 9), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_mark(bench_start(BENCH_NIGHT + 1)), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_put(&moved), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_bench_put(&sale), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_bench_mark(bench_start(BENCH_NIGHT + 1)), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_bench_put(&moved), EVTEST_OK);
     memcpy(&live, bench_part(), sizeof live);
-    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_refold(sales_bench_kit()), EVTEST_OK);
     CHECK_EQ_MEM(test, bench_part(), sizeof live, &live, sizeof live);
 }
 
 static void t_the_head_time_decides_nothing(ctest_t *test) {
     money_sales_receipt sale = bench_sale(1, BENCH_NIGHT);
-    CHECK(test, bench_open());
-    CHECK_EQ_I64(test, bench_put_at(&sale, INT64_MIN), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(), 2);
+    CHECK(test, sales_bench_open());
+    CHECK_EQ_I64(test, sales_bench_put_at(&sale, INT64_MIN), EVTEST_OK);
+    CHECK_EQ_U64(test, sales_bench_count(), 2);
     sale.receipt = 2;
-    CHECK_EQ_I64(test, bench_put_at(&sale, 0), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(), 2);
+    CHECK_EQ_I64(test, sales_bench_put_at(&sale, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, sales_bench_count(), 2);
     CHECK(test, bench_figures_follow(1, BENCH_NIGHT));
 }
 

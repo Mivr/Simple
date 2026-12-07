@@ -43,7 +43,7 @@ static int hex_of(char letter) {
     return -1;
 }
 
-bool model_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]) {
+bool ask_shifts_model_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]) {
     size_t place = 0;
     if (text == NULL || strlen(text) != UUID_TEXT) return false;
     for (size_t index = 0; index < STAFF_ID_BYTES; index++) {
@@ -55,7 +55,7 @@ bool model_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]) {
     return true;
 }
 
-void model_answer(model_run *run, const staff_answered_shifts *answered) {
+void ask_shifts_model_answer(model_run *run, const staff_answered_shifts *answered) {
     staff_answered_shifts fixed = *answered;
     fixed.call = *run->prefix;
     fixed.text_bytes = (uint16_t)run->text_bytes;
@@ -69,12 +69,12 @@ void model_refuse(model_run *run) {
     staff_answered_shifts answered;
     memset(&answered, 0, sizeof answered);
     answered.outcome = STAFF_OUTCOME_BAD_ARGUMENTS;
-    model_answer(run, &answered);
+    ask_shifts_model_answer(run, &answered);
 }
 
 static bool event_of(model_run *run, const char *ident, shifts_event *event, const char *missing) {
     uint8_t identity[STAFF_ID_BYTES];
-    if (model_uuid(ident, identity) && shifts_event_of(&run->reader, identity, event)) return true;
+    if (ask_shifts_model_uuid(ident, identity) && shifts_event_of(&run->reader, identity, event)) return true;
     model_fail(run, missing);
     return false;
 }
@@ -111,7 +111,7 @@ bool model_position(model_run *run, bool required, uint8_t *position) {
     return !run->failed;
 }
 
-bool model_person(model_run *run, bool required, uint32_t *person) {
+bool ask_shifts_model_person(model_run *run, bool required, uint32_t *person) {
     const model_pick *pick = model_pick_of(run, MEMBER_PERSON);
     if (run->failed) return false;
     if (pick == NULL) {
@@ -198,7 +198,7 @@ static void list_shifts(model_run *run) {
     model_format(run, MEMBER_DATE);
     answered.from_night = night_of(run, MEMBER_FROM);
     answered.to_night = night_of(run, MEMBER_TO);
-    model_person(run, false, &answered.person);
+    ask_shifts_model_person(run, false, &answered.person);
     model_offset(run, &answered.offset);
     if (!run->failed) list_combination(run, &answered);
     list_event(run, &answered);
@@ -207,7 +207,7 @@ static void list_shifts(model_run *run) {
         return;
     }
     answered.outcome = STAFF_OUTCOME_READ;
-    model_answer(run, &answered);
+    ask_shifts_model_answer(run, &answered);
 }
 
 static void my_shifts(model_run *run) {
@@ -221,7 +221,7 @@ static void my_shifts(model_run *run) {
         return;
     }
     answered.outcome = STAFF_OUTCOME_READ;
-    model_answer(run, &answered);
+    ask_shifts_model_answer(run, &answered);
 }
 
 static void unknown_key(model_run *run) {
@@ -238,7 +238,7 @@ static void read_positions(model_run *run) {
     staff_answered_shifts answered;
     memset(&answered, 0, sizeof answered);
     answered.outcome = STAFF_OUTCOME_READ;
-    model_answer(run, &answered);
+    ask_shifts_model_answer(run, &answered);
 }
 
 void model_expect_of(const model_call *call, const shifts_reader *reader, const call_request *prefix,

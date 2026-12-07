@@ -10,7 +10,7 @@
 static pnet_t P;
 
 static void start(ctest_t *t) {
-    kit_reset();
+    posix_net_kit_reset();
     memset(&P, 0x5a, sizeof P);
     CHECK(t, pnet_init(&P, &k_sys, &k_token));
 }
@@ -20,7 +20,7 @@ static pnet_rc_t conn(const char *host, uint64_t deadline) {
 }
 
 static void t_init_validates_and_makes_no_seam_call(ctest_t *t) {
-    kit_reset();
+    posix_net_kit_reset();
     pnet_t p;
     memset(&p, 0x77, sizeof p);
     static pnet_sys_t h[9];
@@ -111,7 +111,7 @@ static void t_passed_deadline_times_out_without_network_activity(ctest_t *t) {
     CHECK_EQ_I64(t, conn("127.0.0.1", K_T0), PNET_E_TIMEOUT); /* now >= deadline */
     KIT_SEQ(t, K_NOW);
     CHECK(t, !pnet_is_open(&P));
-    kit_reset();
+    posix_net_kit_reset();
     CHECK(t, pnet_init(&P, &k_sys, &k_token));
     CHECK_EQ_I64(t, conn("127.0.0.1", K_T0 - 1u), PNET_E_TIMEOUT);
     CHECK_EQ_I64(t, conn("127.0.0.1", 1), PNET_E_TIMEOUT);
@@ -131,7 +131,7 @@ static void t_einprogress_then_writable_then_so_error_ok(ctest_t *t) {
     CHECK_EQ_I64(t, K.ev[kit_nth(K_SOERR, 0)].a, K_FD);
     CHECK(t, pnet_is_open(&P));
     CHECK_EQ_I64(t, pnet_fd(&P), K_FD);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 0);
 }
 
 static void t_no_deadline_polls_forever(ctest_t *t) {
@@ -154,7 +154,7 @@ static void t_connect_eintr_means_in_progress(ctest_t *t) {
     KIT_SET(conn, -EINTR);
     CHECK_EQ_I64(t, conn("127.0.0.1", PORTS_NO_DEADLINE), PNET_OK);
     KIT_SEQ(t, K_RESOLVE, K_SOCKET, K_CONNECT, K_POLL, K_SOERR);
-    CHECK_EQ_U64(t, kit_count(K_CONNECT), 1); /* connect is not repeated */
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CONNECT), 1); /* connect is not repeated */
 }
 
 static void t_einprogress_poll_timeout_closes_once(ctest_t *t) {
@@ -194,7 +194,7 @@ static void t_os_timeout_in_so_error_is_net_not_timeout(ctest_t *t) {
     KIT_SET(conn, -EINPROGRESS);
     KIT_SET(soerr, ETIMEDOUT);
     CHECK_EQ_I64(t, conn("127.0.0.1", K_T0 + 900u), PNET_E_NET);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 1);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 1);
 }
 
 static void t_getsockopt_failure_is_net_and_closes_once(ctest_t *t) {
@@ -219,7 +219,7 @@ static void t_close_failure_on_an_error_path_is_ignored(ctest_t *t) {
     KIT_SET(conn, -ENETUNREACH);
     K.close_rc = -EIO;
     CHECK_EQ_I64(t, conn("127.0.0.1", PORTS_NO_DEADLINE), PNET_E_NET);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 1);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 1);
 }
 
 static void t_socket_failure_has_no_fd_to_close(ctest_t *t) {
@@ -239,7 +239,7 @@ static void t_poll_eintr_restarts_the_wait_and_rereads_the_clock(ctest_t *t) {
     KIT_SEQ(t, K_NOW, K_RESOLVE, K_SOCKET, K_CONNECT, K_NOW, K_POLL, K_NOW, K_POLL, K_SOERR);
     CHECK_EQ_I64(t, K.ev[kit_nth(K_POLL, 0)].c, 100);
     CHECK_EQ_I64(t, K.ev[kit_nth(K_POLL, 1)].c, 70);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 0);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 0);
 }
 
 static void t_poll_eintr_after_the_deadline_is_a_timeout(ctest_t *t) {
@@ -248,8 +248,8 @@ static void t_poll_eintr_after_the_deadline_is_a_timeout(ctest_t *t) {
     KIT_SET(poll, -EINTR);
     K.poll_adv[0] = 100;
     CHECK_EQ_I64(t, conn("127.0.0.1", K_T0 + 100u), PNET_E_TIMEOUT);
-    CHECK_EQ_U64(t, kit_count(K_POLL), 1);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 1);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_POLL), 1);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 1);
 }
 
 static void t_poll_failure_is_net_and_closes_once(ctest_t *t) {
@@ -267,7 +267,7 @@ static void t_resolver_failure_is_net_and_creates_no_socket(ctest_t *t) {
     KIT_SEQ(t, K_RESOLVE);
     CHECK_EQ_STR(t, K.host, "example.invalid");
     CHECK(t, !pnet_is_open(&P));
-    kit_reset();
+    posix_net_kit_reset();
     CHECK(t, pnet_init(&P, &k_sys, &k_token));
     K.naddrs = 0; /* success with no address is a failure too */
     CHECK_EQ_I64(t, conn("h", PORTS_NO_DEADLINE), PNET_E_NET);
@@ -347,10 +347,10 @@ static void t_close_closes_once_and_allows_reconnect(ctest_t *t) {
     K.close_rc = -EIO;
     CHECK_EQ_I64(t, pnet_close(&P), PNET_OK); /* the close result is ignored */
     CHECK(t, !pnet_is_open(&P));
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 1);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 1);
     CHECK_EQ_I64(t, K.ev[kit_nth(K_CLOSE, 0)].a, K_FD);
     CHECK_EQ_I64(t, pnet_close(&P), PNET_E_CLOSED);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 1);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 1);
     CHECK_EQ_I64(t, pnet_close(NULL), PNET_E_ARG);
     CHECK_EQ_I64(t, conn("h", PORTS_NO_DEADLINE), PNET_OK);
     CHECK(t, pnet_is_open(&P));
@@ -361,7 +361,7 @@ static void t_failed_connect_leaves_the_object_reusable(ctest_t *t) {
     KIT_SET(conn, -ECONNREFUSED, 0);
     CHECK_EQ_I64(t, conn("h", PORTS_NO_DEADLINE), PNET_E_NET);
     CHECK_EQ_I64(t, conn("h", PORTS_NO_DEADLINE), PNET_OK);
-    CHECK_EQ_U64(t, kit_count(K_CLOSE), 1);
+    CHECK_EQ_U64(t, posix_net_kit_count(K_CLOSE), 1);
     CHECK_EQ_I64(t, K.bad_ctx, 0);
 }
 

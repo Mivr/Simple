@@ -30,7 +30,7 @@ static void t_feedback_line_trims_and_drops_carriage_returns(ctest_t *test) {
         {"{}", ARGS_FAILED, "title is required", NULL, 0},
     };
     static const kit_table table = {argtext_feedback_line, &title_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_feedback_lines_keep_tabs_and_line_breaks(ctest_t *test) {
@@ -44,7 +44,7 @@ static void t_feedback_lines_keep_tabs_and_line_breaks(ctest_t *test) {
         {"{\"body\":[]}", ARGS_FAILED, "body must be a string", NULL, 0},
     };
     static const kit_table table = {argtext_feedback_lines, &body_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_feedback_empty_is_refused_only_when_low_is_one(ctest_t *test) {
@@ -59,25 +59,25 @@ static void t_feedback_empty_is_refused_only_when_low_is_one(ctest_t *test) {
     };
     static const kit_table comment_table = {argtext_feedback_lines, &comment_field, comment_rows, 3};
     static const kit_table note_table = {argtext_feedback_line, &note_field, note_rows, 2};
-    CHECK_EQ_STR(test, kit_rows(&comment_table), "");
-    CHECK_EQ_STR(test, kit_rows(&note_table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&comment_table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&note_table), "");
 }
 
 static void t_feedback_too_long_counts_bytes_without_carriage_returns(ctest_t *test) {
     core_str_t value = {NULL, 0};
-    CHECK_EQ_U64(test, argtext_feedback_line(kit_open(kit_filled("note", 'n', 48)), &note_field, &value), ARGS_GIVEN);
+    CHECK_EQ_U64(test, argtext_feedback_line(argtext_kit_open(kit_filled("note", 'n', 48)), &note_field, &value), ARGS_GIVEN);
     CHECK_EQ_U64(test, value.len, 48);
-    CHECK_EQ_U64(test, argtext_feedback_line(kit_open(kit_filled("note", 'n', 50)), &note_field, &value),
+    CHECK_EQ_U64(test, argtext_feedback_line(argtext_kit_open(kit_filled("note", 'n', 50)), &note_field, &value),
                  ARGS_FAILED);
     CHECK_EQ_STR(test, kit_text(),
                  "note is too long: 50 bytes, the limit is 48 bytes of UTF-8 (a Latin letter, digit or space is 1 "
                  "byte, a Cyrillic letter 2, most emoji 4); shorten it by at least 2 bytes");
-    CHECK_EQ_U64(test, argtext_feedback_lines(kit_open(kit_filled("body", 'b', 4097)), &body_field, &value),
+    CHECK_EQ_U64(test, argtext_feedback_lines(argtext_kit_open(kit_filled("body", 'b', 4097)), &body_field, &value),
                  ARGS_FAILED);
     CHECK_EQ_STR(test, kit_text(),
                  "body is too long: 4097 bytes, the limit is 4096 bytes of UTF-8 (a Latin letter, digit or space is 1 "
                  "byte, a Cyrillic letter 2, most emoji 4); shorten it by at least 1 bytes");
-    CHECK_EQ_U64(test, argtext_feedback_line(kit_open("{\"note\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\r\\ra"
+    CHECK_EQ_U64(test, argtext_feedback_line(argtext_kit_open("{\"note\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\r\\ra"
                                                       "a\"}"),
                                              &note_field, &value),
                  ARGS_GIVEN);
@@ -96,20 +96,20 @@ static void t_feedback_checks_control_then_empty_then_length(ctest_t *test) {
         {"{\"title\":\"\\t\"}", ARGS_FAILED, "title must not be empty", NULL, 0},
     };
     static const kit_table table = {argtext_feedback_line, &short_title, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_feedback_without_arena_room_fails_with_no_text(ctest_t *test) {
     static _Alignas(16) unsigned char tiny[16];
     core_arena_t full;
     core_str_t value = {NULL, 0};
-    args_reader *reader = kit_open("{\"title\":\"a\\rb\"}");
+    args_reader *reader = argtext_kit_open("{\"title\":\"a\\rb\"}");
     CHECK(test, core_arena_init(&full, tiny, sizeof tiny) && core_arena_alloc(&full, sizeof tiny, 1) != NULL);
     reader->arena = &full;
     CHECK_EQ_U64(test, argtext_feedback_line(reader, &title_field, &value), ARGS_FAILED);
     CHECK(test, args_failing(reader));
     CHECK_EQ_STR(test, kit_text(), "");
-    reader = kit_open("{\"title\":\"ab\"}");
+    reader = argtext_kit_open("{\"title\":\"ab\"}");
     reader->arena = &full;
     CHECK_EQ_U64(test, argtext_feedback_line(reader, &title_field, &value), ARGS_GIVEN);
     CHECK_EQ_MEM(test, value.ptr, value.len, "ab", 2);

@@ -132,8 +132,8 @@ extern const char *const model_numbers[MODEL_NUMBERS];
 int64_t model_open(const model_world *world, uint8_t kind, uint32_t ref);
 bool model_settled(const model_world *world, uint8_t kind, uint32_t ref);
 uint32_t model_items(const model_world *world, const model_range *range, uint32_t *out);
-bool model_find(const model_world *world, model_item *item);
-bool model_add(int64_t left, int64_t right, int64_t *sum);
+bool rules_model_find(const model_world *world, model_item *item);
+bool rules_model_add(int64_t left, int64_t right, int64_t *sum);
 size_t model_linked(const model_world *world, uint8_t link, uint32_t ref, uint32_t *out);
 bool model_invoice_open(const model_world *world, uint32_t invoice, int64_t *open);
 int64_t model_gross(const model_invoice *invoice);
@@ -142,7 +142,7 @@ bool model_document_rules(const model_world *world, model_item *item);
 bool model_cash_rules(const model_world *world, model_item *item);
 void model_keep(model_item *item, const model_candidate *found, uint32_t *seen);
 int32_t model_applied(const model_item *item);
-void model_plan_of(const model_world *world, const model_item *item, const model_candidate *chosen, model_plan *plan);
+void rules_model_plan_of(const model_world *world, const model_item *item, const model_candidate *chosen, model_plan *plan);
 void model_tally(const model_world *world, const model_range *range, uint32_t *items, uint32_t *certain);
 
 #endif

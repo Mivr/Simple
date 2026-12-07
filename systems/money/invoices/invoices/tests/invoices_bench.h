@@ -55,36 +55,36 @@ typedef struct bench_parts {
     const char *texts[4];
 } bench_parts;
 
-bool bench_open(void);
+bool invoices_bench_open(void);
 bool bench_open_direct(void);
-bool bench_direct(void);
-evtest_kit *bench_kit(void);
+bool invoices_bench_direct(void);
+evtest_kit *invoices_bench_kit(void);
 const money_invoices_slice *bench_invoices(void);
-const money_ledger_shared_ledger *bench_ledger(void);
-const money_bank_bank *bench_bank(void);
+const money_ledger_shared_ledger *invoices_bench_ledger(void);
+const money_bank_bank *invoices_bench_bank(void);
 money_invoices_slice *bench_invoices_image(void);
 money_ledger_shared_ledger *bench_ledger_image(void);
 money_bank_bank *bench_bank_image(void);
 bool bench_push(void);
 bool bench_push_invoices(void);
-void bench_at(int64_t time_us);
-int64_t bench_time_of(int32_t day);
+void invoices_bench_at(int64_t time_us);
+int64_t invoices_bench_time_of(int32_t day);
 
-call_request bench_call(uint32_t person);
-void bench_pack(const bench_parts *parts, bench_record *record);
-evtest_rc bench_send(const bench_record *record);
+call_request invoices_bench_call(uint32_t person);
+void invoices_bench_pack(const bench_parts *parts, bench_record *record);
+evtest_rc invoices_bench_send(const bench_record *record);
 evtest_rc bench_send_parts(const bench_parts *parts);
-evtest_rc bench_fold(const bench_record *record);
+evtest_rc invoices_bench_fold(const bench_record *record);
 
-uint32_t bench_outputs(void);
-bool bench_output_at(uint32_t index, bench_record *record);
-uint16_t bench_kind(uint32_t index);
-bool bench_find(uint16_t kind, uint32_t nth, bench_record *record);
+uint32_t invoices_bench_outputs(void);
+bool invoices_bench_output_at(uint32_t index, bench_record *record);
+uint16_t invoices_bench_kind(uint32_t index);
+bool invoices_bench_find(uint16_t kind, uint32_t nth, bench_record *record);
 uint32_t bench_count_of(uint16_t kind);
 invoices_answered_files bench_files_answer(void);
 invoices_answered_list bench_list_answer(void);
-invoices_rejected bench_rejected(void);
-bool bench_caused_by_the_request(void);
+invoices_rejected invoices_bench_rejected(void);
+bool invoices_bench_caused_by_the_request(void);
 
 bench_file bench_file_of(uint32_t number);
 bench_reading bench_read_of(uint32_t invoice);
@@ -100,14 +100,14 @@ evtest_rc bench_send_unlink(uint32_t invoice);
 evtest_rc bench_send_mark(uint32_t invoice, const char *note);
 evtest_rc bench_send_set(const invoices_set_payment *set, const char *note);
 
-uint32_t bench_add_file(uint32_t number);
+uint32_t invoices_bench_add_file(uint32_t number);
 uint32_t bench_add_read(uint32_t number);
 uint8_t bench_refusal(void);
-uint8_t bench_result(void);
+uint8_t invoices_bench_result(void);
 uint32_t bench_ledger_entry(uint8_t direction, uint8_t flags);
 uint32_t bench_bank_request(uint8_t status);
 
-const char *bench_repeat(const char *unit, uint32_t times);
+const char *invoices_bench_repeat(const char *unit, uint32_t times);
 bool bench_text_is(core_str_t text, const char *expected);
 
 #endif

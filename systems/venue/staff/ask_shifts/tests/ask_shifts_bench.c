@@ -49,7 +49,7 @@ static const ev_subsystem subsystem = {.name = "staff", .catalog = &staff_catalo
 
 static const char internal_failure[] = "the staff data is not available";
 
-bool bench_open(void) {
+bool ask_shifts_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 2,
                             .module = "staff.ask_shifts", .area = area, .area_bytes = sizeof area,
                             .scratch = scratch, .scratch_bytes = sizeof scratch, .system_number = 1};
@@ -59,18 +59,18 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *ask_shifts_bench_kit(void) {
     return &kit;
 }
 
-call_request bench_call(uint16_t tool, uint32_t args_bytes) {
+call_request ask_shifts_bench_call(uint16_t tool, uint32_t args_bytes) {
     call_request call = {.ticket = {.conn = 0x1122334455667788u, .person = BENCH_PERSON, .tool = tool,
                                     .caller = CALL_CALLER_PERSON},
                          .starts = 0x0102030405060708u, .address = {.system = 1, .slot = 4}, .args_bytes = args_bytes};
     return call;
 }
 
-evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored) {
+evtest_rc ask_shifts_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored) {
     evtest_event event = {.kind = STAFF_CALL_ASKED, .len = CALL_REQUEST_BYTES + tail_bytes, .payload = sent,
                           .time_us = 1000, .stored = stored};
     if (tail_bytes > BENCH_TAIL_MAX) return EVTEST_ARG;
@@ -80,17 +80,17 @@ evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_b
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc bench_ask(uint16_t tool, const char *arguments) {
+evtest_rc ask_shifts_bench_ask(uint16_t tool, const char *arguments) {
     uint32_t length = (uint32_t)strlen(arguments);
-    call_request call = bench_call(tool, length);
-    return bench_send(&call, arguments, length, false);
+    call_request call = ask_shifts_bench_call(tool, length);
+    return ask_shifts_bench_send(&call, arguments, length, false);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t ask_shifts_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-bool bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes) {
+bool ask_shifts_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes) {
     ev_head head;
     if (!evtest_output(&kit.bench, index, &head, payload)) return false;
     *kind = head.kind;
@@ -104,13 +104,13 @@ static uint32_t text_without_newline(const char *text) {
     return length;
 }
 
-bool bench_answered(uint16_t tool, const char *arguments, const staff_answered_shifts *answered, const char *text) {
+bool ask_shifts_bench_answered(uint16_t tool, const char *arguments, const staff_answered_shifts *answered, const char *text) {
     staff_answered_shifts fixed = *answered;
     uint32_t length = text_without_newline(text);
     evtest_expect want = {.kind = STAFF_ANSWERED_SHIFTS, .len = STAFF_ANSWERED_SHIFTS_BYTES + length,
                           .payload = expected};
-    if (length > STAFF_ANSWERED_TEXT_MAX || bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = bench_call(tool, (uint32_t)strlen(arguments));
+    if (length > STAFF_ANSWERED_TEXT_MAX || ask_shifts_bench_ask(tool, arguments) != EVTEST_OK) return false;
+    fixed.call = ask_shifts_bench_call(tool, (uint32_t)strlen(arguments));
     fixed.text_bytes = (uint16_t)length;
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
@@ -120,26 +120,26 @@ bool bench_answered(uint16_t tool, const char *arguments, const staff_answered_s
 
 bool bench_refused(uint16_t tool, const char *arguments, const char *text) {
     staff_answered_shifts answered = {.outcome = STAFF_OUTCOME_BAD_ARGUMENTS};
-    return bench_answered(tool, arguments, &answered, text);
+    return ask_shifts_bench_answered(tool, arguments, &answered, text);
 }
 
-bool bench_broken(uint16_t tool, const char *arguments) {
+bool ask_shifts_bench_broken(uint16_t tool, const char *arguments) {
     staff_answered_shifts answered = {.outcome = STAFF_OUTCOME_REFUSED};
-    return bench_answered(tool, arguments, &answered, internal_failure);
+    return ask_shifts_bench_answered(tool, arguments, &answered, internal_failure);
 }
 
-bool bench_read(uint16_t tool, const char *arguments, const staff_answered_shifts *answered) {
+bool ask_shifts_bench_read(uint16_t tool, const char *arguments, const staff_answered_shifts *answered) {
     staff_answered_shifts fixed = *answered;
     fixed.outcome = STAFF_OUTCOME_READ;
-    return bench_answered(tool, arguments, &fixed, "");
+    return ask_shifts_bench_answered(tool, arguments, &fixed, "");
 }
 
-bool bench_requested(uint16_t tool, const char *arguments, const bench_request *request) {
-    call_request call = bench_call(tool, (uint32_t)strlen(arguments));
+bool ask_shifts_bench_requested(uint16_t tool, const char *arguments, const bench_request *request) {
+    call_request call = ask_shifts_bench_call(tool, (uint32_t)strlen(arguments));
     evtest_expect want = {.kind = request->kind, .len = request->fixed_bytes + request->tail_bytes,
                           .payload = expected};
     if (request->fixed_bytes + request->tail_bytes > sizeof expected) return false;
-    if (bench_ask(tool, arguments) != EVTEST_OK) return false;
+    if (ask_shifts_bench_ask(tool, arguments) != EVTEST_OK) return false;
     memset(expected, 0, sizeof expected);
     memcpy(expected, request->fixed, request->fixed_bytes);
     memcpy(expected, &call, sizeof call);
@@ -147,8 +147,8 @@ bool bench_requested(uint16_t tool, const char *arguments, const bench_request *
     return evtest_only_output(&kit.bench, &want);
 }
 
-bool bench_silent(uint16_t tool, const char *arguments) {
-    return bench_ask(tool, arguments) == EVTEST_OK && bench_outputs() == 0u;
+bool ask_shifts_bench_silent(uint16_t tool, const char *arguments) {
+    return ask_shifts_bench_ask(tool, arguments) == EVTEST_OK && ask_shifts_bench_outputs() == 0u;
 }
 
 static unsigned char *direct_reserve(ev_out *out, uint16_t kind, uint32_t len) {
@@ -197,20 +197,20 @@ void bench_direct(const bench_scene_state *scene, const call_request *call, benc
     ask_shifts_module.handlers[0].handle(&view, &head, payload, &out);
 }
 
-staff_put_shift bench_put(uint16_t tool, const char *event, uint8_t position, uint8_t slot) {
+staff_put_shift ask_shifts_bench_put(uint16_t tool, const char *event, uint8_t position, uint8_t slot) {
     staff_put_shift put;
     memset(&put, 0, sizeof put);
-    put.call = bench_call(tool, 0);
+    put.call = ask_shifts_bench_call(tool, 0);
     (void)bench_uuid(event, put.event);
     put.position = position;
     put.slot = slot;
     return put;
 }
 
-staff_shift_key bench_key(uint16_t tool, const char *event, uint8_t position, uint8_t slot) {
+staff_shift_key ask_shifts_bench_key(uint16_t tool, const char *event, uint8_t position, uint8_t slot) {
     staff_shift_key key;
     memset(&key, 0, sizeof key);
-    key.call = bench_call(tool, 0);
+    key.call = ask_shifts_bench_call(tool, 0);
     (void)bench_uuid(event, key.event);
     key.position = position;
     key.slot = slot;
@@ -224,11 +224,11 @@ bool bench_put_is(uint16_t tool, const char *arguments, const staff_put_shift *p
     bench_request request = {kind, &fixed, sizeof fixed, note, note_bytes};
     fixed.note_given = note == NULL ? 0u : 1u;
     fixed.note_bytes = (uint16_t)note_bytes;
-    return bench_requested(tool, arguments, &request);
+    return ask_shifts_bench_requested(tool, arguments, &request);
 }
 
 bool bench_key_is(uint16_t tool, const char *arguments, const staff_shift_key *key) {
     uint16_t kind = tool == STAFF_TOOL_REMOVE_SHIFT ? STAFF_SHIFTS_REMOVE : STAFF_SHIFTS_UNASSIGN;
     bench_request request = {kind, key, sizeof *key, NULL, 0};
-    return bench_requested(tool, arguments, &request);
+    return ask_shifts_bench_requested(tool, arguments, &request);
 }

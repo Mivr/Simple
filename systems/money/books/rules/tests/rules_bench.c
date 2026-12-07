@@ -49,7 +49,7 @@ static const ev_subsystem subsystem = {.name = "books", .catalog = &books_catalo
 static const ev_kind_ref inputs[] = {{BOOKS_SUGGEST, &books_suggest_entry}};
 
 static bool bench_preset(void) {
-    if (evtest_kit_preset(&kit, "books.book", world_book(), sizeof(bankbook_book)) != EVTEST_OK) return false;
+    if (evtest_kit_preset(&kit, "books.book", rules_world_book(), sizeof(bankbook_book)) != EVTEST_OK) return false;
     if (evtest_kit_preset(&kit, "books.matches", world_matches(), sizeof(recon_matches)) != EVTEST_OK) return false;
     if (evtest_kit_preset(&kit, "money.ledger_shared", world_ledger(), sizeof(money_ledger_shared_ledger)) !=
         EVTEST_OK) {
@@ -61,7 +61,7 @@ static bool bench_preset(void) {
     return evtest_kit_preset(&kit, "money.bank", world_bank(), sizeof(money_bank_bank)) == EVTEST_OK;
 }
 
-bool bench_open(void) {
+bool rules_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .shared = shared, .shared_count = 3,
                             .module = "books.rules", .area = area, .area_bytes = sizeof area,
                             .system_number = BENCH_SYSTEM};
@@ -71,11 +71,11 @@ bool bench_open(void) {
     return bench_preset();
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *rules_bench_kit(void) {
     return &kit;
 }
 
-books_suggest bench_request(const rules_range *range, uint32_t offset) {
+books_suggest rules_bench_request(const rules_range *range, uint32_t offset) {
     books_suggest request;
     memset(&request, 0, sizeof request);
     request.call.ticket.conn = 41;
@@ -100,22 +100,22 @@ evtest_rc bench_suggest(const books_suggest *request) {
     return evtest_kit_step(&kit, &event);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t rules_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-uint16_t bench_kind(uint32_t index) {
+uint16_t rules_bench_kind(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (!evtest_output(&kit.bench, index, &head, &payload)) return BENCH_NO_KIND;
     return head.kind;
 }
 
-books_answered bench_answer(void) {
+books_answered rules_bench_answer(void) {
     books_answered answered;
     ev_head head;
     const unsigned char *payload = NULL;
-    uint32_t outputs = bench_outputs();
+    uint32_t outputs = rules_bench_outputs();
     memset(&answered, 0xFF, sizeof answered);
     if (outputs == 0 || !evtest_output(&kit.bench, outputs - 1u, &head, &payload)) return answered;
     if (head.kind != BOOKS_ANSWERED_MATCH || head.len != sizeof answered) return answered;

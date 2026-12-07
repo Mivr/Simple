@@ -23,9 +23,9 @@ static bool kit_reset(void) {
     static bool opened;
     static uint32_t base_used;
     static uint64_t base_seq;
-    evtest_kit *kit = bench_kit();
+    evtest_kit *kit = cardpay_bench_kit();
     if (!opened || evtest_kit_spoiled(kit)) {
-        if (!bench_open()) return false;
+        if (!cardpay_bench_open()) return false;
         base_used = kit->journal_used;
         base_seq = kit->bench.next_seq;
         opened = true;
@@ -37,7 +37,7 @@ static bool kit_reset(void) {
 
 static void fold_stored(const uint8_t *seed) {
     fuzz_record record;
-    fuzz_stored(seed, &record);
+    cardpay_fuzz_stored(seed, &record);
     if (record.for_bank) require(direct_fold_bank(record.kind, record.bytes, record.length));
     else require(direct_fold_sales(record.kind, record.bytes, record.length));
 }
@@ -48,7 +48,7 @@ static void require_output(uint16_t kind, uint32_t length, const unsigned char *
 }
 
 static void deliver_direct(const fuzz_record *input) {
-    const direct_sink *sink = direct_run(input->kind, input->bytes, input->length, direct_bank());
+    const direct_sink *sink = cardpay_direct_run(input->kind, input->bytes, input->length, direct_bank());
     require(sink->reserves == expected.count && sink->commits == expected.count);
     if (expected.count == 1) require_output(sink->kinds[0], sink->lengths[0], sink->bytes[0]);
 }
@@ -58,11 +58,11 @@ static void deliver_kit(const fuzz_record *input, bool stored) {
                           .time_us = (int64_t)BENCH_NOW * BENCH_MICROSECONDS, .stored = stored};
     evtest_rc result;
     kit_steps++;
-    require(kit_reset() && bench_preset(direct_bank()));
-    result = evtest_kit_step(bench_kit(), &event);
+    require(kit_reset() && cardpay_bench_preset(direct_bank()));
+    result = evtest_kit_step(cardpay_bench_kit(), &event);
     require(result == EVTEST_OK);
-    require(bench_outputs() == expected.count);
-    if (expected.count == 1) require_output(bench_kind(0), expected.length, bench_payload(0));
+    require(cardpay_bench_outputs() == expected.count);
+    if (expected.count == 1) require_output(cardpay_bench_kind(0), expected.length, cardpay_bench_payload(0));
 }
 
 static void fold_expected(void) {
@@ -76,8 +76,8 @@ static bool through_kit(const uint8_t *seed, const fuzz_record *input) {
 
 static void deliver(const uint8_t *seed) {
     fuzz_record input;
-    fuzz_input(seed, &input);
-    model_decide(direct_bank(), &input, &expected);
+    cardpay_fuzz_input(seed, &input);
+    cardpay_model_decide(direct_bank(), &input, &expected);
     if (!through_kit(seed, &input)) {
         deliver_direct(&input);
         fold_expected();
@@ -85,7 +85,7 @@ static void deliver(const uint8_t *seed) {
     }
     deliver_kit(&input, (seed[13] & 1u) != 0);
     fold_expected();
-    require(memcmp(bench_bank(), direct_bank(), sizeof(money_bank_bank)) == 0);
+    require(memcmp(cardpay_bench_bank(), direct_bank(), sizeof(money_bank_bank)) == 0);
 }
 
 static void check_night(int32_t night) {
@@ -101,7 +101,7 @@ static void check_night(int32_t night) {
 static void match_at_the_end(const uint8_t *data, size_t size) {
     int32_t other;
     if (size < HEADER_BYTES || (data[1] >> MATCH_SHIFT) % MATCH_ONE_IN != 0) return;
-    other = fuzz_night(data[size - 1u]);
+    other = cardpay_fuzz_night(data[size - 1u]);
     check_night((data[size - 1u] & 1u) != 0 ? BENCH_NIGHT : other);
 }
 
@@ -110,7 +110,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t stored = size == 0 ? 0 : data[0] % (STORED_MAX + 1u);
     runs_seen++;
     direct_reset();
-    if (size >= HEADER_BYTES) fuzz_prelude(direct_bank(), direct_sales(), data[1]);
+    if (size >= HEADER_BYTES) cardpay_fuzz_prelude(direct_bank(), direct_sales(), data[1]);
     if (count > stored + INPUT_MAX) count = stored + INPUT_MAX;
     for (size_t index = 0; index < count; index++) {
         const uint8_t *seed = data + HEADER_BYTES + index * FUZZ_SEED_BYTES;

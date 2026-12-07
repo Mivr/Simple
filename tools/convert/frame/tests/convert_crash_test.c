@@ -16,14 +16,14 @@ static uint64_t expected_size;
 static void some_groups(void) {
     uint32_t corr;
     kit_log_note(OLD_NOTE, 0, 1, 0);
-    corr = (uint32_t)kit_log_called(PERSON, NOW);
+    corr = (uint32_t)convert_frame_kit_log_called(PERSON, NOW);
     kit_log_note(OLD_NOTE, corr, 2, 0);
     kit_log_note(OLD_POST, corr, 3, 0);
     kit_log_note(OLD_POST, 0, 4, 0);
 }
 
 static bool fresh_log(void) {
-    bool ready = kit_reset();
+    bool ready = convert_frame_kit_reset();
     kit_map.figures = true;
     some_groups();
     return ready && kit_log_store();
@@ -33,7 +33,7 @@ static uint64_t clean_run(ctest_t *test) {
     static convert_report report;
     static convert_config config;
     CHECK(test, fresh_log());
-    config = kit_config();
+    config = convert_frame_kit_config();
     CHECK_EQ_I64(test, kit_convert_with(&config, &report), CONVERT_OK);
     CHECK(test, kit_file(&kit_new_fs, kit_out_name(), expected, &expected_size));
     return simfs_steps(&kit_new_fs);
@@ -42,7 +42,7 @@ static uint64_t clean_run(ctest_t *test) {
 static convert_rc crashed_run(uint64_t step) {
     simfs_fault_t fault = {SIMFS_FAULT_DIE, step};
     static convert_config config;
-    config = kit_config();
+    config = convert_frame_kit_config();
     static convert_report report;
     convert_rc result;
     if (!fresh_log() || !simfs_fault(&kit_new_fs, &fault)) return CONVERT_ARG;
@@ -92,14 +92,14 @@ static void t_a_rerun_never_opens_an_earlier_temporary_file(ctest_t *test) {
     static convert_config config;
     CHECK(test, torn_crash(clean_run(test)) > 0);
     CHECK(test, kit_file(&kit_new_fs, kit_name("events.part1"), kept, &kept_size));
-    config = kit_config();
+    config = convert_frame_kit_config();
     CHECK_EQ_I64(test, kit_convert_with(&config, &report), CONVERT_OK);
     CHECK_EQ_STR(test, report.temporary, "events.part2");
     CHECK(test, kit_file(&kit_new_fs, kit_name("events.part1"), found, &size));
     CHECK_EQ_MEM(test, found, size, kept, kept_size);
     CHECK(test, !kit_exists(&kit_new_fs, kit_name("events.part1.cut")));
     CHECK(test, !kit_exists(&kit_new_fs, kit_name("events.part2")));
-    CHECK(test, kit_read(kit_out_name()) > 2);
+    CHECK(test, convert_frame_kit_read(kit_out_name()) > 2);
     CHECK(test, kit_file(&kit_new_fs, kit_out_name(), found, &size));
     CHECK_EQ_U64(test, size, expected_size);
 }

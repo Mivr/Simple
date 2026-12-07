@@ -84,11 +84,11 @@ static void t_a_step_time_outside_the_calendar_needs_a_month(ctest_t *test) {
     CHECK(test, direct_month_required(&scene, &call));
     scene.time_us = 0;
     CHECK(test, direct_month_required(&scene, &call));
-    scene.time_us = bench_at("2026-11-30", 23, 0) * 1000000;
+    scene.time_us = ask_labour_bench_at("2026-11-30", 23, 0) * 1000000;
     labour_bench_direct(&scene, &call, &book);
     memcpy(&answered, book.bytes, sizeof answered);
-    CHECK_EQ_I64(test, answered.from_day, bench_day("2026-11-01"));
-    CHECK_EQ_I64(test, answered.to_day, bench_day("2026-11-30"));
+    CHECK_EQ_I64(test, answered.from_day, ask_labour_bench_day("2026-11-01"));
+    CHECK_EQ_I64(test, answered.to_day, ask_labour_bench_day("2026-11-30"));
 }
 
 static bool dropped_directly(const call_request *call) {

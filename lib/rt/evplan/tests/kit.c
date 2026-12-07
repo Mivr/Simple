@@ -113,7 +113,7 @@ static void copy_system(kit_system_copy *copy, const ev_system *source) {
     copy->system.outlets = copy->outlets;
 }
 
-kit_app *kit_copy(const ev_application *source) {
+kit_app *evplan_kit_copy(const ev_application *source) {
     memset(&the_kit, 0, sizeof the_kit);
     kit_fits = source->system_count <= KIT_SYSTEMS && source->route_count <= KIT_ROUTES;
     if (!kit_fits) return NULL;
@@ -128,39 +128,39 @@ kit_app *kit_copy(const ev_application *source) {
     return kit_fits ? &the_kit : NULL;
 }
 
-kit_app *kit_demo(void) {
-    return kit_copy(&demo_application);
+kit_app *evplan_kit_demo(void) {
+    return evplan_kit_copy(&evplan_demo_application);
 }
 
-kit_app *kit_fleet(void) {
-    return kit_copy(&fleet_application);
+kit_app *evplan_kit_fleet(void) {
+    return evplan_kit_copy(&evplan_fleet_application);
 }
 
-kit_app *kit_ledger(void) {
-    return kit_copy(&ledger_application);
+kit_app *evplan_kit_ledger(void) {
+    return evplan_kit_copy(&evplan_ledger_application);
 }
 
-kit_module *kit_module_named(kit_app *kit, const char *name) {
+kit_module *evplan_kit_module_named(kit_app *kit, const char *name) {
     for (uint16_t index = 0; index < kit->module_count; index++) {
         if (strcmp(kit->modules[index].module.name, name) == 0) return &kit->modules[index];
     }
     return NULL;
 }
 
-ev_system *kit_system(kit_app *kit, uint16_t system) {
+ev_system *evplan_kit_system(kit_app *kit, uint16_t system) {
     return &kit->copies[system].system;
 }
 
-ev_subsystem *kit_subsystem(kit_app *kit, uint16_t system, uint16_t subsystem) {
+ev_subsystem *evplan_kit_subsystem(kit_app *kit, uint16_t system, uint16_t subsystem) {
     return &kit->copies[system].subsystems[subsystem];
 }
 
-ev_instance *kit_instance(kit_app *kit, const evwire_place *place) {
+ev_instance *evplan_kit_instance(kit_app *kit, const evwire_place *place) {
     if (place->subsystem == EVWIRE_NONE) return &kit->copies[place->system].shared[place->instance];
     return &kit->copies[place->system].instances[place->subsystem][place->instance];
 }
 
-ev_bind *kit_binds(kit_app *kit, const evwire_place *place) {
+ev_bind *evplan_kit_binds(kit_app *kit, const evwire_place *place) {
     if (place->subsystem == EVWIRE_NONE) return kit->copies[place->system].shared_binds[place->instance];
     return kit->copies[place->system].binds[place->subsystem][place->instance];
 }

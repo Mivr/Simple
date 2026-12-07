@@ -42,7 +42,7 @@ static void t_the_record_reaches_the_log_before_the_title_and_body_parts(ctest_t
     ask_bench_as(ASK_BENCH_TEO);
     CHECK(test, created(FEEDBACK_TOOL_REPORT_BUG, create_arguments("Door code screen freezes", body),
                         "Door code screen freezes", body));
-    CHECK_EQ_U64(test, ask_bench_outputs(), 1);
+    CHECK_EQ_U64(test, feedback_ask_bench_outputs(), 1);
 }
 
 static void t_a_bug_is_reported_in_the_words_of_a_bug(ctest_t *test) {
@@ -58,7 +58,7 @@ static void t_a_caller_without_a_person_is_refused_and_nothing_is_submitted(ctes
     ask_bench_as(0);
     CHECK(test, ask_bench_nobody(FEEDBACK_TOOL_REQUEST_FEATURE, create_arguments("Show tonight's guest count", NULL), 0,
                                  0));
-    CHECK_EQ_U64(test, ask_bench_outputs(), 1);
+    CHECK_EQ_U64(test, feedback_ask_bench_outputs(), 1);
 }
 
 static void t_a_title_of_exactly_the_limit_is_accepted(ctest_t *test) {

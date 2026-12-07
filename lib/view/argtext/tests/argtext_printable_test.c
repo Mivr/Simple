@@ -22,7 +22,7 @@ static void t_printable_takes_utf8_text_untrimmed(ctest_t *test) {
         {"{}", ARGS_FAILED, "reason: required.", NULL, 0},
     };
     static const kit_table table = {argtext_printable, &reason_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_printable_refuses_control_bytes_and_delete(ctest_t *test) {
@@ -38,7 +38,7 @@ static void t_printable_refuses_control_bytes_and_delete(ctest_t *test) {
         {"{\"reason\":null}", ARGS_FAILED, reason_text, NULL, 0},
     };
     static const kit_table table = {argtext_printable, &reason_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_printable_bounds_come_from_the_field(ctest_t *test) {
@@ -49,14 +49,14 @@ static void t_printable_bounds_come_from_the_field(ctest_t *test) {
     };
     static const kit_table table = {argtext_printable, &word_field, rows + 1, 2};
     static const kit_table reason_table = {argtext_printable, &reason_field, rows, 1};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
-    CHECK_EQ_STR(test, kit_rows(&reason_table), "");
-    CHECK(test, argtext_printable(kit_open(kit_filled("reason", 'x', 140)), &reason_field,
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&reason_table), "");
+    CHECK(test, argtext_printable(argtext_kit_open(kit_filled("reason", 'x', 140)), &reason_field,
                                   &(core_str_t){NULL, 0}) == ARGS_GIVEN);
-    CHECK(test, argtext_printable(kit_open(kit_filled("reason", 'x', 141)), &reason_field,
+    CHECK(test, argtext_printable(argtext_kit_open(kit_filled("reason", 'x', 141)), &reason_field,
                                   &(core_str_t){NULL, 0}) == ARGS_FAILED);
     CHECK_EQ_STR(test, kit_text(), reason_text);
-    CHECK(test, argtext_printable(kit_open(kit_filled("supplier", 'x', 121)), &word_field,
+    CHECK(test, argtext_printable(argtext_kit_open(kit_filled("supplier", 'x', 121)), &word_field,
                                   &(core_str_t){NULL, 0}) == ARGS_FAILED);
     CHECK_EQ_STR(test, kit_text(), word_text);
 }
@@ -74,7 +74,7 @@ static void t_bytes_counts_raw_bytes_and_keeps_control(ctest_t *test) {
         {"{}", ARGS_FAILED, "table: 1 to 16 bytes", NULL, 0},
     };
     static const kit_table table = {argtext_bytes, &table_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_bytes_and_printable_differ_on_control_bytes(ctest_t *test) {
@@ -86,9 +86,9 @@ static void t_bytes_and_printable_differ_on_control_bytes(ctest_t *test) {
         {"{\"notes\":\"line one\\nline two\\u007f\"}", ARGS_FAILED, "notes: printable", NULL, 0}};
     static const kit_table bytes_table = {argtext_bytes, &notes_field, bytes_rows, 2};
     static const kit_table printable_table = {argtext_printable, &printable_notes, printable_rows, 1};
-    CHECK_EQ_STR(test, kit_rows(&bytes_table), "");
-    CHECK_EQ_STR(test, kit_rows(&printable_table), "");
-    CHECK(test, argtext_bytes(kit_open(kit_filled("notes", 'n', 1025)), &notes_field,
+    CHECK_EQ_STR(test, argtext_kit_rows(&bytes_table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&printable_table), "");
+    CHECK(test, argtext_bytes(argtext_kit_open(kit_filled("notes", 'n', 1025)), &notes_field,
                               &(core_str_t){NULL, 0}) == ARGS_FAILED);
     CHECK_EQ_STR(test, kit_text(), "notes: at most 1024 bytes");
 }

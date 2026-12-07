@@ -93,7 +93,7 @@ static void import_row(void) {
 }
 
 static bool outputs_match(void) {
-    if (bench_outputs() != predicted.count) return false;
+    if (ledger_bench_outputs() != predicted.count) return false;
     for (uint32_t index = 0; index < predicted.count; index++) {
         const bench_record *expected = &predicted.record[index];
         if (!bench_output_at(index, &seen) || seen.kind != expected->kind || seen.length != expected->length) return false;
@@ -104,7 +104,7 @@ static bool outputs_match(void) {
 
 static void send_request(void) {
     model_handle(bench_ledger(), &request, bench_time_of(FIRST_NIGHT + NIGHTS), &predicted);
-    if (bench_send(&request) != EVTEST_OK || !outputs_match()) mismatches++;
+    if (ledger_bench_send(&request) != EVTEST_OK || !outputs_match()) mismatches++;
     if (predicted.count > 0u && predicted.record[predicted.count - 1u].kind == MONEY_ANSWERED_CASH_WRITE &&
         predicted.record[0].kind != MONEY_LEDGER_REJECTED) {
         changed++;
@@ -116,7 +116,7 @@ static void run_steps(uint64_t seed, uint32_t steps) {
     steps_total = steps;
     mismatches = 0;
     changed = 0;
-    bench_at(bench_time_of(FIRST_NIGHT + NIGHTS));
+    ledger_bench_at(bench_time_of(FIRST_NIGHT + NIGHTS));
     for (step_number = 0; step_number < steps; step_number++) {
         uint32_t choice = next_random(100);
         bench_entry entry;
@@ -142,12 +142,12 @@ static void t_a_long_mixed_sequence_matches_the_live_entries(ctest_t *test) {
     CHECK(test, bench_ledger()->n_voids > 80u);
     CHECK(test, bench_ledger()->n_rejected > 500u);
     kept = *bench_ledger();
-    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_refold(money_ledger_bench_kit()), EVTEST_OK);
     CHECK_EQ_MEM(test, bench_ledger(), sizeof kept, &kept, sizeof kept);
 }
 
 static void t_another_seed_matches_too_when_handled_directly(ctest_t *test) {
-    CHECK(test, bench_open_direct());
+    CHECK(test, ledger_bench_open_direct());
     run_steps(0x243F6A8885A308D3u, DIRECT_STEPS);
     CHECK_EQ_U64(test, mismatches, 0);
     CHECK(test, changed > 450u);

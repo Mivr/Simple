@@ -52,15 +52,15 @@ typedef struct bench_fact {
 } bench_fact;
 
 bool bench_open(void);
-bool bench_open_direct(void);
-bool bench_direct(void);
-evtest_kit *bench_kit(void);
+bool ledger_bench_open_direct(void);
+bool ledger_bench_direct(void);
+evtest_kit *money_ledger_bench_kit(void);
 const money_ledger_shared_ledger *bench_ledger(void);
-void bench_at(int64_t time_us);
+void ledger_bench_at(int64_t time_us);
 int64_t bench_time_of(int32_t night);
-void bench_person(uint32_t person);
+void ledger_bench_person(uint32_t person);
 
-call_request bench_call(uint16_t tool);
+call_request ledger_bench_call(uint16_t tool);
 bench_entry bench_cash(uint8_t direction, int32_t amount_cents, int32_t night);
 bench_entry bench_typed(uint8_t direction, uint8_t kind, uint8_t category, int32_t amount_cents);
 bench_void bench_voiding(uint32_t entry, const char *reason);
@@ -69,19 +69,19 @@ bench_count bench_counting(int32_t night, int32_t counted_cents, bool settle);
 void bench_entry_record(const bench_entry *entry, bench_record *record);
 void bench_void_record(const bench_void *voiding, bench_record *record);
 void bench_count_record(const bench_count *count, bench_record *record);
-evtest_rc bench_send(const bench_record *record);
+evtest_rc ledger_bench_send(const bench_record *record);
 evtest_rc bench_send_entry(const bench_entry *entry);
 evtest_rc bench_send_void(const bench_void *voiding);
 evtest_rc bench_send_count(const bench_count *count);
-evtest_rc bench_fold(const bench_record *record, bool stored);
-bool bench_preset(const money_ledger_shared_ledger *ledger);
+evtest_rc money_ledger_bench_fold(const bench_record *record, bool stored);
+bool ledger_bench_preset(const money_ledger_shared_ledger *ledger);
 
-uint32_t bench_outputs(void);
+uint32_t ledger_bench_outputs(void);
 bool bench_output_at(uint32_t index, bench_record *record);
-uint16_t bench_kind(uint32_t index);
+uint16_t ledger_bench_kind(uint32_t index);
 bool bench_caused_by_the_request(void);
-money_answered_cash_write bench_answered(void);
-money_ledger_rejected bench_rejected(void);
+money_answered_cash_write ledger_bench_answered(void);
+money_ledger_rejected ledger_bench_rejected(void);
 money_ledger_entry_added bench_added_at(uint32_t index);
 money_ledger_count_recorded bench_counted(void);
 money_ledger_entry_voided bench_voided(void);
@@ -104,7 +104,7 @@ uint32_t bench_import_count(int32_t night, uint32_t import_key, int32_t counted_
 void bench_fill(money_ledger_shared_ledger *ledger, uint32_t entries, int32_t amount_cents);
 
 const char *bench_repeat(const char *unit, uint32_t times);
-bool bench_text_is(core_str_t text, const char *expected);
+bool ledger_bench_text_is(core_str_t text, const char *expected);
 const char *bench_order(void);
 
 #endif

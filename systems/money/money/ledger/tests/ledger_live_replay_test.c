@@ -79,7 +79,7 @@ static bool add_and_void_verification_entries(void) {
     bench_entry labelled = bench_cash(LEDGER_SHARED_IN, 1, CURRENT_NIGHT);
     bench_entry till = bench_cash(LEDGER_SHARED_IN, 13100, TILL_NIGHT);
     till.add.till = LEDGER_SHARED_TILL_BOTH;
-    bench_at(bench_time_of(CURRENT_NIGHT));
+    ledger_bench_at(bench_time_of(CURRENT_NIGHT));
     if (bench_add(&labelled) != LAST_IMPORTED_ENTRY + 1u || bench_void_entry(288, 0) != 1) return false;
     return bench_add(&till) == LAST_IMPORTED_ENTRY + 2u && bench_void_entry(289, 0) == 2;
 }
@@ -112,7 +112,7 @@ static bool counts_match_history(const money_ledger_shared_ledger *ledger) {
 
 static bool replay_equals_store(void) {
     kept = *bench_ledger();
-    if (evtest_kit_refold(bench_kit()) != EVTEST_OK) return false;
+    if (evtest_kit_refold(money_ledger_bench_kit()) != EVTEST_OK) return false;
     return memcmp(&kept, bench_ledger(), sizeof kept) == 0;
 }
 

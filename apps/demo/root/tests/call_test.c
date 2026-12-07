@@ -67,7 +67,7 @@ static void t_a_counter_add_is_served_end_to_end(ctest_t *test) {
     CHECK(test, served("add", "\"counter\":3,\"amount\":5", "Counter 3 is now 5 (changed by 5).\n"));
     CHECK_EQ_I64(test, kit_total(3), 5);
     CHECK(test, kit_stopped());
-    CHECK(test, kit_records(follow, &walk));
+    CHECK(test, demo_root_kit_records(follow, &walk));
     CHECK(test, walk.same);
     CHECK_EQ_U64(test, walk.seen, CHAIN);
     CHECK(test, kit_replays_same());

@@ -14,7 +14,7 @@ static d1_arg_page page_arg(uint16_t page, const char *after) {
     memset(&arg, 0, sizeof arg);
     arg.page = page;
     arg.flags = D1_PAGE_GAPS_OK;
-    if (after != NULL) fx_id(after, arg.after_row);
+    if (after != NULL) d1_request_fx_id(after, arg.after_row);
     return arg;
 }
 
@@ -29,11 +29,11 @@ static uint32_t prepared_change(uint8_t kind, uint8_t fields, const char *const 
 static void t_page_zero_pulls_bind_one_empty_string(ctest_t *test) {
     const uint16_t ops[3] = {D1_OP_RESV_ALL, D1_OP_SERIES, D1_OP_EVENTS};
     const char *sql[3] = {fx_sql_resv_all, fx_sql_series, fx_sql_events};
-    CHECK(test, bench_open());
+    CHECK(test, d1_request_bench_open());
     for (size_t place = 0; place < 3; place++) {
         d1_arg_page arg = page_arg(0, fx_resv_b);
         bench_sent sent;
-        CHECK(test, bench_built(ops[place], &arg, &sent));
+        CHECK(test, d1_request_bench_built(ops[place], &arg, &sent));
         CHECK(test, bench_body_is(&sent, sql[place], "\"\""));
     }
 }
@@ -41,34 +41,34 @@ static void t_page_zero_pulls_bind_one_empty_string(ctest_t *test) {
 static void t_later_pages_bind_the_last_row_id(ctest_t *test) {
     d1_arg_page arg = page_arg(3, fx_event_b);
     bench_sent sent;
-    CHECK(test, bench_open());
-    CHECK(test, bench_built(D1_OP_EVENTS, &arg, &sent));
+    CHECK(test, d1_request_bench_open());
+    CHECK(test, d1_request_bench_built(D1_OP_EVENTS, &arg, &sent));
     CHECK(test, bench_body_is(&sent, fx_sql_events, "\"11111111-2222-4333-8444-000000000002\""));
 }
 
 static void t_changed_page_zero_binds_the_key_twice_and_an_empty_id(ctest_t *test) {
     d1_arg_changed arg;
     bench_sent sent;
-    CHECK(test, bench_open());
+    CHECK(test, d1_request_bench_open());
     memset(&arg, 0, sizeof arg);
     arg.from_ms = cursor_ms - 120000;
-    fx_id(fx_resv_b, arg.from_id);
-    CHECK(test, bench_built(D1_OP_RESV_CHANGED, &arg, &sent));
+    d1_request_fx_id(fx_resv_b, arg.from_id);
+    CHECK(test, d1_request_bench_built(D1_OP_RESV_CHANGED, &arg, &sent));
     CHECK(test, bench_body_is(&sent, fx_sql_resv_changed, "\"2026-12-01T10:03:00.250\",\"2026-12-01T10:03:00.250\",\"\""));
     arg.from_ms = 0;
-    CHECK(test, bench_built(D1_OP_RESV_CHANGED, &arg, &sent));
+    CHECK(test, d1_request_bench_built(D1_OP_RESV_CHANGED, &arg, &sent));
     CHECK(test, bench_body_is(&sent, fx_sql_resv_changed, "\"\",\"\",\"\""));
 }
 
 static void t_changed_later_pages_continue_after_the_last_key_and_id(ctest_t *test) {
     d1_arg_changed arg;
     bench_sent sent;
-    CHECK(test, bench_open());
+    CHECK(test, d1_request_bench_open());
     memset(&arg, 0, sizeof arg);
     arg.from_ms = cursor_ms;
     arg.page = 2;
-    fx_id(fx_resv_b, arg.from_id);
-    CHECK(test, bench_built(D1_OP_RESV_CHANGED, &arg, &sent));
+    d1_request_fx_id(fx_resv_b, arg.from_id);
+    CHECK(test, d1_request_bench_built(D1_OP_RESV_CHANGED, &arg, &sent));
     CHECK(test, bench_body_is(&sent, fx_sql_resv_changed,
                            "\"2026-12-01T10:05:00.250\",\"2026-12-01T10:05:00.250\",\"2b7e1516-28ae-4d2a-9f15-88094f3c4a02\""));
 }
@@ -83,8 +83,8 @@ static bool put_mirror(const char *const *ids, size_t count) {
 static d1_arg_missing missing_arg(const char *after, const char *upto, bool from_lowest) {
     d1_arg_missing arg;
     memset(&arg, 0, sizeof arg);
-    if (after != NULL) fx_id(after, arg.after);
-    fx_id(upto, arg.upto);
+    if (after != NULL) d1_request_fx_id(after, arg.after);
+    d1_request_fx_id(upto, arg.upto);
     arg.from_lowest = from_lowest;
     arg.count = 2;
     return arg;
@@ -95,14 +95,14 @@ static void t_missing_binds_the_mirror_ids_in_range_as_one_json_array(ctest_t *t
                           "30000000-0000-4000-8000-000000000003", "40000000-0000-4000-8000-000000000004"};
     d1_arg_missing arg = missing_arg(ids[0], ids[2], false);
     bench_sent sent;
-    CHECK(test, bench_open());
+    CHECK(test, d1_request_bench_open());
     CHECK(test, put_mirror(ids, 4));
-    CHECK(test, bench_built(D1_OP_RESV_MISSING, &arg, &sent));
+    CHECK(test, d1_request_bench_built(D1_OP_RESV_MISSING, &arg, &sent));
     CHECK(test, bench_body_is(&sent, fx_sql_missing,
                            "\"[\\\"20000000-0000-4000-8000-000000000002\\\",\\\"30000000-0000-4000-8000-000000000003\\\"]\""));
     CHECK_EQ_MEM(test, sent.auth.ptr, sent.auth.len, "Bearer example-token-not-real", strlen("Bearer example-token-not-real"));
     arg = missing_arg(ids[3], ids[1], true);
-    CHECK(test, bench_built(D1_OP_RESV_MISSING, &arg, &sent));
+    CHECK(test, d1_request_bench_built(D1_OP_RESV_MISSING, &arg, &sent));
     CHECK(test, bench_body_is(&sent, fx_sql_missing,
                            "\"[\\\"10000000-0000-4000-8000-000000000001\\\",\\\"20000000-0000-4000-8000-000000000002\\\"]\""));
 }
@@ -110,13 +110,13 @@ static void t_missing_binds_the_mirror_ids_in_range_as_one_json_array(ctest_t *t
 static void t_missing_with_no_mirror_id_in_range_builds_nothing(ctest_t *test) {
     const char *ids[1] = {"10000000-0000-4000-8000-000000000001"};
     d1_arg_missing arg = missing_arg(ids[0], "f0000000-0000-4000-8000-000000000001", false);
-    CHECK(test, bench_open());
+    CHECK(test, d1_request_bench_open());
     CHECK(test, put_mirror(ids, 1));
-    CHECK(test, bench_go(D1_OP_RESV_MISSING, &arg) == EVTEST_OK);
-    CHECK(test, bench_refused());
+    CHECK(test, d1_request_bench_go(D1_OP_RESV_MISSING, &arg) == EVTEST_OK);
+    CHECK(test, d1_request_bench_refused());
     arg = missing_arg(NULL, "00000000-0000-4000-8000-000000000001", true);
-    CHECK(test, bench_go(D1_OP_RESV_MISSING, &arg) == EVTEST_OK);
-    CHECK(test, bench_refused());
+    CHECK(test, d1_request_bench_go(D1_OP_RESV_MISSING, &arg) == EVTEST_OK);
+    CHECK(test, d1_request_bench_refused());
 }
 
 static void t_missing_takes_at_most_128_ids(ctest_t *test) {
@@ -124,13 +124,13 @@ static void t_missing_takes_at_most_128_ids(ctest_t *test) {
     static const char *views[MIRROR_IDS];
     d1_arg_missing arg = missing_arg(NULL, "ffffffff-ffff-4fff-bfff-ffffffffffff", true);
     bench_sent sent;
-    CHECK(test, bench_open());
+    CHECK(test, d1_request_bench_open());
     for (size_t place = 0; place < MIRROR_IDS; place++) {
-        memcpy(ids[place], fx_numbered_id("a0000000-0000-4000-8000-000000000", place), ID_ROOM);
+        memcpy(ids[place], d1_request_fx_numbered_id("a0000000-0000-4000-8000-000000000", place), ID_ROOM);
         views[place] = ids[place];
     }
     CHECK(test, put_mirror(views, MIRROR_IDS));
-    CHECK(test, bench_built(D1_OP_RESV_MISSING, &arg, &sent));
+    CHECK(test, d1_request_bench_built(D1_OP_RESV_MISSING, &arg, &sent));
     CHECK(test, fx_contains(sent.body.ptr, sent.body.len, "a0000000-0000-4000-8000-000000000127"));
     CHECK(test, !fx_contains(sent.body.ptr, sent.body.len, "a0000000-0000-4000-8000-000000000128"));
 }

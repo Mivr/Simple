@@ -19,8 +19,8 @@ static bool emits_only(const ev_handler *row, uint16_t kind) {
 static const evplan_instance *opened(void) {
     evwire_report report;
     memset(&report, 0, sizeof report);
-    if (direct_open(&report) != EVPLAN_OK || report.finding != EVWIRE_OK) return NULL;
-    return direct_instance();
+    if (watch_direct_open(&report) != EVPLAN_OK || report.finding != EVWIRE_OK) return NULL;
+    return watch_direct_instance();
 }
 
 static void t_the_module_wires_into_money_beside_its_shared_books(ctest_t *test) {
@@ -44,9 +44,9 @@ static void t_the_reads_are_its_raises_and_the_three_books(ctest_t *test) {
     if (instance == NULL) return;
     CHECK_EQ_U64(test, instance->view.read_count, 4);
     CHECK(test, ev_view_state(&instance->view, 0, sizeof(watch_raises)) == &direct_watch()->raises);
-    CHECK(test, ev_view_state(&instance->view, 1, sizeof(money_invoices_slice)) == direct_invoices());
-    CHECK(test, ev_view_state(&instance->view, 2, sizeof(money_bank_bank)) == direct_bank());
-    CHECK(test, ev_view_state(&instance->view, 3, sizeof(money_ledger_shared_ledger)) == direct_ledger());
+    CHECK(test, ev_view_state(&instance->view, 1, sizeof(money_invoices_slice)) == watch_direct_invoices());
+    CHECK(test, ev_view_state(&instance->view, 2, sizeof(money_bank_bank)) == watch_direct_bank());
+    CHECK(test, ev_view_state(&instance->view, 3, sizeof(money_ledger_shared_ledger)) == watch_direct_ledger());
 }
 
 static void t_the_tick_raises_through_the_notify_slot(ctest_t *test) {

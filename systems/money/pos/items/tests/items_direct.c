@@ -23,7 +23,7 @@ static const ev_handler *direct_find(uint16_t kind) {
     return NULL;
 }
 
-void direct_run(const direct_call *call, direct_sink *sink) {
+void items_direct_run(const direct_call *call, direct_sink *sink) {
     ev_view_read reads[1] = {{.state = call->menu, .bytes = sizeof(items_menu)}};
     ev_view view = {.reads = reads, .read_count = call->menu == NULL ? 0u : 1u};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = sink};
@@ -33,7 +33,7 @@ void direct_run(const direct_call *call, direct_sink *sink) {
     if (handler != NULL) handler->handle(&view, &head, call->payload, &out);
 }
 
-void direct_fold(items_menu *menu, uint16_t kind, const void *payload, uint32_t bytes) {
+void items_direct_fold(items_menu *menu, uint16_t kind, const void *payload, uint32_t bytes) {
     const ev_selector *selector = &items_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = 1};
     for (uint32_t index = 0; index < selector->fold_count; index++) {
@@ -41,7 +41,7 @@ void direct_fold(items_menu *menu, uint16_t kind, const void *payload, uint32_t 
     }
 }
 
-pos_rejected direct_rejected(const direct_sink *sink, uint32_t index) {
+pos_rejected items_direct_rejected(const direct_sink *sink, uint32_t index) {
     pos_rejected rejected;
     memset(&rejected, 0xFF, sizeof rejected);
     if (index < DIRECT_RECORDS && index < sink->commits && sink->kinds[index] == POS_REJECTED) {

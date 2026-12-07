@@ -25,7 +25,7 @@ void model_unsigned(model_buffer *buffer, uint64_t value) {
     model_bytes(buffer, digits, (size_t)length);
 }
 
-void model_cents(model_buffer *buffer, int64_t cents) {
+void view_status_model_cents(model_buffer *buffer, int64_t cents) {
     uint64_t magnitude = cents < 0 ? (uint64_t)0 - (uint64_t)cents : (uint64_t)cents;
     if (cents < 0) model_text(buffer, "-");
     model_unsigned(buffer, magnitude / 100u);
@@ -35,7 +35,7 @@ void model_cents(model_buffer *buffer, int64_t cents) {
 }
 
 void model_euro(model_buffer *buffer, int64_t cents) {
-    model_cents(buffer, cents);
+    view_status_model_cents(buffer, cents);
     model_text(buffer, " EUR");
 }
 
@@ -44,7 +44,7 @@ static int32_t model_clamp(int64_t day) {
     return day > LAST_CALENDAR_DAY ? LAST_CALENDAR_DAY : (int32_t)day;
 }
 
-void model_date(model_buffer *buffer, int64_t day) {
+void view_status_model_date(model_buffer *buffer, int64_t day) {
     char shown[EUTIME_DAY_TEXT_BYTES];
     size_t length = eutime_day_to_text(model_clamp(day), shown, sizeof shown);
     model_bytes(buffer, shown, length);

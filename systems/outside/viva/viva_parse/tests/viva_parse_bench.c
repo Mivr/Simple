@@ -116,7 +116,7 @@ static bool open_mode(int mode, const ev_subsystem *subsystem) {
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-bool bench_open(void) {
+bool viva_parse_bench_open(void) {
     return open_mode(MODE_PLAIN, &plain_subsystem);
 }
 
@@ -124,11 +124,11 @@ bool bench_open_queued(void) {
     return open_mode(MODE_QUEUED, &queued_subsystem);
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *viva_parse_bench_kit(void) {
     return &kit;
 }
 
-void bench_set_config(const viva_parse_config *config) {
+void viva_parse_bench_set_config(const viva_parse_config *config) {
     bench_initial.config = *config;
     (void)evtest_kit_refold(&kit);
 }
@@ -143,7 +143,7 @@ const viva_parse_walk *bench_walk(void) {
     return evtest_state(&kit.bench, "viva.walk", NULL);
 }
 
-viva_arg bench_arg(void) {
+viva_arg viva_parse_bench_arg(void) {
     viva_arg arg;
     memset(&arg, 0, sizeof arg);
     arg.now_utc = BENCH_NOW;
@@ -151,21 +151,21 @@ viva_arg bench_arg(void) {
 }
 
 viva_arg bench_window_arg(void) {
-    viva_arg arg = bench_arg();
+    viva_arg arg = viva_parse_bench_arg();
     arg.from_utc = BENCH_WINTER_FROM;
     arg.to_utc = BENCH_WINTER_TO;
     return arg;
 }
 
-void bench_at(int64_t now_s) {
+void viva_parse_bench_at(int64_t now_s) {
     bench_clock = now_s * BENCH_SECOND;
 }
 
-int64_t bench_now(void) {
+int64_t viva_parse_bench_now(void) {
     return bench_clock / BENCH_SECOND;
 }
 
-void bench_refusing(bool enabled) {
+void viva_parse_bench_refusing(bool enabled) {
     refusing = enabled;
 }
 
@@ -198,12 +198,12 @@ static evtest_rc step(uint16_t kind, const void *payload, uint32_t length) {
     return stepped;
 }
 
-evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t length, bool stored) {
+evtest_rc viva_parse_bench_fold(uint16_t kind, const void *payload, uint32_t length, bool stored) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = bench_clock, .stored = stored};
     return evtest_kit_fold(&kit, &event);
 }
 
-evtest_rc bench_deliver(uint16_t kind, const void *payload, uint32_t length) {
+evtest_rc viva_parse_bench_deliver(uint16_t kind, const void *payload, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = bench_clock, .stored = true};
     evtest_rc delivered = evtest_kit_deliver(&kit, &event);
     bench_no_outputs();
@@ -212,10 +212,10 @@ evtest_rc bench_deliver(uint16_t kind, const void *payload, uint32_t length) {
     return evtest_kit_fold_delivery(&kit, &event);
 }
 
-evtest_rc bench_refusal(uint64_t origin_seq, uint16_t origin_system) {
+evtest_rc viva_parse_bench_refusal(uint64_t origin_seq, uint16_t origin_system) {
     ev_step_refused refusal = {.at_seq = 9, .origin_seq = origin_seq, .reason = EV_REFUSED_UNDECLARED_EMIT,
                                .kind = OUTSIDE_FOREIGN_BANK_WALLET_PUT_TXN, .origin_system = origin_system};
-    return bench_deliver(EV_KIND_STEP_REFUSED, &refusal, sizeof refusal);
+    return viva_parse_bench_deliver(EV_KIND_STEP_REFUSED, &refusal, sizeof refusal);
 }
 
 uint64_t bench_go(uint16_t operation, const viva_arg *arg) {
@@ -231,12 +231,12 @@ uint64_t bench_go(uint16_t operation, const viva_arg *arg) {
     request.budget_ms = BENCH_BUDGET_MS;
     request.attempt = 1;
     memcpy(request.arg, arg, sizeof request.arg);
-    if (bench_fold(VIVA_OUTCALL_GO, &request, sizeof request, true) != EVTEST_OK) return 0;
+    if (viva_parse_bench_fold(VIVA_OUTCALL_GO, &request, sizeof request, true) != EVTEST_OK) return 0;
     last_go_seq = seq;
     return seq;
 }
 
-uint64_t bench_last_go(void) {
+uint64_t viva_parse_bench_last_go(void) {
     return last_go_seq;
 }
 
@@ -250,7 +250,7 @@ outcall_answered bench_answered_of(uint16_t status) {
     return answered;
 }
 
-evtest_rc bench_answered(const outcall_answered *fixed, core_str_t body) {
+evtest_rc viva_parse_bench_answered(const outcall_answered *fixed, core_str_t body) {
     outcall_answered copy = *fixed;
     uint32_t tail = copy.in_blob != 0 ? 0 : (uint32_t)body.len;
     if (tail > sizeof bench_room - sizeof copy) return EVTEST_ARG;
@@ -268,18 +268,18 @@ evtest_rc bench_answered(const outcall_answered *fixed, core_str_t body) {
     return step(VIVA_OUTCALL_ANSWERED, bench_room, (uint32_t)sizeof copy + tail);
 }
 
-evtest_rc bench_answer(uint16_t status, core_str_t body) {
+evtest_rc viva_parse_bench_answer(uint16_t status, core_str_t body) {
     outcall_answered fixed = bench_answered_of(status);
-    return bench_answered(&fixed, body);
+    return viva_parse_bench_answered(&fixed, body);
 }
 
 evtest_rc bench_answer_blob(uint16_t status, core_str_t body) {
     outcall_answered fixed = bench_answered_of(status);
     fixed.in_blob = 1;
-    return bench_answered(&fixed, body);
+    return viva_parse_bench_answered(&fixed, body);
 }
 
-evtest_rc bench_tick(void) {
+evtest_rc viva_parse_bench_tick(void) {
     clock_tick tick;
     memset(&tick, 0, sizeof tick);
     bench_clock += BENCH_SECOND;

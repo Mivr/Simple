@@ -13,7 +13,7 @@ static const char unknown_category[] = "unknown category; list_categories shows 
 static void open_listed_menu(ctest_t *test) {
     static const uint32_t listed[] = {ASK_BENCH_COCKTAILS, ASK_BENCH_HOT, ASK_BENCH_SOFT, ASK_BENCH_DOOR,
                                       ASK_BENCH_SPECIALS};
-    CHECK(test, ask_bench_reset());
+    CHECK(test, pos_ask_bench_reset());
     CHECK(test, ask_bench_menu_of_old_fixture());
     for (size_t index = 0; index < sizeof listed / sizeof listed[0]; index++) {
         CHECK(test, ask_bench_category_listed(listed[index]));
@@ -23,13 +23,13 @@ static void open_listed_menu(ctest_t *test) {
 static void t_add_category_checks_name_then_order(ctest_t *test) {
     uint16_t tool = POS_TOOL_ADD_CATEGORY;
     open_listed_menu(test);
-    CHECK(test, ask_bench_refused(tool, "{\"title\":\"Beer\"}", "unknown argument; the arguments are name and order"));
-    CHECK(test, ask_bench_refused(tool, "{}", "name is required"));
-    CHECK(test, ask_bench_refused(tool, "{\"order\":-1}", "name is required"));
-    CHECK(test, ask_bench_refused(tool, "{\"name\":\"\",\"order\":-1}", name_rule));
-    CHECK(test, ask_bench_refused(tool, "{\"name\":5}", name_rule));
-    CHECK(test, ask_bench_refused(tool, "{\"name\":\"Bad\\u0001name\"}", name_rule));
-    CHECK(test, ask_bench_refused(tool, "{\"name\":\"123456789012345678901234567890123456789012345678901234567\"}",
+    CHECK(test, pos_ask_bench_refused(tool, "{\"title\":\"Beer\"}", "unknown argument; the arguments are name and order"));
+    CHECK(test, pos_ask_bench_refused(tool, "{}", "name is required"));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"order\":-1}", "name is required"));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"name\":\"\",\"order\":-1}", name_rule));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"name\":5}", name_rule));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"name\":\"Bad\\u0001name\"}", name_rule));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"name\":\"123456789012345678901234567890123456789012345678901234567\"}",
                                   name_rule));
 }
 
@@ -41,8 +41,8 @@ static void t_an_order_is_a_whole_number_up_to_the_limit(ctest_t *test) {
     open_listed_menu(test);
     for (size_t index = 0; index < sizeof refused / sizeof refused[0]; index++) {
         (void)snprintf(args, sizeof args, "{\"name\":\"Beer\",\"order\":%s}", refused[index]);
-        CHECK(test, ask_bench_refused(POS_TOOL_ADD_CATEGORY, args, order_rule));
-        CHECK(test, ask_bench_refused(POS_TOOL_UPDATE_CATEGORY, "{\"category\":\"5\",\"order\":10000}", order_rule));
+        CHECK(test, pos_ask_bench_refused(POS_TOOL_ADD_CATEGORY, args, order_rule));
+        CHECK(test, pos_ask_bench_refused(POS_TOOL_UPDATE_CATEGORY, "{\"category\":\"5\",\"order\":10000}", order_rule));
     }
     ask_bench_copy(add.name, sizeof add.name, "Beer");
     CHECK(test, ask_bench_category_add_is(POS_TOOL_ADD_CATEGORY, "{\"name\":\"Beer\",\"order\":9999}", &add));
@@ -52,23 +52,23 @@ static void t_an_order_is_a_whole_number_up_to_the_limit(ctest_t *test) {
 static void t_update_category_checks_arguments_then_cross_rules_then_lookups(ctest_t *test) {
     uint16_t tool = POS_TOOL_UPDATE_CATEGORY;
     open_listed_menu(test);
-    CHECK(test, ask_bench_refused(tool, "{\"group\":\"5\"}", "unknown argument; the arguments are category, name and order"));
-    CHECK(test, ask_bench_refused(tool, "{}", "category is required"));
-    CHECK(test, ask_bench_refused(tool, "{\"name\":\"Beer\"}", "category is required"));
-    CHECK(test, ask_bench_refused(tool, "{\"category\":5,\"name\":\"\"}", "category must be a string"));
-    CHECK(test, ask_bench_refused(tool, "{\"category\":\"Nope\",\"name\":\"\"}", name_rule));
-    CHECK(test, ask_bench_refused(tool, "{\"category\":\"Nope\",\"name\":\"Beer\",\"order\":-2}", order_rule));
-    CHECK(test, ask_bench_refused(tool, "{\"category\":\"Nope\"}", "give at least one of name and order"));
-    CHECK(test, ask_bench_refused(tool, "{\"category\":\"Nope\",\"name\":\"Beer\"}", unknown_category));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"group\":\"5\"}", "unknown argument; the arguments are category, name and order"));
+    CHECK(test, pos_ask_bench_refused(tool, "{}", "category is required"));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"name\":\"Beer\"}", "category is required"));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"category\":5,\"name\":\"\"}", "category must be a string"));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"category\":\"Nope\",\"name\":\"\"}", name_rule));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"category\":\"Nope\",\"name\":\"Beer\",\"order\":-2}", order_rule));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"category\":\"Nope\"}", "give at least one of name and order"));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"category\":\"Nope\",\"name\":\"Beer\"}", unknown_category));
 }
 
 static void t_remove_category_checks_its_one_argument(ctest_t *test) {
     uint16_t tool = POS_TOOL_REMOVE_CATEGORY;
     open_listed_menu(test);
-    CHECK(test, ask_bench_refused(tool, "{\"name\":\"Cocktails\"}", "unknown argument; the arguments are category"));
-    CHECK(test, ask_bench_refused(tool, "{}", "category is required"));
-    CHECK(test, ask_bench_refused(tool, "{\"category\":5}", "category must be a string"));
-    CHECK(test, ask_bench_refused(tool, "{\"category\":\"Nope\"}", unknown_category));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"name\":\"Cocktails\"}", "unknown argument; the arguments are category"));
+    CHECK(test, pos_ask_bench_refused(tool, "{}", "category is required"));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"category\":5}", "category must be a string"));
+    CHECK(test, pos_ask_bench_refused(tool, "{\"category\":\"Nope\"}", unknown_category));
 }
 
 static void t_a_category_named_like_new_wins_over_the_key(ctest_t *test) {

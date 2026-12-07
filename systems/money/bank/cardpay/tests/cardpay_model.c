@@ -108,7 +108,7 @@ static void decide_mark(const money_bank_bank *bank, const bank_cardpay_mark *ma
     answer(result, BANK_CARDPAY_TAKEN_UP_TO, mark, sizeof *mark);
 }
 
-void model_decide(const money_bank_bank *bank, const fuzz_record *input, model_result *result) {
+void cardpay_model_decide(const money_bank_bank *bank, const fuzz_record *input, model_result *result) {
     bank_cardpay_sale sale;
     bank_cardpay_mark mark;
     memset(result, 0, sizeof *result);

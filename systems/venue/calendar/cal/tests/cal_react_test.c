@@ -7,7 +7,7 @@
 enum { CAP_NAME = 28, CAP_URL = 40 };
 
 static bool open_with_brand_one(void) {
-    return bench_open() && bench_seed_brand(1);
+    return cal_bench_open() && bench_seed_brand(1);
 }
 
 static uint32_t import_one_full_event(unsigned number, const char *name) {
@@ -26,15 +26,15 @@ static uint32_t import_one_full_event(unsigned number, const char *name) {
 static void t_first_import_emits_one_fact_per_command(ctest_t *test) {
     calendar_put_event core = bench_core(1, 1000, 2000, 1);
     CHECK(test, open_with_brand_one());
-    bench_set_time(bench_seconds(77));
+    cal_bench_set_time(cal_bench_seconds(77));
     CHECK_EQ_I64(test, bench_put_event(&core), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SET));
-    CHECK_EQ_I64(test, bench_time(0), bench_seconds(77));
-    CHECK_EQ_MEM(test, bench_payload(0), sizeof core, &core, sizeof core);
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
+    CHECK_EQ_I64(test, cal_bench_time(0), cal_bench_seconds(77));
+    CHECK_EQ_MEM(test, cal_bench_payload(0), sizeof core, &core, sizeof core);
     CHECK_EQ_I64(test, bench_put_text(CALENDAR_PUT_NAME, 1, "Invented Night"), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_NAMED));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_NAMED));
     CHECK_EQ_I64(test, bench_put_text(CALENDAR_PUT_SLUG, 1, "Invented Night"), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SLUGGED));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SLUGGED));
     CHECK_EQ_STR(test, bench_entry(1)->name, "Invented Night");
 }
 
@@ -52,10 +52,10 @@ static void t_changed_field_emits_exactly_that_fact(ctest_t *test) {
     CHECK_EQ_U64(test, import_one_full_event(3, "New Name"), 1);
     CHECK_EQ_STR(test, bench_entry(3)->name, "New Name");
     CHECK_EQ_I64(test, bench_put_event(&core), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
     CHECK_EQ_I64(test, bench_entry(3)->core.end_utc, 2500);
     CHECK_EQ_I64(test, bench_put_brand(2, "Second Brand", "https://other.example/e/"), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_BRAND_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_BRAND_SET));
 }
 
 static void t_brand_out_of_range_or_unset_is_bad_brand(ctest_t *test) {
@@ -87,14 +87,14 @@ static void t_end_before_start_is_bad_time(ctest_t *test) {
     CHECK_EQ_I64(test, bench_put_event(&bad), EVTEST_OK);
     CHECK(test, bench_only_rejected(CALENDAR_REJECTED_BAD_TIME, bad.event_id));
     CHECK_EQ_I64(test, bench_put_event(&instant), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
 }
 
 static bool direct_rejects_text(const calendar_put_event *core) {
     const direct_sink *sink;
     direct_call call = {.kind = CALENDAR_PUT_EVENT, .payload = core, .payload_bytes = sizeof *core,
                         .calendar = bench_calendar()};
-    sink = direct_run(&call);
+    sink = cal_direct_run(&call);
     return sink->commits == 1 && sink->kinds[0] == CALENDAR_REJECTED &&
            sink->bytes[0][offsetof(calendar_rejected, reason)] == CALENDAR_REJECTED_BAD_TEXT;
 }
@@ -118,12 +118,12 @@ static void t_malformed_core_bytes_are_bad_text(ctest_t *test) {
     CHECK_EQ_I64(test, bench_put_event(&flags), EVTEST_OK);
     CHECK(test, bench_only_rejected(CALENDAR_REJECTED_BAD_TEXT, flags.event_id));
     CHECK_EQ_I64(test, bench_put_event(&fine), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
 }
 
 static bool name_rejected(const uint8_t *bytes, uint32_t count) {
     uint8_t identity[16];
-    bench_id(identity, 1);
+    cal_bench_id(identity, 1);
     if (bench_put_text_bytes(CALENDAR_PUT_NAME, 1, bytes, count) != EVTEST_OK) return false;
     return bench_only_rejected(CALENDAR_REJECTED_BAD_TEXT, identity);
 }
@@ -143,7 +143,7 @@ static void t_invalid_utf8_or_bytes_after_nul_are_bad_text(ctest_t *test) {
 
 static bool name_stored(const uint8_t *bytes, uint32_t count) {
     if (bench_put_text_bytes(CALENDAR_PUT_NAME, 1, bytes, count) != EVTEST_OK) return false;
-    return bench_only_kind(CALENDAR_EVENT_NAMED);
+    return cal_bench_only_kind(CALENDAR_EVENT_NAMED);
 }
 
 static void t_multibyte_and_unterminated_full_text_are_accepted(ctest_t *test) {
@@ -169,7 +169,7 @@ static void t_malformed_brand_bytes_are_bad_text(ctest_t *test) {
                         .calendar = bench_calendar()};
     CHECK(test, open_with_brand_one());
     reserved.reserved[0] = 1;
-    sink = direct_run(&call);
+    sink = cal_direct_run(&call);
     CHECK(test, sink->commits == 1 && sink->kinds[0] == CALENDAR_REJECTED && sink->bytes[0][0] == 3);
     CHECK_EQ_U64(test, sink->bytes[0][offsetof(calendar_rejected, reason)], CALENDAR_REJECTED_BAD_TEXT);
     tail[CAP_NAME - 1] = 'x';

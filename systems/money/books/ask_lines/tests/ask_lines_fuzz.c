@@ -73,13 +73,13 @@ static uint32_t extreme(uint64_t *state, uint32_t cap) {
 
 static bool seed_world(void) {
     bench_account_seed pay = {"pay-old", "LT123500010001234567", BOOKS_ACCOUNT_PAYMENT_INSTITUTION, 0, 978,
-                              bench_day("2025-03-01")};
-    bench_account_seed wallet = {"wallet-eur", NULL, BOOKS_ACCOUNT_ACQUIRER_WALLET, 0, 978, bench_day("2025-06-01")};
+                              ask_lines_bench_day("2025-03-01")};
+    bench_account_seed wallet = {"wallet-eur", NULL, BOOKS_ACCOUNT_ACQUIRER_WALLET, 0, 978, ask_lines_bench_day("2025-06-01")};
     uint8_t fee = 0;
-    if (!bench_start() || bench_account(&pay) != 1 || bench_account(&wallet) != 2) return false;
-    bench_files(5);
+    if (!ask_lines_bench_start() || ask_lines_bench_account(&pay) != 1 || ask_lines_bench_account(&wallet) != 2) return false;
+    ask_lines_bench_files(5);
     if (!bankbook_kind_from_name(core_str_from_cstr("fee"), &fee) || fee != 2u) return false;
-    return bench_statement(1, "2026-11-01", "2026-11-30") == 1;
+    return ask_lines_bench_statement(1, "2026-11-01", "2026-11-30") == 1;
 }
 
 static void keep_state(void) {
@@ -127,16 +127,16 @@ static void spoil_stored(const uint8_t *data) {
 }
 
 static bool through_kit(const call_request *call, const sending *send, delivered *seen) {
-    if (bench_send(call, send->scene.tail, send->scene.tail_bytes, BENCH_TIME_US) != EVTEST_OK) return false;
-    seen->count = bench_outputs();
-    if (seen->count > 0u) require(bench_output(0, &seen->kind, &seen->payload, &seen->bytes));
+    if (ask_lines_bench_send(call, send->scene.tail, send->scene.tail_bytes, BENCH_TIME_US) != EVTEST_OK) return false;
+    seen->count = ask_lines_bench_outputs();
+    if (seen->count > 0u) require(ask_lines_bench_output(0, &seen->kind, &seen->payload, &seen->bytes));
     return true;
 }
 
 static bool deliver(const call_request *call, const sending *send, delivered *seen) {
     memset(seen, 0, sizeof *seen);
     if (send->through_kit) return through_kit(call, send, seen);
-    bench_direct(&send->scene, call, BENCH_TIME_US, &capture);
+    ask_lines_bench_direct(&send->scene, call, BENCH_TIME_US, &capture);
     require(capture.commits == capture.reserves);
     seen->count = capture.commits;
     seen->kind = capture.reserved_kind;
@@ -176,9 +176,9 @@ static void run_structured(const uint8_t *data, bool kit) {
     sending send = {.scene = {.tail = (const unsigned char *)json, .scratch_bytes = sizeof(ask_lines_scratch),
                               .reads = BENCH_READS},
                     .through_kit = kit};
-    model_choose(&call, data[1], data + SELECTORS_AT);
-    send.scene.tail_bytes = model_json(&call, json, sizeof json);
-    prefix = bench_call(call.tool, send.scene.tail_bytes);
+    ask_lines_model_choose(&call, data[1], data + SELECTORS_AT);
+    send.scene.tail_bytes = ask_lines_model_json(&call, json, sizeof json);
+    prefix = ask_lines_bench_call(call.tool, send.scene.tail_bytes);
     if (!kit) spoil_call(data, &prefix, &send);
     if (!deliver(&prefix, &send, &seen)) return;
     check_record(&seen, &prefix);
@@ -186,7 +186,7 @@ static void run_structured(const uint8_t *data, bool kit) {
         check_broken(&seen);
         return;
     }
-    model_expect_of(&call, &prefix, &want);
+    ask_lines_model_expect_of(&call, &prefix, &want);
     require(seen.kind == want.kind && seen.bytes == want.bytes && memcmp(seen.payload, want.payload, want.bytes) == 0);
 }
 
@@ -198,7 +198,7 @@ static bool envelope_holds(const call_request *call) {
 }
 
 static call_request raw_call(const uint8_t *data, uint32_t tail_bytes) {
-    call_request call = bench_call((uint16_t)(data[1] % (BOOKS_TOOLS + 2u)), tail_bytes);
+    call_request call = ask_lines_bench_call((uint16_t)(data[1] % (BOOKS_TOOLS + 2u)), tail_bytes);
     if ((data[0] & 4u) != 0u) memcpy(&call, data + 16, 16);
     if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[2] | (data[3] << 8));
     return call;

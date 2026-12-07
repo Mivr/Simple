@@ -95,10 +95,10 @@ uint64_t new_books_digest(int count, const fuzz_model *model, digest_seen *seen)
     memset(&months, 0, sizeof months);
     memset(&fiscal, 0, sizeof fiscal);
     for (int index = 0; index < count; index++) {
-        fold_into(&bankbook_module, &book, &kit_records[index]);
-        fold_into(&recon_module, &recon, &kit_records[index]);
-        fold_into(&monthend_module, &months, &kit_records[index]);
-        fold_into(&fiscal_module, &fiscal, &kit_records[index]);
+        fold_into(&bankbook_module, &book, &convert_books_kit_records[index]);
+        fold_into(&recon_module, &recon, &convert_books_kit_records[index]);
+        fold_into(&monthend_module, &months, &convert_books_kit_records[index]);
+        fold_into(&fiscal_module, &fiscal, &convert_books_kit_records[index]);
     }
     digest_begin(&state);
     digest_lines(&state, model->next_line);

@@ -25,18 +25,18 @@ enum {
     WIDE_NAME_BYTES = 47
 };
 
-extern const ev_application pair_application;
+extern const ev_application evlink_pair_application;
 extern const ev_application pair_marked_application;
 extern const ev_application pair_mark_backfill_application;
 extern const ev_application pair_noted_application;
 extern const ev_application pair_grown_application;
-extern const ev_application pair_forked_application;
-extern const ev_application pair_renamed_application;
+extern const ev_application evlink_pair_forked_application;
+extern const ev_application evlink_pair_renamed_application;
 extern const ev_application pair_bare_application;
 extern const ev_application solo_application;
 extern const ev_application trio_application;
 extern const ev_application trio_less_application;
-extern const ev_application trio_backfill_application;
+extern const ev_application evlink_trio_backfill_application;
 extern const ev_application trio_alone_application;
 extern const ev_application trio_moved_application;
 extern const ev_application empty_application;
@@ -45,7 +45,7 @@ extern const ev_application shape_application;
 extern const ev_entry src_note_entry;
 extern const ev_entry src_mark_entry;
 
-const ev_application *wide_application(void);
+const ev_application *evlink_wide_application(void);
 const ev_application *wide_bare_application(void);
 const char *wide_system_name(uint16_t system);
 

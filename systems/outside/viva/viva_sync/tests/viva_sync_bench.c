@@ -78,7 +78,7 @@ static bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_reset(void) {
+bool viva_sync_bench_reset(void) {
     refusing = false;
     bench_now_s = BENCH_EVENING;
     bench_starts = 0;
@@ -90,33 +90,33 @@ bool bench_reset(void) {
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *viva_sync_bench_kit(void) {
     return &kit;
 }
 
-const viva_sync_sync *bench_sync(void) {
+const viva_sync_sync *viva_sync_bench_sync(void) {
     return evtest_state(&kit.bench, "viva.sync", NULL);
 }
 
-const outside_money_money *bench_money(void) {
+const outside_money_money *viva_sync_bench_money(void) {
     return evtest_state(&kit.bench, "outside.money", NULL);
 }
 
-const outside_venue_venue *bench_venue(void) {
+const outside_venue_venue *viva_sync_bench_venue(void) {
     return evtest_state(&kit.bench, "outside.venue", NULL);
 }
 
-bool bench_preset(const viva_sync_sync *image) {
+bool viva_sync_bench_preset(const viva_sync_sync *image) {
     return evtest_kit_preset(&kit, "viva.sync", image, sizeof *image) == EVTEST_OK;
 }
 
 bool bench_edit(void (*change)(viva_sync_sync *image)) {
-    bench_image = *bench_sync();
+    bench_image = *viva_sync_bench_sync();
     change(&bench_image);
-    return bench_preset(&bench_image);
+    return viva_sync_bench_preset(&bench_image);
 }
 
-void bench_at(int64_t now_s) {
+void viva_sync_bench_at(int64_t now_s) {
     bench_now_s = now_s;
 }
 
@@ -124,7 +124,7 @@ int64_t bench_now(void) {
     return bench_now_s;
 }
 
-void bench_refusing(bool enabled) {
+void viva_sync_bench_refusing(bool enabled) {
     refusing = enabled;
 }
 
@@ -134,17 +134,17 @@ static evtest_event event_of(uint16_t kind, const void *bytes, uint32_t length, 
     return event;
 }
 
-evtest_rc bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
+evtest_rc viva_sync_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
     evtest_event event = event_of(kind, bytes, length, stored);
     return evtest_kit_fold(&kit, &event);
 }
 
-evtest_rc bench_deliver(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
+evtest_rc viva_sync_bench_deliver(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
     evtest_event event = event_of(kind, bytes, length, stored);
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc bench_step(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
+evtest_rc viva_sync_bench_step(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
     evtest_event event = event_of(kind, bytes, length, stored);
     evtest_rc delivered = evtest_kit_deliver(&kit, &event);
     if (delivered != EVTEST_OK) return delivered;
@@ -156,12 +156,12 @@ evtest_rc bench_kit_step(uint16_t kind, const void *bytes, uint32_t length) {
     return evtest_kit_step(&kit, &event);
 }
 
-evtest_rc bench_start(void) {
+evtest_rc viva_sync_bench_start(void) {
     bench_starts++;
     return evtest_kit_start(&kit, bench_starts, bench_now_s * MICROS);
 }
 
-uint32_t bench_outputs(void) {
+uint32_t viva_sync_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
@@ -172,19 +172,19 @@ uint16_t bench_output_kind(uint32_t index) {
     return head.kind;
 }
 
-uint64_t bench_output_seq(uint16_t kind) {
+uint64_t viva_sync_bench_output_seq(uint16_t kind) {
     ev_head head = {0};
     const unsigned char *payload = NULL;
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
+    for (uint32_t index = 0; index < viva_sync_bench_outputs(); index++) {
         if (evtest_output(&kit.bench, index, &head, &payload) && head.kind == kind) return head.seq;
     }
     return 0;
 }
 
-bool bench_output(uint16_t kind, void *into, uint32_t length) {
+bool viva_sync_bench_output(uint16_t kind, void *into, uint32_t length) {
     ev_head head = {0};
     const unsigned char *payload = NULL;
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
+    for (uint32_t index = 0; index < viva_sync_bench_outputs(); index++) {
         if (!evtest_output(&kit.bench, index, &head, &payload) || head.kind != kind) continue;
         if (head.len < length || payload == NULL) return false;
         memcpy(into, payload, length);
@@ -193,8 +193,8 @@ bool bench_output(uint16_t kind, void *into, uint32_t length) {
     return false;
 }
 
-bool bench_kinds(const uint16_t *kinds, uint32_t count) {
-    if (bench_outputs() != count) return false;
+bool viva_sync_bench_kinds(const uint16_t *kinds, uint32_t count) {
+    if (viva_sync_bench_outputs() != count) return false;
     for (uint32_t index = 0; index < count; index++) {
         if (bench_output_kind(index) != kinds[index]) return false;
     }

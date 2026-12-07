@@ -145,7 +145,7 @@ static const evplan_instance *find_payreq(void) {
     return NULL;
 }
 
-void direct_reset(void) {
+void payreq_direct_reset(void) {
     memset(&payreq_instance_state, 0, sizeof payreq_instance_state);
     memset(&bank_state, 0, sizeof bank_state);
     memset(&invoices_state, 0, sizeof invoices_state);
@@ -159,7 +159,7 @@ evplan_rc direct_open(evwire_report *report) {
     evplan_args args = {.application = &application, .mode = EVWIRE_BENCH,
                         .tables = {kinds, KINDS, refs, REFS, instances, INSTANCES}};
     evplan_rc result;
-    direct_reset();
+    payreq_direct_reset();
     result = evplan_build(&plan, &args, report);
     payreq_row = result == EVPLAN_OK ? find_payreq() : NULL;
     reads_dropped = false;
@@ -171,7 +171,7 @@ const evplan *direct_plan(void) {
     return &plan;
 }
 
-const evplan_instance *direct_instance(void) {
+const evplan_instance *payreq_direct_instance(void) {
     return payreq_row;
 }
 
@@ -179,11 +179,11 @@ payreq_state *direct_payreq(void) {
     return &payreq_instance_state;
 }
 
-money_bank_bank *direct_bank(void) {
+money_bank_bank *payreq_direct_bank(void) {
     return &bank_state.bank;
 }
 
-money_invoices_slice *direct_invoices(void) {
+money_invoices_slice *payreq_direct_invoices(void) {
     return &invoices_state.invoices;
 }
 
@@ -191,7 +191,7 @@ money_ledger_shared_ledger *direct_ledger(void) {
     return &ledger_state.ledger;
 }
 
-money_sales_shared_sales *direct_sales(void) {
+money_sales_shared_sales *payreq_direct_sales(void) {
     return &sales_state.sales;
 }
 
@@ -202,7 +202,7 @@ static const ev_handler *handler_row(uint16_t kind) {
     return NULL;
 }
 
-bool direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
+bool payreq_direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     const ev_handler *row = handler_row(kind);
     ev_out out = {.reserve = sink_reserve, .commit = sink_commit, .scratch = sink_scratch, .host = NULL};
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = time_us};
@@ -219,10 +219,10 @@ bool direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t t
 
 bool direct_ask(const bank_payreq_request *request, const char *reason) {
     uint32_t bytes = bench_pack_request(request, reason, packed);
-    return direct_handle(BANK_PAYREQ_REQUEST, packed, bytes, bench_us(BENCH_NOW_S));
+    return payreq_direct_handle(BANK_PAYREQ_REQUEST, packed, bytes, bench_us(BENCH_NOW_S));
 }
 
-uint32_t direct_count(uint16_t kind) {
+uint32_t payreq_direct_count(uint16_t kind) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < event_count; index++) {
         if (events[index].committed && events[index].head.kind == kind) found++;
@@ -230,7 +230,7 @@ uint32_t direct_count(uint16_t kind) {
     return found;
 }
 
-bool direct_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned char **payload) {
+bool payreq_direct_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned char **payload) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < event_count; index++) {
         if (!events[index].committed || events[index].head.kind != kind) continue;
@@ -242,11 +242,11 @@ bool direct_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned ch
     return false;
 }
 
-bool direct_sound(void) {
+bool payreq_direct_sound(void) {
     return sink_sound && (event_count == 0 || events[event_count - 1u].committed);
 }
 
-void direct_drop_reads(bool dropped) {
+void payreq_direct_drop_reads(bool dropped) {
     reads_dropped = dropped;
 }
 
@@ -254,8 +254,8 @@ bool direct_answered(bank_answered_requests *answered) {
     ev_head head;
     const unsigned char *payload = NULL;
     memset(answered, 0, sizeof *answered);
-    if (direct_count(BANK_ANSWERED_REQUESTS) != 1) return false;
-    if (!direct_output(BANK_ANSWERED_REQUESTS, 0, &head, &payload)) return false;
+    if (payreq_direct_count(BANK_ANSWERED_REQUESTS) != 1) return false;
+    if (!payreq_direct_output(BANK_ANSWERED_REQUESTS, 0, &head, &payload)) return false;
     memcpy(answered, payload, sizeof *answered);
     return true;
 }
@@ -265,14 +265,14 @@ bool direct_refused_with(uint8_t reason) {
     bank_payreq_rejected rejected;
     ev_head head;
     const unsigned char *payload = NULL;
-    if (!direct_sound() || direct_count(BANK_PAYREQ_ADDED) != 0 || direct_count(INVOICES_SET_PAYMENT) != 0) return false;
-    if (!direct_output(BANK_PAYREQ_REJECTED, 0, &head, &payload)) return false;
+    if (!payreq_direct_sound() || payreq_direct_count(BANK_PAYREQ_ADDED) != 0 || payreq_direct_count(INVOICES_SET_PAYMENT) != 0) return false;
+    if (!payreq_direct_output(BANK_PAYREQ_REJECTED, 0, &head, &payload)) return false;
     memcpy(&rejected, payload, sizeof rejected);
     if (rejected.reason != reason || !direct_answered(&answered)) return false;
     return answered.outcome == BANK_OUTCOME_REFUSED && answered.module_reason == reason && answered.refusal == 0;
 }
 
-uint32_t direct_total(void) {
+uint32_t payreq_direct_total(void) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < event_count; index++) {
         if (events[index].committed) found++;

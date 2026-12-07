@@ -8,7 +8,7 @@
 #include "lib/rt/evstep/tests/kit.h"
 
 static lab_kit *run_act(uint16_t act, bool check_states, evstep_rc expected, ctest_t *test) {
-    lab_kit *kit = kit_open(&lab_application, EVWIRE_STRICT);
+    lab_kit *kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     probe_go order = {.act = act, .arg = 0, .script_bytes = 0, .reserved = 0};
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     kit->engine.check_states = check_states;
@@ -70,7 +70,7 @@ static void t_write_into_a_pending_record_is_refused_without_the_flag(ctest_t *t
 static void t_fan_out_passes_both_checks(ctest_t *test) {
     lab_kit *kit = run_act(GO_FAN, true, EVSTEP_DONE, test);
     expect_done(test, kit, 1);
-    kit = kit_open(&lab_application, EVWIRE_STRICT);
+    kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     CHECK_EQ_I64(test, kit_act(kit, GO_FAN, 3), EVSTEP_DONE);
     expect_done(test, kit, 13);
 }

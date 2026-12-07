@@ -58,7 +58,7 @@ static void reset(bool direct) {
     bench_sales_reset();
 }
 
-bool bench_open(void) {
+bool fiscal_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .module = "books.fiscal", .area = area,
                             .area_bytes = sizeof area, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
@@ -67,24 +67,24 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_open_direct(void) {
+bool fiscal_bench_open_direct(void) {
     reset(true);
     return true;
 }
 
-bool bench_direct(void) {
+bool fiscal_bench_direct(void) {
     return direct_mode;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *fiscal_bench_kit(void) {
     return &kit;
 }
 
-const fiscal_book *bench_book(void) {
+const fiscal_book *fiscal_bench_book(void) {
     return direct_mode ? &direct_state.book : &instance_state.book;
 }
 
-bool bench_preset(const fiscal_book *image) {
+bool fiscal_bench_preset(const fiscal_book *image) {
     if (direct_mode) {
         memcpy(&direct_state.book, image, sizeof *image);
         return true;
@@ -92,7 +92,7 @@ bool bench_preset(const fiscal_book *image) {
     return evtest_kit_preset(&kit, "books.fiscal", image, sizeof *image) == EVTEST_OK;
 }
 
-void bench_refusing(bool value) {
+void fiscal_bench_refusing(bool value) {
     refusing = value;
 }
 
@@ -100,7 +100,7 @@ void bench_bookless(bool value) {
     bookless = value;
 }
 
-void bench_at(int64_t time_us) {
+void fiscal_bench_at(int64_t time_us) {
     step_time_us = time_us;
 }
 
@@ -166,34 +166,34 @@ static evtest_rc direct_send(uint16_t kind, const void *payload, uint32_t bytes)
     return EVTEST_OK;
 }
 
-evtest_rc bench_send(uint16_t kind, const void *payload, uint32_t bytes) {
+evtest_rc fiscal_bench_send(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = step_time_us, .stored = true};
     if (direct_mode) return direct_send(kind, payload, bytes);
     return evtest_kit_step(&kit, &event);
 }
 
-bool bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+bool fiscal_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = step_time_us, .stored = true};
     if (direct_mode) return direct_fold(kind, payload, bytes);
     return evtest_kit_fold(&kit, &event) == EVTEST_OK;
 }
 
-bool bench_refold_same(void) {
+bool fiscal_bench_refold_same(void) {
     if (direct_mode) return false;
     memcpy(&before, &instance_state, sizeof before);
     if (evtest_kit_refold(&kit) != EVTEST_OK) return false;
     return memcmp(&before, &instance_state, sizeof before) == 0;
 }
 
-uint32_t bench_outputs(void) {
+uint32_t fiscal_bench_outputs(void) {
     return direct_mode ? sink_commits : evtest_output_count(&kit.bench);
 }
 
-bool bench_output_at(uint32_t index, bench_record *record) {
+bool fiscal_bench_output_at(uint32_t index, bench_record *record) {
     ev_head head;
     const unsigned char *payload = NULL;
     memset(record, 0, sizeof *record);
-    if (index >= bench_outputs() || index >= BENCH_RECORDS) return false;
+    if (index >= fiscal_bench_outputs() || index >= BENCH_RECORDS) return false;
     if (direct_mode) {
         *record = sink[index];
         return true;
@@ -205,34 +205,34 @@ bool bench_output_at(uint32_t index, bench_record *record) {
     return true;
 }
 
-uint16_t bench_kind(uint32_t index) {
+uint16_t fiscal_bench_kind(uint32_t index) {
     static bench_record record;
-    return bench_output_at(index, &record) ? record.kind : BENCH_NO_KIND;
+    return fiscal_bench_output_at(index, &record) ? record.kind : BENCH_NO_KIND;
 }
 
-books_answered bench_answered(void) {
+books_answered fiscal_bench_answered(void) {
     static bench_record record;
     books_answered answered;
-    uint32_t outputs = bench_outputs();
+    uint32_t outputs = fiscal_bench_outputs();
     memset(&answered, 0, sizeof answered);
-    if (outputs == 0 || !bench_output_at(outputs - 1u, &record)) return answered;
+    if (outputs == 0 || !fiscal_bench_output_at(outputs - 1u, &record)) return answered;
     if (record.kind != BOOKS_ANSWERED_DEVICES || record.length != sizeof answered) return answered;
     memcpy(&answered, record.bytes, sizeof answered);
     return answered;
 }
 
-books_fiscal_rejected bench_rejected(void) {
+books_fiscal_rejected fiscal_bench_rejected(void) {
     static bench_record record;
     books_fiscal_rejected rejected;
     memset(&rejected, 0xFF, sizeof rejected);
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
-        if (!bench_output_at(index, &record) || record.kind != BOOKS_FISCAL_REJECTED) continue;
+    for (uint32_t index = 0; index < fiscal_bench_outputs(); index++) {
+        if (!fiscal_bench_output_at(index, &record) || record.kind != BOOKS_FISCAL_REJECTED) continue;
         if (record.length == sizeof rejected) memcpy(&rejected, record.bytes, sizeof rejected);
     }
     return rejected;
 }
 
 bool bench_answer_is(uint8_t outcome, uint8_t reason) {
-    books_answered answered = bench_answered();
+    books_answered answered = fiscal_bench_answered();
     return answered.outcome == outcome && answered.reason == reason;
 }

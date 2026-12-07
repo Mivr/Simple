@@ -10,9 +10,9 @@ enum { NIGHT = BENCH_NIGHT, OTHER_NIGHT = BENCH_NIGHT + 1, MARK_LATER = 17960000
 static money_sales_shared_sales before;
 
 static void t_receipt_set_creates_the_night_and_keeps_the_record(ctest_t *test) {
-    money_sales_receipt sale = bench_sale(11, NIGHT);
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
     const money_sales_shared_sales *state;
-    CHECK(test, bench_open());
+    CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
     state = bench_sales();
     CHECK_EQ_U64(test, state->n_nights, 1);
@@ -28,9 +28,9 @@ static void t_receipt_set_creates_the_night_and_keeps_the_record(ctest_t *test) 
 }
 
 static void t_receipt_set_replaces_the_kept_contribution(ctest_t *test) {
-    money_sales_receipt sale = bench_sale(11, NIGHT);
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
     const money_sales_shared_sales *state;
-    CHECK(test, bench_open());
+    CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
     bench_amounts(&sale, &(bench_cents){500, 0, 0, 0});
     CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
@@ -45,8 +45,8 @@ static void t_receipt_set_replaces_the_kept_contribution(ctest_t *test) {
 }
 
 static void t_receipt_set_on_a_totals_night_forgets_the_totals(ctest_t *test) {
-    money_sales_receipt sale = bench_sale(11, NIGHT);
-    CHECK(test, bench_open());
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
+    CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_totals(NIGHT, 90000, 30000), EVTEST_OK);
     CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sales()->nights[0].source, MONEY_SOURCE_RECEIPTS);
@@ -56,9 +56,9 @@ static void t_receipt_set_on_a_totals_night_forgets_the_totals(ctest_t *test) {
 }
 
 static void t_receipt_set_new_night_in_full_table_is_only_counted(ctest_t *test) {
-    money_sales_receipt sale = bench_sale(11, NIGHT + MONEY_SALES_SHARED_NIGHTS_CAP);
-    CHECK(test, bench_open());
-    CHECK_EQ_I64(test, bench_fill_nights(NIGHT, MONEY_SALES_SHARED_NIGHTS_CAP), EVTEST_OK);
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT + MONEY_SALES_SHARED_NIGHTS_CAP);
+    CHECK(test, sales_shared_bench_open());
+    CHECK_EQ_I64(test, sales_shared_bench_fill_nights(NIGHT, MONEY_SALES_SHARED_NIGHTS_CAP), EVTEST_OK);
     memcpy(&before, bench_sales(), sizeof before);
     CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
     before.n_rejected = 1;
@@ -66,9 +66,9 @@ static void t_receipt_set_new_night_in_full_table_is_only_counted(ctest_t *test)
 }
 
 static void t_malformed_receipt_set_is_only_counted(ctest_t *test) {
-    money_sales_receipt bad = bench_sale(0, NIGHT);
-    money_sales_receipt late = bench_sale(12, MONEY_NIGHT_MAX + 1);
-    CHECK(test, bench_open());
+    money_sales_receipt bad = sales_shared_bench_sale(0, NIGHT);
+    money_sales_receipt late = sales_shared_bench_sale(12, MONEY_NIGHT_MAX + 1);
+    CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_put(&bad), EVTEST_OK);
     CHECK_EQ_I64(test, bench_put(&late), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sales()->n_rejected, 2);
@@ -80,7 +80,7 @@ static void t_void_receipt_set_is_folded_with_zero_amounts(ctest_t *test) {
     bench_given_receipt given = {.receipt = 11, .night = NIGHT, .status = MONEY_RECEIPT_VOID, .kind = MONEY_RECEIPT_SALE,
                                  .reg = MONEY_REG_BAR};
     money_sales_receipt voided = bench_receipt(&given);
-    CHECK(test, bench_open());
+    CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_put(&voided), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sales()->nights[0].voided, 1);
     CHECK_EQ_I64(test, bench_sales()->kept[0].cash_cents, 0);
@@ -89,7 +89,7 @@ static void t_void_receipt_set_is_folded_with_zero_amounts(ctest_t *test) {
 }
 
 static void t_night_totals_set_sets_bar_and_door_only(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_totals(NIGHT, 70000, 28000), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sales()->n_nights, 1);
     CHECK_EQ_U64(test, bench_sales()->nights[0].source, MONEY_SOURCE_TOTALS);
@@ -102,8 +102,8 @@ static void t_night_totals_set_sets_bar_and_door_only(ctest_t *test) {
 }
 
 static void t_night_totals_set_on_a_receipts_night_is_only_counted(ctest_t *test) {
-    money_sales_receipt sale = bench_sale(11, NIGHT);
-    CHECK(test, bench_open());
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
+    CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
     CHECK_EQ_I64(test, bench_totals(NIGHT, 70000, 28000), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sales()->n_rejected, 1);
@@ -113,8 +113,8 @@ static void t_night_totals_set_on_a_receipts_night_is_only_counted(ctest_t *test
 }
 
 static void t_night_totals_set_new_night_in_full_table_is_only_counted(ctest_t *test) {
-    CHECK(test, bench_open());
-    CHECK_EQ_I64(test, bench_fill_nights(NIGHT, MONEY_SALES_SHARED_NIGHTS_CAP), EVTEST_OK);
+    CHECK(test, sales_shared_bench_open());
+    CHECK_EQ_I64(test, sales_shared_bench_fill_nights(NIGHT, MONEY_SALES_SHARED_NIGHTS_CAP), EVTEST_OK);
     CHECK_EQ_I64(test, bench_totals(NIGHT + MONEY_SALES_SHARED_NIGHTS_CAP, 1, 1), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sales()->n_rejected, 1);
     CHECK_EQ_U64(test, bench_sales()->n_nights, MONEY_SALES_SHARED_NIGHTS_CAP);
@@ -124,7 +124,7 @@ static void t_night_totals_set_new_night_in_full_table_is_only_counted(ctest_t *
 }
 
 static void t_night_totals_dropped_clears_a_totals_night(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_totals(NIGHT, 70000, 28000), EVTEST_OK);
     CHECK_EQ_I64(test, bench_dropped(NIGHT), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sales()->n_nights, 1);
@@ -135,8 +135,8 @@ static void t_night_totals_dropped_clears_a_totals_night(ctest_t *test) {
 }
 
 static void t_night_totals_dropped_elsewhere_changes_nothing(ctest_t *test) {
-    money_sales_receipt sale = bench_sale(11, NIGHT);
-    CHECK(test, bench_open());
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
+    CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
     memcpy(&before, bench_sales(), sizeof before);
     CHECK_EQ_I64(test, bench_dropped(NIGHT), EVTEST_OK);
@@ -145,47 +145,47 @@ static void t_night_totals_dropped_elsewhere_changes_nothing(ctest_t *test) {
 }
 
 static void t_taken_up_to_keeps_the_maximum(ctest_t *test) {
-    CHECK(test, bench_open());
-    CHECK_EQ_I64(test, bench_mark(MARK_LATER), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_mark(MARK_EARLIER), EVTEST_OK);
+    CHECK(test, sales_shared_bench_open());
+    CHECK_EQ_I64(test, sales_shared_bench_mark(MARK_LATER), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_shared_bench_mark(MARK_EARLIER), EVTEST_OK);
     CHECK_EQ_I64(test, bench_sales()->taken_up_to_utc, MARK_LATER);
 }
 
 static void t_rejected_counts_and_too_old_counts_refused_on_its_night(ctest_t *test) {
-    money_sales_receipt sale = bench_sale(11, NIGHT);
-    CHECK(test, bench_open());
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
+    CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_rejected(77, NIGHT, MONEY_SALES_SHARED_REJECT_TOO_OLD), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_rejected(77, NIGHT, MONEY_SALES_REJECT_BAD_FIELD), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_rejected(77, OTHER_NIGHT, MONEY_SALES_SHARED_REJECT_TOO_OLD), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_shared_bench_rejected(77, NIGHT, MONEY_SALES_SHARED_REJECT_TOO_OLD), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_shared_bench_rejected(77, NIGHT, MONEY_SALES_REJECT_BAD_FIELD), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_shared_bench_rejected(77, OTHER_NIGHT, MONEY_SALES_SHARED_REJECT_TOO_OLD), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sales()->n_rejected, 3);
     CHECK_EQ_U64(test, bench_sales()->nights[0].refused, 1);
     CHECK_EQ_U64(test, bench_sales()->n_nights, 1);
 }
 
 static void t_rejected_counters_saturate(ctest_t *test) {
-    money_sales_receipt sale = bench_sale(11, NIGHT);
-    CHECK(test, bench_open());
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
+    CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
     bench_sales_to_change()->n_rejected = UINT32_MAX;
     bench_sales_to_change()->nights[0].refused = UINT32_MAX;
-    CHECK_EQ_I64(test, bench_rejected(11, NIGHT, MONEY_SALES_SHARED_REJECT_TOO_OLD), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_shared_bench_rejected(11, NIGHT, MONEY_SALES_SHARED_REJECT_TOO_OLD), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sales()->n_rejected, UINT32_MAX);
     CHECK_EQ_U64(test, bench_sales()->nights[0].refused, UINT32_MAX);
 }
 
 static void t_kinds_the_module_does_not_fold_change_nothing(ctest_t *test) {
-    money_sales_receipt sale = bench_sale(11, NIGHT);
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
     money_sales_night_figures figures = {.night = NIGHT, .source = MONEY_SOURCE_RECEIPTS, .final = 1};
-    CHECK(test, bench_open());
+    CHECK(test, sales_shared_bench_open());
     memcpy(&before, bench_sales(), sizeof before);
-    CHECK_EQ_I64(test, bench_fold(MONEY_SALES_PUT_RECEIPT, &sale, sizeof sale, false), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_fold(MONEY_SALES_NIGHT_FIGURES, &figures, sizeof figures, true), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_shared_bench_fold(MONEY_SALES_PUT_RECEIPT, &sale, sizeof sale, false), EVTEST_OK);
+    CHECK_EQ_I64(test, sales_shared_bench_fold(MONEY_SALES_NIGHT_FIGURES, &figures, sizeof figures, true), EVTEST_OK);
     CHECK_EQ_MEM(test, bench_sales(), sizeof before, &before, sizeof before);
 }
 
 static void fold_every_state_fact(void) {
-    money_sales_receipt sale = bench_sale(11, NIGHT);
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
     bench_given_receipt given = {.receipt = 12, .night = OTHER_NIGHT, .status = MONEY_RECEIPT_OPEN,
                                  .kind = MONEY_RECEIPT_REFUND, .reg = MONEY_REG_DOOR};
     money_sales_receipt open = bench_receipt(&given);
@@ -194,11 +194,11 @@ static void fold_every_state_fact(void) {
     bench_totals(NIGHT + 5, 100, 200);
     bench_totals(NIGHT + 6, 300, 400);
     bench_dropped(NIGHT + 6);
-    bench_mark(MARK_LATER);
+    sales_shared_bench_mark(MARK_LATER);
 }
 
 static void t_every_state_fact_applied_twice_equals_once(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, sales_shared_bench_open());
     fold_every_state_fact();
     memcpy(&before, bench_sales(), sizeof before);
     fold_every_state_fact();

@@ -25,6 +25,6 @@ typedef struct direct_call {
     const venue_calendar_calendar *calendar;
 } direct_call;
 
-const direct_sink *direct_run(const direct_call *call);
+const direct_sink *cal_direct_run(const direct_call *call);
 
 #endif

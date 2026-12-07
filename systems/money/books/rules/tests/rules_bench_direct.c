@@ -26,14 +26,14 @@ static void direct_commit(ev_out *out) {
 }
 
 static void direct_reads(ev_view_read *reads) {
-    reads[0] = (ev_view_read){.state = world_book(), .bytes = sizeof(bankbook_book)};
+    reads[0] = (ev_view_read){.state = rules_world_book(), .bytes = sizeof(bankbook_book)};
     reads[1] = (ev_view_read){.state = world_matches(), .bytes = sizeof(recon_matches)};
     reads[2] = (ev_view_read){.state = world_ledger(), .bytes = sizeof(money_ledger_shared_ledger)};
     reads[3] = (ev_view_read){.state = world_invoices(), .bytes = sizeof(money_invoices_slice)};
     reads[4] = (ev_view_read){.state = world_bank(), .bytes = sizeof(money_bank_bank)};
 }
 
-bool bench_direct(const books_suggest *request, uint32_t read_count, books_answered *answered) {
+bool rules_bench_direct(const books_suggest *request, uint32_t read_count, books_answered *answered) {
     static _Alignas(8) unsigned char payload[sizeof(books_suggest)];
     ev_view_read reads[DIRECT_READS];
     ev_view view = {.reads = reads, .read_count = read_count < DIRECT_READS ? read_count : DIRECT_READS,

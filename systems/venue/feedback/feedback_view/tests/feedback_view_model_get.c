@@ -26,10 +26,10 @@ uint32_t model_comment_total(const model_case *current, uint32_t request) {
 }
 
 static void put_title_status(const model_case *current, model_text *out, uint32_t request, const requests_entry *entry) {
-    const requests_entry *original = model_find(current, entry->duplicate_of);
+    const requests_entry *original = feedback_view_model_find(current, entry->duplicate_of);
     model_put_id(out, request);
     model_put_text(out, entry->kind == FEEDBACK_KIND_BUG ? " bug: " : " feature: ");
-    if (model_title_whole(entry)) model_put(out, entry->title, entry->title_len);
+    if (model_title_whole(entry)) feedback_view_model_put(out, entry->title, entry->title_len);
     else model_put_text(out, "(title not fully received)");
     model_put_text(out, "\nStatus: ");
     model_put_status(out, entry);
@@ -39,7 +39,7 @@ static void put_title_status(const model_case *current, model_text *out, uint32_
         model_put_text(out, ")");
     }
     model_put_text(out, " since ");
-    model_put_time(out, entry->changed_utc);
+    feedback_view_model_put_time(out, entry->changed_utc);
     model_put_text(out, ", set by ");
     model_put_name(current, out, entry->changed_by);
     model_put_text(out, "\n");
@@ -49,10 +49,10 @@ static void put_author(const model_case *current, model_text *out, const request
     model_put_text(out, "Author: ");
     model_put_name(current, out, entry->author);
     model_put_text(out, ", created ");
-    model_put_time(out, entry->created_utc);
+    feedback_view_model_put_time(out, entry->created_utc);
     if (entry->edited_utc != 0) {
         model_put_text(out, ", last edited ");
-        model_put_time(out, entry->edited_utc);
+        feedback_view_model_put_time(out, entry->edited_utc);
     }
     model_put_text(out, "\n");
 }
@@ -82,7 +82,7 @@ static void put_body(const model_case *current, model_text *out, const requests_
 static void put_change(const model_case *current, model_text *out, const requests_entry *entry, const requests_change *change) {
     size_t note = change->note_len < FEEDBACK_NOTE_MAX ? change->note_len : FEEDBACK_NOTE_MAX;
     model_put_text(out, "- ");
-    model_put_time(out, change->time_utc);
+    feedback_view_model_put_time(out, change->time_utc);
     model_put_text(out, " ");
     model_put_name(current, out, change->person);
     model_put_text(out, ": ");
@@ -100,7 +100,7 @@ static void put_change(const model_case *current, model_text *out, const request
         model_put_id(out, change->duplicate_of);
     }
     if (note > 0) model_put_text(out, "; note: ");
-    model_put(out, change->note, note);
+    feedback_view_model_put(out, change->note, note);
     model_put_text(out, "\n");
 }
 
@@ -111,9 +111,9 @@ static void put_history(const model_case *current, model_text *out, uint32_t req
     for (size_t place = 0; place < changes_known(current); place++) total += current->book->change[place].request == request;
     skip = total > MODEL_PAGE ? total - MODEL_PAGE : 0;
     model_put_text(out, "History (");
-    model_put_number(out, total + 1u);
+    feedback_view_model_put_number(out, total + 1u);
     model_put_text(out, "):\n- ");
-    model_put_time(out, entry->created_utc);
+    feedback_view_model_put_time(out, entry->created_utc);
     model_put_text(out, " ");
     model_put_name(current, out, entry->author);
     model_put_text(out, ": created as ");
@@ -154,7 +154,7 @@ static void put_comment(const model_case *current, model_text *out, const reques
     bool whole = comment->text_len > 0 && comment->missing == 0;
     comment_text(current, comment, &bytes, &length);
     model_put_text(out, "- ");
-    model_put_time(out, comment->created_utc);
+    feedback_view_model_put_time(out, comment->created_utc);
     model_put_text(out, " ");
     model_put_name(current, out, comment->author);
     model_put_text(out, ": ");
@@ -204,24 +204,24 @@ static void put_comments(const model_case *current, model_text *out, uint32_t re
     if (window.count > newest - lowest + 1) window.count = newest - lowest + 1;
     fit = fitting(current, out, &window);
     model_put_text(out, "Comments ");
-    model_put_number(out, newest + 1 - fit);
+    feedback_view_model_put_number(out, newest + 1 - fit);
     model_put_text(out, "-");
-    model_put_number(out, newest);
+    feedback_view_model_put_number(out, newest);
     model_put_text(out, " of ");
-    model_put_number(out, total);
+    feedback_view_model_put_number(out, total);
     model_put_text(out, ", oldest first:\n");
     for (size_t place = window.count - fit; place < window.count; place++) put_comment(current, out, window.entry[place]);
     if (newest + 1 - fit > 1) {
         model_put_counted(out, newest - fit, "earlier comment", "earlier comments");
         model_put_text(out, " not shown; call get_request with comments_from ");
-        model_put_number(out, newest - fit);
+        feedback_view_model_put_number(out, newest - fit);
         model_put_text(out, newest - fit == 1 ? " to see it.\n" : " to see them.\n");
     }
 }
 
 void model_get(const model_case *current, model_text *out) {
     uint32_t request = current->answered->request;
-    const requests_entry *entry = model_find(current, request);
+    const requests_entry *entry = feedback_view_model_find(current, request);
     put_title_status(current, out, request, entry);
     put_author(current, out, entry);
     put_incomplete(current, out, entry);

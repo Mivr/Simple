@@ -74,7 +74,7 @@ const char *bench_list_end(const char *total) {
 }
 
 bench_parsed bench_list_finish(uint16_t operation, const icash_arg *arg, const char *total) {
-    return bench_parse(operation, arg, bench_list_end(total));
+    return receipts_bench_parse(operation, arg, bench_list_end(total));
 }
 
 const char *bench_open_page(uint32_t first, uint32_t count, const char *total) {

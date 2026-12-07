@@ -68,16 +68,16 @@ bool direct_go(const outcall_go *outgoing, const direct_setup *setup) {
     return !pending;
 }
 
-uint32_t direct_outputs(void) { return output_count; }
+uint32_t viva_request_direct_outputs(void) { return output_count; }
 
-const unsigned char *direct_output(uint16_t *kind, uint32_t *length) {
+const unsigned char *viva_request_direct_output(uint16_t *kind, uint32_t *length) {
     if (output_count == 0) return NULL;
     *kind = output_kind;
     *length = output_bytes;
     return area;
 }
 
-bool direct_refused(void) {
+bool viva_request_direct_refused(void) {
     outcall_result result;
     outcall_result want;
     if (output_count != 1 || output_kind != VIVA_OUTCALL_RESULT || output_bytes != sizeof result) return false;

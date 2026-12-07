@@ -27,9 +27,9 @@ static void t_person_name_is_trimmed_and_measured_after_trim(ctest_t *test) {
     };
     static const kit_table table = {argtext_person_name, &name_field, rows, sizeof rows / sizeof rows[0]};
     core_str_t value = {NULL, 0};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
-    CHECK_EQ_U64(test, argtext_person_name(kit_open(kit_filled("name", 'n', 64)), &name_field, &value), ARGS_GIVEN);
-    CHECK_EQ_U64(test, argtext_person_name(kit_open(kit_filled("name", 'n', 65)), &name_field, &value), ARGS_FAILED);
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
+    CHECK_EQ_U64(test, argtext_person_name(argtext_kit_open(kit_filled("name", 'n', 64)), &name_field, &value), ARGS_GIVEN);
+    CHECK_EQ_U64(test, argtext_person_name(argtext_kit_open(kit_filled("name", 'n', 65)), &name_field, &value), ARGS_FAILED);
     CHECK_EQ_STR(test, kit_text(), name_length);
 }
 
@@ -42,7 +42,7 @@ static void t_person_email_empty_after_trim_is_given_and_empty(ctest_t *test) {
         {"{\"email\":null}", ARGS_FAILED, "email must be a string", NULL, 0},
     };
     static const kit_table table = {argtext_person_email, &email_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_person_email_needs_one_inner_at_and_printable_ascii(ctest_t *test) {
@@ -59,19 +59,19 @@ static void t_person_email_needs_one_inner_at_and_printable_ascii(ctest_t *test)
         {"{\"email\":\"\\u00e4@c\"}", ARGS_FAILED, email_bad, NULL, 0},
     };
     static const kit_table table = {argtext_person_email, &email_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_person_email_length_text_comes_before_the_shape(ctest_t *test) {
     core_str_t value = {NULL, 0};
-    CHECK_EQ_U64(test, argtext_person_email(kit_open(kit_filled("email", 'e', 65)), &email_field, &value),
+    CHECK_EQ_U64(test, argtext_person_email(argtext_kit_open(kit_filled("email", 'e', 65)), &email_field, &value),
                  ARGS_FAILED);
     CHECK_EQ_STR(test, kit_text(), "email must be at most 64 bytes");
-    CHECK_EQ_U64(test, argtext_person_email(kit_open(kit_filled("email", 'e', 64)), &email_field, &value),
+    CHECK_EQ_U64(test, argtext_person_email(argtext_kit_open(kit_filled("email", 'e', 64)), &email_field, &value),
                  ARGS_FAILED);
     CHECK_EQ_STR(test, kit_text(), email_bad);
     CHECK_EQ_U64(test,
-                 argtext_person_email(kit_open("{\"email\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                 argtext_person_email(argtext_kit_open("{\"email\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
                                                "@x.yz\"}"),
                                       &email_field, &value),
                  ARGS_GIVEN);
@@ -93,14 +93,14 @@ static void t_position_name_is_untrimmed_without_bar_or_end_space(ctest_t *test)
         {"{}", ARGS_ABSENT, "", NULL, 0},
     };
     static const kit_table table = {argtext_position_name, &position_field, rows, sizeof rows / sizeof rows[0]};
-    CHECK_EQ_STR(test, kit_rows(&table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&table), "");
 }
 
 static void t_person_and_position_names_differ_on_end_spaces(ctest_t *test) {
     static const kit_row person_rows[] = {{"{\"name\":\" Bar\"}", ARGS_GIVEN, "", "Bar", 0},
                                           {"{\"name\":\"Bar|Door\"}", ARGS_GIVEN, "", "Bar|Door", 0}};
     static const kit_table person_table = {argtext_person_name, &name_field, person_rows, 2};
-    CHECK_EQ_STR(test, kit_rows(&person_table), "");
+    CHECK_EQ_STR(test, argtext_kit_rows(&person_table), "");
 }
 
 CTEST_SUITE("argtext_people",

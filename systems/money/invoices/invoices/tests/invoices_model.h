@@ -44,7 +44,7 @@ typedef struct model_parts {
     bool split;
 } model_parts;
 
-void model_handle(const model_world *world, const bench_record *request, int64_t time_us, model_output *output);
+void invoices_model_handle(const model_world *world, const bench_record *request, int64_t time_us, model_output *output);
 
 bool model_call_ok(const call_request *call);
 bool model_zero(const void *bytes, uint32_t count);
@@ -52,25 +52,25 @@ bool model_text_ok(model_text text);
 bool model_drive_ok(model_text text);
 bool model_vat_ok(model_text text);
 bool model_code_ok(uint8_t field, const char *text, uint32_t length);
-bool model_day_ok(int32_t day);
+bool invoices_model_day_ok(int32_t day);
 bool model_cents_ok(int32_t cents);
 model_text model_tail(const bench_record *request, uint32_t fixed, uint32_t skip, uint32_t length);
 bool model_tail_is(const bench_record *request, uint32_t fixed, uint32_t total);
 
 const money_invoices_record *model_record(const money_invoices_slice *slice, uint32_t invoice);
-uint32_t model_used(const money_invoices_slice *slice);
+uint32_t invoices_model_used(const money_invoices_slice *slice);
 uint32_t model_free(const money_invoices_slice *slice);
 uint32_t model_need(const money_invoices_slice *slice, uint32_t invoice, uint8_t slot, uint32_t length);
 bool model_iban_lost(const money_invoices_slice *slice, const char *iban, uint32_t length);
-uint8_t model_state(const money_invoices_record *record);
-uint8_t model_request_status(const money_bank_bank *bank, uint32_t request);
+uint8_t invoices_model_state(const money_invoices_record *record);
+uint8_t invoices_model_request_status(const money_bank_bank *bank, uint32_t request);
 const money_ledger_shared_record *model_entry(const money_ledger_shared_ledger *ledger, uint32_t entry);
 bool model_live(const model_world *world, const money_invoices_record *record);
-uint8_t model_pay_state(const model_world *world, const money_invoices_record *record);
+uint8_t invoices_model_pay_state(const model_world *world, const money_invoices_record *record);
 uint32_t model_clamp(uint32_t value, uint32_t most);
 
-void model_put(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
-void model_put_text(model_output *output, model_text text);
+void invoices_model_put(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
+void invoices_model_put_text(model_output *output, model_text text);
 void model_reject(model_output *output, uint32_t invoice, uint32_t reference, uint16_t command);
 void model_reason(model_output *output, uint8_t reason);
 
@@ -85,7 +85,7 @@ void model_correct(const model_run *run);
 void model_link(const model_run *run);
 void model_unlink(const model_run *run);
 void model_set(const model_run *run);
-void model_mark(const model_run *run);
+void invoices_model_mark(const model_run *run);
 uint8_t model_payment_problem(const model_world *world, const model_payment *payment, int64_t seconds);
 void model_payment_fact(model_output *output, const model_payment *payment);
 

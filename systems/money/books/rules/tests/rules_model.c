@@ -9,7 +9,7 @@ const char *const model_references[MODEL_TEXTS] = {
 const char *const model_parties[MODEL_PARTIES] = {NULL, "BG95EXMP12341012345678", "BG10EXMP55551012345678"};
 const char *const model_numbers[MODEL_NUMBERS] = {NULL, "4711", "INV-4711", "12", "4712", "NO-NUMBER"};
 
-bool model_add(int64_t left, int64_t right, int64_t *sum) {
+bool rules_model_add(int64_t left, int64_t right, int64_t *sum) {
     if (right > 0 && left > INT64_MAX - right) return false;
     if (right < 0 && left < INT64_MIN - right) return false;
     *sum = left + right;
@@ -69,13 +69,13 @@ static bool model_draft_sum(const model_world *world, uint8_t kind, uint32_t ref
     if (!world->draft_used) return true;
     for (uint32_t place = 0; place < world->n_draft; place++) {
         if (world->draft[place].kind != kind || world->draft[place].ref != ref) continue;
-        if (!model_add(*sum, world->draft[place].cents, sum)) return false;
+        if (!rules_model_add(*sum, world->draft[place].cents, sum)) return false;
     }
     return true;
 }
 
 static bool model_subtract(int64_t left, int64_t right, int64_t *difference) {
-    if (right != INT64_MIN) return model_add(left, -right, difference);
+    if (right != INT64_MIN) return rules_model_add(left, -right, difference);
     if (left >= 0) return false;
     *difference = left + INT64_MAX + 1;
     return true;
@@ -84,7 +84,7 @@ static bool model_subtract(int64_t left, int64_t right, int64_t *difference) {
 int64_t model_open(const model_world *world, uint8_t kind, uint32_t ref) {
     int64_t base = 0, drafted = 0, held = 0;
     if (!model_base(world, kind, ref, &base) || !model_draft_sum(world, kind, ref, &drafted)) return 0;
-    if (!model_add(model_allocated(world, kind, ref), drafted, &held)) return 0;
+    if (!rules_model_add(model_allocated(world, kind, ref), drafted, &held)) return 0;
     if (!model_subtract(base, held, &base) || base == INT64_MIN) return 0;
     return base;
 }

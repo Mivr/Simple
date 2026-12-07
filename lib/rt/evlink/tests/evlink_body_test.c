@@ -62,12 +62,12 @@ static uint32_t written_open(ctest_t *test, const ev_application *application) {
     CHECK(test, link_kit_start());
     plan = kit_plan(0, application);
     CHECK(test, plan != NULL);
-    CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
-    count = kit_records(g_records, RECORDS_CAP);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, plan), EVLINK_OK);
+    count = evlink_kit_records(g_records, RECORDS_CAP);
     CHECK_EQ_U64(test, count, 1);
     CHECK_EQ_U64(test, g_records[0].type, RAWFILE_OPEN);
     CHECK_EQ_U64(test, g_records[0].offset, 64);
-    CHECK(test, kit_read(64 + 16, g_on_disk, g_records[0].size - 16));
+    CHECK(test, evlink_kit_read(64 + 16, g_on_disk, g_records[0].size - 16));
     return evlink_body(&g_host.links, g_written, EXPECTED_CAP);
 }
 
@@ -105,7 +105,7 @@ static void t_open_body_of_demo_shape_is_416_bytes_and_record_432(ctest_t *test)
 }
 
 static void expect_wide(void) {
-    const ev_application *wide = wide_application();
+    const ev_application *wide = evlink_wide_application();
     uint16_t index;
     uint16_t scope;
     g_length = 0;
@@ -128,7 +128,7 @@ static void expect_wide(void) {
 }
 
 static void t_open_body_largest_is_17808_bytes(ctest_t *test) {
-    uint32_t bytes = written_open(test, wide_application());
+    uint32_t bytes = written_open(test, evlink_wide_application());
     expect_wide();
     CHECK_EQ_U64(test, strlen(wide_system_name(0)), WIDE_NAME_BYTES);
     CHECK_EQ_U64(test, bytes, 17808);
@@ -140,9 +140,9 @@ static void t_open_body_largest_is_17808_bytes(ctest_t *test) {
 
 static void t_open_body_largest_reopens_in_its_build(ctest_t *test) {
     const evplan *plan;
-    written_open(test, wide_application());
-    plan = kit_plan(0, wide_application());
-    CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
+    written_open(test, evlink_wide_application());
+    plan = kit_plan(0, evlink_wide_application());
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, plan), EVLINK_OK);
     CHECK_EQ_U64(test, evlink_starts(&g_host.links), 2);
     CHECK_EQ_U64(test, g_host.links.route_count, WIDE_ROUTES);
     CHECK_EQ_U64(test, g_host.links.routes[WIDE_ROUTES - 1].since, 64);
@@ -178,8 +178,8 @@ static void t_open_body_carries_the_coming_start_number(ctest_t *test) {
     const evplan *plan;
     written_open(test, &shape_application);
     plan = kit_plan(0, &shape_application);
-    CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
-    CHECK_EQ_U64(test, kit_open(&g_host, plan), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, plan), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, plan), EVLINK_OK);
     CHECK_EQ_U64(test, evlink_body(&g_host.links, g_written, EXPECTED_CAP), 416);
     CHECK_EQ_U64(test, g_written[8], 3);
     CHECK_EQ_U64(test, evlink_starts(&g_host.links), 3);

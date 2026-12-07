@@ -13,7 +13,7 @@ static bool blob_seen;
 static bool blob_state_clear;
 
 static evreplay_rc replay_with(const ev_application *application) {
-    evreplay_config config = kit_config(application);
+    evreplay_config config = evreplay_kit_config(application);
     return replay_kit_replay(&config, &report);
 }
 
@@ -84,7 +84,7 @@ static bool noted_then_blob_file(void) {
 }
 
 static void t_unrouted_step_is_false_when_the_next_step_is_re_run(ctest_t *test) {
-    evreplay_config config = kit_config(&replay_app_unmarked);
+    evreplay_config config = evreplay_kit_config(&replay_app_unmarked);
     CHECK(test, noted_then_blob_file());
     config.blobs = watch_blobs;
     config.blob_context = kit_blob_bytes();
@@ -114,7 +114,7 @@ static void t_unrouted_step_is_zero_after_a_run_that_ends_same(ctest_t *test) {
 }
 
 static void t_unrouted_step_is_zero_after_a_run_refused_for_memory(ctest_t *test) {
-    evreplay_config config = kit_config(&replay_app);
+    evreplay_config config = evreplay_kit_config(&replay_app);
     config.memory_bytes = evreplay_memory_bytes(&config) - 1u;
     dirty(kit_replayed());
     CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_MEMORY);

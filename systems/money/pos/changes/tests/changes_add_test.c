@@ -13,7 +13,7 @@ static const pos_change_set *change_set_fact(void) {
 }
 
 static uint8_t name_reason(const char *name) {
-    pos_request_add add = bench_add(name, 300, BENCH_SOFT);
+    pos_request_add add = changes_bench_add(name, 300, BENCH_SOFT);
     return add_reason(&add);
 }
 
@@ -30,13 +30,13 @@ static void t_names_that_are_not_request_names_are_bad_name(ctest_t *test) {
 }
 
 static void t_a_bad_name_is_reported_before_a_bad_price(ctest_t *test) {
-    pos_request_add add = bench_add("", -5, 0);
+    pos_request_add add = changes_bench_add("", -5, 0);
     CHECK(test, bench_open_menu());
     CHECK_EQ_U64(test, add_reason(&add), POS_REJECT_BAD_NAME);
 }
 
 static void t_prices_outside_0_to_1000_eur_are_bad_price(ctest_t *test) {
-    pos_request_add add = bench_add("Боза", -1, 0);
+    pos_request_add add = changes_bench_add("Боза", -1, 0);
     CHECK(test, bench_open_menu());
     CHECK_EQ_U64(test, add_reason(&add), POS_REJECT_BAD_PRICE);
     add.price_cents = POS_PRICE_MAX_CENTS + 1;
@@ -44,12 +44,12 @@ static void t_prices_outside_0_to_1000_eur_are_bad_price(ctest_t *test) {
     add.price_cents = POS_PRICE_MAX_CENTS;
     add.group = BENCH_SOFT;
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
-    add = bench_add("Вода", 0, BENCH_SOFT);
+    add = changes_bench_add("Вода", 0, BENCH_SOFT);
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
 }
 
 static void t_a_group_not_in_the_catalog_is_unknown_group(ctest_t *test) {
-    pos_request_add add = bench_add("Боза", 300, 0);
+    pos_request_add add = changes_bench_add("Боза", 300, 0);
     CHECK(test, bench_open_menu());
     CHECK_EQ_U64(test, add_reason(&add), POS_REJECT_UNKNOWN_GROUP);
     add.group = 99;
@@ -57,8 +57,8 @@ static void t_a_group_not_in_the_catalog_is_unknown_group(ctest_t *test) {
 }
 
 static void t_tax_group_and_unit_must_be_in_use_on_the_pos(ctest_t *test) {
-    pos_request_add add = bench_add("Боза", 300, BENCH_SOFT);
-    pos_put_item deleted = bench_item(50, BENCH_MOJITO, 100, BENCH_SOFT);
+    pos_request_add add = changes_bench_add("Боза", 300, BENCH_SOFT);
+    pos_put_item deleted = changes_bench_item(50, BENCH_MOJITO, 100, BENCH_SOFT);
     CHECK(test, bench_open_menu());
     add.tax_group = 8;
     add.unit = 6;
@@ -68,7 +68,7 @@ static void t_tax_group_and_unit_must_be_in_use_on_the_pos(ctest_t *test) {
     deleted.status = POS_STATUS_DELETED;
     deleted.tax_group = 8;
     deleted.unit = 6;
-    (void)bench_put_item(&deleted);
+    (void)changes_bench_put_item(&deleted);
     add.tax_group = 8;
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
     CHECK_EQ_U64(test, change_set_fact()->tax_group, 8);
@@ -76,25 +76,25 @@ static void t_tax_group_and_unit_must_be_in_use_on_the_pos(ctest_t *test) {
 }
 
 static void t_values_of_a_local_add_are_not_in_use(ctest_t *test) {
-    pos_request_add add = bench_add("Боза", 300, BENCH_SOFT);
-    pos_put_item odd = bench_item(50, BENCH_MOJITO, 100, BENCH_SOFT);
+    pos_request_add add = changes_bench_add("Боза", 300, BENCH_SOFT);
+    pos_put_item odd = changes_bench_item(50, BENCH_MOJITO, 100, BENCH_SOFT);
     CHECK(test, bench_open_menu());
     odd.tax_group = 8;
-    (void)bench_put_item(&odd);
+    (void)changes_bench_put_item(&odd);
     add.tax_group = 8;
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
     odd.tax_group = BENCH_TAX;
-    CHECK_EQ_U64(test, bench_put_item(&odd), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
-    add = bench_add("Кефир", 300, BENCH_SOFT);
+    CHECK_EQ_U64(test, changes_bench_put_item(&odd), EVTEST_OK);
+    CHECK_EQ_U64(test, changes_bench_outputs(), 1);
+    add = changes_bench_add("Кефир", 300, BENCH_SOFT);
     add.tax_group = 8;
     CHECK_EQ_U64(test, add_reason(&add), POS_REJECT_UNKNOWN_TAX_GROUP);
 }
 
 static void t_a_group_without_a_default_source_needs_both_values(ctest_t *test) {
-    pos_request_add add = bench_add("Шот", 300, 12);
+    pos_request_add add = changes_bench_add("Шот", 300, 12);
     CHECK(test, bench_open_menu());
-    (void)bench_put_group(12, "Специалитети");
+    (void)changes_bench_put_group(12, "Специалитети");
     CHECK_EQ_U64(test, add_reason(&add), POS_REJECT_NO_DEFAULTS);
     add.tax_group = BENCH_TAX;
     CHECK_EQ_U64(test, add_reason(&add), POS_REJECT_NO_DEFAULTS);
@@ -103,45 +103,45 @@ static void t_a_group_without_a_default_source_needs_both_values(ctest_t *test) 
 }
 
 static void t_defaults_come_from_the_newest_item_on_sale(ctest_t *test) {
-    pos_put_item newer = bench_item(50, BENCH_MOJITO, 900, BENCH_COCKTAILS);
-    pos_put_item retired = bench_item(60, 50, 900, BENCH_COCKTAILS);
-    pos_request_add add = bench_add("Негрони", 900, BENCH_COCKTAILS);
+    pos_put_item newer = changes_bench_item(50, BENCH_MOJITO, 900, BENCH_COCKTAILS);
+    pos_put_item retired = changes_bench_item(60, 50, 900, BENCH_COCKTAILS);
+    pos_request_add add = changes_bench_add("Негрони", 900, BENCH_COCKTAILS);
     CHECK(test, bench_open_menu());
     newer.tax_group = 4;
     newer.unit = 3;
     retired.tax_group = 6;
     retired.unit = 5;
     retired.forbid = 1;
-    (void)bench_put_item(&newer);
-    (void)bench_put_item(&retired);
+    (void)changes_bench_put_item(&newer);
+    (void)changes_bench_put_item(&retired);
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
     CHECK_EQ_U64(test, change_set_fact()->tax_group, 4);
     CHECK_EQ_U64(test, change_set_fact()->unit, 3);
 }
 
 static void t_defaults_fall_back_to_a_forbidden_item(ctest_t *test) {
-    pos_put_item retired = bench_item(50, BENCH_MOJITO, 300, 12);
-    pos_put_item deleted = bench_item(60, 50, 300, 12);
-    pos_request_add add = bench_add("Шот", 300, 12);
+    pos_put_item retired = changes_bench_item(50, BENCH_MOJITO, 300, 12);
+    pos_put_item deleted = changes_bench_item(60, 50, 300, 12);
+    pos_request_add add = changes_bench_add("Шот", 300, 12);
     CHECK(test, bench_open_menu());
-    (void)bench_put_group(12, "Специалитети");
+    (void)changes_bench_put_group(12, "Специалитети");
     retired.forbid = 1;
     retired.unit = 3;
     deleted.status = POS_STATUS_DELETED;
     deleted.unit = 7;
-    (void)bench_put_item(&retired);
-    (void)bench_put_item(&deleted);
+    (void)changes_bench_put_item(&retired);
+    (void)changes_bench_put_item(&deleted);
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
     CHECK_EQ_U64(test, change_set_fact()->tax_group, BENCH_TAX);
     CHECK_EQ_U64(test, change_set_fact()->unit, 3);
 }
 
 static void t_a_given_value_is_kept_and_the_other_defaulted(ctest_t *test) {
-    pos_request_add add = bench_add("Боза", 300, BENCH_SOFT);
-    pos_put_item other = bench_item(50, BENCH_MOJITO, 100, BENCH_HOT);
+    pos_request_add add = changes_bench_add("Боза", 300, BENCH_SOFT);
+    pos_put_item other = changes_bench_item(50, BENCH_MOJITO, 100, BENCH_HOT);
     CHECK(test, bench_open_menu());
     other.unit = 3;
-    (void)bench_put_item(&other);
+    (void)changes_bench_put_item(&other);
     add.unit = 3;
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
     CHECK_EQ_U64(test, change_set_fact()->tax_group, BENCH_TAX);
@@ -149,7 +149,7 @@ static void t_a_given_value_is_kept_and_the_other_defaulted(ctest_t *test) {
 }
 
 static void t_an_accepted_add_is_a_waiting_local_item(ctest_t *test) {
-    pos_request_add add = bench_add("Боза", 350, BENCH_SOFT);
+    pos_request_add add = changes_bench_add("Боза", 350, BENCH_SOFT);
     pos_change_set set;
     items_view view;
     CHECK(test, bench_open_menu());
@@ -163,8 +163,8 @@ static void t_an_accepted_add_is_a_waiting_local_item(ctest_t *test) {
     CHECK_EQ_U64(test, set.forbid, 0);
     CHECK_EQ_U64(test, bench_kind(1), POS_CHANGE_NAMED);
     view = *bench_view(5);
-    CHECK(test, bench_is(view.name, "Боза"));
-    CHECK(test, bench_is(view.inv, "CLUB-5"));
+    CHECK(test, changes_bench_is(view.name, "Боза"));
+    CHECK(test, changes_bench_is(view.inv, "CLUB-5"));
     CHECK_EQ_I64(test, view.price_cents, 350);
     CHECK_EQ_U64(test, view.groups[0], BENCH_SOFT);
     CHECK_EQ_U64(test, view.tax_group, BENCH_TAX);
@@ -176,44 +176,44 @@ static void t_an_accepted_add_is_a_waiting_local_item(ctest_t *test) {
 }
 
 static void t_a_fold_equal_name_on_sale_in_the_group_is_a_duplicate(ctest_t *test) {
-    pos_request_add add = bench_add("gin TONIC", 650, BENCH_COCKTAILS);
+    pos_request_add add = changes_bench_add("gin TONIC", 650, BENCH_COCKTAILS);
     CHECK(test, bench_open_menu());
     CHECK_EQ_U64(test, add_reason(&add), POS_REJECT_DUPLICATE_NAME);
     CHECK_EQ_U64(test, bench_rejected(0).other, 1);
-    add = bench_add("МОХИТО", 650, BENCH_COCKTAILS);
+    add = changes_bench_add("МОХИТО", 650, BENCH_COCKTAILS);
     CHECK_EQ_U64(test, add_reason(&add), POS_REJECT_DUPLICATE_NAME);
     CHECK_EQ_U64(test, bench_rejected(0).other, 4);
-    add = bench_add("Gin tonic", 650, BENCH_SOFT);
+    add = changes_bench_add("Gin tonic", 650, BENCH_SOFT);
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
 }
 
 static void t_a_waiting_add_blocks_a_second_add_with_its_name(ctest_t *test) {
-    pos_request_add add = bench_add("Боза", 300, BENCH_SOFT);
+    pos_request_add add = changes_bench_add("Боза", 300, BENCH_SOFT);
     CHECK(test, bench_open_menu());
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
-    add = bench_add("БОЗА", 320, BENCH_SOFT);
+    add = changes_bench_add("БОЗА", 320, BENCH_SOFT);
     CHECK_EQ_U64(test, add_reason(&add), POS_REJECT_DUPLICATE_NAME);
     CHECK_EQ_U64(test, bench_rejected(0).other, 5);
 }
 
 static void t_a_retired_item_does_not_block_its_name(ctest_t *test) {
-    pos_put_item retired = bench_item(BENCH_GIN, 0, 650, BENCH_COCKTAILS);
-    pos_request_add add = bench_add("Gin tonic", 650, BENCH_COCKTAILS);
+    pos_put_item retired = changes_bench_item(BENCH_GIN, 0, 650, BENCH_COCKTAILS);
+    pos_request_add add = changes_bench_add("Gin tonic", 650, BENCH_COCKTAILS);
     CHECK(test, bench_open_menu());
     retired.forbid = 1;
-    (void)bench_put_item(&retired);
+    (void)changes_bench_put_item(&retired);
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
 }
 
 static void t_the_key_skips_club_numbers_already_on_the_pos(ctest_t *test) {
-    pos_put_item taken = bench_item(50, BENCH_MOJITO, 100, BENCH_SOFT);
-    pos_put_item lower = bench_item(51, 50, 100, BENCH_SOFT);
-    pos_request_add add = bench_add("Боза", 300, BENCH_SOFT);
+    pos_put_item taken = changes_bench_item(50, BENCH_MOJITO, 100, BENCH_SOFT);
+    pos_put_item lower = changes_bench_item(51, 50, 100, BENCH_SOFT);
+    pos_request_add add = changes_bench_add("Боза", 300, BENCH_SOFT);
     CHECK(test, bench_open_menu());
-    bench_copy(taken.inv, sizeof taken.inv, "CLUB-7");
-    bench_copy(lower.inv, sizeof lower.inv, "club-8");
-    (void)bench_put_item(&taken);
-    (void)bench_put_item(&lower);
+    changes_bench_copy(taken.inv, sizeof taken.inv, "CLUB-7");
+    changes_bench_copy(lower.inv, sizeof lower.inv, "club-8");
+    (void)changes_bench_put_item(&taken);
+    (void)changes_bench_put_item(&lower);
     CHECK_EQ_U64(test, bench_menu()->next_key, 7);
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
     CHECK_EQ_U64(test, change_set_fact()->key, 9);
@@ -222,12 +222,12 @@ static void t_the_key_skips_club_numbers_already_on_the_pos(ctest_t *test) {
 }
 
 static void t_a_cut_club_number_does_not_take_a_key(ctest_t *test) {
-    pos_put_item cut = bench_item(50, BENCH_MOJITO, 100, BENCH_SOFT);
-    pos_request_add add = bench_add("Боза", 300, BENCH_SOFT);
+    pos_put_item cut = changes_bench_item(50, BENCH_MOJITO, 100, BENCH_SOFT);
+    pos_request_add add = changes_bench_add("Боза", 300, BENCH_SOFT);
     CHECK(test, bench_open_menu());
-    bench_copy(cut.inv, sizeof cut.inv, "CLUB-6");
+    changes_bench_copy(cut.inv, sizeof cut.inv, "CLUB-6");
     cut.flags = POS_FLAG_INV_CUT;
-    (void)bench_put_item(&cut);
+    (void)changes_bench_put_item(&cut);
     CHECK_EQ_U64(test, bench_request_add(&add), 2);
     CHECK_EQ_U64(test, change_set_fact()->key, 6);
 }

@@ -29,7 +29,7 @@ static void fill_txns(wallet_book *image) {
     image->txn_next = UINT32_MAX;
 }
 
-void fuzz_prelude(wallet_book *image, const wallet_book *current, uint8_t selector) {
+void wallet_fuzz_prelude(wallet_book *image, const wallet_book *current, uint8_t selector) {
     unsigned pick = selector % FUZZ_PRELUDES;
     memcpy(image, current, sizeof *image);
     if (pick == 1) image->n_wallets = UINT32_MAX;

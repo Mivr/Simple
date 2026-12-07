@@ -7,7 +7,7 @@
 enum { ASKED_MOST = 16, JDOM_ROOM = 65536, ARRIVAL_EIGHT = 1200, PARTY_TWO = 2, LISTINGS = 5, STARTS_SEEN = 3 };
 
 static const char contract_token[] = "DtMWltMUzRDvkL4Eyy2s7RA7";
-static const char *secret_texts[5] = {fx_account, fx_database, fx_token, fx_manage_key, contract_token};
+static const char *secret_texts[5] = {fx_account, fx_database, d1_request_fx_token, fx_manage_key, contract_token};
 
 typedef struct asked_names {
     core_str_t names[ASKED_MOST];
@@ -39,7 +39,7 @@ static bool fill_asking(core_str_t template_bytes, uint32_t most, asked_names *a
 static uint32_t booking(void) {
     const char *texts[BENCH_TEXT_FIELDS] = {"Иван Пример", NULL, NULL, NULL, NULL};
     reservations_requested request = fx_request(RESERVATIONS_KIND_BOOK, fx_resv_a, RESERVATIONS_CHANGE_FIELDS_ALL);
-    fx_id(fx_event_a, request.event);
+    d1_request_fx_id(fx_event_a, request.event);
     memcpy(request.table, "A1", 2);
     request.party = PARTY_TWO;
     request.arrival_min = ARRIVAL_EIGHT;
@@ -50,7 +50,7 @@ static uint32_t booking(void) {
 static bool page_built(uint16_t operation, bench_sent *sent) {
     d1_arg_page page;
     memset(&page, 0, sizeof page);
-    return bench_open() && bench_built(operation, &page, sent);
+    return d1_request_bench_open() && d1_request_bench_built(operation, &page, sent);
 }
 
 static void t_every_valid_key_gives_the_fixed_request_shape(ctest_t *test) {
@@ -125,9 +125,9 @@ static void t_each_missing_required_key_builds_nothing(ctest_t *test) {
         bench_secrets secrets = *bench_default_secrets();
         bool filled;
         secrets.value[missing] = NULL;
-        filled = bench_fill(sent.parts.path, CRED_PATH_MAX, &secrets, &out) == CRED_OK &&
-                 bench_fill(sent.parts.auth, CRED_AUTHORIZATION_MAX, &secrets, &out) == CRED_OK &&
-                 bench_fill(sent.parts.body, CRED_BODY_MAX, &secrets, &out) == CRED_OK;
+        filled = d1_request_bench_fill(sent.parts.path, CRED_PATH_MAX, &secrets, &out) == CRED_OK &&
+                 d1_request_bench_fill(sent.parts.auth, CRED_AUTHORIZATION_MAX, &secrets, &out) == CRED_OK &&
+                 d1_request_bench_fill(sent.parts.body, CRED_BODY_MAX, &secrets, &out) == CRED_OK;
         CHECK(test, !filled);
     }
 }
@@ -135,7 +135,7 @@ static void t_each_missing_required_key_builds_nothing(ctest_t *test) {
 static bool holds_no_secret(void) {
     ev_head head;
     const unsigned char *payload = NULL;
-    if (bench_outputs() != 1 || !bench_output(0, &head, &payload)) return false;
+    if (d1_request_bench_outputs() != 1 || !d1_request_bench_output(0, &head, &payload)) return false;
     for (size_t index = 0; index < sizeof secret_texts / sizeof secret_texts[0]; index++) {
         if (fx_contains(payload, head.len, secret_texts[index])) return false;
     }
@@ -172,11 +172,11 @@ static void t_listings_set_to_blob(ctest_t *test) {
     const uint16_t ops[LISTINGS] = {D1_OP_RESV_CHANGED, D1_OP_RESV_ALL, D1_OP_RESV_MISSING, D1_OP_EVENTS, D1_OP_SERIES};
     uint8_t arg[D1_ARG_BYTES];
     bench_sent sent;
-    CHECK(test, bench_open() && fx_mirror(fx_resv_b, fx_event_a, RESERVATIONS_STATUS_ACTIVE));
+    CHECK(test, d1_request_bench_open() && fx_mirror(fx_resv_b, fx_event_a, RESERVATIONS_STATUS_ACTIVE));
     for (size_t place = 0; place < LISTINGS; place++) {
         memset(arg, 0, sizeof arg);
         if (ops[place] == D1_OP_RESV_MISSING) memset(arg + D1_ID_BYTES, 0xFF, D1_ID_BYTES);
-        CHECK(test, bench_built(ops[place], arg, &sent));
+        CHECK(test, d1_request_bench_built(ops[place], arg, &sent));
         CHECK_EQ_U64(test, sent.fixed.to_blob, 1);
     }
     CHECK(test, fx_change_built(D1_OP_PUSH, booking(), 0, &sent));
@@ -190,13 +190,13 @@ static void t_a_request_copies_the_go(ctest_t *test) {
     outcall_go outgoing;
     bench_sent sent;
     memset(&page, 0, sizeof page);
-    CHECK(test, bench_open());
-    outgoing = bench_go_of(D1_OP_EVENTS, &page);
+    CHECK(test, d1_request_bench_open());
+    outgoing = d1_request_bench_go_of(D1_OP_EVENTS, &page);
     outgoing.starts = STARTS_SEEN;
     outgoing.attempt = 2;
-    CHECK(test, bench_step_go(&outgoing) == EVTEST_OK && bench_sent_of(&sent));
+    CHECK(test, d1_request_bench_step_go(&outgoing) == EVTEST_OK && d1_request_bench_sent_of(&sent));
     CHECK_EQ_U64(test, sent.fixed.starts, STARTS_SEEN);
-    CHECK_EQ_U64(test, sent.fixed.go_seq, bench_go_seq());
+    CHECK_EQ_U64(test, sent.fixed.go_seq, d1_request_bench_go_seq());
     CHECK_EQ_I64(test, sent.fixed.start_by_us, outgoing.start_by_us);
     CHECK_EQ_I64(test, sent.fixed.deadline_us, outgoing.deadline_us);
     CHECK_EQ_U64(test, sent.fixed.budget_ms, BENCH_BUDGET_MS);

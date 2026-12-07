@@ -24,7 +24,7 @@ static void t_an_entry_before_a_later_count_needs_the_flag(ctest_t *test) {
     CHECK_EQ_U64(test, bench_last_reason(), LEDGER_REASON_BEFORE_COUNT);
     CHECK_EQ_U64(test, bench_ledger()->n_entries, 1);
     CHECK_EQ_U64(test, add_flagged(LEDGER_SHARED_OUT, 600, NIGHT), 2);
-    CHECK_EQ_U64(test, bench_answered().flags, LEDGER_SHARED_FLAG_BEFORE_COUNT);
+    CHECK_EQ_U64(test, ledger_bench_answered().flags, LEDGER_SHARED_FLAG_BEFORE_COUNT);
     CHECK_EQ_STR(test, bench_order(), "e1 e2 c1");
     CHECK_EQ_I64(test, difference_of(1), 0);
     CHECK_EQ_I64(test, money_ledger_shared_count_of(bench_ledger(), 1)->book_cents, 10000);

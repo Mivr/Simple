@@ -43,15 +43,15 @@ static void fold_live(const fuzz_record *record) {
 static void fold_direct(const fuzz_record *record) {
     model_input input = {.kind = record->kind, .payload = &record->body, .time_us = record->time_us};
     fold_live(record);
-    model_fold(&model, &input);
+    monthend_model_fold(&model, &input);
 }
 
 static void fold_both(const fuzz_record *record) {
     evtest_event event = event_of(record);
     evtest_rc result;
     if (kit_run) {
-        result = evtest_kit_fold(bench_kit(), &event);
-        fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
+        result = evtest_kit_fold(monthend_bench_kit(), &event);
+        monthend_fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
         if (result == EVTEST_INVALID) return;
     }
     fold_direct(record);
@@ -62,7 +62,7 @@ static void check_close(const fuzz_record *record) {
     int64_t seconds = monthend_seconds(&head);
     uint8_t decision = monthend_close_check(&live, &record->body.closed, seconds);
     fuzz_record fact = *record;
-    fuzz_require(decision == model_close_decision(&model, &record->body.closed, model_seconds(record->time_us)));
+    monthend_fuzz_require(decision == model_close_decision(&model, &record->body.closed, model_seconds(record->time_us)));
     if (decision != MONTHEND_EMIT) {
         fact.kind = BOOKS_MONTHEND_REJECTED;
         fact.length = sizeof fact.body.rejected;
@@ -76,20 +76,20 @@ static bool same_record(uint16_t kind, uint32_t length, const unsigned char *byt
 }
 
 static void compare_sink(void) {
-    fuzz_require(sink.reserves == sink.commits && sink.commits == expected.count);
+    monthend_fuzz_require(sink.reserves == sink.commits && sink.commits == expected.count);
     for (uint32_t index = 0; index < expected.count; index++) {
-        fuzz_require(same_record(sink.kinds[index], sink.lengths[index], sink.bytes[index], &expected.record[index]));
+        monthend_fuzz_require(same_record(sink.kinds[index], sink.lengths[index], sink.bytes[index], &expected.record[index]));
     }
 }
 
 static void compare_kit(void) {
-    fuzz_require(bench_count() == expected.count);
+    monthend_fuzz_require(monthend_bench_count() == expected.count);
     for (uint32_t index = 0; index < expected.count; index++) {
         uint32_t length = 0;
-        const unsigned char *payload = bench_payload(index, &length);
-        fuzz_require(payload != NULL && same_record(bench_kind(index), length, payload, &expected.record[index]));
+        const unsigned char *payload = monthend_bench_payload(index, &length);
+        monthend_fuzz_require(payload != NULL && same_record(monthend_bench_kind(index), length, payload, &expected.record[index]));
     }
-    fuzz_require(evtest_kit_fold_outputs(bench_kit()) == EVTEST_OK);
+    monthend_fuzz_require(evtest_kit_fold_outputs(monthend_bench_kit()) == EVTEST_OK);
 }
 
 static void fold_expected(int64_t time_us) {
@@ -97,7 +97,7 @@ static void fold_expected(int64_t time_us) {
         const model_record *output = &expected.record[index];
         fuzz_record fact = {.kind = output->kind, .length = output->length, .time_us = time_us};
         if (output->kind == BOOKS_ANSWERED_STATUS || output->kind == BOOKS_ANSWERED_PNL) continue;
-        fuzz_require(output->length <= sizeof fact.body);
+        monthend_fuzz_require(output->length <= sizeof fact.body);
         memcpy(&fact.body, output->bytes, output->length);
         fold_direct(&fact);
     }
@@ -108,11 +108,11 @@ static void deliver(const fuzz_record *record) {
     model_input input = {.kind = record->kind, .payload = &record->body, .time_us = record->time_us};
     evtest_event event = event_of(record);
     evtest_rc result = EVTEST_OK;
-    if (kit_run) result = evtest_kit_deliver(bench_kit(), &event);
-    fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
+    if (kit_run) result = evtest_kit_deliver(monthend_bench_kit(), &event);
+    monthend_fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
     if (result == EVTEST_INVALID) return;
     model_request(&model, &input, &expected);
-    bench_direct(&request, &live, record->time_us, &sink);
+    monthend_bench_direct(&request, &live, record->time_us, &sink);
     compare_sink();
     if (kit_run) compare_kit();
     fold_expected(record->time_us);
@@ -121,7 +121,7 @@ static void deliver(const fuzz_record *record) {
 static void step(const uint8_t *seed, bool stored) {
     static fuzz_record record;
     if (stored) {
-        fuzz_read_stored(seed, &record);
+        monthend_fuzz_read_stored(seed, &record);
         fold_both(&record);
     } else {
         fuzz_read_request(seed, &record);
@@ -136,33 +136,33 @@ static void compare_reads(void) {
     uint32_t seen = 0;
     for (uint32_t index = 0; index < model_months_used(&model); index++) {
         if (model.months[index].state != MONTHEND_STATE_CLOSED) continue;
-        fuzz_require(seen < count && closed[seen] == model.months[index].month_day);
+        monthend_fuzz_require(seen < count && closed[seen] == model.months[index].month_day);
         seen++;
     }
-    fuzz_require(seen == count);
+    monthend_fuzz_require(seen == count);
     for (uint32_t index = 0; index < FUZZ_POOL_MONTHS; index++) {
         int32_t day = fuzz_pool_month(index);
         bool held = eutime_month_first(day) != 0 && model_closed(&model, eutime_month_first(day));
-        fuzz_require(monthend_month_closed(&live, day) == held);
+        monthend_fuzz_require(monthend_month_closed(&live, day) == held);
     }
-    fuzz_require(memcmp(&live, &model, sizeof live) == 0);
-    if (kit_run) fuzz_require(memcmp(bench_months(), &live, sizeof live) == 0);
+    monthend_fuzz_require(memcmp(&live, &model, sizeof live) == 0);
+    if (kit_run) monthend_fuzz_require(memcmp(bench_months(), &live, sizeof live) == 0);
 }
 
 static bool kit_reset(void) {
     static bool opened;
     static uint32_t base_used;
     static uint64_t base_seq;
-    evtest_kit *kit = bench_kit();
+    evtest_kit *kit = monthend_bench_kit();
     if (!opened || evtest_kit_spoiled(kit)) {
-        if (!bench_open()) return false;
+        if (!monthend_bench_open()) return false;
         base_used = kit->journal_used;
         base_seq = kit->bench.next_seq;
         opened = true;
     }
     kit->journal_used = base_used;
     kit->bench.next_seq = base_seq;
-    return bench_preset(&live);
+    return monthend_bench_preset(&live);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -171,10 +171,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t stored = size == 0 ? 0 : data[0] % (FUZZ_STORED_MAX + 1u);
     if (!ready) fuzz_pools();
     ready = true;
-    fuzz_preset(size < HEADER_BYTES ? 0 : data[1], &live);
+    monthend_fuzz_preset(size < HEADER_BYTES ? 0 : data[1], &live);
     memcpy(&model, &live, sizeof model);
     kit_run = hash_of(data, size) % KIT_ONE_IN == 0u;
-    if (kit_run) fuzz_require(kit_reset());
+    if (kit_run) monthend_fuzz_require(kit_reset());
     if (count > stored + FUZZ_REQUESTS_MAX) count = stored + FUZZ_REQUESTS_MAX;
     for (size_t index = 0; index < count; index++) step(data + HEADER_BYTES + index * FUZZ_SEED_BYTES, index < stored);
     compare_reads();

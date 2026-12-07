@@ -14,8 +14,8 @@ static void stored_file(uint32_t invoice, uint8_t text_missing, const char *driv
                                  .text_missing = text_missing};
     bench_parts parts = {.kind = INVOICES_FILE_ADDED, .fixed = &added, .fixed_bytes = sizeof added, .texts = {drive_id}};
     memcpy(added.checksum, file.file.checksum, sizeof added.checksum);
-    bench_pack(&parts, &found);
-    (void)bench_fold(&found);
+    invoices_bench_pack(&parts, &found);
+    (void)invoices_bench_fold(&found);
 }
 
 static void expect_code_refused(ctest_t *test, uint8_t field, const char *code) {
@@ -33,19 +33,19 @@ static void expect_code_refused(ctest_t *test, uint8_t field, const char *code) 
 
 static void t_a_cyrillic_supplier_name_arrives_whole(ctest_t *test) {
     bench_reading reading = bench_read_of(1);
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
-    reading.supplier = bench_repeat("\xd0\x96", INVOICES_SUPPLIER_MAX / 2);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
+    reading.supplier = invoices_bench_repeat("\xd0\x96", INVOICES_SUPPLIER_MAX / 2);
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count_of(INVOICES_READING_SET), 1);
     CHECK(test, bench_text_is(money_invoices_text_of(bench_invoices(), 1, INVOICES_FIELD_SUPPLIER),
-                              bench_repeat("\xd0\x96", INVOICES_SUPPLIER_MAX / 2)));
+                              invoices_bench_repeat("\xd0\x96", INVOICES_SUPPLIER_MAX / 2)));
 }
 
 static void t_a_long_path_arrives_whole(ctest_t *test) {
     bench_file file = bench_file_of(1);
-    CHECK(test, bench_open());
-    memcpy(path, bench_repeat("p", INVOICES_PATH_MAX), INVOICES_PATH_MAX);
+    CHECK(test, invoices_bench_open());
+    memcpy(path, invoices_bench_repeat("p", INVOICES_PATH_MAX), INVOICES_PATH_MAX);
     file.path = path;
     CHECK_EQ_U64(test, bench_send_file(&file), EVTEST_OK);
     CHECK_EQ_U64(test, bench_files_answer().invoice, 1);
@@ -56,7 +56,7 @@ static void t_a_long_path_arrives_whole(ctest_t *test) {
 static void t_bad_texts_are_bad_fields(ctest_t *test) {
     bench_reading reading = bench_read_of(1);
     CHECK(test, bench_open_direct());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     reading.number = "VS\x1f";
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
     CHECK_EQ_U64(test, bench_refusal(), INVOICES_REJECT_BAD_FIELD);
@@ -73,7 +73,7 @@ static void t_bad_texts_are_bad_fields(ctest_t *test) {
 
 static void t_each_code_format_is_checked(ctest_t *test) {
     CHECK(test, bench_open_direct());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     expect_code_refused(test, INVOICES_FIELD_EIK, "2012345678");
     expect_code_refused(test, INVOICES_FIELD_EIK, "20123456A");
     expect_code_refused(test, INVOICES_FIELD_BIC, "TSTBBGS");
@@ -87,8 +87,8 @@ static void t_each_code_format_is_checked(ctest_t *test) {
 
 static void t_the_longest_codes_are_taken(ctest_t *test) {
     bench_reading reading = bench_read_of(1);
-    CHECK(test, bench_open());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     reading.reading.eik_len = INVOICES_EIK_MAX;
     memcpy(reading.reading.eik, "2012345670001", INVOICES_EIK_MAX);
     reading.reading.bic_len = INVOICES_BIC_MAX;
@@ -104,7 +104,7 @@ static void t_the_longest_codes_are_taken(ctest_t *test) {
 }
 
 static void t_ibans_are_interned_across_records(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     CHECK_EQ_U64(test, bench_add_read(1), 1);
     CHECK_EQ_U64(test, bench_add_read(2), 2);
     CHECK_EQ_U64(test, bench_invoices()->n_ibans, 1);
@@ -113,7 +113,7 @@ static void t_ibans_are_interned_across_records(ctest_t *test) {
 
 static void check_the_path_is_set(ctest_t *test, size_t path_bytes) {
     invoices_text_set set;
-    CHECK(test, bench_find(INVOICES_TEXT_SET, 0, &found));
+    CHECK(test, invoices_bench_find(INVOICES_TEXT_SET, 0, &found));
     memcpy(&set, found.bytes, sizeof set);
     CHECK_EQ_U64(test, set.field, INVOICES_FIELD_PATH);
     CHECK_EQ_U64(test, set.text_bytes, path_bytes);
@@ -127,7 +127,7 @@ static void check_unchanged_and_topped_up(ctest_t *test) {
 
 static void t_a_known_file_tops_up_a_missing_path(ctest_t *test) {
     bench_file file = bench_file_of(1);
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     stored_file(1, INVOICES_MISSING_PATH, file.drive_id);
     CHECK_EQ_U64(test, money_invoices_text_of(bench_invoices(), 1, INVOICES_FIELD_PATH).len, 0);
     CHECK_EQ_U64(test, bench_send_file(&file), EVTEST_OK);
@@ -137,17 +137,17 @@ static void t_a_known_file_tops_up_a_missing_path(ctest_t *test) {
     CHECK(test, bench_text_is(money_invoices_text_of(bench_invoices(), 1, INVOICES_FIELD_PATH), file.path));
     CHECK_EQ_U64(test, money_invoices_record_of(bench_invoices(), 1)->text_missing, 0);
     CHECK_EQ_U64(test, bench_send_file(&file), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_U64(test, invoices_bench_outputs(), 1);
     CHECK_EQ_U64(test, bench_files_answer().flags, 0);
 }
 
 static void t_both_missing_texts_are_topped_up_in_one_request(ctest_t *test) {
     bench_file file = bench_file_of(1);
-    CHECK(test, bench_open());
+    CHECK(test, invoices_bench_open());
     stored_file(1, INVOICES_MISSING_FILE_ALL, "");
     CHECK_EQ_U64(test, bench_send_file(&file), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count_of(INVOICES_TEXT_SET), 2);
-    CHECK_EQ_U64(test, bench_kind(2), INVOICES_ANSWERED_FILES);
+    CHECK_EQ_U64(test, invoices_bench_kind(2), INVOICES_ANSWERED_FILES);
     CHECK(test, bench_text_is(money_invoices_text_of(bench_invoices(), 1, INVOICES_FIELD_DRIVE_ID), file.drive_id));
     CHECK_EQ_U64(test, money_invoices_record_of(bench_invoices(), 1)->text_missing, 0);
 }
@@ -168,7 +168,7 @@ static void t_a_top_up_that_does_not_fit_is_incomplete(ctest_t *test) {
 static void t_an_unchanged_reading_says_a_text_is_still_missing(ctest_t *test) {
     bench_reading reading = bench_read_of(1);
     CHECK(test, bench_open_direct());
-    CHECK_EQ_U64(test, bench_add_file(1), 1);
+    CHECK_EQ_U64(test, invoices_bench_add_file(1), 1);
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);
     direct_invoices()->records[0].text_missing |= MONEY_INVOICES_MISSING_SUPPLIER;
     CHECK_EQ_U64(test, bench_send_reading(&reading), EVTEST_OK);

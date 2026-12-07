@@ -19,7 +19,7 @@ static void seed_one(void) {
     memset(&book, 0, sizeof book);
     memcpy(packed, &opened, sizeof opened);
     memcpy(packed + sizeof opened, "LampsDim.", 9);
-    direct_fold(&book, &call);
+    requests_direct_fold(&book, &call);
 }
 
 static bool refused_malformed(uint8_t command) {
@@ -29,122 +29,122 @@ static bool refused_malformed(uint8_t command) {
 }
 
 static void t_open_malformed_reserved_bytes_and_tails(ctest_t *test) {
-    feedback_open request = {.call = bench_call(BENCH_TEO, 0), .title_bytes = 4, .kind = FEEDBACK_KIND_BUG};
+    feedback_open request = {.call = requests_bench_call(BENCH_TEO, 0), .title_bytes = 4, .kind = FEEDBACK_KIND_BUG};
     direct_call call = {.kind = FEEDBACK_OPEN, .payload = &request, .payload_bytes = sizeof request, .tail = (const unsigned char *)"Door",
                         .tail_bytes = 4, .book = &book, .time_us = NOW_US};
     seed_one();
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.kinds[0], FEEDBACK_OPENED);
     request.reserved[2] = 1;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK(test, refused_malformed(FEEDBACK_COMMAND_OPEN));
     request.reserved[2] = 0;
     call.tail_bytes = 3;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK(test, refused_malformed(FEEDBACK_COMMAND_OPEN));
     call.tail_bytes = 5;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK(test, refused_malformed(FEEDBACK_COMMAND_OPEN));
 }
 
 static void t_edit_malformed_reserved_bytes_and_tails(ctest_t *test) {
-    feedback_edit request = {.call = bench_call(BENCH_MIRA, 0), .request = 1, .body_bytes = 3, .edits = FEEDBACK_EDITS_BODY};
+    feedback_edit request = {.call = requests_bench_call(BENCH_MIRA, 0), .request = 1, .body_bytes = 3, .edits = FEEDBACK_EDITS_BODY};
     direct_call call = {.kind = FEEDBACK_EDIT, .payload = &request, .payload_bytes = sizeof request, .tail = (const unsigned char *)"abc",
                         .tail_bytes = 3, .book = &book, .time_us = NOW_US};
     seed_one();
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.kinds[0], FEEDBACK_EDITED);
     request.reserved[0] = 1;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK(test, refused_malformed(FEEDBACK_COMMAND_EDIT));
     request.reserved[0] = 0;
     call.tail_bytes = 2;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK(test, refused_malformed(FEEDBACK_COMMAND_EDIT));
 }
 
 static void t_comment_malformed_reserved_bytes_and_tails(ctest_t *test) {
-    feedback_comment request = {.call = bench_call(BENCH_TEO, 0), .request = 1, .text_bytes = 4};
+    feedback_comment request = {.call = requests_bench_call(BENCH_TEO, 0), .request = 1, .text_bytes = 4};
     direct_call call = {.kind = FEEDBACK_COMMENT, .payload = &request, .payload_bytes = sizeof request, .tail = (const unsigned char *)"abcd",
                         .tail_bytes = 4, .book = &book, .time_us = NOW_US};
     seed_one();
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.kinds[0], FEEDBACK_COMMENTED);
     request.reserved = 1;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK(test, refused_malformed(FEEDBACK_COMMAND_COMMENT));
     request.reserved = 0;
     call.tail_bytes = 5;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK(test, refused_malformed(FEEDBACK_COMMAND_COMMENT));
 }
 
 static void t_set_status_malformed_reserved_bytes_notes_and_tails(ctest_t *test) {
-    feedback_set_status request = {.call = bench_call(BENCH_TEO, 0), .request = 1, .note_bytes = 2, .status = FEEDBACK_STATUS_DONE};
+    feedback_set_status request = {.call = requests_bench_call(BENCH_TEO, 0), .request = 1, .note_bytes = 2, .status = FEEDBACK_STATUS_DONE};
     direct_call call = {.kind = FEEDBACK_SET_STATUS, .payload = &request, .payload_bytes = sizeof request, .tail = (const unsigned char *)"ok",
                         .tail_bytes = 2, .book = &book, .time_us = NOW_US};
     seed_one();
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.kinds[0], FEEDBACK_STATUS_SET);
     request.reserved[4] = 1;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK(test, refused_malformed(FEEDBACK_COMMAND_SET_STATUS));
     request.reserved[4] = 0;
     call.tail_bytes = 1;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK(test, refused_malformed(FEEDBACK_COMMAND_SET_STATUS));
     request.note_bytes = FEEDBACK_NOTE_MAX + 1;
     call.tail = noise;
     call.tail_bytes = FEEDBACK_NOTE_MAX + 1;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK(test, refused_malformed(FEEDBACK_COMMAND_SET_STATUS));
 }
 
 static void t_comment_bad_length_above_the_maximum(ctest_t *test) {
-    feedback_comment request = {.call = bench_call(BENCH_TEO, 0), .request = 1, .text_bytes = FEEDBACK_COMMENT_MAX + 1};
+    feedback_comment request = {.call = requests_bench_call(BENCH_TEO, 0), .request = 1, .text_bytes = FEEDBACK_COMMENT_MAX + 1};
     direct_call call = {.kind = FEEDBACK_COMMENT, .payload = &request, .payload_bytes = sizeof request, .tail = packed,
                         .tail_bytes = FEEDBACK_COMMENT_MAX + 1, .book = &book, .time_us = NOW_US};
     seed_one();
     memset(packed, 'c', sizeof packed);
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.kinds[0], FEEDBACK_REJECTED);
     CHECK_EQ_U64(test, sink.bytes[0][offsetof(feedback_rejected, reason)], FEEDBACK_REJECT_BAD_LENGTH);
     request.text_bytes = FEEDBACK_COMMENT_MAX;
     call.tail_bytes = FEEDBACK_COMMENT_MAX;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.kinds[0], FEEDBACK_COMMENTED);
 }
 
 static void t_a_call_outside_its_ranges_is_dropped_without_an_answer(ctest_t *test) {
-    feedback_comment request = {.call = bench_call(BENCH_TEO, 0), .request = 1, .text_bytes = 4};
+    feedback_comment request = {.call = requests_bench_call(BENCH_TEO, 0), .request = 1, .text_bytes = 4};
     direct_call call = {.kind = FEEDBACK_COMMENT, .payload = &request, .payload_bytes = sizeof request, .tail = (const unsigned char *)"abcd",
                         .tail_bytes = 4, .book = &book, .time_us = NOW_US};
     seed_one();
     request.call.ticket.reserved = 1;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);
     request.call.ticket.reserved = 0;
     request.call.ticket.caller = 4;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);
     request.call.ticket.caller = CALL_CALLER_PERSON;
     request.call.address.slot = 0;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);
     request.call.address.slot = BENCH_SLOT;
     request.call.args_bytes = CALL_ARGS_MAX + 1u;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);
 }
 
 static void t_null_arguments_yield_nothing(ctest_t *test) {
-    feedback_open request = {.call = bench_call(BENCH_TEO, 0), .title_bytes = 4, .kind = FEEDBACK_KIND_BUG};
+    feedback_open request = {.call = requests_bench_call(BENCH_TEO, 0), .title_bytes = 4, .kind = FEEDBACK_KIND_BUG};
     direct_call call = {.kind = FEEDBACK_OPEN, .payload = &request, .payload_bytes = sizeof request, .tail = (const unsigned char *)"Door",
                         .tail_bytes = 4, .book = NULL, .time_us = NOW_US};
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);
     call.kind = FEEDBACK_OPENED;
-    direct_run(&call, &sink);
+    requests_direct_run(&call, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);
 }
 
@@ -154,13 +154,13 @@ static void t_a_fold_of_a_tail_unlike_its_lengths_is_counted_not_applied(ctest_t
     seed_one();
     memcpy(packed, &opened, sizeof opened);
     memcpy(packed + sizeof opened, "LampsDim.", 9);
-    direct_fold(&book, &call);
+    requests_direct_fold(&book, &call);
     CHECK_EQ_U64(test, book.n_requests, 1);
     CHECK_EQ_U64(test, book.n_unapplied, 1);
     opened.title_bytes = FEEDBACK_TITLE_MAX + 1;
     memcpy(packed, &opened, sizeof opened);
     call.payload_bytes = sizeof opened + FEEDBACK_TITLE_MAX + 1 + 4;
-    direct_fold(&book, &call);
+    requests_direct_fold(&book, &call);
     CHECK_EQ_U64(test, book.n_requests, 1);
     CHECK_EQ_U64(test, book.n_unapplied, 2);
 }

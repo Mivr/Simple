@@ -4,9 +4,9 @@
 
 static void vm_more(vm_model *model, size_t left, size_t next, const char *tail) {
     vm_words(model, "\n");
-    vm_number(model, left);
+    view_products_vm_number(model, left);
     vm_words(model, " more not shown; offset ");
-    vm_number(model, next);
+    view_products_vm_number(model, next);
     vm_words(model, tail);
 }
 
@@ -15,14 +15,14 @@ void vm_list(vm_model *model) {
     core_str_t search = {(const char *)model->input.tail, model->input.tail_bytes};
     items_query query = {.group = answered->group, .include_retired = answered->include_retired != 0u, .search = search};
     size_t count = items_list(model->input.menu, &query, model->ids, POS_ITEMS_CAP);
-    vm_number(model, count);
+    view_products_vm_number(model, count);
     vm_words(model, count == 1u ? " product." : " products.");
     if (count == 0u && !items_menu_read(model->input.menu)) vm_words(model, " The POS menu has not been read yet.");
     for (size_t index = answered->offset; index < count; index++) {
         size_t mark = model->used;
         vm_words(model, "\n");
         vm_key_line(model, model->ids[index]);
-        if (vm_fits(model, count - index - 1u)) continue;
+        if (view_products_vm_fits(model, count - index - 1u)) continue;
         model->used = mark;
         vm_more(model, count - index, index, " shows the next ones, or narrow the list with category or search.");
         return;
@@ -68,9 +68,9 @@ static void vm_one(vm_model *model) {
 }
 
 static void vm_counts(vm_model *model, uint32_t waiting, uint32_t failed) {
-    vm_number(model, waiting);
+    view_products_vm_number(model, waiting);
     vm_words(model, " waiting, ");
-    vm_number(model, failed);
+    view_products_vm_number(model, failed);
     vm_words(model, " failed");
 }
 
@@ -88,7 +88,7 @@ static void vm_head(vm_model *model, size_t count) {
         uint32_t product_waiting = 0;
         uint32_t product_failed = 0;
         items_change_counts(model->input.menu, &product_waiting, &product_failed);
-        vm_number(model, count);
+        view_products_vm_number(model, count);
         vm_words(model, count == 1u ? " change: " : " changes: ");
         vm_counts(model, product_waiting, product_failed);
         vm_words(model, ".");
@@ -120,7 +120,7 @@ static void vm_all(vm_model *model) {
     for (size_t index = model->input.answered->offset; index < count; index++) {
         size_t mark = model->used;
         vm_change_line(model, model->ids[index]);
-        if (vm_fits(model, count - index - 1u)) continue;
+        if (view_products_vm_fits(model, count - index - 1u)) continue;
         model->used = mark;
         vm_more(model, count - index, index, " shows the next ones.");
         return;

@@ -17,7 +17,7 @@ static const args_field any_field = {.name = "v", .missing = "m", .wrong = "w", 
 static const char passing_json[] = "{\"v\":\"7\",\"u\":\"6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f\"}";
 
 static args_reader *failed_reader(void) {
-    args_reader *reader = kit_open(passing_json);
+    args_reader *reader = argtext_kit_open(passing_json);
     args_fail(reader, "first");
     return reader;
 }
@@ -45,10 +45,10 @@ static void t_every_reader_does_nothing_once_the_reader_failed(ctest_t *test) {
 static void t_text_readers_fail_without_text_for_a_missing_pointer(ctest_t *test) {
     for (size_t index = 0; index < TEXT_READERS; index++) {
         core_str_t value = {NULL, 0};
-        args_reader *reader = kit_open(passing_json);
+        args_reader *reader = argtext_kit_open(passing_json);
         CHECK_EQ_U64(test, text_readers[index](reader, &any_field, NULL), ARGS_FAILED);
         CHECK(test, args_failing(reader) && strcmp(kit_text(), "") == 0);
-        reader = kit_open(passing_json);
+        reader = argtext_kit_open(passing_json);
         CHECK_EQ_U64(test, text_readers[index](reader, NULL, &value), ARGS_FAILED);
         CHECK(test, args_failing(reader) && strcmp(kit_text(), "") == 0);
         CHECK_EQ_U64(test, text_readers[index](NULL, &any_field, &value), ARGS_FAILED);
@@ -58,20 +58,20 @@ static void t_text_readers_fail_without_text_for_a_missing_pointer(ctest_t *test
 static void t_number_and_uuid_readers_fail_without_text_for_a_missing_pointer(ctest_t *test) {
     for (size_t index = 0; index < NUMBER_READERS; index++) {
         uint64_t value = 0;
-        args_reader *reader = kit_open(passing_json);
+        args_reader *reader = argtext_kit_open(passing_json);
         CHECK_EQ_U64(test, number_readers[index](reader, &any_field, NULL), ARGS_FAILED);
         CHECK(test, args_failing(reader) && strcmp(kit_text(), "") == 0);
-        reader = kit_open(passing_json);
+        reader = argtext_kit_open(passing_json);
         CHECK_EQ_U64(test, number_readers[index](reader, NULL, &value), ARGS_FAILED);
         CHECK(test, args_failing(reader) && strcmp(kit_text(), "") == 0);
     }
-    CHECK_EQ_U64(test, argtext_uuid(kit_open(passing_json), &any_field, NULL), ARGS_FAILED);
+    CHECK_EQ_U64(test, argtext_uuid(argtext_kit_open(passing_json), &any_field, NULL), ARGS_FAILED);
     CHECK_EQ_STR(test, kit_text(), "");
 }
 
 static void t_a_passing_reader_writes_no_text(ctest_t *test) {
     static const args_field uuid_field = {.name = "u", .wrong = "w"};
-    args_reader *reader = kit_open(passing_json);
+    args_reader *reader = argtext_kit_open(passing_json);
     uint8_t uuid[ARGTEXT_UUID_BYTES] = {0};
     uint64_t number = 0;
     core_str_t value = {NULL, 0};

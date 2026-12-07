@@ -27,8 +27,8 @@ static void expect_all_closed(ctest_t *t, ports_stream_t p)
 
 static void t_never_connected_is_closed(ctest_t *t)
 {
-    kit_reset();
-    CHECK(t, kit_init(&g_s, kit_ca_root()));
+    tls_stream_kit_reset();
+    CHECK(t, tls_stream_kit_init(&g_s, kit_ca_root()));
     expect_all_closed(t, tls_stream_port(&g_s));
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 0);
     tls_stream_deinit(&g_s);
@@ -37,8 +37,8 @@ static void t_never_connected_is_closed(ctest_t *t)
 static void t_closed_after_close(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, 0), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, 0}), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     expect_all_closed(t, p);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 1); /* the transport was closed exactly once */
@@ -48,8 +48,8 @@ static void t_closed_after_close(ctest_t *t)
 static void t_closed_after_failed_connect(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_WRONG_HOST, false, kit_ca_root(), TLS_PEER_HOST, 0), PORTS_STREAM_E_TLS);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_WRONG_HOST, false, kit_ca_root(), TLS_PEER_HOST, 0}), PORTS_STREAM_E_TLS);
     expect_all_closed(t, p);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 1); /* it had connected, so it is closed, once */
     CHECK_EQ_U64(t, tls_stream_heap_used(&g_s), 0);
@@ -60,8 +60,8 @@ static void t_closed_checks_precede_argument_checks(ctest_t *t)
 {
     ports_stream_t p;
     size_t n = 5;
-    kit_reset();
-    CHECK(t, kit_init(&g_s, kit_ca_root()));
+    tls_stream_kit_reset();
+    CHECK(t, tls_stream_kit_init(&g_s, kit_ca_root()));
     p = tls_stream_port(&g_s);
     CHECK_EQ_I64(t, p.ops->read(p.ctx, NULL, 0, NULL), PORTS_STREAM_E_CLOSED);
     CHECK_EQ_I64(t, p.ops->read(p.ctx, NULL, 4, &n), PORTS_STREAM_E_CLOSED);
@@ -75,8 +75,8 @@ static void t_read_and_write_argument_errors(ctest_t *t)
     unsigned char b[16] = {0};
     size_t n = 77;
     size_t sent;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     sent = kit()->sent_total;
     CHECK_EQ_I64(t, p.ops->read(p.ctx, b, 0, &n), PORTS_STREAM_E_ARG);
     CHECK_EQ_I64(t, p.ops->read(p.ctx, NULL, sizeof b, &n), PORTS_STREAM_E_ARG);
@@ -85,7 +85,7 @@ static void t_read_and_write_argument_errors(ctest_t *t)
     CHECK_EQ_U64(t, n, 77);
     CHECK_EQ_U64(t, kit()->sent_total, sent);
     /* an argument error does not break the connection */
-    CHECK(t, kit_exchange(p, 20, 20, 20));
+    CHECK(t, tls_stream_kit_exchange(p, 20, 20, 20));
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
 }
@@ -95,8 +95,8 @@ static void t_zero_length_write_is_a_no_op(ctest_t *t)
     ports_stream_t p;
     unsigned char b[4] = {1, 2, 3, 4};
     size_t sent;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     sent = kit()->sent_total;
     CHECK_EQ_I64(t, p.ops->write(p.ctx, NULL, 0), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p.ops->write(p.ctx, b, 0), PORTS_STREAM_OK);
@@ -112,8 +112,8 @@ static void t_zero_length_write_is_a_no_op(ctest_t *t)
 static void bad_connect_args(ctest_t *t, core_str_t host, uint16_t port)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK(t, kit_init(&g_s, kit_ca_root()));
+    tls_stream_kit_reset();
+    CHECK(t, tls_stream_kit_init(&g_s, kit_ca_root()));
     p = tls_stream_port(&g_s);
     CHECK_EQ_I64(t, connect_to(p, host, port), PORTS_STREAM_E_ARG);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CONNECT], 0);
@@ -160,9 +160,9 @@ static void t_connect_accepts_max_length_host_then_fails_verification(ctest_t *t
     ports_stream_t p;
     core_str_t h = {big, 255};
     memset(big, 'a', sizeof big);
-    kit_reset();
+    tls_stream_kit_reset();
     CHECK(t, kit_peer_start(TLS_PEER_EC_VALID, false) == 0);
-    CHECK(t, kit_init(&g_s, kit_ca_root()));
+    CHECK(t, tls_stream_kit_init(&g_s, kit_ca_root()));
     p = tls_stream_port(&g_s);
     CHECK_EQ_I64(t, connect_to(p, h, 443), PORTS_STREAM_E_TLS); /* 255 bytes is legal: it got as far as the certificate */
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CONNECT], 1);
@@ -173,9 +173,9 @@ static void t_connect_accepts_max_length_host_then_fails_verification(ctest_t *t
 static void t_connect_accepts_port_65535(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
+    tls_stream_kit_reset();
     CHECK(t, kit_peer_start(TLS_PEER_EC_VALID, false) == 0);
-    CHECK(t, kit_init(&g_s, kit_ca_root()));
+    CHECK(t, tls_stream_kit_init(&g_s, kit_ca_root()));
     p = tls_stream_port(&g_s);
     CHECK_EQ_I64(t, connect_to(p, core_str_from_cstr(TLS_PEER_HOST), 65535), PORTS_STREAM_OK);
     CHECK_EQ_U64(t, kit()->port, 65535);
@@ -186,12 +186,12 @@ static void t_connect_accepts_port_65535(ctest_t *t)
 static void t_connect_while_open_is_net_and_harmless(ctest_t *t)
 {
     ports_stream_t p;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, connect_to(p, core_str_from_cstr(TLS_PEER_HOST), 443), PORTS_STREAM_E_NET);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CONNECT], 1);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CLOSE], 0);
-    CHECK(t, kit_exchange(p, 30, 30, 30)); /* the first connection is untouched */
+    CHECK(t, tls_stream_kit_exchange(p, 30, 30, 30)); /* the first connection is untouched */
     CHECK_EQ_I64(t, p.ops->close(p.ctx), PORTS_STREAM_OK);
     kit_done(&g_s);
 }
@@ -200,19 +200,19 @@ static void t_one_connected_object_per_process(ctest_t *t)
 {
     ports_stream_t p1;
     ports_stream_t p2;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p1, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
-    CHECK(t, kit_init(&g_s2, kit_ca_root()));
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p1, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
+    CHECK(t, tls_stream_kit_init(&g_s2, kit_ca_root()));
     p2 = tls_stream_port(&g_s2);
     CHECK_EQ_I64(t, connect_to(p2, core_str_from_cstr(TLS_PEER_HOST), 443), PORTS_STREAM_E_NET);
     CHECK_EQ_U64(t, kit()->calls[KIT_OP_CONNECT], 1);
     CHECK_EQ_I64(t, p2.ops->close(p2.ctx), PORTS_STREAM_E_CLOSED);
-    CHECK(t, kit_exchange(p1, 40, 40, 40)); /* the first one is undisturbed */
+    CHECK(t, tls_stream_kit_exchange(p1, 40, 40, 40)); /* the first one is undisturbed */
     CHECK_EQ_I64(t, p1.ops->close(p1.ctx), PORTS_STREAM_OK);
     /* once the first is closed the second may connect (a fresh peer, as a new server would be) */
     CHECK(t, kit_peer_start(TLS_PEER_EC_VALID, false) == 0);
     CHECK_EQ_I64(t, connect_to(p2, core_str_from_cstr(TLS_PEER_HOST), 443), PORTS_STREAM_OK);
-    CHECK(t, kit_exchange(p2, 40, 40, 40));
+    CHECK(t, tls_stream_kit_exchange(p2, 40, 40, 40));
     CHECK_EQ_I64(t, p2.ops->close(p2.ctx), PORTS_STREAM_OK);
     tls_stream_deinit(&g_s2);
     kit_done(&g_s);
@@ -222,9 +222,9 @@ static void t_failed_connect_frees_the_slot_for_another_object(ctest_t *t)
 {
     ports_stream_t p1;
     ports_stream_t p2;
-    kit_reset();
-    CHECK_EQ_I64(t, kit_open(&g_s, &p1, TLS_PEER_EXPIRED, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_E_TLS);
-    CHECK_EQ_I64(t, kit_open(&g_s2, &p2, TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE), PORTS_STREAM_OK);
+    tls_stream_kit_reset();
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s, &p1, (kit_dial){TLS_PEER_EXPIRED, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_E_TLS);
+    CHECK_EQ_I64(t, tls_stream_kit_open(&g_s2, &p2, (kit_dial){TLS_PEER_EC_VALID, false, kit_ca_root(), TLS_PEER_HOST, KIT_DEADLINE}), PORTS_STREAM_OK);
     CHECK_EQ_I64(t, p2.ops->close(p2.ctx), PORTS_STREAM_OK);
     tls_stream_deinit(&g_s2);
     kit_done(&g_s);

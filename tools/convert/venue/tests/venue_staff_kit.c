@@ -49,7 +49,7 @@ bool st_converted(void) {
 }
 
 const unsigned char *st_tail(int index, uint32_t fixed) {
-    return index < 0 ? NULL : kit_records[index].copy + fixed;
+    return index < 0 ? NULL : convert_venue_kit_records[index].copy + fixed;
 }
 
 void st_planned(uint32_t corr, uint8_t count, uint16_t index) {

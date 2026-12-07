@@ -9,7 +9,7 @@ static char title[FEEDBACK_TITLE_MAX + 2];
 static char body[FEEDBACK_BODY_MAX + 2];
 
 static bool start(void) {
-    return bench_open() && bench_seed_request(BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Lamps", "Dim.") == 1;
+    return requests_bench_open() && bench_seed_request(BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Lamps", "Dim.") == 1;
 }
 
 static bool edit_refused(const bench_edit *change, uint8_t reason) {
@@ -23,7 +23,7 @@ static bool edit_refused(const bench_edit *change, uint8_t reason) {
 }
 
 static bool changes_full(void) {
-    memcpy(bench_image(), bench_book(), sizeof *bench_book());
+    memcpy(bench_image(), requests_bench_book(), sizeof *requests_bench_book());
     bench_image()->n_changes = FEEDBACK_CHANGES_CAP;
     return bench_preset_image();
 }
@@ -41,7 +41,7 @@ static void t_edit_emits_edited_as_a_copy(ctest_t *test) {
     CHECK_EQ_MEM(test, bench_payload(0) + sizeof edited, FEEDBACK_TITLE_MAX, title, FEEDBACK_TITLE_MAX);
     CHECK_EQ_MEM(test, bench_payload(0) + sizeof edited + FEEDBACK_TITLE_MAX, FEEDBACK_BODY_MAX, body, FEEDBACK_BODY_MAX);
     CHECK(test, bench_changed_as(FEEDBACK_TOOL_EDIT_REQUEST, 1));
-    CHECK(test, bench_text_is(requests_title(bench_book(), 1), title));
+    CHECK(test, requests_bench_text_is(requests_title(requests_bench_book(), 1), title));
 }
 
 static void t_edit_malformed(ctest_t *test) {
@@ -152,12 +152,12 @@ static void t_an_edit_resets_only_the_edited_field(ctest_t *test) {
     bench_edit rebody = {BENCH_MIRA, 1, FEEDBACK_EDITS_BODY, NULL, "Too dim."};
     CHECK(test, start());
     CHECK_EQ_I64(test, bench_edit_request(&clear), EVTEST_OK);
-    CHECK(test, requests_body_complete(bench_book(), 1) && bench_text_is(requests_title(bench_book(), 1), "Lamps"));
+    CHECK(test, requests_body_complete(requests_bench_book(), 1) && requests_bench_text_is(requests_title(requests_bench_book(), 1), "Lamps"));
     CHECK_EQ_I64(test, bench_edit_request(&retitle), EVTEST_OK);
-    CHECK(test, bench_text_is(requests_title(bench_book(), 1), "Lights"));
+    CHECK(test, requests_bench_text_is(requests_title(requests_bench_book(), 1), "Lights"));
     CHECK_EQ_I64(test, bench_edit_request(&rebody), EVTEST_OK);
-    CHECK(test, bench_text_is(requests_body(bench_book(), 1), "Too dim."));
-    CHECK(test, bench_text_is(requests_title(bench_book(), 1), "Lights"));
+    CHECK(test, requests_bench_text_is(requests_body(requests_bench_book(), 1), "Too dim."));
+    CHECK(test, requests_bench_text_is(requests_title(requests_bench_book(), 1), "Lights"));
 }
 
 CTEST_SUITE("requests_edit",

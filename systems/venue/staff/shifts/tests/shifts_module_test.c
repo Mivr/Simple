@@ -8,30 +8,30 @@
 static shifts_roster before;
 
 static bool last_is_answered(void) {
-    return bench_count() > 0 && bench_kind(bench_count() - 1u) == STAFF_ANSWERED_SHIFTS;
+    return shifts_bench_count() > 0 && shifts_bench_kind(shifts_bench_count() - 1u) == STAFF_ANSWERED_SHIFTS;
 }
 
 static void t_refold_gives_the_same_state(ctest_t *test) {
     shifts_line lines[1] = {{BENCH_BARMAN, 2, -60, 60}};
-    CHECK(test, bench_scene());
+    CHECK(test, shifts_bench_scene());
     CHECK_EQ_I64(test, bench_put_position(0, "usher", 5500, true), EVTEST_OK);
     CHECK_EQ_I64(test, bench_put_defaults(3, lines, 1, true), EVTEST_OK);
     CHECK(test, bench_row(1, (shifts_place){BENCH_BARMAN, 1}, 0, BENCH_ALEX));
     CHECK(test, bench_note(1, BENCH_BARMAN, 1, "keys"));
-    CHECK_EQ_I64(test, bench_tick(bench_start(1) + 60), EVTEST_OK);
+    CHECK_EQ_I64(test, shifts_bench_tick(shifts_bench_start(1) + 60), EVTEST_OK);
     CHECK_EQ_I64(test, bench_put_position(99, "usher", 5500, true), EVTEST_OK);
     memcpy(&before, bench_roster(), sizeof before);
-    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_refold(shifts_bench_kit()), EVTEST_OK);
     CHECK_EQ_MEM(test, bench_roster(), sizeof before, &before, sizeof before);
-    CHECK(test, bench_entry(1) != NULL);
-    CHECK(test, bench_entry(1)->state == SHIFTS_ENTRY_FROZEN);
+    CHECK(test, shifts_bench_entry(1) != NULL);
+    CHECK(test, shifts_bench_entry(1)->state == SHIFTS_ENTRY_FROZEN);
     CHECK_EQ_U64(test, bench_roster()->n_rejected, 1);
 }
 
 static void t_every_request_ends_with_answered(ctest_t *test) {
     shifts_line lines[1] = {{BENCH_BARMAN, 2, -60, 60}};
     shifts_line bad[1] = {{9, 1, 0, 0}};
-    CHECK(test, bench_scene());
+    CHECK(test, shifts_bench_scene());
     CHECK_EQ_I64(test, bench_put_position(0, "usher", 5500, true), EVTEST_OK);
     CHECK(test, last_is_answered());
     CHECK_EQ_I64(test, bench_put_position(0, "usher", 5500, true), EVTEST_OK);
@@ -59,17 +59,17 @@ static void t_the_module_names_its_selector_its_reads_and_its_requests(ctest_t *
 }
 
 static void t_a_request_copies_its_call_whole_into_the_answer(ctest_t *test) {
-    staff_put_position request = {.call = bench_call(STAFF_TOOL_SET_POSITION), .pay_cents = 1};
+    staff_put_position request = {.call = shifts_bench_call(STAFF_TOOL_SET_POSITION), .pay_cents = 1};
     ev_head head;
     const unsigned char *payload = NULL;
     call_request call;
-    CHECK(test, bench_open());
+    CHECK(test, shifts_bench_open());
     request.call.ticket.conn = 0xA1B2C3D4E5F60718u;
     request.call.ticket.person = 4242;
     request.call.starts = 77;
     memcpy(request.name, "usher", 5);
-    CHECK_EQ_I64(test, bench_send(STAFF_SHIFTS_PUT_POSITION, &(bench_payload){&request, sizeof request, NULL, 0}), EVTEST_OK);
-    CHECK(test, evtest_output(&bench_kit()->bench, 1, &head, &payload));
+    CHECK_EQ_I64(test, shifts_bench_send(STAFF_SHIFTS_PUT_POSITION, &(bench_payload){&request, sizeof request, NULL, 0}), EVTEST_OK);
+    CHECK(test, evtest_output(&shifts_bench_kit()->bench, 1, &head, &payload));
     memcpy(&call, payload, sizeof call);
     CHECK_EQ_MEM(test, &call, sizeof call, &request.call, sizeof call);
 }

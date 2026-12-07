@@ -44,7 +44,7 @@ static void t_the_state_keeps_the_layout_of_the_old_slice(ctest_t *test) {
 }
 
 static void t_the_bench_plans_it_as_a_system_scope_instance(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, sales_shared_bench_open());
     CHECK(test, bench_sales() != NULL);
 }
 

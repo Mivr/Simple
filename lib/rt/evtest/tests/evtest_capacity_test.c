@@ -100,7 +100,7 @@ static void t_one_system_scope_instance_past_the_cap_is_a_wiring_failure(ctest_t
 }
 
 static void t_a_failed_memory_open_leaves_the_bench_unusable(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, open_wide(EVTEST_MAX_KINDS, false), EVTEST_MEMORY);
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 1, 1), EVTEST_ARG);
 }

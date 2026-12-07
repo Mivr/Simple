@@ -11,14 +11,14 @@ static evtest unopened;
 static void t_state_by_name_is_the_state_object_of_the_instance(ctest_t *test) {
     uint32_t bytes = 0;
     const void *state;
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     state = evtest_state(&bench, "counts.totals", &bytes);
     CHECK(test, state == &fixture_totals);
     CHECK_EQ_U64(test, bytes, sizeof(counts_totals));
 }
 
 static void t_state_by_name_follows_folds(ctest_t *test) {
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, fixture_fold_added(&bench, 8, 77), EVTEST_OK);
     CHECK_EQ_I64(test, fixture_state(&bench)->total[7], 77);
     CHECK_EQ_I64(test, fixture_totals.total[7], 77);
@@ -26,21 +26,21 @@ static void t_state_by_name_follows_folds(ctest_t *test) {
 
 static void t_state_by_name_with_the_subsystem_prefix(ctest_t *test) {
     uint32_t bytes = 0;
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK(test, evtest_state(&bench, "counts/counts.totals", &bytes) == &fixture_totals);
     CHECK_EQ_U64(test, bytes, sizeof(counts_totals));
 }
 
 static void t_state_of_a_system_scope_selector(ctest_t *test) {
     uint32_t bytes = 0;
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK(test, evtest_state(&bench, "fixture.starts", &bytes) == &fixture_clock);
     CHECK_EQ_U64(test, bytes, sizeof(fixture_clock_state));
 }
 
 static void t_unknown_selector_has_no_state(ctest_t *test) {
     uint32_t bytes = 99;
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK(test, evtest_state(&bench, "counts.missing", &bytes) == NULL);
     CHECK_EQ_U64(test, bytes, 0);
     CHECK(test, evtest_state(&bench, "", &bytes) == NULL);
@@ -49,7 +49,7 @@ static void t_unknown_selector_has_no_state(ctest_t *test) {
 
 static void t_state_arguments(ctest_t *test) {
     uint32_t bytes = 99;
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK(test, evtest_state(NULL, "counts.totals", &bytes) == NULL);
     CHECK_EQ_U64(test, bytes, 0);
     CHECK(test, evtest_state(&bench, NULL, &bytes) == NULL);

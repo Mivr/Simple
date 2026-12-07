@@ -14,24 +14,24 @@ static void require(bool holds) {
     if (!holds) abort();
 }
 
-void model_put(model *out, const char *bytes, size_t length) {
+void sync_view_model_put(model *out, const char *bytes, size_t length) {
     require(out->used + length < MODEL_CAP);
     if (length > 0) memcpy(out->text + out->used, bytes, length);
     out->used += length;
 }
 
-void model_put_text(model *out, const char *text) {
-    model_put(out, text, strlen(text));
+void sync_view_model_put_text(model *out, const char *text) {
+    sync_view_model_put(out, text, strlen(text));
 }
 
-void model_put_number(model *out, uint64_t value) {
+void sync_view_model_put_number(model *out, uint64_t value) {
     char digits[24];
     size_t length = 0;
     do {
         digits[length++] = (char)('0' + value % 10u);
         value /= 10u;
     } while (value > 0u);
-    while (length > 0u) model_put(out, &digits[--length], 1);
+    while (length > 0u) sync_view_model_put(out, &digits[--length], 1);
 }
 
 static bool same_id(const outside_venue_entry *left, const outside_venue_entry *right) {
@@ -82,22 +82,22 @@ static void put_outcome(model *out, uint8_t outcome) {
                                         "the credentials were refused", "the outside system asked to slow down",
                                         "not configured"};
     if (outcome >= 1u && outcome <= 8u) {
-        model_put_text(out, words[outcome]);
+        sync_view_model_put_text(out, words[outcome]);
     } else {
-        model_put_text(out, "unknown outcome ");
-        model_put_number(out, outcome);
+        sync_view_model_put_text(out, "unknown outcome ");
+        sync_view_model_put_number(out, outcome);
     }
 }
 
 static void put_failure(model *out, const outside_status_adapter *adapter) {
-    model_put_text(out, "; last failure ");
+    sync_view_model_put_text(out, "; last failure ");
     if (adapter->last_failure_s == 0 && adapter->last_outcome != 8u) {
-        model_put_text(out, "none");
+        sync_view_model_put_text(out, "none");
         return;
     }
     if (adapter->last_failure_s != 0) {
-        model_put_time(out, adapter->last_failure_s);
-        model_put_text(out, ": ");
+        sync_view_model_put_time(out, adapter->last_failure_s);
+        sync_view_model_put_text(out, ": ");
     }
     put_outcome(out, adapter->last_outcome);
 }
@@ -109,55 +109,55 @@ static void put_line(model *out, const model_case *current, unsigned index) {
     if (index == 0u) counts = pos_counts(view_bench_money());
     if (index == 2u) counts = website_counts(view_bench_venue());
     (void)current;
-    model_put_text(out, names[index]);
-    model_put_text(out, ": last successful pull ");
-    if (adapter->last_ok_s == 0) model_put_text(out, "never");
-    else model_put_time(out, adapter->last_ok_s);
+    sync_view_model_put_text(out, names[index]);
+    sync_view_model_put_text(out, ": last successful pull ");
+    if (adapter->last_ok_s == 0) sync_view_model_put_text(out, "never");
+    else sync_view_model_put_time(out, adapter->last_ok_s);
     put_failure(out, adapter);
-    model_put_text(out, "; waiting changes ");
-    model_put_number(out, counts.waiting);
-    model_put_text(out, "; failed changes ");
-    model_put_number(out, counts.failed);
+    sync_view_model_put_text(out, "; waiting changes ");
+    sync_view_model_put_number(out, counts.waiting);
+    sync_view_model_put_text(out, "; failed changes ");
+    sync_view_model_put_number(out, counts.failed);
     if (skipped != 0u) {
-        model_put_text(out, "; skipped records ");
-        model_put_number(out, skipped);
+        sync_view_model_put_text(out, "; skipped records ");
+        sync_view_model_put_number(out, skipped);
     }
-    model_put_text(out, adapter->call != 0u ? "; a call is running now.\n" : "; idle.\n");
+    sync_view_model_put_text(out, adapter->call != 0u ? "; a call is running now.\n" : "; idle.\n");
 }
 
 static void put_names(model *out, uint8_t systems) {
     bool first = true;
     for (unsigned index = 0; index < SYNC_VIEW_ADAPTERS; index++) {
         if ((systems & (1u << index)) == 0u) continue;
-        if (!first) model_put_text(out, ", ");
-        model_put_text(out, names[index]);
+        if (!first) sync_view_model_put_text(out, ", ");
+        sync_view_model_put_text(out, names[index]);
         first = false;
     }
 }
 
 static void model_requested(model *out, const model_case *current) {
-    model_put_text(out, "Requested a sync of ");
+    sync_view_model_put_text(out, "Requested a sync of ");
     put_names(out, current->answered.systems);
-    model_put_text(out, "; it runs in the background.\n");
+    sync_view_model_put_text(out, "; it runs in the background.\n");
     for (unsigned index = 0; index < SYNC_VIEW_ADAPTERS; index++) {
         if ((current->answered.systems & (1u << index)) != 0u) put_line(out, current, index);
     }
 }
 
 static void model_status(model *out, const model_case *current) {
-    model_put_text(out, "4 outside systems.\n");
+    sync_view_model_put_text(out, "4 outside systems.\n");
     for (unsigned index = 0; index < SYNC_VIEW_ADAPTERS; index++) put_line(out, current, index);
 }
 
-void model_reply(model *out, const model_case *current) {
+void sync_view_model_reply(model *out, const model_case *current) {
     const sync_answered *answered = &current->answered;
     memset(out, 0, sizeof *out);
     if (!current->agree || answered->call.ticket.tool > 1u) {
         out->is_error = true;
-        model_put_text(out, "Failed: the sync status is not available.");
+        sync_view_model_put_text(out, "Failed: the sync status is not available.");
     } else if (answered->outcome == SYNC_OUTCOME_BAD_ARGUMENTS) {
         out->is_error = true;
-        model_put(out, (const char *)current->tail, current->tail_bytes);
+        sync_view_model_put(out, (const char *)current->tail, current->tail_bytes);
     } else if (answered->outcome == SYNC_OUTCOME_STATUS && answered->call.ticket.tool == 0u) {
         model_status(out, current);
     } else if (answered->outcome == SYNC_OUTCOME_REQUESTED && answered->call.ticket.tool == 1u &&
@@ -165,6 +165,6 @@ void model_reply(model *out, const model_case *current) {
         model_requested(out, current);
     } else {
         out->is_error = true;
-        model_put_text(out, "Failed: the sync status is not available.");
+        sync_view_model_put_text(out, "Failed: the sync status is not available.");
     }
 }

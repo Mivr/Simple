@@ -127,7 +127,7 @@ bool direct_handle(uint16_t kind, const void *payload, uint32_t bytes) {
     view.tail = packed + row->entry->fixed_bytes;
     view.tail_bytes = bytes - row->entry->fixed_bytes;
     row->handle(&view, &head, packed, &out);
-    return direct_fold_outputs();
+    return planner_direct_fold_outputs();
 }
 
 uint32_t direct_count(uint16_t kind) {
@@ -197,7 +197,7 @@ static void direct_fold_one(const ev_head *head, const unsigned char *payload) {
     }
 }
 
-bool scene_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+bool planner_scene_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     static _Alignas(8) unsigned char copy[DIRECT_SINK_BYTES / 4];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = step_time_us};
     if (bytes > sizeof copy || evplan_kind_of(scene_plan(), 0, kind) == NULL) return false;
@@ -206,12 +206,12 @@ bool scene_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     return true;
 }
 
-bool direct_fold_outputs(void) {
+bool planner_direct_fold_outputs(void) {
     for (uint32_t index = 0; index < event_count; index++) {
         const direct_event *event = &events[index];
         uint16_t kind = event->head.kind == INVOICES_SET_PAYMENT ? (uint16_t)INVOICES_PAYMENT_SET : event->head.kind;
         if (!event->committed) continue;
-        if (!scene_fold(kind, sink_bytes + event->offset, event->head.len)) return false;
+        if (!planner_scene_fold(kind, sink_bytes + event->offset, event->head.len)) return false;
     }
     return true;
 }

@@ -15,15 +15,15 @@ static const evwire_place COUNTER = {.system = DEMO_TALLY, .subsystem = 0, .inst
 static const evwire_place BANK_SECOND = {.system = 0, .subsystem = 1, .instance = 1};
 static _Alignas(8) unsigned char watch_state[WATCH_BYTES];
 
-static const ev_entry *const roll_slot[] = {&roll_present_entry};
+static const ev_entry *const roll_slot[] = {&evwire_roll_present_entry};
 static const ev_entry *const open_slot[] = {NULL};
 
 static const ev_handler watch_handlers[] = {
-    {.kind = SLOT_FIRST, .least = sizeof(roll_present), .entry = &roll_present_entry, .handle = fix_handle},
+    {.kind = SLOT_FIRST, .least = sizeof(roll_present), .entry = &evwire_roll_present_entry, .handle = fix_handle},
 };
 
 static const ev_fold watch_folds[] = {
-    {.kind = SLOT_FIRST, .least = sizeof(roll_present), .entry = &roll_present_entry, .fold = fix_fold},
+    {.kind = SLOT_FIRST, .least = sizeof(roll_present), .entry = &evwire_roll_present_entry, .fold = fix_fold},
 };
 
 static const ev_selector watch_selectors[] = {
@@ -85,7 +85,7 @@ static void t_shared_instance_with_handlers_or_slots(ctest_t *test) {
     book->module.handler_count = 1;
     found(test, kit, (expect_report){EVWIRE_INSTANCE, 0, NONE, 0, NONE, NONE});
     book->module.handler_count = 0;
-    book->slots[0] = &roll_present_entry;
+    book->slots[0] = &evwire_roll_present_entry;
     book->module.slot_count = 1;
     found(test, kit, (expect_report){EVWIRE_INSTANCE, 0, NONE, 0, NONE, NONE});
     book->module.slot_count = 0;
@@ -129,12 +129,12 @@ static void t_slot_kind_past_the_slots(ctest_t *test) {
 static void t_slot_row_entry_differs_from_the_slot(ctest_t *test) {
     kit_app *kit = kit_demo();
     kit_module *desk = kit_module_named(kit, "desk.desk");
-    desk->handlers[1].entry = &counts_refused_entry;
+    desk->handlers[1].entry = &evwire_counts_refused_entry;
     found(test, kit, (expect_report){EVWIRE_SLOT, DEMO_KIOSK, 0, 0, SLOT_SECOND, 1});
-    desk->handlers[1].entry = &counts_added_entry;
+    desk->handlers[1].entry = &evwire_counts_added_entry;
     desk->emits[0][2].entry = NULL;
     found(test, kit, (expect_report){EVWIRE_SLOT, DEMO_KIOSK, 0, 0, SLOT_FIRST, 0});
-    desk->emits[0][2].entry = &counts_add_entry;
+    desk->emits[0][2].entry = &evwire_counts_add_entry;
     expect_passes(test, &kit->application);
 }
 

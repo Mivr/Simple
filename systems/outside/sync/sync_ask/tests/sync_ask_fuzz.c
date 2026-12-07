@@ -37,7 +37,7 @@ static void start_model(fuzz_case *current, const uint8_t *data) {
         current->model.members[index].key = &model_keys[data[3 + 2 * index] % model_key_count];
         current->model.members[index].value = &model_values[data[4 + 2 * index] % model_value_count];
     }
-    model_json(&current->model, (char *)current->tail, sizeof current->tail);
+    sync_ask_model_json(&current->model, (char *)current->tail, sizeof current->tail);
     current->tail_bytes = (uint32_t)strlen((const char *)current->tail);
 }
 
@@ -148,7 +148,7 @@ static void check_structured(const fuzz_case *current) {
     answered = (sync_answered){.call = current->call, .outcome = want.outcome, .systems = want.systems};
     if (want.outcome == 2u) requests = check_requests(want.systems);
     require(evtest_output_count(ask_bench_get()) == requests + 1u);
-    require(ask_bench_answered_is(requests, &answered, want.text));
+    require(sync_ask_bench_answered_is(requests, &answered, want.text));
 }
 
 static bool text_is_known(const unsigned char *text, uint32_t bytes) {

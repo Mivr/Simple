@@ -10,7 +10,7 @@ static const char *const feature_names[] = {"unknown", "idea", "accepted", "plan
 static const char *const bug_names[] = {"unknown", "reported", "confirmed", "planned", "in_progress",
                                         "fixed", "declined", "duplicate", "withdrawn"};
 
-void model_put(model_text *out, const char *bytes, size_t length) {
+void feedback_view_model_put(model_text *out, const char *bytes, size_t length) {
     if (out->length + length >= MODEL_CAP) {
         out->overflow = true;
         return;
@@ -20,28 +20,28 @@ void model_put(model_text *out, const char *bytes, size_t length) {
 }
 
 void model_put_text(model_text *out, const char *text) {
-    model_put(out, text, strlen(text));
+    feedback_view_model_put(out, text, strlen(text));
 }
 
-void model_put_number(model_text *out, uint64_t value) {
+void feedback_view_model_put_number(model_text *out, uint64_t value) {
     char digits[24];
     size_t count = 0;
     do {
         digits[count++] = (char)('0' + value % 10u);
         value /= 10u;
     } while (value > 0u);
-    while (count > 0u) model_put(out, &digits[--count], 1);
+    while (count > 0u) feedback_view_model_put(out, &digits[--count], 1);
 }
 
 void model_put_counted(model_text *out, uint64_t count, const char *one, const char *many) {
-    model_put_number(out, count);
+    feedback_view_model_put_number(out, count);
     model_put_text(out, " ");
     model_put_text(out, count == 1 ? one : many);
 }
 
 void model_put_id(model_text *out, uint32_t request) {
     model_put_text(out, "R-");
-    model_put_number(out, request);
+    feedback_view_model_put_number(out, request);
 }
 
 static int64_t clamp_time(int64_t utc) {
@@ -49,20 +49,20 @@ static int64_t clamp_time(int64_t utc) {
     return utc > 7258107599 ? 7258107599 : utc;
 }
 
-void model_put_date(model_text *out, int64_t utc) {
+void feedback_view_model_put_date(model_text *out, int64_t utc) {
     char text[16];
     int64_t moment = clamp_time(utc);
     size_t length = eutime_day_to_text(eutime_local_day(moment, MODEL_OFFSET), text, sizeof text);
-    model_put(out, text, length);
+    feedback_view_model_put(out, text, length);
 }
 
-void model_put_time(model_text *out, int64_t utc) {
+void feedback_view_model_put_time(model_text *out, int64_t utc) {
     int64_t moment = clamp_time(utc);
     int64_t second = (moment + eutime_offset_s(moment, MODEL_OFFSET)) % MODEL_DAY;
     char text[8] = {' ', (char)('0' + second / 3600 / 10), (char)('0' + second / 3600 % 10), ':',
                     (char)('0' + second % 3600 / 60 / 10), (char)('0' + second % 3600 / 60 % 10), 0, 0};
-    model_put_date(out, utc);
-    model_put(out, text, 6);
+    feedback_view_model_put_date(out, utc);
+    feedback_view_model_put(out, text, 6);
 }
 
 static const char *name_of(const model_case *current, uint32_t person, size_t *length) {
@@ -79,11 +79,11 @@ void model_put_name(const model_case *current, model_text *out, uint32_t person)
     size_t length;
     const char *name = name_of(current, person, &length);
     if (name != NULL && length > 0) {
-        model_put(out, name, length);
+        feedback_view_model_put(out, name, length);
         return;
     }
     model_put_text(out, "person ");
-    model_put_number(out, person);
+    feedback_view_model_put_number(out, person);
 }
 
 size_t model_name_bytes(const model_case *current, uint32_t person) {
@@ -107,7 +107,7 @@ void model_put_status(model_text *out, const requests_entry *entry) {
     model_put_id(out, entry->duplicate_of);
 }
 
-const requests_entry *model_find(const model_case *current, uint32_t request) {
+const requests_entry *feedback_view_model_find(const model_case *current, uint32_t request) {
     uint32_t known = current->book->n_requests < FEEDBACK_CAP ? current->book->n_requests : FEEDBACK_CAP;
     if (request == 0 || request > known) return NULL;
     return &current->book->request[request - 1u];
@@ -125,7 +125,7 @@ bool model_body_whole(const requests_book *book, const requests_entry *entry) {
 
 void model_put_indented(model_text *out, const char *bytes, size_t length) {
     for (size_t place = 0; place < length; place++) {
-        model_put(out, bytes + place, 1);
+        feedback_view_model_put(out, bytes + place, 1);
         if (bytes[place] == '\n') model_put_text(out, "  ");
     }
 }

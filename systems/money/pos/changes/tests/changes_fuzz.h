@@ -15,11 +15,11 @@ typedef struct fuzz_input {
     uint32_t bytes;
 } fuzz_input;
 
-void fuzz_require(bool holds);
-uint32_t fuzz_id(uint8_t selector);
-uint32_t fuzz_word(const uint8_t *bytes);
+void changes_fuzz_require(bool holds);
+uint32_t changes_fuzz_id(uint8_t selector);
+uint32_t changes_fuzz_word(const uint8_t *bytes);
 void fuzz_name(char *field, size_t bytes, uint8_t selector, bool valid_only);
-bool fuzz_stored(const uint8_t *record, unsigned char *payload, fuzz_input *input);
+bool changes_fuzz_stored(const uint8_t *record, unsigned char *payload, fuzz_input *input);
 bool fuzz_delivered(const uint8_t *record, unsigned char *payload, fuzz_input *input);
 void fuzz_seed(items_menu *menu, unsigned variant);
 

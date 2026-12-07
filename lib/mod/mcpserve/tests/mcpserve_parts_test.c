@@ -13,7 +13,7 @@ static char summary[BODY_ROOM];
 static char answer[BENCH_ANSWER_ROOM];
 
 static bool open_with_summary(uint32_t bytes) {
-    endpoints_state *table = bench_table();
+    endpoints_state *table = mcpserve_bench_table();
     menu_default(table);
     memset(summary, 'a', sizeof summary);
     table->menu.families[1].summary = menu_put(table, summary, bytes);
@@ -34,17 +34,17 @@ static uint32_t content_length(uint32_t bytes) {
 }
 
 static uint32_t list_body_bytes(ctest_t *test, uint32_t summary_bytes) {
-    bench_http http = bench_call(111, "member@example.test", list_body);
+    bench_http http = mcpserve_bench_call(111, "member@example.test", list_body);
     CHECK(test, open_with_summary(summary_bytes));
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
-    return content_length(bench_answer(111, answer, sizeof answer));
+    return content_length(mcpserve_bench_answer(111, answer, sizeof answer));
 }
 
 static void check_parts(ctest_t *test, uint32_t parts) {
     bench_record record;
     http_send send;
     uint32_t offset = 0;
-    CHECK_EQ_U64(test, bench_count(BENCH_SEND), parts);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_SEND), parts);
     for (uint32_t nth = 0; bench_nth(BENCH_SEND, nth, &record); nth++) {
         memcpy(&send, record.payload, sizeof send);
         CHECK_EQ_U64(test, send.offset, offset);
@@ -52,9 +52,9 @@ static void check_parts(ctest_t *test, uint32_t parts) {
         CHECK(test, send.bytes <= MCPSERVE_PART_BYTES);
         CHECK(test, send.last == 1u || send.bytes == MCPSERVE_PART_BYTES);
         offset += send.bytes;
-        CHECK_EQ_U64(test, send.total, bench_answer(111, answer, sizeof answer));
+        CHECK_EQ_U64(test, send.total, mcpserve_bench_answer(111, answer, sizeof answer));
     }
-    CHECK_EQ_U64(test, offset, bench_answer(111, answer, sizeof answer));
+    CHECK_EQ_U64(test, offset, mcpserve_bench_answer(111, answer, sizeof answer));
 }
 
 static void t_the_largest_body_goes_in_five_parts(ctest_t *test) {
@@ -70,7 +70,7 @@ static void t_a_body_past_the_cap_is_a_bare_500(ctest_t *test) {
     uint32_t small = list_body_bytes(test, SMALL_SUMMARY);
     uint32_t bytes = 0;
     CHECK_EQ_U64(test, list_body_bytes(test, SMALL_SUMMARY + (BODY_LARGEST - small) + 1u), 0);
-    bytes = bench_answer(111, answer, sizeof answer);
+    bytes = mcpserve_bench_answer(111, answer, sizeof answer);
     CHECK(test, bytes > sizeof bare - 1u);
     CHECK_EQ_MEM(test, answer, sizeof bare - 1u, bare, sizeof bare - 1u);
     check_parts(test, 1);

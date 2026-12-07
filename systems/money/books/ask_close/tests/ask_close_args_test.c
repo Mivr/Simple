@@ -163,66 +163,66 @@ static const arg_case report_cases[] = {
 
 static void run_cases(ctest_t *test, const arg_case *cases, size_t count) {
     for (size_t place = 0; place < count; place++) {
-        CHECK(test, ask_bench_refused(cases[place].tool, cases[place].arguments, cases[place].answer));
+        CHECK(test, ask_close_ask_bench_refused(cases[place].tool, cases[place].arguments, cases[place].answer));
     }
 }
 
 static void t_common_argument_errors(ctest_t *test) {
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     run_cases(test, common_cases, sizeof common_cases / sizeof common_cases[0]);
 }
 
 static void t_confirm_argument_errors(ctest_t *test) {
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     run_cases(test, confirm_cases, sizeof confirm_cases / sizeof confirm_cases[0]);
 }
 
 static void t_device_argument_errors(ctest_t *test) {
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     run_cases(test, device_cases, sizeof device_cases / sizeof device_cases[0]);
 }
 
 static void t_report_argument_errors(ctest_t *test) {
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     run_cases(test, report_cases, sizeof report_cases / sizeof report_cases[0]);
 }
 
 static void t_a_non_object_argument_is_broken_for_every_tool(ctest_t *test) {
-    CHECK(test, ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_seeded());
     for (uint16_t tool = ASK_CLOSE_FIRST_TOOL; tool <= ASK_CLOSE_LAST_TOOL; tool++) {
-        CHECK(test, ask_bench_broken(tool, "[1]"));
-        CHECK(test, ask_bench_broken(tool, "7"));
-        CHECK(test, ask_bench_broken(tool, "{\"month\":"));
+        CHECK(test, ask_close_ask_bench_broken(tool, "[1]"));
+        CHECK(test, ask_close_ask_bench_broken(tool, "7"));
+        CHECK(test, ask_close_ask_bench_broken(tool, "{\"month\":"));
     }
 }
 
 static void t_the_first_error_in_contract_order_wins(ctest_t *test) {
-    CHECK(test, ask_bench_seeded());
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"zz\":1,\"device\":\"bar-9\"}", "unknown argument: zz."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"bar-9\",\"month\":\"x\"}",
+    CHECK(test, ask_close_ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT, "{\"zz\":1,\"device\":\"bar-9\"}", "unknown argument: zz."));
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"bar-9\",\"month\":\"x\"}",
                                   "device: give a device label or id from devices."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"9\",\"kind\":\"vat\"}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"9\",\"kind\":\"vat\"}",
                                   "device: give a device label or id from devices."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"4\",\"kind\":\"vat\"}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"4\",\"kind\":\"vat\"}",
                                   "device: give a device label or id from devices."));
 }
 
 static void t_later_tools_keep_their_contract_order(ctest_t *test) {
-    CHECK(test, ask_bench_seeded());
-    CHECK(test, ask_bench_refused(ASK_CLOSE_EXPORT, "{\"part\":\"x\",\"offset\":-1}", "month: required."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_EXPORT, "{\"month\":\"2026-11\",\"part\":\"x\",\"offset\":-1}",
+    CHECK(test, ask_close_ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_EXPORT, "{\"part\":\"x\",\"offset\":-1}", "month: required."));
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_EXPORT, "{\"month\":\"2026-11\",\"part\":\"x\",\"offset\":-1}",
                                   "part: give manifest, files, bank_lines, fiscal, purchases or cash."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REOPEN, "{\"reason\":\"\"}", "month: required."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REOPEN, "{\"month\":\"2026-11\",\"reason\":\"\"}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REOPEN, "{\"reason\":\"\"}", "month: required."));
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REOPEN, "{\"month\":\"2026-11\",\"reason\":\"\"}",
                                   "reason: give 1 to 56 bytes of text without line breaks."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_CONFIRM, "{\"month\":\"x\",\"item\":\"bank\"}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_CONFIRM, "{\"month\":\"x\",\"item\":\"bank\"}",
                                   "month: give a month as YYYY-MM."));
 }
 
 static void t_an_unknown_name_is_shown_with_question_marks(ctest_t *test) {
-    CHECK(test, ask_bench_seeded());
-    CHECK(test, ask_bench_refused(ASK_CLOSE_CLOSE, "{\"a\\tb\":1}", "unknown argument: a?b."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT,
+    CHECK(test, ask_close_ask_bench_seeded());
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_CLOSE, "{\"a\\tb\":1}", "unknown argument: a?b."));
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT,
                                   "{\"device\":\"1\",\"kind\":\"payments\",\"figures\":{\"c\\nd\":1}}",
                                   "figures.c?d: not part of a payments report."));
 }

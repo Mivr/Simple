@@ -8,7 +8,7 @@
 static void t_the_module_wires_into_fronts_notify_beside_mcp(ctest_t *test) {
     const evplan_kind *kind = NULL;
     const evplan_ref *ref = NULL;
-    CHECK(test, ask_bench_open());
+    CHECK(test, notify_ask_bench_open());
     kind = evplan_kind_of(ask_bench_plan(), 0, MCP_CALL_REQUEST_4);
     CHECK(test, kind != NULL && kind->handler_count == 1u);
     if (kind == NULL || kind->handler_count != 1u) return;
@@ -38,7 +38,7 @@ static void t_the_descriptor_names_what_it_handles_reads_and_emits(ctest_t *test
 
 static void t_the_read_resolves_to_the_alerts_list(ctest_t *test) {
     const evplan_instance *instance = NULL;
-    CHECK(test, ask_bench_open());
+    CHECK(test, notify_ask_bench_open());
     instance = ask_bench_instance("notify.ask");
     CHECK(test, instance != NULL);
     if (instance == NULL) return;
@@ -65,8 +65,8 @@ static bench_sink second;
 
 static void t_the_ask_reads_no_time(ctest_t *test) {
     bench_scene scene = ask_bench_scene("{\"notification_id\":1,\"note\":\"x\"}");
-    call_request call = ask_bench_call(NOTIFY_ASK_MARK, scene.tail_bytes);
-    CHECK(test, ask_bench_open() && ask_bench_raise_many(1));
+    call_request call = notify_ask_bench_call(NOTIFY_ASK_MARK, scene.tail_bytes);
+    CHECK(test, notify_ask_bench_open() && ask_bench_raise_many(1));
     ask_bench_run(&scene, &call, &first);
     scene.time_us = INT64_MIN;
     ask_bench_run(&scene, &call, &second);

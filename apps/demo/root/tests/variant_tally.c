@@ -71,7 +71,7 @@ const root_config *variant_tally_root(void) {
     system_init();
     variant_systems[DEMO_SERVED_KIOSK] = &kiosk_system;
     variant_systems[DEMO_SERVED_TALLY] = &variant_system;
-    variant_systems[DEMO_SERVED_FRONT] = &front_system;
+    variant_systems[DEMO_SERVED_FRONT] = &demo_front_system;
     variant_application = demo_served_application;
     variant_application.systems = variant_systems;
     variant_host = demo_served_host;

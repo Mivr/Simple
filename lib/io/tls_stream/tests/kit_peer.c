@@ -210,7 +210,7 @@ static bool read_back(ports_stream_t p, size_t resp_len, size_t cap)
     return kit_same(g_resp, resp_len, 2U);
 }
 
-bool kit_exchange(ports_stream_t p, size_t req_len, size_t resp_len, size_t cap)
+bool tls_stream_kit_exchange(ports_stream_t p, size_t req_len, size_t resp_len, size_t cap)
 {
     if (req_len > sizeof g_req || resp_len > sizeof g_resp) {
         return false;

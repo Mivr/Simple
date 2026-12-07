@@ -72,7 +72,7 @@ static const ev_subsystem subsystem = {.name = "books", .catalog = &books_catalo
 
 static const ev_kind_ref inputs[] = {{BOOKS_CLOCK_TICK, &clock_tick_entry}};
 
-bool bench_open(void) {
+bool monthcheck_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .foreign = &money_foreign,
                             .shared = shared, .shared_count = 4, .module = "books.monthcheck", .area = area,
                             .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch,
@@ -83,27 +83,27 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *monthcheck_bench_kit(void) {
     return &kit;
 }
 
-void bench_refusing(bool value) {
+void monthcheck_bench_refusing(bool value) {
     refusing = value;
 }
 
-const bankbook_book *bench_bank(void) {
+const bankbook_book *monthcheck_bench_bank(void) {
     return evtest_state(&kit.bench, "books.book", NULL);
 }
 
-const monthend_months *bench_months(void) {
+const monthend_months *monthcheck_bench_months(void) {
     return evtest_state(&kit.bench, "books.months", NULL);
 }
 
-const monthcheck_raises *bench_raises(void) {
+const monthcheck_raises *monthcheck_bench_raises(void) {
     return evtest_state(&kit.bench, "books.monthcheck_raises", NULL);
 }
 
-evtest_rc bench_preset(const char *selector, const void *bytes, uint32_t length) {
+evtest_rc monthcheck_bench_preset(const char *selector, const void *bytes, uint32_t length) {
     return evtest_kit_preset(&kit, selector, bytes, length);
 }
 
@@ -116,34 +116,34 @@ evtest_rc bench_preset_world(void) {
                             &world->fiscal.book, &world->ledger.ledger, &world->invoices.invoices,
                             &world->sales.sales, &world->venue.venue};
     for (uint32_t index = 0; index < sizeof names / sizeof names[0]; index++) {
-        evtest_rc preset = bench_preset(names[index], states[index], monthcheck_module.reads[index].bytes);
+        evtest_rc preset = monthcheck_bench_preset(names[index], states[index], monthcheck_module.reads[index].bytes);
         if (preset != EVTEST_OK) return preset;
     }
     return EVTEST_OK;
 }
 
-int64_t bench_at(const char *day) {
+int64_t monthcheck_bench_at(const char *day) {
     return world_utc(day, WORLD_NOON);
 }
 
-evtest_rc bench_tick(int64_t now_s) {
+evtest_rc monthcheck_bench_tick(int64_t now_s) {
     clock_tick tick = {.missed = 0, .reserved = 0};
     evtest_event event = {.kind = BOOKS_CLOCK_TICK, .len = sizeof tick, .payload = &tick, .time_us = now_s * MICROS,
                           .stored = false};
     return evtest_kit_step(&kit, &event);
 }
 
-evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t length) {
+evtest_rc monthcheck_bench_fold(uint16_t kind, const void *payload, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload,
-                          .time_us = bench_at("2026-12-01") * MICROS, .stored = true};
+                          .time_us = monthcheck_bench_at("2026-12-01") * MICROS, .stored = true};
     return evtest_kit_fold(&kit, &event);
 }
 
-evtest_rc bench_refusal(uint64_t origin_seq, uint16_t origin_system) {
+evtest_rc monthcheck_bench_refusal(uint64_t origin_seq, uint16_t origin_system) {
     ev_step_refused refusal = {.at_seq = 40, .origin_seq = origin_seq, .reason = EV_REFUSED_UNDECLARED_EMIT,
                                .kind = 9, .emit_kind = 9, .origin_system = origin_system};
     evtest_event event = {.kind = EV_KIND_STEP_REFUSED, .len = sizeof refusal, .payload = &refusal,
-                          .time_us = bench_at("2026-12-20") * MICROS, .stored = true};
+                          .time_us = monthcheck_bench_at("2026-12-20") * MICROS, .stored = true};
     evtest_rc delivered = evtest_kit_deliver(&kit, &event);
     if (delivered != EVTEST_OK) return delivered;
     return evtest_kit_fold_delivery(&kit, &event);

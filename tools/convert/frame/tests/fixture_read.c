@@ -25,7 +25,7 @@ typedef struct read_state {
     bool overflow;
 } read_state;
 
-kit_record kit_records[KIT_RECORDS];
+kit_record convert_frame_kit_records[KIT_RECORDS];
 
 static _Alignas(16) unsigned char read_buffer[READ_BUFFER_BYTES];
 static _Alignas(16) unsigned char room[ROOM_BYTES];
@@ -62,12 +62,12 @@ static bool visit_copy(void *context, const rawfile_record *record) {
         state->overflow = true;
         return true;
     }
-    copy_record(&kit_records[state->count], record);
+    copy_record(&convert_frame_kit_records[state->count], record);
     state->count++;
     return true;
 }
 
-int kit_read(core_str_t name) {
+int convert_frame_kit_read(core_str_t name) {
     rawfile_open_args args;
     rawfile_opened opened;
     rawfile file;
@@ -87,9 +87,9 @@ int kit_read(core_str_t name) {
     return state.count;
 }
 
-int kit_find(rawfile_type type, uint16_t system, uint16_t kind, int from) {
+int convert_frame_kit_find(rawfile_type type, uint16_t system, uint16_t kind, int from) {
     for (int index = from; index < KIT_RECORDS; index++) {
-        const kit_record *record = &kit_records[index];
+        const kit_record *record = &convert_frame_kit_records[index];
         if (record->type == type && record->system == system + 1u && record->head.kind == kind) return index;
     }
     return -1;

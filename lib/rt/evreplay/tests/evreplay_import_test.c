@@ -12,7 +12,7 @@ static evreplay_report report;
 static kit_model model;
 
 static evreplay_rc replay_mode(bool fold_only) {
-    evreplay_config config = kit_config(&replay_app);
+    evreplay_config config = evreplay_kit_config(&replay_app);
     config.fold_only = fold_only;
     return replay_kit_replay(&config, &report);
 }
@@ -57,7 +57,7 @@ static void t_imported_range_is_folded_and_not_rerun(ctest_t *test) {
     CHECK_EQ_U64(test, report.pending, 0);
     CHECK(test, kit_model_fold(&model));
     CHECK(test, model.book.totals > 999999);
-    CHECK(test, kit_states_match(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
 }
 
 static void t_unfinished_import_is_import(ctest_t *test) {
@@ -78,7 +78,7 @@ static void t_fold_only_states_also_on_an_unfinished_import(ctest_t *test) {
     CHECK_EQ_U64(test, report.imported, IMPORTED_RECORDS);
     CHECK_EQ_U64(test, report.steps, 0);
     CHECK(test, kit_model_fold(&model));
-    CHECK(test, kit_states_match(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
 }
 
 static void t_fold_only_states_equal_the_fold_of_the_file(ctest_t *test) {
@@ -87,12 +87,12 @@ static void t_fold_only_states_equal_the_fold_of_the_file(ctest_t *test) {
     CHECK_EQ_U64(test, report.steps, 0);
     CHECK_EQ_U64(test, report.imported, IMPORTED_RECORDS);
     CHECK(test, kit_model_fold(&model));
-    CHECK(test, kit_states_match(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
     CHECK(test, kit_clean_file());
     CHECK_EQ_I64(test, replay_mode(true), EVREPLAY_SAME);
     CHECK_EQ_U64(test, report.imported, 0);
     CHECK(test, kit_model_fold(&model));
-    CHECK(test, kit_states_match(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
 }
 
 static bool ended_body_group(void) {

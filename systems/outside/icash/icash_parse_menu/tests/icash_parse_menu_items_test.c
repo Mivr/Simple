@@ -5,14 +5,14 @@
 #include "systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.h"
 
 static bench_parsed one(const bench_item *row) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_items_begin("1");
     bench_items_add(row);
     return bench_items_finish(&arg);
 }
 
 static pos_put_item item(uint32_t pos_id, uint32_t prev, int32_t price, uint32_t group) {
-    pos_put_item expected = bench_put_item(pos_id, prev, price, "1041");
+    pos_put_item expected = menu_bench_put_item(pos_id, prev, price, "1041");
     expected.groups[0] = group;
     expected.n_groups = group == 0 ? 0 : 1;
     return expected;
@@ -28,12 +28,12 @@ static bool is_item_at(uint32_t index, uint32_t pos_id, uint32_t prev) {
 }
 
 static bool is_name(uint32_t index, uint32_t pos_id, const char *name, uint8_t flags) {
-    pos_put_name expected = bench_put_name(pos_id, name, flags);
+    pos_put_name expected = menu_bench_put_name(pos_id, name, flags);
     return bench_command_is(index, OUTSIDE_FOREIGN_POS_PUT_ITEM_NAME, &expected, sizeof expected);
 }
 
 static bool is_group(uint32_t index, uint32_t group, const char *name, uint8_t flags) {
-    pos_group expected = bench_put_group(group, name, flags);
+    pos_group expected = menu_bench_put_group(group, name, flags);
     return bench_command_is(index, OUTSIDE_FOREIGN_POS_PUT_GROUP, &expected, sizeof expected);
 }
 
@@ -46,7 +46,7 @@ static void t_one_item_puts_its_group_item_name_and_the_pull_end(ctest_t *test) 
     bench_item row = bench_item_row("41");
     pos_put_item expected = item(41, 0, 650, 9);
     bench_parsed parsed;
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     parsed = one(&row);
     CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, parsed.done.answer, ICASH_ANSWER_DATA);
@@ -55,7 +55,7 @@ static void t_one_item_puts_its_group_item_name_and_the_pull_end(ctest_t *test) 
     CHECK_EQ_U64(test, parsed.done.last_id, 41);
     CHECK_EQ_U64(test, parsed.done.flags, ICASH_DONE_END);
     CHECK_EQ_U64(test, parsed.commands, 4);
-    CHECK_EQ_U64(test, bench_count(), 4);
+    CHECK_EQ_U64(test, menu_bench_count(), 4);
     CHECK(test, is_group(0, 9, "Напитки", 0));
     CHECK(test, is_item(1, &expected));
     CHECK(test, is_name(2, 41, "Лимонада", 0));
@@ -64,7 +64,7 @@ static void t_one_item_puts_its_group_item_name_and_the_pull_end(ctest_t *test) 
 
 static void t_one_group_id_takes_the_whole_name_even_with_a_comma(ctest_t *test) {
     bench_item row = bench_item_row("41");
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     row.names = "'Сокове, натурални'";
     (void)one(&row);
     CHECK(test, is_group(0, 9, "Сокове, натурални", 0));
@@ -73,7 +73,7 @@ static void t_one_group_id_takes_the_whole_name_even_with_a_comma(ctest_t *test)
 static void t_several_ids_take_names_split_at_commas_when_counts_match(ctest_t *test) {
     bench_item row = bench_item_row("41");
     pos_put_item expected = item(41, 0, 650, 3);
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     row.groups = "' 3 , 7'";
     row.names = "'Бира,  Наливна'";
     expected.groups[1] = 7;
@@ -88,7 +88,7 @@ static void t_a_name_count_mismatch_puts_no_group(ctest_t *test) {
     bench_item row = bench_item_row("41");
     pos_put_item expected = item(41, 0, 650, 3);
     bench_parsed parsed;
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     row.groups = "'3,7'";
     row.names = "'Бира'";
     expected.groups[1] = 7;
@@ -101,7 +101,7 @@ static void t_a_name_count_mismatch_puts_no_group(ctest_t *test) {
 static void t_five_groups_are_cut_to_four(ctest_t *test) {
     bench_item row = bench_item_row("41");
     pos_put_item expected = item(41, 0, 650, 1);
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     row.groups = "'1,2,3,4,5'";
     row.names = "'А,Б,В,Г,Д'";
     expected.groups[1] = 2;
@@ -115,23 +115,23 @@ static void t_five_groups_are_cut_to_four(ctest_t *test) {
 }
 
 static void t_a_group_is_put_once_per_answer(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_item first_row = bench_item_row("41"), second_row = bench_item_row("52");
     bench_parsed parsed;
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     bench_items_begin(NULL);
     bench_items_add(&first_row);
     bench_items_add(&second_row);
     parsed = bench_items_finish(&arg);
     CHECK_EQ_U64(test, parsed.commands, 6);
     CHECK(test, is_group(0, 9, "Напитки", 0));
-    CHECK_EQ_U64(test, bench_command_kind(3), OUTSIDE_FOREIGN_POS_PUT_ITEM);
+    CHECK_EQ_U64(test, menu_bench_command_kind(3), OUTSIDE_FOREIGN_POS_PUT_ITEM);
 }
 
 static void t_name_and_inventory_are_cut_on_a_character_boundary(ctest_t *test) {
     bench_item row = bench_item_row("41");
     pos_put_item expected = item(41, 0, 650, 9);
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     row.name = "'Голяма лимонада с мента и джинджифил'";
     row.inv = "'1234567890123456789Ж'";
     row.names = "'Безалкохолни напитки и сокове от плодове'";
@@ -149,12 +149,12 @@ static int32_t price_of(const char *price) {
     pos_put_item put;
     row.price = price;
     (void)one(&row);
-    if (bench_count() < 2 || !bench_command(1, OUTSIDE_FOREIGN_POS_PUT_ITEM, &put, sizeof put)) return -999999;
+    if (menu_bench_count() < 2 || !bench_command(1, OUTSIDE_FOREIGN_POS_PUT_ITEM, &put, sizeof put)) return -999999;
     return put.price_cents;
 }
 
 static void t_prices_are_cents_rounded_half_away_from_zero(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     CHECK_EQ_I64(test, price_of("'9.000000'"), 900);
     CHECK_EQ_I64(test, price_of("'0.005'"), 1);
     CHECK_EQ_I64(test, price_of("-0.005"), -1);
@@ -166,7 +166,7 @@ static void t_prices_are_cents_rounded_half_away_from_zero(ctest_t *test) {
 static void t_a_deleted_item_is_put_with_status_one(ctest_t *test) {
     bench_item row = bench_item_row("41");
     pos_put_item expected = item(41, 0, 650, 0);
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     row.status = "'Deleted'";
     row.groups = "null";
     row.forbid = "'1'";
@@ -179,7 +179,7 @@ static void t_a_deleted_item_is_put_with_status_one(ctest_t *test) {
 static void t_ids_and_flags_may_be_strings_and_null_ids_are_zero(ctest_t *test) {
     bench_item row = bench_item_row("'41'");
     pos_put_item expected = item(41, 0, 650, 9);
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     row.tax = "null";
     row.unit = "'3'";
     expected.tax_group = 0;
@@ -198,10 +198,10 @@ static void add_three_rows_the_middle_archived(void) {
 }
 
 static void t_an_invalid_row_is_skipped_but_is_the_prev_of_the_next(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     pos_put_item expected = item(52, 45, 650, 9);
     bench_parsed parsed;
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     add_three_rows_the_middle_archived();
     parsed = bench_items_finish(&arg);
     CHECK_EQ_U64(test, parsed.done.skipped, 1);
@@ -212,10 +212,10 @@ static void t_an_invalid_row_is_skipped_but_is_the_prev_of_the_next(ctest_t *tes
 }
 
 static void t_rows_missing_a_field_repeating_a_key_or_not_objects_are_skipped(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_item first_row = bench_item_row("41"), second_row = bench_item_row("42"), third_row = bench_item_row("43");
     bench_parsed parsed;
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     first_row.price = NULL;
     second_row.inv = "17";
     third_row.name = "'X','SaleItemName':'Y'";
@@ -223,7 +223,7 @@ static void t_rows_missing_a_field_repeating_a_key_or_not_objects_are_skipped(ct
     bench_items_add(&first_row);
     bench_items_add(&second_row);
     bench_items_add(&third_row);
-    bench_doc_put(",7,null,[1]");
+    menu_bench_doc_put(",7,null,[1]");
     parsed = bench_items_finish(&arg);
     CHECK_EQ_U64(test, parsed.done.rows, 6);
     CHECK_EQ_U64(test, parsed.done.skipped, 6);
@@ -236,20 +236,20 @@ static void t_rows_missing_a_field_repeating_a_key_or_not_objects_are_skipped(ct
 static void t_a_name_that_is_not_valid_text_is_skipped_alone(ctest_t *test) {
     bench_item row = bench_item_row("41");
     bench_parsed parsed;
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     row.name = "'Лимо\\u0000нада'";
     parsed = one(&row);
     CHECK_EQ_U64(test, parsed.done.put, 1);
     CHECK_EQ_U64(test, parsed.done.skipped, 1);
     CHECK_EQ_U64(test, parsed.commands, 3);
-    CHECK_EQ_U64(test, bench_command_kind(2), OUTSIDE_FOREIGN_POS_PULL_COMPLETE);
+    CHECK_EQ_U64(test, menu_bench_command_kind(2), OUTSIDE_FOREIGN_POS_PULL_COMPLETE);
 }
 
 static void t_unsorted_rows_switch_gone_detection_off(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_item first_row = bench_item_row("52"), second_row = bench_item_row("41"), third_row = bench_item_row("60");
     bench_parsed parsed;
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     bench_items_begin(NULL);
     bench_items_add(&first_row);
     bench_items_add(&second_row);
@@ -263,11 +263,11 @@ static void t_unsorted_rows_switch_gone_detection_off(ctest_t *test) {
 }
 
 static void t_a_later_page_after_a_break_stays_unsorted(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_item first_row = bench_item_row("120");
     pos_put_item expected = item(120, 120, 650, 9);
     bench_parsed parsed;
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     arg.offset = 100;
     arg.prev_id = 110;
     arg.count = 100;
@@ -291,10 +291,10 @@ static void hundred_rows(uint32_t first_id) {
 }
 
 static void t_a_full_page_is_not_the_end_unless_the_total_says_so(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_parsed parsed;
     pos_put_item first = item(1, 0, 650, 0);
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     bench_items_begin("250");
     hundred_rows(1);
     parsed = bench_items_finish(&arg);
@@ -304,15 +304,15 @@ static void t_a_full_page_is_not_the_end_unless_the_total_says_so(ctest_t *test)
     CHECK_EQ_U64(test, parsed.done.put, 100);
     CHECK_EQ_U64(test, parsed.done.last_id, 100);
     CHECK_EQ_U64(test, parsed.commands, 200);
-    CHECK_EQ_U64(test, bench_count(), 200);
+    CHECK_EQ_U64(test, menu_bench_count(), 200);
     CHECK(test, is_item(0, &first));
 }
 
 static void t_the_total_ends_a_full_last_page(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_parsed parsed;
     pos_put_item first = item(201, 200, 650, 0);
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     arg.offset = 200;
     arg.prev_id = 200;
     arg.count = 200;
@@ -325,10 +325,10 @@ static void t_the_total_ends_a_full_last_page(ctest_t *test) {
 }
 
 static void t_a_short_page_without_a_total_ends_the_pull_concluding_nothing(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = menu_bench_arg();
     bench_item first_row = bench_item_row("205");
     bench_parsed parsed;
-    CHECK(test, bench_reset());
+    CHECK(test, menu_bench_reset());
     arg.offset = 200;
     arg.prev_id = 200;
     arg.count = 200;

@@ -107,7 +107,7 @@ static void check_position(const shifts_roster *before, const staff_put_position
 }
 
 static bool series_in_calendar(const uint8_t series[STAFF_ID_BYTES]) {
-    const venue_calendar_calendar *calendar = bench_calendar();
+    const venue_calendar_calendar *calendar = shifts_bench_calendar();
     for (uint32_t index = 0; index < VENUE_CALENDAR_SERIES_CAP; index++) {
         if (!shifts_bytes_zero(series, STAFF_ID_BYTES) && shifts_same_id(calendar->series[index].series_id, series)) return true;
     }

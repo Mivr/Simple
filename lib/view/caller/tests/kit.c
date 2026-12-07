@@ -38,16 +38,16 @@ caller_check kit_check(uint8_t mode, uint8_t verdict, uint8_t identity) {
     return check;
 }
 
-core_str_t kit_text(const char *text) {
+core_str_t caller_kit_text(const char *text) {
     return (core_str_t){text, text == NULL ? 0 : strlen(text)};
 }
 
 caller_parts kit_parts(const char *email, const char *claim) {
-    caller_parts parts = {.kid = kit_text("key-one"), .email = kit_text(email), .claim = kit_text(claim)};
+    caller_parts parts = {.kid = caller_kit_text("key-one"), .email = caller_kit_text(email), .claim = caller_kit_text(claim)};
     return parts;
 }
 
-bool kit_is(core_str_t text, const char *expected) {
+bool caller_kit_is(core_str_t text, const char *expected) {
     size_t length = strlen(expected);
     return text.len == length && (length == 0 || memcmp(text.ptr, expected, length) == 0);
 }

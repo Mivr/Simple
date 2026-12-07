@@ -8,13 +8,13 @@ enum { NEW_NUMBER = 9000 };
 static venue_calendar_state image;
 
 static bool open_with_image(void) {
-    if (!bench_open() || !bench_seed_brand(1)) return false;
+    if (!cal_bench_open() || !bench_seed_brand(1)) return false;
     memcpy(&image.calendar, bench_calendar(), sizeof image.calendar);
     return true;
 }
 
 static bool preset_image(void) {
-    return bench_preset(&image.calendar);
+    return cal_bench_preset(&image.calendar);
 }
 
 static void fill_array(void) {
@@ -47,7 +47,7 @@ static void t_put_series_on_a_stored_count_past_the_limit_is_refused_full(ctest_
     CHECK_EQ_I64(test, bench_put_series(5, "Stored Past"), EVTEST_OK);
     CHECK(test, bench_only_rejected(CALENDAR_REJECTED_FULL, identity));
     CHECK_EQ_I64(test, bench_put_event_series(NEW_NUMBER, 5), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SERIES_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SERIES_SET));
 }
 
 static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctest_t *test) {
@@ -86,11 +86,11 @@ static void t_extreme_times_are_compared_not_computed(ctest_t *test) {
     CHECK(test, open_with_image());
     CHECK(test, preset_image());
     CHECK_EQ_I64(test, bench_put_event(&widest), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
     CHECK_EQ_I64(test, bench_put_event(&backwards), EVTEST_OK);
     CHECK(test, bench_only_rejected(CALENDAR_REJECTED_BAD_TIME, backwards.event_id));
     CHECK_EQ_I64(test, bench_put_event(&top), EVTEST_OK);
-    CHECK(test, bench_only_kind(CALENDAR_EVENT_SET));
+    CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
     CHECK_EQ_I64(test, bench_put_event(&widest), EVTEST_OK);
     CHECK_EQ_U64(test, bench_outputs(), 0);
 }

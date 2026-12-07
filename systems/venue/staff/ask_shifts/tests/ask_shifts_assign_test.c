@@ -19,11 +19,11 @@ static const char *fri(const char *rest) {
 
 static bool seat(bench_name event, uint8_t position, uint8_t slot, uint32_t person) {
     staff_shift_row row = {.position = position, .slot = slot, .person = person, .pay_cents = SHIFTS_NO_PAY};
-    return bench_row(bench_uuid_of(event), &row);
+    return ask_shifts_bench_row(bench_uuid_of(event), &row);
 }
 
 static staff_put_shift put_on(bench_name event, uint8_t position, uint8_t slot, uint32_t person) {
-    staff_put_shift put = bench_put(STAFF_TOOL_ASSIGN_SHIFT, bench_uuid_of(event), position, slot);
+    staff_put_shift put = ask_shifts_bench_put(STAFF_TOOL_ASSIGN_SHIFT, bench_uuid_of(event), position, slot);
     put.person = person;
     return put;
 }
@@ -35,7 +35,7 @@ static bool assigned(const char *call, const staff_put_shift *put) {
 static void t_without_slot_the_first_open_shift_is_taken(ctest_t *test) {
     staff_put_shift first = put_on(BENCH_FRI, BENCH_BARMAN, 1, BENCH_ALEX);
     staff_put_shift second = put_on(BENCH_FRI, BENCH_BARMAN, 2, BENCH_SAM);
-    CHECK(test, bench_scene());
+    CHECK(test, ask_shifts_bench_scene());
     CHECK(test, assigned(fri("\"position\":\"barman\",\"person\":1}"), &first));
     CHECK(test, seat(BENCH_FRI, BENCH_BARMAN, 1, BENCH_ALEX));
     CHECK(test, assigned(fri("\"position\":\"barman\",\"person\":2}"), &second));
@@ -46,7 +46,7 @@ static void t_without_slot_the_first_open_shift_is_taken(ctest_t *test) {
 
 static void t_a_person_is_put_on_the_shift_named(ctest_t *test) {
     staff_put_shift put = put_on(BENCH_FRI, BENCH_BARMAN, 2, BENCH_SAM);
-    CHECK(test, bench_scene());
+    CHECK(test, ask_shifts_bench_scene());
     CHECK(test, bench_refused(STAFF_TOOL_ASSIGN_SHIFT,
                               "{\"date\":\"2026-12-04\",\"position\":\"barman\",\"slot\":2,\"person\":2}",
                               "2 events on 2026-12-04; give event_id: 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33 Velvet Friday; "
@@ -56,14 +56,14 @@ static void t_a_person_is_put_on_the_shift_named(ctest_t *test) {
 
 static void t_a_shift_held_by_another_is_refused(ctest_t *test) {
     staff_put_shift put = put_on(BENCH_FRI, BENCH_BARMAN, 1, BENCH_SAM);
-    CHECK(test, bench_scene());
+    CHECK(test, ask_shifts_bench_scene());
     CHECK(test, seat(BENCH_FRI, BENCH_BARMAN, 1, BENCH_ALEX));
     CHECK(test, assigned(fri("\"position\":\"barman\",\"slot\":1,\"person\":2}"), &put));
 }
 
 static void t_an_inactive_or_unknown_person_is_refused(ctest_t *test) {
     staff_put_shift put = put_on(BENCH_FRI, BENCH_BARMAN, 1, BENCH_ROBIN);
-    CHECK(test, bench_scene());
+    CHECK(test, ask_shifts_bench_scene());
     CHECK(test, assigned(fri("\"position\":\"barman\",\"person\":5}"), &put));
     CHECK(test, bench_refused(STAFF_TOOL_ASSIGN_SHIFT, fri("\"position\":\"barman\",\"person\":\"robin@example.com\"}"),
                               "person: no person with the email robin@example.com\n"));
@@ -75,13 +75,13 @@ static void t_an_inactive_or_unknown_person_is_refused(ctest_t *test) {
 
 static void t_the_held_slot_wins_over_another_open_slot_of_that_position(ctest_t *test) {
     staff_put_shift put = put_on(BENCH_FRI, BENCH_BARMAN, 2, BENCH_ALEX);
-    CHECK(test, bench_scene());
+    CHECK(test, ask_shifts_bench_scene());
     CHECK(test, seat(BENCH_FRI, BENCH_BARMAN, 2, BENCH_ALEX));
     CHECK(test, assigned(fri("\"position\":\"barman\",\"person\":1}"), &put));
 }
 
 static bool alex_on_barman_and_sam_on_host(void) {
-    if (!bench_scene() || !seat(BENCH_FRI, BENCH_BARMAN, 1, BENCH_ALEX)) return false;
+    if (!ask_shifts_bench_scene() || !seat(BENCH_FRI, BENCH_BARMAN, 1, BENCH_ALEX)) return false;
     return seat(BENCH_FRI, BENCH_HOST, 1, BENCH_SAM);
 }
 
@@ -101,7 +101,7 @@ static void t_another_person_without_an_open_shift_is_told_there_is_none(ctest_t
 
 static void t_another_position_with_an_open_shift_is_refused_by_the_reactor(ctest_t *test) {
     staff_put_shift put = put_on(BENCH_FRI, BENCH_BARMAN, 1, BENCH_ALEX);
-    CHECK(test, bench_scene());
+    CHECK(test, ask_shifts_bench_scene());
     CHECK(test, seat(BENCH_FRI, BENCH_HOST, 1, BENCH_ALEX));
     CHECK(test, assigned(fri("\"position\":\"barman\",\"person\":1}"), &put));
 }
@@ -109,11 +109,11 @@ static void t_another_position_with_an_open_shift_is_refused_by_the_reactor(ctes
 static void t_the_same_call_on_the_only_shift_again_is_unchanged(ctest_t *test) {
     staff_put_shift put = put_on(BENCH_SUN, BENCH_DOOR, 1, BENCH_ALEX);
     staff_shift_row row = {.position = BENCH_DOOR, .slot = 1, .flags = STAFF_ROW_ADDED, .pay_cents = SHIFTS_NO_PAY};
-    CHECK(test, bench_scene());
-    CHECK(test, bench_row(bench_uuid_of(BENCH_SUN), &row));
+    CHECK(test, ask_shifts_bench_scene());
+    CHECK(test, ask_shifts_bench_row(bench_uuid_of(BENCH_SUN), &row));
     CHECK(test, assigned(on_event(BENCH_SUN, "\"position\":\"door\",\"person\":1}"), &put));
     row.person = BENCH_ALEX;
-    CHECK(test, bench_row(bench_uuid_of(BENCH_SUN), &row));
+    CHECK(test, ask_shifts_bench_row(bench_uuid_of(BENCH_SUN), &row));
     CHECK(test, assigned(on_event(BENCH_SUN, "\"position\":\"door\",\"person\":1}"), &put));
 }
 
@@ -123,7 +123,7 @@ static void t_times_pay_and_note_change_this_shift_only(ctest_t *test) {
     put.start_offset = -90;
     put.end_offset = 90;
     put.pay_cents = 8000;
-    CHECK(test, bench_scene());
+    CHECK(test, ask_shifts_bench_scene());
     CHECK(test, bench_put_is(STAFF_TOOL_ASSIGN_SHIFT,
                              fri("\"position\":\"barman\",\"person\":1,\"start_time\":\"20:30\",\"end_time\":\"06:30\","
                                  "\"pay_cents\":8000,\"note\":\"brings the guest list\"}"),
@@ -142,9 +142,9 @@ static void t_times_pay_and_note_change_this_shift_only(ctest_t *test) {
 }
 
 static void t_unassign_by_person_or_by_shift(ctest_t *test) {
-    staff_shift_key first = bench_key(STAFF_TOOL_UNASSIGN_SHIFT, bench_uuid_of(BENCH_FRI), BENCH_BARMAN, 1);
-    staff_shift_key second = bench_key(STAFF_TOOL_UNASSIGN_SHIFT, bench_uuid_of(BENCH_FRI), BENCH_BARMAN, 2);
-    CHECK(test, bench_scene());
+    staff_shift_key first = ask_shifts_bench_key(STAFF_TOOL_UNASSIGN_SHIFT, bench_uuid_of(BENCH_FRI), BENCH_BARMAN, 1);
+    staff_shift_key second = ask_shifts_bench_key(STAFF_TOOL_UNASSIGN_SHIFT, bench_uuid_of(BENCH_FRI), BENCH_BARMAN, 2);
+    CHECK(test, ask_shifts_bench_scene());
     CHECK(test, seat(BENCH_FRI, BENCH_BARMAN, 1, BENCH_ALEX) && seat(BENCH_FRI, BENCH_BARMAN, 2, BENCH_SAM));
     CHECK(test, bench_key_is(STAFF_TOOL_UNASSIGN_SHIFT, fri("\"person\":1}"), &first));
     CHECK(test, bench_key_is(STAFF_TOOL_UNASSIGN_SHIFT, fri("\"position\":\"BARMAN\",\"slot\":2}"), &second));
@@ -165,15 +165,15 @@ static bool drop_fri_from_the_calendar(void) {
 }
 
 static void t_an_orphan_keeps_its_people_until_unassigned(ctest_t *test) {
-    staff_shift_key key = bench_key(STAFF_TOOL_UNASSIGN_SHIFT, bench_uuid_of(BENCH_FRI), BENCH_BARMAN, 1);
+    staff_shift_key key = ask_shifts_bench_key(STAFF_TOOL_UNASSIGN_SHIFT, bench_uuid_of(BENCH_FRI), BENCH_BARMAN, 1);
     staff_put_shift put = put_on(BENCH_FRI, BENCH_BARMAN, 1, BENCH_ALEX);
     staff_shift_row row = {.position = BENCH_BARMAN, .slot = 1, .flags = STAFF_ROW_TIMES_FIXED, .person = BENCH_ALEX,
                            .start_offset = -45, .end_offset = 30, .pay_cents = SHIFTS_NO_PAY};
     put.fix = STAFF_FIX_TIMES;
     put.start_offset = -45;
     put.end_offset = 30;
-    CHECK(test, bench_scene());
-    CHECK(test, bench_row(bench_uuid_of(BENCH_FRI), &row) && drop_fri_from_the_calendar());
+    CHECK(test, ask_shifts_bench_scene());
+    CHECK(test, ask_shifts_bench_row(bench_uuid_of(BENCH_FRI), &row) && drop_fri_from_the_calendar());
     CHECK(test, assigned(fri("\"position\":\"barman\",\"person\":1,\"start_time\":\"03:00\"}"), &put));
     CHECK(test, bench_key_is(STAFF_TOOL_UNASSIGN_SHIFT, fri("\"person\":1}"), &key));
 }

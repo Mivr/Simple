@@ -17,7 +17,7 @@ typedef struct model_judge {
 
 static void fail_when(model_judge *judge, bool failing, const char *text) {
     if (judge->failed || !failing) return;
-    model_text(judge->want, judge->prefix, judge->report, text);
+    ask_labour_model_text(judge->want, judge->prefix, judge->report, text);
     judge->failed = true;
 }
 
@@ -46,7 +46,7 @@ static int32_t months_between(int32_t first, int32_t last) {
 
 static void expect_report_tool(const model_call *call, model_judge *judge) {
     const uint8_t *picks = call->picks;
-    int32_t first = model_month_text(picks[0]) == NULL ? model_month_first(call->today) : model_month_value(picks[0]);
+    int32_t first = model_month_text(picks[0]) == NULL ? ask_labour_model_month_first(call->today) : model_month_value(picks[0]);
     int32_t last = model_month_text(picks[1]) == NULL ? first : model_month_value(picks[1]);
     staff_answered_report answered = {.call = *judge->prefix, .outcome = STAFF_OUTCOME_READ, .from_day = first,
                                       .to_day = model_month_next(last) - 1};

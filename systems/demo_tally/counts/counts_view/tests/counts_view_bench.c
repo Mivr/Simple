@@ -15,18 +15,18 @@ static const ev_instance instances[] = {{.module = &counts_view_module}};
 static const ev_subsystem subsystem = {.name = "counts", .catalog = &counts_catalog, .instances = instances,
                                        .instance_count = 1};
 
-bool view_bench_open(void) {
+bool counts_view_bench_open(void) {
     evtest_config config = {.system_name = "demo_tally", .subsystem = &subsystem, .module = "counts.view",
                             .area = area, .area_bytes = sizeof area, .system_number = 2};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal};
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest *view_bench_get(void) {
+evtest *counts_view_bench_get(void) {
     return &kit.bench;
 }
 
-counts_answered view_bench_answered(uint8_t outcome, uint32_t counter, int64_t total, int32_t amount) {
+counts_answered counts_view_bench_answered(uint8_t outcome, uint32_t counter, int64_t total, int32_t amount) {
     counts_answered answered = {.call = {.ticket = {.conn = 0x1122334455667788u, .person = 0x01020304u,
                                                     .tool = 1, .caller = CALL_CALLER_READER},
                                          .starts = 0x0102030405060708u, .address = {.system = 2, .slot = 1}},
@@ -34,7 +34,7 @@ counts_answered view_bench_answered(uint8_t outcome, uint32_t counter, int64_t t
     return answered;
 }
 
-evtest_rc view_bench_deliver(const counts_answered *answered, const char *text, bool stored) {
+evtest_rc counts_view_bench_deliver(const counts_answered *answered, const char *text, bool stored) {
     uint32_t length = (uint32_t)strlen(text);
     counts_answered fixed = *answered;
     evtest_event event = {.kind = COUNTS_ANSWERED, .len = COUNTS_ANSWERED_BYTES + length, .payload = sent,
@@ -60,7 +60,7 @@ static bool rendered_is(const unsigned char *tail, uint32_t bytes, core_str_t te
     return shown.len == text.len && (text.len == 0u || memcmp(shown.ptr, text.ptr, shown.len) == 0);
 }
 
-bool view_bench_payload_sized(const unsigned char *payload, uint32_t bytes, const view_bench_reply *reply,
+bool counts_view_bench_payload_sized(const unsigned char *payload, uint32_t bytes, const view_bench_reply *reply,
                               core_str_t text) {
     call_reply fixed;
     if (bytes < CALL_REPLY_BYTES) return false;
@@ -71,10 +71,10 @@ bool view_bench_payload_sized(const unsigned char *payload, uint32_t bytes, cons
 }
 
 bool view_bench_payload_is(const unsigned char *payload, uint32_t bytes, const view_bench_reply *reply) {
-    return view_bench_payload_sized(payload, bytes, reply, core_str_from_cstr(reply->text));
+    return counts_view_bench_payload_sized(payload, bytes, reply, core_str_from_cstr(reply->text));
 }
 
-bool view_bench_only_reply(const view_bench_reply *reply) {
+bool counts_view_bench_only_reply(const view_bench_reply *reply) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (evtest_output_count(&kit.bench) != 1u) return false;
@@ -102,7 +102,7 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return NULL;
 }
 
-void view_bench_direct(const counts_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_book *book) {
+void counts_view_bench_direct(const counts_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_book *book) {
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
     unsigned char payload[COUNTS_ANSWERED_BYTES];

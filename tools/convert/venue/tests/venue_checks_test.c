@@ -89,14 +89,14 @@ static void t_every_converted_record_passes_layout_and_values(ctest_t *test) {
     convert_report report;
     int count;
     int checked = 0;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_mixed();
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
     count = kit_read();
     CHECK(test, count > 0);
     for (int index = 0; index < count; index++) {
-        if (kit_records[index].type != RAWFILE_EVENT) continue;
-        check_record(test, &kit_records[index]);
+        if (convert_venue_kit_records[index].type != RAWFILE_EVENT) continue;
+        check_record(test, &convert_venue_kit_records[index]);
         checked++;
     }
     CHECK_EQ_I64(test, checked, (int64_t)report.events);
@@ -112,22 +112,22 @@ static void t_system_numbers_are_the_club_applications(ctest_t *test) {
     convert_report report;
     int count;
     CHECK_EQ_U64(test, VENUE_CONVERT_SYSTEM, CLUB_VENUE);
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_mixed();
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
     CHECK_EQ_U64(test, report.deliveries, 1);
     count = kit_read();
     CHECK(test, count > 1);
     for (int index = 0; index < count; index++) {
-        if (kit_records[index].type == RAWFILE_EVENT) CHECK_EQ_U64(test, kit_records[index].system, 1);
-        if (kit_records[index].type == RAWFILE_RECEIVED) check_people_copy(test, &kit_records[index]);
+        if (convert_venue_kit_records[index].type == RAWFILE_EVENT) CHECK_EQ_U64(test, convert_venue_kit_records[index].system, 1);
+        if (convert_venue_kit_records[index].type == RAWFILE_RECEIVED) check_people_copy(test, &convert_venue_kit_records[index]);
     }
-    if (count > 1) CHECK_EQ_U64(test, kit_records[count - 1].copy[0], CLUB_SYSTEMS);
+    if (count > 1) CHECK_EQ_U64(test, convert_venue_kit_records[count - 1].copy[0], CLUB_SYSTEMS);
 }
 
 static void t_a_value_out_of_range_stops_with_kind_field_and_value(ctest_t *test) {
     convert_report report;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_person(0, OLD_PEOPLE_ADDED, 0, "Nobody");
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_RANGE);
     CHECK_EQ_U64(test, report.system, CLUB_VENUE);
@@ -144,7 +144,7 @@ static void t_a_layout_failure_stops_with_its_kind(ctest_t *test) {
     kit_identity(core.identity, 1);
     core.brand = 1;
     core.reserved[1] = 9;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     kit_log(OLD_CAL_EVENT_SET, 0, &core, sizeof core);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_LAYOUT);
     CHECK_EQ_U64(test, report.kind, CALENDAR_EVENT_SET);
@@ -155,7 +155,7 @@ static void t_another_version_is_unmapped(ctest_t *test) {
     convert_report report;
     old_people_ref_t removed = {1, 0};
     kit_old old = {OLD_PEOPLE_REMOVED, 2, 0, &removed, sizeof removed};
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     kit_log_raw(&old);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_UNMAPPED);
     CHECK_EQ_U64(test, report.old_type, OLD_PEOPLE_REMOVED);
@@ -166,7 +166,7 @@ static void t_bytes_past_the_old_payload_stop(ctest_t *test) {
     unsigned char payload[CONVERT_OLD_PAYLOAD_BYTES] = {0};
     payload[0] = 1;
     payload[sizeof(old_people_ref_t)] = 1;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     kit_log(OLD_PEOPLE_REMOVED, 0, payload, sizeof payload);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
     CHECK_EQ_U64(test, report.old_type, OLD_PEOPLE_REMOVED);
@@ -179,11 +179,11 @@ static void t_old_reserved_bytes_without_a_place_stop(ctest_t *test) {
     old.person = 1;
     old.reserved[2] = 4;
     memcpy(old.text, "Ana", 3);
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     kit_log(OLD_PEOPLE_ADDED, 0, &old, sizeof old);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
     old.reserved[2] = 0;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     kit_log(OLD_PEOPLE_ADDED, 0, &old, sizeof old);
     old.reserved[0] = 1;
     kit_log(OLD_PEOPLE_NAMED, 0, &old, sizeof old);
@@ -195,13 +195,13 @@ static void t_an_unknown_command_in_a_rejection_stops(ctest_t *test) {
     convert_report report;
     old_people_rejected_t people = {1, 0, 0x0204, 1, 0};
     old_resv_rejected_t resv;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     kit_log(OLD_PEOPLE_REJECTED, 0, &people, sizeof people);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
     memset(&resv, 0, sizeof resv);
     resv.command = OLD_RESV_FAIL + 1;
     resv.reason = 1;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     kit_log(OLD_RESV_REJECTED, 0, &resv, sizeof resv);
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_MAPPING);
     CHECK_EQ_U64(test, report.old_type, OLD_RESV_REJECTED);

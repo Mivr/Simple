@@ -33,24 +33,24 @@ static void same_as_wiring(ctest_t *test, const ev_application *application, evw
 }
 
 static void t_worked_application_of_section_4_passes(ctest_t *test) {
-    evwire_args args = {.application = &demo_application, .mode = EVWIRE_STRICT};
-    expect_passes(test, &demo_application);
+    evwire_args args = {.application = &evreach_demo_application, .mode = EVWIRE_STRICT};
+    evreach_expect_passes(test, &evreach_demo_application);
     CHECK_EQ_I64(test, evreach_check(&args, NULL), EVWIRE_OK);
-    expect_passes(test, &kit_demo()->application);
+    evreach_expect_passes(test, &evreach_kit_demo()->application);
 }
 
 static void t_fleet_with_one_to_many_and_many_to_one_routes_passes(ctest_t *test) {
-    expect_passes(test, &fleet_application);
-    expect_passes(test, &kit_fleet()->application);
+    evreach_expect_passes(test, &fleet_application);
+    evreach_expect_passes(test, &kit_fleet()->application);
 }
 
 static void t_ledger_with_system_scope_reads_passes(ctest_t *test) {
-    expect_passes(test, &ledger_application);
-    expect_passes(test, &kit_ledger()->application);
+    evreach_expect_passes(test, &ledger_application);
+    evreach_expect_passes(test, &kit_ledger()->application);
 }
 
 static void t_report_fully_written_on_pass(ctest_t *test) {
-    evwire_report report = expect_report_of(&demo_application, EVWIRE_STRICT);
+    evwire_report report = expect_report_of(&evreach_demo_application, EVWIRE_STRICT);
     CHECK_EQ_I64(test, report.finding, EVWIRE_OK);
     CHECK_EQ_U64(test, report.system & report.subsystem & report.instance & report.kind & report.other, NONE);
     CHECK_EQ_U64(test, report.bytes + report.limit, 0);
@@ -62,7 +62,7 @@ static void t_report_fully_written_on_pass(ctest_t *test) {
 static void t_report_fully_written_on_finding(ctest_t *test) {
     kit_app *kit = kit_ledger();
     evwire_report report;
-    kit_module_named(kit, "bank.teller")->reads[0].selector = "bank.nowhere";
+    evreach_kit_module_named(kit, "bank.teller")->reads[0].selector = "bank.nowhere";
     report = expect_report_of(&kit->application, EVWIRE_STRICT);
     CHECK_EQ_I64(test, report.finding, EVWIRE_UNKNOWN_SELECTOR);
     CHECK_EQ_U64(test, report.kind, NONE);
@@ -79,7 +79,7 @@ static void t_arg_for_missing_args_application_or_mode(ctest_t *test) {
     CHECK_EQ_I64(test, report.finding, EVWIRE_ARG);
     CHECK_EQ_U64(test, report.system & report.subsystem & report.instance & report.kind & report.other, NONE);
     CHECK_EQ_I64(test, evreach_check(&args, &report), EVWIRE_ARG);
-    args.application = &demo_application;
+    args.application = &evreach_demo_application;
     args.mode = (evwire_mode)7;
     CHECK_EQ_I64(test, evreach_check(&args, &report), EVWIRE_ARG);
     CHECK_EQ_I64(test, evreach_check(NULL, NULL), EVWIRE_ARG);
@@ -87,85 +87,85 @@ static void t_arg_for_missing_args_application_or_mode(ctest_t *test) {
 
 static void t_application_wiring_refuses_is_not_walked(ctest_t *test) {
     kit_app *kit = kit_ledger();
-    kit_module *teller = kit_module_named(kit, "bank.teller");
+    kit_module *teller = evreach_kit_module_named(kit, "bank.teller");
     teller->reads[0].selector = "bank.nowhere";
     teller->handlers[0].handle = NULL;
     same_as_wiring(test, &kit->application, EVWIRE_ARG);
-    teller->handlers[0].handle = fix_handle;
+    teller->handlers[0].handle = evreach_fix_handle;
     teller->handlers[0].kind = BANK_PAID + 7;
     same_as_wiring(test, &kit->application, EVWIRE_UNKNOWN_KIND);
     teller->handlers[0].kind = BANK_PAID;
     teller->module.handlers = NULL;
     same_as_wiring(test, &kit->application, EVWIRE_ARG);
     teller->module.handlers = teller->handlers;
-    expect_found(test, &kit->application,
+    evreach_expect_found(test, &kit->application,
                  &(expect_report){EVWIRE_UNKNOWN_SELECTOR, LEDGER_MONEY, LEDGER_BANK_SUBSYSTEM, 0, NONE, 0});
 }
 
 static void t_null_lists_are_refused_before_any_walk(ctest_t *test) {
-    kit_app *kit = kit_demo();
-    kit_system(kit, DEMO_KIOSK)->outlets = NULL;
+    kit_app *kit = evreach_kit_demo();
+    evreach_kit_system(kit, DEMO_KIOSK)->outlets = NULL;
     same_as_wiring(test, &kit->application, EVWIRE_ARG);
-    kit_system(kit, DEMO_KIOSK)->outlets = kit->copies[DEMO_KIOSK].outlets;
+    evreach_kit_system(kit, DEMO_KIOSK)->outlets = kit->copies[DEMO_KIOSK].outlets;
     kit->application.routes = NULL;
     same_as_wiring(test, &kit->application, EVWIRE_ARG);
     kit->application.routes = kit->routes;
-    kit_module_named(kit, "desk.desk")->module.reads = NULL;
+    evreach_kit_module_named(kit, "desk.desk")->module.reads = NULL;
     same_as_wiring(test, &kit->application, EVWIRE_ARG);
-    kit_module_named(kit, "desk.desk")->module.reads = kit_module_named(kit, "desk.desk")->reads;
-    expect_passes(test, &kit->application);
+    evreach_kit_module_named(kit, "desk.desk")->module.reads = evreach_kit_module_named(kit, "desk.desk")->reads;
+    evreach_expect_passes(test, &kit->application);
 }
 
 static void t_order_earlier_finding_reported_first(ctest_t *test) {
-    kit_app *kit = kit_demo();
-    kit_module *desk = kit_module_named(kit, "desk.desk");
+    kit_app *kit = evreach_kit_demo();
+    kit_module *desk = evreach_kit_module_named(kit, "desk.desk");
     desk->reads[1].selector = "desk.nowhere";
     kit->routes[1].from = 2;
     desk->selectors[1].fold_count = 0;
-    expect_found(test, &kit->application, &(expect_report){EVWIRE_UNKNOWN_SELECTOR, DEMO_KIOSK, 0, 0, NONE, 1});
+    evreach_expect_found(test, &kit->application, &(expect_report){EVWIRE_UNKNOWN_SELECTOR, DEMO_KIOSK, 0, 0, NONE, 1});
     desk->reads[1].selector = "desk.roster";
-    expect_found(test, &kit->application, &(expect_report){EVWIRE_ROUTE, 2, NONE, NONE, COUNTS_ADDED, 1});
+    evreach_expect_found(test, &kit->application, &(expect_report){EVWIRE_ROUTE, 2, NONE, NONE, COUNTS_ADDED, 1});
     kit->routes[1].from = DEMO_TALLY;
-    expect_found(test, &kit->application,
+    evreach_expect_found(test, &kit->application,
                  &(expect_report){EVWIRE_NO_SUBSCRIBER, DEMO_KIOSK, 0, 1, DESK_ROLL_PRESENT, 0});
     desk->selectors[1].fold_count = 1;
-    expect_passes(test, &kit->application);
+    evreach_expect_passes(test, &kit->application);
 }
 
 static void t_order_inside_a_finding_follows_the_walk(ctest_t *test) {
     kit_app *kit = kit_ledger();
-    kit_module_named(kit, "bank.teller")->reads[1].selector = "bank.nowhere";
-    kit_module_named(kit, "money.sales")->reads[1].selector = "money.nowhere";
-    expect_found(test, &kit->application,
+    evreach_kit_module_named(kit, "bank.teller")->reads[1].selector = "bank.nowhere";
+    evreach_kit_module_named(kit, "money.sales")->reads[1].selector = "money.nowhere";
+    evreach_expect_found(test, &kit->application,
                  &(expect_report){EVWIRE_UNKNOWN_SELECTOR, LEDGER_MONEY, LEDGER_MONEY_SUBSYSTEM, 0, NONE, 1});
-    kit_module_named(kit, "money.sales")->reads[1].selector = "money.totals";
-    expect_found(test, &kit->application,
+    evreach_kit_module_named(kit, "money.sales")->reads[1].selector = "money.totals";
+    evreach_expect_found(test, &kit->application,
                  &(expect_report){EVWIRE_UNKNOWN_SELECTOR, LEDGER_MONEY, LEDGER_BANK_SUBSYSTEM, 0, NONE, 1});
 }
 
 static void t_bench_mode_skips_findings_21_and_22(ctest_t *test) {
-    kit_app *kit = kit_demo();
+    kit_app *kit = evreach_kit_demo();
     const expect_report clean = {EVWIRE_OK, NONE, NONE, NONE, NONE, NONE};
-    kit->routes[0] = demo_application.routes[3];
+    kit->routes[0] = evreach_demo_application.routes[3];
     kit->application.route_count = 3;
-    expect_found(test, &kit->application,
+    evreach_expect_found(test, &kit->application,
                  &(expect_report){EVWIRE_CROSS_WITHOUT_LINK, DEMO_KIOSK, 0, 0, FOREIGN_COUNTS_ADD, 0});
-    expect_mode(test, &kit->application, EVWIRE_BENCH, &clean);
-    kit = kit_demo();
-    kit_module_named(kit, "desk.desk")->module.handler_count = 2;
-    expect_found(test, &kit->application,
+    evreach_expect_mode(test, &kit->application, EVWIRE_BENCH, &clean);
+    kit = evreach_kit_demo();
+    evreach_kit_module_named(kit, "desk.desk")->module.handler_count = 2;
+    evreach_expect_found(test, &kit->application,
                  &(expect_report){EVWIRE_NO_SUBSCRIBER, DEMO_KIOSK, NONE, NONE, FOREIGN_COUNTS_REFUSED, 2});
-    expect_mode(test, &kit->application, EVWIRE_BENCH, &clean);
+    evreach_expect_mode(test, &kit->application, EVWIRE_BENCH, &clean);
 }
 
 static void t_bench_mode_still_runs_findings_17_to_20(ctest_t *test) {
-    kit_app *kit = kit_demo();
+    kit_app *kit = evreach_kit_demo();
     kit->routes[1].into = 9;
-    expect_mode(test, &kit->application, EVWIRE_BENCH,
+    evreach_expect_mode(test, &kit->application, EVWIRE_BENCH,
                 &(expect_report){EVWIRE_ROUTE, 9, NONE, NONE, FOREIGN_COUNTS_ADDED, 1});
     kit->routes[1].into = DEMO_KIOSK;
-    kit_module_named(kit, "counts.counter")->reads[0].bytes = 8;
-    expect_mode(test, &kit->application, EVWIRE_BENCH,
+    evreach_kit_module_named(kit, "counts.counter")->reads[0].bytes = 8;
+    evreach_expect_mode(test, &kit->application, EVWIRE_BENCH,
                 &(expect_report){EVWIRE_READ_SIZE, DEMO_TALLY, 0, 0, NONE, 0});
 }
 

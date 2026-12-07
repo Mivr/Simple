@@ -15,7 +15,7 @@ enum {
     BUMP = 3600
 };
 
-void model_open(model_session *model) { memset(model, 0, sizeof *model); }
+void icash_request_model_open(model_session *model) { memset(model, 0, sizeof *model); }
 
 static bool go_valid(const outcall_go *outgoing) {
     icash_arg arg;
@@ -78,7 +78,7 @@ static void fold_want(model_session *model, const outcall_want *want) {
     model->waiting = true;
 }
 
-void model_fold(model_session *model, uint16_t kind, const void *payload) {
+void icash_request_model_fold(model_session *model, uint16_t kind, const void *payload) {
     outcall_go outgoing;
     outcall_want want;
     outcall_done done;
@@ -97,7 +97,7 @@ void model_fold(model_session *model, uint16_t kind, const void *payload) {
     }
 }
 
-bool model_same(const model_session *model, const icash_request_session *session) {
+bool icash_request_model_same(const model_session *model, const icash_request_session *session) {
     if ((session->session == 1) != model->open || (session->login_open != 0) != model->waiting) return false;
     if ((session->failed != 0) != model->failed || session->last_nonce != model->nonce) return false;
     if (session->login_call != model->login_call) return false;

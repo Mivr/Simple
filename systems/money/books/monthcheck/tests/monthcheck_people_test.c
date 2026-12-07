@@ -100,7 +100,7 @@ static void t_a_closed_month_changes_with_its_cash(ctest_t *test) {
     CHECK(test, closed_clean_month());
     CHECK(test, check_on("2026-12-10"));
     CHECK_EQ_U64(test, list.changed, 0);
-    CHECK(test, world_cash("2026-11-22", LEDGER_SHARED_IN, 700) == 3);
+    CHECK(test, monthcheck_world_cash("2026-11-22", LEDGER_SHARED_IN, 700) == 3);
     CHECK(test, check_on("2026-12-10"));
     CHECK_EQ_U64(test, list.changed, 1);
 }
@@ -120,7 +120,7 @@ static void t_a_closed_month_changes_with_its_shifts_and_receipts(ctest_t *test)
 
 static void t_an_open_month_is_never_changed(ctest_t *test) {
     CHECK(test, world_clean_month());
-    CHECK(test, world_cash("2026-11-22", LEDGER_SHARED_IN, 700) == 3);
+    CHECK(test, monthcheck_world_cash("2026-11-22", LEDGER_SHARED_IN, 700) == 3);
     CHECK(test, check_on("2026-12-10"));
     CHECK_EQ_U64(test, list.closed, 0);
     CHECK_EQ_U64(test, list.changed, 0);

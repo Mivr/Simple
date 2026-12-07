@@ -65,7 +65,7 @@ static void fold_event(uint64_t *state) {
     core.brand = (uint8_t)(pick_of(state, 3) == 0 ? next_random(state) : pick_of(state, 3));
     core.status = (uint8_t)next_random(state);
     core.flags = (uint8_t)next_random(state);
-    require(bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_SET, &core, sizeof core, true) == EVTEST_OK);
+    require(ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_SET, &core, sizeof core, true) == EVTEST_OK);
 }
 
 static void fold_named(uint64_t *state) {
@@ -74,7 +74,7 @@ static void fold_named(uint64_t *state) {
     event_id_of(head.event_id, state);
     memcpy(buffer, &head, sizeof head);
     memset(buffer + sizeof head, 'n', NAME_BYTES - sizeof head);
-    require(bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_NAMED, buffer, (uint32_t)(sizeof head + head.text_bytes), true) ==
+    require(ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_NAMED, buffer, (uint32_t)(sizeof head + head.text_bytes), true) ==
             EVTEST_OK);
 }
 
@@ -84,16 +84,16 @@ static void fold_gone(uint64_t *state) {
     memset(&link, 0, sizeof link);
     if (pick_of(state, 2) == 0) {
         event_id_of(gone.event_id, state);
-        require(bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_REMOVED, &gone, sizeof gone, true) == EVTEST_OK);
+        require(ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_REMOVED, &gone, sizeof gone, true) == EVTEST_OK);
         return;
     }
     event_id_of(link.event_id, state);
     link.series_id[(size_t)pick_of(state, 16)] = (uint8_t)next_random(state);
-    require(bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link, true) == EVTEST_OK);
+    require(ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link, true) == EVTEST_OK);
 }
 
 static void stage_extremes(uint64_t *state) {
-    memcpy(&staged, bench_venue(), sizeof staged);
+    memcpy(&staged, ask_money_bench_venue(), sizeof staged);
     for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index += 1u + pick_of(state, 64)) {
         money_venue_event *entry = &staged.calendar.events[index];
         entry->used = (uint8_t)next_random(state);
@@ -103,14 +103,14 @@ static void stage_extremes(uint64_t *state) {
     }
     staged.calendar.n_events = (uint32_t)next_random(state);
     staged.calendar.n_rejected = (uint32_t)next_random(state);
-    require(evtest_kit_preset(bench_kit(), "money.venue", &staged, sizeof staged) == EVTEST_OK);
+    require(evtest_kit_preset(ask_money_bench_kit(), "money.venue", &staged, sizeof staged) == EVTEST_OK);
 }
 
 static void prepare(const uint8_t *data) {
     uint64_t state = 0;
     uint8_t stored = (uint8_t)(data[15] % (STORED_MAX + 1u));
     memcpy(&state, data + 24, sizeof state);
-    require(bench_reset());
+    require(ask_money_bench_reset());
     for (uint8_t record = 0; record < stored; record++) {
         uint64_t choice = pick_of(&state, 6);
         if (choice < 3u) fold_event(&state);
@@ -121,10 +121,10 @@ static void prepare(const uint8_t *data) {
 }
 
 static bool through_kit(const call_request *call, const sending *send, delivered *seen) {
-    evtest_rc sent = bench_send(call, send->tail, send->tail_bytes, (send->flags & 2u) != 0u);
+    evtest_rc sent = ask_money_bench_send(call, send->tail, send->tail_bytes, (send->flags & 2u) != 0u);
     if (sent != EVTEST_OK) return false;
-    seen->count = bench_outputs();
-    seen->kind = bench_output_kind(0);
+    seen->count = ask_money_bench_outputs();
+    seen->kind = ask_money_bench_output_kind(0);
     if (seen->count > 0u) require(bench_output_payload(0, &seen->payload, &seen->bytes));
     return true;
 }
@@ -135,10 +135,10 @@ static bool small_scratch(uint8_t flags) {
 
 static void directly(const call_request *call, const sending *send, delivered *seen) {
     bench_scene scene = {.tail = send->tail, .tail_bytes = send->tail_bytes, .scratch_bytes = sizeof(ask_money_scratch),
-                         .venue = bench_venue()};
+                         .venue = ask_money_bench_venue()};
     if (small_scratch(send->flags)) scene.scratch_bytes--;
     direct_book.without_state = false;
-    bench_direct(&scene, call, &direct_book);
+    ask_money_bench_direct(&scene, call, &direct_book);
     require(direct_book.commits == direct_book.reserves);
     seen->count = direct_book.commits;
     seen->kind = direct_book.reserved_kind;
@@ -176,9 +176,9 @@ static void run_structured(const uint8_t *data) {
     delivered seen;
     sending send = {.tail = (const unsigned char *)json, .flags = data[0]};
     bool shortened = (data[0] & 0xC0u) == 0xC0u && (data[0] & 0x30u) != 0u;
-    model_choose(&call, data[1], data + 2);
-    send.tail_bytes = model_json(&call, json, sizeof json);
-    prefix = bench_call(call.tool, shortened ? send.tail_bytes - 1u : send.tail_bytes);
+    ask_money_model_choose(&call, data[1], data + 2);
+    send.tail_bytes = ask_money_model_json(&call, json, sizeof json);
+    prefix = ask_money_bench_call(call.tool, shortened ? send.tail_bytes - 1u : send.tail_bytes);
     require(deliver(&prefix, &send, &seen));
     require(seen.count == 1u);
     if (shortened || small_scratch(send.flags)) {
@@ -186,7 +186,7 @@ static void run_structured(const uint8_t *data) {
         check_answered(&prefix, &seen);
         return;
     }
-    model_expect_of(&call, &prefix, bench_venue(), &want);
+    ask_money_model_expect_of(&call, &prefix, ask_money_bench_venue(), &want);
     require(seen.kind == want.kind && seen.bytes == want.bytes && memcmp(seen.payload, want.payload, want.bytes) == 0);
     if (want.kind == MONEY_ANSWERED_MONEY) check_answered(&prefix, &seen);
 }
@@ -228,7 +228,7 @@ static void run_raw(const uint8_t *data, size_t size) {
     sending send = {.tail = data + HEADER_BYTES, .flags = data[0]};
     call_request call;
     send.tail_bytes = (uint32_t)(size - HEADER_BYTES < RAW_CAP ? size - HEADER_BYTES : RAW_CAP);
-    call = bench_call((uint16_t)(data[1] % 12u), send.tail_bytes);
+    call = ask_money_bench_call((uint16_t)(data[1] % 12u), send.tail_bytes);
     if ((data[0] & 4u) != 0u) scramble(&call, data + 16);
     if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[2] | (data[3] << 8));
     if (!deliver(&call, &send, &seen)) return;

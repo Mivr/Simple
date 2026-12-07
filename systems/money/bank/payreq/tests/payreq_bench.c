@@ -90,7 +90,7 @@ static void build_variant(void) {
     variant_module.handlers = variant_handlers;
 }
 
-bool bench_open(void) {
+bool payreq_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &bench_subsystem, .foreign = &money_foreign,
                             .shared = bench_shared, .shared_count = 4, .module = "bank.payreq", .area = bench_area,
                             .area_bytes = sizeof bench_area, .system_number = BENCH_SYSTEM};
@@ -105,15 +105,15 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *payreq_bench_kit(void) {
     return &kit;
 }
 
-void bench_refusing(bool value) {
+void payreq_bench_refusing(bool value) {
     refusing = value;
 }
 
-const payreq_raises *bench_raises(void) {
+const payreq_raises *payreq_bench_raises(void) {
     return evtest_state(&kit.bench, "bank.payreq_raises", NULL);
 }
 
@@ -129,15 +129,15 @@ const ev_module *bench_variant(void) {
     return &variant_module;
 }
 
-money_invoices_slice *bench_invoices(void) {
+money_invoices_slice *payreq_bench_invoices(void) {
     return &world_invoices;
 }
 
-money_ledger_shared_ledger *bench_ledger(void) {
+money_ledger_shared_ledger *payreq_bench_ledger(void) {
     return &world_ledger;
 }
 
-money_sales_shared_sales *bench_sales(void) {
+money_sales_shared_sales *payreq_bench_sales(void) {
     return &world_sales;
 }
 
@@ -151,11 +151,11 @@ evtest_rc bench_preset_bank(void) {
     return evtest_kit_preset(&kit, "money.bank", &world_bank, sizeof world_bank);
 }
 
-evtest_rc bench_preset_invoices(void) {
+evtest_rc payreq_bench_preset_invoices(void) {
     return evtest_kit_preset(&kit, "money.invoices", &world_invoices, sizeof world_invoices);
 }
 
-evtest_rc bench_preset_ledger(void) {
+evtest_rc payreq_bench_preset_ledger(void) {
     return evtest_kit_preset(&kit, "money.ledger_shared", &world_ledger, sizeof world_ledger);
 }
 

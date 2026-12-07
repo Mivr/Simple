@@ -56,14 +56,14 @@ static void t_a_full_list_says_so_after_the_paging_line(ctest_t *test) {
 static void t_no_note_warning_while_a_tenth_of_the_pool_is_free(ctest_t *test) {
     CHECK(test, open_with(FULL_NOTES + 1));
     CHECK(test, reserve_notes(FULL_NOTES, 44));
-    CHECK_EQ_U64(test, alerts_note_room(view_bench_list()), LOW_ROOM + 1);
+    CHECK_EQ_U64(test, alerts_note_room(notify_view_bench_list()), LOW_ROOM + 1);
     CHECK(test, strstr(listing_from(0, NOTIFY_SHOW_ALL), "Warning:") == NULL);
 }
 
 static void t_the_note_pool_warns_below_a_tenth_free(ctest_t *test) {
     CHECK(test, open_with(FULL_NOTES + 1));
     CHECK(test, reserve_notes(FULL_NOTES, 45));
-    CHECK_EQ_U64(test, alerts_note_room(view_bench_list()), LOW_ROOM);
+    CHECK_EQ_U64(test, alerts_note_room(notify_view_bench_list()), LOW_ROOM);
     CHECK_EQ_STR(test, last_line(), "Warning: room for 13107 more bytes of notes.");
     CHECK(test, open_with(820));
     CHECK(test, reserve_notes(819, 31));
@@ -74,7 +74,7 @@ static void t_both_warnings_can_show_together(ctest_t *test) {
     const char *text;
     CHECK(test, open_with(NOTIFY_CAP));
     CHECK(test, reserve_notes(819, 32));
-    CHECK_EQ_U64(test, alerts_note_room(view_bench_list()), 0);
+    CHECK_EQ_U64(test, alerts_note_room(notify_view_bench_list()), 0);
     text = listing_from(2048, NOTIFY_SHOW_OPEN);
     CHECK_EQ_U64(test, view_bench_lines(text), 3);
     CHECK_EQ_STR(test, view_bench_line(text, 1), full_warning);

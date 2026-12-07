@@ -8,7 +8,7 @@
 enum { WARM = BENCH_NOW + 10, ASKED = WARM + 5, HEAD_TAG = 7, NEW_PARTY = 6, SPAN = 3600 };
 
 static bool waiting_change(void) {
-    if (!scene_open() || !bench_event(BENCH_EVENT_TAG)) return false;
+    if (!d1_sync_scene_open() || !d1_sync_bench_event(BENCH_EVENT_TAG)) return false;
     scene_run(BENCH_NOW, WARM, NULL);
     if (scene_count() != 5) return false;
     scene_run(WARM, ASKED, NULL);
@@ -56,8 +56,8 @@ static bool settled(void) {
 static void t_a_waiting_change_is_checked_then_written_at_once(ctest_t *test) {
     CHECK(test, waiting_change());
     scene_run(ASKED, ASKED + SPAN, NULL);
-    CHECK_EQ_U64(test, scene_op_from(ASKED, 0), D1_OP_CHECK);
-    CHECK_EQ_U64(test, scene_op_from(ASKED, 1), D1_OP_PUSH);
+    CHECK_EQ_U64(test, d1_sync_scene_op_from(ASKED, 0), D1_OP_CHECK);
+    CHECK_EQ_U64(test, d1_sync_scene_op_from(ASKED, 1), D1_OP_PUSH);
     CHECK_EQ_I64(test, scene_nth_from(ASKED, 1)->at_utc, ASKED + 1);
     CHECK_EQ_U64(test, change_of(1).party, NEW_PARTY);
     CHECK_EQ_U64(test, change_of(1).change, 1);
@@ -70,7 +70,7 @@ static void t_a_check_that_finds_the_change_applied_writes_nothing(ctest_t *test
     CHECK(test, waiting_change());
     scene_world()->applied_change = 1;
     scene_run(ASKED, ASKED + SPAN, NULL);
-    CHECK_EQ_U64(test, scene_op_from(ASKED, 0), D1_OP_CHECK);
+    CHECK_EQ_U64(test, d1_sync_scene_op_from(ASKED, 0), D1_OP_CHECK);
     CHECK_EQ_U64(test, pushes(), 0);
     CHECK(test, settled());
 }
@@ -110,9 +110,9 @@ static void t_an_unsure_write_is_checked_before_a_second_write(ctest_t *test) {
     CHECK(test, waiting_change());
     scene_world()->unsure_writes = 1;
     scene_run(ASKED, ASKED + SPAN, NULL);
-    CHECK_EQ_U64(test, scene_op_from(ASKED, 0), D1_OP_CHECK);
-    CHECK_EQ_U64(test, scene_op_from(ASKED, 1), D1_OP_PUSH);
-    CHECK_EQ_U64(test, scene_op_from(ASKED, 2), D1_OP_CHECK);
+    CHECK_EQ_U64(test, d1_sync_scene_op_from(ASKED, 0), D1_OP_CHECK);
+    CHECK_EQ_U64(test, d1_sync_scene_op_from(ASKED, 1), D1_OP_PUSH);
+    CHECK_EQ_U64(test, d1_sync_scene_op_from(ASKED, 2), D1_OP_CHECK);
     CHECK_EQ_I64(test, scene_nth_from(ASKED, 2)->at_utc, ASKED + 2);
     CHECK_EQ_U64(test, change_of(2).rounds, 1);
     CHECK_EQ_U64(test, pushes(), 2);
@@ -135,7 +135,7 @@ static void t_two_changes_on_one_reservation_are_written_in_order(ctest_t *test)
 static uint16_t change_operation(int64_t from_s, uint32_t nth) {
     uint32_t seen = 0;
     for (uint32_t index = 0; scene_nth_from(from_s, index) != NULL; index++) {
-        uint16_t operation = scene_op_from(from_s, index);
+        uint16_t operation = d1_sync_scene_op_from(from_s, index);
         if ((operation == D1_OP_CHECK || operation == D1_OP_PUSH) && seen++ == nth) return operation;
     }
     return D1_SYNC_OPERATION_NONE;
@@ -145,12 +145,12 @@ static void t_a_restart_checks_the_row_before_writing_again(ctest_t *test) {
     ev_started restart;
     memset(&restart, 0, sizeof restart);
     CHECK(test, waiting_change());
-    scene_tick(ASKED, 0, NULL);
+    d1_sync_scene_tick(ASKED, 0, NULL);
     CHECK_EQ_U64(test, scene_state()->push_phase, D1_SYNC_PHASE_PUSH);
     scene_fold(&ev_rt_started_entry, &restart, ASKED);
     CHECK_EQ_U64(test, scene_state()->push_change, 0);
     scene_run(ASKED + 1, ASKED + SPAN, NULL);
-    CHECK_EQ_U64(test, scene_op_from(ASKED + 1, 0), D1_OP_RESV_CHANGED);
+    CHECK_EQ_U64(test, d1_sync_scene_op_from(ASKED + 1, 0), D1_OP_RESV_CHANGED);
     CHECK_EQ_U64(test, change_operation(ASKED + 1, 0), D1_OP_CHECK);
     CHECK_EQ_U64(test, change_operation(ASKED + 1, 1), D1_OP_PUSH);
     CHECK_EQ_U64(test, pushes(), 1);

@@ -9,12 +9,12 @@
 
 enum { LAST_DAY = 84005, SLOTS_ENTRIES = 6144, ONE = 1 };
 
-void model_require(bool holds) {
+void view_cash_books_model_require(bool holds) {
     if (!holds) abort();
 }
 
 static size_t put_bytes(char *out, size_t used, const char *bytes, size_t length) {
-    model_require(used + length < MODEL_TEXT_BYTES);
+    view_cash_books_model_require(used + length < MODEL_TEXT_BYTES);
     memcpy(out + used, bytes, length);
     return used + length;
 }
@@ -40,7 +40,7 @@ static size_t put_argument(char *out, size_t used, const char **format, va_list 
         (*format)++;
         return put_number(out, used, va_arg(*arguments, unsigned));
     }
-    model_require(format[0][0] == 'l' && format[0][1] == 'l' && format[0][2] == 'u');
+    view_cash_books_model_require(format[0][0] == 'l' && format[0][1] == 'l' && format[0][2] == 'u');
     *format += 3;
     return put_number(out, used, va_arg(*arguments, unsigned long long));
 }
@@ -61,7 +61,7 @@ size_t model_put(char *out, size_t used, const char *format, ...) {
     return used;
 }
 
-size_t model_date(char *out, size_t used, int64_t night) {
+size_t view_cash_books_model_date(char *out, size_t used, int64_t night) {
     char shown[EUTIME_DAY_TEXT_BYTES + 1];
     int32_t day = night < 0 ? 0 : (night > LAST_DAY ? LAST_DAY : (int32_t)night);
     size_t length = eutime_day_to_text(day, shown, EUTIME_DAY_TEXT_BYTES);
@@ -89,7 +89,7 @@ int32_t model_line_night(const money_ledger_shared_ledger *ledger, uint16_t line
     return line - SLOTS_ENTRIES < LEDGER_SHARED_COUNTS_CAP ? ledger->counts[line - SLOTS_ENTRIES].night : 0;
 }
 
-int64_t model_signed(const money_ledger_shared_record *record) {
+int64_t view_cash_books_model_signed(const money_ledger_shared_record *record) {
     if ((record->flags & LEDGER_SHARED_FLAG_VOIDED) != 0) return 0;
     return record->direction == LEDGER_SHARED_OUT ? -(int64_t)record->amount_cents : (int64_t)record->amount_cents;
 }
@@ -97,7 +97,7 @@ int64_t model_signed(const money_ledger_shared_record *record) {
 int64_t model_balance_after(const money_ledger_shared_ledger *ledger, int64_t night) {
     int64_t balance = 0;
     for (uint32_t slot = 0; slot < model_entries(ledger); slot++) {
-        if (ledger->entries[slot].night <= night) balance += model_signed(&ledger->entries[slot]);
+        if (ledger->entries[slot].night <= night) balance += view_cash_books_model_signed(&ledger->entries[slot]);
     }
     return balance;
 }
@@ -105,7 +105,7 @@ int64_t model_balance_after(const money_ledger_shared_ledger *ledger, int64_t ni
 int64_t model_balance_before(const money_ledger_shared_ledger *ledger, uint32_t slot) {
     int64_t balance = 0;
     for (uint32_t index = 0; index < slot && index < model_lines(ledger); index++) {
-        if (ledger->order[index] < SLOTS_ENTRIES) balance += model_signed(&ledger->entries[ledger->order[index]]);
+        if (ledger->order[index] < SLOTS_ENTRIES) balance += view_cash_books_model_signed(&ledger->entries[ledger->order[index]]);
     }
     return balance;
 }
@@ -119,7 +119,7 @@ bool model_valid_read(const money_answered_cash_books *answered) {
 }
 
 void model_check_read(const model_state *state, const money_answered_cash_books *answered, core_str_t text) {
-    model_require(text.len > 0 && text.len <= 24000 && text.ptr[text.len - 1u] == '\n');
+    view_cash_books_model_require(text.len > 0 && text.len <= 24000 && text.ptr[text.len - 1u] == '\n');
     if (answered->call.ticket.tool == MONEY_TOOL_LIST_CASH_LEDGER) model_check_list(state, answered, text);
     if (answered->call.ticket.tool == MONEY_TOOL_GET_CASH_BALANCE) model_check_balance(state, answered, text);
     if (answered->call.ticket.tool == MONEY_TOOL_GET_CASH_SUMMARY) model_check_summary(state, answered, text);

@@ -17,17 +17,17 @@ static const char unknown_argument[] =
     "unknown argument; the arguments are date, from_date, to_date, brand, series_id and offset";
 
 static void expect_error(ctest_t *test, const char *arguments, const char *message) {
-    CHECK(test, ask_bench_standard());
-    CHECK(test, ask_bench_refused(CALENDAR_ASK_FIND, arguments, message));
+    CHECK(test, calendar_ask_bench_standard());
+    CHECK(test, calendar_ask_bench_refused(CALENDAR_ASK_FIND, arguments, message));
 }
 
 static void expect_found(ctest_t *test, const char *arguments, int32_t first_night, int32_t last_night) {
-    CHECK(test, ask_bench_standard());
+    CHECK(test, calendar_ask_bench_standard());
     CHECK(test, ask_bench_found_range(arguments, first_night, last_night));
 }
 
 static void t_arguments_that_are_not_an_object_are_refused(ctest_t *test) {
-    CHECK(test, ask_bench_standard());
+    CHECK(test, calendar_ask_bench_standard());
     CHECK(test, ask_bench_broken(CALENDAR_ASK_FIND, "[1]"));
     CHECK(test, ask_bench_broken(CALENDAR_ASK_FIND, "null"));
     CHECK(test, ask_bench_broken(CALENDAR_ASK_FIND, "\"2026-12-04\""));
@@ -105,8 +105,8 @@ static void t_a_name_that_two_series_share_needs_the_id(ctest_t *test) {
     ask_bench_series_id(answered.series_id, 1);
     expect_error(test, "{\"date\":\"2026-12-04\",\"series_id\":\"TWIN\"}",
                  "more than one series has that name; give its id");
-    CHECK(test, ask_bench_standard());
-    CHECK(test, ask_bench_read_is(CALENDAR_ASK_FIND,
+    CHECK(test, calendar_ask_bench_standard());
+    CHECK(test, calendar_ask_bench_read_is(CALENDAR_ASK_FIND,
                                   "{\"date\":\"2026-12-04\",\"series_id\":\"5e000000-0000-0000-0000-000000000001\"}",
                                   &answered));
 }

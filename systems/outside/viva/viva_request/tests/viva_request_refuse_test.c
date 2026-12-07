@@ -10,14 +10,14 @@ static viva_arg sales_arg(int64_t from_utc, int64_t to_utc) {
 
 static bool refused_service(uint16_t service) {
     viva_arg arg = sales_arg(BENCH_WINTER_FROM, BENCH_WINTER_TO);
-    outcall_go outgoing = bench_go_of(VIVA_OP_SALES, &arg);
+    outcall_go outgoing = viva_request_bench_go_of(VIVA_OP_SALES, &arg);
     outgoing.service = service;
-    return bench_step_go(&outgoing) == EVTEST_OK && bench_refused();
+    return bench_step_go(&outgoing) == EVTEST_OK && viva_request_bench_refused();
 }
 
 static void t_another_adapter_an_unknown_op_or_no_clock_is_refused(ctest_t *test) {
     viva_arg arg = sales_arg(BENCH_WINTER_FROM, BENCH_WINTER_TO);
-    CHECK(test, bench_open());
+    CHECK(test, viva_request_bench_open());
     CHECK(test, refused_service(0));
     CHECK(test, refused_service(2));
     CHECK(test, !refused_service(VIVA_REQUEST_SERVICE));
@@ -30,7 +30,7 @@ static void t_another_adapter_an_unknown_op_or_no_clock_is_refused(ctest_t *test
 
 static void t_a_clock_outside_the_years_is_refused(ctest_t *test) {
     viva_arg arg = sales_arg(BENCH_WINTER_FROM, BENCH_WINTER_TO);
-    CHECK(test, bench_open());
+    CHECK(test, viva_request_bench_open());
     arg.now_utc = -60;
     CHECK(test, bench_refused_go(VIVA_OP_WALLETS, &arg));
     arg.now_utc = VIVA_REQUEST_UTC_MAX;
@@ -41,7 +41,7 @@ static void t_a_clock_outside_the_years_is_refused(ctest_t *test) {
 
 static void t_sales_windows_must_be_forward_and_at_most_seventy_two_hours(ctest_t *test) {
     viva_arg arg;
-    CHECK(test, bench_open());
+    CHECK(test, viva_request_bench_open());
     arg = sales_arg(BENCH_WINTER_FROM, BENCH_WINTER_FROM);
     CHECK(test, bench_refused_go(VIVA_OP_SALES, &arg));
     arg = sales_arg(BENCH_WINTER_FROM, BENCH_WINTER_FROM - 1);
@@ -56,7 +56,7 @@ static void t_sales_windows_must_be_forward_and_at_most_seventy_two_hours(ctest_
 
 static void t_a_search_page_zero_is_refused(ctest_t *test) {
     viva_arg arg = sales_arg(BENCH_WINTER_FROM, 0);
-    CHECK(test, bench_open());
+    CHECK(test, viva_request_bench_open());
     CHECK(test, bench_refused_go(VIVA_OP_ACCOUNT_TXNS, &arg));
     CHECK(test, bench_refused_go(VIVA_OP_TOKEN, &arg));
     CHECK(test, !bench_refused_go(VIVA_OP_WALLETS, &arg));
@@ -67,7 +67,7 @@ static void t_a_search_page_zero_is_refused(ctest_t *test) {
 
 static void t_a_search_window_outside_the_years_is_refused(ctest_t *test) {
     viva_arg arg = sales_arg(-1, 0);
-    CHECK(test, bench_open());
+    CHECK(test, viva_request_bench_open());
     arg.page = 1;
     CHECK(test, bench_refused_go(VIVA_OP_ACCOUNT_TXNS, &arg));
     CHECK(test, bench_refused_go(VIVA_OP_TOKEN, &arg));
@@ -83,7 +83,7 @@ static void t_a_search_window_outside_the_years_is_refused(ctest_t *test) {
 static void t_an_invalid_start_day_is_refused_for_every_operation(ctest_t *test) {
     viva_parse_config config;
     viva_arg arg = sales_arg(BENCH_WINTER_FROM, BENCH_WINTER_TO);
-    CHECK(test, bench_open());
+    CHECK(test, viva_request_bench_open());
     memset(&config, 0, sizeof config);
     config.start_set = 1;
     config.start_day = BANK_DAY_MIN - 1;
@@ -101,8 +101,8 @@ static void t_an_invalid_start_day_is_refused_for_every_operation(ctest_t *test)
 }
 
 static void t_without_a_start_a_clock_inside_the_first_week_is_refused(ctest_t *test) {
-    viva_arg arg = bench_arg(VIVA_REQUEST_DEFAULT_HISTORY_S);
-    CHECK(test, bench_open());
+    viva_arg arg = viva_request_bench_arg(VIVA_REQUEST_DEFAULT_HISTORY_S);
+    CHECK(test, viva_request_bench_open());
     bench_no_start();
     CHECK(test, bench_refused_go(VIVA_OP_WALLETS, &arg));
     arg.now_utc = BENCH_WINTER_NOW;
@@ -111,29 +111,29 @@ static void t_without_a_start_a_clock_inside_the_first_week_is_refused(ctest_t *
 
 static void t_a_missing_read_or_a_short_scratch_is_refused(ctest_t *test) {
     viva_arg arg = sales_arg(BENCH_WINTER_FROM, BENCH_WINTER_TO);
-    outcall_go outgoing = bench_go_of(VIVA_OP_SALES, &arg);
+    outcall_go outgoing = viva_request_bench_go_of(VIVA_OP_SALES, &arg);
     direct_setup setup = direct_default();
     bench_sent sent;
     CHECK(test, direct_go(&outgoing, &setup) && direct_sent(&sent));
     setup.no_config = true;
-    CHECK(test, direct_go(&outgoing, &setup) && direct_refused());
+    CHECK(test, direct_go(&outgoing, &setup) && viva_request_direct_refused());
     setup = direct_default();
     setup.scratch_bytes = viva_request_module.scratch_bytes - 1;
-    CHECK(test, direct_go(&outgoing, &setup) && direct_refused());
+    CHECK(test, direct_go(&outgoing, &setup) && viva_request_direct_refused());
     setup.scratch_bytes = viva_request_module.scratch_bytes;
     CHECK(test, direct_go(&outgoing, &setup) && direct_sent(&sent));
 }
 
 static void t_a_refused_reservation_ends_the_go_with_nothing(ctest_t *test) {
     viva_arg arg = sales_arg(BENCH_WINTER_FROM, BENCH_WINTER_TO);
-    outcall_go outgoing = bench_go_of(VIVA_OP_SALES, &arg);
+    outcall_go outgoing = viva_request_bench_go_of(VIVA_OP_SALES, &arg);
     direct_setup setup = direct_default();
     setup.no_room = true;
     CHECK(test, direct_go(&outgoing, &setup));
-    CHECK_EQ_U64(test, direct_outputs(), 0);
+    CHECK_EQ_U64(test, viva_request_direct_outputs(), 0);
     outgoing.operation = VIVA_OP_NONE;
     CHECK(test, direct_go(&outgoing, &setup));
-    CHECK_EQ_U64(test, direct_outputs(), 0);
+    CHECK_EQ_U64(test, viva_request_direct_outputs(), 0);
 }
 
 CTEST_SUITE("viva_request_refuse",

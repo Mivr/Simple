@@ -29,14 +29,14 @@ typedef struct model_slot {
     bool used;
 } model_slot;
 
-void fuzz_require(bool holds);
+void secrets_fuzz_require(bool holds);
 const model_file *model_view(void);
-void model_clear(void);
+void secrets_model_clear(void);
 void model_parse(core_str_t bytes);
 bool model_is_host_line(core_str_t key);
 core_str_t model_for_host(core_str_t name, core_str_t host);
-core_str_t model_local(core_str_t name);
-secrets_rc model_take(core_str_t name, core_str_t host, core_str_t value);
+core_str_t secrets_model_local(core_str_t name);
+secrets_rc secrets_model_take(core_str_t name, core_str_t host, core_str_t value);
 core_str_t model_taken(core_str_t name, core_str_t host);
 core_str_t model_for_host_at(core_str_t host, size_t position);
 bool model_is_passage(core_str_t key);

@@ -49,7 +49,7 @@ uint32_t kit_answer_head(uint32_t total, unsigned char *into) {
     return head_len;
 }
 
-uint32_t kit_bare(uint16_t status, uint8_t allow, unsigned char *into, uint32_t room) {
+uint32_t socket_kit_bare(uint16_t status, uint8_t allow, unsigned char *into, uint32_t room) {
     core_buf_t answer;
     if (!core_buf_init(&answer, (char *)into, room) || !httproute_write_bare(status, allow, &answer)) return 0;
     return core_buf_overflow(&answer) ? 0 : (uint32_t)core_buf_len(&answer);
@@ -139,7 +139,7 @@ static void on_refused(const ev_view *view, const ev_head *head, const unsigned 
     }
     status = status_for(&record, payload);
     part.conn = record.conn;
-    part.bytes = kit_bare(status, status == STATUS_NO_METHOD ? 1u : 0u, bytes, sizeof bytes);
+    part.bytes = socket_kit_bare(status, status == STATUS_NO_METHOD ? 1u : 0u, bytes, sizeof bytes);
     part.total = part.bytes;
     emit_part(out, &part, bytes);
 }

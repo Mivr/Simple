@@ -26,7 +26,7 @@ typedef struct direct_call {
     int64_t time_us;
 } direct_call;
 
-void direct_run(const direct_call *call, direct_sink *sink);
-void direct_fold(requests_book *book, const direct_call *call);
+void requests_direct_run(const direct_call *call, direct_sink *sink);
+void requests_direct_fold(requests_book *book, const direct_call *call);
 
 #endif

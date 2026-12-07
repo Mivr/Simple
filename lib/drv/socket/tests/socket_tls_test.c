@@ -6,7 +6,7 @@
 #include "lib/drv/socket/tests/fixture.h"
 
 static void started(ctest_t *test) {
-    kit_reset();
+    socket_kit_reset();
     CHECK(test, kit_start());
 }
 
@@ -31,13 +31,13 @@ static void while_https_is_busy_the_edge_is_not_called(ctest_t *test) {
     uint32_t len;
     uint32_t calls;
     started(test);
-    len = kit_request('A', 100, kit_built, KIT_REQUEST_MAX);
-    conn = net_arrive(kit_now());
-    net_give_at(conn, kit_now(), kit_built, 20);
+    len = socket_kit_request('A', 100, kit_built, KIT_REQUEST_MAX);
+    conn = net_arrive(socket_kit_now());
+    net_give_at(conn, socket_kit_now(), kit_built, 20);
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK(test, conn->accepted);
     kit_busy = true;
-    net_give_at(conn, kit_now(), kit_built + 20, len - 20u);
+    net_give_at(conn, socket_kit_now(), kit_built + 20, len - 20u);
     calls = conn->recv_calls;
     CHECK_EQ_U64(test, kit_turns(5), 5);
     CHECK_EQ_U64(test, conn->recv_calls, calls);
@@ -67,7 +67,7 @@ static void connections_waiting_for_https_are_served_in_arrival_order(ctest_t *t
     for (uint32_t index = 0; index < 4; index++) {
         conns[index] = kit_client_plan('A', 50u + index);
         CHECK_EQ_U64(test, kit_turns(1), 1);
-        kit_advance(10);
+        socket_kit_advance(10);
     }
     kit_busy = false;
     CHECK_EQ_U64(test, kit_turns(3), 3);

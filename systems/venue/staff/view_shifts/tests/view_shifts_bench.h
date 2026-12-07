@@ -53,7 +53,7 @@ typedef struct vb_direct_run {
     bool with_scratch;
 } vb_direct_run;
 
-bool vb_open(void);
+bool view_shifts_vb_open(void);
 bool vb_fresh(void);
 void vb_fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
 void vb_direct_time(int64_t now_utc);
@@ -71,8 +71,8 @@ void vb_id(uint8_t identity[16], const char *text);
 void vb_person(uint32_t number, const char *name, const char *email, bool active);
 bool vb_position(uint8_t number, const char *name, int32_t pay_cents);
 bool vb_defaults(const char *series, const shifts_line *lines, unsigned count, int64_t since_utc);
-bool vb_series(const char *series, const char *name);
-bool vb_event(const vb_event_spec *event);
+bool view_shifts_vb_series(const char *series, const char *name);
+bool view_shifts_vb_event(const vb_event_spec *event);
 bool vb_drop_event(const char *event);
 bool vb_row(const vb_row_spec *row);
 bool vb_row_timed(const vb_row_spec *row, int16_t start_offset, int16_t end_offset, int32_t pay_cents);

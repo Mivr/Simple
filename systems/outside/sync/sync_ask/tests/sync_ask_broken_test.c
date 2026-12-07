@@ -46,21 +46,21 @@ static void t_with_its_whole_scratch_the_ask_reads_the_arguments(ctest_t *test) 
 
 static void t_arguments_that_are_not_json_are_broken(ctest_t *test) {
     CHECK(test, ask_bench_open());
-    CHECK(test, ask_bench_broken(SYNC_TOOL_STATUS, ""));
-    CHECK(test, ask_bench_broken(SYNC_TOOL_NOW, "{"));
-    CHECK(test, ask_bench_broken(SYNC_TOOL_NOW, "{\"system\":\"pos\""));
-    CHECK(test, ask_bench_broken(SYNC_TOOL_NOW, "{\"system\":\"pos\"}x"));
-    CHECK(test, ask_bench_broken(SYNC_TOOL_NOW, "{\"system\":}"));
-    CHECK(test, ask_bench_broken(SYNC_TOOL_NOW, "{\"system\":\"pos\",\"system\":\"viva\"}"));
-    CHECK(test, ask_bench_broken(SYNC_TOOL_NOW, "{\"system\":\"\xff\"}"));
-    CHECK(test, ask_bench_broken(SYNC_TOOL_STATUS, "{\"x\":1,\"x\":2}"));
+    CHECK(test, sync_ask_bench_broken(SYNC_TOOL_STATUS, ""));
+    CHECK(test, sync_ask_bench_broken(SYNC_TOOL_NOW, "{"));
+    CHECK(test, sync_ask_bench_broken(SYNC_TOOL_NOW, "{\"system\":\"pos\""));
+    CHECK(test, sync_ask_bench_broken(SYNC_TOOL_NOW, "{\"system\":\"pos\"}x"));
+    CHECK(test, sync_ask_bench_broken(SYNC_TOOL_NOW, "{\"system\":}"));
+    CHECK(test, sync_ask_bench_broken(SYNC_TOOL_NOW, "{\"system\":\"pos\",\"system\":\"viva\"}"));
+    CHECK(test, sync_ask_bench_broken(SYNC_TOOL_NOW, "{\"system\":\"\xff\"}"));
+    CHECK(test, sync_ask_bench_broken(SYNC_TOOL_STATUS, "{\"x\":1,\"x\":2}"));
 }
 
 static void t_a_tool_index_of_2_or_more_is_broken(ctest_t *test) {
     CHECK(test, ask_bench_open());
-    CHECK(test, ask_bench_broken(SYNC_TOOL_COUNT, "{}"));
-    CHECK(test, ask_bench_broken(3, "{\"system\":\"pos\"}"));
-    CHECK(test, ask_bench_broken(CALL_TOOL_MAX, "{\"x\":1}"));
+    CHECK(test, sync_ask_bench_broken(SYNC_TOOL_COUNT, "{}"));
+    CHECK(test, sync_ask_bench_broken(3, "{\"system\":\"pos\"}"));
+    CHECK(test, sync_ask_bench_broken(CALL_TOOL_MAX, "{\"x\":1}"));
 }
 
 static void t_a_tail_unlike_args_bytes_is_broken(ctest_t *test) {
@@ -90,7 +90,7 @@ static void t_a_tail_unlike_args_bytes_never_reads_past_the_view(ctest_t *test) 
 
 static void t_a_broken_call_asks_no_system(ctest_t *test) {
     CHECK(test, ask_bench_open());
-    CHECK(test, ask_bench_broken(SYNC_TOOL_NOW, "[\"pos\"]"));
+    CHECK(test, sync_ask_bench_broken(SYNC_TOOL_NOW, "[\"pos\"]"));
     CHECK_EQ_U64(test, evtest_output_count(ask_bench_get()), 1);
 }
 

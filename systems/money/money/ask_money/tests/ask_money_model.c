@@ -189,7 +189,7 @@ static void write_success(const model_call *call, model_result *result, const ca
     want->bytes = sizeof result->answered;
 }
 
-void model_expect_of(const model_call *call, const call_request *prefix, const money_venue_venue *venue,
+void ask_money_model_expect_of(const model_call *call, const call_request *prefix, const money_venue_venue *venue,
                      model_expect *want) {
     static model_result result;
     memset(&result, 0, sizeof result);

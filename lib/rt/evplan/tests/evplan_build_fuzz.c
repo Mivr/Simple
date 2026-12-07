@@ -19,8 +19,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 static _Alignas(8) unsigned char spare_state[2048];
 
 static const ev_entry *const ENTRIES[] = {
-    NULL, &counts_add_entry, &counts_added_entry, &roll_present_entry, &desk_answer_entry, &money_sale_entry,
-    &bank_slip_entry, &bank_stub_entry, &ev_rt_started_entry, &bank_paid_entry, &money_note_entry,
+    NULL, &evplan_counts_add_entry, &evplan_counts_added_entry, &evplan_roll_present_entry, &evplan_desk_answer_entry, &evplan_money_sale_entry,
+    &evplan_bank_slip_entry, &evplan_bank_stub_entry, &ev_rt_started_entry, &evplan_bank_paid_entry, &evplan_money_note_entry,
 };
 
 static const uint16_t KINDS[] = {COUNTS_ADD,  COUNTS_ADDED, COUNTS_ROLL_PRESENT, STOCK_ROLL_PRESENT,     BANK_SLIP,
@@ -102,15 +102,15 @@ static void binds_set(kit_app *kit, const uint8_t *chunk) {
     evwire_place place = {.system = (uint16_t)(chunk[1] % kit->application.system_count), .subsystem = 0,
                           .instance = (uint16_t)(chunk[0] % 2u)};
     if (copy->system.subsystem_count == 0) return;
-    kit_binds(kit, &place)[chunk[0] % KIT_BINDS] = (ev_bind){.slot = (uint16_t)(chunk[3] % 3u), .kind = kind_of(chunk)};
-    kit_instance(kit, &place)->bind_count = (uint16_t)(chunk[2] % (KIT_BINDS + 1));
+    evplan_kit_binds(kit, &place)[chunk[0] % KIT_BINDS] = (ev_bind){.slot = (uint16_t)(chunk[3] % 3u), .kind = kind_of(chunk)};
+    evplan_kit_instance(kit, &place)->bind_count = (uint16_t)(chunk[2] % (KIT_BINDS + 1));
 }
 
 static void blank_set(kit_app *kit, const uint8_t *chunk) {
     bool demo = strcmp(kit->application.name, "demo") == 0 || strcmp(kit->application.name, "fleet") == 0;
-    ev_system *kiosk = kit_system(kit, DEMO_KIOSK);
+    ev_system *kiosk = evplan_kit_system(kit, DEMO_KIOSK);
     if (!demo || chunk[1] % 2u == 0) return;
-    kit_subsystem(kit, DEMO_TALLY, 0)->catalog = &counts_blank_catalog;
+    evplan_kit_subsystem(kit, DEMO_TALLY, 0)->catalog = &counts_blank_catalog;
     kiosk->foreign = &kiosk_foreign_blank_catalog;
     kit->copies[DEMO_KIOSK].inputs[1] = (ev_kind_ref){FOREIGN_COUNTS_NOTED, &counts_blank_entry};
     kiosk->input_count = 2;
@@ -203,10 +203,10 @@ static void check_mode(const kit_app *kit, evwire_mode mode) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     kit_app *kit;
     if (size < 1) return 0;
-    if (data[0] % FIXTURES == 0) kit = kit_demo();
-    else if (data[0] % FIXTURES == 1) kit = kit_fleet();
-    else if (data[0] % FIXTURES == 2) kit = kit_ledger();
-    else kit = kit_copy(&wide_application);
+    if (data[0] % FIXTURES == 0) kit = evplan_kit_demo();
+    else if (data[0] % FIXTURES == 1) kit = evplan_kit_fleet();
+    else if (data[0] % FIXTURES == 2) kit = evplan_kit_ledger();
+    else kit = evplan_kit_copy(&evplan_wide_application);
     require(kit != NULL);
     for (size_t chunk = 1; chunk + CHUNK_BYTES <= size && chunk < 1 + CHUNK_BYTES * MAX_CHUNKS; chunk += CHUNK_BYTES) {
         MUTATIONS[data[chunk] % (sizeof MUTATIONS / sizeof MUTATIONS[0])](kit, &data[chunk]);

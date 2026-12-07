@@ -120,7 +120,7 @@ static const model_pick *mostly(const model_pick *picks, size_t count, size_t us
     return &picks[(selector >> 3) % count];
 }
 
-void model_day_text(int64_t day, char *text, size_t capacity) {
+void bank_ask_model_day_text(int64_t day, char *text, size_t capacity) {
     int64_t shifted = day + 719468;
     int64_t era = (shifted >= 0 ? shifted : shifted - 146096) / 146097;
     int64_t of_era = shifted - era * 146097;
@@ -144,7 +144,7 @@ static void date_of(model_call *call, uint8_t slot, uint8_t selector, int64_t ba
         return;
     }
     date->number = base + day_steps[(selector >> 3) % (sizeof day_steps / sizeof day_steps[0])];
-    model_day_text(date->number, shown, sizeof shown);
+    bank_ask_model_day_text(date->number, shown, sizeof shown);
     snprintf(call->date_json[slot], MODEL_DAY_JSON, "\"%.10s\"", shown);
     date->json = call->date_json[slot];
     date->shape = date->number >= BANK_DAY_MIN && date->number <= BANK_DAY_MAX ? MODEL_GOOD : MODEL_WRONG;
@@ -244,7 +244,7 @@ static void choose_closing(model_call *call, const model_world *world, const uin
     if (call->tool == MODEL_MARK) date_of(call, MODEL_PAID, selectors[4], world->today);
 }
 
-void model_choose(model_call *call, const model_world *world, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
+void bank_ask_model_choose(model_call *call, const model_world *world, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     clear(call, tool, selectors);
     if (tool == MODEL_CARD) choose_card(call, world, selectors);
     else if (tool == MODEL_WALLET) choose_wallet(call, world, selectors);
@@ -293,7 +293,7 @@ static void date_members(model_writer *writer, const model_call *call) {
     member(writer, "\"paid_date\"", &call->dates[MODEL_PAID]);
 }
 
-uint32_t model_json(const model_call *call, char *json, size_t capacity) {
+uint32_t bank_ask_model_json(const model_call *call, char *json, size_t capacity) {
     model_writer writer = {json, capacity, 0, true};
     put(&writer, "{");
     unknown_member(&writer, call, true);

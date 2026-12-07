@@ -10,12 +10,12 @@ static uint32_t tick_inbox_at_first_turn[HOOK_LOG];
 static uint32_t hook_calls;
 
 static void record_tick_inbox(void) {
-    if (hook_calls < HOOK_LOG) tick_inbox_at_first_turn[hook_calls] = (uint32_t)evinbox_count(&fx_host.inboxes[TOCK]);
+    if (hook_calls < HOOK_LOG) tick_inbox_at_first_turn[hook_calls] = (uint32_t)evinbox_count(&loop_fx_host.inboxes[TOCK]);
     hook_calls++;
 }
 
 static bool open_ring(uint8_t ring_driver, uint8_t first_holder) {
-    fx_reset();
+    loop_fx_reset();
     fx_settings.tick_count = 0;
     fx_ring_to(ring_driver);
     fake_drivers[0].offer_first = first_holder == 0;
@@ -68,7 +68,7 @@ static void t_a_held_input_of_another_driver_is_not_offered_first(ctest_t *test)
 }
 
 static void t_the_tick_part_still_runs_before_the_first_driver(ctest_t *test) {
-    fx_reset();
+    loop_fx_reset();
     fake_drivers[0].offer_first = true;
     fake_turn_hook = record_tick_inbox;
     hook_calls = 0;

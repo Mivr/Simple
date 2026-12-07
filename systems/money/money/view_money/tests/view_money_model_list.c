@@ -51,14 +51,14 @@ static void add_night(totals *sum, const vm_night *view) {
 }
 
 static void put_sum(vm_result *result, int64_t bar, int64_t door, const int64_t *other) {
-    vm_put(result, "income ");
+    view_money_vm_put(result, "income ");
     vm_put_cents(result, vm_add(vm_add(bar, door), other == NULL ? 0 : *other));
-    vm_put(result, " = bar ");
+    view_money_vm_put(result, " = bar ");
     vm_put_cents(result, bar);
-    vm_put(result, " + door ");
+    view_money_vm_put(result, " + door ");
     vm_put_cents(result, door);
     if (other == NULL) return;
-    vm_put(result, " + other ");
+    view_money_vm_put(result, " + other ");
     vm_put_cents(result, *other);
 }
 
@@ -70,25 +70,25 @@ typedef struct payments {
 } payments;
 
 static void put_payments(vm_result *result, const payments *paid) {
-    vm_put(result, "cash ");
+    view_money_vm_put(result, "cash ");
     vm_put_cents(result, paid->cash);
-    vm_put(result, ", card ");
+    view_money_vm_put(result, ", card ");
     vm_put_cents(result, paid->card);
-    vm_put(result, ", other ");
+    view_money_vm_put(result, ", other ");
     vm_put_cents(result, paid->other);
-    vm_put(result, " | tips ");
+    view_money_vm_put(result, " | tips ");
     vm_put_cents(result, paid->tips);
-    vm_put(result, " | ");
+    view_money_vm_put(result, " | ");
 }
 
 static void put_number(vm_result *result, const char *label, uint64_t value) {
-    vm_put(result, label);
+    view_money_vm_put(result, label);
     vm_put_u64(result, value);
 }
 
 static void put_income(vm_result *result, const money_sales_shared_night *record) {
     if (record == NULL) {
-        vm_put(result, "no income");
+        view_money_vm_put(result, "no income");
         return;
     }
     if (record->source == MONEY_SOURCE_TOTALS) {
@@ -96,7 +96,7 @@ static void put_income(vm_result *result, const money_sales_shared_night *record
         return;
     }
     put_sum(result, record->bar_cents, record->door_cents, &record->other_reg_cents);
-    vm_put(result, " | ");
+    view_money_vm_put(result, " | ");
     put_payments(result, &(payments){record->cash_cents, record->card_cents, record->other_pay_cents, record->tip_cents});
     put_number(result, "receipts ", record->receipts);
     put_number(result, ", voided ", record->voided);
@@ -106,103 +106,103 @@ static void put_income(vm_result *result, const money_sales_shared_night *record
 
 static void put_events(vm_result *result, const vm_night *view) {
     if (view->event_count == 0) {
-        vm_put(result, "no events");
+        view_money_vm_put(result, "no events");
         return;
     }
-    vm_put(result, "events: ");
+    view_money_vm_put(result, "events: ");
     for (size_t index = 0; index < view->event_count && index < 4; index++) {
-        if (index > 0) vm_put(result, "; ");
+        if (index > 0) view_money_vm_put(result, "; ");
         vm_put_event_name(result, view->events[index]);
-        if (view->events[index]->core.status == 3) vm_put(result, ", cancelled");
+        if (view->events[index]->core.status == 3) view_money_vm_put(result, ", cancelled");
     }
     if (view->event_count > 4) {
         put_number(result, "; and ", view->event_count - 4);
-        vm_put(result, " more");
+        view_money_vm_put(result, " more");
     }
 }
 
 static void put_line(vm_result *result, const vm_night *view) {
     vm_put_date(result, view->night);
-    vm_put(result, " ");
+    view_money_vm_put(result, " ");
     vm_put_weekday(result, view->night, false);
-    vm_put(result, " | ");
-    if (view->state == VM_IMPORTED) vm_put(result, "imported");
-    if (view->state == VM_FINAL || view->state == VM_FINAL_EMPTY) vm_put(result, "final");
-    if (view->state == VM_NOT_STARTED) vm_put(result, "not started");
-    if (view->state == VM_NOTHING_TAKEN || view->state == VM_RUNNING) vm_put(result, "not final");
-    vm_put(result, " | ");
+    view_money_vm_put(result, " | ");
+    if (view->state == VM_IMPORTED) view_money_vm_put(result, "imported");
+    if (view->state == VM_FINAL || view->state == VM_FINAL_EMPTY) view_money_vm_put(result, "final");
+    if (view->state == VM_NOT_STARTED) view_money_vm_put(result, "not started");
+    if (view->state == VM_NOTHING_TAKEN || view->state == VM_RUNNING) view_money_vm_put(result, "not final");
+    view_money_vm_put(result, " | ");
     put_income(result, view->record);
-    vm_put(result, " | ");
+    view_money_vm_put(result, " | ");
     if (view->forecast == NULL) {
-        vm_put(result, "forecast none");
+        view_money_vm_put(result, "forecast none");
     } else {
-        vm_put(result, "forecast ");
+        view_money_vm_put(result, "forecast ");
         vm_put_cents(result, view->forecast->expected_cents);
-        if (view->started) vm_put(result, ", diff ");
+        if (view->started) view_money_vm_put(result, ", diff ");
         if (view->started) vm_put_versus(result, vm_income(view->record), view->forecast->expected_cents);
     }
-    vm_put(result, " | ");
+    view_money_vm_put(result, " | ");
     put_events(result, view);
-    vm_put(result, "\n");
+    view_money_vm_put(result, "\n");
 }
 
 static void put_forecast_total(vm_result *result, const totals *sum) {
     if (sum->forecast_nights == 0) {
         if (sum->ahead_nights > 0) {
-            vm_put(result, "forecast ");
+            view_money_vm_put(result, "forecast ");
             vm_put_cents(result, sum->forecast_ahead);
-            vm_put(result, " over ");
+            view_money_vm_put(result, " over ");
             vm_put_count(result, sum->ahead_nights, "night", "nights");
-            vm_put(result, " not started yet");
+            view_money_vm_put(result, " not started yet");
         }
-        vm_put(result, sum->ahead_nights > 0 ? "; nothing to compare yet.\n" : "no forecast to compare.\n");
+        view_money_vm_put(result, sum->ahead_nights > 0 ? "; nothing to compare yet.\n" : "no forecast to compare.\n");
         return;
     }
-    vm_put(result, "forecast ");
+    view_money_vm_put(result, "forecast ");
     vm_put_cents(result, sum->forecast_expected);
-    vm_put(result, " vs income ");
+    view_money_vm_put(result, " vs income ");
     vm_put_cents(result, sum->forecast_income);
-    vm_put(result, ", diff ");
+    view_money_vm_put(result, ", diff ");
     vm_put_versus(result, sum->forecast_income, sum->forecast_expected);
-    vm_put(result, " over ");
+    view_money_vm_put(result, " over ");
     vm_put_count(result, sum->forecast_nights, "night", "nights");
-    vm_put(result, " with a forecast.\n");
+    view_money_vm_put(result, " with a forecast.\n");
 }
 
 static void put_money_totals(vm_result *result, const totals *sum) {
     bool imported_only = sum->imported_nights > 0 && sum->receipt_nights == 0;
     put_sum(result, sum->bar, sum->door, imported_only ? NULL : &sum->other_register);
-    vm_put(result, " | ");
+    view_money_vm_put(result, " | ");
     if (imported_only) {
-        vm_put(result, "cash, card and tips not known: imported night totals have bar and door only");
+        view_money_vm_put(result, "cash, card and tips not known: imported night totals have bar and door only");
     } else {
         put_payments(result, &(payments){sum->cash, sum->card, sum->other_payment, sum->tips});
         put_number(result, "receipts ", sum->receipts);
         put_number(result, ", voided ", sum->voided);
         if (sum->imported_nights > 0) {
-            vm_put(result, " on the ");
+            view_money_vm_put(result, " on the ");
             vm_put_count(result, sum->receipt_nights, "night", "nights");
-            vm_put(result, " with POS receipts; cash, card and tips not known for the ");
+            view_money_vm_put(result, " with POS receipts; cash, card and tips not known for the ");
             vm_put_count(result, sum->imported_nights, "imported night", "imported nights");
         }
     }
-    vm_put(result, " | ");
+    view_money_vm_put(result, " | ");
 }
 
 static void put_trailer(vm_result *result, const vm_input *input, const totals *sum) {
-    vm_put(result, "Totals over ");
+    view_money_vm_put(result, "Totals over ");
     vm_put_count(result, sum->listed, "night", "nights");
-    vm_put(result, ": ");
+    view_money_vm_put(result, ": ");
     put_money_totals(result, sum);
     put_forecast_total(result, sum);
     if (sum->not_final > 0) {
         vm_put_u64(result, sum->not_final);
-        vm_put(result, sum->not_final == 1u ? " of these nights is not final.\n" : " of these nights are not final.\n");
+        view_money_vm_put(result, sum->not_final == 1u ? " of these nights is not final.\n" : " of these nights are not final.\n");
     }
     if (input->sales->n_nights >= MONEY_SALES_SHARED_NIGHTS_CAP) {
-        vm_put(result, "Warning: the income table is full (1024 nights); receipts for new nights are refused.\n");
+        view_money_vm_put(result, "Warning: the income table is full (1024 nights); receipts for new nights are refused.\n");
     }
-    vm_put(result, "Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n");
+    view_money_vm_put(result, "Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n");
 }
 
 static void put_lines(vm_result *result, const vm_input *input, size_t limit, uint32_t *shown) {
@@ -234,18 +234,22 @@ static void sum_nights(const vm_input *input, totals *sum) {
     }
 }
 
-void vm_list(vm_result *result, const vm_input *input) {
+static void put_heading(vm_result *result, const money_answered_money *answered, const totals *sum) {
+    vm_put_count(result, sum->listed, "night", "nights");
+    view_money_vm_put(result, " from ");
+    vm_put_date(result, answered->first_night);
+    view_money_vm_put(result, " to ");
+    vm_put_date(result, answered->last_night);
+    view_money_vm_put(result, " with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n");
+}
+
+void view_money_vm_list(vm_result *result, const vm_input *input) {
     const money_answered_money *answered = input->answered;
     totals sum;
     static vm_result probe;
     uint32_t shown;
     sum_nights(input, &sum);
-    vm_put_count(result, sum.listed, "night", "nights");
-    vm_put(result, " from ");
-    vm_put_date(result, answered->first_night);
-    vm_put(result, " to ");
-    vm_put_date(result, answered->last_night);
-    vm_put(result, " with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n");
+    put_heading(result, answered, &sum);
     if (sum.listed == 0) return;
     probe.used = 0;
     put_trailer(&probe, input, &sum);
@@ -253,8 +257,8 @@ void vm_list(vm_result *result, const vm_input *input) {
     put_trailer(result, input, &sum);
     if (answered->offset + shown < sum.listed) {
         vm_put_count(result, sum.listed - answered->offset - shown, "more night", "more nights");
-        vm_put(result, " not shown; call again with offset ");
+        view_money_vm_put(result, " not shown; call again with offset ");
         vm_put_u64(result, answered->offset + shown);
-        vm_put(result, " to see them.\n");
+        view_money_vm_put(result, " to see them.\n");
     }
 }

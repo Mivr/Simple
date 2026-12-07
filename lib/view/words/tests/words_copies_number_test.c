@@ -25,11 +25,11 @@ static void t_the_count_copies_print_as_words_put_count(ctest_t *test) {
     kit_input input = {0};
     for (size_t index = 0; index < count; index++) {
         input.count = (uint64_t)amounts[index];
-        differing += kit_same(old_view_report_put_count, new_count, &input) ? 0u : 1u;
+        differing += words_kit_same(old_view_report_put_count, new_count, &input) ? 0u : 1u;
     }
     for (uint64_t small = 0; small < 4u; small++) {
         input.count = small;
-        differing += kit_same(old_view_report_put_count, new_count, &input) ? 0u : 1u;
+        differing += words_kit_same(old_view_report_put_count, new_count, &input) ? 0u : 1u;
     }
     CHECK_EQ_U64(test, differing, 0);
 }
@@ -140,8 +140,8 @@ static void t_the_uuid_copies_print_as_words_put_uuid(ctest_t *test) {
     for (size_t pass = 0; pass < IDENTITIES; pass++) {
         for (size_t index = 0; index < WORDS_IDENTITY_BYTES; index++) input.identity[index] = (uint8_t)kit_next(&state);
         if (pass < 256u) memset(input.identity, (int)pass, sizeof input.identity);
-        differing += kit_same(old_view_money_put_uuid, new_uuid, &input) ? 0u : 1u;
-        differing += kit_same(old_ask_shifts_put_uuid, new_uuid, &input) ? 0u : 1u;
+        differing += words_kit_same(old_view_money_put_uuid, new_uuid, &input) ? 0u : 1u;
+        differing += words_kit_same(old_ask_shifts_put_uuid, new_uuid, &input) ? 0u : 1u;
     }
     CHECK_EQ_U64(test, differing, 0);
 }

@@ -23,7 +23,7 @@ static uint8_t call_op(uint16_t operation, uint16_t status, core_str_t body, uin
     uint8_t outcome;
     arg_for(operation, arg);
     memset(done, 0xAA, D1_DONE_BYTES);
-    outcome = bench_call(operation, arg, status, body);
+    outcome = d1_parse_bench_call(operation, arg, status, body);
     if (bench_result(&result)) memcpy(done, result.done_arg, D1_DONE_BYTES);
     return outcome;
 }
@@ -37,7 +37,7 @@ static void t_other_statuses_map_to_outcomes_without_reading_the_body(ctest_t *t
                                     OUTCALL_OUTCOME_UNREACHABLE,  OUTCALL_OUTCOME_REFUSED};
     uint8_t done[D1_DONE_BYTES];
     uint32_t puts = 0;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     for (size_t operation = 0; operation < READS; operation++) {
         for (size_t place = 0; place < STATUSES; place++) {
             CHECK_EQ_U64(test, call_op(operations[operation], statuses[place], fx_answer(NULL, 0), done), want[place]);
@@ -52,7 +52,7 @@ static void t_a_complete_successful_answer_is_ok(ctest_t *test) {
     uint8_t done[D1_DONE_BYTES];
     fx_row row;
     outcall_result result;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     row = fx_resv_row(fx_quoted(fx_resv_one));
     CHECK_EQ_U64(test, call_op(D1_OP_RESV_ALL, BENCH_HTTP_OK, fx_answer(&row, 1), done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, done[0], D1_DONE_ROWS);
@@ -79,12 +79,12 @@ static void t_a_broken_or_unsuccessful_answer_is_a_bad_answer_with_zero_done(cte
     uint8_t done[D1_DONE_BYTES];
     uint8_t arg[D1_ARG_BYTES];
     outcall_result result;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     arg_for(D1_OP_SERIES, arg);
     for (size_t place = 0; place < BROKEN; place++) {
-        bench_forget();
-        CHECK(test, bench_go(D1_OP_SERIES, arg) != 0);
-        CHECK_EQ_I64(test, bench_answer_blob(BENCH_HTTP_OK, fx_text(bodies[place])), EVTEST_OK);
+        d1_parse_bench_forget();
+        CHECK(test, d1_parse_bench_go(D1_OP_SERIES, arg) != 0);
+        CHECK_EQ_I64(test, d1_parse_bench_answer_blob(BENCH_HTTP_OK, fx_text(bodies[place])), EVTEST_OK);
         CHECK(test, bench_result(&result));
         CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
         CHECK(test, zero(result.done_arg));
@@ -100,7 +100,7 @@ static void t_unknown_keys_and_later_results_are_skipped_at_any_depth(ctest_t *t
                        "\"results\":[{\"id\":\"3a3a3a3a-0000-4000-8000-000000000001\",\"name\":\"A\",\"z\":{\"k\":[]}},"
                        "7],\"success\":true},{\"results\":[{\"id\":\"3a3a3a3a-0000-4000-8000-000000000002\","
                        "\"name\":\"B\"}]}],\"errors\":[{\"code\":1,\"message\":\"m\"}],\"success\":true}";
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     CHECK_EQ_U64(test, call_op(D1_OP_SERIES, BENCH_HTTP_OK, fx_text(body), done), OUTCALL_OUTCOME_OK);
     memcpy(&page, done, sizeof page);
     CHECK_EQ_U64(test, page.rows, 2);
@@ -111,16 +111,16 @@ static void t_unknown_keys_and_later_results_are_skipped_at_any_depth(ctest_t *t
 static void t_an_unparsed_operation_is_unclaimed_and_a_bad_window_is_bad(ctest_t *test) {
     uint8_t done[D1_DONE_BYTES];
     uint8_t arg[D1_ARG_BYTES];
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     memset(arg, 0, sizeof arg);
-    CHECK_EQ_U64(test, bench_call(8, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), UINT8_MAX - 1);
-    CHECK_EQ_U64(test, bench_call(0, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), UINT8_MAX - 1);
+    CHECK_EQ_U64(test, d1_parse_bench_call(8, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), UINT8_MAX - 1);
+    CHECK_EQ_U64(test, d1_parse_bench_call(0, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), UINT8_MAX - 1);
     CHECK_EQ_U64(test, bench_total(), 0);
     arg[PAGE_RESERVED_AT + 3] = 1;
-    CHECK_EQ_U64(test, bench_call(D1_OP_EVENTS, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), OUTCALL_OUTCOME_BAD_ANSWER);
+    CHECK_EQ_U64(test, d1_parse_bench_call(D1_OP_EVENTS, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, bench_total(), 1);
     memset(arg, 0, sizeof arg);
-    CHECK_EQ_U64(test, bench_call(D1_OP_PUSH, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), OUTCALL_OUTCOME_BAD_ANSWER);
+    CHECK_EQ_U64(test, d1_parse_bench_call(D1_OP_PUSH, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, call_op(D1_OP_EVENTS, BENCH_HTTP_OK, fx_answer(NULL, 0), done), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), BRANDS);
 }
@@ -129,13 +129,13 @@ static void t_a_missing_blob_or_short_tail_is_a_bad_answer(ctest_t *test) {
     uint8_t arg[D1_ARG_BYTES];
     outcall_answered fixed;
     outcall_result result;
-    CHECK(test, bench_open());
+    CHECK(test, d1_parse_bench_open());
     arg_for(D1_OP_EVENTS, arg);
-    CHECK(test, bench_go(D1_OP_EVENTS, arg) != 0);
-    fixed = bench_answered_of(BENCH_HTTP_OK);
+    CHECK(test, d1_parse_bench_go(D1_OP_EVENTS, arg) != 0);
+    fixed = d1_parse_bench_answered_of(BENCH_HTTP_OK);
     fixed.in_blob = 1;
     memset(fixed.blob_hash, 0x77, sizeof fixed.blob_hash);
-    CHECK_EQ_I64(test, bench_answered(&fixed, fx_text("")), EVTEST_OK);
+    CHECK_EQ_I64(test, d1_parse_bench_answered(&fixed, fx_text("")), EVTEST_OK);
     CHECK(test, bench_result(&result));
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
     CHECK_EQ_U64(test, result.exchanged, 1);

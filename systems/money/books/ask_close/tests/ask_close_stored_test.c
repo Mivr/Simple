@@ -14,7 +14,7 @@ static void spoil_counts(uint32_t count) {
 }
 
 static bool world(uint32_t count) {
-    if (!ask_bench_seeded()) return false;
+    if (!ask_close_ask_bench_seeded()) return false;
     spoil_counts(count);
     return true;
 }
@@ -39,23 +39,23 @@ static void t_counts_past_the_caps_are_read_as_full(ctest_t *test) {
                                                    "\"note\":\"x\"}",
                                 BOOKS_MONTHEND_CONFIRM, &record));
     CHECK(test, world(0x80000000u));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"9\",\"kind\":\"vat\"}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"9\",\"kind\":\"vat\"}",
                                   "device: give a device label or id from devices."));
 }
 
 static void t_counts_below_an_id_refuse_it(ctest_t *test) {
     CHECK(test, world(1));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"2\",\"kind\":\"vat\"}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"2\",\"kind\":\"vat\"}",
                                   "device: give a device label or id from devices."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"gate-b\",\"kind\":\"vat\"}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"gate-b\",\"kind\":\"vat\"}",
                                   "device: give a device label or id from devices."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"1\",\"kind\":\"vat\",\"file_id\":2}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"1\",\"kind\":\"vat\",\"file_id\":2}",
                                   "file_id: no file 2."));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_CONFIRM, "{\"item\":\"statements\",\"mark\":\"waive\",\"account\":\"2\","
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_CONFIRM, "{\"item\":\"statements\",\"mark\":\"waive\",\"account\":\"2\","
                                                      "\"note\":\"x\"}",
                                   "account: give an account label or id from books accounts."));
     CHECK(test, world(0));
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"1\",\"kind\":\"vat\"}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"1\",\"kind\":\"vat\"}",
                                   "device: give a device label or id from devices."));
 }
 
@@ -77,7 +77,7 @@ static void t_a_stored_label_past_its_room_is_cut(ctest_t *test) {
     books_answered taken;
     CHECK(test, world(2));
     ask_bench_world().fiscal->devices[1].label_len = UINT8_MAX;
-    CHECK(test, ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"gate-b\",\"kind\":\"vat\"}",
+    CHECK(test, ask_close_ask_bench_refused(ASK_CLOSE_REPORT, "{\"device\":\"gate-b\",\"kind\":\"vat\"}",
                                   "device: give a device label or id from devices."));
     memcpy(ask_bench_world().fiscal->devices[1].label, "gate-b-long-name", 16);
     memset(&taken, 0, sizeof taken);

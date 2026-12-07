@@ -53,7 +53,7 @@ static const ev_instance instances[] = {
 static const ev_subsystem subsystem = {.name = "staff", .catalog = &staff_catalog, .instances = instances,
                                        .instance_count = 2};
 
-bool vb_open(void) {
+bool view_shifts_vb_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 2,
                             .module = "staff.view_shifts", .area = area, .area_bytes = sizeof area,
                             .scratch = scratch, .scratch_bytes = sizeof scratch, .system_number = SYSTEM_NUMBER};
@@ -84,7 +84,7 @@ shifts_roster *vb_roster(void) {
 bool vb_fresh(void) {
     static bool opened;
     if (!opened) {
-        opened = vb_open();
+        opened = view_shifts_vb_open();
         return opened;
     }
     kit.journal_used = 0;
@@ -173,7 +173,7 @@ bool vb_defaults(const char *series, const shifts_line *lines, unsigned count, i
     return true;
 }
 
-bool vb_series(const char *series, const char *name) {
+bool view_shifts_vb_series(const char *series, const char *name) {
     venue_calendar_series_entry *entry = &staged_calendar.series[staged_calendar.n_series];
     if (staged_calendar.n_series >= VENUE_CALENDAR_SERIES_CAP) return false;
     vb_id(entry->series_id, series);
@@ -193,7 +193,7 @@ static venue_calendar_entry *calendar_slot(const uint8_t identity[16]) {
     return NULL;
 }
 
-bool vb_event(const vb_event_spec *event) {
+bool view_shifts_vb_event(const vb_event_spec *event) {
     uint8_t identity[16];
     venue_calendar_entry *entry;
     vb_id(identity, event->event);
@@ -291,12 +291,12 @@ static bool scene_calendar(void) {
     vb_event_spec lounge = {VB_LOUNGE, "2026-12-04", 23, 0, 240, "Late Lounge", NULL, 0};
     vb_event_spec sunday = {VB_SUN, "2026-12-06", 18, 0, 240, "Quiet Sunday", NULL, 0};
     vb_event_spec second = {VB_FRI2, "2026-12-11", 22, 0, 420, "Velvet Friday", VB_VELVET, 0};
-    return vb_series(VB_VELVET, "Velvet Nights") && vb_series(VB_QUIET, "Quiet Sundays") && vb_event(&friday) &&
-           vb_event(&lounge) && vb_event(&sunday) && vb_event(&second);
+    return view_shifts_vb_series(VB_VELVET, "Velvet Nights") && view_shifts_vb_series(VB_QUIET, "Quiet Sundays") && view_shifts_vb_event(&friday) &&
+           view_shifts_vb_event(&lounge) && view_shifts_vb_event(&sunday) && view_shifts_vb_event(&second);
 }
 
 bool vb_scene(void) {
     static const shifts_line velvet[] = {{VB_BARMAN, 2, -60, 60}, {VB_HOST, 1, -30, 0}, {VB_SECURITY, 1, -15, 0}};
-    if (!vb_open() || !scene_people() || !scene_positions() || !scene_calendar()) return false;
+    if (!view_shifts_vb_open() || !scene_people() || !scene_positions() || !scene_calendar()) return false;
     return vb_defaults(VB_VELVET, velvet, 3, vb_local("2026-12-01", 12, 0)) && vb_publish();
 }

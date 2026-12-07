@@ -71,7 +71,7 @@ static ev_module folds_only(const ev_module *module) {
     return variant;
 }
 
-bool bench_open(void) {
+bool labourwatch_bench_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &bench_subsystem, .foreign = &venue_foreign,
                             .shared = bench_shared, .shared_count = 2, .module = "staff.labourwatch",
                             .area = bench_area, .area_bytes = sizeof bench_area, .system_number = BENCH_SYSTEM};
@@ -85,11 +85,11 @@ bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *labourwatch_bench_kit(void) {
     return &kit;
 }
 
-void bench_refusing(bool value) {
+void labourwatch_bench_refusing(bool value) {
     refusing = value;
 }
 
@@ -97,11 +97,11 @@ const labourwatch_raises *bench_raises(void) {
     return evtest_state(&kit.bench, "staff.labourwatch_raises", NULL);
 }
 
-const contracts_book *bench_book(void) {
+const contracts_book *labourwatch_bench_book(void) {
     return evtest_state(&kit.bench, "staff.contracts", NULL);
 }
 
-venue_money_money *bench_money(void) {
+venue_money_money *labourwatch_bench_money(void) {
     return &world_money;
 }
 
@@ -109,52 +109,52 @@ bool bench_commit_money(void) {
     return evtest_kit_preset(&kit, "venue.money", &world_money, sizeof world_money) == EVTEST_OK;
 }
 
-int64_t bench_us(int64_t seconds) {
+int64_t labourwatch_bench_us(int64_t seconds) {
     return seconds * MICROSECONDS;
 }
 
-int32_t bench_day(const char *text) {
+int32_t labourwatch_bench_day(const char *text) {
     int32_t day = 0;
     if (!eutime_day_from_text(core_str_from_cstr(text), &day)) return 0;
     return day;
 }
 
-int32_t bench_month(const char *text) {
+int32_t labourwatch_bench_month(const char *text) {
     int32_t month_first = 0;
     if (!eutime_month_from_text(core_str_from_cstr(text), &month_first)) return 0;
     return month_first;
 }
 
-int64_t bench_at(const char *day, int hour, int minute) {
-    return eutime_local_to_utc(bench_day(day), hour * BENCH_HOUR + minute * 60, LABOURWATCH_UTC_OFFSET_S);
+int64_t labourwatch_bench_at(const char *day, int32_t hour, int32_t minute) {
+    return eutime_local_to_utc(labourwatch_bench_day(day), hour * BENCH_HOUR + minute * 60, LABOURWATCH_UTC_OFFSET_S);
 }
 
 int64_t bench_noon(const char *day) {
-    return bench_at(day, NOON, 30);
+    return labourwatch_bench_at(day, NOON, 30);
 }
 
-evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t bytes, bool stored) {
-    evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = bench_us(bench_noon("2026-11-01")),
+evtest_rc labourwatch_bench_fold(uint16_t kind, const void *payload, uint32_t bytes, bool stored) {
+    evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = labourwatch_bench_us(bench_noon("2026-11-01")),
                           .stored = stored};
     return evtest_kit_fold(&kit, &event);
 }
 
-evtest_rc bench_tick_us(int64_t time_us) {
+evtest_rc labourwatch_bench_tick_us(int64_t time_us) {
     clock_tick tick = {.missed = 0, .reserved = 0};
     evtest_event event = {.kind = STAFF_CLOCK_TICK, .len = sizeof tick, .payload = &tick, .time_us = time_us,
                           .stored = false};
     return evtest_kit_step(&kit, &event);
 }
 
-evtest_rc bench_tick(int64_t now_s) {
-    return bench_tick_us(bench_us(now_s));
+evtest_rc labourwatch_bench_tick(int64_t now_s) {
+    return labourwatch_bench_tick_us(labourwatch_bench_us(now_s));
 }
 
-evtest_rc bench_refusal(uint64_t origin_seq, uint16_t origin_system) {
+evtest_rc labourwatch_bench_refusal(uint64_t origin_seq, uint16_t origin_system) {
     ev_step_refused refusal = {.at_seq = 40, .origin_seq = origin_seq, .reason = EV_REFUSED_UNDECLARED_EMIT,
                                .module = 0, .kind = 9, .emit_kind = 9, .origin_system = origin_system};
     evtest_event event = {.kind = EV_KIND_STEP_REFUSED, .len = sizeof refusal, .payload = &refusal,
-                          .time_us = bench_us(bench_noon("2026-11-30")), .stored = true};
+                          .time_us = labourwatch_bench_us(bench_noon("2026-11-30")), .stored = true};
     evtest_rc delivered = evtest_kit_deliver(&kit, &event);
     if (delivered != EVTEST_OK) return delivered;
     return evtest_kit_fold_delivery(&kit, &event);

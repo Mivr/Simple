@@ -13,7 +13,7 @@ static char g_answer[1024];
 
 static bool ready(void)
 {
-    kit_reset();
+    httpsx_kit_reset();
     kit_dns_cstr(k_host, 1u);
     return kit_init(kit_x());
 }

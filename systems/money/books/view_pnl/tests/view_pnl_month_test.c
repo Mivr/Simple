@@ -78,7 +78,7 @@ static void t_the_accounting_view_has_one_column_and_no_real_notes(ctest_t *test
     strcat(expected, "Result                                8651.03\n");
     strcat(expected, shared_notes);
     strcat(expected, last_note);
-    same(test, vp_says(&answered, NULL), expected);
+    same(test, view_pnl_vp_says(&answered, NULL), expected);
 }
 
 static void t_the_real_view_adds_the_undocumented_rows_and_notes(ctest_t *test) {
@@ -92,7 +92,7 @@ static void t_the_real_view_adds_the_undocumented_rows_and_notes(ctest_t *test) 
     strcat(expected, shared_notes);
     strcat(expected, real_notes);
     strcat(expected, last_note);
-    same(test, vp_says(&answered, NULL), expected);
+    same(test, view_pnl_vp_says(&answered, NULL), expected);
 }
 
 CTEST_SUITE("view_pnl_month", {"the_worked_month_is_checked_by_hand", t_the_worked_month_is_checked_by_hand},

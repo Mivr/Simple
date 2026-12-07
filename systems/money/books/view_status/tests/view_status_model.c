@@ -91,7 +91,7 @@ static model_reply model_close_reply(model_buffer *buffer, model_frame *frame) {
     bool refused = answered->outcome == BOOKS_OUTCOME_REFUSED;
     if (frame->tail_bytes != 0u || (!done && !refused)) return model_fixed(buffer, not_available);
     if (done && monthend_month_of(frame->state->reads.months, answered->month_day) == NULL) return model_fixed(buffer, not_available);
-    model_close(buffer, frame);
+    view_status_model_close(buffer, frame);
     return model_make(buffer, !done);
 }
 

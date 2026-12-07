@@ -129,7 +129,7 @@ static void check_defaults(const kit_record *record) {
 
 static void check_texts(void) {
     for (int index = 0; index < KIT_RECORDS; index++) {
-        const kit_record *record = &kit_records[index];
+        const kit_record *record = &convert_venue_kit_records[index];
         if (record->type != RAWFILE_EVENT || record->system != CLUB_VENUE + 1u) continue;
         if (!raw_feedback && record->head.kind == FEEDBACK_OPENED) check_opened(record);
         if (!raw_feedback && record->head.kind == FEEDBACK_COMMENTED) check_commented(record);
@@ -166,7 +166,7 @@ static void check_pools(void) {
     pool_model pool = {0, 0, preset_body, preset_comment, {0}};
     const requests_book *book = fb_book();
     for (int index = 0; index < KIT_RECORDS; index++) {
-        const kit_record *record = &kit_records[index];
+        const kit_record *record = &convert_venue_kit_records[index];
         if (record->type != RAWFILE_EVENT || record->system != CLUB_VENUE + 1u) continue;
         if (record->head.kind == FEEDBACK_OPENED) model_opened(&pool, record);
         if (record->head.kind == FEEDBACK_EDITED) model_edited(&pool, record);
@@ -328,17 +328,17 @@ static bool full_path(const uint8_t *data, size_t size) {
 
 static bool converted(bool full) {
     convert_report report;
-    convert_rc result = full ? kit_convert(&report) : kit_direct_convert(&venue_staff_app, &report);
+    convert_rc result = full ? kit_convert(&report) : convert_venue_kit_direct_convert(&venue_staff_app, &report);
     require(expected(result));
     if (result != CONVERT_OK) return false;
-    require(full ? kit_read() > 0 : kit_direct_read() >= 0);
+    require(full ? kit_read() > 0 : convert_venue_kit_direct_read() >= 0);
     require(report.deliveries == 0);
     return true;
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     kit_use(&venue_staff_app, RAWFILE_MIN_GROUP_BYTES, FUZZ_WINDOW_BYTES);
-    require(kit_reset());
+    require(convert_venue_kit_reset());
     preset(data, size);
     build(data, size);
     if (!converted(full_path(data, size))) return 0;

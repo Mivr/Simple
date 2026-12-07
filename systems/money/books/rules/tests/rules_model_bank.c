@@ -120,7 +120,7 @@ static bool model_linked_sum(const model_world *world, uint32_t entry) {
     int64_t sum = 0, open = 0;
     if (count == 0 || count > MODEL_LINKED) return false;
     for (size_t place = 0; place < count; place++) {
-        if (!model_invoice_open(world, linked[place], &open) || !model_add(sum, open, &sum)) return false;
+        if (!model_invoice_open(world, linked[place], &open) || !rules_model_add(sum, open, &sum)) return false;
     }
     return sum == -model_open(world, BOOKS_MEMBER_CASH, entry);
 }

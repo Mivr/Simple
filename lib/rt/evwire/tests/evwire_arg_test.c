@@ -64,10 +64,10 @@ static void t_arg_for_input_or_outlet_without_entry(ctest_t *test) {
     kit_app *kit = kit_demo();
     kit->copies[DEMO_KIOSK].inputs[0].entry = NULL;
     found(test, kit, (expect_report){EVWIRE_ARG, DEMO_KIOSK, NONE, NONE, DESK_ASK, 0});
-    kit->copies[DEMO_KIOSK].inputs[0].entry = &desk_ask_entry;
+    kit->copies[DEMO_KIOSK].inputs[0].entry = &evwire_desk_ask_entry;
     kit->copies[DEMO_KIOSK].outlets[0].entry = NULL;
     found(test, kit, (expect_report){EVWIRE_ARG, DEMO_KIOSK, NONE, NONE, DESK_ANSWER, 0});
-    kit->copies[DEMO_KIOSK].outlets[0].entry = &desk_answer_entry;
+    kit->copies[DEMO_KIOSK].outlets[0].entry = &evwire_desk_answer_entry;
     passes(test, kit);
 }
 
@@ -80,7 +80,7 @@ static void t_arg_for_subsystem_without_name_catalog_or_instances(ctest_t *test)
     counts->name = "counts";
     counts->catalog = NULL;
     found(test, kit, bad);
-    counts->catalog = &counts_catalog;
+    counts->catalog = &evwire_counts_catalog;
     counts->instances = NULL;
     found(test, kit, bad);
     counts->instances = kit->copies[DEMO_TALLY].instances[0];
@@ -152,7 +152,7 @@ static void t_arg_for_handler_row_without_thunk_entry_or_emits(ctest_t *test) {
     desk->handlers[1].handle = fix_handle;
     desk->handlers[1].entry = NULL;
     found(test, kit, bad);
-    desk->handlers[1].entry = &counts_added_entry;
+    desk->handlers[1].entry = &evwire_counts_added_entry;
     desk->handlers[1].emits = NULL;
     found(test, kit, bad);
     desk->handlers[1].emits = desk->emits[1];
@@ -164,7 +164,7 @@ static void t_arg_for_emit_without_entry_on_absolute_kind(ctest_t *test) {
     kit_module *desk = kit_module_named(kit, "desk.desk");
     desk->emits[0][1].entry = NULL;
     found(test, kit, (expect_report){EVWIRE_ARG, DEMO_KIOSK, 0, 0, DESK_WAITING, 0});
-    desk->emits[0][1].entry = &desk_waiting_entry;
+    desk->emits[0][1].entry = &evwire_desk_waiting_entry;
     passes(test, kit);
 }
 
@@ -177,7 +177,7 @@ static void t_arg_for_fold_row_without_thunk_or_entry(ctest_t *test) {
     desk->folds[0][1].fold = fix_fold;
     desk->folds[0][1].entry = NULL;
     found(test, kit, bad);
-    desk->folds[0][1].entry = &desk_waiting_entry;
+    desk->folds[0][1].entry = &evwire_desk_waiting_entry;
     passes(test, kit);
 }
 
@@ -185,7 +185,7 @@ static void t_arg_for_route_without_entry(ctest_t *test) {
     kit_app *kit = kit_demo();
     kit->routes[2].entry = NULL;
     found(test, kit, (expect_report){EVWIRE_ARG, DEMO_TALLY, NONE, NONE, COUNTS_REFUSED, 2});
-    kit->routes[2].entry = &counts_refused_entry;
+    kit->routes[2].entry = &evwire_counts_refused_entry;
     passes(test, kit);
 }
 

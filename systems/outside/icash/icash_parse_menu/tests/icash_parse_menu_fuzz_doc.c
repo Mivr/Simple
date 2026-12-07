@@ -147,7 +147,7 @@ static void put_write(doc_writer *writer) {
     put(writer, "}}");
 }
 
-uint32_t fuzz_document(const uint8_t *data, uint32_t size, unsigned char *body, uint32_t room) {
+uint32_t menu_fuzz_document(const uint8_t *data, uint32_t size, unsigned char *body, uint32_t room) {
     doc_writer writer = {.body = body, .room = room, .used = 0, .state = 0x9E3779B97F4A7C15u, .next_id = 0, .clean = false};
     uint32_t mode = size == 0 ? 0 : data[0] % DOC_MODES;
     for (uint32_t index = 0; index < size && index < 8; index++) writer.state ^= (uint64_t)data[index] << (8u * index);

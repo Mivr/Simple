@@ -102,7 +102,7 @@ static uint32_t build_book(uint16_t kind, const uint8_t *record, bool direct, un
     return sizeof outcome;
 }
 
-fuzz_record fuzz_build(const uint8_t *record, bool direct, unsigned char *payload) {
+fuzz_record outside_venue_fuzz_build(const uint8_t *record, bool direct, unsigned char *payload) {
     fuzz_record built = {.kind = (uint16_t)(OUTSIDE_FOREIGN_CALENDAR_EVENT_SET + record[0] % BENCH_FACT_COUNT)};
     if (record[0] % BENCH_FACT_COUNT < 7) built.length = build_calendar(built.kind, record, direct, payload);
     else built.length = build_book(built.kind, record, direct, payload);

@@ -38,7 +38,7 @@ static const char *expected_head(uint8_t reason) {
 }
 
 static bool refusal_reads_as(uint16_t tool, uint8_t reason) {
-    feedback_answered answered = view_bench_refused(tool, reason, 1);
+    feedback_answered answered = feedback_view_bench_refused(tool, reason, 1);
     const char *expected = view_bench_join(expected_head(reason), line_one);
     if (reason > FEEDBACK_REJECT_BAD_DUPLICATE) return view_bench_direct_says(&answered, expected, true);
     return view_bench_fails(&answered, expected);
@@ -68,7 +68,7 @@ static void t_a_refusal_for_a_request_the_book_lacks_is_a_fault_no_line(ctest_t 
     char expected[256];
     CHECK(test, view_bench_standard());
     for (size_t place = 0; place < sizeof reasons; place++) {
-        feedback_answered answered = view_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, reasons[place], 9);
+        feedback_answered answered = feedback_view_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, reasons[place], 9);
         (void)snprintf(expected, sizeof expected,
                        "Refused: the server refused the command (reason %u); nothing was changed. This is a fault of the server: "
                        "report it with report_bug.\n",
@@ -78,17 +78,17 @@ static void t_a_refusal_for_a_request_the_book_lacks_is_a_fault_no_line(ctest_t 
 }
 
 static void t_a_full_list_names_no_request_line_for_request_zero(ctest_t *test) {
-    feedback_answered answered = view_bench_refused(FEEDBACK_TOOL_REPORT_BUG, FEEDBACK_REJECT_FULL, 0);
+    feedback_answered answered = feedback_view_bench_refused(FEEDBACK_TOOL_REPORT_BUG, FEEDBACK_REJECT_FULL, 0);
     CHECK(test, view_bench_standard());
     CHECK(test, view_bench_fails(&answered, expected_head(FEEDBACK_REJECT_FULL)));
 }
 
 static void t_a_refusal_with_the_internal_failure_text_shows_it_as_given(ctest_t *test) {
-    feedback_answered answered = view_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, 0, 1);
+    feedback_answered answered = feedback_view_bench_refused(FEEDBACK_TOOL_EDIT_REQUEST, 0, 1);
     view_bench_reply reply = {.is_error = true, .text = "the change could not be understood\n"};
     CHECK(test, view_bench_standard());
-    CHECK(test, view_bench_reply_is(&answered, "the change could not be understood", &reply));
-    CHECK(test, view_bench_reply_is(&answered, "the change could not be understood\n", &reply));
+    CHECK(test, feedback_view_bench_reply_is(&answered, "the change could not be understood", &reply));
+    CHECK(test, feedback_view_bench_reply_is(&answered, "the change could not be understood\n", &reply));
 }
 
 CTEST_SUITE("feedback_view_refusal",

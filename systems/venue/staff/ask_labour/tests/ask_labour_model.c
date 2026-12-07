@@ -115,7 +115,7 @@ static void model_civil(int32_t count, int32_t *year, int32_t *month) {
     *year = year_of_era + era * 400 + (*month <= 2 ? 1 : 0);
 }
 
-int32_t model_month_first(int32_t day) {
+int32_t ask_labour_model_month_first(int32_t day) {
     int32_t year = 0;
     int32_t month = 0;
     model_civil(day, &year, &month);
@@ -190,7 +190,7 @@ int64_t model_offset_value(uint8_t pick) {
     return offsets[pick % OFFSETS_MENU].value;
 }
 
-void model_text(model_expect *want, const call_request *prefix, bool report, const char *text) {
+void ask_labour_model_text(model_expect *want, const call_request *prefix, bool report, const char *text) {
     uint32_t length = (uint32_t)strlen(text);
     want->exact = true;
     if (report) {

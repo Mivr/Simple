@@ -57,7 +57,7 @@ uint32_t bench_import(const bench_entry *entry, uint32_t import_key) {
     uint32_t next = bench_ledger()->n_entries + 1u;
     bench_fact fact = {.entry = next, .flags = LEDGER_SHARED_FLAG_IMPORTED, .import_key = import_key};
     bench_entry_fact(entry, &fact, &record);
-    if (bench_fold(&record, true) != EVTEST_OK) return 0;
+    if (money_ledger_bench_fold(&record, true) != EVTEST_OK) return 0;
     return bench_ledger()->n_entries == next ? next : 0u;
 }
 
@@ -74,7 +74,7 @@ static void import_correction(int32_t night, uint32_t entry, int64_t difference)
     correction.add.night = night;
     correction.counterparty = "";
     bench_entry_fact(&correction, &fact, &record);
-    (void)bench_fold(&record, true);
+    (void)money_ledger_bench_fold(&record, true);
 }
 
 uint32_t bench_import_count(int32_t night, uint32_t import_key, int32_t counted_cents) {
@@ -86,7 +86,7 @@ uint32_t bench_import_count(int32_t night, uint32_t import_key, int32_t counted_
                        .import_key = import_key, .book_cents = balance_now(),
                        .correction_entry = difference != 0 ? bench_ledger()->n_entries + 1u : 0u};
     bench_count_fact(&count, &fact, &record);
-    if (bench_fold(&record, true) != EVTEST_OK || bench_ledger()->n_counts != next) return 0;
+    if (money_ledger_bench_fold(&record, true) != EVTEST_OK || bench_ledger()->n_counts != next) return 0;
     if (difference != 0) import_correction(night, fact.correction_entry, difference);
     return next;
 }

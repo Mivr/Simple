@@ -43,15 +43,15 @@ static void run_direct(fuzz_input *input) {
     viva_parse_config config = fuzz_config(input);
     outcall_go outgoing = fuzz_go(input);
     direct_setup setup = direct_default();
-    uint8_t mark = fuzz_byte(input);
+    uint8_t mark = viva_request_fuzz_byte(input);
     bool short_scratch = (mark & SHORT_MASK) == SHORT_MASK;
     setup.no_config = (mark & SHORT_MASK) == NO_CONFIG;
-    setup.time_us = (int64_t)fuzz_u64(input);
+    setup.time_us = (int64_t)viva_request_fuzz_u64(input);
     if (short_scratch) setup.scratch_bytes = viva_request_module.scratch_bytes - 1;
     direct_set_config(&config);
     require(direct_go(&outgoing, &setup));
     if (short_scratch || !model_build(setup.no_config ? NULL : &config, &outgoing, &expected)) {
-        require(direct_refused());
+        require(viva_request_direct_refused());
         return;
     }
     require(direct_sent(&sent));
@@ -61,18 +61,18 @@ static void run_direct(fuzz_input *input) {
 static void run_kit(fuzz_input *input, size_t count) {
     viva_parse_config config = fuzz_config(input);
     outcall_go outgoing;
-    require(bench_open());
+    require(viva_request_bench_open());
     bench_set_config(&config);
     for (size_t index = 0; index < count; index++) {
         outcall_go stored = fuzz_stored_go(input);
-        (void)bench_fold(VIVA_OUTCALL_GO, &stored, sizeof stored);
+        (void)viva_request_bench_fold(VIVA_OUTCALL_GO, &stored, sizeof stored);
     }
     outgoing = fuzz_go(input);
     if (outgoing.budget_ms > OUTCALL_BUDGET_MAX_MS) outgoing.budget_ms = OUTCALL_BUDGET_MAX_MS;
     require(bench_step_go(&outgoing) == EVTEST_OK);
-    require(bench_outputs() == 1);
-    if (!model_build(bench_config(), &outgoing, &expected)) {
-        require(bench_refused());
+    require(viva_request_bench_outputs() == 1);
+    if (!model_build(viva_request_bench_config(), &outgoing, &expected)) {
+        require(viva_request_bench_refused());
         return;
     }
     require(bench_sent_of(&sent));
@@ -81,7 +81,7 @@ static void run_kit(fuzz_input *input, size_t count) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_input input = {.data = data, .size = size, .place = 0};
-    uint8_t head = fuzz_byte(&input);
+    uint8_t head = viva_request_fuzz_byte(&input);
     if ((head & KIT_MARK) == KIT_MARK) run_kit(&input, head & FOLDS_MASK);
     else run_direct(&input);
     return 0;

@@ -26,7 +26,7 @@ static evtest_rc correct_kind(uint32_t invoice, uint8_t kind) {
 
 static void t_a_printed_due_day_itself_is_not_overdue(ctest_t *test) {
     int32_t due = bench_found_day() + 3;
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_found_day() - 10, due), 1);
     CHECK(test, !notify_on(1, due));
     CHECK(test, notify_on(1, due + 1));
@@ -34,14 +34,14 @@ static void t_a_printed_due_day_itself_is_not_overdue(ctest_t *test) {
 
 static void t_without_a_due_day_it_is_overdue_after_fourteen_days(ctest_t *test) {
     int32_t issued = bench_found_day() - 2;
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, issued, 0), 1);
     CHECK(test, !notify_on(1, issued + 14));
     CHECK(test, notify_on(1, issued + 15));
 }
 
 static void t_due_on_the_day_its_own_file_arrived_is_notified(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_found_day() - 10, bench_found_day()), 1);
     CHECK(test, notify_on(1, bench_found_day() + 1));
     CHECK_EQ_U64(test, bench_invoice(2, bench_found_day() - 14, 0), 2);
@@ -49,7 +49,7 @@ static void t_due_on_the_day_its_own_file_arrived_is_notified(ctest_t *test) {
 }
 
 static void t_due_the_day_before_its_own_file_arrived_is_never_notified(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_I64(test, bench_add_file(1, 9), EVTEST_OK);
     CHECK_EQ_U64(test, bench_invoice(2, bench_found_day() - 10, bench_found_day() - 1), 2);
     CHECK_EQ_U64(test, bench_invoice(3, bench_found_day() - 16, 0), 3);
@@ -61,7 +61,7 @@ static void t_due_the_day_before_its_own_file_arrived_is_never_notified(ctest_t 
 
 static void t_sixty_days_past_due_is_the_last_day(ctest_t *test) {
     int32_t due = bench_found_day() + 1;
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_found_day(), due), 1);
     CHECK(test, notify_on(1, due + 60));
     CHECK(test, !notify_on(1, due + 61));
@@ -69,7 +69,7 @@ static void t_sixty_days_past_due_is_the_last_day(ctest_t *test) {
 
 static void t_a_requested_payment_is_not_notified_and_a_cancelled_one_is(ctest_t *test) {
     int32_t due = bench_found_day() + 1;
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_found_day(), due), 1);
     CHECK_EQ_I64(test, bench_pay(1, INVOICES_PAID_BY_REQUEST, 1, NULL), EVTEST_OK);
     CHECK(test, !notify_linked(1, due + 1, MONEY_INVOICES_REQUEST_REQUESTED));
@@ -80,7 +80,7 @@ static void t_a_requested_payment_is_not_notified_and_a_cancelled_one_is(ctest_t
 
 static void t_only_read_invoices_and_debit_notes_are_notified(ctest_t *test) {
     int32_t due = bench_found_day() + 1;
-    CHECK(test, bench_open());
+    CHECK(test, money_invoices_bench_open());
     CHECK_EQ_U64(test, bench_invoice(1, bench_found_day(), due), 1);
     CHECK_EQ_I64(test, bench_add_file(2, 2), EVTEST_OK);
     CHECK_EQ_I64(test, correct_kind(1, INVOICES_KIND_DEBIT_NOTE), EVTEST_OK);
@@ -95,8 +95,8 @@ static void t_only_read_invoices_and_debit_notes_are_notified(ctest_t *test) {
 
 static void t_a_file_found_at_another_time_is_judged_by_its_own_day(ctest_t *test) {
     int32_t earlier = bench_found_day() - 20;
-    CHECK(test, bench_open());
-    bench_time(BENCH_NOW_S - SECOND_FOUND_AGO_S);
+    CHECK(test, money_invoices_bench_open());
+    money_invoices_bench_time(BENCH_NOW_S - SECOND_FOUND_AGO_S);
     CHECK_EQ_U64(test, bench_invoice(1, earlier - 5, earlier + 2), 1);
     CHECK_EQ_I64(test, money_invoices_found_day(bench_slice(), 1), earlier);
     CHECK(test, notify_on(1, earlier + 3));

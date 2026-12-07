@@ -9,22 +9,22 @@
 enum { QUIET_TURNS = 6, LONG_TURNS = 100, SECOND_MS = 1000, ANSWER = 300 };
 
 static void started(ctest_t *test) {
-    kit_reset();
+    socket_kit_reset();
     CHECK(test, kit_start());
 }
 
 static net_conn *client_with(uint32_t len) {
-    net_conn *conn = net_arrive(kit_now());
-    net_give_at(conn, kit_now(), kit_built, len);
+    net_conn *conn = net_arrive(socket_kit_now());
+    net_give_at(conn, socket_kit_now(), kit_built, len);
     return conn;
 }
 
 static void quiet_turns_sleep(ctest_t *test, uint32_t count) {
     uint32_t idle_before = net_idle_waits;
-    uint64_t began = kit_now();
+    uint64_t began = socket_kit_now();
     CHECK_EQ_U64(test, kit_turns(count), count);
     CHECK(test, net_idle_waits - idle_before <= 1u);
-    CHECK(test, kit_now() - began >= (uint64_t)(count - 1u) * SECOND_MS);
+    CHECK(test, socket_kit_now() - began >= (uint64_t)(count - 1u) * SECOND_MS);
 }
 
 static void a_half_closed_client_does_not_spin_the_loop(ctest_t *test) {
@@ -55,10 +55,10 @@ static void unread_bytes_while_an_input_is_held_do_not_spin_the_loop(ctest_t *te
     CHECK_EQ_U64(test, kit_turns(1), 1);
     kit_set_free_bytes(1000);
     CHECK_EQ_I64(test, kit_turn(), DRVLOOP_LOW_SPACE);
-    net_give_at(held, kit_now(), kit_built + len - 10u, 10);
+    net_give_at(held, socket_kit_now(), kit_built + len - 10u, 10);
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK(test, drv_inlet_holding(&kit_sock.inlet));
-    net_give_at(partial, kit_now(), kit_built + len - 10u, 10);
+    net_give_at(partial, socket_kit_now(), kit_built + len - 10u, 10);
     late = client_with(len);
     quiet_turns_sleep(test, QUIET_TURNS);
     CHECK(test, drv_inlet_holding(&kit_sock.inlet));
@@ -76,12 +76,12 @@ static void unread_bytes_while_the_https_driver_is_busy_do_not_spin_the_loop(cte
     uint32_t len;
     uint32_t calls;
     started(test);
-    len = kit_request('A', ANSWER, kit_built, KIT_REQUEST_MAX);
+    len = socket_kit_request('A', ANSWER, kit_built, KIT_REQUEST_MAX);
     conn = client_with(20);
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK(test, conn->accepted);
     kit_busy = true;
-    net_give_at(conn, kit_now(), kit_built + 20, len - 20u);
+    net_give_at(conn, socket_kit_now(), kit_built + 20, len - 20u);
     late = client_with(len);
     calls = conn->recv_calls;
     quiet_turns_sleep(test, QUIET_TURNS);

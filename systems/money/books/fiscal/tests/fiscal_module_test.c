@@ -121,14 +121,14 @@ static void t_null_inputs_to_the_checks_give_false(ctest_t *test) {
     CHECK(test, !fiscal_expected_of(NULL, BOOKS_REGISTER_BAR, november(), NULL));
     CHECK(test, !fiscal_device_check_of(NULL, 1, november(), &check));
     CHECK(test, !fiscal_compare_of(NULL, NULL, &month, NULL));
-    CHECK(test, !fiscal_compare_of(&empty, bench_sales(), NULL, &compared));
+    CHECK(test, !fiscal_compare_of(&empty, fiscal_bench_sales(), NULL, &compared));
     CHECK(test, !fiscal_register_month_of(NULL, NULL, &month, NULL));
 }
 
 static void t_the_three_modules_open_together(ctest_t *test) {
     uint32_t bytes = 0;
-    CHECK(test, bench_open());
-    CHECK(test, evtest_state(&bench_kit()->bench, "books.fiscal", &bytes) == bench_book());
+    CHECK(test, fiscal_bench_open());
+    CHECK(test, evtest_state(&fiscal_bench_kit()->bench, "books.fiscal", &bytes) == fiscal_bench_book());
     CHECK_EQ_U64(test, bytes, sizeof(fiscal_book));
 }
 
@@ -138,33 +138,33 @@ static bool put_till_and_reports(void) {
     bench_where printed = bench_at_month(TILL, november(), BOOKS_REPORT_PRINTED);
     books_fiscal_report_set payments = bench_payments(printed, 0, CARD);
     books_fiscal_report_set vat = bench_vat(printed, TIPS, CARD - TIPS);
-    money_sales_receipt sale = bench_sale(1, bench_day("2026-11-21"), MONEY_REG_BAR, CARD);
+    money_sales_receipt sale = fiscal_bench_sale(1, fiscal_bench_day("2026-11-21"), MONEY_REG_BAR, CARD);
     sale.tip_cents = TIPS;
     return bench_put_sale(&sale) && bench_add_device(&till) && bench_put_report(&payments) && bench_put_report(&vat);
 }
 
 static uint8_t a_month_closed_then_a_late_report(void) {
     books_fiscal_report_set late = bench_payments(bench_at_month(TILL, november(), BOOKS_REPORT_PRINTED), 100, CARD);
-    if (!bench_open() || !put_till_and_reports() || !bench_close_month(november())) return BENCH_ODD;
+    if (!fiscal_bench_open() || !put_till_and_reports() || !bench_close_month(november())) return BENCH_ODD;
     return bench_report_outcome(&late);
 }
 
 static void t_a_closed_month_refuses_a_late_report_through_the_hub(ctest_t *test) {
     books_answered answered;
     CHECK_EQ_U64(test, a_month_closed_then_a_late_report(), BOOKS_FISCAL_REJECT_CLOSED);
-    answered = bench_answered();
-    CHECK_EQ_U64(test, bench_kind(0), BOOKS_FISCAL_REJECTED);
-    CHECK_EQ_U64(test, bench_kind(1), BOOKS_ANSWERED_DEVICES);
+    answered = fiscal_bench_answered();
+    CHECK_EQ_U64(test, fiscal_bench_kind(0), BOOKS_FISCAL_REJECTED);
+    CHECK_EQ_U64(test, fiscal_bench_kind(1), BOOKS_ANSWERED_DEVICES);
     CHECK_EQ_U64(test, answered.outcome, BOOKS_OUTCOME_REFUSED);
     CHECK_EQ_U64(test, answered.reason, BOOKS_FISCAL_REJECT_CLOSED);
-    CHECK_EQ_U64(test, bench_book()->n_reports, 2);
-    CHECK_EQ_U64(test, bench_book()->n_rejected, 1);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_reports, 2);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_rejected, 1);
 }
 
 static void t_the_reports_compare_with_the_mirrored_receipts(ctest_t *test) {
     fiscal_month month = {.month_day = november(), .register_kind = BOOKS_REGISTER_BAR};
     CHECK_EQ_U64(test, a_month_closed_then_a_late_report(), BOOKS_FISCAL_REJECT_CLOSED);
-    CHECK(test, fiscal_compare_of(bench_book(), bench_sales(), &month, &compared));
+    CHECK(test, fiscal_compare_of(fiscal_bench_book(), fiscal_bench_sales(), &month, &compared));
     CHECK_EQ_I64(test, compared.expected.card_cents, CARD);
     CHECK_EQ_I64(test, compared.vat_difference[FISCAL_GROUP_A], 0);
     CHECK_EQ_I64(test, compared.payments_difference[FISCAL_PAY_TOTAL], 0);
@@ -173,22 +173,22 @@ static void t_the_reports_compare_with_the_mirrored_receipts(ctest_t *test) {
 
 static void t_replaying_the_logged_facts_rebuilds_the_slices(ctest_t *test) {
     CHECK_EQ_U64(test, a_month_closed_then_a_late_report(), BOOKS_FISCAL_REJECT_CLOSED);
-    CHECK(test, bench_refold_same());
-    CHECK(test, fiscal_month_closed(bench_book(), november()));
+    CHECK(test, fiscal_bench_refold_same());
+    CHECK(test, fiscal_month_closed(fiscal_bench_book(), november()));
 }
 
 static void t_a_refused_step_leaves_the_book_as_it_was(ctest_t *test) {
     bench_spec spec = {"bar-1", "XB000101", BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS, bench_month("2026-06")};
     books_fiscal_device_set till = bench_device(&spec);
-    CHECK(test, bench_open());
-    memcpy(&kept, bench_book(), sizeof kept);
-    bench_refusing(true);
+    CHECK(test, fiscal_bench_open());
+    memcpy(&kept, fiscal_bench_book(), sizeof kept);
+    fiscal_bench_refusing(true);
     CHECK_EQ_U64(test, bench_device_outcome(&till), BENCH_STEP_FAILED);
-    CHECK_EQ_U64(test, evtest_kit_refusal(bench_kit()).reason, EV_REFUSED_UNDECLARED_EMIT);
-    CHECK(test, memcmp(&kept, bench_book(), sizeof kept) == 0);
-    bench_refusing(false);
+    CHECK_EQ_U64(test, evtest_kit_refusal(fiscal_bench_kit()).reason, EV_REFUSED_UNDECLARED_EMIT);
+    CHECK(test, memcmp(&kept, fiscal_bench_book(), sizeof kept) == 0);
+    fiscal_bench_refusing(false);
     CHECK_EQ_U64(test, bench_device_outcome(&till), BENCH_ACCEPTED);
-    CHECK_EQ_U64(test, bench_book()->n_devices, 1);
+    CHECK_EQ_U64(test, fiscal_bench_book()->n_devices, 1);
 }
 
 CTEST_SUITE("fiscal_module",

@@ -223,7 +223,7 @@ static void thin_replacement(model_call *call, const uint8_t selectors[MODEL_SEL
     }
 }
 
-void model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
+void ask_cash_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     const uint8_t *keys = NULL;
     fill_long_texts();
     call->tool = (uint16_t)(MONEY_TOOL_LIST_CASH_LEDGER + tool % 8u);
@@ -264,7 +264,7 @@ static void member(model_writer *writer, const char *name, const char *value) {
     put(writer, value);
 }
 
-uint32_t model_json(const model_call *call, char *json, size_t capacity) {
+uint32_t ask_cash_model_json(const model_call *call, char *json, size_t capacity) {
     model_writer writer = {json, capacity, 0, true};
     put(&writer, "{");
     if (call->unknown && call->unknown_first) member(&writer, "x", "1");

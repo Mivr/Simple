@@ -59,7 +59,7 @@ static uint32_t check_row(ctest_t *test, const expect_row *expect, uint32_t next
     CHECK_EQ_U64(test, row->handlers, next);
     CHECK_EQ_U64(test, row->folds, row->handlers + row->handler_count);
     CHECK_EQ_U64(test, row->targets, row->folds + row->fold_count);
-    CHECK(test, row->entry == evwire_kind_entry(&demo_application, expect->system, expect->kind));
+    CHECK(test, row->entry == evwire_kind_entry(&evplan_demo_application, expect->system, expect->kind));
     if (expect->handlers > 0) check_ref(test, evplan_ref_at(box_plan(), row->handlers), &expect->first);
     else if (expect->folds > 0) check_ref(test, evplan_ref_at(box_plan(), row->folds), &expect->first);
     else if (expect->targets > 0) check_ref(test, evplan_ref_at(box_plan(), row->targets), &expect->first);
@@ -69,7 +69,7 @@ static uint32_t check_row(ctest_t *test, const expect_row *expect, uint32_t next
 static void t_kind_rows_hold_order_flags_and_references(ctest_t *test) {
     uint32_t next = 0;
     const evplan_kind *first;
-    CHECK_EQ_I64(test, box_build(&demo_application, EVWIRE_STRICT), EVPLAN_OK);
+    CHECK_EQ_I64(test, box_build(&evplan_demo_application, EVWIRE_STRICT), EVPLAN_OK);
     first = evplan_kind_of(box_plan(), DEMO_KIOSK, EV_KIND_STEP_REFUSED);
     for (size_t index = 0; index < sizeof DEMO_ROWS / sizeof DEMO_ROWS[0]; index++) {
         next = check_row(test, &DEMO_ROWS[index], next);
@@ -80,7 +80,7 @@ static void t_kind_rows_hold_order_flags_and_references(ctest_t *test) {
 }
 
 static void t_kind_of_refuses_kinds_without_an_entry(ctest_t *test) {
-    CHECK_EQ_I64(test, box_build(&demo_application, EVWIRE_STRICT), EVPLAN_OK);
+    CHECK_EQ_I64(test, box_build(&evplan_demo_application, EVWIRE_STRICT), EVPLAN_OK);
     CHECK(test, evplan_kind_of(box_plan(), DEMO_KIOSK, DESK_ROLL_PRESENT + 1) == NULL);
     CHECK(test, evplan_kind_of(box_plan(), DEMO_KIOSK, FIX_SECOND) == NULL);
     CHECK(test, evplan_kind_of(box_plan(), DEMO_TALLY, FOREIGN_COUNTS_ADD) == NULL);
@@ -90,7 +90,7 @@ static void t_kind_of_refuses_kinds_without_an_entry(ctest_t *test) {
 }
 
 static void t_emitted_marks_primary_kinds_after_relocation(ctest_t *test) {
-    CHECK_EQ_I64(test, box_build(&wide_application, EVWIRE_STRICT), EVPLAN_OK);
+    CHECK_EQ_I64(test, box_build(&evplan_wide_application, EVWIRE_STRICT), EVPLAN_OK);
     CHECK_EQ_U64(test, evplan_kind_of(box_plan(), LEDGER_MONEY, BANK_STUB)->flags, EVPLAN_EMITTED);
     CHECK_EQ_U64(test, evplan_kind_of(box_plan(), LEDGER_MONEY, BANK_SLIP)->flags, 0);
     CHECK_EQ_U64(test, evplan_kind_of(box_plan(), LEDGER_MONEY, MONEY_NOTE)->flags, EVPLAN_EMITTED);
@@ -99,7 +99,7 @@ static void t_emitted_marks_primary_kinds_after_relocation(ctest_t *test) {
 
 static void t_slots_relocate_per_instance(ctest_t *test) {
     const evplan *plan;
-    CHECK_EQ_I64(test, box_build(&demo_application, EVWIRE_STRICT), EVPLAN_OK);
+    CHECK_EQ_I64(test, box_build(&evplan_demo_application, EVWIRE_STRICT), EVPLAN_OK);
     plan = box_plan();
     CHECK_EQ_U64(test, evplan_instance_at(plan, DEMO_KIOSK, 0)->slots[0], FOREIGN_COUNTS_ADD);
     CHECK_EQ_U64(test, evplan_instance_at(plan, DEMO_KIOSK, 0)->slots[1], FOREIGN_COUNTS_ADDED);
@@ -116,7 +116,7 @@ static void t_bound_slot_gives_a_reference_per_kind(ctest_t *test) {
     const evplan_ref expected = {2, 0, 2, NONE};
     const evplan_kind *own;
     const evplan_kind *other;
-    CHECK_EQ_I64(test, box_build(&wide_application, EVWIRE_STRICT), EVPLAN_OK);
+    CHECK_EQ_I64(test, box_build(&evplan_wide_application, EVWIRE_STRICT), EVPLAN_OK);
     plan = box_plan();
     own = evplan_kind_of(plan, LEDGER_MONEY, MONEY_ROLL_PRESENT);
     other = evplan_kind_of(plan, LEDGER_MONEY, BANK_ROLL_PRESENT);
@@ -140,10 +140,10 @@ static void check_read(ctest_t *test, const ev_view *view, uint32_t index, const
 
 static void t_views_point_at_reads_slots_system_and_base(ctest_t *test) {
     const evplan_instance *desk;
-    const unsigned char *desk_state = state_of(&demo_application, DEMO_KIOSK, 0, 0);
-    CHECK_EQ_I64(test, box_build(&demo_application, EVWIRE_STRICT), EVPLAN_OK);
+    const unsigned char *desk_state = state_of(&evplan_demo_application, DEMO_KIOSK, 0, 0);
+    CHECK_EQ_I64(test, box_build(&evplan_demo_application, EVWIRE_STRICT), EVPLAN_OK);
     desk = evplan_instance_at(box_plan(), DEMO_KIOSK, 0);
-    CHECK(test, desk->module == &desk_module && desk->state == desk_state && desk->number == 0);
+    CHECK(test, desk->module == &evplan_desk_module && desk->state == desk_state && desk->number == 0);
     CHECK_EQ_U64(test, desk->view.read_count, 2);
     check_read(test, &desk->view, 0, &(ev_view_read){desk_state, DESK_BOOK_BYTES, 0});
     check_read(test, &desk->view, 1, &(ev_view_read){desk_state + DESK_BOOK_BYTES, DESK_ROSTER_BYTES, 0});
@@ -162,7 +162,7 @@ static void t_views_read_system_scope_selectors(ctest_t *test) {
     const evplan *plan;
     const evplan_instance *teller;
     const evplan_instance *totals;
-    CHECK_EQ_I64(test, box_build(&ledger_application, EVWIRE_STRICT), EVPLAN_OK);
+    CHECK_EQ_I64(test, box_build(&evplan_ledger_application, EVWIRE_STRICT), EVPLAN_OK);
     plan = box_plan();
     teller = evplan_instance_at(plan, LEDGER_MONEY, 2);
     totals = evplan_instance_at(plan, LEDGER_MONEY, 4);

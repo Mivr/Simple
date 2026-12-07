@@ -92,7 +92,7 @@ static void t_expectations_of_a_bench_that_is_not_open_are_false(ctest_t *test) 
 static void t_expectations_work_on_a_plain_bench(ctest_t *test) {
     counts_added added = {.ticket = 7, .counter = 3, .total = 25};
     evtest_expect expect = {.kind = COUNTS_ADDED, .len = sizeof added, .payload = &added};
-    CHECK(test, fixture_open(&bench, "counts.counter"));
+    CHECK(test, evtest_fixture_open(&bench, "counts.counter"));
     CHECK_EQ_I64(test, fixture_deliver_add(&bench, 3, 25), EVTEST_OK);
     CHECK(test, evtest_only_output(&bench, &expect));
     added.total = 26;

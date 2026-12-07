@@ -18,7 +18,7 @@ void expect_wiring_passes(ctest_t *test, const ev_application *application, evwi
     CHECK_EQ_I64(test, evwire_check(&args, NULL), EVWIRE_OK);
 }
 
-void expect_mode(ctest_t *test, const ev_application *application, evwire_mode mode, const expect_report *expect) {
+void evreach_expect_mode(ctest_t *test, const ev_application *application, evwire_mode mode, const expect_report *expect) {
     evwire_args args = {.application = application, .mode = mode};
     evwire_report report;
     expect_wiring_passes(test, application, mode);
@@ -31,12 +31,12 @@ void expect_mode(ctest_t *test, const ev_application *application, evwire_mode m
     CHECK_EQ_U64(test, report.other, expect->other);
 }
 
-void expect_found(ctest_t *test, const ev_application *application, const expect_report *expect) {
-    expect_mode(test, application, EVWIRE_STRICT, expect);
+void evreach_expect_found(ctest_t *test, const ev_application *application, const expect_report *expect) {
+    evreach_expect_mode(test, application, EVWIRE_STRICT, expect);
 }
 
-void expect_passes(ctest_t *test, const ev_application *application) {
+void evreach_expect_passes(ctest_t *test, const ev_application *application) {
     const expect_report clean = {EVWIRE_OK, EVWIRE_NONE, EVWIRE_NONE, EVWIRE_NONE, EVWIRE_NONE, EVWIRE_NONE};
-    expect_mode(test, application, EVWIRE_STRICT, &clean);
-    expect_mode(test, application, EVWIRE_BENCH, &clean);
+    evreach_expect_mode(test, application, EVWIRE_STRICT, &clean);
+    evreach_expect_mode(test, application, EVWIRE_BENCH, &clean);
 }

@@ -29,26 +29,26 @@ static viva_sync_sync image;
 static viva_sync_sync before;
 
 static const viva_sync_sync *state(void) {
-    return bench_sync();
+    return viva_sync_bench_sync();
 }
 
 static bool open_failing(uint8_t outcome) {
     memset(&seen, 0, sizeof seen);
     answer_outcome = outcome;
-    return bench_reset();
+    return viva_sync_bench_reset();
 }
 
 static void note_raise(void) {
-    uint64_t seq = bench_output_seq(OUTSIDE_FOREIGN_NOTIFY_RAISE);
+    uint64_t seq = viva_sync_bench_output_seq(OUTSIDE_FOREIGN_NOTIFY_RAISE);
     if (seq == 0) return;
     seen.raises++;
     seen.raise_seq = seq;
     if (seen.first_raise_utc == 0) seen.first_raise_utc = bench_now();
-    (void)bench_opened(state()->failing_night);
+    (void)viva_sync_bench_opened(state()->failing_night);
 }
 
 static bool answer_if_asked(void) {
-    viva_done done = bench_done(VIVA_ANSWER_END, 0, 0);
+    viva_done done = viva_sync_bench_done(VIVA_ANSWER_END, 0, 0);
     viva_done_token token = bench_token(BENCH_LIFE_S);
     uint16_t operation = bench_chosen().operation;
     bool shaped = operation == VIVA_OP_TOKEN && answer_outcome == OUTCALL_OUTCOME_OK;
@@ -63,7 +63,7 @@ static bool answer_if_asked(void) {
 static bool run(int64_t from_utc, int64_t to_utc, uint32_t step_s) {
     bool all = true;
     for (int64_t now = from_utc; now < to_utc && all; now += step_s) {
-        bench_at(now);
+        viva_sync_bench_at(now);
         all = bench_tick(step_s - 1u) && answer_if_asked();
     }
     return all;
@@ -114,7 +114,7 @@ static bool failing_a_day(void) {
     image.night_known = 1;
     image.failing_night = bench_night(NOON);
     image.failing_age_s = DAY;
-    return bench_preset(&image);
+    return viva_sync_bench_preset(&image);
 }
 
 static void t_a_stale_done_gives_nothing(ctest_t *test) {
@@ -122,30 +122,30 @@ static void t_a_stale_done_gives_nothing(ctest_t *test) {
     CHECK(test, open_failing(OUTCALL_OUTCOME_UNREACHABLE) && failing_a_day() && bench_call(VIVA_OP_WALLETS));
     done = bench_outcall_done(OUTCALL_OUTCOME_UNREACHABLE, NULL);
     done.call = state()->call + 1u;
-    CHECK_EQ_I64(test, bench_step(VIVA_OUTCALL_DONE, &done, sizeof done, false), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_I64(test, viva_sync_bench_step(VIVA_OUTCALL_DONE, &done, sizeof done, false), EVTEST_OK);
+    CHECK_EQ_U64(test, viva_sync_bench_outputs(), 0);
     CHECK(test, state()->operation != VIVA_OP_NONE);
     done.call = state()->call;
     done.service = VIVA_SYNC_SERVICE + 1u;
-    CHECK_EQ_I64(test, bench_step(VIVA_OUTCALL_DONE, &done, sizeof done, false), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_I64(test, viva_sync_bench_step(VIVA_OUTCALL_DONE, &done, sizeof done, false), EVTEST_OK);
+    CHECK_EQ_U64(test, viva_sync_bench_outputs(), 0);
     done.service = VIVA_SYNC_SERVICE;
     done.done_arg[0] = 1;
-    CHECK_EQ_I64(test, bench_step(VIVA_OUTCALL_DONE, &done, sizeof done, false), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 2);
+    CHECK_EQ_I64(test, viva_sync_bench_step(VIVA_OUTCALL_DONE, &done, sizeof done, false), EVTEST_OK);
+    CHECK_EQ_U64(test, viva_sync_bench_outputs(), 2);
     CHECK_EQ_U64(test, bench_output_kind(1), OUTSIDE_FOREIGN_NOTIFY_RAISE);
     CHECK_EQ_U64(test, state()->operation, VIVA_OP_NONE);
 }
 
 static void t_a_call_without_an_answer_is_given_up_after_a_minute(ctest_t *test) {
     CHECK(test, open_failing(OUTCALL_OUTCOME_UNREACHABLE));
-    bench_at(NOON);
+    viva_sync_bench_at(NOON);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, state()->operation, VIVA_OP_WALLETS);
-    bench_at(NOON + VIVA_SYNC_GIVE_UP_S - 1);
+    viva_sync_bench_at(NOON + VIVA_SYNC_GIVE_UP_S - 1);
     CHECK(test, bench_tick(VIVA_SYNC_GIVE_UP_S - 2u));
     CHECK_EQ_U64(test, state()->operation, VIVA_OP_WALLETS);
-    bench_at(NOON + VIVA_SYNC_GIVE_UP_S);
+    viva_sync_bench_at(NOON + VIVA_SYNC_GIVE_UP_S);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, state()->operation, VIVA_OP_NONE);
     CHECK_EQ_U64(test, state()->last_outcome, OUTCALL_OUTCOME_TIMEOUT);
@@ -157,15 +157,15 @@ static uint64_t raise_seq(void) {
     if (!failing_a_day() || !bench_call(VIVA_OP_WALLETS)) return 0;
     done = bench_outcall_done(OUTCALL_OUTCOME_UNREACHABLE, NULL);
     done.done_arg[0] = 1;
-    if (bench_step(VIVA_OUTCALL_DONE, &done, sizeof done, false) != EVTEST_OK) return 0;
-    return bench_output_seq(OUTSIDE_FOREIGN_NOTIFY_RAISE);
+    if (viva_sync_bench_step(VIVA_OUTCALL_DONE, &done, sizeof done, false) != EVTEST_OK) return 0;
+    return viva_sync_bench_output_seq(OUTSIDE_FOREIGN_NOTIFY_RAISE);
 }
 
 static bool only_refused_about(int32_t night) {
     viva_raise_refused refused;
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
     viva_sync_failing_subject(night, subject);
-    if (bench_outputs() != 1 || !bench_output(VIVA_RAISE_REFUSED, &refused, sizeof refused)) return false;
+    if (viva_sync_bench_outputs() != 1 || !viva_sync_bench_output(VIVA_RAISE_REFUSED, &refused, sizeof refused)) return false;
     return refused.kind == VIVA_NOTIFY_ADAPTER_FAILING && memcmp(refused.subject, subject, sizeof subject) == 0;
 }
 
@@ -181,7 +181,7 @@ static void t_a_refusal_routed_back_is_answered(ctest_t *test) {
     CHECK(test, open_failing(OUTCALL_OUTCOME_UNREACHABLE));
     seq = raise_seq();
     CHECK(test, seq != 0 && pending_used());
-    CHECK_EQ_I64(test, bench_refusal(seq, BENCH_SYSTEM), EVTEST_OK);
+    CHECK_EQ_I64(test, viva_sync_bench_refusal(seq, BENCH_SYSTEM), EVTEST_OK);
     CHECK(test, only_refused_about(bench_night(NOON)));
     CHECK(test, !pending_used());
     CHECK(test, !viva_sync_raised(state(), bench_night(NOON)));
@@ -192,9 +192,9 @@ static void t_a_refusal_routed_back_forwards_nothing(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
     CHECK(test, open_failing(OUTCALL_OUTCOME_UNREACHABLE));
-    CHECK_EQ_I64(test, bench_refusal(raise_seq(), BENCH_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
-    CHECK(test, evtest_output(&bench_kit()->bench, 0, &head, &payload));
+    CHECK_EQ_I64(test, viva_sync_bench_refusal(raise_seq(), BENCH_SYSTEM), EVTEST_OK);
+    CHECK_EQ_U64(test, viva_sync_bench_outputs(), 1);
+    CHECK(test, evtest_output(&viva_sync_bench_kit()->bench, 0, &head, &payload));
     CHECK_EQ_U64(test, head.kind, VIVA_RAISE_REFUSED);
     CHECK(test, head.kind / EV_SCOPE_KINDS == VIVA_SCOPE);
     CHECK(test, viva_raise_refused_entry.border == EV_INTERNAL);
@@ -215,19 +215,19 @@ static void t_a_second_refusal_for_the_same_forward_answers_nothing(ctest_t *tes
     uint64_t seq;
     CHECK(test, open_failing(OUTCALL_OUTCOME_UNREACHABLE));
     seq = raise_seq();
-    CHECK_EQ_I64(test, bench_refusal(seq, BENCH_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
-    CHECK_EQ_I64(test, bench_refusal(seq, BENCH_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_I64(test, viva_sync_bench_refusal(seq, BENCH_SYSTEM), EVTEST_OK);
+    CHECK_EQ_U64(test, viva_sync_bench_outputs(), 1);
+    CHECK_EQ_I64(test, viva_sync_bench_refusal(seq, BENCH_SYSTEM), EVTEST_OK);
+    CHECK_EQ_U64(test, viva_sync_bench_outputs(), 0);
 }
 
 static void t_a_refusal_for_a_request_never_forwarded_answers_nothing(ctest_t *test) {
     CHECK(test, open_failing(OUTCALL_OUTCOME_UNREACHABLE) && raise_seq() != 0);
     before = *state();
-    CHECK_EQ_I64(test, bench_refusal(NEVER_SEQ, BENCH_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
-    CHECK_EQ_I64(test, bench_refusal(0, BENCH_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_I64(test, viva_sync_bench_refusal(NEVER_SEQ, BENCH_SYSTEM), EVTEST_OK);
+    CHECK_EQ_U64(test, viva_sync_bench_outputs(), 0);
+    CHECK_EQ_I64(test, viva_sync_bench_refusal(0, BENCH_SYSTEM), EVTEST_OK);
+    CHECK_EQ_U64(test, viva_sync_bench_outputs(), 0);
     CHECK_EQ_MEM(test, state(), sizeof before, &before, sizeof before);
 }
 
@@ -236,8 +236,8 @@ static void t_a_refusal_from_another_system_number_answers_nothing(ctest_t *test
     CHECK(test, open_failing(OUTCALL_OUTCOME_UNREACHABLE));
     seq = raise_seq();
     before = *state();
-    CHECK_EQ_I64(test, bench_refusal(seq, OTHER_SYSTEM), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_I64(test, viva_sync_bench_refusal(seq, OTHER_SYSTEM), EVTEST_OK);
+    CHECK_EQ_U64(test, viva_sync_bench_outputs(), 0);
     CHECK_EQ_MEM(test, state(), sizeof before, &before, sizeof before);
 }
 
@@ -247,26 +247,26 @@ static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
     before = *state();
     done = bench_outcall_done(OUTCALL_OUTCOME_UNREACHABLE, NULL);
     done.done_arg[0] = 1;
-    bench_refusing(true);
+    viva_sync_bench_refusing(true);
     CHECK_EQ_I64(test, bench_kit_step(VIVA_OUTCALL_DONE, &done, sizeof done), EVTEST_REFUSED);
-    bench_refusing(false);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    viva_sync_bench_refusing(false);
+    CHECK_EQ_U64(test, viva_sync_bench_outputs(), 1);
     CHECK_EQ_U64(test, bench_output_kind(0), EV_KIND_STEP_REFUSED);
     CHECK_EQ_U64(test, viva_sync_in_flight(state()), 0);
     memcpy(before.asked, state()->asked, sizeof before.asked);
     CHECK_EQ_MEM(test, state(), sizeof before, &before, sizeof before);
     CHECK_EQ_I64(test, bench_kit_step(VIVA_OUTCALL_DONE, &done, sizeof done), EVTEST_OK);
-    CHECK(test, bench_output_seq(OUTSIDE_FOREIGN_NOTIFY_RAISE) != 0);
+    CHECK(test, viva_sync_bench_output_seq(OUTSIDE_FOREIGN_NOTIFY_RAISE) != 0);
     CHECK(test, pending_used());
 }
 
 static void t_a_rejected_raise_is_raised_again_by_the_next_failure(ctest_t *test) {
     CHECK(test, open_failing(OUTCALL_OUTCOME_UNREACHABLE) && raise_seq() != 0);
     CHECK(test, raise_seq() == 0);
-    CHECK_EQ_I64(test, bench_rejected(bench_night(NOON)), EVTEST_OK);
+    CHECK_EQ_I64(test, viva_sync_bench_rejected(bench_night(NOON)), EVTEST_OK);
     CHECK(test, !pending_used());
     CHECK(test, raise_seq() != 0);
-    CHECK_EQ_I64(test, bench_opened(bench_night(NOON)), EVTEST_OK);
+    CHECK_EQ_I64(test, viva_sync_bench_opened(bench_night(NOON)), EVTEST_OK);
     CHECK(test, raise_seq() == 0);
 }
 

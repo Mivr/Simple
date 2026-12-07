@@ -75,7 +75,7 @@ void model_param_text(model_request *out, core_str_t text) {
     else model_param_string(out, text);
 }
 
-size_t model_uuid(const uint8_t identity[D1_ID_BYTES], char out[D1_REQUEST_UUID_TEXT_BYTES]) {
+size_t d1_request_model_uuid(const uint8_t identity[D1_ID_BYTES], char out[D1_REQUEST_UUID_TEXT_BYTES]) {
     size_t len = 0;
     for (size_t byte = 0; byte < D1_ID_BYTES; byte++) {
         if (byte == 4 || byte == 6 || byte == 8 || byte == 10) out[len++] = '-';
@@ -87,7 +87,7 @@ size_t model_uuid(const uint8_t identity[D1_ID_BYTES], char out[D1_REQUEST_UUID_
 
 void model_param_id(model_request *out, const uint8_t identity[D1_ID_BYTES]) {
     char text[D1_REQUEST_UUID_TEXT_BYTES];
-    model_param_string(out, (core_str_t){text, model_uuid(identity, text)});
+    model_param_string(out, (core_str_t){text, d1_request_model_uuid(identity, text)});
 }
 
 static void two_digits(char *out, int64_t value) {
@@ -155,7 +155,7 @@ static bool missing_params(model_request *out, const outside_venue_venue *venue,
     for (size_t place = 0; place < got && memcmp(ids[place], missing.upto, D1_ID_BYTES) <= 0; place++) {
         if (place > 0) list[len++] = ',';
         list[len++] = '"';
-        len += model_uuid(ids[place], list + len);
+        len += d1_request_model_uuid(ids[place], list + len);
         list[len++] = '"';
     }
     if (len == 1) return false;
@@ -223,7 +223,7 @@ static bool change_params(model_request *out, const outside_venue_venue *venue, 
         model_param_id(out, outbound.request.resv);
         return true;
     }
-    return model_push(out, &outbound);
+    return d1_request_model_push(out, &outbound);
 }
 
 static bool params_of(model_request *out, const outside_venue_venue *venue, const outcall_go *outgoing) {
@@ -237,7 +237,7 @@ static bool params_of(model_request *out, const outside_venue_venue *venue, cons
     }
 }
 
-bool model_build(const outside_venue_venue *venue, const outcall_go *outgoing, model_request *out) {
+bool d1_request_model_build(const outside_venue_venue *venue, const outcall_go *outgoing, model_request *out) {
     if (outgoing->service != SERVICE_D1 || outgoing->operation < D1_OP_RESV_CHANGED || outgoing->operation > D1_OP_PUSH) return false;
     if (outgoing->operation != D1_OP_CHECK && outgoing->operation != D1_OP_PUSH) open_body(out, statement_of(outgoing->operation, 0));
     if (!params_of(out, venue, outgoing)) return false;

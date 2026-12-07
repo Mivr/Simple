@@ -15,7 +15,7 @@ static kit_storage *storage;
 static void open_three(ctest_t *test) {
     kit_shape shape = {.inbox_bytes = CAP, .inbox_inputs = 8, .text_max = 64};
     storage = kit_storage_open(CAP);
-    CHECK(test, kit_open(&inbox, storage, &shape));
+    CHECK(test, evinbox_kit_open(&inbox, storage, &shape));
     for (uint32_t value = 1; value <= 3; value++) CHECK_EQ_I64(test, kit_push_tick(&inbox, value), EVINBOX_OK);
 }
 
@@ -29,17 +29,17 @@ static void expect_unreadable(ctest_t *test) {
     CHECK_EQ_U64(test, entry.kind, 9);
     CHECK_EQ_U64(test, entry.len, 9);
     CHECK(test, entry.payload == NULL);
-    CHECK(test, kit_guards_hold(storage, CAP));
+    CHECK(test, evinbox_kit_guards_hold(storage, CAP));
 }
 
 static void expect_dropped_by_take(ctest_t *test) {
     evinbox_take(&inbox);
     CHECK_EQ_U64(test, evinbox_count(&inbox), 0);
-    CHECK(test, kit_all_zero(storage->bytes, CAP));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes, CAP));
     CHECK(test, !inbox.inbox_next);
     CHECK(test, !evinbox_first(&inbox, false));
     CHECK_EQ_I64(test, kit_push_tick(&inbox, 1), EVINBOX_OK);
-    CHECK(test, kit_guards_hold(storage, CAP));
+    CHECK(test, evinbox_kit_guards_hold(storage, CAP));
 }
 
 static void t_a_zero_kind_at_the_front_is_unreadable_and_take_drops_the_inbox(ctest_t *test) {
@@ -119,9 +119,9 @@ static void t_a_damaged_inbox_record_makes_push_and_clear_defined(ctest_t *test)
     CHECK_EQ_I64(test, kit_push_tick(&inbox, 1), EVINBOX_ARG);
     evinbox_take(&inbox);
     CHECK_EQ_U64(test, evinbox_count(&inbox), 0);
-    CHECK(test, kit_guards_hold(storage, CAP));
+    CHECK(test, evinbox_kit_guards_hold(storage, CAP));
     evinbox_clear(&inbox);
-    CHECK(test, kit_all_zero(storage->bytes, CAP));
+    CHECK(test, evinbox_kit_all_zero(storage->bytes, CAP));
 }
 
 static void t_unsound_fields_refuse_push_and_never_touch_the_storage(ctest_t *test) {
@@ -143,7 +143,7 @@ static void t_unsound_fields_refuse_push_and_never_touch_the_storage(ctest_t *te
     inbox.bytes = NULL;
     CHECK_EQ_I64(test, kit_push_tick(&inbox, 1), EVINBOX_ARG);
     CHECK(test, !evinbox_peek(&inbox, &(evinbox_entry){0}));
-    CHECK(test, kit_guards_hold(storage, CAP));
+    CHECK(test, evinbox_kit_guards_hold(storage, CAP));
 }
 
 static void t_clear_of_an_unsound_inbox_resets_the_fields_and_skips_the_bytes(ctest_t *test) {

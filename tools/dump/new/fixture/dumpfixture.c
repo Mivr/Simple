@@ -53,7 +53,7 @@ static void store(unsigned char *bytes, uint64_t value, uint32_t count) {
     for (uint32_t index = 0; index < count; index++) bytes[index] = (unsigned char)(value >> (8u * index));
 }
 
-void fixture_start(void) {
+void dump_fixture_start(void) {
     memset(image, 0, sizeof image);
     memcpy(image, "DLOG1", 5);
     store(image + 8, 1, 4);

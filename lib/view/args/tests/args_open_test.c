@@ -116,7 +116,7 @@ static void t_a_zeroed_reader_is_failing_after_its_first_read(ctest_t *test) {
 }
 
 static void t_value_finds_a_member_by_exact_name(ctest_t *test) {
-    args_reader *reader = kit_open("{\"Person\":1,\"person\":2,\"a\\u0000b\":3}");
+    args_reader *reader = args_kit_open("{\"Person\":1,\"person\":2,\"a\\u0000b\":3}");
     int64_t read = 0;
     CHECK(test, json_get_i64(args_value(reader, "person"), &read));
     CHECK_EQ_I64(test, read, 2);

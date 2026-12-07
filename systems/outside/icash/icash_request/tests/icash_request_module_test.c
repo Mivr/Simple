@@ -27,13 +27,13 @@ static void t_the_module_handles_go_and_folds_its_session(ctest_t *test) {
 }
 
 static void t_args_are_56_bytes(ctest_t *test) {
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     outcall_want want;
     CHECK_EQ_U64(test, sizeof(icash_arg), 56);
     CHECK_EQ_U64(test, sizeof(icash_arg), OUTCALL_ARG_BYTES);
     CHECK_EQ_U64(test, sizeof(icash_done), OUTCALL_DONE_ARG_BYTES);
     CHECK_EQ_U64(test, sizeof(((outcall_go *)0)->arg), 56);
-    CHECK(test, bench_open() && bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK);
+    CHECK(test, icash_request_bench_open() && icash_request_bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK);
     CHECK(test, bench_output_of(ICASH_OUTCALL_WANT, &want, sizeof want));
     CHECK_EQ_U64(test, sizeof want.arg, 56);
     memcpy(&arg, want.arg, sizeof arg);
@@ -41,7 +41,7 @@ static void t_args_are_56_bytes(ctest_t *test) {
 }
 
 static bool prepared(void) {
-    return bench_open() && fx_add(1, 3, "Мохито", 650) == 1 && fx_item(7, 41) && fx_group(FX_DRINKS, "Напитки", 1, 0) &&
+    return icash_request_bench_open() && fx_add(1, 3, "Мохито", 650) == 1 && fx_item(7, 41) && fx_group(FX_DRINKS, "Напитки", 1, 0) &&
            fx_group(FX_COFFEE, "Кафе", 2, 0);
 }
 
@@ -89,7 +89,7 @@ static bool holds(const void *bytes, size_t count, const char *needle) {
 }
 
 static bool no_secret_in(const void *bytes, size_t count) {
-    const bench_secrets *secrets = bench_default_secrets();
+    const bench_secrets *secrets = icash_request_bench_default_secrets();
     for (size_t index = 0; index < BENCH_SECRETS; index++) {
         if (holds(bytes, count, secrets->value[index])) return false;
     }
@@ -99,17 +99,17 @@ static bool no_secret_in(const void *bytes, size_t count) {
 static bool outputs_clean(void) {
     ev_head head;
     const unsigned char *payload = NULL;
-    for (uint32_t index = 0; index < bench_outputs(); index++) {
-        if (!bench_output(index, &head, &payload) || !no_secret_in(payload, head.len)) return false;
+    for (uint32_t index = 0; index < icash_request_bench_outputs(); index++) {
+        if (!icash_request_bench_output(index, &head, &payload) || !no_secret_in(payload, head.len)) return false;
     }
     return no_secret_in(bench_session(), sizeof(icash_request_session));
 }
 
 static void t_no_secret_in_any_event(ctest_t *test) {
     bench_sent sent;
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     CHECK(test, prepared() && categories());
-    CHECK(test, bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK);
+    CHECK(test, icash_request_bench_go(ICASH_OP_ITEMS, &arg) == EVTEST_OK);
     CHECK(test, outputs_clean());
     for (size_t index = 0; index < sizeof every_operation / sizeof every_operation[0]; index++) {
         CHECK(test, built_open(every_operation[index], &sent));
@@ -121,14 +121,14 @@ static void t_no_secret_in_any_event(ctest_t *test) {
 
 static void t_the_request_has_the_old_host_type_and_no_authorization(ctest_t *test) {
     bench_sent sent;
-    icash_arg arg = bench_arg();
+    icash_arg arg = icash_request_bench_arg();
     outcall_go outgoing = bench_go_of(ICASH_OP_ITEMS, &arg);
     outgoing.budget_ms = 12345;
-    CHECK(test, bench_open() && bench_session_open());
-    CHECK(test, bench_step_go(&outgoing) == EVTEST_OK && bench_sent_of(&sent));
-    CHECK(test, bench_is(sent.parts.method, "POST"));
-    CHECK(test, bench_is(sent.parts.host, "v5.icash.bg"));
-    CHECK(test, bench_is(sent.parts.type, "application/x-www-form-urlencoded"));
+    CHECK(test, icash_request_bench_open() && bench_session_open());
+    CHECK(test, icash_request_bench_step_go(&outgoing) == EVTEST_OK && icash_request_bench_sent_of(&sent));
+    CHECK(test, icash_request_bench_is(sent.parts.method, "POST"));
+    CHECK(test, icash_request_bench_is(sent.parts.host, "v5.icash.bg"));
+    CHECK(test, icash_request_bench_is(sent.parts.type, "application/x-www-form-urlencoded"));
     CHECK_EQ_U64(test, sent.fixed.auth_bytes, 0);
     CHECK_EQ_U64(test, sent.fixed.budget_ms, 12345);
     CHECK_EQ_U64(test, sent.fixed.answer_max, OUTCALL_ANSWER_MAX);

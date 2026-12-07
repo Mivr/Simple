@@ -14,7 +14,7 @@ typedef void (*mutation)(kit_app *kit, const uint8_t *chunk);
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 static const ev_entry *const ENTRIES[] = {
-    NULL, &counts_add_entry, &counts_added_entry, &roll_present_entry, &desk_answer_entry, &money_sale_entry,
+    NULL, &evreach_counts_add_entry, &evreach_counts_added_entry, &evreach_roll_present_entry, &evreach_desk_answer_entry, &evreach_money_sale_entry,
     &bank_slip_entry, &bank_stub_entry, &ev_rt_started_entry,
 };
 
@@ -101,8 +101,8 @@ static void binds_set(kit_app *kit, const uint8_t *chunk) {
     evwire_place place = {.system = (uint16_t)(chunk[1] % kit->application.system_count), .subsystem = 0,
                           .instance = (uint16_t)(chunk[0] % 2u)};
     if (copy->system.subsystem_count == 0) return;
-    kit_binds(kit, &place)[chunk[0] % KIT_BINDS] = (ev_bind){.slot = (uint16_t)(chunk[3] % 3u), .kind = kind_of(chunk)};
-    kit_instance(kit, &place)->bind_count = (uint16_t)(chunk[2] % (KIT_BINDS + 1));
+    evreach_kit_binds(kit, &place)[chunk[0] % KIT_BINDS] = (ev_bind){.slot = (uint16_t)(chunk[3] % 3u), .kind = kind_of(chunk)};
+    evreach_kit_instance(kit, &place)->bind_count = (uint16_t)(chunk[2] % (KIT_BINDS + 1));
 }
 
 static void uses_set(kit_app *kit, const uint8_t *chunk) {
@@ -135,7 +135,7 @@ static void check_mode(const kit_app *kit, evwire_mode mode) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     kit_app *kit;
     if (size < 1) return 0;
-    if (data[0] % FIXTURES == 0) kit = kit_demo();
+    if (data[0] % FIXTURES == 0) kit = evreach_kit_demo();
     else if (data[0] % FIXTURES == 1) kit = kit_fleet();
     else kit = kit_ledger();
     require(kit != NULL);

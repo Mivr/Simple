@@ -37,7 +37,7 @@ static void log_request(uint8_t texts) {
 static void t_set_becomes_set_with_its_texts(ctest_t *test) {
     uint8_t owner[16];
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_set(1, RESERVATIONS_TEXT_BIT_NAME | RESERVATIONS_TEXT_BIT_PHONE);
     resv_kit_text(1, RESERVATIONS_FIELD_NAME, "Ana");
     resv_kit_text(1, RESERVATIONS_FIELD_PHONE, "+100200");
@@ -47,7 +47,7 @@ static void t_set_becomes_set_with_its_texts(ctest_t *test) {
     CHECK_EQ_I64(test, kit_count(RESERVATIONS_TEXT_SET), 0);
     CHECK_EQ_U64(test, resv_kit_length(index, RESERVATIONS_FIELD_NAME), 3);
     CHECK_EQ_U64(test, resv_kit_length(index, RESERVATIONS_FIELD_PHONE), 7);
-    if (index >= 0) CHECK_EQ_MEM(test, kit_records[index].copy + RESERVATIONS_CORE_BYTES, 10, "Ana+100200", 10);
+    if (index >= 0) CHECK_EQ_MEM(test, convert_venue_kit_records[index].copy + RESERVATIONS_CORE_BYTES, 10, "Ana+100200", 10);
     resv_kit_owner(owner, 1);
     text_is(test, resv_view_text(resv_kit_book(), owner, RESERVATIONS_FIELD_PHONE), "+100200");
 }
@@ -61,7 +61,7 @@ static void t_cancelled_at_keeps_its_time(ctest_t *test) {
     memset(&cancelled, 0, sizeof cancelled);
     memcpy(cancelled.identity, core.identity, sizeof cancelled.identity);
     cancelled.cancelled_utc = CANCELLED;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     kit_log(OLD_RESV_SET, 0, &core, sizeof core);
     kit_log(OLD_RESV_CANCELLED_AT, 0, &cancelled, sizeof cancelled);
     CHECK(test, resv_kit_converted());
@@ -74,7 +74,7 @@ static void t_text_set_alone_becomes_one_text_set(ctest_t *test) {
     reservations_text_set event;
     uint8_t owner[16];
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_set(1, RESERVATIONS_TEXT_BIT_NAME);
     resv_kit_text(1, RESERVATIONS_FIELD_NAME, "Ana");
     resv_kit_set(2, 0);
@@ -83,7 +83,7 @@ static void t_text_set_alone_becomes_one_text_set(ctest_t *test) {
     index = kit_find(RESERVATIONS_TEXT_SET, 0);
     CHECK_EQ_I64(test, kit_count(RESERVATIONS_TEXT_SET), 1);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, event.field, RESERVATIONS_FIELD_NAME);
     CHECK_EQ_U64(test, event.text_bytes, 7);
     resv_kit_owner(owner, 1);
@@ -94,7 +94,7 @@ static void t_removed_keeps_its_id(ctest_t *test) {
     old_resv_id_t removed;
     resv_view_row row;
     resv_kit_owner(removed.identity, 1);
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_set(1, 0);
     kit_log(OLD_RESV_REMOVED, 0, &removed, sizeof removed);
     CHECK(test, resv_kit_converted());
@@ -109,7 +109,7 @@ static void t_changed_outside_follows_its_set(ctest_t *test) {
     resv_kit_owner(outside.identity, 1);
     outside.updated_utc = RESV_KIT_CREATED + 60;
     outside.fields = 2;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     resv_kit_set(1, RESERVATIONS_TEXT_BIT_NAME);
     resv_kit_set(1, RESERVATIONS_TEXT_BIT_NAME);
     kit_log(OLD_RESV_CHANGED_OUTSIDE, 0, &outside, sizeof outside);
@@ -125,14 +125,14 @@ static void t_requested_takes_its_time_from_at_utc(ctest_t *test) {
     reservations_requested event;
     const resv_entry *entry;
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_request(RESERVATIONS_TEXT_BIT_NAME);
     CHECK(test, resv_kit_converted());
     index = kit_find(RESERVATIONS_REQUESTED, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
-    CHECK_EQ_I64(test, kit_records[index].head.time_us, (int64_t)RESV_KIT_AT * 1000000);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
+    CHECK_EQ_I64(test, convert_venue_kit_records[index].head.time_us, (int64_t)RESV_KIT_AT * 1000000);
     CHECK_EQ_U64(test, event.change, RESV_KIT_CHANGE);
     CHECK_EQ_U64(test, event.person, PERSON);
     entry = resv_entry_of(resv_kit_book(), RESV_KIT_CHANGE);
@@ -143,19 +143,19 @@ static void t_requested_takes_its_time_from_at_utc(ctest_t *test) {
 static void t_request_text_set_joins_its_request(ctest_t *test) {
     resv_outbound outbound;
     int index;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_request(RESERVATIONS_TEXT_BIT_NAME);
     CHECK(test, resv_kit_converted());
     index = kit_find(RESERVATIONS_REQUESTED, 0);
-    CHECK_EQ_U64(test, index >= 0 ? kit_records[index].bytes : 0, RESERVATIONS_REQUESTED_BYTES + 4);
-    if (index >= 0) CHECK_EQ_MEM(test, kit_records[index].copy + RESERVATIONS_REQUESTED_BYTES, 4, "Mira", 4);
+    CHECK_EQ_U64(test, index >= 0 ? convert_venue_kit_records[index].bytes : 0, RESERVATIONS_REQUESTED_BYTES + 4);
+    if (index >= 0) CHECK_EQ_MEM(test, convert_venue_kit_records[index].copy + RESERVATIONS_REQUESTED_BYTES, 4, "Mira", 4);
     CHECK(test, resv_outbound_of(resv_kit_book(), RESV_KIT_CHANGE, &outbound));
     text_is(test, outbound.text[RESERVATIONS_FIELD_NAME - 1], "Mira");
 }
 
 static void outcome_case(ctest_t *test, uint16_t type, uint16_t kind, uint8_t state) {
     const resv_entry *entry;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_request(RESERVATIONS_TEXT_BIT_NAME);
     log_outcome(type, 1, type == OLD_RESV_FAILED ? "no table" : "");
     CHECK(test, resv_kit_converted());
@@ -178,7 +178,7 @@ static void t_failed_keeps_its_reason(ctest_t *test) {
 
 static void t_change_forgotten_keeps_its_change(ctest_t *test) {
     old_resv_change_id_t forgotten = {RESV_KIT_CHANGE, 0};
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     log_request(RESERVATIONS_TEXT_BIT_NAME);
     log_outcome(OLD_RESV_FAILED, 0, "gone");
     kit_log(OLD_RESV_CHANGE_FORGOTTEN, 0, &forgotten, sizeof forgotten);
@@ -196,13 +196,13 @@ static void t_rejected_maps_its_command(ctest_t *test) {
     old.command = OLD_RESV_PUT + 2;
     old.reason = 14;
     old.field = RESERVATIONS_FIELD_NOTES;
-    CHECK(test, kit_reset());
+    CHECK(test, convert_venue_kit_reset());
     kit_log(OLD_RESV_REJECTED, 0, &old, sizeof old);
     CHECK(test, resv_kit_converted());
     index = kit_find(RESERVATIONS_REJECTED, 0);
     CHECK(test, index >= 0);
     if (index < 0) return;
-    memcpy(&event, kit_records[index].copy, sizeof event);
+    memcpy(&event, convert_venue_kit_records[index].copy, sizeof event);
     CHECK_EQ_U64(test, event.command, RESERVATIONS_COMMAND_PUT_TEXT);
     CHECK_EQ_U64(test, event.reason, 14);
     CHECK_EQ_U64(test, event.field, RESERVATIONS_FIELD_NOTES);

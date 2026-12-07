@@ -87,7 +87,7 @@ static void t_a_month_before_the_books_is_refused_as_a_bad_month(ctest_t *test) 
 
 static void t_a_month_with_open_items_lists_them(ctest_t *test) {
     CHECK(test, world_clean_month());
-    CHECK(test, world_cash("2026-11-20", LEDGER_SHARED_OUT, 300) > 0);
+    CHECK(test, monthcheck_world_cash("2026-11-20", LEDGER_SHARED_OUT, 300) > 0);
     CHECK(test, refused_on("2026-11-01", "2026-12-20", BOOKS_MONTHEND_REJECT_NOT_MARKED));
     CHECK_EQ_U64(test, answered.not_ready, 1u << (BOOKS_ITEM_CASH - 1u));
     CHECK_EQ_I64(test, answered.ready_day, world_day("2026-12-08"));

@@ -34,12 +34,12 @@ void model_check_summary(const model_state *state, const money_answered_cash_boo
 uint32_t model_entries(const money_ledger_shared_ledger *ledger);
 uint32_t model_lines(const money_ledger_shared_ledger *ledger);
 int32_t model_line_night(const money_ledger_shared_ledger *ledger, uint16_t line);
-int64_t model_signed(const money_ledger_shared_record *record);
+int64_t view_cash_books_model_signed(const money_ledger_shared_record *record);
 int64_t model_balance_after(const money_ledger_shared_ledger *ledger, int64_t night);
 int64_t model_balance_before(const money_ledger_shared_ledger *ledger, uint32_t slot);
-void model_require(bool holds);
+void view_cash_books_model_require(bool holds);
 size_t model_put(char *out, size_t used, const char *format, ...);
-size_t model_date(char *out, size_t used, int64_t night);
+size_t view_cash_books_model_date(char *out, size_t used, int64_t night);
 size_t model_cents(char *out, size_t used, int64_t cents);
 
 #endif

@@ -31,9 +31,9 @@ static bench_where printed_of(uint8_t device) {
 }
 
 static bool put_bar_receipts(void) {
-    money_sales_receipt cash = bench_sale(1, bench_day("2026-11-06"), MONEY_REG_BAR, 0);
-    money_sales_receipt card = bench_sale(2, bench_day("2026-11-07"), MONEY_REG_BAR, CARD);
-    money_sales_receipt refund = bench_sale(3, bench_day("2026-11-07"), MONEY_REG_BAR, 0);
+    money_sales_receipt cash = fiscal_bench_sale(1, fiscal_bench_day("2026-11-06"), MONEY_REG_BAR, 0);
+    money_sales_receipt card = fiscal_bench_sale(2, fiscal_bench_day("2026-11-07"), MONEY_REG_BAR, CARD);
+    money_sales_receipt refund = fiscal_bench_sale(3, fiscal_bench_day("2026-11-07"), MONEY_REG_BAR, 0);
     cash.tip_cents = TIPS;
     cash.cash_cents = CASH + REFUNDS;
     refund.kind = MONEY_RECEIPT_REFUND;
@@ -58,7 +58,7 @@ static bool add_devices(void) {
 }
 
 static bool reset(void) {
-    return bench_open() && add_devices() && put_bar_receipts();
+    return fiscal_bench_open() && add_devices() && put_bar_receipts();
 }
 
 static books_fiscal_report_set till_payments(void) {
@@ -86,11 +86,11 @@ static bool put_till(const books_fiscal_report_set *payments, const books_fiscal
 
 static bool compare_at(uint8_t register_kind, int32_t month_day, const money_sales_shared_sales *sales) {
     fiscal_month month = {.month_day = month_day, .register_kind = register_kind};
-    return fiscal_compare_of(bench_book(), sales, &month, &compared);
+    return fiscal_compare_of(fiscal_bench_book(), sales, &month, &compared);
 }
 
 static bool compare(uint8_t register_kind) {
-    return compare_at(register_kind, november(), bench_sales());
+    return compare_at(register_kind, november(), fiscal_bench_sales());
 }
 
 static void t_printed_reports_equal_to_the_receipts_are_ok(ctest_t *test) {
@@ -249,13 +249,13 @@ static void t_a_register_without_devices_compares_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, compared.in_order, 1);
     CHECK_EQ_U64(test, compared.pos_devices + compared.none_devices, 0);
     CHECK(test, !compare(4));
-    CHECK(test, !compare_at(BOOKS_REGISTER_BAR, november() + 1, bench_sales()));
+    CHECK(test, !compare_at(BOOKS_REGISTER_BAR, november() + 1, fiscal_bench_sales()));
     CHECK(test, !compare_at(BOOKS_REGISTER_BAR, november(), NULL));
 }
 
 static bool register_month(uint8_t register_kind) {
     fiscal_month month = {.month_day = november(), .register_kind = register_kind};
-    return fiscal_register_month_of(bench_book(), bench_sales(), &month, &month_figures);
+    return fiscal_register_month_of(fiscal_bench_book(), fiscal_bench_sales(), &month, &month_figures);
 }
 
 static void t_the_register_month_takes_reports_sums_and_receipts(ctest_t *test) {
@@ -284,7 +284,7 @@ static void t_complete_printed_reports_leave_the_receipts_aside(ctest_t *test) {
 
 static void t_a_journal_device_without_a_sum_gives_its_printed_figures(ctest_t *test) {
     books_fiscal_report_set printed = bench_payments(printed_of(DOOR_JOURNAL), 0, DOOR_CARD);
-    money_sales_receipt door_sale = bench_sale(9, bench_day("2026-11-14"), MONEY_REG_DOOR, 333);
+    money_sales_receipt door_sale = fiscal_bench_sale(9, fiscal_bench_day("2026-11-14"), MONEY_REG_DOOR, 333);
     CHECK(test, reset() && bench_put_report(&printed) && bench_put_sale(&door_sale));
     CHECK(test, register_month(BOOKS_REGISTER_DOOR));
     CHECK_EQ_I64(test, month_figures.payments[FISCAL_PAY_CARD], DOOR_CARD);
@@ -297,7 +297,7 @@ static void t_a_journal_device_without_a_sum_gives_its_printed_figures(ctest_t *
 }
 
 static void t_receipts_of_a_register_without_devices_are_kept(ctest_t *test) {
-    money_sales_receipt door_sale = bench_sale(9, bench_day("2026-11-14"), MONEY_REG_DOOR, DOOR_CARD);
+    money_sales_receipt door_sale = fiscal_bench_sale(9, fiscal_bench_day("2026-11-14"), MONEY_REG_DOOR, DOOR_CARD);
     books_fiscal_device_set door = spec_device("door-1", "XD000201", BOOKS_REGISTER_DOOR, BOOKS_MIRROR_NONE);
     door.from_day = bench_month("2026-02");
     door.device = DOOR_JOURNAL;

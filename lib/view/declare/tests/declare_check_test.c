@@ -109,7 +109,7 @@ static void t_check_lets_retired_rows_share_the_empty_name(ctest_t *test) {
 static void t_check_names_the_first_problem_in_a_fixed_order(ctest_t *test) {
     reset();
     tools[1].name = "first";
-    families[0].title = kit_filled(0, 't', ENDPOINTS_TITLE_MAX + 1);
+    families[0].title = view_declare_kit_filled(0, 't', ENDPOINTS_TITLE_MAX + 1);
     CHECK_EQ_U64(test, declare_table_check(&table), DECLARE_E_TEXT);
     endpoints[0].reserved[0] = 1;
     CHECK_EQ_U64(test, declare_table_check(&table), DECLARE_E_TEXT);
@@ -117,7 +117,7 @@ static void t_check_names_the_first_problem_in_a_fixed_order(ctest_t *test) {
     CHECK_EQ_U64(test, declare_table_check(&table), DECLARE_E_COUNT);
     reset();
     tools[1].annotations = 9;
-    actions[0].summary = kit_filled(0, 's', ENDPOINTS_SUMMARY_MAX + 1);
+    actions[0].summary = view_declare_kit_filled(0, 's', ENDPOINTS_SUMMARY_MAX + 1);
     CHECK_EQ_U64(test, declare_table_check(&table), DECLARE_E_WIRE);
 }
 

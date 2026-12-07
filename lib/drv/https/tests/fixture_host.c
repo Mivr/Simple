@@ -40,14 +40,14 @@ typedef struct host_room {
 } host_room;
 
 https fx_driver;
-blobs fx_store;
+blobs https_fx_store;
 secrets fx_secrets;
-evhost fx_host;
-simclock_t fx_clock;
-simfs_t fx_event_fs;
-simfs_t fx_blob_fs;
-https_kinds fx_kinds[HTTPS_SYSTEMS];
-uint16_t fx_kind_count;
+evhost https_fx_host;
+simclock_t https_fx_clock;
+simfs_t https_fx_event_fs;
+simfs_t https_fx_blob_fs;
+https_kinds https_fx_kinds[HTTPS_SYSTEMS];
+uint16_t https_fx_kind_count;
 
 static blobs_windows windows;
 static blobs_kinds blob_kinds[2];
@@ -90,10 +90,10 @@ static bool lock_held(void *context) {
 static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lock_release, .held = lock_held};
 
 static void default_kinds(void) {
-    memset(fx_kinds, 0, sizeof fx_kinds);
-    fx_kinds[0] = (https_kinds){.system = DESK, .answered_kind = FIRST_ANSWERED, .stored_kind = FIRST_STORED};
-    fx_kinds[1] = (https_kinds){.system = DESK, .answered_kind = SECOND_ANSWERED, .stored_kind = SECOND_STORED};
-    fx_kind_count = 2;
+    memset(https_fx_kinds, 0, sizeof https_fx_kinds);
+    https_fx_kinds[0] = (https_kinds){.system = DESK, .answered_kind = FIRST_ANSWERED, .stored_kind = FIRST_STORED};
+    https_fx_kinds[1] = (https_kinds){.system = DESK, .answered_kind = SECOND_ANSWERED, .stored_kind = SECOND_STORED};
+    https_fx_kind_count = 2;
     blob_kinds[0] = (blobs_kinds){.system = DESK, .part_kind = FIRST_STORED + PART_KIND_OFFSET,
                                   .close_kind = FIRST_STORED + PART_KIND_OFFSET + 1, .stored_kind = FIRST_STORED};
     blob_kinds[1] = (blobs_kinds){.system = DESK, .part_kind = SECOND_STORED + PART_KIND_OFFSET,
@@ -102,16 +102,16 @@ static void default_kinds(void) {
 
 static void reset_all(void) {
     memset(&room, 0, sizeof room);
-    (void)simfs_init(&fx_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES);
-    (void)simfs_init(&fx_blob_fs, blob_storage, sizeof blob_storage, BLOB_FILES, BLOB_DATA_BYTES);
+    (void)simfs_init(&https_fx_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES);
+    (void)simfs_init(&https_fx_blob_fs, blob_storage, sizeof blob_storage, BLOB_FILES, BLOB_DATA_BYTES);
     (void)simfs_init(&secret_fs, secret_storage, sizeof secret_storage, SECRET_FILES, SECRET_DATA_BYTES);
-    simclock_init(&fx_clock, FX_CLOCK_START_MS);
-    simclock_wall_set(&fx_clock, FX_WALL_SECONDS, 0);
+    simclock_init(&https_fx_clock, FX_CLOCK_START_MS);
+    simclock_wall_set(&https_fx_clock, FX_WALL_SECONDS, 0);
     simrng_seed(&rng, RANDOM_SEED);
     guard.poisoned = false;
     lock_taken = false;
     delivery_seq = 0;
-    memset(&fx_host, 0, sizeof fx_host);
+    memset(&https_fx_host, 0, sizeof https_fx_host);
     memset(&fx_next, 0, sizeof fx_next);
     memset(&fx_wire, 0, sizeof fx_wire);
     fx_books_reset();
@@ -127,22 +127,22 @@ bool fx_load(const char *credentials) {
     return secrets_load(&fx_secrets, dir, name, &why) == SECRETS_OK;
 }
 
-https_config fx_config(void) {
+https_config https_fx_config(void) {
     https_config config;
     memset(&config, 0, sizeof config);
-    config.host = &fx_host;
-    config.transport = fx_transport();
-    config.sink.say = fx_say;
+    config.host = &https_fx_host;
+    config.transport = https_fx_transport();
+    config.sink.say = https_fx_say;
     config.secrets = &fx_secrets;
-    config.blobs = &fx_store;
-    config.mono = simclock_port(&fx_clock);
-    config.wall = simclock_wall_port(&fx_clock);
-    config.kinds = fx_kinds;
-    config.kind_count = fx_kind_count;
+    config.blobs = &https_fx_store;
+    config.mono = simclock_port(&https_fx_clock);
+    config.wall = simclock_wall_port(&https_fx_clock);
+    config.kinds = https_fx_kinds;
+    config.kind_count = https_fx_kind_count;
     return config;
 }
 
-drv fx_port(void) {
+drv https_fx_port(void) {
     return https_driver(&fx_driver);
 }
 
@@ -155,12 +155,12 @@ static bool outlet_deliver(void *context, const evhost_delivery *delivery) {
 static evhost_config host_config(void) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = &fx_application;
-    config.files = simfs_port(&fx_event_fs);
+    config.application = &https_fx_application;
+    config.files = simfs_port(&https_fx_event_fs);
     config.file_name = (core_str_t){.ptr = FILE_NAME, .len = sizeof FILE_NAME - 1u};
     config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
     config.lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
-    config.wall = simclock_wall_port(&fx_clock);
+    config.wall = simclock_wall_port(&https_fx_clock);
     config.random = simrng_port(&rng);
     config.outlet = (evhost_outlet){.context = NULL, .deliver = outlet_deliver};
     config.guard = &guard;
@@ -179,13 +179,13 @@ static evhost_config host_config(void) {
 }
 
 static bool open_all(void) {
-    blobs_config store = {.host = &fx_host, .files = simfs_port(&fx_blob_fs), .kinds = blob_kinds,
+    blobs_config store = {.host = &https_fx_host, .files = simfs_port(&https_fx_blob_fs), .kinds = blob_kinds,
                           .windows = &windows, .kind_count = 2};
-    https_config config = fx_config();
+    https_config config = https_fx_config();
     evhost_config hosting = host_config();
-    if (!blobs_init(&fx_store, &store) || !https_init(&fx_driver, &config)) return false;
-    evhost_set_blobs(&fx_host, blobs_window, &fx_store);
-    return evhost_open(&fx_host, &hosting, NULL) == EVHOST_OK && fx_run();
+    if (!blobs_init(&https_fx_store, &store) || !https_init(&fx_driver, &config)) return false;
+    evhost_set_blobs(&https_fx_host, blobs_window, &https_fx_store);
+    return evhost_open(&https_fx_host, &hosting, NULL) == EVHOST_OK && https_fx_run();
 }
 
 bool fx_start_with(const char *credentials) {
@@ -193,35 +193,35 @@ bool fx_start_with(const char *credentials) {
     return fx_load(credentials) && open_all();
 }
 
-bool fx_start(void) {
+bool https_fx_start(void) {
     return fx_start_with("ALPHA_TOKEN=alpha-token-with-some-words\nALPHA_TOKEN_HOSTS=alpha.example\n");
 }
 
-bool fx_run(void) {
+bool https_fx_run(void) {
     for (uint32_t round = 0; round < 64; round++) {
-        evhost_rc ran = evhost_run(&fx_host, NULL);
+        evhost_rc ran = evhost_run(&https_fx_host, NULL);
         if (ran == EVHOST_IDLE) return true;
         if (ran != EVHOST_OK) return false;
     }
     return false;
 }
 
-uint64_t fx_starts(void) {
-    return evhost_starts(&fx_host);
+uint64_t https_fx_starts(void) {
+    return evhost_starts(&https_fx_host);
 }
 
-void fx_turn(void) {
-    drv port = fx_port();
-    drv_turn turn = {.wait_ms = 0, .away_ms = 0, .starts = fx_starts(), .accept = true, .low_space = false};
+void https_fx_turn(void) {
+    drv port = https_fx_port();
+    drv_turn turn = {.wait_ms = 0, .away_ms = 0, .starts = https_fx_starts(), .accept = true, .low_space = false};
     port.turn(port.self, &turn);
 }
 
-uint32_t fx_queued(void) {
-    return evinbox_count(&fx_host.inboxes[DESK]);
+uint32_t https_fx_queued(void) {
+    return evinbox_count(&https_fx_host.inboxes[DESK]);
 }
 
 bool fx_take_bytes(uint16_t kind, const unsigned char *bytes, uint32_t len, bool again) {
-    drv port = fx_port();
+    drv port = https_fx_port();
     evhost_delivery delivery;
     memset(&delivery, 0, sizeof delivery);
     delivery.system = DESK;
@@ -232,7 +232,7 @@ bool fx_take_bytes(uint16_t kind, const unsigned char *bytes, uint32_t len, bool
 }
 
 uint32_t fx_blob_files(void) {
-    ports_kfs_t files = simfs_port(&fx_blob_fs);
+    ports_kfs_t files = simfs_port(&https_fx_blob_fs);
     static ports_kfs_dirent_t listing[BLOB_FILES];
     uint32_t count = 0;
     bool more = false;
@@ -327,24 +327,24 @@ static void save_memory_copies(void) {
     memcpy(saved_room.scratch, room.scratch, sizeof room.scratch);
     memcpy(saved_books, fx_books, sizeof fx_books);
     memcpy(&saved_secrets, &fx_secrets, sizeof fx_secrets);
-    memcpy(saved_store, &fx_store, sizeof saved_store);
+    memcpy(saved_store, &https_fx_store, sizeof saved_store);
     memcpy(saved_events, event_storage, saved.event_bytes);
     memcpy(saved_blobs, blob_storage, saved.blob_bytes);
 }
 
-void fx_save(void) {
+void https_fx_save(void) {
     evhost_config hosting = host_config();
-    saved.host = fx_host;
-    saved.event_files = fx_event_fs;
-    saved.blob_files = fx_blob_fs;
-    saved.clock = fx_clock;
+    saved.host = https_fx_host;
+    saved.event_files = https_fx_event_fs;
+    saved.blob_files = https_fx_blob_fs;
+    saved.clock = https_fx_clock;
     saved.rng = rng;
     saved.guard = guard;
     saved.lock_taken = lock_taken;
     saved.delivery_seq = delivery_seq;
     saved.window_next = windows.next;
-    saved.event_bytes = used_storage(&fx_event_fs, EVENT_FILES, EVENT_DATA_BYTES);
-    saved.blob_bytes = used_storage(&fx_blob_fs, BLOB_FILES, BLOB_DATA_BYTES);
+    saved.event_bytes = used_storage(&https_fx_event_fs, EVENT_FILES, EVENT_DATA_BYTES);
+    saved.blob_bytes = used_storage(&https_fx_blob_fs, BLOB_FILES, BLOB_DATA_BYTES);
     saved.memory_bytes = evhost_memory_bytes(&hosting);
     save_memory_copies();
 }
@@ -360,11 +360,11 @@ static void restore_driver(void) {
     fx_driver.count = 0;
 }
 
-void fx_restore(void) {
-    fx_host = saved.host;
-    fx_event_fs = saved.event_files;
-    fx_blob_fs = saved.blob_files;
-    fx_clock = saved.clock;
+void https_fx_restore(void) {
+    https_fx_host = saved.host;
+    https_fx_event_fs = saved.event_files;
+    https_fx_blob_fs = saved.blob_files;
+    https_fx_clock = saved.clock;
     rng = saved.rng;
     guard = saved.guard;
     lock_taken = saved.lock_taken;
@@ -375,14 +375,14 @@ void fx_restore(void) {
     memcpy(room.scratch, saved_room.scratch, sizeof room.scratch);
     memcpy(fx_books, saved_books, sizeof fx_books);
     memcpy(&fx_secrets, &saved_secrets, sizeof fx_secrets);
-    memcpy(&fx_store, saved_store, sizeof saved_store);
+    memcpy(&https_fx_store, saved_store, sizeof saved_store);
     memcpy(event_storage, saved_events, saved.event_bytes);
     memcpy(blob_storage, saved_blobs, saved.blob_bytes);
     restore_driver();
 }
 
 bool fx_stored_holds(core_str_t secret) {
-    size_t events = used_storage(&fx_event_fs, EVENT_FILES, EVENT_DATA_BYTES);
-    size_t blob_bytes = used_storage(&fx_blob_fs, BLOB_FILES, BLOB_DATA_BYTES);
+    size_t events = used_storage(&https_fx_event_fs, EVENT_FILES, EVENT_DATA_BYTES);
+    size_t blob_bytes = used_storage(&https_fx_blob_fs, BLOB_FILES, BLOB_DATA_BYTES);
     return fx_holds_run(event_storage, events, secret) || fx_holds_run(blob_storage, blob_bytes, secret);
 }
