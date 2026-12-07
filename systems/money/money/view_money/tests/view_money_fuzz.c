@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -184,8 +183,6 @@ static bool reply_agrees(const vm_result *expected, const unsigned char *payload
     if (rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer) != ROWS_RENDERED) return false;
     if ((fixed.is_error != 0u) != expected->is_error || core_buf_len(&buffer) != expected->used) return false;
     if (memcmp(core_buf_cstr(&buffer), expected->text, expected->used) == 0) return true;
-    (void)fprintf(stderr, "expected\n%.*s\ngot\n%.*s\n", (int)expected->used, expected->text, (int)core_buf_len(&buffer),
-                  core_buf_cstr(&buffer));
     return false;
 }
 

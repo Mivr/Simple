@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -155,14 +154,6 @@ static void tail_from(fuzz_case *current, reader *source) {
     if (current->answered.text_bytes == current->tail_bytes) current->agree = true;
 }
 
-static void report(const vm_result *expected, const call_reply *fixed, const core_buf_t *buffer, rows_render_rc result) {
-    (void)fprintf(stderr, "expected too_long %d error %d used %zu\n%.*s\n", expected->too_long, expected->is_error, expected->used,
-                  (int)(expected->used < 3000 ? expected->used : 3000), expected->text);
-    (void)fprintf(stderr, "got overflow %d error %d bytes %u render %d len %zu\n%.*s\n", fixed->overflow, fixed->is_error,
-                  fixed->bytes, (int)result, core_buf_len(buffer), (int)(core_buf_len(buffer) < 3000 ? core_buf_len(buffer) : 3000),
-                  core_buf_cstr(buffer));
-}
-
 static bool text_agrees(const vm_result *expected, const call_reply *fixed, const core_buf_t *buffer, rows_render_rc result) {
     bool agrees = fixed->overflow == 0u && result == ROWS_RENDERED && (fixed->is_error != 0u) == expected->is_error;
     return agrees && core_buf_len(buffer) == expected->used && memcmp(core_buf_cstr(buffer), expected->text, expected->used) == 0;
@@ -180,7 +171,6 @@ static bool reply_agrees(const vm_result *expected, const unsigned char *payload
     result = fixed.overflow != 0u ? ROWS_TOO_LONG : rows_render(payload + CALL_REPLY_BYTES, fixed.bytes, &buffer);
     if (expected->too_long) return fixed.overflow != 0u || result != ROWS_RENDERED;
     if (text_agrees(expected, &fixed, &buffer, result)) return true;
-    report(expected, &fixed, &buffer, result);
     return false;
 }
 

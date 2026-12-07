@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -203,11 +202,7 @@ static void check(const bank_answered_requests *answered, const uint8_t *tail, u
     rqb_direct_run(answered, &given, &book);
     require(book.commits == 1u && book.reserved_kind == BANK_CALL_REPLY);
     require(rqb_render_payload(book.bytes, book.reserved_bytes, &text, &is_error));
-    if (is_error != expected.is_error || text.len != expected.text.len || memcmp(text.ptr, expected.text.ptr, text.len) != 0) {
-        (void)fprintf(stderr, "expected(%d):\n%.*s\nactual(%d):\n%.*s\n", expected.is_error, (int)expected.text.len, expected.text.ptr,
-                      is_error, (int)text.len, text.ptr);
-        abort();
-    }
+    if (is_error != expected.is_error || text.len != expected.text.len || memcmp(text.ptr, expected.text.ptr, text.len) != 0) abort();
 }
 
 static uint32_t tail_of(cursor *source, const bank_answered_requests *answered, uint8_t *tail) {
