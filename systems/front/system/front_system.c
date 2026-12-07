@@ -43,6 +43,8 @@ static const declare_state front_declare_initial = {
 static const outcall_state front_outcall_initial = {.blobs = {.system = FRONT_SYSTEM_NUMBER}};
 
 static const ev_bind front_serve_binds[] = {{MCPSERVE_ENVELOPE_SLOT_FIRST, MCP_CALL_REQUEST_1},
+                                            {MCPSERVE_ENVELOPE_SLOT_FIRST + 1, MCP_CALL_REQUEST_2},
+                                            {MCPSERVE_ENVELOPE_SLOT_FIRST + 2, MCP_CALL_REQUEST_3},
                                             {MCPSERVE_ENVELOPE_SLOT_FIRST + 3, MCP_CALL_REQUEST_4}};
 
 static const ev_instance front_instances[FRONT_INSTANCES] = {

@@ -120,12 +120,13 @@ Steps and captures as `tools/parity/case`; a request or substituted arguments 2 
 81,920 bytes; an answer 331,776 bytes (`hostsim`); JSON of a reply parsed in an 8 MiB arena; 8 scripted answers
 waiting, 128 KiB each; a transcript 8 MiB in the program.
 
-The `simfs` data area of the test kits (`tests/newkit.c`, `tools/parity/cases/people`, `tools/parity/cases/reservations`) is
-`PARITY_NEW_KIT_DATA`, 63,013,208 bytes: the club application's push mark `P` (46,235,992, as `club_host_test` pins it; with
-less free space the host takes no request, host 7.3) plus `PARITY_NEW_FILE_ROOM`, 16 MiB for the files of a case: its event
-file (the largest, `changes_full` on the full seed, 4,129,648 bytes), one cut side file (at most a group and its head,
-4,194,392 bytes) and the converter's temporary and moved copies of the seed (2 × 481,240 bytes), 9,286,520 bytes in all.
-`P` moves with every `step_bytes` and `inbox_inputs` of the application, so a change of the club's marks changes this pin.
+The `simfs` data area of the test kits (`tests/newkit.c`, the case kits under `tools/parity/cases/`) and of `parity_new sim` is
+`parity_new_disk_bytes()`: the club application's push mark `P` as `hostsim_push_mark(&clubd_root_config)` computes it from the
+configuration (76,636,504 bytes with Money and Outside; with less free space the host takes no request, host 7.3) plus
+`PARITY_NEW_FILE_ROOM`, 16 MiB for the files of a case: its event file (the largest, `changes_full` on the full seed, 4,129,648
+bytes), one cut side file (at most a group and its head, 4,194,392 bytes) and the converter's temporary and moved copies of the
+seed (2 × 481,240 bytes), 9,286,520 bytes in all. The storage behind it is `PARITY_NEW_KIT_DATA` (128 MiB), the most a kit
+holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk_is_the_push_mark_and_the_file_room` pins the rule.
 
 ## Proof
 

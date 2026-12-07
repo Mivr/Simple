@@ -122,20 +122,10 @@ static perf_rc run_steps(perf_drive_room *room, const case_file *file) {
 }
 
 static parity_new_rc start_host(perf_drive_room *room, int64_t now) {
-    parity_new_runner *runner = &room->runner;
-    hostsim_config config = {.root = room->root, .data = runner->files};
     if (room->root == NULL) {
-        return new_start(runner, now);
+        return new_start(&room->runner, now);
     }
-    if (!hostsim_init(&runner->sim, &config)) {
-        return PARITY_NEW_E_OPEN;
-    }
-    hostsim_wall_set(&runner->sim, now);
-    runner->case_now = now;
-    if (new_serve_keys(runner) != PARITY_NEW_OK || hostsim_start(&runner->sim) != HOSTSIM_RUNNING) {
-        return PARITY_NEW_E_OPEN;
-    }
-    return new_settle(runner);
+    return new_start_on(&room->runner, room->root, now);
 }
 
 perf_rc perf_drive_run(perf_drive_room *room, ports_kfs_t files, const case_file *file) {

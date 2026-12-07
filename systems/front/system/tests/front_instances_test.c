@@ -68,15 +68,16 @@ static void t_each_state_object_is_as_big_as_its_module_says(ctest_t *test) {
     }
 }
 
-static void t_the_serve_slots_of_systems_1_and_4_are_bound(ctest_t *test) {
+static void t_the_serve_slots_of_systems_1_to_4_are_bound(ctest_t *test) {
+    static const uint16_t kinds[] = {MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_2, MCP_CALL_REQUEST_3, MCP_CALL_REQUEST_4};
+    const ev_instance *serve = &front_mcp()->instances[1];
     for (uint16_t index = 0; index < FRONT_INSTANCES; index++) {
-        const ev_instance *instance = &front_mcp()->instances[index];
-        CHECK_EQ_U64(test, instance->bind_count, index == 1u ? 2u : 0u);
+        CHECK_EQ_U64(test, front_mcp()->instances[index].bind_count, index == 1u ? 4u : 0u);
     }
-    CHECK_EQ_U64(test, front_mcp()->instances[1].binds[0].slot, MCPSERVE_ENVELOPE_SLOT_FIRST);
-    CHECK_EQ_U64(test, front_mcp()->instances[1].binds[0].kind, MCP_CALL_REQUEST_1);
-    CHECK_EQ_U64(test, front_mcp()->instances[1].binds[1].slot, MCPSERVE_ENVELOPE_SLOT_FIRST + 3u);
-    CHECK_EQ_U64(test, front_mcp()->instances[1].binds[1].kind, MCP_CALL_REQUEST_4);
+    for (uint16_t slot = 0; slot < 4; slot++) {
+        CHECK_EQ_U64(test, serve->binds[slot].slot, MCPSERVE_ENVELOPE_SLOT_FIRST + slot);
+        CHECK_EQ_U64(test, serve->binds[slot].kind, kinds[slot]);
+    }
 }
 
 static void t_inputs_are_the_seven_that_have_a_subscriber(ctest_t *test) {
@@ -117,7 +118,7 @@ CTEST_SUITE("front_instances",
             {"the_system_is_front_with_mcp_and_notify", t_the_system_is_front_with_mcp_and_notify},
             {"the_nine_instances_are_in_the_order_of_d9", t_the_nine_instances_are_in_the_order_of_d9},
             {"each_state_object_is_as_big_as_its_module_says", t_each_state_object_is_as_big_as_its_module_says},
-            {"the_serve_slots_of_systems_1_and_4_are_bound", t_the_serve_slots_of_systems_1_and_4_are_bound},
+            {"the_serve_slots_of_systems_1_to_4_are_bound", t_the_serve_slots_of_systems_1_to_4_are_bound},
             {"the_notify_instances_are_alerts_ask_and_view", t_the_notify_instances_are_alerts_ask_and_view},
             {"the_shared_instance_is_front_people", t_the_shared_instance_is_front_people},
             {"inputs_are_the_seven_that_have_a_subscriber", t_inputs_are_the_seven_that_have_a_subscriber},

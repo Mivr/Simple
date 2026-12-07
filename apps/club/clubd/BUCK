@@ -25,6 +25,7 @@ c_library(
     deps = ["//apps/club/app:app", "//lib/base/core:core", "//lib/mod/endpoints/catalog:complete"],
     exported_deps = [
         ":root",
+        "//apps/club/app:disk",
         "//lib/rt/evreplay:evreplay",
         "//lib/sim/hostsim:hostsim",
     ],

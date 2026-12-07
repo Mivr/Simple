@@ -4,6 +4,8 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/money/foreign/money_foreign.h"
+#include "systems/outside/foreign/outside_foreign.h"
 #include "systems/venue/foreign/venue_foreign.h"
 #include "systems/venue/staff/labourwatch/labourwatch.h"
 #include "tools/convert/front/tests/front_build.h"
@@ -14,6 +16,13 @@ static convert_report report;
 static bool converted(ctest_t *test) {
     CHECK_EQ_I64(test, convert_front_kit_convert(&report), CONVERT_OK);
     return convert_front_kit_read() > 0;
+}
+
+static void check_routes_out(ctest_t *test) {
+    CHECK_EQ_U64(test, report.deliveries, 3);
+    CHECK_EQ_U64(test, convert_front_kit_count(RAWFILE_RECEIVED, CLUB_VENUE, VENUE_FOREIGN_NOTIFY_OPENED), 1);
+    CHECK_EQ_U64(test, convert_front_kit_count(RAWFILE_RECEIVED, CLUB_MONEY, MONEY_FOREIGN_NOTIFY_OPENED), 1);
+    CHECK_EQ_U64(test, convert_front_kit_count(RAWFILE_RECEIVED, CLUB_OUTSIDE, OUTSIDE_FOREIGN_NOTIFY_OPENED), 1);
 }
 
 static const labourwatch_raises *raises_of(ctest_t *test) {
@@ -39,7 +48,7 @@ static void t_opened_is_delivered_to_the_raiser(ctest_t *test) {
     origin = convert_front_kit_find(RAWFILE_EVENT, CLUB_FRONT, NOTIFY_OPENED, 0);
     delivery = convert_front_kit_find(RAWFILE_RECEIVED, CLUB_VENUE, VENUE_FOREIGN_NOTIFY_OPENED, 0);
     CHECK(test, origin >= 0 && delivery >= 0);
-    CHECK_EQ_U64(test, report.deliveries, 1);
+    check_routes_out(test);
     if (origin < 0 || delivery < 0) return;
     CHECK(test, convert_front_kit_records[delivery].group > convert_front_kit_records[origin].group);
     CHECK_EQ_U64(test, convert_front_kit_records[delivery].bytes, convert_front_kit_records[origin].bytes);
@@ -82,7 +91,7 @@ static void t_a_done_notification_is_still_raised(ctest_t *test) {
     raises = raises_of(test);
     if (raises == NULL) return;
     CHECK(test, pair_raised(raises, BUILD_LABOUR_KIND, 4));
-    CHECK_EQ_U64(test, report.deliveries, 1);
+    check_routes_out(test);
 }
 
 static void t_a_pair_of_another_raiser_is_delivered_and_not_raised_here(ctest_t *test) {

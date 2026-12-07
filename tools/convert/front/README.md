@@ -37,11 +37,12 @@ of it in Venue for the route `front notify.opened -> venue venue.foreign notify.
 head time), so Venue's `staff.labourwatch` folds it as it would a live one: the pair (kind, subject) is in its raised set
 (`staff.labourwatch_raises`), its pending slot is free, and the next tick does not raise it again. This is the whole mechanism;
 the mapping adds nothing of its own. Only a labour kind in the form `labourwatch_subject_fits` accepts counts there; the other
-nine kinds are delivered the same way and ignored by `labourwatch` (Money's and Outside's raisers have no route yet: when T650c
-and T673x add theirs, a conversion made after them delivers those too). The old `notify.rejected` never held a refused raise
+nine kinds are delivered the same way and ignored by `labourwatch`. Since T650c the club also routes `notify.opened` to
+Money (`money.foreign notify.opened`) and Outside (`outside.foreign notify.opened`), so one converted `opened` makes three
+deliveries, one RECEIVED copy in each of Venue, Money and Outside, in the same group. The old `notify.rejected` never held a refused raise
 (a raise was never refused: `react_raise` emitted nothing when it did not apply), so no `notify.rejected` is ever converted.
 `notify.done` and `notify.refused` have no route and no delivery. `tests/front_delivery_test.c` proves it on the merged club
-application: the RECEIVED copy, its group and time, the folded raised set of `labourwatch`, a pair that is not in the log
+application: the RECEIVED copy, its group and time, the three deliveries, the folded raised set of `labourwatch`, a pair that is not in the log
 staying free, a done notification still raised, and another raiser's pair delivered and ignored.
 
 ## Stops (the mapping changes no value and drops none)

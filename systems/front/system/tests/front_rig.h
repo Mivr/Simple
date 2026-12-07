@@ -10,7 +10,7 @@
 
 enum { RIG_STANDIN = 0, RIG_MONEY = 1, RIG_OUTSIDE = 2, RIG_FRONT = 3, RIG_SYSTEMS = 4 };
 
-enum { RIG_PARTS_MAX = 32, RIG_ANSWER_MAX = 400000, RIG_TOOLS = 38 };
+enum { RIG_PARTS_MAX = 32, RIG_ANSWER_MAX = 400000, RIG_TOOLS = 97, RIG_ROUTES_MAX = 16 };
 
 typedef struct rig_part {
     uint64_t conn;

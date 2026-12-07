@@ -72,7 +72,7 @@ c_binary(
     deps = [":old_program"],
 )
 
-c_embed(name = "small_raw", src = "tests/data/small.raw", symbol = "phase3_small_raw", max_bytes = 262144)
+c_embed(name = "small_raw", src = "tests/data/small.raw", symbol = "phase3_small_raw", max_bytes = 524288)
 
 c_embed(name = "small_dlog", src = "tests/data/small.dlog", symbol = "phase3_small_dlog", max_bytes = 4096)
 

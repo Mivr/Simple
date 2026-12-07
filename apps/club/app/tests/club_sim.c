@@ -79,7 +79,7 @@ static bool crash_before(uint64_t point) {
 bool club_sim_until(bool restart, uint64_t point) {
     hostsim_config given = {.root = club_sim_root(0)};
     if (restart) return club_sim_fresh(club_sim_root(0)) && club_sim_stopped() && crash_before(point);
-    if (!hostsim_init(&club_sim_host, &given) || hostsim_serve_keys(&club_sim_host) != 1) return false;
+    if (!club_disk_ready(&given) || !hostsim_init(&club_sim_host, &given) || hostsim_serve_keys(&club_sim_host) != 1) return false;
     return crash_before(point);
 }
 

@@ -10,6 +10,14 @@
 #include "lib/view/declare/declare.h"
 #include "systems/front/system/front_system.h"
 #include "systems/front/system/front_table.h"
+#include "systems/money/bank/catalog/bank_catalog.h"
+#include "systems/money/books/catalog/books_catalog.h"
+#include "systems/money/invoices/catalog/invoices_catalog.h"
+#include "systems/money/money/catalog/money_catalog.h"
+#include "systems/money/pos/catalog/pos_catalog.h"
+#include "systems/money/system/money_system.h"
+#include "systems/outside/sync/catalog/sync_catalog.h"
+#include "systems/outside/system/outside_system.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/feedback/catalog/feedback_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
@@ -34,8 +42,12 @@ static void t_every_tool_is_declared_once_and_run_by_one_action(ctest_t *test) {
     CHECK_EQ_U64(test, declare_tables_check(club_tables, CLUB_TABLES, &clash), DECLARE_FINE);
     CHECK_EQ_U64(test, calendar_table.tool_count + people_table.tool_count + reservations_tool_table.tool_count +
                            staff_tool_table.tool_count + feedback_table.tool_count, 38);
+    CHECK_EQ_U64(test, money_table.tool_count + pos_table.tool_count + bank_table.tool_count + invoices_table.tool_count +
+                           books_table.tool_count, 57);
+    CHECK_EQ_U64(test, sync_table.tool_count, 2);
     CHECK_EQ_U64(test, front_table.tool_count, 2);
-    CHECK_EQ_U64(test, front_table.action_count, 40);
+    CHECK_EQ_U64(test, front_table.family_count, 15);
+    CHECK_EQ_U64(test, front_table.action_count, 99);
 }
 
 static void t_the_table_list_is_every_declare_rows_table(ctest_t *test) {
@@ -48,26 +60,30 @@ static void t_the_table_list_is_every_declare_rows_table(ctest_t *test) {
     }
 }
 
-static void t_the_list_names_the_five_subsystems_and_then_front(ctest_t *test) {
-    CHECK(test, club_tables[0] == &calendar_table);
-    CHECK(test, club_tables[1] == &people_table);
-    CHECK(test, club_tables[2] == &reservations_tool_table);
-    CHECK(test, club_tables[3] == &staff_tool_table);
-    CHECK(test, club_tables[4] == &feedback_table);
-    CHECK(test, club_tables[5] == &front_table);
+static const declare_table *const listed_tables[CLUB_TABLES] = {
+    &calendar_table, &people_table, &reservations_tool_table, &staff_tool_table, &feedback_table, &money_table,
+    &pos_table,      &bank_table,   &invoices_table,          &books_table,      &sync_table,     &front_table};
+
+static void t_the_list_names_each_systems_tables_in_system_order(ctest_t *test) {
+    for (uint16_t index = 0; index < CLUB_TABLES; index++) CHECK(test, club_tables[index] == listed_tables[index]);
 }
+
+static const uint16_t rows_system[CLUB_TABLES] = {CLUB_VENUE, CLUB_VENUE, CLUB_VENUE, CLUB_VENUE, CLUB_VENUE, CLUB_MONEY,
+                                                  CLUB_MONEY, CLUB_MONEY, CLUB_MONEY, CLUB_MONEY, CLUB_OUTSIDE, CLUB_FRONT};
+static const uint16_t rows_slot[CLUB_TABLES] = {1, 2, 3, 4, 5, 1, 2, 3, 4, 5, OUTSIDE_SYNC_SLOT, 1};
 
 static void t_the_declare_rows_name_their_systems_by_number(ctest_t *test) {
     club_rows rows[CLUB_TABLES + 2];
     uint16_t count = club_rows_find(rows, CLUB_TABLES + 2);
     CHECK_EQ_U64(test, count, CLUB_TABLES);
-    for (uint16_t index = 0; index < count && index < CLUB_TABLES - 1u; index++) {
-        CHECK_EQ_U64(test, rows[index].system, CLUB_VENUE);
-        CHECK_EQ_U64(test, rows[index].state->progress.own.system, VENUE_SYSTEM_NUMBER);
-        CHECK_EQ_U64(test, rows[index].state->progress.own.slot, index + 1u);
+    for (uint16_t index = 0; index < count && index < CLUB_TABLES; index++) {
+        CHECK_EQ_U64(test, rows[index].system, rows_system[index]);
+        CHECK_EQ_U64(test, rows[index].state->progress.own.system, rows_system[index] + 1u);
+        CHECK_EQ_U64(test, rows[index].state->progress.own.slot, rows_slot[index]);
     }
-    CHECK_EQ_U64(test, rows[CLUB_TABLES - 1].system, CLUB_FRONT);
-    CHECK_EQ_U64(test, rows[CLUB_TABLES - 1].state->progress.own.system, FRONT_SYSTEM_NUMBER);
+    CHECK_EQ_U64(test, MONEY_SYSTEM_NUMBER, CLUB_MONEY + 1u);
+    CHECK_EQ_U64(test, OUTSIDE_SYSTEM_NUMBER, CLUB_OUTSIDE + 1u);
+    CHECK_EQ_U64(test, VENUE_SYSTEM_NUMBER, CLUB_VENUE + 1u);
 }
 
 static const ev_instance *instance_of(const ev_system *system, const ev_module *module) {
@@ -132,6 +148,24 @@ static void t_a_problem_longer_than_its_room_stays_inside_it(ctest_t *test) {
     CHECK_EQ_U64(test, strncmp(problem, "tool ", strlen(problem)), 0);
 }
 
+static void t_a_list_without_a_money_table_stops_the_check(ctest_t *test) {
+    const declare_table *without_money[CLUB_TABLES - 1];
+    club_list list = {.tables = without_money, .count = CLUB_TABLES - 1};
+    char problem[96];
+    for (uint16_t index = 0; index < CLUB_TABLES - 1; index++) without_money[index] = club_tables[index < 5 ? index : index + 1];
+    CHECK(test, !club_check(&list, problem, sizeof problem));
+    CHECK(test, strstr(problem, "does not run from exactly one action") != NULL);
+}
+
+static void t_a_list_without_the_sync_table_stops_the_check(ctest_t *test) {
+    const declare_table *without_sync[CLUB_TABLES - 1];
+    club_list list = {.tables = without_sync, .count = CLUB_TABLES - 1};
+    char problem[96];
+    for (uint16_t index = 0; index < CLUB_TABLES - 1; index++) without_sync[index] = club_tables[index < 10 ? index : index + 1];
+    CHECK(test, !club_check(&list, problem, sizeof problem));
+    CHECK(test, strstr(problem, "does not run from exactly one action") != NULL);
+}
+
 static void t_no_tables_stop_the_check_as_a_count(ctest_t *test) {
     club_list list = {.tables = club_tables, .count = 0};
     char problem[64];
@@ -142,7 +176,7 @@ static void t_no_tables_stop_the_check_as_a_count(ctest_t *test) {
 CTEST_SUITE("club_tables",
             {"every_tool_is_declared_once_and_run_by_one_action", t_every_tool_is_declared_once_and_run_by_one_action},
             {"the_table_list_is_every_declare_rows_table", t_the_table_list_is_every_declare_rows_table},
-            {"the_list_names_the_five_subsystems_and_then_front", t_the_list_names_the_five_subsystems_and_then_front},
+            {"the_list_names_each_systems_tables_in_system_order", t_the_list_names_each_systems_tables_in_system_order},
             {"the_declare_rows_name_their_systems_by_number", t_the_declare_rows_name_their_systems_by_number},
             {"fronts_three_addresses_name_system_4", t_fronts_three_addresses_name_system_4},
             {"the_check_passes_the_club_tables", t_the_check_passes_the_club_tables},
@@ -150,4 +184,6 @@ CTEST_SUITE("club_tables",
             {"a_tool_no_action_runs_stops_the_check", t_a_tool_no_action_runs_stops_the_check},
             {"an_action_naming_no_tool_stops_the_check", t_an_action_naming_no_tool_stops_the_check},
             {"a_problem_longer_than_its_room_stays_inside_it", t_a_problem_longer_than_its_room_stays_inside_it},
+            {"a_list_without_a_money_table_stops_the_check", t_a_list_without_a_money_table_stops_the_check},
+            {"a_list_without_the_sync_table_stops_the_check", t_a_list_without_the_sync_table_stops_the_check},
             {"no_tables_stop_the_check_as_a_count", t_no_tables_stop_the_check_as_a_count})

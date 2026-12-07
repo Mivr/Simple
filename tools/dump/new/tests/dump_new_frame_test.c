@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "tools/dump/new/tests/dumpkit.h"
 
-enum { NAMES_BYTES = 256, TORN_BYTES = 7, EMPTY_LINES = 7, SELECTORS_IN_CLUB = 26 };
+enum { NAMES_BYTES = 256, TORN_BYTES = 7, EMPTY_LINES = 7, STARTING_IN_CLUB = 50 };
 
 static size_t refusals;
 static dump_new_report report;
@@ -28,9 +28,9 @@ static void t_an_empty_file_dumps_initial_states(ctest_t *test) {
                  "texts_refused=0");
     CHECK_EQ_STR(test, dumpkit_new_line(3), "sync.icash initial=1");
     CHECK_EQ_STR(test, dumpkit_new_line(6), "sync.viva initial=1");
-    CHECK_EQ_U64(test, dumpkit_initial_count(), SELECTORS_IN_CLUB);
-    CHECK_EQ_U64(test, dumpkit_initial_equal_count(), SELECTORS_IN_CLUB);
-    CHECK_EQ_U64(test, report.lines, EMPTY_LINES + SELECTORS_IN_CLUB);
+    CHECK_EQ_U64(test, dumpkit_initial_count(), STARTING_IN_CLUB);
+    CHECK_EQ_U64(test, dumpkit_initial_equal_count(), STARTING_IN_CLUB);
+    CHECK_EQ_U64(test, report.lines, EMPTY_LINES + STARTING_IN_CLUB);
 }
 
 static void t_no_side_file_is_written(ctest_t *test) {

@@ -16,7 +16,7 @@ static ntcase_new_rc read_case(ntcase_new_work *work, core_str_t text) {
 
 static ntcase_new_rc open_files(ntcase_new_work *work, ntcase_seed seed) {
     core_str_t log;
-    if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, NTCASE_NEW_FILES, NTCASE_NEW_DATA_BYTES)) {
+    if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, NTCASE_NEW_FILES, parity_new_disk_bytes())) {
         return NTCASE_NEW_FILES_FAILED;
     }
     parity_new_prepare(&work->runner, simfs_port(&work->files), (parity_new_bodies){NULL, NULL});
