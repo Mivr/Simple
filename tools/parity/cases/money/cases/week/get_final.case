@@ -1,0 +1,28 @@
+case get-final
+at 1796554800
+# local 2026-12-06 13:00
+# moneytool_get/final_night_shows_registers_payments_tips_voids_open_forecast
+call token:caller01 money.get {"date":"2026-12-05"}
+# expect Night 2026-12-05 (Saturday): final.\nEvents: Deep Frequencies (event 3f1e9a52-7c4b-4d2e-9a61-0b5c8d7e2f10).\n
+# expect Income 1520.40 EUR (gross, VAT included; tips not included): bar 1180.40, door 340.00, other 0.00.\n
+# expect Paid 1563.20 EUR: cash 410.00, card 1153.20, other 0.00; this includes tips 42.80.\n
+# expect Receipts 131, refunds 0, voided 3.\nOpen receipts, not counted until completed: 2, paid 18.50 EUR.\n
+# expect Forecast 1400.00 EUR (low 1100.00, high 1700.00; bar 1050.00, door 350.00), made 2026-12-01 11:30 by import.\n
+# expect Difference to expected: +120.40 EUR (+8.6%); bar +130.40 EUR (+12.4%); door -10.00 EUR (-2.9%).\n
+# moneytool_get/event_id_and_date_give_the_same_night
+call token:caller01 money.get {"event_id":"3F1E9A52-7C4B-4D2E-9A61-0B5C8D7E2F10"}
+call token:caller01 money.get {"event_id":"3f1e9a52-7c4b-4d2e-9a61-0b5c8d7e2f10"}
+call token:caller01 get_night_income {"date":"2026-12-05"}
+# expect Night 2026-12-05 (Saturday): final.\nEvents: Deep Frequencies (event 3f1e9a52-7c4b-4d2e-9a61-0b5c8d7e2f10).\n
+# moneytool_get/a_mark_at_the_end_of_the_night_makes_it_final
+call token:caller01 money.get {"date":"2026-12-05"}
+call token:caller01 money.get {"date":"2026-12-04"}
+call token:caller01 money.get {"date":"2026-12-06"}
+# expect Night 2026-12-05 (Saturday): final.
+# moneytool_get/imported_night_has_bar_and_door_only
+call token:caller01 money.get {"date":"2025-03-14"}
+call token:caller01 money.get {"date":"2026-11-30"}
+# expect Night 2025-03-14 (Friday): final, from imported night totals (bar and door only, no tips).
+# expect Income 980.00 EUR (gross, VAT included): bar 700.00, door 280.00.
+# expect Events: none in the calendar.
+# expect Forecast: none.

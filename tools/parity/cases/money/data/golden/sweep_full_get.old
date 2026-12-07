@@ -1,0 +1,28 @@
+== sweep-money-get-full-get transcript
+case sweep-money-get-full-get
+1 1 give either date or event_id.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give either date or event_id.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+8 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+9 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 event_id: not a UUID.\n
+14 1 event_id: not a UUID.\n
+15 1 event_id: not a UUID.\n
+16 1 event_id: not a UUID.\n
+17 1 event_id: not a UUID.\n
+18 1 event_id: not a UUID.\n
+19 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+20 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+21 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+22 1 event_id: not a UUID.\n
+23 1 event_id: not a UUID.\n
+24 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+== sweep-money-get-full-get dump
+=2161

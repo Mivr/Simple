@@ -1,0 +1,45 @@
+== set-first-and-replace-week transcript
+case set-first-and-replace-week
+1 0 Set.\nForecast for night 2026-12-09 (Wednesday): 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
+2 0 Unchanged.\nForecast for night 2026-12-09 (Wednesday): 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
+3 0 Unchanged.\nForecast for night 2026-12-09 (Wednesday): 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
+4 0 Set; it replaces the forecast made 2026-12-02 16:03 by hand (expected 1450.00 EUR).\nForecast for night 2026-12-09 (Wednesday): 1450.00 EUR (low 1200.00; bar 1100.00, door 349.99), made 2026-12-02 17:03 by hand, gross (VAT included).\n
+5 0 Set; it replaces the forecast made 2026-12-02 17:03 by hand (expected 1450.00 EUR).\nForecast for night 2026-12-09 (Wednesday): 1500.50 EUR, made 2026-12-02 18:03 by hand, gross (VAT included).\n
+6 0 Night 2026-12-09 (Wednesday): not started; it starts 2026-12-09 12:00.\nEvents: none in the calendar.\nNo income recorded.\nForecast 1500.50 EUR, made 2026-12-02 18:03 by hand.\n
+7 0 Set.\nForecast for night 2026-12-10 (Thursday): 900.00 EUR, made 2026-12-02 18:03 by hand, gross (VAT included).\n
+== set-first-and-replace-week dump
+=330
+== set-import-and-refusal-week transcript
+case set-import-and-refusal-week
+1 0 Set; it replaces the forecast made 2026-12-01 11:30 by import (expected 1300.00 EUR).\nForecast for night 2026-12-12 (Saturday): 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
+2 0 Night 2026-12-12 (Saturday): not started; it starts 2026-12-12 12:00.\nEvents: Afternoon Tea Dance (event 00000000-0000-4000-8000-000000000001, cancelled), (no name) (event 00000000-0000-4000-8000-000000000002), Late Room (event 00000000-0000-4000-8000-000000000003).\nNo income recorded.\nForecast 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand.\n
+3 0 Set; it replaces the forecast made 2026-12-01 11:30 by import (expected 1400.00 EUR).\nForecast for night 2026-12-05 (Saturday): 1400.00 EUR (low 1100.00, high 1700.00; bar 1050.00, door 350.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
+4 0 Set; it replaces the forecast made 2026-12-01 11:30 by import (expected 1200.00 EUR).\nForecast for night 2026-12-04 (Friday): 1200.00 EUR, made 2026-12-02 16:03 by hand, gross (VAT included).\n
+5 1 Refused: the stored forecast of 2026-12-12 was made later (2026-12-02 16:03) than this call; nothing changed.\nForecast for night 2026-12-12 (Saturday): 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
+6 0 Night 2026-12-12 (Saturday): not started; it starts 2026-12-12 12:00.\nEvents: Afternoon Tea Dance (event 00000000-0000-4000-8000-000000000001, cancelled), (no name) (event 00000000-0000-4000-8000-000000000002), Late Room (event 00000000-0000-4000-8000-000000000003).\nNo income recorded.\nForecast 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand.\n
+== set-import-and-refusal-week dump
+=330
+== set-amounts-week transcript
+case set-amounts-week
+1 0 Set.\nForecast for night 2026-12-13 (Sunday): 1450.00 EUR, made 2026-12-02 16:03 by hand, gross (VAT included).\n
+2 0 Set.\nForecast for night 2026-12-14 (Monday): 1450.50 EUR, made 2026-12-02 16:03 by hand, gross (VAT included).\n
+3 0 Set.\nForecast for night 2026-12-15 (Tuesday): 1450.50 EUR, made 2026-12-02 16:03 by hand, gross (VAT included).\n
+4 0 Set.\nForecast for night 2026-12-16 (Wednesday): 0.07 EUR, made 2026-12-02 16:03 by hand, gross (VAT included).\n
+5 0 Set.\nForecast for night 2026-12-17 (Thursday): 0.00 EUR, made 2026-12-02 16:03 by hand, gross (VAT included).\n
+6 0 Set.\nForecast for night 2026-12-18 (Friday): 1000000.00 EUR, made 2026-12-02 16:03 by hand, gross (VAT included).\n
+7 0 Set.\nForecast for night 2026-12-19 (Saturday): 1000000.00 EUR (high 1000000.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
+8 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+9 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+10 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+11 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+12 1 low: give euro as a number from 0 to 1000000 with at most two decimals.\n
+13 1 high: give euro as a number from 0 to 1000000 with at most two decimals.\n
+14 1 bar: give euro as a number from 0 to 1000000 with at most two decimals.\n
+15 1 door: give euro as a number from 0 to 1000000 with at most two decimals.\n
+16 1 low: must not be above expected.\n
+17 1 high: must not be below expected.\n
+18 1 bar, door: together must not be above expected.\n
+19 0 Set.\nForecast for night 2026-12-20 (Sunday): 100.00 EUR (bar 60.00, door 40.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
+20 0 Night 2026-12-20 (Sunday): not started; it starts 2026-12-20 12:00.\nEvents: none in the calendar.\nNo income recorded.\nForecast 100.00 EUR (bar 60.00, door 40.00), made 2026-12-02 16:03 by hand.\n
+== set-amounts-week dump
+=330

@@ -1,0 +1,134 @@
+== sweep-money-get-week transcript
+case sweep-money-get-week
+1 1 give either date or event_id.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give either date or event_id.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+8 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+9 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 event_id: not a UUID.\n
+14 1 event_id: not a UUID.\n
+15 1 event_id: not a UUID.\n
+16 1 event_id: not a UUID.\n
+17 1 event_id: not a UUID.\n
+18 1 event_id: not a UUID.\n
+19 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+20 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+21 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+22 1 event_id: not a UUID.\n
+23 1 event_id: not a UUID.\n
+24 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+== sweep-money-get-week dump
+=330
+== sweep-money-list-week transcript
+case sweep-money-list-week
+1 1 from_date: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 0 nights from 2026-01-05 to 2026-01-05 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 from_date: required.\n
+8 1 to_date: required.\n
+9 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+18 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+19 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+20 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+21 1 offset: give a whole number from 0 to 62.\n
+22 1 offset: give a whole number from 0 to 62.\n
+23 1 offset: give a whole number from 0 to 62.\n
+24 1 offset: give a whole number from 0 to 62.\n
+25 1 offset: give a whole number from 0 to 62.\n
+26 1 offset: give a whole number from 0 to 62.\n
+27 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+28 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+29 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+30 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+31 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+32 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+33 1 offset: give a whole number from 0 to 62.\n
+34 0 0 nights from 2026-01-05 to 2026-01-05 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n
+35 0 0 nights from 2026-01-05 to 2026-01-05 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n
+36 1 offset: give a whole number from 0 to 62.\n
+== sweep-money-list-week dump
+=330
+== sweep-money-set_forecast-week transcript
+case sweep-money-set_forecast-week
+1 1 date: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Set.\nForecast for night 2026-01-05 (Monday): 1.00 EUR, made 2026-12-01 12:00 by hand, gross (VAT included).\n
+6 1 unknown argument: zz_unknown.\n
+7 1 date: required.\n
+8 1 expected: required.\n
+9 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+16 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+17 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+18 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+19 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+20 1 low: give euro as a number from 0 to 1000000 with at most two decimals.\n
+21 1 low: give euro as a number from 0 to 1000000 with at most two decimals.\n
+22 1 low: give euro as a number from 0 to 1000000 with at most two decimals.\n
+23 1 low: give euro as a number from 0 to 1000000 with at most two decimals.\n
+24 1 low: give euro as a number from 0 to 1000000 with at most two decimals.\n
+25 1 high: give euro as a number from 0 to 1000000 with at most two decimals.\n
+26 1 high: give euro as a number from 0 to 1000000 with at most two decimals.\n
+27 1 high: give euro as a number from 0 to 1000000 with at most two decimals.\n
+28 1 high: give euro as a number from 0 to 1000000 with at most two decimals.\n
+29 1 high: give euro as a number from 0 to 1000000 with at most two decimals.\n
+30 1 bar: give euro as a number from 0 to 1000000 with at most two decimals.\n
+31 1 bar: give euro as a number from 0 to 1000000 with at most two decimals.\n
+32 1 bar: give euro as a number from 0 to 1000000 with at most two decimals.\n
+33 1 bar: give euro as a number from 0 to 1000000 with at most two decimals.\n
+34 1 bar: give euro as a number from 0 to 1000000 with at most two decimals.\n
+35 1 door: give euro as a number from 0 to 1000000 with at most two decimals.\n
+36 1 door: give euro as a number from 0 to 1000000 with at most two decimals.\n
+37 1 door: give euro as a number from 0 to 1000000 with at most two decimals.\n
+38 1 door: give euro as a number from 0 to 1000000 with at most two decimals.\n
+39 1 door: give euro as a number from 0 to 1000000 with at most two decimals.\n
+40 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+41 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+42 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+43 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+44 0 Set; it replaces the forecast made 2026-12-01 12:00 by hand (expected 1.00 EUR).\nForecast for night 2026-01-05 (Monday): 0.00 EUR, made 2026-12-01 12:00 by hand, gross (VAT included).\n
+45 0 Set; it replaces the forecast made 2026-12-01 12:00 by hand (expected 0.00 EUR).\nForecast for night 2026-01-05 (Monday): 1000000.00 EUR, made 2026-12-01 12:00 by hand, gross (VAT included).\n
+46 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+47 1 low: give euro as a number from 0 to 1000000 with at most two decimals.\n
+48 0 Set; it replaces the forecast made 2026-12-01 12:00 by hand (expected 1000000.00 EUR).\nForecast for night 2026-01-05 (Monday): 1.00 EUR (low 0.00), made 2026-12-01 12:00 by hand, gross (VAT included).\n
+49 1 low: must not be above expected.\n
+50 1 low: give euro as a number from 0 to 1000000 with at most two decimals.\n
+51 1 high: give euro as a number from 0 to 1000000 with at most two decimals.\n
+52 1 high: must not be below expected.\n
+53 0 Set; it replaces the forecast made 2026-12-01 12:00 by hand (expected 1.00 EUR).\nForecast for night 2026-01-05 (Monday): 1.00 EUR (high 1000000.00), made 2026-12-01 12:00 by hand, gross (VAT included).\n
+54 1 high: give euro as a number from 0 to 1000000 with at most two decimals.\n
+55 1 bar: give euro as a number from 0 to 1000000 with at most two decimals.\n
+56 0 Set; it replaces the forecast made 2026-12-01 12:00 by hand (expected 1.00 EUR).\nForecast for night 2026-01-05 (Monday): 1.00 EUR (bar 0.00), made 2026-12-01 12:00 by hand, gross (VAT included).\n
+57 1 bar, door: together must not be above expected.\n
+58 1 bar: give euro as a number from 0 to 1000000 with at most two decimals.\n
+59 1 door: give euro as a number from 0 to 1000000 with at most two decimals.\n
+60 0 Set; it replaces the forecast made 2026-12-01 12:00 by hand (expected 1.00 EUR).\nForecast for night 2026-01-05 (Monday): 1.00 EUR (door 0.00), made 2026-12-01 12:00 by hand, gross (VAT included).\n
+61 1 bar, door: together must not be above expected.\n
+62 1 door: give euro as a number from 0 to 1000000 with at most two decimals.\n
+== sweep-money-set_forecast-week dump
+=330

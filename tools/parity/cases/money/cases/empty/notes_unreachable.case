@@ -1,0 +1,7 @@
+case notes-unreachable
+at 1796119200
+# local 2026-12-01 12:00
+# moneytool_args/bind_needs_every_slice_and_a_call unreachable the new binding has every slice and a caller by construction; an unbound tool is not reachable through the application
+call token:caller01 money.get {"date":"2026-12-05"}
+# moneytool_set/a_failed_submit_is_not_set_and_changes_nothing unreachable the host stores before it replies, so a failed write stops it (port.md 6.4 difference 1)
+call token:caller01 money.get {"date":"2026-12-05"}

@@ -1,0 +1,40 @@
+== sweep-money-list-full-list transcript
+case sweep-money-list-full-list
+1 1 from_date: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 0 nights from 2026-01-05 to 2026-01-05 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 from_date: required.\n
+8 1 to_date: required.\n
+9 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+18 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+19 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+20 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+21 1 offset: give a whole number from 0 to 62.\n
+22 1 offset: give a whole number from 0 to 62.\n
+23 1 offset: give a whole number from 0 to 62.\n
+24 1 offset: give a whole number from 0 to 62.\n
+25 1 offset: give a whole number from 0 to 62.\n
+26 1 offset: give a whole number from 0 to 62.\n
+27 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+28 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+29 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+30 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+31 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+32 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+33 1 offset: give a whole number from 0 to 62.\n
+34 0 0 nights from 2026-01-05 to 2026-01-05 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n
+35 0 0 nights from 2026-01-05 to 2026-01-05 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n
+36 1 offset: give a whole number from 0 to 62.\n
+== sweep-money-list-full-list dump
+=2161

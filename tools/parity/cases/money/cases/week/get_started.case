@@ -1,0 +1,14 @@
+case get-started
+at 1796605200
+# local 2026-12-07 03:00
+# moneytool_get/future_night_is_not_started_and_shows_no_difference
+call token:caller01 money.get {"date":"2026-12-07"}
+at 1796673600
+# local 2026-12-07 22:00
+# expect Forecast 600.00 EUR, made 2026-12-01 11:30 by import.
+# expect No income recorded.
+# moneytool_get/a_started_night_without_income_compares_zero_with_the_forecast
+call token:caller01 money.get {"date":"2026-12-07"}
+# expect Forecast 600.00 EUR, made 2026-12-01 11:30 by import.
+# expect Difference to expected so far: -600.00 EUR (-100.0%).
+# expect No income recorded.

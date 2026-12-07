@@ -1,0 +1,18 @@
+case set-import-and-refusal
+at 1796220191
+# local 2026-12-02 16:03:11
+# moneytool_set/an_imported_forecast_is_replaced_and_shown_once
+call token:caller01 money.set_forecast {"date":"2026-12-12","expected":1450,"low":1200,"bar":1100,"door":350}
+call token:caller01 money.get {"date":"2026-12-12"}
+# expect Set; it replaces the forecast made 2026-12-01 11:30 by import (expected 1300.00 EUR).\nForecast for night 2026-12-12 (Saturday): 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
+# moneytool_set/the_same_figures_by_hand_replace_an_import
+call token:caller01 money.set_forecast {"date":"2026-12-05","expected":1400,"low":1100,"high":1700,"bar":1050,"door":350}
+call token:caller01 money.set_forecast {"date":"2026-12-04","expected":1200}
+at 1796108411
+# local 2026-12-01 09:00:11
+# expect included).
+# moneytool_set/a_stored_forecast_made_later_refuses_the_call
+call token:caller01 money.set_forecast {"date":"2026-12-12","expected":1450,"low":1200,"bar":1100,"door":350}
+call token:caller01 money.get {"date":"2026-12-12"}
+# expect included).
+# expect changed.
