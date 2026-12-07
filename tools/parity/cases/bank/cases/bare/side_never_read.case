@@ -1,0 +1,7 @@
+case side-never-read
+at 1796041800
+# banktool_card/a_side_never_read_says_so
+call token:caller01 bank.card_income {"date":"2026-11-29"}
+call token:caller01 bank.card_income {}
+# expect Night 2026-11-29 (Sunday): not final: Viva not read yet, receipts not taken in yet.
+# expect Card income 2026-11-24 to 2026-11-30: 1 night with card money, Viva 0.00 EUR, receipts 7.00 EUR, difference: t

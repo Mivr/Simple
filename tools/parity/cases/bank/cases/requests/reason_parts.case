@@ -1,0 +1,10 @@
+case reason-parts
+at 1796041800
+# banktool_request/the_reason_travels_in_parts
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":3,"reason":"ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ","due_date":"2026-12-05"}
+call token:caller01 bank.list_requests {"request_id":1}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":3,"reason":"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","due_date":"2026-12-05"}
+call token:caller01 bank.list_requests {}
+# expect Requested payment 1; not paid yet. Pay it in the Viva app:
+# expect Request 1: open.
+# expect Requested payment 2; not paid yet. Pay it in the Viva app:
