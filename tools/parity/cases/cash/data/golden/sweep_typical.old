@@ -1,0 +1,425 @@
+== sweep-cash-list-typical transcript
+case sweep-cash-list-typical
+1 0 No lines in the cash ledger from 2026-11-25 to 2026-12-01. Book balance after 2026-12-01: 0.00 EUR.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 No lines in the cash ledger from 2026-11-25 to 2026-12-01. Book balance after 2026-12-01: 0.00 EUR.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+8 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+9 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+18 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+19 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+20 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+21 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+22 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+23 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+24 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+25 1 category: give one of operations, supplies, materials, delivery_handling, supplier_delivery, transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation.\n
+26 1 category: give one of operations, supplies, materials, delivery_handling, supplier_delivery, transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation.\n
+27 1 category: give one of operations, supplies, materials, delivery_handling, supplier_delivery, transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation.\n
+28 1 category: give one of operations, supplies, materials, delivery_handling, supplier_delivery, transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation.\n
+29 1 category: give one of operations, supplies, materials, delivery_handling, supplier_delivery, transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation.\n
+30 1 category: give one of operations, supplies, materials, delivery_handling, supplier_delivery, transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation.\n
+31 1 direction: give in or out.\n
+32 1 direction: give in or out.\n
+33 1 direction: give in or out.\n
+34 1 direction: give in or out.\n
+35 1 direction: give in or out.\n
+36 1 direction: give in or out.\n
+37 1 offset: give a whole number from 0 to 6656.\n
+38 1 offset: give a whole number from 0 to 6656.\n
+39 1 offset: give a whole number from 0 to 6656.\n
+40 1 offset: give a whole number from 0 to 6656.\n
+41 1 offset: give a whole number from 0 to 6656.\n
+42 1 offset: give a whole number from 0 to 6656.\n
+43 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+44 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+45 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+46 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+47 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+48 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+49 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+50 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+51 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+52 1 category: give one of operations, supplies, materials, delivery_handling, supplier_delivery, transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation.\n
+53 1 category: give one of operations, supplies, materials, delivery_handling, supplier_delivery, transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation.\n
+54 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+55 1 direction: give in or out.\n
+56 1 direction: give in or out.\n
+57 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+58 1 kind: give one of income, expense, refund, transfer, correction, opening.\n
+59 1 category: give one of operations, supplies, materials, delivery_handling, supplier_delivery, transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation.\n
+60 1 direction: give in or out.\n
+61 1 offset: give a whole number from 0 to 6656.\n
+62 0 No lines in the cash ledger from 2026-11-25 to 2026-12-01. Book balance after 2026-12-01: 0.00 EUR.\n
+63 0 No lines in the cash ledger from 2026-11-25 to 2026-12-01. Book balance after 2026-12-01: 0.00 EUR.\n
+64 1 offset: give a whole number from 0 to 6656.\n
+65 0 No lines in the cash ledger from 2026-01-01 to 2026-12-31. Book balance after 2026-12-31: 0.00 EUR.\n
+66 0 No counts from 2026-01-01 to 2026-12-31.\n
+67 0 The cash ledger is empty: no entries and no counts.\n
+68 0 Cash ledger from 2026-11-01 to 2026-11-30 (30 nights). Amounts in EUR.\nBook balance before 2026-11-01: 0.00; after 2026-11-30: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+== sweep-cash-list-typical dump
+=314
+== sweep-cash-balance-typical transcript
+case sweep-cash-balance-typical
+1 0 The cash ledger is empty: no entries and no counts.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 The cash ledger is empty: no entries and no counts.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+8 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+9 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+16 0 No lines in the cash ledger from 2026-01-01 to 2026-12-31. Book balance after 2026-12-31: 0.00 EUR.\n
+17 0 No counts from 2026-01-01 to 2026-12-31.\n
+18 0 The cash ledger is empty: no entries and no counts.\n
+19 0 Cash ledger from 2026-11-01 to 2026-11-30 (30 nights). Amounts in EUR.\nBook balance before 2026-11-01: 0.00; after 2026-11-30: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+== sweep-cash-balance-typical dump
+=314
+== sweep-cash-summary-typical transcript
+case sweep-cash-summary-typical
+1 1 from_date: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Cash ledger from 2026-01-05 to 2026-01-05 (1 night). Amounts in EUR.\nBook balance before 2026-01-05: 0.00; after 2026-01-05: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 from_date: required.\n
+8 1 to_date: required.\n
+9 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+18 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+19 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+20 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+21 1 offset: give a whole number from 0 to 366.\n
+22 1 offset: give a whole number from 0 to 366.\n
+23 1 offset: give a whole number from 0 to 366.\n
+24 1 offset: give a whole number from 0 to 366.\n
+25 1 offset: give a whole number from 0 to 366.\n
+26 1 offset: give a whole number from 0 to 366.\n
+27 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+28 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+29 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+30 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+31 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+32 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+33 1 offset: give a whole number from 0 to 366.\n
+34 0 Cash ledger from 2026-01-05 to 2026-01-05 (1 night). Amounts in EUR.\nBook balance before 2026-01-05: 0.00; after 2026-01-05: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+35 1 offset: give a whole number from 0 to 366.\n
+36 1 offset: give a whole number from 0 to 366.\n
+37 0 No lines in the cash ledger from 2026-01-01 to 2026-12-31. Book balance after 2026-12-31: 0.00 EUR.\n
+38 0 No counts from 2026-01-01 to 2026-12-31.\n
+39 0 The cash ledger is empty: no entries and no counts.\n
+40 0 Cash ledger from 2026-11-01 to 2026-11-30 (30 nights). Amounts in EUR.\nBook balance before 2026-11-01: 0.00; after 2026-11-30: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+== sweep-cash-summary-typical dump
+=314
+== sweep-cash-counts-typical transcript
+case sweep-cash-counts-typical
+1 0 No counts from 2025-12-01 to 2026-12-01.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 No counts from 2025-12-01 to 2026-12-01.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+8 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+9 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+18 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+19 1 offset: give a whole number from 0 to 512.\n
+20 1 offset: give a whole number from 0 to 512.\n
+21 1 offset: give a whole number from 0 to 512.\n
+22 1 offset: give a whole number from 0 to 512.\n
+23 1 offset: give a whole number from 0 to 512.\n
+24 1 offset: give a whole number from 0 to 512.\n
+25 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+26 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+27 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+28 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+29 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+30 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+31 1 offset: give a whole number from 0 to 512.\n
+32 0 No counts from 2025-12-01 to 2026-12-01.\n
+33 1 offset: give a whole number from 0 to 512.\n
+34 1 offset: give a whole number from 0 to 512.\n
+35 0 No lines in the cash ledger from 2026-01-01 to 2026-12-31. Book balance after 2026-12-31: 0.00 EUR.\n
+36 0 No counts from 2026-01-01 to 2026-12-31.\n
+37 0 The cash ledger is empty: no entries and no counts.\n
+38 0 Cash ledger from 2026-11-01 to 2026-11-30 (30 nights). Amounts in EUR.\nBook balance before 2026-11-01: 0.00; after 2026-11-30: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+== sweep-cash-counts-typical dump
+=314
+== sweep-cash-add-typical transcript
+case sweep-cash-add-typical
+1 1 direction: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 direction: required.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 direction: give in or out.\n
+8 1 direction: give in or out.\n
+9 1 direction: give in or out.\n
+10 1 direction: give in or out.\n
+11 1 direction: give in or out.\n
+12 1 direction: give in or out.\n
+13 1 direction: required.\n
+14 1 direction: required.\n
+15 1 direction: required.\n
+16 1 direction: required.\n
+17 1 direction: required.\n
+18 1 direction: required.\n
+19 1 direction: required.\n
+20 1 direction: required.\n
+21 1 direction: required.\n
+22 1 direction: required.\n
+23 1 direction: required.\n
+24 1 direction: required.\n
+25 1 direction: required.\n
+26 1 direction: required.\n
+27 1 direction: required.\n
+28 1 direction: required.\n
+29 1 direction: required.\n
+30 1 direction: required.\n
+31 1 direction: required.\n
+32 1 direction: required.\n
+33 1 direction: required.\n
+34 1 direction: required.\n
+35 1 direction: required.\n
+36 1 direction: required.\n
+37 1 direction: required.\n
+38 1 direction: required.\n
+39 1 direction: required.\n
+40 1 direction: required.\n
+41 1 direction: required.\n
+42 1 direction: required.\n
+43 1 direction: required.\n
+44 1 direction: required.\n
+45 1 direction: required.\n
+46 1 direction: required.\n
+47 1 direction: required.\n
+48 1 direction: required.\n
+49 1 direction: required.\n
+50 1 direction: required.\n
+51 1 direction: required.\n
+52 1 direction: required.\n
+53 1 direction: required.\n
+54 1 replaces_entry_id: give a whole number from 1 to 6144.\n
+55 1 replaces_entry_id: give a whole number from 1 to 6144.\n
+56 1 replaces_entry_id: give a whole number from 1 to 6144.\n
+57 1 replaces_entry_id: give a whole number from 1 to 6144.\n
+58 1 replaces_entry_id: give a whole number from 1 to 6144.\n
+59 1 replaces_entry_id: give a whole number from 1 to 6144.\n
+60 1 direction: required.\n
+61 1 direction: required.\n
+62 1 direction: required.\n
+63 1 direction: required.\n
+64 1 direction: required.\n
+65 1 direction: required.\n
+66 1 direction: give in or out.\n
+67 1 direction: give in or out.\n
+68 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+69 1 direction: required.\n
+70 1 direction: required.\n
+71 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+72 1 direction: required.\n
+73 1 direction: required.\n
+74 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+75 1 direction: required.\n
+76 1 direction: required.\n
+77 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+78 1 direction: required.\n
+79 1 direction: required.\n
+80 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+81 1 direction: required.\n
+82 1 direction: required.\n
+83 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+84 1 direction: required.\n
+85 1 direction: required.\n
+86 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+87 1 direction: give in or out.\n
+88 1 direction: required.\n
+89 1 direction: required.\n
+90 1 direction: required.\n
+91 1 direction: required.\n
+92 1 direction: required.\n
+93 1 direction: required.\n
+94 1 direction: required.\n
+95 1 replaces_entry_id: give a whole number from 1 to 6144.\n
+96 1 replaces_entry_id: no entry 1 in the cash ledger.\n
+97 1 replaces_entry_id: no entry 6144 in the cash ledger.\n
+98 1 replaces_entry_id: give a whole number from 1 to 6144.\n
+99 0 No lines in the cash ledger from 2026-01-01 to 2026-12-31. Book balance after 2026-12-31: 0.00 EUR.\n
+100 0 No counts from 2026-01-01 to 2026-12-31.\n
+101 0 The cash ledger is empty: no entries and no counts.\n
+102 0 Cash ledger from 2026-11-01 to 2026-11-30 (30 nights). Amounts in EUR.\nBook balance before 2026-11-01: 0.00; after 2026-11-30: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+== sweep-cash-add-typical dump
+=314
+== sweep-cash-void-typical transcript
+case sweep-cash-void-typical
+1 1 entry_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 entry_id: no entry 1 in the cash ledger.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 entry_id: required.\n
+8 1 entry_id: no entry 1 in the cash ledger.\n
+9 1 entry_id: give a whole number from 1 to 6144.\n
+10 1 entry_id: give a whole number from 1 to 6144.\n
+11 1 entry_id: give a whole number from 1 to 6144.\n
+12 1 entry_id: give a whole number from 1 to 6144.\n
+13 1 entry_id: give a whole number from 1 to 6144.\n
+14 1 entry_id: give a whole number from 1 to 6144.\n
+15 1 entry_id: no entry 1 in the cash ledger.\n
+16 1 entry_id: no entry 1 in the cash ledger.\n
+17 1 entry_id: no entry 1 in the cash ledger.\n
+18 1 entry_id: no entry 1 in the cash ledger.\n
+19 1 entry_id: no entry 1 in the cash ledger.\n
+20 1 entry_id: no entry 1 in the cash ledger.\n
+21 1 entry_id: no entry 1 in the cash ledger.\n
+22 1 entry_id: no entry 1 in the cash ledger.\n
+23 1 entry_id: no entry 1 in the cash ledger.\n
+24 1 entry_id: no entry 1 in the cash ledger.\n
+25 1 entry_id: no entry 1 in the cash ledger.\n
+26 1 entry_id: no entry 1 in the cash ledger.\n
+27 1 entry_id: no entry 1 in the cash ledger.\n
+28 1 entry_id: no entry 1 in the cash ledger.\n
+29 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+30 1 entry_id: give a whole number from 1 to 6144.\n
+31 1 entry_id: no entry 1 in the cash ledger.\n
+32 1 entry_id: no entry 6144 in the cash ledger.\n
+33 1 entry_id: give a whole number from 1 to 6144.\n
+34 0 No lines in the cash ledger from 2026-01-01 to 2026-12-31. Book balance after 2026-12-31: 0.00 EUR.\n
+35 0 No counts from 2026-01-01 to 2026-12-31.\n
+36 0 The cash ledger is empty: no entries and no counts.\n
+37 0 Cash ledger from 2026-11-01 to 2026-11-30 (30 nights). Amounts in EUR.\nBook balance before 2026-11-01: 0.00; after 2026-11-30: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+== sweep-cash-void-typical dump
+=314
+== sweep-cash-count-typical transcript
+case sweep-cash-count-typical
+1 1 give pieces, coins or total.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give pieces, coins or total.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+8 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+9 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+10 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+11 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+12 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+13 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+14 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+15 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+16 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+17 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+18 1 pieces: give an object from denomination (500, 200, 100, 50, 20, 10, 5, 2, 1) to a whole number of pieces from 0 to 9999.\n
+19 1 coins: give euro as a number from 0 to 100000 with at most two decimals.\n
+20 1 coins: give euro as a number from 0 to 100000 with at most two decimals.\n
+21 1 coins: give euro as a number from 0 to 100000 with at most two decimals.\n
+22 1 coins: give euro as a number from 0 to 100000 with at most two decimals.\n
+23 1 coins: give euro as a number from 0 to 100000 with at most two decimals.\n
+24 1 total: give euro as a number from 0 to 100000 with at most two decimals.\n
+25 1 total: give euro as a number from 0 to 100000 with at most two decimals.\n
+26 1 total: give euro as a number from 0 to 100000 with at most two decimals.\n
+27 1 total: give euro as a number from 0 to 100000 with at most two decimals.\n
+28 1 total: give euro as a number from 0 to 100000 with at most two decimals.\n
+29 1 book_difference: give true or false.\n
+30 1 book_difference: give true or false.\n
+31 1 book_difference: give true or false.\n
+32 1 book_difference: give true or false.\n
+33 1 book_difference: give true or false.\n
+34 1 book_difference: give true or false.\n
+35 1 note: give at most 768 bytes of text without line breaks.\n
+36 1 note: give at most 768 bytes of text without line breaks.\n
+37 1 note: give at most 768 bytes of text without line breaks.\n
+38 1 note: give at most 768 bytes of text without line breaks.\n
+39 1 note: give at most 768 bytes of text without line breaks.\n
+40 1 note: give at most 768 bytes of text without line breaks.\n
+41 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+42 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+43 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+44 1 give pieces, coins or total.\n
+45 1 give pieces, coins or total.\n
+46 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+47 1 coins: give euro as a number from 0 to 100000 with at most two decimals.\n
+48 0 Recorded count 1.\n2026-12-01 count 1: counted 0.00 = coins 0.00 | book 0.00 | difference +0.00 (exact) | by Caller 01 2026-12-01 12:00\nThe count matches the book; nothing to book.\nBook balance now: 0.00 EUR.\n
+49 1 Refused: the difference (100000.00) is larger than one entry may be (20000.00); record the count with book_difference false. Nothing changed.\n
+50 1 coins: give euro as a number from 0 to 100000 with at most two decimals.\n
+51 1 total: give euro as a number from 0 to 100000 with at most two decimals.\n
+52 0 Recorded count 2.\n2026-12-01 count 2: counted 0.00 | book 0.00 | difference +0.00 (exact) | by Caller 01 2026-12-01 12:00\nThe count matches the book; nothing to book.\nBook balance now: 0.00 EUR.\n
+53 1 Refused: the difference (100000.00) is larger than one entry may be (20000.00); record the count with book_difference false. Nothing changed.\n
+54 1 total: give euro as a number from 0 to 100000 with at most two decimals.\n
+55 0 2 lines in the cash ledger from 2026-01-01 to 2026-12-31. Amounts in EUR. Book balance before 2026-01-01: 0.00.\n2026-12-01 count 1: counted 0.00 = coins 0.00 | book 0.00 | difference +0.00 (exact) | by Caller 01 2026-12-01 12:00\n2026-12-01 count 2: counted 0.00 | book 0.00 | difference +0.00 (exact) | by Caller 01 2026-12-01 12:00\nBook balance after 2026-12-31: 0.00.\n
+56 0 2 counts from 2026-01-01 to 2026-12-31. Amounts in EUR.\n2026-12-01 count 1: counted 0.00 = coins 0.00 | book 0.00 | difference +0.00 (exact) | by Caller 01 2026-12-01 12:00 | since the start: in 0.00, out 0.00 in 0 entries\n2026-12-01 count 2: counted 0.00 | book 0.00 | difference +0.00 (exact) | by Caller 01 2026-12-01 12:00 | since count 1: in 0.00, out 0.00 in 0 entries\n
+57 0 Book balance now: 0.00 EUR; the last line is on night 2026-12-01.\nLast count: count 2 of 2026-12-01, counted 0.00 EUR by Caller 01 2026-12-01 12:00; the book said 0.00 before it; difference +0.00 EUR (exact). Not booked.\nSince then: in 0.00 EUR in 0 entries, out 0.00 EUR in 0 entries.\n
+58 0 Cash ledger from 2026-11-01 to 2026-11-30 (30 nights). Amounts in EUR.\nBook balance before 2026-11-01: 0.00; after 2026-11-30: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+== sweep-cash-count-typical dump
+=300
+-1
++cash.count id=1 night=20788 counted=0 recorded_by=1 counted_at=1796119200 book=0 import_key=0 correction_entry=0 coins=0 flags=3 pieces_1=0 pieces_2=0 pieces_3=0 pieces_4=0 pieces_5=0 pieces_6=0 pieces_7=0 pieces_8=0 pieces_9=0 note=""
++cash.count id=2 night=20788 counted=0 recorded_by=1 counted_at=1796119200 book=0 import_key=0 correction_entry=0 coins=0 flags=2 pieces_1=0 pieces_2=0 pieces_3=0 pieces_4=0 pieces_5=0 pieces_6=0 pieces_7=0 pieces_8=0 pieces_9=0 note=""
++cash.counts entries=0 counts=2 voids=0 rejected=2 texts_refused=0
+=13
+== sweep-cash-book_till-typical transcript
+case sweep-cash-book_till-typical
+1 1 date: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Nothing booked: night 2026-01-05 has no POS receipts.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 date: required.\n
+8 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+9 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+10 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+11 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+12 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+13 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+14 1 before_count: give true or false.\n
+15 1 before_count: give true or false.\n
+16 1 before_count: give true or false.\n
+17 1 before_count: give true or false.\n
+18 1 before_count: give true or false.\n
+19 1 before_count: give true or false.\n
+20 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+21 1 date: give a night as YYYY-MM-DD between 2000-01-01 and the current night, 2026-12-01.\n
+22 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+23 0 No lines in the cash ledger from 2026-01-01 to 2026-12-31. Book balance after 2026-12-31: 0.00 EUR.\n
+24 0 No counts from 2026-01-01 to 2026-12-31.\n
+25 0 The cash ledger is empty: no entries and no counts.\n
+26 0 Cash ledger from 2026-11-01 to 2026-11-30 (30 nights). Amounts in EUR.\nBook balance before 2026-11-01: 0.00; after 2026-11-30: 0.00; change +0.00.\nIn 0.00 in 0 entries; out 0.00 in 0 entries.\nCounts: none.\n
+== sweep-cash-book_till-typical dump
+=314

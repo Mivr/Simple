@@ -1,0 +1,22 @@
+case balances-and-summaries
+at 1796119200
+call token:caller01 cash.balance {}
+call token:caller01 get_cash_balance {"date":"2026-11-27"}
+call token:caller01 cash.balance {"date":"2026-11-23"}
+call token:caller01 cash.balance {"date":"2026-11-22"}
+call token:caller01 cash.balance {"date":"2026-11-20"}
+call token:caller01 cash.balance {"date":"2026-11-19"}
+call token:caller01 cash.balance {"date":"2026-12-02"}
+call token:caller01 cash.balance {"date":"2000-01-01"}
+call token:caller01 cash.summary {"from_date":"2026-11-01","to_date":"2026-11-30"}
+call token:caller01 get_cash_summary {"from_date":"2026-11-20","to_date":"2026-11-26"}
+call token:caller01 cash.summary {"from_date":"2026-11-19","to_date":"2026-11-19"}
+call token:caller01 cash.summary {"from_date":"2026-11-19","to_date":"2026-11-28"}
+call token:caller01 cash.summary {"from_date":"2026-11-27","to_date":"2026-11-28"}
+call token:caller01 cash.summary {"from_date":"2026-11-27","to_date":"2026-11-27","offset":0}
+call token:caller01 cash.summary {"from_date":"2026-11-27","to_date":"2026-11-28","offset":1}
+call token:caller01 cash.summary {"from_date":"2026-11-27","to_date":"2026-11-28","offset":2}
+call token:caller01 cash.summary {"from_date":"2025-12-01","to_date":"2026-11-30"}
+call token:caller01 cash.summary {"from_date":"2025-11-30","to_date":"2026-11-30"}
+call token:caller01 cash.summary {"from_date":"2026-01-01","to_date":"2026-01-31"}
+call token:caller01 cash.summary {"from_date":"2026-12-01","to_date":"2026-12-31"}
