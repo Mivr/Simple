@@ -1,6 +1,8 @@
 /* lib/rt/rxindex/src/rxindex.c: the per-type dispatch index of a wiring. See rxindex.h for the contract. */
 #include "lib/rt/rxindex/rxindex.h"
 
+#include <string.h>
+
 /* ---- dispatch index -------------------------------------------------------------------------------------------
  * Storage layout: a 16-byte header (uint16_t n_types, n fold entries, n reactor entries, the rest unused), then uint16_t arrays:
  * ids[T] (sorted), fstart[T], rstart[T], fcnt[T], rcnt[T], fent[FE], rent[RE]. FE and RE are the sums of the `in`
@@ -161,13 +163,21 @@ bool rxwire_index(const rx_wiring_t *w, void *storage, size_t cap, rx_index_t *o
     if (cap < bytes_for(&o)) {
         return false;
     }
-    ix_hdr_t *h = (ix_hdr_t *)storage;
-    h->n_types = w->n_types;
-    h->n_fent = (uint16_t)fe;
-    h->n_rent = (uint16_t)re;
-    build(w, (uint16_t *)((char *)storage + sizeof *h), &o);
+    ix_hdr_t header = {0};
+    uint16_t *words = storage;
+    header.n_types = w->n_types;
+    header.n_fent = (uint16_t)fe;
+    header.n_rent = (uint16_t)re;
+    memcpy(storage, &header, sizeof header);
+    build(w, words + sizeof header / sizeof *words, &o);
     out->base_ = storage;
     return true;
+}
+
+static const uint16_t *ix_words(const void *base, ix_hdr_t *header) {
+    const uint16_t *words = base;
+    memcpy(header, base, sizeof *header);
+    return words + sizeof *header / sizeof *words;
 }
 
 bool rxwire_lookup(const rx_index_t *ix, uint16_t type, rx_consumers_t *out) {
@@ -178,14 +188,14 @@ bool rxwire_lookup(const rx_index_t *ix, uint16_t type, rx_consumers_t *out) {
     if (ix == NULL || ix->base_ == NULL) {
         return false;
     }
-    const ix_hdr_t *h = (const ix_hdr_t *)ix->base_;
-    const uint16_t *a = (const uint16_t *)((const char *)ix->base_ + sizeof *h);
-    uint16_t p = ids_find(a, h->n_types, type);
+    ix_hdr_t h;
+    const uint16_t *a = ix_words(ix->base_, &h);
+    uint16_t p = ids_find(a, h.n_types, type);
     if (p == RXW_NONE) {
         return false;
     }
-    ix_off_t o = ix_offsets(h->n_types, h->n_fent, h->n_rent);
-    out->folds = a + o.fent + a[h->n_types + p];
+    ix_off_t o = ix_offsets(h.n_types, h.n_fent, h.n_rent);
+    out->folds = a + o.fent + a[h.n_types + p];
     out->n_folds = a[o.fcnt + p];
     out->reactors = a + o.rent + a[o.rstart + p];
     out->n_reactors = a[o.rcnt + p];

@@ -21,7 +21,7 @@ target is `system`.
 | `declare.rows` initial | `table.tools` = `calendar_rows` / `people_rows` / `reservations_tool_rows` / `staff_tool_rows` / `feedback_rows` with `CALENDAR_TOOLS` 3 / `PEOPLE_TOOLS` 4 / `RESERVATIONS_TOOLS` 6 / `STAFF_TOOLS` 17 / `FEEDBACK_TOOLS` 8 (AT1), `progress.own` {1, 1} to {1, 5} |
 | inputs | `clock.tick` of all five subsystems (D42, 4.8): each has a `declare.rows`, which handles its own subsystem's tick (it declares the unanswered rows). Besides it the tick is handled by `people.people` (the directory), `reservations.resv`, `staff.shifts` (the freeze) and `staff.labourwatch` (the watch); `calendar` and `feedback` have no domain tick handler, so their tick runs `declare.rows` only |
 | outlets | none (`rt.step_refused` is not listed) |
-| budgets | `inbox_inputs` 4, `inbox_bytes` 4,096, `step_bytes` 4,194,304 (AU2) |
+| budgets | `inbox_inputs` 5, `inbox_bytes` 4,096, `step_bytes` 4,194,304 (AU2) |
 | scratch | `VENUE_SCRATCH_BYTES` 266,240, the largest `scratch_bytes` of any module (`people.ask`, `reservations.ask`, `calendar.ask`, `staff.ask_shifts`, `staff.ask_labour`, `feedback.ask`); `reservations.view` needs 223,296, `staff.view_report` about 148 KB |
 
 The order of instances follows the tables of 4.3, 4.4 and 4.5: domain modules, ask, view, then the generic `declare.rows` and
@@ -29,7 +29,9 @@ The order of instances follows the tables of 4.3, 4.4 and 4.5: domain modules, a
 slots of `staff.labourwatch` (`notify.raise`, `notify.opened`, `notify.rejected`) resolve through `venue_foreign`. No route is
 bound here: Money and Front do not send Venue their facts yet in the club application (T616c).
 
-Five tick inputs against `inbox_inputs` 4: a fifth tick of Venue waits one loop turn with its `missed` count (D42, ruling W6).
+Five tick inputs and `inbox_inputs` 5: all five ticks of a second fit in the inbox, so every subsystem ticks at every
+whole second (`lib/sim/hostsim` `hostsim_cadence_test`). With 4 (D42, ruling W6) the fifth tick was held each second and,
+offered first at the next turn, took the place of another, so two subsystems ticked every other second (P723).
 
 ## Measured bounds (`evplan_step_bound`, bench mode, Venue with a Front and a Money stand-in)
 

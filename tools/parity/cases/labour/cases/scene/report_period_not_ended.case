@@ -1,0 +1,10 @@
+case report-period-not-ended
+at 1796198400
+# labourtool_report/a_period_that_has_not_ended_says_so_and_has_no_norm_finding
+call token:caller01 labour.set_contract {"person":2,"kind":"part_time","start_date":"2026-10-01","daily_hours":4,"register_date":"2026-10-01","medical_date":"2026-10-01","break_minutes":30}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000002","position":"Bar","person":2,"start_time":"22:00","end_time":"06:00"}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000003","position":"Bar","person":3,"start_time":"23:00","end_time":"03:00"}
+call token:caller01 shifts.add {"event_id":"a2000000-0000-4000-8000-000000000006","position":"Bar","person":3,"start_time":"20:00","end_time":"01:00"}
+call token:caller01 labour.set_contract {"person":3,"kind":"full_time","start_date":"2026-11-01","daily_hours":8,"reference_months":2,"period_start":"2026-11","register_date":"2026-11-01","medical_date":"2026-11-01","break_minutes":30}
+call token:caller01 get_labour_report {"month":"2026-12","person":3}
+# expect Labour report 2026-12, Kim Sample (3): full_time 8:00 a day, summarised 2 months from 2026-11.\nSchedule 2026-12: not approved.\nPeriod 2026-11-01 to 2026-12-31: norm 328:00 (41 working days x 8:00), converted 9:34, below the norm by 318:26 (idle time); the period has not ended.\nFindings: none.\nNot declared in 2026-12 (shifts by people without a labour contract): none.\n

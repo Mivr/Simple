@@ -1,0 +1,155 @@
+== sweep-labour-contracts-full transcript
+case sweep-labour-contracts-full
+1 0 Contracts: 0.\nPositions: bar none; door none; others not counted.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Contracts: 0.\nPositions: bar none; door none; others not counted.\n
+6 1 unknown argument: zz_unknown.\n
+== sweep-labour-contracts-full dump
+=2159
+== sweep-labour-set_contract-full transcript
+case sweep-labour-set_contract-full
+1 1 person: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 person: required.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 contract: give a whole number from 1 to 64.\n
+8 1 contract: give a whole number from 1 to 64.\n
+9 1 contract: give a whole number from 1 to 64.\n
+10 1 contract: give a whole number from 1 to 64.\n
+11 1 contract: give a whole number from 1 to 64.\n
+12 1 contract: give a whole number from 1 to 64.\n
+13 1 person: give a person id or email from people.\n
+14 1 person: give a person id or email from people.\n
+15 1 person: give a person id or email from people.\n
+16 1 person: give a person id or email from people.\n
+17 1 person: give a person id or email from people.\n
+18 1 kind: give part_time, full_time, owner or civil.\n
+19 1 kind: give part_time, full_time, owner or civil.\n
+20 1 kind: give part_time, full_time, owner or civil.\n
+21 1 kind: give part_time, full_time, owner or civil.\n
+22 1 kind: give part_time, full_time, owner or civil.\n
+23 1 kind: give part_time, full_time, owner or civil.\n
+24 1 daily_hours: give hours from 1 to 8 in quarter hours.\n
+25 1 daily_hours: give hours from 1 to 8 in quarter hours.\n
+26 1 daily_hours: give hours from 1 to 8 in quarter hours.\n
+27 1 daily_hours: give hours from 1 to 8 in quarter hours.\n
+28 1 daily_hours: give hours from 1 to 8 in quarter hours.\n
+29 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+30 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+31 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+32 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+33 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+34 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+35 1 end_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+36 1 end_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+37 1 end_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+38 1 end_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+39 1 end_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+40 1 end_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+41 1 reference_months: give 0 to 4.\n
+42 1 reference_months: give 0 to 4.\n
+43 1 reference_months: give 0 to 4.\n
+44 1 reference_months: give 0 to 4.\n
+45 1 reference_months: give 0 to 4.\n
+46 1 reference_months: give 0 to 4.\n
+47 1 period_start: give a month as YYYY-MM.\n
+48 1 period_start: give a month as YYYY-MM.\n
+49 1 period_start: give a month as YYYY-MM.\n
+50 1 period_start: give a month as YYYY-MM.\n
+51 1 period_start: give a month as YYYY-MM.\n
+52 1 period_start: give a month as YYYY-MM.\n
+53 1 break_minutes: give a whole number from 0 to 60.\n
+54 1 break_minutes: give a whole number from 0 to 60.\n
+55 1 break_minutes: give a whole number from 0 to 60.\n
+56 1 break_minutes: give a whole number from 0 to 60.\n
+57 1 break_minutes: give a whole number from 0 to 60.\n
+58 1 break_minutes: give a whole number from 0 to 60.\n
+59 1 register_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+60 1 register_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+61 1 register_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+62 1 register_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+63 1 register_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+64 1 register_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+65 1 medical_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+66 1 medical_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+67 1 medical_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+68 1 medical_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+69 1 medical_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+70 1 medical_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+71 1 night_worker: give true or false.\n
+72 1 night_worker: give true or false.\n
+73 1 night_worker: give true or false.\n
+74 1 night_worker: give true or false.\n
+75 1 night_worker: give true or false.\n
+76 1 night_worker: give true or false.\n
+77 1 position: give a position name from shifts list_positions.\n
+78 1 position: give a position name from shifts list_positions.\n
+79 1 position: give a position name from shifts list_positions.\n
+80 1 position: give a position name from shifts list_positions.\n
+81 1 position: give a position name from shifts list_positions.\n
+82 1 position: give a position name from shifts list_positions.\n
+83 1 person: give a person id or email from people.\n
+84 1 person: give a person id or email from people.\n
+85 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+86 1 kind: give part_time, full_time, owner or civil.\n
+87 1 kind: give part_time, full_time, owner or civil.\n
+88 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+89 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+90 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+91 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+92 1 person: required.\n
+93 1 end_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+94 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+95 1 period_start: give a month as YYYY-MM.\n
+96 1 period_start: give a month as YYYY-MM.\n
+97 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+98 1 person: required.\n
+99 1 register_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+100 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+101 1 person: required.\n
+102 1 medical_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+103 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+104 1 position: give a position name from shifts list_positions.\n
+105 1 position: give a position name from shifts list_positions.\n
+106 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+107 1 contract: give a whole number from 1 to 64.\n
+108 1 contract: no contract 1.\n
+109 1 contract: no contract 64.\n
+110 1 contract: give a whole number from 1 to 64.\n
+111 1 kind: give part_time, full_time, owner or civil.\n
+112 1 daily_hours: give hours from 1 to 8 in quarter hours.\n
+113 1 person: required.\n
+114 1 person: required.\n
+115 1 daily_hours: give hours from 1 to 8 in quarter hours.\n
+116 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+117 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+118 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+119 1 start_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+120 1 end_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+121 1 end_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+122 1 reference_months: give 0 to 4.\n
+123 1 person: required.\n
+124 1 person: required.\n
+125 1 reference_months: give 0 to 4.\n
+126 1 period_start: give a month as YYYY-MM.\n
+127 1 period_start: give a month as YYYY-MM.\n
+128 1 period_start: give a month as YYYY-MM.\n
+129 1 period_start: give a month as YYYY-MM.\n
+130 1 break_minutes: give a whole number from 0 to 60.\n
+131 1 person: required.\n
+132 1 person: required.\n
+133 1 break_minutes: give a whole number from 0 to 60.\n
+134 1 register_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+135 1 register_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+136 1 medical_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+137 1 medical_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+138 1 position: give a position name from shifts list_positions.\n
+139 1 position: give a position name from shifts list_positions.\n
+140 1 position: give a position name from shifts list_positions.\n
+141 1 position: give a position name from shifts list_positions.\n
+== sweep-labour-set_contract-full dump
+=2159

@@ -42,29 +42,39 @@ static bool split_word(const owned_span *span, uint32_t index, uint64_t *whole, 
     return from == 0 && upto == count;
 }
 
+static uint64_t part_sum(const evstep_tally *tally, const unsigned char *bytes, uint32_t count, uint64_t first_word) {
+    if (!tally->lifted) return evstep_word_sum(bytes, count, first_word);
+    if (tally->cache.pages == NULL || tally->cache.count == 0) return evstep_lifted_sum(bytes, count, first_word);
+    return evstep_cached_sum(&tally->cache, bytes, count, first_word);
+}
+
+static uint64_t part_term(const evstep_tally *tally, uint64_t word, uint64_t position) {
+    return tally->lifted ? evstep_lifted_term(word, position) : evstep_word_term(word, position);
+}
+
 static void edge_word(evstep_tally *tally, const owned_span *span, uint32_t index) {
     uint64_t whole;
     uint64_t masked;
     uint64_t masked_term;
     if (split_word(span, index, &whole, &masked)) {
-        tally->owned_terms += evstep_word_term(whole, tally->words + index);
+        tally->owned_terms += part_term(tally, whole, tally->words + index);
         return;
     }
-    masked_term = evstep_word_term(masked, tally->words + index);
+    masked_term = part_term(tally, masked, tally->words + index);
     tally->kept += masked_term;
-    tally->owned_terms += evstep_word_term(whole, tally->words + index) - masked_term;
+    tally->owned_terms += part_term(tally, whole, tally->words + index) - masked_term;
 }
 
 static void owned_state(evstep_tally *tally, const owned_span *span) {
     uint32_t low = span->first_word;
     uint32_t high = span->last_word;
     uint64_t after = ((uint64_t)high + 1u) * WORD_BYTES;
-    if (tally->whole) tally->kept += evstep_word_sum(span->state, low * WORD_BYTES, tally->words);
+    if (tally->whole) tally->kept += part_sum(tally, span->state, low * WORD_BYTES, tally->words);
     if (tally->whole && after < span->bytes) {
-        tally->kept += evstep_word_sum(span->state + after, span->bytes - (uint32_t)after, tally->words + high + 1u);
+        tally->kept += part_sum(tally, span->state + after, span->bytes - (uint32_t)after, tally->words + high + 1u);
     }
     if (high > low + 1u) {
-        tally->owned_terms += evstep_word_sum(span->state + (low + 1u) * WORD_BYTES, (high - low - 1u) * WORD_BYTES,
+        tally->owned_terms += part_sum(tally, span->state + (low + 1u) * WORD_BYTES, (high - low - 1u) * WORD_BYTES,
                                               tally->words + low + 1u);
     }
     edge_word(tally, span, low);
@@ -76,7 +86,7 @@ void evstep_state_tally(evstep_tally *tally, const unsigned char *state, uint32_
     if (span_of(tally, state, bytes, &span)) {
         owned_state(tally, &span);
     } else if (tally->whole) {
-        tally->kept += evstep_word_sum(state, bytes, tally->words);
+        tally->kept += part_sum(tally, state, bytes, tally->words);
     }
     tally->words += ((uint64_t)bytes + WORD_BYTES - 1u) / WORD_BYTES;
     tally->bytes += bytes;

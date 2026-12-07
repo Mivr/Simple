@@ -1,0 +1,54 @@
+case args-list
+at 1796119200
+# alerttool_args/list_refuses_what_is_not_an_object
+call token:caller01 notifications.list []
+call token:caller01 notifications.list "open"
+call token:caller01 notifications.list 3
+call token:caller01 list_notifications null
+# expect Invalid params: arguments must be an object
+# alerttool_args/unknown_arguments_are_named_and_cut_at_64_bytes
+call token:caller01 notifications.list {"bogus":1}
+call token:caller01 list_notifications {"status":"x","action":"list"}
+call token:caller01 notifications.list {"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa":1}
+call token:caller01 notifications.mark_done {"aжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж":1}
+call token:caller01 notifications.mark_done {"a\nb":1}
+call token:caller01 mark_notification_done {"note":"","action":1}
+# expect unknown argument: bogus.\n
+# expect unknown argument: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.\n
+# expect unknown argument: a?b.\n
+# alerttool_args/status_must_be_one_of_three_words
+call token:caller01 notifications.list {"status":"closed"}
+call token:caller01 notifications.list {"status":"Open"}
+call token:caller01 notifications.list {"status":1}
+call token:caller01 notifications.list {"status":""}
+call token:caller01 notifications.list {"from_date":"x","status":"x"}
+call token:caller01 notifications.list {"status":"all","to_date":"2026-12-01","from_date":"2026-12-01"}
+# expect status: give open, done or all.\n
+# expect 1 notification raised 2026-12-01 to 2026-12-01, newest first.\n
+# alerttool_args/dates_must_be_real_days_this_century
+call token:caller01 notifications.list {"from_date":"2026-13-01"}
+call token:caller01 notifications.list {"from_date":"1999-12-31"}
+call token:caller01 notifications.list {"from_date":20261201}
+call token:caller01 notifications.list {"to_date":"2100-01-01"}
+call token:caller01 notifications.list {"to_date":"2026-02-30"}
+call token:caller01 notifications.list {"to_date":"x","from_date":"y"}
+call token:caller01 notifications.list {"from_date":"2026-12-02","to_date":"2026-12-01"}
+call token:caller01 notifications.list {"offset":-1,"from_date":"2026-12-02","to_date":"2026-12-01"}
+call token:caller01 notifications.list {"from_date":"2000-01-01","to_date":"2099-12-31"}
+call token:caller01 notifications.list {"from_date":"2026-12-01","to_date":"2026-12-01"}
+# expect from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+# expect to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+# expect to_date: must not be before from_date.\n
+# expect 26 open notifications raised 2000-01-01 to 2099-12-31, newest first.\n
+# expect 1 open notification raised 2026-12-01 to 2026-12-01, newest first.\n
+# alerttool_args/offset_is_a_whole_number_up_to_2048
+call token:caller01 notifications.list {"offset":-1}
+call token:caller01 notifications.list {"offset":1.5}
+call token:caller01 notifications.list {"offset":1.0}
+call token:caller01 notifications.list {"offset":1e2}
+call token:caller01 notifications.list {"offset":"3"}
+call token:caller01 notifications.list {"offset":2049}
+call token:caller01 notifications.list {"offset":99999999999}
+call token:caller01 notifications.list {"offset":2048}
+# expect offset: give a whole number from 0 to 2048.\n
+# expect 26 open notifications, newest first.\n

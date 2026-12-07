@@ -15,5 +15,8 @@ bool club_disk_ready(hostsim_config *config);
 bool club_disk_fault(const simfs_fault_t *fault);
 void club_disk_room(uint64_t free_bytes);
 void club_disk_room_back(void);
+bool club_disk_revive(void);
+uint64_t club_disk_steps(void);
+uint64_t club_disk_fsyncs(void);
 
 #endif

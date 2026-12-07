@@ -1,0 +1,73 @@
+== contract-change-keeps-given-scene transcript
+case contract-change-keeps-given-scene
+1 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to 2026-10-31 | register not yet | medical none\n
+2 0 Changed contract 1.\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to open | register 2026-09-30 | medical none\n
+3 0 Changed contract 1.\nContract 1 | Sam Sample (2) | part_time | 7:45 a day | no summarised time | 2026-10-01 to open | register not yet | medical none\n
+== contract-change-keeps-given-scene dump
+=321
+-1
++contracts.contract id=1 kind=1 reference_months=0 person=2 start_day=20727 end_day=0 daily_minutes=465 break_minutes=0 flags=0 register_day=0 medical_day=0 period_start_day=0 position=0
++contracts.counts contracts=1 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+=4
+== contract-same-again-unchanged-scene transcript
+case contract-same-again-unchanged-scene
+1 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to 2026-10-31 | register not yet | medical none\n
+2 0 Unchanged.\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to 2026-10-31 | register not yet | medical none\n
+3 0 Unchanged.\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to 2026-10-31 | register not yet | medical none\n
+4 0 Contracts: 1.\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to 2026-10-31 | register not yet | medical none\nPositions: bar none; door none; others not counted.\n
+== contract-same-again-unchanged-scene dump
+=321
+-1
++contracts.contract id=1 kind=1 reference_months=0 person=2 start_day=20727 end_day=20757 daily_minutes=240 break_minutes=0 flags=0 register_day=0 medical_day=0 period_start_day=0 position=0
++contracts.counts contracts=1 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+=4
+== contract-person-cannot-change-scene transcript
+case contract-person-cannot-change-scene
+1 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to 2026-10-31 | register not yet | medical none\n
+2 1 Refused: the person of a contract cannot change; add a new contract. Nothing changed.\n
+3 0 Unchanged.\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to 2026-10-31 | register not yet | medical none\n
+== contract-person-cannot-change-scene dump
+=321
+-1
++contracts.contract id=1 kind=1 reference_months=0 person=2 start_day=20727 end_day=20757 daily_minutes=240 break_minutes=0 flags=0 register_day=0 medical_day=0 period_start_day=0 position=0
++contracts.counts contracts=1 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+=4
+== contract-overlap-first-shared-day-scene transcript
+case contract-overlap-first-shared-day-scene
+1 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | no summarised time | 2026-10-01 to 2026-10-31 | register not yet | medical none\n
+2 1 Refused: Sam Sample (2) already has contract 1 on 2026-10-31; end it first. Nothing changed.\n
+3 1 Refused: Sam Sample (2) already has contract 1 on 2026-10-01; end it first. Nothing changed.\n
+4 0 Added contract 2 for Sam Sample (2).\nContract 2 | Sam Sample (2) | civil | no daily hours | no summarised time | 2026-10-15 to open | register not yet | medical none\n
+5 0 Added contract 3 for Sam Sample (2).\nContract 3 | Sam Sample (2) | full_time | 8:00 a day | no summarised time | 2026-11-01 to open | register not yet | medical none | position Booth\n
+== contract-overlap-first-shared-day-scene dump
+=321
+-1
++contracts.contract id=1 kind=1 reference_months=0 person=2 start_day=20727 end_day=20757 daily_minutes=240 break_minutes=0 flags=0 register_day=0 medical_day=0 period_start_day=0 position=0
++contracts.contract id=2 kind=4 reference_months=0 person=2 start_day=20741 end_day=0 daily_minutes=0 break_minutes=0 flags=0 register_day=0 medical_day=0 period_start_day=0 position=0
++contracts.contract id=3 kind=2 reference_months=0 person=2 start_day=20758 end_day=0 daily_minutes=480 break_minutes=0 flags=0 register_day=0 medical_day=0 period_start_day=0 position=3
++contracts.counts contracts=3 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+=4
+== contract-kind-without-hours-scene transcript
+case contract-kind-without-hours-scene
+1 0 Added contract 1 for Sam Sample (2).\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | summarised 3 months from 2026-10 | 2026-10-01 to open | register not yet | medical none | break 15 min\n
+2 0 Contracts: 1.\nContract 1 | Sam Sample (2) | part_time | 4:00 a day | summarised 3 months from 2026-10 | 2026-10-01 to open | register not yet | medical none | break 15 min\nPositions: bar none; door none; others not counted.\n
+3 0 Changed contract 1.\nContract 1 | Sam Sample (2) | civil | no daily hours | no summarised time | 2026-10-01 to open | register not yet | medical none | break 15 min\n
+4 1 daily_hours: give 1 to 7.75 for part_time, 8 for full_time, none for owner or civil.\n
+== contract-kind-without-hours-scene dump
+=321
+-1
++contracts.contract id=1 kind=4 reference_months=0 person=2 start_day=20727 end_day=0 daily_minutes=0 break_minutes=15 flags=0 register_day=0 medical_day=0 period_start_day=0 position=0
++contracts.counts contracts=1 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+=4
+== role-set-clear-stay-scene transcript
+case role-set-clear-stay-scene
+1 0 Shifts of Door now count as door staff.\nPositions: bar none; door Door; others not counted.\n
+2 0 Unchanged: Door already counts as door staff.\nPositions: bar none; door Door; others not counted.\n
+3 0 Shifts of Booth now count as door staff.\nPositions: bar none; door Door, Booth; others not counted.\n
+4 0 Shifts of Door no longer count as staff.\nPositions: bar none; door Booth; others not counted.\n
+5 0 Unchanged: Bar already counts as neither.\nPositions: bar none; door Booth; others not counted.\n
+== role-set-clear-stay-scene dump
+=321
++contracts.role position=2 role=0
++contracts.role position=3 role=2
+=5

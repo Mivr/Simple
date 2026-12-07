@@ -19,7 +19,7 @@
 #include "systems/outside/system/outside_system.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { MARK_F = 15810864, MARK_S = 20013400, MARK_D = 48234496, MARK_P = 68247896 };
+enum { MARK_F = 15810864, MARK_S = 20013400, MARK_D = 52428800, MARK_P = 72442200 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -172,8 +172,8 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
     CHECK_EQ_U64(test, 24199472u - MARK_F, 8388608);
     CHECK_EQ_U64(test, 32596312u - MARK_S, 12582912);
-    CHECK_EQ_U64(test, 62914560u - MARK_D, 14680064);
-    CHECK_EQ_U64(test, 95510872u - MARK_P, 27262976);
+    CHECK_EQ_U64(test, 62914560u - MARK_D, 10485760);
+    CHECK_EQ_U64(test, 95510872u - MARK_P, 23068672);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {

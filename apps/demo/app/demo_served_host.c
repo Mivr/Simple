@@ -1,6 +1,7 @@
 #include <stddef.h>
 
 #include "apps/demo/app/demo_app.h"
+#include "apps/demo/app/demo_group.h"
 #include "lib/mod/declare/declare.h"
 #include "lib/mod/http/http.h"
 #include "lib/mod/mcpserve/mcpserve.h"
@@ -13,7 +14,6 @@ enum {
     SERVED_GROUP_BYTES = 2097152,
     SERVED_WINDOW_BYTES = 73728,
     SERVED_BLOCK_BYTES = 4096,
-    SERVED_GROUP_STEPS = 8,
     SERVED_WINDOWS = DEMO_SERVED_FRONT + 2,
     SERVED_INBOX_BYTES = 8192 + 4096 + 131072,
     SERVED_HOST_BYTES = SERVED_GROUP_BYTES + RAWFILE_COMMIT_BYTES + SERVED_WINDOWS * SERVED_WINDOW_BYTES +

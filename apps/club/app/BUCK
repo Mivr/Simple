@@ -1,4 +1,11 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "group",
+    srcs = [],
+    headers = ["club_group.h"],
+    exported_deps = ["//lib/drv/loop:loop"],
+)
 
 c_library(
     name = "app",
@@ -6,6 +13,7 @@ c_library(
     headers = ["club_app.h"],
     deps = [
         "//lib/base/core:core",
+        ":group",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/caller/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -156,4 +164,40 @@ c_test(name = "club_start_test", srcs = ["tests/club_start_test.c"], deps = [
     "//lib/sim/hostsim:hostsim",
     "//lib/sim/simfs:simfs",
     "//systems/front/mcp/catalog:catalog",
+])
+
+c_library(
+    name = "sim_kit",
+    srcs = [],
+    headers = ["tests/club_sim.h"],
+    exported_deps = [
+        ":app",
+        ":disk",
+        "//lib/rt/rawfile:walk_kit",
+        "//lib/sim/hostsim:hostsim",
+        "//systems/front/mcp/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "club_syncs_test",
+    srcs = ["tests/club_syncs_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_test(
+    name = "club_crash_start_test",
+    srcs = ["tests/club_crash_start_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_test(
+    name = "club_crash_call_test",
+    srcs = ["tests/club_crash_call_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_fuzz(name = "club_group_fuzz", srcs = ["tests/club_group_fuzz.c"], deps = [
+    ":group",
+    "//lib/rt/evhost:group_fuzz_kit",
 ])

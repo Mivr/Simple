@@ -147,6 +147,13 @@ static void t_field_and_mime_names_stop_at_their_tables(ctest_t *test) {
     CHECK(test, invoices_lines_mime_name(INVOICES_LINES_MIME_COUNT + 1).len == 0);
 }
 
+static void t_kind_zero_and_past_the_table_have_no_pointer(ctest_t *test) {
+    CHECK(test, invoices_lines_kind_name(0).ptr == NULL);
+    CHECK(test, invoices_lines_kind_name(5).ptr == NULL);
+    CHECK(test, invoices_lines_kind_name(255).ptr == NULL);
+    CHECK(test, invoices_lines_kind_name(4).len == 8);
+}
+
 static void t_method_kind_and_currency_names_stop_at_their_tables(ctest_t *test) {
     CHECK(test, invoices_lines_method_name(1).len > 0 && invoices_lines_method_name(0).len == 0);
     CHECK(test, invoices_lines_method_name(9).len == 0);
@@ -167,4 +174,5 @@ CTEST_SUITE("invoices_lines_format",
             {"a_request_status_has_a_word", t_a_request_status_has_a_word},
             {"seconds_and_sums_do_not_overflow", t_seconds_and_sums_do_not_overflow},
             {"field_and_mime_names_stop_at_their_tables", t_field_and_mime_names_stop_at_their_tables},
-            {"method_kind_and_currency_names_stop_at_their_tables", t_method_kind_and_currency_names_stop_at_their_tables})
+            {"method_kind_and_currency_names_stop_at_their_tables", t_method_kind_and_currency_names_stop_at_their_tables},
+            {"kind_zero_and_past_the_table_have_no_pointer", t_kind_zero_and_past_the_table_have_no_pointer})

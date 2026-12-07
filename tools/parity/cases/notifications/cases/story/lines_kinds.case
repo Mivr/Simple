@@ -1,0 +1,26 @@
+case lines-kinds
+at 1796119200
+# alerttool_line/each_kind_names_its_subject
+call token:caller01 notifications.list {"status":"all","from_date":"2026-11-15","to_date":"2026-11-28"}
+# expect 2 | open | payment overdue | for payment request 4 | night - | amount - | Payment request 4 overdue | raised 2026-11-28 12:00
+# expect 3 | done | card income gap | for night 2026-11-27 | night 2026-11-27 | amount 23.50 EUR |
+# expect 5 | done | invoice unpaid | for invoice 4000000000 | night - | amount 412.80 EUR |
+# alerttool_line/a_failing_adapter_names_the_night_its_streak_began
+call token:caller01 notifications.list {"status":"all","from_date":"2026-11-20","to_date":"2026-11-20"}
+# expect 4 | done | adapter failing | for adapter 4, since night 2026-11-19 | night - | amount - | Card payments not synced 24 h | raised 2026-11-20 06:00
+# alerttool_line/night_and_amount_are_shown_when_they_matter
+call token:caller01 notifications.list {"status":"all","from_date":"2026-11-06","to_date":"2026-11-06"}
+# expect  | night 2026-11-27 | amount -4.00 EUR | Gap | 
+# expect  | night - | amount 0.05 EUR | Small | 
+# expect  | amount -1234567.89 EUR | Large | 
+# alerttool_line/times_are_local_in_summer_and_in_winter
+call token:caller01 notifications.list {"status":"all","from_date":"2026-07-03","to_date":"2026-07-03"}
+call token:caller01 notifications.list {"status":"all","from_date":"2026-12-26","to_date":"2026-12-26"}
+# expect  | Summer | raised 2026-07-03 12:00
+# expect  | Winter | raised 2026-12-26 12:00
+# alerttool_line/a_done_line_names_who_when_and_the_note
+call token:caller01 notifications.list {"status":"done"}
+# expect 3 | done | card income gap | for night 2026-11-27 | night 2026-11-27 | amount 23.50 EUR | Card income above receipts | raised 2026-11-28 12:00 | done by Caller 01 2026-11-29 09:05\n
+# expect 6 | done | statement missing | for account 3, 2026-11 | night - | amount - | Statement 3 2026-11 | raised 2026-11-02 08:00 | done by person 501 2026-11-29 09:07\n
+# expect  | done by person 500 2026-11-16 08:00 | note: Called the supplier twice, café closed; waiting for the corrected invoice
+# expect  | done by Caller 01 2026-12-27 09:05 | note: платено в брой\n

@@ -2926,3 +2926,14 @@ Verified together at 838159d6: 2,646 result files and 21,274 tests in each of re
 - **T618d** (feedback cases): 103 old `reqtool` tests: 79 case blocks, 17 module tests, 7 unreachable; no accepted
   difference. Full comments and history (4,096 steps) are left to module tests (a case holds at most 4,096 steps).
 - Verified at 66fd3d27: 2,691 result files and 21,434 tests in each mode, all pass.
+
+## Notes from T705a
+
+- The invoice kind names are held once: `money_invoices_kind_name(uint8_t)` in the shared module (NULL and length 0
+  for kind 0 and past the table). `invoices_lines_kind_name` returns it unchanged; `books_labels_invoice_kind_word`
+  keeps its empty non-NULL text for kind 0 and past the table; `invoices_ask` parses a kind by the same table (exact
+  case, no aliases, as the old parse). Kept apart on purpose: the tool table's JSON enum (pinned to the golden
+  `tools/list`), the test models (a model never calls the code under test), and the old `systems/club` copy.
+- Its branch committed two libFuzzer crash files at the root (from a mutation run); removed at merge (03f3c0f0),
+  the root now ignores libFuzzer artifacts, and COMMON5 sends fuzz artifacts to scratch.
+- Verified at 03f3c0f0: 2,692 result files and 21,440 tests in each mode, all pass.

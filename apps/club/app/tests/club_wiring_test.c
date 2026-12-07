@@ -148,9 +148,10 @@ static void t_the_budgets_are_the_phase_4_ones(ctest_t *test) {
     CHECK_EQ_U64(test, money_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, outside_system.step_bytes, 1048576);
     CHECK_EQ_U64(test, front_system.step_bytes, 2097152);
-    for (uint16_t system = 0; system < club_application.system_count; system++) {
-        CHECK_EQ_U64(test, club_application.systems[system]->inbox_inputs, 4);
-    }
+    CHECK_EQ_U64(test, venue_system.inbox_inputs, 5);
+    CHECK_EQ_U64(test, money_system.inbox_inputs, 4);
+    CHECK_EQ_U64(test, outside_system.inbox_inputs, 4);
+    CHECK_EQ_U64(test, front_system.inbox_inputs, 4);
     CHECK_EQ_U64(test, venue_system.inbox_bytes, 4096);
     CHECK_EQ_U64(test, money_system.inbox_bytes, 4096);
     CHECK_EQ_U64(test, outside_system.inbox_bytes, 196608);

@@ -37,7 +37,7 @@ static uint32_t lines_starting(core_str_t text, const char *word) {
 
 static void t_the_plan_gives_the_pinned_step_bounds(ctest_t *test) {
     core_str_t text = printed();
-    CHECK(test, has_line(text, "system 1 venue step_bytes 4194304 inbox_inputs 4 bound 2329936"));
+    CHECK(test, has_line(text, "system 1 venue step_bytes 4194304 inbox_inputs 5 bound 2329936"));
     CHECK(test, has_line(text, "system 2 money step_bytes 4194304 inbox_inputs 4 bound 3857016"));
     CHECK(test, has_line(text, "system 3 outside step_bytes 1048576 inbox_inputs 4 bound 694776"));
     CHECK(test, has_line(text, "system 4 front step_bytes 2097152 inbox_inputs 4 bound 2047104"));
@@ -46,7 +46,7 @@ static void t_the_plan_gives_the_pinned_step_bounds(ctest_t *test) {
 
 static void t_the_marks_are_the_computed_ones(ctest_t *test) {
     phase3_marks marks = phase3_marks_of();
-    CHECK(test, has_line(printed(), "marks floor 15810864 step 20013400 drain 48234496 push 68247896"));
+    CHECK(test, has_line(printed(), "marks floor 15810864 step 20013400 drain 52428800 push 72442200"));
     CHECK_EQ_U64(test, marks.push, marks.step + marks.drain);
 }
 

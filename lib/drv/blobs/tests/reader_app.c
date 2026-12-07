@@ -247,7 +247,7 @@ bool reader_put_three(void) {
 bool reader_ask(uint32_t reads) {
     reader_ask_record ask = {.reads = reads};
     evhost_input input = {.system = INK, .kind = READER_ASK, .len = sizeof ask, .payload = &ask};
-    memcpy(ask.hashes, reader_hashes, sizeof ask.hashes);
+    for (uint32_t index = 0; index < READER_HASHES; index++) memcpy(ask.hashes[index], reader_hashes[index], IO_HASH_BYTES);
     return evhost_push(&fx_host, &input) == EVHOST_OK && fx_run();
 }
 

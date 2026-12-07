@@ -155,15 +155,19 @@ static cred_rc walk_members(cred_scan *scan) {
     return CRED_OK;
 }
 
+static bool scan_ready(cred_scan *scan, core_str_t body) {
+    jpull_limits_t limits = jpull_limits_default();
+    limits.skip_overlong = true;
+    return jpull_init(&scan->parser, NULL, 0, &limits) && jpull_feed(&scan->parser, body, true);
+}
+
 cred_rc cred_scan_body(core_str_t body, cred_ruleset *set) {
     cred_scan scan;
-    jpull_limits_t limits = jpull_limits_default();
     cred_rc verdict = CRED_MALFORMED;
     memset(&scan, 0, sizeof scan);
     scan.body = body;
     scan.set = set;
-    limits.skip_overlong = true;
-    if (body.ptr != NULL && body.len <= UINT32_MAX && jpull_init(&scan.parser, NULL, 0, &limits) && jpull_feed(&scan.parser, body, true)) {
+    if (body.ptr != NULL && body.len <= UINT32_MAX && scan_ready(&scan, body)) {
         verdict = walk_members(&scan);
     }
     cred_wipe(&scan.parser, sizeof scan.parser);

@@ -1,0 +1,23 @@
+case list-offsets-and-dates
+at 1796119200
+# alerttool_paging/an_offset_at_or_past_the_end_shows_no_lines
+call token:caller01 notifications.list {"offset":26}
+call token:caller01 notifications.list {"offset":2048}
+call token:caller01 notifications.list {"status":"done","offset":5}
+call token:caller01 notifications.list {"offset":25}
+# expect 26 open notifications, newest first.\n
+# expect 6 done notifications, newest first.\n
+# expect 26 open notifications, newest first.\n1 | open | unmatched money | for month 2025-05 |
+# alerttool_paging/dates_bound_by_local_midnight_in_winter_and_summer
+call token:caller01 notifications.list {"to_date":"2026-11-30"}
+call token:caller01 notifications.list {"from_date":"2026-11-30","to_date":"2026-11-30"}
+call token:caller01 notifications.list {"from_date":"2026-12-01","to_date":"2026-12-01"}
+call token:caller01 notifications.list {"to_date":"2026-07-31"}
+call token:caller01 notifications.list {"from_date":"2026-08-01","to_date":"2026-08-01"}
+call token:caller01 notifications.list {"from_date":"2026-07-31","to_date":"2026-07-31"}
+# expect raised up to 2026-11-30, newest first.\n
+# expect 29 | open | invoice unpaid | for invoice 41 | night - | amount - | Edge before midnight | raised 2026-11-30 23:59
+# expect raised 2026-12-01 to 2026-12-01, newest first.\n30 | open | invoice unpaid | for invoice 42 | night - | amount - | Edge at midnight | raised 2026-12-01 00:00
+# expect raised up to 2026-07-31, newest first.\n
+# expect 32 | open | invoice unpaid | for invoice 44 | night - | amount - | Summer edge at midnight | raised 2026-08-01 00:00
+# expect 31 | open | invoice unpaid | for invoice 43 | night - | amount - | Summer edge before midnight | raised 2026-07-31 23:59

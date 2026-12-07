@@ -321,6 +321,17 @@ static size_t used_storage(simfs_t *files, uint32_t count, uint64_t cap) {
     return simfs_storage_bytes(count, 0) + (size_t)(cap - free_bytes);
 }
 
+static void save_memory_copies(void) {
+    memcpy(&saved_room, &room, offsetof(host_room, memory));
+    memcpy(saved_room.memory, room.memory, saved.memory_bytes);
+    memcpy(saved_room.scratch, room.scratch, sizeof room.scratch);
+    memcpy(saved_books, fx_books, sizeof fx_books);
+    memcpy(&saved_secrets, &fx_secrets, sizeof fx_secrets);
+    memcpy(saved_store, &fx_store, sizeof saved_store);
+    memcpy(saved_events, event_storage, saved.event_bytes);
+    memcpy(saved_blobs, blob_storage, saved.blob_bytes);
+}
+
 void fx_save(void) {
     evhost_config hosting = host_config();
     saved.host = fx_host;
@@ -335,14 +346,7 @@ void fx_save(void) {
     saved.event_bytes = used_storage(&fx_event_fs, EVENT_FILES, EVENT_DATA_BYTES);
     saved.blob_bytes = used_storage(&fx_blob_fs, BLOB_FILES, BLOB_DATA_BYTES);
     saved.memory_bytes = evhost_memory_bytes(&hosting);
-    memcpy(&saved_room, &room, offsetof(host_room, memory));
-    memcpy(saved_room.memory, room.memory, saved.memory_bytes);
-    memcpy(saved_room.scratch, room.scratch, sizeof room.scratch);
-    memcpy(saved_books, fx_books, sizeof fx_books);
-    memcpy(&saved_secrets, &fx_secrets, sizeof fx_secrets);
-    memcpy(saved_store, &fx_store, sizeof saved_store);
-    memcpy(saved_events, event_storage, saved.event_bytes);
-    memcpy(saved_blobs, blob_storage, saved.blob_bytes);
+    save_memory_copies();
 }
 
 static void restore_driver(void) {

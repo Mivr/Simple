@@ -48,7 +48,9 @@ enum {
     CLERK_SCRATCH_BYTES = 16,
     CHEAT_NONE = 0,
     CHEAT_WRITE = 1,
-    CHEAT_RESEAL = 2
+    CHEAT_RESEAL = 2,
+    CHEAT_STATE = 3,
+    STATE_FLIP = 0x01
 };
 
 typedef struct {
@@ -90,6 +92,7 @@ typedef struct {
     bool started_refuse;
     uint16_t started_cheat;
     uint16_t stray_cheat;
+    unsigned char *state_target;
     const unsigned char *last_record;
     uint32_t last_size;
 } pair_knobs;

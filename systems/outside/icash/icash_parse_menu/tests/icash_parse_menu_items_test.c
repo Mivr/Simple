@@ -188,17 +188,21 @@ static void t_ids_and_flags_may_be_strings_and_null_ids_are_zero(ctest_t *test) 
     CHECK(test, is_item(1, &expected));
 }
 
-static void t_an_invalid_row_is_skipped_but_is_the_prev_of_the_next(ctest_t *test) {
-    icash_arg arg = bench_arg();
+static void add_three_rows_the_middle_archived(void) {
     bench_item first_row = bench_item_row("41"), second_row = bench_item_row("45"), third_row = bench_item_row("52");
-    pos_put_item expected = item(52, 45, 650, 9);
-    bench_parsed parsed;
-    CHECK(test, bench_reset());
     second_row.status = "'Archived'";
     bench_items_begin("3");
     bench_items_add(&first_row);
     bench_items_add(&second_row);
     bench_items_add(&third_row);
+}
+
+static void t_an_invalid_row_is_skipped_but_is_the_prev_of_the_next(ctest_t *test) {
+    icash_arg arg = bench_arg();
+    pos_put_item expected = item(52, 45, 650, 9);
+    bench_parsed parsed;
+    CHECK(test, bench_reset());
+    add_three_rows_the_middle_archived();
     parsed = bench_items_finish(&arg);
     CHECK_EQ_U64(test, parsed.done.skipped, 1);
     CHECK_EQ_U64(test, parsed.done.put, 2);

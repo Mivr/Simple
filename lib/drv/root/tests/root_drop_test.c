@@ -11,7 +11,7 @@ static void add_drop(uint16_t kind) {
 }
 
 static void t_a_drop_binding_counts_and_drops(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     fx_note_outlet(true);
     add_drop(FX_NOTE);
     fx_requests = 3;
@@ -24,7 +24,7 @@ static void t_a_drop_binding_counts_and_drops(ctest_t *test) {
 }
 
 static void t_the_exit_line_counts_dropped_deliveries(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     fx_note_outlet(true);
     add_drop(FX_NOTE);
     fx_requests = 3;
@@ -34,7 +34,7 @@ static void t_the_exit_line_counts_dropped_deliveries(ctest_t *test) {
 }
 
 static void t_a_drop_binding_is_idle_without_deliveries(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     fx_note_outlet(true);
     add_drop(FX_NOTE);
     CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
@@ -45,7 +45,7 @@ static void t_a_drop_binding_is_idle_without_deliveries(ctest_t *test) {
 
 static void misfit_is_refused(ctest_t *test, uint16_t kind) {
     char expected[96];
-    fx_reset();
+    root_fx_reset();
     fx_note_outlet(true);
     add_drop(kind);
     CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
@@ -70,7 +70,7 @@ static void t_a_drop_binding_of_a_driven_kind_does_not_fit(ctest_t *test) {
 }
 
 static void t_a_drop_binding_of_another_system_is_refused(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     fx_note_outlet(true);
     fx_bindings[fx_config.binding_count++] = (root_binding){.system = 1, .kind = FX_NOTE, .driver = ROOT_DRIVER_DROP};
     CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
@@ -79,7 +79,7 @@ static void t_a_drop_binding_of_another_system_is_refused(ctest_t *test) {
 
 static void t_an_unbound_outlet_still_stops_the_start(ctest_t *test) {
     char expected[96];
-    fx_reset();
+    root_fx_reset();
     fx_note_outlet(true);
     CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
     CHECK(test, snprintf(expected, sizeof expected, "demo: the outlet front %u has no driver", FX_NOTE) > 0);

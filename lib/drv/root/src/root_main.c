@@ -24,6 +24,8 @@ typedef struct {
     root_httpsx transport;
 } root_production;
 
+static const char NOT_STARTED[] = "root: cannot start: the clock, the listener or the HTTPS client did not initialise";
+
 static root_production production;
 static volatile sig_atomic_t stop_asked;
 
@@ -68,10 +70,10 @@ static void write_all(int descriptor, core_str_t text) {
     }
 }
 
-static void say_line(void *context, bool error, core_str_t line) {
+static void say_line(void *context, const root_said *said) {
     (void)context;
-    write_all(error ? STANDARD_ERROR : STANDARD_OUT, line);
-    write_all(error ? STANDARD_ERROR : STANDARD_OUT, (core_str_t){"\n", 1});
+    write_all(said->error ? STANDARD_ERROR : STANDARD_OUT, said->line);
+    write_all(said->error ? STANDARD_ERROR : STANDARD_OUT, (core_str_t){"\n", 1});
 }
 
 static bool stopping(void *context) {
@@ -96,10 +98,11 @@ static bool production_init(root_production *self) {
     return true;
 }
 
-int root_main(const root_config *config, int count, char **words) {
+int32_t root_main(const root_config *config, int32_t count, char **words) {
     root_words given = {.count = count, .words = words};
     if (!production_init(&production)) {
-        say_line(NULL, true, core_str_from_cstr("root: cannot start: the clock, the listener or the HTTPS client did not initialise"));
+        root_said said = {.line = core_str_from_cstr(NOT_STARTED), .error = true};
+        say_line(NULL, &said);
         return ROOT_EXIT_FAILED;
     }
     stop_asked = 0;

@@ -1,0 +1,8 @@
+case busy-report-cut-at-the-budget
+at 1806908400
+# labourtool_report/a_long_report_is_cut_at_the_budget_and_continues_with_offset
+call token:caller01 get_labour_report {"month":"2026-11","to_month":"2027-02"}
+# expect Labour report 2026-11 to 2027-02: 2 declared people.\n
+# expect  more not shown; call again with offset ~.
+call token:caller01 labour.report {"month":"2026-11","to_month":"2027-02","offset":8192}
+# expect Labour report 2026-11 to 2027-02: 2 declared people.\n

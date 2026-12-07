@@ -109,12 +109,19 @@ static void step_role(const uint8_t *seed) {
     settle(bench_seconds(BENCH_NOW));
 }
 
-static void step_approve(const uint8_t *seed) {
+static uint32_t decided_approve(const uint8_t *seed, staff_approve *request, int64_t *time_us) {
     fuzz_tail tail = {.rows = tail_rows, .count = fuzz_approve_rows(seed, tail_rows)};
-    staff_approve request = fuzz_approve_request(seed, &tail);
-    int64_t time_us = fuzz_approve_time(seed, request.month_day);
-    bench_payload payload = {&request, sizeof request, tail_rows, tail.count * (uint32_t)sizeof tail_rows[0]};
-    fuzz_decide_approve(&request, &tail, time_us);
+    *request = fuzz_approve_request(seed, &tail);
+    *time_us = fuzz_approve_time(seed, request->month_day);
+    fuzz_decide_approve(request, &tail, *time_us);
+    return tail.count * (uint32_t)sizeof tail_rows[0];
+}
+
+static void step_approve(const uint8_t *seed) {
+    staff_approve request;
+    int64_t time_us = 0;
+    uint32_t tail_bytes = decided_approve(seed, &request, &time_us);
+    bench_payload payload = {&request, sizeof request, tail_rows, tail_bytes};
     fuzz_require(bench_send_full(STAFF_CONTRACTS_APPROVE, &payload, time_us) == EVTEST_OK);
     settle(time_us);
 }

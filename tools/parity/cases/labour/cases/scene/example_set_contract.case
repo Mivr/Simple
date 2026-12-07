@@ -1,0 +1,6 @@
+case example-set-contract
+at 1796119200
+# labourtool_examples/set_contract_example
+call token:caller01 set_contract {"person":1,"kind":"owner","start_date":"2025-03-01"}
+call token:caller01 set_contract {"person":2,"kind":"part_time","daily_hours":4,"start_date":"2026-10-15","reference_months":1,"period_start":"2026-11","break_minutes":30,"register_date":"2026-10-14","medical_date":"2026-10-10","night_worker":true}
+# expect Added contract 2 for Sam Sample (2).\nContract 2 | Sam Sample (2) | part_time | 4:00 a day | summarised 1 month from 2026-11 | 2026-10-15 to open | register 2026-10-14 | medical 2026-10-10 | night worker | break 30 min\n

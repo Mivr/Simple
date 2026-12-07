@@ -52,8 +52,10 @@ static void log_exchange(hostsim *sim, const hostsim_rule *rule) {
     sim->exchanges++;
 }
 
-static https_outcome exchange(void *context, const https_exchange *call, https_reply *reply) {
+static https_outcome exchange(void *context, const root_asked *asked) {
     hostsim *sim = context;
+    const https_exchange *call = asked->exchange;
+    https_reply *reply = asked->reply;
     hostsim_rule *rule;
     memset(reply, 0, sizeof *reply);
     if (call == NULL || call->wire == NULL) return HTTPS_UNREACHABLE;
@@ -71,8 +73,8 @@ static https_outcome exchange(void *context, const https_exchange *call, https_r
     return answer_with(&rule->answer, call, reply);
 }
 
-https_transport hostsim_transport(hostsim *sim) {
-    return (https_transport){.context = sim, .exchange = exchange};
+root_exchanger hostsim_transport(hostsim *sim) {
+    return (root_exchanger){.context = sim, .exchange = exchange};
 }
 
 uint32_t hostsim_rule_add(hostsim *sim, const hostsim_answer *answer) {

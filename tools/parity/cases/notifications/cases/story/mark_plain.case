@@ -1,0 +1,16 @@
+case mark-plain
+at 1796119200
+# alerttool_mark/marking_done_without_a_note_submits_one_command
+call token:caller01 notifications.mark_done {"notification_id":13}
+call token:caller02 mark_notification_done {"notification_id":2}
+call token:caller01 notifications.list {}
+# expect Done: notification 13.\n13 | done | staffing rule failed | for night 2026-11-28 | night 2026-11-28 | amount - | Staffing 2026-11-28 | raised 2026-11-29 07:30 | done by Caller 01 2026-12-01 12:00\n25 open notifications left.\n
+# expect Done: notification 2.\n2 | done | payment overdue | for payment request 4 | night - | amount - | Payment request 4 overdue | raised 2026-11-28 12:00 | done by Caller 02 2026-12-01 12:00\n24 open notifications left.\n
+# expect 24 open notifications, newest first.\n
+# alerttool_mark/a_done_notification_answers_unchanged_and_submits_nothing
+call token:caller05 notifications.mark_done {"notification_id":3}
+call token:caller06 notifications.mark_done {"notification_id":3,"note":"called the supplier"}
+call token:caller05 notifications.mark_done {"notification_id":5}
+# expect Unchanged: notification 3 was already done by Caller 01 2026-11-29 09:05.\n3 | done | card income gap | for night 2026-11-27 | night 2026-11-27 | amount 23.50 EUR | Card income above receipts | raised 2026-11-28 12:00 | done by Caller 01 2026-11-29 09:05\n24 open notifications left.\n
+# expect The note was not saved: a done notification keeps what it has.\n
+# expect Unchanged: notification 5 was already done by person 500 2026-11-16 08:00.\n

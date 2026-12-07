@@ -187,20 +187,29 @@ static void t_a_refusal_names_the_request_command_and_adds_nothing(ctest_t *test
     CHECK_EQ_U64(test, bench_bank()->n_request_rejected, 1);
 }
 
-static void t_the_handlers_answer_broken_without_the_bank_book(ctest_t *test) {
+static void check_a_request_is_broken_without_the_book(ctest_t *test) {
     bank_payreq_request request = bench_request(BENCH_AMOUNT, bench_today(), bench_iban_bg);
-    bank_payreq_cancel cancel = {.call = bench_call(), .request = 1};
     bank_answered_requests answered;
-    CHECK(test, opened());
-    direct_drop_reads(true);
     CHECK(test, direct_ask(&request, bench_reason));
     CHECK(test, direct_sound() && direct_answered(&answered));
     CHECK_EQ_U64(test, answered.outcome, BANK_OUTCOME_BROKEN);
     CHECK_EQ_U64(test, answered.refusal, BANK_REFUSAL_NOT_RECORDED);
     CHECK_EQ_U64(test, direct_count(BANK_PAYREQ_ADDED) + direct_count(BANK_PAYREQ_REJECTED), 0);
+}
+
+static void check_a_cancel_is_broken_without_the_book(ctest_t *test) {
+    bank_payreq_cancel cancel = {.call = bench_call(), .request = 1};
+    bank_answered_requests answered;
     CHECK(test, direct_handle(BANK_PAYREQ_CANCEL, &cancel, sizeof cancel, bench_us(BENCH_NOW_S)));
     CHECK(test, direct_sound() && direct_answered(&answered));
     CHECK_EQ_U64(test, answered.outcome, BANK_OUTCOME_BROKEN);
+}
+
+static void t_the_handlers_answer_broken_without_the_bank_book(ctest_t *test) {
+    CHECK(test, opened());
+    direct_drop_reads(true);
+    check_a_request_is_broken_without_the_book(test);
+    check_a_cancel_is_broken_without_the_book(test);
     direct_drop_reads(false);
 }
 

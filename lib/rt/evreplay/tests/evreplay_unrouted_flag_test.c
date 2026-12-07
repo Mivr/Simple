@@ -14,13 +14,13 @@ static bool blob_state_clear;
 
 static evreplay_rc replay_with(const ev_application *application) {
     evreplay_config config = kit_config(application);
-    return kit_replay(&config, &report);
+    return replay_kit_replay(&config, &report);
 }
 
 static bool noted_file(void) {
     host_setup setup = kit_setup(&replay_app);
     kit_ask noted = kit_ask_of(NOTE_KEY + 2u, 40, ASK_FORWARD);
-    if (!kit_start() || !host_open(&setup) || !host_push(&noted) || !host_run_idle()) return false;
+    if (!replay_kit_start() || !host_open(&setup) || !host_push(&noted) || !host_run_idle()) return false;
     host_close();
     return true;
 }
@@ -77,7 +77,7 @@ static bool noted_then_blob_file(void) {
     setup.blobs = kit_blob_window;
     setup.blob_context = kit_blob_bytes();
     for (index = 0; index < KIT_BLOB_BYTES; index++) kit_blob_bytes()[index] = (unsigned char)(index * 7u + 3u);
-    if (!kit_start() || !host_open(&setup) || !host_push(&noted) || !host_push(&blob)) return false;
+    if (!replay_kit_start() || !host_open(&setup) || !host_push(&noted) || !host_push(&blob)) return false;
     if (!host_run_idle()) return false;
     host_close();
     return true;
@@ -88,7 +88,7 @@ static void t_unrouted_step_is_false_when_the_next_step_is_re_run(ctest_t *test)
     CHECK(test, noted_then_blob_file());
     config.blobs = watch_blobs;
     config.blob_context = kit_blob_bytes();
-    CHECK_EQ_I64(test, kit_replay(&config, &report), EVREPLAY_SAME);
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_SAME);
     CHECK(test, blob_seen);
     CHECK(test, blob_state_clear);
     CHECK(test, report.unrouted > 0);
@@ -117,12 +117,12 @@ static void t_unrouted_step_is_zero_after_a_run_refused_for_memory(ctest_t *test
     evreplay_config config = kit_config(&replay_app);
     config.memory_bytes = evreplay_memory_bytes(&config) - 1u;
     dirty(kit_replayed());
-    CHECK_EQ_I64(test, kit_replay(&config, &report), EVREPLAY_MEMORY);
+    CHECK_EQ_I64(test, replay_kit_replay(&config, &report), EVREPLAY_MEMORY);
     check_padding_zero(test, kit_replayed());
 }
 
 static void t_unrouted_step_is_zero_after_a_run_on_a_missing_file(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, replay_kit_start());
     dirty(kit_replayed());
     CHECK_EQ_I64(test, replay_with(&replay_app), EVREPLAY_MISSING);
     check_padding_zero(test, kit_replayed());

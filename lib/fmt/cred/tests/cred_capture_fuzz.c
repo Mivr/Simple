@@ -251,23 +251,22 @@ static core_str_t built_body(void) {
     return (core_str_t){g_built_body, (size_t)written};
 }
 
-static void run_built(const uint8_t *data, size_t size) {
-    cred_captured captured;
+static void run_built(const uint8_t *data, size_t size, cred_captured *captured) {
     core_str_t secret;
     core_str_t body;
     cred_rc verdict;
     build_fields(data, size);
     body = built_body();
-    verdict = cred_capture(credfx_str(&g_rules), body, &captured);
-    check_captured(verdict, &captured, body);
+    verdict = cred_capture(credfx_str(&g_rules), body, captured);
+    check_captured(verdict, captured, body);
     if (verdict != CRED_OK) {
         require(g_fields.secret_len == 0);
         return;
     }
     secret = (core_str_t){g_fields.secret, g_fields.secret_len};
-    require(captured.count == 1 && core_str_eq(captured.values[0], secret));
+    require(captured->count == 1 && core_str_eq(captured->values[0], secret));
     bool expected = violates((core_str_t){g_fields.text, g_fields.text_len}, secret);
-    require((captured.plain_state[0] == CRED_PLAIN_REFUSED) == expected);
+    require((captured->plain_state[0] == CRED_PLAIN_REFUSED) == expected);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -276,7 +275,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     core_str_t rules;
     cred_rc verdict;
     if (size >= BUILT_HEADER && (data[0] & 0xC0) == 0x40) {
-        run_built(data, size);
+        run_built(data, size, &captured);
         return 0;
     }
     if (size < HEADER) {

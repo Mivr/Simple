@@ -6,7 +6,7 @@
 #include "tools/parity/new/src/new_files.h"
 
 enum {
-    SIM_STORE = PARITY_NEW_DISK_MOST + 1048576,
+    SIM_STORE = PARITY_NEW_KIT_DATA + 1048576,
     OLD_STORE = PARITY_NEW_OLD_DATA + 1048576,
     DIRECTORY_MODE = 0700
 };

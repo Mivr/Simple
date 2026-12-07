@@ -47,8 +47,10 @@ static bool same(const d1_sync_sync *after) {
     return memcmp(&expected, after, sizeof expected) == 0;
 }
 
-static bool tick_holds(const d1_sync_sync *before, const d1_sync_sync *after, const clock_tick *tick) {
-    uint32_t step = tick->missed == UINT32_MAX ? UINT32_MAX : tick->missed + 1u;
+static bool tick_holds(const d1_sync_sync *before, const d1_sync_sync *after, const unsigned char *payload) {
+    clock_tick tick;
+    memcpy(&tick, payload, sizeof tick);
+    uint32_t step = tick.missed == UINT32_MAX ? UINT32_MAX : tick.missed + 1u;
     expected = *before;
     for (uint32_t count = 0; count < D1_SYNC_COUNTS; count++) expected.left_s[count] = fuzz_left_after(before, count, step);
     expected.fresh = 0;
@@ -91,25 +93,29 @@ static void start_model(const d1_started *started) {
     memcpy(expected.stream[stream].next, started->arg, sizeof expected.stream[stream].next);
 }
 
-static bool started_holds(const d1_sync_sync *before, const d1_sync_sync *after, const d1_started *started) {
+static bool started_holds(const d1_sync_sync *before, const d1_sync_sync *after, const unsigned char *payload) {
+    d1_started started;
+    memcpy(&started, payload, sizeof started);
     uint32_t hold = before->left_s[D1_SYNC_COUNT_HOLD];
     expected = *before;
-    if (fuzz_known(before->operation) || before->call == started->call || !fuzz_known(started->operation)) {
+    if (fuzz_known(before->operation) || before->call == started.call || !fuzz_known(started.operation)) {
         return same(after);
     }
-    expected.call = started->call;
-    expected.operation = started->operation;
-    memcpy(expected.arg, started->arg, sizeof expected.arg);
+    expected.call = started.call;
+    expected.operation = started.operation;
+    memcpy(expected.arg, started.arg, sizeof expected.arg);
     fuzz_set(&expected, D1_SYNC_COUNT_CALL, D1_SYNC_GIVE_UP_S);
     expected.left_s[D1_SYNC_COUNT_HOLD] = hold > UINT32_MAX - D1_SYNC_CALL_COST_S ? UINT32_MAX : hold + D1_SYNC_CALL_COST_S;
-    start_model(started);
+    start_model(&started);
     return same(after);
 }
 
-static bool ended_holds(const d1_sync_sync *before, const d1_sync_sync *after, const d1_ended *ended) {
+static bool ended_holds(const d1_sync_sync *before, const d1_sync_sync *after, const unsigned char *payload) {
+    d1_ended ended;
+    memcpy(&ended, payload, sizeof ended);
     expected = *before;
-    if (fuzz_known(before->operation) && ended->call == before->call && ended->operation == before->operation) {
-        fuzz_end_model(&expected, ended);
+    if (fuzz_known(before->operation) && ended.call == before->call && ended.operation == before->operation) {
+        fuzz_end_model(&expected, &ended);
     }
     return same(after);
 }
@@ -128,9 +134,11 @@ static bool restart_holds(const d1_sync_sync *before, const d1_sync_sync *after)
     return same(after);
 }
 
-static bool wanted_holds(const d1_sync_sync *before, const d1_sync_sync *after, const sync_run_wanted *wanted) {
+static bool wanted_holds(const d1_sync_sync *before, const d1_sync_sync *after, const unsigned char *payload) {
+    sync_run_wanted wanted;
+    memcpy(&wanted, payload, sizeof wanted);
     expected = *before;
-    if (wanted->adapter == SYNC_ADAPTER_D1) {
+    if (wanted.adapter == SYNC_ADAPTER_D1) {
         for (uint32_t stream = 0; stream < D1_SYNC_STREAMS; stream++) expected.left_s[D1_SYNC_COUNT_DUE + stream] = 0;
         expected.left_s[D1_SYNC_COUNT_RETRY] = 0;
         expected.left_s[D1_SYNC_COUNT_PUSH] = 0;
@@ -139,10 +147,12 @@ static bool wanted_holds(const d1_sync_sync *before, const d1_sync_sync *after, 
     return same(after);
 }
 
-static bool again_holds(const d1_sync_sync *before, const d1_sync_sync *after, const d1_pull_again *again) {
-    uint8_t stream = fuzz_stream_of(again->operation);
+static bool again_holds(const d1_sync_sync *before, const d1_sync_sync *after, const unsigned char *payload) {
+    d1_pull_again again;
+    memcpy(&again, payload, sizeof again);
+    uint8_t stream = fuzz_stream_of(again.operation);
     d1_arg_changed window;
-    memcpy(&window, again->arg, sizeof window);
+    memcpy(&window, again.arg, sizeof window);
     expected = *before;
     if (stream == NO_STREAM) return same(after);
     if (stream == D1_SYNC_STREAM_RESV_CHANGED && window.from_ms < before->cursor_ms) {
@@ -154,15 +164,17 @@ static bool again_holds(const d1_sync_sync *before, const d1_sync_sync *after, c
     return same(after);
 }
 
-static bool unsure_holds(const d1_sync_sync *before, const d1_sync_sync *after, const d1_unsure *unsure) {
+static bool unsure_holds(const d1_sync_sync *before, const d1_sync_sync *after, const unsigned char *payload) {
+    d1_unsure unsure;
+    memcpy(&unsure, payload, sizeof unsure);
     uint32_t found = D1_SYNC_BOOK_CAP;
     expected = *before;
     for (uint32_t index = 0; index < D1_SYNC_BOOK_CAP && found == D1_SYNC_BOOK_CAP; index++) {
-        if (before->book[index].open != 0 && before->book[index].change == unsure->change) found = index;
+        if (before->book[index].open != 0 && before->book[index].change == unsure.change) found = index;
     }
     if (found == D1_SYNC_BOOK_CAP) return same(after);
     expected.book[found].open = 0;
-    expected.push_change = unsure->change;
+    expected.push_change = unsure.change;
     expected.push_rounds = before->book[found].rounds < UINT8_MAX ? (uint8_t)(before->book[found].rounds + 1u) : UINT8_MAX;
     expected.push_phase = D1_SYNC_PHASE_CHECK;
     fuzz_set(&expected, D1_SYNC_COUNT_PUSH, 0);
@@ -189,12 +201,12 @@ static bool forward_holds(const d1_sync_sync *before, const d1_sync_sync *after,
 
 bool fuzz_fold_holds(const d1_sync_sync *before, const d1_sync_sync *after, const ev_entry *entry,
                      const fuzz_record *record) {
-    if (entry == &clock_tick_entry) return tick_holds(before, after, (const clock_tick *)record->payload);
+    if (entry == &clock_tick_entry) return tick_holds(before, after, record->payload);
     if (entry == &ev_rt_started_entry) return restart_holds(before, after);
-    if (entry == &sync_run_wanted_entry) return wanted_holds(before, after, (const sync_run_wanted *)record->payload);
-    if (entry == &d1_pull_again_entry) return again_holds(before, after, (const d1_pull_again *)record->payload);
-    if (entry == &d1_started_entry) return started_holds(before, after, (const d1_started *)record->payload);
-    if (entry == &d1_ended_entry) return ended_holds(before, after, (const d1_ended *)record->payload);
-    if (entry == &d1_unsure_entry) return unsure_holds(before, after, (const d1_unsure *)record->payload);
+    if (entry == &sync_run_wanted_entry) return wanted_holds(before, after, record->payload);
+    if (entry == &d1_pull_again_entry) return again_holds(before, after, record->payload);
+    if (entry == &d1_started_entry) return started_holds(before, after, record->payload);
+    if (entry == &d1_ended_entry) return ended_holds(before, after, record->payload);
+    if (entry == &d1_unsure_entry) return unsure_holds(before, after, record->payload);
     return forward_holds(before, after, record);
 }

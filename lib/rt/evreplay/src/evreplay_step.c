@@ -4,9 +4,10 @@
 
 #include "lib/rt/evreplay/src/evreplay_internal.h"
 
-static evstep_engine engine_of(const evreplay *replay) {
-    evstep_engine engine = {&replay->plan, replay->config.scratch, replay->config.scratch_bytes, true,
-                            replay->config.blobs, replay->config.blob_context};
+static evstep_engine engine_of(evreplay *replay) {
+    evstep_engine engine = {&replay->plan,         replay->config.scratch,       replay->config.scratch_bytes,
+                            true,                  replay->config.blobs,         replay->config.blob_context,
+                            replay->pages,         EVREPLAY_PAGES};
     return engine;
 }
 

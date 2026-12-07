@@ -39,6 +39,11 @@ the 1,404 indirect-cycle findings.
    and refuses any finding not in the committed list of today's findings (a ratchet: the list only shrinks).
    `tools/evlimits.py` disagrees with the gate's counting (92 function-length findings it does not see): the gate's
    count decides; evlimits is changed to count as the gate does, or replaced by the judge.
+   Built: `tools/debtcheck.sh <base-rev>` is the sixth check of `tools/wave5-check.sh`. It finds the packages (directories with a
+   `BUCK`) of `lib/`, `apps/`, `systems/` that hold a file changed between the base and the work tree (committed, uncommitted,
+   untracked; a rename counts both sides; a deleted package is skipped), runs the gate's `tools/debt.sh` on them against
+   `tools/debt/baseline.tsv`, and exits 1 on any finding beyond it, 2 when the toolchain is missing. What it cannot see, and
+   how the lead's full run covers it, is in `tools/debt/README.md`.
 2. **Compile errors (T703a):** build wave5 with the gate's current flags in every mode the gate builds (release,
    san, msan, tsan, fuzz, cov) and fix each error (a frame over 512 bytes: the buffer moves to the caller's arena or
    a static; a cast to stricter alignment: `memcpy`). Needed before the `gate` pin moves.
@@ -85,3 +90,49 @@ signs a suppression per line at registration.
   `memcpy` of a struct holding it, or `va_arg` makes both types untyped whatever the tags. Tagging makes types
   readable, not distinct: where a port and a handler canonicalise to the same type, the cycle finding stays until
   the port's signature differs (a distinct tagged first parameter).
+- **Old header debt in a new target (ruling CE3, T702b):** the gate keys a finding with its including target, so a NEW
+  target that includes an old header with debt (`lib/io/posix_listen/posix_listen.h`'s 185-character line, already in
+  the baseline seven times) failed `tools/debtcheck.sh`. The check now credits a finding printed beyond the baseline
+  when the baseline holds its key without the target (rule, file, function, detail) for some target, its count in its
+  own target (the baseline's count there plus the printed ones) is at most the largest count any baseline target has
+  for it, and its value at most the largest value. It prints each credited finding with the baseline target that holds
+  it, and exits 1 only when a finding remains. `duplicate-definition` and `indirect-cycle-possible` are never credited
+  (their keys hold locations and paths; ruling CC2). The baseline is not edited.
+- **Duplicates seen in part (ruling CE4, T702c):** a `duplicate-definition` key holds its location list, and a scan of
+  the touched packages sees only part of the list the full baseline run made (T703a: 120 old duplicates reported as
+  new). `tools/debtcheck.sh` now credits a `duplicate-definition` finding when the baseline holds a
+  `duplicate-definition` of the same name whose location list holds every location of the finding, and prints the
+  baseline list that covers it. A location the baseline does not list for that name, or a name it does not hold,
+  still fails. `indirect-cycle-possible` is still never credited.
+- **Duplicates the full baseline missed (ruling CE5, T702c):** the full baseline run judges 40 targets a batch, and a
+  rule across targets sees only its batch, so the baseline misses duplicates whose targets fell in different batches;
+  a touched scan, with other batches, then finds them. On T703a's scan: 120 duplicate findings, every location file
+  unchanged since the base; 42 of the names are not in the baseline at all, 76 more only with other location lists.
+  `tools/debtcheck.sh` now also credits a `duplicate-definition` finding when none of its location files and none of
+  the BUCK files of their packages changed against `DEBTCHECK_BASE` (printed `unchanged since <base>`); moving an
+  unchanged file into another target is a BUCK change and still fails. T710a (unique test-kit names tree-wide) removes
+  these duplicates at the root.
+
+## T703a: the compile errors under the gate's current flags (2026-12-06)
+
+Re-measured on wave5 09ca84e7 with the gate submodule at gate main 55303333 (`//...`, every mode the toolchains cell defines:
+release, tsan, msan, san, fuzz). Outside `systems/club`: `-Wcast-align` at 31 places in 12 files (29 in fuzz),
+`-Wframe-larger-than=512` at 38 places in release and 67 in tsan (msan has no frame limit; san and fuzz had none). After: 0 in
+every mode outside `systems/club`. All fixed, with every merged test expectation unchanged:
+- casts: a header or a record is read and written through `memcpy` into a typed local (`tls_stream` heap blocks, `rxindex` header,
+  the books fuzz targets, the outside sync fuzz models, `money_ledger_test`), or the buffer gets its type (`view_lines_fuzz`);
+- frames: buffers leave the frame for a buffer the caller passes or a function of their own (no writable static or global was added);
+  test functions are split so their locals live apart; in three modules a part moves into a file of its own so that it is not
+  inlined into the large frame (`contracts_peek.c`, `view_devices_verdict.c`, `view_match_candidate.c`); `https_capture.c`,
+  `https_fill.c`, `claims.c`, `cred_capture.c` and `evcat_lock_check.c` scope their locals in place; `HTTPS_LINE_BYTES` is
+  400, the proven bound of the longest operator line, asserted at compile time. The wipe tests' probe areas are 384 bytes with
+  one or two levels more, so they reach as deep as before. No public header, catalog, lock or event changed.
+- Still failing, out of scope: `systems/club` (26 rows in release, 17 in tsan, 2 cast rows in msan and san; phase 6 deletes it), and
+  the cov frame errors at `-O0` (322 rows in lane 1's list, 91 of them club), which fail at the current pin too.
+- Seen, not fixed (ruling 5): with the gate's `-ftrivial-auto-var-init=zero` the probe areas of the six wipe tests start zeroed,
+  so each control test `the_probe_finds_bytes_a_function_leaves_behind` fails in release with the gate at main (on wave5 as it is
+  too); at the pin they pass. The gate session adds a c_test flag for them; the tests are left as they are.
+- The merge check on the touched packages showed `fx_save` in `lib/drv/https/tests/fixture_host.c` (23 lines, 21 statements):
+  hidden debt, since the full run measures only one of the two `fx_save` functions; it is split under the limits (ruling 3).
+  The mbedTLS config header line is credited by T702b. The duplicate-definition pairs that differ from the baseline's are a
+  ratchet artifact, fixed in tools by T702c (ruling 2); nothing is renamed for them.

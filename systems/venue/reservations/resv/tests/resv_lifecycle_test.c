@@ -34,13 +34,26 @@ static void t_request_text_refuses_texts_the_change_does_not_take(ctest_t *test)
     CHECK_EQ_U64(test, out.text[RESERVATIONS_FIELD_NAME - 1].len, 0);
 }
 
+static void check_a_cancel_applied(ctest_t *test) {
+    reservations_outcome applied = bench_outcome(0);
+    CHECK_EQ_U64(test, applied.kind, RESERVATIONS_KIND_CANCEL);
+    CHECK_EQ_U64(test, applied.fields, RESERVATIONS_CHANGE_STATUS);
+    CHECK_EQ_U64(test, applied.texts, RESERVATIONS_TEXT_BIT_REASON);
+    CHECK_EQ_U64(test, applied.applies, 1);
+}
+
+static uint64_t rejected_command(void) {
+    reservations_rejected rejected = bench_rejected(0);
+    return rejected.command;
+}
+
 static void t_apply_checks_in_order_and_is_idempotent(ctest_t *test) {
     reservations_outcome outcome = bench_result(1, NULL);
     CHECK(test, open_night());
     CHECK_EQ_U64(test, ask_cancel(1, NULL), 1);
     outcome.kind = RESERVATIONS_KIND_CANCEL;
     CHECK_EQ_U64(test, refusal(RESERVATIONS_APPLY, &outcome, sizeof outcome), RESERVATIONS_REJECT_BAD_FIELD);
-    CHECK_EQ_U64(test, bench_rejected(0).command, RESERVATIONS_COMMAND_APPLY);
+    CHECK_EQ_U64(test, rejected_command(), RESERVATIONS_COMMAND_APPLY);
     CHECK_EQ_U64(test, bench_apply(5), 1);
     CHECK_EQ_U64(test, bench_reason(0), RESERVATIONS_REJECT_UNKNOWN);
     CHECK_EQ_U64(test, bench_apply(1), 1);
@@ -49,10 +62,7 @@ static void t_apply_checks_in_order_and_is_idempotent(ctest_t *test) {
     CHECK_EQ_U64(test, ask_cancel(1, &called), 2);
     CHECK_EQ_U64(test, bench_apply(2), 1);
     CHECK_EQ_U64(test, bench_kind(0), RESERVATIONS_APPLIED);
-    CHECK_EQ_U64(test, bench_outcome(0).kind, RESERVATIONS_KIND_CANCEL);
-    CHECK_EQ_U64(test, bench_outcome(0).fields, RESERVATIONS_CHANGE_STATUS);
-    CHECK_EQ_U64(test, bench_outcome(0).texts, RESERVATIONS_TEXT_BIT_REASON);
-    CHECK_EQ_U64(test, bench_outcome(0).applies, 1);
+    check_a_cancel_applied(test);
     CHECK_EQ_U64(test, bench_apply(2), 0);
     CHECK_EQ_U64(test, bench_mirror(1)->core.status, RESERVATIONS_STATUS_CANCELLED);
     CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_REASON), "Guest called"));

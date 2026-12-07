@@ -72,7 +72,7 @@ static parity_new_rc boot(parity_new_runner *runner) {
 
 size_t parity_new_disk_bytes(void) {
     uint64_t mark = hostsim_push_mark(&clubd_root_config);
-    if (mark == 0 || mark > PARITY_NEW_DISK_MOST - PARITY_NEW_FILE_ROOM) return 0;
+    if (mark == 0 || mark > PARITY_NEW_KIT_DATA - PARITY_NEW_FILE_ROOM) return 0;
     return (size_t)(mark + PARITY_NEW_FILE_ROOM);
 }
 

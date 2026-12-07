@@ -28,7 +28,7 @@ static void squeeze(uint32_t turn) {
 }
 
 static void begin(void) {
-    fx_reset();
+    root_fx_reset();
     low_from = 0;
     back_from = 0;
     fx_on_turn = squeeze;
@@ -116,7 +116,7 @@ static void read_space(uint32_t turn) {
 }
 
 static void t_the_push_mark_counts_the_drain_bound(ctest_t *test) {
-    fx_reset();
+    root_fx_reset();
     space_seen = false;
     fx_on_turn = read_space;
     CHECK_EQ_I64(test, fx_serve(2), ROOT_EXIT_OK);

@@ -1,0 +1,16 @@
+case tools-and-initialize
+at 1796119200
+# alerttool_table/the_toolset_has_two_tools_in_a_fixed_order adapted: one family tool of two actions, compared byte for byte by the listing check
+tools/list token:caller01
+# expect "enum":["list","mark_done"]
+# expect "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":true}
+# alerttool_table/descriptions_and_schemas_are_exact
+tools/list -
+# expect Notifications, newest first; open ones by default. Arguments: status, from_date, to_date, offset.
+# expect Mark a notification done, with an optional note; final. Arguments: notification_id (required), note.
+# expect "maximum":2048,"description":"list: notifications to skip, from a previous answer"
+# expect "required":["action"],"additionalProperties":false}
+initialize token:caller01
+initialize -
+tools/list raw:garbage
+call token:caller01 notifications.list {}

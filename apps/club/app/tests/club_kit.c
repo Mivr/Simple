@@ -55,8 +55,7 @@ static bool outcall_fits(const ev_system *system, const root_binding *binding) {
     if (binding->reply / EV_SCOPE_KINDS != scope) return false;
     if (club_entry_of(system, binding->reply) != &outcall_answered_entry) return false;
     if (!club_input_of(system, binding->reply)) return false;
-    return in_scope(system, scope, &io_blob_stored_entry) && in_scope(system, scope, &io_blob_part_entry) &&
-           in_scope(system, scope, &io_blob_close_entry);
+    return in_scope(system, scope, &io_blob_stored_entry);
 }
 
 static bool by_driver(const ev_system *system, const root_binding *binding) {

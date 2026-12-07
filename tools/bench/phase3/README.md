@@ -62,7 +62,9 @@ The load average is written beside every timed figure into `<work>/load.txt`.
   application that wrote it (ruling BF2): after any change of `apps/club/app` or a system's subsystems it is written
   again with `parity_new sim tools/bench/phase3/tests/data/small.case - <transcript> tools/bench/phase3/tests/data/small.raw`
   (`//tools/parity/new:parity_new`, release), which gives the same bytes on every run; then its size and record count
-  are pinned again in the replay tests.
+  are pinned again in the replay tests. With Money and Outside (T650c) it went from 131,392 bytes and 450 records to
+  406,800 bytes and 1,611 records (1,610 folded); the embed bound `max_bytes` and the damage test's copy room went from
+  262,144 to 524,288.
 
 Python tests: `TMPDIR=<directory under /data> python3 -I -B -m unittest discover -s tools/bench/phase3/tests`.
 

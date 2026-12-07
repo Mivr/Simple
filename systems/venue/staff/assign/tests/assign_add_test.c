@@ -59,9 +59,8 @@ static void t_an_answer_to_add_names_the_new_shift(ctest_t *test) {
     CHECK_EQ_U64(test, bench_person_on(1, BENCH_BARMAN, 3), BENCH_SAM);
 }
 
-static void t_add_rejects_in_check_order(ctest_t *test) {
+static void check_malformed_adds(ctest_t *test) {
     staff_put_shift request;
-    CHECK(test, bench_scene());
     CHECK_EQ_U64(test, add_reason(2, &(bench_put){BENCH_DOOR, 1, 0, 0, 0, 0, 0}), STAFF_SHIFT_REASON_MALFORMED);
     request = bench_shift(2, &(bench_put){BENCH_DOOR, 0, 0, 0, 0, 0, 0});
     request.fix = 8;
@@ -70,9 +69,15 @@ static void t_add_rejects_in_check_order(ctest_t *test) {
     request.fix = 0;
     request.reserved[5] = 9;
     CHECK_EQ_U64(test, direct_add_reason(&request), STAFF_SHIFT_REASON_MALFORMED);
+}
+
+static void check_unknown_references(ctest_t *test) {
     CHECK_EQ_U64(test, add_reason(9, &(bench_put){9, 0, 99, 0, 0, 0, 0}), STAFF_SHIFT_REASON_NO_EVENT);
     CHECK_EQ_U64(test, add_reason(2, &(bench_put){9, 0, 99, 0, 0, 0, 0}), STAFF_SHIFT_REASON_NO_POSITION);
     CHECK_EQ_U64(test, add_reason(2, &(bench_put){BENCH_DOOR, 0, BENCH_JO, 0, 0, 0, 0}), STAFF_SHIFT_REASON_NO_PERSON);
+}
+
+static void check_twice_and_bad_values(ctest_t *test) {
     CHECK_EQ_U64(test, add_reason(2, &(bench_put){BENCH_HOST, 0, BENCH_SAM, 0, 0, 0, 0}), 0);
     CHECK_EQ_U64(test, add_reason(2, &(bench_put){BENCH_DOOR, 0, BENCH_SAM, STAFF_FIX_TIMES, 0, 9999, 0}),
                  STAFF_SHIFT_REASON_TWICE);
@@ -80,6 +85,13 @@ static void t_add_rejects_in_check_order(ctest_t *test) {
     CHECK_EQ_U64(test, bench_refusal(0).slot, 1);
     CHECK_EQ_U64(test, add_reason(2, &(bench_put){BENCH_DOOR, 0, 0, STAFF_FIX_TIMES, 0, -240, 0}), STAFF_SHIFT_REASON_BAD_TIME);
     CHECK_EQ_U64(test, add_reason(2, &(bench_put){BENCH_DOOR, 0, 0, STAFF_FIX_PAY, 0, 0, -5}), STAFF_SHIFT_REASON_BAD_PAY);
+}
+
+static void t_add_rejects_in_check_order(ctest_t *test) {
+    CHECK(test, bench_scene());
+    check_malformed_adds(test);
+    check_unknown_references(test);
+    check_twice_and_bad_values(test);
     CHECK_EQ_U64(test, bench_roster()->n_rejected, 8);
 }
 

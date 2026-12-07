@@ -220,7 +220,7 @@ the offset where the call's records begin, `end` the end of what it committed.
 | the guard window past what the call committed, `[end, end + EVSTEP_GUARD_BYTES)`, cut at `cap` (the lead's ruling 1 on the T517b report, which bounds section 3.8's per-call `[end, cap)`) | must be zero, 8 bytes at a time through a `uint64_t` | `EV_REFUSED_INVALID_EMIT`, `emit_kind` `EV_NO_KIND`, the calling instance (see attribution below) |
 | the rest of the area past the step's last record, `[end, cap)` | must be zero, one pass when the step ends (and when an `evstep_call` ends) | `EV_REFUSED_INVALID_EMIT`, naming no instance |
 | the engine scratch past the module's size | the whole engine scratch is zeroed before the call; the part past the module's `scratch_bytes` must be zero after it | `EV_REFUSED_STATE_CHANGED` |
-| the plan: the `evplan` object, kind rows, references and instances (views and `reads` included) up to the counts in use, which the engine computes once per step from the systems' layouts and the kind rows | a chain of word digests of the four regions (P716), taken after the four per-call view fields are set and compared right after the call, before they are cleared; around a fold, the before value is the previous fold's after value when only folds ran since ("Reuse", below) | `EV_REFUSED_STATE_CHANGED` |
+| the plan: the `evplan` object, kind rows, references and instances (views and `reads` included) up to the counts in use, which the engine computes once per step from the systems' layouts and the kind rows | a chain of word digests of the four regions (P716), taken after the four per-call view fields are set and compared right after the call, before they are cleared; around a fold, the before value is the previous fold's after value when only folds ran since ("Reuse", below); since P752b every before value comes from the last full digest moved by the engine's view writes ("The plan digest from sums", below), and every after value is a full digest | `EV_REFUSED_STATE_CHANGED` |
 | every state object of every system | one 64-bit word sum over the states of every instance (below, "The state digest"), before and after the call; the before value is the previous guard's after value ("Reuse", below) | `EV_REFUSED_STATE_CHANGED` |
 
 **A stray byte past the reservation** is caught at once and attributed when it lies in the call's guard window; one
@@ -372,6 +372,12 @@ restore, and checks that a refused area holds exactly the input and the refusal.
 | `tests/evstep_digest_fuzz.c` | the word digest, whole and as two chained regions, against CRC-32C on random multi-word changes, swaps, moves, compensated sums, top- and low-byte changes, any length to 512 bytes at any of 8 alignments: no change the CRC finds is missed, and no change inside one word; the same for the digest without a fuzzed owned span (compared with the CRC of the bytes with the span zeroed; a change inside the span alone never found), the word sum against its terms one by one at a fuzzed first position, and the composition `S_kept + T(O) = S_full` with `T(O)` read alone |
 | `tests/evstep_sum_test.c` | the word sum equals the sum of its terms (every length to 200, 8 alignments, first positions up to 2^64 - 4) and the word digest P702's definition; the state digest is one sum over every state; the digest without owned bytes equals a reference written from its definition (seven spans: the fold's, a whole state, across words, the last byte, past the end, empty, the first byte); the owned terms read alone equal the whole pass's and complete it to the full sum |
 | `tests/evstep_reuse_test.c` | through the guard functions: a write between two guards (into another state, into bytes the previous fold owned, into bytes the next fold owns, into a state the next fold does not own) refused by the next guard, with twins that write nothing; a write into the plan between two folds refused by the second (reused plan digest); every bit of a 2,104-byte step region and of a 37-byte `evstep_call` payload, and every bit of the plan in use (but the three table pointers), changed during a guard and refused, and accepted once restored |
+| `tests/evstep_lift_test.c` | (P752) the lifted sum equals the word sum less the word sum of zeros at the same positions (six patterns: zero, dense, dense page heads, lone bytes, block and page edges, a dense tail; eight alignments; thirteen lengths around 8, 32 and 4,096 bytes; five first positions up to 2^64 - 701); each length summed again from a heap copy of exactly that many bytes gives the same sum (under ASan a read past the count fails it); the lifted term likewise, 0 for a zero word; a lifted tally's kept and owned terms equal the old ones less those of zeros, for five owned spans; `evstep_zero` true exactly when every byte is zero |
+| `tests/evstep_bulk_test.c` | (P752) on `tests/bulk.c` (system `heap`: a handler, a fold owning 13 bytes across a page edge of a 12,293-byte state, a second instance of 8,195 bytes; system `pile`: one state of 4,103 bytes; mostly zero, a dense head and one byte in every fifth page): a stray write by a handler and by a fold into another system's state and into another instance of the same system at eight places (first byte, end of the dense head, both sides of a page edge, a zero page, the tail word), by the fold just before and just past its owned bytes and in the state's tail word, by a handler into the fold's owned bytes, each refused `EV_REFUSED_STATE_CHANGED` naming the writer with the area cut back; every byte of the 4,103-byte state written by the handler and every seventh byte of the others by the fold, all refused; the fold's own bytes accepted; a write that the next call undoes refused at the first call (what a group digest would miss); on the 21 MB layout writes deep in each state refused and a clean step done. Every test passes unchanged on the code before P752 |
+| `tests/evstep_bulk_steps_test.c` | (P752) 60 steps on the 21 MB layout with the flag, every one done and folded: the scaling figure of "Lifted terms and zero pages" |
+| `tests/evstep_lift_fuzz.c` | (P752) the differential fuzz: on the small `bulk` layout with fuzzed bytes scattered over the states, sequences of up to 24 guards through the real guard functions (a handler guard, or a fold guard owning 1 to 40 bytes or to the end of a state; a write between guards, during one, or during one and undone during the next, into any byte of any state, the last byte included), each compared with the old guard (the merged `states_before` and `states_hold` over the old sum, written out in the target): the same refusal or none after every guard; (P752b) with no buffer, 3 pages or 8 in the kit and a stored sum, seal or copy byte spoiled during a guard (a spoiled copy byte that the guard's pass did not refresh is put back), the checks of "Page copies of the state pass"; the plan digest and the moved one equal the reference chain of the four table digests, also with no instances in use; and after every guard each state's lifted sum, and its lifted tally's kept and owned terms with the guard's owned span, equal the old ones less those of zeros |
+| `tests/evstep_plan_test.c` | (P752b) the plan digest equals the chain of its four table digests written from P716's definition; a view moved by the engine (tail, tail bytes, slot count), for every instance of the system, leaves the moved digest equal to the full one; a write next to a view leaves the moved digest as it was and the full digest differs; without instances the digest chains a zero and is never moved |
+| `tests/evstep_cache_test.c` | (P752b, ruling CF) the cached sum equals the lifted sum at seven first positions (on and off the grid, near 2^64) and six lengths, twice, on dense and zero memory; pages sit on the grid of their position; a page one past a full cache is summed as without it and a write there is found, a write into a stored page after that too; a write into a stored sum or seal, a copy byte or a tag gives the right sum and refreshes the entry; tags moved onto an equal page at another position are recomputed; through the guard on the bulk layout: the same refusals with and without the buffer (NULL pages too), a write into a stored sum or copy during a call changes no outcome, and the named gap (a state byte and its copy written alike) passes where the state write alone is refused |
 | `tests/evstep_input_fuzz.c` | generated inputs and scripted handler behaviours, the cheats of the memory checks included (a change of the handled record with and without a reseal, a byte past the reservation, past the budget or beyond the guard window, a byte past the declared scratch, a write into the plan, a state of another system, and a fold armed to write another state, a record, the plan or the window): the area is a valid run of sealed records or exactly the input plus a refusal; with the flag on no step in which a cheat wrote completes, and (P716) no scripted step in which no cheat wrote is refused `EV_REFUSED_STATE_CHANGED` or `EV_REFUSED_SEAL_BROKEN`; the plan and its tables are unchanged after every step without a cheat; guards around the area, the scratch and the states hold; two runs from the same state give the same bytes; folds of fuzzed payloads stay in bounds; and (P716) sequences of up to 24 guards driven through the guard functions on the lab's states, over a fuzzed step region of up to 3,192 bytes and an `evstep_call` payload of up to 64 (a handler guard, or a fold guard owning a fuzzed span of 1 to 40 bytes or to the end of a state; one write between guards or during one, into a state, the last byte of a plan region, the step's bytes or the payload): a state write during a guard outside its span, or between two guards once one has passed, is refused `EV_REFUSED_STATE_CHANGED`, a plan write during a fold guard `EV_REFUSED_STATE_CHANGED`, a write into the step's bytes or the payload during a guard `EV_REFUSED_SEAL_BROKEN`, and nothing else is refused |
 
 ## The state digest (P702)
@@ -537,3 +543,284 @@ the input fuzz target was extended until each did (the guard sequences below):
 
 One more mutant was found equivalent and its code removed: a fold's before step also stored `S_full`, which the after
 pass always overwrote before any use.
+
+## Lifted terms and zero pages (P752)
+
+**The cost.** With the flag every handler call and every fold ends with one pass over every state of the application
+(the table above), and nothing can remove a pass without changing an outcome (below). P716 made a pass a word sum;
+with the club's Money system the states grow to about 20 MB, mostly zeros (fixed-capacity tables), and the pass was
+94% of a replay (T650c). P752 makes the pass cost what the non-zero words cost, and keeps every comparison's answer.
+
+**Definition.** The guard sums lifted terms `g(w, i) = f(w + k_i) - f(k_i)` instead of `f(w + k_i)`
+(`evstep_lifted_term`, `evstep_lifted_sum` in `src/evstep_digest.c`; the tally's `lifted` flag, set by the guard
+only). A zero word adds exactly 0, so the sum skips, without computing a term: a 4,096-byte page that `memcmp`
+finds equal to a constant zero page, a 32-byte block whose words OR to zero, and a zero word. Every other word costs
+two terms (`f(w + k_i)` and `f(k_i)`) where it cost one. `evstep_zero` (the entry check, the window, the scratch and
+the step-end pass) compares with the same zero page by `memcmp`, 4,096 bytes at a time: the same answer, faster.
+
+**Why every outcome is the same, for any memory.** For a run of words at positions `P`, the lifted sum is the old sum
+less `Z(P)`, the old sum of zeros at those positions (`tests/evstep_lift_test.c` checks this identity for six
+patterns, eight alignments, thirteen lengths around the block and page sizes and five first positions, and the
+fuzz target on every state after every guard). `Z(P)` depends only on positions. Every comparison the guard makes
+compares two values taken over the same positions with the same owned span: a handler's before value (`S_full`, all
+words) with its after pass (all words); a fold's before value (`S_full - T(O)`, every word but those `O` covers, the
+shared words masked) with its after pass over the same span. Both sides lose the same `Z`, so
+`lifted(a) = lifted(b)` exactly when `old(a) = old(b)`, and `f(S + f(N + L))` is a bijection of `S` for a fixed `N`.
+So every check gives the answer it gave before, at the same point, on the same bytes: the same refusal, the same
+refused step and instance, the same area and states afterwards, the same `rt.step_refused` record. This is an
+identity, not a probability; the old sum's guarantees (a change inside one word always found; a 64-bit collision
+for the rest) carry over unchanged because the compared answers do. The old sum stays (`lifted` false) for
+`evstep_states_digest`, the merged tests of the sum and the reference of the fuzz target.
+
+**Designs judged and not taken** (step 0 of the brief):
+
+- *(a) one digest per group, the steps re-run on a mismatch.* Not the same detection: a write that a later call of
+  the group undoes (`a_write_undone_by_a_later_call_is_refused_at_the_first`: a handler flips a byte of another
+  instance's state, the next fold flips it back) leaves the group's end digest equal, so the group passes where
+  today the first call is refused; no digest of contents at two points can see a change that was undone between
+  them. The re-run is not sound either: replay and the host fold the steps' records into the states as they go, the
+  engine keeps no copy of the states (20 MB), and a write that depends on memory outside the model need not happen
+  again (ruling BV4, `perf-review.md` 3.1).
+- *(b) per-instance digests kept up to date.* A stored digest proves nothing about memory a stray pointer may have
+  written since; the only proof that an instance did not change is reading it, which is the pass itself.
+- *(c) `mprotect` of the states during a call.* States are the application's globals, not page-aligned, sharing pages
+  with other globals (the kit's area and scratch, module data), so a fault would also come from legitimate writes;
+  a fault in a call must become today's outcome, which is a refusal after the call returns with every other check in
+  its order, so the handler would have to unprotect, record and resume (a `mprotect` from a signal handler, not
+  async-signal-safe by POSIX); ASan and libFuzzer install their own SIGSEGV handlers; and two `mprotect` calls per
+  guarded call and per fold over hundreds of state pages are syscalls the pure engine does not make today.
+- *Fewer passes:* none can go. Each pass sits between two calls, and a write in one call that the next call undoes is
+  visible only to a pass between them; dropping a fold's pass would also move a refusal to the next call.
+- *Lifted terms (taken):* the same passes and comparisons, cheaper per pass. Its cost is honest: a page with any
+  non-zero byte is scanned by blocks and words, and each non-zero word costs two terms instead of one, so a fully
+  dense state is about twice as slow per pass as before (no merged state is: W1's are 90.6% zero blocks).
+
+**Measured** (release builds of `wave5` aae6b143 and of this change, `taskset -c 11`, alternating; load figures as
+measured):
+
+| Run | Before (s) | After (s) | Faster |
+|---|---|---|---|
+| W1 verify replay (`phase3_new replay w1.raw verify 1`, P716's file, 9,024 records, `SAME`; Venue and Front, 4 MB of states, 90.6% of 64-byte blocks zero), load 5 | 10.82, 10.82, 10.75 | 2.84, 2.90, 2.85 | 3.8 times |
+| `tests/evstep_bulk_steps_test.c`: 60 steps on 21 MB of states (the `bulk_large` layout: a dense 1/64 prefix and one word in every fifth page; three guarded passes a step) | 0.528, 0.526, 0.526 | 0.100, 0.089, 0.097 | 5.5 times: 8.8 ms to 1.6 ms a step |
+| demo replays: `crash_points_1`, `crash_points_2`, `replay_of_clean_run_is_same` (tiny states) | 0.187, 0.259, 0.012 | 0.125, 0.170, 0.008 | 1.5 times |
+| `//tools/parity/new:new_program_test` alone (the club run twice on a real directory, the second replaying with the flag) | 1.04, 0.99, 0.99 | 1.01, 1.00, 1.03 | none: 0.13 s of CPU, the rest is syncs |
+
+Where the time goes (`perf record`). W1 before: `evstep_word_sum` 78% (P716's profile). After: the scan of non-zero pages and
+their terms (`lifted_blocks`) 42%, `memcmp` 39% (zero pages of the states, and the area checks `evstep_area_clear`,
+`evstep_check_rest` and the window, which were 1.5% to 8.5% before and are not digests), `memset` 5%, the step bytes'
+and plan's word digests 5%. The 20 MB plan before: `evstep_word_sum` 99.4%; after: `memcmp` 53%, `lifted_blocks` 44%:
+the zero pages now cost what reading them costs.
+
+W1 after, by caller (`perf record` for time, 2.89 to 2.96 s at load 58; callgrind's call tree to split `memcmp`, `memset`
+and the word digest between their callers): the work of `check_states` is about 93% of the replay. State sums about 69%
+(`lifted_blocks` 42%, the zero pages' `memcmp` 26%): one full pass after each of 10,225 handler calls
+(`evstep_guard_after`, 45% of the sums' instructions) and each of 8,186 folds (`evstep_guard_fold_after`, 36%), the
+before passes reusing most of the last digest (17% and 3%). The zero checks of the step area about 16%:
+`evstep_area_clear` at a step's start and `evstep_check_rest` at its end each read the unused rest of the area (5.6%
+each, 4,244 steps), the window and scratch checks of `evstep_guard_after` 4.4%. The plan digest (`evstep_word_digest`)
+4.5%; clearing the scratch before each call (`memset`) 4%. Everything outside the guard about 7% (`resv_blob_text`
+1.5%, SHA-256 1.5%, `declare_prepare` 0.7%, CRC-32C 0.6%). The club with Money (T650c, about 20 MB, 5,738 microseconds a record)
+is not merged at aae6b143 and was not measured; the 20 MB plan stands in for it, and its gain depends on how many
+pages of Money's states hold a non-zero byte.
+
+**Mutations** (each alone, by a script outside the tree, then restored; directed tests of the package in release and
+`setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048 -artifact_prefix=/data/simple-cache/P752/` of
+`evstep_lift_fuzz`):
+
+| Mutant | Directed tests failing (of the nine guard and sum test files) | Fuzz (`evstep_lift_fuzz`) |
+|---|---|---|
+| a zero page test inverted (non-zero pages skipped) | 9 | fails |
+| a zero block test inverted | 18 | fails |
+| a zero word test inverted | 31 | fails |
+| a block's zero test reading its last word only | 16 | fails |
+| the term not lifted (`f(w + k)` alone: a word changed from 0 to `-k` would add 0) | 27 | fails |
+| a block's first position not advanced | 5 | fails |
+| a page's first position counted in bytes | 4 | fails |
+| a short tail (under 8 bytes) dropped | 14 | fails |
+| the tally's sum mode swapped (`part_sum`) | 32 | fails (the tally check; the guard's answers alone stay equal, since any per-position constant leaves them) |
+| the tally's term mode swapped (`part_term`) | 31 | fails (likewise) |
+| the guard's before tally not lifted | 46 | fails |
+| the guard's after tally not lifted | 46 | fails |
+| `evstep_zero` checking only its first 4,096 bytes | 4 (`call_byte_past_the_reservation_is_refused` first) | passes (it drives no area check); `evstep_input_fuzz` fails |
+| no zero page skip | 0 | passes: equivalent, a zero page adds 0 either way (speed only) |
+| no zero block skip | 0 | passes: equivalent (with the skip removed outright the unused `zero_block` does not compile) |
+| no zero word skip | 0 | passes: equivalent |
+
+**Named constants at ±1** (each alone in `src/evstep_internal.h`, then restored; every test of `lib/rt/evstep` and
+`lib/rt/evhost` in san, 46 result files with 373 tests, and 200,000 runs of each of `evstep_lift_fuzz`,
+`evstep_input_fuzz` and `evstep_digest_fuzz` with the same flags). Every value changes outcomes: a block or page that is
+not a whole number of words starts the next one at a byte that is not a word's first, so its words get other positions
+than the old sum gives them, a tally's parts no longer add up to the state's sum, and clean folds are refused.
+
+| Mutant | Tests failing (san) | Out of bounds | Fuzz targets that fail |
+|---|---|---|---|
+| `EVSTEP_ZERO_BLOCK = 31` | 88 (81 of `evhost`: clean runs refused; 7 of `evstep`, `evstep_bulk` and `evstep_lift` among them) | `zero_block` reads 32 bytes of a 31-byte block: one byte past the last block of a state; `a_lifted_sum_reads_no_byte_past_its_count` fails on ASan's heap-buffer-overflow in `zero_block` | lift, input |
+| `EVSTEP_ZERO_BLOCK = 33` | 13 (`evhost_crash_die` first) | `zero_block` reads 40 bytes of a 33-byte block: up to 7 bytes past a state; the same test fails on the same ASan report | lift, input |
+| `EVSTEP_ZERO_PAGE = 4095` | 5 (`evstep_bulk/a_fold_writing_its_own_bytes_is_not_refused` first) | none: `zero_page`, the `memcmp` and the page's blocks follow the constant | lift |
+| `EVSTEP_ZERO_PAGE = 4097` | 5 (the same) | none | lift |
+
+Before `a_lifted_sum_reads_no_byte_past_its_count` (each length summed again from a heap copy of exactly that many
+bytes) the two block values were already killed by their changed outcomes, but no test reported the read past the
+block: the other tests sum inside larger static arrays, where the extra bytes are in bounds.
+
+The unmutated build passes the same tests and 200,000 runs of the fuzz target. The new directed tests
+(`evstep_bulk_test`, `evhost_stray_state_test`) were also run on the engine of aae6b143, built from the same test
+sources: all pass there too, so each stray write they make is refused before and after P752 with the same result.
+
+## The plan digest from sums (P752b, lead (d))
+
+Between the full plan digest taken after a handler or a fold and the digest taken before the next call, only the
+engine runs, and the only plan memory it writes is the view of the turn's instance (`open_view` before a handler,
+`close_view` after it; the per-call view fields of the table above). The plan digest is
+`chain(chain(chain(chain(0, d_plan), d_kinds), d_refs), d_instances)` with `d = close(word_sum(bytes, 0), bytes)`, so
+the guard keeps two values from each full digest (`evstep_plan_digest`, `src/evstep_plan.c`): the head of the chain over
+the `evplan` object, the kind rows and the references, and the word sum of the instance table. Around `open_view`
+and `close_view` it moves that sum by the view's word terms (`evstep_view_terms` before, `evstep_view_moved` after:
+the terms of the view's words at their positions in the table, row `first_instance + number`), and the digest before
+a call (`evstep_plan_now`) is the head chained to the closed sum, with no table read. The digest after every call
+stays a full pass, compared with the value before, so every write a handler or a fold makes into the plan is
+compared exactly as before.
+
+**Why the outcomes are the same.** A word sum is a sum of independent terms, one per word and position, so the sum
+of a table whose view words changed is the old sum less the old view words' terms plus the new ones'; the moved
+value equals the full digest of the same bytes, as an identity (`a_view_the_engine_moves_keeps_the_plan_digest_whole`,
+every instance of the fixture's system, against the reference digest written from P716's definition). Plan memory
+that changes between the full digest and the next call by anything other than the engine's view writes is the same
+class as a stray write into the guard's stored digest: it was outside the guard's model before (the before digest of
+a fold already reused the previous fold's after value, "Reuse") and it stays so; the after digest of the next call
+still reads all of it (`a_write_beside_the_view_needs_the_full_digest`: a write next to the view leaves the moved
+value as it was and the full digest differs, equal to the reference). An instance table past one table part
+(`EVSTEP_TABLE_PART`) or without rows keeps the full digest before every call too.
+
+**Measured** (W1, `phase3_new replay w1.raw verify 1`, `taskset -c 11`, three interleaved runs; medians):
+
+
+| Build | Runs (s) | Median (s) |
+|---|---|---|
+| P752 (eee2bac0) | 2.854, 2.898, 2.922 | 2.898 |
+| with (d) | 2.790, 2.842, 2.905 | 2.842 (2%) |
+
+A further run, at another load, gave 3.103 and 2.996. The digest of the plan was 4.5% of W1 after P752; (d) removes the
+pass before each call and keeps the one after it, so about half of it goes.
+
+**Mutations** (each alone, then restored; every test of `lib/rt/evstep`, `lib/rt/evhost` and `lib/rt/evreplay` in release
+and 200,000 runs of `evstep_input_fuzz` and `evstep_lift_fuzz`, flags as below):
+
+| Mutant | Directed tests failing | Fuzz targets that fail |
+|---|---|---|
+| the view not moved after `open_view` | 7 (`evstep_blob/a_window_does_not_outlive_its_call` first) | input |
+| the view not moved after `close_view` | 41 | input |
+| the view's word offset in its row dropped | 42 | input |
+| the instance's number in its system dropped from the row | 8 | input |
+| every row summed at position 0 | 13 | input |
+| the move's sign swapped | 42 | input |
+| sums kept without instances | 1 (`without_instances_the_plan_digest_chains_a_zero`) | lift (the plan check with no instances) |
+| sums kept past one table part | 0 | none: needs an instance table over 1 GB, which no test can build |
+| the digest before a call always full | 1 (`a_write_beside_the_view_needs_the_full_digest`) | none: equivalent, speed only |
+| the digest before a call always from sums | 241 | input, lift |
+| `INSTANCE_WORDS` - 1, + 1 | 3 each (`evstep_plan`) | lift |
+| `VIEW_WORD` - 1, + 1 | 42 each | input |
+
+`INSTANCE_WORDS` and `VIEW_WORD` are computed from `sizeof` and `offsetof` (with `_Static_assert`s that a row and a view
+are whole words). `INSTANCE_WORDS` at ± 1 gives the rows other positions in the full and the moved digest alike, so
+the two still agree and only a comparison with the reference definition finds it; `VIEW_WORD` at ± 1 moves the
+wrong words, so clean calls are refused.
+
+## Page copies of the state pass (P752b, ruling CF)
+
+**What it is.** An optional buffer of the engine config, `evstep_engine.pages` and `page_count` (`evstep_page`, in
+`evstep.h`: a source pointer, the page's first word position, its lifted sum, a seal and a 4,096-byte copy). With a
+buffer, the lifted state pass (`part_sum` in `src/evstep_states.c`, the guard's tallies only) sums each state through
+`evstep_cached_sum` (`src/evstep_cache.c`): the words before the first 512-word boundary of the global word positions
+and after the last one are summed as before (`evstep_lifted_blocks`); each whole grid page between is skipped when
+zero (`evstep_zero`), as before; a non-zero page is looked up in up to `EVSTEP_PAGE_PROBES` (4) slots from slot
+`first_word / 512 % page_count`, by its source address and first word position. A slot that holds the page and
+whose seal matches its sum gives its sum only when the whole page equals the copy byte for byte (`memcmp`); any
+difference recomputes the page's lifted sum from the state and refreshes the copy, the sum and the seal. A page
+that finds neither its slot nor an empty one in the probes is summed as without the buffer and never stored: no
+slot is evicted and no page is skipped. A NULL buffer or a `page_count` of 0 is the code before the cache exactly
+(`part_sum` calls `evstep_lifted_sum`).
+
+Every returned value is the lifted sum of the page's bytes as they are at that moment: either it was just computed
+from them, or the bytes equal, byte for byte, the bytes it was computed from, under the same position. So every
+comparison of the guard gets the same values as without the buffer, and every outcome is the same ("Lifted terms",
+above, for why the values decide the outcomes). The seal (`evstep_page_seal`: a word chain of a salt, the position
+and the sum, a bijection of the sum for a fixed position) makes a write into a stored sum a recompute, never a wrong
+sum: the changed sum no longer matches its seal.
+
+**Who has one.** `lib/rt/evreplay` (`EVREPLAY_PAGES`, 256 pages in `evreplay`: 1,056,768 bytes; `sizeof(evreplay)` from
+27,768 to 1,084,536 bytes; `evreplay_memory_bytes` unchanged) and the test kits of this package (`KIT_PAGES`, 8, in
+`lab_kit`). The live host (`lib/rt/evhost`, `apps/club/app`) has none and keeps `check_states` off. W1's states hold
+about 110 non-zero grid pages a pass (460 KB of the 4.1 MB, P752's profile); 128, 256, 512 and 1,024 pages measured
+within noise of each other (medians 2.237, 2.189, 2.148 and 2.244 s in one interleaved set at load 22), and 256 leaves
+the probes room (a load under one half). Static memory: writable static
+data of `phase3_new` from 66,264,780 to 67,321,548 bytes; no RAM budget lists a binary that links `evreplay`
+(`gate/products/business-apps/ram-budget.toml` lists the lockers binaries only), so no pin moves.
+
+### Limits of the guard with the cache (ruling CF1)
+
+The guard's own memory is trusted, as its digests are without the cache: a stray write into the stored before value
+of a guard (`evstep_work`) between the before and the after pass can already make a changed state compare equal,
+and nothing checks the guard against itself. The cache is the same class of trust, and strictly stronger than a
+stored hash for every page it holds: a sum is reused only when the whole page equals its copy byte for byte, so no
+collision of any digest lets a change through, and a write into the copy, the sum, the seal or a tag is a recompute
+(`tests/evstep_cache_test.c`). The one gap is a state page that comes to equal a copy the stored sum was not computed
+from, which needs a write into the copy: a write that changes a state page and its copy identically between two
+passes (`a_page_and_its_copy_written_alike_is_the_named_gap` shows it, and the same write into the state alone is
+refused), or a write into a copy while its page is not summed (inside a fold's owned bytes, or zero) that a later
+write into the state matches before the page is summed again. The stale sum is then used and that change passes.
+It is the same class as a stray write into the guard's stored digest today: it needs a write into the guard's own
+memory that matches the state's change, and a stray write into the stored digest that matches the state's change
+passes today in the same way. The differential fuzz found the second form: it spoiled a copy byte during a fold
+that owned the page and flipped the same state byte with `0xFF` two guards later. The fuzz now puts back a spoiled
+copy byte that the guard's pass did not refresh, so it no longer makes the coordinated write; the engine is
+unchanged. The cache lives in the replay's memory beside the plan, next to
+nothing a module is given a pointer to.
+
+**Measured** (W1, `phase3_new replay w1.raw verify 1`, `taskset -c 11`, three interleaved runs; medians):
+
+
+| Build | Runs (s) | Median (s) |
+|---|---|---|
+| P752 (eee2bac0) | 2.854, 2.898, 2.922 | 2.898 |
+| with (d) | 2.790, 2.842, 2.905 | 2.842 |
+| with (d) and the cache (256 pages) | 1.807, 1.835, 1.899 | 1.835 (35% under (d), 37% under P752) |
+
+Every run ends `SAME` (result 0) over the 9,024 records. 1.835 s is under the 2.16 s goal of P752b.
+
+**Mutations and constants** (each alone, then restored; every test of `lib/rt/evstep`, `lib/rt/evhost` and
+`lib/rt/evreplay` in release and 200,000 runs of `evstep_input_fuzz` and `evstep_lift_fuzz`, `setarch -R <binary>
+-seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`). The differential fuzz (`evstep_lift_fuzz`) picks, per input, no
+buffer (NULL, or 8 pages with a `page_count` of 0), 3 pages or 8, and spoils a stored sum, seal or copy byte during
+a guard; the guard's answers must equal the old guard's after every guard, and each state's cached sum (a separate
+3-page buffer) its lifted sum.
+
+| Mutant | Directed tests failing | Fuzz targets that fail |
+|---|---|---|
+| the seal not checked | 2 (`evstep_cache`) | lift |
+| the copy not compared (`memcmp` taken as equal) | 12 (`evstep_bulk_steps` first) | lift |
+| a slot matched by its source alone | 1 (`a_page_is_cached_on_the_grid_of_its_position`) | lift |
+| an empty slot never claimed | 7 | lift |
+| every page's home slot 0 | 2 | lift |
+| a page past a full cache counted as 0 | 6 | lift |
+| the copy not refreshed | 2 | lift |
+| the seal not refreshed | 2 | lift |
+| the grid ignored (pages from the state's first byte) | 1 | lift |
+| a head of a whole page when the state starts on the grid | 1 | lift |
+| zero pages cached | 1 | lift |
+| the seal without the position | 1 (`tags_moved_onto_an_equal_page_are_recomputed`) | lift |
+| a `page_count` of 0 not taken as no cache | 2 | lift (a division by zero) |
+| NULL pages not taken as no cache | 1 | lift |
+| the guard's before tallies without the cache | 3 | lift |
+| the guard's after tallies without the cache | 1 | lift |
+| `evreplay` without the cache | 0 | none: speed only (no replay test has a whole non-zero page; the W1 timing is its measure) |
+| `EVSTEP_PAGE_BYTES` 4,095 and 4,097 | 11 each (`evstep_bulk_steps` first) | lift |
+| `EVSTEP_PAGE_PROBES` 3 and 5 | 0 | none: equivalent (which pages are cached, never a value) |
+| the seal's salt - 1 and + 1 | 0 | none: equivalent (any salt keeps the seal a bijection of the sum) |
+| `EVREPLAY_PAGES` 255 and 257 | 0 | none: equivalent (capacity only) |
+
+The fuzz checks beyond the old guard's answers: after a whole pass of a handler guard every stored page whose state
+page is not zero equals its copy; on a buffer of three equal pages at a fuzzed grid offset, the pages sit in their
+home slots on the grid, zero pages are never stored, a page summed at another position takes the next slot, and
+tags moved onto an equal page at another position are recomputed; every stored entry is on the grid, not zero, and
+its sum and seal are those of its copy.

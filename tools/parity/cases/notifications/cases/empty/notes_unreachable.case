@@ -1,0 +1,9 @@
+case notes-unreachable
+at 1796119200
+# alerttool_table/bind_needs_every_slice_and_a_caller unreachable: calls the toolset function bind directly
+# alerttool_table/a_tool_without_text_or_flag_storage_fails unreachable: calls the tool function without a text buffer
+# alerttool_table/a_buffer_too_small_for_the_answer_fails unreachable: calls the tool function with a buffer of its own
+# alerttool_args/an_unbound_list_answers_not_available_after_the_argument_checks unreachable: the application binds every slice before it serves
+# alerttool_args/an_unbound_mark_answers_not_available_after_the_argument_checks unreachable: the application binds every slice before it serves
+call token:caller01 notifications.list {}
+# expect 0 open notifications.\n

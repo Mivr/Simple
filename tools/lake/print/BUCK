@@ -1,0 +1,81 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "print",
+    srcs = [
+        "src/lakeprint_marks.c",
+        "src/lakeprint_rows.c",
+        "src/lakeprint_run.c",
+        "src/lakeprint_text.c",
+    ],
+    headers = [
+        "lakeprint.h",
+        "src/lakeprint_state.h",
+        "src/lakeprint_text.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/rawfile:rawfile",
+    ],
+)
+
+c_binary(
+    name = "lakeprint",
+    srcs = ["src/lakeprint_main.c"],
+    deps = [
+        ":print",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_library(
+    name = "lakekit",
+    srcs = ["tests/lakekit.c"],
+    headers = ["tests/lakekit.h"],
+    deps = ["//lib/sim/simrng:simrng"],
+    exported_deps = [
+        ":print",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/rawfile:rawfile",
+    ],
+)
+
+c_library(
+    name = "lakesim",
+    srcs = ["tests/lakesim.c"],
+    headers = ["tests/lakesim.h"],
+    deps = [],
+    exported_deps = [
+        ":lakekit",
+        ":print",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_binary(
+    name = "lakegen",
+    srcs = ["tests/lakegen_main.c"],
+    deps = [
+        ":lakekit",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_test(
+    name = "lakeprint_print_test",
+    srcs = ["tests/lakeprint_print_test.c"],
+    deps = [":lakekit", ":print", ":lakesim", "//lib/sim/simfs:simfs"],
+)
+
+c_test(
+    name = "lakeprint_edge_test",
+    srcs = ["tests/lakeprint_edge_test.c"],
+    deps = [":lakekit", ":print", ":lakesim", "//lib/sim/simfs:simfs"],
+)
+
+c_test(name = "lakeprint_marks_test", srcs = ["tests/lakeprint_marks_test.c"], deps = [":print"])
+
+c_fuzz(name = "lakeprint_marks_fuzz", srcs = ["tests/lakeprint_marks_fuzz.c"], deps = [":print"])

@@ -5,9 +5,14 @@
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evplan/src/evplan_internal.h"
 
+static uint64_t routed_extra(const evplan_kind *row) {
+    if (evplan_record_bytes(row->entry) > EV_RECORD_EVENT_OVERHEAD) return EVPLAN_RECEIVED_EXTRA;
+    return EVPLAN_REFERENCE_BYTES - EV_RECORD_EVENT_OVERHEAD;
+}
+
 static uint64_t routed_bound(const evplan_kind *row) {
     if ((row->flags & EVPLAN_ROUTED_IN) == 0) return 0;
-    return evplan_add(row->bound, EVPLAN_RECEIVED_EXTRA);
+    return evplan_add(row->bound, routed_extra(row));
 }
 
 static uint64_t input_bound(const evplan_kind *row) {

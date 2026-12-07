@@ -98,6 +98,14 @@ static void t_invoice_kinds_have_their_old_names(ctest_t *test) {
     CHECK(test, kind_is(255, ""));
 }
 
+static void t_kind_zero_and_past_the_table_are_empty_with_a_pointer(ctest_t *test) {
+    CHECK(test, books_labels_invoice_kind_word(0).ptr != NULL);
+    CHECK(test, books_labels_invoice_kind_word(5).ptr != NULL);
+    CHECK(test, books_labels_invoice_kind_word(255).ptr != NULL);
+    CHECK_EQ_U64(test, books_labels_invoice_kind_word(0).len, 0);
+    CHECK_EQ_U64(test, books_labels_invoice_kind_word(5).len, 0);
+}
+
 static void t_a_rate_has_two_decimals(ctest_t *test) {
     books_labels_put_rate(begin(), 1, 2000);
     CHECK_EQ_STR(test, end(), "20.00");
@@ -116,4 +124,5 @@ CTEST_SUITE("books_labels",
     {"a_person_is_a_name_a_number_or_nobody", t_a_person_is_a_name_a_number_or_nobody},
     {"words_name_vendors_registers_and_kinds", t_words_name_vendors_registers_and_kinds},
     {"invoice_kinds_have_their_old_names", t_invoice_kinds_have_their_old_names},
+    {"kind_zero_and_past_the_table_are_empty_with_a_pointer", t_kind_zero_and_past_the_table_are_empty_with_a_pointer},
     {"a_rate_has_two_decimals", t_a_rate_has_two_decimals})

@@ -66,22 +66,23 @@ console, `outcall.request` with `outcall.answered` to HTTPS; Outside's three `ou
 have no outlet. `io.blob_stored` is an input of Front and of Outside's three connectors and is never bound. No `clock.wake` is bound
 (the clock driver, P723, is not merged).
 
-`club_host`: group 4,194,304 (the largest `step_bytes`), window 73,728, block 4,096, 8 steps a group. Memory is the larger of the
-host's need (group, commit, five windows, the four inboxes) and a replay's (ruling AW2), 8,757,328 bytes, the replay's;
-`the_template_memory_fits_a_replay`. Scratch is a union of the largest module scratches of Front, `VENUE_SCRATCH_BYTES`,
-`MONEY_SCRATCH_BYTES` and `OUTSIDE_SCRATCH_BYTES`.
+`club_host`: group 4,194,304 (the largest `step_bytes`), window 73,728, block 4,096, 64 steps a group (`CLUB_GROUP_STEPS` in
+`club_group.h`, `DRVLOOP_RUN_STEPS`: a group may take one loop run's steps; the value is a tuning, no promise rests on it, P753).
+Memory is the larger of the host's need (group, commit, five windows, the four inboxes) and a replay's (ruling AW2), 8,757,328
+bytes, the replay's; `the_template_memory_fits_a_replay`. Scratch is a union of the largest module scratches of Front,
+`VENUE_SCRATCH_BYTES`, `MONEY_SCRATCH_BYTES` and `OUTSIDE_SCRATCH_BYTES`.
 
 ## Marks (ruling AY1)
 
 Computed from the declared `step_bytes`, block 4,096, slack 8,192, by 4.8's formulas, and pinned in `club_host_test` (run, not
 derived by hand). 4.8's figures are predictions with Money at 8,388,608 and Outside at 2,097,152.
 
-| Mark | Computed | 4.8 | Phase 3 (T634c) |
+| Mark | Computed | 4.8 | Phase 3 (Venue and Front, wave5 at 9e2dcbbb) |
 |---|---|---|---|
 | `F` | 15,810,864 | 24,199,472 | 10,576,176 |
 | `S` | 20,013,400 | 32,596,312 | 14,778,712 |
-| `D` | 48,234,496 | 62,914,560 | 27,262,976 |
-| `P` | 68,247,896 | 95,510,872 | 42,041,688 |
+| `D` | 52,428,800 | 62,914,560 | 31,457,280 |
+| `P` | 72,442,200 | 95,510,872 | 46,235,992 |
 
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts
@@ -98,3 +99,13 @@ put the simulator's disk faults on that area (`the_simulated_disk_is_the_push_ma
 | `club_tables_test` | `every_tool_is_declared_once_and_run_by_one_action` (`declare_tables_check`, D44), the list against every `declare.rows` table in system order, a list without a Money or the sync table, the check's texts, the own system numbers |
 | `club_host_test` | `every_outlet_has_a_binding`, each binding through the root's rules, `http.refused`, the blob notices, the HTTPS answers, the clock inputs, the marks, the template's sizes, `the_template_memory_fits_a_replay` |
 | `club_start_test` | the disk from the configuration, the template and bindings start under `hostsim`, stop, and the file replays the same |
+| `club_syncs_test` | the group size by value (64); syncs pinned by value: a fresh start 18 (38 with 8 steps a group), a restart 14 (16), a restart after 120 people 10 (32); that restart's groups reach 64 steps, none above, none closed short while a step fitted (`CLUB_SIM_ROOM` 1,864,248, the group less Venue's largest reservation), and with 8 steps they close short |
+| `club_crash_start_test` | a crash at every file step of a fresh start and of a restart: the file left is a committed prefix of the clean run's records, every HTTPS exchange that left has its `outcall.request` in it, it reopens to the same states as a fold-only replay, and one recovered file replays `SAME` |
+| `club_crash_call_test` | `a_reply_never_leaves_before_its_commit`: a crash at every file step of a `people` call; whenever the client got an answer, the file left holds Front's `http.send` |
+| `club_group_fuzz` | `group_fuzz_one` (`lib/rt/evhost`) with `CLUB_GROUP_STEPS` and a literal bound of 64 |
+
+`tests/club_sim.c` builds the root configuration (optionally with another group size), posts tools, adds people, and
+sweeps crash points (`club_sim_until`, `club_sim_clean_points`, `club_sim_crash_left`, which names the first check that
+fails); `tests/club_sim_run.c` starts, stops, walks the committed records with `lib/rt/rawfile`'s `walk_kit`, digests
+every state live and after a fold-only replay, and compares them. Both are compiled into each test, and `sim_kit` only
+exports `tests/club_sim.h`, so no library of this package includes `hostsim.h`.

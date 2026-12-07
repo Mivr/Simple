@@ -1,0 +1,17 @@
+case args-approve-export
+at 1796119200
+# labourtool_args/approve_and_export_arguments
+call token:caller01 approve_schedule {}
+# expect month: required.\n
+call token:caller01 labour.approve_schedule {"month":"12-2026"}
+# expect month: give a month as YYYY-MM.\n
+call token:caller01 export_schedule {}
+# expect month: required.\n
+call token:caller01 labour.export {"part":"hours"}
+# expect month: required.\n
+call token:caller01 export_schedule {"month":"2026-11"}
+# expect part: required.\n
+call token:caller01 labour.export {"month":"2026-11","part":"pay"}
+# expect part: give schedule or hours.\n
+call token:caller01 export_schedule {"month":"2026-11","part":"hours","offset":"1"}
+# expect offset: give a whole number from 0 to 8192.\n

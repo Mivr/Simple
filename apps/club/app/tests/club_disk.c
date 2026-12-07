@@ -43,3 +43,15 @@ void club_disk_room(uint64_t free_bytes) {
 void club_disk_room_back(void) {
     (void)simfs_fault(&disk, &(simfs_fault_t){.kind = SIMFS_FAULT_NONE, .arg = 0});
 }
+
+bool club_disk_revive(void) {
+    return simfs_revive(&disk);
+}
+
+uint64_t club_disk_steps(void) {
+    return simfs_steps(&disk);
+}
+
+uint64_t club_disk_fsyncs(void) {
+    return simfs_fsyncs(&disk);
+}

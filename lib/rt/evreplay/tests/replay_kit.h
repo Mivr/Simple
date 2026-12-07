@@ -72,11 +72,11 @@ typedef struct {
     uint64_t next_seq[2];
 } kit_model;
 
-bool kit_start(void);
-simfs_t *kit_fs(void);
+bool replay_kit_start(void);
+simfs_t *replay_kit_fs(void);
 ports_kfs_t kit_port(void);
 core_str_t kit_name(void);
-uint64_t kit_file_size(void);
+uint64_t replay_kit_file_size(void);
 bool kit_file_bytes(unsigned char *into, uint64_t cap, uint64_t *size);
 bool kit_file_replace(const unsigned char *bytes, uint64_t size);
 bool kit_file_append(const unsigned char *bytes, uint64_t size);
@@ -113,7 +113,7 @@ const unsigned char *kit_blob_window(void *context, const unsigned char *hash, u
 unsigned char *kit_blob_bytes(void);
 
 evreplay_config kit_config(const ev_application *application);
-evreplay_rc kit_replay(const evreplay_config *config, evreplay_report *report);
+evreplay_rc replay_kit_replay(const evreplay_config *config, evreplay_report *report);
 evreplay *kit_replayed(void);
 unsigned char *kit_memory(void);
 rawfile_guard *kit_guard(void);

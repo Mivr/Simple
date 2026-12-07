@@ -25,11 +25,25 @@ static uint32_t first_count_after_night(const money_ledger_shared_ledger *ledger
     return 0;
 }
 
+static int32_t line_night(const money_ledger_shared_ledger *ledger, uint16_t line) {
+    uint32_t index = (uint32_t)(line - LEDGER_SHARED_ORDER_COUNT_BASE);
+    if (!is_count_line(line)) return ledger->entries[line].night;
+    return index < LEDGER_SHARED_COUNTS_CAP ? ledger->counts[index].night : 0;
+}
+
+static bool line_from_night(const money_ledger_shared_ledger *ledger, uint16_t line, int32_t from) {
+    int32_t night = line_night(ledger, line);
+    return night >= from && night <= MONEY_NIGHT_MAX;
+}
+
 static uint32_t first_count_after_entry(const money_ledger_shared_ledger *ledger, uint32_t entry) {
     bool seen = false;
+    int32_t from = 0;
     if (entry < 1u || entry > ledger->n_entries || entry > LEDGER_SHARED_ENTRIES_CAP) return 0;
+    from = ledger->entries[entry - 1u].night;
     for (uint32_t slot = 0; slot < lines_used(ledger); slot++) {
         uint16_t line = ledger->order[slot];
+        if (!line_from_night(ledger, line, from)) continue;
         if (!is_count_line(line) && (uint32_t)line + 1u == entry) seen = true;
         if (seen && is_count_line(line)) return (uint32_t)(line - LEDGER_SHARED_ORDER_COUNT_BASE) + 1u;
     }

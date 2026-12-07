@@ -1,0 +1,278 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "story",
+    srcs = ["src/ntcase_story.c"],
+    headers = ["ntcase_story.h"],
+    deps = ["//systems/club/notify/alerts:alerts"],
+)
+
+c_library(
+    name = "facts",
+    srcs = ["src/ntcase_facts.c"],
+    headers = ["ntcase_facts.h"],
+    deps = [
+        ":story",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/dlog:dlog",
+        "//systems/club/notify/alerts:alerts",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+)
+
+c_binary(
+    name = "cases_seed_facts",
+    srcs = ["src/cases_seed_facts_main.c"],
+    deps = [
+        ":facts",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_old",
+    srcs = ["src/cases_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_new",
+    srcs = ["src/cases_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+    ],
+)
+
+c_embed(name = "case_args_list", src = "cases/story/args_list.case", symbol = "ntcase_case_args_list", max_bytes = 262144)
+c_embed(name = "case_args_mark", src = "cases/story/args_mark.case", symbol = "ntcase_case_args_mark", max_bytes = 262144)
+c_embed(name = "case_day_of_ticks", src = "cases/day/day_of_ticks.case", symbol = "ntcase_case_day_of_ticks", max_bytes = 262144)
+c_embed(name = "case_labour_finding_listed", src = "cases/labour/labour_finding_listed.case", symbol = "ntcase_case_labour_finding_listed", max_bytes = 262144)
+c_embed(name = "case_lines_hex", src = "cases/story/lines_hex.case", symbol = "ntcase_case_lines_hex", max_bytes = 262144)
+c_embed(name = "case_lines_kinds", src = "cases/story/lines_kinds.case", symbol = "ntcase_case_lines_kinds", max_bytes = 262144)
+c_embed(name = "case_lines_subjects", src = "cases/story/lines_subjects.case", symbol = "ntcase_case_lines_subjects", max_bytes = 262144)
+c_embed(name = "case_list_examples", src = "cases/story/list_examples.case", symbol = "ntcase_case_list_examples", max_bytes = 262144)
+c_embed(name = "case_list_offsets_and_dates", src = "cases/story/list_offsets_and_dates.case", symbol = "ntcase_case_list_offsets_and_dates", max_bytes = 262144)
+c_embed(name = "case_mark_done_examples", src = "cases/story/mark_done_examples.case", symbol = "ntcase_case_mark_done_examples", max_bytes = 262144)
+c_embed(name = "case_mark_long_note", src = "cases/story/mark_long_note.case", symbol = "ntcase_case_mark_long_note", max_bytes = 262144)
+c_embed(name = "case_mark_plain", src = "cases/story/mark_plain.case", symbol = "ntcase_case_mark_plain", max_bytes = 262144)
+c_embed(name = "case_notes_unreachable", src = "cases/empty/notes_unreachable.case", symbol = "ntcase_case_notes_unreachable", max_bytes = 262144)
+c_embed(name = "case_nothing_raised_yet", src = "cases/empty/nothing_raised_yet.case", symbol = "ntcase_case_nothing_raised_yet", max_bytes = 262144)
+c_embed(name = "case_paging", src = "cases/many/paging.case", symbol = "ntcase_case_paging", max_bytes = 262144)
+c_embed(name = "case_raise_in_the_write_second", src = "cases/held/raise_in_the_write_second.case", symbol = "ntcase_case_raise_in_the_write_second", max_bytes = 262144)
+c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initialize.case", symbol = "ntcase_case_tools_and_initialize", max_bytes = 262144)
+c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "ntcase_base_empty", max_bytes = 4194304)
+c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "ntcase_base_typical", max_bytes = 4194304)
+c_embed(name = "base_full", src = "data/base_full.dump", symbol = "ntcase_base_full", max_bytes = 4194304)
+c_embed(name = "base_story", src = "data/base_story.dump", symbol = "ntcase_base_story", max_bytes = 4194304)
+c_embed(name = "base_many", src = "data/base_many.dump", symbol = "ntcase_base_many", max_bytes = 4194304)
+c_embed(name = "seed_story", src = "data/seed_story.dlog", symbol = "ntcase_seed_story", max_bytes = 4194304)
+c_embed(name = "seed_many", src = "data/seed_many.dlog", symbol = "ntcase_seed_many", max_bytes = 4194304)
+c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "ntcase_golden_empty", max_bytes = 8388608)
+c_embed(name = "golden_sweep_empty", src = "data/golden/sweep_empty.old", symbol = "ntcase_golden_sweep_empty", max_bytes = 8388608)
+c_embed(name = "golden_sweep_typical", src = "data/golden/sweep_typical.old", symbol = "ntcase_golden_sweep_typical", max_bytes = 8388608)
+c_embed(name = "golden_sweep_story", src = "data/golden/sweep_story.old", symbol = "ntcase_golden_sweep_story", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full", src = "data/golden/sweep_full.old", symbol = "ntcase_golden_sweep_full", max_bytes = 8388608)
+c_embed(name = "golden_story_lists", src = "data/golden/story_lists.old", symbol = "ntcase_golden_story_lists", max_bytes = 8388608)
+c_embed(name = "golden_story_marks", src = "data/golden/story_marks.old", symbol = "ntcase_golden_story_marks", max_bytes = 8388608)
+c_embed(name = "golden_story_args", src = "data/golden/story_args.old", symbol = "ntcase_golden_story_args", max_bytes = 8388608)
+c_embed(name = "golden_many", src = "data/golden/many.old", symbol = "ntcase_golden_many", max_bytes = 8388608)
+c_embed(name = "golden_labour", src = "data/golden/labour.old", symbol = "ntcase_golden_labour", max_bytes = 8388608)
+c_embed(name = "golden_day", src = "data/golden/day.old", symbol = "ntcase_golden_day", max_bytes = 8388608)
+c_embed(name = "golden_held", src = "data/golden/held.old", symbol = "ntcase_golden_held", max_bytes = 8388608)
+c_embed(name = "alerttool_names", src = "data/alerttool_names.txt", symbol = "ntcase_alerttool_names", max_bytes = 16384)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/ntcase_apply.c",
+        "src/ntcase_bundle.c",
+        "src/ntcase_cases.c",
+        "src/ntcase_delta.c",
+        "src/ntcase_seeds.c",
+        "src/ntcase_text.c",
+    ],
+    headers = [
+        "ntcase_bundle.h",
+        "ntcase_cases.h",
+    ],
+    deps = [
+        ":case_args_list",
+        ":case_args_mark",
+        ":case_day_of_ticks",
+        ":case_labour_finding_listed",
+        ":case_lines_hex",
+        ":case_lines_kinds",
+        ":case_lines_subjects",
+        ":case_list_examples",
+        ":case_list_offsets_and_dates",
+        ":case_mark_done_examples",
+        ":case_mark_long_note",
+        ":case_mark_plain",
+        ":case_notes_unreachable",
+        ":case_nothing_raised_yet",
+        ":case_paging",
+        ":case_raise_in_the_write_second",
+        ":case_tools_and_initialize",
+        ":base_empty",
+        ":base_typical",
+        ":base_full",
+        ":base_story",
+        ":base_many",
+        ":seed_story",
+        ":seed_many",
+        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/ntcase_goldens.c"],
+    headers = ["ntcase_goldens.h"],
+    deps = [
+        ":golden_empty",
+        ":golden_sweep_empty",
+        ":golden_sweep_typical",
+        ":golden_sweep_story",
+        ":golden_sweep_full",
+        ":golden_story_lists",
+        ":golden_story_marks",
+        ":golden_story_args",
+        ":golden_many",
+        ":golden_labour",
+        ":golden_day",
+        ":golden_held",
+        ":cases",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/ntcase_coverage.c"],
+    headers = ["ntcase_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/ntcase_old.c"],
+    headers = ["ntcase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "ntcase_golden_old", srcs = ["src/ntcase_golden_main.c"], deps = [":old_side"])
+
+c_binary(name = "ntcase_try_old", srcs = ["src/ntcase_try_old_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/ntcase_convert.c",
+        "src/ntcase_new.c",
+    ],
+    headers = ["ntcase_new.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/convert/front:front",
+        "//tools/convert/front:old",
+        "//tools/convert/venue:venue",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_binary(name = "ntcase_try_new", srcs = ["src/ntcase_try_new_main.c"], deps = [":new_side"])
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/ntcase_report.c"],
+    headers = ["tests/ntcase_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/ntcase_old_check.c"],
+    headers = ["tests/ntcase_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/ntcase_new_check.c"],
+    headers = ["tests/ntcase_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_test(name = "notifications_old_empty_test", srcs = ["tests/notifications_old_empty_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_empty_test", srcs = ["tests/notifications_new_empty_test.c"], deps = [":new_check"])
+c_test(name = "notifications_old_sweep_empty_test", srcs = ["tests/notifications_old_sweep_empty_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_sweep_empty_test", srcs = ["tests/notifications_new_sweep_empty_test.c"], deps = [":new_check"])
+c_test(name = "notifications_old_sweep_typical_test", srcs = ["tests/notifications_old_sweep_typical_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_sweep_typical_test", srcs = ["tests/notifications_new_sweep_typical_test.c"], deps = [":new_check"])
+c_test(name = "notifications_old_sweep_story_test", srcs = ["tests/notifications_old_sweep_story_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_sweep_story_test", srcs = ["tests/notifications_new_sweep_story_test.c"], deps = [":new_check"])
+c_test(name = "notifications_old_sweep_full_test", srcs = ["tests/notifications_old_sweep_full_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_sweep_full_test", srcs = ["tests/notifications_new_sweep_full_test.c"], deps = [":new_check"])
+c_test(name = "notifications_old_story_lists_test", srcs = ["tests/notifications_old_story_lists_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_story_lists_test", srcs = ["tests/notifications_new_story_lists_test.c"], deps = [":new_check"])
+c_test(name = "notifications_old_story_marks_test", srcs = ["tests/notifications_old_story_marks_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_story_marks_test", srcs = ["tests/notifications_new_story_marks_test.c"], deps = [":new_check"])
+c_test(name = "notifications_old_story_args_test", srcs = ["tests/notifications_old_story_args_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_story_args_test", srcs = ["tests/notifications_new_story_args_test.c"], deps = [":new_check"])
+c_test(name = "notifications_old_many_test", srcs = ["tests/notifications_old_many_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_many_test", srcs = ["tests/notifications_new_many_test.c"], deps = [":new_check"])
+c_test(name = "notifications_old_labour_test", srcs = ["tests/notifications_old_labour_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_labour_test", srcs = ["tests/notifications_new_labour_test.c"], deps = [":new_check"])
+c_test(name = "notifications_old_day_test", srcs = ["tests/notifications_old_day_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_day_test", srcs = ["tests/notifications_new_day_test.c"], deps = [":new_check"])
+c_test(name = "notifications_old_held_test", srcs = ["tests/notifications_old_held_test.c"], deps = [":old_check"])
+c_test(name = "notifications_new_held_test", srcs = ["tests/notifications_new_held_test.c"], deps = [":new_check"])
+c_test(name = "notifications_bundle_test", srcs = ["tests/notifications_bundle_test.c"], deps = [":cases"])
+c_test(name = "notifications_cases_test", srcs = ["tests/notifications_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+c_test(
+    name = "notifications_old_seeds_test",
+    srcs = ["tests/notifications_old_seeds_test.c"],
+    deps = [
+        ":facts",
+        ":old_side",
+    ],
+)
+c_test(name = "notifications_coverage_test", srcs = ["tests/notifications_coverage_test.c"], deps = [":coverage", ":alerttool_names"])

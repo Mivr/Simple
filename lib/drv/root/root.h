@@ -39,6 +39,6 @@ typedef struct {
     const char *endpoints_selector;
 } root_config;
 
-int root_main(const root_config *config, int count, char **words);
+int32_t root_main(const root_config *config, int32_t count, char **words);
 
 #endif
