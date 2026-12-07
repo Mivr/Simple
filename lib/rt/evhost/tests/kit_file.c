@@ -127,9 +127,23 @@ static bool seq_matches(const kit_model *model, uint16_t count) {
     return true;
 }
 
+uint32_t kit_walk_on(rawfile_cursor *cursor, uint32_t count) {
+    kit_walk_state state = {.count = count};
+    rawfile_record record;
+    rawfile_rc result = RAWFILE_OK;
+    while (result == RAWFILE_OK) {
+        result = rawfile_next(&kit_host.file, cursor, &record);
+        if (result == RAWFILE_OK && !keep_record(&state, &record)) return UINT32_MAX;
+    }
+    return result == RAWFILE_END ? state.count : UINT32_MAX;
+}
+
 bool kit_states_match(void) {
+    return kit_states_match_count(kit_walk());
+}
+
+bool kit_states_match_count(uint32_t count) {
     kit_model model;
-    uint32_t count = kit_walk();
     uint16_t systems = evplan_system_count(&kit_host.plan);
     if (count == UINT32_MAX) return false;
     kit_fold_model(count, &model);

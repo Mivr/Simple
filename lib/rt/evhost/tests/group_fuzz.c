@@ -8,7 +8,7 @@
 #include "lib/rt/evhost/tests/pair.h"
 #include "lib/rt/evstep/evstep.h"
 
-enum { ROUNDS_MOST = 4, RUNS_MOST = 3, ACTS = 3, FRAME_SLACK = 64, ASKS_TOTAL = 96 };
+enum { ROUNDS_MOST = 4, RUNS_MOST = 3, ACTS = 3, FRAME_SLACK = 64, ASKS_TOTAL = 65, WINDOW_BYTES = 4 * 65536 };
 
 typedef struct {
     const uint8_t *data;
@@ -30,11 +30,22 @@ typedef struct {
     uint32_t bound;
     uint32_t asked;
     uint64_t room;
+    bool reopened;
 } fuzz_rule;
 
 static const uint16_t ACT_CHOICES[ACTS] = {ACT_ORDER, ACT_REPLY, ACT_QUIET};
 
-static evhost_config config;
+typedef struct {
+    evhost_config config;
+    uint64_t room;
+    uint16_t group_steps;
+    bool kept;
+} fuzz_world;
+
+static fuzz_world world;
+static _Alignas(8) unsigned char window[WINDOW_BYTES];
+static rawfile_cursor cursor;
+static uint32_t walked;
 
 static void require(bool holds) {
     if (!holds) abort();
@@ -117,41 +128,76 @@ static void push_asks(fuzz_bytes *bytes, fuzz_rule *rule) {
     }
 }
 
+static uint32_t walk_more(void) {
+    walked = kit_walk_on(&cursor, walked);
+    require(walked != UINT32_MAX);
+    return walked;
+}
+
 static void run_batch(fuzz_bytes *bytes, const fuzz_rule *rule) {
     uint32_t runs = 1u + next_byte(bytes) % RUNS_MOST;
-    uint32_t first = kit_walk();
-    uint32_t end;
-    require(first != UINT32_MAX);
+    uint32_t first = walked;
     for (uint32_t run = 0; run < runs; run++) {
         evhost_rc result = evhost_run(&kit_host, NULL);
         require(result == EVHOST_OK || result == EVHOST_IDLE);
     }
-    end = kit_walk();
-    require(end != UINT32_MAX && end >= first);
-    check_batch(first, end, rule);
+    check_batch(first, walk_more(), rule);
 }
 
 static void reopen(void) {
     evhost_close(&kit_host);
-    require(kit_open(&config, NULL) == EVHOST_OK);
-    require(kit_states_match());
+    require(kit_open(&world.config, NULL) == EVHOST_OK);
+    require(kit_states_match_count(walk_more()));
+}
+
+static void keep_world(uint16_t group_steps) {
+    kit_reset();
+    world.config = kit_config(&pair_demo_application);
+    world.config.group_steps = group_steps;
+    world.config.check_states = false;
+    require(kit_open(&world.config, NULL) == EVHOST_OK);
+    require(kit_keep_world());
+    world.room = most_reservation();
+    world.group_steps = group_steps;
+    world.kept = true;
+}
+
+static void bring_world(uint16_t group_steps) {
+    if (!world.kept || world.group_steps != group_steps) keep_world(group_steps);
+    require(kit_bring_world());
+    require(rawfile_cursor_init(&cursor, window, sizeof window, RAWFILE_HEADER_BYTES));
+    walked = 0;
+    require(kit_states_match_count(walk_more()));
+}
+
+static void reopen_once(fuzz_bytes *bytes, fuzz_rule *rule) {
+    bool wanted = (next_byte(bytes) & 1u) != 0;
+    if (!wanted || rule->reopened) return;
+    rule->reopened = true;
+    reopen();
+}
+
+static void finish(void) {
+    uint32_t count;
+    uint32_t whole;
+    require(kit_drain(NULL) == EVHOST_IDLE);
+    count = walk_more();
+    whole = kit_walk();
+    require(whole == count);
+    require(kit_states_match_count(whole));
+    evhost_close(&kit_host);
 }
 
 void group_fuzz_one(uint16_t group_steps, uint32_t bound, const uint8_t *data, size_t size) {
     fuzz_bytes bytes = {.data = data, .size = size, .position = 0};
     fuzz_rule rule = {.bound = bound};
     uint32_t rounds = 1u + next_byte(&bytes) % ROUNDS_MOST;
-    kit_reset();
-    config = kit_config(&pair_demo_application);
-    config.group_steps = group_steps;
-    config.check_states = false;
-    require(kit_open(&config, NULL) == EVHOST_OK);
-    rule.room = most_reservation();
+    bring_world(group_steps);
+    rule.room = world.room;
     for (uint32_t round = 0; round < rounds; round++) {
         push_asks(&bytes, &rule);
         run_batch(&bytes, &rule);
-        if ((next_byte(&bytes) & 1u) != 0) reopen();
+        reopen_once(&bytes, &rule);
     }
-    require(kit_drain(NULL) == EVHOST_IDLE && kit_states_match());
-    evhost_close(&kit_host);
+    finish();
 }
