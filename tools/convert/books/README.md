@@ -85,12 +85,24 @@ note, a text short of its length, the three pools). Out-of-range stored values (
 behaviour; they never call the module). Up to 40 old records: invoice readings (each after its file), files, marks, bank
 lines (after an account and a statement), recon members with notes and dissolutions, month closes, fiscal reports, month
 rejections, broken records the converter must refuse (bytes past an old payload, a reading with a person), and raw records of
-any claimed kind with any bytes. Texts are whole, cut (longer than one part, one part logged) or declared longer than they
+any claimed kind with any bytes. A reading may announce an EIK and a BIC (its `codes` bits) and then send their text or leave it
+out; one left out must stop (`eik_never_arrived`, `bic_never_arrived`). Texts are whole, cut (longer than one part, one part logged) or declared longer than they
 are. One of three pools is preset near its capacity for a quarter of the inputs. One input in eight runs the whole frame, the
 others call the mapping directly. Checks: only expected results; a shaped log converts, or stops only on a pool that was
 preset; a broken record stops; no module refused a text; every written tail has the length its head declares and the letters
-the generator wrote; the total tail bytes and the number of `text_missing` bits equal the model's; the wrapping sum of all
+the generator wrote; the EIK and BIC of a reading carry the letters the generator sent; the total tail bytes and the number of `text_missing` bits equal the model's; the wrapping sum of all
 amounts and the sum of the month-rejection requests equal the model's; the counts of every generated kind equal the model's.
+
+Fuzz group (ruling CJ3). The fuzz converts into a group of `KIT_FUZZ_GROUP_BYTES` (256 KiB) instead of the club's 4 MiB,
+so each input clears less memory; the directed tests keep the club group (`the_fuzz_group_is_only_for_the_fuzz`). The
+bound, in `tests/books_kit.h`: a fuzz output has at most `KIT_FUZZ_EVENTS` (160) events and deliveries, each payload at
+most `KIT_FUZZ_EVENT_BYTES` (1,024 bytes), so it needs at most 160 × `rawfile_event_bytes(RAWFILE_RECEIVED, 1024)` bytes,
+and `the_fuzz_group_holds_its_most_events` checks that this fits the group: no group splits, the output is the one the
+club group gives. Every fuzz run checks the bound (`kit_fuzz_fits` in `tests/books_bound.c`: events plus deliveries, and
+the payload of every written record) and fails past it; `an_output_past_the_bound_is_seen` shows the check refuses one
+event too many and one byte too many, and `an_output_past_the_group_is_refused` that a direct output larger than its
+group stops with `CONVERT_FULL`, which the fuzz never accepts. Largest seen over the 200,000 standard runs and the corpus:
+83 events and deliveries, a 259-byte payload.
 
 ```
 buck2 build //tools/convert/books:books_fuzz__bin --target-platforms toolchains//:linux_fuzz --show-full-output
@@ -101,7 +113,15 @@ setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 ## Mutation check
 
 `tests/mutate.sh` applies each mutant to `src/`, builds the tests (release) and the fuzz, runs the repeatable fuzz, and restores
-`src/` with `git checkout` (`git status` is clean for `src/` at its end). Every mutant fails a directed test and stops the fuzz.
+`src/` with `git checkout` (`git status` is clean for `src/` at its end). Every mutant fails a directed test and stops the
+fuzz (standard command, `-seed=1 -runs=200000`), at runs 2,241, 429, 851, 1,038, 439, 1,339 and 456 in the order of the
+table. Before ruling CJ4 this was not true of the second: the fuzz never stopped "EIK or BIC announced, never arrived"
+in 200,000 runs. The generator never set a reading's `codes`, so no reading announced an EIK or a BIC, and a raw record
+reaches that stop only with the code bits set, every other field valid and no code text, which random bytes do not
+find. The generator now announces codes and sometimes leaves their text out (`must_stop`). `fuzz_valid_bytes`, the
+input of the pinned digest and of `books_invoices_direct_test`, still announces none: with codes sent,
+`books_invoices_direct_test` finds the old and new path text of invoice 2 (seed 1) differ, an open question for the
+lead.
 
 | Guard | Mutant | Directed test that fails |
 |---|---|---|

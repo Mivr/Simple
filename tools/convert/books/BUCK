@@ -52,7 +52,7 @@ c_library(
 
 c_library(
     name = "kit",
-    srcs = ["tests/books_app.c", "tests/books_direct.c", "tests/books_kit.c"],
+    srcs = ["tests/books_app.c", "tests/books_bound.c", "tests/books_direct.c", "tests/books_kit.c"],
     headers = ["tests/books_app.h", "tests/books_kit.h"],
     deps = [
         "//apps/club/app:app",
@@ -126,6 +126,7 @@ c_fuzz(
     ],
 )
 c_test(name = "books_checks_test", srcs = ["tests/books_checks_test.c"], deps = _TEST_DEPS)
+c_test(name = "books_group_test", srcs = ["tests/books_group_test.c"], deps = _TEST_DEPS)
 
 c_library(
     name = "digest",

@@ -25,13 +25,13 @@ static void prepare(void) {
         for (uint32_t system = 0; system < EV_MAX_SYSTEMS; system++) frame.call_kind[system] = EV_NO_KIND;
         frame.call_kind[KIT_BOOKS] = MONEY_IMPORTED_CALL;
         frame.config.application = &books_test_app;
-        frame.config.group_bytes = AREA_BYTES;
         frame.config.mappings = &row;
         frame.config.mapping_count = 1;
         frame.group = area;
         frame.area_bytes = AREA_BYTES;
         ready = true;
     }
+    frame.config.group_bytes = kit_group();
     row = books_convert_mapping(&kit_books);
     memset(area, 0, frame.group_used);
     frame.group_used = 0;

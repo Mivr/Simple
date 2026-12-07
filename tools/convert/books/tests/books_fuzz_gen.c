@@ -10,6 +10,8 @@
 
 enum { AMOUNT_LIMIT = 100000000, WHOLE_MAX = 52, TEXT_BUFFER = 256, RAW_KINDS = 25, EXTREME_BYTES = 8 };
 
+enum { CODE_EIK_SAID = 2, CODE_EIK_SENT = 4, CODE_BIC_SAID = 8, CODE_BIC_SENT = 16, CODES_SAID = 10, CODE_BYTE = 5 };
+
 fuzz_model fuzz_generated;
 
 static char texts[24][TEXT_BUFFER];
@@ -59,20 +61,57 @@ static void reading_amounts(old_invoices_reading_t *old, const uint8_t *chunk) {
     fuzz_generated.amounts += (uint64_t)(int64_t)old->net_cents + (uint64_t)(int64_t)old->vat_cents + (uint64_t)(int64_t)old->gross_cents;
 }
 
+typedef struct code_choice {
+    uint8_t field;
+    uint8_t said;
+    uint8_t sent;
+    uint32_t max;
+} code_choice;
+
+static const code_choice CODES[2] = {{OLD_INVOICES_FIELD_EIK, CODE_EIK_SAID, CODE_EIK_SENT, OLD_INVOICES_EIK_MAX},
+                                     {OLD_INVOICES_FIELD_BIC, CODE_BIC_SAID, CODE_BIC_SENT, OLD_INVOICES_BIC_MAX}};
+
+static uint16_t announced(uint8_t choice) {
+    uint16_t codes = 0;
+    for (uint32_t index = 0; index < 2u; index++) {
+        if ((choice & CODES[index].said) != 0) codes = (uint16_t)(codes | (1u << (CODES[index].field - 1u)));
+    }
+    return codes;
+}
+
+static void send_codes(const build_slot *slot, const uint8_t *chunk) {
+    for (uint32_t index = 0; index < 2u; index++) {
+        const code_choice *code = &CODES[index];
+        kit_text text = {slot->type, slot->corr, slot->owner, code->field, NULL, 255};
+        if ((chunk[CODE_BYTE] & code->said) == 0) continue;
+        if ((chunk[CODE_BYTE] & code->sent) == 0) {
+            fuzz_generated.must_stop = true;
+            continue;
+        }
+        text.text = text_of(code->field, slot->owner, code->field, 1u + chunk[4] % code->max);
+        (void)kit_log_text(&text);
+    }
+}
+
+static void reading_base(old_invoices_reading_t *old, uint32_t corr, const uint8_t *chunk) {
+    memset(old, 0, sizeof *old);
+    old->invoice = corr;
+    old->issued_day = BUILD_DAY;
+    old->currency = 978;
+    old->outcome = 2;
+    old->kind = 1;
+    old->method = 1;
+    old->codes = announced(chunk[CODE_BYTE]);
+    reading_amounts(old, chunk);
+}
+
 static void reading(uint32_t corr, const uint8_t *chunk) {
     old_invoices_reading_t old;
     build_slot slot = {OLD_INVOICES_TEXT_SET, corr, corr, 0};
     uint32_t lengths[4] = {1u + chunk[1] % 90u, chunk[2] % 33u, chunk[3] % 14u, chunk[4] % 120u};
     build_file(corr, corr, NULL, NULL);
     count(1);
-    memset(&old, 0, sizeof old);
-    old.invoice = corr;
-    old.issued_day = BUILD_DAY;
-    old.currency = 978;
-    old.outcome = 2;
-    old.kind = 1;
-    old.method = 1;
-    reading_amounts(&old, chunk);
+    reading_base(&old, corr, chunk);
     old.supplier_len = (uint8_t)lengths[0];
     old.number_len = (uint8_t)lengths[1];
     old.vat_no_len = (uint8_t)lengths[2];
@@ -83,6 +122,7 @@ static void reading(uint32_t corr, const uint8_t *chunk) {
         slot.field = READING_FIELDS[index];
         send(&slot, lengths[index]);
     }
+    send_codes(&slot, chunk);
     if (old.supplier_len != lengths[0]) {
         fuzz_generated.cut++;
         fuzz_generated.text_bytes -= lengths[0];
@@ -289,11 +329,16 @@ void fuzz_generate(const uint8_t *data, size_t size) {
     }
 }
 
+static uint8_t valid_byte(const uint8_t *bytes, size_t index, uint8_t drawn) {
+    if (index % FUZZ_CHUNK == 0) return (uint8_t)((drawn & 0x7Fu) % 9u);
+    if (index % FUZZ_CHUNK == CODE_BYTE && bytes[index - CODE_BYTE] == 0u) return (uint8_t)(drawn & ~CODES_SAID);
+    return drawn;
+}
+
 void fuzz_valid_bytes(uint64_t seed, uint8_t *bytes, size_t size) {
     uint64_t state = seed * 6364136223846793005ull + 1442695040888963407ull;
     for (size_t index = 0; index < size; index++) {
         state = state * 6364136223846793005ull + 1442695040888963407ull;
-        bytes[index] = (uint8_t)(state >> 33);
-        if (index % FUZZ_CHUNK == 0) bytes[index] = (uint8_t)((bytes[index] & 0x7Fu) % 9u);
+        bytes[index] = valid_byte(bytes, index, (uint8_t)(state >> 33));
     }
 }

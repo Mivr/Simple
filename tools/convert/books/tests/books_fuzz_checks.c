@@ -92,6 +92,8 @@ static void reading(const kit_record *record, fuzz_seen *seen) {
     part(seen, &tail, event.number_len, (text_key){event.invoice, OLD_INVOICES_FIELD_NUMBER});
     part(seen, &tail, event.vat_no_len, (text_key){event.invoice, OLD_INVOICES_FIELD_VAT_NO});
     part(seen, &tail, event.note_len, (text_key){event.invoice, OLD_INVOICES_FIELD_READER_NOTE});
+    fuzz_require(letters((const unsigned char *)event.eik, event.eik_len, event.invoice, OLD_INVOICES_FIELD_EIK));
+    fuzz_require(letters((const unsigned char *)event.bic, event.bic_len, event.invoice, OLD_INVOICES_FIELD_BIC));
     bits(seen, event.text_missing);
     seen->amounts += (uint64_t)(int64_t)event.net_cents + (uint64_t)(int64_t)event.vat_cents + (uint64_t)(int64_t)event.gross_cents;
 }
