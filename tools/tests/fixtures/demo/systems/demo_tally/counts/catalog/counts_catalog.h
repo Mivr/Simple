@@ -27,7 +27,7 @@ enum {
 
 enum { COUNTS_REFUSED_FULL = 1, COUNTS_REFUSED_UNKNOWN = 2 };
 
-typedef struct {
+typedef struct counts_add {
     uint64_t ticket;
     uint32_t counter;
     int32_t amount;
@@ -35,14 +35,14 @@ typedef struct {
     uint8_t reserved[6];
 } counts_add;
 
-typedef struct {
+typedef struct counts_added {
     uint64_t ticket;
     int64_t total;
     uint32_t counter;
     uint32_t reserved;
 } counts_added;
 
-typedef struct {
+typedef struct counts_refused {
     uint64_t ticket;
     uint32_t counter;
     uint16_t reason;

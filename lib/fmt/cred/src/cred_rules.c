@@ -3,7 +3,7 @@
 #include "lib/base/core/parse.h"
 #include "lib/fmt/cred/src/cred_scan.h"
 
-enum { ESCAPE_BYTES = 6, ESCAPE_DIGITS_FROM = 2 };
+enum { ESCAPE_BYTES = 6 };
 
 static bool name_known(const cred_ruleset *set, core_str_t name) {
     for (uint8_t index = 0; index < set->count; index++) {
@@ -52,12 +52,12 @@ static bool escape_equals(core_str_t body, uint64_t offset, char wanted) {
     if (body.len - offset < ESCAPE_BYTES || body.ptr[offset + 1] != 'u') {
         return false;
     }
-    for (uint64_t index = ESCAPE_DIGITS_FROM; index < ESCAPE_BYTES; index++) {
+    for (uint64_t index = CRED_ESCAPE_DIGITS_FROM; index < ESCAPE_BYTES; index++) {
         int digit = core_parse_hex_nibble(body.ptr[offset + index]);
         if (digit < 0) {
             return false;
         }
-        value = value * 16 + (unsigned)digit;
+        value = value * CRED_HEX_BASE + (unsigned)digit;
     }
     return value == (unsigned char)wanted;
 }

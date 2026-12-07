@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/cred/src/cred_scan.h"
+#include "lib/fmt/jutf8/jutf8.h"
 
 enum {
     DIGITS_MAX = 20,
@@ -10,7 +11,12 @@ enum {
     PAIR_BYTES = 12,
     LEAD_FOUR = 0xF0,
     LEAD_THREE = 0xE0,
-    LEAD_TWO = 0xC0
+    LEAD_TWO = 0xC0,
+    SEEN_TWICE = 2,
+    LAST_DIGIT = 9,
+    DECIMAL_BASE = 10,
+    ESCAPE_FIRST_HEX_AT = 2,
+    ESCAPE_SECOND_HEX_AT = 3
 };
 
 typedef struct cred_plain_result {
@@ -34,7 +40,7 @@ static cred_rc secret_rc(core_str_t body, const cred_sighting *sighting) {
     if (sighting->escaped) {
         return CRED_MALFORMED;
     }
-    if (sighting->seen >= 2 || sighting->parents >= 2) {
+    if (sighting->seen >= SEEN_TWICE || sighting->parents >= SEEN_TWICE) {
         return CRED_TWICE;
     }
     if (sighting->seen == 0) {
@@ -103,10 +109,10 @@ static bool digits_value(core_str_t text, uint64_t *value) {
     }
     for (uint64_t index = 0; index < text.len; index++) {
         uint64_t digit = (uint64_t)(unsigned char)text.ptr[index] - '0';
-        if (digit > 9 || parsed > (UINT64_MAX - digit) / 10) {
+        if (digit > LAST_DIGIT || parsed > (UINT64_MAX - digit) / DECIMAL_BASE) {
             return false;
         }
-        parsed = parsed * 10 + digit;
+        parsed = parsed * DECIMAL_BASE + digit;
     }
     *value = parsed;
     return true;
@@ -114,10 +120,10 @@ static bool digits_value(core_str_t text, uint64_t *value) {
 
 static uint64_t escape_unit(core_str_t text, uint64_t offset) {
     bool unicode = text.len - offset >= ESCAPE_BYTES && text.ptr[offset + 1] == 'u';
-    bool high = unicode && (text.ptr[offset + 2] == 'd' || text.ptr[offset + 2] == 'D') &&
-                strchr("89abAB", text.ptr[offset + 3]) != NULL && text.ptr[offset + 3] != '\0';
+    bool high = unicode && (text.ptr[offset + ESCAPE_FIRST_HEX_AT] == 'd' || text.ptr[offset + ESCAPE_FIRST_HEX_AT] == 'D') &&
+                strchr("89abAB", text.ptr[offset + ESCAPE_SECOND_HEX_AT]) != NULL && text.ptr[offset + ESCAPE_SECOND_HEX_AT] != '\0';
     if (!unicode) {
-        return 2;
+        return CRED_SHORT_ESCAPE_BYTES;
     }
     return high ? PAIR_BYTES : ESCAPE_BYTES;
 }
@@ -128,11 +134,11 @@ static uint64_t unit_of(core_str_t text, uint64_t offset) {
     if (lead == '\\') {
         unit = escape_unit(text, offset);
     } else if (lead >= LEAD_FOUR) {
-        unit = 4;
+        unit = UTF8_MAX_LENGTH;
     } else if (lead >= LEAD_THREE) {
-        unit = 3;
+        unit = UTF8_BMP_MAX_LENGTH;
     } else if (lead >= LEAD_TWO) {
-        unit = 2;
+        unit = UTF8_MULTIBYTE_MIN_LENGTH;
     }
     return unit < text.len - offset ? unit : text.len - offset;
 }
@@ -177,11 +183,11 @@ static cred_plain_result judge_number(core_str_t body, const cred_ruleset *set, 
 static cred_plain_result judge_plain(core_str_t body, const cred_ruleset *set, uint8_t index) {
     const cred_sighting *sighting = &set->sightings[index];
     cred_plain_result result = {CRED_PLAIN_ABSENT, 0, {NULL, 0}};
-    if (sighting->seen == 0 && sighting->parents < 2) {
+    if (sighting->seen == 0 && sighting->parents < SEEN_TWICE) {
         return result;
     }
     result.state = CRED_PLAIN_REFUSED;
-    if (sighting->seen >= 2 || sighting->parents >= 2 || sighting->escaped || sighting->type[0] == CRED_VALUE_OTHER) {
+    if (sighting->seen >= SEEN_TWICE || sighting->parents >= SEEN_TWICE || sighting->escaped || sighting->type[0] == CRED_VALUE_OTHER) {
         return result;
     }
     if (set->rules[index].kind == CRED_PLAIN_NUMBER) {

@@ -2,6 +2,8 @@
 
 #include "lib/fmt/httpsrv/src/internal.h"
 
+enum { HEX_LETTER_VALUE_FIRST = 10 };
+
 static bool is_alnum(unsigned char c) {
     return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
 }
@@ -19,7 +21,7 @@ bool hs_is_tchar(unsigned char c) {
 }
 
 bool hs_is_text(unsigned char c) {
-    return c == '\t' || (c >= 0x20 && c != 0x7f);
+    return c == '\t' || (c >= HTTP_CONTROL_LIMIT && c != HTTP_DELETE_CHARACTER);
 }
 
 bool hs_is_ows(unsigned char c) {
@@ -39,10 +41,10 @@ int hs_hex_value(char c) {
         return c - '0';
     }
     if (c >= 'a' && c <= 'f') {
-        return c - 'a' + 10;
+        return c - 'a' + HEX_LETTER_VALUE_FIRST;
     }
     if (c >= 'A' && c <= 'F') {
-        return c - 'A' + 10;
+        return c - 'A' + HEX_LETTER_VALUE_FIRST;
     }
     return -1;
 }

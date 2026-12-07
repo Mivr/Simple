@@ -40,7 +40,63 @@ typedef enum {
     HTTP_E_TRUNCATED           /* end of stream before the message was complete */
 } http_status_t;
 
-#define HTTP_MAX_LINE ((size_t)8192)  /* longest line, excluding its CRLF (status, header, chunk-size, trailer) */
+enum { HTTP_MAX_LINE = 8192 }; /* longest line, excluding its CRLF (status, header, chunk-size, trailer) */
+
+enum {
+    HTTP_STATUS_FINAL_FIRST = 200,
+    HTTP_STATUS_LAST = 599,
+    HTTP_STATUS_OK = 200,
+    HTTP_STATUS_CREATED = 201,
+    HTTP_STATUS_ACCEPTED = 202,
+    HTTP_STATUS_NON_AUTHORITATIVE_INFORMATION = 203,
+    HTTP_STATUS_NO_CONTENT = 204,
+    HTTP_STATUS_RESET_CONTENT = 205,
+    HTTP_STATUS_PARTIAL_CONTENT = 206,
+    HTTP_STATUS_MULTIPLE_CHOICES = 300,
+    HTTP_STATUS_MOVED_PERMANENTLY = 301,
+    HTTP_STATUS_FOUND = 302,
+    HTTP_STATUS_SEE_OTHER = 303,
+    HTTP_STATUS_NOT_MODIFIED = 304,
+    HTTP_STATUS_TEMPORARY_REDIRECT = 307,
+    HTTP_STATUS_PERMANENT_REDIRECT = 308,
+    HTTP_STATUS_BAD_REQUEST = 400,
+    HTTP_STATUS_UNAUTHORIZED = 401,
+    HTTP_STATUS_FORBIDDEN = 403,
+    HTTP_STATUS_NOT_FOUND = 404,
+    HTTP_STATUS_METHOD_NOT_ALLOWED = 405,
+    HTTP_STATUS_NOT_ACCEPTABLE = 406,
+    HTTP_STATUS_REQUEST_TIMEOUT = 408,
+    HTTP_STATUS_CONFLICT = 409,
+    HTTP_STATUS_GONE = 410,
+    HTTP_STATUS_LENGTH_REQUIRED = 411,
+    HTTP_STATUS_PRECONDITION_FAILED = 412,
+    HTTP_STATUS_CONTENT_TOO_LARGE = 413,
+    HTTP_STATUS_URI_TOO_LONG = 414,
+    HTTP_STATUS_UNSUPPORTED_MEDIA_TYPE = 415,
+    HTTP_STATUS_RANGE_NOT_SATISFIABLE = 416,
+    HTTP_STATUS_EXPECTATION_FAILED = 417,
+    HTTP_STATUS_MISDIRECTED_REQUEST = 421,
+    HTTP_STATUS_UNPROCESSABLE_CONTENT = 422,
+    HTTP_STATUS_UPGRADE_REQUIRED = 426,
+    HTTP_STATUS_PRECONDITION_REQUIRED = 428,
+    HTTP_STATUS_TOO_MANY_REQUESTS = 429,
+    HTTP_STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE = 431,
+    HTTP_STATUS_INTERNAL_SERVER_ERROR = 500,
+    HTTP_STATUS_NOT_IMPLEMENTED = 501,
+    HTTP_STATUS_BAD_GATEWAY = 502,
+    HTTP_STATUS_SERVICE_UNAVAILABLE = 503,
+    HTTP_STATUS_GATEWAY_TIMEOUT = 504,
+    HTTP_STATUS_HTTP_VERSION_NOT_SUPPORTED = 505
+};
+
+enum {
+    HTTP_CRLF_LENGTH = 2,
+    HTTP_CONTROL_LIMIT = 0x20,
+    HTTP_DELETE_CHARACTER = 0x7F,
+    HTTP_VISIBLE_FIRST = HTTP_CONTROL_LIMIT + 1,
+    HTTP_VISIBLE_LAST = HTTP_DELETE_CHARACTER - 1,
+    HTTPS_DEFAULT_PORT = 443
+};
 
 
 /* Parser state. Fixed size (about 8.3 KiB: too big for a stack frame, so declare it static or in caller-owned
@@ -74,9 +130,9 @@ enum {
 };
 
 /* Parser flag bits (http_parser_t.flags). */
-#define HTTP_F_CR 1u     /* a CR was seen in the current line */
-#define HTTP_F_MINOR1 2u /* HTTP/1.1 */
-#define HTTP_F_CL 4u     /* a Content-Length line was seen */
-#define HTTP_F_TE 8u     /* a Transfer-Encoding line was seen */
+static const uint32_t HTTP_F_CR = 1u;     /* a CR was seen in the current line */
+static const uint32_t HTTP_F_MINOR1 = 2u; /* HTTP/1.1 */
+static const uint32_t HTTP_F_CL = 4u;     /* a Content-Length line was seen */
+static const uint32_t HTTP_F_TE = 8u;     /* a Transfer-Encoding line was seen */
 
 #endif

@@ -1,6 +1,5 @@
 #include "systems/money/invoices/view_files/tests/view_files_bench.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -275,7 +274,6 @@ bool vfb_is_error(void) {
 }
 
 bool vfb_has(const char *part) {
-    if (strstr(rendered, part) == NULL && getenv("VFB_DEBUG") != NULL) (void)fprintf(stderr, "---\n%s---\n", rendered);
     return strstr(rendered, part) != NULL;
 }
 

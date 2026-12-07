@@ -16,10 +16,7 @@ typedef struct root_flock {
 
 typedef struct root_httpsx {
     httpsx_t client;
-    pnet_sys_t shim;
     const pnet_sys_t *net;
-    bool connect_began;
-    uint8_t reserved[7];
     _Alignas(16) unsigned char heap[HTTPSX_HEAP_BYTES];
     char outgoing[HTTPSX_OUT_BYTES];
     char incoming[HTTPSX_IN_BYTES];

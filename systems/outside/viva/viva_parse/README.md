@@ -106,6 +106,12 @@ nothing. The module posts no `clock.wake` yet (tasks P720 onward).
   start date text (`viva_request`, `viva_sync`); the session token cases (the token never reaches this module); the
   NULL argument, small arena and refused command cases (no pointer is public; the runtime refuses a step that overflows).
 
+## Mutation
+
+The type object's member loop (`take_type`) checks neither a failed skip nor how the loop ended: jpull's error and end
+states are sticky (`lib/fmt/jpull/src/jpull.c:281`), so the row's next member read is broken and the read fails either
+way.
+
 ## Files
 
 | File | Content |

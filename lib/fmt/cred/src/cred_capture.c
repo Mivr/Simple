@@ -31,7 +31,7 @@ static uint64_t raw_end(core_str_t body, uint64_t offset, jpull_kind_t kind) {
         return offset;
     }
     while (offset < body.len && body.ptr[offset] != '"') {
-        offset += body.ptr[offset] == '\\' ? 2 : 1;
+        offset += body.ptr[offset] == '\\' ? CRED_SHORT_ESCAPE_BYTES : 1;
     }
     return offset < body.len ? offset : body.len;
 }

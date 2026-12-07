@@ -6,6 +6,17 @@
 #include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 
+enum {
+    CONTROL_CHARACTER_LIMIT = 0x20,
+    HEX_DIGIT_BITS = 4,
+    ESCAPE_HEX_DIGITS = 4,
+    ESCAPE_PREFIX_LENGTH = 2,
+    UNICODE_ESCAPE_LENGTH = ESCAPE_PREFIX_LENGTH + ESCAPE_HEX_DIGITS,
+    THIRD_BYTE_AT = 2,
+    FOURTH_BYTE_AT = 3,
+    SIMPLE_ESCAPE_LENGTH = 2
+};
+
 /* Cursor over the input. */
 typedef struct jstr_cur_t {
     const unsigned char *s;
@@ -34,12 +45,12 @@ static size_t hex4(const jstr_cur_t *p, size_t pos, uint32_t *cp) {
     uint32_t v = 0;
     size_t k;
     const unsigned char *b;
-    for (k = 0; k < 4; k++) {
+    for (k = 0; k < ESCAPE_HEX_DIGITS; k++) {
         b = byte_at(p, pos + k);
         if (b == NULL || core_parse_hex_nibble((char)*b) < 0) {
             return pos + k;
         }
-        v = (v << 4) | (uint32_t)core_parse_hex_nibble((char)*b);
+        v = (v << HEX_DIGIT_BITS) | (uint32_t)core_parse_hex_nibble((char)*b);
     }
     *cp = v;
     return SIZE_MAX;
@@ -53,26 +64,26 @@ static void put(char *dst, size_t at, unsigned char c) {
 
 /* Writes code point cp as UTF-8 at dst[at]; returns the byte count. */
 static size_t put_cp(char *dst, size_t at, uint32_t cp) {
-    if (cp < 0x80) {
+    if (cp < UTF8_ONE_BYTE_LIMIT) {
         put(dst, at, (unsigned char)cp);
         return 1;
     }
-    if (cp < 0x800) {
-        put(dst, at, (unsigned char)(0xC0 | (cp >> 6)));
-        put(dst, at + 1, (unsigned char)(0x80 | (cp & 0x3F)));
-        return 2;
+    if (cp < UTF8_TWO_BYTE_LIMIT) {
+        put(dst, at, (unsigned char)(UTF8_TWO_BYTE_LEAD | (cp >> UTF8_CONTINUATION_BITS)));
+        put(dst, at + 1, (unsigned char)(UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK)));
+        return UTF8_MULTIBYTE_MIN_LENGTH;
     }
-    if (cp < 0x10000) {
-        put(dst, at, (unsigned char)(0xE0 | (cp >> 12)));
-        put(dst, at + 1, (unsigned char)(0x80 | ((cp >> 6) & 0x3F)));
-        put(dst, at + 2, (unsigned char)(0x80 | (cp & 0x3F)));
-        return 3;
+    if (cp < UNICODE_SUPPLEMENTARY_FIRST) {
+        put(dst, at, (unsigned char)(UTF8_THREE_BYTE_LEAD | (cp >> UTF8_TWO_CONTINUATIONS_BITS)));
+        put(dst, at + 1, (unsigned char)(UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK)));
+        put(dst, at + THIRD_BYTE_AT, (unsigned char)(UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK)));
+        return UTF8_BMP_MAX_LENGTH;
     }
-    put(dst, at, (unsigned char)(0xF0 | (cp >> 18)));
-    put(dst, at + 1, (unsigned char)(0x80 | ((cp >> 12) & 0x3F)));
-    put(dst, at + 2, (unsigned char)(0x80 | ((cp >> 6) & 0x3F)));
-    put(dst, at + 3, (unsigned char)(0x80 | (cp & 0x3F)));
-    return 4;
+    put(dst, at, (unsigned char)(UTF8_FOUR_BYTE_LEAD | (cp >> UTF8_THREE_CONTINUATIONS_BITS)));
+    put(dst, at + 1, (unsigned char)(UTF8_CONTINUATION | ((cp >> UTF8_TWO_CONTINUATIONS_BITS) & UTF8_CONTINUATION_MASK)));
+    put(dst, at + THIRD_BYTE_AT, (unsigned char)(UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK)));
+    put(dst, at + FOURTH_BYTE_AT, (unsigned char)(UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK)));
+    return UTF8_MAX_LENGTH;
 }
 
 /* A well-formed "\uDC00..\uDFFF" escape at pos? */
@@ -80,27 +91,27 @@ static bool low_escape_at(const jstr_cur_t *p, size_t pos, uint32_t *lo) {
     if (!byte_is(p, pos, '\\') || !byte_is(p, pos + 1, 'u')) {
         return false;
     }
-    if (hex4(p, pos + 2, lo) != SIZE_MAX) {
+    if (hex4(p, pos + ESCAPE_PREFIX_LENGTH, lo) != SIZE_MAX) {
         return false;
     }
-    return *lo >= 0xDC00 && *lo <= 0xDFFF;
+    return *lo >= UTF16_LOW_SURROGATE_FIRST && *lo <= UTF16_LOW_SURROGATE_LAST;
 }
 
 /* \uXXXX with p->i at the backslash. Appends at dst[*o]. */
 static jstr_err_t esc_unicode(jstr_cur_t *p, char *dst, size_t *o) {
-    size_t b = p->i, pos = b + 6, bad;
+    size_t b = p->i, pos = b + UNICODE_ESCAPE_LENGTH, bad;
     uint32_t cp, lo;
-    bad = hex4(p, b + 2, &cp);
+    bad = hex4(p, b + ESCAPE_PREFIX_LENGTH, &cp);
     if (bad != SIZE_MAX) {
         return fail(p, JSTR_E_SYNTAX, bad);
     }
-    if (cp >= 0xD800 && cp <= 0xDBFF) {
+    if (cp >= UTF16_HIGH_SURROGATE_FIRST && cp <= UTF16_HIGH_SURROGATE_LAST) {
         if (!low_escape_at(p, pos, &lo)) {
             return fail(p, JSTR_E_UTF8, b);
         }
-        cp = 0x10000 + ((cp & 0x3FF) << 10) + (lo & 0x3FF);
-        pos += 6;
-    } else if (cp >= 0xDC00 && cp <= 0xDFFF) {
+        cp = UNICODE_SUPPLEMENTARY_FIRST + ((cp & UTF16_SURROGATE_PAYLOAD_MASK) << UTF16_SURROGATE_PAYLOAD_BITS) + (lo & UTF16_SURROGATE_PAYLOAD_MASK);
+        pos += UNICODE_ESCAPE_LENGTH;
+    } else if (cp >= UTF16_LOW_SURROGATE_FIRST && cp <= UTF16_LOW_SURROGATE_LAST) {
         return fail(p, JSTR_E_UTF8, b);
     }
     *o += put_cp(dst, *o, cp);
@@ -139,7 +150,7 @@ static jstr_err_t esc(jstr_cur_t *p, char *dst, size_t *o) {
     }
     put(dst, *o, r);
     *o += 1;
-    p->i = b + 2;
+    p->i = b + SIMPLE_ESCAPE_LENGTH;
     return JSTR_OK;
 }
 
@@ -150,7 +161,7 @@ static jstr_err_t str_step(jstr_cur_t *p, char *dst, size_t *o) {
     if (c == '\\') {
         return esc(p, dst, o);
     }
-    if (c < 0x20) {
+    if (c < CONTROL_CHARACTER_LIMIT) {
         return fail(p, JSTR_E_SYNTAX, p->i);
     }
     len = json_utf8_seq_len(p->s + p->i, p->n - p->i);

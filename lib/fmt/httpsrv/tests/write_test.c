@@ -62,6 +62,70 @@ static void t_error_statuses_carry_their_reason_phrases(ctest_t *t) {
     }
 }
 
+static const struct {
+    uint16_t status;
+    const char *line;
+} g_status_lines[] = {
+    {200, "HTTP/1.1 200 OK\r\n"},
+    {201, "HTTP/1.1 201 Created\r\n"},
+    {202, "HTTP/1.1 202 Accepted\r\n"},
+    {203, "HTTP/1.1 203 Non-Authoritative Information\r\n"},
+    {205, "HTTP/1.1 205 Reset Content\r\n"},
+    {206, "HTTP/1.1 206 Partial Content\r\n"},
+    {300, "HTTP/1.1 300 Multiple Choices\r\n"},
+    {301, "HTTP/1.1 301 Moved Permanently\r\n"},
+    {302, "HTTP/1.1 302 Found\r\n"},
+    {303, "HTTP/1.1 303 See Other\r\n"},
+    {307, "HTTP/1.1 307 Temporary Redirect\r\n"},
+    {308, "HTTP/1.1 308 Permanent Redirect\r\n"},
+    {400, "HTTP/1.1 400 Bad Request\r\n"},
+    {401, "HTTP/1.1 401 Unauthorized\r\n"},
+    {403, "HTTP/1.1 403 Forbidden\r\n"},
+    {404, "HTTP/1.1 404 Not Found\r\n"},
+    {405, "HTTP/1.1 405 Method Not Allowed\r\n"},
+    {406, "HTTP/1.1 406 Not Acceptable\r\n"},
+    {408, "HTTP/1.1 408 Request Timeout\r\n"},
+    {409, "HTTP/1.1 409 Conflict\r\n"},
+    {410, "HTTP/1.1 410 Gone\r\n"},
+    {411, "HTTP/1.1 411 Length Required\r\n"},
+    {412, "HTTP/1.1 412 Precondition Failed\r\n"},
+    {413, "HTTP/1.1 413 Content Too Large\r\n"},
+    {414, "HTTP/1.1 414 URI Too Long\r\n"},
+    {415, "HTTP/1.1 415 Unsupported Media Type\r\n"},
+    {416, "HTTP/1.1 416 Range Not Satisfiable\r\n"},
+    {417, "HTTP/1.1 417 Expectation Failed\r\n"},
+    {421, "HTTP/1.1 421 Misdirected Request\r\n"},
+    {422, "HTTP/1.1 422 Unprocessable Content\r\n"},
+    {426, "HTTP/1.1 426 Upgrade Required\r\n"},
+    {428, "HTTP/1.1 428 Precondition Required\r\n"},
+    {429, "HTTP/1.1 429 Too Many Requests\r\n"},
+    {431, "HTTP/1.1 431 Request Header Fields Too Large\r\n"},
+    {500, "HTTP/1.1 500 Internal Server Error\r\n"},
+    {501, "HTTP/1.1 501 Not Implemented\r\n"},
+    {502, "HTTP/1.1 502 Bad Gateway\r\n"},
+    {503, "HTTP/1.1 503 Service Unavailable\r\n"},
+    {504, "HTTP/1.1 504 Gateway Timeout\r\n"},
+    {505, "HTTP/1.1 505 HTTP Version Not Supported\r\n"},
+    {207, "HTTP/1.1 207 \r\n"},
+    {299, "HTTP/1.1 299 \r\n"},
+    {305, "HTTP/1.1 305 \r\n"},
+    {306, "HTTP/1.1 306 \r\n"},
+    {402, "HTTP/1.1 402 \r\n"},
+    {407, "HTTP/1.1 407 \r\n"},
+    {418, "HTTP/1.1 418 \r\n"},
+    {506, "HTTP/1.1 506 \r\n"},
+    {599, "HTTP/1.1 599 \r\n"},
+};
+
+static void t_every_writable_status_has_its_exact_status_line(ctest_t *t) {
+    for (size_t i = 0; i < sizeof g_status_lines / sizeof g_status_lines[0]; i++) {
+        const char *line = g_status_lines[i].line;
+        reset(t, sizeof g_storage);
+        CHECK(t, httpsrv_write_response(&g_out, g_status_lines[i].status, NULL, 0, text(""), false));
+        CHECK_EQ_MEM(t, core_buf_str(&g_out).ptr, strlen(line), line, strlen(line));
+    }
+}
+
 static void t_output_is_appended_after_existing_content(ctest_t *t) {
     reset(t, sizeof g_storage);
     core_buf_put_str(&g_out, text("prev|"));
@@ -139,6 +203,7 @@ CTEST_SUITE("httpsrv_write",
     {"json_response_with_headers_is_byte_exact", t_json_response_with_headers_is_byte_exact},
     {"empty_body_and_close_are_byte_exact", t_empty_body_and_close_are_byte_exact},
     {"error_statuses_carry_their_reason_phrases", t_error_statuses_carry_their_reason_phrases},
+    {"every_writable_status_has_its_exact_status_line", t_every_writable_status_has_its_exact_status_line},
     {"output_is_appended_after_existing_content", t_output_is_appended_after_existing_content},
     {"overflow_sets_the_flag_and_keeps_earlier_content", t_overflow_sets_the_flag_and_keeps_earlier_content},
     {"already_overflowed_output_is_refused", t_already_overflowed_output_is_refused},

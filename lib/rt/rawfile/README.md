@@ -278,7 +278,10 @@ start, and `window_bytes` is then 0. `record.group` is `window_at`. Move a curso
 
 | File | Proves |
 |---|---|
-| `tests/rawfile_crc_test.c` | the CRC-32C vector `"123456789"` = `0xE3069283` and three published vectors |
+| `src/rawfile_crc.c`, `src/rawfile_crc_table.c` | `rawfile_crc32c` is slicing-by-8: eight bytes a step through `rawfile_load32` and eight 256-entry const tables (Castagnoli, reflected polynomial `0x82F63B78`), the tail byte by byte; the output is that of the byte-wise loop for every input |
+| `tests/rawfile_crc_test.c` | the CRC-32C vector `"123456789"` = `0xE3069283` and the four RFC 3720 vectors (32 zero bytes, 32 `0xFF` bytes, ascending, descending) |
+| `tests/rawfile_crc_slicing_test.c` | all eight tables regenerated from the polynomial and compared entry by entry; every length 0 to 64 at every start offset 0 to 7, constant-byte buffers, lengths up to 65,536 and every byte value at every position of two words, each against a bitwise reference kept in the test |
+| `tests/rawfile_crc_fuzz.c` | `rawfile_crc32c` of the input (from a start offset taken from its first byte) equals a bitwise reference; the function does not chain, so there is no split |
 | `tests/rawfile_layout_test.c` | header, EVENT, RECEIVED, OPEN, IMPORT, COMMIT and the begun group byte by byte; `rawfile_event_bytes`; constants |
 | `tests/rawfile_put_test.c` | put, body and seal with their caps and refusals |
 | `tests/rawfile_parse_test.c` | every structural check of a record, the COMMIT's bytes 16 to 40 |
@@ -313,4 +316,11 @@ Every row of the table of section 8.9 is a test of the same name.
 
 The fuzz targets run repeatably with the built binary (`setarch -R <bin> -seed=1 -runs=200000 -reload=0
 -rss_limit_mb=2048`). `tests/mutate.sh` (from the repository root) applies each mutant of `rawfile_resolve` named
-in format2.md 5.1 and checks that a directed test and that fuzz run both kill it.
+in format2.md 5.1 and checks that a directed test and that fuzz run both kill it. The CRC mutants (every step size,
+shift, mask, slice index, start and finish value and a digit of the tables) are killed by `rawfile_crc_test`,
+`rawfile_crc_slicing_test` and `rawfile_crc_fuzz` with the same command; two mutants that only widen the table
+(`RAWFILE_CRC_SLICES` or `RAWFILE_CRC_ENTRIES` plus one) change no output and are killed by the shape test alone, and
+`>=` to `>` in the loop condition is equivalent (the tail handles the last eight bytes to the same value).
+
+The SSE4.2 `crc32` instruction is not used: it needs inline assembly or `__builtin_ia32_crc32di` with `-msse4.2` for the
+unit, which the build rules do not give, and the wasm build cannot use it.

@@ -1,6 +1,9 @@
+#include <limits.h>
 #include <string.h>
 
 #include "lib/fmt/httpsrv/src/internal.h"
+
+enum { HEX_DIGIT_BITS = 4, SIZE_BITS = sizeof(uint64_t) * CHAR_BIT, TOP_DIGIT_SHIFT = SIZE_BITS - HEX_DIGIT_BITS };
 
 typedef struct chunk_walk_t {
     size_t pos;
@@ -60,10 +63,10 @@ static bool chunk_ext_ok(const char *buf, size_t at, size_t end) {
 static size_t hex_run(const char *buf, size_t at, size_t end, uint64_t *value) {
     uint64_t n = 0;
     while (at < end && hs_hex_value(buf[at]) >= 0) {
-        if ((n >> 60) != 0) {
+        if ((n >> TOP_DIGIT_SHIFT) != 0) {
             return SIZE_MAX;
         }
-        n = (n << 4) | (uint64_t)hs_hex_value(buf[at]);
+        n = (n << HEX_DIGIT_BITS) | (uint64_t)hs_hex_value(buf[at]);
         at++;
     }
     *value = n;
@@ -80,18 +83,18 @@ static httpsrv_rc_t chunk_size(const char *buf, hs_line_t line, uint64_t *size) 
 
 static httpsrv_rc_t chunk_data(const hs_parse_t *p, chunk_walk_t *w, size_t size) {
     size_t avail = p->len - w->pos;
-    if ((size_t)HTTPSRV_MAX_HEAD - w->framing < 2) {
+    if ((size_t)HTTPSRV_MAX_HEAD - w->framing < HTTP_CRLF_LENGTH) {
         return HTTPSRV_BODY_TOO_LARGE;
     }
-    if (avail < 2 || avail - 2 < size) {
+    if (avail < HTTP_CRLF_LENGTH || avail - HTTP_CRLF_LENGTH < size) {
         return HTTPSRV_NEED_MORE;
     }
     const char *after = p->buf + w->pos + size;
     if (after[0] != '\r' || after[1] != '\n') {
         return HTTPSRV_BAD_REQUEST;
     }
-    w->pos += size + 2;
-    w->framing += 2;
+    w->pos += size + HTTP_CRLF_LENGTH;
+    w->framing += HTTP_CRLF_LENGTH;
     w->decoded += size;
     return HTTPSRV_DONE;
 }
@@ -145,7 +148,7 @@ static size_t decode_chunks(char *buf, size_t start, size_t end) {
         src = (size_t)(lf - buf) + 1;
         move_down(buf + dst, buf + src, (size_t)size);
         dst += (size_t)size;
-        src += (size_t)size + 2;
+        src += (size_t)size + HTTP_CRLF_LENGTH;
     }
 }
 

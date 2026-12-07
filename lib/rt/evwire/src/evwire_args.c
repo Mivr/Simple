@@ -35,7 +35,8 @@ static evwire_finding refs_arg(evwire_walk *walk, const ev_kind_ref *refs, uint1
     return EVWIRE_OK;
 }
 
-static evwire_finding system_arg(evwire_walk *walk) {
+static evwire_finding system_arg(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const ev_system *system = walk->system_decl;
     evwire_finding finding;
     if (system->name == NULL || !listed(system->subsystems, system->subsystem_count)) {
@@ -47,7 +48,8 @@ static evwire_finding system_arg(evwire_walk *walk) {
     return refs_arg(walk, system->outlets, system->outlet_count);
 }
 
-static evwire_finding subsystem_arg(evwire_walk *walk) {
+static evwire_finding subsystem_arg(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const ev_subsystem *subsystem = walk->subsystem_decl;
     if (subsystem->name == NULL || subsystem->catalog == NULL) return malformed(walk, EVWIRE_NONE, EVWIRE_NONE);
     if (!listed(subsystem->instances, subsystem->instance_count)) return malformed(walk, EVWIRE_NONE, EVWIRE_NONE);
@@ -74,7 +76,8 @@ static evwire_finding selectors_arg(evwire_walk *walk) {
     return EVWIRE_OK;
 }
 
-static evwire_finding instance_arg(evwire_walk *walk) {
+static evwire_finding instance_arg(const evwire_visit *visit) {
+    evwire_walk *walk = visit->walk;
     const ev_instance *instance = walk->instance_decl;
     if (instance->module == NULL || !listed(instance->binds, instance->bind_count)) {
         return malformed(walk, EVWIRE_NONE, EVWIRE_NONE);

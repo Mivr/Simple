@@ -291,15 +291,15 @@ static ports_os_err_t apply_nice(const osal_sys_t *s, void *sc, int32_t value) {
     if (value < -20 || value > 19) {
         return PORTS_OS_E_ARG;
     }
-    int cur;
+    osal_nice cur;
     int rc = s->nice_get(sc, &cur);
     if (rc != 0) {
         return map_g(rc);
     }
-    if (value > cur) {
+    if (value > cur.value) {
         return PORTS_OS_E_PERM;
     }
-    if (value == cur) {
+    if (value == cur.value) {
         return PORTS_OS_OK;
     }
     return map_status(s->nice_set(sc, (int)value));
@@ -329,12 +329,12 @@ static ports_os_err_t op_thread_nice(void *ctx, int32_t *nice) {
     }
     void *sc;
     const osal_sys_t *s = sys_of(ctx, &sc);
-    int cur;
+    osal_nice cur;
     int rc = s->nice_get(sc, &cur);
     if (rc != 0) {
         return map_g(rc);
     }
-    *nice = cur;
+    *nice = cur.value;
     return PORTS_OS_OK;
 }
 

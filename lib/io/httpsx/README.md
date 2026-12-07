@@ -128,6 +128,10 @@ stream straight from the caller's memory, never copied.
 
 The first six are `app_https_rc_t` of section 5.3 in the same order.
 
+`httpsx_connect_began(x)` is true when the last `httpsx_exchange` asked the net seam to connect at least once,
+whatever the result (task T704b: the root driver's `exchanged` flag, which a wrapper of the seam's `connect` used to
+keep). It is false after a refused call and for an object that was never initialised (`tests/connect_test.c`).
+
 ## Deadlines
 
 One absolute deadline covers the whole exchange: connect, handshake, writing the request, reading the answer,

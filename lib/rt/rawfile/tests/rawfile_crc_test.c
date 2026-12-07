@@ -34,6 +34,13 @@ static void t_crc32c_of_ascending_bytes_is_the_published_vector(ctest_t *test) {
     CHECK_EQ_U64(test, rawfile_crc32c(ascending, sizeof ascending), 0x46DD794Eu);
 }
 
+static void t_crc32c_of_descending_bytes_is_the_published_vector(ctest_t *test) {
+    unsigned char descending[32];
+    unsigned index;
+    for (index = 0; index < sizeof descending; index++) descending[index] = (unsigned char)(sizeof descending - 1 - index);
+    CHECK_EQ_U64(test, rawfile_crc32c(descending, sizeof descending), 0x113FDB5Cu);
+}
+
 static void t_crc32c_changes_with_one_flipped_bit(ctest_t *test) {
     unsigned char bytes[16];
     uint32_t before;
@@ -49,4 +56,5 @@ CTEST_SUITE("rawfile_crc",
             {"crc32c_of_32_zero_bytes_is_the_published_vector", t_crc32c_of_32_zero_bytes_is_the_published_vector},
             {"crc32c_of_32_ff_bytes_is_the_published_vector", t_crc32c_of_32_ff_bytes_is_the_published_vector},
             {"crc32c_of_ascending_bytes_is_the_published_vector", t_crc32c_of_ascending_bytes_is_the_published_vector},
+            {"crc32c_of_descending_bytes_is_the_published_vector", t_crc32c_of_descending_bytes_is_the_published_vector},
             {"crc32c_changes_with_one_flipped_bit", t_crc32c_changes_with_one_flipped_bit})

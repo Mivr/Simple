@@ -4,9 +4,23 @@
 #include "lib/fmt/httphdr/httphdr.h"
 #include "lib/fmt/httpresp/src/internal.h"
 
+enum {
+    VERSION_PREFIX_LENGTH = sizeof "HTTP/1." - 1,
+    MINOR_VERSION_AT = VERSION_PREFIX_LENGTH,
+    CODE_SEPARATOR_AT = MINOR_VERSION_AT + 1,
+    CODE_AT = CODE_SEPARATOR_AT + 1,
+    CODE_TENS_AT = CODE_AT + 1,
+    CODE_UNITS_AT = CODE_TENS_AT + 1,
+    CODE_END = CODE_UNITS_AT + 1,
+    REASON_AT = CODE_END + 1,
+    DECIMAL_BASE = 10,
+    CODE_HUNDREDS_WEIGHT = DECIMAL_BASE * DECIMAL_BASE
+};
+
 /* "HTTP/1.0 " or "HTTP/1.1 " at the start of a line of n >= 12 bytes. */
 static bool status_prefix_ok(const unsigned char *l, size_t n) {
-    return n >= 12 && memcmp(l, "HTTP/1.", 7) == 0 && (l[7] == '0' || l[7] == '1') && l[8] == ' ';
+    return n >= CODE_END && memcmp(l, "HTTP/1.", VERSION_PREFIX_LENGTH) == 0 &&
+           (l[MINOR_VERSION_AT] == '0' || l[MINOR_VERSION_AT] == '1') && l[CODE_SEPARATOR_AT] == ' ';
 }
 
 static bool is_digit_byte(unsigned char c) {
@@ -15,16 +29,16 @@ static bool is_digit_byte(unsigned char c) {
 
 /* The three digits at l[9..11] as a code in 200..599 (first digit 2..5), stored in *code; false otherwise. */
 static bool status_code(const unsigned char *l, int *code) {
-    if (l[9] < '2' || l[9] > '5' || !is_digit_byte(l[10]) || !is_digit_byte(l[11])) {
+    if (l[CODE_AT] < '2' || l[CODE_AT] > '5' || !is_digit_byte(l[CODE_TENS_AT]) || !is_digit_byte(l[CODE_UNITS_AT])) {
         return false;
     }
-    *code = (l[9] - '0') * 100 + (l[10] - '0') * 10 + (l[11] - '0');
+    *code = (l[CODE_AT] - '0') * CODE_HUNDREDS_WEIGHT + (l[CODE_TENS_AT] - '0') * DECIMAL_BASE + (l[CODE_UNITS_AT] - '0');
     return true;
 }
 
 /* After the code: either nothing or " <reason text>". */
 static bool reason_ok(const unsigned char *l, size_t n) {
-    return n <= 12 || (l[12] == ' ' && http_text_ok(l + 13, n - 13));
+    return n <= CODE_END || (l[CODE_END] == ' ' && http_text_ok(l + REASON_AT, n - REASON_AT));
 }
 
 http_status_t http_status_line(http_parser_t *p, size_t n, http_event_t *ev) {
@@ -34,13 +48,13 @@ http_status_t http_status_line(http_parser_t *p, size_t n, http_event_t *ev) {
     if (!status_prefix_ok(l, n) || !status_code(l, &code) || !reason_ok(l, n)) {
         return HTTP_E_STATUS_LINE;
     }
-    skip = (n > 12) ? 1u : 0u; /* the single SP before a reason */
+    skip = (n > CODE_END) ? 1u : 0u; /* the single SP before a reason */
     ev->kind = HTTP_EV_STATUS;
     ev->status = code;
-    ev->minor = l[7] - '0';
-    ev->reason = (core_str_t){(const char *)l + 12 + skip, n - 12 - skip};
+    ev->minor = l[MINOR_VERSION_AT] - '0';
+    ev->reason = (core_str_t){(const char *)l + CODE_END + skip, n - CODE_END - skip};
     p->status = code;
-    p->flags = (l[7] == '1') ? (p->flags | HTTP_F_MINOR1) : (p->flags & ~HTTP_F_MINOR1);
+    p->flags = (l[MINOR_VERSION_AT] == '1') ? (p->flags | HTTP_F_MINOR1) : (p->flags & ~HTTP_F_MINOR1);
     p->state = HTTP_ST_HEADERS;
     return HTTP_OK;
 }

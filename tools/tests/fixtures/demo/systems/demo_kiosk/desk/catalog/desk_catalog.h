@@ -18,7 +18,7 @@ enum { DESK_REQUEST_MAX = 255, DESK_LABEL_MAX = 32, DESK_OUTCOME_FIRST = 1, DESK
 
 enum { DESK_ASK_BYTES = 16, DESK_WAITING_BYTES = 8, DESK_ANSWER_BYTES = 24 };
 
-typedef struct {
+typedef struct desk_ask {
     uint32_t request;
     uint32_t counter;
     int32_t amount;
@@ -26,12 +26,12 @@ typedef struct {
     uint8_t reserved[2];
 } desk_ask;
 
-typedef struct {
+typedef struct desk_waiting {
     uint32_t request;
     uint32_t reserved;
 } desk_waiting;
 
-typedef struct {
+typedef struct desk_answer {
     int64_t total;
     uint32_t counter;
     uint32_t request;
