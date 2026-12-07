@@ -5,7 +5,7 @@
 
 enum { ROUNDS_MAX = SHIFTS_EVENTS_CAP * SHIFTS_PER_EVENT, BITS_PER_BYTE = 8, FIRST_BYTES = 4 };
 
-typedef struct {
+typedef struct shift_key {
     int64_t start_utc;
     const uint8_t *event;
     uint8_t position;
