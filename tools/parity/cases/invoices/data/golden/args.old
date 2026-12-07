@@ -24,7 +24,15 @@ case args-file-typical
 22 1 offset: give a whole number from 0 to 8192.\n
 23 1 offset: give a whole number from 0 to 8192.\n
 == args-file-typical dump
-=302
+=300
+-1
++cash.entry id=1 night=20777 amount=4530 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Lemon Stall" note="note"
++cash.counts entries=1 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8
 == args-reading-typical transcript
 case args-reading-typical
 1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
@@ -60,7 +68,15 @@ case args-reading-typical
 31 1 needs_review: ibans is not a reading field.\n
 32 1 extractors: give local or local_and_claude.\n
 == args-reading-typical dump
-=302
+=300
+-1
++cash.entry id=1 night=20777 amount=4530 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Lemon Stall" note="note"
++cash.counts entries=1 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8
 == args-other-typical transcript
 case args-other-typical
 1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
@@ -87,7 +103,15 @@ case args-other-typical
 22 1 reason: required.\n
 23 1 invoice_id: required.\n
 == args-other-typical dump
-=302
+=300
+-1
++cash.entry id=1 night=20777 amount=4530 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Lemon Stall" note="note"
++cash.counts entries=1 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8
 == args-values-typical transcript
 case args-values-typical
 1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
@@ -101,4 +125,8 @@ case args-values-typical
 9 0 Recorded the reading of invoice 1: read.\ninvoice 1 | found 2026-12-01 | (supplier not read) | EIK none | no none | gross not read | due unknown | method not printed | IBAN none | unpaid | check: supplier_name, supplier_eik, invoice_number, issue_date, gross, currency\nCheck: supplier_name, supplier_eik, invoice_number, issue_date, gross, currency not read.\n
 10 1 unknown argument: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.\n
 == args-values-typical dump
-=302
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1001 net=-100000000 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8

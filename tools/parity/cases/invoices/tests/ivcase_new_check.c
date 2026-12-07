@@ -139,7 +139,7 @@ void ivcase_new_check_held(ctest_t *test, const char *group, const char *old_lin
     quiet = false;
     report.len = strlen(report_room);
     CHECK_EQ_U64(test, count_of(report, "differs"), 1);
-    CHECK_EQ_U64(test, count_of(report, "step "), strstr(old_line, "notify.record") == NULL ? 1 : 0);
+    CHECK_EQ_U64(test, count_of(report, "step "), strncmp(old_line, "old: ", 5) == 0 && old_line[5] >= '0' && old_line[5] <= '9' ? 1 : 0);
     CHECK(test, core_str_find(report, core_str_from_cstr(old_line)) != CORE_NPOS);
     CHECK(test, core_str_find(report, core_str_from_cstr(new_line)) != CORE_NPOS);
 }

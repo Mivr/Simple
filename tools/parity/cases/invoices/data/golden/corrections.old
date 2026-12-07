@@ -6,7 +6,11 @@ case marked-again-typical
 4 0 Corrected invoice 1: gross. It was marked not an invoice; it is an invoice again.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 204123454 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | unpaid\n
 5 0 Invoice 1: read; unpaid, due 2026-12-04 (none printed).\nFile: inbox/filler_1.pdf | Drive file 1Fill00000001 (https://drive.google.com/file/d/1Fill00000001/view) | pdf | 1001 bytes | md5 00000000000000000000000000000001 | modified unknown | found 2026-12-01 12:00\nsupplier_name: Supplier 1\nsupplier_eik: 204123454\nsupplier_vat_number: not read\niban: BG31XMPL96611012345678\nbic: not read\ninvoice_number: N1\nissue_date: 2026-11-20\ntax_event_date: not read\ndue_date: not read\nnet: not read\nvat: not read\ngross: 45.30 EUR (corrected)\ncurrency: EUR\npayment_method: not read\ndocument_kind: invoice\npaid_on_document: no\nRead by local models.\nCorrected by Caller 01 2026-12-01 12:00.\n
 == marked-again-typical dump
-=302
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=1796119200 issued_day=20777 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=4530 paid_ref=0 decided_by=1 corrected=2048 currency=978 pending=0 mime=1 reader_state=2 verdict=1 kind=1 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="204123454" bic="" iban="BG31XMPL96611012345678" supplier="Supplier 1" vat_no="" number="N1" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note="a statement"
++invoices.counts records=1 ibans=1 rejected=0 texts_refused=0
+=8
 == same-values-typical transcript
 case same-values-typical
 1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
@@ -14,14 +18,22 @@ case same-values-typical
 3 0 Corrected invoice 1: gross, paid_on_document.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 204123454 | no N1 | 46.00 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | paid on the document\n
 4 0 Nothing to correct: invoice 1 already has these values.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 204123454 | no N1 | 46.00 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | paid on the document\n
 == same-values-typical dump
-=302
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=1796119200 issued_day=20777 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=4600 paid_ref=0 decided_by=1 corrected=34816 currency=978 pending=0 mime=1 reader_state=2 verdict=1 kind=1 method=0 flags=1 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="204123454" bic="" iban="BG31XMPL96611012345678" supplier="Supplier 1" vat_no="" number="N1" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=1 rejected=0 texts_refused=0
+=8
 == empty-clears-typical transcript
 case empty-clears-typical
 1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
 2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 204123454 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | unpaid\n
 3 0 Corrected invoice 1: supplier_name, iban, issue_date, gross, payment_method.\ninvoice 1 | found 2026-12-01 | (supplier not read) | EIK 204123454 | no N1 | gross not read | due unknown | bank_transfer | IBAN none | unpaid | check: supplier_name, iban, issue_date, gross\nCheck: supplier_name, iban, issue_date, gross not read.\n
 == empty-clears-typical dump
-=302
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=1796119200 issued_day=0 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=0 paid_ref=0 decided_by=1 corrected=10313 currency=978 pending=0 mime=1 reader_state=2 verdict=1 kind=1 method=1 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="204123454" bic="" iban="" supplier="" vat_no="" number="N1" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=1 rejected=0 texts_refused=0
+=8
 == locked-by-request-typical transcript
 case locked-by-request-typical
 1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
@@ -32,4 +44,11 @@ case locked-by-request-typical
 6 1 Refused: invoice 1 is in payment request 1 (paid); its supplier EIK, IBAN, gross, currency and kind cannot change while it stands. Nothing changed.\n
 7 0 Corrected invoice 1: supplier_name.\ninvoice 1 | 2026-11-20 | Renamed Ltd | EIK 204123454 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | paid by bank (request 1)\n
 == locked-by-request-typical dump
-=302
+=304
+-1
++bank.request id=1 requested_by=2 requested=1796119200 amount=4530 due_day=20797 paid_day=20788 closed_by=2 closed=1796119200 status=2 paid_by=1 iban="BG31XMPL96611012345678" txn=00000000000000000000000000000000 reason="Invoice N1"
+-1
++bank.request_counts requests=1 rejected=0 refused=0
++invoices.record id=1 seen=1796119200 modified=0 decided=1796119200 issued_day=20777 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=4530 paid_ref=1 decided_by=1 corrected=1 currency=978 pending=0 mime=1 reader_state=2 verdict=1 kind=1 method=0 flags=0 paid_by=1 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="204123454" bic="" iban="BG31XMPL96611012345678" supplier="Renamed Ltd" vat_no="" number="N1" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=1 rejected=2 texts_refused=0
+=8

@@ -9,11 +9,11 @@ The package has no accepted difference: no entry is needed in `tools/parity/acce
 
 The old and new sides cannot be one program, so the old side's answer is committed: `data/golden/<group>.old` holds, per case, `== <id> transcript` and the old transcript,
 then `== <id> dump` and the old dump as a delta against the old dump of the seed (`data/base_<seed>.dump`; lines `=n` keep n lines of the base, `-n` drop n, `+text` adds one).
-The dumps hold the Venue and notification families (`DUMP_OLD_VENUE | DUMP_OLD_NOTIFY` on the old side, `DUMP_NEW_VENUE | DUMP_NEW_NOTIFY` on the new one).
+The dumps hold the Venue, notification and Money families (`DUMP_OLD_VENUE | DUMP_OLD_NOTIFY | DUMP_OLD_MONEY` on the old side, `DUMP_NEW_VENUE | DUMP_NEW_NOTIFY | DUMP_NEW_MONEY` with `dump_money_print` on the new one).
 
 - `invoices_old_<group>_test` regenerates every case of the group on the old application and requires the committed transcript and dump byte for byte.
   `invoices_old_seeds_test` proves each `data/base_*.dump`.
-- `invoices_new_<group>_test` converts the same seed with the Venue and the Front mappings (`src/ivcase_convert.c`; the first seed record is a notification), runs the case
+- `invoices_new_<group>_test` converts the same seed with the Venue, Front, Money and Books mappings (`src/ivcase_convert.c`; the first seed record is a notification), runs the case
   on the new application and passes golden and result through `casecmp_run` with an empty list of accepted differences.
 - To write the goldens again: build `ivcase_golden_old`; `ivcase_golden_old group <group>` prints a group's bundle, `ivcase_golden_old base <seed>` a base dump (write the
   bases first and build again, the program embeds them). `ivcase_try_old <case> <seed>` and `ivcase_try_new <case> <seed>` run one case file by hand.
@@ -26,9 +26,9 @@ application refuses sign-ins after about 22 hours of unchanged key age ("cannot 
 (`at +50400`) and `ticks`.
 
 Groups: `empty`, `args`, `files`, `readings`, `corrections`, `links`, `gets`, `lists`, `examples`, `budget` (a 200-file waiting list cut at the 24,000-byte budget, with the
-offset followed; 200 unpaid invoices), `watch` (overdue unpaid invoices raise notifications; paid, credit, debit, requested ones are judged), `held`, and the
+offset followed; 200 unpaid invoices), `watch` (overdue unpaid invoices raise notifications; paid, credit, debit, requested ones are judged), `held`, `held_iban`, and the
 sweeps `sweep_empty`, `sweep_typical` and `sweep_full_a` to `sweep_full_i` (the nine actions of the golden `tools/list`, by both names, over argument values; one action per full group, to stay fast).
-46 cases in 23 groups; every test target stays under 5 s in the sanitizer build.
+46 cases in 24 groups; every test target stays under 5 s in the sanitizer build.
 
 ## Held difference (found, not accepted)
 
@@ -37,13 +37,13 @@ write second T on the old side and T+2 on the new one (`raised=1796169603` again
 (6.4 row 3): the tick scheduling of the new host and runner (`new_move_clock`, `evhost_wall_stamp`), not a value rule of a module. The `watch` group avoids it by letting ticks
 pass before the write.
 
+`held_iban` (`readings/check_lines`, an invoice read with an IBAN that fails its check digits): the transcripts are equal, one dump line differs: old
+`invoices.record ... iban="BG31XMPL96611012345679"`, new `iban=""`. The new Money dump (`tools/dump/new/money/src/dump_money_invoices.c`) prints `money_invoices_iban_of`,
+which returns an IBAN only when it is valid, so the stored invalid code is hidden; the old dump prints what is stored. The old side is the reference: the package to change is
+`tools/dump/new/money` (print the stored code). `invoices_new_held_iban_test` passes only while this differs.
+
 The unlink text for a cancelled payment request differed ("request 1 was cancelled" against "its payment request was cancelled"); the new reply now names the request
 number from the answer (`answered_list.request`), tested by value in `systems/money/invoices/view_list`, and `links/request_unlink` is a plain equal case.
-
-## Not compared yet
-
-The new Money and invoices dump family does not exist (T651d, rows `NOT_COMPARED_YET` in `tools/parity/golden/rows/invoices.txt`), so the invoices state itself is compared only
-through transcripts and the Venue and notification dumps. When the family lands, add it to both sides' families and write the goldens again.
 
 ## Coverage of the old `invtool` tests (BB1)
 

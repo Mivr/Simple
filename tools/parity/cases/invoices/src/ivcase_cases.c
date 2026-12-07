@@ -135,8 +135,6 @@ const ivcase_def ivcase_cases[] = {
     {"readings", IVCASE_TYPICAL, IVCASE_FROM_FILE, IVCASE_COMPARE_STEPS,
      ivcase_case_same_twice, &ivcase_case_same_twice_len, NULL, "-typical"},
     {"readings", IVCASE_TYPICAL, IVCASE_FROM_FILE, IVCASE_COMPARE_STEPS,
-     ivcase_case_check_lines, &ivcase_case_check_lines_len, NULL, "-typical"},
-    {"readings", IVCASE_TYPICAL, IVCASE_FROM_FILE, IVCASE_COMPARE_STEPS,
      ivcase_case_person_decisions, &ivcase_case_person_decisions_len, NULL, "-typical"},
     {"readings", IVCASE_TYPICAL, IVCASE_FROM_FILE, IVCASE_COMPARE_STEPS,
      ivcase_case_amount_texts, &ivcase_case_amount_texts_len, NULL, "-typical"},
@@ -196,6 +194,8 @@ const ivcase_def ivcase_cases[] = {
      ivcase_case_overdue_raises, &ivcase_case_overdue_raises_len, NULL, "-typical"},
     {"held", IVCASE_TYPICAL, IVCASE_FROM_FILE, IVCASE_COMPARE_STEPS,
      ivcase_case_raise_in_the_write_second, &ivcase_case_raise_in_the_write_second_len, NULL, "-typical"},
+    {"held_iban", IVCASE_TYPICAL, IVCASE_FROM_FILE, IVCASE_COMPARE_STEPS,
+     ivcase_case_check_lines, &ivcase_case_check_lines_len, NULL, "-typical"},
 };
 
 const size_t ivcase_case_count = sizeof ivcase_cases / sizeof ivcase_cases[0];
@@ -224,6 +224,7 @@ static const char *const group_names[] = {
     "budget",
     "watch",
     "held",
+    "held_iban",
 };
 
 bool ivcase_has_group(const char *group) {

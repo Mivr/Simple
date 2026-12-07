@@ -1,3 +1,4 @@
+#include "tools/dump/new/money/dump_money.h"
 #include "tools/parity/cases/invoices/ivcase_new.h"
 
 #include <string.h>
@@ -68,7 +69,8 @@ static dump_new_config dump_config(ivcase_new_work *work) {
     config.window_bytes = club_host.window_bytes;
     config.sink = (dump_new_sink){work, take_line};
     config.work = &work->dump_work;
-    config.families = DUMP_NEW_VENUE | DUMP_NEW_NOTIFY;
+    config.families = DUMP_NEW_VENUE | DUMP_NEW_NOTIFY | DUMP_NEW_MONEY;
+    config.money = dump_money_print;
     return config;
 }
 

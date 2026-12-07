@@ -14,4 +14,8 @@ case raise-in-the-write-second-typical
 -1
 +notify.record id=2 kind=3585 state=1 raised=1796169603 done=0 amount=4000 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
-=4
+=7
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=20774 tax_day=0 due_day=20788 size=1001 net=0 vat=0 gross=4000 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="175032867" bic="" iban="" supplier="Supplier 1" vat_no="" number="N1" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note="owner card"
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8

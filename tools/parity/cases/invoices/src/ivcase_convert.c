@@ -1,10 +1,12 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "tools/convert/books/books_convert.h"
 #include "tools/convert/front/front_convert.h"
+#include "tools/convert/money/money_convert.h"
 #include "tools/parity/cases/invoices/ivcase_new.h"
 
-enum { SEED_RANDOM = 29, SEED_MODE = 0600, MAPPINGS = 2 };
+enum { SEED_RANDOM = 29, SEED_MODE = 0600, MAPPINGS = 4 };
 
 static ports_kfs_err_t move_file(void *context, core_str_t source, core_str_t target) {
     parity_new_runner *runner = context;
@@ -40,13 +42,23 @@ static void config_of(parity_new_runner *runner, convert_config *config) {
     config->memory_bytes = convert_memory_bytes(config);
 }
 
-static bool convert_both(parity_new_runner *runner, front_convert *front) {
+typedef struct contexts {
+    front_convert front;
+    money_convert money;
+    books_convert books;
+} contexts;
+
+static bool convert_both(parity_new_runner *runner, contexts *parts) {
     convert_config config;
     convert_mapping mappings[MAPPINGS];
     venue_convert_reset(&runner->seeder.venue);
-    front_convert_reset(front, FRONT_CONVERT_SYSTEM);
+    front_convert_reset(&parts->front, FRONT_CONVERT_SYSTEM);
+    money_convert_reset(&parts->money);
+    books_convert_reset(&parts->books);
     mappings[0] = venue_convert_mapping(&runner->seeder.venue);
-    mappings[1] = front_convert_mapping(front);
+    mappings[1] = front_convert_mapping(&parts->front);
+    mappings[2] = money_convert_mapping(&parts->money);
+    mappings[3] = books_convert_mapping(&parts->books);
     config_of(runner, &config);
     simrng_seed(&runner->seeder.random, SEED_RANDOM);
     config.random = simrng_port(&runner->seeder.random);
@@ -59,7 +71,7 @@ static bool convert_both(parity_new_runner *runner, front_convert *front) {
 }
 
 bool ivcase_new_seed(parity_new_runner *runner, core_str_t log) {
-    static front_convert front;
+    static contexts parts;
     ports_kfs_t files = runner->files;
     bool converted;
     memset(&runner->seeder.report, 0, sizeof runner->seeder.report);
@@ -67,6 +79,6 @@ bool ivcase_new_seed(parity_new_runner *runner, core_str_t log) {
     if (files.ops->replace(files.ctx, parity_new_seed_name(), log.ptr, log.len, SEED_MODE) != PORTS_KFS_OK) {
         return false;
     }
-    converted = convert_both(runner, &front);
+    converted = convert_both(runner, &parts);
     return files.ops->remove(files.ctx, parity_new_seed_name()) == PORTS_KFS_OK && converted;
 }

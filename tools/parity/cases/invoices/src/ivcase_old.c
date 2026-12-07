@@ -28,7 +28,7 @@ static ivcase_old_rc run_steps(ivcase_old_work *work) {
     if (parity_old_run(&golden->runner, &work->file, &work->transcript) != PARITY_OLD_OK) {
         return IVCASE_OLD_STOPPED;
     }
-    golden->families = DUMP_OLD_VENUE | DUMP_OLD_NOTIFY;
+    golden->families = DUMP_OLD_VENUE | DUMP_OLD_NOTIFY | DUMP_OLD_MONEY;
     return golden_old_dump(golden) == GOLDEN_OLD_OK ? IVCASE_OLD_OK : IVCASE_OLD_DUMP;
 }
 

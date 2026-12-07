@@ -72,6 +72,7 @@ c_embed(name = "golden_examples", src = "data/golden/examples.old", symbol = "iv
 c_embed(name = "golden_budget", src = "data/golden/budget.old", symbol = "ivcase_golden_budget", max_bytes = 8388608)
 c_embed(name = "golden_watch", src = "data/golden/watch.old", symbol = "ivcase_golden_watch", max_bytes = 8388608)
 c_embed(name = "golden_held", src = "data/golden/held.old", symbol = "ivcase_golden_held", max_bytes = 8388608)
+c_embed(name = "golden_held_iban", src = "data/golden/held_iban.old", symbol = "ivcase_golden_held_iban", max_bytes = 8388608)
 c_embed(name = "invtool_names", src = "data/invtool_names.txt", symbol = "ivcase_invtool_names", max_bytes = 16384)
 
 c_library(
@@ -173,6 +174,7 @@ c_library(
         ":golden_budget",
         ":golden_watch",
         ":golden_held",
+        ":golden_held_iban",
         ":cases",
     ],
     exported_deps = ["//lib/base/core:core"],
@@ -215,6 +217,8 @@ c_library(
     deps = [
         "//apps/club/app:app",
         "//tools/convert/front:front",
+        "//tools/convert/books:books",
+        "//tools/convert/money:money",
         "//tools/convert/front:old",
         "//tools/convert/venue:venue",
     ],
@@ -223,6 +227,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/sim/simfs:simfs",
         "//tools/dump/new:dump_new",
+        "//tools/dump/new/money:money",
         "//tools/parity/case:case",
         "//tools/parity/new:new",
     ],
@@ -308,6 +313,8 @@ c_test(name = "invoices_old_watch_test", srcs = ["tests/invoices_old_watch_test.
 c_test(name = "invoices_new_watch_test", srcs = ["tests/invoices_new_watch_test.c"], deps = [":new_check"])
 c_test(name = "invoices_old_held_test", srcs = ["tests/invoices_old_held_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_held_test", srcs = ["tests/invoices_new_held_test.c"], deps = [":new_check"])
+c_test(name = "invoices_old_held_iban_test", srcs = ["tests/invoices_old_held_iban_test.c"], deps = [":old_check"])
+c_test(name = "invoices_new_held_iban_test", srcs = ["tests/invoices_new_held_iban_test.c"], deps = [":new_check"])
 c_test(name = "invoices_bundle_test", srcs = ["tests/invoices_bundle_test.c"], deps = [":cases"])
 c_test(name = "invoices_cases_test", srcs = ["tests/invoices_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
 c_test(name = "invoices_coverage_test", srcs = ["tests/invoices_coverage_test.c"], deps = [":coverage", ":invtool_names"])
