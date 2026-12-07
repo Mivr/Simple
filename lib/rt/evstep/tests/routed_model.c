@@ -126,7 +126,7 @@ static void run_by_reference(const routed_case *routed) {
 }
 
 static void run_driver(const routed_case *routed) {
-    static _Alignas(8) unsigned char full_step[RELAY_PAYLOAD_BYTES];
+    static _Alignas(8) unsigned char full_step[SOURCE_STEP_BYTES];
     evstep_rc results[2];
     for (uint32_t form = 0; form < 2; form++) {
         relay_reset(model_kit, routed->check_states);
