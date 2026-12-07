@@ -1,0 +1,61 @@
+case args-reading
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 cash.add {"direction":"out","amount":45.30,"counterparty":"Lemon Stall","note":"note","date":"2026-11-20"}
+# invtool_args/reading_arguments_fail_in_schema_order
+call token:caller01 submit_invoice_reading {}
+call token:caller01 submit_invoice_reading {"invoice_id":0}
+call token:caller01 submit_invoice_reading {"invoice_id":8193}
+call token:caller01 submit_invoice_reading {"invoice_id":1.0}
+call token:caller01 submit_invoice_reading {"invoice_id":99}
+call token:caller01 submit_invoice_reading {"invoice_id":1}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"new"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"unreadable"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","reason":""}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"skipped","reason":"r","gross":1}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"skipped","reason":"r","confidence":{}}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"skipped","reason":"r","needs_review":[]}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","supplier_name":""}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","supplier_eik":"12345"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","supplier_vat_number":"B1234"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","iban":"BGXX"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","bic":"XMP1BGSF"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","invoice_number":"012345678901234567890123456789012"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","tax_event_date":"1999-12-31"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","payment_method":"wire"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","document_kind":"bill"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","currency":"eur"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","paid_on_document":1}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","confidence":[]}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","confidence":{"path":1}}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","confidence":{"net":101}}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","needs_review":"iban"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","needs_review":["iban",3]}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","needs_review":["ibans"]}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","extractors":"claude"}
+# expect invoice_id: required.\n
+# expect invoice_id: give a whole number from 1 to 8192.\n
+# expect invoice_id: no invoice 99.\n
+# expect outcome: required.\n
+# expect outcome: give read, unreadable, not_an_invoice or skipped.\n
+# expect reason: required unless outcome is read.\n
+# expect reason: give 1 to 160 bytes of text without line breaks.\n
+# expect gross: give reading fields only with outcome read.\n
+# expect confidence: give reading fields only with outcome read.\n
+# expect needs_review: give reading fields only with outcome read.\n
+# expect supplier_name: give 1 to 120 bytes of text without line breaks.\n
+# expect supplier_eik: give 9 or 13 digits.\n
+# expect supplier_vat_number: give 4 to 14 letters and digits starting with two letters, for example BG204123454.\n
+# expect iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+# expect bic: give 8 or 11 letters and digits starting with four letters.\n
+# expect invoice_number: give 1 to 32 bytes of text without line breaks.\n
+# expect tax_event_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+# expect payment_method: give bank_transfer, card, cash or other.\n
+# expect document_kind: give invoice, credit_note, debit_note or proforma.\n
+# expect currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+# expect paid_on_document: give true or false.\n
+# expect confidence: give an object from reading field names to whole numbers from 0 to 100.\n
+# expect confidence: path is not a reading field.\n
+# expect needs_review: give an array of reading field names.\n
+# expect needs_review: ibans is not a reading field.\n
+# expect extractors: give local or local_and_claude.\n

@@ -1,0 +1,22 @@
+case tools-and-initialize
+at 1796119200
+# invtool_table/the_toolset_has_nine_tools_in_a_fixed_order
+tools/list token:caller01
+# expect "enum":["submit_file","list_files","submit_reading","list","get","correct","link_payment","unlink_payment","mark_not_invoice"]
+# expect "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}
+# invtool_table/every_schema_is_a_closed_object_with_the_contract_limits
+tools/list -
+# expect "size_bytes":{"type":"integer","minimum":1,"maximum":4294967295
+# expect "modified_utc_s":{"type":"integer","minimum":0,"maximum":4102444799
+# expect "cash_entry_id":{"type":"integer","minimum":1,"maximum":6144
+# expect "required":["action"],"additionalProperties":false}
+# invtool_table/shared_properties_merge_into_one_family
+tools/list token:caller02
+# expect "invoice_id":{"type":"integer","minimum":1,"maximum":8192
+# expect "reason":{"type":"string"
+# expect "offset":{"type":"integer","minimum":0,"maximum":8192
+# expect "md5":{"type":"string"
+initialize token:caller01
+initialize -
+tools/list raw:garbage
+call token:caller01 invoices.list {}

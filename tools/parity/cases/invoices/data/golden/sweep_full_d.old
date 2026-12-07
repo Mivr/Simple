@@ -1,0 +1,57 @@
+== sweep-invoices-list-full transcript
+case sweep-invoices-list-full
+1 0 No unpaid invoices.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 No unpaid invoices.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 status: give unpaid, paid, all or problems.\n
+8 1 status: give unpaid, paid, all or problems.\n
+9 1 status: give unpaid, paid, all or problems.\n
+10 1 status: give unpaid, paid, all or problems.\n
+11 1 status: give unpaid, paid, all or problems.\n
+12 1 status: give unpaid, paid, all or problems.\n
+13 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+18 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+19 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+20 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+21 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+22 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+23 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+24 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+25 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+26 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+27 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+28 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+29 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+30 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+31 1 offset: give a whole number from 0 to 8192.\n
+32 1 offset: give a whole number from 0 to 8192.\n
+33 1 offset: give a whole number from 0 to 8192.\n
+34 1 offset: give a whole number from 0 to 8192.\n
+35 1 offset: give a whole number from 0 to 8192.\n
+36 1 offset: give a whole number from 0 to 8192.\n
+37 1 status: give unpaid, paid, all or problems.\n
+38 1 status: give unpaid, paid, all or problems.\n
+39 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+40 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+41 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+42 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+43 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+44 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+45 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+46 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+47 0 No unpaid invoices of supplier "   ".\n
+48 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+49 1 status: give unpaid, paid, all or problems.\n
+50 1 offset: give a whole number from 0 to 8192.\n
+51 0 No unpaid invoices.\n
+52 0 No unpaid invoices.\n
+53 1 offset: give a whole number from 0 to 8192.\n
+== sweep-invoices-list-full dump
+=2161

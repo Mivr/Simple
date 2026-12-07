@@ -1,0 +1,17 @@
+case duplicates
+at 1796119200
+# invtool_list/duplicates_and_other_currencies_are_not_summed
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"204123454","invoice_number":"N1","issue_date":"2026-11-17","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000002","path":"inbox/filler_2.pdf","md5":"00000000000000000000000000000002","size_bytes":1002,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":2,"outcome":"read","supplier_name":"Supplier 2","supplier_eik":"204123454","invoice_number":"N2","issue_date":"2026-11-18","gross":50,"currency":"BGN"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000003","path":"inbox/filler_3.pdf","md5":"00000000000000000000000000000003","size_bytes":1003,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":3,"outcome":"read","supplier_name":"Supplier 3","supplier_eik":"175032867","invoice_number":"N3","issue_date":"2026-11-19","gross":30,"currency":"USD"}
+call token:caller01 invoices.correct {"invoice_id":2,"invoice_number":"N1","currency":"EUR"}
+at +50400
+ticks 1
+call token:caller01 invoices.list {}
+# expect Corrected invoice 2: invoice_number, currency.
+# expect | 100.00 EUR | due #-#-# (none printed) ~overdue) | method not printed | IBAN none | unpaid | possible duplicate of invoice 2\n
+# expect | 30.00 USD |
+# expect Total unpaid: 100.00 EUR in 1 invoice; 1 in other currencies not summed; 1 possible duplicate not summed.\n

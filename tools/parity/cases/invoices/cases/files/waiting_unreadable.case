@@ -1,0 +1,10 @@
+case waiting-unreadable
+at 1796119200
+# invtool_text/a_waiting_list_lists_unreadable_files_only_on_request
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000002","path":"inbox/filler_2.pdf","md5":"00000000000000000000000000000002","size_bytes":1002,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"unreadable","reason":"blurred"}
+call token:caller01 invoices.list_files {}
+call token:caller01 invoices.list_files {"include_unreadable":true}
+# expect Recorded
+# expect invoice 1 | found #-#-# #:# | unreadable: blurred | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf

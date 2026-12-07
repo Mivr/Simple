@@ -1,0 +1,17 @@
+== raise-in-the-write-second-typical transcript
+case raise-in-the-write-second-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-17 | Supplier 1 | EIK 175032867 | no N1 | 40.00 EUR | due 2026-12-01 | method not printed | IBAN none | unpaid\n
+3 0 Marked invoice 1 as paid elsewhere.\ninvoice 1 | 2026-11-17 | Supplier 1 | EIK 175032867 | no N1 | 40.00 EUR | due 2026-12-01 | method not printed | IBAN none | paid elsewhere: owner card\n
+4 0 
+5 0 1 notification, newest first.\n1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+6 0 Unlinked invoice 1; it was paid elsewhere: owner card.\ninvoice 1 | 2026-11-17 | Supplier 1 | EIK 175032867 | no N1 | 40.00 EUR | due 2026-12-01 (1 day overdue) | method not printed | IBAN none | unpaid\n
+7 0 2 notifications, newest first.\n2 | open | invoice unpaid | for invoice 1 | night - | amount 40.00 EUR | Unpaid invoice N1 | raised 2026-12-02 02:00\n1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+8 0 
+9 0 2 notifications, newest first.\n2 | open | invoice unpaid | for invoice 1 | night - | amount 40.00 EUR | Unpaid invoice N1 | raised 2026-12-02 02:00\n1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+== raise-in-the-write-second-typical dump
+=297
+-1
++notify.record id=2 kind=3585 state=1 raised=1796169603 done=0 amount=4000 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=4

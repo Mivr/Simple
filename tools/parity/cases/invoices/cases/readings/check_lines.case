@@ -1,0 +1,11 @@
+case check-lines
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+# invtool_reading/review_flags_and_missing_fields_become_check_lines
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_eik":"204123455","iban":"BG31XMPL96611012345679","net":10,"vat":2,"gross":13,"currency":"BGN","payment_method":"bank_transfer","needs_review":["gross","net"]}
+# expect invoice 1 | found #-#-# | (supplier not read) | EIK 204123455 | no none | 13.00 BGN (6.65 EUR) | due unknown | bank_transfer | IBAN BG31XMPL96611012345679 (fails its check) | unpaid | check: supplier_name, invoice_number, issue_date, net, gross\n
+# expect Check: the reader asks a person to check net, gross; correct_invoice with the right value (also the same value) clears this.\n
+# expect Check: supplier_name, invoice_number, issue_date not read.\n
+# expect Check: the EIK 204123455 fails its check digit.\n
+# expect Check: the IBAN BG31XMPL96611012345679 fails its check digits; it cannot be paid by bank until corrected.\n
+# expect Check: net 10.00 BGN + VAT 2.00 BGN is 12.00 BGN, not the gross 13.00 BGN.\n

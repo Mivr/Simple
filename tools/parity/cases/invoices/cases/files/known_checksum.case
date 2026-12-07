@@ -1,0 +1,8 @@
+case known-checksum
+at 1796119200
+# invtool_file/a_known_checksum_adds_nothing_and_submits_nothing
+call token:caller01 invoices.submit_file {"drive_file_id":"1Test0Fi1e0000000000000000000000A1","path":"inbox/scan_test_0001.pdf","md5":"00112233445566778899aabbccddeeff","size_bytes":1234,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Test0Fi1e0000000000000000000000A1","path":"inbox/scan_test_0001.pdf","md5":"00112233445566778899aabbccddeeff","size_bytes":1234,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Test0Fi1e0000000000000000000000A1","path":"inbox/scan_test_0001.pdf","md5":"00112233445566778899aabbccddeeff","size_bytes":1234,"mime_type":"application/pdf"}
+# expect Added invoice 1: waiting to be read.\n
+# expect Already known: invoice 1 has the same content; nothing added.\ninvoice 1 | found

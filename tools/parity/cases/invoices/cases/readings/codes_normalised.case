@@ -1,0 +1,10 @@
+case codes-normalised
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+# invtool_reading/codes_are_normalised_before_they_are_stored
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Example Trade Ltd","supplier_eik":"301 186 429","supplier_vat_number":"bg301186429","iban":"bg42 zzbk 4002 1000 0005 55","bic":"zzbkbgsf","invoice_number":"77","issue_date":"2026-11-20","net":100,"vat":20,"gross":120,"currency":"EUR","payment_method":"bank_transfer","reason":"two pages"}
+# expect invoice 1 | #-#-# | Example Trade Ltd | EIK 301186429 | no 77 | 120.00 EUR | due #-#-# (none printed) | bank_transfer | IBAN BG42ZZBK40021000000555 | unpaid
+call token:caller01 invoices.get {"invoice_id":1}
+# expect iban: BG42ZZBK40021000000555
+# expect bic: ZZBKBGSF
+# expect supplier_vat_number: BG301186429

@@ -1,0 +1,33 @@
+== overdue-raises-typical transcript
+case overdue-raises-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-17 | Supplier 1 | EIK 204123454 | no N1 | 10.00 EUR | due 2026-12-01 | method not printed | IBAN none | unpaid\n
+3 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 12:00 | waiting to be read | pdf | 1002 bytes | md5 00000000000000000000000000000002 | Drive file 1Fill00000002 | inbox/filler_2.pdf\n
+4 0 Recorded the reading of invoice 2: read.\ninvoice 2 | 2026-11-17 | Supplier 2 | EIK 204123454 | no N2 | 20.00 EUR | due 2026-12-01 | method not printed | IBAN BG31XMPL96611012345678 | unpaid\n
+5 0 Added invoice 3: waiting to be read.\ninvoice 3 | found 2026-12-01 12:00 | waiting to be read | pdf | 1003 bytes | md5 00000000000000000000000000000003 | Drive file 1Fill00000003 | inbox/filler_3.pdf\n
+6 0 Recorded the reading of invoice 3: read.\ninvoice 3 | 2026-11-17 | Supplier 3 | EIK 175032867 | no N3 | 30.00 EUR | due 2026-12-01 | method not printed | IBAN none | unpaid\n
+7 0 Added invoice 4: waiting to be read.\ninvoice 4 | found 2026-12-01 12:00 | waiting to be read | pdf | 1004 bytes | md5 00000000000000000000000000000004 | Drive file 1Fill00000004 | inbox/filler_4.pdf\n
+8 0 Recorded the reading of invoice 4: read.\ninvoice 4 | 2026-11-17 | Supplier 4 | EIK 175032867 | no N4 | 40.00 EUR | due 2026-12-01 | method not printed | IBAN none | unpaid\n
+9 0 Added invoice 5: waiting to be read.\ninvoice 5 | found 2026-12-01 12:00 | waiting to be read | pdf | 1005 bytes | md5 00000000000000000000000000000005 | Drive file 1Fill00000005 | inbox/filler_5.pdf\n
+10 0 Recorded the reading of invoice 5: read.\ninvoice 5 | 2026-09-01 | Supplier 5 | EIK 175032867 | no N5 | 50.00 EUR | due 2026-09-15 (77 days overdue) | method not printed | IBAN none | unpaid\n
+11 0 Added invoice 6: waiting to be read.\ninvoice 6 | found 2026-12-01 12:00 | waiting to be read | pdf | 1006 bytes | md5 00000000000000000000000000000006 | Drive file 1Fill00000006 | inbox/filler_6.pdf\n
+12 0 Recorded the reading of invoice 6: read.\ninvoice 6 | 2026-11-17 | Supplier 6 | EIK 175032867 | no N6 | 60.00 EUR | due 2026-12-01 | method not printed | IBAN none | unpaid\n
+13 0 Added invoice 7: waiting to be read.\ninvoice 7 | found 2026-12-01 12:00 | waiting to be read | pdf | 1007 bytes | md5 00000000000000000000000000000007 | Drive file 1Fill00000007 | inbox/filler_7.pdf\n
+14 0 Recorded the reading of invoice 7: read.\ninvoice 7 | 2026-11-17 | Supplier 7 | EIK 175032867 | no N7 | 70.00 EUR | due 2026-12-01 | method not printed | IBAN none | credit note, nothing to pay\n
+15 0 Added entry 1.\n2026-11-20 entry 1: out 30.00 | expense/operations | Lemon Stall | balance -30.00 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -30.00 EUR.\n
+16 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: not saved in the Viva app; add IBAN BG31XMPL96611012345678 as a new beneficiary there first.\n  Amount: 20.00 EUR\n  Reason: Invoice N2\nDue 2026-12-10.\nInvoices: 2 (together 20.00 EUR).\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+17 0 Linked invoice 3 to cash entry 1: paid in cash.\ninvoice 3 | 2026-11-17 | Supplier 3 | EIK 175032867 | no N3 | 30.00 EUR | due 2026-12-01 | method not printed | IBAN none | paid in cash (cash entry 1)\nCash entry 1: out 30.00 EUR on 2026-11-20 | Lemon Stall; it pays invoices 3.\n
+18 0 Marked invoice 4 as paid elsewhere.\ninvoice 4 | 2026-11-17 | Supplier 4 | EIK 175032867 | no N4 | 40.00 EUR | due 2026-12-01 | method not printed | IBAN none | paid elsewhere: owner card\n
+19 0 
+20 0 3 notifications, newest first.\n3 | open | invoice unpaid | for invoice 6 | night - | amount 60.00 EUR | Unpaid invoice N6 | raised 2026-12-02 02:00\n2 | open | invoice unpaid | for invoice 1 | night - | amount 10.00 EUR | Unpaid invoice N1 | raised 2026-12-02 02:00\n1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+21 0 7 files.\ninvoice 1 | 2026-11-17 | Supplier 1 | EIK 204123454 | no N1 | 10.00 EUR | due 2026-12-01 (1 day overdue) | method not printed | IBAN none | unpaid\ninvoice 2 | 2026-11-17 | Supplier 2 | EIK 204123454 | no N2 | 20.00 EUR | due 2026-12-01 | method not printed | IBAN BG31XMPL96611012345678 | payment requested (request 1)\ninvoice 3 | 2026-11-17 | Supplier 3 | EIK 175032867 | no N3 | 30.00 EUR | due 2026-12-01 | method not printed | IBAN none | paid in cash (cash entry 1)\ninvoice 4 | 2026-11-17 | Supplier 4 | EIK 175032867 | no N4 | 40.00 EUR | due 2026-12-01 | method not printed | IBAN none | paid elsewhere: owner card\ninvoice 5 | 2026-09-01 | Supplier 5 | EIK 175032867 | no N5 | 50.00 EUR | due 2026-09-15 (78 days overdue) | method not printed | IBAN none | unpaid\ninvoice 6 | 2026-11-17 | Supplier 6 | EIK 175032867 | no N6 | 60.00 EUR | due 2026-12-01 (1 day overdue) | method not printed | IBAN none | unpaid\ninvoice 7 | 2026-11-17 | Supplier 7 | EIK 175032867 | no N7 | 70.00 EUR | due 2026-12-01 | method not printed | IBAN none | credit note, nothing to pay\n
+22 0 Done: notification 2.\n2 | done | invoice unpaid | for invoice 1 | night - | amount 10.00 EUR | Unpaid invoice N1 | raised 2026-12-02 02:00 | done by Caller 01 2026-12-02 02:00 | note: paid by hand\n2 open notifications left.\n
+23 0 
+24 0 3 notifications, newest first.\n3 | open | invoice unpaid | for invoice 6 | night - | amount 60.00 EUR | Unpaid invoice N6 | raised 2026-12-02 02:00\n2 | done | invoice unpaid | for invoice 1 | night - | amount 10.00 EUR | Unpaid invoice N1 | raised 2026-12-02 02:00 | done by Caller 01 2026-12-02 02:00 | note: paid by hand\n1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+== overdue-raises-typical dump
+=297
+-1
++notify.record id=2 kind=3585 state=2 raised=1796169601 done=1796169606 amount=1000 night=0 done_by=1 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note="paid by hand"
++notify.record id=3 kind=3585 state=1 raised=1796169602 done=0 amount=6000 night=0 done_by=0 subject=06000000000000000000000000000000 title="Unpaid invoice N6" note=""
++notify.counts records=3 open=2 rejected=0 ignored=0
+=4

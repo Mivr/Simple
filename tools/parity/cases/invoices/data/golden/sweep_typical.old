@@ -1,0 +1,624 @@
+== sweep-invoices-submit_file-typical transcript
+case sweep-invoices-submit_file-typical
+1 1 drive_file_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 drive_file_id: required.\n
+8 1 path: required.\n
+9 1 md5: required.\n
+10 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+11 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+12 1 drive_file_id: give the Drive file id: 1 to 64 letters, digits, - or _.\n
+13 1 drive_file_id: give the Drive file id: 1 to 64 letters, digits, - or _.\n
+14 1 drive_file_id: give the Drive file id: 1 to 64 letters, digits, - or _.\n
+15 1 drive_file_id: give the Drive file id: 1 to 64 letters, digits, - or _.\n
+16 1 drive_file_id: give the Drive file id: 1 to 64 letters, digits, - or _.\n
+17 1 drive_file_id: give the Drive file id: 1 to 64 letters, digits, - or _.\n
+18 1 path: give 1 to 255 bytes of text without line breaks.\n
+19 1 path: give 1 to 255 bytes of text without line breaks.\n
+20 1 path: give 1 to 255 bytes of text without line breaks.\n
+21 1 path: give 1 to 255 bytes of text without line breaks.\n
+22 1 path: give 1 to 255 bytes of text without line breaks.\n
+23 1 path: give 1 to 255 bytes of text without line breaks.\n
+24 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+25 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+26 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+27 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+28 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+29 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+30 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+31 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+32 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+33 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+34 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+35 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+36 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+37 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+38 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+39 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+40 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+41 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+42 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+43 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+44 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+45 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+46 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+47 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+48 1 drive_file_id: give the Drive file id: 1 to 64 letters, digits, - or _.\n
+49 1 drive_file_id: give the Drive file id: 1 to 64 letters, digits, - or _.\n
+50 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+51 1 path: give 1 to 255 bytes of text without line breaks.\n
+52 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+53 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+54 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+55 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+56 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+57 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+58 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+59 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+60 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+61 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+62 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+63 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+64 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+65 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+66 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+67 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+== sweep-invoices-submit_file-typical dump
+=302
+== sweep-invoices-list_files-typical transcript
+case sweep-invoices-list_files-typical
+1 0 No files waiting to be read.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 No files waiting to be read.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 include_unreadable: give true or false.\n
+8 1 include_unreadable: give true or false.\n
+9 1 include_unreadable: give true or false.\n
+10 1 include_unreadable: give true or false.\n
+11 1 include_unreadable: give true or false.\n
+12 1 include_unreadable: give true or false.\n
+13 1 offset: give a whole number from 0 to 8192.\n
+14 1 offset: give a whole number from 0 to 8192.\n
+15 1 offset: give a whole number from 0 to 8192.\n
+16 1 offset: give a whole number from 0 to 8192.\n
+17 1 offset: give a whole number from 0 to 8192.\n
+18 1 offset: give a whole number from 0 to 8192.\n
+19 1 offset: give a whole number from 0 to 8192.\n
+20 0 No files waiting to be read.\n
+21 0 No files waiting to be read.\n
+22 1 offset: give a whole number from 0 to 8192.\n
+== sweep-invoices-list_files-typical dump
+=302
+== sweep-invoices-submit_reading-typical transcript
+case sweep-invoices-submit_reading-typical
+1 1 invoice_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 invoice_id: no invoice 1.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 invoice_id: required.\n
+8 1 invoice_id: no invoice 1.\n
+9 1 invoice_id: give a whole number from 1 to 8192.\n
+10 1 invoice_id: give a whole number from 1 to 8192.\n
+11 1 invoice_id: give a whole number from 1 to 8192.\n
+12 1 invoice_id: give a whole number from 1 to 8192.\n
+13 1 invoice_id: give a whole number from 1 to 8192.\n
+14 1 invoice_id: give a whole number from 1 to 8192.\n
+15 1 invoice_id: no invoice 1.\n
+16 1 invoice_id: no invoice 1.\n
+17 1 invoice_id: no invoice 1.\n
+18 1 invoice_id: no invoice 1.\n
+19 1 invoice_id: no invoice 1.\n
+20 1 invoice_id: no invoice 1.\n
+21 1 invoice_id: no invoice 1.\n
+22 1 invoice_id: no invoice 1.\n
+23 1 invoice_id: no invoice 1.\n
+24 1 invoice_id: no invoice 1.\n
+25 1 invoice_id: no invoice 1.\n
+26 1 invoice_id: no invoice 1.\n
+27 1 invoice_id: no invoice 1.\n
+28 1 invoice_id: no invoice 1.\n
+29 1 invoice_id: no invoice 1.\n
+30 1 invoice_id: no invoice 1.\n
+31 1 invoice_id: no invoice 1.\n
+32 1 invoice_id: no invoice 1.\n
+33 1 invoice_id: no invoice 1.\n
+34 1 invoice_id: no invoice 1.\n
+35 1 invoice_id: no invoice 1.\n
+36 1 invoice_id: no invoice 1.\n
+37 1 invoice_id: no invoice 1.\n
+38 1 invoice_id: no invoice 1.\n
+39 1 invoice_id: no invoice 1.\n
+40 1 invoice_id: no invoice 1.\n
+41 1 invoice_id: no invoice 1.\n
+42 1 invoice_id: no invoice 1.\n
+43 1 invoice_id: no invoice 1.\n
+44 1 invoice_id: no invoice 1.\n
+45 1 invoice_id: no invoice 1.\n
+46 1 invoice_id: no invoice 1.\n
+47 1 invoice_id: no invoice 1.\n
+48 1 invoice_id: no invoice 1.\n
+49 1 invoice_id: no invoice 1.\n
+50 1 invoice_id: no invoice 1.\n
+51 1 invoice_id: no invoice 1.\n
+52 1 invoice_id: no invoice 1.\n
+53 1 invoice_id: no invoice 1.\n
+54 1 invoice_id: no invoice 1.\n
+55 1 invoice_id: no invoice 1.\n
+56 1 invoice_id: no invoice 1.\n
+57 1 invoice_id: no invoice 1.\n
+58 1 invoice_id: no invoice 1.\n
+59 1 invoice_id: no invoice 1.\n
+60 1 invoice_id: no invoice 1.\n
+61 1 invoice_id: no invoice 1.\n
+62 1 invoice_id: no invoice 1.\n
+63 1 invoice_id: no invoice 1.\n
+64 1 invoice_id: no invoice 1.\n
+65 1 invoice_id: no invoice 1.\n
+66 1 invoice_id: no invoice 1.\n
+67 1 invoice_id: no invoice 1.\n
+68 1 invoice_id: no invoice 1.\n
+69 1 invoice_id: no invoice 1.\n
+70 1 invoice_id: no invoice 1.\n
+71 1 invoice_id: no invoice 1.\n
+72 1 invoice_id: no invoice 1.\n
+73 1 invoice_id: no invoice 1.\n
+74 1 invoice_id: no invoice 1.\n
+75 1 invoice_id: no invoice 1.\n
+76 1 invoice_id: no invoice 1.\n
+77 1 invoice_id: no invoice 1.\n
+78 1 invoice_id: no invoice 1.\n
+79 1 invoice_id: no invoice 1.\n
+80 1 invoice_id: no invoice 1.\n
+81 1 invoice_id: no invoice 1.\n
+82 1 invoice_id: no invoice 1.\n
+83 1 invoice_id: no invoice 1.\n
+84 1 invoice_id: no invoice 1.\n
+85 1 invoice_id: no invoice 1.\n
+86 1 invoice_id: no invoice 1.\n
+87 1 invoice_id: no invoice 1.\n
+88 1 invoice_id: no invoice 1.\n
+89 1 invoice_id: no invoice 1.\n
+90 1 invoice_id: no invoice 1.\n
+91 1 invoice_id: no invoice 1.\n
+92 1 invoice_id: no invoice 1.\n
+93 1 invoice_id: no invoice 1.\n
+94 1 invoice_id: no invoice 1.\n
+95 1 invoice_id: no invoice 1.\n
+96 1 invoice_id: no invoice 1.\n
+97 1 invoice_id: no invoice 1.\n
+98 1 invoice_id: no invoice 1.\n
+99 1 invoice_id: no invoice 1.\n
+100 1 invoice_id: no invoice 1.\n
+101 1 invoice_id: no invoice 1.\n
+102 1 invoice_id: no invoice 1.\n
+103 1 invoice_id: no invoice 1.\n
+104 1 invoice_id: no invoice 1.\n
+105 1 invoice_id: no invoice 1.\n
+106 1 invoice_id: no invoice 1.\n
+107 1 invoice_id: no invoice 1.\n
+108 1 invoice_id: no invoice 1.\n
+109 1 invoice_id: no invoice 1.\n
+110 1 invoice_id: no invoice 1.\n
+111 1 invoice_id: no invoice 1.\n
+112 1 invoice_id: no invoice 1.\n
+113 1 invoice_id: no invoice 1.\n
+114 1 invoice_id: no invoice 1.\n
+115 1 invoice_id: no invoice 1.\n
+116 1 invoice_id: no invoice 1.\n
+117 1 invoice_id: no invoice 1.\n
+118 1 invoice_id: no invoice 1.\n
+119 1 invoice_id: no invoice 1.\n
+120 1 invoice_id: no invoice 1.\n
+121 1 invoice_id: no invoice 1.\n
+122 1 invoice_id: no invoice 1.\n
+123 1 invoice_id: no invoice 1.\n
+124 1 invoice_id: no invoice 1.\n
+125 1 invoice_id: no invoice 1.\n
+126 1 invoice_id: no invoice 1.\n
+127 1 invoice_id: no invoice 1.\n
+128 1 invoice_id: no invoice 1.\n
+129 1 invoice_id: no invoice 1.\n
+130 1 invoice_id: no invoice 1.\n
+131 1 invoice_id: no invoice 1.\n
+132 1 invoice_id: no invoice 1.\n
+133 1 invoice_id: no invoice 1.\n
+134 1 invoice_id: no invoice 1.\n
+135 1 invoice_id: no invoice 1.\n
+136 1 invoice_id: no invoice 1.\n
+137 1 invoice_id: no invoice 1.\n
+138 1 invoice_id: no invoice 1.\n
+139 1 invoice_id: no invoice 1.\n
+140 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+141 1 invoice_id: no invoice 1.\n
+142 1 invoice_id: no invoice 1.\n
+143 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+144 1 invoice_id: no invoice 1.\n
+145 1 invoice_id: no invoice 1.\n
+146 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+147 1 invoice_id: no invoice 1.\n
+148 1 invoice_id: no invoice 1.\n
+149 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+150 1 invoice_id: no invoice 1.\n
+151 1 invoice_id: no invoice 1.\n
+152 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+153 1 invoice_id: no invoice 1.\n
+154 1 invoice_id: no invoice 1.\n
+155 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+156 1 invoice_id: no invoice 1.\n
+157 1 invoice_id: no invoice 1.\n
+158 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+159 1 invoice_id: no invoice 1.\n
+160 1 invoice_id: no invoice 1.\n
+161 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+162 1 invoice_id: no invoice 1.\n
+163 1 invoice_id: no invoice 1.\n
+164 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+165 1 invoice_id: no invoice 1.\n
+166 1 invoice_id: no invoice 1.\n
+167 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+168 1 invoice_id: no invoice 1.\n
+169 1 invoice_id: no invoice 1.\n
+170 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+171 1 invoice_id: no invoice 1.\n
+172 1 invoice_id: no invoice 1.\n
+173 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+174 1 invoice_id: no invoice 1.\n
+175 1 invoice_id: no invoice 1.\n
+176 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+177 1 invoice_id: no invoice 1.\n
+178 1 invoice_id: no invoice 1.\n
+179 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+180 1 invoice_id: no invoice 1.\n
+181 1 invoice_id: no invoice 1.\n
+182 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+183 1 invoice_id: give a whole number from 1 to 8192.\n
+184 1 invoice_id: no invoice 1.\n
+185 1 invoice_id: no invoice 8192.\n
+186 1 invoice_id: give a whole number from 1 to 8192.\n
+187 1 invoice_id: no invoice 1.\n
+188 1 invoice_id: no invoice 1.\n
+189 1 invoice_id: no invoice 1.\n
+190 1 invoice_id: no invoice 1.\n
+191 1 invoice_id: no invoice 1.\n
+192 1 invoice_id: no invoice 1.\n
+== sweep-invoices-submit_reading-typical dump
+=302
+== sweep-invoices-list-typical transcript
+case sweep-invoices-list-typical
+1 0 No unpaid invoices.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 No unpaid invoices.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 status: give unpaid, paid, all or problems.\n
+8 1 status: give unpaid, paid, all or problems.\n
+9 1 status: give unpaid, paid, all or problems.\n
+10 1 status: give unpaid, paid, all or problems.\n
+11 1 status: give unpaid, paid, all or problems.\n
+12 1 status: give unpaid, paid, all or problems.\n
+13 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+18 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+19 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+20 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+21 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+22 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+23 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+24 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+25 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+26 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+27 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+28 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+29 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+30 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+31 1 offset: give a whole number from 0 to 8192.\n
+32 1 offset: give a whole number from 0 to 8192.\n
+33 1 offset: give a whole number from 0 to 8192.\n
+34 1 offset: give a whole number from 0 to 8192.\n
+35 1 offset: give a whole number from 0 to 8192.\n
+36 1 offset: give a whole number from 0 to 8192.\n
+37 1 status: give unpaid, paid, all or problems.\n
+38 1 status: give unpaid, paid, all or problems.\n
+39 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+40 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+41 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+42 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+43 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+44 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+45 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+46 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+47 0 No unpaid invoices of supplier "   ".\n
+48 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+49 1 status: give unpaid, paid, all or problems.\n
+50 1 offset: give a whole number from 0 to 8192.\n
+51 0 No unpaid invoices.\n
+52 0 No unpaid invoices.\n
+53 1 offset: give a whole number from 0 to 8192.\n
+== sweep-invoices-list-typical dump
+=302
+== sweep-invoices-get-typical transcript
+case sweep-invoices-get-typical
+1 1 give either invoice_id or md5.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give either invoice_id or md5.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 invoice_id: give a whole number from 1 to 8192.\n
+8 1 invoice_id: give a whole number from 1 to 8192.\n
+9 1 invoice_id: give a whole number from 1 to 8192.\n
+10 1 invoice_id: give a whole number from 1 to 8192.\n
+11 1 invoice_id: give a whole number from 1 to 8192.\n
+12 1 invoice_id: give a whole number from 1 to 8192.\n
+13 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+14 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+15 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+16 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+17 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+18 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+19 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+20 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+21 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+22 1 invoice_id: give a whole number from 1 to 8192.\n
+23 1 invoice_id: no invoice 1.\n
+24 1 invoice_id: no invoice 8192.\n
+25 1 invoice_id: give a whole number from 1 to 8192.\n
+== sweep-invoices-get-typical dump
+=302
+== sweep-invoices-correct-typical transcript
+case sweep-invoices-correct-typical
+1 1 invoice_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 invoice_id: no invoice 1.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 invoice_id: required.\n
+8 1 invoice_id: give a whole number from 1 to 8192.\n
+9 1 invoice_id: give a whole number from 1 to 8192.\n
+10 1 invoice_id: give a whole number from 1 to 8192.\n
+11 1 invoice_id: give a whole number from 1 to 8192.\n
+12 1 invoice_id: give a whole number from 1 to 8192.\n
+13 1 invoice_id: give a whole number from 1 to 8192.\n
+14 1 invoice_id: no invoice 1.\n
+15 1 invoice_id: no invoice 1.\n
+16 1 invoice_id: no invoice 1.\n
+17 1 invoice_id: no invoice 1.\n
+18 1 invoice_id: no invoice 1.\n
+19 1 invoice_id: no invoice 1.\n
+20 1 invoice_id: no invoice 1.\n
+21 1 invoice_id: no invoice 1.\n
+22 1 invoice_id: no invoice 1.\n
+23 1 invoice_id: no invoice 1.\n
+24 1 invoice_id: no invoice 1.\n
+25 1 invoice_id: no invoice 1.\n
+26 1 invoice_id: no invoice 1.\n
+27 1 invoice_id: no invoice 1.\n
+28 1 invoice_id: no invoice 1.\n
+29 1 invoice_id: no invoice 1.\n
+30 1 invoice_id: no invoice 1.\n
+31 1 invoice_id: no invoice 1.\n
+32 1 invoice_id: no invoice 1.\n
+33 1 invoice_id: no invoice 1.\n
+34 1 invoice_id: no invoice 1.\n
+35 1 invoice_id: no invoice 1.\n
+36 1 invoice_id: no invoice 1.\n
+37 1 invoice_id: no invoice 1.\n
+38 1 invoice_id: no invoice 1.\n
+39 1 invoice_id: no invoice 1.\n
+40 1 invoice_id: no invoice 1.\n
+41 1 invoice_id: no invoice 1.\n
+42 1 invoice_id: no invoice 1.\n
+43 1 invoice_id: no invoice 1.\n
+44 1 invoice_id: no invoice 1.\n
+45 1 invoice_id: no invoice 1.\n
+46 1 invoice_id: no invoice 1.\n
+47 1 invoice_id: no invoice 1.\n
+48 1 invoice_id: no invoice 1.\n
+49 1 invoice_id: no invoice 1.\n
+50 1 invoice_id: no invoice 1.\n
+51 1 invoice_id: no invoice 1.\n
+52 1 invoice_id: no invoice 1.\n
+53 1 invoice_id: no invoice 1.\n
+54 1 invoice_id: no invoice 1.\n
+55 1 invoice_id: no invoice 1.\n
+56 1 invoice_id: no invoice 1.\n
+57 1 invoice_id: no invoice 1.\n
+58 1 invoice_id: no invoice 1.\n
+59 1 invoice_id: no invoice 1.\n
+60 1 invoice_id: no invoice 1.\n
+61 1 invoice_id: no invoice 1.\n
+62 1 invoice_id: no invoice 1.\n
+63 1 invoice_id: no invoice 1.\n
+64 1 invoice_id: no invoice 1.\n
+65 1 invoice_id: no invoice 1.\n
+66 1 invoice_id: no invoice 1.\n
+67 1 invoice_id: no invoice 1.\n
+68 1 invoice_id: no invoice 1.\n
+69 1 invoice_id: no invoice 1.\n
+70 1 invoice_id: no invoice 1.\n
+71 1 invoice_id: no invoice 1.\n
+72 1 invoice_id: no invoice 1.\n
+73 1 invoice_id: no invoice 1.\n
+74 1 invoice_id: no invoice 1.\n
+75 1 invoice_id: no invoice 1.\n
+76 1 invoice_id: no invoice 1.\n
+77 1 invoice_id: no invoice 1.\n
+78 1 invoice_id: no invoice 1.\n
+79 1 invoice_id: no invoice 1.\n
+80 1 invoice_id: no invoice 1.\n
+81 1 invoice_id: no invoice 1.\n
+82 1 invoice_id: no invoice 1.\n
+83 1 invoice_id: no invoice 1.\n
+84 1 invoice_id: no invoice 1.\n
+85 1 invoice_id: no invoice 1.\n
+86 1 invoice_id: no invoice 1.\n
+87 1 invoice_id: no invoice 1.\n
+88 1 invoice_id: no invoice 1.\n
+89 1 invoice_id: no invoice 1.\n
+90 1 invoice_id: no invoice 1.\n
+91 1 invoice_id: no invoice 1.\n
+92 1 invoice_id: no invoice 1.\n
+93 1 invoice_id: no invoice 1.\n
+94 1 invoice_id: no invoice 1.\n
+95 1 invoice_id: no invoice 1.\n
+96 1 invoice_id: no invoice 1.\n
+97 1 invoice_id: no invoice 1.\n
+98 1 invoice_id: no invoice 1.\n
+99 1 invoice_id: no invoice 1.\n
+100 1 invoice_id: no invoice 1.\n
+101 1 invoice_id: no invoice 1.\n
+102 1 invoice_id: no invoice 1.\n
+103 1 invoice_id: no invoice 1.\n
+104 1 invoice_id: no invoice 1.\n
+105 1 invoice_id: no invoice 1.\n
+106 1 invoice_id: no invoice 1.\n
+107 1 invoice_id: no invoice 1.\n
+108 1 invoice_id: no invoice 1.\n
+109 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+110 1 invoice_id: no invoice 1.\n
+111 1 invoice_id: no invoice 1.\n
+112 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+113 1 invoice_id: no invoice 1.\n
+114 1 invoice_id: no invoice 1.\n
+115 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+116 1 invoice_id: no invoice 1.\n
+117 1 invoice_id: no invoice 1.\n
+118 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+119 1 invoice_id: no invoice 1.\n
+120 1 invoice_id: no invoice 1.\n
+121 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+122 1 invoice_id: no invoice 1.\n
+123 1 invoice_id: no invoice 1.\n
+124 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+125 1 invoice_id: no invoice 1.\n
+126 1 invoice_id: no invoice 1.\n
+127 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+128 1 invoice_id: no invoice 1.\n
+129 1 invoice_id: no invoice 1.\n
+130 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+131 1 invoice_id: no invoice 1.\n
+132 1 invoice_id: no invoice 1.\n
+133 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+134 1 invoice_id: no invoice 1.\n
+135 1 invoice_id: no invoice 1.\n
+136 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+137 1 invoice_id: no invoice 1.\n
+138 1 invoice_id: no invoice 1.\n
+139 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+140 1 invoice_id: no invoice 1.\n
+141 1 invoice_id: no invoice 1.\n
+142 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+143 1 invoice_id: give a whole number from 1 to 8192.\n
+144 1 invoice_id: no invoice 1.\n
+145 1 invoice_id: no invoice 8192.\n
+146 1 invoice_id: give a whole number from 1 to 8192.\n
+147 1 invoice_id: no invoice 1.\n
+148 1 invoice_id: no invoice 1.\n
+149 1 invoice_id: no invoice 1.\n
+== sweep-invoices-correct-typical dump
+=302
+== sweep-invoices-link_payment-typical transcript
+case sweep-invoices-link_payment-typical
+1 1 invoice_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 invoice_id: no invoice 1.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 invoice_id: required.\n
+8 1 invoice_id: give a whole number from 1 to 8192.\n
+9 1 invoice_id: give a whole number from 1 to 8192.\n
+10 1 invoice_id: give a whole number from 1 to 8192.\n
+11 1 invoice_id: give a whole number from 1 to 8192.\n
+12 1 invoice_id: give a whole number from 1 to 8192.\n
+13 1 invoice_id: give a whole number from 1 to 8192.\n
+14 1 invoice_id: no invoice 1.\n
+15 1 invoice_id: no invoice 1.\n
+16 1 invoice_id: no invoice 1.\n
+17 1 invoice_id: no invoice 1.\n
+18 1 invoice_id: no invoice 1.\n
+19 1 invoice_id: no invoice 1.\n
+20 1 invoice_id: no invoice 1.\n
+21 1 invoice_id: no invoice 1.\n
+22 1 invoice_id: no invoice 1.\n
+23 1 invoice_id: no invoice 1.\n
+24 1 invoice_id: no invoice 1.\n
+25 1 invoice_id: no invoice 1.\n
+26 1 invoice_id: no invoice 1.\n
+27 1 invoice_id: no invoice 1.\n
+28 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+29 1 invoice_id: give a whole number from 1 to 8192.\n
+30 1 invoice_id: no invoice 1.\n
+31 1 invoice_id: no invoice 8192.\n
+32 1 invoice_id: give a whole number from 1 to 8192.\n
+33 1 invoice_id: no invoice 1.\n
+34 1 invoice_id: no invoice 1.\n
+35 1 invoice_id: no invoice 1.\n
+36 1 invoice_id: no invoice 1.\n
+== sweep-invoices-link_payment-typical dump
+=302
+== sweep-invoices-unlink_payment-typical transcript
+case sweep-invoices-unlink_payment-typical
+1 1 invoice_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 invoice_id: no invoice 1.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 invoice_id: required.\n
+8 1 invoice_id: give a whole number from 1 to 8192.\n
+9 1 invoice_id: give a whole number from 1 to 8192.\n
+10 1 invoice_id: give a whole number from 1 to 8192.\n
+11 1 invoice_id: give a whole number from 1 to 8192.\n
+12 1 invoice_id: give a whole number from 1 to 8192.\n
+13 1 invoice_id: give a whole number from 1 to 8192.\n
+14 1 invoice_id: give a whole number from 1 to 8192.\n
+15 1 invoice_id: no invoice 1.\n
+16 1 invoice_id: no invoice 8192.\n
+17 1 invoice_id: give a whole number from 1 to 8192.\n
+== sweep-invoices-unlink_payment-typical dump
+=302
+== sweep-invoices-mark_not_invoice-typical transcript
+case sweep-invoices-mark_not_invoice-typical
+1 1 invoice_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 invoice_id: no invoice 1.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 invoice_id: required.\n
+8 1 invoice_id: no invoice 1.\n
+9 1 invoice_id: give a whole number from 1 to 8192.\n
+10 1 invoice_id: give a whole number from 1 to 8192.\n
+11 1 invoice_id: give a whole number from 1 to 8192.\n
+12 1 invoice_id: give a whole number from 1 to 8192.\n
+13 1 invoice_id: give a whole number from 1 to 8192.\n
+14 1 invoice_id: give a whole number from 1 to 8192.\n
+15 1 invoice_id: no invoice 1.\n
+16 1 invoice_id: no invoice 1.\n
+17 1 invoice_id: no invoice 1.\n
+18 1 invoice_id: no invoice 1.\n
+19 1 invoice_id: no invoice 1.\n
+20 1 invoice_id: no invoice 1.\n
+21 1 invoice_id: no invoice 1.\n
+22 1 invoice_id: no invoice 1.\n
+23 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+24 1 invoice_id: give a whole number from 1 to 8192.\n
+25 1 invoice_id: no invoice 1.\n
+26 1 invoice_id: no invoice 8192.\n
+27 1 invoice_id: give a whole number from 1 to 8192.\n
+== sweep-invoices-mark_not_invoice-typical dump
+=302

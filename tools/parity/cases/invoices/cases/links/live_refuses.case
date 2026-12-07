@@ -1,0 +1,17 @@
+case live-refuses
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"175032867","invoice_number":"N1","issue_date":"2026-11-20","gross":45.30,"currency":"EUR","payment_method":"cash"}
+call token:caller01 cash.add {"direction":"out","amount":50.00,"counterparty":"Lemon Stall","note":"note","date":"2026-11-20"}
+call token:caller01 cash.add {"direction":"in","amount":45.30,"counterparty":"Bar","note":"note","date":"2026-11-20"}
+# invtool_link/a_live_link_refuses_another
+call token:caller01 invoices.link_payment {"invoice_id":1,"paid_elsewhere":"owner's card"}
+call token:caller01 invoices.link_payment {"invoice_id":1,"cash_entry_id":1}
+call token:caller01 invoices.mark_not_invoice {"invoice_id":1,"reason":"dup"}
+call token:caller01 invoices.unlink_payment {"invoice_id":1}
+call token:caller01 invoices.unlink_payment {"invoice_id":1}
+# expect Marked invoice 1 as paid elsewhere.\ninvoice 1 | #-#-# | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due #-#-# (none printed) | cash | IBAN none | paid elsewhere: owner's card\n
+# expect Refused: invoice 1 is already paid elsewhere: owner's card; unlink it first with unlink_invoice_payment. Nothing changed.\n
+# expect Refused: invoice 1 has a payment link (paid elsewhere: owner's card); unlink it first. Nothing changed.\n
+# expect Unlinked invoice 1; it was paid elsewhere: owner's card.\ninvoice 1 |
+# expect Refused: invoice 1 has no payment link; nothing changed.\n

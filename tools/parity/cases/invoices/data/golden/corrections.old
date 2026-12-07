@@ -1,0 +1,35 @@
+== marked-again-typical transcript
+case marked-again-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 204123454 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | unpaid\n
+3 0 Marked invoice 1 as not an invoice.\ninvoice 1 | found 2026-12-01 12:00 | not an invoice, marked by Caller 01 2026-12-01 12:00: a statement | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+4 0 Corrected invoice 1: gross. It was marked not an invoice; it is an invoice again.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 204123454 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | unpaid\n
+5 0 Invoice 1: read; unpaid, due 2026-12-04 (none printed).\nFile: inbox/filler_1.pdf | Drive file 1Fill00000001 (https://drive.google.com/file/d/1Fill00000001/view) | pdf | 1001 bytes | md5 00000000000000000000000000000001 | modified unknown | found 2026-12-01 12:00\nsupplier_name: Supplier 1\nsupplier_eik: 204123454\nsupplier_vat_number: not read\niban: BG31XMPL96611012345678\nbic: not read\ninvoice_number: N1\nissue_date: 2026-11-20\ntax_event_date: not read\ndue_date: not read\nnet: not read\nvat: not read\ngross: 45.30 EUR (corrected)\ncurrency: EUR\npayment_method: not read\ndocument_kind: invoice\npaid_on_document: no\nRead by local models.\nCorrected by Caller 01 2026-12-01 12:00.\n
+== marked-again-typical dump
+=302
+== same-values-typical transcript
+case same-values-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 204123454 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | unpaid\n
+3 0 Corrected invoice 1: gross, paid_on_document.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 204123454 | no N1 | 46.00 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | paid on the document\n
+4 0 Nothing to correct: invoice 1 already has these values.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 204123454 | no N1 | 46.00 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | paid on the document\n
+== same-values-typical dump
+=302
+== empty-clears-typical transcript
+case empty-clears-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 204123454 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | unpaid\n
+3 0 Corrected invoice 1: supplier_name, iban, issue_date, gross, payment_method.\ninvoice 1 | found 2026-12-01 | (supplier not read) | EIK 204123454 | no N1 | gross not read | due unknown | bank_transfer | IBAN none | unpaid | check: supplier_name, iban, issue_date, gross\nCheck: supplier_name, iban, issue_date, gross not read.\n
+== empty-clears-typical dump
+=302
+== locked-by-request-typical transcript
+case locked-by-request-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 204123454 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | unpaid\n
+3 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: not saved in the Viva app; add IBAN BG31XMPL96611012345678 as a new beneficiary there first.\n  Amount: 45.30 EUR\n  Reason: Invoice N1\nDue 2026-12-10.\nInvoices: 1 (together 45.30 EUR).\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+4 1 Refused: invoice 1 is in payment request 1 (requested); its supplier EIK, IBAN, gross, currency and kind cannot change while it stands. Nothing changed.\n
+5 0 Marked request 1 paid on 2026-12-01.\nRequest 1 | paid 2026-12-01 (marked by Caller 02 2026-12-01 12:00) | 45.30 EUR | not saved in Viva | IBAN BG31XMPL96611012345678 | due 2026-12-10 | reason: Invoice N1 | invoices 1 | by Caller 02 2026-12-01 12:00\n
+6 1 Refused: invoice 1 is in payment request 1 (paid); its supplier EIK, IBAN, gross, currency and kind cannot change while it stands. Nothing changed.\n
+7 0 Corrected invoice 1: supplier_name.\ninvoice 1 | 2026-11-20 | Renamed Ltd | EIK 204123454 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | method not printed | IBAN BG31XMPL96611012345678 | paid by bank (request 1)\n
+== locked-by-request-typical dump
+=302

@@ -1,0 +1,8 @@
+case md5-two-lines
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+# invtool_get/a_file_found_by_md5_shows_two_lines
+call token:caller01 invoices.get {"md5":"00000000000000000000000000000001"}
+call token:caller01 invoices.get {"md5":"0000000000000000000000000000000F"}
+# expect Invoice 1: waiting to be read.\nFile: inbox/filler_1.pdf | Drive file 1Fill00000001 (https://drive.google.com/file/d/1Fill00000001/view) | pdf | 1001 bytes | md5 00000000000000000000000000000001 | modified unknown | found #-#-# #:#\n
+# expect No invoice has md5 0000000000000000000000000000000f.\n

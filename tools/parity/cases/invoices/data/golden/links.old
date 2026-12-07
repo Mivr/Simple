@@ -1,0 +1,44 @@
+== cash-warned-typical transcript
+case cash-warned-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | unpaid\n
+3 0 Added entry 1.\n2026-11-20 entry 1: out 50.00 | expense/operations | Lemon Stall | balance -50.00 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -50.00 EUR.\n
+4 0 Added entry 2.\n2026-11-20 entry 2: in 45.30 | income/operations | Bar | balance -4.70 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -4.70 EUR.\n
+5 0 Linked invoice 1 to cash entry 1: paid in cash.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | paid in cash (cash entry 1)\nCash entry 1: out 50.00 EUR on 2026-11-20 | Lemon Stall; it pays invoices 1.\nWarning: cash entry 1 is 50.00 EUR but the invoices linked to it come to 45.30 EUR.\n
+6 0 Already linked; nothing changed.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | paid in cash (cash entry 1)\nCash entry 1: out 50.00 EUR on 2026-11-20 | Lemon Stall; it pays invoices 1.\nWarning: cash entry 1 is 50.00 EUR but the invoices linked to it come to 45.30 EUR.\n
+== cash-warned-typical dump
+=302
+== live-refuses-typical transcript
+case live-refuses-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | unpaid\n
+3 0 Added entry 1.\n2026-11-20 entry 1: out 50.00 | expense/operations | Lemon Stall | balance -50.00 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -50.00 EUR.\n
+4 0 Added entry 2.\n2026-11-20 entry 2: in 45.30 | income/operations | Bar | balance -4.70 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -4.70 EUR.\n
+5 0 Marked invoice 1 as paid elsewhere.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | paid elsewhere: owner's card\n
+6 1 Refused: invoice 1 is already paid elsewhere: owner's card; unlink it first with unlink_invoice_payment. Nothing changed.\n
+7 1 Refused: invoice 1 has a payment link (paid elsewhere: owner's card); unlink it first. Nothing changed.\n
+8 0 Unlinked invoice 1; it was paid elsewhere: owner's card.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | unpaid\n
+9 1 Refused: invoice 1 has no payment link; nothing changed.\n
+== live-refuses-typical dump
+=302
+== unpayable-typical transcript
+case unpayable-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | unpaid\n
+3 0 Added entry 1.\n2026-11-20 entry 1: out 50.00 | expense/operations | Lemon Stall | balance -50.00 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -50.00 EUR.\n
+4 0 Added entry 2.\n2026-11-20 entry 2: in 45.30 | income/operations | Bar | balance -4.70 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -4.70 EUR.\n
+5 1 Refused: cash entry 2 is voided or is not cash taken out; nothing changed.\n
+6 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 12:00 | waiting to be read | pdf | 1002 bytes | md5 00000000000000000000000000000002 | Drive file 1Fill00000002 | inbox/filler_2.pdf\n
+7 1 Refused: invoice 2 is not a read invoice that can be paid (waiting to be read); nothing changed.\n
+8 0 Corrected invoice 1: document_kind.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | credit note, nothing to pay\n
+9 1 Refused: invoice 1 is not a read invoice that can be paid (a credit note); nothing changed.\n
+== unpayable-typical dump
+=302
+== mark-once-typical transcript
+case mark-once-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | unpaid\n
+3 0 Marked invoice 1 as not an invoice.\ninvoice 1 | found 2026-12-01 12:00 | not an invoice, marked by Caller 02 2026-12-01 12:00: dup | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+4 1 Refused: invoice 1 is already marked not an invoice (by Caller 02 2026-12-01 12:00: dup); nothing changed.\n
+== mark-once-typical dump
+=302

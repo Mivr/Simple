@@ -1,0 +1,10 @@
+== request-unlink-typical transcript
+case request-unlink-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN BG31XMPL96611012345678 | unpaid\n
+3 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: not saved in the Viva app; add IBAN BG31XMPL96611012345678 as a new beneficiary there first.\n  Amount: 45.30 EUR\n  Reason: Invoice N1\nDue 2026-12-10.\nInvoices: 1 (together 45.30 EUR).\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+4 1 Refused: invoice 1 is in payment request 1, which is requested; cancel the request in the bank tools first. Nothing changed.\n
+5 0 Cancelled request 1.\nRequest 1 | cancelled (by Caller 02 2026-12-01 12:00) | 45.30 EUR | not saved in Viva | IBAN BG31XMPL96611012345678 | due 2026-12-10 | reason: Invoice N1 | invoices 1 | by Caller 02 2026-12-01 12:00\n
+6 0 Unlinked invoice 1; it was unpaid; request 1 was cancelled.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN BG31XMPL96611012345678 | unpaid\n
+== request-unlink-typical dump
+=302

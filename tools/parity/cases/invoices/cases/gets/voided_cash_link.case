@@ -1,0 +1,12 @@
+case voided-cash-link
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"175032867","invoice_number":"N1","issue_date":"2026-11-20","gross":45.30,"currency":"EUR","payment_method":"cash","reason":"two pages"}
+call token:caller01 cash.add {"direction":"out","amount":45.30,"counterparty":"Lemon Stall","note":"note","date":"2026-11-20"}
+# invtool_get/a_voided_cash_link_is_shown_dead
+call token:caller01 invoices.link_payment {"invoice_id":1,"cash_entry_id":1}
+call token:caller02 cash.void {"entry_id":1,"reason":"wrong"}
+call token:caller01 invoices.get {"invoice_id":1}
+# expect Linked
+# expect Invoice 1: read; unpaid; cash entry 1 was voided, due #-#-# (none printed).\n
+# expect \nCash entry 1: out 45.30 EUR on #-#-# | Lemon Stall | VOIDED; it pays invoices 1.\nNo cash entry of 45.30 EUR found near the invoice date.\nReader note: two pages\n

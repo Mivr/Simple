@@ -1,0 +1,21 @@
+== sweep-invoices-unlink_payment-full transcript
+case sweep-invoices-unlink_payment-full
+1 1 invoice_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 invoice_id: no invoice 1.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 invoice_id: required.\n
+8 1 invoice_id: give a whole number from 1 to 8192.\n
+9 1 invoice_id: give a whole number from 1 to 8192.\n
+10 1 invoice_id: give a whole number from 1 to 8192.\n
+11 1 invoice_id: give a whole number from 1 to 8192.\n
+12 1 invoice_id: give a whole number from 1 to 8192.\n
+13 1 invoice_id: give a whole number from 1 to 8192.\n
+14 1 invoice_id: give a whole number from 1 to 8192.\n
+15 1 invoice_id: no invoice 1.\n
+16 1 invoice_id: no invoice 8192.\n
+17 1 invoice_id: give a whole number from 1 to 8192.\n
+== sweep-invoices-unlink_payment-full dump
+=2161
