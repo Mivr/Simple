@@ -141,7 +141,9 @@ static void put_was(model_text *text, const model_call *call) {
             model_put_u64(text, answered->entry);
             view_list_model_put(text, " was voided");
         } else {
-            view_list_model_put(text, "; its payment request was cancelled");
+            view_list_model_put(text, "; request ");
+            model_put_u64(text, answered->request);
+            view_list_model_put(text, " was cancelled");
         }
     } else if (answered->entry != 0 && model_entry_live(call->world, answered->entry)) {
         view_list_model_put(text, "paid in cash (cash entry ");

@@ -155,6 +155,8 @@ const ivcase_def ivcase_cases[] = {
     {"links", IVCASE_TYPICAL, IVCASE_FROM_FILE, IVCASE_COMPARE_STEPS,
      ivcase_case_unpayable, &ivcase_case_unpayable_len, NULL, "-typical"},
     {"links", IVCASE_TYPICAL, IVCASE_FROM_FILE, IVCASE_COMPARE_STEPS,
+     ivcase_case_request_unlink, &ivcase_case_request_unlink_len, NULL, "-typical"},
+    {"links", IVCASE_TYPICAL, IVCASE_FROM_FILE, IVCASE_COMPARE_STEPS,
      ivcase_case_mark_once, &ivcase_case_mark_once_len, NULL, "-typical"},
     {"gets", IVCASE_TYPICAL, IVCASE_FROM_FILE, IVCASE_COMPARE_STEPS,
      ivcase_case_md5_two_lines, &ivcase_case_md5_two_lines_len, NULL, "-typical"},
@@ -194,8 +196,6 @@ const ivcase_def ivcase_cases[] = {
      ivcase_case_overdue_raises, &ivcase_case_overdue_raises_len, NULL, "-typical"},
     {"held", IVCASE_TYPICAL, IVCASE_FROM_FILE, IVCASE_COMPARE_STEPS,
      ivcase_case_raise_in_the_write_second, &ivcase_case_raise_in_the_write_second_len, NULL, "-typical"},
-    {"held_text", IVCASE_TYPICAL, IVCASE_FROM_FILE, IVCASE_COMPARE_STEPS,
-     ivcase_case_request_unlink, &ivcase_case_request_unlink_len, NULL, "-typical"},
 };
 
 const size_t ivcase_case_count = sizeof ivcase_cases / sizeof ivcase_cases[0];
@@ -224,7 +224,6 @@ static const char *const group_names[] = {
     "budget",
     "watch",
     "held",
-    "held_text",
 };
 
 bool ivcase_has_group(const char *group) {

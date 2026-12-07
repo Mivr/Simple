@@ -40,6 +40,12 @@ static uint32_t invoices_old_entry(const invoices_sources *reads, uint32_t invoi
     return invoices_shown(record->paid_ref, INVOICES_HANDLED_ENTRY_MAX);
 }
 
+static uint32_t invoices_old_request(const invoices_sources *reads, uint32_t invoice) {
+    const money_invoices_record *record = money_invoices_record_of(reads->invoices, invoice);
+    if (record == NULL || record->paid_by != INVOICES_PAID_BY_REQUEST) return 0;
+    return record->paid_ref;
+}
+
 void invoices_on_unlink_payment(const ev_view *view, const ev_head *head, const invoices_unlink_payment *event,
                                 ev_out *out) {
     invoices_sources reads;
@@ -56,6 +62,7 @@ void invoices_on_unlink_payment(const ev_view *view, const ev_head *head, const 
     answer = invoices_list_answer(&event->call, event->invoice, problem);
     if (problem == INVOICES_VALID) answer.pay_before = invoices_pay_before(&reads, event->invoice);
     if (problem == INVOICES_VALID) answer.entry = invoices_old_entry(&reads, event->invoice);
+    if (problem == INVOICES_VALID) answer.request = invoices_old_request(&reads, event->invoice);
     if (problem == INVOICES_VALID && !invoices_emit_payment(out, &payment)) return;
     if (invoices_refused(out, &request, problem)) (void)invoices_emit_answered_list(out, &answer);
 }

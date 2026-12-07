@@ -3,7 +3,7 @@
 The invoices cases of the parity proof of `plan/wave5/port.md` section 6, in the form of `tools/parity/cases/notifications` (T636a): every test of the old `invtool`
 ported to cases, settled by a case block or noted unreachable, the sweeps of the nine `invoices` actions, and the state compared after every case. No case touches the
 network, a deployed server, its log or its credentials; callers are the fixture emails of `tools/parity/keys` (`caller01` to `caller06`). All values are invented.
-The package has no accepted difference: no entry is needed in `tools/parity/accepted`. Two differences are held (below), not accepted.
+The package has no accepted difference: no entry is needed in `tools/parity/accepted`. One difference is held (below), not accepted.
 
 ## How a case is judged (BB2)
 
@@ -26,20 +26,19 @@ application refuses sign-ins after about 22 hours of unchanged key age ("cannot 
 (`at +50400`) and `ticks`.
 
 Groups: `empty`, `args`, `files`, `readings`, `corrections`, `links`, `gets`, `lists`, `examples`, `budget` (a 200-file waiting list cut at the 24,000-byte budget, with the
-offset followed; 200 unpaid invoices), `watch` (overdue unpaid invoices raise notifications; paid, credit, debit, requested ones are judged), `held`, `held_text`, and the
+offset followed; 200 unpaid invoices), `watch` (overdue unpaid invoices raise notifications; paid, credit, debit, requested ones are judged), `held`, and the
 sweeps `sweep_empty`, `sweep_typical` and `sweep_full_a` to `sweep_full_i` (the nine actions of the golden `tools/list`, by both names, over argument values; one action per full group, to stay fast).
-46 cases in 24 groups; every test target stays under 5 s in the sanitizer build.
+46 cases in 23 groups; every test target stays under 5 s in the sanitizer build.
 
-## Held differences (found, not accepted)
+## Held difference (found, not accepted)
 
-`held` and `held_text` are expected to differ; `invoices_new_held_test` and `invoices_new_held_text_test` pass only while they do, in exactly the lines below.
+`held` (`raise_in_the_write_second`) is expected to differ and `invoices_new_held_test` passes only while it does: an unpaid-invoice raise after an unlink is stamped in the
+write second T on the old side and T+2 on the new one (`raised=1796169603` against `1796169605`), one dump line and no transcript line. Same cause as the notifications held case
+(6.4 row 3): the tick scheduling of the new host and runner (`new_move_clock`, `evhost_wall_stamp`), not a value rule of a module. The `watch` group avoids it by letting ticks
+pass before the write.
 
-1. `held_text` `request_unlink`: after `bank.request_payment` for invoice 1 and `bank.cancel_request`, `invoices.unlink_payment` answers
-   old `Unlinked invoice 1; it was unpaid; request 1 was cancelled.` and new `Unlinked invoice 1; it was unpaid; its payment request was cancelled.` The old application is the
-   reference, so the new text is wrong; the package to change is `systems/money/invoices` (the unlink text in the view or lines module). Transcript line only.
-2. `held` `raise_in_the_write_second`: an invoice paid elsewhere is unlinked after a jump; the invoices watch raise is stamped in the write second T on the old side and T+2 on
-   the new one (`raised=1796169603` against `1796169605`). Same cause as the notifications held case: tick scheduling of the new host and runner (`new_move_clock`,
-   `evhost_wall_stamp`), not a value rule of the module. Dump line only. The `watch` group avoids it by letting ticks pass before the write.
+The unlink text for a cancelled payment request differed ("request 1 was cancelled" against "its payment request was cancelled"); the new reply now names the request
+number from the answer (`answered_list.request`), tested by value in `systems/money/invoices/view_list`, and `links/request_unlink` is a plain equal case.
 
 ## Not compared yet
 

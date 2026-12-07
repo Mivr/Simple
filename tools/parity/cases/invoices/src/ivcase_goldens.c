@@ -24,7 +24,6 @@
 #include "tools/parity/cases/invoices/golden_budget.h"
 #include "tools/parity/cases/invoices/golden_watch.h"
 #include "tools/parity/cases/invoices/golden_held.h"
-#include "tools/parity/cases/invoices/golden_held_text.h"
 
 typedef struct golden_row {
     const char *group;
@@ -56,7 +55,6 @@ static const golden_row rows[] = {
     {"budget", ivcase_golden_budget, &ivcase_golden_budget_len},
     {"watch", ivcase_golden_watch, &ivcase_golden_watch_len},
     {"held", ivcase_golden_held, &ivcase_golden_held_len},
-    {"held_text", ivcase_golden_held_text, &ivcase_golden_held_text_len},
 };
 
 bool ivcase_golden_of(const char *group, core_str_t *bundle) {

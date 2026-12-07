@@ -126,6 +126,7 @@ typedef struct invoices_answered_list {
     int32_t to_day;
     uint32_t invoice;
     uint32_t entry;
+    uint32_t request;
     uint32_t offset;
     uint16_t given;
     uint16_t text_bytes;
@@ -138,7 +139,7 @@ typedef struct invoices_answered_list {
     uint8_t flags;
     uint8_t pay_before;
     uint8_t checksum[INVOICES_CHECKSUM_BYTES];
-    uint8_t reserved[7];
+    uint8_t reserved[3];
 } invoices_answered_list;
 
 typedef struct invoices_raise_refused {
