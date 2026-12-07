@@ -1,6 +1,5 @@
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
 #include "systems/money/books/planner/tests/planner_fuzz.h"
@@ -17,12 +16,7 @@ void fuzz_check_answer(uint16_t kind, const call_request *call, const model_answ
     const books_answered *answered = direct_answer();
     bool same = answered->outcome == expected->outcome && answered->refusal == expected->refusal;
     same = same && answered->reopens == expected->reopens && direct_total() == expected->total;
-    if (!same || answered->match != expected->match) {
-        fprintf(stderr, "kind %u: outcome %u/%u refusal %u/%u reopens %u/%u total %u/%u match %u/%u\n", kind,
-                answered->outcome, expected->outcome, answered->refusal, expected->refusal, answered->reopens,
-                expected->reopens, direct_total(), expected->total, answered->match, expected->match);
-        fuzz_require(false);
-    }
+    fuzz_require(same && answered->match == expected->match);
     fuzz_check_sound(kind, call);
 }
 

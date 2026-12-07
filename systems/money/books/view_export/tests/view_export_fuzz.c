@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -63,9 +62,8 @@ static void make_call(fuzz_cursor *source, fuzz_call *call) {
     for (size_t place = 0; place < READS; place++) call->without[place] = fuzz_pick(source, 96) == 0u;
 }
 
-static void require(bool holds, const char *what) {
+static void require(bool holds) {
     if (holds) return;
-    fprintf(stderr, "fuzz check failed: %s\n", what);
     abort();
 }
 
@@ -82,11 +80,8 @@ static model_state state_of(const fuzz_call *call) {
     return state;
 }
 
-static void compare(const fuzz_call *call, core_str_t text, bool is_error, const model_reply *expected) {
+static void compare(core_str_t text, bool is_error, const model_reply *expected) {
     if (is_error == expected->is_error && text.len == expected->text.len && memcmp(text.ptr, expected->text.ptr, text.len) == 0) return;
-    fprintf(stderr, "tool %u outcome %u part %u offset %u\nexpected(%d,%zu): %.*s\ngot(%d,%zu): %.*s\n", call->answered.call.ticket.tool,
-            call->answered.outcome, call->answered.part, call->answered.offset, expected->is_error, expected->text.len,
-            (int)expected->text.len, expected->text.ptr, is_error, text.len, (int)text.len, text.ptr);
     abort();
 }
 
@@ -108,12 +103,12 @@ static void check_direct(const fuzz_call *call) {
     bool is_error = false;
     export_direct_run(&call->answered, &given, &capture);
     if (expected.silent) {
-        require(capture.reserves == 0u && capture.commits == 0u, "a silent call replied");
+        require(capture.reserves == 0u && capture.commits == 0u);
         return;
     }
-    require(capture.commits == 1u && capture.reserved_kind == BOOKS_CALL_REPLY, "one reply expected");
-    require(export_render_payload(capture.bytes, capture.reserved_bytes, &text, &is_error), "the reply does not render");
-    compare(call, text, is_error, &expected);
+    require(capture.commits == 1u && capture.reserved_kind == BOOKS_CALL_REPLY);
+    require(export_render_payload(capture.bytes, capture.reserved_bytes, &text, &is_error));
+    compare(text, is_error, &expected);
 }
 
 static void check_kit(fuzz_call *call) {
@@ -127,11 +122,11 @@ static void check_kit(fuzz_call *call) {
     expected = model_answered(&state, &asked);
     if (export_deliver(&call->answered, call->tail, call->tail_bytes) != EVTEST_OK) return;
     if (expected.silent) {
-        require(export_outputs() == 0u, "a silent kit call replied");
+        require(export_outputs() == 0u);
         return;
     }
-    require(export_rendered(&text, &is_error), "the kit reply does not render");
-    compare(call, text, is_error, &expected);
+    require(export_rendered(&text, &is_error));
+    compare(text, is_error, &expected);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

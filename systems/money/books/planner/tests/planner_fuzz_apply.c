@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include <string.h>
 
 #include "systems/money/books/planner/tests/planner_fuzz.h"
@@ -88,14 +87,6 @@ static bool apply_counts_hold(const model_applied *expected) {
            direct_count(BOOKS_RECON_REJECTED) == expected->rejected;
 }
 
-static void apply_report(const model_applied *expected, uint32_t index) {
-    const books_answered *answered = direct_answer();
-    fprintf(stderr, "apply: count %u/%u item %u/%u members %u/%u rejected %u/%u first wrong line %u\n", answered->count,
-            expected->count, answered->item, expected->processed, direct_count(BOOKS_RECON_MEMBER_ADDED),
-            expected->members, direct_count(BOOKS_RECON_REJECTED), expected->rejected, index);
-    fuzz_require(false);
-}
-
 void fuzz_check_applied(const call_request *call, const model_applied *expected) {
     const books_answered *answered = direct_answer();
     if (expected->closed != 0u) {
@@ -104,9 +95,9 @@ void fuzz_check_applied(const call_request *call, const model_applied *expected)
         fuzz_check_sound(BOOKS_APPLY_SUGGESTIONS, call);
         return;
     }
-    if (!apply_counts_hold(expected)) apply_report(expected, UINT32_MAX);
+    fuzz_require(apply_counts_hold(expected));
     for (uint32_t index = 0; index < expected->processed && index < MODEL_LINES; index++) {
-        if (!apply_item_seen(index, &expected->items[index])) apply_report(expected, index);
+        fuzz_require(apply_item_seen(index, &expected->items[index]));
     }
     fuzz_check_sound(BOOKS_APPLY_SUGGESTIONS, call);
 }

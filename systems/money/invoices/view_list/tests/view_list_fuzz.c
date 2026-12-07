@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -22,12 +21,9 @@ static bool expected_error;
 static unsigned char tail[TAIL_CAP];
 static vlb_direct_run direct_run;
 static bool opened;
-static const invoices_answered_list *current;
-static uint32_t current_tail;
 
-static void require(bool holds, const char *what) {
+static void require(bool holds) {
     if (holds) return;
-    (void)fprintf(stderr, "REQUIRE failed: %s\n", what);
     abort();
 }
 
@@ -37,7 +33,7 @@ static void fold_stored(fuzz_random *random) {
     const ev_fold *fold = &selector->folds[fuzz_below(random, selector->fold_count)];
     uint32_t bytes = fold->entry->fixed_bytes;
     ev_head head = {.kind = fold->kind, .seq = 1, .time_us = 1, .len = bytes};
-    require(bytes <= sizeof payload, "fold payload size");
+    require(bytes <= sizeof payload);
     memset(payload, 0, bytes);
     for (uint32_t offset = 0; offset + 4u <= bytes; offset += 4u) {
         uint32_t value = fuzz_below(random, 3) == 0 ? (uint32_t)fuzz_next(random) : fuzz_below(random, 20);
@@ -100,11 +96,6 @@ static uint32_t fill_tail(fuzz_random *random, invoices_answered_list *answered)
 static void compare(const model_text *want, bool want_error, const core_str_t *shown, bool is_error) {
     bool same = shown->len == want->len && is_error == want_error && (want->len == 0 || memcmp(shown->ptr, want->bytes, want->len) == 0);
     if (same) return;
-    (void)fprintf(stderr, "tool %u outcome %u text %u supplier %u tail %u invoice %u refusal %u result %u\n", (unsigned)current->call.ticket.tool,
-                  (unsigned)current->outcome, (unsigned)current->text_bytes, (unsigned)current->supplier_bytes, current_tail,
-                  (unsigned)current->invoice, (unsigned)current->refusal, (unsigned)current->result);
-    (void)fprintf(stderr, "MISMATCH want error %d:\n%.*s\n---- got error %d:\n%.*s\n----\n", want_error, (int)want->len, want->bytes,
-                  is_error, (int)shown->len, shown->ptr);
     abort();
 }
 
@@ -124,8 +115,6 @@ static int64_t run_direct(const invoices_answered_list *answered, uint32_t tail_
     bool scratch = fuzz_below(random, 24) != 0;
     world.today = today_of(now_us);
     expected.len = 0;
-    current = answered;
-    current_tail = tail_bytes;
     vlb_set_time_us(now_us);
     expected_error = true;
     call.bound = missing == 0 && scratch;
@@ -133,7 +122,7 @@ static int64_t run_direct(const invoices_answered_list *answered, uint32_t tail_
     direct_run.reads_missing = missing;
     direct_run.with_scratch = scratch;
     vlb_direct(answered, (const char *)tail, tail_bytes, &direct_run);
-    require(vlb_direct_text(&direct_run, &shown, &is_error), "direct reply");
+    require(vlb_direct_text(&direct_run, &shown, &is_error));
     compare(&expected, expected_error, &shown, is_error);
     return now_us;
 }
@@ -161,7 +150,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     int64_t now_us;
     if (size < SEED_BYTES) return 0;
     if (!opened) {
-        require(vlb_open(), "open");
+        require(vlb_open());
         opened = true;
     }
     memcpy(&random.state, data, SEED_BYTES);

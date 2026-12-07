@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -44,10 +43,8 @@ static uint32_t current_corr;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-static void require(bool holds, const char *what) {
+static void require(bool holds) {
     if (holds) return;
-    fputs(what, stderr);
-    fputc('\n', stderr);
     abort();
 }
 
@@ -206,9 +203,9 @@ static void build(const uint8_t *data, size_t size) {
 }
 
 static void same_event(const kit_record *record, const model_event *event) {
-    require(record->head.kind == event->kind && record->bytes == event->bytes, "kind or size differs");
-    require(memcmp(record->copy, event->payload, event->bytes) == 0, "payload differs");
-    if (event->timed) require(record->head.time_us == event->when * MICROS, "time differs");
+    require(record->head.kind == event->kind && record->bytes == event->bytes);
+    require(memcmp(record->copy, event->payload, event->bytes) == 0);
+    if (event->timed) require(record->head.time_us == event->when * MICROS);
 }
 
 static void check_events(void) {
@@ -216,11 +213,11 @@ static void check_events(void) {
     for (int index = 0; index < KIT_RECORDS; index++) {
         const kit_record *record = &kit_records[index];
         if (record->type != RAWFILE_EVENT || record->system != 1u || record->head.kind == NOTIFY_IMPORTED_CALL) continue;
-        require(next < model_count(), "more events than the model expects");
+        require(next < model_count());
         same_event(record, model_event_at(next));
         next++;
     }
-    require(next == model_count(), "fewer events than the model expects");
+    require(next == model_count());
 }
 
 static const char *class_of(convert_rc result, const convert_report *report) {
@@ -255,16 +252,16 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     bool full = full_path(data, size);
     convert_rc result;
     kit_use(&choice);
-    require(kit_reset(), "kit");
+    require(kit_reset());
     build(data, size);
     result = full ? kit_convert(&report) : kit_direct_convert(&front_fuzz_app, &report);
-    require(expected(result), "unexpected result");
-    require((result == CONVERT_OK) == !model_faulty(), "result and model disagree");
+    require(expected(result));
+    require((result == CONVERT_OK) == !model_faulty());
     if (result != CONVERT_OK) {
-        require(strcmp(class_of(result, &report), model_field()) == 0, "stop differs from the model's");
+        require(strcmp(class_of(result, &report), model_field()) == 0);
         return 0;
     }
-    require((full ? kit_read() : kit_direct_read()) >= 0 && report.deliveries == 0, "file or deliveries");
+    require((full ? kit_read() : kit_direct_read()) >= 0 && report.deliveries == 0);
     check_events();
     return 0;
 }
