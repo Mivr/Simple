@@ -175,6 +175,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/sim/simfs:simfs",
         "//tools/dump/new:dump_new",
+        "//tools/dump/new/money:money",
         "//tools/parity/case:case",
         "//tools/parity/new:new",
     ],

@@ -42,3 +42,4 @@ call token:caller01 get_month_pnl {"month":"x"}
 call token:caller01 list_fiscal_devices {"month":"x"}
 call token:caller01 export_month {"month":"2026-11"}
 call token:caller01 reopen_month {"reason":"x"}
+call token:caller01 submit_fiscal_report {}

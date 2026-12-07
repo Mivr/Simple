@@ -64,7 +64,7 @@ static bool sound_name(const case_step *step) {
     bool by_action = step->call.form == CASE_FORM_ACTION && text_is(step->call.family, "monthend") &&
                      (text_in(step->call.action, actions, ACTIONS) || text_is(step->call.action, "nothing") || step->call.action.len == 0);
     bool by_books = step->call.form == CASE_FORM_ACTION && text_is(step->call.family, "books");
-    bool by_tool = step->call.form == CASE_FORM_OLD_TOOL && text_in(step->call.tool, old_tools, ACTIONS);
+    bool by_tool = step->call.form == CASE_FORM_OLD_TOOL && (text_in(step->call.tool, old_tools, ACTIONS) || text_is(step->call.tool, "monthend"));
     return by_action || by_books || by_tool;
 }
 
