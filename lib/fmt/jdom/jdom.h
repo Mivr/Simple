@@ -63,8 +63,7 @@
 #include "lib/fmt/jw/jw.h" /* JSON_MAX_DEPTH, and the writer json_write is built on */
 
 /* Hard cap. (JSON_MAX_DEPTH lives in jw.h.) */
-#define JSON_MAX_INPUT ((size_t)8 * 1024 * 1024)
-#define JSON_MAX_INPUT ((size_t)8 * 1024 * 1024)
+enum { JSON_MAX_INPUT = 8 * 1024 * 1024 };
 
 typedef enum {
     JSON_NONE = 0, /* json_type(NULL) */

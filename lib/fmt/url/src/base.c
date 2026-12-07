@@ -3,6 +3,8 @@
 
 #define LIT(s) ((core_str_t){(s), sizeof(s) - 1U})
 
+enum { HTTPS_PREFIX_LENGTH = sizeof "https://" - 1, HTTP_PREFIX_LENGTH = sizeof "http://" - 1 };
+
 static bool bad_ptr(core_str_t s) {
     return s.ptr == NULL && s.len > 0;
 }
@@ -32,11 +34,11 @@ url_status_t url_base_normalize(core_str_t raw, core_buf_t *out) {
         return URL_E_INVALID;
     }
     if (core_str_starts_with(raw, LIT("https://"))) {
-        raw.ptr += 8;
-        raw.len -= 8U;
+        raw.ptr += HTTPS_PREFIX_LENGTH;
+        raw.len -= HTTPS_PREFIX_LENGTH;
     } else if (core_str_starts_with(raw, LIT("http://"))) {
-        raw.ptr += 7;
-        raw.len -= 7U;
+        raw.ptr += HTTP_PREFIX_LENGTH;
+        raw.len -= HTTP_PREFIX_LENGTH;
     }
     if (raw.len == 0) {
         return URL_E_INVALID; /* nothing left after the scheme */

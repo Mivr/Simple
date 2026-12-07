@@ -11,6 +11,16 @@ typedef enum { L_IDLE, L_STR, L_ESC, L_HEX, L_LOW, L_UTF8, L_LIT, L_NUM } lx_st_
 
 enum { GO = JLEX_MORE }; /* internal result of a byte step: consumed, unit not complete */
 
+enum {
+    CONTROL_CHARACTER_LIMIT = 0x20,
+    HEX_DIGIT_BITS = 4,
+    ESCAPE_HEX_DIGITS = 4,
+    ESCAPE_PREFIX_LENGTH = 2,
+    UNICODE_ESCAPE_LENGTH = ESCAPE_PREFIX_LENGTH + ESCAPE_HEX_DIGITS,
+    THIRD_BYTE_AT = 2,
+    FOURTH_BYTE_AT = 3
+};
+
 typedef struct lx_t {
     unsigned char *scratch;
     size_t cap, str_eff, len;  /* scratch capacity, decoded-string limit, bytes of the current text */
@@ -51,7 +61,12 @@ static jlex_res_t end_str(lx_t *s) {
 }
 
 /* Bytes a UTF-8 sequence starting with lead byte c needs before it can be judged (1: c cannot lead a sequence). */
-static unsigned char utf8_need(unsigned char c) { return c < 0xC2 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4; }
+static unsigned char utf8_need(unsigned char c) {
+    return c < UTF8_TWO_BYTE_LEAD_FIRST ? 1
+           : c < UTF8_THREE_BYTE_LEAD   ? UTF8_MULTIBYTE_MIN_LENGTH
+           : c < UTF8_FOUR_BYTE_LEAD    ? UTF8_BMP_MAX_LENGTH
+                                        : UTF8_MAX_LENGTH;
+}
 
 static jlex_res_t utf8_check(lx_t *s) {
     if (s->have < s->need) {
@@ -70,7 +85,7 @@ static jlex_res_t str_byte(lx_t *s, unsigned char c, uint64_t o) {
         s->st = L_ESC;
         return GO;
     }
-    if (c < 0x20) return fail(s, JLEX_E_SYNTAX, o);
+    if (c < CONTROL_CHARACTER_LIMIT) return fail(s, JLEX_E_SYNTAX, o);
     s->ubuf[0] = c;
     s->have = 1;
     s->need = utf8_need(c);
@@ -109,26 +124,26 @@ static jlex_res_t esc_byte(lx_t *s, unsigned char c, uint64_t o) {
 
 /* Writes code point cp as UTF-8 into b; returns the byte count. */
 static size_t encode(uint32_t cp, unsigned char *b) {
-    if (cp < 0x80) {
+    if (cp < UTF8_ONE_BYTE_LIMIT) {
         b[0] = (unsigned char)cp;
         return 1;
     }
-    if (cp < 0x800) {
-        b[0] = (unsigned char)(0xC0 | (cp >> 6));
-        b[1] = (unsigned char)(0x80 | (cp & 0x3F));
-        return 2;
+    if (cp < UTF8_TWO_BYTE_LIMIT) {
+        b[0] = (unsigned char)(UTF8_TWO_BYTE_LEAD | (cp >> UTF8_CONTINUATION_BITS));
+        b[1] = (unsigned char)(UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK));
+        return UTF8_MULTIBYTE_MIN_LENGTH;
     }
-    if (cp < 0x10000) {
-        b[0] = (unsigned char)(0xE0 | (cp >> 12));
-        b[1] = (unsigned char)(0x80 | ((cp >> 6) & 0x3F));
-        b[2] = (unsigned char)(0x80 | (cp & 0x3F));
-        return 3;
+    if (cp < UNICODE_SUPPLEMENTARY_FIRST) {
+        b[0] = (unsigned char)(UTF8_THREE_BYTE_LEAD | (cp >> UTF8_TWO_CONTINUATIONS_BITS));
+        b[1] = (unsigned char)(UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK));
+        b[THIRD_BYTE_AT] = (unsigned char)(UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK));
+        return UTF8_BMP_MAX_LENGTH;
     }
-    b[0] = (unsigned char)(0xF0 | (cp >> 18));
-    b[1] = (unsigned char)(0x80 | ((cp >> 12) & 0x3F));
-    b[2] = (unsigned char)(0x80 | ((cp >> 6) & 0x3F));
-    b[3] = (unsigned char)(0x80 | (cp & 0x3F));
-    return 4;
+    b[0] = (unsigned char)(UTF8_FOUR_BYTE_LEAD | (cp >> UTF8_THREE_CONTINUATIONS_BITS));
+    b[1] = (unsigned char)(UTF8_CONTINUATION | ((cp >> UTF8_TWO_CONTINUATIONS_BITS) & UTF8_CONTINUATION_MASK));
+    b[THIRD_BYTE_AT] = (unsigned char)(UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK));
+    b[FOURTH_BYTE_AT] = (unsigned char)(UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK));
+    return UTF8_MAX_LENGTH;
 }
 
 static jlex_res_t put_cp(lx_t *s) {
@@ -141,16 +156,16 @@ static jlex_res_t put_cp(lx_t *s) {
 static jlex_res_t hex_byte(lx_t *s, unsigned char c, uint64_t o) {
     int v = core_parse_hex_nibble((char)c);
     if (v < 0) return fail(s, JLEX_E_SYNTAX, o);
-    s->cp = (s->cp << 4) | (uint32_t)v;
+    s->cp = (s->cp << HEX_DIGIT_BITS) | (uint32_t)v;
     s->hexn++;
-    if (s->hexn < 4) return GO;
-    if (in_range(s->cp, 0xD800, 0xDBFF)) {
+    if (s->hexn < ESCAPE_HEX_DIGITS) return GO;
+    if (in_range(s->cp, UTF16_HIGH_SURROGATE_FIRST, UTF16_HIGH_SURROGATE_LAST)) {
         s->st = L_LOW;
         s->hexn = 0;
         s->lo = 0;
         return GO;
     }
-    if (in_range(s->cp, 0xDC00, 0xDFFF)) return fail(s, JLEX_E_UTF8, s->mark);
+    if (in_range(s->cp, UTF16_LOW_SURROGATE_FIRST, UTF16_LOW_SURROGATE_LAST)) return fail(s, JLEX_E_UTF8, s->mark);
     return put_cp(s);
 }
 
@@ -159,13 +174,14 @@ static jlex_res_t hex_byte(lx_t *s, unsigned char c, uint64_t o) {
 static jlex_res_t low_byte(lx_t *s, unsigned char c, uint64_t o) {
     int v = core_parse_hex_nibble((char)c);
     (void)o;
-    if (s->hexn < 2 ? c != (s->hexn == 0 ? '\\' : 'u') : v < 0) return fail(s, JLEX_E_UTF8, s->mark);
-    if (s->hexn++ >= 2) {
-        s->lo = (s->lo << 4) | (uint32_t)v;
+    if (s->hexn < ESCAPE_PREFIX_LENGTH ? c != (s->hexn == 0 ? '\\' : 'u') : v < 0) return fail(s, JLEX_E_UTF8, s->mark);
+    if (s->hexn++ >= ESCAPE_PREFIX_LENGTH) {
+        s->lo = (s->lo << HEX_DIGIT_BITS) | (uint32_t)v;
     }
-    if (s->hexn < 6) return GO;
-    if (!in_range(s->lo, 0xDC00, 0xDFFF)) return fail(s, JLEX_E_UTF8, s->mark);
-    s->cp = 0x10000 + ((s->cp & 0x3FF) << 10) + (s->lo & 0x3FF);
+    if (s->hexn < UNICODE_ESCAPE_LENGTH) return GO;
+    if (!in_range(s->lo, UTF16_LOW_SURROGATE_FIRST, UTF16_LOW_SURROGATE_LAST)) return fail(s, JLEX_E_UTF8, s->mark);
+    s->cp = UNICODE_SUPPLEMENTARY_FIRST + ((s->cp & UTF16_SURROGATE_PAYLOAD_MASK) << UTF16_SURROGATE_PAYLOAD_BITS) +
+            (s->lo & UTF16_SURROGATE_PAYLOAD_MASK);
     return put_cp(s);
 }
 

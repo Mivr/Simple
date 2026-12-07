@@ -103,19 +103,29 @@ static bool valid_utf8(core_str_t s) {
     return true;
 }
 
-static bool plain(unsigned char c) { return c >= 0x20 && c != '"' && c != '\\'; }
+enum {
+    CONTROL_CHARACTER_LIMIT = 0x20,
+    SHORT_ESCAPE_LENGTH = 2,
+    UNICODE_ESCAPE_LENGTH = 6,
+    LOW_DIGIT_AT = UNICODE_ESCAPE_LENGTH - 1,
+    HIGH_DIGIT_AT = LOW_DIGIT_AT - 1,
+    NIBBLE_BITS = 4,
+    NIBBLE_MASK = 0x0F
+};
+
+static bool plain(unsigned char c) { return c >= CONTROL_CHARACTER_LIMIT && c != '"' && c != '\\'; }
 
 static void put_escape(core_buf_t *b, unsigned char c) {
     static const char hex[] = "0123456789abcdef";
-    char e[6] = {'\\', 'u', '0', '0'}; /* e[4], e[5] are set below */
+    char e[UNICODE_ESCAPE_LENGTH] = {'\\', 'u', '0', '0'}; /* e[4], e[5] are set below */
     if (c == '"' || c == '\\') {
         e[1] = (char)c;
-        core_buf_put(b, e, 2);
+        core_buf_put(b, e, SHORT_ESCAPE_LENGTH);
         return;
     }
-    e[4] = hex[c >> 4];
-    e[5] = hex[c & 15];
-    core_buf_put(b, e, 6);
+    e[HIGH_DIGIT_AT] = hex[c >> NIBBLE_BITS];
+    e[LOW_DIGIT_AT] = hex[c & NIBBLE_MASK];
+    core_buf_put(b, e, UNICODE_ESCAPE_LENGTH);
 }
 
 static void put_quoted(core_buf_t *b, core_str_t s) {

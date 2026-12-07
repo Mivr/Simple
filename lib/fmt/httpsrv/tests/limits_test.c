@@ -136,6 +136,15 @@ static void build_framing(size_t extension) {
     add("\r\nx\r\n0\r\n\r\n");
 }
 
+static void t_sixteen_chunk_size_digits_are_read_and_seventeen_refused(ctest_t *t) {
+    start();
+    add("POST / HTTP/1.1\r\nHost: h\r\nTransfer-Encoding: chunked\r\n\r\n8000000000000000\r\n");
+    CHECK_EQ_I64(t, parse_len(g_len, 50), HTTPSRV_BODY_TOO_LARGE);
+    start();
+    add("POST / HTTP/1.1\r\nHost: h\r\nTransfer-Encoding: chunked\r\n\r\n10000000000000000\r\n\r\n");
+    CHECK_EQ_I64(t, parse_len(g_len, 50), HTTPSRV_BAD_REQUEST);
+}
+
 static void t_chunk_framing_of_max_head_bytes_passes_and_one_over_fails(ctest_t *t) {
     build_framing(HTTPSRV_MAX_HEAD - 11);
     CHECK_EQ_I64(t, parse_len(g_len, 10), HTTPSRV_DONE);
@@ -162,6 +171,8 @@ CTEST_SUITE("httpsrv_limits",
     {"one_header_over_max_headers_fails", t_one_header_over_max_headers_fails},
     {"content_length_at_the_cap_passes_and_one_over_fails", t_content_length_at_the_cap_passes_and_one_over_fails},
     {"chunked_body_at_the_cap_passes_and_one_over_fails", t_chunked_body_at_the_cap_passes_and_one_over_fails},
+    {"sixteen_chunk_size_digits_are_read_and_seventeen_refused",
+     t_sixteen_chunk_size_digits_are_read_and_seventeen_refused},
     {"chunk_framing_of_max_head_bytes_passes_and_one_over_fails",
      t_chunk_framing_of_max_head_bytes_passes_and_one_over_fails},
     {"endless_trailers_fail_once_framing_is_exhausted", t_endless_trailers_fail_once_framing_is_exhausted})

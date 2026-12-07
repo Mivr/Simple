@@ -1,5 +1,7 @@
 #include "lib/base/core/parse.h"
 #include "lib/fmt/cred/src/cred_index.h"
+#include "lib/fmt/cred/src/cred_internal.h"
+#include "lib/fmt/jutf8/jutf8.h"
 
 enum {
     ESCAPE_BYTES = 6,
@@ -42,12 +44,12 @@ static int32_t code_unit_at(core_str_t text, uint64_t offset) {
     if (text.len - offset < ESCAPE_BYTES || text.ptr[offset] != '\\' || text.ptr[offset + 1] != 'u') {
         return NO_UNIT;
     }
-    for (uint64_t index = 2; index < 2 + HEX_DIGITS; index++) {
+    for (uint64_t index = CRED_ESCAPE_DIGITS_FROM; index < CRED_ESCAPE_DIGITS_FROM + HEX_DIGITS; index++) {
         int digit = core_parse_hex_nibble(text.ptr[offset + index]);
         if (digit < 0) {
             return NO_UNIT;
         }
-        value = value * 16 + digit;
+        value = value * CRED_HEX_BASE + digit;
     }
     return value;
 }
@@ -64,14 +66,14 @@ static void encode_point(cred_unit *unit, uint32_t point) {
         return;
     }
     if (point < TWO_BYTE_END) {
-        put_byte(unit, 0xC0 | point >> 6);
+        put_byte(unit, UTF8_TWO_BYTE_LEAD | point >> UTF8_CONTINUATION_BITS);
     } else if (point < PLANE_START) {
-        put_byte(unit, 0xE0 | point >> 12);
-        put_byte(unit, CONTINUATION | (point >> 6 & SIX_BITS));
+        put_byte(unit, UTF8_THREE_BYTE_LEAD | point >> UTF8_TWO_CONTINUATIONS_BITS);
+        put_byte(unit, CONTINUATION | (point >> UTF8_CONTINUATION_BITS & SIX_BITS));
     } else {
-        put_byte(unit, 0xF0 | point >> 18);
-        put_byte(unit, CONTINUATION | (point >> 12 & SIX_BITS));
-        put_byte(unit, CONTINUATION | (point >> 6 & SIX_BITS));
+        put_byte(unit, UTF8_FOUR_BYTE_LEAD | point >> UTF8_THREE_CONTINUATIONS_BITS);
+        put_byte(unit, CONTINUATION | (point >> UTF8_TWO_CONTINUATIONS_BITS & SIX_BITS));
+        put_byte(unit, CONTINUATION | (point >> UTF8_CONTINUATION_BITS & SIX_BITS));
     }
     put_byte(unit, CONTINUATION | (point & SIX_BITS));
 }
@@ -81,7 +83,7 @@ static uint64_t surrogate_pair(core_str_t text, uint64_t offset, int32_t high, c
     if (high >= LOW_FIRST || low < LOW_FIRST || low > LOW_LAST) {
         return 1;
     }
-    encode_point(unit, (uint32_t)(PLANE_START + ((high - HIGH_FIRST) << 10) + (low - LOW_FIRST)));
+    encode_point(unit, (uint32_t)(PLANE_START + ((high - HIGH_FIRST) << UTF16_SURROGATE_PAYLOAD_BITS) + (low - LOW_FIRST)));
     return PAIR_BYTES;
 }
 
@@ -101,13 +103,13 @@ uint64_t cred_unit_read(core_str_t text, uint64_t offset, cred_unit *unit) {
     int simple;
     unit->count = 1;
     unit->bytes[0] = (unsigned char)text.ptr[offset];
-    if (text.ptr[offset] != '\\' || text.len - offset < 2) {
+    if (text.ptr[offset] != '\\' || text.len - offset < CRED_SHORT_ESCAPE_BYTES) {
         return 1;
     }
     simple = simple_escape(text.ptr[offset + 1]);
     if (simple != NO_UNIT) {
         unit->bytes[0] = (unsigned char)simple;
-        return 2;
+        return CRED_SHORT_ESCAPE_BYTES;
     }
     return unicode_escape(text, offset, unit);
 }

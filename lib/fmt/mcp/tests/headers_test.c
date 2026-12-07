@@ -85,6 +85,14 @@ static void t_base64_mcp_name_is_decoded_before_comparing(ctest_t *t) {
     expect_served(t, "tools/call", "=?base64?ZWNobw==?=", k_call_echo);
 }
 
+static void t_base64_mcp_name_with_plus_and_slash_matches_the_body(ctest_t *t) {
+    static const char head[] = "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\","
+                               "\"params\":{\"name\":\"ab>ab?\",\"arguments\":{},";
+    CHECK(t, fx_post(fx_server(), k_modern, "tools/call", "=?base64?YWI+YWI/?=", fx_join(head, k_meta, "}}")));
+    CHECK(t, fx_is_error(fx_root(), -32602));
+    expect_header_mismatch(t, k_modern, "tools/call", "=?base64?YWI+YWI+?=", head);
+}
+
 static void t_non_ascii_name_sent_raw_in_the_header_still_matches(ctest_t *t) {
     expect_served(t, "tools/call", "caf\xc3\xa9", k_call_cafe);
 }
@@ -211,6 +219,7 @@ CTEST_SUITE("mcp_headers", {"missing_protocol_version_header_is_32020", t_missin
             {"tools_call_without_a_name_in_the_body_differs_from_mcp_name",
              t_tools_call_without_a_name_in_the_body_differs_from_mcp_name},
             {"base64_mcp_name_is_decoded_before_comparing", t_base64_mcp_name_is_decoded_before_comparing},
+            {"base64_mcp_name_with_plus_and_slash_matches_the_body", t_base64_mcp_name_with_plus_and_slash_matches_the_body},
             {"non_ascii_name_sent_raw_in_the_header_still_matches",
              t_non_ascii_name_sent_raw_in_the_header_still_matches},
             {"base64_mcp_name_of_another_tool_is_32020", t_base64_mcp_name_of_another_tool_is_32020},

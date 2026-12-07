@@ -15,7 +15,7 @@ static bool is_tchar(unsigned char c) {
 
 /* HTAB, SP, 0x21..0x7E and bytes >= 0x80. */
 static bool is_text_byte(unsigned char c) {
-    return c == '\t' || (c >= 0x20u && c != 0x7Fu);
+    return c == '\t' || (c >= HTTP_CONTROL_LIMIT && c != HTTP_DELETE_CHARACTER);
 }
 
 bool http_text_ok(const unsigned char *s, size_t n) {
@@ -29,7 +29,7 @@ bool http_text_ok(const unsigned char *s, size_t n) {
 }
 
 static bool no_body_status(int status) {
-    return status == 204 || status == 304;
+    return status == HTTP_STATUS_NO_CONTENT || status == HTTP_STATUS_NOT_MODIFIED;
 }
 
 static http_status_t check_length_line(http_parser_t *p, core_str_t value) {

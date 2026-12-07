@@ -7,20 +7,20 @@ enum { ESCAPE_BYTES = 6, FIRST_VISIBLE = 0x21, LAST_VISIBLE = 0x7E };
 
 static unsigned char escaped_symbol(core_str_t text, uint64_t offset, uint64_t *used) {
     unsigned value = 0;
-    if (text.len - offset < 2) {
+    if (text.len - offset < CRED_SHORT_ESCAPE_BYTES) {
         *used = 1;
         return 0;
     }
-    *used = 2;
+    *used = CRED_SHORT_ESCAPE_BYTES;
     if (text.ptr[offset + 1] != 'u') {
         return strchr("\"\\/", text.ptr[offset + 1]) != NULL ? (unsigned char)text.ptr[offset + 1] : 0;
     }
-    for (uint64_t index = 2; index < ESCAPE_BYTES && offset + index < text.len; index++) {
+    for (uint64_t index = CRED_ESCAPE_DIGITS_FROM; index < ESCAPE_BYTES && offset + index < text.len; index++) {
         int digit = core_parse_hex_nibble(text.ptr[offset + index]);
         if (digit < 0) {
             return 0;
         }
-        value = value * 16 + (unsigned)digit;
+        value = value * CRED_HEX_BASE + (unsigned)digit;
         *used = index + 1;
     }
     return *used == ESCAPE_BYTES && value >= FIRST_VISIBLE && value <= LAST_VISIBLE ? (unsigned char)value : 0;
