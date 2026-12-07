@@ -50,6 +50,13 @@ static void print_money(dump_new_writer *writer) {
     writer->money(writer);
 }
 
+static void print_outside(dump_new_writer *writer) {
+    if ((writer->families & DUMP_NEW_OUTSIDE) == 0) return;
+    dump_new_viva(writer);
+    dump_new_outside_venue(writer);
+    dump_new_outside_money(writer);
+}
+
 dump_new_rc dump_new_print(dump_new_writer *writer, const ev_application *application, dump_new_report *report) {
     if (dump_new_classify(writer->replay, application, report) != DUMP_NEW_OK) return report->result;
     dump_new_calendar(writer);
@@ -58,7 +65,7 @@ dump_new_rc dump_new_print(dump_new_writer *writer, const ev_application *applic
     print_venue(writer);
     print_notify(writer);
     print_money(writer);
-    if ((writer->families & DUMP_NEW_OUTSIDE) != 0) dump_new_viva(writer);
+    print_outside(writer);
     dump_new_sync(writer);
     dump_new_starting_empty(writer, application);
     report->lines = writer->lines;

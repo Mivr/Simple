@@ -52,8 +52,8 @@ const dump_new_row dump_new_rows[] = {
     {"viva.sync", DUMP_NEW_DERIVED, "viva_sync.counts", NULL},
     {"viva.walk", DUMP_NEW_STARTING_EMPTY, NULL, NULL},
     {"viva.config", DUMP_NEW_STARTING_EMPTY, NULL, NULL},
-    {"outside.venue", DUMP_NEW_NOT_COMPARED_YET, NULL, "T677d"},
-    {"outside.money", DUMP_NEW_NOT_COMPARED_YET, NULL, "T677d"},
+    {"outside.venue", DUMP_NEW_DERIVED, "outside_venue.counts", NULL},
+    {"outside.money", DUMP_NEW_DERIVED, "outside_money.counts", NULL},
     {"outside.status", DUMP_NEW_STARTING_EMPTY, NULL, NULL},
 };
 
@@ -74,7 +74,12 @@ const char *const dump_new_no_old_keys[] = {
     "payreq.raised",       "payreq.counts",      "watch.raised",
     "watch.counts",        "monthcheck.raised",  "monthcheck.counts",
     "money_venue.event",   "money_venue.person", "money_venue.counts",
-    "viva_sync.raised",    "viva_sync.counts",
+    "viva_sync.raised",    "viva_sync.counts",   "outside_venue.event",
+    "outside_venue.series", "outside_venue.record", "outside_venue.change",
+    "outside_venue.counts", "outside_money.item", "outside_money.group",
+    "outside_money.category", "outside_money.change", "outside_money.receipt",
+    "outside_money.sales_night", "outside_money.card_night", "outside_money.wallet",
+    "outside_money.counts",
 };
 
 const size_t dump_new_no_old_key_count = sizeof dump_new_no_old_keys / sizeof dump_new_no_old_keys[0];

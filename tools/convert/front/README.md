@@ -99,7 +99,8 @@ takes the frame's `RULES`.
 | `tests/front_layout_test.c` | `vendored_layouts_equal_old_headers`: every kind number, size and offset of `old/` against the old header (ruling AJ3) |
 | `tests/front_fuzz.c` | up to 48 old records, raw (random bytes, a version, trailing bytes) or shaped (valid and damaged `opened`, `done` with whole, cut and misordered parts, stray parts, rejections, calls), on a Front of the `mcp` and `notify` catalogs only: the result is `OK` exactly when a model in plain C of the old behaviour (`tests/front_model.c`, written from the old reactor and fold, never calling the mapping) finds no fault, and every Front event written equals the model's in kind, bytes, payload and time |
 
-The package has 64 tests (release and san). The fuzz runs most inputs through a direct path (the frame's rows called
+The package has 66 tests (release and san). The fuzz feeds at most 48 records, so it never reaches the 65 distinct nights of CM1;
+the two directed tests and five mutants of `front_convert_viva.c` (bound, repeated night, tail bytes, adapter, kind) cover that stop. The fuzz runs most inputs through a direct path (the frame's rows called
 without the kit) and one in sixteen through the kit; it also compares the name of each stop with the model's.
 Repeatable run, 200,000 runs in about 30 seconds:
 `setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`, the binary built with

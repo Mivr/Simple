@@ -12,9 +12,9 @@
 
 enum {
     COMPARED_IN_CLUB = 19,
-    DERIVED_IN_CLUB = 8,
+    DERIVED_IN_CLUB = 10,
     STARTING_IN_CLUB = 61,
-    NOT_COMPARED_IN_CLUB = 2,
+    NOT_COMPARED_IN_CLUB = 0,
     SELECTORS_IN_CLUB = 90,
     VENUE_SELECTORS = 24,
     FRONT_SELECTORS = 12,
@@ -178,7 +178,7 @@ static bool key_of_a_compared_selector(const char *key) {
 
 static bool key_of_a_known_family(const char *key) {
     static const char *const families[] = {"labour.", "money.venue_", "front.", "payreq.", "watch.", "monthcheck.", "money_venue.",
-                                           "viva_sync."};
+                                           "viva_sync.", "outside_venue.", "outside_money."};
     for (size_t family = 0; family < sizeof families / sizeof families[0]; family++) {
         if (strncmp(key, families[family], strlen(families[family])) == 0) return true;
     }
@@ -243,7 +243,8 @@ static void t_only_a_row_not_compared_yet_names_the_task_that_compares_it(ctest_
     CHECK(test, dump_new_row_of("books.book")->compared_by == NULL);
     CHECK(test, dump_new_row_of("icash.receipts")->compared_by == NULL);
     CHECK(test, dump_new_row_of("outside.status")->compared_by == NULL);
-    CHECK(test, strcmp(dump_new_row_of("outside.venue")->compared_by, "T677d") == 0);
+    CHECK(test, dump_new_row_of("outside.venue")->compared_by == NULL);
+    CHECK(test, dump_new_row_of("outside.money")->kind == DUMP_NEW_DERIVED);
 }
 
 static void t_every_class_row_names_a_selector_of_the_application(ctest_t *test) {
