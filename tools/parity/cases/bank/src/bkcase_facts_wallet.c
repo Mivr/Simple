@@ -64,19 +64,26 @@ static bool gone(bkcase_target *target, const payee_row *row) {
     return bkcase_target_put(target, WALLET_BENEFICIARY_SET, &made, sizeof made);
 }
 
-static bool txn(bkcase_target *target, uint32_t seed, int64_t utc, int64_t cents, const char *note) {
+typedef struct txn_row {
+    uint32_t seed;
+    int64_t utc;
+    int64_t cents;
+    const char *note;
+} txn_row;
+
+static bool txn(bkcase_target *target, const txn_row *row) {
     wallet_txn_t made;
-    size_t length = strlen(note);
+    size_t length = strlen(row->note);
     memset(&made, 0, sizeof made);
-    club_id_from_u32(made.txn_id, seed);
-    made.created_utc = utc;
-    made.amount_cents = cents;
+    club_id_from_u32(made.txn_id, row->seed);
+    made.created_utc = row->utc;
+    made.amount_cents = row->cents;
     made.balance_after_cents = AFTER_CENTS;
     made.wallet = 100000000001u;
     made.subtype = SUBTYPE;
     made.type = TYPE;
     made.text_len = (uint8_t)length;
-    memcpy(made.text, note, length);
+    memcpy(made.text, row->note, length);
     bkcase_target_group(target);
     return bkcase_target_put(target, WALLET_TXN_SET, &made, sizeof made);
 }
@@ -113,9 +120,9 @@ bool bkcase_facts_wallet(bkcase_target *target) {
         done = payee(target, &story_payees[index]);
     }
     done = done && gone(target, &story_payees[3]);
-    done = done && txn(target, 1, bkcase_local("2026-11-20", 9, 0), 250000, "Payout");
-    done = done && txn(target, 2, bkcase_local("2026-11-25", 23, 30), -1250, "");
-    return done && txn(target, 3, bkcase_local("2026-11-29", 10, 0), -1250, "Card fees");
+    done = done && txn(target, &(txn_row){1, bkcase_local("2026-11-20", 9, 0), 250000, "Payout"});
+    done = done && txn(target, &(txn_row){2, bkcase_local("2026-11-25", 23, 30), -1250, ""});
+    return done && txn(target, &(txn_row){3, bkcase_local("2026-11-29", 10, 0), -1250, "Card fees"});
 }
 
 bool bkcase_facts_payees(bkcase_target *target, uint32_t count) {

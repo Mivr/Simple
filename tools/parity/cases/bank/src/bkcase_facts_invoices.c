@@ -31,6 +31,11 @@ static const invoice_row rows[] = {
     {LIGHTS, ice_iban, INVOICES_KIND_INVOICE, 0},
 };
 
+static bool put_text(bkcase_target *target, uint32_t number, uint8_t field, const char *text) {
+    bkcase_text_ref ref = {INVOICES_TEXT_SET, number, field, text};
+    return bkcase_target_text(target, &ref);
+}
+
 static bool put_file(bkcase_target *target, uint32_t number) {
     invoices_file_t file;
     int64_t seen = bkcase_local("2026-11-30", 14, 30) - 3 * DAY_S;
@@ -46,9 +51,8 @@ static bool put_file(bkcase_target *target, uint32_t number) {
     file.path_len = (uint8_t)strlen(path_text);
     file.drive_id_len = (uint8_t)strlen(drive_text);
     bkcase_target_group(target);
-    return bkcase_target_put(target, INVOICES_FILE_ADDED, &file, sizeof file) &&
-           bkcase_target_text(target, INVOICES_TEXT_SET, number, INVOICES_FIELD_PATH, path_text) &&
-           bkcase_target_text(target, INVOICES_TEXT_SET, number, INVOICES_FIELD_DRIVE_ID, drive_text);
+    return bkcase_target_put(target, INVOICES_FILE_ADDED, &file, sizeof file) && put_text(target, number, INVOICES_FIELD_PATH, path_text) &&
+           put_text(target, number, INVOICES_FIELD_DRIVE_ID, drive_text);
 }
 
 static invoices_reading_t reading_of(uint32_t number, const invoice_row *row) {
@@ -78,7 +82,7 @@ static bool put_reading(bkcase_target *target, uint32_t number, const invoice_ro
     if (!bkcase_target_put(target, INVOICES_READING_SET, &reading, sizeof reading)) {
         return false;
     }
-    return row->iban == NULL || bkcase_target_text(target, INVOICES_TEXT_SET, number, INVOICES_FIELD_IBAN, row->iban);
+    return row->iban == NULL || put_text(target, number, INVOICES_FIELD_IBAN, row->iban);
 }
 
 bool bkcase_facts_invoices(bkcase_target *target) {

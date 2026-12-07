@@ -12,7 +12,8 @@ static char other_room[BKCASE_TEXT_BYTES];
 static char why_room[WHY_BYTES];
 
 static const char *const actions[ACTIONS] = {"card_income", "wallet", "request_payment", "list_requests", "mark_paid", "cancel_request"};
-static const char *const old_tools[ACTIONS] = {"get_card_income", "get_wallet", "request_payment", "list_payment_requests", "mark_payment_paid", "cancel_payment_request"};
+static const char *const old_tools[ACTIONS] = {"get_card_income", "get_wallet", "request_payment",
+                                                "list_payment_requests", "mark_payment_paid", "cancel_payment_request"};
 static const char *const people[PEOPLE] = {"caller01", "caller02", "caller03", "caller04", "caller05", "caller06"};
 
 static bool read_def(size_t index, char *room, core_buf_t *text) {

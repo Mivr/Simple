@@ -53,13 +53,15 @@ a step, and `bkcase_coverage.c` counts it as one). A jump of days makes the old 
 
 - `empty`: `nothing_read`, `notes_unreachable`, `tools_and_initialize` (tools/list and initialize, compared by the listing check)
 - `bare`: `side_never_read`
-- `sweep_empty`, `sweep_typical`, `sweep_story`, `sweep_full`: the six actions each (`card_income`, `wallet`, `request_payment`, `list_requests`, `mark_paid`, `cancel_request`) from the golden `tools/list`
+- `sweep_<seed>_a`, `sweep_<seed>_b` for the seeds `empty`, `typical`, `story` (three actions each), `sweep_full_a`, `_b`, `_c` (two each): the six actions (`card_income`, `wallet`, `request_payment`, `list_requests`, `mark_paid`, `cancel_request`) from the golden `tools/list`
 - `card` (story): `week_list`, `nights`; `card_paging` (story): `paging` (captured offsets)
 - `wallet` (story): `flags`, `transactions`, `blocks`; `many` (many): `many_payees`
-- `requests_close` (story): `example`, `close_mark`, `close_refused`, `close_cancel`, `close_one`, `close_overdue`, `close_filters`
-- `requests_long` (story): `close_long` (60 requests), `close_budget` (300 requests)
+- `requests_close_a` (story): `example`, `close_mark`, `close_refused`; `requests_close_b`: `close_cancel`, `close_one`, `close_overdue`, `close_filters`
+- `requests_long_a`: `close_long` (60 requests); `requests_long_b`: `close_budget` (300 requests)
 - `requests_invoices` (story): `unpayable`, `links`, `gone`, `reason_parts`
-- `args` (story): `args_common`, `args_read`, `args_payee`, `args_amount`, `args_invoices`, `args_close`
+- `args_a`: `args_common`, `args_read`; `args_b`: `args_payee`, `args_amount`; `args_c`: `args_invoices`, `args_close`
+
+The groups are cut so that each test target stays well under 5 s in the sanitizer build (the full sweep of one action costs about 1.7 s on the new side).
 
 Every target stays under 5 s in the sanitizer build.
 

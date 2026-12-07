@@ -52,8 +52,8 @@ void bkcase_target_group(bkcase_target *target) {
     target->next_corr++;
 }
 
-bool bkcase_target_text(bkcase_target *target, uint16_t type, uint32_t owner, uint8_t field, const char *text) {
-    core_str_t whole = core_str_from_cstr(text);
+bool bkcase_target_text(bkcase_target *target, const bkcase_text_ref *ref) {
+    core_str_t whole = core_str_from_cstr(ref->text);
     size_t count = textparts_count(whole);
     for (size_t index = 0; index < count; index++) {
         textparts_part_t part;
@@ -61,9 +61,9 @@ bool bkcase_target_text(bkcase_target *target, uint16_t type, uint32_t owner, ui
         if (!textparts_make(whole, index, &part)) {
             return false;
         }
-        club_id_from_u32(part.owner, owner);
-        part.field = field;
-        if (!bkcase_target_put(target, type, &part, sizeof part)) {
+        club_id_from_u32(part.owner, ref->owner);
+        part.field = ref->field;
+        if (!bkcase_target_put(target, ref->type, &part, sizeof part)) {
             return false;
         }
     }

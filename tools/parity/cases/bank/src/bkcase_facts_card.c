@@ -46,14 +46,21 @@ static bool sale(bkcase_target *target, uint32_t seed, int64_t utc, int32_t cent
     return put_sale(target, &made);
 }
 
-static bool receipt(bkcase_target *target, uint32_t number, int64_t utc, int32_t card, int32_t tip) {
+typedef struct receipt_row {
+    uint32_t number;
+    int64_t utc;
+    int32_t card;
+    int32_t tip;
+} receipt_row;
+
+static bool put_receipt(bkcase_target *target, const receipt_row *row) {
     sales_receipt_t made;
     memset(&made, 0, sizeof made);
-    made.receipt = number;
-    made.night = eutime_night(utc, CLUB_UTC_OFFSET_S);
-    made.complete_utc = utc;
-    made.card_cents = card;
-    made.tip_cents = tip;
+    made.receipt = row->number;
+    made.night = eutime_night(row->utc, CLUB_UTC_OFFSET_S);
+    made.complete_utc = row->utc;
+    made.card_cents = row->card;
+    made.tip_cents = row->tip;
     made.reg = SALES_REG_BAR;
     made.status = SALES_STATUS_COMPLETE;
     made.kind = SALES_KIND_SALE;
@@ -74,12 +81,12 @@ static bool marks(bkcase_target *target, int64_t utc) {
 
 static bool week_nights(bkcase_target *target) {
     bool done = sale(target, 1, bkcase_local("2026-11-25", 23, 0), 800);
-    done = done && receipt(target, 1, bkcase_local("2026-11-25", 23, 1), 800, 0);
+    done = done && put_receipt(target, &(receipt_row){1, bkcase_local("2026-11-25", 23, 1), 800, 0});
     done = done && sale(target, 2, bkcase_local("2026-11-26", 23, 0), 1000);
-    done = done && receipt(target, 2, bkcase_local("2026-11-26", 23, 2), 1200, 0);
+    done = done && put_receipt(target, &(receipt_row){2, bkcase_local("2026-11-26", 23, 2), 1200, 0});
     done = done && sale(target, 3, bkcase_local("2026-11-28", 23, 0), 3000);
     done = done && sale(target, 4, bkcase_local("2026-11-29", 1, 0), 2000);
-    return done && receipt(target, 3, bkcase_local("2026-11-28", 23, 1), 4500, 500);
+    return done && put_receipt(target, &(receipt_row){3, bkcase_local("2026-11-28", 23, 1), 4500, 500});
 }
 
 static bool odd_sunday(bkcase_target *target) {
@@ -90,7 +97,7 @@ static bool odd_sunday(bkcase_target *target) {
     other.flags = 0;
     refunded.status = CARDPAY_STATUS_REFUNDED;
     return put_sale(target, &tipped) && put_sale(target, &other) && put_sale(target, &refunded) &&
-           receipt(target, 40, bkcase_local("2026-11-29", 22, 0), 700, 0);
+           put_receipt(target, &(receipt_row){40, bkcase_local("2026-11-29", 22, 0), 700, 0});
 }
 
 static bool paired_night(bkcase_target *target) {
@@ -99,7 +106,7 @@ static bool paired_night(bkcase_target *target) {
         int64_t utc = first + (int64_t)position * PAIR_STEP_S;
         bool odd = position == PAIRED - 1u;
         int32_t cents = odd ? ODD_CENTS : PLAIN_CENTS;
-        bool done = receipt(target, 100u + position, utc, cents, position < TIPPED ? 100 : 0);
+        bool done = put_receipt(target, &(receipt_row){100u + position, utc, cents, position < TIPPED ? 100 : 0});
         if (!done || !sale(target, 500u + position, utc + (odd ? ODD_GAP_S : PAIR_GAP_S), cents)) {
             return false;
         }
@@ -121,7 +128,7 @@ static bool long_nights(bkcase_target *target) {
         }
     }
     for (uint32_t position = 0; position < FIT_RECEIPTS; position++) {
-        if (!receipt(target, 5000u + position, fit_start + (int64_t)position * MINUTE_S, 50000 + (int32_t)position, 0)) {
+        if (!put_receipt(target, &(receipt_row){5000u + position, fit_start + (int64_t)position * MINUTE_S, 50000 + (int32_t)position, 0})) {
             return false;
         }
     }
@@ -137,5 +144,5 @@ bool bkcase_facts_card(bkcase_target *target) {
 }
 
 bool bkcase_facts_bare(bkcase_target *target) {
-    return receipt(target, 1, bkcase_local("2026-11-29", 22, 0), 700, 0);
+    return put_receipt(target, &(receipt_row){1, bkcase_local("2026-11-29", 22, 0), 700, 0});
 }

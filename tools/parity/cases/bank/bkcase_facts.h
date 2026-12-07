@@ -21,7 +21,14 @@ enum { BKCASE_MANY_PAYEES = 128 };
 
 bool bkcase_facts_append(ports_kfs_t files, core_str_t name, bkcase_facts_kind kind);
 bool bkcase_target_put(bkcase_target *target, uint16_t type, const void *payload, size_t size);
-bool bkcase_target_text(bkcase_target *target, uint16_t type, uint32_t owner, uint8_t field, const char *text);
+typedef struct bkcase_text_ref {
+    uint16_t type;
+    uint32_t owner;
+    uint8_t field;
+    const char *text;
+} bkcase_text_ref;
+
+bool bkcase_target_text(bkcase_target *target, const bkcase_text_ref *ref);
 void bkcase_target_group(bkcase_target *target);
 int64_t bkcase_local(const char *date, int32_t hour, int32_t minute);
 bool bkcase_facts_card(bkcase_target *target);
