@@ -6,6 +6,7 @@ c_library(
         "src/rawfile_bytes.c",
         "src/rawfile_commit.c",
         "src/rawfile_crc.c",
+        "src/rawfile_crc_table.c",
         "src/rawfile_cut.c",
         "src/rawfile_create.c",
         "src/rawfile_cursor.c",
@@ -93,6 +94,8 @@ c_library(
 
 c_test(name = "rawfile_crc_test", srcs = ["tests/rawfile_crc_test.c"], deps = [":rawfile"])
 
+c_test(name = "rawfile_crc_slicing_test", srcs = ["tests/rawfile_crc_slicing_test.c"], deps = [":rawfile"])
+
 c_test(name = "rawfile_layout_test", srcs = ["tests/rawfile_layout_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "rawfile_put_test", srcs = ["tests/rawfile_put_test.c"], deps = [":rawfile"])
@@ -150,6 +153,8 @@ c_test(
 )
 
 c_test(name = "rawfile_cut_fail_test", srcs = ["tests/rawfile_cut_fail_test.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "rawfile_crc_fuzz", srcs = ["tests/rawfile_crc_fuzz.c"], deps = [":rawfile"])
 
 c_fuzz(name = "rawfile_parse_fuzz", srcs = ["tests/rawfile_parse_fuzz.c"], deps = [":rawfile"])
 
