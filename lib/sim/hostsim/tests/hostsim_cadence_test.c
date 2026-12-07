@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "apps/club/app/tests/club_disk.h"
 #include "apps/club/clubd/clubd_root.h"
 #include "ctest/ctest.h"
 #include "lib/sim/hostsim/hostsim.h"
@@ -54,6 +55,7 @@ static bool keep_tick(void *context, const rawfile_record *record) {
 
 static bool run_ten_seconds(void) {
     hostsim_config given = {.root = &clubd_root_config};
+    if (!club_disk_ready(&given)) return false;
     if (!hostsim_init(&cadence_sim, &given) || hostsim_serve_keys(&cadence_sim) != 1) return false;
     if (hostsim_start(&cadence_sim) != HOSTSIM_RUNNING || hostsim_quiesce(&cadence_sim) != HOSTSIM_RUNNING) return false;
     if (hostsim_now(&cadence_sim) % DRVCLOCK_SECOND_MS != 0) return false;
@@ -77,7 +79,7 @@ static void check_trace(ctest_t *test, const tick_trace *trace) {
 
 static void t_every_clock_binding_ticks_once_a_second_from_a_whole_second(ctest_t *test) {
     CHECK(test, run_ten_seconds());
-    CHECK_EQ_U64(test, cadence_sim.memory.clock.config.binding_count, 6);
+    CHECK_EQ_U64(test, cadence_sim.memory.clock.config.binding_count, 15);
     CHECK_EQ_U64(test, cadence_sim.memory.clock.config.mode, DRVCLOCK_DENSE);
     for (uint16_t index = 0; index < cadence_sim.memory.clock.config.binding_count; index++) {
         check_trace(test, &seen.traces[index]);

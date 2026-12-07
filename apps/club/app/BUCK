@@ -121,7 +121,7 @@ c_library(
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/simfs:simfs",
     ],
-    visibility = ["//apps/club/clubd/..."],
+    visibility = ["//apps/club/clubd/...", "//lib/sim/hostsim/..."],
 )
 
 c_library(

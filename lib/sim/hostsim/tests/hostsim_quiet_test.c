@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/app/tests/club_disk.h"
 #include "ctest/ctest.h"
 #include "lib/sim/hostsim/tests/fixture.h"
 #include "lib/sim/hostsim/tests/j1.h"
@@ -18,8 +19,8 @@ typedef struct {
 
 static const quiet_point BEFORE[POINTS] = {
     {HOSTSIM_RUNNING, 7000, 5},  {HOSTSIM_RUNNING, 9000, 9},  {HOSTSIM_RUNNING, 11000, 11}, {HOSTSIM_RUNNING, 78000, 79},
-    {HOSTSIM_RUNNING, 7000, 5},  {HOSTSIM_RUNNING, 9000, 9},  {HOSTSIM_RUNNING, 21000, 21}, {HOSTSIM_RUNNING, 7000, 5},
-    {HOSTSIM_RUNNING, 19000, 17}, {HOSTSIM_RUNNING, 27000, 25}};
+    {HOSTSIM_RUNNING, 7000, 5},  {HOSTSIM_RUNNING, 9000, 9},  {HOSTSIM_RUNNING, 21000, 21}, {HOSTSIM_RUNNING, 10000, 15},
+    {HOSTSIM_RUNNING, 22000, 27}, {HOSTSIM_RUNNING, 30000, 35}};
 
 static const root_config club_config = {
     .host = &club_host,
@@ -68,6 +69,7 @@ static void j1_points(void) {
 
 static void club_points(void) {
     hostsim_config given = {.root = &club_config};
+    if (!club_disk_ready(&given)) return;
     if (!hostsim_init(&club_sim, &given) || hostsim_serve_keys(&club_sim) != 1) return;
     if (hostsim_start(&club_sim) != HOSTSIM_RUNNING) return;
     mark(&club_sim);

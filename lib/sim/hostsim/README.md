@@ -53,7 +53,11 @@ its bindings has a due second (`drvclock_due`, set by a `clock.wake` or a refusa
 second of the clock. A wake due further ahead does not count until then. Any other mode reads `idle_ms` as for every
 driver. `hostsim_quiet_test` proves the quiescence points (code, simulated time, turns) of four fixture, three J1 and
 three club quiescences equal those measured before the clock driver (P723 step 1), and that a wake due every second
-keeps the host from being quiet (`HOSTSIM_NOT_QUIET`).
+keeps the host from being quiet (`HOSTSIM_NOT_QUIET`). The club runs on a disk sized from its configuration (the push
+mark plus 16 MiB, `apps/club/app/tests/club_disk.h`); on the 48 MiB default it is below the push mark, the start holds
+its input and never comes to rest. Since the club holds Money and Outside (T650c) its first quiescence is at 10,000 ms
+after 15 turns, not 7,000 after 5: Outside's start sessions (iCash twice, D1, Viva) run their outcalls until 4 s after
+the start, and the two later points move by the same 3 s and 10 turns.
 
 ## Clients
 
@@ -114,9 +118,10 @@ the comparison with `root_run`), `hostsim_crash_test` (a `DIE` at every write po
 replay `SAME`), `hostsim_space_test` (low space holds requests; they are served in order when room returns),
 `hostsim_quiet_test` (quiescence under the dense clock equals quiescence before it, on this fixture, J1 and one club
 start; a pending wake, a far wake and a refusal to the clock, on `tests/wake.c`: one system that posts `clock.wake`),
-`hostsim_cadence_test` (the club after a quiescence at a whole second `W`: ten seconds of `hostsim_run_for` give each
-of the six clock bindings ten ticks stamped `W + 1` to `W + 10`, `at_s` one apart, `missed` and `asked_s` 0; it needs
-Venue's inbox of five inputs, ruling CG1).
+`hostsim_cadence_test` (the club, on its configured disk, after a quiescence at a whole second `W`: ten seconds of
+`hostsim_run_for` give each of the fifteen clock bindings ten ticks stamped `W + 1` to `W + 10`, `at_s` one apart,
+`missed` and `asked_s` 0; it needs every system's inbox to take all its ticks of a second: Venue's five inputs, ruling
+CG1).
 
 The key fetch of section 8 (ruling AR2), on the same fixture and the fixture's keys:
 

@@ -103,25 +103,43 @@ static void t_every_converted_record_passes_layout_and_values(ctest_t *test) {
     CHECK_EQ_I64(test, checked, 7);
 }
 
-static void check_people_copy(ctest_t *test, const kit_record *record) {
-    CHECK_EQ_U64(test, record->system, CLUB_FRONT + 1);
-    CHECK(test, evwire_kind_entry(&club_application, CLUB_FRONT, record->head.kind) == &people_added_entry);
+typedef struct {
+    uint16_t system;
+    const ev_entry *entry;
+} delivery;
+
+static const delivery DELIVERIES[] = {
+    {CLUB_MONEY, &calendar_event_set_entry},   {CLUB_OUTSIDE, &calendar_event_set_entry},
+    {CLUB_MONEY, &calendar_event_named_entry}, {CLUB_OUTSIDE, &calendar_event_named_entry},
+    {CLUB_FRONT, &people_added_entry},         {CLUB_MONEY, &people_added_entry},
+    {CLUB_OUTSIDE, &reservations_set_entry},   {CLUB_OUTSIDE, &reservations_requested_entry},
+};
+
+enum { DELIVERY_COUNT = sizeof DELIVERIES / sizeof DELIVERIES[0] };
+
+static void check_copy(ctest_t *test, const kit_record *record, uint32_t order) {
+    CHECK(test, order < DELIVERY_COUNT);
+    if (order >= DELIVERY_COUNT) return;
+    CHECK_EQ_U64(test, record->system, DELIVERIES[order].system + 1u);
+    CHECK(test, evwire_kind_entry(&club_application, DELIVERIES[order].system, record->head.kind) == DELIVERIES[order].entry);
 }
 
 static void t_system_numbers_are_the_club_applications(ctest_t *test) {
     convert_report report;
     int count;
+    uint32_t copies = 0;
     CHECK_EQ_U64(test, VENUE_CONVERT_SYSTEM, CLUB_VENUE);
     CHECK(test, kit_reset());
     log_mixed();
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
-    CHECK_EQ_U64(test, report.deliveries, 1);
+    CHECK_EQ_U64(test, report.deliveries, 8);
     count = kit_read();
     CHECK(test, count > 1);
     for (int index = 0; index < count; index++) {
         if (kit_records[index].type == RAWFILE_EVENT) CHECK_EQ_U64(test, kit_records[index].system, 1);
-        if (kit_records[index].type == RAWFILE_RECEIVED) check_people_copy(test, &kit_records[index]);
+        if (kit_records[index].type == RAWFILE_RECEIVED) check_copy(test, &kit_records[index], copies++);
     }
+    CHECK_EQ_U64(test, copies, 8);
     if (count > 1) CHECK_EQ_U64(test, kit_records[count - 1].copy[0], CLUB_SYSTEMS);
 }
 

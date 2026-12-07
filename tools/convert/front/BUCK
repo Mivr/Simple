@@ -73,6 +73,8 @@ _TEST_DEPS = [
     "//lib/rt/rawfile:rawfile",
     "//systems/front/notify/alerts:alerts",
     "//systems/front/notify/catalog:catalog",
+    "//systems/money/foreign:foreign",
+    "//systems/outside/foreign:foreign",
     "//systems/venue/foreign:foreign",
     "//systems/venue/staff/labourwatch:labourwatch",
 ]
