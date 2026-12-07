@@ -1,0 +1,80 @@
+calendar.counts events=0 series=0 rejected=0
+people.counts people=0 rejected=0
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+notify.record id=1 kind=3073 state=1 raised=1796000600 done=0 amount=1200 night=20787 done_by=0 subject=02000000000000000000000000000000 title="Payment overdue" note=""
+notify.record id=2 kind=3074 state=1 raised=1796000600 done=0 amount=1200 night=20787 done_by=0 subject=33510000000000000000000000000000 title="Card sales missing" note=""
+notify.record id=3 kind=3585 state=2 raised=1796000600 done=1796007200 amount=1200 night=20787 done_by=3 subject=01000000000000000000000000000000 title="Invoice unpaid" note=""
+notify.record id=4 kind=4097 state=1 raised=1796000600 done=0 amount=1200 night=20787 done_by=0 subject=01f75000000000000000000000000000 title="Statement missing" note=""
+notify.record id=5 kind=4099 state=1 raised=1796000600 done=0 amount=1200 night=20787 done_by=0 subject=f7500000000000000000000000000000 title="Unmatched money" note=""
+notify.record id=6 kind=4101 state=1 raised=1796000600 done=0 amount=1200 night=20787 done_by=0 subject=f7500000010000000000000000000000 title="Closed month changed" note=""
+notify.counts records=6 open=5 rejected=0 ignored=0
+money.sales_night night=20787 source=1 totals_dropped=0 receipts=2 refunds=0 voided=0 open=1 refused=1 bar=700 door=7700 other_register=0 cash=5700 card=3000 other_payment=0 tip=300 open_cents=0
+money.sales_split night=20787 register=0 part=0 cash=5000 card=3000 other=0 tip=300 refund=0
+money.sales_hour night=20787 register=0 hour=2 receipts=1 cents=7700
+money.sales_split night=20787 register=1 part=0 cash=700 card=0 other=0 tip=0 refund=0
+money.sales_hour night=20787 register=1 hour=2 receipts=1 cents=700
+money.sales_night night=20788 source=2 totals_dropped=0 receipts=0 refunds=0 voided=0 open=0 refused=0 bar=4000 door=2000 other_register=0 cash=0 card=0 other_payment=0 tip=0 open_cents=0
+money.sales_receipt receipt=1 night=20787 complete=1796040001 cash=5000 card=3000 other=0 tip=300 register=1 status=2 kind=1
+money.sales_receipt receipt=2 night=20787 complete=1796040002 cash=700 card=0 other=0 tip=0 register=2 status=2 kind=1
+money.sales_receipt receipt=3 night=20787 complete=0 cash=0 card=0 other=0 tip=0 register=2 status=1 kind=1
+money.sales_counts nights=2 kept=3 taken_up_to=1796100000 frozen_up_to=0 rejected=1
+money.forecast night=20789 has=3 source=2 made=1796000000 low=1000 expected=3000 high=5000 bar=0 door=0
+money.forecast_counts nights=1 rejected=0
+cash.entry id=1 night=20787 amount=1250 recorded_by=3 recorded=1796041800 import_key=0 direction=2 kind=2 category=2 till=0 flags=16 counterparty="Supplier One" note="Bought ice for the bar and the kitchen, two bags each, paid in cash at the door"
+cash.entry id=2 night=20787 amount=400 recorded_by=3 recorded=1796041800 import_key=0 direction=1 kind=1 category=1 till=1 flags=0 counterparty="" note=""
+cash.entry id=3 night=20787 amount=990 recorded_by=3 recorded=1796041800 import_key=0 direction=2 kind=2 category=2 till=0 flags=0 counterparty="Supplier Two" note=""
+cash.void entry=1 voided_by=4 voided=1796090000 replaced_by=0 flags=0 reason="typed twice"
+cash.count id=1 night=20787 counted=6000 recorded_by=3 counted_at=1796042800 book=5850 import_key=0 correction_entry=0 coins=250 flags=1 pieces_1=4 pieces_2=0 pieces_3=0 pieces_4=0 pieces_5=0 pieces_6=0 pieces_7=0 pieces_8=0 pieces_9=2 note="end of night"
+cash.counts entries=3 counts=1 voids=1 rejected=1 texts_refused=0
+pos.item key=1 pos_id=501 price=450 tax_group=2 unit=1 group_1=3 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="ITEM-0001" name="Lemonade"
+pos.item key=2 pos_id=502 price=380 tax_group=2 unit=1 group_1=3 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="ITEM-0001" name="Caf\xc3\xa9 cr\xc3\xa8me"
+pos.group group=3 flags=0 name="Drinks"
+pos.category group=3 key=0 order=10 stand=2 change=0 rev=0 want_order=0 flags=1 kind=0 state=0 mask=0 stand_name="Main bar" want_name="" reason=""
+pos.change change=1 rev=1 key=1 price=500 group=0 tax_group=0 unit=0 kind=2 state=1 mask=3 forbid=0 name="Lemonade big" reason=""
+pos.counts items=2 groups=1 changes=1 rejected=1 unapplied=0 next_key=3 next_change=2 category_next_key=0 category_next_change=0 category_changes=0
+bank.card_night night=20787 sales=0 other_sales=0 not_counted=2 refused=0 amount=0 tip=0 other=0 commission=0 not_counted_cents=4000
+bank.card_sale id=b7000000000000000000000000000001 inserted=1796036801 night=20787 amount=2500 tip=200 commission=50 terminal=7001 status=1 type=1 flags=1
+bank.card_sale id=b7000000000000000000000000000002 inserted=1796036802 night=20787 amount=1500 tip=0 commission=30 terminal=7001 status=1 type=1 flags=1
+bank.card_counts nights=1 kept=2 taken_up_to=1796100000 newest=1796036802 frozen_up_to=0 rejected=1
+bank.wallet wallet=77 amount=100000 available=90000 overdraft=500 changed=1796000000 currency=978 primary=1
+bank.payee account=b7000000000000000000000000000001 iban="BG80BNBG96611020345678" flags=0 currency=978 name="Payee One" friendly="Friendly"
+bank.txn id=b7000000000000000000000000000001 created=1796000060 amount=5000 balance_after=105000 wallet=77 subtype=12 type=2 text="top up"
+bank.txn id=b7000000000000000000000000000002 created=1796000120 amount=-1200 balance_after=98800 wallet=77 subtype=12 type=2 text="rent"
+bank.wallet_counts wallets=1 payees=1 txns=2 newest_txn=1796000120 rejected=1
+bank.request id=1 requested_by=3 requested=1796000000 amount=12000 due_day=20794 paid_day=20787 closed_by=4 closed=1796003600 status=2 paid_by=2 iban="BG80BNBG96611020345678" txn=b7000000000000000000000000000002 reason="Supplier invoice for the spring delivery of glasses and the two crates of lemons"
+bank.request id=2 requested_by=3 requested=1796000000 amount=3000 due_day=20794 paid_day=0 closed_by=0 closed=0 status=1 paid_by=0 iban="BG80BNBG96611020345678" txn=00000000000000000000000000000000 reason="Sound hire"
+bank.request id=3 requested_by=3 requested=1796000000 amount=4500 due_day=20794 paid_day=0 closed_by=0 closed=0 status=1 paid_by=0 iban="BG80BNBG96611020345678" txn=00000000000000000000000000000000 reason=""
+bank.request_counts requests=3 rejected=1 refused=0
+invoices.record id=1 seen=1796000000 modified=1795999400 decided=0 issued_day=20784 tax_day=20784 due_day=20798 size=4097 net=10000 vat=2000 gross=12000 paid_ref=1 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=1 review=0 checksum=31313131313131313131313131313131 confidence=5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a eik="100000001" bic="BNBGBGSD" iban="BG80BNBG96611020345678" supplier="Supplier One" vat_no="" number="INV-1" path="/inbox/a.pdf" drive_id="" reader_note="" person_note=""
+invoices.record id=2 seen=1796000000 modified=1795999400 decided=1796000100 issued_day=0 tax_day=0 due_day=0 size=4098 net=0 vat=0 gross=0 paid_ref=0 decided_by=3 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=2 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=32323232323232323232323232323232 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="/inbox/b.pdf" drive_id="" reader_note="" person_note="not an invoice"
+invoices.record id=3 seen=1796000000 modified=1795999400 decided=0 issued_day=20784 tax_day=20784 due_day=20798 size=4099 net=10000 vat=2000 gross=12000 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=0 review=0 checksum=33333333333333333333333333333333 confidence=5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a eik="100000001" bic="BNBGBGSD" iban="BG80BNBG96611020345678" supplier="" vat_no="" number="INV-3" path="/inbox/c.pdf" drive_id="" reader_note="" person_note=""
+invoices.record id=4 seen=1796000000 modified=1795999400 decided=0 issued_day=20784 tax_day=20784 due_day=20798 size=4100 net=10000 vat=2000 gross=12000 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=8 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=0 review=0 checksum=34343434343434343434343434343434 confidence=5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a eik="100000001" bic="BNBGBGSD" iban="" supplier="Supplier Four" vat_no="" number="INV-4" path="/inbox/d.pdf" drive_id="" reader_note="" person_note=""
+invoices.counts records=4 ibans=1 rejected=1 texts_refused=0
+books.account id=1 kind=1 currency=978 opened_day=20487 closed_day=0 iban="BG80BNBG96611020345678" label="main"
+books.statement id=1 account=1 source=1 from_day=20757 to_day=20786 file=5 opening=100000 closing=130000 lines=2 source_file=0 checksum=41414141414141414141414141414141 void_reason=0
+books.line id=1 statement=1 account=1 kind=3 booked_day=20767 value_day=20768 amount=20000 balance=120000 bank_ref=51515151515151515151515151515151 rows=1 flags=0 seq=1 subtype=3 void_reason=0 name="Payer One" reference="Ref one" party_account=""
+books.line id=2 statement=1 account=1 kind=3 booked_day=20767 value_day=20768 amount=10000 balance=110000 bank_ref=52525252525252525252525252525252 rows=1 flags=0 seq=2 subtype=3 void_reason=0 name="Payer Two" reference="Ref two" party_account=""
+books.line id=3 statement=1 account=1 kind=3 booked_day=20767 value_day=20768 amount=500 balance=100500 bank_ref=53535353535353535353535353535353 rows=1 flags=0 seq=3 subtype=3 void_reason=0 name="" reference="Ref three" party_account=""
+books.bank_counts accounts=1 statements=1 lines=3 rejected=1 refused=0
+books.match id=1 month=20758 members=3 flags=2 sum=0 opened_by=3 dissolved_by=0 note="match note" dissolve_note=""
+books.member match=1 index=0 kind=1 reason=0 undocumented=0 ref=1 night=20777 payee=0 decided_by=3 amount=20000 flags=0
+books.member match=1 index=1 kind=5 reason=0 undocumented=0 ref=1 night=20777 payee=0 decided_by=3 amount=-20000 flags=0
+books.member match=1 index=2 kind=5 reason=1 undocumented=0 ref=0 night=20777 payee=0 decided_by=3 amount=0 flags=0
+books.match id=2 month=20758 members=1 flags=1 sum=10000 opened_by=3 dissolved_by=4 note="" dissolve_note="wrong"
+books.member match=2 index=0 kind=1 reason=0 undocumented=0 ref=2 night=20777 payee=0 decided_by=3 amount=10000 flags=0
+books.match id=3 month=20758 members=1 flags=0 sum=500 opened_by=3 dissolved_by=0 note="" dissolve_note=""
+books.member match=3 index=0 kind=1 reason=0 undocumented=0 ref=3 night=20777 payee=0 decided_by=3 amount=500 flags=0
+books.month month=20758 unbalanced=1
+books.recon_counts matches=3 members=5 rejected=1 refused=0 months=1
+books.device id=1 register_kind=2 pos_register=2 from_day=20387 to_day=0 vendor=1 mirror=1 serial="SN0001" memory="" label="bar"
+books.report month=20727 device=1 kind=1 currency=978 source=1 file=0 first_z=10 last_z=40 flags=0 review=0 z_count=31 amount_1=50000 amount_2=70000 amount_3=0 amount_4=120000 amount_5=0 rate_1=0 rate_2=0 rate_3=0 rate_4=0
+books.report month=20727 device=1 kind=2 currency=978 source=1 file=0 first_z=10 last_z=40 flags=0 review=0 z_count=31 amount_1=0 amount_2=0 amount_3=0 amount_4=0 amount_5=0 rate_1=0 rate_2=2000 rate_3=0 rate_4=0
+books.fiscal_counts devices=1 reports=2 rejected=1
+monthend.month month=20727 state=2 closes=1 reopens=0 closed_by=4 reopened_by=0 closed=1796000900 reopened=0 bank_net=30000 cash_net=5000 invoices_euro=0 receipts=35000 fiscal=0 undocumented=0 shift_pay=0
+monthend.mark month=20727 item=9 subject=0 report=0 action=1 person=3 decided=1796000000 note="sent"
+monthend.class eik="100000001" class=3 person=3
+monthend.counts months=1 marks=1 classes=1 rejected=1
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1
