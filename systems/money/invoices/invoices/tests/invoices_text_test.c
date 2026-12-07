@@ -111,20 +111,29 @@ static void t_ibans_are_interned_across_records(ctest_t *test) {
     CHECK_EQ_U64(test, money_invoices_record_of(bench_invoices(), 2)->iban, 1);
 }
 
+static void check_the_path_is_set(ctest_t *test, size_t path_bytes) {
+    invoices_text_set set;
+    CHECK(test, bench_find(INVOICES_TEXT_SET, 0, &found));
+    memcpy(&set, found.bytes, sizeof set);
+    CHECK_EQ_U64(test, set.field, INVOICES_FIELD_PATH);
+    CHECK_EQ_U64(test, set.text_bytes, path_bytes);
+}
+
+static void check_unchanged_and_topped_up(ctest_t *test) {
+    invoices_answered_files answer = bench_files_answer();
+    CHECK_EQ_U64(test, answer.result, INVOICES_RESULT_UNCHANGED);
+    CHECK_EQ_U64(test, answer.flags, INVOICES_FILES_TOPPED_UP);
+}
+
 static void t_a_known_file_tops_up_a_missing_path(ctest_t *test) {
     bench_file file = bench_file_of(1);
-    invoices_text_set set;
     CHECK(test, bench_open());
     stored_file(1, INVOICES_MISSING_PATH, file.drive_id);
     CHECK_EQ_U64(test, money_invoices_text_of(bench_invoices(), 1, INVOICES_FIELD_PATH).len, 0);
     CHECK_EQ_U64(test, bench_send_file(&file), EVTEST_OK);
     CHECK_EQ_U64(test, bench_count_of(INVOICES_TEXT_SET), 1);
-    CHECK(test, bench_find(INVOICES_TEXT_SET, 0, &found));
-    memcpy(&set, found.bytes, sizeof set);
-    CHECK_EQ_U64(test, set.field, INVOICES_FIELD_PATH);
-    CHECK_EQ_U64(test, set.text_bytes, strlen(file.path));
-    CHECK_EQ_U64(test, bench_files_answer().result, INVOICES_RESULT_UNCHANGED);
-    CHECK_EQ_U64(test, bench_files_answer().flags, INVOICES_FILES_TOPPED_UP);
+    check_the_path_is_set(test, strlen(file.path));
+    check_unchanged_and_topped_up(test);
     CHECK(test, bench_text_is(money_invoices_text_of(bench_invoices(), 1, INVOICES_FIELD_PATH), file.path));
     CHECK_EQ_U64(test, money_invoices_record_of(bench_invoices(), 1)->text_missing, 0);
     CHECK_EQ_U64(test, bench_send_file(&file), EVTEST_OK);

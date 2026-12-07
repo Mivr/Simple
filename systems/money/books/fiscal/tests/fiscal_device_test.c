@@ -260,15 +260,23 @@ static void t_a_refusal_names_the_command_device_and_reason(ctest_t *test) {
     CHECK_EQ_U64(test, bench_book()->n_rejected, 1);
 }
 
-static void t_five_devices_of_two_vendors_serve_two_registers(ctest_t *test) {
-    const books_fiscal_device_set *found[FISCAL_DEVICES_CAP];
+static bool two_doors_added(void) {
     books_fiscal_device_set door = door_journal();
     books_fiscal_device_set second_door = made("door-2", "XD000202", BOOKS_REGISTER_DOOR, BOOKS_MIRROR_NONE);
+    return bench_add_device(&door) && bench_add_device(&second_door);
+}
+
+static bool two_bars_added(void) {
     books_fiscal_device_set second_bar = made("bar-2", "XB000102", BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS);
     books_fiscal_device_set third_bar = made("bar-3", "XB000103", BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS);
+    return bench_add_device(&second_bar) && bench_add_device(&third_bar);
+}
+
+static void t_five_devices_of_two_vendors_serve_two_registers(ctest_t *test) {
+    const books_fiscal_device_set *found[FISCAL_DEVICES_CAP];
     CHECK(test, open_with_bar_till(false));
-    CHECK(test, bench_add_device(&door) && bench_add_device(&second_door));
-    CHECK(test, bench_add_device(&second_bar) && bench_add_device(&third_bar));
+    CHECK(test, two_doors_added());
+    CHECK(test, two_bars_added());
     CHECK_EQ_U64(test, fiscal_devices(bench_book(), found, FISCAL_DEVICES_CAP), 5);
     CHECK_EQ_U64(test, fiscal_devices(bench_book(), found, 2), 2);
     CHECK_EQ_U64(test, found[1]->vendor, BOOKS_VENDOR_DATECS);

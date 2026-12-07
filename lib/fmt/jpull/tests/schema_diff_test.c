@@ -158,12 +158,10 @@ static const core_str_t K_ALL[] = {LIT("a"), LIT("b"), LIT(""), {"\xc3\xa9", 2}}
 static const jpull_schema_t S_ALL = {K_ALL, 4};
 static const jpull_schema_t *const ALL_OBJECTS[] = {&S_ALL, &S_ALL, &S_ALL, &S_ALL, &S_ALL, &S_ALL};
 
-/* jdom's verdict on `in` against jpull with every object declared with a superset of the keys used. */
-static void compare(ctest_t *t, core_str_t in) {
+static void check_verdict(ctest_t *t, core_str_t in) {
     const json_value_t *root;
     size_t off = 0;
     char want[48];
-    cfg_t c = {64, NULL, NULL, 0, ALL_OBJECTS, NELEM(ALL_OBJECTS)};
     json_err_t e;
     if (!core_arena_init(&g_a, g_mem, sizeof g_mem)) {
         g_bad++;
@@ -175,13 +173,19 @@ static void compare(ctest_t *t, core_str_t in) {
     } else {
         (void)snprintf(want, sizeof want, "E%d@%zu", (int)e, off);
     }
-    run(in, &c);
     if (strlen(g_tr) < strlen(want) || strcmp(g_tr + strlen(g_tr) - strlen(want), want) != 0 ||
         strstr(g_tr, "SCHEMAFAIL") != NULL) {
         if (g_bad++ < 5) {
             CHECK_EQ_STR(t, g_tr, want);
         }
     }
+}
+
+/* jdom's verdict on `in` against jpull with every object declared with a superset of the keys used. */
+static void compare(ctest_t *t, core_str_t in) {
+    cfg_t c = {64, NULL, NULL, 0, ALL_OBJECTS, NELEM(ALL_OBJECTS)};
+    run(in, &c);
+    check_verdict(t, in);
 }
 
 static const char *const KEYS[] = {"\"a\"", "\"b\"", "\"\\u0061\"", "\"\"", "\"\xc3\xa9\"", "\"\\u00e9\""};

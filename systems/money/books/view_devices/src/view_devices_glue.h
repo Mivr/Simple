@@ -83,6 +83,9 @@ void view_devices_put_comparison(rows *builder, const view_devices_inputs *reads
                                  int32_t month);
 void view_devices_put_outside_device(rows *builder, const view_devices_inputs *reads, uint8_t device, int32_t month);
 bool view_devices_register_in_use(const fiscal_book *book, uint8_t register_kind, int32_t month);
+bool view_devices_mirrored(const books_fiscal_device_set *record, uint8_t register_kind);
+void view_devices_put_verdict(rows *builder, const view_devices_scope *scope, const fiscal_compare *compare);
+void view_devices_put_figures(rows *builder, const fiscal_compare *compare);
 
 void view_devices_put_words(rows *builder, const fiscal_book *book, const view_devices_refusal *refusal);
 void view_devices_put_refusal(rows *builder, const fiscal_book *book, const view_devices_refusal *refusal);

@@ -83,19 +83,27 @@ static void t_a_stored_last_login_call_wraps_to_one(ctest_t *test) {
     CHECK_EQ_U64(test, want.call, 1);
 }
 
-static void t_a_missing_read_or_a_short_scratch_is_refused(ctest_t *test) {
+static bool items_go_with_open(const direct_setup *setup) {
     icash_request_session image = open_at(0);
+    return go_with(ICASH_OP_ITEMS, &image, setup);
+}
+
+static bool items_sent_with_full(void) {
+    bench_sent sent;
+    return items_go_with_open(&full) && direct_sent(&sent);
+}
+
+static void t_a_missing_read_or_a_short_scratch_is_refused(ctest_t *test) {
     direct_setup no_money = {.scratch_bytes = sizeof(icash_request_scratch), .reads = 1};
     direct_setup no_reads = {.scratch_bytes = sizeof(icash_request_scratch), .reads = 0};
     direct_setup short_scratch = {.scratch_bytes = icash_request_module.scratch_bytes - 1, .reads = 2};
     direct_setup no_room = {.scratch_bytes = sizeof(icash_request_scratch), .reads = 2, .no_room = true};
-    bench_sent sent;
-    CHECK(test, go_with(ICASH_OP_ITEMS, &image, &no_money) && direct_refused());
-    CHECK(test, go_with(ICASH_OP_ITEMS, &image, &no_reads) && direct_refused());
-    CHECK(test, go_with(ICASH_OP_ITEMS, &image, &short_scratch) && direct_refused());
-    CHECK(test, go_with(ICASH_OP_ITEMS, &image, &no_room));
+    CHECK(test, items_go_with_open(&no_money) && direct_refused());
+    CHECK(test, items_go_with_open(&no_reads) && direct_refused());
+    CHECK(test, items_go_with_open(&short_scratch) && direct_refused());
+    CHECK(test, items_go_with_open(&no_room));
     CHECK_EQ_U64(test, direct_outputs(), 0);
-    CHECK(test, go_with(ICASH_OP_ITEMS, &image, &full) && direct_sent(&sent));
+    CHECK(test, items_sent_with_full());
 }
 
 static void t_a_stored_budget_past_the_limit_is_capped(ctest_t *test) {

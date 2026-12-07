@@ -153,10 +153,11 @@ static void check_record(const delivered *seen, const call_request *call) {
 }
 
 static void check_broken(const delivered *seen, const char *text) {
-    const books_answered *answered = (const books_answered *)seen->payload;
+    books_answered answered;
     size_t length = strlen(text);
     require(seen->kind == BOOKS_ANSWERED_MATCH && seen->bytes == sizeof(books_answered) + length);
-    require(answered->outcome == BOOKS_OUTCOME_BROKEN && answered->text_bytes == length);
+    memcpy(&answered, seen->payload, sizeof answered);
+    require(answered.outcome == BOOKS_OUTCOME_BROKEN && answered.text_bytes == length);
     require(memcmp(seen->payload + sizeof(books_answered), text, length) == 0);
 }
 

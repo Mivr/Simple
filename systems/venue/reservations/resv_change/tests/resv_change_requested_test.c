@@ -61,25 +61,32 @@ static void t_requested_carries_the_new_change_and_the_effective_event(ctest_t *
     CHECK_EQ_U64(test, bench_last_change(), 2);
 }
 
+static void first_and_expected(uint8_t first[16], uint8_t want[16]) {
+    reservations_requested made = bench_requested(0);
+    resv_request rebuilt = request_of(&made, BENCH_NOW);
+    memcpy(first, made.resv, 16);
+    expected_identity(&rebuilt, want);
+}
+
+static void check_a_new_identity_for_change_two(ctest_t *test, const uint8_t first[16]) {
+    reservations_requested made = bench_requested(0);
+    CHECK(test, memcmp(made.resv, first, 16) != 0);
+    CHECK_EQ_U64(test, made.change, 2);
+}
+
 static void t_a_booking_id_is_the_version_8_hash_of_the_request(ctest_t *test) {
     bench_booking booking = {.event = 1, .table = "booth-9", .party = 3, .name = "Mira Example"};
-    reservations_requested made;
-    resv_request rebuilt;
     uint8_t want[16];
     uint8_t first[16];
     CHECK(test, bench_open_night());
     CHECK_EQ_I64(test, bench_book_request(&booking), EVTEST_OK);
-    made = bench_requested(0);
-    memcpy(first, made.resv, 16);
-    rebuilt = request_of(&made, BENCH_NOW);
-    expected_identity(&rebuilt, want);
+    first_and_expected(first, want);
     CHECK_EQ_MEM(test, first, 16, want, 16);
     CHECK_EQ_U64(test, first[6] >> 4, 8);
     CHECK_EQ_U64(test, first[8] >> 6, 2);
     booking.table = "booth-8";
     CHECK_EQ_I64(test, bench_book_request(&booking), EVTEST_OK);
-    CHECK(test, memcmp(bench_requested(0).resv, first, 16) != 0);
-    CHECK_EQ_U64(test, bench_requested(0).change, 2);
+    check_a_new_identity_for_change_two(test, first);
 }
 
 static void t_a_booking_id_follows_the_admission_second_and_the_caller(ctest_t *test) {

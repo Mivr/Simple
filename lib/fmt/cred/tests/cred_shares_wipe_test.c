@@ -6,7 +6,7 @@
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/cred/tests/credfx.h"
 
-enum { PROBE_BYTES = 448, OFFSET_RUN = 16 };
+enum { PROBE_BYTES = 384, OFFSET_RUN = 16 };
 
 static const char g_guarded_text[] = {'b', 'a', 'd', ' ', 'F', 'a', 'k', 'e', 'T', 'o', 'k', '3', 'n', '-', 'n', 'o', 't'};
 static const char g_guarded_secret[] = {'F', 'a', 'k', 'e', 'T', 'o', 'k', '3', 'n', '-', 'n', 'o', 't', '-', 'r', 'e', 'a', 'l'};
@@ -51,9 +51,17 @@ static bool use_area(volatile unsigned char *area, probe_needle needle) {
     return area_holds(area, needle);
 }
 
-static bool probe_sixth(probe_needle needle) {
+static bool probe_seventh(probe_needle needle) {
     volatile unsigned char area[PROBE_BYTES];
     return use_area(area, needle);
+}
+
+static bool (*volatile g_probe_seventh)(probe_needle needle) = probe_seventh;
+
+static bool probe_sixth(probe_needle needle) {
+    volatile unsigned char area[PROBE_BYTES];
+    bool deeper = g_probe_seventh(needle);
+    return use_area(area, needle) || deeper;
 }
 
 static bool (*volatile g_probe_sixth)(probe_needle needle) = probe_sixth;

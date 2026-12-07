@@ -35,39 +35,11 @@ static bool not_made(const pick_t *pick) {
     return pick->outcome.failure != PLANNER_FAIL_NONE && pick->outcome.failure != PLANNER_FAIL_SKIPPED;
 }
 
-static void listed(const model_state *state, const books_match_member *member, const model_why *why) {
-    if (member->kind == BOOKS_MEMBER_REASON) {
-        model_put("reason ");
-        model_why_words(state, why);
-        return;
-    }
-    if (member->kind == BOOKS_MEMBER_CASH) {
-        model_put("cash ");
-        model_u64(member->ref);
-    } else {
-        model_item(member->kind, member->ref);
-    }
-    if (member->kind != BOOKS_MEMBER_LINE && member->kind != BOOKS_MEMBER_CASH) return;
-    model_put(" ");
-    model_signed(state, member->kind, member->ref);
-}
-
 static void plan_items(const model_state *state, const pick_t *pick) {
     model_why why = {pick->plan.reason, pick->plan.undocumented, pick->plan.night, 0};
     for (uint32_t member = 0; member < pick->plan.count && member < RULES_PLAN_MAX; member++) {
         if (member > 0u) model_put(", ");
-        listed(state, &pick->plan.members[member], &why);
-    }
-}
-
-static void match_items(const model_state *state, uint32_t match) {
-    const recon_member *members[RECON_MATCH_MEMBERS_MAX];
-    size_t count = model_members(state, match, members);
-    for (size_t place = 0; place < count; place++) {
-        books_match_member entry = {.ref = members[place]->ref, .kind = members[place]->kind};
-        model_why why = {members[place]->reason, members[place]->undocumented, members[place]->night, 0};
-        if (place > 0u) model_put(", ");
-        listed(state, &entry, &why);
+        model_listed(state, &pick->plan.members[member], &why);
     }
 }
 
@@ -156,7 +128,7 @@ static void made_line(const model_state *state, const pick_t *pick) {
     model_put("Match ");
     model_u64(pick->outcome.match);
     model_put(": ");
-    match_items(state, pick->outcome.match);
+    model_match_items(state, pick->outcome.match);
     model_put(" (");
     rule_text(state, pick);
     model_put(")\n");

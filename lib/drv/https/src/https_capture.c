@@ -16,45 +16,67 @@ static uint32_t keep_captured(https_call *call, const cred_captured *captured) {
     return 0;
 }
 
-static uint16_t *plain_bytes_of(outcall_answered *fixed, uint8_t index) {
-    if (index == 0) return &fixed->plain_bytes_1;
-    if (index == 1) return &fixed->plain_bytes_2;
-    return index == 2 ? &fixed->plain_bytes_3 : &fixed->plain_bytes_4;
-}
+typedef struct {
+    uint64_t plain_number[OUTCALL_PLAIN_MAX];
+    uint32_t captured;
+    uint32_t tail;
+    uint16_t plain_bytes[OUTCALL_PLAIN_MAX];
+    uint8_t plain_state[OUTCALL_PLAIN_MAX];
+    uint8_t plain_count;
+} https_kept;
 
-static uint32_t put_plain(outcall_answered *fixed, const cred_captured *captured, unsigned char *tail) {
+static uint32_t put_plain(https_kept *kept, const cred_captured *captured, unsigned char *tail) {
     uint32_t used = 0;
-    fixed->plain_count = captured->plain_count;
+    kept->plain_count = captured->plain_count;
     for (uint8_t index = 0; index < captured->plain_count && index < OUTCALL_PLAIN_MAX; index++) {
         core_str_t text = captured->plain_text[index];
-        fixed->plain_state[index] = captured->plain_state[index];
-        fixed->plain_number[index] = captured->plain_number[index];
+        kept->plain_state[index] = captured->plain_state[index];
+        kept->plain_number[index] = captured->plain_number[index];
         if (text.ptr == NULL || text.len == 0 || text.len > OUTCALL_PLAIN_TEXT_MAX) continue;
-        *plain_bytes_of(fixed, index) = (uint16_t)text.len;
+        kept->plain_bytes[index] = (uint16_t)text.len;
         memcpy(tail + used, text.ptr, text.len);
         used += (uint32_t)text.len;
     }
     return used;
 }
 
-static void push_captured(https_call *call, const cred_captured *captured, cred_rc verdict) {
+static void keep_plain(https_call *call, const cred_captured *captured, cred_rc verdict, https_kept *kept) {
     https *driver = call->driver;
-    outcall_answered fixed;
-    uint32_t tail;
+    memset(kept, 0, sizeof *kept);
     if (verdict != CRED_OK) https_line_capture(driver, call->request.host, verdict);
-    https_answered(call, HTTPS_ANSWERED, &fixed);
-    fixed.captured = verdict == CRED_OK ? keep_captured(call, captured) : 0u;
-    tail = put_plain(&fixed, captured, driver->work + sizeof fixed);
-    memcpy(driver->work, &fixed, sizeof fixed);
-    (void)https_push(driver, call->row, driver->work, (uint32_t)sizeof fixed + tail);
-    https_wipe(driver->work, sizeof fixed + tail);
+    kept->captured = verdict == CRED_OK ? keep_captured(call, captured) : 0u;
+    kept->tail = put_plain(kept, captured, driver->work + sizeof(outcall_answered));
 }
 
-void https_answer_captured(https_call *call, size_t body_len) {
+static bool kept_from_body(https_call *call, size_t body_len, https_kept *kept) {
     cred_captured captured;
     core_str_t body = {.ptr = (const char *)call->driver->answer, .len = body_len};
     cred_rc verdict = cred_capture(call->request.capture, body, &captured);
-    if (https_plain_finds(call->driver, &captured)) https_refuse(call, body_len);
-    else push_captured(call, &captured, verdict);
+    bool refused = https_plain_finds(call->driver, &captured);
+    if (!refused) keep_plain(call, &captured, verdict, kept);
     https_wipe(&captured, sizeof captured);
+    return !refused;
+}
+
+static void push_kept(https_call *call, const https_kept *kept) {
+    https *driver = call->driver;
+    outcall_answered fixed;
+    https_answered(call, HTTPS_ANSWERED, &fixed);
+    fixed.captured = kept->captured;
+    fixed.plain_count = kept->plain_count;
+    memcpy(fixed.plain_state, kept->plain_state, sizeof fixed.plain_state);
+    memcpy(fixed.plain_number, kept->plain_number, sizeof fixed.plain_number);
+    fixed.plain_bytes_1 = kept->plain_bytes[0];
+    fixed.plain_bytes_2 = kept->plain_bytes[1];
+    fixed.plain_bytes_3 = kept->plain_bytes[2];
+    fixed.plain_bytes_4 = kept->plain_bytes[3];
+    memcpy(driver->work, &fixed, sizeof fixed);
+    (void)https_push(driver, call->row, driver->work, (uint32_t)sizeof fixed + kept->tail);
+    https_wipe(driver->work, sizeof fixed + kept->tail);
+}
+
+void https_answer_captured(https_call *call, size_t body_len) {
+    https_kept kept;
+    if (kept_from_body(call, body_len, &kept)) push_kept(call, &kept);
+    else https_refuse(call, body_len);
 }

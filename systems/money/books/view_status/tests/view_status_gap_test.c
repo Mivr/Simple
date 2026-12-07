@@ -147,37 +147,50 @@ static monthcheck_list list_for(const gap_case *held) {
     return list;
 }
 
-static void run_cases(ctest_t *test, const gap_case *cases, size_t count) {
-    books_answered answered = status_read("2026-11-01");
+static const char *row_of_case(const books_answered *answered, const gap_case *held) {
+    monthcheck_list list = list_for(held);
+    return status_row(status_inject(answered, &list, ""), held->item);
+}
+
+static void run_cases(ctest_t *test, const books_answered *answered, const gap_case *cases, size_t count) {
     for (size_t place = 0; place < count; place++) {
-        monthcheck_list list = list_for(&cases[place]);
-        CHECK_EQ_STR(test, status_row(status_inject(&answered, &list, ""), cases[place].item), cases[place].expected);
+        CHECK_EQ_STR(test, row_of_case(answered, &cases[place]), cases[place].expected);
     }
 }
 
 static void t_a_statement_gap_names_its_account(ctest_t *test) {
+    books_answered answered;
     CHECK(test, world());
-    run_cases(test, statement_gaps, sizeof statement_gaps / sizeof statement_gaps[0]);
+    answered = status_read("2026-11-01");
+    run_cases(test, &answered, statement_gaps, sizeof statement_gaps / sizeof statement_gaps[0]);
 }
 
 static void t_a_device_gap_names_its_device(ctest_t *test) {
+    books_answered answered;
     CHECK(test, world());
-    run_cases(test, device_gaps, sizeof device_gaps / sizeof device_gaps[0]);
+    answered = status_read("2026-11-01");
+    run_cases(test, &answered, device_gaps, sizeof device_gaps / sizeof device_gaps[0]);
 }
 
 static void t_a_money_gap_counts_and_names_the_first(ctest_t *test) {
+    books_answered answered;
     CHECK(test, world());
-    run_cases(test, money_gaps, sizeof money_gaps / sizeof money_gaps[0]);
+    answered = status_read("2026-11-01");
+    run_cases(test, &answered, money_gaps, sizeof money_gaps / sizeof money_gaps[0]);
 }
 
 static void t_a_shift_or_setup_gap_reads_as_the_old_tool_did(ctest_t *test) {
+    books_answered answered;
     CHECK(test, world());
-    run_cases(test, shift_gaps, sizeof shift_gaps / sizeof shift_gaps[0]);
+    answered = status_read("2026-11-01");
+    run_cases(test, &answered, shift_gaps, sizeof shift_gaps / sizeof shift_gaps[0]);
 }
 
 static void t_every_state_word_and_waiting_hint_is_spelled(ctest_t *test) {
+    books_answered answered;
     CHECK(test, world());
-    run_cases(test, state_lines, sizeof state_lines / sizeof state_lines[0]);
+    answered = status_read("2026-11-01");
+    run_cases(test, &answered, state_lines, sizeof state_lines / sizeof state_lines[0]);
 }
 
 CTEST_SUITE("view_status_gap", {"a_statement_gap_names_its_account", t_a_statement_gap_names_its_account},

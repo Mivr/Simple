@@ -124,7 +124,7 @@ module is at 1,999 of 2,000 code lines. A re-approval on another day now counts 
 | `src/contracts_put.c`, `contracts_approve.c` | the three handlers |
 | `src/contracts_fold.c`, `contracts_fold_plan.c` | the five folds |
 | `src/contracts_civil.c`, `contracts_holiday.c`, `contracts_time.c`, `contracts_hash.c` | dates, holidays, shift minutes, norms and periods, the row order and the hash |
-| `src/contracts_reader.c`, `contracts_rules.c`, `contracts_shift_rules.c`, `contracts_week.c`, `contracts_period_rules.c`, `contracts_month.c` | the shift reader, the findings and the fingerprint |
+| `src/contracts_reader.c`, `contracts_peek.c`, `contracts_rules.c`, `contracts_shift_rules.c`, `contracts_week.c`, `contracts_period_rules.c`, `contracts_month.c` | the shift reader, the findings and the fingerprint |
 | `src/contracts_cover.c`, `contracts_coverage.c` | the staffing and the coverage |
 | `tests/contracts_bench*.c`, `.h` | the bench on the kit (shifts, contracts, a stand-in `venue.calendar` and `venue.people`) with a direct path for requests the catalog refuses |
 | `tests/contracts_*_test.c` | put, approve, approved_on, stage, capacity, replay, module, stored, time, week, findings, month, coverage |

@@ -348,16 +348,9 @@ static void show(ctest_t *t, core_str_t in, const char *why) {
 }
 
 /* One input: differential against jdom, then chunk invariance (every split point, byte-wise). */
-static void diff_one(ctest_t *t, core_str_t in, const jpull_limits_t *jp, const json_limits_t *jd) {
-    static char why[512];
+static void check_chunks(ctest_t *t, core_str_t in, const jpull_limits_t *jp) {
     cfg_t c = {sizeof g_scratch, jp, g_cuts, 0};
     size_t i, n = in.len < 512 ? in.len : 512;
-    if (differs(in, jp, jd, why, sizeof why)) {
-        if (g_bad++ < 5) {
-            show(t, in, why);
-        }
-        return;
-    }
     run(in, &c);
     (void)snprintf(g_ref, sizeof g_ref, "%s", g_tr);
     for (i = 1; i < n; i++) {
@@ -375,6 +368,15 @@ static void diff_one(ctest_t *t, core_str_t in, const jpull_limits_t *jp, const 
     run(in, &c);
     if (strcmp(g_tr, g_ref) != 0 && g_bad++ < 5) {
         show(t, in, g_tr);
+    }
+}
+
+static void diff_one(ctest_t *t, core_str_t in, const jpull_limits_t *jp, const json_limits_t *jd) {
+    static char why[512];
+    if (!differs(in, jp, jd, why, sizeof why)) {
+        check_chunks(t, in, jp);
+    } else if (g_bad++ < 5) {
+        show(t, in, why);
     }
 }
 

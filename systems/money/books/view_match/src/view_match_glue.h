@@ -135,6 +135,8 @@ void view_match_put_plan_items(rows *builder, const view_match_subject *subject,
 void view_match_put_match_items(rows *builder, const view_match_subject *subject, uint32_t match);
 void view_match_put_rule(rows *builder, const view_match_subject *subject, const rules_item *item,
                          const rules_candidate *candidate);
+void view_match_put_candidate(rows *builder, const view_match_subject *subject, const rules_item *item,
+                               const rules_candidate *candidate);
 size_t view_match_members_of(const view_match_subject *subject, uint32_t match, const recon_member **members);
 bool view_match_valid_reads(const view_match_subject *subject);
 

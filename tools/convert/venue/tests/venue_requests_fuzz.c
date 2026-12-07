@@ -326,20 +326,22 @@ static bool full_path(const uint8_t *data, size_t size) {
     return (hash >> 13) % FULL_ONE_IN == 0;
 }
 
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    bool full;
+static bool converted(bool full) {
     convert_report report;
-    convert_rc result;
+    convert_rc result = full ? kit_convert(&report) : kit_direct_convert(&venue_staff_app, &report);
+    require(expected(result));
+    if (result != CONVERT_OK) return false;
+    require(full ? kit_read() > 0 : kit_direct_read() >= 0);
+    require(report.deliveries == 0);
+    return true;
+}
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     kit_use(&venue_staff_app, RAWFILE_MIN_GROUP_BYTES, FUZZ_WINDOW_BYTES);
     require(kit_reset());
     preset(data, size);
     build(data, size);
-    full = full_path(data, size);
-    result = full ? kit_convert(&report) : kit_direct_convert(&venue_staff_app, &report);
-    require(expected(result));
-    if (result != CONVERT_OK) return 0;
-    require(full ? kit_read() > 0 : kit_direct_read() >= 0);
-    require(report.deliveries == 0);
+    if (!converted(full_path(data, size))) return 0;
     check_texts();
     check_pools();
     return 0;

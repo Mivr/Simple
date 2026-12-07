@@ -40,17 +40,21 @@ static void t_offset_on_a_stored_event_start_past_the_limit_is_refused(ctest_t *
     CHECK(test, extreme_refused("\"start_time\":\"11:59\",\"end_time\":\"12:00\"}", start_text));
 }
 
-static void t_offset_on_a_stored_event_end_past_the_limit_is_refused(ctest_t *test) {
+static bool start_only_is_put(void) {
     staff_put_shift put = bench_put(STAFF_TOOL_ADD_SHIFT, extreme, BENCH_DJ, 0);
     char call[256];
     put.fix = STAFF_FIX_TIMES;
     put.start_offset = 0;
+    (void)snprintf(call, sizeof call, "{\"event_id\":\"%s\",\"position\":\"dj\",\"start_time\":\"22:00\"}", extreme);
+    return bench_put_is(STAFF_TOOL_ADD_SHIFT, call, &put, NULL);
+}
+
+static void t_offset_on_a_stored_event_end_past_the_limit_is_refused(ctest_t *test) {
     CHECK(test, with_extreme_event(bench_local("2026-12-20", 1320), INT64_MIN + 1));
     CHECK(test, extreme_refused("\"start_time\":\"22:00\",\"end_time\":\"05:00\"}", end_text));
     CHECK(test, with_extreme_event(bench_local("2026-12-20", 1320), INT64_MAX - 1));
     CHECK(test, extreme_refused("\"end_time\":\"05:00\"}", end_text));
-    (void)snprintf(call, sizeof call, "{\"event_id\":\"%s\",\"position\":\"dj\",\"start_time\":\"22:00\"}", extreme);
-    CHECK(test, bench_put_is(STAFF_TOOL_ADD_SHIFT, call, &put, NULL));
+    CHECK(test, start_only_is_put());
 }
 
 static bool note_on(unsigned number, uint8_t slot) {

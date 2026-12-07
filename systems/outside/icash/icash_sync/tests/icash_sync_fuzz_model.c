@@ -21,48 +21,58 @@ static bool same(const icash_sync_sync *after) {
     return memcmp(&expected, after, sizeof expected) == 0;
 }
 
-static bool tick_holds(const icash_sync_sync *before, const icash_sync_sync *after, const clock_tick *tick) {
-    uint32_t step = tick->missed == UINT32_MAX ? UINT32_MAX : tick->missed + 1u;
+static bool tick_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
+    clock_tick tick;
+    memcpy(&tick, payload, sizeof tick);
+    uint32_t step = tick.missed == UINT32_MAX ? UINT32_MAX : tick.missed + 1u;
     expected = *before;
     for (uint32_t count = 0; count < ICASH_SYNC_COUNTS; count++) expected.left_s[count] = fuzz_left_after(before, count, step);
     expected.fresh = 0;
     return same(after);
 }
 
-static bool started_holds(const icash_sync_sync *before, const icash_sync_sync *after, const icash_started *started) {
-    bool taken = before->operation == 0 && before->call != started->call && fuzz_known(started->operation);
+static bool started_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
+    icash_started started;
+    memcpy(&started, payload, sizeof started);
+    bool taken = before->operation == 0 && before->call != started.call && fuzz_known(started.operation);
     if (!taken) {
         expected = *before;
         return same(after);
     }
-    return after->operation == started->operation && after->call == started->call && after->reason_set == 0 &&
+    return after->operation == started.operation && after->call == started.call && after->reason_set == 0 &&
            after->left_s[ICASH_SYNC_COUNT_CALL] == ICASH_SYNC_GIVE_UP_S && (after->fresh & CALL_BIT) != 0 &&
-           memcmp(&after->arg, started->arg, sizeof after->arg) == 0;
+           memcmp(&after->arg, started.arg, sizeof after->arg) == 0;
 }
 
-static bool ended_holds(const icash_sync_sync *before, const icash_sync_sync *after, const icash_ended *ended) {
-    if (!fuzz_known(before->operation) || ended->call != before->call) {
+static bool ended_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
+    icash_ended ended;
+    memcpy(&ended, payload, sizeof ended);
+    if (!fuzz_known(before->operation) || ended.call != before->call) {
         expected = *before;
         return same(after);
     }
     return after->operation == 0 && after->reason_set == 0 && after->call == before->call;
 }
 
-static bool text_holds(const icash_sync_sync *before, const icash_sync_sync *after, const icash_refusal_text *text) {
+static bool text_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
+    icash_refusal_text text;
+    memcpy(&text, payload, sizeof text);
     expected = *before;
-    if (fuzz_known(before->operation) && text->call == before->call) {
-        memcpy(expected.reason, text->reason, sizeof expected.reason);
-        expected.reason_call = text->call;
+    if (fuzz_known(before->operation) && text.call == before->call) {
+        memcpy(expected.reason, text.reason, sizeof expected.reason);
+        expected.reason_call = text.call;
         expected.reason_set = 1;
     }
     return same(after);
 }
 
-static bool unsure_holds(const icash_sync_sync *before, const icash_sync_sync *after, const icash_unsure *unsure) {
+static bool unsure_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
+    icash_unsure unsure;
+    memcpy(&unsure, payload, sizeof unsure);
     uint32_t found = ICASH_SYNC_BOOK_CAP;
     for (uint32_t index = 0; index < ICASH_SYNC_BOOK_CAP && found == ICASH_SYNC_BOOK_CAP; index++) {
         const icash_sync_sent *sent = &before->book[index];
-        if (sent->open != 0 && sent->change == unsure->change && sent->operation == unsure->operation) found = index;
+        if (sent->open != 0 && sent->change == unsure.change && sent->operation == unsure.operation) found = index;
     }
     if (found == ICASH_SYNC_BOOK_CAP) {
         expected = *before;
@@ -78,9 +88,11 @@ static bool would_change(const icash_sync_sync *before) {
     return (before->retry_set != 0 && before->last_outcome != OUTCALL_OUTCOME_LIMITED) || before->config_set != 0;
 }
 
-static bool wanted_holds(const icash_sync_sync *before, const icash_sync_sync *after, const sync_run_wanted *wanted) {
+static bool wanted_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
+    sync_run_wanted wanted;
+    memcpy(&wanted, payload, sizeof wanted);
     expected = *before;
-    if (wanted->adapter == SYNC_ADAPTER_ICASH && would_change(before)) {
+    if (wanted.adapter == SYNC_ADAPTER_ICASH && would_change(before)) {
         expected.pull_wanted = expected.pass_wanted = expected.deleted_wanted = expected.open_wanted = 1;
         expected.config_set = 0;
         expected.left_s[ICASH_SYNC_COUNT_CONFIG] = 0;
@@ -157,40 +169,44 @@ bool fuzz_queue_holds(const icash_sync_sync *before, const icash_sync_sync *afte
     return ring_list(after, seen) == length && memcmp(seen, model, length * sizeof model[0]) == 0;
 }
 
-static bool queued_holds(const icash_sync_sync *before, const icash_sync_sync *after, const icash_queued *queued) {
-    return fuzz_queue_holds(before, after, queued->ids, queued->count) && after->call == before->call &&
+static bool queued_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
+    icash_queued queued;
+    memcpy(&queued, payload, sizeof queued);
+    return fuzz_queue_holds(before, after, queued.ids, queued.count) && after->call == before->call &&
            (before->pass_overflow == 0 || after->pass_overflow == 1);
 }
 
-static bool again_holds(const icash_sync_sync *before, const icash_sync_sync *after, const icash_pull_again *again) {
+static bool again_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
+    icash_pull_again again;
+    memcpy(&again, payload, sizeof again);
     icash_arg arg;
-    memcpy(&arg, again->arg, sizeof arg);
-    if (again->operation == ICASH_OP_RECEIPT) return fuzz_queue_holds(before, after, &arg.item_id, 1);
-    if (again->operation == ICASH_OP_ITEMS || again->operation == ICASH_OP_GROUPS) return after->pull_wanted == 1;
-    if (again->operation == ICASH_OP_COMPLETED) return after->pass_wanted == 1;
-    if (again->operation == ICASH_OP_DELETED) return after->deleted_wanted == 1;
-    if (again->operation == ICASH_OP_OPEN) return after->open_wanted == 1;
+    memcpy(&arg, again.arg, sizeof arg);
+    if (again.operation == ICASH_OP_RECEIPT) return fuzz_queue_holds(before, after, &arg.item_id, 1);
+    if (again.operation == ICASH_OP_ITEMS || again.operation == ICASH_OP_GROUPS) return after->pull_wanted == 1;
+    if (again.operation == ICASH_OP_COMPLETED) return after->pass_wanted == 1;
+    if (again.operation == ICASH_OP_DELETED) return after->deleted_wanted == 1;
+    if (again.operation == ICASH_OP_OPEN) return after->open_wanted == 1;
     expected = *before;
     return same(after);
 }
 
 static bool calls_hold(const icash_sync_sync *before, const icash_sync_sync *after, const ev_entry *entry,
                        const fuzz_record *record) {
-    if (entry == &icash_started_entry) return started_holds(before, after, (const icash_started *)record->payload);
-    if (entry == &icash_ended_entry) return ended_holds(before, after, (const icash_ended *)record->payload);
-    if (entry == &icash_unsure_entry) return unsure_holds(before, after, (const icash_unsure *)record->payload);
+    if (entry == &icash_started_entry) return started_holds(before, after, record->payload);
+    if (entry == &icash_ended_entry) return ended_holds(before, after, record->payload);
+    if (entry == &icash_unsure_entry) return unsure_holds(before, after, record->payload);
     if (entry == &icash_refusal_text_entry) {
-        return text_holds(before, after, (const icash_refusal_text *)record->payload);
+        return text_holds(before, after, record->payload);
     }
     return forward_holds(before, after, entry, record);
 }
 
 bool fuzz_fold_holds(const icash_sync_sync *before, const icash_sync_sync *after, const ev_entry *entry,
                      const fuzz_record *record) {
-    if (entry == &clock_tick_entry) return tick_holds(before, after, (const clock_tick *)record->payload);
+    if (entry == &clock_tick_entry) return tick_holds(before, after, record->payload);
     if (entry == &ev_rt_started_entry) return restart_holds(before, after);
-    if (entry == &sync_run_wanted_entry) return wanted_holds(before, after, (const sync_run_wanted *)record->payload);
-    if (entry == &icash_queued_entry) return queued_holds(before, after, (const icash_queued *)record->payload);
-    if (entry == &icash_pull_again_entry) return again_holds(before, after, (const icash_pull_again *)record->payload);
+    if (entry == &sync_run_wanted_entry) return wanted_holds(before, after, record->payload);
+    if (entry == &icash_queued_entry) return queued_holds(before, after, record->payload);
+    if (entry == &icash_pull_again_entry) return again_holds(before, after, record->payload);
     return calls_hold(before, after, entry, record);
 }

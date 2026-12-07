@@ -75,8 +75,17 @@ static void t_order_next_group_starts_after_the_last_system(ctest_t *test) {
     CHECK_EQ_U64(test, inputs[2].system, FRONT);
 }
 
-static void t_order_link_and_inbox_alternate_starting_with_the_inbox(ctest_t *test) {
+static void check_link_and_inbox_alternate(ctest_t *test, uint64_t end) {
     step_input inputs[MAX_INPUTS];
+    CHECK_EQ_U64(test, inputs_after(end, inputs), 6);
+    for (uint32_t index = 0; index < 6; index++) {
+        CHECK_EQ_U64(test, inputs[index].system, BACK);
+        CHECK_EQ_I64(test, inputs[index].type, index % 2 == 0 ? RAWFILE_EVENT : RAWFILE_RECEIVED);
+        CHECK_EQ_U64(test, inputs[index].kind, index % 2 == 0 ? WORK_JOB : BACK_ORDER);
+    }
+}
+
+static void t_order_link_and_inbox_alternate_starting_with_the_inbox(ctest_t *test) {
     uint64_t end;
     open_with_steps(test, &pair_application, 8);
     for (uint64_t value = 1; value <= 3; value++) CHECK_EQ_I64(test, kit_ask(value, ACT_ORDER), EVHOST_OK);
@@ -84,12 +93,7 @@ static void t_order_link_and_inbox_alternate_starting_with_the_inbox(ctest_t *te
     for (uint64_t value = 1; value <= 3; value++) CHECK_EQ_I64(test, kit_job(value), EVHOST_OK);
     end = evhost_synced_end(&kit_host);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
-    CHECK_EQ_U64(test, inputs_after(end, inputs), 6);
-    for (uint32_t index = 0; index < 6; index++) {
-        CHECK_EQ_U64(test, inputs[index].system, BACK);
-        CHECK_EQ_I64(test, inputs[index].type, index % 2 == 0 ? RAWFILE_EVENT : RAWFILE_RECEIVED);
-        CHECK_EQ_U64(test, inputs[index].kind, index % 2 == 0 ? WORK_JOB : BACK_ORDER);
-    }
+    check_link_and_inbox_alternate(test, end);
 }
 
 static void t_order_link_alone_is_taken_without_an_inbox_entry(ctest_t *test) {

@@ -78,24 +78,35 @@ static void request_sample(outside_venue_bench_sample *sample, unsigned index) {
     else sample->length = outside_venue_bench_pack_request(&cancel, &reason, sample->bytes);
 }
 
-static void reservation_sample(outside_venue_bench_sample *sample, unsigned index) {
-    reservations_core first = outside_venue_bench_record(1, 1, "booth-1");
-    reservations_core second = outside_venue_bench_record(2, 1, "booth-2");
-    reservations_outcome applied = {.change = 1, .applies = 1};
+static void core_sample(outside_venue_bench_sample *sample, unsigned reservation, const char *table) {
+    reservations_core record = outside_venue_bench_record(reservation, 1, table);
+    pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_SET, &record, sizeof record);
+}
+
+static void failed_sample(outside_venue_bench_sample *sample) {
     reservations_outcome failed = {.change = 2};
-    reservations_forgotten forgotten = {.change = 1};
+    memcpy(failed.reason, "website: busy", 13);
+    pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_FAILED, &failed, sizeof failed);
+}
+
+static void removed_sample(outside_venue_bench_sample *sample) {
     reservations_removal gone;
     outside_venue_bench_resv_id(gone.reservation, 2);
-    memcpy(failed.reason, "website: busy", 13);
+    pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_REMOVED, &gone, sizeof gone);
+}
+
+static void reservation_sample(outside_venue_bench_sample *sample, unsigned index) {
+    reservations_outcome applied = {.change = 1, .applies = 1};
+    reservations_forgotten forgotten = {.change = 1};
     switch (index) {
-    case 9: pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_SET, &first, sizeof first); break;
+    case 9: core_sample(sample, 1, "booth-1"); break;
     case 10:
     case 11: request_sample(sample, index); break;
     case 12: pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, &applied, sizeof applied); break;
-    case 13: pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_FAILED, &failed, sizeof failed); break;
+    case 13: failed_sample(sample); break;
     case 14: pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_CHANGE_FORGOTTEN, &forgotten, sizeof forgotten); break;
-    case 15: pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_SET, &second, sizeof second); break;
-    default: pack(sample, OUTSIDE_FOREIGN_RESERVATIONS_REMOVED, &gone, sizeof gone);
+    case 15: core_sample(sample, 2, "booth-2"); break;
+    default: removed_sample(sample);
     }
 }
 

@@ -194,10 +194,14 @@ const void *kit_state(const char *selector) {
     return evreplay_state(&kit_replay, KIT_MONEY, evreplay_selector(&kit_replay, KIT_MONEY, selector), &bytes);
 }
 
-int kit_one(uint16_t type, const void *payload, uint32_t bytes, uint16_t kind) {
+static bool kit_converted(void) {
     convert_report report;
+    return kit_convert(&report) == CONVERT_OK;
+}
+
+int kit_one(uint16_t type, const void *payload, uint32_t bytes, uint16_t kind) {
     if (!kit_reset()) return -1;
     kit_log(type, 0, payload, bytes);
-    if (kit_convert(&report) != CONVERT_OK || kit_read() <= 0) return -1;
+    if (!kit_converted() || kit_read() <= 0) return -1;
     return kit_find(kind, 0);
 }

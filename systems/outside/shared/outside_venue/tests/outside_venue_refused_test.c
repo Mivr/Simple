@@ -104,11 +104,15 @@ static void t_a_refused_requested_still_hands_out_its_change(ctest_t *test) {
     CHECK(test, outside_venue_bench_is(outbound.text[RESERVATIONS_FIELD_NOTES - 1], "Window seat"));
 }
 
-static void t_a_step_that_is_not_refused_copies_the_fact(ctest_t *test) {
+static evtest_rc plain_step(unsigned index) {
     outside_venue_bench_sample sample;
+    outside_venue_bench_sample_of(index, &sample);
+    return outside_venue_bench_step(sample.kind, sample.bytes, sample.length);
+}
+
+static void t_a_step_that_is_not_refused_copies_the_fact(ctest_t *test) {
     CHECK(test, prelude(9));
-    outside_venue_bench_sample_of(9, &sample);
-    CHECK_EQ_I64(test, outside_venue_bench_step(sample.kind, sample.bytes, sample.length), EVTEST_OK);
+    CHECK_EQ_I64(test, plain_step(9), EVTEST_OK);
     CHECK(test, outside_venue_bench_mirror(1) != NULL);
 }
 

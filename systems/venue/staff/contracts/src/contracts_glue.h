@@ -16,7 +16,7 @@ enum {
     CONTRACTS_HALF_HOUR_S = 1800,
     CONTRACTS_DAY_S = 86400,
     CONTRACTS_WEEK_DAYS = 7,
-    CONTRACTS_WORK_DAYS = 5,
+    CONTRACTS_WORK_DAYS = 5, CONTRACTS_PEEK = 4,
     CONTRACTS_REST_MINUTES = 720,
     CONTRACTS_SUMMARISED_SHIFT_MAX = 720,
     CONTRACTS_WEEKLY_REST_SUMMARISED = 2160,
@@ -27,7 +27,7 @@ enum {
     CONTRACTS_REFERENCE_MONTHS_MAX = STAFF_REFERENCE_MONTHS_MAX
 };
 
-typedef struct contracts_item {
+typedef struct {
     int64_t start_utc;
     int64_t end_utc;
     uint32_t person;
@@ -40,25 +40,33 @@ typedef struct contracts_item {
     uint8_t event[STAFF_ID_BYTES];
 } contracts_item;
 
-typedef struct contracts_pick {
+typedef struct {
     const contracts_world *world;
     uint32_t person;
     int64_t from_utc;
     int64_t to_utc;
 } contracts_pick;
 
-typedef struct contracts_scene {
+typedef struct {
+    const contracts_pick *pick;
+    const contracts_item *after;
+    contracts_item *result;
+    int64_t low, reach;
+    bool found;
+} contracts_peek_run;
+
+typedef struct {
     const contracts_book *book;
     const shifts_roster *roster;
     const venue_people_people *people;
 } contracts_scene;
 
-typedef struct contracts_request {
+typedef struct {
     const call_request *call;
     uint8_t command;
 } contracts_request;
 
-typedef struct contracts_result {
+typedef struct {
     uint8_t outcome;
     uint8_t reason;
     uint8_t position;
@@ -73,7 +81,7 @@ typedef struct contracts_result {
     uint32_t minutes;
 } contracts_result;
 
-typedef struct contracts_approval_run {
+typedef struct {
     const staff_approve *request;
     const unsigned char *tail;
     uint32_t tail_bytes;
@@ -147,5 +155,7 @@ void contracts_walk_weeks(const contracts_walk *walk, uint32_t person);
 void contracts_walk_periods(const contracts_walk *walk);
 void contracts_walk_months(const contracts_walk *walk);
 bool contracts_next_shift(const contracts_pick *pick, const contracts_item *after, contracts_item *out);
+size_t contracts_peek(contracts_peek_run *run);
+size_t contracts_peek_choose(contracts_peek_run *run, const shifts_person_shift *seen, size_t count);
 
 #endif

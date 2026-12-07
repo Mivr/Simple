@@ -86,16 +86,19 @@ static bool line_number(model_run *run, size_t index, const model_line *line, st
     return true;
 }
 
-static bool line_of(model_run *run, size_t index, const model_line *line, staff_request_line *out) {
+static bool unknown_position(model_run *run, size_t index, const char *name) {
     char text[LINE_TEXT];
+    (void)snprintf(text, sizeof text, "shifts[%zu].position: unknown position %s", index, name);
+    model_fail(run, text);
+    return false;
+}
+
+static bool line_of(model_run *run, size_t index, const model_line *line, staff_request_line *out) {
     if (line->name == NULL || line->extra_key) {
         return line_fail(run, index, " must be an object with position, count, start_offset_min and end_offset_min");
     }
     out->position = shifts_position_by_name(run->reader.roster, core_str_from_cstr(line->name));
-    if (out->position == 0u) {
-        (void)snprintf(text, sizeof text, ".position: unknown position %s", line->name);
-        return line_fail(run, index, text);
-    }
+    if (out->position == 0u) return unknown_position(run, index, line->name);
     return line_number(run, index, line, out);
 }
 

@@ -158,14 +158,18 @@ static claims_rc_t verdict(const member_scan_t *scan) {
     return scan->matches == 0 ? CLAIMS_E_MISSING : scan->first_value;
 }
 
+static bool parser_ready(jpull_t *parser, core_str_t json, void *string_scratch) {
+    jpull_limits_t limits = jpull_limits_default();
+    return jpull_init(parser, string_scratch, CLAIMS_SEGMENT_MAX, &limits) && jpull_feed(parser, json, true);
+}
+
 static claims_rc_t scan_object(core_str_t json, void *string_scratch, member_scan_t *scan) {
     jpull_t parser;
-    jpull_tok_t tok;
-    jpull_limits_t limits = jpull_limits_default();
-    if (!jpull_init(&parser, string_scratch, CLAIMS_SEGMENT_MAX, &limits) || !jpull_feed(&parser, json, true)) {
+    if (!parser_ready(&parser, json, string_scratch)) {
         return CLAIMS_E_JSON;
     }
     for (size_t step = 0; step <= json.len; step++) {
+        jpull_tok_t tok;
         jpull_kind_t kind = jpull_next(&parser, &tok);
         if (kind == JP_END) {
             return verdict(scan);
@@ -177,15 +181,19 @@ static claims_rc_t scan_object(core_str_t json, void *string_scratch, member_sca
     return CLAIMS_E_JSON;
 }
 
-static claims_rc_t find_member(core_str_t token, claims_segment_t segment, uint8_t *scratch, member_scan_t *scan) {
+static claims_rc_t decode_segment(core_str_t token, claims_segment_t segment, uint8_t *scratch, size_t *json_len) {
     claims_parts_t parts;
-    size_t json_len = 0;
     claims_rc_t rc = claims_split(token, &parts);
     if (rc != CLAIMS_OK) {
         return rc;
     }
-    rc = claims_decode(segment == CLAIMS_HEADER ? parts.header : parts.payload, scratch, CLAIMS_SEGMENT_MAX,
-                       &json_len);
+    return claims_decode(segment == CLAIMS_HEADER ? parts.header : parts.payload, scratch, CLAIMS_SEGMENT_MAX,
+                         json_len);
+}
+
+static claims_rc_t find_member(core_str_t token, claims_segment_t segment, uint8_t *scratch, member_scan_t *scan) {
+    size_t json_len = 0;
+    claims_rc_t rc = decode_segment(token, segment, scratch, &json_len);
     if (rc != CLAIMS_OK) {
         return rc;
     }

@@ -17,11 +17,14 @@ enum {
     HTTPS_BODY_REGION = 2 * CRED_BODY_MAX,
     HTTPS_NO_ROW = 0xFF,
     HTTPS_ROW_FIELD = 0,
-    HTTPS_LINE_BYTES = 416,
+    HTTPS_LINE_BYTES = 400,
     HTTPS_DECIMAL_BYTES = 24
 };
 
 _Static_assert(HTTPS_PATH_REGION + HTTPS_AUTH_REGION + HTTPS_BODY_REGION == HTTPS_WORK_BYTES, "work holds the three fills");
+_Static_assert(sizeof "https: " + OUTCALL_HOST_MAX + sizeof ": the authorization could not be filled (malformed); last secret asked: " +
+                       SECRETS_NAME_MAX - 1u <= HTTPS_LINE_BYTES,
+               "the longest operator line and its NUL fit");
 _Static_assert(OUTCALL_REQUEST_BYTES + OUTCALL_TAIL_MAX == HTTPS_REQUEST_MAX, "a slot holds the largest request");
 _Static_assert(OUTCALL_ANSWERED_BYTES + OUTCALL_ANSWERED_TAIL_MAX == HTTPS_REQUEST_MAX, "held holds the largest answer");
 _Static_assert(HTTPS_INLINE_MAX == OUTCALL_ANSWERED_TAIL_MAX, "an inline body fills the answer's tail");

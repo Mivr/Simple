@@ -3,18 +3,9 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
-enum { PEEK = 4, ROUNDS_MAX = SHIFTS_EVENTS_CAP * SHIFTS_PER_EVENT, BITS_PER_BYTE = 8, FIRST_BYTES = 4 };
+enum { ROUNDS_MAX = SHIFTS_EVENTS_CAP * SHIFTS_PER_EVENT, BITS_PER_BYTE = 8, FIRST_BYTES = 4 };
 
-typedef struct peek_run {
-    const contracts_pick *pick;
-    const contracts_item *after;
-    contracts_item *result;
-    int64_t low;
-    int64_t reach;
-    bool found;
-} peek_run;
-
-typedef struct shift_key {
+typedef struct {
     int64_t start_utc;
     const uint8_t *event;
     uint8_t position;
@@ -35,13 +26,11 @@ uint32_t contracts_next_person(const shifts_roster *roster, uint32_t after) {
 }
 
 static shift_key key_of_seen(const shifts_person_shift *seen) {
-    shift_key key = {seen->shift.start_utc, seen->event.identity, seen->shift.position, seen->shift.slot};
-    return key;
+    return (shift_key){seen->shift.start_utc, seen->event.identity, seen->shift.position, seen->shift.slot};
 }
 
 static shift_key key_of_item(const contracts_item *item) {
-    shift_key key = {item->start_utc, item->event, item->position, item->slot};
-    return key;
+    return (shift_key){item->start_utc, item->event, item->position, item->slot};
 }
 
 static bool key_before(shift_key left, shift_key right) {
@@ -70,23 +59,20 @@ static void item_of(const shifts_person_shift *seen, contracts_item *result) {
     result->event_first = first_bytes(seen->event.identity);
 }
 
-static bool eligible(const peek_run *run, const shifts_person_shift *seen) {
+static bool eligible(const contracts_peek_run *run, const shifts_person_shift *seen) {
     if (seen->shift.start_utc < run->pick->from_utc || seen->shift.start_utc >= run->pick->to_utc) return false;
     return run->after == NULL || key_before(key_of_item(run->after), key_of_seen(seen));
 }
 
-static size_t peek(peek_run *run) {
-    shifts_person_shift seen[PEEK];
-    shifts_query query = {.person = run->pick->person, .from_utc = run->low, .to_utc = run->pick->to_utc};
-    size_t count = shifts_of_person(run->pick->world->reader, &query, seen, PEEK);
-    size_t best = PEEK;
+size_t contracts_peek_choose(contracts_peek_run *run, const shifts_person_shift *seen, size_t count) {
+    size_t best = CONTRACTS_PEEK;
     run->reach = run->low;
-    for (size_t index = 0; index < count && index < PEEK; index++) {
+    for (size_t index = 0; index < count && index < CONTRACTS_PEEK; index++) {
         if (seen[index].shift.end_utc > run->reach) run->reach = seen[index].shift.end_utc;
         if (!eligible(run, &seen[index])) continue;
-        if (best == PEEK || key_before(key_of_seen(&seen[index]), key_of_seen(&seen[best]))) best = index;
+        if (best == CONTRACTS_PEEK || key_before(key_of_seen(&seen[index]), key_of_seen(&seen[best]))) best = index;
     }
-    run->found = best < PEEK;
+    run->found = best < CONTRACTS_PEEK;
     if (run->found) item_of(&seen[best], run->result);
     return count;
 }
@@ -97,13 +83,12 @@ static bool pick_ok(const contracts_pick *pick) {
 }
 
 bool contracts_next_shift(const contracts_pick *pick, const contracts_item *after, contracts_item *result) {
-    peek_run run = {.pick = pick, .after = after, .result = result};
+    contracts_peek_run run = {.pick = pick, .after = after, .result = result};
     if (!pick_ok(pick) || result == NULL) return false;
     run.low = after != NULL && after->start_utc > pick->from_utc ? after->start_utc : pick->from_utc;
     for (size_t round = 0; round < ROUNDS_MAX && run.low < pick->to_utc; round++) {
-        size_t count = peek(&run);
-        if (run.found) return true;
-        if (count <= PEEK || run.reach <= run.low) return false;
+        size_t count = contracts_peek(&run);
+        if (run.found || count <= CONTRACTS_PEEK || run.reach <= run.low) return run.found;
         run.low = run.reach;
     }
     return false;

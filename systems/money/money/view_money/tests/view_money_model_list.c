@@ -224,17 +224,22 @@ static void put_lines(vm_result *result, const vm_input *input, size_t limit, ui
     }
 }
 
+static void sum_nights(const vm_input *input, totals *sum) {
+    const money_answered_money *answered = input->answered;
+    vm_night view;
+    memset(sum, 0, sizeof *sum);
+    for (int32_t night = answered->first_night; night <= answered->last_night; night++) {
+        vm_night_of(input, night, &view);
+        if (vm_listed(&view)) add_night(sum, &view);
+    }
+}
+
 void vm_list(vm_result *result, const vm_input *input) {
     const money_answered_money *answered = input->answered;
     totals sum;
     static vm_result probe;
-    vm_night view;
     uint32_t shown;
-    memset(&sum, 0, sizeof sum);
-    for (int32_t night = answered->first_night; night <= answered->last_night; night++) {
-        vm_night_of(input, night, &view);
-        if (vm_listed(&view)) add_night(&sum, &view);
-    }
+    sum_nights(input, &sum);
     vm_put_count(result, sum.listed, "night", "nights");
     vm_put(result, " from ");
     vm_put_date(result, answered->first_night);

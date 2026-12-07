@@ -58,14 +58,18 @@ static void add_held(https *driver, core_str_t host) {
     }
 }
 
+static core_str_t template_of(const https_request *request, uint8_t output) {
+    if (output == HTTPS_OUT_PATH) return request->path;
+    return output == HTTPS_OUT_AUTH ? request->auth : request->body;
+}
+
 cred_rc https_fill(https *driver, const https_request *request, https_filled *filled) {
     https_lookup lookup = {.store = driver->config.secrets, .host = request->host, .filled = filled};
     cred_source source = {.lookup = lookup_held, .context = &lookup};
-    const core_str_t templates[HTTPS_OUTPUTS] = {request->path, request->auth, request->body};
     memset(filled, 0, sizeof *filled);
     add_held(driver, request->host);
     for (filled->failed = 0; filled->failed < HTTPS_OUTPUTS; filled->failed++) {
-        cred_rc filled_rc = fill_one(driver, filled, templates[filled->failed], &source);
+        cred_rc filled_rc = fill_one(driver, filled, template_of(request, filled->failed), &source);
         if (filled_rc != CRED_OK) return filled_rc;
     }
     cred_index_seal(&driver->index);

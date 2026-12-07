@@ -59,14 +59,22 @@ static void t_apply_carries_the_month_and_the_account(ctest_t *test) {
     CHECK(test, ask_bench_sends_apply("{\"month\":\"2000-01\",\"account\":\"1\"}", BOOKS_DAY_MIN, 1));
 }
 
-static void t_a_fee_match_carries_its_line_and_reason(ctest_t *test) {
+static bool fee_match_sent(void) {
     books_match request = ask_bench_match_of(BOOKS_REASON_FEE, 1);
     books_match_member members[2] = {ask_bench_member(BOOKS_MEMBER_LINE, 1, 0)};
+    return ask_bench_sends_match("{\"line_ids\":[1],\"reason\":\"fee\"}", &request, members, 1);
+}
+
+static bool line_and_cash_match_sent(void) {
+    books_match request = ask_bench_match_of(0, 2);
+    books_match_member members[2] = {ask_bench_member(BOOKS_MEMBER_LINE, 1, 0), ask_bench_member(BOOKS_MEMBER_CASH, 2, 0)};
+    return ask_bench_sends_match("{\"cash_ids\":[2],\"line_ids\":[1]}", &request, members, 2);
+}
+
+static void t_a_fee_match_carries_its_line_and_reason(ctest_t *test) {
     CHECK(test, world());
-    CHECK(test, ask_bench_sends_match("{\"line_ids\":[1],\"reason\":\"fee\"}", &request, members, 1));
-    request = ask_bench_match_of(0, 2);
-    members[1] = ask_bench_member(BOOKS_MEMBER_CASH, 2, 0);
-    CHECK(test, ask_bench_sends_match("{\"cash_ids\":[2],\"line_ids\":[1]}", &request, members, 2));
+    CHECK(test, fee_match_sent());
+    CHECK(test, line_and_cash_match_sent());
 }
 
 static void t_a_request_brings_its_invoices_with_amount_zero(ctest_t *test) {

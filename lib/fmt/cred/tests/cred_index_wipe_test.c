@@ -6,7 +6,7 @@
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/cred/tests/credidx.h"
 
-enum { PROBE_BYTES = 448, WINDOW_BYTES = CRED_ECHO_MIN };
+enum { PROBE_BYTES = 384, WINDOW_BYTES = CRED_ECHO_MIN };
 
 static const char g_secret[] = "xyz-not-real-tok3n-0000-qrstuvw";
 static const char g_hit_text[] = "{\"m\":\"bad token xyz-not-real-tok3n\"}";
@@ -52,9 +52,25 @@ static bool use_area(volatile unsigned char *area, const char *needle) {
     return area_holds(area, needle);
 }
 
-static bool probe_twelfth(const char *needle) {
+static bool probe_fourteenth(const char *needle) {
     volatile unsigned char area[PROBE_BYTES];
     return use_area(area, needle);
+}
+
+static bool (*volatile g_probe_fourteenth)(const char *needle) = probe_fourteenth;
+
+static bool probe_thirteenth(const char *needle) {
+    volatile unsigned char area[PROBE_BYTES];
+    bool deeper = g_probe_fourteenth(needle);
+    return use_area(area, needle) || deeper;
+}
+
+static bool (*volatile g_probe_thirteenth)(const char *needle) = probe_thirteenth;
+
+static bool probe_twelfth(const char *needle) {
+    volatile unsigned char area[PROBE_BYTES];
+    bool deeper = g_probe_thirteenth(needle);
+    return use_area(area, needle) || deeper;
 }
 
 static bool (*volatile g_probe_twelfth)(const char *needle) = probe_twelfth;

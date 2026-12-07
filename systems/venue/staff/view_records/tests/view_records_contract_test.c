@@ -42,7 +42,7 @@ static void t_a_held_contract_is_changed(ctest_t *test) {
 
 static void t_the_same_contract_again_is_unchanged(ctest_t *test) {
     staff_answered_records answered = put_answer(STAFF_OUTCOME_UNCHANGED, 1, RB_ALEX);
-    char expected[400];
+    char expected[sizeof "Unchanged.\n" + sizeof kAlexLine];
     CHECK(test, one_contract());
     (void)snprintf(expected, sizeof expected, "Unchanged.\n%s", kAlexLine);
     CHECK(test, rb_says(&answered, "", expected));

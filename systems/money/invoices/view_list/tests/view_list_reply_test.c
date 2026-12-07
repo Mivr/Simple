@@ -52,18 +52,30 @@ static void t_a_tool_outside_the_view_is_broken(ctest_t *test) {
     }
 }
 
-static void t_outcomes_a_tool_cannot_have_are_broken(ctest_t *test) {
+static bool done_for_a_read_is_broken(void) {
     invoices_answered_list list_done = vlb_done(VIEW_LIST_TOOL_LIST, 1);
     invoices_answered_list get_done = vlb_done(VIEW_LIST_TOOL_GET, 1);
+    list_done.status = INVOICES_LIST_UNPAID;
+    return broken(&list_done, "") && broken(&get_done, "");
+}
+
+static bool read_for_a_change_or_no_outcome_is_broken(void) {
     invoices_answered_list correct_read = vlb_answered(VIEW_LIST_TOOL_CORRECT, INVOICES_OUTCOME_READ);
     invoices_answered_list zero = vlb_answered(VIEW_LIST_TOOL_GET, 0);
-    invoices_answered_list past = vlb_answered(VIEW_LIST_TOOL_GET, INVOICES_OUTCOME_BROKEN + 1u);
-    CHECK(test, opened());
-    list_done.status = INVOICES_LIST_UNPAID;
     correct_read.invoice = 1;
     zero.invoice = 1;
-    CHECK(test, broken(&list_done, "") && broken(&get_done, "") && broken(&correct_read, "") && broken(&zero, ""));
-    CHECK(test, broken(&past, ""));
+    return broken(&correct_read, "") && broken(&zero, "");
+}
+
+static bool outcome_past_the_last_is_broken(void) {
+    invoices_answered_list past = vlb_answered(VIEW_LIST_TOOL_GET, INVOICES_OUTCOME_BROKEN + 1u);
+    return broken(&past, "");
+}
+
+static void t_outcomes_a_tool_cannot_have_are_broken(ctest_t *test) {
+    CHECK(test, opened());
+    CHECK(test, done_for_a_read_is_broken() && read_for_a_change_or_no_outcome_is_broken());
+    CHECK(test, outcome_past_the_last_is_broken());
 }
 
 static void t_a_list_needs_a_status_and_ordered_dates(ctest_t *test) {
@@ -86,28 +98,44 @@ static void t_a_get_needs_an_invoice_that_exists(ctest_t *test) {
     CHECK_EQ_STR(test, vlb_ok(&absent), "No invoice has md5 00000000000000000000000000000009.\n");
 }
 
-static void t_a_change_needs_its_invoice_and_its_result(ctest_t *test) {
+static bool unknown_or_unchanged_change_is_broken(void) {
     invoices_answered_list unknown = vlb_done(VIEW_LIST_TOOL_MARK, 2);
     invoices_answered_list unlink_same = vlb_done(VIEW_LIST_TOOL_UNLINK, 1);
     invoices_answered_list mark_same = vlb_done(VIEW_LIST_TOOL_MARK, 1);
-    invoices_answered_list nothing = vlb_done(VIEW_LIST_TOOL_CORRECT, 1);
-    invoices_answered_list no_result = vlb_done(VIEW_LIST_TOOL_LINK, 1);
-    CHECK(test, opened());
     unlink_same.result = INVOICES_RESULT_UNCHANGED;
     mark_same.result = INVOICES_RESULT_UNCHANGED;
+    return broken(&unknown, "") && broken(&unlink_same, "") && broken(&mark_same, "");
+}
+
+static bool change_of_nothing_or_no_result_is_broken(void) {
+    invoices_answered_list nothing = vlb_done(VIEW_LIST_TOOL_CORRECT, 1);
+    invoices_answered_list no_result = vlb_done(VIEW_LIST_TOOL_LINK, 1);
     no_result.result = INVOICES_RESULT_NONE;
-    CHECK(test, broken(&unknown, "") && broken(&unlink_same, "") && broken(&mark_same, ""));
-    CHECK(test, broken(&nothing, "") && broken(&no_result, ""));
+    return broken(&nothing, "") && broken(&no_result, "");
+}
+
+static void t_a_change_needs_its_invoice_and_its_result(ctest_t *test) {
+    CHECK(test, opened());
+    CHECK(test, unknown_or_unchanged_change_is_broken());
+    CHECK(test, change_of_nothing_or_no_result_is_broken());
+}
+
+static bool refusal_without_a_known_reason_is_broken(void) {
+    invoices_answered_list zero = vlb_refused(VIEW_LIST_TOOL_LINK, 1, 0);
+    invoices_answered_list past = vlb_refused(VIEW_LIST_TOOL_LINK, 1, INVOICES_REJECT_MAX + 1u);
+    return broken(&zero, "") && broken(&past, "");
+}
+
+static bool refusals_of_active_and_marked_are_broken(void) {
+    invoices_answered_list active = vlb_refused(VIEW_LIST_TOOL_CORRECT, 2, INVOICES_REJECT_REQUEST_ACTIVE);
+    invoices_answered_list marked = vlb_refused(VIEW_LIST_TOOL_MARK, 2, INVOICES_REJECT_ALREADY_MARKED);
+    return broken(&active, "") && broken(&marked, "");
 }
 
 static void t_a_refusal_needs_a_reason_and_what_its_text_reads(ctest_t *test) {
-    invoices_answered_list zero = vlb_refused(VIEW_LIST_TOOL_LINK, 1, 0);
-    invoices_answered_list past = vlb_refused(VIEW_LIST_TOOL_LINK, 1, INVOICES_REJECT_MAX + 1u);
-    invoices_answered_list active = vlb_refused(VIEW_LIST_TOOL_CORRECT, 2, INVOICES_REJECT_REQUEST_ACTIVE);
-    invoices_answered_list marked = vlb_refused(VIEW_LIST_TOOL_MARK, 2, INVOICES_REJECT_ALREADY_MARKED);
     invoices_answered_list plain = vlb_refused(VIEW_LIST_TOOL_MARK, 2, INVOICES_REJECT_UNKNOWN);
     CHECK(test, opened());
-    CHECK(test, broken(&zero, "") && broken(&past, "") && broken(&active, "") && broken(&marked, ""));
+    CHECK(test, refusal_without_a_known_reason_is_broken() && refusals_of_active_and_marked_are_broken());
     CHECK_EQ_STR(test, vlb_error(&plain), "Refused: the mark is not valid (reason 4); nothing changed.\n");
 }
 
