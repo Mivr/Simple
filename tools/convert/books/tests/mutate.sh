@@ -37,7 +37,8 @@ mutant pool_check $SRC/books_convert_emit.c 'rose == predicted ? pool_of(out->ki
 mutant pending_code $SRC/books_convert_invoices.c 'if (texts.pending != NULL) return books_convert_stop(frame, shape.kind, texts.pending, reading.invoice);' 'if (false) return books_convert_stop(frame, shape.kind, texts.pending, reading.invoice);'
 mutant past_payload $SRC/books_convert.c 'if (!books_convert_zero(record->payload + row->old_bytes, CONVERT_OLD_PAYLOAD_BYTES - row->old_bytes)) {' 'if (false) {'
 mutant month_request $SRC/books_convert.c '{0x1033, 11}' '{0x1033, 10}'
-mutant whole_text $SRC/books_convert_text.c 'return row->length_at == BOOKS_CONVERT_CODE || stage->state.len == declared;' 'return true;'
+mutant whole_text $SRC/books_convert_text.c 'return stage->state.len == declared;' 'return true;'
+mutant code_shape $SRC/books_convert_text.c 'return stage->state.n_parts == 1u && books_convert_code_ok(row->field, stage->text, stage->state.len);' 'return stage->state.n_parts == 1u;'
 mutant reading_person $SRC/books_convert_invoices.c 'if (old->person != 0) return books_convert_stop(frame, INVOICES_READING_SET' 'if (false && old->person != 0) return books_convert_stop(frame, INVOICES_READING_SET'
 mutant closed_time $SRC/books_convert_plain.c 'CLOSED_TIME_AT = 8' 'CLOSED_TIME_AT = 4'
 git checkout -q -- "$SRC"

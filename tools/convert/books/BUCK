@@ -14,6 +14,7 @@ c_library(
     srcs = [
         "src/books_convert.c",
         "src/books_convert_books.c",
+        "src/books_convert_code.c",
         "src/books_convert_emit.c",
         "src/books_convert_hold.c",
         "src/books_convert_invoices.c",
@@ -222,5 +223,17 @@ c_test(
         ":invoices_new_side",
         ":invoices_old_side",
         ":kit",
+    ],
+)
+
+c_test(
+    name = "books_codes_test",
+    srcs = ["tests/books_codes_test.c"],
+    deps = [
+        ":digest",
+        ":invoices_new_side",
+        ":invoices_old_side",
+        ":kit",
+        ":oldlog",
     ],
 )

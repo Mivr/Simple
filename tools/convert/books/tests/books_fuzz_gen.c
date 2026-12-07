@@ -12,6 +12,8 @@ enum { AMOUNT_LIMIT = 100000000, WHOLE_MAX = 52, TEXT_BUFFER = 256, RAW_KINDS = 
 
 enum { CODE_EIK_SAID = 2, CODE_EIK_SENT = 4, CODE_BIC_SAID = 8, CODE_BIC_SENT = 16, CODES_SAID = 10, CODE_BYTE = 5 };
 
+enum { CODES_SHAPED = 32, EIK_SHORT = 9, EIK_LONG = 13, BIC_SHORT = 8, BIC_LONG = 11, DIGITS = 10, LETTERS = 26 };
+
 fuzz_model fuzz_generated;
 
 static char texts[24][TEXT_BUFFER];
@@ -66,10 +68,29 @@ typedef struct code_choice {
     uint8_t said;
     uint8_t sent;
     uint32_t max;
+    uint32_t shorter;
+    uint32_t longer;
 } code_choice;
 
-static const code_choice CODES[2] = {{OLD_INVOICES_FIELD_EIK, CODE_EIK_SAID, CODE_EIK_SENT, OLD_INVOICES_EIK_MAX},
-                                     {OLD_INVOICES_FIELD_BIC, CODE_BIC_SAID, CODE_BIC_SENT, OLD_INVOICES_BIC_MAX}};
+static const code_choice CODES[2] = {
+    {OLD_INVOICES_FIELD_EIK, CODE_EIK_SAID, CODE_EIK_SENT, OLD_INVOICES_EIK_MAX, EIK_SHORT, EIK_LONG},
+    {OLD_INVOICES_FIELD_BIC, CODE_BIC_SAID, CODE_BIC_SENT, OLD_INVOICES_BIC_MAX, BIC_SHORT, BIC_LONG}};
+
+char fuzz_code_letter(uint32_t owner, uint32_t field, uint32_t index) {
+    if (field == OLD_INVOICES_FIELD_EIK) return (char)('0' + (owner * 7u + index) % DIGITS);
+    return (char)('A' + (owner * 7u + field * 3u + index) % LETTERS);
+}
+
+static const char *shaped_of(const code_choice *code, uint32_t owner, uint32_t length) {
+    for (uint32_t index = 0; index < length; index++) texts[code->field][index] = fuzz_code_letter(owner, code->field, index);
+    texts[code->field][length] = 0;
+    return texts[code->field];
+}
+
+static const char *code_text(const code_choice *code, uint32_t owner, const uint8_t *chunk) {
+    if ((chunk[CODE_BYTE] & CODES_SHAPED) == 0) return text_of(code->field, owner, code->field, 1u + chunk[4] % code->max);
+    return shaped_of(code, owner, (chunk[4] & 1u) != 0 ? code->longer : code->shorter);
+}
 
 static uint16_t announced(uint8_t choice) {
     uint16_t codes = 0;
@@ -84,11 +105,9 @@ static void send_codes(const build_slot *slot, const uint8_t *chunk) {
         const code_choice *code = &CODES[index];
         kit_text text = {slot->type, slot->corr, slot->owner, code->field, NULL, 255};
         if ((chunk[CODE_BYTE] & code->said) == 0) continue;
-        if ((chunk[CODE_BYTE] & code->sent) == 0) {
-            fuzz_generated.must_stop = true;
-            continue;
-        }
-        text.text = text_of(code->field, slot->owner, code->field, 1u + chunk[4] % code->max);
+        if ((chunk[CODE_BYTE] & code->sent) == 0 || (chunk[CODE_BYTE] & CODES_SHAPED) == 0) fuzz_generated.must_stop = true;
+        if ((chunk[CODE_BYTE] & code->sent) == 0) continue;
+        text.text = code_text(code, slot->owner, chunk);
         (void)convert_books_kit_log_text(&text);
     }
 }
@@ -331,7 +350,7 @@ void fuzz_generate(const uint8_t *data, size_t size) {
 
 static uint8_t valid_byte(const uint8_t *bytes, size_t index, uint8_t drawn) {
     if (index % FUZZ_CHUNK == 0) return (uint8_t)((drawn & 0x7Fu) % 9u);
-    if (index % FUZZ_CHUNK == CODE_BYTE && bytes[index - CODE_BYTE] == 0u) return (uint8_t)(drawn & ~CODES_SAID);
+    if (index % FUZZ_CHUNK == CODE_BYTE && bytes[index - CODE_BYTE] == 0u) return (uint8_t)(drawn | ((drawn & CODES_SAID) << 1) | CODES_SHAPED);
     return drawn;
 }
 
