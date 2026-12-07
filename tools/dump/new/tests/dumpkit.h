@@ -26,6 +26,7 @@ bool dumpkit_prepare_empty(void);
 bool dumpkit_prepare_rich(void);
 bool dumpkit_prepare_venue(void);
 bool dumpkit_prepare_notify(void);
+bool dumpkit_prepare_money(void);
 dump_new_rc dumpkit_dump_new_on(ports_kfs_t files, dump_new_report *report);
 
 size_t dumpkit_new_count(void);
@@ -33,6 +34,7 @@ const char *dumpkit_new_line(size_t index);
 size_t dumpkit_derived_count(void);
 const char *dumpkit_derived_line(size_t index);
 void dumpkit_set_families(unsigned families);
+void dumpkit_set_money_printer(bool present);
 size_t dumpkit_initial_count(void);
 size_t dumpkit_initial_equal_count(void);
 size_t dumpkit_golden_count(const unsigned char *golden, size_t length);
