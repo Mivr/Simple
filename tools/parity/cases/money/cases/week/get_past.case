@@ -1,0 +1,23 @@
+case get-past
+at 1796724000
+# local 2026-12-08 12:00
+# moneytool_get/past_night_without_anything_is_final_with_no_receipts
+call token:caller01 money.get {"date":"2026-12-02"}
+# expect Events: none in the calendar.
+# expect No income recorded.
+# expect Forecast: none.
+# moneytool_get/replaced_totals_line_appears_after_the_first_receipt
+call token:caller01 money.get {"date":"2026-12-03"}
+# expect Tips 0.00 EUR: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not 
+# expect Income 25.00 EUR (gross, VAT included; tips not included): bar 0.00, door 0.00, other 25.00.
+# expect Paid 25.00 EUR: cash 0.00, card 0.00, other 25.00; this includes tips 0.00.
+# expect Imported night totals for this night were replaced by POS receipts.
+# expect Receipts 1, refunds 0, voided 0.
+# moneytool_get/several_events_are_listed_in_start_order_cancelled_and_unnamed
+call token:caller01 money.get {"date":"2026-12-12"}
+call token:caller01 money.get {"date":"2026-12-08"}
+# expect Events: Afternoon Tea Dance (event 00000000-0000-4000-8000-000000000001, cancelled), (no name) 
+# expect (event 00000000-0000-4000-8000-000000000002), Late Room (event 
+# expect 00000000-0000-4000-8000-000000000003).
+# expect No income recorded.
+# expect Forecast: none.

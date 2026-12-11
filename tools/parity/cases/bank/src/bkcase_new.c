@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "tools/dump/new/money/dump_money.h"
 
 enum { KEY_ROOM = 64 };
 
@@ -68,7 +69,8 @@ static dump_new_config dump_config(bkcase_new_work *work) {
     config.window_bytes = club_host.window_bytes;
     config.sink = (dump_new_sink){work, take_line};
     config.work = &work->dump_work;
-    config.families = DUMP_NEW_VENUE;
+    config.families = DUMP_NEW_VENUE | DUMP_NEW_MONEY;
+    config.money = dump_money_print;
     return config;
 }
 

@@ -28,7 +28,7 @@ static bkcase_old_rc run_steps(bkcase_old_work *work) {
     if (parity_old_run(&golden->runner, &work->file, &work->transcript) != PARITY_OLD_OK) {
         return BKCASE_OLD_STOPPED;
     }
-    golden->families = DUMP_OLD_VENUE;
+    golden->families = DUMP_OLD_VENUE | DUMP_OLD_MONEY;
     return golden_old_dump(golden) == GOLDEN_OLD_OK ? BKCASE_OLD_OK : BKCASE_OLD_DUMP;
 }
 

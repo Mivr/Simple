@@ -37,7 +37,7 @@ case sweep-bank-list_requests-typical
 35 0 No open payment requests.\n
 36 1 offset: give a whole number from 0 to 2048.\n
 == sweep-bank-list_requests-typical dump
-=300
+=312
 == sweep-bank-mark_paid-typical transcript
 case sweep-bank-mark_paid-typical
 1 1 request_id: required.\n
@@ -67,7 +67,7 @@ case sweep-bank-mark_paid-typical
 25 1 request_id: no request 2048.\n
 26 1 request_id: give a whole number from 1 to 2048.\n
 == sweep-bank-mark_paid-typical dump
-=300
+=312
 == sweep-bank-cancel_request-typical transcript
 case sweep-bank-cancel_request-typical
 1 1 request_id: required.\n
@@ -88,4 +88,4 @@ case sweep-bank-cancel_request-typical
 16 1 request_id: no request 2048.\n
 17 1 request_id: give a whole number from 1 to 2048.\n
 == sweep-bank-cancel_request-typical dump
-=300
+=312

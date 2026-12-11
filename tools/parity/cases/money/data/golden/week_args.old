@@ -1,0 +1,77 @@
+== args-get-week transcript
+case args-get-week
+1 1 give either date or event_id.\n
+2 1 give either date or event_id.\n
+3 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+4 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+5 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+6 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+7 0 Night 2000-01-01 (Saturday): final, no receipts.\nEvents: none in the calendar.\nNo income recorded.\nForecast: none.\n
+8 0 Night 2099-12-31 (Thursday): not started; it starts 2099-12-31 12:00.\nEvents: none in the calendar.\nNo income recorded.\nForecast: none.\n
+9 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+11 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+12 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+13 1 event_id: not a UUID.\n
+14 1 event_id: no event with this id in the calendar.\n
+15 1 event_id: not a UUID.\n
+16 1 event_id: not a UUID.\n
+17 1 event_id: not a UUID.\n
+== args-get-week dump
+=670
+== args-list-week transcript
+case args-list-week
+1 1 from_date: required.\n
+2 1 to_date: required.\n
+3 1 from_date: required.\n
+4 1 to_date: must not be before from_date.\n
+5 0 1 night from 2026-12-05 to 2026-12-05 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n2026-12-05 Sat | final | income 1520.40 = bar 1180.40 + door 340.00 + other 0.00 | cash 410.00, card 1153.20, other 0.00 | tips 42.80 | receipts 131, voided 3, open 2 | forecast 1400.00, diff +120.40 (+8.6%) | events: Deep Frequencies\nTotals over 1 night: income 1520.40 = bar 1180.40 + door 340.00 + other 0.00 | cash 410.00, card 1153.20, other 0.00 | tips 42.80 | receipts 131, voided 3 | forecast 1400.00 vs income 1520.40, diff +120.40 (+8.6%) over 1 night with a forecast.\nTips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n
+6 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+7 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+8 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+9 0 5 nights from 2026-12-04 to 2026-12-10 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n2026-12-04 Fri | final | income 1320.50 = bar 1010.50 + door 310.00 + other 0.00 | cash 400.00, card 958.10, other 0.00 | tips 37.60 | receipts 118, voided 2 | forecast 1200.00, diff +120.50 (+10.0%) | events: Friday Session\n2026-12-05 Sat | final | income 1520.40 = bar 1180.40 + door 340.00 + other 0.00 | cash 410.00, card 1153.20, other 0.00 | tips 42.80 | receipts 131, voided 3, open 2 | forecast 1400.00, diff +120.40 (+8.6%) | events: Deep Frequencies\n2026-12-06 Sun | not final | income 20.00 = bar 0.00 + door 20.00 + other 0.00 | cash 20.00, card 0.00, other 0.00 | tips 0.00 | receipts 2, voided 0 | forecast none | no events\n2026-12-07 Mon | not started | no income | forecast 600.00 | events: Vinyl Monday\n2026-12-08 Tue | not final | income 10.00 = bar 0.00 + door 10.00 + other 0.00 | cash 10.00, card 0.00, other 0.00 | tips 0.00 | receipts 1, voided 0 | forecast none | events: One; Two, cancelled; Three; Four; and 2 more\nTotals over 5 nights: income 2870.90 = bar 2190.90 + door 680.00 + other 0.00 | cash 840.00, card 2111.30, other 0.00 | tips 80.40 | receipts 252, voided 5 | forecast 2600.00 vs income 2840.90, diff +240.90 (+9.3%) over 2 nights with a forecast.\n2 of these nights are not final.\nTips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n
+10 0 5 nights from 2026-12-04 to 2026-12-10 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n2026-12-05 Sat | final | income 1520.40 = bar 1180.40 + door 340.00 + other 0.00 | cash 410.00, card 1153.20, other 0.00 | tips 42.80 | receipts 131, voided 3, open 2 | forecast 1400.00, diff +120.40 (+8.6%) | events: Deep Frequencies\n2026-12-06 Sun | not final | income 20.00 = bar 0.00 + door 20.00 + other 0.00 | cash 20.00, card 0.00, other 0.00 | tips 0.00 | receipts 2, voided 0 | forecast none | no events\n2026-12-07 Mon | not started | no income | forecast 600.00 | events: Vinyl Monday\n2026-12-08 Tue | not final | income 10.00 = bar 0.00 + door 10.00 + other 0.00 | cash 10.00, card 0.00, other 0.00 | tips 0.00 | receipts 1, voided 0 | forecast none | events: One; Two, cancelled; Three; Four; and 2 more\nTotals over 5 nights: income 2870.90 = bar 2190.90 + door 680.00 + other 0.00 | cash 840.00, card 2111.30, other 0.00 | tips 80.40 | receipts 252, voided 5 | forecast 2600.00 vs income 2840.90, diff +240.90 (+9.3%) over 2 nights with a forecast.\n2 of these nights are not final.\nTips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n
+11 0 5 nights from 2026-12-04 to 2026-12-10 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\nTotals over 5 nights: income 2870.90 = bar 2190.90 + door 680.00 + other 0.00 | cash 840.00, card 2111.30, other 0.00 | tips 80.40 | receipts 252, voided 5 | forecast 2600.00 vs income 2840.90, diff +240.90 (+9.3%) over 2 nights with a forecast.\n2 of these nights are not final.\nTips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n
+12 0 5 nights from 2026-12-04 to 2026-12-10 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\nTotals over 5 nights: income 2870.90 = bar 2190.90 + door 680.00 + other 0.00 | cash 840.00, card 2111.30, other 0.00 | tips 80.40 | receipts 252, voided 5 | forecast 2600.00 vs income 2840.90, diff +240.90 (+9.3%) over 2 nights with a forecast.\n2 of these nights are not final.\nTips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n
+13 1 offset: give a whole number from 0 to 62.\n
+14 1 offset: give a whole number from 0 to 62.\n
+15 1 offset: give a whole number from 0 to 62.\n
+16 1 offset: give a whole number from 0 to 62.\n
+== args-list-week dump
+=670
+== args-set-week transcript
+case args-set-week
+1 1 date: required.\n
+2 1 date: required.\n
+3 1 expected: required.\n
+4 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+5 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+6 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+7 0 Night 2026-12-20 (Sunday): not started; it starts 2026-12-20 12:00.\nEvents: none in the calendar.\nNo income recorded.\nForecast: none.\n
+== args-set-week dump
+=670
+== args-all-week transcript
+case args-all-week
+1 1 unknown argument: extra.\n
+2 1 unknown argument: extra.\n
+3 1 unknown argument: extra.\n
+4 1 unknown argument: a_very_long_argument_name_that_goes_on_and_on_and_on_and_on_and_.\n
+5 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+6 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+7 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+8 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+9 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+10 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+11 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+12 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+13 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+14 0 Night 2026-12-05 (Saturday): final.\nEvents: Deep Frequencies (event 3f1e9a52-7c4b-4d2e-9a61-0b5c8d7e2f10).\nIncome 1520.40 EUR (gross, VAT included; tips not included): bar 1180.40, door 340.00, other 0.00.\nPaid 1563.20 EUR: cash 410.00, card 1153.20, other 0.00; this includes tips 42.80.\nTips 42.80 EUR: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\nReceipts 131, refunds 0, voided 3.\nOpen receipts, not counted until completed: 2, paid 18.50 EUR.\nForecast 1400.00 EUR (low 1100.00, high 1700.00; bar 1050.00, door 350.00), made 2026-12-01 11:30 by import.\nDifference to expected: +120.40 EUR (+8.6%); bar +130.40 EUR (+12.4%); door -10.00 EUR (-2.9%).\n
+15 0 1 night from 2026-12-04 to 2026-12-04 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n2026-12-04 Fri | final | income 1320.50 = bar 1010.50 + door 310.00 + other 0.00 | cash 400.00, card 958.10, other 0.00 | tips 37.60 | receipts 118, voided 2 | forecast 1200.00, diff +120.50 (+10.0%) | events: Friday Session\nTotals over 1 night: income 1320.50 = bar 1010.50 + door 310.00 + other 0.00 | cash 400.00, card 958.10, other 0.00 | tips 37.60 | receipts 118, voided 2 | forecast 1200.00 vs income 1320.50, diff +120.50 (+10.0%) over 1 night with a forecast.\nTips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n
+16 0 Set.\nForecast for night 2026-12-21 (Monday): 100.00 EUR, made 2026-12-06 13:00 by hand, gross (VAT included).\n
+== args-all-week dump
+=654
++money.forecast night=20808 has=0 source=2 made=1796554800 low=0 expected=10000 high=0 bar=0 door=0
+=1
+-1
++money.forecast_counts nights=14 rejected=0
+=14

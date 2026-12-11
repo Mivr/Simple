@@ -41,6 +41,7 @@ static _Alignas(16) unsigned char new_storage[NEW_DATA_BYTES + STORAGE_SLACK];
 static _Alignas(16) unsigned char memory[MEMORY_BYTES];
 static _Alignas(16) unsigned char moved[MOVED_BYTES];
 static _Alignas(16) unsigned char read_buffer[READ_BYTES];
+static uint32_t chosen_group;
 static const ev_application *chosen_application = &money_test_app;
 
 static const char OLD_NAME[] = "old.log";
@@ -48,6 +49,14 @@ static const char OUT_NAME[] = "events";
 
 void convert_money_kit_use(const ev_application *application) {
     chosen_application = application;
+}
+
+void convert_money_kit_use_group(uint32_t group_bytes) {
+    chosen_group = group_bytes;
+}
+
+uint32_t convert_money_kit_group(void) {
+    return chosen_group != 0 ? chosen_group : club_host.group_bytes;
 }
 
 static core_str_t name_of(const char *text) {
@@ -59,6 +68,7 @@ bool convert_money_kit_reset(void) {
     bool ready = simfs_init(&old_fs, old_storage, sizeof old_storage, OLD_FILES, OLD_DATA_BYTES);
     ready = simfs_init(&new_fs, new_storage, sizeof new_storage, NEW_FILES, NEW_DATA_BYTES) && ready;
     simrng_seed(&rng, RNG_SEED);
+    chosen_group = 0;
     money_convert_reset(&convert_money_kit_money);
     mappings[0] = money_convert_mapping(&convert_money_kit_money);
     memset(convert_money_kit_records, 0, sizeof convert_money_kit_records);
@@ -87,7 +97,7 @@ static convert_config config_of(void) {
     config.random = simrng_port(&rng);
     config.mappings = mappings;
     config.mapping_count = 1;
-    config.group_bytes = club_host.group_bytes;
+    config.group_bytes = convert_money_kit_group();
     config.window_bytes = club_host.window_bytes;
     config.tables = club_host.tables;
     config.scratch = club_host.scratch;
@@ -142,7 +152,7 @@ int convert_money_kit_read(void) {
     args.files = simfs_port(&new_fs);
     args.name = name_of(OUT_NAME);
     args.guard = &fresh;
-    args.group_max = club_host.group_bytes;
+    args.group_max = convert_money_kit_group();
     args.read_only = true;
     args.buffer = read_buffer;
     args.buffer_bytes = sizeof read_buffer;
@@ -187,7 +197,7 @@ const void *convert_money_kit_state(const char *selector) {
     config.memory_bytes = sizeof memory;
     config.scratch = club_host.scratch;
     config.scratch_bytes = club_host.scratch_bytes;
-    config.group_bytes = club_host.group_bytes;
+    config.group_bytes = convert_money_kit_group();
     config.window_bytes = club_host.window_bytes;
     config.fold_only = true;
     if (evreplay_run(&kit_replay, &config, &report) != EVREPLAY_SAME) return NULL;

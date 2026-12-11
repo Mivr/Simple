@@ -20,14 +20,12 @@ n, `+text` adds one). The old dumps hold the Venue, notification and Money famil
   first and build again, the program embeds them). `cscase_try_old <case> <seed>` and `cscase_try_new <case> <seed>` run one case file by hand. `coverage.py <repository root>` checks
   the `module` claims below.
 
-### What the new dump cannot compare yet
+### What the dumps compare
 
-`tools/dump/new` prints no Money family at this base (T651d is not merged: its rows `money.sales_shared`, `money.ledger_shared` and the others are `NOT_COMPARED_YET`).
-So the old golden dumps hold the `cash.*` and `money.*` lines (and the empty `pos.*`, `bank.*`, `invoices.*`, `books.*`, `monthend.*` counts), and `cscase_new_check.c` drops
-exactly those prefixes (`unprinted_prefixes`) from the old side before it compares; the Venue and notification lines are compared as in the notifications kit. To keep the cash
-state compared nevertheless, **every case ends with a state probe** appended by `cscase_text.c` (`cash.list` and `cash.counts` over 2026, `cash.balance`, `cash.summary` of
-November), so the two sides must agree on every entry, void and count in the replies. When T651d lands, delete `unprinted_prefixes`, add `DUMP_NEW_MONEY` to the new
-runner's families (`cscase_new.c`) and the old golden lines compare directly; no golden changes.
+The new dump prints the Money families (`DUMP_NEW_MONEY`, `dump_money_print` as `dump_new_config.money`, T651d) and the old goldens hold the `cash.*`, `money.*`
+and the other Money lines (`pos.*`, `bank.*`, `invoices.*`, `books.*`, `monthend.*`), so `cscase_new_check.c` compares the whole dump line for line and drops nothing. Every
+case still ends with a state probe appended by `cscase_text.c` (`cash.list` and `cash.counts` over 2026, `cash.balance`, `cash.summary` of November), so the replies agree on
+every entry, void and count as well.
 
 ## Seeds
 
