@@ -1,4 +1,4 @@
-# Conversion report (T691a)
+# Conversion report (T691a, T692a)
 
 Measured on 2026-12-11 with the release build of `tools/convert/check` (`convert_check`, `check_dump_old`,
 `check_dump_new` with the Venue, notification, Money and Outside families) and the parity runners, on a loaded
@@ -71,7 +71,28 @@ system:
 The old log has no time for these facts either (no stamp, no call). Exact (own stamp), call and carried times are not
 told apart by the file; they were not counted separately.
 
+## The read sweep (T692a)
+
+`tools/parity/readsweep` (`parity_readsweep`) took the ids out of the old dump of each log and wrote every read over
+every id, night and month of a range as case files (at most 2,000 calls each). The same files ran on `parity_old` with
+a copy of the old log and on `parity_new` with a copy of the converted file; the transcripts were compared byte for
+byte.
+
+| Log | Range | Ids (people, events, reservations, feedback, invoices, requests, products) | Calls | Case files | Equal | Error answers (both sides) | Old | New |
+|---|---|---|---|---|---|---|---|---|
+| 365 days | 2027-01-10 to 2028-01-20 | 128, 20, 2,000, 730, 730, 365, 0 | 5,823 | 3 | 3 of 3 | 98 | 1 s | 480 s |
+| fill chain | 2027-01-10 to 2027-02-10 | 128, 20, 2,000, 1,024, 8,192, 2,048, 0 | 13,658 | 7 | 6 of 7; 7 of 7 with the text room masked (ruling CR) | 36 | 5 s | 2,990 s |
+| a real log copy | four months around it | | 2,188 | 2 | 2 of 2 | 29 | 0 s | 197 s |
+
+The error answers are the same refusals on both sides (on the 365-day log: 78 "not closed; close it first" of a
+month-end read of an open month, 20 "the event has no series"). On the fill chain, 38 answers of one case file differ, each
+only in the text room of a "nearly full" warning (`cash.list`, `cash.balance`, `money.get`, `invoices.list`, ...):
+the old cash ledger had 902,713 bytes of text left and the new 116,281, the old invoice list 1,373,792 and the new
+325,216. Both sides used the same bytes (145,863 and 199,072); the pools are smaller by ruling BF1 (the cash ledger
+262,144 bytes, the old 1,048,576; the invoice texts 524,288, the old 1,572,864). With that figure masked every file
+is equal (ruling CR). The new runner's time is mostly the replay of the
+converted file at the start of each case file.
+
 ## Not done here
 
 - Golden files of the full-size logs (T694a).
-- The read sweep over every read tool (T692a).
