@@ -1,0 +1,42 @@
+== unpayable-story transcript
+case unpayable-story
+1 1 Refused: invoice 1 is not a read invoice that can be paid (not read yet, not an invoice, or a credit note); nothing changed.\n
+2 1 Refused: invoice 2 is not a read invoice that can be paid (not read yet, not an invoice, or a credit note); nothing changed.\n
+3 1 Refused: invoice 4 has no valid IBAN; correct it with correct_invoice first. Nothing changed.\n
+4 1 Refused: invoice 5 names IBAN BG15XMPL98765432109876, not BG95EXMP12341012345678; nothing changed.\n
+5 1 Refused: invoice 6 is already paid; nothing changed.\n
+6 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 100.00 EUR\n  Reason: Ice for the bar\nDue 2026-12-05.\nInvoices: 7 (together 100.00 EUR).\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+7 1 Refused: invoice 7 is already in payment request 1; nothing changed.\n
+8 0 Marked request 1 paid on 2026-11-30.\nRequest 1 | paid 2026-11-30 (marked by Caller 02 2026-11-30 14:30) | 100.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: Ice for the bar | invoices 7 | by Caller 01 2026-11-30 14:30\n
+9 1 Refused: invoice 7 is already paid; nothing changed.\n
+10 1 Refused: invoice 6 is already paid; nothing changed.\n
+11 1 Refused: invoice 5 names IBAN BG15XMPL98765432109876, not BG95EXMP12341012345678; nothing changed.\n
+12 1 Refused: invoice 1 is not a read invoice that can be paid (not read yet, not an invoice, or a credit note); nothing changed.\n
+13 0 1 payment request.\nRequest 1 | paid 2026-11-30 (marked by Caller 02 2026-11-30 14:30) | 100.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: Ice for the bar | invoices 7 | by Caller 01 2026-11-30 14:30\n
+== unpayable-story dump
+=300
+== links-story transcript
+case links-story
+1 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 125.50 EUR\n  Reason: Ice for the bar\nDue 2026-12-05.\nInvoices: 8, 10 (together 125.50 EUR).\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+2 0 Requested payment 2; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 90.00 EUR\n  Reason: Ice for the bar\nDue 2026-12-05.\nInvoices: 3, 9 (together 200.00 EUR).\nWarning: the invoices add up to 200.00 EUR, the request is 90.00 EUR.\nWhen it is paid, call mark_payment_paid with request_id 2.\n
+3 0 Request 2: open.\nRequest 2 | open | 90.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: Ice for the bar | invoices 3, 9 | by Caller 01 2026-11-30 14:30\nPay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 90.00 EUR\n  Reason: Ice for the bar\n
+4 0 Cancelled request 1.\nRequest 1 | cancelled (by Caller 02 2026-11-30 14:30) | 125.50 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: Ice for the bar | invoices 8, 10 | by Caller 01 2026-11-30 14:30\n
+5 0 Requested payment 3; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 125.50 EUR\n  Reason: Ice for the bar\nDue 2026-12-05.\nInvoices: 10, 8 (together 125.50 EUR).\nWhen it is paid, call mark_payment_paid with request_id 3.\n
+6 0 3 payment requests.\nRequest 3 | open | 125.50 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: Ice for the bar | invoices 8, 10 | by Caller 01 2026-11-30 14:30\nRequest 2 | open | 90.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: Ice for the bar | invoices 3, 9 | by Caller 01 2026-11-30 14:30\nRequest 1 | cancelled (by Caller 02 2026-11-30 14:30) | 125.50 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: Ice for the bar | by Caller 01 2026-11-30 14:30\n
+== links-story dump
+=300
+== gone-story transcript
+case gone-story
+1 1 Refused: beneficiary c4a07b21-5e6f-4a1b-9c2d-3e4f5a6b7c8d is no longer saved in the Viva app; nothing changed.\n
+2 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: Sound rental (saved as Example Audio Ltd), IBAN BG73TEST56781098765432 (archived in the app; restore it there first)\n  Amount: 1.00 EUR\n  Reason: x\nDue 2026-12-05.\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+3 0 1 open payment request.\nRequest 1 | open | 1.00 EUR | Sound rental (saved as Example Audio Ltd) | IBAN BG73TEST56781098765432 | due 2026-12-05 | reason: x | by Caller 01 2026-11-30 14:30\n
+== gone-story dump
+=300
+== reason-parts-story transcript
+case reason-parts-story
+1 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 3.00 EUR\n  Reason: ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ\nDue 2026-12-05.\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+2 0 Request 1: open.\nRequest 1 | open | 3.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ | by Caller 01 2026-11-30 14:30\nPay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 3.00 EUR\n  Reason: ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ\n
+3 0 Requested payment 2; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 3.00 EUR\n  Reason: qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\nDue 2026-12-05.\nWhen it is paid, call mark_payment_paid with request_id 2.\n
+4 0 2 open payment requests.\nRequest 2 | open | 3.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq | by Caller 01 2026-11-30 14:30\nRequest 1 | open | 3.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ | by Caller 01 2026-11-30 14:30\n
+== reason-parts-story dump
+=300

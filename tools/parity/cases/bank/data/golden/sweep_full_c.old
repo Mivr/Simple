@@ -1,0 +1,51 @@
+== sweep-bank-mark_paid-full transcript
+case sweep-bank-mark_paid-full
+1 1 request_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 request_id: no request 1.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 request_id: required.\n
+8 1 request_id: give a whole number from 1 to 2048.\n
+9 1 request_id: give a whole number from 1 to 2048.\n
+10 1 request_id: give a whole number from 1 to 2048.\n
+11 1 request_id: give a whole number from 1 to 2048.\n
+12 1 request_id: give a whole number from 1 to 2048.\n
+13 1 request_id: give a whole number from 1 to 2048.\n
+14 1 request_id: no request 1.\n
+15 1 request_id: no request 1.\n
+16 1 request_id: no request 1.\n
+17 1 request_id: no request 1.\n
+18 1 request_id: no request 1.\n
+19 1 request_id: no request 1.\n
+20 1 request_id: no request 1.\n
+21 1 request_id: no request 1.\n
+22 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+23 1 request_id: give a whole number from 1 to 2048.\n
+24 1 request_id: no request 1.\n
+25 1 request_id: no request 2048.\n
+26 1 request_id: give a whole number from 1 to 2048.\n
+== sweep-bank-mark_paid-full dump
+=2159
+== sweep-bank-cancel_request-full transcript
+case sweep-bank-cancel_request-full
+1 1 request_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 request_id: no request 1.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 request_id: required.\n
+8 1 request_id: give a whole number from 1 to 2048.\n
+9 1 request_id: give a whole number from 1 to 2048.\n
+10 1 request_id: give a whole number from 1 to 2048.\n
+11 1 request_id: give a whole number from 1 to 2048.\n
+12 1 request_id: give a whole number from 1 to 2048.\n
+13 1 request_id: give a whole number from 1 to 2048.\n
+14 1 request_id: give a whole number from 1 to 2048.\n
+15 1 request_id: no request 1.\n
+16 1 request_id: no request 2048.\n
+17 1 request_id: give a whole number from 1 to 2048.\n
+== sweep-bank-cancel_request-full dump
+=2159

@@ -1,0 +1,355 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "facts",
+    srcs = [
+        "src/bkcase_facts.c",
+        "src/bkcase_facts_card.c",
+        "src/bkcase_facts_invoices.c",
+        "src/bkcase_facts_wallet.c",
+    ],
+    headers = ["bkcase_facts.h"],
+    deps = [
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/eutime:eutime",
+        "//systems/club/bank/cardpay:cardpay",
+        "//systems/club/bank/wallet:wallet",
+        "//systems/club/invoices/invoices:invoices",
+        "//systems/club/money/sales:sales",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/dlog:dlog",
+    ],
+)
+
+c_binary(
+    name = "cases_seed_facts",
+    srcs = ["src/cases_seed_facts_main.c"],
+    deps = [
+        ":facts",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_old",
+    srcs = ["src/cases_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_new",
+    srcs = ["src/cases_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+    ],
+)
+
+c_embed(name = "case_args_amount", src = "cases/args/args_amount.case", symbol = "bkcase_case_args_amount", max_bytes = 262144)
+c_embed(name = "case_args_close", src = "cases/args/args_close.case", symbol = "bkcase_case_args_close", max_bytes = 262144)
+c_embed(name = "case_args_common", src = "cases/args/args_common.case", symbol = "bkcase_case_args_common", max_bytes = 262144)
+c_embed(name = "case_args_invoices", src = "cases/args/args_invoices.case", symbol = "bkcase_case_args_invoices", max_bytes = 262144)
+c_embed(name = "case_args_payee", src = "cases/args/args_payee.case", symbol = "bkcase_case_args_payee", max_bytes = 262144)
+c_embed(name = "case_args_read", src = "cases/args/args_read.case", symbol = "bkcase_case_args_read", max_bytes = 262144)
+c_embed(name = "case_side_never_read", src = "cases/bare/side_never_read.case", symbol = "bkcase_case_side_never_read", max_bytes = 262144)
+c_embed(name = "case_nights", src = "cases/card/nights.case", symbol = "bkcase_case_nights", max_bytes = 262144)
+c_embed(name = "case_paging", src = "cases/card/paging.case", symbol = "bkcase_case_paging", max_bytes = 262144)
+c_embed(name = "case_week_list", src = "cases/card/week_list.case", symbol = "bkcase_case_week_list", max_bytes = 262144)
+c_embed(name = "case_notes_unreachable", src = "cases/empty/notes_unreachable.case", symbol = "bkcase_case_notes_unreachable", max_bytes = 262144)
+c_embed(name = "case_nothing_read", src = "cases/empty/nothing_read.case", symbol = "bkcase_case_nothing_read", max_bytes = 262144)
+c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initialize.case", symbol = "bkcase_case_tools_and_initialize", max_bytes = 262144)
+c_embed(name = "case_many_payees", src = "cases/many/many_payees.case", symbol = "bkcase_case_many_payees", max_bytes = 262144)
+c_embed(name = "case_close_budget", src = "cases/requests/close_budget.case", symbol = "bkcase_case_close_budget", max_bytes = 262144)
+c_embed(name = "case_close_cancel", src = "cases/requests/close_cancel.case", symbol = "bkcase_case_close_cancel", max_bytes = 262144)
+c_embed(name = "case_close_filters", src = "cases/requests/close_filters.case", symbol = "bkcase_case_close_filters", max_bytes = 262144)
+c_embed(name = "case_close_long", src = "cases/requests/close_long.case", symbol = "bkcase_case_close_long", max_bytes = 262144)
+c_embed(name = "case_close_mark", src = "cases/requests/close_mark.case", symbol = "bkcase_case_close_mark", max_bytes = 262144)
+c_embed(name = "case_close_one", src = "cases/requests/close_one.case", symbol = "bkcase_case_close_one", max_bytes = 262144)
+c_embed(name = "case_close_overdue", src = "cases/requests/close_overdue.case", symbol = "bkcase_case_close_overdue", max_bytes = 262144)
+c_embed(name = "case_close_refused", src = "cases/requests/close_refused.case", symbol = "bkcase_case_close_refused", max_bytes = 262144)
+c_embed(name = "case_example", src = "cases/requests/example.case", symbol = "bkcase_case_example", max_bytes = 262144)
+c_embed(name = "case_gone", src = "cases/requests/gone.case", symbol = "bkcase_case_gone", max_bytes = 262144)
+c_embed(name = "case_links", src = "cases/requests/links.case", symbol = "bkcase_case_links", max_bytes = 262144)
+c_embed(name = "case_reason_parts", src = "cases/requests/reason_parts.case", symbol = "bkcase_case_reason_parts", max_bytes = 262144)
+c_embed(name = "case_unpayable", src = "cases/requests/unpayable.case", symbol = "bkcase_case_unpayable", max_bytes = 262144)
+c_embed(name = "case_blocks", src = "cases/wallet/blocks.case", symbol = "bkcase_case_blocks", max_bytes = 262144)
+c_embed(name = "case_flags", src = "cases/wallet/flags.case", symbol = "bkcase_case_flags", max_bytes = 262144)
+c_embed(name = "case_transactions", src = "cases/wallet/transactions.case", symbol = "bkcase_case_transactions", max_bytes = 262144)
+c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "bkcase_base_empty", max_bytes = 4194304)
+c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "bkcase_base_typical", max_bytes = 4194304)
+c_embed(name = "base_full", src = "data/base_full.dump", symbol = "bkcase_base_full", max_bytes = 4194304)
+c_embed(name = "base_story", src = "data/base_story.dump", symbol = "bkcase_base_story", max_bytes = 4194304)
+c_embed(name = "base_bare", src = "data/base_bare.dump", symbol = "bkcase_base_bare", max_bytes = 4194304)
+c_embed(name = "base_many", src = "data/base_many.dump", symbol = "bkcase_base_many", max_bytes = 4194304)
+c_embed(name = "seed_story", src = "data/seed_story.dlog", symbol = "bkcase_seed_story", max_bytes = 4194304)
+c_embed(name = "seed_bare", src = "data/seed_bare.dlog", symbol = "bkcase_seed_bare", max_bytes = 4194304)
+c_embed(name = "seed_many", src = "data/seed_many.dlog", symbol = "bkcase_seed_many", max_bytes = 4194304)
+c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "bkcase_golden_empty", max_bytes = 8388608)
+c_embed(name = "golden_bare", src = "data/golden/bare.old", symbol = "bkcase_golden_bare", max_bytes = 8388608)
+c_embed(name = "golden_sweep_empty_a", src = "data/golden/sweep_empty_a.old", symbol = "bkcase_golden_sweep_empty_a", max_bytes = 8388608)
+c_embed(name = "golden_sweep_empty_b", src = "data/golden/sweep_empty_b.old", symbol = "bkcase_golden_sweep_empty_b", max_bytes = 8388608)
+c_embed(name = "golden_sweep_typical_a", src = "data/golden/sweep_typical_a.old", symbol = "bkcase_golden_sweep_typical_a", max_bytes = 8388608)
+c_embed(name = "golden_sweep_typical_b", src = "data/golden/sweep_typical_b.old", symbol = "bkcase_golden_sweep_typical_b", max_bytes = 8388608)
+c_embed(name = "golden_sweep_story_a", src = "data/golden/sweep_story_a.old", symbol = "bkcase_golden_sweep_story_a", max_bytes = 8388608)
+c_embed(name = "golden_sweep_story_b", src = "data/golden/sweep_story_b.old", symbol = "bkcase_golden_sweep_story_b", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_a", src = "data/golden/sweep_full_a.old", symbol = "bkcase_golden_sweep_full_a", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_b", src = "data/golden/sweep_full_b.old", symbol = "bkcase_golden_sweep_full_b", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_c", src = "data/golden/sweep_full_c.old", symbol = "bkcase_golden_sweep_full_c", max_bytes = 8388608)
+c_embed(name = "golden_card", src = "data/golden/card.old", symbol = "bkcase_golden_card", max_bytes = 8388608)
+c_embed(name = "golden_card_paging", src = "data/golden/card_paging.old", symbol = "bkcase_golden_card_paging", max_bytes = 8388608)
+c_embed(name = "golden_wallet", src = "data/golden/wallet.old", symbol = "bkcase_golden_wallet", max_bytes = 8388608)
+c_embed(name = "golden_many", src = "data/golden/many.old", symbol = "bkcase_golden_many", max_bytes = 8388608)
+c_embed(name = "golden_requests_close_a", src = "data/golden/requests_close_a.old", symbol = "bkcase_golden_requests_close_a", max_bytes = 8388608)
+c_embed(name = "golden_requests_close_b", src = "data/golden/requests_close_b.old", symbol = "bkcase_golden_requests_close_b", max_bytes = 8388608)
+c_embed(name = "golden_requests_long_a", src = "data/golden/requests_long_a.old", symbol = "bkcase_golden_requests_long_a", max_bytes = 8388608)
+c_embed(name = "golden_requests_long_b", src = "data/golden/requests_long_b.old", symbol = "bkcase_golden_requests_long_b", max_bytes = 8388608)
+c_embed(name = "golden_requests_invoices", src = "data/golden/requests_invoices.old", symbol = "bkcase_golden_requests_invoices", max_bytes = 8388608)
+c_embed(name = "golden_args_a", src = "data/golden/args_a.old", symbol = "bkcase_golden_args_a", max_bytes = 8388608)
+c_embed(name = "golden_args_b", src = "data/golden/args_b.old", symbol = "bkcase_golden_args_b", max_bytes = 8388608)
+c_embed(name = "golden_args_c", src = "data/golden/args_c.old", symbol = "bkcase_golden_args_c", max_bytes = 8388608)
+c_embed(name = "banktool_names", src = "data/banktool_names.txt", symbol = "bkcase_banktool_names", max_bytes = 16384)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/bkcase_apply.c",
+        "src/bkcase_bundle.c",
+        "src/bkcase_cases.c",
+        "src/bkcase_delta.c",
+        "src/bkcase_seeds.c",
+        "src/bkcase_text.c",
+    ],
+    headers = [
+        "bkcase_bundle.h",
+        "bkcase_cases.h",
+    ],
+    deps = [
+        ":case_args_amount",
+        ":case_args_close",
+        ":case_args_common",
+        ":case_args_invoices",
+        ":case_args_payee",
+        ":case_args_read",
+        ":case_side_never_read",
+        ":case_nights",
+        ":case_paging",
+        ":case_week_list",
+        ":case_notes_unreachable",
+        ":case_nothing_read",
+        ":case_tools_and_initialize",
+        ":case_many_payees",
+        ":case_close_budget",
+        ":case_close_cancel",
+        ":case_close_filters",
+        ":case_close_long",
+        ":case_close_mark",
+        ":case_close_one",
+        ":case_close_overdue",
+        ":case_close_refused",
+        ":case_example",
+        ":case_gone",
+        ":case_links",
+        ":case_reason_parts",
+        ":case_unpayable",
+        ":case_blocks",
+        ":case_flags",
+        ":case_transactions",
+        ":base_empty",
+        ":base_typical",
+        ":base_full",
+        ":base_story",
+        ":base_bare",
+        ":base_many",
+        ":seed_story",
+        ":seed_bare",
+        ":seed_many",
+        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/bkcase_goldens.c"],
+    headers = ["bkcase_goldens.h"],
+    deps = [
+        ":golden_empty",
+        ":golden_bare",
+        ":golden_sweep_empty_a",
+        ":golden_sweep_empty_b",
+        ":golden_sweep_typical_a",
+        ":golden_sweep_typical_b",
+        ":golden_sweep_story_a",
+        ":golden_sweep_story_b",
+        ":golden_sweep_full_a",
+        ":golden_sweep_full_b",
+        ":golden_sweep_full_c",
+        ":golden_card",
+        ":golden_card_paging",
+        ":golden_wallet",
+        ":golden_many",
+        ":golden_requests_close_a",
+        ":golden_requests_close_b",
+        ":golden_requests_long_a",
+        ":golden_requests_long_b",
+        ":golden_requests_invoices",
+        ":golden_args_a",
+        ":golden_args_b",
+        ":golden_args_c",
+        ":cases",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/bkcase_coverage.c"],
+    headers = ["bkcase_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/bkcase_old.c"],
+    headers = ["bkcase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "bkcase_golden_old", srcs = ["src/bkcase_golden_main.c"], deps = [":old_side"])
+
+c_binary(name = "bkcase_try_old", srcs = ["src/bkcase_try_old_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/bkcase_convert.c",
+        "src/bkcase_new.c",
+    ],
+    headers = ["bkcase_new.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/convert/front:front",
+        "//tools/convert/books:books",
+        "//tools/convert/front:old",
+        "//tools/convert/money:money",
+        "//tools/convert/venue:venue",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_binary(name = "bkcase_try_new", srcs = ["src/bkcase_try_new_main.c"], deps = [":new_side"])
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/bkcase_report.c"],
+    headers = ["tests/bkcase_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/bkcase_old_check.c"],
+    headers = ["tests/bkcase_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/bkcase_new_check.c"],
+    headers = ["tests/bkcase_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_test(name = "bank_old_empty_test", srcs = ["tests/bank_old_empty_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_empty_test", srcs = ["tests/bank_new_empty_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_bare_test", srcs = ["tests/bank_old_bare_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_bare_test", srcs = ["tests/bank_new_bare_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_sweep_empty_a_test", srcs = ["tests/bank_old_sweep_empty_a_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_sweep_empty_a_test", srcs = ["tests/bank_new_sweep_empty_a_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_sweep_empty_b_test", srcs = ["tests/bank_old_sweep_empty_b_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_sweep_empty_b_test", srcs = ["tests/bank_new_sweep_empty_b_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_sweep_typical_a_test", srcs = ["tests/bank_old_sweep_typical_a_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_sweep_typical_a_test", srcs = ["tests/bank_new_sweep_typical_a_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_sweep_typical_b_test", srcs = ["tests/bank_old_sweep_typical_b_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_sweep_typical_b_test", srcs = ["tests/bank_new_sweep_typical_b_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_sweep_story_a_test", srcs = ["tests/bank_old_sweep_story_a_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_sweep_story_a_test", srcs = ["tests/bank_new_sweep_story_a_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_sweep_story_b_test", srcs = ["tests/bank_old_sweep_story_b_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_sweep_story_b_test", srcs = ["tests/bank_new_sweep_story_b_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_sweep_full_a_test", srcs = ["tests/bank_old_sweep_full_a_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_sweep_full_a_test", srcs = ["tests/bank_new_sweep_full_a_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_sweep_full_b_test", srcs = ["tests/bank_old_sweep_full_b_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_sweep_full_b_test", srcs = ["tests/bank_new_sweep_full_b_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_sweep_full_c_test", srcs = ["tests/bank_old_sweep_full_c_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_sweep_full_c_test", srcs = ["tests/bank_new_sweep_full_c_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_card_test", srcs = ["tests/bank_old_card_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_card_test", srcs = ["tests/bank_new_card_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_card_paging_test", srcs = ["tests/bank_old_card_paging_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_card_paging_test", srcs = ["tests/bank_new_card_paging_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_wallet_test", srcs = ["tests/bank_old_wallet_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_wallet_test", srcs = ["tests/bank_new_wallet_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_many_test", srcs = ["tests/bank_old_many_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_many_test", srcs = ["tests/bank_new_many_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_requests_close_a_test", srcs = ["tests/bank_old_requests_close_a_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_requests_close_a_test", srcs = ["tests/bank_new_requests_close_a_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_requests_close_b_test", srcs = ["tests/bank_old_requests_close_b_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_requests_close_b_test", srcs = ["tests/bank_new_requests_close_b_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_requests_long_a_test", srcs = ["tests/bank_old_requests_long_a_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_requests_long_a_test", srcs = ["tests/bank_new_requests_long_a_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_requests_long_b_test", srcs = ["tests/bank_old_requests_long_b_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_requests_long_b_test", srcs = ["tests/bank_new_requests_long_b_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_requests_invoices_test", srcs = ["tests/bank_old_requests_invoices_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_requests_invoices_test", srcs = ["tests/bank_new_requests_invoices_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_args_a_test", srcs = ["tests/bank_old_args_a_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_args_a_test", srcs = ["tests/bank_new_args_a_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_args_b_test", srcs = ["tests/bank_old_args_b_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_args_b_test", srcs = ["tests/bank_new_args_b_test.c"], deps = [":new_check"])
+c_test(name = "bank_old_args_c_test", srcs = ["tests/bank_old_args_c_test.c"], deps = [":old_check"])
+c_test(name = "bank_new_args_c_test", srcs = ["tests/bank_new_args_c_test.c"], deps = [":new_check"])
+c_test(name = "bank_bundle_test", srcs = ["tests/bank_bundle_test.c"], deps = [":cases"])
+c_test(name = "bank_cases_test", srcs = ["tests/bank_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+c_test(
+    name = "bank_old_seeds_test",
+    srcs = ["tests/bank_old_seeds_test.c"],
+    deps = [
+        ":facts",
+        ":old_side",
+    ],
+)
+c_test(name = "bank_coverage_test", srcs = ["tests/bank_coverage_test.c"], deps = [":coverage", ":banktool_names"])

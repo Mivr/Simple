@@ -1,0 +1,26 @@
+case till-booking
+at 1796119200
+call token:caller01 cash.book_till {"date":"2026-11-27"}
+call token:caller01 cash.book_till {"date":"2026-11-19"}
+call token:caller01 cash.book_till {"date":"2026-11-26"}
+call token:caller01 cash.book_till {"date":"2026-12-01"}
+call token:caller01 cash.book_till {"date":"2026-11-28"}
+call token:caller01 cash.summary {"from_date":"2026-11-19","to_date":"2026-11-30"}
+call token:caller01 cash.void {"entry_id":8,"reason":"booked too early"}
+call token:caller01 cash.book_till {"date":"2026-11-28"}
+call token:caller01 cash.void {"entry_id":5,"reason":"counted wrong"}
+call token:caller01 cash.summary {"from_date":"2026-11-26","to_date":"2026-11-28"}
+call token:caller01 cash.book_till {"date":"2026-11-27"}
+call token:caller01 cash.book_till {"date":"2026-11-27","before_count":true}
+call token:caller01 cash.book_till {"date":"2026-11-27"}
+call token:caller01 cash.book_till {"date":"2026-11-23"}
+call token:caller01 cash.book_till {"date":"2026-11-22","before_count":true}
+call token:caller02 book_till_cash {"date":"2026-11-28"}
+call token:caller01 cash.list {"from_date":"2026-11-27","to_date":"2026-12-01"}
+call token:caller01 cash.summary {"from_date":"2026-11-26","to_date":"2026-11-28"}
+call token:caller01 cash.void {"entry_id":11,"reason":"a booking voided"}
+call token:caller01 cash.void {"entry_id":12,"reason":"a booking voided again"}
+call token:caller01 cash.add {"replaces_entry_id":5,"amount":80}
+call token:caller01 cash.add {"replaces_entry_id":5,"amount":80,"date":"2026-11-27"}
+call token:caller01 cash.add {"direction":"in","amount":80,"counterparty":"Door till","note":"booked by hand","till":"door","date":"2026-11-26"}
+call token:caller01 cash.book_till {"date":"2026-11-26"}

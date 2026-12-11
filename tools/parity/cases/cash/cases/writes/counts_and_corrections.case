@@ -1,0 +1,32 @@
+case counts-and-corrections
+at 1796119200
+call token:caller01 cash.count {"total":0}
+call token:caller01 cash.add {"direction":"in","amount":500,"counterparty":"Float","note":"opening float","kind":"opening","date":"2026-11-20"}
+call token:caller01 cash.add {"direction":"out","amount":45,"counterparty":"Ice Works","note":"ice","date":"2026-11-21"}
+call token:caller01 cash.count {"date":"2026-11-22","total":455}
+call token:caller01 cash.add {"direction":"in","amount":100,"counterparty":"Door till","note":"door","till":"door","date":"2026-11-23"}
+call token:caller01 cash.count {"date":"2026-11-23","total":560}
+call token:caller01 cash.count {"date":"2026-11-23","total":540,"note":"a second count of the night"}
+call token:caller02 cash.count {"date":"2026-11-24","pieces":{"100":4,"50":2,"20":3,"10":4,"5":2,"2":5,"1":7},"coins":1.25}
+call token:caller02 cash.count {"date":"2026-11-25","pieces":{"500":1},"total":501}
+call token:caller02 cash.count {"date":"2026-11-25","pieces":{"500":1,"20":2},"coins":0.5,"total":540.5,"book_difference":false,"note":"left unbooked"}
+call token:caller02 cash.count {"date":"2026-11-25","total":540.5,"book_difference":true}
+call token:caller02 cash.count {"date":"2026-11-26","total":100000}
+call token:caller02 cash.count {"date":"2026-11-26","total":100000.01}
+call token:caller02 cash.count {"date":"2026-11-26","total":1000,"coins":5}
+call token:caller02 cash.count {"date":"2026-11-26","pieces":{"3":1},"total":3}
+call token:caller02 cash.count {"date":"2026-11-26","pieces":{"500":10000},"total":5000000}
+call token:caller02 cash.count {"date":"2026-11-26","pieces":{},"total":0}
+call token:caller02 cash.count {"date":"2026-11-26","pieces":{"1":0},"coins":0}
+call token:caller02 cash.count {"date":"2026-12-02","total":1}
+call token:caller02 cash.count {"date":"2026-11-24","total":1}
+call token:caller02 cash.count {"total":530}
+call token:caller02 record_cash_count {"total":0,"note":"emptied"}
+call token:caller01 cash.counts {"from_date":"2026-11-20","to_date":"2026-12-01"}
+call token:caller01 cash.counts {"from_date":"2026-11-23","to_date":"2026-11-24"}
+call token:caller01 list_cash_counts {"offset":3}
+call token:caller01 cash.counts {"offset":100}
+call token:caller01 cash.list {"from_date":"2026-11-20","to_date":"2026-12-01","kind":"correction"}
+call token:caller01 cash.balance {"date":"2026-11-23"}
+call token:caller01 cash.balance {}
+call token:caller01 cash.summary {"from_date":"2026-11-20","to_date":"2026-12-01"}

@@ -1,0 +1,12 @@
+case close-mark
+at 1796041800
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":40,"reason":"Ice for Friday","due_date":"2026-12-03"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":40,"reason":"Ice for Friday","due_date":"2026-12-03"}
+at 1796043600
+# banktool_close/mark_paid_defaults_to_today_and_shows_the_request
+call token:caller02 bank.mark_paid {"request_id":1}
+call token:caller02 bank.mark_paid {"request_id":2,"paid_date":"2026-11-28"}
+call token:caller01 bank.list_requests {"status":"all"}
+# expect Marked request 1 paid on 2026-11-30.
+# expect Marked request 2 paid on 2026-11-28.
+# expect 2 payment requests.

@@ -1,0 +1,6 @@
+case many-payees
+at 1796041800
+# banktool_wallet/many_beneficiaries_stop_at_the_text_budget
+call token:caller01 bank.wallet {}
+call token:caller01 bank.wallet {"include_archived":true}
+# expect Viva wallet: 0 wallets, 128 saved beneficiaries.

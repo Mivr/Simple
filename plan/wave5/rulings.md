@@ -1946,3 +1946,19 @@ in the wiring. **CH4.** `books_invoices_direct_test` must not link the new club 
 the dependency is cut, and the old club's symbols are never renamed. **CH5.** The phase-3 verifying replay (4.5 s in
 san) is measured and a change proposed for the lead's ruling. Fresh-start syncs (18 to 44 with Money and Outside) are
 explained per system for the performance lane.
+
+
+## CI (T650c, lead, 2026-12-07)
+CI1 MONEY_INBOX_INPUTS 4 -> 5 (5 clock bindings; invoices and books ticks got 5 of 10 with missed 1), as CG1; marks move by value with phase3_plan_test and PARITY_NEW_PUSH_MARK (BL8). New test every_system_inbox_holds_its_clock_ticks: inbox inputs >= clock bindings per system, read from the wiring tables; mutants Money 4 and Venue 4. CI2 idle dense clock: 14 clock.tick/s and 2.2 fsyncs/s on the configured disk, by design until P751; measurement recorded in lib/drv/clock/README.md as P751's before figure. CI3 phase-3 verifying replay: round 1 verifies the whole 1,611-record file, round 2 (same-twice) an in-memory prefix of 472 records; same in both modes; ~3 s in san. Perf note: a verifying replay is 83% memcmp in the guard's page cache (CF2); queue P757 to study page-level change tracking.
+
+## CJ (P756, lead, 2026-12-07)
+P756's name-check speedups (evcat_names.c, evwire_names.c: bounded memchr, first-byte/length reject, lookup table) accepted: venue 761 -> 205 s, money 707 -> 182 s, books 548 -> 168 s locally. CJ1 convert_run builds and checks its plan once per run (byte-identical outputs proven). CJ2 evreplay never skips its own wiring check (independent proof). CJ3 smaller group size in money/books harnesses only with a written output bound and a test. CJ4 a mutant the fuzz never kills (books pending_code) is a gap: a corpus seed or harness check kills it; the README states the truth.
+
+## CK (P757, lead, 2026-12-07)
+Verifying replay time is 83-85% evstep_zero (zero pages and step area still zero), not page-copy compares (1.1%). CK1 carry the state total across steps (drops 19% of passes; Money -12%, W1 -10%); stricter (a write between steps refused); runtime.md 3.8 and evstep.h amended together; every fold-outside-a-step and reset path clears the carry, each with a test; mutants killed by directed tests and fuzz. CK2 refused: skipping the entry area check (weakens CF1), OR-loop/shifted zero checks (san 5.5x slower / no gain), bigger page cache (-1%), mprotect (slower). CK3 refused for wave 5: userfaultfd write-protect + PAGEMAP_SCAN (kernel bits replace the byte proof, new gap, container seccomp); recorded in evstep README under "Studied, not taken". CK4 benchmarks pin to an idle CCD (a busy CCD doubled one replay: 22 MB working set vs 32 MB L3); methodology in perf.md.
+
+## CL (T652f, lead, 2026-12-07)
+A refused monthend.close: the old tool refused before submitting (nothing stored); the new ask_close submits and monthcheck (the state owner) refuses, storing monthend.rejected. Accepted as a listed difference: CL1 no reply or read may show it (checked per read action after a refused close); CL2 an entry in tools/parity/accepted for the dump line only; reopen/export checked for the same pattern.
+
+## CM (T678b, lead, 2026-12-07)
+CM1 viva_sync keeps at most 64 raised nights (old notify_raised up to 2,048): accepted as a cap, never silent: the converter stops (named stop) on an old log with more than 64 open adapter-4 "Viva sync failing" notifications; tests at 64 and 65; both READMEs. CM2 outside.venue and outside.money are derived copies (7.3), printed in T678b and compared with their owners' old lines before cutover (they drive the live adapters); the T678b row's "initial" wording is wrong for them.

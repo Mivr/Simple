@@ -1,0 +1,31 @@
+case args-amount
+at 1796041800
+# banktool_args/request_payment_checks_amount_reason_and_due_date
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":0}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":0.001}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":100000.01}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":"12"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":-5}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":1e2}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":true}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":100000}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":1,"reason":""}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":1,"reason":"a\nb"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":1,"reason":"a"}
+# expect amount: give euro from 0.01 to 100000 with at most two decimals.
+# expect reason: required.
+# expect reason: give 1 to 140 bytes of text without line breaks (about 70 Cyrillic or 140 Latin letters).
+# banktool_args/reason_length_is_counted_in_bytes
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":1,"due_date":"2026-12-05","reason":"rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":1,"due_date":"2026-12-05","reason":"rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"}
+# expect reason: give 1 to 140 bytes of text without line breaks (about 70 Cyrillic or 140 Latin letters).
+# expect Requested payment 1; not paid yet. Pay it in the Viva app:
+# banktool_args/due_date_runs_from_today_to_a_year_ahead
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":1,"reason":"a","due_date":"2026-11-29"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":1,"reason":"a","due_date":"2027-12-02"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":1,"reason":"a","due_date":"tomorrow"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":1,"reason":"a","due_date":"2027-12-01"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":1,"reason":"a","due_date":"2026-11-30"}
+# expect due_date: give a date from today to 2027-12-01.
+# expect due_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.
+# expect Requested payment 2; not paid yet. Pay it in the Viva app:

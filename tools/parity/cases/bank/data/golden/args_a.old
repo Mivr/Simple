@@ -1,0 +1,47 @@
+== args-common-story transcript
+case args-common-story
+1 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+2 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+3 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+4 1 unknown argument: nights.\n
+5 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+6 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+7 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+8 1 unknown argument: nights.\n
+9 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+10 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+11 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+12 1 unknown argument: nights.\n
+13 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+14 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+16 1 unknown argument: nights.\n
+17 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+18 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+19 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+20 1 unknown argument: nights.\n
+21 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+22 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+23 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+24 1 unknown argument: nights.\n
+25 1 unknown argument: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.\n
+== args-common-story dump
+=300
+== args-read-story transcript
+case args-read-story
+1 1 date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+2 1 date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+3 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+4 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+5 1 date: give either date or from_date and to_date.\n
+6 1 to_date: must not be before from_date.\n
+7 1 to_date: give at most 62 nights from from_date.\n
+8 0 Card income 2026-01-01 to 2026-03-03: 1 night with card money, Viva 10.00 EUR, receipts 0.00 EUR, difference: Viva has 10.00 EUR more than the receipts.\n2026-01-10 Sat | final | Viva 10.00 EUR (1) | receipts 0.00 EUR | tips 0.00 EUR | Viva +10.00 EUR\n
+9 1 offset: give a whole number from 0 to 1024.\n
+10 1 offset: give a whole number from 0 to 1024.\n
+11 1 include_archived: give true or false.\n
+12 1 include_archived: give true or false.\n
+13 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 to_date: must not be before from_date.\n
+== args-read-story dump
+=300
