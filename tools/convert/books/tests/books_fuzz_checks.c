@@ -68,6 +68,13 @@ static bool letters(const unsigned char *bytes, uint32_t length, uint32_t owner,
     return true;
 }
 
+static bool code_letters(const char *code, uint32_t length, uint32_t owner, uint32_t field) {
+    for (uint32_t index = 0; index < length; index++) {
+        if (code[index] != fuzz_code_letter(owner, field, index)) return false;
+    }
+    return true;
+}
+
 static void bits(fuzz_seen *seen, uint8_t missing) {
     for (uint32_t bit = 0; bit < 8u; bit++) seen->missing_bits += (missing >> bit) & 1u;
 }
@@ -92,6 +99,8 @@ static void reading(const kit_record *record, fuzz_seen *seen) {
     part(seen, &tail, event.number_len, (text_key){event.invoice, OLD_INVOICES_FIELD_NUMBER});
     part(seen, &tail, event.vat_no_len, (text_key){event.invoice, OLD_INVOICES_FIELD_VAT_NO});
     part(seen, &tail, event.note_len, (text_key){event.invoice, OLD_INVOICES_FIELD_READER_NOTE});
+    convert_books_fuzz_require(code_letters(event.eik, event.eik_len, event.invoice, OLD_INVOICES_FIELD_EIK));
+    convert_books_fuzz_require(code_letters(event.bic, event.bic_len, event.invoice, OLD_INVOICES_FIELD_BIC));
     bits(seen, event.text_missing);
     seen->amounts += (uint64_t)(int64_t)event.net_cents + (uint64_t)(int64_t)event.vat_cents + (uint64_t)(int64_t)event.gross_cents;
 }

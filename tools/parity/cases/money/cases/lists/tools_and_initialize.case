@@ -1,0 +1,17 @@
+case tools-and-initialize
+at 1796119200
+# local 2026-12-01 12:00
+# moneytool_args/toolset_declares_three_tools_with_their_flags
+tools/list token:caller01
+# expect "enum":["get","list","set_forecast"]
+# expect "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}
+# moneytool_args/descriptions_and_schemas_state_the_limits_of_the_constants
+tools/list -
+initialize token:caller01
+initialize -
+tools/list raw:garbage
+call token:caller01 money.get {"date":"2026-12-05"}
+# expect - list (list_income): Income night by night over at most 62 nights, with totals. Arguments: from_date (required), to_date (required), offset.
+# expect "to_date":{"type":"string","description":"list: Last night, YYYY-MM-DD, at most 61 days after from_date."}
+# expect "offset":{"type":"integer","minimum":0,"maximum":62,"description":"list: Listed nights to skip; the last line of a cut answer gives it."}
+# expect "expected":{"type":"number","minimum":0,"maximum":1000000,"description":"set_forecast: Expected income in euro, gross."}

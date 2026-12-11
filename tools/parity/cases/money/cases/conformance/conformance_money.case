@@ -1,0 +1,23 @@
+case conformance-money
+at 1796119200
+# local 2026-12-01 12:00
+# tools/mcp-conformance.sh section 9: a forecast is set and read back, whoever asks
+call token:caller01 money.get {"date":"2050-06-15"}
+call token:caller01 money.set_forecast {"date":"2050-06-15","expected":1200.5,"low":900,"high":1500,"bar":700,"door":400}
+call token:caller02 money.get {"date":"2050-06-15"}
+call token:caller01 money.set_forecast {"date":"2050-06-15","expected":1300}
+call token:caller01 money.get {"date":"2050-06-15"}
+call token:caller01 money.list {"from_date":"2050-06-15","to_date":"2050-06-16"}
+call token:caller01 money.set_forecast {"date":"2050-06-15","expected":100,"low":200}
+call token:caller01 money.set_forecast {"date":"2050-06-15","expected":"12,5"}
+call token:caller01 money.get {"date":"2026-13-45"}
+call token:caller01 money.set_forecast {"date":"2050-06-15"}
+call token:caller01 money.get {"date":"2050-06-15"}
+# section 14: a night by event id of the imported calendar
+call token:caller01 money.get {"event_id":"00000100-0000-0000-0000-000000000000"}
+call token:caller02 money.get {"event_id":"00000100-0000-0000-0000-000000000000"}
+call token:caller02 money.list {"from_date":"2027-01-13","to_date":"2027-01-16"}
+# money.set_forecast date text (arguments row 114)
+call token:caller01 money.set_forecast {"date":"2026-13-45","expected":10}
+call token:caller01 money.list {"from_date":"2026-13-01","to_date":"2026-12-05"}
+call token:caller01 money.list {"from_date":"2026-12-01","to_date":"2027-14-05"}

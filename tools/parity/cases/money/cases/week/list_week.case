@@ -1,0 +1,18 @@
+case list-week
+at 1796727600
+# local 2026-12-08 13:00
+# moneytool_list/week_lists_nights_with_income_forecast_or_event_and_totals
+call token:caller01 money.list {"from_date":"2026-12-04","to_date":"2026-12-10"}
+call token:caller01 list_income {"from_date":"2026-12-04","to_date":"2026-12-10"}
+# expect 2026-12-04 Fri | final | income 1320.50 = bar 1010.50 + door 310.00 + other 0.00 | cash 400.00, card 958.10, 
+# expect 1153.20, other 0.00 | tips 42.80 | receipts 131, voided 3, open 2 | forecast 1400.00, diff +120.40 (+8.6%) | 
+# expect other 0.00 | tips 37.60 | receipts 118, voided 2 | forecast 1200.00, diff +120.50 (+10.0%) | events: Friday 
+# expect 2026-12-05 Sat | final | income 1520.40 = bar 1180.40 + door 340.00 + other 0.00 | cash 410.00, card 
+# expect Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.
+# moneytool_list/empty_range_writes_only_the_count_line
+call token:caller01 money.list {"from_date":"2026-10-01","to_date":"2026-10-31"}
+# expect (VAT included); income does not include tips.
+# moneytool_list/sixty_two_nights_are_accepted_and_sixty_three_refused
+call token:caller01 money.list {"from_date":"2026-11-01","to_date":"2027-01-01"}
+call token:caller01 money.list {"from_date":"2026-11-01","to_date":"2027-01-02"}
+# expect from_date, to_date: the range holds 63 nights; at most 62.

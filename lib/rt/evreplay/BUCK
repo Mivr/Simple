@@ -67,6 +67,8 @@ _TEST_DEPS = [":evreplay", ":replay_kit"]
 
 c_test(name = "evreplay_run_test", srcs = ["tests/evreplay_run_test.c"], deps = _TEST_DEPS)
 
+c_test(name = "evreplay_plan_test", srcs = ["tests/evreplay_plan_test.c"], deps = _TEST_DEPS)
+
 c_test(name = "evreplay_results_test", srcs = ["tests/evreplay_results_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "evreplay_diff_test", srcs = ["tests/evreplay_diff_test.c"], deps = _TEST_DEPS)

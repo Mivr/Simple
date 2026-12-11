@@ -140,6 +140,10 @@ static convert_rc check_mappings(const convert *frame) {
 
 static convert_rc check_wiring(convert *frame) {
     evwire_args args = {frame->config.application, EVWIRE_STRICT};
+    const convert_config *config = &frame->config;
+    if (evreplay_plan(&frame->replay, config->application, config->tables, &frame->report.wiring) == EVREPLAY_SAME) {
+        return CONVERT_OK;
+    }
     return evwire_check(&args, &frame->report.wiring) == EVWIRE_OK ? CONVERT_OK : CONVERT_WIRING;
 }
 
