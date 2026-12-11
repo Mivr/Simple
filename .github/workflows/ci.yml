@@ -37,6 +37,28 @@ jobs:
           echo "BASE=$base" >> "$GITHUB_ENV"
       - name: Gate, gate tools and the pinned Buck2
         run: .github/ci/setup.sh
+      - name: The toolchain trees from GitHub's cache
+        id: toolchain
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ runner.temp }}/buck2-auto/cas
+            ${{ runner.temp }}/buck2-auto/ac
+          key: toolchain-node-v1-${{ hashFiles('gate/toolchains/**') }}
+      - name: The toolchain trees, built and saved once
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: |
+          start=$SECONDS
+          .github/ci/toolchain.sh
+          echo "toolchain built in $((SECONDS - start)) s"
+      - name: Save the toolchain trees
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ runner.temp }}/buck2-auto/cas
+            ${{ runner.temp }}/buck2-auto/ac
+          key: toolchain-node-v1-${{ hashFiles('gate/toolchains/**') }}
       - name: Plan
         id: plan
         run: |
@@ -70,6 +92,13 @@ jobs:
           start=$SECONDS
           .github/ci/setup.sh
           echo "set up in $((SECONDS - start)) s"
+      - name: The toolchain trees from GitHub's cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ runner.temp }}/buck2-auto/cas
+            ${{ runner.temp }}/buck2-auto/ac
+          key: toolchain-node-v1-${{ hashFiles('gate/toolchains/**') }}
       - name: Build and test (${{ matrix.mode }}, shard ${{ matrix.shard }})
         env:
           PACKAGES: ${{ matrix.packages }}
