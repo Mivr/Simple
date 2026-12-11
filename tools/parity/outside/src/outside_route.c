@@ -34,14 +34,14 @@ static bool put(parity_outside_route *route, core_str_t text) {
 static const char upper_letters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 static const char lower_letters[] = "abcdefghijklmnopqrstuvwxyz";
 
-static char lower_of(char letter) {
+char outside_lower_of(char letter) {
     const char *found = letter == '\0' ? NULL : strchr(upper_letters, letter);
     return found == NULL ? letter : lower_letters[found - upper_letters];
 }
 
 static bool put_lower(parity_outside_route *route, core_str_t text) {
     if (text.len > sizeof route->operation - route->length) return false;
-    for (size_t index = 0; index < text.len; index++) route->operation[route->length++] = lower_of(text.ptr[index]);
+    for (size_t index = 0; index < text.len; index++) route->operation[route->length++] = outside_lower_of(text.ptr[index]);
     return true;
 }
 
@@ -80,7 +80,7 @@ static bool icash_route(const parity_outside_request *request, parity_outside_ro
     return true;
 }
 
-static char path_letter(char letter) { return letter == '/' ? '.' : lower_of(letter); }
+static char path_letter(char letter) { return letter == '/' ? '.' : outside_lower_of(letter); }
 
 static bool path_route(const parity_outside_request *request, const char *service, parity_outside_route *route) {
     core_str_t path = request->path;

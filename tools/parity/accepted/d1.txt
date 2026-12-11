@@ -1,0 +1,1 @@
+# Accepted old/new differences of the D1 parity kit (tools/parity/cases/d1), each with its line in plan/wave5/parity.md.

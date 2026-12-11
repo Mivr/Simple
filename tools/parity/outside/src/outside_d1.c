@@ -5,6 +5,17 @@
 static const char sql_key[] = "\"sql\"";
 static const char query_name[] = "query";
 static const char query_suffix[] = "/query";
+static const char read_infix[] = ".select.";
+
+typedef struct outside_d1_stream {
+    const char *mark;
+    const char *name;
+} outside_d1_stream;
+
+static const outside_d1_stream streams[] = {
+    {"AS k,", "changed"},        {"WITH p AS", "events"},     {"FROM event_series", "series"},
+    {"json_each(?)", "missing"}, {"WHERE id = ?", "check"},   {"WHERE id > ?", "all"},
+};
 
 static bool letter(char text) {
     return (text >= 'a' && text <= 'z') || (text >= 'A' && text <= 'Z');
@@ -36,11 +47,33 @@ static bool ends_with(core_str_t text, const char *literal) {
     return text.len >= length && memcmp(text.ptr + text.len - length, literal, length) == 0;
 }
 
+static const char *stream_of(core_str_t body) {
+    for (size_t index = 0; index < sizeof streams / sizeof streams[0]; index++) {
+        if (core_str_find(body, core_str_from_cstr(streams[index].mark)) != CORE_NPOS) return streams[index].name;
+    }
+    return NULL;
+}
+
+static bool same_lower(core_str_t word, const char *lower) {
+    size_t length = strlen(lower);
+    if (word.len != length) return false;
+    for (size_t index = 0; index < length; index++) {
+        if (outside_lower_of(word.ptr[index]) != lower[index]) return false;
+    }
+    return true;
+}
+
+static bool reads(core_str_t word) { return same_lower(word, "select") || same_lower(word, "with"); }
+
 bool outside_d1_route(const parity_outside_request *request, parity_outside_route *route) {
     core_str_t word = first_word(request->body);
     route->service = outside_d1_service;
     if (!ends_with(request->path, query_suffix)) return false;
     if (!outside_route_put(route, core_str_from_cstr(query_name))) return false;
     if (word.len == 0) return true;
+    if (reads(word) && stream_of(request->body) != NULL) {
+        return outside_route_put(route, core_str_from_cstr(read_infix)) &&
+               outside_route_put(route, core_str_from_cstr(stream_of(request->body)));
+    }
     return outside_route_put(route, (core_str_t){".", 1}) && outside_route_put_lower(route, word);
 }

@@ -1,0 +1,12 @@
+# A cold start: the first call goes before any answer is queued and fails; the retry a minute later reads every
+# stream once (one event of the configured brand, one series, one reservation, none missing).
+case d1-pull-cold
+at 1767225620
+answer d1 query.select.changed 200 bodies/changed.json
+answer d1 query.select.events 200 bodies/events.json
+answer d1 query.select.series 200 bodies/series.json
+answer d1 query.select.missing 200 bodies/empty.json
+ticks 90
+call token:caller01@example.org sync.status {}
+call token:caller01@example.org list_reservations {"event_id":"a1a2a3a4-b1b2-4c1c-8d1d-e1e2e3e4e5e1"}
+call token:caller01@example.org find_events {"date":"2026-01-02"}

@@ -65,6 +65,17 @@ static void t_a_d1_request_is_routed_to_d1(ctest_t *test) {
     CHECK(test, !routed("api.cloudflare.com", "/client/v4/accounts/a/d1/database/b/raw", "{}", PARITY_OUTSIDE_D1));
 }
 
+static void t_a_d1_read_is_named_by_its_stream(ctest_t *test) {
+    CHECK(test, d1_named("{\"sql\":\"SELECT * FROM (SELECT strftime(x) AS k, id FROM reservations) WHERE k > ?\"}", "query.select.changed"));
+    CHECK(test, d1_named("{\"sql\":\"WITH p AS (SELECT id FROM event) SELECT p.id FROM p LEFT JOIN event_series\"}", "query.select.events"));
+    CHECK(test, d1_named("{\"sql\":\"SELECT * FROM (SELECT id FROM event_series) WHERE id > ?\"}", "query.select.series"));
+    CHECK(test, d1_named("{\"sql\":\"SELECT value FROM json_each(?) WHERE 1\"}", "query.select.missing"));
+    CHECK(test, d1_named("{\"sql\":\"select * FROM (SELECT id FROM reservations) WHERE id = ?\"}", "query.select.check"));
+    CHECK(test, d1_named("{\"sql\":\"SELECT * FROM (SELECT id FROM reservations) WHERE id > ? ORDER BY id\"}", "query.select.all"));
+    CHECK(test, d1_named("{\"sql\":\"UPDATE reservations SET a = 1 WHERE id = ?\"}", "query.update"));
+    CHECK(test, d1_named("{\"sql\":\"WITHOUT AS k,\"}", "query.without"));
+}
+
 static void t_a_d1_query_is_named_by_its_sql_verb(ctest_t *test) {
     CHECK(test, d1_named("{\"sql\":\"SELECT * FROM (SELECT 1)\",\"params\":[]}", "query.select"));
     CHECK(test, d1_named("{\"sql\":\"INSERT INTO reservations VALUES (?)\"}", "query.insert"));
@@ -125,6 +136,7 @@ CTEST_SUITE("outside_route", {"an_icash_request_is_named_by_its_method", t_an_ic
             {"a_viva_request_is_named_by_its_path", t_a_viva_request_is_named_by_its_path},
             {"a_d1_request_is_routed_to_d1", t_a_d1_request_is_routed_to_d1},
             {"a_d1_query_is_named_by_its_sql_verb", t_a_d1_query_is_named_by_its_sql_verb},
+            {"a_d1_read_is_named_by_its_stream", t_a_d1_read_is_named_by_its_stream},
             {"a_form_field_is_matched_by_its_whole_name", t_a_form_field_is_matched_by_its_whole_name},
             {"a_status_too_long_for_the_operation_is_refused", t_a_status_too_long_for_the_operation_is_refused},
             {"an_operation_too_long_is_refused", t_an_operation_too_long_is_refused})

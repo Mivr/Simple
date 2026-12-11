@@ -1,0 +1,151 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_embed(name = "case_pull_cold", src = "cases/pull_cold.case", symbol = "d1case_case_pull_cold", max_bytes = 262144)
+c_embed(name = "case_push_book", src = "cases/push_book.case", symbol = "d1case_case_push_book", max_bytes = 262144)
+c_embed(name = "case_push_cancel", src = "cases/push_cancel.case", symbol = "d1case_case_push_cancel", max_bytes = 262144)
+c_embed(name = "case_push_failed", src = "cases/push_failed.case", symbol = "d1case_case_push_failed", max_bytes = 262144)
+c_embed(name = "case_push_limited", src = "cases/push_limited.case", symbol = "d1case_case_push_limited", max_bytes = 262144)
+c_embed(name = "case_push_unsure", src = "cases/push_unsure.case", symbol = "d1case_case_push_unsure", max_bytes = 262144)
+c_embed(name = "case_push_update", src = "cases/push_update.case", symbol = "d1case_case_push_update", max_bytes = 262144)
+c_embed(name = "case_website_change", src = "cases/website_change.case", symbol = "d1case_case_website_change", max_bytes = 262144)
+c_embed(name = "case_website_missing", src = "cases/website_missing.case", symbol = "d1case_case_website_missing", max_bytes = 262144)
+c_embed(name = "case_crash_read", src = "cases/crash/read.case", symbol = "d1case_case_crash_read", max_bytes = 262144)
+
+c_embed(name = "body_changed", src = "cases/bodies/changed.json", symbol = "d1case_body_changed", max_bytes = 262144)
+c_embed(name = "body_changed_cancelled", src = "cases/bodies/changed_cancelled.json", symbol = "d1case_body_changed_cancelled", max_bytes = 262144)
+c_embed(name = "body_changed_none", src = "cases/bodies/changed_none.json", symbol = "d1case_body_changed_none", max_bytes = 262144)
+c_embed(name = "body_changed_one", src = "cases/bodies/changed_one.json", symbol = "d1case_body_changed_one", max_bytes = 262144)
+c_embed(name = "body_changed_party", src = "cases/bodies/changed_party.json", symbol = "d1case_body_changed_party", max_bytes = 262144)
+c_embed(name = "body_check_cancelled", src = "cases/bodies/check_cancelled.json", symbol = "d1case_body_check_cancelled", max_bytes = 262144)
+c_embed(name = "body_check_k7", src = "cases/bodies/check_k7.json", symbol = "d1case_body_check_k7", max_bytes = 262144)
+c_embed(name = "body_check_k9", src = "cases/bodies/check_k9.json", symbol = "d1case_body_check_k9", max_bytes = 262144)
+c_embed(name = "body_empty", src = "cases/bodies/empty.json", symbol = "d1case_body_empty", max_bytes = 262144)
+c_embed(name = "body_events", src = "cases/bodies/events.json", symbol = "d1case_body_events", max_bytes = 262144)
+c_embed(name = "body_limited", src = "cases/bodies/limited.json", symbol = "d1case_body_limited", max_bytes = 262144)
+c_embed(name = "body_missing_one", src = "cases/bodies/missing_one.json", symbol = "d1case_body_missing_one", max_bytes = 262144)
+c_embed(name = "body_series", src = "cases/bodies/series.json", symbol = "d1case_body_series", max_bytes = 262144)
+
+c_embed(name = "venue_text", src = "venue.txt", symbol = "d1case_venue_text", max_bytes = 4096)
+
+c_embed(name = "golden_pull_cold", src = "data/golden/pull_cold.old", symbol = "d1case_golden_pull_cold", max_bytes = 16777216)
+c_embed(name = "golden_push_book", src = "data/golden/push_book.old", symbol = "d1case_golden_push_book", max_bytes = 16777216)
+c_embed(name = "golden_push_cancel", src = "data/golden/push_cancel.old", symbol = "d1case_golden_push_cancel", max_bytes = 16777216)
+c_embed(name = "golden_push_failed", src = "data/golden/push_failed.old", symbol = "d1case_golden_push_failed", max_bytes = 16777216)
+c_embed(name = "golden_push_limited", src = "data/golden/push_limited.old", symbol = "d1case_golden_push_limited", max_bytes = 16777216)
+c_embed(name = "golden_push_unsure", src = "data/golden/push_unsure.old", symbol = "d1case_golden_push_unsure", max_bytes = 16777216)
+c_embed(name = "golden_push_update", src = "data/golden/push_update.old", symbol = "d1case_golden_push_update", max_bytes = 16777216)
+c_embed(name = "golden_website_change", src = "data/golden/website_change.old", symbol = "d1case_golden_website_change", max_bytes = 16777216)
+c_embed(name = "golden_website_missing", src = "data/golden/website_missing.old", symbol = "d1case_golden_website_missing", max_bytes = 16777216)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/d1case_cases.c",
+        "src/d1case_text.c",
+    ],
+    headers = ["d1case.h"],
+    deps = [
+        ":case_pull_cold",
+        ":case_push_book",
+        ":case_push_cancel",
+        ":case_push_failed",
+        ":case_push_limited",
+        ":case_push_unsure",
+        ":case_push_update",
+        ":case_website_change",
+        ":case_website_missing",
+        ":case_crash_read",
+        ":body_changed",
+        ":body_changed_cancelled",
+        ":body_changed_none",
+        ":body_changed_one",
+        ":body_changed_party",
+        ":body_check_cancelled",
+        ":body_check_k7",
+        ":body_check_k9",
+        ":body_empty",
+        ":body_events",
+        ":body_limited",
+        ":body_missing_one",
+        ":body_series",
+        ":venue_text",
+        "//tools/parity/outside:outside",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/d1case_goldens.c"],
+    headers = ["d1case_goldens.h"],
+    deps = [
+        ":golden_pull_cold",
+        ":golden_push_book",
+        ":golden_push_cancel",
+        ":golden_push_failed",
+        ":golden_push_limited",
+        ":golden_push_unsure",
+        ":golden_push_update",
+        ":golden_website_change",
+        ":golden_website_missing",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/d1case_old.c"],
+    headers = ["d1case_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+        "//tools/parity/outside:outside",
+    ],
+)
+
+c_binary(name = "d1case_golden", srcs = ["src/d1case_golden_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/d1case_new.c",
+        "src/d1case_scan.c",
+    ],
+    headers = [
+        "d1case_new.h",
+        "d1case_scan.h",
+    ],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/dump/new/money:money",
+        "//tools/lake/print:print",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+        "//tools/parity/outside:outside",
+    ],
+)
+
+c_binary(name = "d1case_try_new", srcs = ["src/d1case_try_new_main.c"], deps = [":new_side"])
+
+c_test(name = "d1_old_test", srcs = ["tests/d1_old_test.c"], deps = [":goldens", ":old_side"])
+
+c_test(
+    name = "d1_new_test",
+    srcs = ["tests/d1_new_test.c"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/accepted:d1",
+    ],
+)
+
+c_test(name = "d1_text_test", srcs = ["tests/d1_text_test.c"], deps = [":cases", "//tools/parity/case:case"])

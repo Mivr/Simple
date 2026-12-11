@@ -13,8 +13,10 @@ configuration text) and answer every request to those services from the case's `
   iCash by its method after `/clientapi/v1/` (`operations-list.<status>` by the `OperationStatus` field, lower case;
   `add-sale-item-group.update` when the form edits a group); Viva by its path without the query, `/` written `.`,
   lower case (`api.wallets`); D1 (a POST to a path ending `/query`) as `query.<verb>`, the first word of the body's `sql`
-  in lower case (`query.select`, `query.insert`, `query.update`), so a case tells writes from reads; `query` alone when
-  the body has no `sql` string (`src/outside_d1.c`, T677b). The account and database in the path never name a route.
+  in lower case (`query.insert`, `query.update`), so a case tells writes from reads; a read (`select` or `with`) of a
+  known stream is `query.select.<stream>` by a mark of its statement (`changed`, `events`, `series`, `missing`, `check`,
+  `all`), so a case answers each stream whatever order the calls take; `query` alone when the body has no `sql` string
+  (`src/outside_d1.c`, T677b). The account and database in the path never name a route.
 - **Queue.** An `answer` step for a scripted service is queued; a request takes the first queued answer of its service
   and operation, in step order. A request with none is answered `UNREACHABLE`, not exchanged, and counted.
 - **Exchange log.** Each request routed is one line, `<step> <service> <operation> <status> <method> <path> <body>`,
