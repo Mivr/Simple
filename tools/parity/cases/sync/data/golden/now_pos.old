@@ -1,0 +1,101 @@
+case sync-now-pos
+1 0 
+2 0 
+3 0 
+4 0 
+5 0 
+6 0 
+7 0 
+8 0 
+9 0 
+10 0 
+11 0 
+12 0 
+13 0 
+14 0 
+15 0 
+16 0 
+17 0 
+18 0 
+19 0 
+20 0 
+21 0 
+22 0 
+23 0 
+24 0 
+25 0 
+26 0 
+27 0 
+28 0 
+29 0 Requested a sync of pos; it runs in the background.\npos: last successful pull 2026-01-01 02:00; last failure none; waiting changes 0; failed changes 0; idle.\n
+30 0 
+31 0 4 outside systems.\npos: last successful pull 2026-01-01 02:02; last failure none; waiting changes 0; failed changes 0; idle.\naccess: last successful pull 2026-01-01 02:00; last failure none; waiting changes 0; failed changes 0; idle.\nwebsite: last successful pull 2026-01-01 02:04; last failure none; waiting changes 0; failed changes 0; idle.\nviva: last successful pull 2026-01-01 02:00; last failure none; waiting changes 0; failed changes 0; idle.\n
+== dump
+calendar.brand brand=1 name="Example Club" url_base="https://club.example/events"
+calendar.event id=a1a2a3a4b1b24c1c8d1de1e2e3e4e5e1 start=1767384000 end=1767405600 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="North Evening" slug="north-evening-01-02"
+calendar.series id=b1b2b3b4c1c24d1d8e1ef1f2f3f4f5f1 name="North Nights"
+calendar.counts events=1 series=1 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.counts people=1 rejected=0
+reservations.record id=c0c1c2c3d0d14e0e9f0fa0a1a2a3a401 event=a1a2a3a4b1b24c1c8d1de1e2e3e4e5e1 table="K7" created=1767171600 updated=1767172020 arrival=1335 party=3 status=1 lang="en" texts=15 cancelled=0 outside=0 outside_fields=0 flags=7 name="Todor Example" phone="+000 111 222 333" email="todor@guest.example" notes="By the window" cancel_reason=""
+reservations.counts records=1 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+feedback.counts requests=0 comments=0 changes=0 rejected=0
+shifts.counts events=0 series=0 notes=0 rejected=0 unapplied=0
+contracts.counts contracts=0 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+notify.counts records=0 open=0 rejected=0 ignored=0
+money.sales_counts nights=0 kept=0 taken_up_to=1767225503 frozen_up_to=0 rejected=0
+money.forecast_counts nights=0 rejected=0
+cash.counts entries=0 counts=0 voids=0 rejected=0 texts_refused=0
+pos.item key=1 pos_id=1001 price=450 tax_group=2 unit=1 group_1=1 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="INV-1001" name="Lager"
+pos.item key=2 pos_id=1002 price=500 tax_group=2 unit=1 group_1=1 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="INV-1002" name="Stout"
+pos.item key=3 pos_id=1003 price=900 tax_group=2 unit=1 group_1=2 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="INV-1003" name="Negroni"
+pos.group group=1 flags=0 name="Beer"
+pos.category group=1 key=0 order=2 stand=0 change=0 rev=0 want_order=0 flags=1 kind=0 state=0 mask=0 stand_name="" want_name="" reason=""
+pos.group group=2 flags=0 name="Cocktails"
+pos.category group=2 key=0 order=3 stand=0 change=0 rev=0 want_order=0 flags=1 kind=0 state=0 mask=0 stand_name="" want_name="" reason=""
+pos.counts items=3 groups=2 changes=0 rejected=0 unapplied=0 next_key=4 next_change=0 category_next_key=0 category_next_change=0 category_changes=0
+bank.card_night night=20453 sales=2 other_sales=0 not_counted=0 refused=0 amount=4250 tip=200 other=0 commission=42 not_counted_cents=0
+bank.card_sale id=6a1f2e3d4c5b4a698778000000000101 inserted=1767211805 night=20453 amount=1250 tip=0 commission=12 terminal=16000001 status=1 type=5 flags=1
+bank.card_sale id=6a1f2e3d4c5b4a698778000000000102 inserted=1767217244 night=20453 amount=3000 tip=200 commission=30 terminal=16000001 status=1 type=5 flags=1
+bank.card_counts nights=1 kept=2 taken_up_to=1767175200 newest=1767217244 frozen_up_to=0 rejected=0
+bank.wallet wallet=4410021 amount=125040 available=125040 overdraft=0 changed=1767225620 currency=978 primary=1
+bank.payee account=8e2f6a1d3b9c4d7ea0f1000000000201 iban="BG80BNBG96611020345678" flags=0 currency=978 name="Example Supplier Ltd" friendly=""
+bank.txn id=7b8c9d0e1f2a4b3c8d4e000000000301 created=1767217244 amount=-30 balance_after=125040 wallet=4410021 subtype=5 type=3 text="Card commission"
+bank.wallet_counts wallets=1 payees=1 txns=1 newest_txn=1767217244 rejected=0
+bank.request_counts requests=0 rejected=0 refused=0
+invoices.counts records=0 ibans=0 rejected=0 texts_refused=0
+books.bank_counts accounts=0 statements=0 lines=0 rejected=0 refused=0
+books.recon_counts matches=0 members=0 rejected=0 refused=0 months=0
+books.fiscal_counts devices=0 reports=0 rejected=0
+monthend.counts months=0 marks=0 classes=0 rejected=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1
+exchange icash login 0 POST /clientapi/v1/login api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&WareHouseID=7&UserID=41
+exchange icash login 200 POST /clientapi/v1/login api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&WareHouseID=7&UserID=41
+exchange icash get-sale-item-groups 200 POST /clientapi/v1/get-sale-item-groups api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&sort=SaleItemGroupID&order=ASC&offset=0&count=100
+exchange icash get-sale-items 200 POST /clientapi/v1/get-sale-items api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&sort=SaleItemID&order=ASC&offset=0&count=100
+exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A23&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A24&sort=OperationID&order=ASC&offset=0&count=100
+exchange icash operations-list.pos_open 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=POS_OPEN&OperationType=Sell%2CReturnClient&sort=OperationID&order=ASC&offset=0&count=100
+exchange icash get-sale-item-groups 200 POST /clientapi/v1/get-sale-item-groups api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&sort=SaleItemGroupID&order=ASC&offset=0&count=100
+exchange icash get-sale-items 200 POST /clientapi/v1/get-sale-items api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&sort=SaleItemID&order=ASC&offset=0&count=100
+exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A02%3A23&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A02%3A24&sort=OperationID&order=ASC&offset=0&count=100
+exchange icash operations-list.pos_open 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=POS_OPEN&OperationType=Sell%2CReturnClient&sort=OperationID&order=ASC&offset=0&count=100
+exchange d1 query.select.changed 0 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT strftime('%Y-%m-%dT%H:%M:%f', updated_at) AS k, substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations) WHERE k > ? OR (k = ? AND id > ?) ORDER BY k, id LIMIT 25","params":["","",""]}
+exchange d1 query.select.changed 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT strftime('%Y-%m-%dT%H:%M:%f', updated_at) AS k, substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations) WHERE k > ? OR (k = ? AND id > ?) ORDER BY k, id LIMIT 25","params":["","",""]}
+exchange d1 query.select.events 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"WITH p AS (SELECT substr(id, 1, 40) AS id, start_datetime, end_datetime, brand_id, status, name, CASE WHEN json_valid(data) THEN data END AS d FROM event) SELECT p.id AS id, substr(p.start_datetime, 1, 40) AS starts, substr(p.end_datetime, 1, 40) AS ends, substr(p.brand_id, 1, 40) AS brand, substr(p.status, 1, 16) AS status, substr(p.name, 1, 120) AS name, substr(json_extract(p.d, '$.series_id'), 1, 40) AS series, (SELECT group_concat(substr(x.value, 1, 40), ',') FROM (SELECT value FROM json_each(p.d, '$.extra_brand_ids') LIMIT 9) AS x) AS extra, json_extract(p.d, '$.sold_out') AS sold_out, substr(json_extract(CASE WHEN json_valid(s.data) THEN s.data END, '$.event_type[0]'), 1, 16) AS kind FROM p LEFT JOIN event_series AS s ON s.id = json_extract(p.d, '$.series_id') WHERE p.id > ? ORDER BY p.id LIMIT 50","params":[""]}
+exchange d1 query.select.series 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT substr(id, 1, 40) AS id, substr(name, 1, 120) AS name FROM event_series) WHERE id > ? ORDER BY id LIMIT 200","params":[""]}
+exchange d1 query.select.missing 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT substr(value, 1, 40) AS id FROM json_each(?) WHERE value NOT IN (SELECT id FROM reservations)","params":["[\\"c0c1c2c3-d0d1-4e0e-9f0f-a0a1a2a3a401\\"]"]}
+exchange d1 query.select.changed 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT strftime('%Y-%m-%dT%H:%M:%f', updated_at) AS k, substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations) WHERE k > ? OR (k = ? AND id > ?) ORDER BY k, id LIMIT 25","params":["2025-12-31T09:05:00.500","2025-12-31T09:05:00.500",""]}
+exchange d1 query.select.changed 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT strftime('%Y-%m-%dT%H:%M:%f', updated_at) AS k, substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations) WHERE k > ? OR (k = ? AND id > ?) ORDER BY k, id LIMIT 25","params":["2025-12-31T09:05:00.500","2025-12-31T09:05:00.500",""]}
+exchange d1 query.select.changed 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT strftime('%Y-%m-%dT%H:%M:%f', updated_at) AS k, substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations) WHERE k > ? OR (k = ? AND id > ?) ORDER BY k, id LIMIT 25","params":["2025-12-31T09:05:00.500","2025-12-31T09:05:00.500",""]}
+exchange d1 query.select.changed 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT strftime('%Y-%m-%dT%H:%M:%f', updated_at) AS k, substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations) WHERE k > ? OR (k = ? AND id > ?) ORDER BY k, id LIMIT 25","params":["2025-12-31T09:05:00.500","2025-12-31T09:05:00.500",""]}
+exchange viva api.wallets 0 GET /api/wallets 
+exchange viva api.wallets 200 GET /api/wallets 
+exchange viva api.bankaccounts 200 GET /api/bankaccounts 
+exchange viva api.transactions 200 GET /api/transactions?dateFrom=2025-12-31T12:00:00&dateTo=2025-12-31T12:30:00 
+exchange viva connect.token 200 POST /connect/token grant_type=client_credentials
+exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:28+02:00","WalletId":4410021}

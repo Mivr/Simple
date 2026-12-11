@@ -1,0 +1,133 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_embed(name = "case_arguments", src = "cases/arguments.case", symbol = "sycase_case_arguments", max_bytes = 262144)
+c_embed(name = "case_now_all", src = "cases/now_all.case", symbol = "sycase_case_now_all", max_bytes = 262144)
+c_embed(name = "case_now_pos", src = "cases/now_pos.case", symbol = "sycase_case_now_pos", max_bytes = 262144)
+c_embed(name = "case_status_all", src = "cases/status_all.case", symbol = "sycase_case_status_all", max_bytes = 262144)
+
+c_embed(name = "body_d1_changed", src = "cases/bodies/d1_changed.json", symbol = "sycase_body_d1_changed", max_bytes = 262144)
+c_embed(name = "body_d1_empty", src = "cases/bodies/d1_empty.json", symbol = "sycase_body_d1_empty", max_bytes = 262144)
+c_embed(name = "body_d1_events", src = "cases/bodies/d1_events.json", symbol = "sycase_body_d1_events", max_bytes = 262144)
+c_embed(name = "body_d1_series", src = "cases/bodies/d1_series.json", symbol = "sycase_body_d1_series", max_bytes = 262144)
+c_embed(name = "body_icash_empty", src = "cases/bodies/icash_empty.json", symbol = "sycase_body_icash_empty", max_bytes = 262144)
+c_embed(name = "body_icash_groups", src = "cases/bodies/icash_groups.json", symbol = "sycase_body_icash_groups", max_bytes = 262144)
+c_embed(name = "body_icash_items", src = "cases/bodies/icash_items.json", symbol = "sycase_body_icash_items", max_bytes = 262144)
+c_embed(name = "body_icash_login", src = "cases/bodies/icash_login.json", symbol = "sycase_body_icash_login", max_bytes = 262144)
+c_embed(name = "body_viva_accounttxns", src = "cases/bodies/viva_accounttxns.json", symbol = "sycase_body_viva_accounttxns", max_bytes = 262144)
+c_embed(name = "body_viva_bankaccounts", src = "cases/bodies/viva_bankaccounts.json", symbol = "sycase_body_viva_bankaccounts", max_bytes = 262144)
+c_embed(name = "body_viva_none", src = "cases/bodies/viva_none.json", symbol = "sycase_body_viva_none", max_bytes = 262144)
+c_embed(name = "body_viva_sales", src = "cases/bodies/viva_sales.json", symbol = "sycase_body_viva_sales", max_bytes = 262144)
+c_embed(name = "body_viva_sales_none", src = "cases/bodies/viva_sales_none.json", symbol = "sycase_body_viva_sales_none", max_bytes = 262144)
+c_embed(name = "body_viva_token", src = "cases/bodies/viva_token.json", symbol = "sycase_body_viva_token", max_bytes = 262144)
+c_embed(name = "body_viva_wallets", src = "cases/bodies/viva_wallets.json", symbol = "sycase_body_viva_wallets", max_bytes = 262144)
+
+c_embed(name = "venue_text", src = "venue.txt", symbol = "sycase_venue_text", max_bytes = 4096)
+
+c_embed(name = "golden_arguments", src = "data/golden/arguments.old", symbol = "sycase_golden_arguments", max_bytes = 16777216)
+c_embed(name = "golden_now_all", src = "data/golden/now_all.old", symbol = "sycase_golden_now_all", max_bytes = 16777216)
+c_embed(name = "golden_now_pos", src = "data/golden/now_pos.old", symbol = "sycase_golden_now_pos", max_bytes = 16777216)
+c_embed(name = "golden_status_all", src = "data/golden/status_all.old", symbol = "sycase_golden_status_all", max_bytes = 16777216)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/sycase_cases.c",
+        "src/sycase_text.c",
+    ],
+    headers = ["sycase.h"],
+    deps = [
+        ":case_arguments",
+        ":case_now_all",
+        ":case_now_pos",
+        ":case_status_all",
+        ":body_d1_changed",
+        ":body_d1_empty",
+        ":body_d1_events",
+        ":body_d1_series",
+        ":body_icash_empty",
+        ":body_icash_groups",
+        ":body_icash_items",
+        ":body_icash_login",
+        ":body_viva_accounttxns",
+        ":body_viva_bankaccounts",
+        ":body_viva_none",
+        ":body_viva_sales",
+        ":body_viva_sales_none",
+        ":body_viva_token",
+        ":body_viva_wallets",
+        ":venue_text",
+        "//tools/parity/outside:outside",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/sycase_goldens.c"],
+    headers = ["sycase_goldens.h"],
+    deps = [
+        ":golden_arguments",
+        ":golden_now_all",
+        ":golden_now_pos",
+        ":golden_status_all",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/sycase_old.c"],
+    headers = ["sycase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+        "//tools/parity/outside:outside",
+    ],
+)
+
+c_binary(name = "sycase_golden", srcs = ["src/sycase_golden_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/sycase_new.c",
+        "src/sycase_scan.c",
+    ],
+    headers = [
+        "sycase_new.h",
+        "sycase_scan.h",
+    ],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/dump/new/money:money",
+        "//tools/lake/print:print",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+        "//tools/parity/outside:outside",
+    ],
+)
+
+c_binary(name = "sycase_try_new", srcs = ["src/sycase_try_new_main.c"], deps = [":new_side"])
+
+c_test(name = "sync_old_test", srcs = ["tests/sync_old_test.c"], deps = [":goldens", ":old_side"])
+
+c_test(
+    name = "sync_new_test",
+    srcs = ["tests/sync_new_test.c"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/accepted:sync",
+    ],
+)
+
+c_test(name = "sync_text_test", srcs = ["tests/sync_text_test.c"], deps = [":cases", "//tools/parity/case:case"])

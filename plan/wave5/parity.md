@@ -169,3 +169,12 @@ one's (P751); every other byte of the request is equal.
 Crash in flight: new side only, `viva_crash_test`, the sales read and the token crashed at every write point from 15
 before to 8 after their sending. Viva has no write. Open defect V1 (new side): a crash around an account search turns
 the account transactions off for 6 hours (the README of the kit; package `systems/outside/viva/viva_sync`).
+
+## sync
+
+Entries of `tools/parity/accepted/sync.txt` (T677d, `tools/parity/cases/sync`, its README): 20 lines in four cases, all
+kind 5 of port.md 6.4, the same timing as the connector kits' entries (a receipt listing's window start, `money.sales_counts`
+`taken_up_to` of the pass, a Viva window end that is "now", a few seconds apart); pending (sb1 for the lead, 2026-12-11).
+The kit writes exchange lines grouped by service, since the two sides interleave the three connectors differently. The
+Outside border check (`tools/evborders.py` in `tools/wave5-check.sh`) reports no dependency across Outside's border other
+than external events.
