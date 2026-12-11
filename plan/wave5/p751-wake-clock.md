@@ -85,15 +85,86 @@ switch:
 3. P728 (`clockcheck`);
 4. P730 and P731 (wake outlets wired);
 5. P734 to P750, plus Viva, in revision 4's order;
-6. the switch: dense removed, the club and demo apps on `ASKED`, `hostsim_settle`, the runner and the cases,
+6. the switch: the club and demo apps on `ASKED` (dense kept as a config fallback, ruling 2), `hostsim_settle`, the runner and the cases,
    `an_idle_server_appends_only_asked_ticks`, `VENUE_INBOX_INPUTS` re-examined (CG1);
 7. P754.
 
 Revision 4 estimates about 1,900 changed lines, plus about 150 for Viva. The idle-day target is 1.81 MB and 16,164
 syncs for the bare application (9.2). I will measure it and the connector idle days against today's 87 to 113 MB.
 
-**For the lead to rule.**
-1. Should one lane do the whole series, or should P734 to P750 be split over two lanes (BM4 allows two tick tasks side
-   by side) while I keep the driver, hostsim, `clockcheck`, the switch and parity?
-2. Should `DRVCLOCK_DENSE` stay as a config fallback for a week of production after the switch? Revision 4 removes it.
-3. Do you accept the settle horizon of 1 s and the start rule (3)? Both change parity timing for every kit.
+**Rulings (lead, 2026-12-12).**
+1. Split. sb1 keeps the driver, the simulator settle, `clockcheck` (P728), the wiring (P730, P731), the switch, P754,
+   parity and Viva's two modules (`viva_sync`, `viva_parse`). sint takes P734 to P750. sb1 integrates on `task/P751`.
+2. `DRVCLOCK_DENSE` stays as a config fallback for one week of production after the switch. Its removal is a task of
+   its own after that week.
+3. The 1 s settle horizon and the start rule are accepted. The kits are re-baselined once, in one commit, with the
+   reasons.
+4. Client request ids on adds (duplicates after a crash between the COMMIT and the answer) are P763, filed, not now.
+
+Nothing merges into wave5 before the cutover.
+
+## Frozen interface (sb1 and sint, 2026-12-12)
+
+Changes go through the lead. Everything below is the contract between the module branches and `task/P751`.
+
+**Library `//lib/mod/clock/wake:wake`.** sint writes it, as the first commit of `sint/P751-wake`. It is pure: it
+allocates nothing and reads no clock.
+
+```c
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/rt/evcontract/evcontract.h"
+enum { CLOCKWAKE_DATA_MAX_S = 3600, CLOCKWAKE_UNKNOWN_S = 60 };
+typedef struct clockwake_need { uint32_t seconds; bool data_time; } clockwake_need;
+typedef clockwake_need (*clockwake_need_fn)(const ev_view *view, bool time_known);
+typedef struct clockwake_probe { const char *selector; uint32_t wake_offset; clockwake_need_fn need; } clockwake_probe;
+uint32_t clockwake_fold(uint32_t wake_s, const clock_wake *wake);
+clockwake_need clockwake_data(int64_t until_s, bool time_known);
+clockwake_need clockwake_least(clockwake_need first, clockwake_need second);
+bool clockwake_after_tick(ev_out *out, uint16_t kind, clockwake_need need, const clock_tick *tick);
+bool clockwake_after_step(ev_out *out, uint16_t kind, clockwake_need need, uint32_t wake_s);
+bool clockwake_after_start(ev_out *out, uint16_t kind, clockwake_need need);
+```
+
+| Call | Rule |
+|---|---|
+| `clockwake_need` | `seconds` 0: no need. `data_time` marks an M6 need, whose wake is that need and not 1. Same shape as `evtest_need` |
+| `clockwake_fold` | M5: the least nonzero of `wake_s` and `max(1, after_s)` |
+| `clockwake_data` | M6: `until_s` at or below 0 gives 1; otherwise `min(until_s, 3,600)`; while the time is unknown, 60. `data_time` is true |
+| `clockwake_least` | the least nonzero need; `data_time` follows the winner; on a tie, false wins |
+| `clockwake_after_tick` | M2: when a need exists, one wake `{need.seconds, from_s = tick->at_s}` |
+| `clockwake_after_step` | M9: `wake_s` is the module's value before the step. When a need exists and `wake_s` is 0 or above `need.seconds`, one wake `{data_time ? need.seconds : 1, 0}` |
+| `clockwake_after_start` | M7: when a need exists, one wake `{need.seconds, 0}` |
+
+Each `after_*` call posts at most one wake. It returns false only when `ev_reserve` fails, and the handler treats that
+as any failed emit. The need passed in is computed on the state the step leaves (M2), with the functions the fold
+applies. `kind` is the subsystem's `<SUB>_CLOCK_WAKE` from P720. Every posting handler lists
+`{.kind = <SUB>_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry}` in its emits.
+
+**Per module (P734 to P750 by sint; `viva_sync` and `viva_parse` by sb1).** One commit each, each with its tests, and
+each leaving the tree green with the applications still dense.
+- A `uint32_t wake_s` goes in the module's state record. It uses reserved or padding bytes where they exist; otherwise
+  it is appended and the lock is produced again.
+- The module's catalog folds its own `clock.wake` with `clockwake_fold`. Its folds of `clock.tick` and of the start set
+  `wake_s` to 0 (M5, M7).
+- The public header exports `clockwake_need <mod>_need(const <state> *state, <reads>..., bool time_known)`, mirroring
+  the handler's gates as in `perf-ticks.md` 5.1.
+- It also exports `extern const clockwake_probe <mod>_clock_probe;`: the state selector, the offset of `wake_s`, and
+  `<mod>_need_view`, which reads the same state and reads through the view. `hostsim` runs 5.2's K side over the
+  application's instance table with these.
+- Every merged test file of the module turns on the kit's `need` hook (`evtest_need_config`, adapted to `<mod>_need`).
+  The named tests of `perf-ticks.md` 10.2 are added.
+
+**Wiring and shared files.**
+- sb1's first code commit on `task/P751` is the wiring (P730 and P731): every listing subsystem's `clock.wake` outlet in
+  the four club systems and the two served demo systems, bound to the clock driver, with each binding's `wake_kind`
+  set. It moves the plan pins it changes.
+- Module commits start from that commit. A library module's commit (outcall, declare, signin, signin.fetch, mcpserve)
+  moves, in the same commit, the shared files of 10.1 that its step changes: `CLUB_PLAN_REFS`, `DEMO_SERVED_PLAN_REFS`,
+  `small.raw`, the bounds of `phase3_plan_test` and the `bytes=` lines of the dumps.
+
+**Branches.**
+- sint: `sint/P751-wake`, then `sint/P734` to `sint/P750`, each on the previous one in revision 4's order. Each READY
+  goes to sb1 with its sha.
+- sb1 merges them into `task/P751` in that order and runs the whole tree after each merge. A conflict in a shared pin
+  is settled by sb1 on the merge.
+- Nothing reaches wave5 before the cutover.
