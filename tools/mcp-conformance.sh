@@ -5,7 +5,7 @@
 # toolsets, each taking an action that names one of 99 operations, annotations, the caller
 # read from Cf-Access-Jwt-Assertion, the feedback, people, money, staff, reservation, POS,
 # sync, cash ledger, notification, bank and invoice tools, start-up refusals, replay after a
-# restart, the import into the running service).
+# restart and a torn or damaged event file).
 #
 # Usage:
 #   mcp-conformance.sh <base-url>        e.g. http://127.0.0.1:8080/mcp
@@ -29,8 +29,8 @@
 #             be free) with a fresh data directory, a credentials file with ACCESS_MODE=log and an
 #             invented issuer and audience, and runs every check, including the ones that need the
 #             process: start-up refusals by exit code and message, the enforce mode on a second
-#             instance, replay after a restart and after SIGKILL, `clubd import`, and that an idle
-#             server writes nothing. The server and its data are removed at the end.
+#             instance, replay after a restart and after SIGKILL, a torn tail and a damaged record in the
+#             event file, and the ticks an idle server stores. The server and its data are removed at the end.
 #   external  mcp-conformance.sh http://127.0.0.1:PORT/mcp
 #             Against a server that is already running. It must run with ACCESS_MODE=log (the
 #             checks send unsigned test tokens). The checks that need the binary or the data
@@ -622,43 +622,6 @@ def cmd_freeport():
     return 0
 
 
-def cmd_mkimport(path, brand_name, event_name, series_name):
-    import struct, time
-
-    def rec(kind, payload):
-        return struct.pack('<HBBIQQ', kind, 1, 0, 0, 0, 0) + payload + b'\0' * (72 - len(payload))
-
-    def text(value, size):
-        return value.encode('utf-8').ljust(size, b'\0')
-
-    def uid(n):
-        return n.to_bytes(16, 'big')
-
-    start = (int(time.time()) // 86400 + 30) * 86400 + 20 * 3600
-    event, series = uid(0xc0f0e001), uid(0xc0f05e51)
-    out = rec(0x0103, struct.pack('<B3x', 1) + text(brand_name, 28) + text('https://club.example.com/e/', 40))
-    out += rec(0x0106, series + text(series_name, 56))
-    out += rec(0x0100, event + struct.pack('<qqBBBBB3x', start, start + 8 * 3600, 1, 0, 1, 1, 0))
-    out += rec(0x0101, event + text(event_name, 56))
-    out += rec(0x0102, event + text('conformance-night', 56))
-    out += rec(0x0105, event + series)
-    with open(path, 'wb') as fh:
-        fh.write(out)
-    print(time.strftime('%Y-%m-%d', time.gmtime(start)))
-    return 0
-
-
-def cmd_mkbadimport(path, kind):
-    import struct
-    if kind == 'short':
-        data = b'\0' * 50
-    else:
-        data = struct.pack('<HBBIQQ', 0x0110, 1, 0, 0, 0, 0) + b'\0' * 72
-    with open(path, 'wb') as fh:
-        fh.write(data)
-    return 0
-
-
 def local_now(offset_s=7200):
     import calendar, time
     now = int(time.time())
@@ -742,7 +705,7 @@ COMMANDS = {
     'tmpdir': cmd_tmpdir, 'rmtree': cmd_rmtree, 'gen': cmd_gen, 'jstr': cmd_jstr,
     'mcpname': cmd_mcpname, 'tools': cmd_tools, 'call': cmd_call,
     'catalog': cmd_catalog, 'required': cmd_required, 'actions': cmd_actions, 'sametools': cmd_sametools,
-    'freeport': cmd_freeport, 'mkimport': cmd_mkimport, 'mkbadimport': cmd_mkbadimport,
+    'freeport': cmd_freeport,
     'note': cmd_note, 'localgap': cmd_localgap, 'futuredate': cmd_futuredate, 'stable': cmd_stable,
     'localday': cmd_localday, 'iban': cmd_iban, 'md5': cmd_md5, 'desclen': cmd_desclen,
 }
@@ -845,13 +808,15 @@ start_server() { # <dir> <port> <credentials file> <log file>; sets LAST_PID
   LAST_PID=$!
 }
 
-wait_ready() { # <url> <pid>
-  local i
-  for i in $(seq 1 150); do
+wait_ready() { # <url> <pid>; ready once it answers with anything but 503 (the wave 5 clubd answers 503 while it starts)
+  local i code
+  for i in $(seq 1 600); do
     kill -0 "$2" 2>/dev/null || return 1
-    if curl -s -o /dev/null --max-time 2 "$1" 2>/dev/null; then
-      return 0
-    fi
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 "$1" 2>/dev/null)
+    case $code in
+      000|503) ;;
+      *) return 0 ;;
+    esac
     sleep 0.2
   done
   return 1
@@ -939,7 +904,7 @@ if [ -n "$CLUBD_BIN" ]; then
   RD=$T/refuse-9
   refuses "[startup] serve without --port: usage line on standard error, exit 2" 2 \
     '^usage: clubd serve ' '' serve --dir "$T/refuse-9" --credentials "$CRED_OK"
-  refuses "[startup] import without a file: usage line, exit 2" 2 \
+  refuses "[startup] the import subcommand is gone in wave 5: usage line, exit 2" 2 \
     '^usage: clubd ' '' import --dir "$T/refuse-10"
 
   mkdir -p "$DATA"
@@ -2159,65 +2124,15 @@ else
 fi
 
 # --------------------------------------------------------------------------
-# 13. clubd import hands a calendar command file to the running service.
-#     The file holds six 96-byte command records (brand, series, event, name,
-#     slug, event series) in the layout of systems/club/calendar/cal/README.md.
+# 13. The calendar import. `clubd import` is gone in wave 5 (ruling CQ2): its replacement is the converter
+#     (tools/convert), which carries an old log into the new event file before the first start.
 # --------------------------------------------------------------------------
 EVENT_ID=00000000-0000-0000-0000-0000c0f0e001
 SERIES_ID=00000000-0000-0000-0000-0000c0f05e51
 SERIES_NAME="Conformance Series"
 EVENT_NAME="Conformance Night"
 IMPORTED=0
-if [ "$MANAGED" = 1 ]; then
-  EVENT_DATE=$(py mkimport "$DATA/conformance-cal.import" Testclub "$EVENT_NAME" "$SERIES_NAME")
-  OUT=$(timeout 60 "$CLUBD_BIN" import --dir "$DATA" conformance-cal.import 2>"$T/import.err")
-  RC=$?
-  if [ "$RC" = 0 ] && [ "$OUT" = 'imported: commands 6, facts appended 6, rejected 0' ]; then
-    pass "[import] clubd import through the running service prints 'imported: commands 6, facts appended 6, rejected 0'"
-    IMPORTED=1
-  else
-    fail "[import] clubd import through the running service prints its result line" "exit $RC, stdout '$OUT', stderr '$(head -c 200 "$T/import.err")'"
-  fi
-  OUT=$(timeout 60 "$CLUBD_BIN" import --dir "$DATA" conformance-cal.import 2>"$T/import.err")
-  RC=$?
-  if [ "$RC" = 0 ] && [ "$OUT" = 'imported: commands 6, facts appended 0, rejected 0' ]; then
-    pass "[import] importing the same file again appends nothing"
-  else
-    fail "[import] importing the same file again appends nothing" "exit $RC, stdout '$OUT'"
-  fi
-  py mkbadimport "$DATA/conformance-short.import" short
-  OUT=$(timeout 60 "$CLUBD_BIN" import --dir "$DATA" conformance-short.import 2>&1 >/dev/null)
-  RC=$?
-  if [ "$RC" = 1 ] && printf '%s\n' "$OUT" | grep -Eq '^clubd: import stopped: .* after commands 0, facts appended 0, rejected 0$'; then
-    pass "[import] a file that is not whole 96-byte records stops with a line on standard error, exit 1"
-  else
-    fail "[import] a file that is not whole 96-byte records stops with a line on standard error, exit 1" "exit $RC, '$OUT'"
-  fi
-  py mkbadimport "$DATA/conformance-fact.import" fact
-  OUT=$(timeout 60 "$CLUBD_BIN" import --dir "$DATA" conformance-fact.import 2>&1 >/dev/null)
-  RC=$?
-  if [ "$RC" = 1 ] && printf '%s\n' "$OUT" | grep -Eq '^clubd: import stopped: .* after commands 0, facts appended 0, rejected 0$'; then
-    pass "[import] a file with a fact record (not a command) is refused as a whole, exit 1"
-  else
-    fail "[import] a file with a fact record (not a command) is refused as a whole, exit 1" "exit $RC, '$OUT'"
-  fi
-  OUT=$(timeout 60 "$CLUBD_BIN" import --dir "$DATA" no-such-file.import 2>&1 >/dev/null)
-  RC=$?
-  if [ "$RC" = 1 ] && printf '%s\n' "$OUT" | grep -Eq '^clubd: import stopped: '; then
-    pass "[import] a file that does not exist stops with 'clubd: import stopped: ...', exit 1"
-  else
-    fail "[import] a file that does not exist stops with 'clubd: import stopped: ...', exit 1" "exit $RC, '$OUT'"
-  fi
-  OUT=$(timeout 60 "$CLUBD_BIN" import --dir "$DATA" ../escape.import 2>&1 >/dev/null)
-  RC=$?
-  if [ "$RC" = 1 ] && printf '%s\n' "$OUT" | grep -Eq '^clubd: import stopped: '; then
-    pass "[import] a file name with a directory part is refused, exit 1"
-  else
-    fail "[import] a file name with a directory part is refused, exit 1" "exit $RC, '$OUT'"
-  fi
-else
-  skip "[import] clubd import prints its result line" "needs CLUBD_BIN and its data directory"
-fi
+skip "[import] clubd import" "gone in wave 5; the converter (tools/convert) replaces it"
 
 if [ "$IMPORTED" = 1 ]; then
   tcall im-up "$A" list_upcoming_events '{}'
@@ -2312,24 +2227,27 @@ else
 fi
 
 # --------------------------------------------------------------------------
-# 15. A quiet server: with nothing to do and no outside system configured,
-#     the timer and the adapters append nothing and print nothing but access lines.
+# 15. A quiet server: with nothing to do and no outside system configured, the only records it appends are
+#     its ticks (stored by design in wave 5: 15 tick bindings, about 1,000 bytes a second, ruling CQ3), and it
+#     prints nothing but access lines and, per outside host, that its secret is not there (ruling CQ3).
 # --------------------------------------------------------------------------
 if [ "$MANAGED" = 1 ]; then
-  SIZE1=$(stat -c %s "$DATA/club.dlog" 2>/dev/null)
-  LINES1=$(wc -l <"$SERVER_LOG")
-  sleep 4
-  SIZE2=$(stat -c %s "$DATA/club.dlog" 2>/dev/null)
-  if [ -n "$SIZE1" ] && [ "$SIZE1" = "$SIZE2" ]; then
-    pass "[idle] four idle seconds (ticks, adapters not configured) append nothing to the event log"
+  SIZE1=$(stat -c %s "$DATA/events.raw" 2>/dev/null)
+  T1=$(date +%s)
+  sleep 10
+  SIZE2=$(stat -c %s "$DATA/events.raw" 2>/dev/null)
+  SECONDS_IDLE=$(( $(date +%s) - T1 ))
+  GROWTH=$(( ${SIZE2:-0} - ${SIZE1:-0} ))
+  if [ -n "$SIZE1" ] && [ -n "$SIZE2" ] && [ "$GROWTH" -ge $((250 * SECONDS_IDLE)) ] && [ "$GROWTH" -le $((1500 * (SECONDS_IDLE + 1))) ]; then
+    pass "[idle] $SECONDS_IDLE idle seconds append only the ticks to the event file ($GROWTH bytes, 250 to 1,500 a second)"
   else
-    fail "[idle] four idle seconds append nothing to the event log" "club.dlog was ${SIZE1:-missing} bytes, then ${SIZE2:-missing}"
+    fail "[idle] idle seconds append only the ticks to the event file" "events.raw was ${SIZE1:-missing} bytes, then ${SIZE2:-missing} after $SECONDS_IDLE s"
   fi
-  ODD=$(grep -Ev '^(serving |clubd: access )' "$SERVER_LOG" | head -3)
+  ODD=$(grep -Ev '^(serving |clubd: access |clubd: https: [a-z0-9.-]+: the [a-z]+ could not be filled \(no secret\); last secret asked: [A-Z0-9_]+$)' "$SERVER_LOG" | head -3)
   if [ -z "$ODD" ]; then
-    pass "[idle] the server's own output holds only the serving line and access lines"
+    pass "[idle] the server's own output holds only the serving line, access lines and missing-secret lines"
   else
-    fail "[idle] the server's own output holds only the serving line and access lines" "$ODD"
+    fail "[idle] the server's own output holds only the serving line, access lines and missing-secret lines" "$ODD"
   fi
   LEAK=
   for needle in "@example.com" "conf-" "eyJ" "${ISSUER#https://}" "$AUDIENCE" "SECRET" "not-a-real-signature"; do
@@ -2462,28 +2380,36 @@ if [ "$MANAGED" = 1 ]; then
     fail "[restart] the service starts again on the same data directory" "log: $(head -c 300 "$SERVER_LOG")"
   fi
 
-  # A torn tail (a record cut short by a crash) is cut at start-up and counted; a damaged
-  # record in the middle refuses the start and leaves the file alone. Both on copies.
+  # A torn tail (bytes a crash left after the last committed group) is cut at start-up, counted and saved in
+  # events.raw.cut; every committed byte stays. A damaged record under a committed group refuses the start and
+  # leaves the file alone. All on copies (ruling CQ4).
   TORN_PORT=$(py freeport)
-  rm -rf "$T/data-clean" "$T/data-torn" "$T/data-bad"
+  rm -rf "$T/data-clean" "$T/data-torn" "$T/data-zeros" "$T/data-bad"
   cp -r "$DATA" "$T/data-clean"
-  cp -r "$DATA" "$T/data-torn"
-  cp -r "$DATA" "$T/data-bad"
+  start_server "$T/data-clean" "$TORN_PORT" "$CRED_OK" "$T/clean.log"
+  CLEAN_PID=$LAST_PID
+  wait_ready "http://127.0.0.1:$TORN_PORT/mcp" "$CLEAN_PID"
+  stop_server "$CLEAN_PID" TERM
+  cp -r "$T/data-clean" "$T/data-torn"
+  cp -r "$T/data-clean" "$T/data-zeros"
+  cp -r "$T/data-clean" "$T/data-bad"
+  cp "$T/data-clean/events.raw" "$T/committed.raw"
+  SIZE_COMMITTED=$(stat -c %s "$T/committed.raw")
   start_server "$T/data-clean" "$TORN_PORT" "$CRED_OK" "$T/clean.log"
   CLEAN_PID=$LAST_PID
   wait_ready "http://127.0.0.1:$TORN_PORT/mcp" "$CLEAN_PID"
   CLEAN_LINE=$(sed -n 's/^serving http:.*\(events replayed [0-9]*\), torn bytes cut 0$/\1/p' "$T/clean.log" | head -1)
   stop_server "$CLEAN_PID" TERM
-  head -c 50 /dev/urandom >>"$T/data-torn/club.dlog"
-  SIZE_TORN=$(stat -c %s "$T/data-torn/club.dlog")
+  head -c 50 /dev/urandom >>"$T/data-torn/events.raw"
   start_server "$T/data-torn" "$TORN_PORT" "$CRED_OK" "$T/torn.log"
   TORN_PID=$LAST_PID
   if wait_ready "http://127.0.0.1:$TORN_PORT/mcp" "$TORN_PID"; then
     TORN_LINE=$(sed -n 's/^serving http:.*\(events replayed [0-9]*\), torn bytes cut 50$/\1/p' "$T/torn.log" | head -1)
-    if [ -n "$TORN_LINE" ] && [ "$TORN_LINE" = "$CLEAN_LINE" ] && [ "$(stat -c %s "$T/data-torn/club.dlog")" = "$((SIZE_TORN - 50))" ]; then
-      pass "[restart] 50 torn bytes at the end of the log are cut ('torn bytes cut 50') and every event is still replayed"
+    if [ -n "$TORN_LINE" ] && [ "$TORN_LINE" = "$CLEAN_LINE" ] && cmp -s -n "$SIZE_COMMITTED" "$T/committed.raw" "$T/data-torn/events.raw" \
+      && [ -s "$T/data-torn/events.raw.cut" ]; then
+      pass "[restart] 50 torn bytes at the end of the event file are cut ('torn bytes cut 50') and saved, every committed byte kept and every event replayed"
     else
-      fail "[restart] 50 torn bytes at the end of the log are cut and every event is still replayed" "clean: '$CLEAN_LINE'; torn: $(grep '^serving' "$T/torn.log")"
+      fail "[restart] 50 torn bytes at the end of the event file are cut and every event is still replayed" "clean: '$CLEAN_LINE'; torn: $(grep '^serving' "$T/torn.log")"
     fi
     SAVED_URL=$URL
     URL=http://127.0.0.1:$TORN_PORT/mcp
@@ -2498,19 +2424,29 @@ if [ "$MANAGED" = 1 ]; then
       fail "[restart] the instance that cut a torn tail answers the same text as the main one" "answers differ"
     fi
   else
-    fail "[restart] a log with a torn tail starts" "log: $(head -c 300 "$T/torn.log")"
+    fail "[restart] an event file with a torn tail starts" "log: $(head -c 300 "$T/torn.log")"
   fi
   stop_server "$TORN_PID" TERM
-  head -c 30 /dev/urandom >>"$T/data-bad/club.dlog"
-  head -c 104 /dev/zero >>"$T/data-bad/club.dlog"
-  SIZE_BAD=$(stat -c %s "$T/data-bad/club.dlog")
-  OUT=$(timeout 10 "$CLUBD_BIN" serve --dir "$T/data-bad" --port "$(py freeport)" --credentials "$CRED_OK" 2>&1 </dev/null)
-  RC=$?
-  if [ "$RC" = 1 ] && printf '%s\n' "$OUT" | grep -Eq '^clubd: cannot open the event log: the event log is corrupt$' \
-    && ! printf '%s\n' "$OUT" | grep -q '^serving ' && [ "$(stat -c %s "$T/data-bad/club.dlog")" = "$SIZE_BAD" ]; then
-    pass "[restart] a damaged record in the middle of the log refuses to start (exit 1, 'the event log is corrupt') and leaves the file alone"
+  head -c 30 /dev/urandom >>"$T/data-zeros/events.raw"
+  head -c 104 /dev/zero >>"$T/data-zeros/events.raw"
+  start_server "$T/data-zeros" "$TORN_PORT" "$CRED_OK" "$T/zeros.log"
+  ZEROS_PID=$LAST_PID
+  if wait_ready "http://127.0.0.1:$TORN_PORT/mcp" "$ZEROS_PID" && grep -Eq '^serving http:.*, torn bytes cut 134$' "$T/zeros.log" \
+    && cmp -s -n "$SIZE_COMMITTED" "$T/committed.raw" "$T/data-zeros/events.raw"; then
+    pass "[restart] a tail of garbage and a zero record with no commit is cut too ('torn bytes cut 134'), every committed byte kept"
   else
-    fail "[restart] a damaged record in the middle of the log refuses to start" "exit $RC: $(printf '%s' "$OUT" | head -c 200)"
+    fail "[restart] a tail of garbage and a zero record with no commit is cut" "log: $(head -c 300 "$T/zeros.log")"
+  fi
+  stop_server "$ZEROS_PID" TERM
+  printf '\377\377\377\377' | dd of="$T/data-bad/events.raw" bs=1 seek=$((SIZE_COMMITTED / 2)) conv=notrunc 2>/dev/null
+  SUM_BAD=$(md5sum <"$T/data-bad/events.raw")
+  OUT=$(timeout 60 "$CLUBD_BIN" serve --dir "$T/data-bad" --port "$(py freeport)" --credentials "$CRED_OK" 2>&1 </dev/null)
+  RC=$?
+  if [ "$RC" = 1 ] && printf '%s\n' "$OUT" | grep -Eq '^clubd: cannot open the event file: EVHOST_CORRUPT$' \
+    && ! printf '%s\n' "$OUT" | grep -q '^serving ' && [ "$(md5sum <"$T/data-bad/events.raw")" = "$SUM_BAD" ]; then
+    pass "[restart] a damaged record under a committed group refuses to start (exit 1, 'EVHOST_CORRUPT') and leaves the file alone"
+  else
+    fail "[restart] a damaged record under a committed group refuses to start" "exit $RC: $(printf '%s' "$OUT" | head -c 200)"
   fi
 else
   skip "[restart] replay after a restart and after SIGKILL" "needs CLUBD_BIN (the script restarts its own server)"
