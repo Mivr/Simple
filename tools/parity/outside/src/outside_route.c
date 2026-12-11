@@ -121,6 +121,8 @@ core_str_t parity_outside_operation(const parity_outside_route *route) {
 
 bool outside_route_put(parity_outside_route *route, core_str_t text) { return put(route, text); }
 
+bool outside_route_put_lower(parity_outside_route *route, core_str_t text) { return put_lower(route, text); }
+
 bool outside_route_path(const parity_outside_request *request, const char *service, parity_outside_route *route) {
     return path_route(request, service, route);
 }
