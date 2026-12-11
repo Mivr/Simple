@@ -1,0 +1,15 @@
+case args-set
+at 1796554800
+# local 2026-12-06 13:00
+# moneytool_args/set_needs_date_and_expected
+call token:caller01 money.set_forecast {}
+call token:caller01 money.set_forecast {"expected":100}
+call token:caller01 money.set_forecast {"date":"2026-12-20"}
+call token:caller01 money.set_forecast {"date":"2026-13-20","expected":100}
+call token:caller01 money.set_forecast {"date":5,"expected":100}
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":null}
+call token:caller01 money.get {"date":"2026-12-20"}
+# expect date: required.\n
+# expect expected: required.\n
+# expect date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+# expect expected: give euro as a number from 0 to 1000000 with at most two decimals.\n

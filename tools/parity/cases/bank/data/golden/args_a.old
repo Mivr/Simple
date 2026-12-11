@@ -26,7 +26,7 @@ case args-common-story
 24 1 unknown argument: nights.\n
 25 1 unknown argument: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.\n
 == args-common-story dump
-=300
+=2352
 == args-read-story transcript
 case args-read-story
 1 1 date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
@@ -44,4 +44,4 @@ case args-read-story
 13 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
 14 1 to_date: must not be before from_date.\n
 == args-read-story dump
-=300
+=2352

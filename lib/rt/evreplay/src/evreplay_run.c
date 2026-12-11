@@ -64,12 +64,46 @@ static bool config_holds(const evreplay_config *config) {
     return config->file_name.len <= RAWFILE_MAX_NAME_BYTES;
 }
 
-static evreplay_rc build_plan(evreplay *replay) {
-    evplan_args args = {replay->config.application, EVWIRE_STRICT, replay->config.tables};
-    evplan_rc result = evplan_build(&replay->plan, &args, &replay->report.wiring);
+static evreplay_rc plan_result(evplan_rc result) {
     if (result == EVPLAN_OK) return EVREPLAY_SAME;
     if (result == EVPLAN_ARG) return EVREPLAY_ARG;
     return result == EVPLAN_MEMORY ? EVREPLAY_MEMORY : EVREPLAY_WIRING;
+}
+
+static evreplay_rc build_plan(evreplay *replay) {
+    evplan_args args = {replay->config.application, EVWIRE_STRICT, replay->config.tables};
+    return plan_result(evplan_build(&replay->plan, &args, &replay->report.wiring));
+}
+
+static evreplay_rc reuse_plan(evreplay *replay) {
+    for (uint16_t system = 0; system < evplan_system_count(&replay->plan); system++) {
+        evplan_clear_states(&replay->plan, system);
+    }
+    replay->report.wiring = replay->planned_wiring;
+    return EVREPLAY_SAME;
+}
+
+evreplay_rc evreplay_plan(evreplay *replay, const ev_application *application, evplan_tables tables,
+                          evwire_report *wiring) {
+    evplan_args args = {application, EVWIRE_STRICT, tables};
+    evreplay_rc result;
+    if (replay == NULL) return EVREPLAY_ARG;
+    memset(replay, 0, sizeof *replay);
+    result = plan_result(evplan_build(&replay->plan, &args, &replay->planned_wiring));
+    replay->planned = result == EVREPLAY_SAME ? EVREPLAY_PLANNED : 0;
+    if (wiring != NULL) *wiring = replay->planned_wiring;
+    return result;
+}
+
+static bool tables_same(const evplan_tables *left, const evplan_tables *right) {
+    if (left->kinds != right->kinds || left->kind_cap != right->kind_cap) return false;
+    if (left->refs != right->refs || left->ref_cap != right->ref_cap) return false;
+    return left->instances == right->instances && left->instance_cap == right->instance_cap;
+}
+
+static bool plan_kept(const evreplay *replay, const evreplay_config *config) {
+    if (replay->planned != EVREPLAY_PLANNED || replay->plan.application != config->application) return false;
+    return tables_same(&replay->plan.tables, &config->tables);
 }
 
 static evreplay_rc prepare(evreplay *replay) {
@@ -79,7 +113,7 @@ static evreplay_rc prepare(evreplay *replay) {
     evlink_args links;
     if (need == 0 || !config_holds(config)) return EVREPLAY_ARG;
     if (config->memory_bytes < need) return EVREPLAY_MEMORY;
-    result = build_plan(replay);
+    result = replay->planned == EVREPLAY_PLANNED ? reuse_plan(replay) : build_plan(replay);
     if (result != EVREPLAY_SAME) return result;
     replay->area = config->memory;
     replay->area_cap = (uint32_t)evreplay_slot_bytes(config->group_bytes);
@@ -137,7 +171,7 @@ evreplay_rc evreplay_run(evreplay *replay, const evreplay_config *config, evrepl
         if (report != NULL) report->result = EVREPLAY_ARG;
         return EVREPLAY_ARG;
     }
-    memset(replay, 0, sizeof *replay);
+    memset(replay, 0, plan_kept(replay, config) ? offsetof(evreplay, plan) : sizeof *replay);
     replay->config = *config;
     for (system = 0; system < EV_MAX_SYSTEMS; system++) replay->next_seq[system] = 1;
     result = prepare(replay);

@@ -99,9 +99,14 @@ void books_convert_open_stages(books_convert *books, const unsigned char *old, b
     }
 }
 
+static bool code_arrived(const books_convert_stage *stage, const books_convert_text *row) {
+    return stage->state.n_parts == 1u && books_convert_code_ok(row->field, stage->text, stage->state.len);
+}
+
 static bool whole(const books_convert_stage *stage, const books_convert_text *row, uint32_t owner, uint16_t declared) {
     if (declared == 0 || !books_convert_stage_owns(stage, owner, row->field) || !books_convert_stage_complete(stage)) return false;
-    return row->length_at == BOOKS_CONVERT_CODE || stage->state.len == declared;
+    if (row->length_at == BOOKS_CONVERT_CODE) return code_arrived(stage, row);
+    return stage->state.len == declared;
 }
 
 static const char EIK_PENDING[] = "eik_never_arrived";

@@ -39,4 +39,24 @@ case change-products-menu
 37 0 10 changes: 10 waiting, 0 failed.\nCategory changes: 2 waiting, 3 failed; list_categories shows them.\nnew-22 | waiting | add with name "Brunch juice", category Brunch, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-22\n101 | waiting | name "dark LAGER 0.5 L", category Long drinks, price 4.60 EUR\n110 | waiting | name "Imperial stout", price 6.50 EUR\n113 | waiting | name "БИРА светла"\n105 | waiting | back on sale\n117 | waiting | back on sale
 38 1 unknown category; list_categories shows them
 == change-products-menu dump
-=302
+=319
+-1
+=19
+-1
++pos.change change=1 rev=2 key=2 price=560 group=0 tax_group=0 unit=0 kind=2 state=1 mask=3 forbid=0 name="Dark lager 0.5 l" reason=""
+-1
++pos.change change=2 rev=2 key=4 price=320 group=0 tax_group=0 unit=0 kind=2 state=1 mask=2 forbid=0 name="" reason=""
+-1
++pos.change change=3 rev=4 key=20 price=390 group=2147483649 tax_group=2 unit=1 kind=1 state=1 mask=15 forbid=1 name="Pale ale half litre" reason=""
+-1
++pos.change change=5 rev=2 key=6 price=0 group=0 tax_group=0 unit=0 kind=2 state=1 mask=8 forbid=1 name="" reason=""
+-1
+=1
+-1
++pos.change change=7 rev=4 key=1 price=460 group=2 tax_group=0 unit=0 kind=2 state=1 mask=7 forbid=0 name="dark LAGER 0.5 L" reason=""
++pos.change change=8 rev=2 key=10 price=650 group=0 tax_group=0 unit=0 kind=2 state=1 mask=3 forbid=0 name="Imperial stout" reason=""
++pos.change change=9 rev=1 key=13 price=0 group=0 tax_group=0 unit=0 kind=2 state=1 mask=1 forbid=0 name="\xd0\x91\xd0\x98\xd0\xa0\xd0\x90 \xd1\x81\xd0\xb2\xd0\xb5\xd1\x82\xd0\xbb\xd0\xb0" reason=""
++pos.change change=10 rev=2 key=5 price=0 group=0 tax_group=0 unit=0 kind=2 state=1 mask=8 forbid=0 name="" reason=""
++pos.change change=11 rev=1 key=17 price=0 group=0 tax_group=0 unit=0 kind=2 state=1 mask=8 forbid=0 name="" reason=""
++pos.counts items=19 groups=9 changes=10 rejected=13 unapplied=0 next_key=23 next_change=12 category_next_key=4 category_next_change=6 category_changes=5
+=12

@@ -26,4 +26,15 @@ case paging-bulk
 24 0 5006: change waiting.\nRequested: name "Renamed product 006 of the bulk menu", price 0.69 EUR, off sale.\n5006 | Renamed product 006 of the bulk menu | 0.69 EUR | Category 007 of the bulk menu | retired | change waiting
 25 0 1 product.\nnew-301 | Fresh product | 1.00 EUR | Category 064 of the bulk menu | on sale | change waiting
 == paging-bulk dump
-=302
+=601
++pos.item key=301 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-301" name=""
+=132
+-1
++pos.change change=5 rev=2 key=5 price=999 group=0 tax_group=0 unit=0 kind=2 state=1 mask=3 forbid=0 name="Product 005 renamed" reason=""
+-1
++pos.change change=6 rev=2 key=6 price=69 group=0 tax_group=0 unit=0 kind=2 state=1 mask=11 forbid=1 name="Renamed product 006 of the bulk menu" reason=""
+=124
+-1
++pos.change change=131 rev=1 key=301 price=100 group=64 tax_group=2 unit=1 kind=1 state=1 mask=15 forbid=0 name="Fresh product" reason=""
++pos.counts items=301 groups=64 changes=131 rejected=1 unapplied=0 next_key=302 next_change=132 category_next_key=0 category_next_change=0 category_changes=0
+=12

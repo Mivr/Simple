@@ -12,4 +12,9 @@ case empty-menu-typical
 10 1 Refused: no signed-in caller. This server answers tool calls only for requests that pass its sign-in proxy.
 11 1 http 403
 == empty-menu-typical dump
-=302
+=301
+-1
++pos.group group=2147483649 flags=0 name=""
++pos.category group=2147483649 key=1 order=0 stand=0 change=1 rev=2 want_order=5 flags=16 kind=1 state=1 mask=3 stand_name="" want_name="First" reason=""
++pos.counts items=0 groups=1 changes=0 rejected=0 unapplied=0 next_key=0 next_change=0 category_next_key=2 category_next_change=2 category_changes=1
+=12

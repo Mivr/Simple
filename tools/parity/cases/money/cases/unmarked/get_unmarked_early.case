@@ -1,0 +1,7 @@
+case get-unmarked-early
+at 1796515200
+# local 2026-12-06 02:00
+# moneytool_get/receipts_but_no_mark_say_they_are_still_being_taken_in
+call token:caller01 money.get {"date":"2026-12-05"}
+call token:caller01 money.list {"from_date":"2026-12-02","to_date":"2026-12-05"}
+# expect Receipts 131,

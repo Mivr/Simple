@@ -41,7 +41,7 @@ case sweep-pos-list_products-menu
 39 0 17 products.
 40 1 offset must be a whole number from 0 to 512
 == sweep-pos-list_products-menu dump
-=302
+=358
 == sweep-pos-list_categories-menu transcript
 case sweep-pos-list_categories-menu
 1 0 8 categories.\n1 | Beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 10 | stand Main bar | on the POS\nnew-2 | Brunch | 1 on sale, 0 retired | no defaults | order 80 | no stand | last change failed: name already used on the POS\nnew-3 | Dessert | 0 on sale, 0 retired | no defaults | order 90 | no stand | last change failed: Group name refused | empty\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal | 0 on sale, 0 retired | no defaults | order 70 | no stand | change waiting | empty\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 40 | stand Door | last change failed: no reason given | empty\n3 | Soft drinks | 6 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\n5 | Пиво | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
@@ -51,7 +51,7 @@ case sweep-pos-list_categories-menu
 5 0 8 categories.\n1 | Beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 10 | stand Main bar | on the POS\nnew-2 | Brunch | 1 on sale, 0 retired | no defaults | order 80 | no stand | last change failed: name already used on the POS\nnew-3 | Dessert | 0 on sale, 0 retired | no defaults | order 90 | no stand | last change failed: Group name refused | empty\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal | 0 on sale, 0 retired | no defaults | order 70 | no stand | change waiting | empty\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 40 | stand Door | last change failed: no reason given | empty\n3 | Soft drinks | 6 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\n5 | Пиво | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
 6 1 unknown argument; this tool takes no arguments
 == sweep-pos-list_categories-menu dump
-=302
+=358
 == sweep-pos-add_product-menu transcript
 case sweep-pos-add_product-menu
 1 1 name is required
@@ -114,7 +114,7 @@ case sweep-pos-add_product-menu
 58 1 unit must be a positive integer
 59 1 give the price as price_eur or as price_cents
 == sweep-pos-add_product-menu dump
-=302
+=358
 == sweep-pos-update_product-menu transcript
 case sweep-pos-update_product-menu
 1 1 product_id is required
@@ -168,7 +168,7 @@ case sweep-pos-update_product-menu
 49 1 product_id must be an id from list_products, for example 17 or new-231
 50 1 product_id must be an id from list_products, for example 17 or new-231
 == sweep-pos-update_product-menu dump
-=302
+=358
 == sweep-pos-remove_product-menu transcript
 case sweep-pos-remove_product-menu
 1 1 product_id is required
@@ -187,7 +187,7 @@ case sweep-pos-remove_product-menu
 14 1 product_id must be an id from list_products, for example 17 or new-231
 15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
 == sweep-pos-remove_product-menu dump
-=302
+=358
 == sweep-pos-restore_product-menu transcript
 case sweep-pos-restore_product-menu
 1 1 product_id is required
@@ -206,7 +206,7 @@ case sweep-pos-restore_product-menu
 14 1 product_id must be an id from list_products, for example 17 or new-231
 15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
 == sweep-pos-restore_product-menu dump
-=302
+=358
 == sweep-pos-check_changes-menu transcript
 case sweep-pos-check_changes-menu
 1 0 6 changes: 4 waiting, 2 failed.\nCategory changes: 2 waiting, 3 failed; list_categories shows them.\n102 | waiting | name "Dark lager 0.5 l", price 5.40 EUR\n104 | failed: price rejected by the register | price 3.20 EUR\nnew-20 | waiting | add with name "Pale ale half litre", category Beer, price 3.80 EUR, tax group 2, unit 1, inventory number CLUB-20\nnew-21 | failed: no reason given | add with name "Ginger beer", category Soft drinks, price 5.00 EUR, tax group 2, unit 1, inventory number CLUB-21\n106 | waiting | back on sale\nnew-22 | waiting | add with name "Brunch juice", category Brunch, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-22
@@ -234,7 +234,7 @@ case sweep-pos-check_changes-menu
 23 1 offset must be a whole number from 0 to 256
 24 1 offset must be a whole number from 0 to 256
 == sweep-pos-check_changes-menu dump
-=302
+=358
 == sweep-pos-add_category-menu transcript
 case sweep-pos-add_category-menu
 1 1 name is required
@@ -264,7 +264,13 @@ case sweep-pos-add_category-menu
 25 1 Refused: category new-4 already has that name.\nnew-4 | a | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty
 26 1 order must be a whole number from 0 to 9999
 == sweep-pos-add_category-menu dump
-=302
+=339
++pos.group group=2147483652 flags=0 name=""
++pos.category group=2147483652 key=4 order=0 stand=0 change=6 rev=1 want_order=0 flags=16 kind=1 state=1 mask=1 stand_name="" want_name="a" reason=""
+=6
+-1
++pos.counts items=20 groups=10 changes=6 rejected=4 unapplied=0 next_key=23 next_change=7 category_next_key=5 category_next_change=7 category_changes=6
+=12
 == sweep-pos-update_category-menu transcript
 case sweep-pos-update_category-menu
 1 1 category is required
@@ -303,7 +309,7 @@ case sweep-pos-update_category-menu
 34 1 unknown category; list_categories shows them
 35 1 order must be a whole number from 0 to 9999
 == sweep-pos-update_category-menu dump
-=302
+=358
 == sweep-pos-remove_category-menu transcript
 case sweep-pos-remove_category-menu
 1 1 category is required
@@ -323,4 +329,4 @@ case sweep-pos-remove_category-menu
 15 1 unknown category; list_categories shows them
 16 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
 == sweep-pos-remove_category-menu dump
-=302
+=358
