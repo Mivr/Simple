@@ -1,0 +1,156 @@
+== args-common-empty transcript
+case args-common-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-06-01 | no statement yet\n
+3 0 Recorded statement 1 of pay-old, 2026-11-01 to 2026-11-30: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+4 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+5 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 10:00 | waiting to be read | pdf | 20002 bytes | md5 0000000000000000000000005a5a5a5c | Drive file 1Exmpl0Fi1e0000000000000000000002 | inbox/scan_0002.pdf\n
+6 0 Added invoice 3: waiting to be read.\ninvoice 3 | found 2026-12-01 10:00 | waiting to be read | pdf | 20003 bytes | md5 0000000000000000000000005a5a5a5d | Drive file 1Exmpl0Fi1e0000000000000000000003 | inbox/scan_0003.pdf\n
+7 0 Added invoice 4: waiting to be read.\ninvoice 4 | found 2026-12-01 10:00 | waiting to be read | pdf | 20004 bytes | md5 0000000000000000000000005a5a5a5e | Drive file 1Exmpl0Fi1e0000000000000000000004 | inbox/scan_0004.pdf\n
+8 0 Added invoice 5: waiting to be read.\ninvoice 5 | found 2026-12-01 10:00 | waiting to be read | pdf | 20005 bytes | md5 0000000000000000000000005a5a5a5f | Drive file 1Exmpl0Fi1e0000000000000000000005 | inbox/scan_0005.pdf\n
+9 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+10 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+11 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+12 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+13 1 unknown argument: bogus.\n
+14 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+15 1 unknown argument: line?.\n
+16 1 unknown argument: lines[0].note.\n
+17 1 month: give a month as YYYY-MM.\n
+18 1 month: give a month as YYYY-MM.\n
+19 1 month: give a month as YYYY-MM.\n
+20 1 unknown argument: abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijé.\n
+== args-common-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=11
+-1
++invoices.record id=1 seen=1796112000 modified=1796000001 decided=0 issued_day=0 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.record id=2 seen=1796112000 modified=1796000002 decided=0 issued_day=0 tax_day=0 due_day=0 size=20002 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5c confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0002.pdf" drive_id="1Exmpl0Fi1e0000000000000000000002" reader_note="" person_note=""
++invoices.record id=3 seen=1796112000 modified=1796000003 decided=0 issued_day=0 tax_day=0 due_day=0 size=20003 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5d confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0003.pdf" drive_id="1Exmpl0Fi1e0000000000000000000003" reader_note="" person_note=""
++invoices.record id=4 seen=1796112000 modified=1796000004 decided=0 issued_day=0 tax_day=0 due_day=0 size=20004 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5e confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0004.pdf" drive_id="1Exmpl0Fi1e0000000000000000000004" reader_note="" person_note=""
++invoices.record id=5 seen=1796112000 modified=1796000005 decided=0 issued_day=0 tax_day=0 due_day=0 size=20005 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5f confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0005.pdf" drive_id="1Exmpl0Fi1e0000000000000000000005" reader_note="" person_note=""
++invoices.counts records=5 ibans=0 rejected=0 texts_refused=0
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="LT123500010001234567" label="pay-old"
++books.account id=2 kind=3 currency=978 opened_day=20240 closed_day=0 iban="" label="wallet-eur"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.bank_counts accounts=2 statements=1 lines=0 rejected=0 refused=0
+=7
+== args-account-empty transcript
+case args-account-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-06-01 | no statement yet\n
+3 0 Recorded statement 1 of pay-old, 2026-11-01 to 2026-11-30: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+4 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+5 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 10:00 | waiting to be read | pdf | 20002 bytes | md5 0000000000000000000000005a5a5a5c | Drive file 1Exmpl0Fi1e0000000000000000000002 | inbox/scan_0002.pdf\n
+6 0 Added invoice 3: waiting to be read.\ninvoice 3 | found 2026-12-01 10:00 | waiting to be read | pdf | 20003 bytes | md5 0000000000000000000000005a5a5a5d | Drive file 1Exmpl0Fi1e0000000000000000000003 | inbox/scan_0003.pdf\n
+7 0 Added invoice 4: waiting to be read.\ninvoice 4 | found 2026-12-01 10:00 | waiting to be read | pdf | 20004 bytes | md5 0000000000000000000000005a5a5a5e | Drive file 1Exmpl0Fi1e0000000000000000000004 | inbox/scan_0004.pdf\n
+8 0 Added invoice 5: waiting to be read.\ninvoice 5 | found 2026-12-01 10:00 | waiting to be read | pdf | 20005 bytes | md5 0000000000000000000000005a5a5a5f | Drive file 1Exmpl0Fi1e0000000000000000000005 | inbox/scan_0005.pdf\n
+9 1 account: give an account label or id from accounts.\n
+10 1 account: give an account label or id from accounts.\n
+11 1 account: give an account label or id from accounts.\n
+12 1 account: give an account label or id from accounts.\n
+13 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+14 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+15 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+16 1 kind: give bank, payment_institution, acquirer_wallet or other.\n
+17 1 currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+18 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+19 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+20 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+21 1 closed_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+22 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+23 1 label: required.\n
+24 1 kind: required.\n
+25 1 currency: required.\n
+26 1 opened_date: required.\n
+27 1 account: give label, opened_date or closed_date to change.\n
+28 1 account: give label, opened_date or closed_date to change.\n
+29 1 Refused: kind, currency and IBAN cannot change; add a new account instead. Nothing changed.\n
+30 1 Refused: kind, currency and IBAN cannot change; add a new account instead. Nothing changed.\n
+31 1 Refused: kind, currency and IBAN cannot change; add a new account instead. Nothing changed.\n
+32 1 Refused: kind, currency and IBAN cannot change; add a new account instead. Nothing changed.\n
+33 1 Refused: pay-old is already used by account 1; nothing changed.\n
+34 1 Refused: wallet-eur is already used by account 2; nothing changed.\n
+== args-account-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=11
+-1
++invoices.record id=1 seen=1796112000 modified=1796000001 decided=0 issued_day=0 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.record id=2 seen=1796112000 modified=1796000002 decided=0 issued_day=0 tax_day=0 due_day=0 size=20002 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5c confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0002.pdf" drive_id="1Exmpl0Fi1e0000000000000000000002" reader_note="" person_note=""
++invoices.record id=3 seen=1796112000 modified=1796000003 decided=0 issued_day=0 tax_day=0 due_day=0 size=20003 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5d confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0003.pdf" drive_id="1Exmpl0Fi1e0000000000000000000003" reader_note="" person_note=""
++invoices.record id=4 seen=1796112000 modified=1796000004 decided=0 issued_day=0 tax_day=0 due_day=0 size=20004 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5e confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0004.pdf" drive_id="1Exmpl0Fi1e0000000000000000000004" reader_note="" person_note=""
++invoices.record id=5 seen=1796112000 modified=1796000005 decided=0 issued_day=0 tax_day=0 due_day=0 size=20005 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5f confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0005.pdf" drive_id="1Exmpl0Fi1e0000000000000000000005" reader_note="" person_note=""
++invoices.counts records=5 ibans=0 rejected=0 texts_refused=0
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="LT123500010001234567" label="pay-old"
++books.account id=2 kind=3 currency=978 opened_day=20240 closed_day=0 iban="" label="wallet-eur"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.bank_counts accounts=2 statements=1 lines=0 rejected=0 refused=0
+=7
+== args-statement-empty transcript
+case args-statement-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-06-01 | no statement yet\n
+3 0 Recorded statement 1 of pay-old, 2026-11-01 to 2026-11-30: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+4 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+5 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 10:00 | waiting to be read | pdf | 20002 bytes | md5 0000000000000000000000005a5a5a5c | Drive file 1Exmpl0Fi1e0000000000000000000002 | inbox/scan_0002.pdf\n
+6 0 Added invoice 3: waiting to be read.\ninvoice 3 | found 2026-12-01 10:00 | waiting to be read | pdf | 20003 bytes | md5 0000000000000000000000005a5a5a5d | Drive file 1Exmpl0Fi1e0000000000000000000003 | inbox/scan_0003.pdf\n
+7 0 Added invoice 4: waiting to be read.\ninvoice 4 | found 2026-12-01 10:00 | waiting to be read | pdf | 20004 bytes | md5 0000000000000000000000005a5a5a5e | Drive file 1Exmpl0Fi1e0000000000000000000004 | inbox/scan_0004.pdf\n
+8 0 Added invoice 5: waiting to be read.\ninvoice 5 | found 2026-12-01 10:00 | waiting to be read | pdf | 20005 bytes | md5 0000000000000000000000005a5a5a5f | Drive file 1Exmpl0Fi1e0000000000000000000005 | inbox/scan_0005.pdf\n
+9 1 account: required.\n
+10 1 account: give an account label or id from accounts.\n
+11 1 statement_id: give a whole number from 1 to 1024.\n
+12 1 statement_id: give a whole number from 1 to 1024.\n
+13 1 statement_id: no statement 99.\n
+14 1 statement_id: no statement 1.\n
+15 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 opening: give an amount with at most two decimals, at most 100000000 in size.\n
+18 1 closing: give an amount with at most two decimals, at most 100000000 in size.\n
+19 1 closing: give an amount with at most two decimals, at most 100000000 in size.\n
+20 1 line_count: give a whole number from 0 to 8192.\n
+21 1 line_count: give a whole number from 0 to 8192.\n
+22 1 md5: give 32 hex digits.\n
+23 1 file_id: give a whole number from 1 to 8192.\n
+24 1 file_id: no file 9.\n
+25 1 entered: give file or typed.\n
+26 1 source_file_id: give a whole number from 1 to 8192.\n
+27 1 source_file_id: no file 6.\n
+28 1 file_id: required.\n
+29 1 statement_id: give only account and file_id with statement_id.\n
+30 1 statement_id: give only account and file_id with statement_id.\n
+31 1 from_date: required.\n
+32 1 to_date: required.\n
+33 1 opening: required.\n
+34 1 closing: required.\n
+35 1 line_count: required.\n
+36 1 to_date: must not be before from_date.\n
+37 1 to_date: give at most 400 days from from_date.\n
+38 1 md5: required with entered file.\n
+39 1 md5: not with entered typed.\n
+== args-statement-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=11
+-1
++invoices.record id=1 seen=1796112000 modified=1796000001 decided=0 issued_day=0 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.record id=2 seen=1796112000 modified=1796000002 decided=0 issued_day=0 tax_day=0 due_day=0 size=20002 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5c confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0002.pdf" drive_id="1Exmpl0Fi1e0000000000000000000002" reader_note="" person_note=""
++invoices.record id=3 seen=1796112000 modified=1796000003 decided=0 issued_day=0 tax_day=0 due_day=0 size=20003 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5d confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0003.pdf" drive_id="1Exmpl0Fi1e0000000000000000000003" reader_note="" person_note=""
++invoices.record id=4 seen=1796112000 modified=1796000004 decided=0 issued_day=0 tax_day=0 due_day=0 size=20004 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5e confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0004.pdf" drive_id="1Exmpl0Fi1e0000000000000000000004" reader_note="" person_note=""
++invoices.record id=5 seen=1796112000 modified=1796000005 decided=0 issued_day=0 tax_day=0 due_day=0 size=20005 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5f confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0005.pdf" drive_id="1Exmpl0Fi1e0000000000000000000005" reader_note="" person_note=""
++invoices.counts records=5 ibans=0 rejected=0 texts_refused=0
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="LT123500010001234567" label="pay-old"
++books.account id=2 kind=3 currency=978 opened_day=20240 closed_day=0 iban="" label="wallet-eur"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.bank_counts accounts=2 statements=1 lines=0 rejected=0 refused=0
+=7

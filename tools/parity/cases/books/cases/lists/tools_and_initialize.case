@@ -1,0 +1,20 @@
+case tools-and-initialize
+at 1796112000
+# booktool_table/the_toolset_is_books_with_ten_tools_in_contract_order adapted
+tools/list token:caller01
+# expect "enum":["accounts","set_account","submit_statement","submit_lines","lines","suggest","apply_suggestions","match","unmatch","void"]
+# booktool_table/every_schema_is_a_closed_object_without_action adapted
+tools/list token:caller02
+# expect "additionalProperties":false
+# booktool_table/shared_properties_have_one_sub_schema adapted
+tools/list -
+# expect Bank accounts, statements, lines and their matches.
+# booktool_table/the_matching_actions_share_their_sub_schemas adapted
+initialize token:caller01
+# expect protocolVersion
+# booktool_table/the_merged_family_schema_lists_and_runs adapted
+initialize -
+tools/list raw:garbage
+call token:caller01 books.accounts {}
+call token:caller01 list_bank_accounts {}
+# expect Accounts: 0.

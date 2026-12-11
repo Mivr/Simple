@@ -1,0 +1,18 @@
+case other-currencies
+at 1796112000
+call token:caller01 books.set_account {"label":"pay-old","kind":"payment_institution","currency":"EUR","opened_date":"2025-03-01","iban":"LT123500010001234567"}
+call token:caller01 books.submit_statement {"account":"pay-old","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0,"line_count":1}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-25","amount":5,"bank_ref":"1","seq":2,"kind":"transfer_in"}]}
+# booktool_account/balances_in_other_currencies_show_their_euro_value
+call token:caller01 books.set_account {"label":"leva","kind":"bank","currency":"BGN","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"dollars","kind":"bank","currency":"USD","opened_date":"2026-01-01"}
+call token:caller01 books.submit_statement {"account":"leva","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":-480.75,"line_count":0}
+call token:caller01 books.submit_statement {"account":"dollars","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":12,"line_count":0}
+call token:caller01 books.set_account {"account":"leva","label":"leva-main"}
+call token:caller01 books.set_account {"account":"3","label":"usd"}
+call token:caller01 books.accounts {"month":"2026-11"}
+# expect 2026-01-01
+# expect 2026-11-01
+# expect 2026-11-30
+# expect Account 2 leva-main | bank | BGN | opened 2026-01-01 | last balance -480.75 BGN (-245.80 EUR) on 
+# expect Account 3 usd | bank | USD | opened 2026-01-01 | last balance 12.00 USD (no euro value) on 

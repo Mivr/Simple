@@ -1,0 +1,12 @@
+case no-file
+at 1797588000
+call token:caller01 books.set_account {"label":"main","kind":"bank","currency":"EUR","opened_date":"2026-01-01","iban":"BG80BNBG96611020345678"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000001","path":"inbox/scan_0001.pdf","md5":"0000000000000000000000005a5a5a5b","size_bytes":20001,"mime_type":"application/pdf","modified_utc_s":1796000001}
+# booktool_coverage/a_complete_statement_without_file_is_named
+call token:caller01 books.submit_statement {"account":"main","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0.01,"line_count":1}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-12","amount":1,"bank_ref":"1","seq":2,"kind":"transfer_in"}]}
+call token:caller01 books.accounts {"month":"2026-11"}
+call token:caller01 books.submit_statement {"account":"main","statement_id":1,"file_id":1}
+call token:caller01 books.accounts {"month":"2026-11"}
+# expect 2026-11-01
+# expect 2026-11-30

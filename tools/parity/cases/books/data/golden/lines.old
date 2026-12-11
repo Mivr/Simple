@@ -1,0 +1,140 @@
+== record-hold-refuse-empty transcript
+case record-hold-refuse-empty
+1 0 Added account 1 wallet.\nAccount 1 wallet | acquirer wallet | EUR | opened 2025-06-01 | no statement yet\n
+2 0 Added account 2 leva.\nAccount 2 leva | bank | BGN | opened 2025-06-01 | no statement yet\n
+3 0 Recorded statement 1 of wallet, 2026-11-01 to 2026-11-30: 3 lines expected, 0.00 EUR to 0.10 EUR.\n
+4 0 Recorded statement 2 of leva, 2026-11-01 to 2026-11-30: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+5 0 Statement 1 of wallet: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 3 lines, sum 4.00 EUR, expected 0.10 EUR.\n
+6 0 Statement 1 of wallet: 1 recorded, 1 already held, 1 refused.\n- line 2 (2026-12-02 1.00 EUR): a date is outside its limits (the days of the statement, at most 400 days, value_date within 7 days)\nStatement 1 is not complete yet: 2 of 3 lines, sum 9.00 EUR, expected 0.10 EUR.\n
+7 0 Statement 1 of wallet: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 3 of 3 lines, sum 10.00 EUR, expected 0.10 EUR.\n
+8 0 Bank lines 2026-11 of wallet: 3 lines, in 10.00 EUR, out 0.00 EUR; unmatched 3, 10.00 EUR.\nLine 1 | 2026-11-03 | wallet | 4.00 EUR | transfer_in | Вера Иванова | Rent share | BG80BNBG96611020345678 | unmatched\nLine 2 | 2026-11-04 | wallet | 5.00 EUR | unknown | unmatched\nLine 3 | 2026-11-30 | wallet | 1.00 EUR | unknown | unmatched\n
+== record-hold-refuse-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=3 currency=978 opened_day=20240 closed_day=0 iban="" label="wallet"
++books.account id=2 kind=1 currency=975 opened_day=20240 closed_day=0 iban="" label="leva"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=10 lines=3 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=3 booked_day=20760 value_day=0 amount=400 balance=400 bank_ref=e9030000000000000000000000000000 rows=1 flags=0 seq=1 subtype=3 void_reason=0 name="\xd0\x92\xd0\xb5\xd1\x80\xd0\xb0 \xd0\x98\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xb0" reference="Rent share" party_account="BG80BNBG96611020345678"
++books.line id=2 statement=1 account=1 kind=0 booked_day=20761 value_day=0 amount=500 balance=-9223372036854775808 bank_ref=ea030000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=3 statement=1 account=1 kind=0 booked_day=20787 value_day=0 amount=100 balance=-9223372036854775808 bank_ref=ec030000000000000000000000000000 rows=1 flags=0 seq=3 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=2 statements=2 lines=3 rejected=1 refused=0
+=7
+== nothing-recorded-empty transcript
+case nothing-recorded-empty
+1 0 Added account 1 wallet.\nAccount 1 wallet | acquirer wallet | EUR | opened 2025-06-01 | no statement yet\n
+2 0 Added account 2 leva.\nAccount 2 leva | bank | BGN | opened 2025-06-01 | no statement yet\n
+3 0 Recorded statement 1 of wallet, 2026-11-01 to 2026-11-30: 3 lines expected, 0.00 EUR to 0.10 EUR.\n
+4 0 Recorded statement 2 of leva, 2026-11-01 to 2026-11-30: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+5 0 Voided statement 2 of leva, 2026-11-01 to 2026-11-30, and its 0 lines (wrong_import).\n
+6 1 Statement 2 of leva: 0 recorded, 0 already held, 1 refused.\n- line 0 (2026-11-05 -480.75 BGN (-245.80 EUR)): statement 2 is voided\nStatement 2 is not complete yet: 0 of 0 lines, sum 0.00 BGN, expected 0.00 BGN.\n
+7 0 Waived statements of 2026-11 for wallet: test.\n1 statements: open (target 2026-12-03). leva: no statement from 2026-11-01; the reader submits it with books.submit_statement. Waived for wallet by caller01 on 2026-12-10: test.\n
+8 0 Waived statements of 2026-11 for leva: test.\n1 statements: waived. Waived for wallet by caller01 on 2026-12-10: test. Waived for leva by caller01 on 2026-12-10: test.\n
+9 0 Waived fiscal of 2026-11: test.\n2 fiscal: waived. Waived by caller01 on 2026-12-10: test.\n
+10 0 Waived bank_matched of 2026-11: test.\n4 bank_matched: done. Waived by caller01 on 2026-12-10: test.\n
+11 0 Waived cash of 2026-11: test.\n5 cash: waived. Waived by caller01 on 2026-12-10: test.\n
+12 0 Waived shifts of 2026-11: test.\n6 shifts: waived. Waived by caller01 on 2026-12-10: test.\n
+13 0 Confirmed paper_invoices_scanned of 2026-11.\n7 paper_invoices_scanned: done (confirmed by caller01 on 2026-12-10).\n
+14 0 Confirmed undocumented_reviewed of 2026-11.\n8 undocumented_reviewed: done (confirmed by caller01 on 2026-12-10).\n
+15 0 Closed 2026-11.\nFigures stored: bank net 0.00 EUR; cash net 0.00 EUR; invoices 0.00 EUR; receipts 0.00 EUR; fiscal 0.00 EUR; undocumented 0.00 EUR; shift pay 0.00 EUR.\nBuild the package with the pack program, send it, then confirm package_sent.\n
+16 1 Statement 1 of wallet: 0 recorded, 0 already held, 1 refused.\n- line 0 (2026-11-04 5.00 EUR): 2026-11 is closed; reopen it first\nStatement 1 is not complete yet: 0 of 3 lines, sum 0.00 EUR, expected 0.10 EUR.\n
+== nothing-recorded-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=3 currency=978 opened_day=20240 closed_day=0 iban="" label="wallet"
++books.account id=2 kind=1 currency=975 opened_day=20240 closed_day=0 iban="" label="leva"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=10 lines=3 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=2
++books.bank_counts accounts=2 statements=2 lines=0 rejected=2 refused=0
+=2
+-1
++monthend.month month=20758 state=2 closes=1 reopens=0 closed_by=1 reopened_by=0 closed=1796889600 reopened=0 bank_net=0 cash_net=0 invoices_euro=0 receipts=0 fiscal=0 undocumented=0 shift_pay=0
++monthend.mark month=20758 item=1 subject=1 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20758 item=1 subject=2 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20758 item=2 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20758 item=4 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20758 item=5 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20758 item=6 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20758 item=7 subject=0 report=0 action=1 person=1 decided=1796889600 note=""
++monthend.mark month=20758 item=8 subject=0 report=0 action=1 person=1 decided=1796889600 note=""
++monthend.counts months=1 marks=8 classes=0 rejected=0
+=4
+== long-texts-empty transcript
+case long-texts-empty
+1 0 Added account 1 wallet.\nAccount 1 wallet | acquirer wallet | EUR | opened 2025-06-01 | no statement yet\n
+2 0 Added account 2 leva.\nAccount 2 leva | bank | BGN | opened 2025-06-01 | no statement yet\n
+3 0 Recorded statement 1 of wallet, 2026-11-01 to 2026-11-30: 3 lines expected, 0.00 EUR to 0.10 EUR.\n
+4 0 Recorded statement 2 of leva, 2026-11-01 to 2026-11-30: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+5 0 Statement 1 of wallet: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 3 lines, sum 2.00 EUR, expected 0.10 EUR.\n
+6 0 Bank lines 2026-11: 1 line, in 2.00 EUR, out 0.00 EUR; unmatched 1, 2.00 EUR.\nLine 1 | 2026-11-03 | wallet | 2.00 EUR | unknown | rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr | rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr | unmatched\n
+== long-texts-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=3 currency=978 opened_day=20240 closed_day=0 iban="" label="wallet"
++books.account id=2 kind=1 currency=975 opened_day=20240 closed_day=0 iban="" label="leva"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=10 lines=3 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=0 booked_day=20760 value_day=0 amount=200 balance=-9223372036854775808 bank_ref=09000000000000000000000000000000 rows=1 flags=6 seq=1 subtype=0 void_reason=0 name="rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr" reference="rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr" party_account=""
++books.bank_counts accounts=2 statements=2 lines=1 rejected=0 refused=0
+=7
+== nightly-sum-empty transcript
+case nightly-sum-empty
+1 0 Added account 1 wallet.\nAccount 1 wallet | acquirer wallet | EUR | opened 2025-06-01 | no statement yet\n
+2 0 Added account 2 leva.\nAccount 2 leva | bank | BGN | opened 2025-06-01 | no statement yet\n
+3 0 Recorded statement 1 of wallet, 2026-11-01 to 2026-11-30: 3 lines expected, 0.00 EUR to 0.10 EUR.\n
+4 0 Recorded statement 2 of leva, 2026-11-01 to 2026-11-30: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+5 1 lines[2].night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+6 0 Statement 1 of wallet: 3 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 3 of 3 lines, sum 4.00 EUR, expected 0.10 EUR.\n
+7 0 Bank lines 2026-11: 3 lines, in 4.00 EUR, out 0.00 EUR; unmatched 3, 4.00 EUR.\nLine 1 | 2026-11-06 | wallet | 2.00 EUR | card_settlement | unmatched | sum of 12 rows | night 2026-11-05\nLine 2 | 2026-11-06 | wallet | 1.00 EUR | unknown | unmatched\nLine 3 | 2026-11-06 | wallet | 1.00 EUR | unknown | unmatched\n
+== nightly-sum-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=3 currency=978 opened_day=20240 closed_day=0 iban="" label="wallet"
++books.account id=2 kind=1 currency=975 opened_day=20240 closed_day=0 iban="" label="leva"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=10 lines=3 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=1 booked_day=20763 value_day=20762 amount=200 balance=-9223372036854775808 bank_ref=eb222c8afa666fe0c6a789a47a78bee8 rows=12 flags=1 seq=1 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=2 statement=1 account=1 kind=0 booked_day=20763 value_day=0 amount=100 balance=-9223372036854775808 bank_ref=15000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=3 statement=1 account=1 kind=0 booked_day=20763 value_day=20766 amount=100 balance=-9223372036854775808 bank_ref=16000000000000000000000000000000 rows=1 flags=0 seq=3 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=2 statements=2 lines=3 rejected=0 refused=0
+=7
+== hashed-refs-empty transcript
+case hashed-refs-empty
+1 0 Added account 1 wallet.\nAccount 1 wallet | acquirer wallet | EUR | opened 2025-06-01 | no statement yet\n
+2 0 Added account 2 leva.\nAccount 2 leva | bank | BGN | opened 2025-06-01 | no statement yet\n
+3 0 Recorded statement 1 of wallet, 2026-11-01 to 2026-11-30: 3 lines expected, 0.00 EUR to 0.10 EUR.\n
+4 0 Recorded statement 2 of leva, 2026-11-01 to 2026-11-30: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+5 0 Statement 1 of wallet: 3 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 3 of 3 lines, sum 1.70 EUR, expected 0.10 EUR.\n
+6 0 Statement 1 of wallet: 0 recorded, 2 already held, 0 refused.\nStatement 1 is not complete yet: 3 of 3 lines, sum 1.70 EUR, expected 0.10 EUR.\n
+== hashed-refs-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=3 currency=978 opened_day=20240 closed_day=0 iban="" label="wallet"
++books.account id=2 kind=1 currency=975 opened_day=20240 closed_day=0 iban="" label="leva"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=10 lines=3 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=0 booked_day=20760 value_day=0 amount=100 balance=-9223372036854775808 bank_ref=ba7816bf8f01cfea414140de5dae2223 rows=1 flags=0 seq=1 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=2 statement=1 account=1 kind=0 booked_day=20760 value_day=0 amount=-30 balance=-9223372036854775808 bank_ref=2a67541771b7bf57690304382f0599f5 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=3 statement=1 account=1 kind=0 booked_day=20760 value_day=0 amount=100 balance=-9223372036854775808 bank_ref=0c5e7a101d2b4c3d9e4f5a6b7c8d9e0f rows=1 flags=0 seq=3 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=2 statements=2 lines=3 rejected=0 refused=0
+=7
