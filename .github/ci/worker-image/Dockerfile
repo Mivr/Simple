@@ -10,6 +10,7 @@ RUN apt-get update -q && apt-get install -y -q --no-install-recommends ca-certif
  && mkdir /debs && cd /debs \
  && apt-get download --snapshot "$SNAPSHOT" \
       xz-utils=5.6.1+really5.4.5-1ubuntu0.4 \
+      lbzip2=2.5-2.3 \
       unzip=6.0-28ubuntu4.1 \
       zip=3.0-13ubuntu0.3 \
       libxml2=2.9.14+dfsg-1.3ubuntu3.10 \
