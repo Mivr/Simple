@@ -18,14 +18,25 @@ void parity_old_prepare(parity_old_runner *runner, ports_kfs_t files, parity_old
     runner->failure = PARITY_OLD_OK;
     runner->file = NULL;
     runner->queued = 0;
+    memset(&runner->outside, 0, sizeof runner->outside);
+    parity_outside_queue_clear(&runner->outside_queue);
+    runner->exchanges = NULL;
     case_values_clear(&runner->values);
     simclock_init(&runner->clock, 1);
+}
+
+bool parity_old_outside(parity_old_runner *runner, const parity_outside_setup *setup, core_buf_t *exchanges) {
+    if (runner == NULL || setup == NULL || setup->services > PARITY_OUTSIDE_ALL) return false;
+    runner->outside = *setup;
+    runner->exchanges = exchanges;
+    return true;
 }
 
 static bool store_credentials(parity_old_runner *runner, ports_kfs_t store) {
     core_buf_t text;
     core_str_t name = {credentials_name, sizeof credentials_name - 1u};
-    if (!core_buf_init(&text, runner->credential_text, sizeof runner->credential_text) || !old_credentials_text(&text)) {
+    if (!core_buf_init(&text, runner->credential_text, sizeof runner->credential_text) || !old_credentials_text(&text) ||
+        !parity_outside_credentials(&text, &runner->outside, PARITY_OUTSIDE_OLD_FORM)) {
         return false;
     }
     return store.ops->replace(store.ctx, name, core_buf_cstr(&text), core_buf_len(&text), 0600) == PORTS_KFS_OK;

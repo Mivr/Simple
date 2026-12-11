@@ -61,6 +61,7 @@ static https_outcome exchange(void *context, const root_asked *asked) {
     if (call == NULL || call->wire == NULL) return HTTPS_UNREACHABLE;
     rule = rule_for(sim, call->wire);
     log_exchange(sim, rule);
+    if (rule == NULL && sim->config.serve != NULL) return sim->config.serve(sim->config.serve_context, call, reply);
     if (rule == NULL) {
         sim->unmatched++;
         return HTTPS_UNREACHABLE;

@@ -59,13 +59,19 @@ static void root_init(void) {
     fix_root.endpoints_selector = "desk.table";
 }
 
-bool fix_init(void) {
-    hostsim_config config = {.root = &fix_root};
+bool fix_init_with(const hostsim_config *given) {
+    hostsim_config config = *given;
+    config.root = &fix_root;
     template_init();
     bindings_init();
     root_init();
     if (evhost_memory_bytes(&hosting) > sizeof room.memory) return false;
     return hostsim_init(&fix_sim, &config);
+}
+
+bool fix_init(void) {
+    hostsim_config config = {.root = &fix_root};
+    return fix_init_with(&config);
 }
 
 int fix_start(void) {

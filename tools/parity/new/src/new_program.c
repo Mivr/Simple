@@ -21,12 +21,19 @@ static simfs_t sim;
 static simfs_t old_sim;
 static posix_fs_t directory;
 static char case_directory[PARITY_NEW_PATH_BYTES];
+static parity_outside_setup outside;
+static bool outside_on;
+static char outside_venue[PARITY_OUTSIDE_VENUE_BYTES + 1];
+static char exchanges_room[PARITY_NEW_TRANSCRIPT_BYTES];
+static core_buf_t exchanges;
 
 static const char old_log_name[] = "club.dlog";
 
 static const char usage_text[] =
     "usage: parity_new run <case file> <directory> <transcript file>\n"
-    "       parity_new sim <case file> <seed log or -> <transcript file> <event file>\n";
+    "       parity_new sim <case file> <seed log or -> <transcript file> <event file>\n"
+    "       parity_new outside <services 1-7> <venue file or -> <case file> <seed log or -> <transcript file> <event file>\n"
+    "                          <exchanges file>\n";
 
 static parity_new_exit say(core_buf_t *report, const char *lead, const char *detail, parity_new_exit code) {
     core_buf_put_str(report, core_str_from_cstr(lead));
@@ -62,6 +69,9 @@ static parity_new_rc seed_if_old(ports_kfs_t old_files) {
 static parity_new_rc run_case(ports_kfs_t files, ports_kfs_t old_files, core_buf_t *transcript) {
     parity_new_rc result;
     parity_new_prepare(&runner, files, (parity_new_bodies){case_directory, new_files_body});
+    if (outside_on && !parity_new_outside(&runner, &outside, &exchanges)) {
+        return PARITY_NEW_E_ARG;
+    }
     if (!core_buf_init(transcript, transcript_room, sizeof transcript_room)) {
         return PARITY_NEW_E_ARG;
     }
@@ -128,6 +138,31 @@ static parity_new_exit run_simulated(char **arguments, core_buf_t *report) {
     return code;
 }
 
+static bool outside_from(const char *services_text, const char *venue_path) {
+    uint32_t services = 0;
+    size_t length = 0;
+    if (!parity_outside_services_of(services_text, &services) || !core_buf_init(&exchanges, exchanges_room, sizeof exchanges_room)) {
+        return false;
+    }
+    if (strcmp(venue_path, "-") != 0 && !new_files_read(venue_path, outside_venue, sizeof outside_venue, &length)) {
+        return false;
+    }
+    outside_on = true;
+    return parity_outside_setup_venue(&outside, services, (core_str_t){outside_venue, length});
+}
+
+static parity_new_exit run_outside(char **arguments, core_buf_t *report) {
+    parity_new_exit code;
+    if (!outside_from(arguments[2], arguments[3])) {
+        return say(report, "cannot use the services or the venue file ", arguments[3], PARITY_NEW_EXIT_USAGE);
+    }
+    code = run_simulated(arguments + 2, report);
+    if (!new_files_write(arguments[8], core_buf_str(&exchanges))) {
+        return say(report, "cannot write ", arguments[8], PARITY_NEW_EXIT_USAGE);
+    }
+    return code;
+}
+
 static bool command_is(int count, char **arguments, const char *name, int wanted) {
     return count == wanted && strcmp(arguments[1], name) == 0;
 }
@@ -141,6 +176,9 @@ parity_new_exit parity_new_program(int count, char **arguments, core_buf_t *repo
     }
     if (command_is(count, arguments, "sim", 6)) {
         return run_simulated(arguments, report);
+    }
+    if (command_is(count, arguments, "outside", 9)) {
+        return run_outside(arguments, report);
     }
     return say(report, usage_text, "", PARITY_NEW_EXIT_USAGE);
 }

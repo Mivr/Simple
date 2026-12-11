@@ -69,6 +69,7 @@ static parity_old_rc run_step(parity_old_runner *runner, uint32_t index, core_bu
     bool is_error = false;
     parity_old_rc result;
     old_move_clock(runner, step->time);
+    runner->step_number = index + 1u;
     if (step->kind == CASE_CAPTURE) {
         capture_step(runner, index, transcript);
         return PARITY_OLD_OK;
@@ -96,6 +97,8 @@ parity_old_rc parity_old_run(parity_old_runner *runner, const case_file *file, c
     }
     runner->file = file;
     runner->queued = 0;
+    runner->step_number = 0;
+    parity_outside_queue_clear(&runner->outside_queue);
     case_values_clear(&runner->values);
     result = old_start(runner, file->step[0].time);
     case_put_head(transcript, case_text(file, file->case_id));

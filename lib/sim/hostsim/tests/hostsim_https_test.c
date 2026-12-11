@@ -144,6 +144,54 @@ static void t_the_keys_rule_serves_the_fixture_jwks(ctest_t *test) {
     CHECK_EQ_MEM(test, room, reply.body_len, jwks.ptr, jwks.len);
 }
 
+static uint32_t served;
+
+static https_outcome serve_plain(void *context, const https_exchange *exchange, https_reply *reply) {
+    const char *answer = context;
+    size_t length = strlen(answer);
+    served++;
+    if (length > exchange->capacity) return HTTPS_TOO_LARGE;
+    memcpy(exchange->answer, answer, length);
+    reply->status = 201;
+    reply->exchanged = 1;
+    reply->body_len = length;
+    return HTTPS_ANSWERED;
+}
+
+static void t_a_request_no_rule_takes_goes_to_the_server(ctest_t *test) {
+    static char answer_text[] = "{\"served\":1}";
+    hostsim_config config = {.serve = serve_plain, .serve_context = answer_text};
+    hostsim_answer answer = plain();
+    https_reply reply;
+    served = 0;
+    CHECK(test, fix_init_with(&config));
+    CHECK(test, hostsim_rule_add(&fix_sim, &answer) == 1);
+    CHECK_EQ_I64(test, call(HOST, PATH, &reply), HTTPS_ANSWERED);
+    CHECK_EQ_U64(test, reply.status, 200);
+    CHECK_EQ_U64(test, served, 0);
+    CHECK_EQ_I64(test, call(OTHER, PATH, &reply), HTTPS_ANSWERED);
+    CHECK_EQ_U64(test, reply.status, 201);
+    CHECK_EQ_MEM(test, room, reply.body_len, answer_text, sizeof answer_text - 1u);
+    CHECK_EQ_U64(test, served, 1);
+    CHECK_EQ_U64(test, hostsim_unmatched(&fix_sim), 0);
+}
+
+static uint64_t blob_free(void) {
+    ports_kfs_t blobs = hostsim_files(&fix_sim, HOSTSIM_PLACE_BLOBS);
+    uint64_t free_bytes = 0;
+    return blobs.ops->free_bytes(blobs.ctx, &free_bytes) == PORTS_KFS_OK ? free_bytes : 0;
+}
+
+static void t_the_blob_headroom_adds_to_the_free_space(ctest_t *test) {
+    hostsim_config config = {.blob_headroom = 1000000};
+    uint64_t plain_free;
+    CHECK(test, fix_init());
+    plain_free = blob_free();
+    CHECK(test, plain_free > 0);
+    CHECK(test, fix_init_with(&config));
+    CHECK_EQ_U64(test, blob_free(), plain_free + 1000000u);
+}
+
 CTEST_SUITE("hostsim_https", {"a_rule_answers_its_host_and_path", t_a_rule_answers_its_host_and_path},
             {"an_unmatched_request_is_unreachable_and_not_exchanged",
              t_an_unmatched_request_is_unreachable_and_not_exchanged},
@@ -152,4 +200,6 @@ CTEST_SUITE("hostsim_https", {"a_rule_answers_its_host_and_path", t_a_rule_answe
             {"a_delay_past_the_deadline_times_out", t_a_delay_past_the_deadline_times_out},
             {"a_body_over_the_room_is_too_large", t_a_body_over_the_room_is_too_large},
             {"a_rule_needs_a_host_and_a_known_outcome", t_a_rule_needs_a_host_and_a_known_outcome},
-            {"the_keys_rule_serves_the_fixture_jwks", t_the_keys_rule_serves_the_fixture_jwks})
+            {"the_keys_rule_serves_the_fixture_jwks", t_the_keys_rule_serves_the_fixture_jwks},
+            {"a_request_no_rule_takes_goes_to_the_server", t_a_request_no_rule_takes_goes_to_the_server},
+            {"the_blob_headroom_adds_to_the_free_space", t_the_blob_headroom_adds_to_the_free_space})

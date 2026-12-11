@@ -70,6 +70,7 @@ extern root_binding fix_bindings[FIX_BINDINGS];
 extern const ev_application fix_application;
 
 bool fix_init(void);
+bool fix_init_with(const hostsim_config *given);
 int fix_start(void);
 const fix_book *fix_book_of(void);
 const signin_store *fix_keys(void);

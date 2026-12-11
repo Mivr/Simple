@@ -46,7 +46,7 @@ static parity_new_rc quiet_step(parity_new_runner *runner, uint32_t index) {
     if (step->kind == CASE_CRASH) {
         return new_restart(runner);
     }
-    result = new_queue_answer(runner, step);
+    result = new_outside_answer(runner, step, index) ? runner->failure : new_queue_answer(runner, step);
     return result == PARITY_NEW_OK ? new_settle(runner) : result;
 }
 
@@ -66,6 +66,7 @@ static parity_new_rc run_step(parity_new_runner *runner, uint32_t index, core_bu
     bool is_error = false;
     parity_new_rc result;
     new_move_clock(runner, step->time);
+    runner->step_number = index + 1u;
     if (step->kind == CASE_CAPTURE) {
         capture_step(runner, index, transcript);
         return PARITY_NEW_OK;
@@ -93,11 +94,15 @@ parity_new_rc parity_new_run(parity_new_runner *runner, const case_file *file, c
         return PARITY_NEW_E_ARG;
     }
     runner->file = file;
+    runner->step_number = 0;
+    runner->failure = PARITY_NEW_OK;
+    parity_outside_queue_clear(&runner->outside_queue);
     case_values_clear(&runner->values);
     result = new_start(runner, file->step[0].time);
     case_put_head(transcript, case_text(file, file->case_id));
     for (uint32_t index = 0; index < file->step_count && result == PARITY_NEW_OK; index++) {
         result = run_step(runner, index, transcript);
+        if (result == PARITY_NEW_OK) result = runner->failure;
     }
     if (result == PARITY_NEW_OK && core_buf_overflow(transcript)) {
         return PARITY_NEW_E_FULL;
