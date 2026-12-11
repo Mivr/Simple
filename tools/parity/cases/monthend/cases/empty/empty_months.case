@@ -1,0 +1,8 @@
+case empty-months
+at 1796119200
+call token:caller01 monthend.status {}
+call token:caller01 monthend.status {"month":"2026-11"}
+call token:caller01 monthend.devices {}
+call token:caller01 monthend.fiscal {"month":"2026-11"}
+call token:caller01 monthend.pnl {"month":"2026-11"}
+call token:caller01 get_month_status {"month":"2026-10"}

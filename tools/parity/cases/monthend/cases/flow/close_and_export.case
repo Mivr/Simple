@@ -1,0 +1,56 @@
+case close-and-export
+at 1796724000
+# closetool_status/a_month_with_nothing_registered_is_not_done adapted: the same words in a world of this kit
+call token:caller01 monthend.status {"month":"2026-10"}
+# expect Month 2026-10: open, not ready (# steps open).
+# expect No bank account is registered for 2026-10; use books.set_account.
+# expect No fiscal device is registered for 2026-10; use monthend.set_device.
+# expect 3 invoices: done.
+# expect 9 package_sent: after closing.
+call token:caller01 monthend.confirm {"month":"2026-10","item":"statements","mark":"waive","note":"no bank in use"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"fiscal","mark":"waive","note":"no devices"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"shifts","mark":"waive","note":"checked by hand"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"bank_matched","mark":"waive","note":"nothing to match"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"cash","mark":"waive","note":"counted on paper"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"paper_invoices_scanned"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"undocumented_reviewed"}
+# closetool_confirm/closed_and_open_months_refuse_with_their_words adapted: the same words in a world of this kit
+call token:caller01 monthend.confirm {"month":"2026-10","item":"package_sent"}
+call token:caller01 monthend.status {"month":"2026-10"}
+call token:caller01 monthend.close {"month":"2026-10"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"package_sent"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"package_sent"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"paper_invoices_scanned","mark":"withdraw"}
+# expect Refused: 2026-10 is not closed; package_sent is confirmed after closing. Nothing changed.
+# expect Confirmed package_sent of 2026-10.
+# expect Refused: 2026-10 is closed; only package_sent can be confirmed. Nothing changed.
+call token:caller01 monthend.export {"month":"2026-10","part":"manifest"}
+call token:caller01 export_month {"month":"2026-10","part":"files"}
+call token:caller01 monthend.export {"month":"2026-10","part":"bank_lines"}
+call token:caller01 monthend.export {"month":"2026-10","part":"fiscal"}
+call token:caller01 monthend.export {"month":"2026-10","part":"purchases"}
+call token:caller01 monthend.export {"month":"2026-10","part":"cash"}
+call token:caller01 monthend.export {"month":"2026-10","part":"cash","offset":3}
+call token:caller01 monthend.export {"month":"2026-10","part":"cash","offset":500}
+call token:caller01 monthend.export {"month":"2026-10","part":"other"}
+call token:caller01 monthend.export {"month":"2026-10"}
+call token:caller01 monthend.pnl {"month":"2026-10","view":"both"}
+call token:caller01 monthend.status {"month":"2026-10"}
+# closetool_close/a_second_close_counts_and_reports_changed_figures adapted: the same words in a world of this kit
+call token:caller01 monthend.reopen {"month":"2026-10","reason":"Late supplier invoice found"}
+call token:caller01 monthend.reopen {"month":"2026-10","reason":"again"}
+call token:caller01 monthend.status {"month":"2026-10"}
+call token:caller01 monthend.close {"month":"2026-10"}
+call token:caller01 monthend.export {"month":"2026-10","part":"manifest"}
+call token:caller01 monthend.reopen {"month":"2026-10","reason":"second time"}
+# expect Reopened 2026-10 (reopen 1): Late supplier invoice found.
+# expect Closed 2026-12-08 12:00 by ~ (close 2).
+# expect Reopened 2026-10 (reopen 2): second time.
+# closetool_table/note_and_reason_keep_their_own_limits adapted: the same words in a world of this kit
+call token:caller01 monthend.reopen {"month":"2026-10","reason":""}
+call token:caller01 monthend.reopen {"month":"2026-10"}
+# expect reason: give 1 to 56 bytes of text without line breaks.
+# expect reason: required.
+# closetool_close/close_refuses_in_contract_order adapted: the same words in a world of this kit
+call token:caller01 monthend.reopen {"month":"2024-01","reason":"too old"}
+# expect Refused: 2024-01 is not closed; nothing changed.

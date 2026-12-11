@@ -1,0 +1,49 @@
+case close-november
+at 1796724000
+# closetool_examples/status_and_waiver_examples_are_exact adapted: the same words in a world of this kit
+call token:caller01 monthend.confirm {"month":"2026-11","item":"statements","mark":"waive","note":"no bank yet"}
+call token:caller01 monthend.confirm {"month":"2026-11","item":"fiscal","mark":"waive","note":"no devices"}
+call token:caller01 monthend.confirm {"month":"2026-11","item":"bank_matched","mark":"waive","note":"nothing to match"}
+call token:caller01 monthend.confirm {"month":"2026-11","item":"cash","mark":"waive","note":"counted on paper"}
+call token:caller01 monthend.confirm {"month":"2026-11","item":"shifts","mark":"waive","note":"checked by hand"}
+# expect Waived statements of 2026-11: no bank yet.
+# expect 1 statements: waived. Waived by ~ on 2026-12-08: no bank yet.
+# expect 6 shifts: waived. Waived by ~ on 2026-12-08: checked by hand.
+# closetool_confirm/confirm_and_withdraw_a_manual_step adapted: the same words in a world of this kit
+call token:caller01 monthend.confirm {"month":"2026-11","item":"paper_invoices_scanned"}
+call token:caller01 monthend.confirm {"month":"2026-11","item":"paper_invoices_scanned"}
+call token:caller01 monthend.confirm {"month":"2026-11","item":"paper_invoices_scanned","mark":"withdraw"}
+call token:caller01 monthend.confirm {"month":"2026-11","item":"paper_invoices_scanned"}
+# expect Confirmed paper_invoices_scanned of 2026-11.
+# expect 7 paper_invoices_scanned: done (confirmed by ~ on 2026-12-08).
+# expect Unchanged.
+# expect Withdrew the confirmation of paper_invoices_scanned of 2026-11.
+# expect 7 paper_invoices_scanned: open (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.
+call token:caller01 monthend.confirm {"month":"2026-11","item":"undocumented_reviewed"}
+# closetool_close/close_manifest_and_reopen_examples_are_exact adapted: the same words in a world of this kit
+call token:caller01 monthend.close {"month":"2026-11"}
+call token:caller01 monthend.status {"month":"2026-11"}
+call token:caller01 monthend.confirm {"month":"2026-11","item":"package_sent"}
+call token:caller01 monthend.export {"month":"2026-11","part":"manifest"}
+# expect Closed 2026-11.
+# expect Figures stored: bank net 0.00 EUR; cash net ~ EUR; invoices 0.00 EUR; receipts ~ EUR; fiscal 0.00 EUR; undocumented ~ EUR; shift pay ~ EUR.
+# expect Package 2026-11
+# expect Closed 2026-12-08 12:00 by ~ (close 1).
+# expect Part files: 0 files.
+call token:caller01 monthend.export {"month":"2026-11","part":"files"}
+# closetool_export/the_bank_lines_example_is_exact adapted: the same words in a world of this kit
+call token:caller01 monthend.export {"month":"2026-11","part":"bank_lines"}
+# expect account;booked;value;amount;balance_after;name;party_account;reference;bank_ref;kind;rows;match;explained_by
+# closetool_export/bank_lines_fiscal_purchases_and_cash adapted: the same words in a world of this kit
+call token:caller01 monthend.export {"month":"2026-11","part":"fiscal"}
+call token:caller01 monthend.export {"month":"2026-11","part":"purchases"}
+call token:caller01 monthend.export {"month":"2026-11","part":"cash"}
+call token:caller01 monthend.export {"month":"2026-11","part":"cash","offset":2}
+# expect register;device;vendor;serial;kind;source;currency;first_z;last_z;z_count;group_a;group_b;group_v;group_g;rate_a;rate_b;rate_v;rate_g;vat;cash;card;other;total;storno;receipts_cash;receipts_card;receipts_other;receipts_tips;receipts_refunds
+# expect invoice_id;target_name;number;issue_date;tax_date;due_date;supplier;eik;vat_number;kind;net;vat;gross;currency;gross_eur;paid_by;paid_ref;class
+# expect night;direction;amount;kind;category;counterparty;document
+# expect night;count;counted;book;difference
+call token:caller01 monthend.export {"month":"2026-11","part":"purchases","offset":1}
+call token:caller01 monthend.pnl {"month":"2026-11","view":"both"}
+call token:caller01 monthend.reopen {"month":"2026-11","reason":"Late supplier invoice found"}
+call token:caller01 monthend.status {"month":"2026-11"}

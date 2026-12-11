@@ -1,0 +1,40 @@
+== close-refusals-ledger transcript
+case close-refusals-ledger
+1 1 Refused: 2026-10 is not ready: statements, fiscal, bank_matched, shifts, paper_invoices_scanned, undocumented_reviewed. Nothing changed.\n
+2 0 Month 2026-10: open, not ready (6 steps open).\n1 statements: open (target 2026-11-03). No bank account is registered for 2026-10; use books.set_account.\n2 fiscal: open (target 2026-11-08). No fiscal device is registered for 2026-10; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: open (target 2026-11-09). No bank account is registered for 2026-10; use books.set_account.\n5 cash: done.\n6 shifts: open (target 2026-11-05). No shift with a person is recorded for 2026-10; use shifts.assign.\n7 paper_invoices_scanned: open (target 2026-11-05). Confirm when every paper invoice of 2026-10 is scanned.\n8 undocumented_reviewed: open (target 2026-11-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+3 1 Refused: 2026-10 is not closed; close it first.\n
+4 0 Waived statements of 2026-10: no bank in use.\n1 statements: waived. Waived by Caller 01 on 2026-12-08: no bank in use.\n
+5 0 Waived fiscal of 2026-10: no devices.\n2 fiscal: waived. Waived by Caller 01 on 2026-12-08: no devices.\n
+6 0 Waived shifts of 2026-10: checked by hand.\n6 shifts: waived. Waived by Caller 01 on 2026-12-08: checked by hand.\n
+7 0 Waived bank_matched of 2026-10: nothing to match.\n4 bank_matched: waived. Waived by Caller 01 on 2026-12-08: nothing to match.\n
+8 0 Waived cash of 2026-10: counted on paper.\n5 cash: done. Waived by Caller 01 on 2026-12-08: counted on paper.\n
+9 0 Confirmed paper_invoices_scanned of 2026-10.\n7 paper_invoices_scanned: done (confirmed by Caller 01 on 2026-12-08).\n
+10 0 Confirmed undocumented_reviewed of 2026-10.\n8 undocumented_reviewed: done (confirmed by Caller 01 on 2026-12-08).\n
+11 0 Closed 2026-10.\nFigures stored: bank net 0.00 EUR; cash net 0.00 EUR; invoices 0.00 EUR; receipts 0.00 EUR; fiscal 0.00 EUR; undocumented 0.00 EUR; shift pay 0.00 EUR.\nBuild the package with the pack program, send it, then confirm package_sent.\n
+12 1 Refused: 2026-10 is already closed; nothing changed.\n
+13 0 Month 2026-10: closed on 2026-12-08 12:00 by Caller 01.\n1 statements: waived. Waived by Caller 01 on 2026-12-08: no bank in use.\n2 fiscal: waived. Waived by Caller 01 on 2026-12-08: no devices.\n3 invoices: done.\n4 bank_matched: waived. Waived by Caller 01 on 2026-12-08: nothing to match.\n5 cash: done. Waived by Caller 01 on 2026-12-08: counted on paper.\n6 shifts: waived. Waived by Caller 01 on 2026-12-08: checked by hand.\n7 paper_invoices_scanned: done (confirmed by Caller 01 on 2026-12-08).\n8 undocumented_reviewed: done (confirmed by Caller 01 on 2026-12-08).\n9 package_sent: open (target 2026-11-10). Build the package with the pack program, send it, then confirm.\n
+14 0 Package 2026-10\nClosed 2026-12-08 12:00 by Caller 01 (close 1).\nFigures: bank net 0.00 EUR; cash net 0.00 EUR; invoices 0.00 EUR; receipts 0.00 EUR; fiscal 0.00 EUR.\nPart files: 0 files.\nPart bank_lines: 0 lines, in 0.00 EUR, out 0.00 EUR, all matched.\nPart fiscal: 0 rows.\nPart purchases: 0 invoices, gross 0.00 EUR.\nPart cash: 0 entries, 0 counts, cash without documents 0.00 EUR.\nWaived: statements by Caller 01 on 2026-12-08: no bank in use.\nWaived: fiscal by Caller 01 on 2026-12-08: no devices.\nWaived: shifts by Caller 01 on 2026-12-08: checked by hand.\nWaived: bank_matched by Caller 01 on 2026-12-08: nothing to match.\nWaived: cash by Caller 01 on 2026-12-08: counted on paper.\nIn transit: none.\nStaff schedule and hours: labour export.\n
+15 0 Reopened 2026-10 (reopen 1): checked again.\nThe package of 2026-10 is out of date: fix the books, close the month again and send the new package.\n
+16 0 Month 2026-11: open, not ready (7 steps open).\n1 statements: open (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: open (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: open (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: open (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+17 0 Month 2026-11: open, not ready (7 steps open).\n1 statements: open (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: open (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: open (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: open (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+18 0 Devices: 0.\n
+19 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+20 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+21 1 Refused: 2026-11 is not closed; close it first.\n
+== close-refusals-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796724000 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=37
+-1
++monthend.month month=20727 state=1 closes=1 reopens=1 closed_by=1 reopened_by=1 closed=1796724000 reopened=1796724000 bank_net=0 cash_net=0 invoices_euro=0 receipts=0 fiscal=0 undocumented=0 shift_pay=0
++monthend.mark month=20727 item=1 subject=0 report=0 action=2 person=1 decided=1796724000 note="no bank in use"
++monthend.mark month=20727 item=2 subject=0 report=0 action=2 person=1 decided=1796724000 note="no devices"
++monthend.mark month=20727 item=4 subject=0 report=0 action=2 person=1 decided=1796724000 note="nothing to match"
++monthend.mark month=20727 item=5 subject=0 report=0 action=2 person=1 decided=1796724000 note="counted on paper"
++monthend.mark month=20727 item=6 subject=0 report=0 action=2 person=1 decided=1796724000 note="checked by hand"
++monthend.mark month=20727 item=7 subject=0 report=0 action=1 person=1 decided=1796724000 note=""
++monthend.mark month=20727 item=8 subject=0 report=0 action=1 person=1 decided=1796724000 note=""
++monthend.counts months=1 marks=7 classes=0 rejected=0
+=4

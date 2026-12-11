@@ -4,3 +4,4 @@ c_embed(name = "people", src = "people.txt", symbol = "parity_accepted_people", 
 
 c_embed(name = "reservations", src = "reservations.txt", symbol = "parity_accepted_reservations", max_bytes = 4194304, visibility = ["PUBLIC"])
 c_embed(name = "books", src = "books.txt", symbol = "parity_accepted_books", max_bytes = 4194304, visibility = ["PUBLIC"])
+c_embed(name = "monthend", src = "monthend.txt", symbol = "parity_accepted_monthend", max_bytes = 4194304, visibility = ["PUBLIC"])
