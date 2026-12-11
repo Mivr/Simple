@@ -6,6 +6,7 @@
 #include "tools/parity/cases/monthend/golden_flow_devices.h"
 #include "tools/parity/cases/monthend/golden_flow_classes.h"
 #include "tools/parity/cases/monthend/golden_flow_close.h"
+#include "tools/parity/cases/monthend/golden_refused.h"
 #include "tools/parity/cases/monthend/golden_sweep_empty.h"
 #include "tools/parity/cases/monthend/golden_sweep_typical.h"
 #include "tools/parity/cases/monthend/golden_sweep_ledger.h"
@@ -22,6 +23,7 @@ static const golden_row rows[] = {
     {"flow_devices", mecase_golden_flow_devices, &mecase_golden_flow_devices_len},
     {"flow_classes", mecase_golden_flow_classes, &mecase_golden_flow_classes_len},
     {"flow_close", mecase_golden_flow_close, &mecase_golden_flow_close_len},
+    {"refused", mecase_golden_refused, &mecase_golden_refused_len},
     {"sweep_empty", mecase_golden_sweep_empty, &mecase_golden_sweep_empty_len},
     {"sweep_typical", mecase_golden_sweep_typical, &mecase_golden_sweep_typical_len},
     {"sweep_ledger", mecase_golden_sweep_ledger, &mecase_golden_sweep_ledger_len},

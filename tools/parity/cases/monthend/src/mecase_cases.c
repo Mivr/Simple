@@ -6,6 +6,7 @@
 #include "tools/parity/cases/monthend/case_classes_and_pnl.h"
 #include "tools/parity/cases/monthend/case_close_and_export.h"
 #include "tools/parity/cases/monthend/case_close_november.h"
+#include "tools/parity/cases/monthend/case_close_refusals.h"
 #include "tools/parity/cases/monthend/case_devices_and_reports.h"
 #include "tools/parity/cases/monthend/case_empty_months.h"
 #include "tools/parity/cases/monthend/case_tools_and_initialize.h"
@@ -25,6 +26,8 @@ const mecase_def mecase_cases[] = {
      mecase_case_close_and_export, &mecase_case_close_and_export_len, NULL, "-ledger"},
     {"flow_close", MECASE_LEDGER, MECASE_FROM_FILE, MECASE_COMPARE_STEPS,
      mecase_case_close_november, &mecase_case_close_november_len, NULL, "-ledger"},
+    {"refused", MECASE_LEDGER, MECASE_FROM_FILE, MECASE_COMPARE_STEPS,
+     mecase_case_close_refusals, &mecase_case_close_refusals_len, NULL, "-ledger"},
     {"sweep_empty", MECASE_EMPTY, MECASE_FROM_SWEEP, MECASE_COMPARE_STEPS,
      NULL, NULL, "monthend.status", "-empty"},
     {"sweep_empty", MECASE_EMPTY, MECASE_FROM_SWEEP, MECASE_COMPARE_STEPS,
@@ -101,6 +104,7 @@ static const char *const group_names[] = {
     "flow_devices",
     "flow_classes",
     "flow_close",
+    "refused",
     "sweep_empty",
     "sweep_typical",
     "sweep_ledger",

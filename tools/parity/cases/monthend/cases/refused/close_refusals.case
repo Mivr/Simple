@@ -1,6 +1,9 @@
 case close-refusals
 at 1796724000
+# ruling CL: a refused close is stored as monthend.rejected on the new side; accepted dump line in tools/parity/accepted/monthend.txt
 call token:caller01 monthend.close {"month":"2026-10"}
+call token:caller01 monthend.status {"month":"2026-10"}
+call token:caller01 monthend.export {"month":"2026-10","part":"manifest"}
 call token:caller01 monthend.confirm {"month":"2026-10","item":"statements","mark":"waive","note":"no bank in use"}
 call token:caller01 monthend.confirm {"month":"2026-10","item":"fiscal","mark":"waive","note":"no devices"}
 call token:caller01 monthend.confirm {"month":"2026-10","item":"shifts","mark":"waive","note":"checked by hand"}
@@ -10,3 +13,7 @@ call token:caller01 monthend.confirm {"month":"2026-10","item":"paper_invoices_s
 call token:caller01 monthend.confirm {"month":"2026-10","item":"undocumented_reviewed"}
 call token:caller01 monthend.close {"month":"2026-10"}
 call token:caller01 monthend.close {"month":"2026-10"}
+call token:caller01 monthend.status {"month":"2026-10"}
+call token:caller01 monthend.export {"month":"2026-10","part":"manifest"}
+call token:caller01 monthend.reopen {"month":"2026-10","reason":"checked again"}
+call token:caller01 monthend.status {}

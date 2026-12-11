@@ -59,6 +59,7 @@ c_embed(name = "case_argument_errors", src = "cases/args/argument_errors.case", 
 c_embed(name = "case_classes_and_pnl", src = "cases/flow/classes_and_pnl.case", symbol = "mecase_case_classes_and_pnl", max_bytes = 262144)
 c_embed(name = "case_close_and_export", src = "cases/flow/close_and_export.case", symbol = "mecase_case_close_and_export", max_bytes = 262144)
 c_embed(name = "case_close_november", src = "cases/flow/close_november.case", symbol = "mecase_case_close_november", max_bytes = 262144)
+c_embed(name = "case_close_refusals", src = "cases/refused/close_refusals.case", symbol = "mecase_case_close_refusals", max_bytes = 262144)
 c_embed(name = "case_devices_and_reports", src = "cases/flow/devices_and_reports.case", symbol = "mecase_case_devices_and_reports", max_bytes = 262144)
 c_embed(name = "case_empty_months", src = "cases/empty/empty_months.case", symbol = "mecase_case_empty_months", max_bytes = 262144)
 c_embed(name = "case_tools_and_initialize", src = "cases/empty/tools_and_initialize.case", symbol = "mecase_case_tools_and_initialize", max_bytes = 262144)
@@ -72,6 +73,7 @@ c_embed(name = "golden_args", src = "data/golden/args.old", symbol = "mecase_gol
 c_embed(name = "golden_flow_devices", src = "data/golden/flow_devices.old", symbol = "mecase_golden_flow_devices", max_bytes = 8388608)
 c_embed(name = "golden_flow_classes", src = "data/golden/flow_classes.old", symbol = "mecase_golden_flow_classes", max_bytes = 8388608)
 c_embed(name = "golden_flow_close", src = "data/golden/flow_close.old", symbol = "mecase_golden_flow_close", max_bytes = 8388608)
+c_embed(name = "golden_refused", src = "data/golden/refused.old", symbol = "mecase_golden_refused", max_bytes = 8388608)
 c_embed(name = "golden_sweep_empty", src = "data/golden/sweep_empty.old", symbol = "mecase_golden_sweep_empty", max_bytes = 8388608)
 c_embed(name = "golden_sweep_typical", src = "data/golden/sweep_typical.old", symbol = "mecase_golden_sweep_typical", max_bytes = 8388608)
 c_embed(name = "golden_sweep_ledger", src = "data/golden/sweep_ledger.old", symbol = "mecase_golden_sweep_ledger", max_bytes = 8388608)
@@ -96,6 +98,7 @@ c_library(
         ":case_classes_and_pnl",
         ":case_close_and_export",
         ":case_close_november",
+        ":case_close_refusals",
         ":case_devices_and_reports",
         ":case_empty_months",
         ":case_tools_and_initialize",
@@ -121,6 +124,7 @@ c_library(
         ":golden_flow_devices",
         ":golden_flow_classes",
         ":golden_flow_close",
+        ":golden_refused",
         ":golden_sweep_empty",
         ":golden_sweep_typical",
         ":golden_sweep_ledger",
@@ -210,6 +214,7 @@ c_library(
     deps = [
         ":goldens",
         ":new_side",
+        "//tools/parity/accepted:monthend",
         "//tools/parity/case:case",
     ],
     exported_deps = ["gate//ctest:ctest"],
@@ -225,6 +230,8 @@ c_test(name = "monthend_old_flow_classes_test", srcs = ["tests/monthend_old_flow
 c_test(name = "monthend_new_flow_classes_test", srcs = ["tests/monthend_new_flow_classes_test.c"], deps = [":new_check"])
 c_test(name = "monthend_old_flow_close_test", srcs = ["tests/monthend_old_flow_close_test.c"], deps = [":old_check"])
 c_test(name = "monthend_new_flow_close_test", srcs = ["tests/monthend_new_flow_close_test.c"], deps = [":new_check"])
+c_test(name = "monthend_old_refused_test", srcs = ["tests/monthend_old_refused_test.c"], deps = [":old_check"])
+c_test(name = "monthend_new_refused_test", srcs = ["tests/monthend_new_refused_test.c"], deps = [":new_check"])
 c_test(name = "monthend_old_sweep_empty_test", srcs = ["tests/monthend_old_sweep_empty_test.c"], deps = [":old_check"])
 c_test(name = "monthend_new_sweep_empty_test", srcs = ["tests/monthend_new_sweep_empty_test.c"], deps = [":new_check"])
 c_test(name = "monthend_old_sweep_typical_test", srcs = ["tests/monthend_old_sweep_typical_test.c"], deps = [":old_check"])
