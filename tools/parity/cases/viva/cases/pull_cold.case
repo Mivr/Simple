@@ -1,0 +1,23 @@
+# The cold pull: the token, the sales, the wallets, the account transactions, the beneficiaries.
+# The answers are queued first and the host restarts, so both sides start their pull at the same case time.
+case viva-pull-cold
+at 1767225620
+answer viva connect.token 200 bodies/token.json
+answer viva api.transactions 200 bodies/sales.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.wallets 200 bodies/wallets.json
+answer viva api.wallets 200 bodies/wallets.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva api.bankaccounts 200 bodies/bankaccounts.json
+crash
+ticks 120
+call token:caller01@example.org sync.status {}
+call token:caller01@example.org get_wallet {}

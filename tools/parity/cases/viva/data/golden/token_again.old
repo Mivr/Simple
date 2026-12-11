@@ -1,0 +1,61 @@
+case viva-token-again
+1 0 
+2 0 
+3 0 
+4 0 
+5 0 
+6 0 
+7 0 
+8 0 
+9 0 
+10 0 
+11 0 
+12 0 
+13 0 
+14 0 
+15 0 
+16 0 
+17 0 
+18 0 
+19 0 
+20 0 4 outside systems.\npos: last successful pull never; last failure 2026-01-01 02:00: not configured; waiting changes 0; failed changes 0; idle.\naccess: last successful pull 2026-01-01 02:00; last failure none; waiting changes 0; failed changes 0; idle.\nwebsite: last successful pull never; last failure 2026-01-01 02:00: not configured; waiting changes 0; failed changes 0; idle.\nviva: last successful pull 2026-01-01 02:01; last failure 2026-01-01 02:00: the credentials were refused; waiting changes 0; failed changes 0; idle.\n
+21 0 Viva wallet: 1 wallet, 1 saved beneficiary.\nWallet 4410021 (primary, EUR): balance 1250.40 EUR, available 1250.40 EUR; as of 2026-01-01 02:00.\nSaved beneficiaries:\n- beneficiary_id 8e2f6a1d-3b9c-4d7e-a0f1-000000000201 | - | Example Supplier Ltd | IBAN BG80BNBG96611020345678\nWallet transactions 2025-12-31 to 2026-01-01: 1.\n- 2025-12-31 23:40 -0.30 EUR | balance after 1250.40 EUR | type 3/5 | Card commission | id 7b8c9d0e-1f2a-4b3c-8d4e-000000000301\n
+== dump
+calendar.counts events=0 series=0 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.counts people=1 rejected=0
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+feedback.counts requests=0 comments=0 changes=0 rejected=0
+shifts.counts events=0 series=0 notes=0 rejected=0 unapplied=0
+contracts.counts contracts=0 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+notify.counts records=0 open=0 rejected=0 ignored=0
+money.sales_counts nights=0 kept=0 taken_up_to=0 frozen_up_to=0 rejected=0
+money.forecast_counts nights=0 rejected=0
+cash.counts entries=0 counts=0 voids=0 rejected=0 texts_refused=0
+pos.counts items=0 groups=0 changes=0 rejected=0 unapplied=0 next_key=0 next_change=0 category_next_key=0 category_next_change=0 category_changes=0
+bank.card_night night=20453 sales=2 other_sales=0 not_counted=0 refused=0 amount=4250 tip=200 other=0 commission=42 not_counted_cents=0
+bank.card_sale id=6a1f2e3d4c5b4a698778000000000101 inserted=1767211805 night=20453 amount=1250 tip=0 commission=12 terminal=16000001 status=1 type=5 flags=1
+bank.card_sale id=6a1f2e3d4c5b4a698778000000000102 inserted=1767217244 night=20453 amount=3000 tip=200 commission=30 terminal=16000001 status=1 type=5 flags=1
+bank.card_counts nights=1 kept=2 taken_up_to=1767175200 newest=1767217244 frozen_up_to=0 rejected=0
+bank.wallet wallet=4410021 amount=125040 available=125040 overdraft=0 changed=1767225620 currency=978 primary=1
+bank.payee account=8e2f6a1d3b9c4d7ea0f1000000000201 iban="BG80BNBG96611020345678" flags=0 currency=978 name="Example Supplier Ltd" friendly=""
+bank.txn id=7b8c9d0e1f2a4b3c8d4e000000000301 created=1767217244 amount=-30 balance_after=125040 wallet=4410021 subtype=5 type=3 text="Card commission"
+bank.wallet_counts wallets=1 payees=1 txns=1 newest_txn=1767217244 rejected=0
+bank.request_counts requests=0 rejected=0 refused=0
+invoices.counts records=0 ibans=0 rejected=0 texts_refused=0
+books.bank_counts accounts=0 statements=0 lines=0 rejected=0 refused=0
+books.recon_counts matches=0 members=0 rejected=0 refused=0 months=0
+books.fiscal_counts devices=0 reports=0 rejected=0
+monthend.counts months=0 marks=0 classes=0 rejected=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1
+exchange viva api.wallets 0 GET /api/wallets 
+exchange viva api.wallets 200 GET /api/wallets 
+exchange viva api.bankaccounts 200 GET /api/bankaccounts 
+exchange viva api.transactions 200 GET /api/transactions?dateFrom=2025-12-31T12:00:00&dateTo=2025-12-31T12:30:00 
+exchange viva connect.token 200 POST /connect/token grant_type=client_credentials
+exchange viva dataservices.v2.accounttransactions.search 401 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:28+02:00","WalletId":4410021}
+exchange viva connect.token 200 POST /connect/token grant_type=client_credentials
+exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:01:30+02:00","WalletId":4410021}

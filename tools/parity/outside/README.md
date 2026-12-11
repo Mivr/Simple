@@ -7,7 +7,9 @@ configuration text) and answer every request to those services from the case's `
 ## What it does
 
 - **Credentials.** `parity_outside_credentials` writes invented values for every secret of the chosen services, in
-  the old form (`KEY=value`) or the new one (also `<KEY>_HOSTS=<host>`), then the venue text. The values are canaries:
+  the old form (`KEY=value`) or the new one (also `<KEY>_HOSTS=<host>`, the host each key goes to: Viva's merchant key
+  to `www`, its account client to `accounts`; and with Viva the passage `VIVA_TAKEN_HOSTS=accounts.vivapayments.com,api.vivapayments.com`,
+  so the token taken from `accounts` is the bearer at `api`, T677c), then the venue text. The values are canaries:
   none of them may reach the raw file or the lake.
 - **Routes.** `parity_outside_route_of` names a request by service and operation, the words of an `answer` step:
   iCash by its method after `/clientapi/v1/` (`operations-list.<status>` by the `OperationStatus` field, lower case;

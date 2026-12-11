@@ -1,0 +1,24 @@
+# The account token is refused (401) on the transactions search; the connector takes a new token and searches again.
+case viva-token-again
+at 1767225620
+answer viva connect.token 200 bodies/token.json
+answer viva api.transactions 200 bodies/sales.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.wallets 200 bodies/wallets.json
+answer viva api.wallets 200 bodies/wallets.json
+answer viva dataservices.v2.accounttransactions.search 401 bodies/none.json
+answer viva connect.token 200 bodies/token.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva api.bankaccounts 200 bodies/bankaccounts.json
+crash
+ticks 300
+call token:caller01@example.org sync.status {}
+call token:caller01@example.org get_wallet {}

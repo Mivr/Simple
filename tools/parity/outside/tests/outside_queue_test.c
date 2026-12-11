@@ -72,7 +72,30 @@ static void t_the_new_form_names_the_hosts_a_key_may_go_to(ctest_t *test) {
     CHECK(test, core_buf_init(&out, out_room, sizeof out_room));
     CHECK(test, parity_outside_credentials(&out, &setup, PARITY_OUTSIDE_NEW_FORM));
     CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("ICASH_KEY_HOSTS=v5.icash.bg\n")) != CORE_NPOS);
+    CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("_TAKEN_HOSTS=")) == CORE_NPOS);
     CHECK(test, !parity_outside_setup_venue(&setup, 8, core_str_from_cstr("")));
+}
+
+static void t_the_new_form_lets_the_viva_token_pass_to_the_api_host(ctest_t *test) {
+    core_buf_t out;
+    CHECK(test, parity_outside_setup_venue(&setup, PARITY_OUTSIDE_VIVA, core_str_from_cstr("")));
+    CHECK(test, core_buf_init(&out, out_room, sizeof out_room));
+    CHECK(test, parity_outside_credentials(&out, &setup, PARITY_OUTSIDE_NEW_FORM));
+    CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("\nVIVA_TAKEN_HOSTS=accounts.vivapayments.com,"
+                                                                    "api.vivapayments.com\n")) != CORE_NPOS);
+    CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("\nVIVA_ACCOUNT_CLIENT_SECRET_HOSTS="
+                                                                    "accounts.vivapayments.com\n")) != CORE_NPOS);
+    CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("\nVIVA_API_KEY_HOSTS=www.vivapayments.com\n")) !=
+                    CORE_NPOS);
+}
+
+static void t_the_old_form_has_the_viva_account_client_and_no_hosts(ctest_t *test) {
+    core_buf_t out;
+    CHECK(test, parity_outside_setup_venue(&setup, PARITY_OUTSIDE_VIVA, core_str_from_cstr("")));
+    CHECK(test, core_buf_init(&out, out_room, sizeof out_room));
+    CHECK(test, parity_outside_credentials(&out, &setup, PARITY_OUTSIDE_OLD_FORM));
+    CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("_HOSTS=")) == CORE_NPOS);
+    CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("VIVA_ACCOUNT_CLIENT_ID=")) != CORE_NPOS);
 }
 
 static void t_services_are_one_digit_from_one_to_seven(ctest_t *test) {
@@ -134,6 +157,10 @@ CTEST_SUITE("outside_queue",
             {"a_full_queue_refuses_more", t_a_full_queue_refuses_more},
             {"the_forms_hold_the_secrets_of_the_services_asked", t_the_forms_hold_the_secrets_of_the_services_asked},
             {"the_new_form_names_the_hosts_a_key_may_go_to", t_the_new_form_names_the_hosts_a_key_may_go_to},
+            {"the_new_form_lets_the_viva_token_pass_to_the_api_host",
+             t_the_new_form_lets_the_viva_token_pass_to_the_api_host},
+            {"the_old_form_has_the_viva_account_client_and_no_hosts",
+             t_the_old_form_has_the_viva_account_client_and_no_hosts},
             {"services_are_one_digit_from_one_to_seven", t_services_are_one_digit_from_one_to_seven},
             {"a_log_line_names_the_step_route_and_request", t_a_log_line_names_the_step_route_and_request},
             {"the_nonce_and_signature_are_masked", t_the_nonce_and_signature_are_masked},

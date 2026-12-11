@@ -1,0 +1,159 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_embed(name = "case_limited", src = "cases/limited.case", symbol = "vvcase_case_limited", max_bytes = 262144)
+c_embed(name = "case_pull_cold", src = "cases/pull_cold.case", symbol = "vvcase_case_pull_cold", max_bytes = 262144)
+c_embed(name = "case_refused", src = "cases/refused.case", symbol = "vvcase_case_refused", max_bytes = 262144)
+c_embed(name = "case_restart_want", src = "cases/restart_want.case", symbol = "vvcase_case_restart_want", max_bytes = 262144)
+c_embed(name = "case_sales_next", src = "cases/sales_next.case", symbol = "vvcase_case_sales_next", max_bytes = 262144)
+c_embed(name = "case_token_again", src = "cases/token_again.case", symbol = "vvcase_case_token_again", max_bytes = 262144)
+c_embed(name = "case_token_restart", src = "cases/token_restart.case", symbol = "vvcase_case_token_restart", max_bytes = 262144)
+c_embed(name = "case_idle_day", src = "cases/idle_day.case", symbol = "vvcase_case_idle_day", max_bytes = 262144)
+c_embed(name = "case_idle_quarter", src = "cases/idle_quarter.case", symbol = "vvcase_case_idle_quarter", max_bytes = 262144)
+c_embed(name = "case_crash_read", src = "cases/crash/read.case", symbol = "vvcase_case_crash_read", max_bytes = 262144)
+
+c_embed(name = "body_accounttxns", src = "cases/bodies/accounttxns.json", symbol = "vvcase_body_accounttxns", max_bytes = 262144)
+c_embed(name = "body_bankaccounts", src = "cases/bodies/bankaccounts.json", symbol = "vvcase_body_bankaccounts", max_bytes = 262144)
+c_embed(name = "body_limited", src = "cases/bodies/limited.html", symbol = "vvcase_body_limited", max_bytes = 262144)
+c_embed(name = "body_none", src = "cases/bodies/none.json", symbol = "vvcase_body_none", max_bytes = 262144)
+c_embed(name = "body_refused", src = "cases/bodies/refused.json", symbol = "vvcase_body_refused", max_bytes = 262144)
+c_embed(name = "body_sales", src = "cases/bodies/sales.json", symbol = "vvcase_body_sales", max_bytes = 262144)
+c_embed(name = "body_sales_next", src = "cases/bodies/sales_next.json", symbol = "vvcase_body_sales_next", max_bytes = 262144)
+c_embed(name = "body_sales_none", src = "cases/bodies/sales_none.json", symbol = "vvcase_body_sales_none", max_bytes = 262144)
+c_embed(name = "body_token", src = "cases/bodies/token.json", symbol = "vvcase_body_token", max_bytes = 262144)
+c_embed(name = "body_venue_bankaccounts", src = "cases/bodies/venue_bankaccounts.json", symbol = "vvcase_body_venue_bankaccounts", max_bytes = 262144)
+c_embed(name = "body_venue_wallets", src = "cases/bodies/venue_wallets.json", symbol = "vvcase_body_venue_wallets", max_bytes = 262144)
+c_embed(name = "body_wallets", src = "cases/bodies/wallets.json", symbol = "vvcase_body_wallets", max_bytes = 262144)
+
+c_embed(name = "venue_text", src = "venue.txt", symbol = "vvcase_venue_text", max_bytes = 4096)
+
+c_embed(name = "golden_limited", src = "data/golden/limited.old", symbol = "vvcase_golden_limited", max_bytes = 16777216)
+c_embed(name = "golden_pull_cold", src = "data/golden/pull_cold.old", symbol = "vvcase_golden_pull_cold", max_bytes = 16777216)
+c_embed(name = "golden_refused", src = "data/golden/refused.old", symbol = "vvcase_golden_refused", max_bytes = 16777216)
+c_embed(name = "golden_restart_want", src = "data/golden/restart_want.old", symbol = "vvcase_golden_restart_want", max_bytes = 16777216)
+c_embed(name = "golden_sales_next", src = "data/golden/sales_next.old", symbol = "vvcase_golden_sales_next", max_bytes = 16777216)
+c_embed(name = "golden_token_again", src = "data/golden/token_again.old", symbol = "vvcase_golden_token_again", max_bytes = 16777216)
+c_embed(name = "golden_token_restart", src = "data/golden/token_restart.old", symbol = "vvcase_golden_token_restart", max_bytes = 16777216)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/vvcase_cases.c",
+        "src/vvcase_text.c",
+    ],
+    headers = ["vvcase.h"],
+    deps = [
+        ":case_limited",
+        ":case_pull_cold",
+        ":case_refused",
+        ":case_restart_want",
+        ":case_sales_next",
+        ":case_token_again",
+        ":case_token_restart",
+        ":case_idle_day",
+        ":case_idle_quarter",
+        ":case_crash_read",
+        ":body_accounttxns",
+        ":body_bankaccounts",
+        ":body_limited",
+        ":body_none",
+        ":body_refused",
+        ":body_sales",
+        ":body_sales_next",
+        ":body_sales_none",
+        ":body_token",
+        ":body_venue_bankaccounts",
+        ":body_venue_wallets",
+        ":body_wallets",
+        ":venue_text",
+        "//tools/parity/outside:outside",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/vvcase_goldens.c"],
+    headers = ["vvcase_goldens.h"],
+    deps = [
+        ":golden_limited",
+        ":golden_pull_cold",
+        ":golden_refused",
+        ":golden_restart_want",
+        ":golden_sales_next",
+        ":golden_token_again",
+        ":golden_token_restart",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/vvcase_old.c"],
+    headers = ["vvcase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+        "//tools/parity/outside:outside",
+    ],
+)
+
+c_binary(name = "vvcase_golden", srcs = ["src/vvcase_golden_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/vvcase_new.c",
+        "src/vvcase_scan.c",
+    ],
+    headers = [
+        "vvcase_new.h",
+        "vvcase_scan.h",
+    ],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/dump/new/money:money",
+        "//tools/lake/print:print",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+        "//tools/parity/outside:outside",
+    ],
+)
+
+c_binary(name = "vvcase_try_new", srcs = ["src/vvcase_try_new_main.c"], deps = [":new_side"])
+
+c_test(name = "viva_old_test", srcs = ["tests/viva_old_test.c"], deps = [":goldens", ":old_side"])
+
+c_test(
+    name = "viva_new_test",
+    srcs = ["tests/viva_new_test.c"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/accepted:viva",
+    ],
+)
+
+c_test(name = "viva_text_test", srcs = ["tests/viva_text_test.c"], deps = [":cases", "//tools/parity/case:case"])
+
+c_test(name = "viva_crash_test", srcs = ["tests/viva_crash_test.c"], deps = [":new_side"])
+
+c_library(
+    name = "idle",
+    srcs = ["src/vvcase_idle.c"],
+    headers = ["vvcase_idle.h"],
+    deps = ["//tools/lake/print:print"],
+    exported_deps = [":new_side"],
+)
+
+c_binary(name = "vvcase_idle", srcs = ["src/vvcase_idle_main.c"], deps = [":idle"])
+
+c_test(name = "viva_idle_test", srcs = ["tests/viva_idle_test.c"], deps = [":idle"])
