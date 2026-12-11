@@ -2996,3 +2996,7 @@ unconfigured; "No `initial` for `d1.brands`" above and T676b's note left the fil
   the iCash drift case's three accepted window starts and notice moved one second (kind 5, windows still overlap);
   the iCash and D1 crash sweeps now expect, at their first three points, the whole call lost with its uncommitted
   group (`check_lost`: answer `http 0`, nothing sent, nothing kept).
+- **Client-visible note (lead, 2026-12-12):** a call's steps commit in one group, so a crash before that group's
+  COMMIT loses the whole call, request included: nothing of it is stored, nothing is sent to an outside system, and
+  the client gets no answer (the connection drops). A call is never half-applied, so a client may retry an unanswered
+  call safely. A call that was answered had its group committed before the answer left.
