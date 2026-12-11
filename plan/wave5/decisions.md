@@ -2998,5 +2998,7 @@ unconfigured; "No `initial` for `d1.brands`" above and T676b's note left the fil
   group (`check_lost`: answer `http 0`, nothing sent, nothing kept).
 - **Client-visible note (lead, 2026-12-12):** a call's steps commit in one group, so a crash before that group's
   COMMIT loses the whole call, request included: nothing of it is stored, nothing is sent to an outside system, and
-  the client gets no answer (the connection drops). A call is never half-applied, so a client may retry an unanswered
-  call safely. A call that was answered had its group committed before the answer left.
+  the client gets no answer (the connection drops). A call is never half-applied. A retry of an unanswered call is safe
+  for this window; one window remains: a crash after the COMMIT and before the answer leaves (the answer is an outlet,
+  delivered after the COMMIT) leaves the call applied but unanswered, so a retry of a call that is not idempotent (an
+  add) can apply it twice. Reads, updates by key and refused calls are safe to retry in both windows.
