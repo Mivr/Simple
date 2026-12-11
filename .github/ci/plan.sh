@@ -3,7 +3,7 @@
 #
 #   .github/ci/plan.sh all SHARDS          every package, in SHARDS shards per mode
 #   .github/ci/plan.sh affected BASE MAX   the packages with a changed file and every package that depends on one of them (cquery rdeps),
-#                                          one shard per mode for each 25 packages, at most MAX per mode
+#                                          one shard per mode for each 12 packages, at most MAX per mode
 #
 # A changed file that belongs to no package (the root's .buckconfig, gate/, tools/ outside a package) means every package; documents
 # and CI files ($quiet) mean none. Packages are put into shards by
@@ -59,7 +59,7 @@ case "${1:-}" in
     [ $# -eq 3 ] || exit 2
     list="$(affected "$2")"
     total="$(printf '%s' "$list" | grep -c . || true)"
-    count=$(( (total + 24) / 25 )); [ "$count" -ge 1 ] || count=1; [ "$count" -le "$3" ] || count="$3"
+    count=$(( (total + 11) / 12 )); [ "$count" -ge 1 ] || count=1; [ "$count" -le "$3" ] || count="$3"
     printf '%s' "$list" | matrix "$count" ;;
   *) echo "usage: .github/ci/plan.sh all SHARDS | affected BASE MAX" >&2; exit 2 ;;
 esac

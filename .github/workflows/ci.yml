@@ -1,7 +1,7 @@
 # Build and test Simple on GitHub-hosted runners, with no farm: Buck2 through the gate's tools/buck2-auto in mode local, so every action runs on a
 # NativeLink node on the runner, with its declared inputs only (gate docs/toolchain.md, "Where actions run").
 # - task/** and ci/**: the packages with a changed file and every package that depends on one (.github/ci/plan.sh affected).
-# - wave5, main and ci/*-all: every package, 8 shards per mode.
+# - wave5, main and ci/*-all: every package, 16 shards per mode (smaller shards keep each job's upload burst under the node's 30 s limit).
 # Each job prints its wall time, disk and peak memory.
 name: ci
 on:
@@ -69,8 +69,8 @@ jobs:
           start=$SECONDS
           "$BUCK2_AUTO" --prepare
           case "$GITHUB_REF_NAME" in
-            main | wave5 | ci/*-all) matrix="$(.github/ci/plan.sh all 8)" ;;
-            *) matrix="$(.github/ci/plan.sh affected "$BASE" 8)" ;;
+            main | wave5 | ci/*-all) matrix="$(.github/ci/plan.sh all 16)" ;;
+            *) matrix="$(.github/ci/plan.sh affected "$BASE" 16)" ;;
           esac
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "jobs=$(jq '.include | length' <<< "$matrix")" >> "$GITHUB_OUTPUT"
@@ -83,6 +83,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 12
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     name: ${{ matrix.mode }} ${{ matrix.shard }}
     steps:
