@@ -55,11 +55,12 @@ static uint64_t print_more(uint64_t print, core_str_t bytes) {
     return print * print_prime;
 }
 
-static void print_request(parity_new_crash *crash, const parity_outside_request *request) {
+static void print_request(parity_new_crash *crash, const parity_outside_request *request, bool is_watched) {
     uint64_t print = print_more(print_more(print_more(print_start, request->method), request->path), request->body);
     for (uint32_t index = 0; index < crash->printed; index++) {
         if (crash->prints[index] == print) {
             crash->repeats++;
+            if (is_watched) crash->watched_repeats++;
             return;
         }
     }
@@ -74,9 +75,11 @@ static bool watched(const parity_new_crash *crash, const parity_outside_route *r
 
 void new_crash_served(parity_new_runner *runner, const parity_outside_call *call) {
     parity_new_crash *crash = &runner->crash;
+    bool is_watched;
     if (crash->place == NULL) return;
-    print_request(crash, &call->request);
-    if (!watched(crash, &call->route)) return;
+    is_watched = watched(crash, &call->route);
+    print_request(crash, &call->request, is_watched);
+    if (!is_watched) return;
     crash->served++;
     if (crash->served == 1) crash->served_at = simfs_steps(crash->place);
 }

@@ -8,6 +8,7 @@
 #include "tools/parity/cases/d1/golden_push_limited.h"
 #include "tools/parity/cases/d1/golden_push_unsure.h"
 #include "tools/parity/cases/d1/golden_push_update.h"
+#include "tools/parity/cases/d1/golden_want_restart.h"
 #include "tools/parity/cases/d1/golden_website_change.h"
 #include "tools/parity/cases/d1/golden_website_missing.h"
 
@@ -25,6 +26,7 @@ static const golden_row rows[] = {
     {"push_limited", d1case_golden_push_limited, &d1case_golden_push_limited_len},
     {"push_unsure", d1case_golden_push_unsure, &d1case_golden_push_unsure_len},
     {"push_update", d1case_golden_push_update, &d1case_golden_push_update_len},
+    {"want_restart", d1case_golden_want_restart, &d1case_golden_want_restart_len},
     {"website_change", d1case_golden_website_change, &d1case_golden_website_change_len},
     {"website_missing", d1case_golden_website_missing, &d1case_golden_website_missing_len},
 };

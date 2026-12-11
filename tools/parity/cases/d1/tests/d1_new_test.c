@@ -7,7 +7,7 @@
 #include "tools/parity/cases/d1/d1case_goldens.h"
 #include "tools/parity/cases/d1/d1case_new.h"
 
-enum { REPORT_BYTES = 1048576, WHY_BYTES = 512, CASES = 9 };
+enum { REPORT_BYTES = 1048576, WHY_BYTES = 512, CASES = 10 };
 
 static d1case_new_work work;
 static casecmp_accepted accepted;
@@ -64,6 +64,7 @@ static void t_push_failed(ctest_t *test) { check_named(test, "push_failed"); }
 static void t_push_limited(ctest_t *test) { check_named(test, "push_limited"); }
 static void t_push_unsure(ctest_t *test) { check_named(test, "push_unsure"); }
 static void t_push_update(ctest_t *test) { check_named(test, "push_update"); }
+static void t_want_restart(ctest_t *test) { check_named(test, "want_restart"); }
 static void t_website_change(ctest_t *test) { check_named(test, "website_change"); }
 static void t_website_missing(ctest_t *test) { check_named(test, "website_missing"); }
 
@@ -77,6 +78,7 @@ CTEST_SUITE("d1_new",
             {"push_limited", t_push_limited},
             {"push_unsure", t_push_unsure},
             {"push_update", t_push_update},
+            {"want_restart", t_want_restart},
             {"website_change", t_website_change},
             {"website_missing", t_website_missing},
             {"every_case_has_a_test", t_every_case_has_a_test})

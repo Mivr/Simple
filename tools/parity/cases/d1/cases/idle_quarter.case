@@ -1,0 +1,56 @@
+# A quarter of an hour of the idle day (idle_day.case): the same venue and answers, short enough for one test.
+case d1-idle-quarter
+at 1767225600
+answer d1 query.select.events 200 bodies/venue_events_1.json
+answer d1 query.select.events 200 bodies/venue_events_2.json
+answer d1 query.select.events 200 bodies/venue_events_1.json
+answer d1 query.select.events 200 bodies/venue_events_2.json
+answer d1 query.select.series 200 bodies/venue_series.json
+answer d1 query.select.series 200 bodies/venue_series.json
+answer d1 query.select.all 200 bodies/venue_resv_01.json
+answer d1 query.select.all 200 bodies/venue_resv_02.json
+answer d1 query.select.all 200 bodies/venue_resv_03.json
+answer d1 query.select.all 200 bodies/venue_resv_04.json
+answer d1 query.select.all 200 bodies/venue_resv_05.json
+answer d1 query.select.all 200 bodies/venue_resv_06.json
+answer d1 query.select.all 200 bodies/venue_resv_07.json
+answer d1 query.select.all 200 bodies/venue_resv_08.json
+answer d1 query.select.all 200 bodies/venue_resv_09.json
+answer d1 query.select.all 200 bodies/venue_resv_10.json
+answer d1 query.select.all 200 bodies/venue_resv_11.json
+answer d1 query.select.all 200 bodies/venue_resv_12.json
+answer d1 query.select.all 200 bodies/changed_none.json
+answer d1 query.select.missing 200 bodies/changed_none.json
+answer d1 query.select.missing 200 bodies/changed_none.json
+answer d1 query.select.missing 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/venue_changed_01.json
+answer d1 query.select.changed 200 bodies/venue_changed_02.json
+answer d1 query.select.changed 200 bodies/venue_changed_03.json
+answer d1 query.select.changed 200 bodies/venue_changed_04.json
+answer d1 query.select.changed 200 bodies/venue_changed_05.json
+answer d1 query.select.changed 200 bodies/venue_changed_06.json
+answer d1 query.select.changed 200 bodies/venue_changed_07.json
+answer d1 query.select.changed 200 bodies/venue_changed_08.json
+answer d1 query.select.changed 200 bodies/venue_changed_09.json
+answer d1 query.select.changed 200 bodies/venue_changed_10.json
+answer d1 query.select.changed 200 bodies/venue_changed_11.json
+answer d1 query.select.changed 200 bodies/venue_changed_12.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+answer d1 query.select.changed 200 bodies/changed_none.json
+ticks 798
+call token:caller01@example.org sync.status {}

@@ -38,6 +38,7 @@ static void t_a_request_sent_again_byte_for_byte_is_a_repeat(ctest_t *test) {
     CHECK_EQ_U64(test, runner.crash.repeats, 0);
     new_crash_served(&runner, &first);
     CHECK_EQ_U64(test, runner.crash.repeats, 1);
+    CHECK_EQ_U64(test, runner.crash.watched_repeats, 1);
     CHECK_EQ_U64(test, runner.crash.served, 3);
     CHECK_EQ_U64(test, runner.crash.served_at, simfs_steps(&place));
 }
@@ -53,6 +54,7 @@ static void t_only_the_watched_operation_is_counted(ctest_t *test) {
     CHECK_EQ_U64(test, runner.crash.repeats, 0);
     new_crash_served(&runner, &listing);
     CHECK_EQ_U64(test, runner.crash.repeats, 1);
+    CHECK_EQ_U64(test, runner.crash.watched_repeats, 0);
 }
 
 static void t_the_hook_refuses_what_it_cannot_use(ctest_t *test) {
