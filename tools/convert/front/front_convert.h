@@ -12,7 +12,8 @@
 
 enum {
     FRONT_CONVERT_SYSTEM = 3,
-    FRONT_CONVERT_PAYLOAD_BYTES = 176
+    FRONT_CONVERT_PAYLOAD_BYTES = 176,
+    FRONT_CONVERT_VIVA_NIGHTS = 64
 };
 
 typedef struct front_convert {
@@ -25,6 +26,9 @@ typedef struct front_convert {
     textparts_state_t state;
     char note[NOTIFY_NOTE_MAX];
     _Alignas(8) unsigned char payload[FRONT_CONVERT_PAYLOAD_BYTES];
+    int32_t viva_nights[FRONT_CONVERT_VIVA_NIGHTS];
+    uint32_t viva_count;
+    uint32_t reserved_viva;
 } front_convert;
 
 void front_convert_reset(front_convert *front, uint16_t system);

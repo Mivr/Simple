@@ -13,6 +13,8 @@ c_library(
         "src/dump_new_line.c",
         "src/dump_new_money.c",
         "src/dump_new_notify.c",
+        "src/dump_new_outside_money.c",
+        "src/dump_new_outside_venue.c",
         "src/dump_new_people.c",
         "src/dump_new_reservations.c",
         "src/dump_new_roster.c",
@@ -20,6 +22,7 @@ c_library(
         "src/dump_new_shifts.c",
         "src/dump_new_state.c",
         "src/dump_new_sync.c",
+        "src/dump_new_viva.c",
         "src/dump_new_walk.c",
     ],
     headers = ["dump_new.h", "src/dump_new_staff.h"],
@@ -33,6 +36,9 @@ c_library(
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/contracts:contracts",
         "//systems/venue/staff/labourwatch:labourwatch",
+        "//systems/outside/shared/outside_money:outside_money",
+        "//systems/outside/shared/outside_venue:outside_venue",
+        "//systems/outside/viva/viva_sync:viva_sync",
         "//systems/venue/staff/shifts:shifts",
     ],
     exported_deps = [
@@ -138,5 +144,17 @@ c_test(
 c_test(
     name = "dump_new_money_derived_test",
     srcs = ["tests/dump_new_money_derived_test.c"],
+    deps = _TEST_DEPS + ["//tools/dump/new/golden:money_dump", "//tools/dump/new/golden:rich_dump"],
+)
+
+c_test(
+    name = "dump_new_outside_test",
+    srcs = ["tests/dump_new_outside_test.c"],
+    deps = _TEST_DEPS + ["//tools/dump/new/golden:viva_dump"],
+)
+
+c_test(
+    name = "dump_new_outside_copy_test",
+    srcs = ["tests/dump_new_outside_copy_test.c"],
     deps = _TEST_DEPS + ["//tools/dump/new/golden:money_dump", "//tools/dump/new/golden:rich_dump"],
 )

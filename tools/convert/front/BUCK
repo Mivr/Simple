@@ -14,6 +14,7 @@ c_library(
         "src/front_convert_emit.c",
         "src/front_convert_opened.c",
         "src/front_convert_refused.c",
+        "src/front_convert_viva.c",
     ],
     headers = [
         "front_convert.h",
@@ -22,6 +23,7 @@ c_library(
     deps = [
         ":old",
         "//lib/fmt/jutf8:jutf8",
+        "//systems/outside/viva/viva_sync:viva_sync",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -85,7 +87,11 @@ c_test(name = "front_delivery_test", srcs = ["tests/front_delivery_test.c"], dep
 
 c_test(name = "front_fold_test", srcs = ["tests/front_fold_test.c"], deps = _TEST_DEPS)
 
-c_test(name = "front_stops_test", srcs = ["tests/front_stops_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "front_stops_test",
+    srcs = ["tests/front_stops_test.c"],
+    deps = _TEST_DEPS + ["//systems/outside/viva/viva_sync:viva_sync"],
+)
 
 c_test(name = "front_note_test", srcs = ["tests/front_note_test.c"], deps = _TEST_DEPS)
 

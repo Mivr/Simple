@@ -52,6 +52,13 @@ oldest replaced), `notify.rejected` and `viva.raise_refused` release it, so the 
 `rt.step_refused` from this system whose `origin_seq` is a pending raise makes the module emit `viva.raise_refused`.
 Not configured and account-off answers never raise.
 
+**The 64-night cap (ruling CM1).** The raised book holds 64 nights and replaces the oldest; the old `vivasync` asked the notify
+slice (`notify_raised`), which holds every notification. So a log with more than 64 distinct adapter-4 "Viva sync failing" nights
+would leave a raised set smaller than the old one. The cap is accepted, never silently: `tools/convert/front` stops with
+`CONVERT_MAPPING`, field `viva_failing_nights`, value 65, on the 65th distinct night (`a_sixty_fifth_viva_failing_night_stops`;
+64 convert and are all raised, `sixty_four_viva_failing_nights_convert`), so for every log the converter accepts the raised set
+equals the old one (port.md 7.3, `tools/dump/new`'s `viva_syncs_raised_set_is_derived_and_equals_notify_raised`).
+
 ## Times in the state (4.7, D39, BJ5)
 
 Counts are `left_s[11]`, lowered by `1 + missed` on each tick; expiry is level-triggered (`left ≤ 1 + missed`). A count

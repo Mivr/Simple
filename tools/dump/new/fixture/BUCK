@@ -12,6 +12,7 @@ c_library(
         "dumpfixture_pos.c",
         "dumpfixture_recon.c",
         "dumpfixture_venue.c",
+        "dumpfixture_viva.c",
     ],
     headers = ["dumpfixture.h"],
     deps = [

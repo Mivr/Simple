@@ -31,6 +31,7 @@ void fixture_books(void);
 void fixture_recon(void);
 void fixture_month_end(void);
 void fixture_money_raises(void);
+void fixture_viva_raises(uint32_t nights);
 size_t fixture_without_notify_head(const unsigned char *log, size_t bytes, unsigned char *out, size_t capacity);
 
 #endif
