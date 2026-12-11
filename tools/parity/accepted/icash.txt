@@ -66,10 +66,12 @@ new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-lis
 # icash-receipt-in-the-drift: the four window starts are kind 5 as above. The same seconds move the end of the pass,
 # so Money's taken_up_to (the pass end less 120 s) and the staffing notice raised at the next tick come 5 to 6 s
 # later: only timing, from the runner's clock (P751). Kept once on both sides (kept=1).
+# P762 (one group a call): the second pass's two window starts and the notice come one second later again (01:07, 01:10,
+# raised +6 s); the same runner clock, the windows still overlap (iccase_windows_check).
 
 case icash-receipt-in-the-drift dump notify.record
 old notify.record id=1 kind=1539 state=1 raised=1767225664 done=0 amount=0 night=20446 done_by=0 subject=de4f0000000000000000000000000000 title="Staffing 2025-12-24" note=""
-new notify.record id=1 kind=1539 state=1 raised=1767225669 done=0 amount=0 night=20446 done_by=0 subject=de4f0000000000000000000000000000 title="Staffing 2025-12-24" note=""
+new notify.record id=1 kind=1539 state=1 raised=1767225670 done=0 amount=0 night=20446 done_by=0 subject=de4f0000000000000000000000000000 title="Staffing 2025-12-24" note=""
 
 case icash-receipt-in-the-drift dump money.sales_counts
 old money.sales_counts nights=1 kept=1 taken_up_to=1767225483 frozen_up_to=0 rejected=0
@@ -85,11 +87,11 @@ new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-lis
 
 case icash-receipt-in-the-drift dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A01%3A03&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A01%3A06&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A01%3A07&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
 case icash-receipt-in-the-drift dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A04&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A09&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A10&sort=OperationID&order=ASC&offset=0&count=100
 
 
 case icash-push-add-landed dump exchange

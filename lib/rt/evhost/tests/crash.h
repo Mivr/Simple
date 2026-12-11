@@ -22,6 +22,8 @@ typedef struct crash_findings {
     uint32_t unknown_twice;
 } crash_findings;
 
+extern bool crash_links_in_group;
+
 uint64_t crash_scenario_steps(void);
 void crash_first_process(void);
 void crash_second_process(crash_findings *findings);

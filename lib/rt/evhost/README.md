@@ -235,6 +235,19 @@ Replay. Grouping is the host's policy; a file records whatever groups were writt
 accepts any grouping (`a_file_with_waiting_inputs_replays_same`). The order rule of 9.1 gains the waiting rule and
 stays deterministic: the same file, pushes, runs and wall readings give the same bytes.
 
+## A routed record in the group that wrote it (P762)
+
+`evhost_config.links_in_group` (false by default, and then nothing below changes) lets a system take a record routed to
+it by an earlier step of the same group. Before each turn of the fill the host hands the links its area
+(`evlink_area`, `lib/rt/evlink/README.md`), and clears it when the fill stops; readiness, the order rule, the
+alternation and the reservation are unchanged, so a routed record from the area is taken like one from the file. The
+club sets it: a call (Front's request, the target's routed step, Front's routed reply) commits in one group, two syncs,
+instead of three groups. Measured on a converted log, 746 reads one at a time on a real disk: 6.02 to 2.04
+syncs a call, p50 15.8 to 6.1 ms, p95 20.4 to 8.0 ms, 3,758 to 3,669 stored bytes a call; with syncs made free the
+CPU p50 went from 1.1 to 0.7 ms. A crash before that one COMMIT loses the whole call (the request record too), where
+before the request survived in the first group; the client sees a reset either way (perf-review.md 5.2). Recovery
+and replay take an origin earlier in the same group (P762, amending C9 and BY1).
+
 ## The write path of one group
 
 1. Each step runs through `evstep_run` on the group area; the step's records end at `area.used`. With

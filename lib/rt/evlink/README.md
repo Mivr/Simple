@@ -151,6 +151,21 @@ has the route until the target has taken everything the route carries (`evlink_p
 5. The group holding the RECEIVED commits (two syncs). Recovery later reads that RECEIVED and moves B's position to
    at least the end of `e`; the next OPEN stores that position.
 
+## Records of the group being written (`evlink_area`, P762)
+
+When the host sets `evhost_config.links_in_group`, it hands the links its group area before each turn
+(`evlink_area(links, area, base, used)`: the area's bytes, the file offset of its first byte, and the bytes its finished
+steps hold) and clears it when the group stops filling. A cursor that reaches the synced end then reads on into the
+area: each record is copied into the target's window and parsed at its file offset, so the payload a step reads is never
+inside the area, and the cursor's window is marked stale (it is read again from the file at the next turn). A record
+larger than the window is left for after the COMMIT. So a reply routed back in the same group is taken in that group:
+the club's call is one group of two syncs instead of three groups. A torn group loses the origin and its copies
+together, and recovery and replay accept an origin earlier in the same group (above). Tests:
+`evhost_link`'s `link_reply_comes_back_in_the_same_group_with_links_in_group`, `evhost_replay`'s
+`a_file_with_links_in_group_replays_same`, `evhost_crash_point`'s two `with_links_in_group_*` sweeps,
+`evlink_model`'s `model_takes_an_origin_earlier_in_the_same_group`, `model_reports_an_origin_after_its_copy_in_the_same_group`
+and `model_reports_an_origin_in_a_later_group`.
+
 ## The model cursor (replay mode)
 
 Replay keeps its own position per target, starting at the first OPEN that lists the target, and its routes from the
@@ -159,7 +174,9 @@ OPEN in force. For each RECEIVED in B, `evlink_apply` requires all of:
 - B is listed by an OPEN so far, and some record is routed into B at or after the model position (`MISMATCH`);
 - that record's system, `seq` and offset equal the RECEIVED origin's (a duplicate or a skipped record fails here);
 - the RECEIVED kind is the mapped kind; `len`, `time_us` and every payload byte equal the origin's;
-- the origin record ends at or before the RECEIVED record's group, so it was committed earlier.
+- the origin record ends at or before the RECEIVED record itself: in an earlier group or earlier in the same group
+  (P762, amending C9 and BY1; an origin after its copy or in a later group is `MISMATCH`, and a reader that sees only
+  synced bytes never sees an origin in a torn or uncommitted group).
 
 Then the model takes the record. At an OPEN, step 5 above checks that the stored position did not jump over a routed
 record; a stored position behind the model is accepted and the model keeps its own. `evlink_pending` counts what is

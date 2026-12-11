@@ -140,7 +140,22 @@ static void t_a_file_written_before_and_continued_replays_same(ctest_t *test) {
     CHECK_EQ_U64(test, wide_hall_state()->bulks, 4);
 }
 
+static void t_a_file_with_links_in_group_replays_same(ctest_t *test) {
+    evreplay_report replayed;
+    uint32_t apart;
+    start();
+    CHECK(test, scenario());
+    apart = step_groups();
+    start();
+    config.links_in_group = true;
+    CHECK(test, scenario());
+    CHECK_EQ_I64(test, replay_now(&replayed), EVREPLAY_SAME);
+    CHECK_EQ_U64(test, replayed.steps, SCENARIO_STEPS);
+    CHECK(test, step_groups() < apart);
+}
+
 CTEST_SUITE("evhost_replay", {"a_file_written_after_replays_same", t_a_file_written_after_replays_same},
             {"a_file_with_waiting_inputs_replays_same", t_a_file_with_waiting_inputs_replays_same},
+            {"a_file_with_links_in_group_replays_same", t_a_file_with_links_in_group_replays_same},
             {"a_file_written_before_replays_same", t_a_file_written_before_replays_same},
             {"a_file_written_before_and_continued_replays_same", t_a_file_written_before_and_continued_replays_same})

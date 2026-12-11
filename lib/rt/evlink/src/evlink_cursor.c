@@ -51,6 +51,11 @@ static bool past_file(const evlink *links, uint64_t offset) {
     return links->area != NULL && offset > links->area_base;
 }
 
+static evlink_rc file_end(evlink *links, uint16_t target) {
+    links->targets[target].next = links->targets[target].cursor.offset;
+    return links->area != NULL ? area_find(links, target) : EVLINK_END;
+}
+
 evlink_rc evlink_find(evlink *links, uint16_t target) {
     evlink_target *slot = &links->targets[target];
     if (slot->ready) return EVLINK_OK;
@@ -59,8 +64,7 @@ evlink_rc evlink_find(evlink *links, uint16_t target) {
     if (!cursor_at_next(links, target)) return EVLINK_ARG;
     for (;;) {
         rawfile_rc result = rawfile_next(links->args.file, &slot->cursor, &slot->record);
-        if (result == RAWFILE_END) slot->next = slot->cursor.offset;
-        if (result == RAWFILE_END && links->area != NULL) return area_find(links, target);
+        if (result == RAWFILE_END) return file_end(links, target);
         if (result != RAWFILE_OK) return evlink_file_rc(result);
         if (slot_found(links, target)) return EVLINK_OK;
         slot->next = slot->cursor.offset;

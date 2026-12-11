@@ -2970,3 +2970,29 @@ unconfigured; "No `initial` for `d1.brands`" above and T676b's note left the fil
   value once. **Departures:** an invalid value refuses the start (the old app ran with that connector "not configured");
   a map with some but not all five iCash keys refuses the start (old: not configured); with no map at all the new iCash
   connector still calls (old: no call) and classifies no register, pay type or tip.
+
+## Notes from P762
+
+- P762 (sb1, 2026-12-12, on d47dd36f): one stored group per call. `evhost_config.links_in_group` (the club sets it)
+  lets a system take a record routed to it earlier in the same group: evlink reads the group area after the synced
+  end (`evlink_area`, the record copied into the target's window). The club's call goes from three groups (6.02
+  syncs) to one (2.04); p50 per read 15.8 to 6.1 ms on a real disk (the 6 ms target waived by the lead), stored bytes
+  3,758 to 3,669 a call.
+- **Amendment to C9 and BY1 (lead, 2026-12-12):** an origin may sit earlier in the same group as its RECEIVED, because
+  a group commits atomically. Still refused: an origin after its copy (`model_reports_an_origin_after_its_copy_in_the_same_group`,
+  `an_origin_earlier_in_the_same_group_resolves`), an origin in a group that is torn or uncommitted at replay (only
+  synced bytes are read: `a_reference_to_a_missing_origin_is_damage`), and an origin in a later group
+  (`model_reports_an_origin_in_a_later_group`). The rule moved in `evlink_model.c` (recovery and replay) and
+  `rawfile_resolve`.
+- Ruling 2 of the lead: storing each reply once needs the rest of format 2 (P710c to P710i) and an offline rewrite
+  of the live format 1 file; it becomes its own task after the cutover, with the converter and a rehearsal. Ruling 3:
+  `tools/list` stays stored in full; deduplicating constant replies goes with format 2.
+- Expectations moved: club syncs (fresh start 42 to 32, restart 32 to 20 (68 to 66 with 8 steps), restart after 120
+  people 22 to 20) and crash points (84 to 64, 64 to 40: four write points a group fewer); perf drive's four first
+  calls of a new caller: the ask and its `caller.known` run in the first call's group, so no call waits for a tick
+  (2,000 to 0 simulated ms, 26 to 4 syncs; port.md Appendix B row 22). Parity: the invoices `held` case now equals the
+  old side (its raise was stamped T+2 by the new host's grouping, now T) and is checked like any group; the
+  notifications `held` case keeps one held line, now the second labour finding (old T+1, new T+2, the runner's tick);
+  the iCash drift case's three accepted window starts and notice moved one second (kind 5, windows still overlap);
+  the iCash and D1 crash sweeps now expect, at their first three points, the whole call lost with its uncommitted
+  group (`check_lost`: answer `http 0`, nothing sent, nothing kept).

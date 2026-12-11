@@ -76,8 +76,32 @@ static void t_link_reply_comes_back_through_both_routes(ctest_t *test) {
     CHECK_EQ_U64(test, pair_front_state()->done_sum, 21);
 }
 
+static uint64_t done_after_one_run(bool links_in_group) {
+    kit_reset();
+    config = kit_config(&pair_application);
+    config.links_in_group = links_in_group;
+    if (kit_open(&config, NULL) != EVHOST_OK || kit_ask(21, ACT_ORDER) != EVHOST_OK) return UINT64_MAX;
+    if (evhost_run(&kit_host, NULL) != EVHOST_OK) return UINT64_MAX;
+    return pair_front_state()->done_sum;
+}
+
+static void t_link_reply_comes_back_in_the_same_group_with_links_in_group(ctest_t *test) {
+    CHECK_EQ_U64(test, done_after_one_run(false), 0);
+    CHECK_EQ_U64(test, done_after_one_run(true), 21);
+    CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_IDLE);
+    CHECK_EQ_U64(test, kit_count_kind(kit_walk(), FRONT, FRONT_DONE), 1);
+    CHECK(test, kit_states_match());
+    evhost_close(&kit_host);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    CHECK_EQ_U64(test, pair_back_state()->orders, 1);
+    CHECK_EQ_U64(test, pair_front_state()->done_sum, 21);
+}
+
 CTEST_SUITE("evhost_link", {"link_route_added_later_starts_at_the_end", t_link_route_added_later_starts_at_the_end},
             {"link_backfill_into_a_new_system_takes_every_earlier_record",
              t_link_backfill_into_a_new_system_takes_every_earlier_record},
             {"link_routed_record_is_taken_once_across_reopens", t_link_routed_record_is_taken_once_across_reopens},
-            {"link_reply_comes_back_through_both_routes", t_link_reply_comes_back_through_both_routes})
+            {"link_reply_comes_back_through_both_routes", t_link_reply_comes_back_through_both_routes},
+            {"link_reply_comes_back_in_the_same_group_with_links_in_group",
+             t_link_reply_comes_back_in_the_same_group_with_links_in_group})

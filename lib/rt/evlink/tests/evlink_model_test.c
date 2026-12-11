@@ -115,7 +115,7 @@ static void t_model_reports_a_wrong_origin_system_seq_or_offset(ctest_t *test) {
     }
 }
 
-static void t_model_reports_an_origin_in_the_same_group(ctest_t *test) {
+static void t_model_takes_an_origin_earlier_in_the_same_group(ctest_t *test) {
     kit_received received;
     three_notes(test);
     deliver_note(test, 0);
@@ -126,7 +126,55 @@ static void t_model_reports_an_origin_in_the_same_group(ctest_t *test) {
     received = kit_received_of(&g_host, 3, BETA, BETA_NOTE);
     CHECK(test, kit_group_received(&g_host, &received));
     CHECK_EQ_U64(test, kit_group_commit(&g_host), RAWFILE_OK);
+    CHECK_EQ_U64(test, replay_pair(), EVLINK_OK);
+}
+
+static kit_received ahead_of(uint64_t place) {
+    kit_received received = kit_received_of(&g_host, 2, BETA, BETA_NOTE);
+    uint64_t seq = received.origin.seq + 1u;
+    received.origin.seq = seq;
+    received.origin.offset = place;
+    received.len = kit_event_len(seq);
+    received.time_us = kit_event_time(ALPHA, seq);
+    evlink_kit_payload(ALPHA, seq, received.payload, received.len);
+    return received;
+}
+
+static uint32_t received_size(ctest_t *test) {
+    kit_received probe = ahead_of(0);
+    uint32_t size;
+    kit_group_begin(&g_host);
+    CHECK(test, kit_group_received(&g_host, &probe));
+    size = g_host.used;
+    g_host.next_seq[BETA]--;
+    kit_group_begin(&g_host);
+    return size;
+}
+
+static void put_ahead(ctest_t *test, bool later_group) {
+    kit_received received;
+    uint64_t base;
+    three_notes(test);
+    deliver_note(test, 0);
+    deliver_note(test, 1);
+    deliver_note(test, 2);
+    base = rawfile_synced_end(&g_host.file);
+    received = ahead_of(base + received_size(test) + (later_group ? RAWFILE_COMMIT_BYTES : 0u));
+    kit_group_begin(&g_host);
+    CHECK(test, kit_group_received(&g_host, &received));
+    if (later_group) CHECK_EQ_U64(test, kit_group_commit(&g_host), RAWFILE_OK);
+    CHECK(test, kit_group_event(&g_host, ALPHA, ALPHA_NOTE));
+    CHECK_EQ_U64(test, kit_group_commit(&g_host), RAWFILE_OK);
+    CHECK_EQ_U64(test, kit_received_of(&g_host, 3, BETA, BETA_NOTE).origin.offset, received.origin.offset);
     CHECK_EQ_U64(test, replay_pair(), EVLINK_MISMATCH);
+}
+
+static void t_model_reports_an_origin_after_its_copy_in_the_same_group(ctest_t *test) {
+    put_ahead(test, false);
+}
+
+static void t_model_reports_an_origin_in_a_later_group(ctest_t *test) {
+    put_ahead(test, true);
 }
 
 static void t_model_counts_undelivered_records_as_pending(ctest_t *test) {
@@ -212,7 +260,9 @@ CTEST_SUITE("evlink_model",
             {"model_reports_a_length_that_is_not_the_origin_length",
              t_model_reports_a_length_that_is_not_the_origin_length},
             {"model_reports_a_wrong_origin_system_seq_or_offset", t_model_reports_a_wrong_origin_system_seq_or_offset},
-            {"model_reports_an_origin_in_the_same_group", t_model_reports_an_origin_in_the_same_group},
+            {"model_takes_an_origin_earlier_in_the_same_group", t_model_takes_an_origin_earlier_in_the_same_group},
+            {"model_reports_an_origin_after_its_copy_in_the_same_group", t_model_reports_an_origin_after_its_copy_in_the_same_group},
+            {"model_reports_an_origin_in_a_later_group", t_model_reports_an_origin_in_a_later_group},
             {"model_counts_undelivered_records_as_pending", t_model_counts_undelivered_records_as_pending},
             {"stored_position_past_a_routed_record_is_skipped", t_stored_position_past_a_routed_record_is_skipped},
             {"stored_position_past_records_not_routed_is_kept", t_stored_position_past_records_not_routed_is_kept},

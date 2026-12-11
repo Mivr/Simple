@@ -57,8 +57,11 @@ two lists: 32 notifications before and after, no new one on either side, the dum
 
 ## The held case (a known difference, not accepted)
 
-`held` (`raise_in_the_write_second`) is expected to differ and `notifications_new_held_test` (`a_labour_raise_in_the_write_second_is_held_two_seconds_late`) passes only
-while it does, in exactly one dump line and no transcript line: old `notify.record id=2 kind=1537 state=1 raised=1801735200` against new `... raised=1801735202`.
+`held` (`raise_in_the_write_second`) is expected to differ and `notifications_new_held_test` (`a_second_labour_raise_in_the_write_second_is_held_a_second_late`) passes only
+while it does, in exactly one dump line and no transcript line: old `notify.record id=3 kind=1537 state=1 raised=1801735201` against new `... raised=1801735202`.
+Until P762 the line was `id=2` (rule 1, old `raised=1801735200` against new `1801735202`). Since P762 the host takes a routed record in the group that
+wrote it: the shift reaches `labourwatch` in the write's group, rule 1 is raised at the first tick as on the old side, and the second finding (rule 9) waits for
+the runner's next tick, T+2, where the old app ticked at T+1. The rest of this section is the analysis from before P762.
 Cause: `raised` is the head time of the raising tick on both sides (`alerts_fold.c` takes the time of `notify.opened`, which inherits the tick's). The old app ticks
 in the same second as the write, so Venue's labour watch raises rule 1 at once. In the new host the first tick of the step runs before the shift reaches `labourwatch`
 (it raises nothing: traced with `NOTHING` at 1801735300, `RAISE` at 1801735302 for a write at 1801735300), the next tick of the same step is stamped two seconds later

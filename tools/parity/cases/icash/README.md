@@ -91,4 +91,6 @@ two, since the listing after the restart must show the item only when the add we
 point: the crash happened once, no request was sent twice byte for byte (a request delivered again is never sent), the
 watched operation went out at least once and at most as its class allows (the add once, a read or an update twice,
 the login three times), no call is open at the end, nothing is waiting for the POS, and the product holds its final
-value. The old side cannot crash inside an exchange, so this half has no old reference.
+value. Since P762 a call's steps commit in one group, so at the first 3 points of the add and update sweeps (13 or more
+before the serving) the call's group is not yet committed: the crash loses the whole call, the client saw no answer
+(`http 0`), nothing went out (`served` 0), and the added item is not listed (`check_lost`). The old side cannot crash inside an exchange, so this half has no old reference.

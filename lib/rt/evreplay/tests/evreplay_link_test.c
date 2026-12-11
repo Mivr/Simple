@@ -64,7 +64,15 @@ static void t_wrong_origin_is_link(ctest_t *test) {
     check_mismatch(test, FAULT_ORIGIN, FRONT);
 }
 
-static void t_origin_in_the_same_group_is_link(ctest_t *test) {
+static bool commit_between(uint64_t first, uint64_t last) {
+    rawfile_record commit;
+    for (uint32_t nth = 0; kit_find_record((kit_wanted){RAWFILE_COMMIT, 0, 0, nth}, &commit); nth++) {
+        if (commit.offset > first && commit.offset < last) return true;
+    }
+    return false;
+}
+
+static void t_origin_earlier_in_the_same_group_replays_same(ctest_t *test) {
     host_setup setup = kit_setup(&replay_app);
     kit_ask ask = kit_ask_of(3, 30, ASK_FORWARD);
     rawfile_record received;
@@ -76,9 +84,9 @@ static void t_origin_in_the_same_group_is_link(ctest_t *test) {
     host_close();
     CHECK(test, host_live_setup()->fault_fired);
     CHECK(test, kit_find_record((kit_wanted){RAWFILE_RECEIVED, TALLY + 1u, COUNT_ADD, 0}, &received));
-    CHECK_EQ_I64(test, replay_with(&replay_app), EVREPLAY_LINK);
-    CHECK_EQ_I64(test, report.links, EVLINK_MISMATCH);
-    CHECK_EQ_U64(test, report.offset, received.offset);
+    CHECK(test, received.origin.offset < received.offset);
+    CHECK(test, !commit_between(received.origin.offset, received.offset));
+    CHECK_EQ_I64(test, replay_with(&replay_app), EVREPLAY_SAME);
 }
 
 static void t_stored_position_past_a_routed_record_is_link(ctest_t *test) {
@@ -176,7 +184,7 @@ CTEST_SUITE("evreplay_link", {"duplicate_delivery_is_link", t_duplicate_delivery
             {"changed_payload_is_link", t_changed_payload_is_link},
             {"changed_time_is_link", t_changed_time_is_link}, {"changed_kind_is_link", t_changed_kind_is_link},
             {"wrong_origin_is_link", t_wrong_origin_is_link},
-            {"origin_in_the_same_group_is_link", t_origin_in_the_same_group_is_link},
+            {"origin_earlier_in_the_same_group_replays_same", t_origin_earlier_in_the_same_group_replays_same},
             {"stored_position_past_a_routed_record_is_link", t_stored_position_past_a_routed_record_is_link},
             {"route_removed_since_the_file_was_written_replays_same",
              t_route_removed_since_the_file_was_written_replays_same},

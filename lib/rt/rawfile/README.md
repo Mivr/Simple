@@ -260,8 +260,10 @@ is not read. That second branch is transitional and goes with the switch to vers
 carries its stored frame CRC in `record.crc`; a writer of a reference copies an origin's `crc` into
 `rawfile_origin.crc`.
 
-The LINK rule (an origin lies in an earlier committed group) is enforced here and by the cursors; `rawfile_commit`
-takes it over with P710h (ruling BY5).
+The LINK rule is enforced here and by the cursors: an origin ends at or before its RECEIVED and lies in the synced part
+of the file, so in an earlier committed group or earlier in the same group (P762 amends ruling C9 and BY1: a group
+commits atomically, so an origin cut with a torn group goes with its copy). `rawfile_commit` takes it over with P710h
+(ruling BY5).
 
 ## Cursors
 

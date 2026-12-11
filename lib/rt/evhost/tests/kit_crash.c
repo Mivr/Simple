@@ -12,6 +12,7 @@ typedef struct crash_input {
 } crash_input;
 
 static evhost_config crash_config;
+bool crash_links_in_group;
 
 static const crash_input FIRST_INPUTS[] = {
     {FRONT, ACT_REPLY, 1}, {FRONT, ACT_EFFECT, 2}, {FRONT, ACT_ORDER, 3},
@@ -34,6 +35,7 @@ static void push_all(const crash_input *inputs, uint32_t count) {
 
 void crash_first_process(void) {
     crash_config = kit_config(&pair_application);
+    crash_config.links_in_group = crash_links_in_group;
     kit_outlet.push_unknown = true;
     (void)kit_open(&crash_config, NULL);
     push_all(FIRST_INPUTS, sizeof FIRST_INPUTS / sizeof FIRST_INPUTS[0]);
@@ -150,6 +152,7 @@ static void check_unknowns(uint32_t count, crash_findings *findings) {
 void crash_second_process(crash_findings *findings) {
     uint32_t count;
     crash_config = kit_config(&pair_application);
+    crash_config.links_in_group = crash_links_in_group;
     memset(findings, 0, sizeof *findings);
     findings->reopened = kit_open(&crash_config, NULL) == EVHOST_OK;
     (void)kit_drain(NULL);

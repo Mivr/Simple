@@ -20,18 +20,19 @@ static bool fails_unchanged(rawfile_record *record, rawfile_rc expected) {
     return memcmp(&before, record, sizeof before) == 0;
 }
 
-static rawfile_record naming(const rawfile_record *copy, uint64_t origin_at, uint64_t seq, uint64_t group) {
+static rawfile_record naming(const rawfile_record *copy, uint64_t origin_at, uint64_t seq, uint64_t place) {
     rawfile_record reference = refkit_reference(copy);
     reference.origin.offset = origin_at;
     reference.origin.seq = seq;
     reference.origin.crc = refkit_crc_at(origin_at);
     reference.head.time_us = (int64_t)(seq * 1000u);
-    reference.group = group;
+    reference.group = place;
+    reference.offset = place;
     return reference;
 }
 
-static rawfile_rc refer(const rawfile_record *copy, uint64_t origin_at, uint64_t seq, uint64_t group) {
-    rawfile_record reference = naming(copy, origin_at, seq, group);
+static rawfile_rc refer(const rawfile_record *copy, uint64_t origin_at, uint64_t seq, uint64_t place) {
+    rawfile_record reference = naming(copy, origin_at, seq, place);
     return resolve(&reference);
 }
 
@@ -180,6 +181,21 @@ static void t_resolve_reads_exactly_the_origin(ctest_t *test) {
     CHECK_EQ_U64(test, poisoned_from(0), REFKIT_WINDOW_BYTES);
 }
 
+static void t_an_origin_earlier_in_the_same_group_resolves(ctest_t *test) {
+    rawfile_record copy;
+    rawfile_record reference;
+    CHECK(test, start(&copy));
+    reference = naming(&copy, REFKIT_FIRST_AT, 1, REFKIT_SECOND_AT);
+    reference.group = REFKIT_FIRST_AT;
+    CHECK_EQ_U64(test, resolve(&reference), RAWFILE_OK);
+    CHECK_EQ_U64(test, reference.payload[0], 7);
+    reference = naming(&copy, REFKIT_SECOND_AT, 2, REFKIT_FIRST_AT);
+    reference.group = REFKIT_FIRST_AT;
+    CHECK_EQ_U64(test, resolve(&reference), RAWFILE_CORRUPT);
+    reference = naming(&copy, REFKIT_FIRST_AT, 1, REFKIT_FIRST_AT);
+    CHECK_EQ_U64(test, resolve(&reference), RAWFILE_CORRUPT);
+}
+
 static void t_a_port_failure_while_resolving_is_io(ctest_t *test) {
     rawfile_record copy;
     CHECK(test, start(&copy));
@@ -227,6 +243,7 @@ CTEST_SUITE("rawfile_resolve", {"a_reference_resolves_to_its_origin_payload", t_
             {"a_reference_to_another_kind_of_record_is_damage", t_a_reference_to_another_kind_of_record_is_damage},
             {"a_reference_whose_crc_differs_is_damage", t_a_reference_whose_crc_differs_is_damage},
             {"resolve_reads_exactly_the_origin", t_resolve_reads_exactly_the_origin},
+            {"an_origin_earlier_in_the_same_group_resolves", t_an_origin_earlier_in_the_same_group_resolves},
             {"a_port_failure_while_resolving_is_io", t_a_port_failure_while_resolving_is_io},
             {"resolve_refuses_a_small_or_unaligned_window", t_resolve_refuses_a_small_or_unaligned_window},
             {"resolve_on_a_closed_file_is_closed", t_resolve_on_a_closed_file_is_closed})

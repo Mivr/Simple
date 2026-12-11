@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "tools/parity/cases/icash/iccase_new.h"
 
-enum { FIRST = -15, POINTS = 6 };
+enum { FIRST = -15, POINTS = 6, CALL_GROUP_POINTS = 13 };
 
 typedef struct crash_row {
     const char *early;
@@ -12,16 +12,17 @@ typedef struct crash_row {
     const char *operation;
     const char *kept;
     uint32_t most;
+    uint32_t lost_before;
 } crash_row;
 
 static const crash_row read_row = {"crash_read", NULL, "get-sale-items",
-                                   "1003 | Negroni | 9.00 EUR | Cocktails | on sale | on the POS", 2};
+                                   "1003 | Negroni | 9.00 EUR | Cocktails | on sale | on the POS", 2, 0};
 static const crash_row login_row = {"crash_read", NULL, "login", "1003 | Negroni | 9.00 EUR | Cocktails | on sale | on the POS",
-                                    3};
+                                    3, 0};
 static const crash_row add_row = {"crash_add_early", "crash_add_late", "add-sale-item",
-                                  "2001 | Mojito | 10.00 EUR | Cocktails | on sale | on the POS", 1};
+                                  "2001 | Mojito | 10.00 EUR | Cocktails | on sale | on the POS", 1, CALL_GROUP_POINTS};
 static const crash_row update_row = {"crash_update", NULL, "update-sale-item",
-                                     "1001 | Lager | 4.80 EUR | Beer | on sale | on the POS", 2};
+                                     "1001 | Lager | 4.80 EUR | Beer | on sale | on the POS", 2, CALL_GROUP_POINTS};
 
 static iccase_new_work work;
 
@@ -35,6 +36,12 @@ static uint64_t served_at(const crash_row *row) {
     return work.runner.crash.served >= 1 && has(row->kept) ? work.runner.crash.served_at : 0;
 }
 
+static void check_lost(ctest_t *test, const crash_row *row) {
+    CHECK_EQ_U64(test, work.runner.crash.served, 0);
+    CHECK(test, has("\n9 1 http 0\n"));
+    if (row->late != NULL) CHECK(test, !has(row->kept));
+}
+
 static void check_point(ctest_t *test, const crash_row *row, uint64_t served, uint64_t point) {
     const char *name = row->late != NULL && point > served ? row->late : row->early;
     iccase_crash_at crash_at = {row->operation, point};
@@ -43,9 +50,13 @@ static void check_point(ctest_t *test, const crash_row *row, uint64_t served, ui
     CHECK_EQ_U64(test, crash->crashes, 1);
     CHECK_EQ_U64(test, crash->repeats, 0);
     CHECK_EQ_U64(test, crash->open_calls, 0);
-    CHECK(test, crash->served >= 1 && crash->served <= row->most);
     CHECK(test, has("changes: nothing is waiting for the POS."));
     CHECK(test, has("waiting changes 0; failed changes 0; idle.\\naccess"));
+    if (row->lost_before > 0 && point + row->lost_before <= served) {
+        check_lost(test, row);
+        return;
+    }
+    CHECK(test, crash->served >= 1 && crash->served <= row->most);
     CHECK(test, has(row->kept));
 }
 

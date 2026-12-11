@@ -30,12 +30,12 @@ offset followed; 200 unpaid invoices), `watch` (overdue unpaid invoices raise no
 sweeps `sweep_empty`, `sweep_typical` and `sweep_full_a` to `sweep_full_i` (the nine actions of the golden `tools/list`, by both names, over argument values; one action per full group, to stay fast).
 46 cases in 24 groups; every test target stays under 5 s in the sanitizer build.
 
-## Held difference (found, not accepted)
+## Held difference (resolved by P762)
 
-`held` (`raise_in_the_write_second`) is expected to differ and `invoices_new_held_test` passes only while it does: an unpaid-invoice raise after an unlink is stamped in the
-write second T on the old side and T+2 on the new one (`raised=1796169603` against `1796169605`), one dump line and no transcript line. Same cause as the notifications held case
-(6.4 row 3): the tick scheduling of the new host and runner (`new_move_clock`, `evhost_wall_stamp`), not a value rule of a module. The `watch` group avoids it by letting ticks
-pass before the write.
+`held` (`raise_in_the_write_second`) differed until P762: an unpaid-invoice raise after an unlink was stamped in the write second T on the old side and T+2 on the new
+one (`raised=1796169603` against `1796169605`), one dump line and no transcript line, from the tick scheduling of the new host and runner (`new_move_clock`,
+`evhost_wall_stamp`). Since P762 the host takes a routed record in the group that wrote it, so the write reaches the watch before the first tick of the step and the
+raise is stamped T on both sides. `invoices_new_held_test` now checks the group like any other (`an_unpaid_raise_in_the_write_second_is_stamped_in_that_second`).
 
 `held_iban` (`readings/check_lines`, an invoice read with an IBAN that fails its check digits) is no longer held: the transcripts were always equal, and one dump
 line differed (old `iban="BG31XMPL96611012345679"`, new `iban=""`) because the new Money dump printed `money_invoices_iban_of`, which hides an invalid IBAN. The old dump

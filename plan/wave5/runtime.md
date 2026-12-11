@@ -1731,6 +1731,9 @@ typedef struct {
     uint16_t dropped_route;
     bool dropped;
     uint8_t dropped_reserved[5];
+    const unsigned char *area;
+    uint64_t area_base;
+    uint32_t area_used;
 } evlink;
 
 typedef struct {
@@ -1745,6 +1748,7 @@ evlink_rc evlink_begin(evlink *links);
 uint32_t evlink_body(const evlink *links, unsigned char *body, uint32_t cap);
 evlink_rc evlink_peek(evlink *links, uint16_t target, evlink_delivery *delivery);
 void evlink_take(evlink *links, uint16_t target);
+void evlink_area(evlink *links, const unsigned char *area, uint64_t base, uint32_t used);
 bool evlink_routed(const evlink *links, const rawfile_record *record, uint16_t target, uint16_t *kind);
 uint64_t evlink_pending(evlink *links, uint16_t target);
 uint64_t evlink_starts(const evlink *links);
@@ -5349,7 +5353,8 @@ replays inside the visit, with `evlink` in replay mode, whose model routes come 
 3. A RECEIVED input is first checked against the model cursor of its system (decision 36): it must be the next
    record routed into the system after the cursor, by the routes of the OPEN in force, by origin system, `seq` and
    offset; its kind must be the route's target kind; its `len`, `time_us` and payload must equal the origin's byte
-   for byte; and the origin must lie in an earlier group (`EVREPLAY_LINK`). The cursor compares a record with its
+   for byte; and the origin must end at or before the RECEIVED, in an earlier group or earlier in the same group (P762, amending C9
+   and BY1; `EVREPLAY_LINK`). The cursor compares a record with its
    own origin only; it never compares stamps of different records, so streams whose time goes back pass.
 4. `evstep_run` runs on replay's own area with the stored input: same system, kind, payload, `seq`, `time_us`
    and origin, `stored` set (no value check on the input), `check_states` set, the area's `used` the input's

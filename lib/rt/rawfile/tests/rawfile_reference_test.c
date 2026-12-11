@@ -26,6 +26,7 @@ static rawfile_record later_reference(const rawfile_record *record) {
     later.origin.crc = refkit_crc_at(REFKIT_GROUP_THREE);
     later.head.time_us = 3000;
     later.group = UINT64_MAX;
+    later.offset = UINT64_MAX;
     return later;
 }
 

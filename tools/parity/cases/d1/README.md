@@ -47,7 +47,9 @@ as its class allows (a write once), nothing waiting or failed for the website, a
 value. For a write, no request of the watched operation is sent twice byte for byte (`watched_repeats`): D1 has no
 session, so the https driver's `again` flag is the only guard against sending a redelivered request after a restart; a
 mutant that ignores `again` fails `d1_crash_test` (the update and booking sweeps). A read is not counted, because the
-same read after a restart has the same bytes.
+same read after a restart has the same bytes. Since P762 a call's steps commit in one group: at the first 3 points of the check sweep (13 or more
+before the check is served) the update call's group is not yet committed, so the crash loses the whole call, the client saw no
+answer (`http 0`), nothing went out and the reservation keeps its table (`check_lost`).
 
 ## The idle day (`idle_day_records_and_bytes`)
 
