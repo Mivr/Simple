@@ -1,0 +1,37 @@
+load("@gate//rules:c.bzl", "c_binary")
+
+c_binary(
+    name = "convert_check",
+    srcs = ["src/convert_check_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_rand:posix_rand",
+        "//tools/convert/books:books",
+        "//tools/convert/frame:frame",
+        "//tools/convert/front:front",
+        "//tools/convert/front:old",
+        "//tools/convert/money:money",
+        "//tools/convert/venue:venue",
+    ],
+)
+
+c_binary(
+    name = "check_dump_old",
+    srcs = ["src/check_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_binary(
+    name = "check_dump_new",
+    srcs = ["src/check_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+        "//tools/dump/new/money:money",
+    ],
+)

@@ -31,10 +31,21 @@ static uint32_t held_owner(const money_convert *money) {
     return owner;
 }
 
+static bool keeps_correction(const money_convert *money, const convert_old *record) {
+    old_ledger_count_t count;
+    old_ledger_entry_t entry;
+    if (money->hold.held != MONEY_CONVERT_HELD_COUNT || money->hold.corrected || record->type != OLD_LEDGER_ENTRY_ADDED) return false;
+    memcpy(&count, money->hold.record, sizeof count);
+    memcpy(&entry, record->payload, sizeof entry);
+    if (count.correction_entry == 0 || entry.entry != count.correction_entry || entry.note_len != 0) return false;
+    return entry.kind == OLD_LEDGER_KIND_CORRECTION && (entry.flags & OLD_LEDGER_FLAG_FROM_COUNT) != 0;
+}
+
 bool money_convert_keeps(const money_convert *money, const convert_old *record) {
     hold_family family = family_of(money->hold.held);
     textparts_part_t part;
     uint32_t owner = 0;
+    if (keeps_correction(money, record)) return true;
     if (money->hold.held == MONEY_CONVERT_HELD_NONE) return false;
     if (record->type == family.rejected_kind) return money->hold.queued < MONEY_CONVERT_QUEUE;
     if (record->type != family.text_kind || !money_convert_part_of(record, &part, &owner)) return false;
@@ -50,6 +61,11 @@ void money_convert_keep_held(money_convert *money, const convert_old *record, mo
 convert_rc money_convert_take(money_convert *money, const convert_old *record, convert *frame) {
     textparts_part_t part;
     uint32_t owner = 0;
+    if (record->type == OLD_LEDGER_ENTRY_ADDED) {
+        money->hold.correction = *record;
+        money->hold.corrected = true;
+        return CONVERT_OK;
+    }
     if (record->type == family_of(money->hold.held).rejected_kind) {
         money->hold.queue[money->hold.queued++] = *record;
         return CONVERT_OK;
@@ -67,11 +83,20 @@ static convert_rc write_held(money_convert *money, convert *frame) {
     return money_convert_write_request(money, frame);
 }
 
+static convert_rc write_correction(money_convert *money, convert *frame) {
+    money->hold.corrected = false;
+    memcpy(money->hold.record, money->hold.correction.payload, sizeof money->hold.record);
+    money->hold.held = MONEY_CONVERT_HELD_ENTRY;
+    return money_convert_write_entry(money, frame);
+}
+
 convert_rc money_convert_flush(money_convert *money, convert *frame) {
     convert_rc result;
     if (money->hold.held == MONEY_CONVERT_HELD_NONE) return CONVERT_OK;
     result = write_held(money, frame);
+    if (result == CONVERT_OK && money->hold.corrected) result = write_correction(money, frame);
     money->hold.held = MONEY_CONVERT_HELD_NONE;
+    money->hold.corrected = false;
     for (uint32_t index = 0; index < money->hold.queued && result == CONVERT_OK; index++) {
         result = money_convert_rejected(money, &money->hold.queue[index], frame);
     }

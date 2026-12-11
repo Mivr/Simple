@@ -68,6 +68,10 @@ corr), so a record and its text parts come in one group. The text parts of the h
 the ledger note, one for the payment reason, `textparts` rules: a part out of order or of another owner stops); any
 `*.rejected` is queued behind the held record (at most 8). Anything else, and the end of every group, writes the held
 record, then its queue. A ledger part of another group stops (`text_without_record`): the old code never wrote one.
+One exception is the old reactor's own order: a count that settles writes its correction entry (`correction_entry`, kind 5, flag
+`FROM_COUNT`, no note) right after itself, and the count's note parts come after that entry. Such an entry is kept behind the held
+count and written right after it, so the parts still join the count (`a_count_note_after_its_correction_entry_joins`; any other
+entry between a count and its note still stops, `an_entry_not_from_the_count_before_its_note_stops`). Found by T691a on a real log.
 A payment reason whose parts did not all come in the request's group leaves the request with `text_missing` 1; its later
 parts (from part 0) make one `bank.payreq_reason_set` when whole.
 
