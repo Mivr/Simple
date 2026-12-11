@@ -115,7 +115,7 @@ allocates nothing and reads no clock.
 #include "lib/rt/evcontract/evcontract.h"
 enum { CLOCKWAKE_DATA_MAX_S = 3600, CLOCKWAKE_UNKNOWN_S = 60 };
 typedef struct clockwake_need { uint32_t seconds; bool data_time; } clockwake_need;
-typedef clockwake_need (*clockwake_need_fn)(const ev_view *view, bool time_known);
+typedef clockwake_need (*clockwake_need_fn)(const ev_view *view, int64_t time_us);
 typedef struct clockwake_probe { const char *selector; uint32_t wake_offset; clockwake_need_fn need; } clockwake_probe;
 uint32_t clockwake_fold(uint32_t wake_s, const clock_wake *wake);
 clockwake_need clockwake_data(int64_t until_s, bool time_known);
@@ -128,6 +128,7 @@ bool clockwake_after_start(ev_out *out, uint16_t kind, clockwake_need need);
 | Call | Rule |
 |---|---|
 | `clockwake_need` | `seconds` 0: no need. `data_time` marks an M6 need, whose wake is that need and not 1. Same shape as `evtest_need` |
+| `clockwake_need_fn` | amended 2026-12-12 (sint, sb1): takes the step's `time_us`, not `time_known`, because a data-time need (M6) counts from the current second, which `ev_view` does not carry. `evtest_need_fn` keeps `time_known`; the kit adapter supplies `time_us` from its own context. A handler that only emits its own `clock.wake` after a fold in its own subsystem (for example `shifts` on roster facts) is a plain handler under M9, not BK4's exception |
 | `clockwake_fold` | M5: the least nonzero of `wake_s` and `max(1, after_s)` |
 | `clockwake_data` | M6: `until_s` at or below 0 gives 1; otherwise `min(until_s, 3,600)`; while the time is unknown, 60. `data_time` is true |
 | `clockwake_least` | the least nonzero need; `data_time` follows the winner; on a tie, false wins |
@@ -146,7 +147,7 @@ each leaving the tree green with the applications still dense.
   it is appended and the lock is produced again.
 - The module's catalog folds its own `clock.wake` with `clockwake_fold`. Its folds of `clock.tick` and of the start set
   `wake_s` to 0 (M5, M7).
-- The public header exports `clockwake_need <mod>_need(const <state> *state, <reads>..., bool time_known)`, mirroring
+- The public header exports `clockwake_need <mod>_need(const <state> *state, <reads>..., int64_t time_us)` (`INT64_MIN`: time unknown, as `head->time_us`; a data-time need is counted from it), mirroring
   the handler's gates as in `perf-ticks.md` 5.1.
 - It also exports `extern const clockwake_probe <mod>_clock_probe;`: the state selector, the offset of `wake_s`, and
   `<mod>_need_view`, which reads the same state and reads through the view. `hostsim` runs 5.2's K side over the
