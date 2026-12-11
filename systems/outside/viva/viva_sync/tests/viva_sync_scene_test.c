@@ -36,16 +36,21 @@ static void mark_after(const scene_call *call, const viva_ended *ended) {
     if (sale_at > 0 && call->arg.from_utc <= sale_at && call->arg.to_utc > sale_at) (void)viva_sync_bench_sale(7, sale_at);
 }
 
+static uint8_t refusal_note(uint16_t operation) {
+    if (operation < VIVA_OP_ACCOUNT_TXNS) return VIVA_NOTE_NOT_CONFIGURED;
+    return operation == VIVA_OP_TOKEN ? (uint8_t)VIVA_NOTE_ACCOUNT_OFF : (uint8_t)VIVA_NOTE_NONE;
+}
+
 static void refuse_account(scene_call *call, viva_ended *ended) {
     if (call->operation < VIVA_OP_ACCOUNT_TXNS || account_keys) return;
-    ended->note = VIVA_NOTE_ACCOUNT_OFF;
+    ended->note = refusal_note(call->operation);
     ended->outcome = OUTCALL_OUTCOME_REFUSED;
 }
 
 static void viva_answers(scene_call *call, viva_ended *ended) {
     refuse_account(call, ended);
     if (!configured) {
-        ended->note = call->operation < VIVA_OP_ACCOUNT_TXNS ? VIVA_NOTE_NOT_CONFIGURED : VIVA_NOTE_ACCOUNT_OFF;
+        ended->note = refusal_note(call->operation);
         ended->outcome = OUTCALL_OUTCOME_REFUSED;
     }
     mark_after(call, ended);

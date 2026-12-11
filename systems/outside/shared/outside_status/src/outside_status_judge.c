@@ -39,7 +39,7 @@ void outside_status_judge_viva(const viva_ended *ended, outside_status_verdict *
     memset(verdict, 0, sizeof *verdict);
     if (ended->note == VIVA_NOTE_NOT_CONFIGURED) {
         fail(verdict, OUTCALL_OUTCOME_NOT_CONFIGURED);
-    } else if (ended->note == VIVA_NOTE_ACCOUNT_OFF || done.answer == VIVA_ANSWER_TOKEN) {
+    } else if (ended->note == VIVA_NOTE_ACCOUNT_OFF || done.answer == VIVA_ANSWER_TOKEN || viva_ended_token_missing(ended)) {
         return;
     } else if (ended->outcome == OUTCALL_OUTCOME_OK) {
         succeed(verdict, done.skipped);

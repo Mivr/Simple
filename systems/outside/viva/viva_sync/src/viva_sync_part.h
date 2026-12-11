@@ -42,7 +42,7 @@ int64_t viva_sync_account_start(const outside_money_money *money);
 bool viva_sync_asked_full(const viva_sync_sync *sync);
 
 void viva_sync_end(viva_sync_sync *sync, const ev_head *head, uint16_t operation, const viva_ended *ended);
-void viva_sync_raise_if_due(const viva_sync_sync *sync, uint8_t note, const outcall_done *done, ev_out *out);
+void viva_sync_raise_if_due(const viva_sync_sync *sync, bool quiet, const outcall_done *done, ev_out *out);
 bool viva_sync_pair_ours(uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES], int32_t *night);
 
 #endif

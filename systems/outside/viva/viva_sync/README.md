@@ -37,7 +37,14 @@ The account calls need the account token. The driver holds the token; the module
 answered op `TOKEN` (5) sets the count `TOKEN` to its `expires_in`. An account call is replaced by `TOKEN` with the
 same argument while the count's seconds left are 120 or fewer
 (`the_token_is_renewed_when_its_seconds_left_reach_the_margin`). A failed token call sets the count to 0, a 401 on
-the account search sets it to 0, a 403 keeps it, and `rt.started` forgets it. The done handler rebuilds a token
+the account search sets it to 0, a 403 keeps it, and `rt.started` forgets it. The driver keeps the token in memory
+only, so a search open across a restart is built again with no token and refused before any exchange
+(`viva_ended_token_missing` of the catalog: `REFUSED` with no HTTP status and no answer, or `NOT_CONFIGURED`). That end
+sets the count to 0 and `token_retaken`, with no failure, no raise and no status verdict, and the search is sent again
+after a new token (T677e, parity V1). A second such end while `token_retaken` is set (a new token that cannot reach
+the search: a credentials file without the `VIVA_TAKEN_HOSTS` passage) turns the search off as below; a served
+search page clears the flag (`a_refused_account_build_retakes_the_token_without_failing`,
+`a_refusal_with_a_retaken_token_switches_the_search_off`, `a_served_account_page_ends_the_retake`). The done handler rebuilds a token
 answer with only `expires_in_s`, `error_code`, `answer` and `flags`, so no token byte is ever in an event
 (`token_never_in_an_event`).
 
@@ -73,9 +80,9 @@ set outside a tick step has its `fresh` bit, and the next tick does not lower it
 | `CONFIG` | `NOT_CONFIGURED` or a build refusal of ops 1–3 | 900 | yes |
 | `WALLETS`, `BENEFICIARIES` | their success | 900, 21,600 | yes |
 | `ACCOUNT` | the last account page | 1,800 | yes |
-| `ACCOUNT_OFF` | a build refusal of ops 4–5 | 21,600 | yes |
+| `ACCOUNT_OFF` | a build refusal of op 5, or of op 4 with `token_retaken` set | 21,600 | yes |
 | `PASS_RUNNING`, `PASS_IDLE` | `viva.started` of a first window | 300, 1,800 | no |
-| `TOKEN` | `viva.ended` of op 5 or a 401 | `expires_in`, or 0 | yes |
+| `TOKEN` | `viva.ended` of op 5, a 401, or a build refusal of op 4 | `expires_in`, or 0 | yes |
 | failing age | each tick while failing | + `1 + missed` | bit 11 at its start |
 
 Data times: `pass_*_utc` (the pass window, from the tick that chose it), `account_from_utc`, `viva_arg.now_utc`, and
@@ -135,7 +142,7 @@ The module does not emit `clock.wake`.
 | `src/viva_sync_fold_call.c`, `_fold_marks.c`, `_end.c`, `_again.c`, `_book.c` | the folds |
 | `src/viva_sync_count.c`, `_need.c`, `_part.h` | counts and helpers; `need_s` |
 | `tests/viva_sync_bench*.c`, `.h` | the kit bench, records, Money and venue fixtures, the scene host |
-| `tests/viva_sync_*_test.c` | 13 test files, 149 tests |
+| `tests/viva_sync_*_test.c` | 14 test files, 154 tests (`_retake_test.c`: the search refused for its missing token, T677e) |
 | `tests/viva_sync_fuzz*.c`, `.h` | `viva_sync_fuzz`: a compact state (counts near their boundaries, flags, tables tied to the call and the failing night) or a raw one, up to 12 stored records with extreme fields (some tied to the state's call, operation, pending raises or night) through every fold row, then one tick, done or routed refusal to its handler over one of three worlds, each fold and the outputs checked against independent models; or a tick sooner than `need_s`, which must emit nothing. Some inputs shape the state toward an account call near the token margin, or a quiet state near the end of an event, so the boundaries are reached within the standard run |
 
 The fuzz calls the handlers through a small host of its own (the view's three reads, an `ev_out` that holds the

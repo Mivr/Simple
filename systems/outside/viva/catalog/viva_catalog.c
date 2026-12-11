@@ -1,5 +1,7 @@
 #include "systems/outside/viva/catalog/viva_catalog.h"
 
+#include <string.h>
+
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
@@ -157,4 +159,12 @@ bool viva_done_token_valid(const viva_done_token *done) {
     if (done->expires_in_s < VIVA_TOKEN_LIFE_MIN_S || done->expires_in_s > VIVA_TOKEN_LIFE_MAX_S) return false;
     if (done->answer != VIVA_ANSWER_TOKEN || done->error_code != 0 || done->flags != 0) return false;
     return gap_is_zero(done);
+}
+
+bool viva_ended_token_missing(const viva_ended *ended) {
+    static const uint8_t zero[sizeof ended->done];
+    if (ended == NULL || ended->operation != VIVA_OP_ACCOUNT_TXNS || ended->note != VIVA_NOTE_NONE) return false;
+    if (ended->outcome == OUTCALL_OUTCOME_NOT_CONFIGURED) return true;
+    if (ended->outcome != OUTCALL_OUTCOME_REFUSED || ended->http_status != 0) return false;
+    return memcmp(ended->done, zero, sizeof zero) == 0;
 }

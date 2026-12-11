@@ -10,7 +10,7 @@ static bool build_refusal(const outcall_done *done) {
 }
 
 static uint8_t note_of(uint16_t operation, const outcall_done *done) {
-    if (!build_refusal(done)) return VIVA_NOTE_NONE;
+    if (operation == VIVA_OP_ACCOUNT_TXNS || !build_refusal(done)) return VIVA_NOTE_NONE;
     if (operation >= VIVA_OP_SALES && operation <= VIVA_OP_BENEFICIARIES) return VIVA_NOTE_NOT_CONFIGURED;
     return VIVA_NOTE_ACCOUNT_OFF;
 }
@@ -31,7 +31,7 @@ static void copy_answer(uint16_t operation, const outcall_done *done, viva_ended
     memcpy(ended->done, &kept, sizeof ended->done);
 }
 
-static void end_call(const viva_sync_sync *sync, const outcall_done *done, uint8_t note, ev_out *out) {
+static viva_ended ended_of(const viva_sync_sync *sync, const outcall_done *done, uint8_t note) {
     viva_ended ended;
     memset(&ended, 0, sizeof ended);
     ended.call = sync->call;
@@ -43,7 +43,7 @@ static void end_call(const viva_sync_sync *sync, const outcall_done *done, uint8
                                                                                   : OUTCALL_RETRY_AFTER_MAX);
     ended.commands = done->commands;
     copy_answer(sync->operation, done, &ended);
-    (void)viva_sync_emit_ended(out, &ended);
+    return ended;
 }
 
 static bool answers_the_open_call(const viva_sync_sync *sync, const outcall_done *done) {
@@ -53,10 +53,12 @@ static bool answers_the_open_call(const viva_sync_sync *sync, const outcall_done
 
 void viva_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
     const viva_sync_sync *sync = viva_sync_read_sync(view);
+    viva_ended ended;
     uint8_t note;
     (void)head;
     if (sync == NULL || !answers_the_open_call(sync, event)) return;
     note = note_of(sync->operation, event);
-    end_call(sync, event, note, out);
-    viva_sync_raise_if_due(sync, note, event, out);
+    ended = ended_of(sync, event, note);
+    (void)viva_sync_emit_ended(out, &ended);
+    viva_sync_raise_if_due(sync, note != VIVA_NOTE_NONE || viva_ended_token_missing(&ended), event, out);
 }

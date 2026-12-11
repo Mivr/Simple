@@ -56,10 +56,10 @@ bool viva_sync_failing_due(const viva_sync_sync *sync) {
     return sync->failing_age_s >= VIVA_SYNC_FAILING_S;
 }
 
-void viva_sync_raise_if_due(const viva_sync_sync *sync, uint8_t note, const outcall_done *done, ev_out *out) {
+void viva_sync_raise_if_due(const viva_sync_sync *sync, bool quiet, const outcall_done *done, ev_out *out) {
     notify_raise raise = {.kind = VIVA_NOTIFY_ADAPTER_FAILING, .title_bytes = sizeof failing_title - 1u};
     unsigned char *tail;
-    if (done->outcome == OUTCALL_OUTCOME_OK || note != VIVA_NOTE_NONE || !viva_sync_failing_due(sync)) return;
+    if (done->outcome == OUTCALL_OUTCOME_OK || quiet || !viva_sync_failing_due(sync)) return;
     if (viva_sync_raised(sync, sync->failing_night) || pending_or_full(sync, sync->failing_night)) return;
     viva_sync_failing_subject(sync->failing_night, raise.subject);
     tail = viva_sync_emit_raise(out, &raise, raise.title_bytes);

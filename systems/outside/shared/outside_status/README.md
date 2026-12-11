@@ -38,7 +38,7 @@ reading the record only; where the old module decided from its own state, the ch
 | Record | Rule, first match wins |
 |---|---|
 | `icash.ended` | `note` NOT_CONFIGURED: failure NOT_CONFIGURED. `note` STALE, or `done.answer` LOGGED_IN, SESSION_LOST, SORT_REFUSED: neither. `done.answer` CHANGE_REFUSED: failure REFUSED. `outcome` OK: success with `done.skipped`. Else failure with `outcome` |
-| `viva.ended` | `note` NOT_CONFIGURED: failure NOT_CONFIGURED. `note` ACCOUNT_OFF, or `done.answer` TOKEN: neither. `outcome` OK: success with `done.skipped`. Else failure with `outcome` |
+| `viva.ended` | `note` NOT_CONFIGURED: failure NOT_CONFIGURED. `note` ACCOUNT_OFF, `done.answer` TOKEN, or an account search refused for its missing token (`viva_ended_token_missing`, T677e): neither. `outcome` OK: success with `done.skipped`. Else failure with `outcome` |
 | `d1.ended`, `outcome` OK, a read (operations 1 to 5) | success; if `done` verdict is not `ROWS`, also failure BAD_ANSWER; else its `skipped` is added (not for `RESV_MISSING`, whose field is `dropped`) |
 | `d1.ended`, `outcome` OK, `CHECK` | neither when the verdict is APPLIED, FAILED or NOT_APPLIED; else failure BAD_ANSWER |
 | `d1.ended`, `outcome` OK, `PUSH` | neither when the verdict is APPLIED, FAILED or UNSURE; else failure BAD_ANSWER |

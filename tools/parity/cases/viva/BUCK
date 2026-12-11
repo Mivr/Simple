@@ -10,6 +10,7 @@ c_embed(name = "case_token_restart", src = "cases/token_restart.case", symbol = 
 c_embed(name = "case_idle_day", src = "cases/idle_day.case", symbol = "vvcase_case_idle_day", max_bytes = 262144)
 c_embed(name = "case_idle_quarter", src = "cases/idle_quarter.case", symbol = "vvcase_case_idle_quarter", max_bytes = 262144)
 c_embed(name = "case_crash_read", src = "cases/crash/read.case", symbol = "vvcase_case_crash_read", max_bytes = 262144)
+c_embed(name = "case_crash_search", src = "cases/crash/search.case", symbol = "vvcase_case_crash_search", max_bytes = 262144)
 
 c_embed(name = "body_accounttxns", src = "cases/bodies/accounttxns.json", symbol = "vvcase_body_accounttxns", max_bytes = 262144)
 c_embed(name = "body_bankaccounts", src = "cases/bodies/bankaccounts.json", symbol = "vvcase_body_bankaccounts", max_bytes = 262144)
@@ -52,6 +53,7 @@ c_library(
         ":case_idle_day",
         ":case_idle_quarter",
         ":case_crash_read",
+        ":case_crash_search",
         ":body_accounttxns",
         ":body_bankaccounts",
         ":body_limited",

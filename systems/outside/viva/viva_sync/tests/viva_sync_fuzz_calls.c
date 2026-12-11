@@ -131,7 +131,7 @@ static bool cleared(const viva_sync_sync *before, const viva_sync_sync *after, c
 }
 
 static bool account_holds(const viva_sync_sync *before, const viva_sync_sync *after) {
-    if (after->account_off != 0) return false;
+    if (after->account_off != 0 || after->token_retaken != 0) return false;
     if (after->account_page == before->account_page + 1u) return before->account_page < VIVA_SYNC_ACCOUNT_PAGES_MAX;
     return after->account_active == 0 && after->left_s[VIVA_SYNC_COUNT_ACCOUNT] == VIVA_SYNC_ACCOUNT_S;
 }
@@ -169,6 +169,35 @@ static bool token_dropped(const viva_sync_sync *before, const viva_sync_sync *af
     return after->left_s[VIVA_SYNC_COUNT_TOKEN] == 0 && bit(after, VIVA_SYNC_COUNT_TOKEN);
 }
 
+static bool noted_holds(const viva_sync_sync *after, uint8_t note) {
+    if (note == VIVA_NOTE_NOT_CONFIGURED) {
+        return after->not_configured == 1 && after->last_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED &&
+               after->left_s[VIVA_SYNC_COUNT_CONFIG] == VIVA_SYNC_CONFIG_RETRY_S && bit(after, VIVA_SYNC_COUNT_CONFIG);
+    }
+    return after->account_off == 1 && after->account_active == 0 &&
+           after->left_s[VIVA_SYNC_COUNT_ACCOUNT_OFF] == VIVA_SYNC_ACCOUNT_OFF_S && bit(after, VIVA_SYNC_COUNT_ACCOUNT_OFF);
+}
+
+static bool refused_form(const viva_ended *ended) {
+    static const viva_ended blank;
+    uint8_t outcome = outcome_model(ended->outcome);
+    if (ended->note != VIVA_NOTE_NONE) return false;
+    if (outcome == OUTCALL_OUTCOME_NOT_CONFIGURED) return true;
+    return outcome == OUTCALL_OUTCOME_REFUSED && ended->http_status == 0 &&
+           memcmp(ended->done, blank.done, sizeof blank.done) == 0;
+}
+
+static bool retake_holds(const viva_sync_sync *before, const viva_sync_sync *after) {
+    uint8_t retaken = before->token_retaken != 0 ? before->token_retaken : 1u;
+    if (after->left_s[VIVA_SYNC_COUNT_TOKEN] != 0 || !bit(after, VIVA_SYNC_COUNT_TOKEN)) return false;
+    if (after->token_retaken != retaken || after->fail_streak != before->fail_streak || after->failing != before->failing) {
+        return false;
+    }
+    if (after->left_s[VIVA_SYNC_COUNT_RETRY] != before->left_s[VIVA_SYNC_COUNT_RETRY]) return false;
+    if (before->token_retaken != 0) return noted_holds(after, VIVA_NOTE_ACCOUNT_OFF);
+    return after->account_off == before->account_off && after->account_active == before->account_active;
+}
+
 static bool answer_holds(const viva_sync_sync *before, const viva_sync_sync *after, const viva_ended *ended,
                          int64_t time_us) {
     uint16_t operation = before->operation;
@@ -180,16 +209,8 @@ static bool answer_holds(const viva_sync_sync *before, const viva_sync_sync *aft
         return halved(before, after);
     }
     if (outcome == OUTCALL_OUTCOME_OK) return success_holds(before, after, operation, &done);
+    if (operation == VIVA_OP_ACCOUNT_TXNS && refused_form(ended)) return retake_holds(before, after);
     return token_dropped(before, after, ended) && fail_holds(before, after, ended, time_us);
-}
-
-static bool noted_holds(const viva_sync_sync *after, uint8_t note) {
-    if (note == VIVA_NOTE_NOT_CONFIGURED) {
-        return after->not_configured == 1 && after->last_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED &&
-               after->left_s[VIVA_SYNC_COUNT_CONFIG] == VIVA_SYNC_CONFIG_RETRY_S && bit(after, VIVA_SYNC_COUNT_CONFIG);
-    }
-    return after->account_off == 1 && after->account_active == 0 &&
-           after->left_s[VIVA_SYNC_COUNT_ACCOUNT_OFF] == VIVA_SYNC_ACCOUNT_OFF_S && bit(after, VIVA_SYNC_COUNT_ACCOUNT_OFF);
 }
 
 static bool ended_holds(const viva_sync_sync *before, const viva_sync_sync *after, const unsigned char *payload,

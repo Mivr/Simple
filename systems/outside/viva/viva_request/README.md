@@ -48,8 +48,8 @@ The head time decides nothing.
 The token is not held here: the old builder kept it in its session and replaced it near its expiry; now `viva_sync`
 decides when to send a `TOKEN` go and the driver keeps the token. Configuration text (`VIVA_SALES_FROM`,
 `VIVA_TILL_TERMINALS`) is `viva_parse`'s instance configuration, and key checks are gone (the secrets are the host's; a
-missing key is the driver's `NOT_CONFIGURED`, which `viva_sync` turns into its notes or `ACCOUNT_OFF`). A bad start day
-still refuses every operation; dates are bounded to 1970–2199.
+missing key is the driver's `NOT_CONFIGURED`, which `viva_sync` turns into its notes, a new token for the search, or
+`ACCOUNT_OFF`). A bad start day still refuses every operation; dates are bounded to 1970–2199.
 
 | Old case (`vivawire`) | Here |
 |---|---|
@@ -67,13 +67,14 @@ still refuses every operation; dates are bounded to 1970–2199.
 | `the_hosts_are_the_three_vendor_production_hosts` | the build tests check every host |
 | the money, time, status, cut, answer, token and layout cases | `viva_parse` and the catalog |
 
-## Known gap outside this package
+## The token across hosts
 
 `lib/drv/secrets` stores a taken value only for the host that sent it (`https_capture.c`; test
-`a_taken_value_is_filled_only_for_the_host_it_came_from`). The token comes from `accounts.vivapayments.com` and the
-search goes to `api.vivapayments.com`, so in the real driver the bearer fill finds no secret, the search ends
-`NOT_CONFIGURED` and `viva_sync` switches the account search off. This module names the token as the design says;
-the binding rule belongs to the driver (first seen end to end in T677c).
+`a_taken_value_is_filled_only_for_the_host_it_came_from`) unless the credentials file has a passage for it (T547c): the
+token comes from `accounts.vivapayments.com` and the search goes to `api.vivapayments.com`, so the file needs
+`VIVA_TAKEN_HOSTS=accounts.vivapayments.com,api.vivapayments.com`. Without it, or after a restart (the token is kept
+in memory only), the bearer fill finds no secret and the search is refused before any exchange; `viva_sync` then
+takes a token again, and turns the search off only when the new token still cannot reach it (T677e).
 
 ## Files
 

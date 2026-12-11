@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/outside/shared/outside_status/tests/outside_status_bench.h"
 
-enum { CALL = 3, END_S = BENCH_NOW_S + 30, EARLIER_S = BENCH_NOW_S - 60 };
+enum { CALL = 3, END_S = BENCH_NOW_S + 30, EARLIER_S = BENCH_NOW_S - 60, HTTP_FORBIDDEN = 403 };
 
 static const outside_status_adapter *run(unsigned adapter, const outside_status_bench_result *end) {
     if (!outside_status_bench_reset()) return NULL;
@@ -101,6 +101,19 @@ static void t_viva_account_off_note_and_token_answer_change_neither_time(ctest_t
     check_quiet(test, OUTSIDE_STATUS_VIVA, &token);
 }
 
+static void t_viva_a_search_refused_for_its_missing_token_changes_neither_time(ctest_t *test) {
+    outside_status_bench_result missing = outside_status_bench_done(CALL, OUTCALL_OUTCOME_REFUSED, END_S);
+    outside_status_bench_result unset = outside_status_bench_done(CALL, OUTCALL_OUTCOME_NOT_CONFIGURED, END_S);
+    outside_status_bench_result refused = outside_status_bench_done(CALL, OUTCALL_OUTCOME_REFUSED, END_S);
+    missing.operation = VIVA_OP_ACCOUNT_TXNS;
+    unset.operation = VIVA_OP_ACCOUNT_TXNS;
+    refused.operation = VIVA_OP_ACCOUNT_TXNS;
+    refused.http_status = HTTP_FORBIDDEN;
+    check_quiet(test, OUTSIDE_STATUS_VIVA, &missing);
+    check_quiet(test, OUTSIDE_STATUS_VIVA, &unset);
+    check_failed(test, OUTSIDE_STATUS_VIVA, &refused, OUTCALL_OUTCOME_REFUSED);
+}
+
 static void t_viva_outcome_ok_counts_the_skipped_records(ctest_t *test) {
     outside_status_bench_result end = outside_status_bench_done(CALL, OUTCALL_OUTCOME_OK, END_S);
     end.skipped = 9;
@@ -132,6 +145,8 @@ CTEST_SUITE("outside_status_judge",
     {"viva_not_configured_note_is_a_failure_of_that_outcome", t_viva_not_configured_note_is_a_failure_of_that_outcome},
     {"viva_account_off_note_and_token_answer_change_neither_time",
      t_viva_account_off_note_and_token_answer_change_neither_time},
+    {"viva_a_search_refused_for_its_missing_token_changes_neither_time",
+     t_viva_a_search_refused_for_its_missing_token_changes_neither_time},
     {"viva_outcome_ok_counts_the_skipped_records", t_viva_outcome_ok_counts_the_skipped_records},
     {"viva_a_failed_token_call_is_a_failure", t_viva_a_failed_token_call_is_a_failure},
     {"signin_an_ok_fetch_counts_no_skipped_records", t_signin_an_ok_fetch_counts_no_skipped_records})

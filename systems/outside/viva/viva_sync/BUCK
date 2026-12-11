@@ -59,6 +59,12 @@ c_test(
 )
 
 c_test(
+    name = "viva_sync_retake_test",
+    srcs = ["tests/viva_sync_retake_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "viva_sync_backoff_test",
     srcs = ["tests/viva_sync_backoff_test.c"],
     deps = [":bench"],

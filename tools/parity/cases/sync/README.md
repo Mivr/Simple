@@ -31,7 +31,7 @@ case queues answers for the website's change reads of each minute, so no unanswe
 
 None but timing: the entries of `tools/parity/accepted/sync.txt` are kind 5 of port.md 6.4, the same as those of the
 connector kits (a receipt listing's window start, the money taken mark of the pass, a Viva window end that is "now",
-a few seconds apart), awaiting the lead's initials.
+a few seconds apart), accepted by the lead on 2026-12-11.
 
 ## The Outside border check
 

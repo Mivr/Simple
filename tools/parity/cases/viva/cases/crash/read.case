@@ -1,5 +1,6 @@
-# The cold pull of pull_cold, crashed by the runner around the sending of one read (the sales, the token);
-# every read has two more answers for the pulls after the restart.
+# The cold pull of pull_cold, crashed by the runner around the sending of one read (the sales, the token, the account search);
+# every read has two more answers for the pulls after the restart. Every account search answers the same transaction, as
+# Viva does when a search is sent again.
 case viva-crash-read
 at 1767225620
 answer viva connect.token 200 bodies/token.json
@@ -13,9 +14,9 @@ answer viva api.transactions 200 bodies/sales_none.json
 answer viva api.wallets 200 bodies/wallets.json
 answer viva api.wallets 200 bodies/wallets.json
 answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
-answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
-answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
-answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
 answer viva api.bankaccounts 200 bodies/bankaccounts.json
 answer viva connect.token 200 bodies/token.json
 answer viva api.transactions 200 bodies/sales.json
@@ -28,9 +29,9 @@ answer viva api.transactions 200 bodies/sales_none.json
 answer viva api.wallets 200 bodies/wallets.json
 answer viva api.wallets 200 bodies/wallets.json
 answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
-answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
-answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
-answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
 answer viva api.bankaccounts 200 bodies/bankaccounts.json
 answer viva connect.token 200 bodies/token.json
 answer viva api.transactions 200 bodies/sales.json
@@ -43,9 +44,9 @@ answer viva api.transactions 200 bodies/sales_none.json
 answer viva api.wallets 200 bodies/wallets.json
 answer viva api.wallets 200 bodies/wallets.json
 answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
-answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
-answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
-answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
 answer viva api.bankaccounts 200 bodies/bankaccounts.json
 ticks 240
 call token:caller01@example.org sync.status {}

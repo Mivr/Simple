@@ -74,12 +74,15 @@ static bool tick_outputs_hold(const viva_sync_sync *sync, const fuzz_record *rec
     return started_holds(sync, step_of(&tick), record->time_us);
 }
 
-static uint8_t note_model(uint16_t operation, const outcall_done *done) {
+static bool refusal_model(const outcall_done *done) {
     static const uint8_t zero[OUTCALL_DONE_ARG_BYTES];
-    bool refusal = done->outcome == OUTCALL_OUTCOME_NOT_CONFIGURED ||
-                   (done->outcome == OUTCALL_OUTCOME_REFUSED && done->http_status == 0 &&
-                    memcmp(done->done_arg, zero, sizeof zero) == 0);
-    if (!refusal) return VIVA_NOTE_NONE;
+    return done->outcome == OUTCALL_OUTCOME_NOT_CONFIGURED ||
+           (done->outcome == OUTCALL_OUTCOME_REFUSED && done->http_status == 0 &&
+            memcmp(done->done_arg, zero, sizeof zero) == 0);
+}
+
+static uint8_t note_model(uint16_t operation, const outcall_done *done) {
+    if (operation == VIVA_OP_ACCOUNT_TXNS || !refusal_model(done)) return VIVA_NOTE_NONE;
     return operation <= VIVA_OP_BENEFICIARIES ? (uint8_t)VIVA_NOTE_NOT_CONFIGURED : (uint8_t)VIVA_NOTE_ACCOUNT_OFF;
 }
 
@@ -119,8 +122,17 @@ static bool pending_or_full(const viva_sync_sync *sync, int32_t night) {
     return used == VIVA_SYNC_PENDING_CAP;
 }
 
+static bool retake_model(const viva_sync_sync *sync, const outcall_done *done) {
+    static const viva_ended blank;
+    uint16_t http = done->http_status <= HTTP_TOP ? done->http_status : 0u;
+    if (sync->operation != VIVA_OP_ACCOUNT_TXNS) return false;
+    if (done->outcome == OUTCALL_OUTCOME_NOT_CONFIGURED) return true;
+    return done->outcome == OUTCALL_OUTCOME_REFUSED && http == 0 && memcmp(done->done_arg, blank.done, sizeof blank.done) == 0;
+}
+
 static bool raise_due(const viva_sync_sync *sync, const outcall_done *done) {
     if (done->outcome == OUTCALL_OUTCOME_OK || note_model(sync->operation, done) != VIVA_NOTE_NONE) return false;
+    if (retake_model(sync, done)) return false;
     if (sync->failing == 0 || sync->night_known == 0 || sync->failing_age_s < FAILING_AGE) return false;
     return !fuzz_is_raised(sync, sync->failing_night) && !pending_or_full(sync, sync->failing_night);
 }

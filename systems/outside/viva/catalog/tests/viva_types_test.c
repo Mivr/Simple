@@ -133,6 +133,40 @@ static void t_the_failing_notification_is_the_old_kind(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(viva_raise_refused), 24);
 }
 
+static viva_ended refused_search(void) {
+    viva_ended ended;
+    memset(&ended, 0, sizeof ended);
+    ended.operation = VIVA_OP_ACCOUNT_TXNS;
+    ended.outcome = OUTCALL_OUTCOME_REFUSED;
+    return ended;
+}
+
+static void t_a_search_refused_before_any_exchange_misses_its_token(ctest_t *test) {
+    viva_ended ended = refused_search();
+    CHECK(test, viva_ended_token_missing(&ended));
+    ended.outcome = OUTCALL_OUTCOME_NOT_CONFIGURED;
+    CHECK(test, viva_ended_token_missing(&ended));
+    CHECK(test, !viva_ended_token_missing(NULL));
+}
+
+static void t_any_other_end_does_not_miss_a_token(ctest_t *test) {
+    viva_ended ended = refused_search();
+    ended.http_status = 403;
+    CHECK(test, !viva_ended_token_missing(&ended));
+    ended = refused_search();
+    ended.done[VIVA_DONE_BYTES - 1] = 1;
+    CHECK(test, !viva_ended_token_missing(&ended));
+    ended = refused_search();
+    ended.note = VIVA_NOTE_GIVEN_UP;
+    CHECK(test, !viva_ended_token_missing(&ended));
+    ended = refused_search();
+    ended.operation = VIVA_OP_TOKEN;
+    CHECK(test, !viva_ended_token_missing(&ended));
+    ended = refused_search();
+    ended.outcome = OUTCALL_OUTCOME_UNREACHABLE;
+    CHECK(test, !viva_ended_token_missing(&ended));
+}
+
 CTEST_SUITE("viva_types",
             {"the_argument_is_56_bytes_as_in_the_want_and_the_go", t_the_argument_is_56_bytes_as_in_the_want_and_the_go},
             {"the_done_is_48_bytes_as_in_the_result_and_the_done", t_the_done_is_48_bytes_as_in_the_result_and_the_done},
@@ -146,4 +180,7 @@ CTEST_SUITE("viva_types",
             {"the_token_call_is_the_one_added_operation", t_the_token_call_is_the_one_added_operation},
             {"flag_and_note_bits_are_the_old_ones", t_flag_and_note_bits_are_the_old_ones},
             {"a_walk_cannot_pass_the_largest_answer", t_a_walk_cannot_pass_the_largest_answer},
-            {"the_failing_notification_is_the_old_kind", t_the_failing_notification_is_the_old_kind})
+            {"the_failing_notification_is_the_old_kind", t_the_failing_notification_is_the_old_kind},
+            {"a_search_refused_before_any_exchange_misses_its_token",
+             t_a_search_refused_before_any_exchange_misses_its_token},
+            {"any_other_end_does_not_miss_a_token", t_any_other_end_does_not_miss_a_token})

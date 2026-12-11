@@ -139,6 +139,10 @@ data (the pull's window and mark), as in the table of 4.7. Old `VIVA_OP_*`, `VIV
   sets `token_left_s`; a refused token (`VIVA_ANSWER_TOKEN_REFUSED`) uses `viva_done`.
 - `viva.unsure` carries `call` and `operation` (see above) because nothing else about it is known.
 - `ended` keeps the old `note` byte (viva has `NOT_CONFIGURED`, `ACCOUNT_OFF` and `GIVEN_UP`), at icash's offset.
+- `viva_ended_token_missing` names one meaning of an `ended` that two packages read: an account search (op 4, no note)
+  refused before any exchange (`REFUSED` with HTTP status 0 and all `done` bytes zero, or `NOT_CONFIGURED`), which is
+  a search built with no taken token. `viva_sync` takes a token again on it and `outside_status` gives it no verdict
+  (T677e).
 - `phase` of `parse_next` is bounded only to 0..7; `viva_parse` gives the values their meaning. The verdict byte
   of the result is not range-checked in the catalog (a stored result is checked in code, T1).
 - `kind` of `raise_refused` is exactly 0x0D01, the one notification kind of viva; a catalog range of one value.
@@ -163,11 +167,11 @@ reserved bytes.
 
 | File | Content |
 |---|---|
-| `viva_catalog.h`, `viva_catalog.c` | kinds, constants, types, field rows, entries, the catalog and `viva_done_token_valid` |
+| `viva_catalog.h`, `viva_catalog.c` | kinds, constants, types, field rows, entries, the catalog, `viva_done_token_valid` and `viva_ended_token_missing` |
 | `viva.lock` | produced by `python3 -I -B tools/evlock.py write systems/outside/viva/catalog` |
 | `tests/viva_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/viva_catalog_test.c` | name, scope, kind numbers, libraries, no collision, lock lines and head |
 | `tests/viva_rows_test.c` | every own entry's rows against its struct, borders, no time or secret field |
 | `tests/viva_payload_test.c` | every range at its edge and one past, reserved bytes, short and long parts |
-| `tests/viva_types_test.c` | the 56 and 48 byte shapes, round trips through each record, the old numbers |
+| `tests/viva_types_test.c` | the 56 and 48 byte shapes, round trips through each record, the old numbers, the missing token |
 | `tests/viva_values_fuzz.c` | layout and value check of every own entry against a model in standard C |

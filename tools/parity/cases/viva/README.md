@@ -36,12 +36,15 @@ The answers of a case are queued first and a `crash` step follows, so both sides
 ## Crash in flight (new side only)
 
 `viva_crash_test` crashes the new side at every write point of the data directory from 15 before to 8 after the serving
-of the sales read and of the token (port.md 4.7: reads, and the token, which the driver keeps in memory only), as
-`icash_crash_test` does. At every point: one crash, no call open at the end, the operation sent once or twice, nothing
-waiting or failed, and the wallet, its one transaction and the beneficiary shown. Viva has no write, so no request
-needs the `again` flag as its guard.
+of the sales read, the token and the account search (port.md 4.7: reads, and the token, which the driver keeps in memory
+only), as `icash_crash_test` does. At every point: one crash, no call open at the end, the operation sent at most twice
+(the search three times), nothing waiting or failed, and the wallet, its one transaction and the beneficiary shown. Viva
+has no write, so no request needs the `again` flag as its guard. Every account search of `crash_read` answers the same
+transaction, as Viva does when a search is sent again: a search answered just before the crash is sent again after it.
 
-The account search is not in the test: crashing around it turns the account transactions off (see below).
+`crash_search` (T677e, V1 below) has the cold pull and then only one more token and one more set of reads. The
+`search_*` tests crash it at the same 24 points around the account search and ask the same, and that at most two tokens
+were taken: after a crash the wallet transactions come back within one token round.
 
 ## The idle day (`idle_day_records_and_bytes`)
 
@@ -60,15 +63,16 @@ The exchanges: 96 wallet reads, 62 sales reads, 48 account searches, 24 tokens, 
 
 ## Differences found
 
-- Accepted (kind 5, `tools/parity/accepted/viva.txt`, awaiting the lead's initials): the end of a window that is "now"
+- Accepted (kind 5, `tools/parity/accepted/viva.txt`, lead, 2026-12-11): the end of a window that is "now"
   (the account search's `DateTo`, the sales read's `dateTo`) is a few seconds apart, since the new side sends a read one
   tick after the one before it and its runner clock drifts from the old one's (P751).
-- V1, new side wrong, open: a crash while an account search is in flight (from 15 points before its sending to 8 after)
-  turns the account transactions off for 6 hours (`VIVA_SYNC_ACCOUNT_OFF_S`), and `get_wallet` says "Wallet
-  transactions: not available yet (Viva has not issued the credentials to read them)". The taken token lives in memory
-  only; the search started before the crash is built again after it with no token, the build is refused with no HTTP
-  status, and `viva_sync` reads that refusal as credentials never issued (`note_of`, `VIVA_NOTE_ACCOUNT_OFF`). A restart
-  between two searches (`token_restart`) takes a token again on both sides. Package to change:
-  `systems/outside/viva/viva_sync` (a refused build of the account search for a missing taken token must take a token,
-  not turn the account off). Reproduction: the account sweep of `viva_crash_test` (`dataservices.v2.accounttransactions.search`,
-  at most 3 sendings) fails at points 440 to 451 of `crash_read`.
+- V1, new side wrong, fixed by T677e: a crash while an account search was in flight (from 15 points before its sending
+  to 8 after) turned the account transactions off for 6 hours (`VIVA_SYNC_ACCOUNT_OFF_S`). The taken token lives in
+  memory only; the search started before the crash is built again after it with no token, the build is refused with no
+  HTTP status, and `viva_sync` read that refusal as credentials never issued (`VIVA_NOTE_ACCOUNT_OFF`). Now a refused
+  build of the search (`viva_ended_token_missing` of the catalog) takes a token and sends the search again, with no
+  failure, no raise and no status change; only a second refusal right after a new token turns the search off, since
+  then the token cannot reach the search (a credentials file without its passage). Checked by the account sweep of
+  `crash_read` and by `crash_search`, which fail without the fix. `crash_read` used to queue empty pages after the
+  first search answer, so a search answered just before a crash and sent again after it got an empty page (points 445
+  to 451, a case artifact); every search answer now repeats the transaction.

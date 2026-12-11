@@ -11,6 +11,7 @@
 #include "tools/parity/cases/viva/case_idle_day.h"
 #include "tools/parity/cases/viva/case_idle_quarter.h"
 #include "tools/parity/cases/viva/case_crash_read.h"
+#include "tools/parity/cases/viva/case_crash_search.h"
 #include "tools/parity/cases/viva/body_accounttxns.h"
 #include "tools/parity/cases/viva/body_bankaccounts.h"
 #include "tools/parity/cases/viva/body_limited.h"
@@ -50,6 +51,7 @@ const vvcase_def vvcase_idle_ticks = {"idle_day", vvcase_case_idle_day, &vvcase_
 
 const vvcase_def vvcase_crash_cases[] = {
     {"crash_read", vvcase_case_crash_read, &vvcase_case_crash_read_len, PARITY_OUTSIDE_VIVA},
+    {"crash_search", vvcase_case_crash_search, &vvcase_case_crash_search_len, PARITY_OUTSIDE_VIVA},
 };
 
 const size_t vvcase_crash_count = sizeof vvcase_crash_cases / sizeof vvcase_crash_cases[0];

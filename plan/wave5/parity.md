@@ -158,23 +158,25 @@ one's (P751); every other byte of the request is equal.
 
 | Case | Place | Reason | Initials, date |
 |---|---|---|---|
-| `viva-pull-cold` | dump exchange (1 line) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
-| `viva-restart-want` | dump exchange (1 line) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
-| `viva-limited` | dump exchange (1 line) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
-| `viva-refused` | dump exchange (1 line) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
-| `viva-token-again` | dump exchange (2 lines) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
-| `viva-sales-next` | dump exchange (3 lines) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
-| `viva-token-restart` | dump exchange (5 lines) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
+| `viva-pull-cold` | dump exchange (1 line) | kind 5: window end seconds apart | lead, 2026-12-11 (D1, the drift ruling) |
+| `viva-restart-want` | dump exchange (1 line) | kind 5: window end seconds apart | lead, 2026-12-11 (D1, the drift ruling) |
+| `viva-limited` | dump exchange (1 line) | kind 5: window end seconds apart | lead, 2026-12-11 (D1, the drift ruling) |
+| `viva-refused` | dump exchange (1 line) | kind 5: window end seconds apart | lead, 2026-12-11 (D1, the drift ruling) |
+| `viva-token-again` | dump exchange (2 lines) | kind 5: window end seconds apart | lead, 2026-12-11 (D1, the drift ruling) |
+| `viva-sales-next` | dump exchange (3 lines) | kind 5: window end seconds apart | lead, 2026-12-11 (D1, the drift ruling) |
+| `viva-token-restart` | dump exchange (5 lines) | kind 5: window end seconds apart | lead, 2026-12-11 (D1, the drift ruling) |
 
-Crash in flight: new side only, `viva_crash_test`, the sales read and the token crashed at every write point from 15
-before to 8 after their sending. Viva has no write. Open defect V1 (new side): a crash around an account search turns
-the account transactions off for 6 hours (the README of the kit; package `systems/outside/viva/viva_sync`).
+Crash in flight: new side only, `viva_crash_test`, the sales read, the token and the account search crashed at every
+write point from 15 before to 8 after their sending. Viva has no write. Defect V1 (new side), fixed by T677e: a crash
+around an account search turned the account transactions off for 6 hours; now the search takes a token again and the
+wallet transactions come back within one token round (`crash_search`; the README of the kit; package
+`systems/outside/viva/viva_sync`).
 
 ## sync
 
 Entries of `tools/parity/accepted/sync.txt` (T677d, `tools/parity/cases/sync`, its README): 20 lines in four cases, all
 kind 5 of port.md 6.4, the same timing as the connector kits' entries (a receipt listing's window start, `money.sales_counts`
-`taken_up_to` of the pass, a Viva window end that is "now", a few seconds apart); pending (sb1 for the lead, 2026-12-11).
+`taken_up_to` of the pass, a Viva window end that is "now", a few seconds apart); lead, 2026-12-11 (D1, the drift ruling).
 The kit writes exchange lines grouped by service, since the two sides interleave the three connectors differently. The
 Outside border check (`tools/evborders.py` in `tools/wave5-check.sh`) reports no dependency across Outside's border other
 than external events.

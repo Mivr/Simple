@@ -47,6 +47,7 @@ static void sales_done(viva_sync_sync *sync, const viva_done *done) {
 static void account_done(viva_sync_sync *sync, const viva_done *done) {
     bool ended = done->answer == VIVA_ANSWER_END || (done->flags & VIVA_DONE_LIST_COMPLETE) != 0;
     sync->account_off = 0;
+    sync->token_retaken = 0;
     if (!ended && sync->account_page < VIVA_SYNC_ACCOUNT_PAGES_MAX) {
         sync->account_page++;
         return;
@@ -99,6 +100,15 @@ static void token_end(viva_sync_sync *sync, const ev_head *head, const viva_ende
     fail(sync, head, ended);
 }
 
+static void retake_token(viva_sync_sync *sync) {
+    viva_sync_set_count(sync, VIVA_SYNC_COUNT_TOKEN, 0);
+    if (sync->token_retaken == 0) {
+        sync->token_retaken = 1;
+        return;
+    }
+    turn_account_off(sync);
+}
+
 static bool too_large(const viva_sync_sync *sync, uint16_t operation, uint8_t outcome) {
     if (operation != VIVA_OP_SALES || outcome != OUTCALL_OUTCOME_TOO_LARGE) return false;
     return viva_sync_window_s(sync) > VIVA_SYNC_WINDOW_MIN_S;
@@ -112,6 +122,8 @@ static void answer_end(viva_sync_sync *sync, const ev_head *head, uint16_t opera
         halve_window(sync);
     } else if (outcome == OUTCALL_OUTCOME_OK) {
         succeed(sync, operation, &done);
+    } else if (viva_ended_token_missing(ended)) {
+        retake_token(sync);
     } else {
         if (operation == VIVA_OP_ACCOUNT_TXNS && ended->http_status == HTTP_UNAUTHORIZED) {
             viva_sync_set_count(sync, VIVA_SYNC_COUNT_TOKEN, 0);

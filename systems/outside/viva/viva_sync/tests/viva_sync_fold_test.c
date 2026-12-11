@@ -175,7 +175,7 @@ static void t_not_configured_waits_without_a_failure_streak(ctest_t *test) {
 }
 
 static void t_account_off_is_no_failure(ctest_t *test) {
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_ACCOUNT_TXNS));
+    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_TOKEN));
     CHECK(test, finish_note(VIVA_NOTE_ACCOUNT_OFF, OUTCALL_OUTCOME_REFUSED));
     CHECK_EQ_U64(test, state()->account_off, 1);
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_ACCOUNT_OFF], VIVA_SYNC_ACCOUNT_OFF_S);
