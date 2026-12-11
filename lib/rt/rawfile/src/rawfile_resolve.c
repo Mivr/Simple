@@ -17,7 +17,7 @@ static rawfile_rc resolve_checks(const rawfile *file, const rawfile_record *reco
 }
 
 static bool origin_placed(const rawfile *file, const rawfile_record *record) {
-    uint64_t limit = record->group < file->synced_end ? record->group : file->synced_end;
+    uint64_t limit = record->offset < file->synced_end ? record->offset : file->synced_end;
     if (record->origin.offset < RAWFILE_HEADER_BYTES || record->origin.offset % RAWFILE_ALIGN != 0) return false;
     return origin_ends_by(record, limit);
 }

@@ -57,4 +57,5 @@ const evhost_config club_host = {
     .group_steps = CLUB_GROUP_STEPS,
     .wait_kinds = club_waits,
     .wait_kind_count = 1,
+    .links_in_group = true,
 };

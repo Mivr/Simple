@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/rt/evlink/src/evlink_internal.h"
 
@@ -17,21 +18,60 @@ static bool cursor_at_next(evlink *links, uint16_t target) {
     return rawfile_cursor_init(&slot->cursor, window, links->args.window_bytes, slot->next);
 }
 
+static bool slot_found(evlink *links, uint16_t target) {
+    evlink_target *slot = &links->targets[target];
+    if (!evlink_routed(links, &slot->record, target, &slot->kind)) return false;
+    slot->next = slot->record.offset;
+    slot->ready = true;
+    return true;
+}
+
+static bool in_area(const evlink *links, uint64_t offset) {
+    return links->area != NULL && offset >= links->area_base && offset - links->area_base < links->area_used;
+}
+
+static evlink_rc area_find(evlink *links, uint16_t target) {
+    evlink_target *slot = &links->targets[target];
+    unsigned char *window = links->args.windows + (uint64_t)target * links->args.window_bytes;
+    while (in_area(links, slot->next)) {
+        const unsigned char *bytes = links->area + (slot->next - links->area_base);
+        uint64_t left = links->area_used - (slot->next - links->area_base);
+        uint32_t size = evlink_load32(bytes + sizeof(uint32_t));
+        if (size > left || size > links->args.window_bytes) return EVLINK_END;
+        slot->cursor.window = NULL;
+        memcpy(window, bytes, size);
+        if (!rawfile_parse(window, size, slot->next, &slot->record)) return EVLINK_CORRUPT;
+        if (slot_found(links, target)) return EVLINK_OK;
+        slot->next += slot->record.size;
+    }
+    return EVLINK_END;
+}
+
+static bool past_file(const evlink *links, uint64_t offset) {
+    return links->area != NULL && offset > links->area_base;
+}
+
 evlink_rc evlink_find(evlink *links, uint16_t target) {
     evlink_target *slot = &links->targets[target];
     if (slot->ready) return EVLINK_OK;
-    if (!slot->known || !cursor_at_next(links, target)) return EVLINK_ARG;
+    if (!slot->known) return EVLINK_ARG;
+    if (past_file(links, slot->next)) return area_find(links, target);
+    if (!cursor_at_next(links, target)) return EVLINK_ARG;
     for (;;) {
         rawfile_rc result = rawfile_next(links->args.file, &slot->cursor, &slot->record);
         if (result == RAWFILE_END) slot->next = slot->cursor.offset;
+        if (result == RAWFILE_END && links->area != NULL) return area_find(links, target);
         if (result != RAWFILE_OK) return evlink_file_rc(result);
-        if (evlink_routed(links, &slot->record, target, &slot->kind)) {
-            slot->next = slot->record.offset;
-            slot->ready = true;
-            return EVLINK_OK;
-        }
+        if (slot_found(links, target)) return EVLINK_OK;
         slot->next = slot->cursor.offset;
     }
+}
+
+void evlink_area(evlink *links, const unsigned char *area, uint64_t base, uint32_t used) {
+    if (links == NULL) return;
+    links->area = area;
+    links->area_base = base;
+    links->area_used = used;
 }
 
 static bool target_usable(const evlink *links, uint16_t target) {

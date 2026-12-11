@@ -8,7 +8,7 @@ static bool origin_end(const evlink *links, const rawfile_record *record, uint64
     uint64_t bytes = EV_RECORD_EVENT_OVERHEAD + evlink_round8(record->head.len);
     if (record->origin.offset < evlink_floor(links) || record->origin.offset > UINT64_MAX - bytes) return false;
     *end = record->origin.offset + bytes;
-    return *end <= record->group;
+    return *end <= record->offset;
 }
 
 evlink_rc evlink_recover_received(evlink *links, const rawfile_record *record, uint16_t target) {
@@ -25,7 +25,7 @@ evlink_rc evlink_recover_received(evlink *links, const rawfile_record *record, u
 static bool same_origin(const rawfile_record *origin, const rawfile_record *record) {
     if (origin->system != record->origin.system || origin->head.seq != record->origin.seq) return false;
     if (origin->offset != record->origin.offset) return false;
-    return (uint64_t)origin->size <= record->group && origin->offset <= record->group - origin->size;
+    return (uint64_t)origin->size <= record->offset && origin->offset <= record->offset - origin->size;
 }
 
 static bool same_content(const evlink_delivery *delivery, const rawfile_record *record) {

@@ -73,6 +73,9 @@ typedef struct evlink {
     uint16_t dropped_route;
     bool dropped;
     uint8_t dropped_reserved[5];
+    const unsigned char *area;
+    uint64_t area_base;
+    uint32_t area_used;
 } evlink;
 
 typedef struct evlink_delivery {
@@ -87,6 +90,7 @@ evlink_rc evlink_begin(evlink *links);
 uint32_t evlink_body(const evlink *links, unsigned char *body, uint32_t cap);
 evlink_rc evlink_peek(evlink *links, uint16_t target, evlink_delivery *delivery);
 void evlink_take(evlink *links, uint16_t target);
+void evlink_area(evlink *links, const unsigned char *area, uint64_t base, uint32_t used);
 bool evlink_routed(const evlink *links, const rawfile_record *record, uint16_t target, uint16_t *kind);
 uint64_t evlink_pending(evlink *links, uint16_t target);
 uint64_t evlink_starts(const evlink *links);

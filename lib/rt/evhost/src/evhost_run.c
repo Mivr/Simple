@@ -102,6 +102,11 @@ static bool group_open(const evhost_group *group, uint16_t idle, uint16_t count)
     return group->steps < group->host->config.group_steps;
 }
 
+static void link_area(const evhost_group *group) {
+    evhost *host = group->host;
+    if (host->config.links_in_group) evlink_area(&host->links, group->area.bytes, group->base, group->area.used);
+}
+
 static evhost_rc fill_pass(evhost_group *group) {
     evhost *host = group->host;
     uint16_t count = evplan_system_count(&host->plan);
@@ -109,7 +114,9 @@ static evhost_rc fill_pass(evhost_group *group) {
     uint16_t idle = 0;
     while (group_open(group, idle, count)) {
         bool took = false;
-        evhost_rc result = take_turn(group, system, &took);
+        evhost_rc result;
+        link_area(group);
+        result = take_turn(group, system, &took);
         if (result != EVHOST_OK) return result;
         if (took) host->last_system = system;
         idle = took ? 0 : (uint16_t)(idle + 1u);
@@ -120,9 +127,12 @@ static evhost_rc fill_pass(evhost_group *group) {
 
 static evhost_rc fill_group(evhost_group *group) {
     evhost_rc result = fill_pass(group);
-    if (result != EVHOST_OK || !group_open(group, 0, 1) || !evhost_inbox_left(group->host)) return result;
-    group->late = true;
-    return fill_pass(group);
+    if (result == EVHOST_OK && group_open(group, 0, 1) && evhost_inbox_left(group->host)) {
+        group->late = true;
+        result = fill_pass(group);
+    }
+    evlink_area(&group->host->links, NULL, 0, 0);
+    return result;
 }
 
 static evhost_rc any_ready(evhost *host, bool *ready) {
