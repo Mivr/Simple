@@ -21,12 +21,9 @@ delta against the old dump of the seed (`data/base_<seed>.dump`; `=n` keeps n li
 
 ## What the dumps compare (a limit, not an accepted difference)
 
-The dumps hold the Venue family only (`DUMP_OLD_VENUE`, `DUMP_NEW_VENUE`). Two reasons, both found by running the cases:
+The dumps hold the Venue and Money families (`DUMP_OLD_VENUE | DUMP_OLD_MONEY`, `DUMP_NEW_VENUE | DUMP_NEW_MONEY` with `dump_money_print`, since T652h), so the bank state (card nights, wallet,
+payment requests) and the rest of Money is compared line for line after every case. The old goldens and bases hold the Money lines; the Venue lines are unchanged.
 
-- The new dump prints no Money state yet: `dump_new_rows` marks the bank, invoices and sales selectors "not compared yet, compared by T651d". The old Money
-  families (`DUMP_OLD_MONEY`) exist since T651c, so the bank state (card nights, wallet, payment requests) is NOT compared line for line by this kit. The
-  transcripts hold every reply; a wrong stored fact that no reply prints would pass. When T651d lands, add the Money families to the four places that name
-  `DUMP_*_VENUE` (`bkcase_old.c`, `bkcase_new.c`, `bkcase_golden_main.c`, `bank_old_seeds_test.c`), write the bases and goldens again.
 - The notify family is left out: the new host settles two simulated seconds of ticks after every step, the old runner ticks once, so the Money and Venue watchers
   raise their findings in a different second and order (`Card gap`, `Staffing`, `Month not closed`, `Unmatched money`) on the two sides. The set of notifications
   is the same after a few ticks (checked by hand with `ticks`), only their numbers, order and raise second differ; this is the documented host and runner

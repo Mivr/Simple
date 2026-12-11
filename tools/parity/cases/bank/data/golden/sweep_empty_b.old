@@ -41,7 +41,7 @@ case sweep-bank-list_requests-empty
 -1
 +people.person id=1 active=1 name="caller01" email="caller01@example.org"
 +people.counts people=1 rejected=0
-=8
+=20
 == sweep-bank-mark_paid-empty transcript
 case sweep-bank-mark_paid-empty
 1 1 request_id: required.\n
@@ -75,7 +75,7 @@ case sweep-bank-mark_paid-empty
 -1
 +people.person id=1 active=1 name="caller01" email="caller01@example.org"
 +people.counts people=1 rejected=0
-=8
+=20
 == sweep-bank-cancel_request-empty transcript
 case sweep-bank-cancel_request-empty
 1 1 request_id: required.\n
@@ -100,4 +100,4 @@ case sweep-bank-cancel_request-empty
 -1
 +people.person id=1 active=1 name="caller01" email="caller01@example.org"
 +people.counts people=1 rejected=0
-=8
+=20
