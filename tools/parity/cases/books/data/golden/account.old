@@ -1,0 +1,181 @@
+== add-account-empty transcript
+case add-account-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | no statement yet\n
+2 0 Recorded statement 1 of pay-old, 2026-11-01 to 2026-11-30: 1 line expected, 0.00 EUR to 0.00 EUR.\n
+3 0 Statement 1 of pay-old: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 1 line, sum 5.00 EUR, expected 0.00 EUR.\n
+4 0 Added account 2 leva-bank.\nAccount 2 leva-bank | bank | BGN | IBAN BG80BNBG96611020345678 | opened 2024-01-15 | no statement yet\n
+5 0 Added account 3 cash-box.\nAccount 3 cash-box | other | USD | opened 2024-01-15 | closed 2026-06-30 | no statement yet\n
+6 0 Accounts: 3.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | last balance 0.00 EUR on 2026-11-30\n  2026-10: no statement from 2026-10-01\n  2026-11: statement 1 incomplete (1 of 1 line, 5.00 of 0.00 EUR)\n  2026-12: no statement from 2026-12-01\nAccount 2 leva-bank | bank | BGN | IBAN BG80BNBG96611020345678 | opened 2024-01-15 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 3 cash-box | other | USD | opened 2024-01-15 | closed 2026-06-30 | no statement yet\n  2026-10: not active\n  2026-11: not active\n  2026-12: not active\n
+== add-account-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="LT123500010001234567" label="pay-old"
++books.account id=2 kind=1 currency=975 opened_day=19737 closed_day=0 iban="BG80BNBG96611020345678" label="leva-bank"
++books.account id=3 kind=4 currency=840 opened_day=19737 closed_day=20634 iban="" label="cash-box"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=1 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=3 booked_day=20782 value_day=0 amount=500 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=3 statements=1 lines=1 rejected=0 refused=0
+=7
+== change-account-empty transcript
+case change-account-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | no statement yet\n
+2 0 Recorded statement 1 of pay-old, 2026-11-01 to 2026-11-30: 1 line expected, 0.00 EUR to 0.00 EUR.\n
+3 0 Statement 1 of pay-old: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 1 line, sum 5.00 EUR, expected 0.00 EUR.\n
+4 0 Changed account 1.\nAccount 1 pay-main | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | last balance 0.00 EUR on 2026-11-30\n
+5 0 Changed account 1.\nAccount 1 pay-main | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | closed 2026-11-30 | last balance 0.00 EUR on 2026-11-30\n
+6 0 Changed account 1.\nAccount 1 pay-main | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | last balance 0.00 EUR on 2026-11-30\n
+== change-account-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="LT123500010001234567" label="pay-main"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=1 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=3 booked_day=20782 value_day=0 amount=500 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=1 statements=1 lines=1 rejected=0 refused=0
+=7
+== same-values-empty transcript
+case same-values-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | no statement yet\n
+2 0 Recorded statement 1 of pay-old, 2026-11-01 to 2026-11-30: 1 line expected, 0.00 EUR to 0.00 EUR.\n
+3 0 Statement 1 of pay-old: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 1 line, sum 5.00 EUR, expected 0.00 EUR.\n
+4 0 Unchanged.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | last balance 0.00 EUR on 2026-11-30\n
+== same-values-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="LT123500010001234567" label="pay-old"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=1 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=3 booked_day=20782 value_day=0 amount=500 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=1 statements=1 lines=1 rejected=0 refused=0
+=7
+== days-outside-empty transcript
+case days-outside-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | no statement yet\n
+2 0 Recorded statement 1 of pay-old, 2026-11-01 to 2026-11-30: 1 line expected, 0.00 EUR to 0.00 EUR.\n
+3 0 Statement 1 of pay-old: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 1 line, sum 5.00 EUR, expected 0.00 EUR.\n
+4 1 Refused: account 1 has lines or statements outside those days (first 2026-11-01); nothing changed.\n
+5 1 Refused: account 1 has lines or statements outside those days (first 2026-11-21); nothing changed.\n
+6 0 Recorded statement 2 of pay-old, 2026-12-01 to 2026-12-31: 0 lines expected, 5.00 EUR to 5.00 EUR.\n
+7 1 Refused: account 1 has lines or statements outside those days (first 2026-11-28); nothing changed.\n
+8 0 Voided statement 1 of pay-old, 2026-11-01 to 2026-11-30, and its 1 line (wrong_import).\n
+9 0 Voided statement 2 of pay-old, 2026-12-01 to 2026-12-31, and its 0 lines (wrong_import).\n
+10 1 Refused: account 1 has lines or statements outside those days (first 2026-11-25); nothing changed.\n
+== days-outside-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="LT123500010001234567" label="pay-old"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=1 source_file=0 checksum=00000000000000000000000000000000 void_reason=2
++books.statement id=2 account=1 source=2 from_day=20788 to_day=20818 file=0 opening=500 closing=500 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=2
++books.line id=1 statement=1 account=1 kind=3 booked_day=20782 value_day=0 amount=500 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=2 name="" reference="" party_account=""
++books.bank_counts accounts=1 statements=2 lines=1 rejected=4 refused=0
+=7
+== closed-before-open-empty transcript
+case closed-before-open-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | no statement yet\n
+2 0 Recorded statement 1 of pay-old, 2026-11-01 to 2026-11-30: 1 line expected, 0.00 EUR to 0.00 EUR.\n
+3 0 Statement 1 of pay-old: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 1 line, sum 5.00 EUR, expected 0.00 EUR.\n
+4 1 Refused: closed_date is before opened_date; nothing changed.\n
+5 1 Refused: closed_date is before opened_date; nothing changed.\n
+== closed-before-open-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="LT123500010001234567" label="pay-old"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=1 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=3 booked_day=20782 value_day=0 amount=500 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=1 statements=1 lines=1 rejected=2 refused=0
+=7
+== sixteen-accounts-empty transcript
+case sixteen-accounts-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | no statement yet\n
+2 0 Recorded statement 1 of pay-old, 2026-11-01 to 2026-11-30: 1 line expected, 0.00 EUR to 0.00 EUR.\n
+3 0 Statement 1 of pay-old: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 1 line, sum 5.00 EUR, expected 0.00 EUR.\n
+4 0 Added account 2 bank-2.\nAccount 2 bank-2 | bank | EUR | opened 2026-01-01 | no statement yet\n
+5 0 Added account 3 bank-3.\nAccount 3 bank-3 | bank | EUR | opened 2026-01-01 | no statement yet\n
+6 0 Added account 4 bank-4.\nAccount 4 bank-4 | bank | EUR | opened 2026-01-01 | no statement yet\n
+7 0 Added account 5 bank-5.\nAccount 5 bank-5 | bank | EUR | opened 2026-01-01 | no statement yet\n
+8 0 Added account 6 bank-6.\nAccount 6 bank-6 | bank | EUR | opened 2026-01-01 | no statement yet\n
+9 0 Added account 7 bank-7.\nAccount 7 bank-7 | bank | EUR | opened 2026-01-01 | no statement yet\n
+10 0 Added account 8 bank-8.\nAccount 8 bank-8 | bank | EUR | opened 2026-01-01 | no statement yet\n
+11 0 Added account 9 bank-9.\nAccount 9 bank-9 | bank | EUR | opened 2026-01-01 | no statement yet\n
+12 0 Added account 10 bank-10.\nAccount 10 bank-10 | bank | EUR | opened 2026-01-01 | no statement yet\n
+13 0 Added account 11 bank-11.\nAccount 11 bank-11 | bank | EUR | opened 2026-01-01 | no statement yet\n
+14 0 Added account 12 bank-12.\nAccount 12 bank-12 | bank | EUR | opened 2026-01-01 | no statement yet\n
+15 0 Added account 13 bank-13.\nAccount 13 bank-13 | bank | EUR | opened 2026-01-01 | no statement yet\n
+16 0 Added account 14 bank-14.\nAccount 14 bank-14 | bank | EUR | opened 2026-01-01 | no statement yet\n
+17 0 Added account 15 bank-15.\nAccount 15 bank-15 | bank | EUR | opened 2026-01-01 | no statement yet\n
+18 0 Added account 16 bank-16.\nAccount 16 bank-16 | bank | EUR | opened 2026-01-01 | no statement yet\n
+19 1 Refused: the list of accounts is full (16); nothing changed.\n
+20 0 Accounts: 16.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | last balance 0.00 EUR on 2026-11-30\n  2026-10: no statement from 2026-10-01\n  2026-11: statement 1 incomplete (1 of 1 line, 5.00 of 0.00 EUR)\n  2026-12: no statement from 2026-12-01\nAccount 2 bank-2 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 3 bank-3 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 4 bank-4 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 5 bank-5 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 6 bank-6 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 7 bank-7 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 8 bank-8 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 9 bank-9 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 10 bank-10 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 11 bank-11 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 12 bank-12 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 13 bank-13 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 14 bank-14 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 15 bank-15 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 16 bank-16 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nWarning: the accounts of the bank books are 100 % full (16 of 16).\n
+== sixteen-accounts-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="LT123500010001234567" label="pay-old"
++books.account id=2 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-2"
++books.account id=3 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-3"
++books.account id=4 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-4"
++books.account id=5 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-5"
++books.account id=6 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-6"
++books.account id=7 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-7"
++books.account id=8 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-8"
++books.account id=9 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-9"
++books.account id=10 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-10"
++books.account id=11 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-11"
++books.account id=12 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-12"
++books.account id=13 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-13"
++books.account id=14 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-14"
++books.account id=15 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-15"
++books.account id=16 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-16"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=1 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=3 booked_day=20782 value_day=0 amount=500 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=16 statements=1 lines=1 rejected=1 refused=0
+=7
+== other-currencies-empty transcript
+case other-currencies-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | no statement yet\n
+2 0 Recorded statement 1 of pay-old, 2026-11-01 to 2026-11-30: 1 line expected, 0.00 EUR to 0.00 EUR.\n
+3 0 Statement 1 of pay-old: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 1 line, sum 5.00 EUR, expected 0.00 EUR.\n
+4 0 Added account 2 leva.\nAccount 2 leva | bank | BGN | opened 2026-01-01 | no statement yet\n
+5 0 Added account 3 dollars.\nAccount 3 dollars | bank | USD | opened 2026-01-01 | no statement yet\n
+6 0 Recorded statement 2 of leva, 2026-11-01 to 2026-11-30: 0 lines expected, 0.00 BGN (0.00 EUR) to -480.75 BGN (-245.80 EUR).\n
+7 0 Recorded statement 3 of dollars, 2026-11-01 to 2026-11-30: 0 lines expected, 0.00 USD (no euro value) to 12.00 USD (no euro value).\n
+8 0 Changed account 2.\nAccount 2 leva-main | bank | BGN | opened 2026-01-01 | last balance -480.75 BGN (-245.80 EUR) on 2026-11-30\n
+9 0 Changed account 3.\nAccount 3 usd | bank | USD | opened 2026-01-01 | last balance 12.00 USD (no euro value) on 2026-11-30\n
+10 0 Accounts: 3.\nAccount 1 pay-old | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | last balance 0.00 EUR on 2026-11-30\n  2026-11: statement 1 incomplete (1 of 1 line, 5.00 of 0.00 EUR)\nAccount 2 leva-main | bank | BGN | opened 2026-01-01 | last balance -480.75 BGN (-245.80 EUR) on 2026-11-30\n  2026-11: statement 2 incomplete (0 of 0 lines, 0.00 of -480.75 BGN)\nAccount 3 usd | bank | USD | opened 2026-01-01 | last balance 12.00 USD (no euro value) on 2026-11-30\n  2026-11: statement 3 incomplete (0 of 0 lines, 0.00 of 12.00 USD)\n
+== other-currencies-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="LT123500010001234567" label="pay-old"
++books.account id=2 kind=1 currency=975 opened_day=20454 closed_day=0 iban="" label="leva-main"
++books.account id=3 kind=1 currency=840 opened_day=20454 closed_day=0 iban="" label="usd"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=0 lines=1 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=-48075 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=3 account=3 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=1200 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=3 booked_day=20782 value_day=0 amount=500 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=3 statements=3 lines=1 rejected=0 refused=0
+=7

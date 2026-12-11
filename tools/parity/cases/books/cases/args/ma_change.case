@@ -1,0 +1,32 @@
+case ma-change
+at 1796889600
+call token:caller01 books.set_account {"label":"bank-main","kind":"bank","currency":"EUR","opened_date":"2025-01-01","iban":"BG51EXMP96611020345678"}
+call token:caller01 books.set_account {"label":"wallet-eur","kind":"acquirer_wallet","currency":"EUR","opened_date":"2025-01-01"}
+call token:caller01 books.set_account {"label":"bank-leva","kind":"bank","currency":"BGN","opened_date":"2025-01-01"}
+call token:caller01 books.submit_statement {"account":"bank-main","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"wallet-eur","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"bank-leva","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-03","amount":-20,"bank_ref":"1","seq":2,"kind":"fee"}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-04","amount":-30,"bank_ref":"2","seq":3,"kind":"fee"}]}
+call token:caller01 cash.add {"direction":"out","amount":15,"date":"2026-11-05","kind":"expense","category":"operations","counterparty":"Shop","note":"n"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000001","path":"inbox/scan_0001.pdf","md5":"0000000000000000000000005a5a5a5b","size_bytes":20001,"mime_type":"application/pdf","modified_utc_s":1796000001}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Example Ltd","invoice_number":"77","issue_date":"2026-11-10","gross":20,"currency":"EUR","payment_method":"bank_transfer","document_kind":"invoice","paid_on_document":false}
+call token:caller01 bank.request_payment {"iban":"BG51EXMP96611020345678","amount":20,"reason":"Test","due_date":"2026-12-01"}
+call token:caller01 books.match {"line_ids":[1],"reason":"fee"}
+# booktool_match_args/unmatch_and_void_check_arguments
+call token:caller01 dissolve_match {"why":"x"}
+call token:caller01 dissolve_match {"match_id":0,"why":"x"}
+call token:caller01 dissolve_match {"match_id":5,"why":"x"}
+call token:caller01 dissolve_match {"match_id":1}
+call token:caller01 dissolve_match {"match_id":1,"why":""}
+call token:caller01 void_bank_entry {"line_id":0,"void_reason":"other"}
+call token:caller01 void_bank_entry {"statement_id":1025,"void_reason":"other"}
+call token:caller01 void_bank_entry {"line_id":1}
+call token:caller01 void_bank_entry {"line_id":1,"void_reason":"typo"}
+call token:caller01 void_bank_entry {"void_reason":"other"}
+call token:caller01 void_bank_entry {"line_id":1,"statement_id":1,"void_reason":"other"}
+call token:caller01 void_bank_entry {"line_id":99,"void_reason":"other"}
+call token:caller01 void_bank_entry {"statement_id":99,"void_reason":"other"}
+# expect match_id: required.
+# expect match_id: give a whole number from 1 to 16384.
+# expect match_id: no match 5.

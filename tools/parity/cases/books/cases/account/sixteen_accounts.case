@@ -1,0 +1,24 @@
+case sixteen-accounts
+at 1796112000
+call token:caller01 books.set_account {"label":"pay-old","kind":"payment_institution","currency":"EUR","opened_date":"2025-03-01","iban":"LT123500010001234567"}
+call token:caller01 books.submit_statement {"account":"pay-old","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0,"line_count":1}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-25","amount":5,"bank_ref":"1","seq":2,"kind":"transfer_in"}]}
+# booktool_account/the_seventeenth_account_is_refused
+call token:caller01 books.set_account {"label":"bank-2","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-3","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-4","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-5","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-6","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-7","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-8","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-9","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-10","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-11","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-12","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-13","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-14","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-15","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-16","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"one-more","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.accounts {}
+# expect Refused: the list of accounts is full (16); nothing changed.\n

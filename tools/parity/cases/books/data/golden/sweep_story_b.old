@@ -1,0 +1,285 @@
+== sweep-books-suggest-story transcript
+case sweep-books-suggest-story
+1 0 Suggestions 2026-10: 0 items, 0 certain.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Suggestions 2026-10: 0 items, 0 certain.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 month: give a month as YYYY-MM.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 account: give an account label or id from accounts.\n
+14 1 account: give an account label or id from accounts.\n
+15 1 account: give an account label or id from accounts.\n
+16 1 account: give an account label or id from accounts.\n
+17 1 account: give an account label or id from accounts.\n
+18 1 account: give an account label or id from accounts.\n
+19 1 source: give bank or cash.\n
+20 1 source: give bank or cash.\n
+21 1 source: give bank or cash.\n
+22 1 source: give bank or cash.\n
+23 1 source: give bank or cash.\n
+24 1 source: give bank or cash.\n
+25 1 offset: give a whole number from 0 to 16384.\n
+26 1 offset: give a whole number from 0 to 16384.\n
+27 1 offset: give a whole number from 0 to 16384.\n
+28 1 offset: give a whole number from 0 to 16384.\n
+29 1 offset: give a whole number from 0 to 16384.\n
+30 1 offset: give a whole number from 0 to 16384.\n
+31 1 month: give a month as YYYY-MM.\n
+32 1 month: give a month as YYYY-MM.\n
+33 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+34 1 account: give an account label or id from accounts.\n
+35 1 account: give an account label or id from accounts.\n
+36 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+37 1 source: give bank or cash.\n
+38 1 source: give bank or cash.\n
+39 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+40 1 month: give a month as YYYY-MM.\n
+41 1 month: give a month as YYYY-MM.\n
+42 1 month: give a month as YYYY-MM.\n
+43 1 month: give a month as YYYY-MM.\n
+44 1 account: give an account label or id from accounts.\n
+45 1 account: give an account label or id from accounts.\n
+46 1 account: give an account label or id from accounts.\n
+47 1 account: give an account label or id from accounts.\n
+48 1 source: give bank or cash.\n
+49 1 offset: give a whole number from 0 to 16384.\n
+50 0 Suggestions 2026-10: 0 items, 0 certain.\n
+51 0 Suggestions 2026-10: 0 items, 0 certain.\n
+52 1 offset: give a whole number from 0 to 16384.\n
+== sweep-books-suggest-story dump
+=377
+== sweep-books-apply_suggestions-story transcript
+case sweep-books-apply_suggestions-story
+1 1 month: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 month: give a month as YYYY-MM.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 month: required.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 month: give a month as YYYY-MM.\n
+14 1 month: give a month as YYYY-MM.\n
+15 1 month: give a month as YYYY-MM.\n
+16 1 month: give a month as YYYY-MM.\n
+17 1 month: give a month as YYYY-MM.\n
+18 1 month: give a month as YYYY-MM.\n
+19 1 month: give a month as YYYY-MM.\n
+20 1 month: give a month as YYYY-MM.\n
+21 1 month: give a month as YYYY-MM.\n
+22 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+23 1 month: give a month as YYYY-MM.\n
+24 1 month: give a month as YYYY-MM.\n
+25 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+26 1 month: give a month as YYYY-MM.\n
+27 1 month: give a month as YYYY-MM.\n
+28 1 month: give a month as YYYY-MM.\n
+29 1 month: give a month as YYYY-MM.\n
+30 1 month: give a month as YYYY-MM.\n
+31 1 month: give a month as YYYY-MM.\n
+32 1 month: give a month as YYYY-MM.\n
+33 1 month: give a month as YYYY-MM.\n
+== sweep-books-apply_suggestions-story dump
+=377
+== sweep-books-match-story transcript
+case sweep-books-match-story
+1 1 line_ids: give line_ids or cash_ids.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 line_ids: give line_ids or cash_ids.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 line_ids: give at most 16 different ids.\n
+8 1 line_ids: give at most 16 different ids.\n
+9 1 line_ids: give at most 16 different ids.\n
+10 1 line_ids: give at most 16 different ids.\n
+11 1 line_ids: give at most 16 different ids.\n
+12 1 line_ids: give at most 16 different ids.\n
+13 1 cash_ids: give at most 16 different ids.\n
+14 1 cash_ids: give at most 16 different ids.\n
+15 1 cash_ids: give at most 16 different ids.\n
+16 1 cash_ids: give at most 16 different ids.\n
+17 1 cash_ids: give at most 16 different ids.\n
+18 1 cash_ids: give at most 16 different ids.\n
+19 1 invoice_ids: give at most 16 different ids.\n
+20 1 invoice_ids: give at most 16 different ids.\n
+21 1 invoice_ids: give at most 16 different ids.\n
+22 1 invoice_ids: give at most 16 different ids.\n
+23 1 invoice_ids: give at most 16 different ids.\n
+24 1 invoice_ids: give at most 16 different ids.\n
+25 1 request_ids: give at most 4 different ids.\n
+26 1 request_ids: give at most 4 different ids.\n
+27 1 request_ids: give at most 4 different ids.\n
+28 1 request_ids: give at most 4 different ids.\n
+29 1 request_ids: give at most 4 different ids.\n
+30 1 request_ids: give at most 4 different ids.\n
+31 1 amounts: give euro above 0 with at most two decimals, at most 1000000, for keys line:<id>, cash:<id>, invoice:<id>, request:<id> or reason.\n
+32 1 amounts: give euro above 0 with at most two decimals, at most 1000000, for keys line:<id>, cash:<id>, invoice:<id>, request:<id> or reason.\n
+33 1 amounts: give euro above 0 with at most two decimals, at most 1000000, for keys line:<id>, cash:<id>, invoice:<id>, request:<id> or reason.\n
+34 1 amounts: give euro above 0 with at most two decimals, at most 1000000, for keys line:<id>, cash:<id>, invoice:<id>, request:<id> or reason.\n
+35 1 amounts: give euro above 0 with at most two decimals, at most 1000000, for keys line:<id>, cash:<id>, invoice:<id>, request:<id> or reason.\n
+36 1 amounts: give euro above 0 with at most two decimals, at most 1000000, for keys line:<id>, cash:<id>, invoice:<id>, request:<id> or reason.\n
+37 1 reason: give fee, card_income, salary, contributions, owner, own_transfer, refund, undocumented, other, vat, other_tax or count_difference.\n
+38 1 reason: give fee, card_income, salary, contributions, owner, own_transfer, refund, undocumented, other, vat, other_tax or count_difference.\n
+39 1 reason: give fee, card_income, salary, contributions, owner, own_transfer, refund, undocumented, other, vat, other_tax or count_difference.\n
+40 1 reason: give fee, card_income, salary, contributions, owner, own_transfer, refund, undocumented, other, vat, other_tax or count_difference.\n
+41 1 reason: give fee, card_income, salary, contributions, owner, own_transfer, refund, undocumented, other, vat, other_tax or count_difference.\n
+42 1 reason: give fee, card_income, salary, contributions, owner, own_transfer, refund, undocumented, other, vat, other_tax or count_difference.\n
+43 1 class: give shift_pay, purchase or other.\n
+44 1 class: give shift_pay, purchase or other.\n
+45 1 class: give shift_pay, purchase or other.\n
+46 1 class: give shift_pay, purchase or other.\n
+47 1 class: give shift_pay, purchase or other.\n
+48 1 class: give shift_pay, purchase or other.\n
+49 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+50 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+51 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+52 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+53 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+54 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+55 1 payee: give a person id or email from people.\n
+56 1 payee: give a person id or email from people.\n
+57 1 payee: give a person id or email from people.\n
+58 1 payee: give a person id or email from people.\n
+59 1 payee: give a person id or email from people.\n
+60 1 note: give 1 to 160 bytes of text without line breaks.\n
+61 1 note: give 1 to 160 bytes of text without line breaks.\n
+62 1 note: give 1 to 160 bytes of text without line breaks.\n
+63 1 note: give 1 to 160 bytes of text without line breaks.\n
+64 1 note: give 1 to 160 bytes of text without line breaks.\n
+65 1 note: give 1 to 160 bytes of text without line breaks.\n
+66 1 each: give true or false.\n
+67 1 each: give true or false.\n
+68 1 each: give true or false.\n
+69 1 each: give true or false.\n
+70 1 each: give true or false.\n
+71 1 each: give true or false.\n
+72 1 reason: give fee, card_income, salary, contributions, owner, own_transfer, refund, undocumented, other, vat, other_tax or count_difference.\n
+73 1 reason: give fee, card_income, salary, contributions, owner, own_transfer, refund, undocumented, other, vat, other_tax or count_difference.\n
+74 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+75 1 class: give shift_pay, purchase or other.\n
+76 1 class: give shift_pay, purchase or other.\n
+77 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+78 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+79 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+80 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+81 1 payee: give a person id or email from people.\n
+82 1 payee: give a person id or email from people.\n
+83 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+84 1 note: give 1 to 160 bytes of text without line breaks.\n
+85 1 line_ids: give line_ids or cash_ids.\n
+86 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+87 1 line_ids: give at most 16 different ids.\n
+88 1 line_ids: give at most 16 different ids.\n
+89 1 line_ids: give at most 16 different ids.\n
+90 1 line_ids: give at most 16 different ids.\n
+91 1 cash_ids: give at most 16 different ids.\n
+92 1 cash_ids: give at most 16 different ids.\n
+93 1 cash_ids: give at most 16 different ids.\n
+94 1 cash_ids: give at most 16 different ids.\n
+95 1 invoice_ids: give at most 16 different ids.\n
+96 1 invoice_ids: give at most 16 different ids.\n
+97 1 invoice_ids: give at most 16 different ids.\n
+98 1 invoice_ids: give at most 16 different ids.\n
+99 1 request_ids: give at most 4 different ids.\n
+100 1 request_ids: give at most 4 different ids.\n
+101 1 request_ids: give at most 4 different ids.\n
+102 1 request_ids: give at most 4 different ids.\n
+103 1 reason: give fee, card_income, salary, contributions, owner, own_transfer, refund, undocumented, other, vat, other_tax or count_difference.\n
+104 1 class: give shift_pay, purchase or other.\n
+105 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+106 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+107 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+108 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+109 1 note: give 1 to 160 bytes of text without line breaks.\n
+110 1 line_ids: give line_ids or cash_ids.\n
+111 1 line_ids: give line_ids or cash_ids.\n
+112 1 note: give 1 to 160 bytes of text without line breaks.\n
+== sweep-books-match-story dump
+=377
+== sweep-books-unmatch-story transcript
+case sweep-books-unmatch-story
+1 1 match_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 Refused: match 1 is already dissolved; nothing changed.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 match_id: required.\n
+8 1 why: required.\n
+9 1 match_id: give a whole number from 1 to 16384.\n
+10 1 match_id: give a whole number from 1 to 16384.\n
+11 1 match_id: give a whole number from 1 to 16384.\n
+12 1 match_id: give a whole number from 1 to 16384.\n
+13 1 match_id: give a whole number from 1 to 16384.\n
+14 1 match_id: give a whole number from 1 to 16384.\n
+15 1 why: give 1 to 160 bytes of text without line breaks.\n
+16 1 why: give 1 to 160 bytes of text without line breaks.\n
+17 1 why: give 1 to 160 bytes of text without line breaks.\n
+18 1 why: give 1 to 160 bytes of text without line breaks.\n
+19 1 why: give 1 to 160 bytes of text without line breaks.\n
+20 1 why: give 1 to 160 bytes of text without line breaks.\n
+21 1 why: give 1 to 160 bytes of text without line breaks.\n
+22 1 Refused: match 1 is already dissolved; nothing changed.\n
+23 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+24 1 match_id: give a whole number from 1 to 16384.\n
+25 1 Refused: match 1 is already dissolved; nothing changed.\n
+26 1 match_id: no match 16384.\n
+27 1 match_id: give a whole number from 1 to 16384.\n
+28 1 why: give 1 to 160 bytes of text without line breaks.\n
+29 1 Refused: match 1 is already dissolved; nothing changed.\n
+30 1 Refused: match 1 is already dissolved; nothing changed.\n
+31 1 why: give 1 to 160 bytes of text without line breaks.\n
+== sweep-books-unmatch-story dump
+=377
+== sweep-books-void-story transcript
+case sweep-books-void-story
+1 1 void_reason: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give either line_id or statement_id.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 void_reason: required.\n
+8 1 line_id: give a whole number from 1 to 16384.\n
+9 1 line_id: give a whole number from 1 to 16384.\n
+10 1 line_id: give a whole number from 1 to 16384.\n
+11 1 line_id: give a whole number from 1 to 16384.\n
+12 1 line_id: give a whole number from 1 to 16384.\n
+13 1 line_id: give a whole number from 1 to 16384.\n
+14 1 statement_id: give a whole number from 1 to 1024.\n
+15 1 statement_id: give a whole number from 1 to 1024.\n
+16 1 statement_id: give a whole number from 1 to 1024.\n
+17 1 statement_id: give a whole number from 1 to 1024.\n
+18 1 statement_id: give a whole number from 1 to 1024.\n
+19 1 statement_id: give a whole number from 1 to 1024.\n
+20 1 void_reason: give duplicate, wrong_import or other.\n
+21 1 void_reason: give duplicate, wrong_import or other.\n
+22 1 void_reason: give duplicate, wrong_import or other.\n
+23 1 void_reason: give duplicate, wrong_import or other.\n
+24 1 void_reason: give duplicate, wrong_import or other.\n
+25 1 void_reason: give duplicate, wrong_import or other.\n
+26 1 void_reason: give duplicate, wrong_import or other.\n
+27 1 void_reason: give duplicate, wrong_import or other.\n
+28 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+29 1 line_id: give a whole number from 1 to 16384.\n
+30 1 Refused: line 1 is in match 2; dissolve it with unmatch first. Nothing changed.\n
+31 1 line_id: no line 16384.\n
+32 1 line_id: give a whole number from 1 to 16384.\n
+33 1 statement_id: give a whole number from 1 to 1024.\n
+34 1 Refused: line 1 is in match 2; dissolve it with unmatch first. Nothing changed.\n
+35 1 statement_id: no statement 1024.\n
+36 1 statement_id: give a whole number from 1 to 1024.\n
+37 1 void_reason: give duplicate, wrong_import or other.\n
+== sweep-books-void-story dump
+=377

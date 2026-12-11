@@ -1,0 +1,36 @@
+case get-text
+at 1796554800
+# local 2026-12-06 13:00
+# moneytool_text/refunds_above_sales_give_negative_amounts
+call token:caller01 money.get {"date":"2026-11-20"}
+# expect Income -15.05 EUR (gross, VAT included; tips not included): bar -15.05, door 0.00, other 0.00.\n
+# expect Paid -15.05 EUR: cash -15.05, card 0.00, other 0.00; this includes tips 0.00.\n
+# expect Receipts 1, refunds 1, voided 0.\n
+# expect Forecast 100.00 EUR, made 2026-11-10 09:05 by hand.\n
+# expect Difference to expected: -115.05 EUR (-115.1%).\n
+# moneytool_text/large_amounts_have_no_thousands_separator
+call token:caller01 money.get {"date":"2026-11-21"}
+# expect Income 300000.00 EUR (gross, VAT included; tips not included): bar 0.00, 
+# expect Difference to expected: -700000.00 EUR (-70.0%).
+# expect Forecast 1000000.00 EUR, made
+# expect door 300000.00, other 0.00.
+# moneytool_text/percent_rounds_half_away_from_zero
+call token:caller01 money.get {"date":"2026-11-22"}
+call token:caller01 money.get {"date":"2026-11-23"}
+call token:caller01 money.get {"date":"2026-11-24"}
+call token:caller01 money.get {"date":"2026-11-25"}
+call token:caller01 money.get {"date":"2026-11-26"}
+# expect Difference to expected: +0.01 EUR (+0.1%).\n
+# expect Difference to expected: -0.01 EUR (-0.1%).\n
+# expect Difference to expected: +0.00 EUR (+0.0%).\n
+# expect Difference to expected: +0.03 EUR (+0.2%).\n
+# expect Difference to expected: -20.00 EUR (-100.0%).\n
+# moneytool_text/zero_expected_gives_no_percent
+call token:caller01 money.get {"date":"2026-11-27"}
+call token:caller01 money.list {"from_date":"2026-11-27","to_date":"2026-11-27"}
+# expect Difference to expected: +42.00 EUR (n/a); bar +42.00 EUR (n/a); door +0.00 EUR (n/a).
+# expect | forecast 0.00, diff +42.00 (n/a) |
+# moneytool_text/summer_time_shows_three_hours_ahead_of_utc
+call token:caller01 money.get {"date":"2027-07-10"}
+# expect Events: none in the calendar.
+# expect No income recorded.

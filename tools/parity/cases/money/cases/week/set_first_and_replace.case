@@ -1,0 +1,24 @@
+case set-first-and-replace
+at 1796220191
+# local 2026-12-02 16:03:11
+# moneytool_set/first_forecast_of_a_night_is_set
+call token:caller01 money.set_forecast {"date":"2026-12-09","expected":1450,"low":1200,"bar":1100,"door":350}
+# expect Set.\nForecast for night 2026-12-09 (Wednesday): 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
+# moneytool_set/the_same_forecast_at_the_same_time_is_unchanged
+call token:caller01 money.set_forecast {"date":"2026-12-09","expected":1450,"low":1200,"bar":1100,"door":350}
+at 1796223791
+# local 2026-12-02 17:03:11
+# expect Unchanged.\nForecast for night 2026-12-09 (Wednesday): 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
+# moneytool_set/the_same_figures_called_later_are_unchanged_and_keep_their_time
+call token:caller01 money.set_forecast {"date":"2026-12-09","expected":1450,"low":1200,"bar":1100,"door":350}
+# expect Unchanged.\nForecast for night 2026-12-09 (Wednesday): 1450.00 EUR (low 1200.00; bar 1100.00, door 350.00), made 2026-12-02 16:03 by hand, gross (VAT included).\n
+# moneytool_set/one_figure_different_called_later_is_set
+call token:caller01 money.set_forecast {"date":"2026-12-09","expected":1450,"low":1200,"bar":1100,"door":349.99}
+at 1796227391
+# local 2026-12-02 18:03:11
+# expect Set; it replaces the forecast made 2026-12-02 16:03 by hand (expected 1450.00 EUR).\nForecast for night 2026-12-09 (Wednesday): 1450.00 EUR (low 1200.00; bar 1100.00, door 349.99), made 2026-12-02 17:03 by hand, gross (VAT included).\n
+# moneytool_set/a_hand_forecast_is_replaced_by_a_later_one
+call token:caller01 money.set_forecast {"date":"2026-12-09","expected":1500.5}
+call token:caller01 money.get {"date":"2026-12-09"}
+call token:caller01 set_night_forecast {"date":"2026-12-10","expected":900}
+# expect Set; it replaces the forecast made 2026-12-02 17:03 by hand (expected 1450.00 EUR).\nForecast for night 2026-12-09 (Wednesday): 1500.50 EUR, made 2026-12-02 18:03 by hand, gross (VAT included).\n

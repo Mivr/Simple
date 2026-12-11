@@ -1,0 +1,49 @@
+case ma-match
+at 1796889600
+call token:caller01 books.set_account {"label":"bank-main","kind":"bank","currency":"EUR","opened_date":"2025-01-01","iban":"BG51EXMP96611020345678"}
+call token:caller01 books.set_account {"label":"wallet-eur","kind":"acquirer_wallet","currency":"EUR","opened_date":"2025-01-01"}
+call token:caller01 books.set_account {"label":"bank-leva","kind":"bank","currency":"BGN","opened_date":"2025-01-01"}
+call token:caller01 books.submit_statement {"account":"bank-main","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"wallet-eur","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"bank-leva","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-03","amount":-20,"bank_ref":"1","seq":2,"kind":"fee"}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-04","amount":-30,"bank_ref":"2","seq":3,"kind":"fee"}]}
+call token:caller01 cash.add {"direction":"out","amount":15,"date":"2026-11-05","kind":"expense","category":"operations","counterparty":"Shop","note":"n"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000001","path":"inbox/scan_0001.pdf","md5":"0000000000000000000000005a5a5a5b","size_bytes":20001,"mime_type":"application/pdf","modified_utc_s":1796000001}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Example Ltd","invoice_number":"77","issue_date":"2026-11-10","gross":20,"currency":"EUR","payment_method":"bank_transfer","document_kind":"invoice","paid_on_document":false}
+call token:caller01 bank.request_payment {"iban":"BG51EXMP96611020345678","amount":20,"reason":"Test","due_date":"2026-12-01"}
+call token:caller01 books.match {"line_ids":[1],"reason":"fee"}
+# booktool_match_args/match_checks_arguments_then_their_combinations
+call token:caller01 match_money 7
+call token:caller01 match_money {"line_ids":[1],"month":"2026-11"}
+call token:caller01 match_money {"line_ids":[1,1]}
+call token:caller01 match_money {"line_ids":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]}
+call token:caller01 match_money {"cash_ids":[0]}
+call token:caller01 match_money {"request_ids":[1,2,3,4,5]}
+call token:caller01 match_money {"amounts":{"line:01":1}}
+call token:caller01 match_money {"amounts":{"reason":0.001}}
+call token:caller01 match_money {"reason":"gift"}
+call token:caller01 match_money {"class":"all"}
+call token:caller01 match_money {"night":"tonight"}
+call token:caller01 match_money {"payee":"nobody@example.test"}
+call token:caller01 match_money {"payee":77}
+call token:caller01 match_money {"note":"two\nlines"}
+call token:caller01 match_money {"each":"yes"}
+call token:caller01 match_money {"invoice_ids":[1]}
+call token:caller01 match_money {"line_ids":[9]}
+call token:caller01 match_money {"line_ids":[1],"cash_ids":[4]}
+call token:caller01 match_money {"line_ids":[1],"invoice_ids":[40]}
+call token:caller01 match_money {"line_ids":[1],"request_ids":[3]}
+call token:caller01 match_money {"line_ids":[1],"class":"purchase","reason":"fee"}
+call token:caller01 match_money {"line_ids":[1],"reason":"undocumented"}
+call token:caller01 match_money {"line_ids":[1],"reason":"fee","night":"2026-11-03"}
+call token:caller01 match_money {"line_ids":[1],"reason":"fee","payee":1}
+call token:caller01 match_money {"line_ids":[1],"reason":"fee","note":"why"}
+call token:caller01 match_money {"line_ids":[1],"note":"why"}
+call token:caller01 match_money {"line_ids":[1],"each":true}
+call token:caller01 match_money {"line_ids":[1],"invoice_ids":[1],"reason":"fee","each":true}
+call token:caller01 match_money {"line_ids":[1],"amounts":{"line:2":1}}
+call token:caller01 match_money {"line_ids":[1],"amounts":{"reason":1}}
+# expect unknown argument: month.
+# expect line_ids: give at most 16 different ids.
+# expect cash_ids: give at most 16 different ids.

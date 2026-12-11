@@ -1,0 +1,11 @@
+case list-budget
+at 1796119200
+# local 2026-12-01 12:00
+# moneytool_list/long_range_stops_within_the_budget_and_offset_continues
+call token:caller01 money.list {"from_date":"2027-01-01","to_date":"2027-03-03"}
+call token:caller01 money.list {"from_date":"2027-01-01","to_date":"2027-03-03","offset":20}
+call token:caller01 money.list {"from_date":"2027-01-01","to_date":"2027-03-03","offset":40}
+call token:caller01 money.list {"from_date":"2027-01-01","to_date":"2027-03-03","offset":62}
+call token:caller01 money.get {"date":"2027-01-14"}
+# expect Totals over 62 nights: income 4333.80 = bar 4333.80 + door 0.00 + other 0.00
+# expect Totals over 62 nights

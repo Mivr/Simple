@@ -28,7 +28,7 @@ static pscase_old_rc run_steps(pscase_old_work *work) {
     if (parity_old_run(&golden->runner, &work->file, &work->transcript) != PARITY_OLD_OK) {
         return PSCASE_OLD_STOPPED;
     }
-    golden->families = DUMP_OLD_VENUE | DUMP_OLD_NOTIFY;
+    golden->families = DUMP_OLD_VENUE | DUMP_OLD_NOTIFY | DUMP_OLD_MONEY;
     return golden_old_dump(golden) == GOLDEN_OLD_OK ? PSCASE_OLD_OK : PSCASE_OLD_DUMP;
 }
 

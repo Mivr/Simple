@@ -30,5 +30,6 @@ extern fuzz_model fuzz_generated;
 void fuzz_valid_bytes(uint64_t seed, uint8_t *bytes, size_t size);
 void fuzz_generate(const uint8_t *data, size_t size);
 char fuzz_letter(uint32_t owner, uint32_t field, uint32_t index);
+char fuzz_code_letter(uint32_t owner, uint32_t field, uint32_t index);
 
 #endif

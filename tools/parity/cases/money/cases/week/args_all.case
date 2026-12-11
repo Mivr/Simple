@@ -1,0 +1,24 @@
+case args-all
+at 1796554800
+# local 2026-12-06 13:00
+# moneytool_args/every_tool_names_an_unknown_argument
+call token:caller01 money.get {"date":"2026-12-05","extra":1}
+call token:caller01 money.list {"from_date":"2026-12-04","to_date":"2026-12-05","extra":1}
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":100,"extra":1}
+call token:caller01 money.get {"date":"2026-12-05","a_very_long_argument_name_that_goes_on_and_on_and_on_and_on_and_on_and_on_and_on":1}
+# expect unknown argument: extra.\n
+# expect unknown argument: a_very_long_argument_name_that_goes_on_and_on_and_on_and_on_and_.\n
+# moneytool_args/arguments_that_are_not_an_object_are_refused
+call token:caller01 money.get [1]
+call token:caller01 money.get "x"
+call token:caller01 money.get 5
+call token:caller01 money.get null
+call token:caller01 money.list [1]
+call token:caller01 money.set_forecast [1]
+call token:caller01 get_night_income [1]
+call token:caller01 list_income "x"
+call token:caller01 set_night_forecast 5
+call token:caller01 get_night_income {"date":"2026-12-05"}
+call token:caller01 list_income {"from_date":"2026-12-04","to_date":"2026-12-04"}
+call token:caller01 set_night_forecast {"date":"2026-12-21","expected":100}
+# expect Invalid params: arguments must be an object

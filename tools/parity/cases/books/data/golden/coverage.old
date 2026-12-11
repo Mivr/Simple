@@ -1,0 +1,189 @@
+== gap-from-first-day-empty transcript
+case gap-from-first-day-empty
+1 0 Added account 1 main.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n
+2 0 Accounts: 1.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\n
+== gap-from-first-day-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=1 currency=978 opened_day=20454 closed_day=0 iban="BG80BNBG96611020345678" label="main"
++books.bank_counts accounts=1 statements=0 lines=0 rejected=0 refused=0
+=7
+== before-opened-empty transcript
+case before-opened-empty
+1 0 Added account 1 main.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n
+2 0 Added account 2 late.\nAccount 2 late | other | EUR | opened 2026-12-05 | no statement yet\n
+3 0 Accounts: 2.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 2 late | other | EUR | opened 2026-12-05 | no statement yet\n  2026-11: not active\n
+4 0 Accounts: 2.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n  2026-12: no statement from 2026-12-01\nAccount 2 late | other | EUR | opened 2026-12-05 | no statement yet\n  2026-12: no statement from 2026-12-05\n
+== before-opened-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=1 currency=978 opened_day=20454 closed_day=0 iban="BG80BNBG96611020345678" label="main"
++books.account id=2 kind=4 currency=978 opened_day=20792 closed_day=0 iban="" label="late"
++books.bank_counts accounts=2 statements=0 lines=0 rejected=0 refused=0
+=7
+== gap-in-the-middle-empty transcript
+case gap-in-the-middle-empty
+1 0 Added account 1 main.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n
+2 0 Recorded statement 1 of main, 2026-11-01 to 2026-11-10: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+3 0 Recorded statement 2 of main, 2026-11-16 to 2026-11-30: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+4 0 Accounts: 1.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | last balance 0.00 EUR on 2026-11-30\n  2026-11: no statement from 2026-11-11\n
+5 0 Recorded statement 3 of main, 2026-11-11 to 2026-11-15: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+6 0 Voided statement 3 of main, 2026-11-11 to 2026-11-15, and its 0 lines (duplicate).\n
+7 0 Accounts: 1.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | last balance 0.00 EUR on 2026-11-30\n  2026-11: no statement from 2026-11-11\n
+== gap-in-the-middle-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=1 currency=978 opened_day=20454 closed_day=0 iban="BG80BNBG96611020345678" label="main"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20767 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=1 source=2 from_day=20773 to_day=20787 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=3 account=1 source=2 from_day=20768 to_day=20772 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=1
++books.bank_counts accounts=1 statements=3 lines=0 rejected=0 refused=0
+=7
+== balance-chain-empty transcript
+case balance-chain-empty
+1 0 Added account 1 main.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n
+2 0 Recorded statement 1 of main, 2026-11-01 to 2026-11-15: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+3 0 Recorded statement 2 of main, 2026-11-16 to 2026-11-30: 0 lines expected, 0.90 EUR to 0.90 EUR.\n
+4 0 Accounts: 1.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | last balance 0.90 EUR on 2026-11-30\n  2026-11: balance does not chain at 2026-11-16\n
+== balance-chain-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=1 currency=978 opened_day=20454 closed_day=0 iban="BG80BNBG96611020345678" label="main"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20772 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=1 source=2 from_day=20773 to_day=20787 file=0 opening=90 closing=90 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.bank_counts accounts=1 statements=2 lines=0 rejected=0 refused=0
+=7
+== incomplete-statement-empty transcript
+case incomplete-statement-empty
+1 0 Added account 1 main.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n
+2 0 Recorded statement 1 of main, 2026-11-01 to 2026-11-30: 2 lines expected, 0.00 EUR to 0.03 EUR.\n
+3 0 Statement 1 of main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 2 lines, sum 1.00 EUR, expected 0.03 EUR.\n
+4 0 Accounts: 1.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | last balance 0.03 EUR on 2026-11-30\n  2026-11: statement 1 incomplete (1 of 2 lines, 1.00 of 0.03 EUR)\n
+5 0 Added account 2 leva.\nAccount 2 leva | bank | BGN | opened 2026-01-01 | no statement yet\n
+6 0 Recorded statement 2 of leva, 2026-11-01 to 2026-11-30: 1 line expected, 0.00 BGN (0.00 EUR) to 0.03 BGN (0.02 EUR).\n
+7 0 Accounts: 2.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | last balance 0.03 EUR on 2026-11-30\n  2026-11: statement 1 incomplete (1 of 2 lines, 1.00 of 0.03 EUR)\nAccount 2 leva | bank | BGN | opened 2026-01-01 | last balance 0.03 BGN (0.02 EUR) on 2026-11-30\n  2026-11: statement 2 incomplete (0 of 1 line, 0.00 of 0.03 BGN)\n
+== incomplete-statement-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=1 currency=978 opened_day=20454 closed_day=0 iban="BG80BNBG96611020345678" label="main"
++books.account id=2 kind=1 currency=975 opened_day=20454 closed_day=0 iban="" label="leva"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=3 lines=2 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=3 lines=1 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=3 booked_day=20769 value_day=0 amount=100 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=2 statements=2 lines=1 rejected=0 refused=0
+=7
+== no-file-empty transcript
+case no-file-empty
+1 0 Added account 1 main.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n
+2 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-18 12:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+3 0 Recorded statement 1 of main, 2026-11-01 to 2026-11-30: 1 line expected, 0.00 EUR to 0.01 EUR.\n
+4 0 Statement 1 of main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 1 line, sum 1.00 EUR, expected 0.01 EUR.\n
+5 0 Accounts: 1.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | last balance 0.01 EUR on 2026-11-30\n  2026-11: statement 1 incomplete (1 of 1 line, 1.00 of 0.01 EUR)\n
+6 0 Attached file 1 to statement 1.\n
+7 0 Accounts: 1.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | last balance 0.01 EUR on 2026-11-30\n  2026-11: statement 1 incomplete (1 of 1 line, 1.00 of 0.01 EUR)\n
+== no-file-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=11
+-1
++invoices.record id=1 seen=1797588000 modified=1796000001 decided=0 issued_day=0 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
++books.account id=1 kind=1 currency=978 opened_day=20454 closed_day=0 iban="BG80BNBG96611020345678" label="main"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=1 opening=0 closing=1 lines=1 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=3 booked_day=20769 value_day=0 amount=100 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=1 statements=1 lines=1 rejected=0 refused=0
+=7
+== closed-with-money-empty transcript
+case closed-with-money-empty
+1 0 Added account 1 main.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n
+2 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-18 12:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+3 0 Recorded statement 1 of main, 2026-11-01 to 2026-11-20: 1 line expected, 0.00 EUR to -480.75 EUR.\n
+4 0 Attached file 1 to statement 1.\n
+5 0 Statement 1 of main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is complete: 1 line, -480.75 EUR from 0.00 EUR to -480.75 EUR.\n
+6 0 Changed account 1.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | closed 2026-11-20 | last balance -480.75 EUR on 2026-11-20\n
+7 0 Accounts: 1.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | closed 2026-11-20 | last balance -480.75 EUR on 2026-11-20\n  2026-11: closed with -480.75 EUR, not 0.00\n
+8 0 Accounts: 1.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | closed 2026-11-20 | last balance -480.75 EUR on 2026-11-20\n  2026-12: not active\n
+== closed-with-money-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=11
+-1
++invoices.record id=1 seen=1797588000 modified=1796000001 decided=0 issued_day=0 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
++books.account id=1 kind=1 currency=978 opened_day=20454 closed_day=20777 iban="BG80BNBG96611020345678" label="main"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20777 file=1 opening=0 closing=-48075 lines=1 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=2 booked_day=20769 value_day=0 amount=-48075 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=1 statements=1 lines=1 rejected=0 refused=0
+=7
+== nearly-full-empty transcript
+case nearly-full-empty
+1 0 Added account 1 main.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n
+2 0 Added account 2 bank-2.\nAccount 2 bank-2 | bank | EUR | opened 2026-01-01 | no statement yet\n
+3 0 Added account 3 bank-3.\nAccount 3 bank-3 | bank | EUR | opened 2026-01-01 | no statement yet\n
+4 0 Added account 4 bank-4.\nAccount 4 bank-4 | bank | EUR | opened 2026-01-01 | no statement yet\n
+5 0 Added account 5 bank-5.\nAccount 5 bank-5 | bank | EUR | opened 2026-01-01 | no statement yet\n
+6 0 Added account 6 bank-6.\nAccount 6 bank-6 | bank | EUR | opened 2026-01-01 | no statement yet\n
+7 0 Added account 7 bank-7.\nAccount 7 bank-7 | bank | EUR | opened 2026-01-01 | no statement yet\n
+8 0 Added account 8 bank-8.\nAccount 8 bank-8 | bank | EUR | opened 2026-01-01 | no statement yet\n
+9 0 Added account 9 bank-9.\nAccount 9 bank-9 | bank | EUR | opened 2026-01-01 | no statement yet\n
+10 0 Added account 10 bank-10.\nAccount 10 bank-10 | bank | EUR | opened 2026-01-01 | no statement yet\n
+11 0 Added account 11 bank-11.\nAccount 11 bank-11 | bank | EUR | opened 2026-01-01 | no statement yet\n
+12 0 Added account 12 bank-12.\nAccount 12 bank-12 | bank | EUR | opened 2026-01-01 | no statement yet\n
+13 0 Added account 13 bank-13.\nAccount 13 bank-13 | bank | EUR | opened 2026-01-01 | no statement yet\n
+14 0 Added account 14 bank-14.\nAccount 14 bank-14 | bank | EUR | opened 2026-01-01 | no statement yet\n
+15 0 Accounts: 14.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 2 bank-2 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 3 bank-3 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 4 bank-4 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 5 bank-5 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 6 bank-6 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 7 bank-7 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 8 bank-8 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 9 bank-9 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 10 bank-10 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 11 bank-11 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 12 bank-12 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 13 bank-13 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 14 bank-14 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\n
+16 0 Added account 15 bank-15.\nAccount 15 bank-15 | bank | EUR | opened 2026-01-01 | no statement yet\n
+17 0 Accounts: 15.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 2 bank-2 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 3 bank-3 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 4 bank-4 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 5 bank-5 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 6 bank-6 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 7 bank-7 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 8 bank-8 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 9 bank-9 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 10 bank-10 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 11 bank-11 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 12 bank-12 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 13 bank-13 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 14 bank-14 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nAccount 15 bank-15 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\nWarning: the accounts of the bank books are 93 % full (15 of 16).\n
+18 0 Added account 16 bank-16.\nAccount 16 bank-16 | bank | EUR | opened 2026-01-01 | no statement yet\n
+19 0 Accounts: 16.\nAccount 1 main | bank | EUR | IBAN BG80BNBG96611020345678 | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 2 bank-2 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 3 bank-3 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 4 bank-4 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 5 bank-5 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 6 bank-6 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 7 bank-7 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 8 bank-8 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 9 bank-9 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 10 bank-10 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 11 bank-11 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 12 bank-12 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 13 bank-13 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 14 bank-14 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 15 bank-15 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nAccount 16 bank-16 | bank | EUR | opened 2026-01-01 | no statement yet\n  2026-10: no statement from 2026-10-01\n  2026-11: no statement from 2026-11-01\n  2026-12: no statement from 2026-12-01\nWarning: the accounts of the bank books are 100 % full (16 of 16).\n
+== nearly-full-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=1 currency=978 opened_day=20454 closed_day=0 iban="BG80BNBG96611020345678" label="main"
++books.account id=2 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-2"
++books.account id=3 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-3"
++books.account id=4 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-4"
++books.account id=5 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-5"
++books.account id=6 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-6"
++books.account id=7 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-7"
++books.account id=8 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-8"
++books.account id=9 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-9"
++books.account id=10 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-10"
++books.account id=11 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-11"
++books.account id=12 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-12"
++books.account id=13 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-13"
++books.account id=14 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-14"
++books.account id=15 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-15"
++books.account id=16 kind=1 currency=978 opened_day=20454 closed_day=0 iban="" label="bank-16"
++books.bank_counts accounts=16 statements=0 lines=0 rejected=0 refused=0
+=7

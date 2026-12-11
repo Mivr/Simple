@@ -85,12 +85,26 @@ note, a text short of its length, the three pools). Out-of-range stored values (
 behaviour; they never call the module). Up to 40 old records: invoice readings (each after its file), files, marks, bank
 lines (after an account and a statement), recon members with notes and dissolutions, month closes, fiscal reports, month
 rejections, broken records the converter must refuse (bytes past an old payload, a reading with a person), and raw records of
-any claimed kind with any bytes. Texts are whole, cut (longer than one part, one part logged) or declared longer than they
+any claimed kind with any bytes. A reading may announce an EIK and a BIC (its `codes` bits) and then send their text or leave it
+out; one left out must stop (`eik_never_arrived`, `bic_never_arrived`), and so must one sent in a shape the old app refuses
+(lower-case letters of any length) instead of the old shape (EIK 9 or 13 digits, BIC 8 or 11 upper-case letters). Texts are whole, cut (longer than one part, one part logged) or declared longer than they
 are. One of three pools is preset near its capacity for a quarter of the inputs. One input in eight runs the whole frame, the
 others call the mapping directly. Checks: only expected results; a shaped log converts, or stops only on a pool that was
 preset; a broken record stops; no module refused a text; every written tail has the length its head declares and the letters
-the generator wrote; the total tail bytes and the number of `text_missing` bits equal the model's; the wrapping sum of all
+the generator wrote; the EIK and BIC of a reading carry the characters the generator sent in the old shape; the total tail bytes and the number of `text_missing` bits equal the model's; the wrapping sum of all
 amounts and the sum of the month-rejection requests equal the model's; the counts of every generated kind equal the model's.
+
+Fuzz group (ruling CJ3). The fuzz converts into a group of `KIT_FUZZ_GROUP_BYTES` (256 KiB) instead of the kit's own
+4 MiB `GROUP_BYTES` (CH4), so each input clears less memory; the directed tests keep the kit's group
+(`the_fuzz_group_is_only_for_the_fuzz`). The
+bound, in `tests/books_kit.h`: a fuzz output has at most `KIT_FUZZ_EVENTS` (160) events and deliveries, each payload at
+most `KIT_FUZZ_EVENT_BYTES` (1,024 bytes), so it needs at most 160 × `rawfile_event_bytes(RAWFILE_RECEIVED, 1024)` bytes,
+and `the_fuzz_group_holds_its_most_events` checks that this fits the group: no group splits, the output is the one the
+kit's 4 MiB group gives. Every fuzz run checks the bound (`convert_books_kit_fuzz_fits` in `tests/books_bound.c`: events plus deliveries, and
+the payload of every written record) and fails past it; `an_output_past_the_bound_is_seen` shows the check refuses one
+event too many and one byte too many, and `an_output_past_the_group_is_refused` that a direct output larger than its
+group stops with `CONVERT_FULL`, which the fuzz never accepts. Largest seen over the 200,000 standard runs and the corpus:
+83 events and deliveries, a 259-byte payload.
 
 ```
 buck2 build //tools/convert/books:books_fuzz__bin --target-platforms toolchains//:linux_fuzz --show-full-output
@@ -101,7 +115,14 @@ setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 ## Mutation check
 
 `tests/mutate.sh` applies each mutant to `src/`, builds the tests (release) and the fuzz, runs the repeatable fuzz, and restores
-`src/` with `git checkout` (`git status` is clean for `src/` at its end). Every mutant fails a directed test and stops the fuzz.
+`src/` with `git checkout` (`git status` is clean for `src/` at its end). Every mutant fails a directed test and stops the
+fuzz (standard command, `-seed=1 -runs=200000`), after ruling CJ6 at runs 1,930, 429, 503, 1,315, 439, 601, 789 and 456
+in the order of the table. Before ruling CJ4 this was not true of the second: the fuzz never stopped "EIK or BIC announced, never arrived"
+in 200,000 runs. The generator never set a reading's `codes`, so no reading announced an EIK or a BIC, and a raw record
+reaches that stop only with the code bits set, every other field valid and no code text, which random bytes do not
+find. The generator now announces codes and sometimes leaves their text out or sends it in a refused shape
+(`must_stop`). `fuzz_valid_bytes`, the input of the pinned digest and of `books_invoices_direct_test`, sends every
+announced code in the old shape (ruling CJ6); the digest is unchanged and the invoices differential agrees.
 
 | Guard | Mutant | Directed test that fails |
 |---|---|---|
@@ -110,6 +131,7 @@ setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 | zero bytes past an old payload, `books_convert.c` | not checked | `bytes_past_the_old_payload_stop` |
 | month rejection request, `books_convert.c` | 0x1033 gives 10 | `month_rejected_maps_each_command` |
 | a text is whole only at its declared length, `books_convert_text.c` | any whole text counts | `a_text_short_of_its_length_is_missing` |
+| a code text arrives only in the old shape (CJ6), `books_convert_text.c` | any one-part code text arrives | `a_lower_case_bic_never_arrives`, `an_eik_of_another_shape_never_arrives` |
 | reading `person` must be 0, `books_convert_invoices.c` | not checked | `a_reading_with_a_person_stops` |
 | time field of a close, `books_convert_plain.c` | at 4 instead of 8 | `month_closed_keeps_every_figure`, `month_reopened_carries_its_note` |
 
@@ -123,6 +145,23 @@ setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
   the field `eik_never_arrived` or `bic_never_arrived` at the record's position, and the conversion report counts it as a stop
   (ruling O: the data is never altered). The new catalog has no field for a pending code (only a length), so there was nothing
   to use instead. The IBAN keeps its `INVOICES_MISSING_IBAN` bit.
+- A code text arrives only as the old fold takes it (ruling CJ6): one part (`n_parts` 1) and the old app's code format, else
+  it counts as not arrived (the stop above; for the IBAN, the missing bit). The old fold (`fold_text` and `code_part_ok` in
+  `systems/club/invoices/invoices/src/invoices_fold.c`) rejects any other code text and leaves the code pending, so the old
+  app shows the invoice incomplete; the converter used to copy such a text into the reading and the new module dropped it,
+  losing the pending state (seed 7, invoice 1 of the differential with codes sent: problems 100 old, 36 new). The format is a
+  by-value port of `invoices_code_format_ok` (`systems/club/invoices/invoices/src/invoices_codes.c`) in
+  `src/books_convert_code.c`: EIK 9 or 13 digits; BIC 8 or 11 characters, the first 4 upper-case letters, the rest
+  upper-case letters or digits; IBAN 15 to 34 characters, 2 upper-case letters, 2 digits, then upper-case letters or digits.
+  The check digits are not part of the format (the old app reports them as `EIK_CHECK` and `IBAN_CHECK`). A wrong code text
+  followed by a right one, which the old fold would take second, stops on the second part (`part`). Tests
+  (`books_codes_test`, by value, old side and new side): BIC `abcd` and `deutdeff` stop with `bic_never_arrived` and the
+  old app's problems are 68 (missing, incomplete); `DEUTDEFF` and `DEUTDEFF500` arrive, problems 4 on both sides, views
+  equal; EIK `abcd`, `1234567890` and `12121212a` stop with `eik_never_arrived` (old problems 68); `121212121` arrives
+  (4 on both sides).
+  Over the 200,000 standard runs of `books_fuzz` (`-seed=1`), a check build that folds every converted output with the old
+  `invoices` library and the new `money_invoices` (the views of `books_invoices_direct_test`) compared 121,637 invoices
+  in 77,448 converted runs and found none that differ.
 - Recon notes: only the member with `note_len` above 0 receives the note.
 - A text cut off inside a group (fewer parts than declared) is not an error: the record is written with the text missing. Only
   a lone text cut at the end of the log stops.
