@@ -31,6 +31,10 @@ c_embed(name = "body_items_mojito", src = "cases/bodies/items_mojito.json", symb
 
 c_embed(name = "case_idle_day", src = "cases/idle_day.case", symbol = "iccase_case_idle_day", max_bytes = 262144)
 c_embed(name = "case_idle_quarter", src = "cases/idle_quarter.case", symbol = "iccase_case_idle_quarter", max_bytes = 262144)
+c_embed(name = "case_convert_after", src = "cases/convert_after.case", symbol = "iccase_case_convert_after", max_bytes = 262144)
+c_embed(name = "case_convert_prep", src = "cases/convert_prep.case", symbol = "iccase_case_convert_prep", max_bytes = 262144)
+c_embed(name = "seed_convert_prep", src = "data/convert_prep.dlog", symbol = "iccase_seed_convert_prep", max_bytes = 65536)
+c_embed(name = "case_convert_whole", src = "cases/convert_whole.case", symbol = "iccase_case_convert_whole", max_bytes = 262144)
 c_embed(name = "case_crash_update", src = "cases/crash/update.case", symbol = "iccase_case_crash_update", max_bytes = 262144)
 c_embed(name = "case_crash_add_late", src = "cases/crash/add_late.case", symbol = "iccase_case_crash_add_late", max_bytes = 262144)
 c_embed(name = "case_crash_add_early", src = "cases/crash/add_early.case", symbol = "iccase_case_crash_add_early", max_bytes = 262144)
@@ -59,9 +63,13 @@ c_library(
     name = "cases",
     srcs = [
         "src/iccase_cases.c",
+        "src/iccase_from.c",
         "src/iccase_text.c",
     ],
-    headers = ["iccase.h"],
+    headers = [
+        "iccase.h",
+        "iccase_from.h",
+    ],
     deps = [
         ":case_pull_menu",
         ":case_push_add",
@@ -92,6 +100,9 @@ c_library(
         ":body_items_mojito",
         ":case_idle_day",
         ":case_idle_quarter",
+        ":case_convert_after",
+        ":case_convert_whole",
+        ":case_convert_prep",
         ":case_crash_update",
         ":case_crash_add_late",
         ":case_crash_add_early",
@@ -141,9 +152,12 @@ c_library(
 
 c_binary(name = "iccase_golden", srcs = ["src/iccase_golden_main.c"], deps = [":old_side"])
 
+c_binary(name = "iccase_old_log", srcs = ["src/iccase_old_log_main.c"], deps = [":old_side"])
+
 c_library(
     name = "new_side",
     srcs = [
+        "src/iccase_convert.c",
         "src/iccase_new.c",
         "src/iccase_scan.c",
     ],
@@ -154,6 +168,10 @@ c_library(
     deps = [
         "//apps/club/app:app",
         "//tools/dump/new/money:money",
+        "//tools/convert/front:front",
+        "//tools/convert/front:old",
+        "//tools/convert/money:money",
+        "//tools/convert/venue:venue",
         "//tools/lake/print:print",
     ],
     exported_deps = [
@@ -210,3 +228,7 @@ c_test(name = "icash_windows_test", srcs = ["tests/icash_windows_test.c"], deps 
 c_fuzz(name = "icash_windows_fuzz", srcs = ["tests/icash_windows_fuzz.c"], deps = [":windows"])
 
 c_test(name = "icash_crash_test", srcs = ["tests/icash_crash_test.c"], deps = [":new_side"])
+
+c_test(name = "icash_convert_old_test", srcs = ["tests/icash_convert_old_test.c"], deps = [":old_side", ":seed_convert_prep"])
+
+c_test(name = "icash_convert_new_test", srcs = ["tests/icash_convert_new_test.c"], deps = [":new_side", ":seed_convert_prep"])

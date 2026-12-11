@@ -107,17 +107,44 @@ which follow the clock (`parity_outside_mask`).
 | `icash-restart-want` | dump exchange (2 lines) | kind 5: receipt listing window start seconds apart | lead, 2026-12-11 (D1, on the window condition) |
 | `icash-session-expired` | dump exchange (1 line) | kind 5: receipt listing window start seconds apart | lead, 2026-12-11 (D1, on the window condition) |
 | `icash-receipt-in-the-drift` | dump exchange (4 lines) | kind 5: receipt listing window start seconds apart | lead, 2026-12-11 (D1, on the window condition) |
-| `icash-receipt-in-the-drift` | dump money.sales_counts, notify.record (1 line each) | the same seconds move the pass end: `taken_up_to` and a notice raised 5 to 6 s later (runner clock, P751) | pending the lead |
+| `icash-receipt-in-the-drift` | dump money.sales_counts, notify.record (1 line each) | the same seconds move the pass end: `taken_up_to` and a notice raised 5 to 6 s later (runner clock, P751) | lead, 2026-12-11 |
 | `icash-push-add-landed` | dump exchange (2 lines) | kind 5: receipt listing window start seconds apart | lead, 2026-12-11 (D1, on the window condition) |
 
 The lead's condition on D1 (2026-12-11): consecutive listing windows overlap or touch on the new side. `iccase_windows_check`
 reads every receipt listing of the new side's exchange log and requires each window start to be at or before the
 local time of the previous listing of the same status (its nonce); `icash_new_test` checks it in every case and
 `icash_idle_test` over the quarter hour, and `iccase_idle` prints it for the idle day. The completed window starts at
-the newest receipt taken less 1,800 s (or now less 7 days), the deleted one at now less one day, so the overlap is
+the stored taken mark less 1,800 s (or now less 7 days), the deleted one at now less one day, so the overlap is
 large; `icash-receipt-in-the-drift` puts a receipt between the two sides' first window starts: its detail is fetched once
 and Money keeps it once on both sides.
 
 Crash in flight (ruling of 2026-12-11): new side only, `icash_crash_test` (`tools/parity/cases/icash` README), one exchange per
 class of port.md 4.7 crashed at every write point from 15 before to 8 after its sending. Old side: not testable (the old
 app has no crash point inside an exchange); this is no gap in the new code.
+The open-call count in that test (`open_calls == 0`) has a surviving mutant (the count forced to 0): no reachable run ends with
+an open call, because the runner settles before it stops; the check stays as a guard (lead, 2026-12-11). The `again` flag (a
+request delivered again after a restart is never sent) is covered by the session secret for iCash: a mutant that ignores
+`again` survives `icash_crash_test`, because the redelivered request has no session to sign with after the restart. D1 cases
+must test it alone (lead, 2026-12-11).
+
+The first-pass window (lead, 2026-12-11): the window difference above is accepted because the cutover never does a first pass.
+The converter carries the stored taken mark (`sales.taken_up_to`, through the Money mapping), so the new side's first start
+after conversion lists completed receipts from the mark less 1,800 s, as the old side does after a restart.
+`icash_convert_old_test` proves the seed (`data/convert_prep.dlog`, the old log of `cases/convert_prep.case`, two passes so
+the mark is stored) and that the old side, restarted an hour later (`convert_whole`), starts at 01:28:03; `icash_convert_new_test`
+converts the seed and runs `convert_after`: the new side's first listing starts at 01:28:03 too, and 7 days back without the seed.
+
+## d1
+
+`tools/parity/accepted/d1.txt` has no entry (T677b, `tools/parity/cases/d1`, its README): every case's transcript and
+dump are equal. The website inputs of the reservations catalog that phase 3 reached only through the bench kit
+(`port.md` 6.3: `resv.put`, `put_cancelled`, `drop`, `apply`, `fail`) run end to end with the d1 connector: `website_change`
+(put, put_cancelled), `website_missing` (drop), `push_update`, `push_book`, `push_cancel`, `push_unsure`, `push_limited`
+(apply) and `push_failed` (fail).
+
+Crash in flight: new side only, `d1_crash_test`, one exchange per class of port.md 4.7 (the change read, the check, the
+update, the booking insert) crashed at every write point from 15 before to 8 after its sending. D1 has no session, so the
+https driver's `again` flag is the only guard against sending a redelivered write after a restart; the test requires that
+no update or insert is sent twice byte for byte (`watched_repeats`, counted by the runner for the watched operation
+only), and a mutant that ignores `again` fails it. `want_restart` (both sides): a staff change waiting out a 429 when the
+host restarts is checked and written once after the restart.

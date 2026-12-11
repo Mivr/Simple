@@ -1,0 +1,14 @@
+# The cold pull, then a table change whose check is limited (429): the back-off, then the check and the write.
+case d1-push-limited
+at 1767225620
+answer d1 query.select.changed 200 bodies/changed.json
+answer d1 query.select.events 200 bodies/events.json
+answer d1 query.select.series 200 bodies/series.json
+answer d1 query.select.missing 200 bodies/empty.json
+ticks 90
+answer d1 query.select.check 429 bodies/limited.json
+answer d1 query.select.check 200 bodies/check_k7.json
+answer d1 query.update 200 bodies/changed_one.json
+call token:caller01@example.org update_reservation {"reservation_id":"c0c1c2c3-d0d1-4e0e-9f0f-a0a1a2a3a401","table":"K9"}
+ticks 600
+call token:caller01@example.org get_reservation {"reservation_id":"c0c1c2c3-d0d1-4e0e-9f0f-a0a1a2a3a401"}

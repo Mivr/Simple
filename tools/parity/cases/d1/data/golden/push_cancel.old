@@ -1,0 +1,51 @@
+case d1-push-cancel
+1 0 
+2 0 
+3 0 
+4 0 
+5 0 
+6 0 
+7 0 
+8 0 
+9 0 Requested; not yet on the website.\nReservation c0c1c2c3-d0d1-4e0e-9f0f-a0a1a2a3a401: change waiting.\nevent: a1a2a3a4-b1b2-4c1c-8d1d-e1e2e3e4e5e1 "North Evening", starts 2026-01-02 22:00\ntable: K7\nparty: 3\narrival: 22:15 local\nstatus: cancelled\nname: Todor Example\nphone: +000 111 222 333\nemail: todor@guest.example\nlanguage: en\nnotes: By the window\ncreated: 2025-12-31 11:00\nupdated: 2025-12-31 11:07\ncancelled: 2026-01-01 02:01 (guest called)\nwaiting for the website: status\nchanged on the website: -\nhistory: 1 change\nchange 1 | 2026-01-01 02:01 | caller01 | cancel | waiting\n
+10 0 
+11 0 Reservation c0c1c2c3-d0d1-4e0e-9f0f-a0a1a2a3a401: in sync.\nevent: a1a2a3a4-b1b2-4c1c-8d1d-e1e2e3e4e5e1 "North Evening", starts 2026-01-02 22:00\ntable: K7\nparty: 3\narrival: 22:15 local\nstatus: cancelled\nname: Todor Example\nphone: +000 111 222 333\nemail: todor@guest.example\nlanguage: en\nnotes: By the window\ncreated: 2025-12-31 11:00\nupdated: 2025-12-31 11:07\ncancelled: 2026-01-01 02:01 (guest called)\nwaiting for the website: -\nchanged on the website: -\nhistory: 1 change\nchange 1 | 2026-01-01 02:01 | caller01 | cancel | applied\n
+== dump
+calendar.brand brand=1 name="Example Club" url_base="https://club.example/events"
+calendar.event id=a1a2a3a4b1b24c1c8d1de1e2e3e4e5e1 start=1767384000 end=1767405600 brand=1 extra_brands=0 status=1 kind=1 flags=0 name="North Evening" slug="north-evening-01-02"
+calendar.series id=b1b2b3b4c1c24d1d8e1ef1f2f3f4f5f1 name="North Nights"
+calendar.counts events=1 series=1 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.counts people=1 rejected=0
+reservations.record id=c0c1c2c3d0d14e0e9f0fa0a1a2a3a401 event=a1a2a3a4b1b24c1c8d1de1e2e3e4e5e1 table="K7" created=1767171600 updated=1767172020 arrival=1335 party=3 status=2 lang="en" texts=31 cancelled=1767225710 outside=0 outside_fields=0 flags=7 name="Todor Example" phone="+000 111 222 333" email="todor@guest.example" notes="By the window" cancel_reason="guest called"
+reservations.change change=1 state=2 resv=c0c1c2c3d0d14e0e9f0fa0a1a2a3a401 event=a1a2a3a4b1b24c1c8d1de1e2e3e4e5e1 table="" at=1767225710 person=1 arrival=0 kind=2 fields=16 party=0 texts=16 lang="" outcome="" ready=0
+reservations.counts records=1 last_change=1 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+feedback.counts requests=0 comments=0 changes=0 rejected=0
+shifts.counts events=0 series=0 notes=0 rejected=0 unapplied=0
+contracts.counts contracts=0 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+notify.counts records=0 open=0 rejected=0 ignored=0
+money.sales_counts nights=0 kept=0 taken_up_to=0 frozen_up_to=0 rejected=0
+money.forecast_counts nights=0 rejected=0
+cash.counts entries=0 counts=0 voids=0 rejected=0 texts_refused=0
+pos.counts items=0 groups=0 changes=0 rejected=0 unapplied=0 next_key=0 next_change=0 category_next_key=0 category_next_change=0 category_changes=0
+bank.card_counts nights=0 kept=0 taken_up_to=0 newest=0 frozen_up_to=0 rejected=0
+bank.wallet_counts wallets=0 payees=0 txns=0 newest_txn=0 rejected=0
+bank.request_counts requests=0 rejected=0 refused=0
+invoices.counts records=0 ibans=0 rejected=0 texts_refused=0
+books.bank_counts accounts=0 statements=0 lines=0 rejected=0 refused=0
+books.recon_counts matches=0 members=0 rejected=0 refused=0 months=0
+books.fiscal_counts devices=0 reports=0 rejected=0
+monthend.counts months=0 marks=0 classes=0 rejected=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1
+exchange d1 query.select.changed 0 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT strftime('%Y-%m-%dT%H:%M:%f', updated_at) AS k, substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations) WHERE k > ? OR (k = ? AND id > ?) ORDER BY k, id LIMIT 25","params":["","",""]}
+exchange d1 query.select.changed 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT strftime('%Y-%m-%dT%H:%M:%f', updated_at) AS k, substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations) WHERE k > ? OR (k = ? AND id > ?) ORDER BY k, id LIMIT 25","params":["","",""]}
+exchange d1 query.select.events 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"WITH p AS (SELECT substr(id, 1, 40) AS id, start_datetime, end_datetime, brand_id, status, name, CASE WHEN json_valid(data) THEN data END AS d FROM event) SELECT p.id AS id, substr(p.start_datetime, 1, 40) AS starts, substr(p.end_datetime, 1, 40) AS ends, substr(p.brand_id, 1, 40) AS brand, substr(p.status, 1, 16) AS status, substr(p.name, 1, 120) AS name, substr(json_extract(p.d, '$.series_id'), 1, 40) AS series, (SELECT group_concat(substr(x.value, 1, 40), ',') FROM (SELECT value FROM json_each(p.d, '$.extra_brand_ids') LIMIT 9) AS x) AS extra, json_extract(p.d, '$.sold_out') AS sold_out, substr(json_extract(CASE WHEN json_valid(s.data) THEN s.data END, '$.event_type[0]'), 1, 16) AS kind FROM p LEFT JOIN event_series AS s ON s.id = json_extract(p.d, '$.series_id') WHERE p.id > ? ORDER BY p.id LIMIT 50","params":[""]}
+exchange d1 query.select.series 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT substr(id, 1, 40) AS id, substr(name, 1, 120) AS name FROM event_series) WHERE id > ? ORDER BY id LIMIT 200","params":[""]}
+exchange d1 query.select.missing 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT substr(value, 1, 40) AS id FROM json_each(?) WHERE value NOT IN (SELECT id FROM reservations)","params":["[\\"c0c1c2c3-d0d1-4e0e-9f0f-a0a1a2a3a401\\"]"]}
+exchange d1 query.select.check 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations) WHERE id = ?","params":["c0c1c2c3-d0d1-4e0e-9f0f-a0a1a2a3a401"]}
+exchange d1 query.update 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"UPDATE reservations SET status = 'cancelled', cancelled_at = ?, cancellation_reason = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ? AND status = 'active'","params":["2026-01-01T00:01:50Z","guest called","c0c1c2c3-d0d1-4e0e-9f0f-a0a1a2a3a401"]}
+exchange d1 query.select.changed 200 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT strftime('%Y-%m-%dT%H:%M:%f', updated_at) AS k, substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations) WHERE k > ? OR (k = ? AND id > ?) ORDER BY k, id LIMIT 25","params":["2025-12-31T09:05:00.500","2025-12-31T09:05:00.500",""]}
+exchange d1 query.select.changed 0 POST /client/v4/accounts/a1b2c3d4e5f60718293a4b5c6d7e8f90/d1/database/7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d/query {"sql":"SELECT * FROM (SELECT strftime('%Y-%m-%dT%H:%M:%f', updated_at) AS k, substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations) WHERE k > ? OR (k = ? AND id > ?) ORDER BY k, id LIMIT 25","params":["2025-12-31T09:05:00.500","2025-12-31T09:05:00.500",""]}

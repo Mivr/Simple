@@ -1,0 +1,237 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_embed(name = "case_pull_cold", src = "cases/pull_cold.case", symbol = "d1case_case_pull_cold", max_bytes = 262144)
+c_embed(name = "case_push_book", src = "cases/push_book.case", symbol = "d1case_case_push_book", max_bytes = 262144)
+c_embed(name = "case_push_cancel", src = "cases/push_cancel.case", symbol = "d1case_case_push_cancel", max_bytes = 262144)
+c_embed(name = "case_push_failed", src = "cases/push_failed.case", symbol = "d1case_case_push_failed", max_bytes = 262144)
+c_embed(name = "case_push_limited", src = "cases/push_limited.case", symbol = "d1case_case_push_limited", max_bytes = 262144)
+c_embed(name = "case_push_unsure", src = "cases/push_unsure.case", symbol = "d1case_case_push_unsure", max_bytes = 262144)
+c_embed(name = "case_push_update", src = "cases/push_update.case", symbol = "d1case_case_push_update", max_bytes = 262144)
+c_embed(name = "case_want_restart", src = "cases/want_restart.case", symbol = "d1case_case_want_restart", max_bytes = 262144)
+c_embed(name = "case_website_change", src = "cases/website_change.case", symbol = "d1case_case_website_change", max_bytes = 262144)
+c_embed(name = "case_website_missing", src = "cases/website_missing.case", symbol = "d1case_case_website_missing", max_bytes = 262144)
+c_embed(name = "case_idle_day", src = "cases/idle_day.case", symbol = "d1case_case_idle_day", max_bytes = 262144)
+c_embed(name = "case_idle_quarter", src = "cases/idle_quarter.case", symbol = "d1case_case_idle_quarter", max_bytes = 262144)
+c_embed(name = "case_crash_book_early", src = "cases/crash/book_early.case", symbol = "d1case_case_crash_book_early", max_bytes = 262144)
+c_embed(name = "case_crash_book_late", src = "cases/crash/book_late.case", symbol = "d1case_case_crash_book_late", max_bytes = 262144)
+c_embed(name = "case_crash_read", src = "cases/crash/read.case", symbol = "d1case_case_crash_read", max_bytes = 262144)
+c_embed(name = "case_crash_update_early", src = "cases/crash/update_early.case", symbol = "d1case_case_crash_update_early", max_bytes = 262144)
+c_embed(name = "case_crash_update_late", src = "cases/crash/update_late.case", symbol = "d1case_case_crash_update_late", max_bytes = 262144)
+
+c_embed(name = "body_changed", src = "cases/bodies/changed.json", symbol = "d1case_body_changed", max_bytes = 262144)
+c_embed(name = "body_changed_cancelled", src = "cases/bodies/changed_cancelled.json", symbol = "d1case_body_changed_cancelled", max_bytes = 262144)
+c_embed(name = "body_changed_none", src = "cases/bodies/changed_none.json", symbol = "d1case_body_changed_none", max_bytes = 262144)
+c_embed(name = "body_changed_one", src = "cases/bodies/changed_one.json", symbol = "d1case_body_changed_one", max_bytes = 262144)
+c_embed(name = "body_changed_party", src = "cases/bodies/changed_party.json", symbol = "d1case_body_changed_party", max_bytes = 262144)
+c_embed(name = "body_check_booked", src = "cases/bodies/check_booked.json", symbol = "d1case_body_check_booked", max_bytes = 262144)
+c_embed(name = "body_check_cancelled", src = "cases/bodies/check_cancelled.json", symbol = "d1case_body_check_cancelled", max_bytes = 262144)
+c_embed(name = "body_check_k7", src = "cases/bodies/check_k7.json", symbol = "d1case_body_check_k7", max_bytes = 262144)
+c_embed(name = "body_check_k9", src = "cases/bodies/check_k9.json", symbol = "d1case_body_check_k9", max_bytes = 262144)
+c_embed(name = "body_empty", src = "cases/bodies/empty.json", symbol = "d1case_body_empty", max_bytes = 262144)
+c_embed(name = "body_events", src = "cases/bodies/events.json", symbol = "d1case_body_events", max_bytes = 262144)
+c_embed(name = "body_limited", src = "cases/bodies/limited.json", symbol = "d1case_body_limited", max_bytes = 262144)
+c_embed(name = "body_missing_one", src = "cases/bodies/missing_one.json", symbol = "d1case_body_missing_one", max_bytes = 262144)
+c_embed(name = "body_series", src = "cases/bodies/series.json", symbol = "d1case_body_series", max_bytes = 262144)
+c_embed(name = "body_venue_changed_01", src = "cases/bodies/venue_changed_01.json", symbol = "d1case_body_venue_changed_01", max_bytes = 262144)
+c_embed(name = "body_venue_changed_02", src = "cases/bodies/venue_changed_02.json", symbol = "d1case_body_venue_changed_02", max_bytes = 262144)
+c_embed(name = "body_venue_changed_03", src = "cases/bodies/venue_changed_03.json", symbol = "d1case_body_venue_changed_03", max_bytes = 262144)
+c_embed(name = "body_venue_changed_04", src = "cases/bodies/venue_changed_04.json", symbol = "d1case_body_venue_changed_04", max_bytes = 262144)
+c_embed(name = "body_venue_changed_05", src = "cases/bodies/venue_changed_05.json", symbol = "d1case_body_venue_changed_05", max_bytes = 262144)
+c_embed(name = "body_venue_changed_06", src = "cases/bodies/venue_changed_06.json", symbol = "d1case_body_venue_changed_06", max_bytes = 262144)
+c_embed(name = "body_venue_changed_07", src = "cases/bodies/venue_changed_07.json", symbol = "d1case_body_venue_changed_07", max_bytes = 262144)
+c_embed(name = "body_venue_changed_08", src = "cases/bodies/venue_changed_08.json", symbol = "d1case_body_venue_changed_08", max_bytes = 262144)
+c_embed(name = "body_venue_changed_09", src = "cases/bodies/venue_changed_09.json", symbol = "d1case_body_venue_changed_09", max_bytes = 262144)
+c_embed(name = "body_venue_changed_10", src = "cases/bodies/venue_changed_10.json", symbol = "d1case_body_venue_changed_10", max_bytes = 262144)
+c_embed(name = "body_venue_changed_11", src = "cases/bodies/venue_changed_11.json", symbol = "d1case_body_venue_changed_11", max_bytes = 262144)
+c_embed(name = "body_venue_changed_12", src = "cases/bodies/venue_changed_12.json", symbol = "d1case_body_venue_changed_12", max_bytes = 262144)
+c_embed(name = "body_venue_events_1", src = "cases/bodies/venue_events_1.json", symbol = "d1case_body_venue_events_1", max_bytes = 262144)
+c_embed(name = "body_venue_events_2", src = "cases/bodies/venue_events_2.json", symbol = "d1case_body_venue_events_2", max_bytes = 262144)
+c_embed(name = "body_venue_resv_01", src = "cases/bodies/venue_resv_01.json", symbol = "d1case_body_venue_resv_01", max_bytes = 262144)
+c_embed(name = "body_venue_resv_02", src = "cases/bodies/venue_resv_02.json", symbol = "d1case_body_venue_resv_02", max_bytes = 262144)
+c_embed(name = "body_venue_resv_03", src = "cases/bodies/venue_resv_03.json", symbol = "d1case_body_venue_resv_03", max_bytes = 262144)
+c_embed(name = "body_venue_resv_04", src = "cases/bodies/venue_resv_04.json", symbol = "d1case_body_venue_resv_04", max_bytes = 262144)
+c_embed(name = "body_venue_resv_05", src = "cases/bodies/venue_resv_05.json", symbol = "d1case_body_venue_resv_05", max_bytes = 262144)
+c_embed(name = "body_venue_resv_06", src = "cases/bodies/venue_resv_06.json", symbol = "d1case_body_venue_resv_06", max_bytes = 262144)
+c_embed(name = "body_venue_resv_07", src = "cases/bodies/venue_resv_07.json", symbol = "d1case_body_venue_resv_07", max_bytes = 262144)
+c_embed(name = "body_venue_resv_08", src = "cases/bodies/venue_resv_08.json", symbol = "d1case_body_venue_resv_08", max_bytes = 262144)
+c_embed(name = "body_venue_resv_09", src = "cases/bodies/venue_resv_09.json", symbol = "d1case_body_venue_resv_09", max_bytes = 262144)
+c_embed(name = "body_venue_resv_10", src = "cases/bodies/venue_resv_10.json", symbol = "d1case_body_venue_resv_10", max_bytes = 262144)
+c_embed(name = "body_venue_resv_11", src = "cases/bodies/venue_resv_11.json", symbol = "d1case_body_venue_resv_11", max_bytes = 262144)
+c_embed(name = "body_venue_resv_12", src = "cases/bodies/venue_resv_12.json", symbol = "d1case_body_venue_resv_12", max_bytes = 262144)
+c_embed(name = "body_venue_series", src = "cases/bodies/venue_series.json", symbol = "d1case_body_venue_series", max_bytes = 262144)
+
+c_embed(name = "venue_text", src = "venue.txt", symbol = "d1case_venue_text", max_bytes = 4096)
+
+c_embed(name = "golden_pull_cold", src = "data/golden/pull_cold.old", symbol = "d1case_golden_pull_cold", max_bytes = 16777216)
+c_embed(name = "golden_push_book", src = "data/golden/push_book.old", symbol = "d1case_golden_push_book", max_bytes = 16777216)
+c_embed(name = "golden_push_cancel", src = "data/golden/push_cancel.old", symbol = "d1case_golden_push_cancel", max_bytes = 16777216)
+c_embed(name = "golden_push_failed", src = "data/golden/push_failed.old", symbol = "d1case_golden_push_failed", max_bytes = 16777216)
+c_embed(name = "golden_push_limited", src = "data/golden/push_limited.old", symbol = "d1case_golden_push_limited", max_bytes = 16777216)
+c_embed(name = "golden_push_unsure", src = "data/golden/push_unsure.old", symbol = "d1case_golden_push_unsure", max_bytes = 16777216)
+c_embed(name = "golden_push_update", src = "data/golden/push_update.old", symbol = "d1case_golden_push_update", max_bytes = 16777216)
+c_embed(name = "golden_want_restart", src = "data/golden/want_restart.old", symbol = "d1case_golden_want_restart", max_bytes = 16777216)
+c_embed(name = "golden_website_change", src = "data/golden/website_change.old", symbol = "d1case_golden_website_change", max_bytes = 16777216)
+c_embed(name = "golden_website_missing", src = "data/golden/website_missing.old", symbol = "d1case_golden_website_missing", max_bytes = 16777216)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/d1case_cases.c",
+        "src/d1case_text.c",
+    ],
+    headers = ["d1case.h"],
+    deps = [
+        ":case_pull_cold",
+        ":case_push_book",
+        ":case_push_cancel",
+        ":case_push_failed",
+        ":case_push_limited",
+        ":case_push_unsure",
+        ":case_push_update",
+        ":case_want_restart",
+        ":case_website_change",
+        ":case_website_missing",
+        ":case_idle_day",
+        ":case_idle_quarter",
+        ":case_crash_book_early",
+        ":case_crash_book_late",
+        ":case_crash_read",
+        ":case_crash_update_early",
+        ":case_crash_update_late",
+        ":body_changed",
+        ":body_changed_cancelled",
+        ":body_changed_none",
+        ":body_changed_one",
+        ":body_changed_party",
+        ":body_check_booked",
+        ":body_check_cancelled",
+        ":body_check_k7",
+        ":body_check_k9",
+        ":body_empty",
+        ":body_events",
+        ":body_limited",
+        ":body_missing_one",
+        ":body_series",
+        ":body_venue_changed_01",
+        ":body_venue_changed_02",
+        ":body_venue_changed_03",
+        ":body_venue_changed_04",
+        ":body_venue_changed_05",
+        ":body_venue_changed_06",
+        ":body_venue_changed_07",
+        ":body_venue_changed_08",
+        ":body_venue_changed_09",
+        ":body_venue_changed_10",
+        ":body_venue_changed_11",
+        ":body_venue_changed_12",
+        ":body_venue_events_1",
+        ":body_venue_events_2",
+        ":body_venue_resv_01",
+        ":body_venue_resv_02",
+        ":body_venue_resv_03",
+        ":body_venue_resv_04",
+        ":body_venue_resv_05",
+        ":body_venue_resv_06",
+        ":body_venue_resv_07",
+        ":body_venue_resv_08",
+        ":body_venue_resv_09",
+        ":body_venue_resv_10",
+        ":body_venue_resv_11",
+        ":body_venue_resv_12",
+        ":body_venue_series",
+        ":venue_text",
+        "//tools/parity/outside:outside",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/d1case_goldens.c"],
+    headers = ["d1case_goldens.h"],
+    deps = [
+        ":golden_pull_cold",
+        ":golden_push_book",
+        ":golden_push_cancel",
+        ":golden_push_failed",
+        ":golden_push_limited",
+        ":golden_push_unsure",
+        ":golden_push_update",
+        ":golden_want_restart",
+        ":golden_website_change",
+        ":golden_website_missing",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/d1case_old.c"],
+    headers = ["d1case_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+        "//tools/parity/outside:outside",
+    ],
+)
+
+c_binary(name = "d1case_golden", srcs = ["src/d1case_golden_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/d1case_new.c",
+        "src/d1case_scan.c",
+    ],
+    headers = [
+        "d1case_new.h",
+        "d1case_scan.h",
+    ],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/dump/new/money:money",
+        "//tools/lake/print:print",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+        "//tools/parity/outside:outside",
+    ],
+)
+
+c_binary(name = "d1case_try_new", srcs = ["src/d1case_try_new_main.c"], deps = [":new_side"])
+
+c_test(name = "d1_old_test", srcs = ["tests/d1_old_test.c"], deps = [":goldens", ":old_side"])
+
+c_test(
+    name = "d1_new_test",
+    srcs = ["tests/d1_new_test.c"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/accepted:d1",
+    ],
+)
+
+c_test(name = "d1_text_test", srcs = ["tests/d1_text_test.c"], deps = [":cases", "//tools/parity/case:case"])
+
+c_test(name = "d1_crash_test", srcs = ["tests/d1_crash_test.c"], deps = [":new_side"])
+
+c_library(
+    name = "idle",
+    srcs = ["src/d1case_idle.c"],
+    headers = ["d1case_idle.h"],
+    deps = ["//tools/lake/print:print"],
+    exported_deps = [":new_side"],
+)
+
+c_binary(name = "d1case_idle", srcs = ["src/d1case_idle_main.c"], deps = [":idle"])
+
+c_test(name = "d1_idle_test", srcs = ["tests/d1_idle_test.c"], deps = [":idle"])

@@ -103,7 +103,7 @@ typedef struct parity_new_crash {
     uint32_t printed;
     uint32_t repeats;
     uint32_t open_calls;
-    uint32_t reserved;
+    uint32_t watched_repeats;
     uint64_t prints[PARITY_NEW_CRASH_PRINTS];
 } parity_new_crash;
 

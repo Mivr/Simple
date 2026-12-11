@@ -1,0 +1,16 @@
+# The cold pull of pull_cold, crashed around the sending of its reads; the restart reads again.
+case d1-crash-read
+at 1767225620
+answer d1 query.select.changed 200 bodies/changed.json
+answer d1 query.select.events 200 bodies/events.json
+answer d1 query.select.series 200 bodies/series.json
+answer d1 query.select.missing 200 bodies/empty.json
+answer d1 query.select.changed 200 bodies/changed.json
+answer d1 query.select.events 200 bodies/events.json
+answer d1 query.select.series 200 bodies/series.json
+answer d1 query.select.missing 200 bodies/empty.json
+answer d1 query.select.all 200 bodies/check_k7.json
+ticks 240
+call token:caller01@example.org get_reservation {"reservation_id":"c0c1c2c3-d0d1-4e0e-9f0f-a0a1a2a3a401"}
+call token:caller01@example.org list_reservations {"event_id":"a1a2a3a4-b1b2-4c1c-8d1d-e1e2e3e4e5e1"}
+call token:caller01@example.org sync.status {}
