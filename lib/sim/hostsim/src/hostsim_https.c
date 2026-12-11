@@ -52,6 +52,12 @@ static void log_exchange(hostsim *sim, const hostsim_rule *rule) {
     sim->exchanges++;
 }
 
+static https_outcome no_rule(hostsim *sim, const https_exchange *call, https_reply *reply) {
+    if (sim->config.serve != NULL) return sim->config.serve(sim->config.serve_context, call, reply);
+    sim->unmatched++;
+    return HTTPS_UNREACHABLE;
+}
+
 static https_outcome exchange(void *context, const root_asked *asked) {
     hostsim *sim = context;
     const https_exchange *call = asked->exchange;
@@ -61,10 +67,7 @@ static https_outcome exchange(void *context, const root_asked *asked) {
     if (call == NULL || call->wire == NULL) return HTTPS_UNREACHABLE;
     rule = rule_for(sim, call->wire);
     log_exchange(sim, rule);
-    if (rule == NULL) {
-        sim->unmatched++;
-        return HTTPS_UNREACHABLE;
-    }
+    if (rule == NULL) return no_rule(sim, call, reply);
     rule->used++;
     if (late(sim, &rule->answer, call->deadline_ms)) {
         reply->exchanged = 1;

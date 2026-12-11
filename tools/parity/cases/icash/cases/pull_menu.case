@@ -1,0 +1,15 @@
+# One pull with a menu of two groups and three items, and one completed receipt with its detail.
+case icash-pull-menu
+at 1767225600
+answer icash login 200 bodies/login.json
+answer icash get-sale-item-groups 200 bodies/groups.json
+answer icash get-sale-items 200 bodies/items.json
+answer icash operations-list.normal 200 bodies/completed.json
+answer icash get-operation 200 bodies/receipt.json
+answer icash operations-list.deleted 200 bodies/empty.json
+answer icash operations-list.pos_open 200 bodies/empty.json
+crash
+ticks 60
+call token:caller01@example.org sync.status {}
+call token:caller01@example.org pos.list_products {}
+call token:caller01@example.org pos.list_categories {}

@@ -7,6 +7,7 @@ c_library(
         "src/new_filter.c",
         "src/new_fixture.c",
         "src/new_open.c",
+        "src/new_outside.c",
         "src/new_reply.c",
         "src/new_request.c",
         "src/new_run.c",
@@ -35,6 +36,7 @@ c_library(
         "//tools/convert/frame:frame",
         "//tools/convert/venue:venue",
         "//tools/parity/case:case",
+        "//tools/parity/outside:outside",
     ],
     visibility = ["PUBLIC"],
 )

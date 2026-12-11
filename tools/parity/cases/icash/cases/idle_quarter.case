@@ -1,0 +1,30 @@
+# A quarter of an hour of the idle day (idle_day.case): the same venue and answers, short enough for one test.
+case icash-idle-quarter
+at 1767225600
+answer icash login 200 bodies/login.json
+answer icash login 200 bodies/login.json
+answer icash login 200 bodies/login.json
+answer icash get-sale-item-groups 200 bodies/venue_groups.json
+answer icash get-sale-items 200 bodies/venue_items_1.json
+answer icash get-sale-items 200 bodies/venue_items_2.json
+answer icash get-sale-items 200 bodies/venue_items_3.json
+answer icash get-sale-item-groups 200 bodies/venue_groups.json
+answer icash get-sale-items 200 bodies/venue_items_1.json
+answer icash get-sale-items 200 bodies/venue_items_2.json
+answer icash get-sale-items 200 bodies/venue_items_3.json
+answer icash get-sale-item-groups 200 bodies/venue_groups.json
+answer icash get-sale-items 200 bodies/venue_items_1.json
+answer icash get-sale-items 200 bodies/venue_items_2.json
+answer icash get-sale-items 200 bodies/venue_items_3.json
+answer icash operations-list.normal 200 bodies/empty.json
+answer icash operations-list.deleted 200 bodies/empty.json
+answer icash operations-list.pos_open 200 bodies/empty.json
+answer icash operations-list.normal 200 bodies/empty.json
+answer icash operations-list.deleted 200 bodies/empty.json
+answer icash operations-list.pos_open 200 bodies/empty.json
+answer icash operations-list.normal 200 bodies/empty.json
+answer icash operations-list.deleted 200 bodies/empty.json
+answer icash operations-list.pos_open 200 bodies/empty.json
+crash
+ticks 900
+call token:caller01@example.org sync.status {}

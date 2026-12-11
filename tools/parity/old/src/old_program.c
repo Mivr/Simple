@@ -16,11 +16,18 @@ static simfs_t sim;
 static posix_fs_t directory;
 static posix_fs_t rows_directory;
 static char case_directory[PARITY_OLD_PATH_BYTES];
+static parity_outside_setup outside;
+static bool outside_on;
+static char outside_venue[PARITY_OUTSIDE_VENUE_BYTES + 1];
+static char exchanges_room[PARITY_OLD_TRANSCRIPT_BYTES];
+static core_buf_t exchanges;
 static char rows_path[PARITY_OLD_PATH_BYTES];
 
 static const char usage_text[] =
     "usage: parity_old run <case file> <directory> <transcript file>\n"
     "       parity_old sim <case file> <seed log or -> <transcript file> <log file>\n"
+    "       parity_old outside <services 1-7> <venue file or -> <case file> <seed log or -> <transcript file> <log file>\n"
+    "                          <exchanges file>\n"
     "       parity_old golden <directory>\n"
     "       parity_old seed <directory>\n";
 
@@ -64,6 +71,9 @@ static parity_old_exit finish(parity_old_rc result, core_buf_t *transcript, cons
 
 static parity_old_rc run_case(ports_kfs_t files, core_buf_t *transcript) {
     parity_old_prepare(&runner, files, (parity_old_bodies){case_directory, old_files_body});
+    if (outside_on && !parity_old_outside(&runner, &outside, &exchanges)) {
+        return PARITY_OLD_E_ARG;
+    }
     if (!core_buf_init(transcript, transcript_room, sizeof transcript_room)) {
         return PARITY_OLD_E_ARG;
     }
@@ -134,8 +144,43 @@ static parity_old_exit write_seed(char **arguments, core_buf_t *report) {
     return result == PARITY_OLD_OK ? PARITY_OLD_EXIT_OK : say(report, "seed: ", parity_old_rc_text(result), PARITY_OLD_EXIT_FAIL);
 }
 
+static bool outside_from(const char *services_text, const char *venue_path) {
+    uint32_t services = 0;
+    size_t length = 0;
+    if (!parity_outside_services_of(services_text, &services) || !core_buf_init(&exchanges, exchanges_room, sizeof exchanges_room)) {
+        return false;
+    }
+    if (strcmp(venue_path, "-") != 0 && !old_files_read(venue_path, outside_venue, sizeof outside_venue, &length)) {
+        return false;
+    }
+    outside_on = true;
+    return parity_outside_setup_venue(&outside, services, (core_str_t){outside_venue, length});
+}
+
+static parity_old_exit run_outside(char **arguments, core_buf_t *report) {
+    parity_old_exit code;
+    if (!outside_from(arguments[2], arguments[3])) {
+        return say(report, "cannot use the services or the venue file ", arguments[3], PARITY_OLD_EXIT_USAGE);
+    }
+    code = run_simulated(arguments + 2, report);
+    if (!old_files_write(arguments[8], core_buf_str(&exchanges))) {
+        return say(report, "cannot write ", arguments[8], PARITY_OLD_EXIT_USAGE);
+    }
+    return code;
+}
+
 static bool command_is(int count, char **arguments, const char *name, int wanted) {
     return count == wanted && strcmp(arguments[1], name) == 0;
+}
+
+static parity_old_exit other_command(int count, char **arguments, core_buf_t *report) {
+    if (command_is(count, arguments, "golden", 3)) {
+        return write_golden(arguments, report);
+    }
+    if (command_is(count, arguments, "seed", 3)) {
+        return write_seed(arguments, report);
+    }
+    return say(report, usage_text, "", PARITY_OLD_EXIT_USAGE);
 }
 
 parity_old_exit parity_old_program(int count, char **arguments, core_buf_t *report) {
@@ -148,11 +193,8 @@ parity_old_exit parity_old_program(int count, char **arguments, core_buf_t *repo
     if (command_is(count, arguments, "sim", 6)) {
         return run_simulated(arguments, report);
     }
-    if (command_is(count, arguments, "golden", 3)) {
-        return write_golden(arguments, report);
+    if (command_is(count, arguments, "outside", 9)) {
+        return run_outside(arguments, report);
     }
-    if (command_is(count, arguments, "seed", 3)) {
-        return write_seed(arguments, report);
-    }
-    return say(report, usage_text, "", PARITY_OLD_EXIT_USAGE);
+    return other_command(count, arguments, report);
 }

@@ -19,6 +19,7 @@ c_library(
         "//lib/base/ports:ports",
         "//lib/rt/rawfile:rawfile",
     ],
+    visibility = ["PUBLIC"],
 )
 
 c_binary(

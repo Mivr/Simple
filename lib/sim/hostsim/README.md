@@ -74,9 +74,12 @@ bytes each (five `http.send` parts fit).
 Rules answer by host and path (`hostsim_rule_add`): the first rule whose host and path equal the request's and that
 has uses left (`times`, 0 for every exchange) answers with its outcome, status, `Retry-After`, body and `exchanged`;
 a `delay_ms` moves the clock, and one past the exchange's deadline is `TIMEOUT` with `exchanged` 1. A body longer than
-the driver's room is `TOO_LARGE`, `exchanged` 1, as `httpsx` answers. A request no rule takes is `UNREACHABLE` with
-`exchanged` 0 and counted in `hostsim_unmatched`. Each rule counts its exchanges (`hostsim_rule_used`, a count per
-logical request), and the first 64 exchanges are logged with their time and rule (`hostsim_exchange_at`).
+the driver's room is `TOO_LARGE`, `exchanged` 1, as `httpsx` answers. A request no rule takes goes to the
+configuration's `serve` (with `serve_context`) when one is set: it fills the reply and the answer room as a driver
+would and returns the outcome; the parity runner answers the outside services this way, from the request's whole
+wire. Without `serve`, a request no rule takes is `UNREACHABLE` with `exchanged` 0 and counted in
+`hostsim_unmatched`. Each rule counts its exchanges (`hostsim_rule_used`, a count per logical request), and the first 64
+exchanges are logged with their time and rule (`hostsim_exchange_at`).
 
 ## The key fixture
 
@@ -88,7 +91,7 @@ clock starts at 1,800,000,000, inside the fixture's case clock (1,700,000,000 to
 
 ## Files, faults and the event file
 
-`hostsim_files(sim, place)` gives the data, blob or credentials directory. `hostsim_fault` arms a `simfs` fault; a
+`hostsim_files(sim, place)` gives the data, blob or credentials directory. The blob directory is a `simfs` of 8 MiB unless the configuration's `blobs` gives storage, its size and the data size (a place the storage cannot hold keeps the 8 MiB one): the blobs driver keeps the push mark free, so an application whose push mark is above 8 MiB (the club's is about 76 MB) stores no answer as a blob without it; the parity runner gives the push mark and 16 MiB. `hostsim_fault` arms a `simfs` fault; a
 `DIE` that fires makes the process crash at the end of that turn (it never runs the exit path, as a power loss), and
 the next `hostsim_start` revives the directory (which also disarms its other faults). `hostsim_room(sim, free)` leaves
 `free` bytes free in the data directory, `hostsim_room_back` gives the room back. `hostsim_push_mark(root)` is the
@@ -112,8 +115,9 @@ runs `evreplay` over it; both use the template's memory and tables, which only a
 
 On a fixture application of their own (`tests/fixture_app.c`): Front with `outcall.queue`, `signin.check`,
 `signin.fetch` and a desk module that answers every request with its token verdict and email. `hostsim_serve_test`,
-`hostsim_listener_test` (the wait with nothing to watch, readiness, refused clients, no spin), `hostsim_https_test`,
-`hostsim_keys_test`, `hostsim_life_test` (quiescence, lock, port, stop, crash and restart, a real-file port, a stall,
+`hostsim_listener_test` (the wait with nothing to watch, readiness, refused clients, no spin), `hostsim_https_test` (rules,
+the `serve` hook for a request no rule takes, a blob place of the caller's size), `hostsim_keys_test`,
+`hostsim_life_test` (quiescence, lock, port, stop, crash and restart, a real-file port, a stall,
 the comparison with `root_run`), `hostsim_crash_test` (a `DIE` at every write point of a call: one answer or none,
 replay `SAME`), `hostsim_space_test` (low space holds requests; they are served in order when room returns),
 `hostsim_quiet_test` (quiescence under the dense clock equals quiescence before it, on this fixture, J1 and one club

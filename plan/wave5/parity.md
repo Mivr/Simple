@@ -87,3 +87,22 @@ Entries of `tools/parity/accepted/monthend.txt` (rulings CL, CO).
 | Case | Place | Reason | Initials, date |
 |---|---|---|---|
 | `close-refusals-ledger` | dump, `monthend.counts` | CL, CO1: two refused closes (not ready; already closed) stored as `monthend.rejected` on the new side (`rejected=0` against `rejected=2`); every reply, the reads after each refusal and the probe equal | sint for the lead 2026-12-11 |
+
+## icash
+
+Entries of `tools/parity/accepted/icash.txt` (T677a, `tools/parity/cases/icash`). Every entry is kind 5 of port.md 6.4: the
+new side parses a listing one slice a tick, so the receipt listings after a pull go out a few seconds later than the old
+ones and their window start (`OperationCompleteDateFrom` or `OperationCreateDateFrom`, now minus the overlap) differs by
+those seconds; method, session, paging and every other field are equal. The comparison drops the nonce and signature,
+which follow the clock (`parity_outside_mask`).
+
+| Case | Place | Reason | Initials, date |
+|---|---|---|---|
+| `icash-limited` | dump exchange (2 lines) | kind 5: receipt listing window start seconds apart | pending the lead |
+| `icash-pull-menu` | dump exchange (2 lines) | kind 5: receipt listing window start seconds apart | pending the lead |
+| `icash-push-add` | dump exchange (2 lines) | kind 5: receipt listing window start seconds apart | pending the lead |
+| `icash-push-add-restart` | dump exchange (2 lines) | kind 5: receipt listing window start seconds apart | pending the lead |
+| `icash-push-add-unknown` | dump exchange (2 lines) | kind 5: receipt listing window start seconds apart | pending the lead |
+| `icash-push-refused` | dump exchange (2 lines) | kind 5: receipt listing window start seconds apart | pending the lead |
+| `icash-restart-want` | dump exchange (2 lines) | kind 5: receipt listing window start seconds apart | pending the lead |
+| `icash-session-expired` | dump exchange (1 line) | kind 5: receipt listing window start seconds apart | pending the lead |

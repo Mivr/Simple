@@ -1,0 +1,65 @@
+case icash-push-add-unknown
+1 0 
+2 0 
+3 0 
+4 0 
+5 0 
+6 0 
+7 0 
+8 0 
+9 0 Requested; not yet on the POS.\nnew-4 | Mojito | 10.00 EUR | Cocktails | on sale | change waiting
+10 0 
+11 0 
+12 0 
+13 0 
+14 0 
+15 0 0 changes: nothing is waiting for the POS.
+16 0 4 products.\n1001 | Lager | 4.50 EUR | Beer | on sale | on the POS\n1002 | Stout | 5.00 EUR | Beer | on sale | on the POS\n2001 | Mojito | 10.00 EUR | Cocktails | on sale | on the POS\n1003 | Negroni | 9.00 EUR | Cocktails | on sale | on the POS
+== dump
+calendar.counts events=0 series=0 rejected=0
+people.person id=1 active=1 name="caller01" email="caller01@example.org"
+people.counts people=1 rejected=0
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+feedback.counts requests=0 comments=0 changes=0 rejected=0
+shifts.counts events=0 series=0 notes=0 rejected=0 unapplied=0
+contracts.counts contracts=0 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+notify.counts records=0 open=0 rejected=0 ignored=0
+money.sales_counts nights=0 kept=0 taken_up_to=0 frozen_up_to=0 rejected=0
+money.forecast_counts nights=0 rejected=0
+cash.counts entries=0 counts=0 voids=0 rejected=0 texts_refused=0
+pos.item key=1 pos_id=1001 price=450 tax_group=2 unit=1 group_1=1 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="INV-1001" name="Lager"
+pos.item key=2 pos_id=1002 price=500 tax_group=2 unit=1 group_1=1 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="INV-1002" name="Stout"
+pos.item key=3 pos_id=1003 price=900 tax_group=2 unit=1 group_1=2 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=16 last=0 inv="INV-1003" name="Negroni"
+pos.item key=4 pos_id=2001 price=1000 tax_group=2 unit=1 group_1=2 group_2=0 group_3=0 group_4=0 n_groups=1 status=0 forbid=0 flags=0 last=1 inv="CLUB-4" name="Mojito"
+pos.group group=1 flags=0 name="Beer"
+pos.category group=1 key=0 order=2 stand=0 change=0 rev=0 want_order=0 flags=1 kind=0 state=0 mask=0 stand_name="" want_name="" reason=""
+pos.group group=2 flags=0 name="Cocktails"
+pos.category group=2 key=0 order=3 stand=0 change=0 rev=0 want_order=0 flags=1 kind=0 state=0 mask=0 stand_name="" want_name="" reason=""
+pos.counts items=4 groups=2 changes=0 rejected=0 unapplied=0 next_key=5 next_change=2 category_next_key=0 category_next_change=0 category_changes=0
+bank.card_counts nights=0 kept=0 taken_up_to=0 newest=0 frozen_up_to=0 rejected=0
+bank.wallet_counts wallets=0 payees=0 txns=0 newest_txn=0 rejected=0
+bank.request_counts requests=0 rejected=0 refused=0
+invoices.counts records=0 ibans=0 rejected=0 texts_refused=0
+books.bank_counts accounts=0 statements=0 lines=0 rejected=0 refused=0
+books.recon_counts matches=0 members=0 rejected=0 refused=0 months=0
+books.fiscal_counts devices=0 reports=0 rejected=0
+monthend.counts months=0 marks=0 classes=0 rejected=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1
+exchange icash login 0 POST /clientapi/v1/login api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&WareHouseID=7&UserID=41
+exchange icash login 200 POST /clientapi/v1/login api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&WareHouseID=7&UserID=41
+exchange icash get-sale-item-groups 200 POST /clientapi/v1/get-sale-item-groups api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&sort=SaleItemGroupID&order=ASC&offset=0&count=100
+exchange icash get-sale-items 200 POST /clientapi/v1/get-sale-items api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&sort=SaleItemID&order=ASC&offset=0&count=100
+exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A03&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A04&sort=OperationID&order=ASC&offset=0&count=100
+exchange icash operations-list.pos_open 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=POS_OPEN&OperationType=Sell%2CReturnClient&sort=OperationID&order=ASC&offset=0&count=100
+exchange icash add-sale-item 0 POST /clientapi/v1/add-sale-item api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&SaleItemInventoryID=CLUB-4&SaleItemName=Mojito&SaleItemCashRegisterName=Mojito&SaleItemType=PRODUCT&SaleItemPrimaryMeasureUnitID=1&SaleItemTaxGroupID=2&SaleItemSellPrice=10.00&SaleItemForbidSales=0&SaleItemSaleItemGroupID=2
+exchange icash get-sale-item-groups 200 POST /clientapi/v1/get-sale-item-groups api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&sort=SaleItemGroupID&order=ASC&offset=0&count=100
+exchange icash get-sale-items 200 POST /clientapi/v1/get-sale-items api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&sort=SaleItemID&order=ASC&offset=0&count=100
+exchange icash add-sale-item 200 POST /clientapi/v1/add-sale-item api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&SaleItemInventoryID=CLUB-4&SaleItemName=Mojito&SaleItemCashRegisterName=Mojito&SaleItemType=PRODUCT&SaleItemPrimaryMeasureUnitID=1&SaleItemTaxGroupID=2&SaleItemSellPrice=10.00&SaleItemForbidSales=0&SaleItemSaleItemGroupID=2
+exchange icash get-sale-item-groups 0 POST /clientapi/v1/get-sale-item-groups api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&sort=SaleItemGroupID&order=ASC&offset=0&count=100
+exchange icash get-sale-item-groups 0 POST /clientapi/v1/get-sale-item-groups api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&sort=SaleItemGroupID&order=ASC&offset=0&count=100
+exchange icash get-sale-item-groups 0 POST /clientapi/v1/get-sale-item-groups api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&sort=SaleItemGroupID&order=ASC&offset=0&count=100
+exchange icash get-sale-item-groups 0 POST /clientapi/v1/get-sale-item-groups api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&sort=SaleItemGroupID&order=ASC&offset=0&count=100
