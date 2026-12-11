@@ -81,7 +81,7 @@ jobs:
         run: |
           start=$SECONDS
           # shellcheck disable=SC2086 # PACKAGES is a list of target patterns
-          .github/ci/local.sh $PACKAGES --target-platforms "toolchains//:linux_$MODE" --console simple --show-full-output \
+          .github/ci/local.sh "$MODE" $PACKAGES \
             > "$RUNNER_TEMP/build.out" 2> "$RUNNER_TEMP/build.err"
           code=$?
           grep -E 'Commands:|Cache hits:|Network:' "$RUNNER_TEMP/build.err" || true
