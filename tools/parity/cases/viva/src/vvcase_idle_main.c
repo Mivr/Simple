@@ -1,0 +1,45 @@
+#include <stdio.h>
+
+#include "tools/parity/cases/viva/vvcase_idle.h"
+
+enum { EXIT_FAILED = 1 };
+
+static vvcase_idle_work work;
+
+static void show(const char *what, const vvcase_idle_figure *figure) {
+    static const char *const verdicts[] = {"clean", "CANARY FOUND", "unreadable"};
+    printf("%s: %llu bytes, %llu records (%llu of Outside), %llu exchanges, raw %s, lake %s\n", what,
+           (unsigned long long)figure->file_bytes, (unsigned long long)figure->records,
+           (unsigned long long)figure->outside_records, (unsigned long long)figure->exchanges, verdicts[figure->raw],
+           verdicts[figure->lake]);
+}
+
+static void save_exchanges(const char *path) {
+    core_str_t text = core_buf_str(&work.run.exchanges);
+    FILE *stream = path == NULL ? NULL : fopen(path, "wb");
+    if (stream == NULL) return;
+    if (fwrite(text.ptr, 1, text.len, stream) != text.len) fprintf(stderr, "the exchanges were not all written\n");
+    if (fclose(stream) != 0) fprintf(stderr, "the exchanges file did not close\n");
+}
+
+static bool measured(const vvcase_def *def, const char *what, vvcase_idle_figure *figure) {
+    vvcase_new_rc result = vvcase_idle_measure(&work, def, figure);
+    if (result != VVCASE_NEW_OK) {
+        fprintf(stderr, "the %s failed: %s\n", what, vvcase_new_rc_text(result));
+        return false;
+    }
+    show(what, figure);
+    return true;
+}
+
+int main(int count, char **arguments) {
+    vvcase_idle_figure with_viva;
+    vvcase_idle_figure ticks_only;
+    if (!measured(&vvcase_idle_day, "idle day with Viva", &with_viva)) return EXIT_FAILED;
+    save_exchanges(count == 2 ? arguments[1] : NULL);
+    if (!measured(&vvcase_idle_ticks, "idle day without outside services", &ticks_only)) return EXIT_FAILED;
+    printf("Viva adds %lld bytes and %lld records a day\n",
+           (long long)with_viva.file_bytes - (long long)ticks_only.file_bytes,
+           (long long)with_viva.records - (long long)ticks_only.records);
+    return 0;
+}

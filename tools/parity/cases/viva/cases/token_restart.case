@@ -1,0 +1,36 @@
+# The cold pull takes a token; the host restarts a minute later; the account search half an hour later needs a
+# token again (a taken token lives in memory only).
+case viva-token-restart
+at 1767225620
+answer viva connect.token 200 bodies/token.json
+answer viva api.transactions 200 bodies/sales.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.wallets 200 bodies/wallets.json
+answer viva api.wallets 200 bodies/wallets.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/accounttxns.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva api.bankaccounts 200 bodies/bankaccounts.json
+crash
+ticks 60
+answer viva connect.token 200 bodies/token.json
+answer viva api.wallets 200 bodies/wallets.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.wallets 200 bodies/wallets.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.wallets 200 bodies/wallets.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/none.json
+answer viva api.transactions 200 bodies/sales_none.json
+answer viva api.bankaccounts 200 bodies/bankaccounts.json
+crash
+ticks 1900
+call token:caller01@example.org sync.status {}
+call token:caller01@example.org get_wallet {}

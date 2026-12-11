@@ -7,3 +7,4 @@ c_embed(name = "books", src = "books.txt", symbol = "parity_accepted_books", max
 c_embed(name = "monthend", src = "monthend.txt", symbol = "parity_accepted_monthend", max_bytes = 4194304, visibility = ["PUBLIC"])
 c_embed(name = "icash", src = "icash.txt", symbol = "parity_accepted_icash", max_bytes = 4194304, visibility = ["PUBLIC"])
 c_embed(name = "d1", src = "d1.txt", symbol = "parity_accepted_d1", max_bytes = 4194304, visibility = ["PUBLIC"])
+c_embed(name = "viva", src = "viva.txt", symbol = "parity_accepted_viva", max_bytes = 4194304, visibility = ["PUBLIC"])

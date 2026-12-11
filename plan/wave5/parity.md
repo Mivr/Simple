@@ -148,3 +148,24 @@ https driver's `again` flag is the only guard against sending a redelivered writ
 no update or insert is sent twice byte for byte (`watched_repeats`, counted by the runner for the watched operation
 only), and a mutant that ignores `again` fails it. `want_restart` (both sides): a staff change waiting out a 429 when the
 host restarts is checked and written once after the restart.
+
+## viva
+
+Entries of `tools/parity/accepted/viva.txt` (T677c, `tools/parity/cases/viva`, its README). Every entry is kind 5 of
+port.md 6.4: the end of a time window that is "now" (the account search's `DateTo`, the sales read's `dateTo`) differs by
+a few seconds, since the new side sends a read one tick after the one before it and its runner clock drifts from the old
+one's (P751); every other byte of the request is equal.
+
+| Case | Place | Reason | Initials, date |
+|---|---|---|---|
+| `viva-pull-cold` | dump exchange (1 line) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
+| `viva-restart-want` | dump exchange (1 line) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
+| `viva-limited` | dump exchange (1 line) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
+| `viva-refused` | dump exchange (1 line) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
+| `viva-token-again` | dump exchange (2 lines) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
+| `viva-sales-next` | dump exchange (3 lines) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
+| `viva-token-restart` | dump exchange (5 lines) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
+
+Crash in flight: new side only, `viva_crash_test`, the sales read and the token crashed at every write point from 15
+before to 8 after their sending. Viva has no write. Open defect V1 (new side): a crash around an account search turns
+the account transactions off for 6 hours (the README of the kit; package `systems/outside/viva/viva_sync`).
