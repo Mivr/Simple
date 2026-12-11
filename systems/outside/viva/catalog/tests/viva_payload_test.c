@@ -212,6 +212,27 @@ static void t_a_short_or_long_fixed_part_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, judge(&viva_ended_entry, &unsure, sizeof unsure, VIVA_ENDED_BYTES + 1), EVCAT_LONG);
 }
 
+static evcat_validity judge_config(uint8_t terminal_count, uint8_t start_set, uint8_t reserved) {
+    viva_config_set config = {.start_day = INT32_MIN, .terminal_count = terminal_count, .start_set = start_set};
+    memset(config.terminals, 0xff, sizeof config.terminals);
+    config.reserved[1] = reserved;
+    return judge(&viva_config_set_entry, &config, sizeof config, sizeof config);
+}
+
+static void t_config_set_counts_at_their_edges(ctest_t *test) {
+    CHECK_EQ_I64(test, judge_config(0, 0, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_config(16, 1, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_config(17, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_config(0, 2, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_config(0, 0, 1), EVCAT_NOT_ZERO);
+}
+
+static void t_config_set_is_exactly_72_bytes(ctest_t *test) {
+    viva_config_set config = {.terminal_count = 1};
+    CHECK_EQ_I64(test, judge(&viva_config_set_entry, &config, sizeof config, 71), EVCAT_SHORT);
+    CHECK(test, judge(&viva_config_set_entry, &config, sizeof config, 73) != EVCAT_VALID);
+}
+
 CTEST_SUITE("viva_payload",
             {"started_op_is_one_to_five", t_started_op_is_one_to_five},
             {"started_arg_takes_any_bytes", t_started_arg_takes_any_bytes},
@@ -229,4 +250,6 @@ CTEST_SUITE("viva_payload",
             {"token_result_refuses_other_answers_and_stray_bytes", t_token_result_refuses_other_answers_and_stray_bytes},
             {"parse_slice_phase_offset_and_rows_at_their_edges", t_parse_slice_phase_offset_and_rows_at_their_edges},
             {"parse_slice_reserved_bytes_are_zero", t_parse_slice_reserved_bytes_are_zero},
+            {"config_set_counts_at_their_edges", t_config_set_counts_at_their_edges},
+            {"config_set_is_exactly_72_bytes", t_config_set_is_exactly_72_bytes},
             {"a_short_or_long_fixed_part_is_refused", t_a_short_or_long_fixed_part_is_refused})

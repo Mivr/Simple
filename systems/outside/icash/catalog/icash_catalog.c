@@ -103,6 +103,28 @@ static const ev_field icash_parse_slice_fields[] = {
      .count = ICASH_PARSE_SLICE_RESERVED_BYTES},
 };
 
+static const ev_field icash_tills_set_fields[] = {
+    {.name = "door", .scalar = EV_U32, .offset = offsetof(icash_tills_set, door), .count = ICASH_TILLS_IDS},
+    {.name = "bar", .scalar = EV_U32, .offset = offsetof(icash_tills_set, bar), .count = ICASH_TILLS_IDS},
+    {.name = "cash", .scalar = EV_U32, .offset = offsetof(icash_tills_set, cash), .count = ICASH_TILLS_IDS},
+    {.name = "card", .scalar = EV_U32, .offset = offsetof(icash_tills_set, card), .count = ICASH_TILLS_IDS},
+    {.name = "tip", .scalar = EV_CHAR, .offset = offsetof(icash_tills_set, tip), .count = ICASH_TILLS_TIPS * ICASH_TILLS_TIP_BYTES},
+    {.name = "tip_bytes", .scalar = EV_U8, .offset = offsetof(icash_tills_set, tip_bytes), .count = ICASH_TILLS_TIPS,
+     .bounded = true, .low = 0, .high = ICASH_TILLS_TIP_BYTES},
+    {.name = "door_count", .scalar = EV_U8, .offset = offsetof(icash_tills_set, door_count), .count = 1,
+     .bounded = true, .low = 0, .high = ICASH_TILLS_IDS},
+    {.name = "bar_count", .scalar = EV_U8, .offset = offsetof(icash_tills_set, bar_count), .count = 1,
+     .bounded = true, .low = 0, .high = ICASH_TILLS_IDS},
+    {.name = "cash_count", .scalar = EV_U8, .offset = offsetof(icash_tills_set, cash_count), .count = 1,
+     .bounded = true, .low = 0, .high = ICASH_TILLS_IDS},
+    {.name = "card_count", .scalar = EV_U8, .offset = offsetof(icash_tills_set, card_count), .count = 1,
+     .bounded = true, .low = 0, .high = ICASH_TILLS_IDS},
+    {.name = "tip_count", .scalar = EV_U8, .offset = offsetof(icash_tills_set, tip_count), .count = 1,
+     .bounded = true, .low = 0, .high = ICASH_TILLS_TIPS},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(icash_tills_set, reserved),
+     .count = ICASH_TILLS_RESERVED_BYTES},
+};
+
 const ev_entry icash_started_entry = {
     .name = "icash.started", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(icash_started),
     .fields = icash_started_fields, .field_count = sizeof icash_started_fields / sizeof icash_started_fields[0]};
@@ -141,12 +163,16 @@ const ev_entry icash_parse_slice_entry = {
     .fields = icash_parse_slice_fields,
     .field_count = sizeof icash_parse_slice_fields / sizeof icash_parse_slice_fields[0]};
 
+const ev_entry icash_tills_set_entry = {
+    .name = "icash.tills_set", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(icash_tills_set),
+    .fields = icash_tills_set_fields, .field_count = sizeof icash_tills_set_fields / sizeof icash_tills_set_fields[0]};
+
 static const ev_entry *const icash_entries[] = {
     &icash_started_entry, &icash_ended_entry, &icash_parse_next_entry, &icash_pull_again_entry,
     &icash_unsure_entry, &clock_tick_entry, &io_blob_stored_entry, &outcall_want_entry,
     &outcall_go_entry, &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
     &outcall_answered_entry, &icash_listed_entry, &icash_queued_entry, &icash_refusal_text_entry,
-    &icash_parse_slice_entry, &clock_wake_entry};
+    &icash_parse_slice_entry, &clock_wake_entry, &icash_tills_set_entry};
 
 static const ev_catalog *const icash_libraries[] = {&clock_library, &io_library, &outcall_library};
 

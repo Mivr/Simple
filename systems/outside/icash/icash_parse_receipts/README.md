@@ -19,9 +19,11 @@ becomes the Money inputs `money.sales_put_receipt` and `money.sales_put_taken_up
 The module is pure: no writable data, no I/O, no call into another module, no allocation, no recursion. It changes
 state only in the folds of its own records (AE1); the handlers read the two selectors and the record.
 
-`icash.tills` has no fold: it is the instance's initial table (AT1), the old `icash_map` of the venue (door and bar
-register ids, cash and card payment types, tip inventory ids, 8, 8, 8, 8 and 4 of 20 bytes). Every count is read
-within its array (T1). Who fills it, and validates it as the old `icash_map_load` did, is the composition's (4.8).
+`icash.tills` is the old `icash_map` of the venue (door and bar register ids, cash and card payment types, tip
+inventory ids, 8, 8, 8, 8 and 4 of 20 bytes). It starts from the instance's initial table (AT1) and folds
+`icash.tills_set` (T679a): each set replaces the whole table, field by field (`icash_parse_receipts_tills_from`). Every
+count is read within its array (T1). The club's start reads the map from the host's credentials file, validates it as
+the old `icash_map_load` did and posts the set (4.8).
 
 ## Which answers it claims (BH2)
 
@@ -86,7 +88,7 @@ a second refusal answers nothing. `icash.listed` is Outside's own kind and keeps
 
 The old answer cases on login and writes are T672c's; `missing_arguments_and_another_adapter_are_malformed` and
 `an_arena_too_small_for_the_work_is_malformed` have no arguments, arena or adapter here. `icashwire_refuse_test`'s map
-cases belong to whoever loads `icash.tills`.
+cases are the club's (`apps/club/venue`).
 
 ## Files
 
@@ -99,4 +101,5 @@ cases belong to whoever loads `icash.tills`.
 | `src/icash_parse_receipts_rows.c`, `_op.c`, `_list.c`, `_receipt.c` | the element walk and budget, row fields, listings, the receipt |
 | `src/icash_parse_receipts_slice.c`, `_verdict.c`, `_answered.c`, `_tick.c` | slices, verdicts, the answer, tick and slice handlers |
 | `src/icash_parse_receipts_fold.c`, `_refused.c` | the folds, the ranges and the refusal handler |
-| `tests/` | the bench (with an `outcall.queue` variant), the ported cases, the walk, forward, conversation, stored, queue and text tests, the fuzz target |
+| `src/icash_parse_receipts_tills.c` | the fold of `icash.tills_set` into `icash.tills` |
+| `tests/` | the bench (with an `outcall.queue` variant), the ported cases, the walk, forward, conversation, stored, queue, tills and text tests, the fuzz target (wild tills enter as a folded `icash.tills_set`) |

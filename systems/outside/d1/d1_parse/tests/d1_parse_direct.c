@@ -57,13 +57,19 @@ void direct_blob(core_str_t body, const unsigned char hash[OUTCALL_HASH_BYTES]) 
     memcpy(blob_hash, hash, sizeof blob_hash);
 }
 
-static void fold_one(const ev_head *head, const unsigned char *payload) {
-    const ev_selector *selector = &d1_parse_module.selectors[0];
+static void fold_into(const ev_selector *selector, void *into, const ev_head *head, const unsigned char *payload) {
     for (uint16_t index = 0; index < selector->fold_count; index++) {
         const ev_fold *row = &selector->folds[index];
-        if (row->kind == head->kind && head->len >= row->least) row->fold(&state.walk, head, payload);
+        if (row->kind == head->kind && head->len >= row->least) row->fold(into, head, payload);
     }
 }
+
+static void fold_one(const ev_head *head, const unsigned char *payload) {
+    fold_into(&d1_parse_module.selectors[0], &state.walk, head, payload);
+    fold_into(&d1_parse_module.selectors[1], &state.brands, head, payload);
+}
+
+const d1_parse_brands *direct_brands(void) { return &state.brands; }
 
 uint64_t d1_parse_direct_fold(uint16_t kind, const void *payload, uint32_t length) {
     ev_head head = {.len = length, .kind = kind, .seq = next_seq++};

@@ -11,6 +11,7 @@
 #include "lib/drv/blobs/blobs.h"
 #include "lib/drv/https/https.h"
 #include "lib/drv/loop/drvloop.h"
+#include "lib/drv/rootsetup/rootsetting.h"
 #include "lib/drv/rootslots/rootslots.h"
 #include "lib/drv/secrets/secrets.h"
 #include "lib/drv/socket/socket.h"
@@ -119,6 +120,8 @@ typedef struct root_memory {
     evhost_config hosting;
     evhost_report report;
     drv_inlet issuer_inlet;
+    drv_inlet setting_inlets[ROOT_SETTINGS];
+    const root_setting *settings;
     ports_kfs_t data;
     ports_kfs_t blob_files;
     uint64_t push_mark;
@@ -127,9 +130,12 @@ typedef struct root_memory {
     bool low_space;
     bool locked;
     bool listening;
-    uint8_t reserved[5];
+    uint8_t reserved[3];
+    uint16_t setting_count;
     _Alignas(8) unsigned char issuer_input[ROOT_ISSUER_BYTES];
     _Alignas(8) unsigned char issuer_held[ROOT_ISSUER_BYTES];
+    _Alignas(8) unsigned char setting_input[ROOT_SETTING_BYTES];
+    _Alignas(8) unsigned char setting_held[ROOT_SETTINGS][ROOT_SETTING_BYTES];
     char path[ROOT_PATH_BYTES];
     char lock_key[ROOT_PATH_BYTES];
     char why[ROOT_WHY_BYTES];

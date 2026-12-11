@@ -7,6 +7,7 @@ It holds the root's types and the checks that run before any data directory is t
 | File | What it holds |
 |---|---|
 | `rootsetup.h` | the exit codes, the sizes, the places; `root_words`, `root_args`, `root_world`, `root_console`, `root_access`, `root_memory`, `root_crew`; the calls |
+| `rootsetting.h` | `root_setting`, `root_setting_job`, `root_setting_fn` and the verdicts (`SAME`, `POST`, `REFUSED`): the application's configuration rows, read by `lib/drv/root` and `lib/drv/rootserve` (T679a) |
 | `src/rootsetup_args.c` | `serve --dir D --port P [--origin O]... [--credentials PATH]`; anything else is false |
 | `src/rootsetup_access.c` | `root_credentials_load` (directory and name split at the last `/`), `root_access_take` (the `ACCESS_*` checks and the edge's values) |
 | `src/rootsetup_console.c` | the console driver (`io.line` to the world's `say`), `root_state_named` |

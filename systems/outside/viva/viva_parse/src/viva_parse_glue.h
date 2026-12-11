@@ -37,6 +37,7 @@ void viva_parse_walk_on_result(viva_parse_walk *state, const ev_head *head, cons
 void viva_parse_walk_on_pull_again(viva_parse_walk *state, const ev_head *head, const viva_pull_again *event);
 void viva_parse_walk_on_started(viva_parse_walk *state, const ev_head *head, const ev_started *event);
 void viva_parse_walk_on_parse_slice(viva_parse_walk *state, const ev_head *head, const viva_parse_slice *event);
+void viva_parse_config_on_config_set(viva_parse_config *state, const ev_head *head, const viva_config_set *event);
 
 void viva_parse_result_base(const viva_parse_job *job, outcall_result *result);
 void viva_parse_walk_slice(const viva_parse_job *job, viva_parse_walker *walker, ev_out *out);

@@ -28,7 +28,8 @@ static const expected_kind expected[] = {
     {ICASH_OUTCALL_ANSWERED, 4108, &outcall_answered_entry}, {ICASH_LISTED, 4109, &icash_listed_entry},
     {ICASH_QUEUED, 4110, &icash_queued_entry}, {ICASH_REFUSAL_TEXT, 4111, &icash_refusal_text_entry},
     {ICASH_PARSE_SLICE, 4112, &icash_parse_slice_entry},
-    {ICASH_CLOCK_WAKE, 4113, &clock_wake_entry}};
+    {ICASH_CLOCK_WAKE, 4113, &clock_wake_entry},
+    {ICASH_TILLS_SET, 4114, &icash_tills_set_entry}};
 
 enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
 
@@ -96,7 +97,7 @@ static void t_no_two_kinds_collide_and_none_lies_past_the_last(ctest_t *test) {
             CHECK(test, expected[index].kind != expected[other].kind);
             CHECK(test, expected[index].entry != expected[other].entry);
         }
-    CHECK(test, evcat_entry(&icash_catalog, ICASH_CLOCK_WAKE + 1) == NULL);
+    CHECK(test, evcat_entry(&icash_catalog, 4115) == NULL);
     CHECK(test, evcat_entry(&icash_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&icash_catalog, 2 * EV_SCOPE_KINDS) == NULL);
 }
@@ -110,19 +111,20 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     }
 }
 
-static void t_lock_ends_with_the_head_of_eighteen_hashes(ctest_t *test) {
+static void t_lock_ends_with_the_head_of_nineteen_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK_EQ_U64(test, count_lines("head "), 1);
-    CHECK_EQ_U64(test, count_lines("head 18 aab21864cde054eb84bf60c76de9fc6605e65e5c51caf04696b6ca0d152928b7\n"), 1);
-    CHECK(test, evcat_head(&icash_catalog, 18, head));
-    CHECK(test, !evcat_head(&icash_catalog, 19, head));
+    CHECK_EQ_U64(test, count_lines("head 19 4e51d90ba79c8e8a23359cf8e9b7fc0e45492e306552a3517c90a0c12053703f\n"), 1);
+    CHECK(test, evcat_head(&icash_catalog, 19, head));
+    CHECK(test, !evcat_head(&icash_catalog, 20, head));
 }
 
 static void t_the_appended_records_follow_the_libraries(ctest_t *test) {
     const char *const names[ICASH_APPENDED_COUNT] = {"icash.listed", "icash.queued", "icash.refusal_text",
-                                                     "icash.parse_slice", "clock.wake"};
+                                                     "icash.parse_slice", "clock.wake", "icash.tills_set"};
     size_t first = ICASH_ENTRY_COUNT - ICASH_APPENDED_COUNT;
     CHECK_EQ_U64(test, first, 13);
+    CHECK_EQ_U64(test, ICASH_ENTRY_COUNT, 19);
     for (size_t index = 0; index < ICASH_APPENDED_COUNT; index++)
         CHECK_EQ_STR(test, icash_catalog.entries[first + index]->name, names[index]);
     CHECK_EQ_U64(test, count_lines("12 outcall.answered 559e070fef5a70694ddf851e1cdb41a9fa8a2fdcb7630da424257b2cf830fff6\n"), 1);
@@ -138,5 +140,5 @@ CTEST_SUITE("icash_catalog",
             {"every_kind_has_the_number_the_design_gives", t_every_kind_has_the_number_the_design_gives},
             {"no_two_kinds_collide_and_none_lies_past_the_last", t_no_two_kinds_collide_and_none_lies_past_the_last},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
-            {"lock_ends_with_the_head_of_eighteen_hashes", t_lock_ends_with_the_head_of_eighteen_hashes},
+            {"lock_ends_with_the_head_of_nineteen_hashes", t_lock_ends_with_the_head_of_nineteen_hashes},
             {"the_appended_records_follow_the_libraries", t_the_appended_records_follow_the_libraries})

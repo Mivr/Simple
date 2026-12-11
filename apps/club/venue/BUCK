@@ -1,0 +1,66 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "venue",
+    srcs = [
+        "src/club_venue_d1.c",
+        "src/club_venue_icash.c",
+        "src/club_venue_ids.c",
+        "src/club_venue_settings.c",
+        "src/club_venue_viva.c",
+    ],
+    headers = ["club_venue.h", "src/club_venue_part.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/ds/textparts:textparts",
+        "//lib/fmt/eutime:eutime",
+        "//systems/outside/d1/d1_parse:d1_parse",
+        "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
+        "//apps/club/app:app",
+        "//systems/outside/viva/viva_parse:viva_parse",
+    ],
+    exported_deps = [
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/drv/secrets:secrets",
+        "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/viva/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "parity_kit",
+    srcs = ["tests/venue_old.c", "tests/venue_parity.c"],
+    headers = ["tests/venue_old.h", "tests/venue_parity.h"],
+    deps = [
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jw:jw",
+        "//systems/club/d1/d1wire:d1wire",
+        "//systems/club/icash/icashwire:icashwire",
+        "//systems/club/viva/vivawire:vivawire",
+    ],
+    exported_deps = [":venue"],
+)
+
+c_test(name = "club_venue_icash_test", srcs = ["tests/club_venue_icash_test.c"], deps = [":venue"])
+
+c_test(name = "club_venue_viva_test", srcs = ["tests/club_venue_viva_test.c"], deps = [":venue"])
+
+c_test(name = "club_venue_d1_test", srcs = ["tests/club_venue_d1_test.c"], deps = [":venue"])
+
+c_test(
+    name = "club_venue_settings_test",
+    srcs = ["tests/club_venue_settings_test.c"],
+    deps = [
+        ":venue",
+        "//lib/sim/simfs:simfs",
+        "//systems/outside/d1/d1_parse:d1_parse",
+        "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
+        "//systems/outside/viva/viva_parse:viva_parse",
+    ],
+)
+
+c_test(name = "club_venue_parity_test", srcs = ["tests/club_venue_parity_test.c"], deps = [":parity_kit"])
+
+c_fuzz(name = "club_venue_fuzz", srcs = ["tests/club_venue_fuzz.c"], deps = [":parity_kit"])

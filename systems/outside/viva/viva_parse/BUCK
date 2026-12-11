@@ -63,6 +63,12 @@ c_test(
 )
 
 c_test(
+    name = "viva_parse_config_test",
+    srcs = ["tests/viva_parse_config_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "viva_parse_wallets_test",
     srcs = ["tests/viva_parse_wallets_test.c"],
     deps = [":bench"],

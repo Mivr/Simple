@@ -70,6 +70,29 @@ static const ev_field d1_parse_slice_fields[] = {
      .count = D1_PARSE_SLICE_RESERVED_BYTES},
 };
 
+static const ev_field d1_brands_set_fields[] = {
+    {.name = "count", .scalar = EV_U8, .role = EV_TAIL_COUNT, .offset = offsetof(d1_brands_set, count), .count = 1,
+     .bounded = true, .low = 0, .high = D1_BRANDS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(d1_brands_set, reserved),
+     .count = D1_BRANDS_SET_RESERVED_BYTES},
+};
+
+static const ev_field d1_brand_row_fields[] = {
+    {.name = "outside", .scalar = EV_U8, .offset = offsetof(d1_brand_row, outside), .count = D1_ID_BYTES},
+    {.name = "brand", .scalar = EV_U8, .offset = offsetof(d1_brand_row, brand), .count = 1,
+     .bounded = true, .low = 1, .high = D1_BRANDS_MAX},
+    {.name = "name_bytes", .scalar = EV_U8, .offset = offsetof(d1_brand_row, name_bytes), .count = 1,
+     .bounded = true, .low = 1, .high = D1_BRAND_NAME_MAX},
+    {.name = "url_bytes", .scalar = EV_U8, .offset = offsetof(d1_brand_row, url_bytes), .count = 1,
+     .bounded = true, .low = 1, .high = D1_BRAND_URL_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(d1_brand_row, reserved),
+     .count = D1_BRAND_ROW_RESERVED_BYTES},
+    {.name = "name", .scalar = EV_CHAR, .offset = offsetof(d1_brand_row, name), .count = D1_BRAND_NAME_MAX},
+    {.name = "url", .scalar = EV_CHAR, .offset = offsetof(d1_brand_row, url), .count = D1_BRAND_URL_MAX},
+    {.name = "reserved_tail", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(d1_brand_row, reserved_tail),
+     .count = D1_BRAND_ROW_TAIL_BYTES},
+};
+
 const ev_entry d1_started_entry = {
     .name = "d1.started", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(d1_started),
     .fields = d1_started_fields, .field_count = sizeof d1_started_fields / sizeof d1_started_fields[0]};
@@ -94,11 +117,17 @@ const ev_entry d1_parse_slice_entry = {
     .name = "d1.parse_slice", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(d1_parse_slice),
     .fields = d1_parse_slice_fields, .field_count = sizeof d1_parse_slice_fields / sizeof d1_parse_slice_fields[0]};
 
+const ev_entry d1_brands_set_entry = {
+    .name = "d1.brands_set", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(d1_brands_set),
+    .fields = d1_brands_set_fields, .field_count = sizeof d1_brands_set_fields / sizeof d1_brands_set_fields[0],
+    .tail = EV_TAIL_RECORDS, .tail_max_bytes = D1_BRANDS_TAIL_MAX, .tail_record_bytes = sizeof(d1_brand_row),
+    .tail_fields = d1_brand_row_fields, .tail_field_count = sizeof d1_brand_row_fields / sizeof d1_brand_row_fields[0]};
+
 static const ev_entry *const d1_entries[] = {
     &d1_started_entry, &d1_ended_entry, &d1_parse_next_entry, &d1_pull_again_entry,
     &d1_unsure_entry, &clock_tick_entry, &io_blob_stored_entry, &outcall_want_entry,
     &outcall_go_entry, &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
-    &outcall_answered_entry, &d1_parse_slice_entry, &clock_wake_entry};
+    &outcall_answered_entry, &d1_parse_slice_entry, &clock_wake_entry, &d1_brands_set_entry};
 
 static const ev_catalog *const d1_libraries[] = {&clock_library, &io_library, &outcall_library};
 

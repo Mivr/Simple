@@ -19,6 +19,7 @@ static uint32_t stop_cause(const root_memory *memory) {
     for (size_t index = 0; index < sizeof inlets / sizeof inlets[0]; index++) {
         if (failed_push(inlets[index]) != EVHOST_OK) return failed_push(inlets[index]);
     }
+    if (root_settings_stop_cause(memory) != EVHOST_OK) return root_settings_stop_cause(memory);
     return result;
 }
 
@@ -69,6 +70,7 @@ int32_t root_turn_one(const root_crew *crew) {
     drvloop_rc result;
     if (crew->world->stopping(crew->world->context)) return ROOT_EXIT_OK;
     if (drv_inlet_retry(&crew->memory->issuer_inlet) == DRV_STOPPED) return host_failed(crew);
+    if (!root_settings_retry(crew->memory)) return host_failed(crew);
     result = drvloop_turn(&crew->memory->loop);
     if (result != DRVLOOP_OK && result != DRVLOOP_LOW_SPACE) return host_failed(crew);
     space_note(crew, result);

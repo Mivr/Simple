@@ -9,12 +9,13 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { BUFFER_BYTES = 512, OWN_ENTRIES = 9 };
+enum { BUFFER_BYTES = 512, OWN_ENTRIES = 10 };
 
 static const ev_entry *const entries[OWN_ENTRIES] = {&icash_started_entry, &icash_ended_entry, &icash_parse_next_entry,
                                                       &icash_pull_again_entry, &icash_unsure_entry,
                                                       &icash_listed_entry, &icash_queued_entry,
-                                                      &icash_refusal_text_entry, &icash_parse_slice_entry};
+                                                      &icash_refusal_text_entry, &icash_parse_slice_entry,
+                                                      &icash_tills_set_entry};
 
 static unsigned char buffer[BUFFER_BYTES];
 
@@ -89,10 +90,21 @@ static bool model_parse_slice(uint32_t length) {
            zeroes(slice.reserved, sizeof slice.reserved);
 }
 
+static bool model_tills_set(uint32_t length) {
+    icash_tills_set tills;
+    bool lengths = true;
+    if (length != sizeof tills) return false;
+    memcpy(&tills, buffer, sizeof tills);
+    for (size_t index = 0; index < sizeof tills.tip_bytes; index++) lengths = lengths && tills.tip_bytes[index] <= 20;
+    return lengths && tills.door_count <= 8 && tills.bar_count <= 8 && tills.cash_count <= 8 && tills.card_count <= 8 &&
+           tills.tip_count <= 4 && zeroes(tills.reserved, sizeof tills.reserved);
+}
+
 static bool model(size_t which, uint32_t length) {
     static bool (*const models[OWN_ENTRIES])(uint32_t) = {model_started, model_ended, model_parse_next,
                                                            model_pull_again, model_unsure, model_listed,
-                                                           model_queued, model_refusal_text, model_parse_slice};
+                                                           model_queued, model_refusal_text, model_parse_slice,
+                                                           model_tills_set};
     return models[which](length);
 }
 

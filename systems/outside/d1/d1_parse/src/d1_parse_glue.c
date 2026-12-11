@@ -100,6 +100,14 @@ static const ev_emit d1_parse_step_refused_emits[] = {
     {.kind = D1_PULL_AGAIN, .most = 1, .entry = &d1_pull_again_entry},
 };
 
+static void d1_parse_brands_thunk_brands_set(void *state, const ev_head *head, const unsigned char *payload) {
+    d1_brands_set event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    d1_parse_brands_on_brands_set(state, head, &event, tail);
+}
+
 static const ev_handler d1_parse_handlers[] = {
     {.kind = D1_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry, .handle = d1_parse_thunk_answered,
      .emits = d1_parse_answered_emits, .emit_count = sizeof d1_parse_answered_emits / sizeof d1_parse_answered_emits[0]},
@@ -129,10 +137,16 @@ static const ev_fold d1_parse_walk_folds[] = {
      .fold = d1_parse_walk_thunk_parse_slice},
 };
 
+static const ev_fold d1_parse_brands_folds[] = {
+    {.kind = D1_BRANDS_SET, .least = sizeof(d1_brands_set), .entry = &d1_brands_set_entry,
+     .fold = d1_parse_brands_thunk_brands_set},
+};
+
 static const ev_selector d1_parse_selectors[] = {
     {.name = "d1.walk", .offset = offsetof(d1_parse_state, walk), .bytes = sizeof(d1_parse_walk), .folds = d1_parse_walk_folds,
      .fold_count = sizeof d1_parse_walk_folds / sizeof d1_parse_walk_folds[0]},
-    {.name = "d1.brands", .offset = offsetof(d1_parse_state, brands), .bytes = sizeof(d1_parse_brands)},
+    {.name = "d1.brands", .offset = offsetof(d1_parse_state, brands), .bytes = sizeof(d1_parse_brands),
+     .folds = d1_parse_brands_folds, .fold_count = sizeof d1_parse_brands_folds / sizeof d1_parse_brands_folds[0]},
 };
 
 static const ev_read d1_parse_reads[] = {

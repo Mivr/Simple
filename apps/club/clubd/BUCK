@@ -6,6 +6,7 @@ c_library(
     headers = ["clubd_root.h"],
     deps = [
         "//apps/club/app:app",
+        "//apps/club/venue:venue",
         "//systems/front/mcp/catalog:catalog",
     ],
     exported_deps = ["//lib/drv/root:root"],

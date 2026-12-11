@@ -295,6 +295,32 @@ static void t_the_till_flag_follows_the_terminal_list(ctest_t *test) {
     CHECK_EQ_U64(test, flags_at(2), 0);
 }
 
+static void t_the_till_flag_follows_a_folded_config_set(ctest_t *test) {
+    static sale_text rows[3];
+    viva_config_set config;
+    viva_arg arg = bench_window_arg();
+    CHECK(test, viva_parse_bench_open());
+    rows[0] = good_row();
+    rows[1] = row_with(ROW_TERMINAL, "16000099");
+    rows[2] = row_with(ROW_TERMINAL, "null");
+    memset(&config, 0, sizeof config);
+    config.terminal_count = 255;
+    for (uint32_t index = 0; index < VIVA_CONFIG_TERMINALS; index++) config.terminals[index] = 16000050u + index;
+    config.terminals[0] = 16000002;
+    config.terminals[15] = 16000099;
+    CHECK_EQ_I64(test, viva_parse_bench_fold(VIVA_CONFIG_SET, &config, sizeof config, true), EVTEST_OK);
+    CHECK_EQ_U64(test, parse_rows(&arg, rows, 3).commands, 3);
+    CHECK_EQ_U64(test, flags_at(0), 0);
+    CHECK_EQ_U64(test, flags_at(1), BANK_SALE_TILL);
+    CHECK_EQ_U64(test, flags_at(2), 0);
+    config.terminal_count = 1;
+    config.terminals[0] = 16000001;
+    CHECK_EQ_I64(test, viva_parse_bench_fold(VIVA_CONFIG_SET, &config, sizeof config, true), EVTEST_OK);
+    CHECK_EQ_U64(test, parse_rows(&arg, rows, 3).commands, 3);
+    CHECK_EQ_U64(test, flags_at(0), BANK_SALE_TILL);
+    CHECK_EQ_U64(test, flags_at(1), 0);
+}
+
 static int64_t mark_at(uint32_t nth) {
     bank_cardpay_mark mark = {-1};
     if (!bench_take(OUTSIDE_FOREIGN_BANK_CARDPAY_PUT_TAKEN_UP_TO, nth, &mark, sizeof mark)) return -1;
@@ -358,6 +384,7 @@ CTEST_SUITE("viva_parse_sales", {"a_card_charge_becomes_a_put_sale", t_a_card_ch
             {"an_empty_type_skips_only_its_row", t_an_empty_type_skips_only_its_row},
             {"a_nested_value_last_in_the_type_is_stepped_over", t_a_nested_value_last_in_the_type_is_stepped_over},
             {"the_till_flag_follows_the_terminal_list", t_the_till_flag_follows_the_terminal_list},
+            {"the_till_flag_follows_a_folded_config_set", t_the_till_flag_follows_a_folded_config_set},
             {"the_configured_start_comes_first_and_the_pass_mark_last",
              t_the_configured_start_comes_first_and_the_pass_mark_last},
             {"no_mark_without_the_last_window_flag_or_a_mark", t_no_mark_without_the_last_window_flag_or_a_mark})

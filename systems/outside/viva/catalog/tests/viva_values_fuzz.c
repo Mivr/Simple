@@ -9,11 +9,11 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { BUFFER_BYTES = 512, OWN_ENTRIES = 7 };
+enum { BUFFER_BYTES = 512, OWN_ENTRIES = 8 };
 
 static const ev_entry *const entries[OWN_ENTRIES] = {&viva_started_entry, &viva_ended_entry, &viva_parse_next_entry,
                                                       &viva_pull_again_entry, &viva_unsure_entry, &viva_raise_refused_entry,
-                                                      &viva_parse_slice_entry};
+                                                      &viva_parse_slice_entry, &viva_config_set_entry};
 
 static unsigned char buffer[BUFFER_BYTES];
 
@@ -76,10 +76,17 @@ static bool model_parse_slice(uint32_t length) {
            zeroes(slice.reserved, sizeof slice.reserved);
 }
 
+static bool model_config_set(uint32_t length) {
+    viva_config_set config;
+    if (length != sizeof config) return false;
+    memcpy(&config, buffer, sizeof config);
+    return config.terminal_count <= 16 && config.start_set <= 1 && zeroes(config.reserved, sizeof config.reserved);
+}
+
 static bool model(size_t which, uint32_t length) {
     static bool (*const models[OWN_ENTRIES])(uint32_t) = {model_started, model_ended, model_parse_next,
                                                            model_pull_again, model_unsure, model_raise_refused,
-                                                           model_parse_slice};
+                                                           model_parse_slice, model_config_set};
     return models[which](length);
 }
 

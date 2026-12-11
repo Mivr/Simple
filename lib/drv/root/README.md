@@ -6,7 +6,7 @@ clock, drop) to the host core, opens the raw event file, refuses to start on any
 driver loop until the start settles, listens, and then runs turns until a signal or a host failure. `root.h` is the
 block of section 4.12 of `plan/wave5/host.md`, byte for byte. The application supplies the `root_config`: the
 `evhost_config` template (application, tables, memory, group and window sizes), the bindings, the front system, the
-issuer kind, the two selector names and the optional start check.
+issuer kind, the two selector names, the optional start check and the optional settings (T679a).
 
 Everything that touches the operating system is behind `root_world` (`src/root_internal.h`): opening the three
 places (data directory, blob directory, credentials directory), saying a line, asking whether a signal came, the
@@ -46,7 +46,9 @@ LOCK_NB)`; the root calls no `open` of its own.
 1. Words (exit 2 on any odd word). 2. `secrets_load` of `--credentials` (directory and name split at the last
 `/`; the production opener never creates the credentials directory), the `ACCESS_*` checks with today's texts, then
 `root_config.check` when it is not NULL: false prints `<program>: the tool table is invalid: <problem>` and exits 1
-before any data directory, lock or file is touched. 3. Wiring: each binding must fit its driver (a misfit is
+before any data directory, lock or file is touched. Then each row of `root_config.settings` (at most `ROOT_SETTINGS`
+4, `lib/drv/rootsetup/rootsetting.h`) runs its `make` on the loaded store without a state: `ROOT_SETTING_REFUSED`
+prints `<program>: the configuration value is invalid: <problem>` and exits 1, also before the open. 3. Wiring: each binding must fit its driver (a misfit is
 `the binding <system> <kind> does not fit the application`); the front system's `http.received`, `http.refused` and
 `http.closed` inputs give the socket rows. The clock (slot 0, `lib/drv/clock`, dense until P751) takes three
 kinds: a `clock.tick` input (by entry, not by size) is a clock row `{system, tick_kind}`, at most one per subsystem;
@@ -60,7 +62,11 @@ systems with inputs, one more input for a system with inputs that may wait; root
 `refusal_limit` 8. A saved torn end prints `cut <n> bytes from the end of events.raw at offset <C>; saved in
 events.raw.cut at <at>`, `C` read from the side file's head. 6. Every outlet of every system must have a binding
 (`the outlet <system> <kind> has no driver`, exit 1). 7. The issuer host goes into the front system as
-`signin.issuer`; the loop runs until it would wait or four exchanges ran. 8. The endpoint table must hold an accepted
+`signin.issuer`. Each setting's `make` then runs again with the folded state of its selector (`{system, selector,
+state_bytes}`; a selector that is missing or of another size is `the configuration state cannot be read: <selector>`,
+exit 1): `ROOT_SETTING_SAME` posts nothing, `ROOT_SETTING_POST` pushes `{system, kind, payload}` (at most
+`ROOT_SETTING_BYTES` 1,024) through the setting's own inlet, a refusal or a longer payload exits 1 as at step 2. The
+loop runs until it would wait, with no issuer or setting held, or four exchanges ran. 8. The endpoint table must hold an accepted
 row; its path goes into `serving http://127.0.0.1:<port><path>, events replayed <n>, torn bytes cut <n>`.
 
 The root takes the real lock itself before the blob sweep and hands `evhost` a hold port that answers "held" from the
@@ -68,14 +74,14 @@ root's own `locked` flag (set when the real lock was taken), without calling the
 
 ## Serving and exits
 
-Each turn first asks the world whether a signal came (exit 0), retries a held issuer, and runs `drvloop_turn`. A
+Each turn first asks the world whether a signal came (exit 0), retries a held issuer and held settings, and runs `drvloop_turn`. A
 host failure exits 3 (`appending to the event log failed; ...` for `EVHOST_IO` and `EVHOST_NO_SPACE`). Low space
 (`DRVLOOP_LOW_SPACE`) prints `low disk space: <free> bytes free, <P> needed to take new requests; waiting` from
 `evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. Every exit
 after the configuration check runs one path: `secrets_forget`, a wipe of the access values and the why buffer,
 `evhost_close`, `plis_close`, the lock released. The path first says `<program>: dropped <n>` when the drop binding
 counted any delivery (ruling AX7). A host stop reports its own cause: when the loop only saw a closed host, the root
-reads `last_rc` of the driver inlets (clock, socket, HTTPS, blobs, issuer) and prints the first failed push, not `NOT_OPEN`.
+reads `last_rc` of the driver inlets (clock, socket, HTTPS, blobs, issuer, settings) and prints the first failed push, not `NOT_OPEN`.
 
 ## Production transport
 
@@ -105,7 +111,9 @@ it did, so a failure before any connect (no socket, a refused request, a passed 
 `root_check_test` (the start check, including `a_failed_start_check_exits_1_before_the_open` and
 `a_null_check_is_none`), `root_args_test`, `root_access_test`, `root_bindings_test` (`an_unbound_outlet_is_a_start_finding`,
 misfits), `root_drop_test` (the drop binding, `the_exit_line_counts_dropped_deliveries`),
-`root_open_test` (poison, lock, cut line), `root_start_test` (issuer push, at most four exchanges before
+`root_settings_test` (a posted setting folded after the issuer, a setting equal to its state posts nothing, a
+restart makes against the replayed state, a refusal before any place opens, a refusal or an oversized payload against
+the state, an unreadable state, an unsound setting list), `root_open_test` (poison, lock, cut line), `root_start_test` (issuer push, at most four exchanges before
 the listen, endpoint table, a declared table of sixty rows on a new file via `fx_use_rows`, port in use), `root_space_test`, `root_clock_test` (dense ticks as
 the loop's but with `at_s`, a refusal of the front at the socket and the clock, wakes bound to the clock, an unbound
 wake outlet, misbound ticks and wakes, through `tests/fixture_beat.c`: a one-system application and a scripted

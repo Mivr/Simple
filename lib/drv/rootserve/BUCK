@@ -6,6 +6,7 @@ c_library(
         "src/rootserve_drivers.c",
         "src/rootserve_open.c",
         "src/rootserve_places.c",
+        "src/rootserve_settings.c",
         "src/rootserve_settle.c",
         "src/rootserve_turn.c",
     ],
