@@ -1,0 +1,41 @@
+case args-file
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 cash.add {"direction":"out","amount":45.30,"counterparty":"Lemon Stall","note":"note","date":"2026-11-20"}
+# invtool_args/file_and_waiting_arguments_fail_in_schema_order
+call token:caller01 submit_invoice_file []
+call token:caller01 submit_invoice_file {"action":"submit_file"}
+call token:caller01 submit_invoice_file {"path":"\n"}
+call token:caller01 submit_invoice_file {"drive_file_id":"a b"}
+call token:caller01 submit_invoice_file {"drive_file_id":""}
+call token:caller01 submit_invoice_file {"drive_file_id":"A-_9"}
+call token:caller01 submit_invoice_file {"drive_file_id":"A","path":"a\nb"}
+call token:caller01 submit_invoice_file {"drive_file_id":"A","path":"p"}
+call token:caller01 submit_invoice_file {"drive_file_id":"A","path":"p","md5":"0123"}
+call token:caller01 submit_invoice_file {"drive_file_id":"A","path":"p","md5":"0123456789abcdef0123456789ABCDEG"}
+call token:caller01 submit_invoice_file {"drive_file_id":"A","path":"p","md5":"0123456789abcdef0123456789ABCDEF"}
+call token:caller01 submit_invoice_file {"drive_file_id":"A","path":"p","md5":"0123456789abcdef0123456789ABCDEF","size_bytes":0}
+call token:caller01 submit_invoice_file {"drive_file_id":"A","path":"p","md5":"0123456789abcdef0123456789ABCDEF","size_bytes":4294967296}
+call token:caller01 submit_invoice_file {"drive_file_id":"A","path":"p","md5":"0123456789abcdef0123456789ABCDEF","size_bytes":"5"}
+call token:caller01 submit_invoice_file {"drive_file_id":"A","path":"p","md5":"0123456789abcdef0123456789ABCDEF","size_bytes":5}
+call token:caller01 submit_invoice_file {"drive_file_id":"A","path":"p","md5":"0123456789abcdef0123456789ABCDEF","size_bytes":5,"mime_type":7}
+call token:caller01 submit_invoice_file {"drive_file_id":"A","path":"p","md5":"0123456789abcdef0123456789ABCDEF","size_bytes":5,"mime_type":"","modified_utc_s":4102444800}
+call token:caller01 submit_invoice_file {"drive_file_id":"A","path":"p","md5":"0123456789abcdef0123456789ABCDEF","size_bytes":5,"mime_type":"","modified_utc_s":-1}
+call token:caller01 list_invoice_files_to_read {"include_unreadable":"yes"}
+call token:caller01 list_invoice_files_to_read {"offset":8193}
+call token:caller01 list_invoice_files_to_read {"offset":-1}
+# expect Invalid params: arguments must be an object
+# expect Parse error
+# expect drive_file_id: required.\n
+# expect drive_file_id: give the Drive file id: 1 to 64 letters, digits, - or _.\n
+# expect path: required.\n
+# expect path: give 1 to 255 bytes of text without line breaks.\n
+# expect md5: required.\n
+# expect md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+# expect size_bytes: required.\n
+# expect size_bytes: give a whole number from 1 to 4294967295.\n
+# expect mime_type: required.\n
+# expect mime_type: give the MIME type as text, at most 255 bytes.\n
+# expect modified_utc_s: give Unix seconds from 0 to 4102444799.\n
+# expect include_unreadable: give true or false.\n
+# expect offset: give a whole number from 0 to 8192.\n

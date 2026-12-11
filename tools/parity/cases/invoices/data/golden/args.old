@@ -1,0 +1,132 @@
+== args-file-typical transcript
+case args-file-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Added entry 1.\n2026-11-20 entry 1: out 45.30 | expense/operations | Lemon Stall | balance -45.30 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -45.30 EUR.\n
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+5 1 drive_file_id: required.\n
+6 1 drive_file_id: give the Drive file id: 1 to 64 letters, digits, - or _.\n
+7 1 drive_file_id: give the Drive file id: 1 to 64 letters, digits, - or _.\n
+8 1 path: required.\n
+9 1 path: give 1 to 255 bytes of text without line breaks.\n
+10 1 md5: required.\n
+11 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+12 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+13 1 size_bytes: required.\n
+14 1 size_bytes: give a whole number from 1 to 4294967295.\n
+15 1 size_bytes: give a whole number from 1 to 4294967295.\n
+16 1 size_bytes: give a whole number from 1 to 4294967295.\n
+17 1 mime_type: required.\n
+18 1 mime_type: give the MIME type as text, at most 255 bytes.\n
+19 1 modified_utc_s: give Unix seconds from 0 to 4102444799.\n
+20 1 modified_utc_s: give Unix seconds from 0 to 4102444799.\n
+21 1 include_unreadable: give true or false.\n
+22 1 offset: give a whole number from 0 to 8192.\n
+23 1 offset: give a whole number from 0 to 8192.\n
+== args-file-typical dump
+=300
+-1
++cash.entry id=1 night=20777 amount=4530 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Lemon Stall" note="note"
++cash.counts entries=1 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8
+== args-reading-typical transcript
+case args-reading-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Added entry 1.\n2026-11-20 entry 1: out 45.30 | expense/operations | Lemon Stall | balance -45.30 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -45.30 EUR.\n
+3 1 invoice_id: required.\n
+4 1 invoice_id: give a whole number from 1 to 8192.\n
+5 1 invoice_id: give a whole number from 1 to 8192.\n
+6 1 invoice_id: give a whole number from 1 to 8192.\n
+7 1 invoice_id: no invoice 99.\n
+8 1 outcome: required.\n
+9 1 outcome: give read, unreadable, not_an_invoice or skipped.\n
+10 1 reason: required unless outcome is read.\n
+11 1 reason: give 1 to 160 bytes of text without line breaks.\n
+12 1 gross: give reading fields only with outcome read.\n
+13 1 confidence: give reading fields only with outcome read.\n
+14 1 needs_review: give reading fields only with outcome read.\n
+15 1 supplier_name: give 1 to 120 bytes of text without line breaks.\n
+16 1 supplier_eik: give 9 or 13 digits.\n
+17 1 supplier_vat_number: give 4 to 14 letters and digits starting with two letters, for example BG204123454.\n
+18 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+19 1 bic: give 8 or 11 letters and digits starting with four letters.\n
+20 1 invoice_number: give 1 to 32 bytes of text without line breaks.\n
+21 1 tax_event_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+22 1 payment_method: give bank_transfer, card, cash or other.\n
+23 1 document_kind: give invoice, credit_note, debit_note or proforma.\n
+24 1 currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+25 1 paid_on_document: give true or false.\n
+26 1 confidence: give an object from reading field names to whole numbers from 0 to 100.\n
+27 1 confidence: path is not a reading field.\n
+28 1 confidence: give an object from reading field names to whole numbers from 0 to 100.\n
+29 1 needs_review: give an array of reading field names.\n
+30 1 needs_review: give an array of reading field names.\n
+31 1 needs_review: ibans is not a reading field.\n
+32 1 extractors: give local or local_and_claude.\n
+== args-reading-typical dump
+=300
+-1
++cash.entry id=1 night=20777 amount=4530 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Lemon Stall" note="note"
++cash.counts entries=1 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8
+== args-other-typical transcript
+case args-other-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Added entry 1.\n2026-11-20 entry 1: out 45.30 | expense/operations | Lemon Stall | balance -45.30 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -45.30 EUR.\n
+3 1 status: give unpaid, paid, all or problems.\n
+4 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+5 1 to_date: must not be before from_date.\n
+6 1 supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+7 1 offset: give a whole number from 0 to 8192.\n
+8 1 give either invoice_id or md5.\n
+9 1 give either invoice_id or md5.\n
+10 1 md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+11 1 invoice_id: no invoice 2.\n
+12 1 invoice_id: required.\n
+13 1 give at least one field to correct.\n
+14 1 currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+15 1 give either cash_entry_id or paid_elsewhere.\n
+16 1 give either cash_entry_id or paid_elsewhere.\n
+17 1 cash_entry_id: give a whole number from 1 to 6144.\n
+18 1 cash_entry_id: no entry 77 in the cash ledger.\n
+19 1 paid_elsewhere: give 1 to 160 bytes of text without line breaks.\n
+20 1 invoice_id: required.\n
+21 1 unknown argument: note.\n
+22 1 reason: required.\n
+23 1 invoice_id: required.\n
+== args-other-typical dump
+=300
+-1
++cash.entry id=1 night=20777 amount=4530 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Lemon Stall" note="note"
++cash.counts entries=1 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8
+== args-values-typical transcript
+case args-values-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 1 net: give an amount from -1000000 to 1000000 with at most two decimals, for example 437.38.\n
+3 1 net: give an amount from -1000000 to 1000000 with at most two decimals, for example 437.38.\n
+4 1 net: give an amount from -1000000 to 1000000 with at most two decimals, for example 437.38.\n
+5 1 net: give an amount from -1000000 to 1000000 with at most two decimals, for example 437.38.\n
+6 1 net: give an amount from -1000000 to 1000000 with at most two decimals, for example 437.38.\n
+7 1 net: give an amount from -1000000 to 1000000 with at most two decimals, for example 437.38.\n
+8 1 net: give an amount from -1000000 to 1000000 with at most two decimals, for example 437.38.\n
+9 0 Recorded the reading of invoice 1: read.\ninvoice 1 | found 2026-12-01 | (supplier not read) | EIK none | no none | gross not read | due unknown | method not printed | IBAN none | unpaid | check: supplier_name, supplier_eik, invoice_number, issue_date, gross, currency\nCheck: supplier_name, supplier_eik, invoice_number, issue_date, gross, currency not read.\n
+10 1 unknown argument: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.\n
+== args-values-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1001 net=-100000000 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8

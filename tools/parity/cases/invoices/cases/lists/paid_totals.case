@@ -1,0 +1,15 @@
+case paid-totals
+at 1796119200
+# invtool_list/paid_invoices_are_totalled
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"204123454","invoice_number":"N1","issue_date":"2026-11-20","gross":100.5,"currency":"EUR","paid_on_document":true}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000002","path":"inbox/filler_2.pdf","md5":"00000000000000000000000000000002","size_bytes":1002,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":2,"outcome":"read","supplier_name":"Supplier 2","supplier_eik":"204123454","invoice_number":"N2","issue_date":"2026-11-21","gross":1.95,"currency":"BGN","paid_on_document":true}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000003","path":"inbox/filler_3.pdf","md5":"00000000000000000000000000000003","size_bytes":1003,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":3,"outcome":"read","supplier_name":"Supplier 3","supplier_eik":"204123454","invoice_number":"N3","issue_date":"2026-11-22","gross":7,"currency":"EUR"}
+call token:caller01 invoices.list {"status":"paid"}
+call token:caller01 invoices.list {"supplier":"204123454"}
+# expect 2 paid invoices.\n
+# expect | 1.95 BGN (1.00 EUR) | due #-#-# (none printed) | method not printed | IBAN none | paid on the document\n
+# expect Total paid: 101.50 EUR in 2 invoices.\n
+# expect 1 unpaid invoice of supplier "204123454".\n

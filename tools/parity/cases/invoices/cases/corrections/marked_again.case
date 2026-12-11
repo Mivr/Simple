@@ -1,0 +1,10 @@
+case marked-again
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"204123454","invoice_number":"N1","issue_date":"2026-11-20","gross":45.30,"currency":"EUR","iban":"BG31XMPL96611012345678"}
+# invtool_correct/a_correction_of_a_marked_file_makes_it_an_invoice_again
+call token:caller01 invoices.mark_not_invoice {"invoice_id":1,"reason":"a statement"}
+call token:caller01 invoices.correct {"invoice_id":1,"gross":45.3}
+# expect Marked
+# expect Corrected invoice 1: gross. It was marked not an invoice; it is an invoice again.\ninvoice 1 | #-#-# | Supplier 1 |
+call token:caller01 invoices.get {"invoice_id":1}

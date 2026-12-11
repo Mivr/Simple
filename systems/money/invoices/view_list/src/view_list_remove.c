@@ -29,7 +29,9 @@ static void view_list_put_was_unpaid(rows *builder, const invoices_answered_list
         invoices_lines_put_id(builder, answered->entry);
         rows_literal(builder, " was voided");
     } else {
-        rows_literal(builder, "; its payment request was cancelled");
+        rows_literal(builder, "; request ");
+        invoices_lines_put_id(builder, answered->request);
+        rows_literal(builder, " was cancelled");
     }
 }
 

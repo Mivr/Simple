@@ -1,0 +1,8 @@
+case person-decisions
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+# invtool_reading/person_decisions_and_failures_refuse_the_reading
+call token:caller01 invoices.correct {"invoice_id":1,"gross":5}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Example Trade Ltd","supplier_eik":"301 186 429","supplier_vat_number":"bg301186429","iban":"bg42 zzbk 4002 1000 0005 55","bic":"zzbkbgsf","invoice_number":"77","issue_date":"2026-11-20","net":100,"vat":20,"gross":120,"currency":"EUR","payment_method":"bank_transfer","reason":"two pages"}
+# expect Corrected invoice 1: gross.
+# expect Refused: a person already corrected or marked invoice 1; a reading is no longer taken. Nothing changed.\n

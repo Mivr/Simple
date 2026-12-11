@@ -1,0 +1,10 @@
+== check-lines-typical transcript
+case check-lines-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | found 2026-12-01 | (supplier not read) | EIK 204123455 | no none | 13.00 BGN (6.65 EUR) | due unknown | bank_transfer | IBAN BG31XMPL96611012345679 (fails its check) | unpaid | check: supplier_name, invoice_number, issue_date, net, gross\nCheck: the reader asks a person to check net, gross; correct_invoice with the right value (also the same value) clears this.\nCheck: supplier_name, invoice_number, issue_date not read.\nCheck: the EIK 204123455 fails its check digit.\nCheck: the IBAN BG31XMPL96611012345679 fails its check digits; it cannot be paid by bank until corrected.\nCheck: net 10.00 BGN + VAT 2.00 BGN is 12.00 BGN, not the gross 13.00 BGN.\n
+== check-lines-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1001 net=1000 vat=200 gross=1300 paid_ref=0 decided_by=0 corrected=0 currency=975 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=0 review=2560 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="204123455" bic="" iban="BG31XMPL96611012345679" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=1 rejected=0 texts_refused=0
+=8

@@ -1,0 +1,13 @@
+case cash-warned
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"175032867","invoice_number":"N1","issue_date":"2026-11-20","gross":45.30,"currency":"EUR","payment_method":"cash"}
+call token:caller01 cash.add {"direction":"out","amount":50.00,"counterparty":"Lemon Stall","note":"note","date":"2026-11-20"}
+call token:caller01 cash.add {"direction":"in","amount":45.30,"counterparty":"Bar","note":"note","date":"2026-11-20"}
+# invtool_link/a_cash_link_that_does_not_add_up_is_warned
+call token:caller01 invoices.link_payment {"invoice_id":1,"cash_entry_id":1}
+call token:caller01 invoices.link_payment {"invoice_id":1,"cash_entry_id":1}
+# expect Cash entry 1: out 50.00 EUR on #-#-# | Lemon Stall; it pays invoices 1.
+# expect Warning: cash entry 1 is 50.00 EUR but the invoices linked to it come to 45.30 EUR.
+# expect Already linked; nothing changed.\ninvoice 1 |
+# expect | paid in cash (cash entry 1)\n

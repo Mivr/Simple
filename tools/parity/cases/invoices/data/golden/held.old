@@ -1,0 +1,21 @@
+== raise-in-the-write-second-typical transcript
+case raise-in-the-write-second-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-17 | Supplier 1 | EIK 175032867 | no N1 | 40.00 EUR | due 2026-12-01 | method not printed | IBAN none | unpaid\n
+3 0 Marked invoice 1 as paid elsewhere.\ninvoice 1 | 2026-11-17 | Supplier 1 | EIK 175032867 | no N1 | 40.00 EUR | due 2026-12-01 | method not printed | IBAN none | paid elsewhere: owner card\n
+4 0 
+5 0 1 notification, newest first.\n1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+6 0 Unlinked invoice 1; it was paid elsewhere: owner card.\ninvoice 1 | 2026-11-17 | Supplier 1 | EIK 175032867 | no N1 | 40.00 EUR | due 2026-12-01 (1 day overdue) | method not printed | IBAN none | unpaid\n
+7 0 2 notifications, newest first.\n2 | open | invoice unpaid | for invoice 1 | night - | amount 40.00 EUR | Unpaid invoice N1 | raised 2026-12-02 02:00\n1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+8 0 
+9 0 2 notifications, newest first.\n2 | open | invoice unpaid | for invoice 1 | night - | amount 40.00 EUR | Unpaid invoice N1 | raised 2026-12-02 02:00\n1 | open | unmatched money | for month 2025-05 | night - | amount - | Unmatched money 2025-05 | raised 2025-06-15 18:06\n
+== raise-in-the-write-second-typical dump
+=297
+-1
++notify.record id=2 kind=3585 state=1 raised=1796169603 done=0 amount=4000 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=7
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=20774 tax_day=0 due_day=20788 size=1001 net=0 vat=0 gross=4000 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="175032867" bic="" iban="" supplier="Supplier 1" vat_no="" number="N1" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note="owner card"
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8

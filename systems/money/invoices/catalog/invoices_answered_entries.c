@@ -62,6 +62,7 @@ static const ev_field invoices_answered_list_fields[] = {
      .bounded = true, .low = 0, .high = INVOICES_ID_MAX},
     {.name = "entry", .scalar = EV_U32, .offset = offsetof(invoices_answered_list, entry), .count = 1,
      .bounded = true, .low = 0, .high = INVOICES_LEDGER_ENTRY_MAX},
+    {.name = "request", .scalar = EV_U32, .offset = offsetof(invoices_answered_list, request), .count = 1},
     {.name = "offset", .scalar = EV_U32, .offset = offsetof(invoices_answered_list, offset), .count = 1,
      .bounded = true, .low = 0, .high = INVOICES_OFFSET_MAX},
     {.name = "given", .scalar = EV_U16, .offset = offsetof(invoices_answered_list, given), .count = 1},
@@ -83,7 +84,7 @@ static const ev_field invoices_answered_list_fields[] = {
     {.name = "pay_before", .scalar = EV_U8, .offset = offsetof(invoices_answered_list, pay_before), .count = 1,
      .bounded = true, .low = 0, .high = INVOICES_PAY_PAID},
     {.name = "checksum", .scalar = EV_U8, .offset = offsetof(invoices_answered_list, checksum), .count = INVOICES_CHECKSUM_BYTES},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(invoices_answered_list, reserved), .count = 7},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(invoices_answered_list, reserved), .count = 3},
 };
 
 static const ev_field invoices_raise_refused_fields[] = {
