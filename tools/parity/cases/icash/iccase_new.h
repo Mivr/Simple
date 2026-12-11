@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "lib/base/core/buf.h"
 #include "lib/sim/simfs/simfs.h"
@@ -52,7 +53,13 @@ typedef struct iccase_new_work {
     _Alignas(16) unsigned char replay_memory[ICCASE_NEW_REPLAY_BYTES];
 } iccase_new_work;
 
+typedef struct iccase_crash_at {
+    const char *operation;
+    uint64_t die_at;
+} iccase_crash_at;
+
 iccase_new_rc iccase_new_run(iccase_new_work *work, const iccase_def *def);
+iccase_new_rc iccase_new_crash(iccase_new_work *work, const iccase_def *def, const iccase_crash_at *at);
 iccase_block iccase_new_block(const iccase_new_work *work);
 iccase_scan_rc iccase_new_scan(iccase_new_work *work, bool lake);
 uint64_t iccase_new_file_bytes(iccase_new_work *work);

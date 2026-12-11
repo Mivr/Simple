@@ -6,6 +6,7 @@
 #include "tools/dump/new/money/dump_money.h"
 
 static const char initial_head[] = "initial ";
+static const char icash_service[] = "icash";
 
 static iccase_new_rc read_case(iccase_new_work *work, const iccase_def *def) {
     core_buf_t why;
@@ -85,6 +86,25 @@ iccase_new_rc iccase_new_run(iccase_new_work *work, const iccase_def *def) {
     if (!core_buf_init(&work->transcript, work->transcript_room, sizeof work->transcript_room)) return ICCASE_NEW_ARG;
     work->run_result = parity_new_run(&work->runner, &work->file, &work->transcript);
     return work->run_result == PARITY_NEW_OK ? dump_all(work) : ICCASE_NEW_STOPPED;
+}
+
+static bool watch(iccase_new_work *work, const iccase_crash_at *at) {
+    parity_new_runner *runner = &work->runner;
+    if (!parity_new_crash_place(runner, &work->files)) return false;
+    if (!parity_new_crash_watch(runner, icash_service, core_str_from_cstr(at->operation))) return false;
+    return at->die_at == 0 || parity_new_crash_arm(runner, at->die_at);
+}
+
+iccase_new_rc iccase_new_crash(iccase_new_work *work, const iccase_def *def, const iccase_crash_at *at) {
+    iccase_new_rc result;
+    if (work == NULL || def == NULL || at == NULL || at->operation == NULL) return ICCASE_NEW_ARG;
+    result = read_case(work, def);
+    if (result == ICCASE_NEW_OK) result = open_files(work, def);
+    if (result != ICCASE_NEW_OK) return result;
+    if (!watch(work, at)) return ICCASE_NEW_ARG;
+    if (!core_buf_init(&work->transcript, work->transcript_room, sizeof work->transcript_room)) return ICCASE_NEW_ARG;
+    work->run_result = parity_new_run(&work->runner, &work->file, &work->transcript);
+    return work->run_result == PARITY_NEW_OK ? ICCASE_NEW_OK : ICCASE_NEW_STOPPED;
 }
 
 iccase_block iccase_new_block(const iccase_new_work *work) {

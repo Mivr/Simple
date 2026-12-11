@@ -71,6 +71,7 @@ typedef struct hostsim_config {
     hostsim_serve_fn serve;
     void *serve_context;
     hostsim_place blobs;
+    simfs_t *data_place;
 } hostsim_config;
 
 typedef struct hostsim_answer {

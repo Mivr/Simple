@@ -8,7 +8,7 @@
 #include "tools/parity/cases/icash/iccase_new.h"
 #include "tools/parity/cases/icash/iccase_windows.h"
 
-enum { REPORT_BYTES = 1048576, WHY_BYTES = 512, CASES = 10 };
+enum { REPORT_BYTES = 1048576, WHY_BYTES = 512, CASES = 11 };
 
 static iccase_new_work work;
 static casecmp_accepted accepted;
@@ -76,11 +76,12 @@ static void t_limited(ctest_t *test) { check_named(test, "limited"); }
 static void t_restart_want(ctest_t *test) { check_named(test, "restart_want"); }
 static void t_login_retries(ctest_t *test) { check_named(test, "login_retries"); }
 static void t_receipt_in_the_drift(ctest_t *test) { check_named(test, "receipt_in_the_drift"); }
+static void t_push_add_landed(ctest_t *test) { check_named(test, "push_add_landed"); }
 
 static void t_every_case_has_a_test(ctest_t *test) { CHECK_EQ_U64(test, iccase_case_count, CASES); }
 
 CTEST_SUITE("icash_new", {"pull_menu", t_pull_menu}, {"push_add", t_push_add}, {"push_refused", t_push_refused},
             {"push_add_restart", t_push_add_restart}, {"push_add_unknown", t_push_add_unknown},
             {"session_expired", t_session_expired}, {"limited", t_limited}, {"restart_want", t_restart_want},
-            {"login_retries", t_login_retries}, {"receipt_in_the_drift", t_receipt_in_the_drift},
+            {"login_retries", t_login_retries}, {"receipt_in_the_drift", t_receipt_in_the_drift}, {"push_add_landed", t_push_add_landed},
             {"every_case_has_a_test", t_every_case_has_a_test})

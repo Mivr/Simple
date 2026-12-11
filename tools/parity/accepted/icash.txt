@@ -91,3 +91,11 @@ case icash-receipt-in-the-drift dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A04&sort=OperationID&order=ASC&offset=0&count=100
 new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A09&sort=OperationID&order=ASC&offset=0&count=100
 
+
+case icash-push-add-landed dump exchange
+old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A03&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A09&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+
+case icash-push-add-landed dump exchange
+old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A04&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A12&sort=OperationID&order=ASC&offset=0&count=100

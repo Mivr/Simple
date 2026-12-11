@@ -108,6 +108,7 @@ which follow the clock (`parity_outside_mask`).
 | `icash-session-expired` | dump exchange (1 line) | kind 5: receipt listing window start seconds apart | lead, 2026-12-11 (D1, on the window condition) |
 | `icash-receipt-in-the-drift` | dump exchange (4 lines) | kind 5: receipt listing window start seconds apart | lead, 2026-12-11 (D1, on the window condition) |
 | `icash-receipt-in-the-drift` | dump money.sales_counts, notify.record (1 line each) | the same seconds move the pass end: `taken_up_to` and a notice raised 5 to 6 s later (runner clock, P751) | pending the lead |
+| `icash-push-add-landed` | dump exchange (2 lines) | kind 5: receipt listing window start seconds apart | lead, 2026-12-11 (D1, on the window condition) |
 
 The lead's condition on D1 (2026-12-11): consecutive listing windows overlap or touch on the new side. `iccase_windows_check`
 reads every receipt listing of the new side's exchange log and requires each window start to be at or before the
@@ -116,3 +117,7 @@ local time of the previous listing of the same status (its nonce); `icash_new_te
 the newest receipt taken less 1,800 s (or now less 7 days), the deleted one at now less one day, so the overlap is
 large; `icash-receipt-in-the-drift` puts a receipt between the two sides' first window starts: its detail is fetched once
 and Money keeps it once on both sides.
+
+Crash in flight (ruling of 2026-12-11): new side only, `icash_crash_test` (`tools/parity/cases/icash` README), one exchange per
+class of port.md 4.7 crashed at every write point from 15 before to 8 after its sending. Old side: not testable (the old
+app has no crash point inside an exchange); this is no gap in the new code.

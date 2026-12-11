@@ -11,6 +11,7 @@
 #include "tools/parity/cases/icash/golden_restart_want.h"
 #include "tools/parity/cases/icash/golden_login_retries.h"
 #include "tools/parity/cases/icash/golden_receipt_in_the_drift.h"
+#include "tools/parity/cases/icash/golden_push_add_landed.h"
 
 typedef struct golden_row {
     const char *name;
@@ -29,6 +30,7 @@ static const golden_row rows[] = {
     {"restart_want", iccase_golden_restart_want, &iccase_golden_restart_want_len},
     {"login_retries", iccase_golden_login_retries, &iccase_golden_login_retries_len},
     {"receipt_in_the_drift", iccase_golden_receipt_in_the_drift, &iccase_golden_receipt_in_the_drift_len},
+    {"push_add_landed", iccase_golden_push_add_landed, &iccase_golden_push_add_landed_len},
 };
 
 bool iccase_golden_of(const char *name, core_str_t *golden) {

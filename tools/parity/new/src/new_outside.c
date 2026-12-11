@@ -97,6 +97,7 @@ static https_outcome serve(void *context, const https_exchange *call, https_repl
     uint32_t status = PARITY_OUTSIDE_UNANSWERED;
     if (!parity_outside_route_of(&asked.request, runner->outside.services, &asked.route)) return HTTPS_UNREACHABLE;
     runner->counts.outside++;
+    new_crash_served(runner, &asked);
     if (parity_outside_queue_take(&runner->outside_queue, runner->file, &asked.route, &step_index)) {
         outcome = scripted(runner, step_index, call, reply);
         if (outcome == HTTPS_ANSWERED) status = reply->status;

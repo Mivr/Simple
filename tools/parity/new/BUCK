@@ -4,6 +4,7 @@ c_library(
     name = "new",
     srcs = [
         "src/new_answers.c",
+        "src/new_crash.c",
         "src/new_filter.c",
         "src/new_fixture.c",
         "src/new_open.c",
@@ -23,6 +24,7 @@ c_library(
         "//lib/drv/https:https",
         "//lib/fmt/jdom:jdom",
         "//lib/mod/endpoints/catalog:complete",
+        "//lib/mod/outcall:outcall",
         "//lib/rt/rawfile:rawfile",
         "//tools/parity/keys:config",
         "//tools/parity/keys:emails",

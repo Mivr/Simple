@@ -1,0 +1,20 @@
+# Crash points around the item listing, a read: a second pull is answered after the restart.
+case icash-crash-read
+at 1767225600
+answer icash login 200 bodies/login.json
+answer icash get-sale-item-groups 200 bodies/groups.json
+answer icash get-sale-items 200 bodies/items.json
+answer icash operations-list.normal 200 bodies/empty.json
+answer icash operations-list.deleted 200 bodies/empty.json
+answer icash operations-list.pos_open 200 bodies/empty.json
+crash
+answer icash login 200 bodies/login_again.json
+answer icash get-sale-item-groups 200 bodies/groups.json
+answer icash get-sale-items 200 bodies/items.json
+answer icash operations-list.normal 200 bodies/empty.json
+answer icash operations-list.deleted 200 bodies/empty.json
+answer icash operations-list.pos_open 200 bodies/empty.json
+ticks 120
+call token:caller01@example.org pos.check_changes {}
+call token:caller01@example.org pos.list_products {}
+call token:caller01@example.org sync.status {}

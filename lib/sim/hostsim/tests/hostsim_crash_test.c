@@ -117,10 +117,39 @@ static void t_a_crash_inside_the_key_fetch_ends_it_unknown_and_fetches_again(cte
     CHECK(test, lost_answers > 0);
 }
 
+enum { OWN_STORAGE = HOSTSIM_DATA_BYTES + HOSTSIM_STORAGE_SLACK };
+
+static _Alignas(16) unsigned char own_storage[OWN_STORAGE];
+static simfs_t own_place;
+
+static bool data_dead(void) {
+    ports_kfs_t files = hostsim_files(&fix_sim, HOSTSIM_PLACE_DATA);
+    uint64_t free_bytes = 0;
+    return files.ops->free_bytes(files.ctx, &free_bytes) == PORTS_KFS_E_IO;
+}
+
+static void t_a_death_of_a_callers_data_place_is_a_crash(ctest_t *test) {
+    hostsim_config config = {0};
+    simfs_fault_t fault = {.kind = SIMFS_FAULT_DIE, .arg = 1};
+    CHECK(test, simfs_init(&own_place, own_storage, sizeof own_storage, HOSTSIM_DATA_FILES, HOSTSIM_DATA_BYTES));
+    config.data = simfs_port(&own_place);
+    config.data_place = &own_place;
+    CHECK(test, fix_init_with(&config) && fix_start() == HOSTSIM_RUNNING);
+    CHECK(test, hostsim_quiesce(&fix_sim) == HOSTSIM_RUNNING);
+    CHECK(test, hostsim_fault(&fix_sim, HOSTSIM_PLACE_DATA, &fault));
+    (void)fix_call(hostsim_now(&fix_sim), NULL);
+    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_CRASHED);
+    CHECK(test, data_dead());
+    CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);
+    CHECK(test, !data_dead());
+    CHECK(test, simfs_steps(&own_place) > 0);
+}
+
 CTEST_SUITE("hostsim_crash",
             {"every_write_point_of_a_call_gives_one_answer_or_none",
              t_every_write_point_of_a_call_gives_one_answer_or_none},
             {"a_death_at_the_first_write_point_crashes_the_process",
              t_a_death_at_the_first_write_point_crashes_the_process},
             {"a_crash_inside_the_key_fetch_ends_it_unknown_and_fetches_again",
-             t_a_crash_inside_the_key_fetch_ends_it_unknown_and_fetches_again})
+             t_a_crash_inside_the_key_fetch_ends_it_unknown_and_fetches_again},
+            {"a_death_of_a_callers_data_place_is_a_crash", t_a_death_of_a_callers_data_place_is_a_crash})

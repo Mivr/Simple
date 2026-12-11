@@ -22,6 +22,7 @@ void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new
     runner->keys_rule = 0;
     runner->answer_count = 0;
     new_outside_clear(runner);
+    new_crash_clear(runner);
     case_values_clear(&runner->values);
 }
 
@@ -32,11 +33,19 @@ static parity_new_rc settled(int code) {
     return code == HOSTSIM_NOT_QUIET || code == HOSTSIM_STUCK ? PARITY_NEW_E_SETTLE : PARITY_NEW_E_HOST;
 }
 
+static parity_new_rc boot(parity_new_runner *runner);
+
+static parity_new_rc settled_or_booted(parity_new_runner *runner, int code) {
+    if (code != HOSTSIM_CRASHED || runner->crash.place == NULL) return settled(code);
+    runner->crash.crashes++;
+    return boot(runner);
+}
+
 parity_new_rc new_settle(parity_new_runner *runner) {
     int code = hostsim_quiesce(&runner->sim);
     runner->counts.quiesced++;
     new_count_answers(runner);
-    return settled(code);
+    return settled_or_booted(runner, code);
 }
 
 static bool declared(const parity_new_runner *runner) {
@@ -64,8 +73,14 @@ static parity_new_rc rest_until_declared(parity_new_runner *runner) {
 }
 
 static parity_new_rc boot(parity_new_runner *runner) {
+    int code;
     runner->counts.starts++;
-    if (hostsim_start(&runner->sim) != HOSTSIM_RUNNING) {
+    code = hostsim_start(&runner->sim);
+    if (code == HOSTSIM_CRASHED && runner->crash.place != NULL) {
+        runner->crash.crashes++;
+        code = hostsim_start(&runner->sim);
+    }
+    if (code != HOSTSIM_RUNNING) {
         return PARITY_NEW_E_OPEN;
     }
     return rest_until_declared(runner);
@@ -87,7 +102,8 @@ parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, i
                              .credentials = new_outside_credentials(runner),
                              .serve = new_outside_server(),
                              .serve_context = runner,
-                             .blobs = new_outside_blobs(runner, root)};
+                             .blobs = new_outside_blobs(runner, root),
+                             .data_place = runner->crash.place};
     parity_new_rc result;
     if (!hostsim_init(&runner->sim, &config)) {
         return PARITY_NEW_E_OPEN;
@@ -95,6 +111,7 @@ parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, i
     hostsim_wall_set(&runner->sim, now);
     runner->case_now = now;
     runner->answer_count = 0;
+    new_crash_arm_now(runner);
     result = new_serve_keys(runner);
     return result == PARITY_NEW_OK ? boot(runner) : result;
 }
@@ -105,6 +122,7 @@ parity_new_rc new_restart(parity_new_runner *runner) {
 }
 
 parity_new_rc new_stop(parity_new_runner *runner) {
+    new_crash_before_stop(runner);
     return hostsim_stop(&runner->sim) == ROOT_EXIT_OK ? PARITY_NEW_OK : PARITY_NEW_E_HOST;
 }
 
@@ -121,7 +139,7 @@ parity_new_rc new_ticks(parity_new_runner *runner, uint32_t ticks) {
     int code = hostsim_run_for(&runner->sim, (uint64_t)ticks * PARITY_NEW_SECOND_MS);
     runner->case_now += ticks;
     if (code != HOSTSIM_RUNNING) {
-        return settled(code);
+        return settled_or_booted(runner, code);
     }
     return new_settle(runner);
 }
