@@ -226,6 +226,58 @@ static void t_bytes_after_the_counterparty_stop(ctest_t *test) {
     CHECK_EQ_U64(test, report.value, sizeof PAYEE - 1u);
 }
 
+
+static old_ledger_entry_t correction_of(uint8_t flags) {
+    old_ledger_entry_t old = entry_of(0);
+    memset(old.counterparty, 0, sizeof old.counterparty);
+    old.entry = ENTRY + 1u;
+    old.kind = OLD_LEDGER_KIND_CORRECTION;
+    old.category = 10;
+    old.flags = flags;
+    return old;
+}
+
+static convert_rc run_count_then_correction(uint8_t flags, convert_report *report) {
+    old_ledger_entry_t first = entry_of(0);
+    old_ledger_count_t count = count_of(sizeof NOTE - 1u);
+    old_ledger_entry_t correction = correction_of(flags);
+    kit_text text = {OLD_LEDGER_TEXT_SET, 0, COUNT, OLD_LEDGER_TEXT_COUNT_NOTE, NOTE, 255};
+    count.correction_entry = ENTRY + 1u;
+    if (!convert_money_kit_reset()) return CONVERT_ARG;
+    convert_money_kit_log(OLD_LEDGER_ENTRY_ADDED, 0, &first, sizeof first);
+    convert_money_kit_log(OLD_LEDGER_COUNT_RECORDED, 0, &count, sizeof count);
+    convert_money_kit_log(OLD_LEDGER_ENTRY_ADDED, 0, &correction, sizeof correction);
+    kit_log_text(&text);
+    return convert_money_kit_convert(report);
+}
+
+static void t_a_count_note_after_its_correction_entry_joins(ctest_t *test) {
+    money_ledger_count_recorded event;
+    money_ledger_entry_added added;
+    convert_report report;
+    int count_at;
+    CHECK_EQ_I64(test, run_count_then_correction(4, &report), CONVERT_OK);
+    CHECK(test, convert_money_kit_read() > 0);
+    count_at = convert_money_kit_find(MONEY_LEDGER_COUNT_RECORDED, 0);
+    CHECK(test, count_at > convert_money_kit_find(MONEY_LEDGER_ENTRY_ADDED, 0));
+    CHECK(test, convert_money_kit_find(MONEY_LEDGER_ENTRY_ADDED, count_at) > count_at);
+    memcpy(&event, convert_money_kit_payload(MONEY_LEDGER_COUNT_RECORDED, 0), sizeof event);
+    CHECK_EQ_U64(test, event.note_bytes, sizeof NOTE - 1u);
+    CHECK_EQ_U64(test, event.text_missing, 0);
+    CHECK_EQ_MEM(test, convert_money_kit_payload(MONEY_LEDGER_COUNT_RECORDED, 0) + sizeof event, sizeof NOTE - 1u, NOTE, sizeof NOTE - 1u);
+    memcpy(&added, convert_money_kit_payload(MONEY_LEDGER_ENTRY_ADDED, 1), sizeof added);
+    CHECK_EQ_U64(test, added.entry, 2);
+    CHECK_EQ_U64(test, added.kind, 5);
+    CHECK_EQ_U64(test, added.note_bytes, 0);
+}
+
+static void t_an_entry_not_from_the_count_before_its_note_stops(ctest_t *test) {
+    convert_report report;
+    CHECK_EQ_I64(test, run_count_then_correction(0, &report), CONVERT_MAPPING);
+    CHECK_EQ_STR(test, report.field, "text_without_record");
+    CHECK_EQ_U64(test, report.value, COUNT);
+}
+
 CTEST_SUITE("money_convert_ledger", {"entry_added_moves_its_texts_to_the_tail", t_entry_added_moves_its_texts_to_the_tail},
             {"text_set_parts_join_the_note", t_text_set_parts_join_the_note},
             {"a_cut_note_keeps_text_missing", t_a_cut_note_keeps_text_missing},
@@ -235,4 +287,6 @@ CTEST_SUITE("money_convert_ledger", {"entry_added_moves_its_texts_to_the_tail", 
             {"ledger_rejected_maps_each_command", t_ledger_rejected_maps_each_command},
             {"a_rejection_waits_behind_the_held_entry", t_a_rejection_waits_behind_the_held_entry},
             {"a_note_in_a_later_group_stops", t_a_note_in_a_later_group_stops},
-            {"bytes_after_the_counterparty_stop", t_bytes_after_the_counterparty_stop})
+            {"bytes_after_the_counterparty_stop", t_bytes_after_the_counterparty_stop},
+            {"a_count_note_after_its_correction_entry_joins", t_a_count_note_after_its_correction_entry_joins},
+            {"an_entry_not_from_the_count_before_its_note_stops", t_an_entry_not_from_the_count_before_its_note_stops})
