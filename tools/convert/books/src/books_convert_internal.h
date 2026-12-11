@@ -90,6 +90,7 @@ void books_convert_stage_open(books_convert_stage *stage, uint32_t owner, uint8_
 bool books_convert_stage_owns(const books_convert_stage *stage, uint32_t owner, uint8_t field);
 convert_rc books_convert_stage_apply(books_convert_stage *stage, const textparts_part_t *part, convert *frame, uint16_t kind);
 bool books_convert_stage_complete(const books_convert_stage *stage);
+bool books_convert_code_ok(uint8_t field, const char *text, uint32_t length);
 bool books_convert_stage_repeats(const books_convert_stage *stage, const textparts_part_t *part);
 
 const books_convert_text *books_convert_texts_of(books_convert_held held, uint32_t *count);

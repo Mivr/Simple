@@ -45,7 +45,7 @@ c_library(
 
 c_library(
     name = "kit",
-    srcs = ["tests/money_app.c", "tests/money_direct.c", "tests/money_kit.c"],
+    srcs = ["tests/money_app.c", "tests/money_bound.c", "tests/money_direct.c", "tests/money_kit.c"],
     headers = ["tests/money_app.h", "tests/money_kit.h"],
     deps = [
         "//apps/club/app:app",
@@ -98,6 +98,7 @@ c_library(
 )
 
 c_test(name = "money_figures_test", srcs = ["tests/money_figures_test.c"], deps = _TEST_DEPS + [":night_fixture"])
+c_test(name = "money_group_test", srcs = ["tests/money_group_test.c"], deps = _TEST_DEPS + [":night_fixture"])
 
 c_test(
     name = "money_old_figures_test",
