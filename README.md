@@ -119,4 +119,4 @@ It is early, and there is little to contribute to yet. Issues and questions are 
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Elastic License 2.0 (ELv2): you may use, change and redistribute Simple, but you may not offer it to others as a hosted or managed service. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Earlier versions were released under the MIT License and keep that licence.
