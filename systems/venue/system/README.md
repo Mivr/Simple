@@ -20,7 +20,7 @@ target is `system`.
 | `feedback` instances (5) | `feedback.requests`, `feedback.ask`, `feedback.view`, `declare.rows`, `call.unwrap_1` |
 | `declare.rows` initial | `table.tools` = `calendar_rows` / `people_rows` / `reservations_tool_rows` / `staff_tool_rows` / `feedback_rows` with `CALENDAR_TOOLS` 3 / `PEOPLE_TOOLS` 4 / `RESERVATIONS_TOOLS` 6 / `STAFF_TOOLS` 17 / `FEEDBACK_TOOLS` 8 (AT1), `progress.own` {1, 1} to {1, 5} |
 | inputs | `clock.tick` of all five subsystems (D42, 4.8): each has a `declare.rows`, which handles its own subsystem's tick (it declares the unanswered rows). Besides it the tick is handled by `people.people` (the directory), `reservations.resv`, `staff.shifts` (the freeze) and `staff.labourwatch` (the watch); `calendar` and `feedback` have no domain tick handler, so their tick runs `declare.rows` only |
-| outlets | none (`rt.step_refused` is not listed) |
+| outlets | the five `clock.wake` (calendar, people, reservations, staff, feedback; P751), bound to the clock driver (`rt.step_refused` is not listed) |
 | budgets | `inbox_inputs` 5, `inbox_bytes` 4,096, `step_bytes` 4,194,304 (AU2) |
 | scratch | `VENUE_SCRATCH_BYTES` 266,240, the largest `scratch_bytes` of any module (`people.ask`, `reservations.ask`, `calendar.ask`, `staff.ask_shifts`, `staff.ask_labour`, `feedback.ask`); `reservations.view` needs 223,296, `staff.view_report` about 148 KB |
 

@@ -120,6 +120,10 @@ static const ev_kind_ref outside_outlets[OUTSIDE_OUTLET_COUNT] = {
     {ICASH_OUTCALL_REQUEST, &outcall_request_entry},
     {D1_OUTCALL_REQUEST, &outcall_request_entry},
     {VIVA_OUTCALL_REQUEST, &outcall_request_entry},
+    {ICASH_CLOCK_WAKE, &clock_wake_entry},
+    {D1_CLOCK_WAKE, &clock_wake_entry},
+    {VIVA_CLOCK_WAKE, &clock_wake_entry},
+    {SYNC_CLOCK_WAKE, &clock_wake_entry},
 };
 
 const ev_system outside_system = {

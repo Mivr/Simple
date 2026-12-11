@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/call/call.h"
 #include "lib/mod/declare/declare.h"
 #include "lib/mod/roll/roll.h"
@@ -46,7 +47,9 @@ static void t_the_served_system_is_declared_as_5_6_gives(ctest_t *test) {
     CHECK(test, tally_served_system.foreign == &tally_foreign);
     CHECK_EQ_U64(test, tally_served_system.input_count, 1);
     CHECK_EQ_U64(test, tally_served_system.inputs[0].kind, COUNTS_CLOCK_TICK);
-    CHECK_EQ_U64(test, tally_served_system.outlet_count, 0);
+    CHECK_EQ_U64(test, tally_served_system.outlet_count, 1);
+    CHECK_EQ_U64(test, tally_served_system.outlets[0].kind, COUNTS_CLOCK_WAKE);
+    CHECK(test, tally_served_system.outlets[0].entry == &clock_wake_entry);
     CHECK_EQ_U64(test, tally_served_system.shared_count, 0);
     CHECK_EQ_U64(test, tally_served_system.step_bytes, 524288);
     CHECK_EQ_U64(test, tally_served_system.inbox_bytes, 4096);

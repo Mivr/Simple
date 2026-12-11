@@ -56,7 +56,7 @@ static void t_plan_sizes_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, CLUB_PLAN_REFS, 782);
     CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 123);
     CHECK_EQ_U64(test, CLUB_ROUTES, 129);
-    CHECK_EQ_U64(test, CLUB_BINDINGS, 24);
+    CHECK_EQ_U64(test, CLUB_BINDINGS, 43);
     CHECK_EQ_U64(test, CLUB_TABLES, 12);
 }
 

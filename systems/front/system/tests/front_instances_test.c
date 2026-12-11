@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/outcall.h"
@@ -97,9 +98,11 @@ static void t_front_declares_io_blob_stored(ctest_t *test) {
     CHECK_EQ_U64(test, initial->blobs.system, FRONT_SYSTEM_NUMBER);
 }
 
-static void t_outlets_are_the_five_after_ax3(ctest_t *test) {
+static void t_outlets_are_the_five_after_ax3_and_the_clock_wake(ctest_t *test) {
     static const uint16_t kinds[] = {MCP_HTTP_SEND, MCP_HTTP_RECEIVED, MCP_IO_LINE, MCP_OUTCALL_REQUEST};
-    CHECK_EQ_U64(test, front_system.outlet_count, 5);
+    CHECK_EQ_U64(test, front_system.outlet_count, 6);
+    CHECK_EQ_U64(test, front_system.outlets[5].kind, MCP_CLOCK_WAKE);
+    CHECK(test, front_system.outlets[5].entry == &clock_wake_entry);
     for (uint16_t index = 0; index < 4; index++) CHECK_EQ_U64(test, front_system.outlets[index].kind, kinds[index]);
 }
 
@@ -123,6 +126,6 @@ CTEST_SUITE("front_instances",
             {"the_shared_instance_is_front_people", t_the_shared_instance_is_front_people},
             {"inputs_are_the_seven_that_have_a_subscriber", t_inputs_are_the_seven_that_have_a_subscriber},
             {"front_declares_io_blob_stored", t_front_declares_io_blob_stored},
-            {"outlets_are_the_five_after_ax3", t_outlets_are_the_five_after_ax3},
+            {"outlets_are_the_five_after_ax3_and_the_clock_wake", t_outlets_are_the_five_after_ax3_and_the_clock_wake},
             {"outlets_include_http_refused", t_outlets_include_http_refused},
             {"budgets_are_those_of_7_3", t_budgets_are_those_of_7_3})

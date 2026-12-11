@@ -100,9 +100,13 @@ static void t_the_inputs_are_the_ticks_of_the_five_subsystems(ctest_t *test) {
     }
 }
 
-static void t_the_system_gives_no_outlet(ctest_t *test) {
-    CHECK(test, money_system.outlets == NULL);
-    CHECK_EQ_U64(test, money_system.outlet_count, 0);
+static void t_the_outlets_are_the_wakes_of_the_five_subsystems(ctest_t *test) {
+    const uint16_t kinds[] = {MONEY_CLOCK_WAKE, POS_CLOCK_WAKE, BANK_CLOCK_WAKE, INVOICES_CLOCK_WAKE, BOOKS_CLOCK_WAKE};
+    CHECK_EQ_U64(test, money_system.outlet_count, 5);
+    for (uint16_t index = 0; index < money_system.outlet_count && index < 5; index++) {
+        CHECK_EQ_U64(test, money_system.outlets[index].kind, kinds[index]);
+        CHECK(test, money_system.outlets[index].entry == &clock_wake_entry);
+    }
 }
 
 static void t_the_budgets_are_measured_not_4_8s(ctest_t *test) {
@@ -136,6 +140,6 @@ CTEST_SUITE("money_budget",
             {"the_state_of_all_instances_adds_up", t_the_state_of_all_instances_adds_up},
             {"no_two_instances_share_a_state_object", t_no_two_instances_share_a_state_object},
             {"the_inputs_are_the_ticks_of_the_five_subsystems", t_the_inputs_are_the_ticks_of_the_five_subsystems},
-            {"the_system_gives_no_outlet", t_the_system_gives_no_outlet},
+            {"the_outlets_are_the_wakes_of_the_five_subsystems", t_the_outlets_are_the_wakes_of_the_five_subsystems},
             {"the_budgets_are_measured_not_4_8s", t_the_budgets_are_measured_not_4_8s},
             {"the_scratch_is_the_largest_need_of_any_module", t_the_scratch_is_the_largest_need_of_any_module})

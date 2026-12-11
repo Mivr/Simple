@@ -70,6 +70,15 @@ c_library(
 )
 
 c_library(
+    name = "clockbind_kit",
+    srcs = ["tests/clockbind.c"],
+    headers = ["tests/clockbind.h"],
+    deps = ["//lib/mod/clock/catalog:catalog"],
+    exported_deps = [":root"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
     name = "root_beat_kit",
     srcs = ["tests/fixture_beat.c"],
     headers = ["tests/fixture_beat.h"],

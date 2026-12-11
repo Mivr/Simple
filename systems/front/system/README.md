@@ -40,7 +40,7 @@ The form of `systems/demo_front/system` (T562b, with T560c's change): subsystem 
 | subsystem `notify` | catalog `notify_catalog`; three instances: `notify.alerts` (state `alerts_state`), `notify.ask` and `notify.view` (no state); no generic instance, no tick, no `declare.rows`, no `call.unwrap` (D36, D7) |
 | shared | `front.people` (state `front_people_state`), which `notify_view` reads for names; `.foreign` is `front_foreign` (Venue's four people facts) |
 | inputs | `http.received`, `http.refused`, `http.closed`, `clock.tick`, `outcall.answered`, `signin.issuer`, `io.blob_stored` |
-| outlets | `http.send`, `http.received`, `io.line`, `outcall.request`, `http.refused` |
+| outlets | `http.send`, `http.received`, `io.line`, `outcall.request`, `http.refused`, `clock.wake` (P751, bound to the clock driver) |
 | budgets | `inbox_inputs` 4, `inbox_bytes` 131,072, `step_bytes` 2,097,152 |
 
 `step_bytes` follows ruling AU2: the wiring check measures Front's largest step at 2,047,104 bytes (1,915,992 before the two binds, 1,185,992 before `notify`), the

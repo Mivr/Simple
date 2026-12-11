@@ -145,12 +145,13 @@ static void t_the_inputs_are_ticks_answers_blob_notices_and_settings(ctest_t *te
     CHECK(test, outside_system.inputs[12].entry == &viva_config_set_entry);
 }
 
-static void t_the_outlets_are_the_requests_of_the_three_connectors(ctest_t *test) {
-    const uint16_t kinds[] = {ICASH_OUTCALL_REQUEST, D1_OUTCALL_REQUEST, VIVA_OUTCALL_REQUEST};
+static void t_the_outlets_are_the_three_requests_and_the_four_wakes(ctest_t *test) {
+    const uint16_t kinds[] = {ICASH_OUTCALL_REQUEST, D1_OUTCALL_REQUEST, VIVA_OUTCALL_REQUEST, ICASH_CLOCK_WAKE,
+                              D1_CLOCK_WAKE,         VIVA_CLOCK_WAKE,    SYNC_CLOCK_WAKE};
     CHECK_EQ_U64(test, outside_system.outlet_count, OUTSIDE_OUTLET_COUNT);
     for (uint16_t index = 0; index < outside_system.outlet_count && index < OUTSIDE_OUTLET_COUNT; index++) {
         CHECK_EQ_U64(test, outside_system.outlets[index].kind, kinds[index]);
-        CHECK(test, outside_system.outlets[index].entry == &outcall_request_entry);
+        CHECK(test, outside_system.outlets[index].entry == (index < 3 ? &outcall_request_entry : &clock_wake_entry));
     }
 }
 
@@ -190,7 +191,7 @@ CTEST_SUITE("outside_instances",
             {"the_shared_instances_are_venue_money_status", t_the_shared_instances_are_venue_money_status},
             {"the_state_sizes_are_those_of_the_modules", t_the_state_sizes_are_those_of_the_modules},
             {"the_inputs_are_ticks_answers_blob_notices_and_settings", t_the_inputs_are_ticks_answers_blob_notices_and_settings},
-            {"the_outlets_are_the_requests_of_the_three_connectors",
-             t_the_outlets_are_the_requests_of_the_three_connectors},
+            {"the_outlets_are_the_three_requests_and_the_four_wakes",
+             t_the_outlets_are_the_three_requests_and_the_four_wakes},
             {"the_budgets_are_measured_not_4_8s", t_the_budgets_are_measured_not_4_8s},
             {"the_scratch_is_the_largest_need_of_any_module", t_the_scratch_is_the_largest_need_of_any_module})

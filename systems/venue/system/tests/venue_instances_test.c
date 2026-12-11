@@ -146,7 +146,11 @@ static void t_the_inputs_are_the_ticks_of_the_five_subsystems(ctest_t *test) {
         CHECK_EQ_U64(test, venue_system.inputs[index].kind, ticks[index]);
         CHECK(test, venue_system.inputs[index].entry == &clock_tick_entry);
     }
-    CHECK_EQ_U64(test, venue_system.outlet_count, 0);
+    CHECK_EQ_U64(test, venue_system.outlet_count, 5);
+    for (uint16_t index = 0; index < venue_system.outlet_count && index < 5; index++) {
+        CHECK_EQ_U64(test, venue_system.outlets[index].kind / EV_SCOPE_KINDS, ticks[index] / EV_SCOPE_KINDS);
+        CHECK(test, venue_system.outlets[index].entry == &clock_wake_entry);
+    }
 }
 
 static void t_every_subsystem_has_the_generic_instances_of_a_tick(ctest_t *test) {

@@ -72,6 +72,12 @@ static bool outcall_fits(const ev_system *system, const root_binding *binding) {
     return false;
 }
 
+static bool clock_fits(const ev_system *system, const root_binding *binding, const ev_entry *entry) {
+    if (entry == &ev_rt_step_refused_entry) return true;
+    if (entry == &clock_wake_entry) return served_outlet_of(system, binding->kind);
+    return entry == &clock_tick_entry && served_input_of(system, binding->kind);
+}
+
 static bool by_driver(const ev_system *system, const root_binding *binding) {
     const ev_entry *entry = served_entry_of(system, binding->kind);
     if (entry == NULL) return false;
@@ -79,7 +85,7 @@ static bool by_driver(const ev_system *system, const root_binding *binding) {
         case ROOT_DRIVER_SOCKET: return socket_entry(entry);
         case ROOT_DRIVER_HTTPS: return outcall_fits(system, binding);
         case ROOT_DRIVER_CONSOLE: return entry == &io_line_entry;
-        case ROOT_DRIVER_CLOCK: return entry == &clock_tick_entry && served_input_of(system, binding->kind);
+        case ROOT_DRIVER_CLOCK: return clock_fits(system, binding, entry);
         case ROOT_DRIVER_DROP: return !driven(entry) && !front_kind(system, binding->kind);
         default: return false;
     }

@@ -5,6 +5,7 @@
 #include "apps/demo/app/demo_app.h"
 #include "apps/demo/app/tests/served_kit.h"
 #include "ctest/ctest.h"
+#include "lib/drv/root/tests/clockbind.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/endpoints/endpoints.h"
 #include "lib/mod/mcpserve/mcpserve.h"
@@ -110,6 +111,23 @@ static void t_the_template_memory_fits_a_replay(ctest_t *test) {
     CHECK(test, evreplay_memory_bytes(&config) <= demo_served_host.memory.size);
 }
 
+static void t_both_wakes_are_bound_to_the_clock(ctest_t *test) {
+    clockbind_table table = {.application = &demo_served_application, .bindings = demo_served_bindings,
+                             .count = DEMO_SERVED_BINDINGS};
+    clockbind_gap gap = {0, 0};
+    CHECK(test, !clockbind_wake_gap(&table, &gap));
+    CHECK(test, bound(DEMO_SERVED_FRONT, MCP_CLOCK_WAKE));
+    CHECK(test, bound(DEMO_SERVED_TALLY, COUNTS_CLOCK_WAKE));
+}
+
+static void t_both_ticking_systems_send_refusals_to_the_clock(ctest_t *test) {
+    clockbind_table table = {.application = &demo_served_application, .bindings = demo_served_bindings,
+                             .count = DEMO_SERVED_BINDINGS};
+    clockbind_gap gap = {0, 0};
+    CHECK(test, !clockbind_refusal_gap(&table, &gap));
+    CHECK_EQ_U64(test, DEMO_SERVED_BINDINGS, 13);
+}
+
 CTEST_SUITE("served_wiring",
             {"every_outlet_has_a_binding", t_every_outlet_has_a_binding},
             {"every_binding_fits_the_root", t_every_binding_fits_the_root},
@@ -117,6 +135,8 @@ CTEST_SUITE("served_wiring",
             {"only_the_kiosk_answer_is_dropped", t_only_the_kiosk_answer_is_dropped},
             {"the_https_binding_names_fronts_answer", t_the_https_binding_names_fronts_answer},
             {"both_tick_inputs_have_a_clock_binding", t_both_tick_inputs_have_a_clock_binding},
+            {"both_wakes_are_bound_to_the_clock", t_both_wakes_are_bound_to_the_clock},
+            {"both_ticking_systems_send_refusals_to_the_clock", t_both_ticking_systems_send_refusals_to_the_clock},
             {"no_tool_system_is_numbered_above_13", t_no_tool_system_is_numbered_above_13},
             {"the_template_host_holds_the_application", t_the_template_host_holds_the_application},
             {"the_template_memory_fits_a_replay", t_the_template_memory_fits_a_replay})
