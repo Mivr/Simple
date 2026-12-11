@@ -110,6 +110,8 @@ c_test(name = "new_run_test", srcs = ["tests/new_run_test.c"], deps = _KIT + [
 
 c_test(name = "new_access_test", srcs = ["tests/new_access_test.c"], deps = _KIT)
 
+c_test(name = "new_crash_test", srcs = ["tests/new_crash_test.c"], deps = _KIT + ["//lib/sim/simfs:simfs"])
+
 c_test(
     name = "new_clock_test",
     srcs = ["tests/new_clock_test.c"],

@@ -176,7 +176,12 @@ static void t_a_failure_within_its_step_is_only_reported(ctest_t *test) {
     CHECK_EQ_U64(test, direct_outputs(), 1);
 }
 
+static void t_the_step_is_the_old_first_retry(ctest_t *test) {
+    CHECK_EQ_I64(test, ICASH_REQUEST_STEP_S, 60);
+}
+
 CTEST_SUITE("icash_request_stored",
+            {"the_step_is_the_old_first_retry", t_the_step_is_the_old_first_retry},
             {"a_failure_a_step_old_is_reported_with_a_new_login",
              t_a_failure_a_step_old_is_reported_with_a_new_login},
             {"a_failure_within_its_step_is_only_reported", t_a_failure_within_its_step_is_only_reported},
