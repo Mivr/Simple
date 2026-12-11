@@ -8,6 +8,20 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "wake",
+    srcs = ["src/clockwake_need.c", "src/clockwake_post.c"],
+    headers = ["clockwake.h"],
+    exported_deps = [":catalog", "//lib/rt/evcontract:evcontract"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "clockwake_test",
+    srcs = ["tests/clockwake_test.c"],
+    deps = [":wake"],
+)
+
 c_embed(name = "clock_lock", src = "clock.lock", symbol = "clock_lock", max_bytes = 65536)
 
 c_test(

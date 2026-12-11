@@ -55,3 +55,35 @@ No ranges on either entry (BJ10: the driver saturates), so the lock holds no ran
 | `tests/clock_payload_test.c` | sizes, any value of every plain field, the reserved word |
 | `tests/listing_kit.c`, `.h` | test kit of the listing catalogs: `listing_kinds_moved` (every entry line of a lock taken before the wake keeps its kind, name and hash, the tick's hash excepted) and `listing_lock_stale` (the wake's kind names `clock_wake_entry`, the tick and wake lines and the head are in the lock, and `evcat_lock_check` passes) |
 | `tests/listing_kit_test.c` | each finding of the kit on fixture catalogs |
+
+## The wake a module posts (`clockwake.h`, target `:wake`, P751)
+
+How a module asks the clock driver for its next tick (`plan/wave5/perf-ticks.md` revision 4, rules M2 to M9;
+`plan/wave5/p751-wake-clock.md`, the frozen API). A module keeps one `uint32_t wake_s` in its state: the ask still
+pending. Its catalog folds its own `clock.wake` with `clockwake_fold` and sets `wake_s` to 0 in its `clock.tick` fold
+and its start fold. Its handlers compute a `clockwake_need` (the seconds until the handler would next act; 0 is none)
+and post with one of the three `after_*` calls. `kind` is the subsystem's `<SUB>_CLOCK_WAKE`; every handler that posts
+lists `{.kind = <SUB>_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry}`.
+
+| Call | Rule | Posts |
+|---|---|---|
+| `clockwake_fold(wake_s, wake)` | M5 | the least nonzero of `wake_s` and `max(1, after_s)` |
+| `clockwake_data(until_s, time_known)` | M6 | a data-time need: `min(until_s, 3,600)`, at least 1; 60 while the time is unknown |
+| `clockwake_least(first, second)` | | the least nonzero need; its `data_time` follows it; on a tie, false wins |
+| `clockwake_after_tick(out, kind, need, tick)` | M2 | `{need, from_s = tick->at_s}` when a need exists |
+| `clockwake_after_step(out, kind, need, wake_s)` | M9 | when a need exists and `wake_s` is 0 or above it: `{1, 0}`, or `{need, 0}` for a data time |
+| `clockwake_after_start(out, kind, need)` | M7 | `{need, 0}` when a need exists |
+
+`clockwake_need_fn` and `clockwake_probe` (state selector, offset of `wake_s`, need through the view and the
+step's `time_us`, `INT64_MIN` when unknown) are what each module exports as `<mod>_clock_probe` for `hostsim`'s whole-application check (perf-ticks.md 5.2). `wake_s` given to
+`clockwake_after_step` is the value before the step; every need is computed on the state the step leaves.
+
+Each `after_*` posts at most one wake and returns false only when the reserve is refused (nothing is posted then).
+The kit's `need` hook (`lib/rt/evtest`, "The `need` hook") checks the same rules after every step of a module's tests.
+
+### Tests
+
+`clockwake_test`: the fold, the data time, the least need, each post rule and a refused reserve.
+
+The wake helpers live in the catalog package because modules may depend on a library catalog
+(`tools/evscopes.toml`, `module_may_use`) and a catalog has no glue of its own.
