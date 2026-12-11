@@ -2970,3 +2970,14 @@ unconfigured; "No `initial` for `d1.brands`" above and T676b's note left the fil
   value once. **Departures:** an invalid value refuses the start (the old app ran with that connector "not configured");
   a map with some but not all five iCash keys refuses the start (old: not configured); with no map at all the new iCash
   connector still calls (old: no call) and classifies no register, pay type or tip.
+
+## Notes from P760
+
+- P760 (sb1, 2026-12-12, on d47dd36f): `money.ledger_shared`'s text pool goes back to the old 1,048,576 bytes
+  (ruling BF1 had 262,144); the selector grows from 578,592 to 1,365,024 bytes and Money's states from 11,483,680 to
+  12,270,112. The "nearly full" warning stays at under 10% free of each table, so it now counts the old pool, and the
+  two README "differences" about 256 KiB are gone. The converter's size check uses the constant; its kit's old log
+  image grows to 4 MiB so the fill test still reaches the last pool byte. The read sweep of the fill chain is now equal
+  for cash without ruling CR's mask (only the invoice list's room figures still differ). The digest cost of the
+  larger state, measured before and after on one core, is in the module's README: replay and reads unchanged within
+  noise, the ledger fuzz about 15% fewer runs a second.

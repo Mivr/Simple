@@ -80,7 +80,8 @@ parts (from part 0) make one `bank.payreq_reason_set` when whole.
 The converter folds every event it writes into its own copies of `money_ledger_shared`, `money_bank` and `payreq`
 (the module fold tables). Before a record with text it checks the pool that would take it; if it does not fit, the
 conversion stops with `CONVERT_MAPPING`, `in_tail` set, the field naming the pool (`ledger_pool_bytes`,
-`reason_pool_bytes`, `reason_set_pool_bytes`) and `value` the bytes the pool would need. Nothing is truncated. Tests:
+`reason_pool_bytes`, `reason_set_pool_bytes`) and `value` the bytes the pool would need. Nothing is truncated. The ledger pool is the old
+1,048,576 bytes again since P760, the capacity of the old ledger's texts. Tests:
 `the_*_pool_fits_to_its_last_byte` and `a_*_past_the_pool_stops` in `money_checks_test`.
 
 ## Night figures (7.2)

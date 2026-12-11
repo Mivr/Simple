@@ -90,7 +90,7 @@ from the order (a corrupt state) is treated as before every count, as the old `l
 
 ## BF1: the text pool
 
-The texts live in the 256 KiB (262,144-byte) pool of `money.ledger_shared`; the old module kept 1,048,576 bytes of text. A request
+The texts live in the 1,048,576-byte pool of `money.ledger_shared` (the old module's size again since P760). A request
 whose texts do not fit what is left is refused `TEXTS_FULL` before any fact (the counterparty and the note of an add together, the
 reason of a void, the note of a count, counted even when the note will be dropped as not UTF-8), so a refused request leaves the pool
 as it was (`texts_that_do_not_fit_are_refused_before_anything_is_emitted`, `a_till_booking_whose_note_does_not_fit_is_refused_whole`).

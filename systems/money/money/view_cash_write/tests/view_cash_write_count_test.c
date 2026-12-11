@@ -214,7 +214,7 @@ static void t_amounts_are_shown_with_two_decimals_and_signed_differences(ctest_t
 
 static void t_the_warning_starts_below_ten_percent_free(ctest_t *test) {
     static const char warning[] = "Warning: the cash ledger is nearly full: room for 6143 more entries, 51 counts, 512 "
-                                  "voids and 262126 bytes of text.\n";
+                                  "voids and 1048558 bytes of text.\n";
     static const char arguments[] = "{\"total\":100,\"book_difference\":false}";
     CHECK(test, open_with_hundred());
     for (size_t index = 0; index < 459; index++) CHECK(test, cwb_stage_count("2026-12-06", 10000, false) != 0u);

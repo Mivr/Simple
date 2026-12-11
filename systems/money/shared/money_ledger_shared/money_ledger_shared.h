@@ -14,7 +14,7 @@ enum {
     LEDGER_SHARED_COUNTS_CAP = 512,
     LEDGER_SHARED_VOIDS_CAP = 512,
     LEDGER_SHARED_LINES_CAP = LEDGER_SHARED_ENTRIES_CAP + LEDGER_SHARED_COUNTS_CAP,
-    LEDGER_SHARED_TEXT_POOL = 262144,
+    LEDGER_SHARED_TEXT_POOL = 1048576,
     LEDGER_SHARED_COUNTERPARTY_MAX = 32,
     LEDGER_SHARED_NOTE_MAX = 768,
     LEDGER_SHARED_REASON_MAX = 52,
@@ -27,7 +27,7 @@ enum {
     LEDGER_SHARED_DIRECTION_SLOTS = 3,
     LEDGER_SHARED_KIND_SLOTS = 7,
     LEDGER_SHARED_CATEGORY_SLOTS = 11,
-    LEDGER_SHARED_STATE_BYTES = 578592
+    LEDGER_SHARED_STATE_BYTES = 1365024
 };
 
 enum { LEDGER_SHARED_IN = 1, LEDGER_SHARED_OUT = 2 };
@@ -233,7 +233,7 @@ _Static_assert(offsetof(money_ledger_shared_ledger, order) == 245760, "money_led
 _Static_assert(offsetof(money_ledger_shared_ledger, entry_text) == 259072, "money_ledger_shared_ledger has no padding");
 _Static_assert(offsetof(money_ledger_shared_ledger, n_entries) == 316416, "money_ledger_shared_ledger has no padding");
 _Static_assert(offsetof(money_ledger_shared_ledger, pool) == 316448, "money_ledger_shared_ledger has no padding");
-_Static_assert(sizeof(money_ledger_shared_ledger) == LEDGER_SHARED_STATE_BYTES, "the ledger state is 578,592 bytes");
+_Static_assert(sizeof(money_ledger_shared_ledger) == LEDGER_SHARED_STATE_BYTES, "the ledger state is 1,365,024 bytes");
 _Static_assert(sizeof(money_ledger_shared_state) == LEDGER_SHARED_STATE_BYTES, "the module state is the ledger state");
 _Static_assert(sizeof(money_ledger_shared_view) == 24, "money_ledger_shared_view has no padding");
 _Static_assert(sizeof(money_ledger_shared_count_view) == 48, "money_ledger_shared_count_view has no padding");

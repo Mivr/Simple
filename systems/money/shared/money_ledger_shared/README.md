@@ -9,7 +9,7 @@ T1, AD1, AE4, BF1). It is fold-only: no handler, no read, no slot, no scratch. I
 | Part | Content |
 |---|---|
 | module name | `money.ledger_shared`; descriptor `money_ledger_shared_module`; C prefix `money_ledger_shared` (D50) |
-| selector | `money.ledger_shared` (`money_ledger_shared_ledger`, 578,592 bytes), the one member of `money_ledger_shared_state` |
+| selector | `money.ledger_shared` (`money_ledger_shared_ledger`, 1,365,024 bytes), the one member of `money_ledger_shared_state` |
 | folds | `money.ledger_entry_added`, `money.ledger_entry_voided`, `money.ledger_count_recorded`, `money.ledger_rejected` (catalog `systems/money/money/catalog`) |
 | reads | none |
 
@@ -22,15 +22,20 @@ T1, AD1, AE4, BF1). It is fold-only: no handler, no read, no slot, no scratch. I
 | `voids` | 512 records of 24 bytes | void number = index + 1: entry, person, `voided_utc`, `replaced_by`, flags |
 | `order` | 6,656 lines of 16 bits | an entry index, or 6,144 + a count index, in ledger order |
 | `entry_text`, `count_text`, `void_text` | 8 bytes each | where the counterparty and note of an entry, the note of a count and the reason of a void are in the pool, their lengths, a state |
-| `pool` | 262,144 bytes | append-only text pool |
+| `pool` | 1,048,576 bytes | append-only text pool |
 | counters | 32 bytes | the three table counts, `n_rejected`, `pool_used`, `n_texts_refused` |
 
 Table sizes are the old ones (6,144 entries, 512 counts, 512 voids). Ruling BF1: the old module kept a text slice of 1,132,560
-bytes (1 MiB pool); the runtime digests every state object around every call, so the pool is 256 KiB and a text that does not fit
-is held as "not held" (below) instead of the old `TEXTS_FULL` refusal of a command; the converter stops with the sizes if a
-log's texts do not fit. The old capacity was 1,048,576 bytes of text, an entry's counterparty and note at most 800 bytes, so
-the pool holds 327 entries with the longest texts and a live ledger (about 270 rows and 21 counts, notes of tens of bytes) many
-times over.
+bytes (1 MiB pool). The pool was 256 KiB at first, since the runtime digests every state object around every call; P760
+raised it back to the old 1,048,576 bytes, since a live ledger's texts would have filled 256 KiB within the life of
+one file. A text that does not fit is held as "not held" (below) instead of the old `TEXTS_FULL` refusal
+of a command; the converter stops with the sizes if a log's texts do not fit. An entry's counterparty and note are at
+most 800 bytes, so the pool holds 1,310 entries with the longest texts.
+
+Measured cost of the larger state (P760, same core, before and after): verifying replay of the converted fill chain
+(141,135 records, three rounds) 4,124 to 4,299 ms before and 4,239 after; a fold 4,178 to 4,199 and 4,152; the cash read
+sweep case of the chain 23.9 to 24.3 s of CPU before and 23.0 after; `ledger_fuzz` about 5,000 to 5,900 runs a second
+before and 4,990 after (each input clears the whole state). Replay and reads show no change beyond noise.
 
 ## Fold rules
 

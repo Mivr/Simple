@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/shared/money_ledger_shared/tests/ledger_scene.h"
 
-enum { NIGHT = SCENE_NIGHT, POOL_FILL_ENTRIES = 327, FULL_ENTRY_TEXT = 800 };
+enum { NIGHT = SCENE_NIGHT, POOL_FILL_ENTRIES = 1310, FULL_ENTRY_TEXT = 800 };
 
 static money_ledger_shared_ledger book;
 static char text[LEDGER_SHARED_NOTE_MAX + 1];
@@ -110,7 +110,7 @@ static void t_the_last_pool_byte_is_used_and_one_more_is_refused(ctest_t *test) 
     given.note = other;
     for (uint32_t index = 0; index < POOL_FILL_ENTRIES; index++) CHECK_EQ_U64(test, ledger_scene_add(&book, &given), index + 1u);
     CHECK_EQ_U64(test, book.pool_used, POOL_FILL_ENTRIES * FULL_ENTRY_TEXT);
-    deliver_entry(0, 544, repeated("z", 544), 544);
+    deliver_entry(0, 576, repeated("z", 576), 576);
     CHECK_EQ_U64(test, book.pool_used, LEDGER_SHARED_TEXT_POOL);
     CHECK(test, money_ledger_shared_space_of(&book, &space));
     CHECK_EQ_U64(test, space.text_free, 0);

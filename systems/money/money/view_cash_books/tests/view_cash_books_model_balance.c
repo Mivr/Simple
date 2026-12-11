@@ -79,7 +79,7 @@ static size_t put_warning(const money_ledger_shared_ledger *ledger, size_t used)
     uint64_t counts = LEDGER_SHARED_COUNTS_CAP - (ledger->n_counts < LEDGER_SHARED_COUNTS_CAP ? ledger->n_counts : LEDGER_SHARED_COUNTS_CAP);
     uint64_t voids = LEDGER_SHARED_VOIDS_CAP - (ledger->n_voids < LEDGER_SHARED_VOIDS_CAP ? ledger->n_voids : LEDGER_SHARED_VOIDS_CAP);
     uint64_t pool = LEDGER_SHARED_TEXT_POOL - (ledger->pool_used < LEDGER_SHARED_TEXT_POOL ? ledger->pool_used : LEDGER_SHARED_TEXT_POOL);
-    if (entries * 100u >= 6144u * 10u && counts * 100u >= 512u * 10u && voids * 100u >= 512u * 10u && pool * 100u >= 262144u * 10u) return used;
+    if (entries * 100u >= 6144u * 10u && counts * 100u >= 512u * 10u && voids * 100u >= 512u * 10u && pool * 100u >= 1048576u * 10u) return used;
     return model_put(expected, used, "Warning: the cash ledger is nearly full: room for %llu more entries, %llu counts, %llu voids and %llu "
                                       "bytes of text.\n",
                      (unsigned long long)entries, (unsigned long long)counts, (unsigned long long)voids, (unsigned long long)pool);

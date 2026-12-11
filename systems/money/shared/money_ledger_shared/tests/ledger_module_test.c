@@ -42,9 +42,9 @@ static void t_the_bench_plans_it_as_a_system_scope_instance(ctest_t *test) {
 }
 
 static void t_the_state_size_is_the_documented_one(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(money_ledger_shared_ledger), 578592);
-    CHECK_EQ_U64(test, sizeof(money_ledger_shared_state), 578592);
-    CHECK_EQ_U64(test, LEDGER_SHARED_TEXT_POOL, 262144);
+    CHECK_EQ_U64(test, sizeof(money_ledger_shared_ledger), 1365024);
+    CHECK_EQ_U64(test, sizeof(money_ledger_shared_state), 1365024);
+    CHECK_EQ_U64(test, LEDGER_SHARED_TEXT_POOL, 1048576);
 }
 
 CTEST_SUITE("ledger_module",

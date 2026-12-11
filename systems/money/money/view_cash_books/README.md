@@ -53,8 +53,6 @@ before it is printed; a stored kind or category outside the name table prints an
 
 ## Where the new text differs from the old
 
-- The warning `nearly full` counts the pool of `money.ledger_shared` (256 KiB, ruling BF1), not the old megabyte, so its
-  `<n> bytes of text` is another figure and it appears when 26,214 bytes or fewer are free.
 - A line whose entry or count the ledger does not hold prints nothing (as before) but counts as shown.
 - Arguments: the range, filters and offset are the ask's (T643e); the default ranges (`list_cash_ledger` the last seven nights,
   `list_cash_counts` 366 nights) are in the answer's `first_night` and `last_night`.

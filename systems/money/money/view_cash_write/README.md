@@ -72,8 +72,6 @@ old tool answered those two without an error. `BROKEN` with a text is the ask's 
 - The check of the last night that blocks a count uses `money_ledger_shared_last_night_not_voided`, the selector `ledger` decides
   `COUNT_NOT_LAST` with, not the old tool's own scan (the last count's night against every entry not voided). The two give the same
   night for every book the ledger makes; they differ only for a stored book whose order is not by night.
-- The nearly-full warning counts the text pool of the new book (262,144 bytes, ruling BF1) where the old one counted 1,048,576, so
-  it appears earlier on the text bytes; the entry, count and void tables are the old ones.
 - A note held as missing or partial prints `note incomplete` and, for an entry or a count just made, the note warning; the old
   tool printed them when a part of the note was not stored.
 

@@ -8,7 +8,7 @@
 #include "tools/convert/frame/convert.h"
 #include "tools/convert/money/tests/money_oldlog.h"
 
-enum { LOG_MAX = 1048576, RECORD_BYTES = 104, HEADER_BYTES = 32, HEADER_CRC_AT = 28 };
+enum { LOG_MAX = 4194304, RECORD_BYTES = 104, HEADER_BYTES = 32, HEADER_CRC_AT = 28 };
 
 static unsigned char log_image[LOG_MAX];
 static uint64_t log_size;

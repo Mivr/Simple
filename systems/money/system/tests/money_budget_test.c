@@ -30,7 +30,7 @@
 
 static void t_the_state_sizes_of_the_shared_modules_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, money_sales_shared_module.state_bytes, 819232);
-    CHECK_EQ_U64(test, money_ledger_shared_module.state_bytes, 578592);
+    CHECK_EQ_U64(test, money_ledger_shared_module.state_bytes, 1365024);
     CHECK_EQ_U64(test, money_bank_module.state_bytes, 868408);
     CHECK_EQ_U64(test, money_invoices_module.state_bytes, 2134048);
     CHECK_EQ_U64(test, money_venue_module.state_bytes, 323624);
@@ -65,7 +65,7 @@ static void t_the_state_of_all_instances_adds_up(ctest_t *test) {
     for (uint16_t sub = 0; sub < money_system.subsystem_count; sub++) {
         total += sum_state(money_system.subsystems[sub].instances, money_system.subsystems[sub].instance_count);
     }
-    CHECK_EQ_U64(test, total, 11483680);
+    CHECK_EQ_U64(test, total, 12270112);
 }
 
 static bool state_seen_before(const ev_instance *instances, uint16_t count, const void *state) {

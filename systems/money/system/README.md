@@ -12,7 +12,7 @@ Front (T650d); the placeholder of `apps/club/app/club_placeholders.c` (BN1) is T
 |---|---|
 | subsystems | `money` (slot 1), `pos` (2), `bank` (3), `invoices` (4), `books` (5), each with its own catalog |
 | foreign catalog | `money_foreign` (19 entries: `call.request_2`, `endpoints.verdict`, 14 Venue facts, the three `notify.*`) |
-| shared (5) | `money.sales_shared` 819,232 bytes, `money.ledger_shared` 578,592, `money.bank` 868,408, `money.invoices` 2,134,048, `money.venue` 323,624 |
+| shared (5) | `money.sales_shared` 819,232 bytes, `money.ledger_shared` 1,365,024, `money.bank` 868,408, `money.invoices` 2,134,048, `money.venue` 323,624 |
 | instances | 50 in the subsystems (10, 7, 8, 7, 18) and 5 shared; the order of 4.5: domain modules, ask, views, then `declare.rows` and `call.unwrap_2` (`call_2_module`, ruling AP2) |
 | helper libraries | `bank_lines`, `books_labels`, `invoices_lines` (BU1) are libraries of the modules, not instances |
 | binds | none: the slots of `call.unwrap_2` and of `payreq`, `watch`, `monthcheck` resolve through `money_foreign` |
@@ -126,7 +126,7 @@ kind routed into it, so that strict wiring finds every route fed and read; the s
 | Test file | Proves |
 |---|---|
 | `money_instances_test` | five subsystems in slot order with their catalogs, each one's instances in order with `state_bytes` and no bind, the five shared instances |
-| `money_budget_test` | the state sizes pinned, their sum 11,483,680, no state object shared, the five tick inputs, no outlet, budgets, `the_scratch_is_the_largest_need_of_any_module` |
+| `money_budget_test` | the state sizes pinned, their sum 12,270,112, no state object shared, the five tick inputs, no outlet, budgets, `the_scratch_is_the_largest_need_of_any_module` |
 | `money_initial_test` | `the_initial_table_equals_<table>` for the five tables (AT1), tools only, own addresses {2, 1} to {2, 5}, no other initial |
 | `money_wiring_test` | `the_system_builds_strict`, bench mode, Money alone only in bench mode, each route removed fails strict (three parts), the declare-row gap, every foreign kind routed, route counts per pair |
 | `money_plan_test` | `declare_rows_own_address_matches_the_plan` x5, `call.unwrap_2` slots x5, the notify slots of the three raising modules, every selector read declared with its size, the handlers of the ticks, the refusal, the copies |
