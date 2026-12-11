@@ -44,7 +44,7 @@ case sweep-bank-card_income-typical
 42 1 offset: give a whole number from 0 to 1024.\n
 43 1 offset: give a whole number from 0 to 1024.\n
 == sweep-bank-card_income-typical dump
-=300
+=312
 == sweep-bank-wallet-typical transcript
 case sweep-bank-wallet-typical
 1 0 Viva wallet: not read from Viva yet; see get_sync_status.\n
@@ -78,7 +78,7 @@ case sweep-bank-wallet-typical
 29 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
 30 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
 == sweep-bank-wallet-typical dump
-=300
+=312
 == sweep-bank-request_payment-typical transcript
 case sweep-bank-request_payment-typical
 1 1 give either beneficiary_id or iban.\n
@@ -145,4 +145,4 @@ case sweep-bank-request_payment-typical
 62 1 give either beneficiary_id or iban.\n
 63 1 give either beneficiary_id or iban.\n
 == sweep-bank-request_payment-typical dump
-=300
+=312

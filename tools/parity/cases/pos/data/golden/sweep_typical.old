@@ -41,7 +41,7 @@ case sweep-pos-list_products-typical
 39 0 0 products. The POS menu has not been read yet.
 40 1 offset must be a whole number from 0 to 512
 == sweep-pos-list_products-typical dump
-=302
+=314
 == sweep-pos-list_categories-typical transcript
 case sweep-pos-list_categories-typical
 1 0 0 categories. The POS menu has not been read yet.
@@ -51,7 +51,7 @@ case sweep-pos-list_categories-typical
 5 0 0 categories. The POS menu has not been read yet.
 6 1 unknown argument; this tool takes no arguments
 == sweep-pos-list_categories-typical dump
-=302
+=314
 == sweep-pos-add_product-typical transcript
 case sweep-pos-add_product-typical
 1 1 name is required
@@ -114,7 +114,7 @@ case sweep-pos-add_product-typical
 58 1 unit must be a positive integer
 59 1 give the price as price_eur or as price_cents
 == sweep-pos-add_product-typical dump
-=302
+=314
 == sweep-pos-update_product-typical transcript
 case sweep-pos-update_product-typical
 1 1 product_id is required
@@ -168,7 +168,7 @@ case sweep-pos-update_product-typical
 49 1 product_id must be an id from list_products, for example 17 or new-231
 50 1 product_id must be an id from list_products, for example 17 or new-231
 == sweep-pos-update_product-typical dump
-=302
+=314
 == sweep-pos-remove_product-typical transcript
 case sweep-pos-remove_product-typical
 1 1 product_id is required
@@ -187,7 +187,7 @@ case sweep-pos-remove_product-typical
 14 1 product_id must be an id from list_products, for example 17 or new-231
 15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
 == sweep-pos-remove_product-typical dump
-=302
+=314
 == sweep-pos-restore_product-typical transcript
 case sweep-pos-restore_product-typical
 1 1 product_id is required
@@ -206,7 +206,7 @@ case sweep-pos-restore_product-typical
 14 1 product_id must be an id from list_products, for example 17 or new-231
 15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
 == sweep-pos-restore_product-typical dump
-=302
+=314
 == sweep-pos-check_changes-typical transcript
 case sweep-pos-check_changes-typical
 1 0 0 changes: nothing is waiting for the POS.
@@ -234,7 +234,7 @@ case sweep-pos-check_changes-typical
 23 1 offset must be a whole number from 0 to 256
 24 1 offset must be a whole number from 0 to 256
 == sweep-pos-check_changes-typical dump
-=302
+=314
 == sweep-pos-add_category-typical transcript
 case sweep-pos-add_category-typical
 1 1 name is required
@@ -264,7 +264,12 @@ case sweep-pos-add_category-typical
 25 1 Refused: category new-1 already has that name.\nnew-1 | a | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty
 26 1 order must be a whole number from 0 to 9999
 == sweep-pos-add_category-typical dump
-=302
+=301
+-1
++pos.group group=2147483649 flags=0 name=""
++pos.category group=2147483649 key=1 order=0 stand=0 change=1 rev=1 want_order=0 flags=16 kind=1 state=1 mask=1 stand_name="" want_name="a" reason=""
++pos.counts items=0 groups=1 changes=0 rejected=2 unapplied=0 next_key=0 next_change=0 category_next_key=2 category_next_change=2 category_changes=1
+=12
 == sweep-pos-update_category-typical transcript
 case sweep-pos-update_category-typical
 1 1 category is required
@@ -303,7 +308,7 @@ case sweep-pos-update_category-typical
 34 1 unknown category; list_categories shows them
 35 1 order must be a whole number from 0 to 9999
 == sweep-pos-update_category-typical dump
-=302
+=314
 == sweep-pos-remove_category-typical transcript
 case sweep-pos-remove_category-typical
 1 1 category is required
@@ -323,4 +328,4 @@ case sweep-pos-remove_category-typical
 15 1 unknown category; list_categories shows them
 16 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
 == sweep-pos-remove_category-typical dump
-=302
+=314

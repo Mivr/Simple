@@ -1,0 +1,8 @@
+case nothing-recorded-yet
+at 1796119200
+# local 2026-12-01 12:00
+call token:caller01 money.get {"date":"2026-12-05"}
+call token:caller01 money.list {"from_date":"2026-12-01","to_date":"2026-12-31"}
+call token:caller01 money.set_forecast {"date":"2026-12-05","expected":1200}
+call token:caller01 money.get {"date":"2026-12-05"}
+call token:caller01 money.list {"from_date":"2026-12-01","to_date":"2026-12-31"}

@@ -27,7 +27,7 @@ case sweep-bank-mark_paid-full
 25 1 request_id: no request 2048.\n
 26 1 request_id: give a whole number from 1 to 2048.\n
 == sweep-bank-mark_paid-full dump
-=2159
+=2171
 == sweep-bank-cancel_request-full transcript
 case sweep-bank-cancel_request-full
 1 1 request_id: required.\n
@@ -48,4 +48,4 @@ case sweep-bank-cancel_request-full
 16 1 request_id: no request 2048.\n
 17 1 request_id: give a whole number from 1 to 2048.\n
 == sweep-bank-cancel_request-full dump
-=2159
+=2171

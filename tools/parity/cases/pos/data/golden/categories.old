@@ -44,4 +44,33 @@ case category-writes-menu
 42 0 
 43 0 10 categories.\n1 | Draft beer | 6 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 11 | stand Main bar | change waiting\nnew-6 | Ice cream | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty\nnew-7 | Ice cream sundaes | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal specials | 0 on sale, 0 retired | no defaults | order 76 | no stand | change waiting | empty\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 45 | stand Door | change waiting | empty\n3 | Soft drinks | 6 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\nnew-4 | Summer menu | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty\nnew-5 | Лято | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty\n5 | вХОД | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | change waiting
 == category-writes-menu dump
-=302
+=322
+-1
++pos.category group=1 key=0 order=10 stand=2 change=10 rev=2 want_order=11 flags=1 kind=2 state=1 mask=3 stand_name="Main bar" want_name="Draft beer" reason=""
+=5
+-1
++pos.category group=4 key=0 order=40 stand=4 change=4 rev=2 want_order=45 flags=1 kind=2 state=1 mask=2 stand_name="Door" want_name="" reason=""
+=1
+-1
++pos.category group=5 key=0 order=50 stand=2 change=11 rev=1 want_order=0 flags=1 kind=2 state=1 mask=1 stand_name="Main bar" want_name="\xd0\xb2\xd0\xa5\xd0\x9e\xd0\x94" reason=""
+=3
+-1
++pos.category group=2147483649 key=1 order=0 stand=0 change=2 rev=4 want_order=76 flags=16 kind=1 state=1 mask=3 stand_name="" want_name="Seasonal specials" reason=""
+-1
++pos.group group=2147483652 flags=0 name=""
+-1
++pos.category group=2147483652 key=4 order=0 stand=0 change=6 rev=1 want_order=12 flags=16 kind=1 state=1 mask=3 stand_name="" want_name="Summer menu" reason=""
+-1
++pos.group group=2147483653 flags=0 name=""
+-1
++pos.category group=2147483653 key=5 order=0 stand=0 change=7 rev=2 want_order=12 flags=16 kind=1 state=1 mask=3 stand_name="" want_name="\xd0\x9b\xd1\x8f\xd1\x82\xd0\xbe" reason=""
++pos.group group=2147483654 flags=0 name=""
++pos.category group=2147483654 key=6 order=0 stand=0 change=8 rev=1 want_order=0 flags=16 kind=1 state=1 mask=1 stand_name="" want_name="Ice cream" reason=""
++pos.group group=2147483655 flags=0 name=""
++pos.category group=2147483655 key=7 order=0 stand=0 change=9 rev=1 want_order=0 flags=16 kind=1 state=1 mask=3 stand_name="" want_name="Ice cream sundaes" reason=""
+=5
+-1
++pos.change change=6 rev=2 key=22 price=300 group=1 tax_group=2 unit=1 kind=1 state=1 mask=15 forbid=0 name="Brunch juice" reason=""
+-1
++pos.counts items=20 groups=11 changes=6 rejected=14 unapplied=0 next_key=23 next_change=7 category_next_key=8 category_next_change=12 category_changes=9
+=12
