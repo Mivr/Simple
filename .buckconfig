@@ -32,3 +32,6 @@
 
 # The remote-execution farm is configured per machine in .buckconfig.local
 # (section [buck2_re_client]), which is not committed. See docs/dev.md.
+
+[buck2_auto]
+  worker_image = sha256:b4fda7882cd449775b31cd47e08797639886db2ef2923469407eabd7a22e5fb5

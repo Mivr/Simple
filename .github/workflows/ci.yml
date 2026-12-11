@@ -2,7 +2,9 @@
 # NativeLink node on the runner, with its declared inputs only (gate docs/toolchain.md, "Where actions run").
 # - task/** and ci/**: the packages with a changed file and every package that depends on one (.github/ci/plan.sh affected).
 # - wave5, main and ci/*-all: every package, 16 shards per mode (smaller shards keep each job's upload burst under the node's 30 s limit).
-# Each job prints its wall time, disk and peak memory.
+# Each job prints its wall time, disk and peak memory. The node runs in Simple's worker image (.github/ci/worker-image), checked against the pin
+# [buck2_auto] worker_image of .buckconfig at BUCK2_AUTO_PIN_REF; the toolchain archives come from GitHub's cache into its CAS, each checked
+# against its digest (.github/ci/blobs.sh), so no job uploads them.
 name: ci
 on:
   push:
@@ -14,6 +16,8 @@ concurrency:
   cancel-in-progress: true
 env:
   BUCK2_AUTO_MODE: local
+  # The image pin comes from this branch, never from the commit being built; origin/main once wave5 is merged into main
+  BUCK2_AUTO_PIN_REF: origin/wave5
   BUCK2_AUTO_WRITES: 16
   BUCK2_AUTO_JOBS: 3
 jobs:
@@ -39,35 +43,28 @@ jobs:
           echo "BASE=$base" >> "$GITHUB_ENV"
       - name: Gate, gate tools and the pinned Buck2
         run: .github/ci/setup.sh
-      - name: The node's state on a file system without journal or write barriers (NativeLink fsyncs every blob; on the runner's disk uploads stalled past 30 s, and tmpfs ran the runner out of memory)
-        run: .github/ci/node-fs.sh
-      - name: The toolchain trees from GitHub's cache
-        id: toolchain
+      - name: The key of the toolchain archives (the sha256 of their digests)
+        id: blobs
+        run: echo "key=toolchain-blobs-v1-$(.github/ci/blobs.sh key)" >> "$GITHUB_OUTPUT"
+      - name: The toolchain archives from GitHub's cache
+        id: cached
         uses: actions/cache/restore@v4
         with:
-          path: |
-            ${{ runner.temp }}/buck2-auto/cas
-            ${{ runner.temp }}/buck2-auto/ac
-          key: toolchain-node-v1-${{ hashFiles('gate/toolchains/**') }}
-      - name: The toolchain trees, built and saved once
-        if: steps.toolchain.outputs.cache-hit != 'true'
-        run: |
-          start=$SECONDS
-          .github/ci/toolchain.sh
-          echo "toolchain built in $((SECONDS - start)) s"
-      - name: Save the toolchain trees
-        if: steps.toolchain.outputs.cache-hit != 'true'
+          path: ${{ runner.temp }}/buck2-auto/blobs
+          key: ${{ steps.blobs.outputs.key }}
+      - name: The toolchain archives, downloaded, checked against their digests and saved once
+        if: steps.cached.outputs.cache-hit != 'true'
+        run: .github/ci/blobs.sh fetch "$RUNNER_TEMP/buck2-auto/blobs"
+      - name: Save the toolchain archives
+        if: steps.cached.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: |
-            ${{ runner.temp }}/buck2-auto/cas
-            ${{ runner.temp }}/buck2-auto/ac
-          key: toolchain-node-v1-${{ hashFiles('gate/toolchains/**') }}
+          path: ${{ runner.temp }}/buck2-auto/blobs
+          key: ${{ steps.blobs.outputs.key }}
       - name: Plan
         id: plan
         run: |
           start=$SECONDS
-          "$BUCK2_AUTO" --prepare
           case "$GITHUB_REF_NAME" in
             main | wave5 | ci/*-all) matrix="$(.github/ci/plan.sh all 16)" ;;
             *) matrix="$(.github/ci/plan.sh affected "$BASE" 16)" ;;
@@ -97,15 +94,20 @@ jobs:
           start=$SECONDS
           .github/ci/setup.sh
           echo "set up in $((SECONDS - start)) s"
+      - name: Simple's worker image for the node, checked against the pin
+        run: .github/ci/image.sh
       - name: The node's state on a file system without journal or write barriers (NativeLink fsyncs every blob; on the runner's disk uploads stalled past 30 s, and tmpfs ran the runner out of memory)
         run: .github/ci/node-fs.sh
-      - name: The toolchain trees from GitHub's cache
+      - name: The key of the toolchain archives (the sha256 of their digests)
+        id: blobs
+        run: echo "key=toolchain-blobs-v1-$(.github/ci/blobs.sh key)" >> "$GITHUB_OUTPUT"
+      - name: The toolchain archives from GitHub's cache
         uses: actions/cache/restore@v4
         with:
-          path: |
-            ${{ runner.temp }}/buck2-auto/cas
-            ${{ runner.temp }}/buck2-auto/ac
-          key: toolchain-node-v1-${{ hashFiles('gate/toolchains/**') }}
+          path: ${{ runner.temp }}/buck2-auto/blobs
+          key: ${{ steps.blobs.outputs.key }}
+      - name: The toolchain archives into the node's CAS, each checked against its digest
+        run: .github/ci/blobs.sh load "$RUNNER_TEMP/buck2-auto/blobs"
       - name: Build and test (${{ matrix.mode }}, shard ${{ matrix.shard }})
         env:
           PACKAGES: ${{ matrix.packages }}
