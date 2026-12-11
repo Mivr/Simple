@@ -1,0 +1,313 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "facts",
+    srcs = [
+        "src/mocase_crowd.c",
+        "src/mocase_facts.c",
+        "src/mocase_notice.c",
+        "src/mocase_walk.c",
+        "src/mocase_week.c",
+    ],
+    headers = [
+        "mocase_facts.h",
+        "mocase_walk.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/dlog:dlog",
+        "//systems/club/calendar/cal:cal",
+        "//systems/club/money/forecast:forecast",
+        "//systems/club/money/sales:sales",
+        "//systems/club/notify/alerts:alerts",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+)
+
+c_binary(
+    name = "cases_seed_facts",
+    srcs = ["src/cases_seed_facts_main.c"],
+    deps = [
+        ":facts",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_old",
+    srcs = ["src/cases_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_new",
+    srcs = ["src/cases_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+        "//tools/dump/new/money:money",
+    ],
+)
+
+c_embed(name = "case_args_all", src = "cases/week/args_all.case", symbol = "mocase_case_args_all", max_bytes = 262144)
+c_embed(name = "case_args_get", src = "cases/week/args_get.case", symbol = "mocase_case_args_get", max_bytes = 262144)
+c_embed(name = "case_args_list", src = "cases/week/args_list.case", symbol = "mocase_case_args_list", max_bytes = 262144)
+c_embed(name = "case_args_set", src = "cases/week/args_set.case", symbol = "mocase_case_args_set", max_bytes = 262144)
+c_embed(name = "case_conformance_money", src = "cases/conformance/conformance_money.case", symbol = "mocase_case_conformance_money", max_bytes = 262144)
+c_embed(name = "case_get_final", src = "cases/week/get_final.case", symbol = "mocase_case_get_final", max_bytes = 262144)
+c_embed(name = "case_get_past", src = "cases/week/get_past.case", symbol = "mocase_case_get_past", max_bytes = 262144)
+c_embed(name = "case_get_running", src = "cases/running/get_running.case", symbol = "mocase_case_get_running", max_bytes = 262144)
+c_embed(name = "case_get_started", src = "cases/week/get_started.case", symbol = "mocase_case_get_started", max_bytes = 262144)
+c_embed(name = "case_get_text", src = "cases/week/get_text.case", symbol = "mocase_case_get_text", max_bytes = 262144)
+c_embed(name = "case_get_unmarked_early", src = "cases/unmarked/get_unmarked_early.case", symbol = "mocase_case_get_unmarked_early", max_bytes = 262144)
+c_embed(name = "case_get_unmarked_late", src = "cases/unmarked/get_unmarked_late.case", symbol = "mocase_case_get_unmarked_late", max_bytes = 262144)
+c_embed(name = "case_list_budget", src = "cases/crowd/list_budget.case", symbol = "mocase_case_list_budget", max_bytes = 262144)
+c_embed(name = "case_list_lines", src = "cases/week/list_lines.case", symbol = "mocase_case_list_lines", max_bytes = 262144)
+c_embed(name = "case_list_week", src = "cases/week/list_week.case", symbol = "mocase_case_list_week", max_bytes = 262144)
+c_embed(name = "case_notes_unreachable", src = "cases/empty/notes_unreachable.case", symbol = "mocase_case_notes_unreachable", max_bytes = 262144)
+c_embed(name = "case_nothing_recorded_yet", src = "cases/empty/nothing_recorded_yet.case", symbol = "mocase_case_nothing_recorded_yet", max_bytes = 262144)
+c_embed(name = "case_set_amounts", src = "cases/week/set_amounts.case", symbol = "mocase_case_set_amounts", max_bytes = 262144)
+c_embed(name = "case_set_first_and_replace", src = "cases/week/set_first_and_replace.case", symbol = "mocase_case_set_first_and_replace", max_bytes = 262144)
+c_embed(name = "case_set_import_and_refusal", src = "cases/week/set_import_and_refusal.case", symbol = "mocase_case_set_import_and_refusal", max_bytes = 262144)
+c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initialize.case", symbol = "mocase_case_tools_and_initialize", max_bytes = 262144)
+c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "mocase_base_empty", max_bytes = 4194304)
+c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "mocase_base_typical", max_bytes = 4194304)
+c_embed(name = "base_full", src = "data/base_full.dump", symbol = "mocase_base_full", max_bytes = 4194304)
+c_embed(name = "base_week", src = "data/base_week.dump", symbol = "mocase_base_week", max_bytes = 4194304)
+c_embed(name = "base_running", src = "data/base_running.dump", symbol = "mocase_base_running", max_bytes = 4194304)
+c_embed(name = "base_unmarked", src = "data/base_unmarked.dump", symbol = "mocase_base_unmarked", max_bytes = 4194304)
+c_embed(name = "base_crowd", src = "data/base_crowd.dump", symbol = "mocase_base_crowd", max_bytes = 4194304)
+c_embed(name = "seed_week", src = "data/seed_week.dlog", symbol = "mocase_seed_week", max_bytes = 4194304)
+c_embed(name = "seed_running", src = "data/seed_running.dlog", symbol = "mocase_seed_running", max_bytes = 4194304)
+c_embed(name = "seed_unmarked", src = "data/seed_unmarked.dlog", symbol = "mocase_seed_unmarked", max_bytes = 4194304)
+c_embed(name = "seed_crowd", src = "data/seed_crowd.dlog", symbol = "mocase_seed_crowd", max_bytes = 4194304)
+c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "mocase_golden_empty", max_bytes = 8388608)
+c_embed(name = "golden_sweep_empty", src = "data/golden/sweep_empty.old", symbol = "mocase_golden_sweep_empty", max_bytes = 8388608)
+c_embed(name = "golden_sweep_typical", src = "data/golden/sweep_typical.old", symbol = "mocase_golden_sweep_typical", max_bytes = 8388608)
+c_embed(name = "golden_sweep_week", src = "data/golden/sweep_week.old", symbol = "mocase_golden_sweep_week", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_get", src = "data/golden/sweep_full_get.old", symbol = "mocase_golden_sweep_full_get", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_list", src = "data/golden/sweep_full_list.old", symbol = "mocase_golden_sweep_full_list", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_set", src = "data/golden/sweep_full_set.old", symbol = "mocase_golden_sweep_full_set", max_bytes = 8388608)
+c_embed(name = "golden_week_get", src = "data/golden/week_get.old", symbol = "mocase_golden_week_get", max_bytes = 8388608)
+c_embed(name = "golden_week_list", src = "data/golden/week_list.old", symbol = "mocase_golden_week_list", max_bytes = 8388608)
+c_embed(name = "golden_week_set", src = "data/golden/week_set.old", symbol = "mocase_golden_week_set", max_bytes = 8388608)
+c_embed(name = "golden_week_args", src = "data/golden/week_args.old", symbol = "mocase_golden_week_args", max_bytes = 8388608)
+c_embed(name = "golden_running", src = "data/golden/running.old", symbol = "mocase_golden_running", max_bytes = 8388608)
+c_embed(name = "golden_unmarked", src = "data/golden/unmarked.old", symbol = "mocase_golden_unmarked", max_bytes = 8388608)
+c_embed(name = "golden_crowd", src = "data/golden/crowd.old", symbol = "mocase_golden_crowd", max_bytes = 8388608)
+c_embed(name = "golden_conformance", src = "data/golden/conformance.old", symbol = "mocase_golden_conformance", max_bytes = 8388608)
+c_embed(name = "moneytool_names", src = "data/moneytool_names.txt", symbol = "mocase_moneytool_names", max_bytes = 16384)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/mocase_apply.c",
+        "src/mocase_bundle.c",
+        "src/mocase_cases.c",
+        "src/mocase_delta.c",
+        "src/mocase_seeds.c",
+        "src/mocase_text.c",
+    ],
+    headers = [
+        "mocase_bundle.h",
+        "mocase_cases.h",
+    ],
+    deps = [
+        ":case_args_all",
+        ":case_args_get",
+        ":case_args_list",
+        ":case_args_set",
+        ":case_conformance_money",
+        ":case_get_final",
+        ":case_get_past",
+        ":case_get_running",
+        ":case_get_started",
+        ":case_get_text",
+        ":case_get_unmarked_early",
+        ":case_get_unmarked_late",
+        ":case_list_budget",
+        ":case_list_lines",
+        ":case_list_week",
+        ":case_notes_unreachable",
+        ":case_nothing_recorded_yet",
+        ":case_set_amounts",
+        ":case_set_first_and_replace",
+        ":case_set_import_and_refusal",
+        ":case_tools_and_initialize",
+        ":base_empty",
+        ":base_typical",
+        ":base_full",
+        ":base_week",
+        ":base_running",
+        ":base_unmarked",
+        ":base_crowd",
+        ":seed_week",
+        ":seed_running",
+        ":seed_unmarked",
+        ":seed_crowd",
+        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/mocase_goldens.c"],
+    headers = ["mocase_goldens.h"],
+    deps = [
+        ":golden_empty",
+        ":golden_sweep_empty",
+        ":golden_sweep_typical",
+        ":golden_sweep_week",
+        ":golden_sweep_full_get",
+        ":golden_sweep_full_list",
+        ":golden_sweep_full_set",
+        ":golden_week_get",
+        ":golden_week_list",
+        ":golden_week_set",
+        ":golden_week_args",
+        ":golden_running",
+        ":golden_unmarked",
+        ":golden_crowd",
+        ":golden_conformance",
+        ":cases",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/mocase_coverage.c"],
+    headers = ["mocase_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/mocase_old.c"],
+    headers = ["mocase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "mocase_golden_old", srcs = ["src/mocase_golden_main.c"], deps = [":old_side"])
+
+c_binary(name = "mocase_try_old", srcs = ["src/mocase_try_old_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/mocase_convert.c",
+        "src/mocase_new.c",
+    ],
+    headers = ["mocase_new.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/convert/front:front",
+        "//tools/convert/front:old",
+        "//tools/convert/money:money",
+        "//tools/convert/venue:venue",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/dump/new/money:money",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_binary(name = "mocase_try_new", srcs = ["src/mocase_try_new_main.c"], deps = [":new_side"])
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/mocase_report.c"],
+    headers = ["tests/mocase_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/mocase_old_check.c"],
+    headers = ["tests/mocase_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/mocase_new_check.c"],
+    headers = ["tests/mocase_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_test(name = "money_old_empty_test", srcs = ["tests/money_old_empty_test.c"], deps = [":old_check"])
+c_test(name = "money_new_empty_test", srcs = ["tests/money_new_empty_test.c"], deps = [":new_check"])
+c_test(name = "money_old_sweep_empty_test", srcs = ["tests/money_old_sweep_empty_test.c"], deps = [":old_check"])
+c_test(name = "money_new_sweep_empty_test", srcs = ["tests/money_new_sweep_empty_test.c"], deps = [":new_check"])
+c_test(name = "money_old_sweep_typical_test", srcs = ["tests/money_old_sweep_typical_test.c"], deps = [":old_check"])
+c_test(name = "money_new_sweep_typical_test", srcs = ["tests/money_new_sweep_typical_test.c"], deps = [":new_check"])
+c_test(name = "money_old_sweep_week_test", srcs = ["tests/money_old_sweep_week_test.c"], deps = [":old_check"])
+c_test(name = "money_new_sweep_week_test", srcs = ["tests/money_new_sweep_week_test.c"], deps = [":new_check"])
+c_test(name = "money_old_sweep_full_get_test", srcs = ["tests/money_old_sweep_full_get_test.c"], deps = [":old_check"])
+c_test(name = "money_new_sweep_full_get_test", srcs = ["tests/money_new_sweep_full_get_test.c"], deps = [":new_check"])
+c_test(name = "money_old_sweep_full_list_test", srcs = ["tests/money_old_sweep_full_list_test.c"], deps = [":old_check"])
+c_test(name = "money_new_sweep_full_list_test", srcs = ["tests/money_new_sweep_full_list_test.c"], deps = [":new_check"])
+c_test(name = "money_old_sweep_full_set_test", srcs = ["tests/money_old_sweep_full_set_test.c"], deps = [":old_check"])
+c_test(name = "money_new_sweep_full_set_test", srcs = ["tests/money_new_sweep_full_set_test.c"], deps = [":new_check"])
+c_test(name = "money_old_week_get_test", srcs = ["tests/money_old_week_get_test.c"], deps = [":old_check"])
+c_test(name = "money_new_week_get_test", srcs = ["tests/money_new_week_get_test.c"], deps = [":new_check"])
+c_test(name = "money_old_week_list_test", srcs = ["tests/money_old_week_list_test.c"], deps = [":old_check"])
+c_test(name = "money_new_week_list_test", srcs = ["tests/money_new_week_list_test.c"], deps = [":new_check"])
+c_test(name = "money_old_week_set_test", srcs = ["tests/money_old_week_set_test.c"], deps = [":old_check"])
+c_test(name = "money_new_week_set_test", srcs = ["tests/money_new_week_set_test.c"], deps = [":new_check"])
+c_test(name = "money_old_week_args_test", srcs = ["tests/money_old_week_args_test.c"], deps = [":old_check"])
+c_test(name = "money_new_week_args_test", srcs = ["tests/money_new_week_args_test.c"], deps = [":new_check"])
+c_test(name = "money_old_running_test", srcs = ["tests/money_old_running_test.c"], deps = [":old_check"])
+c_test(name = "money_new_running_test", srcs = ["tests/money_new_running_test.c"], deps = [":new_check"])
+c_test(name = "money_old_unmarked_test", srcs = ["tests/money_old_unmarked_test.c"], deps = [":old_check"])
+c_test(name = "money_new_unmarked_test", srcs = ["tests/money_new_unmarked_test.c"], deps = [":new_check"])
+c_test(name = "money_old_crowd_test", srcs = ["tests/money_old_crowd_test.c"], deps = [":old_check"])
+c_test(name = "money_new_crowd_test", srcs = ["tests/money_new_crowd_test.c"], deps = [":new_check"])
+c_test(name = "money_old_conformance_test", srcs = ["tests/money_old_conformance_test.c"], deps = [":old_check"])
+c_test(name = "money_new_conformance_test", srcs = ["tests/money_new_conformance_test.c"], deps = [":new_check"])
+c_test(name = "money_bundle_test", srcs = ["tests/money_bundle_test.c"], deps = [":cases"])
+c_test(name = "money_cases_test", srcs = ["tests/money_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+c_test(
+    name = "money_old_seeds_test",
+    srcs = ["tests/money_old_seeds_test.c"],
+    deps = [
+        ":facts",
+        ":old_side",
+    ],
+)
+c_test(name = "money_coverage_test", srcs = ["tests/money_coverage_test.c"], deps = [":coverage", ":moneytool_names"])

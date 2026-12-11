@@ -1,0 +1,27 @@
+case args-list
+at 1796554800
+# local 2026-12-06 13:00
+# moneytool_args/list_needs_both_dates_in_order
+call token:caller01 money.list {}
+call token:caller01 money.list {"from_date":"2026-12-04"}
+call token:caller01 money.list {"to_date":"2026-12-04"}
+call token:caller01 money.list {"from_date":"2026-12-05","to_date":"2026-12-04"}
+call token:caller01 money.list {"from_date":"2026-12-05","to_date":"2026-12-05"}
+call token:caller01 money.list {"from_date":"2026-13-05","to_date":"2026-12-05"}
+call token:caller01 money.list {"from_date":"2026-12-05","to_date":"2026-12-40"}
+call token:caller01 money.list {"from_date":1,"to_date":2}
+# expect from_date: required.\n
+# expect to_date: required.\n
+# expect to_date: must not be before from_date.\n
+# expect from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+# expect to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+# moneytool_args/list_offset_is_a_whole_number_up_to_the_range_limit
+call token:caller01 money.list {"from_date":"2026-12-04","to_date":"2026-12-10","offset":0}
+call token:caller01 money.list {"from_date":"2026-12-04","to_date":"2026-12-10","offset":1}
+call token:caller01 money.list {"from_date":"2026-12-04","to_date":"2026-12-10","offset":5}
+call token:caller01 money.list {"from_date":"2026-12-04","to_date":"2026-12-10","offset":62}
+call token:caller01 money.list {"from_date":"2026-12-04","to_date":"2026-12-10","offset":63}
+call token:caller01 money.list {"from_date":"2026-12-04","to_date":"2026-12-10","offset":-1}
+call token:caller01 money.list {"from_date":"2026-12-04","to_date":"2026-12-10","offset":1.5}
+call token:caller01 money.list {"from_date":"2026-12-04","to_date":"2026-12-10","offset":"1"}
+# expect offset: give a whole number from 0 to 62.\n
