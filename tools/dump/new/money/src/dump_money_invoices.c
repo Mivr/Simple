@@ -44,11 +44,21 @@ static void codes(dump_new_writer *writer, const money_invoices_record *record) 
     dump_new_unsigned(writer, "review", record->review);
 }
 
+static core_str_t stored_iban(const money_invoices_slice *slice, const money_invoices_record *record) {
+    core_str_t iban = {NULL, 0};
+    const money_invoices_iban *entry;
+    if (record->iban == 0 || record->iban > slice->n_ibans || record->iban > MONEY_INVOICES_IBANS_CAP) return iban;
+    entry = &slice->ibans[record->iban - 1u];
+    iban.ptr = entry->iban;
+    iban.len = entry->length <= sizeof entry->iban ? entry->length : sizeof entry->iban;
+    return iban;
+}
+
 static void texts(dump_new_writer *writer, const money_invoices_slice *slice, uint32_t number) {
     const money_invoices_record *record = money_invoices_record_of(slice, number);
     dump_new_text(writer, "eik", record->eik, INVOICES_EIK_MAX);
     dump_new_text(writer, "bic", record->bic, INVOICES_BIC_MAX);
-    dump_new_string(writer, "iban", money_invoices_iban_of(slice, number));
+    dump_new_string(writer, "iban", stored_iban(slice, record));
     for (size_t index = 0; index < sizeof text_fields; index++) {
         dump_new_string(writer, text_keys[index], money_invoices_text_of(slice, number, text_fields[index]));
     }

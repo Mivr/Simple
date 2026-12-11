@@ -37,10 +37,10 @@ write second T on the old side and T+2 on the new one (`raised=1796169603` again
 (6.4 row 3): the tick scheduling of the new host and runner (`new_move_clock`, `evhost_wall_stamp`), not a value rule of a module. The `watch` group avoids it by letting ticks
 pass before the write.
 
-`held_iban` (`readings/check_lines`, an invoice read with an IBAN that fails its check digits): the transcripts are equal, one dump line differs: old
-`invoices.record ... iban="BG31XMPL96611012345679"`, new `iban=""`. The new Money dump (`tools/dump/new/money/src/dump_money_invoices.c`) prints `money_invoices_iban_of`,
-which returns an IBAN only when it is valid, so the stored invalid code is hidden; the old dump prints what is stored. The old side is the reference: the package to change is
-`tools/dump/new/money` (print the stored code). `invoices_new_held_iban_test` passes only while this differs.
+`held_iban` (`readings/check_lines`, an invoice read with an IBAN that fails its check digits) is no longer held: the transcripts were always equal, and one dump
+line differed (old `iban="BG31XMPL96611012345679"`, new `iban=""`) because the new Money dump printed `money_invoices_iban_of`, which hides an invalid IBAN. The old dump
+prints what is stored, and the old side is the reference, so `tools/dump/new/money/src/dump_money_invoices.c` now prints the stored code (`stored_iban`), and
+`invoices_new_held_iban_test` is a plain comparison of the group. The group keeps its name.
 
 The unlink text for a cancelled payment request differed ("request 1 was cancelled" against "its payment request was cancelled"); the new reply now names the request
 number from the answer (`answered_list.request`), tested by value in `systems/money/invoices/view_list`, and `links/request_unlink` is a plain equal case.
