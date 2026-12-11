@@ -1,0 +1,16 @@
+case unpayable
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"175032867","invoice_number":"N1","issue_date":"2026-11-20","gross":45.30,"currency":"EUR","payment_method":"cash"}
+call token:caller01 cash.add {"direction":"out","amount":50.00,"counterparty":"Lemon Stall","note":"note","date":"2026-11-20"}
+call token:caller01 cash.add {"direction":"in","amount":45.30,"counterparty":"Bar","note":"note","date":"2026-11-20"}
+# invtool_link/unpayable_invoices_and_unusable_entries_are_refused
+call token:caller01 invoices.link_payment {"invoice_id":1,"cash_entry_id":2}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000002","path":"inbox/filler_2.pdf","md5":"00000000000000000000000000000002","size_bytes":1002,"mime_type":"application/pdf"}
+call token:caller01 invoices.link_payment {"invoice_id":2,"cash_entry_id":1}
+call token:caller01 invoices.correct {"invoice_id":1,"document_kind":"credit_note"}
+call token:caller01 invoices.link_payment {"invoice_id":1,"cash_entry_id":1}
+# expect Refused: cash entry 2 is voided or is not cash taken out; nothing changed.\n
+# expect Refused: invoice 2 is not a read invoice that can be paid (waiting to be read); nothing changed.\n
+# expect Corr
+# expect Refused: invoice 1 is not a read invoice that can be paid (a credit note); nothing changed.\n

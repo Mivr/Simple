@@ -1,0 +1,61 @@
+== codes-normalised-typical transcript
+case codes-normalised-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Example Trade Ltd | EIK 301186429 | no 77 | 120.00 EUR | due 2026-12-04 (none printed) | bank_transfer | IBAN BG42ZZBK40021000000555 | unpaid\n
+3 0 Invoice 1: read; unpaid, due 2026-12-04 (none printed).\nFile: inbox/filler_1.pdf | Drive file 1Fill00000001 (https://drive.google.com/file/d/1Fill00000001/view) | pdf | 1001 bytes | md5 00000000000000000000000000000001 | modified unknown | found 2026-12-01 12:00\nsupplier_name: Example Trade Ltd\nsupplier_eik: 301186429\nsupplier_vat_number: BG301186429\niban: BG42ZZBK40021000000555\nbic: ZZBKBGSF\ninvoice_number: 77\nissue_date: 2026-11-20\ntax_event_date: not read\ndue_date: not read\nnet: 100.00 EUR\nvat: 20.00 EUR\ngross: 120.00 EUR\ncurrency: EUR\npayment_method: bank_transfer\ndocument_kind: invoice\npaid_on_document: no\nRead by local models.\nReader note: two pages\n
+== codes-normalised-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=20777 tax_day=0 due_day=0 size=1001 net=10000 vat=2000 gross=12000 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="301186429" bic="ZZBKBGSF" iban="BG42ZZBK40021000000555" supplier="Example Trade Ltd" vat_no="BG301186429" number="77" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="two pages" person_note=""
++invoices.counts records=1 ibans=1 rejected=0 texts_refused=0
+=8
+== outcomes-typical transcript
+case outcomes-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: unreadable.\ninvoice 1 | found 2026-12-01 12:00 | unreadable: blurred | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+3 0 Recorded the reading of invoice 1: skipped.\ninvoice 1 | found 2026-12-01 12:00 | skipped: a spreadsheet | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+4 0 Recorded the reading of invoice 1: not an invoice.\ninvoice 1 | found 2026-12-01 12:00 | not an invoice: delivery note | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+5 1 Refused: invoice 1 was already read (not an invoice: delivery note); a different reading cannot replace it. A person can correct it with correct_invoice. Nothing changed.\n
+6 0 Invoice 1: not an invoice: delivery note.\nFile: inbox/filler_1.pdf | Drive file 1Fill00000001 (https://drive.google.com/file/d/1Fill00000001/view) | pdf | 1001 bytes | md5 00000000000000000000000000000001 | modified unknown | found 2026-12-01 12:00\nReader note: delivery note\n
+== outcomes-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=4 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="delivery note" person_note=""
++invoices.counts records=1 ibans=0 rejected=1 texts_refused=0
+=8
+== same-twice-typical transcript
+case same-twice-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Example Trade Ltd | EIK 301186429 | no 77 | 120.00 EUR | due 2026-12-04 (none printed) | bank_transfer | IBAN BG42ZZBK40021000000555 | unpaid\n
+3 0 Already recorded; nothing changed.\ninvoice 1 | 2026-11-20 | Example Trade Ltd | EIK 301186429 | no 77 | 120.00 EUR | due 2026-12-04 (none printed) | bank_transfer | IBAN BG42ZZBK40021000000555 | unpaid\n
+== same-twice-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=20777 tax_day=0 due_day=0 size=1001 net=10000 vat=2000 gross=12000 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="301186429" bic="ZZBKBGSF" iban="BG42ZZBK40021000000555" supplier="Example Trade Ltd" vat_no="BG301186429" number="77" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="two pages" person_note=""
++invoices.counts records=1 ibans=1 rejected=0 texts_refused=0
+=8
+== person-decisions-typical transcript
+case person-decisions-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Corrected invoice 1: gross.\ninvoice 1 | found 2026-12-01 | (supplier not read) | EIK none | no none | 5.00 (currency not read) | due unknown | method not printed | IBAN none | unpaid | check: supplier_name, supplier_eik, invoice_number, issue_date, currency\nCheck: supplier_name, supplier_eik, invoice_number, issue_date, currency not read.\n
+3 1 Refused: a person already corrected or marked invoice 1; a reading is no longer taken. Nothing changed.\n
+== person-decisions-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=1796119200 issued_day=0 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=500 paid_ref=0 decided_by=1 corrected=2048 currency=0 pending=0 mime=1 reader_state=1 verdict=1 kind=1 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=1 texts_refused=0
+=8
+== amount-texts-typical transcript
+case amount-texts-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 12:00 | waiting to be read | pdf | 1002 bytes | md5 00000000000000000000000000000002 | Drive file 1Fill00000002 | inbox/filler_2.pdf\n
+3 0 Recorded the reading of invoice 1: read.\ninvoice 1 | found 2026-12-01 | (supplier not read) | EIK none | no none | 12.00 (currency not read) | due unknown | method not printed | IBAN none | unpaid | check: supplier_name, supplier_eik, invoice_number, issue_date, currency\nCheck: supplier_name, supplier_eik, invoice_number, issue_date, currency not read.\n
+4 0 Invoice 1: read; unpaid, due unknown.\nFile: inbox/filler_1.pdf | Drive file 1Fill00000001 (https://drive.google.com/file/d/1Fill00000001/view) | pdf | 1001 bytes | md5 00000000000000000000000000000001 | modified unknown | found 2026-12-01 12:00\nsupplier_name: not read\nsupplier_eik: not read\nsupplier_vat_number: not read\niban: not read\nbic: not read\ninvoice_number: not read\nissue_date: not read\ntax_event_date: not read\ndue_date: not read\nnet: -3.50 (currency not read)\nvat: not read\ngross: 12.00 (currency not read)\ncurrency: not read\npayment_method: not read\ndocument_kind: invoice\npaid_on_document: no\nRead by local models.\nCheck: supplier_name, supplier_eik, invoice_number, issue_date, currency not read.\n
+5 0 Recorded the reading of invoice 2: read.\ninvoice 2 | found 2026-12-01 | (supplier not read) | EIK none | no none | gross not read | due unknown | method not printed | IBAN none | unpaid | check: supplier_name, supplier_eik, invoice_number, issue_date, gross\nCheck: supplier_name, supplier_eik, invoice_number, issue_date, gross not read.\n
+== amount-texts-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1001 net=-350 vat=0 gross=1200 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.record id=2 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1002 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000002 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_2.pdf" drive_id="1Fill00000002" reader_note="" person_note=""
++invoices.counts records=2 ibans=0 rejected=0 texts_refused=0
+=8

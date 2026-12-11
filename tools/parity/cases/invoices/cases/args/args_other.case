@@ -1,0 +1,43 @@
+case args-other
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 cash.add {"direction":"out","amount":45.30,"counterparty":"Lemon Stall","note":"note","date":"2026-11-20"}
+# invtool_args/the_other_tools_fail_in_schema_order
+call token:caller01 list_invoices {"status":"open"}
+call token:caller01 list_invoices {"from_date":"2026-02-30"}
+call token:caller01 list_invoices {"from_date":"2026-02-03","to_date":"2026-02-02"}
+call token:caller01 list_invoices {"supplier":""}
+call token:caller01 list_invoices {"offset":1.5}
+call token:caller01 get_invoice {}
+call token:caller01 get_invoice {"invoice_id":1,"md5":"0123456789abcdef0123456789abcdef"}
+call token:caller01 get_invoice {"md5":7}
+call token:caller01 get_invoice {"invoice_id":2}
+call token:caller01 correct_invoice {"iban":""}
+call token:caller01 correct_invoice {"invoice_id":1}
+call token:caller01 correct_invoice {"invoice_id":1,"currency":""}
+call token:caller01 link_invoice_payment {"invoice_id":1}
+call token:caller01 link_invoice_payment {"invoice_id":1,"cash_entry_id":1,"paid_elsewhere":"card"}
+call token:caller01 link_invoice_payment {"invoice_id":1,"cash_entry_id":6145}
+call token:caller01 link_invoice_payment {"invoice_id":1,"cash_entry_id":77}
+call token:caller01 link_invoice_payment {"invoice_id":1,"paid_elsewhere":""}
+call token:caller01 unlink_invoice_payment {}
+call token:caller01 unlink_invoice_payment {"invoice_id":1,"note":"x"}
+call token:caller01 mark_not_an_invoice {"invoice_id":1}
+call token:caller01 mark_not_an_invoice {"reason":"x"}
+# expect status: give unpaid, paid, all or problems.\n
+# expect from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+# expect to_date: must not be before from_date.\n
+# expect supplier: give 1 to 120 bytes: the EIK, or part of the name.\n
+# expect offset: give a whole number from 0 to 8192.\n
+# expect give either invoice_id or md5.\n
+# expect md5: give the file's MD5 checksum as 32 hexadecimal digits.\n
+# expect invoice_id: no invoice 2.\n
+# expect invoice_id: required.\n
+# expect give at least one field to correct.\n
+# expect currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+# expect give either cash_entry_id or paid_elsewhere.\n
+# expect cash_entry_id: give a whole number from 1 to 6144.\n
+# expect cash_entry_id: no entry 77 in the cash ledger.\n
+# expect paid_elsewhere: give 1 to 160 bytes of text without line breaks.\n
+# expect unknown argument: note.\n
+# expect reason: required.\n

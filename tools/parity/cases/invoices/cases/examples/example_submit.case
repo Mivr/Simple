@@ -1,0 +1,7 @@
+case example-submit
+at 1796119200
+# invtool_examples/the_submit_file_examples_are_exact
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000A01","path":"inbox/scan_20261203_101500.pdf","md5":"fd48da544e5a7e0b8d565c56f35ff65d","size_bytes":218344,"mime_type":"application/pdf","modified_utc_s":1796292900}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000B02","path":"2026/2026-12/purchases/scan_20261203_101500.pdf","md5":"fd48da544e5a7e0b8d565c56f35ff65d","size_bytes":218344,"mime_type":"application/pdf","modified_utc_s":1796292900}
+# expect Added invoice #: waiting to be read.\ninvoice # | found #-#-# #:# | waiting to be read | pdf | 218344 bytes | md5 fd48da544e5a7e0b8d565c56f35ff65d | Drive file 1Exmpl0Fi1e0000000000000000000A01 | inbox/scan_20261203_101500.pdf\n
+# expect Already known: invoice # has the same content; nothing added.\ninvoice # | found #-#-# #:# | waiting to be read | pdf | 218344 bytes | md5 fd48da544e5a7e0b8d565c56f35ff65d | Drive file 1Exmpl0Fi1e0000000000000000000A01 | inbox/scan_20261203_101500.pdf\nThis copy (Drive file 1Exmpl0Fi1e0000000000000000000B02, 2026/2026-12/purchases/scan_20261203_101500.pdf) is not recorded.\n

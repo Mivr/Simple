@@ -1,0 +1,8 @@
+case same-twice
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+# invtool_reading/the_same_reading_twice_changes_nothing
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Example Trade Ltd","supplier_eik":"301 186 429","supplier_vat_number":"bg301186429","iban":"bg42 zzbk 4002 1000 0005 55","bic":"zzbkbgsf","invoice_number":"77","issue_date":"2026-11-20","net":100,"vat":20,"gross":120,"currency":"EUR","payment_method":"bank_transfer","reason":"two pages"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Example Trade Ltd","supplier_eik":"301 186 429","supplier_vat_number":"bg301186429","iban":"bg42 zzbk 4002 1000 0005 55","bic":"zzbkbgsf","invoice_number":"77","issue_date":"2026-11-20","net":100,"vat":20,"gross":120,"currency":"EUR","payment_method":"bank_transfer","reason":"two pages"}
+# expect Recorded the reading of invoice 1: read.\n
+# expect Already recorded; nothing changed.\ninvoice 1 | #-#-# | Example Trade Ltd

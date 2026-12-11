@@ -1,0 +1,60 @@
+== known-checksum-typical transcript
+case known-checksum-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1234 bytes | md5 00112233445566778899aabbccddeeff | Drive file 1Test0Fi1e0000000000000000000000A1 | inbox/scan_test_0001.pdf\n
+2 0 Already known: invoice 1 has the same content; nothing added.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1234 bytes | md5 00112233445566778899aabbccddeeff | Drive file 1Test0Fi1e0000000000000000000000A1 | inbox/scan_test_0001.pdf\n
+3 0 Already known: invoice 1 has the same content; nothing added.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1234 bytes | md5 00112233445566778899aabbccddeeff | Drive file 1Test0Fi1e0000000000000000000000A1 | inbox/scan_test_0001.pdf\n
+== known-checksum-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1234 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=00112233445566778899aabbccddeeff confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_test_0001.pdf" drive_id="1Test0Fi1e0000000000000000000000A1" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8
+== new-copy-named-typical transcript
+case new-copy-named-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1234 bytes | md5 00112233445566778899aabbccddeeff | Drive file 1Test0Fi1e0000000000000000000000A1 | inbox/scan_test_0001.pdf\n
+2 0 Already known: invoice 1 has the same content; nothing added.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1234 bytes | md5 00112233445566778899aabbccddeeff | Drive file 1Test0Fi1e0000000000000000000000A1 | inbox/scan_test_0001.pdf\nThis copy (Drive file Other_Copy-2, 2026/12/a.pdf) is not recorded.\n
+== new-copy-named-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1234 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=00112233445566778899aabbccddeeff confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_test_0001.pdf" drive_id="1Test0Fi1e0000000000000000000000A1" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8
+== mime-kinds-typical transcript
+case mime-kinds-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | image | 1 bytes | md5 ffeeddccbbaa99887766554433221100 | Drive file D0 | p\n
+2 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 12:00 | waiting to be read | sheet | 1 bytes | md5 ffeeddccbbaa99887766554433221101 | Drive file D1 | p\n
+3 0 Added invoice 3: waiting to be read.\ninvoice 3 | found 2026-12-01 12:00 | waiting to be read | other | 1 bytes | md5 ffeeddccbbaa99887766554433221102 | Drive file D2 | p\n
+4 0 Added invoice 4: waiting to be read.\ninvoice 4 | found 2026-12-01 12:00 | waiting to be read | document | 1 bytes | md5 ffeeddccbbaa99887766554433221103 | Drive file D3 | p\n
+== mime-kinds-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=2 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=ffeeddccbbaa99887766554433221100 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="p" drive_id="D0" reader_note="" person_note=""
++invoices.record id=2 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=3 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=ffeeddccbbaa99887766554433221101 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="p" drive_id="D1" reader_note="" person_note=""
++invoices.record id=3 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=5 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=ffeeddccbbaa99887766554433221102 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="p" drive_id="D2" reader_note="" person_note=""
++invoices.record id=4 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=4 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=ffeeddccbbaa99887766554433221103 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="p" drive_id="D3" reader_note="" person_note=""
++invoices.counts records=4 ibans=0 rejected=0 texts_refused=0
+=8
+== cyrillic-path-typical transcript
+case cyrillic-path-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1 bytes | md5 ffeeddccbbaa99887766554433221100 | Drive file D1 | фффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффx\n
+2 0 1 file waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1 bytes | md5 ffeeddccbbaa99887766554433221100 | Drive file D1 | фффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффффx\n
+== cyrillic-path-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=ffeeddccbbaa99887766554433221100 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84\xd1\x84x" drive_id="D1" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8
+== waiting-unreadable-typical transcript
+case waiting-unreadable-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 12:00 | waiting to be read | pdf | 1002 bytes | md5 00000000000000000000000000000002 | Drive file 1Fill00000002 | inbox/filler_2.pdf\n
+3 0 Recorded the reading of invoice 1: unreadable.\ninvoice 1 | found 2026-12-01 12:00 | unreadable: blurred | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+4 0 1 file waiting to be read.\ninvoice 2 | found 2026-12-01 12:00 | waiting to be read | pdf | 1002 bytes | md5 00000000000000000000000000000002 | Drive file 1Fill00000002 | inbox/filler_2.pdf\n
+5 0 2 files waiting to be read or read again.\ninvoice 1 | found 2026-12-01 12:00 | unreadable: blurred | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\ninvoice 2 | found 2026-12-01 12:00 | waiting to be read | pdf | 1002 bytes | md5 00000000000000000000000000000002 | Drive file 1Fill00000002 | inbox/filler_2.pdf\n
+== waiting-unreadable-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=3 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="blurred" person_note=""
++invoices.record id=2 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1002 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000002 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_2.pdf" drive_id="1Fill00000002" reader_note="" person_note=""
++invoices.counts records=2 ibans=0 rejected=0 texts_refused=0
+=8

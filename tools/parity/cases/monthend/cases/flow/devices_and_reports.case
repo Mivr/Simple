@@ -1,0 +1,66 @@
+case devices-and-reports
+at 1796119200
+# closetool_examples/device_examples_are_exact adapted: the same words in a world of this kit
+call token:caller01 monthend.set_device {"label":"bar-1","vendor":"daisy","register":"bar","mirror":"pos","pos_register":2,"serial":"XB000101","fiscal_memory":"50000101","from_date":"2025-06-01"}
+call token:caller01 monthend.set_device {"label":"door-1","vendor":"datecs","register":"door","mirror":"none","serial":"xd000201","fiscal_memory":"02000201","from_date":"2026-02-01"}
+# expect Added device # bar-1.
+# expect Device # bar-1 | daisy | bar | pos 2 | serial XB000101 | memory 50000101 | in use 2025-06-01 to now
+# closetool_devices/a_new_device_needs_its_fields_and_a_free_serial adapted: the same words in a world of this kit
+call token:caller01 monthend.set_device {"label":"door-2","vendor":"datecs","register":"door","mirror":"none","serial":"XD000201","from_date":"2026-02-01"}
+call token:caller01 monthend.set_device {"label":"bar-3","vendor":"other","register":"other","mirror":"none","serial":"AB1","from_date":"2026-13-01"}
+# expect Refused: serial XD000201 is device # on those days; set to_date on device # first. Nothing changed.
+# expect from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.
+# closetool_devices/a_device_changes_only_what_may_change adapted: the same words in a world of this kit
+call token:caller01 monthend.set_device {"device":"door-1","label":"door-front"}
+call token:caller01 monthend.set_device {"device":"door-front","to_date":"2026-12-31"}
+call token:caller01 monthend.set_device {"device":"door-front","serial":"NEW1"}
+call token:caller01 monthend.set_device {"device":"nobody","label":"x"}
+# expect Changed device #.
+# expect Device # door-front | datecs | door | not mirrored | serial XD000201 | memory 02000201 | in use 2026-02-01 to 2026-12-31
+# expect device: give label, pos_register, from_date or to_date to change.
+# closetool_devices/reports_refuse_with_the_contract_words adapted: the same words in a world of this kit
+call token:caller01 monthend.submit_fiscal_report {"device":"bar-1","month":"2026-10","kind":"payments","figures":{"cash":1900,"card":3000,"total":4900},"checked":true}
+call token:caller01 monthend.submit_fiscal_report {"device":"bar-1","month":"2026-10","kind":"payments","figures":{"cash":1,"total":1}}
+call token:caller01 monthend.submit_fiscal_report {"device":"bar-1","month":"2026-10","kind":"payments","source":"zsum","figures":{"cash":1},"first_z":1,"last_z":1,"z_count":1}
+call token:caller01 monthend.submit_fiscal_report {"device":"door-front","month":"2026-01","kind":"payments","source":"zsum","figures":{"cash":1},"z_count":0}
+call token:caller01 monthend.submit_fiscal_report {"device":"door-front","month":"2026-10","kind":"payments","source":"zsum","figures":{"cash":1},"first_z":1,"last_z":1,"z_count":1}
+call token:caller01 monthend.submit_fiscal_report {"device":"bar-1","month":"2026-10","kind":"vat","figures":{"vat":999999999999}}
+# expect Refused: a person already checked the payments report (printed) of bar-1 for 2026-10; give checked true to replace it. Nothing changed.
+# expect Refused: bar-1 is mirrored through the POS; its reports are printed, not summed. Nothing changed.
+# expect Refused: door-front was not in use in 2026-01; nothing changed.
+# expect figures.vat: give an amount with at most two decimals, at most 100000000 in size.
+call token:caller01 monthend.devices {}
+call token:caller01 list_fiscal_devices {"month":"2026-11"}
+call token:caller01 monthend.submit_fiscal_report {"device":"bar-1","month":"2026-10","kind":"payments","figures":{"cash":1900,"card":3000,"total":4900},"file_id":1290,"checked":true}
+call token:caller01 monthend.submit_fiscal_report {"device":"bar-1","month":"2026-10","kind":"vat","figures":{"group_b":4900,"rate_b":"20.00","vat":816.67},"file_id":1291,"checked":true}
+call token:caller01 monthend.submit_fiscal_report {"device":"bar-1","month":"2026-11","kind":"vat","figures":{"group_a":210.30,"group_b":5204.40,"rate_b":"20.00","vat":867.40},"file_id":1403,"review":["group_a","group_b"]}
+call token:caller01 monthend.submit_fiscal_report {"device":"bar-1","month":"2026-11","kind":"payments","figures":{"cash":2900,"card":2500,"total":5400}}
+call token:caller01 monthend.submit_fiscal_report {"device":"door-front","month":"2026-10","kind":"payments","source":"zsum","figures":{"cash":1000,"total":1000},"first_z":160,"last_z":190,"z_count":31}
+call token:caller01 monthend.submit_fiscal_report {"device":"door-front","month":"2026-11","kind":"payments","source":"zsum","figures":{"cash":1520.40,"card":1310.20,"total":2830.60},"first_z":191,"last_z":220,"z_count":30}
+call token:caller01 monthend.submit_fiscal_report {"device":"door-front","month":"2026-11","kind":"vat","source":"zsum","figures":{"group_b":2830.60,"rate_b":"20.00","rate_v":"20.00","rate_g":"9.00","vat":471.77},"first_z":191,"last_z":220,"z_count":30}
+call token:caller01 monthend.submit_fiscal_report {"device":"door-front","month":"2026-11","kind":"vat","source":"zsum","figures":{"group_b":2830.60,"rate_b":"20.00","vat":471.77},"first_z":191,"last_z":220,"z_count":30}
+call token:caller01 monthend.submit_fiscal_report {"device":"nobody","month":"2026-11","kind":"vat","figures":{"vat":1}}
+call token:caller01 monthend.submit_fiscal_report {"device":"bar-1","month":"2026-11","kind":"payments","figures":{"cash":1,"total":5}}
+call token:caller01 monthend.devices {}
+call token:caller01 monthend.devices {"month":"2026-10"}
+# closetool_examples/report_and_fiscal_examples_are_exact adapted: the same words in a world of this kit
+call token:caller01 monthend.fiscal {}
+call token:caller01 get_fiscal_month {"month":"2026-11"}
+call token:caller01 monthend.fiscal {"month":"2026-10"}
+# expect Fiscal reports 2026-11: ~.
+# expect door-front (datecs, not mirrored): payments Z sum Z 191-220 (30), vat Z sum Z 191-220 (30); printed: none.
+# expect vat: A 0.00 at 0.00 %, B 2830.60 at 20.00 %
+# closetool_confirm/a_device_waiver_with_kind_and_its_withdrawal adapted: the same words in a world of this kit
+call token:caller01 monthend.confirm {"month":"2026-11","item":"fiscal","mark":"waive","device":"bar-1","kind":"payments","note":"Paper roll lost"}
+call token:caller01 monthend.status {"month":"2026-11"}
+call token:caller01 monthend.confirm {"month":"2026-11","item":"fiscal","mark":"withdraw","device":"bar-1","kind":"payments"}
+call token:caller01 monthend.confirm {"month":"2026-11","item":"fiscal","mark":"withdraw","device":"bar-1","kind":"payments"}
+# expect Waived fiscal of 2026-11 for bar-1 (payments report): Paper roll lost.
+# expect Withdrew the waiver of fiscal of 2026-11 for bar-1 (payments report).
+# expect Refused: fiscal has no confirmation or waiver to withdraw; nothing changed.
+# closetool_pnl/a_missing_report_falls_back_to_the_receipts adapted: the same words in a world of this kit
+call token:caller01 monthend.pnl {"month":"2026-11","view":"both"}
+# expect Profit and loss 2026-11 (open; figures can still change).
+# expect Sales net of VAT
+# expect (bar: fiscal reports and receipts, a report missing; door: Z sums)
+# expect Tips collected (group A)

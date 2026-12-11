@@ -1,0 +1,9 @@
+case mark-once
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"175032867","invoice_number":"N1","issue_date":"2026-11-20","gross":45.30,"currency":"EUR","payment_method":"cash"}
+# invtool_link/a_mark_is_refused_once_marked
+call token:caller02 invoices.mark_not_invoice {"invoice_id":1,"reason":"dup"}
+call token:caller02 invoices.mark_not_invoice {"invoice_id":1,"reason":"again"}
+# expect Marked invoice 1 as not an invoice.\ninvoice 1 | found #-#-# #:# | not an invoice, marked by Caller 02 #-#-# #:#: dup | pdf |
+# expect Refused: invoice 1 is already marked not an invoice (by Caller 02 #-#-# #:#: dup); nothing changed.\n

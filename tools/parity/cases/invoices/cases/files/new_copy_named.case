@@ -1,0 +1,7 @@
+case new-copy-named
+at 1796119200
+# invtool_file/a_new_copy_of_a_known_file_is_named
+call token:caller01 invoices.submit_file {"drive_file_id":"1Test0Fi1e0000000000000000000000A1","path":"inbox/scan_test_0001.pdf","md5":"00112233445566778899aabbccddeeff","size_bytes":1234,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_file {"drive_file_id":"Other_Copy-2","path":"2026/12/a.pdf","md5":"00112233445566778899AABBCCDDEEFF","size_bytes":9,"mime_type":"image/png"}
+# expect Added
+# expect This copy (Drive file Other_Copy-2, 2026/12/a.pdf) is not recorded.

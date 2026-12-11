@@ -1,0 +1,11 @@
+case mime-kinds
+at 1796119200
+# invtool_file/mime_types_map_to_kinds
+call token:caller01 invoices.submit_file {"drive_file_id":"D0","path":"p","md5":"ffeeddccbbaa99887766554433221100","size_bytes":1,"mime_type":"image/jpeg"}
+call token:caller01 invoices.submit_file {"drive_file_id":"D1","path":"p","md5":"ffeeddccbbaa99887766554433221101","size_bytes":1,"mime_type":"Text/CSV; charset=utf-8"}
+call token:caller01 invoices.submit_file {"drive_file_id":"D2","path":"p","md5":"ffeeddccbbaa99887766554433221102","size_bytes":1,"mime_type":""}
+call token:caller01 invoices.submit_file {"drive_file_id":"D3","path":"p","md5":"ffeeddccbbaa99887766554433221103","size_bytes":1,"mime_type":"text/plain"}
+# expect | image |
+# expect | sheet |
+# expect | other |
+# expect | document |

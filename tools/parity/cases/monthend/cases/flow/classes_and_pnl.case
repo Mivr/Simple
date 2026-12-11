@@ -1,0 +1,50 @@
+case classes-and-pnl
+at 1796119200
+# closetool_class/a_supplier_without_invoices_is_named_so adapted: the same words in a world of this kit
+call token:caller01 monthend.set_supplier_class {"eik":"204000010","class":"stock"}
+# expect Set 204000010 (no invoice yet) to stock.
+# expect Invoices of this supplier: 0; closed months affected: none.
+# closetool_class/the_class_example_is_exact adapted: the same words in a world of this kit
+call token:caller01 monthend.set_supplier_class {"eik":"204000010","class":"stock"}
+call token:caller01 monthend.set_supplier_class {"eik":"204000010","class":"rent"}
+call token:caller01 monthend.set_supplier_class {"eik":"2040000100123","class":"utilities"}
+call token:caller01 monthend.set_supplier_class {"eik":"12345","class":"utilities"}
+call token:caller01 monthend.set_supplier_class {"eik":"abcdefghi","class":"other"}
+call token:caller01 monthend.set_supplier_class {"eik":"204000010","class":"none"}
+call token:caller01 monthend.set_supplier_class {"eik":"204000010","class":"none"}
+# expect Unchanged: 204000010 (no invoice yet) is already stock.
+# expect Removed the class of 204000010 (no invoice yet).
+# expect Unchanged: 204000010 (no invoice yet) is already without a class.
+# expect eik: give 9 or 13 digits of a valid EIK.
+call token:caller01 monthend.set_supplier_class {"eik":"204000028","class":"fees"}
+call token:caller01 monthend.set_supplier_class {"eik":"204000028","class":"gold"}
+call token:caller01 set_supplier_class {"eik":"204000035","class":"security"}
+call token:caller01 monthend.pnl {}
+call token:caller01 monthend.pnl {"month":"2026-11"}
+call token:caller01 monthend.pnl {"month":"2026-11","view":"real"}
+call token:caller01 monthend.pnl {"month":"2026-11","view":"both"}
+call token:caller01 get_month_pnl {"month":"2026-10","view":"both"}
+call token:caller01 monthend.pnl {"month":"2026-12","view":"both"}
+call token:caller01 monthend.pnl {"month":"2000-01"}
+call token:caller01 monthend.pnl {"month":"2026-11","view":"cash"}
+# closetool_status/the_default_month_is_the_previous_one adapted: the same words in a world of this kit
+call token:caller01 monthend.status {}
+call token:caller01 monthend.status {"month":"2026-10"}
+call token:caller01 monthend.status {"month":"2026-12"}
+# expect Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).
+# expect 1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.
+# expect 2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.
+# expect 3 invoices: done.
+# expect 9 package_sent: after closing.
+# closetool_export/an_open_month_is_refused adapted: the same words in a world of this kit
+call token:caller01 monthend.export {"month":"2026-11","part":"cash"}
+# expect Refused: 2026-11 is not closed; close it first.
+call token:caller01 books.set_account {"label":"wallet-eur","kind":"payment_institution","currency":"EUR","iban":"BG18XMPL91550123456789","opened_date":"2025-06-01"}
+call token:caller01 books.set_account {"label":"old-bank","kind":"bank","currency":"EUR","opened_date":"2025-01-01"}
+# closetool_confirm/an_account_waiver_leaves_the_other_accounts_open adapted: the same words in a world of this kit
+call token:caller01 monthend.confirm {"month":"2026-11","item":"statements","mark":"waive","account":"wallet-eur","note":"Bank sends it late"}
+call token:caller01 monthend.status {"month":"2026-11"}
+# expect Waived statements of 2026-11 for wallet-eur: Bank sends it late.
+# expect old-bank: no statement from 2026-11-01; the reader submits it with books.submit_statement.
+# expect Waived for wallet-eur by ~ on 2026-12-01: Bank sends it late.
+# expect Month 2026-11: open, not ready (6 steps open; closing is possible from 2026-12-08).

@@ -1,0 +1,52 @@
+== classes-and-pnl-ledger transcript
+case classes-and-pnl-ledger
+1 0 Set 204000010 (no invoice yet) to stock.\nInvoices of this supplier: 0; closed months affected: none.\n
+2 0 Unchanged: 204000010 (no invoice yet) is already stock.\n
+3 0 Set 204000010 (no invoice yet) to rent.\nInvoices of this supplier: 0; closed months affected: none.\n
+4 1 eik: give 9 or 13 digits of a valid EIK.\n
+5 1 eik: give 9 or 13 digits of a valid EIK.\n
+6 1 eik: give 9 or 13 digits of a valid EIK.\n
+7 0 Removed the class of 204000010 (no invoice yet).\nInvoices of this supplier: 0; closed months affected: none.\n
+8 0 Unchanged: 204000010 (no invoice yet) is already without a class.\n
+9 0 Set 204000028 (no invoice yet) to fees.\nInvoices of this supplier: 0; closed months affected: none.\n
+10 1 class: give one of stock, rent, utilities, security, services, marketing, equipment, fees, other or none.\n
+11 0 Set 204000035 (no invoice yet) to security.\nInvoices of this supplier: 0; closed months affected: none.\n
+12 0 Profit and loss 2026-11 (open; figures can still change).\nSales net of VAT                       445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00   (passed to staff; not in the result)\nResult                                 445.83\n
+13 0 Profit and loss 2026-11 (open; figures can still change).\nSales net of VAT                       445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00   (passed to staff; not in the result)\nResult                                 445.83\n
+14 0 Profit and loss 2026-11 (open; figures can still change).\nSales net of VAT                       445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00   (passed to staff; not in the result)\nResult                                 445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+15 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+16 0 Profit and loss 2026-10 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                         0.00      0.00\nResult                                   0.00      0.00\n
+17 0 Profit and loss 2026-12 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                         0.00      0.00\nResult                                   0.00      0.00\n
+18 0 Profit and loss 2000-01 (open; figures can still change).\nSales net of VAT                         0.00\nResult                                   0.00\n
+19 1 view: give accounting, real or both.\n
+20 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+21 0 Month 2026-10: open, not ready (6 steps open).\n1 statements: open (target 2026-11-03). No bank account is registered for 2026-10; use books.set_account.\n2 fiscal: open (target 2026-11-08). No fiscal device is registered for 2026-10; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: open (target 2026-11-09). No bank account is registered for 2026-10; use books.set_account.\n5 cash: done.\n6 shifts: open (target 2026-11-05). No shift with a person is recorded for 2026-10; use shifts.assign.\n7 paper_invoices_scanned: open (target 2026-11-05). Confirm when every paper invoice of 2026-10 is scanned.\n8 undocumented_reviewed: open (target 2026-11-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+22 0 Month 2026-12: open, not ready (7 steps open; closing is possible from 2027-01-08).\n1 statements: not yet (target 2027-01-03). No bank account is registered for 2026-12; use books.set_account.\n2 fiscal: not yet (target 2027-01-08). No fiscal device is registered for 2026-12; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2027-01-09). No bank account is registered for 2026-12; use books.set_account.\n5 cash: not yet (target 2027-01-09). No count on or after 2026-12-31; use cash.count.\n6 shifts: not yet (target 2027-01-05). No shift with a person is recorded for 2026-12; use shifts.assign.\n7 paper_invoices_scanned: not yet (target 2027-01-05). Confirm when every paper invoice of 2026-12 is scanned.\n8 undocumented_reviewed: not yet (target 2027-01-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+23 1 Refused: 2026-11 is not closed; close it first.\n
+24 0 Added account 1 wallet-eur.\nAccount 1 wallet-eur | payment institution | EUR | IBAN BG18XMPL91550123456789 | opened 2025-06-01 | no statement yet\n
+25 0 Added account 2 old-bank.\nAccount 2 old-bank | bank | EUR | opened 2025-01-01 | no statement yet\n
+26 0 Waived statements of 2026-11 for wallet-eur: Bank sends it late.\n1 statements: not yet (target 2026-12-03). old-bank: no statement from 2026-11-01; the reader submits it with books.submit_statement. Waived for wallet-eur by Caller 01 on 2026-12-01: Bank sends it late.\n
+27 0 Month 2026-11: open, not ready (6 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). old-bank: no statement from 2026-11-01; the reader submits it with books.submit_statement. Waived for wallet-eur by Caller 01 on 2026-12-01: Bank sends it late.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: done.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+28 0 Month 2026-11: open, not ready (6 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). old-bank: no statement from 2026-11-01; the reader submits it with books.submit_statement. Waived for wallet-eur by Caller 01 on 2026-12-01: Bank sends it late.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: done.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+29 0 Devices: 0.\n
+30 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+31 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+32 1 Refused: 2026-11 is not closed; close it first.\n
+== classes-and-pnl-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=34
+-1
++books.account id=1 kind=2 currency=978 opened_day=20240 closed_day=0 iban="BG18XMPL91550123456789" label="wallet-eur"
++books.account id=2 kind=1 currency=978 opened_day=20089 closed_day=0 iban="" label="old-bank"
++books.bank_counts accounts=2 statements=0 lines=0 rejected=0 refused=0
+=2
+-1
++monthend.mark month=20758 item=1 subject=1 report=0 action=2 person=1 decided=1796119200 note="Bank sends it late"
++monthend.class eik="204000010" class=0 person=1
++monthend.class eik="204000028" class=8 person=1
++monthend.class eik="204000035" class=4 person=1
++monthend.counts months=0 marks=1 classes=3 rejected=0
+=4

@@ -1,0 +1,12 @@
+case raise-in-the-write-second
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"175032867","invoice_number":"N1","issue_date":"2026-11-17","gross":40,"currency":"EUR","due_date":"2026-12-01"}
+call token:caller01 invoices.link_payment {"invoice_id":1,"paid_elsewhere":"owner card"}
+at +50400
+ticks 3
+call token:caller01 notifications.list {"status":"all"}
+call token:caller01 invoices.unlink_payment {"invoice_id":1}
+call token:caller01 notifications.list {"status":"all"}
+ticks 3
+call token:caller01 notifications.list {"status":"all"}

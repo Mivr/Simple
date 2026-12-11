@@ -1,0 +1,60 @@
+== example-submit-typical transcript
+case example-submit-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 218344 bytes | md5 fd48da544e5a7e0b8d565c56f35ff65d | Drive file 1Exmpl0Fi1e0000000000000000000A01 | inbox/scan_20261203_101500.pdf\n
+2 0 Already known: invoice 1 has the same content; nothing added.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 218344 bytes | md5 fd48da544e5a7e0b8d565c56f35ff65d | Drive file 1Exmpl0Fi1e0000000000000000000A01 | inbox/scan_20261203_101500.pdf\nThis copy (Drive file 1Exmpl0Fi1e0000000000000000000B02, 2026/2026-12/purchases/scan_20261203_101500.pdf) is not recorded.\n
+== example-submit-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=1796292900 decided=0 issued_day=0 tax_day=0 due_day=0 size=218344 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=fd48da544e5a7e0b8d565c56f35ff65d confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_20261203_101500.pdf" drive_id="1Exmpl0Fi1e0000000000000000000A01" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8
+== example-reading-typical transcript
+case example-reading-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 218344 bytes | md5 fd48da544e5a7e0b8d565c56f35ff65d | Drive file 1Exmpl0Fi1e0000000000000000000A01 | inbox/scan_20261203_101500.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-17 | Примерна Търговия ООД | EIK 204123454 | no 0000004711 | 437.38 EUR | due 2026-12-01 | bank_transfer | IBAN BG31XMPL96611012345678 | unpaid | check: iban\nCheck: the reader asks a person to check iban; correct_invoice with the right value (also the same value) clears this.\n
+== example-reading-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=1796292900 decided=0 issued_day=20774 tax_day=20774 due_day=20788 size=218344 net=36448 vat=7290 gross=43738 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=2 paid_by=0 review=8 checksum=fd48da544e5a7e0b8d565c56f35ff65d confidence=606363546163625f5d616163635c635a eik="204123454" bic="XMPLBGSF" iban="BG31XMPL96611012345678" supplier="\xd0\x9f\xd1\x80\xd0\xb8\xd0\xbc\xd0\xb5\xd1\x80\xd0\xbd\xd0\xb0 \xd0\xa2\xd1\x8a\xd1\x80\xd0\xb3\xd0\xbe\xd0\xb2\xd0\xb8\xd1\x8f \xd0\x9e\xd0\x9e\xd0\x94" vat_no="BG204123454" number="0000004711" path="inbox/scan_20261203_101500.pdf" drive_id="1Exmpl0Fi1e0000000000000000000A01" reader_note="" person_note=""
++invoices.counts records=1 ibans=1 rejected=0 texts_refused=0
+=8
+== example-story-typical transcript
+case example-story-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 95211 bytes | md5 7eb7234657a05fb5e19cd82c552d9a45 | Drive file 1Exmpl0Fi1e0000000000000000000C03 | 2026/2026-11/purchases/scan_20261120_163000.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-17 | Lemon Stall EOOD | EIK 175032867 | no 81 | 45.30 EUR | due 2026-12-01 (none printed) | cash | IBAN none | unpaid\n
+3 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 12:00 | waiting to be read | pdf | 218344 bytes | md5 fd48da544e5a7e0b8d565c56f35ff65d | Drive file 1Exmpl0Fi1e0000000000000000000A01 | inbox/scan_20261203_101500.pdf\n
+4 0 Recorded the reading of invoice 2: read.\ninvoice 2 | 2026-11-17 | Примерна Търговия ООД | EIK 204123454 | no 0000004711 | 437.38 EUR | due 2026-12-01 | bank_transfer | IBAN BG31XMPL96611012345678 | unpaid | check: iban\nCheck: the reader asks a person to check iban; correct_invoice with the right value (also the same value) clears this.\n
+5 0 Added invoice 3: waiting to be read.\ninvoice 3 | found 2026-12-01 12:00 | waiting to be read | pdf | 150000 bytes | md5 0aa0aa0aa0aa0aa0aa0aa0aa0aa0aa05 | Drive file 1Exmpl0Fi1e0000000000000000000E05 | inbox/scan_20261209_080000.pdf\n
+6 0 Recorded the reading of invoice 3: read.\ninvoice 3 | 2026-12-09 | Примерна Търговия ООД | EIK 204123454 | no 0000004790 | 884.91 EUR | due 2026-12-23 | bank_transfer | IBAN BG31XMPL96611012345678 | unpaid\n
+7 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: not saved in the Viva app; add IBAN BG31XMPL96611012345678 as a new beneficiary there first.\n  Amount: 884.91 EUR\n  Reason: Invoice 4790\nDue 2026-12-23.\nInvoices: 3 (together 884.91 EUR).\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+8 0 Added invoice 4: waiting to be read.\ninvoice 4 | found 2026-12-01 12:00 | waiting to be read | pdf | 230117 bytes | md5 c7382ce3941a33090ca32cf0dfe4ce2e | Drive file 1Exmpl0Fi1e0000000000000000000D04 | inbox/scan_20261205_091000.pdf\n
+9 0 Added entry 1.\n2026-11-20 entry 1: out 45.30 | expense/operations | Lemon Stall | balance -45.30 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -45.30 EUR.\n
+10 0 
+11 0 Corrected invoice 2: iban.\ninvoice 2 | 2026-11-17 | Примерна Търговия ООД | EIK 204123454 | no 0000004711 | 437.38 EUR | due 2026-12-01 (1 day overdue) | bank_transfer | IBAN BG31XMPL96611012345678 | unpaid\n
+12 0 3 unpaid invoices.\ninvoice 1 | 2026-11-17 | Lemon Stall EOOD | EIK 175032867 | no 81 | 45.30 EUR | due 2026-12-01 (none printed) (1 day overdue) | cash | IBAN none | unpaid\ninvoice 2 | 2026-11-17 | Примерна Търговия ООД | EIK 204123454 | no 0000004711 | 437.38 EUR | due 2026-12-01 (1 day overdue) | bank_transfer | IBAN BG31XMPL96611012345678 | unpaid\ninvoice 3 | 2026-12-09 | Примерна Търговия ООД | EIK 204123454 | no 0000004790 | 884.91 EUR | due 2026-12-23 | bank_transfer | IBAN BG31XMPL96611012345678 | payment requested (request 1)\nTo pay, by supplier and IBAN (2 groups):\nLemon Stall EOOD | EIK 175032867 | IBAN none | 1 invoice | 45.30 EUR\nПримерна Търговия ООД | EIK 204123454 | IBAN BG31XMPL96611012345678 | 2 invoices | 1322.29 EUR | 1 payment requested\nTotal unpaid: 1367.59 EUR in 3 invoices.\n
+13 0 Invoice 1: read; unpaid, due 2026-12-01 (none printed) (1 day overdue).\nFile: 2026/2026-11/purchases/scan_20261120_163000.pdf | Drive file 1Exmpl0Fi1e0000000000000000000C03 (https://drive.google.com/file/d/1Exmpl0Fi1e0000000000000000000C03/view) | pdf | 95211 bytes | md5 7eb7234657a05fb5e19cd82c552d9a45 | modified 2026-11-20 16:31 | found 2026-12-01 12:00\nsupplier_name: Lemon Stall EOOD (confidence 93%)\nsupplier_eik: 175032867 (confidence 97%)\nsupplier_vat_number: not read\niban: not read\nbic: not read\ninvoice_number: 81 (confidence 95%)\nissue_date: 2026-11-17 (confidence 98%)\ntax_event_date: 2026-11-17 (confidence 98%)\ndue_date: not read\nnet: 37.75 EUR (confidence 96%)\nvat: 7.55 EUR (confidence 96%)\ngross: 45.30 EUR (confidence 99%)\ncurrency: EUR (confidence 99%)\npayment_method: cash (confidence 94%)\ndocument_kind: invoice (confidence 99%)\npaid_on_document: no (confidence 91%)\nRead by local models.\nPossible cash entries: entry 1 (out 45.30 EUR on 2026-11-20, Lemon Stall)\n
+14 0 Linked invoice 1 to cash entry 1: paid in cash.\ninvoice 1 | 2026-11-17 | Lemon Stall EOOD | EIK 175032867 | no 81 | 45.30 EUR | due 2026-12-01 (none printed) | cash | IBAN none | paid in cash (cash entry 1)\nCash entry 1: out 45.30 EUR on 2026-11-20 | Lemon Stall; it pays invoices 1.\n
+15 0 Unlinked invoice 1; it was paid in cash (cash entry 1).\ninvoice 1 | 2026-11-17 | Lemon Stall EOOD | EIK 175032867 | no 81 | 45.30 EUR | due 2026-12-01 (none printed) (1 day overdue) | cash | IBAN none | unpaid\n
+16 0 Corrected invoice 2: iban.\ninvoice 2 | 2026-11-17 | Примерна Търговия ООД | EIK 204123454 | no 0000004711 | 437.38 EUR | due 2026-12-01 (1 day overdue) | bank_transfer | IBAN BG70XMPL96611087654321 | unpaid\n
+17 0 Marked invoice 4 as not an invoice.\ninvoice 4 | found 2026-12-01 12:00 | not an invoice, marked by Caller 01 2026-12-02 02:00: second scan of invoice 412 | pdf | 230117 bytes | md5 c7382ce3941a33090ca32cf0dfe4ce2e | Drive file 1Exmpl0Fi1e0000000000000000000D04 | inbox/scan_20261205_091000.pdf\n
+== example-story-typical dump
+=297
+-1
++notify.record id=2 kind=3585 state=1 raised=1796169601 done=0 amount=4530 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice 81" note=""
++notify.record id=3 kind=3585 state=1 raised=1796169602 done=0 amount=43738 night=0 done_by=0 subject=02000000000000000000000000000000 title="Unpaid invoice 0000004711" note=""
++notify.counts records=3 open=3 rejected=0 ignored=0
+=2
+-1
++cash.entry id=1 night=20777 amount=4530 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Lemon Stall" note="note"
++cash.counts entries=1 counts=0 voids=0 rejected=0 texts_refused=0
+=3
+-1
++bank.request id=1 requested_by=2 requested=1796119200 amount=88491 due_day=20810 paid_day=0 closed_by=0 closed=0 status=1 paid_by=0 iban="BG31XMPL96611012345678" txn=00000000000000000000000000000000 reason="Invoice 4790"
+-1
++bank.request_counts requests=1 rejected=0 refused=0
++invoices.record id=1 seen=1796119200 modified=1795185060 decided=0 issued_day=20774 tax_day=20774 due_day=0 size=95211 net=3775 vat=755 gross=4530 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=3 flags=0 paid_by=0 review=0 checksum=7eb7234657a05fb5e19cd82c552d9a45 confidence=5d610000005f626200606063635e635b eik="175032867" bic="" iban="" supplier="Lemon Stall EOOD" vat_no="" number="81" path="2026/2026-11/purchases/scan_20261120_163000.pdf" drive_id="1Exmpl0Fi1e0000000000000000000C03" reader_note="" person_note=""
++invoices.record id=2 seen=1796119200 modified=1796292900 decided=1796169603 issued_day=20774 tax_day=20774 due_day=20788 size=218344 net=36448 vat=7290 gross=43738 paid_ref=0 decided_by=1 corrected=8 currency=978 pending=0 mime=1 reader_state=2 verdict=1 kind=1 method=1 flags=2 paid_by=0 review=0 checksum=fd48da544e5a7e0b8d565c56f35ff65d confidence=606363546163625f5d616163635c635a eik="204123454" bic="XMPLBGSF" iban="BG70XMPL96611087654321" supplier="\xd0\x9f\xd1\x80\xd0\xb8\xd0\xbc\xd0\xb5\xd1\x80\xd0\xbd\xd0\xb0 \xd0\xa2\xd1\x8a\xd1\x80\xd0\xb3\xd0\xbe\xd0\xb2\xd0\xb8\xd1\x8f \xd0\x9e\xd0\x9e\xd0\x94" vat_no="BG204123454" number="0000004711" path="inbox/scan_20261203_101500.pdf" drive_id="1Exmpl0Fi1e0000000000000000000A01" reader_note="" person_note=""
++invoices.record id=3 seen=1796119200 modified=0 decided=0 issued_day=20796 tax_day=0 due_day=20810 size=150000 net=73743 vat=14748 gross=88491 paid_ref=1 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=1 review=0 checksum=0aa0aa0aa0aa0aa0aa0aa0aa0aa0aa05 confidence=00000000000000000000000000000000 eik="204123454" bic="" iban="BG31XMPL96611012345678" supplier="\xd0\x9f\xd1\x80\xd0\xb8\xd0\xbc\xd0\xb5\xd1\x80\xd0\xbd\xd0\xb0 \xd0\xa2\xd1\x8a\xd1\x80\xd0\xb3\xd0\xbe\xd0\xb2\xd0\xb8\xd1\x8f \xd0\x9e\xd0\x9e\xd0\x94" vat_no="" number="0000004790" path="inbox/scan_20261209_080000.pdf" drive_id="1Exmpl0Fi1e0000000000000000000E05" reader_note="" person_note=""
++invoices.record id=4 seen=1796119200 modified=0 decided=1796169603 issued_day=0 tax_day=0 due_day=0 size=230117 net=0 vat=0 gross=0 paid_ref=0 decided_by=1 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=2 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=c7382ce3941a33090ca32cf0dfe4ce2e confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_20261205_091000.pdf" drive_id="1Exmpl0Fi1e0000000000000000000D04" reader_note="" person_note="second scan of invoice 412"
++invoices.counts records=4 ibans=2 rejected=0 texts_refused=0
+=8

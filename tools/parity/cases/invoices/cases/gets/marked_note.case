@@ -1,0 +1,9 @@
+case marked-note
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+# invtool_get/a_marked_file_shows_its_note
+call token:caller03 invoices.mark_not_invoice {"invoice_id":1,"reason":"a statement"}
+call token:caller03 invoices.get {"invoice_id":1}
+# expect Marked
+# expect Invoice 1: not an invoice, marked by Caller 03 #-#-# #:#: a statement.\n
+# expect \nNote: a statement\n

@@ -1,0 +1,9 @@
+case credit-note
+at 1796119200
+# invtool_text/a_credit_note_has_nothing_to_pay
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"204123454","invoice_number":"N1","issue_date":"2026-11-20","gross":-12.5,"currency":"EUR","document_kind":"credit_note"}
+call token:caller01 invoices.list {"status":"all"}
+call token:caller01 invoices.list {}
+# expect invoice 1 | #-#-# | Supplier 1 | EIK 204123454 | no N1 | -12.50 EUR | due #-#-# (none printed) | method not printed | IBAN none | credit note, nothing to pay\n
+# expect No unpaid invoices.\n
