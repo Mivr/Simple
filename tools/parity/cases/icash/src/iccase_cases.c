@@ -30,6 +30,9 @@
 #include "tools/parity/cases/icash/body_items_mojito.h"
 #include "tools/parity/cases/icash/case_idle_day.h"
 #include "tools/parity/cases/icash/case_idle_quarter.h"
+#include "tools/parity/cases/icash/case_convert_after.h"
+#include "tools/parity/cases/icash/case_convert_whole.h"
+#include "tools/parity/cases/icash/case_convert_prep.h"
 #include "tools/parity/cases/icash/case_crash_update.h"
 #include "tools/parity/cases/icash/case_crash_add_late.h"
 #include "tools/parity/cases/icash/case_crash_add_early.h"
@@ -67,6 +70,12 @@ const iccase_def iccase_idle_day = {"idle_day", iccase_case_idle_day, &iccase_ca
 const iccase_def iccase_idle_ticks = {"idle_day", iccase_case_idle_day, &iccase_case_idle_day_len, 0};
 const iccase_def iccase_idle_quarter = {"idle_quarter", iccase_case_idle_quarter, &iccase_case_idle_quarter_len,
                                         PARITY_OUTSIDE_ICASH};
+
+const iccase_def iccase_convert_whole = {"convert_whole", iccase_case_convert_whole, &iccase_case_convert_whole_len,
+                                         PARITY_OUTSIDE_ICASH};
+const iccase_def iccase_convert_prep = {"convert_prep", iccase_case_convert_prep, &iccase_case_convert_prep_len, PARITY_OUTSIDE_ICASH};
+const iccase_def iccase_convert_after = {"convert_after", iccase_case_convert_after, &iccase_case_convert_after_len,
+                                         PARITY_OUTSIDE_ICASH};
 
 const iccase_def iccase_crash_cases[] = {
     {"crash_read", iccase_case_crash_read, &iccase_case_crash_read_len, PARITY_OUTSIDE_ICASH},

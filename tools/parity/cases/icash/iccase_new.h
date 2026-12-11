@@ -27,7 +27,8 @@ typedef enum {
     ICCASE_NEW_TEXT,
     ICCASE_NEW_FILES_FAILED,
     ICCASE_NEW_STOPPED,
-    ICCASE_NEW_DUMP
+    ICCASE_NEW_DUMP,
+    ICCASE_NEW_SEED
 } iccase_new_rc;
 
 typedef struct iccase_new_work {
@@ -60,6 +61,8 @@ typedef struct iccase_crash_at {
 
 iccase_new_rc iccase_new_run(iccase_new_work *work, const iccase_def *def);
 iccase_new_rc iccase_new_crash(iccase_new_work *work, const iccase_def *def, const iccase_crash_at *crash_at);
+bool iccase_new_seed(parity_new_runner *runner, core_str_t log);
+iccase_new_rc iccase_new_converted(iccase_new_work *work, const iccase_def *def, core_str_t old_log);
 iccase_block iccase_new_block(const iccase_new_work *work);
 iccase_scan_rc iccase_new_scan(iccase_new_work *work, bool lake);
 uint64_t iccase_new_file_bytes(iccase_new_work *work);

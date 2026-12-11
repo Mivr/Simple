@@ -33,6 +33,9 @@ extern const size_t iccase_case_count;
 extern const iccase_def iccase_idle_day;
 extern const iccase_def iccase_idle_ticks;
 extern const iccase_def iccase_idle_quarter;
+extern const iccase_def iccase_convert_prep;
+extern const iccase_def iccase_convert_whole;
+extern const iccase_def iccase_convert_after;
 extern const iccase_def iccase_crash_cases[];
 extern const size_t iccase_crash_count;
 

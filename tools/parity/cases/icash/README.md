@@ -40,6 +40,16 @@ To write the golden files again, run the built `iccase_golden <case>` and keep i
 
 The answers of a case are queued first and a `crash` step follows, so both sides log in at the same case time.
 
+## The first start after conversion
+
+The cutover converts the old log and starts the new side; it never does a first pass of its own. `convert_prep` is
+`pull_menu` and a second pass a quarter of an hour later, so the old side stores its taken mark (`sales.taken_up_to`, the
+first pass start less 120 s); its old log is committed as `data/convert_prep.dlog`, written by `iccase_old_log`.
+`icash_convert_old_test` requires the committed log byte for byte and runs `convert_whole` (the prep, then a restart an hour
+later): the old side lists completed receipts from the mark less 1,800 s. `icash_convert_new_test` converts the log with the
+venue, Front and Money mappings (`iccase_new_seed`), runs `convert_after` (the second half of `convert_whole`) and requires
+its first listing to start there too, and 7 days back on a store without the log.
+
 ## The idle day (`idle_day_records_and_bytes`)
 
 `iccase_idle [exchanges file]` runs `idle_day` (30 logins, the menu of 30 groups and 300 items pulled 170 times, 120
