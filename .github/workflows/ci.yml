@@ -126,6 +126,7 @@ jobs:
         run: |
           df -h / | sed 1d
           du -sh "$BUCK2_AUTO_STATE" buck-out 2> /dev/null || true
+          echo "pressure (io, memory):"; cat /proc/pressure/io /proc/pressure/memory 2> /dev/null || true
           group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
           while [ "$group" != /sys/fs/cgroup ] && [ ! -r "$group/memory.peak" ]; do group="$(dirname "$group")"; done
           echo "memory.peak of the job: $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB (page cache included)"
