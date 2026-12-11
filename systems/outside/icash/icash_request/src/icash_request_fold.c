@@ -16,7 +16,7 @@ void icash_request_session_on_go(icash_request_session *state, const ev_head *he
     icash_request_plan plan = icash_request_plan_of(state, event);
     int64_t nonce = 0;
     (void)head;
-    if (plan == ICASH_REQUEST_PLAN_REPORT) state->failed = 0;
+    if (plan == ICASH_REQUEST_PLAN_REPORT || plan == ICASH_REQUEST_PLAN_RETRY) state->failed = 0;
     if (plan != ICASH_REQUEST_PLAN_LOGIN && plan != ICASH_REQUEST_PLAN_CALL) return;
     if (icash_request_next_nonce(state->last_nonce, icash_request_arg_of(event).now_utc, &nonce)) {
         state->last_nonce = nonce;
@@ -28,6 +28,7 @@ void icash_request_session_on_want(icash_request_session *state, const ev_head *
     if (event->service != ICASH_REQUEST_SERVICE || event->operation != ICASH_OP_LOGIN) return;
     state->login_call = event->call;
     state->login_open = 1;
+    state->asked_utc = icash_request_asked_utc(event->arg);
 }
 
 static void keep_failure(icash_request_session *state, const outcall_done *event) {

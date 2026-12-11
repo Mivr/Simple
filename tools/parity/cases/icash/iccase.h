@@ -33,8 +33,11 @@ extern const size_t iccase_case_count;
 extern const iccase_def iccase_idle_day;
 extern const iccase_def iccase_idle_ticks;
 extern const iccase_def iccase_idle_quarter;
+extern const iccase_def iccase_crash_cases[];
+extern const size_t iccase_crash_count;
 
 const iccase_def *iccase_case_named(const char *name);
+const iccase_def *iccase_crash_named(const char *name);
 core_str_t iccase_text(const iccase_def *def);
 core_str_t iccase_venue(void);
 bool iccase_body(void *context, core_str_t path, core_buf_t *into);

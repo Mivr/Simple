@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
 
 c_embed(name = "case_pull_menu", src = "cases/pull_menu.case", symbol = "iccase_case_pull_menu", max_bytes = 262144)
 c_embed(name = "case_push_add", src = "cases/push_add.case", symbol = "iccase_case_push_add", max_bytes = 262144)
@@ -8,6 +8,9 @@ c_embed(name = "case_push_add_unknown", src = "cases/push_add_unknown.case", sym
 c_embed(name = "case_session_expired", src = "cases/session_expired.case", symbol = "iccase_case_session_expired", max_bytes = 262144)
 c_embed(name = "case_limited", src = "cases/limited.case", symbol = "iccase_case_limited", max_bytes = 262144)
 c_embed(name = "case_restart_want", src = "cases/restart_want.case", symbol = "iccase_case_restart_want", max_bytes = 262144)
+c_embed(name = "case_login_retries", src = "cases/login_retries.case", symbol = "iccase_case_login_retries", max_bytes = 262144)
+c_embed(name = "case_receipt_in_the_drift", src = "cases/receipt_in_the_drift.case", symbol = "iccase_case_receipt_in_the_drift", max_bytes = 262144)
+c_embed(name = "case_push_add_landed", src = "cases/push_add_landed.case", symbol = "iccase_case_push_add_landed", max_bytes = 262144)
 
 c_embed(name = "body_login", src = "cases/bodies/login.json", symbol = "iccase_body_login", max_bytes = 262144)
 c_embed(name = "body_login_again", src = "cases/bodies/login_again.json", symbol = "iccase_body_login_again", max_bytes = 262144)
@@ -16,13 +19,22 @@ c_embed(name = "body_groups", src = "cases/bodies/groups.json", symbol = "iccase
 c_embed(name = "body_items", src = "cases/bodies/items.json", symbol = "iccase_body_items", max_bytes = 262144)
 c_embed(name = "body_completed", src = "cases/bodies/completed.json", symbol = "iccase_body_completed", max_bytes = 262144)
 c_embed(name = "body_receipt", src = "cases/bodies/receipt.json", symbol = "iccase_body_receipt", max_bytes = 262144)
+c_embed(name = "body_drift_receipt", src = "cases/bodies/drift_receipt.json", symbol = "iccase_body_drift_receipt", max_bytes = 262144)
+c_embed(name = "body_drift_completed", src = "cases/bodies/drift_completed.json", symbol = "iccase_body_drift_completed", max_bytes = 262144)
 c_embed(name = "body_added", src = "cases/bodies/added.json", symbol = "iccase_body_added", max_bytes = 262144)
 c_embed(name = "body_expired", src = "cases/bodies/expired.json", symbol = "iccase_body_expired", max_bytes = 262144)
 c_embed(name = "body_refused", src = "cases/bodies/refused.json", symbol = "iccase_body_refused", max_bytes = 262144)
 c_embed(name = "body_limited", src = "cases/bodies/limited.html", symbol = "iccase_body_limited", max_bytes = 262144)
+c_embed(name = "body_items_updated", src = "cases/bodies/items_updated.json", symbol = "iccase_body_items_updated", max_bytes = 262144)
+c_embed(name = "body_updated", src = "cases/bodies/updated.json", symbol = "iccase_body_updated", max_bytes = 262144)
+c_embed(name = "body_items_mojito", src = "cases/bodies/items_mojito.json", symbol = "iccase_body_items_mojito", max_bytes = 262144)
 
 c_embed(name = "case_idle_day", src = "cases/idle_day.case", symbol = "iccase_case_idle_day", max_bytes = 262144)
 c_embed(name = "case_idle_quarter", src = "cases/idle_quarter.case", symbol = "iccase_case_idle_quarter", max_bytes = 262144)
+c_embed(name = "case_crash_update", src = "cases/crash/update.case", symbol = "iccase_case_crash_update", max_bytes = 262144)
+c_embed(name = "case_crash_add_late", src = "cases/crash/add_late.case", symbol = "iccase_case_crash_add_late", max_bytes = 262144)
+c_embed(name = "case_crash_add_early", src = "cases/crash/add_early.case", symbol = "iccase_case_crash_add_early", max_bytes = 262144)
+c_embed(name = "case_crash_read", src = "cases/crash/read.case", symbol = "iccase_case_crash_read", max_bytes = 262144)
 
 c_embed(name = "body_venue_groups", src = "cases/bodies/venue_groups.json", symbol = "iccase_body_venue_groups", max_bytes = 262144)
 c_embed(name = "body_venue_items_1", src = "cases/bodies/venue_items_1.json", symbol = "iccase_body_venue_items_1", max_bytes = 262144)
@@ -39,6 +51,9 @@ c_embed(name = "golden_push_add_unknown", src = "data/golden/push_add_unknown.ol
 c_embed(name = "golden_session_expired", src = "data/golden/session_expired.old", symbol = "iccase_golden_session_expired", max_bytes = 16777216)
 c_embed(name = "golden_limited", src = "data/golden/limited.old", symbol = "iccase_golden_limited", max_bytes = 16777216)
 c_embed(name = "golden_restart_want", src = "data/golden/restart_want.old", symbol = "iccase_golden_restart_want", max_bytes = 16777216)
+c_embed(name = "golden_login_retries", src = "data/golden/login_retries.old", symbol = "iccase_golden_login_retries", max_bytes = 16777216)
+c_embed(name = "golden_receipt_in_the_drift", src = "data/golden/receipt_in_the_drift.old", symbol = "iccase_golden_receipt_in_the_drift", max_bytes = 16777216)
+c_embed(name = "golden_push_add_landed", src = "data/golden/push_add_landed.old", symbol = "iccase_golden_push_add_landed", max_bytes = 16777216)
 
 c_library(
     name = "cases",
@@ -56,6 +71,9 @@ c_library(
         ":case_session_expired",
         ":case_limited",
         ":case_restart_want",
+        ":case_login_retries",
+        ":case_receipt_in_the_drift",
+        ":case_push_add_landed",
         ":body_login",
         ":body_login_again",
         ":body_empty",
@@ -63,12 +81,21 @@ c_library(
         ":body_items",
         ":body_completed",
         ":body_receipt",
+        ":body_drift_receipt",
+        ":body_drift_completed",
         ":body_added",
         ":body_expired",
         ":body_refused",
         ":body_limited",
+        ":body_items_updated",
+        ":body_updated",
+        ":body_items_mojito",
         ":case_idle_day",
         ":case_idle_quarter",
+        ":case_crash_update",
+        ":case_crash_add_late",
+        ":case_crash_add_early",
+        ":case_crash_read",
         ":body_venue_groups",
         ":body_venue_items_1",
         ":body_venue_items_2",
@@ -92,6 +119,9 @@ c_library(
         ":golden_session_expired",
         ":golden_limited",
         ":golden_restart_want",
+        ":golden_login_retries",
+        ":golden_receipt_in_the_drift",
+        ":golden_push_add_landed",
     ],
     exported_deps = ["//lib/base/core:core"],
 )
@@ -149,6 +179,7 @@ c_test(
         ":goldens",
         ":new_side",
         "//tools/parity/accepted:icash",
+        ":windows",
     ],
 )
 
@@ -159,9 +190,23 @@ c_library(
     srcs = ["src/iccase_idle.c"],
     headers = ["iccase_idle.h"],
     deps = ["//tools/lake/print:print"],
-    exported_deps = [":new_side"],
+    exported_deps = [":new_side", ":windows"],
 )
 
 c_binary(name = "iccase_idle", srcs = ["src/iccase_idle_main.c"], deps = [":idle"])
 
 c_test(name = "icash_idle_test", srcs = ["tests/icash_idle_test.c"], deps = [":idle"])
+
+c_library(
+    name = "windows",
+    srcs = ["src/iccase_windows.c"],
+    headers = ["iccase_windows.h"],
+    deps = ["//systems/outside/icash/icash_request:icash_request"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_test(name = "icash_windows_test", srcs = ["tests/icash_windows_test.c"], deps = [":windows"])
+
+c_fuzz(name = "icash_windows_fuzz", srcs = ["tests/icash_windows_fuzz.c"], deps = [":windows"])
+
+c_test(name = "icash_crash_test", srcs = ["tests/icash_crash_test.c"], deps = [":new_side"])

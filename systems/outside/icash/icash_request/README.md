@@ -8,7 +8,7 @@ it asks for a login with its own `outcall.want` when a call comes without a sess
 | Part | Content |
 |---|---|
 | module | `icash.request`; descriptor `icash_request_module`; C prefix `icash_request` |
-| selector | `icash.session` (`icash_request_session`, 72 bytes), the one member of `icash_request_state` |
+| selector | `icash.session` (`icash_request_session`, 80 bytes), the one member of `icash_request_state` |
 | handler | `outcall.go` → `outcall.request`, or `outcall.want` + `outcall.result`, or `outcall.result` (each at most one) |
 | folds | `outcall.go`, `outcall.want`, `outcall.done`, `rt.started` |
 | reads | `icash.session`, `outside.money` |
@@ -52,11 +52,15 @@ The design does not say who logs in. Here the request module does it, so that th
   answer `LOGGED_IN`; any other login done closes it.
 - A go of another operation with an open session builds the call. Without a session and with no stored failure, the
   module emits `outcall.want` of `LOGIN` (next login call number, 10 s, one attempt, the go's `now_utc`) and answers the
-  go with `outcall.result` `REFUSED`, `exchanged` 0, answer `SESSION_LOST`; the sync module counts it as a relogin and
-  tries again.
-- A failed login done with an outcome from 0 to 8 is stored and reported once, as the result of the next go without a
-  session: its outcome (`OK` or above 10 becomes `BAD_ANSWER`), http status (above 599 becomes 0) and `done_arg`.
+  go with `outcall.result` `REFUSED`, `exchanged` 0, answer `SESSION_LOST` with the flag `LOGIN_ASKED`; the sync module
+  tries again at once and does not count it as a relogin (a login that fails is not one in the old builder either).
+- A failed login done with an outcome from 0 to 8 is stored with the time of its want, and reported once, as the
+  result of the next go without a session: its outcome (`OK` or above 10 becomes `BAD_ANSWER`), http status (above 599 becomes 0) and `done_arg`.
   `UNKNOWN` and `LOST` are not stored, so the next go asks again.
+- A go that finds a stored failure whose login was wanted 60 s or more before (`ICASH_REQUEST_STEP_S`, the sync
+  module's shortest retry) and no login open belongs to a later step: it wants a login as well and is answered with the
+  stored failure. So every step of the sync module's retries logs in, as the old builder did; the failure alone is
+  reported only between steps.
 - A call done with answer `SESSION_LOST`, or outcome `NOT_CONFIGURED`, closes the session.
 - The nonce is `max(last + 1, now_utc)`, advanced by the fold of every go that builds (a refused build or a refused
   step uses one too). Answer `BAD_SIGNATURE` adds 3,600 s (saturating). `rt.started` closes the session and clears the
@@ -66,7 +70,8 @@ The design does not say who logs in. Here the request module does it, so that th
 
 `ICASH_RECEIPTS_FROM` is gone (`from_utc` 0 means 7 days back); the configuration and map checks are gone (the secrets
 are the host's); the login is its own call, and the call that needed it is answered `SESSION_LOST`; a login failure is
-reported on the next go; reserved bytes must be zero; dates are bounded to 1970–2199; `NOT_CONFIGURED` ends the session.
+reported on the next go, and a step of the retries still logs in (F1 of T677a); reserved bytes must be zero; dates
+are bounded to 1970–2199; `NOT_CONFIGURED` ends the session.
 
 
 | Old case (`icashwire`) | Here |

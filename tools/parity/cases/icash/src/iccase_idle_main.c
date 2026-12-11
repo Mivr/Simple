@@ -14,6 +14,13 @@ static void show(const char *what, const iccase_idle_figure *figure) {
            verdicts[figure->lake]);
 }
 
+static void show_windows(void) {
+    iccase_windows windows;
+    iccase_windows_check(core_buf_str(&work.run.exchanges), &windows);
+    printf("listing windows: %u listings, %u pairs, %u gaps, %u unread\n", windows.listings, windows.pairs, windows.gaps,
+           windows.unread);
+}
+
 static void save_exchanges(const char *path) {
     core_str_t text = core_buf_str(&work.run.exchanges);
     FILE *stream = path == NULL ? NULL : fopen(path, "wb");
@@ -36,6 +43,7 @@ int main(int count, char **arguments) {
     iccase_idle_figure with_icash;
     iccase_idle_figure ticks_only;
     if (!measured(&iccase_idle_day, "idle day with iCash", &with_icash)) return EXIT_FAILED;
+    show_windows();
     save_exchanges(count == 2 ? arguments[1] : NULL);
     if (!measured(&iccase_idle_ticks, "idle day without outside services", &ticks_only)) return EXIT_FAILED;
     printf("iCash adds %lld bytes and %lld records a day\n",

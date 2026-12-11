@@ -21,7 +21,8 @@ enum {
     ICASH_REQUEST_LOCAL_TEXT_BYTES = 19,
     ICASH_REQUEST_STATUS_MOST = 8,
     ICASH_REQUEST_MESSAGE_MOST = 256,
-    ICASH_REQUEST_SCRATCH_BYTES = 8192
+    ICASH_REQUEST_SCRATCH_BYTES = 8192,
+    ICASH_REQUEST_STEP_S = 60
 };
 
 enum { ICASH_REQUEST_SESSION_NONE = 0, ICASH_REQUEST_SESSION_OPEN = 1 };
@@ -38,6 +39,7 @@ typedef struct icash_request_session {
     uint8_t failure_outcome;
     uint16_t failure_status;
     uint8_t reserved[6];
+    int64_t asked_utc;
     uint8_t failure_done[ICASH_DONE_BYTES];
 } icash_request_session;
 
@@ -49,8 +51,8 @@ typedef struct icash_request_scratch {
     _Alignas(16) unsigned char bytes[ICASH_REQUEST_SCRATCH_BYTES];
 } icash_request_scratch;
 
-_Static_assert(sizeof(icash_request_session) == 72, "the session part is 72 bytes");
-_Static_assert(offsetof(icash_request_session, failure_done) == 24, "icash_request_session has no implicit padding");
+_Static_assert(sizeof(icash_request_session) == 80, "the session part is 80 bytes");
+_Static_assert(offsetof(icash_request_session, failure_done) == 32, "icash_request_session has no implicit padding");
 _Static_assert(sizeof(icash_request_state) == sizeof(icash_request_session), "the module state is the session");
 
 extern const ev_module icash_request_module;

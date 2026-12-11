@@ -10,6 +10,7 @@
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/sim/hostsim/hostsim.h"
+#include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
 #include "tools/convert/frame/convert.h"
 #include "tools/convert/venue/venue_convert.h"
@@ -88,6 +89,24 @@ typedef struct parity_new_seeder {
     unsigned char chunk[PARITY_NEW_MOVE_BYTES];
 } parity_new_seeder;
 
+enum { PARITY_NEW_CRASH_PRINTS = 512 };
+
+typedef struct parity_new_crash {
+    simfs_t *place;
+    const char *service;
+    char operation[PARITY_OUTSIDE_OPERATION_BYTES];
+    size_t operation_length;
+    uint64_t die_at;
+    uint64_t served_at;
+    uint32_t served;
+    uint32_t crashes;
+    uint32_t printed;
+    uint32_t repeats;
+    uint32_t open_calls;
+    uint32_t reserved;
+    uint64_t prints[PARITY_NEW_CRASH_PRINTS];
+} parity_new_crash;
+
 typedef struct parity_new_runner {
     hostsim sim;
     ports_kfs_t files;
@@ -105,6 +124,7 @@ typedef struct parity_new_runner {
     parity_new_rc failure;
     char credentials[PARITY_NEW_CREDENTIAL_BYTES];
     hostsim_place blobs;
+    parity_new_crash crash;
     parity_new_seeder seeder;
     case_values values;
     core_arena_t arena;
@@ -119,6 +139,9 @@ typedef struct parity_new_runner {
 void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new_bodies bodies);
 bool parity_new_outside(parity_new_runner *runner, const parity_outside_setup *setup, core_buf_t *exchanges);
 bool parity_new_outside_blobs(parity_new_runner *runner, void *storage, size_t storage_bytes);
+bool parity_new_crash_place(parity_new_runner *runner, simfs_t *place);
+bool parity_new_crash_watch(parity_new_runner *runner, const char *service, core_str_t operation);
+bool parity_new_crash_arm(parity_new_runner *runner, uint64_t die_at);
 parity_new_rc parity_new_run(parity_new_runner *runner, const case_file *file, core_buf_t *transcript);
 parity_new_rc parity_new_seed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name);
 bool parity_new_reply(core_str_t response, bool tool_call, core_arena_t *arena, core_buf_t *text);

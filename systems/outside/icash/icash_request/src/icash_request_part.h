@@ -25,7 +25,8 @@ typedef enum {
     ICASH_REQUEST_PLAN_LOGIN,
     ICASH_REQUEST_PLAN_CALL,
     ICASH_REQUEST_PLAN_REPORT,
-    ICASH_REQUEST_PLAN_ASK
+    ICASH_REQUEST_PLAN_ASK,
+    ICASH_REQUEST_PLAN_RETRY
 } icash_request_plan;
 
 typedef struct icash_request_work {
@@ -49,6 +50,7 @@ _Static_assert(sizeof(icash_request_work) <= sizeof(icash_request_scratch), "the
 icash_arg icash_request_arg_of(const outcall_go *event);
 bool icash_request_go_valid(const outcall_go *event);
 icash_request_plan icash_request_plan_of(const icash_request_session *part, const outcall_go *event);
+int64_t icash_request_asked_utc(const uint8_t *arg_bytes);
 bool icash_request_is_open(const icash_request_session *part);
 uint32_t icash_request_next_call(uint32_t call);
 bool icash_request_is_list(uint16_t operation);

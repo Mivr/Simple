@@ -24,6 +24,7 @@ static void model_seed(const icash_request_session *raw) {
     icash_request_model_open(&model);
     model.nonce = raw->last_nonce;
     model.login_call = raw->login_call;
+    model.asked_utc = raw->asked_utc;
     model.open = raw->session == 1;
     model.waiting = raw->login_open != 0;
     model.failed = raw->failed != 0;
@@ -38,31 +39,41 @@ static bool result_is(const outcall_result *result, uint8_t outcome, uint16_t st
     return memcmp(result->done_arg, done, sizeof result->done_arg) == 0;
 }
 
-static void check_report(void) {
+static void check_report_at(uint32_t place) {
     outcall_result result;
     uint8_t outcome = model.failure_outcome;
     if (outcome == 0 || outcome > OUTCALL_OUTCOME_MAX) outcome = OUTCALL_OUTCOME_BAD_ANSWER;
-    require(direct_outputs() == 1 && direct_output_at(0).kind == ICASH_OUTCALL_RESULT);
-    memcpy(&result, direct_output_at(0).payload, sizeof result);
+    require(direct_outputs() == place + 1u && direct_output_at(place).kind == ICASH_OUTCALL_RESULT);
+    memcpy(&result, direct_output_at(place).payload, sizeof result);
     require(result_is(&result, outcome, model.failure_status <= 599 ? model.failure_status : 0, model.failure_done));
 }
 
-static void check_ask(const outcall_go *outgoing) {
-    uint8_t lost[MODEL_DONE_BYTES] = {0};
+static void check_want(const outcall_go *outgoing) {
     outcall_want want;
-    outcall_result result;
     icash_arg arg;
     icash_arg sent_arg;
     memcpy(&arg, outgoing->arg, sizeof arg);
-    lost[32] = ICASH_ANSWER_SESSION_LOST;
     require(direct_outputs() == 2 && direct_output_at(0).kind == ICASH_OUTCALL_WANT);
     memcpy(&want, direct_output_at(0).payload, sizeof want);
-    memcpy(&result, direct_output_at(1).payload, sizeof result);
     memcpy(&sent_arg, want.arg, sizeof sent_arg);
     require(want.call == (model.login_call == UINT32_MAX ? 1u : model.login_call + 1u) && want.service == 1);
     require(want.operation == 0 && want.budget_ms == LOGIN_BUDGET && want.attempts_max == 1);
     require(sent_arg.now_utc == arg.now_utc && sent_arg.from_utc == 0 && sent_arg.item_id == 0);
+}
+
+static void check_ask(const outcall_go *outgoing) {
+    uint8_t lost[MODEL_DONE_BYTES] = {0};
+    outcall_result result;
+    lost[32] = ICASH_ANSWER_SESSION_LOST;
+    lost[33] = ICASH_DONE_LOGIN_ASKED;
+    check_want(outgoing);
+    memcpy(&result, direct_output_at(1).payload, sizeof result);
     require(result_is(&result, OUTCALL_OUTCOME_REFUSED, 0, lost));
+}
+
+static void check_retry(const outcall_go *outgoing) {
+    check_want(outgoing);
+    check_report_at(1);
 }
 
 static bool same(core_str_t text, const char *want, size_t len) { return text.len == len && memcmp(text.ptr, want, len) == 0; }
@@ -85,7 +96,8 @@ static void check_send(const outcall_go *outgoing) {
 static void check_go(const outcall_go *outgoing) {
     model_kind kind = model_kind_of(&model, outgoing);
     if (kind == MODEL_REFUSE) require(icash_request_direct_refused());
-    if (kind == MODEL_REPORT) check_report();
+    if (kind == MODEL_REPORT) check_report_at(0);
+    if (kind == MODEL_RETRY) check_retry(outgoing);
     if (kind == MODEL_ASK) check_ask(outgoing);
     if (kind == MODEL_SEND) check_send(outgoing);
 }
@@ -118,6 +130,12 @@ static void fold_outputs(void) {
     }
 }
 
+static bool report_looks_refused(void) {
+    static const uint8_t zero[MODEL_DONE_BYTES];
+    bool silent = model.failure_status == 0 || model.failure_status > OUTCALL_STATUS_MAX;
+    return model.failure_outcome == OUTCALL_OUTCOME_REFUSED && silent && memcmp(model.failure_done, zero, sizeof zero) == 0;
+}
+
 static void run_kit(fuzz_input *input, size_t fact_count, size_t record_count) {
     icash_request_session raw;
     outcall_go outgoing;
@@ -137,6 +155,7 @@ static void run_kit(fuzz_input *input, size_t fact_count, size_t record_count) {
     outgoing = icash_request_fuzz_go(input, true);
     kind = model_kind_of(&model, &outgoing);
     refusal = kind == MODEL_REFUSE || (kind == MODEL_SEND && !icash_request_model_build(&model, icash_request_bench_money(), &outgoing, &expected));
+    refusal = refusal || (kind == MODEL_REPORT && report_looks_refused());
     require(icash_request_bench_step_go(&outgoing) == EVTEST_OK && refusal == icash_request_bench_refused());
     icash_request_model_fold(&model, ICASH_OUTCALL_GO, &outgoing);
     fold_outputs();

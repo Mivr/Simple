@@ -13,6 +13,11 @@ static simfs_t *simfs_of(hostsim *sim, uint8_t place) {
     return place == HOSTSIM_PLACE_SECRETS ? &sim->secret_fs : NULL;
 }
 
+static simfs_t *place_of(hostsim *sim, uint8_t place) {
+    if (place == HOSTSIM_PLACE_DATA && sim->config.data_place != NULL) return sim->config.data_place;
+    return simfs_of(sim, place);
+}
+
 ports_kfs_t hostsim_files(hostsim *sim, uint8_t place) {
     if (sim == NULL) return (ports_kfs_t){NULL, NULL};
     if (place == HOSTSIM_PLACE_DATA) return sim->config.data;
@@ -20,19 +25,19 @@ ports_kfs_t hostsim_files(hostsim *sim, uint8_t place) {
 }
 
 bool hostsim_fault(hostsim *sim, uint8_t place, const simfs_fault_t *fault) {
-    simfs_t *files = sim == NULL ? NULL : simfs_of(sim, place);
+    simfs_t *files = sim == NULL ? NULL : place_of(sim, place);
     return files != NULL && simfs_fault(files, fault);
 }
 
 bool hostsim_place_dead(hostsim *sim, uint8_t place) {
-    ports_kfs_t files = simfs_port(simfs_of(sim, place));
+    ports_kfs_t files = simfs_port(place_of(sim, place));
     uint64_t free_bytes = 0;
     return files.ctx != NULL && files.ops->free_bytes(files.ctx, &free_bytes) == PORTS_KFS_E_IO;
 }
 
 void hostsim_revive(hostsim *sim) {
     for (uint8_t place = HOSTSIM_PLACE_DATA; place <= HOSTSIM_PLACE_SECRETS; place++) {
-        if (hostsim_place_dead(sim, place)) (void)simfs_revive(simfs_of(sim, place));
+        if (hostsim_place_dead(sim, place)) (void)simfs_revive(place_of(sim, place));
     }
 }
 

@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "tools/parity/cases/icash/iccase_new.h"
+#include "tools/parity/cases/icash/iccase_windows.h"
 
 enum {
     ICCASE_IDLE_ROOM = 536870912,

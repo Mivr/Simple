@@ -88,6 +88,9 @@ guard of the call (`ICASH_CLOCK_BACK_S`) is gone.
 - The reason of a refusal is `icash.refusal_text` of the open call (ruling BG); without one the reason is empty.
 - `pulled` replaces `pull_done_utc`; `retry_set` and `config_set` say whether those counts are running.
 - A `RECEIPT` that comes back with "again" is queued again.
+- `LOGGED_IN` and `SESSION_LOST` count as relogins (more than 3 fail as `UNAUTHORIZED`), but not a `SESSION_LOST` with the
+  done flag `LOGIN_ASKED`: that is the request module asking for a login it has not made yet, and a failed login never
+  counted in the old module (F1 of T677a). A relogin loop counts once per lost session here, twice in the old module.
 
 ## Old cases with no counterpart
 

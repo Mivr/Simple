@@ -34,6 +34,9 @@ To write the golden files again, run the built `iccase_golden <case>` and keep i
 | `session_expired` | an expired session and the login again |
 | `limited` | a 429 with an HTML body |
 | `restart_want` | a pull wanted across a restart before the first sync: sent once after it |
+| `login_retries` | no answer at all for an hour: a login on every step of the retries, the last failure at each `sync.status` |
+| `receipt_in_the_drift` | a receipt between the two sides' first window starts, listed by two passes: fetched once, kept once |
+| `push_add_landed` | an add that cannot reach iCash but landed: the listing before the next push links it, the item is updated by key, no second add |
 
 The answers of a case are queued first and a `crash` step follows, so both sides log in at the same case time.
 
@@ -55,13 +58,27 @@ a quarter of an hour, because a test has 10 s.
 
 ## Differences found
 
-- Accepted (kind 5, pending the lead in `plan/wave5/parity.md`): the `OperationCompleteDateFrom` and
+- Accepted (kind 5, lead, 2026-12-11, on the condition that the windows overlap: `iccase_windows_check`): the `OperationCompleteDateFrom` and
   `OperationCreateDateFrom` of a receipt listing differ by a few seconds, since the new side's connector clock drifts
   from the old one's.
-- The new side logs in again after a failed login on a different cadence (`systems/outside/icash/icash_request` reports
-  a stored login failure on the next go, a change its README lists); no case here has a failed login on both sides.
+  `iccase_windows_check` reads the new side's exchange log: every receipt listing must start at or before the local
+  time of the previous listing of its status (`icash_new_test` in every case, `icash_idle_test` over a quarter hour,
+  `icash_windows_test`, and the fuzz target `icash_windows_fuzz`, whose counts must stay consistent on any bytes).
+- The new runner moves its clock about 2 s on every answer step and rests about 9 s at a start, so the connectors'
+  times drift up to 9 s from the old side's. For P751 (the wake-based clock), which replaces this ticking; not fixed here.
+- F1, fixed: the new side logged in at 0, 51, 176, 421 and 1797 s of an iCash outage where the old one logs in at 0,
+  60, 180, 420, 900, 1800, 2700 and 3600 s. The request module now wants a login on every step of the retries
+  (`systems/outside/icash/icash_request`), and the sync module does not count its "log in first" answer as a relogin
+  (`systems/outside/icash/icash_sync`). `login_retries` is the case.
 
-## What is not covered
+## Crash in flight (new side only)
 
-A crash between the commit of a request and its exchange (a request delivered again is never sent) needs a crash at a
-write point inside an exchange; neither runner has one, so the restart cases cover a want queued at a restart only.
+`icash_crash_test` crashes the new side at every write point of the data directory from 15 before to 8 after the
+serving of one exchange per class of port.md 4.7 (a `simfs` `DIE`, armed through the runner's crash hook,
+`parity_new_crash_*`): the item listing (read only), the login (read only, the session), `add-sale-item` (can be
+asked, does not deduplicate) and `update-sale-item` (deduplicates by key). The cases are in `cases/crash/`; the add has
+two, since the listing after the restart must show the item only when the add went out before the crash. At every
+point: the crash happened once, no request was sent twice byte for byte (a request delivered again is never sent), the
+watched operation went out at least once and at most as its class allows (the add once, a read or an update twice,
+the login three times), no call is open at the end, nothing is waiting for the POS, and the product holds its final
+value. The old side cannot crash inside an exchange, so this half has no old reference.
