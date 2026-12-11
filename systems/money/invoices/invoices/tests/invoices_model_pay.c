@@ -104,11 +104,16 @@ void model_link(const model_run *run) {
     model_finish(run, &answer, problem, link.entry);
 }
 
+static void model_unlink_answer(const model_world *world, invoices_answered_list *answer, const money_invoices_record *record) {
+    answer->pay_before = invoices_model_pay_state(world, record);
+    answer->entry = record->paid_by == 2 ? model_clamp(record->paid_ref, 6144) : 0;
+    answer->request = record->paid_by == 1 ? record->paid_ref : 0;
+}
+
 void model_unlink(const model_run *run) {
     invoices_unlink_payment unlink;
     invoices_answered_list answer;
     model_payment payment;
-    const money_invoices_record *record;
     uint8_t problem = INVOICES_REJECT_BAD_FIELD;
     memcpy(&unlink, run->request->bytes, sizeof unlink);
     if (!model_call_ok(&unlink.call)) return;
@@ -118,11 +123,8 @@ void model_unlink(const model_run *run) {
         problem = model_payment_problem(run->world, &payment, run->seconds);
     }
     answer = model_answer_of(&unlink.call, unlink.invoice);
-    record = model_record(run->world->invoices, unlink.invoice);
     if (problem == MODEL_VALID) {
-        answer.pay_before = invoices_model_pay_state(run->world, record);
-        answer.entry = record->paid_by == 2 ? model_clamp(record->paid_ref, 6144) : 0;
-        answer.request = record->paid_by == 1 ? record->paid_ref : 0;
+        model_unlink_answer(run->world, &answer, model_record(run->world->invoices, unlink.invoice));
         model_payment_fact(run->output, &payment);
     }
     model_finish(run, &answer, problem, 0);
