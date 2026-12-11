@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
 
 c_embed(name = "case_pull_menu", src = "cases/pull_menu.case", symbol = "iccase_case_pull_menu", max_bytes = 262144)
 c_embed(name = "case_push_add", src = "cases/push_add.case", symbol = "iccase_case_push_add", max_bytes = 262144)
@@ -206,5 +206,7 @@ c_library(
 )
 
 c_test(name = "icash_windows_test", srcs = ["tests/icash_windows_test.c"], deps = [":windows"])
+
+c_fuzz(name = "icash_windows_fuzz", srcs = ["tests/icash_windows_fuzz.c"], deps = [":windows"])
 
 c_test(name = "icash_crash_test", srcs = ["tests/icash_crash_test.c"], deps = [":new_side"])

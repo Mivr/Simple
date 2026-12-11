@@ -61,6 +61,9 @@ a quarter of an hour, because a test has 10 s.
 - Accepted (kind 5, lead, 2026-12-11, on the condition that the windows overlap: `iccase_windows_check`): the `OperationCompleteDateFrom` and
   `OperationCreateDateFrom` of a receipt listing differ by a few seconds, since the new side's connector clock drifts
   from the old one's.
+  `iccase_windows_check` reads the new side's exchange log: every receipt listing must start at or before the local
+  time of the previous listing of its status (`icash_new_test` in every case, `icash_idle_test` over a quarter hour,
+  `icash_windows_test`, and the fuzz target `icash_windows_fuzz`, whose counts must stay consistent on any bytes).
 - The new runner moves its clock about 2 s on every answer step and rests about 9 s at a start, so the connectors'
   times drift up to 9 s from the old side's. For P751 (the wake-based clock), which replaces this ticking; not fixed here.
 - F1, fixed: the new side logged in at 0, 51, 176, 421 and 1797 s of an iCash outage where the old one logs in at 0,

@@ -35,7 +35,7 @@ model_kind model_kind_of(const model_session *model, const outcall_go *outgoing)
     if (!go_valid(outgoing)) return MODEL_REFUSE;
     if (outgoing->operation == OP_LOGIN || model->open) return MODEL_SEND;
     if (!model->failed) return MODEL_ASK;
-    return !model->waiting && now_of(outgoing) - (int64_t)model->asked_s >= STEP ? MODEL_RETRY : MODEL_REPORT;
+    return !model->waiting && now_of(outgoing) >= (int64_t)model->asked_s + STEP ? MODEL_RETRY : MODEL_REPORT;
 }
 
 static void bump(model_session *model) {

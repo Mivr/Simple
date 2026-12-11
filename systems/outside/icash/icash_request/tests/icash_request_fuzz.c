@@ -39,7 +39,7 @@ static bool result_is(const outcall_result *result, uint8_t outcome, uint16_t st
     return memcmp(result->done_arg, done, sizeof result->done_arg) == 0;
 }
 
-static void check_report_at(size_t place) {
+static void check_report_at(uint32_t place) {
     outcall_result result;
     uint8_t outcome = model.failure_outcome;
     if (outcome == 0 || outcome > OUTCALL_OUTCOME_MAX) outcome = OUTCALL_OUTCOME_BAD_ANSWER;
@@ -130,6 +130,12 @@ static void fold_outputs(void) {
     }
 }
 
+static bool report_looks_refused(void) {
+    static const uint8_t zero[MODEL_DONE_BYTES];
+    bool silent = model.failure_status == 0 || model.failure_status > OUTCALL_STATUS_MAX;
+    return model.failure_outcome == OUTCALL_OUTCOME_REFUSED && silent && memcmp(model.failure_done, zero, sizeof zero) == 0;
+}
+
 static void run_kit(fuzz_input *input, size_t fact_count, size_t record_count) {
     icash_request_session raw;
     outcall_go outgoing;
@@ -149,6 +155,7 @@ static void run_kit(fuzz_input *input, size_t fact_count, size_t record_count) {
     outgoing = icash_request_fuzz_go(input, true);
     kind = model_kind_of(&model, &outgoing);
     refusal = kind == MODEL_REFUSE || (kind == MODEL_SEND && !icash_request_model_build(&model, icash_request_bench_money(), &outgoing, &expected));
+    refusal = refusal || (kind == MODEL_REPORT && report_looks_refused());
     require(icash_request_bench_step_go(&outgoing) == EVTEST_OK && refusal == icash_request_bench_refused());
     icash_request_model_fold(&model, ICASH_OUTCALL_GO, &outgoing);
     fold_outputs();
