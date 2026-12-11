@@ -1,0 +1,8 @@
+case notes-unreachable
+at 1796119200
+# postool_table/bind_refuses_null_and_copies_the_environment unreachable: calls the toolset function bind directly
+# postool_table/a_null_context_is_a_missing_catalog unreachable: the application binds every slice before it serves
+# postool_table/a_call_without_text_or_error_flag_returns_false unreachable: calls the tool function without a text buffer or a flag
+# postool_table/a_text_buffer_too_small_makes_the_call_fail unreachable: calls the tool function with a buffer of its own
+# postool_refusal/a_sink_that_fails_or_stays_silent_is_a_tool_error unreachable: a test sink stands in for the catalog; the host stores before it answers
+call token:caller01 pos.list_categories {}

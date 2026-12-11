@@ -1,0 +1,11 @@
+case flags
+at 1796041800
+# banktool_wallet/archived_beneficiaries_only_when_asked_and_gone_never
+call token:caller01 bank.wallet {"include_archived":false}
+call token:caller01 bank.wallet {"include_archived":true}
+# expect Viva wallet: 2 wallets, 2 saved beneficiaries.
+# expect Viva wallet: 2 wallets, 3 saved beneficiaries.
+# banktool_examples/the_wallet_example_is_exact
+call token:caller01 bank.wallet {}
+call token:caller01 get_wallet {}
+# expect Viva wallet: 2 wallets, 2 saved beneficiaries.

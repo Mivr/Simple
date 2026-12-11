@@ -1,0 +1,9 @@
+case notes-unreachable
+at 1796041800
+# banktool_table/bind_needs_a_context_an_environment_and_a_caller unreachable: calls the toolset function bind directly
+# banktool_args/every_tool_says_when_a_slice_is_missing unreachable: the application binds every slice before it serves
+# banktool_close/rejections_and_failures_are_reported unreachable: forges a rejection or a failed submit the application cannot produce
+# banktool_request/a_refused_link_is_a_warning_and_the_next_is_tried unreachable: forges a failed submit
+# banktool_request/rejections_and_failures_of_the_request_are_reported unreachable: forges rejections and failed submits
+# banktool_request/a_reason_part_lost_is_a_warning unreachable: forges a failed submit of a reason part
+call token:caller01 bank.list_requests {}

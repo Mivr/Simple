@@ -1,0 +1,17 @@
+case args-values
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+# invtool_args/each_amount_rule_is_checked
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","net":1.234}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","net":"1"}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","net":1e2}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","net":1000000.01}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","net":-1000000.01}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","net":-0.001}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","net":true}
+call token:caller01 submit_invoice_reading {"invoice_id":1,"outcome":"read","net":-1000000}
+# expect net: give an amount from -1000000 to 1000000 with at most two decimals, for example 437.38.\n
+# expect Recorded
+# invtool_args/unknown_names_are_cut_on_a_character_boundary
+call token:caller01 get_invoice {"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaЖЖ":1}
+# expect unknown argument: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.\n

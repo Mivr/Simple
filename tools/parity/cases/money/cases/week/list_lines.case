@@ -1,0 +1,38 @@
+case list-lines
+at 1796554800
+# local 2026-12-06 13:00
+# moneytool_list/running_nights_without_forecast_are_counted_as_not_final
+call token:caller01 money.list {"from_date":"2026-12-06","to_date":"2026-12-06"}
+# expect Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not 
+# expect 0.00, other 0.00 | tips 0.00 | receipts 2, voided 0 | forecast none | no events
+# expect (VAT included); income does not include tips.
+# expect included.
+# moneytool_list/imported_night_line_has_bar_and_door_only
+call token:caller01 money.list {"from_date":"2025-03-14","to_date":"2025-03-14"}
+# expect 1 night from 2025-03-14 to 2025-03-14 with income, a forecast or an event. Amounts in EUR, gross 
+# expect 2025-03-14 Fri | imported | income 980.00 = bar 700.00 + door 280.00 | forecast none | no events
+# expect Totals over 1 night: income 980.00 = bar 700.00 + door 280.00 | cash, card and tips not known: 
+# expect Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not 
+# expect imported night totals have bar and door only | no forecast to compare.
+# moneytool_list/imported_and_pos_nights_say_where_cash_card_and_tips_are_known
+call token:caller01 money.list {"from_date":"2026-11-30","to_date":"2026-12-01"}
+# expect 0.00, other 0.00 | tips 0.00 | receipts 2, voided 0 on the 1 night with POS receipts; cash, card and 
+# expect Totals over 2 nights: income 1000.00 = bar 700.00 + door 300.00 + other 0.00 | cash 20.00, card 
+# expect Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not 
+# expect 0.00, other 0.00 | tips 0.00 | receipts 2, voided 0 | forecast none | no events
+# expect tips not known for the 1 imported night | no forecast to compare.
+# moneytool_list/forecasts_of_nights_not_started_are_summed_not_called_missing
+call token:caller01 money.list {"from_date":"2026-12-07","to_date":"2026-12-07"}
+# expect Totals over 1 night: income 0.00 = bar 0.00 + door 0.00 + other 0.00 | cash 0.00, card 0.00, other 
+# expect 0.00 | tips 0.00 | receipts 0, voided 0 | forecast 600.00 over 1 night not started yet; nothing to 
+# expect Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not 
+# expect (VAT included); income does not include tips.
+# expect compare yet.
+# moneytool_list/more_than_four_events_name_four_and_count_the_rest
+call token:caller01 money.list {"from_date":"2026-12-08","to_date":"2026-12-08"}
+call token:caller01 money.list {"from_date":"2026-12-12","to_date":"2026-12-12"}
+# expect Totals over 1 night: income 0.00 = bar 0.00 + door 0.00 + other 0.00 | cash 0.00, card 0.00, other 
+# expect 1 night from 2026-12-12 to 2026-12-12 with income, a forecast or an event. Amounts in EUR, gross 
+# expect Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not 
+# expect (VAT included); income does not include tips.
+# expect and 2 more

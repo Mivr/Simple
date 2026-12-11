@@ -1,0 +1,41 @@
+== args-invoices-story transcript
+case args-invoices-story
+1 1 invoice_ids: give 1 to 16 different invoice ids.\n
+2 1 invoice_ids: give 1 to 16 different invoice ids.\n
+3 1 invoice_ids: give 1 to 16 different invoice ids.\n
+4 1 invoice_ids: give 1 to 16 different invoice ids.\n
+5 1 invoice_ids: give 1 to 16 different invoice ids.\n
+6 1 invoice_ids: give 1 to 16 different invoice ids.\n
+7 1 invoice_ids: give 1 to 16 different invoice ids.\n
+8 1 invoice_ids: give 1 to 16 different invoice ids.\n
+9 1 invoice_ids: no invoice 99.\n
+10 1 invoice_ids: give 1 to 16 different invoice ids.\n
+== args-invoices-story dump
+=2352
+== args-close-story transcript
+case args-close-story
+1 1 status: give open, paid, cancelled or all.\n
+2 1 status: give open, paid, cancelled or all.\n
+3 1 request_id: give a whole number from 1 to 2048.\n
+4 1 request_id: give a whole number from 1 to 2048.\n
+5 1 request_id: give a whole number from 1 to 2048.\n
+6 1 request_id: no request 5.\n
+7 1 offset: give a whole number from 0 to 2048.\n
+8 0 No open payment requests.\n
+9 1 request_id: required.\n
+10 1 request_id: required.\n
+11 1 request_id: no request 1.\n
+12 1 request_id: required.\n
+13 1 request_id: give a whole number from 1 to 2048.\n
+14 1 unknown argument: paid_date.\n
+15 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 12.00 EUR\n  Reason: Ice\nDue 2026-12-05.\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+16 1 paid_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 paid_date: give a date from 2025-11-29 to today.\n
+18 1 paid_date: give a date from 2025-11-29 to today.\n
+19 0 Marked request 1 paid on 2025-11-29.\nRequest 1 | paid 2025-11-29 (marked by Caller 01 2026-11-30 14:30) | 12.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: Ice | by Caller 01 2026-11-30 14:30\n
+== args-close-story dump
+=2332
+-1
++bank.request id=1 requested_by=1 requested=1796041800 amount=1200 due_day=20792 paid_day=20421 closed_by=1 closed=1796041800 status=2 paid_by=1 iban="BG95EXMP12341012345678" txn=00000000000000000000000000000000 reason="Ice"
++bank.request_counts requests=1 rejected=0 refused=0
+=19

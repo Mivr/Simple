@@ -1,0 +1,15 @@
+case notes-unreachable
+at 1796119200
+# invtool_args/unbound_tools_answer_not_available_after_the_argument_checks unreachable: the application binds every slice before it serves
+# invtool_table/bind_fails_and_zeroes_without_each_slice unreachable: calls the toolset function bind directly
+# invtool_table/a_tool_without_an_answer_buffer_fails unreachable: calls the tool function without a text buffer
+# invtool_file/each_refusal_has_its_text unreachable: forges rejections and failed submits in the command sink; no call reaches a full list
+# invtool_file/the_real_reactor_refuses_a_call_without_a_time unreachable: a signed-in call always carries the time of the case
+# invtool_file/a_refused_part_is_completed_by_the_same_call_again unreachable: refuses a part of a path in the command sink
+# invtool_reading/a_part_refused_mid_text_is_completed_by_the_retry unreachable: refuses a part of a text in the command sink
+# invtool_reading/a_full_iban_table_is_named unreachable: refuses a part of an IBAN in the command sink; the table holds 1,024
+# invtool_correct/refusals_and_failures_have_their_texts unreachable: forges rejections and failed submits in the command sink
+# invtool_correct/a_corrected_iban_part_that_fails_is_reported unreachable: refuses a part of an IBAN in the command sink
+# invtool_link/link_and_mark_failures_have_their_texts unreachable: forges rejections and failed submits in the command sink
+# invtool_text/the_nearly_full_warning_starts_below_a_tenth unreachable: fills 7,373 files with a replay; a case holds at most 4,096 steps
+call token:caller01 invoices.list {}

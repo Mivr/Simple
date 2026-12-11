@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/outside/viva/viva_sync/viva_sync.h"
 #include "tools/convert/front/tests/front_build.h"
 #include "tools/convert/front/tests/front_kit.h"
 
@@ -49,6 +50,58 @@ static void t_an_opened_of_an_unknown_kind_stops(ctest_t *test) {
     CHECK(test, convert_front_kit_reset());
     log_opened_with(&old);
     stops_with(test, CONVERT_MAPPING, "kind", 0x0D02);
+}
+
+static old_notify_opened_t viva_failing(uint8_t adapter, int32_t night) {
+    old_notify_opened_t old = good_opened();
+    uint32_t bits = (uint32_t)night;
+    memset(old.subject, 0, sizeof old.subject);
+    old.subject[0] = adapter;
+    for (uint32_t index = 0; index < 4; index++) old.subject[4 + index] = (uint8_t)(bits >> (8 * index));
+    memset(old.title, 0, sizeof old.title);
+    memcpy(old.title, "Viva sync failing", 17);
+    old.kind = 0x0D01;
+    old.night = night;
+    return old;
+}
+
+static void log_viva_nights(uint32_t nights) {
+    for (uint32_t night = 0; night < nights; night++) {
+        old_notify_opened_t old = viva_failing(4, 20000 + (int32_t)night);
+        log_opened_with(&old);
+    }
+}
+
+static void t_sixty_four_viva_failing_nights_convert(ctest_t *test) {
+    old_notify_opened_t again = viva_failing(4, 20000);
+    old_notify_opened_t other = viva_failing(2, 30000);
+    old_notify_opened_t longer = viva_failing(4, 40000);
+    old_notify_opened_t money = viva_failing(4, 50000);
+    longer.subject[8] = 1;
+    money.kind = BUILD_MONEY_KIND;
+    CHECK(test, convert_front_kit_reset());
+    log_viva_nights(64);
+    log_opened_with(&again);
+    log_opened_with(&other);
+    log_opened_with(&longer);
+    log_opened_with(&money);
+    const viva_sync_sync *sync;
+    CHECK_EQ_I64(test, convert_front_kit_convert(&report), CONVERT_OK);
+    CHECK_EQ_U64(test, convert_front_kit_front.viva_count, 64);
+    sync = convert_front_kit_state(CLUB_OUTSIDE, "viva.sync");
+    CHECK(test, sync != NULL);
+    if (sync == NULL) return;
+    CHECK_EQ_U64(test, sync->n_raised, 64);
+    CHECK_EQ_U64(test, sync->n_ignored, 2);
+    for (int32_t night = 20000; night < 20064; night++) CHECK(test, viva_sync_raised(sync, night));
+}
+
+static void t_a_sixty_fifth_viva_failing_night_stops(ctest_t *test) {
+    CHECK(test, convert_front_kit_reset());
+    log_viva_nights(65);
+    stops_with(test, CONVERT_MAPPING, "viva_failing_nights", 65);
+    CHECK_EQ_U64(test, report.kind, NOTIFY_OPENED);
+    CHECK_EQ_U64(test, convert_front_kit_front.viva_count, 64);
 }
 
 static void t_an_opened_with_a_zero_subject_stops(ctest_t *test) {
@@ -133,7 +186,9 @@ static void t_a_byte_past_the_old_payload_stops(ctest_t *test) {
     CHECK_EQ_I64(test, convert_front_kit_convert(&report), CONVERT_MAPPING);
 }
 
-CTEST_SUITE("front_stops", {"an_opened_with_a_reserved_word_stops", t_an_opened_with_a_reserved_word_stops},
+CTEST_SUITE("front_stops", {"sixty_four_viva_failing_nights_convert", t_sixty_four_viva_failing_nights_convert},
+            {"a_sixty_fifth_viva_failing_night_stops", t_a_sixty_fifth_viva_failing_night_stops},
+            {"an_opened_with_a_reserved_word_stops", t_an_opened_with_a_reserved_word_stops},
             {"an_opened_of_an_unknown_kind_stops", t_an_opened_of_an_unknown_kind_stops},
             {"an_opened_with_a_zero_subject_stops", t_an_opened_with_a_zero_subject_stops},
             {"a_bad_title_stops", t_a_bad_title_stops},

@@ -1,0 +1,47 @@
+== example-story transcript
+case example-story
+1 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 25.50 EUR\n  Reason: Invoice 0000001234 of 2026-11-20\nDue 2026-12-05.\nInvoices: 10 (together 25.50 EUR).\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+2 0 1 open payment request.\nRequest 1 | open | 25.50 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: Invoice 0000001234 of 2026-11-20 | invoices 10 | by Caller 01 2026-11-30 14:30\n
+3 0 1 open payment request.\nRequest 1 | open | 25.50 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: Invoice 0000001234 of 2026-11-20 | invoices 10 | by Caller 01 2026-11-30 14:30\n
+4 0 Request 1: open.\nRequest 1 | open | 25.50 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-05 | reason: Invoice 0000001234 of 2026-11-20 | invoices 10 | by Caller 01 2026-11-30 14:30\nPay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 25.50 EUR\n  Reason: Invoice 0000001234 of 2026-11-20\n
+== example-story dump
+=2332
+-1
++bank.request id=1 requested_by=1 requested=1796041800 amount=2550 due_day=20792 paid_day=0 closed_by=0 closed=0 status=1 paid_by=0 iban="BG95EXMP12341012345678" txn=00000000000000000000000000000000 reason="Invoice 0000001234 of 2026-11-20"
++bank.request_counts requests=1 rejected=0 refused=0
+=9
+-1
++invoices.record id=10 seen=1795782600 modified=1795779000 decided=0 issued_day=20777 tax_day=20777 due_day=20792 size=20010 net=2125 vat=425 gross=2550 paid_ref=1 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=1 review=0 checksum=363d3e3f4a4142434e45464742494a4b confidence=5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a eik="" bic="" iban="BG95EXMP12341012345678" supplier="" vat_no="" number="" path="Invoices/2026-11/example-invoice.pdf" drive_id="1ExampleDriveFileIdForTestsOnly_0123" reader_note="" person_note=""
+=9
+== close-mark-story transcript
+case close-mark-story
+1 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 40.00 EUR\n  Reason: Ice for Friday\nDue 2026-12-03.\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+2 0 Requested payment 2; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 40.00 EUR\n  Reason: Ice for Friday\nDue 2026-12-03.\nWhen it is paid, call mark_payment_paid with request_id 2.\n
+3 0 Marked request 1 paid on 2026-11-30.\nRequest 1 | paid 2026-11-30 (marked by Caller 02 2026-11-30 15:00) | 40.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-03 | reason: Ice for Friday | by Caller 01 2026-11-30 14:30\n
+4 0 Marked request 2 paid on 2026-11-28.\nRequest 2 | paid 2026-11-28 (marked by Caller 02 2026-11-30 15:00) | 40.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-03 | reason: Ice for Friday | by Caller 01 2026-11-30 14:30\n
+5 0 2 payment requests.\nRequest 2 | paid 2026-11-28 (marked by Caller 02 2026-11-30 15:00) | 40.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-03 | reason: Ice for Friday | by Caller 01 2026-11-30 14:30\nRequest 1 | paid 2026-11-30 (marked by Caller 02 2026-11-30 15:00) | 40.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-03 | reason: Ice for Friday | by Caller 01 2026-11-30 14:30\n
+== close-mark-story dump
+=2332
+-1
++bank.request id=1 requested_by=1 requested=1796041800 amount=4000 due_day=20790 paid_day=20787 closed_by=2 closed=1796043600 status=2 paid_by=1 iban="BG95EXMP12341012345678" txn=00000000000000000000000000000000 reason="Ice for Friday"
++bank.request id=2 requested_by=1 requested=1796041800 amount=4000 due_day=20790 paid_day=20785 closed_by=2 closed=1796043600 status=2 paid_by=1 iban="BG95EXMP12341012345678" txn=00000000000000000000000000000000 reason="Ice for Friday"
++bank.request_counts requests=2 rejected=0 refused=0
+=19
+== close-refused-story transcript
+case close-refused-story
+1 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 40.00 EUR\n  Reason: Ice for Friday\nDue 2026-12-03.\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+2 0 Requested payment 2; not paid yet. Pay it in the Viva app:\n  Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678\n  Amount: 40.00 EUR\n  Reason: Ice for Friday\nDue 2026-12-03.\nWhen it is paid, call mark_payment_paid with request_id 2.\n
+3 0 Marked request 1 paid on 2026-11-30.\nRequest 1 | paid 2026-11-30 (marked by Caller 02 2026-11-30 15:00) | 40.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-03 | reason: Ice for Friday | by Caller 01 2026-11-30 14:30\n
+4 0 Cancelled request 2.\nRequest 2 | cancelled (by Caller 02 2026-11-30 15:00) | 40.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-03 | reason: Ice for Friday | by Caller 01 2026-11-30 14:30\n
+5 1 Refused: request 1 is already paid on 2026-11-30; nothing changed.\n
+6 1 Refused: request 1 is already paid on 2026-11-30; nothing changed.\n
+7 1 Refused: request 2 is already cancelled; nothing changed.\n
+8 1 Refused: request 2 is already cancelled; nothing changed.\n
+9 0 2 payment requests.\nRequest 2 | cancelled (by Caller 02 2026-11-30 15:00) | 40.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-03 | reason: Ice for Friday | by Caller 01 2026-11-30 14:30\nRequest 1 | paid 2026-11-30 (marked by Caller 02 2026-11-30 15:00) | 40.00 EUR | Ice supplier (saved as Example Ice Ltd) | IBAN BG95EXMP12341012345678 | due 2026-12-03 | reason: Ice for Friday | by Caller 01 2026-11-30 14:30\n
+== close-refused-story dump
+=2332
+-1
++bank.request id=1 requested_by=1 requested=1796041800 amount=4000 due_day=20790 paid_day=20787 closed_by=2 closed=1796043600 status=2 paid_by=1 iban="BG95EXMP12341012345678" txn=00000000000000000000000000000000 reason="Ice for Friday"
++bank.request id=2 requested_by=1 requested=1796041800 amount=4000 due_day=20790 paid_day=0 closed_by=2 closed=1796043600 status=3 paid_by=0 iban="BG95EXMP12341012345678" txn=00000000000000000000000000000000 reason="Ice for Friday"
++bank.request_counts requests=2 rejected=0 refused=0
+=19

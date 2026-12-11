@@ -1,0 +1,41 @@
+== sweep-books-void-full transcript
+case sweep-books-void-full
+1 1 void_reason: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give either line_id or statement_id.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 void_reason: required.\n
+8 1 line_id: give a whole number from 1 to 16384.\n
+9 1 line_id: give a whole number from 1 to 16384.\n
+10 1 line_id: give a whole number from 1 to 16384.\n
+11 1 line_id: give a whole number from 1 to 16384.\n
+12 1 line_id: give a whole number from 1 to 16384.\n
+13 1 line_id: give a whole number from 1 to 16384.\n
+14 1 statement_id: give a whole number from 1 to 1024.\n
+15 1 statement_id: give a whole number from 1 to 1024.\n
+16 1 statement_id: give a whole number from 1 to 1024.\n
+17 1 statement_id: give a whole number from 1 to 1024.\n
+18 1 statement_id: give a whole number from 1 to 1024.\n
+19 1 statement_id: give a whole number from 1 to 1024.\n
+20 1 void_reason: give duplicate, wrong_import or other.\n
+21 1 void_reason: give duplicate, wrong_import or other.\n
+22 1 void_reason: give duplicate, wrong_import or other.\n
+23 1 void_reason: give duplicate, wrong_import or other.\n
+24 1 void_reason: give duplicate, wrong_import or other.\n
+25 1 void_reason: give duplicate, wrong_import or other.\n
+26 1 void_reason: give duplicate, wrong_import or other.\n
+27 1 void_reason: give duplicate, wrong_import or other.\n
+28 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+29 1 line_id: give a whole number from 1 to 16384.\n
+30 1 line_id: no line 1.\n
+31 1 line_id: no line 16384.\n
+32 1 line_id: give a whole number from 1 to 16384.\n
+33 1 statement_id: give a whole number from 1 to 1024.\n
+34 1 statement_id: no statement 1.\n
+35 1 statement_id: no statement 1024.\n
+36 1 statement_id: give a whole number from 1 to 1024.\n
+37 1 void_reason: give duplicate, wrong_import or other.\n
+== sweep-books-void-full dump
+=2171

@@ -1,0 +1,15 @@
+case closed-with-money
+at 1797588000
+call token:caller01 books.set_account {"label":"main","kind":"bank","currency":"EUR","opened_date":"2026-01-01","iban":"BG80BNBG96611020345678"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000001","path":"inbox/scan_0001.pdf","md5":"0000000000000000000000005a5a5a5b","size_bytes":20001,"mime_type":"application/pdf","modified_utc_s":1796000001}
+# booktool_coverage/an_account_closed_with_money_left_is_named
+call token:caller01 books.submit_statement {"account":"main","from_date":"2026-11-01","to_date":"2026-11-20","opening":0,"closing":-480.75,"line_count":1}
+call token:caller01 books.submit_statement {"account":"main","statement_id":1,"file_id":1}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-12","amount":-480.75,"bank_ref":"1","seq":2,"kind":"fee"}]}
+call token:caller01 books.set_account {"account":"main","closed_date":"2026-11-20"}
+call token:caller01 books.accounts {"month":"2026-11"}
+call token:caller01 books.accounts {"month":"2026-12"}
+# expect 2026-11-01
+# expect 2026-11-20
+# expect   2026-11: closed with -480.75 EUR, not 0.00
+# expect   2026-12: not active

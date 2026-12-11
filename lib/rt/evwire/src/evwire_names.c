@@ -6,10 +6,9 @@
 #include "lib/rt/evwire/src/evwire_internal.h"
 
 size_t evwire_name_bytes(const char *name) {
-    size_t bytes = 0;
+    const char *end = name == NULL ? NULL : memchr(name, '\0', EV_MAX_NAME_BYTES + 1u);
     if (name == NULL) return 0;
-    while (bytes <= EV_MAX_NAME_BYTES && name[bytes] != '\0') bytes++;
-    return bytes;
+    return end == NULL ? EV_MAX_NAME_BYTES + 1u : (size_t)(end - name);
 }
 
 static bool word_start(char letter) {
@@ -44,9 +43,10 @@ static size_t first_word_bytes(const char *name) {
 }
 
 bool evwire_same_name(const char *left, const char *right) {
-    size_t bytes = evwire_name_bytes(left);
-    if (left == NULL || right == NULL || bytes > EV_MAX_NAME_BYTES || bytes != evwire_name_bytes(right)) return false;
-    return memcmp(left, right, bytes) == 0;
+    size_t bytes;
+    if (left == NULL || right == NULL || left[0] != right[0]) return false;
+    bytes = evwire_name_bytes(left);
+    return bytes <= EV_MAX_NAME_BYTES && bytes == evwire_name_bytes(right) && memcmp(left, right, bytes) == 0;
 }
 
 bool evwire_prefix_is(const char *name, const char *word) {

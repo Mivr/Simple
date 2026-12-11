@@ -125,6 +125,20 @@ On `DIFFERENT` (and on every failure of a record) the report names:
 On `SAME`, `system`, `step_seq`, `offset` and `byte` are 0, and `torn_bytes`, `pending` and `unrouted` hold the
 tail, the undelivered count and the records of removed routes folded without a re-run.
 
+## A plan built once (`evreplay_plan`, ruling CJ1)
+
+`evreplay_plan(replay, application, tables, wiring)` clears the handle and builds its plan exactly as a run does
+(`evplan_build` in strict mode, so `evreach_check` and with it `evwire_check` and `evcat_check` of every catalog);
+`wiring` gets the same report a run would hold. Only on `SAME` is the handle marked planned (`planned` holds `EVREPLAY_PLANNED`; a dirty handle holds anything
+else and counts as unplanned). A later
+`evreplay_run` on that handle with the same application and the same tables (pointers and caps) keeps the plan,
+clears every state to its initial value as a build does, and copies the planned wiring report into its own report;
+everything else in the handle is cleared as before. A run with another application or other tables clears the whole
+handle and builds its own plan. The plan is evreplay's own check: no caller can hand in a plan, and a run never
+starts without one that passed. A failed run keeps the plan, but the accessors still answer only after `SAME`.
+Tests: `tests/evreplay_plan_test.c` (a planned handle gives the counts, `seq` and states of fresh runs, fold-only
+and full, twice; other tables or another application rebuild; a failed plan is not kept).
+
 ## Memory
 
 `evreplay_memory_bytes` is `2 × round8(group_bytes + 40) + (systems + 1) × window_bytes`: the step area (one group

@@ -1,0 +1,13 @@
+case blocks
+at 1796041800
+# banktool_wallet/the_block_names_saved_archived_and_unsaved_ibans
+call token:caller01 bank.request_payment {"iban":"BG73TEST56781098765432","amount":5,"reason":"x","due_date":"2026-12-05"}
+call token:caller01 bank.request_payment {"iban":"BG15XMPL98765432109876","amount":5,"reason":"x","due_date":"2026-12-05"}
+call token:caller01 bank.request_payment {"iban":"BG95EXMP12341012345678","amount":5,"reason":"x","due_date":"2026-12-05"}
+# expect   Beneficiary: Sound rental (saved as Example Audio Ltd), IBAN BG73TEST56781098765432 (archived in the app; restore it there first)
+# expect   Beneficiary: not saved in the Viva app; add IBAN BG15XMPL98765432109876 as a new beneficiary there first.
+# expect   Beneficiary: Ice supplier (saved as Example Ice Ltd), IBAN BG95EXMP12341012345678
+# banktool_wallet/a_name_equal_to_the_friendly_name_is_shown_once
+call token:caller01 bank.request_payment {"beneficiary_id":"e5b18c32-6f70-4b2c-8d3e-4f5a6b7c8d9e","amount":5,"reason":"x","due_date":"2026-12-05"}
+call token:caller01 bank.list_requests {}
+# expect   Beneficiary: Example Lights Ltd, IBAN BG50TEST00012345678901

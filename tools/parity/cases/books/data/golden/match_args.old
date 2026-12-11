@@ -1,0 +1,197 @@
+== ma-lines-empty transcript
+case ma-lines-empty
+1 0 Added account 1 bank-main.\nAccount 1 bank-main | bank | EUR | IBAN BG51EXMP96611020345678 | opened 2025-01-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-01-01 | no statement yet\n
+3 0 Added account 3 bank-leva.\nAccount 3 bank-leva | bank | BGN | opened 2025-01-01 | no statement yet\n
+4 0 Recorded statement 1 of bank-main, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+5 0 Recorded statement 2 of wallet-eur, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+6 0 Recorded statement 3 of bank-leva, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+7 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 0 lines, sum -20.00 EUR, expected 0.00 EUR.\n
+8 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 2 of 0 lines, sum -50.00 EUR, expected 0.00 EUR.\n
+9 0 Added entry 1.\n2026-11-05 entry 1: out 15.00 | expense/operations | Shop | balance -15.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: -15.00 EUR.\n
+10 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-10 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+11 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-10 | Example Ltd | EIK none | no 77 | 20.00 EUR | due 2026-11-24 (none printed) (16 days overdue) | bank_transfer | IBAN none | unpaid | check: supplier_eik, iban\nCheck: supplier_eik, iban not read.\n
+12 1 due_date: give a date from today to 2027-12-11.\n
+13 0 Matched 2 items as match 1: money -20.00 EUR, explained by reason fee.\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | matched (match 1)\n
+14 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+16 1 month: give a month as YYYY-MM.\n
+17 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+18 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+19 1 account: give an account label or id from accounts.\n
+20 1 source: give bank or cash.\n
+21 1 status: give unmatched, matched or all.\n
+22 1 offset: give a whole number from 0 to 16384.\n
+23 1 month: give either month or from_date and to_date.\n
+24 1 to_date: required with from_date.\n
+25 1 from_date: required with to_date.\n
+26 1 to_date: must not be before from_date.\n
+27 1 to_date: give at most 62 days from from_date.\n
+28 1 account: not with source cash.\n
+29 1 unknown argument: status.\n
+30 1 source: give bank or cash.\n
+31 1 month: required.\n
+32 1 unknown argument: offset.\n
+== ma-lines-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=6
+-1
++cash.entry id=1 night=20762 amount=1500 recorded_by=1 recorded=1796889600 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Shop" note="n"
++cash.counts entries=1 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796889600 modified=1796000001 decided=0 issued_day=20767 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=2000 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="Example Ltd" vat_no="" number="77" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+-1
++books.account id=1 kind=1 currency=978 opened_day=20089 closed_day=0 iban="BG51EXMP96611020345678" label="bank-main"
++books.account id=2 kind=3 currency=978 opened_day=20089 closed_day=0 iban="" label="wallet-eur"
++books.account id=3 kind=1 currency=975 opened_day=20089 closed_day=0 iban="" label="bank-leva"
++books.statement id=1 account=1 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=3 account=3 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=2 booked_day=20760 value_day=0 amount=-2000 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=2 statement=1 account=1 kind=2 booked_day=20761 value_day=0 amount=-3000 balance=-9223372036854775808 bank_ref=02000000000000000000000000000000 rows=1 flags=0 seq=3 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=3 statements=3 lines=2 rejected=0 refused=0
++books.match id=1 month=20758 members=2 flags=2 sum=0 opened_by=1 dissolved_by=0 note="" dissolve_note=""
++books.member match=1 index=0 kind=1 reason=0 undocumented=0 ref=1 night=20760 payee=0 decided_by=1 amount=-2000 flags=0
++books.member match=1 index=1 kind=5 reason=1 undocumented=0 ref=0 night=0 payee=0 decided_by=1 amount=2000 flags=0
++books.month month=20758 unbalanced=0
++books.recon_counts matches=1 members=2 rejected=0 refused=0 months=1
+=6
+== ma-match-empty transcript
+case ma-match-empty
+1 0 Added account 1 bank-main.\nAccount 1 bank-main | bank | EUR | IBAN BG51EXMP96611020345678 | opened 2025-01-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-01-01 | no statement yet\n
+3 0 Added account 3 bank-leva.\nAccount 3 bank-leva | bank | BGN | opened 2025-01-01 | no statement yet\n
+4 0 Recorded statement 1 of bank-main, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+5 0 Recorded statement 2 of wallet-eur, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+6 0 Recorded statement 3 of bank-leva, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+7 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 0 lines, sum -20.00 EUR, expected 0.00 EUR.\n
+8 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 2 of 0 lines, sum -50.00 EUR, expected 0.00 EUR.\n
+9 0 Added entry 1.\n2026-11-05 entry 1: out 15.00 | expense/operations | Shop | balance -15.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: -15.00 EUR.\n
+10 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-10 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+11 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-10 | Example Ltd | EIK none | no 77 | 20.00 EUR | due 2026-11-24 (none printed) (16 days overdue) | bank_transfer | IBAN none | unpaid | check: supplier_eik, iban\nCheck: supplier_eik, iban not read.\n
+12 1 due_date: give a date from today to 2027-12-11.\n
+13 0 Matched 2 items as match 1: money -20.00 EUR, explained by reason fee.\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | matched (match 1)\n
+14 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+15 1 unknown argument: month.\n
+16 1 line_ids: give at most 16 different ids.\n
+17 1 line_ids: give at most 16 different ids.\n
+18 1 cash_ids: give at most 16 different ids.\n
+19 1 request_ids: give at most 4 different ids.\n
+20 1 amounts: give euro above 0 with at most two decimals, at most 1000000, for keys line:<id>, cash:<id>, invoice:<id>, request:<id> or reason.\n
+21 1 amounts: give euro above 0 with at most two decimals, at most 1000000, for keys line:<id>, cash:<id>, invoice:<id>, request:<id> or reason.\n
+22 1 reason: give fee, card_income, salary, contributions, owner, own_transfer, refund, undocumented, other, vat, other_tax or count_difference.\n
+23 1 class: give shift_pay, purchase or other.\n
+24 1 night: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+25 1 payee: give a person id or email from people.\n
+26 1 payee: give a person id or email from people.\n
+27 1 note: give 1 to 160 bytes of text without line breaks.\n
+28 1 each: give true or false.\n
+29 1 line_ids: give line_ids or cash_ids.\n
+30 1 line_ids: no line 9.\n
+31 1 cash_ids: no cash entry 4.\n
+32 1 invoice_ids: no invoice 40.\n
+33 1 request_ids: no request 3.\n
+34 1 class: only with reason undocumented.\n
+35 1 class: required with reason undocumented.\n
+36 1 night: only with card_income or shift_pay.\n
+37 1 payee: only with shift_pay or salary.\n
+38 1 note: not with reason fee.\n
+39 1 note: not without a reason.\n
+40 1 each: give a reason and no invoice or request with each.\n
+41 1 each: give a reason and no invoice or request with each.\n
+42 1 amounts: line:2 is not an item of this match.\n
+43 1 amounts: reason is not an item of this match.\n
+== ma-match-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=6
+-1
++cash.entry id=1 night=20762 amount=1500 recorded_by=1 recorded=1796889600 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Shop" note="n"
++cash.counts entries=1 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796889600 modified=1796000001 decided=0 issued_day=20767 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=2000 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="Example Ltd" vat_no="" number="77" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+-1
++books.account id=1 kind=1 currency=978 opened_day=20089 closed_day=0 iban="BG51EXMP96611020345678" label="bank-main"
++books.account id=2 kind=3 currency=978 opened_day=20089 closed_day=0 iban="" label="wallet-eur"
++books.account id=3 kind=1 currency=975 opened_day=20089 closed_day=0 iban="" label="bank-leva"
++books.statement id=1 account=1 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=3 account=3 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=2 booked_day=20760 value_day=0 amount=-2000 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=2 statement=1 account=1 kind=2 booked_day=20761 value_day=0 amount=-3000 balance=-9223372036854775808 bank_ref=02000000000000000000000000000000 rows=1 flags=0 seq=3 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=3 statements=3 lines=2 rejected=0 refused=0
++books.match id=1 month=20758 members=2 flags=2 sum=0 opened_by=1 dissolved_by=0 note="" dissolve_note=""
++books.member match=1 index=0 kind=1 reason=0 undocumented=0 ref=1 night=20760 payee=0 decided_by=1 amount=-2000 flags=0
++books.member match=1 index=1 kind=5 reason=1 undocumented=0 ref=0 night=0 payee=0 decided_by=1 amount=2000 flags=0
++books.month month=20758 unbalanced=0
++books.recon_counts matches=1 members=2 rejected=0 refused=0 months=1
+=6
+== ma-change-empty transcript
+case ma-change-empty
+1 0 Added account 1 bank-main.\nAccount 1 bank-main | bank | EUR | IBAN BG51EXMP96611020345678 | opened 2025-01-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-01-01 | no statement yet\n
+3 0 Added account 3 bank-leva.\nAccount 3 bank-leva | bank | BGN | opened 2025-01-01 | no statement yet\n
+4 0 Recorded statement 1 of bank-main, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+5 0 Recorded statement 2 of wallet-eur, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+6 0 Recorded statement 3 of bank-leva, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+7 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 0 lines, sum -20.00 EUR, expected 0.00 EUR.\n
+8 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 2 of 0 lines, sum -50.00 EUR, expected 0.00 EUR.\n
+9 0 Added entry 1.\n2026-11-05 entry 1: out 15.00 | expense/operations | Shop | balance -15.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: -15.00 EUR.\n
+10 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-10 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+11 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-10 | Example Ltd | EIK none | no 77 | 20.00 EUR | due 2026-11-24 (none printed) (16 days overdue) | bank_transfer | IBAN none | unpaid | check: supplier_eik, iban\nCheck: supplier_eik, iban not read.\n
+12 1 due_date: give a date from today to 2027-12-11.\n
+13 0 Matched 2 items as match 1: money -20.00 EUR, explained by reason fee.\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | matched (match 1)\n
+14 1 match_id: required.\n
+15 1 match_id: give a whole number from 1 to 16384.\n
+16 1 match_id: no match 5.\n
+17 1 why: required.\n
+18 1 why: give 1 to 160 bytes of text without line breaks.\n
+19 1 line_id: give a whole number from 1 to 16384.\n
+20 1 statement_id: give a whole number from 1 to 1024.\n
+21 1 void_reason: required.\n
+22 1 void_reason: give duplicate, wrong_import or other.\n
+23 1 give either line_id or statement_id.\n
+24 1 give either line_id or statement_id.\n
+25 1 line_id: no line 99.\n
+26 1 statement_id: no statement 99.\n
+== ma-change-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=6
+-1
++cash.entry id=1 night=20762 amount=1500 recorded_by=1 recorded=1796889600 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Shop" note="n"
++cash.counts entries=1 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796889600 modified=1796000001 decided=0 issued_day=20767 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=2000 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="Example Ltd" vat_no="" number="77" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+-1
++books.account id=1 kind=1 currency=978 opened_day=20089 closed_day=0 iban="BG51EXMP96611020345678" label="bank-main"
++books.account id=2 kind=3 currency=978 opened_day=20089 closed_day=0 iban="" label="wallet-eur"
++books.account id=3 kind=1 currency=975 opened_day=20089 closed_day=0 iban="" label="bank-leva"
++books.statement id=1 account=1 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=3 account=3 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=2 booked_day=20760 value_day=0 amount=-2000 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=2 statement=1 account=1 kind=2 booked_day=20761 value_day=0 amount=-3000 balance=-9223372036854775808 bank_ref=02000000000000000000000000000000 rows=1 flags=0 seq=3 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=3 statements=3 lines=2 rejected=0 refused=0
++books.match id=1 month=20758 members=2 flags=2 sum=0 opened_by=1 dissolved_by=0 note="" dissolve_note=""
++books.member match=1 index=0 kind=1 reason=0 undocumented=0 ref=1 night=20760 payee=0 decided_by=1 amount=-2000 flags=0
++books.member match=1 index=1 kind=5 reason=1 undocumented=0 ref=0 night=0 payee=0 decided_by=1 amount=2000 flags=0
++books.month month=20758 unbalanced=0
++books.recon_counts matches=1 members=2 rejected=0 refused=0 months=1
+=6

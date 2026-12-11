@@ -2,11 +2,13 @@
 
 #include "ctest/ctest.h"
 #include "tools/dump/new/golden/golden_old.h"
+#include "tools/dump/new/golden/money_dump.h"
 #include "tools/dump/new/golden/notify_dump.h"
 #include "tools/dump/new/golden/rich_dump.h"
 #include "tools/dump/new/golden/seed_dump.h"
 #include "tools/dump/new/golden/seed_log.h"
 #include "tools/dump/new/golden/venue_dump.h"
+#include "tools/dump/new/golden/viva_dump.h"
 
 enum { LOG_ROOM_BYTES = 1048576 };
 
@@ -63,6 +65,20 @@ static void t_the_notify_dump_is_the_old_dump_of_the_notify_log(ctest_t *test) {
     CHECK(test, dump_is(golden_notify_dump, golden_notify_dump_len));
 }
 
+static void t_the_money_dump_is_the_old_dump_of_the_money_log(ctest_t *test) {
+    CHECK_EQ_I64(test, golden_old_make_log(&work, GOLDEN_OLD_MONEY), GOLDEN_OLD_OK);
+    CHECK_EQ_I64(test, golden_old_dump(&work), GOLDEN_OLD_OK);
+    CHECK_EQ_U64(test, work.length, golden_money_dump_len);
+    CHECK(test, dump_is(golden_money_dump, golden_money_dump_len));
+}
+
+static void t_the_viva_dump_is_the_old_dump_of_the_viva_log(ctest_t *test) {
+    CHECK_EQ_I64(test, golden_old_make_log(&work, GOLDEN_OLD_VIVA), GOLDEN_OLD_OK);
+    CHECK_EQ_I64(test, golden_old_dump(&work), GOLDEN_OLD_OK);
+    CHECK_EQ_U64(test, work.length, golden_viva_dump_len);
+    CHECK(test, dump_is(golden_viva_dump, golden_viva_dump_len));
+}
+
 static void t_the_dump_of_an_empty_log_is_the_literal_one(ctest_t *test) {
     CHECK_EQ_I64(test, golden_old_make_log(&work, GOLDEN_OLD_EMPTY), GOLDEN_OLD_OK);
     CHECK_EQ_I64(test, golden_old_dump(&work), GOLDEN_OLD_OK);
@@ -75,4 +91,6 @@ CTEST_SUITE("golden_old", {"the_seed_log_is_what_the_old_runner_writes", t_the_s
             {"the_rich_dump_is_the_old_dump_of_the_rich_log", t_the_rich_dump_is_the_old_dump_of_the_rich_log},
             {"the_venue_dump_is_the_old_dump_of_the_venue_log", t_the_venue_dump_is_the_old_dump_of_the_venue_log},
             {"the_notify_dump_is_the_old_dump_of_the_notify_log", t_the_notify_dump_is_the_old_dump_of_the_notify_log},
+            {"the_money_dump_is_the_old_dump_of_the_money_log", t_the_money_dump_is_the_old_dump_of_the_money_log},
+            {"the_viva_dump_is_the_old_dump_of_the_viva_log", t_the_viva_dump_is_the_old_dump_of_the_viva_log},
             {"the_dump_of_an_empty_log_is_the_literal_one", t_the_dump_of_an_empty_log_is_the_literal_one})

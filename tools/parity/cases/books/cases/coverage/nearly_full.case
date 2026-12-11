@@ -1,0 +1,25 @@
+case nearly-full
+at 1797588000
+call token:caller01 books.set_account {"label":"main","kind":"bank","currency":"EUR","opened_date":"2026-01-01","iban":"BG80BNBG96611020345678"}
+# booktool_coverage/a_nearly_full_table_warns
+call token:caller01 books.set_account {"label":"bank-2","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-3","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-4","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-5","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-6","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-7","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-8","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-9","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-10","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-11","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-12","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-13","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.set_account {"label":"bank-14","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.accounts {"month":"2026-11"}
+call token:caller01 books.set_account {"label":"bank-15","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.accounts {"month":"2026-11"}
+call token:caller01 books.set_account {"label":"bank-16","kind":"bank","currency":"EUR","opened_date":"2026-01-01"}
+call token:caller01 books.accounts {}
+# expect 2026-01-01
+# expect Warning: the accounts of the bank books are 93 % full (15 of 16).
+# expect Warning: the accounts of the bank books are 100 % full (16 of 16).

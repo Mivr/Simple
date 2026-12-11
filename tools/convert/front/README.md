@@ -50,7 +50,7 @@ staying free, a done notification still raised, and another raiser's pair delive
 | Result | When |
 |---|---|
 | `CONVERT_UNMAPPED` | a record of a kind not claimed, or of a version other than 1 (the old fold ignored it) |
-| `CONVERT_MAPPING` | a byte past the old payload; field `reserved` (an `opened`, `done` or `rejected` with a non-zero reserved byte: the new layouts have no place for it); field `kind` (an `opened` of a kind that is none of the twelve raisers' kinds); field `title` (empty, a byte after the first NUL, a control byte or 0x7F, malformed UTF-8); field `subject` (all zero); field `note_bytes` (a note above 160); field `command` (a rejection of neither mark-done nor put-note; a raise was never refused, so BC1's `notify.rejected` conversion never arises); field `note_without_done`, `note_part` (a part with no held `done`, of another notification or field, out of order, longer than the note, a last part that leaves it short); field `note_incomplete` (below); field `note_pool_bytes` (BF1, below) |
+| `CONVERT_MAPPING` | a byte past the old payload; field `reserved` (an `opened`, `done` or `rejected` with a non-zero reserved byte: the new layouts have no place for it); field `kind` (an `opened` of a kind that is none of the twelve raisers' kinds); field `title` (empty, a byte after the first NUL, a control byte or 0x7F, malformed UTF-8); field `subject` (all zero); field `note_bytes` (a note above 160); field `command` (a rejection of neither mark-done nor put-note; a raise was never refused, so BC1's `notify.rejected` conversion never arises); field `note_without_done`, `note_part` (a part with no held `done`, of another notification or field, out of order, longer than the note, a last part that leaves it short); field `note_incomplete` (below); field `note_pool_bytes` (BF1, below); field `viva_failing_nights`, value 65 (ruling CM1, below) |
 | `CONVERT_RANGE` | the frame's value check: a negative night, a notification outside 1 to 2,048, a person 0, a reason outside 1 to 8, a note field outside its range |
 | `CONVERT_TIME` | a stamp outside `INT64_MIN / 10^6 .. INT64_MAX / 10^6` |
 
@@ -63,6 +63,16 @@ so a real log has none).
 adds the note length of every `done` it writes; a `done` that would take the sum past the pool stops with `CONVERT_MAPPING`,
 kind `notify.done`, field `note_pool_bytes` (in the tail) and the bytes the pool would need in `value`. It never truncates. The
 old reactor checked the room before it stored a `done`, so a real log never reaches it.
+
+**CM1, the viva raised book.** `viva_sync` keeps 64 raised nights (`VIVA_SYNC_RAISED_CAP`, the oldest replaced) where the old
+`vivasync` asked the notify slice, which holds every notification. The mapping keeps the distinct nights of the `opened` records
+of kind `0x0D01` whose subject is adapter 4 (little-endian), a night, and eight zero bytes (the pairs `viva_sync` folds; done or
+open alike, since the old `notify_raised` and the new book both count a done record); a repeated night is not counted again, and
+an `opened` of another adapter is not counted (`viva_sync` ignores it). The 65th distinct night stops with `CONVERT_MAPPING`, kind
+`notify.opened`, field `viva_failing_nights`, value 65 (`FRONT_CONVERT_VIVA_NIGHTS` is pinned equal to `VIVA_SYNC_RAISED_CAP`), so a
+log the converter accepts gives a raised set equal to the old one. Tests: `sixty_four_viva_failing_nights_convert` (64 nights, a
+repeated one, another adapter's, one with a byte past the night and one of another kind convert; `viva.sync` holds the 64 nights raised and two ignored) and
+`a_sixty_fifth_viva_failing_night_stops`.
 
 **A cut note** (design choice, ambiguity). Old `done` with `note_len` above 0 reserved pool room and its text arrived in
 `note_set` parts; the old tool printed `note incomplete` when the parts never completed (`alerttool_put_notification`). The new
@@ -89,7 +99,8 @@ takes the frame's `RULES`.
 | `tests/front_layout_test.c` | `vendored_layouts_equal_old_headers`: every kind number, size and offset of `old/` against the old header (ruling AJ3) |
 | `tests/front_fuzz.c` | up to 48 old records, raw (random bytes, a version, trailing bytes) or shaped (valid and damaged `opened`, `done` with whole, cut and misordered parts, stray parts, rejections, calls), on a Front of the `mcp` and `notify` catalogs only: the result is `OK` exactly when a model in plain C of the old behaviour (`tests/front_model.c`, written from the old reactor and fold, never calling the mapping) finds no fault, and every Front event written equals the model's in kind, bytes, payload and time |
 
-The package has 64 tests (release and san). The fuzz runs most inputs through a direct path (the frame's rows called
+The package has 66 tests (release and san). The fuzz feeds at most 48 records, so it never reaches the 65 distinct nights of CM1;
+the two directed tests and five mutants of `front_convert_viva.c` (bound, repeated night, tail bytes, adapter, kind) cover that stop. The fuzz runs most inputs through a direct path (the frame's rows called
 without the kit) and one in sixteen through the kit; it also compares the name of each stop with the model's.
 Repeatable run, 200,000 runs in about 30 seconds:
 `setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`, the binary built with

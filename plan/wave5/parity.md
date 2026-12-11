@@ -71,3 +71,19 @@ No accepted entry. Unreachable end to end (the module tests of T603a to T603c ho
 | 6.3 rows 498, 504 and 518 (`peopletool_refusal`) | the old test scripts a reactor that gives a refusal the real module never gives (`the change was not understood`, an unknown reason, an add or a change answered with no fact); end to end the module cannot be made to answer so | lead 2026-12-03 |
 | `no_context_is_not_available`, `bind_*`, `missing_text_or_error_flag_fails_the_call`, `a_text_buffer_that_overflows_fails_the_call` | the old tests call the tool function directly | lead 2026-12-03 |
 | `a_command_that_cannot_be_logged_is_a_tool_error` (the full-log case) | fills the old log; accepted difference 1 of 6.4 | lead 2026-12-03 |
+
+## books (T652f: `tools/parity/cases/books`, its README)
+
+Entries of `tools/parity/accepted/books.txt` (ruling CL).
+
+| Case | Place | Reason | Initials, date |
+|---|---|---|---|
+| `close-refused-empty` | dump, `monthend.counts` | CL: the old tool refused the close before submitting (nothing stored); the new `ask_close` submits and the month-end module refuses and stores `monthend.rejected` (`rejected=0` against `rejected=1`); every reply and every read after it equal (CL1) | lead 2026-12-07, entry sint 2026-12-11 |
+
+## monthend (T652g: `tools/parity/cases/monthend`, its README)
+
+Entries of `tools/parity/accepted/monthend.txt` (rulings CL, CO).
+
+| Case | Place | Reason | Initials, date |
+|---|---|---|---|
+| `close-refusals-ledger` | dump, `monthend.counts` | CL, CO1: two refused closes (not ready; already closed) stored as `monthend.rejected` on the new side (`rejected=0` against `rejected=2`); every reply, the reads after each refusal and the probe equal | sint for the lead 2026-12-11 |

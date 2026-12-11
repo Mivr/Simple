@@ -1,0 +1,194 @@
+== product-args-menu transcript
+case product-args-menu
+1 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+2 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+3 1 unknown argument; the arguments are category, search, include_retired and offset
+4 0 17 products.\n102 | Dark lager 0.5 l | 5.40 EUR | Beer | on sale | change waiting\n110 | Imperial stout aged in oak barrels for ten mo | 6.20 EUR | Beer | on sale | on the POS | name shortened\n101 | Lager half litre | 4.50 EUR | Beer | on sale | on the POS\nnew-20 | Pale ale half litre | 3.80 EUR | Beer | on sale | change waiting\n112 | Shandy | 7.00 EUR | Beer, Soft drinks | on sale | on the POS\nnew-22 | Brunch juice | 3.00 EUR | Brunch | on sale | change waiting\n103 | Mojito | 9.00 EUR | Long drinks | on sale | on the POS\n114 | Negroni | 13.00 EUR | Long drinks | on sale | on the POS\n106 | Old special | 11.00 EUR | Long drinks | on sale | change waiting\n115 | Spritz | 8.00 EUR | Long drinks | on sale | on the POS\n104 | Cola | 3.00 EUR | Soft drinks | on sale | last change failed: price rejected by the register\n109 | Deposit return | -1.50 EUR | Soft drinks | on sale | on the POS\nnew-21 | Ginger beer | 5.00 EUR | Soft drinks | on sale | last change failed: no reason given\n105 | Still water | 2.00 EUR | Soft drinks | on sale | on the POS\n116 | Tonic | 2.50 EUR | Soft drinks | on sale | on the POS\n113 | Бира Светла | 5.60 EUR | Пиво | on sale | on the POS\n111 | Loose item | 1.50 EUR | no category | on sale | on the POS
+5 1 unknown argument; the arguments are category, search, include_retired and offset
+6 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+7 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+8 1 unknown argument; this tool takes no arguments
+9 0 8 categories.\n1 | Beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 10 | stand Main bar | on the POS\nnew-2 | Brunch | 1 on sale, 0 retired | no defaults | order 80 | no stand | last change failed: name already used on the POS\nnew-3 | Dessert | 0 on sale, 0 retired | no defaults | order 90 | no stand | last change failed: Group name refused | empty\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal | 0 on sale, 0 retired | no defaults | order 70 | no stand | change waiting | empty\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 40 | stand Door | last change failed: no reason given | empty\n3 | Soft drinks | 6 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\n5 | Пиво | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
+10 1 unknown argument; this tool takes no arguments
+11 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+12 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+13 1 unknown argument; the arguments are name, category, price_eur, price_cents, tax_group and unit
+14 1 name is required
+15 1 unknown argument; the arguments are name, category, price_eur, price_cents, tax_group and unit
+16 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+17 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+18 1 unknown argument; the arguments are product_id, name, category, price_eur and price_cents
+19 1 product_id is required
+20 1 unknown argument; the arguments are product_id, name, category, price_eur and price_cents
+21 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+22 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+23 1 unknown argument; the arguments are product_id
+24 1 product_id is required
+25 1 unknown argument; the arguments are product_id
+26 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+27 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+28 1 unknown argument; the arguments are product_id
+29 1 product_id is required
+30 1 unknown argument; the arguments are product_id
+31 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+32 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+33 1 unknown argument; the arguments are product_id and offset
+34 0 6 changes: 4 waiting, 2 failed.\nCategory changes: 2 waiting, 3 failed; list_categories shows them.\n102 | waiting | name "Dark lager 0.5 l", price 5.40 EUR\n104 | failed: price rejected by the register | price 3.20 EUR\nnew-20 | waiting | add with name "Pale ale half litre", category Beer, price 3.80 EUR, tax group 2, unit 1, inventory number CLUB-20\nnew-21 | failed: no reason given | add with name "Ginger beer", category Soft drinks, price 5.00 EUR, tax group 2, unit 1, inventory number CLUB-21\n106 | waiting | back on sale\nnew-22 | waiting | add with name "Brunch juice", category Brunch, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-22
+35 1 unknown argument; the arguments are product_id and offset
+36 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+37 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+38 1 unknown argument; the arguments are name and order
+39 1 name is required
+40 1 unknown argument; the arguments are name and order
+41 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+42 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+43 1 unknown argument; the arguments are category, name and order
+44 1 category is required
+45 1 unknown argument; the arguments are category, name and order
+46 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+47 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+48 1 unknown argument; the arguments are category
+49 1 category is required
+50 1 unknown argument; the arguments are category
+51 1 category must be a string
+52 1 unknown category; list_categories shows them
+53 1 search must be 1 to 56 bytes of text
+54 1 search must be 1 to 56 bytes of text
+55 1 search must be 1 to 56 bytes of text
+56 1 search must be 1 to 56 bytes of text
+57 1 include_retired must be true or false
+58 1 include_retired must be true or false
+59 1 offset must be a whole number from 0 to 512
+60 1 offset must be a whole number from 0 to 512
+61 0 17 products.
+62 1 offset must be a whole number from 0 to 512
+63 1 offset must be a whole number from 0 to 512
+64 1 offset must be a whole number from 0 to 512
+65 1 name is required
+66 1 category is required
+67 1 give the price as price_eur or as price_cents
+68 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+69 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+70 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+71 1 category must be a string
+72 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+73 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+74 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+75 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+76 0 Requested; not yet on the POS.\nnew-23 | X | 1000.00 EUR | Beer | on sale | change waiting
+77 1 price_eur must be euro with at most two decimals, from 0 to 1000, for example 6.50
+78 1 price_eur must be euro with at most two decimals, from 0 to 1000, for example 6.50
+79 1 price_eur must be euro with at most two decimals, from 0 to 1000, for example 6.50
+80 1 price_eur must be euro with at most two decimals, from 0 to 1000, for example 6.50
+81 1 Refused: new-23 in Beer already has that name.\nnew-23 | X | 1000.00 EUR | Beer | on sale | change waiting
+82 1 price_eur must be euro with at most two decimals, from 0 to 1000, for example 6.50
+83 1 Refused: new-23 in Beer already has that name.\nnew-23 | X | 1000.00 EUR | Beer | on sale | change waiting
+84 1 Refused: new-23 in Beer already has that name.\nnew-23 | X | 1000.00 EUR | Beer | on sale | change waiting
+85 1 tax_group must be a positive integer
+86 1 tax_group must be a positive integer
+87 1 unit must be a positive integer
+88 1 unit must be a positive integer
+89 1 unknown category; list_categories shows them
+90 1 unknown category; list_categories shows them
+91 1 unknown category; list_categories shows them
+92 1 unknown category; list_categories shows them
+93 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+94 0 Requested; not yet on the POS.\nnew-24 | ééé | 0.01 EUR | Beer | on sale | change waiting
+95 1 unknown product_id; list_products shows the ids
+96 1 unknown product_id; list_products shows the ids
+97 1 unknown product_id; list_products shows the ids
+98 1 unknown product_id; list_products shows the ids
+99 1 product_id must be an id from list_products, for example 17 or new-231
+100 1 product_id must be an id from list_products, for example 17 or new-231
+101 1 product_id must be an id from list_products, for example 17 or new-231
+102 1 product_id must be an id from list_products, for example 17 or new-231
+103 1 product_id must be an id from list_products, for example 17 or new-231
+104 1 product_id must be an id from list_products, for example 17 or new-231
+105 1 product_id must be an id from list_products, for example 17 or new-231
+106 1 product_id must be an id from list_products, for example 17 or new-231
+107 1 product_id must be an id from list_products, for example 17 or new-231
+108 1 product_id must be an id from list_products, for example 17 or new-231
+109 1 product_id must be an id from list_products, for example 17 or new-231
+110 1 product_id must be an id from list_products, for example 17 or new-231
+111 1 product_id must be an id from list_products, for example 17 or new-231
+112 1 product_id must be an id from list_products, for example 17 or new-231
+113 1 unknown product_id; list_products shows the ids
+114 1 unknown product_id; list_products shows the ids
+115 1 unknown product_id; list_products shows the ids
+116 1 unknown product_id; list_products shows the ids
+117 1 product_id must be an id from list_products, for example 17 or new-231
+118 1 product_id must be an id from list_products, for example 17 or new-231
+119 1 product_id must be an id from list_products, for example 17 or new-231
+120 1 product_id must be an id from list_products, for example 17 or new-231
+121 1 product_id must be an id from list_products, for example 17 or new-231
+122 1 product_id must be an id from list_products, for example 17 or new-231
+123 1 product_id must be an id from list_products, for example 17 or new-231
+124 1 product_id must be an id from list_products, for example 17 or new-231
+125 1 product_id must be an id from list_products, for example 17 or new-231
+126 1 product_id must be an id from list_products, for example 17 or new-231
+127 1 product_id must be an id from list_products, for example 17 or new-231
+128 1 product_id must be an id from list_products, for example 17 or new-231
+129 1 product_id must be an id from list_products, for example 17 or new-231
+130 1 product_id must be an id from list_products, for example 17 or new-231
+131 1 unknown product_id; list_products shows the ids
+132 1 unknown product_id; list_products shows the ids
+133 1 unknown product_id; list_products shows the ids
+134 1 unknown product_id; list_products shows the ids
+135 1 product_id must be an id from list_products, for example 17 or new-231
+136 1 product_id must be an id from list_products, for example 17 or new-231
+137 1 product_id must be an id from list_products, for example 17 or new-231
+138 1 product_id must be an id from list_products, for example 17 or new-231
+139 1 product_id must be an id from list_products, for example 17 or new-231
+140 1 product_id must be an id from list_products, for example 17 or new-231
+141 1 product_id must be an id from list_products, for example 17 or new-231
+142 1 product_id must be an id from list_products, for example 17 or new-231
+143 1 product_id must be an id from list_products, for example 17 or new-231
+144 1 product_id must be an id from list_products, for example 17 or new-231
+145 1 product_id must be an id from list_products, for example 17 or new-231
+146 1 product_id must be an id from list_products, for example 17 or new-231
+147 1 product_id must be an id from list_products, for example 17 or new-231
+148 1 product_id must be an id from list_products, for example 17 or new-231
+149 1 unknown product_id; list_products shows the ids
+150 1 unknown product_id; list_products shows the ids
+151 1 unknown product_id; list_products shows the ids
+152 1 unknown product_id; list_products shows the ids
+153 1 product_id must be an id from list_products, for example 17 or new-231
+154 1 product_id must be an id from list_products, for example 17 or new-231
+155 1 product_id must be an id from list_products, for example 17 or new-231
+156 1 product_id must be an id from list_products, for example 17 or new-231
+157 1 product_id must be an id from list_products, for example 17 or new-231
+158 1 product_id must be an id from list_products, for example 17 or new-231
+159 1 product_id must be an id from list_products, for example 17 or new-231
+160 1 product_id must be an id from list_products, for example 17 or new-231
+161 1 product_id must be an id from list_products, for example 17 or new-231
+162 1 product_id must be an id from list_products, for example 17 or new-231
+163 1 product_id must be an id from list_products, for example 17 or new-231
+164 1 product_id must be an id from list_products, for example 17 or new-231
+165 1 product_id must be an id from list_products, for example 17 or new-231
+166 1 product_id must be an id from list_products, for example 17 or new-231
+167 1 give at least one of name, category, price_eur and price_cents
+168 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+169 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+170 1 category must be a string
+171 1 unknown category; list_categories shows them
+172 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+173 1 give the price as price_eur or as price_cents, not both
+174 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+175 1 unknown argument; the arguments are product_id, name, category, price_eur and price_cents
+176 1 unknown argument; the arguments are product_id, name, category, price_eur and price_cents
+177 1 offset must be a whole number from 0 to 256
+178 1 offset must be a whole number from 0 to 256
+179 0 8 changes: 6 waiting, 2 failed.\nCategory changes: 2 waiting, 3 failed; list_categories shows them.
+180 1 offset must be a whole number from 0 to 256
+181 0 101: no change waiting.\n101 | Lager half litre | 4.50 EUR | Beer | on sale | on the POS
+182 1 product_id must be an id from list_products, for example 17 or new-231
+== product-args-menu dump
+=321
++pos.item key=23 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-23" name=""
++pos.item key=24 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-24" name=""
+=24
+-1
++pos.change change=7 rev=1 key=23 price=100000 group=1 tax_group=3 unit=2 kind=1 state=1 mask=15 forbid=0 name="X" reason=""
++pos.change change=8 rev=1 key=24 price=1 group=1 tax_group=3 unit=2 kind=1 state=1 mask=15 forbid=0 name="\xc3\xa9\xc3\xa9\xc3\xa9" reason=""
++pos.counts items=22 groups=9 changes=8 rejected=5 unapplied=0 next_key=25 next_change=9 category_next_key=4 category_next_change=6 category_changes=5
+=12

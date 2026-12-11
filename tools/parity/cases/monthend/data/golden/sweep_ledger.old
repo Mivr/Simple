@@ -1,0 +1,693 @@
+== sweep-monthend-status-ledger transcript
+case sweep-monthend-status-ledger
+1 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 month: give a month as YYYY-MM.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 month: give a month as YYYY-MM.\n
+14 1 month: give a month as YYYY-MM.\n
+15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+16 1 month: give a month as YYYY-MM.\n
+17 1 month: give a month as YYYY-MM.\n
+18 1 month: give a month as YYYY-MM.\n
+19 1 month: give a month as YYYY-MM.\n
+20 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+21 0 Devices: 0.\n
+22 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+23 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+24 1 Refused: 2026-11 is not closed; close it first.\n
+== sweep-monthend-status-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=42
+== sweep-monthend-confirm-ledger transcript
+case sweep-monthend-confirm-ledger
+1 1 item: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 mark: statements is computed; waive it instead.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 item: required.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 month: give a month as YYYY-MM.\n
+14 1 item: give one of statements, fiscal, invoices, bank_matched, cash, shifts, paper_invoices_scanned, undocumented_reviewed or package_sent.\n
+15 1 item: give one of statements, fiscal, invoices, bank_matched, cash, shifts, paper_invoices_scanned, undocumented_reviewed or package_sent.\n
+16 1 item: give one of statements, fiscal, invoices, bank_matched, cash, shifts, paper_invoices_scanned, undocumented_reviewed or package_sent.\n
+17 1 item: give one of statements, fiscal, invoices, bank_matched, cash, shifts, paper_invoices_scanned, undocumented_reviewed or package_sent.\n
+18 1 item: give one of statements, fiscal, invoices, bank_matched, cash, shifts, paper_invoices_scanned, undocumented_reviewed or package_sent.\n
+19 1 item: give one of statements, fiscal, invoices, bank_matched, cash, shifts, paper_invoices_scanned, undocumented_reviewed or package_sent.\n
+20 1 mark: give confirm, waive or withdraw.\n
+21 1 mark: give confirm, waive or withdraw.\n
+22 1 mark: give confirm, waive or withdraw.\n
+23 1 mark: give confirm, waive or withdraw.\n
+24 1 mark: give confirm, waive or withdraw.\n
+25 1 mark: give confirm, waive or withdraw.\n
+26 1 account: give an account label or id from books accounts.\n
+27 1 account: give an account label or id from books accounts.\n
+28 1 account: give an account label or id from books accounts.\n
+29 1 account: give an account label or id from books accounts.\n
+30 1 account: give an account label or id from books accounts.\n
+31 1 account: give an account label or id from books accounts.\n
+32 1 device: give a device label or id from devices.\n
+33 1 device: give a device label or id from devices.\n
+34 1 device: give a device label or id from devices.\n
+35 1 device: give a device label or id from devices.\n
+36 1 device: give a device label or id from devices.\n
+37 1 device: give a device label or id from devices.\n
+38 1 kind: give payments or vat.\n
+39 1 kind: give payments or vat.\n
+40 1 kind: give payments or vat.\n
+41 1 kind: give payments or vat.\n
+42 1 kind: give payments or vat.\n
+43 1 kind: give payments or vat.\n
+44 1 note: give 1 to 48 bytes of text without line breaks.\n
+45 1 note: give 1 to 48 bytes of text without line breaks.\n
+46 1 note: give 1 to 48 bytes of text without line breaks.\n
+47 1 note: give 1 to 48 bytes of text without line breaks.\n
+48 1 note: give 1 to 48 bytes of text without line breaks.\n
+49 1 note: give 1 to 48 bytes of text without line breaks.\n
+50 1 month: give a month as YYYY-MM.\n
+51 1 month: give a month as YYYY-MM.\n
+52 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+53 1 item: give one of statements, fiscal, invoices, bank_matched, cash, shifts, paper_invoices_scanned, undocumented_reviewed or package_sent.\n
+54 1 item: give one of statements, fiscal, invoices, bank_matched, cash, shifts, paper_invoices_scanned, undocumented_reviewed or package_sent.\n
+55 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+56 1 mark: give confirm, waive or withdraw.\n
+57 1 mark: give confirm, waive or withdraw.\n
+58 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+59 1 account: give an account label or id from books accounts.\n
+60 1 account: give an account label or id from books accounts.\n
+61 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+62 1 device: give a device label or id from devices.\n
+63 1 device: give a device label or id from devices.\n
+64 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+65 1 kind: give payments or vat.\n
+66 1 kind: give payments or vat.\n
+67 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+68 1 note: give 1 to 48 bytes of text without line breaks.\n
+69 1 mark: statements is computed; waive it instead.\n
+70 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+71 1 month: give a month as YYYY-MM.\n
+72 1 month: give a month as YYYY-MM.\n
+73 1 month: give a month as YYYY-MM.\n
+74 1 month: give a month as YYYY-MM.\n
+75 1 item: give one of statements, fiscal, invoices, bank_matched, cash, shifts, paper_invoices_scanned, undocumented_reviewed or package_sent.\n
+76 1 mark: give confirm, waive or withdraw.\n
+77 1 account: give an account label or id from books accounts.\n
+78 1 account: give an account label or id from books accounts.\n
+79 1 account: give an account label or id from books accounts.\n
+80 1 account: give an account label or id from books accounts.\n
+81 1 device: give a device label or id from devices.\n
+82 1 device: give a device label or id from devices.\n
+83 1 device: give a device label or id from devices.\n
+84 1 device: give a device label or id from devices.\n
+85 1 kind: give payments or vat.\n
+86 1 mark: statements is computed; waive it instead.\n
+87 1 note: give 1 to 48 bytes of text without line breaks.\n
+88 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+89 0 Devices: 0.\n
+90 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+91 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+92 1 Refused: 2026-11 is not closed; close it first.\n
+== sweep-monthend-confirm-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=42
+== sweep-monthend-devices-ledger transcript
+case sweep-monthend-devices-ledger
+1 0 Devices: 0.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Devices: 0.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 month: give a month as YYYY-MM.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 month: give a month as YYYY-MM.\n
+14 1 month: give a month as YYYY-MM.\n
+15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+16 1 month: give a month as YYYY-MM.\n
+17 1 month: give a month as YYYY-MM.\n
+18 1 month: give a month as YYYY-MM.\n
+19 1 month: give a month as YYYY-MM.\n
+20 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+21 0 Devices: 0.\n
+22 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+23 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+24 1 Refused: 2026-11 is not closed; close it first.\n
+== sweep-monthend-devices-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=42
+== sweep-monthend-set_device-ledger transcript
+case sweep-monthend-set_device-ledger
+1 1 label: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 label: required.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 device: give a device label or id from devices.\n
+8 1 device: give a device label or id from devices.\n
+9 1 device: give a device label or id from devices.\n
+10 1 device: give a device label or id from devices.\n
+11 1 device: give a device label or id from devices.\n
+12 1 device: give a device label or id from devices.\n
+13 1 label: give 1 to 16 lower-case letters, digits or '-', starting with a letter.\n
+14 1 label: give 1 to 16 lower-case letters, digits or '-', starting with a letter.\n
+15 1 label: give 1 to 16 lower-case letters, digits or '-', starting with a letter.\n
+16 1 label: give 1 to 16 lower-case letters, digits or '-', starting with a letter.\n
+17 1 label: give 1 to 16 lower-case letters, digits or '-', starting with a letter.\n
+18 1 label: give 1 to 16 lower-case letters, digits or '-', starting with a letter.\n
+19 1 vendor: give datecs, daisy or other.\n
+20 1 vendor: give datecs, daisy or other.\n
+21 1 vendor: give datecs, daisy or other.\n
+22 1 vendor: give datecs, daisy or other.\n
+23 1 vendor: give datecs, daisy or other.\n
+24 1 vendor: give datecs, daisy or other.\n
+25 1 register: give door, bar or other.\n
+26 1 register: give door, bar or other.\n
+27 1 register: give door, bar or other.\n
+28 1 register: give door, bar or other.\n
+29 1 register: give door, bar or other.\n
+30 1 register: give door, bar or other.\n
+31 1 mirror: give pos or none.\n
+32 1 mirror: give pos or none.\n
+33 1 mirror: give pos or none.\n
+34 1 mirror: give pos or none.\n
+35 1 mirror: give pos or none.\n
+36 1 mirror: give pos or none.\n
+37 1 pos_register: give a whole number from 1 to 65535.\n
+38 1 pos_register: give a whole number from 1 to 65535.\n
+39 1 pos_register: give a whole number from 1 to 65535.\n
+40 1 pos_register: give a whole number from 1 to 65535.\n
+41 1 pos_register: give a whole number from 1 to 65535.\n
+42 1 pos_register: give a whole number from 1 to 65535.\n
+43 1 serial: give 1 to 16 letters and digits.\n
+44 1 serial: give 1 to 16 letters and digits.\n
+45 1 serial: give 1 to 16 letters and digits.\n
+46 1 serial: give 1 to 16 letters and digits.\n
+47 1 serial: give 1 to 16 letters and digits.\n
+48 1 serial: give 1 to 16 letters and digits.\n
+49 1 fiscal_memory: give 1 to 16 letters and digits.\n
+50 1 fiscal_memory: give 1 to 16 letters and digits.\n
+51 1 fiscal_memory: give 1 to 16 letters and digits.\n
+52 1 fiscal_memory: give 1 to 16 letters and digits.\n
+53 1 fiscal_memory: give 1 to 16 letters and digits.\n
+54 1 fiscal_memory: give 1 to 16 letters and digits.\n
+55 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+56 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+57 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+58 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+59 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+60 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+61 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+62 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+63 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+64 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+65 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+66 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+67 1 device: give a device label or id from devices.\n
+68 1 device: give a device label or id from devices.\n
+69 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+70 1 label: give 1 to 16 lower-case letters, digits or '-', starting with a letter.\n
+71 1 label: give 1 to 16 lower-case letters, digits or '-', starting with a letter.\n
+72 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+73 1 vendor: give datecs, daisy or other.\n
+74 1 vendor: give datecs, daisy or other.\n
+75 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+76 1 register: give door, bar or other.\n
+77 1 register: give door, bar or other.\n
+78 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+79 1 mirror: give pos or none.\n
+80 1 mirror: give pos or none.\n
+81 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+82 1 serial: give 1 to 16 letters and digits.\n
+83 1 serial: give 1 to 16 letters and digits.\n
+84 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+85 1 label: required.\n
+86 1 fiscal_memory: give 1 to 16 letters and digits.\n
+87 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+88 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+89 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+90 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+91 1 label: required.\n
+92 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+93 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+94 1 device: give a device label or id from devices.\n
+95 1 device: give a device label or id from devices.\n
+96 1 device: give a device label or id from devices.\n
+97 1 device: give a device label or id from devices.\n
+98 1 label: give 1 to 16 lower-case letters, digits or '-', starting with a letter.\n
+99 1 vendor: required.\n
+100 1 vendor: required.\n
+101 1 label: give 1 to 16 lower-case letters, digits or '-', starting with a letter.\n
+102 1 vendor: give datecs, daisy or other.\n
+103 1 register: give door, bar or other.\n
+104 1 mirror: give pos or none.\n
+105 1 pos_register: give a whole number from 1 to 65535.\n
+106 1 label: required.\n
+107 1 label: required.\n
+108 1 pos_register: give a whole number from 1 to 65535.\n
+109 1 serial: give 1 to 16 letters and digits.\n
+110 1 label: required.\n
+111 1 label: required.\n
+112 1 serial: give 1 to 16 letters and digits.\n
+113 1 label: required.\n
+114 1 fiscal_memory: give 1 to 16 letters and digits.\n
+115 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+116 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+117 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+118 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+119 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+120 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+121 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+122 0 Devices: 0.\n
+123 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+124 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+125 1 Refused: 2026-11 is not closed; close it first.\n
+== sweep-monthend-set_device-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=42
+== sweep-monthend-submit_fiscal_report-ledger transcript
+case sweep-monthend-submit_fiscal_report-ledger
+1 1 device: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 device: give a device label or id from devices.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 device: required.\n
+8 1 device: give a device label or id from devices.\n
+9 1 device: give a device label or id from devices.\n
+10 1 device: give a device label or id from devices.\n
+11 1 device: give a device label or id from devices.\n
+12 1 device: give a device label or id from devices.\n
+13 1 device: give a device label or id from devices.\n
+14 1 device: give a device label or id from devices.\n
+15 1 device: give a device label or id from devices.\n
+16 1 device: give a device label or id from devices.\n
+17 1 device: give a device label or id from devices.\n
+18 1 device: give a device label or id from devices.\n
+19 1 device: give a device label or id from devices.\n
+20 1 device: give a device label or id from devices.\n
+21 1 device: give a device label or id from devices.\n
+22 1 device: give a device label or id from devices.\n
+23 1 device: give a device label or id from devices.\n
+24 1 device: give a device label or id from devices.\n
+25 1 device: give a device label or id from devices.\n
+26 1 device: give a device label or id from devices.\n
+27 1 device: give a device label or id from devices.\n
+28 1 device: give a device label or id from devices.\n
+29 1 device: give a device label or id from devices.\n
+30 1 device: give a device label or id from devices.\n
+31 1 device: give a device label or id from devices.\n
+32 1 device: give a device label or id from devices.\n
+33 1 device: give a device label or id from devices.\n
+34 1 device: give a device label or id from devices.\n
+35 1 device: give a device label or id from devices.\n
+36 1 device: give a device label or id from devices.\n
+37 1 device: give a device label or id from devices.\n
+38 1 device: give a device label or id from devices.\n
+39 1 device: give a device label or id from devices.\n
+40 1 device: give a device label or id from devices.\n
+41 1 device: give a device label or id from devices.\n
+42 1 device: give a device label or id from devices.\n
+43 1 device: give a device label or id from devices.\n
+44 1 device: give a device label or id from devices.\n
+45 1 device: give a device label or id from devices.\n
+46 1 device: give a device label or id from devices.\n
+47 1 device: give a device label or id from devices.\n
+48 1 device: give a device label or id from devices.\n
+49 1 device: give a device label or id from devices.\n
+50 1 device: give a device label or id from devices.\n
+51 1 device: give a device label or id from devices.\n
+52 1 device: give a device label or id from devices.\n
+53 1 device: give a device label or id from devices.\n
+54 1 device: give a device label or id from devices.\n
+55 1 device: give a device label or id from devices.\n
+56 1 device: give a device label or id from devices.\n
+57 1 device: give a device label or id from devices.\n
+58 1 device: give a device label or id from devices.\n
+59 1 device: give a device label or id from devices.\n
+60 1 device: give a device label or id from devices.\n
+61 1 device: give a device label or id from devices.\n
+62 1 device: give a device label or id from devices.\n
+63 1 device: give a device label or id from devices.\n
+64 1 device: give a device label or id from devices.\n
+65 1 device: give a device label or id from devices.\n
+66 1 device: give a device label or id from devices.\n
+67 1 device: give a device label or id from devices.\n
+68 1 device: give a device label or id from devices.\n
+69 1 device: give a device label or id from devices.\n
+70 1 device: give a device label or id from devices.\n
+71 1 device: give a device label or id from devices.\n
+72 1 device: give a device label or id from devices.\n
+73 1 device: give a device label or id from devices.\n
+74 1 device: give a device label or id from devices.\n
+75 1 device: give a device label or id from devices.\n
+76 1 device: give a device label or id from devices.\n
+77 1 device: give a device label or id from devices.\n
+78 1 device: give a device label or id from devices.\n
+79 1 device: give a device label or id from devices.\n
+80 1 device: give a device label or id from devices.\n
+81 1 device: give a device label or id from devices.\n
+82 1 device: give a device label or id from devices.\n
+83 1 device: give a device label or id from devices.\n
+84 1 device: give a device label or id from devices.\n
+85 1 device: give a device label or id from devices.\n
+86 1 device: give a device label or id from devices.\n
+87 1 device: give a device label or id from devices.\n
+88 1 device: give a device label or id from devices.\n
+89 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+90 1 device: give a device label or id from devices.\n
+91 1 device: give a device label or id from devices.\n
+92 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+93 1 device: give a device label or id from devices.\n
+94 1 device: give a device label or id from devices.\n
+95 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+96 1 device: give a device label or id from devices.\n
+97 1 device: give a device label or id from devices.\n
+98 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+99 1 device: give a device label or id from devices.\n
+100 1 device: give a device label or id from devices.\n
+101 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+102 1 device: give a device label or id from devices.\n
+103 1 device: give a device label or id from devices.\n
+104 1 device: give a device label or id from devices.\n
+105 1 device: give a device label or id from devices.\n
+106 1 device: give a device label or id from devices.\n
+107 1 device: give a device label or id from devices.\n
+108 1 device: give a device label or id from devices.\n
+109 1 device: give a device label or id from devices.\n
+110 1 device: give a device label or id from devices.\n
+111 1 device: give a device label or id from devices.\n
+112 1 device: give a device label or id from devices.\n
+113 1 device: give a device label or id from devices.\n
+114 1 device: give a device label or id from devices.\n
+115 1 device: give a device label or id from devices.\n
+116 1 device: give a device label or id from devices.\n
+117 1 device: give a device label or id from devices.\n
+118 1 device: give a device label or id from devices.\n
+119 1 device: give a device label or id from devices.\n
+120 1 device: give a device label or id from devices.\n
+121 1 device: give a device label or id from devices.\n
+122 1 device: give a device label or id from devices.\n
+123 1 device: give a device label or id from devices.\n
+124 1 device: give a device label or id from devices.\n
+125 1 device: give a device label or id from devices.\n
+126 1 device: give a device label or id from devices.\n
+127 1 device: give a device label or id from devices.\n
+128 1 device: give a device label or id from devices.\n
+129 1 device: give a device label or id from devices.\n
+130 1 device: give a device label or id from devices.\n
+131 1 device: give a device label or id from devices.\n
+132 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+133 0 Devices: 0.\n
+134 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+135 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+136 1 Refused: 2026-11 is not closed; close it first.\n
+== sweep-monthend-submit_fiscal_report-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=42
+== sweep-monthend-fiscal-ledger transcript
+case sweep-monthend-fiscal-ledger
+1 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 month: give a month as YYYY-MM.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 month: give a month as YYYY-MM.\n
+14 1 month: give a month as YYYY-MM.\n
+15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+16 1 month: give a month as YYYY-MM.\n
+17 1 month: give a month as YYYY-MM.\n
+18 1 month: give a month as YYYY-MM.\n
+19 1 month: give a month as YYYY-MM.\n
+20 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+21 0 Devices: 0.\n
+22 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+23 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+24 1 Refused: 2026-11 is not closed; close it first.\n
+== sweep-monthend-fiscal-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=42
+== sweep-monthend-set_supplier_class-ledger transcript
+case sweep-monthend-set_supplier_class-ledger
+1 1 eik: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 eik: give 9 or 13 digits of a valid EIK.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 eik: required.\n
+8 1 eik: give 9 or 13 digits of a valid EIK.\n
+9 1 eik: give 9 or 13 digits of a valid EIK.\n
+10 1 eik: give 9 or 13 digits of a valid EIK.\n
+11 1 eik: give 9 or 13 digits of a valid EIK.\n
+12 1 eik: give 9 or 13 digits of a valid EIK.\n
+13 1 eik: give 9 or 13 digits of a valid EIK.\n
+14 1 eik: give 9 or 13 digits of a valid EIK.\n
+15 1 eik: give 9 or 13 digits of a valid EIK.\n
+16 1 eik: give 9 or 13 digits of a valid EIK.\n
+17 1 eik: give 9 or 13 digits of a valid EIK.\n
+18 1 eik: give 9 or 13 digits of a valid EIK.\n
+19 1 eik: give 9 or 13 digits of a valid EIK.\n
+20 1 eik: give 9 or 13 digits of a valid EIK.\n
+21 1 eik: give 9 or 13 digits of a valid EIK.\n
+22 1 eik: give 9 or 13 digits of a valid EIK.\n
+23 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+24 1 eik: give 9 or 13 digits of a valid EIK.\n
+25 1 eik: give 9 or 13 digits of a valid EIK.\n
+26 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+27 1 eik: give 9 or 13 digits of a valid EIK.\n
+28 1 eik: give 9 or 13 digits of a valid EIK.\n
+29 1 eik: give 9 or 13 digits of a valid EIK.\n
+30 1 eik: give 9 or 13 digits of a valid EIK.\n
+31 1 eik: give 9 or 13 digits of a valid EIK.\n
+32 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+33 0 Devices: 0.\n
+34 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+35 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+36 1 Refused: 2026-11 is not closed; close it first.\n
+== sweep-monthend-set_supplier_class-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=42
+== sweep-monthend-pnl-ledger transcript
+case sweep-monthend-pnl-ledger
+1 0 Profit and loss 2026-11 (open; figures can still change).\nSales net of VAT                       445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00   (passed to staff; not in the result)\nResult                                 445.83\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Profit and loss 2026-11 (open; figures can still change).\nSales net of VAT                       445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00   (passed to staff; not in the result)\nResult                                 445.83\n
+6 1 unknown argument: zz_unknown.\n
+7 1 month: give a month as YYYY-MM.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 view: give accounting, real or both.\n
+14 1 view: give accounting, real or both.\n
+15 1 view: give accounting, real or both.\n
+16 1 view: give accounting, real or both.\n
+17 1 view: give accounting, real or both.\n
+18 1 view: give accounting, real or both.\n
+19 1 month: give a month as YYYY-MM.\n
+20 1 month: give a month as YYYY-MM.\n
+21 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+22 1 view: give accounting, real or both.\n
+23 1 view: give accounting, real or both.\n
+24 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+25 1 month: give a month as YYYY-MM.\n
+26 1 month: give a month as YYYY-MM.\n
+27 1 month: give a month as YYYY-MM.\n
+28 1 month: give a month as YYYY-MM.\n
+29 1 view: give accounting, real or both.\n
+30 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+31 0 Devices: 0.\n
+32 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+33 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+34 1 Refused: 2026-11 is not closed; close it first.\n
+== sweep-monthend-pnl-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=42
+== sweep-monthend-export-ledger transcript
+case sweep-monthend-export-ledger
+1 1 month: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 month: give a month as YYYY-MM.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 month: required.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 month: give a month as YYYY-MM.\n
+14 1 month: give a month as YYYY-MM.\n
+15 1 month: give a month as YYYY-MM.\n
+16 1 month: give a month as YYYY-MM.\n
+17 1 month: give a month as YYYY-MM.\n
+18 1 month: give a month as YYYY-MM.\n
+19 1 month: give a month as YYYY-MM.\n
+20 1 month: give a month as YYYY-MM.\n
+21 1 month: give a month as YYYY-MM.\n
+22 1 month: give a month as YYYY-MM.\n
+23 1 month: give a month as YYYY-MM.\n
+24 1 month: give a month as YYYY-MM.\n
+25 1 month: give a month as YYYY-MM.\n
+26 1 month: give a month as YYYY-MM.\n
+27 1 month: give a month as YYYY-MM.\n
+28 1 month: give a month as YYYY-MM.\n
+29 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+30 1 month: give a month as YYYY-MM.\n
+31 1 month: give a month as YYYY-MM.\n
+32 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+33 1 month: give a month as YYYY-MM.\n
+34 1 month: give a month as YYYY-MM.\n
+35 1 month: give a month as YYYY-MM.\n
+36 1 month: give a month as YYYY-MM.\n
+37 1 month: give a month as YYYY-MM.\n
+38 1 month: give a month as YYYY-MM.\n
+39 1 month: give a month as YYYY-MM.\n
+40 1 month: give a month as YYYY-MM.\n
+41 1 month: give a month as YYYY-MM.\n
+42 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+43 0 Devices: 0.\n
+44 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+45 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+46 1 Refused: 2026-11 is not closed; close it first.\n
+== sweep-monthend-export-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=42
+== sweep-monthend-close-ledger transcript
+case sweep-monthend-close-ledger
+1 1 month: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 month: give a month as YYYY-MM.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 month: required.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 month: give a month as YYYY-MM.\n
+14 1 month: give a month as YYYY-MM.\n
+15 1 month: give a month as YYYY-MM.\n
+16 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+17 1 month: give a month as YYYY-MM.\n
+18 1 month: give a month as YYYY-MM.\n
+19 1 month: give a month as YYYY-MM.\n
+20 1 month: give a month as YYYY-MM.\n
+21 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+22 0 Devices: 0.\n
+23 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+24 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+25 1 Refused: 2026-11 is not closed; close it first.\n
+== sweep-monthend-close-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=42
+== sweep-monthend-reopen-ledger transcript
+case sweep-monthend-reopen-ledger
+1 1 month: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 month: give a month as YYYY-MM.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 month: required.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 month: give a month as YYYY-MM.\n
+14 1 month: give a month as YYYY-MM.\n
+15 1 month: give a month as YYYY-MM.\n
+16 1 month: give a month as YYYY-MM.\n
+17 1 month: give a month as YYYY-MM.\n
+18 1 month: give a month as YYYY-MM.\n
+19 1 month: give a month as YYYY-MM.\n
+20 1 month: give a month as YYYY-MM.\n
+21 1 month: give a month as YYYY-MM.\n
+22 1 month: give a month as YYYY-MM.\n
+23 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+24 1 month: give a month as YYYY-MM.\n
+25 1 month: give a month as YYYY-MM.\n
+26 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+27 1 month: give a month as YYYY-MM.\n
+28 1 month: give a month as YYYY-MM.\n
+29 1 month: give a month as YYYY-MM.\n
+30 1 month: give a month as YYYY-MM.\n
+31 1 month: give a month as YYYY-MM.\n
+32 1 month: give a month as YYYY-MM.\n
+33 1 month: give a month as YYYY-MM.\n
+34 1 month: give a month as YYYY-MM.\n
+35 0 Month 2026-11: open, not ready (7 steps open; closing is possible from 2026-12-08).\n1 statements: not yet (target 2026-12-03). No bank account is registered for 2026-11; use books.set_account.\n2 fiscal: not yet (target 2026-12-08). No fiscal device is registered for 2026-11; use monthend.set_device.\n3 invoices: done.\n4 bank_matched: not yet (target 2026-12-09). No bank account is registered for 2026-11; use books.set_account.\n5 cash: not yet (target 2026-12-09). No count on or after 2026-11-30; use cash.count.\n6 shifts: not yet (target 2026-12-05). Night 2026-11-19 has receipts and no shift with a person.\n7 paper_invoices_scanned: not yet (target 2026-12-05). Confirm when every paper invoice of 2026-11 is scanned.\n8 undocumented_reviewed: not yet (target 2026-12-09). Review with pnl view real, then confirm.\n9 package_sent: after closing.\n
+36 0 Devices: 0.\n
+37 0 Fiscal reports 2026-11: no fiscal device was in use.\n
+38 0 Profit and loss 2026-11 (open; figures can still change).\n                                   accounting      real\nSales net of VAT                       445.83    445.83   (bar: receipts, a report missing; door: receipts, a report missing)\nTips collected (group A)                10.00     10.00   (passed to staff; not in the result)\nResult                                 445.83    445.83\nCard income received by the bank: 0.00 EUR; card payments on the receipts: 290.00 EUR.\n
+39 1 Refused: 2026-11 is not closed; close it first.\n
+== sweep-monthend-reopen-ledger dump
+=297
+-1
++notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.counts records=2 open=2 rejected=0 ignored=0
+=42

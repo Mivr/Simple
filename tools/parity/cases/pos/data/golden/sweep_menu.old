@@ -1,0 +1,332 @@
+== sweep-pos-list_products-menu transcript
+case sweep-pos-list_products-menu
+1 0 17 products.\n102 | Dark lager 0.5 l | 5.40 EUR | Beer | on sale | change waiting\n110 | Imperial stout aged in oak barrels for ten mo | 6.20 EUR | Beer | on sale | on the POS | name shortened\n101 | Lager half litre | 4.50 EUR | Beer | on sale | on the POS\nnew-20 | Pale ale half litre | 3.80 EUR | Beer | on sale | change waiting\n112 | Shandy | 7.00 EUR | Beer, Soft drinks | on sale | on the POS\nnew-22 | Brunch juice | 3.00 EUR | Brunch | on sale | change waiting\n103 | Mojito | 9.00 EUR | Long drinks | on sale | on the POS\n114 | Negroni | 13.00 EUR | Long drinks | on sale | on the POS\n106 | Old special | 11.00 EUR | Long drinks | on sale | change waiting\n115 | Spritz | 8.00 EUR | Long drinks | on sale | on the POS\n104 | Cola | 3.00 EUR | Soft drinks | on sale | last change failed: price rejected by the register\n109 | Deposit return | -1.50 EUR | Soft drinks | on sale | on the POS\nnew-21 | Ginger beer | 5.00 EUR | Soft drinks | on sale | last change failed: no reason given\n105 | Still water | 2.00 EUR | Soft drinks | on sale | on the POS\n116 | Tonic | 2.50 EUR | Soft drinks | on sale | on the POS\n113 | Бира Светла | 5.60 EUR | Пиво | on sale | on the POS\n111 | Loose item | 1.50 EUR | no category | on sale | on the POS
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 17 products.\n102 | Dark lager 0.5 l | 5.40 EUR | Beer | on sale | change waiting\n110 | Imperial stout aged in oak barrels for ten mo | 6.20 EUR | Beer | on sale | on the POS | name shortened\n101 | Lager half litre | 4.50 EUR | Beer | on sale | on the POS\nnew-20 | Pale ale half litre | 3.80 EUR | Beer | on sale | change waiting\n112 | Shandy | 7.00 EUR | Beer, Soft drinks | on sale | on the POS\nnew-22 | Brunch juice | 3.00 EUR | Brunch | on sale | change waiting\n103 | Mojito | 9.00 EUR | Long drinks | on sale | on the POS\n114 | Negroni | 13.00 EUR | Long drinks | on sale | on the POS\n106 | Old special | 11.00 EUR | Long drinks | on sale | change waiting\n115 | Spritz | 8.00 EUR | Long drinks | on sale | on the POS\n104 | Cola | 3.00 EUR | Soft drinks | on sale | last change failed: price rejected by the register\n109 | Deposit return | -1.50 EUR | Soft drinks | on sale | on the POS\nnew-21 | Ginger beer | 5.00 EUR | Soft drinks | on sale | last change failed: no reason given\n105 | Still water | 2.00 EUR | Soft drinks | on sale | on the POS\n116 | Tonic | 2.50 EUR | Soft drinks | on sale | on the POS\n113 | Бира Светла | 5.60 EUR | Пиво | on sale | on the POS\n111 | Loose item | 1.50 EUR | no category | on sale | on the POS
+6 1 unknown argument; the arguments are category, search, include_retired and offset
+7 1 category must be a string
+8 1 category must be a string
+9 1 category must be a string
+10 1 category must be a string
+11 1 category must be a string
+12 1 category must be a string
+13 1 search must be 1 to 56 bytes of text
+14 1 search must be 1 to 56 bytes of text
+15 1 search must be 1 to 56 bytes of text
+16 1 search must be 1 to 56 bytes of text
+17 1 search must be 1 to 56 bytes of text
+18 1 search must be 1 to 56 bytes of text
+19 1 include_retired must be true or false
+20 1 include_retired must be true or false
+21 1 include_retired must be true or false
+22 1 include_retired must be true or false
+23 1 include_retired must be true or false
+24 1 include_retired must be true or false
+25 1 offset must be a whole number from 0 to 512
+26 1 offset must be a whole number from 0 to 512
+27 1 offset must be a whole number from 0 to 512
+28 1 offset must be a whole number from 0 to 512
+29 1 offset must be a whole number from 0 to 512
+30 1 offset must be a whole number from 0 to 512
+31 1 unknown category; list_categories shows them
+32 1 unknown category; list_categories shows them
+33 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+34 1 search must be 1 to 56 bytes of text
+35 1 search must be 1 to 56 bytes of text
+36 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+37 1 offset must be a whole number from 0 to 512
+38 0 17 products.\n102 | Dark lager 0.5 l | 5.40 EUR | Beer | on sale | change waiting\n110 | Imperial stout aged in oak barrels for ten mo | 6.20 EUR | Beer | on sale | on the POS | name shortened\n101 | Lager half litre | 4.50 EUR | Beer | on sale | on the POS\nnew-20 | Pale ale half litre | 3.80 EUR | Beer | on sale | change waiting\n112 | Shandy | 7.00 EUR | Beer, Soft drinks | on sale | on the POS\nnew-22 | Brunch juice | 3.00 EUR | Brunch | on sale | change waiting\n103 | Mojito | 9.00 EUR | Long drinks | on sale | on the POS\n114 | Negroni | 13.00 EUR | Long drinks | on sale | on the POS\n106 | Old special | 11.00 EUR | Long drinks | on sale | change waiting\n115 | Spritz | 8.00 EUR | Long drinks | on sale | on the POS\n104 | Cola | 3.00 EUR | Soft drinks | on sale | last change failed: price rejected by the register\n109 | Deposit return | -1.50 EUR | Soft drinks | on sale | on the POS\nnew-21 | Ginger beer | 5.00 EUR | Soft drinks | on sale | last change failed: no reason given\n105 | Still water | 2.00 EUR | Soft drinks | on sale | on the POS\n116 | Tonic | 2.50 EUR | Soft drinks | on sale | on the POS\n113 | Бира Светла | 5.60 EUR | Пиво | on sale | on the POS\n111 | Loose item | 1.50 EUR | no category | on sale | on the POS
+39 0 17 products.
+40 1 offset must be a whole number from 0 to 512
+== sweep-pos-list_products-menu dump
+=358
+== sweep-pos-list_categories-menu transcript
+case sweep-pos-list_categories-menu
+1 0 8 categories.\n1 | Beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 10 | stand Main bar | on the POS\nnew-2 | Brunch | 1 on sale, 0 retired | no defaults | order 80 | no stand | last change failed: name already used on the POS\nnew-3 | Dessert | 0 on sale, 0 retired | no defaults | order 90 | no stand | last change failed: Group name refused | empty\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal | 0 on sale, 0 retired | no defaults | order 70 | no stand | change waiting | empty\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 40 | stand Door | last change failed: no reason given | empty\n3 | Soft drinks | 6 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\n5 | Пиво | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 8 categories.\n1 | Beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 10 | stand Main bar | on the POS\nnew-2 | Brunch | 1 on sale, 0 retired | no defaults | order 80 | no stand | last change failed: name already used on the POS\nnew-3 | Dessert | 0 on sale, 0 retired | no defaults | order 90 | no stand | last change failed: Group name refused | empty\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal | 0 on sale, 0 retired | no defaults | order 70 | no stand | change waiting | empty\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 40 | stand Door | last change failed: no reason given | empty\n3 | Soft drinks | 6 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\n5 | Пиво | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
+6 1 unknown argument; this tool takes no arguments
+== sweep-pos-list_categories-menu dump
+=358
+== sweep-pos-add_product-menu transcript
+case sweep-pos-add_product-menu
+1 1 name is required
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give the price as price_eur or as price_cents
+6 1 unknown argument; the arguments are name, category, price_eur, price_cents, tax_group and unit
+7 1 name is required
+8 1 category is required
+9 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+10 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+11 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+12 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+13 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+14 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+15 1 category must be a string
+16 1 category must be a string
+17 1 category must be a string
+18 1 category must be a string
+19 1 category must be a string
+20 1 category must be a string
+21 1 price_eur must be euro with at most two decimals, from 0 to 1000, for example 6.50
+22 1 price_eur must be euro with at most two decimals, from 0 to 1000, for example 6.50
+23 1 price_eur must be euro with at most two decimals, from 0 to 1000, for example 6.50
+24 1 price_eur must be euro with at most two decimals, from 0 to 1000, for example 6.50
+25 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+26 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+27 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+28 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+29 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+30 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+31 1 tax_group must be a positive integer
+32 1 tax_group must be a positive integer
+33 1 tax_group must be a positive integer
+34 1 tax_group must be a positive integer
+35 1 tax_group must be a positive integer
+36 1 tax_group must be a positive integer
+37 1 unit must be a positive integer
+38 1 unit must be a positive integer
+39 1 unit must be a positive integer
+40 1 unit must be a positive integer
+41 1 unit must be a positive integer
+42 1 unit must be a positive integer
+43 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+44 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+45 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+46 1 give the price as price_eur or as price_cents
+47 1 give the price as price_eur or as price_cents
+48 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+49 1 price_eur must be euro with at most two decimals, from 0 to 1000, for example 6.50
+50 1 price_eur must be euro with at most two decimals, from 0 to 1000, for example 6.50
+51 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+52 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+53 1 unknown category; list_categories shows them
+54 1 unknown category; list_categories shows them
+55 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+56 1 tax_group must be a positive integer
+57 1 give the price as price_eur or as price_cents
+58 1 unit must be a positive integer
+59 1 give the price as price_eur or as price_cents
+== sweep-pos-add_product-menu dump
+=358
+== sweep-pos-update_product-menu transcript
+case sweep-pos-update_product-menu
+1 1 product_id is required
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 product_id must be an id from list_products, for example 17 or new-231
+6 1 unknown argument; the arguments are product_id, name, category, price_eur and price_cents
+7 1 product_id is required
+8 1 product_id must be an id from list_products, for example 17 or new-231
+9 1 product_id must be an id from list_products, for example 17 or new-231
+10 1 product_id must be an id from list_products, for example 17 or new-231
+11 1 product_id must be an id from list_products, for example 17 or new-231
+12 1 product_id must be an id from list_products, for example 17 or new-231
+13 1 product_id must be an id from list_products, for example 17 or new-231
+14 1 product_id must be an id from list_products, for example 17 or new-231
+15 1 product_id must be an id from list_products, for example 17 or new-231
+16 1 product_id must be an id from list_products, for example 17 or new-231
+17 1 product_id must be an id from list_products, for example 17 or new-231
+18 1 product_id must be an id from list_products, for example 17 or new-231
+19 1 product_id must be an id from list_products, for example 17 or new-231
+20 1 product_id must be an id from list_products, for example 17 or new-231
+21 1 product_id must be an id from list_products, for example 17 or new-231
+22 1 product_id must be an id from list_products, for example 17 or new-231
+23 1 product_id must be an id from list_products, for example 17 or new-231
+24 1 product_id must be an id from list_products, for example 17 or new-231
+25 1 product_id must be an id from list_products, for example 17 or new-231
+26 1 product_id must be an id from list_products, for example 17 or new-231
+27 1 product_id must be an id from list_products, for example 17 or new-231
+28 1 product_id must be an id from list_products, for example 17 or new-231
+29 1 product_id must be an id from list_products, for example 17 or new-231
+30 1 product_id must be an id from list_products, for example 17 or new-231
+31 1 product_id must be an id from list_products, for example 17 or new-231
+32 1 product_id must be an id from list_products, for example 17 or new-231
+33 1 product_id must be an id from list_products, for example 17 or new-231
+34 1 product_id must be an id from list_products, for example 17 or new-231
+35 1 product_id must be an id from list_products, for example 17 or new-231
+36 1 product_id must be an id from list_products, for example 17 or new-231
+37 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+38 1 product_id must be an id from list_products, for example 17 or new-231
+39 1 product_id must be an id from list_products, for example 17 or new-231
+40 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+41 1 product_id must be an id from list_products, for example 17 or new-231
+42 1 product_id must be an id from list_products, for example 17 or new-231
+43 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+44 1 product_id must be an id from list_products, for example 17 or new-231
+45 1 product_id must be an id from list_products, for example 17 or new-231
+46 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+47 1 product_id must be an id from list_products, for example 17 or new-231
+48 1 product_id must be an id from list_products, for example 17 or new-231
+49 1 product_id must be an id from list_products, for example 17 or new-231
+50 1 product_id must be an id from list_products, for example 17 or new-231
+== sweep-pos-update_product-menu dump
+=358
+== sweep-pos-remove_product-menu transcript
+case sweep-pos-remove_product-menu
+1 1 product_id is required
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 product_id must be an id from list_products, for example 17 or new-231
+6 1 unknown argument; the arguments are product_id
+7 1 product_id is required
+8 1 product_id must be an id from list_products, for example 17 or new-231
+9 1 product_id must be an id from list_products, for example 17 or new-231
+10 1 product_id must be an id from list_products, for example 17 or new-231
+11 1 product_id must be an id from list_products, for example 17 or new-231
+12 1 product_id must be an id from list_products, for example 17 or new-231
+13 1 product_id must be an id from list_products, for example 17 or new-231
+14 1 product_id must be an id from list_products, for example 17 or new-231
+15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+== sweep-pos-remove_product-menu dump
+=358
+== sweep-pos-restore_product-menu transcript
+case sweep-pos-restore_product-menu
+1 1 product_id is required
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 product_id must be an id from list_products, for example 17 or new-231
+6 1 unknown argument; the arguments are product_id
+7 1 product_id is required
+8 1 product_id must be an id from list_products, for example 17 or new-231
+9 1 product_id must be an id from list_products, for example 17 or new-231
+10 1 product_id must be an id from list_products, for example 17 or new-231
+11 1 product_id must be an id from list_products, for example 17 or new-231
+12 1 product_id must be an id from list_products, for example 17 or new-231
+13 1 product_id must be an id from list_products, for example 17 or new-231
+14 1 product_id must be an id from list_products, for example 17 or new-231
+15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+== sweep-pos-restore_product-menu dump
+=358
+== sweep-pos-check_changes-menu transcript
+case sweep-pos-check_changes-menu
+1 0 6 changes: 4 waiting, 2 failed.\nCategory changes: 2 waiting, 3 failed; list_categories shows them.\n102 | waiting | name "Dark lager 0.5 l", price 5.40 EUR\n104 | failed: price rejected by the register | price 3.20 EUR\nnew-20 | waiting | add with name "Pale ale half litre", category Beer, price 3.80 EUR, tax group 2, unit 1, inventory number CLUB-20\nnew-21 | failed: no reason given | add with name "Ginger beer", category Soft drinks, price 5.00 EUR, tax group 2, unit 1, inventory number CLUB-21\n106 | waiting | back on sale\nnew-22 | waiting | add with name "Brunch juice", category Brunch, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-22
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 6 changes: 4 waiting, 2 failed.\nCategory changes: 2 waiting, 3 failed; list_categories shows them.\n102 | waiting | name "Dark lager 0.5 l", price 5.40 EUR\n104 | failed: price rejected by the register | price 3.20 EUR\nnew-20 | waiting | add with name "Pale ale half litre", category Beer, price 3.80 EUR, tax group 2, unit 1, inventory number CLUB-20\nnew-21 | failed: no reason given | add with name "Ginger beer", category Soft drinks, price 5.00 EUR, tax group 2, unit 1, inventory number CLUB-21\n106 | waiting | back on sale\nnew-22 | waiting | add with name "Brunch juice", category Brunch, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-22
+6 1 unknown argument; the arguments are product_id and offset
+7 1 product_id must be an id from list_products, for example 17 or new-231
+8 1 product_id must be an id from list_products, for example 17 or new-231
+9 1 product_id must be an id from list_products, for example 17 or new-231
+10 1 product_id must be an id from list_products, for example 17 or new-231
+11 1 product_id must be an id from list_products, for example 17 or new-231
+12 1 offset must be a whole number from 0 to 256
+13 1 offset must be a whole number from 0 to 256
+14 1 offset must be a whole number from 0 to 256
+15 1 offset must be a whole number from 0 to 256
+16 1 offset must be a whole number from 0 to 256
+17 1 offset must be a whole number from 0 to 256
+18 1 product_id must be an id from list_products, for example 17 or new-231
+19 1 product_id must be an id from list_products, for example 17 or new-231
+20 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+21 1 offset must be a whole number from 0 to 256
+22 0 6 changes: 4 waiting, 2 failed.\nCategory changes: 2 waiting, 3 failed; list_categories shows them.\n102 | waiting | name "Dark lager 0.5 l", price 5.40 EUR\n104 | failed: price rejected by the register | price 3.20 EUR\nnew-20 | waiting | add with name "Pale ale half litre", category Beer, price 3.80 EUR, tax group 2, unit 1, inventory number CLUB-20\nnew-21 | failed: no reason given | add with name "Ginger beer", category Soft drinks, price 5.00 EUR, tax group 2, unit 1, inventory number CLUB-21\n106 | waiting | back on sale\nnew-22 | waiting | add with name "Brunch juice", category Brunch, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-22
+23 1 offset must be a whole number from 0 to 256
+24 1 offset must be a whole number from 0 to 256
+== sweep-pos-check_changes-menu dump
+=358
+== sweep-pos-add_category-menu transcript
+case sweep-pos-add_category-menu
+1 1 name is required
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Requested; not yet on the POS.\nnew-4 | a | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty
+6 1 unknown argument; the arguments are name and order
+7 1 name is required
+8 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+9 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+10 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+11 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+12 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+13 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+14 1 order must be a whole number from 0 to 9999
+15 1 order must be a whole number from 0 to 9999
+16 1 order must be a whole number from 0 to 9999
+17 1 order must be a whole number from 0 to 9999
+18 1 order must be a whole number from 0 to 9999
+19 1 order must be a whole number from 0 to 9999
+20 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+21 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+22 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+23 1 order must be a whole number from 0 to 9999
+24 1 Refused: category new-4 already has that name.\nnew-4 | a | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty
+25 1 Refused: category new-4 already has that name.\nnew-4 | a | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty
+26 1 order must be a whole number from 0 to 9999
+== sweep-pos-add_category-menu dump
+=339
++pos.group group=2147483652 flags=0 name=""
++pos.category group=2147483652 key=4 order=0 stand=0 change=6 rev=1 want_order=0 flags=16 kind=1 state=1 mask=1 stand_name="" want_name="a" reason=""
+=6
+-1
++pos.counts items=20 groups=10 changes=6 rejected=4 unapplied=0 next_key=23 next_change=7 category_next_key=5 category_next_change=7 category_changes=6
+=12
+== sweep-pos-update_category-menu transcript
+case sweep-pos-update_category-menu
+1 1 category is required
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give at least one of name and order
+6 1 unknown argument; the arguments are category, name and order
+7 1 category is required
+8 1 category must be a string
+9 1 category must be a string
+10 1 category must be a string
+11 1 category must be a string
+12 1 category must be a string
+13 1 category must be a string
+14 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+15 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+16 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+17 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+18 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+19 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+20 1 order must be a whole number from 0 to 9999
+21 1 order must be a whole number from 0 to 9999
+22 1 order must be a whole number from 0 to 9999
+23 1 order must be a whole number from 0 to 9999
+24 1 order must be a whole number from 0 to 9999
+25 1 order must be a whole number from 0 to 9999
+26 1 give at least one of name and order
+27 1 give at least one of name and order
+28 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+29 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+30 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+31 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+32 1 order must be a whole number from 0 to 9999
+33 1 unknown category; list_categories shows them
+34 1 unknown category; list_categories shows them
+35 1 order must be a whole number from 0 to 9999
+== sweep-pos-update_category-menu dump
+=358
+== sweep-pos-remove_category-menu transcript
+case sweep-pos-remove_category-menu
+1 1 category is required
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 unknown category; list_categories shows them
+6 1 unknown argument; the arguments are category
+7 1 category is required
+8 1 category must be a string
+9 1 category must be a string
+10 1 category must be a string
+11 1 category must be a string
+12 1 category must be a string
+13 1 category must be a string
+14 1 unknown category; list_categories shows them
+15 1 unknown category; list_categories shows them
+16 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+== sweep-pos-remove_category-menu dump
+=358

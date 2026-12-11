@@ -1,0 +1,251 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "story",
+    srcs = ["src/mecase_story.c"],
+    headers = ["mecase_story.h"],
+    deps = [
+        "//systems/club/money/ledger:ledger",
+        "//systems/club/money/sales:sales",
+    ],
+)
+
+c_library(
+    name = "facts",
+    srcs = ["src/mecase_facts.c"],
+    headers = ["mecase_facts.h"],
+    deps = [
+        ":story",
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/dlog:dlog",
+        "//systems/club/money/ledger:ledger",
+        "//systems/club/money/sales:sales",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+)
+
+c_binary(
+    name = "cases_seed_facts",
+    srcs = ["src/cases_seed_facts_main.c"],
+    deps = [
+        ":facts",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_old",
+    srcs = ["src/cases_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_new",
+    srcs = ["src/cases_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+    ],
+)
+
+c_embed(name = "case_argument_errors", src = "cases/args/argument_errors.case", symbol = "mecase_case_argument_errors", max_bytes = 262144)
+c_embed(name = "case_classes_and_pnl", src = "cases/flow/classes_and_pnl.case", symbol = "mecase_case_classes_and_pnl", max_bytes = 262144)
+c_embed(name = "case_close_and_export", src = "cases/flow/close_and_export.case", symbol = "mecase_case_close_and_export", max_bytes = 262144)
+c_embed(name = "case_close_november", src = "cases/flow/close_november.case", symbol = "mecase_case_close_november", max_bytes = 262144)
+c_embed(name = "case_close_refusals", src = "cases/refused/close_refusals.case", symbol = "mecase_case_close_refusals", max_bytes = 262144)
+c_embed(name = "case_devices_and_reports", src = "cases/flow/devices_and_reports.case", symbol = "mecase_case_devices_and_reports", max_bytes = 262144)
+c_embed(name = "case_empty_months", src = "cases/empty/empty_months.case", symbol = "mecase_case_empty_months", max_bytes = 262144)
+c_embed(name = "case_tools_and_initialize", src = "cases/empty/tools_and_initialize.case", symbol = "mecase_case_tools_and_initialize", max_bytes = 262144)
+c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "mecase_base_empty", max_bytes = 4194304)
+c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "mecase_base_typical", max_bytes = 4194304)
+c_embed(name = "base_full", src = "data/base_full.dump", symbol = "mecase_base_full", max_bytes = 4194304)
+c_embed(name = "base_ledger", src = "data/base_ledger.dump", symbol = "mecase_base_ledger", max_bytes = 4194304)
+c_embed(name = "seed_ledger", src = "data/seed_ledger.dlog", symbol = "mecase_seed_ledger", max_bytes = 4194304)
+c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "mecase_golden_empty", max_bytes = 8388608)
+c_embed(name = "golden_args", src = "data/golden/args.old", symbol = "mecase_golden_args", max_bytes = 8388608)
+c_embed(name = "golden_flow_devices", src = "data/golden/flow_devices.old", symbol = "mecase_golden_flow_devices", max_bytes = 8388608)
+c_embed(name = "golden_flow_classes", src = "data/golden/flow_classes.old", symbol = "mecase_golden_flow_classes", max_bytes = 8388608)
+c_embed(name = "golden_flow_close", src = "data/golden/flow_close.old", symbol = "mecase_golden_flow_close", max_bytes = 8388608)
+c_embed(name = "golden_refused", src = "data/golden/refused.old", symbol = "mecase_golden_refused", max_bytes = 8388608)
+c_embed(name = "golden_sweep_empty", src = "data/golden/sweep_empty.old", symbol = "mecase_golden_sweep_empty", max_bytes = 8388608)
+c_embed(name = "golden_sweep_typical", src = "data/golden/sweep_typical.old", symbol = "mecase_golden_sweep_typical", max_bytes = 8388608)
+c_embed(name = "golden_sweep_ledger", src = "data/golden/sweep_ledger.old", symbol = "mecase_golden_sweep_ledger", max_bytes = 8388608)
+c_embed(name = "closetool_names", src = "data/closetool_names.txt", symbol = "mecase_closetool_names", max_bytes = 16384)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/mecase_apply.c",
+        "src/mecase_bundle.c",
+        "src/mecase_cases.c",
+        "src/mecase_delta.c",
+        "src/mecase_seeds.c",
+        "src/mecase_text.c",
+    ],
+    headers = [
+        "mecase_bundle.h",
+        "mecase_cases.h",
+    ],
+    deps = [
+        ":case_argument_errors",
+        ":case_classes_and_pnl",
+        ":case_close_and_export",
+        ":case_close_november",
+        ":case_close_refusals",
+        ":case_devices_and_reports",
+        ":case_empty_months",
+        ":case_tools_and_initialize",
+        ":base_empty",
+        ":base_typical",
+        ":base_full",
+        ":base_ledger",
+        ":seed_ledger",
+        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/mecase_goldens.c"],
+    headers = ["mecase_goldens.h"],
+    deps = [
+        ":golden_empty",
+        ":golden_args",
+        ":golden_flow_devices",
+        ":golden_flow_classes",
+        ":golden_flow_close",
+        ":golden_refused",
+        ":golden_sweep_empty",
+        ":golden_sweep_typical",
+        ":golden_sweep_ledger",
+        ":cases",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/mecase_coverage.c"],
+    headers = ["mecase_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/mecase_old.c"],
+    headers = ["mecase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "mecase_golden_old", srcs = ["src/mecase_golden_main.c"], deps = [":old_side"])
+
+c_binary(name = "mecase_try_old", srcs = ["src/mecase_try_old_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/mecase_convert.c",
+        "src/mecase_new.c",
+    ],
+    headers = ["mecase_new.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/convert/front:front",
+        "//tools/convert/front:old",
+        "//tools/convert/money:money",
+        "//tools/convert/venue:venue",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/dump/new/money:money",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_binary(name = "mecase_try_new", srcs = ["src/mecase_try_new_main.c"], deps = [":new_side"])
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/mecase_report.c"],
+    headers = ["tests/mecase_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/mecase_old_check.c"],
+    headers = ["tests/mecase_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/mecase_new_check.c"],
+    headers = ["tests/mecase_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/accepted:monthend",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_test(name = "monthend_old_empty_test", srcs = ["tests/monthend_old_empty_test.c"], deps = [":old_check"])
+c_test(name = "monthend_new_empty_test", srcs = ["tests/monthend_new_empty_test.c"], deps = [":new_check"])
+c_test(name = "monthend_old_args_test", srcs = ["tests/monthend_old_args_test.c"], deps = [":old_check"])
+c_test(name = "monthend_new_args_test", srcs = ["tests/monthend_new_args_test.c"], deps = [":new_check"])
+c_test(name = "monthend_old_flow_devices_test", srcs = ["tests/monthend_old_flow_devices_test.c"], deps = [":old_check"])
+c_test(name = "monthend_new_flow_devices_test", srcs = ["tests/monthend_new_flow_devices_test.c"], deps = [":new_check"])
+c_test(name = "monthend_old_flow_classes_test", srcs = ["tests/monthend_old_flow_classes_test.c"], deps = [":old_check"])
+c_test(name = "monthend_new_flow_classes_test", srcs = ["tests/monthend_new_flow_classes_test.c"], deps = [":new_check"])
+c_test(name = "monthend_old_flow_close_test", srcs = ["tests/monthend_old_flow_close_test.c"], deps = [":old_check"])
+c_test(name = "monthend_new_flow_close_test", srcs = ["tests/monthend_new_flow_close_test.c"], deps = [":new_check"])
+c_test(name = "monthend_old_refused_test", srcs = ["tests/monthend_old_refused_test.c"], deps = [":old_check"])
+c_test(name = "monthend_new_refused_test", srcs = ["tests/monthend_new_refused_test.c"], deps = [":new_check"])
+c_test(name = "monthend_old_sweep_empty_test", srcs = ["tests/monthend_old_sweep_empty_test.c"], deps = [":old_check"])
+c_test(name = "monthend_new_sweep_empty_test", srcs = ["tests/monthend_new_sweep_empty_test.c"], deps = [":new_check"])
+c_test(name = "monthend_old_sweep_typical_test", srcs = ["tests/monthend_old_sweep_typical_test.c"], deps = [":old_check"])
+c_test(name = "monthend_new_sweep_typical_test", srcs = ["tests/monthend_new_sweep_typical_test.c"], deps = [":new_check"])
+c_test(name = "monthend_old_sweep_ledger_test", srcs = ["tests/monthend_old_sweep_ledger_test.c"], deps = [":old_check"])
+c_test(name = "monthend_new_sweep_ledger_test", srcs = ["tests/monthend_new_sweep_ledger_test.c"], deps = [":new_check"])
+c_test(name = "monthend_bundle_test", srcs = ["tests/monthend_bundle_test.c"], deps = [":cases"])
+c_test(name = "monthend_cases_test", srcs = ["tests/monthend_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+c_test(
+    name = "monthend_old_seeds_test",
+    srcs = ["tests/monthend_old_seeds_test.c"],
+    deps = [
+        ":facts",
+        ":old_side",
+    ],
+)
+c_test(name = "monthend_coverage_test", srcs = ["tests/monthend_coverage_test.c"], deps = [":coverage", ":closetool_names"])

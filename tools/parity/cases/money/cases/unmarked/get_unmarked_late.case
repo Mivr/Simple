@@ -1,0 +1,11 @@
+case get-unmarked-late
+at 1796766600
+# local 2026-12-08 23:50
+# moneytool_get/an_ended_night_with_receipts_but_no_mark_says_it_ended
+call token:caller01 money.get {"date":"2026-12-05"}
+# expect Night 2026-12-05 (Saturday): not final, the receipts are still being taken in; the night ended 2026-12-06 
+# moneytool_get/night_without_receipts_or_mark_has_nothing_taken_in_yet
+call token:caller01 money.get {"date":"2026-12-02"}
+# expect Events: none in the calendar.
+# expect No income recorded.
+# expect Forecast: none.

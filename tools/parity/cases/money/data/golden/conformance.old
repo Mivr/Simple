@@ -1,0 +1,25 @@
+== conformance-money-typical transcript
+case conformance-money-typical
+1 0 Night 2050-06-15 (Wednesday): not started; it starts 2050-06-15 12:00.\nEvents: none in the calendar.\nNo income recorded.\nForecast: none.\n
+2 0 Set.\nForecast for night 2050-06-15 (Wednesday): 1200.50 EUR (low 900.00, high 1500.00; bar 700.00, door 400.00), made 2026-12-01 12:00 by hand, gross (VAT included).\n
+3 0 Night 2050-06-15 (Wednesday): not started; it starts 2050-06-15 12:00.\nEvents: none in the calendar.\nNo income recorded.\nForecast 1200.50 EUR (low 900.00, high 1500.00; bar 700.00, door 400.00), made 2026-12-01 12:00 by hand.\n
+4 0 Set; it replaces the forecast made 2026-12-01 12:00 by hand (expected 1200.50 EUR).\nForecast for night 2050-06-15 (Wednesday): 1300.00 EUR, made 2026-12-01 12:00 by hand, gross (VAT included).\n
+5 0 Night 2050-06-15 (Wednesday): not started; it starts 2050-06-15 12:00.\nEvents: none in the calendar.\nNo income recorded.\nForecast 1300.00 EUR, made 2026-12-01 12:00 by hand.\n
+6 0 1 night from 2050-06-15 to 2050-06-16 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n2050-06-15 Wed | not started | no income | forecast 1300.00 | no events\nTotals over 1 night: income 0.00 = bar 0.00 + door 0.00 + other 0.00 | cash 0.00, card 0.00, other 0.00 | tips 0.00 | receipts 0, voided 0 | forecast 1300.00 over 1 night not started yet; nothing to compare yet.\nTips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n
+7 1 low: must not be above expected.\n
+8 1 expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+9 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+10 1 expected: required.\n
+11 0 Night 2050-06-15 (Wednesday): not started; it starts 2050-06-15 12:00.\nEvents: none in the calendar.\nNo income recorded.\nForecast 1300.00 EUR, made 2026-12-01 12:00 by hand.\n
+12 0 Night 2027-01-14 (Thursday): not started; it starts 2027-01-14 12:00.\nEvents: Night 01 (event 00000100-0000-0000-0000-000000000000).\nNo income recorded.\nForecast: none.\n
+13 0 Night 2027-01-14 (Thursday): not started; it starts 2027-01-14 12:00.\nEvents: Night 01 (event 00000100-0000-0000-0000-000000000000).\nNo income recorded.\nForecast: none.\n
+14 0 3 nights from 2027-01-13 to 2027-01-16 with income, a forecast or an event. Amounts in EUR, gross (VAT included); income does not include tips.\n2027-01-14 Thu | not started | no income | forecast none | events: Night 01\n2027-01-15 Fri | not started | no income | forecast none | events: Night 01; Night 02\n2027-01-16 Sat | not started | no income | forecast none | events: Night 02; Night 03\nTotals over 3 nights: income 0.00 = bar 0.00 + door 0.00 + other 0.00 | cash 0.00, card 0.00, other 0.00 | tips 0.00 | receipts 0, voided 0 | no forecast to compare.\nTips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n
+15 1 date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 from_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 to_date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+== conformance-money-typical dump
+=299
+-1
++money.forecast night=29385 has=0 source=2 made=1796119200 low=0 expected=130000 high=0 bar=0 door=0
++money.forecast_counts nights=1 rejected=0
+=14

@@ -1,0 +1,13 @@
+case outcomes
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+# invtool_reading/each_outcome_is_recorded_with_its_word
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"unreadable","reason":"blurred","extractors":"local_and_claude"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"skipped","reason":"a spreadsheet"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"not_an_invoice","reason":"delivery note"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Example Trade Ltd","supplier_eik":"301 186 429","supplier_vat_number":"bg301186429","iban":"bg42 zzbk 4002 1000 0005 55","bic":"zzbkbgsf","invoice_number":"77","issue_date":"2026-11-20","net":100,"vat":20,"gross":120,"currency":"EUR","payment_method":"bank_transfer","reason":"two pages"}
+# expect Recorded the reading of invoice 1: unreadable.\ninvoice 1 | found #-#-# #:# | unreadable: blurred | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+# expect Recorded the reading of invoice 1: skipped.\ninvoice 1 | found #-#-# #:# | skipped: a spreadsheet |
+# expect Recorded the reading of invoice 1: not an invoice.\ninvoice 1 | found #-#-# #:# | not an invoice: delivery note |
+# expect Refused: invoice 1 was already read (not an invoice: delivery note); a different reading cannot replace it. A person can correct it with correct_invoice. Nothing changed.\n
+call token:caller01 invoices.get {"invoice_id":1}

@@ -1,0 +1,23 @@
+== sweep-books-accounts-full transcript
+case sweep-books-accounts-full
+1 0 Accounts: 0.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Accounts: 0.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 month: give a month as YYYY-MM.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 month: give a month as YYYY-MM.\n
+14 1 month: give a month as YYYY-MM.\n
+15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+16 1 month: give a month as YYYY-MM.\n
+17 1 month: give a month as YYYY-MM.\n
+18 1 month: give a month as YYYY-MM.\n
+19 1 month: give a month as YYYY-MM.\n
+== sweep-books-accounts-full dump
+=2171

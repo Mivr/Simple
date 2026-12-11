@@ -1,0 +1,14 @@
+case change-account
+at 1796112000
+call token:caller01 books.set_account {"label":"pay-old","kind":"payment_institution","currency":"EUR","opened_date":"2025-03-01","iban":"LT123500010001234567"}
+call token:caller01 books.submit_statement {"account":"pay-old","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0,"line_count":1}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-25","amount":5,"bank_ref":"1","seq":2,"kind":"transfer_in"}]}
+# booktool_account/a_change_keeps_what_is_not_given
+call token:caller01 books.set_account {"account":"1","label":"pay-main","kind":"payment_institution","iban":"lt12 3500 0100 0123 4567"}
+call token:caller01 books.set_account {"account":"pay-main","closed_date":"2026-11-30"}
+call token:caller01 books.set_account {"account":"pay-main","closed_date":""}
+# expect Changed account 1.\n
+# expect Account 1 pay-main | payment institution | EUR | IBAN LT123500010001234567 | opened 2025-03-01 | 
+# expect last balance 0.00 EUR on 2026-11-30\n
+# expect closed 2026-11-30 | last balance 0.00 EUR on 2026-11-30\n
+# expect last balance 0.00 EUR on 2026-11-30

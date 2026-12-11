@@ -1,0 +1,17 @@
+case void-statement
+at 1796889600
+call token:caller01 books.set_account {"label":"bank-main","kind":"bank","currency":"EUR","opened_date":"2025-01-01","iban":"BG51EXMP96611020345678"}
+call token:caller01 books.set_account {"label":"wallet-eur","kind":"acquirer_wallet","currency":"EUR","opened_date":"2025-01-01"}
+call token:caller01 books.set_account {"label":"bank-leva","kind":"bank","currency":"BGN","opened_date":"2025-01-01"}
+call token:caller01 books.submit_statement {"account":"bank-main","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"wallet-eur","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"bank-leva","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+# booktool_unmatch_void/void_takes_a_statement_with_its_lines
+call token:caller01 books.submit_lines {"statement_id":2,"lines":[{"booked_date":"2026-11-05","amount":-10,"bank_ref":"1","seq":2,"kind":"fee"},{"booked_date":"2026-11-06","amount":10,"bank_ref":"2","seq":3,"kind":"transfer_in"}]}
+call token:caller01 books.void {"statement_id":2,"void_reason":"wrong_import"}
+call token:caller01 books.void {"statement_id":2,"void_reason":"wrong_import"}
+call token:caller01 books.lines {"month":"2026-11"}
+# expect Voided statement 2 of wallet-eur, 2026-09-01 to 2026-12-31, and its 2 lines (wrong_import).\n
+# expect Refused: statement 2 is already voided; nothing changed.\n
+# expect Bank lines 2026-11: 0 lines, in 0.00 EUR, out 0.00 EUR; unmatched 0, 0.00 EUR.\n
+# expect No unmatched lines.\n

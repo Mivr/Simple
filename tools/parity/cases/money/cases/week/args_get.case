@@ -1,0 +1,27 @@
+case args-get
+at 1796554800
+# local 2026-12-06 13:00
+# moneytool_args/get_needs_exactly_one_of_date_and_event_id
+call token:caller01 money.get {}
+call token:caller01 money.get {"date":"2026-12-05","event_id":"3F1E9A52-7C4B-4D2E-9A61-0B5C8D7E2F10"}
+# expect give either date or event_id.\n
+# moneytool_args/get_refuses_bad_dates
+call token:caller01 money.get {"date":"2026-13-45"}
+call token:caller01 money.get {"date":"2026-02-30"}
+call token:caller01 money.get {"date":"1999-12-31"}
+call token:caller01 money.get {"date":"2100-01-01"}
+call token:caller01 money.get {"date":"2000-01-01"}
+call token:caller01 money.get {"date":"2099-12-31"}
+call token:caller01 money.get {"date":"2026-12-5"}
+call token:caller01 money.get {"date":5}
+call token:caller01 money.get {"date":""}
+call token:caller01 money.get {"date":" 2026-12-05"}
+# expect date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+# moneytool_args/get_refuses_bad_and_unknown_events
+call token:caller01 money.get {"event_id":"not-a-uuid"}
+call token:caller01 money.get {"event_id":"00000000-0000-4000-8000-0000000000ff"}
+call token:caller01 money.get {"event_id":""}
+call token:caller01 money.get {"event_id":7}
+call token:caller01 money.get {"event_id":"3f1e9a52-7c4b-4d2e-9a61-0b5c8d7e2f1"}
+# expect event_id: not a UUID.\n
+# expect event_id: no event with this id in the calendar.\n

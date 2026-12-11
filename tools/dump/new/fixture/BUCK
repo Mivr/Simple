@@ -2,11 +2,25 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(
     name = "fixture",
-    srcs = ["dumpfixture.c", "dumpfixture_notify.c", "dumpfixture_venue.c"],
+    srcs = [
+        "dumpfixture.c",
+        "dumpfixture_bank.c",
+        "dumpfixture_books.c",
+        "dumpfixture_close.c",
+        "dumpfixture_money.c",
+        "dumpfixture_notify.c",
+        "dumpfixture_pos.c",
+        "dumpfixture_recon.c",
+        "dumpfixture_venue.c",
+        "dumpfixture_viva.c",
+    ],
     headers = ["dumpfixture.h"],
     deps = [
         "//lib/ds/textparts:textparts",
+        "//lib/fmt/eutime:eutime",
         "//lib/rt/rawfile:rawfile",
+        "//tools/convert/books:old",
+        "//tools/convert/money:old",
         "//tools/convert/front:old",
         "//tools/convert/venue:old",
     ],

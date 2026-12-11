@@ -1,0 +1,9 @@
+case gone
+at 1796041800
+# banktool_request/a_gone_beneficiary_is_refused
+call token:caller01 bank.request_payment {"beneficiary_id":"c4a07b21-5e6f-4a1b-9c2d-3e4f5a6b7c8d","amount":1,"reason":"x","due_date":"2026-12-05"}
+call token:caller01 bank.request_payment {"beneficiary_id":"9d2e4f60-1a2b-4c3d-8e9f-0a1b2c3d4e5f","amount":1,"reason":"x","due_date":"2026-12-05"}
+call token:caller01 bank.list_requests {}
+# expect Refused: beneficiary c4a07b21-5e6f-4a1b-9c2d-3e4f5a6b7c8d is no longer saved in the Viva app; nothing changed.
+# expect Requested payment 1; not paid yet. Pay it in the Viva app:
+# expect 1 open payment request.

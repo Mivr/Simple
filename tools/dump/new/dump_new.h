@@ -14,7 +14,7 @@
 
 enum { DUMP_NEW_LINE_BYTES = 8192, DUMP_NEW_SYNC_ROWS = 4, DUMP_NEW_QUALIFIED_BYTES = 112 };
 
-enum { DUMP_NEW_PHASE3 = 0, DUMP_NEW_VENUE = 1, DUMP_NEW_NOTIFY = 2 };
+enum { DUMP_NEW_PHASE3 = 0, DUMP_NEW_VENUE = 1, DUMP_NEW_NOTIFY = 2, DUMP_NEW_MONEY = 4, DUMP_NEW_OUTSIDE = 8 };
 
 typedef enum {
     DUMP_NEW_OK = 0,
@@ -33,7 +33,11 @@ typedef struct dump_new_sink {
     bool (*line)(void *context, core_str_t text);
 } dump_new_sink;
 
-typedef struct dump_new_writer {
+typedef struct dump_new_writer dump_new_writer;
+
+typedef void (*dump_new_printer)(dump_new_writer *writer);
+
+struct dump_new_writer {
     const evreplay *replay;
     dump_new_sink sink;
     size_t length;
@@ -41,8 +45,9 @@ typedef struct dump_new_writer {
     unsigned families;
     dump_new_rc failure;
     bool open;
+    dump_new_printer money;
     char text[DUMP_NEW_LINE_BYTES];
-} dump_new_writer;
+};
 
 typedef struct dump_new_work {
     evreplay replay;
@@ -64,6 +69,7 @@ typedef struct dump_new_config {
     dump_new_sink sink;
     dump_new_work *work;
     unsigned families;
+    dump_new_printer money;
 } dump_new_config;
 
 typedef struct dump_new_report {
@@ -122,6 +128,9 @@ void dump_new_feedback(dump_new_writer *writer);
 void dump_new_shifts(dump_new_writer *writer);
 void dump_new_contracts(dump_new_writer *writer);
 void dump_new_labour(dump_new_writer *writer);
+void dump_new_viva(dump_new_writer *writer);
+void dump_new_outside_venue(dump_new_writer *writer);
+void dump_new_outside_money(dump_new_writer *writer);
 void dump_new_notify(dump_new_writer *writer);
 void dump_new_front_people(dump_new_writer *writer);
 void dump_new_money(dump_new_writer *writer);

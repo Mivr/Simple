@@ -1,0 +1,144 @@
+== typed-and-parsed-empty transcript
+case typed-and-parsed-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | opened 2025-03-01 | no statement yet\n
+2 0 Added account 2 leva.\nAccount 2 leva | bank | BGN | opened 2026-01-01 | no statement yet\n
+3 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+4 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 10:00 | waiting to be read | pdf | 20002 bytes | md5 0000000000000000000000005a5a5a5c | Drive file 1Exmpl0Fi1e0000000000000000000002 | inbox/scan_0002.pdf\n
+5 0 Added invoice 3: waiting to be read.\ninvoice 3 | found 2026-12-01 10:00 | waiting to be read | pdf | 20003 bytes | md5 0000000000000000000000005a5a5a5d | Drive file 1Exmpl0Fi1e0000000000000000000003 | inbox/scan_0003.pdf\n
+6 0 Added invoice 4: waiting to be read.\ninvoice 4 | found 2026-12-01 10:00 | waiting to be read | pdf | 20004 bytes | md5 0000000000000000000000005a5a5a5e | Drive file 1Exmpl0Fi1e0000000000000000000004 | inbox/scan_0004.pdf\n
+7 0 Added invoice 5: waiting to be read.\ninvoice 5 | found 2026-12-01 10:00 | waiting to be read | pdf | 20005 bytes | md5 0000000000000000000000005a5a5a5f | Drive file 1Exmpl0Fi1e0000000000000000000005 | inbox/scan_0005.pdf\n
+8 0 Recorded statement 1 of pay-old, 2026-11-01 to 2026-11-30: 1 line expected, 0.00 EUR to 12.50 EUR.\n
+9 0 Recorded statement 2 of pay-old, 2026-10-01 to 2026-10-31: 0 lines expected, -3.50 EUR to 0.00 EUR.\n
+10 0 Accounts: 2.\nAccount 1 pay-old | payment institution | EUR | opened 2025-03-01 | last balance 12.50 EUR on 2026-11-30\n  2026-11: statement 1 incomplete (0 of 1 line, 0.00 of 12.50 EUR)\nAccount 2 leva | bank | BGN | opened 2026-01-01 | no statement yet\n  2026-11: no statement from 2026-11-01\n
+== typed-and-parsed-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=11
+-1
++invoices.record id=1 seen=1796112000 modified=1796000001 decided=0 issued_day=0 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.record id=2 seen=1796112000 modified=1796000002 decided=0 issued_day=0 tax_day=0 due_day=0 size=20002 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5c confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0002.pdf" drive_id="1Exmpl0Fi1e0000000000000000000002" reader_note="" person_note=""
++invoices.record id=3 seen=1796112000 modified=1796000003 decided=0 issued_day=0 tax_day=0 due_day=0 size=20003 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5d confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0003.pdf" drive_id="1Exmpl0Fi1e0000000000000000000003" reader_note="" person_note=""
++invoices.record id=4 seen=1796112000 modified=1796000004 decided=0 issued_day=0 tax_day=0 due_day=0 size=20004 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5e confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0004.pdf" drive_id="1Exmpl0Fi1e0000000000000000000004" reader_note="" person_note=""
++invoices.record id=5 seen=1796112000 modified=1796000005 decided=0 issued_day=0 tax_day=0 due_day=0 size=20005 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5f confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0005.pdf" drive_id="1Exmpl0Fi1e0000000000000000000005" reader_note="" person_note=""
++invoices.counts records=5 ibans=0 rejected=0 texts_refused=0
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="" label="pay-old"
++books.account id=2 kind=1 currency=975 opened_day=20454 closed_day=0 iban="" label="leva"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=1250 lines=1 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=1 source=1 from_day=20727 to_day=20757 file=2 opening=-350 closing=0 lines=0 source_file=0 checksum=00112233445566778899aabbccddeeff void_reason=0
++books.bank_counts accounts=2 statements=2 lines=0 rejected=0 refused=0
+=7
+== source-and-currency-empty transcript
+case source-and-currency-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | opened 2025-03-01 | no statement yet\n
+2 0 Added account 2 leva.\nAccount 2 leva | bank | BGN | opened 2026-01-01 | no statement yet\n
+3 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+4 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 10:00 | waiting to be read | pdf | 20002 bytes | md5 0000000000000000000000005a5a5a5c | Drive file 1Exmpl0Fi1e0000000000000000000002 | inbox/scan_0002.pdf\n
+5 0 Added invoice 3: waiting to be read.\ninvoice 3 | found 2026-12-01 10:00 | waiting to be read | pdf | 20003 bytes | md5 0000000000000000000000005a5a5a5d | Drive file 1Exmpl0Fi1e0000000000000000000003 | inbox/scan_0003.pdf\n
+6 0 Added invoice 4: waiting to be read.\ninvoice 4 | found 2026-12-01 10:00 | waiting to be read | pdf | 20004 bytes | md5 0000000000000000000000005a5a5a5e | Drive file 1Exmpl0Fi1e0000000000000000000004 | inbox/scan_0004.pdf\n
+7 0 Added invoice 5: waiting to be read.\ninvoice 5 | found 2026-12-01 10:00 | waiting to be read | pdf | 20005 bytes | md5 0000000000000000000000005a5a5a5f | Drive file 1Exmpl0Fi1e0000000000000000000005 | inbox/scan_0005.pdf\n
+8 0 Recorded statement 1 of leva, 2026-11-01 to 2026-11-30: 40 lines expected, 480.75 BGN (245.80 EUR) to 100000000.00 BGN (51129188.12 EUR).\n
+== source-and-currency-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=11
+-1
++invoices.record id=1 seen=1796112000 modified=1796000001 decided=0 issued_day=0 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.record id=2 seen=1796112000 modified=1796000002 decided=0 issued_day=0 tax_day=0 due_day=0 size=20002 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5c confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0002.pdf" drive_id="1Exmpl0Fi1e0000000000000000000002" reader_note="" person_note=""
++invoices.record id=3 seen=1796112000 modified=1796000003 decided=0 issued_day=0 tax_day=0 due_day=0 size=20003 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5d confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0003.pdf" drive_id="1Exmpl0Fi1e0000000000000000000003" reader_note="" person_note=""
++invoices.record id=4 seen=1796112000 modified=1796000004 decided=0 issued_day=0 tax_day=0 due_day=0 size=20004 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5e confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0004.pdf" drive_id="1Exmpl0Fi1e0000000000000000000004" reader_note="" person_note=""
++invoices.record id=5 seen=1796112000 modified=1796000005 decided=0 issued_day=0 tax_day=0 due_day=0 size=20005 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5f confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0005.pdf" drive_id="1Exmpl0Fi1e0000000000000000000005" reader_note="" person_note=""
++invoices.counts records=5 ibans=0 rejected=0 texts_refused=0
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="" label="pay-old"
++books.account id=2 kind=1 currency=975 opened_day=20454 closed_day=0 iban="" label="leva"
++books.statement id=1 account=2 source=1 from_day=20758 to_day=20787 file=0 opening=48075 closing=10000000000 lines=40 source_file=3 checksum=ffeeddccbbaa99887766554433221100 void_reason=0
++books.bank_counts accounts=2 statements=1 lines=0 rejected=0 refused=0
+=7
+== statement-retry-empty transcript
+case statement-retry-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | opened 2025-03-01 | no statement yet\n
+2 0 Added account 2 leva.\nAccount 2 leva | bank | BGN | opened 2026-01-01 | no statement yet\n
+3 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+4 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 10:00 | waiting to be read | pdf | 20002 bytes | md5 0000000000000000000000005a5a5a5c | Drive file 1Exmpl0Fi1e0000000000000000000002 | inbox/scan_0002.pdf\n
+5 0 Added invoice 3: waiting to be read.\ninvoice 3 | found 2026-12-01 10:00 | waiting to be read | pdf | 20003 bytes | md5 0000000000000000000000005a5a5a5d | Drive file 1Exmpl0Fi1e0000000000000000000003 | inbox/scan_0003.pdf\n
+6 0 Added invoice 4: waiting to be read.\ninvoice 4 | found 2026-12-01 10:00 | waiting to be read | pdf | 20004 bytes | md5 0000000000000000000000005a5a5a5e | Drive file 1Exmpl0Fi1e0000000000000000000004 | inbox/scan_0004.pdf\n
+7 0 Added invoice 5: waiting to be read.\ninvoice 5 | found 2026-12-01 10:00 | waiting to be read | pdf | 20005 bytes | md5 0000000000000000000000005a5a5a5f | Drive file 1Exmpl0Fi1e0000000000000000000005 | inbox/scan_0005.pdf\n
+8 0 Recorded statement 1 of pay-old, 2026-11-01 to 2026-11-30: 1 line expected, 0.00 EUR to 12.50 EUR.\n
+9 0 Already recorded as statement 1.\n
+== statement-retry-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=11
+-1
++invoices.record id=1 seen=1796112000 modified=1796000001 decided=0 issued_day=0 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.record id=2 seen=1796112000 modified=1796000002 decided=0 issued_day=0 tax_day=0 due_day=0 size=20002 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5c confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0002.pdf" drive_id="1Exmpl0Fi1e0000000000000000000002" reader_note="" person_note=""
++invoices.record id=3 seen=1796112000 modified=1796000003 decided=0 issued_day=0 tax_day=0 due_day=0 size=20003 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5d confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0003.pdf" drive_id="1Exmpl0Fi1e0000000000000000000003" reader_note="" person_note=""
++invoices.record id=4 seen=1796112000 modified=1796000004 decided=0 issued_day=0 tax_day=0 due_day=0 size=20004 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5e confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0004.pdf" drive_id="1Exmpl0Fi1e0000000000000000000004" reader_note="" person_note=""
++invoices.record id=5 seen=1796112000 modified=1796000005 decided=0 issued_day=0 tax_day=0 due_day=0 size=20005 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5f confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0005.pdf" drive_id="1Exmpl0Fi1e0000000000000000000005" reader_note="" person_note=""
++invoices.counts records=5 ibans=0 rejected=0 texts_refused=0
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="" label="pay-old"
++books.account id=2 kind=1 currency=975 opened_day=20454 closed_day=0 iban="" label="leva"
++books.statement id=1 account=1 source=2 from_day=20758 to_day=20787 file=0 opening=0 closing=1250 lines=1 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.bank_counts accounts=2 statements=1 lines=0 rejected=0 refused=0
+=7
+== attach-closed-month-empty transcript
+case attach-closed-month-empty
+1 0 Added account 1 pay-old.\nAccount 1 pay-old | payment institution | EUR | opened 2025-03-01 | no statement yet\n
+2 0 Added account 2 leva.\nAccount 2 leva | bank | BGN | opened 2026-01-01 | no statement yet\n
+3 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+4 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 10:00 | waiting to be read | pdf | 20002 bytes | md5 0000000000000000000000005a5a5a5c | Drive file 1Exmpl0Fi1e0000000000000000000002 | inbox/scan_0002.pdf\n
+5 0 Added invoice 3: waiting to be read.\ninvoice 3 | found 2026-12-01 10:00 | waiting to be read | pdf | 20003 bytes | md5 0000000000000000000000005a5a5a5d | Drive file 1Exmpl0Fi1e0000000000000000000003 | inbox/scan_0003.pdf\n
+6 0 Added invoice 4: waiting to be read.\ninvoice 4 | found 2026-12-01 10:00 | waiting to be read | pdf | 20004 bytes | md5 0000000000000000000000005a5a5a5e | Drive file 1Exmpl0Fi1e0000000000000000000004 | inbox/scan_0004.pdf\n
+7 0 Added invoice 5: waiting to be read.\ninvoice 5 | found 2026-12-01 10:00 | waiting to be read | pdf | 20005 bytes | md5 0000000000000000000000005a5a5a5f | Drive file 1Exmpl0Fi1e0000000000000000000005 | inbox/scan_0005.pdf\n
+8 0 Recorded statement 1 of pay-old, 2026-10-01 to 2026-10-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+9 0 Attached file 4 to statement 1.\n
+10 0 Unchanged: statement 1 already has file 4.\n
+11 0 Waived statements of 2026-10 for pay-old: test.\n1 statements: open (target 2026-11-03). leva: no statement from 2026-10-01; the reader submits it with books.submit_statement. Waived for pay-old by caller01 on 2026-12-01: test.\n
+12 0 Waived statements of 2026-10 for leva: test.\n1 statements: waived. Waived for pay-old by caller01 on 2026-12-01: test. Waived for leva by caller01 on 2026-12-01: test.\n
+13 0 Waived fiscal of 2026-10: test.\n2 fiscal: waived. Waived by caller01 on 2026-12-01: test.\n
+14 0 Waived bank_matched of 2026-10: test.\n4 bank_matched: done. Waived by caller01 on 2026-12-01: test.\n
+15 0 Waived cash of 2026-10: test.\n5 cash: waived. Waived by caller01 on 2026-12-01: test.\n
+16 0 Waived shifts of 2026-10: test.\n6 shifts: waived. Waived by caller01 on 2026-12-01: test.\n
+17 0 Confirmed paper_invoices_scanned of 2026-10.\n7 paper_invoices_scanned: done (confirmed by caller01 on 2026-12-01).\n
+18 0 Confirmed undocumented_reviewed of 2026-10.\n8 undocumented_reviewed: done (confirmed by caller01 on 2026-12-01).\n
+19 0 Closed 2026-10.\nFigures stored: bank net 0.00 EUR; cash net 0.00 EUR; invoices 0.00 EUR; receipts 0.00 EUR; fiscal 0.00 EUR; undocumented 0.00 EUR; shift pay 0.00 EUR.\nBuild the package with the pack program, send it, then confirm package_sent.\n
+20 0 Attached file 5 to statement 1.\n
+== attach-closed-month-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=11
+-1
++invoices.record id=1 seen=1796112000 modified=1796000001 decided=0 issued_day=0 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.record id=2 seen=1796112000 modified=1796000002 decided=0 issued_day=0 tax_day=0 due_day=0 size=20002 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5c confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0002.pdf" drive_id="1Exmpl0Fi1e0000000000000000000002" reader_note="" person_note=""
++invoices.record id=3 seen=1796112000 modified=1796000003 decided=0 issued_day=0 tax_day=0 due_day=0 size=20003 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5d confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0003.pdf" drive_id="1Exmpl0Fi1e0000000000000000000003" reader_note="" person_note=""
++invoices.record id=4 seen=1796112000 modified=1796000004 decided=0 issued_day=0 tax_day=0 due_day=0 size=20004 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5e confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0004.pdf" drive_id="1Exmpl0Fi1e0000000000000000000004" reader_note="" person_note=""
++invoices.record id=5 seen=1796112000 modified=1796000005 decided=0 issued_day=0 tax_day=0 due_day=0 size=20005 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5f confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/scan_0005.pdf" drive_id="1Exmpl0Fi1e0000000000000000000005" reader_note="" person_note=""
++invoices.counts records=5 ibans=0 rejected=0 texts_refused=0
++books.account id=1 kind=2 currency=978 opened_day=20148 closed_day=0 iban="" label="pay-old"
++books.account id=2 kind=1 currency=975 opened_day=20454 closed_day=0 iban="" label="leva"
++books.statement id=1 account=1 source=2 from_day=20727 to_day=20757 file=5 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.bank_counts accounts=2 statements=1 lines=0 rejected=0 refused=0
+=2
+-1
++monthend.month month=20727 state=2 closes=1 reopens=0 closed_by=1 reopened_by=0 closed=1796112000 reopened=0 bank_net=0 cash_net=0 invoices_euro=0 receipts=0 fiscal=0 undocumented=0 shift_pay=0
++monthend.mark month=20727 item=1 subject=1 report=0 action=2 person=1 decided=1796112000 note="test"
++monthend.mark month=20727 item=1 subject=2 report=0 action=2 person=1 decided=1796112000 note="test"
++monthend.mark month=20727 item=2 subject=0 report=0 action=2 person=1 decided=1796112000 note="test"
++monthend.mark month=20727 item=4 subject=0 report=0 action=2 person=1 decided=1796112000 note="test"
++monthend.mark month=20727 item=5 subject=0 report=0 action=2 person=1 decided=1796112000 note="test"
++monthend.mark month=20727 item=6 subject=0 report=0 action=2 person=1 decided=1796112000 note="test"
++monthend.mark month=20727 item=7 subject=0 report=0 action=1 person=1 decided=1796112000 note=""
++monthend.mark month=20727 item=8 subject=0 report=0 action=1 person=1 decided=1796112000 note=""
++monthend.counts months=1 marks=8 classes=0 rejected=0
+=4

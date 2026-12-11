@@ -1,0 +1,174 @@
+== unbalanced-empty transcript
+case unbalanced-empty
+1 0 Added account 1 bank-main.\nAccount 1 bank-main | bank | EUR | IBAN BG51EXMP96611020345678 | opened 2025-01-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-01-01 | no statement yet\n
+3 0 Added account 3 bank-leva.\nAccount 3 bank-leva | bank | BGN | opened 2025-01-01 | no statement yet\n
+4 0 Recorded statement 1 of bank-main, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+5 0 Recorded statement 2 of wallet-eur, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+6 0 Recorded statement 3 of bank-leva, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+7 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 0 lines, sum -20.00 EUR, expected 0.00 EUR.\n
+8 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-10 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+9 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-10 | Example Ltd | EIK none | no 15 | 15.00 EUR | due 2026-11-24 (none printed) (16 days overdue) | bank_transfer | IBAN none | unpaid | check: supplier_eik, iban\nCheck: supplier_eik, iban not read.\n
+10 1 Refused: the match does not balance: money -20.00 EUR, explained 15.00 EUR, difference -5.00 EUR. Give amounts, add a reason, or add the missing item. Nothing changed.\n
+11 0 Matched 2 items as match 1: money -15.00 EUR, explained by invoice 1.\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | partly matched 15.00 of 20.00 EUR (match 1)\nInvoice 1 | Example Ltd | 15 | 15.00 EUR | now 0.00 EUR open\nInvoice 1 is now marked paid by bank (it had no payment link).\n
+12 0 Matched 2 items as match 2: money -5.00 EUR, explained by reason fee.\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | matched (match 1, 2)\n
+== unbalanced-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=11
+-1
++invoices.record id=1 seen=1796889600 modified=1796000001 decided=0 issued_day=20767 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=1500 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=3 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="Example Ltd" vat_no="" number="15" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note="bank bank-main line 1, match 1"
+-1
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+-1
++books.account id=1 kind=1 currency=978 opened_day=20089 closed_day=0 iban="BG51EXMP96611020345678" label="bank-main"
++books.account id=2 kind=3 currency=978 opened_day=20089 closed_day=0 iban="" label="wallet-eur"
++books.account id=3 kind=1 currency=975 opened_day=20089 closed_day=0 iban="" label="bank-leva"
++books.statement id=1 account=1 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=3 account=3 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=2 booked_day=20760 value_day=0 amount=-2000 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=3 statements=3 lines=1 rejected=0 refused=0
++books.match id=1 month=20758 members=2 flags=2 sum=0 opened_by=1 dissolved_by=0 note="" dissolve_note=""
++books.member match=1 index=0 kind=1 reason=0 undocumented=0 ref=1 night=20760 payee=0 decided_by=1 amount=-1500 flags=0
++books.member match=1 index=1 kind=3 reason=0 undocumented=0 ref=1 night=0 payee=0 decided_by=1 amount=1500 flags=0
++books.match id=2 month=20758 members=2 flags=2 sum=0 opened_by=1 dissolved_by=0 note="" dissolve_note=""
++books.member match=2 index=0 kind=1 reason=0 undocumented=0 ref=1 night=20760 payee=0 decided_by=1 amount=-500 flags=0
++books.member match=2 index=1 kind=5 reason=1 undocumented=0 ref=0 night=0 payee=0 decided_by=1 amount=500 flags=0
++books.month month=20758 unbalanced=0
++books.recon_counts matches=2 members=4 rejected=0 refused=0 months=1
+=6
+== partial-payment-empty transcript
+case partial-payment-empty
+1 0 Added account 1 bank-main.\nAccount 1 bank-main | bank | EUR | IBAN BG51EXMP96611020345678 | opened 2025-01-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-01-01 | no statement yet\n
+3 0 Added account 3 bank-leva.\nAccount 3 bank-leva | bank | BGN | opened 2025-01-01 | no statement yet\n
+4 0 Recorded statement 1 of bank-main, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+5 0 Recorded statement 2 of wallet-eur, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+6 0 Recorded statement 3 of bank-leva, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+7 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 0 lines, sum -200.00 EUR, expected 0.00 EUR.\n
+8 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 2 of 0 lines, sum -300.00 EUR, expected 0.00 EUR.\n
+9 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-10 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+10 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-10 | Example Ltd | EIK none | no 300 | 300.00 EUR | due 2026-11-24 (none printed) (16 days overdue) | bank_transfer | IBAN BG51EXMP96611020345678 | unpaid | check: supplier_eik\nCheck: supplier_eik not read.\n
+11 0 Matched 2 items as match 1: money -200.00 EUR, explained by invoice 1.\nLine 1 | 2026-11-03 | bank-main | -200.00 EUR | fee | matched (match 1)\nInvoice 1 | Example Ltd | 300 | 300.00 EUR | now 100.00 EUR open\n
+12 0 Matched 2 items as match 2: money -100.00 EUR, explained by invoice 1.\nLine 2 | 2026-11-20 | bank-main | -100.00 EUR | fee | matched (match 2)\nInvoice 1 | Example Ltd | 300 | 300.00 EUR | now 0.00 EUR open\nInvoice 1 is now marked paid by bank (it had no payment link).\n
+13 0 Dissolved match 1.\nLine 1 | 2026-11-03 | bank-main | -200.00 EUR | fee | unmatched\nInvoice 1 | Example Ltd | 300 | 300.00 EUR | now 200.00 EUR open\n
+14 0 Dissolved match 2.\nLine 2 | 2026-11-20 | bank-main | -100.00 EUR | fee | unmatched\nInvoice 1 | Example Ltd | 300 | 300.00 EUR | now 300.00 EUR open\nRemoved the payment link of invoice 1 (paid by bank, match 2).\n
+15 0 Invoice 1: read; unpaid, due 2026-11-24 (none printed) (16 days overdue).\nFile: inbox/scan_0001.pdf | Drive file 1Exmpl0Fi1e0000000000000000000001 (https://drive.google.com/file/d/1Exmpl0Fi1e0000000000000000000001/view) | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | modified 2026-11-30 02:53 | found 2026-12-10 10:00\nsupplier_name: Example Ltd\nsupplier_eik: not read\nsupplier_vat_number: not read\niban: BG51EXMP96611020345678\nbic: not read\ninvoice_number: 300\nissue_date: 2026-11-10\ntax_event_date: not read\ndue_date: not read\nnet: not read\nvat: not read\ngross: 300.00 EUR\ncurrency: EUR\npayment_method: bank_transfer\ndocument_kind: invoice\npaid_on_document: no\nRead by local models.\nCheck: supplier_eik not read.\n
+== partial-payment-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=11
+-1
++invoices.record id=1 seen=1796889600 modified=1796000001 decided=0 issued_day=20767 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=30000 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="BG51EXMP96611020345678" supplier="Example Ltd" vat_no="" number="300" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note="bank bank-main line 2, match 2"
+-1
++invoices.counts records=1 ibans=1 rejected=0 texts_refused=0
+-1
++books.account id=1 kind=1 currency=978 opened_day=20089 closed_day=0 iban="BG51EXMP96611020345678" label="bank-main"
++books.account id=2 kind=3 currency=978 opened_day=20089 closed_day=0 iban="" label="wallet-eur"
++books.account id=3 kind=1 currency=975 opened_day=20089 closed_day=0 iban="" label="bank-leva"
++books.statement id=1 account=1 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=3 account=3 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=2 booked_day=20760 value_day=0 amount=-20000 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=2 statement=1 account=1 kind=2 booked_day=20777 value_day=0 amount=-10000 balance=-9223372036854775808 bank_ref=02000000000000000000000000000000 rows=1 flags=0 seq=3 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=3 statements=3 lines=2 rejected=0 refused=0
++books.match id=1 month=20758 members=2 flags=3 sum=0 opened_by=1 dissolved_by=1 note="" dissolve_note="wrong line"
++books.member match=1 index=0 kind=1 reason=0 undocumented=0 ref=1 night=20760 payee=0 decided_by=1 amount=-20000 flags=0
++books.member match=1 index=1 kind=3 reason=0 undocumented=0 ref=1 night=0 payee=0 decided_by=1 amount=20000 flags=0
++books.match id=2 month=20758 members=2 flags=3 sum=0 opened_by=1 dissolved_by=1 note="" dissolve_note="wrong line"
++books.member match=2 index=0 kind=1 reason=0 undocumented=0 ref=2 night=20777 payee=0 decided_by=1 amount=-10000 flags=0
++books.member match=2 index=1 kind=3 reason=0 undocumented=0 ref=1 night=0 payee=0 decided_by=1 amount=10000 flags=0
++books.month month=20758 unbalanced=0
++books.recon_counts matches=2 members=4 rejected=0 refused=0 months=1
+=6
+== cash-invoices-empty transcript
+case cash-invoices-empty
+1 0 Added account 1 bank-main.\nAccount 1 bank-main | bank | EUR | IBAN BG51EXMP96611020345678 | opened 2025-01-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-01-01 | no statement yet\n
+3 0 Added account 3 bank-leva.\nAccount 3 bank-leva | bank | BGN | opened 2025-01-01 | no statement yet\n
+4 0 Recorded statement 1 of bank-main, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+5 0 Recorded statement 2 of wallet-eur, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+6 0 Recorded statement 3 of bank-leva, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+7 0 Added entry 1.\n2026-11-05 entry 1: out 30.00 | expense/supplies | Shop | balance -30.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: -30.00 EUR.\n
+8 0 Added entry 2.\n2026-11-06 entry 2: out 40.00 | expense/supplies | Shop | balance -70.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: -70.00 EUR.\n
+9 0 Added entry 3.\n2026-11-06 entry 3: out 99.00 | expense/supplies | Shop | balance -169.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: -169.00 EUR.\n
+10 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-10 10:00 | waiting to be read | pdf | 20001 bytes | md5 0000000000000000000000005a5a5a5b | Drive file 1Exmpl0Fi1e0000000000000000000001 | inbox/scan_0001.pdf\n
+11 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-10 | Shop Ltd | EIK none | no A1 | 30.00 EUR | due 2026-11-24 (none printed) (16 days overdue) | bank_transfer | IBAN none | unpaid | check: supplier_eik, iban\nCheck: supplier_eik, iban not read.\n
+12 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-10 10:00 | waiting to be read | pdf | 20002 bytes | md5 0000000000000000000000005a5a5a5c | Drive file 1Exmpl0Fi1e0000000000000000000002 | inbox/scan_0002.pdf\n
+13 0 Recorded the reading of invoice 2: read.\ninvoice 2 | 2026-11-10 | Shop Ltd | EIK none | no A2 | 40.00 EUR | due 2026-11-24 (none printed) (16 days overdue) | bank_transfer | IBAN none | unpaid | check: supplier_eik, iban\nCheck: supplier_eik, iban not read.\n
+14 0 Linked invoice 2 to cash entry 3: paid in cash.\ninvoice 2 | 2026-11-10 | Shop Ltd | EIK none | no A2 | 40.00 EUR | due 2026-11-24 (none printed) | bank_transfer | IBAN none | paid in cash (cash entry 3) | check: supplier_eik, iban\nCash entry 3: out 99.00 EUR on 2026-11-06 | Shop; it pays invoices 2.\nWarning: cash entry 3 is 99.00 EUR but the invoices linked to it come to 40.00 EUR.\n
+15 0 Matched 2 items as match 1: money -30.00 EUR, explained by invoice 1.\nCash 1 | night 2026-11-05 | out 30.00 EUR | supplies | Shop | matched (match 1)\nInvoice 1 | Shop Ltd | A1 | 30.00 EUR | now 0.00 EUR open\nInvoice 1 is now linked to cash entry 1.\n
+16 0 Matched 2 items as match 2: money -40.00 EUR, explained by invoice 2.\nCash 2 | night 2026-11-06 | out 40.00 EUR | supplies | Shop | matched (match 2)\nInvoice 2 | Shop Ltd | A2 | 40.00 EUR | now 0.00 EUR open\n
+17 0 Dissolved match 2.\nCash 2 | night 2026-11-06 | out 40.00 EUR | supplies | Shop | unmatched\nInvoice 2 | Shop Ltd | A2 | 40.00 EUR | now 40.00 EUR open\n
+18 0 Dissolved match 1.\nCash 1 | night 2026-11-05 | out 30.00 EUR | supplies | Shop | unmatched\nInvoice 1 | Shop Ltd | A1 | 30.00 EUR | now 30.00 EUR open\nRemoved the payment link of invoice 1 (cash entry 1, match 1).\n
+== cash-invoices-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=6
+-1
++cash.entry id=1 night=20762 amount=3000 recorded_by=1 recorded=1796889600 import_key=0 direction=2 kind=2 category=2 till=0 flags=0 counterparty="Shop" note="n"
++cash.entry id=2 night=20763 amount=4000 recorded_by=1 recorded=1796889600 import_key=0 direction=2 kind=2 category=2 till=0 flags=0 counterparty="Shop" note="n"
++cash.entry id=3 night=20763 amount=9900 recorded_by=1 recorded=1796889600 import_key=0 direction=2 kind=2 category=2 till=0 flags=0 counterparty="Shop" note="n"
++cash.counts entries=3 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796889600 modified=1796000001 decided=0 issued_day=20767 tax_day=0 due_day=0 size=20001 net=0 vat=0 gross=3000 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=0 review=0 checksum=0000000000000000000000005a5a5a5b confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="Shop Ltd" vat_no="" number="A1" path="inbox/scan_0001.pdf" drive_id="1Exmpl0Fi1e0000000000000000000001" reader_note="" person_note=""
+-1
++invoices.record id=2 seen=1796889600 modified=1796000002 decided=0 issued_day=20767 tax_day=0 due_day=0 size=20002 net=0 vat=0 gross=4000 paid_ref=3 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=1 flags=0 paid_by=2 review=0 checksum=0000000000000000000000005a5a5a5c confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="Shop Ltd" vat_no="" number="A2" path="inbox/scan_0002.pdf" drive_id="1Exmpl0Fi1e0000000000000000000002" reader_note="" person_note=""
+-1
++invoices.counts records=2 ibans=0 rejected=0 texts_refused=0
++books.account id=1 kind=1 currency=978 opened_day=20089 closed_day=0 iban="BG51EXMP96611020345678" label="bank-main"
++books.account id=2 kind=3 currency=978 opened_day=20089 closed_day=0 iban="" label="wallet-eur"
++books.account id=3 kind=1 currency=975 opened_day=20089 closed_day=0 iban="" label="bank-leva"
++books.statement id=1 account=1 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=3 account=3 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.bank_counts accounts=3 statements=3 lines=0 rejected=0 refused=0
++books.match id=1 month=20758 members=2 flags=3 sum=0 opened_by=1 dissolved_by=1 note="" dissolve_note="other entry"
++books.member match=1 index=0 kind=2 reason=0 undocumented=0 ref=1 night=20762 payee=0 decided_by=1 amount=-3000 flags=0
++books.member match=1 index=1 kind=3 reason=0 undocumented=0 ref=1 night=0 payee=0 decided_by=1 amount=3000 flags=0
++books.match id=2 month=20758 members=2 flags=3 sum=0 opened_by=1 dissolved_by=1 note="" dissolve_note="other entry"
++books.member match=2 index=0 kind=2 reason=0 undocumented=0 ref=2 night=20763 payee=0 decided_by=1 amount=-4000 flags=0
++books.member match=2 index=1 kind=3 reason=0 undocumented=0 ref=2 night=0 payee=0 decided_by=1 amount=4000 flags=0
++books.month month=20758 unbalanced=0
++books.recon_counts matches=2 members=4 rejected=0 refused=0 months=1
+=6
+== request-paid-empty transcript
+case request-paid-empty
+1 0 Added account 1 bank-main.\nAccount 1 bank-main | bank | EUR | IBAN BG51EXMP96611020345678 | opened 2025-01-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-01-01 | no statement yet\n
+3 0 Added account 3 bank-leva.\nAccount 3 bank-leva | bank | BGN | opened 2025-01-01 | no statement yet\n
+4 0 Recorded statement 1 of bank-main, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+5 0 Recorded statement 2 of wallet-eur, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+6 0 Recorded statement 3 of bank-leva, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+7 0 Statement 2 of wallet-eur: 1 recorded, 0 already held, 0 refused.\nStatement 2 is not complete yet: 1 of 0 lines, sum -50.00 EUR, expected 0.00 EUR.\n
+8 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 0 lines, sum -25.00 EUR, expected 0.00 EUR.\n
+9 1 due_date: give a date from today to 2027-12-11.\n
+10 1 due_date: give a date from today to 2027-12-11.\n
+11 1 request_ids: no request 1.\n
+12 1 request_ids: no request 2.\n
+13 0 No payment requests.\n
+== request-paid-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=1 currency=978 opened_day=20089 closed_day=0 iban="BG51EXMP96611020345678" label="bank-main"
++books.account id=2 kind=3 currency=978 opened_day=20089 closed_day=0 iban="" label="wallet-eur"
++books.account id=3 kind=1 currency=975 opened_day=20089 closed_day=0 iban="" label="bank-leva"
++books.statement id=1 account=1 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=3 account=3 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=2 account=2 kind=2 booked_day=20765 value_day=0 amount=-5000 balance=-9223372036854775808 bank_ref=4d000000000000000000000000000000 rows=1 flags=0 seq=78 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=2 statement=1 account=1 kind=2 booked_day=20766 value_day=0 amount=-2500 balance=-9223372036854775808 bank_ref=4e000000000000000000000000000000 rows=1 flags=0 seq=79 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=3 statements=3 lines=2 rejected=0 refused=0
+=7

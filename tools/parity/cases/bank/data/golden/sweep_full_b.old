@@ -1,0 +1,107 @@
+== sweep-bank-request_payment-full transcript
+case sweep-bank-request_payment-full
+1 1 give either beneficiary_id or iban.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 give either beneficiary_id or iban.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 give either beneficiary_id or iban.\n
+8 1 give either beneficiary_id or iban.\n
+9 1 give either beneficiary_id or iban.\n
+10 1 beneficiary_id: give a beneficiary_id from get_wallet.\n
+11 1 beneficiary_id: give a beneficiary_id from get_wallet.\n
+12 1 beneficiary_id: give a beneficiary_id from get_wallet.\n
+13 1 beneficiary_id: give a beneficiary_id from get_wallet.\n
+14 1 beneficiary_id: give a beneficiary_id from get_wallet.\n
+15 1 beneficiary_id: give a beneficiary_id from get_wallet.\n
+16 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+17 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+18 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+19 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+20 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+21 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+22 1 give either beneficiary_id or iban.\n
+23 1 give either beneficiary_id or iban.\n
+24 1 give either beneficiary_id or iban.\n
+25 1 give either beneficiary_id or iban.\n
+26 1 give either beneficiary_id or iban.\n
+27 1 give either beneficiary_id or iban.\n
+28 1 give either beneficiary_id or iban.\n
+29 1 give either beneficiary_id or iban.\n
+30 1 give either beneficiary_id or iban.\n
+31 1 give either beneficiary_id or iban.\n
+32 1 give either beneficiary_id or iban.\n
+33 1 give either beneficiary_id or iban.\n
+34 1 give either beneficiary_id or iban.\n
+35 1 give either beneficiary_id or iban.\n
+36 1 give either beneficiary_id or iban.\n
+37 1 give either beneficiary_id or iban.\n
+38 1 give either beneficiary_id or iban.\n
+39 1 give either beneficiary_id or iban.\n
+40 1 give either beneficiary_id or iban.\n
+41 1 give either beneficiary_id or iban.\n
+42 1 give either beneficiary_id or iban.\n
+43 1 give either beneficiary_id or iban.\n
+44 1 give either beneficiary_id or iban.\n
+45 1 beneficiary_id: give a beneficiary_id from get_wallet.\n
+46 1 beneficiary_id: give a beneficiary_id from get_wallet.\n
+47 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+48 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+49 1 iban: give 15 to 34 letters and digits starting with a country code and two digits; spaces are removed.\n
+50 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+51 1 give either beneficiary_id or iban.\n
+52 1 give either beneficiary_id or iban.\n
+53 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+54 1 give either beneficiary_id or iban.\n
+55 1 give either beneficiary_id or iban.\n
+56 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+57 1 give either beneficiary_id or iban.\n
+58 1 give either beneficiary_id or iban.\n
+59 1 give either beneficiary_id or iban.\n
+60 1 give either beneficiary_id or iban.\n
+61 1 give either beneficiary_id or iban.\n
+62 1 give either beneficiary_id or iban.\n
+63 1 give either beneficiary_id or iban.\n
+== sweep-bank-request_payment-full dump
+=2171
+== sweep-bank-list_requests-full transcript
+case sweep-bank-list_requests-full
+1 0 No open payment requests.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 No open payment requests.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 status: give open, paid, cancelled or all.\n
+8 1 status: give open, paid, cancelled or all.\n
+9 1 status: give open, paid, cancelled or all.\n
+10 1 status: give open, paid, cancelled or all.\n
+11 1 status: give open, paid, cancelled or all.\n
+12 1 status: give open, paid, cancelled or all.\n
+13 1 request_id: give a whole number from 1 to 2048.\n
+14 1 request_id: give a whole number from 1 to 2048.\n
+15 1 request_id: give a whole number from 1 to 2048.\n
+16 1 request_id: give a whole number from 1 to 2048.\n
+17 1 request_id: give a whole number from 1 to 2048.\n
+18 1 request_id: give a whole number from 1 to 2048.\n
+19 1 offset: give a whole number from 0 to 2048.\n
+20 1 offset: give a whole number from 0 to 2048.\n
+21 1 offset: give a whole number from 0 to 2048.\n
+22 1 offset: give a whole number from 0 to 2048.\n
+23 1 offset: give a whole number from 0 to 2048.\n
+24 1 offset: give a whole number from 0 to 2048.\n
+25 1 status: give open, paid, cancelled or all.\n
+26 1 status: give open, paid, cancelled or all.\n
+27 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+28 1 status: give open, paid, cancelled or all.\n
+29 1 request_id: give a whole number from 1 to 2048.\n
+30 1 request_id: no request 1.\n
+31 1 request_id: no request 2048.\n
+32 1 request_id: give a whole number from 1 to 2048.\n
+33 1 offset: give a whole number from 0 to 2048.\n
+34 0 No open payment requests.\n
+35 0 No open payment requests.\n
+36 1 offset: give a whole number from 0 to 2048.\n
+== sweep-bank-list_requests-full dump
+=2171

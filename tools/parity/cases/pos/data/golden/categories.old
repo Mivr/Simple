@@ -1,0 +1,76 @@
+== category-writes-menu transcript
+case category-writes-menu
+1 0 8 categories.\n1 | Beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 10 | stand Main bar | on the POS\nnew-2 | Brunch | 1 on sale, 0 retired | no defaults | order 80 | no stand | last change failed: name already used on the POS\nnew-3 | Dessert | 0 on sale, 0 retired | no defaults | order 90 | no stand | last change failed: Group name refused | empty\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal | 0 on sale, 0 retired | no defaults | order 70 | no stand | change waiting | empty\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 40 | stand Door | last change failed: no reason given | empty\n3 | Soft drinks | 6 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\n5 | Пиво | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
+2 0 Requested; not yet on the POS.\nnew-4 | Summer menu | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty
+3 1 Refused: category new-4 already has that name.\nnew-4 | Summer menu | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty
+4 1 Refused: category 2 already has that name.\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting
+5 1 Refused: category 1 already has that name.\n1 | Beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 10 | stand Main bar | on the POS
+6 1 Refused: category 5 already has that name.\n5 | Пиво | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
+7 1 Refused: category 5 already has that name.\n5 | Пиво | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
+8 0 Requested; not yet on the POS.\nnew-5 | Лятно меню | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty
+9 1 Refused: category new-5 already has that name.\nnew-5 | Лятно меню | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty
+10 0 Requested; not yet on the POS.\nnew-6 | Ice cream | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty
+11 0 Requested; not yet on the POS.\nnew-7 | Ice cream sundaes | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty
+12 1 order must be a whole number from 0 to 9999
+13 1 order must be a whole number from 0 to 9999
+14 0 Requested; not yet on the POS.\nnew-5 | Лято | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty
+15 0 Requested; not yet on the POS.\nnew-1 | Seasonal specials | 0 on sale, 0 retired | no defaults | order 70 | no stand | change waiting | empty
+16 0 Requested; not yet on the POS.\nnew-1 | Seasonal specials | 0 on sale, 0 retired | no defaults | order 75 | no stand | change waiting | empty
+17 0 Unchanged; the category already reads so.\nnew-1 | Seasonal specials | 0 on sale, 0 retired | no defaults | order 75 | no stand | change waiting | empty
+18 0 Requested; not yet on the POS.\nnew-1 | Seasonal specials | 0 on sale, 0 retired | no defaults | order 76 | no stand | change waiting | empty
+19 0 Requested; not yet on the POS.\n1 | Beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 11 | stand Main bar | change waiting
+20 0 Requested; not yet on the POS.\n1 | Draft beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 11 | stand Main bar | change waiting
+21 0 Unchanged; the category already reads so.\n1 | Draft beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 11 | stand Main bar | change waiting
+22 0 Unchanged; the category already reads so.\n3 | Soft drinks | 6 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS
+23 0 12 categories.\nnew-2 | Brunch | 1 on sale, 0 retired | no defaults | order 80 | no stand | last change failed: name already used on the POS\nnew-3 | Dessert | 0 on sale, 0 retired | no defaults | order 90 | no stand | last change failed: Group name refused | empty\n1 | Draft beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 11 | stand Main bar | change waiting\nnew-6 | Ice cream | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty\nnew-7 | Ice cream sundaes | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal specials | 0 on sale, 0 retired | no defaults | order 76 | no stand | change waiting | empty\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 40 | stand Door | last change failed: no reason given | empty\n3 | Soft drinks | 6 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\nnew-4 | Summer menu | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty\nnew-5 | Лято | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty\n5 | Пиво | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
+24 0 Requested; not yet on the POS.\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 45 | stand Door | change waiting | empty
+25 1 Refused: category 6 is gone from the POS.
+26 1 unknown category; list_categories shows them
+27 1 Refused: category 1 already has that name.\n1 | Draft beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 11 | stand Main bar | change waiting
+28 0 Requested; not yet on the POS.\n5 | вХОД | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | change waiting
+29 0 Removed; the POS had refused to add it, so it never reached the POS.
+30 1 unknown category; list_categories shows them
+31 1 Refused: 1 product waits to go into category new-2 (Brunch); give them another category with update_product, or remove them with remove_product, first.\nnew-22 | Brunch juice | 3.00 EUR | Brunch | on sale | change waiting
+32 0 Requested; not yet on the POS.\nnew-22 | Brunch juice | 3.00 EUR | Draft beer | on sale | change waiting
+33 0 Removed; the POS had refused to add it, so it never reached the POS.
+34 1 Refused: category new-1 (Seasonal specials) is still waiting to be added to the POS and cannot be withdrawn now; once it is on the POS, a person can delete it in the POS back office (Стоки, Артикулни групи).\nnew-1 | Seasonal specials | 0 on sale, 0 retired | no defaults | order 76 | no stand | change waiting | empty
+35 1 Refused: the POS does not let this server delete categories; category 4 (Snacks) holds no products, so a person can delete it in the POS back office (Стоки, Артикулни групи).\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 45 | stand Door | change waiting | empty
+36 1 Refused: the POS does not let this server delete categories; category 1 (Draft beer) still holds 8 products. Move them to another category with update_product, then a person can delete it in the POS back office (Стоки, Артикулни групи).\n1 | Draft beer | 6 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 11 | stand Main bar | change waiting\nnew-22 | Brunch juice | 3.00 EUR | Draft beer | on sale | change waiting\n102 | Dark lager 0.5 l | 5.40 EUR | Draft beer | on sale | change waiting\n110 | Imperial stout aged in oak barrels for ten mo | 6.20 EUR | Draft beer | on sale | on the POS | name shortened\n101 | Lager half litre | 4.50 EUR | Draft beer | on sale | on the POS\n117 | Old cider | 4.00 EUR | Draft beer | retired | on the POS\nnew-20 | Pale ale half litre | 3.80 EUR | Draft beer | on sale | change waiting\n112 | Shandy | 7.00 EUR | Draft beer, Soft drinks | on sale | on the POS\n107 | Wheat beer | 4.80 EUR | Draft beer | deleted on the POS | -
+37 1 Refused: category 6 is gone from the POS.
+38 1 unknown category; list_categories shows them
+39 1 unknown category; list_categories shows them
+40 0 10 categories.\n1 | Draft beer | 6 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 11 | stand Main bar | change waiting\nnew-6 | Ice cream | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty\nnew-7 | Ice cream sundaes | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal specials | 0 on sale, 0 retired | no defaults | order 76 | no stand | change waiting | empty\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 45 | stand Door | change waiting | empty\n3 | Soft drinks | 6 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\nnew-4 | Summer menu | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty\nnew-5 | Лято | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty\n5 | вХОД | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | change waiting
+41 0 6 changes: 4 waiting, 2 failed.\nCategory changes: 9 waiting, 0 failed; list_categories shows them.\n102 | waiting | name "Dark lager 0.5 l", price 5.40 EUR\n104 | failed: price rejected by the register | price 3.20 EUR\nnew-20 | waiting | add with name "Pale ale half litre", category Draft beer, price 3.80 EUR, tax group 2, unit 1, inventory number CLUB-20\nnew-21 | failed: no reason given | add with name "Ginger beer", category Soft drinks, price 5.00 EUR, tax group 2, unit 1, inventory number CLUB-21\n106 | waiting | back on sale\nnew-22 | waiting | add with name "Brunch juice", category Draft beer, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-22
+42 0 
+43 0 10 categories.\n1 | Draft beer | 6 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 11 | stand Main bar | change waiting\nnew-6 | Ice cream | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty\nnew-7 | Ice cream sundaes | 0 on sale, 0 retired | no defaults | order 0 | no stand | change waiting | empty\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal specials | 0 on sale, 0 retired | no defaults | order 76 | no stand | change waiting | empty\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 45 | stand Door | change waiting | empty\n3 | Soft drinks | 6 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\nnew-4 | Summer menu | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty\nnew-5 | Лято | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty\n5 | вХОД | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | change waiting
+== category-writes-menu dump
+=322
+-1
++pos.category group=1 key=0 order=10 stand=2 change=10 rev=2 want_order=11 flags=1 kind=2 state=1 mask=3 stand_name="Main bar" want_name="Draft beer" reason=""
+=5
+-1
++pos.category group=4 key=0 order=40 stand=4 change=4 rev=2 want_order=45 flags=1 kind=2 state=1 mask=2 stand_name="Door" want_name="" reason=""
+=1
+-1
++pos.category group=5 key=0 order=50 stand=2 change=11 rev=1 want_order=0 flags=1 kind=2 state=1 mask=1 stand_name="Main bar" want_name="\xd0\xb2\xd0\xa5\xd0\x9e\xd0\x94" reason=""
+=3
+-1
++pos.category group=2147483649 key=1 order=0 stand=0 change=2 rev=4 want_order=76 flags=16 kind=1 state=1 mask=3 stand_name="" want_name="Seasonal specials" reason=""
+-1
++pos.group group=2147483652 flags=0 name=""
+-1
++pos.category group=2147483652 key=4 order=0 stand=0 change=6 rev=1 want_order=12 flags=16 kind=1 state=1 mask=3 stand_name="" want_name="Summer menu" reason=""
+-1
++pos.group group=2147483653 flags=0 name=""
+-1
++pos.category group=2147483653 key=5 order=0 stand=0 change=7 rev=2 want_order=12 flags=16 kind=1 state=1 mask=3 stand_name="" want_name="\xd0\x9b\xd1\x8f\xd1\x82\xd0\xbe" reason=""
++pos.group group=2147483654 flags=0 name=""
++pos.category group=2147483654 key=6 order=0 stand=0 change=8 rev=1 want_order=0 flags=16 kind=1 state=1 mask=1 stand_name="" want_name="Ice cream" reason=""
++pos.group group=2147483655 flags=0 name=""
++pos.category group=2147483655 key=7 order=0 stand=0 change=9 rev=1 want_order=0 flags=16 kind=1 state=1 mask=3 stand_name="" want_name="Ice cream sundaes" reason=""
+=5
+-1
++pos.change change=6 rev=2 key=22 price=300 group=1 tax_group=2 unit=1 kind=1 state=1 mask=15 forbid=0 name="Brunch juice" reason=""
+-1
++pos.counts items=20 groups=11 changes=6 rejected=14 unapplied=0 next_key=23 next_change=7 category_next_key=8 category_next_change=12 category_changes=9
+=12

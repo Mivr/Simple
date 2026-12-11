@@ -4,9 +4,12 @@
 #include "apps/club/app/club_app.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
+#include "tools/convert/books/books_convert.h"
 #include "tools/convert/front/front_convert.h"
+#include "tools/convert/money/money_convert.h"
 #include "tools/convert/venue/venue_convert.h"
 #include "tools/dump/new/fixture/dumpfixture.h"
+#include "tools/dump/new/money/dump_money.h"
 #include "tools/dump/new/tests/dumpkit.h"
 
 enum {
@@ -22,7 +25,8 @@ enum {
     LOG_HEADER_BYTES = 32,
     LOG_MODE = 0600,
     STORE_LINE_BYTES = 8193,
-    SEED_ROOM_BYTES = 1048576
+    SEED_ROOM_BYTES = 1048576,
+    MAPPINGS = 4
 };
 
 typedef struct line_store {
@@ -36,16 +40,21 @@ typedef struct line_store {
 static convert frame;
 static venue_convert venue;
 static front_convert notifications;
+static money_convert money;
+static bool money_printer = true;
+static books_convert books;
 static simfs_t old_fs;
 static simfs_t new_fs;
 static simrng_t rng;
-static convert_mapping mappings[2];
+static convert_mapping mappings[MAPPINGS];
 static dump_new_work work;
 static line_store new_lines;
 static line_store derived_lines;
 static unsigned dump_families;
 static size_t initial_lines;
 static size_t initial_equal;
+static size_t outside_initial;
+static size_t outside_initial_equal;
 static _Alignas(16) unsigned char old_storage[STORAGE_BYTES];
 static _Alignas(16) unsigned char new_storage[STORAGE_BYTES];
 static _Alignas(16) unsigned char convert_memory[CONVERT_BYTES];
@@ -69,6 +78,10 @@ bool dumpkit_reset(void) {
     dump_families = DUMP_NEW_PHASE3;
     front_convert_reset(&notifications, FRONT_CONVERT_SYSTEM);
     mappings[1] = front_convert_mapping(&notifications);
+    money_convert_reset(&money);
+    mappings[2] = money_convert_mapping(&money);
+    books_convert_reset(&books);
+    mappings[3] = books_convert_mapping(&books);
     return ready;
 }
 
@@ -110,7 +123,7 @@ static convert_config convert_settings(void) {
     config.mover = (convert_mover){move_file, &new_fs};
     config.random = simrng_port(&rng);
     config.mappings = mappings;
-    config.mapping_count = 2;
+    config.mapping_count = MAPPINGS;
     config.group_bytes = club_host.group_bytes;
     config.window_bytes = club_host.window_bytes;
     config.tables = club_host.tables;
@@ -164,6 +177,9 @@ static bool take_new(void *context, core_str_t line) {
     if (!core_str_starts_with(line, core_str_from_cstr("initial "))) return keep_line(&new_lines, line);
     initial_lines++;
     if (ends_with(line, " initial=1")) initial_equal++;
+    if (!core_str_starts_with(line, core_str_from_cstr("initial system=\"outside\" "))) return true;
+    outside_initial++;
+    if (ends_with(line, " initial=1")) outside_initial_equal++;
     return true;
 }
 
@@ -183,6 +199,7 @@ dump_new_config dumpkit_new_config(ports_kfs_t files) {
     config.sink = (dump_new_sink){NULL, take_new};
     config.work = &work;
     config.families = dump_families;
+    config.money = money_printer ? dump_money_print : NULL;
     return config;
 }
 
@@ -191,6 +208,8 @@ dump_new_rc dumpkit_run_config(const dump_new_config *config, dump_new_report *r
     clear_store(&derived_lines);
     initial_lines = 0;
     initial_equal = 0;
+    outside_initial = 0;
+    outside_initial_equal = 0;
     return dump_new_run(config, report);
 }
 
@@ -237,6 +256,22 @@ bool dumpkit_prepare_notify(void) {
     return true;
 }
 
+bool dumpkit_prepare_money(void) {
+    dump_fixture_start();
+    fixture_sales();
+    fixture_ledger();
+    fixture_pos();
+    fixture_bank();
+    fixture_invoices();
+    fixture_books();
+    fixture_recon();
+    fixture_month_end();
+    fixture_money_raises();
+    if (!convert_fixture()) return false;
+    dump_families = DUMP_NEW_NOTIFY | DUMP_NEW_MONEY;
+    return true;
+}
+
 bool dumpkit_prepare_rich(void) {
     dump_fixture_start();
     fixture_calendar();
@@ -270,12 +305,32 @@ const char *dumpkit_derived_line(size_t index) {
     return line_of(&derived_lines, index);
 }
 
+void dumpkit_set_money_printer(bool present) {
+    money_printer = present;
+}
+
 void dumpkit_set_families(unsigned families) {
     dump_families = families;
 }
 
 size_t dumpkit_initial_count(void) {
     return initial_lines;
+}
+
+size_t dumpkit_outside_initial_count(void) {
+    return outside_initial;
+}
+
+size_t dumpkit_outside_initial_equal_count(void) {
+    return outside_initial_equal;
+}
+
+bool dumpkit_prepare_viva(uint32_t nights) {
+    dump_fixture_start();
+    fixture_viva_raises(nights);
+    if (!convert_fixture()) return false;
+    dump_families = DUMP_NEW_NOTIFY | DUMP_NEW_OUTSIDE;
+    return true;
 }
 
 size_t dumpkit_initial_equal_count(void) {

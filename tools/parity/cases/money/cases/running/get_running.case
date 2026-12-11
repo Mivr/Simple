@@ -1,0 +1,10 @@
+case get-running
+at 1796520000
+# local 2026-12-06 03:20
+# moneytool_get/running_night_is_not_final_and_says_so_far
+call token:caller01 money.get {"date":"2026-12-05"}
+call token:caller01 money.get {"date":"2026-12-04"}
+call token:caller01 money.list {"from_date":"2026-12-04","to_date":"2026-12-05"}
+# expect Night 2026-12-05 (Saturday): not final, receipts taken in up to 2026-12-06 03:12; the night ends 2026-12-06 12:00.\n
+# expect Income so far 1520.40 EUR (gross, VAT included; tips not included)
+# expect Difference to expected so far: +120.40 EUR (+8.6%); bar +130.40 EUR (+12.4%); door -10.00 EUR (-2.9%).\n

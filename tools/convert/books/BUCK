@@ -14,6 +14,7 @@ c_library(
     srcs = [
         "src/books_convert.c",
         "src/books_convert_books.c",
+        "src/books_convert_code.c",
         "src/books_convert_emit.c",
         "src/books_convert_hold.c",
         "src/books_convert_invoices.c",
@@ -52,7 +53,7 @@ c_library(
 
 c_library(
     name = "kit",
-    srcs = ["tests/books_app.c", "tests/books_direct.c", "tests/books_kit.c"],
+    srcs = ["tests/books_app.c", "tests/books_bound.c", "tests/books_direct.c", "tests/books_kit.c"],
     headers = ["tests/books_app.h", "tests/books_kit.h"],
     deps = [
         "//lib/rt/evplan:evplan",
@@ -126,6 +127,7 @@ c_fuzz(
     ],
 )
 c_test(name = "books_checks_test", srcs = ["tests/books_checks_test.c"], deps = _TEST_DEPS)
+c_test(name = "books_group_test", srcs = ["tests/books_group_test.c"], deps = _TEST_DEPS)
 
 c_library(
     name = "digest",
@@ -221,5 +223,17 @@ c_test(
         ":invoices_new_side",
         ":invoices_old_side",
         ":kit",
+    ],
+)
+
+c_test(
+    name = "books_codes_test",
+    srcs = ["tests/books_codes_test.c"],
+    deps = [
+        ":digest",
+        ":invoices_new_side",
+        ":invoices_old_side",
+        ":kit",
+        ":oldlog",
     ],
 )

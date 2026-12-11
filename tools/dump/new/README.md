@@ -1,4 +1,4 @@
-# dump/new: the new side's state as text lines (T607b, T617c, T635c)
+# dump/new: the new side's state as text lines (T607b, T617c, T635c, T651d, T678b)
 
 The new side of the state comparison of `plan/wave5/port.md` sections 6 and 7.3 (ruling AI4). `dump_new_run` folds a raw
 event file of the club application (`apps/club/app`) with `evreplay_run` in `fold_only` mode, resolves every selector with
@@ -31,7 +31,9 @@ size than its declaration. `DUMP_NEW_LINE_TOO_LONG`: a line above 8,192 bytes (n
 In this order: the compared selectors (calendar, people, reservations: the lines of the old dump, same keys, same order),
 then, only when the writer's families hold `DUMP_NEW_VENUE` (`dump_new_config.families`, `dump_new_families`), Venue's other
 families (T617c: `feedback.*`, `shifts.*`, `contracts.*`, the same lines as `tools/dump/old` prints with `DUMP_OLD_VENUE`, then the derived
-`labour.*` and `money.venue_*` lines, which have no old counterpart), the four `sync.*` lines, then one `initial` line per
+`labour.*` and `money.venue_*` lines, which have no old counterpart), then `notify.*` and `front.*` with `DUMP_NEW_NOTIFY`, then
+Money's lines with `DUMP_NEW_MONEY` (T651d: printed by `money/`, set as `dump_new_config.money`; without it `DUMP_NEW_ARG`), the
+`viva_sync.*`, `outside_venue.*` and `outside_money.*` lines with `DUMP_NEW_OUTSIDE` (T678b), the four `sync.*` lines, then one `initial` line per
 starting-empty selector. The default (`DUMP_NEW_PHASE3`, 0) prints what T607b printed, because the committed golden texts are pinned to it.
 
 | Line | Source |
@@ -43,7 +45,13 @@ starting-empty selector. The default (`DUMP_NEW_PHASE3`, 0) prints what T607b pr
 | `shifts.position`, `shifts.defaults`, `shifts.line`, `shifts.event`, `shifts.row`, `shifts.note`, `shifts.counts` | `staff.roster` |
 | `contracts.contract`, `contracts.role`, `contracts.approval`, `contracts.row`, `contracts.staged`, `contracts.counts` | `staff.contracts`; `approved_on` is the stored local day (the old side derives it from `decided_utc`); the shifts staging is old only and is printed by neither side |
 | `labour.raised` (kind, subject as hex), `labour.counts` (raised, pending, raised_full, pending_full, ignored) | `staff.labourwatch_raises`: the raised set, sorted by kind then subject (derived; no old line: its old side is `notify_raised` of the notify slice) |
-| `money.venue_night`, `money.venue_hour`, `money.venue_device`, `money.venue_counts` | `venue.money` (derived copy of Money's facts; its owner's old lines come with Money's dump tasks, so no comparison yet) |
+| `money.venue_night`, `money.venue_hour`, `money.venue_device`, `money.venue_counts` | `venue.money` (derived copy of Money's facts; compared with its owner's old lines `money.sales_hour` and `books.device` by `the_venue_copy_of_money_matches_the_old_money_lines`) |
+| `money.*`, `cash.*`, `pos.*`, `bank.*`, `invoices.*`, `books.*`, `monthend.*` | Money's 12 compared selectors (T651d, `money/README.md`): keys, order and escapes of the old dump with `DUMP_OLD_MONEY` |
+| `payreq.raised`, `watch.raised`, `monthcheck.raised` (kind, subject as hex) and their `*.counts` (raised, pending, pending_full, ignored) | `bank.payreq_raises`, `invoices.watch_raises`, `books.monthcheck_raises`: the raised sets (derived; their old side is `notify_raised`) |
+| `viva_sync.raised` (kind 3329, subject: adapter 4 and the night, as hex), `viva_sync.counts` (raised, pending, ignored, `rest_initial`) | `viva.sync` (T678b, only with `DUMP_NEW_OUTSIDE`): the raised nights in night order (derived; the old side is `notify_raised`); `rest_initial` is 1 when every byte of the state but the raised book, its counts and the pending raises is zero (7.3: the sync state apart from the raised set starts empty) |
+| `outside_venue.event`, `.series`, `.record`, `.change`, `.counts` | `outside.venue` (T678b, derived copy of Venue's calendar and reservations): the event, series and change lines have the keys of `calendar.event`, `calendar.series` and `reservations.change`; a record line has the keys of `reservations.record` up to `texts` (the copy keeps no record texts, cancel or outside marks, flags) |
+| `outside_money.item`, `.group`, `.category`, `.change`, `.receipt`, `.sales_night`, `.card_night`, `.wallet`, `.counts` | `outside.money` (T678b, derived copy of Money's POS, sales, card and wallet facts): an item line has `key`, `pos_id`, `flags`, `inv` of `pos.item`; group, category, change, receipt and wallet lines have the keys of `pos.group`, `pos.category`, `pos.change`, `money.sales_receipt`, `bank.wallet`; a night line has the `night` of `money.sales_night` (receipt nights only) or `bank.card_night` |
+| `money_venue.event`, `money_venue.person`, `money_venue.counts` | `money.venue` (derived copy of Venue's calendar and people; the event and person lines have the keys of `calendar.event` and `people.person`) |
 | `notify.record`, `notify.counts` | `notify.list` (`alerts_*` accessors; T635c, only with `DUMP_NEW_NOTIFY`): keys, order and escapes of the old dump (`tools/dump/old/README.md`); `rejected` is the list's `n_refused` |
 | `front.person`, `front.people_counts` | `front.people` (derived copy of Venue's people; T635c, only with `DUMP_NEW_NOTIFY`): `front.person` has the keys of `people.person`, `front.people_counts` has people and rejected (the copy's own unapplied count); no old line, the person lines are compared with `people.person` |
 | `sync.icash`, `sync.d1`, `sync.access`, `sync.viva` | constants `initial=1`: Money and Outside are placeholders in phase 3 (ruling AZ1) with no state to check; phase 4 replaces each by the check of its selector |
@@ -60,7 +68,9 @@ ends `initial=1` (the converted seed has no `rt.started`, so even `call.starts` 
 (`every_selector_is_classified`); no row may be unused (`every_class_row_names_a_selector_of_the_application`). The club
 application has 90 selectors: Venue 24, Money 31, Outside 23, Front 12 (36 before Money and Outside replaced their placeholders, T650c).
 Of Money's and Outside's 54, the 24 of shared modules (`declare.*` and `call.starts` of each Money subsystem and of Outside `sync`,
-`outcall.*` of `icash`, `d1`, `viva`) are rows already there; the other 30 are in the fourth class, not compared yet:
+`outcall.*` of `icash`, `d1`, `viva`) are rows already there; Money's other 16 are compared or derived since T651d; of Outside's 14, `viva.sync` and the copies
+`outside.venue` and `outside.money` are derived and 11 start empty since T678b (ruling CM2); the fourth class, not compared yet,
+is empty:
 
 | Selector | Where | Class | Printed as |
 |---|---|---|---|
@@ -81,16 +91,18 @@ Of Money's and Outside's 54, the 24 of shared modules (`declare.*` and `call.sta
 | `venue.money` | Venue, shared | derived (7.3: a copy of another system's facts) | `money.venue_*` (T617c) |
 | `notify.list` | Front `notify/alerts` | compared (7.3: the `notify` states) | `notify.*` (T635c) |
 | `front.people` | Front, shared | derived (7.3: a copy of another system's facts) | `front.*` (T635c) |
-| `money.forecast`, `pos.menu`, `bank.wallet`, `bank.payreq_raises`, `bank.payreq_reasons`, `invoices.watch_raises`, `books.book`, `books.matches`, `books.fiscal`, `books.months`, `books.monthcheck_raises`, `money.sales_shared`, `money.ledger_shared`, `money.bank`, `money.invoices`, `money.venue` | Money (16) | not compared yet, compared by T651d | none |
-| `icash.sync`, `icash.session`, `icash.menu`, `icash.receipts`, `icash.tills` | Outside `icash` | not compared yet, compared by T677a | none |
-| `d1.sync`, `d1.walk`, `d1.brands` | Outside `d1` | not compared yet, compared by T677b | none |
-| `viva.sync`, `viva.walk`, `viva.config` | Outside `viva` | not compared yet, compared by T677c | none |
-| `outside.venue`, `outside.money`, `outside.status` | Outside, shared (all three read by `sync`'s view) | not compared yet, compared by T677d | none |
+| `money.sales_shared`, `money.forecast`, `money.ledger_shared`, `pos.menu`, `money.bank`, `bank.wallet`, `bank.payreq_reasons`, `money.invoices`, `books.book`, `books.matches`, `books.fiscal`, `books.months` | Money (12) | compared | `money.sales_counts`, `money.forecast_counts`, `cash.counts`, `pos.counts`, `bank.card_counts`, `bank.wallet_counts`, `bank.request_counts`, `invoices.counts`, `books.bank_counts`, `books.recon_counts`, `books.fiscal_counts`, `monthend.counts` (T651d) |
+| `bank.payreq_raises`, `invoices.watch_raises`, `books.monthcheck_raises` | Money | derived (7.3: a raiser's raised set) | `payreq.counts`, `watch.counts`, `monthcheck.counts` (T651d) |
+| `money.venue` | Money, shared | derived (7.3: a copy of another system's facts) | `money_venue.counts` (T651d) |
+| `icash.sync`, `icash.session`, `icash.menu`, `icash.receipts`, `icash.tills`, `d1.sync`, `d1.walk`, `d1.brands`, `viva.walk`, `viva.config`, `outside.status` | Outside | starting empty (7.3: the sync states, parse walks, configuration; none stored, 7.2) | `initial` (T678b) |
+| `viva.sync` | Outside `viva` | derived (7.3: a raiser's raised set) | `viva_sync.counts` (T678b) |
+| `outside.venue`, `outside.money` | Outside, shared | derived (7.3: a copy of another system's facts; ruling CM2) | `outside_venue.counts`, `outside_money.counts` (T678b) |
 
 A row not compared yet (`DUMP_NEW_NOT_COMPARED_YET`) names, in its fourth field `compared_by`, the task that compares it; it has
 no `printed` line and the dump prints nothing for it, neither a counts line nor an `initial` line. Only those rows name a task
 (`only_a_row_not_compared_yet_names_the_task_that_compares_it`), and the class holds no selector of Venue or Front, so none of
-`notify` (`the_not_compared_yet_class_is_empty_for_venue_notify_and_front`). T651d and T677a–d move their rows to compared.
+`notify` (`the_not_compared_yet_class_is_empty_for_venue_notify_and_front`, which since T651d also requires none of Money). T677a–d move
+Outside's rows to compared.
 
 Each row of `dump_new_rows` has a third field, `printed`: the name of the first line (a counts line) its printer always
 prints, or NULL for a starting-empty selector and for the two Front selectors that have no printer yet. Ruling BN4 named seven
@@ -107,13 +119,17 @@ modules; 7.3 names modules (`caller.directory`, `outcall.queue`), not selectors,
 |---|---|
 | `dump_new_line_test` | the writer (the old writer's cases) |
 | `dump_new_frame_test` | `an_empty_file_dumps_initial_states`, `no_side_file_is_written` (no fsync, same file bytes and names, a torn tail kept and reported), a missing file, too little memory, bad arguments, a refusing sink |
-| `dump_new_classes_test` | `every_selector_is_classified` (90 selectors, 7 compared, 3 derived, 50 starting empty, 30 not compared yet), no stale row, an application with other selectors stops with `DUMP_NEW_UNCLASSIFIED`; `every_venue_selector_is_classified_and_has_a_printer` (24 selectors of the Venue system found by the walk, each in a class, the 8 compared or derived ones each with a printer whose counts line the dump holds); `every_front_selector_is_classified_and_has_a_printer` (12 Front selectors); the class not compared yet, empty for Venue, `notify` and Front, each row naming T651d for Money or one of T677a–d for Outside |
+| `dump_new_classes_test` | `every_selector_is_classified` (90 selectors, 19 compared, 10 derived, 61 starting empty, 0 not compared yet), no stale row, an application with other selectors stops with `DUMP_NEW_UNCLASSIFIED`; `every_venue_selector_is_classified_and_has_a_printer` (24 selectors of the Venue system found by the walk, each in a class, the 8 compared or derived ones each with a printer whose counts line the dump holds); `every_front_selector_is_classified_and_has_a_printer` (12 Front selectors); the class not compared yet, empty for Venue, `notify`, Front and Money, and now empty; no key left out of the comparison is the counts line of a compared row or a key of any old golden |
+| `dump_new_outside_test` (T678b) | `old_and_new_dumps_equal_for_viva_raises` (a log of `fixture_viva_raises(3)`: three failing nights of adapter 4, one of adapter 2, one done; dumped new with `DUMP_NEW_NOTIFY | DUMP_NEW_OUTSIDE`, equal line for line to `golden/viva.dump`), `viva_syncs_raised_set_is_derived_and_equals_notify_raised` (every old `notify.record` of kind 3329 and adapter 4 is a raised line and there is no other; the adapter 2 record is counted ignored), 64 nights all raised, `every_outside_selector_is_classified` (23: 20 starting empty, 3 derived), `other_outside_selectors_are_initial_after_a_conversion` (the 20 `initial` lines of Outside equal 1 after the viva, Money, rich and Venue logs) |
+| `dump_new_outside_copy_test` (T678b) | every `outside_venue.*` line of the rich log held field for field by a `calendar.event`, `calendar.series`, `reservations.record` or `reservations.change` line of `golden/rich.dump`, as many as the owner's; every `outside_money.*` line of the Money log held by a `pos.*`, `money.sales_receipt`, `money.sales_night`, `bank.card_night` or `bank.wallet` line of `golden/money.dump` (all but the sales nights as many as the owner's); the copies' counts equal the owners' old counts |
+| `dump_new_money_test` (T651d) | `old_and_new_dumps_equal_for_money` (a log of `fixture_sales`, `fixture_ledger`, `fixture_pos`, `fixture_bank`, `fixture_invoices`, `fixture_books`, `fixture_recon`, `fixture_month_end` and `fixture_money_raises`, converted by `tools/convert/money` and `tools/convert/books` (and `front` for the notify records), dumped new with `DUMP_NEW_NOTIFY | DUMP_NEW_MONEY`, equal line for line to `golden/money.dump`), pins per family, `every_money_selector_is_classified_and_has_a_printer` (31 selectors, 16 printable, each printed), a missing Money printer |
+| `dump_new_money_derived_test` (T651d) | `raised_sets_equal_notify_raised_of_the_old_dump` (every `notify.record` of the old dump of a payreq, watch or monthcheck kind is a raised line, and each family has no other; the counts equal), the venue copy of Money against `money.sales_hour` and `books.device`, the Money copy of the venue against `calendar.event` and `people.person` of `golden/rich.dump` |
 | `dump_new_seed_test` | `old_and_new_dumps_of_the_phase3_seed_are_equal`: the seed log of `tools/parity/old` converted by `tools/convert` (frame and Venue mapping), dumped new, equal line for line to the old dump |
 | `dump_new_venue_test` | `old_and_new_dumps_equal_for_feedback_shifts_and_contracts` (a log of `fixture_feedback`, `fixture_shifts`, `fixture_contracts` and the people, converted by `tools/convert/venue`, dumped new with `DUMP_NEW_VENUE`, equal line for line to `golden/venue.dump`), one pin test per family, a cut text, the families left out by default, an empty log |
 | `dump_new_labour_test` | `labourwatchs_raised_set_is_derived_and_equals_notify_raised`, the derived lines, a pair neither side holds |
 | `dump_new_notify_test` (T635c) | `old_and_new_dumps_equal_for_notifications` (a log of `fixture_people`, `fixture_notifications` and `fixture_notify_states`: six opened (five listed, a duplicate ignored), three done (one with a note of three parts), a repeated done ignored, two rejections; converted by `tools/convert/venue` and `tools/convert/front`, dumped new with `DUMP_NEW_NOTIFY`, equal line for line to `golden/notify.dump`), the pinned records and counts, the note of several parts, `the_front_copy_holds_the_owners_person_lines`, the families left out by default, an empty log, the file unchanged |
 | `dump_new_rich_test` | the same for a small log made by `fixture/` that fills every kind of line: brands, series, events with and without texts, a removed event, people renamed and removed, reservations with all five texts and a 3-part note, a cancelled one, waiting, failed and applied changes, a booking, a change text, a change from outside, rejections, UTF-8 and escaped bytes |
-| `golden/golden_old_test` | the other half (now also `venue.dump`, the old dump with `DUMP_OLD_VENUE` of the log of the Venue fixture, and `notify.dump`, the old dump with `DUMP_OLD_NOTIFY` of the log of `fixture_people`, `fixture_notifications` and `fixture_notify_states`; `golden_old_main notify > golden/notify.dump`): the goldens are what the old runner and the old dump produce |
+| `golden/golden_old_test` | the other half (now also `venue.dump`, the old dump with `DUMP_OLD_VENUE` of the log of the Venue fixture, and `notify.dump`, the old dump with `DUMP_OLD_NOTIFY` of the log of `fixture_people`, `fixture_notifications` and `fixture_notify_states`; `golden_old_main notify > golden/notify.dump`, `viva.dump`, the old dump with `DUMP_OLD_NOTIFY` of `fixture_viva_raises(3)`'s log (`golden_old_main viva`), and `money.dump`, the old dump with `DUMP_OLD_NOTIFY | DUMP_OLD_MONEY` of the Money fixture's log, `golden_old_main money > golden/money.dump`): the goldens are what the old runner and the old dump produce |
 
 The old and the new `resv` cannot be linked into one program, so the old half is a committed golden (the precedent of
 `tools/parity/golden`): `golden/seed.dlog` (what `parity_old seed <directory>` writes, 449,104 bytes), `golden/seed.dump` (the old
@@ -136,7 +152,8 @@ convert the seed meet the same record.
 `dump_new.h` (the interface), `src/dump_new_line.c` (the writer), `src/dump_new_classes.c` (the table), `src/dump_new_walk.c`
 (every selector), `src/dump_new_initial.c` (classification and `initial` lines), `src/dump_new_state.c` (a state by name),
 `src/dump_new_calendar.c`, `_people.c`, `_reservations.c`, `_feedback.c`, `_shifts.c`, `_roster.c`, `_contracts.c`, `_labour.c`, `_money.c` (printers; `src/dump_new_staff.h` is shared by the two roster files), `src/dump_new_sync.c`, `src/dump_new_run.c`.
-`fixture/` is the log builder of the rich test and the notify strip, `golden/` the goldens and their old half, `tests/` the new tests
+`money/` (T651d) holds Money's printers in a package of its own (it keeps `dump_new` under the module size; read `money/README.md`).
+`fixture/` is the log builder of the rich test and the notify strip (and of Money's log, `dumpfixture_money.c`, `_pos.c`, `_bank.c`, `_books.c`, `_recon.c`, `_close.c`), `golden/` the goldens and their old half, `tests/` the new tests
 and `tests/dumpkit.c`, the test kit (converts a log into a simulated file, dumps it, compares with a golden).
 
 ## Venue's families (T617c)
@@ -159,7 +176,24 @@ The lines `labour.*` and `money.venue_*` are new only: the kit keeps them apart 
 
 The kit leaves out of the comparison exactly the lines whose key (the text before the first space) is in `dump_new_no_old_keys`
 (`dump_new_has_no_old_line`): `labour.raised`, `labour.counts`, `money.venue_night`, `money.venue_hour`, `money.venue_device`,
-`money.venue_counts`. These are classed derived with no old line: the old dump prints no `labour.*` (its old side is
-`notify_raised` of the notify slice) and no Money line yet. Any other line, `money.other` or `labour.other` included, is compared
-(`only_lines_classed_without_an_old_line_are_left_out`), and the list holds no key of a compared selector (classes test). When
-Money's old dump (a later task) prints `money.venue_*` lines, those keys must move out of this list to "compared".
+`money.venue_counts`, `front.person`, `front.people_counts`, `payreq.raised`, `payreq.counts`, `watch.raised`, `watch.counts`,
+`monthcheck.raised`, `monthcheck.counts`, `money_venue.event`, `money_venue.person`, `money_venue.counts`. These are classed derived
+with no old line: the old dump prints no `labour.*` or `*.raised` (their old side is `notify_raised` of the notify slice), and
+no copy line (a copy is compared with its owner's lines by the derived tests). Any other line, `money.other` or `labour.other` included, is compared
+(`only_lines_classed_without_an_old_line_are_left_out`), and the list holds no counts key of a compared selector and no key of any
+old golden (classes test). The old Money dump prints no `money.venue_*` line, so those keys stay in the list.
+
+## Outside (T678b)
+
+Every Outside selector is in a class. The sync, session, walk, configuration and status states start empty (none is stored, 7.2;
+D14), and after a conversion of each fixture log their `initial` lines end `initial=1`. `viva.sync` is derived: its raised book
+(`viva_sync_raised`) is compared with the old notify slice's records of kind `0x0D01` whose subject is adapter 4 and a night (the
+only pairs `viva_sync` raises). Ruling CM:
+
+- CM1: `viva_sync` keeps 64 raised nights and replaces the oldest, where the old `vivasync` asked `notify_raised`, which holds every
+  record. The cap is accepted because `tools/convert/front` stops on a 65th distinct adapter-4 failing night
+  (`viva_failing_nights`), so 7.3 holds for every log the converter accepts; 64 nights convert and are all raised
+  (`sixty_four_failing_nights_are_all_raised` here, `sixty_four_viva_failing_nights_convert` there).
+- CM2: `outside.venue` and `outside.money` are not initial after a conversion (they copy the converted calendar, reservation and
+  Money facts); they are derived copies, printed with the subset of their owners' lines they hold and compared with the old
+  lines (`dump_new_outside_copy_test`).

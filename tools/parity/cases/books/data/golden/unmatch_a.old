@@ -1,0 +1,277 @@
+== lines-filters-empty transcript
+case lines-filters-empty
+1 0 Added account 1 bank-main.\nAccount 1 bank-main | bank | EUR | IBAN BG51EXMP96611020345678 | opened 2025-01-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-01-01 | no statement yet\n
+3 0 Added account 3 bank-leva.\nAccount 3 bank-leva | bank | BGN | opened 2025-01-01 | no statement yet\n
+4 0 Recorded statement 1 of bank-main, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+5 0 Recorded statement 2 of wallet-eur, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+6 0 Recorded statement 3 of bank-leva, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+7 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 0 lines, sum -20.00 EUR, expected 0.00 EUR.\n
+8 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 2 of 0 lines, sum 10.00 EUR, expected 0.00 EUR.\n
+9 0 Statement 2 of wallet-eur: 1 recorded, 0 already held, 0 refused.\nStatement 2 is not complete yet: 1 of 0 lines, sum -10.00 EUR, expected 0.00 EUR.\n
+10 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 3 of 0 lines, sum 3.00 EUR, expected 0.00 EUR.\n
+11 0 Matched 2 items as match 1: money -20.00 EUR, explained by reason fee.\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | matched (match 1)\n
+12 0 Added entry 1.\n2026-11-05 entry 1: out 15.00 | expense/operations | Shop | balance -15.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: -15.00 EUR.\n
+13 0 Added entry 2.\n2026-11-06 entry 2: in 25.00 | income/operations | Nobody | balance 10.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: 10.00 EUR.\n
+14 0 Added entry 3.\n2026-11-07 entry 3: out 9.00 | expense/supplies | Kiosk | balance 1.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: 1.00 EUR.\n
+15 0 Voided entry 3.\n2026-11-07 entry 3: VOIDED, was out 9.00 | expense/supplies | Kiosk | balance 10.00 | by caller01 2026-12-10 10:00 | voided by caller01 2026-12-10 10:00: wrong | note: n\nBook balance now: 10.00 EUR.\nTo enter it again with the right values, call add_cash_entry with replaces_entry_id 3.\n
+16 0 Matched 2 items as match 2: money -7.00 EUR, explained by reason fee.\nLine 4 | 2026-10-20 | bank-main | -7.00 EUR | fee | matched (match 2)\n
+17 0 Waived statements of 2026-10 for bank-main: test.\n1 statements: open (target 2026-11-03). wallet-eur: statement 2 incomplete; the reader submits its lines with books.submit_lines. Waived for bank-main by caller01 on 2026-12-10: test.\n
+18 0 Waived statements of 2026-10 for wallet-eur: test.\n1 statements: open (target 2026-11-03). bank-leva: statement 3 has no file; use books.submit_statement with statement_id 3 and file_id. Waived for bank-main by caller01 on 2026-12-10: test. Waived for wallet-eur by caller01 on 2026-12-10: test.\n
+19 0 Waived statements of 2026-10 for bank-leva: test.\n1 statements: waived. Waived for bank-main by caller01 on 2026-12-10: test. Waived for wallet-eur by caller01 on 2026-12-10: test. Waived for bank-leva by caller01 on 2026-12-10: test.\n
+20 0 Waived fiscal of 2026-10: test.\n2 fiscal: waived. Waived by caller01 on 2026-12-10: test.\n
+21 0 Waived bank_matched of 2026-10: test.\n4 bank_matched: done. Waived by caller01 on 2026-12-10: test.\n
+22 0 Waived cash of 2026-10: test.\n5 cash: waived. Waived by caller01 on 2026-12-10: test.\n
+23 0 Waived shifts of 2026-10: test.\n6 shifts: waived. Waived by caller01 on 2026-12-10: test.\n
+24 0 Confirmed paper_invoices_scanned of 2026-10.\n7 paper_invoices_scanned: done (confirmed by caller01 on 2026-12-10).\n
+25 0 Confirmed undocumented_reviewed of 2026-10.\n8 undocumented_reviewed: done (confirmed by caller01 on 2026-12-10).\n
+26 0 Closed 2026-10.\nFigures stored: bank net -7.00 EUR; cash net 0.00 EUR; invoices 0.00 EUR; receipts 0.00 EUR; fiscal 0.00 EUR; undocumented 0.00 EUR; shift pay 0.00 EUR.\nBuild the package with the pack program, send it, then confirm package_sent.\n
+27 0 Bank lines 2026-11: 3 lines, in 30.00 EUR, out -30.00 EUR; unmatched 2, 40.00 EUR.\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | matched (match 1)\nLine 2 | 2026-11-04 | bank-main | 30.00 EUR | transfer_in | unmatched\nLine 3 | 2026-11-05 | wallet-eur | -10.00 EUR | fee | unmatched\n
+28 0 Bank lines 2026-11 of bank-main: 2 lines, in 30.00 EUR, out -20.00 EUR; unmatched 1, 30.00 EUR.\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | matched (match 1)\n
+29 0 Bank lines 2026-10-15 to 2026-11-04: 3 lines, in 30.00 EUR, out -27.00 EUR; unmatched 1, 30.00 EUR.\nNo unmatched lines.\n
+30 0 Bank lines 2026-11 of bank-leva: 0 lines, in 0.00 EUR, out 0.00 EUR; unmatched 0, 0.00 EUR.\nNo unmatched lines.\n
+31 0 Cash entries 2026-11: 2 entries, in 25.00 EUR, out -15.00 EUR; unexplained 2, 40.00 EUR.\nCash 1 | night 2026-11-05 | out 15.00 EUR | operations | Shop | unmatched\nCash 2 | night 2026-11-06 | in 25.00 EUR | operations | Nobody | unmatched\nCash 3 | night 2026-11-07 | out 9.00 EUR | supplies | Kiosk | voided\n
+32 0 Cash entries 2026-11: 2 entries, in 25.00 EUR, out -15.00 EUR; unexplained 2, 40.00 EUR.\nCash 3 | night 2026-11-07 | out 9.00 EUR | supplies | Kiosk | voided\n
+33 0 Cash entries 2026-11: 2 entries, in 25.00 EUR, out -15.00 EUR; unexplained 2, 40.00 EUR.\nNo unmatched entries.\n
+== lines-filters-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=6
+-1
++cash.entry id=1 night=20762 amount=1500 recorded_by=1 recorded=1796889600 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Shop" note="n"
++cash.entry id=2 night=20763 amount=2500 recorded_by=1 recorded=1796889600 import_key=0 direction=1 kind=1 category=1 till=0 flags=0 counterparty="Nobody" note="n"
++cash.entry id=3 night=20764 amount=900 recorded_by=1 recorded=1796889600 import_key=0 direction=2 kind=2 category=2 till=0 flags=16 counterparty="Kiosk" note="n"
++cash.void entry=3 voided_by=1 voided=1796889600 replaced_by=0 flags=0 reason="wrong"
++cash.counts entries=3 counts=0 voids=1 rejected=0 texts_refused=0
+=5
+-1
++books.account id=1 kind=1 currency=978 opened_day=20089 closed_day=0 iban="BG51EXMP96611020345678" label="bank-main"
+-1
++books.account id=2 kind=3 currency=978 opened_day=20089 closed_day=0 iban="" label="wallet-eur"
++books.account id=3 kind=1 currency=975 opened_day=20089 closed_day=0 iban="" label="bank-leva"
++books.statement id=1 account=1 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=3 account=3 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=2 booked_day=20760 value_day=0 amount=-2000 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=2 statement=1 account=1 kind=3 booked_day=20761 value_day=0 amount=3000 balance=-9223372036854775808 bank_ref=02000000000000000000000000000000 rows=1 flags=0 seq=3 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=3 statement=2 account=2 kind=2 booked_day=20762 value_day=0 amount=-1000 balance=-9223372036854775808 bank_ref=03000000000000000000000000000000 rows=1 flags=0 seq=4 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=4 statement=1 account=1 kind=2 booked_day=20746 value_day=0 amount=-700 balance=-9223372036854775808 bank_ref=04000000000000000000000000000000 rows=1 flags=0 seq=5 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=3 statements=3 lines=4 rejected=0 refused=0
++books.match id=1 month=20758 members=2 flags=2 sum=0 opened_by=1 dissolved_by=0 note="" dissolve_note=""
++books.member match=1 index=0 kind=1 reason=0 undocumented=0 ref=1 night=20760 payee=0 decided_by=1 amount=-2000 flags=0
++books.member match=1 index=1 kind=5 reason=1 undocumented=0 ref=0 night=0 payee=0 decided_by=1 amount=2000 flags=0
++books.match id=2 month=20727 members=2 flags=2 sum=0 opened_by=1 dissolved_by=0 note="" dissolve_note=""
++books.member match=2 index=0 kind=1 reason=0 undocumented=0 ref=4 night=20746 payee=0 decided_by=1 amount=-700 flags=0
++books.member match=2 index=1 kind=5 reason=1 undocumented=0 ref=0 night=0 payee=0 decided_by=1 amount=700 flags=0
++books.month month=20727 unbalanced=0
++books.month month=20758 unbalanced=0
++books.recon_counts matches=2 members=4 rejected=0 refused=0 months=2
+=1
+-1
++monthend.month month=20727 state=2 closes=1 reopens=0 closed_by=1 reopened_by=0 closed=1796889600 reopened=0 bank_net=-700 cash_net=0 invoices_euro=0 receipts=0 fiscal=0 undocumented=0 shift_pay=0
++monthend.mark month=20727 item=1 subject=1 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=1 subject=2 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=1 subject=3 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=2 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=4 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=5 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=6 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=7 subject=0 report=0 action=1 person=1 decided=1796889600 note=""
++monthend.mark month=20727 item=8 subject=0 report=0 action=1 person=1 decided=1796889600 note=""
++monthend.counts months=1 marks=9 classes=0 rejected=0
+=4
+== void-refused-empty transcript
+case void-refused-empty
+1 0 Added account 1 bank-main.\nAccount 1 bank-main | bank | EUR | IBAN BG51EXMP96611020345678 | opened 2025-01-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-01-01 | no statement yet\n
+3 0 Added account 3 bank-leva.\nAccount 3 bank-leva | bank | BGN | opened 2025-01-01 | no statement yet\n
+4 0 Recorded statement 1 of bank-main, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+5 0 Recorded statement 2 of wallet-eur, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+6 0 Recorded statement 3 of bank-leva, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+7 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 0 lines, sum -20.00 EUR, expected 0.00 EUR.\n
+8 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 2 of 0 lines, sum 10.00 EUR, expected 0.00 EUR.\n
+9 0 Statement 2 of wallet-eur: 1 recorded, 0 already held, 0 refused.\nStatement 2 is not complete yet: 1 of 0 lines, sum -10.00 EUR, expected 0.00 EUR.\n
+10 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 3 of 0 lines, sum 3.00 EUR, expected 0.00 EUR.\n
+11 0 Matched 2 items as match 1: money -20.00 EUR, explained by reason fee.\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | matched (match 1)\n
+12 0 Added entry 1.\n2026-11-05 entry 1: out 15.00 | expense/operations | Shop | balance -15.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: -15.00 EUR.\n
+13 0 Added entry 2.\n2026-11-06 entry 2: in 25.00 | income/operations | Nobody | balance 10.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: 10.00 EUR.\n
+14 0 Added entry 3.\n2026-11-07 entry 3: out 9.00 | expense/supplies | Kiosk | balance 1.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: 1.00 EUR.\n
+15 0 Voided entry 3.\n2026-11-07 entry 3: VOIDED, was out 9.00 | expense/supplies | Kiosk | balance 10.00 | by caller01 2026-12-10 10:00 | voided by caller01 2026-12-10 10:00: wrong | note: n\nBook balance now: 10.00 EUR.\nTo enter it again with the right values, call add_cash_entry with replaces_entry_id 3.\n
+16 0 Matched 2 items as match 2: money -7.00 EUR, explained by reason fee.\nLine 4 | 2026-10-20 | bank-main | -7.00 EUR | fee | matched (match 2)\n
+17 0 Waived statements of 2026-10 for bank-main: test.\n1 statements: open (target 2026-11-03). wallet-eur: statement 2 incomplete; the reader submits its lines with books.submit_lines. Waived for bank-main by caller01 on 2026-12-10: test.\n
+18 0 Waived statements of 2026-10 for wallet-eur: test.\n1 statements: open (target 2026-11-03). bank-leva: statement 3 has no file; use books.submit_statement with statement_id 3 and file_id. Waived for bank-main by caller01 on 2026-12-10: test. Waived for wallet-eur by caller01 on 2026-12-10: test.\n
+19 0 Waived statements of 2026-10 for bank-leva: test.\n1 statements: waived. Waived for bank-main by caller01 on 2026-12-10: test. Waived for wallet-eur by caller01 on 2026-12-10: test. Waived for bank-leva by caller01 on 2026-12-10: test.\n
+20 0 Waived fiscal of 2026-10: test.\n2 fiscal: waived. Waived by caller01 on 2026-12-10: test.\n
+21 0 Waived bank_matched of 2026-10: test.\n4 bank_matched: done. Waived by caller01 on 2026-12-10: test.\n
+22 0 Waived cash of 2026-10: test.\n5 cash: waived. Waived by caller01 on 2026-12-10: test.\n
+23 0 Waived shifts of 2026-10: test.\n6 shifts: waived. Waived by caller01 on 2026-12-10: test.\n
+24 0 Confirmed paper_invoices_scanned of 2026-10.\n7 paper_invoices_scanned: done (confirmed by caller01 on 2026-12-10).\n
+25 0 Confirmed undocumented_reviewed of 2026-10.\n8 undocumented_reviewed: done (confirmed by caller01 on 2026-12-10).\n
+26 0 Closed 2026-10.\nFigures stored: bank net -7.00 EUR; cash net 0.00 EUR; invoices 0.00 EUR; receipts 0.00 EUR; fiscal 0.00 EUR; undocumented 0.00 EUR; shift pay 0.00 EUR.\nBuild the package with the pack program, send it, then confirm package_sent.\n
+27 1 Refused: line 1 is in match 1; dissolve it with unmatch first. Nothing changed.\n
+28 1 Refused: line 4 is in match 2; dissolve it with unmatch first. Nothing changed.\n
+29 1 Refused: 2026-10 is closed; reopen it first. Nothing changed.\n
+30 1 Refused: 2026-10 is closed; reopen it first. Nothing changed.\n
+31 0 Voided line 2 (other).\nLine 2 | 2026-11-04 | bank-main | 30.00 EUR | transfer_in | voided (other)\n
+== void-refused-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=6
+-1
++cash.entry id=1 night=20762 amount=1500 recorded_by=1 recorded=1796889600 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Shop" note="n"
++cash.entry id=2 night=20763 amount=2500 recorded_by=1 recorded=1796889600 import_key=0 direction=1 kind=1 category=1 till=0 flags=0 counterparty="Nobody" note="n"
++cash.entry id=3 night=20764 amount=900 recorded_by=1 recorded=1796889600 import_key=0 direction=2 kind=2 category=2 till=0 flags=16 counterparty="Kiosk" note="n"
++cash.void entry=3 voided_by=1 voided=1796889600 replaced_by=0 flags=0 reason="wrong"
++cash.counts entries=3 counts=0 voids=1 rejected=0 texts_refused=0
+=5
+-1
++books.account id=1 kind=1 currency=978 opened_day=20089 closed_day=0 iban="BG51EXMP96611020345678" label="bank-main"
+-1
++books.account id=2 kind=3 currency=978 opened_day=20089 closed_day=0 iban="" label="wallet-eur"
++books.account id=3 kind=1 currency=975 opened_day=20089 closed_day=0 iban="" label="bank-leva"
++books.statement id=1 account=1 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=3 account=3 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=2 booked_day=20760 value_day=0 amount=-2000 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=2 statement=1 account=1 kind=3 booked_day=20761 value_day=0 amount=3000 balance=-9223372036854775808 bank_ref=02000000000000000000000000000000 rows=1 flags=0 seq=3 subtype=0 void_reason=3 name="" reference="" party_account=""
++books.line id=3 statement=2 account=2 kind=2 booked_day=20762 value_day=0 amount=-1000 balance=-9223372036854775808 bank_ref=03000000000000000000000000000000 rows=1 flags=0 seq=4 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=4 statement=1 account=1 kind=2 booked_day=20746 value_day=0 amount=-700 balance=-9223372036854775808 bank_ref=04000000000000000000000000000000 rows=1 flags=0 seq=5 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=3 statements=3 lines=4 rejected=1 refused=0
++books.match id=1 month=20758 members=2 flags=2 sum=0 opened_by=1 dissolved_by=0 note="" dissolve_note=""
++books.member match=1 index=0 kind=1 reason=0 undocumented=0 ref=1 night=20760 payee=0 decided_by=1 amount=-2000 flags=0
++books.member match=1 index=1 kind=5 reason=1 undocumented=0 ref=0 night=0 payee=0 decided_by=1 amount=2000 flags=0
++books.match id=2 month=20727 members=2 flags=2 sum=0 opened_by=1 dissolved_by=0 note="" dissolve_note=""
++books.member match=2 index=0 kind=1 reason=0 undocumented=0 ref=4 night=20746 payee=0 decided_by=1 amount=-700 flags=0
++books.member match=2 index=1 kind=5 reason=1 undocumented=0 ref=0 night=0 payee=0 decided_by=1 amount=700 flags=0
++books.month month=20727 unbalanced=0
++books.month month=20758 unbalanced=0
++books.recon_counts matches=2 members=4 rejected=0 refused=0 months=2
+=1
+-1
++monthend.month month=20727 state=2 closes=1 reopens=0 closed_by=1 reopened_by=0 closed=1796889600 reopened=0 bank_net=-700 cash_net=0 invoices_euro=0 receipts=0 fiscal=0 undocumented=0 shift_pay=0
++monthend.mark month=20727 item=1 subject=1 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=1 subject=2 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=1 subject=3 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=2 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=4 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=5 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=6 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=7 subject=0 report=0 action=1 person=1 decided=1796889600 note=""
++monthend.mark month=20727 item=8 subject=0 report=0 action=1 person=1 decided=1796889600 note=""
++monthend.counts months=1 marks=9 classes=0 rejected=0
+=4
+== dissolved-voided-empty transcript
+case dissolved-voided-empty
+1 0 Added account 1 bank-main.\nAccount 1 bank-main | bank | EUR | IBAN BG51EXMP96611020345678 | opened 2025-01-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-01-01 | no statement yet\n
+3 0 Added account 3 bank-leva.\nAccount 3 bank-leva | bank | BGN | opened 2025-01-01 | no statement yet\n
+4 0 Recorded statement 1 of bank-main, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+5 0 Recorded statement 2 of wallet-eur, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+6 0 Recorded statement 3 of bank-leva, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+7 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 1 of 0 lines, sum -20.00 EUR, expected 0.00 EUR.\n
+8 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 2 of 0 lines, sum 10.00 EUR, expected 0.00 EUR.\n
+9 0 Statement 2 of wallet-eur: 1 recorded, 0 already held, 0 refused.\nStatement 2 is not complete yet: 1 of 0 lines, sum -10.00 EUR, expected 0.00 EUR.\n
+10 0 Statement 1 of bank-main: 1 recorded, 0 already held, 0 refused.\nStatement 1 is not complete yet: 3 of 0 lines, sum 3.00 EUR, expected 0.00 EUR.\n
+11 0 Matched 2 items as match 1: money -20.00 EUR, explained by reason fee.\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | matched (match 1)\n
+12 0 Added entry 1.\n2026-11-05 entry 1: out 15.00 | expense/operations | Shop | balance -15.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: -15.00 EUR.\n
+13 0 Added entry 2.\n2026-11-06 entry 2: in 25.00 | income/operations | Nobody | balance 10.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: 10.00 EUR.\n
+14 0 Added entry 3.\n2026-11-07 entry 3: out 9.00 | expense/supplies | Kiosk | balance 1.00 | by caller01 2026-12-10 10:00 | note: n\nBook balance now: 1.00 EUR.\n
+15 0 Voided entry 3.\n2026-11-07 entry 3: VOIDED, was out 9.00 | expense/supplies | Kiosk | balance 10.00 | by caller01 2026-12-10 10:00 | voided by caller01 2026-12-10 10:00: wrong | note: n\nBook balance now: 10.00 EUR.\nTo enter it again with the right values, call add_cash_entry with replaces_entry_id 3.\n
+16 0 Matched 2 items as match 2: money -7.00 EUR, explained by reason fee.\nLine 4 | 2026-10-20 | bank-main | -7.00 EUR | fee | matched (match 2)\n
+17 0 Waived statements of 2026-10 for bank-main: test.\n1 statements: open (target 2026-11-03). wallet-eur: statement 2 incomplete; the reader submits its lines with books.submit_lines. Waived for bank-main by caller01 on 2026-12-10: test.\n
+18 0 Waived statements of 2026-10 for wallet-eur: test.\n1 statements: open (target 2026-11-03). bank-leva: statement 3 has no file; use books.submit_statement with statement_id 3 and file_id. Waived for bank-main by caller01 on 2026-12-10: test. Waived for wallet-eur by caller01 on 2026-12-10: test.\n
+19 0 Waived statements of 2026-10 for bank-leva: test.\n1 statements: waived. Waived for bank-main by caller01 on 2026-12-10: test. Waived for wallet-eur by caller01 on 2026-12-10: test. Waived for bank-leva by caller01 on 2026-12-10: test.\n
+20 0 Waived fiscal of 2026-10: test.\n2 fiscal: waived. Waived by caller01 on 2026-12-10: test.\n
+21 0 Waived bank_matched of 2026-10: test.\n4 bank_matched: done. Waived by caller01 on 2026-12-10: test.\n
+22 0 Waived cash of 2026-10: test.\n5 cash: waived. Waived by caller01 on 2026-12-10: test.\n
+23 0 Waived shifts of 2026-10: test.\n6 shifts: waived. Waived by caller01 on 2026-12-10: test.\n
+24 0 Confirmed paper_invoices_scanned of 2026-10.\n7 paper_invoices_scanned: done (confirmed by caller01 on 2026-12-10).\n
+25 0 Confirmed undocumented_reviewed of 2026-10.\n8 undocumented_reviewed: done (confirmed by caller01 on 2026-12-10).\n
+26 0 Closed 2026-10.\nFigures stored: bank net -7.00 EUR; cash net 0.00 EUR; invoices 0.00 EUR; receipts 0.00 EUR; fiscal 0.00 EUR; undocumented 0.00 EUR; shift pay 0.00 EUR.\nBuild the package with the pack program, send it, then confirm package_sent.\n
+27 0 Dissolved match 1.\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | unmatched\nReason fee 20.00 EUR\n
+28 1 Refused: match 1 is already dissolved; nothing changed.\n
+29 0 Voided line 1 (duplicate).\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | voided (duplicate)\n
+30 1 Refused: line 1 is already voided; nothing changed.\n
+31 0 Bank lines 2026-11: 2 lines, in 30.00 EUR, out -10.00 EUR; unmatched 2, 40.00 EUR.\nLine 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | voided (duplicate)\n
+== dissolved-voided-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=6
+-1
++cash.entry id=1 night=20762 amount=1500 recorded_by=1 recorded=1796889600 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Shop" note="n"
++cash.entry id=2 night=20763 amount=2500 recorded_by=1 recorded=1796889600 import_key=0 direction=1 kind=1 category=1 till=0 flags=0 counterparty="Nobody" note="n"
++cash.entry id=3 night=20764 amount=900 recorded_by=1 recorded=1796889600 import_key=0 direction=2 kind=2 category=2 till=0 flags=16 counterparty="Kiosk" note="n"
++cash.void entry=3 voided_by=1 voided=1796889600 replaced_by=0 flags=0 reason="wrong"
++cash.counts entries=3 counts=0 voids=1 rejected=0 texts_refused=0
+=5
+-1
++books.account id=1 kind=1 currency=978 opened_day=20089 closed_day=0 iban="BG51EXMP96611020345678" label="bank-main"
+-1
++books.account id=2 kind=3 currency=978 opened_day=20089 closed_day=0 iban="" label="wallet-eur"
++books.account id=3 kind=1 currency=975 opened_day=20089 closed_day=0 iban="" label="bank-leva"
++books.statement id=1 account=1 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=3 account=3 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=1 account=1 kind=2 booked_day=20760 value_day=0 amount=-2000 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=1 name="" reference="" party_account=""
++books.line id=2 statement=1 account=1 kind=3 booked_day=20761 value_day=0 amount=3000 balance=-9223372036854775808 bank_ref=02000000000000000000000000000000 rows=1 flags=0 seq=3 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=3 statement=2 account=2 kind=2 booked_day=20762 value_day=0 amount=-1000 balance=-9223372036854775808 bank_ref=03000000000000000000000000000000 rows=1 flags=0 seq=4 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.line id=4 statement=1 account=1 kind=2 booked_day=20746 value_day=0 amount=-700 balance=-9223372036854775808 bank_ref=04000000000000000000000000000000 rows=1 flags=0 seq=5 subtype=0 void_reason=0 name="" reference="" party_account=""
++books.bank_counts accounts=3 statements=3 lines=4 rejected=0 refused=0
++books.match id=1 month=20758 members=2 flags=3 sum=0 opened_by=1 dissolved_by=1 note="" dissolve_note="wrong"
++books.member match=1 index=0 kind=1 reason=0 undocumented=0 ref=1 night=20760 payee=0 decided_by=1 amount=-2000 flags=0
++books.member match=1 index=1 kind=5 reason=1 undocumented=0 ref=0 night=0 payee=0 decided_by=1 amount=2000 flags=0
++books.match id=2 month=20727 members=2 flags=2 sum=0 opened_by=1 dissolved_by=0 note="" dissolve_note=""
++books.member match=2 index=0 kind=1 reason=0 undocumented=0 ref=4 night=20746 payee=0 decided_by=1 amount=-700 flags=0
++books.member match=2 index=1 kind=5 reason=1 undocumented=0 ref=0 night=0 payee=0 decided_by=1 amount=700 flags=0
++books.month month=20727 unbalanced=0
++books.month month=20758 unbalanced=0
++books.recon_counts matches=2 members=4 rejected=0 refused=0 months=2
+=1
+-1
++monthend.month month=20727 state=2 closes=1 reopens=0 closed_by=1 reopened_by=0 closed=1796889600 reopened=0 bank_net=-700 cash_net=0 invoices_euro=0 receipts=0 fiscal=0 undocumented=0 shift_pay=0
++monthend.mark month=20727 item=1 subject=1 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=1 subject=2 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=1 subject=3 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=2 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=4 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=5 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=6 subject=0 report=0 action=2 person=1 decided=1796889600 note="test"
++monthend.mark month=20727 item=7 subject=0 report=0 action=1 person=1 decided=1796889600 note=""
++monthend.mark month=20727 item=8 subject=0 report=0 action=1 person=1 decided=1796889600 note=""
++monthend.counts months=1 marks=9 classes=0 rejected=0
+=4
+== void-statement-empty transcript
+case void-statement-empty
+1 0 Added account 1 bank-main.\nAccount 1 bank-main | bank | EUR | IBAN BG51EXMP96611020345678 | opened 2025-01-01 | no statement yet\n
+2 0 Added account 2 wallet-eur.\nAccount 2 wallet-eur | acquirer wallet | EUR | opened 2025-01-01 | no statement yet\n
+3 0 Added account 3 bank-leva.\nAccount 3 bank-leva | bank | BGN | opened 2025-01-01 | no statement yet\n
+4 0 Recorded statement 1 of bank-main, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+5 0 Recorded statement 2 of wallet-eur, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 EUR to 0.00 EUR.\n
+6 0 Recorded statement 3 of bank-leva, 2026-09-01 to 2026-12-31: 0 lines expected, 0.00 BGN (0.00 EUR) to 0.00 BGN (0.00 EUR).\n
+7 0 Statement 2 of wallet-eur: 2 recorded, 0 already held, 0 refused.\nStatement 2 is not complete yet: 2 of 0 lines, sum 0.00 EUR, expected 0.00 EUR.\n
+8 0 Voided statement 2 of wallet-eur, 2026-09-01 to 2026-12-31, and its 2 lines (wrong_import).\n
+9 1 Refused: statement 2 is already voided; nothing changed.\n
+10 0 Bank lines 2026-11: 0 lines, in 0.00 EUR, out 0.00 EUR; unmatched 0, 0.00 EUR.\nNo unmatched lines.\n
+== void-statement-empty dump
+=1
+-1
++people.person id=1 active=1 name="caller01" email="caller01@example.org"
++people.counts people=1 rejected=0
+=12
+-1
++books.account id=1 kind=1 currency=978 opened_day=20089 closed_day=0 iban="BG51EXMP96611020345678" label="bank-main"
++books.account id=2 kind=3 currency=978 opened_day=20089 closed_day=0 iban="" label="wallet-eur"
++books.account id=3 kind=1 currency=975 opened_day=20089 closed_day=0 iban="" label="bank-leva"
++books.statement id=1 account=1 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.statement id=2 account=2 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=2
++books.statement id=3 account=3 source=2 from_day=20697 to_day=20818 file=0 opening=0 closing=0 lines=0 source_file=0 checksum=00000000000000000000000000000000 void_reason=0
++books.line id=1 statement=2 account=2 kind=2 booked_day=20762 value_day=0 amount=-1000 balance=-9223372036854775808 bank_ref=01000000000000000000000000000000 rows=1 flags=0 seq=2 subtype=0 void_reason=2 name="" reference="" party_account=""
++books.line id=2 statement=2 account=2 kind=3 booked_day=20763 value_day=0 amount=1000 balance=-9223372036854775808 bank_ref=02000000000000000000000000000000 rows=1 flags=0 seq=3 subtype=0 void_reason=2 name="" reference="" party_account=""
++books.bank_counts accounts=3 statements=3 lines=2 rejected=0 refused=0
+=7

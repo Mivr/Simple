@@ -1,0 +1,9 @@
+case empty-clears
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"204123454","invoice_number":"N1","issue_date":"2026-11-20","gross":45.30,"currency":"EUR","iban":"BG31XMPL96611012345678"}
+# invtool_correct/empty_values_clear_fields
+call token:caller01 invoices.correct {"invoice_id":1,"supplier_name":"","iban":" ","issue_date":"","gross":0,"payment_method":"bank_transfer"}
+# expect Corrected invoice 1: supplier_name, iban, issue_date, gross, payment_method.\n
+# expect invoice 1 | found #-#-# | (supplier not read) | EIK 204123454 | no N1 | gross not read | due unknown | bank_transfer | IBAN none | unpaid | check: supplier_name, iban, issue_date, gross\n
+# expect Check: supplier_name, iban, issue_date, gross not read.\n

@@ -1,0 +1,66 @@
+case category-writes
+at 1796119200
+call token:caller01 pos.list_categories {}
+call token:caller01 pos.add_category {"name":"Summer menu","order":12}
+# postool_category_refusal/a_duplicate_name_is_refused_with_ascii_case_folded
+call token:caller01 pos.add_category {"name":"SUMMER MENU"}
+# expect Refused: category new-4 already has that name.\nnew-4 | Summer menu | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty
+call token:caller01 pos.add_category {"name":"long DRINKS"}
+# expect Refused: category 2 already has that name.\n2 | Long drinks | 4 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting
+call token:caller01 pos.update_category {"category":"3","name":"BEER"}
+# expect Refused: category 1 already has that name.\n1 | Beer | 5 on sale, 1 retired, 1 deleted on the POS
+# postool_category_refusal/a_duplicate_name_is_refused_with_cyrillic_case_folded
+call token:caller01 pos.add_category {"name":"ПИВО"}
+# expect Refused: category 5 already has that name.\n5 | Пиво | 1 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
+call token:caller01 pos.update_category {"category":"3","name":"пиво"}
+# expect Refused: category 5 already has that name.
+call token:caller01 pos.add_category {"name":"Лятно меню","order":12}
+call token:caller01 pos.add_category {"name":"ЛЯТНО МЕНЮ"}
+# expect Refused: category new-5 already has that name.\nnew-5 | Лятно меню | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty
+call token:caller01 pos.add_category {"name":"Ice cream"}
+call token:caller02 add_category {"name":"Ice cream sundaes","order":0}
+call token:caller02 add_category {"name":"Too late","order":10000}
+call token:caller02 add_category {"name":"Too early","order":-1}
+# postool_category/an_update_on_a_waiting_add_merges_into_it
+call token:caller02 update_category {"category":"new-5","name":"Лято"}
+# expect Requested; not yet on the POS.\nnew-5 | Лято | 0 on sale, 0 retired | no defaults | order 12 | no stand | change waiting | empty
+call token:caller02 update_category {"category":"new-1","name":"Seasonal specials"}
+call token:caller02 update_category {"category":"new-1","order":75}
+call token:caller02 update_category {"category":"new-1","name":"Seasonal specials","order":75}
+call token:caller02 update_category {"category":"Seasonal specials","order":76}
+# postool_category/a_re_order_and_a_rename_merge_into_one_change adapted: the completions the old test injects from the POS cannot be scripted, so only the merging steps run here
+call token:caller03 pos.update_category {"category":"1","order":11}
+# expect Requested; not yet on the POS.\n1 | Beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 11 | stand Main bar | change waiting
+call token:caller03 pos.update_category {"category":"1","name":"Draft beer"}
+# expect Requested; not yet on the POS.\n1 | Draft beer | 5 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 11 | stand Main bar | change waiting
+call token:caller03 pos.update_category {"category":"Draft beer","name":"Draft beer","order":11}
+# expect Unchanged; the category already reads so.\n1 | Draft beer
+call token:caller03 pos.update_category {"category":"3","order":30}
+# postool_category/a_failed_change_shows_its_reason_and_is_retried adapted: the refusal the old test injects from the POS is in the seed
+call token:caller03 pos.list_categories {}
+# expect 4 | Snacks | 0 on sale, 0 retired | no defaults | order 40 | stand Door | last change failed: no reason given | empty
+# expect new-2 | Brunch | 1 on sale, 0 retired | no defaults | order 80 | no stand | last change failed: name already used on the POS
+call token:caller03 pos.update_category {"category":"4","order":45}
+# expect Requested; not yet on the POS.\n4 | Snacks | 0 on sale, 0 retired | no defaults | order 45 | stand Door | change waiting | empty
+call token:caller03 pos.update_category {"category":"6","order":1}
+call token:caller03 pos.update_category {"category":"Wine","order":1}
+call token:caller03 pos.update_category {"category":"2","name":"Draft beer"}
+call token:caller03 pos.update_category {"category":"5","name":"вХОД"}
+call token:caller04 pos.remove_category {"category":"new-3"}
+call token:caller04 pos.remove_category {"category":"new-3"}
+# postool_category_refusal/a_refused_add_with_products_waiting_is_not_discarded
+call token:caller04 pos.remove_category {"category":"new-2"}
+# expect Refused: 1 product waits to go into category new-2 (Brunch); give them another category with update_product, or remove them with remove_product, first.\nnew-22 | Brunch juice | 3.00 EUR | Brunch | on sale | change waiting
+call token:caller04 pos.update_product {"product_id":"new-22","category":"Draft beer"}
+call token:caller04 pos.remove_category {"category":"new-2"}
+# expect Removed; the POS had refused to add it, so it never reached the POS.
+call token:caller04 pos.remove_category {"category":"new-1"}
+call token:caller04 pos.remove_category {"category":"4"}
+call token:caller04 pos.remove_category {"category":"1"}
+call token:caller04 pos.remove_category {"category":"6"}
+call token:caller04 remove_category {"category":"99"}
+call token:caller04 pos.update_category {"category":"new-2","name":"Brunch menu"}
+call token:caller05 pos.list_categories {}
+call token:caller05 pos.check_changes {}
+crash
+call token:caller05 pos.list_categories {}

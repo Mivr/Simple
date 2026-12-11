@@ -1,0 +1,27 @@
+case overdue-raises
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"204123454","invoice_number":"N1","issue_date":"2026-11-17","gross":10,"currency":"EUR","due_date":"2026-12-01"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000002","path":"inbox/filler_2.pdf","md5":"00000000000000000000000000000002","size_bytes":1002,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":2,"outcome":"read","supplier_name":"Supplier 2","supplier_eik":"204123454","invoice_number":"N2","issue_date":"2026-11-17","gross":20,"currency":"EUR","due_date":"2026-12-01","iban":"BG31XMPL96611012345678"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000003","path":"inbox/filler_3.pdf","md5":"00000000000000000000000000000003","size_bytes":1003,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":3,"outcome":"read","supplier_name":"Supplier 3","supplier_eik":"175032867","invoice_number":"N3","issue_date":"2026-11-17","gross":30,"currency":"EUR","due_date":"2026-12-01"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000004","path":"inbox/filler_4.pdf","md5":"00000000000000000000000000000004","size_bytes":1004,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":4,"outcome":"read","supplier_name":"Supplier 4","supplier_eik":"175032867","invoice_number":"N4","issue_date":"2026-11-17","gross":40,"currency":"EUR","due_date":"2026-12-01"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000005","path":"inbox/filler_5.pdf","md5":"00000000000000000000000000000005","size_bytes":1005,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":5,"outcome":"read","supplier_name":"Supplier 5","supplier_eik":"175032867","invoice_number":"N5","issue_date":"2026-09-01","gross":50,"currency":"EUR","due_date":"2026-09-15"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000006","path":"inbox/filler_6.pdf","md5":"00000000000000000000000000000006","size_bytes":1006,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":6,"outcome":"read","supplier_name":"Supplier 6","supplier_eik":"175032867","invoice_number":"N6","issue_date":"2026-11-17","gross":60,"currency":"EUR","due_date":"2026-12-01","document_kind":"debit_note"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000007","path":"inbox/filler_7.pdf","md5":"00000000000000000000000000000007","size_bytes":1007,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":7,"outcome":"read","supplier_name":"Supplier 7","supplier_eik":"175032867","invoice_number":"N7","issue_date":"2026-11-17","gross":70,"currency":"EUR","due_date":"2026-12-01","document_kind":"credit_note"}
+call token:caller01 cash.add {"direction":"out","amount":30.00,"counterparty":"Lemon Stall","note":"note","date":"2026-11-20"}
+call token:caller02 bank.request_payment {"iban":"BG31XMPL96611012345678","amount":20,"reason":"Invoice N2","due_date":"2026-12-10","invoice_ids":[2]}
+call token:caller01 invoices.link_payment {"invoice_id":3,"cash_entry_id":1}
+call token:caller01 invoices.link_payment {"invoice_id":4,"paid_elsewhere":"owner card"}
+at +50400
+ticks 6
+call token:caller01 notifications.list {"status":"all"}
+call token:caller01 invoices.list {"status":"all"}
+call token:caller01 notifications.mark_done {"notification_id":2,"note":"paid by hand"}
+ticks 3
+call token:caller01 notifications.list {"status":"all"}

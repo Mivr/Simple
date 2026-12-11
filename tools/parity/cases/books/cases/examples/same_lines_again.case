@@ -1,0 +1,11 @@
+case same-lines-again
+at 1796112000
+# booktool_examples/the_same_lines_again_are_already_held
+call token:caller01 books.set_account {"label":"wallet-eur","kind":"acquirer_wallet","currency":"EUR","opened_date":"2025-06-01"}
+call token:caller01 books.submit_statement {"account":"wallet-eur","from_date":"2026-11-01","to_date":"2026-11-30","opening":2875.10,"closing":3120.55,"line_count":112,"md5":"9b2f6c1d0e4a4b7c8d9e0f1a2b3c4d5e"}
+call token:caller01 books.submit_lines {"account":"wallet-eur","statement_id":1,"lines":[{"booked_date":"2026-11-03","amount":12.50,"bank_ref":"1f0e2d3c4b5a69788796a5b4c3d2e1f0","seq":109},{"booked_date":"2026-11-03","amount":-0.30,"bank_ref":"4D1C7A52-3B0E-4F6A-9D2C-8E7B6A5F4C3D","seq":110,"kind":"fee"}]}
+call token:caller01 books.submit_lines {"account":"wallet-eur","statement_id":1,"lines":[{"booked_date":"2026-11-03","amount":12.50,"bank_ref":"1f0e2d3c4b5a69788796a5b4c3d2e1f0","seq":109},{"booked_date":"2026-11-03","amount":-0.30,"bank_ref":"4D1C7A52-3B0E-4F6A-9D2C-8E7B6A5F4C3D","seq":110,"kind":"fee"}]}
+call token:caller01 books.submit_statement {"account":"wallet-eur","from_date":"2026-11-01","to_date":"2026-11-30","opening":2875.10,"closing":3120.55,"line_count":112,"md5":"9b2f6c1d0e4a4b7c8d9e0f1a2b3c4d5e"}
+# expect Added account 1 wallet-eur.
+# expect Recorded statement 1 of wallet-eur, 2026-11-01 to 2026-11-30: 112 lines expected, 2875.10 EUR to 3120.55 EUR.
+# expect Statement 1 of wallet-eur: 2 recorded, 0 already held, 0 refused.

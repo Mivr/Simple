@@ -1,0 +1,11 @@
+case request-unlink
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"175032867","invoice_number":"N1","issue_date":"2026-11-20","gross":45.30,"currency":"EUR","payment_method":"cash","iban":"BG31XMPL96611012345678"}
+# invtool_link/a_standing_request_cannot_be_unlinked_but_a_cancelled_one_can
+call token:caller02 bank.request_payment {"iban":"BG31XMPL96611012345678","amount":45.30,"reason":"Invoice N1","due_date":"2026-12-10","invoice_ids":[1]}
+call token:caller01 invoices.unlink_payment {"invoice_id":1}
+call token:caller02 bank.cancel_request {"request_id":1}
+call token:caller01 invoices.unlink_payment {"invoice_id":1}
+# expect Refused: invoice 1 is in payment request 1, which is requested; cancel the request in the bank tools first. Nothing changed.\n
+# expect Unlinked invoice 1; it was unpaid; request 1 was cancelled.\n

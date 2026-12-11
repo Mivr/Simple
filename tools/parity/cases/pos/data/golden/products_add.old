@@ -1,0 +1,60 @@
+== add-products-menu transcript
+case add-products-menu
+1 0 Requested; not yet on the POS.\nnew-23 | Ginger ale | 3.50 EUR | Soft drinks | on sale | change waiting
+2 1 Refused: new-23 in Soft drinks already has that name.\nnew-23 | Ginger ale | 3.50 EUR | Soft drinks | on sale | change waiting
+3 0 Requested; not yet on the POS.\nnew-24 | Iced tea | 4.50 EUR | Soft drinks | on sale | change waiting
+4 0 Requested; not yet on the POS.\nnew-25 | Craft IPA | 6.50 EUR | Beer | on sale | change waiting
+5 0 Requested; not yet on the POS.\nnew-26 | Rum cola | 8.00 EUR | Long drinks | on sale | change waiting
+6 0 new-26: change waiting.\nRequested: add with name "Rum cola", category Long drinks, price 8.00 EUR, tax group 3, unit 2, inventory number CLUB-26.\nnew-26 | Rum cola | 8.00 EUR | Long drinks | on sale | change waiting
+7 1 Refused: no product on the POS uses tax group 9; list_categories shows the values in use.
+8 1 Refused: no product on the POS uses unit 9; list_categories shows the values in use.
+9 1 Refused: no product of Snacks is on the POS to copy the tax group and unit from; give tax_group and unit (list_categories shows the values in use).
+10 0 Requested; not yet on the POS.\nnew-27 | Crisps | 2.00 EUR | Snacks | on sale | change waiting
+11 0 Requested; not yet on the POS.\nnew-28 | Summer lemonade | 3.00 EUR | Seasonal | on sale | change waiting
+12 1 Refused: category 6 is gone from the POS.
+13 1 unknown category; list_categories shows them
+14 0 Requested; not yet on the POS.\nnew-29 | Padded name | 1.00 EUR | Beer | on sale | change waiting
+15 1 name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters
+16 0 Requested; not yet on the POS.\nnew-30 | A name of fifty-seven bytes is one byte past the limit | 1.00 EUR | Beer | on sale | change waiting
+17 1 price_cents must be whole cents from 0 to 100000, for example 650 for 6.50 EUR
+18 1 price_eur must be euro with at most two decimals, from 0 to 1000, for example 6.50
+19 0 Requested; not yet on the POS.\nnew-31 | Dear beer | 1000.00 EUR | Beer | on sale | change waiting
+20 1 give the price as price_eur or as price_cents, not both
+21 1 give the price as price_eur or as price_cents
+22 1 Refused: 113 in Пиво already has that name.\n113 | Бира Светла | 5.60 EUR | Пиво | on sale | on the POS
+23 0 Requested; not yet on the POS.\nnew-32 | Бира тъмна | 6.00 EUR | Пиво | on sale | change waiting
+24 1 Refused: 101 in Beer already has that name.\n101 | Lager half litre | 4.50 EUR | Beer | on sale | on the POS
+25 1 unknown category; list_categories shows them
+26 0 16 changes: 14 waiting, 2 failed.\nCategory changes: 2 waiting, 3 failed; list_categories shows them.\n102 | waiting | name "Dark lager 0.5 l", price 5.40 EUR\n104 | failed: price rejected by the register | price 3.20 EUR\nnew-20 | waiting | add with name "Pale ale half litre", category Beer, price 3.80 EUR, tax group 2, unit 1, inventory number CLUB-20\nnew-21 | failed: no reason given | add with name "Ginger beer", category Soft drinks, price 5.00 EUR, tax group 2, unit 1, inventory number CLUB-21\n106 | waiting | back on sale\nnew-22 | waiting | add with name "Brunch juice", category Brunch, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-22\nnew-23 | waiting | add with name "Ginger ale", category Soft drinks, price 3.50 EUR, tax group 2, unit 1, inventory number CLUB-23\nnew-24 | waiting | add with name "Iced tea", category Soft drinks, price 4.50 EUR, tax group 2, unit 1, inventory number CLUB-24\nnew-25 | waiting | add with name "Craft IPA", category Beer, price 6.50 EUR, tax group 3, unit 2, inventory number CLUB-25\nnew-26 | waiting | add with name "Rum cola", category Long drinks, price 8.00 EUR, tax group 3, unit 2, inventory number CLUB-26\nnew-27 | waiting | add with name "Crisps", category Snacks, price 2.00 EUR, tax group 2, unit 1, inventory number CLUB-27\nnew-28 | waiting | add with name "Summer lemonade", category Seasonal, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-28\nnew-29 | waiting | add with name "Padded name", category Beer, price 1.00 EUR, tax group 3, unit 2, inventory number CLUB-29\nnew-30 | waiting | add with name "A name of fifty-seven bytes is one byte past the limit", category Beer, price 1.00 EUR, tax group 3, unit 2, inventory number CLUB-30\nnew-31 | waiting | add with name "Dear beer", category Beer, price 1000.00 EUR, tax group 3, unit 2, inventory number CLUB-31\nnew-32 | waiting | add with name "Бира тъмна", category Пиво, price 6.00 EUR, tax group 2, unit 1, inventory number CLUB-32
+27 0 8 products.\n112 | Shandy | 7.00 EUR | Beer, Soft drinks | on sale | on the POS\n104 | Cola | 3.00 EUR | Soft drinks | on sale | last change failed: price rejected by the register\n109 | Deposit return | -1.50 EUR | Soft drinks | on sale | on the POS\nnew-23 | Ginger ale | 3.50 EUR | Soft drinks | on sale | change waiting\nnew-21 | Ginger beer | 5.00 EUR | Soft drinks | on sale | last change failed: no reason given\nnew-24 | Iced tea | 4.50 EUR | Soft drinks | on sale | change waiting\n105 | Still water | 2.00 EUR | Soft drinks | on sale | on the POS\n116 | Tonic | 2.50 EUR | Soft drinks | on sale | on the POS
+28 0 8 categories.\n1 | Beer | 9 on sale, 1 retired, 1 deleted on the POS | defaults: tax group 3, unit 2 | order 10 | stand Main bar | on the POS\nnew-2 | Brunch | 1 on sale, 0 retired | no defaults | order 80 | no stand | last change failed: name already used on the POS\nnew-3 | Dessert | 0 on sale, 0 retired | no defaults | order 90 | no stand | last change failed: Group name refused | empty\n2 | Long drinks | 5 on sale, 0 retired | defaults: tax group 3, unit 2 | order 25 | stand Main bar | change waiting\nnew-1 | Seasonal | 1 on sale, 0 retired | no defaults | order 70 | no stand | change waiting\n4 | Snacks | 1 on sale, 0 retired | no defaults | order 40 | stand Door | last change failed: no reason given\n3 | Soft drinks | 8 on sale, 0 retired | defaults: tax group 2, unit 1 | order 30 | stand Side bar | on the POS\n5 | Пиво | 2 on sale, 0 retired | defaults: tax group 2, unit 1 | order 50 | stand Main bar | on the POS
+29 0 
+30 0 16 changes: 14 waiting, 2 failed.\nCategory changes: 2 waiting, 3 failed; list_categories shows them.\nnew-21 | failed: no reason given | add with name "Ginger beer", category Soft drinks, price 5.00 EUR, tax group 2, unit 1, inventory number CLUB-21\n106 | waiting | back on sale\nnew-22 | waiting | add with name "Brunch juice", category Brunch, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-22\nnew-23 | waiting | add with name "Ginger ale", category Soft drinks, price 3.50 EUR, tax group 2, unit 1, inventory number CLUB-23\nnew-24 | waiting | add with name "Iced tea", category Soft drinks, price 4.50 EUR, tax group 2, unit 1, inventory number CLUB-24\nnew-25 | waiting | add with name "Craft IPA", category Beer, price 6.50 EUR, tax group 3, unit 2, inventory number CLUB-25\nnew-26 | waiting | add with name "Rum cola", category Long drinks, price 8.00 EUR, tax group 3, unit 2, inventory number CLUB-26\nnew-27 | waiting | add with name "Crisps", category Snacks, price 2.00 EUR, tax group 2, unit 1, inventory number CLUB-27\nnew-28 | waiting | add with name "Summer lemonade", category Seasonal, price 3.00 EUR, tax group 2, unit 1, inventory number CLUB-28\nnew-29 | waiting | add with name "Padded name", category Beer, price 1.00 EUR, tax group 3, unit 2, inventory number CLUB-29\nnew-30 | waiting | add with name "A name of fifty-seven bytes is one byte past the limit", category Beer, price 1.00 EUR, tax group 3, unit 2, inventory number CLUB-30\nnew-31 | waiting | add with name "Dear beer", category Beer, price 1000.00 EUR, tax group 3, unit 2, inventory number CLUB-31\nnew-32 | waiting | add with name "Бира тъмна", category Пиво, price 6.00 EUR, tax group 2, unit 1, inventory number CLUB-32
+31 0 0 products.
+32 0 30 products.\n109 | Deposit return | -1.50 EUR | Soft drinks | on sale | on the POS\nnew-23 | Ginger ale | 3.50 EUR | Soft drinks | on sale | change waiting\nnew-21 | Ginger beer | 5.00 EUR | Soft drinks | on sale | last change failed: no reason given\nnew-24 | Iced tea | 4.50 EUR | Soft drinks | on sale | change waiting\n108 | Lemonade | 3.50 EUR | Soft drinks | gone from the POS | -\n105 | Still water | 2.00 EUR | Soft drinks | on sale | on the POS\n116 | Tonic | 2.50 EUR | Soft drinks | on sale | on the POS\n113 | Бира Светла | 5.60 EUR | Пиво | on sale | on the POS\nnew-32 | Бира тъмна | 6.00 EUR | Пиво | on sale | change waiting\n111 | Loose item | 1.50 EUR | no category | on sale | on the POS
+== add-products-menu dump
+=321
++pos.item key=23 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-23" name=""
++pos.item key=24 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-24" name=""
++pos.item key=25 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-25" name=""
++pos.item key=26 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-26" name=""
++pos.item key=27 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-27" name=""
++pos.item key=28 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-28" name=""
++pos.item key=29 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-29" name=""
++pos.item key=30 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-30" name=""
++pos.item key=31 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-31" name=""
++pos.item key=32 pos_id=0 price=0 tax_group=0 unit=0 group_1=0 group_2=0 group_3=0 group_4=0 n_groups=0 status=0 forbid=0 flags=32 last=0 inv="CLUB-32" name=""
+=24
+-1
++pos.change change=7 rev=1 key=23 price=350 group=3 tax_group=2 unit=1 kind=1 state=1 mask=15 forbid=0 name="Ginger ale" reason=""
++pos.change change=8 rev=1 key=24 price=450 group=3 tax_group=2 unit=1 kind=1 state=1 mask=15 forbid=0 name="Iced tea" reason=""
++pos.change change=9 rev=1 key=25 price=650 group=1 tax_group=3 unit=2 kind=1 state=1 mask=15 forbid=0 name="Craft IPA" reason=""
++pos.change change=10 rev=1 key=26 price=800 group=2 tax_group=3 unit=2 kind=1 state=1 mask=15 forbid=0 name="Rum cola" reason=""
++pos.change change=11 rev=1 key=27 price=200 group=4 tax_group=2 unit=1 kind=1 state=1 mask=15 forbid=0 name="Crisps" reason=""
++pos.change change=12 rev=1 key=28 price=300 group=2147483649 tax_group=2 unit=1 kind=1 state=1 mask=15 forbid=0 name="Summer lemonade" reason=""
++pos.change change=13 rev=1 key=29 price=100 group=1 tax_group=3 unit=2 kind=1 state=1 mask=15 forbid=0 name="Padded name" reason=""
++pos.change change=14 rev=1 key=30 price=100 group=1 tax_group=3 unit=2 kind=1 state=1 mask=15 forbid=0 name="A name of fifty-seven bytes is one byte past the limit" reason=""
++pos.change change=15 rev=1 key=31 price=100000 group=1 tax_group=3 unit=2 kind=1 state=1 mask=15 forbid=0 name="Dear beer" reason=""
++pos.change change=16 rev=1 key=32 price=600 group=5 tax_group=2 unit=1 kind=1 state=1 mask=15 forbid=0 name="\xd0\x91\xd0\xb8\xd1\x80\xd0\xb0 \xd1\x82\xd1\x8a\xd0\xbc\xd0\xbd\xd0\xb0" reason=""
++pos.counts items=30 groups=9 changes=16 rejected=9 unapplied=0 next_key=33 next_change=17 category_next_key=4 category_next_change=6 category_changes=5
+=12

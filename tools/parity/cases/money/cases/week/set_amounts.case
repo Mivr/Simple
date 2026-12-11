@@ -1,0 +1,41 @@
+case set-amounts
+at 1796220191
+# local 2026-12-02 16:03:11
+# moneytool_set/euro_amounts_parse_exactly_from_the_number_text
+call token:caller01 money.set_forecast {"date":"2026-12-13","expected":1450}
+call token:caller01 money.set_forecast {"date":"2026-12-14","expected":1450.5}
+call token:caller01 money.set_forecast {"date":"2026-12-15","expected":1450.50}
+call token:caller01 money.set_forecast {"date":"2026-12-16","expected":0.07}
+call token:caller01 money.set_forecast {"date":"2026-12-17","expected":0}
+call token:caller01 money.set_forecast {"date":"2026-12-18","expected":1000000}
+call token:caller01 money.set_forecast {"date":"2026-12-19","expected":1000000.00,"high":1000000}
+# expect (Sunday): 1450.00 EUR, made
+# expect (Monday): 1450.50 EUR, made
+# expect (Tuesday): 1450.50 EUR, made
+# expect (Wednesday): 0.07 EUR, made
+# expect (Thursday): 0.00 EUR, made
+# expect (Friday): 1000000.00 EUR, made
+# expect (Saturday): 1000000.00 EUR (high 1000000.00), made
+# moneytool_set/bad_euro_amounts_are_argument_errors
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":1000000.01}
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":-1}
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":1.005}
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":"12,5"}
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":10,"low":-0.5}
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":10,"high":1e7}
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":10,"bar":0.001}
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":10,"door":true}
+# expect expected: give euro as a number from 0 to 1000000 with at most two decimals.\n
+# expect low: give euro as a number from 0 to 1000000 with at most two decimals.\n
+# expect high: give euro as a number from 0 to 1000000 with at most two decimals.\n
+# expect bar: give euro as a number from 0 to 1000000 with at most two decimals.\n
+# expect door: give euro as a number from 0 to 1000000 with at most two decimals.\n
+# moneytool_set/parts_must_agree_with_expected
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":100,"low":200}
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":100,"high":50}
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":100,"bar":60,"door":50}
+call token:caller01 money.set_forecast {"date":"2026-12-20","expected":100,"bar":60,"door":40}
+call token:caller01 money.get {"date":"2026-12-20"}
+# expect low: must not be above expected.\n
+# expect high: must not be below expected.\n
+# expect bar, door: together must not be above expected.\n

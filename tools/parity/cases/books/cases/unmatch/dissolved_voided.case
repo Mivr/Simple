@@ -1,0 +1,42 @@
+case dissolved-voided
+at 1796889600
+call token:caller01 books.set_account {"label":"bank-main","kind":"bank","currency":"EUR","opened_date":"2025-01-01","iban":"BG51EXMP96611020345678"}
+call token:caller01 books.set_account {"label":"wallet-eur","kind":"acquirer_wallet","currency":"EUR","opened_date":"2025-01-01"}
+call token:caller01 books.set_account {"label":"bank-leva","kind":"bank","currency":"BGN","opened_date":"2025-01-01"}
+call token:caller01 books.submit_statement {"account":"bank-main","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"wallet-eur","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"bank-leva","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-03","amount":-20,"bank_ref":"1","seq":2,"kind":"fee"}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-04","amount":30,"bank_ref":"2","seq":3,"kind":"transfer_in"}]}
+call token:caller01 books.submit_lines {"statement_id":2,"lines":[{"booked_date":"2026-11-05","amount":-10,"bank_ref":"3","seq":4,"kind":"fee"}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-10-20","amount":-7,"bank_ref":"4","seq":5,"kind":"fee"}]}
+call token:caller01 books.match {"line_ids":[1],"reason":"fee"}
+call token:caller01 cash.add {"direction":"out","amount":15,"date":"2026-11-05","kind":"expense","category":"operations","counterparty":"Shop","note":"n"}
+call token:caller01 cash.add {"direction":"in","amount":25,"date":"2026-11-06","kind":"income","category":"operations","counterparty":"Nobody","note":"n"}
+call token:caller01 cash.add {"direction":"out","amount":9,"date":"2026-11-07","kind":"expense","category":"supplies","counterparty":"Kiosk","note":"n"}
+call token:caller01 cash.void {"entry_id":3,"reason":"wrong"}
+call token:caller01 books.match {"line_ids":[4],"reason":"fee"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"statements","mark":"waive","note":"test","account":"bank-main"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"statements","mark":"waive","note":"test","account":"wallet-eur"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"statements","mark":"waive","note":"test","account":"bank-leva"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"fiscal","mark":"waive","note":"test"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"bank_matched","mark":"waive","note":"test"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"cash","mark":"waive","note":"test"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"shifts","mark":"waive","note":"test"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"paper_invoices_scanned","mark":"confirm"}
+call token:caller01 monthend.confirm {"month":"2026-10","item":"undocumented_reviewed","mark":"confirm"}
+call token:caller01 monthend.close {"month":"2026-10"}
+# booktool_unmatch_void/a_dissolved_line_can_be_voided
+call token:caller01 books.unmatch {"match_id":1,"why":"wrong"}
+call token:caller01 books.unmatch {"match_id":1,"why":"wrong"}
+call token:caller01 books.void {"line_id":1,"void_reason":"duplicate"}
+call token:caller01 books.void {"line_id":1,"void_reason":"other"}
+call token:caller01 books.lines {"month":"2026-11","status":"matched"}
+# expect Dissolved match 1.\n
+# expect Line 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | unmatched\n
+# expect Reason fee 20.00 EUR\n
+# expect Refused: match 1 is already dissolved; nothing changed.\n
+# expect Voided line 1 (duplicate).\n
+# expect Line 1 | 2026-11-03 | bank-main | -20.00 EUR | fee | voided (duplicate)\n
+# expect Refused: line 1 is already voided; nothing changed.\n
+# expect Bank lines 2026-11: 2 lines, in 30.00 EUR, out -10.00 EUR; unmatched 2, 40.00 EUR.\n

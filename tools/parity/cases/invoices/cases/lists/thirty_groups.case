@@ -1,0 +1,87 @@
+case thirty-groups
+at 1796119200
+# invtool_list/more_than_thirty_groups_are_counted_not_shown
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"204100001","invoice_number":"N1","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000002","path":"inbox/filler_2.pdf","md5":"00000000000000000000000000000002","size_bytes":1002,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":2,"outcome":"read","supplier_name":"Supplier 2","supplier_eik":"204100002","invoice_number":"N2","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000003","path":"inbox/filler_3.pdf","md5":"00000000000000000000000000000003","size_bytes":1003,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":3,"outcome":"read","supplier_name":"Supplier 3","supplier_eik":"204100003","invoice_number":"N3","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000004","path":"inbox/filler_4.pdf","md5":"00000000000000000000000000000004","size_bytes":1004,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":4,"outcome":"read","supplier_name":"Supplier 4","supplier_eik":"204100004","invoice_number":"N4","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000005","path":"inbox/filler_5.pdf","md5":"00000000000000000000000000000005","size_bytes":1005,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":5,"outcome":"read","supplier_name":"Supplier 5","supplier_eik":"204100005","invoice_number":"N5","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000006","path":"inbox/filler_6.pdf","md5":"00000000000000000000000000000006","size_bytes":1006,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":6,"outcome":"read","supplier_name":"Supplier 6","supplier_eik":"204100006","invoice_number":"N6","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000007","path":"inbox/filler_7.pdf","md5":"00000000000000000000000000000007","size_bytes":1007,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":7,"outcome":"read","supplier_name":"Supplier 7","supplier_eik":"204100007","invoice_number":"N7","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000008","path":"inbox/filler_8.pdf","md5":"00000000000000000000000000000008","size_bytes":1008,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":8,"outcome":"read","supplier_name":"Supplier 8","supplier_eik":"204100008","invoice_number":"N8","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000009","path":"inbox/filler_9.pdf","md5":"00000000000000000000000000000009","size_bytes":1009,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":9,"outcome":"read","supplier_name":"Supplier 9","supplier_eik":"204100009","invoice_number":"N9","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill0000000A","path":"inbox/filler_10.pdf","md5":"0000000000000000000000000000000A","size_bytes":1010,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":10,"outcome":"read","supplier_name":"Supplier 10","supplier_eik":"204100010","invoice_number":"N10","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill0000000B","path":"inbox/filler_11.pdf","md5":"0000000000000000000000000000000B","size_bytes":1011,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":11,"outcome":"read","supplier_name":"Supplier 11","supplier_eik":"204100011","invoice_number":"N11","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill0000000C","path":"inbox/filler_12.pdf","md5":"0000000000000000000000000000000C","size_bytes":1012,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":12,"outcome":"read","supplier_name":"Supplier 12","supplier_eik":"204100012","invoice_number":"N12","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill0000000D","path":"inbox/filler_13.pdf","md5":"0000000000000000000000000000000D","size_bytes":1013,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":13,"outcome":"read","supplier_name":"Supplier 13","supplier_eik":"204100013","invoice_number":"N13","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill0000000E","path":"inbox/filler_14.pdf","md5":"0000000000000000000000000000000E","size_bytes":1014,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":14,"outcome":"read","supplier_name":"Supplier 14","supplier_eik":"204100014","invoice_number":"N14","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill0000000F","path":"inbox/filler_15.pdf","md5":"0000000000000000000000000000000F","size_bytes":1015,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":15,"outcome":"read","supplier_name":"Supplier 15","supplier_eik":"204100015","invoice_number":"N15","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000010","path":"inbox/filler_16.pdf","md5":"00000000000000000000000000000010","size_bytes":1016,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":16,"outcome":"read","supplier_name":"Supplier 16","supplier_eik":"204100016","invoice_number":"N16","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000011","path":"inbox/filler_17.pdf","md5":"00000000000000000000000000000011","size_bytes":1017,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":17,"outcome":"read","supplier_name":"Supplier 17","supplier_eik":"204100017","invoice_number":"N17","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000012","path":"inbox/filler_18.pdf","md5":"00000000000000000000000000000012","size_bytes":1018,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":18,"outcome":"read","supplier_name":"Supplier 18","supplier_eik":"204100018","invoice_number":"N18","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000013","path":"inbox/filler_19.pdf","md5":"00000000000000000000000000000013","size_bytes":1019,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":19,"outcome":"read","supplier_name":"Supplier 19","supplier_eik":"204100019","invoice_number":"N19","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000014","path":"inbox/filler_20.pdf","md5":"00000000000000000000000000000014","size_bytes":1020,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":20,"outcome":"read","supplier_name":"Supplier 20","supplier_eik":"204100020","invoice_number":"N20","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000015","path":"inbox/filler_21.pdf","md5":"00000000000000000000000000000015","size_bytes":1021,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":21,"outcome":"read","supplier_name":"Supplier 21","supplier_eik":"204100021","invoice_number":"N21","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000016","path":"inbox/filler_22.pdf","md5":"00000000000000000000000000000016","size_bytes":1022,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":22,"outcome":"read","supplier_name":"Supplier 22","supplier_eik":"204100022","invoice_number":"N22","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000017","path":"inbox/filler_23.pdf","md5":"00000000000000000000000000000017","size_bytes":1023,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":23,"outcome":"read","supplier_name":"Supplier 23","supplier_eik":"204100023","invoice_number":"N23","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000018","path":"inbox/filler_24.pdf","md5":"00000000000000000000000000000018","size_bytes":1024,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":24,"outcome":"read","supplier_name":"Supplier 24","supplier_eik":"204100024","invoice_number":"N24","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000019","path":"inbox/filler_25.pdf","md5":"00000000000000000000000000000019","size_bytes":1025,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":25,"outcome":"read","supplier_name":"Supplier 25","supplier_eik":"204100025","invoice_number":"N25","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill0000001A","path":"inbox/filler_26.pdf","md5":"0000000000000000000000000000001A","size_bytes":1026,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":26,"outcome":"read","supplier_name":"Supplier 26","supplier_eik":"204100026","invoice_number":"N26","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill0000001B","path":"inbox/filler_27.pdf","md5":"0000000000000000000000000000001B","size_bytes":1027,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":27,"outcome":"read","supplier_name":"Supplier 27","supplier_eik":"204100027","invoice_number":"N27","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill0000001C","path":"inbox/filler_28.pdf","md5":"0000000000000000000000000000001C","size_bytes":1028,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":28,"outcome":"read","supplier_name":"Supplier 28","supplier_eik":"204100028","invoice_number":"N28","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill0000001D","path":"inbox/filler_29.pdf","md5":"0000000000000000000000000000001D","size_bytes":1029,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":29,"outcome":"read","supplier_name":"Supplier 29","supplier_eik":"204100029","invoice_number":"N29","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill0000001E","path":"inbox/filler_30.pdf","md5":"0000000000000000000000000000001E","size_bytes":1030,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":30,"outcome":"read","supplier_name":"Supplier 30","supplier_eik":"204100030","invoice_number":"N30","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill0000001F","path":"inbox/filler_31.pdf","md5":"0000000000000000000000000000001F","size_bytes":1031,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":31,"outcome":"read","supplier_name":"Supplier 31","supplier_eik":"204100031","invoice_number":"N31","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000020","path":"inbox/filler_32.pdf","md5":"00000000000000000000000000000020","size_bytes":1032,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":32,"outcome":"read","supplier_name":"Supplier 32","supplier_eik":"204100032","invoice_number":"N32","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000021","path":"inbox/filler_33.pdf","md5":"00000000000000000000000000000021","size_bytes":1033,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":33,"outcome":"read","supplier_name":"Supplier 33","supplier_eik":"204100033","invoice_number":"N33","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000022","path":"inbox/filler_34.pdf","md5":"00000000000000000000000000000022","size_bytes":1034,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":34,"outcome":"read","supplier_name":"Supplier 34","supplier_eik":"204100034","invoice_number":"N34","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000023","path":"inbox/filler_35.pdf","md5":"00000000000000000000000000000023","size_bytes":1035,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":35,"outcome":"read","supplier_name":"Supplier 35","supplier_eik":"204100035","invoice_number":"N35","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000024","path":"inbox/filler_36.pdf","md5":"00000000000000000000000000000024","size_bytes":1036,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":36,"outcome":"read","supplier_name":"Supplier 36","supplier_eik":"204100036","invoice_number":"N36","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000025","path":"inbox/filler_37.pdf","md5":"00000000000000000000000000000025","size_bytes":1037,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":37,"outcome":"read","supplier_name":"Supplier 37","supplier_eik":"204100037","invoice_number":"N37","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000026","path":"inbox/filler_38.pdf","md5":"00000000000000000000000000000026","size_bytes":1038,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":38,"outcome":"read","supplier_name":"Supplier 38","supplier_eik":"204100038","invoice_number":"N38","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000027","path":"inbox/filler_39.pdf","md5":"00000000000000000000000000000027","size_bytes":1039,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":39,"outcome":"read","supplier_name":"Supplier 39","supplier_eik":"204100039","invoice_number":"N39","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000028","path":"inbox/filler_40.pdf","md5":"00000000000000000000000000000028","size_bytes":1040,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":40,"outcome":"read","supplier_name":"Supplier 40","supplier_eik":"204100000","invoice_number":"N40","issue_date":"2026-11-20","gross":100,"currency":"EUR"}
+call token:caller01 invoices.list {}
+# expect To pay, by supplier and IBAN (40 groups):\nSupplier 1 | EIK 204100001 |
+# expect \n10 more groups not shown.\nTotal unpaid: 4000.00 EUR in 40 invoices.\n
+# expect Supplier 30 | EIK 204100030 | IBAN none | 1 invoice | 100.00 EUR\n

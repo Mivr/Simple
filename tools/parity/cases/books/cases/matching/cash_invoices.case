@@ -1,0 +1,29 @@
+case cash-invoices
+at 1796889600
+call token:caller01 books.set_account {"label":"bank-main","kind":"bank","currency":"EUR","opened_date":"2025-01-01","iban":"BG51EXMP96611020345678"}
+call token:caller01 books.set_account {"label":"wallet-eur","kind":"acquirer_wallet","currency":"EUR","opened_date":"2025-01-01"}
+call token:caller01 books.set_account {"label":"bank-leva","kind":"bank","currency":"BGN","opened_date":"2025-01-01"}
+call token:caller01 books.submit_statement {"account":"bank-main","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"wallet-eur","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"bank-leva","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+# booktool_match/cash_paid_invoices_are_linked_and_linked_ones_left_alone
+call token:caller01 cash.add {"direction":"out","amount":30,"date":"2026-11-05","kind":"expense","category":"supplies","counterparty":"Shop","note":"n"}
+call token:caller01 cash.add {"direction":"out","amount":40,"date":"2026-11-06","kind":"expense","category":"supplies","counterparty":"Shop","note":"n"}
+call token:caller01 cash.add {"direction":"out","amount":99,"date":"2026-11-06","kind":"expense","category":"supplies","counterparty":"Shop","note":"n"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000001","path":"inbox/scan_0001.pdf","md5":"0000000000000000000000005a5a5a5b","size_bytes":20001,"mime_type":"application/pdf","modified_utc_s":1796000001}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Shop Ltd","invoice_number":"A1","issue_date":"2026-11-10","gross":30,"currency":"EUR","payment_method":"bank_transfer","document_kind":"invoice","paid_on_document":false}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000002","path":"inbox/scan_0002.pdf","md5":"0000000000000000000000005a5a5a5c","size_bytes":20002,"mime_type":"application/pdf","modified_utc_s":1796000002}
+call token:caller01 invoices.submit_reading {"invoice_id":2,"outcome":"read","supplier_name":"Shop Ltd","invoice_number":"A2","issue_date":"2026-11-10","gross":40,"currency":"EUR","payment_method":"bank_transfer","document_kind":"invoice","paid_on_document":false}
+call token:caller01 invoices.link_payment {"invoice_id":2,"cash_entry_id":3}
+call token:caller01 books.match {"cash_ids":[1],"invoice_ids":[1]}
+call token:caller01 books.match {"cash_ids":[2],"invoice_ids":[2]}
+call token:caller01 books.unmatch {"match_id":2,"why":"other entry"}
+call token:caller01 books.unmatch {"match_id":1,"why":"other entry"}
+# expect 2026-11-05
+# expect 2026-11-06
+# expect Shop Ltd
+# expect Matched 2 items as match 1: money -30.00 EUR, explained by invoice 1.\n
+# expect Cash 1 | night 2026-11-05 | out 30.00 EUR | supplies | Shop | matched (match 1)\n
+# expect Invoice 1 | Shop Ltd | A1 | 30.00 EUR | now 0.00 EUR open\n
+# expect Invoice 1 is now linked to cash entry 1.\n
+# expect Removed the payment link of invoice 1 (cash entry 1, match 1).

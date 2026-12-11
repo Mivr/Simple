@@ -78,6 +78,10 @@ convert_rc front_convert_opened(front_convert *front, const convert_old *record,
     memcpy(&old, record->payload, sizeof old);
     length = title_length(&old);
     fault.field = fault_of(&old, length, &fault.value);
+    if (fault.field == NULL && !front_convert_viva_room(front, &old)) {
+        fault.field = "viva_failing_nights";
+        fault.value = (uint64_t)FRONT_CONVERT_VIVA_NIGHTS + 1u;
+    }
     if (fault.field != NULL) return front_convert_stop(front, frame, &fault);
     fill(front, &old, length);
     out.bytes = (uint32_t)sizeof(notify_opened) + length;

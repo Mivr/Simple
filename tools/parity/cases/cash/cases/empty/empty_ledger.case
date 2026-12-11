@@ -1,0 +1,7 @@
+case empty-ledger
+at 1796119200
+call token:caller01 cash.list {}
+call token:caller01 cash.balance {}
+call token:caller01 cash.counts {}
+call token:caller01 cash.summary {"from_date":"2026-11-01","to_date":"2026-11-30"}
+call token:caller01 get_cash_balance {}

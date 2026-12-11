@@ -54,6 +54,30 @@ static golden_old_rc notify_log(golden_old_work *work) {
     return golden_old_replace_log(work, fixture_image(&bytes), bytes);
 }
 
+static golden_old_rc viva_log(golden_old_work *work) {
+    size_t bytes = 0;
+    dump_fixture_start();
+    fixture_viva_raises(GOLDEN_OLD_VIVA_NIGHTS);
+    work->families = DUMP_OLD_NOTIFY;
+    return golden_old_replace_log(work, fixture_image(&bytes), bytes);
+}
+
+static golden_old_rc money_log(golden_old_work *work) {
+    size_t bytes = 0;
+    dump_fixture_start();
+    fixture_sales();
+    fixture_ledger();
+    fixture_pos();
+    fixture_bank();
+    fixture_invoices();
+    fixture_books();
+    fixture_recon();
+    fixture_month_end();
+    fixture_money_raises();
+    work->families = DUMP_OLD_NOTIFY | DUMP_OLD_MONEY;
+    return golden_old_replace_log(work, fixture_image(&bytes), bytes);
+}
+
 static golden_old_rc empty_log(golden_old_work *work) {
     size_t bytes = 0;
     dump_fixture_start();
@@ -72,18 +96,23 @@ static golden_old_rc seed_log(golden_old_work *work) {
     return made == GOLDEN_OLD_OK ? golden_old_replace_seed(work, work->room, bytes) : made;
 }
 
+static golden_old_rc fixture_log(golden_old_work *work, golden_old_log kind) {
+    if (kind == GOLDEN_OLD_EMPTY) return empty_log(work);
+    if (kind == GOLDEN_OLD_RICH) return rich_log(work);
+    if (kind == GOLDEN_OLD_VENUE) return venue_log(work);
+    if (kind == GOLDEN_OLD_NOTIFY) return notify_log(work);
+    if (kind == GOLDEN_OLD_MONEY) return money_log(work);
+    return kind == GOLDEN_OLD_VIVA ? viva_log(work) : GOLDEN_OLD_ARG;
+}
+
 golden_old_rc golden_old_make_log(golden_old_work *work, golden_old_log kind) {
     golden_old_rc opened;
     if (work == NULL) return GOLDEN_OLD_ARG;
     opened = open_files(work);
     if (opened != GOLDEN_OLD_OK) return opened;
     work->families = DUMP_OLD_PHASE3;
-    if (kind == GOLDEN_OLD_EMPTY) return empty_log(work);
-    if (kind == GOLDEN_OLD_RICH) return rich_log(work);
-    if (kind == GOLDEN_OLD_VENUE) return venue_log(work);
-    if (kind == GOLDEN_OLD_NOTIFY) return notify_log(work);
     if (kind == GOLDEN_OLD_RAW_SEED) return raw_seed_log(work);
-    return kind == GOLDEN_OLD_SEED ? seed_log(work) : GOLDEN_OLD_ARG;
+    return kind == GOLDEN_OLD_SEED ? seed_log(work) : fixture_log(work, kind);
 }
 
 golden_old_rc golden_old_read_log(golden_old_work *work, unsigned char *room, size_t capacity, size_t *count) {
