@@ -88,20 +88,20 @@ iccase_new_rc iccase_new_run(iccase_new_work *work, const iccase_def *def) {
     return work->run_result == PARITY_NEW_OK ? dump_all(work) : ICCASE_NEW_STOPPED;
 }
 
-static bool watch(iccase_new_work *work, const iccase_crash_at *at) {
+static bool watch(iccase_new_work *work, const iccase_crash_at *crash_at) {
     parity_new_runner *runner = &work->runner;
     if (!parity_new_crash_place(runner, &work->files)) return false;
-    if (!parity_new_crash_watch(runner, icash_service, core_str_from_cstr(at->operation))) return false;
-    return at->die_at == 0 || parity_new_crash_arm(runner, at->die_at);
+    if (!parity_new_crash_watch(runner, icash_service, core_str_from_cstr(crash_at->operation))) return false;
+    return crash_at->die_at == 0 || parity_new_crash_arm(runner, crash_at->die_at);
 }
 
-iccase_new_rc iccase_new_crash(iccase_new_work *work, const iccase_def *def, const iccase_crash_at *at) {
+iccase_new_rc iccase_new_crash(iccase_new_work *work, const iccase_def *def, const iccase_crash_at *crash_at) {
     iccase_new_rc result;
-    if (work == NULL || def == NULL || at == NULL || at->operation == NULL) return ICCASE_NEW_ARG;
+    if (work == NULL || def == NULL || crash_at == NULL || crash_at->operation == NULL) return ICCASE_NEW_ARG;
     result = read_case(work, def);
     if (result == ICCASE_NEW_OK) result = open_files(work, def);
     if (result != ICCASE_NEW_OK) return result;
-    if (!watch(work, at)) return ICCASE_NEW_ARG;
+    if (!watch(work, crash_at)) return ICCASE_NEW_ARG;
     if (!core_buf_init(&work->transcript, work->transcript_room, sizeof work->transcript_room)) return ICCASE_NEW_ARG;
     work->run_result = parity_new_run(&work->runner, &work->file, &work->transcript);
     return work->run_result == PARITY_NEW_OK ? ICCASE_NEW_OK : ICCASE_NEW_STOPPED;

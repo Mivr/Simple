@@ -30,16 +30,16 @@ static bool has(const char *part) {
 }
 
 static uint64_t served_at(const crash_row *row) {
-    iccase_crash_at at = {row->operation, 0};
-    if (iccase_new_crash(&work, iccase_crash_named(row->early), &at) != ICCASE_NEW_OK) return 0;
+    iccase_crash_at crash_at = {row->operation, 0};
+    if (iccase_new_crash(&work, iccase_crash_named(row->early), &crash_at) != ICCASE_NEW_OK) return 0;
     return work.runner.crash.served >= 1 && has(row->kept) ? work.runner.crash.served_at : 0;
 }
 
 static void check_point(ctest_t *test, const crash_row *row, uint64_t served, uint64_t point) {
     const char *name = row->late != NULL && point > served ? row->late : row->early;
-    iccase_crash_at at = {row->operation, point};
+    iccase_crash_at crash_at = {row->operation, point};
     const parity_new_crash *crash = &work.runner.crash;
-    CHECK_EQ_I64(test, iccase_new_crash(&work, iccase_crash_named(name), &at), ICCASE_NEW_OK);
+    CHECK_EQ_I64(test, iccase_new_crash(&work, iccase_crash_named(name), &crash_at), ICCASE_NEW_OK);
     CHECK_EQ_U64(test, crash->crashes, 1);
     CHECK_EQ_U64(test, crash->repeats, 0);
     CHECK_EQ_U64(test, crash->open_calls, 0);

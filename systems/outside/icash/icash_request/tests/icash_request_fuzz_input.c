@@ -193,5 +193,5 @@ void fuzz_raw_session(fuzz_input *input, icash_request_session *session) {
     }
     if ((mode & 2) != 0) session->session = (mode & 4) != 0 ? 1 : 0;
     if ((mode & 8) != 0) session->last_nonce = nonces[(mode >> 4) % 8u];
-    if ((mode & 0x80u) != 0) session->asked_s = (uint32_t)BENCH_NOW;
+    if ((mode & 0x80u) != 0) session->asked_utc = BENCH_NOW;
 }

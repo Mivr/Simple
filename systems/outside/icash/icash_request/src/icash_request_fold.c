@@ -28,7 +28,7 @@ void icash_request_session_on_want(icash_request_session *state, const ev_head *
     if (event->service != ICASH_REQUEST_SERVICE || event->operation != ICASH_OP_LOGIN) return;
     state->login_call = event->call;
     state->login_open = 1;
-    state->asked_s = icash_request_asked_s(event->arg);
+    state->asked_utc = icash_request_asked_utc(event->arg);
 }
 
 static void keep_failure(icash_request_session *state, const outcall_done *event) {

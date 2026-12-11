@@ -60,7 +60,7 @@ static void t_a_stored_failure_past_the_limits_is_reported_in_range(ctest_t *tes
     outcall_result result;
     image.session = ICASH_REQUEST_SESSION_NONE;
     image.failed = 200;
-    image.asked_s = (uint32_t)BENCH_NOW;
+    image.asked_utc = BENCH_NOW;
     image.failure_outcome = UINT8_MAX;
     image.failure_status = UINT16_MAX;
     memset(image.failure_done, 0xFF, sizeof image.failure_done);
@@ -135,12 +135,12 @@ static void t_stored_fold_of_extreme_records_stays_in_range(ctest_t *test) {
     CHECK_EQ_I64(test, direct_session()->last_nonce, INT64_MIN + ICASH_REQUEST_NONCE_BUMP_S);
 }
 
-static icash_request_session failed_asked_at(int64_t asked_s) {
+static icash_request_session failed_asked_at(int64_t asked_utc) {
     icash_request_session image = open_at(0);
     image.session = ICASH_REQUEST_SESSION_NONE;
     image.failed = 1;
     image.failure_outcome = OUTCALL_OUTCOME_UNREACHABLE;
-    image.asked_s = (uint32_t)asked_s;
+    image.asked_utc = asked_utc;
     return image;
 }
 
@@ -162,7 +162,7 @@ static void t_a_failure_a_step_old_is_reported_with_a_new_login(ctest_t *test) {
     direct_fold_session(ICASH_OUTCALL_GO, &outgoing, sizeof outgoing);
     CHECK_EQ_U64(test, direct_session()->failed, 0);
     direct_fold_session(ICASH_OUTCALL_WANT, direct_output_at(0).payload, sizeof(outcall_want));
-    CHECK_EQ_U64(test, direct_session()->asked_s, BENCH_NOW);
+    CHECK_EQ_I64(test, direct_session()->asked_utc, BENCH_NOW);
 }
 
 static void t_a_failure_within_its_step_is_only_reported(ctest_t *test) {

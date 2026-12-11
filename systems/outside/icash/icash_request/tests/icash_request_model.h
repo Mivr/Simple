@@ -14,7 +14,7 @@ typedef enum { MODEL_REFUSE = 0, MODEL_SEND, MODEL_REPORT, MODEL_ASK, MODEL_RETR
 typedef struct model_session {
     int64_t nonce;
     uint32_t login_call;
-    uint32_t asked_s;
+    int64_t asked_utc;
     bool open;
     bool waiting;
     bool failed;

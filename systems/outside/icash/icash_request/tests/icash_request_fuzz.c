@@ -24,7 +24,7 @@ static void model_seed(const icash_request_session *raw) {
     icash_request_model_open(&model);
     model.nonce = raw->last_nonce;
     model.login_call = raw->login_call;
-    model.asked_s = raw->asked_s;
+    model.asked_utc = raw->asked_utc;
     model.open = raw->session == 1;
     model.waiting = raw->login_open != 0;
     model.failed = raw->failed != 0;

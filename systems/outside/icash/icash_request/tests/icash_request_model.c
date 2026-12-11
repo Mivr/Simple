@@ -35,7 +35,8 @@ model_kind model_kind_of(const model_session *model, const outcall_go *outgoing)
     if (!go_valid(outgoing)) return MODEL_REFUSE;
     if (outgoing->operation == OP_LOGIN || model->open) return MODEL_SEND;
     if (!model->failed) return MODEL_ASK;
-    return !model->waiting && now_of(outgoing) >= (int64_t)model->asked_s + STEP ? MODEL_RETRY : MODEL_REPORT;
+    if (model->waiting || model->asked_utc > INT64_MAX - STEP) return MODEL_REPORT;
+    return now_of(outgoing) >= model->asked_utc + STEP ? MODEL_RETRY : MODEL_REPORT;
 }
 
 static void bump(model_session *model) {
@@ -86,7 +87,7 @@ static void fold_want(model_session *model, const outcall_want *want) {
     model->login_call = want->call;
     model->waiting = true;
     memcpy(&arg, want->arg, sizeof arg);
-    model->asked_s = arg.now_utc <= 0 ? 0u : arg.now_utc >= UINT32_MAX ? UINT32_MAX : (uint32_t)arg.now_utc;
+    model->asked_utc = arg.now_utc;
 }
 
 void icash_request_model_fold(model_session *model, uint16_t kind, const void *payload) {
@@ -111,7 +112,7 @@ void icash_request_model_fold(model_session *model, uint16_t kind, const void *p
 bool icash_request_model_same(const model_session *model, const icash_request_session *session) {
     if ((session->session == 1) != model->open || (session->login_open != 0) != model->waiting) return false;
     if ((session->failed != 0) != model->failed || session->last_nonce != model->nonce) return false;
-    if (session->login_call != model->login_call || session->asked_s != model->asked_s) return false;
+    if (session->login_call != model->login_call || session->asked_utc != model->asked_utc) return false;
     if (!model->failed) return true;
     return session->failure_outcome == model->failure_outcome && session->failure_status == model->failure_status &&
            memcmp(session->failure_done, model->failure_done, sizeof model->failure_done) == 0;

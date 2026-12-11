@@ -8,7 +8,7 @@ it asks for a login with its own `outcall.want` when a call comes without a sess
 | Part | Content |
 |---|---|
 | module | `icash.request`; descriptor `icash_request_module`; C prefix `icash_request` |
-| selector | `icash.session` (`icash_request_session`, 72 bytes), the one member of `icash_request_state` |
+| selector | `icash.session` (`icash_request_session`, 80 bytes), the one member of `icash_request_state` |
 | handler | `outcall.go` → `outcall.request`, or `outcall.want` + `outcall.result`, or `outcall.result` (each at most one) |
 | folds | `outcall.go`, `outcall.want`, `outcall.done`, `rt.started` |
 | reads | `icash.session`, `outside.money` |
