@@ -6,8 +6,9 @@
 #include "tools/parity/case/casecmp.h"
 #include "tools/parity/cases/icash/iccase_goldens.h"
 #include "tools/parity/cases/icash/iccase_new.h"
+#include "tools/parity/cases/icash/iccase_windows.h"
 
-enum { REPORT_BYTES = 1048576, WHY_BYTES = 512 };
+enum { REPORT_BYTES = 1048576, WHY_BYTES = 512, CASES = 10 };
 
 static iccase_new_work work;
 static casecmp_accepted accepted;
@@ -37,6 +38,13 @@ static void check_canaries(ctest_t *test) {
     CHECK_EQ_I64(test, iccase_new_scan(&work, true), ICCASE_SCAN_CLEAN);
 }
 
+static void check_windows(ctest_t *test) {
+    iccase_windows windows;
+    iccase_windows_check(core_buf_str(&work.exchanges), &windows);
+    CHECK_EQ_U64(test, windows.gaps, 0);
+    CHECK_EQ_U64(test, windows.unread, 0);
+}
+
 static void check_case(ctest_t *test, const iccase_def *def) {
     core_str_t golden_text;
     iccase_block golden;
@@ -49,10 +57,30 @@ static void check_case(ctest_t *test, const iccase_def *def) {
     fresh = iccase_new_block(&work);
     CHECK_EQ_I64(test, compare(case_id, &golden, &fresh), CASECMP_PASS);
     check_canaries(test);
+    check_windows(test);
 }
 
-static void t_every_case_answers_as_the_old_app(ctest_t *test) {
-    for (size_t index = 0; index < iccase_case_count; index++) check_case(test, &iccase_cases[index]);
+static void check_named(ctest_t *test, const char *name) {
+    const iccase_def *def = iccase_case_named(name);
+    CHECK(test, def != NULL);
+    if (def != NULL) check_case(test, def);
 }
 
-CTEST_SUITE("icash_new", {"every_case_answers_as_the_old_app", t_every_case_answers_as_the_old_app})
+static void t_pull_menu(ctest_t *test) { check_named(test, "pull_menu"); }
+static void t_push_add(ctest_t *test) { check_named(test, "push_add"); }
+static void t_push_refused(ctest_t *test) { check_named(test, "push_refused"); }
+static void t_push_add_restart(ctest_t *test) { check_named(test, "push_add_restart"); }
+static void t_push_add_unknown(ctest_t *test) { check_named(test, "push_add_unknown"); }
+static void t_session_expired(ctest_t *test) { check_named(test, "session_expired"); }
+static void t_limited(ctest_t *test) { check_named(test, "limited"); }
+static void t_restart_want(ctest_t *test) { check_named(test, "restart_want"); }
+static void t_login_retries(ctest_t *test) { check_named(test, "login_retries"); }
+static void t_receipt_in_the_drift(ctest_t *test) { check_named(test, "receipt_in_the_drift"); }
+
+static void t_every_case_has_a_test(ctest_t *test) { CHECK_EQ_U64(test, iccase_case_count, CASES); }
+
+CTEST_SUITE("icash_new", {"pull_menu", t_pull_menu}, {"push_add", t_push_add}, {"push_refused", t_push_refused},
+            {"push_add_restart", t_push_add_restart}, {"push_add_unknown", t_push_add_unknown},
+            {"session_expired", t_session_expired}, {"limited", t_limited}, {"restart_want", t_restart_want},
+            {"login_retries", t_login_retries}, {"receipt_in_the_drift", t_receipt_in_the_drift},
+            {"every_case_has_a_test", t_every_case_has_a_test})

@@ -9,6 +9,8 @@
 #include "tools/parity/cases/icash/case_session_expired.h"
 #include "tools/parity/cases/icash/case_limited.h"
 #include "tools/parity/cases/icash/case_restart_want.h"
+#include "tools/parity/cases/icash/case_login_retries.h"
+#include "tools/parity/cases/icash/case_receipt_in_the_drift.h"
 #include "tools/parity/cases/icash/body_login.h"
 #include "tools/parity/cases/icash/body_login_again.h"
 #include "tools/parity/cases/icash/body_empty.h"
@@ -16,6 +18,8 @@
 #include "tools/parity/cases/icash/body_items.h"
 #include "tools/parity/cases/icash/body_completed.h"
 #include "tools/parity/cases/icash/body_receipt.h"
+#include "tools/parity/cases/icash/body_drift_receipt.h"
+#include "tools/parity/cases/icash/body_drift_completed.h"
 #include "tools/parity/cases/icash/body_added.h"
 #include "tools/parity/cases/icash/body_expired.h"
 #include "tools/parity/cases/icash/body_refused.h"
@@ -44,6 +48,8 @@ const iccase_def iccase_cases[] = {
     {"session_expired", iccase_case_session_expired, &iccase_case_session_expired_len, PARITY_OUTSIDE_ICASH},
     {"limited", iccase_case_limited, &iccase_case_limited_len, PARITY_OUTSIDE_ICASH},
     {"restart_want", iccase_case_restart_want, &iccase_case_restart_want_len, PARITY_OUTSIDE_ICASH},
+    {"login_retries", iccase_case_login_retries, &iccase_case_login_retries_len, PARITY_OUTSIDE_ICASH},
+    {"receipt_in_the_drift", iccase_case_receipt_in_the_drift, &iccase_case_receipt_in_the_drift_len, PARITY_OUTSIDE_ICASH},
 };
 
 const size_t iccase_case_count = sizeof iccase_cases / sizeof iccase_cases[0];
@@ -61,6 +67,8 @@ static const iccase_body_row bodies[] = {
     {"bodies/items.json", iccase_body_items, &iccase_body_items_len},
     {"bodies/completed.json", iccase_body_completed, &iccase_body_completed_len},
     {"bodies/receipt.json", iccase_body_receipt, &iccase_body_receipt_len},
+    {"bodies/drift_receipt.json", iccase_body_drift_receipt, &iccase_body_drift_receipt_len},
+    {"bodies/drift_completed.json", iccase_body_drift_completed, &iccase_body_drift_completed_len},
     {"bodies/added.json", iccase_body_added, &iccase_body_added_len},
     {"bodies/expired.json", iccase_body_expired, &iccase_body_expired_len},
     {"bodies/refused.json", iccase_body_refused, &iccase_body_refused_len},

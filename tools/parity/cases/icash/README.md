@@ -34,6 +34,8 @@ To write the golden files again, run the built `iccase_golden <case>` and keep i
 | `session_expired` | an expired session and the login again |
 | `limited` | a 429 with an HTML body |
 | `restart_want` | a pull wanted across a restart before the first sync: sent once after it |
+| `login_retries` | no answer at all for an hour: a login on every step of the retries, the last failure at each `sync.status` |
+| `receipt_in_the_drift` | a receipt between the two sides' first window starts, listed by two passes: fetched once, kept once |
 
 The answers of a case are queued first and a `crash` step follows, so both sides log in at the same case time.
 
@@ -55,11 +57,15 @@ a quarter of an hour, because a test has 10 s.
 
 ## Differences found
 
-- Accepted (kind 5, pending the lead in `plan/wave5/parity.md`): the `OperationCompleteDateFrom` and
+- Accepted (kind 5, lead, 2026-12-11, on the condition that the windows overlap: `iccase_windows_check`): the `OperationCompleteDateFrom` and
   `OperationCreateDateFrom` of a receipt listing differ by a few seconds, since the new side's connector clock drifts
   from the old one's.
-- The new side logs in again after a failed login on a different cadence (`systems/outside/icash/icash_request` reports
-  a stored login failure on the next go, a change its README lists); no case here has a failed login on both sides.
+- The new runner moves its clock about 2 s on every answer step and rests about 9 s at a start, so the connectors'
+  times drift up to 9 s from the old side's. For P751 (the wake-based clock), which replaces this ticking; not fixed here.
+- F1, fixed: the new side logged in at 0, 51, 176, 421 and 1797 s of an iCash outage where the old one logs in at 0,
+  60, 180, 420, 900, 1800, 2700 and 3600 s. The request module now wants a login on every step of the retries
+  (`systems/outside/icash/icash_request`), and the sync module does not count its "log in first" answer as a relogin
+  (`systems/outside/icash/icash_sync`). `login_retries` is the case.
 
 ## What is not covered
 

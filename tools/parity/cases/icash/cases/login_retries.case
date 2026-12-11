@@ -1,0 +1,10 @@
+case icash-login-retries
+at 1767225630
+ticks 870
+call token:caller01@example.org sync.status {}
+ticks 60
+call token:caller01@example.org sync.status {}
+ticks 900
+call token:caller01@example.org sync.status {}
+ticks 1800
+call token:caller01@example.org sync.status {}

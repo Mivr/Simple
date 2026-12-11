@@ -21,7 +21,8 @@ enum {
     ICASH_REQUEST_LOCAL_TEXT_BYTES = 19,
     ICASH_REQUEST_STATUS_MOST = 8,
     ICASH_REQUEST_MESSAGE_MOST = 256,
-    ICASH_REQUEST_SCRATCH_BYTES = 8192
+    ICASH_REQUEST_SCRATCH_BYTES = 8192,
+    ICASH_REQUEST_STEP_S = 60
 };
 
 enum { ICASH_REQUEST_SESSION_NONE = 0, ICASH_REQUEST_SESSION_OPEN = 1 };
@@ -37,7 +38,8 @@ typedef struct icash_request_session {
     uint8_t failed;
     uint8_t failure_outcome;
     uint16_t failure_status;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
+    uint32_t asked_s;
     uint8_t failure_done[ICASH_DONE_BYTES];
 } icash_request_session;
 

@@ -228,6 +228,19 @@ static void t_logins_and_lost_sessions_count_until_the_fourth_fails(ctest_t *tes
     CHECK_EQ_U64(test, retry_left(), ICASH_SYNC_RETRY_BASE_S);
 }
 
+static void t_a_login_the_request_module_asks_for_is_not_a_relogin(ctest_t *test) {
+    icash_done done = bench_done(ICASH_ANSWER_SESSION_LOST, 0, 0);
+    done.flags = ICASH_DONE_LOGIN_ASKED;
+    CHECK(test, bench_reset());
+    for (int64_t step = 0; step < 6; step++) {
+        icash_sync_bench_at(BENCH_EVENING + step);
+        CHECK(test, start(ICASH_OP_ITEMS, 0) && bench_finish(&done, OUTCALL_OUTCOME_REFUSED));
+    }
+    CHECK_EQ_U64(test, state()->relogins, 0);
+    CHECK_EQ_U64(test, retry_left(), 0);
+    CHECK_EQ_I64(test, state()->last_failure_utc, 0);
+}
+
 static void t_a_refused_sort_restarts_the_pull_unsorted(ctest_t *test) {
     static icash_sync_sync image;
     icash_done done = bench_done(ICASH_ANSWER_SORT_REFUSED, 0, 0);
@@ -292,6 +305,7 @@ CTEST_SUITE("icash_sync_backoff",
             {"a_stale_push_changes_nothing_but_ends_the_call", t_a_stale_push_changes_nothing_but_ends_the_call},
             {"logins_and_lost_sessions_count_until_the_fourth_fails",
              t_logins_and_lost_sessions_count_until_the_fourth_fails},
+            {"a_login_the_request_module_asks_for_is_not_a_relogin", t_a_login_the_request_module_asks_for_is_not_a_relogin},
             {"a_refused_sort_restarts_the_pull_unsorted", t_a_refused_sort_restarts_the_pull_unsorted},
             {"a_refused_change_is_a_failure_without_back_off", t_a_refused_change_is_a_failure_without_back_off},
             {"the_status_reports_the_last_failure_and_counts", t_the_status_reports_the_last_failure_and_counts})

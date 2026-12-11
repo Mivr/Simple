@@ -53,9 +53,16 @@ static void ask(const icash_request_session *part, ev_out *out, const ev_head *h
     icash_done done;
     memset(&done, 0, sizeof done);
     done.answer = ICASH_ANSWER_SESSION_LOST;
+    done.flags = ICASH_DONE_LOGIN_ASKED;
     memcpy(result.done_arg, &done, sizeof result.done_arg);
     if (!icash_request_emit_want(out, &want)) return;
     (void)icash_request_emit_result(out, &result);
+}
+
+static void retry(const icash_request_session *part, ev_out *out, const ev_head *head, const outcall_go *event) {
+    outcall_want want = login_want(part, event);
+    if (!icash_request_emit_want(out, &want)) return;
+    report(part, out, head);
 }
 
 static bool built(icash_request_work *work, const icash_request_session *part, const outside_money_money *money,
@@ -90,5 +97,6 @@ void icash_request_on_go(const ev_view *view, const ev_head *head, const outcall
     if (plan == ICASH_REQUEST_PLAN_REFUSE) refuse(out, head);
     if (plan == ICASH_REQUEST_PLAN_REPORT) report(part, out, head);
     if (plan == ICASH_REQUEST_PLAN_ASK) ask(part, out, head, event);
+    if (plan == ICASH_REQUEST_PLAN_RETRY) retry(part, out, head, event);
     if (plan == ICASH_REQUEST_PLAN_LOGIN || plan == ICASH_REQUEST_PLAN_CALL) send(view, head, event, out);
 }

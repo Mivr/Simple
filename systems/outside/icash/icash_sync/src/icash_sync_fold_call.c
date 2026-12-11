@@ -132,7 +132,7 @@ static void apply_end(icash_sync_sync *sync, const icash_ended *ended, const ica
     if (ended->note == ICASH_NOTE_NOT_CONFIGURED) mark_not_configured(sync, seconds);
     else if (ended->note == ICASH_NOTE_STALE) stale_push(sync);
     else if (done->answer == ICASH_ANSWER_LOGGED_IN || done->answer == ICASH_ANSWER_SESSION_LOST) {
-        count_relogin(sync, ended, seconds);
+        if ((done->flags & ICASH_DONE_LOGIN_ASKED) == 0) count_relogin(sync, ended, seconds);
     } else if (done->answer == ICASH_ANSWER_SORT_REFUSED) restart_unsorted(sync);
     else if (done->answer == ICASH_ANSWER_CHANGE_REFUSED) change_refused(sync, seconds);
     else if (outcome == OUTCALL_OUTCOME_OK) icash_sync_succeed(sync, done, seconds);

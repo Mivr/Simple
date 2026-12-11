@@ -25,11 +25,25 @@ bool icash_request_is_open(const icash_request_session *part) {
     return part->session == ICASH_REQUEST_SESSION_OPEN;
 }
 
+static bool a_step_later(const icash_request_session *part, const outcall_go *event) {
+    int64_t now_utc = icash_request_arg_of(event).now_utc;
+    return part->login_open == 0 && now_utc - (int64_t)part->asked_s >= ICASH_REQUEST_STEP_S;
+}
+
+uint32_t icash_request_asked_s(const uint8_t *arg_bytes) {
+    icash_arg arg;
+    int64_t now_utc;
+    memcpy(&arg, arg_bytes, sizeof arg);
+    now_utc = arg.now_utc;
+    if (now_utc <= 0) return 0;
+    return now_utc >= (int64_t)UINT32_MAX ? UINT32_MAX : (uint32_t)now_utc;
+}
+
 icash_request_plan icash_request_plan_of(const icash_request_session *part, const outcall_go *event) {
     if (!icash_request_go_valid(event)) return ICASH_REQUEST_PLAN_REFUSE;
     if (event->operation == ICASH_OP_LOGIN) return ICASH_REQUEST_PLAN_LOGIN;
     if (icash_request_is_open(part)) return ICASH_REQUEST_PLAN_CALL;
-    if (part->failed != 0) return ICASH_REQUEST_PLAN_REPORT;
+    if (part->failed != 0) return a_step_later(part, event) ? ICASH_REQUEST_PLAN_RETRY : ICASH_REQUEST_PLAN_REPORT;
     return ICASH_REQUEST_PLAN_ASK;
 }
 
