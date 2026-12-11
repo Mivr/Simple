@@ -58,4 +58,9 @@ range field offset 0 1048576
 range field rows 0 1048576
 range field phase 0 7
 14 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 15 48430fe405302f2f5a60006e4dceec4f84f8c96c4fda8508b4a7603eee80be6f
+15 d1.brands_set 8b84f636b52b69422a54462373a3b0aa842e5a959e604c25eaa5178b62e2c338
+range field count 0 8
+range record brand 1 8
+range record name_bytes 1 28
+range record url_bytes 1 40
+head 16 68b3134adedc9d68489a7aca04e9e27951409de0ed8595072558e5359c0b9ef0

@@ -2937,3 +2937,36 @@ Verified together at 838159d6: 2,646 result files and 21,274 tests in each of re
 - Its branch committed two libFuzzer crash files at the root (from a mutation run); removed at merge (03f3c0f0),
   the root now ignores libFuzzer artifacts, and COMMON5 sends fuzz artifacts to scratch.
 - Verified at 03f3c0f0: 2,692 result files and 21,440 tests in each mode, all pass.
+
+## T679a: venue configuration at start
+
+Design written before the code (deploy rehearsal D750 found that `icash.tills`, `viva.config` and `d1.brands` stay
+unconfigured; "No `initial` for `d1.brands`" above and T676b's note left the filling to the club application).
+
+- **What is read.** At start the root reads, by value and only as local values (`secrets_local`: keys without a host
+  line), `ICASH_DOOR_REGISTERS`, `ICASH_BAR_REGISTERS`, `ICASH_CASH_PAY_TYPES`, `ICASH_CARD_PAY_TYPES`,
+  `ICASH_TIP_ITEMS`, `VIVA_TILL_TERMINALS`, `VIVA_SALES_FROM` and `D1_BRAND_1` to `D1_BRAND_8`, with the old formats
+  and refusals (`icashwire_config.c`, `vivawire_config.c`, `d1wire_config.c`; icash.md 10, d1.md 2). The parsers are
+  the club's (`apps/club/venue`, composition: the keys are the club's, `lib/` stays generic). `ICASH_RECEIPTS_FROM` is
+  not read: T672b dropped it from `icash_request` (its README, "Changes from the old builder") and no selector holds it;
+  it only matters for a log without a sales mark, which a converted log has.
+- **Events.** One new internal input kind per connector catalog, appended (catalogs only grow; each lock produced
+  again with `tools/evlock.py write`, `evlock grows` accepts an appended entry): `icash.tills_set` (224 bytes, the
+  layout of `icash.tills`), `viva.config_set` (72 bytes, the layout of `viva.config`) and `d1.brands_set` (8 bytes,
+  `count` 0 to 8, then `count` records of 96 bytes, the layout of one `d1_parse_brand`). They hold venue
+  configuration, never a secret. Outside's inputs go from 10 to 13.
+- **Folds.** `icash.parse_receipts`, `viva.parse` and `d1.parse` gain one fold each, of their own new kind into their
+  until-now constant selector: the whole selector becomes the event's value (the brands: the records, the rest zero).
+  No `rt.started` fold: the configuration stays across restarts, so a replay of the log reproduces it.
+- **The root (generic).** `root_config` gains `settings` and `setting_count` (the `reserved` slot): rows
+  `{system, kind, selector, state_bytes, make}`. At step 2, after the access checks and the application's check, each
+  `make` runs on the local values without a state: a refusal prints `<program>: the configuration value is invalid:
+  <problem>` (the key and the rule, never the value) and exits 1 before any directory is touched. After the open and
+  the issuer, each `make` runs again with the folded state of its selector and posts its event only when the value
+  differs from that state (a restart with the same file posts nothing; a changed or removed key posts once). Each
+  setting has its own inlet, retried every turn as the issuer's, and the start waits for them.
+- **A missing key** gives the unconfigured value: all five iCash map keys absent, no terminals (every terminal a
+  till) and no start day for Viva, no brand in a missing `D1_BRAND_n`; a key removed after a run posts the unconfigured
+  value once. **Departures:** an invalid value refuses the start (the old app ran with that connector "not configured");
+  a map with some but not all five iCash keys refuses the start (old: not configured); with no map at all the new iCash
+  connector still calls (old: no call) and classifies no register, pay type or tip.

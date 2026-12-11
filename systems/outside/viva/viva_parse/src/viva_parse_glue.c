@@ -97,6 +97,12 @@ static const ev_emit viva_parse_step_refused_emits[] = {
     {.kind = VIVA_PULL_AGAIN, .most = 1, .entry = &viva_pull_again_entry},
 };
 
+static void viva_parse_config_thunk_config_set(void *state, const ev_head *head, const unsigned char *payload) {
+    viva_config_set event;
+    memcpy(&event, payload, sizeof event);
+    viva_parse_config_on_config_set(state, head, &event);
+}
+
 static const ev_handler viva_parse_handlers[] = {
     {.kind = VIVA_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry, .handle = viva_parse_thunk_answered,
      .emits = viva_parse_answered_emits, .emit_count = sizeof viva_parse_answered_emits / sizeof viva_parse_answered_emits[0]},
@@ -126,10 +132,16 @@ static const ev_fold viva_parse_walk_folds[] = {
      .fold = viva_parse_walk_thunk_parse_slice},
 };
 
+static const ev_fold viva_parse_config_folds[] = {
+    {.kind = VIVA_CONFIG_SET, .least = sizeof(viva_config_set), .entry = &viva_config_set_entry,
+     .fold = viva_parse_config_thunk_config_set},
+};
+
 static const ev_selector viva_parse_selectors[] = {
     {.name = "viva.walk", .offset = offsetof(viva_parse_state, walk), .bytes = sizeof(viva_parse_walk), .folds = viva_parse_walk_folds,
      .fold_count = sizeof viva_parse_walk_folds / sizeof viva_parse_walk_folds[0]},
-    {.name = "viva.config", .offset = offsetof(viva_parse_state, config), .bytes = sizeof(viva_parse_config)},
+    {.name = "viva.config", .offset = offsetof(viva_parse_state, config), .bytes = sizeof(viva_parse_config),
+     .folds = viva_parse_config_folds, .fold_count = sizeof viva_parse_config_folds / sizeof viva_parse_config_folds[0]},
 };
 
 static const ev_read viva_parse_reads[] = {

@@ -142,13 +142,32 @@ static void t_parse_slice_rows_equal_the_struct(ctest_t *test) {
     check_rows(test, &icash_parse_slice_entry, want, 6);
 }
 
+static void t_tills_set_rows_equal_the_struct(ctest_t *test) {
+    const ev_field want[] = {
+        {.name = "door", .scalar = EV_U32, .offset = 0, .count = 8},
+        {.name = "bar", .scalar = EV_U32, .offset = 32, .count = 8},
+        {.name = "cash", .scalar = EV_U32, .offset = 64, .count = 8},
+        {.name = "card", .scalar = EV_U32, .offset = 96, .count = 8},
+        {.name = "tip", .scalar = EV_CHAR, .offset = 128, .count = 80},
+        {.name = "tip_bytes", .scalar = EV_U8, .offset = 208, .count = 4, .bounded = true, .low = 0, .high = 20},
+        {.name = "door_count", .scalar = EV_U8, .offset = 212, .count = 1, .bounded = true, .low = 0, .high = 8},
+        {.name = "bar_count", .scalar = EV_U8, .offset = 213, .count = 1, .bounded = true, .low = 0, .high = 8},
+        {.name = "cash_count", .scalar = EV_U8, .offset = 214, .count = 1, .bounded = true, .low = 0, .high = 8},
+        {.name = "card_count", .scalar = EV_U8, .offset = 215, .count = 1, .bounded = true, .low = 0, .high = 8},
+        {.name = "tip_count", .scalar = EV_U8, .offset = 216, .count = 1, .bounded = true, .low = 0, .high = 4},
+        {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 217, .count = 7}};
+    check_entry(test, &icash_tills_set_entry, "icash.tills_set", 224);
+    CHECK_EQ_I64(test, icash_tills_set_entry.border, EV_INTERNAL);
+    check_rows(test, &icash_tills_set_entry, want, 12);
+}
+
 static void t_status_records_cross_the_border_and_the_rest_do_not(ctest_t *test) {
     const ev_entry *const status[] = {&icash_started_entry, &icash_ended_entry};
     const ev_entry *const inside[] = {&icash_parse_next_entry, &icash_pull_again_entry, &icash_unsure_entry,
                                       &icash_listed_entry, &icash_queued_entry, &icash_refusal_text_entry,
-                                      &icash_parse_slice_entry};
+                                      &icash_parse_slice_entry, &icash_tills_set_entry};
     for (size_t index = 0; index < 2; index++) CHECK_EQ_I64(test, status[index]->border, EV_EXTERNAL);
-    for (size_t index = 0; index < 7; index++) CHECK_EQ_I64(test, inside[index]->border, EV_INTERNAL);
+    for (size_t index = 0; index < 8; index++) CHECK_EQ_I64(test, inside[index]->border, EV_INTERNAL);
 }
 
 static void t_no_own_record_holds_a_time_or_a_secret(ctest_t *test) {
@@ -165,6 +184,7 @@ static void t_no_own_record_holds_a_time_or_a_secret(ctest_t *test) {
 }
 
 CTEST_SUITE("icash_rows",
+            {"tills_set_rows_equal_the_struct", t_tills_set_rows_equal_the_struct},
             {"started_rows_equal_the_struct", t_started_rows_equal_the_struct},
             {"ended_rows_equal_the_struct", t_ended_rows_equal_the_struct},
             {"parse_next_rows_equal_the_struct", t_parse_next_rows_equal_the_struct},

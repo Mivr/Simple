@@ -148,6 +148,14 @@ produced again with `tools/evlock.py write`. `tests/icash_wake_test.c` checks bo
 `tests/icash_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
 `every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
 
+## `icash.tills_set`
+
+`icash.tills_set` (`ICASH_TILLS_SET` 4114, index 18) is appended after `clock.wake` by T679a, so no kind listed before
+it moves and the lock grows by one line. It is internal and consumed: the club's start posts it when the venue's
+register map in the host's credentials file differs from the folded `icash.tills`. It is 224 bytes: four lists of 8
+ids (door and bar registers, cash and card pay types), 4 tip items of 20 bytes, the 4 tip lengths (0..20), the four id
+counts (0..8), the tip count (0..4) and 7 reserved bytes. All zero counts mean no map.
+
 ## Files
 
 | File | Content |

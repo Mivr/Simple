@@ -78,6 +78,9 @@ _Static_assert(sizeof(d1_parse_book) == 80, "the book is 80 bytes");
 _Static_assert(sizeof(d1_parse_range) == 80, "a range is 80 bytes");
 _Static_assert(sizeof(d1_parse_walk) == 664, "the walk is 664 bytes");
 _Static_assert(D1_PARSE_REASON_BYTES == D1_DONE_CHANGE_TAIL_BYTES, "a reason fills the tail of a change result");
+_Static_assert(sizeof(d1_parse_brand) == sizeof(d1_brand_row), "a brand is one record of d1.brands_set");
+
+void d1_parse_brands_from(const d1_brands_set *event, ev_bytes rows, d1_parse_brands *brands);
 
 extern const ev_module d1_parse_module;
 

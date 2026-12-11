@@ -81,6 +81,17 @@ static const ev_field viva_parse_slice_fields[] = {
      .count = VIVA_PARSE_SLICE_RESERVED_BYTES},
 };
 
+static const ev_field viva_config_set_fields[] = {
+    {.name = "terminals", .scalar = EV_U32, .offset = offsetof(viva_config_set, terminals), .count = VIVA_CONFIG_TERMINALS},
+    {.name = "start_day", .scalar = EV_I32, .offset = offsetof(viva_config_set, start_day), .count = 1},
+    {.name = "terminal_count", .scalar = EV_U8, .offset = offsetof(viva_config_set, terminal_count), .count = 1,
+     .bounded = true, .low = 0, .high = VIVA_CONFIG_TERMINALS},
+    {.name = "start_set", .scalar = EV_U8, .offset = offsetof(viva_config_set, start_set), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(viva_config_set, reserved),
+     .count = VIVA_CONFIG_RESERVED_BYTES},
+};
+
 const ev_entry viva_started_entry = {
     .name = "viva.started", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(viva_started),
     .fields = viva_started_fields, .field_count = sizeof viva_started_fields / sizeof viva_started_fields[0]};
@@ -111,11 +122,16 @@ const ev_entry viva_parse_slice_entry = {
     .fields = viva_parse_slice_fields,
     .field_count = sizeof viva_parse_slice_fields / sizeof viva_parse_slice_fields[0]};
 
+const ev_entry viva_config_set_entry = {
+    .name = "viva.config_set", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(viva_config_set),
+    .fields = viva_config_set_fields,
+    .field_count = sizeof viva_config_set_fields / sizeof viva_config_set_fields[0]};
+
 static const ev_entry *const viva_entries[] = {
     &viva_started_entry, &viva_ended_entry, &viva_parse_next_entry, &viva_pull_again_entry,
     &viva_unsure_entry, &viva_raise_refused_entry, &clock_tick_entry, &io_blob_stored_entry, &outcall_want_entry,
     &outcall_go_entry, &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
-    &outcall_answered_entry, &viva_parse_slice_entry, &clock_wake_entry};
+    &outcall_answered_entry, &viva_parse_slice_entry, &clock_wake_entry, &viva_config_set_entry};
 
 static const ev_catalog *const viva_libraries[] = {&clock_library, &io_library, &outcall_library};
 

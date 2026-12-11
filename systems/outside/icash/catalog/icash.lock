@@ -69,4 +69,11 @@ range field offset 0 1048576
 range field rows 0 1048576
 range field phase 0 7
 17 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 18 aab21864cde054eb84bf60c76de9fc6605e65e5c51caf04696b6ca0d152928b7
+18 icash.tills_set d08c5e01fdb72ae732f099a167a3b540275d5a3309f14005a08f0e37c5a37fb9
+range field tip_bytes 0 20
+range field door_count 0 8
+range field bar_count 0 8
+range field cash_count 0 8
+range field card_count 0 8
+range field tip_count 0 4
+head 19 4e51d90ba79c8e8a23359cf8e9b7fc0e45492e306552a3517c90a0c12053703f

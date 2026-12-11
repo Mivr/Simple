@@ -196,7 +196,34 @@ static void t_a_short_or_long_fixed_part_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, judge(&icash_ended_entry, &unsure, sizeof unsure, ICASH_ENDED_BYTES + 1), EVCAT_LONG);
 }
 
+static evcat_validity judge_tills(uint8_t ids, uint8_t tips, uint8_t tip_bytes, uint8_t reserved) {
+    icash_tills_set tills = {.door_count = ids, .bar_count = ids, .cash_count = ids, .card_count = ids,
+                             .tip_count = tips};
+    memset(tills.door, 0xff, sizeof tills.door);
+    memset(tills.tip, 0x7f, sizeof tills.tip);
+    memset(tills.tip_bytes, tip_bytes, sizeof tills.tip_bytes);
+    tills.reserved[6] = reserved;
+    return judge(&icash_tills_set_entry, &tills, sizeof tills, sizeof tills);
+}
+
+static void t_tills_set_counts_and_lengths_at_their_edges(ctest_t *test) {
+    CHECK_EQ_I64(test, judge_tills(0, 0, 0, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_tills(8, 4, 20, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_tills(9, 0, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_tills(0, 5, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_tills(0, 0, 21, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_tills(0, 0, 0, 1), EVCAT_NOT_ZERO);
+}
+
+static void t_tills_set_is_exactly_224_bytes(ctest_t *test) {
+    icash_tills_set tills = {.tip_count = 1};
+    CHECK_EQ_I64(test, judge(&icash_tills_set_entry, &tills, sizeof tills, 223), EVCAT_SHORT);
+    CHECK(test, judge(&icash_tills_set_entry, &tills, sizeof tills, 225) != EVCAT_VALID);
+}
+
 CTEST_SUITE("icash_payload",
+            {"tills_set_counts_and_lengths_at_their_edges", t_tills_set_counts_and_lengths_at_their_edges},
+            {"tills_set_is_exactly_224_bytes", t_tills_set_is_exactly_224_bytes},
             {"started_op_is_one_to_ten", t_started_op_is_one_to_ten},
             {"started_arg_takes_any_bytes", t_started_arg_takes_any_bytes},
             {"ended_note_and_outcome_ranges", t_ended_note_and_outcome_ranges},

@@ -78,6 +78,12 @@ static void icash_parse_receipts_receipts_thunk_rt_started(void *state, const ev
     icash_parse_receipts_receipts_on_rt_started(state, head, &event);
 }
 
+static void icash_parse_receipts_tills_thunk_tills_set(void *state, const ev_head *head, const unsigned char *payload) {
+    icash_tills_set event;
+    memcpy(&event, payload, sizeof event);
+    icash_parse_receipts_tills_on_tills_set(state, head, &event);
+}
+
 static const ev_emit icash_parse_receipts_answered_emits[] = {
     {.kind = OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, .most = ICASH_PARSE_RECEIPTS_EMITS_MAX,
      .entry = &money_sales_put_receipt_entry},
@@ -135,12 +141,18 @@ static const ev_fold icash_parse_receipts_receipts_folds[] = {
      .fold = icash_parse_receipts_receipts_thunk_rt_started},
 };
 
+static const ev_fold icash_parse_receipts_tills_folds[] = {
+    {.kind = ICASH_TILLS_SET, .least = sizeof(icash_tills_set), .entry = &icash_tills_set_entry,
+     .fold = icash_parse_receipts_tills_thunk_tills_set},
+};
+
 static const ev_selector icash_parse_receipts_selectors[] = {
     {.name = "icash.receipts", .offset = offsetof(icash_parse_receipts_state, receipts),
      .bytes = sizeof(icash_parse_receipts_receipts), .folds = icash_parse_receipts_receipts_folds,
      .fold_count = sizeof icash_parse_receipts_receipts_folds / sizeof icash_parse_receipts_receipts_folds[0]},
     {.name = "icash.tills", .offset = offsetof(icash_parse_receipts_state, tills),
-     .bytes = sizeof(icash_parse_receipts_tills)},
+     .bytes = sizeof(icash_parse_receipts_tills), .folds = icash_parse_receipts_tills_folds,
+     .fold_count = sizeof icash_parse_receipts_tills_folds / sizeof icash_parse_receipts_tills_folds[0]},
 };
 
 static const ev_read icash_parse_receipts_reads[] = {

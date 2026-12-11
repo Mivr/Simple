@@ -62,4 +62,7 @@ range field offset 0 1048576
 range field rows 0 1048576
 range field phase 0 7
 15 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 16 27c719e5ac0840f5a8decf89a94bee717254869476bd92e13f4badf3b248dd0d
+16 viva.config_set 2cf33fff5b357041e7a7525b6cf4a6e2b40c28476df6e19095104d6ce3341010
+range field terminal_count 0 16
+range field start_set 0 1
+head 17 416ada863fc7265fe281dd80080ab4ca58626d7a67ee9aa4a2a39d2aff4c6871

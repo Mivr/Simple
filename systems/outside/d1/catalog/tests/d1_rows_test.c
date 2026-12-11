@@ -106,12 +106,38 @@ static void t_parse_slice_rows_equal_the_struct(ctest_t *test) {
     check_rows(test, &d1_parse_slice_entry, want, 6);
 }
 
+static void t_brands_set_rows_equal_the_struct(ctest_t *test) {
+    const ev_field want[] = {
+        {.name = "count", .scalar = EV_U8, .role = EV_TAIL_COUNT, .offset = 0, .count = 1, .bounded = true, .low = 0,
+         .high = 8},
+        {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 1, .count = 7}};
+    const ev_field records[] = {
+        {.name = "outside", .scalar = EV_U8, .offset = 0, .count = 16},
+        {.name = "brand", .scalar = EV_U8, .offset = 16, .count = 1, .bounded = true, .low = 1, .high = 8},
+        {.name = "name_bytes", .scalar = EV_U8, .offset = 17, .count = 1, .bounded = true, .low = 1, .high = 28},
+        {.name = "url_bytes", .scalar = EV_U8, .offset = 18, .count = 1, .bounded = true, .low = 1, .high = 40},
+        {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 19, .count = 5},
+        {.name = "name", .scalar = EV_CHAR, .offset = 24, .count = 28},
+        {.name = "url", .scalar = EV_CHAR, .offset = 52, .count = 40},
+        {.name = "reserved_tail", .scalar = EV_U8, .role = EV_RESERVED, .offset = 92, .count = 4}};
+    CHECK_EQ_STR(test, d1_brands_set_entry.name, "d1.brands_set");
+    CHECK_EQ_U64(test, d1_brands_set_entry.fixed_bytes, 8);
+    CHECK_EQ_I64(test, d1_brands_set_entry.tail, EV_TAIL_RECORDS);
+    CHECK_EQ_U64(test, d1_brands_set_entry.tail_max_bytes, 768);
+    CHECK_EQ_U64(test, d1_brands_set_entry.tail_record_bytes, 96);
+    CHECK_EQ_I64(test, d1_brands_set_entry.border, EV_INTERNAL);
+    check_rows(test, &d1_brands_set_entry, want, 2);
+    CHECK_EQ_U64(test, d1_brands_set_entry.tail_field_count, 8);
+    for (uint16_t index = 0; index < 8 && index < d1_brands_set_entry.tail_field_count; index++)
+        check_row(test, &d1_brands_set_entry.tail_fields[index], &records[index]);
+}
+
 static void t_status_records_cross_the_border_and_the_rest_do_not(ctest_t *test) {
     const ev_entry *const status[] = {&d1_started_entry, &d1_ended_entry};
     const ev_entry *const inside[] = {&d1_parse_next_entry, &d1_pull_again_entry, &d1_unsure_entry,
-                                      &d1_parse_slice_entry};
+                                      &d1_parse_slice_entry, &d1_brands_set_entry};
     for (size_t index = 0; index < 2; index++) CHECK_EQ_I64(test, status[index]->border, EV_EXTERNAL);
-    for (size_t index = 0; index < 4; index++) CHECK_EQ_I64(test, inside[index]->border, EV_INTERNAL);
+    for (size_t index = 0; index < 5; index++) CHECK_EQ_I64(test, inside[index]->border, EV_INTERNAL);
 }
 
 static void t_no_own_record_holds_a_time_or_a_secret(ctest_t *test) {
@@ -133,5 +159,6 @@ CTEST_SUITE("d1_rows",
             {"pull_again_rows_equal_the_struct", t_pull_again_rows_equal_the_struct},
             {"unsure_rows_equal_the_struct", t_unsure_rows_equal_the_struct},
             {"parse_slice_rows_equal_the_struct", t_parse_slice_rows_equal_the_struct},
+            {"brands_set_rows_equal_the_struct", t_brands_set_rows_equal_the_struct},
             {"status_records_cross_the_border_and_the_rest_do_not", t_status_records_cross_the_border_and_the_rest_do_not},
             {"no_own_record_holds_a_time_or_a_secret", t_no_own_record_holds_a_time_or_a_secret})

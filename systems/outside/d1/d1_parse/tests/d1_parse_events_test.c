@@ -102,6 +102,58 @@ static void t_page_zero_puts_brands_then_five_records_per_row_and_a_final_gap(ct
     CHECK_EQ_U64(test, done.flags, D1_PAGE_GAPS_OK | D1_PAGE_ISSUED_ANY);
 }
 
+static d1_brand_row folded_brand(void) {
+    static const char name[] = "Example Club";
+    static const char url[] = "https://club.example/events";
+    d1_brand_row row;
+    memset(&row, 0, sizeof row);
+    fx_id(fx_brand_one, row.outside);
+    row.brand = 5;
+    row.name_bytes = (uint8_t)(sizeof name - 1u);
+    row.url_bytes = (uint8_t)(sizeof url - 1u);
+    memcpy(row.name, name, sizeof name - 1u);
+    memcpy(row.url, url, sizeof url - 1u);
+    return row;
+}
+
+static evtest_rc fold_brands(uint8_t count, const d1_brand_row *rows, uint8_t records) {
+    static _Alignas(8) unsigned char record[sizeof(d1_brands_set) + D1_BRANDS_TAIL_MAX];
+    d1_brands_set fixed = {.count = count};
+    memset(record, 0, sizeof record);
+    memcpy(record, &fixed, sizeof fixed);
+    if (records > 0) memcpy(record + sizeof fixed, rows, sizeof *rows * records);
+    return d1_parse_bench_fold(D1_BRANDS_SET, record, (uint32_t)(sizeof fixed + sizeof *rows * records), true);
+}
+
+static void t_a_folded_brands_set_names_the_brand_of_each_event(ctest_t *test) {
+    static fx_row rows[1];
+    static d1_brand_row brand;
+    d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK);
+    static d1_done_page done;
+    calendar_put_event core = evening_core(7);
+    brand = folded_brand();
+    CHECK(test, d1_parse_bench_open());
+    CHECK_EQ_I64(test, fold_brands(1, &brand, 1), EVTEST_OK);
+    rows[0] = evening_row(7);
+    CHECK_EQ_U64(test, parse_events(&arg, fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), 1);
+    CHECK(test, brand_at(0, 5, "Example Club", "https://club.example/events"));
+    core.brand = 5;
+    CHECK(test, d1_parse_bench_is(1, &(bench_expect){OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, sizeof core, &core, fx_text("")}));
+}
+
+static void t_an_empty_brands_set_skips_the_events_of_an_unknown_brand(ctest_t *test) {
+    static fx_row rows[1];
+    d1_arg_page arg = page_arg(0, D1_PAGE_GAPS_OK);
+    static d1_done_page done;
+    CHECK(test, d1_parse_bench_open());
+    CHECK_EQ_I64(test, fold_brands(0, NULL, 0), EVTEST_OK);
+    rows[0] = evening_row(7);
+    CHECK_EQ_U64(test, parse_events(&arg, fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), 0);
+    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 0);
+}
+
 static void t_a_later_page_puts_no_brands(ctest_t *test) {
     fx_row rows[1];
     d1_arg_page arg = page_arg(1, D1_PAGE_GAPS_OK | D1_PAGE_ISSUED_ANY);
@@ -222,6 +274,9 @@ static void t_truncated_json_after_two_rows_keeps_their_puts_and_no_final_gap(ct
 }
 
 CTEST_SUITE("d1_parse_events",
+            {"a_folded_brands_set_names_the_brand_of_each_event", t_a_folded_brands_set_names_the_brand_of_each_event},
+            {"an_empty_brands_set_skips_the_events_of_an_unknown_brand",
+             t_an_empty_brands_set_skips_the_events_of_an_unknown_brand},
             {"page_zero_puts_brands_then_five_records_per_row_and_a_final_gap",
              t_page_zero_puts_brands_then_five_records_per_row_and_a_final_gap},
             {"a_later_page_puts_no_brands", t_a_later_page_puts_no_brands},

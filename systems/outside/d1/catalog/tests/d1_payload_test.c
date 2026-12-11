@@ -5,7 +5,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/outside/d1/catalog/d1_catalog.h"
 
-static unsigned char payload[512];
+static unsigned char payload[1024];
 
 static evcat_validity judge(const ev_entry *entry, const void *fixed, uint32_t fixed_bytes, uint32_t length) {
     evcat_validity layout;
@@ -155,7 +155,56 @@ static void t_a_short_or_long_fixed_part_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, judge(&d1_ended_entry, &unsure, sizeof unsure, D1_ENDED_BYTES + 1), EVCAT_LONG);
 }
 
+static uint32_t put_brands(uint8_t count, uint8_t records) {
+    d1_brands_set fixed = {.count = count};
+    d1_brand_row row = {.brand = 8, .name_bytes = 28, .url_bytes = 40};
+    memset(payload, 0, sizeof payload);
+    memcpy(payload, &fixed, sizeof fixed);
+    for (uint8_t index = 0; index < records; index++) memcpy(payload + 8 + 96 * index, &row, sizeof row);
+    return 8u + 96u * records;
+}
+
+static evcat_validity judge_brands(uint8_t count, uint8_t records) {
+    uint32_t length = put_brands(count, records);
+    evcat_validity layout = evcat_layout(&d1_brands_set_entry, payload, length);
+    if (layout != EVCAT_VALID) return layout;
+    return evcat_values(&d1_brands_set_entry, payload, length);
+}
+
+static evcat_validity judge_brand_row(uint8_t brand, uint8_t name_bytes, uint8_t url_bytes, uint8_t reserved) {
+    d1_brand_row row = {.brand = brand, .name_bytes = name_bytes, .url_bytes = url_bytes};
+    uint32_t length = put_brands(1, 0) + 96u;
+    row.reserved_tail[3] = reserved;
+    memcpy(payload + 8, &row, sizeof row);
+    if (evcat_layout(&d1_brands_set_entry, payload, length) != EVCAT_VALID) {
+        return evcat_layout(&d1_brands_set_entry, payload, length);
+    }
+    return evcat_values(&d1_brands_set_entry, payload, length);
+}
+
+static void t_brands_set_holds_zero_to_eight_records(ctest_t *test) {
+    CHECK_EQ_I64(test, judge_brands(0, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_brands(1, 1), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_brands(8, 8), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_brands(9, 9), EVCAT_LONG);
+    CHECK_EQ_I64(test, judge_brands(2, 1), EVCAT_TAIL_MISMATCH);
+    CHECK_EQ_I64(test, judge_brands(1, 2), EVCAT_TAIL_MISMATCH);
+}
+
+static void t_brand_record_fields_at_their_edges(ctest_t *test) {
+    CHECK_EQ_I64(test, judge_brand_row(1, 1, 1, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_brand_row(0, 1, 1, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_brand_row(9, 1, 1, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_brand_row(1, 0, 1, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_brand_row(1, 29, 1, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_brand_row(1, 1, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_brand_row(1, 1, 41, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_brand_row(1, 1, 1, 1), EVCAT_NOT_ZERO);
+}
+
 CTEST_SUITE("d1_payload",
+            {"brands_set_holds_zero_to_eight_records", t_brands_set_holds_zero_to_eight_records},
+            {"brand_record_fields_at_their_edges", t_brand_record_fields_at_their_edges},
             {"started_op_is_one_to_seven", t_started_op_is_one_to_seven},
             {"started_arg_takes_any_bytes", t_started_arg_takes_any_bytes},
             {"ended_outcome_range_and_reserved_byte", t_ended_outcome_range_and_reserved_byte},

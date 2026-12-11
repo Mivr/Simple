@@ -174,6 +174,7 @@ c_library(
     exported_deps = [
         ":app",
         ":disk",
+        "//apps/club/venue:venue",
         "//lib/rt/rawfile:walk_kit",
         "//lib/sim/hostsim:hostsim",
         "//systems/front/mcp/catalog:catalog",
@@ -190,6 +191,17 @@ c_test(
     name = "club_crash_start_test",
     srcs = ["tests/club_crash_start_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":sim_kit"],
+)
+
+c_test(
+    name = "club_venue_start_test",
+    srcs = ["tests/club_venue_start_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//systems/outside/d1/d1_parse:d1_parse",
+        "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
+        "//systems/outside/viva/viva_parse:viva_parse",
+    ],
 )
 
 c_test(
