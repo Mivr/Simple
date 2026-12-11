@@ -1,0 +1,101 @@
+# Hosted, not evidence: build and test Simple on GitHub-hosted runners with plain Buck2, which runs every action itself inside Simple's pinned
+# worker image (.github/ci/local.sh), with no farm and no sandbox. A local action can read files it does not declare, so a green run here is a
+# signal for agents, not evidence; the evidence at merge is the farm's required check. See docs/ci.md.
+# - task/** and ci/**: the packages with a changed file and every package that depends on one (.github/ci/plan.sh affected).
+# - wave5, main and ci/*-all: every package, 16 shards per mode.
+# Each job prints its wall time, disk and peak memory.
+name: ci
+on:
+  push:
+    branches: [main, wave5, "task/**", "ci/**"]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  SIMPLE_PIN_REF: wave5
+jobs:
+  plan:
+    name: plan (hosted, not evidence)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - name: Check out the pushed commit and the commit to compare with (plain git, no third-party action)
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+          base="$BEFORE"
+          if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ] || ! git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "$base"; then
+            git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" wave5
+            base="$(git rev-parse FETCH_HEAD)"
+          fi
+          echo "BASE=$base" >> "$GITHUB_ENV"
+      - name: Gate and the pinned Buck2
+        run: .github/ci/setup.sh
+      - name: Plan
+        id: plan
+        run: |
+          start=$SECONDS
+          case "$GITHUB_REF_NAME" in
+            main | wave5 | ci/*-all) matrix="$(.github/ci/plan.sh all 16)" ;;
+            *) matrix="$(.github/ci/plan.sh affected "$BASE" 16)" ;;
+          esac
+          "$BUCK2" kill > /dev/null 2>&1 || true
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "jobs=$(jq '.include | length' <<< "$matrix")" >> "$GITHUB_OUTPUT"
+          jq -r '.include[] | "\(.mode) shard \(.shard): \(.packages | split(" ") | length) packages"' <<< "$matrix"
+          echo "planned in $((SECONDS - start)) s against $BASE"
+  build:
+    needs: plan
+    if: needs.plan.outputs.jobs != '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.mode }} ${{ matrix.shard }} (hosted, not evidence)
+    steps:
+      - name: Check out the pushed commit (plain git, no third-party action)
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - name: Gate, the pinned Buck2 and the pinned worker image
+        run: |
+          start=$SECONDS
+          .github/ci/setup.sh
+          .github/ci/image.sh
+          echo "set up in $((SECONDS - start)) s"
+      - name: Build and test (${{ matrix.mode }}, shard ${{ matrix.shard }}), hosted, not evidence
+        env:
+          PACKAGES: ${{ matrix.packages }}
+          MODE: ${{ matrix.mode }}
+        run: |
+          start=$SECONDS
+          # shellcheck disable=SC2086 # PACKAGES is a list of target patterns
+          .github/ci/local.sh $PACKAGES --target-platforms "toolchains//:linux_$MODE" --console simple --show-full-output \
+            > "$RUNNER_TEMP/build.out" 2> "$RUNNER_TEMP/build.err"
+          code=$?
+          grep -E 'Commands:|Cache hits:|Network:' "$RUNNER_TEMP/build.err" || true
+          echo "build exit $code in $((SECONDS - start)) s"
+          if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/build.err" | head -n 200; fi
+          .github/ci/results.sh "$RUNNER_TEMP/build.out" && [ "$code" = 0 ]
+        shell: bash --noprofile --norc -o pipefail {0}
+      - name: Disk and peak memory of the job
+        if: always()
+        run: |
+          df -h / | sed 1d
+          du -sh buck-out 2> /dev/null || true
+          echo "pressure (io, memory):"; cat /proc/pressure/io /proc/pressure/memory 2> /dev/null || true
+          group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
+          while [ "$group" != /sys/fs/cgroup ] && [ ! -r "$group/memory.peak" ]; do group="$(dirname "$group")"; done
+          echo "memory.peak of the job: $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB (page cache included)"
+          echo "processors: $(nproc), memory: $(awk '/MemTotal/ { print int($2 / 1024) " MiB" }' /proc/meminfo)"
