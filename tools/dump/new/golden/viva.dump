@@ -1,0 +1,12 @@
+calendar.counts events=0 series=0 rejected=0
+people.counts people=0 rejected=0
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+notify.record id=1 kind=3329 state=2 raised=1796000900 done=1796007200 amount=0 night=20787 done_by=3 subject=04000000335100000000000000000000 title="Viva sync failing" note=""
+notify.record id=2 kind=3329 state=1 raised=1796000900 done=0 amount=0 night=20786 done_by=0 subject=04000000325100000000000000000000 title="Viva sync failing" note=""
+notify.record id=3 kind=3329 state=1 raised=1796000900 done=0 amount=0 night=20785 done_by=0 subject=04000000315100000000000000000000 title="Viva sync failing" note=""
+notify.record id=4 kind=3329 state=1 raised=1796000900 done=0 amount=0 night=20787 done_by=0 subject=02000000335100000000000000000000 title="Viva sync failing" note=""
+notify.counts records=4 open=3 rejected=0 ignored=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1

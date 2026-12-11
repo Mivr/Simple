@@ -53,6 +53,8 @@ static line_store derived_lines;
 static unsigned dump_families;
 static size_t initial_lines;
 static size_t initial_equal;
+static size_t outside_initial;
+static size_t outside_initial_equal;
 static _Alignas(16) unsigned char old_storage[STORAGE_BYTES];
 static _Alignas(16) unsigned char new_storage[STORAGE_BYTES];
 static _Alignas(16) unsigned char convert_memory[CONVERT_BYTES];
@@ -175,6 +177,9 @@ static bool take_new(void *context, core_str_t line) {
     if (!core_str_starts_with(line, core_str_from_cstr("initial "))) return keep_line(&new_lines, line);
     initial_lines++;
     if (ends_with(line, " initial=1")) initial_equal++;
+    if (!core_str_starts_with(line, core_str_from_cstr("initial system=\"outside\" "))) return true;
+    outside_initial++;
+    if (ends_with(line, " initial=1")) outside_initial_equal++;
     return true;
 }
 
@@ -203,6 +208,8 @@ dump_new_rc dumpkit_run_config(const dump_new_config *config, dump_new_report *r
     clear_store(&derived_lines);
     initial_lines = 0;
     initial_equal = 0;
+    outside_initial = 0;
+    outside_initial_equal = 0;
     return dump_new_run(config, report);
 }
 
@@ -308,6 +315,22 @@ void dumpkit_set_families(unsigned families) {
 
 size_t dumpkit_initial_count(void) {
     return initial_lines;
+}
+
+size_t dumpkit_outside_initial_count(void) {
+    return outside_initial;
+}
+
+size_t dumpkit_outside_initial_equal_count(void) {
+    return outside_initial_equal;
+}
+
+bool dumpkit_prepare_viva(uint32_t nights) {
+    dump_fixture_start();
+    fixture_viva_raises(nights);
+    if (!convert_fixture()) return false;
+    dump_families = DUMP_NEW_NOTIFY | DUMP_NEW_OUTSIDE;
+    return true;
 }
 
 size_t dumpkit_initial_equal_count(void) {

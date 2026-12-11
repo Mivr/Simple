@@ -10,6 +10,8 @@ c_embed(name = "venue_dump", src = "venue.dump", symbol = "golden_venue_dump", m
 
 c_embed(name = "money_dump", src = "money.dump", symbol = "golden_money_dump", max_bytes = 262144, visibility = ["PUBLIC"])
 
+c_embed(name = "viva_dump", src = "viva.dump", symbol = "golden_viva_dump", max_bytes = 262144, visibility = ["PUBLIC"])
+
 c_embed(name = "notify_dump", src = "notify.dump", symbol = "golden_notify_dump", max_bytes = 262144, visibility = ["PUBLIC"])
 
 c_library(
@@ -42,5 +44,6 @@ c_test(
         ":money_dump",
         ":notify_dump",
         ":venue_dump",
+        ":viva_dump",
     ],
 )
