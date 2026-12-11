@@ -55,13 +55,13 @@ static bool all_digits(core_str_t text) {
 }
 
 static bool put_uuid(core_str_t hex, char *out) {
-    size_t at = 0;
+    size_t written = 0;
     if (hex.len != UUID_HEX) return false;
     for (size_t index = 0; index < UUID_HEX; index++) {
-        if (index == 8u || index == 12u || index == 16u || index == 20u) out[at++] = '-';
-        out[at++] = hex.ptr[index];
+        if (index == 8u || index == 12u || index == 16u || index == 20u) out[written++] = '-';
+        out[written++] = hex.ptr[index];
     }
-    out[at] = 0;
+    out[written] = 0;
     return true;
 }
 
