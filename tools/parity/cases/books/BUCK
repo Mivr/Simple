@@ -1,0 +1,418 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_binary(
+    name = "cases_dump_old",
+    srcs = ["src/cases_dump_old_main.c"],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/old:dump_old",
+    ],
+)
+
+c_binary(
+    name = "cases_dump_new",
+    srcs = ["src/cases_dump_new_main.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new:dump_new",
+        "//tools/dump/new/money:money",
+    ],
+)
+
+c_embed(name = "case_add_account", src = "cases/account/add_account.case", symbol = "bocase_case_add_account", max_bytes = 262144)
+c_embed(name = "case_change_account", src = "cases/account/change_account.case", symbol = "bocase_case_change_account", max_bytes = 262144)
+c_embed(name = "case_closed_before_open", src = "cases/account/closed_before_open.case", symbol = "bocase_case_closed_before_open", max_bytes = 262144)
+c_embed(name = "case_days_outside", src = "cases/account/days_outside.case", symbol = "bocase_case_days_outside", max_bytes = 262144)
+c_embed(name = "case_other_currencies", src = "cases/account/other_currencies.case", symbol = "bocase_case_other_currencies", max_bytes = 262144)
+c_embed(name = "case_same_values", src = "cases/account/same_values.case", symbol = "bocase_case_same_values", max_bytes = 262144)
+c_embed(name = "case_sixteen_accounts", src = "cases/account/sixteen_accounts.case", symbol = "bocase_case_sixteen_accounts", max_bytes = 262144)
+c_embed(name = "case_args_account", src = "cases/args/args_account.case", symbol = "bocase_case_args_account", max_bytes = 262144)
+c_embed(name = "case_args_common", src = "cases/args/args_common.case", symbol = "bocase_case_args_common", max_bytes = 262144)
+c_embed(name = "case_args_fifty_one", src = "cases/args/args_fifty_one.case", symbol = "bocase_case_args_fifty_one", max_bytes = 262144)
+c_embed(name = "case_args_line_combos", src = "cases/args/args_line_combos.case", symbol = "bocase_case_args_line_combos", max_bytes = 262144)
+c_embed(name = "case_args_line_fields", src = "cases/args/args_line_fields.case", symbol = "bocase_case_args_line_fields", max_bytes = 262144)
+c_embed(name = "case_args_lines", src = "cases/args/args_lines.case", symbol = "bocase_case_args_lines", max_bytes = 262144)
+c_embed(name = "case_args_statement", src = "cases/args/args_statement.case", symbol = "bocase_case_args_statement", max_bytes = 262144)
+c_embed(name = "case_ma_change", src = "cases/args/ma_change.case", symbol = "bocase_case_ma_change", max_bytes = 262144)
+c_embed(name = "case_ma_lines", src = "cases/args/ma_lines.case", symbol = "bocase_case_ma_lines", max_bytes = 262144)
+c_embed(name = "case_ma_match", src = "cases/args/ma_match.case", symbol = "bocase_case_ma_match", max_bytes = 262144)
+c_embed(name = "case_lines_budget", src = "cases/budget/lines_budget.case", symbol = "bocase_case_lines_budget", max_bytes = 262144)
+c_embed(name = "case_balance_chain", src = "cases/coverage/balance_chain.case", symbol = "bocase_case_balance_chain", max_bytes = 262144)
+c_embed(name = "case_before_opened", src = "cases/coverage/before_opened.case", symbol = "bocase_case_before_opened", max_bytes = 262144)
+c_embed(name = "case_closed_with_money", src = "cases/coverage/closed_with_money.case", symbol = "bocase_case_closed_with_money", max_bytes = 262144)
+c_embed(name = "case_gap_from_first_day", src = "cases/coverage/gap_from_first_day.case", symbol = "bocase_case_gap_from_first_day", max_bytes = 262144)
+c_embed(name = "case_gap_in_the_middle", src = "cases/coverage/gap_in_the_middle.case", symbol = "bocase_case_gap_in_the_middle", max_bytes = 262144)
+c_embed(name = "case_incomplete_statement", src = "cases/coverage/incomplete_statement.case", symbol = "bocase_case_incomplete_statement", max_bytes = 262144)
+c_embed(name = "case_nearly_full", src = "cases/coverage/nearly_full.case", symbol = "bocase_case_nearly_full", max_bytes = 262144)
+c_embed(name = "case_no_file", src = "cases/coverage/no_file.case", symbol = "bocase_case_no_file", max_bytes = 262144)
+c_embed(name = "case_close_refused", src = "cases/empty/close_refused.case", symbol = "bocase_case_close_refused", max_bytes = 262144)
+c_embed(name = "case_notes_unreachable", src = "cases/empty/notes_unreachable.case", symbol = "bocase_case_notes_unreachable", max_bytes = 262144)
+c_embed(name = "case_contract_examples", src = "cases/examples/contract_examples.case", symbol = "bocase_case_contract_examples", max_bytes = 262144)
+c_embed(name = "case_same_lines_again", src = "cases/examples/same_lines_again.case", symbol = "bocase_case_same_lines_again", max_bytes = 262144)
+c_embed(name = "case_hashed_refs", src = "cases/lines/hashed_refs.case", symbol = "bocase_case_hashed_refs", max_bytes = 262144)
+c_embed(name = "case_long_texts", src = "cases/lines/long_texts.case", symbol = "bocase_case_long_texts", max_bytes = 262144)
+c_embed(name = "case_nightly_sum", src = "cases/lines/nightly_sum.case", symbol = "bocase_case_nightly_sum", max_bytes = 262144)
+c_embed(name = "case_nothing_recorded", src = "cases/lines/nothing_recorded.case", symbol = "bocase_case_nothing_recorded", max_bytes = 262144)
+c_embed(name = "case_record_hold_refuse", src = "cases/lines/record_hold_refuse.case", symbol = "bocase_case_record_hold_refuse", max_bytes = 262144)
+c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initialize.case", symbol = "bocase_case_tools_and_initialize", max_bytes = 262144)
+c_embed(name = "case_cash_invoices", src = "cases/matching/cash_invoices.case", symbol = "bocase_case_cash_invoices", max_bytes = 262144)
+c_embed(name = "case_each_match", src = "cases/matching/each_match.case", symbol = "bocase_case_each_match", max_bytes = 262144)
+c_embed(name = "case_match_refusals", src = "cases/matching/match_refusals.case", symbol = "bocase_case_match_refusals", max_bytes = 262144)
+c_embed(name = "case_partial_payment", src = "cases/matching/partial_payment.case", symbol = "bocase_case_partial_payment", max_bytes = 262144)
+c_embed(name = "case_request_invoices", src = "cases/matching/request_invoices.case", symbol = "bocase_case_request_invoices", max_bytes = 262144)
+c_embed(name = "case_request_paid", src = "cases/matching/request_paid.case", symbol = "bocase_case_request_paid", max_bytes = 262144)
+c_embed(name = "case_unbalanced", src = "cases/matching/unbalanced.case", symbol = "bocase_case_unbalanced", max_bytes = 262144)
+c_embed(name = "case_attach_closed_month", src = "cases/statement/attach_closed_month.case", symbol = "bocase_case_attach_closed_month", max_bytes = 262144)
+c_embed(name = "case_closed_month_in_range", src = "cases/statement/closed_month_in_range.case", symbol = "bocase_case_closed_month_in_range", max_bytes = 262144)
+c_embed(name = "case_four_hundred_days", src = "cases/statement/four_hundred_days.case", symbol = "bocase_case_four_hundred_days", max_bytes = 262144)
+c_embed(name = "case_not_active", src = "cases/statement/not_active.case", symbol = "bocase_case_not_active", max_bytes = 262144)
+c_embed(name = "case_source_and_currency", src = "cases/statement/source_and_currency.case", symbol = "bocase_case_source_and_currency", max_bytes = 262144)
+c_embed(name = "case_statement_retry", src = "cases/statement/statement_retry.case", symbol = "bocase_case_statement_retry", max_bytes = 262144)
+c_embed(name = "case_typed_and_parsed", src = "cases/statement/typed_and_parsed.case", symbol = "bocase_case_typed_and_parsed", max_bytes = 262144)
+c_embed(name = "case_apply_closed", src = "cases/suggest/apply_closed.case", symbol = "bocase_case_apply_closed", max_bytes = 262144)
+c_embed(name = "case_apply_once", src = "cases/suggest/apply_once.case", symbol = "bocase_case_apply_once", max_bytes = 262144)
+c_embed(name = "case_every_rule", src = "cases/suggest/every_rule.case", symbol = "bocase_case_every_rule", max_bytes = 262144)
+c_embed(name = "case_dissolved_voided", src = "cases/unmatch/dissolved_voided.case", symbol = "bocase_case_dissolved_voided", max_bytes = 262144)
+c_embed(name = "case_lines_filters", src = "cases/unmatch/lines_filters.case", symbol = "bocase_case_lines_filters", max_bytes = 262144)
+c_embed(name = "case_lines_totals", src = "cases/unmatch/lines_totals.case", symbol = "bocase_case_lines_totals", max_bytes = 262144)
+c_embed(name = "case_match_story", src = "cases/unmatch/match_story.case", symbol = "bocase_case_match_story", max_bytes = 262144)
+c_embed(name = "case_void_refused", src = "cases/unmatch/void_refused.case", symbol = "bocase_case_void_refused", max_bytes = 262144)
+c_embed(name = "case_void_statement", src = "cases/unmatch/void_statement.case", symbol = "bocase_case_void_statement", max_bytes = 262144)
+c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "bocase_base_empty", max_bytes = 4194304)
+c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "bocase_base_typical", max_bytes = 4194304)
+c_embed(name = "base_full", src = "data/base_full.dump", symbol = "bocase_base_full", max_bytes = 4194304)
+c_embed(name = "base_story", src = "data/base_story.dump", symbol = "bocase_base_story", max_bytes = 4194304)
+c_embed(name = "seed_story", src = "data/seed_story.dlog", symbol = "bocase_seed_story", max_bytes = 4194304)
+c_embed(name = "script_story", src = "data/script_story.case", symbol = "bocase_script_story", max_bytes = 1048576)
+c_embed(name = "golden_account", src = "data/golden/account.old", symbol = "bocase_golden_account", max_bytes = 8388608)
+c_embed(name = "golden_statement_a", src = "data/golden/statement_a.old", symbol = "bocase_golden_statement_a", max_bytes = 8388608)
+c_embed(name = "golden_statement_b", src = "data/golden/statement_b.old", symbol = "bocase_golden_statement_b", max_bytes = 8388608)
+c_embed(name = "golden_lines", src = "data/golden/lines.old", symbol = "bocase_golden_lines", max_bytes = 8388608)
+c_embed(name = "golden_coverage", src = "data/golden/coverage.old", symbol = "bocase_golden_coverage", max_bytes = 8388608)
+c_embed(name = "golden_examples", src = "data/golden/examples.old", symbol = "bocase_golden_examples", max_bytes = 8388608)
+c_embed(name = "golden_args_a", src = "data/golden/args_a.old", symbol = "bocase_golden_args_a", max_bytes = 8388608)
+c_embed(name = "golden_args_b", src = "data/golden/args_b.old", symbol = "bocase_golden_args_b", max_bytes = 8388608)
+c_embed(name = "golden_match_args", src = "data/golden/match_args.old", symbol = "bocase_golden_match_args", max_bytes = 8388608)
+c_embed(name = "golden_matching_a", src = "data/golden/matching_a.old", symbol = "bocase_golden_matching_a", max_bytes = 8388608)
+c_embed(name = "golden_matching_b", src = "data/golden/matching_b.old", symbol = "bocase_golden_matching_b", max_bytes = 8388608)
+c_embed(name = "golden_suggest_a", src = "data/golden/suggest_a.old", symbol = "bocase_golden_suggest_a", max_bytes = 8388608)
+c_embed(name = "golden_suggest_b", src = "data/golden/suggest_b.old", symbol = "bocase_golden_suggest_b", max_bytes = 8388608)
+c_embed(name = "golden_unmatch_a", src = "data/golden/unmatch_a.old", symbol = "bocase_golden_unmatch_a", max_bytes = 8388608)
+c_embed(name = "golden_unmatch_b", src = "data/golden/unmatch_b.old", symbol = "bocase_golden_unmatch_b", max_bytes = 8388608)
+c_embed(name = "golden_budget", src = "data/golden/budget.old", symbol = "bocase_golden_budget", max_bytes = 8388608)
+c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "bocase_golden_empty", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_accounts", src = "data/golden/sweep_full_accounts.old", symbol = "bocase_golden_sweep_full_accounts", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_set_account", src = "data/golden/sweep_full_set_account.old", symbol = "bocase_golden_sweep_full_set_account", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_statement", src = "data/golden/sweep_full_statement.old", symbol = "bocase_golden_sweep_full_statement", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_submit_lines", src = "data/golden/sweep_full_submit_lines.old", symbol = "bocase_golden_sweep_full_submit_lines", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_lines", src = "data/golden/sweep_full_lines.old", symbol = "bocase_golden_sweep_full_lines", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_suggest", src = "data/golden/sweep_full_suggest.old", symbol = "bocase_golden_sweep_full_suggest", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_apply", src = "data/golden/sweep_full_apply.old", symbol = "bocase_golden_sweep_full_apply", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_match", src = "data/golden/sweep_full_match.old", symbol = "bocase_golden_sweep_full_match", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_unmatch", src = "data/golden/sweep_full_unmatch.old", symbol = "bocase_golden_sweep_full_unmatch", max_bytes = 8388608)
+c_embed(name = "golden_sweep_full_void", src = "data/golden/sweep_full_void.old", symbol = "bocase_golden_sweep_full_void", max_bytes = 8388608)
+c_embed(name = "golden_sweep_empty_a", src = "data/golden/sweep_empty_a.old", symbol = "bocase_golden_sweep_empty_a", max_bytes = 8388608)
+c_embed(name = "golden_sweep_empty_b", src = "data/golden/sweep_empty_b.old", symbol = "bocase_golden_sweep_empty_b", max_bytes = 8388608)
+c_embed(name = "golden_sweep_typical_a", src = "data/golden/sweep_typical_a.old", symbol = "bocase_golden_sweep_typical_a", max_bytes = 8388608)
+c_embed(name = "golden_sweep_typical_b", src = "data/golden/sweep_typical_b.old", symbol = "bocase_golden_sweep_typical_b", max_bytes = 8388608)
+c_embed(name = "golden_sweep_story_a", src = "data/golden/sweep_story_a.old", symbol = "bocase_golden_sweep_story_a", max_bytes = 8388608)
+c_embed(name = "golden_sweep_story_b", src = "data/golden/sweep_story_b.old", symbol = "bocase_golden_sweep_story_b", max_bytes = 8388608)
+c_embed(name = "booktool_names", src = "data/booktool_names.txt", symbol = "bocase_booktool_names", max_bytes = 16384)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/bocase_apply.c",
+        "src/bocase_bundle.c",
+        "src/bocase_cases.c",
+        "src/bocase_delta.c",
+        "src/bocase_seeds.c",
+        "src/bocase_text.c",
+    ],
+    headers = [
+        "bocase_bundle.h",
+        "bocase_cases.h",
+    ],
+    deps = [
+        ":case_add_account",
+        ":case_change_account",
+        ":case_closed_before_open",
+        ":case_days_outside",
+        ":case_other_currencies",
+        ":case_same_values",
+        ":case_sixteen_accounts",
+        ":case_args_account",
+        ":case_args_common",
+        ":case_args_fifty_one",
+        ":case_args_line_combos",
+        ":case_args_line_fields",
+        ":case_args_lines",
+        ":case_args_statement",
+        ":case_ma_change",
+        ":case_ma_lines",
+        ":case_ma_match",
+        ":case_lines_budget",
+        ":case_balance_chain",
+        ":case_before_opened",
+        ":case_closed_with_money",
+        ":case_gap_from_first_day",
+        ":case_gap_in_the_middle",
+        ":case_incomplete_statement",
+        ":case_nearly_full",
+        ":case_no_file",
+        ":case_close_refused",
+        ":case_notes_unreachable",
+        ":case_contract_examples",
+        ":case_same_lines_again",
+        ":case_hashed_refs",
+        ":case_long_texts",
+        ":case_nightly_sum",
+        ":case_nothing_recorded",
+        ":case_record_hold_refuse",
+        ":case_tools_and_initialize",
+        ":case_cash_invoices",
+        ":case_each_match",
+        ":case_match_refusals",
+        ":case_partial_payment",
+        ":case_request_invoices",
+        ":case_request_paid",
+        ":case_unbalanced",
+        ":case_attach_closed_month",
+        ":case_closed_month_in_range",
+        ":case_four_hundred_days",
+        ":case_not_active",
+        ":case_source_and_currency",
+        ":case_statement_retry",
+        ":case_typed_and_parsed",
+        ":case_apply_closed",
+        ":case_apply_once",
+        ":case_every_rule",
+        ":case_dissolved_voided",
+        ":case_lines_filters",
+        ":case_lines_totals",
+        ":case_match_story",
+        ":case_void_refused",
+        ":case_void_statement",
+        ":base_empty",
+        ":base_typical",
+        ":base_full",
+        ":base_story",
+        ":seed_story",
+        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/golden:tools_list",
+        "//tools/parity/sweep:sweep",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/bocase_goldens.c"],
+    headers = ["bocase_goldens.h"],
+    deps = [
+        ":golden_account",
+        ":golden_statement_a",
+        ":golden_statement_b",
+        ":golden_lines",
+        ":golden_coverage",
+        ":golden_examples",
+        ":golden_args_a",
+        ":golden_args_b",
+        ":golden_match_args",
+        ":golden_matching_a",
+        ":golden_matching_b",
+        ":golden_suggest_a",
+        ":golden_suggest_b",
+        ":golden_unmatch_a",
+        ":golden_unmatch_b",
+        ":golden_budget",
+        ":golden_empty",
+        ":golden_sweep_full_accounts",
+        ":golden_sweep_full_set_account",
+        ":golden_sweep_full_statement",
+        ":golden_sweep_full_submit_lines",
+        ":golden_sweep_full_lines",
+        ":golden_sweep_full_suggest",
+        ":golden_sweep_full_apply",
+        ":golden_sweep_full_match",
+        ":golden_sweep_full_unmatch",
+        ":golden_sweep_full_void",
+        ":golden_sweep_empty_a",
+        ":golden_sweep_empty_b",
+        ":golden_sweep_typical_a",
+        ":golden_sweep_typical_b",
+        ":golden_sweep_story_a",
+        ":golden_sweep_story_b",
+        ":cases",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "coverage",
+    srcs = ["src/bocase_coverage.c"],
+    headers = ["bocase_coverage.h"],
+    deps = [
+        ":cases",
+        ":goldens",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/bocase_old.c"],
+    headers = ["bocase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+    ],
+)
+
+c_binary(name = "bocase_golden_old", srcs = ["src/bocase_golden_main.c"], deps = [":old_side"])
+
+c_binary(name = "bocase_try_old", srcs = ["src/bocase_try_old_main.c"], deps = [":old_side"])
+
+c_binary(name = "bocase_seed_old", srcs = ["src/bocase_seed_old_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/bocase_convert.c",
+        "src/bocase_new.c",
+    ],
+    headers = ["bocase_new.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/convert/books:books",
+        "//tools/convert/front:front",
+        "//tools/convert/front:old",
+        "//tools/convert/money:money",
+        "//tools/convert/venue:venue",
+        "//tools/dump/new/money:money",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+    ],
+)
+
+c_binary(name = "bocase_try_new", srcs = ["src/bocase_try_new_main.c"], deps = [":new_side"])
+
+c_library(
+    name = "report_kit",
+    srcs = ["tests/bocase_report.c"],
+    headers = ["tests/bocase_report.h"],
+    deps = [":cases"],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_check",
+    srcs = ["tests/bocase_old_check.c"],
+    headers = ["tests/bocase_old_check.h"],
+    deps = [
+        ":goldens",
+        ":old_side",
+        ":report_kit",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_library(
+    name = "new_check",
+    srcs = ["tests/bocase_new_check.c"],
+    headers = ["tests/bocase_new_check.h"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/accepted:books",
+        "//tools/parity/case:case",
+    ],
+    exported_deps = ["gate//ctest:ctest"],
+)
+
+c_test(name = "books_old_account_test", srcs = ["tests/books_old_account_test.c"], deps = [":old_check"])
+c_test(name = "books_new_account_test", srcs = ["tests/books_new_account_test.c"], deps = [":new_check"])
+c_test(name = "books_old_statement_a_test", srcs = ["tests/books_old_statement_a_test.c"], deps = [":old_check"])
+c_test(name = "books_new_statement_a_test", srcs = ["tests/books_new_statement_a_test.c"], deps = [":new_check"])
+c_test(name = "books_old_statement_b_test", srcs = ["tests/books_old_statement_b_test.c"], deps = [":old_check"])
+c_test(name = "books_new_statement_b_test", srcs = ["tests/books_new_statement_b_test.c"], deps = [":new_check"])
+c_test(name = "books_old_lines_test", srcs = ["tests/books_old_lines_test.c"], deps = [":old_check"])
+c_test(name = "books_new_lines_test", srcs = ["tests/books_new_lines_test.c"], deps = [":new_check"])
+c_test(name = "books_old_coverage_test", srcs = ["tests/books_old_coverage_test.c"], deps = [":old_check"])
+c_test(name = "books_new_coverage_test", srcs = ["tests/books_new_coverage_test.c"], deps = [":new_check"])
+c_test(name = "books_old_examples_test", srcs = ["tests/books_old_examples_test.c"], deps = [":old_check"])
+c_test(name = "books_new_examples_test", srcs = ["tests/books_new_examples_test.c"], deps = [":new_check"])
+c_test(name = "books_old_args_a_test", srcs = ["tests/books_old_args_a_test.c"], deps = [":old_check"])
+c_test(name = "books_new_args_a_test", srcs = ["tests/books_new_args_a_test.c"], deps = [":new_check"])
+c_test(name = "books_old_args_b_test", srcs = ["tests/books_old_args_b_test.c"], deps = [":old_check"])
+c_test(name = "books_new_args_b_test", srcs = ["tests/books_new_args_b_test.c"], deps = [":new_check"])
+c_test(name = "books_old_match_args_test", srcs = ["tests/books_old_match_args_test.c"], deps = [":old_check"])
+c_test(name = "books_new_match_args_test", srcs = ["tests/books_new_match_args_test.c"], deps = [":new_check"])
+c_test(name = "books_old_matching_a_test", srcs = ["tests/books_old_matching_a_test.c"], deps = [":old_check"])
+c_test(name = "books_new_matching_a_test", srcs = ["tests/books_new_matching_a_test.c"], deps = [":new_check"])
+c_test(name = "books_old_matching_b_test", srcs = ["tests/books_old_matching_b_test.c"], deps = [":old_check"])
+c_test(name = "books_new_matching_b_test", srcs = ["tests/books_new_matching_b_test.c"], deps = [":new_check"])
+c_test(name = "books_old_suggest_a_test", srcs = ["tests/books_old_suggest_a_test.c"], deps = [":old_check"])
+c_test(name = "books_new_suggest_a_test", srcs = ["tests/books_new_suggest_a_test.c"], deps = [":new_check"])
+c_test(name = "books_old_suggest_b_test", srcs = ["tests/books_old_suggest_b_test.c"], deps = [":old_check"])
+c_test(name = "books_new_suggest_b_test", srcs = ["tests/books_new_suggest_b_test.c"], deps = [":new_check"])
+c_test(name = "books_old_unmatch_a_test", srcs = ["tests/books_old_unmatch_a_test.c"], deps = [":old_check"])
+c_test(name = "books_new_unmatch_a_test", srcs = ["tests/books_new_unmatch_a_test.c"], deps = [":new_check"])
+c_test(name = "books_old_unmatch_b_test", srcs = ["tests/books_old_unmatch_b_test.c"], deps = [":old_check"])
+c_test(name = "books_new_unmatch_b_test", srcs = ["tests/books_new_unmatch_b_test.c"], deps = [":new_check"])
+c_test(name = "books_old_budget_test", srcs = ["tests/books_old_budget_test.c"], deps = [":old_check"])
+c_test(name = "books_new_budget_test", srcs = ["tests/books_new_budget_test.c"], deps = [":new_check"])
+c_test(name = "books_old_empty_test", srcs = ["tests/books_old_empty_test.c"], deps = [":old_check"])
+c_test(name = "books_new_empty_test", srcs = ["tests/books_new_empty_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_full_accounts_test", srcs = ["tests/books_old_sweep_full_accounts_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_full_accounts_test", srcs = ["tests/books_new_sweep_full_accounts_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_full_set_account_test", srcs = ["tests/books_old_sweep_full_set_account_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_full_set_account_test", srcs = ["tests/books_new_sweep_full_set_account_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_full_statement_test", srcs = ["tests/books_old_sweep_full_statement_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_full_statement_test", srcs = ["tests/books_new_sweep_full_statement_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_full_submit_lines_test", srcs = ["tests/books_old_sweep_full_submit_lines_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_full_submit_lines_test", srcs = ["tests/books_new_sweep_full_submit_lines_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_full_lines_test", srcs = ["tests/books_old_sweep_full_lines_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_full_lines_test", srcs = ["tests/books_new_sweep_full_lines_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_full_suggest_test", srcs = ["tests/books_old_sweep_full_suggest_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_full_suggest_test", srcs = ["tests/books_new_sweep_full_suggest_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_full_apply_test", srcs = ["tests/books_old_sweep_full_apply_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_full_apply_test", srcs = ["tests/books_new_sweep_full_apply_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_full_match_test", srcs = ["tests/books_old_sweep_full_match_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_full_match_test", srcs = ["tests/books_new_sweep_full_match_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_full_unmatch_test", srcs = ["tests/books_old_sweep_full_unmatch_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_full_unmatch_test", srcs = ["tests/books_new_sweep_full_unmatch_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_full_void_test", srcs = ["tests/books_old_sweep_full_void_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_full_void_test", srcs = ["tests/books_new_sweep_full_void_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_empty_a_test", srcs = ["tests/books_old_sweep_empty_a_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_empty_a_test", srcs = ["tests/books_new_sweep_empty_a_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_empty_b_test", srcs = ["tests/books_old_sweep_empty_b_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_empty_b_test", srcs = ["tests/books_new_sweep_empty_b_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_typical_a_test", srcs = ["tests/books_old_sweep_typical_a_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_typical_a_test", srcs = ["tests/books_new_sweep_typical_a_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_typical_b_test", srcs = ["tests/books_old_sweep_typical_b_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_typical_b_test", srcs = ["tests/books_new_sweep_typical_b_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_story_a_test", srcs = ["tests/books_old_sweep_story_a_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_story_a_test", srcs = ["tests/books_new_sweep_story_a_test.c"], deps = [":new_check"])
+c_test(name = "books_old_sweep_story_b_test", srcs = ["tests/books_old_sweep_story_b_test.c"], deps = [":old_check"])
+c_test(name = "books_new_sweep_story_b_test", srcs = ["tests/books_new_sweep_story_b_test.c"], deps = [":new_check"])
+c_test(name = "books_bundle_test", srcs = ["tests/books_bundle_test.c"], deps = [":cases"])
+c_test(name = "books_cases_test", srcs = ["tests/books_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
+c_test(
+    name = "books_old_seeds_test",
+    srcs = ["tests/books_old_seeds_test.c"],
+    deps = [
+        ":old_side",
+        ":script_story",
+    ],
+)
+c_test(name = "books_coverage_test", srcs = ["tests/books_coverage_test.c"], deps = [":coverage", ":booktool_names"])

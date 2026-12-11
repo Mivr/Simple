@@ -1,0 +1,22 @@
+calendar.counts events=0 series=0 rejected=0
+people.counts people=0 rejected=0
+reservations.counts records=0 last_change=0 dropped=0 rejected=0 waiting=0 failed=0 bookings_waiting=0 texts_refused=0
+feedback.counts requests=0 comments=0 changes=0 rejected=0
+shifts.counts events=0 series=0 notes=0 rejected=0 unapplied=0
+contracts.counts contracts=0 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0
+money.sales_counts nights=0 kept=0 taken_up_to=0 frozen_up_to=0 rejected=0
+money.forecast_counts nights=0 rejected=0
+cash.counts entries=0 counts=0 voids=0 rejected=0 texts_refused=0
+pos.counts items=0 groups=0 changes=0 rejected=0 unapplied=0 next_key=0 next_change=0 category_next_key=0 category_next_change=0 category_changes=0
+bank.card_counts nights=0 kept=0 taken_up_to=0 newest=0 frozen_up_to=0 rejected=0
+bank.wallet_counts wallets=0 payees=0 txns=0 newest_txn=0 rejected=0
+bank.request_counts requests=0 rejected=0 refused=0
+invoices.counts records=0 ibans=0 rejected=0 texts_refused=0
+books.bank_counts accounts=0 statements=0 lines=0 rejected=0 refused=0
+books.recon_counts matches=0 members=0 rejected=0 refused=0 months=0
+books.fiscal_counts devices=0 reports=0 rejected=0
+monthend.counts months=0 marks=0 classes=0 rejected=0
+sync.icash initial=1
+sync.d1 initial=1
+sync.access initial=1
+sync.viva initial=1

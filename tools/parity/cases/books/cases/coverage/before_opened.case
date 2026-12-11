@@ -1,0 +1,10 @@
+case before-opened
+at 1797588000
+call token:caller01 books.set_account {"label":"main","kind":"bank","currency":"EUR","opened_date":"2026-01-01","iban":"BG80BNBG96611020345678"}
+# booktool_coverage/a_month_before_the_account_opened_is_not_active
+call token:caller01 books.set_account {"label":"late","kind":"other","currency":"EUR","opened_date":"2026-12-05"}
+call token:caller01 books.accounts {"month":"2026-11"}
+call token:caller01 books.accounts {"month":"2026-12"}
+# expect 2026-12-05
+# expect   2026-11: not active
+# expect   2026-12: no statement from 2026-12-05

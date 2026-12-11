@@ -1,0 +1,9 @@
+case closed-before-open
+at 1796112000
+call token:caller01 books.set_account {"label":"pay-old","kind":"payment_institution","currency":"EUR","opened_date":"2025-03-01","iban":"LT123500010001234567"}
+call token:caller01 books.submit_statement {"account":"pay-old","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0,"line_count":1}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-25","amount":5,"bank_ref":"1","seq":2,"kind":"transfer_in"}]}
+# booktool_account/a_closed_day_before_the_opened_day_is_refused
+call token:caller01 books.set_account {"account":"pay-old","closed_date":"2025-02-28"}
+call token:caller01 books.set_account {"label":"late","kind":"bank","currency":"EUR","opened_date":"2026-02-01","closed_date":"2026-01-31"}
+# expect Refused: closed_date is before opened_date; nothing changed.\n

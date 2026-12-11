@@ -1,0 +1,17 @@
+case gap-in-the-middle
+at 1797588000
+call token:caller01 books.set_account {"label":"main","kind":"bank","currency":"EUR","opened_date":"2026-01-01","iban":"BG80BNBG96611020345678"}
+# booktool_coverage/a_gap_in_the_middle_is_named
+call token:caller01 books.submit_statement {"account":"main","from_date":"2026-11-01","to_date":"2026-11-10","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"main","from_date":"2026-11-16","to_date":"2026-11-30","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.accounts {"month":"2026-11"}
+call token:caller01 books.submit_statement {"account":"main","from_date":"2026-11-11","to_date":"2026-11-15","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.void {"statement_id":3,"void_reason":"duplicate"}
+call token:caller01 books.accounts {"month":"2026-11"}
+# expect 2026-11-01
+# expect 2026-11-10
+# expect 2026-11-16
+# expect 2026-11-30
+# expect   2026-11: no statement from 2026-11-11
+# expect 2026-11-11
+# expect 2026-11-15
