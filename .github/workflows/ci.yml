@@ -37,6 +37,8 @@ jobs:
           echo "BASE=$base" >> "$GITHUB_ENV"
       - name: Gate, gate tools and the pinned Buck2
         run: .github/ci/setup.sh
+      - name: The node's state in memory (NativeLink fsyncs every blob it writes; on the runner's disk that stalled uploads past 30 s)
+        run: mkdir -p "$BUCK2_AUTO_STATE" && sudo mount -t tmpfs -o "size=9g,uid=$(id -u),gid=$(id -g)" tmpfs "$BUCK2_AUTO_STATE"
       - name: The toolchain trees from GitHub's cache
         id: toolchain
         uses: actions/cache/restore@v4
@@ -92,6 +94,8 @@ jobs:
           start=$SECONDS
           .github/ci/setup.sh
           echo "set up in $((SECONDS - start)) s"
+      - name: The node's state in memory (NativeLink fsyncs every blob it writes; on the runner's disk that stalled uploads past 30 s)
+        run: mkdir -p "$BUCK2_AUTO_STATE" && sudo mount -t tmpfs -o "size=9g,uid=$(id -u),gid=$(id -g)" tmpfs "$BUCK2_AUTO_STATE"
       - name: The toolchain trees from GitHub's cache
         uses: actions/cache/restore@v4
         with:
