@@ -1,0 +1,67 @@
+# tools/parity/cases/icash: the iCash parity kit (T677a)
+
+The Outside parity proof of `plan/wave5/port.md` (T677a) for the iCash connector: cases that run on the old and the
+new runner with scripted iCash answers, the old side's answers committed, and the measured size of one idle day. No
+case touches the network or a real back office; the venue values (`venue.txt`) and every body under `cases/bodies/`
+are invented examples shaped as the joint fixtures.
+
+## How a case is judged
+
+- Both runners route every request that is not a key fetch through `tools/parity/outside` (`parity_outside_route_of`):
+  an `answer icash <operation> <status> <body>` step of the case queues an answer, and the next request of that
+  operation takes it; a request with no queued answer is unreachable. Each request is logged as an exchange line.
+- `data/golden/<case>.old` is the old side's bundle, written by `iccase_golden <case>`: the transcript, then
+  `== dump`, then the old dump with Money (families venue, notify, money) and the exchange lines. An exchange line is
+  `exchange <service> <operation> <status> <method> <path> <body>` with the step number left out (the new side does its
+  work inside other steps) and the nonce and signature masked (they follow the clock).
+- `icash_old_test` runs every case on the old side again and requires the golden bytes.
+- `icash_new_test` runs every case on the new side and passes the golden bundle and the new one through `casecmp_run`
+  with the entries of `tools/parity/accepted/icash.txt`. It also scans the raw file and the lake rows (hex) for every
+  canary of `parity_outside_credentials`, and checks the scan finds a canary in the exchange log (a positive control).
+
+To write the golden files again, run the built `iccase_golden <case>` and keep its standard output in
+`data/golden/<case>.old`. `iccase_try_new <case>` prints the new side's bundle and its scan report.
+
+## Cases (`cases/`)
+
+| Case | What it covers |
+|---|---|
+| `pull_menu` | log in, the groups, the items, the completed receipts and one receipt pulled |
+| `push_add` | an item added on the server and the answer taken |
+| `push_refused` | an add the server refuses |
+| `push_add_restart` | an add asked, then a restart: the add is sent once |
+| `push_add_unknown` | an add asked while the sync has no answer to take, then answered on a later round |
+| `session_expired` | an expired session and the login again |
+| `limited` | a 429 with an HTML body |
+| `restart_want` | a pull wanted across a restart before the first sync: sent once after it |
+
+The answers of a case are queued first and a `crash` step follows, so both sides log in at the same case time.
+
+## The idle day (`idle_day_records_and_bytes`)
+
+`iccase_idle [exchanges file]` runs `idle_day` (30 logins, the menu of 30 groups and 300 items pulled 170 times, 120
+receipt lists, one day of ticks) and the same day with no outside service, each on a store of its own, and prints the
+bytes of the file, the records, the records of Outside, the exchanges and both scans. On 2026-12-11 (release build):
+
+| Day | Bytes | Records | Of Outside | Exchanges |
+|---|---|---|---|---|
+| with iCash | 112,793,568 | 1,524,757 | 89,288 | 838 |
+| no outside service | 89,341,176 | 1,332,348 | 0 | 0 |
+| iCash adds | 23,452,392 | 192,409 | | |
+
+The prediction of 4.9 M3b was about 31 MB a day. Each answer step of the new runner moves its clock about 2 s, so the
+day with iCash covers about 1.025 days. `icash_idle_test` (`idle_quarter_hour_records_and_bytes`) runs `idle_quarter`,
+a quarter of an hour, because a test has 10 s.
+
+## Differences found
+
+- Accepted (kind 5, pending the lead in `plan/wave5/parity.md`): the `OperationCompleteDateFrom` and
+  `OperationCreateDateFrom` of a receipt listing differ by a few seconds, since the new side's connector clock drifts
+  from the old one's.
+- The new side logs in again after a failed login on a different cadence (`systems/outside/icash/icash_request` reports
+  a stored login failure on the next go, a change its README lists); no case here has a failed login on both sides.
+
+## What is not covered
+
+A crash between the commit of a request and its exchange (a request delivered again is never sent) needs a crash at a
+write point inside an exchange; neither runner has one, so the restart cases cover a want queued at a restart only.

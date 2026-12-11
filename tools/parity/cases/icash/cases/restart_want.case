@@ -1,0 +1,15 @@
+# A pull is wanted while iCash cannot be reached; the host restarts; the answers come after the restart and each
+# request is sent once.
+case icash-restart-want
+at 1767225600
+ticks 30
+crash
+answer icash login 200 bodies/login.json
+answer icash get-sale-item-groups 200 bodies/groups.json
+answer icash get-sale-items 200 bodies/items.json
+answer icash operations-list.normal 200 bodies/empty.json
+answer icash operations-list.deleted 200 bodies/empty.json
+answer icash operations-list.pos_open 200 bodies/empty.json
+ticks 120
+call token:caller01@example.org sync.status {}
+call token:caller01@example.org pos.list_products {}

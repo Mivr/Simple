@@ -14,6 +14,7 @@
 #include "tools/convert/frame/convert.h"
 #include "tools/convert/venue/venue_convert.h"
 #include "tools/parity/case/case.h"
+#include "tools/parity/outside/parity_outside.h"
 
 enum {
     PARITY_NEW_REQUEST_BYTES = 2 * CASE_BYTES,
@@ -25,7 +26,9 @@ enum {
     PARITY_NEW_MOVE_BYTES = 65536,
     PARITY_NEW_SECOND_MS = 1000,
     PARITY_NEW_FILE_ROOM = 16777216,
-    PARITY_NEW_KIT_DATA = 134217728
+    PARITY_NEW_BLOB_STORE_BYTES = 100728832,
+    PARITY_NEW_KIT_DATA = 134217728,
+    PARITY_NEW_CREDENTIAL_BYTES = 8192
 };
 
 typedef enum {
@@ -53,6 +56,8 @@ typedef struct parity_new_counts {
     uint32_t stalls;
     uint32_t recycled;
     uint32_t kept;
+    uint32_t outside;
+    uint32_t unanswered;
 } parity_new_counts;
 
 typedef struct parity_new_answer {
@@ -93,6 +98,13 @@ typedef struct parity_new_runner {
     uint32_t keys_rule;
     uint32_t answer_count;
     parity_new_answer answers[PARITY_NEW_ANSWERS];
+    parity_outside_setup outside;
+    parity_outside_queue outside_queue;
+    core_buf_t *exchanges;
+    uint32_t step_number;
+    parity_new_rc failure;
+    char credentials[PARITY_NEW_CREDENTIAL_BYTES];
+    hostsim_place blobs;
     parity_new_seeder seeder;
     case_values values;
     core_arena_t arena;
@@ -105,6 +117,8 @@ typedef struct parity_new_runner {
 } parity_new_runner;
 
 void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new_bodies bodies);
+bool parity_new_outside(parity_new_runner *runner, const parity_outside_setup *setup, core_buf_t *exchanges);
+bool parity_new_outside_blobs(parity_new_runner *runner, void *storage, size_t storage_bytes);
 parity_new_rc parity_new_run(parity_new_runner *runner, const case_file *file, core_buf_t *transcript);
 parity_new_rc parity_new_seed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name);
 bool parity_new_reply(core_str_t response, bool tool_call, core_arena_t *arena, core_buf_t *text);

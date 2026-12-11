@@ -58,6 +58,10 @@ reply or the transcript did not fit), `E_WRITE` (a golden file), `E_SEED` (the o
   for the next key fetch (oldest first); the body is read when served, through `bodies`, relative to the case file's
   directory in the program (`-` is an empty body). Every other request is `UNREACHABLE`. Answers for other services
   stay queued: the runner gives the old app no connector credentials, so in phase 3 it makes no other exchange.
+- **Outside services.** With `parity_old_outside` (a `parity_outside_setup`, `tools/parity/outside`) the old app
+  gets the canary credentials of the chosen services and the venue text, and every request to those services takes
+  the first queued `answer` of its service and operation; one with none is `UNREACHABLE`. Each is a line of the
+  exchange log.
 
 ## The program
 
@@ -66,13 +70,15 @@ parity_old run <case file> <directory> <transcript file>
 parity_old sim <case file> <seed log or -> <transcript file> <log file>
 parity_old golden <directory>
 parity_old seed <directory>
+parity_old outside <services 1-7> <venue file or -> <case file> <seed log or -> <transcript file> <log file> <exchanges file>
 ```
 
 `run` uses a real directory (`lib/io/posix_fs`, as `clubd`) for the log, with its syncs: a log already there is the
 seed, and the log stays there. `sim` runs on `simfs` (64 MiB), loads the seed log first and writes the log it ends
 with to `<log file>`. `golden` writes the golden files into `<directory>` and `<directory>/rows`
 (`parity_old golden tools/parity/golden` made the committed ones). `seed` writes `club.dlog` into a directory that
-holds none. Exit 0, 1 when a case stopped (the transcript so far is written), 2 for usage or a file that cannot be
+holds none. `outside` is `sim` with the outside services of `tools/parity/outside` (1 iCash, 2 D1, 4 Viva, added) and
+writes the exchange log to `<exchanges file>`. Exit 0, 1 when a case stopped (the transcript so far is written), 2 for usage or a file that cannot be
 read or written; messages go to standard error.
 
 ## The phase 3 seed

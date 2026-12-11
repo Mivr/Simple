@@ -1,0 +1,15 @@
+# The session expires during a pull: iCash refuses the items listing, the connector logs in again and goes on.
+case icash-session-expired
+at 1767225600
+answer icash login 200 bodies/login.json
+answer icash get-sale-item-groups 200 bodies/groups.json
+answer icash get-sale-items 200 bodies/expired.json
+answer icash login 200 bodies/login_again.json
+answer icash get-sale-items 200 bodies/items.json
+answer icash operations-list.normal 200 bodies/empty.json
+answer icash operations-list.deleted 200 bodies/empty.json
+answer icash operations-list.pos_open 200 bodies/empty.json
+crash
+ticks 120
+call token:caller01@example.org sync.status {}
+call token:caller01@example.org pos.list_products {}

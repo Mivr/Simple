@@ -35,6 +35,7 @@ c_library(
         "//lib/sim/simfs:simfs",
         "//systems/club/root/app:app",
         "//tools/parity/case:case",
+        "//tools/parity/outside:outside",
     ],
     visibility = ["PUBLIC"],
 )

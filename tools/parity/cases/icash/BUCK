@@ -1,0 +1,167 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_embed(name = "case_pull_menu", src = "cases/pull_menu.case", symbol = "iccase_case_pull_menu", max_bytes = 262144)
+c_embed(name = "case_push_add", src = "cases/push_add.case", symbol = "iccase_case_push_add", max_bytes = 262144)
+c_embed(name = "case_push_refused", src = "cases/push_refused.case", symbol = "iccase_case_push_refused", max_bytes = 262144)
+c_embed(name = "case_push_add_restart", src = "cases/push_add_restart.case", symbol = "iccase_case_push_add_restart", max_bytes = 262144)
+c_embed(name = "case_push_add_unknown", src = "cases/push_add_unknown.case", symbol = "iccase_case_push_add_unknown", max_bytes = 262144)
+c_embed(name = "case_session_expired", src = "cases/session_expired.case", symbol = "iccase_case_session_expired", max_bytes = 262144)
+c_embed(name = "case_limited", src = "cases/limited.case", symbol = "iccase_case_limited", max_bytes = 262144)
+c_embed(name = "case_restart_want", src = "cases/restart_want.case", symbol = "iccase_case_restart_want", max_bytes = 262144)
+
+c_embed(name = "body_login", src = "cases/bodies/login.json", symbol = "iccase_body_login", max_bytes = 262144)
+c_embed(name = "body_login_again", src = "cases/bodies/login_again.json", symbol = "iccase_body_login_again", max_bytes = 262144)
+c_embed(name = "body_empty", src = "cases/bodies/empty.json", symbol = "iccase_body_empty", max_bytes = 262144)
+c_embed(name = "body_groups", src = "cases/bodies/groups.json", symbol = "iccase_body_groups", max_bytes = 262144)
+c_embed(name = "body_items", src = "cases/bodies/items.json", symbol = "iccase_body_items", max_bytes = 262144)
+c_embed(name = "body_completed", src = "cases/bodies/completed.json", symbol = "iccase_body_completed", max_bytes = 262144)
+c_embed(name = "body_receipt", src = "cases/bodies/receipt.json", symbol = "iccase_body_receipt", max_bytes = 262144)
+c_embed(name = "body_added", src = "cases/bodies/added.json", symbol = "iccase_body_added", max_bytes = 262144)
+c_embed(name = "body_expired", src = "cases/bodies/expired.json", symbol = "iccase_body_expired", max_bytes = 262144)
+c_embed(name = "body_refused", src = "cases/bodies/refused.json", symbol = "iccase_body_refused", max_bytes = 262144)
+c_embed(name = "body_limited", src = "cases/bodies/limited.html", symbol = "iccase_body_limited", max_bytes = 262144)
+
+c_embed(name = "case_idle_day", src = "cases/idle_day.case", symbol = "iccase_case_idle_day", max_bytes = 262144)
+c_embed(name = "case_idle_quarter", src = "cases/idle_quarter.case", symbol = "iccase_case_idle_quarter", max_bytes = 262144)
+
+c_embed(name = "body_venue_groups", src = "cases/bodies/venue_groups.json", symbol = "iccase_body_venue_groups", max_bytes = 262144)
+c_embed(name = "body_venue_items_1", src = "cases/bodies/venue_items_1.json", symbol = "iccase_body_venue_items_1", max_bytes = 262144)
+c_embed(name = "body_venue_items_2", src = "cases/bodies/venue_items_2.json", symbol = "iccase_body_venue_items_2", max_bytes = 262144)
+c_embed(name = "body_venue_items_3", src = "cases/bodies/venue_items_3.json", symbol = "iccase_body_venue_items_3", max_bytes = 262144)
+
+c_embed(name = "venue_text", src = "venue.txt", symbol = "iccase_venue_text", max_bytes = 4096)
+
+c_embed(name = "golden_pull_menu", src = "data/golden/pull_menu.old", symbol = "iccase_golden_pull_menu", max_bytes = 16777216)
+c_embed(name = "golden_push_add", src = "data/golden/push_add.old", symbol = "iccase_golden_push_add", max_bytes = 16777216)
+c_embed(name = "golden_push_refused", src = "data/golden/push_refused.old", symbol = "iccase_golden_push_refused", max_bytes = 16777216)
+c_embed(name = "golden_push_add_restart", src = "data/golden/push_add_restart.old", symbol = "iccase_golden_push_add_restart", max_bytes = 16777216)
+c_embed(name = "golden_push_add_unknown", src = "data/golden/push_add_unknown.old", symbol = "iccase_golden_push_add_unknown", max_bytes = 16777216)
+c_embed(name = "golden_session_expired", src = "data/golden/session_expired.old", symbol = "iccase_golden_session_expired", max_bytes = 16777216)
+c_embed(name = "golden_limited", src = "data/golden/limited.old", symbol = "iccase_golden_limited", max_bytes = 16777216)
+c_embed(name = "golden_restart_want", src = "data/golden/restart_want.old", symbol = "iccase_golden_restart_want", max_bytes = 16777216)
+
+c_library(
+    name = "cases",
+    srcs = [
+        "src/iccase_cases.c",
+        "src/iccase_text.c",
+    ],
+    headers = ["iccase.h"],
+    deps = [
+        ":case_pull_menu",
+        ":case_push_add",
+        ":case_push_refused",
+        ":case_push_add_restart",
+        ":case_push_add_unknown",
+        ":case_session_expired",
+        ":case_limited",
+        ":case_restart_want",
+        ":body_login",
+        ":body_login_again",
+        ":body_empty",
+        ":body_groups",
+        ":body_items",
+        ":body_completed",
+        ":body_receipt",
+        ":body_added",
+        ":body_expired",
+        ":body_refused",
+        ":body_limited",
+        ":case_idle_day",
+        ":case_idle_quarter",
+        ":body_venue_groups",
+        ":body_venue_items_1",
+        ":body_venue_items_2",
+        ":body_venue_items_3",
+        ":venue_text",
+        "//tools/parity/outside:outside",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "goldens",
+    srcs = ["src/iccase_goldens.c"],
+    headers = ["iccase_goldens.h"],
+    deps = [
+        ":golden_pull_menu",
+        ":golden_push_add",
+        ":golden_push_refused",
+        ":golden_push_add_restart",
+        ":golden_push_add_unknown",
+        ":golden_session_expired",
+        ":golden_limited",
+        ":golden_restart_want",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_library(
+    name = "old_side",
+    srcs = ["src/iccase_old.c"],
+    headers = ["iccase_old.h"],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//tools/dump/new/golden:golden_old",
+        "//tools/parity/case:case",
+        "//tools/parity/outside:outside",
+    ],
+)
+
+c_binary(name = "iccase_golden", srcs = ["src/iccase_golden_main.c"], deps = [":old_side"])
+
+c_library(
+    name = "new_side",
+    srcs = [
+        "src/iccase_new.c",
+        "src/iccase_scan.c",
+    ],
+    headers = [
+        "iccase_new.h",
+        "iccase_scan.h",
+    ],
+    deps = [
+        "//apps/club/app:app",
+        "//tools/dump/new/money:money",
+        "//tools/lake/print:print",
+    ],
+    exported_deps = [
+        ":cases",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/sim/simfs:simfs",
+        "//tools/dump/new:dump_new",
+        "//tools/parity/case:case",
+        "//tools/parity/new:new",
+        "//tools/parity/outside:outside",
+    ],
+)
+
+c_binary(name = "iccase_try_new", srcs = ["src/iccase_try_new_main.c"], deps = [":new_side"])
+
+c_test(name = "icash_old_test", srcs = ["tests/icash_old_test.c"], deps = [":goldens", ":old_side"])
+
+c_test(
+    name = "icash_new_test",
+    srcs = ["tests/icash_new_test.c"],
+    deps = [
+        ":goldens",
+        ":new_side",
+        "//tools/parity/accepted:icash",
+    ],
+)
+
+c_test(name = "icash_text_test", srcs = ["tests/icash_text_test.c"], deps = [":cases", "//tools/parity/case:case"])
+
+c_library(
+    name = "idle",
+    srcs = ["src/iccase_idle.c"],
+    headers = ["iccase_idle.h"],
+    deps = ["//tools/lake/print:print"],
+    exported_deps = [":new_side"],
+)
+
+c_binary(name = "iccase_idle", srcs = ["src/iccase_idle_main.c"], deps = [":idle"])
+
+c_test(name = "icash_idle_test", srcs = ["tests/icash_idle_test.c"], deps = [":idle"])

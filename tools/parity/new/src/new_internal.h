@@ -33,6 +33,11 @@ parity_new_rc new_ticks(parity_new_runner *runner, uint32_t ticks);
 
 parity_new_rc new_queue_answer(parity_new_runner *runner, const case_step *step);
 parity_new_rc new_serve_keys(parity_new_runner *runner);
+void new_outside_clear(parity_new_runner *runner);
+const char *new_outside_credentials(parity_new_runner *runner);
+bool new_outside_answer(parity_new_runner *runner, const case_step *step, uint32_t step_index);
+hostsim_serve_fn new_outside_server(void);
+hostsim_place new_outside_blobs(const parity_new_runner *runner, const root_config *root);
 void new_count_answers(parity_new_runner *runner);
 
 parity_new_rc new_ask_server(parity_new_runner *runner, const new_ask *ask, bool *is_error);

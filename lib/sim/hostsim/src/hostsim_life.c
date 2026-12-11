@@ -20,8 +20,13 @@ static bool config_usable(const hostsim_config *config) {
 }
 
 static void files_init(hostsim *sim) {
+    const hostsim_place *blobs = &sim->config.blobs;
     (void)simfs_init(&sim->data_fs, sim->data_storage, sizeof sim->data_storage, HOSTSIM_DATA_FILES, HOSTSIM_DATA_BYTES);
-    (void)simfs_init(&sim->blob_fs, sim->blob_storage, sizeof sim->blob_storage, HOSTSIM_BLOB_FILES, HOSTSIM_BLOB_BYTES);
+    if (blobs->storage == NULL ||
+        !simfs_init(&sim->blob_fs, blobs->storage, blobs->storage_bytes, HOSTSIM_BLOB_FILES, blobs->data_bytes)) {
+        (void)simfs_init(&sim->blob_fs, sim->blob_storage, sizeof sim->blob_storage, HOSTSIM_BLOB_FILES,
+                         HOSTSIM_BLOB_BYTES);
+    }
     (void)simfs_init(&sim->secret_fs, sim->secret_storage, sizeof sim->secret_storage, HOSTSIM_SECRET_FILES,
                      HOSTSIM_SECRET_BYTES);
     if (sim->config.data.ops == NULL) sim->config.data = simfs_port(&sim->data_fs);

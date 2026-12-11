@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "outside",
+    srcs = [
+        "src/outside_credentials.c",
+        "src/outside_d1.c",
+        "src/outside_mask.c",
+        "src/outside_queue.c",
+        "src/outside_route.c",
+    ],
+    headers = [
+        "parity_outside.h",
+        "src/outside_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//tools/parity/case:case",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "outside_route_test", srcs = ["tests/outside_route_test.c"], deps = [":outside"])
+
+c_test(name = "outside_queue_test", srcs = ["tests/outside_queue_test.c"], deps = [":outside"])
+
+c_fuzz(name = "outside_route_fuzz", srcs = ["tests/outside_route_fuzz.c"], deps = [":outside"])

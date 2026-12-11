@@ -21,6 +21,7 @@ void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new
     runner->case_now = 0;
     runner->keys_rule = 0;
     runner->answer_count = 0;
+    new_outside_clear(runner);
     case_values_clear(&runner->values);
 }
 
@@ -81,7 +82,12 @@ parity_new_rc new_start(parity_new_runner *runner, int64_t now) {
 }
 
 parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, int64_t now) {
-    hostsim_config config = {.root = root, .data = runner->files};
+    hostsim_config config = {.root = root,
+                             .data = runner->files,
+                             .credentials = new_outside_credentials(runner),
+                             .serve = new_outside_server(),
+                             .serve_context = runner,
+                             .blobs = new_outside_blobs(runner, root)};
     parity_new_rc result;
     if (!hostsim_init(&runner->sim, &config)) {
         return PARITY_NEW_E_OPEN;

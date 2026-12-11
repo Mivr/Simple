@@ -54,12 +54,23 @@ enum {
 
 enum { HOSTSIM_PLACE_DATA = 1, HOSTSIM_PLACE_BLOBS, HOSTSIM_PLACE_SECRETS };
 
+typedef https_outcome (*hostsim_serve_fn)(void *context, const https_exchange *call, https_reply *reply);
+
+typedef struct hostsim_place {
+    void *storage;
+    size_t storage_bytes;
+    size_t data_bytes;
+} hostsim_place;
+
 typedef struct hostsim_config {
     const root_config *root;
     const char *credentials;
     const char *origin;
     ports_kfs_t data;
     int64_t wall_start;
+    hostsim_serve_fn serve;
+    void *serve_context;
+    hostsim_place blobs;
 } hostsim_config;
 
 typedef struct hostsim_answer {
