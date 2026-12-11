@@ -1,0 +1,34 @@
+# sync_now for one system, named in another case ("POS"): only the point of sale pulls again.
+case sync-now-pos
+at 1767225620
+answer icash login 200 bodies/icash_login.json
+answer icash get-sale-item-groups 200 bodies/icash_groups.json
+answer icash get-sale-items 200 bodies/icash_items.json
+answer icash operations-list.normal 200 bodies/icash_empty.json
+answer icash operations-list.deleted 200 bodies/icash_empty.json
+answer icash operations-list.pos_open 200 bodies/icash_empty.json
+answer d1 query.select.changed 200 bodies/d1_changed.json
+answer d1 query.select.events 200 bodies/d1_events.json
+answer d1 query.select.series 200 bodies/d1_series.json
+answer d1 query.select.missing 200 bodies/d1_empty.json
+answer d1 query.select.changed 200 bodies/d1_empty.json
+answer d1 query.select.changed 200 bodies/d1_empty.json
+answer d1 query.select.changed 200 bodies/d1_empty.json
+answer d1 query.select.changed 200 bodies/d1_empty.json
+answer d1 query.select.changed 200 bodies/d1_empty.json
+answer d1 query.select.changed 200 bodies/d1_empty.json
+answer viva connect.token 200 bodies/viva_token.json
+answer viva api.transactions 200 bodies/viva_sales.json
+answer viva api.wallets 200 bodies/viva_wallets.json
+answer viva dataservices.v2.accounttransactions.search 200 bodies/viva_accounttxns.json
+answer viva api.bankaccounts 200 bodies/viva_bankaccounts.json
+crash
+ticks 120
+answer icash get-sale-item-groups 200 bodies/icash_groups.json
+answer icash get-sale-items 200 bodies/icash_items.json
+answer icash operations-list.normal 200 bodies/icash_empty.json
+answer icash operations-list.deleted 200 bodies/icash_empty.json
+answer icash operations-list.pos_open 200 bodies/icash_empty.json
+call token:caller01@example.org sync_now {"system":"POS"}
+ticks 120
+call token:caller01@example.org get_sync_status {}
