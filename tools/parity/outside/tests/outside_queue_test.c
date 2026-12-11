@@ -64,6 +64,11 @@ static void t_the_forms_hold_the_secrets_of_the_services_asked(ctest_t *test) {
     CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("_HOSTS=")) == CORE_NPOS);
     CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("D1_")) == CORE_NPOS);
     CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("ICASH_TIP_ITEMS=TIP\n")) != CORE_NPOS);
+}
+
+static void t_the_new_form_names_the_hosts_a_key_may_go_to(ctest_t *test) {
+    core_buf_t out;
+    CHECK(test, parity_outside_setup_venue(&setup, PARITY_OUTSIDE_ICASH, core_str_from_cstr("")));
     CHECK(test, core_buf_init(&out, out_room, sizeof out_room));
     CHECK(test, parity_outside_credentials(&out, &setup, PARITY_OUTSIDE_NEW_FORM));
     CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("ICASH_KEY_HOSTS=v5.icash.bg\n")) != CORE_NPOS);
@@ -83,12 +88,13 @@ static void t_services_are_one_digit_from_one_to_seven(ctest_t *test) {
 }
 
 static void t_a_log_line_names_the_step_route_and_request(ctest_t *test) {
-    parity_outside_route login = route_of("icash", "login");
-    parity_outside_request request = {core_str_from_cstr("POST"), core_str_from_cstr("v5.icash.bg"),
-                                      core_str_from_cstr("/clientapi/v1/login"), core_str_from_cstr("a=1\nb")};
+    parity_outside_call call = {{core_str_from_cstr("POST"), core_str_from_cstr("v5.icash.bg"),
+                                 core_str_from_cstr("/clientapi/v1/login"), core_str_from_cstr("a=1\nb")},
+                                route_of("icash", "login")};
     core_buf_t out;
     CHECK(test, core_buf_init(&out, out_room, sizeof out_room));
-    parity_outside_log(&out, 12, &login, &request, 200);
+    parity_outside_log(&out, 12, &call, 200);
+    parity_outside_log(&out, 12, NULL, 200);
     CHECK_EQ_STR(test, core_buf_cstr(&out), "12 icash login 200 POST /clientapi/v1/login a=1\\nb\n");
 }
 
@@ -124,6 +130,7 @@ CTEST_SUITE("outside_queue",
              t_answers_are_taken_in_order_by_service_and_operation},
             {"a_full_queue_refuses_more", t_a_full_queue_refuses_more},
             {"the_forms_hold_the_secrets_of_the_services_asked", t_the_forms_hold_the_secrets_of_the_services_asked},
+            {"the_new_form_names_the_hosts_a_key_may_go_to", t_the_new_form_names_the_hosts_a_key_may_go_to},
             {"services_are_one_digit_from_one_to_seven", t_services_are_one_digit_from_one_to_seven},
             {"a_log_line_names_the_step_route_and_request", t_a_log_line_names_the_step_route_and_request},
             {"the_nonce_and_signature_are_masked", t_the_nonce_and_signature_are_masked},

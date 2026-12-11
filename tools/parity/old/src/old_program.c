@@ -173,6 +173,16 @@ static bool command_is(int count, char **arguments, const char *name, int wanted
     return count == wanted && strcmp(arguments[1], name) == 0;
 }
 
+static parity_old_exit other_command(int count, char **arguments, core_buf_t *report) {
+    if (command_is(count, arguments, "golden", 3)) {
+        return write_golden(arguments, report);
+    }
+    if (command_is(count, arguments, "seed", 3)) {
+        return write_seed(arguments, report);
+    }
+    return say(report, usage_text, "", PARITY_OLD_EXIT_USAGE);
+}
+
 parity_old_exit parity_old_program(int count, char **arguments, core_buf_t *report) {
     if (arguments == NULL || count < 2) {
         return say(report, usage_text, "", PARITY_OLD_EXIT_USAGE);
@@ -186,11 +196,5 @@ parity_old_exit parity_old_program(int count, char **arguments, core_buf_t *repo
     if (command_is(count, arguments, "outside", 9)) {
         return run_outside(arguments, report);
     }
-    if (command_is(count, arguments, "golden", 3)) {
-        return write_golden(arguments, report);
-    }
-    if (command_is(count, arguments, "seed", 3)) {
-        return write_seed(arguments, report);
-    }
-    return say(report, usage_text, "", PARITY_OLD_EXIT_USAGE);
+    return other_command(count, arguments, report);
 }

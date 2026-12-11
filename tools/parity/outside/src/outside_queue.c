@@ -35,21 +35,20 @@ bool parity_outside_queue_take(parity_outside_queue *queue, const case_file *fil
     return false;
 }
 
-void parity_outside_log(core_buf_t *log, uint32_t step_number, const parity_outside_route *route,
-                        const parity_outside_request *request, uint32_t status) {
-    if (log == NULL || route == NULL || route->service == NULL || request == NULL) return;
+void parity_outside_log(core_buf_t *log, uint32_t step_number, const parity_outside_call *call, uint32_t status) {
+    if (log == NULL || call == NULL || call->route.service == NULL) return;
     core_buf_put_u64(log, step_number);
     core_buf_put_char(log, ' ');
-    core_buf_put_str(log, core_str_from_cstr(route->service));
+    core_buf_put_str(log, core_str_from_cstr(call->route.service));
     core_buf_put_char(log, ' ');
-    core_buf_put_str(log, parity_outside_operation(route));
+    core_buf_put_str(log, parity_outside_operation(&call->route));
     core_buf_put_char(log, ' ');
     core_buf_put_u64(log, status);
     core_buf_put_char(log, ' ');
-    case_put_escaped(log, request->method);
+    case_put_escaped(log, call->request.method);
     core_buf_put_char(log, ' ');
-    case_put_escaped(log, request->path);
+    case_put_escaped(log, call->request.path);
     core_buf_put_char(log, ' ');
-    case_put_escaped(log, request->body);
+    case_put_escaped(log, call->request.body);
     core_buf_put_char(log, '\n');
 }

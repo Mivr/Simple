@@ -38,6 +38,11 @@ typedef struct parity_outside_route {
     char operation[PARITY_OUTSIDE_OPERATION_BYTES];
 } parity_outside_route;
 
+typedef struct parity_outside_call {
+    parity_outside_request request;
+    parity_outside_route route;
+} parity_outside_call;
+
 typedef struct parity_outside_setup {
     uint32_t services;
     size_t venue_length;
@@ -60,8 +65,7 @@ bool parity_outside_queue_add(parity_outside_queue *queue, uint32_t step_index);
 bool parity_outside_queue_take(parity_outside_queue *queue, const case_file *file, const parity_outside_route *route,
                                uint32_t *step_index);
 
-void parity_outside_log(core_buf_t *log, uint32_t step_number, const parity_outside_route *route,
-                        const parity_outside_request *request, uint32_t status);
+void parity_outside_log(core_buf_t *log, uint32_t step_number, const parity_outside_call *call, uint32_t status);
 
 void parity_outside_mask(core_str_t text, core_buf_t *out);
 bool parity_outside_canary_in(core_str_t bytes, uint32_t services, parity_outside_spelling spelling, uint32_t *which);

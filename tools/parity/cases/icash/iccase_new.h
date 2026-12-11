@@ -48,6 +48,7 @@ typedef struct iccase_new_work {
     char dump_room[ICCASE_DUMP_BYTES];
     char why_room[1024];
     _Alignas(16) unsigned char files_store[ICCASE_NEW_STORE_BYTES];
+    _Alignas(16) unsigned char blob_store[PARITY_NEW_BLOB_STORE_BYTES];
     _Alignas(16) unsigned char replay_memory[ICCASE_NEW_REPLAY_BYTES];
 } iccase_new_work;
 

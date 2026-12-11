@@ -91,7 +91,7 @@ clock starts at 1,800,000,000, inside the fixture's case clock (1,700,000,000 to
 
 ## Files, faults and the event file
 
-`hostsim_files(sim, place)` gives the data, blob or credentials directory. A configuration's `blob_headroom` adds that many bytes to the free space the blob directory reports (its `simfs` holds 8 MiB, less than the push mark the blobs driver keeps free, so without it every answer stored as a blob is refused for room); the parity runner sets it to the push mark. `hostsim_fault` arms a `simfs` fault; a
+`hostsim_files(sim, place)` gives the data, blob or credentials directory. The blob directory is a `simfs` of 8 MiB unless the configuration's `blobs` gives storage, its size and the data size (a place the storage cannot hold keeps the 8 MiB one): the blobs driver keeps the push mark free, so an application whose push mark is above 8 MiB (the club's is about 76 MB) stores no answer as a blob without it; the parity runner gives the push mark and 16 MiB. `hostsim_fault` arms a `simfs` fault; a
 `DIE` that fires makes the process crash at the end of that turn (it never runs the exit path, as a power loss), and
 the next `hostsim_start` revives the directory (which also disarms its other faults). `hostsim_room(sim, free)` leaves
 `free` bytes free in the data directory, `hostsim_room_back` gives the room back. `hostsim_push_mark(root)` is the
@@ -116,7 +116,7 @@ runs `evreplay` over it; both use the template's memory and tables, which only a
 On a fixture application of their own (`tests/fixture_app.c`): Front with `outcall.queue`, `signin.check`,
 `signin.fetch` and a desk module that answers every request with its token verdict and email. `hostsim_serve_test`,
 `hostsim_listener_test` (the wait with nothing to watch, readiness, refused clients, no spin), `hostsim_https_test` (rules,
-the `serve` hook for a request no rule takes, the blob headroom), `hostsim_keys_test`,
+the `serve` hook for a request no rule takes, a blob place of the caller's size), `hostsim_keys_test`,
 `hostsim_life_test` (quiescence, lock, port, stop, crash and restart, a real-file port, a stall,
 the comparison with `root_run`), `hostsim_crash_test` (a `DIE` at every write point of a call: one answer or none,
 replay `SAME`), `hostsim_space_test` (low space holds requests; they are served in order when room returns),

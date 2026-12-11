@@ -25,7 +25,9 @@ static iccase_new_rc open_files(iccase_new_work *work, const iccase_def *def) {
     parity_new_prepare(&work->runner, simfs_port(&work->files), (parity_new_bodies){NULL, iccase_body});
     if (!parity_outside_setup_venue(&work->setup, def->services, iccase_venue())) return ICCASE_NEW_ARG;
     if (!core_buf_init(&work->exchanges, work->exchange_room, sizeof work->exchange_room)) return ICCASE_NEW_ARG;
-    return parity_new_outside(&work->runner, &work->setup, &work->exchanges) ? ICCASE_NEW_OK : ICCASE_NEW_ARG;
+    if (!parity_new_outside(&work->runner, &work->setup, &work->exchanges)) return ICCASE_NEW_ARG;
+    return parity_new_outside_blobs(&work->runner, work->blob_store, sizeof work->blob_store) ? ICCASE_NEW_OK
+                                                                                                : ICCASE_NEW_ARG;
 }
 
 static bool derived_only(core_str_t line) {

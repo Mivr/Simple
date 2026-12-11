@@ -61,9 +61,17 @@ static bool asks_the_server(const case_step *step) {
     return step->kind == CASE_CALL || step->kind == CASE_TOOLS_LIST || step->kind == CASE_INITIALIZE;
 }
 
+static parity_new_rc ask_and_put(parity_new_runner *runner, uint32_t index, core_buf_t *transcript) {
+    bool is_error = false;
+    parity_new_rc result = ask_step(runner, &runner->file->step[index], &is_error);
+    if (result == PARITY_NEW_OK) {
+        case_put_line(transcript, index + 1u, is_error, core_buf_str(&runner->text));
+    }
+    return result;
+}
+
 static parity_new_rc run_step(parity_new_runner *runner, uint32_t index, core_buf_t *transcript) {
     const case_step *step = &runner->file->step[index];
-    bool is_error = false;
     parity_new_rc result;
     new_move_clock(runner, step->time);
     runner->step_number = index + 1u;
@@ -72,11 +80,7 @@ static parity_new_rc run_step(parity_new_runner *runner, uint32_t index, core_bu
         return PARITY_NEW_OK;
     }
     if (asks_the_server(step)) {
-        result = ask_step(runner, step, &is_error);
-        if (result == PARITY_NEW_OK) {
-            case_put_line(transcript, index + 1u, is_error, core_buf_str(&runner->text));
-        }
-        return result;
+        return ask_and_put(runner, index, transcript);
     }
     result = quiet_step(runner, index);
     case_put_line(transcript, index + 1u, false, (core_str_t){NULL, 0});
@@ -88,16 +92,20 @@ static bool runnable(const parity_new_runner *runner, const case_file *file, con
            file->step_count <= CASE_STEPS;
 }
 
-parity_new_rc parity_new_run(parity_new_runner *runner, const case_file *file, core_buf_t *transcript) {
-    parity_new_rc result;
-    if (!runnable(runner, file, transcript) || !core_buf_init(&runner->text, runner->text_room, sizeof runner->text_room)) {
-        return PARITY_NEW_E_ARG;
-    }
+static void begin_run(parity_new_runner *runner, const case_file *file) {
     runner->file = file;
     runner->step_number = 0;
     runner->failure = PARITY_NEW_OK;
     parity_outside_queue_clear(&runner->outside_queue);
     case_values_clear(&runner->values);
+}
+
+parity_new_rc parity_new_run(parity_new_runner *runner, const case_file *file, core_buf_t *transcript) {
+    parity_new_rc result;
+    if (!runnable(runner, file, transcript) || !core_buf_init(&runner->text, runner->text_room, sizeof runner->text_room)) {
+        return PARITY_NEW_E_ARG;
+    }
+    begin_run(runner, file);
     result = new_start(runner, file->step[0].time);
     case_put_head(transcript, case_text(file, file->case_id));
     for (uint32_t index = 0; index < file->step_count && result == PARITY_NEW_OK; index++) {

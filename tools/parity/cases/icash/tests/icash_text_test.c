@@ -32,6 +32,15 @@ static void t_a_bundle_splits_into_what_was_put(ctest_t *test) {
     CHECK(test, !iccase_bundle_split(core_str_from_cstr("x== dump\n"), &back));
 }
 
+static void check_bodies(ctest_t *test) {
+    core_buf_t body;
+    for (uint32_t step = 0; step < file.step_count; step++) {
+        if (file.step[step].kind != CASE_ANSWER) continue;
+        CHECK(test, core_buf_init(&body, room, sizeof room));
+        CHECK(test, iccase_body(NULL, case_text(&file, file.step[step].answer.body), &body));
+    }
+}
+
 static void t_every_case_reads_and_every_body_it_names_is_there(ctest_t *test) {
     core_buf_t why;
     core_buf_t body;
@@ -39,11 +48,7 @@ static void t_every_case_reads_and_every_body_it_names_is_there(ctest_t *test) {
         CHECK(test, core_buf_init(&why, why_room, sizeof why_room));
         CHECK_EQ_I64(test, case_read(&file, iccase_text(&iccase_cases[index]), &why), CASE_OK);
         CHECK(test, iccase_case_named(iccase_cases[index].name) == &iccase_cases[index]);
-        for (uint32_t step = 0; step < file.step_count; step++) {
-            if (file.step[step].kind != CASE_ANSWER) continue;
-            CHECK(test, core_buf_init(&body, room, sizeof room));
-            CHECK(test, iccase_body(NULL, case_text(&file, file.step[step].answer.body), &body));
-        }
+        check_bodies(test);
     }
     CHECK(test, iccase_case_named("no-such-case") == NULL);
     CHECK(test, !iccase_body(NULL, core_str_from_cstr("bodies/none.json"), &body));

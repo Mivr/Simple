@@ -9,13 +9,13 @@ static iccase_old_work work;
 static char bundle_room[ICCASE_BUNDLE_BYTES];
 
 static void show_first_difference(core_str_t golden, core_str_t fresh) {
-    size_t at = 0;
+    size_t offset = 0;
     size_t line = 1;
-    while (at < golden.len && at < fresh.len && golden.ptr[at] == fresh.ptr[at]) {
-        if (golden.ptr[at] == '\n') line++;
-        at++;
+    while (offset < golden.len && offset < fresh.len && golden.ptr[offset] == fresh.ptr[offset]) {
+        if (golden.ptr[offset] == '\n') line++;
+        offset++;
     }
-    fprintf(stderr, "golden and old side differ at line %zu (byte %zu)\n", line, at);
+    fprintf(stderr, "golden and old side differ at line %zu (byte %zu)\n", line, offset);
 }
 
 static void check_case(ctest_t *test, const iccase_def *def) {

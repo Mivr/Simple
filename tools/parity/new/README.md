@@ -79,7 +79,7 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
 - **Outside services.** With `parity_new_outside` the host gets the canary credentials of the chosen services (with
   their `_HOSTS` lines) and the venue text; requests to them reach hostsim's `serve` hook, take the first queued
   `answer` of their service and operation, or are `UNREACHABLE` and counted in `counts.unanswered`; each is a line
-  of the exchange log. The blob place gets the push mark as headroom (`hostsim` `blob_headroom`).
+  of the exchange log. The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free.
 - **End.** A case that ran to its end stops the host (`hostsim_stop`, the root's exit path), so the file is closed as a
   process that ended would leave it.
 

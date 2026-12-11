@@ -182,14 +182,19 @@ static uint64_t blob_free(void) {
     return blobs.ops->free_bytes(blobs.ctx, &free_bytes) == PORTS_KFS_OK ? free_bytes : 0;
 }
 
-static void t_the_blob_headroom_adds_to_the_free_space(ctest_t *test) {
-    hostsim_config config = {.blob_headroom = 1000000};
-    uint64_t plain_free;
+enum { BIG_BLOBS = 16777216, BIG_STORAGE = BIG_BLOBS + 65536 };
+
+static _Alignas(16) unsigned char big_storage[BIG_STORAGE];
+
+static void t_a_blob_place_of_the_callers_size(ctest_t *test) {
+    hostsim_config config = {.blobs = {big_storage, sizeof big_storage, BIG_BLOBS}};
     CHECK(test, fix_init());
-    plain_free = blob_free();
-    CHECK(test, plain_free > 0);
+    CHECK_EQ_U64(test, blob_free(), HOSTSIM_BLOB_BYTES);
     CHECK(test, fix_init_with(&config));
-    CHECK_EQ_U64(test, blob_free(), plain_free + 1000000u);
+    CHECK_EQ_U64(test, blob_free(), BIG_BLOBS);
+    config.blobs.storage_bytes = BIG_BLOBS / 2u;
+    CHECK(test, fix_init_with(&config));
+    CHECK_EQ_U64(test, blob_free(), HOSTSIM_BLOB_BYTES);
 }
 
 CTEST_SUITE("hostsim_https", {"a_rule_answers_its_host_and_path", t_a_rule_answers_its_host_and_path},
@@ -202,4 +207,4 @@ CTEST_SUITE("hostsim_https", {"a_rule_answers_its_host_and_path", t_a_rule_answe
             {"a_rule_needs_a_host_and_a_known_outcome", t_a_rule_needs_a_host_and_a_known_outcome},
             {"the_keys_rule_serves_the_fixture_jwks", t_the_keys_rule_serves_the_fixture_jwks},
             {"a_request_no_rule_takes_goes_to_the_server", t_a_request_no_rule_takes_goes_to_the_server},
-            {"the_blob_headroom_adds_to_the_free_space", t_the_blob_headroom_adds_to_the_free_space})
+            {"a_blob_place_of_the_callers_size", t_a_blob_place_of_the_callers_size})

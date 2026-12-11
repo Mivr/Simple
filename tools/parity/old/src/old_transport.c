@@ -66,19 +66,19 @@ static app_https_rc_t give_keys(parity_old_runner *runner, bool key_fetch, core_
     return give(into, 200, core_buf_len(into), answer);
 }
 
-static app_https_rc_t outside_exchange(parity_old_runner *runner, const parity_outside_request *asked,
-                                       const parity_outside_route *route, core_buf_t *into, app_https_answer_t *answer) {
+static app_https_rc_t outside_exchange(parity_old_runner *runner, const parity_outside_call *call, core_buf_t *into,
+                                       app_https_answer_t *answer) {
     uint32_t step_index = 0;
     app_https_rc_t result = APP_HTTPS_UNREACHABLE;
     uint32_t status = PARITY_OUTSIDE_UNANSWERED;
     runner->counts.outside++;
-    if (parity_outside_queue_take(&runner->outside_queue, runner->file, route, &step_index)) {
+    if (parity_outside_queue_take(&runner->outside_queue, runner->file, &call->route, &step_index)) {
         result = give_scripted(runner, step_index, into, answer);
         if (result == APP_HTTPS_OK) status = answer->status;
     } else {
         runner->counts.unanswered++;
     }
-    parity_outside_log(runner->exchanges, runner->step_number, route, asked, status);
+    parity_outside_log(runner->exchanges, runner->step_number, call, status);
     return result;
 }
 
@@ -88,15 +88,14 @@ static app_https_rc_t scripted_exchange(void *context, const club_request_t *req
     bool key_fetch = is_key_fetch(request);
     uint32_t step_index = 0;
     core_buf_t into;
-    parity_outside_request asked = {request->method, request->host, request->path, request->body};
-    parity_outside_route route;
+    parity_outside_call call = {{request->method, request->host, request->path, request->body}, {NULL, 0, {0}}};
     (void)deadline_ms;
     runner->counts.exchanges++;
     if (!core_buf_init(&into, body, capacity)) {
         return APP_HTTPS_BAD_ANSWER;
     }
-    if (!key_fetch && parity_outside_route_of(&asked, runner->outside.services, &route)) {
-        return outside_exchange(runner, &asked, &route, &into, answer);
+    if (!key_fetch && parity_outside_route_of(&call.request, runner->outside.services, &call.route)) {
+        return outside_exchange(runner, &call, &into, answer);
     }
     if (take_answer(runner, key_fetch, &step_index)) {
         return give_scripted(runner, step_index, &into, answer);

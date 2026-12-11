@@ -26,6 +26,7 @@ enum {
     PARITY_NEW_MOVE_BYTES = 65536,
     PARITY_NEW_SECOND_MS = 1000,
     PARITY_NEW_FILE_ROOM = 16777216,
+    PARITY_NEW_BLOB_STORE_BYTES = 100728832,
     PARITY_NEW_KIT_DATA = 134217728,
     PARITY_NEW_CREDENTIAL_BYTES = 8192
 };
@@ -103,6 +104,7 @@ typedef struct parity_new_runner {
     uint32_t step_number;
     parity_new_rc failure;
     char credentials[PARITY_NEW_CREDENTIAL_BYTES];
+    hostsim_place blobs;
     parity_new_seeder seeder;
     case_values values;
     core_arena_t arena;
@@ -116,6 +118,7 @@ typedef struct parity_new_runner {
 
 void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new_bodies bodies);
 bool parity_new_outside(parity_new_runner *runner, const parity_outside_setup *setup, core_buf_t *exchanges);
+bool parity_new_outside_blobs(parity_new_runner *runner, void *storage, size_t storage_bytes);
 parity_new_rc parity_new_run(parity_new_runner *runner, const case_file *file, core_buf_t *transcript);
 parity_new_rc parity_new_seed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name);
 bool parity_new_reply(core_str_t response, bool tool_call, core_arena_t *arena, core_buf_t *text);

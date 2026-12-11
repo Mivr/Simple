@@ -16,7 +16,6 @@ static simfs_t *simfs_of(hostsim *sim, uint8_t place) {
 ports_kfs_t hostsim_files(hostsim *sim, uint8_t place) {
     if (sim == NULL) return (ports_kfs_t){NULL, NULL};
     if (place == HOSTSIM_PLACE_DATA) return sim->config.data;
-    if (place == HOSTSIM_PLACE_BLOBS) return hostsim_blob_files(sim);
     return simfs_port(simfs_of(sim, place));
 }
 
@@ -131,67 +130,4 @@ evreplay_rc hostsim_replay(hostsim *sim, evreplay_report *report) {
     replay_config(sim, &config);
     sim->guard.poisoned = false;
     return evreplay_run(&sim->replay, &config, report);
-}
-
-static ports_kfs_t blob_simfs(void *context) {
-    hostsim *sim = context;
-    return simfs_port(&sim->blob_fs);
-}
-
-static ports_kfs_err_t blob_read_all(void *context, core_str_t name, void *buf, size_t cap, size_t *count) {
-    ports_kfs_t files = blob_simfs(context);
-    return files.ops->read_all(files.ctx, name, buf, cap, count);
-}
-
-static ports_kfs_err_t blob_read_at(void *context, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *count) {
-    ports_kfs_t files = blob_simfs(context);
-    return files.ops->read_at(files.ctx, name, offset, buf, cap, count);
-}
-
-static ports_kfs_err_t blob_truncate(void *context, core_str_t name, uint64_t size) {
-    ports_kfs_t files = blob_simfs(context);
-    return files.ops->truncate(files.ctx, name, size);
-}
-
-static ports_kfs_err_t blob_replace(void *context, core_str_t name, const void *bytes, size_t count, uint16_t mode) {
-    ports_kfs_t files = blob_simfs(context);
-    return files.ops->replace(files.ctx, name, bytes, count, mode);
-}
-
-static ports_kfs_err_t blob_append_sync(void *context, core_str_t name, const void *bytes, size_t count) {
-    ports_kfs_t files = blob_simfs(context);
-    return files.ops->append_sync(files.ctx, name, bytes, count);
-}
-
-static ports_kfs_err_t blob_list(void *context, core_str_t after, ports_kfs_dirent_t *out, uint32_t cap, uint32_t *count,
-                                 bool *more) {
-    ports_kfs_t files = blob_simfs(context);
-    return files.ops->list(files.ctx, after, out, cap, count, more);
-}
-
-static ports_kfs_err_t blob_remove(void *context, core_str_t name) {
-    ports_kfs_t files = blob_simfs(context);
-    return files.ops->remove(files.ctx, name);
-}
-
-static ports_kfs_err_t blob_free_bytes(void *context, uint64_t *out) {
-    hostsim *sim = context;
-    ports_kfs_t files = blob_simfs(context);
-    ports_kfs_err_t result = files.ops->free_bytes(files.ctx, out);
-    if (result == PORTS_KFS_OK && out != NULL) *out += sim->config.blob_headroom;
-    return result;
-}
-
-static const ports_kfs_ops_t blob_ops = {.read_all = blob_read_all,
-                                         .read_at = blob_read_at,
-                                         .truncate = blob_truncate,
-                                         .replace = blob_replace,
-                                         .append_sync = blob_append_sync,
-                                         .list = blob_list,
-                                         .remove = blob_remove,
-                                         .free_bytes = blob_free_bytes};
-
-ports_kfs_t hostsim_blob_files(hostsim *sim) {
-    if (sim->config.blob_headroom == 0) return simfs_port(&sim->blob_fs);
-    return (ports_kfs_t){&blob_ops, sim};
 }

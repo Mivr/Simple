@@ -18,6 +18,23 @@ void new_outside_clear(parity_new_runner *runner) {
     runner->exchanges = NULL;
     runner->step_number = 0;
     runner->failure = PARITY_NEW_OK;
+    runner->blobs = (hostsim_place){NULL, 0, 0};
+}
+
+bool parity_new_outside_blobs(parity_new_runner *runner, void *storage, size_t storage_bytes) {
+    if (runner == NULL || storage == NULL || storage_bytes == 0) return false;
+    runner->blobs = (hostsim_place){storage, storage_bytes, 0};
+    return true;
+}
+
+hostsim_place new_outside_blobs(const parity_new_runner *runner, const root_config *root) {
+    hostsim_place place = runner->blobs;
+    uint64_t mark = hostsim_push_mark(root);
+    if (place.storage == NULL || mark == 0 || mark > PARITY_NEW_BLOB_STORE_BYTES - PARITY_NEW_FILE_ROOM) {
+        return (hostsim_place){NULL, 0, 0};
+    }
+    place.data_bytes = (size_t)mark + PARITY_NEW_FILE_ROOM;
+    return place;
 }
 
 static void put_access(core_buf_t *text, const char *key, const char *setting) {
@@ -74,20 +91,19 @@ static https_outcome scripted(parity_new_runner *runner, uint32_t step_index, co
 static https_outcome serve(void *context, const https_exchange *call, https_reply *reply) {
     parity_new_runner *runner = context;
     const https_wire *wire = call->wire;
-    parity_outside_request asked = {wire->method, wire->host, wire->path, wire->body};
-    parity_outside_route route;
+    parity_outside_call asked = {{wire->method, wire->host, wire->path, wire->body}, {NULL, 0, {0}}};
     uint32_t step_index = 0;
     https_outcome outcome = HTTPS_UNREACHABLE;
     uint32_t status = PARITY_OUTSIDE_UNANSWERED;
-    if (!parity_outside_route_of(&asked, runner->outside.services, &route)) return HTTPS_UNREACHABLE;
+    if (!parity_outside_route_of(&asked.request, runner->outside.services, &asked.route)) return HTTPS_UNREACHABLE;
     runner->counts.outside++;
-    if (parity_outside_queue_take(&runner->outside_queue, runner->file, &route, &step_index)) {
+    if (parity_outside_queue_take(&runner->outside_queue, runner->file, &asked.route, &step_index)) {
         outcome = scripted(runner, step_index, call, reply);
         if (outcome == HTTPS_ANSWERED) status = reply->status;
     } else {
         runner->counts.unanswered++;
     }
-    parity_outside_log(runner->exchanges, runner->step_number, &route, &asked, status);
+    parity_outside_log(runner->exchanges, runner->step_number, &asked, status);
     return outcome;
 }
 

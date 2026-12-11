@@ -64,9 +64,17 @@ static void capture_step(parity_old_runner *runner, uint32_t index, core_buf_t *
     case_put_line(transcript, index + 1u, !found, found ? value : (core_str_t){NULL, 0});
 }
 
+static parity_old_rc ask_and_put(parity_old_runner *runner, uint32_t index, core_buf_t *transcript) {
+    bool is_error = false;
+    parity_old_rc result = ask_step(runner, &runner->file->step[index], &is_error);
+    if (result == PARITY_OLD_OK) {
+        case_put_line(transcript, index + 1u, is_error, core_buf_str(&runner->text));
+    }
+    return result;
+}
+
 static parity_old_rc run_step(parity_old_runner *runner, uint32_t index, core_buf_t *transcript) {
     const case_step *step = &runner->file->step[index];
-    bool is_error = false;
     parity_old_rc result;
     old_move_clock(runner, step->time);
     runner->step_number = index + 1u;
@@ -75,11 +83,7 @@ static parity_old_rc run_step(parity_old_runner *runner, uint32_t index, core_bu
         return PARITY_OLD_OK;
     }
     if (step->kind == CASE_CALL || step->kind == CASE_TOOLS_LIST || step->kind == CASE_INITIALIZE) {
-        result = ask_step(runner, step, &is_error);
-        if (result == PARITY_OLD_OK) {
-            case_put_line(transcript, index + 1u, is_error, core_buf_str(&runner->text));
-        }
-        return result;
+        return ask_and_put(runner, index, transcript);
     }
     result = quiet_step(runner, index);
     case_put_line(transcript, index + 1u, false, (core_str_t){NULL, 0});

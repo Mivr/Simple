@@ -24,6 +24,7 @@ static char case_directory[PARITY_NEW_PATH_BYTES];
 static parity_outside_setup outside;
 static bool outside_on;
 static char outside_venue[PARITY_OUTSIDE_VENUE_BYTES + 1];
+static _Alignas(16) unsigned char outside_blobs[PARITY_NEW_BLOB_STORE_BYTES];
 static char exchanges_room[PARITY_NEW_TRANSCRIPT_BYTES];
 static core_buf_t exchanges;
 
@@ -69,7 +70,8 @@ static parity_new_rc seed_if_old(ports_kfs_t old_files) {
 static parity_new_rc run_case(ports_kfs_t files, ports_kfs_t old_files, core_buf_t *transcript) {
     parity_new_rc result;
     parity_new_prepare(&runner, files, (parity_new_bodies){case_directory, new_files_body});
-    if (outside_on && !parity_new_outside(&runner, &outside, &exchanges)) {
+    if (outside_on && (!parity_new_outside(&runner, &outside, &exchanges) ||
+                       !parity_new_outside_blobs(&runner, outside_blobs, sizeof outside_blobs))) {
         return PARITY_NEW_E_ARG;
     }
     if (!core_buf_init(transcript, transcript_room, sizeof transcript_room)) {

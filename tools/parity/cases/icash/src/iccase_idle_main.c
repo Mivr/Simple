@@ -22,22 +22,22 @@ static void save_exchanges(const char *path) {
     if (fclose(stream) != 0) fprintf(stderr, "the exchanges file did not close\n");
 }
 
+static bool measured(const iccase_def *def, const char *what, iccase_idle_figure *figure) {
+    iccase_new_rc result = iccase_idle_measure(&work, def, figure);
+    if (result != ICCASE_NEW_OK) {
+        fprintf(stderr, "the %s failed: %s\n", what, iccase_new_rc_text(result));
+        return false;
+    }
+    show(what, figure);
+    return true;
+}
+
 int main(int count, char **arguments) {
     iccase_idle_figure with_icash;
     iccase_idle_figure ticks_only;
-    iccase_new_rc result = iccase_idle_measure(&work, &iccase_idle_day, &with_icash);
-    if (result != ICCASE_NEW_OK) {
-        fprintf(stderr, "the idle day with iCash failed: %s\n", iccase_new_rc_text(result));
-        return EXIT_FAILED;
-    }
-    show("idle day with iCash", &with_icash);
+    if (!measured(&iccase_idle_day, "idle day with iCash", &with_icash)) return EXIT_FAILED;
     save_exchanges(count == 2 ? arguments[1] : NULL);
-    result = iccase_idle_measure(&work, &iccase_idle_ticks, &ticks_only);
-    if (result != ICCASE_NEW_OK) {
-        fprintf(stderr, "the idle day without outside services failed: %s\n", iccase_new_rc_text(result));
-        return EXIT_FAILED;
-    }
-    show("idle day without outside services", &ticks_only);
+    if (!measured(&iccase_idle_ticks, "idle day without outside services", &ticks_only)) return EXIT_FAILED;
     printf("iCash adds %lld bytes and %lld records a day\n",
            (long long)with_icash.file_bytes - (long long)ticks_only.file_bytes,
            (long long)with_icash.records - (long long)ticks_only.records);

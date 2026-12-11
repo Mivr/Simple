@@ -87,7 +87,7 @@ parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, i
                              .credentials = new_outside_credentials(runner),
                              .serve = new_outside_server(),
                              .serve_context = runner,
-                             .blob_headroom = hostsim_push_mark(root)};
+                             .blobs = new_outside_blobs(runner, root)};
     parity_new_rc result;
     if (!hostsim_init(&runner->sim, &config)) {
         return PARITY_NEW_E_OPEN;
