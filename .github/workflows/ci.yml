@@ -14,7 +14,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 env:
-  SIMPLE_PIN_REF: wave5
+  SIMPLE_PIN_REF: ci/hosted
 jobs:
   plan:
     name: plan (hosted, not evidence)
