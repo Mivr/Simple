@@ -1,0 +1,26 @@
+== sweep-invoices-list_files-full transcript
+case sweep-invoices-list_files-full
+1 0 No files waiting to be read.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 No files waiting to be read.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 include_unreadable: give true or false.\n
+8 1 include_unreadable: give true or false.\n
+9 1 include_unreadable: give true or false.\n
+10 1 include_unreadable: give true or false.\n
+11 1 include_unreadable: give true or false.\n
+12 1 include_unreadable: give true or false.\n
+13 1 offset: give a whole number from 0 to 8192.\n
+14 1 offset: give a whole number from 0 to 8192.\n
+15 1 offset: give a whole number from 0 to 8192.\n
+16 1 offset: give a whole number from 0 to 8192.\n
+17 1 offset: give a whole number from 0 to 8192.\n
+18 1 offset: give a whole number from 0 to 8192.\n
+19 1 offset: give a whole number from 0 to 8192.\n
+20 0 No files waiting to be read.\n
+21 0 No files waiting to be read.\n
+22 1 offset: give a whole number from 0 to 8192.\n
+== sweep-invoices-list_files-full dump
+=2173

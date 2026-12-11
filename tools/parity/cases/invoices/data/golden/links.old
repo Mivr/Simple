@@ -1,0 +1,93 @@
+== cash-warned-typical transcript
+case cash-warned-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | unpaid\n
+3 0 Added entry 1.\n2026-11-20 entry 1: out 50.00 | expense/operations | Lemon Stall | balance -50.00 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -50.00 EUR.\n
+4 0 Added entry 2.\n2026-11-20 entry 2: in 45.30 | income/operations | Bar | balance -4.70 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -4.70 EUR.\n
+5 0 Linked invoice 1 to cash entry 1: paid in cash.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | paid in cash (cash entry 1)\nCash entry 1: out 50.00 EUR on 2026-11-20 | Lemon Stall; it pays invoices 1.\nWarning: cash entry 1 is 50.00 EUR but the invoices linked to it come to 45.30 EUR.\n
+6 0 Already linked; nothing changed.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | paid in cash (cash entry 1)\nCash entry 1: out 50.00 EUR on 2026-11-20 | Lemon Stall; it pays invoices 1.\nWarning: cash entry 1 is 50.00 EUR but the invoices linked to it come to 45.30 EUR.\n
+== cash-warned-typical dump
+=300
+-1
++cash.entry id=1 night=20777 amount=5000 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Lemon Stall" note="note"
++cash.entry id=2 night=20777 amount=4530 recorded_by=1 recorded=1796119200 import_key=0 direction=1 kind=1 category=1 till=0 flags=0 counterparty="Bar" note="note"
++cash.counts entries=2 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=20777 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=4530 paid_ref=1 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=3 flags=0 paid_by=2 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="175032867" bic="" iban="" supplier="Supplier 1" vat_no="" number="N1" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=0 rejected=0 texts_refused=0
+=8
+== live-refuses-typical transcript
+case live-refuses-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | unpaid\n
+3 0 Added entry 1.\n2026-11-20 entry 1: out 50.00 | expense/operations | Lemon Stall | balance -50.00 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -50.00 EUR.\n
+4 0 Added entry 2.\n2026-11-20 entry 2: in 45.30 | income/operations | Bar | balance -4.70 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -4.70 EUR.\n
+5 0 Marked invoice 1 as paid elsewhere.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | paid elsewhere: owner's card\n
+6 1 Refused: invoice 1 is already paid elsewhere: owner's card; unlink it first with unlink_invoice_payment. Nothing changed.\n
+7 1 Refused: invoice 1 has a payment link (paid elsewhere: owner's card); unlink it first. Nothing changed.\n
+8 0 Unlinked invoice 1; it was paid elsewhere: owner's card.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | unpaid\n
+9 1 Refused: invoice 1 has no payment link; nothing changed.\n
+== live-refuses-typical dump
+=300
+-1
++cash.entry id=1 night=20777 amount=5000 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Lemon Stall" note="note"
++cash.entry id=2 night=20777 amount=4530 recorded_by=1 recorded=1796119200 import_key=0 direction=1 kind=1 category=1 till=0 flags=0 counterparty="Bar" note="note"
++cash.counts entries=2 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=20777 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=4530 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=3 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="175032867" bic="" iban="" supplier="Supplier 1" vat_no="" number="N1" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note="owner's card"
++invoices.counts records=1 ibans=0 rejected=3 texts_refused=0
+=8
+== unpayable-typical transcript
+case unpayable-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | unpaid\n
+3 0 Added entry 1.\n2026-11-20 entry 1: out 50.00 | expense/operations | Lemon Stall | balance -50.00 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -50.00 EUR.\n
+4 0 Added entry 2.\n2026-11-20 entry 2: in 45.30 | income/operations | Bar | balance -4.70 | by Caller 01 2026-12-01 12:00 | note: note\nBook balance now: -4.70 EUR.\n
+5 1 Refused: cash entry 2 is voided or is not cash taken out; nothing changed.\n
+6 0 Added invoice 2: waiting to be read.\ninvoice 2 | found 2026-12-01 12:00 | waiting to be read | pdf | 1002 bytes | md5 00000000000000000000000000000002 | Drive file 1Fill00000002 | inbox/filler_2.pdf\n
+7 1 Refused: invoice 2 is not a read invoice that can be paid (waiting to be read); nothing changed.\n
+8 0 Corrected invoice 1: document_kind.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | credit note, nothing to pay\n
+9 1 Refused: invoice 1 is not a read invoice that can be paid (a credit note); nothing changed.\n
+== unpayable-typical dump
+=300
+-1
++cash.entry id=1 night=20777 amount=5000 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=2 category=1 till=0 flags=0 counterparty="Lemon Stall" note="note"
++cash.entry id=2 night=20777 amount=4530 recorded_by=1 recorded=1796119200 import_key=0 direction=1 kind=1 category=1 till=0 flags=0 counterparty="Bar" note="note"
++cash.counts entries=2 counts=0 voids=0 rejected=0 texts_refused=0
+=4
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=1796119200 issued_day=20777 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=4530 paid_ref=0 decided_by=1 corrected=16384 currency=978 pending=0 mime=1 reader_state=2 verdict=1 kind=2 method=3 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="175032867" bic="" iban="" supplier="Supplier 1" vat_no="" number="N1" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.record id=2 seen=1796119200 modified=0 decided=0 issued_day=0 tax_day=0 due_day=0 size=1002 net=0 vat=0 gross=0 paid_ref=0 decided_by=0 corrected=0 currency=0 pending=0 mime=1 reader_state=1 verdict=0 kind=0 method=0 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000002 confidence=00000000000000000000000000000000 eik="" bic="" iban="" supplier="" vat_no="" number="" path="inbox/filler_2.pdf" drive_id="1Fill00000002" reader_note="" person_note=""
++invoices.counts records=2 ibans=0 rejected=3 texts_refused=0
+=8
+== request-unlink-typical transcript
+case request-unlink-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN BG31XMPL96611012345678 | unpaid\n
+3 0 Requested payment 1; not paid yet. Pay it in the Viva app:\n  Beneficiary: not saved in the Viva app; add IBAN BG31XMPL96611012345678 as a new beneficiary there first.\n  Amount: 45.30 EUR\n  Reason: Invoice N1\nDue 2026-12-10.\nInvoices: 1 (together 45.30 EUR).\nWhen it is paid, call mark_payment_paid with request_id 1.\n
+4 1 Refused: invoice 1 is in payment request 1, which is requested; cancel the request in the bank tools first. Nothing changed.\n
+5 0 Cancelled request 1.\nRequest 1 | cancelled (by Caller 02 2026-12-01 12:00) | 45.30 EUR | not saved in Viva | IBAN BG31XMPL96611012345678 | due 2026-12-10 | reason: Invoice N1 | invoices 1 | by Caller 02 2026-12-01 12:00\n
+6 0 Unlinked invoice 1; it was unpaid; request 1 was cancelled.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN BG31XMPL96611012345678 | unpaid\n
+== request-unlink-typical dump
+=304
+-1
++bank.request id=1 requested_by=2 requested=1796119200 amount=4530 due_day=20797 paid_day=0 closed_by=2 closed=1796119200 status=3 paid_by=0 iban="BG31XMPL96611012345678" txn=00000000000000000000000000000000 reason="Invoice N1"
+-1
++bank.request_counts requests=1 rejected=0 refused=0
++invoices.record id=1 seen=1796119200 modified=0 decided=0 issued_day=20777 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=4530 paid_ref=0 decided_by=0 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=0 kind=1 method=3 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="175032867" bic="" iban="BG31XMPL96611012345678" supplier="Supplier 1" vat_no="" number="N1" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note=""
++invoices.counts records=1 ibans=1 rejected=1 texts_refused=0
+=8
+== mark-once-typical transcript
+case mark-once-typical
+1 0 Added invoice 1: waiting to be read.\ninvoice 1 | found 2026-12-01 12:00 | waiting to be read | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+2 0 Recorded the reading of invoice 1: read.\ninvoice 1 | 2026-11-20 | Supplier 1 | EIK 175032867 | no N1 | 45.30 EUR | due 2026-12-04 (none printed) | cash | IBAN none | unpaid\n
+3 0 Marked invoice 1 as not an invoice.\ninvoice 1 | found 2026-12-01 12:00 | not an invoice, marked by Caller 02 2026-12-01 12:00: dup | pdf | 1001 bytes | md5 00000000000000000000000000000001 | Drive file 1Fill00000001 | inbox/filler_1.pdf\n
+4 1 Refused: invoice 1 is already marked not an invoice (by Caller 02 2026-12-01 12:00: dup); nothing changed.\n
+== mark-once-typical dump
+=305
+-1
++invoices.record id=1 seen=1796119200 modified=0 decided=1796119200 issued_day=20777 tax_day=0 due_day=0 size=1001 net=0 vat=0 gross=4530 paid_ref=0 decided_by=2 corrected=0 currency=978 pending=0 mime=1 reader_state=2 verdict=2 kind=1 method=3 flags=0 paid_by=0 review=0 checksum=00000000000000000000000000000001 confidence=00000000000000000000000000000000 eik="175032867" bic="" iban="" supplier="Supplier 1" vat_no="" number="N1" path="inbox/filler_1.pdf" drive_id="1Fill00000001" reader_note="" person_note="dup"
++invoices.counts records=1 ibans=0 rejected=1 texts_refused=0
+=8

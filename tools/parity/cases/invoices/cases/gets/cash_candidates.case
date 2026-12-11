@@ -1,0 +1,10 @@
+case cash-candidates
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"175032867","invoice_number":"N1","issue_date":"2026-11-20","gross":45.30,"currency":"EUR","payment_method":"cash","reason":"two pages"}
+# invtool_get/cash_candidates_are_listed_nearest_first
+call token:caller01 cash.add {"direction":"out","amount":45.30,"counterparty":"Far","note":"note","date":"2026-11-25"}
+call token:caller01 cash.add {"direction":"out","amount":45.30,"counterparty":"Near","note":"note","date":"2026-11-21"}
+call token:caller01 cash.add {"direction":"out","amount":45.31,"counterparty":"Other amount","note":"note","date":"2026-11-21"}
+call token:caller01 invoices.get {"invoice_id":1}
+# expect \nPossible cash entries: entry 2 (out 45.30 EUR on #-#-#, Near), entry 1 (out 45.30 EUR on #-#-#, Far)\n

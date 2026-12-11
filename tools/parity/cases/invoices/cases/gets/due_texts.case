@@ -1,0 +1,21 @@
+case due-texts
+at 1796119200
+# invtool_text/due_texts_count_overdue_days_only_when_unpaid
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Supplier 1","supplier_eik":"204123454","invoice_number":"N1","issue_date":"2026-11-16","gross":10,"currency":"EUR","due_date":"2026-12-01"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000002","path":"inbox/filler_2.pdf","md5":"00000000000000000000000000000002","size_bytes":1002,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":2,"outcome":"read","supplier_name":"Supplier 2","supplier_eik":"204123454","invoice_number":"N2","issue_date":"2026-11-17","gross":10,"currency":"EUR","due_date":"2026-12-02"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000003","path":"inbox/filler_3.pdf","md5":"00000000000000000000000000000003","size_bytes":1003,"mime_type":"application/pdf"}
+call token:caller01 invoices.submit_reading {"invoice_id":3,"outcome":"read","supplier_name":"Supplier 3","supplier_eik":"204123454","invoice_number":"N3","issue_date":"2026-11-16","gross":10,"currency":"EUR","due_date":"2026-12-01","iban":"BG31XMPL96611012345678"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000004","path":"inbox/filler_4.pdf","md5":"00000000000000000000000000000004","size_bytes":1004,"mime_type":"application/pdf"}
+call token:caller02 bank.request_payment {"iban":"BG31XMPL96611012345678","amount":10,"reason":"Invoice N3","due_date":"2026-12-10","invoice_ids":[3]}
+at +50400
+ticks 1
+call token:caller01 invoices.get {"invoice_id":1}
+call token:caller01 invoices.get {"invoice_id":2}
+call token:caller01 invoices.get {"invoice_id":3}
+call token:caller01 invoices.get {"invoice_id":4}
+# expect ; unpaid, due #-#-# ~overdue).\n
+# expect ; unpaid, due #-#-#.\n
+# expect ; payment requested (request 1), due #-#-#.\n
+# expect Invoice 4: waiting to be read.

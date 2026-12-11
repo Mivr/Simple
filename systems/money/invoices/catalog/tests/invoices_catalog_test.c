@@ -126,7 +126,7 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
         snprintf(line, sizeof line, "%u %s ", index, entry_names[index]);
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
-    CHECK_EQ_U64(test, count_lines("head 22 536ab1ab574530fec199ec89bcf27c9bec176bdd3d6f173e0fee4385f8d4a3ec\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 22 b3a2d74e0de8711f65aa9f158fcf6373210cc179e4fa174ff5648a743d6cb2f8\n"), 1);
 }
 
 static void t_lock_holds_the_range_lines_of_every_bounded_field(ctest_t *test) {

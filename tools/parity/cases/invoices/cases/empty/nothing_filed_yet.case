@@ -1,0 +1,7 @@
+case nothing-filed-yet
+at 1796119200
+call token:caller01 invoices.list_files {}
+call token:caller01 list_invoices {"status":"all"}
+call token:caller01 invoices.get {"invoice_id":1}
+call token:caller02 get_invoice {"md5":"00112233445566778899aabbccddeeff"}
+call token:caller01 invoices.unlink_payment {"invoice_id":1}

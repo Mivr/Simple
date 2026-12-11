@@ -128,6 +128,12 @@ static void link(const model_call *call, model_text *text) {
     if (answered->result == INVOICES_RESULT_DONE) model_put_warning(text, call->world);
 }
 
+static void put_cancelled(model_text *text, uint32_t request) {
+    view_list_model_put(text, "; request ");
+    model_put_u64(text, request);
+    view_list_model_put(text, " was cancelled");
+}
+
 static void put_was(model_text *text, const model_call *call) {
     const invoices_answered_list *answered = call->answered;
     bool noted = model_slot_text(call->world, answered->invoice, 20).len > 0 ||
@@ -141,7 +147,7 @@ static void put_was(model_text *text, const model_call *call) {
             model_put_u64(text, answered->entry);
             view_list_model_put(text, " was voided");
         } else {
-            view_list_model_put(text, "; its payment request was cancelled");
+            put_cancelled(text, answered->request);
         }
     } else if (answered->entry != 0 && model_entry_live(call->world, answered->entry)) {
         view_list_model_put(text, "paid in cash (cash entry ");

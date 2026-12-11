@@ -1,0 +1,16 @@
+case flags-and-notes
+at 1796119200
+call token:caller01 invoices.submit_file {"drive_file_id":"1Fill00000001","path":"inbox/filler_1.pdf","md5":"00000000000000000000000000000001","size_bytes":1001,"mime_type":"application/pdf"}
+# invtool_get/corrections_flags_and_notes_are_marked
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","gross":12,"currency":"BGN","confidence":{"gross":40,"currency":88},"needs_review":["currency","gross"],"extractors":"local_and_claude"}
+call token:caller03 invoices.correct {"invoice_id":1,"gross":13}
+call token:caller03 invoices.link_payment {"invoice_id":1,"paid_elsewhere":"owner's card"}
+call token:caller03 invoices.get {"invoice_id":1}
+# expect Recorded
+# expect Corrected invoice 1: gross.
+# expect Marked invoice 1 as paid elsewhere.
+# expect \ngross: 13.00 BGN (6.65 EUR) (corrected)\ncurrency: BGN (confidence 88%) NEEDS CHECK\n
+# expect \npaid_on_document: no\nRead by local models and Claude.\nCorrected by Caller 03 #-#-# #:#.\n
+# expect Invoice 1: read; paid elsewhere: owner's card, due unknown.\n
+# expect \nNote: owner's card\n
+# expect Check: the reader asks a person to check currency;

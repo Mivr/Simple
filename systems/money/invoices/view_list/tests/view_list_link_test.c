@@ -90,8 +90,9 @@ static void t_a_standing_request_cannot_be_unlinked_but_a_cancelled_one_can(ctes
                  "Nothing changed.\n");
     CHECK(test, vlb_set_request(1, MONEY_BANK_CANCELLED) && vlb_pay(1, INVOICES_PAID_BY_NONE, 0, NULL));
     unlinked.pay_before = INVOICES_PAY_UNPAID;
+    unlinked.request = 1u;
     vlb_ok(&unlinked);
-    CHECK(test, vlb_starts("Unlinked invoice 1; it was unpaid; its payment request was cancelled.\n"));
+    CHECK(test, vlb_starts("Unlinked invoice 1; it was unpaid; request 1 was cancelled.\n"));
 }
 
 static void t_a_mark_is_refused_once_marked(ctest_t *test) {
