@@ -39,6 +39,8 @@ typedef struct money_convert_stage {
 typedef struct money_convert_hold {
     money_convert_held held;
     uint32_t queued;
+    bool corrected;
+    convert_old correction;
     unsigned char record[CONVERT_OLD_PAYLOAD_BYTES];
     convert_old queue[MONEY_CONVERT_QUEUE];
 } money_convert_hold;
