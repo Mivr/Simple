@@ -1,0 +1,8 @@
+case close-refused
+at 1796112000
+# ruling CL: a refused close is stored as monthend.rejected; accepted dump line in tools/parity/accepted/books.txt
+call token:caller01 monthend.close {"month":"2026-10"}
+call token:caller01 monthend.status {"month":"2026-10"}
+call token:caller01 monthend.reopen {"month":"2026-10","reason":"test"}
+call token:caller01 monthend.export {"month":"2026-10","part":"manifest"}
+call token:caller01 monthend.status {}

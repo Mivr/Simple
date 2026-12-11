@@ -1,0 +1,10 @@
+case hashed-refs
+at 1796112000
+call token:caller01 books.set_account {"label":"wallet","kind":"acquirer_wallet","currency":"EUR","opened_date":"2025-06-01"}
+call token:caller01 books.set_account {"label":"leva","kind":"bank","currency":"BGN","opened_date":"2025-06-01"}
+call token:caller01 books.submit_statement {"account":"wallet","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0.1,"line_count":3}
+call token:caller01 books.submit_statement {"account":"leva","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0,"line_count":0}
+# booktool_lines/a_bank_ref_of_no_known_form_is_hashed
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-03","amount":1,"bank_ref":"abc","seq":1},{"booked_date":"2026-11-03","amount":-0.3,"bank_ref":"wallet-eur|2026-11-03|-30|1","seq":2},{"booked_date":"2026-11-03","amount":1,"bank_ref":"0C5E7A101D2B4C3D9E4F5A6B7C8D9E0F","seq":3}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-03","amount":1,"bank_ref":"abc","seq":1},{"booked_date":"2026-11-03","amount":1,"bank_ref":"0c5e7a101d2b4c3d9e4f5a6b7c8d9e0f","seq":3}]}
+# expect Statement 1 of wallet: 3 recorded, 0 already held, 0 refused.

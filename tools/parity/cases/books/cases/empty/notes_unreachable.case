@@ -1,0 +1,14 @@
+case notes-unreachable
+at 1796112000
+# booktool_account/rejections_from_the_sink_are_worded unreachable: forges a rejection or a failed submit the application cannot produce
+# booktool_statement/rejections_from_the_sink_are_worded unreachable: forges a rejection or a failed submit
+# booktool_lines/rejections_and_failures_of_a_line_are_worded unreachable: forges rejections and failed submits of a line
+# booktool_lines/texts_stop_at_the_first_part_not_recorded unreachable: forges a failed submit of a text part
+# booktool_match/a_failing_sink_stops_the_match unreachable: forges failed submits
+# booktool_match/a_note_not_answered_is_a_warning unreachable: forges a silent text part
+# booktool_table/bind_needs_a_context_an_environment_and_a_caller unreachable: calls the toolset function bind directly
+# booktool_table/a_missing_bank_book_is_not_available_to_every_tool unreachable: the application binds every slice before it serves
+# booktool_table/a_tool_without_an_answer_buffer_fails unreachable: calls a tool with no answer buffer
+# booktool_match_args/without_recon_matching_is_not_available unreachable: the application binds the recon slice before it serves
+# booktool_suggest/apply_makes_at_most_two_hundred_matches unreachable: the new apply makes at most 32 matches a call (planner README, ruling BP) where the old made 200: a difference, reported to the lead (minimal case: 40 fee lines of one month, then books.apply_suggestions)
+call token:caller01 books.accounts {}

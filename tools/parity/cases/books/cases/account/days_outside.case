@@ -1,0 +1,20 @@
+case days-outside
+at 1796112000
+call token:caller01 books.set_account {"label":"pay-old","kind":"payment_institution","currency":"EUR","opened_date":"2025-03-01","iban":"LT123500010001234567"}
+call token:caller01 books.submit_statement {"account":"pay-old","from_date":"2026-11-01","to_date":"2026-11-30","opening":0,"closing":0,"line_count":1}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-25","amount":5,"bank_ref":"1","seq":2,"kind":"transfer_in"}]}
+# booktool_account/days_that_leave_lines_outside_are_refused_with_the_first_day
+call token:caller01 books.set_account {"account":"pay-old","opened_date":"2026-11-10"}
+call token:caller01 books.set_account {"account":"pay-old","closed_date":"2026-11-20"}
+call token:caller01 books.submit_statement {"account":"pay-old","from_date":"2026-12-01","to_date":"2026-12-31","opening":5,"closing":5,"line_count":0}
+call token:caller01 books.set_account {"account":"pay-old","closed_date":"2026-11-27"}
+call token:caller01 books.void {"statement_id":1,"void_reason":"wrong_import"}
+call token:caller01 books.void {"statement_id":2,"void_reason":"wrong_import"}
+call token:caller01 books.set_account {"account":"pay-old","closed_date":"2026-11-24"}
+# expect Refused: account 1 has lines or statements outside those days (first 2026-11-01); nothing 
+# expect changed.\n
+# expect Refused: account 1 has lines or statements outside those days (first 2026-11-21); nothing 
+# expect 2026-12-01
+# expect 2026-12-31
+# expect Refused: account 1 has lines or statements outside those days (first 2026-11-28); nothing 
+# expect Refused: account 1 has lines or statements outside those days (first 2026-11-25); nothing 

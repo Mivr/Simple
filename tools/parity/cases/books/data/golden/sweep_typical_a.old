@@ -1,0 +1,382 @@
+== sweep-books-accounts-typical transcript
+case sweep-books-accounts-typical
+1 0 Accounts: 0.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Accounts: 0.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 month: give a month as YYYY-MM.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 month: give a month as YYYY-MM.\n
+14 1 month: give a month as YYYY-MM.\n
+15 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+16 1 month: give a month as YYYY-MM.\n
+17 1 month: give a month as YYYY-MM.\n
+18 1 month: give a month as YYYY-MM.\n
+19 1 month: give a month as YYYY-MM.\n
+== sweep-books-accounts-typical dump
+=312
+== sweep-books-set_account-typical transcript
+case sweep-books-set_account-typical
+1 1 label: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 label: required.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 account: give an account label or id from accounts.\n
+8 1 account: give an account label or id from accounts.\n
+9 1 account: give an account label or id from accounts.\n
+10 1 account: give an account label or id from accounts.\n
+11 1 account: give an account label or id from accounts.\n
+12 1 account: give an account label or id from accounts.\n
+13 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+14 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+15 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+16 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+17 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+18 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+19 1 kind: give bank, payment_institution, acquirer_wallet or other.\n
+20 1 kind: give bank, payment_institution, acquirer_wallet or other.\n
+21 1 kind: give bank, payment_institution, acquirer_wallet or other.\n
+22 1 kind: give bank, payment_institution, acquirer_wallet or other.\n
+23 1 kind: give bank, payment_institution, acquirer_wallet or other.\n
+24 1 kind: give bank, payment_institution, acquirer_wallet or other.\n
+25 1 currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+26 1 currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+27 1 currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+28 1 currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+29 1 currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+30 1 currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+31 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+32 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+33 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+34 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+35 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+36 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+37 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+38 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+39 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+40 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+41 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+42 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+43 1 closed_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+44 1 closed_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+45 1 closed_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+46 1 closed_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+47 1 closed_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+48 1 closed_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+49 1 account: give an account label or id from accounts.\n
+50 1 account: give an account label or id from accounts.\n
+51 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+52 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+53 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+54 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+55 1 kind: give bank, payment_institution, acquirer_wallet or other.\n
+56 1 kind: give bank, payment_institution, acquirer_wallet or other.\n
+57 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+58 1 currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+59 1 currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+60 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+61 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+62 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+63 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+64 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+65 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+66 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+67 1 label: required.\n
+68 1 closed_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+69 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+70 1 account: give an account label or id from accounts.\n
+71 1 account: give an account label or id from accounts.\n
+72 1 account: give an account label or id from accounts.\n
+73 1 account: give an account label or id from accounts.\n
+74 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+75 1 kind: required.\n
+76 1 kind: required.\n
+77 1 label: give 1 to 20 lower-case letters, digits or '-', starting with a letter.\n
+78 1 kind: give bank, payment_institution, acquirer_wallet or other.\n
+79 1 currency: give one of EUR, BGN, USD, GBP, CHF, RON, PLN, CZK, HUF, SEK, DKK, NOK, TRY.\n
+80 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+81 1 iban: give 15 to 34 letters and digits; spaces are removed.\n
+82 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+83 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+84 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+85 1 opened_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+86 1 closed_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+87 1 closed_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+== sweep-books-set_account-typical dump
+=312
+== sweep-books-submit_statement-typical transcript
+case sweep-books-submit_statement-typical
+1 1 account: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 account: give an account label or id from accounts.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 account: required.\n
+8 1 account: give an account label or id from accounts.\n
+9 1 account: give an account label or id from accounts.\n
+10 1 account: give an account label or id from accounts.\n
+11 1 account: give an account label or id from accounts.\n
+12 1 account: give an account label or id from accounts.\n
+13 1 account: give an account label or id from accounts.\n
+14 1 account: give an account label or id from accounts.\n
+15 1 account: give an account label or id from accounts.\n
+16 1 account: give an account label or id from accounts.\n
+17 1 account: give an account label or id from accounts.\n
+18 1 account: give an account label or id from accounts.\n
+19 1 account: give an account label or id from accounts.\n
+20 1 account: give an account label or id from accounts.\n
+21 1 account: give an account label or id from accounts.\n
+22 1 account: give an account label or id from accounts.\n
+23 1 account: give an account label or id from accounts.\n
+24 1 account: give an account label or id from accounts.\n
+25 1 account: give an account label or id from accounts.\n
+26 1 account: give an account label or id from accounts.\n
+27 1 account: give an account label or id from accounts.\n
+28 1 account: give an account label or id from accounts.\n
+29 1 account: give an account label or id from accounts.\n
+30 1 account: give an account label or id from accounts.\n
+31 1 account: give an account label or id from accounts.\n
+32 1 account: give an account label or id from accounts.\n
+33 1 account: give an account label or id from accounts.\n
+34 1 account: give an account label or id from accounts.\n
+35 1 account: give an account label or id from accounts.\n
+36 1 account: give an account label or id from accounts.\n
+37 1 account: give an account label or id from accounts.\n
+38 1 account: give an account label or id from accounts.\n
+39 1 account: give an account label or id from accounts.\n
+40 1 account: give an account label or id from accounts.\n
+41 1 account: give an account label or id from accounts.\n
+42 1 account: give an account label or id from accounts.\n
+43 1 account: give an account label or id from accounts.\n
+44 1 account: give an account label or id from accounts.\n
+45 1 account: give an account label or id from accounts.\n
+46 1 account: give an account label or id from accounts.\n
+47 1 account: give an account label or id from accounts.\n
+48 1 account: give an account label or id from accounts.\n
+49 1 account: give an account label or id from accounts.\n
+50 1 account: give an account label or id from accounts.\n
+51 1 account: give an account label or id from accounts.\n
+52 1 account: give an account label or id from accounts.\n
+53 1 account: give an account label or id from accounts.\n
+54 1 account: give an account label or id from accounts.\n
+55 1 account: give an account label or id from accounts.\n
+56 1 account: give an account label or id from accounts.\n
+57 1 account: give an account label or id from accounts.\n
+58 1 account: give an account label or id from accounts.\n
+59 1 account: give an account label or id from accounts.\n
+60 1 account: give an account label or id from accounts.\n
+61 1 account: give an account label or id from accounts.\n
+62 1 account: give an account label or id from accounts.\n
+63 1 account: give an account label or id from accounts.\n
+64 1 account: give an account label or id from accounts.\n
+65 1 account: give an account label or id from accounts.\n
+66 1 account: give an account label or id from accounts.\n
+67 1 account: give an account label or id from accounts.\n
+68 1 account: give an account label or id from accounts.\n
+69 1 account: give an account label or id from accounts.\n
+70 1 account: give an account label or id from accounts.\n
+71 1 account: give an account label or id from accounts.\n
+72 1 account: give an account label or id from accounts.\n
+73 1 account: give an account label or id from accounts.\n
+74 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+75 1 account: give an account label or id from accounts.\n
+76 1 account: give an account label or id from accounts.\n
+77 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+78 1 account: give an account label or id from accounts.\n
+79 1 account: give an account label or id from accounts.\n
+80 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+81 1 account: give an account label or id from accounts.\n
+82 1 account: give an account label or id from accounts.\n
+83 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+84 1 account: give an account label or id from accounts.\n
+85 1 account: give an account label or id from accounts.\n
+86 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+87 1 account: give an account label or id from accounts.\n
+88 1 account: give an account label or id from accounts.\n
+89 1 account: give an account label or id from accounts.\n
+90 1 account: give an account label or id from accounts.\n
+91 1 account: give an account label or id from accounts.\n
+92 1 account: give an account label or id from accounts.\n
+93 1 account: give an account label or id from accounts.\n
+94 1 account: give an account label or id from accounts.\n
+95 1 account: give an account label or id from accounts.\n
+96 1 account: give an account label or id from accounts.\n
+97 1 account: give an account label or id from accounts.\n
+98 1 account: give an account label or id from accounts.\n
+99 1 account: give an account label or id from accounts.\n
+100 1 account: give an account label or id from accounts.\n
+101 1 account: give an account label or id from accounts.\n
+102 1 account: give an account label or id from accounts.\n
+103 1 account: give an account label or id from accounts.\n
+104 1 account: give an account label or id from accounts.\n
+105 1 account: give an account label or id from accounts.\n
+106 1 account: give an account label or id from accounts.\n
+107 1 account: give an account label or id from accounts.\n
+108 1 account: give an account label or id from accounts.\n
+109 1 account: give an account label or id from accounts.\n
+110 1 account: give an account label or id from accounts.\n
+111 1 account: give an account label or id from accounts.\n
+112 1 account: give an account label or id from accounts.\n
+113 1 account: give an account label or id from accounts.\n
+114 1 account: give an account label or id from accounts.\n
+115 1 account: give an account label or id from accounts.\n
+116 1 account: give an account label or id from accounts.\n
+117 1 account: give an account label or id from accounts.\n
+118 1 account: give an account label or id from accounts.\n
+119 1 account: give an account label or id from accounts.\n
+120 1 account: give an account label or id from accounts.\n
+121 1 account: give an account label or id from accounts.\n
+122 1 account: give an account label or id from accounts.\n
+123 1 account: give an account label or id from accounts.\n
+124 1 account: give an account label or id from accounts.\n
+125 1 account: give an account label or id from accounts.\n
+126 1 account: give an account label or id from accounts.\n
+127 1 account: give an account label or id from accounts.\n
+== sweep-books-submit_statement-typical dump
+=312
+== sweep-books-submit_lines-typical transcript
+case sweep-books-submit_lines-typical
+1 1 statement_id: required.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 1 statement_id: no statement 1.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 statement_id: required.\n
+8 1 statement_id: no statement 1.\n
+9 1 account: give an account label or id from accounts.\n
+10 1 account: give an account label or id from accounts.\n
+11 1 account: give an account label or id from accounts.\n
+12 1 account: give an account label or id from accounts.\n
+13 1 account: give an account label or id from accounts.\n
+14 1 account: give an account label or id from accounts.\n
+15 1 statement_id: give a whole number from 1 to 1024.\n
+16 1 statement_id: give a whole number from 1 to 1024.\n
+17 1 statement_id: give a whole number from 1 to 1024.\n
+18 1 statement_id: give a whole number from 1 to 1024.\n
+19 1 statement_id: give a whole number from 1 to 1024.\n
+20 1 statement_id: give a whole number from 1 to 1024.\n
+21 1 statement_id: no statement 1.\n
+22 1 statement_id: no statement 1.\n
+23 1 statement_id: no statement 1.\n
+24 1 statement_id: no statement 1.\n
+25 1 statement_id: no statement 1.\n
+26 1 statement_id: no statement 1.\n
+27 1 account: give an account label or id from accounts.\n
+28 1 account: give an account label or id from accounts.\n
+29 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+30 1 account: give an account label or id from accounts.\n
+31 1 account: give an account label or id from accounts.\n
+32 1 account: give an account label or id from accounts.\n
+33 1 account: give an account label or id from accounts.\n
+34 1 statement_id: give a whole number from 1 to 1024.\n
+35 1 statement_id: no statement 1.\n
+36 1 statement_id: no statement 1024.\n
+37 1 statement_id: give a whole number from 1 to 1024.\n
+38 1 statement_id: no statement 1.\n
+39 1 statement_id: no statement 1.\n
+40 1 statement_id: no statement 1.\n
+41 1 statement_id: no statement 1.\n
+== sweep-books-submit_lines-typical dump
+=312
+== sweep-books-lines-typical transcript
+case sweep-books-lines-typical
+1 0 Bank lines 2026-10: 0 lines, in 0.00 EUR, out 0.00 EUR; unmatched 0, 0.00 EUR.\nNo unmatched lines.\n
+2 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+3 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+4 1 http 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: arguments must be an object"}}
+5 0 Bank lines 2026-10: 0 lines, in 0.00 EUR, out 0.00 EUR; unmatched 0, 0.00 EUR.\nNo unmatched lines.\n
+6 1 unknown argument: zz_unknown.\n
+7 1 month: give a month as YYYY-MM.\n
+8 1 month: give a month as YYYY-MM.\n
+9 1 month: give a month as YYYY-MM.\n
+10 1 month: give a month as YYYY-MM.\n
+11 1 month: give a month as YYYY-MM.\n
+12 1 month: give a month as YYYY-MM.\n
+13 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+14 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+15 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+16 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+17 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+18 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+19 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+20 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+21 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+22 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+23 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+24 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+25 1 account: give an account label or id from accounts.\n
+26 1 account: give an account label or id from accounts.\n
+27 1 account: give an account label or id from accounts.\n
+28 1 account: give an account label or id from accounts.\n
+29 1 account: give an account label or id from accounts.\n
+30 1 account: give an account label or id from accounts.\n
+31 1 source: give bank or cash.\n
+32 1 source: give bank or cash.\n
+33 1 source: give bank or cash.\n
+34 1 source: give bank or cash.\n
+35 1 source: give bank or cash.\n
+36 1 source: give bank or cash.\n
+37 1 status: give unmatched, matched or all.\n
+38 1 status: give unmatched, matched or all.\n
+39 1 status: give unmatched, matched or all.\n
+40 1 status: give unmatched, matched or all.\n
+41 1 status: give unmatched, matched or all.\n
+42 1 status: give unmatched, matched or all.\n
+43 1 offset: give a whole number from 0 to 16384.\n
+44 1 offset: give a whole number from 0 to 16384.\n
+45 1 offset: give a whole number from 0 to 16384.\n
+46 1 offset: give a whole number from 0 to 16384.\n
+47 1 offset: give a whole number from 0 to 16384.\n
+48 1 offset: give a whole number from 0 to 16384.\n
+49 1 month: give a month as YYYY-MM.\n
+50 1 month: give a month as YYYY-MM.\n
+51 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+52 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+53 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+54 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+55 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+56 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+57 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+58 1 account: give an account label or id from accounts.\n
+59 1 account: give an account label or id from accounts.\n
+60 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+61 1 source: give bank or cash.\n
+62 1 source: give bank or cash.\n
+63 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+64 1 status: give unmatched, matched or all.\n
+65 1 status: give unmatched, matched or all.\n
+66 1 http 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}
+67 1 month: give a month as YYYY-MM.\n
+68 1 month: give a month as YYYY-MM.\n
+69 1 month: give a month as YYYY-MM.\n
+70 1 month: give a month as YYYY-MM.\n
+71 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+72 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+73 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+74 1 from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+75 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+76 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+77 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+78 1 to_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.\n
+79 1 account: give an account label or id from accounts.\n
+80 1 account: give an account label or id from accounts.\n
+81 1 account: give an account label or id from accounts.\n
+82 1 account: give an account label or id from accounts.\n
+83 1 source: give bank or cash.\n
+84 1 status: give unmatched, matched or all.\n
+85 1 offset: give a whole number from 0 to 16384.\n
+86 0 Bank lines 2026-10: 0 lines, in 0.00 EUR, out 0.00 EUR; unmatched 0, 0.00 EUR.\nNo unmatched lines.\n
+87 0 Bank lines 2026-10: 0 lines, in 0.00 EUR, out 0.00 EUR; unmatched 0, 0.00 EUR.\nNo unmatched lines.\n
+88 1 offset: give a whole number from 0 to 16384.\n
+== sweep-books-lines-typical dump
+=312

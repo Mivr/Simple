@@ -1,0 +1,80 @@
+case apply-once
+at 1796889600
+call token:caller01 books.set_account {"label":"bank-main","kind":"bank","currency":"EUR","opened_date":"2025-01-01","iban":"BG51EXMP96611020345678"}
+call token:caller01 books.set_account {"label":"wallet-eur","kind":"acquirer_wallet","currency":"EUR","opened_date":"2025-01-01"}
+call token:caller01 books.set_account {"label":"bank-leva","kind":"bank","currency":"BGN","opened_date":"2025-01-01"}
+call token:caller01 books.submit_statement {"account":"bank-main","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"wallet-eur","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_statement {"account":"bank-leva","from_date":"2026-09-01","to_date":"2026-12-31","opening":0,"closing":0,"line_count":0}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-04","amount":500,"bank_ref":"1","seq":2,"kind":"own_transfer"}]}
+call token:caller01 books.submit_lines {"statement_id":2,"lines":[{"booked_date":"2026-11-05","amount":-500,"bank_ref":"2","seq":3,"kind":"own_transfer"}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-10","amount":70,"bank_ref":"3","seq":4,"kind":"own_transfer"}]}
+call token:caller01 books.submit_lines {"statement_id":2,"lines":[{"booked_date":"2026-11-09","amount":-70,"bank_ref":"4","seq":5,"kind":"own_transfer"},{"booked_date":"2026-11-12","amount":-70,"bank_ref":"5","seq":6,"kind":"own_transfer"}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-29","amount":-120,"bank_ref":"6","seq":7,"kind":"payout"}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-12","amount":300,"bank_ref":"7","seq":8,"kind":"cash_deposit"}]}
+call token:caller01 cash.add {"direction":"out","amount":300,"date":"2026-11-11","kind":"transfer","category":"pass_through","counterparty":"Bank","note":"n"}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-15","amount":-40,"bank_ref":"8","seq":9,"kind":"cash_withdrawal"}]}
+call token:caller01 cash.add {"direction":"in","amount":40,"date":"2026-11-14","kind":"transfer","category":"pass_through","counterparty":"Bank","note":"n"}
+call token:caller01 cash.add {"direction":"in","amount":40,"date":"2026-11-16","kind":"transfer","category":"pass_through","counterparty":"Bank","note":"n"}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-16","amount":-0.3,"bank_ref":"9","seq":10,"kind":"fee","name":"Example Bank","reference":"Transfer"},{"booked_date":"2026-11-17","amount":-2.5,"bank_ref":"10","seq":11,"kind":"transfer_out","name":"Example Bank","reference":"Месечна ТАКСА"}]}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-18","amount":-25,"bank_ref":"11","seq":12,"kind":"transfer_out","name":"Crew","reference":"Advance","party_account":"BG83EXMP77771012345678"},{"booked_date":"2026-11-19","amount":-18,"bank_ref":"12","seq":13,"kind":"transfer_out","name":"Crew","reference":"Taxi","party_account":"BG83EXMP77771012345678"}]}
+call token:caller01 bank.request_payment {"iban":"BG83EXMP77771012345678","amount":25,"reason":"Test","due_date":"2026-12-20"}
+call token:caller01 bank.request_payment {"iban":"BG83EXMP77771012345678","amount":18,"reason":"Test","due_date":"2026-12-20"}
+call token:caller01 bank.request_payment {"iban":"BG83EXMP77771012345678","amount":18,"reason":"Test","due_date":"2026-12-20"}
+call token:caller01 bank.request_payment {"iban":"BG83EXMP77771012345678","amount":25,"reason":"Test","due_date":"2026-12-20"}
+call token:caller01 books.submit_lines {"statement_id":1,"lines":[{"booked_date":"2026-11-20","amount":-245.8,"bank_ref":"13","seq":14,"kind":"transfer_out","name":"Example Ice Ltd","reference":"Ice","party_account":"BG95EXMP12341012345678"},{"booked_date":"2026-11-21","amount":-100,"bank_ref":"14","seq":15,"kind":"transfer_out","name":"Example Print Ltd","reference":"Posters","party_account":"BG10EXMP55551012345678"},{"booked_date":"2026-11-22","amount":-33,"bank_ref":"15","seq":16,"kind":"transfer_out","name":"Example Glass Ltd","reference":"Payment of invoice 0000004711"},{"booked_date":"2026-11-23","amount":-9.99,"bank_ref":"16","seq":17,"kind":"transfer_out"}]}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000001","path":"inbox/scan_0001.pdf","md5":"0000000000000000000000005a5a5a5b","size_bytes":20001,"mime_type":"application/pdf","modified_utc_s":1796000001}
+call token:caller01 invoices.submit_reading {"invoice_id":1,"outcome":"read","supplier_name":"Example Ice Ltd","invoice_number":"1234","issue_date":"2026-11-10","gross":245.8,"currency":"EUR","payment_method":"bank_transfer","document_kind":"invoice","paid_on_document":false,"iban":"BG95EXMP12341012345678"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000002","path":"inbox/scan_0002.pdf","md5":"0000000000000000000000005a5a5a5c","size_bytes":20002,"mime_type":"application/pdf","modified_utc_s":1796000002}
+call token:caller01 invoices.submit_reading {"invoice_id":2,"outcome":"read","supplier_name":"Example Print Ltd","invoice_number":"P-1","issue_date":"2026-11-10","gross":60,"currency":"EUR","payment_method":"bank_transfer","document_kind":"invoice","paid_on_document":false,"iban":"BG10EXMP55551012345678"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000003","path":"inbox/scan_0003.pdf","md5":"0000000000000000000000005a5a5a5d","size_bytes":20003,"mime_type":"application/pdf","modified_utc_s":1796000003}
+call token:caller01 invoices.submit_reading {"invoice_id":3,"outcome":"read","supplier_name":"Example Print Ltd","invoice_number":"P-2","issue_date":"2026-11-10","gross":25,"currency":"EUR","payment_method":"bank_transfer","document_kind":"invoice","paid_on_document":false,"iban":"BG10EXMP55551012345678"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000004","path":"inbox/scan_0004.pdf","md5":"0000000000000000000000005a5a5a5e","size_bytes":20004,"mime_type":"application/pdf","modified_utc_s":1796000004}
+call token:caller01 invoices.submit_reading {"invoice_id":4,"outcome":"read","supplier_name":"Example Print Ltd","invoice_number":"P-3","issue_date":"2026-11-10","gross":40,"currency":"EUR","payment_method":"bank_transfer","document_kind":"invoice","paid_on_document":false,"iban":"BG10EXMP55551012345678"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000005","path":"inbox/scan_0005.pdf","md5":"0000000000000000000000005a5a5a5f","size_bytes":20005,"mime_type":"application/pdf","modified_utc_s":1796000005}
+call token:caller01 invoices.submit_reading {"invoice_id":5,"outcome":"read","supplier_name":"Example Glass Ltd","invoice_number":"INV-4711","issue_date":"2026-11-10","gross":33,"currency":"EUR","payment_method":"bank_transfer","document_kind":"invoice","paid_on_document":false}
+call token:caller01 books.submit_lines {"statement_id":2,"lines":[{"booked_date":"2026-11-08","amount":1200,"bank_ref":"17","seq":18,"kind":"card_settlement","night":"2026-11-07","rows":12},{"booked_date":"2026-11-25","amount":88,"bank_ref":"18","seq":19,"kind":"card_settlement"}]}
+call token:caller01 cash.add {"direction":"out","amount":30,"date":"2026-11-20","kind":"expense","category":"supplies","counterparty":"Shop","note":"n"}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000006","path":"inbox/scan_0006.pdf","md5":"0000000000000000000000005a5a5a60","size_bytes":20006,"mime_type":"application/pdf","modified_utc_s":1796000006}
+call token:caller01 invoices.submit_reading {"invoice_id":6,"outcome":"read","supplier_name":"Shop Ltd","invoice_number":"S1","issue_date":"2026-11-10","gross":10,"currency":"EUR","payment_method":"bank_transfer","document_kind":"invoice","paid_on_document":false}
+call token:caller01 invoices.submit_file {"drive_file_id":"1Exmpl0Fi1e0000000000000000000007","path":"inbox/scan_0007.pdf","md5":"0000000000000000000000005a5a5a61","size_bytes":20007,"mime_type":"application/pdf","modified_utc_s":1796000007}
+call token:caller01 invoices.submit_reading {"invoice_id":7,"outcome":"read","supplier_name":"Shop Ltd","invoice_number":"S2","issue_date":"2026-11-10","gross":20,"currency":"EUR","payment_method":"bank_transfer","document_kind":"invoice","paid_on_document":false}
+call token:caller01 invoices.link_payment {"invoice_id":6,"cash_entry_id":4}
+call token:caller01 invoices.link_payment {"invoice_id":7,"cash_entry_id":4}
+call token:caller01 cash.add {"direction":"out","amount":4.5,"date":"2026-11-21","kind":"correction","category":"count_reconciliation","counterparty":"Nobody","note":"n"}
+call token:caller01 cash.add {"direction":"out","amount":60,"date":"2026-11-22","kind":"transfer","category":"staff_advance","counterparty":"Boris","note":"n"}
+call token:caller01 cash.add {"direction":"out","amount":12,"date":"2026-11-23","kind":"expense","category":"supplies","counterparty":"Kiosk","note":"n"}
+# booktool_suggest/apply_makes_the_certain_matches_once
+call token:caller01 books.apply_suggestions {"month":"2026-11"}
+call token:caller01 books.apply_suggestions {"month":"2026-11"}
+call token:caller01 books.suggest {"month":"2026-11","account":"bank-main"}
+# expect Match 1: line 1 500.00 EUR, line 2 -500.00 EUR (R1 own transfer)\n
+# expect Match 2: line 17 1200.00 EUR, reason card_income night 2026-11-07 (R4 card settlement)\n
+# expect Match 3: line 7 300.00 EUR, cash 1 -300.00 EUR (R2 cash deposit)\n
+# expect Match 4: line 9 -0.30 EUR, reason fee (R3 fee row)\n
+# expect No certain suggestions for 2026-11.\n
+# expect Line 3 | 2026-11-10 | bank-main | 70.00 EUR | own_transfer | unmatched\n
+# expect   -> maybe: line 4 of wallet-eur (R1 own transfer) | match {"line_ids":[4,3]}\n
+# expect   -> maybe: line 5 of wallet-eur (R1 own transfer) | match {"line_ids":[3,5]}\n
+# expect Line 8 | 2026-11-15 | bank-main | -40.00 EUR | cash_withdrawal | unmatched\n
+# expect   -> maybe: cash entry 2 (R2 cash withdrawal) | match {"line_ids":[8],"cash_ids":[2]}\n
+# expect   -> maybe: cash entry 3 (R2 cash withdrawal) | match {"line_ids":[8],"cash_ids":[3]}\n
+# expect Line 10 | 2026-11-17 | bank-main | -2.50 EUR | transfer_out | Example Bank | 
+# expect Месечна ТАКСА | 
+# expect unmatched\n
+# expect   -> maybe: reason fee (R3 fee row) | match {"line_ids":[10],"reason":"fee"}\n
+# expect Line 12 | 2026-11-19 | bank-main | -18.00 EUR | transfer_out | Crew | Taxi | BG83EXMP77771012345678 
+# expect | unmatched\n
+# expect Line 13 | 2026-11-20 | bank-main | -245.80 EUR | transfer_out | Example Ice Ltd | Ice | 
+# expect BG95EXMP12341012345678 | unmatched\n
+# expect   -> maybe: invoice 1, 245.80 EUR open (R6 invoice by IBAN) | match 
+# expect Line 14 | 2026-11-21 | bank-main | -100.00 EUR | transfer_out | Example Print Ltd | Posters | 
+# expect BG10EXMP55551012345678 | unmatched\n
+# expect   -> maybe: invoices 2 + 4, 100.00 EUR open (R6 invoice by IBAN) | match 
+# expect Line 15 | 2026-11-22 | bank-main | -33.00 EUR | transfer_out | Example Glass Ltd | Payment of 
+# expect invoice 0000004711 | unmatched\n
+# expect   -> maybe: invoice 5, 33.00 EUR open (R7 invoice number in the reference) | match 
+# expect Line 16 | 2026-11-23 | bank-main | -9.99 EUR | transfer_out | unmatched\n
+# expect   -> no suggestion\n
+# expect Line 6 | 2026-11-29 | bank-main | -120.00 EUR | payout | unmatched\n
+# expect   -> maybe: reason own_transfer (R1 in transit) | match 
