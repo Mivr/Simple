@@ -15,6 +15,7 @@ concurrency:
 env:
   BUCK2_AUTO_MODE: local
   BUCK2_AUTO_WRITES: 16
+  BUCK2_AUTO_JOBS: 3
 jobs:
   plan:
     runs-on: ubuntu-24.04
