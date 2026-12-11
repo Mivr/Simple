@@ -166,10 +166,45 @@ static void t_a_payload_room_too_small_is_a_refusal(ctest_t *test) {
 }
 
 static void t_the_names_of_unknown_keys_and_rules_are_safe(ctest_t *test) {
-    CHECK_EQ_STR(test, club_venue_key_name(VENUE_KEYS), "an unknown key");
-    CHECK_EQ_STR(test, club_venue_rule_text(VENUE_RULES), "breaks an unknown rule");
-    CHECK_EQ_STR(test, club_venue_key_name(VENUE_KEYS - 1), "D1_BRAND_8");
-    CHECK_EQ_STR(test, club_venue_rule_text(VENUE_RULES - 1), "repeats the outside id of an earlier brand");
+    CHECK_EQ_STR(test, club_venue_key_name(15), "an unknown key");
+    CHECK_EQ_STR(test, club_venue_rule_text(14), "breaks an unknown rule");
+    CHECK_EQ_STR(test, club_venue_key_name(14), "D1_BRAND_8");
+    CHECK_EQ_STR(test, club_venue_rule_text(13), "repeats the outside id of an earlier brand");
+    CHECK_EQ_STR(test, club_venue_key_name(0), "ICASH_DOOR_REGISTERS");
+    CHECK_EQ_STR(test, club_venue_key_name(5), "VIVA_TILL_TERMINALS");
+    CHECK_EQ_STR(test, club_venue_key_name(6), "VIVA_SALES_FROM");
+    CHECK_EQ_STR(test, club_venue_key_name(7), "D1_BRAND_1");
+    CHECK_EQ_STR(test, club_venue_rule_text(0), "is valid");
+}
+
+static void t_the_key_and_rule_numbers_are_fixed(ctest_t *test) {
+    CHECK_EQ_U64(test, VENUE_KEY_DOOR, 0);
+    CHECK_EQ_U64(test, VENUE_KEY_BAR, 1);
+    CHECK_EQ_U64(test, VENUE_KEY_CASH, 2);
+    CHECK_EQ_U64(test, VENUE_KEY_CARD, 3);
+    CHECK_EQ_U64(test, VENUE_KEY_TIPS, 4);
+    CHECK_EQ_U64(test, VENUE_KEY_TERMINALS, 5);
+    CHECK_EQ_U64(test, VENUE_KEY_SALES_FROM, 6);
+    CHECK_EQ_U64(test, VENUE_KEY_BRAND_FIRST, 7);
+    CHECK_EQ_U64(test, VENUE_KEYS, 15);
+    CHECK_EQ_U64(test, VENUE_OK, 0);
+    CHECK_EQ_U64(test, VENUE_NOT_IDS, 1);
+    CHECK_EQ_U64(test, VENUE_TOO_MANY, 2);
+    CHECK_EQ_U64(test, VENUE_REPEATED, 3);
+    CHECK_EQ_U64(test, VENUE_SHARES_DOOR, 4);
+    CHECK_EQ_U64(test, VENUE_SHARES_CASH, 5);
+    CHECK_EQ_U64(test, VENUE_NOT_TIPS, 6);
+    CHECK_EQ_U64(test, VENUE_PARTIAL, 7);
+    CHECK_EQ_U64(test, VENUE_NOT_A_DAY, 8);
+    CHECK_EQ_U64(test, VENUE_NOT_A_BRAND, 9);
+    CHECK_EQ_U64(test, VENUE_NOT_AN_OUTSIDE_ID, 10);
+    CHECK_EQ_U64(test, VENUE_NOT_AN_ADDRESS, 11);
+    CHECK_EQ_U64(test, VENUE_NOT_A_NAME, 12);
+    CHECK_EQ_U64(test, VENUE_SAME_BRAND, 13);
+    CHECK_EQ_U64(test, VENUE_RULES, 14);
+    CHECK_EQ_U64(test, CLUB_SETTINGS, 3);
+    CHECK_EQ_U64(test, CLUB_VENUE_ICASH_KEYS, 5);
+    CHECK_EQ_U64(test, CLUB_VENUE_BRAND_KEYS, 8);
 }
 
 CTEST_SUITE("club_venue_settings",
@@ -181,4 +216,5 @@ CTEST_SUITE("club_venue_settings",
              t_a_refusal_names_the_key_and_the_rule_but_not_the_value},
             {"a_long_problem_keeps_the_pieces_that_fit", t_a_long_problem_keeps_the_pieces_that_fit},
             {"a_payload_room_too_small_is_a_refusal", t_a_payload_room_too_small_is_a_refusal},
-            {"the_names_of_unknown_keys_and_rules_are_safe", t_the_names_of_unknown_keys_and_rules_are_safe})
+            {"the_names_of_unknown_keys_and_rules_are_safe", t_the_names_of_unknown_keys_and_rules_are_safe},
+            {"the_key_and_rule_numbers_are_fixed", t_the_key_and_rule_numbers_are_fixed})

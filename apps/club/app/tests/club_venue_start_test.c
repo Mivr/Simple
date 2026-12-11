@@ -9,6 +9,8 @@
 #include "systems/outside/icash/icash_parse_receipts/icash_parse_receipts.h"
 #include "systems/outside/viva/viva_parse/viva_parse.h"
 
+enum { OUTSIDE_NUMBER = CLUB_OUTSIDE + 1 };
+
 static const char venue[] =
     "ICASH_DOOR_REGISTERS=1,5\nICASH_BAR_REGISTERS=4\nICASH_CASH_PAY_TYPES=1\nICASH_CARD_PAY_TYPES=3,7\n"
     "ICASH_TIP_ITEMS=TIP-1,9001\nVIVA_TILL_TERMINALS=16000001,16000002\nVIVA_SALES_FROM=2025-01-01\n"
@@ -48,7 +50,7 @@ static bool restart(const char *keys) { return club_sim_stopped() && write_file(
 
 static uint32_t posted(uint16_t kind) {
     if (!club_sim_walk(&club_sim_walked)) return UINT32_MAX;
-    return walk_kit_kinds(&club_sim_walked, CLUB_OUTSIDE, kind);
+    return walk_kit_kinds(&club_sim_walked, OUTSIDE_NUMBER, kind);
 }
 
 static bool posted_are(uint32_t tills, uint32_t config, uint32_t brands) {
@@ -61,12 +63,7 @@ static const void *state_of(const char *name, uint32_t bytes) {
     return found == bytes ? state : NULL;
 }
 
-static void dump(void) {
-    for (uint32_t index = 0; index < hostsim_line_count(&club_sim_host); index++) fprintf(stderr, "LINE %s\n", hostsim_line_at(&club_sim_host, index)->text);
-}
-
 static void t_a_start_posts_each_configured_setting_once(ctest_t *test) {
-    if (!first_start(venue)) dump();
     const icash_parse_receipts_tills *tills;
     const viva_parse_config *config;
     const d1_parse_brands *brands;

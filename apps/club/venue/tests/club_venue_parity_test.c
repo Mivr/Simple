@@ -5,8 +5,9 @@
 
 static core_str_t text_of(const char *text) { return text == NULL ? (core_str_t){NULL, 0} : core_str_from_cstr(text); }
 
-static venue_parity_verdict tills(const char *door, const char *bar, const char *cash, const char *card, const char *tips) {
-    core_str_t values[CLUB_VENUE_ICASH_KEYS] = {text_of(door), text_of(bar), text_of(cash), text_of(card), text_of(tips)};
+static venue_parity_verdict tills(const char *const texts[CLUB_VENUE_ICASH_KEYS]) {
+    core_str_t values[CLUB_VENUE_ICASH_KEYS];
+    for (size_t key = 0; key < CLUB_VENUE_ICASH_KEYS; key++) values[key] = text_of(texts[key]);
     return venue_parity_tills(values);
 }
 
@@ -19,22 +20,22 @@ static venue_parity_verdict brands(const char *first, const char *second, uint8_
 }
 
 static void t_the_icash_map_agrees_with_the_old_loader(ctest_t *test) {
-    CHECK_EQ_U64(test, tills("1,5", "4", "1", "3,7", "TIP-1,9001"), PARITY_SAME_VALUE);
-    CHECK_EQ_U64(test, tills("1,2,3,4,5,6,7,8", "4294967295", "9", "10", "!,~,a,12345678901234567890"), PARITY_SAME_VALUE);
-    CHECK_EQ_U64(test, tills(NULL, NULL, NULL, NULL, NULL), PARITY_SAME_UNCONFIGURED);
-    CHECK_EQ_U64(test, tills("", "", "", "", ""), PARITY_SAME_UNCONFIGURED);
-    CHECK_EQ_U64(test, tills("1", NULL, "1", "3", "T"), PARITY_SAME_REFUSED);
-    CHECK_EQ_U64(test, tills("1", "", "1", "3", "T"), PARITY_SAME_REFUSED);
-    CHECK_EQ_U64(test, tills("01", "4", "1", "3", "T"), PARITY_SAME_REFUSED);
-    CHECK_EQ_U64(test, tills("1", "4294967296", "1", "3", "T"), PARITY_SAME_REFUSED);
-    CHECK_EQ_U64(test, tills("1,2,3,4,5,6,7,8,9", "10", "1", "3", "T"), PARITY_SAME_REFUSED);
-    CHECK_EQ_U64(test, tills("1,1", "4", "1", "3", "T"), PARITY_SAME_REFUSED);
-    CHECK_EQ_U64(test, tills("1,4", "4", "1", "3", "T"), PARITY_SAME_REFUSED);
-    CHECK_EQ_U64(test, tills("1", "4", "1,3", "3", "T"), PARITY_SAME_REFUSED);
-    CHECK_EQ_U64(test, tills("1", "4", "1", "3", "A,B,C,D,E"), PARITY_SAME_REFUSED);
-    CHECK_EQ_U64(test, tills("1", "4", "1", "3", "123456789012345678901"), PARITY_SAME_REFUSED);
-    CHECK_EQ_U64(test, tills("1", "4", "1", "3", "T,"), PARITY_SAME_REFUSED);
-    CHECK_EQ_U64(test, tills("1", "4", "1", "3", "T\x7f"), PARITY_SAME_REFUSED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1,5", "4", "1", "3,7", "TIP-1,9001"}), PARITY_SAME_VALUE);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1,2,3,4,5,6,7,8", "4294967295", "9", "10", "!,~,a,12345678901234567890"}), PARITY_SAME_VALUE);
+    CHECK_EQ_U64(test, tills((const char *const[]){NULL, NULL, NULL, NULL, NULL}), PARITY_SAME_UNCONFIGURED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"", "", "", "", ""}), PARITY_SAME_UNCONFIGURED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1", NULL, "1", "3", "T"}), PARITY_SAME_REFUSED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1", "", "1", "3", "T"}), PARITY_SAME_REFUSED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"01", "4", "1", "3", "T"}), PARITY_SAME_REFUSED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1", "4294967296", "1", "3", "T"}), PARITY_SAME_REFUSED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1,2,3,4,5,6,7,8,9", "10", "1", "3", "T"}), PARITY_SAME_REFUSED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1,1", "4", "1", "3", "T"}), PARITY_SAME_REFUSED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1,4", "4", "1", "3", "T"}), PARITY_SAME_REFUSED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1", "4", "1,3", "3", "T"}), PARITY_SAME_REFUSED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1", "4", "1", "3", "A,B,C,D,E"}), PARITY_SAME_REFUSED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1", "4", "1", "3", "123456789012345678901"}), PARITY_SAME_REFUSED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1", "4", "1", "3", "T,"}), PARITY_SAME_REFUSED);
+    CHECK_EQ_U64(test, tills((const char *const[]){"1", "4", "1", "3", "T\x7f"}), PARITY_SAME_REFUSED);
 }
 
 static void t_the_viva_config_agrees_with_the_old_loader(ctest_t *test) {

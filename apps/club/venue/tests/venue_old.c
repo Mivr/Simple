@@ -30,6 +30,20 @@ static core_str_t table_get(void *context, core_str_t key) {
     return (core_str_t){NULL, 0};
 }
 
+static void copy_map(const icash_map_t *map, venue_old_tills *tills) {
+    memcpy(tills->ids[0], map->door, sizeof map->door);
+    memcpy(tills->ids[1], map->bar, sizeof map->bar);
+    memcpy(tills->ids[2], map->cash, sizeof map->cash);
+    memcpy(tills->ids[3], map->card, sizeof map->card);
+    tills->counts[0] = map->n_door;
+    tills->counts[1] = map->n_bar;
+    tills->counts[2] = map->n_cash;
+    tills->counts[3] = map->n_card;
+    memcpy(tills->tip, map->tip, sizeof map->tip);
+    memcpy(tills->tip_bytes, map->tip_len, sizeof map->tip_len);
+    tills->tip_count = map->n_tip;
+}
+
 bool venue_old_tills_load(const core_str_t values[5], venue_old_tills *tills) {
     static icash_map_t map;
     old_pair pairs[5];
@@ -38,17 +52,7 @@ bool venue_old_tills_load(const core_str_t values[5], venue_old_tills *tills) {
     for (size_t index = 0; index < 5; index++) pairs[index] = (old_pair){icash_keys[index], values[index]};
     memset(tills, 0, sizeof *tills);
     if (!icash_map_load(&config, &map)) return false;
-    memcpy(tills->ids[0], map.door, sizeof map.door);
-    memcpy(tills->ids[1], map.bar, sizeof map.bar);
-    memcpy(tills->ids[2], map.cash, sizeof map.cash);
-    memcpy(tills->ids[3], map.card, sizeof map.card);
-    tills->counts[0] = map.n_door;
-    tills->counts[1] = map.n_bar;
-    tills->counts[2] = map.n_cash;
-    tills->counts[3] = map.n_card;
-    memcpy(tills->tip, map.tip, sizeof map.tip);
-    memcpy(tills->tip_bytes, map.tip_len, sizeof map.tip_len);
-    tills->tip_count = map.n_tip;
+    copy_map(&map, tills);
     return true;
 }
 

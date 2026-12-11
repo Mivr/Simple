@@ -50,6 +50,11 @@ static bool old_viva(core_str_t terminals, core_str_t from, uint8_t *count, int3
     return !club_venue_present(from) || venue_old_day(from, day);
 }
 
+static bool viva_equal(uint8_t count, int32_t day, bool dated) {
+    if (new_config.terminal_count != count || memcmp(new_config.terminals, old_terminals, sizeof old_terminals) != 0) return false;
+    return new_config.start_set == (dated ? 1u : 0u) && new_config.start_day == day;
+}
+
 venue_parity_verdict venue_parity_viva(core_str_t terminals, core_str_t from) {
     club_venue_refusal refusal = club_venue_viva(terminals, from, &new_config);
     uint8_t count = 0;
@@ -57,10 +62,7 @@ venue_parity_verdict venue_parity_viva(core_str_t terminals, core_str_t from) {
     bool old_ok = old_viva(terminals, from, &count, &day);
     if (old_ok != (refusal.rule == VENUE_OK)) return PARITY_DIFFERENT;
     if (!old_ok) return new_config.terminal_count == 0 && new_config.start_set == 0 ? PARITY_SAME_REFUSED : PARITY_DIFFERENT;
-    if (new_config.terminal_count != count || memcmp(new_config.terminals, old_terminals, sizeof old_terminals) != 0) {
-        return PARITY_DIFFERENT;
-    }
-    if (new_config.start_set != (club_venue_present(from) ? 1u : 0u) || new_config.start_day != day) return PARITY_DIFFERENT;
+    if (!viva_equal(count, day, club_venue_present(from))) return PARITY_DIFFERENT;
     return count == 0 && !club_venue_present(from) ? PARITY_SAME_UNCONFIGURED : PARITY_SAME_VALUE;
 }
 

@@ -6,16 +6,16 @@
 
 enum { ID_LISTS = 4 };
 
-static club_venue_refusal refusal_of(uint8_t rule, uint8_t key) { return (club_venue_refusal){.rule = rule, .key = key}; }
+static club_venue_refusal refusal_of(club_venue_rule rule, club_venue_key key) { return (club_venue_refusal){.rule = rule, .key = key}; }
 
 static club_venue_refusal id_lists(const core_str_t values[CLUB_VENUE_ICASH_KEYS], icash_tills_set *tills) {
     uint32_t *lists[ID_LISTS] = {tills->door, tills->bar, tills->cash, tills->card};
     uint8_t *counts[ID_LISTS] = {&tills->door_count, &tills->bar_count, &tills->cash_count, &tills->card_count};
-    for (uint8_t key = 0; key < ID_LISTS; key++) {
-        uint8_t rule = club_venue_ids(values[key], lists[key], ICASH_TILLS_IDS, counts[key]);
+    for (club_venue_key key = VENUE_KEY_DOOR; key < ID_LISTS; key++) {
+        club_venue_rule rule = club_venue_ids(values[key], lists[key], ICASH_TILLS_IDS, counts[key]);
         if (rule != VENUE_OK) return refusal_of(rule, key);
     }
-    return refusal_of(VENUE_OK, 0);
+    return refusal_of(VENUE_OK, VENUE_KEY_DOOR);
 }
 
 static bool apart(const uint32_t *left, uint8_t left_count, const uint32_t *right, uint8_t right_count) {
@@ -33,15 +33,15 @@ static club_venue_refusal missing_key(const core_str_t values[CLUB_VENUE_ICASH_K
         if (club_venue_present(values[key])) given++;
     }
     *none = given == 0;
-    for (uint8_t key = 0; key < CLUB_VENUE_ICASH_KEYS && given > 0; key++) {
+    for (club_venue_key key = VENUE_KEY_DOOR; key < CLUB_VENUE_ICASH_KEYS && given > 0; key++) {
         if (!club_venue_present(values[key])) return refusal_of(VENUE_PARTIAL, key);
     }
-    return refusal_of(VENUE_OK, 0);
+    return refusal_of(VENUE_OK, VENUE_KEY_DOOR);
 }
 
 static club_venue_refusal checked(const core_str_t values[CLUB_VENUE_ICASH_KEYS], icash_tills_set *tills) {
     club_venue_refusal refusal = id_lists(values, tills);
-    uint8_t rule;
+    club_venue_rule rule;
     if (refusal.rule != VENUE_OK) return refusal;
     if (!apart(tills->door, tills->door_count, tills->bar, tills->bar_count)) return refusal_of(VENUE_SHARES_DOOR, VENUE_KEY_BAR);
     if (!apart(tills->cash, tills->cash_count, tills->card, tills->card_count)) {

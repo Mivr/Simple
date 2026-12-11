@@ -11,7 +11,7 @@
 #include "systems/outside/icash/catalog/icash_catalog.h"
 #include "systems/outside/viva/catalog/viva_catalog.h"
 
-enum { CLUB_SETTINGS = 3, CLUB_VENUE_ICASH_KEYS = 5, CLUB_VENUE_BRAND_KEYS = 8, CLUB_VENUE_ID_DIGITS = 10 };
+enum { CLUB_SETTINGS = 3, CLUB_VENUE_ICASH_KEYS = 5, CLUB_VENUE_BRAND_KEYS = 8 };
 
 typedef enum {
     VENUE_KEY_DOOR = 0,
@@ -44,8 +44,8 @@ typedef enum {
 } club_venue_rule;
 
 typedef struct club_venue_refusal {
-    uint8_t rule;
-    uint8_t key;
+    club_venue_rule rule;
+    club_venue_key key;
 } club_venue_refusal;
 
 typedef struct club_venue_brands {
@@ -57,10 +57,10 @@ _Static_assert(offsetof(club_venue_brands, rows) == sizeof(d1_brands_set), "the 
 
 extern const root_setting club_settings[CLUB_SETTINGS];
 
-const char *club_venue_key_name(uint8_t key);
-const char *club_venue_rule_text(uint8_t rule);
+const char *club_venue_key_name(uint32_t key);
+const char *club_venue_rule_text(uint32_t rule);
 bool club_venue_present(core_str_t value);
-uint8_t club_venue_ids(core_str_t text, uint32_t *ids, uint8_t most, uint8_t *count);
+club_venue_rule club_venue_ids(core_str_t text, uint32_t *ids, uint8_t most, uint8_t *count);
 club_venue_refusal club_venue_tills(const core_str_t values[CLUB_VENUE_ICASH_KEYS], icash_tills_set *tills);
 club_venue_refusal club_venue_viva(core_str_t terminals, core_str_t from, viva_config_set *config);
 club_venue_refusal club_venue_brands_parse(const core_str_t values[CLUB_VENUE_BRAND_KEYS], club_venue_brands *brands);

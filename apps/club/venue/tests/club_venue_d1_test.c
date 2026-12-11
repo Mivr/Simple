@@ -85,6 +85,7 @@ static void t_a_brand_of_the_wrong_shape_is_refused(ctest_t *test) {
     CHECK(test, refused_as("5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5_u n", VENUE_NOT_A_BRAND));
     CHECK(test, refused_as("5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5 url", VENUE_NOT_A_BRAND));
     CHECK(test, refused_as("short", VENUE_NOT_A_BRAND));
+    CHECK(test, refused_as("5C1D2E3F-4A5B-4C6D-8E7F-90A1B2C3D4E5 ", VENUE_NOT_A_BRAND));
 }
 
 static void t_an_outside_id_that_is_not_a_lowercase_uuid_is_refused(ctest_t *test) {
@@ -92,10 +93,15 @@ static void t_an_outside_id_that_is_not_a_lowercase_uuid_is_refused(ctest_t *tes
     CHECK(test, refused_as("5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4eF u n", VENUE_NOT_AN_OUTSIDE_ID));
     CHECK(test, refused_as("5c1d2e3f4-a5b-4c6d-8e7f-90a1b2c3d4e5 u n", VENUE_NOT_AN_OUTSIDE_ID));
     CHECK(test, refused_as("5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e- u n", VENUE_NOT_AN_OUTSIDE_ID));
+}
+
+static void t_an_outside_id_with_a_misplaced_dash_or_digit_is_refused(ctest_t *test) {
     CHECK(test, refused_as("5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4g5 u n", VENUE_NOT_AN_OUTSIDE_ID));
     CHECK(test, refused_as("5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4`5 u n", VENUE_NOT_AN_OUTSIDE_ID));
     CHECK(test, refused_as("5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4/5 u n", VENUE_NOT_AN_OUTSIDE_ID));
     CHECK(test, refused_as("5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4:5 u n", VENUE_NOT_AN_OUTSIDE_ID));
+    CHECK(test, refused_as("5c1d2e3fa4a5b-4c6d-8e7f-90a1b2c3d4e5 u n", VENUE_NOT_AN_OUTSIDE_ID));
+    CHECK(test, refused_as("5c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5a u n", VENUE_NOT_A_BRAND));
 }
 
 static void t_an_address_outside_the_rules_is_refused(ctest_t *test) {
@@ -136,6 +142,7 @@ CTEST_SUITE("club_venue_d1",
             {"a_brand_of_the_wrong_shape_is_refused", t_a_brand_of_the_wrong_shape_is_refused},
             {"an_outside_id_that_is_not_a_lowercase_uuid_is_refused",
              t_an_outside_id_that_is_not_a_lowercase_uuid_is_refused},
+            {"an_outside_id_with_a_misplaced_dash_or_digit_is_refused", t_an_outside_id_with_a_misplaced_dash_or_digit_is_refused},
             {"an_address_outside_the_rules_is_refused", t_an_address_outside_the_rules_is_refused},
             {"a_name_outside_the_rules_is_refused", t_a_name_outside_the_rules_is_refused},
             {"a_repeated_outside_id_is_refused_at_its_second_slot",

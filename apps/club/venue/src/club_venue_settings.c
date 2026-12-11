@@ -9,7 +9,7 @@
 #include "systems/outside/icash/icash_parse_receipts/icash_parse_receipts.h"
 #include "systems/outside/viva/viva_parse/viva_parse.h"
 
-static core_str_t value_of(const root_setting_job *job, uint8_t key) {
+static core_str_t value_of(const root_setting_job *job, uint32_t key) {
     return secrets_local(job->store, core_str_from_cstr(club_venue_key_name(key)));
 }
 
@@ -35,7 +35,7 @@ static uint8_t make_tills(root_setting_job *job) {
     static icash_parse_receipts_tills mapped;
     core_str_t values[CLUB_VENUE_ICASH_KEYS];
     club_venue_refusal refusal;
-    for (uint8_t key = 0; key < CLUB_VENUE_ICASH_KEYS; key++) values[key] = value_of(job, (uint8_t)(VENUE_KEY_DOOR + key));
+    for (uint32_t key = 0; key < CLUB_VENUE_ICASH_KEYS; key++) values[key] = value_of(job, VENUE_KEY_DOOR + key);
     refusal = club_venue_tills(values, &tills);
     if (refusal.rule != VENUE_OK) return refused(job, refusal);
     icash_parse_receipts_tills_from(&tills, &mapped);
@@ -56,13 +56,14 @@ static uint8_t make_brands(root_setting_job *job) {
     static d1_parse_brands mapped;
     core_str_t values[CLUB_VENUE_BRAND_KEYS];
     club_venue_refusal refusal;
+    uint32_t row_bytes = D1_BRAND_ROW_BYTES;
     uint32_t rows_bytes;
-    for (uint8_t slot = 0; slot < CLUB_VENUE_BRAND_KEYS; slot++) values[slot] = value_of(job, (uint8_t)(VENUE_KEY_BRAND_FIRST + slot));
+    for (uint32_t slot = 0; slot < CLUB_VENUE_BRAND_KEYS; slot++) values[slot] = value_of(job, VENUE_KEY_BRAND_FIRST + slot);
     refusal = club_venue_brands_parse(values, &brands);
     if (refusal.rule != VENUE_OK) return refused(job, refusal);
-    rows_bytes = (uint32_t)(brands.fixed.count * sizeof brands.rows[0]);
+    rows_bytes = brands.fixed.count * row_bytes;
     d1_parse_brands_from(&brands.fixed, (ev_bytes){.bytes = (const unsigned char *)brands.rows, .len = rows_bytes}, &mapped);
-    return posted(job, &brands, (uint32_t)sizeof brands.fixed + rows_bytes,
+    return posted(job, &brands, D1_BRANDS_SET_BYTES + rows_bytes,
                   job->state != NULL && memcmp(&mapped, job->state, sizeof mapped) == 0);
 }
 

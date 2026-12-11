@@ -2,46 +2,36 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "apps/club/venue/club_venue.h"
+#include "apps/club/venue/src/club_venue_part.h"
 #include "lib/ds/textparts/textparts.h"
 
-enum {
-    UUID_TEXT_BYTES = 36,
-    URL_AT = UUID_TEXT_BYTES + 1,
-    NIBBLE_BITS = 4,
-    NIBBLE_MOST = 15,
-    HEX_LETTER_BASE = 10,
-    CONTROL_LAST = 0x1F,
-    DELETE_BYTE = 0x7F,
-    NOT_HEX = 0xFF
-};
+enum { UUID_TEXT_BYTES = 36, URL_AT = UUID_TEXT_BYTES + 1, NIBBLES = 16, CONTROL_LAST = 0x1F, DELETE_BYTE = 0x7F };
 
 static const uint8_t dash_places[] = {8, 13, 18, 23};
+static const uint8_t byte_places[D1_ID_BYTES] = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};
+static const uint8_t high_nibbles[NIBBLES] = {0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70,
+                                              0x80, 0x90, 0xa0, 0xb0, 0xc0, 0xd0, 0xe0, 0xf0};
+static const char lower_digits[] = "0123456789abcdef";
 
-static bool dash_place(size_t position) {
-    for (size_t index = 0; index < sizeof dash_places; index++) {
-        if (dash_places[index] == position) return true;
+static bool nibble_of(char letter, uint8_t *nibble) {
+    for (uint8_t value = 0; value < NIBBLES; value++) {
+        if (lower_digits[value] != letter) continue;
+        *nibble = value;
+        return true;
     }
     return false;
 }
 
-static uint8_t lower_nibble(char letter) {
-    if (letter >= '0' && letter <= '9') return (uint8_t)(letter - '0');
-    if (letter >= 'a' && letter <= 'f') return (uint8_t)(letter - 'a' + HEX_LETTER_BASE);
-    return NOT_HEX;
-}
-
 static bool uuid_lower(const char *text, uint8_t ident[D1_ID_BYTES]) {
     uint8_t parsed[D1_ID_BYTES];
-    uint32_t nibbles = 0;
-    memset(parsed, 0, sizeof parsed);
-    for (size_t position = 0; position < UUID_TEXT_BYTES; position++) {
-        uint8_t value = lower_nibble(text[position]);
-        if (dash_place(position) != (text[position] == '-')) return false;
-        if (dash_place(position)) continue;
-        if (value > NIBBLE_MOST) return false;
-        parsed[nibbles / 2u] = (uint8_t)(parsed[nibbles / 2u] | value << (nibbles % 2u == 0 ? NIBBLE_BITS : 0));
-        nibbles++;
+    for (size_t index = 0; index < sizeof dash_places; index++) {
+        if (text[dash_places[index]] != '-') return false;
+    }
+    for (size_t index = 0; index < D1_ID_BYTES; index++) {
+        uint8_t high = 0;
+        uint8_t low = 0;
+        if (!nibble_of(text[byte_places[index]], &high) || !nibble_of(text[byte_places[index] + 1u], &low)) return false;
+        parsed[index] = high_nibbles[high] | low;
     }
     memcpy(ident, parsed, sizeof parsed);
     return true;
@@ -64,7 +54,7 @@ static bool name_ok(core_str_t name) {
     return textparts_count(name) > 0;
 }
 
-static uint8_t brand_parse(core_str_t value, uint8_t slot, d1_brand_row *row) {
+static club_venue_rule brand_parse(core_str_t value, uint8_t slot, d1_brand_row *row) {
     core_str_t rest;
     core_str_t url;
     core_str_t name;
@@ -75,8 +65,8 @@ static uint8_t brand_parse(core_str_t value, uint8_t slot, d1_brand_row *row) {
     if (!address_ok(url)) return VENUE_NOT_AN_ADDRESS;
     if (!name_ok(name)) return VENUE_NOT_A_NAME;
     row->brand = slot;
-    row->name_bytes = (uint8_t)name.len;
-    row->url_bytes = (uint8_t)url.len;
+    row->name_bytes = club_venue_length(name.len);
+    row->url_bytes = club_venue_length(url.len);
     memcpy(row->name, name.ptr, name.len);
     memcpy(row->url, url.ptr, url.len);
     return VENUE_OK;
@@ -89,24 +79,26 @@ static bool seen_before(const club_venue_brands *brands, const uint8_t outside[D
     return false;
 }
 
-static uint8_t one_brand(core_str_t value, uint8_t slot, club_venue_brands *brands) {
+static club_venue_rule one_brand(core_str_t value, uint8_t slot, club_venue_brands *brands) {
     d1_brand_row *row = &brands->rows[brands->fixed.count];
-    uint8_t rule = brand_parse(value, slot, row);
+    club_venue_rule rule = brand_parse(value, slot, row);
     if (rule != VENUE_OK) return rule;
     if (seen_before(brands, row->outside)) return VENUE_SAME_BRAND;
-    brands->fixed.count = (uint8_t)(brands->fixed.count + 1u);
+    brands->fixed.count++;
     return VENUE_OK;
 }
 
 club_venue_refusal club_venue_brands_parse(const core_str_t values[CLUB_VENUE_BRAND_KEYS], club_venue_brands *brands) {
+    club_venue_key key = VENUE_KEY_BRAND_FIRST;
     memset(brands, 0, sizeof *brands);
-    for (uint8_t slot = 0; slot < CLUB_VENUE_BRAND_KEYS; slot++) {
-        uint8_t rule;
-        if (!club_venue_present(values[slot])) continue;
-        rule = one_brand(values[slot], (uint8_t)(slot + 1u), brands);
-        if (rule == VENUE_OK) continue;
-        memset(brands, 0, sizeof *brands);
-        return (club_venue_refusal){.rule = rule, .key = (uint8_t)(VENUE_KEY_BRAND_FIRST + slot)};
+    for (uint8_t slot = 1; slot <= CLUB_VENUE_BRAND_KEYS; slot++) {
+        club_venue_rule rule = VENUE_OK;
+        if (club_venue_present(values[slot - 1u])) rule = one_brand(values[slot - 1u], slot, brands);
+        if (rule != VENUE_OK) {
+            memset(brands, 0, sizeof *brands);
+            return (club_venue_refusal){.rule = rule, .key = key};
+        }
+        key++;
     }
-    return (club_venue_refusal){.rule = VENUE_OK, .key = 0};
+    return (club_venue_refusal){.rule = VENUE_OK, .key = VENUE_KEY_DOOR};
 }

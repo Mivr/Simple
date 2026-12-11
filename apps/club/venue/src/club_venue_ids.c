@@ -27,11 +27,18 @@ static const char *const rule_texts[VENUE_RULES] = {
     "has a name that is not 1 to 28 bytes of UTF-8 text without control bytes",
     "repeats the outside id of an earlier brand"};
 
-const char *club_venue_key_name(uint8_t key) { return key < VENUE_KEYS ? key_names[key] : "an unknown key"; }
 
-const char *club_venue_rule_text(uint8_t rule) { return rule < VENUE_RULES ? rule_texts[rule] : "breaks an unknown rule"; }
+const char *club_venue_key_name(uint32_t key) { return key < VENUE_KEYS ? key_names[key] : "an unknown key"; }
+
+const char *club_venue_rule_text(uint32_t rule) { return rule < VENUE_RULES ? rule_texts[rule] : "breaks an unknown rule"; }
 
 bool club_venue_present(core_str_t value) { return value.ptr != NULL && value.len > 0; }
+
+uint8_t club_venue_length(size_t length) {
+    uint8_t counted = 0;
+    while (counted < length && counted < UINT8_MAX) counted++;
+    return counted;
+}
 
 static bool next_part(core_str_t *rest, core_str_t *part) {
     core_str_t whole = *rest;
@@ -44,14 +51,15 @@ static bool next_part(core_str_t *rest, core_str_t *part) {
 }
 
 static bool strict_id(core_str_t part, uint32_t *value) {
-    uint64_t parsed = 0;
-    if (part.len == 0 || part.len > CLUB_VENUE_ID_DIGITS || part.ptr[0] == '0') return false;
+    uint32_t parsed = 0;
+    if (part.len == 0 || part.ptr[0] == '0') return false;
     for (size_t index = 0; index < part.len; index++) {
-        if (part.ptr[index] < '0' || part.ptr[index] > '9') return false;
-        parsed = parsed * DECIMAL_BASE + (uint64_t)(part.ptr[index] - '0');
+        unsigned char byte = (unsigned char)part.ptr[index];
+        uint32_t digit = (uint32_t)byte - (uint32_t)'0';
+        if (byte < '0' || byte > '9' || parsed > (UINT32_MAX - digit) / DECIMAL_BASE) return false;
+        parsed = parsed * DECIMAL_BASE + digit;
     }
-    if (parsed > UINT32_MAX) return false;
-    *value = (uint32_t)parsed;
+    *value = parsed;
     return true;
 }
 
@@ -62,7 +70,7 @@ static bool held(const uint32_t *ids, uint8_t count, uint32_t value) {
     return false;
 }
 
-uint8_t club_venue_ids(core_str_t text, uint32_t *ids, uint8_t most, uint8_t *count) {
+club_venue_rule club_venue_ids(core_str_t text, uint32_t *ids, uint8_t most, uint8_t *count) {
     core_str_t rest = text;
     core_str_t part;
     uint32_t value = 0;
@@ -72,23 +80,27 @@ uint8_t club_venue_ids(core_str_t text, uint32_t *ids, uint8_t most, uint8_t *co
         if (!strict_id(part, &value)) return VENUE_NOT_IDS;
         if (held(ids, *count, value)) return VENUE_REPEATED;
         ids[*count] = value;
-        *count = (uint8_t)(*count + 1u);
+        (*count)++;
     }
     return VENUE_OK;
 }
 
-uint8_t club_venue_tip_parts(core_str_t text, icash_tills_set *tills) {
+static bool printable(core_str_t part) {
+    for (size_t index = 0; index < part.len; index++) {
+        if ((unsigned char)part.ptr[index] < '!' || (unsigned char)part.ptr[index] > '~') return false;
+    }
+    return true;
+}
+
+club_venue_rule club_venue_tip_parts(core_str_t text, icash_tills_set *tills) {
     core_str_t rest = text;
     core_str_t part;
     while (next_part(&rest, &part)) {
         if (tills->tip_count >= ICASH_TILLS_TIPS) return VENUE_TOO_MANY;
-        if (part.len == 0 || part.len > ICASH_TILLS_TIP_BYTES) return VENUE_NOT_TIPS;
-        for (size_t index = 0; index < part.len; index++) {
-            if ((unsigned char)part.ptr[index] < '!' || (unsigned char)part.ptr[index] > '~') return VENUE_NOT_TIPS;
-        }
+        if (part.len == 0 || part.len > ICASH_TILLS_TIP_BYTES || !printable(part)) return VENUE_NOT_TIPS;
         memcpy(tills->tip + (size_t)tills->tip_count * ICASH_TILLS_TIP_BYTES, part.ptr, part.len);
-        tills->tip_bytes[tills->tip_count] = (uint8_t)part.len;
-        tills->tip_count = (uint8_t)(tills->tip_count + 1u);
+        tills->tip_bytes[tills->tip_count] = club_venue_length(part.len);
+        tills->tip_count++;
     }
     return VENUE_OK;
 }

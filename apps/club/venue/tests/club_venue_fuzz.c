@@ -9,18 +9,20 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum { SHAPE_IDS, SHAPE_TIPS, SHAPE_DAY, SHAPE_BRAND };
 
+enum { EDGE_PICKS = 40, SMALL_IDS = 20, LIST_MOST = 20, REPEAT_EVERY = 8, DECIMAL = 10 };
+
 enum { VALUE_ROOM = 160, VALUES = 8, UUID_BYTES = 16, UUID_TEXT = 36, PRINTABLE_SPAN = 94, TEXT_SPAN = 95 };
 
 typedef struct fuzz_reader {
     const uint8_t *data;
     size_t size;
-    size_t at;
+    size_t offset;
 } fuzz_reader;
 
 static char rooms[VALUES][VALUE_ROOM];
 static core_str_t values[VALUES];
 
-static uint8_t next(fuzz_reader *reader) { return reader->at < reader->size ? reader->data[reader->at++] : 0; }
+static uint8_t next(fuzz_reader *reader) { return reader->offset < reader->size ? reader->data[reader->offset++] : 0; }
 
 static void put(char *room, size_t *used, char byte) {
     if (*used < VALUE_ROOM) room[(*used)++] = byte;
@@ -38,9 +40,33 @@ static char tip_char(uint8_t byte) {
     return (char)byte;
 }
 
+static void id_part(fuzz_reader *reader, char *room, size_t *used, size_t position) {
+    static const char *const edges[] = {"4294967295", "4294967296", "18446744073709551617", "99999999999", "0", "07", "", "1"};
+    uint8_t pick = next(reader);
+    size_t value = pick % REPEAT_EVERY == 0 ? pick % SMALL_IDS + 1u : position + 1u;
+    if (pick < EDGE_PICKS) {
+        const char *text = edges[pick % (sizeof edges / sizeof edges[0])];
+        for (size_t index = 0; text[index] != '\0'; index++) put(room, used, text[index]);
+        return;
+    }
+    if (value >= DECIMAL) put(room, used, (char)('0' + value / DECIMAL));
+    put(room, used, (char)('0' + value % DECIMAL));
+}
+
+static size_t id_list(fuzz_reader *reader, char *room) {
+    size_t count = next(reader) % LIST_MOST;
+    size_t used = 0;
+    for (size_t index = 0; index < count; index++) {
+        if (index > 0) put(room, &used, ',');
+        id_part(reader, room, &used, index);
+    }
+    return used;
+}
+
 static size_t list_text(fuzz_reader *reader, char *room, bool tips) {
     size_t length = next(reader) % 48u;
     size_t used = 0;
+    if (!tips && length % 2u == 0) return id_list(reader, room);
     for (size_t index = 0; index < length; index++) put(room, &used, tips ? tip_char(next(reader)) : id_char(next(reader)));
     return used;
 }
@@ -68,13 +94,14 @@ static void url_text(fuzz_reader *reader, char *room, size_t *used) {
 }
 
 static void name_text(fuzz_reader *reader, char *room, size_t *used) {
+    static const uint8_t edge_bytes[] = {0x1f, 0x20, 0x7e, 0x7f, 0x80, 0xff, 0x00, 0x09};
     size_t length = next(reader) % 32u;
     for (size_t index = 0; index < length; index++) {
         uint8_t byte = next(reader);
         if (byte < 150) put(room, used, (char)(' ' + byte % TEXT_SPAN));
         else if (byte < 220) put(room, used, (char)0xd0);
         if (byte >= 150 && byte < 220) put(room, used, (char)(0x90 + byte % 16u));
-        if (byte >= 220) put(room, used, (char)byte);
+        if (byte >= 220) put(room, used, (char)edge_bytes[byte % sizeof edge_bytes]);
     }
 }
 

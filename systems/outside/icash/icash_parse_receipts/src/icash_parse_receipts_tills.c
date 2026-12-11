@@ -8,7 +8,9 @@ void icash_parse_receipts_tills_from(const icash_tills_set *event, icash_parse_r
     memcpy(tills->bar, event->bar, sizeof tills->bar);
     memcpy(tills->cash, event->cash, sizeof tills->cash);
     memcpy(tills->card, event->card, sizeof tills->card);
-    memcpy(tills->tip, event->tip, sizeof tills->tip);
+    for (size_t tip = 0; tip < ICASH_TILLS_TIPS; tip++) {
+        memcpy(tills->tip[tip], &event->tip[tip * ICASH_TILLS_TIP_BYTES], sizeof tills->tip[tip]);
+    }
     memcpy(tills->tip_bytes, event->tip_bytes, sizeof tills->tip_bytes);
     tills->door_count = event->door_count;
     tills->bar_count = event->bar_count;

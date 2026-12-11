@@ -46,7 +46,27 @@ register, pay type or tip.
 | `tests/club_venue_icash_test.c`, `_viva_test.c`, `_d1_test.c` | every format, edge and refusal by value |
 | `tests/club_venue_settings_test.c` | the rows, posting without a state, nothing posted for an equal state, refusal texts |
 | `tests/venue_old.c`, `venue_parity.c`, `club_venue_parity_test.c` | parity with the old loaders (`icash_map_load`, `viva_terminals_parse`, `viva_start_day`, `d1_config_read` with `d1_session_load`) on synthetic values |
-| `tests/club_venue_fuzz.c` | shaped values for each parser compared with the old loaders |
+| `tests/club_venue_fuzz.c` | shaped values for each parser compared with the old loaders (id lists with edge numbers and long runs of distinct ids, names with control and delete bytes) |
 
 The start itself is tested in `apps/club/app/tests/club_venue_start_test.c` (posted once, replay, the same file twice,
 a changed value, removed keys, no keys, an invalid value).
+
+## Fuzz and mutants
+
+`club_venue_fuzz` stops on any value that the old loaders and these parsers answer differently (accepted against
+refused, or another value). Its repeatable run, used for the mutation check:
+`setarch -R <club_venue_fuzz__bin> -seed=1 -runs=200000 -reload=0`. Forty-four mutants of the parsers' guards (every
+limit, character range, digit and nibble, repeat, overlap, missing key, key named and clearing) and three of the rows'
+`posted` were each killed by a directed test. The fuzz run kills 41 of the 44 parser mutants. It misses
+`value.len <= URL_AT` made `<`, which changes only the rule named in the refusal, never whether the value is refused;
+dropping the brand key step, which changes only the key named; and dropping the `byte < '0'` test of an id digit,
+which the directed id tests kill.
+
+## Reads with the folded configuration
+
+The classification itself (register, pay type and tip of an iCash receipt; till terminals and the start day of Viva;
+the brand of a D1 calendar event) is the Outside modules' own, ported from the old connectors; the folded value equals
+the old loader's value field by field (`club_venue_parity_test`, the fuzz), and the folds are tested in
+`icash_parse_receipts_tills_test`, `viva_parse_config_test` and `d1_parse_brands_test`. Old and new answering the same
+reads end to end through the whole club with a configured credentials file is left to the Outside parity kits (T677a
+to T677c), which can now give these keys.
