@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "readsweep",
+    srcs = [
+        "src/readsweep_args.c",
+        "src/readsweep_days.c",
+        "src/readsweep_fixed.c",
+        "src/readsweep_found.c",
+        "src/readsweep_ids.c",
+    ],
+    headers = [
+        "readsweep.h",
+        "src/readsweep_internal.h",
+    ],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "program",
+    srcs = [
+        "src/readsweep_files.c",
+        "src/readsweep_program.c",
+    ],
+    headers = [
+        "readsweep_program.h",
+        "src/readsweep_files.h",
+    ],
+    deps = [
+        ":readsweep",
+        "//lib/fmt/eutime:eutime",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "parity_readsweep",
+    srcs = ["src/readsweep_main.c"],
+    deps = [":program"],
+)
+
+c_test(name = "readsweep_ids_test", srcs = ["tests/readsweep_ids_test.c"], deps = [":readsweep"])
+
+c_test(name = "readsweep_plan_test", srcs = ["tests/readsweep_plan_test.c"], deps = [":readsweep", "//lib/fmt/eutime:eutime", "//tools/parity/case:case"])
