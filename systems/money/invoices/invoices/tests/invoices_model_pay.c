@@ -122,6 +122,7 @@ void model_unlink(const model_run *run) {
     if (problem == MODEL_VALID) {
         answer.pay_before = invoices_model_pay_state(run->world, record);
         answer.entry = record->paid_by == 2 ? model_clamp(record->paid_ref, 6144) : 0;
+        answer.request = record->paid_by == 1 ? record->paid_ref : 0;
         model_payment_fact(run->output, &payment);
     }
     model_finish(run, &answer, problem, 0);
