@@ -49,12 +49,44 @@ static void t_a_viva_request_is_named_by_its_path(ctest_t *test) {
     CHECK(test, operation_is("api.wallets"));
     CHECK(test, routed("accounts.vivapayments.com", "/Connect/token", "", PARITY_OUTSIDE_VIVA));
     CHECK(test, operation_is("connect.token"));
+    CHECK(test, routed("api.vivapayments.com", "//checkout/v2/orders", "", PARITY_OUTSIDE_VIVA));
+    CHECK(test, operation_is("checkout.v2.orders"));
     CHECK(test, !routed("api.vivapayments.com", "?x", "", PARITY_OUTSIDE_VIVA));
+    CHECK(test, !routed("api.vivapayments.com", "/", "", PARITY_OUTSIDE_VIVA));
 }
 
 static void t_a_d1_request_is_routed_to_d1(ctest_t *test) {
     CHECK(test, routed("api.cloudflare.com", "/client/v4/accounts/a/d1/database/b/query", "{}", PARITY_OUTSIDE_D1));
     CHECK_EQ_STR(test, route.service, "d1");
+}
+
+static bool routed_cut(const char *body, size_t cut) {
+    parity_outside_request request = request_of("v5.icash.bg", "/clientapi/v1/operations-list", body);
+    request.body.len -= cut;
+    return parity_outside_route_of(&request, PARITY_OUTSIDE_ICASH, &route);
+}
+
+static bool list_named(const char *body, const char *expected) {
+    return routed("v5.icash.bg", "/clientapi/v1/operations-list", body, PARITY_OUTSIDE_ICASH) && operation_is(expected);
+}
+
+static void t_a_form_field_is_matched_by_its_whole_name(ctest_t *test) {
+    CHECK(test, list_named("OperationStatusX=NORMAL", "operations-list"));
+    CHECK(test, list_named("a=1&OperationStatus", "operations-list"));
+    CHECK(test, routed_cut("a=1&OperationStatus=N", 2u) && operation_is("operations-list"));
+    CHECK(test, list_named("a=1&OperationStatus=", "operations-list."));
+    CHECK(test, list_named("OperationStatus=Deleted&a=1", "operations-list.deleted"));
+}
+
+static void t_a_status_too_long_for_the_operation_is_refused(ctest_t *test) {
+    char body[120];
+    memset(body, 'x', sizeof body);
+    memcpy(body, "OperationStatus=", 16);
+    body[16u + PARITY_OUTSIDE_OPERATION_BYTES - 15u] = '\0';
+    CHECK(test, !routed("v5.icash.bg", "/clientapi/v1/operations-list", body, PARITY_OUTSIDE_ICASH));
+    body[16u + PARITY_OUTSIDE_OPERATION_BYTES - 16u] = '\0';
+    CHECK(test, routed("v5.icash.bg", "/clientapi/v1/operations-list", body, PARITY_OUTSIDE_ICASH));
+    CHECK_EQ_U64(test, parity_outside_operation(&route).len, PARITY_OUTSIDE_OPERATION_BYTES);
 }
 
 static void t_an_operation_too_long_is_refused(ctest_t *test) {
@@ -68,10 +100,14 @@ static void t_an_operation_too_long_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, parity_outside_operation(&route).len, PARITY_OUTSIDE_OPERATION_BYTES);
     CHECK(test, !parity_outside_route_of(NULL, PARITY_OUTSIDE_ALL, &route));
     CHECK_EQ_U64(test, parity_outside_operation(NULL).len, 0);
+    route.length = PARITY_OUTSIDE_OPERATION_BYTES + 1u;
+    CHECK_EQ_U64(test, parity_outside_operation(&route).len, 0);
 }
 
 CTEST_SUITE("outside_route", {"an_icash_request_is_named_by_its_method", t_an_icash_request_is_named_by_its_method},
             {"a_service_not_asked_for_is_not_routed", t_a_service_not_asked_for_is_not_routed},
             {"a_viva_request_is_named_by_its_path", t_a_viva_request_is_named_by_its_path},
             {"a_d1_request_is_routed_to_d1", t_a_d1_request_is_routed_to_d1},
+            {"a_form_field_is_matched_by_its_whole_name", t_a_form_field_is_matched_by_its_whole_name},
+            {"a_status_too_long_for_the_operation_is_refused", t_a_status_too_long_for_the_operation_is_refused},
             {"an_operation_too_long_is_refused", t_an_operation_too_long_is_refused})

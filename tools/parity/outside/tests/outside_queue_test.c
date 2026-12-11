@@ -107,6 +107,9 @@ static void t_the_nonce_and_signature_are_masked(ctest_t *test) {
     CHECK(test, core_buf_init(&out, out_room, sizeof out_room));
     parity_outside_mask(core_str_from_cstr("nonce=5"), &out);
     CHECK_EQ_STR(test, core_buf_cstr(&out), "nonce=*");
+    CHECK(test, core_buf_init(&out, out_room, sizeof out_room));
+    parity_outside_mask(core_str_from_cstr("a nonce=5\nsignature=9 b&nonce="), &out);
+    CHECK_EQ_STR(test, core_buf_cstr(&out), "a nonce=*\nsignature=9 b&nonce=*");
 }
 
 static void t_a_canary_is_found_as_bytes_and_as_hex(ctest_t *test) {
