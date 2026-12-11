@@ -76,6 +76,10 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   the next key fetch, oldest first (at most 8 waiting); the body is read when the step runs, through `bodies`, relative
   to the case file's directory in the program (`-` is an empty body). An answer for any other service is counted in
   `counts.kept` and never served: in phase 3 the club application calls no other service.
+- **Outside services.** With `parity_new_outside` the host gets the canary credentials of the chosen services (with
+  their `_HOSTS` lines) and the venue text; requests to them reach hostsim's `serve` hook, take the first queued
+  `answer` of their service and operation, or are `UNREACHABLE` and counted in `counts.unanswered`; each is a line
+  of the exchange log. The blob place gets the push mark as headroom (`hostsim` `blob_headroom`).
 - **End.** A case that ran to its end stops the host (`hostsim_stop`, the root's exit path), so the file is closed as a
   process that ended would leave it.
 
@@ -106,13 +110,15 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
 ```
 parity_new run <case file> <directory> <transcript file>
 parity_new sim <case file> <seed log or -> <transcript file> <event file>
+parity_new outside <services 1-7> <venue file or -> <case file> <seed log or -> <transcript file> <event file> <exchanges file>
 ```
 
 `run` uses a real directory (`lib/io/posix_fs`, as `clubd`): an `events.raw` already there is opened, and when there is
 none but an old log `club.dlog`, the log is converted first; the file stays there. `sim` runs on `simfs` (64 MiB),
 converts the seed log first unless it is `-`, and writes the event file it ends with to `<event file>`. Exit 0, 1 when
 a case stopped (the transcript so far is written), 2 for usage or a file that cannot be read or written; messages go
-to standard error.
+to standard error. `outside` is `sim` with the outside services of `tools/parity/outside` and writes the exchange
+log to `<exchanges file>`.
 
 ## Limits
 
