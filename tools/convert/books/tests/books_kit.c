@@ -46,6 +46,7 @@ static _Alignas(16) unsigned char new_storage[NEW_DATA_BYTES + STORAGE_SLACK];
 static _Alignas(16) unsigned char memory[MEMORY_BYTES];
 static _Alignas(16) unsigned char moved[MOVED_BYTES];
 static _Alignas(16) unsigned char read_buffer[READ_BYTES];
+static uint32_t chosen_group;
 static _Alignas(16) unsigned char scratch[SCRATCH_BYTES];
 static _Alignas(8) evplan_kind plan_kinds[PLAN_KINDS];
 static _Alignas(8) evplan_ref plan_refs[PLAN_REFS];
@@ -62,6 +63,14 @@ void convert_books_kit_use(const ev_application *application) {
     chosen_application = application;
 }
 
+void convert_books_kit_use_group(uint32_t group_bytes) {
+    chosen_group = group_bytes;
+}
+
+uint32_t convert_books_kit_group(void) {
+    return chosen_group != 0 ? chosen_group : GROUP_BYTES;
+}
+
 static core_str_t name_of(const char *text) {
     core_str_t name = {text, strlen(text)};
     return name;
@@ -71,6 +80,7 @@ bool convert_books_kit_reset(void) {
     bool ready = simfs_init(&old_fs, old_storage, sizeof old_storage, OLD_FILES, OLD_DATA_BYTES);
     ready = simfs_init(&new_fs, new_storage, sizeof new_storage, NEW_FILES, NEW_DATA_BYTES) && ready;
     simrng_seed(&rng, RNG_SEED);
+    chosen_group = 0;
     books_convert_reset(&kit_books);
     mappings[0] = books_convert_mapping(&kit_books);
     memset(convert_books_kit_records, 0, sizeof convert_books_kit_records);
@@ -99,7 +109,7 @@ static convert_config config_of(void) {
     config.random = simrng_port(&rng);
     config.mappings = mappings;
     config.mapping_count = 1;
-    config.group_bytes = GROUP_BYTES;
+    config.group_bytes = convert_books_kit_group();
     config.window_bytes = WINDOW_BYTES;
     config.tables = plan_tables;
     config.scratch = scratch;
@@ -154,7 +164,7 @@ int convert_books_kit_read(void) {
     args.files = simfs_port(&new_fs);
     args.name = name_of(OUT_NAME);
     args.guard = &fresh;
-    args.group_max = GROUP_BYTES;
+    args.group_max = convert_books_kit_group();
     args.read_only = true;
     args.buffer = read_buffer;
     args.buffer_bytes = sizeof read_buffer;
@@ -199,7 +209,7 @@ const void *convert_books_kit_state(const char *selector) {
     config.memory_bytes = sizeof memory;
     config.scratch = scratch;
     config.scratch_bytes = SCRATCH_BYTES;
-    config.group_bytes = GROUP_BYTES;
+    config.group_bytes = convert_books_kit_group();
     config.window_bytes = WINDOW_BYTES;
     config.fold_only = true;
     if (evreplay_run(&kit_replay, &config, &report) != EVREPLAY_SAME) return NULL;

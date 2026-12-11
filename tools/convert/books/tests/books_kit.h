@@ -12,6 +12,8 @@
 
 enum { KIT_RECORDS = 512, KIT_COPY_BYTES = 1600, KIT_BOOKS = BOOKS_CONVERT_SYSTEM };
 
+enum { KIT_FUZZ_GROUP_BYTES = 262144, KIT_FUZZ_EVENTS = 160, KIT_FUZZ_EVENT_BYTES = 1024 };
+
 typedef struct kit_record {
     rawfile_type type;
     uint16_t system;
@@ -27,6 +29,10 @@ extern books_convert kit_books;
 extern kit_record convert_books_kit_records[KIT_RECORDS];
 
 void convert_books_kit_use(const ev_application *application);
+void convert_books_kit_use_group(uint32_t group_bytes);
+uint32_t convert_books_kit_group(void);
+uint64_t convert_books_kit_fuzz_need(void);
+bool convert_books_kit_fuzz_fits(const convert_report *report, int count);
 bool convert_books_kit_reset(void);
 convert_rc convert_books_kit_convert(convert_report *report);
 int convert_books_kit_read(void);

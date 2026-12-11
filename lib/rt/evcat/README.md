@@ -59,6 +59,17 @@ Names: a word is `[a-z][a-z0-9_]*`; names are words joined by `.`, 1 to 47 bytes
 catalog `<system>.<subsystem>` is `<subsystem>`; of a library, its name; of `rt`, `rt`. A foreign catalog has no
 prefix rule.
 
+Speed of the name rules (P756). Every `convert_run` checks its application's wiring two or three times
+(`check_wiring`, then `evreach_check` inside each `evreplay_run`), and each wiring check runs `evcat_check` on every
+catalog, so the name rules dominate the convert fuzzers (`tools/convert/venue`, `money`, `books`). The rules are
+unchanged; only their cost is: `evcat_name_bytes` and `evwire_name_bytes` find the end with one `memchr` of at most
+48 bytes, `evcat_name_words` classifies each byte through a 256-entry table, and `evcat_same_name` and
+`evwire_same_name` return false on a differing first byte or length before `memcmp`. A differential check of the
+old and new functions over every name of up to 6 bytes from `az09_.A`, byte 0x80 and `-`, 3 million random pairs and
+equal names of 40 to 59 bytes found no difference in 12.5 million cases. Measured with `-seed=1 -runs=200000` on one
+core, median of three on 2026-12-07 (a loaded machine): `venue_fuzz` 761 s to 205 s, `money_fuzz` 707 s to 182 s,
+`books_fuzz` 548 s to 168 s.
+
 `evcat_entry(catalog, kind)` returns the entry at the low 12 bits of `kind` when the scope bits equal the catalog's
 scope, else NULL (a library catalog never matches: its entries have kinds only where a catalog lists them).
 `evcat_payload_max` is `fixed_bytes + tail_max_bytes`, saturated at `UINT32_MAX`, 0 for NULL.

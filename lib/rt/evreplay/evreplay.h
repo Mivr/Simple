@@ -49,7 +49,7 @@ typedef struct evreplay_config {
     bool fold_only;
 } evreplay_config;
 
-enum { EVREPLAY_PAGES = 256 };
+enum { EVREPLAY_PAGES = 256, EVREPLAY_PLANNED = 0x504C414E };
 
 typedef struct evreplay_report {
     evreplay_rc result;
@@ -69,7 +69,6 @@ typedef struct evreplay_report {
 
 typedef struct evreplay {
     evreplay_config config;
-    evplan plan;
     rawfile file;
     evlink links;
     uint64_t next_seq[EV_MAX_SYSTEMS];
@@ -84,9 +83,14 @@ typedef struct evreplay {
     bool unrouted_step;
     uint8_t unrouted_reserved[7];
     evstep_page pages[EVREPLAY_PAGES];
+    evplan plan;
+    evwire_report planned_wiring;
+    uint32_t planned;
 } evreplay;
 
 size_t evreplay_memory_bytes(const evreplay_config *config);
+evreplay_rc evreplay_plan(evreplay *replay, const ev_application *application, evplan_tables tables,
+                          evwire_report *wiring);
 evreplay_rc evreplay_run(evreplay *replay, const evreplay_config *config, evreplay_report *report);
 uint64_t evreplay_next_seq(const evreplay *replay, uint16_t system);
 uint16_t evreplay_selector(const evreplay *replay, uint16_t system, const char *name);

@@ -116,6 +116,17 @@ rerun never opens a file an earlier run left: `name` is at most 46 bytes. `name`
 The temporary file is never removed by the frame; the operator removes what a failed run left (`report.temporary`
 names it).
 
+One plan per run (ruling CJ1). Setup builds the replay plan once with `evreplay_plan` (strict `evplan_build`:
+`evreach_check`, `evwire_check`, `evcat_check` of every catalog) into the frame's own `evreplay`; the fold-only pass
+of step 3 and the verification of step 5 reuse it, each clearing the states first. A run that reaches both replays
+now checks the catalogs once instead of three times (once instead of twice without an `after`). When the plan cannot
+be built, setup falls back to `evwire_check` alone and each replay builds its own plan, so every result and report
+is what it was: a broken wiring is still `CONVERT_WIRING` with the `evwire_check` report, a plan that fails beyond
+the wiring still fails the replay. Proof of equal outputs: the result, the report (every field, `field` by its
+text) and the bytes of the converted file, folded into one digest per `convert_run`, were identical before and after
+over 1,995 runs: the venue, money and books fuzz corpora of 200,000 runs (1,152 inputs) and every converter test
+that converts through a kit (35 test programs, 843 runs).
+
 ## Results
 
 | Result | When |
