@@ -5,7 +5,7 @@
 
 #include "lib/rt/evtest/src/evtest_kit_internal.h"
 
-enum { MODE_OTHER = 0, MODE_TICK, MODE_START, TICK_AT_OFFSET = 4 };
+enum { MODE_OTHER = 0, MODE_TICK, MODE_START, MODE_CROSS, TICK_AT_OFFSET = 4 };
 
 typedef struct need_judge {
     evtest_need need;
@@ -19,8 +19,16 @@ static bool time_known(const evtest_event *event) {
     return event->time_us != INT64_MIN;
 }
 
+static bool crosses(const evtest *bench, uint16_t kind) {
+    for (uint16_t index = 0; index < bench->need.cross_count; index++) {
+        if (bench->need.cross_kinds[index] == kind) return true;
+    }
+    return false;
+}
+
 static uint32_t mode_of(const evtest *bench, const evtest_event *event) {
     if (event->kind == EV_KIND_STARTED) return MODE_START;
+    if (crosses(bench, event->kind)) return MODE_CROSS;
     return event->kind == bench->need.tick_kind ? MODE_TICK : MODE_OTHER;
 }
 
@@ -55,8 +63,17 @@ static uint32_t expected_after(const need_judge *judge) {
     return judge->need.seconds;
 }
 
+static evtest_need_fault cross_fault(const need_judge *judge) {
+    if (judge->before.pending == 1) return judge->scan.wakes > 0 ? EVTEST_NEED_WAKE_UNWANTED : EVTEST_NEED_OK;
+    if (judge->scan.wakes == 0) return EVTEST_NEED_WAKE_MISSING;
+    if (judge->scan.wakes > 1) return EVTEST_NEED_WAKE_TWICE;
+    if (judge->scan.first.after_s != 1) return EVTEST_NEED_WAKE_AFTER;
+    return judge->scan.first.from_s == 0 ? EVTEST_NEED_OK : EVTEST_NEED_WAKE_FROM;
+}
+
 static evtest_need_fault wake_fault(const need_judge *judge) {
     uint32_t from = judge->mode == MODE_TICK ? judge->at_s : 0;
+    if (judge->mode == MODE_CROSS) return cross_fault(judge);
     if (!wanted(judge)) return judge->scan.wakes > 0 ? EVTEST_NEED_WAKE_UNWANTED : EVTEST_NEED_OK;
     if (judge->scan.wakes == 0) return EVTEST_NEED_WAKE_MISSING;
     if (judge->scan.wakes > 1) return EVTEST_NEED_WAKE_TWICE;
@@ -83,7 +100,7 @@ static evtest_need_fault judged(const evtest *bench, const need_judge *judge) {
 }
 
 static bool excuse_holds(evtest_need_memory *memory, uint64_t hash, uint32_t mode) {
-    if (mode != MODE_OTHER || memory->snapshot != hash) memory->excused = false;
+    if ((mode != MODE_OTHER && mode != MODE_CROSS) || memory->snapshot != hash) memory->excused = false;
     return memory->excused;
 }
 
@@ -109,6 +126,7 @@ bool evtest_need_open(evtest_kit *kit, const evtest_need_config *config) {
     bench->need = *config;
     bench->memory = (evtest_need_memory){0};
     if (config->need == NULL || config->tick_kind == config->wake_kind) return false;
+    if (config->cross_count > 0 && config->cross_kinds == NULL) return false;
     if (evtest_entry_of(bench, config->tick_kind) == NULL || evtest_entry_of(bench, config->wake_kind) == NULL) {
         return false;
     }

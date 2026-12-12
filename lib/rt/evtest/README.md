@@ -172,14 +172,17 @@ typedef struct {
     evtest_need_fn need; void *context;
     const char *wake_selector; uint32_t wake_offset;
     uint16_t tick_kind; uint16_t wake_kind;
+    const uint16_t *cross_kinds; uint16_t cross_count;
 } evtest_need_config;
 ```
 
 `seconds` 0 means no need; `data_time` marks a need that is a data time (M6), whose wake is that need and not 1.
 `wake_selector` and `wake_offset` name the module's u32 `wake_s`; `tick_kind` and `wake_kind` are the kinds of
-`clock.tick` and `clock.wake` in the subsystem's catalog. `time_known` is `time_us != INT64_MIN` of the step's input.
+`clock.tick` and `clock.wake` in the subsystem's catalog. `cross_kinds` lists the inputs the module handles across
+subsystems only to wake (ruling BM1): the record changes a read the bench does not fold, so the kit cannot see the
+need it lifts. `time_known` is `time_us != INT64_MIN` of the step's input.
 Open fails with `EVTEST_ARG` for a NULL function, an unknown selector, a `wake_s` outside the state, equal or unknown
-kinds. The config is copied into the bench (`evtest.need`), the kit grows by 8 bytes.
+kinds, or `cross_count` above 0 with no list. The config is copied into the bench (`evtest.need`), the kit grows by 8 bytes.
 
 After every `evtest_kit_step` and `evtest_kit_start` (not after `evtest_kit_deliver`, a handler call) the kit runs
 `need` and judges the step; a failure returns `EVTEST_NEED` and `evtest_kit_need_fault` names it:
@@ -189,6 +192,7 @@ After every `evtest_kit_step` and `evtest_kit_start` (not after `evtest_kit_deli
 | refused | not judged; the state it leaves is remembered (hash of the module's state without `wake_s`) and excused | none |
 | any, not excused | need exists: `0 < wake_s <= need` (P) | `NO_WAKE_BEHIND`, `WAKE_TOO_LATE` |
 | non-tick, not start (M9) | one wake of 1 (of `need` when `data_time`, from 0) exactly when need exists and `wake_s` before the step was 0 or above it; else none | `WAKE_UNWANTED`, `WAKE_MISSING`, `WAKE_TWICE`, `WAKE_AFTER`, `WAKE_FROM` |
+| a kind of `cross_kinds` (BM1) | one wake of 1 from 0 exactly when `wake_s` before the step was not 1; else none | the same |
 | tick | exactly one wake of `need` with `from_s` = the tick's `at_s` when need exists, else none | the same |
 | start (M7) | as a tick with `from_s` 0 | the same |
 | tick that answers a need of 1 that is not a data time (BL9) | it emits a record other than `clock.wake` or changes the state (`wake_s` excluded) | `TICK_IDLE` |
@@ -422,10 +426,11 @@ its bytes in place. Every later kit call that returns a result (`evtest_kit_fold
 | `tests/evtest_kit_delivery_test.c` | a delivery folded whole equals a step of the same event (journal and state byte for byte, `stored` both ways); order; the wrong input given back; a second fold; after `fold_outputs`; after a refusal; room; the last numbered call; a failed check keeps the delivery; no outputs; spoiled; `evtest_outputs_caused_by` true with three outputs and false for a wrong cause, a wrong time, no output and a cascade |
 | `tests/evtest_kit_wait_example_test.c` | the three tests of a waiting module above |
 | `tests/evtest_kit_fuzz.c` | fuzz: sequences of open, preset, fold, deliver, step, fold of outputs, refold, start (with `chain.wake`, which emits into the cascade or refuses at start) and fold of a whole delivery (the delivered event given back, or arbitrary bytes) over the chain modules, with and without a journal and a window, `stored` on and off, arbitrary payloads and times: every result is one the header declares, a spoiled kit stays spoiled and refuses, and otherwise state equals the twin's fold of the journal after every call |
-| `tests/need*.c`, `need.h` | the test module of the hook (catalog with the real `clock.tick` and `clock.wake`, state, folds, handlers, 15 broken modes) and its bench helpers |
+| `tests/need*.c`, `need.h` | the test module of the hook (catalog with the real `clock.tick` and `clock.wake`, state, folds, handlers, a `need.seen` kind listed as crossing, 19 broken modes and `TICK_HOLDS`) and its bench helpers |
 | `tests/evtest_need_hook_test.c` | the hook runs after a set, a tick and a start; each broken one is caught; M9 posting 1 only when the need fell; data-time and unknown-time wakes; a tick for 1 that changes state |
 | `tests/evtest_need_fault_test.c` | one test per fault of the table, for non-tick, tick and start steps |
 | `tests/evtest_need_refusal_test.c` | a refused step is not judged; the excuse of an unchanged module, its end at a change, a tick, a start; a second refusal |
+| `tests/evtest_need_cross_test.c` | a kind of `cross_kinds`: its wake of 1 passes, none behind a wake of 1, silent or 2 fails, unlisted it is unwanted, a count without a list does not open |
 | `tests/evtest_need_wakes_test.c` | outputs skip `clock.wake` before and after an output; wakes read apart; a kit without need unchanged |
 | `tests/evtest_need_open_test.c` | each refused config; reopening without the hook; the kit size bound |
 | `tests/evtest_need_fuzz.c` | fuzz: set, tick, start, refused set, preset and mode changes over the test module; the right module never fails the hook; an independent model of P, M9 and the excuse agrees with every accepted step |

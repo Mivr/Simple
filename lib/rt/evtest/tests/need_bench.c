@@ -24,6 +24,13 @@ const evtest_need_config need_config = {.need = need_hook, .context = NULL, .wak
                                         .wake_offset = offsetof(need_state, wake_s), .tick_kind = NEED_TICK,
                                         .wake_kind = NEED_WAKE};
 
+static const uint16_t need_cross_kinds[] = {NEED_SEEN};
+
+const evtest_need_config need_cross_config = {.need = need_hook, .context = NULL, .wake_selector = "need.state",
+                                              .wake_offset = offsetof(need_state, wake_s), .tick_kind = NEED_TICK,
+                                              .wake_kind = NEED_WAKE, .cross_kinds = need_cross_kinds,
+                                              .cross_count = 1};
+
 bool need_open_with(evtest_kit *kit, const evtest_need_config *config) {
     evtest_config bench = {.system_name = "need", .subsystem = &need_subsystem, .module = "need.module",
                            .area = need_area, .area_bytes = sizeof need_area, .scratch = need_scratch,
@@ -74,6 +81,13 @@ evtest_rc need_step_due(evtest_kit *kit, uint32_t due_s, uint32_t owed) {
 evtest_rc need_step_refused(evtest_kit *kit, uint32_t due_s) {
     need_set order = {.due_s = due_s, .owed = 0, .data_time = 0, .refuse = 1};
     return need_step_set(kit, &order, NEED_TIME);
+}
+
+evtest_rc need_step_seen(evtest_kit *kit) {
+    need_work seen = {.count = 1, .reserved = 0};
+    evtest_event event = {.kind = NEED_SEEN, .len = sizeof seen, .payload = &seen, .time_us = NEED_TIME,
+                          .stored = false};
+    return evtest_kit_step(kit, &event);
 }
 
 const need_state *need_state_of(const evtest_kit *kit) {

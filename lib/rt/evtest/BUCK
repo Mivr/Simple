@@ -169,6 +169,12 @@ c_test(
 )
 
 c_test(
+    name = "evtest_need_cross_test",
+    srcs = ["tests/evtest_need_cross_test.c"],
+    deps = [":evtest", ":need"],
+)
+
+c_test(
     name = "evtest_need_fault_test",
     srcs = ["tests/evtest_need_fault_test.c"],
     deps = [":evtest", ":need"],

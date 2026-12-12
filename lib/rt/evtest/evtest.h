@@ -63,6 +63,8 @@ typedef struct evtest_need_config {
     uint32_t wake_offset;
     uint16_t tick_kind;
     uint16_t wake_kind;
+    const uint16_t *cross_kinds;
+    uint16_t cross_count;
 } evtest_need_config;
 
 typedef enum {
