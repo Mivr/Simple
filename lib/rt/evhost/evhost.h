@@ -171,6 +171,7 @@ evhost_rc evhost_push(evhost *host, const evhost_input *input);
 evhost_rc evhost_run(evhost *host, evhost_ran *ran);
 void evhost_close(evhost *host);
 bool evhost_is_open(const evhost *host);
+bool evhost_has_input(const evhost *host);
 uint64_t evhost_starts(const evhost *host);
 uint64_t evhost_next_seq(const evhost *host, uint16_t system);
 uint64_t evhost_synced_end(const evhost *host);

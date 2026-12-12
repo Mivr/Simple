@@ -29,7 +29,8 @@ enum `DRVLOOP_RUN_STEPS` added after the first enum, `drvloop_config` and `drvlo
 3. Every driver turns once, in array order. Before each turn the loop checks that the host is still open (a driver
    push that failed as a defect closes it; the loop then stops as in step 1). Each turn gets a `drv_turn`:
    - `wait_ms`: 0 for every driver but the last; the last (the socket driver, by the root's order) gets
-     `drvloop_wait_ms`, read right before its turn, so 0 while the previous turn left work;
+     `drvloop_wait_ms`, read right before its turn, so 0 while the previous turn left work or an earlier driver of
+     this turn queued input;
    - `away_ms`: monotonic milliseconds from the end of this driver's previous turn (`turn_ended_ms[i]`) to the
      start of this one, 0 at its first turn and when the clock reads earlier than that end, at most `UINT32_MAX`;
    - `starts`: `evhost_starts`;
@@ -43,7 +44,9 @@ enum `DRVLOOP_RUN_STEPS` added after the first enum, `drvloop_config` and `drvlo
    last `evhost_run`, the one every push of the next turn is checked against). `low_space` is true when the run
    said `EVHOST_LOW_SPACE` or `free_bytes < push_mark`; the turn then answers `DRVLOOP_LOW_SPACE`, else `DRVLOOP_OK`.
 
-`drvloop_wait_ms(loop)` is 0 for a stopped or uninitialised loop and while `work_left` is set; otherwise the least of
+`drvloop_wait_ms(loop)` is 0 for a stopped or uninitialised loop, while `work_left` is set and while a host inbox holds
+input (`evhost_has_input`: an input in any system's inbox or a ready wait, ruling CU3 of P751: a tick or an answer
+pushed earlier in the turn is stepped in that turn, not after a sleep; an idle loop still waits); otherwise the least of
 every driver's `idle_ms`, the milliseconds until the next tick is due (0 when one is due or the first tick has not
 been pushed; not counted without tick bindings) and `DRVLOOP_WAIT_MAX_MS` (1,000).
 

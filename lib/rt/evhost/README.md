@@ -303,8 +303,9 @@ that waited are lost, none of them was stored. A push from inside `deliver` that
 `EVHOST_DAMAGED` without closing, since nothing closes the host inside `deliver`; the next `evhost_run` stops. A
 change that leaves a consistent inbox (an `entries` lowered within range, a `first` moved onto a later entry) is not
 damage the check can see; `lib/rt/evinbox/README.md` says what such a change does. After a close the accessors answer
-closed values: `evhost_state` NULL, `evhost_next_seq`, `evhost_starts` and `evhost_synced_end` 0, `evhost_selector`
-`EVHOST_NONE`.
+closed values: `evhost_state` NULL, `evhost_next_seq`, `evhost_starts` and `evhost_synced_end` 0, `evhost_has_input`
+false, `evhost_selector` `EVHOST_NONE`. Open, `evhost_has_input` is true while any system's inbox holds an input or a
+wait is ready to settle; the loop does not sleep then (ruling CU3 of P751).
 
 ## Crash points
 

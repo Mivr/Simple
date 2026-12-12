@@ -2034,3 +2034,15 @@ push leaving: a call step that a `crash` step directly follows at the same case 
 which ends when the host is calm, before the clock reaches the wake that sends the push (dense: the quiescence, as
 before); the `icash_crash` add/update windows must cover the same point of the write's
 life. No settle stops wake chains: they are the real behaviour.
+
+CU3 The loop does not sleep while a host inbox holds input, in both clock modes: `drvloop_wait_ms` returns 0 when
+`evhost_has_input` finds an input in any system's inbox or a ready wait. Before, inputs pushed by earlier drivers in a
+turn (the clock's tick, an https answer) were stepped only after the last driver's wait, so a tick step was stamped about
+a second late under the dense clock, and under the asked clock a non-tick step's wake of 1 from 0 (M9) was taken from the
+late second, about one second lost per step inside `ticks`. An idle loop still waits its whole time (no busy spin): every
+second takes about two turns under the dense clock, the tick's turn without a wait and one that waits for the next
+second, still one sleep a second (`drvloop_turn_test`: a queued input is handled in its turn without a wait; an idle
+loop waits `DRVLOOP_WAIT_MAX_MS` at every turn). No write changes order relative to another write: every moved parity
+line is a time (port.md 6.4 kind 5), no line of an exchange or a dump changes place. Each moved dense accepted entry
+carries a one-line `# CU3:` reason; the other moved pins have their reasons in the P751 notes, section "CU3
+re-baselines (P751, dense)".

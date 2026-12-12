@@ -39,6 +39,16 @@ bool evhost_is_open(const evhost *host) {
     return host != NULL && host->open;
 }
 
+bool evhost_has_input(const evhost *host) {
+    uint16_t count;
+    if (!evhost_is_open(host)) return false;
+    count = evplan_system_count(&host->plan);
+    for (uint16_t system = 0; system < count; system++) {
+        if (evinbox_count(&host->inboxes[system]) > 0 || evhost_wait_ready(host, system, false)) return true;
+    }
+    return false;
+}
+
 uint64_t evhost_starts(const evhost *host) {
     return evhost_is_open(host) ? evlink_starts(&host->links) : 0;
 }

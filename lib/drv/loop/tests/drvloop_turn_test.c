@@ -47,12 +47,43 @@ static void t_the_wait_ends_at_the_next_tick(ctest_t *test) {
     CHECK(test, fx_open());
     fake_drivers[0].spend_ms = 300;
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
-    CHECK_EQ_U64(test, fake_drivers[1].turns[0].wait_ms, 700);
+    CHECK_EQ_U64(test, fake_drivers[1].turns[0].wait_ms, 0);
     CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), 700);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
     CHECK_EQ_U64(test, fake_drivers[1].turns[1].wait_ms, 400);
     fx_advance(1000);
     CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), 0);
+}
+
+static void t_an_input_queued_in_a_turn_is_handled_in_that_turn_without_a_wait(ctest_t *test) {
+    CHECK(test, open_quiet());
+    fake_drivers[0].idle_ms = 700;
+    fake_drivers[1].idle_ms = 400;
+    fake_script(&fake_drivers[0], TOCK, ACT_QUIET, 11);
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK_EQ_U64(test, fake_drivers[1].turns[0].wait_ms, 0);
+    CHECK_EQ_U64(test, fixture_tock.asks, 1);
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK_EQ_U64(test, fake_drivers[1].turns[1].wait_ms, 400);
+}
+
+static void t_an_idle_loop_waits_its_whole_time_at_every_turn(ctest_t *test) {
+    uint64_t waited = 0;
+    uint32_t turns = 0;
+    CHECK(test, open_quiet());
+    fake_drivers[0].idle_ms = 5000;
+    fake_drivers[1].idle_ms = 5000;
+    while (waited < 10u * DRVLOOP_WAIT_MAX_MS && turns < 100u) {
+        uint32_t wait_ms;
+        CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+        wait_ms = fake_drivers[1].turns[turns % FAKE_TURNS].wait_ms;
+        CHECK_EQ_U64(test, wait_ms, DRVLOOP_WAIT_MAX_MS);
+        fx_advance(wait_ms);
+        waited += wait_ms;
+        turns++;
+    }
+    CHECK_EQ_U64(test, turns, 10);
+    CHECK_EQ_U64(test, fixture_tock.asks, 0);
 }
 
 static void t_away_is_the_time_spent_outside_the_drivers_own_turns(ctest_t *test) {
@@ -189,6 +220,9 @@ CTEST_SUITE("drvloop_turn",
             {"only_the_last_driver_waits_and_for_the_least_idle_time",
              t_only_the_last_driver_waits_and_for_the_least_idle_time},
             {"the_wait_ends_at_the_next_tick", t_the_wait_ends_at_the_next_tick},
+            {"an_input_queued_in_a_turn_is_handled_in_that_turn_without_a_wait",
+             t_an_input_queued_in_a_turn_is_handled_in_that_turn_without_a_wait},
+            {"an_idle_loop_waits_its_whole_time_at_every_turn", t_an_idle_loop_waits_its_whole_time_at_every_turn},
             {"away_is_the_time_spent_outside_the_drivers_own_turns",
              t_away_is_the_time_spent_outside_the_drivers_own_turns},
             {"away_is_the_time_since_the_turn_ended", t_away_is_the_time_since_the_turn_ended},

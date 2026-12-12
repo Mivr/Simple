@@ -110,6 +110,7 @@ uint32_t drvloop_wait_ms(const drvloop *loop) {
     uint32_t least = DRVLOOP_WAIT_MAX_MS;
     uint32_t tick_wait;
     if (loop == NULL || loop->config.host == NULL || loop->stopped || loop->work_left) return 0;
+    if (evhost_has_input(loop->config.host)) return 0;
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {
         const drv *driver = &loop->drivers[index];
         uint32_t idle = driver->idle_ms(driver->self);
