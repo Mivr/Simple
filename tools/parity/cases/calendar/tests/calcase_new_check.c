@@ -4,10 +4,11 @@
 #include <string.h>
 
 #include "tools/parity/case/casecmp.h"
+#include "tools/parity/accepted/calendar.h"
 #include "tools/parity/cases/calendar/calcase_goldens.h"
 #include "tools/parity/cases/calendar/calcase_new.h"
 
-enum { REPORT_BYTES = 65536, ENTRY_START_BYTES = 24, WHY_BYTES = 512 };
+enum { REPORT_BYTES = 1048576, ENTRY_START_BYTES = 24, WHY_BYTES = 512 };
 
 static calcase_new_work work;
 static casecmp_accepted accepted;
@@ -20,7 +21,7 @@ static casecmp_verdict compare(core_str_t case_id, const calcase_block *golden, 
     casecmp_counts counts;
     core_buf_t report;
     core_buf_t why;
-    core_str_t entries = {"", 0};
+    core_str_t entries = {(const char *)parity_accepted_calendar, parity_accepted_calendar_len};
     casecmp_verdict verdict;
     if (!core_buf_init(&report, report_room, sizeof report_room) || !core_buf_init(&why, why_room, sizeof why_room)) {
         return CASECMP_E_ARG;

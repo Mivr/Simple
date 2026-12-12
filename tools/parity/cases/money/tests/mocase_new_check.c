@@ -4,10 +4,11 @@
 #include <string.h>
 
 #include "tools/parity/case/casecmp.h"
+#include "tools/parity/accepted/money.h"
 #include "tools/parity/cases/money/mocase_goldens.h"
 #include "tools/parity/cases/money/mocase_new.h"
 
-enum { REPORT_BYTES = 65536, WHY_BYTES = 512 };
+enum { REPORT_BYTES = 1048576, WHY_BYTES = 512 };
 
 static mocase_new_work work;
 static casecmp_accepted accepted;
@@ -22,7 +23,7 @@ static casecmp_verdict compare(core_str_t case_id, const mocase_block *golden, c
     casecmp_counts counts;
     core_buf_t report;
     core_buf_t why;
-    core_str_t entries = core_str_from_cstr("");
+    core_str_t entries = {(const char *)parity_accepted_money, parity_accepted_money_len};
     casecmp_verdict verdict;
     if (!core_buf_init(&report, report_room, sizeof report_room) || !core_buf_init(&why, why_room, sizeof why_room)) {
         return CASECMP_E_ARG;

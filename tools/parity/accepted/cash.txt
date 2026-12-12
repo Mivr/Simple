@@ -1,0 +1,1 @@
+# Accepted old/new differences of the cash parity kits, each group with its line in plan/wave5/parity.md.

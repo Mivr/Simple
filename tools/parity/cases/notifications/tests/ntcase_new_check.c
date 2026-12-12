@@ -8,7 +8,7 @@
 #include "tools/parity/cases/notifications/ntcase_goldens.h"
 #include "tools/parity/cases/notifications/ntcase_new.h"
 
-enum { REPORT_BYTES = 65536, WHY_BYTES = 512 };
+enum { REPORT_BYTES = 1048576, WHY_BYTES = 512 };
 
 static ntcase_new_work work;
 static casecmp_accepted accepted;

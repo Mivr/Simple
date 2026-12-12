@@ -11,3 +11,8 @@ c_embed(name = "viva", src = "viva.txt", symbol = "parity_accepted_viva", max_by
 c_embed(name = "sync", src = "sync.txt", symbol = "parity_accepted_sync", max_bytes = 4194304, visibility = ["PUBLIC"])
 c_embed(name = "invoices", src = "invoices.txt", symbol = "parity_accepted_invoices", max_bytes = 4194304, visibility = ["PUBLIC"])
 c_embed(name = "notifications", src = "notifications.txt", symbol = "parity_accepted_notifications", max_bytes = 4194304, visibility = ["PUBLIC"])
+c_embed(name = "bank", src = "bank.txt", symbol = "parity_accepted_bank", max_bytes = 4194304, visibility = ["PUBLIC"])
+c_embed(name = "cash", src = "cash.txt", symbol = "parity_accepted_cash", max_bytes = 4194304, visibility = ["PUBLIC"])
+c_embed(name = "feedback", src = "feedback.txt", symbol = "parity_accepted_feedback", max_bytes = 4194304, visibility = ["PUBLIC"])
+c_embed(name = "money", src = "money.txt", symbol = "parity_accepted_money", max_bytes = 4194304, visibility = ["PUBLIC"])
+c_embed(name = "calendar", src = "calendar.txt", symbol = "parity_accepted_calendar", max_bytes = 4194304, visibility = ["PUBLIC"])

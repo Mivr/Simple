@@ -7,7 +7,7 @@
 #include "tools/parity/cases/pos/pscase_goldens.h"
 #include "tools/parity/cases/pos/pscase_new.h"
 
-enum { REPORT_BYTES = 65536, WHY_BYTES = 512 };
+enum { REPORT_BYTES = 1048576, WHY_BYTES = 512 };
 
 static pscase_new_work work;
 static casecmp_accepted accepted;

@@ -607,3 +607,16 @@ counted key age was exactly a day less one second. Under the asked clock the key
 do, and with CU3 a turn no longer sleeps on a queued tick, so the counted age jumps over that second (86,398, then
 86,400 at the day edge). The check now moves the clock to one second before the day without turning, shows a token
 (accepted), and then turns to the day, where it is refused as before; the day boundary is unchanged.
+
+## CU4: the asked runner's clock never runs back (sb1)
+
+Ruling CU4. Under the asked clock the parity runner boots a fresh start 60 s before the first step (the rest must end
+before it), then never sets the wall clock back itself; a step at or before the wall runs where the rest before it ended.
+The dense runner is unchanged and still sets the wall back after its 2 s rest. Every moved stamp in a kit's compared
+output is accepted only through `tools/parity/settle`: generated from the run, exact, each entry naming the settle it came
+from (`# settle <case second> to <landed second>`). Reason for every kit group: the settle before this step ran to second
+X+n (catch-up after a stall, a rest or a restart). Kit harness reports are 1 MiB (were 64 KiB, which cut the long
+reports before their differing lines).
+
+| Kit area | CU4 entries |
+|---|---|

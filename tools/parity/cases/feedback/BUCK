@@ -299,6 +299,7 @@ c_library(
         ":goldens",
         ":new_side",
         "//tools/parity/case:case",
+        "//tools/parity/accepted:feedback",
     ],
     exported_deps = ["gate//ctest:ctest"],
 )

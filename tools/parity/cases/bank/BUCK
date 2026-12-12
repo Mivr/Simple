@@ -293,6 +293,7 @@ c_library(
         ":goldens",
         ":new_side",
         "//tools/parity/case:case",
+        "//tools/parity/accepted:bank",
     ],
     exported_deps = ["gate//ctest:ctest"],
 )

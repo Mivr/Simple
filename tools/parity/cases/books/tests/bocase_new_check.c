@@ -8,7 +8,7 @@
 #include "tools/parity/cases/books/bocase_goldens.h"
 #include "tools/parity/cases/books/bocase_new.h"
 
-enum { REPORT_BYTES = 65536, WHY_BYTES = 512 };
+enum { REPORT_BYTES = 1048576, WHY_BYTES = 512 };
 
 static bocase_new_work work;
 static casecmp_accepted accepted;

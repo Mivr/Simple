@@ -8,7 +8,7 @@
 #include "tools/parity/cases/people/people_goldens.h"
 #include "tools/parity/cases/people/people_new.h"
 
-enum { REPORT_BYTES = 65536, ENTRY_START_BYTES = 24, WHY_BYTES = 512 };
+enum { REPORT_BYTES = 1048576, ENTRY_START_BYTES = 24, WHY_BYTES = 512 };
 
 static people_new_work work;
 static casecmp_accepted accepted;
