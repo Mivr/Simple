@@ -135,9 +135,22 @@ void new_move_clock(parity_new_runner *runner, int64_t now) {
     runner->case_now = now;
 }
 
+static int run_rest(parity_new_runner *runner, uint64_t until, parity_new_rc *result) {
+    uint64_t now = hostsim_now(&runner->sim);
+    *result = settled_or_booted(runner, HOSTSIM_CRASHED);
+    if (*result != PARITY_NEW_OK || now >= until) return HOSTSIM_RUNNING;
+    return hostsim_run_for(&runner->sim, until - now);
+}
+
 parity_new_rc new_ticks(parity_new_runner *runner, uint32_t ticks) {
+    uint64_t until = hostsim_now(&runner->sim) + (uint64_t)ticks * PARITY_NEW_SECOND_MS;
+    parity_new_rc result = PARITY_NEW_OK;
     int code = hostsim_run_for(&runner->sim, (uint64_t)ticks * PARITY_NEW_SECOND_MS);
     runner->case_now += ticks;
+    if (code == HOSTSIM_CRASHED && runner->crash.place != NULL) {
+        code = run_rest(runner, until, &result);
+    }
+    if (result != PARITY_NEW_OK) return result;
     if (code != HOSTSIM_RUNNING) {
         return settled_or_booted(runner, code);
     }
