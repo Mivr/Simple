@@ -2161,4 +2161,15 @@ CW7 (recorded-answer rehearsal) `rehearse.sh` gains a required step: the new bin
 file, with the real credentials file and no network, is given recorded real answers (Viva transactions, iCash
 `get-operation` and the listings) through the scripted transport of `tools/parity/new` (`parity_new recorded`); it
 passes only when no answer is refused by the echo check, no scripted answer is left unused, and POS receipts flow
-within 2 minutes of the start. The live read-only window is declined (iCash session risk).
+within 2 minutes of the start. The live read-only window is declined (iCash session risk). As built (step 8 of
+`deploy/wave5/rehearse.sh` in simple-private, required; `deploy.sh` builds `//tools/parity/new:parity_new` beside the
+cutover binary): a set is `answers.list` plus `bodies/`, `{{NAME}}` in a body filled from the credentials file at run
+time (filled copies removed after the run, values never printed, a leak count over every output). The default set
+`deploy/wave5/recorded` holds the recorded `get-operation` body of 2026-12-12 (row 18168) six times, a Viva transaction
+row carrying `{{VIVA_MERCHANT_ID}}`, and invented menu, wallet and receipt bodies; the cutover answers themselves were not
+kept (the Viva refusals stored no body, the others went to blobs on the VM), so a set captured from the VM's blobs can
+be added under `$W5_WORK/recorded`. The step passes only when `parity_new recorded` exits 0, `sync.status` after 120
+case seconds shows POS with a successful pull and `last failure none` (a receipt listed in the first pass is fetched
+behind the six vanished ones), and Viva has a successful pull. On 95c1b267 it fails both ways with the real
+credentials file: `answer refused (407 bytes)` at `www.vivapayments.com`, POS `refused by the outside system`, 4
+answers never asked for.
