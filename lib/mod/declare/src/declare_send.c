@@ -79,7 +79,7 @@ static void scan(declare_work *work) {
 
 static clockwake_need need_after(const declare_work *work, declare_fold_mode fold) {
     declare_need_scan scan = {.table = work->table, .progress = work->progress, .wire = work->scratch->wire,
-                              .missed = work->missed, .fold = fold};
+                              .missed = work->missed, .fold = fold, .hashes_checked = true};
     clockwake_need need = {.seconds = 1, .data_time = false};
     if (work->sent == 0u) need.seconds = declare_need(&scan);
     return need;

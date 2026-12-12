@@ -28,6 +28,7 @@ typedef struct declare_need_scan {
     unsigned char *wire;
     uint32_t missed;
     declare_fold_mode fold;
+    bool hashes_checked;
 } declare_need_scan;
 
 const declare_table *declare_read_table(const ev_view *view);

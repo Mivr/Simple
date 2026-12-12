@@ -20,17 +20,24 @@ static declare_wait folded(const declare_need_scan *scan, const declare_wait *wa
     return copy;
 }
 
+static uint32_t accepted_need(const declare_need_scan *scan, declare_ref ref, const declare_wait *wait) {
+    unsigned char hash[DECLARE_HASH_BYTES];
+    uint32_t bytes = 0;
+    if (scan->hashes_checked) return 0;
+    bytes = declare_wire_write(scan->table, ref, scan->wire, DECLARE_WIRE_MAX);
+    if (bytes == 0u) return 0;
+    declare_wire_hash(scan->wire, bytes, hash);
+    return memcmp(hash, wait->hash, DECLARE_HASH_BYTES) == 0 ? 0u : 1u;
+}
+
 static uint32_t row_need(const declare_need_scan *scan, declare_ref ref) {
     declare_wait wait = folded(scan, &scan->progress->rows[declare_place_of(ref.row_kind, ref.row)]);
-    unsigned char hash[DECLARE_HASH_BYTES];
-    uint32_t need = wait.accepted == 0u ? declare_wait_need(&wait) : 1u;
-    uint32_t bytes = 0;
-    if (need == 0u) return 0;
+    uint32_t need = 0;
     if (wait.fresh != 0u) return 1;
-    bytes = declare_wire_write(scan->table, ref, scan->wire, DECLARE_WIRE_MAX);
-    if (bytes == 0u || wait.accepted == 0u) return bytes == 0u ? 0u : need;
-    declare_wire_hash(scan->wire, bytes, hash);
-    return memcmp(hash, wait.hash, DECLARE_HASH_BYTES) == 0 ? 0u : 1u;
+    if (wait.accepted != 0u) return accepted_need(scan, ref, &wait);
+    need = declare_wait_need(&wait);
+    if (need == 0u) return 0;
+    return declare_wire_write(scan->table, ref, scan->wire, DECLARE_WIRE_MAX) == 0u ? 0u : need;
 }
 
 static uint32_t least_of(uint32_t least, uint32_t need) {
