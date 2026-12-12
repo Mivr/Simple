@@ -31,7 +31,7 @@ static const uint8_t expected_counts[STATES][INPUTS] = {
 static d1_sync_sync image;
 
 static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(d1_sync_sync), 592);
+    CHECK_EQ_U64(test, sizeof(d1_sync_sync), 600);
     CHECK_EQ_U64(test, sizeof(d1_sync_stream), 64);
     CHECK_EQ_U64(test, sizeof(d1_sync_sent), 16);
     CHECK_EQ_U64(test, sizeof(d1_sync_clock), 16);
@@ -43,6 +43,7 @@ static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(d1_sync_sync, push_rounds), 132);
     CHECK_EQ_U64(test, offsetof(d1_sync_sync, book), 144);
     CHECK_EQ_U64(test, offsetof(d1_sync_sync, stream), 272);
+    CHECK_EQ_U64(test, offsetof(d1_sync_sync, wake_s), 592);
     CHECK_EQ_U64(test, offsetof(d1_sync_stream, pages), 56);
 }
 
@@ -67,21 +68,23 @@ static bool handles(uint16_t kind, uint16_t emits) {
     return false;
 }
 
-static void t_the_module_handles_three_kinds_and_reads_two_selectors(ctest_t *test) {
-    CHECK_EQ_U64(test, d1_sync_module.handler_count, 3);
-    CHECK(test, handles(D1_CLOCK_TICK, 3));
-    CHECK(test, handles(D1_OUTCALL_DONE, 3));
-    CHECK(test, handles(EV_KIND_STEP_REFUSED, 1));
+static void t_the_module_handles_eleven_kinds_and_reads_two_selectors(ctest_t *test) {
+    CHECK_EQ_U64(test, d1_sync_module.handler_count, 11);
+    CHECK(test, handles(D1_CLOCK_TICK, 4));
+    CHECK(test, handles(D1_OUTCALL_DONE, 4));
+    CHECK(test, handles(EV_KIND_STEP_REFUSED, 2));
+    CHECK(test, handles(EV_KIND_STARTED, 1) && handles(D1_PULL_AGAIN, 1) && handles(OUTSIDE_FOREIGN_RESERVATIONS_SET, 1));
+    CHECK_EQ_U64(test, d1_sync_module.scratch_bytes, D1_SYNC_SCRATCH_BYTES);
     CHECK_EQ_U64(test, d1_sync_module.read_count, 2);
     CHECK(test, strcmp(d1_sync_module.reads[1].selector, "outside.venue") == 0);
     CHECK_EQ_U64(test, d1_sync_module.slot_count, 1);
     CHECK(test, d1_sync_module.slots[0] == &sync_run_wanted_entry);
 }
 
-static void t_the_fold_owns_the_sync_selector_and_takes_nine_kinds(ctest_t *test) {
+static void t_the_fold_owns_the_sync_selector_and_takes_ten_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, d1_sync_module.selector_count, 1);
     CHECK(test, strcmp(d1_sync_module.selectors[0].name, "d1.sync") == 0);
-    CHECK_EQ_U64(test, d1_sync_module.selectors[0].fold_count, 9);
+    CHECK_EQ_U64(test, d1_sync_module.selectors[0].fold_count, 10);
     CHECK_EQ_U64(test, d1_sync_module.state_bytes, sizeof(d1_sync_state));
     CHECK(test, d1_sync_bench_reset() && d1_sync_bench_sync() != NULL && bench_venue() != NULL);
 }
@@ -181,10 +184,10 @@ static void t_pick_refuses_null_arguments(ctest_t *test) {
 
 CTEST_SUITE("d1_sync_layout", {"selector_sizes_and_offsets_are_pinned", t_selector_sizes_and_offsets_are_pinned},
             {"constants_match_the_contract", t_constants_match_the_contract},
-            {"the_module_handles_three_kinds_and_reads_two_selectors",
-             t_the_module_handles_three_kinds_and_reads_two_selectors},
-            {"the_fold_owns_the_sync_selector_and_takes_nine_kinds",
-             t_the_fold_owns_the_sync_selector_and_takes_nine_kinds},
+            {"the_module_handles_eleven_kinds_and_reads_two_selectors",
+             t_the_module_handles_eleven_kinds_and_reads_two_selectors},
+            {"the_fold_owns_the_sync_selector_and_takes_ten_kinds",
+             t_the_fold_owns_the_sync_selector_and_takes_ten_kinds},
             {"every_cell_of_the_table_emits_what_it_should", t_every_cell_of_the_table_emits_what_it_should},
             {"no_cell_emits_more_than_two", t_no_cell_emits_more_than_two},
             {"change_arg_copies_the_change_and_hashes_the_notes", t_change_arg_copies_the_change_and_hashes_the_notes},

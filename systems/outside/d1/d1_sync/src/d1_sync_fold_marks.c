@@ -7,6 +7,12 @@ enum { CALL_BIT = 1u << D1_SYNC_COUNT_CALL };
 void d1_sync_sync_on_clock_tick(d1_sync_sync *state, const ev_head *head, const clock_tick *event) {
     (void)head;
     d1_sync_count_down(state, d1_sync_step_of(event->missed));
+    state->wake_s = 0;
+}
+
+void d1_sync_sync_on_clock_wake(d1_sync_sync *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
 }
 
 void d1_sync_sync_on_rt_started(d1_sync_sync *state, const ev_head *head, const ev_started *event) {

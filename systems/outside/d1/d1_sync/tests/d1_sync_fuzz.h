@@ -29,6 +29,8 @@ bool d1_sync_fuzz_outputs_hold(const d1_sync_sync *sync, uint16_t kind, const fu
 void d1_sync_fuzz_tie(const d1_sync_sync *sync, const ev_entry *entry, unsigned char *payload, uint8_t tie);
 void d1_sync_fuzz_host_world(uint8_t choice);
 bool fuzz_host_waiting(void);
+uint32_t fuzz_wakes(clock_wake *first);
+const outside_venue_venue *fuzz_host_venue(void);
 bool d1_sync_fuzz_host_deliver(const d1_sync_sync *sync, uint16_t kind, const fuzz_record *record, bool stored);
 uint32_t d1_sync_fuzz_outputs(void);
 uint16_t d1_sync_fuzz_output_kind(uint32_t index);

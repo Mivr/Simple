@@ -172,6 +172,7 @@ static void t_a_restart_keeps_the_open_call_and_the_book_only(ctest_t *test) {
     image.fresh = 1u << D1_SYNC_COUNT_CALL;
     image.book[2] = (d1_sync_sent){.seq = 70, .change = 4, .operation = D1_OP_CHECK, .open = 1};
     image.book_next = 3;
+    image.wake_s = 1;
     CHECK(test, memcmp(state(), &image, sizeof image) == 0);
 }
 

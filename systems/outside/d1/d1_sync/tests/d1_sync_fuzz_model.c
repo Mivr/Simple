@@ -54,6 +54,17 @@ static bool tick_holds(const d1_sync_sync *before, const d1_sync_sync *after, co
     expected = *before;
     for (uint32_t count = 0; count < D1_SYNC_COUNTS; count++) expected.left_s[count] = d1_sync_fuzz_left_after(before, count, step);
     expected.fresh = 0;
+    expected.wake_s = 0;
+    return same(after);
+}
+
+static bool wake_holds(const d1_sync_sync *before, const d1_sync_sync *after, const unsigned char *payload) {
+    clock_wake wake;
+    uint32_t asked;
+    memcpy(&wake, payload, sizeof wake);
+    asked = wake.after_s > 1u ? wake.after_s : 1u;
+    expected = *before;
+    if (before->wake_s == 0 || asked < before->wake_s) expected.wake_s = asked;
     return same(after);
 }
 
@@ -202,6 +213,7 @@ static bool forward_holds(const d1_sync_sync *before, const d1_sync_sync *after,
 bool d1_sync_fuzz_fold_holds(const d1_sync_sync *before, const d1_sync_sync *after, const ev_entry *entry,
                      const fuzz_record *record) {
     if (entry == &clock_tick_entry) return tick_holds(before, after, record->payload);
+    if (entry == &clock_wake_entry) return wake_holds(before, after, record->payload);
     if (entry == &ev_rt_started_entry) return restart_holds(before, after);
     if (entry == &sync_run_wanted_entry) return wanted_holds(before, after, record->payload);
     if (entry == &d1_pull_again_entry) return again_holds(before, after, record->payload);

@@ -10,7 +10,7 @@ static const d1_sync_sent *sent_record(const d1_sync_sync *sync, uint64_t origin
     return NULL;
 }
 
-void d1_sync_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
+void d1_sync_refused_decide(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
     const d1_sync_sync *sync = d1_sync_read_sync(view);
     const d1_sync_sent *sent;
     d1_unsure unsure;
@@ -20,7 +20,7 @@ void d1_sync_on_step_refused(const ev_view *view, const ev_head *head, const ev_
     if (sent == NULL) return;
     memset(&unsure, 0, sizeof unsure);
     unsure.change = sent->change;
-    (void)d1_sync_emit_unsure(out, &unsure);
+    if (d1_sync_emit_unsure(out, &unsure)) d1_sync_after_unsure(out, &unsure);
 }
 
 void d1_sync_book_forward(d1_sync_sync *sync, const ev_head *head, uint32_t change) {

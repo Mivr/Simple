@@ -24,6 +24,60 @@ static void d1_sync_thunk_step_refused(const ev_view *view, const ev_head *head,
     d1_sync_on_step_refused(view, head, &event, out);
 }
 
+static void d1_sync_thunk_rt_started(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                     ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    d1_sync_on_rt_started(view, head, &event, out);
+}
+
+static void d1_sync_thunk_pull_again(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                     ev_out *out) {
+    d1_pull_again event;
+    memcpy(&event, payload, sizeof event);
+    d1_sync_on_pull_again(view, head, &event, out);
+}
+
+static void d1_sync_thunk_run_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                     ev_out *out) {
+    sync_run_wanted event;
+    memcpy(&event, payload, sizeof event);
+    d1_sync_on_run_wanted(view, head, &event, out);
+}
+
+static void d1_sync_thunk_requested(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                    ev_out *out) {
+    reservations_requested event;
+    memcpy(&event, payload, sizeof event);
+    d1_sync_on_requested(view, head, &event, out);
+}
+
+static void d1_sync_thunk_applied(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    reservations_outcome event;
+    memcpy(&event, payload, sizeof event);
+    d1_sync_on_applied(view, head, &event, out);
+}
+
+static void d1_sync_thunk_failed(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    reservations_outcome event;
+    memcpy(&event, payload, sizeof event);
+    d1_sync_on_failed(view, head, &event, out);
+}
+
+static void d1_sync_thunk_forgotten(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                    ev_out *out) {
+    reservations_forgotten event;
+    memcpy(&event, payload, sizeof event);
+    d1_sync_on_forgotten(view, head, &event, out);
+}
+
+static void d1_sync_thunk_resv_set(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                   ev_out *out) {
+    reservations_core event;
+    memcpy(&event, payload, sizeof event);
+    d1_sync_on_resv_set(view, head, &event, out);
+}
+
 static void d1_sync_sync_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
     d1_started event;
     memcpy(&event, payload, sizeof event);
@@ -78,22 +132,35 @@ static void d1_sync_sync_thunk_fail(void *state, const ev_head *head, const unsi
     d1_sync_sync_on_fail(state, head, &event);
 }
 
+static void d1_sync_sync_thunk_clock_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    d1_sync_sync_on_clock_wake(state, head, &event);
+}
+
 static const ev_entry *const d1_sync_slots[] = {&sync_run_wanted_entry};
 
 static const ev_emit d1_sync_tick_emits[] = {
     {.kind = D1_STARTED, .most = 1, .entry = &d1_started_entry},
     {.kind = D1_OUTCALL_WANT, .most = 1, .entry = &outcall_want_entry},
     {.kind = D1_ENDED, .most = 1, .entry = &d1_ended_entry},
+    {.kind = D1_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit d1_sync_done_emits[] = {
     {.kind = OUTSIDE_FOREIGN_RESERVATIONS_APPLY, .most = 1, .entry = &reservations_apply_entry},
     {.kind = OUTSIDE_FOREIGN_RESERVATIONS_FAIL, .most = 1, .entry = &reservations_fail_entry},
     {.kind = D1_ENDED, .most = 1, .entry = &d1_ended_entry},
+    {.kind = D1_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit d1_sync_refused_emits[] = {
     {.kind = D1_UNSURE, .most = 1, .entry = &d1_unsure_entry},
+    {.kind = D1_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static const ev_emit d1_sync_wake_emits[] = {
+    {.kind = D1_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_handler d1_sync_handlers[] = {
@@ -106,6 +173,34 @@ static const ev_handler d1_sync_handlers[] = {
     {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry,
      .handle = d1_sync_thunk_step_refused, .emits = d1_sync_refused_emits,
      .emit_count = sizeof d1_sync_refused_emits / sizeof d1_sync_refused_emits[0]},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = d1_sync_thunk_rt_started, .emits = d1_sync_wake_emits,
+     .emit_count = sizeof d1_sync_wake_emits / sizeof d1_sync_wake_emits[0]},
+    {.kind = D1_PULL_AGAIN, .least = sizeof(d1_pull_again), .entry = &d1_pull_again_entry,
+     .handle = d1_sync_thunk_pull_again, .emits = d1_sync_wake_emits,
+     .emit_count = sizeof d1_sync_wake_emits / sizeof d1_sync_wake_emits[0]},
+    {.kind = D1_SYNC_SLOT_RUN_WANTED, .least = sizeof(sync_run_wanted), .entry = &sync_run_wanted_entry,
+     .handle = d1_sync_thunk_run_wanted, .emits = d1_sync_wake_emits,
+     .emit_count = sizeof d1_sync_wake_emits / sizeof d1_sync_wake_emits[0]},
+    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_REQUESTED, .least = sizeof(reservations_requested),
+     .entry = &reservations_requested_entry,
+     .handle = d1_sync_thunk_requested, .emits = d1_sync_wake_emits,
+     .emit_count = sizeof d1_sync_wake_emits / sizeof d1_sync_wake_emits[0]},
+    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, .least = sizeof(reservations_outcome),
+     .entry = &reservations_applied_entry,
+     .handle = d1_sync_thunk_applied, .emits = d1_sync_wake_emits,
+     .emit_count = sizeof d1_sync_wake_emits / sizeof d1_sync_wake_emits[0]},
+    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_FAILED, .least = sizeof(reservations_outcome),
+     .entry = &reservations_failed_entry,
+     .handle = d1_sync_thunk_failed, .emits = d1_sync_wake_emits,
+     .emit_count = sizeof d1_sync_wake_emits / sizeof d1_sync_wake_emits[0]},
+    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_CHANGE_FORGOTTEN, .least = sizeof(reservations_forgotten),
+     .entry = &reservations_change_forgotten_entry,
+     .handle = d1_sync_thunk_forgotten, .emits = d1_sync_wake_emits,
+     .emit_count = sizeof d1_sync_wake_emits / sizeof d1_sync_wake_emits[0]},
+    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_SET, .least = sizeof(reservations_core), .entry = &reservations_set_entry,
+     .handle = d1_sync_thunk_resv_set, .emits = d1_sync_wake_emits,
+     .emit_count = sizeof d1_sync_wake_emits / sizeof d1_sync_wake_emits[0]},
 };
 
 static const ev_fold d1_sync_sync_folds[] = {
@@ -125,6 +220,8 @@ static const ev_fold d1_sync_sync_folds[] = {
      .entry = &reservations_apply_entry, .fold = d1_sync_sync_thunk_apply},
     {.kind = OUTSIDE_FOREIGN_RESERVATIONS_FAIL, .least = sizeof(reservations_outcome),
      .entry = &reservations_fail_entry, .fold = d1_sync_sync_thunk_fail},
+    {.kind = D1_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
+     .fold = d1_sync_sync_thunk_clock_wake},
 };
 
 static const ev_selector d1_sync_selectors[] = {
@@ -148,6 +245,7 @@ const ev_module d1_sync_module = {
     .slots = d1_sync_slots,
     .slot_count = sizeof d1_sync_slots / sizeof d1_sync_slots[0],
     .state_bytes = sizeof(d1_sync_state),
+    .scratch_bytes = D1_SYNC_SCRATCH_BYTES,
 };
 
 const d1_sync_sync *d1_sync_read_sync(const ev_view *view) {

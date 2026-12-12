@@ -103,3 +103,21 @@ uint8_t bench_mirror_party(uint8_t tag) {
     record = outside_venue_record_of(bench_venue(), identity);
     return record == NULL ? 0u : record->core.party;
 }
+
+evtest_rc bench_request_step(uint8_t tag, uint32_t change) {
+    reservations_requested request = request_of(tag, change);
+    request.fields = RESERVATIONS_CHANGE_PARTY;
+    request.party = BENCH_PARTY;
+    return d1_sync_bench_step(OUTSIDE_FOREIGN_RESERVATIONS_REQUESTED, &request, sizeof request, false);
+}
+
+evtest_rc bench_mirror_step(uint8_t tag) {
+    reservations_core core = {.created_utc = BENCH_NOW, .updated_utc = BENCH_NOW, .arrival_min = BENCH_ARRIVAL,
+                              .party = BENCH_PARTY, .status = RESERVATIONS_STATUS_ACTIVE};
+    d1_sync_bench_id(tag, core.reservation);
+    d1_sync_bench_id(BENCH_EVENT_TAG, core.event);
+    core.table[0] = 'T';
+    core.table[1] = 'A';
+    memcpy(core.lang, "en", 2);
+    return d1_sync_bench_step(OUTSIDE_FOREIGN_RESERVATIONS_SET, &core, sizeof core, false);
+}

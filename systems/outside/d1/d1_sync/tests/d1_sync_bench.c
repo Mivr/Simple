@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -8,6 +9,7 @@ enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 4194304, MICROS = 1000000
 
 static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL_BYTES];
+static _Alignas(8) unsigned char bench_scratch[D1_SYNC_SCRATCH_BYTES];
 static d1_sync_state bench_sync_state;
 static outside_venue_state bench_venue_state;
 static evtest_kit kit;
@@ -55,7 +57,31 @@ static const ev_kind_ref bench_inputs[] = {
     {D1_CLOCK_TICK, &clock_tick_entry},
     {D1_OUTCALL_DONE, &outcall_done_entry},
     {BENCH_RUN_WANTED, &sync_run_wanted_entry},
+    {D1_PULL_AGAIN, &d1_pull_again_entry},
+    {OUTSIDE_FOREIGN_RESERVATIONS_REQUESTED, &reservations_requested_entry},
+    {OUTSIDE_FOREIGN_RESERVATIONS_APPLIED, &reservations_applied_entry},
+    {OUTSIDE_FOREIGN_RESERVATIONS_FAILED, &reservations_failed_entry},
+    {OUTSIDE_FOREIGN_RESERVATIONS_CHANGE_FORGOTTEN, &reservations_change_forgotten_entry},
+    {OUTSIDE_FOREIGN_RESERVATIONS_SET, &reservations_set_entry},
 };
+
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    const int64_t *now_s = context;
+    clockwake_need need = d1_sync_need(&bench_sync_state.sync, &bench_venue_state.venue,
+                                       time_known ? *now_s * MICROS : INT64_MIN);
+    evtest_need judged = {.seconds = need.seconds, .data_time = need.data_time};
+    (void)bench;
+    return judged;
+}
+
+static const uint16_t bench_cross_kinds[] = {
+    BENCH_RUN_WANTED, OUTSIDE_FOREIGN_RESERVATIONS_REQUESTED, OUTSIDE_FOREIGN_RESERVATIONS_APPLIED,
+    OUTSIDE_FOREIGN_RESERVATIONS_FAILED, OUTSIDE_FOREIGN_RESERVATIONS_CHANGE_FORGOTTEN, OUTSIDE_FOREIGN_RESERVATIONS_SET};
+
+static const evtest_need_config bench_need_config = {
+    .need = bench_need, .context = &bench_now_s, .wake_selector = "d1.sync",
+    .wake_offset = offsetof(d1_sync_sync, wake_s), .tick_kind = D1_CLOCK_TICK, .wake_kind = D1_CLOCK_WAKE,
+    .cross_kinds = bench_cross_kinds, .cross_count = sizeof bench_cross_kinds / sizeof bench_cross_kinds[0]};
 
 static bool fill_foreign(void) {
     if (outside_foreign.entry_count + 1u != BENCH_FOREIGN_COUNT) return false;
@@ -67,9 +93,11 @@ static bool fill_foreign(void) {
 static bool bench_open(void) {
     evtest_config config = {.system_name = "outside", .subsystem = &bench_subsystem, .foreign = &bench_foreign,
                             .shared = bench_shared, .shared_count = 1, .module = "d1.sync", .area = bench_area,
-                            .area_bytes = sizeof bench_area, .system_number = BENCH_SYSTEM};
+                            .area_bytes = sizeof bench_area, .scratch = bench_scratch,
+                            .scratch_bytes = sizeof bench_scratch, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
+                               .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0],
+                               .need = &bench_need_config};
     if (!fill_foreign()) return false;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }

@@ -78,6 +78,8 @@ bool bench_mirror_core(const reservations_core *core);
 bool d1_sync_bench_dropped(uint8_t tag);
 bool bench_request_party(uint8_t tag, uint32_t change, uint8_t party);
 bool bench_request_notes(uint8_t tag, uint32_t change, const char *notes);
+evtest_rc bench_request_step(uint8_t tag, uint32_t change);
+evtest_rc bench_mirror_step(uint8_t tag);
 bool bench_settled(uint16_t kind, uint32_t change, const char *reason);
 bool d1_sync_bench_event(uint8_t tag);
 bool d1_sync_bench_series(uint8_t tag);

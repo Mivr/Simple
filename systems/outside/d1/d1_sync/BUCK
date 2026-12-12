@@ -8,6 +8,7 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/outside/d1/catalog:catalog",
@@ -41,6 +42,12 @@ c_library(
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
     ],
+)
+
+c_test(
+    name = "d1_sync_wake_test",
+    srcs = ["tests/d1_sync_wake_test.c"],
+    deps = [":bench"],
 )
 
 c_test(

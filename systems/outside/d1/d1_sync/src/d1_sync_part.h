@@ -6,7 +6,7 @@
 
 #include "systems/outside/d1/d1_sync/src/d1_sync_glue.h"
 
-enum { D1_SYNC_NO_STREAM = D1_SYNC_STREAMS };
+enum { D1_SYNC_NO_STREAM = D1_SYNC_STREAMS, D1_SYNC_HOLD_LIMIT_S = (D1_SYNC_BURST_CALLS - 1) * D1_SYNC_CALL_COST_S };
 
 typedef struct d1_sync_turn {
     d1_sync_sync *sync;

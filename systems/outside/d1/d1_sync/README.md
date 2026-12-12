@@ -9,12 +9,12 @@ builds no request and parses no answer: `d1_request` builds, `d1_parse` reads th
 | Part | Content |
 |---|---|
 | module | `d1.sync`; descriptor `d1_sync_module`; C prefix `d1_sync` |
-| selector | `d1.sync` (`d1_sync_sync`, 592 bytes), the one member of `d1_sync_state` |
-| handlers | `clock.tick` → `d1.started` + `outcall.want`, or `d1.ended` (give-up); `outcall.done` → `resv.apply` or `resv.fail` (at most one) + `d1.ended`; `rt.step_refused` → `d1.unsure` |
-| folds | `d1.started`, `d1.ended`, `d1.unsure`, `d1.pull_again`, `clock.tick`, `rt.started`, the slot `sync.run_wanted`, and Outside's `reservations.apply`, `reservations.fail` (the book, D40) |
+| selector | `d1.sync` (`d1_sync_sync`, 600 bytes, `wake_s` last), the one member of `d1_sync_state`; a scratch of 640 bytes (`d1_sync_after`: the state after the step's own records, for the wake) |
+| handlers | `clock.tick` → `d1.started` + `outcall.want`, or `d1.ended` (give-up); `outcall.done` → `resv.apply` or `resv.fail` (at most one) + `d1.ended`; `rt.step_refused` → `d1.unsure`; each of them, `rt.started`, `d1.pull_again`, the slot `sync.run_wanted` and Outside's `reservations.requested`, `applied`, `failed`, `change_forgotten`, `set` → `d1.clock_wake` (see "The wake") |
+| folds | `d1.started`, `d1.ended`, `d1.unsure`, `d1.pull_again`, `clock.tick`, `rt.started`, the slot `sync.run_wanted`, and Outside's `reservations.apply`, `reservations.fail` (the book, D40); own `d1.clock_wake` for `wake_s` |
 | reads | `d1.sync`, `outside.venue` |
 | slot | `sync.run_wanted` (fold only; the binding is T676b's) |
-| public | `d1_sync_pick`, `d1_sync_left_after`, `d1_sync_change_arg`, `d1_sync_wait_s` |
+| public | `d1_sync_pick`, `d1_sync_left_after`, `d1_sync_change_arg`, `d1_sync_wait_s`, `d1_sync_need`, `d1_sync_need_view`, `d1_sync_clock_probe` |
 
 ## A call's life (shape F)
 
@@ -97,6 +97,27 @@ starts at the next tick, so the scenes' gaps are the old ones plus one second.
 | `five_unsure_writes_fail_the_change`, `a_reservation_deleted_outside_is_noticed_by_the_reconcile` | the round limit and the deletion are `d1_parse`'s and Venue's; the forward of `FAILED` and the reconcile calls are tested here |
 | d1wire cases other than `change_arg` | `d1_request` and `d1_parse` (T673c) |
 
+## The wake (P746, `perf-ticks.md` K)
+
+`d1_sync_need(sync, venue, time)` is the need of rules M2 to M9, the same choice as the tick (`d1_sync_pick`): none
+without `d1.sync` or `outside.venue`; 1 while a count is fresh (the next tick only clears it); while a call is open
+the give-up count (`left_s[CALL]`, at least 1); 60 seconds for an unknown time; none when not configured; else, when
+there is work, the larger of the gate (`left_s[RETRY]`, and `left_s[HOLD]` above the burst limit) and the work, at
+least 1, where the work is the least of a push (the waiting change: `left_s[PUSH]` if it is the change in hand, else
+0), a stream that is going (0; `RESV_MISSING` only when the mirror has ids after it) and a due stream's count
+(`RESV_MISSING` only when the mirror has ids); none without work. The need scans `outside_venue_record_at` for those
+ids (a call to `outside_venue_record_ids` from every handler would be new `indirect-cycle-possible` debt). No wait is
+a data time: every count runs by ticks.
+The probe is `d1_sync_clock_probe` on `d1.sync`, `wake_s`.
+
+- A tick posts the need of the state after its own fold, its `d1.started` or its give-up `d1.ended`.
+- `outcall.done`, the refusal (`d1.unsure`), `rt.started` and `d1.pull_again` post the need of the state after their
+  records, only below the pending wake (M9).
+- The slot `sync.run_wanted` (BK4) and the Venue facts that change what the need reads in `outside.venue` (ruling
+  BM1: `reservations.requested`, `applied`, `failed`, `change_forgotten` move the waiting change; `reservations.set`
+  adds ids) have a handler whose only emit is a wake of 1, and nothing behind a pending wake of 1.
+  `reservations.removed` and the calendar facts are not handled: they cannot make work due sooner.
+
 ## Files
 
 | File | Content |
@@ -104,9 +125,10 @@ starts at the next tick, so the scenes' gaps are the old ones plus one second.
 | `d1_sync.h` | constants, the state, the module, the public functions |
 | `src/d1_sync_glue.c`, `.h` | declarations, thunks, emits |
 | `src/d1_sync_pick.c`, `_push.c`, `_tick.c` | the choice of the next call; the tick handler |
+| `src/d1_sync_need.c`, `_wake.c`, `_lift.c` | the need, the probe, the scratch and the handlers that post wakes; the wake-only handlers |
 | `src/d1_sync_done.c`, `_refused.c` | the other handlers; the book |
 | `src/d1_sync_fold_call.c`, `_fold_marks.c` | the folds |
 | `src/d1_sync_end.c`, `_verdict.c`, `_count.c` | the ended fold by outcome and verdict; counts and tables |
 | `tests/d1_sync_bench*.c` | the kit bench, records, Venue facts, the scene and its fake website |
-| `tests/d1_sync_*_test.c` | directed tests and scenes |
+| `tests/d1_sync_*_test.c` | directed tests and scenes; `d1_sync_wake_test.c` the wake (P746's names, an outbound change, `rt.started`, unknown time, the probe); the kit judges every step's wake against `d1_sync_need`, with `sync.run_wanted` and the five reservation facts as cross kinds |
 | `tests/d1_sync_fuzz*.c` | the fuzz target, its direct host, the model of the folds and outputs, the ties |

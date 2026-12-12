@@ -2,13 +2,13 @@
 
 #include "systems/outside/d1/d1_sync/src/d1_sync_part.h"
 
-enum { HOLD_LIMIT_S = (D1_SYNC_BURST_CALLS - 1) * D1_SYNC_CALL_COST_S, MISSING_CHUNK = 8 };
+enum { MISSING_CHUNK = 8 };
 
 static bool may_call(const d1_sync_sync *sync, const d1_sync_clock *clock) {
     if (clock->now_utc <= 0 || sync->not_configured != 0) return false;
     if (d1_sync_operation_known(sync->operation)) return false;
     if (!d1_sync_count_over(sync, D1_SYNC_COUNT_RETRY, clock->step_s)) return false;
-    return d1_sync_left_after(sync, D1_SYNC_COUNT_HOLD, clock->step_s) <= HOLD_LIMIT_S;
+    return d1_sync_left_after(sync, D1_SYNC_COUNT_HOLD, clock->step_s) <= D1_SYNC_HOLD_LIMIT_S;
 }
 
 static uint16_t ids_after(const outside_venue_venue *venue, const uint8_t *after, uint8_t upto[D1_ID_BYTES]) {
