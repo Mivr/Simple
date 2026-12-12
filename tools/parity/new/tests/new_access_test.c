@@ -59,7 +59,7 @@ static void t_scripted_answers_reach_the_key_fetch(ctest_t *test) {
     CHECK(test, newkit_line_holds(4, refused_keys));
     CHECK_EQ_U64(test, newkit_runner()->counts.scripted, 1);
     CHECK_EQ_U64(test, newkit_runner()->answer_count, 0);
-    CHECK_EQ_U64(test, hostsim_rule_used(&newkit_runner()->sim, newkit_runner()->keys_rule), 0);
+    CHECK_EQ_U64(test, hostsim_rule_used(&newkit_runner()->sim, newkit_runner()->keys_rule), 1);
 }
 
 static void t_an_unread_body_stops_the_case(ctest_t *test) {

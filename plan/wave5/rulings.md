@@ -2137,3 +2137,7 @@ deadline only bounds the wait; the release normally comes when the fetch ends.
 CW2 Bytes a client sends after a held request is whole are read and discarded, as in WAITING; an end of stream marks
 the peer done and the request is still answered.
 CW3 The demo has no `signin.hold` row, so holding stays off there (0, today's behaviour); only the club holds.
+CW4 (lead) A marked pace age (`start_fresh`, `ok_fresh`, `failure_fresh`) grows by the next tick's `missed` seconds,
+without the tick's own second; before it stayed as it was. With an unknown kid and 61 s since the last start, a key
+fetch is the right behaviour, so `new_access` `scripted_answers_reach_the_key_fetch` is re-pinned: the default keys
+rule is used once (was 0); the scripted answer is still used once and the transcript lines are unchanged.
