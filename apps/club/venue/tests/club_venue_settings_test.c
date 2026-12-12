@@ -221,7 +221,7 @@ static void t_the_key_and_rule_numbers_are_fixed(ctest_t *test) {
     CHECK_EQ_U64(test, VENUE_NOT_A_NAME, 12);
     CHECK_EQ_U64(test, VENUE_SAME_BRAND, 13);
     CHECK_EQ_U64(test, VENUE_RULES, 14);
-    CHECK_EQ_U64(test, CLUB_SETTINGS, 4);
+    CHECK_EQ_U64(test, CLUB_SETTINGS, 5);
     CHECK_EQ_U64(test, CLUB_HOLD_SLOTS, 1);
     CHECK_EQ_U64(test, CLUB_VENUE_ICASH_KEYS, 5);
     CHECK_EQ_U64(test, CLUB_VENUE_BRAND_KEYS, 8);

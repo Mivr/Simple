@@ -68,11 +68,11 @@ static void t_the_module_handles_twelve_kinds_and_reads_three_selectors(ctest_t 
     CHECK(test, viva_sync_module.slots[0] == &sync_run_wanted_entry);
 }
 
-static void t_the_fold_owns_the_sync_selector_and_takes_twelve_kinds(ctest_t *test) {
+static void t_the_fold_owns_the_sync_selector_and_takes_thirteen_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, viva_sync_module.selector_count, 1);
     CHECK(test, strcmp(viva_sync_module.name, "viva.sync") == 0);
     CHECK(test, strcmp(viva_sync_module.selectors[0].name, "viva.sync") == 0);
-    CHECK_EQ_U64(test, viva_sync_module.selectors[0].fold_count, 12);
+    CHECK_EQ_U64(test, viva_sync_module.selectors[0].fold_count, 13);
     CHECK_EQ_U64(test, viva_sync_module.state_bytes, sizeof(viva_sync_state));
 }
 
@@ -89,6 +89,6 @@ CTEST_SUITE("viva_sync_layout",
             {"constants_match_the_contract", t_constants_match_the_contract},
             {"the_module_handles_twelve_kinds_and_reads_three_selectors",
              t_the_module_handles_twelve_kinds_and_reads_three_selectors},
-            {"the_fold_owns_the_sync_selector_and_takes_twelve_kinds",
-             t_the_fold_owns_the_sync_selector_and_takes_twelve_kinds},
+            {"the_fold_owns_the_sync_selector_and_takes_thirteen_kinds",
+             t_the_fold_owns_the_sync_selector_and_takes_thirteen_kinds},
             {"the_wiring_opens_in_the_bench_with_its_neighbours", t_the_wiring_opens_in_the_bench_with_its_neighbours})

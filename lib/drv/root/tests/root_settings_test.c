@@ -14,7 +14,7 @@ typedef struct setting_seen {
 } setting_seen;
 
 static setting_seen seen;
-static root_setting rows[5];
+static root_setting rows[6];
 
 static uint8_t make_note(root_setting_job *job) {
     signin_issuer fixed = {.host_bytes = 0};
@@ -41,7 +41,7 @@ static void use_settings(uint16_t count, const char *note) {
     root_fx_reset();
     memset(&seen, 0, sizeof seen);
     seen.verdict = ROOT_SETTING_POST;
-    for (uint32_t index = 0; index < 5u; index++) {
+    for (uint32_t index = 0; index < 6u; index++) {
         rows[index] = (root_setting){.make = make_note, .selector = "desk.book", .state_bytes = sizeof(fx_book),
                                      .system = FX_FRONT, .kind = FX_ISSUER};
     }
@@ -123,7 +123,7 @@ static void t_an_unreadable_setting_state_stops_the_start(ctest_t *test) {
 }
 
 static void t_the_setting_limits_and_verdicts_are_fixed(ctest_t *test) {
-    CHECK_EQ_U64(test, ROOT_SETTINGS, 4);
+    CHECK_EQ_U64(test, ROOT_SETTINGS, 5);
     CHECK_EQ_U64(test, ROOT_SETTING_BYTES, 1024);
     CHECK_EQ_U64(test, ROOT_SETTING_SAME, 0);
     CHECK_EQ_U64(test, ROOT_SETTING_POST, 1);
@@ -131,7 +131,7 @@ static void t_the_setting_limits_and_verdicts_are_fixed(ctest_t *test) {
 }
 
 static void t_an_unsound_setting_list_is_an_invalid_root_configuration(ctest_t *test) {
-    use_settings(5, "fine");
+    use_settings(6, "fine");
     CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_FAILED);
     CHECK(test, fx_said_error("root: the root configuration is invalid"));
     use_settings(1, "fine");
@@ -147,9 +147,9 @@ static void t_an_unsound_setting_list_is_an_invalid_root_configuration(ctest_t *
     fx_config.settings = NULL;
     CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, seen.checks, 0);
-    use_settings(4, "fine");
+    use_settings(5, "fine");
     CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
-    CHECK_EQ_U64(test, fx_front.book.issuers, 5);
+    CHECK_EQ_U64(test, fx_front.book.issuers, 6);
 }
 
 CTEST_SUITE("root_settings",
