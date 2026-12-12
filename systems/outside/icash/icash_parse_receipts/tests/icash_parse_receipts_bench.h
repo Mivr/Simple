@@ -87,6 +87,7 @@ outcall_answered receipts_bench_answered(uint64_t go_seq);
 evtest_rc receipts_bench_answer_blob(const outcall_answered *answered, const char *json);
 evtest_rc receipts_bench_answer_inline(const outcall_answered *answered, const char *json);
 evtest_rc receipts_bench_tick(void);
+evtest_rc receipts_bench_tick_at(uint32_t at_s);
 evtest_rc receipts_bench_want(uint16_t operation, const icash_arg *arg);
 evtest_rc receipts_bench_refused(uint64_t origin_seq, uint16_t origin_system);
 bench_parsed receipts_bench_walk(void);

@@ -120,3 +120,14 @@ void icash_parse_receipts_receipts_on_rt_started(icash_parse_receipts_receipts *
     memset(state->gos, 0, sizeof state->gos);
     state->go_next = 0;
 }
+
+void icash_parse_receipts_clock_on_tick(icash_parse_receipts_receipts *state, const ev_head *head, const clock_tick *event) {
+    (void)head;
+    state->wake_s = 0;
+    state->tick_at_s = event->at_s;
+}
+
+void icash_parse_receipts_clock_on_wake(icash_parse_receipts_receipts *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
+}

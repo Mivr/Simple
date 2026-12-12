@@ -108,11 +108,30 @@ static void fold_started(icash_parse_receipts_receipts *state) {
     state->go_next = 0;
 }
 
+static void fold_clock(icash_parse_receipts_receipts *state, uint16_t kind, const unsigned char *payload) {
+    clock_tick tick;
+    clock_wake wake;
+    uint32_t after;
+    if (kind == ICASH_CLOCK_TICK) {
+        memcpy(&tick, payload, sizeof tick);
+        state->wake_s = 0;
+        state->tick_at_s = tick.at_s;
+        return;
+    }
+    memcpy(&wake, payload, sizeof wake);
+    after = wake.after_s == 0 ? 1u : wake.after_s;
+    if (state->wake_s == 0 || after < state->wake_s) state->wake_s = after;
+}
+
 void receipts_model_fold(icash_parse_receipts_receipts *state, uint16_t kind, const unsigned char *payload, uint64_t seq) {
     outcall_go sent;
     icash_parse_next next;
     outcall_result result;
     icash_pull_again again;
+    if (kind == ICASH_CLOCK_TICK || kind == ICASH_CLOCK_WAKE) {
+        fold_clock(state, kind, payload);
+        return;
+    }
     if (kind == ICASH_OUTCALL_GO) memcpy(&sent, payload, sizeof sent);
     if (kind == ICASH_OUTCALL_GO) fold_go(state, &sent, seq);
     else if (kind == ICASH_PARSE_NEXT) fold_next(state, memcpy(&next, payload, sizeof next));
@@ -218,6 +237,10 @@ bool model_answer_holds(const icash_parse_receipts_receipts *state, const outcal
 
 static bool walk_fits(const icash_parse_receipts_walk *walk) {
     return walk->open != 0 && walk->offset <= 1048576u && walk->rows <= 1048576u && walk->phase <= 7u;
+}
+
+uint32_t receipts_model_need(const icash_parse_receipts_receipts *state) {
+    return walk_fits(&state->walk) ? 1u : 0u;
 }
 
 bool model_tick_holds(const icash_parse_receipts_receipts *state) {

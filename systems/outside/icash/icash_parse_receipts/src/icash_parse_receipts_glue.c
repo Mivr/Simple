@@ -84,6 +84,18 @@ static void icash_parse_receipts_tills_thunk_tills_set(void *state, const ev_hea
     icash_parse_receipts_tills_on_tills_set(state, head, &event);
 }
 
+static void icash_parse_receipts_clock_thunk_tick(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    icash_parse_receipts_clock_on_tick(state, head, &event);
+}
+
+static void icash_parse_receipts_clock_thunk_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    icash_parse_receipts_clock_on_wake(state, head, &event);
+}
+
 static const ev_emit icash_parse_receipts_answered_emits[] = {
     {.kind = OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, .most = ICASH_PARSE_RECEIPTS_EMITS_MAX,
      .entry = &money_sales_put_receipt_entry},
@@ -91,10 +103,12 @@ static const ev_emit icash_parse_receipts_answered_emits[] = {
     {.kind = ICASH_LISTED, .most = ICASH_PARSE_RECEIPTS_EMITS_MAX, .entry = &icash_listed_entry},
     {.kind = ICASH_PARSE_NEXT, .most = 1, .entry = &icash_parse_next_entry},
     {.kind = ICASH_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
+    {.kind = ICASH_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit icash_parse_receipts_tick_emits[] = {
     {.kind = ICASH_PARSE_SLICE, .most = 1, .entry = &icash_parse_slice_entry},
+    {.kind = ICASH_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit icash_parse_receipts_slice_emits[] = {
@@ -103,10 +117,12 @@ static const ev_emit icash_parse_receipts_slice_emits[] = {
     {.kind = ICASH_LISTED, .most = ICASH_PARSE_RECEIPTS_EMITS_MAX, .entry = &icash_listed_entry},
     {.kind = ICASH_PARSE_NEXT, .most = 1, .entry = &icash_parse_next_entry},
     {.kind = ICASH_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
+    {.kind = ICASH_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit icash_parse_receipts_refused_emits[] = {
     {.kind = ICASH_PULL_AGAIN, .most = 1, .entry = &icash_pull_again_entry},
+    {.kind = ICASH_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_handler icash_parse_receipts_handlers[] = {
@@ -139,6 +155,8 @@ static const ev_fold icash_parse_receipts_receipts_folds[] = {
      .entry = &money_sales_put_taken_up_to_entry, .fold = icash_parse_receipts_receipts_thunk_put_taken_up_to},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .fold = icash_parse_receipts_receipts_thunk_rt_started},
+    {.kind = ICASH_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = icash_parse_receipts_clock_thunk_tick},
+    {.kind = ICASH_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry, .fold = icash_parse_receipts_clock_thunk_wake},
 };
 
 static const ev_fold icash_parse_receipts_tills_folds[] = {

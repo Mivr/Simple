@@ -4,24 +4,24 @@
 
 enum { HTTP_OK = 200 };
 
-static bool walk_in_ranges(const icash_parse_receipts_walk *walk) {
+bool icash_parse_receipts_walk_in_ranges(const icash_parse_receipts_walk *walk) {
     return walk->offset <= ICASH_WALK_BYTES_MAX && walk->rows <= ICASH_WALK_BYTES_MAX &&
            walk->phase <= ICASH_WALK_PHASE_MAX;
 }
 
-void icash_parse_receipts_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+bool icash_parse_receipts_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const icash_parse_receipts_receipts *receipts = icash_parse_receipts_read_receipts(view);
     icash_parse_slice slice;
     (void)head;
     (void)event;
-    if (receipts == NULL || receipts->walk.open == 0 || !walk_in_ranges(&receipts->walk)) return;
+    if (receipts == NULL || receipts->walk.open == 0 || !icash_parse_receipts_walk_in_ranges(&receipts->walk)) return false;
     memset(&slice, 0, sizeof slice);
     slice.go_seq = receipts->walk.go_seq;
     memcpy(slice.hash, receipts->walk.hash, sizeof slice.hash);
     slice.offset = receipts->walk.offset;
     slice.rows = receipts->walk.rows;
     slice.phase = receipts->walk.phase;
-    (void)icash_parse_receipts_emit_parse_slice(out, &slice);
+    return icash_parse_receipts_emit_parse_slice(out, &slice);
 }
 
 static bool slice_of_walk(const icash_parse_receipts_walk *walk, const icash_parse_slice *event) {
@@ -48,8 +48,8 @@ static receipts_run *run_for(const ev_view *view, ev_out *out, const icash_parse
     return run;
 }
 
-void icash_parse_receipts_on_parse_slice(const ev_view *view, const ev_head *head, const icash_parse_slice *event,
-                                         ev_out *out) {
+void icash_parse_receipts_slice_decide(const ev_view *view, const ev_head *head, const icash_parse_slice *event,
+                                       ev_out *out) {
     const icash_parse_receipts_receipts *receipts = icash_parse_receipts_read_receipts(view);
     bool ours = receipts != NULL && slice_of_walk(&receipts->walk, event);
     receipts_run *run = ours ? run_for(view, out, &receipts->walk) : NULL;

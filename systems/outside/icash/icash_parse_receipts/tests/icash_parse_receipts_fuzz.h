@@ -31,8 +31,10 @@ void fuzz_set_body(const unsigned char *hash, const unsigned char *body, uint32_
 bool receipts_fuzz_host_deliver(const fuzz_states *states, uint16_t kind, const fuzz_record *record, bool stored);
 uint32_t receipts_fuzz_outputs(void);
 const fuzz_output *fuzz_output_at(uint32_t index);
+const fuzz_output *receipts_fuzz_wake(void);
 
 void receipts_model_fold(icash_parse_receipts_receipts *state, uint16_t kind, const unsigned char *payload, uint64_t seq);
+uint32_t receipts_model_need(const icash_parse_receipts_receipts *state);
 bool model_answer_holds(const icash_parse_receipts_receipts *state, const outcall_answered *answered);
 bool model_tick_holds(const icash_parse_receipts_receipts *state);
 bool model_slice_holds(const icash_parse_receipts_receipts *state, const icash_parse_slice *slice);

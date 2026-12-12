@@ -46,5 +46,7 @@ void icash_parse_receipts_receipts_on_rt_started(icash_parse_receipts_receipts *
                                                  const ev_started *event);
 void icash_parse_receipts_tills_on_tills_set(icash_parse_receipts_tills *state, const ev_head *head,
                                               const icash_tills_set *event);
+void icash_parse_receipts_clock_on_tick(icash_parse_receipts_receipts *state, const ev_head *head, const clock_tick *event);
+void icash_parse_receipts_clock_on_wake(icash_parse_receipts_receipts *state, const ev_head *head, const clock_wake *event);
 
 #endif

@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -84,6 +85,31 @@ static const unsigned char *bench_blob(void *context, const unsigned char *hash,
     return bench_blob_bytes;
 }
 
+static bool walking(const icash_parse_receipts_walk *walk) {
+    return walk->open != 0 && walk->offset <= ICASH_WALK_BYTES_MAX && walk->rows <= ICASH_WALK_BYTES_MAX &&
+           walk->phase <= ICASH_WALK_PHASE_MAX;
+}
+
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    clockwake_need walk = {.seconds = walking(&bench_state.receipts.walk) ? 1u : 0u, .data_time = false};
+    clockwake_need queue = outcall_need(&bench_queue_state.calls, time_known ? 0 : INT64_MIN);
+    clockwake_need need = opened_mode == 2 ? clockwake_least(walk, queue) : walk;
+    evtest_need judged = {.seconds = need.seconds, .data_time = need.data_time};
+    (void)bench;
+    (void)context;
+    return judged;
+}
+
+static const evtest_need_config plain_need = {.need = bench_need, .wake_selector = "icash.receipts",
+                                              .wake_offset = offsetof(icash_parse_receipts_receipts, wake_s),
+                                              .tick_kind = ICASH_CLOCK_TICK, .wake_kind = ICASH_CLOCK_WAKE,
+                                              .posters = 1};
+
+static const evtest_need_config queued_need = {.need = bench_need, .wake_selector = "icash.receipts",
+                                               .wake_offset = offsetof(icash_parse_receipts_receipts, wake_s),
+                                               .tick_kind = ICASH_CLOCK_TICK, .wake_kind = ICASH_CLOCK_WAKE,
+                                               .posters = 2};
+
 static bool open_kit(const ev_subsystem *subsystem) {
     evtest_config config = {.system_name = "outside", .subsystem = subsystem, .foreign = &outside_foreign,
                             .module = "icash.parse_receipts", .area = bench_area, .area_bytes = sizeof bench_area,
@@ -91,7 +117,8 @@ static bool open_kit(const ev_subsystem *subsystem) {
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = BENCH_STEP_BYTES, .inputs = bench_inputs,
-                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob};
+                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob,
+                               .need = subsystem == &queued_subsystem ? &queued_need : &plain_need};
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
@@ -265,6 +292,11 @@ evtest_rc receipts_bench_answer_inline(const outcall_answered *answered, const c
 
 evtest_rc receipts_bench_tick(void) {
     clock_tick tick = {.missed = 0};
+    return step(ICASH_CLOCK_TICK, &tick, sizeof tick);
+}
+
+evtest_rc receipts_bench_tick_at(uint32_t at_s) {
+    clock_tick tick = {.at_s = at_s, .asked_s = at_s};
     return step(ICASH_CLOCK_TICK, &tick, sizeof tick);
 }
 

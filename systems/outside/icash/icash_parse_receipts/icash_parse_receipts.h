@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
 
@@ -72,10 +73,12 @@ typedef struct icash_parse_receipts_walk {
 typedef struct icash_parse_receipts_receipts {
     icash_parse_receipts_go gos[ICASH_PARSE_RECEIPTS_GOS];
     uint32_t go_next;
-    uint32_t reserved;
+    uint32_t wake_s;
     icash_parse_receipts_walk walk;
     icash_parse_receipts_range current;
     icash_parse_receipts_range last;
+    uint32_t tick_at_s;
+    uint32_t tick_reserved;
 } icash_parse_receipts_receipts;
 
 typedef struct icash_parse_receipts_tills {
@@ -106,17 +109,20 @@ _Static_assert(sizeof(icash_parse_receipts_go) == 72, "a go of the table is 72 b
 _Static_assert(sizeof(icash_parse_receipts_range) == 80, "a range of puts is 80 bytes");
 _Static_assert(sizeof(icash_parse_receipts_walk) == 168, "the walk is 168 bytes");
 _Static_assert(offsetof(icash_parse_receipts_receipts, walk) == 296, "the walk follows the table of gos");
-_Static_assert(sizeof(icash_parse_receipts_receipts) == 624, "the selector icash.receipts is 624 bytes");
+_Static_assert(sizeof(icash_parse_receipts_receipts) == 632, "the selector icash.receipts is 632 bytes");
 _Static_assert(offsetof(icash_parse_receipts_tills, tip_bytes) == 208, "the tip lengths follow the tip items");
 _Static_assert(sizeof(icash_parse_receipts_tills) == 224, "the selector icash.tills is 224 bytes");
-_Static_assert(offsetof(icash_parse_receipts_state, tills) == 624, "the tills follow the receipts");
+_Static_assert(offsetof(icash_parse_receipts_state, tills) == 632, "the tills follow the receipts");
 _Static_assert(sizeof(icash_parse_receipts_tills) == sizeof(icash_tills_set), "the tills are the value of icash.tills_set");
 _Static_assert(ICASH_PARSE_RECEIPTS_MAP_IDS == ICASH_TILLS_IDS, "the tills hold every id of icash.tills_set");
 _Static_assert(ICASH_PARSE_RECEIPTS_TIP_ITEMS == ICASH_TILLS_TIPS, "the tills hold every tip of icash.tills_set");
 _Static_assert(ICASH_PARSE_RECEIPTS_TIP_BYTES == ICASH_TILLS_TIP_BYTES, "a tip of the tills is a tip of icash.tills_set");
 
 void icash_parse_receipts_tills_from(const icash_tills_set *event, icash_parse_receipts_tills *tills);
+clockwake_need icash_parse_receipts_need(const icash_parse_receipts_receipts *receipts, int64_t time_us);
+clockwake_need icash_parse_receipts_need_view(const ev_view *view, int64_t time_us);
 
+extern const clockwake_probe icash_parse_receipts_clock_probe;
 extern const ev_module icash_parse_receipts_module;
 
 #endif

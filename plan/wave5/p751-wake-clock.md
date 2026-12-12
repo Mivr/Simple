@@ -452,3 +452,26 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   677,224, iCash answered 128,848 to 128,904, routed refusal 1,288 to 1,344; the d1 tick, 697,016, is still the largest,
   so the system bound, the Front bound (2,048,840) and `DEMO_SERVED_PLAN_REFS` (127) are unchanged. `small.raw` is
   byte-identical (424,464 bytes, 1,924 records, prefix 517: no menu walk in the small case).
+
+### icash_parse_receipts readings (P750, sint2, on P749)
+
+- `icash_parse_menu`'s form. `icash.receipts` grows from 624 to 632 bytes: the reserved word after `go_next` becomes
+  `wake_s`, and `tick_at_s` is appended with a reserved word. New folds: `clock.tick` (sets `wake_s` to 0 and keeps
+  `at_s`) and `clock.wake`. `rt.started` clears the walk, so no `rt.started` handler is added:
+  `a_restart_ends_the_walk_and_posts_nothing` stands for `started_posts_1_while_walking`.
+- Need: 1 while the walk is open and in its ranges (`icash_parse_receipts_walk_in_ranges`, the tick's gate), else none.
+  The scratch stays 7,168 bytes: the run (4,928) followed by the copy of `icash.receipts` and a head fits. The answer
+  and slice handlers fold each emitted `parse_next` and `outcall.result` on the copy. The Money puts, `icash.listed` and
+  `pull_again` touch only the ranges, so the refusal handler and the tick handler post from the view.
+- M1 (head time outside ticks): the module has no time or age test. `tick_at_s` is read only by the slice handler,
+  which runs inside the tick's step.
+- Bench: the kit judges every step against a need written in the bench, with one poster in the plain bench and two
+  in the queued one. `a_refused_step_leaves_the_conversation_open` expects `wake_s` 0 after the refused tick. Wake test:
+  10 cases. A 100-row open page ends at its first tick (64 + 36 rows), so the tick cases use 200 rows (3 ticks).
+- Fuzz: same host and target changes as P749. The page path (`run_page`) also checks the wake of its answer and of
+  its two routed refusals.
+- Code lines: 1,798 to 1,909, under the limit, so no helper.
+- Pins on top of P749: `CLUB_PLAN_REFS` 971 to 973 (the two clock folds). Outside bounds: iCash tick 677,224 to
+  677,392, iCash answered 128,904 to 128,960, routed refusal 1,344 to 1,400. The d1 tick (697,016) is still the
+  largest, so the system bound, the Front bound and `DEMO_SERVED_PLAN_REFS` stay the same. `small.raw` is byte-identical
+  (424,464 bytes, 1,924 records, prefix 517: the small case has no receipts walk).

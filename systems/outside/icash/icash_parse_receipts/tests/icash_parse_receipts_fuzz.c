@@ -29,6 +29,7 @@ static unsigned char shared_hash[ICASH_HASH_BYTES];
 static uint32_t body_length;
 static uint32_t final_tail;
 static uint64_t next_seq;
+static bool outputs_folded;
 
 static void take(fuzz_reader *reader, void *into, size_t length) {
     size_t left = reader->size - reader->offset;
@@ -169,6 +170,8 @@ static void fold_stored(fuzz_reader *reader) {
 }
 
 static void fold_outputs(void) {
+    if (outputs_folded) return;
+    outputs_folded = true;
     for (uint32_t index = 0; index < receipts_fuzz_outputs(); index++) {
         const fuzz_output *made = fuzz_output_at(index);
         const ev_fold *row = fold_row_of(made->head.kind);
@@ -183,21 +186,58 @@ static bool deliver(uint16_t kind, const unsigned char *bytes, uint32_t length, 
     uint32_t tail_bytes = kind == ICASH_OUTCALL_ANSWERED ? length - (uint32_t)sizeof(outcall_answered) : 0u;
     fuzz_record record = {.payload = bytes, .length = length, .tail_bytes = tail_bytes, .seq = ++next_seq,
                           .time_us = (int64_t)BENCH_NOW * MICROS};
+    outputs_folded = false;
     return receipts_fuzz_host_deliver(&states, kind, &record, stored);
 }
 
+static void wake_holds(bool tick_like, uint32_t from_s, uint32_t before) {
+    uint32_t need = receipts_model_need(&model);
+    const fuzz_output *wake = receipts_fuzz_wake();
+    bool owed = need > 0 && (tick_like || before == 0 || before > need);
+    clock_wake posted;
+    fuzz_abort_unless((wake != NULL) == owed);
+    if (wake != NULL) {
+        memcpy(&posted, wake->payload, sizeof posted);
+        fuzz_abort_unless(posted.after_s == 1 && posted.from_s == (tick_like ? from_s : 0u));
+        memcpy(copy, wake->payload, wake->head.len);
+        fold_both(fold_row_of(ICASH_CLOCK_WAKE), copy, wake->head.len, wake->head.seq);
+        next_seq = wake->head.seq > next_seq ? wake->head.seq : next_seq;
+    }
+    fuzz_abort_unless(need == 0 || (state.wake_s > 0 && state.wake_s <= need));
+}
+
+static void step_settles(void) {
+    uint32_t before = state.wake_s;
+    fold_outputs();
+    wake_holds(false, 0, before);
+}
+
 static icash_parse_slice walk_slice;
+static clock_tick tick_bytes;
+
+static bool tick_step(const clock_tick *tick, bool stored) {
+    if (!deliver(ICASH_CLOCK_TICK, (const unsigned char *)tick, sizeof *tick, stored)) return false;
+    fuzz_abort_unless(model_tick_holds(&state));
+    fuzz_abort_unless(receipts_fuzz_outputs() == 0 || receipts_fuzz_wake() == NULL);
+    memcpy(&tick_bytes, tick, sizeof tick_bytes);
+    fold_both(fold_row_of(ICASH_CLOCK_TICK), (const unsigned char *)&tick_bytes, sizeof tick_bytes, next_seq);
+    if (receipts_fuzz_outputs() == 0) {
+        wake_holds(true, tick->at_s, 0);
+        return false;
+    }
+    memcpy(&walk_slice, fuzz_output_at(0)->payload, sizeof walk_slice);
+    if (!deliver(ICASH_PARSE_SLICE, (const unsigned char *)&walk_slice, sizeof walk_slice, false)) return false;
+    fuzz_abort_unless(model_slice_holds(&state, &walk_slice));
+    fold_outputs();
+    wake_holds(true, tick->at_s, 0);
+    return true;
+}
 
 static void walk_on(void) {
     clock_tick tick = {0};
     for (uint32_t turn = 0; turn < WALK_TICKS && state.walk.open != 0; turn++) {
-        if (!deliver(ICASH_CLOCK_TICK, (const unsigned char *)&tick, sizeof tick, false)) return;
-        fuzz_abort_unless(model_tick_holds(&state));
-        if (receipts_fuzz_outputs() == 0) return;
-        memcpy(&walk_slice, fuzz_output_at(0)->payload, sizeof walk_slice);
-        if (!deliver(ICASH_PARSE_SLICE, (const unsigned char *)&walk_slice, sizeof walk_slice, false)) return;
-        fuzz_abort_unless(model_slice_holds(&state, &walk_slice));
-        fold_outputs();
+        tick.at_s = turn + 1u;
+        if (!tick_step(&tick, false)) return;
     }
 }
 
@@ -217,7 +257,7 @@ static uint32_t shape_answer(fuzz_reader *reader, outcall_answered *answered) {
 
 static outcall_answered answered;
 
-static void final_answer(fuzz_reader *reader, bool stored) {
+static bool final_answer(fuzz_reader *reader, bool stored) {
     uint32_t tail_bytes;
     take(reader, &answered, sizeof answered);
     tie_go_seq(reader, (unsigned char *)&answered);
@@ -229,40 +269,42 @@ static void final_answer(fuzz_reader *reader, bool stored) {
     memcpy(final_bytes, &answered, sizeof answered);
     final_tail = tail_bytes;
     if (!deliver(ICASH_OUTCALL_ANSWERED, final_bytes, (uint32_t)sizeof answered + tail_bytes, stored)) {
-        return;
+        return false;
     }
     fuzz_abort_unless(model_answer_holds(&state, &answered));
+    return true;
 }
 
-static void final_slice(fuzz_reader *reader, bool stored) {
+static bool final_slice(fuzz_reader *reader, bool stored) {
     icash_parse_slice slice = {.go_seq = state.walk.go_seq, .offset = state.walk.offset, .rows = state.walk.rows,
                                .phase = state.walk.phase};
     uint8_t flags = take_byte(reader);
     memcpy(slice.hash, state.walk.hash, sizeof slice.hash);
     if ((flags & 1u) != 0) take(reader, &slice.offset, sizeof slice.offset);
     if ((flags & 2u) != 0) slice.go_seq = take_seq(reader);
-    if (!deliver(ICASH_PARSE_SLICE, (const unsigned char *)&slice, sizeof slice, stored)) return;
+    if (!deliver(ICASH_PARSE_SLICE, (const unsigned char *)&slice, sizeof slice, stored)) return false;
     fuzz_abort_unless(model_slice_holds(&state, &slice));
+    return true;
 }
 
 static ev_step_refused refused;
 
-static void final_refusal(fuzz_reader *reader, bool stored) {
+static bool final_refusal(fuzz_reader *reader, bool stored) {
     uint8_t flags;
     take(reader, &refused, sizeof refused);
     flags = take_byte(reader);
     refused.origin_seq = (flags & 1u) != 0 ? state.current.low_seq : state.last.high_seq;
     if ((flags & 2u) != 0) refused.origin_seq += (flags & 4u) != 0 ? 1u : UINT64_MAX;
     if ((flags & 8u) == 0) refused.origin_system = BENCH_SYSTEM;
-    if (!deliver(EV_KIND_STEP_REFUSED, (const unsigned char *)&refused, sizeof refused, stored)) return;
+    if (!deliver(EV_KIND_STEP_REFUSED, (const unsigned char *)&refused, sizeof refused, stored)) return false;
     fuzz_abort_unless(model_refusal_holds(&state, &refused, BENCH_SYSTEM));
+    return true;
 }
 
 static void final_tick(fuzz_reader *reader, bool stored) {
     clock_tick tick;
     take(reader, &tick, sizeof tick);
-    if (!deliver(ICASH_CLOCK_TICK, (const unsigned char *)&tick, sizeof tick, stored)) return;
-    fuzz_abort_unless(model_tick_holds(&state));
+    (void)tick_step(&tick, stored);
 }
 
 static void kit_agrees(uint16_t kind, uint32_t length, bool stored) {
@@ -303,7 +345,7 @@ static void page_answer(uint64_t go_seq) {
     memcpy(final_bytes, &answered, sizeof answered);
     fuzz_abort_unless(deliver(ICASH_OUTCALL_ANSWERED, final_bytes, sizeof answered, false));
     fuzz_abort_unless(model_answer_holds(&state, &answered));
-    fold_outputs();
+    step_settles();
 }
 
 static void refuse_after(bool elsewhere) {
@@ -316,7 +358,7 @@ static void refuse_after(bool elsewhere) {
     for (uint32_t turn = 0; turn < 2; turn++) {
         fuzz_abort_unless(deliver(EV_KIND_STEP_REFUSED, (const unsigned char *)&refused, sizeof refused, false));
         fuzz_abort_unless(model_refusal_holds(&state, &refused, BENCH_SYSTEM));
-        fold_outputs();
+        step_settles();
     }
 }
 
@@ -347,19 +389,26 @@ static void make_body(fuzz_reader *reader, uint8_t choice) {
     fuzz_set_body(shared_hash, body, body_length);
 }
 
-static void run_final(fuzz_reader *reader, uint8_t choice, bool stored) {
+static bool run_final(fuzz_reader *reader, uint8_t choice, bool stored) {
     uint32_t final = choice % FINAL_KINDS;
-    if (final == 0) final_answer(reader, stored);
-    else if (final == 1) final_tick(reader, stored);
-    else if (final == 2) final_slice(reader, stored);
-    else final_refusal(reader, stored);
+    if (final == 1) final_tick(reader, stored);
+    if (final == 1) return false;
+    if (final == 0) return final_answer(reader, stored);
+    if (final == 2) return final_slice(reader, stored);
+    return final_refusal(reader, stored);
+}
+
+static void settle(uint8_t choice, uint32_t before, uint32_t tick_at_s) {
+    bool sliced = choice % FINAL_KINDS == 2;
+    fold_outputs();
+    wake_holds(sliced, tick_at_s, before);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_reader reader = {.data = data, .size = size, .offset = 0};
     uint8_t choice = take_byte(&reader), extra = take_byte(&reader);
-    uint32_t stored = take_byte(&reader) % (STORED_MAX + 1u);
-    bool stored_final = (extra & 1u) != 0;
+    uint32_t stored = take_byte(&reader) % (STORED_MAX + 1u), before, tick_at_s;
+    bool stored_final = (extra & 1u) != 0, handled;
     next_seq = take_byte(&reader);
     seed(&reader);
     seed_tills(&reader, (extra & 6u) == 6u);
@@ -369,11 +418,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
     make_body(&reader, choice);
     for (uint32_t index = 0; index < stored; index++) fold_stored(&reader);
-    run_final(&reader, choice, stored_final);
-    if ((choice % FINAL_KINDS) == 0 && (extra >> 4) % KIT_EVERY == 0 && receipts_fuzz_outputs() > 0) {
+    before = state.wake_s;
+    tick_at_s = state.tick_at_s;
+    handled = run_final(&reader, choice, stored_final);
+    if (handled && (choice % FINAL_KINDS) == 0 && (extra >> 4) % KIT_EVERY == 0 && receipts_fuzz_outputs() > 0) {
         kit_agrees(ICASH_OUTCALL_ANSWERED, (uint32_t)sizeof(outcall_answered) + final_tail, stored_final);
     }
-    fold_outputs();
+    if (handled) settle(choice, before, tick_at_s);
     if ((choice & 0x40u) != 0) walk_on();
     return 0;
 }

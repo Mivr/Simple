@@ -45,7 +45,7 @@ bool icash_parse_receipts_emit_verdict(ev_out *out, const outcall_result *base, 
     outcall_result result = *base;
     result.outcome = verdict->outcome;
     memcpy(result.done_arg, &verdict->done, sizeof result.done_arg);
-    return icash_parse_receipts_emit_result(out, &result);
+    return icash_parse_receipts_put_result(out, &result);
 }
 
 static bool emit_next(ev_out *out, const icash_parse_receipts_walk *walk, const receipts_run *run) {
@@ -60,7 +60,7 @@ static bool emit_next(ev_out *out, const icash_parse_receipts_walk *walk, const 
     memcpy(next.hash, walk->hash, sizeof next.hash);
     memcpy(next.arg, walk->arg, sizeof next.arg);
     memcpy(next.done, &run->done, sizeof next.done);
-    return icash_parse_receipts_emit_parse_next(out, &next);
+    return icash_parse_receipts_put_next(out, &next);
 }
 
 static bool emit_data(ev_out *out, const outcall_result *base, const receipts_run *run) {
@@ -70,7 +70,7 @@ static bool emit_data(ev_out *out, const outcall_result *base, const receipts_ru
     result.commands = run->commands;
     result.outcome = OUTCALL_OUTCOME_OK;
     memcpy(result.done_arg, &done, sizeof result.done_arg);
-    return icash_parse_receipts_emit_result(out, &result);
+    return icash_parse_receipts_put_result(out, &result);
 }
 
 bool icash_parse_receipts_conclude(ev_out *out, const icash_parse_receipts_walk *walk, const outcall_result *base,

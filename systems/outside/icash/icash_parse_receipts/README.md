@@ -10,11 +10,11 @@ becomes the Money inputs `money.sales_put_receipt` and `money.sales_put_taken_up
 | Part | Content |
 |---|---|
 | module | `icash.parse_receipts`; descriptor `icash_parse_receipts_module`; C prefix `icash_parse_receipts` |
-| selectors | `icash.receipts` (`icash_parse_receipts_receipts`, 624 bytes) and `icash.tills` (`icash_parse_receipts_tills`, 224 bytes), the two members of `icash_parse_receipts_state` |
-| scratch | `icash_parse_receipts_scratch` (7,168 bytes): the reader, its 4,096-byte string buffer, the row and the chunk being read |
-| handlers | `outcall.answered` → records, then `icash.parse_next` or `outcall.result`; `clock.tick` → `icash.parse_slice`; `icash.parse_slice` → records, then `icash.parse_next` or `outcall.result`; `rt.step_refused` → `icash.pull_again` |
-| folds of `icash.receipts` | `outcall.go`, `icash.parse_next`, `outcall.result`, `icash.pull_again`, `money.sales_put_receipt`, `money.sales_put_taken_up_to`, `rt.started` |
-| emits per call | `money.sales_put_receipt` and `icash.listed` at most 64, `money.sales_put_taken_up_to`, `icash.parse_next`, `icash.parse_slice`, `outcall.result`, `icash.pull_again` at most 1 |
+| selectors | `icash.receipts` (`icash_parse_receipts_receipts`, 632 bytes: the gos, the walk, two ranges, the wake and the tick's second) and `icash.tills` (`icash_parse_receipts_tills`, 224 bytes), the two members of `icash_parse_receipts_state` |
+| scratch | `icash_parse_receipts_scratch` (7,168 bytes): the room, which holds the run (the reader, its 4,096-byte string buffer, the row and the chunk being read) and a copy of `icash.receipts` |
+| handlers | `outcall.answered` → records, then `icash.parse_next` or `outcall.result`; `clock.tick` → `icash.parse_slice`; `icash.parse_slice` → records, then `icash.parse_next` or `outcall.result`; `rt.step_refused` → `icash.pull_again`; each may end with `clock.wake` (below) |
+| folds of `icash.receipts` | `outcall.go`, `icash.parse_next`, `outcall.result`, `icash.pull_again`, `money.sales_put_receipt`, `money.sales_put_taken_up_to`, `rt.started`, `clock.tick`, `clock.wake` |
+| emits per call | `money.sales_put_receipt` and `icash.listed` at most 64, `money.sales_put_taken_up_to`, `icash.parse_next`, `icash.parse_slice`, `outcall.result`, `icash.pull_again`, `clock.wake` at most 1 |
 
 The module is pure: no writable data, no I/O, no call into another module, no allocation, no recursion. It changes
 state only in the folds of its own records (AE1); the handlers read the two selectors and the record.
@@ -67,6 +67,23 @@ A walk is at most 13 slices (4.7): a page that still has rows after its 13th sli
 longest page that ends). A missing blob ends the walk with `BAD_ANSWER`, `exchanged` 1. A listing answered inline that
 needs a second slice is `MALFORMED`. `rt.started` drops the walk. A refused slice leaves the walk where it was.
 
+## The wake (P750, perf-ticks K)
+
+The need is 1 while a walk is open and in its ranges (the tick handler's own gate,
+`icash_parse_receipts_walk_in_ranges`) and none otherwise; it reads no data time, as the walk goes on one slice a tick.
+`icash_parse_receipts_clock_probe` names `icash.receipts` and its `wake_s` (the former reserved word after `go_next`);
+`tick_at_s` is appended with a reserved word. The fold of `clock.tick` sets `wake_s` to 0 and keeps the tick's `at_s`,
+the fold of `clock.wake` keeps the least ask (`clockwake_fold`), and `rt.started` ends any walk, so the need after a
+start is none and the module keeps no `rt.started` handler (perf-ticks' `started_posts_1_while_walking` reads
+`a_restart_ends_the_walk_and_posts_nothing`).
+
+The answer and slice handlers copy `icash.receipts` into the room behind the run and fold each `icash.parse_next` and
+`outcall.result` they emit on the copy at the emit site (`icash_parse_receipts_put_next`, `_put_result`); the Money
+puts, `icash.listed` and `icash.pull_again` touch only the ranges, which the need does not read. An answer and a routed
+refusal post through `clockwake_after_step` (nothing behind a pending wake as short); a tick posts its need from its
+`at_s` unless it emitted a slice; the slice handler, which runs in the tick's step after the tick's fold, posts the
+tick's wake from `tick_at_s`, so a tick step posts one wake (`icash_parse_menu`'s form).
+
 ## Refusals routed back (D40, 4.7)
 
 The folds of the two Money puts keep the smallest and largest `seq` of the answer in progress (`current`); the fold of
@@ -100,6 +117,7 @@ cases are the club's (`apps/club/venue`).
 | `src/icash_parse_receipts_text.c`, `_read.c`, `_survey.c` | numbers and times, the JSON reader and resume, the survey |
 | `src/icash_parse_receipts_rows.c`, `_op.c`, `_list.c`, `_receipt.c` | the element walk and budget, row fields, listings, the receipt |
 | `src/icash_parse_receipts_slice.c`, `_verdict.c`, `_answered.c`, `_tick.c` | slices, verdicts, the answer, tick and slice handlers |
-| `src/icash_parse_receipts_fold.c`, `_refused.c` | the folds, the ranges and the refusal handler |
+| `src/icash_parse_receipts_fold.c`, `_refused.c` | the folds (the clock's included), the ranges and the refusal handler |
+| `src/icash_parse_receipts_wake.c` | the need, the probe, the room's copy and the handlers that post the wake |
 | `src/icash_parse_receipts_tills.c` | the fold of `icash.tills_set` into `icash.tills` |
-| `tests/` | the bench (with an `outcall.queue` variant), the ported cases, the walk, forward, conversation, stored, queue, tills and text tests, the fuzz target (wild tills enter as a folded `icash.tills_set`) |
+| `tests/` | the bench (with an `outcall.queue` variant), the ported cases, the walk, forward, conversation, stored, queue, tills, text and wake tests, the fuzz target (wild tills enter as a folded `icash.tills_set`; its host keeps wakes apart from the outputs, and the target judges each step's wake and `wake_s` against the model's own need) |

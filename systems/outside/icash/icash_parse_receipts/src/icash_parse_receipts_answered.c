@@ -70,8 +70,8 @@ static receipts_run *run_for(const ev_view *view, ev_out *out, const icash_parse
     return run;
 }
 
-void icash_parse_receipts_on_outcall_answered(const ev_view *view, const ev_head *head, const outcall_answered *event,
-                                              ev_out *out) {
+void icash_parse_receipts_answered_decide(const ev_view *view, const ev_head *head, const outcall_answered *event,
+                                          ev_out *out) {
     const icash_parse_receipts_receipts *receipts = icash_parse_receipts_read_receipts(view);
     const icash_parse_receipts_go *sent = receipts != NULL ? icash_parse_receipts_go_of(receipts, event->go_seq) : NULL;
     receipts_run *run = sent != NULL ? run_for(view, out, sent) : NULL;

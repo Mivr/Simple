@@ -41,8 +41,8 @@ static const icash_parse_receipts_range *range_of(const icash_parse_receipts_rec
     return NULL;
 }
 
-void icash_parse_receipts_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event,
-                                          ev_out *out) {
+void icash_parse_receipts_refused_decide(const ev_view *view, const ev_head *head, const ev_step_refused *event,
+                                         ev_out *out) {
     const icash_parse_receipts_receipts *receipts = icash_parse_receipts_read_receipts(view);
     const icash_parse_receipts_range *range;
     icash_pull_again again;
