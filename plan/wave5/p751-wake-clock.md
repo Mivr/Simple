@@ -638,3 +638,15 @@ The dense values on the CU3 loop are in brackets.
   turn, after `caller.known`, and went straight through; under asked no Front tick is queued, all four requests are read
   together, two stay parked and ticks 2 and 3 resume them. The dense pin before CU3 was the same 2,000 and 26. The
   parked-call latency itself is P766 (sint2, after the cutover).
+- demo `bytes_test` (found by sint2): `tools/list` 4 records and 1,576 bytes (8, 1,800); `initialize` 4, 920 (8, 1,144);
+  a new caller's first `counter add` 21, 2,424 (23, 2,536); `counter add` 15, 1,864 (17, 1,976); `counter show` 15,
+  1,752 (17, 1,864); `counter add` with an argument error 14, 1,808 (16, 1,920); `POST /other` 4, 464 (8, 688);
+  `GET /mcp` 4, 488 (8, 712); a request without a token 3, 1,400 (7, 1,624). Each missing record is one of Front's
+  `clock.wake` (56 bytes). The test leaves `clock.tick` records out but counts what the tick step writes, and every
+  dense Front tick step re-posts Front's two pending wakes (59 s and 3,597 s ahead in these runs). Dense ticked Front
+  twice in the window of the `tools/list`, `initialize` and refused rows and once in the counter rows. Under asked,
+  Front is not ticked while nothing is due. No other record changes in count, kind or size.
+- demo `idle_test`: 7 ticks in the 7,230 s idle (dense: at least 2 a second, 14,460). Front's are at seconds 3,601 to
+  3,603 and 7,203 to 7,205, the hourly keys fetch and its continuations; Tally's is at its 60 s due second. `others`
+  stays 0 and `fetched` 2. The test is renamed `an_idle_server_appends_only_asked_ticks_and_hourly_fetches` (the name
+  step 6 of the plan gives) and pins the 7 exactly.
