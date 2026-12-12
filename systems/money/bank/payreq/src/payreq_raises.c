@@ -122,3 +122,20 @@ void payreq_raises_on_raise_refused(payreq_raises *state, const ev_head *head, c
     (void)head;
     if (pair_of(state, event->kind, event->subject, &subject)) release(state, event->kind, subject);
 }
+
+void payreq_raises_on_started(payreq_raises *state, const ev_head *head, const ev_started *event) {
+    (void)head;
+    (void)event;
+    state->wake_s = 0;
+}
+
+void payreq_raises_on_clock_tick(payreq_raises *state, const ev_head *head, const clock_tick *event) {
+    (void)head;
+    (void)event;
+    state->wake_s = 0;
+}
+
+void payreq_raises_on_clock_wake(payreq_raises *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
+}

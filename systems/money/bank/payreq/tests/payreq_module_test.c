@@ -35,10 +35,12 @@ static void t_the_raise_slots_name_fronts_notify_kinds(ctest_t *test) {
     instance = payreq_direct_instance();
     CHECK(test, instance != NULL);
     if (instance == NULL) return;
-    CHECK_EQ_U64(test, instance->view.slot_count, 3);
+    CHECK_EQ_U64(test, instance->view.slot_count, 8);
     CHECK_EQ_U64(test, ev_view_kind(&instance->view, 0), MONEY_FOREIGN_NOTIFY_RAISE);
     CHECK_EQ_U64(test, ev_view_kind(&instance->view, 1), MONEY_FOREIGN_NOTIFY_OPENED);
     CHECK_EQ_U64(test, ev_view_kind(&instance->view, 2), MONEY_FOREIGN_NOTIFY_REJECTED);
+    CHECK_EQ_U64(test, ev_view_kind(&instance->view, PAYREQ_BIND_RECEIPT_SET), MONEY_SALES_RECEIPT_SET);
+    CHECK_EQ_U64(test, ev_view_kind(&instance->view, PAYREQ_BIND_SALES_REJECTED), MONEY_SALES_REJECTED);
 }
 
 static void t_the_reads_are_its_raises_and_the_four_books(ctest_t *test) {
@@ -75,13 +77,24 @@ static void t_the_bench_variant_drops_only_set_payment(ctest_t *test) {
     CHECK(test, emits_kind(variant, BANK_PAYREQ_ADDED) && emits_kind(variant, BANK_PAYREQ_REJECTED));
 }
 
-static void t_the_tick_raises_through_the_notify_slot(ctest_t *test) {
+static void t_the_tick_raises_through_the_notify_slot_and_wakes(ctest_t *test) {
     const ev_handler *tick = row_of(&payreq_module, BANK_CLOCK_TICK);
     const ev_handler *refused = row_of(&payreq_module, EV_KIND_STEP_REFUSED);
     CHECK(test, emits_kind(tick, EV_SCOPE_SLOT * EV_SCOPE_KINDS));
-    CHECK_EQ_U64(test, tick == NULL ? 0u : tick->emit_count, 1);
+    CHECK(test, emits_kind(tick, BANK_CLOCK_WAKE));
+    CHECK_EQ_U64(test, tick == NULL ? 0u : tick->emit_count, 2);
     CHECK(test, emits_kind(refused, BANK_RAISE_REFUSED));
-    CHECK_EQ_U64(test, refused == NULL ? 0u : refused->emit_count, 1);
+    CHECK(test, emits_kind(refused, BANK_CLOCK_WAKE));
+    CHECK_EQ_U64(test, refused == NULL ? 0u : refused->emit_count, 2);
+}
+
+static void t_the_wake_handlers_only_wake(ctest_t *test) {
+    CHECK_EQ_U64(test, payreq_module.handler_count, 17);
+    for (uint16_t row = 5; row < payreq_module.handler_count; row++) {
+        const ev_handler *handler = &payreq_module.handlers[row];
+        CHECK_EQ_U64(test, handler->emit_count, 1);
+        CHECK_EQ_U64(test, handler->emits[0].kind, BANK_CLOCK_WAKE);
+    }
 }
 
 static void t_the_state_is_the_raises_then_the_reasons(ctest_t *test) {
@@ -99,5 +112,6 @@ CTEST_SUITE("payreq_module",
             {"the_request_handler_may_send_set_payment_to_invoices",
              t_the_request_handler_may_send_set_payment_to_invoices},
             {"the_bench_variant_drops_only_set_payment", t_the_bench_variant_drops_only_set_payment},
-            {"the_tick_raises_through_the_notify_slot", t_the_tick_raises_through_the_notify_slot},
+            {"the_tick_raises_through_the_notify_slot_and_wakes", t_the_tick_raises_through_the_notify_slot_and_wakes},
+            {"the_wake_handlers_only_wake", t_the_wake_handlers_only_wake},
             {"the_state_is_the_raises_then_the_reasons", t_the_state_is_the_raises_then_the_reasons})

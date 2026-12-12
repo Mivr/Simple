@@ -38,7 +38,7 @@ static uint32_t lines_starting(core_str_t text, const char *word) {
 static void t_the_plan_gives_the_pinned_step_bounds(ctest_t *test) {
     core_str_t text = printed();
     CHECK(test, has_line(text, "system 1 venue step_bytes 4194304 inbox_inputs 5 bound 2332792"));
-    CHECK(test, has_line(text, "system 2 money step_bytes 4194304 inbox_inputs 5 bound 3857016"));
+    CHECK(test, has_line(text, "system 2 money step_bytes 4194304 inbox_inputs 5 bound 3857240"));
     CHECK(test, has_line(text, "system 3 outside step_bytes 1048576 inbox_inputs 4 bound 694776"));
     CHECK(test, has_line(text, "system 4 front step_bytes 2097152 inbox_inputs 4 bound 2047104"));
     CHECK_EQ_U64(test, lines_starting(text, "system "), CLUB_SYSTEMS);

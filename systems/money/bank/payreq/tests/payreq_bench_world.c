@@ -71,7 +71,7 @@ evtest_rc payreq_bench_ask(const bank_payreq_request *request, const char *reaso
     evtest_event event = {.kind = BANK_PAYREQ_REQUEST, .payload = packed, .time_us = bench_us(BENCH_NOW_S),
                           .stored = stored};
     event.len = bench_pack_request(request, reason, packed);
-    return evtest_kit_step(payreq_bench_kit(), &event);
+    return payreq_bench_kit_step(&event);
 }
 
 uint32_t bench_open_due(int32_t due_day) {
@@ -85,19 +85,19 @@ evtest_rc payreq_bench_mark(uint32_t request, int32_t paid_day, bool stored) {
     bank_payreq_mark_paid paid = {.call = payreq_bench_call(), .request = request, .paid_day = paid_day};
     evtest_event event = {.kind = BANK_PAYREQ_MARK_PAID, .len = sizeof paid, .payload = &paid,
                           .time_us = bench_us(BENCH_NOW_S + 600), .stored = stored};
-    return evtest_kit_step(payreq_bench_kit(), &event);
+    return payreq_bench_kit_step(&event);
 }
 
 evtest_rc payreq_bench_cancel(uint32_t request, bool stored) {
     bank_payreq_cancel cancel = {.call = payreq_bench_call(), .request = request};
     evtest_event event = {.kind = BANK_PAYREQ_CANCEL, .len = sizeof cancel, .payload = &cancel,
                           .time_us = bench_us(BENCH_NOW_S + 900), .stored = stored};
-    return evtest_kit_step(payreq_bench_kit(), &event);
+    return payreq_bench_kit_step(&event);
 }
 
 evtest_rc payreq_bench_step_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = time_us, .stored = false};
-    return evtest_kit_step(payreq_bench_kit(), &event);
+    return payreq_bench_kit_step(&event);
 }
 
 evtest_rc payreq_bench_tick(int64_t now_s) {

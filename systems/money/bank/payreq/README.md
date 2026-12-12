@@ -9,12 +9,12 @@ shape C (D13, D40, AE5, AE6). It replaces `payreq_react`, the reason part of `pa
 | Part | Content |
 |---|---|
 | module name | `bank.payreq`; descriptor `payreq_module` (`src/payreq_glue.c`) |
-| handles | `bank.payreq_request`, `bank.payreq_mark_paid`, `bank.payreq_cancel`; `bank.clock_tick`; `rt.step_refused` |
-| emits | `bank.payreq_added`, `payreq_payment_marked`, `payreq_cancel_recorded`, `payreq_rejected`, `answered_requests`, `raise_refused`; `invoices.set_payment` (absolute kind, scope 4); `notify.raise` (slot 0) |
-| slots | 0 `notify.raise`, 1 `notify.opened`, 2 `notify.rejected` (resolved through `money_foreign`) |
-| selectors | `bank.payreq_raises` (`payreq_raises`, 5,344 bytes): folds `notify.raise`, `notify.opened`, `notify.rejected`, `bank.raise_refused`; `bank.payreq_reasons` (`payreq_reasons`, 49,160 bytes): folds `bank.payreq_reason_set` |
+| handles | `bank.payreq_request`, `bank.payreq_mark_paid`, `bank.payreq_cancel`; `bank.clock_tick`; `rt.step_refused`; `rt.started`; `notify.opened` and `notify.rejected` (slots 1, 2); own `bank.answered_requests`; the kinds that change what the watch reads (see "The wake") |
+| emits | `bank.payreq_added`, `payreq_payment_marked`, `payreq_cancel_recorded`, `payreq_rejected`, `answered_requests`, `raise_refused`; `invoices.set_payment` (absolute kind, scope 4); `notify.raise` (slot 0); `bank.clock_wake` (one per posting handler; the clock takes the least) |
+| slots | 0 `notify.raise`, 1 `notify.opened`, 2 `notify.rejected` (resolved through `money_foreign`); 3 `money.sales_receipt_set`, 4 `sales_night_totals_set`, 5 `sales_night_totals_dropped`, 6 `sales_taken_up_to`, 7 `sales_rejected` (bound by Money to the `money` subsystem's kinds) |
+| selectors | `bank.payreq_raises` (`payreq_raises`, 5,352 bytes): folds `notify.raise`, `notify.opened`, `notify.rejected`, `bank.raise_refused`; `rt.started`, `bank.clock_tick` and own `bank.clock_wake` for `wake_s`; `bank.payreq_reasons` (`payreq_reasons`, 49,160 bytes): folds `bank.payreq_reason_set` |
 | reads | `bank.payreq_raises`; the system-scope `money.bank` (T642c), `money.invoices` (T642d), `money.ledger_shared` (T642b), `money.sales_shared` (T642a); the gap through `cardpay_gap` of `bank.cardpay` (T645a) |
-| state | `payreq_state`, 54,504 bytes; no scratch |
+| state | `payreq_state`, 54,512 bytes; a scratch of one `payreq_raises` (the book after the step's own records, for the wake) |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion, and no call into another module but the
 selector functions of the four shared books. The requests themselves live in `money.bank`, folded from the external
@@ -75,6 +75,26 @@ A routed `rt.step_refused` whose `origin_seq` is a pending raise of this system 
 `bank.raise_refused {subject, kind}` and nothing else (D40); any other refusal answers nothing. A subject of another
 kind is ignored; a bank kind with a subject outside its range counts `n_ignored`.
 
+## The wake (P743, `perf-ticks.md` K)
+
+`payreq_need(world, time)` is the need of rules M2 to M9: none without `bank.payreq_raises` or `money.bank`, with a
+full pending table, or with a time outside 1 to 4,294,967,295 seconds; 60 seconds for an unknown time; 1 when the
+watch would raise now (`payreq_next_raise`, the choice the tick makes); else the data time to the next local midnight
+(an overdue request) or the next night start at noon (a card gap), at most 3,600 seconds. The probe is
+`payreq_clock_probe` on `bank.payreq_raises`, `wake_s`.
+
+- A tick raises what is owed and posts the need of the book after that raise (the scratch copy).
+- `rt.started` posts the need.
+- `notify.opened`, `notify.rejected` and the refusal answer post the need of the book after their own fold, only
+  below the pending wake (M9); a rejected raise is owed again and posts 1.
+- Every request ends with one own `bank.answered_requests`; its handler runs after the step's `money.bank` facts
+  are folded and posts the need then, so the requests themselves post nothing.
+- Every other kind that changes a read the need takes (ruling BM1) has a handler whose only emit is a wake of 1, and
+  nothing behind a pending wake of 1: `bank.cardpay_sale_set`, `cardpay_taken_up_to`, `cardpay_rejected` (too old
+  marks a night refused); the `money` subsystem's `sales_receipt_set`, `sales_night_totals_set`,
+  `sales_night_totals_dropped`, `sales_taken_up_to`, `sales_rejected`. `bank.payreq_rejected` only counts and is not
+  bound; the request facts are covered by the answer.
+
 ## Reasons changed alone (T642c, BF1)
 
 `bank.payreq_reasons` holds 2,048 slots `{at, len, held}` and a 32,768-byte pool. A `bank.payreq_reason_set` with a
@@ -105,11 +125,12 @@ counts through their own clamping selectors.
 
 | File | Covers |
 |---|---|
-| `tests/payreq_bench.c`, `_world.c`, `_books.c`, `_out.c` | the kit: a variant of the module without the `invoices.set_payment` row (the kit holds one subsystem), stand-ins for the three books of other subsystems (preset), the real `money.bank`, and a refuser on `notify.raise` |
+| `tests/payreq_bench.c`, `_world.c`, `_books.c`, `_out.c`, `_sales.c` | the kit: a variant of the module without the `invoices.set_payment` row (the kit holds one subsystem), stand-ins for the three books of other subsystems (preset), the real `money.bank`, and a refuser on `notify.raise`; a foreign catalog with the five sales entries for the slots; the kit's need hook judges every step against `payreq_need`, with the BM1 kinds as cross kinds |
 | `tests/payreq_direct.c` | the real module in a plan of Money's five subsystems with the four real books; its handlers called with the plan's view and a sink that checks every record against its catalog entry and emit row |
 | `tests/payreq_module_test.c` | wiring, slots, reads, emit rows, state layout |
 | `tests/payreq_request_test.c`, `_link_test.c`, `_close_test.c`, `_capacity_test.c` | the three calls and the link prediction |
 | `tests/payreq_reason_test.c` | the reasons |
 | `tests/payreq_watch_test.c`, `_raise_test.c`, `_hub_test.c` | the watch, shape C and the T4 replies, a day of ticks |
 | `tests/payreq_stored_test.c` | T1 and `refold_gives_the_same_state` |
+| `tests/payreq_wake_test.c` | the need (next rule at most 3,600, noon, midnight, unknown time 60, a raise owed 1), a request, the tick, a rejected raise, a card payment and a sales change (BM1), the probe |
 | `tests/payreq_fuzz.c` with `payreq_model*.c`, `payreq_fuzz_input.c`, `payreq_fuzz_world.c` | up to 12 stored records with extreme fields placed in the books, then one call, tick or refusal through the direct path against a plain C model; or up to 12 stored folds and one more through the kit, the state compared with the model's |

@@ -142,10 +142,17 @@ static const ev_instance money_pos_instances[MONEY_POS_INSTANCES] = {
     {.module = &call_2_module, .state = &money_pos_call_object, .state_bytes = sizeof money_pos_call_object},
 };
 
+static const ev_bind money_payreq_binds[] = {{PAYREQ_BIND_RECEIPT_SET, MONEY_SALES_RECEIPT_SET},
+                                            {PAYREQ_BIND_NIGHT_TOTALS_SET, MONEY_SALES_NIGHT_TOTALS_SET},
+                                            {PAYREQ_BIND_NIGHT_TOTALS_DROPPED, MONEY_SALES_NIGHT_TOTALS_DROPPED},
+                                            {PAYREQ_BIND_TAKEN_UP_TO, MONEY_SALES_TAKEN_UP_TO},
+                                            {PAYREQ_BIND_SALES_REJECTED, MONEY_SALES_REJECTED}};
+
 static const ev_instance money_bank_instances[MONEY_BANK_INSTANCES] = {
     {.module = &cardpay_module},
     {.module = &wallet_module, .state = &money_wallet_object, .state_bytes = sizeof money_wallet_object},
-    {.module = &payreq_module, .state = &money_payreq_object, .state_bytes = sizeof money_payreq_object},
+    {.module = &payreq_module, .state = &money_payreq_object, .state_bytes = sizeof money_payreq_object,
+     .binds = money_payreq_binds, .bind_count = sizeof money_payreq_binds / sizeof money_payreq_binds[0]},
     {.module = &bank_ask_module},
     {.module = &view_card_module},
     {.module = &view_requests_module},

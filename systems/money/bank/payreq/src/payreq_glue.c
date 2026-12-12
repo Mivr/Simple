@@ -35,6 +35,96 @@ static void payreq_thunk_step_refused(const ev_view *view, const ev_head *head, 
     payreq_on_step_refused(view, head, &event, out);
 }
 
+static void payreq_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    payreq_on_started(view, head, &event, out);
+}
+
+static void payreq_thunk_opened(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    notify_opened event;
+    memcpy(&event, payload, sizeof event);
+    payreq_on_opened(view, head, &event, out);
+}
+
+static void payreq_thunk_rejected(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    notify_rejected event;
+    memcpy(&event, payload, sizeof event);
+    payreq_on_rejected(view, head, &event, out);
+}
+
+static void payreq_thunk_answered(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    bank_answered_requests event;
+    memcpy(&event, payload, sizeof event);
+    payreq_on_answered(view, head, &event, out);
+}
+
+static void payreq_thunk_cardpay_sale_set(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    bank_cardpay_sale event;
+    memcpy(&event, payload, sizeof event);
+    payreq_on_cardpay_sale_set(view, head, &event, out);
+}
+
+static void payreq_thunk_cardpay_taken_up_to(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    bank_cardpay_mark event;
+    memcpy(&event, payload, sizeof event);
+    payreq_on_cardpay_taken_up_to(view, head, &event, out);
+}
+
+static void payreq_thunk_cardpay_rejected(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    bank_cardpay_rejected event;
+    memcpy(&event, payload, sizeof event);
+    payreq_on_cardpay_rejected(view, head, &event, out);
+}
+
+static void payreq_thunk_receipt_set(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    money_sales_receipt event;
+    memcpy(&event, payload, sizeof event);
+    payreq_on_receipt_set(view, head, &event, out);
+}
+
+static void payreq_thunk_night_totals_set(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    money_sales_night_totals event;
+    memcpy(&event, payload, sizeof event);
+    payreq_on_night_totals_set(view, head, &event, out);
+}
+
+static void payreq_thunk_night_totals_dropped(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    money_sales_night_totals event;
+    memcpy(&event, payload, sizeof event);
+    payreq_on_night_totals_dropped(view, head, &event, out);
+}
+
+static void payreq_thunk_sales_taken_up_to(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    money_sales_mark event;
+    memcpy(&event, payload, sizeof event);
+    payreq_on_sales_taken_up_to(view, head, &event, out);
+}
+
+static void payreq_thunk_sales_rejected(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    money_sales_rejected event;
+    memcpy(&event, payload, sizeof event);
+    payreq_on_sales_rejected(view, head, &event, out);
+}
+
+static void payreq_raises_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    payreq_raises_on_started(state, head, &event);
+}
+
+static void payreq_raises_thunk_clock_tick(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    payreq_raises_on_clock_tick(state, head, &event);
+}
+
+static void payreq_raises_thunk_clock_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    payreq_raises_on_clock_wake(state, head, &event);
+}
+
 static void payreq_raises_thunk_raise(void *state, const ev_head *head, const unsigned char *payload) {
     notify_raise event;
     memcpy(&event, payload, sizeof event);
@@ -71,7 +161,11 @@ static void payreq_reasons_thunk_reason_set(void *state, const ev_head *head, co
     payreq_reasons_on_reason_set(state, head, &event, tail);
 }
 
-static const ev_entry *const payreq_slots[] = {&notify_raise_entry, &notify_opened_entry, &notify_rejected_entry};
+static const ev_entry *const payreq_slots[] = {
+    &notify_raise_entry,          &notify_opened_entry,
+    &notify_rejected_entry,       &money_sales_receipt_set_entry,
+    &money_sales_night_totals_set_entry, &money_sales_night_totals_dropped_entry,
+    &money_sales_taken_up_to_entry, &money_sales_rejected_entry};
 
 static const ev_emit payreq_request_emits[] = {
     {.kind = BANK_PAYREQ_ADDED, .most = 1, .entry = &bank_payreq_added_entry},
@@ -94,10 +188,16 @@ static const ev_emit payreq_cancel_emits[] = {
 
 static const ev_emit payreq_tick_emits[] = {
     {.kind = PAYREQ_SLOT_NOTIFY_RAISE, .most = 1, .entry = &notify_raise_entry},
+    {.kind = BANK_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit payreq_step_refused_emits[] = {
     {.kind = BANK_RAISE_REFUSED, .most = 1, .entry = &bank_raise_refused_entry},
+    {.kind = BANK_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static const ev_emit payreq_wake_emits[] = {
+    {.kind = BANK_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_handler payreq_handlers[] = {
@@ -115,6 +215,42 @@ static const ev_handler payreq_handlers[] = {
     {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry,
      .handle = payreq_thunk_step_refused, .emits = payreq_step_refused_emits,
      .emit_count = sizeof payreq_step_refused_emits / sizeof payreq_step_refused_emits[0]},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = payreq_thunk_started, .emits = payreq_wake_emits,
+     .emit_count = sizeof payreq_wake_emits / sizeof payreq_wake_emits[0]},
+    {.kind = PAYREQ_SLOT_NOTIFY_OPENED, .least = sizeof(notify_opened), .entry = &notify_opened_entry,
+     .handle = payreq_thunk_opened, .emits = payreq_wake_emits,
+     .emit_count = sizeof payreq_wake_emits / sizeof payreq_wake_emits[0]},
+    {.kind = PAYREQ_SLOT_NOTIFY_REJECTED, .least = sizeof(notify_rejected), .entry = &notify_rejected_entry,
+     .handle = payreq_thunk_rejected, .emits = payreq_wake_emits,
+     .emit_count = sizeof payreq_wake_emits / sizeof payreq_wake_emits[0]},
+    {.kind = BANK_ANSWERED_REQUESTS, .least = sizeof(bank_answered_requests), .entry = &bank_answered_requests_entry,
+     .handle = payreq_thunk_answered, .emits = payreq_wake_emits,
+     .emit_count = sizeof payreq_wake_emits / sizeof payreq_wake_emits[0]},
+    {.kind = BANK_CARDPAY_SALE_SET, .least = sizeof(bank_cardpay_sale), .entry = &bank_cardpay_sale_set_entry,
+     .handle = payreq_thunk_cardpay_sale_set, .emits = payreq_wake_emits,
+     .emit_count = sizeof payreq_wake_emits / sizeof payreq_wake_emits[0]},
+    {.kind = BANK_CARDPAY_TAKEN_UP_TO, .least = sizeof(bank_cardpay_mark), .entry = &bank_cardpay_taken_up_to_entry,
+     .handle = payreq_thunk_cardpay_taken_up_to, .emits = payreq_wake_emits,
+     .emit_count = sizeof payreq_wake_emits / sizeof payreq_wake_emits[0]},
+    {.kind = BANK_CARDPAY_REJECTED, .least = sizeof(bank_cardpay_rejected), .entry = &bank_cardpay_rejected_entry,
+     .handle = payreq_thunk_cardpay_rejected, .emits = payreq_wake_emits,
+     .emit_count = sizeof payreq_wake_emits / sizeof payreq_wake_emits[0]},
+    {.kind = PAYREQ_SLOT_RECEIPT_SET, .least = sizeof(money_sales_receipt), .entry = &money_sales_receipt_set_entry,
+     .handle = payreq_thunk_receipt_set, .emits = payreq_wake_emits,
+     .emit_count = sizeof payreq_wake_emits / sizeof payreq_wake_emits[0]},
+    {.kind = PAYREQ_SLOT_NIGHT_TOTALS_SET, .least = sizeof(money_sales_night_totals), .entry = &money_sales_night_totals_set_entry,
+     .handle = payreq_thunk_night_totals_set, .emits = payreq_wake_emits,
+     .emit_count = sizeof payreq_wake_emits / sizeof payreq_wake_emits[0]},
+    {.kind = PAYREQ_SLOT_NIGHT_TOTALS_DROPPED, .least = sizeof(money_sales_night_totals), .entry = &money_sales_night_totals_dropped_entry,
+     .handle = payreq_thunk_night_totals_dropped, .emits = payreq_wake_emits,
+     .emit_count = sizeof payreq_wake_emits / sizeof payreq_wake_emits[0]},
+    {.kind = PAYREQ_SLOT_TAKEN_UP_TO, .least = sizeof(money_sales_mark), .entry = &money_sales_taken_up_to_entry,
+     .handle = payreq_thunk_sales_taken_up_to, .emits = payreq_wake_emits,
+     .emit_count = sizeof payreq_wake_emits / sizeof payreq_wake_emits[0]},
+    {.kind = PAYREQ_SLOT_SALES_REJECTED, .least = sizeof(money_sales_rejected), .entry = &money_sales_rejected_entry,
+     .handle = payreq_thunk_sales_rejected, .emits = payreq_wake_emits,
+     .emit_count = sizeof payreq_wake_emits / sizeof payreq_wake_emits[0]},
 };
 
 static const ev_fold payreq_raises_folds[] = {
@@ -126,6 +262,12 @@ static const ev_fold payreq_raises_folds[] = {
      .fold = payreq_raises_thunk_rejected},
     {.kind = BANK_RAISE_REFUSED, .least = sizeof(bank_raise_refused), .entry = &bank_raise_refused_entry,
      .fold = payreq_raises_thunk_raise_refused},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .fold = payreq_raises_thunk_started},
+    {.kind = BANK_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
+     .fold = payreq_raises_thunk_clock_tick},
+    {.kind = BANK_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
+     .fold = payreq_raises_thunk_clock_wake},
 };
 
 static const ev_fold payreq_reasons_folds[] = {
@@ -159,6 +301,7 @@ const ev_module payreq_module = {
     .slots = payreq_slots,
     .slot_count = sizeof payreq_slots / sizeof payreq_slots[0],
     .state_bytes = sizeof(payreq_state),
+    .scratch_bytes = sizeof(payreq_raises),
 };
 
 const payreq_raises *payreq_read_raises(const ev_view *view) {

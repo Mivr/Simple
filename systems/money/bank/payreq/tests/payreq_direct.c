@@ -38,6 +38,7 @@ static evplan_instance instances[INSTANCES];
 static const evplan_instance *payreq_row;
 static _Alignas(8) unsigned char sink_bytes[SINK_BYTES];
 static _Alignas(8) unsigned char packed[PACKED_BYTES];
+static _Alignas(8) unsigned char sink_scratch_room[sizeof(payreq_raises)];
 static direct_event events[SINK_EVENTS];
 static uint32_t event_count;
 static uint32_t sink_used;
@@ -46,8 +47,15 @@ static const ev_handler *sink_row;
 static uint16_t emit_counts[EV_MAX_EMITS];
 static bool reads_dropped;
 
+static const ev_bind payreq_binds[] = {{PAYREQ_BIND_RECEIPT_SET, MONEY_SALES_RECEIPT_SET},
+                                       {PAYREQ_BIND_NIGHT_TOTALS_SET, MONEY_SALES_NIGHT_TOTALS_SET},
+                                       {PAYREQ_BIND_NIGHT_TOTALS_DROPPED, MONEY_SALES_NIGHT_TOTALS_DROPPED},
+                                       {PAYREQ_BIND_TAKEN_UP_TO, MONEY_SALES_TAKEN_UP_TO},
+                                       {PAYREQ_BIND_SALES_REJECTED, MONEY_SALES_REJECTED}};
+
 static const ev_instance bank_instances[] = {
-    {.module = &payreq_module, .state = &payreq_instance_state, .state_bytes = sizeof payreq_instance_state},
+    {.module = &payreq_module, .state = &payreq_instance_state, .state_bytes = sizeof payreq_instance_state,
+     .binds = payreq_binds, .bind_count = sizeof payreq_binds / sizeof payreq_binds[0]},
 };
 
 static const ev_subsystem subsystems[] = {
@@ -125,8 +133,9 @@ static void sink_commit(ev_out *out) {
 
 static void *sink_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    *bytes = 0;
-    return NULL;
+    memset(sink_scratch_room, 0, sizeof sink_scratch_room);
+    *bytes = sizeof sink_scratch_room;
+    return sink_scratch_room;
 }
 
 static void sink_reset(const ev_handler *row) {
@@ -275,7 +284,7 @@ bool direct_refused_with(uint8_t reason) {
 uint32_t payreq_direct_total(void) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < event_count; index++) {
-        if (events[index].committed) found++;
+        if (events[index].committed && events[index].head.kind != BANK_CLOCK_WAKE) found++;
     }
     return found;
 }

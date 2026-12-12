@@ -124,3 +124,10 @@ bool payreq_bench_is(core_str_t value, const char *expected) {
     size_t length = strlen(expected);
     return value.len == length && (length == 0 || memcmp(value.ptr, expected, length) == 0);
 }
+
+bool bench_book_same(const payreq_raises *kept) {
+    static payreq_raises now;
+    memcpy(&now, payreq_bench_raises(), sizeof now);
+    now.wake_s = kept->wake_s;
+    return memcmp(kept, &now, sizeof now) == 0;
+}

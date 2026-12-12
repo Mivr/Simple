@@ -57,6 +57,8 @@
 #include "systems/money/shared/money_venue/money_venue.h"
 #include "systems/money/system/money_system.h"
 
+enum { PAYREQ_SALES_BINDS = 5 };
+
 static const ev_module *const money_order[] = {&sales_module, &forecast_module, &ledger_module, &ask_money_module,
                                                &ask_cash_module, &view_money_module, &view_cash_books_module,
                                                &view_cash_write_module, &declare_module, &call_2_module};
@@ -82,7 +84,7 @@ static void check_instances(ctest_t *test, const ev_subsystem *subsystem, const 
         CHECK(test, instance->module == order[index]);
         CHECK_EQ_U64(test, instance->state_bytes, instance->module->state_bytes);
         CHECK_EQ_U64(test, instance->state != NULL, instance->state_bytes != 0);
-        CHECK_EQ_U64(test, instance->bind_count, 0);
+        CHECK_EQ_U64(test, instance->bind_count, instance->module == &payreq_module ? PAYREQ_SALES_BINDS : 0u);
     }
 }
 

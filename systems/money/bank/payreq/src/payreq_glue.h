@@ -18,7 +18,12 @@
 enum {
     PAYREQ_SLOT_NOTIFY_RAISE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
     PAYREQ_SLOT_NOTIFY_OPENED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1,
-    PAYREQ_SLOT_NOTIFY_REJECTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2
+    PAYREQ_SLOT_NOTIFY_REJECTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2,
+    PAYREQ_SLOT_RECEIPT_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + PAYREQ_BIND_RECEIPT_SET,
+    PAYREQ_SLOT_NIGHT_TOTALS_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + PAYREQ_BIND_NIGHT_TOTALS_SET,
+    PAYREQ_SLOT_NIGHT_TOTALS_DROPPED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + PAYREQ_BIND_NIGHT_TOTALS_DROPPED,
+    PAYREQ_SLOT_TAKEN_UP_TO = EV_SCOPE_SLOT * EV_SCOPE_KINDS + PAYREQ_BIND_TAKEN_UP_TO,
+    PAYREQ_SLOT_SALES_REJECTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + PAYREQ_BIND_SALES_REJECTED
 };
 
 enum { PAYREQ_ADDED_BYTES = 56, PAYREQ_SET_PAYMENT_BYTES = 16, PAYREQ_ANSWERED_BYTES = 200, PAYREQ_RAISE_BYTES = 32 };
@@ -48,11 +53,26 @@ void payreq_on_mark_paid(const ev_view *view, const ev_head *head, const bank_pa
 void payreq_on_cancel(const ev_view *view, const ev_head *head, const bank_payreq_cancel *event, ev_out *out);
 void payreq_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void payreq_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);
+void payreq_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
+void payreq_on_opened(const ev_view *view, const ev_head *head, const notify_opened *event, ev_out *out);
+void payreq_on_rejected(const ev_view *view, const ev_head *head, const notify_rejected *event, ev_out *out);
+void payreq_on_answered(const ev_view *view, const ev_head *head, const bank_answered_requests *event, ev_out *out);
+void payreq_on_cardpay_sale_set(const ev_view *view, const ev_head *head, const bank_cardpay_sale *event, ev_out *out);
+void payreq_on_cardpay_taken_up_to(const ev_view *view, const ev_head *head, const bank_cardpay_mark *event, ev_out *out);
+void payreq_on_cardpay_rejected(const ev_view *view, const ev_head *head, const bank_cardpay_rejected *event, ev_out *out);
+void payreq_on_receipt_set(const ev_view *view, const ev_head *head, const money_sales_receipt *event, ev_out *out);
+void payreq_on_night_totals_set(const ev_view *view, const ev_head *head, const money_sales_night_totals *event, ev_out *out);
+void payreq_on_night_totals_dropped(const ev_view *view, const ev_head *head, const money_sales_night_totals *event, ev_out *out);
+void payreq_on_sales_taken_up_to(const ev_view *view, const ev_head *head, const money_sales_mark *event, ev_out *out);
+void payreq_on_sales_rejected(const ev_view *view, const ev_head *head, const money_sales_rejected *event, ev_out *out);
 
 void payreq_raises_on_raise(payreq_raises *state, const ev_head *head, const notify_raise *event, ev_bytes tail);
 void payreq_raises_on_opened(payreq_raises *state, const ev_head *head, const notify_opened *event, ev_bytes tail);
 void payreq_raises_on_rejected(payreq_raises *state, const ev_head *head, const notify_rejected *event);
 void payreq_raises_on_raise_refused(payreq_raises *state, const ev_head *head, const bank_raise_refused *event);
+void payreq_raises_on_started(payreq_raises *state, const ev_head *head, const ev_started *event);
+void payreq_raises_on_clock_tick(payreq_raises *state, const ev_head *head, const clock_tick *event);
+void payreq_raises_on_clock_wake(payreq_raises *state, const ev_head *head, const clock_wake *event);
 void payreq_reasons_on_reason_set(payreq_reasons *state, const ev_head *head, const bank_payreq_reason_set *event,
                                   ev_bytes tail);
 

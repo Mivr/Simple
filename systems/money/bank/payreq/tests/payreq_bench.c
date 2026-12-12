@@ -1,13 +1,24 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "systems/money/bank/payreq/tests/payreq_bench.h"
+#include "systems/money/bank/payreq/tests/payreq_sales.h"
 
-enum { AREA_BYTES = 65536, STEP_BYTES = 32768, JOURNAL_BYTES = 33554432, HANDLERS_MAX = 8, EMITS_MAX = 8 };
+enum {
+    AREA_BYTES = 65536,
+    STEP_BYTES = 32768,
+    JOURNAL_BYTES = 33554432,
+    HANDLERS_MAX = 24,
+    EMITS_MAX = 8,
+    CROSS_FIXED = 3,
+    INPUT_SALES_MARK = 7
+};
 
 static _Alignas(8) unsigned char bench_area[AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[JOURNAL_BYTES];
+static _Alignas(8) unsigned char bench_scratch[sizeof(payreq_raises)];
 static payreq_state bench_payreq_state;
 static money_bank_state bench_bank_state;
 static money_invoices_state bench_invoices_state;
@@ -22,6 +33,28 @@ static bool refusing;
 static ev_handler variant_handlers[HANDLERS_MAX];
 static ev_emit variant_request_emits[EMITS_MAX];
 static ev_module variant_module;
+static payreq_sales_foreign bench_foreign;
+static int64_t step_time_us;
+static uint16_t cross_kinds[] = {BANK_CARDPAY_SALE_SET, BANK_CARDPAY_TAKEN_UP_TO, BANK_CARDPAY_REJECTED, 0, 0, 0, 0, 0};
+
+clockwake_need payreq_bench_need(int64_t time_us) {
+    payreq_world world = {.raises = &bench_payreq_state.raises, .bank = &bench_bank_state.bank,
+                          .sales = &bench_sales_state.sales};
+    return payreq_need(&world, time_us);
+}
+
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    const int64_t *step_time = context;
+    clockwake_need need = payreq_bench_need(time_known ? *step_time : INT64_MIN);
+    evtest_need judged = {.seconds = need.seconds, .data_time = need.data_time};
+    (void)bench;
+    return judged;
+}
+
+static const evtest_need_config need_config = {
+    .need = bench_need, .context = &step_time_us, .wake_selector = "bank.payreq_raises",
+    .wake_offset = offsetof(payreq_raises, wake_s), .tick_kind = BANK_CLOCK_TICK, .wake_kind = BANK_CLOCK_WAKE,
+    .cross_kinds = cross_kinds, .cross_count = sizeof cross_kinds / sizeof cross_kinds[0]};
 
 static void refuser_on_raise(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
@@ -67,11 +100,15 @@ static const ev_instance bench_shared[] = {
 static const ev_subsystem bench_subsystem = {.name = "bank", .catalog = &bank_catalog, .instances = bench_instances,
                                              .instance_count = 2};
 
-static const ev_kind_ref bench_inputs[] = {
+static ev_kind_ref bench_inputs[] = {
     {BANK_PAYREQ_REQUEST, &bank_payreq_request_entry},
     {BANK_PAYREQ_MARK_PAID, &bank_payreq_mark_paid_entry},
     {BANK_PAYREQ_CANCEL, &bank_payreq_cancel_entry},
     {BANK_CLOCK_TICK, &clock_tick_entry},
+    {MONEY_FOREIGN_NOTIFY_OPENED, &notify_opened_entry},
+    {MONEY_FOREIGN_NOTIFY_REJECTED, &notify_rejected_entry},
+    {BANK_CARDPAY_TAKEN_UP_TO, &bank_cardpay_taken_up_to_entry},
+    {0, &money_sales_taken_up_to_entry},
 };
 
 static void build_variant(void) {
@@ -90,19 +127,44 @@ static void build_variant(void) {
     variant_module.handlers = variant_handlers;
 }
 
+static bool foreign_open(void) {
+    if (!payreq_sales_foreign_open(&bench_foreign, &money_foreign)) return false;
+    for (uint16_t bind = PAYREQ_BIND_RECEIPT_SET; bind <= PAYREQ_BIND_SALES_REJECTED; bind++) {
+        cross_kinds[CROSS_FIXED - PAYREQ_BIND_RECEIPT_SET + bind] = payreq_sales_kind(&bench_foreign, bind);
+    }
+    bench_inputs[INPUT_SALES_MARK].kind = payreq_sales_kind(&bench_foreign, PAYREQ_BIND_TAKEN_UP_TO);
+    return true;
+}
+
 bool payreq_bench_open(void) {
-    evtest_config config = {.system_name = "money", .subsystem = &bench_subsystem, .foreign = &money_foreign,
+    evtest_config config = {.system_name = "money", .subsystem = &bench_subsystem, .foreign = &bench_foreign.catalog,
                             .shared = bench_shared, .shared_count = 4, .module = "bank.payreq", .area = bench_area,
-                            .area_bytes = sizeof bench_area, .system_number = BENCH_SYSTEM};
+                            .area_bytes = sizeof bench_area, .scratch = bench_scratch,
+                            .scratch_bytes = sizeof bench_scratch, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = STEP_BYTES, .inputs = bench_inputs,
-                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
+                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .need = &need_config};
+    if (!foreign_open()) return false;
     build_variant();
     refusing = false;
     memset(&world_invoices, 0, sizeof world_invoices);
     memset(&world_ledger, 0, sizeof world_ledger);
     memset(&world_sales, 0, sizeof world_sales);
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
+}
+
+evtest_rc payreq_bench_kit_step(const evtest_event *event) {
+    step_time_us = event->time_us;
+    return evtest_kit_step(&kit, event);
+}
+
+evtest_rc payreq_bench_start(int64_t time_us) {
+    step_time_us = time_us;
+    return evtest_kit_start(&kit, 1, time_us);
+}
+
+uint16_t payreq_bench_sales_kind(uint16_t bind) {
+    return payreq_sales_kind(&bench_foreign, bind);
 }
 
 evtest_kit *payreq_bench_kit(void) {
