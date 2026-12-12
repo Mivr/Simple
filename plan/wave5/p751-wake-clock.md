@@ -723,3 +723,8 @@ three runs on a quiet host. Re-checked on 514cdf8e (CU6): the same picture.
   `evreplay` (an experiment, not kept) the three binaries take 0.04 to 0.15 s instead of 0.75 to 1.9 s, every case
   passing. A one-stream OR scan instead of `memcmp` gained nothing in release (the scan is memory-bound) and was 4 to 5
   times slower in san. The fix is P768 (after the cutover).
+- Load-only flake (lead, 2026-12-12; not a timeout change): `club_crash_start`
+  `a_crash_late_in_a_fresh_start_recovers_a_prefix` timed out at 10 s in two san tree runs at load 97 to 165 and passes
+  alone. Alone in san, under perf: 9.4 and 8.5 s on 514cdf8e, 7.9 and 9.0 s on P768, so P768 does not change it; the
+  margin to the timeout is thin. Its cost is the recovery of 164 crash points, each re-reading a prefix
+  (`rawfile_crc32c` and `rawfile_load32` about 44% of cycles, SHA-256 8%), not the state guard. The timeout stays.
