@@ -90,7 +90,9 @@ that owes nothing posts no wake at all. The bench kit judges every step against 
 
 An accepted row is written into the scratch and hashed at every tick to see that its hash is still the table's (the
 table is a constant of the build, so this is the only place a change after an upgrade shows). A table of 100 tools of
-about 4 KB is hashed in well under a millisecond.
+about 4 KB is hashed in well under a millisecond. The wake need adds no second pass: when the tick or start sent nothing, the send scan has just
+shown that every accepted row still has the table's hash, so the need skips them (`hashes_checked`); the bench's need
+hook leaves it off and hashes every row, so the kit checks the shortcut.
 
 ## Tests
 

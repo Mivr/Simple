@@ -310,7 +310,7 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   - Demo stored bytes per request: +2 wakes (+112 bytes), +3 for a new caller's first add.
   - `small.raw` was written again: 420,936 bytes, 1,861 records (23 wakes). The prefix still holds 494.
 
-### declare readings (P735, sb1, on P734)
+### declare readings (P735, sb1, on P736)
 
 - `declare.progress.reserved` becomes `wake_s`. The module posts one `clock.wake` after every tick and start, asking for
   the least row need on the state the step leaves (`src/declare_need.c`). A held `fresh` mark counts 1 before `seen`
@@ -324,9 +324,12 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   Fuzz: the light host routes the wake by kind and runs the refusal handler. After every handled tick, start and routed
   refusal, the fuzz checks the held `wake_s` against an independent need model of the folded state. 200,000 runs take
   about 50 s.
-- Pins on top of P734:
-  - `CLUB_PLAN_REFS` 931 to 955 and `DEMO_SERVED_PLAN_REFS` 116 to 120.
+- Cost: the module's own need skips the accepted-row hash when the send scan of that tick or start sent nothing
+  (that scan has just checked those hashes). Before it, `d1_crash` timed out in a san tree at load 130 to 230, and took 76 s user
+  alone at load 230 (not compared with the base at that load). With it, base and P735 measured the same (45 to 50 s user for the binary's 16 cases, alternating, at load 90 to 160).
+- Pins on top of P736:
+  - `CLUB_PLAN_REFS` 933 to 957 and `DEMO_SERVED_PLAN_REFS` 118 to 122.
   - Bounds: each tick of a subsystem hosting `declare` +56, and `rt.started` and `rt.step_refused` +56 per instance.
     Venue `rt.started` 1,335,544 and refused 504. Money `rt.started` 1,315,120 and refused 888. Outside sync tick
-    263,032, `rt.started` 288,704 and refused 1,288. Front 2,047,272. The largest bounds are unchanged elsewhere.
-  - `small.raw`: 421,776 bytes, 1,876 records, and the 260,000-byte prefix holds 517.
+    263,032, `rt.started` 288,704 and refused 1,288. Front 2,047,328. The largest bounds are unchanged elsewhere.
+  - `small.raw`: 423,064 bytes, 1,899 records, and the 260,000-byte prefix holds 517.
