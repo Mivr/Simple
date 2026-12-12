@@ -116,12 +116,12 @@ static void fold_region_before(evstep_work *work) {
     work->guard.unnamed = false;
 }
 
-void evstep_guard_fold_watched(evstep_work *work, uint16_t number, const unsigned char *owned, uint32_t owned_bytes) {
+void evstep_guard_fold_watched(evstep_work *work, const evstep_target *target) {
     if (work->guard.watching == NULL) {
-        evstep_guard_fold_before(work, owned, owned_bytes);
+        evstep_guard_fold_before(work, target->state, target->bytes);
         return;
     }
-    evstep_watch_fold_before(work, number, owned, owned_bytes);
+    evstep_watch_fold_before(work, target);
     fold_region_before(work);
 }
 

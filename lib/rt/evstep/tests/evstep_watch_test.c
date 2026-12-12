@@ -14,19 +14,22 @@ static lab_kit *watching_open(const bulk_layout *layout) {
     return kit;
 }
 
-static evstep_rc run_with(lab_kit *kit, bulk_writer writer, uint16_t state, uint32_t offset) {
-    bulk_write write = {.state = state, .offset = offset, .mask = FLIP};
+static bulk_write write_at(uint16_t state, uint32_t offset) {
+    return (bulk_write){.state = state, .offset = offset, .mask = FLIP};
+}
+
+static evstep_rc run_with(lab_kit *kit, bulk_writer writer, bulk_write write) {
     bulk_prepare(kit, STEP_SEQ);
     bulk_arm(writer, &write);
     return kit_run(kit);
 }
 
-static bool refused_naming(lab_kit *kit, bulk_writer writer, uint16_t state, uint32_t offset, uint16_t instance) {
-    return bulk_refused_by(kit, run_with(kit, writer, state, offset), instance);
+static bool refused_naming(lab_kit *kit, bulk_writer writer, bulk_write write, uint16_t instance) {
+    return bulk_refused_by(kit, run_with(kit, writer, write), instance);
 }
 
-static bool refused_at_all(lab_kit *kit, bulk_writer writer, uint16_t state, uint32_t offset) {
-    evstep_rc result = run_with(kit, writer, state, offset);
+static bool refused_at_all(lab_kit *kit, bulk_writer writer, bulk_write write) {
+    evstep_rc result = run_with(kit, writer, write);
     return result == EVSTEP_REFUSED && kit->result.reason == EV_REFUSED_STATE_CHANGED && kit_refused_cleanly(kit);
 }
 
@@ -44,7 +47,7 @@ static uint32_t missed_naming(lab_kit *kit, bulk_writer writer, uint16_t state, 
     uint32_t count = spots_of(bulk_small.states[state].count, spots);
     uint32_t missed = 0;
     for (uint32_t index = 0; index < count; index++) {
-        if (!refused_naming(kit, writer, state, spots[index], instance)) missed++;
+        if (!refused_naming(kit, writer, write_at(state, spots[index]), instance)) missed++;
     }
     return missed;
 }
@@ -56,7 +59,7 @@ static bool owned(uint16_t state, uint32_t offset) {
 static uint32_t missed_every(lab_kit *kit, bulk_writer writer, uint16_t state, uint32_t stride) {
     uint32_t missed = 0;
     for (uint32_t offset = 0; offset < bulk_small.states[state].count; offset += stride) {
-        if (!owned(state, offset) && !refused_at_all(kit, writer, state, offset)) missed++;
+        if (!owned(state, offset) && !refused_at_all(kit, writer, write_at(state, offset))) missed++;
     }
     return missed;
 }
@@ -69,9 +72,9 @@ static void t_a_fold_writing_another_folds_state_is_refused_naming_that_fold(cte
 
 static void t_a_fold_writing_beside_its_own_bytes_is_refused_naming_it(ctest_t *test) {
     lab_kit *kit = watching_open(&bulk_small);
-    CHECK(test, refused_naming(kit, BULK_BY_FOLD, BULK_KEEP_STATE, BULK_OWNED_AT - 1u, BULK_KEEP_INSTANCE));
-    CHECK(test, refused_naming(kit, BULK_BY_FOLD, BULK_KEEP_STATE, BULK_OWNED_AT + BULK_OWNED_BYTES,
-                               BULK_KEEP_INSTANCE));
+    bulk_write past = write_at(BULK_KEEP_STATE, BULK_OWNED_AT + BULK_OWNED_BYTES);
+    CHECK(test, refused_naming(kit, BULK_BY_FOLD, write_at(BULK_KEEP_STATE, BULK_OWNED_AT - 1u), BULK_KEEP_INSTANCE));
+    CHECK(test, refused_naming(kit, BULK_BY_FOLD, past, BULK_KEEP_INSTANCE));
 }
 
 static void t_a_stray_write_outside_all_fold_states_is_refused_at_the_step(ctest_t *test) {
@@ -79,15 +82,16 @@ static void t_a_stray_write_outside_all_fold_states_is_refused_at_the_step(ctest
     uint32_t last = bulk_small.states[BULK_KEEP_STATE].count - 1u;
     CHECK_EQ_U64(test, missed_naming(kit, BULK_BY_FOLD, BULK_FAR_STATE, EV_NO_INSTANCE), 0);
     CHECK_EQ_U64(test, missed_naming(kit, BULK_BY_HANDLER, BULK_FAR_STATE, EV_NO_INSTANCE), 0);
-    CHECK(test, refused_naming(kit, BULK_BY_FOLD, BULK_KEEP_STATE, 0, EV_NO_INSTANCE));
-    CHECK(test, refused_naming(kit, BULK_BY_FOLD, BULK_KEEP_STATE, last, EV_NO_INSTANCE));
+    CHECK(test, refused_naming(kit, BULK_BY_FOLD, write_at(BULK_KEEP_STATE, 0), EV_NO_INSTANCE));
+    CHECK(test, refused_naming(kit, BULK_BY_FOLD, write_at(BULK_KEEP_STATE, last), EV_NO_INSTANCE));
 }
 
 static void t_a_handler_writing_a_later_folds_state_is_refused_at_the_step(ctest_t *test) {
     lab_kit *kit = watching_open(&bulk_small);
     CHECK_EQ_U64(test, missed_naming(kit, BULK_BY_HANDLER, BULK_LATE_STATE, EV_NO_INSTANCE), 0);
     for (uint32_t index = 0; index < BULK_OWNED_BYTES; index++) {
-        CHECK(test, refused_naming(kit, BULK_BY_HANDLER, BULK_KEEP_STATE, BULK_OWNED_AT + index, EV_NO_INSTANCE));
+        bulk_write owned_byte = write_at(BULK_KEEP_STATE, BULK_OWNED_AT + index);
+        CHECK(test, refused_naming(kit, BULK_BY_HANDLER, owned_byte, EV_NO_INSTANCE));
     }
 }
 
@@ -101,7 +105,7 @@ static void t_a_write_into_any_byte_is_refused(ctest_t *test) {
 static void t_a_fold_writing_its_own_bytes_is_not_refused(ctest_t *test) {
     lab_kit *kit = watching_open(&bulk_small);
     for (uint32_t index = 0; index < BULK_OWNED_BYTES; index++) {
-        CHECK_EQ_U64(test, run_with(kit, BULK_BY_FOLD, BULK_KEEP_STATE, BULK_OWNED_AT + index), EVSTEP_DONE);
+        CHECK_EQ_U64(test, run_with(kit, BULK_BY_FOLD, write_at(BULK_KEEP_STATE, BULK_OWNED_AT + index)), EVSTEP_DONE);
         CHECK_EQ_U64(test, kit->result.records, 1);
     }
 }
@@ -110,9 +114,9 @@ static void t_a_deep_stray_write_in_a_large_state_is_refused_naming_the_step(cte
     lab_kit *kit = watching_open(&bulk_large);
     uint32_t far_last = bulk_large.states[BULK_FAR_STATE].count - 1u;
     CHECK_EQ_U64(test, kit->built, EVPLAN_OK);
-    CHECK(test, refused_naming(kit, BULK_BY_HANDLER, BULK_FAR_STATE, far_last, EV_NO_INSTANCE));
-    CHECK(test, refused_naming(kit, BULK_BY_FOLD, BULK_FAR_STATE, LARGE_DEEP, EV_NO_INSTANCE));
-    CHECK(test, refused_naming(kit, BULK_BY_FOLD, BULK_LATE_STATE, LARGE_DEEP, BULK_KEEP_INSTANCE));
+    CHECK(test, refused_naming(kit, BULK_BY_HANDLER, write_at(BULK_FAR_STATE, far_last), EV_NO_INSTANCE));
+    CHECK(test, refused_naming(kit, BULK_BY_FOLD, write_at(BULK_FAR_STATE, LARGE_DEEP), EV_NO_INSTANCE));
+    CHECK(test, refused_naming(kit, BULK_BY_FOLD, write_at(BULK_LATE_STATE, LARGE_DEEP), BULK_KEEP_INSTANCE));
     bulk_prepare(kit, STEP_SEQ);
     CHECK_EQ_U64(test, kit_run(kit), EVSTEP_DONE);
     CHECK_EQ_U64(test, bulk_large.states[BULK_KEEP_STATE].bytes[BULK_OWNED_AT], bulk_initial_byte(BULK_OWNED_AT) + 1u);

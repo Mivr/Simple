@@ -111,6 +111,14 @@ static void end_step(evstep_work *work, const evstep_input *input) {
     if (work->by_reference && work->running > 0) evstep_compact(work, input);
 }
 
+static void open_step(evstep_work *work, const run_call *call, uint32_t reservation) {
+    evstep_begin(work, call->engine, call->area, call->input->system);
+    work->by_reference = call->by_reference;
+    evstep_limit(work, reservation);
+    evstep_guard_open(work, call->area->used, NULL, 0);
+    if (call->engine->check_states) evstep_watch_open(work);
+}
+
 static evstep_rc run_step(const run_call *call) {
     evstep_work work;
     evstep_rc checked;
@@ -118,15 +126,11 @@ static evstep_rc run_step(const run_call *call) {
     if (call->engine == NULL || call->input == NULL || call->area == NULL || call->result == NULL) return EVSTEP_ARG;
     checked = run_checks(call, &reservation);
     if (checked != EVSTEP_DONE) return checked;
-    evstep_begin(&work, call->engine, call->area, call->input->system);
-    work.by_reference = call->by_reference;
-    evstep_limit(&work, reservation);
-    evstep_guard_open(&work, call->area->used, NULL, 0);
-    if (call->engine->check_states) evstep_watch_open(&work);
+    open_step(&work, call, reservation);
     if (!start_input(&work, call->input)) return EVSTEP_ARG;
     evstep_process(&work);
     end_step(&work, call->input);
-    if (work.guard.watching != NULL) work.guard.watching->known = work.fault.reason == EV_REFUSED_NONE;
+    evstep_watch_close(&work);
     call->area->used = work.end;
     evstep_result_of(&work, call->result);
     return work.fault.reason == EV_REFUSED_NONE ? EVSTEP_DONE : EVSTEP_REFUSED;

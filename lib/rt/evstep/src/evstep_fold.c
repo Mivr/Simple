@@ -15,6 +15,7 @@ typedef struct fold_call {
 typedef struct fold_target {
     const ev_fold *fold;
     unsigned char *state;
+    uint32_t offset;
     uint32_t bytes;
 } fold_target;
 
@@ -39,7 +40,7 @@ static bool target_of(const fold_call *call, const evplan_ref *ref, fold_target 
     if (fold == NULL || fold->fold == NULL || call->head->len < fold->least || instance->state == NULL) return false;
     if ((uint64_t)selector->offset + selector->bytes > instance->module->state_bytes) return false;
     *target = (fold_target){.fold = fold, .state = (unsigned char *)instance->state + selector->offset,
-                            .bytes = selector->bytes};
+                            .offset = selector->offset, .bytes = selector->bytes};
     return true;
 }
 
@@ -62,10 +63,16 @@ void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const
     }
 }
 
+static evstep_target watched_of(const fold_target *target, uint16_t instance) {
+    return (evstep_target){
+        .state = target->state, .offset = target->offset, .bytes = target->bytes, .number = instance};
+}
+
 static void checked_fold(evstep_work *work, const fold_call *call, const evplan_ref *ref, const fold_target *target) {
     ev_refusal reason;
     uint16_t instance = ref->instance;
-    evstep_guard_fold_watched(work, instance, target->state, target->bytes);
+    evstep_target watched = watched_of(target, instance);
+    evstep_guard_fold_watched(work, &watched);
     apply(call, target);
     reason = evstep_guard_fold_after(work);
     if (reason != EV_REFUSED_NONE && work->guard.unnamed) evstep_refuse_unnamed(work, reason);
@@ -77,7 +84,8 @@ static void watch_targets(evstep_work *work, const fold_call *call, uint32_t fir
         const evplan_ref *ref = evstep_ref_at(work->plan, first, index);
         fold_target target;
         if (ref != NULL && target_of(call, ref, &target)) {
-            evstep_watch_target(work, ref->instance, target.state, target.bytes);
+            evstep_target watched = watched_of(&target, ref->instance);
+            evstep_watch_target(work, &watched);
         }
     }
 }

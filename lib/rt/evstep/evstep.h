@@ -40,11 +40,9 @@ typedef struct evstep_watch {
 } evstep_watch;
 
 typedef struct evstep_slice {
-    const unsigned char *state;
+    evstep_watch cover;
+    uint32_t head;
     uint32_t bytes;
-    const unsigned char *cover;
-    uint32_t cover_bytes;
-    uint64_t first_word;
     uint64_t before;
     unsigned char edges[2 * EVSTEP_WORD_BYTES];
 } evstep_slice;
