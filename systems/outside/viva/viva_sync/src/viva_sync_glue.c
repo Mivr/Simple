@@ -24,6 +24,74 @@ static void viva_sync_thunk_step_refused(const ev_view *view, const ev_head *hea
     viva_sync_on_step_refused(view, head, &event, out);
 }
 
+static void viva_sync_thunk_rt_started(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                       ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    viva_sync_on_rt_started(view, head, &event, out);
+}
+
+static void viva_sync_thunk_pull_again(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                       ev_out *out) {
+    viva_pull_again event;
+    memcpy(&event, payload, sizeof event);
+    viva_sync_on_pull_again(view, head, &event, out);
+}
+
+static void viva_sync_thunk_run_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                       ev_out *out) {
+    sync_run_wanted event;
+    memcpy(&event, payload, sizeof event);
+    viva_sync_on_run_wanted(view, head, &event, out);
+}
+
+static void viva_sync_thunk_cardpay_sale_set(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                             ev_out *out) {
+    bank_cardpay_sale event;
+    memcpy(&event, payload, sizeof event);
+    viva_sync_on_cardpay_sale_set(view, head, &event, out);
+}
+
+static void viva_sync_thunk_cardpay_taken_up_to(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                                ev_out *out) {
+    bank_cardpay_mark event;
+    memcpy(&event, payload, sizeof event);
+    viva_sync_on_cardpay_taken_up_to(view, head, &event, out);
+}
+
+static void viva_sync_thunk_calendar_event_set(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                               ev_out *out) {
+    calendar_event_set event;
+    memcpy(&event, payload, sizeof event);
+    viva_sync_on_calendar_event_set(view, head, &event, out);
+}
+
+static void viva_sync_thunk_calendar_event_removed(const ev_view *view, const ev_head *head,
+                                                   const unsigned char *payload, ev_out *out) {
+    calendar_drop_event event;
+    memcpy(&event, payload, sizeof event);
+    viva_sync_on_calendar_event_removed(view, head, &event, out);
+}
+
+static void viva_sync_thunk_opened(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    notify_opened event;
+    memcpy(&event, payload, sizeof event);
+    viva_sync_on_opened(view, head, &event, out);
+}
+
+static void viva_sync_thunk_rejected(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                     ev_out *out) {
+    notify_rejected event;
+    memcpy(&event, payload, sizeof event);
+    viva_sync_on_rejected(view, head, &event, out);
+}
+
+static void viva_sync_sync_thunk_clock_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    viva_sync_sync_on_clock_wake(state, head, &event);
+}
+
 static void viva_sync_sync_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
     viva_started event;
     memcpy(&event, payload, sizeof event);
@@ -100,15 +168,22 @@ static const ev_emit viva_sync_tick_emits[] = {
     {.kind = VIVA_STARTED, .most = 1, .entry = &viva_started_entry},
     {.kind = VIVA_OUTCALL_WANT, .most = 1, .entry = &outcall_want_entry},
     {.kind = VIVA_ENDED, .most = 1, .entry = &viva_ended_entry},
+    {.kind = VIVA_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit viva_sync_done_emits[] = {
     {.kind = VIVA_ENDED, .most = 1, .entry = &viva_ended_entry},
     {.kind = OUTSIDE_FOREIGN_NOTIFY_RAISE, .most = 1, .entry = &notify_raise_entry},
+    {.kind = VIVA_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit viva_sync_refused_emits[] = {
     {.kind = VIVA_RAISE_REFUSED, .most = 1, .entry = &viva_raise_refused_entry},
+    {.kind = VIVA_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static const ev_emit viva_sync_wake_emits[] = {
+    {.kind = VIVA_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_handler viva_sync_handlers[] = {
@@ -121,6 +196,24 @@ static const ev_handler viva_sync_handlers[] = {
     {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry,
      .handle = viva_sync_thunk_step_refused, .emits = viva_sync_refused_emits,
      .emit_count = sizeof viva_sync_refused_emits / sizeof viva_sync_refused_emits[0]},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = viva_sync_thunk_rt_started, .emits = viva_sync_wake_emits, .emit_count = 1},
+    {.kind = VIVA_PULL_AGAIN, .least = sizeof(viva_pull_again), .entry = &viva_pull_again_entry,
+     .handle = viva_sync_thunk_pull_again, .emits = viva_sync_wake_emits, .emit_count = 1},
+    {.kind = VIVA_SYNC_SLOT_RUN_WANTED, .least = sizeof(sync_run_wanted), .entry = &sync_run_wanted_entry,
+     .handle = viva_sync_thunk_run_wanted, .emits = viva_sync_wake_emits, .emit_count = 1},
+    {.kind = OUTSIDE_FOREIGN_BANK_CARDPAY_SALE_SET, .least = sizeof(bank_cardpay_sale), .entry = &bank_cardpay_sale_set_entry,
+     .handle = viva_sync_thunk_cardpay_sale_set, .emits = viva_sync_wake_emits, .emit_count = 1},
+    {.kind = OUTSIDE_FOREIGN_BANK_CARDPAY_TAKEN_UP_TO, .least = sizeof(bank_cardpay_mark),
+     .entry = &bank_cardpay_taken_up_to_entry, .handle = viva_sync_thunk_cardpay_taken_up_to, .emits = viva_sync_wake_emits, .emit_count = 1},
+    {.kind = OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, .least = sizeof(calendar_event_set), .entry = &calendar_event_set_entry,
+     .handle = viva_sync_thunk_calendar_event_set, .emits = viva_sync_wake_emits, .emit_count = 1},
+    {.kind = OUTSIDE_FOREIGN_CALENDAR_EVENT_REMOVED, .least = sizeof(calendar_drop_event),
+     .entry = &calendar_event_removed_entry, .handle = viva_sync_thunk_calendar_event_removed, .emits = viva_sync_wake_emits, .emit_count = 1},
+    {.kind = OUTSIDE_FOREIGN_NOTIFY_OPENED, .least = sizeof(notify_opened), .entry = &notify_opened_entry,
+     .handle = viva_sync_thunk_opened, .emits = viva_sync_wake_emits, .emit_count = 1},
+    {.kind = OUTSIDE_FOREIGN_NOTIFY_REJECTED, .least = sizeof(notify_rejected), .entry = &notify_rejected_entry,
+     .handle = viva_sync_thunk_rejected, .emits = viva_sync_wake_emits, .emit_count = 1},
 };
 
 static const ev_fold viva_sync_sync_folds[] = {
@@ -134,6 +227,8 @@ static const ev_fold viva_sync_sync_folds[] = {
      .fold = viva_sync_sync_thunk_raise_refused},
     {.kind = VIVA_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .fold = viva_sync_sync_thunk_clock_tick},
+    {.kind = VIVA_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
+     .fold = viva_sync_sync_thunk_clock_wake},
     {.kind = VIVA_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
      .fold = viva_sync_sync_thunk_outcall_done},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
@@ -170,6 +265,7 @@ const ev_module viva_sync_module = {
     .slots = viva_sync_slots,
     .slot_count = sizeof viva_sync_slots / sizeof viva_sync_slots[0],
     .state_bytes = sizeof(viva_sync_state),
+    .scratch_bytes = VIVA_SYNC_SCRATCH_BYTES,
 };
 
 const viva_sync_sync *viva_sync_read_sync(const ev_view *view) {

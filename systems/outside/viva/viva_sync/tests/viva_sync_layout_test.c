@@ -7,7 +7,7 @@
 #include "systems/outside/viva/viva_sync/tests/viva_sync_bench.h"
 
 static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(viva_sync_sync), 544);
+    CHECK_EQ_U64(test, sizeof(viva_sync_sync), 552);
     CHECK_EQ_U64(test, sizeof(viva_sync_asked), 8);
     CHECK_EQ_U64(test, sizeof(viva_sync_pending), 16);
     CHECK_EQ_U64(test, offsetof(viva_sync_sync, arg), 0);
@@ -18,6 +18,7 @@ static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(viva_sync_sync, asked), 192);
     CHECK_EQ_U64(test, offsetof(viva_sync_sync, pending), 224);
     CHECK_EQ_U64(test, offsetof(viva_sync_sync, raised), 288);
+    CHECK_EQ_U64(test, offsetof(viva_sync_sync, wake_s), 544);
 }
 
 static void t_constants_match_the_contract(ctest_t *test) {
@@ -44,11 +45,21 @@ static bool handles(uint16_t kind, uint16_t emits) {
     return false;
 }
 
-static void t_the_module_handles_three_kinds_and_reads_three_selectors(ctest_t *test) {
-    CHECK_EQ_U64(test, viva_sync_module.handler_count, 3);
-    CHECK(test, handles(VIVA_CLOCK_TICK, 3));
-    CHECK(test, handles(VIVA_OUTCALL_DONE, 2));
-    CHECK(test, handles(EV_KIND_STEP_REFUSED, 1));
+static bool wakes_only_on(const uint16_t *kinds, uint32_t count) {
+    for (uint32_t index = 0; index < count; index++) {
+        if (!handles(kinds[index], 1)) return false;
+    }
+    return true;
+}
+
+static void t_the_module_handles_twelve_kinds_and_reads_three_selectors(ctest_t *test) {
+    static const uint16_t wake_only[] = {EV_KIND_STARTED, VIVA_PULL_AGAIN, EV_SCOPE_SLOT * EV_SCOPE_KINDS,
+                                         OUTSIDE_FOREIGN_NOTIFY_OPENED, OUTSIDE_FOREIGN_NOTIFY_REJECTED,
+                                         OUTSIDE_FOREIGN_BANK_CARDPAY_SALE_SET, OUTSIDE_FOREIGN_BANK_CARDPAY_TAKEN_UP_TO,
+                                         OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, OUTSIDE_FOREIGN_CALENDAR_EVENT_REMOVED};
+    CHECK_EQ_U64(test, viva_sync_module.handler_count, 12);
+    CHECK(test, handles(VIVA_CLOCK_TICK, 4) && handles(VIVA_OUTCALL_DONE, 3) && handles(EV_KIND_STEP_REFUSED, 2));
+    CHECK(test, wakes_only_on(wake_only, sizeof wake_only / sizeof wake_only[0]));
     CHECK_EQ_U64(test, viva_sync_module.read_count, 3);
     CHECK(test, strcmp(viva_sync_module.reads[0].selector, "viva.sync") == 0);
     CHECK(test, strcmp(viva_sync_module.reads[1].selector, "outside.money") == 0);
@@ -57,11 +68,11 @@ static void t_the_module_handles_three_kinds_and_reads_three_selectors(ctest_t *
     CHECK(test, viva_sync_module.slots[0] == &sync_run_wanted_entry);
 }
 
-static void t_the_fold_owns_the_sync_selector_and_takes_eleven_kinds(ctest_t *test) {
+static void t_the_fold_owns_the_sync_selector_and_takes_twelve_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, viva_sync_module.selector_count, 1);
     CHECK(test, strcmp(viva_sync_module.name, "viva.sync") == 0);
     CHECK(test, strcmp(viva_sync_module.selectors[0].name, "viva.sync") == 0);
-    CHECK_EQ_U64(test, viva_sync_module.selectors[0].fold_count, 11);
+    CHECK_EQ_U64(test, viva_sync_module.selectors[0].fold_count, 12);
     CHECK_EQ_U64(test, viva_sync_module.state_bytes, sizeof(viva_sync_state));
 }
 
@@ -76,8 +87,8 @@ static void t_the_wiring_opens_in_the_bench_with_its_neighbours(ctest_t *test) {
 CTEST_SUITE("viva_sync_layout",
             {"selector_sizes_and_offsets_are_pinned", t_selector_sizes_and_offsets_are_pinned},
             {"constants_match_the_contract", t_constants_match_the_contract},
-            {"the_module_handles_three_kinds_and_reads_three_selectors",
-             t_the_module_handles_three_kinds_and_reads_three_selectors},
-            {"the_fold_owns_the_sync_selector_and_takes_eleven_kinds",
-             t_the_fold_owns_the_sync_selector_and_takes_eleven_kinds},
+            {"the_module_handles_twelve_kinds_and_reads_three_selectors",
+             t_the_module_handles_twelve_kinds_and_reads_three_selectors},
+            {"the_fold_owns_the_sync_selector_and_takes_twelve_kinds",
+             t_the_fold_owns_the_sync_selector_and_takes_twelve_kinds},
             {"the_wiring_opens_in_the_bench_with_its_neighbours", t_the_wiring_opens_in_the_bench_with_its_neighbours})

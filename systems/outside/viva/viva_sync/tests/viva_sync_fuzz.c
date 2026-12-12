@@ -225,10 +225,37 @@ static void shape_account(uint8_t tie) {
     memset(sync_state.asked, 0, sizeof sync_state.asked);
 }
 
+static bool tick_wake_holds(clockwake_need need, uint32_t count, const clock_wake *wake, const fuzz_record *record) {
+    clock_tick tick;
+    memcpy(&tick, record->payload, sizeof tick);
+    if (need.seconds == 0) return count == 0;
+    return count == 1u && wake->after_s == need.seconds && wake->from_s == tick.at_s;
+}
+
+static bool step_wake_holds(clockwake_need need, uint32_t count, const clock_wake *wake, uint32_t wake_before) {
+    bool owed = need.seconds != 0 && (wake_before == 0 || need.seconds < wake_before);
+    if (!owed) return count == 0;
+    return count == 1u && wake->from_s == 0 && wake->after_s == (need.data_time ? need.seconds : 1u);
+}
+
+static void check_wake(uint16_t kind, const fuzz_record *record, uint32_t wake_before) {
+    const viva_sync_world *reads = fuzz_host_reads(0);
+    clockwake_need need = viva_sync_need(&sync_state, reads->money, reads->venue, record->time_us);
+    clock_wake wake = {0};
+    uint32_t count = fuzz_wakes(&wake);
+    if (kind == VIVA_CLOCK_TICK) require(tick_wake_holds(need, count, &wake, record));
+    else require(step_wake_holds(need, count, &wake, wake_before));
+    if (count == 0) return;
+    fold_row(row_of(VIVA_CLOCK_WAKE), &(fuzz_record){.payload = (const unsigned char *)&wake, .length = sizeof wake,
+                                                      .time_us = record->time_us, .seq = ++next_seq});
+    require(need.seconds == 0 || (sync_state.wake_s > 0 && sync_state.wake_s <= need.seconds));
+}
+
 static void deliver_final(uint8_t choice, uint8_t tie, fuzz_record *record) {
     static const uint16_t kinds[] = {VIVA_CLOCK_TICK, VIVA_OUTCALL_DONE, EV_KIND_STEP_REFUSED};
     static const ev_entry *const entries[] = {&clock_tick_entry, &outcall_done_entry, &ev_rt_step_refused_entry};
     uint32_t pick = choice % FINAL_KINDS;
+    uint32_t wake_before;
     if (pick == 0 && (tie & ACCOUNT_BIT) != 0) shape_account(tie);
     fuzz_tie(&sync_state, entries[pick], final_payload, tie);
     record->seq = ++next_seq;
@@ -236,8 +263,10 @@ static void deliver_final(uint8_t choice, uint8_t tie, fuzz_record *record) {
     if (!fuzz_host_deliver(&sync_state, kinds[pick], record, (choice & 0x80u) != 0)) return;
     require(memcmp(&before, &sync_state, sizeof sync_state) == 0);
     require(fuzz_outputs_hold(&sync_state, kinds[pick], record));
+    wake_before = sync_state.wake_s;
     if (row_of(kinds[pick]) != NULL) fold_row(row_of(kinds[pick]), record);
     fold_outputs();
+    check_wake(kinds[pick], record, wake_before);
 }
 
 static void quiet_state(uint32_t raw) {
