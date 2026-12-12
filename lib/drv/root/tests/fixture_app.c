@@ -32,7 +32,8 @@ static const ev_entry *const desk_entries[] = {
     &clock_tick_entry,  &io_line_entry,       &io_blob_part_entry, &io_blob_close_entry,
     &io_blob_stored_entry, &http_received_entry, &http_refused_entry, &http_closed_entry,
     &http_send_entry,   &signin_issuer_entry, &outcall_request_entry, &outcall_answered_entry,
-    &signin_keys_wanted_entry, &declare_row_entry, &endpoints_verdict_entry};
+    &signin_keys_wanted_entry, &declare_row_entry, &endpoints_verdict_entry,
+    &clock_wake_entry};
 static const ev_catalog *const desk_libraries[] = {&clock_library, &io_library, &http_library, &signin_library,
                                                    &outcall_library, &declare_library, &endpoints_library};
 static ev_catalog desk_catalog = {.name = "front.desk", .scope = 1, .entries = desk_entries,
@@ -210,7 +211,7 @@ void fx_use_rows(bool enabled) {
     rows_endpoints_initial.own = own;
     rows_declare_initial.progress.own = own;
     if (enabled) rows_declare_initial.table = *fx_rows_table();
-    desk_catalog.entry_count = enabled ? DESK_PLAIN_ENTRIES + 2u : DESK_PLAIN_ENTRIES;
+    desk_catalog.entry_count = enabled ? DESK_PLAIN_ENTRIES + 3u : DESK_PLAIN_ENTRIES;
     desk_catalog.library_count = enabled ? DESK_PLAIN_LIBRARIES + 2u : DESK_PLAIN_LIBRARIES;
     front_subsystems[0].instance_count = enabled ? DESK_INSTANCES : 1u;
 }

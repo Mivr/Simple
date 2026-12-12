@@ -2,7 +2,11 @@
 
 #include <string.h>
 
+#include "lib/mod/declare/src/declare_glue.h"
+
 enum { OUT_MAX = 16, OUT_BYTES = 8 * (DECLARE_ROW_BYTES + DECLARE_WIRE_MAX) };
+
+enum { WAKE_NONE = 0, WAKE_RESERVED = 1, WAKE_COMMITTED = 2 };
 
 typedef struct lite_record {
     uint16_t kind;
@@ -20,10 +24,22 @@ static uint32_t record_count;
 static uint32_t used;
 static uint64_t next_seq;
 static bench_set current_set;
+static _Alignas(8) unsigned char wake_bytes[sizeof(clock_wake)];
+static uint32_t wake_state;
+static bool last_wake;
+
+static unsigned char *reserve_wake(uint32_t length) {
+    if (wake_state != WAKE_NONE || length != sizeof wake_bytes) return NULL;
+    wake_state = WAKE_RESERVED;
+    last_wake = true;
+    return wake_bytes;
+}
 
 static unsigned char *lite_reserve(ev_out *out, uint16_t kind, uint32_t length) {
     uint32_t room = (length + 7u) & ~7u;
     (void)out;
+    if (kind == DECLARE_SLOT_WAKE) return reserve_wake(length);
+    last_wake = false;
     if (record_count >= OUT_MAX || length > OUT_BYTES || used > OUT_BYTES - room) return NULL;
     records[record_count] = (lite_record){.kind = kind, .committed = 0, .offset = used, .bytes = length, .reserved = 0};
     used += room;
@@ -32,6 +48,10 @@ static unsigned char *lite_reserve(ev_out *out, uint16_t kind, uint32_t length) 
 
 static void lite_commit(ev_out *out) {
     (void)out;
+    if (last_wake) {
+        wake_state = wake_state == WAKE_RESERVED ? WAKE_COMMITTED : wake_state;
+        return;
+    }
     if (record_count > 0u) records[record_count - 1u].committed = 1;
 }
 
@@ -82,6 +102,8 @@ static bool handle(uint32_t which, const void *payload, uint32_t bytes) {
     const ev_view view = {.reads = reads, .read_count = 2};
     ev_out out = {.reserve = lite_reserve, .commit = lite_commit, .scratch = lite_scratch, .host = NULL};
     ev_head head = {.len = bytes, .kind = 0, .reserved = 0, .seq = next_seq++, .cause = 0, .time_us = 0};
+    wake_state = WAKE_NONE;
+    last_wake = false;
     record_count = 0;
     used = 0;
     declare_module.handlers[which].handle(&view, &head, payload, &out);
@@ -92,12 +114,14 @@ static void fold_outputs(void) {
     for (uint32_t index = 0; index < record_count; index++) {
         if (records[index].committed == 1u) fold(LITE_FOLD_ROW, buffer + records[index].offset, records[index].bytes);
     }
+    if (wake_state == WAKE_COMMITTED) fold(LITE_FOLD_WAKE, wake_bytes, sizeof wake_bytes);
 }
 
 static void settle(bool refused) {
     if (refused) {
         record_count = 0;
         used = 0;
+        wake_state = WAKE_NONE;
     }
 }
 
@@ -139,7 +163,9 @@ bool lite_fold_refused(uint64_t origin_seq, uint16_t reason) {
     memset(&refused, 0, sizeof refused);
     refused.origin_seq = origin_seq;
     refused.reason = reason;
+    handle(LITE_HANDLE_REFUSED, &refused, sizeof refused);
     fold(LITE_FOLD_REFUSED, &refused, sizeof refused);
+    fold_outputs();
     return true;
 }
 

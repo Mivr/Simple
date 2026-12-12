@@ -69,6 +69,36 @@ static uint32_t model(bool starting, uint32_t missed) {
     return found;
 }
 
+static uint32_t model_row_need(uint8_t row_kind, uint16_t row) {
+    static bench_wire wire;
+    const declare_wait *wait = lite_wait(row_kind, row);
+    if (wait->fresh != 0u) return 1;
+    if (!lite_expected(row_kind, row, &wire)) return 0;
+    if (wait->accepted != 0u) return memcmp(wait->hash, wire.hash, DECLARE_HASH_BYTES) == 0 ? 0u : 1u;
+    if (wait->current == 0u) return 1;
+    if (wait->seen != 0u) return 0;
+    return wait->refused != 0u || wait->left_s == 0u ? 1u : wait->left_s;
+}
+
+static uint32_t model_need(void) {
+    const uint8_t order[] = {DECLARE_ENDPOINT, DECLARE_SERVER, DECLARE_TOOL, DECLARE_FAMILY, DECLARE_ACTION};
+    const call_address own = lite_progress()->own;
+    uint32_t least = 0;
+    if (own.system < 1u || own.system > 16u || own.slot < 1u || own.slot > 5u) return 0;
+    for (uint32_t nth = 0; nth < sizeof order && least != 1u; nth++) {
+        uint32_t count = table_rows(declare_bench_table(lite_set()), order[nth]);
+        for (uint32_t row = 0; row < count && least != 1u; row++) {
+            uint32_t need = model_row_need(order[nth], (uint16_t)row);
+            least = need != 0u && (least == 0u || need < least) ? need : least;
+        }
+    }
+    return least;
+}
+
+static void check_wake(bool refused) {
+    if (!refused) require(lite_progress()->wake_s == model_need());
+}
+
 static void check_outputs(uint32_t want) {
     declare_row sent;
     require(lite_sent() == want);
@@ -181,13 +211,16 @@ static void fold_row(const uint8_t *bytes) {
 }
 
 static void expect_refusal_folded(uint64_t origin_seq) {
+    bool any = false;
     for (uint32_t place = 0; place < DECLARE_PLACES; place++) {
         const declare_wait *was = &prior.rows[place];
         const declare_wait *now = &lite_progress()->rows[place];
         bool marked = origin_seq != 0u && was->current == 1u && was->seen == 0u && was->seq == origin_seq;
         require(now->refused == (marked ? 1u : was->refused));
+        any = any || marked;
         require(now->current == was->current && now->seen == was->seen && now->left_s == was->left_s && now->seq == was->seq);
     }
+    require(lite_progress()->wake_s == (any ? 1u : prior.wake_s));
 }
 
 static void fold_refusal(const uint8_t *bytes) {
@@ -209,6 +242,7 @@ static void check_started(void) {
 static void start_op(bool refused) {
     require(lite_start(refused));
     check_started();
+    check_wake(refused);
 }
 
 static fuzz_row row_of_place(uint32_t place) {
@@ -234,15 +268,20 @@ static void settle_op(const uint8_t *bytes) {
     }
 }
 
+static void tick_op(uint32_t missed, bool refused) {
+    require(lite_tick(missed, refused));
+    check_wake(refused);
+}
+
 static void run_op(const uint8_t *bytes) {
     const bool refused = bytes[5] % 9u == 8u;
     switch (bytes[0] % 7u) {
-    case 0: require(lite_tick(counts[bytes[1] % (sizeof counts / sizeof counts[0])], refused)); break;
+    case 0: tick_op(counts[bytes[1] % (sizeof counts / sizeof counts[0])], refused); break;
     case 1: fold_verdict(bytes); break;
     case 2: fold_row(bytes); break;
     case 3: fold_refusal(bytes); break;
     case 4: start_op(refused); break;
-    case 5: require(lite_tick(0, refused)); break;
+    case 5: tick_op(0, refused); break;
     default: settle_op(bytes); break;
     }
     check_state();
@@ -295,6 +334,7 @@ static void deliver(const uint8_t *bytes, bool starting) {
     require(starting ? lite_start(false) : lite_tick(missed, false));
     check_outputs(want);
     check_state();
+    check_wake(false);
     if (!starting) check_tick_folded(missed);
 }
 

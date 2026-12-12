@@ -160,13 +160,13 @@ static void t_the_ticks_of_bank_invoices_and_books_reach_their_watches(ctest_t *
     check_tick(test, BOOKS_CLOCK_TICK, 3, 3);
 }
 
-static void t_a_refused_step_reaches_the_four_raising_modules(ctest_t *test) {
+static void t_a_refused_step_reaches_four_raising_modules_and_five_declare_tables(ctest_t *test) {
     const evplan_kind *row;
     CHECK(test, build_strict());
     row = evplan_kind_of(&bench.plan, MONEY_BENCH_MONEY, EV_KIND_STEP_REFUSED);
     CHECK(test, row != NULL);
     if (row == NULL) return;
-    CHECK_EQ_U64(test, row->handler_count, 4);
+    CHECK_EQ_U64(test, row->handler_count, 9);
     CHECK_EQ_U64(test, row->fold_count, 5);
 }
 
@@ -209,6 +209,6 @@ CTEST_SUITE("money_plan",
              t_the_ticks_of_money_and_pos_are_handled_by_declare_rows_alone},
             {"the_ticks_of_bank_invoices_and_books_reach_their_watches",
              t_the_ticks_of_bank_invoices_and_books_reach_their_watches},
-            {"a_refused_step_reaches_the_four_raising_modules", t_a_refused_step_reaches_the_four_raising_modules},
+            {"a_refused_step_reaches_four_raising_modules_and_five_declare_tables", t_a_refused_step_reaches_four_raising_modules_and_five_declare_tables},
             {"the_foreign_facts_are_folded_and_only_the_month_change_wakes",
              t_the_foreign_facts_are_folded_and_only_the_month_change_wakes})

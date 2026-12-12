@@ -294,7 +294,7 @@ static const ev_instance standin_instances[] = {
 static const ev_catalog *const standin_libraries[] = {&clock_library, &call_library, &declare_library, &caller_library};
 
 static const ev_entry *const standin_entries[] = {&clock_tick_entry, &call_asked_entry, &call_reply_entry,
-                                                  &declare_row_entry, &caller_known_entry};
+                                                  &declare_row_entry, &caller_known_entry, &clock_wake_entry};
 
 static const ev_catalog standin_catalog = {.name = "standin.tools", .scope = 1, .entries = standin_entries,
                                            .entry_count = sizeof standin_entries / sizeof standin_entries[0],

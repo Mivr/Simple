@@ -8,9 +8,10 @@
 #include "lib/mod/declare/tests/declare_bench.h"
 #include "lib/rt/evcontract/evcontract.h"
 
-enum { LITE_HANDLE_TICK = 0, LITE_HANDLE_STARTED = 1 };
+enum { LITE_HANDLE_TICK = 0, LITE_HANDLE_STARTED = 1, LITE_HANDLE_REFUSED = 2 };
 
-enum { LITE_FOLD_ROW = 0, LITE_FOLD_VERDICT = 1, LITE_FOLD_TICK = 2, LITE_FOLD_REFUSED = 3, LITE_FOLD_STARTED = 4 };
+enum { LITE_FOLD_ROW = 0, LITE_FOLD_VERDICT = 1, LITE_FOLD_TICK = 2, LITE_FOLD_REFUSED = 3, LITE_FOLD_STARTED = 4,
+       LITE_FOLD_WAKE = 5 };
 
 void lite_open(bench_set set, call_address own);
 bench_set lite_set(void);

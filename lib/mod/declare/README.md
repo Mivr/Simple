@@ -65,6 +65,27 @@ sent again on the 61st tick after the send (the first tick only starts the count
 `a_long_stall_ends_every_deadline_at_the_first_tick`). There is no driver wait, so no `rt.started` settlement beyond
 sending every not accepted row again.
 
+## Wakes (perf-ticks K, P735)
+
+`declare.progress.wake_s` (the word that was `reserved`) holds the least wake asked since the last tick or start; the
+tick and `rt.started` folds clear it and the `clock.wake` fold (`clockwake_fold`) lowers it. After a tick the module
+posts one `clock.wake` (`clockwake_after_tick`), after a start one from 0 (`clockwake_after_start`), asking for the
+least need over every row of the table on the state as the step leaves it (`src/declare_need.c`):
+
+| Row | Need |
+|---|---|
+| any row sent in this step, or holding a `fresh` mark | 1 (the next tick only starts its count, M3; a `fresh` mark counts before `seen`, because a verdict answered inside the same step is folded after the send) |
+| not sent in this start, refused, or its 60 seconds run out | 1 |
+| sent, no verdict yet | `left_s` |
+| a verdict seen, or accepted with the hash of the table | none |
+| accepted with another hash | 1 |
+| a row whose wire cannot be written, or any row when `own` is outside its ranges | none |
+
+A routed `rt.step_refused` naming the `seq` of a row sent in this start and not yet answered is now handled too: it
+posts 1 (`clockwake_after_step`, only if no smaller wake is held), so the row is sent at the next asked tick. A table
+that owes nothing posts no wake at all. The bench kit judges every step against this need
+(`evtest_need_config`, `declare_bench_need`).
+
 ## Cost
 
 An accepted row is written into the scratch and hashed at every tick to see that its hash is still the table's (the
@@ -83,8 +104,9 @@ about 4 KB is hashed in well under a millisecond.
 | `tests/declare_never_test.c` | a row a verdict cannot name is never sent: caps, 200 tools and actions, an `own` outside its ranges |
 | `tests/declare_stored_test.c` | T1: stored records and a state at every extreme |
 | `tests/declare_answer_test.c` | a stand-in table answering inside the step (the cascade), refused rows sent after a start |
+| `tests/declare_wake_test.c` | unsent rows post 1, one wake for the least row wait, a wait cut short by missed seconds, a routed refusal posts 1 and a stray one nothing, a start posts its need, an invalid `own` never asks |
 | `tests/declare_layout_test.c` | sizes, offsets, the descriptor |
-| `tests/declare_fuzz.c` | drives the module through its descriptor with a light host (`tests/declare_lite.c`: no state checks, so 200,000 runs take about 30 seconds); stored verdicts, routed rows and refusals with extreme values folded first, then ticks, starts, refused steps and settled verdicts, at most 24 operations per input; one delivery in two is checked against an independent model of what is sent; every fold is checked against its expected effect and the state flags after every operation |
+| `tests/declare_fuzz.c` | drives the module through its descriptor with a light host (`tests/declare_lite.c`: no state checks, so 200,000 runs take about 50 seconds); stored verdicts, routed rows and refusals with extreme values folded first, then ticks, starts, refused steps and settled verdicts, at most 24 operations per input; one delivery in two is checked against an independent model of what is sent; every fold is checked against its expected effect and the state flags after every operation; after every handled tick, start and routed refusal the held `wake_s` is checked against an independent need model of the folded state |
 
 `tests/declare_bench.c` is the bench kit (the module, a refuser and a table stand-in on `evtest_kit`);
 `tests/declare_fixture.c` holds the tables.
